@@ -149,8 +149,6 @@ namespace Relay.Sim
             foreach (var hero in Heroes) hero.WriteTo(hasher);
             hasher.AddLength(Projectiles.Length);
             foreach (var projectile in Projectiles) projectile.WriteTo(hasher);
-            // The last list, so leaving it out when it is empty is as clear as a zero. A match without ranged basics keeps its checksums.
-            if (FollowingShots.Length == 0) return;
             hasher.AddLength(FollowingShots.Length);
             foreach (var shot in FollowingShots) shot.WriteTo(hasher);
         }

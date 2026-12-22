@@ -6,7 +6,8 @@ namespace Relay.Sim
     /// <summary>
     /// Finds the way around walls on one <see cref="NavGrid"/>. It keeps its working memory between searches so that a
     /// search allocates nothing, but the answer depends on the grid, the side and the two points only, never on earlier searches.
-    /// Use one per simulation, not one for several threads.
+    /// Use one per simulation, not one for several threads. When a gate falls, <see cref="MoveTo"/> takes the same memory to the
+    /// next grid.
     /// </summary>
     public sealed class PathFinder
     {
@@ -20,12 +21,12 @@ namespace Relay.Sim
         private const int ListCount = 256;
         private const int None = -1;
 
-        private readonly NavGrid _grid;
+        private NavGrid _grid;
         private readonly int[] _stepCells = new int[8];
         private readonly int[,] _onward = new int[8, 4];
-        private readonly Node[] _nodes;
+        private Node[] _nodes = Array.Empty<Node>(); // these two have room for the largest grid so far
         private readonly int[] _lists = new int[ListCount];
-        private readonly int[] _route;
+        private int[] _route = Array.Empty<int>();
         private readonly TurnWalk _turnWalk;
         private int _search;
 
@@ -42,14 +43,40 @@ namespace Relay.Sim
         public PathFinder(NavGrid grid)
         {
             _grid = grid ?? throw new ArgumentNullException(nameof(grid));
-            _nodes = new Node[grid.CellCount];
-            _route = new int[grid.CellCount];
             _turnWalk = new TurnWalk(grid);
+            Reserve(grid);
+            CountSteps();
             for (int d = 0; d < 8; d++)
-            {
-                _stepCells[d] = NavGrid.StepY[d] * grid.Width + NavGrid.StepX[d];
                 for (int open = 0; open < 4; open++) _onward[d, open] = Onward(d, (open & 1) != 0, (open & 2) != 0);
+        }
+
+        /// <summary>
+        /// From now on it searches this grid. What is left over from the grid before never matters, because every search only
+        /// believes what it wrote itself. Allocates nothing when there is room for the grid, see <see cref="Reserve"/>.
+        /// </summary>
+        internal void MoveTo(NavGrid grid)
+        {
+            if (grid == _grid) return;
+            Reserve(grid);
+            _grid = grid;
+            _turnWalk.MoveTo(grid);
+            CountSteps();
+        }
+
+        /// <summary>Makes room for a grid that it may have to search later.</summary>
+        internal void Reserve(NavGrid grid)
+        {
+            if (_nodes.Length < grid.CellCount)
+            {
+                _nodes = new Node[grid.CellCount];
+                _route = new int[grid.CellCount];
             }
+            _turnWalk.Reserve(grid);
+        }
+
+        private void CountSteps()
+        {
+            for (int d = 0; d < 8; d++) _stepCells[d] = NavGrid.StepY[d] * _grid.Width + NavGrid.StepX[d];
         }
 
         /// <summary>

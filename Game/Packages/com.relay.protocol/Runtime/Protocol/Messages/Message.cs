@@ -29,6 +29,7 @@ namespace Relay.Protocol
         Seat = 6,
         JoinRefused = 7,
         OrderRefused = 8,
+        SnapshotAck = 9,
     }
 
     /// <summary>Which side a message came from. The receiver knows this from the connection.</summary>

@@ -12,7 +12,10 @@ namespace Relay.Content
     /// </summary>
     public static class CrossroadsMap
     {
-        private const int RoadWidth = 8_000, PathWidth = 5_000, BaseRadius = 11_000;
+        /// <summary>Of the open ground around each core.</summary>
+        public const int BaseRadius = 11_000;
+
+        private const int RoadWidth = 8_000, PathWidth = 5_000;
 
         private static readonly Vec2 Core = new Vec2(-62_000, 0), Fountain = new Vec2(-68_000, 0);
         private static readonly Vec2 UpperGate = new Vec2(-46_000, 26_000), LowerGate = Down(UpperGate);
@@ -21,6 +24,9 @@ namespace Relay.Content
         private static readonly Vec2 UpperEntrance = new Vec2(-7_000, 6_000), UpperLaneEnd = new Vec2(-9_000, 26_000);
 
         private static readonly MapPath UpperRoad = RoadThrough(UpperGate), LowerRoad = RoadThrough(LowerGate);
+
+        // Drawing it asks every path about every square, so it is done once.
+        private static readonly Lazy<bool[]> GroundWithoutGates = new Lazy<bool[]>(DrawWithoutGates);
 
         /// <summary>Where each seat starts, by seat number.</summary>
         public static IReadOnlyList<Vec2> Spawns { get; } =
@@ -99,30 +105,45 @@ namespace Relay.Content
         /// </summary>
         public static bool[] Ground(FallenGates fallen)
         {
+            var ground = (bool[])GroundWithoutGates.Value.Clone();
+            foreach (MapGate gate in Gates)
+            {
+                if ((fallen & gate.Flag) != 0) continue;
+                Vec2 corner = gate.Footprint.Center - GridOrigin;
+                int radius = gate.Footprint.RadiusMm;
+                for (int row = (corner.Y - radius) / NavGrid.CellMm; row <= (corner.Y + radius) / NavGrid.CellMm; row++)
+                    for (int column = (corner.X - radius) / NavGrid.CellMm; column <= (corner.X + radius) / NavGrid.CellMm; column++)
+                        if (gate.Footprint.Contains(MiddleOf(column, row))) ground[row * GridWidth + column] = false;
+            }
+            return ground;
+        }
+
+        private static Vec2 MiddleOf(int column, int row) =>
+            GridOrigin + new Vec2(column * NavGrid.CellMm + NavGrid.CellMm / 2, row * NavGrid.CellMm + NavGrid.CellMm / 2);
+
+        private static bool[] DrawWithoutGates()
+        {
             var paths = JunglePaths.Append(UpperRoad).Append(LowerRoad).ToArray();
             var open = Camps.Select(c => new MapDisc(c.Home, MapCamp.ClearingRadiusMm))
                 .Concat(Cores.Select(c => new MapDisc(c.Center, BaseRadius))).Append(Pit).ToArray();
-            var standing = Gates.Where(g => (fallen & g.Flag) == 0).Select(g => g.Footprint).ToArray();
 
             var ground = new bool[GridWidth * GridHeight];
             for (int row = 0; row < GridHeight; row++)
             {
                 for (int column = 0; column < GridWidth / 2; column++)
                 {
-                    Vec2 middle = GridOrigin + new Vec2(column * NavGrid.CellMm + NavGrid.CellMm / 2, row * NavGrid.CellMm + NavGrid.CellMm / 2);
+                    Vec2 middle = MiddleOf(column, row);
                     if (!open.Any(d => d.Contains(middle)) && !paths.Any(p => p.Contains(middle))) continue;
                     if (SightWalls.Any(w => w.Contains(middle)) || Cores.Any(d => d.Contains(middle))) continue;
-                    // Only here can the halves differ: a gate may have fallen on one side and stand on the other.
-                    ground[row * GridWidth + column] = !standing.Any(d => d.Contains(middle));
-                    ground[(row + 1) * GridWidth - 1 - column] = !standing.Any(d => d.Contains(Mirror(middle)));
+                    ground[row * GridWidth + column] = ground[(row + 1) * GridWidth - 1 - column] = true;
                 }
             }
             return ground;
         }
 
         /// <summary>
-        /// Where a body of this size can walk while these gates are down. This is slow, so make the versions a match can need
-        /// before it starts, never inside a tick.
+        /// Where a body of this size can walk while these gates are down. This always makes a new one and is slow. A match uses the
+        /// shared ones in <see cref="MatchMaps.Crossroads"/>.
         /// </summary>
         public static NavGrid Grid(int bodyRadiusMm, FallenGates fallen) =>
             new NavGrid(GridOrigin, GridWidth, GridHeight, Ground(fallen), bodyRadiusMm);

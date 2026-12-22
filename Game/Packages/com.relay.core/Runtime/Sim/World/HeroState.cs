@@ -30,8 +30,14 @@ namespace Relay.Sim
         public Team Team { get; }
         public HeroDef Def { get; }
 
-        /// <summary>From 0 to <see cref="HeroDef.MaxHp"/>. 0 means dead.</summary>
+        /// <summary>From 0 to <see cref="MaxHp"/>. 0 means dead.</summary>
         public int Hp { get; set; }
+
+        /// <summary>From 0 to <see cref="RankRules.MaxRank"/>. The economy stage raises it, together with <see cref="Hp"/> (<see cref="RankRules.HpAfterRankChange"/>).</summary>
+        public int Rank { get; set; }
+
+        /// <summary>What the hero has, and what its rank adds.</summary>
+        public int MaxHp => Def.MaxHp + (Rank == 0 ? 0 : RankRules.MaxHpBonus(Rank));
 
         /// <summary>
         /// False from the moment HP reaches 0, also for the rest of that tick (SPEC section 38):
@@ -102,7 +108,7 @@ namespace Relay.Sim
         /// <summary>The cooldowns, by <see cref="AbilitySlot"/>. Always four.</summary>
         public AbilityState[] Abilities { get; private set; }
 
-        /// <summary>The cast that locks this hero, null when there is none. Never set together with <see cref="Windup"/>.</summary>
+        /// <summary>The cast that runs, null when there is none. Never set together with <see cref="Windup"/>. Some let the hero walk.</summary>
         public ActiveCast? Cast { get; set; }
 
         /// <summary>
@@ -128,7 +134,16 @@ namespace Relay.Sim
         /// </summary>
         public int BrushRevealEndTick { get; set; }
 
-        /// <summary>What this hero's damage is multiplied by now, in basis points. Read it when a hit or shot is released.</summary>
+        /// <summary>
+        /// The first tick on which hits can hurt this hero again, after its return to life. Nothing hits it before, and its guard is
+        /// not used up. Whoever ends that early sets it to the current tick.
+        /// </summary>
+        public int ImmuneEndTick { get; set; }
+
+        /// <summary>
+        /// What this hero's damage is multiplied by now, in basis points, without its <see cref="Rank"/>, which does not count against
+        /// everyone. Read both when a hit or shot is released.
+        /// </summary>
         public int AttackerBp => DamageFormula.FullBp + (DamageBuff?.BonusBp ?? 0);
 
         public bool Has(StatusKind kind)
@@ -138,8 +153,14 @@ namespace Relay.Sim
             return false;
         }
 
-        /// <summary>False while a cast, a root or a stun holds the hero. A move order is kept for later.</summary>
-        public bool CanWalk => !Cast.HasValue && !Has(StatusKind.Root) && !Has(StatusKind.Stun);
+        /// <summary>
+        /// The share of its speed that a running cast leaves the hero (<see cref="AbilityDef.WalkingBp"/>). All of it without one, and 0 when
+        /// the cast holds it.
+        /// </summary>
+        public int CastWalkingBp => Cast is ActiveCast cast ? Def.Ability(cast.Slot)?.WalkingBp ?? 0 : DamageFormula.FullBp;
+
+        /// <summary>False while a root, a stun or a cast that allows no walking holds the hero. A move order is kept for later.</summary>
+        public bool CanWalk => CastWalkingBp > 0 && !Has(StatusKind.Root) && !Has(StatusKind.Stun);
 
         /// <summary>
         /// Removes every shield, status, guard and buff whose EndTick has come. The loop calls it for every hero before
@@ -172,6 +193,7 @@ namespace Relay.Sim
             hasher.Add((int)Team);
             Def.WriteTo(hasher);
             hasher.Add(Hp);
+            hasher.Add(Rank);
             Add(hasher, Position);
             Add(hasher, MoveRemainder);
             hasher.Add(Facing.X);
@@ -206,6 +228,7 @@ namespace Relay.Sim
             hasher.Add(DamageBuff.HasValue);
             DamageBuff?.WriteTo(hasher);
             hasher.Add(BrushRevealEndTick);
+            hasher.Add(ImmuneEndTick);
         }
 
         private static void Add(StateHasher hasher, Vec2 value)

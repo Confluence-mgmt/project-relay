@@ -41,23 +41,40 @@ namespace Relay.Tools.Tests
             }
         }
 
-        /// <summary>The match has a result, and every player knows exactly what happened, what the HP is and who won.</summary>
-        public void AssertAllAgree(bool playsBack = true)
+        /// <summary>
+        /// The match has a result, and every player knows who won and exactly what he may know: everything about his own team, and
+        /// what his team could see of the other. What that is, is worked out here from the recorded orders and the map.
+        /// </summary>
+        /// <param name="rules">What the match was played with, when it is not the usual.</param>
+        public void AssertAllAgree(Func<WorldState, Simulation>? rules = null)
         {
             string about = ToString();
             Assert.True(Host.State == HostState.Done && Host.Result!.Outcome != MatchOutcome.Void, about);
             Assert.True(!Log.Any(l => l.Contains("refused") || l.Contains("dropped") || l.Contains("failed") || l.Contains("cannot")), about);
 
             // The truth, worked out again from the recorded orders.
-            List<string>? truth = null;
-            if (playsBack)
+            var replay = Host.ToReplay();
+            var map = MatchMaps.Find(replay.MapName);
+            if (rules == null) Assert.Equal(ReplayOutcome.Match, ReplayVerifier.Verify(replay, RulesVersion.Current, map).Outcome);
+            var player = rules == null ? new ReplayPlayer(replay, map) : new ReplayPlayer(replay, rules);
+            var truth = new List<SimEvent>();
+            var told = new[] { new Teller(Team.Blue), new Teller(Team.Red) };
+            while (!player.IsAtEnd)
             {
-                var replay = Host.ToReplay();
-                Assert.Equal(ReplayOutcome.Match, ReplayVerifier.Verify(replay, RulesVersion.Current, MatchMaps.Find(replay.MapName)).Outcome);
-                truth = new List<string>();
-                var player = new ReplayPlayer(replay, MatchMaps.Find(replay.MapName));
-                while (!player.IsAtEnd) truth.AddRange(player.Step().Events.Select(e => Line(CombatEventMessage.From(e))));
-                Assert.Equal(Host.World.Heroes.Select(h => h.Hp), player.World.Heroes.Select(h => h.Hp));
+                var alive = player.World.Heroes.Select(h => h.IsAlive).ToArray();
+                var events = player.Step().Events;
+                truth.AddRange(events);
+                foreach (var teller in told) teller.Tick(player.World, alive, map!.Map.Sight, events);
+            }
+            Assert.Equal(Host.World.Heroes.Select(h => (h.Hp, h.Position)), player.World.Heroes.Select(h => (h.Hp, h.Position)));
+
+            // The server's own books have all of it, counted here by hand, and what the events say adds up to the HP.
+            foreach (var hero in Host.World.Heroes)
+            {
+                foreach (var slot in Enum.GetValues<AbilitySlot>())
+                    Assert.Equal(truth.Count(e => e.Kind == SimEventKind.CastStarted && e.SourceId == hero.EntityId && e.Amount == (int)slot), Host.Tally.Casts(hero.Seat, slot));
+                Assert.Equal(truth.Count(e => e.Kind == SimEventKind.Blocked && e.TargetId == hero.EntityId), Host.Tally.Blocks(hero.Seat));
+                Assert.Equal(hero.Def.MaxHp - hero.Hp, Lost(truth.Select(CombatEventMessage.From), hero.EntityId));
             }
 
             foreach (var bot in Bots)
@@ -65,29 +82,72 @@ namespace Relay.Tools.Tests
                 Assert.True(bot.Client.Status == ClientStatus.Finished, about);
                 var result = bot.Client.State.Result!;
                 Assert.Equal((Host.Result!.Outcome, Host.Result.Reason, Host.Result.Tick), (result.Outcome, result.Reason, result.Tick));
+                var team = Host.World.Heroes[bot.Client.Seat].Team;
+                var teller = told[(int)team];
                 var last = bot.Client.State.Newest!;
                 Assert.Equal(Host.World.Tick, last.Tick);
-                Assert.Equal(Host.World.Heroes.Select(h => (h.Hp, h.Position)), last.Heroes.Select(h => (h.Hp, h.Position)));
+                Assert.Equal(Host.World.Heroes.Where(h => teller.Seen[h.Seat]).Select(h => (h.EntityId, h.Hp, h.Position)), last.Heroes.Select(h => (h.EntityId, h.Hp, h.Position)));
 
-                // Every event once, in order, with the same content.
-                var heard = bot.Events.Select(Line).ToList();
-                Assert.Equal(truth ??= heard, heard);
-                Assert.Equal(Host.Tally.ToString(), bot.Tally.ToString());
+                // Every event he may know once, in order, with the same content. And not one more.
+                Assert.Equal(teller.Told, Lines(bot.Events));
+                Assert.Equal(Host.FinalLineOf(team), bot.Tally.FinalLine(last, result));
 
-                // Counted here by hand, and what the events say adds up to the HP.
-                foreach (var hero in last.Heroes)
+                // Of his own team he has heard every hit.
+                foreach (var hero in Host.World.Heroes.Where(h => h.Team == team)) Assert.Equal(hero.Def.MaxHp - hero.Hp, Lost(bot.Events, hero.EntityId));
+            }
+        }
+
+        private static int Lost(IEnumerable<CombatEventMessage> events, int entityId) =>
+            events.Where(e => e.TargetId == entityId && (e.Kind == SimEventKind.Damage || e.Kind == SimEventKind.Executed)).Sum(e => e.Amount);
+
+        /// <summary>What a team should be told. Written apart from the server's own code for it.</summary>
+        private sealed class Teller
+        {
+            private readonly Team _team;
+            private readonly Dictionary<(int, bool), int> _casts = new();
+
+            public Teller(Team team) => _team = team;
+
+            /// <summary>By seat, after the last tick.</summary>
+            public bool[] Seen { get; private set; } = Array.Empty<bool>();
+            public List<string> Told { get; } = new();
+
+            public void Tick(WorldState world, bool[] wasAlive, SightMap sight, List<SimEvent> events)
+            {
+                var viewers = world.Heroes.Where(h => h.Team == _team && wasAlive[h.Seat]).Select(h => new Viewer(h.Position, Vision.HeroRadiusMm)).ToArray();
+                Seen = world.Heroes.Select(h => h.Team == _team || sight.TeamSees(viewers, h.Position, world.Tick <= h.BrushRevealEndTick)).ToArray();
+                int Id(int id) => id != EntityIds.None && Seen[id - 1] ? id : EntityIds.None;
+                foreach (var e in events)
                 {
-                    int seat = hero.EntityId - 1;
-                    foreach (var slot in Enum.GetValues<AbilitySlot>())
-                        Assert.Equal(bot.Events.Count(e => e.Kind == SimEventKind.CastStarted && e.SourceId == hero.EntityId && e.Amount == (int)slot), Host.Tally.Casts(seat, slot));
-                    Assert.Equal(bot.Events.Count(e => e.Kind == SimEventKind.Blocked && e.TargetId == hero.EntityId), Host.Tally.Blocks(seat));
-                    int lost = bot.Events.Where(e => e.TargetId == hero.EntityId && (e.Kind == SimEventKind.Damage || e.Kind == SimEventKind.Executed)).Sum(e => e.Amount);
-                    Assert.Equal(hero.MaxHp - hero.Hp, lost);
+                    int source = Id(e.SourceId), target = Id(e.TargetId);
+                    bool isKnown = e.Kind switch
+                    {
+                        SimEventKind.AttackStarted or SimEventKind.AttackCancelled or SimEventKind.CastStarted or SimEventKind.CastReleased or SimEventKind.CastCancelled => source != EntityIds.None,
+                        SimEventKind.Miss => source != EntityIds.None && target != EntityIds.None,
+                        _ => target != EntityIds.None,
+                    };
+                    if (!isKnown) continue;
+                    var cast = (e.CastId, source != EntityIds.None);
+                    // The snapshot may have been first to name a windup, so the number itself is free, but not which casts share it.
+                    if (!_casts.TryGetValue(cast, out int number)) _casts.Add(cast, number = _casts.Count);
+                    Told.Add(Line(e.Tick, Told.Count + 1, number, source, target, e.Kind, e.Amount, e.Flags));
                 }
             }
         }
 
-        private static string Line(CombatEventMessage e) => $"{e.Tick} {e.Number} {e.CastId} {e.SourceId} {e.TargetId} {e.Kind} {e.Amount} {e.Flags}";
+        private static string Line(int tick, int number, int cast, int source, int target, SimEventKind kind, int amount, SimEventFlags flags) =>
+            $"{tick} {number} {cast} {source} {target} {kind} {amount} {flags}";
+
+        // Casts are numbered here in the order in which they were first heard of.
+        private static List<string> Lines(IEnumerable<CombatEventMessage> events)
+        {
+            var casts = new Dictionary<int, int>();
+            return events.Select(e =>
+            {
+                if (!casts.TryGetValue(e.CastId, out int cast)) casts.Add(e.CastId, cast = casts.Count);
+                return Line(e.Tick, e.Number, cast, e.SourceId, e.TargetId, e.Kind, e.Amount, e.Flags);
+            }).ToList();
+        }
 
         public override string ToString() =>
             $"tick {Host.World.Tick}, {Host.Result?.Outcome} {Host.Result?.Reason}, hp {string.Join(',', Host.World.Heroes.Select(h => h.Hp))}, {Host.Tally}\n{string.Join('\n', Log)}";
@@ -134,7 +194,7 @@ namespace Relay.Tools.Tests
             {
                 if (Client.State.Newest is not { Tick: > 0 } view || view.Tick < _next || Client.Status != ClientStatus.Playing) return;
                 _next = view.Tick + 1 + _random.Next(25);
-                var me = view.Heroes[Client.Seat];
+                var me = view.Find(Client.HeroId)!.Value;
                 Vec2 Way(int mm) => new(_random.Next(2 * mm + 1) - mm, _random.Next(2 * mm + 1) - mm);
                 switch (_random.Next(14))
                 {

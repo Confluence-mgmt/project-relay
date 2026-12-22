@@ -107,18 +107,19 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
         [Fact]
         public void Hundred_fists_timing()
         {
-            // Exactly 2.8 m, exactly 3.2 m (4 to 3 to 5 is 36.9 degrees), and one millimetre more to the side.
+            // Exactly 2.8 m, exactly 3.2 m (4 to 3 to 5 is 36.9 degrees), and one millimetre more to the side. He stands until the cross is out.
             var match = new PracticeMatch(JinwooKit.Practice, Target, At(2_800, 0), At(2_560, 1_920), At(2_560, -1_921));
-            match.At(0, Verb.CastQ, 1_000).At(10, Verb.Move, 0, -9_000).Until(57);
+            match.At(0, Verb.CastQ, 1_000).At(49, Verb.CastE, 0, -1_000).At(53, Verb.CastE, 0, -1_000).Until(57);
 
             Assert.Equal(new[] { (5, 55), (14, 55), (23, 55), (32, 55), (48, 200) }, match.LossesOf(match.World.Heroes[3]));
             Assert.Equal(new[] { (48, 200) }, match.LossesOf(match.World.Heroes[4]));
             Assert.Empty(match.LossesOf(match.World.Heroes[5]));
             Assert.Equal(new[] { 5, 14, 23, 32, 48 }, match.TicksOf(SimEventKind.CastReleased));
 
-            // Locked through 56. The walk ordered during the flurry starts on 57.
+            // Locked through 56. The dash kept in the last four ticks starts on 57.
             Assert.Equal(At(0, 0), match.Hero.Position);
-            Assert.Equal(At(0, -183), match.Until(58).Hero.Position);
+            Assert.Equal(new[] { (49, CastRefusalReason.Busy) }, match.Refusals);
+            Assert.Equal(At(0, -642), match.Until(58).Hero.Position);
             Assert.Equal((0, 210), (match[AbilitySlot.Q].Charges, match[AbilitySlot.Q].NextChargeTick));
         }
 
@@ -228,7 +229,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             var events = new List<SimEvent>();
             var refused = new List<CastRefusalReason>();
             var original = new List<ulong>();
-            foreach (var arrived in CommandScript.RandomWithCasts(6, ticks, AllSeats))
+            foreach (var arrived in CommandScript.RandomWithCasts(13, ticks, AllSeats))
             {
                 var tick = recorder.Step(arrived);
                 events.AddRange(tick.Events);
@@ -258,7 +259,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("a3e0783c4173a584", original[^1].ToString("x16"));
+            Assert.Equal("5d65d5e8bea6d086", original[^1].ToString("x16"));
         }
 
         [Fact]

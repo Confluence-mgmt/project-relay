@@ -225,7 +225,7 @@ namespace Relay.Server.Tests
                 Assert.True(c.IsClosed);
                 Assert.Equal(MatchOutcome.BlueWins, c.Finish!.Outcome);
                 Assert.Equal(c.Finish.Tick, c.Snapshots.Last().Tick);
-                Assert.Equal(0, c.Snapshots.Last().Heroes[3].Hp);
+                Assert.Equal(0, c.Snapshots.Last().Find(4)!.Value.Hp);
                 Assert.Equal(new[] { 100, 50 }, c.Received.OfType<CombatEventMessage>().Where(e => e.Kind == SimEventKind.Damage).Select(e => e.Amount));
             });
         }
@@ -418,6 +418,7 @@ namespace Relay.Server.Tests
             var rig = new HostRig(Settings(), new Simulation(world, intake, new MovementStage(), new CombatStage(), MatchMaps.Crossroads.Map));
             var blue = rig.Seat(0);
             var red = rig.Seat(3);
+            rig.Host.World.Heroes[3].Position = new Vec2(-67_000, 2000); // in sight, or the attack would name nobody
             blue.Order(1, Verb.Hold); // worked, so it is in the replay and not in the log
             rig.Run(100);
             blue.Send(new CommandMessage(7, new[] { new CommandIntent(2, 41, Verb.Move, 0, -1234, 5678), new CommandIntent(3, 42, Verb.AttackTarget, 4, 0, 0) }));

@@ -24,12 +24,15 @@ namespace Relay.Sim
                 {
                     Command command = stamped.Command;
                     if (command.Seat != hero.Seat) continue;
-                    hero.BufferedCast = null; // the newest order wins, whatever it is
+                    // A click to walk or attack keeps the cast that waits. Everything else takes its place (ruling R38).
+                    if (command.Verb == Verb.Move || command.Verb == Verb.AttackTarget) continue;
+                    hero.BufferedCast = null;
                     if (AbilitySlots.Of(command.Verb) is AbilitySlot slot)
                         hasCast |= Try(world, tick, hero, new BufferedCast(command.Sequence, slot, new Vec2(command.AimXMm, command.AimYMm)), hasCast);
                 }
 
-                if (hero.BufferedCast is BufferedCast waiting && !hero.Cast.HasValue)
+                // A stun refuses it at once, also in the recovery of a cast that goes on.
+                if (hero.BufferedCast is BufferedCast waiting && (!hero.Cast.HasValue || hero.Has(StatusKind.Stun)))
                 {
                     hero.BufferedCast = null;
                     Try(world, tick, hero, waiting, hasCast);
@@ -172,13 +175,15 @@ namespace Relay.Sim
 
         private static void Strike(WorldState world, TickData tick, HeroState hero, ActiveCast cast, StrikeDef strike)
         {
-            foreach (var target in world.Heroes)
+            // Everyone hostile, lowest id first. Abilities do nothing to structures (SPEC section 05).
+            for (int i = 0; i < world.UnitCount; i++)
             {
-                if (!target.IsAlive || target.Team == hero.Team) continue;
-                Vec2 toTarget = target.Position - hero.Position;
-                if (!Ranges.InRange(hero.Position, target.Position, strike.RangeMm)) continue;
+                UnitInfo target = world.UnitAt(i);
+                if (!target.IsAlive || !target.IsHostileTo(hero.Team) || target.IsStructure) continue;
+                Vec2 toTarget = target.Place - hero.Position;
+                if (!Ranges.InRange(hero.Position, target.Place, strike.RangeMm)) continue;
                 if (!Angles.WithinHalfAngle(cast.Aim, toTarget, strike.HalfAngleDegrees)) continue;
-                tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, target.EntityId, strike.Damage, hero.AttackerBp, toSource: -toTarget));
+                tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, target.Id, strike.Damage, hero.AttackerBp, toSource: -toTarget, attackerRank: hero.Rank));
             }
             AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
         }

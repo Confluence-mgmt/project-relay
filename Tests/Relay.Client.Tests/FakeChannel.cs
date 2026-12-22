@@ -62,7 +62,7 @@ namespace Relay.Client.Tests
             var world = new WorldState(1, Enumerable.Repeat(HeroDef.Jinwoo, WorldState.SeatCount).ToArray()) { Tick = tick };
             world.Heroes[3].Hp = hp;
             world.Heroes[3].Position = new Vec2(x, 0);
-            return new SnapshotMessage(tick, lastSequence, SnapshotMessage.From(world, 0).Heroes);
+            return new SnapshotMessage(tick, lastSequence, world.Heroes.Select(h => HeroSnapshot.From(h, 0, 0)).ToArray(), OwnSnapshot.From(world.Heroes[0], 0, 0));
         }
 
         public static CombatEventMessage Hit(int number, int amount = 100, int tick = 5, SimEventFlags flags = SimEventFlags.None) =>

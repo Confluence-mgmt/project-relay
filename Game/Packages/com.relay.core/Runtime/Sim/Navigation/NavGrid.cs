@@ -4,7 +4,7 @@ namespace Relay.Sim
 {
     /// <summary>
     /// Where one size of body can stand and walk: a map cut into 250 mm squares (SPEC section 06). Never changes after it
-    /// is made. When a wall goes up or a gate falls, make a new one.
+    /// is made. When a wall goes up or a gate falls, <see cref="After"/> makes a new one.
     /// <para>There are two layers. <b>Ground</b> is the map as drawn: a square is open ground or solid.
     /// <b>CanStand</b> is worked out from it: the whole body fits when its centre is on the middle of that square.
     /// So draw the map as it looks, and do not shrink it for the hero's radius. Routes only use the second layer.</para>
@@ -48,15 +48,68 @@ namespace Relay.Sim
 
             _canStand = new bool[ground.Length];
             _roomy = new bool[ground.Length];
+            _steps = new byte[ground.Length];
+            WorkOut(0, 0, width - 1, height - 1);
+            _regions = FindRegions();
+            Turns = new TurnMap(this);
+        }
+
+        /// <summary>The grid <paramref name="before"/>, with other ground from one column and row to another.</summary>
+        private NavGrid(NavGrid before, bool[] ground, int west, int south, int east, int north)
+        {
+            Origin = before.Origin;
+            Width = before.Width;
+            Height = before.Height;
+            BodyRadiusMm = before.BodyRadiusMm;
+            _ground = ground;
+            _reach = before._reach;
+            _canStand = (bool[])before._canStand.Clone();
+            _roomy = (bool[])before._roomy.Clone();
+            _steps = (byte[])before._steps.Clone();
+            WorkOut(west, south, east, north);
+            _regions = FindRegions();
+            Turns = new TurnMap(this, before.Turns,
+                Origin + new Vec2(west * CellMm, south * CellMm), Origin + new Vec2((east + 1) * CellMm, (north + 1) * CellMm));
+        }
+
+        /// <summary>
+        /// The grid for the same body after some squares changed. It is exactly what a new grid of that ground would be, but takes a
+        /// small part of the time when the changed squares are close together. So let gates fall one at a time.
+        /// Too slow for a tick all the same.
+        /// </summary>
+        /// <param name="ground">All of it, as in the constructor. It is copied.</param>
+        public NavGrid After(bool[] ground)
+        {
+            if (ground == null) throw new ArgumentNullException(nameof(ground));
+            if (ground.Length != CellCount) throw new ArgumentException("One entry per cell is needed.", nameof(ground));
+            int west = Width, south = Height, east = -1, north = -1;
             for (int cell = 0; cell < ground.Length; cell++)
+            {
+                if (ground[cell] == _ground[cell]) continue;
+                int column = cell % Width, row = cell / Width;
+                west = Math.Min(west, column);
+                east = Math.Max(east, column);
+                south = Math.Min(south, row);
+                north = Math.Max(north, row);
+            }
+            return east < 0 ? this : new NavGrid(this, (bool[])ground.Clone(), west, south, east, north);
+        }
+
+        /// <summary>Where a body can stand and step, for every cell that the ground from one column and row to another matters to.</summary>
+        private void WorkOut(int west, int south, int east, int north)
+        {
+            ForEach(_reach, cell =>
             {
                 _roomy[cell] = IsAllGroundAround(cell);
                 _canStand[cell] = _roomy[cell] || Fits(CenterOf(cell));
+            });
+            ForEach(_reach + 1, cell => _steps[cell] = FindSteps(cell));
+
+            void ForEach(int around, Action<int> work)
+            {
+                for (int row = Math.Max(south - around, 0); row <= Math.Min(north + around, Height - 1); row++)
+                    for (int column = Math.Max(west - around, 0); column <= Math.Min(east + around, Width - 1); column++) work(row * Width + column);
             }
-            _steps = new byte[ground.Length];
-            for (int cell = 0; cell < ground.Length; cell++) _steps[cell] = FindSteps(cell);
-            _regions = FindRegions();
-            Turns = new TurnMap(this);
         }
 
         public Vec2 Origin { get; }
@@ -131,6 +184,77 @@ namespace Relay.Sim
                 for (int column = west; column <= east; column++)
                     if (!_roomy[row * Width + column] && HitsSolidNear(column, row, from, to)) return false;
             }
+            return true;
+        }
+
+        /// <summary>
+        /// True when a point on its way from one place to another touches a solid square, edge and corners included, so nothing
+        /// slips between two squares. The body does not matter, and outside the grid nothing is solid. It goes along the line and
+        /// ends at the first solid square.
+        /// </summary>
+        /// <param name="time">When it first touches one. Rounded down, to the last step that is not after it.</param>
+        /// <param name="looked">
+        /// How many squares it looked at, for tests: those that the line touches, and now and then one beside it.
+        /// </param>
+        public bool FirstSolid(Vec2 from, Vec2 to, out ImpactTime time, out int looked)
+        {
+            time = default;
+            looked = 0;
+            long rise = (long)to.Y - from.Y, run = (long)to.X - from.X;
+            int stepX = run < 0 ? -1 : 1, stepY = rise < 0 ? -1 : 1;
+            // Edges count, so a line along the edge between two rows is in both.
+            int south = Index(Math.Min(from.Y, to.Y) - 1L, Origin.Y, Height), north = Index(Math.Max(from.Y, to.Y), Origin.Y, Height);
+            bool found = false;
+            for (int row = rise < 0 ? north : south; row >= south && row <= north; row += stepY)
+            {
+                long enter = from.X, leave = to.X;
+                if (rise != 0)
+                {
+                    long low = Math.Max((long)Origin.Y + row * CellMm, Math.Min(from.Y, to.Y)), high = Math.Min((long)Origin.Y + (row + 1) * CellMm, Math.Max(from.Y, to.Y));
+                    if (low > high) continue; // outside the grid
+                    enter = from.X + run * (low - from.Y) / rise;
+                    leave = from.X + run * (high - from.Y) / rise;
+                }
+                // The two divisions drop less than a millimetre each, so one more on both sides covers that.
+                int west = Index(Math.Min(enter, leave) - 2, Origin.X, Width), east = Index(Math.Max(enter, leave) + 1, Origin.X, Width);
+                for (int column = run < 0 ? east : west; column >= west && column <= east; column += stepX)
+                {
+                    looked++;
+                    int cell = row * Width + column;
+                    if (_ground[cell] || !Touches(CenterOf(cell), from, to, out ImpactTime touched)) continue;
+                    if (!found || touched < time) time = touched;
+                    found = true;
+                    break; // the squares after it in this row are not touched earlier
+                }
+                if (found && rise != 0) break; // nor are the later rows. Along an edge both rows are touched at once
+            }
+            return found;
+
+            static int Index(long place, int origin, int count) => (int)Math.Clamp((place - origin) / CellMm, 0, count - 1);
+        }
+
+        /// <summary>When a point on its way first touches a square, rounded down.</summary>
+        private static bool Touches(Vec2 square, Vec2 from, Vec2 to, out ImpactTime time)
+        {
+            time = default;
+            // The part of the way that is inside, as two fractions. It gets shorter with each axis.
+            long enter = 0, enterOf = 1, leave = 1, leaveOf = 1;
+            for (int axis = 0; axis < 2; axis++)
+            {
+                long start = axis == 0 ? (long)from.X - square.X : (long)from.Y - square.Y;
+                long move = axis == 0 ? (long)to.X - from.X : (long)to.Y - from.Y;
+                if (move < 0) (start, move) = (-start, -move);
+                long first = -CellMm / 2 - start, last = CellMm / 2 - start;
+                if (move == 0)
+                {
+                    if (first > 0 || last < 0) return false;
+                    continue;
+                }
+                if (first * enterOf > enter * move) (enter, enterOf) = (first, move);
+                if (last * leaveOf < leave * move) (leave, leaveOf) = (last, move);
+            }
+            if (enter * leaveOf > leave * enterOf) return false;
+            time = new ImpactTime((int)(enter * ImpactTime.Denominator / enterOf));
             return true;
         }
 

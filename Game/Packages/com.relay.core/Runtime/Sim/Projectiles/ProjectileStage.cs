@@ -14,23 +14,25 @@ namespace Relay.Sim
 
         private static void Follow(WorldState world, TickData tick, FollowingShot shot)
         {
-            HeroState? target = world.FindHero(shot.TargetId);
-            if (target == null || !target.IsAlive || !IsSeen(world, tick, shot, target))
+            if (!world.TryFind(shot.TargetId, out UnitInfo target) || !target.IsAlive
+                || !TeamSight.Sees(world, tick.Sight, shot.OwnerTeam, target, fallenHeroId: shot.OwnerId))
             {
                 GiveUp(world, tick, shot);
                 return;
             }
 
             Vec2 from = shot.Position, start = tick.SweptFrom(target);
-            Vec2 next = shot.NextPlace(target.Position);
-            bool hits = Touches(tick, target, start, from, FollowingShot.Whole(next), out ImpactTime time, out bool isStopped);
+            Vec2 next = shot.NextPlace(target.Place);
+            bool isLeaving = IsLeavingItsStructure(world, shot, from);
+            bool hits = Touches(tick, target, start, from, FollowingShot.Whole(next), isLeaving, out ImpactTime time, out bool isStopped);
             // It would fly past the place where the target ends up, but does not: it waits there.
-            if (!hits && shot.Reaches(target.Position))
-                hits = Touches(tick, target, start, from, target.Position, out time, out isStopped);
+            if (!hits && shot.Reaches(target.Place))
+                hits = Touches(tick, target, start, from, target.Place, isLeaving, out time, out isStopped);
 
             if (hits)
             {
-                tick.Hits.Add(new PendingHit(shot.CastId, shot.OwnerId, target.EntityId, shot.Damage, shot.AttackerBp, from - start, time));
+                tick.Hits.Add(new PendingHit(shot.CastId, shot.OwnerId, target.Id, shot.Damage, shot.AttackerBp, from - start, time,
+                    attackerRank: shot.AttackerRank, canBeBlocked: shot.CanBeBlocked));
                 world.RemoveFollowingShot(shot.Id);
             }
             else if (isStopped || world.Tick + 1 >= shot.StartTick + FollowingShot.LifeTicks) GiveUp(world, tick, shot);
@@ -38,23 +40,27 @@ namespace Relay.Sim
         }
 
         /// <summary>True when a shot on this way touches the target, who moves too, before terrain stops it or at that very moment.</summary>
-        private static bool Touches(TickData tick, HeroState target, Vec2 start, Vec2 from, Vec2 to, out ImpactTime time, out bool isStopped)
+        private static bool Touches(TickData tick, in UnitInfo target, Vec2 start, Vec2 from, Vec2 to, bool isLeaving, out ImpactTime time, out bool isStopped)
         {
-            isStopped = tick.Terrain.StopsShot(from, to, out ImpactTime wall);
-            return Sweep.TryHit(from, to - (target.Position - start), start, target.Def.RadiusMm, out time) && !(isStopped && time > wall);
+            isStopped = tick.Terrain.StopsShot(from, to, out ImpactTime wall) && !isLeaving;
+            // What a standing gate or core is made of is terrain too, but whoever aims at it has arrived there.
+            if (isStopped && target.IsStructure && IsAt(target, Along(from, to, wall))) isStopped = false;
+            return Sweep.TryHit(from, to - (target.Place - start), start, target.RadiusMm, out time) && !(isStopped && time > wall);
         }
 
-        /// <summary>By a living hero of the owner's team, or by the owner from where he fell, so that his death does not end the shot.</summary>
-        private static bool IsSeen(WorldState world, TickData tick, FollowingShot shot, HeroState target)
-        {
-            bool isRevealed = Vision.IsRevealed(target.BrushRevealEndTick, world.Tick);
-            foreach (var hero in world.Heroes)
-            {
-                if (hero.Team == target.Team || (!hero.IsAlive && hero.EntityId != shot.OwnerId)) continue;
-                if (tick.Sight.CanSee(new Viewer(hero.Position, Vision.HeroRadiusMm), target.Position, isRevealed)) return true;
-            }
-            return false;
-        }
+        /// <summary>
+        /// True while the shot of a gate or core begins its tick within it. It starts at the center (SPEC section 38), and its own walls do
+        /// not stop it. Around each structure is more open ground than a shot flies in a tick, so no other wall is skipped.
+        /// </summary>
+        private static bool IsLeavingItsStructure(WorldState world, FollowingShot shot, Vec2 from) =>
+            EntityIds.IsStructure(shot.OwnerId) && world.TryFind(shot.OwnerId, out UnitInfo owner) && IsAt(owner, from);
+
+        /// <summary>Its ground is made of squares, and their corners reach a little further than its radius.</summary>
+        private static bool IsAt(in UnitInfo structure, Vec2 place) => Ranges.InRange(structure.Place, place, structure.RadiusMm + NavGrid.CellMm);
+
+        private static Vec2 Along(Vec2 from, Vec2 to, ImpactTime time) => from + new Vec2(
+            (int)IntMath.DivRound(((long)to.X - from.X) * time.Numerator, ImpactTime.Denominator),
+            (int)IntMath.DivRound(((long)to.Y - from.Y) * time.Numerator, ImpactTime.Denominator));
 
         private static void GiveUp(WorldState world, TickData tick, FollowingShot shot)
         {
@@ -75,7 +81,8 @@ namespace Relay.Sim
                 while (NextTouched(world, tick, shot, from, to, wall, out ImpactTime time) is HeroState target)
                 {
                     tick.Hits.Add(new PendingHit(shot.CastId, shot.OwnerId, target.EntityId, shot.Shot.Damage, shot.AttackerBp,
-                        (-shot.Direction).Offset(1000), time, shot.Shot.ExecuteBelowBp));
+                        (-shot.Direction).Offset(1000), time, shot.Shot.ExecuteBelowBp,
+                        attackerRank: shot.AttackerRank, canBeBlocked: shot.CanBeBlocked));
                     shot.RememberHit(target.EntityId);
                     if (shot.Shot.Pierces) continue;
                     isOver = true;
@@ -94,7 +101,7 @@ namespace Relay.Sim
             // In order of entity id, and only an earlier touch replaces the one found, so the lowest id wins a tie.
             foreach (var hero in world.Heroes)
             {
-                if (!hero.IsAlive || hero.Team != shot.TargetTeam || System.Array.IndexOf(shot.HitIds, hero.EntityId) >= 0) continue;
+                if (!hero.IsAlive || (shot.TargetTeam.HasValue && hero.Team != shot.TargetTeam) || System.Array.IndexOf(shot.HitIds, hero.EntityId) >= 0) continue;
 
                 // As seen from the hero, who then stands still, the shot also makes the hero's own move backwards.
                 Vec2 start = tick.SweptFrom(hero);

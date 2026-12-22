@@ -45,4 +45,12 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R38 | 04 | Replaces the end of R16: a move or attack order keeps the cast waiting in the buffer. Only another cast replaces it, and only stop, hold, stun or death clears it. Players click all the time while Q runs, and a click must not eat a skill | Default |
 | R39 | 06, 32 | Adds to R14: every hit of a cast and every shot that leaves reveals too, from where the hero stands on that tick, not only the start of the cast. Otherwise Jinwoo could walk into brush and punch unseen | Default |
 | R40 | 17, 35 | The look is A, "Painted Rift" (`docs/assets/LOOKS.md`): Z! MOBA map, Raiga as Jinwoo, N-hance heroes and creatures. Michael liked all six hero picks, the dragon and the forest creatures, and wants many kinds of creatures: bear, boar, ogres, trolls | Michael, 22 December |
+| R41 | 08, 09 | If heroes of both teams hit a dying camp at the same moment, both killed it and share: 40 gold and 6% HP each. Otherwise the order of the cast ids would always favour the west. For minions, structures and heroes all enemies are one team, so no side has an edge there | Default |
+| R42 | 12 | Blocking the hit of a minion or a camp uses up the guard, gives no bonus, and leaves an older bonus alone. Only blocks of enemy heroes are rewarded, and of the Smith once he exists | Default |
+| R43 | 09 | A camp on its way home cannot be targeted. An attack order on it ends | Default |
+| R44 | 12, 38 | Dragon Kick passes through minions and camps and hurts heroes only. Hundred Fists hits minions and camps, never structures | Default |
+| R45 | 32, 38 | The walls of a gate or core stop neither its own shots nor shots aimed at it | Default |
+| R46 | 11, 32 | The shot of a dead minion needs someone else of its team to see the target. R35 is for heroes only | Default |
+| R47 | 09 | A camp has the standard body of 0.5 m radius | Default |
 | R48 | 35 | Only the map is worth paying for now. Characters come from free sources or we make them. No letters to makers. Files from the Unity Store are imported by Michael, and agents never open them, because the licence forbids it without the maker's consent (R41 to R47 come with T-050) | Michael, 22 December |
+| R49 | 17, 18, 36 | Every character is judged inside the look of the map he will stand in, at game size and close up, never alone on a gray floor. He must match the richness of Z! MOBA. Stand-in bodies are never shown as progress on looks | Michael, 22 December |

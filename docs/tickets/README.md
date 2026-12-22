@@ -40,8 +40,8 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-026 | Parries, shields and control | parallel | cloud | T-023 | merged |
 | T-027 | Jinwoo's full kit | serial | cloud | T-024, T-025, T-026 | merged |
 | T-028 | Heroes walk the real map | serial | cloud | T-022, T-027, T-031 | merged |
-| T-029 | Send each player only what they may see | serial | cloud | T-012, T-021, T-028, T-032, T-037, T-041 | review |
-| T-030 | Your own hero answers at once | serial | cloud | T-029 | todo |
+| T-029 | Send each player only what they may see | serial | cloud | T-012, T-021, T-028, T-032, T-037, T-041 | merged |
+| T-030 | Your own hero answers at once | serial | cloud | T-029 | in flight |
 | T-031 | The shortest real walk | parallel | cloud | T-020, T-022 | merged |
 | T-032 | Tell the player why, and carry abilities | serial | cloud | T-008, T-012, T-023 | merged |
 | T-033 | Small fixes to the replay page | parallel | cloud | T-013 | merged |
@@ -49,12 +49,13 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-036 | One lost packet never eats a button press | parallel | cloud | T-032 | merged |
 | T-037 | Abilities in a real match | serial | cloud | T-027, T-036 | merged |
 | T-041 | Real matches are played on the real map | serial | cloud | T-028, T-037 | merged |
-| T-046 | Jinwoo walks while he punches | serial | cloud | T-042 | review |
-| T-055 | A click never eats a skill, and punches from brush show you | serial | cloud | T-046 | review |
+| T-046 | Jinwoo walks while he punches | serial | cloud | T-042 | merged |
+| T-055 | A click never eats a skill, and punches from brush show you | serial | cloud | T-046 | merged |
 | T-047 | The best art we can borrow | parallel | cloud | none | merged |
 | T-048 | The animation workshop, proven on Jinwoo's Q | parallel | cloud | none | in flight |
-| T-057 | Good characters for free | parallel | cloud | none | in flight |
-| T-049 | The game window keeps up | serial | pc | T-029, T-046 | todo |
+| T-057 | Good characters for free | parallel | cloud | none | review |
+| T-058 | A character factory that matches the map | parallel | cloud | none | in flight |
+| T-049 | The game window keeps up | serial | pc | T-029, T-046 | in flight |
 
 ## Phase 3
 
@@ -66,11 +67,11 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-040 | Lane minions and towers as plain rules | parallel | cloud | none | merged |
 | T-044 | What a test bot decides | parallel | cloud | none | merged |
 | T-042 | Shots that follow their target | serial | cloud | T-041 | merged |
-| T-045 | The map is ready for falling gates and minions | serial | cloud | T-041, T-042 | review |
-| T-050 | Minions, towers and camps exist in a match | serial | cloud | T-045, T-046, T-055 | review |
-| T-051 | The lanes come alive | parallel | cloud | T-050 | todo |
+| T-045 | The map is ready for falling gates and minions | serial | cloud | T-041, T-042 | merged |
+| T-050 | Minions, towers and camps exist in a match | serial | cloud | T-045, T-046, T-055 | merged |
+| T-051 | The lanes come alive | parallel | cloud | T-050 | in flight |
 | T-052 | The jungle comes alive | parallel | cloud | T-050 | todo |
-| T-053 | Gold, ranks, death and return | parallel | cloud | T-050 | todo |
+| T-053 | Gold, ranks, death and return | parallel | cloud | T-050 | in flight |
 | T-054 | A match that ends | parallel | cloud | T-050 | todo |
 | T-056 | No attack orders on what you cannot see | parallel | cloud | T-050 | todo |
 

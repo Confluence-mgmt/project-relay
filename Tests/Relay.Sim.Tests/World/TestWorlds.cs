@@ -52,7 +52,51 @@ namespace Relay.Sim.Tests.World
             world.FireShot(world.Heroes[4], 12, shot).RememberHit(1);
             world.FireFollowingShot(world.Heroes[0], 13, 4);
             world.FireFollowingShot(world.Heroes[4], 14, 1);
+            foreach (var hero in world.Heroes)
+            {
+                hero.Rank = 3;
+                hero.ImmuneEndTick = 119;
+            }
+            world.Status = MatchStatus.Overtime;
+            AddUnits(world);
             return world;
+        }
+
+        /// <summary>
+        /// In the busy world every item of every list was tried, except lists that belong to one stage. The tests of that stage have to
+        /// fill those, and try them with <see cref="StateFields"/> themselves.
+        /// </summary>
+        public static void AssertBusy(IEnumerable<string> emptyLists) =>
+            Assert.DoesNotContain(emptyLists, path => !path.Contains("Memory.") && !path.Contains(".Path."));
+
+        private static void AddUnits(WorldState world)
+        {
+            var east = Direction.From(new Vec2(1, 0));
+            for (int i = 0; i < 2; i++)
+            {
+                world.SpawnMinion(UnitKind.RangedMinion, (Team)i, SmithLane.Lower, new Vec2(100 * i, 7), east);
+                world.AddStructure(TestField.Crossroads.Structures[4 * i]);
+                world.AddCamp(new CampPlace(CampKind.Shell, new Vec2(900 * i, 50), east));
+                world.Minions[i].CastId = 31;
+                world.Minions[i].MoveRemainder = new Vec2(3, 4);
+                world.Structures[i].CastId = 32;
+                world.Camps[i].CastId = 33;
+                world.Camps[i].MoveRemainder = new Vec2(5, 6);
+                world.Camps[i].State = Slamming(new Vec2(900 * i, 50));
+            }
+
+            // Hit by the hero next to it, and with its slam on the way.
+            static CampState Slamming(Vec2 home)
+            {
+                var camp = new CampState(CampKind.Shell, home);
+                var heroes = new[] { new CampHero(1, home + new Vec2(1_000, 0), true) };
+                for (int tick = 0; !camp.Slam.HasValue; tick++)
+                {
+                    camp = camp.Act(tick, home, heroes, true, false).Next;
+                    if (camp.CanBeHurt && tick % 60 == 0) camp = camp.Hit(tick, 1, 10, true, false).Next;
+                }
+                return camp;
+            }
         }
 
         /// <summary>
@@ -61,7 +105,8 @@ namespace Relay.Sim.Tests.World
         public static HeroDef JinwooWithAbilities() => new HeroDef(1200, 5500, 500, new BasicAttackDef(100, 2000, 30, 6, 0),
             q: new AbilityDef(210, controlTick: 57,
                 strikes: new StrikeDef(firstTick: 5, count: 4, everyTicks: 9, damage: 55, rangeMm: 2_800, halfAngleDegrees: 40),
-                finisher: new StrikeDef(firstTick: 48, count: 1, everyTicks: 0, damage: 200, rangeMm: 3_200, halfAngleDegrees: 40)),
+                finisher: new StrikeDef(firstTick: 48, count: 1, everyTicks: 0, damage: 200, rangeMm: 3_200, halfAngleDegrees: 40),
+                walkingBp: 10_000),
             w: new AbilityDef(300, controlTick: 0,
                 guard: new GuardDef(windowTicks: 6, halfAngleDegrees: 60, damagePerStep: 75, bonusBpPerStep: 1_000, maxBonusBp: 4_000, buffTicks: 210)),
             e: new AbilityDef(240, controlTick: 7, charges: 2, ticksBetweenCasts: 9, dash: new DashDef(firstTick: 0, ticks: 7, distanceMm: 4_500)),

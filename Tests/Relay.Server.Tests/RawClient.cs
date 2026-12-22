@@ -26,7 +26,7 @@ namespace Relay.Server.Tests
         /// <summary>Called on every update once the channel is open.</summary>
         public Action<RawClient>? EachUpdate { get; set; }
 
-        public static JoinMessage JoinFor(int seat, ulong match = 7) => new(HostVersion.Build, HostVersion.RulesHash, match, new[] { (byte)seat });
+        public static JoinMessage JoinFor(int seat, ulong match = 7) => new(GameVersion.Build, GameVersion.RulesHash, match, SeatToken.For(seat));
 
         public void Update(long now)
         {

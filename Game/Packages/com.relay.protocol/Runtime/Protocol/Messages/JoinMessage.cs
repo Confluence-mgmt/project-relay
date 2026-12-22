@@ -28,7 +28,7 @@ namespace Relay.Protocol
 
         /// <summary>
         /// Up to <see cref="MaxTokenBytes"/> bytes that only the server understands. May be empty.
-        /// Phase 1 does not check who someone is: this proves nothing until the seat tokens of SPEC section 22 exist.
+        /// For now see <see cref="SeatToken"/>: it does not prove who someone is.
         /// </summary>
         public ReadOnlyMemory<byte> Token { get; }
 

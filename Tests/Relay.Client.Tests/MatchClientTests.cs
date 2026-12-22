@@ -12,6 +12,7 @@ namespace Relay.Client.Tests
             var channel = new FakeChannel();
             var client = new MatchClient(channel, MatchId, 0);
             client.Update(0);
+            channel.FromServer(new SeatMessage(0));
             channel.FromServer(Snapshots.At(1, hp));
             client.Update(1);
             Assert.Equal(ClientStatus.Playing, client.Status);
@@ -75,6 +76,42 @@ namespace Relay.Client.Tests
             client.Stop();
             client.Update(200);
             Assert.Equal(new[] { 1, 2 }, channel.Commands.Last().Message.Commands.Select(c => c.Sequence));
+        }
+
+        [Fact]
+        public void A_cast_is_not_swallowed_by_the_order_after_it()
+        {
+            var (client, channel) = Playing();
+            Assert.True(client.Move(new Vec2(1000, 0)));
+            Assert.True(client.Cast(AbilitySlot.Q, new Vec2(5, -6)));
+            Assert.True(client.Hold());
+            Assert.True(client.Move(new Vec2(2000, 0)));
+            // Three new ones is all that a packet holds.
+            Assert.False(client.Cast(AbilitySlot.W, default));
+            client.Update(100);
+            var packet = Assert.Single(channel.Commands).Message;
+            Assert.Equal(new[] { (1, Verb.Move, 1000, 0), (2, Verb.CastQ, 5, -6), (3, Verb.Move, 2000, 0) },
+                packet.Commands.Select(c => (c.Sequence, c.Verb, c.AimXMm, c.AimYMm)));
+
+            foreach (var (slot, verb) in new[] { (AbilitySlot.W, Verb.CastW), (AbilitySlot.E, Verb.CastE), (AbilitySlot.R, Verb.CastR) })
+            {
+                Assert.True(client.Cast(slot, default));
+                client.Update(200 + 100 * (int)slot);
+                Assert.Equal(verb, channel.Commands.Last().Message.Commands[^1].Verb);
+            }
+            Assert.False(client.Cast((AbilitySlot)4, default));
+            Assert.False(client.Cast((AbilitySlot)(-1), default));
+        }
+
+        [Fact]
+        public void A_far_aim_keeps_its_direction()
+        {
+            var (client, channel) = Playing();
+            Assert.True(client.Cast(AbilitySlot.R, new Vec2(int.MinValue, int.MinValue)));
+            client.Update(100);
+            var command = Assert.Single(Assert.Single(channel.Commands).Message.Commands);
+            Assert.Equal(command.AimXMm, command.AimYMm);
+            Assert.InRange(command.AimXMm, -CommandIntent.MaxAimYMm, -1000);
         }
 
         [Fact]

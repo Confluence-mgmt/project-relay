@@ -26,6 +26,9 @@ namespace Relay.Protocol
         Snapshot = 3,
         CombatEvent = 4,
         Finish = 5,
+        Seat = 6,
+        JoinRefused = 7,
+        OrderRefused = 8,
     }
 
     /// <summary>Which side a message came from. The receiver knows this from the connection.</summary>

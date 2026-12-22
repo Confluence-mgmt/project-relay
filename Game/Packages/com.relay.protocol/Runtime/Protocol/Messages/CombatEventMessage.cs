@@ -28,16 +28,17 @@ namespace Relay.Protocol
         /// <summary>Counts up through the whole match from 1 and never repeats. The receiver uses it to ignore copies.</summary>
         public int Number { get; }
 
-        /// <summary>The same for every event of one attack.</summary>
+        /// <summary>The same for every event of one attack or cast.</summary>
         public int CastId { get; }
 
         public int SourceId { get; }
 
+        /// <summary><see cref="EntityIds.None"/> for the three cast kinds, which are about the source alone.</summary>
         public int TargetId { get; }
 
         public SimEventKind Kind { get; }
 
-        /// <summary>The HP removed for <see cref="SimEventKind.Damage"/>, otherwise 0.</summary>
+        /// <summary>What it means depends on the kind, see <see cref="SimEventKind"/>. 0 where it says nothing.</summary>
         public int Amount { get; }
 
         public SimEventFlags Flags { get; }
@@ -47,11 +48,41 @@ namespace Relay.Protocol
 
         internal override MessageRefusal Check()
         {
-            if (Kind < SimEventKind.AttackStarted || Kind > SimEventKind.Miss) return MessageRefusal.UnknownEnum;
+            if (Kind < SimEventKind.AttackStarted || Kind > SimEventKind.Executed) return MessageRefusal.UnknownEnum;
             if ((Flags & ~SimEventFlags.Lethal) != 0) return MessageRefusal.UnknownEnum;
-            if (Tick < 0 || Number < 1 || CastId < 1 || !WireLimits.IsEntity(SourceId) || !WireLimits.IsEntity(TargetId)) return MessageRefusal.OutOfRange;
-            if (Kind == SimEventKind.Damage) return Amount >= 1 ? MessageRefusal.None : MessageRefusal.OutOfRange;
-            return Amount == 0 && Flags == SimEventFlags.None ? MessageRefusal.None : MessageRefusal.Contradiction;
+            if (Tick < 0 || Number < 1 || CastId < 1 || !WireLimits.IsEntity(SourceId) || !WireLimits.IsEntityOrNone(TargetId)) return MessageRefusal.OutOfRange;
+
+            bool isCast = Kind == SimEventKind.CastStarted || Kind == SimEventKind.CastReleased || Kind == SimEventKind.CastCancelled;
+            if (isCast && TargetId != EntityIds.None) return MessageRefusal.Contradiction;
+            if (!isCast && TargetId == EntityIds.None) return MessageRefusal.OutOfRange;
+
+            // Damage may be lethal, an execute always is, and nothing else can kill.
+            bool isLethal = Flags == SimEventFlags.Lethal;
+            if (Kind == SimEventKind.Executed ? !isLethal : isLethal && Kind != SimEventKind.Damage) return MessageRefusal.Contradiction;
+            return CheckAmount();
+        }
+
+        private MessageRefusal CheckAmount()
+        {
+            switch (Kind)
+            {
+                case SimEventKind.CastStarted:
+                case SimEventKind.CastReleased:
+                case SimEventKind.CastCancelled:
+                    return Amount >= (int)AbilitySlot.Q && Amount <= (int)AbilitySlot.R ? MessageRefusal.None : MessageRefusal.UnknownEnum;
+                case SimEventKind.StatusApplied:
+                    return Amount >= (int)StatusKind.Slow && Amount <= (int)StatusKind.Stun ? MessageRefusal.None : MessageRefusal.UnknownEnum;
+                case SimEventKind.Blocked:
+                    // A hit too weak to do anything can be blocked too.
+                    return Amount >= 0 ? MessageRefusal.None : MessageRefusal.OutOfRange;
+                case SimEventKind.Damage:
+                case SimEventKind.ShieldGained:
+                case SimEventKind.ShieldDamaged:
+                case SimEventKind.Executed:
+                    return Amount >= 1 ? MessageRefusal.None : MessageRefusal.OutOfRange;
+                default:
+                    return Amount == 0 ? MessageRefusal.None : MessageRefusal.Contradiction;
+            }
         }
 
         internal override void Write(ref WireWriter writer)

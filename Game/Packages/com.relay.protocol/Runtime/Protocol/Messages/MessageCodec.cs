@@ -10,7 +10,7 @@ namespace Relay.Protocol
     public static class MessageCodec
     {
         /// <summary>Raise it for every change to any message's bytes or their meaning.</summary>
-        public const byte ProtocolVersion = 1;
+        public const byte ProtocolVersion = 2;
 
         /// <summary>No message is longer, so each one fits either lane of a channel.</summary>
         public const int MaxMessageBytes = ChannelLimits.MaxUnreliableBytes;
@@ -56,7 +56,7 @@ namespace Relay.Protocol
 
             var type = (MessageType)reader.ReadU8();
             if (reader.Failed) return MessageRefusal.BadLength;
-            if (type < MessageType.Join || type > MessageType.Finish) return MessageRefusal.UnknownType;
+            if (type < MessageType.Join || type > MessageType.OrderRefused) return MessageRefusal.UnknownType;
             bool isFromClient = type == MessageType.Join || type == MessageType.Command;
             if (isFromClient != (sender == MessageSender.Client)) return MessageRefusal.WrongSender;
 
@@ -71,7 +71,10 @@ namespace Relay.Protocol
                 case MessageType.Command: refusal = CommandMessage.Read(ref reader, out read); break;
                 case MessageType.Snapshot: refusal = SnapshotMessage.Read(ref reader, out read); break;
                 case MessageType.CombatEvent: refusal = CombatEventMessage.Read(ref reader, out read); break;
-                default: refusal = FinishMessage.Read(ref reader, out read); break;
+                case MessageType.Finish: refusal = FinishMessage.Read(ref reader, out read); break;
+                case MessageType.Seat: refusal = SeatMessage.Read(ref reader, out read); break;
+                case MessageType.JoinRefused: refusal = JoinRefusedMessage.Read(ref reader, out read); break;
+                default: refusal = OrderRefusedMessage.Read(ref reader, out read); break;
             }
             if (refusal != MessageRefusal.None) return refusal;
             if (read == null || !reader.IsComplete) return MessageRefusal.BadLength;

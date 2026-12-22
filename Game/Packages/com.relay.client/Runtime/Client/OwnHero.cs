@@ -25,6 +25,7 @@ namespace Relay.Client
         public const int MaxAheadTicks = 20;
 
         private const int SnapshotEveryTicks = 2;
+        private const int OverlapMm = 50; // more than rounding
         private const int SameStartTicks = 4;
         private const int WaysKept = 64; // more than it can ever be ahead
 
@@ -349,9 +350,14 @@ namespace Relay.Client
         /// </summary>
         private void LetOthersGoOn(SnapshotMessage snapshot, SnapshotMessage? earlier)
         {
+            // The rules leave nobody standing in someone else (ruling R69). So whoever is seen in the own hero is just dashing through one of
+            // the two, and pushes nobody there.
+            bool isInTheAir = Me.Cast is ActiveCast own && Me.Def.Ability(own.Slot)?.Dash?.MovesOn(snapshot.Tick - 1 - own.StartTick) == true;
             foreach (var hero in _world.Heroes)
             {
                 if (hero.Seat == _seat) continue;
+                long touching = Me.Def.RadiusMm + hero.Def.RadiusMm - OverlapMm;
+                bool goesThroughMe = hero.IsAlive && Me.IsAlive && !isInTheAir && (hero.Position - Me.Position).LengthSquared < touching * touching;
                 if (earlier == null || snapshot.Tick - earlier.Tick > MaxAheadTicks || !hero.IsAlive || !(snapshot.Find(hero.EntityId) is HeroSnapshot now)
                     || !(earlier.Find(hero.EntityId) is HeroSnapshot then) || then.Hp == 0 || now.Windup.HasValue)
                 {
@@ -364,6 +370,11 @@ namespace Relay.Client
                 {
                     // The rules move him, stop him at a wall and end it.
                     hero.Cast = new ActiveCast(0, dash.Slot, dash.StartTick, hero.Facing);
+                    continue;
+                }
+                if (goesThroughMe)
+                {
+                    hero.Hp = 0;
                     continue;
                 }
                 long walked = way.Length * Simulation.TicksPerSecond / (snapshot.Tick - earlier.Tick);

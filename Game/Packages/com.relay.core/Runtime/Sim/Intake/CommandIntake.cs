@@ -53,8 +53,7 @@ namespace Relay.Sim
                 case Verb.Move:
                     return Crossroads.Contains(new Vec2(command.AimXMm, command.AimYMm)) ? (RejectReason?)null : RejectReason.AimOutsideMap;
                 case Verb.AttackTarget:
-                    var target = world.FindHero(command.TargetId);
-                    if (target == null) return RejectReason.MissingTarget;
+                    if (!world.TryFind(command.TargetId, out UnitInfo target)) return RejectReason.MissingTarget;
                     return target.Team == world.Heroes[command.Seat].Team ? RejectReason.TargetIsAlly : (RejectReason?)null;
                 case Verb.Stop:
                 case Verb.Hold:

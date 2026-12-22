@@ -25,7 +25,7 @@ namespace Relay.Sim
             if (ticks <= 0) throw new ArgumentOutOfRangeException(nameof(ticks));
             if (!hero.IsAlive) return;
 
-            int room = (int)((long)hero.Def.MaxHp * MaxShieldBp / DamageFormula.FullBp);
+            int room = (int)((long)hero.MaxHp * MaxShieldBp / DamageFormula.FullBp);
             foreach (var shield in hero.Shields) room -= shield.Amount;
             int gained = Math.Min(amount, room);
             if (gained <= 0) return;

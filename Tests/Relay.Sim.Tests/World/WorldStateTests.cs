@@ -51,6 +51,7 @@ namespace Relay.Sim.Tests.World
             Assert.Same(world.Heroes[3], world.FindHero(4));
             Assert.Null(world.FindHero(EntityIds.None));
             Assert.Null(world.FindHero(7));
+            Assert.Null(world.FindHero(EntityIds.FirstStructure));
             Assert.Null(world.FindHero(-1));
         }
 
@@ -99,6 +100,8 @@ namespace Relay.Sim.Tests.World
                 Assert.Contains("WorldState.Projectiles[1].Shot.WidthMm", tried);
                 Assert.Contains("WorldState.Projectiles[1].HitIds[0]", tried);
                 Assert.Contains("WorldState.FollowingShots[1].Place.Y", tried);
+                Assert.Contains("WorldState.Minions[1].State._attack._readyTick", tried);
+                Assert.Contains("WorldState.Camps[1].State._damage[0].Tick", tried);
             }
         }
 
@@ -229,7 +232,9 @@ namespace Relay.Sim.Tests.World
             // Hero definitions never change, so both may point at the same one. Nothing else is shared.
             var shared = StateFields.References(world);
             shared.IntersectWith(StateFields.References(clone));
-            Assert.All(shared, o => Assert.True(StateFields.IsImmutable(o), $"The clone shares a {o.GetType().Name}"));
+            // Neither does a CampState: every call on it makes a new one.
+            var campStates = world.Camps.SelectMany(c => StateFields.References(c.State)).ToHashSet(ReferenceEqualityComparer.Instance);
+            Assert.All(shared.Where(o => !campStates.Contains(o)), o => Assert.True(StateFields.IsImmutable(o), $"The clone shares a {o.GetType().Name}"));
 
             var before = TestWorlds.Checksum(world);
             clone.Tick++;
@@ -246,6 +251,10 @@ namespace Relay.Sim.Tests.World
             clone.Projectiles[1].HitIds[0] = 6;
             clone.RemoveProjectile(clone.Projectiles[0].Id);
             clone.RemoveFollowingShot(clone.FollowingShots[0].Id);
+            clone.Minions[0].Place = default;
+            clone.Structures[0].CastId = 0;
+            clone.Camps[0].CastId = 0;
+            clone.SpawnMinion(UnitKind.SiegeRam, Team.Red, SmithLane.Upper, default, clone.Heroes[0].Facing);
             Assert.Equal(before, TestWorlds.Checksum(world));
             Assert.NotEqual(before, TestWorlds.Checksum(clone));
         }

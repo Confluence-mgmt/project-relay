@@ -1,0 +1,282 @@
+using Relay.Sim;
+using Relay.Sim.Tests.Movement;
+using Relay.Sim.Tests.Projectiles;
+using Relay.Sim.Tests.World;
+using static Relay.Sim.Tests.World.TestField;
+
+namespace Relay.Sim.Tests.Combat
+{
+    public class UnitCombatTests
+    {
+        private static readonly DamageBuff OldBonus = new DamageBuff(3_000, 1_000);
+
+        [Fact]
+        public void Heroes_hit_units()
+        {
+            Basics_on_minions();
+            Strikes_hit_everyone_but_structures();
+            The_dragon_is_for_heroes();
+            Structures_take_only_basics();
+            Camps_have_their_own_rules();
+        }
+
+        private static void Basics_on_minions()
+        {
+            // 360 HP: four blows of 100, on ticks 6, 36, 66 and 96. The last takes only what is left.
+            var battle = new UnitBattle().Place(0, 0, 0);
+            int minion = battle.Minion(Team.Red, 2_000, 0), bystander = battle.Minion(Team.Red, 1_000, 0);
+            battle.Send(0, Verb.AttackTarget, minion).Until(97);
+            Assert.Equal(new[] { 100, 100, 100, 60 }.Select((amount, i) => (SimEventKind.Damage, minion, 6 + 30 * i, amount)), battle.Hits);
+            Assert.Equal(new[] { 4 }, battle.Events.Where(e => e.Flags == SimEventFlags.Lethal).Select(e => e.CastId));
+            var death = Assert.Single(battle.Deaths);
+            Assert.Equal((minion, UnitKind.MeleeMinion, (Team?)Team.Red, new Vec2(2_000, 0), 4, 1, 0),
+                (death.VictimId, death.Kind, death.Team, death.Place, death.CastId, death.KillerId, death.RivalId));
+            Assert.Equal(new[] { bystander }, battle.World.Minions.Select(m => m.Id));
+            // He is done with it, and nobody can be told to hit it any more.
+            Assert.Equal(OrderKind.None, battle.Until(98).World.Heroes[0].Order);
+            Assert.Equal(OrderKind.None, battle.Send(0, Verb.AttackTarget, minion).Until(100).World.Heroes[0].Order);
+
+            // Not an ally, and not from out of reach: then he walks.
+            battle = new UnitBattle().Place(0, 0, 0);
+            int friend = battle.Minion(Team.Blue, 1_000, 0), far = battle.Minion(Team.Red, 2_001, 0);
+            Assert.Equal(OrderKind.None, battle.Send(0, Verb.AttackTarget, friend).Until(1).World.Heroes[0].Order);
+            Assert.Null(battle.Send(0, Verb.AttackTarget, far).Until(2).World.Heroes[0].Windup);
+            Assert.True(battle.World.Heroes[0].Position.X > 0);
+
+            // The rank counts against minions, added to the bonus from a block: 100% + 40% + 6 x 2%.
+            battle = new UnitBattle().Place(0, 0, 0);
+            minion = battle.Minion(Team.Red, 1_000, 0);
+            battle.World.Heroes[0].Rank = 6;
+            battle.World.Heroes[0].DamageBuff = new DamageBuff(4_000, 300);
+            battle.Send(0, Verb.AttackTarget, minion).Until(7);
+            Assert.Equal((SimEventKind.Damage, minion, 6, 152), Assert.Single(battle.Hits));
+
+            // An arrow follows it: 5500 to its edge minus 350, at 600 a tick.
+            battle = new UnitBattle(hero: Hunt.Archer(18_000)).Place(0, 0, 0);
+            minion = battle.Minion(Team.Red, 5_500, 0);
+            battle.Send(0, Verb.AttackTarget, minion).Until(7).Send(0, Verb.Stop).Until(40);
+            Assert.Equal((SimEventKind.Damage, minion, 14, 76), Assert.Single(battle.Hits));
+
+            // One that is gone before it arrives is a miss.
+            battle = new UnitBattle(hero: Hunt.Archer(18_000)).Place(0, 0, 0);
+            minion = battle.Minion(Team.Red, 5_500, 0);
+            battle.Units.At(9, tick => tick.Hits.Add(new PendingHit(99, 2, minion, 360)));
+            battle.Send(0, Verb.AttackTarget, minion).Until(40);
+            Assert.Equal(new[] { (SimEventKind.Damage, minion, 9, 360), (SimEventKind.Miss, minion, 10, 0) }, battle.Hits);
+        }
+
+        private static void Strikes_hit_everyone_but_structures()
+        {
+            // Q from the middle of three: the first jab is on tick 5 of the cast. The camp is there from tick 300.
+            var battle = new UnitBattle().Place(0, -29_000, 13_000).Place(3, -27_500, 13_800).Until(301);
+            int near = battle.Minion(Team.Red, -27_000, 12_500), behind = battle.Minion(Team.Red, -30_000, 13_000), friend = battle.Minion(Team.Blue, -28_000, 13_000);
+            battle.Send(0, Verb.CastQ, x: 1_000).Until(307);
+            Assert.Equal(new[] { 4, WestFang, near }.Select(id => (SimEventKind.Damage, id, 306, 55)), battle.Hits);
+            Assert.Equal((360, 360), (battle.HpOf(behind), battle.HpOf(friend)));
+
+            // A camp is no lane unit, so the rank does not count against it.
+            battle.World.Heroes[0].Rank = 5;
+            battle.Until(316);
+            Assert.Equal(new[] { (4, 60), (WestFang, 55), (near, 60) }, battle.Hits.Skip(3).Select(h => (h.Target, h.Amount)));
+
+            battle = new UnitBattle().Place(0, 43_900, 26_000).Send(0, Verb.CastQ, x: 1_000).Until(60);
+            Assert.Empty(battle.Hits);
+            Assert.Equal(3_000, battle.HpOf(RedUpperGate));
+        }
+
+        private static void The_dragon_is_for_heroes()
+        {
+            // Through a minion and a camp to the hero behind them (SPEC sections 12 and 38).
+            var battle = new UnitBattle().Place(0, -31_000, 13_000).Place(3, -22_000, 13_000).Until(301);
+            int minion = battle.Minion(Team.Red, -28_500, 13_000);
+            battle.Send(0, Verb.CastR, x: 1_000).Until(360);
+            Assert.Equal(new[] { (4, 300) }, battle.Hits.Select(h => (h.Target, h.Amount)));
+            Assert.Equal((360, 1_800), (battle.HpOf(minion), battle.HpOf(WestFang)));
+        }
+
+        private static void Structures_take_only_basics()
+        {
+            // The blow reaches 2 m from the surface, so 4 m from the center. Alone 15%, and neither rank nor execute counts.
+            var battle = new UnitBattle().Place(0, 42_000, 26_000);
+            battle.World.Heroes[0].Rank = 6;
+            battle.Send(0, Verb.AttackTarget, RedUpperGate).Until(7);
+            Assert.Equal((SimEventKind.Damage, RedUpperGate, 6, 15), Assert.Single(battle.Hits));
+            // With a wave, everything. The bonus of a block counts.
+            battle.Minion(Team.Blue, 37_000, 26_000);
+            battle.World.Heroes[0].DamageBuff = new DamageBuff(4_000, 66);
+            battle.Until(67);
+            Assert.Equal(new[] { 15, 140, 100 }, battle.Hits.Select(h => h.Amount));
+
+            battle = new UnitBattle().Place(0, 41_999, 26_000).Send(0, Verb.AttackTarget, RedUpperGate).Until(1);
+            Assert.Null(battle.World.Heroes[0].Windup);
+
+            // The core is safe behind both gates, and open from the tick after one falls.
+            battle = new UnitBattle().Place(0, 58_000, 0).Send(0, Verb.AttackTarget, RedCore).Until(37);
+            Assert.Empty(battle.Hits);
+            battle.Minion(Team.Blue, 40_000, -26_000);
+            battle.Units.At(40, tick => tick.Hits.Add(new PendingHit(99, 2, RedLowerGate, 3_000)));
+            battle.Until(41);
+            Assert.Equal(RedLowerGate, Assert.Single(battle.Deaths).VictimId);
+            Assert.Equal((8, 6), (battle.World.FallenGates, battle.World.Structures.Length));
+            Assert.Equal((SimEventKind.Damage, RedCore, 66, 15), battle.Until(67).Hits[^1]);
+
+            // On the real map a gate is made of forest. An arrow meant for it arrives at its surface: 6400 at 600 a tick.
+            battle = new UnitBattle(RealMap.Map, Hunt.Archer(18_000)).Place(0, 37_600, 26_000);
+            battle.Send(0, Verb.AttackTarget, RedUpperGate).Until(7).Send(0, Verb.Stop).Until(40);
+            Assert.Equal((SimEventKind.Damage, RedUpperGate, 16, 11), Assert.Single(battle.Hits));
+            // The same at the core, at a slant. It is safe, so there is nothing to see but that nothing missed.
+            battle = new UnitBattle(RealMap.Map, Hunt.Archer(18_000)).Place(0, 56_000, 6_000);
+            battle.Send(0, Verb.AttackTarget, RedCore).Until(7).Send(0, Verb.Stop);
+            Assert.Single(battle.World.FollowingShots);
+            Assert.Empty(battle.Until(40).World.FollowingShots);
+            Assert.Empty(battle.Hits);
+        }
+
+        private static void Camps_have_their_own_rules()
+        {
+            // Not there before 00:10.
+            var battle = new UnitBattle().Place(0, -28_000, 13_000).Send(0, Verb.AttackTarget, WestFang).Until(1);
+            Assert.Equal(OrderKind.None, battle.World.Heroes[0].Order);
+            battle.Until(301).Send(0, Verb.AttackTarget, WestFang).Until(308);
+            Assert.Equal((SimEventKind.Damage, WestFang, 307, 100), Assert.Single(battle.Hits));
+            Assert.Equal((1_700, CampMode.Fighting), (battle.HpOf(WestFang), battle.World.Camps[0].State.Mode));
+            // A minion's hit is not its business.
+            battle.Units.At(310, tick => tick.Hits.Add(new PendingHit(99, EntityIds.FirstMinion, WestFang, 50)));
+            battle.Until(311);
+            Assert.Equal(1_700, battle.HpOf(WestFang));
+
+            // On its way home it is no target any more, and what still lands does nothing.
+            battle.Place(0, -10_000, 13_000).Send(0, Verb.Stop);
+            battle.World.Camps[0].Place = new Vec2(-26_000, 13_000);
+            battle.Until(400);
+            Assert.Equal(CampMode.Returning, battle.World.Camps[0].State.Mode);
+            battle.Units.At(401, tick => tick.Hits.Add(new PendingHit(99, 1, WestFang, 50)));
+            battle.Send(0, Verb.AttackTarget, WestFang).Until(402);
+            Assert.Equal((OrderKind.None, 1_700), (battle.World.Heroes[0].Order, battle.HpOf(WestFang)));
+
+            // Both teams hit it on every blow: 9 times 200. They share, whoever has which seat.
+            foreach (var (blue, red) in new[] { (0, 3), (2, 4) })
+            {
+                var both = new UnitBattle().Place(blue, -28_000, 13_000).Place(red, -26_000, 13_000).Until(301);
+                both.Send(red, Verb.AttackTarget, WestFang).Send(blue, Verb.AttackTarget, WestFang).Until(301 + 6 + 240 + 1);
+                var shared = Assert.Single(both.Deaths);
+                Assert.Equal((WestFang, UnitKind.Camp, (Team?)null, blue + 1, red + 1), (shared.VictimId, shared.Kind, shared.Team, shared.KillerId, shared.RivalId));
+                Assert.Equal(1_800, both.Hits.Where(h => h.Target == WestFang).Sum(h => h.Amount));
+            }
+
+            // A tick later is not the same moment.
+            battle = new UnitBattle().Place(0, -28_000, 13_000).Place(3, -26_000, 13_000).Until(301);
+            battle.Send(0, Verb.AttackTarget, WestFang).Until(302).Send(3, Verb.AttackTarget, WestFang).Until(560);
+            Assert.Equal((4, EntityIds.None), (battle.Deaths[0].KillerId, battle.Deaths[0].RivalId));
+        }
+
+        [Fact]
+        public void Units_hit_heroes()
+        {
+            // Each: who hits, and whether the guard stops it, gives a bonus, or is still open afterwards.
+            foreach (var (who, blocks, bonus) in new[] { ("minion", true, false), ("camp", true, false), ("bolt", true, false), ("gate", false, false), ("hero", true, true) })
+            foreach (bool guards in new[] { false, true })
+            {
+                var battle = new UnitBattle().Place(0, 0, 0).Until(20);
+                var hero = battle.World.Heroes[0];
+                hero.DamageBuff = OldBonus;
+                int minion = battle.Minion(Team.Red, 1_000, 0);
+                battle.Units.At(21, tick =>
+                {
+                    var world = battle.World;
+                    int cast = world.TakeCastId();
+                    switch (who)
+                    {
+                        case "minion": tick.Hits.Add(new PendingHit(cast, minion, 1, 80, toSource: new Vec2(1_000, 0))); break;
+                        case "camp": tick.Hits.Add(new PendingHit(cast, WestFang, 1, 80, toSource: new Vec2(1_000, 0))); break;
+                        case "hero": tick.Hits.Add(new PendingHit(cast, 4, 1, 80, toSource: new Vec2(1_000, 0))); break;
+                        case "bolt":
+                            world.FireShot(WestEmber, cast, null, new ShotDef(0, 80, 1_000, 6_000, 12_000, false, 0), new Vec2(1_200, 0), Direction.From(new Vec2(-1, 0)));
+                            break;
+                        case "gate": world.FireFollowingShot(RedUpperGate, Team.Red, cast, 1, 80, 20_000, new Vec2(1_000, 0), canBeBlocked: false); break;
+                    }
+                });
+                if (guards) battle.Send(0, Verb.CastW, x: 1_000);
+                battle.Until(22);
+                bool stopped = guards && blocks;
+                Assert.Equal((stopped ? SimEventKind.Blocked : SimEventKind.Damage, 1, 21, 80), Assert.Single(battle.Hits));
+                Assert.Equal(stopped ? 1_200 : 1_120, hero.Hp);
+                Assert.Equal(guards && !blocks, hero.Guard.HasValue);
+                Assert.Equal(stopped && bonus ? new DamageBuff(1_000, 21 + 210) : OldBonus, hero.DamageBuff);
+            }
+
+            A_gate_shoots_out_of_its_own_walls();
+            Shields_and_immunity();
+            A_bolt_hits_whoever_is_there();
+        }
+
+        private static void A_gate_shoots_out_of_its_own_walls()
+        {
+            // It leaves the middle on tick 1. 8500 to his edge at 666.67 a tick are 13 ticks.
+            foreach (var (id, x) in new[] { (RedUpperGate, 37_000), (RedCore, 53_000) })
+            {
+                int y = id == RedCore ? 0 : 26_000;
+                var battle = new UnitBattle(RealMap.Map).Place(0, x, y);
+                battle.Units.At(1, tick => battle.World.FireFollowingShot(id, Team.Red, battle.World.TakeCastId(), 1, 145, 20_000,
+                    battle.World.Structures[id - EntityIds.FirstStructure].Place, canBeBlocked: false));
+                battle.Until(30);
+                Assert.Equal((SimEventKind.Damage, 1, 13, 145), Assert.Single(battle.Hits));
+            }
+        }
+
+        private static void Shields_and_immunity()
+        {
+            var battle = new UnitBattle().Place(0, 0, 0);
+            var hero = battle.World.Heroes[0];
+            hero.Shields = new[] { new Shield(30, 100) };
+            hero.ImmuneEndTick = 5;
+            foreach (int tick in new[] { 4, 5, 6 })
+                battle.Units.At(tick, t => t.Hits.Add(new PendingHit(tick, RedCore, 1, 50, canBeBlocked: false, status: new HitStatus(StatusKind.Slow, 1_000, 30))));
+            battle.Until(5);
+            Assert.Empty(battle.Hits);
+            Assert.Empty(hero.Statuses);
+            battle.Until(7);
+            Assert.Equal(new[] { (SimEventKind.ShieldDamaged, 30), (SimEventKind.Damage, 20), (SimEventKind.Damage, 50) }, battle.Hits.Select(h => (h.Kind, h.Amount)));
+
+            // Who died is in the list once, with who did it. The rank adds HP, also to what an execute compares with.
+            hero.Hp = 60;
+            battle.Units.At(8, t =>
+            {
+                t.Hits.Add(new PendingHit(8, RedCore, 1, 60, canBeBlocked: false));
+                t.Hits.Add(new PendingHit(9, 4, 1, 60));
+            });
+            battle.Until(9);
+            var death = Assert.Single(battle.Deaths);
+            Assert.Equal((1, UnitKind.Hero, (Team?)Team.Blue, RedCore), (death.VictimId, death.Kind, death.Team, death.KillerId));
+            Assert.Equal((1_350, 1_200), (Ranked(6).MaxHp, Ranked(0).MaxHp));
+            foreach (var (left, dies) in new[] { (202, true), (203, false) }) // 15% of 1350 is 202.5
+            {
+                var one = new UnitBattle().Place(0, 0, 0);
+                (one.World.Heroes[0].Rank, one.World.Heroes[0].Hp) = (6, left + 10);
+                one.Units.At(1, t => t.Hits.Add(new PendingHit(8, 4, 1, 10, executeBelowBp: 1_500)));
+                one.Until(2);
+                Assert.Equal(dies ? 1 : 0, one.Deaths.Count);
+            }
+
+            static HeroState Ranked(int rank)
+            {
+                var ranked = TestWorlds.New().Heroes[0];
+                ranked.Rank = rank;
+                return ranked;
+            }
+        }
+
+        private static void A_bolt_hits_whoever_is_there()
+        {
+            foreach (int seat in new[] { 0, 3 })
+            {
+                var battle = new UnitBattle().Place(seat, 3_000, 0);
+                int minion = battle.Minion(Team.Red, 1_500, 0);
+                battle.Units.At(1, tick => battle.World.FireShot(WestEmber, 1, null, new ShotDef(0, 20, 1_000, 6_000, 12_000, false, 0), default, Direction.From(new Vec2(1, 0))));
+                battle.Until(30);
+                Assert.Equal((SimEventKind.Damage, seat + 1, 20), battle.Hits.Select(h => (h.Kind, h.Target, h.Amount)).Single());
+                Assert.Equal(360, battle.HpOf(minion));
+            }
+        }
+    }
+}

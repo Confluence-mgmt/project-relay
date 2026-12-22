@@ -52,7 +52,44 @@ namespace Relay.Sim.Tests.World
             world.FireShot(world.Heroes[4], 12, shot).RememberHit(1);
             world.FireFollowingShot(world.Heroes[0], 13, 4);
             world.FireFollowingShot(world.Heroes[4], 14, 1);
+            foreach (var hero in world.Heroes)
+            {
+                hero.Rank = 3;
+                hero.ImmuneEndTick = 119;
+            }
+            world.Status = MatchStatus.Overtime;
+            AddUnits(world);
             return world;
+        }
+
+        private static void AddUnits(WorldState world)
+        {
+            var east = Direction.From(new Vec2(1, 0));
+            for (int i = 0; i < 2; i++)
+            {
+                world.SpawnMinion(UnitKind.RangedMinion, (Team)i, SmithLane.Lower, new Vec2(100 * i, 7), east);
+                world.AddStructure(TestField.Crossroads.Structures[4 * i]);
+                world.AddCamp(new CampPlace(CampKind.Shell, new Vec2(900 * i, 50), east));
+                world.Minions[i].CastId = 31;
+                world.Minions[i].MoveRemainder = new Vec2(3, 4);
+                world.Structures[i].CastId = 32;
+                world.Camps[i].CastId = 33;
+                world.Camps[i].MoveRemainder = new Vec2(5, 6);
+                world.Camps[i].State = Slamming(new Vec2(900 * i, 50));
+            }
+
+            // Hit by the hero next to it, and with its slam on the way.
+            static CampState Slamming(Vec2 home)
+            {
+                var camp = new CampState(CampKind.Shell, home);
+                var heroes = new[] { new CampHero(1, home + new Vec2(1_000, 0), true) };
+                for (int tick = 0; !camp.Slam.HasValue; tick++)
+                {
+                    camp = camp.Act(tick, home, heroes, true, false).Next;
+                    if (camp.CanBeHurt && tick % 60 == 0) camp = camp.Hit(tick, 1, 10, true, false).Next;
+                }
+                return camp;
+            }
         }
 
         /// <summary>

@@ -42,3 +42,5 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R35 | 11, 32 | A dead shooter still sees for his flying shot from where he fell. No other dead hero does. Snapshots must never show such a shot in a way that gives a hidden target away | Default |
 | R36 | 12, 32 | A guard judges a following shot by where the shot was when the tick began | Default |
 | R37 | 38 | A move of more than 2 m in one tick is a teleport and is not hit on the way, also by straight shots. The first hero with a real teleport or Vex's Shade must mark it, not guess from the distance | Default |
+| R38 | 04 | Replaces the end of R16: a move or attack order keeps the cast waiting in the buffer. Only another cast replaces it, and only stop, hold, stun or death clears it. Players click all the time while Q runs, and a click must not eat a skill | Default |
+| R39 | 06, 32 | Adds to R14: every hit of a cast and every shot that leaves reveals too, from where the hero stands on that tick, not only the start of the cast. Otherwise Jinwoo could walk into brush and punch unseen | Default |

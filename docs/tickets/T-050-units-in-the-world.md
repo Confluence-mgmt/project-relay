@@ -12,7 +12,7 @@
 
 **Stays out of:** Who spawns when and what units decide (T-051, T-052), gold (T-053), server, protocol, Unity
 
-**Blocked by:** T-045, T-046
+**Blocked by:** T-045, T-046, T-055
 
 **Good to know:** this is the contract that T-051 to T-054 build on side by side, so its shape matters more than its size. The rules already exist as plain functions in `Sim/Lanes`, `Sim/Camps`, `Sim/Match` and `Sim/Smith`: read their "for the ticket that connects this" notes in docs/ROADMAP.md. Ids of a wave are given foremost first, the same for both teams. Fallen gates stay in the list. A match without units must behave and cost as today. Look at how other deterministic games lay out many simple units.
 

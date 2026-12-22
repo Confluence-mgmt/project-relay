@@ -1,3 +1,4 @@
+using Relay.Content;
 using Relay.Protocol;
 using Relay.Sim;
 
@@ -122,7 +123,7 @@ namespace Relay.Server.Tests
         {
             var casting = new RefusingCasts();
             var world = new WorldState(1, Enumerable.Repeat(HeroDef.Jinwoo, WorldState.SeatCount).ToArray());
-            var rig = new HostRig(Settings(), new Simulation(world, new CommandIntake(), new MovementStage(), new CombatStage(), casting, casting));
+            var rig = new HostRig(Settings(), new Simulation(world, new CommandIntake(), new MovementStage(), new CombatStage(), casting, casting, MatchMaps.Crossroads.Map));
             var others = new[] { 1, 3, 5 }.Select(rig.Seat).ToList();
             others[1].Order(1, Verb.Hold); // Red has someone who plays, so the match goes on when seat 5 dies below.
             var player = rig.Seat(0);

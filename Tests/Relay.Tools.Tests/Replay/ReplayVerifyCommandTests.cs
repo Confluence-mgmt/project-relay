@@ -81,6 +81,20 @@ namespace Relay.Tools.Tests
         }
 
         [Fact]
+        public void An_unknown_map_is_refused()
+        {
+            var good = Record(100);
+            MatchReplay On(string map) => new(good.RulesVersion, good.Seed, good.HeroDefs, good.FinalTick, good.Commands, good.Checksums, map);
+            var (code, text) = Run(Save("atlantis", On("atlantis").ToBytes()));
+            Assert.Equal(2, code);
+            Assert.Contains("Incompatible", text);
+            Assert.Contains("atlantis", text);
+
+            // The name decides what it is played on: this one was recorded without walls, and with them its hero walks another way.
+            Assert.Equal(1, Run(Save("crossroads", On("crossroads").ToBytes())).Code);
+        }
+
+        [Fact]
         public void A_file_over_the_limit_is_not_loaded()
         {
             var path = Path.Combine(_folder, "huge");

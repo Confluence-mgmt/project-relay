@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Relay.Content;
 using Relay.Sim;
 
 namespace Relay.Tools
@@ -34,7 +35,7 @@ namespace Relay.Tools
                 return 2;
             }
             // A page of a match that never went this way would be worse than no page.
-            var verdict = ReplayVerifier.Verify(replay!, RulesVersion.Current);
+            var verdict = ReplayVerifier.Verify(replay!, RulesVersion.Current, MatchMaps.Find(replay!.MapName));
             if (verdict.Outcome != ReplayOutcome.Match)
             {
                 _errors.WriteLine($"{args[0]}: {verdict.Message}");

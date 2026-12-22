@@ -8,7 +8,7 @@ namespace Relay.Sim
         Match = 0,
         Different = 1,
 
-        /// <summary>Recorded with other rules. That says nothing good or bad about the match.</summary>
+        /// <summary>Recorded with other rules, or on a map that is not here. That says nothing good or bad about the match.</summary>
         Incompatible = 2,
     }
 
@@ -77,7 +77,8 @@ namespace Relay.Sim
         /// <summary>Plays the replay and compares every checkpoint. It never throws for what is in the replay.</summary>
         /// <param name="replay">From anyone.</param>
         /// <param name="rulesVersion">The rules of this build, normally <see cref="RulesVersion.Current"/>.</param>
-        public static ReplayVerdict Verify(MatchReplay replay, string rulesVersion)
+        /// <param name="map">The map with the name in the replay, null when there is none of that name or the replay names none.</param>
+        public static ReplayVerdict Verify(MatchReplay replay, string rulesVersion, NamedMap? map = null)
         {
             if (replay == null) throw new ArgumentNullException(nameof(replay));
             if (rulesVersion == null) throw new ArgumentNullException(nameof(rulesVersion));
@@ -87,7 +88,18 @@ namespace Relay.Sim
                     $"Incompatible: recorded with rules {replay.RulesVersion}, this build has {rulesVersion}. Use the build that recorded it.");
             }
 
-            var player = new ReplayPlayer(replay);
+            if (NamedMap.Problem(replay, map) is string otherMap) return new ReplayVerdict(ReplayOutcome.Incompatible, $"Incompatible: {otherMap}");
+
+            ReplayPlayer player;
+            try
+            {
+                player = new ReplayPlayer(replay, map);
+            }
+            catch (ArgumentException e)
+            {
+                // No such match can have been played on the map as it is here.
+                return new ReplayVerdict(ReplayOutcome.Incompatible, $"Incompatible: these heroes cannot start on the map {replay.MapName}. {e.Message}");
+            }
             int? good = null;
             for (int i = 0; i < replay.Checksums.Count; i++)
             {

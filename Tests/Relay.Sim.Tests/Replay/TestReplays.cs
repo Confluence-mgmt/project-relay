@@ -26,7 +26,7 @@ namespace Relay.Sim.Tests.Replay
         /// <summary>The same file with something else in it, as if someone had edited it.</summary>
         public static MatchReplay With(this MatchReplay r, string? rules = null, IReadOnlyList<HeroDef>? heroes = null,
             IReadOnlyList<ReplayCommand>? commands = null, IReadOnlyList<ulong>? checksums = null) =>
-            new MatchReplay(rules ?? r.RulesVersion, r.Seed, heroes ?? r.HeroDefs, r.FinalTick, commands ?? r.Commands, checksums ?? r.Checksums);
+            new MatchReplay(rules ?? r.RulesVersion, r.Seed, heroes ?? r.HeroDefs, r.FinalTick, commands ?? r.Commands, checksums ?? r.Checksums, r.MapName);
 
         /// <summary>The first move obeyed at or after a tick, sent one millimetre to the side.</summary>
         public static MatchReplay WithOneMoveChanged(this MatchReplay replay, int fromTick, out int changedTick)

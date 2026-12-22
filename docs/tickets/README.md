@@ -48,7 +48,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-034 | A crashed match still saves a good replay | parallel | cloud | T-011 | merged |
 | T-036 | One lost packet never eats a button press | parallel | cloud | T-032 | merged |
 | T-037 | Abilities in a real match | serial | cloud | T-027, T-036 | merged |
-| T-041 | Real matches are played on the real map | serial | cloud | T-028, T-037 | in flight |
+| T-041 | Real matches are played on the real map | serial | cloud | T-028, T-037 | review |
 
 ## Phase 3
 
@@ -58,11 +58,11 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-038 | The Smith's clock, seals and claim as plain rules | parallel | cloud | none | merged |
 | T-039 | Jungle camps as plain rules | parallel | cloud | none | merged |
 | T-040 | Lane minions and towers as plain rules | parallel | cloud | none | merged |
-| T-044 | What a test bot decides | parallel | cloud | none | in flight |
+| T-044 | What a test bot decides | parallel | cloud | none | review |
 | T-042 | Shots that follow their target | serial | cloud | T-041 | todo |
 
 ## Phase 4
 
 | Ticket | Title | Lane | Machine | Blocked by | State |
 |---|---|---|---|---|---|
-| T-043 | Skill choices as plain rules | parallel | cloud | none | in flight |
+| T-043 | Skill choices as plain rules | parallel | cloud | none | review |

@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-22T10:49Z | run-20261222T0634-chat | building T-031 (review fixes) T-034 (review fixes) T-038
+Heartbeat: 2026-12-22T10:51Z | run-20261222T0634-chat | building T-031 (review fixes) T-037 T-039; reviewing T-034 (second look) T-038
 
 # Progress
 
@@ -8,8 +8,8 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1, "Two players, one hit", and the early parts of 2, "Jinwoo duel". Every phase is approved.
-- In flight: T-031 (detours beside corners), T-034 (review fixes), T-038
-- Next up: T-037 is free, as soon as a builder slot is. T-028 after T-031. T-015 needs the PC
+- In flight: T-031 (detours beside corners), T-037, T-039. In review: T-034, T-038
+- Next up: T-028 after T-031. T-029 after T-028 and T-037. T-015 needs the PC
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
 

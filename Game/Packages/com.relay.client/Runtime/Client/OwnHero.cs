@@ -31,6 +31,8 @@ namespace Relay.Client
         /// Percent of a hero's own speed. The snapshots do not say whether another hero casts, so whoever is faster than this dashes. It must be above
         /// every speed bonus (Kite's Turn gives 25%) and below every dash, also when only its first step is in the two ticks between two snapshots
         /// (Kite's Vault: 475 mm, and 130% of her speed is 468).
+        /// <para>So check every new hero here: one with a speed bonus of 30% or more, or with a shorter or slower dash than that, does not fit this limit.
+        /// Then the snapshots must say who casts.</para>
         /// </summary>
         private const int FastestWalkPercent = 130;
 

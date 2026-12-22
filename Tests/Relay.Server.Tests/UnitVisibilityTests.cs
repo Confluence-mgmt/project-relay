@@ -212,6 +212,186 @@ namespace Relay.Server.Tests
             foreach (var view in red.Views.Where(v => v.Match!.Find(15)!.Value.Attack != null)) Assert.Equal(6, view.Match!.Find(15)!.Value.Attack!.Value.LandTick % 30 - 10);
         }
 
+        /// <summary>
+        /// A camp that is not at home, seen by nobody of blue, once alive and once dead. Blue sees either its home or the place where it is or died,
+        /// and tries to attack it. Not one byte may tell which of the two it is.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Nobody_learns_whether_an_unseen_camp_lives(bool seesHome)
+        {
+            const int EastFang = 24;
+            string[] Play(bool isDead)
+            {
+                var rig = ScriptedUnits.Rig(new ScriptedUnits(), players: 2);
+                var blue = rig.Seated(0, acknowledges: true);
+                rig.Seated(3, acknowledges: true);
+                Step(rig, CampNumbers.FirstSpawnTick + 5);
+                var world = rig.Host.World;
+                var sight = MatchMaps.FullCrossroads.Map.Sight;
+                Vec2 home = world.Camps[EastFang - EntityIds.FirstCamp].State.Home, place, stand;
+                var random = new RandomStream(3, "places");
+                for (int i = 0; ; i++)
+                {
+                    Assert.True(i < 200_000, "There is no such place.");
+                    place = home + new Vec2(random.Next(12_000) - 6_000, random.Next(12_000) - 6_000);
+                    stand = home + new Vec2(random.Next(24_000) - 12_000, random.Next(24_000) - 12_000);
+                    var viewer = new Viewer(stand, Vision.HeroRadiusMm);
+                    if (sight.CanSee(viewer, place, false) != seesHome && sight.CanSee(viewer, home, false) == seesHome) break;
+                }
+                // When blue looks at the place where it died, the living one is at home.
+                if (isDead || seesHome) world.Camps[EastFang - EntityIds.FirstCamp].Place = world.Camps[EastFang - EntityIds.FirstCamp].StartPlace = place;
+                ref Camp camp = ref world.Camps[EastFang - EntityIds.FirstCamp];
+                camp.State = camp.State.Hit(world.Tick - 1, 5, isDead ? 10_000 : 100, false, true).Next;
+                world.Heroes[0].Position = stand;
+                for (int turn = 1; turn <= 8; turn++)
+                {
+                    blue.Order(turn, Verb.AttackTarget, target: EastFang);
+                    Step(rig, 5);
+                }
+                Assert.Equal(!isDead, world.Camps[EastFang - EntityIds.FirstCamp].State.IsHere);
+                Assert.Equal(seesHome ? CampTimerKind.Unknown : CampTimerKind.Standing, blue.Views[^1].Match!.Timers.Single(t => t.CampId == EastFang).Kind);
+                var refused = blue.Received.OfType<OrderRefusedMessage>().ToArray();
+                Assert.All(refused, r => Assert.Equal(OrderRefusal.NoSuchTarget, r.Reason));
+                Assert.InRange(refused.Length, 7, 8);
+                return BytesOf(new[] { blue });
+            }
+            Assert.Equal(Play(isDead: false), Play(isDead: true));
+        }
+
+        /// <summary>When the dead are back is known to everyone, about both teams, also when nobody saw it. It is gone when the hero is back.</summary>
+        [Fact]
+        public void Return_ticks_of_both_teams()
+        {
+            var units = new ScriptedUnits
+            {
+                EachTick = (world, tick) =>
+                {
+                    if (world.Tick == 60) ScriptedUnits.Hit(world, tick, 4, 2, 100_000);
+                    if (world.Tick == 90) ScriptedUnits.Hit(world, tick, 1, 5, 100_000);
+                },
+            };
+            var rig = ScriptedUnits.Rig(units, players: 2, economy: new EconomyStage());
+            var clients = new[] { rig.Seated(0, acknowledges: true), rig.Seated(3, acknowledges: false) };
+            Step(rig, 360);
+            int blueBack = 60 + RespawnRules.WaitTicks(60), redBack = 90 + RespawnRules.WaitTicks(90);
+            Assert.True(redBack < 350);
+            foreach (var client in clients)
+            {
+                var team = client == clients[0] ? Team.Blue : Team.Red;
+                foreach (var view in client.Views)
+                {
+                    var expected = new List<(int, int)>();
+                    // The tick of a snapshot is the next one to play.
+                    if (view.Tick > 60 && view.Tick <= blueBack) expected.Add((2, blueBack));
+                    if (view.Tick > 90 && view.Tick <= redBack) expected.Add((5, redBack));
+                    Assert.Equal(expected, view.Match!.Returns.Select(r => (r.HeroId, r.Tick)));
+                }
+                Assert.Contains(client.Views, v => v.Match!.Returns.Count == 2);
+                var back = client.Views.First(v => v.Tick > (team == Team.Blue ? blueBack : redBack)).Find(team == Team.Blue ? 2 : 5)!.Value;
+                Assert.Equal((back.MaxHp, true), (back.Hp, back.IsImmune));
+                Assert.Null(client.Views[^1].Find(team == Team.Blue ? 5 : 2));
+            }
+        }
+
+        /// <summary>
+        /// Pieces of a gate, its fall, half pay for a minion that no hero killed, and a rank (rulings R78 to R81), by the real economy. Each player hears of
+        /// his own gold only. Half pay for a minion he did not see comes without its number.
+        /// </summary>
+        [Fact]
+        public void Gold_and_ranks_arrive()
+        {
+            var units = new ScriptedUnits
+            {
+                EachTick = (world, tick) =>
+                {
+                    // Without a minion near, a gate takes 15%: 600 of 2,400, which is exactly the first quarter. Then all the rest.
+                    if (world.Tick == 60) ScriptedUnits.Hit(world, tick, 1, 15, 4_000);
+                    if (world.Tick == 70) ScriptedUnits.Hit(world, tick, 1, 15, 100_000);
+                    if (world.Tick == 75) ScriptedUnits.Spawn(world, Team.Red, 31_000, 26_000);
+                    if (world.Tick == 75) ScriptedUnits.Spawn(world, Team.Red, -15_000, 19_000); // in the brush
+                    if (world.Tick == 80) foreach (int minion in new[] { 101, 102 }) ScriptedUnits.Hit(world, tick, 12, minion, 10_000);
+                    if (world.Tick == 90) ScriptedUnits.Hit(world, tick, 1, 5, 100_000);
+                },
+            };
+            var rig = ScriptedUnits.Rig(units, players: 3, economy: new EconomyStage());
+            var clients = new[] { 0, 1, 3 }.Select(seat => rig.Seated(seat, acknowledges: true)).ToArray();
+            rig.Host.World.Heroes[0].Position = new Vec2(36_000, 26_000);
+            rig.Host.World.Heroes[1].Position = new Vec2(-15_000, 13_000);
+            Step(rig, 120);
+
+            var fell = (MatchEventKind.HeroFell, 5, 0, 90 + RespawnRules.WaitTicks(90));
+            var ranked = (MatchEventKind.RankReached, 1, 0, 1);
+            (MatchEventKind, int, int, int) Gold(int hero, int other, int amount) => (MatchEventKind.GoldEarned, hero, other, amount);
+            (MatchEventKind, int, int, int)[] Heard(int client) => clients[client].Received.OfType<AnnouncementMessage>().Select(a => (a.Kind, a.UnitId, a.OtherId, a.Amount)).ToArray();
+            // 120 for the takedown, less a quarter of what the dead one was behind the average of blue: 376 / 3.
+            Assert.Equal(new[] { Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 101, 8), Gold(1, 5, 89), fell, ranked }, Heard(0));
+            Assert.Equal(new[] { Gold(2, 15, 60), Gold(2, EntityIds.None, 8), fell, ranked }, Heard(1));
+            Assert.Equal(new[] { fell }, Heard(2));
+
+            Assert.Equal(new[] { 337, 68, 0 }, clients.Select(c => c.Views[^1].Match!.Gold));
+            var hero = clients[1].Views[^1].Find(1)!.Value;
+            Assert.Equal((1, 1_240, 1_240), (hero.Rank, hero.Hp, hero.MaxHp));
+            Assert.All(clients, c => Assert.Contains(c.Views, v => v.Match!.Find(15) is { Hp: 1_800, MaxHp: 2_400 }));
+            Assert.All(clients, c => Assert.Equal(0, c.Views[^1].Match!.Find(15)!.Value.Hp));
+        }
+
+        /// <summary>Blows between minions and gates are in the snapshots and not told one by one. What has to do with a hero is.</summary>
+        [Fact]
+        public void Only_what_concerns_a_hero_is_told()
+        {
+            var units = new ScriptedUnits();
+            var rig = ScriptedUnits.Rig(units, players: 2);
+            var blue = rig.Seated(0, acknowledges: true);
+            rig.Seated(3, acknowledges: true);
+            var world = rig.Host.World;
+            world.Heroes[0].Position = new Vec2(-52_000, 26_000);
+            int own = 0, foe = 0, at = world.Tick + 5;
+            units.EachTick = (w, tick) =>
+            {
+                if (w.Tick != at) return;
+                own = ScriptedUnits.Spawn(w, Team.Blue, -50_000, 26_000);
+                foe = ScriptedUnits.Spawn(w, Team.Red, -49_000, 26_000);
+                void Say(SimEventKind kind, int source, int target, int amount = 0) => tick.AddEvent(w, kind, w.TakeCastId(), source, target, amount);
+                Say(SimEventKind.AttackStarted, foe, own);
+                Say(SimEventKind.Damage, foe, own, 5);
+                Say(SimEventKind.AttackStarted, 12, foe);
+                Say(SimEventKind.AttackCancelled, 12, EntityIds.None);
+                Say(SimEventKind.Damage, foe, 12, 5);
+                Say(SimEventKind.AttackStarted, foe, 1);
+                Say(SimEventKind.Damage, foe, 1, 6);
+                Say(SimEventKind.Damage, 1, foe, 7);
+            };
+            Step(rig, 20);
+            Assert.Equal((101, 102), (own, foe));
+            Assert.Equal(new[] { (SimEventKind.AttackStarted, 102, 1, 0), (SimEventKind.Damage, 102, 1, 6), (SimEventKind.Damage, 1, 102, 7) },
+                blue.Received.OfType<CombatEventMessage>().Select(e => (e.Kind, e.SourceId, e.TargetId, e.Amount)));
+        }
+
+        /// <summary>The last thing a lone minion sees is who kills it.</summary>
+        [Fact]
+        public void A_dying_minion_still_sees()
+        {
+            var units = new ScriptedUnits();
+            var rig = ScriptedUnits.Rig(units, players: 2);
+            var blue = rig.Seated(0, acknowledges: true);
+            rig.Seated(3, acknowledges: true);
+            var world = rig.Host.World;
+            world.Heroes[3].Position = default;
+            int at = world.Tick + 20;
+            units.EachTick = (w, tick) =>
+            {
+                if (w.Tick == at - 10) ScriptedUnits.Spawn(w, Team.Blue, -3_000, 0);
+                if (w.Tick == at) ScriptedUnits.Hit(w, tick, 4, 101, 10_000);
+            };
+            Step(rig, 60);
+            var told = Assert.Single(blue.Received.OfType<CombatEventMessage>());
+            Assert.Equal((SimEventKind.Damage, 4, 101, SimEventFlags.Lethal), (told.Kind, told.SourceId, told.TargetId, told.Flags));
+            Assert.Contains(blue.Views, v => v.Tick < at && v.Find(4) != null);
+            Assert.Null(blue.Views[^1].Find(4));
+        }
+
         /// <summary>A match without a field stays what it was.</summary>
         [Fact]
         public void A_duel_has_no_units()

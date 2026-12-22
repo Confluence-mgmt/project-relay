@@ -99,6 +99,21 @@ namespace Relay.Server.Tests
             Assert.Empty(again.Received.OfType<AnnouncementMessage>());
         }
 
+        /// <summary>What is said while nobody sits there counts. Whoever comes later is not told, but he goes on in the numbers of the seat.</summary>
+        [Fact]
+        public void An_empty_seat_counts_on()
+        {
+            var units = new ScriptedUnits { AtTheEnd = (world, tick) => { if (world.Tick is 60 or 70 or 160) tick.Announce(world, MatchEventKind.HeroFell, 6, amount: 500); } };
+            var rig = ScriptedUnits.Rig(units, players: 2);
+            var first = rig.Seated(0, acknowledges: true);
+            rig.Seated(3, acknowledges: true);
+            for (int i = 0; i < 100 && rig.Host.World.Tick < 100; i++) rig.Run(100);
+            var late = rig.Seated(1, acknowledges: true);
+            for (int i = 0; i < 100 && rig.Host.World.Tick < 170; i++) rig.Run(100);
+            Assert.Equal(new[] { (60, 1), (70, 2), (160, 3) }, first.Received.OfType<AnnouncementMessage>().Select(a => (a.Tick, a.Number)));
+            Assert.Equal(new[] { (160, 3) }, late.Received.OfType<AnnouncementMessage>().Select(a => (a.Tick, a.Number)));
+        }
+
         /// <summary>Nobody may be told of a new kind of announcement before someone has thought about who may know.</summary>
         [Fact]
         public void Every_kind_is_thought_of()

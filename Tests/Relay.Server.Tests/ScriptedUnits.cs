@@ -23,10 +23,10 @@ namespace Relay.Server.Tests
         /// <summary>Runs at the end of every tick.</summary>
         public Action<WorldState, TickData>? AtTheEnd { get; set; }
 
-        public static HostRig Rig(ScriptedUnits units, int players = 6, HeroDef? hero = null, bool hasWalls = true)
+        public static HostRig Rig(ScriptedUnits units, int players = 6, HeroDef? hero = null, bool hasWalls = true, IEconomyStage? economy = null)
         {
             var world = new WorldState(1, Enumerable.Repeat(hero ?? JinwooKit.Practice, WorldState.SeatCount).ToArray());
-            var stages = new StageSet { Lanes = units, Camps = units, Economy = units, Ending = units };
+            var stages = new StageSet { Lanes = units, Camps = units, Economy = economy ?? units, Ending = units };
             var map = MatchMaps.FullCrossroads;
             var simulation = new Simulation(world, stages, hasWalls ? map.Map : null, map.Map.Field);
             return new HostRig(new MatchSettings { MatchId = 7, StartPlayers = players, Map = hasWalls ? map : null }, simulation);
@@ -66,8 +66,9 @@ namespace Relay.Server.Tests
             {
                 ref Camp camp = ref world.Camps[i];
                 Vec2 place = camp.State.IsHere ? camp.Place : camp.State.Home;
-                camp.State = camp.State.Act(world.Tick, place, _workHeroes,
-                    TeamSight.Sees(world, tick.Sight, Team.Blue, place), TeamSight.Sees(world, tick.Sight, Team.Red, place)).Next;
+                Vec2 home = camp.State.Home;
+                CampSight Of(Team team) => new(TeamSight.Sees(world, tick.Sight, team, place), TeamSight.Sees(world, tick.Sight, team, home));
+                camp.State = camp.State.Act(world.Tick, place, _workHeroes, Of(Team.Blue), Of(Team.Red)).Next;
             }
             EachTick?.Invoke(world, tick);
         }

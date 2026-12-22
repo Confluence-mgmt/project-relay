@@ -69,7 +69,7 @@ namespace Relay.Protocol
     public readonly struct CommandIntent
     {
         /// <summary>
-        /// The whole width of the map: the longest aim that can mean anything, also for the relative aims of Phase 2.
+        /// The whole width of the map: the longest aim that can mean anything, also for casts, whose aim is the way from the hero to the cursor.
         /// A client must bring a point the player picked within these limits before sending.
         /// </summary>
         public const int MaxAimXMm = 2 * Crossroads.HalfWidthMm;
@@ -107,7 +107,7 @@ namespace Relay.Protocol
 
         internal MessageRefusal Check()
         {
-            if (Verb < Verb.Move || Verb > Verb.Hold) return MessageRefusal.UnknownEnum;
+            if (Verb < Verb.Move || Verb > Verb.CastR) return MessageRefusal.UnknownEnum;
             return Sequence >= 1 && ClientTick >= 0 && WireLimits.IsEntityOrNone(TargetId)
                 && WireLimits.IsWithin(AimXMm, MaxAimXMm) && WireLimits.IsWithin(AimYMm, MaxAimYMm)
                 ? MessageRefusal.None

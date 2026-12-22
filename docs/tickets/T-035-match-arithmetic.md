@@ -14,10 +14,10 @@
 
 **Blocked by:** none
 
-**Good to know:** plain functions that take numbers and give numbers, with no `WorldState`. Later Phase 3 tickets connect them. Passive gold starts at 00:10, so the first coin arrives at 00:11. Who landed the last hit when two hits kill on one tick is not decided yet: take the killer as an input and do not choose one here.
+**Good to know:** plain functions that take numbers and give numbers, with no `WorldState`. Later Phase 3 tickets connect them. The first passive coin arrives at 00:10 (section 38). Lane waves run until 15:00 (RULINGS R5). Who landed the last hit when two hits kill on one tick is not decided yet: take the killer as an input and do not choose one here.
 
 **Done when:**
-1. For any tick, the wave schedule says whether a wave spawns and with which units, with rams from 10:00 in every second wave and nothing new after 11:30. → `WaveScheduleTests.Every_wave_of_a_match`
+1. For any tick, the wave schedule says whether a wave spawns and with which units, with rams from 10:00 in every second wave and the last wave before 15:00. → `WaveScheduleTests.Every_wave_of_a_match`
 2. Gold for each source in section 08 is exact. An assist splits 40 between the helpers of the last 8 s, with the remainder to the lowest ID. → `GoldTests.Every_source_pays_its_number`
 3. If the environment kills a hero, the enemy who damaged him most recently within 8 s gets the takedown. If there was none, nobody does. → `GoldTests.Environment_kills`
 4. Each 400 earned gold gives one rank, up to six, and rank bonuses add to temporary bonuses before multiplying. → `RankTests.Ranks_and_bonuses`

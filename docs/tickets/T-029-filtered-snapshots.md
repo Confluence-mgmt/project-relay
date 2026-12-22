@@ -12,7 +12,7 @@
 
 **Stays out of:** Sim, Client
 
-**Blocked by:** T-012, T-021, T-028, T-032
+**Blocked by:** T-012, T-021, T-028, T-032, T-036
 
 **Good to know:** `TeamSees` is for enemies and neutrals. A team is always sent its own units without asking it.
 

@@ -77,7 +77,7 @@ as it is. A star stands for every button. The first column and the pair are read
 
 <!-- played: do not edit, relay-tools matrix writes this -->
 
-66 pairs, 165,785 matches.
+66 pairs, 169,460 matches.
 
 ### The rules for a flag
 
@@ -88,6 +88,9 @@ as it is. A star stands for every button. The first column and the pair are read
 | `EffectWithoutCause` | I am hurt, stunned or stopped, and nobody did anything that explains it. | broken: may never happen |
 | `StuckInEachOther` | We stand in each other and do not come apart. | broken: may never happen |
 | `SeatDecides` | The same press at the same time has another result only because I sit in the other seat. | broken: may never happen |
+| `DashThrowsHim` | His dash ends where I stand, and I am the one who is moved. | broken: may never happen |
+| `ShovedWithoutAHit` | I stood still, no hit touched me, and his dash or slide moved me. | broken: may never happen |
+| `OrderEaten` | I pressed at most 4 ticks too early, and the press is lost instead of kept. | broken: may never happen |
 | `BothLost` | We both pressed, both would have worked alone, and together neither did anything. | janky: needs a verdict |
 | `OneTickDecides` | Exactly one tick (33 ms) gives another result than the tick before and the tick after, and at least one basic of damage or a stun hangs on it. | janky: needs a verdict |
 | `HitWithoutWarning` | I am hit less than 100 ms after the press, so there was nothing to see. | janky: needs a verdict |
@@ -95,10 +98,7 @@ as it is. A star stands for every button. The first column and the pair are read
 | `StunNotFelt` | I stunned him, but he was busy anyway and lost less than 200 ms. | janky: needs a verdict |
 | `SlowNotFelt` | I slowed him, but he could not have walked faster anyway and lost less than 200 ms. | janky: needs a verdict |
 | `StunLeadsNowhere` | I stunned him, but before I am free and my fastest other hit lands, he can act again. | janky: needs a verdict |
-| `DashEndsInside` | A dash wants to end in the other one, and both are thrown apart. | janky: needs a verdict |
-| `ShovedWithoutAHit` | I stood still, no hit touched me, and his dash moved me by half a body or more. | janky: needs a verdict |
 | `BlockCostsMore` | I blocked, and while I am still held he hits me for more than I blocked. | janky: needs a verdict |
-| `OrderEaten` | I pressed at most 4 ticks too early, and the press is lost instead of kept. | janky: needs a verdict |
 
 ### Who comes out ahead
 
@@ -106,29 +106,29 @@ Average damage lead of the row's hero over all offsets and distances, both stand
 
 | jinwoo \ jinwoo | basic | Q | W | E | E away | R |
 |---|---:|---:|---:|---:|---:|---:|
-| **basic** | 0 | -285 | +62 ! | +100 ! | +58 | -200 ! |
-| **Q** | +285 | 0 ! | +315 | +344 ! | +124 | -67 ! |
-| **W** | -62 ! | -315 | 0 | 0 ! | 0 | -270 ! |
-| **E** | -100 ! | -344 ! | 0 ! | 0 ! | 0 ! | -300 ! |
-| **E away** | -58 | -124 | 0 | 0 ! | 0 | -234 ! |
-| **R** | +200 ! | +67 ! | +270 ! | +300 ! | +234 ! | 0 ! |
+| **basic** | 0 | -285 | +62 ! | +72 ! | +58 | -220 ! |
+| **Q** | +285 | 0 ! | +315 | +123 | +124 | -67 ! |
+| **W** | -62 ! | -315 | 0 | 0 | 0 | -270 |
+| **E** | -72 ! | -123 | 0 | 0 | 0 | -232 |
+| **E away** | -58 | -124 | 0 | 0 | 0 | -234 |
+| **R** | +220 ! | +67 ! | +270 | +232 | +234 | 0 ! |
 
 | jinwoo \ braum | basic | Q | W | E | E away |
 |---|---:|---:|---:|---:|---:|
-| **basic** | +8 | -55 | +64 ! | 0 ! | +80 |
-| **Q** | +295 | +191 | +290 | +24 ! | +103 |
-| **W** | -62 | -110 ! | 0 | -81 ! | 0 |
-| **E** | -92 ! | -139 ! | 0 ! | -100 ! | 0 ! |
-| **E away** | -49 | -61 | 0 | -65 ! | 0 |
-| **R** | +208 ! | +207 ! | +249 ! | +142 ! | +234 ! |
+| **basic** | +8 | -55 | +64 | 0 | +81 |
+| **Q** | +295 | +191 | +290 | +48 | +111 |
+| **W** | -62 | -110 ! | 0 | -83 | 0 |
+| **E** | -70 | -77 ! | 0 | -93 | -11 ! |
+| **E away** | -49 | -61 | 0 | -60 | 0 |
+| **R** | +226 | +207 ! | +249 | +155 ! | +236 |
 
 | braum \ braum | basic | Q | W | E | E away |
 |---|---:|---:|---:|---:|---:|
-| **basic** | 0 | -63 | +60 ! | -8 ! | +68 |
-| **Q** | +63 | 0 | +105 ! | -35 ! | +35 |
-| **W** | -60 ! | -105 ! | 0 | -74 ! | 0 |
-| **E** | +8 ! | +35 ! | +74 ! | 0 ! | +59 ! |
-| **E away** | -68 | -35 | 0 | -59 ! | 0 |
+| **basic** | 0 | -63 | +60 | -8 | +70 |
+| **Q** | +63 | 0 | +105 ! | -16 ! | +44 |
+| **W** | -60 | -105 ! | 0 | -76 | 0 |
+| **E** | +8 | +16 ! | +76 | 0 ! | +60 |
+| **E away** | -70 | -44 | 0 | -60 | 0 |
 
 ### Frame advantage of every hit
 
@@ -136,16 +136,16 @@ Ticks of 33 ms. "Ahead" is how much earlier than the foe the attacker can act ag
 
 | Hit | Lands on | Damage | Ahead on hit | Ahead when jinwoo blocks | Ahead when braum blocks | Then lands for sure | The foe hit by it lands for sure |
 |---|---|---:|---:|---:|---:|---|---|
-| jinwoo basic | 6 | 100 | 0 | 0 | +24 to +29 | nothing | nothing |
-| jinwoo Q #1 | 5 | 55 | -51 | -51 | -27 to -22 | nothing | he goes on hitting |
-| jinwoo Q #2 | 14 | 55 | -42 | -42 | -18 to -13 | nothing | he goes on hitting |
-| jinwoo Q #3 | 23 | 55 | -33 | -33 | -9 to -4 | nothing | he goes on hitting |
-| jinwoo Q #4 | 32 | 55 | -24 | -24 | 0 to +5 | nothing | he goes on hitting |
-| jinwoo Q #5 | 48 | 200 | -8 | -8 | +16 to +21 | nothing | jinwoo basic, Q; braum Q, E |
-| jinwoo R | 27 to 45 | 300 | -17 to 0 | -17 to 0 | +7 to +29 | nothing | nothing |
-| braum basic | 9 | 92 | 0 | 0 | +24 to +29 | nothing | nothing |
-| braum Q | 6 | 155 | -5 | -5 | +19 to +24 | nothing | braum E |
-| braum E | 0 to 8 | 100 | +1 to +9 | -13 to -5 | +11 to +24 | only from the end of its reach: Q | nothing |
+| jinwoo basic | 6 | 100 | 0 | 0 | 0 | nothing | nothing |
+| jinwoo Q #1 | 5 | 55 | -51 | -51 | -51 | nothing | he goes on hitting |
+| jinwoo Q #2 | 14 | 55 | -42 | -42 | -42 | nothing | he goes on hitting |
+| jinwoo Q #3 | 23 | 55 | -33 | -33 | -33 | nothing | he goes on hitting |
+| jinwoo Q #4 | 32 | 55 | -24 | -24 | -24 | nothing | he goes on hitting |
+| jinwoo Q #5 | 48 | 200 | -8 | -8 | -8 | nothing | jinwoo basic, Q; braum Q, E |
+| jinwoo R | 27 to 45 | 300 | -17 to 0 | -17 to 0 | -17 to 0 | nothing | nothing |
+| braum basic | 9 | 92 | 0 | 0 | 0 | nothing | nothing |
+| braum Q | 6 | 155 | -5 | -5 | -5 | nothing | braum E |
+| braum E | 3 to 11 | 100 | +9 | -5 | -5 | Q | nothing |
 
 ### Can a guard still answer after seeing it?
 
@@ -173,93 +173,30 @@ The last tick on which the guard may be pressed and still take the first hit. Fr
 | braum Q | jinwoo | 3.2 m | 6 | no, a guess | 6 | 0 |
 | braum Q | braum | 1.8 m | 6 | no, a guess | 6 | 0 |
 | braum Q | braum | 3.2 m | 6 | no, a guess | 6 | 0 |
-| braum E | jinwoo | 1.8 m | 1 | no, a guess | 1 | 0 |
-| braum E | jinwoo | 5.0 m | 8 | no, a guess | 8 | 0 |
-| braum E | braum | 1.8 m | 1 | no, a guess | 1 | 0 |
-| braum E | braum | 5.0 m | 8 | no, a guess | 8 | 0 |
+| braum E | jinwoo | 1.8 m | 4 | no, a guess | 4 | 0 |
+| braum E | jinwoo | 5.0 m | 11 | yes | 11 | 0 |
+| braum E | braum | 1.8 m | 4 | no, a guess | 4 | 0 |
+| braum E | braum | 5.0 m | 11 | yes | 11 | 0 |
 
 ### Every flagged pair
 
 | Pair | Flag | Times | Simplest scene | Verdict |
 |---|---|---:|---|---|
 | jinwoo basic x jinwoo W | OneTickDecides | 1 | 1.8 m, walking stands / around, both press on tick 0, seen on tick 0: 100 damage | accepted |
-| jinwoo basic x jinwoo E | DashEndsInside | 349 | 1.0 m, both press on tick 0, seen on tick 0: 642 mm deep | bug |
-| jinwoo basic x jinwoo E | ShovedWithoutAHit | 233 | 1.0 m, both press on tick 0, seen on tick 0: 2250 mm | bug |
+| jinwoo basic x jinwoo E | OneTickDecides | 2 | 4.5 m, walking closer / closer, the second presses 7 later, seen on tick 7: 100 damage | accepted |
 | jinwoo basic x jinwoo R | OneTickDecides | 1 | 7.5 m, the second aims 45 degrees beside, the second presses 1 later, seen on tick 1: 300 damage | accepted |
-| jinwoo basic x jinwoo R | ShovedWithoutAHit | 4 | 1.8 m, both at 1 HP, the first presses 17 later, seen on tick 0: 544 mm | change |
 | jinwoo Q x jinwoo Q | OneTickDecides | 1 | 1.8 m, both at 35% HP, both press on tick 0, seen on tick 0: 200 damage | accepted |
-| jinwoo Q x jinwoo E | DashEndsInside | 1004 | 1.0 m, both press on tick 0, seen on tick 0: 642 mm deep | bug |
-| jinwoo Q x jinwoo E | ShovedWithoutAHit | 750 | 1.0 m, both press on tick 0, seen on tick 0: 2250 mm | bug |
 | jinwoo Q x jinwoo R | OneTickDecides | 1 | 1.8 m, both at 35% HP, the second presses 21 later, seen on tick 21: 200 damage | accepted |
-| jinwoo Q x jinwoo R | ShovedWithoutAHit | 8 | 1.8 m, both at 1 HP, the first presses 18 later, seen on tick 0: 544 mm | change |
-| jinwoo W x jinwoo E | DashEndsInside | 288 | 1.0 m, both press on tick 0, seen on tick 0: 642 mm deep | bug |
-| jinwoo W x jinwoo E | ShovedWithoutAHit | 201 | 1.0 m, both press on tick 0, seen on tick 0: 2250 mm | bug |
-| jinwoo W x jinwoo R | ShovedWithoutAHit | 42 | 1.0 m, the first presses 22 later, seen on tick 0: 1000 mm | change |
-| jinwoo E x jinwoo E | DashEndsInside | 200 | 4.5 m, the first presses 5 later, seen on tick 0: 642 mm deep | bug |
-| jinwoo E x jinwoo E | ShovedWithoutAHit | 162 | 1.0 m, the first presses 2 later, seen on tick 0: 643 mm | bug |
-| jinwoo E x jinwoo E away | DashEndsInside | 116 | 1.0 m, both press on tick 0, seen on tick 0: 643 mm deep | bug |
-| jinwoo E x jinwoo E away | ShovedWithoutAHit | 55 | 1.0 m, the second presses 2 later, seen on tick 0: 643 mm | bug |
-| jinwoo E x jinwoo R | DashEndsInside | 653 | 1.0 m, both press on tick 0, seen on tick 0: 642 mm deep | bug |
-| jinwoo E x jinwoo R | ShovedWithoutAHit | 281 | 1.0 m, both press on tick 0, seen on tick 0: 1929 mm | bug |
-| jinwoo E away x jinwoo R | ShovedWithoutAHit | 3 | 1.8 m, the first aims 45 degrees beside, the first presses 23 later, seen on tick 0: 544 mm | change |
-| jinwoo R x jinwoo R | BothLost | 26 | 1.8 m, the first aims 45 degrees beside, both press on tick 0, seen on tick 0 | accepted |
 | jinwoo R x jinwoo R | OneTickDecides | 1 | 1.8 m, both at 35% HP, both press on tick 0, seen on tick 0: 420 damage | accepted |
 | jinwoo R x jinwoo R | ShotFromTheGrave | 12 | 7.5 m, both at 35% HP, the first presses 1 later, seen on tick 30: 1 ticks after the death | accepted |
-| jinwoo basic x braum W | BlockCostsMore | 125 | 1.0 m, the second presses 1 later, seen on tick 6: 105 damage taken | change |
-| jinwoo basic x braum E | HitWithoutWarning | 402 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
-| jinwoo basic x braum E | StunLeadsNowhere | 418 | 1.0 m, both press on tick 0, seen on tick 0: 1 ticks ahead of him | change |
-| jinwoo Q x braum E | HitWithoutWarning | 727 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
-| jinwoo Q x braum E | StunLeadsNowhere | 814 | 1.0 m, both press on tick 0, seen on tick 0: 1 ticks ahead of him | change |
-| jinwoo Q x braum E | OrderEaten | 72 | 1.0 m, the first presses 11 later, seen on tick 11: 4 ticks too early | change |
 | jinwoo W x braum Q | OneTickDecides | 1 | 3.2 m, walking stands / around, both press on tick 0, seen on tick 0: 155 damage | accepted |
-| jinwoo W x braum E | HitWithoutWarning | 362 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
-| jinwoo W x braum E | StunLeadsNowhere | 277 | 1.0 m, the first presses 1 later, seen on tick 0: 1 ticks ahead of him | change |
-| jinwoo W x braum E | OrderEaten | 68 | 1.0 m, the first presses 11 later, seen on tick 11: 4 ticks too early | change |
-| jinwoo E x braum basic | DashEndsInside | 415 | 1.0 m, both press on tick 0, seen on tick 0: 642 mm deep | bug |
-| jinwoo E x braum basic | ShovedWithoutAHit | 275 | 1.0 m, both press on tick 0, seen on tick 0: 2250 mm | bug |
-| jinwoo E x braum Q | OneTickDecides | 1 | 4.5 m, the first aims 45 degrees beside, the first presses 2 later, seen on tick 2: 155 damage | accepted |
-| jinwoo E x braum Q | DashEndsInside | 431 | 1.0 m, both press on tick 0, seen on tick 0: 642 mm deep | bug |
-| jinwoo E x braum Q | ShovedWithoutAHit | 280 | 1.0 m, both press on tick 0, seen on tick 0: 2250 mm | bug |
-| jinwoo E x braum W | DashEndsInside | 736 | 1.0 m, both press on tick 0, seen on tick 0: 642 mm deep | bug |
-| jinwoo E x braum W | ShovedWithoutAHit | 480 | 1.0 m, both press on tick 0, seen on tick 0: 2250 mm | bug |
-| jinwoo E x braum E | HitWithoutWarning | 451 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
-| jinwoo E x braum E | StunLeadsNowhere | 465 | 1.0 m, both press on tick 0, seen on tick 0: 1 ticks ahead of him | change |
-| jinwoo E x braum E | DashEndsInside | 227 | 1.0 m, the second presses 6 later, seen on tick 0: 642 mm deep | bug |
-| jinwoo E x braum E | ShovedWithoutAHit | 166 | 1.0 m, the second presses 1 later, seen on tick 0: 643 mm | bug |
-| jinwoo E x braum E | OrderEaten | 72 | 1.0 m, the first presses 11 later, seen on tick 11: 4 ticks too early | change |
-| jinwoo E x braum E away | DashEndsInside | 202 | 1.0 m, both press on tick 0, seen on tick 0: 642 mm deep | bug |
-| jinwoo E x braum E away | ShovedWithoutAHit | 55 | 1.0 m, the second presses 2 later, seen on tick 0: 643 mm | bug |
-| jinwoo E away x braum E | HitWithoutWarning | 265 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
-| jinwoo E away x braum E | StunLeadsNowhere | 241 | 1.0 m, both press on tick 0, seen on tick 0: 1 ticks ahead of him | change |
-| jinwoo E away x braum E | OrderEaten | 68 | 1.0 m, the first presses 11 later, seen on tick 11: 4 ticks too early | change |
-| jinwoo R x braum basic | ShovedWithoutAHit | 4 | 1.8 m, both at 1 HP, the second presses 14 later, seen on tick 0: 544 mm | change |
+| jinwoo E x braum Q | OneTickDecides | 2 | 4.5 m, walking closer / away, both press on tick 0, seen on tick 0: 155 damage | accepted |
+| jinwoo E x braum E away | OneTickDecides | 1 | 4.5 m, walking stands / around, the second presses 4 later, seen on tick 4: 100 damage | accepted |
 | jinwoo R x braum Q | SlowNotFelt | 180 | 1.0 m, both press on tick 0, seen on tick 6: 0 ticks slowed | accepted |
-| jinwoo R x braum Q | ShovedWithoutAHit | 4 | 1.8 m, both at 1 HP, the second presses 17 later, seen on tick 0: 544 mm | change |
-| jinwoo R x braum W | ShovedWithoutAHit | 42 | 1.0 m, the second presses 22 later, seen on tick 0: 1000 mm | change |
-| jinwoo R x braum E | HitWithoutWarning | 864 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
-| jinwoo R x braum E | StunNotFelt | 121 | 5.0 m, the second presses 23 later, seen on tick 27: 0 ticks lost | accepted |
-| jinwoo R x braum E | StunLeadsNowhere | 891 | 1.0 m, both press on tick 0, seen on tick 0: 1 ticks ahead of him | change |
-| jinwoo R x braum E | ShovedWithoutAHit | 42 | 1.0 m, the second presses 14 later, seen on tick 0: 500 mm | change |
-| jinwoo R x braum E | OrderEaten | 44 | 1.0 m, the first presses 11 later, seen on tick 11: 4 ticks too early | change |
-| jinwoo R x braum E away | ShovedWithoutAHit | 2 | 1.8 m, the second aims 45 degrees beside, the second presses 23 later, seen on tick 0: 544 mm | change |
-| braum basic x braum W | BlockCostsMore | 117 | 1.0 m, the second presses 4 later, seen on tick 9: 100 damage taken | change |
-| braum basic x braum E | HitWithoutWarning | 435 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
-| braum basic x braum E | StunLeadsNowhere | 465 | 1.0 m, both press on tick 0, seen on tick 0: 1 ticks ahead of him | change |
+| jinwoo R x braum E | StunNotFelt | 123 | 5.0 m, the second presses 20 later, seen on tick 27: 0 ticks lost | accepted |
 | braum Q x braum W | OneTickDecides | 1 | 3.2 m, walking around / stands, both press on tick 0, seen on tick 0: 100 damage | accepted |
-| braum Q x braum E | HitWithoutWarning | 404 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
-| braum Q x braum E | StunLeadsNowhere | 435 | 1.0 m, both press on tick 0, seen on tick 0: 1 ticks ahead of him | change |
-| braum Q x braum E | OrderEaten | 72 | 1.0 m, the first presses 11 later, seen on tick 11: 4 ticks too early | change |
-| braum W x braum E | HitWithoutWarning | 576 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
-| braum W x braum E | StunLeadsNowhere | 520 | 1.0 m, the first presses 1 later, seen on tick 0: 1 ticks ahead of him | change |
-| braum W x braum E | OrderEaten | 68 | 1.0 m, the first presses 11 later, seen on tick 11: 4 ticks too early | change |
-| braum E x braum E | OneTickDecides | 1 | 1.0 m, both press on tick 0, seen on tick 0: 100 damage | accepted |
-| braum E x braum E | HitWithoutWarning | 938 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
-| braum E x braum E | StunLeadsNowhere | 842 | 1.0 m, the first presses 1 later, seen on tick 0: 1 ticks ahead of him | change |
-| braum E x braum E | OrderEaten | 136 | 1.0 m, the first presses 11 later, seen on tick 11: 4 ticks too early | change |
-| braum E x braum E away | HitWithoutWarning | 262 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
-| braum E x braum E away | StunLeadsNowhere | 254 | 1.0 m, both press on tick 0, seen on tick 0: 1 ticks ahead of him | change |
-| braum E x braum E away | DashEndsInside | 5 | 2.0 m, the second presses 2 later, seen on tick 0: 334 mm deep | accepted |
-| braum E x braum E away | OrderEaten | 68 | 1.0 m, the second presses 11 later, seen on tick 11: 4 ticks too early | change |
+| braum Q x braum E | OneTickDecides | 2 | 5.0 m, walking closer / away, both press on tick 0, seen on tick 0: 100 damage | accepted |
+| braum E x braum E | OneTickDecides | 3 | 1.0 m, both press on tick 0, seen on tick 0: 100 damage | accepted |
 
 ### Every pair
 
@@ -270,12 +207,12 @@ Shares of all plain meetings, first / second. Blocked, stopped and wasted count 
 | jinwoo basic x jinwoo basic | 0 / 0 | 100 / 100 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo basic x jinwoo Q | 0 / 100 | 100 / 385 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo basic x jinwoo W | 62 / 0 | 62 / 0 | 37 / 0 | 0 / 0 | 0 / 0 |
-| jinwoo basic x jinwoo E | 100 / 0 | 100 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo basic x jinwoo E | 72 / 0 | 72 / 0 | 0 / 0 | 0 / 0 | 27 / 0 |
 | jinwoo basic x jinwoo E away | 58 / 0 | 58 / 0 | 0 / 0 | 0 / 0 | 41 / 0 |
-| jinwoo basic x jinwoo R | 0 / 100 | 100 / 300 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo basic x jinwoo R | 0 / 100 | 80 / 300 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo Q x jinwoo Q | 0 / 0 | 346 / 346 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo Q x jinwoo W | 96 / 0 | 315 / 0 | 33 / 0 | 0 / 0 | 0 / 0 |
-| jinwoo Q x jinwoo E | 95 / 0 | 344 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo Q x jinwoo E | 63 / 0 | 123 / 0 | 0 / 0 | 0 / 0 | 19 / 0 |
 | jinwoo Q x jinwoo E away | 59 / 0 | 124 / 0 | 0 / 0 | 0 / 0 | 40 / 0 |
 | jinwoo Q x jinwoo R | 52 / 47 | 232 / 300 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo W x jinwoo W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -284,7 +221,7 @@ Shares of all plain meetings, first / second. Blocked, stopped and wasted count 
 | jinwoo W x jinwoo R | 0 / 90 | 0 / 270 | 0 / 9 | 0 / 0 | 0 / 0 |
 | jinwoo E x jinwoo E | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo E x jinwoo E away | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| jinwoo E x jinwoo R | 0 / 100 | 0 / 300 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo E x jinwoo R | 0 / 77 | 0 / 232 | 0 / 0 | 0 / 0 | 0 / 22 |
 | jinwoo E away x jinwoo E away | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo E away x jinwoo R | 0 / 78 | 0 / 234 | 0 / 0 | 0 / 0 | 0 / 21 |
 | jinwoo R x jinwoo R | 0 / 0 | 300 / 300 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -292,46 +229,46 @@ Shares of all plain meetings, first / second. Blocked, stopped and wasted count 
 | jinwoo basic x braum Q | 0 / 100 | 100 / 155 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo basic x braum W | 85 / 0 | 64 / 0 | 15 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo basic x braum E | 0 / 0 | 100 / 100 | 0 / 0 | 25 / 0 | 0 / 0 |
-| jinwoo basic x braum E away | 80 / 0 | 80 / 0 | 0 / 0 | 0 / 0 | 19 / 0 |
+| jinwoo basic x braum E away | 81 / 0 | 81 / 0 | 0 / 0 | 0 / 0 | 18 / 0 |
 | jinwoo Q x braum basic | 100 / 0 | 387 / 92 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo Q x braum Q | 100 / 0 | 346 / 155 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo Q x braum W | 97 / 0 | 290 / 0 | 24 / 0 | 0 / 0 | 0 / 0 |
-| jinwoo Q x braum E | 42 / 57 | 124 / 100 | 0 / 0 | 57 / 0 | 23 / 0 |
-| jinwoo Q x braum E away | 48 / 0 | 103 / 0 | 0 / 0 | 0 / 0 | 51 / 0 |
+| jinwoo Q x braum E | 47 / 52 | 148 / 100 | 0 / 0 | 55 / 0 | 19 / 0 |
+| jinwoo Q x braum E away | 50 / 0 | 111 / 0 | 0 / 0 | 0 / 0 | 49 / 0 |
 | jinwoo W x braum basic | 0 / 68 | 0 / 62 | 0 / 31 | 0 / 0 | 0 / 0 |
 | jinwoo W x braum Q | 0 / 71 | 0 / 110 | 0 / 28 | 0 / 0 | 0 / 0 |
 | jinwoo W x braum W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| jinwoo W x braum E | 0 / 81 | 0 / 81 | 0 / 18 | 0 / 0 | 0 / 0 |
+| jinwoo W x braum E | 0 / 83 | 0 / 83 | 0 / 16 | 0 / 0 | 0 / 0 |
 | jinwoo W x braum E away | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| jinwoo E x braum basic | 0 / 100 | 0 / 92 | 0 / 0 | 0 / 0 | 0 / 0 |
-| jinwoo E x braum Q | 0 / 89 | 0 / 139 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo E x braum basic | 0 / 76 | 0 / 70 | 0 / 0 | 0 / 0 | 0 / 23 |
+| jinwoo E x braum Q | 0 / 50 | 0 / 77 | 0 / 0 | 0 / 0 | 0 / 31 |
 | jinwoo E x braum W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| jinwoo E x braum E | 0 / 100 | 0 / 100 | 0 / 0 | 29 / 0 | 0 / 0 |
-| jinwoo E x braum E away | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo E x braum E | 0 / 93 | 0 / 93 | 0 / 0 | 22 / 0 | 0 / 6 |
+| jinwoo E x braum E away | 0 / 11 | 0 / 11 | 0 / 0 | 5 / 0 | 0 / 0 |
 | jinwoo E away x braum basic | 0 / 53 | 0 / 49 | 0 / 0 | 0 / 0 | 0 / 46 |
 | jinwoo E away x braum Q | 0 / 39 | 0 / 61 | 0 / 0 | 0 / 0 | 0 / 60 |
 | jinwoo E away x braum W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| jinwoo E away x braum E | 0 / 65 | 0 / 65 | 0 / 0 | 0 / 0 | 0 / 34 |
+| jinwoo E away x braum E | 0 / 60 | 0 / 60 | 0 / 0 | 0 / 0 | 0 / 39 |
 | jinwoo E away x braum E away | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| jinwoo R x braum basic | 100 / 0 | 300 / 92 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo R x braum basic | 100 / 0 | 300 / 73 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo R x braum Q | 100 / 0 | 300 / 93 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo R x braum W | 92 / 0 | 249 / 0 | 7 / 0 | 0 / 0 | 0 / 0 |
-| jinwoo R x braum E | 67 / 32 | 202 / 60 | 0 / 0 | 21 / 0 | 32 / 0 |
-| jinwoo R x braum E away | 78 / 0 | 234 / 0 | 0 / 0 | 0 / 0 | 21 / 0 |
+| jinwoo R x braum E | 71 / 28 | 215 / 60 | 0 / 0 | 20 / 0 | 28 / 0 |
+| jinwoo R x braum E away | 78 / 0 | 236 / 0 | 0 / 0 | 0 / 0 | 21 / 0 |
 | braum basic x braum basic | 0 / 0 | 92 / 92 | 0 / 0 | 0 / 0 | 0 / 0 |
 | braum basic x braum Q | 0 / 100 | 92 / 155 | 0 / 0 | 0 / 0 | 0 / 0 |
 | braum basic x braum W | 86 / 0 | 60 / 0 | 13 / 0 | 0 / 0 | 0 / 0 |
 | braum basic x braum E | 0 / 100 | 92 / 100 | 0 / 0 | 31 / 0 | 0 / 0 |
-| braum basic x braum E away | 74 / 0 | 68 / 0 | 0 / 0 | 0 / 0 | 25 / 0 |
+| braum basic x braum E away | 76 / 0 | 70 / 0 | 0 / 0 | 0 / 0 | 23 / 0 |
 | braum Q x braum Q | 0 / 0 | 155 / 155 | 0 / 0 | 0 / 0 | 0 / 0 |
 | braum Q x braum W | 86 / 0 | 105 / 0 | 13 / 0 | 0 / 0 | 0 / 0 |
-| braum Q x braum E | 41 / 58 | 64 / 100 | 0 / 0 | 15 / 0 | 38 / 0 |
-| braum Q x braum E away | 23 / 0 | 35 / 0 | 0 / 0 | 0 / 0 | 76 / 0 |
+| braum Q x braum E | 53 / 46 | 83 / 100 | 0 / 0 | 14 / 0 | 28 / 0 |
+| braum Q x braum E away | 28 / 0 | 44 / 0 | 0 / 0 | 0 / 0 | 71 / 0 |
 | braum W x braum W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| braum W x braum E | 0 / 89 | 0 / 74 | 0 / 10 | 40 / 0 | 0 / 0 |
+| braum W x braum E | 0 / 90 | 0 / 76 | 0 / 10 | 38 / 0 | 0 / 0 |
 | braum W x braum E away | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| braum E x braum E | 27 / 27 | 72 / 72 | 0 / 0 | 13 / 13 | 27 / 27 |
-| braum E x braum E away | 59 / 0 | 59 / 0 | 0 / 0 | 0 / 0 | 40 / 0 |
+| braum E x braum E | 22 / 22 | 77 / 77 | 0 / 0 | 5 / 5 | 22 / 22 |
+| braum E x braum E away | 60 / 0 | 60 / 0 | 0 / 0 | 0 / 5 | 39 / 0 |
 | braum E away x braum E away | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 
 <!-- end of played -->

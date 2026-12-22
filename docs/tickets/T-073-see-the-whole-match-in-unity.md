@@ -12,7 +12,7 @@
 
 **Stays out of:** Sim, Server, Protocol, prediction
 
-**Blocked by:** T-049, T-059, T-066, T-072
+**Blocked by:** T-049, T-072, T-081
 
 **Good to know:** stand-in shapes, and they are never shown as progress on looks (R49). Units come from `Newest.Match.Units`, HP 0 is a death. Shots are drawn from the landing tick of the attack and the known speed, Ember's bolt along the camp's facing. A slam circle goes when the attack or the camp is gone. A camp on its way home cannot be hit and must look so. Return of a hero is a jump. Announcements come from `ClientState.TryTakeAnnouncement`.
 

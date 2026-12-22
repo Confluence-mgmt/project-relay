@@ -34,6 +34,9 @@ namespace Relay.Sim
         /// <summary>At zero it is dead. Take it off the map at the end of the tick and do not call it again.</summary>
         public int Hp { get; private set; }
 
+        /// <summary>Who its windup is for, <see cref="EntityIds.None"/> when there is none.</summary>
+        internal readonly int WindupTargetId => _attack.TargetId;
+
         /// <param name="tick">When its wave spawns. It acts on this tick already.</param>
         public static MinionState Spawn(UnitKind kind, int tick)
         {

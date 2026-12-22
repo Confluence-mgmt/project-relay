@@ -62,6 +62,13 @@ namespace Relay.Tools.Matrix
             return hits;
         }
 
+        /// <summary>Half the angle of everything it does to one side only, each once. Empty when it has no such edge.</summary>
+        public IReadOnlyList<int> HalfAngles(HeroDef hero)
+        {
+            if (!(AbilityOf(hero) is AbilityDef a)) return Array.Empty<int>();
+            return new[] { a.Strikes?.HalfAngleDegrees, a.Finisher?.HalfAngleDegrees, a.Guard?.HalfAngleDegrees }.OfType<int>().Distinct().OrderBy(d => d).ToArray();
+        }
+
         private static int Flight(int rangeMm, int speedMmPerSec) => speedMmPerSec == 0 ? 0 : (rangeMm * Simulation.TicksPerSecond + speedMmPerSec - 1) / speedMmPerSec;
     }
 }

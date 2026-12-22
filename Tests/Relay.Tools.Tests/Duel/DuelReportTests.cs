@@ -11,7 +11,7 @@ namespace Relay.Tools.Tests
         [Fact]
         public void Three_delays()
         {
-            var results = DuelReport.Play(duels: 10, seed: 1, isPractice: true);
+            var results = DuelReport.Play(duels: 30, seed: 1, isPractice: true); // with ten, one duel more or less full of dashes decided it
             var output = new StringWriter();
             DuelReport.Print(output, results);
             string text = output.ToString();

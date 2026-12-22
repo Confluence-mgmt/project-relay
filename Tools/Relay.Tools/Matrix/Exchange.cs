@@ -7,7 +7,8 @@ namespace Relay.Tools.Matrix
     /// <summary>Something that happened between the two. The sides are 0 for the first and 1 for the second, whatever their seats are.</summary>
     /// <param name="Tick">Counted from the first press.</param>
     /// <param name="By">Whose doing it is.</param>
-    public readonly record struct Moment(int Tick, SimEventKind Kind, int By, int Amount);
+    /// <param name="CastId">The same for all that comes from one press. It depends on the seats, so it is no part of a fingerprint.</param>
+    public readonly record struct Moment(int Tick, SimEventKind Kind, int By, int Amount, int CastId);
 
     /// <summary>One hero at the end of one tick.</summary>
     public struct Frame
@@ -40,6 +41,15 @@ namespace Relay.Tools.Matrix
 
         /// <summary>The running cast whose dash is over for good. 0 without one.</summary>
         public int StoppedCastId;
+
+        /// <summary>The cast that runs, and the first tick on which it would let him go. 0 without one.</summary>
+        public int CastId, CastEnd;
+
+        /// <summary>The windup that runs. 0 without one.</summary>
+        public int WindupId;
+
+        /// <summary>The bonus damage a block has given him, and its end.</summary>
+        public int BonusBp, BonusEnd;
     }
 
     /// <summary>
@@ -77,13 +87,10 @@ namespace Relay.Tools.Matrix
         /// <summary>By side, one for each tick.</summary>
         public List<Frame>[] Frames { get; } = { new List<Frame>(96), new List<Frame>(96) };
 
-        /// <summary>How far each came by its own dash. Null when it made none.</summary>
-        public int?[] DashedMm { get; } = new int?[2];
-
         /// <summary>How far its dash threw a foe who stood where it ended.</summary>
         public int[] ThrownMm { get; } = new int[2];
 
-        /// <summary>How far a dash of the foe moved someone who stood still, and by no hit. All of the way.</summary>
+        /// <summary>How far a dash of the foe moved someone who stood still, before any hit of the foe had touched him. All of the way.</summary>
         public int[] ShovedMm { get; } = new int[2];
 
         /// <summary>How deep the two still stood in each other after a tick was over.</summary>
@@ -179,7 +186,6 @@ namespace Relay.Tools.Matrix
             var world = simulation.World;
             var orders = new List<StampedCommand>();
             var before = new Vec2[2];
-            var dashFrom = new Vec2[2];
             var isBasicDone = new[] { !(_presses[0]?.Slot == null && _presses[0] != null), !(_presses[1]?.Slot == null && _presses[1] != null) };
             int sequence = 0, lastPress = 0;
             foreach (int tick in PressTicks)
@@ -200,7 +206,7 @@ namespace Relay.Tools.Matrix
                 TickData data = simulation.Step(orders);
                 Read(data, tick, isBasicDone);
                 for (int side = 0; side < 2; side++) Frames[side].Add(FrameOf(side, tick));
-                Watch(tick, before, dashFrom);
+                Watch(tick, before);
                 if (tick >= lastPress && IsQuiet(world, isBasicDone)) break;
             }
 
@@ -243,7 +249,7 @@ namespace Relay.Tools.Matrix
                 int by = SideOf(e.SourceId);
                 // A stun or a guard is told about by the one who did it. What stopped is told about by the one it belongs to.
                 if (by < 0) continue;
-                Moments.Add(new Moment(tick, e.Kind, by, e.Amount));
+                Moments.Add(new Moment(tick, e.Kind, by, e.Amount, e.CastId));
             }
             foreach (var refusal in data.CastRefusals)
                 for (int side = 0; side < 2; side++)
@@ -270,6 +276,7 @@ namespace Relay.Tools.Matrix
             HeroState hero = _states[side];
             int next = tick + 1;
             var frame = new Frame { Place = hero.Position, Hp = hero.Hp, FreeAt = Never, FreeWithoutStun = Never, WalksAt = Never, BasicAt = hero.AttackReadyTick };
+            if (hero.DamageBuff is DamageBuff buff) (frame.BonusBp, frame.BonusEnd) = (buff.BonusBp, buff.EndTick);
             if (!hero.IsAlive) return frame;
 
             int slowBp = 0;
@@ -288,6 +295,7 @@ namespace Relay.Tools.Matrix
                 // What a guard with a brace has blocked sets him free (ruling R72). StartCasts asks the same.
                 bool isFreed = cast.DashStopped && ability.Guard?.Brace != null && !ability.Dash.HasValue;
                 if (!isFreed) free = Math.Max(free, cast.StartTick + ability.ControlTick);
+                (frame.CastId, frame.CastEnd) = (cast.CastId, free);
                 if (ability.WalkingBp == 0) walks = free;
                 frame.IsSlowHidden = ability.WalkingBp > 0 && ability.WalkingBp <= DamageFormula.FullBp - slowBp;
                 isCancelled = frame.StunEnd > next && castTick + 1 <= ability.LastEffectTick;
@@ -299,6 +307,7 @@ namespace Relay.Tools.Matrix
             }
             if (hero.Windup is AttackWindup windup)
             {
+                frame.WindupId = windup.CastId;
                 free = Math.Max(free, windup.StartTick + hero.Def.Basic.WindupTicks + 1);
                 isCancelled |= frame.StunEnd > next;
             }
@@ -309,7 +318,7 @@ namespace Relay.Tools.Matrix
             return frame;
         }
 
-        private void Watch(int tick, Vec2[] before, Vec2[] dashFrom)
+        private void Watch(int tick, Vec2[] before)
         {
             int touching = Def(0).RadiusMm + Def(1).RadiusMm;
             for (int side = 0; side < 2; side++)
@@ -320,19 +329,24 @@ namespace Relay.Tools.Matrix
                     ActiveCast cast = _states[side].Cast!.Value;
                     DashDef dash = Def(side).Ability(cast.Slot)!.Dash!.Value;
                     int castTick = tick - cast.StartTick;
-                    if (castTick == dash.FirstTick) dashFrom[side] = before[side];
-                    DashedMm[side] = (int)Vec2.Dot(frame.Place - dashFrom[side], cast.Aim.Offset(1000)) / 1000;
                     bool isLast = castTick == dash.FirstTick + dash.Ticks - 1;
                     bool wantsInside = (before[side] + dash.StepOn(castTick, cast.Aim) - before[1 - side]).LengthSquared < (long)touching * touching;
                     if (isLast && wantsInside && foe.Hp > 0 && !foe.MovedItself && Stands(1 - side)) ThrownMm[side] = (int)(foe.Place - before[1 - side]).Length;
                 }
-                else if (foe.MovedItself && !frame.MovedItself && Stands(side)) ShovedMm[side] += (int)(frame.Place - before[side]).Length;
+                else if (foe.MovedItself && !frame.MovedItself && Stands(side) && !WasHit(side)) ShovedMm[side] += (int)(frame.Place - before[side]).Length;
             }
             if (Frames[0][tick].Hp > 0 && Frames[1][tick].Hp > 0 && !Frames[0][tick].IsInTheAir && !Frames[1][tick].IsInTheAir)
                 OverlapMm = Math.Max(OverlapMm, touching - (int)(Frames[0][tick].Place - Frames[1][tick].Place).Length);
         }
 
         private bool Stands(int side) => !_states[side].MoveGoal.HasValue && (side == 0 ? Scene.Walk : Scene.OtherWalk) == Walk.Stands;
+
+        private bool WasHit(int side)
+        {
+            foreach (var m in Moments)
+                if (m.By != side && m.Kind is SimEventKind.Damage or SimEventKind.Blocked or SimEventKind.ShieldDamaged) return true;
+            return false;
+        }
 
         private bool IsQuiet(WorldState world, bool[] isBasicDone)
         {
@@ -347,47 +361,60 @@ namespace Relay.Tools.Matrix
             return true;
         }
 
-        /// <summary>The same things happened to the same people at the same time and at the same place.</summary>
-        public bool IsSameAs(Exchange other)
-        {
-            if (Moments.Count != other.Moments.Count || Frames[0].Count != other.Frames[0].Count) return false;
-            for (int side = 0; side < 2; side++)
-                if (LastPlace(side) != other.LastPlace(side) || Frames[side][^1].Hp != other.Frames[side][^1].Hp) return false;
-            // On one tick the events come in the order of the seats, and that is no difference.
-            foreach (var m in Moments)
-                if (Times(this, m) != Times(other, m)) return false;
-            return true;
+        /// <summary>The same happened to the same people at the same time and at the same place. All that a fingerprint sees counts.</summary>
+        public bool IsSameAs(Exchange other) => Signature() == other.Signature();
 
-            static int Times(Exchange e, Moment m)
-            {
-                int count = 0;
-                foreach (var o in e.Moments)
-                    if (o == m) count++;
-                return count;
-            }
+        private ulong Signature()
+        {
+            var hasher = new StateHasher();
+            WriteTo(hasher);
+            return hasher.Checksum;
         }
 
-        /// <summary>For the fingerprint: all that a player would notice.</summary>
+        /// <summary>
+        /// For the fingerprint, everything that a player could notice: what happened, what was refused and why, and for every tick where both
+        /// were, their HP, stuns, slows and bonus damage. On one tick the events come in the order of the seats, so each side is written alone.
+        /// </summary>
         public void WriteTo(StateHasher hasher)
         {
-            hasher.AddLength(Moments.Count);
-            for (int by = 0; by < 2; by++)
+            for (int side = 0; side < 2; side++)
+            {
+                hasher.AddLength(Count(side));
                 foreach (var m in Moments)
                 {
-                    if (m.By != by) continue;
+                    if (m.By != side) continue;
                     hasher.Add(m.Tick);
                     hasher.Add((int)m.Kind);
                     hasher.Add(m.Amount);
                 }
-            hasher.AddLength(Refusals.Count);
-            for (int side = 0; side < 2; side++)
-            {
-                Frame last = Frames[side][^1];
-                hasher.Add(last.Place.X);
-                hasher.Add(last.Place.Y);
-                hasher.Add(last.Hp);
+                foreach (var refusal in Refusals)
+                {
+                    if (refusal.Side != side) continue;
+                    hasher.Add(refusal.Tick);
+                    hasher.Add((int)refusal.Reason);
+                }
+                hasher.AddLength(Frames[side].Count);
+                Frame last = default;
+                foreach (Frame f in Frames[side])
+                {
+                    // Most ticks change nothing but the place, if that.
+                    hasher.Add(f.Place.X);
+                    hasher.Add(f.Place.Y);
+                    bool isSame = f.Hp == last.Hp && f.StunEnd == last.StunEnd && f.SlowEnd == last.SlowEnd && f.BonusBp == last.BonusBp && f.BonusEnd == last.BonusEnd;
+                    hasher.Add(isSame);
+                    last = f;
+                    if (isSame) continue;
+                    foreach (int part in new[] { f.Hp, f.StunEnd, f.SlowEnd, f.BonusBp, f.BonusEnd }) hasher.Add(part);
+                }
             }
-            hasher.AddLength(Frames[0].Count);
+        }
+
+        private int Count(int side)
+        {
+            int count = 0;
+            foreach (var m in Moments)
+                if (m.By == side) count++;
+            return count;
         }
     }
 }

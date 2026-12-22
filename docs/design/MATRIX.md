@@ -3,25 +3,33 @@
 Michael's idea (`docs/VISION.md`, point 3): play how every ability meets every other one, so that we know where it breaks, where it
 feels janky, and what the animation has to do. This page is written by `relay-tools matrix` between the two marks. The rest is by hand.
 
-## In ten lines
+## What it found, and what became of it
 
-1. **Nothing is broken in the engine.** In all of these matches no dead hero struck, nobody got stuck, nothing happened without a cause, and the seat never decided.
-2. **Bug: Phantom Step does not pass anyone.** It pushes him up to 2.25 m ahead, without a hit, and Jinwoo comes only half as far.
-3. **Shoulder up close is a stun out of nowhere:** it hits on the tick of the press. No animation can show that.
-4. **Shoulder's stun is worth nothing up close:** Braum is 1 tick ahead. From the end of his dash it is 9, and only then a Sweep lands for sure.
-5. **Braum's perfect block punishes Braum:** he is held up to 29 ticks longer, and Jinwoo lands more than was blocked.
-6. **A button pressed just before a stun ends is lost.** Just before a recovery ends it is kept.
-7. **The slide of Dragon Kick pushes too,** up to 1 m.
-8. **Hundred Fists can be punished even when all of it hits.** Jinwoo is 8 ticks behind, and Sweep takes 6.
-9. **Only Braum's basic, the cross and the dragon can be blocked by looking.** Jinwoo's punch, Sweep and Shoulder come faster than anyone reacts.
-10. **Hundred Fists wins almost every stand-up exchange.** So it has to be a skill to stay in it, or to walk out.
+The first run was with relay-1.9. T-065 changed the rules (rulings R69 to R73), and the tables below are from relay-1.10.
+
+| # | Before | Now |
+|---|---|---|
+| 1 | Phantom Step pushed whoever stood in its way up to 2.25 m, and came only half as far | It goes through and comes its 4.5 m. If someone stands at its end, it lands on its own line right past him or right in front of him, whichever is nearer. He does not move |
+| 2 | Dragon Kick's slide pushed up to 1 m | It stops at the body |
+| 3 | Shoulder hit on the tick of the press | 3 ticks of windup. From the end of its reach it can now be blocked by looking, up close it stays a guess |
+| 4 | Its stun put Braum 1 tick ahead up close and 9 at the end of the dash | Always 9, and a Sweep always lands |
+| 5 | A perfect block held Braum for up to 29 ticks more | He is free on the next tick, exactly as Jinwoo is after his |
+| 6 | A press in the last 4 ticks of a stun was lost | It comes out on the tick after the stun |
+| 7 | Hundred Fists can be punished even when all of it hits: Jinwoo is 8 ticks behind, Sweep takes 6 | The same. A question of balance, not a flag |
+| 8 | Only Braum's basic, the cross and the dragon could be blocked by looking | The same, and Shoulder from afar |
+| 9 | Hundred Fists wins almost every exchange in which both stand still | The same, by 48 to 295 against Braum. He has to walk out or stop it |
+| 10 | The engine is clean: no blow from the dead, nobody stuck, the seat never decides | The same |
+
+79 flagged pairs became 15, all accepted: single ticks where two edges meet, and three that follow from the spec. **The table also found two mistakes in the first version of the fix:**
+whoever dashed through a charging Braum was stunned in the middle of him and then thrown out, and whether a slide stopped at a charging Braum
+depended on the seat. So a charge now catches a dash: he stops at the shoulder.
 
 ## How to use it
 
 | Command (`dotnet run -c Release --project Tools/Relay.Tools -- ...`) | What it does |
 |---|---|
 | `matrix` | Plays everything and writes the tables below. Fails when a flag has no verdict, or a verdict has no flag any more |
-| `matrix check` | The small part against `Tools/Relay.Tools/Matrix/known.txt`. The tests do the same on every check |
+| `matrix check` | Plays everything too, and fails when a pair is not as in `Tools/Relay.Tools/Matrix/known.txt`, when a flag has no verdict or a verdict no flag, or when someone has typed a number into the tables. The tests do the same on every check |
 | `matrix accept` | The change was wanted: stores the new fingerprints and writes the tables |
 | `matrix show "jinwoo E x braum W" 1000 0` | One meeting, tick by tick: distance in millimetres, and how many ticks later the second one presses |
 
@@ -29,14 +37,20 @@ A new hero or tree joins with one line in `Roster.cs`. Nothing else knows any he
 
 **What is played.** Every pair of buttons, at every single tick between "the second is just done when the first presses" and the other way round.
 At each of these: both stand at every distance that matters to one of them (touching, in reach of both basics, the end of each reach). Near and at the end of
-the reach also: placed at 37 degrees, each one aiming 45 degrees beside, five ways of walking, both at 35% HP, both at 1 HP. All of it twice, with
+the reach also: placed at 37 degrees, each one aiming beside on the very edge of every angle his button has
+and one degree past it (45 degrees for shots and dashes), five ways of walking, both at 35% HP, both at 1 HP. All of it twice, with
 the seats swapped. It is the real tick loop, and everything goes in as commands.
 
-**Size.** 66 pairs are 166,000 short matches and take 15 seconds on our two cores. The check plays 18,600 of them in 1 to 4 seconds. Six heroes without
-trees make about ten times as many. Then the check should play only the near scene, and the table belongs on GitHub's machine.
+**Size.** 66 pairs are about 172,000 short matches: 15 seconds on our two cores. The check plays all of them. Six heroes without trees make about
+ten times as many. By then the check should play only the pairs of heroes whose files changed, and all of them once a night.
 
-**What it does not see.** Walls, brush, other heroes and minions. More than one button each, so no combos and no second charge. Aims between 0 and 45 degrees.
-"Lands for sure" looks at time only, not at reach.
+**What it does not see.** Walls, brush, other heroes, minions and camps. More than one button each, so no combos, no second charge, nothing kept in
+the buffer behind another cast. Ranks and shields. Cooldowns after the meeting, and an open guard that takes nothing. Of the angles only straight, the two edges and
+what walking brings. The network: `relay-tools duel` measures that. "Lands for sure" looks at time only, not at reach.
+
+**With more heroes.** Six heroes as they are would give about 400 pairs with a flag. Nobody can judge those one by one, and nobody has to: almost every
+flag comes from one button, whoever stands on the other side (Shoulder gave 32 of the 79 in the first run). So a verdict names the button that causes it and a
+star, `* x braum E`. Before hero four the command should print what is open grouped by flag and causing button, one line for each group.
 
 ## What we borrowed
 
@@ -77,7 +91,7 @@ as it is. A star stands for every button. The first column and the pair are read
 
 <!-- played: do not edit, relay-tools matrix writes this -->
 
-66 pairs, 169,460 matches.
+66 pairs, 175,564 matches.
 
 ### The rules for a flag
 
@@ -85,11 +99,11 @@ as it is. A star stands for every button. The first column and the pair are read
 |---|---|---|
 | `HitFromTheDead` | A blow of someone who was already dead before this tick. | broken: may never happen |
 | `HitOnTheDead` | Something still happens to someone who is dead. | broken: may never happen |
-| `EffectWithoutCause` | I am hurt, stunned or stopped, and nobody did anything that explains it. | broken: may never happen |
+| `EffectWithoutCause` | I am hurt, stunned or stopped, or my own move is gone, and nothing on the screen explains it. Or one blow hits twice. | broken: may never happen |
 | `StuckInEachOther` | We stand in each other and do not come apart. | broken: may never happen |
 | `SeatDecides` | The same press at the same time has another result only because I sit in the other seat. | broken: may never happen |
 | `DashThrowsHim` | His dash ends where I stand, and I am the one who is moved. | broken: may never happen |
-| `ShovedWithoutAHit` | I stood still, no hit touched me, and his dash or slide moved me. | broken: may never happen |
+| `ShovedWithoutAHit` | I stood still, no hit touched me, and his dash or slide moved me. What moves me after a hit is not counted. | broken: may never happen |
 | `OrderEaten` | I pressed at most 4 ticks too early, and the press is lost instead of kept. | broken: may never happen |
 | `BothLost` | We both pressed, both would have worked alone, and together neither did anything. | janky: needs a verdict |
 | `OneTickDecides` | Exactly one tick (33 ms) gives another result than the tick before and the tick after, and at least one basic of damage or a stun hangs on it. | janky: needs a verdict |

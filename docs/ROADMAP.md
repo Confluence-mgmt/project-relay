@@ -79,8 +79,10 @@ readable. Results are recorded at 30, 80 and 140 ms delay (T04 to T10, T19, T23,
 **Finish line:** a full match runs against bots with both lanes, six camps, gates, core and overtime, and ends with one
 correct winner (T01 to T03, T13, T14).
 
-**Still ahead:** Waves of minions walk and fight in a match; Gates and cores stand, shoot and fall in a match; Jungle camps live in a match; Gold, ranks and their bonuses in a match; Death, respawn and recall; Overtime, the ring and the result screen; Bots play a whole match to a winner; A fair rule for two kills on one tick; Minion and camp models and animations; Gate, core and base art; Scoreboard and announcements; The whole map dressed.
+**Still ahead:** Recall; The result screen; Bots play a whole match to a winner; Minion and camp models and animations; Gate, core and base art; Scoreboard and announcements; The whole map dressed.
 
+- Order: T-050 first and alone, because it is the contract. Then T-051, T-052, T-053 and T-054 side by side, each with its own folder and stage.
+- When T-050 is merged, `MatchMaps.Crossroads.Map.MakeAll()` must run once at server start (T-045).
 - Early starts: T-035, the match arithmetic, T-039, the jungle camps, T-040, minions and towers, and T-044, what the test bots decide. New files only, so they run beside Phase 2.
 - Whoever connects T-039 must check `IsHere` before `Hit`, which throws while the camp is away, and test the real sidestep of Ember's bolt.
 - Whoever adds a body size must add it to `PathTests.Never_longer_than_the_grid_route`: the route search is proven for 350 and 500 mm only.

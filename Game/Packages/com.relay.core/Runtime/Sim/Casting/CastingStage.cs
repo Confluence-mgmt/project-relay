@@ -95,6 +95,7 @@ namespace Relay.Sim
             else if (hero.Has(StatusKind.Stun) && castTick <= ability.LastEffectTick)
             {
                 hero.Cast = null;
+                if (ability.Guard.HasValue) hero.Guard = null; // ruling R66. A guard that came at once is no part of this cast and stays
                 AddEvent(world, tick, SimEventKind.CastCancelled, hero, cast.CastId, cast.Slot);
             }
             else if (hero.Has(StatusKind.Root) && ability.Dash?.MovesOn(castTick) == true) // ruling R21

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Relay.Sim
 {
@@ -16,30 +17,34 @@ namespace Relay.Sim
         {
             foreach (var hero in world.Heroes)
             {
+                if (!hero.IsAlive || HasNewOrder(tick, hero.Seat))
+                {
+                    hero.LostTargetId = EntityIds.None;
+                    hero.TargetSeenAt = hero.Position; // until he is seen, which is now, unless he has just returned to life elsewhere
+                }
                 if (!hero.IsAlive) continue;
+
+                // Also for a hero that cannot act now, so that it never knows more than its team.
+                bool hasTarget = Watch(world, tick, hero, out UnitInfo target);
                 // Who may walk during a cast may also follow a target (ruling R33).
-                if (hero.CastWalkingBp == 0 || hero.Has(StatusKind.Stun))
+                if (IsHeld(hero))
                 {
                     CancelWindup(world, tick, hero);
                     continue;
                 }
 
-                bool hasTarget = TryTarget(world, hero, out UnitInfo target);
-                if (hero.Order == OrderKind.Attack && !hasTarget)
-                {
-                    hero.Order = OrderKind.None;
-                    hero.OrderTargetId = EntityIds.None;
-                    hero.MoveGoal = null;
-                }
-
-                if (hero.Windup.HasValue && !(hasTarget && hero.Windup.Value.TargetId == target.Id)) CancelWindup(world, tick, hero);
-
+                // A windup on someone who got out of sight goes on (ruling R34). One that his death cut short would tell of it.
+                if (hero.Windup is AttackWindup windup && windup.TargetId != (hasTarget ? target.Id : hero.LostTargetId)) CancelWindup(world, tick, hero);
                 if (hasTarget) Pursue(world, tick, hero, target);
             }
         }
 
         public void ReleaseAttacks(WorldState world, TickData tick)
         {
+            // Everyone has moved, and nobody was hit yet. Who gets out of sight and dies on the same tick is lost first.
+            foreach (var hero in world.Heroes)
+                if (hero.IsAlive) Watch(world, tick, hero, out _);
+
             foreach (var hero in world.Heroes)
             {
                 if (!hero.IsAlive || !(hero.Windup is AttackWindup windup)) continue;
@@ -69,13 +74,7 @@ namespace Relay.Sim
 
         public void ResolveHits(WorldState world, TickData tick)
         {
-            // One cast hits a target once per tick, so no two hits compare as equal and the order is always the same.
-            tick.Hits.Sort((a, b) =>
-            {
-                int order = a.Time.CompareTo(b.Time);
-                if (order == 0) order = a.CastId.CompareTo(b.CastId);
-                return order != 0 ? order : a.TargetId.CompareTo(b.TargetId);
-            });
+            Sort(tick.Hits);
 
             // Who dies in here still saw the camp when all of this happened. So nobody's sight may depend on the order of the hits.
             int blueSees = CampsSeenBy(world, tick, Team.Blue), redSees = CampsSeenBy(world, tick, Team.Red);
@@ -92,6 +91,28 @@ namespace Relay.Sim
                 else if (EntityIds.IsStructure(hit.TargetId)) HitStructure(world, tick, hit);
                 else if (EntityIds.IsCamp(hit.TargetId)) HitCamp(world, tick, hit, blueSees, redSees);
             }
+        }
+
+        /// <summary>
+        /// By moment, cast and target. Should two still be equal, the one that was added first comes first. List.Sort would leave that open, and
+        /// the server and Unity could then differ. The lists are short.
+        /// </summary>
+        private static void Sort(List<PendingHit> hits)
+        {
+            for (int i = 1; i < hits.Count; i++)
+            {
+                PendingHit hit = hits[i];
+                int place = i;
+                for (; place > 0 && Compare(hits[place - 1], hit) > 0; place--) hits[place] = hits[place - 1];
+                hits[place] = hit;
+            }
+        }
+
+        private static int Compare(in PendingHit a, in PendingHit b)
+        {
+            int order = a.Time.CompareTo(b.Time);
+            if (order == 0) order = a.CastId.CompareTo(b.CastId);
+            return order != 0 ? order : a.TargetId.CompareTo(b.TargetId);
         }
 
         private static void Resolve(WorldState world, TickData tick, in PendingHit hit, HeroState target)
@@ -239,11 +260,69 @@ namespace Relay.Sim
             tick.AddEvent(world, SimEventKind.AttackCancelled, windup.CastId, hero.EntityId, windup.TargetId);
         }
 
-        /// <summary>The living enemy or camp this hero is ordered to attack. False when there is none.</summary>
-        private static bool TryTarget(WorldState world, HeroState hero, out UnitInfo target)
+        /// <summary>
+        /// Whom this hero attacks now, as far as its team can see. A target that got out of sight is lost: the hero walks to where it was last
+        /// seen (SPEC section 04), and nothing that happens to it out there changes that. Seen again before the hero is there, it is the
+        /// target again. One that dies, leaves or goes home in sight ends the order.
+        /// </summary>
+        /// <returns>False when there is nobody to attack.</returns>
+        private static bool Watch(WorldState world, TickData tick, HeroState hero, out UnitInfo target)
         {
             target = default;
-            return hero.Order == OrderKind.Attack && world.TryFind(hero.OrderTargetId, out target) && target.IsAlive && target.IsHostileTo(hero.Team);
+            bool isLost = hero.LostTargetId != EntityIds.None;
+            if (hero.Order != OrderKind.Attack && !isLost) return false;
+
+            int id = isLost ? hero.LostTargetId : hero.OrderTargetId;
+            bool exists = world.TryFind(id, out target);
+            if (exists && TeamSight.Sees(world, tick.Sight, hero.Team, target))
+            {
+                if (!target.IsAlive || !target.IsHostileTo(hero.Team)) return EndOrder(hero);
+                if (isLost) hero.MoveGoal = null;
+                hero.Order = OrderKind.Attack;
+                hero.OrderTargetId = id;
+                hero.LostTargetId = EntityIds.None;
+                hero.TargetSeenAt = target.Place;
+                return true;
+            }
+
+            if (!isLost)
+            {
+                if (!exists) return EndOrder(hero); // it was still in sight when it went
+                hero.Order = OrderKind.Move;
+                hero.OrderTargetId = EntityIds.None;
+                hero.LostTargetId = id;
+            }
+            else if (hero.Order != OrderKind.Move)
+            {
+                // Movement ended the walk: he has arrived, or cannot get there.
+                hero.LostTargetId = EntityIds.None;
+                return false;
+            }
+            hero.MoveGoal = hero.Windup.HasValue ? (Vec2?)null : hero.TargetSeenAt;
+            return false;
+        }
+
+        /// <summary>True while a stun or its cast leaves this hero no choice.</summary>
+        private static bool IsHeld(HeroState hero) => hero.CastWalkingBp == 0 || hero.Has(StatusKind.Stun);
+
+        /// <summary>A hero that is held keeps its order until it can act again.</summary>
+        /// <returns>Always false.</returns>
+        private static bool EndOrder(HeroState hero)
+        {
+            if (IsHeld(hero)) return false;
+            hero.Order = OrderKind.None;
+            hero.OrderTargetId = EntityIds.None;
+            hero.LostTargetId = EntityIds.None;
+            hero.MoveGoal = null;
+            return false;
+        }
+
+        /// <summary>A cast is none: afterwards the hero goes on with what it was doing.</summary>
+        private static bool HasNewOrder(TickData tick, int seat)
+        {
+            foreach (var stamped in tick.Commands)
+                if (stamped.Command.Seat == seat && !AbilitySlots.Of(stamped.Command.Verb).HasValue) return true;
+            return false;
         }
 
         private static void Pursue(WorldState world, TickData tick, HeroState hero, in UnitInfo target)

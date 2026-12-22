@@ -74,6 +74,15 @@ namespace Relay.Sim.Tests.World
             Refused(() => new AbilityDef(210, 57, finisher: Cross));
             Refused(() => new AbilityDef(210, 57, strikes: Jabs, finisher: new StrikeDef(32, 1, 0, 200, 3_200, 40)));
 
+            // Nor a dash and a strike: here the way takes the ticks 6 to 13, 15 to 22, 33 to 47, and then one tick more at either end.
+            foreach (var (first, ticks) in new[] { (6, 8), (15, 8), (33, 15) }) _ = Both(first, ticks, new DashHitDef(100));
+            foreach (var (first, ticks) in new[] { (5, 1), (5, 9), (6, 9), (14, 9), (15, 9), (0, 40), (32, 16), (33, 16), (48, 1) })
+            {
+                Refused(() => Both(first, ticks, new DashHitDef(100)));
+                _ = Both(first, ticks, null); // without a hit of its own it may
+            }
+            static AbilityDef Both(int first, int ticks, DashHitDef? hit) => new AbilityDef(210, 57, strikes: Jabs, finisher: Cross, dash: new DashDef(first, ticks, 4_000, hit));
+
             Refused(() => new StrikeDef(-1, 1, 0, 55, 2_800, 40));
             Refused(() => new StrikeDef(5, 0, 9, 55, 2_800, 40));
             Refused(() => new StrikeDef(5, 2, 0, 55, 2_800, 40));
@@ -126,7 +135,7 @@ namespace Relay.Sim.Tests.World
             // Every number is different, so a mixed-up field cannot hide. The slots differ in which parts they have.
             var full = new AbilityDef(301, 90, 3, 11, new StrikeDef(5, 4, 9, 55, 2_800, 40, new HitStatus(StatusKind.Slow, 2_501, 36), 14_001),
                 new StrikeDef(48, 2, 7, 200, 3_200, 41, campBp: 5_002),
-                new DashDef(6, 18, 2_000, new DashHitDef(103, new HitStatus(StatusKind.Stun, 4, 15))), new ShotDef(27, 302, 2_500, 15_000, 18_000, true, 1_500),
+                new DashDef(33, 13, 2_000, new DashHitDef(103, new HitStatus(StatusKind.Stun, 4, 15))), new ShotDef(27, 302, 2_500, 15_000, 18_000, true, 1_500),
                 new GuardDef(8, 60, 75, 1_000, 4_000, 210, new BraceDef(24, 6_505)), unlockTick: 2_701);
             var plain = new BasicAttackDef(100, 2_000, 30, 6, 0);
             var heroes = Enumerable.Repeat(TestWorlds.JinwooWithAbilities(), 6).ToArray();

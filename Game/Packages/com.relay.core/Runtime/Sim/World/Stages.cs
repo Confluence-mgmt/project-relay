@@ -40,7 +40,7 @@ namespace Relay.Sim
     //   Cast                 StartCasts, ResolveHits (only DashStopped, by a push), MoveDashes (only DashStopped, at a wall
     //                        or an enemy hero), loop
     //   BufferedCast         StartCasts, loop
-    //   Guard                StartCasts opens it, ResolveHits uses it up, loop
+    //   Guard                StartCasts opens it, and closes it when a stun cancels its cast (ruling R66), ResolveHits uses it up, loop
     //   DamageBuff           ResolveHits, loop
     //   Shields, Statuses    ResolveHits, loop. New shields go in through HeroEffects.GiveShield, which keeps the
     //                        order, the limit of 30% of MaxHp and the ShieldGained event
@@ -138,7 +138,7 @@ namespace Relay.Sim
         /// <para>1. Charges: every one that is due by now comes back (see <see cref="AbilityState.NextChargeTick"/>). This is the
         /// only part for dead heroes. Everything below is for living ones.</para>
         /// <para>2. The running cast: on its ControlTick it is over and Cast becomes null. A stunned hero loses it if this tick is not
-        /// past LastEffectTick (CastCancelled, no refund). A stun in the recovery changes nothing. A root sets DashStopped if the
+        /// past LastEffectTick (CastCancelled, no refund), and with it the guard that this cast opened (ruling R66). A stun in the recovery changes nothing. A root sets DashStopped if the
         /// cast would move the hero on this tick (ruling R21).</para>
         /// <para>3. This hero's entries in <see cref="TickData.Commands"/>, in list order. A move or an attack order leaves
         /// BufferedCast alone. Any other first clears it (ruling R38). Then a cast is tried. The first of these that holds decides:

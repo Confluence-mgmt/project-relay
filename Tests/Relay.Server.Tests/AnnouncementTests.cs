@@ -54,7 +54,7 @@ namespace Relay.Server.Tests
             world.SpawnMinion(UnitKind.MeleeMinion, Team.Blue, SmithLane.Upper, new Vec2(-50_000, 0), Direction.From(new Vec2(1, 0)));
             world.Heroes[0].Position = CrossroadsMap.Camps[0].Home + new Vec2(1_500, 0);
             world.Heroes[3].Position = circle + new Vec2(1_500, 0);
-            while (world.Tick < 420) rig.Run(100);
+            for (int i = 0; i < 200 && world.Tick < 420; i++) rig.Run(100);
             rig.Run(3_000);
 
             var forAll = new (MatchEventKind, int, int, int, Vec2?, Team?)[]

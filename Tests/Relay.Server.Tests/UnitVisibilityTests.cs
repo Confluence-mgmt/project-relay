@@ -11,7 +11,8 @@ namespace Relay.Server.Tests
 
         private static void Step(HostRig rig, int ticks)
         {
-            for (int until = rig.Host.World.Tick + ticks; rig.Host.World.Tick < until;) rig.Run(5);
+            for (int until = rig.Host.World.Tick + ticks; rig.Host.World.Tick < until; rig.Run(5))
+                Assert.True(rig.Host.State == HostState.Playing, string.Join("\n", rig.Log));
         }
 
         private static string[] BytesOf(IEnumerable<RawClient> clients) => clients.SelectMany(c => c.Packets).Select(Convert.ToHexString).ToArray();

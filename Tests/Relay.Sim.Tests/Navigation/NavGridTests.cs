@@ -111,6 +111,49 @@ namespace Relay.Sim.Tests
         }
 
         [Fact]
+        public void After_a_change_it_is_like_a_new_grid()
+        {
+            var random = new Random(45);
+            int differ = 0;
+            List<Vec2> way = new List<Vec2>(), wayAnew = new List<Vec2>();
+            for (int i = 0; i < 80; i++)
+            {
+                int radius = new[] { 500, 350, 0, 777 }[i % 4], width = random.Next(10, 45), height = random.Next(10, 45);
+                NavGrid grid = Grids.Random(random, width, height, radius, random.Next(0, 30), random.Next(1, 5));
+                PathFinder moved = new PathFinder(grid);
+                bool[] ground = Enumerable.Range(0, grid.CellCount).Select(grid.IsGround).ToArray();
+                Assert.Same(grid, grid.After(ground));
+                // One change after the other. A patch opens or closes, or a few squares of it turn over.
+                for (int change = 0; change < 3; change++)
+                {
+                    int left = random.Next(width), bottom = random.Next(height), size = random.Next(1, 9), kind = random.Next(3);
+                    for (int y = bottom; y < Math.Min(height, bottom + size); y++)
+                        for (int x = left; x < Math.Min(width, left + size); x++)
+                            ground[y * width + x] = kind == 2 ? ground[y * width + x] ^ random.Next(3) == 0 : kind == 0;
+                    grid = grid.After(ground);
+                }
+                var anew = new NavGrid(grid.Origin, width, height, ground, radius);
+                for (int cell = 0; cell < grid.CellCount; cell++)
+                    Assert.True((grid.IsGround(cell), grid.CanStand(cell)) == (anew.IsGround(cell), anew.CanStand(cell)), $"grid {i}, cell {cell}");
+
+                PathFinder finder = new PathFinder(grid), finderAnew = new PathFinder(anew);
+                for (int walk = 0; walk < 12; walk++)
+                {
+                    Vec2 Point() => grid.Origin + new Vec2(random.Next(0, width * 250 + 1), random.Next(0, height * 250 + 1));
+                    Vec2 from = Point(), to = Point();
+                    MapSide side = walk % 2 == 0 ? MapSide.West : MapSide.East;
+                    Assert.Equal(finderAnew.Find(side, from, to, wayAnew), finder.Find(side, from, to, way));
+                    Assert.Equal(wayAnew, way);
+                    Assert.Equal(finderAnew.LastWork, finder.LastWork); // it counts the points and links that were looked at
+                    moved.Find(side, from, to, way);
+                    if (!way.SequenceEqual(wayAnew)) differ++;
+                }
+            }
+            Assert.True(differ > 50, $"The changes mattered to {differ} walks only.");
+            Assert.Throws<ArgumentException>(() => Grids.Draw(0, "..").After(new bool[3]));
+        }
+
+        [Fact]
         public void Touching_forest_still_fits_and_outside_never_does()
         {
             NavGrid grid = Grids.Draw(Grids.HeroRadius, "..........", "..........", "..........", "..........", "##########");

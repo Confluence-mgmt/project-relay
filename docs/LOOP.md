@@ -6,10 +6,12 @@ in `AGENTS.md`, always in away mode, because nobody is there to answer.
 ## Start
 
 1. Make a run id: `run-<UTC date and time>`, for example `run-20261222T0637`.
-2. `scripts/loop-lock.sh acquire <run-id>`. Exit 3 means another run is working: stop here, say so in one line.
-3. Read `AGENTS.md`, `PROGRESS.md`, `QUESTIONS.md` and `docs/tickets/README.md`.
-4. If the first line of `PROGRESS.md` is `Mode: paused`, release the lock and stop.
-5. `scripts/setup.sh`, then `scripts/check.sh` on main. If main is broken, fixing it is the only job this run.
+2. A fresh clone is shallow and sees only main. Fix that first, or worker branches cannot be found:
+   `git config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*' && git fetch --unshallow origin`
+3. `scripts/loop-lock.sh acquire <run-id>`. Exit 3 means another run is working: stop here, say so in one line.
+4. Read `AGENTS.md`, `PROGRESS.md`, `QUESTIONS.md` and `docs/tickets/README.md`.
+5. If the first line of `PROGRESS.md` is `Mode: paused`, release the lock and stop.
+6. `scripts/setup.sh`, then `scripts/check.sh` on main. If main is broken, fixing it is the only job this run.
 
 ## Work
 
@@ -23,7 +25,7 @@ in `AGENTS.md`, always in away mode, because nobody is there to answer.
    the ticket goes to `QUESTIONS.md`.
 5. Merge when GitHub's check is green on the latest commit and the reviewer approves. Squash merge, in the
    roadmap's merge order. Update the next branch from main before its turn.
-6. After each merge: update the ticket index and `PROGRESS.md`, push to main, `scripts/loop-lock.sh renew <run-id>`.
+6. After each merge: update the ticket index and `PROGRESS.md`, run `scripts/check.sh`, and only if it passes push to main, then `scripts/loop-lock.sh renew <run-id>`.
    Exit 3 on renew means another run took over: push your branches and stop.
 
 ## Stop

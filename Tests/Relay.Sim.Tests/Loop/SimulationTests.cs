@@ -213,6 +213,8 @@ namespace Relay.Sim.Tests.Loop
 
             Assert.Equal((OrderKind.None, EntityIds.None), (dead.Order, dead.OrderTargetId));
             Assert.Null(dead.MoveGoal);
+            Assert.Empty(dead.Route);
+            Assert.Null(dead.RouteGoal);
             Assert.Null(dead.Windup);
             Assert.Null(dead.Cast);
             Assert.Null(dead.BufferedCast);
@@ -332,7 +334,7 @@ namespace Relay.Sim.Tests.Loop
 
             // Two runs in one program can agree and still differ from another computer. This value must be the same everywhere.
             // It changes only when the rules or the state change on purpose. Then old replays are incompatible.
-            Assert.Equal("7d25463ef1ac06c9", first[^1].ToString("x16"));
+            Assert.Equal("68b807db948f70fc", first[^1].ToString("x16"));
         }
 
         [Fact]
@@ -382,7 +384,7 @@ namespace Relay.Sim.Tests.Loop
             foreach (var stage in new[] { typeof(CommandIntake), typeof(MovementStage), typeof(CombatStage), typeof(CastingStage), typeof(ProjectileStage) })
                 Assert.Empty(stage.GetFields(all).Where(f => !f.IsLiteral).Select(f => $"{stage.Name}.{f.Name}"));
 
-            var kept = new[] { typeof(WorldState), typeof(ICommandIntake), typeof(IMovementStage), typeof(ICombatStage), typeof(ICastingStage), typeof(IProjectileStage) };
+            var kept = new[] { typeof(WorldState), typeof(ICommandIntake), typeof(IMovementStage), typeof(ICombatStage), typeof(ICastingStage), typeof(IProjectileStage), typeof(ITerrain[]), typeof(SightMap) };
             Assert.All(typeof(Simulation).GetFields(all).Where(f => !f.IsLiteral), f =>
             {
                 Assert.True(f.IsInitOnly, f.Name);
@@ -452,6 +454,9 @@ namespace Relay.Sim.Tests.Loop
                     && (h.Facing.X, h.Facing.Y) == (-m.Facing.X, m.Facing.Y)
                     && h.Order == m.Order && h.OrderTargetId == CommandScript.MirroredId(m.OrderTargetId)
                     && h.MoveGoal == (m.MoveGoal is Vec2 goal ? Flip(goal) : (Vec2?)null)
+                    && h.Route.SequenceEqual(m.Route.Select(Flip)) && h.RouteGoal == (m.RouteGoal is Vec2 end ? Flip(end) : (Vec2?)null)
+                    && h.RoutePlace == Flip(m.RoutePlace)
+                    && (h.WayLeftMm, h.ProgressTick, h.NextSearchTick) == (m.WayLeftMm, m.ProgressTick, m.NextSearchTick)
                     && h.Windup?.StartTick == m.Windup?.StartTick
                     && h.Windup?.TargetId == (m.Windup is AttackWindup w ? CommandScript.MirroredId(w.TargetId) : (int?)null)
                     && h.AttackReadyTick == m.AttackReadyTick

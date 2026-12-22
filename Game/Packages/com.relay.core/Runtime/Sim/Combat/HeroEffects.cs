@@ -88,12 +88,15 @@ namespace Relay.Sim
             hero.Statuses = all;
         }
 
-        /// <summary>The whole push at once, up to what is in the way. It ends the dash of a cast, even if there is no room to move.</summary>
-        internal static void Push(HeroState hero, HitPush push, ITerrain terrain)
+        /// <summary>
+        /// The whole push at once, up to what is in the way. If the hero's cast moves it on this tick, that ends, even if there is
+        /// no room for the push. A slide that begins later still comes (ruling R21).
+        /// </summary>
+        internal static void Push(HeroState hero, HitPush push, ITerrain terrain, int now)
         {
             hero.Position = terrain.StopOf(hero.Position, hero.Position + push.Direction.Offset(push.DistanceMm), hero.Def.RadiusMm);
-            if (hero.Cast is ActiveCast cast)
-                hero.Cast = new ActiveCast(cast.CastId, cast.Slot, cast.StartTick, cast.Aim, dashStopped: true);
+            if (hero.Cast is ActiveCast cast && hero.Def.Ability(cast.Slot)?.Dash?.MovesOn(now - cast.StartTick) == true)
+                hero.Cast = cast.WithoutDash();
         }
     }
 }

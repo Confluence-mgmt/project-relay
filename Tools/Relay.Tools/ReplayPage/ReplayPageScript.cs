@@ -21,7 +21,7 @@ let color = {}, wide = 0, high = 0;
 
 // The other side of ReplayPage.Pack.
 function unpack(text) {
-  const raw = atob(text), names = ['x', 'y', 'facing', 'hp', 'order', 'orderTarget', 'aim', 'since'];
+  const raw = atob(text), names = ['x', 'y', 'facing', 'hp', 'order', 'orderTarget', 'aim', 'since', 'cast', 'castSince', 'guard', 'shield', 'bonus'];
   let at = 0;
   const number = () => {
     let value = 0, shift = 0, byte;
@@ -131,6 +131,58 @@ function margin(scale) {
   return Math.max(r * 1.25 + 14, r * 2 + 4);
 }
 
+const letters = ['', 'Q', 'W', 'E', 'R'], guardColor = '#9fdcff', castColor = '#ffc45c';
+
+// A ring that fills until something happens.
+function fillingRing(x, y, r, done) {
+  pen.lineCap = 'butt';
+  for (const [w, c] of [[7, '#111'], [4, castColor]]) {
+    pen.strokeStyle = c; pen.lineWidth = w;
+    pen.beginPath(); pen.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.min(1, done) * 2 * Math.PI); pen.stroke();
+  }
+}
+
+// The button that is in use: the ring until the hero is free again, the letter, and for fists the ground they reach.
+function drawAbility(cam, hero, s, x, y, r) {
+  const k = Math.floor(place), slot = hero.cast[k], guard = hero.guard[k];
+  if (slot) {
+    const ability = hero.def.abilities[slot - 1], half = ability.half * Math.PI / 180;
+    if (ability.reach) {
+      pen.globalAlpha = 0.3; pen.fillStyle = castColor;
+      pen.beginPath(); pen.moveTo(x, y); pen.arc(x, y, ability.reach * cam.scale, s.angle - half, s.angle + half); pen.closePath(); pen.fill();
+      pen.globalAlpha = 1;
+    }
+    fillingRing(x, y, r * 1.25 + 5, (place - hero.castSince[k]) / Math.max(1, ability.lock));
+  }
+  if (guard) {
+    const angle = -(guard - 1) * Math.PI / 1800, half = hero.def.abilities[1].half * Math.PI / 180;
+    for (const [w, c] of [[9, '#111'], [6, guardColor]]) {
+      pen.strokeStyle = c; pen.lineWidth = w; pen.lineCap = 'butt';
+      pen.beginPath(); pen.arc(x, y, r * 1.6 + 6, angle - half, angle + half); pen.stroke();
+    }
+  }
+  const letter = guard ? 'W' : letters[slot];
+  if (letter) write(letter, x - r * 1.9 - 10, y, 18, guard ? guardColor : castColor, '#111');
+  if (hero.bonus[k]) write('+' + hero.bonus[k] / 100 + '%', x, hero.red ? y + r * 1.25 + 23 : y - r * 1.25 - 21, 12, guardColor, '#111');
+}
+
+// The dragon: as wide as it hits, with a tail. Where it ended it fades out, or one from close by would never be seen.
+function drawShots(cam) {
+  const fade = 8 * Math.max(1, speed);
+  for (const [first, owner, width, x0, y0, end, x1, y1] of match.shots) {
+    if (place < first || place >= end + fade) continue;
+    const part = end > first ? Math.min(1, (place - first) / (end - first)) : 1;
+    const x = cam.x(x0 + part * (x1 - x0)), y = cam.y(y0 + part * (y1 - y0)), r = width / 2 * cam.scale;
+    const from = heroes[owner - 1], tail = from.facing[first] * Math.PI / 1800;
+    pen.globalAlpha = place < end ? 0.85 : 0.6 * (1 - (place - end) / fade);
+    pen.fillStyle = '#ff7a1a'; pen.strokeStyle = from.red ? color.red : color.blue; pen.lineWidth = 3;
+    pen.beginPath(); pen.moveTo(x - r * 3 * Math.cos(tail), y + r * 3 * Math.sin(tail));
+    pen.lineTo(x + r * Math.sin(tail), y + r * Math.cos(tail)); pen.lineTo(x - r * Math.sin(tail), y - r * Math.cos(tail)); pen.closePath(); pen.fill();
+    pen.beginPath(); pen.arc(x, y, r, 0, 7); pen.fill(); pen.stroke();
+    pen.globalAlpha = 1;
+  }
+}
+
 function drawHeroes(cam, spots) {
   const k = Math.floor(place), size = hero => sizeOf(hero, cam.scale);
   // The dead lie under the living.
@@ -143,30 +195,30 @@ function drawHeroes(cam, spots) {
     }
     write(String(hero.id), x, y + r * 2, 12, '#fff', '#111');
   }
+  drawShots(cam);
   const living = heroes.filter(hero => hero.hp[k] > 0);
   // Arrows, rings, lines and HP first, so they never cover the shape of someone who stands close.
   for (const hero of living) {
     const s = spots[hero.seat], x = cam.x(s.x), y = cam.y(s.y), r = size(hero);
     if (hero.aim[k]) {
       // A thin line to the target and a ring that fills until the strike.
-      const t = spots[hero.aim[k] - 1], done = Math.min(1, (place - hero.since[k]) / Math.max(1, hero.def.windup));
+      const t = spots[hero.aim[k] - 1], done = (place - hero.since[k]) / Math.max(1, hero.def.windup);
       pen.strokeStyle = color.amber; pen.lineWidth = 2; pen.setLineDash([5, 4]);
       pen.beginPath(); pen.moveTo(x, y); pen.lineTo(cam.x(t.x), cam.y(t.y)); pen.stroke(); pen.setLineDash([]);
-      pen.lineCap = 'butt';
-      for (const [w, c] of [[7, '#111'], [4, '#ffc45c']]) {
-        pen.strokeStyle = c; pen.lineWidth = w;
-        pen.beginPath(); pen.arc(x, y, r * 1.25 + 5, -Math.PI / 2, -Math.PI / 2 + done * 2 * Math.PI); pen.stroke();
-      }
+      fillingRing(x, y, r * 1.25 + 5, done);
     }
+    drawAbility(cam, hero, s, x, y, r);
     // The arrow for the facing sits just outside the shape.
     pen.save(); pen.translate(x, y); pen.rotate(s.angle);
     pen.beginPath(); pen.moveTo(r * 1.75, 0); pen.lineTo(r * 1.1, -r * 0.55); pen.lineTo(r * 1.1, r * 0.55); pen.closePath();
     pen.fillStyle = '#fff'; pen.strokeStyle = '#111'; pen.lineWidth = 1.5; pen.lineJoin = 'round'; pen.fill(); pen.stroke();
     pen.restore();
     // Blue has its HP above and red below, so two who fight do not cover each other's.
-    const w = Math.max(24, r * 2.2), top = hero.red ? y + r * 1.25 + 7 : y - r * 1.25 - 11, full = hero.hp[k] / hero.def.maxHp;
+    const w = Math.max(24, r * 2.2), top = hero.red ? y + r * 1.25 + 7 : y - r * 1.25 - 11, shield = hero.shield[k];
+    const full = hero.hp[k] / Math.max(hero.def.maxHp, hero.hp[k] + shield);
     pen.fillStyle = '#111'; pen.fillRect(x - w / 2 - 1, top - 1, w + 2, 7);
     pen.fillStyle = '#fff'; pen.fillRect(x - w / 2, top, w * full, 5);
+    if (shield) { pen.fillStyle = guardColor; pen.fillRect(x - w / 2 + w * full, top, w * full * shield / hero.hp[k], 5); }
   }
   for (const hero of living) {
     const s = spots[hero.seat], x = cam.x(s.x), y = cam.y(s.y), r = size(hero);
@@ -180,19 +232,45 @@ function drawHeroes(cam, spots) {
   drawHits(cam, spots, size);
 }
 
-// A ring around who was hit, and the number. With less motion both stand still. It never fills the screen.
+// The numbers are those of SimEventKind.
+const kinds = { damage: 3, miss: 4, castStarted: 5, castCancelled: 7, blocked: 8, shieldGained: 9, shieldDamaged: 10, status: 11, executed: 12 };
+const statuses = ['', 'slowed', 'rooted', 'stunned'];
+
+// The few words next to who was hit. Empty for what is only in the list.
+function mark(kind, amount) {
+  return {
+    [kinds.damage]: '−' + amount, [kinds.miss]: 'miss', [kinds.blocked]: 'blocked', [kinds.executed]: 'finished −' + amount,
+    [kinds.shieldGained]: '+' + amount + ' shield', [kinds.shieldDamaged]: '−' + amount + ' shield', [kinds.status]: statuses[amount],
+  }[kind] || '';
+}
+
+// Right of a hero, or left of it when there is no room. Always whole, however long it is.
+function writeBeside(text, x, y, away, size) {
+  pen.font = '700 ' + size + 'px system-ui,sans-serif';
+  const half = pen.measureText(text).width / 2, room = half + 3;
+  const at = x + away + 2 * half > wide - 3 ? x - away - half : x + away + half;
+  write(text, Math.max(room, Math.min(wide - room, at)), Math.max(size, Math.min(high - size, y)), size, '#fff', '#111');
+}
+
+// A ring around who lost HP, and what happened in a few words. With less motion both stand still. It never fills the screen.
 function drawHits(cam, spots, size) {
-  const window = 12 * Math.max(1, speed), k = Math.floor(place), above = {};
+  const window = 12 * Math.max(1, speed), k = Math.floor(place), above = {}, ringed = {};
   for (let i = countUpTo(match.hits, k) - 1; i >= 0 && place - match.hits[i][0] < window; i--) {
-    const [tick, source, target, amount] = match.hits[i], s = spots[target - 1], r = size(heroes[target - 1]);
+    const [tick, , target, amount, , kind] = match.hits[i], text = mark(kind, amount);
+    if (!text) continue;
+    const s = spots[target - 1], r = size(heroes[target - 1]);
     const x = cam.x(s.x), y = cam.y(s.y), age = (place - tick) / window, still = lessMotion.matches;
+    // A followed hero can be far from the others. What nobody sees gets no words at the edge either.
+    if (x < -r || x > wide + r || y < -r || y > high + r) continue;
     const line = above[target] = (above[target] || 0) + 1;
     pen.globalAlpha = still ? 1 : 1 - age * age;
-    if (amount >= 0 && line === 1) {
+    if ((kind === kinds.damage || kind === kinds.executed) && !ringed[target]) {
+      ringed[target] = true;
       const ring = r * (still ? 1.6 : 1.3 + 0.7 * age);
       for (const [w, c] of [[5, '#111'], [2.5, '#fff']]) { pen.strokeStyle = c; pen.lineWidth = w; pen.beginPath(); pen.arc(x, y, ring, 0, 7); pen.stroke(); }
     }
-    write(amount < 0 ? 'miss' : '−' + amount, x + r * 2 + 22, y - 15 * (line - 1) - (still ? 0 : 10 * age), 14, '#fff', '#111');
+    // Several lines go up from the hero, or down where the top of the picture is near.
+    writeBeside(text, x, y + (y < 90 ? 1 : -1) * (15 * (line - 1) + (still ? 0 : 10 * age)), r * 1.9 + 6, 14);
     pen.globalAlpha = 1;
   }
 }
@@ -239,9 +317,27 @@ const time = tick => {
 
 function doing(hero, k) {
   if (hero.hp[k] <= 0) return 'Dead';
+  if (hero.cast[k]) return 'Using ' + letters[hero.cast[k]];
+  if (hero.guard[k]) return 'Guarding with W';
   if (hero.aim[k]) return 'Striking at ' + name(hero.aim[k]);
   if (hero.order[k] === 2) return 'Attacking ' + name(hero.orderTarget[k]);
   return ['Standing', 'Walking', '', 'Holding'][hero.order[k]];
+}
+
+// One line of the list. Whoever did it comes first.
+function say([, source, target, amount, lethal, kind]) {
+  const who = name(source), whom = name(target);
+  return {
+    [kinds.damage]: who + (lethal ? ' killed ' : ' hit ') + whom + ', −' + amount + ' HP',
+    [kinds.miss]: who + ' missed ' + whom,
+    [kinds.castStarted]: who + ' used ' + letters[amount + 1],
+    [kinds.castCancelled]: who + "'s " + letters[amount + 1] + ' was stopped',
+    [kinds.blocked]: whom + ' blocked ' + who + ', ' + amount + ' damage',
+    [kinds.shieldGained]: whom + ' got a shield of ' + amount,
+    [kinds.shieldDamaged]: whom + "'s shield took " + amount + ' from ' + who,
+    [kinds.status]: who + ' ' + statuses[amount] + ' ' + whom,
+    [kinds.executed]: who + ' finished off ' + whom + ', −' + amount + ' HP',
+  }[kind];
 }
 
 const reasons = ['', 'unknown order', 'no such target', 'the target is an ally', 'outside the map', 'too many orders'];
@@ -258,19 +354,19 @@ function tell() {
   });
   heroes.forEach((hero, i) => {
     const row = rows[i];
-    put('hp' + i, hero.hp[k], hp => {
-      row.querySelector('.hp').textContent = hp + ' HP';
+    put('hp' + i, hero.hp[k] + '+' + hero.shield[k], () => {
+      const hp = hero.hp[k];
+      row.querySelector('.hp').textContent = hp + ' HP' + (hero.shield[k] ? ' +' + hero.shield[k] : '');
       row.querySelector('.bar i').style.width = 100 * hp / hero.def.maxHp + '%';
       row.classList.toggle('dead', hp <= 0);
     });
     put('doing' + i, doing(hero, k), text => row.querySelector('.doing').textContent = text);
   });
   put('hits', countUpTo(match.hits, k), count => {
-    const list = match.hits.slice(Math.max(0, count - 5), count).reverse().map(([tick, source, target, amount, lethal]) => {
+    const list = match.hits.slice(Math.max(0, count - 8), count).reverse().map(hit => {
       const item = document.createElement('li'), when = document.createElement('time');
-      when.textContent = time(tick);
-      item.append(when, amount < 0 ? name(source) + ' missed ' + name(target)
-        : name(source) + (lethal ? ' killed ' : ' hit ') + name(target) + ', −' + amount + ' HP');
+      when.textContent = time(hit[0]);
+      item.append(when, say(hit));
       return item;
     });
     if (!list.length) { const none = document.createElement('li'); none.textContent = 'None so far'; list.push(none); }

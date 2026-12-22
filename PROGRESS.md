@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-22T13:33Z | run-20261222T1241 | fixing T-028 T-040; second look at T-037 T-039
+Heartbeat: 2026-12-22T13:47Z | run-20261222T1241 | last look at T-028 T-040; writing T-041
 
 # Progress
 

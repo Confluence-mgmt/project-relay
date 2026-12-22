@@ -59,7 +59,8 @@ function element(dataset = {}) {
   const parts = {};
   return {
     dataset, style: {}, textContent: '', classList: { toggle() {} },
-    setAttribute() {}, append() {}, replaceChildren() {}, addEventListener() {},
+    setAttribute() {}, addEventListener() {},
+    children: [], append(...more) { this.children.push(...more); }, replaceChildren(...all) { this.children = all; },
     querySelector: what => parts[what] ??= element(),
   };
 }
@@ -74,14 +75,15 @@ function recorder() {
     path = [Math.min(path[0], x - by), Math.min(path[1], y - by), Math.max(path[2], x + by), Math.max(path[3], y + by)];
   };
   const cut = b => [Math.max(b[0], now.clip[0]), Math.max(b[1], now.clip[1]), Math.min(b[2], now.clip[2]), Math.min(b[3], now.clip[3])];
-  const add = (kind, b, by) => {
+  const add = (kind, b, by, text) => {
     if (!b) return;
     const c = cut([b[0] - by, b[1] - by, b[2] + by, b[3] + by]);
-    if (c[0] < c[2] && c[1] < c[3]) drawn.push({ kind, box: c, isLine: kind === 'stroke' && now.dash.length > 0 && !hasArc });
+    if (c[0] < c[2] && c[1] < c[3]) drawn.push({ kind, box: c, text, isLine: kind === 'stroke' && now.dash.length > 0 && !hasArc });
   };
   const rect = (kind, x, y, w, h, by) => { const a = spot(x, y), b = spot(x + w, y + h); add(kind, [a[0], a[1], b[0], b[1]], by); };
-  const text = (t, x, y) => { const [px, py] = spot(x, y), size = parseFloat(pen.font.split(' ')[1]); add('text', [px - size * t.length * 0.3, py - size / 2, px + size * t.length * 0.3, py + size / 2], 0); };
+  const text = (t, x, y) => { const [px, py] = spot(x, y), size = parseFloat(pen.font.split(' ')[1]); add('text', [px - size * t.length * 0.3, py - size / 2, px + size * t.length * 0.3, py + size / 2], 0, t); };
   const pen = {
+    measureText: t => ({ width: parseFloat(pen.font.split(' ')[1]) * t.length * 0.6 }),
     font: '', get lineWidth() { return now.lineWidth; }, set lineWidth(w) { now.lineWidth = w; },
     save() { saved.push({ ...now }); }, restore() { now = saved.pop(); },
     setTransform(...m) { now.m = m; }, setLineDash(d) { now.dash = d; },

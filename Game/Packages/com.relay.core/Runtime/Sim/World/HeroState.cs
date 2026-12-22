@@ -44,7 +44,7 @@ namespace Relay.Sim
 
         /// <summary>
         /// The part of the way walked that is not a whole millimetre yet, in thirtieths of a millimetre per axis
-        /// (ruling R9). Always between -29 and 29. The exact place is Position * 30 + MoveRemainder.
+        /// (ruling R9). Between -29 and 29, and up to 45 where a wall leaves no room on the nearest millimetre. The exact place is Position * 30 + MoveRemainder.
         /// </summary>
         public Vec2 MoveRemainder { get; set; }
 
@@ -61,6 +61,37 @@ namespace Relay.Sim
         /// an attack order sets it every tick while the target is out of range.
         /// </summary>
         public Vec2? MoveGoal { get; set; }
+
+        // The way to MoveGoal around walls. MovementStage finds it and walks it. It is kept because a search is slow, and it
+        // belongs to the state because a new search from halfway would not always give the same way.
+
+        /// <summary>The turns still ahead. The last one is where the walk ends. Empty without a way.</summary>
+        public Vec2[] Route { get; set; } = Array.Empty<Vec2>();
+
+        /// <summary>The <see cref="MoveGoal"/> that <see cref="Route"/> leads to. Null when none was looked for.</summary>
+        public Vec2? RouteGoal { get; set; }
+
+        /// <summary>From here the first turn can be reached in a straight line. Anywhere else that must be checked again.</summary>
+        public Vec2 RoutePlace { get; set; }
+
+        /// <summary>The first tick on which it may search for another way. A chase waits longer.</summary>
+        public int NextSearchTick { get; set; }
+
+        /// <summary>What was left of the way at the last real progress on this order.</summary>
+        public int WayLeftMm { get; set; }
+
+        /// <summary>The tick of that progress.</summary>
+        public int ProgressTick { get; set; }
+
+        /// <summary>For when the hero has nowhere to go, or the map has changed.</summary>
+        internal void ForgetRoute()
+        {
+            Route = Array.Empty<Vec2>();
+            RouteGoal = null;
+            RoutePlace = default;
+            WayLeftMm = 0;
+            ProgressTick = 0;
+        }
 
         /// <summary>The basic attack that is winding up, null when there is none.</summary>
         public AttackWindup? Windup { get; set; }
@@ -127,6 +158,7 @@ namespace Relay.Sim
         {
             var clone = (HeroState)MemberwiseClone();
             clone.Abilities = (AbilityState[])Abilities.Clone();
+            clone.Route = (Vec2[])Route.Clone();
             clone.Shields = (Shield[])Shields.Clone();
             clone.Statuses = (Status[])Statuses.Clone();
             return clone;
@@ -148,6 +180,14 @@ namespace Relay.Sim
             hasher.Add(OrderTargetId);
             hasher.Add(MoveGoal.HasValue);
             if (MoveGoal.HasValue) Add(hasher, MoveGoal.Value);
+            hasher.AddLength(Route.Length);
+            foreach (var turn in Route) Add(hasher, turn);
+            hasher.Add(RouteGoal.HasValue);
+            if (RouteGoal.HasValue) Add(hasher, RouteGoal.Value);
+            Add(hasher, RoutePlace);
+            hasher.Add(NextSearchTick);
+            hasher.Add(WayLeftMm);
+            hasher.Add(ProgressTick);
             hasher.Add(Windup.HasValue);
             if (Windup.HasValue) Windup.Value.WriteTo(hasher);
             hasher.Add(AttackReadyTick);

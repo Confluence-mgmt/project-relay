@@ -20,7 +20,7 @@ namespace Relay.Server
     /// </summary>
     internal static class DevServer
     {
-        private const string Usage = "options: --port <0 to 65535, 0 picks one> --players <1 to 6> --ticks <limit> --match <id> --seed <number> --replay <file>";
+        private const string Usage = "options: --port <0 to 65535, 0 picks one> --players <1 to 6> --ticks <limit> --match <id> --seed <number> --kit <real or practice> --replay <file>";
 
         public static int Run(string[] args)
         {
@@ -31,6 +31,7 @@ namespace Relay.Server
             {
                 ulong match = 1, seed = 1;
                 int players = 2, ticks = MatchReplay.MaxTicks;
+                bool isPractice = false;
                 for (int i = 0; i < args.Length; i++)
                 {
                     string Value() => ++i < args.Length ? args[i] : throw new ArgumentException($"{args[^1]} needs a value.");
@@ -41,13 +42,16 @@ namespace Relay.Server
                         case "--ticks": ticks = Number(Value()); break;
                         case "--match": match = ulong.Parse(Value(), NumberStyles.None, CultureInfo.InvariantCulture); break;
                         case "--seed": seed = ulong.Parse(Value(), NumberStyles.None, CultureInfo.InvariantCulture); break;
+                        case "--kit":
+                            isPractice = Value() switch { "real" => false, "practice" => true, _ => throw new ArgumentException("A kit is real or practice.") };
+                            break;
                         case "--replay": replayPath = Value(); break;
                         case ParentWatch.Option: ParentWatch.Start(); break;
                         default: throw new ArgumentException($"Unknown option {args[i]}.");
                     }
                 }
                 if (port > IPEndPoint.MaxPort) throw new ArgumentException("A port is 0 to 65535.");
-                host = new MatchHost(new MatchSettings { MatchId = match, Seed = seed, StartPlayers = players, TickLimit = ticks }, Say);
+                host = new MatchHost(new MatchSettings { MatchId = match, Seed = seed, StartPlayers = players, TickLimit = ticks, PracticeKit = isPractice }, Say);
             }
             catch (Exception e) when (e is ArgumentException || e is FormatException || e is OverflowException)
             {
@@ -67,7 +71,7 @@ namespace Relay.Server
             }
             using (listener) Play(host, listener);
 
-            Say($"final tick {host.World.Tick} hp {string.Join(',', host.World.Heroes.Select(h => h.Hp))}");
+            Say(host.Tally.FinalLine(host.World.Tick, host.World.Heroes.Select(h => h.Hp), host.Result!));
             if (replayPath != null && !Save(host, replayPath)) return 1;
             return host.Result!.Outcome == MatchOutcome.Void ? 1 : 0;
         }

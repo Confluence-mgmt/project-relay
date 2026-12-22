@@ -110,7 +110,7 @@ namespace Relay.Tools.Tests
                 foreach (var e in data.Events)
                 {
                     if (e.Kind != SimEventKind.Damage && e.Kind != SimEventKind.Miss) continue;
-                    hits.Add(new[] { tick + 1, e.SourceId, e.TargetId, e.Kind == SimEventKind.Miss ? -1 : e.Amount, e.Flags == SimEventFlags.Lethal ? 1 : 0 });
+                    hits.Add(new[] { tick + 1, e.SourceId, e.TargetId, e.Amount, e.Flags == SimEventFlags.Lethal ? 1 : 0, (int)e.Kind });
                 }
                 foreach (var r in data.Rejections) refusals.Add(new[] { tick + 1, r.Seat, (int)r.Reason });
             }
@@ -124,6 +124,169 @@ namespace Relay.Tools.Tests
             Assert.Contains(hits, h => h[4] == 1);
             Assert.All(read.Heroes, h => Assert.NotEqual(h.X[0], h.X[last / 2]));
         }
+
+        /// <summary>
+        /// A fight of two against two bots with every button, blocks, dragons and an execute. The page has all of it, exactly as the match had it,
+        /// and says and draws it.
+        /// </summary>
+        [Fact]
+        public void Shows_abilities()
+        {
+            var duel = new BotMatch(new Relay.Server.MatchSettings { Seed = 10, StartPlayers = 4, PracticeKit = true }, 10, DevNet.LinkConditions.Perfect, 0, 3, 1, 4);
+            duel.Play();
+            var replay = duel.Host.ToReplay();
+            string page = ReplayPage.Render(replay);
+            var read = new PageReader(page);
+
+            // The packed page against the match, tick by tick.
+            var kinds = new HashSet<SimEventKind>();
+            var happened = new List<int[]>();
+            var player = new ReplayPlayer(replay);
+            int[][] shots = read.List("shots");
+            int flying = 0, fired = 0;
+            while (true)
+            {
+                int tick = player.World.Tick;
+                foreach (var hero in player.World.Heroes)
+                {
+                    var shown = read.Heroes[hero.Seat];
+                    Assert.Equal(hero.Cast is ActiveCast cast ? (int)cast.Slot + 1 : 0, shown.Cast[tick]);
+                    Assert.Equal(hero.Cast?.StartTick ?? 0, shown.CastStart[tick]);
+                    Assert.Equal(hero.Guard.HasValue, shown.Guard[tick] > 0);
+                    if (hero.Guard is GuardWindow guard)
+                        Assert.InRange(Vec2.Dot(guard.Facing.Offset(1000), At((shown.Guard[tick] - 1) / 10.0, 1000)), 999_000, 1_001_000);
+                    Assert.Equal(hero.Shields.Sum(s => s.Amount), shown.Shield[tick]);
+                    Assert.Equal(hero.DamageBuff?.BonusBp ?? 0, shown.Bonus[tick]);
+                }
+                // First tick, owner, width, place, end tick, place. In between it flies straight.
+                var inAir = shots.Where(s => s[0] <= tick && tick < s[5]).ToList();
+                Assert.Equal(player.World.Projectiles.Length, inAir.Count);
+                foreach (var shot in player.World.Projectiles)
+                {
+                    flying++;
+                    var s = inAir.Single(i => i[1] == shot.OwnerId);
+                    double part = (double)(tick - s[0]) / (s[5] - s[0]);
+                    Assert.Equal(shot.Shot.WidthMm, s[2]);
+                    Assert.Equal(shot.PositionAt(tick).X, s[3] + part * (s[6] - s[3]), 1.5);
+                    Assert.Equal(shot.PositionAt(tick).Y, s[4] + part * (s[7] - s[4]), 1.5);
+                }
+                if (player.IsAtEnd) break;
+                foreach (var e in player.Step().Events)
+                {
+                    if (e.Kind == SimEventKind.CastReleased && e.Amount == (int)AbilitySlot.R) fired++;
+                    if (e.Kind is SimEventKind.AttackStarted or SimEventKind.AttackCancelled or SimEventKind.CastReleased) continue;
+                    kinds.Add(e.Kind);
+                    happened.Add(new[] { tick + 1, e.SourceId, e.TargetId, e.Amount, e.Flags == SimEventFlags.Lethal ? 1 : 0, (int)e.Kind });
+                }
+            }
+            Assert.Equal(happened, read.List("hits"));
+            Assert.Equal(fired, shots.Length);
+            Assert.True(flying > 0);
+            Assert.Superset(new HashSet<SimEventKind> { SimEventKind.CastStarted, SimEventKind.Blocked, SimEventKind.Executed }, kinds);
+
+            // What the page's own script says and draws.
+            var said = PageInNode.Run(page, AbilityProbe, _folder);
+            string[] Of(string name) => said.GetProperty(name).EnumerateArray().Select(t => t.GetString()!).ToArray();
+            string[] list = Of("list"), doing = Of("doing"), labels = Of("labels");
+            static string Name(int id) => (id <= 3 ? "Blue " : "Red ") + id;
+            var expected = happened.Select(h => (Who: Name(h[1]), Whom: h[2] == 0 ? "" : Name(h[2]), Amount: h[3], IsLethal: h[4] == 1, Kind: (SimEventKind)h[5])).Select(h => h.Kind switch
+            {
+                SimEventKind.CastStarted => $"{h.Who} used {(AbilitySlot)h.Amount}",
+                SimEventKind.Blocked => $"{h.Whom} blocked {h.Who}, {h.Amount} damage",
+                SimEventKind.Executed => $"{h.Who} finished off {h.Whom}, −{h.Amount} HP",
+                SimEventKind.Damage => $"{h.Who} {(h.IsLethal ? "killed" : "hit")} {h.Whom}, −{h.Amount} HP",
+                _ => $"{h.Who} missed {h.Whom}",
+            });
+            Assert.Equal(expected.Distinct().Order(StringComparer.Ordinal), list.Where(l => l != "None so far").Order(StringComparer.Ordinal));
+            foreach (string button in new[] { "Q", "W", "E", "R" })
+            {
+                Assert.Contains(list, l => l.EndsWith($" used {button}"));
+                Assert.Contains(button, labels);
+            }
+            Assert.Contains("blocked", labels);
+            Assert.Contains(labels, l => l.StartsWith("finished "));
+            Assert.Contains(labels, l => l.StartsWith('+') && l.EndsWith('%'));
+            foreach (string what in new[] { "Using Q", "Using E", "Using R", "Guarding" }) Assert.Contains(doing, d => d.StartsWith(what));
+            Assert.True(said.GetProperty("dragons").GetInt32() > 0, "no dragon was drawn where it flies");
+            Assert.Equal("1200 HP +250", said.GetProperty("shieldText").GetString());
+            Assert.Equal(1, said.GetProperty("shieldBoxes").GetInt32());
+
+            // Every kind in words, also those no hero can do yet.
+            Assert.Equal(new[]
+            {
+                "Red 5's Q was stopped", "Blue 2 got a shield of 70", "Blue 2's shield took 60 from Red 5",
+                "Red 5 slowed Blue 2", "Red 5 rooted Blue 2", "Red 5 stunned Blue 2", "Red 5 missed Blue 2",
+            }, Of("others"));
+
+            // Long numbers at the edges of the picture are whole.
+            Assert.Empty(Of("cut"));
+            Assert.InRange(said.GetProperty("numbers").GetInt32(), 100, int.MaxValue);
+
+            // The key explains it, and the page no longer says that there are no abilities.
+            foreach (string cue in new[] { "Using Q, W, E or R", "Guarding", "Dragon Kick", "Shield" })
+                Assert.Matches($"<li><svg.*</svg>{cue}", page);
+            Assert.DoesNotContain("No abilities", page);
+
+            static Vec2 At(double degrees, int length) => new((int)Math.Round(length * Math.Cos(degrees * Math.PI / 180)), (int)Math.Round(length * Math.Sin(degrees * Math.PI / 180)));
+        }
+
+        private const string AbilityProbe = """
+const seen = { list: new Set(), doing: new Set(), labels: new Set() }, answer = { dragons: 0, numbers: 0 }, cut = new Set();
+let camNow;
+const drawAll = drawHeroes;
+drawHeroes = (cam, spots) => { camNow = cam; drawAll(cam, spots); };
+const lines = () => byId('hits').children.map(li => li.children[1]).filter(Boolean);
+const texts = () => drawn.filter(d => d.kind === 'text').map(d => d.text);
+
+look('follow', 0);
+for (let tick = 0; tick <= last; tick++) {
+  drawn.length = 0;
+  go(tick);
+  lines().forEach(l => seen.list.add(l));
+  texts().forEach(t => seen.labels.add(t));
+  rows.forEach(row => seen.doing.add(row.querySelector('.doing').textContent));
+  for (const [first, , width, x0, y0, end, x1, y1] of match.shots) {
+    if (tick < first || tick >= end) continue;
+    const part = (tick - first) / (end - first), x = camNow.x(x0 + part * (x1 - x0)), y = camNow.y(y0 + part * (y1 - y0)), r = width / 2 * camNow.scale;
+    const near = (a, b) => Math.abs(a - b) < 1;
+    if (drawn.some(d => d.kind === 'fill' && near(d.box[0], x - r) && near(d.box[2], x + r) && near(d.box[1], y - r) && near(d.box[3], y + r))) answer.dragons++;
+  }
+}
+
+// A shield is one more piece of the HP bar.
+go(0);
+drawn.length = 0; draw();
+const plain = drawn.filter(d => d.kind === 'box').length;
+heroes[0].shield[0] = 250;
+drawn.length = 0; show();
+answer.shieldBoxes = drawn.filter(d => d.kind === 'box').length - plain;
+answer.shieldText = rows[0].querySelector('.hp').textContent;
+heroes[0].shield[0] = 0;
+
+match.hits.splice(0, match.hits.length, [0, 5, 0, 0, 0, 7], [0, 2, 2, 70, 0, 9], [0, 5, 2, 60, 0, 10], [0, 5, 2, 1, 0, 11], [0, 5, 2, 2, 0, 11], [0, 5, 2, 3, 0, 11], [0, 5, 2, 0, 0, 4]);
+go(1); go(0);
+answer.others = lines().reverse();
+
+// Everyone in turn at each edge, hit as hard as a page allows, three times on one tick.
+for (const [w, h] of [[296, 222], [366, 274.5], [876, 492.75]]) {
+  size.width = w; size.height = h; fit();
+  for (const seat of [0, 5]) for (const x of [-72000, 0, 72000]) for (const y of [-40000, 0, 40000]) for (const at of ['map', 'follow']) {
+    heroes.forEach(hero => { hero.x[0] = 0; hero.y[0] = 0; });
+    heroes[seat].x[0] = x; heroes[seat].y[0] = y;
+    match.hits.splice(0, match.hits.length, ...[3, 12, 8].map(kind => [0, 6 - seat, seat + 1, 1000000, 0, kind]));
+    drawn.length = 0; look(at, seat);
+    const numbers = drawn.filter(d => d.kind === 'text' && /1000000|blocked/.test(d.text));
+    answer.numbers += numbers.length;
+    // Each is written twice, edge and letter. Three lines, none on top of another.
+    if (new Set(numbers.map(d => Math.round(d.box[1]))).size !== 3) cut.add([w, at, x, y, 'lines on one another'].join(' '));
+    for (const d of numbers) {
+      const should = 14 * d.text.length * 0.6;
+      if (d.box[0] < 0 || d.box[2] > w || d.box[1] < 0 || d.box[3] > h || d.box[2] - d.box[0] < should - 0.01) cut.add([w, at, x, y, d.text].join(' '));
+    }
+  }
+}
+({ ...answer, list: [...seen.list], doing: [...seen.doing], labels: [...seen.labels], cut: [...cut] });
+""";
 
         [Fact]
         public void A_long_match_stays_small()
@@ -238,6 +401,15 @@ namespace Relay.Tools.Tests
                 ("range", new HeroDef(good.MaxHp, good.SpeedMmPerSec, good.RadiusMm, new BasicAttackDef(100, int.MaxValue, 30, 6, 0))),
                 ("period", new HeroDef(good.MaxHp, good.SpeedMmPerSec, good.RadiusMm, new BasicAttackDef(100, 2000, int.MaxValue, int.MaxValue - 1, 0))),
                 ("projectile", new HeroDef(good.MaxHp, good.SpeedMmPerSec, good.RadiusMm, new BasicAttackDef(100, 2000, 30, 6, int.MaxValue))),
+                ("Q strike damage", With(q: new AbilityDef(1, 9, strikes: new StrikeDef(1, 1, 0, int.MaxValue, 1, 40)))),
+                ("Q strike range", With(q: new AbilityDef(1, 9, strikes: new StrikeDef(1, 1, 0, 1, int.MaxValue, 40)))),
+                ("Q finisher range", With(q: new AbilityDef(1, 9, strikes: new StrikeDef(1, 1, 0, 1, 1, 40), finisher: new StrikeDef(2, 1, 0, 1, int.MaxValue, 40)))),
+                ("W bonus", With(w: new AbilityDef(1, 0, guard: new GuardDef(1, 60, 1, 1, int.MaxValue, 1)))),
+                ("E dash", With(e: new AbilityDef(1, 9, dash: new DashDef(0, 1, int.MaxValue)))),
+                ("R shot width", With(r: new AbilityDef(1, 9, shot: new ShotDef(1, 1, int.MaxValue, 1, 1, false, 0)))),
+                ("R shot range", With(r: new AbilityDef(1, 9, shot: new ShotDef(1, 1, 1, int.MaxValue, 1, false, 0)))),
+                ("R shot speed", With(r: new AbilityDef(1, 9, shot: new ShotDef(1, 1, 1, 1, int.MaxValue, false, 0)))),
+                ("R lock", With(r: new AbilityDef(1, int.MaxValue, dash: new DashDef(0, 1, 1)))),
             };
             foreach (var (word, def) in impossible)
             {
@@ -263,6 +435,9 @@ namespace Relay.Tools.Tests
                 Assert.Contains($"{place}: ", Refused(errors => new ReplaySampleCommand(errors).Run(new[] { place })));
             }
             Assert.False(Directory.Exists(InFolder("nowhere")));
+
+            HeroDef With(AbilityDef? q = null, AbilityDef? w = null, AbilityDef? e = null, AbilityDef? r = null) =>
+                new(good.MaxHp, good.SpeedMmPerSec, good.RadiusMm, good.Basic, q, w, e, r);
 
             static string Refused(Func<TextWriter, int> run)
             {

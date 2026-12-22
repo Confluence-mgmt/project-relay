@@ -5,7 +5,7 @@ namespace Relay.Sim
 {
     /// <summary>
     /// Runs a match, one tick per <see cref="Step"/>, in the order of Stages.cs. Everything the match remembers is in
-    /// <see cref="World"/>, so a new simulation on a clone of it continues exactly the same.
+    /// <see cref="World"/>, so a new simulation on a clone of it, with the same map, continues exactly the same.
     /// </summary>
     public sealed class Simulation
     {
@@ -17,22 +17,25 @@ namespace Relay.Sim
         private readonly ICombatStage _combat;
         private readonly ICastingStage _casting;
         private readonly IProjectileStage _projectiles;
+        private readonly ITerrain[] _terrains; // by WorldState.FallenGates. Only working memory in them ever changes
+        private readonly SightMap? _sight;
 
         /// <summary>A match from its start.</summary>
         /// <param name="seed">The match seed.</param>
         /// <param name="heroDefs">One hero per seat, in seat order.</param>
-        public Simulation(ulong seed, IReadOnlyList<HeroDef> heroDefs) : this(new WorldState(seed, heroDefs)) { }
+        /// <param name="map">Without one there are no walls and no brush, only the outer edge.</param>
+        public Simulation(ulong seed, IReadOnlyList<HeroDef> heroDefs, MatchMap? map = null) : this(new WorldState(seed, heroDefs), map) { }
 
         /// <summary>Continues from any state. The world is used as it is, not copied.</summary>
-        public Simulation(WorldState world) : this(world, new CommandIntake(), new MovementStage(), new CombatStage()) { }
+        public Simulation(WorldState world, MatchMap? map = null) : this(world, new CommandIntake(), new MovementStage(), new CombatStage(), map) { }
 
         /// <summary>With other stages for orders and attacks, for tests. Casts and shots are the real ones. A stage may not remember anything between ticks.</summary>
-        public Simulation(WorldState world, ICommandIntake intake, IMovementStage movement, ICombatStage combat)
-            : this(world, intake, movement, combat, new CastingStage(), new ProjectileStage()) { }
+        public Simulation(WorldState world, ICommandIntake intake, IMovementStage movement, ICombatStage combat, MatchMap? map = null)
+            : this(world, intake, movement, combat, new CastingStage(), new ProjectileStage(), map) { }
 
         /// <summary>With every stage chosen by the caller, for tests.</summary>
         public Simulation(WorldState world, ICommandIntake intake, IMovementStage movement, ICombatStage combat,
-            ICastingStage casting, IProjectileStage projectiles)
+            ICastingStage casting, IProjectileStage projectiles, MatchMap? map = null)
         {
             World = world ?? throw new ArgumentNullException(nameof(world));
             _intake = intake ?? throw new ArgumentNullException(nameof(intake));
@@ -40,10 +43,18 @@ namespace Relay.Sim
             _combat = combat ?? throw new ArgumentNullException(nameof(combat));
             _casting = casting ?? throw new ArgumentNullException(nameof(casting));
             _projectiles = projectiles ?? throw new ArgumentNullException(nameof(projectiles));
+            _terrains = map?.NewTerrains() ?? new ITerrain[] { OpenTerrain.Instance };
+            _sight = map?.Sight;
+            if (map == null) return;
+            foreach (var hero in world.Heroes)
+                if (!Terrain.FitsAlong(hero.Position, hero.Position, hero.Def.RadiusMm))
+                    throw new ArgumentException($"The hero of seat {hero.Seat} stands where this map has a wall.", nameof(map));
         }
 
         /// <summary>The match between two steps. Change it only through <see cref="Step"/>.</summary>
         public WorldState World { get; }
+
+        private ITerrain Terrain => _sight == null ? _terrains[0] : _terrains[World.FallenGates];
 
         /// <summary>Works out tick <see cref="WorldState.Tick"/>, then moves on to the next.</summary>
         /// <param name="arrived">What came in since the last step, in any order. Empty when nothing did, the tick still runs.</param>
@@ -51,7 +62,7 @@ namespace Relay.Sim
         public TickData Step(IReadOnlyList<StampedCommand> arrived)
         {
             if (arrived == null) throw new ArgumentNullException(nameof(arrived));
-            var tick = new TickData(World, OpenTerrain.Instance);
+            var tick = new TickData(World, Terrain);
 
             // 1. Intake
             _intake.Accept(World, arrived, tick);
@@ -61,6 +72,7 @@ namespace Relay.Sim
             _movement.ApplyOrders(World, tick);
             _casting.StartCasts(World, tick);
             _combat.UpdateAttacks(World, tick);
+            Reveal(tick);
             _casting.MoveDashes(World, tick);
             _movement.Move(World, tick);
             _combat.ReleaseAttacks(World, tick);
@@ -75,6 +87,18 @@ namespace Relay.Sim
             return tick;
         }
 
+        /// <summary>Whoever starts an attack or a cast in brush is seen for a while (ruling R14). Nobody has moved yet on this tick.</summary>
+        private void Reveal(TickData tick)
+        {
+            if (_sight == null) return;
+            foreach (var started in tick.Events)
+            {
+                if (started.Kind != SimEventKind.AttackStarted && started.Kind != SimEventKind.CastStarted) continue;
+                if (World.FindHero(started.SourceId) is HeroState hero)
+                    hero.BrushRevealEndTick = _sight.RevealEnd(hero.Position, World.Tick, hero.BrushRevealEndTick);
+            }
+        }
+
         private static void Close(WorldState world)
         {
             foreach (var hero in world.Heroes)
@@ -84,6 +108,7 @@ namespace Relay.Sim
                 hero.OrderTargetId = EntityIds.None;
                 hero.MoveGoal = null;
                 hero.MoveRemainder = default;
+                hero.ForgetRoute();
                 hero.Windup = null;
                 hero.Cast = null;
                 hero.BufferedCast = null;

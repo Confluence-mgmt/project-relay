@@ -14,6 +14,7 @@ namespace Relay.Sim.Tests.World
         {
             var world = New();
             world.Tick = 120;
+            world.DropGates(5);
             world.TakeCastId();
             new TickData().AddEvent(world, SimEventKind.AttackStarted, 1, 1, 4);
             foreach (var hero in world.Heroes)
@@ -24,6 +25,12 @@ namespace Relay.Sim.Tests.World
                 hero.Order = OrderKind.Attack;
                 hero.OrderTargetId = 3;
                 hero.MoveGoal = new Vec2(500, 600);
+                hero.Route = new[] { new Vec2(300, 200), new Vec2(500, 600) };
+                hero.RouteGoal = new Vec2(500, 600);
+                hero.RoutePlace = new Vec2(15, 25);
+                hero.NextSearchTick = 121;
+                hero.WayLeftMm = 900;
+                hero.ProgressTick = 119;
                 hero.Windup = new AttackWindup(9, 3, 118);
                 hero.AttackReadyTick = 148;
                 for (int slot = 0; slot < hero.Abilities.Length; slot++) hero.Abilities[slot] = new AbilityState(3 + slot, 300 + slot, 125 + slot);

@@ -69,6 +69,9 @@ namespace Relay.Sim.Tests.Projectiles
         public Walls(params int[] xs) => _xs = xs;
 
         public Vec2 StopOf(Vec2 from, Vec2 to, int bodyRadiusMm) => throw new NotSupportedException();
+        public Vec2 SlideTo(Vec2 from, Vec2 to, int bodyRadiusMm) => throw new NotSupportedException();
+        public bool FitsAlong(Vec2 from, Vec2 to, int bodyRadiusMm) => throw new NotSupportedException();
+        public bool FindRoute(MapSide side, Vec2 from, Vec2 to, int bodyRadiusMm, List<Vec2> waypoints) => throw new NotSupportedException();
 
         public bool StopsShot(Vec2 from, Vec2 to, out ImpactTime time)
         {

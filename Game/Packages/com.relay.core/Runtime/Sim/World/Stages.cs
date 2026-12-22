@@ -9,6 +9,7 @@ namespace Relay.Sim
     //   2. Orders     IMovementStage.ApplyOrders
     //      Casts      ICastingStage.StartCasts        charges back, casts end or are cancelled, new casts begin, guards open
     //      Attacks    ICombatStage.UpdateAttacks      start, cancel or chase
+    //      Reveal     the loop: whoever started an attack or a cast in brush (ruling R14)
     //      Dashes     ICastingStage.MoveDashes
     //      Movement   IMovementStage.Move             then pushes everyone apart, dashing heroes too
     //      Release    ICombatStage.ReleaseAttacks     windups that are done, from the new positions
@@ -16,13 +17,13 @@ namespace Relay.Sim
     //   3. Shots      IProjectileStage.FlyShots       adds their hits. A shot flies its first step on the tick it leaves
     //      Hits       ICombatStage.ResolveHits        all hits of the tick, in one order
     //   4. Close      the tick loop itself: for each hero without HP, clear Order, OrderTargetId, MoveGoal,
-    //                 MoveRemainder, Windup, Cast, BufferedCast and Guard. Shields, statuses and the damage buff
+    //                 MoveRemainder, the route, Windup, Cast, BufferedCast and Guard. Shields, statuses and the damage buff
     //                 run out by themselves, cooldowns go on, and shots in the air stay. Then Tick goes up by one.
     //
     // Who may write the fields for abilities. "Loop" is Expire and the close.
     //
     //   Abilities            StartCasts
-    //   Cast                 StartCasts, ResolveHits (only DashStopped, by a push), loop
+    //   Cast                 StartCasts, ResolveHits (only DashStopped, by a push), MoveDashes (only DashStopped, at a wall), loop
     //   BufferedCast         StartCasts, loop
     //   Guard                StartCasts opens it, ResolveHits uses it up, loop
     //   DamageBuff           ResolveHits, loop
@@ -32,7 +33,9 @@ namespace Relay.Sim
     //   Windup               as before, and StartCasts when a guard cancels it
     //   Position             as before, and MoveDashes, ResolveHits (a push)
     //   Facing               as before, and StartCasts (toward the aim)
-    //   BrushRevealEndTick   nobody yet: it needs the SightMap, which comes into the loop with the real map
+    //   BrushRevealEndTick   loop
+    //   Route and what       Move, and WorldState.DropGates forgets them all
+    //   belongs to it
     //
     // Everything after a hit is seen by the other stages on the next tick: a stun that lands on tick 40 cancels a cast in
     // StartCasts of tick 41, and a bonus from a block on tick 40 counts for what is released from tick 41 on.
@@ -79,12 +82,14 @@ namespace Relay.Sim
         void ApplyOrders(WorldState world, TickData tick);
 
         /// <summary>
-        /// Walks each living hero toward its MoveGoal, then separates heroes that overlap and keeps them on the map.
-        /// On arrival the goal becomes null, and a Move order becomes None. An Attack order stays.
+        /// Walks each living hero toward its MoveGoal, around walls, then separates heroes that overlap. Nobody ends in a wall.
+        /// A goal nobody can stand on leads to the nearest place. On arrival the goal becomes null, and a Move order becomes None.
+        /// An Attack order stays. A Move order also ends when the hero gets no nearer because of heroes who stand in a row up to
+        /// where its way ends, or when it made no progress for 30 ticks on which it could walk.
         /// Without a goal a hero does not walk, but others can still push it.
         /// The same goes for a hero whose <see cref="HeroState.CanWalk"/> is false. Its goal and order stay, even when it is there.
         /// The speed is <see cref="HeroEffects.WalkingSpeed"/>.
-        /// <para>May change: Position, MoveRemainder, Facing (while walking), MoveGoal and Order (on arrival).</para>
+        /// <para>May change: Position, MoveRemainder, Facing (while walking), MoveGoal and Order (when the walk is over), Route and what belongs to it.</para>
         /// </summary>
         void Move(WorldState world, TickData tick);
     }
@@ -119,8 +124,9 @@ namespace Relay.Sim
 
         /// <summary>
         /// Moves each living hero by <see cref="DashDef.StepOn"/> for its cast, unless DashStopped is set.
-        /// <see cref="ITerrain.StopOf"/> says how far it gets. Overlaps with other heroes are left for Move, which comes next.
-        /// <para>May change: Position.</para>
+        /// <see cref="ITerrain.StopOf"/> says how far it gets. When that is not the whole step, DashStopped is set: the dash is over,
+        /// even if someone pushes the hero clear of the wall. Overlaps with other heroes are left for Move, which comes next.
+        /// <para>May change: Position, Cast (only DashStopped).</para>
         /// </summary>
         void MoveDashes(WorldState world, TickData tick);
 
@@ -181,7 +187,7 @@ namespace Relay.Sim
         /// there is a Blocked event, and nothing else of the hit happens. Otherwise shields take it in list order, then HP.
         /// Then, if the target lives: the execute, and if it still lives the status and the push.</para>
         /// <para>A status with the same kind, source and amount as one the target has only moves its end, never earlier.
-        /// Any other is added. A push moves the target up to <see cref="ITerrain.StopOf"/> and sets DashStopped of its Cast.</para>
+        /// Any other is added. A push moves the target up to <see cref="ITerrain.StopOf"/> and sets DashStopped if its Cast moves it on this tick (ruling R21).</para>
         /// <para>May change: Hp, Shields, Statuses, Guard, DamageBuff, Position and Cast (a push), the order of
         /// <see cref="TickData.Hits"/>, <see cref="TickData.Events"/> (Damage, with Lethal on the hit that kills, Blocked,
         /// ShieldGained, ShieldDamaged, StatusApplied, Executed).</para>

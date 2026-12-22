@@ -80,6 +80,8 @@ namespace Relay.Sim.Tests.World
                 Assert.Contains("WorldState.Seats[5].LastSequence", tried);
                 Assert.Contains("WorldState.Heroes[5].MoveRemainder.Y", tried);
                 Assert.Contains("WorldState.Heroes[0].MoveGoal.X", tried);
+                Assert.Contains("WorldState.FallenGates", tried);
+                Assert.Contains("WorldState.Heroes[0].RouteGoal.Y", tried);
                 Assert.Contains("WorldState.Heroes[0].Windup.StartTick", tried);
                 Assert.Contains("WorldState.Heroes[0].Def.Basic.WindupTicks", tried);
                 Assert.Contains("WorldState.Heroes[0].Def.Q.Finisher.Damage", tried);
@@ -91,6 +93,7 @@ namespace Relay.Sim.Tests.World
                 Assert.Contains("WorldState.Heroes[0].DamageBuff.BonusBp", tried);
                 Assert.Contains("WorldState.Heroes[0].BrushRevealEndTick", tried);
                 if (world == start) continue;
+                Assert.Contains("WorldState.Heroes[0].Route[1].Y", tried);
                 Assert.Contains("WorldState.Heroes[0].Shields[1].EndTick", tried);
                 Assert.Contains("WorldState.Heroes[0].Statuses[1].AmountBp", tried);
                 Assert.Contains("WorldState.Projectiles[1].Shot.WidthMm", tried);
@@ -105,6 +108,8 @@ namespace Relay.Sim.Tests.World
             var world = TestWorlds.New();
             var seen = new HashSet<ulong> { TestWorlds.Checksum(world) };
             var hero = world.Heroes[0];
+            hero.Route = new Vec2[1];
+            Assert.True(seen.Add(TestWorlds.Checksum(world)));
             hero.Shields = new Shield[1];
             Assert.True(seen.Add(TestWorlds.Checksum(world)));
             hero.Statuses = new Status[1];
@@ -226,6 +231,7 @@ namespace Relay.Sim.Tests.World
             clone.Seats[2].LastSequence++;
             clone.Heroes[3] = clone.Heroes[4];
             clone.Heroes[0].Abilities[2] = default;
+            clone.Heroes[0].Route[0] = default;
             clone.Heroes[0].Shields[0] = default;
             clone.Heroes[0].Statuses[0] = default;
             clone.Projectiles[0].RememberHit(5);

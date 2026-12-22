@@ -24,6 +24,9 @@ namespace Relay.Sim
 
         internal void AddGold(int seat, int gold) => _gold[seat] += gold;
 
+        /// <summary>All of it as it is now, by seat.</summary>
+        internal int[] CopyGold() => (int[])_gold.Clone();
+
         internal void SetReturnTick(int seat, int tick) => _returnTicks[seat] = tick;
 
         /// <summary>Keeps the last one of each kind from each enemy, so there are never more than six.</summary>

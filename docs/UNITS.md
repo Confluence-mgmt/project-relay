@@ -67,7 +67,7 @@ A match has units, gold and an end only with a `MatchField`: roads, gates, cores
 ## What happened
 
 - `tick.Events`: hits, attacks and casts, now also of units.
-- `tick.Deaths`: everyone a hit killed, with killer and place. Pay from this and nothing else. With a `RivalId` the two share (R41).
+- `tick.Deaths`: everyone a hit killed, with killer and place. Pay from this and nothing else, but for the pieces of a gate: those follow from its Damage events. With a `RivalId` the two share (R41).
 - A camp woke: ResolveHits announces `CampWoke`. The camp stage has nothing to do for it, because the state already is `Fighting` with
   its first attack time set. For a rule of your own, compare the `Mode` after your `Act` with the one in `AfterHits`.
 - Who sees a camp die is decided by the sight before the first hit of the tick, so dying on that tick costs a team nothing.

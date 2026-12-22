@@ -27,10 +27,10 @@ namespace Relay.Tools.Tests
                 // It is right most of the time. What is left comes from the other hero, who does what nobody can know.
                 Assert.InRange(result.Corrections, 1, result.PlayerSeconds);
                 Assert.True(result.SizeOf(50) < 100, text);
-                Assert.True(result.Snaps * 8 < result.PlayerSeconds, text);
             }
-            // From nearby hardly anything is off.
-            Assert.True(results[0].Snaps * 30 < results[0].PlayerSeconds, text);
+            // One snap in so many seconds of fighting at most, and how large 95% of the corrections may be.
+            foreach (var (result, seconds, size) in results.Zip(new[] { 100, 40, 12 }, new[] { 450, 500, 750 }))
+                Assert.True(result.Snaps * seconds < result.PlayerSeconds && result.SizeOf(95) < size, text);
 
             var again = new StringWriter();
             DuelReport.Print(again, DuelReport.Play(duels: 1, seed: 1, isPractice: true));

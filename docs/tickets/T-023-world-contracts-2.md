@@ -15,7 +15,7 @@
 **Blocked by:** T-010, T-011
 
 **Done when:**
-1. Heroes gain cooldowns, charges with series recharge, current cast, one buffered order, shields in expiry order, statuses, guard window and damage buff. Every value is in ticks, millimetres or basis points. → `WorldStateTests.Every_field_changes_the_checksum`
+1. Heroes gain cooldowns, charges with series recharge, current cast, one buffered order, shields in expiry order, statuses, guard window, damage buff and the tick a brush reveal ends (0 at the start, see RULINGS R14). Every value is in ticks, millimetres or basis points. → `WorldStateTests.Every_field_changes_the_checksum`
 2. Projectiles live in an array ordered by id, with owner, cast, path, width, speed and what they may hit. → `ProjectileStateTests.Ordered_by_id`
 3. New verbs cast Q, W, E and R with an aim, and carry no outcome. → `CommandTests.No_outcome_fields`
 4. New events cover cast start, release, cancel, block, shield, status and execute. → `SimEventTests.Numbers_increase`

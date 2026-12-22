@@ -78,3 +78,7 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R71 | 14, changes R67 | Shoulder shows itself for 3 ticks before it moves. Its 5 ticks of recovery count from the contact, not from the longest possible charge | Default |
 | R72 | 10, 14, adds to R66 | A perfect block pays: Braum may act at once after it, and the brace lasts until he does or its 30 ticks are over | Default |
 | R73 | 04, changes R38 | A cast pressed in the last four ticks of a stun or root is kept and starts after it, as in his own recovery. A stun that begins still clears what waited before it | Default |
+| R74 | 14 | The speed from Kite's Turn comes only from blocking a hero's hit, like Jinwoo's bonus | Default |
+| R75 | 14, 38 | A stronger next basic counts from the end of the dash. The attack must start in time, a cancelled one keeps it, and only a release uses it up | Default |
+| R76 | 14 | A first target who blocks a piercing shot still counts as the first | Default |
+| R77 | 38 | Speed bonuses come before slows, and half of the hero's own speed is always left | Default |

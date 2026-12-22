@@ -18,7 +18,7 @@
 
 **Done when:**
 1. A cast moves through windup, release and recovery on exact ticks, and control returns at the stated tick. → `CastingTests.Phases_on_exact_ticks`
-2. Only an order in the last four ticks of recovery is kept, and a newer one replaces it. → `CastingTests.One_buffered_order`
+2. Only an order in the last four ticks of recovery is kept, and a newer one replaces it. The gap between two charges of the same ability counts as recovery for that ability (RULINGS R20). → `CastingTests.One_buffered_order`
 3. Cooldown starts when the cast is accepted. A stun before release cancels with no refund. → `CastingTests.No_refund_after_commitment`
 4. T10: two E charges, nine ticks apart, third refused, charges back at 240 and 480. → `CastingTests.T10_charges_return_in_series`
 5. W can cancel an unreleased basic, never a committed Q or R. → `CastingTests.Guard_cancels_basic_only`

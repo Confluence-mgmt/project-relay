@@ -6,6 +6,13 @@ cd "$(dirname "$0")/.."
 export PATH="$HOME/.dotnet:/opt/dotnet:$PATH" DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 command -v dotnet >/dev/null || { echo "check: .NET is missing. Run scripts/setup.sh first."; exit 1; }
 
+# Several agents share one small machine. Full checks take turns, because five at once are slower for
+# everyone and make timing tests fail for no reason. "flock -o" keeps the lock out of the programs started
+# below: .NET leaves helper processes running, and one that inherited the lock would hold it for ever.
+if [ -z "${RELAY_CHECK_TURN:-}" ] && command -v flock >/dev/null; then
+  RELAY_CHECK_TURN=1 exec flock -o "${TMPDIR:-/tmp}/relay-check-turn.lock" bash scripts/check.sh "$@"
+fi
+
 echo "== 1/4 project rules (tickets, secrets)"
 python3 -I scripts/lint_project.py
 

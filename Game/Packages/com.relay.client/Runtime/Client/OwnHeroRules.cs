@@ -9,9 +9,7 @@ namespace Relay.Client
     public sealed class OwnHeroRules
     {
         /// <param name="heroes">One per seat, as the server plays them.</param>
-        /// <param name="map">The map of the match, shared with whoever else uses it. Null for open ground. For a match with gates, the one
-        /// with its <see cref="MatchMap.Field"/>, and call <see cref="MatchMap.MakeAll"/> on it while the match loads. Otherwise the game stands
-        /// still for a moment whenever a gate falls.</param>
+        /// <param name="map">The map of the match, shared with whoever else uses it. Null for open ground.</param>
         public OwnHeroRules(IReadOnlyList<HeroDef> heroes, MatchMap? map)
         {
             if (heroes == null) throw new ArgumentNullException(nameof(heroes));

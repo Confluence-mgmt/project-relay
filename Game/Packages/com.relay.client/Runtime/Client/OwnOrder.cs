@@ -16,9 +16,6 @@ namespace Relay.Client
         public int TargetId { get; }
         public Vec2 Aim { get; }
 
-        /// <summary>Where the target was seen when it was given. Null for an order without one.</summary>
-        public Vec2? TargetPlace { get; set; }
-
         /// <summary>The number it was sent with. 0 while it was not sent.</summary>
         public int Sequence { get; set; }
 

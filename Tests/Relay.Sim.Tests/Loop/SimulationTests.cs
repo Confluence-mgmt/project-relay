@@ -455,6 +455,7 @@ namespace Relay.Sim.Tests.Loop
                     && h.Order == m.Order && h.OrderTargetId == CommandScript.MirroredId(m.OrderTargetId)
                     && h.MoveGoal == (m.MoveGoal is Vec2 goal ? Flip(goal) : (Vec2?)null)
                     && h.Route.SequenceEqual(m.Route.Select(Flip)) && h.RouteGoal == (m.RouteGoal is Vec2 end ? Flip(end) : (Vec2?)null)
+                    && h.RoutePlace == Flip(m.RoutePlace)
                     && (h.WayLeftMm, h.ProgressTick, h.NextSearchTick) == (m.WayLeftMm, m.ProgressTick, m.NextSearchTick)
                     && h.Windup?.StartTick == m.Windup?.StartTick
                     && h.Windup?.TargetId == (m.Windup is AttackWindup w ? CommandScript.MirroredId(w.TargetId) : (int?)null)

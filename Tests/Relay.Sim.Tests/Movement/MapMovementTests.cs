@@ -358,6 +358,21 @@ namespace Relay.Sim.Tests.Movement
                 Assert.Equal((At(0, 0), OrderKind.None), (crossing[0].Position, crossing[0].Order));
             }
 
+            // The same when a dash or the slide of an ultimate crosses the goal. Whoever is in one does not stand there.
+            foreach (var (verb, y) in new[] { (Verb.CastE, -2_500), (Verb.CastR, -1_000) })
+            {
+                for (int tick = 0; tick <= 24; tick++)
+                {
+                    var dashing = new MapMatch().Place(0, -4_000, 0).Place(3, -600, y);
+                    dashing.Move(0, At(0, 0)).Steps(tick);
+                    // Looked at when the order ends, because a dash can still push a hero that has arrived.
+                    dashing.Order(3, verb, 0, 1_000);
+                    do dashing.Step();
+                    while (dashing.World.Tick < 120 && dashing[0].Order != OrderKind.None);
+                    Assert.True((At(0, 0), OrderKind.None) == (dashing[0].Position, dashing[0].Order), $"{verb} on tick {tick}\n{Describe(dashing.World)}");
+                }
+            }
+
             // Two pressed head-on can only push each other. After 30 ticks without progress both give up.
             var headOn = new MapMatch().Place(0, -600, 0).Place(3, 600, 0);
             headOn.Move(0, At(8_000, 0)).Move(3, At(-8_000, 0)).Steps(29);

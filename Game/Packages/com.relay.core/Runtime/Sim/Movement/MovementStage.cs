@@ -109,7 +109,7 @@ namespace Relay.Sim
             // First who got nowhere, for all, and then whose walk is over. Otherwise it would matter who comes first.
             var stands = new bool[living.Count];
             for (int i = 0; i < living.Count; i++)
-                stands[i] = !living[i].CanWalk || !living[i].MoveGoal.HasValue || WayLeft(living[i]) >= before[i];
+                stands[i] = !IsDashing(living[i], world.Tick) && (!living[i].CanWalk || !living[i].MoveGoal.HasValue || WayLeft(living[i]) >= before[i]);
             for (int i = 0; i < living.Count; i++)
             {
                 HeroState hero = living[i];
@@ -266,6 +266,10 @@ namespace Relay.Sim
             }
             return false;
         }
+
+        /// <summary>True when its cast moves the hero on this tick. It will be out of the way soon.</summary>
+        private static bool IsDashing(HeroState hero, int now) =>
+            hero.Cast is ActiveCast cast && !cast.DashStopped && hero.Def.Ability(cast.Slot)?.Dash?.MovesOn(now - cast.StartTick) == true;
 
         private static void RestartPatience(HeroState hero, int now)
         {

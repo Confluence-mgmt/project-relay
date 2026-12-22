@@ -241,13 +241,13 @@ namespace Relay.Server
 
             SnapshotMessage With(IReadOnlyList<UnitSnapshot> units) => new SnapshotMessage(world.Tick, lastSequence, heroes, mine, MatchOf(world, seat, units));
             var all = With(_units);
-            return MessageCodec.Fits(all) ? all : With(Nearest(own.Position, count => MessageCodec.Fits(With(NearestOf(own.Position, count)))));
+            return _units.Count <= MatchSnapshot.MaxUnits && MessageCodec.Fits(all) ? all : With(Nearest(own.Position, count => MessageCodec.Fits(With(NearestOf(own.Position, count)))));
         }
 
         /// <summary>As many as fit, for a fight that is bigger than a packet. Gates and camps first, then the minions nearest to the player's own hero.</summary>
         private IReadOnlyList<UnitSnapshot> Nearest(Vec2 place, Predicate<int> fits)
         {
-            int low = 0, high = _units.Count; // low fits, high does not
+            int low = 0, high = Math.Min(_units.Count, MatchSnapshot.MaxUnits + 1); // low fits, high does not
             while (high - low > 1)
             {
                 int middle = (low + high) / 2;

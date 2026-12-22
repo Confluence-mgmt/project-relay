@@ -29,11 +29,14 @@ namespace Relay.Server.Tests
 
         private static Simulation Continue(WorldState world) => new(world, new StageSet { Lanes = new ScriptedUnits() }, Map);
 
-        private static Vec2 Place(RandomStream random)
+        // Red is often on its own side, further off.
+        private static Vec2 Place(RandomStream random, bool isBlue)
         {
+            int side = !isBlue && random.Next(3) == 0 ? -1 : 1;
             while (true)
             {
                 Vec2 place = Spots[random.Next(Spots.Length)] + new Vec2(random.Next(1_601) - 800, random.Next(1_601) - 800);
+                place = new Vec2(side * place.X, place.Y);
                 if (Map.GridOf(JinwooKit.Hero.RadiusMm, 0).Fits(place)) return place;
             }
         }
@@ -44,10 +47,10 @@ namespace Relay.Server.Tests
             if (k < 55)
             {
                 // Heroes, camps, and minions by the numbers of the team, also those nobody has.
-                int target = random.Next(3) switch { 0 => (isBlue ? 4 : 1) + random.Next(3), 1 => 21 + random.Next(6), _ => 101 + random.Next(16) };
+                int target = random.Next(4) switch { < 2 => (isBlue ? 4 : 1) + random.Next(3), 2 => 21 + random.Next(6), _ => 101 + random.Next(16) };
                 return (Verb.AttackTarget, target, default);
             }
-            if (k < 75) return (Verb.Move, 0, Place(random));
+            if (k < 75) return (Verb.Move, 0, Place(random, isBlue));
             if (k < 97) return (Verb.CastQ + random.Next(4), 0, new Vec2(random.Next(12_001) - 6_000, random.Next(12_001) - 6_000));
             return (random.Next(2) == 0 ? Verb.Stop : Verb.Hold, 0, default);
         }
@@ -149,17 +152,18 @@ namespace Relay.Server.Tests
 
             int[] probes = new int[3];
             int chased = 0, ticks = 0, told = 0;
-            for (ulong seed = 1; seed <= 12; seed++)
+            for (ulong seed = 1; seed <= 20; seed++)
             {
                 var random = new RandomStream(seed, "probe");
                 var world = start.Clone();
-                for (int seat = 0; seat < 6; seat++) world.Heroes[seat].Position = Place(random);
+                for (int seat = 0; seat < 6; seat++) world.Heroes[seat].Position = Place(random, seat < 3);
                 var match = Continue(world);
                 var sequences = new int[6];
                 for (int i = 0; i < 16; i++)
                 {
-                    Vec2 place = Place(random);
-                    world.SpawnMinion(UnitKind.MeleeMinion + i % 3, (Team)(i % 2), SmithLane.Upper, place, Direction.From(new Vec2(1, 0)));
+                    var team = i < 3 ? Team.Blue : Team.Red;
+                    Vec2 place = Place(random, i < 3);
+                    world.SpawnMinion(UnitKind.MeleeMinion + i % 3, team, SmithLane.Upper, place, Direction.From(new Vec2(1, 0)));
                 }
                 for (int turn = 0; turn < 300; turn++)
                 {
@@ -171,9 +175,12 @@ namespace Relay.Server.Tests
                         orders.Add(new StampedCommand(world.Tick, new Command(seat, ++sequences[seat], 0, verb, target, aim.X, aim.Y)));
                     }
                     var done = match.Step(orders);
-                    if (random.Next(4) != 0) continue;
+                    int kind = random.Next(24);
+                    if (kind > 7) continue;
 
-                    var all = Enumerable.Range(0, world.UnitCount).Select(world.UnitAt).Where(u => u.Team != Team.Blue && !u.IsStructure && u.IsAlive).ToArray();
+                    var all = Enumerable.Range(0, world.UnitCount).Select(world.UnitAt).Where(u => u.Team != Team.Blue && u.IsAlive
+                        && (kind == 0 ? u.Kind == UnitKind.Camp : kind == 1 ? LaneNumbers.IsMinion(u.Kind) : u.IsHero)).ToArray();
+                    if (all.Length == 0) continue;
                     var unit = all[random.Next(all.Length)];
                     // Those who are hunted while they hide are the ones that matter most.
                     var hunted = world.Heroes.Take(3).Select(h => h.LostTargetId).FirstOrDefault(id => id != EntityIds.None && world.TryFind(id, out var lost) && lost.IsAlive);

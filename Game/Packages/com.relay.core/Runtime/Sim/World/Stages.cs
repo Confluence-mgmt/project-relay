@@ -77,7 +77,8 @@ namespace Relay.Sim
         /// Stop: order None, no goal. Hold: order Hold, no goal. OrderTargetId is None for all but attacks. Dead heroes ignore it.
         /// Windups are left alone: combat sees the changed order and cancels. Cast verbs are skipped: they
         /// belong to StartCasts, and after the cast the hero goes on with the order it had.
-        /// During a cast this works as always, so a move ordered in the middle of Q is walked after it.
+        /// During a cast this works as always. A move ordered in the middle of R is walked after it, because R holds the hero. In the
+        /// middle of Q it is walked at once (ruling R33).
         /// <para>May change: Order, OrderTargetId, MoveGoal, MoveRemainder.</para>
         /// </summary>
         void ApplyOrders(WorldState world, TickData tick);
@@ -89,8 +90,8 @@ namespace Relay.Sim
         /// where its way ends, or when it made no progress for 30 ticks on which it could walk.
         /// Without a goal a hero does not walk, but others can still push it.
         /// The same goes for a hero whose <see cref="HeroState.CanWalk"/> is false. Its goal and order stay, even when it is there.
-        /// The speed is <see cref="HeroEffects.WalkingSpeed"/>.
-        /// <para>May change: Position, MoveRemainder, Facing (while walking), MoveGoal and Order (when the walk is over), Route and what belongs to it.</para>
+        /// The speed is <see cref="HeroEffects.WalkingSpeed"/>. Who walks during a cast does not turn: the facing stays on its aim (ruling R33).
+        /// <para>May change: Position, MoveRemainder, Facing (while walking without a cast), MoveGoal and Order (when the walk is over), Route and what belongs to it.</para>
         /// </summary>
         void Move(WorldState world, TickData tick);
     }
@@ -172,7 +173,8 @@ namespace Relay.Sim
         /// With an Attack order and no windup: out of range sets MoveGoal to the target's position. In range clears it,
         /// and starts a windup if Tick has reached AttackReadyTick and no BufferedCast waits (ruling R20): that cast comes first,
         /// and a windup would get it refused. While a windup runs, MoveGoal is null.
-        /// A hero that is stunned or has a Cast is left out of all of the above and keeps its order and goal.
+        /// During a Cast that lets the hero walk no windup starts, and the rest of the above goes on: it follows its target (ruling R33).
+        /// A hero that is stunned or held by its Cast is left out of all of the above and keeps its order and goal.
         /// Only a windup it still has is cancelled.
         /// <para>May change: Windup, MoveGoal, Facing (toward the target when starting), Order and OrderTargetId (target gone),
         /// cast ids, <see cref="TickData.Events"/> (AttackStarted, AttackCancelled). MoveGoal of a Move order is not touched.</para>

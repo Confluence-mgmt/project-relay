@@ -11,13 +11,16 @@ namespace Relay.Sim
     {
         public AbilityDef(int cooldownTicks, int controlTick, int charges = 1, int ticksBetweenCasts = 0,
             StrikeDef? strikes = null, StrikeDef? finisher = null, DashDef? dash = null, ShotDef? shot = null, GuardDef? guard = null,
-            int unlockTick = 0)
+            int unlockTick = 0, int walkingBp = 0)
         {
             if (cooldownTicks <= 0) throw new ArgumentOutOfRangeException(nameof(cooldownTicks));
             if (controlTick < 0) throw new ArgumentOutOfRangeException(nameof(controlTick));
             if (charges <= 0) throw new ArgumentOutOfRangeException(nameof(charges));
             if (ticksBetweenCasts < 0) throw new ArgumentOutOfRangeException(nameof(ticksBetweenCasts));
             if (unlockTick < 0) throw new ArgumentOutOfRangeException(nameof(unlockTick));
+            if (walkingBp < 0 || walkingBp > DamageFormula.FullBp) throw new ArgumentOutOfRangeException(nameof(walkingBp));
+            if (walkingBp > 0 && (controlTick == 0 || dash.HasValue))
+                throw new ArgumentException("An instant cast never holds the hero, and a dash is already a way to move.", nameof(walkingBp));
             if (!strikes.HasValue && !dash.HasValue && !shot.HasValue && !guard.HasValue)
                 throw new ArgumentException("An ability must do something.");
             if (finisher.HasValue && !(strikes?.LastTick < finisher.Value.FirstTick))
@@ -33,6 +36,7 @@ namespace Relay.Sim
             Shot = shot;
             Guard = guard;
             UnlockTick = unlockTick;
+            WalkingBp = walkingBp;
             bool isInstant = !strikes.HasValue && !dash.HasValue && !shot.HasValue;
             if (!isInstant && LastEffectTick >= controlTick)
                 throw new ArgumentException("Everything must be out before control returns.", nameof(controlTick));
@@ -42,8 +46,8 @@ namespace Relay.Sim
         public int CooldownTicks { get; }
 
         /// <summary>
-        /// The first tick on which the hero may walk, attack and cast again. 57 means locked on ticks 0 to 56.
-        /// 0 means instant: the hero is never locked and keeps walking.
+        /// The first tick on which the hero may attack and cast again. 57 means locked on ticks 0 to 56. Until then it walks only
+        /// as <see cref="WalkingBp"/> allows. 0 means instant: the hero is never locked and keeps walking.
         /// </summary>
         public int ControlTick { get; }
 
@@ -69,6 +73,12 @@ namespace Relay.Sim
         /// </summary>
         public int UnlockTick { get; }
 
+        /// <summary>
+        /// How fast the hero may walk before <see cref="ControlTick"/>, as a share of the speed it would have without the cast, slows
+        /// included. 0: the cast holds it. 10,000: it walks as always. It keeps looking along its aim (ruling R33).
+        /// </summary>
+        public int WalkingBp { get; }
+
         /// <summary>The last tick on which this does something. After it only recovery is left, and a stun has nothing to cancel.</summary>
         public int LastEffectTick => Math.Max(
             Math.Max(Strikes?.LastTick ?? 0, Finisher?.LastTick ?? 0),
@@ -91,6 +101,7 @@ namespace Relay.Sim
             hasher.Add(Guard.HasValue);
             Guard?.WriteTo(hasher);
             hasher.Add(UnlockTick);
+            hasher.Add(WalkingBp);
         }
     }
 

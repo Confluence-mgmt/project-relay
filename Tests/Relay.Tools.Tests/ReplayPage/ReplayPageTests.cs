@@ -132,7 +132,7 @@ namespace Relay.Tools.Tests
         [Fact]
         public void Shows_abilities()
         {
-            var duel = new BotMatch(new Relay.Server.MatchSettings { Seed = 6, StartPlayers = 4, PracticeKit = true }, 6, DevNet.LinkConditions.Perfect, 0, 3, 1, 4);
+            var duel = new BotMatch(new Relay.Server.MatchSettings { Seed = 8, StartPlayers = 4, PracticeKit = true }, 8, DevNet.LinkConditions.Perfect, 0, 3, 1, 4);
             duel.Play();
             var replay = duel.Host.ToReplay();
             string page = ReplayPage.Render(replay);

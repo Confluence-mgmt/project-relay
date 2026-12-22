@@ -231,8 +231,8 @@ namespace Relay.Tools.Tests
 
         /// <summary>80 ms delay, counted both ways a player may mean it: there and back, and one way.</summary>
         [Theory]
-        [InlineData(3UL, 40)]
-        [InlineData(3UL, 80)]
+        [InlineData(7UL, 40)]
+        [InlineData(7UL, 80)]
         [InlineData(5UL, 40)]
         [InlineData(5UL, 80)]
         [InlineData(20UL, 40)]

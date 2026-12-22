@@ -17,7 +17,8 @@ namespace Relay.Sim
             foreach (var hero in world.Heroes)
             {
                 if (!hero.IsAlive) continue;
-                if (hero.Cast.HasValue || hero.Has(StatusKind.Stun))
+                // Who may walk during a cast may also follow a target (ruling R33).
+                if (hero.CastWalkingBp == 0 || hero.Has(StatusKind.Stun))
                 {
                     CancelWindup(world, tick, hero);
                     continue;
@@ -157,7 +158,7 @@ namespace Relay.Sim
             bool standStill = hero.Windup.HasValue || inRange;
             hero.MoveGoal = standStill ? (Vec2?)null : target.Position;
             // A cast that waits comes first. A basic started now would only make it impossible (ruling R20).
-            if (hero.Windup.HasValue || hero.BufferedCast.HasValue || !inRange || world.Tick < hero.AttackReadyTick) return;
+            if (hero.Windup.HasValue || hero.Cast.HasValue || hero.BufferedCast.HasValue || !inRange || world.Tick < hero.AttackReadyTick) return;
 
             int castId = world.TakeCastId();
             hero.Windup = new AttackWindup(castId, target.EntityId, world.Tick);

@@ -18,7 +18,8 @@ namespace Relay.Sim.Tests.Casting
         {
             var arena = new CastingArena();
             arena.Press(100, Verb.CastQ);
-            arena.Order(Verb.Move, 0, 5_000);
+            arena.StepUntil(150);
+            arena.Order(Verb.AttackTarget, target: 4);
             arena.StepUntil(157);
             Assert.Equal(new[] { 100 }, arena.TicksOf(SimEventKind.CastStarted));
             Assert.Equal(new[] { 105, 114, 123, 132, 148 }, arena.TicksOf(SimEventKind.CastReleased));
@@ -28,12 +29,12 @@ namespace Relay.Sim.Tests.Casting
             Assert.All(arena.Events.Where(e => e.Kind != SimEventKind.Damage), e =>
                 Assert.Equal((1, EntityIds.None, (int)AbilitySlot.Q, arena.Events[0].CastId), (e.SourceId, e.TargetId, e.Amount, e.CastId)));
 
-            // Locked through tick 56 of the cast. On 57 it walks where the player clicked in between.
+            // Locked through tick 56 of the cast. On 57 the basic starts that the player ordered in between. Walking is another matter (ruling R33).
             Assert.NotNull(arena.Hero.Cast);
-            Assert.Equal(new Vec2(0, 0), arena.Hero.Position);
+            Assert.Empty(arena.TicksOf(SimEventKind.AttackStarted));
             arena.Step();
             Assert.Null(arena.Hero.Cast);
-            Assert.True(arena.Hero.Position.Y > 0);
+            Assert.Equal(new[] { 157 }, arena.TicksOf(SimEventKind.AttackStarted));
         }
 
         [Fact]

@@ -10,6 +10,44 @@ namespace Relay.Server.Tests
             new() { MatchId = 7, StartPlayers = startPlayers, TickLimit = tickLimit ?? MatchReplay.MaxTicks, AbandonTicks = abandonTicks };
 
         [Fact]
+        public void Matches_use_the_real_kit()
+        {
+            var real = new HostRig(Settings());
+            Assert.All(real.Host.World.Heroes, h => Assert.Same(JinwooKit.Hero, h.Def));
+            var practice = new HostRig(new MatchSettings { MatchId = 7, StartPlayers = 1, PracticeKit = true });
+            Assert.All(practice.Host.World.Heroes, h => Assert.Same(JinwooKit.Practice, h.Def));
+            // Heroes chosen by hand win over the switch.
+            var chosen = Enumerable.Repeat(HeroDef.Jinwoo, WorldState.SeatCount).ToArray();
+            Assert.Same(chosen, new MatchSettings { PracticeKit = true, Heroes = chosen }.Heroes);
+
+            // What the player notices: Q, W and E work at once in both, R only in practice.
+            foreach (var rig in new[] { real, practice })
+            {
+                var player = rig.Seat(0);
+                var verbs = new[] { Verb.CastR, Verb.CastW, Verb.CastE, Verb.CastQ };
+                for (int i = 0; i < verbs.Length; i++)
+                {
+                    player.Order(i + 1, verbs[i], x: 1000);
+                    rig.Run(2000); // each is over before the next
+                }
+                var started = player.Received.OfType<CombatEventMessage>().Where(e => e.Kind == SimEventKind.CastStarted).Select(e => (AbilitySlot)e.Amount);
+                var refused = player.Received.OfType<OrderRefusedMessage>().Select(r => (r.Sequence, r.Reason));
+                if (rig == practice)
+                {
+                    Assert.Equal(new[] { AbilitySlot.R, AbilitySlot.W, AbilitySlot.E, AbilitySlot.Q }, started);
+                    Assert.Empty(refused);
+                }
+                else
+                {
+                    Assert.Equal(new[] { AbilitySlot.W, AbilitySlot.E, AbilitySlot.Q }, started);
+                    Assert.Equal(new[] { (1, OrderRefusal.NotReady) }, refused);
+                }
+                Assert.Equal(started.OrderBy(s => s), Enum.GetValues<AbilitySlot>().Where(s => rig.Host.Tally.Casts(0, s) == 1));
+                Assert.Equal(ReplayOutcome.Match, ReplayVerifier.Verify(rig.Host.ToReplay(), RulesVersion.Current).Outcome);
+            }
+        }
+
+        [Fact]
         public void Seats_and_refusals()
         {
             var rig = new HostRig();
@@ -370,6 +408,38 @@ namespace Relay.Server.Tests
             Assert.Equal(20, rig.Host.ToReplay().FinalTick);
         }
 
+        /// <summary>The commands of the tick that crashed are not in the replay, so the log must have all of them.</summary>
+        [Fact]
+        public void A_fault_in_the_rules_puts_its_commands_in_the_log()
+        {
+            var world = new WorldState(1, Enumerable.Repeat(HeroDef.Jinwoo, 6).ToArray());
+            var intake = new IntakeThatCannotTakeR();
+            var rig = new HostRig(Settings(), new Simulation(world, intake, new MovementStage(), new CombatStage()));
+            var blue = rig.Seat(0);
+            var red = rig.Seat(3);
+            blue.Order(1, Verb.Hold); // worked, so it is in the replay and not in the log
+            rig.Run(100);
+            blue.Send(new CommandMessage(7, new[] { new CommandIntent(2, 41, Verb.Move, 0, -1234, 5678), new CommandIntent(3, 42, Verb.AttackTarget, 4, 0, 0) }));
+            red.Send(new CommandMessage(7, new[] { new CommandIntent(1, 43, Verb.CastR, 0, 900, -800) }));
+            rig.Run(100);
+
+            int tick = intake.FailedOn!.Value;
+            Assert.Equal((MatchOutcome.Void, FinishReason.ServerFault), (rig.Host.Result!.Outcome, rig.Host.Result.Reason));
+            Assert.Contains(rig.Log, l => l.Contains($"Tick {tick} failed") && l.Contains("planted"));
+            Assert.Equal(new[]
+            {
+                $"command 1 of 3: arrival tick {tick}, seat 0, sequence 2, client tick 41, verb Move (1), target 0, aim -1234 5678",
+                $"command 2 of 3: arrival tick {tick}, seat 0, sequence 3, client tick 42, verb AttackTarget (2), target 4, aim 0 0",
+                $"command 3 of 3: arrival tick {tick}, seat 3, sequence 1, client tick 43, verb CastR (8), target 0, aim 900 -800",
+            }, rig.Log.Where(l => l.StartsWith("command ")));
+
+            // Known only once the replay is made, and not in its file. The normal rules can take R, so there it does not crash.
+            Assert.DoesNotContain(rig.Log, l => l.Contains(nameof(CrashPlayback.NoCrash)));
+            Assert.Equal(tick, rig.Host.ToReplay().FinalTick);
+            rig.Host.ToReplay();
+            Assert.Single(rig.Log, l => l.Contains($"tick {tick}") && l.Contains(nameof(CrashPlayback.NoCrash)));
+        }
+
         [Fact]
         public void A_stall_is_caught_up_in_small_parts()
         {
@@ -452,6 +522,22 @@ namespace Relay.Server.Tests
             public void Accept(WorldState world, IReadOnlyList<StampedCommand> arrived, TickData tick)
             {
                 if (world.Tick == _tick) throw new InvalidOperationException("planted");
+                _real.Accept(world, arrived, tick);
+            }
+        }
+
+        private sealed class IntakeThatCannotTakeR : ICommandIntake
+        {
+            private readonly CommandIntake _real = new();
+            public int? FailedOn { get; private set; }
+
+            public void Accept(WorldState world, IReadOnlyList<StampedCommand> arrived, TickData tick)
+            {
+                if (arrived.Any(c => c.Command.Verb == Verb.CastR))
+                {
+                    FailedOn = world.Tick;
+                    throw new InvalidOperationException("planted");
+                }
                 _real.Accept(world, arrived, tick);
             }
         }

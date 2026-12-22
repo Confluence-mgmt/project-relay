@@ -22,7 +22,7 @@ namespace Relay.Tools
         public DuelClientCommand(TextWriter output) => _out = output;
 
         public string Name => "duel-client";
-        public string Help => "<port> <match id> <seat>  one bot player for a server on this machine";
+        public string Help => "<port> <match id> <seat> [<seed>]  one bot player for a server on this machine";
 
         public int Run(string[] args)
         {
@@ -31,9 +31,11 @@ namespace Relay.Tools
                 ParentWatch.Start();
                 args = args.Where(a => a != ParentWatch.Option).ToArray();
             }
-            if (args.Length != 3 || !int.TryParse(args[0], NumberStyles.None, CultureInfo.InvariantCulture, out int port) || port < 1 || port > 65535
+            ulong seed = 1;
+            if (args.Length < 3 || args.Length > 4 || !int.TryParse(args[0], NumberStyles.None, CultureInfo.InvariantCulture, out int port) || port < 1 || port > 65535
                 || !ulong.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out ulong match)
-                || !int.TryParse(args[2], NumberStyles.None, CultureInfo.InvariantCulture, out int seat) || seat >= WorldState.SeatCount)
+                || !int.TryParse(args[2], NumberStyles.None, CultureInfo.InvariantCulture, out int seat) || seat >= WorldState.SeatCount
+                || (args.Length == 4 && !ulong.TryParse(args[3], NumberStyles.None, CultureInfo.InvariantCulture, out seed)))
             {
                 _out.WriteLine($"usage: relay-tools {Name} {Help}");
                 return 2;
@@ -46,18 +48,12 @@ namespace Relay.Tools
 
             using var channel = LocalNetwork.Connect(port);
             var client = new MatchClient(channel, match, seat);
-            var bot = new DuelBot(client);
-            int hits = 0;
+            var player = new DuelPlayer(client, seed);
             // The channel notices by itself when the server is gone, so this always ends.
             var clock = Stopwatch.StartNew();
             while (client.Status < ClientStatus.Finished)
             {
-                client.Update(clock.ElapsedMilliseconds);
-                while (client.State.TryTakeEvent(out var happened))
-                {
-                    if (happened!.Kind == SimEventKind.Damage) hits++;
-                }
-                bot.Think();
+                player.Update(clock.ElapsedMilliseconds);
                 Thread.Sleep(5);
             }
             var status = client.Status;
@@ -73,8 +69,7 @@ namespace Relay.Tools
                 return 1;
             }
             var last = client.State.Newest!;
-            _out.WriteLine($"saw {hits} hits, {client.State.Result!.Outcome}, {client.State.Result.Reason}");
-            _out.WriteLine($"final tick {last.Tick} hp {string.Join(',', last.Heroes.Select(h => h.Hp))}");
+            _out.WriteLine(player.Tally.FinalLine(last.Tick, last.Heroes.Select(h => h.Hp), client.State.Result!));
             return 0;
         }
     }

@@ -32,7 +32,7 @@ namespace Relay.Tools
             for (int seat = 0; seat < replay.HeroDefs.Count; seat++)
             {
                 var hero = replay.HeroDefs[seat];
-                foreach (var (what, value, most) in new[]
+                var numbers = new List<(string What, int Value, int Most)>
                 {
                     ("HP", hero.MaxHp, 1_000_000),
                     ("speed", hero.SpeedMmPerSec, 1_000_000),
@@ -41,12 +41,33 @@ namespace Relay.Tools
                     ("range", hero.Basic.RangeMm, 200_000),
                     ("attack period", hero.Basic.PeriodTicks, MatchReplay.MaxTicks), // the windup is always shorter
                     ("projectile speed", hero.Basic.ProjectileSpeedMmPerSec, 1_000_000),
-                })
+                };
+                foreach (var slot in Enum.GetValues<AbilitySlot>())
+                    if (hero.Ability(slot) is AbilityDef ability) numbers.AddRange(NumbersOf(slot, ability));
+                foreach (var (what, value, most) in numbers)
                 {
                     if (value > most) return FormattableString.Invariant($"Impossible numbers: {(seat < 3 ? "Blue" : "Red")} {seat + 1} has {what} {value}, and the most is {most}.");
                 }
             }
             return null;
+        }
+
+        private static IEnumerable<(string, int, int)> NumbersOf(AbilitySlot slot, AbilityDef ability)
+        {
+            yield return ($"{slot} lock", ability.ControlTick, MatchReplay.MaxTicks);
+            foreach (var (name, strikes) in new[] { ("strike", ability.Strikes), ("finisher", ability.Finisher) })
+            {
+                if (!(strikes is StrikeDef strike)) continue;
+                yield return ($"{slot} {name} damage", strike.Damage, 1_000_000);
+                yield return ($"{slot} {name} range", strike.RangeMm, 200_000);
+            }
+            if (ability.Guard is GuardDef guard) yield return ($"{slot} bonus", guard.MaxBonusBp, 1_000_000);
+            if (ability.Dash is DashDef dash) yield return ($"{slot} dash", dash.DistanceMm, 200_000);
+            if (!(ability.Shot is ShotDef shot)) yield break;
+            yield return ($"{slot} shot damage", shot.Damage, 1_000_000);
+            yield return ($"{slot} shot width", shot.WidthMm, 200_000);
+            yield return ($"{slot} shot range", shot.RangeMm, 200_000);
+            yield return ($"{slot} shot speed", shot.SpeedMmPerSec, 1_000_000);
         }
 
         /// <param name="replay">Already checked with <see cref="Problem"/> and <see cref="ReplayVerifier"/>.</param>
@@ -56,9 +77,10 @@ namespace Relay.Tools
             {
                 ticks = replay.FinalTick,
                 ticksPerSecond = Simulation.TicksPerSecond,
-                heroes = replay.HeroDefs.Select(d => new { maxHp = d.MaxHp, radius = d.RadiusMm, range = d.Basic.RangeMm, windup = d.Basic.WindupTicks }),
-                track = Pack(replay, out var hits, out var refusals),
+                heroes = replay.HeroDefs.Select(d => new { maxHp = d.MaxHp, radius = d.RadiusMm, range = d.Basic.RangeMm, windup = d.Basic.WindupTicks, abilities = Enum.GetValues<AbilitySlot>().Select(s => Ability(d.Ability(s))) }),
+                track = Pack(replay, out var hits, out var shots, out var refusals),
                 hits,
+                shots,
                 refusals,
                 map = Map(),
             };
@@ -72,17 +94,19 @@ namespace Relay.Tools
         }
 
         /// <summary>
-        /// Every tick of every hero, nothing left out: for each hero eight columns, each with one number per tick from 0 to the
+        /// Every tick of every hero, nothing left out: for each hero thirteen columns, each with one number per tick from 0 to the
         /// last. A column holds the changes from one tick to the next, and for positions the changes of the changes, because
         /// a walking hero hardly changes speed. A run of zeros is a 0 and its length. All as varints, in base64.
         /// </summary>
-        private static string Pack(MatchReplay replay, out List<int[]> hits, out List<int[]> refusals)
+        private static string Pack(MatchReplay replay, out List<int[]> hits, out List<int[]> shots, out List<int[]> refusals)
         {
-            const int columns = 8;
+            const int columns = 13;
             var values = new int[WorldState.SeatCount * columns][];
             for (int i = 0; i < values.Length; i++) values[i] = new int[replay.FinalTick + 1];
             hits = new List<int[]>();
+            shots = new List<int[]>();
             refusals = new List<int[]>();
+            var inAir = new List<Flight>();
 
             var player = new ReplayPlayer(replay);
             while (true)
@@ -93,12 +117,17 @@ namespace Relay.Tools
                     int at = hero.Seat * columns;
                     values[at++][tick] = hero.Position.X;
                     values[at++][tick] = hero.Position.Y;
-                    values[at++][tick] = (int)Math.Round(Math.Atan2(hero.Facing.Y, hero.Facing.X) * 1800 / Math.PI);
+                    values[at++][tick] = Tenths(hero.Facing);
                     values[at++][tick] = hero.Hp;
                     values[at++][tick] = (int)hero.Order;
                     values[at++][tick] = hero.OrderTargetId;
                     values[at++][tick] = hero.Windup?.TargetId ?? EntityIds.None;
-                    values[at][tick] = hero.Windup?.StartTick ?? 0;
+                    values[at++][tick] = hero.Windup?.StartTick ?? 0;
+                    values[at++][tick] = hero.Cast is ActiveCast cast ? (int)cast.Slot + 1 : 0;
+                    values[at++][tick] = hero.Cast?.StartTick ?? 0;
+                    values[at++][tick] = hero.Guard is GuardWindow guard ? 1 + (Tenths(guard.Facing) + 3600) % 3600 : 0;
+                    values[at++][tick] = hero.Shields.Sum(s => s.Amount);
+                    values[at][tick] = hero.DamageBuff?.BonusBp ?? 0;
                 }
                 if (player.IsAtEnd) break;
 
@@ -106,17 +135,53 @@ namespace Relay.Tools
                 var data = player.Step();
                 foreach (var e in data.Events)
                 {
-                    if (e.Kind != SimEventKind.Damage && e.Kind != SimEventKind.Miss) continue;
-                    int amount = e.Kind == SimEventKind.Miss ? -1 : e.Amount;
-                    hits.Add(new[] { tick + 1, e.SourceId, e.TargetId, amount, (e.Flags & SimEventFlags.Lethal) != 0 ? 1 : 0 });
+                    if (e.Kind == SimEventKind.CastReleased)
+                    {
+                        // The owner stands where he fired, and a cast keeps its aim. The shot itself may be gone already.
+                        var owner = player.World.Heroes[e.SourceId - 1];
+                        if (owner.Def.Ability((AbilitySlot)e.Amount)?.Shot is ShotDef shot) inAir.Add(new Flight(e, shot, owner.Position, owner.Facing));
+                    }
+                    if (e.Kind == SimEventKind.AttackStarted || e.Kind == SimEventKind.AttackCancelled || e.Kind == SimEventKind.CastReleased) continue;
+                    hits.Add(new[] { tick + 1, e.SourceId, e.TargetId, e.Amount, (e.Flags & SimEventFlags.Lethal) != 0 ? 1 : 0, (int)e.Kind });
                 }
+                foreach (var flight in inAir)
+                    if (player.IsAtEnd || player.World.Projectiles.All(p => p.CastId != flight.CastId)) shots.Add(flight.Row(tick + 1));
+                inAir.RemoveAll(f => player.World.Projectiles.All(p => p.CastId != f.CastId));
                 // A flood of the same refusal on one tick is shown once.
                 refusals.AddRange(data.Rejections.Select(r => (r.Seat, r.Reason)).Distinct().Select(r => new[] { tick + 1, r.Seat, (int)r.Reason }));
             }
 
+            shots.Sort((a, b) => a[0].CompareTo(b[0]));
+
             var bytes = new MemoryStream();
             for (int i = 0; i < values.Length; i++) WriteColumn(bytes, values[i], differences: i % columns < 2 ? 2 : 1);
             return Convert.ToBase64String(bytes.ToArray());
+        }
+
+        private static int Tenths(Direction direction) => (int)Math.Round(Math.Atan2(direction.Y, direction.X) * 1800 / Math.PI);
+
+        /// <summary>What the page needs to draw a cast. Null for a button without an ability.</summary>
+        private static object? Ability(AbilityDef? ability) => ability == null ? null : new
+        {
+            @lock = ability.ControlTick,
+            reach = Math.Max(ability.Strikes?.RangeMm ?? 0, ability.Finisher?.RangeMm ?? 0),
+            half = ability.Strikes?.HalfAngleDegrees ?? ability.Guard?.HalfAngleDegrees ?? 0,
+        };
+
+        /// <summary>A shot from the tick that fired it until it is over.</summary>
+        private sealed record Flight(int CastId, int OwnerId, int FiredTick, ShotDef Shot, Vec2 Origin, Direction Way)
+        {
+            public Flight(SimEvent fired, ShotDef shot, Vec2 origin, Direction way) : this(fired.CastId, fired.SourceId, fired.Tick, shot, origin, way) { }
+
+            /// <summary>The first tick that shows it, owner, width, place, the tick on which it is over, and where that is.</summary>
+            public int[] Row(int endTick)
+            {
+                Vec2 from = PlaceAt(FiredTick + 1), to = PlaceAt(endTick);
+                return new[] { FiredTick + 1, OwnerId, Shot.WidthMm, from.X, from.Y, endTick, to.X, to.Y };
+            }
+
+            private Vec2 PlaceAt(int tick) =>
+                Origin + Way.Offset((int)Math.Min(Shot.RangeMm, (long)Shot.SpeedMmPerSec * (tick - FiredTick) / Simulation.TicksPerSecond));
         }
 
         private static void WriteColumn(Stream to, int[] column, int differences)

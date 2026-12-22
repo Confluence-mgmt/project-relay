@@ -116,7 +116,7 @@ namespace Relay.Tools.Tests.Matrix
             // Shoulder moves on its ticks 3 to 11. The stun holds for 14 ticks after that of the hit, and Braum's recovery for 5 (ruling R71).
             Assert.Equal((3, 11, 9, 9), (Of("braum", "E").FirstTick, Of("braum", "E").LastTick, Of("braum", "E").LeastAhead, Of("braum", "E").MostAhead));
             // Perfect Counter never holds Jinwoo, and Brace no longer holds Braum once it has blocked (ruling R72).
-            Assert.Equal(new[] { ("jinwoo", (0, 0)), ("braum", (0, 0)) }, Of("jinwoo", "basic").Blocked.Select(b => (b.Hero, b.Ahead!.Value)));
+            Assert.Equal(new[] { ("jinwoo", (0, 0)), ("braum", (0, 0)), ("kite", (0, 0)) }, Of("jinwoo", "basic").Blocked.Select(b => (b.Hero, b.Ahead!.Value)));
         }
 
         // 2.

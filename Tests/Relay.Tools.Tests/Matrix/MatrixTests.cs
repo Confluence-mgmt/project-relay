@@ -119,6 +119,16 @@ namespace Relay.Tools.Tests.Matrix
             Assert.Equal(new[] { ("jinwoo", (0, 0)), ("braum", (0, 0)), ("kite", (0, 0)) }, Of("jinwoo", "basic").Blocked.Select(b => (b.Hero, b.Ahead!.Value)));
         }
 
+        [Fact]
+        public void Who_can_still_hit_someone_who_walks_away()
+        {
+            // His blow comes on 6, and he may be 250 mm out of reach then. Someone at 1 m a second is 7 steps, 233 mm, further away by that time.
+            var slow = new MatrixHero("slow", new HeroDef(1_000, 1_000, 500, Jab));
+            var fast = new MatrixHero("fast", new HeroDef(1_000, 6_000, 500, Jab)); // 1,400 mm in the same time
+            var rows = FrameData.Chases(new[] { slow, fast });
+            Assert.Equal(new[] { 2_000, 0 }, rows[0].FurthestMm);
+        }
+
         // 2.
 
         /// <summary>For each flag two buttons that must show it. Null stages are the real rules: then the numbers alone are to blame.</summary>

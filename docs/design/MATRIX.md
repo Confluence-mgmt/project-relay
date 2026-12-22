@@ -24,6 +24,41 @@ The first run was with relay-1.9. T-065 changed the rules (rulings R69 to R73), 
 whoever dashed through a charging Braum was stunned in the middle of him and then thrown out, and whether a slide stopped at a charging Braum
 depended on the seat. So a charge now catches a dash: he stops at the shoulder.
 
+## Kite joins
+
+She brought 87 new pairs and 29 new flags: 21 arrows of a dead Kite and 8 single ticks at an edge. All accepted, none of them is jank. The tables show
+one thing that is, and no flag had asked for it: **no fist and no shield bash ever reaches someone who just walks away.**
+
+| Seen | Why | Proposal, each for a ticket of its own |
+|---|---|---|
+| A hero who walks away is never hit by Jinwoo's or Braum's basic, not even when they touch at the start. Only Jinwoo against Braum lands from 1.0 m. In ten seconds of chasing Kite, Braum lands nothing | A blow lands within reach plus 0.25 m. Jinwoo stands 6 ticks for his, Braum 9, and in that time the other one walks 1.3 to 1.8 m. Dota also allows 250 units, but there a melee hero reaches 150 and not 2,000 | **Let a melee blow land up to 1.0 m past its reach** (`ReleaseGraceMm`, one number, also used by melee minions: decide there separately) |
+| Braum loses to a Kite who runs: 1 of 100 bot duels in the open | See below | The same first. Then measure again once Rampart exists |
+| Up close nobody can block an arrow by looking (last press on 7), from 7 m everyone can (14) | Flight time | None. It pays to stay away from the archer's feet, or right on them |
+
+### Why Braum loses to Kite
+
+600 bot duels for each number, on open ground, rank 1, three levels of skill, give or take 2. The bots are those of T-062, with the rules of today.
+
+| Changed | Braum beats Kite | Braum beats Jinwoo | Jinwoo beats Kite |
+|---|---:|---:|---:|
+| nothing | 1 | 44 | 40 |
+| Kite without Vault and as slow as Braum | 1 | | |
+| Braum 12% faster | 1 | 42 | |
+| Kite reaches 5 m instead of 7 | 3 | | |
+| Kite stands 9 ticks for an arrow instead of 6 | 15 | | |
+| Braum stands 6 ticks for a bash instead of 9 | 7 | 60 | |
+| **a blow lands up to 1.0 m past its reach** | **11** | **44** | **69** |
+| the same with 1.5 m | 23 | 44 | 83 |
+| 1.0 m, and Braum stands 6 ticks | 32 | 61 | 69 |
+| 1.0 m, and Shoulder back after 8 s instead of 12 | 17 | 52 | 69 |
+
+So it is neither her speed nor her Vault nor her reach. He gets to her and then cannot hit her: his bash takes 9 ticks on the spot, and she walks 1.6 m meanwhile. What is
+left are Shoulder and Sweep, 255 damage every 12 seconds, and she needs 15 seconds for him.
+
+**The smallest honest change is the 1.0 m.** It helps every fist fighter in the same way, costs Kite none of her numbers and leaves Braum against Jinwoo
+as it is. It does not make Braum a match for her alone, and it should not: a shield fighter without his ultimate, alone on open ground, is an archer's prey. But
+it makes Jinwoo her clear favourite (69), so it has to be measured in teams before it is taken. A faster bash for Braum helps more against her and makes him too strong against Jinwoo.
+
 ## How to use it
 
 | Command (`dotnet run -c Release --project Tools/Relay.Tools -- ...`) | What it does |
@@ -41,8 +76,8 @@ the reach also: placed at 37 degrees, each one aiming beside on the very edge of
 and one degree past it (45 degrees for shots and dashes), five ways of walking, both at 35% HP, both at 1 HP. All of it twice, with
 the seats swapped. It is the real tick loop, and everything goes in as commands.
 
-**Size.** 66 pairs are about 172,000 short matches: 15 seconds on our two cores. The check plays all of them. Six heroes without trees make about
-ten times as many. By then the check should play only the pairs of heroes whose files changed, and all of them once a night.
+**Size.** Three heroes are 153 pairs and 392,000 short matches: 30 seconds on GitHub's machine. The check plays all of them. Six heroes will be about four
+times as many. By then the check should play only the pairs of heroes whose files changed, and all of them once a night.
 
 **What it does not see.** Walls, brush, other heroes, minions and camps. More than one button each, so no combos, no second charge, nothing kept in
 the buffer behind another cast. Ranks and shields. Cooldowns after the meeting, and an open guard that takes nothing. Of the angles only straight, the two edges and
@@ -86,6 +121,17 @@ as it is. A star stands for every button. The first column and the pair are read
 | OneTickDecides | jinwoo basic x jinwoo E | accepted | They walk at each other while one dashes through. For one tick he is out of reach just when the fist would land. The dash is an answer to a punch. | The fist lands on 6 where he was, with the ribbon already past it. |
 | OneTickDecides | jinwoo E x braum E away | accepted | He dashes at someone who charges away, and the walk around decides by a few millimetres whether the charge grazes him. | The impact is where the two bodies meet, in the run and not at the end of the dash. |
 | OneTickDecides | braum Q x braum E | accepted | He charges at someone who walks off, at the very end of the 4 m. Reach and charge end on the same tick. | The charge ends in a visible stop on tick 11, so that a miss by a hand looks like one. |
+| ShotFromTheGrave | * x kite basic | accepted | SPEC section 38: what is released stays. An arrow that has left the bow finds its target up to 8 ticks after Kite fell. League and Dota do the same with arrows in the air. | The arrow leaves the string on 6, before she falls. Her own body lets go of the bow at once. |
+| ShotFromTheGrave | * x kite Q | accepted | The same: Thread flies up to 10 ticks on. | The streak starts at the bow on 6 and shows its whole length, so everyone sees that it is already on its way. |
+| ShotFromTheGrave | * x kite R | accepted | The same: Rail flies up to 13 ticks on. Whoever kills her before tick 24 stops it, after that he has to step aside. | The aiming line goes out at once when she dies before 24. When it stays, the shot is out. |
+| OneTickDecides | jinwoo basic x kite W | accepted | Kite circles, and is out of reach one tick after the guard would have closed. Two edges meet. | Turn's arc is drawn on the ticks 0 to 5 only. |
+| OneTickDecides | jinwoo Q x kite E | accepted | She vaults right through him while he presses 40 degrees beside her, the exact edge of his fists. One millimetre decides then. | The fists' cone is drawn with a hard edge where it ends. |
+| OneTickDecides | braum Q x kite W | accepted | Braum circles, and reach and guard end on the same tick. | Sweep's arc at its full 3.2 m on 6, Turn's arc gone on 6. |
+| OneTickDecides | braum Q x kite E | accepted | She lands behind him and walks on. For one tick the arc's edge just misses her. | The landing is on tick 7, and the arc shows its true ends. |
+| OneTickDecides | braum E x kite R | accepted | The race between a charge and the Rail. On 23 or earlier the stun stops the shot, from 24 on it is out. At the end of the charge's reach only one tick is left for it. That is what a long aim is for. | Release on 24 with a clear snap of the string. A stun before it tears the line. |
+| OneTickDecides | braum E away x kite Q | accepted | Thread grazes him as he charges across its path. | The streak is 1 m wide, as wide as what hurts. |
+| OneTickDecides | braum E away x kite E | accepted | A charge and a vault cross, and a few millimetres decide whether they touch. | The impact is where the two bodies meet, in the run. |
+| OneTickDecides | kite Q x kite E away | accepted | She vaults out of Thread's last metre. | The streak ends visibly at 10 m. |
 
 ## Played
 

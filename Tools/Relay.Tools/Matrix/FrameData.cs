@@ -28,8 +28,28 @@ namespace Relay.Tools.Matrix
         public bool CanReact => LatestTick >= Flags.ReactionTicks;
     }
 
+    /// <summary>How near an attacker has to be so that at least one hit still lands on someone who just walks away from him.</summary>
+    /// <param name="FurthestMm">By the foes in the order of the roster. 0 when it lands from nowhere, not even touching.</param>
+    public sealed record ChaseRow(MatrixHero Hero, Press Press, IReadOnlyList<int> FurthestMm);
+
     public static class FrameData
     {
+        public static List<ChaseRow> Chases(IReadOnlyList<MatrixHero> heroes)
+        {
+            const int step = 100;
+            var rows = new List<ChaseRow>();
+            foreach (var hero in heroes)
+                foreach (var press in Press.Of(hero.Def).Where(p => p.Hits(hero.Def).Count > 0))
+                    rows.Add(new ChaseRow(hero, press, heroes.Select(foe =>
+                    {
+                        int furthest = 0;
+                        for (int d = hero.Def.RadiusMm + foe.Def.RadiusMm; d <= press.ReachMm(hero.Def) + 1_000; d += step)
+                            if (Exchange.Play(hero, press, foe, null, new Scene(d, OtherWalk: Walk.Away), 0).Moments.Any(m => m.Kind == SimEventKind.Damage && m.Tick <= press.LengthTicks(hero.Def))) furthest = d;
+                        return furthest;
+                    }).ToList()));
+            return rows;
+        }
+
         public static List<HitRow> Hits(IReadOnlyList<MatrixHero> heroes)
         {
             var rows = new List<HitRow>();

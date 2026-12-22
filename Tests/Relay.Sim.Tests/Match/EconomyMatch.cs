@@ -1,3 +1,4 @@
+using System.Reflection;
 using Relay.Sim;
 using Relay.Sim.Tests.World;
 
@@ -53,6 +54,23 @@ namespace Relay.Sim.Tests.Match
             Hero(seat).Position = Turned(new Vec2(x, y));
             return this;
         }
+
+        /// <summary>Gold out of nowhere, by seat. Its ranks come with the next tick.</summary>
+        public EconomyMatch Give(params int[] gold)
+        {
+            for (int seat = 0; seat < gold.Length; seat++) Call("AddGold", Seat(seat), gold[seat]);
+            return this;
+        }
+
+        /// <summary>A dead hero comes back sooner than the rules let him.</summary>
+        public EconomyMatch ReturnEarly(int seat, int tick)
+        {
+            Call("SetReturnTick", Seat(seat), tick);
+            return this;
+        }
+
+        private void Call(string method, params object[] with) =>
+            typeof(EconomyState).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(World.EconomyMemory, with);
 
         public int Minion(Team team, UnitKind kind = UnitKind.MeleeMinion, int x = 0, int y = 0) =>
             World.SpawnMinion(kind, IsSwapped ? 1 - team : team, SmithLane.Upper, Turned(new Vec2(x, y)), Direction.From(new Vec2(1, 0)));

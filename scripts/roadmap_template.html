@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project Relay roadmap</title>
+<meta name="claude:search" content="Roadmap and progress page for Project Relay, a 3v3 PC game. Shows the six phases as gates along a forest road, what is being built now, what waits on the owner, every ticket of the current phases and the forecast dates. Read only, dark green and stone grey, like a project status board or milestone tracker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700&family=Mulish:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eceeeb,#0d1613);--ink:light-dark(#11211b,#e4ebe6);--soft:light-dark(#4d5f57,#a2b3aa);--card:light-dark(#fff,#15231e);--line:light-dark(#c9d0cb,#2b3d36);--red:light-dark(#c41f38,#ff6b7d);--teal:light-dark(#0c7a70,#4fd0c0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Mulish,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Saira Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.08;margin:0}
+h2{font-size:32px;margin-bottom:18px}h3{font-size:22px}p{margin:0}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#top{background:#0f3a30;color:#f1f5f0;padding-bottom:22px}
+#top h1{font-size:clamp(34px,5.4vw,52px);max-width:20ch}
+#top p{color:#c4d8ce;margin-top:10px;max-width:64ch}
+#map{display:block;width:100%;height:auto}
+</style>
+<header class="band" id="top"><div class="in"><h1 id="title"></h1><p id="sub"></p></div></header>
+<div style="background:#0f3a30"><svg id="map" viewBox="0 0 1200 400" role="img" aria-label="The road to version 1, with six gates, one for each phase"></svg></div>
+
+<style>
+#now{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:32px}
+#now ul{list-style:none;margin:12px 0 0;padding:0}#now li{padding:10px 0;border-top:1px solid var(--line)}
+#now small{display:block;color:var(--soft);font-size:14px}
+</style>
+<section class="band"><div class="in" id="now"></div></section>
+
+<style>
+.phase{display:grid;grid-template-columns:88px minmax(0,1fr);gap:8px 20px;padding:24px 0;border-top:2px solid var(--line)}
+.phase .num{font-size:72px;line-height:.85;color:var(--soft)}.phase.on .num{color:var(--red)}.phase.done .num{color:var(--teal)}
+.when{color:var(--soft);font-size:15px;margin:4px 0 8px}
+.phase p{max-width:68ch}.wait{margin-top:10px;font-size:15px;color:var(--soft)}
+.bar{height:10px;background:var(--line);margin:16px 0 6px;display:flex}.bar i{background:var(--teal)}.bar b{background:var(--red)}
+.tick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 28px;margin-top:12px}
+.tick div{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.tick span{color:var(--soft)}.tick em{font-style:normal;font-weight:700;font-size:14px;white-space:nowrap}
+.merged em{color:var(--teal)}.live em{color:var(--red)}.todo em{color:var(--soft);font-weight:600}
+@media(max-width:560px){.phase{grid-template-columns:44px minmax(0,1fr);gap:8px 12px}.phase .num{font-size:44px}}
+</style>
+<section class="band" style="background:var(--card)"><div class="in"><h2>The six phases</h2><div id="phases"></div></div></section>
+<footer class="band"><div class="in" style="color:var(--soft);font-size:15px" id="foot"></div></footer>
+
+<script>
+{
+const D=/*DATA*/null;
+const $=i=>document.getElementById(i), e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const label={merged:'Merged',review:'In review','in flight':'Building',todo:'To do',parked:'Parked'};
+const kind=s=>s==='merged'?'merged':s==='review'||s==='in flight'?'live':'todo';
+const all=D.tickets, merged=t=>t.filter(x=>x.state==='merged').length, of=n=>all.filter(t=>t.phase===n);
+const cur=D.phases.find(p=>!p.done)||D.phases[D.phases.length-1], mine=of(cur.n);
+$('title').textContent=`Phase ${cur.n} of ${D.phases.length}: ${merged(mine)} of ${mine.length} tickets merged`;
+$('sub').textContent=`${cur.short}. Forecast ${cur.when}. Updated ${D.updated}.`;
+
+const live=all.filter(t=>kind(t.state)==='live');
+const done=new Set(all.filter(t=>t.state==='merged').map(t=>t.id));
+const open=all.filter(t=>t.state==='todo'), next=open.filter(t=>t.after.every(a=>done.has(a)||live.some(l=>l.id===a))).slice(0,5);
+const li=(a,b)=>`<li>${e(a)}<small>${e(b)}</small></li>`;
+$('now').innerHTML=
+ `<div><h2>Happening now</h2><ul>${live.map(t=>li(t.name,`${t.id}, ${label[t.state].toLowerCase()}`)).join('')||li('Nothing is running','See the reason in the chat')}</ul></div>`+
+ `<div><h2>Up next</h2><ul>${next.map(t=>li(t.name,`${t.id}${t.after.filter(a=>!done.has(a)).length?', after '+t.after.filter(a=>!done.has(a)).join(' and '):', ready'}${t.machine==='pc'?', needs your PC':''}`)).join('')||li('Next phase’s tickets','Written when this phase has none left to take')}</ul></div>`+
+ `<div><h2>Waiting on you</h2><ul>${D.waiting.map(w=>li(w.q,w.why)).join('')||li('Nothing right now','The work carries on without you')}</ul></div>`;
+
+$('phases').innerHTML=D.phases.map(p=>{const t=of(p.n),m=merged(t),l=t.filter(x=>kind(x.state)==='live').length;
+ return `<article class="phase ${p.done?'done':p.n===cur.n?'on':''}"><div class="num">${p.n}</div><div><h3>${e(p.name)}</h3><p class="when">${p.done?'Finished':'Forecast '+e(p.when)}</p><p>${e(p.finish)}</p>`+
+ p.waits.map(w=>`<p class="wait"><strong>Needs people:</strong> ${e(w)}</p>`).join('')+
+ (t.length?`<div class="bar" role="img" aria-label="${m} merged, ${l} under way, ${t.length} in total"><i style="width:${100*m/t.length}%"></i><b style="width:${100*l/t.length}%"></b></div><p class="when">${m} merged, ${l} under way, ${t.length-m-l} to go</p><div class="tick">${t.map(x=>`<div class="${kind(x.state)}"><span>${e(x.id)}</span>${e(x.name)}<em>${label[x.state]}</em></div>`).join('')}</div>`:`<p class="wait">Tickets are written when this phase starts.</p>`)+`</div></article>`}).join('');
+$('foot').textContent=`Spec acceptance cases passed: ${D.cases} of 44. A phase counts as finished only when its finish line has been checked by the people it names. Made from the repo at commit ${D.commit}.`;
+
+// The road: six gates from the west core to the east core.
+const s=$('map'), P='M60 300 C190 300 170 110 330 110 S470 300 620 290 S760 90 900 120 S1010 290 1140 190';
+const N=D.phases.length, frac=Math.min(1,(D.phases.filter(p=>p.done).length+(cur.done?0:mine.length?merged(mine)/mine.length*.98:0))/N);
+s.innerHTML=`<rect width="1200" height="400" fill="#0f3a30"/><path d="M0 60C260 0 380 210 600 190S1000 20 1200 70V0H0Z" fill="#134438"/>
+<path d="M560 0C600 90 700 150 690 230S640 340 700 400" fill="none" stroke="#1f7f83" stroke-width="46"/><path d="M560 0C600 90 700 150 690 230S640 340 700 400" fill="none" stroke="#37a3a2" stroke-width="16" opacity=".55"/><g id="wood"></g>
+<path d="${P}" transform="translate(0 9)" fill="none" stroke="#082019" stroke-width="54" stroke-linecap="round"/><path id="road" d="${P}" fill="none" stroke="#8d968f" stroke-width="50" stroke-linecap="round"/>
+<path d="${P}" fill="none" stroke="#f0ede2" stroke-width="50" stroke-linecap="round" pathLength="1000" stroke-dasharray="${frac*1000} 2000"/><g id="gates"></g>`;
+const road=$('road'),L=road.getTotalLength(),at=f=>road.getPointAtLength(L*f);
+const near=[...Array(90)].map((_,i)=>at(i/89)); let r=7; const rnd=()=>(r=r*16807%2147483647)/2147483647;
+let w='';for(let i=0;i<230;i++){const x=rnd()*1200,y=rnd()*400,z=12+rnd()*17;
+ if(near.every(q=>Math.hypot(q.x-x,q.y-y)>72)&&Math.abs(x-(y<200?560+y*.65:690))>52)w+=`<ellipse cx="${x+6}" cy="${y+9}" rx="${z}" ry="${z*.8}" fill="#092a22"/><circle cx="${x}" cy="${y}" r="${z}" fill="${rnd()>.5?'#1b5a45':'#22684f'}"/><circle cx="${x-z*.28}" cy="${y-z*.3}" r="${z*.52}" fill="#2f7f5f"/>`}
+$('wood').innerHTML=w;
+const F='font-family="Saira Condensed,Arial Narrow,sans-serif" font-weight="700" text-anchor="middle"';
+let g=`<circle cx="60" cy="307" r="32" fill="#082019"/><circle cx="60" cy="300" r="32" fill="#2b6fb5"/><circle cx="60" cy="300" r="16" fill="#bfe0ff"/>`;
+D.phases.forEach((p,i)=>{const q=at((i+1)/N),on=p.n===cur.n&&!p.done,c=p.done?'#0c7a70':on?'#c41f38':'#26352f';
+ g+=`<rect x="${q.x-39}" y="${q.y-35}" width="78" height="84" rx="8" fill="#082019"/><rect x="${q.x-39}" y="${q.y-43}" width="78" height="80" rx="8" fill="${c}" stroke="#f0ede2" stroke-width="4"/><text x="${q.x}" y="${q.y+18}" font-size="60" fill="#fff" ${F}>${p.n}</text>`});
+const me=at(frac);g+=`<circle cx="${me.x}" cy="${me.y+6}" r="19" fill="#082019"/><circle cx="${me.x}" cy="${me.y}" r="19" fill="#c41f38" stroke="#fff" stroke-width="6"/>`;
+$('gates').innerHTML=g;
+}
+</script></body></html>

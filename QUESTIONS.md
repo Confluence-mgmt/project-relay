@@ -4,6 +4,7 @@
 
 | # | Question | Why it matters | My suggestion |
 |---|---|---|---|
+| 1 | Paste one command in PowerShell to run the Unity setup | The Unity tickets (T-014 to T-016) need it. The cloud work carries on without it | In PowerShell: `cd C:\Project-Relay; git fetch origin; git checkout claude/T-014-unity-shell; powershell -ExecutionPolicy Bypass -File scripts\unity-setup.ps1` |
 
 ## Decided while you were away
 

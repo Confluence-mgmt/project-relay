@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-22T21:25Z | run-20261222T1508-chat | building T-049 fixes T-058 T-059 T-061 T-065 T-066; reviewing T-051 T-060 T-063 T-064
+Heartbeat: 2026-12-22T21:38Z | run-20261222T1508-chat | Resumed all agents after a restart, T-062 and T-067 started
 
 # Progress
 

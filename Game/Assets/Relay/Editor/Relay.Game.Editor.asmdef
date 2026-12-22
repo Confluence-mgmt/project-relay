@@ -1,0 +1,13 @@
+{
+    "name": "Relay.Game.Editor",
+    "rootNamespace": "Relay.Game.Editor",
+    "references": [
+        "Relay.Game",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}

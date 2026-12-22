@@ -21,7 +21,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-012 | A real server and two test clients | serial | cloud | T-008, T-009, T-010, T-011 | merged |
 | T-013 | Watch a match in a web page | parallel | cloud | T-011 | merged |
 | T-014 | The Unity project | serial | pc | none | merged |
-| T-015 | Play the duel in Unity | serial | pc | T-012, T-014 | in flight |
+| T-015 | Play the duel in Unity | serial | pc | T-012, T-014 | review |
 | T-016 | Prove Phase 1 | serial | pc | T-013, T-015 | todo |
 | T-017 | Close a gap in the local test network | parallel | cloud | T-009 | merged |
 | T-018 | Catch missing Unity references in the cloud | parallel | cloud | none | merged |
@@ -49,6 +49,8 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-036 | One lost packet never eats a button press | parallel | cloud | T-032 | merged |
 | T-037 | Abilities in a real match | serial | cloud | T-027, T-036 | merged |
 | T-041 | Real matches are played on the real map | serial | cloud | T-028, T-037 | merged |
+| T-046 | Jinwoo walks while he punches | serial | cloud | T-042 | in flight |
+| T-047 | The best art we can borrow | parallel | cloud | none | in flight |
 
 ## Phase 3
 
@@ -59,8 +61,8 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-039 | Jungle camps as plain rules | parallel | cloud | none | merged |
 | T-040 | Lane minions and towers as plain rules | parallel | cloud | none | merged |
 | T-044 | What a test bot decides | parallel | cloud | none | merged |
-| T-042 | Shots that follow their target | serial | cloud | T-041 | in flight |
-| T-045 | The map is ready for falling gates and minions | serial | cloud | T-041, T-042 | todo |
+| T-042 | Shots that follow their target | serial | cloud | T-041 | review |
+| T-045 | The map is ready for falling gates and minions | serial | cloud | T-041, T-042 | in flight |
 
 ## Phase 4
 

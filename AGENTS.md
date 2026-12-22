@@ -2,6 +2,17 @@
 
 Relaxed setup for a side project. Keep it light, keep it correct.
 
+## Rule number one: borrow first
+
+Michael, 22 December 2026. Before making anything, look on the web for the best thing that already exists: models,
+animation, effects, sound, icons, map pieces, shaders, tools, code, and how good games solved it. Start from the best
+one that fits the vision and may be used. Customise it from there. Make it from scratch only when nothing fits, and say so.
+
+- Every ticket names what it borrows, or what was looked at and why it did not fit.
+- What is borrowed must match the look of the rest. Ten good things from ten places can still look bad together.
+- Record source, licence and price in `docs/assets/`. Buying is Michael's decision. Bought files never enter a public repo.
+- Never copy another game's characters, art, map or code.
+
 ## The idea in four lines
 
 1. An agent is only as good as the place it works in. Keep this folder in order.

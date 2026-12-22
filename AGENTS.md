@@ -134,4 +134,5 @@ The first line of `PROGRESS.md` says which one is on.
 - `docs/decisions/` one file per decision.
 - `docs/MUST-HOLD.md` what can never break.
 - `docs/LESSONS.md` repeated mistakes and the check that stops each.
+- `docs/VISION.md` Michael's own direction for pace, skill trees and ability tests. Read it before design work, a new phase or a new hero.
 - `scripts/check.sh` the one command that proves the work.

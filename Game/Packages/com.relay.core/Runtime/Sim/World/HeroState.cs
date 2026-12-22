@@ -63,6 +63,16 @@ namespace Relay.Sim
         public int OrderTargetId { get; set; }
 
         /// <summary>
+        /// The one it was attacking until its team lost sight of it, otherwise <see cref="EntityIds.None"/>. Meanwhile the order is a
+        /// <see cref="OrderKind.Move"/> to <see cref="TargetSeenAt"/>. If it is seen again before the hero gets there, and there was no other
+        /// order, the attack goes on. No player may be told, because it says who is out there. Combat writes both.
+        /// </summary>
+        public int LostTargetId { get; set; }
+
+        /// <summary>Where the target of the attack was last seen. Of no use without <see cref="OrderTargetId"/> or <see cref="LostTargetId"/>.</summary>
+        public Vec2 TargetSeenAt { get; set; }
+
+        /// <summary>
         /// Where to walk this tick, null to stand still. This is the only thing movement follows: a move order sets it once,
         /// an attack order sets it every tick while the target is out of range.
         /// </summary>
@@ -200,6 +210,8 @@ namespace Relay.Sim
             hasher.Add(Facing.Y);
             hasher.Add((int)Order);
             hasher.Add(OrderTargetId);
+            hasher.Add(LostTargetId);
+            Add(hasher, TargetSeenAt);
             hasher.Add(MoveGoal.HasValue);
             if (MoveGoal.HasValue) Add(hasher, MoveGoal.Value);
             hasher.AddLength(Route.Length);

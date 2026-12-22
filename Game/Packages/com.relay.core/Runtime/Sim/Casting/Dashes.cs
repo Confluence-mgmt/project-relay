@@ -41,6 +41,10 @@ namespace Relay.Sim
         }
 
         /// <summary>The first living enemy hero whom this one touches on its way and who is in front of it. The lowest id wins a tie.</summary>
+        /// <remarks>
+        /// Each dash takes it that every other one makes its whole step on this tick, also one that a third hero ends earlier. So when three
+        /// charge at once a hit can cross up to one step of air, 444 mm for Shoulder. It is the same for both teams.
+        /// </remarks>
         private static int? FirstMet(HeroState[] heroes, Vec2[] starts, Vec2[] ends, int self, Vec2 step, out ImpactTime first)
         {
             int? found = null;

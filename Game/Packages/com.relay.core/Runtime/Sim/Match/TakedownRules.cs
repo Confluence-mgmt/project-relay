@@ -20,6 +20,13 @@ namespace Relay.Sim
         public int HeroId { get; }
         public int Tick { get; }
         public bool IsDamage { get; }
+
+        internal void WriteTo(StateHasher hasher)
+        {
+            hasher.Add(HeroId);
+            hasher.Add(Tick);
+            hasher.Add(IsDamage);
+        }
     }
 
     /// <summary>Gold for one hero.</summary>

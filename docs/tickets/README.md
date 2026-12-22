@@ -9,8 +9,8 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-002 | Random streams and state checksums | parallel | cloud | none | merged |
 | T-003 | Safe reading and writing of network bytes | parallel | cloud | none | merged |
 | T-004 | World state, commands and events | serial | cloud | T-001, T-002 | merged |
-| T-005 | Command intake | parallel | cloud | T-004 | review |
-| T-006 | Moving and bumping | parallel | cloud | T-004 | in flight |
+| T-005 | Command intake | parallel | cloud | T-004 | merged |
+| T-006 | Moving and bumping | parallel | cloud | T-004 | review |
 | T-007 | The basic attack | parallel | cloud | T-004 | review |
 | T-008 | Network messages, version 1 | parallel | cloud | T-003, T-004 | review |
 | T-009 | Test network with delay and loss | parallel | cloud | none | merged |

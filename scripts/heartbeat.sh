@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Shows that the loop is alive: updates the Heartbeat line in PROGRESS.md on main and renews the run lock.
-#   scripts/heartbeat.sh <run-id> "<what is running now>"      at least every 15 minutes
+#   scripts/heartbeat.sh <run-id> "<what is running now>"      when something happens, no timer
 # Run it from the main checkout. Exit 3 means another run took over: stop.
 set -euo pipefail
 cd "$(dirname "$0")/.."

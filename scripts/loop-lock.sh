@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One orchestrator at a time. Hourly runs can overlap, so each run takes this lock first.
 #   scripts/loop-lock.sh acquire <run-id>   exit 0 = yours, exit 3 = another run holds it
-#   scripts/loop-lock.sh renew   <run-id>   call at every report or merge, at least every 15 minutes (scripts/heartbeat.sh does it); exit 3 = you lost it, stop
+#   scripts/loop-lock.sh renew   <run-id>   scripts/heartbeat.sh does this when something happens; exit 3 = you lost it, stop
 #   scripts/loop-lock.sh release <run-id>
 #   scripts/loop-lock.sh status
 # The lock is one file on the branch "loop-state". A push that is not a fast-forward is refused by
@@ -9,7 +9,7 @@
 # A lock not renewed for STALE_MIN minutes counts as abandoned.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-BRANCH=loop-state; STALE_MIN=${STALE_MIN:-20}
+BRANCH=loop-state; STALE_MIN=${STALE_MIN:-45}
 cmd=${1:?usage: loop-lock.sh acquire|renew|release|status [run-id]}; me=${2:-}
 [ "$cmd" = status ] || [[ "$me" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "lock: a simple run id is needed"; exit 2; }
 

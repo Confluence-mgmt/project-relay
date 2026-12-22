@@ -4,7 +4,6 @@
 
 | # | Question | Why it matters | My suggestion |
 |---|---|---|---|
-| 1 | Connect the folder `C:\ProjectRelay` in Claude (not one inside OneDrive) | T-014 to T-016 need it | Tonight |
 
 ## Decided while you were away
 

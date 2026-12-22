@@ -11,7 +11,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-004 | World state, commands and events | serial | cloud | T-001, T-002 | merged |
 | T-005 | Command intake | parallel | cloud | T-004 | merged |
 | T-006 | Moving and bumping | parallel | cloud | T-004 | review |
-| T-007 | The basic attack | parallel | cloud | T-004 | review |
+| T-007 | The basic attack | parallel | cloud | T-004 | merged |
 | T-008 | Network messages, version 1 | parallel | cloud | T-003, T-004 | merged |
 | T-009 | Test network with delay and loss | parallel | cloud | none | merged |
 | T-010 | The tick loop | serial | cloud | T-005, T-006, T-007 | todo |
@@ -21,4 +21,4 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-014 | The Unity project | serial | pc | none | review |
 | T-015 | Play the duel in Unity | serial | pc | T-012, T-014 | todo |
 | T-016 | Prove Phase 1 | serial | pc | T-013, T-015 | todo |
-| T-017 | Close a gap in the local test network | parallel | cloud | T-009 | review |
+| T-017 | Close a gap in the local test network | parallel | cloud | T-009 | merged |

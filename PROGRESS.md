@@ -8,8 +8,8 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phase: 1, "Two players, one hit". Michael approved the roadmap and lanes on 22 December 2026.
-- In flight: none. In review: T-006, T-007, T-017, and T-014 (files written, first editor run still to do on the PC)
-- Next up: T-010, once T-006 and T-007 are merged
+- In flight: none. In review: T-006, and T-014 (files written, first editor run still to do on the PC)
+- Next up: T-010, as soon as T-006 is merged
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
 
 ## Set up so far
@@ -22,6 +22,8 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 | Ticket | What it did | Merged |
 |---|---|---|
 | T-001 | Whole-number geometry | 22 Dec |
+| T-007 | The basic attack | 22 Dec |
+| T-017 | Closed a gap in the local test network | 22 Dec |
 | T-008 | Network messages, version 1 | 22 Dec |
 | T-005 | Order handling and rate limit | 22 Dec |
 | T-002 | Random streams and state checksums | 22 Dec |
@@ -39,6 +41,6 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 7 | 1 | 1 | 0 |
+| 9 | 1 | 1 | 0 |
 
 The check failure was the orchestrator pushing a ticket note to main without a passing check. Fixed within ten minutes.

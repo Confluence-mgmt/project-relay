@@ -8,13 +8,13 @@
 
 **Spec:** 05, 12, 37 (data contracts), 38 (shared execution, final interaction defaults), 23 (example record)
 
-**Owns:** `Game/Packages/com.relay.core/Runtime/Sim/World/**`, `Tests/Relay.Sim.Tests/World/**`, `Game/Packages/com.relay.core/Runtime/Sim/Loop/**`, `Tests/Relay.Sim.Tests/Loop/**`
+**Owns:** `Game/Packages/com.relay.core/Runtime/Sim/World/**`, `Tests/Relay.Sim.Tests/World/**`, `Game/Packages/com.relay.core/Runtime/Sim/Loop/**`, `Game/Packages/com.relay.core/Runtime/Sim/Replay/RulesVersion.cs`, `Game/Packages/com.relay.core/Runtime/Sim/Replay/ReplayFile.cs`, `Tests/Relay.Sim.Tests/Loop/**`
 
 **Stays out of:** The stages that fill these in (T-024 to T-027)
 
 **Blocked by:** T-010, T-011
 
-**Good to know:** a dead hero's cast, buffered order and guard must be cleared where the loop closes a tick. New fields go into the mirror test by hand. T19 pins one checksum, which will change here on purpose.
+**Good to know:** bump `RulesVersion.Current`. If `HeroDef` or `Command` gains a number, add it to `ReplayFile` and raise its `FormatVersion`. a dead hero's cast, buffered order and guard must be cleared where the loop closes a tick. New fields go into the mirror test by hand. T19 pins one checksum, which will change here on purpose.
 
 **Done when:**
 1. Heroes gain cooldowns, charges with series recharge, current cast, one buffered order, shields in expiry order, statuses, guard window, damage buff and the tick a brush reveal ends (0 at the start, see RULINGS R14). Every value is in ticks, millimetres or basis points. → `WorldStateTests.Every_field_changes_the_checksum`

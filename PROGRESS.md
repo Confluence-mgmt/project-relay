@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-22T13:09Z | run-20261222T1241 | reviewing T-031 T-037 T-039; T-040 waits for review (#35); T-028 waits for T-031
+Heartbeat: 2026-12-22T13:13Z | run-20261222T1241 | fixing T-037 T-039; reviewing T-028 T-040
 
 # Progress
 

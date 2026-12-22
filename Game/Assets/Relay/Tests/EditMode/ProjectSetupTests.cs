@@ -4,6 +4,7 @@ using System.Linq;
 using NUnit.Framework;
 using Relay.Game.Editor;
 using UnityEditor;
+using UnityEditor.Analytics;
 using UnityEditor.Build;
 using UnityEditor.Compilation;
 using UnityEngine;
@@ -43,6 +44,8 @@ namespace Relay.Game.Tests
             Assert.AreEqual(RelaySetup.NewInputSystemOnly, RelaySetup.ActiveInputHandler());
             Assert.AreEqual(ColorSpace.Linear, PlayerSettings.colorSpace);
             Assert.IsTrue(PlayerSettings.runInBackground);
+            Assert.IsFalse(AnalyticsSettings.enabled);
+            Assert.IsFalse(AnalyticsSettings.initializeOnStartup);
         }
 
         [Test]

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Relay.Sim;
 using UnityEditor;
+using UnityEditor.Analytics;
 using UnityEditor.Build;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -40,6 +41,7 @@ namespace Relay.Game.Editor
             RequirePinnedEditor();
             SetTextFormats();
             SetPlayerSettings();
+            TurnOffAnalytics();
             SetRenderPipeline();
             AddBootScene();
             AssetDatabase.SaveAssets();
@@ -92,6 +94,16 @@ namespace Relay.Game.Editor
             string[] symbols = DevelopmentSymbols();
             if (!symbols.Contains(DevSymbol))
                 PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.Standalone, symbols.Append(DevSymbol).ToArray());
+        }
+
+        /// <summary>
+        /// Unity Analytics stays out of the game. The older hardware statistics switch (submitAnalytics) has no public
+        /// setting in this Unity version, so it is left as Unity has it.
+        /// </summary>
+        private static void TurnOffAnalytics()
+        {
+            AnalyticsSettings.enabled = false;
+            AnalyticsSettings.initializeOnStartup = false;
         }
 
         /// <summary>Unity has no public setting for this, so it is read and written by its stored name.</summary>

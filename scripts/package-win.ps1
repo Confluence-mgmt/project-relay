@@ -30,7 +30,7 @@ try {
     Write-Host "== build with Unity $version"
     $log = Join-Path $artifacts 'package-win.log'
     $code = Invoke-Unity $unity $log @('-quit', '-executeMethod', 'Relay.Game.Editor.WindowsBuild.BuildRelease', '-relayOutput', $exe)
-    $built = (Test-Path -LiteralPath $exe) -and (Select-String -LiteralPath $log -SimpleMatch 'Relay build: OK' -Quiet)
+    $built = (Test-Path -LiteralPath $exe) -and (Test-Log $log 'Relay build: OK')
     if ($code -ne 0 -or -not $built) {
         Write-Host "  FAILED: exit code $code"
         Show-LogProblems $log
@@ -44,7 +44,7 @@ try {
         $playerLog = Join-Path $artifacts 'package-win-player.log'
         if (Test-Path -LiteralPath $playerLog) { Remove-Item -LiteralPath $playerLog }
         $code = Invoke-Program $exe @('-relay-smoke-test', '-logFile', $playerLog, '-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720') 2
-        if ($code -ne 0 -or -not (Select-String -LiteralPath $playerLog -SimpleMatch 'Relay smoke test: OK' -Quiet)) {
+        if ($code -ne 0 -or -not (Test-Log $playerLog 'Relay smoke test: OK')) {
             Write-Host "  FAILED: exit code $code"
             Show-LogProblems $playerLog
             throw 'The game was built but did not start cleanly.'

@@ -87,6 +87,39 @@ function Assert-ProjectClosed {
     catch { throw 'The project is open in Unity. Close Unity, then run this again.' }
 }
 
+# Unity compiles an assembly with only the references its own .asmdef lists. It does not look through them to the next
+# one, but .NET does, so a missing one is easy to overlook until Unity refuses to compile. Finding it here takes a second.
+function Assert-AssemblyReferences {
+    $assemblies = @()
+    foreach ($folder in 'Assets', 'Packages') {
+        foreach ($file in Get-ChildItem -LiteralPath (Join-Path $Project $folder) -Recurse -File -Filter '*.asmdef') {
+            $json = [IO.File]::ReadAllText($file.FullName) | ConvertFrom-Json
+            $assemblies += New-Object PSObject -Property @{ Name = $json.name; References = @($json.references); Folder = $file.DirectoryName }
+        }
+    }
+    # Longest name first, so that Relay.Game.Editor is not taken for Relay.Game.
+    $names = @($assemblies | ForEach-Object { $_.Name } | Sort-Object -Property Length -Descending)
+    $missing = @()
+    foreach ($assembly in $assemblies) {
+        foreach ($file in Get-ChildItem -LiteralPath $assembly.Folder -Recurse -File -Filter '*.cs') {
+            foreach ($using in [regex]::Matches([IO.File]::ReadAllText($file.FullName), '(?m)^\s*using\s+(?:static\s+|\w+\s*=\s*)?([\w.]+)\s*;')) {
+                $space = $using.Groups[1].Value
+                $needed = $names | Where-Object { $space -eq $_ -or $space.StartsWith("$_.") } | Select-Object -First 1
+                if ($space.StartsWith('UnityEngine.Rendering.Universal')) { $needed = 'Unity.RenderPipelines.Universal.Runtime' }
+                if ($needed -and $needed -ne $assembly.Name -and $assembly.References -notcontains $needed) {
+                    $missing += "  $($assembly.Name).asmdef must list $needed ($($file.Name) uses it)"
+                }
+            }
+        }
+    }
+    if ($missing) { throw "Assembly references are missing:`n" + (($missing | Select-Object -Unique) -join "`n") }
+}
+
+# True only if the log exists and has this text. A program can end with exit code 0 and leave no log.
+function Test-Log([string]$Log, [string]$Text) {
+    return (Test-Path -LiteralPath $Log) -and [bool](Select-String -LiteralPath $Log -SimpleMatch $Text -Quiet)
+}
+
 function Format-Argument([string]$Text) {
     if ($Text -match '[\s"]') { return '"' + $Text.Replace('"', '\"') + '"' }
     return $Text
@@ -115,7 +148,7 @@ function Invoke-Unity([string]$Exe, [string]$Log, [string[]]$Arguments) {
 }
 
 function Show-LogProblems([string]$Log) {
-    if (-not (Test-Path -LiteralPath $Log)) { Write-Host "  Unity wrote no log at $Log"; return }
+    if (-not (Test-Path -LiteralPath $Log)) { Write-Host "  No log was written at $Log"; return }
     $problem = 'error CS\d+|Exception:|BuildFailedException|^Error|Aborting batchmode|No valid Unity Editor license|another Unity instance|An error occurred while resolving packages'
     $lines = @(Get-Content -LiteralPath $Log -Encoding UTF8 | Where-Object { $_ -match $problem } | Select-Object -Unique -First 25)
     if ($lines.Count -eq 0) { $lines = @(Get-Content -LiteralPath $Log -Encoding UTF8 -Tail 25) }
@@ -157,6 +190,7 @@ try {
     $version = Get-PinnedVersion
     $unity = Find-Editor $version $Editor
     Assert-ProjectClosed
+    Assert-AssemblyReferences
     $out = Join-Path $Root 'artifacts\unity'
     [void](New-Item -ItemType Directory -Force -Path $out)
     Write-Host "Unity $version at $unity"
@@ -164,7 +198,7 @@ try {
     Write-Host '== setup (the first time this imports everything, so give it a while)'
     $log = Join-Path $out 'setup.log'
     $code = Invoke-Unity $unity $log @('-quit', '-executeMethod', 'Relay.Game.Editor.RelaySetup.Run')
-    if ($code -ne 0 -or -not (Select-String -LiteralPath $log -SimpleMatch 'Relay setup: OK' -Quiet)) {
+    if ($code -ne 0 -or -not (Test-Log $log 'Relay setup: OK')) {
         Write-Host "  FAILED: exit code $code"
         Show-LogProblems $log
         throw 'Setup did not finish, so the tests were not run.'

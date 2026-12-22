@@ -196,10 +196,18 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.Equal(At(0, 4_180), match.Until(57).Hero.Position);
             Assert.Equal(At(0, 4_363), match.Until(58).Hero.Position);
 
-            // Out of what a slow leaves: 40% of 50%.
-            var both = new PracticeMatch(slowed, Tough);
-            both.Hero.Statuses = new[] { new Status(StatusKind.Slow, 4, 9_000, 999) };
-            Assert.Equal(At(0, 1_100), both.At(0, Verb.Move, 0, 20_000).At(0, Verb.CastQ, 1_000).Until(30).Hero.Position);
+            // It is a cap (SPEC section 38). A slow that leaves more than these 40% changes nothing, and one that leaves less than the cap counts.
+            Assert.Equal(At(0, 2_200), Slowed(slowed, 9_000).Hero.Position);
+            var faster = new HeroDef(j.MaxHp, j.SpeedMmPerSec, j.RadiusMm, j.Basic, q: new AbilityDef(100, 57, strikes: strikes, walkingBp: 8_000));
+            Assert.Equal(At(0, 4_400), Slowed(faster, 1_000).Hero.Position);
+            Assert.Equal(At(0, 3_850), Slowed(faster, 3_000).Hero.Position);
+
+            static PracticeMatch Slowed(HeroDef hero, int bp)
+            {
+                var match = new PracticeMatch(hero, Tough);
+                match.Hero.Statuses = new[] { new Status(StatusKind.Slow, 4, bp, 999) };
+                return match.At(0, Verb.Move, 0, 20_000).At(0, Verb.CastQ, 1_000).Until(30);
+            }
 
             Assert.Equal(new[] { 10_000, 0, 0, 0 }, Enum.GetValues<AbilitySlot>().Select(s => JinwooKit.Hero.Ability(s)!.WalkingBp));
         }

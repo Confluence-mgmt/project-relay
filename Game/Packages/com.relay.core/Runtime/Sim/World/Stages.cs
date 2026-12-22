@@ -37,7 +37,8 @@ namespace Relay.Sim
     // Who may write the fields for abilities. "Loop" is Expire and the close.
     //
     //   Abilities            StartCasts
-    //   Cast                 StartCasts, ResolveHits (only DashStopped, by a push), MoveDashes (only DashStopped, at a wall), loop
+    //   Cast                 StartCasts, ResolveHits (only DashStopped, by a push), MoveDashes (only DashStopped, at a wall
+    //                        or an enemy hero), loop
     //   BufferedCast         StartCasts, loop
     //   Guard                StartCasts opens it, ResolveHits uses it up, loop
     //   DamageBuff           ResolveHits, loop
@@ -161,7 +162,10 @@ namespace Relay.Sim
         /// Moves each living hero by <see cref="DashDef.StepOn"/> for its cast, unless DashStopped is set.
         /// <see cref="ITerrain.StopOf"/> says how far it gets. When that is not the whole step, DashStopped is set: the dash is over,
         /// even if someone pushes the hero clear of the wall. Overlaps with other heroes are left for Move, which comes next.
-        /// <para>May change: Position, Cast (only DashStopped).</para>
+        /// <para>A dash with a <see cref="DashDef.Hit"/> also ends where it touches the first living enemy hero in front of it. That adds one
+        /// hit, at the moment of the touch, and a CastReleased event. All dashes of the tick are worked out at once, so two who charge each
+        /// other both hit. Everybody else stands where the tick found him.</para>
+        /// <para>May change: Position, Cast (only DashStopped), <see cref="TickData.Hits"/>, <see cref="TickData.Events"/> (CastReleased).</para>
         /// </summary>
         void MoveDashes(WorldState world, TickData tick);
 
@@ -309,6 +313,8 @@ namespace Relay.Sim
         /// angle, the guard is used up, the damage becomes a DamageBuff if a hero dealt it (it replaces an old one, and less than one step
         /// gives none), there is a Blocked event, and nothing else of the hit happens. Otherwise shields take it in list order, then HP.
         /// Then, if the target lives: the execute, and if it still lives the status and the push.</para>
+        /// <para>While the target's cast is in the <see cref="BraceDef"/> of its guard, any hit from its front does less, also one that no
+        /// guard stops.</para>
         /// <para>A status with the same kind, source and amount as one the target has only moves its end, never earlier.
         /// Any other is added. A push moves the target up to <see cref="ITerrain.StopOf"/> and sets DashStopped if its Cast moves it on this tick (ruling R21).</para>
         /// <para>Minions, structures and camps take their hits by their own rules: <see cref="MinionState.Hit"/>, <see cref="StructureState.Hit"/>

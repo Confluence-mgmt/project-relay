@@ -37,7 +37,7 @@ namespace Relay.Sim
             Guard = guard;
             UnlockTick = unlockTick;
             WalkingBp = walkingBp;
-            bool isInstant = !strikes.HasValue && !dash.HasValue && !shot.HasValue;
+            bool isInstant = !strikes.HasValue && !dash.HasValue && !shot.HasValue && guard?.Brace == null;
             if (!isInstant && LastEffectTick >= controlTick)
                 throw new ArgumentException("Everything must be out before control returns.", nameof(controlTick));
         }
@@ -74,15 +74,16 @@ namespace Relay.Sim
         public int UnlockTick { get; }
 
         /// <summary>
-        /// How fast the hero may walk before <see cref="ControlTick"/>, as a share of the speed it would have without the cast, slows
-        /// included. 0: the cast holds it. 10,000: it walks as always. It keeps looking along its aim (ruling R33).
+        /// The fastest the hero may walk before <see cref="ControlTick"/>, as a share of its own speed. A slow that leaves it less still
+        /// counts, but the two never add up (SPEC section 38: a cap). 0: the cast holds it. 10,000: it walks as always. It keeps looking
+        /// along its aim (ruling R33).
         /// </summary>
         public int WalkingBp { get; }
 
         /// <summary>The last tick on which this does something. After it only recovery is left, and a stun has nothing to cancel.</summary>
         public int LastEffectTick => Math.Max(
             Math.Max(Strikes?.LastTick ?? 0, Finisher?.LastTick ?? 0),
-            Math.Max(Dash?.LastTick ?? 0, Shot?.ReleaseTick ?? 0));
+            Math.Max(Math.Max(Dash?.LastTick ?? 0, Shot?.ReleaseTick ?? 0), Guard?.LastBraceTick ?? 0));
 
         internal void WriteTo(StateHasher hasher)
         {
@@ -103,12 +104,32 @@ namespace Relay.Sim
             hasher.Add(UnlockTick);
             hasher.Add(WalkingBp);
         }
+
+        internal static void CheckStatus(HitStatus? status, string name)
+        {
+            if (!(status is HitStatus s)) return;
+            if (s.Kind < StatusKind.Slow || s.Kind > StatusKind.Stun || s.AmountBp < 0 || s.AmountBp > DamageFormula.FullBp || s.Ticks <= 0)
+                throw new ArgumentOutOfRangeException(name);
+        }
+
+        internal static void Write(StateHasher hasher, HitStatus? status)
+        {
+            hasher.Add(status.HasValue);
+            if (!(status is HitStatus s)) return;
+            hasher.Add((int)s.Kind);
+            hasher.Add(s.AmountBp);
+            hasher.Add(s.Ticks);
+        }
     }
 
     /// <summary>One or more equal hits in a cone in front of the hero, each on everyone who is in it at that moment.</summary>
     public readonly struct StrikeDef
     {
-        public StrikeDef(int firstTick, int count, int everyTicks, int damage, int rangeMm, int halfAngleDegrees)
+        /// <summary>Ten times. More would be a mistake, and could overflow the damage formula.</summary>
+        public const int MostCampBp = 100_000;
+
+        public StrikeDef(int firstTick, int count, int everyTicks, int damage, int rangeMm, int halfAngleDegrees,
+            HitStatus? status = null, int campBp = DamageFormula.FullBp)
         {
             if (firstTick < 0) throw new ArgumentOutOfRangeException(nameof(firstTick));
             if (count <= 0) throw new ArgumentOutOfRangeException(nameof(count));
@@ -116,12 +137,16 @@ namespace Relay.Sim
             if (damage <= 0) throw new ArgumentOutOfRangeException(nameof(damage));
             if (rangeMm <= 0) throw new ArgumentOutOfRangeException(nameof(rangeMm));
             if (halfAngleDegrees < 1 || halfAngleDegrees > 180) throw new ArgumentOutOfRangeException(nameof(halfAngleDegrees));
+            AbilityDef.CheckStatus(status, nameof(status));
+            if (campBp <= 0 || campBp > MostCampBp) throw new ArgumentOutOfRangeException(nameof(campBp));
             FirstTick = firstTick;
             Count = count;
             EveryTicks = everyTicks;
             Damage = damage;
             RangeMm = rangeMm;
             HalfAngleDegrees = halfAngleDegrees;
+            Status = status;
+            CampBp = campBp;
         }
 
         public int FirstTick { get; }
@@ -139,6 +164,12 @@ namespace Relay.Sim
         /// <summary>To either side of the aim, as <see cref="Angles.WithinHalfAngle"/> takes it. An 80 degree cone has 40.</summary>
         public int HalfAngleDegrees { get; }
 
+        /// <summary>What each hit also does to a hero who does not block it. Null for nothing. Units have no statuses.</summary>
+        public HitStatus? Status { get; }
+
+        /// <summary>The share of <see cref="Damage"/> that camps take (SPEC section 09, ruling R59). 14,000 is 1.4 times.</summary>
+        public int CampBp { get; }
+
         internal int LastTick => FirstTick + (Count - 1) * EveryTicks;
 
         /// <summary>True when one of the hits lands on this tick of the cast.</summary>
@@ -153,13 +184,15 @@ namespace Relay.Sim
             hasher.Add(Damage);
             hasher.Add(RangeMm);
             hasher.Add(HalfAngleDegrees);
+            AbilityDef.Write(hasher, Status);
+            hasher.Add(CampBp);
         }
     }
 
     /// <summary>The hero moves along the aim at an even pace.</summary>
     public readonly struct DashDef
     {
-        public DashDef(int firstTick, int ticks, int distanceMm)
+        public DashDef(int firstTick, int ticks, int distanceMm, DashHitDef? hit = null)
         {
             if (firstTick < 0) throw new ArgumentOutOfRangeException(nameof(firstTick));
             if (ticks <= 0) throw new ArgumentOutOfRangeException(nameof(ticks));
@@ -167,6 +200,7 @@ namespace Relay.Sim
             FirstTick = firstTick;
             Ticks = ticks;
             DistanceMm = distanceMm;
+            Hit = hit;
         }
 
         public int FirstTick { get; }
@@ -176,6 +210,12 @@ namespace Relay.Sim
 
         /// <summary>The whole way.</summary>
         public int DistanceMm { get; }
+
+        /// <summary>
+        /// With it the dash ends at the first enemy hero it runs into, and this is what happens to him. Allies, minions and camps do not
+        /// stop it. Null: it ends at nobody and hurts nobody.
+        /// </summary>
+        public DashHitDef? Hit { get; }
 
         internal int LastTick => FirstTick + Ticks - 1;
 
@@ -200,6 +240,31 @@ namespace Relay.Sim
             hasher.Add(FirstTick);
             hasher.Add(Ticks);
             hasher.Add(DistanceMm);
+            hasher.Add(Hit.HasValue);
+            Hit?.WriteTo(hasher);
+        }
+    }
+
+    /// <summary>What a dash does to the enemy hero who ends it. One hit, which a guard can block.</summary>
+    public readonly struct DashHitDef
+    {
+        public DashHitDef(int damage, HitStatus? status = null)
+        {
+            if (damage <= 0) throw new ArgumentOutOfRangeException(nameof(damage));
+            AbilityDef.CheckStatus(status, nameof(status));
+            Damage = damage;
+            Status = status;
+        }
+
+        public int Damage { get; }
+
+        /// <summary>Null for nothing.</summary>
+        public HitStatus? Status { get; }
+
+        internal void WriteTo(StateHasher hasher)
+        {
+            hasher.Add(Damage);
+            AbilityDef.Write(hasher, Status);
         }
     }
 
@@ -252,10 +317,14 @@ namespace Relay.Sim
         }
     }
 
-    /// <summary>A short time in which one hit from the front is blocked and turned into bonus damage.</summary>
+    /// <summary>
+    /// A short time in which one hit from the front is blocked. It can give bonus damage for that, and it can go on as a <see cref="BraceDef"/>.
+    /// </summary>
     public readonly struct GuardDef
     {
-        public GuardDef(int windowTicks, int halfAngleDegrees, int damagePerStep, int bonusBpPerStep, int maxBonusBp, int buffTicks)
+        /// <summary>Without the numbers of the bonus there is none.</summary>
+        public GuardDef(int windowTicks, int halfAngleDegrees, int damagePerStep = 1, int bonusBpPerStep = 0, int maxBonusBp = 0, int buffTicks = 1,
+            BraceDef? brace = null)
         {
             if (windowTicks <= 0) throw new ArgumentOutOfRangeException(nameof(windowTicks));
             if (halfAngleDegrees < 1 || halfAngleDegrees > 180) throw new ArgumentOutOfRangeException(nameof(halfAngleDegrees));
@@ -269,6 +338,7 @@ namespace Relay.Sim
             BonusBpPerStep = bonusBpPerStep;
             MaxBonusBp = maxBonusBp;
             BuffTicks = buffTicks;
+            Brace = brace;
         }
 
         /// <summary>6 on tick 100 blocks on ticks 100 to 105.</summary>
@@ -286,6 +356,17 @@ namespace Relay.Sim
         /// <summary>How long the bonus lasts, counted from the tick of the block.</summary>
         public int BuffTicks { get; }
 
+        /// <summary>
+        /// What follows on the window, whether something was blocked or not. It belongs to the cast, so the ability holds its hero at least as
+        /// long, and a stun ends it. Null for none.
+        /// </summary>
+        public BraceDef? Brace { get; }
+
+        internal int LastBraceTick => Brace is BraceDef brace ? WindowTicks + brace.Ticks - 1 : 0;
+
+        /// <summary>True when the brace is up on this tick of the cast.</summary>
+        public bool BracesOn(int castTick) => Brace.HasValue && castTick >= WindowTicks && castTick <= LastBraceTick;
+
         internal void WriteTo(StateHasher hasher)
         {
             hasher.Add(WindowTicks);
@@ -294,6 +375,32 @@ namespace Relay.Sim
             hasher.Add(BonusBpPerStep);
             hasher.Add(MaxBonusBp);
             hasher.Add(BuffTicks);
+            hasher.Add(Brace.HasValue);
+            Brace?.WriteTo(hasher);
+        }
+    }
+
+    /// <summary>Less damage from the front for a while. The front is that of the guard before it: the same aim and angle.</summary>
+    public readonly struct BraceDef
+    {
+        public BraceDef(int ticks, int takenBp)
+        {
+            if (ticks <= 0) throw new ArgumentOutOfRangeException(nameof(ticks));
+            if (takenBp < 0 || takenBp > DamageFormula.FullBp) throw new ArgumentOutOfRangeException(nameof(takenBp));
+            Ticks = ticks;
+            TakenBp = takenBp;
+        }
+
+        /// <summary>24 after a window of 6 means the ticks 6 to 29 of the cast.</summary>
+        public int Ticks { get; }
+
+        /// <summary>The share of the damage that comes through: 6,500 is 35% less.</summary>
+        public int TakenBp { get; }
+
+        internal void WriteTo(StateHasher hasher)
+        {
+            hasher.Add(Ticks);
+            hasher.Add(TakenBp);
         }
     }
 }

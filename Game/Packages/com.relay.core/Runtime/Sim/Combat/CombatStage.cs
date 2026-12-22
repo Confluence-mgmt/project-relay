@@ -96,8 +96,7 @@ namespace Relay.Sim
 
         private static void Resolve(WorldState world, TickData tick, in PendingHit hit, HeroState target)
         {
-            // Nothing lowers the damage a hero takes yet, so the second multiplier is 100%.
-            int damage = DamageOn(UnitKind.Hero, hit);
+            int damage = DamageOn(UnitKind.Hero, hit, Braces.TakenBp(target, hit.ToSource, world.Tick));
             if (hit.CanBeBlocked && TryBlock(world, target, hit, damage))
             {
                 tick.AddEvent(world, SimEventKind.Blocked, hit.CastId, hit.SourceId, hit.TargetId, damage);
@@ -177,7 +176,7 @@ namespace Relay.Sim
             int index = hit.TargetId - EntityIds.FirstCamp;
             if (index >= world.Camps.Length || !world.Camps[index].IsAlive || !EntityIds.IsHero(hit.SourceId)) return;
             ref Camp target = ref world.Camps[index];
-            int damage = DamageOn(UnitKind.Camp, hit), hp = target.State.Hp;
+            int damage = DamageOn(UnitKind.Camp, hit, hit.CampBp), hp = target.State.Hp;
             bool wasCalm = target.State.Mode == CampMode.Calm;
             target.State = target.State.Hit(world.Tick, hit.SourceId, damage, (blueSees & 1 << index) != 0, (redSees & 1 << index) != 0).Next;
             AddDamage(world, tick, hit, Math.Min(damage, hp), !target.State.IsHere);
@@ -204,10 +203,10 @@ namespace Relay.Sim
         }
 
         /// <summary>The bonus of the attacker's rank is added to the others before anything is multiplied (SPEC section 08).</summary>
-        private static int DamageOn(UnitKind target, in PendingHit hit)
+        private static int DamageOn(UnitKind target, in PendingHit hit, int targetBp = DamageFormula.FullBp)
         {
             int rankBp = hit.AttackerRank == 0 ? 0 : RankRules.AttackerBp(hit.AttackerRank, 0, target) - DamageFormula.FullBp;
-            return DamageFormula.Compute(hit.BaseDamage, hit.AttackerBp + rankBp, DamageFormula.FullBp);
+            return DamageFormula.Compute(hit.BaseDamage, hit.AttackerBp + rankBp, targetBp);
         }
 
         private static void AddDamage(WorldState world, TickData tick, in PendingHit hit, int taken, bool isLast)

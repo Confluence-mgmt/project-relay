@@ -40,19 +40,13 @@ namespace Relay.Sim
             }
         }
 
-        public void MoveDashes(WorldState world, TickData tick)
-        {
-            foreach (var hero in world.Heroes)
-            {
-                if (!hero.IsAlive || !(hero.Cast is ActiveCast cast) || cast.DashStopped) continue;
-                if (!(DefOf(hero, cast).Dash is DashDef dash)) continue;
-                Vec2 step = dash.StepOn(world.Tick - cast.StartTick, cast.Aim);
-                if (step == default) continue;
-                Vec2 wanted = hero.Position + step;
-                hero.Position = tick.Terrain.StopOf(hero.Position, wanted, hero.Def.RadiusMm);
-                if (hero.Position != wanted) hero.Cast = cast.WithoutDash(); // even if someone pushes the hero clear again
-            }
-        }
+        public void MoveDashes(WorldState world, TickData tick) => Dashes.Move(world, tick);
+
+        /// <summary>How far this hero's cast would move it on this tick. Zero when it does not.</summary>
+        internal static Vec2 StepOf(WorldState world, HeroState hero) =>
+            hero.IsAlive && hero.Cast is ActiveCast cast && !cast.DashStopped && DefOf(hero, cast).Dash is DashDef dash
+                ? dash.StepOn(world.Tick - cast.StartTick, cast.Aim)
+                : default;
 
         public void ReleaseCasts(WorldState world, TickData tick)
         {
@@ -183,14 +177,15 @@ namespace Relay.Sim
                 Vec2 toTarget = target.Place - hero.Position;
                 if (!Ranges.InRange(hero.Position, target.Place, strike.RangeMm)) continue;
                 if (!Angles.WithinHalfAngle(cast.Aim, toTarget, strike.HalfAngleDegrees)) continue;
-                tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, target.Id, strike.Damage, hero.AttackerBp, toSource: -toTarget, attackerRank: hero.Rank));
+                tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, target.Id, strike.Damage, hero.AttackerBp, toSource: -toTarget,
+                    status: strike.Status, attackerRank: hero.Rank, campBp: strike.CampBp));
             }
             AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
         }
 
-        private static AbilityDef DefOf(HeroState hero, ActiveCast cast) => hero.Def.Ability(cast.Slot)!;
+        internal static AbilityDef DefOf(HeroState hero, ActiveCast cast) => hero.Def.Ability(cast.Slot)!;
 
-        private static void AddEvent(WorldState world, TickData tick, SimEventKind kind, HeroState hero, int castId, AbilitySlot slot) =>
+        internal static void AddEvent(WorldState world, TickData tick, SimEventKind kind, HeroState hero, int castId, AbilitySlot slot) =>
             tick.AddEvent(world, kind, castId, hero.EntityId, EntityIds.None, (int)slot);
     }
 }

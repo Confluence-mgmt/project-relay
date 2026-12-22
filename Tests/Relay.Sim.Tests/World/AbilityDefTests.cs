@@ -98,20 +98,43 @@ namespace Relay.Sim.Tests.World
             Refused(() => new GuardDef(6, 60, 75, -1, 4_000, 210));
             Refused(() => new GuardDef(6, 60, 75, 1_000, -1, 210));
             Refused(() => new GuardDef(6, 60, 75, 1_000, 4_000, 0));
+
+            // A hit with a status, camps, a dash that hits, and a guard that goes on.
+            var slow = new HitStatus(StatusKind.Slow, 2_500, 36);
+            _ = new StrikeDef(6, 1, 0, 155, 3_200, 55, slow, 14_000);
+            foreach (var bad in new[] { default, new HitStatus((StatusKind)4, 0, 10), new HitStatus(StatusKind.Slow, -1, 10), new HitStatus(StatusKind.Slow, 10_001, 10), new HitStatus(StatusKind.Stun, 0, 0) })
+            {
+                Refused(() => new StrikeDef(6, 1, 0, 155, 3_200, 55, bad));
+                Refused(() => new DashHitDef(100, bad));
+            }
+            Refused(() => new StrikeDef(6, 1, 0, 155, 3_200, 55, campBp: 0));
+            Refused(() => new StrikeDef(6, 1, 0, 155, 3_200, 55, campBp: StrikeDef.MostCampBp + 1));
+            Refused(() => new DashHitDef(0));
+            Refused(() => new BraceDef(0, 6_500));
+            Refused(() => new BraceDef(24, -1));
+            Refused(() => new BraceDef(24, 10_001));
+            // The brace belongs to the cast, so the cast lasts at least as long.
+            var braces = new GuardDef(6, 60, brace: new BraceDef(24, 6_500));
+            _ = new AbilityDef(300, 30, guard: braces);
+            Refused(() => new AbilityDef(300, 29, guard: braces));
+            Refused(() => new AbilityDef(300, 0, guard: braces));
         }
 
         [Fact]
         public void Abilities_survive_the_replay_file()
         {
             // Every number is different, so a mixed-up field cannot hide. The slots differ in which parts they have.
-            var full = new AbilityDef(301, 90, 3, 11, new StrikeDef(5, 4, 9, 55, 2_800, 40), new StrikeDef(48, 2, 7, 200, 3_200, 41),
-                new DashDef(6, 18, 2_000), new ShotDef(27, 302, 2_500, 15_000, 18_000, true, 1_500), new GuardDef(8, 60, 75, 1_000, 4_000, 210), unlockTick: 2_701);
+            var full = new AbilityDef(301, 90, 3, 11, new StrikeDef(5, 4, 9, 55, 2_800, 40, new HitStatus(StatusKind.Slow, 2_501, 36), 14_001),
+                new StrikeDef(48, 2, 7, 200, 3_200, 41, campBp: 5_002),
+                new DashDef(6, 18, 2_000, new DashHitDef(103, new HitStatus(StatusKind.Stun, 4, 15))), new ShotDef(27, 302, 2_500, 15_000, 18_000, true, 1_500),
+                new GuardDef(8, 60, 75, 1_000, 4_000, 210, new BraceDef(24, 6_505)), unlockTick: 2_701);
             var plain = new BasicAttackDef(100, 2_000, 30, 6, 0);
             var heroes = Enumerable.Repeat(TestWorlds.JinwooWithAbilities(), 6).ToArray();
             heroes[1] = new HeroDef(1_000, 5_000, 500, plain, w: full);
             heroes[2] = new HeroDef(1_000, 5_000, 500, plain, q: full, r: full);
             heroes[3] = HeroDef.Jinwoo;
-            heroes[4] = new HeroDef(1_000, 5_000, 500, plain, q: new AbilityDef(302, 91, 2, 12, new StrikeDef(6, 1, 0, 56, 2_900, 42), unlockTick: 2_702, walkingBp: 7_003));
+            heroes[4] = new HeroDef(1_000, 5_000, 500, plain, q: new AbilityDef(302, 91, 2, 12, new StrikeDef(6, 1, 0, 56, 2_900, 42), unlockTick: 2_702, walkingBp: 7_003),
+                e: new AbilityDef(303, 92, dash: new DashDef(1, 2, 3, new DashHitDef(104))));
             var replay = new MatchReplay("r", 1, heroes, 0, Array.Empty<ReplayCommand>(), new[] { 1UL });
 
             Assert.True(MatchReplay.TryRead(replay.ToBytes(), out var read, out var problem) == ReplayReadStatus.Ok, problem);

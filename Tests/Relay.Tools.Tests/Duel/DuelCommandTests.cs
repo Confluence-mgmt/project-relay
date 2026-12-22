@@ -17,7 +17,7 @@ namespace Relay.Tools.Tests
             {
                 var replay = Path.Combine(folder.FullName, "new", "duel.replay");
                 var output = new StringWriter();
-                // Long enough to walk to the middle and land some hits, on any machine: it counts ticks, not time.
+                // Long enough to walk from the fountains to the middle and land some hits, on any machine: it counts ticks, not time.
                 int code = new DuelCommand(output).Run(new[] { "--ticks", "540", "--seed", "10", "--replay", replay });
                 var text = output.ToString();
                 Assert.True(code == 0, text);
@@ -30,6 +30,7 @@ namespace Relay.Tools.Tests
 
                 Assert.Equal(ReplayReadStatus.Ok, ReplayLoader.TryLoad(replay, out var match, out var problem));
                 Assert.Equal("", problem);
+                Assert.Equal(MatchMaps.Crossroads.Name, match!.MapName);
                 Assert.Equal(ReplayOutcome.Match, ReplayVerifier.Verify(match!, RulesVersion.Current, MatchMaps.Crossroads).Outcome);
                 var player = new ReplayPlayer(match!, MatchMaps.Crossroads);
                 while (!player.IsAtEnd) foreach (var e in player.Step().Events) tally.Add(CombatEventMessage.From(e));

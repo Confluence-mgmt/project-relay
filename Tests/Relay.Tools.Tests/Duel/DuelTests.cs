@@ -84,6 +84,44 @@ namespace Relay.Tools.Tests
             Assert.Equal(match.Host.ToReplay().ToBytes(), again.Host.ToReplay().ToBytes());
         }
 
+        /// <summary>From the fountains through the jungle into the pit, where they meet, with walls and forest on the way.</summary>
+        [Theory]
+        [InlineData(3UL)]
+        [InlineData(7UL)]
+        public void A_duel_on_the_real_map(ulong seed)
+        {
+            var match = new BotMatch(new MatchSettings { MatchId = MatchId, Seed = seed, PracticeKit = true }, seed, LinkConditions.Perfect, 0, 3);
+            Assert.Equal(CrossroadsMap.Spawns, match.Host.World.Heroes.Select(h => h.Position));
+            match.Play();
+            match.AssertAllAgree();
+            Assert.Equal(FinishReason.HeroDefeated, match.Host.Result!.Reason);
+            foreach (int seat in new[] { 0, 3 })
+                Assert.All(Enum.GetValues<AbilitySlot>(), slot => Assert.True(match.Host.Tally.Casts(seat, slot) > 0, $"seat {seat} never used {slot}\n{match}"));
+
+            // The server's own record: the two came together, and nobody was ever inside a wall, the forest or a core.
+            var replay = match.Host.ToReplay();
+            Assert.Equal(MatchMaps.Crossroads.Name, replay.MapName);
+            bool[] ground = CrossroadsMap.Ground(FallenGates.None);
+            var player = new ReplayPlayer(replay, MatchMaps.Crossroads);
+            long nearest = long.MaxValue;
+            while (!player.IsAtEnd)
+            {
+                player.Step();
+                var heroes = player.World.Heroes;
+                nearest = Math.Min(nearest, (heroes[0].Position - heroes[3].Position).Length);
+                foreach (var hero in heroes)
+                {
+                    Vec2 at = hero.Position - CrossroadsMap.GridOrigin;
+                    Assert.True(ground[at.Y / NavGrid.CellMm * CrossroadsMap.GridWidth + at.X / NavGrid.CellMm], $"tick {player.World.Tick}: seat {hero.Seat} is in a wall at {hero.Position}");
+                }
+            }
+            Assert.InRange(nearest, 1, 2_800);
+
+            // On open ground the same orders lead elsewhere, so the walls had a part in it.
+            var open = new ReplayPlayer(new MatchReplay(replay.RulesVersion, replay.Seed, replay.HeroDefs, replay.FinalTick, replay.Commands, replay.Checksums));
+            Assert.NotNull(ReplayVerifier.FirstDifference(new ReplayPlayer(replay, MatchMaps.Crossroads), open));
+        }
+
         [Fact]
         public void Bots_dash_in_and_out()
         {
@@ -178,11 +216,11 @@ namespace Relay.Tools.Tests
         public void Every_kind_of_event_gets_through()
         {
             var kinds = new HashSet<SimEventKind>();
-            for (ulong seed = 1; seed <= 4; seed++)
+            for (ulong seed = 1; seed <= 8; seed++)
             {
                 var world = new WorldState(seed, Enumerable.Repeat(JinwooKit.Practice, WorldState.SeatCount).ToArray());
                 var simulation = new Simulation(world, new CommandIntake(), new MovementStage(), new CombatStage(), new Trouble(), new ProjectileStage(), MatchMaps.Crossroads.Map);
-                var settings = new MatchSettings { MatchId = MatchId, StartPlayers = 4, TickLimit = 60 * Simulation.TicksPerSecond };
+                var settings = new MatchSettings { MatchId = MatchId, StartPlayers = 4, TickLimit = 75 * Simulation.TicksPerSecond };
                 var match = new BotMatch(settings, seed, new LinkConditions(delayMs: 40, lossPerThousand: 20), new[] { 0, 3, 1, 4 }, simulation: simulation);
                 match.Play();
                 match.AssertAllAgree(playsBack: false); // a replay knows nothing of the trouble
@@ -193,8 +231,8 @@ namespace Relay.Tools.Tests
 
         /// <summary>80 ms delay, counted both ways a player may mean it: there and back, and one way.</summary>
         [Theory]
-        [InlineData(4UL, 40)]
-        [InlineData(4UL, 80)]
+        [InlineData(3UL, 40)]
+        [InlineData(3UL, 80)]
         [InlineData(5UL, 40)]
         [InlineData(5UL, 80)]
         [InlineData(20UL, 40)]

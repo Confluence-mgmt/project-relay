@@ -17,7 +17,8 @@ namespace Relay.Tools
     {
         private static readonly string[] Roles = { "solo", "jungle", "carry" };
 
-        /// <summary>Two crews of the same strength, who change sides after every match. The same seed always gives the same list.</summary>
+        /// <summary>Two crews of the same strength, who change sides after every match. Every match has a seed of its own: the same one with
+        /// the sides swapped would be the same match again and tell nothing new. The same call always gives the same list.</summary>
         public static IReadOnlyList<MatchRecord> Play(int count, ulong seed, BotSkill skill, BotSkill other)
         {
             MatchMaps.FullCrossroads.Map.MakeAll();
@@ -26,8 +27,7 @@ namespace Relay.Tools
             {
                 var a = new BotCrewSheet("a", skill);
                 var b = new BotCrewSheet("b", other);
-                // Two matches share a seed, once from each side.
-                records[i] = i % 2 == 0 ? WholeMatch.Play(seed + (ulong)(i / 2), a, b) : WholeMatch.Play(seed + (ulong)(i / 2), b, a);
+                records[i] = i % 2 == 0 ? WholeMatch.Play(seed + (ulong)i, a, b) : WholeMatch.Play(seed + (ulong)i, b, a);
             });
             return records;
         }

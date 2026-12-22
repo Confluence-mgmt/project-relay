@@ -160,6 +160,34 @@ namespace Relay.Sim
             return false;
         }
 
+        /// <summary>
+        /// A place a little further from everything solid that a body at this point nearly touches, in a clear line. The point
+        /// itself when nothing is near or there is no room. A body pressed against a corner sees only a few degrees around it,
+        /// and from here it sees the next places to turn on both sides.
+        /// </summary>
+        internal Vec2 StepAway(Vec2 point)
+        {
+            int step = BodyRadiusMm / 25, column = (int)(((long)point.X - Origin.X) / CellMm), row = (int)(((long)point.Y - Origin.Y) / CellMm);
+            long near = BodyRadiusMm + step, x = 0, y = 0;
+            for (int r = Math.Max(row - _reach - 1, 0); r <= Math.Min(row + _reach + 1, Height - 1); r++)
+            {
+                for (int c = Math.Max(column - _reach - 1, 0); c <= Math.Min(column + _reach + 1, Width - 1); c++)
+                {
+                    if (_ground[r * Width + c]) continue;
+                    Vec2 away = point - CenterOf(r * Width + c); // from the nearest place on the square, once both lines are done
+                    long awayX = Math.Sign(away.X) * Math.Max(Math.Abs((long)away.X) - CellMm / 2, 0);
+                    long awayY = Math.Sign(away.Y) * Math.Max(Math.Abs((long)away.Y) - CellMm / 2, 0);
+                    if (awayX * awayX + awayY * awayY >= near * near) continue;
+                    x += awayX;
+                    y += awayY;
+                }
+            }
+            long length = IntMath.Sqrt(x * x + y * y);
+            if (length == 0) return point;
+            Vec2 to = point + new Vec2((int)IntMath.DivRound(x * step, length), (int)IntMath.DivRound(y * step, length));
+            return FitsAlong(point, to) ? to : point;
+        }
+
         /// <summary>True when the moving body gets closer to a solid square than its radius.</summary>
         private bool Overlaps(Vec2 square, Vec2 from, Vec2 to)
         {

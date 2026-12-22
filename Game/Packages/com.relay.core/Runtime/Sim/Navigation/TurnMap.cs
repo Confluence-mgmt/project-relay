@@ -12,6 +12,8 @@ namespace Relay.Sim
     /// <para>So a gap must be about 2% of the radius wider than the body, or no point fits in it and the walk goes another
     /// way. Between cells a body can stand on there is always that much for a radius of 350 (minions) and 500 (heroes).
     /// Check it before using another size, 395 for example does not have it. PathTests.Never_longer_than_the_grid_route does.</para>
+    /// <para>For 350 and 500 no two points are ever in the same place. For another size that must be true as well, or
+    /// equal walks could be settled differently for the two sides.</para>
     /// <para>Two points are joined when the body fits all the way between them and the line only brushes the corner at both
     /// ends. Any other line would not be part of a tight string.</para>
     /// </summary>
@@ -75,7 +77,6 @@ namespace Relay.Sim
 
         public int Count => _points.Length;
         public Vec2 Point(int i) => _points[i];
-        public Vec2 Corner(int i) => _corners[i];
 
         /// <summary>The links of point i are from FirstLink[i] up to FirstLink[i + 1]. These three are for reading only.</summary>
         public int[] FirstLink => _first;

@@ -54,7 +54,8 @@ namespace Relay.Sim
 
         /// <summary>
         /// How much the last search had to look at: points, links, lines and cells. The same on every machine, so a test
-        /// can hold it to a limit when the clock cannot be trusted. Never use it in a rule of the game.
+        /// can hold it to a limit when the clock cannot be trusted. Sorting the waiting points is not in it, and a long line
+        /// counts as much as a short one. Never use it in a rule of the game.
         /// </summary>
         public int LastWork { get; private set; }
 
@@ -94,20 +95,42 @@ namespace Relay.Sim
 
             Vec2 end = _grid.CenterOf(to);
             if (result == PathResult.Goal && _grid.FitsAlong(end, goal)) end = goal;
-            if (stuck)
-            {
-                start = _grid.CenterOf(from);
-                if (start != end) waypoints.Add(start);
-            }
             if (_grid.FitsAlong(start, end))
             {
                 waypoints.Add(end);
                 return result;
             }
+            bool found = false;
+            if (_grid.Fits(start))
+            {
+                Vec2 first = _grid.StepAway(start), last = _grid.StepAway(end);
+                if (first != start) waypoints.Add(first);
+                if (_grid.FitsAlong(first, last))
+                {
+                    found = true;
+                    waypoints.Add(last);
+                }
+                else
+                {
+                    found = _turnWalk.TryFind(side, first, last, waypoints);
+                    LastWork = _turnWalk.Work;
+                }
+                if (!found) waypoints.Clear();
+                else if (last != end) waypoints.Add(end);
+            }
+            if (!found && stuck)
+            {
+                // The one leg that may not be clear: out of whatever the body is stuck in.
+                Vec2 free = _grid.CenterOf(from);
+                int before = LastWork;
+                Find(side, free, end, waypoints);
+                LastWork += before;
+                if (free != end) waypoints.Insert(0, free);
+                return result;
+            }
             // The cells say that there is a way, so there always is one to fall back on.
-            bool found = _turnWalk.TryFind(side, start, end, waypoints);
-            LastWork = _turnWalk.Work;
             if (!found) Smooth(start, end, Search(side, from, to), waypoints);
+            LastWork += TightString.Pull(_grid, start, waypoints);
             return result;
         }
 

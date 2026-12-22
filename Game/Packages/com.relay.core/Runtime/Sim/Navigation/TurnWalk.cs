@@ -140,15 +140,13 @@ namespace Relay.Sim
             return true;
         }
 
-        /// <summary>By direction from here, then the nearer one, then by the direction of its corner.</summary>
+        /// <summary>By direction from here, then the nearer one. No two points are in the same place, see TurnMap.</summary>
         private bool IsEarlier(Vec2 from, int a, int b, int turn)
         {
             Vec2 toA = _turns.Point(a) - from, toB = _turns.Point(b) - from;
             int order = NavGrid.CompareTurn((long)toA.X * turn, toA.Y, (long)toB.X * turn, toB.Y);
             if (order == 0) order = toA.LengthSquared.CompareTo(toB.LengthSquared);
-            if (order != 0) return order < 0;
-            Vec2 cornerA = _turns.Corner(a) - _turns.Point(a), cornerB = _turns.Corner(b) - _turns.Point(b);
-            return NavGrid.CompareTurn((long)cornerA.X * turn, cornerA.Y, (long)cornerB.X * turn, cornerB.Y) < 0;
+            return order < 0;
         }
 
         private ref Node Open(int i, Vec2 start)

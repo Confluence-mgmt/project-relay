@@ -14,6 +14,8 @@
 
 **Blocked by:** T-008, T-009, T-010, T-011
 
+**Good to know:** the host takes `IChannel`s from outside, so Steam can replace the test network later. 140 ms round trip is a 70 ms one-way delay. Both ends must be polled until `Open` before anything is sent. To end cleanly: `Close()`, poll until `Closed`, then `Dispose()`.
+
 **Done when:**
 1. The server ticks 30 times a second, gives each joined client one seat, and refuses a second client on the same seat, a seventh player and a wrong version. → `MatchHostTests.Seats_and_refusals`
 2. The client part keeps the newest snapshot, ignores older ones, and never changes HP by itself. → `ClientStateTests.Only_the_server_changes_hp`

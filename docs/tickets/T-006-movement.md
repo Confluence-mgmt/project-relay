@@ -14,6 +14,8 @@
 
 **Blocked by:** T-004
 
+**Good to know:** `Direction.Offset` returns the unit it is given. Pass thirtieths of a millimetre and carry the remainder. Rounding to whole millimetres every tick drifts on diagonals.
+
 **Done when:**
 1. At 5.5 m/s, 30 ticks along an axis move exactly 5500 mm, and 300 ticks move 55,000. The remainder is part of the checksum. → `MovementTests.One_second_is_exact`
 2. A diagonal is not faster: 30 ticks cover 5500 mm, plus or minus 2 mm. → `MovementTests.Diagonal_speed`

@@ -6,6 +6,7 @@
         "type": "Project"
       }
     },
-    ".NETStandard,Version=v2.1/linux-x64": {}
+    ".NETStandard,Version=v2.1/linux-x64": {},
+    ".NETStandard,Version=v2.1/win-x64": {}
   }
 }

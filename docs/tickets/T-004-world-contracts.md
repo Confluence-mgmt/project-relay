@@ -14,6 +14,8 @@
 
 **Blocked by:** T-001, T-002
 
+**Good to know:** the seed is `ulong`. Every hero needs a real starting facing, because an empty `Direction` points nowhere. Random streams are classes: clone and hash them with their own methods. Call `AddLength` before every list. Positions carry a movement remainder (RULINGS R9).
+
 **Done when:**
 1. `HeroDef` holds HP, speed in mm per second, radius, and a basic attack (damage, range, period, windup, projectile speed, all whole numbers). `Jinwoo` test values: 1200, 5500, 500, and 100 / 2000 / 30 / 6 / 0. → `HeroDefTests.Jinwoo_matches_section_11`
 2. `WorldState` holds the tick, seed and heroes in an array ordered by entity id, with six seats, two teams and the starting spots from section 06. → `WorldStateTests.Six_seats_in_fixed_order`

@@ -7,19 +7,22 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phase: 1, "Two players, one hit". Michael approved the roadmap and lanes on 22 December 2026.
-- In flight: T-001, T-002, T-003
-- Next up: T-009, then T-004 once T-001 and T-002 are merged
+- In flight: T-004. In review: T-009
+- Next up: T-005, T-006, T-007 and T-008 once T-004 is merged
 - An hourly cloud run follows `docs/LOOP.md`.
 
 ## Set up so far
 
 - Public repo, project skeleton, `scripts/check.sh`, GitHub check on pull requests, run lock.
-- No game code yet. Zero of the spec's 44 acceptance cases have been run.
+- The building blocks are going in. Nothing is playable yet. Zero of the spec's 44 acceptance cases have been run.
 
 ## Merged
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-001 | Whole-number geometry | 22 Dec |
+| T-002 | Random streams and state checksums | 22 Dec |
+| T-003 | Safe network reading and writing | 22 Dec |
 
 ## Open
 
@@ -31,4 +34,4 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 0 | 0 | 0 | 0 |
+| 3 | 0 | 0 | 0 |

@@ -1,0 +1,42 @@
+{
+ "jinwoo_q": {
+  "clip": "74970e27e08fa1ba",
+  "file": "d55a0be71df9371d"
+ },
+ "jinwoo_q_back": {
+  "clip": "5f90573d59b8f0e3",
+  "file": "0b12002530ef006d"
+ },
+ "jinwoo_q_forward": {
+  "clip": "c9da3b8f649081da",
+  "file": "55f4675e1ef98266"
+ },
+ "jinwoo_q_left135": {
+  "clip": "0c871020836aa7a0",
+  "file": "b3fa0625e6f1c2a3"
+ },
+ "jinwoo_q_left45": {
+  "clip": "5b0ad7c7d8e3304e",
+  "file": "03b16c186949c975"
+ },
+ "jinwoo_q_left90": {
+  "clip": "f6a3796eeb3218c5",
+  "file": "e990fb75fe5a3362"
+ },
+ "jinwoo_q_right135": {
+  "clip": "38f16e11ca9540d0",
+  "file": "fd49ee94ec7d2b00"
+ },
+ "jinwoo_q_right45": {
+  "clip": "48e272ff6f6dace2",
+  "file": "efe7f2a936c481f1"
+ },
+ "jinwoo_q_right90": {
+  "clip": "f31795426f88a5f8",
+  "file": "9e0a8696edff6d29"
+ },
+ "jinwoo_run": {
+  "clip": "6cf183ae3806c03a",
+  "file": "1b8c09f60cf33ff2"
+ }
+}

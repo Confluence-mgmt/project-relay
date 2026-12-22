@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-22T14:26Z | run-20261222T1241 | reviewing T-041 T-043 T-044
+Heartbeat: 2026-12-22T14:47Z | run-20261222T1241 | T-041 T-043 T-044 merged; preparing T-029 T-042
 
 # Progress
 

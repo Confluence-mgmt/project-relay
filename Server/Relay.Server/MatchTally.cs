@@ -9,8 +9,9 @@ using Relay.Sim;
 namespace Relay.Server
 {
     /// <summary>
-    /// Counts what the combat events say: casts, blocks and damage of each seat. The server and every bot player keep one of
-    /// their own, so that comparing two shows whether both know the same. It decides nothing.
+    /// Counts what the combat events say: casts, blocks and damage of each seat. The server keeps one of the truth and one of
+    /// what it told each team, and every bot player keeps his own, so that comparing two shows whether both know the same.
+    /// It decides nothing.
     /// </summary>
     public sealed class MatchTally
     {
@@ -54,9 +55,19 @@ namespace Relay.Server
         }
 
         /// <summary>
-        /// What the server and each player print at the end of a match. The duel passes when all these lines are the same.
+        /// What the server prints at the end of a match, about all of it.
         /// </summary>
         public string FinalLine(int tick, IEnumerable<int> hp, FinishMessage result) =>
             string.Create(CultureInfo.InvariantCulture, $"final tick {tick} hp {string.Join(',', hp)} {this} {result.Outcome} {result.Reason}");
+
+        /// <summary>
+        /// The same as far as one player knows it, with "-" for the HP of a hero he does not see. The duel passes when each player
+        /// prints what <see cref="MatchHost.FinalLineOf"/> says about his team.
+        /// </summary>
+        public string FinalLine(SnapshotMessage last, FinishMessage result)
+        {
+            var hp = Enumerable.Range(1, WorldState.SeatCount).Select(id => last.Find(id)?.Hp.ToString(CultureInfo.InvariantCulture) ?? "-");
+            return string.Create(CultureInfo.InvariantCulture, $"final tick {last.Tick} hp {string.Join(',', hp)} {this} {result.Outcome} {result.Reason}");
+        }
     }
 }

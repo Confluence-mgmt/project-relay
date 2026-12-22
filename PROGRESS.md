@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-22T16:14Z | run-20261222T1508-chat | building T-045 T-046 T-047 T-048; reviewing T-029 T-042
+Heartbeat: 2026-12-22T17:19Z | run-20261222T1508-chat | building T-048 T-057; reviewing T-029 T-045 T-046 T-055 T-050
 
 # Progress
 
@@ -7,9 +7,9 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 
 ## Now
 
-- Phases: 1, "Two players, one hit", and the early parts of 2, "Jinwoo duel". Every phase is approved.
-- In flight: T-045, T-046 (both on top of T-042), T-047 (asset hunt), T-048 (animation workshop). In review: T-029, T-042
-- Next up: T-048 (animation workshop) as soon as a builder slot is free. T-030 after T-029
+- Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
+- Look A chosen by Michael (R40). In flight: T-048 (animation workshop), T-057 (free characters, R48). In review: T-029, T-045, T-046, T-055, T-050, merge in this order. No new code ticket until some merge
+- Next up: T-030 and T-049 after T-029. T-051 to T-054 and T-056 side by side after T-050
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
 
@@ -31,6 +31,8 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-047 | The best art we can borrow, Look A chosen | 22 Dec |
+| T-042 | Shots that follow their target | 22 Dec |
 | T-015 | Play the duel in Unity | 22 Dec |
 | T-044 | What a test bot decides | 22 Dec |
 | T-043 | Skill choices as rules | 22 Dec |
@@ -53,6 +55,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 40 | 1 | 8 | 0 |
+| 42 | 1 | 9 | 0 |
 
 The check failure was the orchestrator pushing a ticket note to main without a passing check. Fixed within ten minutes.

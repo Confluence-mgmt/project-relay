@@ -4,7 +4,9 @@ namespace Relay.Protocol
 {
     /// <summary>
     /// Something that happened in the fight, for pictures and sound. Same fields as <see cref="SimEvent"/>,
-    /// which only the simulation can make. A client never changes HP because of it: HP comes from snapshots.
+    /// which only the simulation can make. A player is told only of what he may know: the server leaves out or blanks the ids
+    /// of those he does not see, and gives events and casts numbers of their own, because a gap in the numbers of the match
+    /// would tell him that somebody he does not see did something. A client never changes HP because of it: HP comes from snapshots.
     /// </summary>
     public sealed class CombatEventMessage : Message
     {
@@ -25,15 +27,16 @@ namespace Relay.Protocol
         /// <summary>The tick on which it happened.</summary>
         public int Tick { get; }
 
-        /// <summary>Counts up through the whole match from 1 and never repeats. The receiver uses it to ignore copies.</summary>
+        /// <summary>Counts up from 1 without a gap through all that this team was told, and never repeats. The receiver uses it to ignore copies.</summary>
         public int Number { get; }
 
-        /// <summary>The same for every event of one attack or cast.</summary>
+        /// <summary>The same for every event of one attack or cast. When the source is not seen it is a new one, that belongs to no cast seen before.</summary>
         public int CastId { get; }
 
+        /// <summary><see cref="EntityIds.None"/> when something is done to the target by someone the player does not see.</summary>
         public int SourceId { get; }
 
-        /// <summary><see cref="EntityIds.None"/> for the three cast kinds, which are about the source alone.</summary>
+        /// <summary><see cref="EntityIds.None"/> for the three cast kinds, which are about the source alone, and for an attack on someone the player does not see.</summary>
         public int TargetId { get; }
 
         public SimEventKind Kind { get; }
@@ -43,6 +46,7 @@ namespace Relay.Protocol
 
         public SimEventFlags Flags { get; }
 
+        /// <summary>The whole truth, for the server's own books. Not for a player.</summary>
         public static CombatEventMessage From(SimEvent e) =>
             new CombatEventMessage(e.Tick, e.Number, e.CastId, e.SourceId, e.TargetId, e.Kind, e.Amount, e.Flags);
 
@@ -50,11 +54,14 @@ namespace Relay.Protocol
         {
             if (Kind < SimEventKind.AttackStarted || Kind > SimEventKind.Executed) return MessageRefusal.UnknownEnum;
             if ((Flags & ~SimEventFlags.Lethal) != 0) return MessageRefusal.UnknownEnum;
-            if (Tick < 0 || Number < 1 || CastId < 1 || !WireLimits.IsEntity(SourceId) || !WireLimits.IsEntityOrNone(TargetId)) return MessageRefusal.OutOfRange;
+            if (Tick < 0 || Number < 1 || CastId < 1 || !WireLimits.IsEntityOrNone(SourceId) || !WireLimits.IsEntityOrNone(TargetId)) return MessageRefusal.OutOfRange;
 
             bool isCast = Kind == SimEventKind.CastStarted || Kind == SimEventKind.CastReleased || Kind == SimEventKind.CastCancelled;
             if (isCast && TargetId != EntityIds.None) return MessageRefusal.Contradiction;
-            if (!isCast && TargetId == EntityIds.None) return MessageRefusal.OutOfRange;
+            // What somebody does always has a source, and what is done to somebody always has a target.
+            bool isAttack = Kind == SimEventKind.AttackStarted || Kind == SimEventKind.AttackCancelled;
+            if (!isCast && !isAttack && TargetId == EntityIds.None) return MessageRefusal.OutOfRange;
+            if ((isCast || isAttack || Kind == SimEventKind.Miss) && SourceId == EntityIds.None) return MessageRefusal.OutOfRange;
 
             // Damage may be lethal, an execute always is, and nothing else can kill.
             bool isLethal = Flags == SimEventFlags.Lethal;

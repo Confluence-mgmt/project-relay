@@ -62,6 +62,44 @@ namespace Relay.Client.Tests
             Assert.Equal(state.Recent.Select(s => s.Tick).Order(), state.Recent.Select(s => s.Tick));
         }
 
+        private static int? AckOf(ClientState state) => state.TryTakeAck(out var ack) ? ack!.Tick : null;
+
+        [Fact]
+        public void A_delta_needs_what_it_builds_on()
+        {
+            var state = new ClientState(MatchId);
+            var first = Snapshots.At(10, hp: 900);
+            Assert.True(state.Apply(first));
+            Assert.Equal(10, AckOf(state));
+            Assert.Null(AckOf(state));
+
+            Assert.True(state.Apply(Snapshots.At(12, hp: 800, x: 5).DeltaFrom(first)));
+            Assert.True(state.Newest!.IsFull);
+            Assert.Equal((12, 6, 800, 5), (state.Newest.Tick, state.Newest.Heroes.Count, state.Newest.Heroes[3].Hp, state.Newest.Heroes[3].Position.X));
+            Assert.Null(AckOf(state));
+
+            // It builds on one that never came. Nothing changes, and the client asks.
+            var lost = Snapshots.At(14, hp: 700);
+            Assert.False(state.Apply(Snapshots.At(16, hp: 600).DeltaFrom(lost)));
+            Assert.Equal(12, state.Newest.Tick);
+            Assert.Equal(SnapshotAckMessage.NeedsFull, AckOf(state));
+
+            // It comes late after all. Too old to show, good enough to build on.
+            Assert.True(state.Apply(Snapshots.At(18, hp: 500).DeltaFrom(first)));
+            Assert.Null(AckOf(state));
+            Assert.False(state.Apply(lost));
+            Assert.Equal(14, AckOf(state));
+            // The server still builds on the old one, so it has not heard.
+            Assert.True(state.Apply(Snapshots.At(20, hp: 400).DeltaFrom(first)));
+            Assert.Equal(14, AckOf(state));
+            Assert.True(state.Apply(Snapshots.At(22, hp: 300).DeltaFrom(lost)));
+            Assert.Null(AckOf(state));
+            // One that was overtaken is dropped, and is no reason to ask for anything.
+            Assert.False(state.Apply(Snapshots.At(21, hp: 1).DeltaFrom(first)));
+            Assert.Null(AckOf(state));
+            Assert.Equal(300, state.Newest.Heroes[3].Hp);
+        }
+
         [Fact]
         public void Only_the_first_result_of_this_match_counts()
         {

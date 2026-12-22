@@ -20,6 +20,6 @@
 1. For gold, death time, comebacks, jungle and boss: what League and Dota do today, why their developers say they do it, with sources, and what it did when they changed it.
 2. Next to each: what we have, what it will do to a 15 minute match, shown with numbers from our own simulation where it can already play it.
 3. A decision for each: borrow, change or create. At least one idea for the jungle and one for the boss that is ours and fits "perfect block" and "seals".
-4. The new numbers and rules as a table that a builder can follow, and the list of tickets it needs, with which tests change.
+4. In `docs/design/PACE.md`: the new numbers and rules as a table that a builder can follow, and the list of tickets it needs, with which tests change.
 
 **Must-hold:** none

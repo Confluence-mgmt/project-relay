@@ -20,7 +20,7 @@
 1. For all six heroes: the archetypes, the trees that follow, what each gives and what each takes, in one line a player would say.
 2. How League, Dota, Heroes of the Storm (talents) and others make such choices real and not obvious, with sources and their mistakes.
 3. Numbers for each tree and upgrade, checked in duels in our simulation where the hero exists, so that no tree is always right.
-4. A page Michael can read in two minutes and say yes or change, before anything is built.
+4. `docs/design/TREES.md` starts with a page Michael can read in two minutes and say yes or change, before anything is built.
 5. The tickets that follow, and what of T-043 (skill choices as rules) has to change for a third tree.
 
 **Must-hold:** none

@@ -4,7 +4,7 @@
 
 | # | Question | Why it matters | My suggestion |
 |---|---|---|---|
-| 1 | Clone the repo to `C:\Users\micha\dev\project-relay` and connect that folder in Claude | T-014 to T-016 need it | Tonight |
+| 1 | Connect the folder `C:\ProjectRelay` in Claude (not one inside OneDrive) | T-014 to T-016 need it | Tonight |
 
 ## Decided while you were away
 

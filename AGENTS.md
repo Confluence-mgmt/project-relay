@@ -40,6 +40,22 @@ Start with these three. Add a role only when the numbers from a speed check show
 6. Plan the merge order. Only the next ticket in line takes the latest main.
 7. After every merge, update `PROGRESS.md`. Then go to step 1.
 
+## Keeping the loop alive
+
+Michael's standing rules, 22 December 2026. Something should always be working: a builder, a reviewer or a merge.
+
+1. Never end a turn while a ticket is free or a worker is running.
+2. Workers run in the background. While all are busy, wait inside the turn for the next result.
+3. No time cap on a run.
+4. Stop only when every ticket is merged, every remaining ticket waits on Michael, at a one-way door, or at the
+   usage limit.
+5. Before any stop, write the reason and the time in `PROGRESS.md`, and set a 10-minute wake-up back into the same
+   session if there is a tool for it.
+6. Update the heartbeat line in `PROGRESS.md` at least every 15 minutes (`scripts/heartbeat.sh`). A backstop run takes
+   over only when the heartbeat is over 20 minutes old.
+
+Check-ins come back into the same chat. Never use a scheduled task that opens a new chat for this.
+
 ## Here mode and away mode
 
 The first line of `PROGRESS.md` says which one is on.

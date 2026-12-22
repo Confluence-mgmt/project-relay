@@ -120,6 +120,21 @@ No picture was made in Unity yet.
   rebuild of the game file takes about two minutes. The next five heroes have not been measured.
 - **Our advice:** keep this road for all six in the game. Spend on close-ups later, and only for the hero pictures.
 
+## For whoever animates him (T-078)
+
+- **Files:** `hero.fbx` with `colour`, `normal`, `mask` (red metal, green roughness, blue glow) and `hair` (with see-through edges). They are
+  not in the repo. The scripts rebuild them in about two minutes.
+- **Skeleton:** 43 bones, metres, z up in Blender, facing -y, arms half down as rest pose (not a T-pose). `root`, `pelvis`,
+  `spine_01` to `spine_03`, `neck_01`, `Head`, then for `_l` and `_r`: `clavicle`, `upperarm`, `lowerarm`, `hand`, `thigh`, `calf`, `foot`, `ball`.
+  The same names as `Tools/animation`, so `anim.py body` reads it. Set `mesh = "hero"`, `also = ["hair"]`, `costume = false`.
+- **Bones without skin:** `middle_01_l`, `middle_01_r` at the knuckles, the point that hits. `chest` and `fx_origin` for effects. No fingers and no
+  jaw: the fists are always closed and the face does not move.
+- **Cloth bones:** `sash_a1-3` (front tail), `sash_b1-3` (back tail), `skirt_fl`, `fr`, `sl`, `sr`, `b`, each 1 and 2. They must move or the legs
+  cut through. Rule that works: front panels take 85% of the thigh's turn, side panels 60% (`CLOTH` in `factory/show.py`).
+- **Bend tests:** idle, last punch of Q, high kick, crossed guard, arms overhead, deep lunge, run. No tears at shoulder, elbow, hip or knee.
+- **Watch out:** the gauntlets are huge. In a crossed guard they pass through each other and hide his face, so keep the wrists a hand's width apart
+  and lower. With arms overhead the back fins come close to the head. From above the lead fist must stay outside the hair to be seen.
+
 ## What to install on Michael's PC
 
 Nothing is installed now. Windows, RTX 4070 Ti, 12 GB. The scripts use a graphics card when Blender finds one and else the

@@ -138,7 +138,9 @@ for b in sk.names:
     if tip is None: d = sk.head[b] - sk.head[sk.parent[b]]; tip = sk.head[b] + d / np.linalg.norm(d) * (.18 if b == "Head" else .10)
     e.tail = Vector(tip)
     if sk.parent[b]: e.parent = a.edit_bones[sk.parent[b]]
-for n_, b, off in (("chest", "spine_03", (0, -.12, .10)), ("fx_origin", "pelvis", (0, 0, 0))): e = a.edit_bones.new(n_); e.head = Vector(sk.head[b]) + Vector(off); e.tail = e.head + Vector((0, -.05, 0)); e.parent = a.edit_bones[b]
+extra = [("root", None, np.zeros(3)), ("chest", "spine_03", sk.head["spine_03"] + [0, -.12, .10]), ("fx_origin", "spine_03", sk.head["spine_03"] + [0, -.45, .10])] + [(f"middle_01_{q}", f"hand_{q}", at_) for q, at_ in getattr(sk, "fist", {}).items()]      # no skin hangs on these
+for n_, b, at_ in extra: e = a.edit_bones.new(n_); e.head = Vector(at_); e.tail = e.head + Vector((0, -.05, 0)); e.parent = a.edit_bones[b] if b else None
+a.edit_bones["pelvis"].parent = a.edit_bones["root"]
 bpy.ops.object.mode_set(mode="OBJECT")
 for b, i in sk.col.items():
     g = L.vertex_groups.new(name=b)
@@ -171,4 +173,4 @@ for ax, d in ((0, 1), (0, -1), (1, 1), (1, -1)): own &= np.roll(own, d, ax)
 nm[..., 0] -= np.where(own, gx, 0) * .055; nm[..., 1] += np.where(own, gy, 0) * .055; col = col.clip(0, 1); q[R_, C_] = np.where(col < .0031308, col * 12.92, 1.055 * col ** (1 / 2.4) - .055); mk[R_, C_, 1] = rough.clip(.08, 1)
 for n_, v_ in (("colour", q), ("mask", mk), ("normal", nm)): Image.fromarray((v_.clip(0, 1) * 255).round().astype("uint8")).save(f"{out}/{n_}.png")
 say("finished on the texture")
-px = np.array(img["mask"].pixels[:], "f4").reshape(-1, 4); json.dump({"triangles": len(F) + 2 * len(HF), "points": len(P) + len(HX), "texture": SIZE, "materials": len({m_.name for o in shipped for m_ in o.data.materials}), "hair_texture": 1024, "most_bones_per_point": int((W > .001).sum(1).max()), "points_without_bone": bare + int((HX[:, 3:].sum(1) < .99).sum()), "bones": len(sk.names) + 2, "height_m": round(float(np.ptp(P[:, 2])), 3), "texture_used": round(float((px[:, 1] > .01).mean()), 3), "seconds": round(time.time() - t0)}, open(f"{out}/numbers.json", "w"), indent=1); say("done")
+px = np.array(img["mask"].pixels[:], "f4").reshape(-1, 4); json.dump({"triangles": len(F) + 2 * len(HF), "points": len(P) + len(HX), "texture": SIZE, "materials": len({m_.name for o in shipped for m_ in o.data.materials}), "hair_texture": 1024, "most_bones_per_point": int((W > .001).sum(1).max()), "points_without_bone": bare + int((HX[:, 3:].sum(1) < .99).sum()), "bones": len(A.data.bones), "height_m": round(float(np.ptp(P[:, 2])), 3), "texture_used": round(float((px[:, 1] > .01).mean()), 3), "seconds": round(time.time() - t0)}, open(f"{out}/numbers.json", "w"), indent=1); say("done")

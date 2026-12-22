@@ -54,7 +54,7 @@ def build():
               ("sash_b1", "pelvis", (-.02, .155, zs)), ("sash_b2", "sash_b1", (-.02, .19, zs - .20)), ("sash_b3", "sash_b2", (-.02, .21, zs - .42))]
     PANELS = {"fl": (6, 62, .50, 1), "fr": (-62, -6, .50, 1), "sl": (58, 122, .44, 0), "sr": (-122, -58, .44, 0), "b": (128, 232, .60, 1)}                                   # skirt: from angle, to angle, length, pointed
     chains += [(f"skirt_{k}{i}", "pelvis" if i == 1 else f"skirt_{k}1", (.17 * math.sin(math.radians((a + b) / 2)), -.17 * math.cos(math.radians((a + b) / 2)), zs - .06 - .22 * (i - 1))) for k, (a, b, L, _) in PANELS.items() for i in (1, 2)]
-    sk = Skeleton(h, chains); c = sk.col; W = sk.W
+    sk = Skeleton(h, chains); sk.fist = {}; c = sk.col; W = sk.W
     wh = W[:, c["Head"]]; h.v = neck + (h.v - neck) * (1 + (HEAD - 1) * wh[:, None]); sk.head["Head"] = h.joint("head____head")
     for g in h.groups:                                                    # eyes and lashes carry no weights: they belong to the head
         if "eye" in g and "joint" not in g: i = h.verts(g); h.v[i] = np.where(wh[i][:, None] > .5, h.v[i], neck + (h.v[i] - neck) * HEAD) if wh[i].max() < .5 else h.v[i]; sk.W[i] = sk.rigid(len(i), "Head")
@@ -211,7 +211,7 @@ def build():
 
     # ---- gauntlets, built once in their own frame: x to the knuckles, y to the thumb, z back of the hand ------------------------------------------
     for s, S in (("l", "L"), ("r", "R")):
-        wr, el_ = h.joint(f"wrist.{S}____head"), h.joint(f"lowerarm01.{S}____head"); x = wr - el_; x /= np.linalg.norm(x); y = h.joint(f"finger2-1.{S}____head") - h.joint(f"finger5-1.{S}____head"); y -= x * (x @ y); y /= np.linalg.norm(y); z = np.cross(x, y); z = z if z[2] > 0 else -z; flip = np.cross(x, y) @ z < 0; K = np.stack([x, y, z], 1) * 1.24
+        wr, el_ = h.joint(f"wrist.{S}____head"), h.joint(f"lowerarm01.{S}____head"); x = wr - el_; x /= np.linalg.norm(x); y = h.joint(f"finger2-1.{S}____head") - h.joint(f"finger5-1.{S}____head"); y -= x * (x @ y); y /= np.linalg.norm(y); z = np.cross(x, y); z = z if z[2] > 0 else -z; flip = np.cross(x, y) @ z < 0; K = np.stack([x, y, z], 1) * 1.24; sk.fist[s] = wr + K @ np.array([.195, 0, 0])
         def put(name, paint, shape, bone, cuts=0):
             P, F = shape
             if cuts: P, F = subdivide(P, F, cuts)

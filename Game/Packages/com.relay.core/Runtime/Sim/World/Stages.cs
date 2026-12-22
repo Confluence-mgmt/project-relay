@@ -14,6 +14,7 @@ namespace Relay.Sim
     //      Movement   IMovementStage.Move             then pushes everyone apart, dashing heroes too
     //      Release    ICombatStage.ReleaseAttacks     windups that are done, from the new positions
     //                 ICastingStage.ReleaseCasts      strikes that land and shots that leave, from the new positions
+    //      Reveal     the loop: whoever did so in brush, ranged basics included (ruling R39)
     //   3. Shots      IProjectileStage.FlyShots       adds their hits. A shot flies its first step on the tick it leaves
     //      Hits       ICombatStage.ResolveHits        all hits of the tick, in one order
     //   4. Close      the tick loop itself: for each hero without HP, clear Order, OrderTargetId, MoveGoal,
@@ -106,15 +107,15 @@ namespace Relay.Sim
         /// <para>2. The running cast: on its ControlTick it is over and Cast becomes null. A stunned hero loses it if this tick is not
         /// past LastEffectTick (CastCancelled, no refund). A stun in the recovery changes nothing. A root sets DashStopped if the
         /// cast would move the hero on this tick (ruling R21).</para>
-        /// <para>3. This hero's entries in <see cref="TickData.Commands"/>, in list order. Any of them first clears BufferedCast,
-        /// because the newest order wins. Then a cast is tried. The first of these that holds decides:
+        /// <para>3. This hero's entries in <see cref="TickData.Commands"/>, in list order. A move or an attack order leaves
+        /// BufferedCast alone. Any other first clears it (ruling R38). Then a cast is tried. The first of these that holds decides:
         /// nothing on that button: NoAbility. Before its UnlockTick: NotReady. Stunned, or rooted and it is E: Disabled.
         /// Another cast runs: it becomes BufferedCast in the last four ticks before the first one on which it could start, which is
         /// the control tick or its own NextCastTick, whichever is later (ruling R20). Earlier than that: Busy.
         /// A cast was accepted on this tick, or a basic is winding up and this has no guard: Busy.
         /// No charge, or more than four ticks before NextCastTick: NotReady. In those last four it becomes BufferedCast.
         /// Otherwise it is accepted.</para>
-        /// <para>4. If BufferedCast is set and no cast runs, it is taken out and tried in the same way. So it may be kept again:
+        /// <para>4. If BufferedCast is set and no cast runs or the hero is stunned, it is taken out and tried in the same way. So it may be kept again:
         /// a second E waits from tick 7, when the first gives control back, to tick 9.</para>
         /// <para>Accepting: a new cast id, one charge less, NextChargeTick and NextCastTick. The aim is the direction of the command's
         /// aim, or the old Facing when that is zero, and becomes the new Facing. A guard cancels a windup (AttackCancelled) and

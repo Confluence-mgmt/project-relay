@@ -20,3 +20,7 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R13 | 06 | Only the four listed sight walls (and later, temporary walls) block sight. Forest blocks walking and shots, not sight, because section 06 lists sight walls separately. Judge it again in the first real match: if the jungle feels too open, forest blocks sight too | Default |
 | R14 | 06 | "Attacking from brush reveals" counts from the start of the windup, for basics and abilities. Walls still block a revealed hero, because the reveal only undoes brush | Default |
 | R15 | 06 | Equal routes: west settles ties north then clockwise, east north then counter-clockwise, so both teams walk exactly mirrored routes. With one rule for both, one team walked up to 4.4 m further | Default, from the locked symmetry of the map |
+| R16 | 04, 38 | Q, E and R are refused while a basic is winding up. Only W cancels it. The input buffer holds casts only, and any newer order clears it | Default |
+| R17 | 12 | Phantom Step gives control back after its 7 dash ticks. The standard 5-tick recovery would contradict the 9 ticks between casts | Default |
+| R18 | 05, 12 | Only the centre line of a shot stops at walls. Heroes are hit by its full width. Otherwise the 2.5 m dragon would catch on 5 m paths | Default |
+| R19 | 05 | A push happens in full on the tick of the hit. A root or push stops a dash, and the rest of the cast goes on | Default |

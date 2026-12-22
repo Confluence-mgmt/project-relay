@@ -322,7 +322,7 @@ namespace Relay.Protocol.Tests.Messages
             foreach (int max in new[] { 99, 0, -1 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 25, I32(max));
             AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), hero + 30, 2);
             AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 31, I32(0));
-            foreach (byte rank in new byte[] { 7, 0x87, 0x40 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 29, rank;
+            foreach (byte rank in new byte[] { 7, 0x87, 0x40 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 29, rank);
             foreach (int target in new[] { 7, -1 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 35, I32(target));
             foreach (int start in new[] { -1, 601 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 39, I32(start));
             foreach (int release in new[] { -1, 590 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 43, I32(release));

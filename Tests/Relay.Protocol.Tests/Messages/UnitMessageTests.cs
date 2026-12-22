@@ -105,7 +105,7 @@ namespace Relay.Protocol.Tests.Messages
                 var full = Snapshot(602, now);
                 var bytes = Encode(full.DeltaFrom(old));
                 Assert.Equal(Dump(full), Dump(Read<SnapshotMessage>(bytes).ApplyTo(old)));
-                Assert.InRange(bytes.Length, 0, Nothing + mostBytes);
+                Assert.InRange(bytes.Length, 0, Nothing + (mostBytes == 0 ? 0 : 2 + mostBytes)); // two bytes for the first number
             }
             // The attacks of the old state have to be possible still.
             var units = Units();

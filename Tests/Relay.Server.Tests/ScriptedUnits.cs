@@ -32,8 +32,16 @@ namespace Relay.Server.Tests
             return new HostRig(new MatchSettings { MatchId = 7, StartPlayers = players, Map = hasWalls ? map : null }, simulation);
         }
 
-        public static int Spawn(WorldState world, Team team, int x, int y, UnitKind kind = UnitKind.MeleeMinion) =>
-            world.SpawnMinion(kind, team, SmithLane.Upper, new Vec2(x, y), West);
+        /// <summary>Only from <see cref="EachTick"/>: the new one has acted on this tick like all others, so it can be hit at once.</summary>
+        public static int Spawn(WorldState world, Team team, int x, int y, UnitKind kind = UnitKind.MeleeMinion)
+        {
+            int id = world.SpawnMinion(kind, team, SmithLane.Upper, new Vec2(x, y), West);
+            Act(world, ref world.Minions[world.Minions.Length - 1]);
+            return id;
+        }
+
+        private static void Act(WorldState world, ref Minion minion) => minion.State =
+            minion.State.Act(world.Tick, new LaneUnit(minion.Id, minion.Kind, minion.Team, minion.Place, minion.IsAlive), false, Array.Empty<LaneUnit>()).Next;
 
         /// <summary>A hit out of nowhere, by the real rules. It lands on this tick.</summary>
         public static void Hit(WorldState world, TickData tick, int source, int target, int damage) =>
@@ -43,22 +51,11 @@ namespace Relay.Server.Tests
 
         void ILaneStage.Act(WorldState world, TickData tick)
         {
+            // They only hear of the gates and cores, which are out of reach, so nobody finds anything to do.
             _workUnits.Clear();
-            for (int i = 0; i < world.UnitCount; i++)
-            {
-                var unit = world.UnitAt(i);
-                if (unit.Team is Team team) _workUnits.Add(new LaneUnit(unit.Id, unit.Kind, team, unit.Place, unit.IsAlive, isSeen: false));
-            }
-            foreach (var me in _workUnits)
-            {
-                int minion = world.IndexOfMinion(me.Id);
-                if (minion >= 0) world.Minions[minion].State = world.Minions[minion].State.Act(world.Tick, me, false, Array.Empty<LaneUnit>()).Next;
-                else if (EntityIds.IsStructure(me.Id))
-                {
-                    ref Structure structure = ref world.Structures[me.Id - EntityIds.FirstStructure];
-                    structure.State = structure.State.Act(world.Tick, me, Array.Empty<LaneUnit>()).Next;
-                }
-            }
+            foreach (var structure in world.Structures) _workUnits.Add(new LaneUnit(structure.Id, structure.Kind, structure.Team, structure.Place, structure.IsAlive));
+            for (int i = 0; i < world.Structures.Length; i++) world.Structures[i].State = world.Structures[i].State.Act(world.Tick, _workUnits[i], _workUnits).Next;
+            for (int i = 0; i < world.Minions.Length; i++) Act(world, ref world.Minions[i]);
         }
 
         void ICampStage.Act(WorldState world, TickData tick)

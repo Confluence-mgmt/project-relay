@@ -51,7 +51,7 @@ namespace Relay.Server.Tests
             var bad = new LinkConditions(delayMs: 40, jitterMs: 20, lossPerThousand: 200, reorderPerThousand: 100);
             var clients = new[] { 0, 1, 3, 4 }.Select(seat => rig.Connect(RawClient.JoinFor(seat), seat is 0 or 3 ? bad : null)).ToList();
             for (int i = 0; i < 400 && world.Tick == 0; i++) rig.Run(50);
-            ScriptedUnits.Spawn(world, Team.Blue, -50_000, 0);
+            world.SpawnMinion(UnitKind.MeleeMinion, Team.Blue, SmithLane.Upper, new Vec2(-50_000, 0), Direction.From(new Vec2(1, 0)));
             world.Heroes[0].Position = CrossroadsMap.Camps[0].Home + new Vec2(1_500, 0);
             world.Heroes[3].Position = circle + new Vec2(1_500, 0);
             while (world.Tick < 420) rig.Run(100);

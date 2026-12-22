@@ -7,5 +7,6 @@
     <Using Include="Xunit" />
     <ProjectReference Include="../../Core/Relay.Client/Relay.Client.csproj" />
     <ProjectReference Include="../../Core/Relay.Content/Relay.Content.csproj" />
+    <ProjectReference Include="../../Server/Relay.Server/Relay.Server.csproj" />
   </ItemGroup>
 </Project>

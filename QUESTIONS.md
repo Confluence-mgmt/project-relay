@@ -6,6 +6,14 @@
 |---|---|---|---|
 | 1 | Read and accept Valve's Steamworks SDK agreement, download SDK 1.65, and say whether cloud runs may use the files | The real Steam connection cannot be tested without it. Everything else carries on | When convenient. No fee |
 
+## Worth your eye when you play
+
+Nothing waits on these. They follow section 06's own numbers, so I changed nothing.
+
+- There is no short way from a lane to the pit: middle of the upper road to the pit is about 61 m, or 11 to 12 seconds.
+  Middle of one road to the middle of the other is 91 m. Ganks and rotations may feel slow.
+- The pit has six ways in, not four, because the two camp 2 paths also open into it.
+
 ## Decided while you were away
 
 | # | What came up | What I chose | How to undo it |

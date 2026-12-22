@@ -14,6 +14,8 @@
 
 **Blocked by:** T-011
 
+**Good to know:** load with `ReplayLoader`, run `Verify`, then step a `ReplayPlayer`. HP, attacks and refusals come from its `World` and `TickData`. There are `FinalTick + 1` states to show.
+
 **Done when:**
 1. `relay-tools replay-page <replay> <out.html>` writes one self-contained file with no outside links. → `ReplayPageTests.Is_self_contained`
 2. It has play, pause, a time slider, single step and speed. It shows heroes with team shape as well as color, HP, attacks and the tick. → `ReplayPageTests.Has_controls_and_cues`

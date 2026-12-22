@@ -21,7 +21,7 @@ namespace Relay.Sim.Tests.Lanes
             Assert.Equal((360, 26, 39, 1400, 0, 1), Row(MeleeMinion));
             Assert.Equal((230, 32, 45, 5000, 15_000, 1), Row(RangedMinion));
             Assert.Equal((850, 65, 60, 3000, 0, 2), Row(SiegeRam));
-            Assert.Equal((3000, 145, 30, 9000, 20_000, 1), Row(Gate));
+            Assert.Equal((2400, 145, 30, 9000, 20_000, 1), Row(Gate));
             Assert.Equal((4500, 175, 30, 9000, 20_000, 1), Row(Core));
 
             Assert.Equal(new[] { 350, 350, 350, 2000, 3000 }, Of(n => n.RadiusMm));
@@ -363,12 +363,12 @@ namespace Relay.Sim.Tests.Lanes
             Assert.Equal(100, Hit(alone, 100));
             Assert.Equal(15, Hit(Watch(alone, 1, 1).Single().Next, 100, 1));
 
-            // Thirty hits of 101 fell a gate. The last one only takes what is left, and what comes after it nothing.
+            // 24 hits of 101 fell a gate. The last one only takes what is left, and what comes after it nothing.
             var gate = Watch(StructureState.AtStart(Gate), 0, 1, wave).Single().Next;
-            for (int i = 0; i < 29; i++) gate = gate.Hit(0, 101, 10_000).Next;
-            Assert.Equal(71, gate.Hp);
+            for (int i = 0; i < 23; i++) gate = gate.Hit(0, 101, 10_000).Next;
+            Assert.Equal(77, gate.Hp);
             var last = gate.Hit(0, 101, 10_000);
-            Assert.Equal((71, true, 0), (last.Taken, last.IsLast, last.Next.Hp));
+            Assert.Equal((77, true, 0), (last.Taken, last.IsLast, last.Next.Hp));
             var late = last.Next.Hit(0, 101, 10_000);
             Assert.Equal((0, false, 0), (late.Taken, late.IsLast, late.Next.Hp));
 
@@ -444,7 +444,7 @@ namespace Relay.Sim.Tests.Lanes
             Assert.Contains(west.Log, l => l.Contains("Struck"));
             Assert.Contains(west.Log, l => l.Contains("ShotLeft"));
             Assert.True(west.Minions.Count < 13, "Nobody died.");
-            Assert.True(west.Structures[1300].Hp < 3000, "Nobody reached the gate.");
+            Assert.True(west.Structures[1300].Hp < 2400, "Nobody reached the gate.");
 
             // Equal states have equal checksums and different ones different checksums, over all of the battle.
             var byContent = new Dictionary<string, ulong>();

@@ -76,27 +76,30 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-056 | No attack orders on what you cannot see | parallel | cloud | T-050 | merged |
 | T-059 | A whole match over the network | serial | cloud | T-051, T-052, T-053, T-054, T-056, T-030 | review |
 | T-061 | Pace learned from the best | parallel | cloud | none | review |
-| T-066 | Bots play a whole match to a winner | parallel | cloud | T-051 | in flight |
-| T-067 | A death, a price and a rank that matter | parallel | cloud | T-051, T-053 | review |
-| T-068 | Camps that bite and break | parallel | cloud | T-064, T-065 | todo |
-| T-069 | The Smith in a real match | serial | cloud | T-059, T-066, T-068, T-076 | todo |
+| T-066 | Bots play a whole match to a winner | parallel | cloud | T-051 | review |
+| T-067 | A death, a price and a rank that matter | parallel | cloud | T-051, T-053 | merged |
+| T-068 | Camps that bite and break | parallel | cloud | T-059, T-064, T-065 | todo |
+| T-069 | The Smith in a real match | serial | cloud | T-066, T-068, T-076, T-079, T-080, T-081 | todo |
 | T-070 | The Forged Guard | serial | cloud | T-069 | todo |
 | T-071 | Measure the pace again | serial | cloud | T-066, T-068, T-070, T-076 | todo |
 | T-072 | Minions and camps answer at once | parallel | cloud | T-059 | review |
-| T-073 | See the whole match in Unity | serial | pc | T-049, T-059, T-066, T-072 | todo |
+| T-073 | See the whole match in Unity | serial | pc | T-049, T-072, T-081 | todo |
 | T-074 | Tell the player what things are worth | serial | pc | T-068, T-070, T-073, T-076 | todo |
-| T-075 | Jinwoo, a face worth a close-up | parallel | cloud | T-058 | in flight |
-| T-076 | The bounty, as League does it | serial | cloud | T-061, T-067 | todo |
+| T-075 | Jinwoo, a face worth a close-up | parallel | cloud | T-058 | review |
+| T-076 | The bounty, as League does it | serial | cloud | T-061, T-067 | review |
 | T-077 | What ping we build for | parallel | cloud | T-030 | in flight |
-| T-078 | Jinwoo moves and hits like a champion | parallel | cloud | T-048, T-058, T-075 | todo |
+| T-078 | Jinwoo moves and hits like a champion | parallel | cloud | T-048, T-058, T-075 | in flight |
+| T-079 | No minion stands still for good | parallel | cloud | T-067 | in flight |
+| T-080 | Recall | parallel | cloud | T-059, T-065 | in flight |
+| T-081 | Bots fill the empty seats | serial | cloud | T-059, T-066, T-080 | todo |
 
 ## Phase 4
 
 | Ticket | Title | Lane | Machine | Blocked by | State |
 |---|---|---|---|---|---|
 | T-043 | Skill choices as plain rules | parallel | cloud | none | merged |
-| T-060 | Braum sweeps, braces and charges | parallel | cloud | T-050, T-055 | review |
+| T-060 | Braum sweeps, braces and charges | parallel | cloud | T-050, T-055 | merged |
 | T-062 | Trees that give and take | parallel | cloud | T-061 | review |
-| T-063 | Every ability against every ability | parallel | cloud | T-060 | review |
+| T-063 | Every ability against every ability | parallel | cloud | T-060 | merged |
 | T-064 | Kite the archer | parallel | cloud | T-056, T-060, T-065 | review |
-| T-065 | What the first matrix found | serial | cloud | T-060, T-063 | review |
+| T-065 | What the first matrix found | serial | cloud | T-060, T-063 | merged |

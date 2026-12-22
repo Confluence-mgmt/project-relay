@@ -137,9 +137,11 @@ namespace Relay.Server.Tests
             {
                 EachTick = (world, tick) =>
                 {
-                    if (fallenCore == 0 || world.Tick != 60) return;
-                    ref Structure core = ref world.Structures[fallenCore - EntityIds.FirstStructure];
-                    while (core.IsAlive) core.State = core.State.Hit(world.Tick, 1_000_000, 10_000).Next;
+                    // A core can only be hurt once a gate of its team has fallen.
+                    if (fallenCore == 0 || world.Tick is not (58 or 60)) return;
+                    ref Structure falling = ref world.Structures[fallenCore + (world.Tick == 58 ? 1 : 0) - EntityIds.FirstStructure];
+                    falling.State = falling.State.Hit(world.Tick, 1_000_000, 10_000).Next;
+                    Assert.False(falling.IsAlive);
                 },
                 AtTheEnd = (world, tick) =>
                 {
@@ -152,7 +154,7 @@ namespace Relay.Server.Tests
             rig.Seated(3, acknowledges: true);
             // All of blue is dead. In a duel that would be the end.
             for (int seat = 0; seat < 3; seat++) rig.Host.World.Heroes[seat].Hp = 0;
-            while (rig.Host.World.Tick < 55) rig.Run(5);
+            for (int i = 0; i < 1_000 && rig.Host.World.Tick < 55; i++) rig.Run(5);
             Assert.Equal((HostState.Playing, before), (rig.Host.State, blue.Views[^1].Match!.Phase.Status));
             rig.Run(1_000);
             Assert.Equal((outcome, reason, 61), (blue.Finish!.Outcome, blue.Finish.Reason, blue.Finish.Tick));

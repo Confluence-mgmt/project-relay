@@ -62,6 +62,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 49 | 1 | 15 | 0 |
+| 49 | 2 | 15 | 0 |
 
-The check failure was the orchestrator pushing a ticket note to main without a passing check. Fixed within ten minutes.
+Both check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.

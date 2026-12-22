@@ -32,7 +32,7 @@ namespace Relay.Sim.Tests
             return new NavGrid(new Vec2(west, random.Next(-9000, 9000)), width, height, ground, radius);
         }
 
-        /// <summary>Section 06 drawn roughly, for size and speed. The real map is T-022.</summary>
+        /// <summary>The real map with all gates standing, drawn as in MapTests.Ground_is_the_union_in_section_06, which proves that it is the same.</summary>
         public static NavGrid MapSized()
         {
             const int width = 576, height = 320;
@@ -53,7 +53,7 @@ namespace Relay.Sim.Tests
                 bool Disc(double cx, double cy, double r) => (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r;
                 bool open = Path(8, -62, 0, -46, 26, 0, 26) || Disc(-62, 0, 11) || Disc(-27, 13, 5) || Disc(-39, 0, 5) || Disc(0, 0, 9)
                     || Path(5, -27, 13, -39, 0) || Path(5, -62, 0, -39, 0, 0, 0) || Path(5, -46, 26, -27, 13, -15, 19, -9, 26)
-                    || Path(5, -27, 13, -7, 6);
+                    || Path(5, -27, 13, -7, 6) || Path(5, -68, 0, -27, 13);
                 bool wall = (Math.Abs(x + 21) <= 4 && Math.Abs(y - 6) <= 1.5) || Disc(-62, 0, 3) || Disc(-46, 26, 2);
                 ground[i] = open && !wall;
             }

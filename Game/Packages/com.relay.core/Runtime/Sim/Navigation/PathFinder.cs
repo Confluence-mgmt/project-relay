@@ -26,6 +26,7 @@ namespace Relay.Sim
         private readonly Node[] _nodes;
         private readonly int[] _lists = new int[ListCount];
         private readonly int[] _route;
+        private readonly TurnWalk _turnWalk;
         private int _search;
 
         private struct Node
@@ -43,6 +44,7 @@ namespace Relay.Sim
             _grid = grid ?? throw new ArgumentNullException(nameof(grid));
             _nodes = new Node[grid.CellCount];
             _route = new int[grid.CellCount];
+            _turnWalk = new TurnWalk(grid);
             for (int d = 0; d < 8; d++)
             {
                 _stepCells[d] = NavGrid.StepY[d] * grid.Width + NavGrid.StepX[d];
@@ -51,8 +53,16 @@ namespace Relay.Sim
         }
 
         /// <summary>
-        /// The points to walk to in a straight line, one after the other. The start is not among them and the last one is
-        /// where the walk ends: the exact goal if the body fits there, otherwise the centre of a cell.
+        /// How much the last search had to look at: points, links, lines and cells. The same on every machine, so a test
+        /// can hold it to a limit when the clock cannot be trusted. Sorting the waiting points is not in it, and a long line
+        /// counts as much as a short one. Never use it in a rule of the game.
+        /// </summary>
+        public int LastWork { get; private set; }
+
+        /// <summary>
+        /// The shortest walk, over any angle and not only the eight of the grid. Its length is within 1% of the true shortest
+        /// one on the real map. The waypoints are the points to walk to in a straight line, one after the other. The start is not
+        /// among them and the last one is where the walk ends: the exact goal if the body fits there, otherwise the centre of a cell.
         /// The body fits along every leg. The one exception is the first leg when the body starts overlapping something
         /// or wedged where no cell centre is in a clear line. Then that leg leads to the nearest cell it can stand on.
         /// </summary>
@@ -62,12 +72,15 @@ namespace Relay.Sim
         {
             if (waypoints == null) throw new ArgumentNullException(nameof(waypoints));
             waypoints.Clear();
+            LastWork = 0;
 
             int from = _grid.CellAt(start, side);
+            bool stuck = false;
             if (from < 0 || !_grid.CanStand(from) || !_grid.FitsAlong(start, _grid.CenterOf(from)))
             {
                 from = _grid.Fits(start) ? _grid.NearestStandable(start, side, 0, true) : None;
-                if (from == None) from = _grid.NearestStandable(start, side, 0, false);
+                stuck = from == None;
+                if (stuck) from = _grid.NearestStandable(start, side, 0, false);
                 if (from == None) return PathResult.NoRoute;
             }
 
@@ -82,8 +95,42 @@ namespace Relay.Sim
 
             Vec2 end = _grid.CenterOf(to);
             if (result == PathResult.Goal && _grid.FitsAlong(end, goal)) end = goal;
-            if (_grid.FitsAlong(start, end)) waypoints.Add(end);
-            else Smooth(start, end, Search(side, from, to), waypoints);
+            if (_grid.FitsAlong(start, end))
+            {
+                waypoints.Add(end);
+                return result;
+            }
+            bool found = false;
+            if (_grid.Fits(start))
+            {
+                Vec2 first = _grid.StepAway(start), last = _grid.StepAway(end);
+                if (first != start) waypoints.Add(first);
+                if (_grid.FitsAlong(first, last))
+                {
+                    found = true;
+                    waypoints.Add(last);
+                }
+                else
+                {
+                    found = _turnWalk.TryFind(side, first, last, waypoints);
+                    LastWork = _turnWalk.Work;
+                }
+                if (!found) waypoints.Clear();
+                else if (last != end) waypoints.Add(end);
+            }
+            if (!found && stuck)
+            {
+                // The one leg that may not be clear: out of whatever the body is stuck in.
+                Vec2 free = _grid.CenterOf(from);
+                int before = LastWork;
+                Find(side, free, end, waypoints);
+                LastWork += before;
+                if (free != end) waypoints.Insert(0, free);
+                return result;
+            }
+            // The cells say that there is a way, so there always is one to fall back on.
+            if (!found) Smooth(start, end, Search(side, from, to), waypoints);
+            LastWork += TightString.Pull(_grid, start, waypoints);
             return result;
         }
 
@@ -97,6 +144,7 @@ namespace Relay.Sim
         {
             if (route == null) throw new ArgumentNullException(nameof(route));
             route.Clear();
+            LastWork = 0;
             if (!_grid.CanStand(from) || _grid.RegionOf(from) != _grid.RegionOf(to)) return false;
             int count = Search(side, from, to);
             for (int i = 0; i < count; i++) route.Add(_route[i]);
@@ -136,6 +184,7 @@ namespace Relay.Sim
             int total = AtLeast(to % width - fromX, to / width - fromY), best = from == to ? 0 : int.MaxValue;
             nodes[to] = new Node { Search = search };
             Wait(to, allSteps[to], total);
+            int looked = 0;
             for (; total <= best; total++)
             {
                 int cell;
@@ -143,6 +192,7 @@ namespace Relay.Sim
                 {
                     int todo = nodes[cell].Todo, cost = nodes[cell].Cost, steps = allSteps[cell];
                     StopWaiting(cell, total);
+                    looked++;
                     nodes[cell].Tried |= todo;
                     int cellX = cell % width - fromX, cellY = cell / width - fromY;
                     for (int d = 0; todo != 0; d++, todo >>= 1)
@@ -193,6 +243,8 @@ namespace Relay.Sim
                     }
                 }
             }
+
+            LastWork += looked;
 
             // Walk from the start. The first direction that is still on a shortest route is the one to take.
             int count = 0, turn = MapSides.IsEast(side) ? 7 : 1;

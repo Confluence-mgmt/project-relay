@@ -43,6 +43,7 @@ namespace Relay.Game
         private IEnumerator Start()
         {
             view.LookAt(default);
+            new GameObject("Duel").AddComponent<DuelScreen>().Open(view, plain, LaunchOptions.Read(Environment.GetCommandLineArgs()));
 
             if (!smokeTest) yield break;
             for (int i = 0; i < SmokeTestFrames; i++) yield return null;

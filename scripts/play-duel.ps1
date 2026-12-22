@@ -43,7 +43,7 @@ function Find-Dotnet {
     foreach ($place in $places) {
         if ((Test-Path -LiteralPath $place -PathType Leaf) -and ((& $place --list-sdks) -match '^10\.')) { return $place }
     }
-    throw 'The .NET 10 SDK was not found. The server needs it. Install it from https://dotnet.microsoft.com/download/dotnet/10.0 and run this again.'
+    return $null
 }
 
 # True when a file of the game is newer than the last build. The .meta files do not count: Unity writes them itself.
@@ -112,17 +112,35 @@ try {
         throw "Port $Port is in use. A duel is probably still running: close its windows first, or add -Port 47601."
     }
 
+    # The server is built here with the .NET 10 SDK. On a PC without it, a ready-made one in artifacts\duel-server is used.
+    # It carries its own .NET. If it is older or newer than the game, joining is refused and the window says why.
     $dotnet = Find-Dotnet
-    $part = 'Relay.Server'
-    if ($Bot) { $part = 'Relay.Tools' }
-    $source = Join-Path (Join-Path $Root 'Server') 'Relay.Server'
-    if ($Bot) { $source = Join-Path (Join-Path $Root 'Tools') 'Relay.Tools' }
-    Write-Host '== build the server'
-    $code = Invoke-Program $dotnet @('build', $source, '-c', 'Debug', '--nologo', '-v', 'quiet', '-clp:ErrorsOnly') 15
-    if ($code -ne 0) { throw "$part could not be built. The errors are above." }
-    # The tools have the server beside them.
-    $output = [IO.Path]::Combine($source, 'bin', 'Debug', 'net10.0')
-    $server = Join-Path $output 'Relay.Server.dll'
+    $ready = Join-Path $Artifacts 'duel-server'
+    if ($dotnet) {
+        $part = 'Relay.Server'
+        if ($Bot) { $part = 'Relay.Tools' }
+        $source = Join-Path (Join-Path $Root 'Server') 'Relay.Server'
+        if ($Bot) { $source = Join-Path (Join-Path $Root 'Tools') 'Relay.Tools' }
+        Write-Host '== build the server'
+        $code = Invoke-Program $dotnet @('build', $source, '-c', 'Debug', '--nologo', '-v', 'quiet', '-clp:ErrorsOnly') 15
+        if ($code -ne 0) { throw "$part could not be built. The errors are above." }
+        # The tools have the server beside them.
+        $output = [IO.Path]::Combine($source, 'bin', 'Debug', 'net10.0')
+        $serverStartsWith = @(Join-Path $output 'Relay.Server.dll')
+        $botStartsWith = @(Join-Path $output 'Relay.Tools.dll')
+        $serverExe = $dotnet
+        $botExe = $dotnet
+    }
+    elseif (Test-Path -LiteralPath (Join-Path $ready 'Relay.Server.exe') -PathType Leaf) {
+        Write-Host '== use the ready-made server'
+        $serverStartsWith = @()
+        $botStartsWith = @()
+        $serverExe = Join-Path $ready 'Relay.Server.exe'
+        $botExe = Join-Path $ready 'Relay.Tools.exe'
+    }
+    else {
+        throw 'The .NET 10 SDK was not found. The server needs it. Install it from https://dotnet.microsoft.com/download/dotnet/10.0 and run this again.'
+    }
 
     if ($Rebuild -or (Test-GameIsOld)) { Build-Game }
 
@@ -160,9 +178,9 @@ try {
                 if ($null -ne $botProcess -and -not $botProcess.HasExited) { $botProcess.Kill() }
                 $serverStart = Get-Date
                 $seed = Get-Random -Minimum 1 -Maximum 1000000
-                $serverProcess = Start-Program $dotnet @($server, '--port', "$Port", '--kit', $kit, '--seed', "$seed", '--replay', $replay) -Tied
+                $serverProcess = Start-Program $serverExe ($serverStartsWith + @('--port', "$Port", '--kit', $kit, '--seed', "$seed", '--replay', $replay)) -Tied
                 if ($Bot) {
-                    $botProcess = Start-Program $dotnet @((Join-Path $output 'Relay.Tools.dll'), 'duel-client', "$Port", '1', '3', "$seed") -Tied
+                    $botProcess = Start-Program $botExe ($botStartsWith + @('duel-client', "$Port", '1', '3', "$seed")) -Tied
                 }
             }
             if ($windows.Count -eq 0) {

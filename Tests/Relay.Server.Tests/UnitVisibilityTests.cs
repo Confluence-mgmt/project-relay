@@ -295,6 +295,48 @@ namespace Relay.Server.Tests
             }
         }
 
+        /// <summary>
+        /// Pieces of a gate, its fall, half pay for a minion that no hero killed, and a rank (rulings R78 to R81), by the real economy. Each player hears of
+        /// his own gold only. Half pay for a minion he did not see comes without its number.
+        /// </summary>
+        [Fact]
+        public void Gold_and_ranks_arrive()
+        {
+            var units = new ScriptedUnits
+            {
+                EachTick = (world, tick) =>
+                {
+                    // Without a minion near, a gate takes 15%: 600 of 2,400, which is exactly the first quarter. Then all the rest.
+                    if (world.Tick == 60) ScriptedUnits.Hit(world, tick, 1, 15, 4_000);
+                    if (world.Tick == 70) ScriptedUnits.Hit(world, tick, 1, 15, 100_000);
+                    if (world.Tick == 75) ScriptedUnits.Spawn(world, Team.Red, 31_000, 26_000);
+                    if (world.Tick == 75) ScriptedUnits.Spawn(world, Team.Red, -15_000, 19_000); // in the brush
+                    if (world.Tick == 80) foreach (int minion in new[] { 101, 102 }) ScriptedUnits.Hit(world, tick, 12, minion, 10_000);
+                    if (world.Tick == 90) ScriptedUnits.Hit(world, tick, 1, 5, 100_000);
+                },
+            };
+            var rig = ScriptedUnits.Rig(units, players: 3, economy: new EconomyStage());
+            var clients = new[] { 0, 1, 3 }.Select(seat => rig.Seated(seat, acknowledges: true)).ToArray();
+            rig.Host.World.Heroes[0].Position = new Vec2(36_000, 26_000);
+            rig.Host.World.Heroes[1].Position = new Vec2(-15_000, 13_000);
+            Step(rig, 120);
+
+            var fell = (MatchEventKind.HeroFell, 5, 0, 90 + RespawnRules.WaitTicks(90));
+            var ranked = (MatchEventKind.RankReached, 1, 0, 1);
+            (MatchEventKind, int, int, int) Gold(int hero, int other, int amount) => (MatchEventKind.GoldEarned, hero, other, amount);
+            (MatchEventKind, int, int, int)[] Heard(int client) => clients[client].Received.OfType<AnnouncementMessage>().Select(a => (a.Kind, a.UnitId, a.OtherId, a.Amount)).ToArray();
+            // 120 for the takedown, less a quarter of what the dead one was behind the average of blue: 376 / 3.
+            Assert.Equal(new[] { Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 101, 8), Gold(1, 5, 89), fell, ranked }, Heard(0));
+            Assert.Equal(new[] { Gold(2, 15, 60), Gold(2, EntityIds.None, 8), fell, ranked }, Heard(1));
+            Assert.Equal(new[] { fell }, Heard(2));
+
+            Assert.Equal(new[] { 337, 68, 0 }, clients.Select(c => c.Views[^1].Match!.Gold));
+            var hero = clients[1].Views[^1].Find(1)!.Value;
+            Assert.Equal((1, 1_240, 1_240), (hero.Rank, hero.Hp, hero.MaxHp));
+            Assert.All(clients, c => Assert.Contains(c.Views, v => v.Match!.Find(15) is { Hp: 1_800, MaxHp: 2_400 }));
+            Assert.All(clients, c => Assert.Equal(0, c.Views[^1].Match!.Find(15)!.Value.Hp));
+        }
+
         /// <summary>Blows between minions and gates are in the snapshots and not told one by one. What has to do with a hero is.</summary>
         [Fact]
         public void Only_what_concerns_a_hero_is_told()

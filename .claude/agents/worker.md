@@ -10,4 +10,4 @@ You build one ticket. Read AGENTS.md, your ticket file in docs/tickets/, docs/MU
 - Do not open or merge a pull request, and do not review your own work.
 - Look things up when you need a fact: the web, the spec, the documentation. Do not guess. Say where it came from.
 - Never delete, skip or weaken a test. Two failed tries at the same problem means stop and report.
-- Put every test run, build and render behind `/home/claude/project-relay/scripts/turn.sh`, batches of more than two minutes behind `turn.sh --long`. The machine has two cores and is shared.
+- Short test runs and builds here go behind `/home/claude/project-relay/scripts/turn.sh`. Anything longer than a minute, such as a batch of deliberate breaks or a simulation, runs on GitHub's machine: `/home/claude/project-relay/scripts/remote.sh <script>` from inside your worktree, uncommitted changes included. It prints the log.

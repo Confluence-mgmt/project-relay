@@ -47,7 +47,7 @@ namespace Relay.Sim
             {
                 var part = road[i] - road[i - 1];
                 int length = (int)part.Length;
-                if (distance <= length) return distance == 0 ? road[i - 1] : road[i - 1] + Direction.From(part).Offset(distance);
+                if (distance <= length) return road[i - 1] + Direction.From(part).Offset(distance);
                 distance -= length;
             }
             throw new ArgumentException("The road is shorter than the wave.", nameof(road));

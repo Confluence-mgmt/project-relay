@@ -135,6 +135,20 @@ namespace Relay.Sim.Tests.Lanes
             three = Play(three, 31, 31, both).Last().Next.SeeAllyHurt(61, Here, 6, Here).SeeAllyHurt(61, Here, 5, Here);
             Assert.Equal(5, Turn(three, 62, both).TargetId);
 
+            // The same for each of the three places. All hit on tick 0, one again on 30 and 61, the other two on 61.
+            LaneUnit[] team = { five, six, Red(7, Hero, 6000), Red(8, MeleeMinion, 2000) };
+            foreach (int again in new[] { 5, 6, 7 })
+            {
+                var state = Turn(Fresh(MeleeMinion), 0, team).Next;
+                foreach (int id in new[] { 5, 6, 7 }) state = state.SeeAllyHurt(0, Here, id, Here);
+                state = Play(state, 1, 30, team).Last().Next.SeeAllyHurt(30, Here, again, Here);
+                Assert.Equal(Enumerable.Repeat(again, 30).Append(8), Play(state, 31, 60, team).Skip(29).Select(t => t.TargetId)); // 60 to 90
+                state = Play(state, 31, 31, team).Last().Next.SeeAllyHurt(61, Here, again, Here);
+                Assert.Equal(Enumerable.Repeat(again, 59).Append(8), Play(state, 62, 60, team).Select(t => t.TargetId));
+                foreach (int id in new[] { 5, 6, 7 }) state = state.SeeAllyHurt(61, Here, id, Here);
+                Assert.Equal(5, Turn(state, 62, team).TargetId);
+            }
+
             static int Pick(params LaneUnit[] units) => Turn(Fresh(MeleeMinion), 0, units).TargetId;
         }
 
@@ -160,9 +174,23 @@ namespace Relay.Sim.Tests.Lanes
             Assert.Equal((MinionWalk.AlongRoad, 0), (chase.Walk, chase.TargetId));
             var hits = At(chase.Next, 6, 1000, 4000, Red(4, Hero, 1000, 2600));
             Assert.Equal((MinionWalk.Stay, 4, WindupStarted), (hits.Walk, hits.TargetId, hits.Event.Kind));
+            // Someone in reach is company too. When he steps away after the blow of tick 12, it still does not follow.
+            for (int tick = 7; tick <= 13; tick++) hits = At(hits.Next, tick, 1000, 4000, Red(4, Hero, 1000, 2600));
+            hits = At(hits.Next, 14, 1000, 4000, Red(4, Hero, 1000, 2599));
+            Assert.Equal((MinionWalk.AlongRoad, 0), WalkOf(hits));
             chase = At(chase.Next, 6, 1000, 4000, Red(4, Hero, 1000, -2001));
             chase = At(chase.Next, 7, 1000, 4000, Red(4, Hero, 1000, 2000));
             Assert.Equal((MinionWalk.ToTarget, 4), (chase.Walk, chase.TargetId));
+
+            // A chase that lost its target is over. The next one counts from where it begins, not from the old place.
+            var fresh = At(Fresh(MeleeMinion), 0, 0, 0, Red(4, Hero, 5000));
+            Assert.Equal((MinionWalk.ToTarget, 4), WalkOf(fresh));
+            fresh = At(fresh.Next, 1, 100, 0);
+            Assert.Equal((MinionWalk.AlongRoad, 0), WalkOf(fresh));
+            fresh = At(fresh.Next, 2, 8000, 0, Red(5, Hero, 12_000));
+            Assert.Equal((MinionWalk.ToTarget, 5), WalkOf(fresh));
+            fresh = At(fresh.Next, 3, 8100, 0, Red(5, Hero, 12_000));
+            Assert.Equal((MinionWalk.ToTarget, 5), WalkOf(fresh));
 
             // Never into the jungle: it only hits what is in reach there. Somebody on the road is better than nothing.
             var hidden = new LaneUnit(3, Hero, Team.Red, new Vec2(0, 1401), isInJungle: true);
@@ -248,6 +276,7 @@ namespace Relay.Sim.Tests.Lanes
                 Assert.Equal("6 WindupStarted 0, 12 Struck 26, 45 WindupStarted 0", Tell(Play(windup, 6, 40, gone, Red(5, Hero, 1000)).Select(t => t.Event), 6));
 
                 var gate = Watch(StructureState.AtStart(Gate), 0, 6, hero).Last().Next;
+                Assert.Equal((WindupStopped, 0), Event(Watch(gate, 6, 1, gone).Single().Event));
                 Assert.Equal((WindupStarted, 5), Event(Watch(gate, 6, 1, gone, Red(5, Hero, 1000)).Single().Event));
             }
 
@@ -260,6 +289,7 @@ namespace Relay.Sim.Tests.Lanes
             {
                 var state = Play(Fresh(kind), 0, 6, Red(4, Hero, 1000)).Last().Next;
                 var release = Turn(state, 6, Red(4, Hero, distance));
+                Assert.Equal(4, release.Event.TargetId);
                 var rest = Play(release.Next, 7, period - 6, Red(4, Hero, 1000));
                 Assert.All(rest.SkipLast(1), t => Assert.Equal(None, t.Event.Kind));
                 return (release.Event.Kind, rest.Last().Event.Kind);
@@ -306,6 +336,7 @@ namespace Relay.Sim.Tests.Lanes
             Assert.Equal(15, Hurt(Gate, 100));
             Assert.Equal(11, Hurt(Gate, 76));
             Assert.Equal(1, Hurt(Gate, 1));
+            Assert.Equal(1500, Hurt(Gate, 10_000));
             Assert.Equal(16, Hurt(Gate, 100, 11_000)); // 16.5, not 15% of 110 in two steps
             Assert.Equal(100, Hurt(Gate, 100, 10_000, Red(200, MeleeMinion, 0, 9000)));
             Assert.Equal(110, Hurt(Gate, 100, 11_000, Red(200, SiegeRam, 9000)));
@@ -323,6 +354,14 @@ namespace Relay.Sim.Tests.Lanes
                 Assert.Equal(100, Hit(Watch(StructureState.AtStart(Core), 0, 1, upper, lower, wave).Single().Next, 100));
                 Assert.Equal(15, Hit(Watch(StructureState.AtStart(Core), 0, 1, upper, lower).Single().Next, 100));
             }
+
+            // Both can change from one tick to the next: a gate falls, and the wave is gone.
+            var core = Watch(StructureState.AtStart(Core), 0, 1, true, true, wave).Single().Next;
+            Assert.Equal(0, Hit(core, 100));
+            Assert.Equal(100, Hit(Watch(core, 1, 1, true, false, wave).Single().Next, 100, 1));
+            var alone = Watch(StructureState.AtStart(Gate), 0, 1, wave).Single().Next;
+            Assert.Equal(100, Hit(alone, 100));
+            Assert.Equal(15, Hit(Watch(alone, 1, 1).Single().Next, 100, 1));
 
             // Thirty hits of 101 fell a gate. The last one only takes what is left, and what comes after it nothing.
             var gate = Watch(StructureState.AtStart(Gate), 0, 1, wave).Single().Next;

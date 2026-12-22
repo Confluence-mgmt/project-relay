@@ -1,0 +1,90 @@
+"""What an eye may miss. Everything is measured on the finished bones, not on the clip file."""
+import re
+import numpy as np
+from .m3 import *
+from .clip import RIG
+
+SLIDE = .012        # metres a planted foot may drift over the ground while it is down
+RATE = 4            # samples per tick
+LIMIT = dict(elbow=(8, 150), knee=(3, 160), twist=80, neck=85, wrist=35)
+SPEED = dict(hand=48., foot=17., Head=16., pelvis=11.)      # metres a second in the hero's own space. Real punches are about 10, drawn ones faster.
+                                                          # Set just above the fastest move meant to be there, so a one-frame jump stands out
+STEP = dict(limb=50., spine=28.)                           # degrees a bone may turn in a quarter of a tick
+
+
+def bend(P, a, b, c): return 180 - np.degrees(np.arccos(np.clip(unit(P[a]-P[b]) @ unit(P[c]-P[b]), -1, 1)))
+
+
+def run(clip):
+    n = clip.ticks*RATE; T = [i/RATE for i in range(n+1)]; ctl = [clip.controls(t) for t in T]; F = [RIG.solve(c) for c in ctl]; bad = []
+    root = [clip.go*t for t in T]; worst = dict(slide=0., stretch=0., speed=0., twist=0.)
+    # feet: while a foot is down, the ball stays put on the ground and nothing goes under it
+    for s in "rl":
+        start = None
+        for i, t in enumerate(T):
+            p = F[i]["P"]["ball_"+s] + root[i]; f = ctl[i]["foot_"+s]
+            if f["down"]:
+                key = f.get("step", 0)
+                if start is None or start[0] != key: start = (key, p, t)
+                d = float(np.linalg.norm((p - start[1])[:2])); worst["slide"] = max(worst["slide"], d)
+                if d > SLIDE: bad.append(f"foot_{s} slides {d*100:.1f} cm at tick {t:g}"); start = (key, p, t)
+            else: start = None
+            low = min(F[i]["P"]["ball_"+s][2] - RIG.head["ball_"+s][2], (F[i]["P"]["foot_"+s] + F[i]["D"]["foot_"+s] @ v(0, -.05, -.086))[2])
+            if low < -.02: bad.append(f"foot_{s} is {-low*100:.1f} cm under the ground at tick {t:g}")
+    # limbs: reach, bend and twist
+    for t, f in zip(T, F):
+        P, D, info = f["P"], f["D"], f["info"]
+        for s in "rl":
+            for limb in ("arm_", "leg_"):
+                worst["stretch"] = max(worst["stretch"], info[limb+s])
+                down = limb == "leg_" and ctl[T.index(t)]["foot_"+s]["down"]
+                if info[limb+s] > (1.0 if down else 1.15): bad.append(f"{limb}{s} is asked to reach {info[limb+s]*100:.0f}% of its length at tick {t:g}")
+            for nm, a, b, c, lim in (("elbow", "upperarm_", "lowerarm_", "hand_", LIMIT["elbow"]), ("knee", "thigh_", "calf_", "foot_", LIMIT["knee"])):
+                x = bend(P, a+s, b+s, c+s)
+                if not lim[0]-8 <= x <= lim[1]: bad.append(f"{nm}_{s} bends {x:.0f} degrees at tick {t:g}")
+            fwd = D["foot_"+s] @ FWD; ahead = D["pelvis"] @ FWD; side = P["calf_"+s] - (P["thigh_"+s] + P["foot_"+s])/2
+            if np.linalg.norm(side) > .06 and unit(side) @ unit(ahead + v(*fwd[:2], 0)) < -.1: bad.append(f"knee_{s} points backwards at tick {t:g}")
+        tw = angle(D["pelvis"].T @ D["spine_03"]); worst["twist"] = max(worst["twist"], tw)
+        if tw > LIMIT["twist"]: bad.append(f"spine twists {tw:.0f} degrees at tick {t:g}")
+        if angle(D["spine_03"].T @ D["Head"]) > LIMIT["neck"]: bad.append(f"neck twists {angle(D['spine_03'].T @ D['Head']):.0f} degrees at tick {t:g}")
+        gap = np.linalg.norm(P["foot_r"] - P["foot_l"]); kn = np.linalg.norm(P["calf_r"] - P["calf_l"])
+        if gap < .07 or kn < .07: bad.append(f"the legs go through each other at tick {t:g}")
+    # pops: too fast between two samples, or a sudden change that starts and stops at once
+    pairs = list(zip(F, F[1:]))
+    for i, (a, b) in enumerate(pairs):
+        for bone, top in (("hand_r", SPEED["hand"]), ("hand_l", SPEED["hand"]), ("foot_r", SPEED["foot"]), ("foot_l", SPEED["foot"]), ("Head", SPEED["Head"]), ("pelvis", SPEED["pelvis"])):
+            sp = np.linalg.norm(b["P"][bone] - a["P"][bone])*RATE*30
+            if bone.startswith("hand"): worst["speed"] = max(worst["speed"], sp)
+            if sp > top: bad.append(f"{bone} jumps at {sp:.0f} m/s, tick {T[i]:g}")
+        for bone in ("pelvis", "spine_03", "Head", "upperarm_r", "upperarm_l", "thigh_r", "thigh_l", "calf_r", "calf_l"):
+            d = angle(a["D"][bone].T @ b["D"][bone]); top = STEP["limb" if bone[-2:] in ("_r", "_l") else "spine"]
+            if d > top: bad.append(f"{bone} turns {d:.0f} degrees in a quarter tick at {T[i]:g}")
+    # a jump: one step much larger than the steps on both sides of it. A fast move builds up, a jump does not
+    for bone in ("pelvis", "spine_03", "Head", "upperarm_r", "upperarm_l", "lowerarm_r", "lowerarm_l", "thigh_r", "thigh_l", "calf_r", "calf_l", "foot_r", "foot_l"):
+        s = [angle(a["D"][bone].T @ b["D"][bone]) for a, b in pairs]
+        for i in range(1, len(s)-1):
+            if s[i] > 9 and s[i] > 2.4*max(s[i-1], s[i+1]): bad.append(f"{bone} jumps {s[i]:.0f} degrees at tick {T[i]:g}")
+    # loop: same pose and same speed over the seam
+    if clip.loop:
+        for b in RIG.names:
+            if angle(F[0]["D"][b].T @ F[-1]["D"][b]) > .5: bad.append(f"loop does not close: {b}")
+            v0, v1 = F[1]["P"][b]-F[0]["P"][b], F[-1]["P"][b]-F[-2]["P"][b]
+            if np.linalg.norm(v0 - v1) > .035: bad.append(f"loop has a kink at {b}")
+    # hits: each fist is furthest forward on its own tick, arrives fast, and really reaches out
+    report = []
+    for h, s in zip(clip.hits, clip.src.get("hands", [])):
+        reach = [f["info"]["knuckles_"+s][1] for f in F]; a, b = int((h-3)*RATE), int((h+3.5)*RATE); peak = T[a + int(np.argmax(reach[a:b]))]
+        speed = max((reach[i+1]-reach[i])*RATE*30 for i in range(int((h-2.5)*RATE), int(h*RATE)))
+        report.append(f"{h}:{speed:.0f}m/s")
+        at = reach[int(h*RATE)]
+        if at < max(reach[a:b]) - .04: bad.append(f"hit {h}: the fist lands at tick {peak:g}")
+        if speed < 7: bad.append(f"hit {h}: arrives at only {speed:.1f} m/s")
+        if at < .75: bad.append(f"hit {h}: reaches only {at:.2f} m")
+        other = F[int(h*RATE)]["info"]["knuckles_"+("l" if s == "r" else "r")][1]
+        if at - other < .55: bad.append(f"hit {h}: the other fist is not pulled back")
+    seen, first = set(), []             # say each fault once, with its first moment
+    for x in bad:
+        what = re.sub(r"[-\d.]+", "#", x)
+        if what not in seen: seen.add(what); first.append(x)
+    bad = first
+    return bad, f"slide {worst['slide']*100:.1f} cm, reach {worst['stretch']*100:.0f}%, twist {worst['twist']:.0f}, fist {worst['speed']:.0f} m/s " + " ".join(report)

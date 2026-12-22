@@ -1,0 +1,90 @@
+"""From a handful of readable controls (hips, chest, head, hands, feet) to the rotation of every bone.
+Arms and legs are solved exactly, so a fist is where the clip file says it is and a planted foot cannot drift."""
+import json
+from pathlib import Path
+import numpy as np
+from .m3 import *
+
+BODY = dict(hips=3, hips_rot=3, chest_rot=3, head_rot=3, elbow_r=1, elbow_l=1, fist_r=1, fist_l=1, shrug_r=1, shrug_l=1)
+FINGERS = ("index", "middle", "ring", "pinky")
+
+
+class Rig:
+    def __init__(self, path=Path(__file__).parent.parent / "rigs/ubc_male.json"):
+        raw = json.loads(Path(path).read_text())["bones"]
+        self.names = [b["name"] for b in raw]; self.parent = {b["name"]: b["parent"] for b in raw}
+        self.head = {b["name"]: np.array(b["head"]) for b in raw}
+        h = self.head
+        self.len = {s: (np.linalg.norm(h["lowerarm_"+s]-h["upperarm_"+s]), np.linalg.norm(h["hand_"+s]-h["lowerarm_"+s]),
+                        np.linalg.norm(h["calf_"+s]-h["thigh_"+s]), np.linalg.norm(h["foot_"+s]-h["calf_"+s])) for s in "lr"}
+
+    # -- pieces -------------------------------------------------------------------------------------------------
+    def torso(self, c):
+        """Rotations and joint positions of hips, spine, neck and head."""
+        h, D, P = self.head, {}, {}
+        hips, chest, head = ypr(*c["hips_rot"]), ypr(*c["chest_rot"]), ypr(*c["head_rot"])
+        D["root"], P["root"] = np.eye(3), v(0, 0, 0)
+        D["pelvis"], P["pelvis"] = hips, h["pelvis"] + c["hips"]
+        for b, par, r in (("spine_01", "pelvis", slerp(hips, chest, .3)), ("spine_02", "spine_01", slerp(hips, chest, .7)),
+                          ("spine_03", "spine_02", chest), ("neck_01", "spine_03", slerp(chest, head, .5)), ("Head", "neck_01", head)):
+            D[b], P[b] = r, P[par] + D[par] @ (h[b] - h[par])
+        return D, P
+
+    def _limb(self, D, P, up, low, end, root, target, pole, flex, l1, l2, ease=None):
+        """Two-bone solve. pole: where elbow or knee points. flex: which way the limb folds in the rest pose."""
+        h = self.head
+        to = target - root; dist = np.linalg.norm(to); stretch = dist / (l1 + l2)
+        d = unit(to)
+        if ease and stretch > ease:      # nearly straight limbs slow down instead of snapping straight
+            dist = (l1 + l2) * (ease + (.998-ease) * (1 - np.exp(-(stretch-ease) / (.998-ease))))
+        dist = min(max(dist, abs(l1 - l2) + .02), (l1 + l2) * .9995)
+        pole = unit(pole - d * (pole @ d))
+        a = (l1*l1 - l2*l2 + dist*dist) / (2*dist); k = np.sqrt(max(0, l1*l1 - a*a))
+        mid = root + d*a + pole*k; tip = root + d*dist
+        n = unit(np.cross(d, -pole))
+        def turn(b, c, now):
+            a0 = unit(h[c] - h[b]); n0 = unit(np.cross(a0, flex)); a1 = unit(now)
+            return np.column_stack([a1, n, np.cross(a1, n)]) @ np.column_stack([a0, n0, np.cross(a0, n0)]).T
+        D[up], D[low] = turn(up, low, mid - root), turn(low, end, tip - mid)
+        P[up], P[low], P[end] = root, mid, tip
+        return stretch
+
+    def solve(self, c):
+        """c: hips, hips_rot, chest_rot, head_rot, hand_r/l (wrist, author space), elbow, fist, shrug, foot_r/l dicts."""
+        h = self.head; D, P = self.torso(c); C = D["spine_03"]; info = {}
+        for s, sx in (("r", 1), ("l", -1)):
+            up, low, end, cl = "upperarm_"+s, "lowerarm_"+s, "hand_"+s, "clavicle_"+s
+            l1, l2, k1, k2 = self.len[s]; T = c["hand_"+s]
+            P[cl] = P["spine_03"] + C @ (h[cl] - h["spine_03"]); off = h[up] - h[cl]
+            # The shoulder blade slides after the fist. It gives a punch its last ten centimetres and its hunched shoulder.
+            near = P[cl] + C @ off; want = C.T @ (T - near); reach = np.linalg.norm(want) / (l1 + l2)
+            w = smooth(.55, 1.12, reach); wd = unit(want)
+            fwd = np.clip(wd[1], -.6, 1) * 34 * w; lift = np.clip(wd[2], -.4, 1) * 22 * w + c["shrug_"+s]
+            D[cl] = C @ axis((0, 0, 1), sx*fwd) @ axis((0, 1, 0), -sx*lift)
+            S = P[cl] + D[cl] @ off
+            e = np.radians(c["elbow_"+s]); pole = C @ v(sx*np.sin(e), -.35, -np.cos(e))
+            info["arm_"+s] = self._limb(D, P, up, low, end, S, T, pole, FWD, l1, l2, .93)
+            tw = -sx * c["fist_"+s]; a1 = unit(P[end] - P[low])
+            D[end] = axis(a1, tw) @ D[low]; D[low] = axis(a1, tw*.45) @ D[low]
+            for f in FINGERS:
+                Rf = D[end]; bend = unit(C.T @ C @ FWD)
+                for i, deg in ((1, 72), (2, 95), (3, 60)):
+                    b = f"{f}_0{i}_{s}"; Rf = Rf @ axis((0, 1, 0), sx*deg); D[b] = Rf
+            Rt = D[end] @ axis((0, 0, 1), sx*-20) @ axis((0, 1, 0), sx*25)
+            for i, deg in ((1, 0), (2, 30), (3, 45)):
+                Rt = Rt @ axis((0, 0, 1), sx*deg*1.) ; D[f"thumb_0{i}_{s}"] = Rt
+            # legs
+            up, low, end, ball = "thigh_"+s, "calf_"+s, "foot_"+s, "ball_"+s; f = c["foot_"+s]
+            H = P["pelvis"] + D["pelvis"] @ (h[up] - h["pelvis"])
+            F = ypr(f["yaw"], f["pitch"], f.get("roll", 0))
+            B = v(f["x"], f["y"], f["z"] + h[ball][2]); A = B - F @ (h[ball] - h[end])
+            knee = ypr(f["knee"], 0, 0) @ v(sx*.12, 1, .15)
+            info["leg_"+s] = self._limb(D, P, up, low, end, H, A, knee, -FWD, k1, k2, None if f.get('down') else .97)
+            A = P[end]; D[end] = F; P[ball] = A + F @ (h[ball] - h[end])
+            D[ball] = ypr(f["yaw"], min(f["pitch"], 0) + max(f["pitch"], 0) * f.get("toe", 0.), 0)
+        for b in self.names:
+            p = self.parent[b]
+            if b not in D: D[b] = D[p]
+            if b not in P: P[b] = P[p] + D[p] @ (h[b] - h[p]) if p else h[b]
+        info["knuckles_r"], info["knuckles_l"] = (P["hand_"+s] + D["hand_"+s] @ v(sx*.13, 0, 0) for s, sx in (("r", 1), ("l", -1)))
+        return dict(D=D, P=P, info=info)

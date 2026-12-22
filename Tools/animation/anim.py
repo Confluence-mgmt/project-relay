@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""The animation workshop. See README.md.
+  anim.py check [clip]          feet, pops, loops, limbs, hit ticks. Needs only numpy
+  anim.py sheet <clip> [out]    contact sheet and short video from the game camera and close up
+  anim.py fbx [clip]            writes the FBX files
+  anim.py reel [out]            Jinwoo runs, throws Q while running, and runs on
+Clips: jinwoo_run, jinwoo_q, and jinwoo_q@0 @45 @90 @135 @180 @-135 @-90 @-45 for Q while running that way (degrees to his left)."""
+import sys, time
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent))
+from relay_anim import clip as C
+
+DIRS = (0, 45, 90, 135, 180, -135, -90, -45)
+ALL = ["jinwoo_run", "jinwoo_q"] + [f"jinwoo_q@{d}" for d in DIRS]
+def load(name):
+    base, _, d = name.partition("@"); return C.Clip(base, int(d) if d else None)
+
+def sheet(name, out):
+    import numpy as np
+    from PIL import Image, ImageDraw
+    from relay_anim import show as S
+    from relay_anim.m3 import ypr, v
+    c = load(name); out = Path(out); out.mkdir(parents=True, exist_ok=True); tmp = S.HOME / "work" / name.replace("@", "_"); label = name.replace("@", "_")
+    face = -60. if not c.loop else -90.
+    n = c.ticks; at = lambda t: (c.pose(t % n if c.loop else min(max(t, 0), n)), ypr(face, 0, 0) @ c.go * t, face)
+    game = dict(S.GAME, width=3.9, size=[288, 256]); close = dict(name="close", down=16, turn=face + 128, width=2.9, size=[288, 256])
+    look = lambda t, root, cam: root + ypr(face, 0, 0) @ v(0, .25, 0) + v(0, 0, .82)
+    if c.loop: ticks = [round(n*i/6)/2 for i in range(12)]
+    elif c.direction is not None: ticks = [0, 3, 5, 8, 11, 14, 18, 23, 28, 32, 37, 41, 44.5, 46.5, 48, 51, 54]; ticks.insert(11, 39)
+    else: ticks = [0, 2.5, 4, 5, 7, 9, 11, 12.5, 13.5, 14, 18, 21.5, 23, 27, 30.5, 32, 35, 38, 41, 44, 45.5, 46.5, 47.5, 48, 49.5, 52, 54, 57]
+    cams = [game, close]; every = [i/2 for i in range(2*n + (0 if c.loop else 1))]; m = S.simulate(at, every, cams, look); print(S.draw(m, cams, tmp))
+    cols = 6 if c.loop or c.direction is not None else 7; rows = -(-len(ticks)//cols); W, H = 288, 256; big = Image.new("RGB", (cols*W, rows*2*H)); d = ImageDraw.Draw(big); f = S.font(17)
+    film = tmp / 'film'; film.mkdir(exist_ok=True)
+    for k, mo in enumerate(m):
+        i = ticks.index(mo['t']) if mo['t'] in ticks else None; both = Image.new('RGB', (2*W, H))
+        for j, cam in enumerate(cams):
+            im = Image.open(tmp / f"{cam['name']}_{k:04d}.png").convert("RGB")
+            if c.hits: im = S.effects(im, cam, mo["look"][j], at, mo["t"], c.hits, c.src["hands"], c.hits[-1], .8 if j else 1.)
+            both.paste(im, (j*W, 0))
+            if i is None: continue
+            x, y = (i % cols)*W, (i//cols*2 + j)*H; big.paste(im, (x, y)); hit = mo["t"] in c.hits
+            if not j: d.text((x+8, y+6), f"{mo['t']:.3g}" + (" HIT" if hit else ""), font=f, fill=(255, 210, 90) if hit else (255, 255, 255), stroke_width=2, stroke_fill=(0, 0, 0))
+        for again in range(4 if c.loop else 1): both.save(film / f"f_{k + again*len(m):04d}.png")
+    S.video(film, "f_%04d.png", 60, out / f"{label}.mp4"); big.save(out / f"{label}.jpg", quality=86); print(out / f"{label}.jpg")
+
+def main():
+    a = sys.argv[1:] or ["check"]; t = time.time()
+    if a[0] == "check":
+        from relay_anim import checks
+        bad = 0
+        for n in a[1:] or ALL:
+            c = load(n); p, notes = checks.run(c); bad += len(p); print(f"{n:16} {'ok  ' if not p else 'FAIL'} {C.fingerprint(c.frames())}  {notes}"); [print("   -", x) for x in p[:12]]
+        print(f"animation check: {'PASSED' if not bad else 'FAILED'}"); sys.exit(bool(bad))
+    if a[0] == "sheet": sheet(a[1], a[2] if len(a) > 2 else "/tmp/animation-rounds")
+    if a[0] == "fbx":
+        from relay_anim import deliver; deliver.run(a[1:] or ALL, load)
+    if a[0] == "reel":
+        from relay_anim import reel; reel.run(a[1] if len(a) > 1 else "/tmp/animation-rounds", int(a[2]) if len(a) > 2 else 60, int(a[3]) if len(a) > 3 else None)
+    print(f"{time.time()-t:.0f} s")
+if __name__ == "__main__": main()

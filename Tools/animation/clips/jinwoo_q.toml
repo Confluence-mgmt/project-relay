@@ -1,0 +1,227 @@
+# Jinwoo Q, Hundred Fists. Hits on ticks 5, 14, 23, 32 and 48. Free again at 57. 30 ticks a second.
+# x = his right, y = forward, z = up, in metres. Rotations are [turn left, lean forward, lean right] in degrees.
+# hand_*  is a place in front of him. guard_* is a place that rides with the chest.
+name = "jinwoo_q"
+ticks = 57
+hits = [5, 14, 23, 32, 48]
+hands = ["r", "l", "r", "l", "r"]
+legs = "stand"
+speed = 5.5
+
+[style]           # his legs while he runs during Q: lower, shorter heel kick, hips turned half way to the run
+kick = 0.72
+open = 0.5
+
+[lead]            # ticks each part runs ahead of the fists: the punch starts in the hips
+hips = 1.0
+chest = 0.5
+
+[poses.guard]
+hips = [0.0, 0.0, -0.13]
+hips_rot = [-24, 10, 0]
+chest_rot = [-30, 20, 0]
+head_rot = [0, 12, 0]
+guard_r = [0.22, 0.26, 0.04]
+guard_l = [-0.16, 0.38, 0.06]
+elbow_r = 55
+elbow_l = 55
+fist_r = 20
+fist_l = 20
+
+[poses.blow]      # right fist lands. Straight line from the back heel to the knuckles
+hips = [-0.05, 0.13, -0.15]
+hips_rot = [20, 12, 0]
+chest_rot = [48, 24, -6]
+head_rot = [4, 14, 0]
+hand_r = [0.03, 0.86, 1.22]
+guard_l = [-0.36, -0.02, -0.06]
+elbow_r = 40
+elbow_l = 78
+fist_r = 90
+fist_l = 0
+
+[poses.wound]     # after a right blow the body keeps turning and the left is pulled all the way back
+hips = [-0.02, 0.05, -0.19]
+hips_rot = [25, 10, 0]
+chest_rot = [56, 19, -4]
+head_rot = [4, 13, 0]
+guard_r = [0.12, 0.44, 0.02]
+guard_l = [-0.40, -0.18, 0.0]
+elbow_r = 60
+elbow_l = 85
+fist_r = 40
+fist_l = 0
+
+[poses.coil]      # deep compression before the cross: low, turned away, left hand measures the distance
+hips = [0.07, -0.10, -0.34]
+hips_rot = [-48, 20, 8]
+chest_rot = [-74, 29, 13]
+head_rot = [-12, 18, 0]
+hand_l = [0.06, 0.55, 1.08]
+guard_r = [0.33, -0.10, -0.08]
+elbow_r = 88
+elbow_l = 60
+fist_r = -20
+fist_l = 60
+
+[poses.cross]     # everything behind one fist: back heel, hip, shoulder and knuckles in one line
+hips = [-0.08, 0.33, -0.33]
+hips_rot = [54, 28, -4]
+chest_rot = [66, 36, -12]
+head_rot = [6, 24, 0]
+hand_r = [-0.02, 1.03, 1.04]
+guard_l = [-0.34, -0.14, -0.04]
+elbow_r = 50
+elbow_l = 78
+fist_r = 95
+fist_l = 0
+shrug_r = 8
+
+[poses.settle]    # the fist comes home along the line it went out on
+hips = [-0.02, 0.14, -0.26]
+hips_rot = [8, 14, 0]
+chest_rot = [22, 30, -4]
+head_rot = [2, 14, 0]
+guard_r = [0.16, 0.42, -0.02]
+guard_l = [-0.24, 0.22, 0.0]
+elbow_r = 60
+elbow_l = 65
+fist_r = 50
+fist_l = 10
+
+[[key]]
+at = 0
+pose = "guard"
+[[key]]
+at = 1.8
+pose = "wound"
+side = "l"
+chest_rot = [-44, 18, 3]
+hips_rot = [-28, 10, 0]
+[[key]]            # 1: straight, high
+at = 5
+pose = "blow"
+arrive = "fast"
+[[key]]
+at = 11
+pose = "wound"
+[[key]]            # 2: wide from the left
+at = 14
+pose = "blow"
+side = "l"
+arrive = "fast"
+hand_l = [0.08, 0.84, 1.20]
+elbow_l = 85
+[[key]]
+at = 20
+pose = "wound"
+side = "l"
+hips = [0.02, 0.03, -0.26]
+[[key]]            # 3: low, to the body
+at = 23
+pose = "blow"
+arrive = "fast"
+hand_r = [0.03, 0.88, 0.98]
+hips = [-0.05, 0.16, -0.25]
+chest_rot = [50, 34, -6]
+[[key]]
+at = 29
+pose = "wound"
+hips = [-0.02, 0.05, -0.24]
+guard_l = [-0.34, -0.12, -0.26]
+[[key]]            # 4: rising
+at = 32
+pose = "blow"
+side = "l"
+arrive = "fast"
+hand_l = [0.02, 0.84, 1.50]
+hips = [0.05, 0.14, -0.12]
+chest_rot = [-54, 12, 8]
+[[key]]
+at = 39.5
+pose = "coil"
+[[key]]
+at = 44.8
+pose = "coil"
+chest_rot = [-78, 30, 14]
+hips = [0.08, -0.12, -0.42]
+guard_r = [0.35, -0.15, -0.06]
+[[key]]            # the left fist comes home along the ribs, not round the outside
+at = 46.7
+guard_l = [-0.30, 0.16, -0.16]
+elbow_l = 55
+[[key]]
+at = 48
+pose = "cross"
+arrive = 1.5
+[[key]]
+at = 52
+pose = "cross"
+chest_rot = [69, 36, -12]
+hips = [-0.08, 0.32, -0.35]
+hand_r = [-0.03, 1.01, 1.02]
+[[key]]
+at = 54.7
+pose = "settle"
+[[key]]
+at = 57
+pose = "guard"
+
+# feet: [x, y, lift, turn, heel up]
+[[feet]]
+at = 0
+foot_l = [-0.17, 0.30, 0, 6, 0]
+foot_r = [0.22, -0.28, 0, -50, 8]
+[[feet]]
+at = 3
+foot_r = [0.22, -0.28, 0, -50, 4]
+[[feet]]
+at = 5
+foot_r = [0.22, -0.28, 0, -18, 34]
+[[feet]]
+at = 11
+foot_r = [0.22, -0.28, 0, -20, 30]
+[[feet]]
+at = 14
+foot_r = [0.22, -0.28, 0, -52, 4]
+[[feet]]
+at = 20
+foot_r = [0.22, -0.28, 0, -52, 4]
+[[feet]]
+at = 23
+foot_r = [0.22, -0.28, 0, -16, 36]
+[[feet]]
+at = 29
+foot_r = [0.22, -0.28, 0, -20, 30]
+[[feet]]
+at = 32
+foot_r = [0.22, -0.28, 0, -50, 6]
+[[feet]]
+at = 41
+foot_l = [-0.17, 0.30, 0, 6, 0]
+foot_r = [0.22, -0.28, 0, -64, 0]
+[[feet]]
+at = 43.5
+foot_l = [-0.17, 0.46, 0.12, 10, -14]
+[[feet]]
+at = 46.3
+foot_l = [-0.18, 0.76, 0, 8, 0]
+foot_r = [0.22, -0.24, 0.012, -30, 44]
+[[feet]]
+at = 48
+foot_r = [0.20, -0.08, 0.008, -6, 64]
+[[feet]]
+at = 48.6
+foot_r = [0.20, -0.06, 0, -6, 64]
+[[feet]]
+at = 52
+foot_l = [-0.18, 0.76, 0, 8, 0]
+foot_r = [0.20, -0.06, 0, -6, 64]
+[[feet]]
+at = 54.5
+foot_l = [-0.18, 0.53, 0.08, 6, 8]
+foot_r = [0.21, -0.18, 0.05, -30, 40]
+[[feet]]
+at = 57
+foot_l = [-0.17, 0.30, 0, 6, 0]
+foot_r = [0.22, -0.28, 0, -50, 8]

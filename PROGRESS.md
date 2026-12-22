@@ -8,7 +8,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-049 (the game window keeps up), T-052 (camps), T-054 (match end), T-056 (no orders on the unseen), T-058 (character factory, R49). In review: T-030, T-048, T-051, T-053
+- Look A chosen (R40), only the map is bought (R48). In flight: T-049 (the game window keeps up), T-052 (camps), T-054 (match end), T-056 (no orders on the unseen), T-058 (character factory, R49). In review: T-030, T-051, T-053
 - Next up: one Unity run on the PC with T-049 and T-030 together, then T-016 closes Phase 1
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
@@ -31,6 +31,7 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-048 | The animation workshop, proven on Jinwoo's Q | 22 Dec |
 | T-057 | Good characters for free: the starting bodies | 22 Dec |
 | T-050 | Minions, towers and camps exist in a match | 22 Dec |
 | T-055 | A click never eats a skill, punches from brush show you | 22 Dec |
@@ -61,6 +62,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 48 | 1 | 14 | 0 |
+| 49 | 1 | 15 | 0 |
 
 The check failure was the orchestrator pushing a ticket note to main without a passing check. Fixed within ten minutes.

@@ -25,6 +25,9 @@ namespace Relay.Sim
                 throw new ArgumentException("An ability must do something.");
             if (finisher.HasValue && !(strikes?.LastTick < finisher.Value.FirstTick))
                 throw new ArgumentException("A finisher comes after the other strikes.", nameof(finisher));
+            if (dash is DashDef way && way.Hit.HasValue
+                && (strikes?.LandsWithin(way.FirstTick, way.LastTick) == true || finisher?.LandsWithin(way.FirstTick, way.LastTick) == true))
+                throw new ArgumentException("A dash that hits and a strike on the same tick could hit someone twice.", nameof(dash));
 
             CooldownTicks = cooldownTicks;
             ControlTick = controlTick;
@@ -175,6 +178,15 @@ namespace Relay.Sim
         /// <summary>True when one of the hits lands on this tick of the cast.</summary>
         public bool LandsOn(int castTick) =>
             castTick >= FirstTick && castTick <= LastTick && (castTick == FirstTick || (castTick - FirstTick) % EveryTicks == 0);
+
+        /// <summary>True when at least one of the hits lands on one of these ticks of the cast, both ends included.</summary>
+        internal bool LandsWithin(int from, int to)
+        {
+            if (LastTick < from || FirstTick > to) return false;
+            if (FirstTick >= from) return true;
+            long next = FirstTick + ((long)from - FirstTick + EveryTicks - 1) / EveryTicks * EveryTicks; // the first one from there on
+            return next <= to;
+        }
 
         internal void WriteTo(StateHasher hasher)
         {

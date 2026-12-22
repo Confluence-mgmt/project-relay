@@ -83,6 +83,7 @@ correct winner (T01 to T03, T13, T14).
 
 - Order: T-050 first and alone, because it is the contract. Then T-051, T-052, T-053 and T-054 side by side, each with its own folder and stage.
 - When T-050 is merged, `MatchMaps.Crossroads.Map.MakeAll()` must run once at server start (T-045).
+- Kite (T-064): the own snapshot needs SpeedBuff and NextBasic, everyone needs slot, start and aim of a running Rail for its line. Before a second hero gives speed, make it a status. He clears camps faster than the jungler, and can hold a camp at its leash edge without losing HP: camp rules, T-061.
 - The setting for damage against camps (R59) belongs to the first ticket for Braum.
 - Whoever brings units to the snapshots must also load them into the client's own small world (T-030), or your own hero walks through minions and is pulled back.
 - Watch in the first playtests: a perfect laner has all six ranks at 9:14, so later gold gives him nothing (T-053).
@@ -104,6 +105,8 @@ correct winner (T01 to T03, T13, T14).
 **Finish line:** six people play two matches in a row, with the boss and skill trees, and a clean rematch
 (T11, T12, T15 to T18, T20 to T22, T24).
 
+**Gates from `docs/VISION.md` (Michael):** no Smith in a real match and no balance pass before T-061. No skill tree is built before T-062. No hero is finished before his row in T-063 is clean.
+
 **Still ahead:** Braum: all his abilities; Kite: all his abilities; Braum's body and moves; Kite's body and moves; The Smith fights in a match; The Smith's body and moves; Skill trees in a match and on screen; Jinwoo's two paths; Accounts and sessions; A server in the region; Lobby, party and hero pick; Reconnect after a drop; Rematch; Settings and key binds; Two matches with six people.
 
 - Early starts: T-038, the Smith's rules, and T-043, the skill choices. New files only.
@@ -116,6 +119,8 @@ correct winner (T01 to T03, T13, T14).
 
 **Finish line:** six heroes and all 24 final builds work, rooms work by code, and a Playtest build is ready to submit
 (X04 to X13).
+
+**Gates from `docs/VISION.md` (Michael):** T-062 settles each hero's trees first. T-063 runs again for every hero and every tree.
 
 **Still ahead:** Sable: all her abilities; Vex: all his abilities; Mira: all her abilities; Sable's body and moves; Vex's body and moves; Mira's body and moves; All 24 final builds work; Rooms by code; First match lesson and training; Colour-blind, captions and other help; Speed on a weak PC; Music and final sound mix; Store page, notices and the Steam build.
 

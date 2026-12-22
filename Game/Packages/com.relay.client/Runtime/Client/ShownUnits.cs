@@ -124,7 +124,7 @@ namespace Relay.Client
 
         private static CampState Arrived(CampState camp)
         {
-            while (!camp.IsHere && camp.NextTick < MatchClock.OvertimeTick) camp = camp.Act(camp.NextTick, camp.Home, Array.Empty<CampHero>(), false, false).Next;
+            while (!camp.IsHere && camp.NextTick < MatchClock.OvertimeTick) camp = camp.Act(camp.NextTick, camp.Home, Array.Empty<CampHero>(), default, default).Next;
             return camp;
         }
 
@@ -133,7 +133,7 @@ namespace Relay.Client
         {
             var hero = new[] { new CampHero(1, camp.Home, true) };
             Vec2 tooFar = camp.Home + new Vec2(2 * CampNumbers.LeashMm, 0);
-            return camp.Hit(camp.NextTick - 1, 1, 1, false, false).Next.Act(camp.NextTick, tooFar, hero, false, false).Next;
+            return camp.Hit(camp.NextTick - 1, 1, 1, false, false).Next.Act(camp.NextTick, tooFar, hero, default, default).Next;
         }
     }
 }

@@ -113,7 +113,7 @@ namespace Relay.Client.Tests
             for (int i = 0; i < world.Camps.Length; i++)
             {
                 ref Camp camp = ref world.Camps[i];
-                camp.State = camp.State.Act(world.Tick, camp.State.IsHere ? camp.Place : camp.State.Home, _heroes, true, true).Next;
+                camp.State = camp.State.Act(world.Tick, camp.State.IsHere ? camp.Place : camp.State.Home, _heroes, new CampSight(true, true), new CampSight(true, true)).Next;
             }
             EachTick?.Invoke(world);
             foreach (var (target, damage) in _hits) tick.Hits.Add(new PendingHit(world.TakeCastId(), 3, target, damage));

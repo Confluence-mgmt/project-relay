@@ -1,0 +1,19 @@
+# Rulings
+
+Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. These win over the spec.
+"Default" means the orchestrator chose it, told Michael, and he can still change it.
+
+| # | Spec | Ruling | From |
+|---|---|---|---|
+| R1 | 13, 20, 34 | The match server is a plain .NET 10 program for Linux x64, not a Unity Dedicated Server player. See decision 0001 | Michael, 22 Dec 2026 |
+| R2 | 34 | Unity work runs on Michael's PC with a Personal licence. Editor pinned to 6000.3.31f1 unless the first clean build forces a change | Michael chose the PC, 22 Dec 2026. The exact version is a default |
+| R3 | 29 | The repo is public for now. Michael makes it private later | Michael, 22 Dec 2026 |
+| R4 | 02, 41 X02 | `visual` blocks the duel, but X02 checks every shipping asset, which cannot be true that early. X02 runs on each asset as it arrives and once in full at V1. The Phase 2 duel may use placeholder art. Michael's approval of the lane sample (section 17) still comes before roster art | Default |
+| R5 | 07 | "Stop new spawns after 11:30" means boss spawns. Lane waves run until 15:00. Otherwise the last boss could not pay its ram | Default |
+| R6 | 10 | The boss's "additional armored ram" uses normal siege ram stats. Section 05 says there is no armor. "Armored" is a look | Default |
+| R7 | 35 | Bought asset sources never enter this repo while it is public. Only free assets whose terms allow it do, each with an intake record | Default, follows section 35 |
+| R8 | 15, 16 | A confirmed enemy branch is shown in Tab and by icon, as in 15. "Hidden path" in 16 means movement, not the skill branch | Default |
+| R9 | 05 | Speeds do not divide evenly into ticks (5.5 m/s is 183.33 mm per tick). Movement carries the remainder in thirtieths of a millimetre, so 30 straight ticks cover exactly one second of distance | Default |
+| R10 | 06 | The base disc (centre x -62, radius 11) reaches past the map edge at x -72. The map edge wins | Default |
+| R11 | 06, 38 | The core (radius 3) overlaps the fountain disc (radius 4) by 1 m. The core still blocks walking. The fountain still heals and damages in its whole disc | Default |
+| R12 | 41 X01 | "Build both targets" means the Unity Windows client and the .NET Linux server package | Follows R1 |

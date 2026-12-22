@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "dependencies": {
+    ".NETStandard,Version=v2.1": {
+      "relay.protocol": {
+        "type": "Project",
+        "dependencies": {
+          "Relay.Sim": "[1.0.0, )"
+        }
+      },
+      "relay.sim": {
+        "type": "Project"
+      }
+    }
+  }
+}

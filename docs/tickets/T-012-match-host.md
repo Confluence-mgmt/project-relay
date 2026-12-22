@@ -1,0 +1,24 @@
+## T-012 A real server and two test clients
+
+**User:** Two separate programs play each other through a server.
+
+**Lane:** serial
+
+**Machine:** cloud
+
+**Spec:** 21 (15 snapshots and 30 inputs per second, server decides), 23, 24 (duel conditions), 20 (server and duel commands)
+
+**Owns:** `Server/Relay.Server/**`, `Game/Packages/com.relay.client/Runtime/Client/**`, `Tests/Relay.Server.Tests/**`, `Tests/Relay.Client.Tests/**`, `Tools/Relay.Tools/Duel/**`, `Tests/Relay.Tools.Tests/Duel/**`, `scripts/server.sh`, `scripts/duel.sh`
+
+**Stays out of:** Sim and Protocol
+
+**Blocked by:** T-008, T-009, T-010, T-011
+
+**Done when:**
+1. The server ticks 30 times a second, gives each joined client one seat, and refuses a second client on the same seat, a seventh player and a wrong version. → `MatchHostTests.Seats_and_refusals`
+2. The client part keeps the newest snapshot, ignores older ones, and never changes HP by itself. → `ClientStateTests.Only_the_server_changes_hp`
+3. Two clients over the in-memory network at 140 ms and 2% loss finish with the same HP as the server, and no hit counts twice. → `DuelTests.Everyone_agrees_on_hp`
+4. `scripts/duel.sh` starts one server and two client processes on this machine. They walk, one attacks, all three print the same final HP, a replay file is saved, and it verifies. → `DuelCommandTests.Three_processes_agree`
+5. `scripts/server.sh` runs a debug server that waits for clients. The release build says it has no network yet and exits with an error. → `MatchHostTests.Release_has_no_open_door`
+
+**Must-hold:** 2, 3, 5

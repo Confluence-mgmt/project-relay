@@ -1,0 +1,24 @@
+bin/
+obj/
+artifacts/
+TestResults/
+*.user
+.vs/
+.idea/
+.DS_Store
+# Unity
+Game/Library/
+Game/Temp/
+Game/Logs/
+Game/UserSettings/
+Game/Builds/
+Game/obj/
+Game/*.csproj
+Game/*.sln
+Game/*.slnx
+# Licensed or restricted assets never enter this public repo (docs/RULINGS.md R7)
+RestrictedAssets/
+# Secrets
+.env
+*.pfx
+*.ulf

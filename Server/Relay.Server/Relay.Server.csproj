@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+  <!-- Relay.DevNet is unauthenticated and local only. Release builds must not contain it. -->
+  <PropertyGroup Condition="'$(Configuration)' != 'Release'"><DefineConstants>$(DefineConstants);RELAY_DEV</DefineConstants></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Core/Relay.Sim/Relay.Sim.csproj" />
+    <ProjectReference Include="../../Core/Relay.Content/Relay.Content.csproj" />
+    <ProjectReference Include="../../Core/Relay.Protocol/Relay.Protocol.csproj" />
+    <ProjectReference Include="../../Core/Relay.DevNet/Relay.DevNet.csproj" Condition="'$(Configuration)' != 'Release'" />
+  </ItemGroup>
+</Project>

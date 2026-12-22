@@ -1,0 +1,90 @@
+# Roadmap
+
+Build only the current phase. Write the next phase's tickets when this one reaches its finish line.
+Dates are section 27's forecast counted from 22 December 2026. A missed finish line moves the date, never the scope.
+
+## The user's path
+
+Install from Steam → join a friend's room with a code → pick a hero → load in → lane, jungle, duel, fight the boss,
+choose a skill branch → destroy the core → see the result → rematch. Every phase makes more of this real.
+
+| Phase | Finish line in short | Spec features | Forecast |
+|---|---|---|---|
+| 1 | Two clients move, one attack lands, both agree, the replay matches | `platform`, `sim`, start of `transport` | 5 Jan 2027 |
+| 2 | A real Jinwoo duel between two PCs | `jinwoo`, `transport`, `arena`, `visual`, `duel` | 2 Feb 2027 |
+| 3 | A full match against bots, start to core | `economy`, start of `trios` | 16 Mar 2027 |
+| 4 | Six people play two matches with the first three heroes | `trios`, `smith`, `sessions`, `trees`, `trial` | 27 Apr 2027 |
+| 5 | All six heroes, invite rooms, Playtest build ready for review | `catalog`, `fullroster`, `steam` | 25 May 2027 |
+| 6 | Six people finish and rematch from Steam | `v1` | 22 Jun 2027 |
+
+## Phase 1: Two players, one hit
+
+**Finish line:** from a fresh copy of the repo, Michael starts a server and two game windows on his PC. Each player
+right-clicks to move, one attacks the other, and both windows show the same HP. The saved replay plays back to the
+same result. Placeholder shapes, flat ground.
+
+**Before that, checkable from a phone:** a web page that plays back a server match from above (T-013).
+
+**Lanes**
+
+| Lane | Tickets | Parallel or serial | Why |
+|---|---|---|---|
+| Foundations | T-001, T-002, T-003, T-009 | Parallel, all four can start at once | Each only adds its own new files |
+| Contracts | T-004 | Serial | Owns the shapes every other part uses |
+| Rules | T-005, T-006, T-007 | Parallel | One stage of the tick each |
+| Messages | T-008 | Parallel with Rules | Only adds protocol files |
+| Joining up | T-010, T-011, T-012 | Serial | Each owns the place where parts meet |
+| Replay page | T-013 | Parallel with T-012 | One new command and page |
+| Unity | T-014, T-015 | Serial, on the PC | Need the Unity editor |
+| Proof | T-016 | Serial, on the PC | Runs the finish line and records it |
+
+**Merge order:** T-001, T-002, T-003, T-009, T-004, T-005, T-006, T-007, T-008, T-010, T-011, T-013, T-012, T-014, T-015, T-016.
+T-014 can merge as soon as Unity is installed.
+
+**Longest chain:** T-001 → T-004 → T-006 → T-010 → T-011 → T-012 → T-015 → T-016.
+
+**What stops it if Michael is busy:** only T-014, T-015 and T-016. The cloud loop can finish the other thirteen alone.
+
+## Phase 2: Jinwoo duel
+
+**Finish line:** two people on two PCs fight a full Jinwoo duel with every button, over a real network. A parry is
+readable. Results are recorded at 30, 80 and 140 ms delay (T04 to T10, T19, T23, X03).
+
+- First job: prove Steam Networking Sockets works from a plain .NET program on Linux. Decision 0001 depends on it.
+- **Waits for people:** Michael approves the lane and character sample, then five new viewers (section 17).
+
+## Phase 3: A whole match
+
+**Finish line:** a full match runs against bots with both lanes, six camps, gates, core and overtime, and ends with one
+correct winner (T01 to T03, T13, T14).
+
+## Phase 4: First trio
+
+**Finish line:** six people play two matches in a row, with the boss and skill trees, and a clean rematch
+(T11, T12, T15 to T18, T20 to T22, T24).
+
+- **Turn on `docs/STRICT-MODE.md` before the first session ticket.** Real accounts and reports start here.
+- The repo should be private by now.
+
+## Phase 5: Full roster and Steam
+
+**Finish line:** six heroes and all 24 final builds work, rooms work by code, and a Playtest build is ready to submit
+(X04 to X13).
+
+## Phase 6: V1
+
+**Finish line:** six people install from Steam, finish two valid matches and rematch, with every test in sections 26
+and 41 recorded (X14 to X20, then all).
+
+## Things only Michael can do, with lead time
+
+| Needed by | What |
+|---|---|
+| Phase 1 | Install Unity Hub and editor 6000.3.31f1 with Windows build support |
+| Phase 2 | Approve the art sample. Find five new viewers. A second person with a PC for the duel |
+| Phase 4 | Six testers. A host for the regional server. Player notice, contact and conduct text |
+| Phase 5 | Steam partner account and app. Check the current fee and waiting periods early, well before Phase 5 |
+
+## Later
+
+Public matchmaking, more regions or heroes, ranked, commercial Early Access, monetization, other modes.

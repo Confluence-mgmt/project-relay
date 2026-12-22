@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# The one command that proves the work: project rules, build, tests, release safety.
+# Fresh machine: run scripts/setup.sh once first.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PATH="$HOME/.dotnet:/opt/dotnet:$PATH" DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+command -v dotnet >/dev/null || { echo "check: .NET is missing. Run scripts/setup.sh first."; exit 1; }
+
+echo "== 1/4 project rules (tickets, secrets)"
+python3 -I scripts/lint_project.py
+
+echo "== 2/4 build"
+dotnet build Relay.slnx --nologo -v quiet
+
+echo "== 3/4 tests"
+log=$(mktemp); trap 'rm -f "$log"' EXIT
+dotnet test Relay.slnx --no-build --nologo > "$log" 2>&1 || { cat "$log"; echo "check: FAILED (tests)"; exit 1; }
+grep -E "^(Passed|Skipped)!" "$log" || { cat "$log"; echo "check: FAILED (no test ran)"; exit 1; }
+if grep -E "Skipped: +[1-9]" "$log"; then echo "check: FAILED (a test is skipped)"; exit 1; fi
+
+echo "== 4/4 release server leaves out the local-only network"
+out=$(mktemp -d); trap 'rm -rf "$log" "$out"' EXIT
+dotnet publish Server/Relay.Server -c Release -r linux-x64 --self-contained false -o "$out" --nologo -v quiet
+if [ -e "$out/Relay.DevNet.dll" ]; then echo "check: FAILED (Relay.DevNet is in the release server)"; exit 1; fi
+
+echo "check: PASSED"

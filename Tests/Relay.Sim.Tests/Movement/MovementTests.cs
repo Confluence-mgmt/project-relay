@@ -202,6 +202,77 @@ namespace Relay.Sim.Tests.Movement
             Assert.Equal(At(7_000, 7), walker.MoveGoal);
         }
 
+        [Theory]
+        [InlineData(Verb.CastQ)]
+        [InlineData(Verb.CastW)]
+        [InlineData(Verb.CastE)]
+        [InlineData(Verb.CastR)]
+        public void A_cast_leaves_the_order_alone(Verb verb)
+        {
+            var world = Placed(At(0, 0), At(0, 5_000));
+            Tick(world, Move(0, At(10_000, 0)), Order(1, Verb.Hold));
+            Tick(world, new Command(0, 2, 0, verb, 4, -500, 500), Order(1, verb));
+            Assert.Equal((OrderKind.Move, EntityIds.None, At(10_000, 0)), (world.Heroes[0].Order, world.Heroes[0].OrderTargetId, world.Heroes[0].MoveGoal!.Value));
+            Assert.Equal(At(367, 0), world.Heroes[0].Position); // two ticks at 5.5 m/s
+            Assert.Equal(OrderKind.Hold, world.Heroes[1].Order);
+
+            world.Heroes[0].OrderTargetId = 4;
+            world.Heroes[0].Order = OrderKind.Attack;
+            Tick(world, Order(0, verb));
+            Assert.Equal((OrderKind.Attack, 4), (world.Heroes[0].Order, world.Heroes[0].OrderTargetId));
+        }
+
+        [Fact]
+        public void A_slow_hero_walks_slowly()
+        {
+            var world = Placed(At(0, 0));
+            var hero = world.Heroes[0];
+            hero.Statuses = new[] { new Status(StatusKind.Slow, 4, 2_000, 999), new Status(StatusKind.Slow, 5, 4_000, 999) };
+            Tick(world, Move(0, At(0, 9_000)));
+            Ticks(world, 29);
+            Assert.Equal(At(0, 3_300), hero.Position); // one second at 60% of 5.5 m/s
+            hero.Statuses = new[] { new Status(StatusKind.Slow, 4, 9_000, 999) };
+            Ticks(world, 30);
+            Assert.Equal(At(0, 3_300 + 2_750), hero.Position); // never below half
+            hero.Statuses = Array.Empty<Status>();
+            Ticks(world, 15);
+            Assert.Equal(At(0, 3_300 + 2_750 + 2_750), hero.Position);
+        }
+
+        [Fact]
+        public void A_held_hero_stays_and_keeps_its_goal()
+        {
+            var facing = Direction.From(At(0, -1));
+            foreach (var hold in new Action<HeroState>[]
+            {
+                h => h.Cast = new ActiveCast(1, AbilitySlot.Q, 0, facing),
+                h => h.Statuses = new[] { new Status(StatusKind.Root, 4, 0, 999) },
+                h => h.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, 999) },
+            })
+            {
+                var world = Placed(At(0, 0));
+                var hero = world.Heroes[0];
+                hero.Facing = facing;
+                hold(hero);
+                Tick(world, Move(0, At(1_000, 0)));
+                Ticks(world, 5);
+                Assert.Equal((At(0, 0), facing, OrderKind.Move, At(1_000, 0)), (hero.Position, hero.Facing, hero.Order, hero.MoveGoal!.Value));
+
+                // Others still push it. Also when it stands on its goal, the order is kept until it is free.
+                world.Heroes[1].Position = At(-600, 0);
+                Tick(world);
+                Assert.Equal(At(200, 0), hero.Position);
+                hero.Position = At(1_000, 0);
+                Tick(world);
+                Assert.Equal(OrderKind.Move, hero.Order);
+
+                hero.Cast = null;
+                hero.Statuses = Array.Empty<Status>();
+                Tick(world);
+                Assert.Equal((OrderKind.None, null), (hero.Order, hero.MoveGoal));
+            }
+        }
+
         [Fact]
         public void Separation_is_even_and_mirrored()
         {

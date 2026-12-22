@@ -180,7 +180,7 @@ namespace Relay.Sim.Tests.Intake
 
         [Theory]
         [InlineData(0, 0, 0, 0, RejectReason.UnknownVerb)]
-        [InlineData(5, 0, 0, 0, RejectReason.UnknownVerb)]
+        [InlineData(9, 0, 0, 0, RejectReason.UnknownVerb)]
         [InlineData(-1, 0, 0, 0, RejectReason.UnknownVerb)]
         [InlineData((int)Verb.AttackTarget, 0, 0, 0, RejectReason.MissingTarget)]
         [InlineData((int)Verb.AttackTarget, 7, 0, 0, RejectReason.MissingTarget)]
@@ -214,6 +214,11 @@ namespace Relay.Sim.Tests.Intake
                 Cmd(0, 3, 0, Verb.AttackTarget, 5),
                 Cmd(0, 4, 0, Verb.Stop, 99, int.MaxValue, 0),
                 Cmd(0, 5, 0, Verb.Hold, 99, int.MaxValue, 0),
+                // A cast passes with any aim. Whether the hero can do it is not up to the intake.
+                Cmd(1, 1, 0, Verb.CastQ),
+                Cmd(1, 2, 0, Verb.CastW, 99, int.MinValue, int.MaxValue),
+                Cmd(1, 3, 0, Verb.CastE, 0, -72_001, 0),
+                Cmd(1, 4, 0, Verb.CastR, 0, 0, 40_001),
                 Cmd(3, 1, 0, Verb.AttackTarget, 1),
             };
 

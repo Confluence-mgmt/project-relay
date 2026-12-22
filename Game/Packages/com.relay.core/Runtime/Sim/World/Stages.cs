@@ -26,8 +26,8 @@ namespace Relay.Sim
     //   BufferedCast         StartCasts, loop
     //   Guard                StartCasts opens it, ResolveHits uses it up, loop
     //   DamageBuff           ResolveHits, loop
-    //   Shields, Statuses    ResolveHits, loop. New shields go in through one method of T-026, which keeps the order,
-    //                        the limit of 30% of MaxHp and the ShieldGained event
+    //   Shields, Statuses    ResolveHits, loop. New shields go in through HeroEffects.GiveShield, which keeps the
+    //                        order, the limit of 30% of MaxHp and the ShieldGained event
     //   Projectiles          ReleaseCasts (FireShot), FlyShots (RememberHit, RemoveProjectile)
     //   Windup               as before, and StartCasts when a guard cancels it
     //   Position             as before, and MoveDashes, ResolveHits (a push)
@@ -53,7 +53,6 @@ namespace Relay.Sim
         /// Then it is refused with a reason, or accepted. Being over the rate limit is checked first.
         /// Dead heroes' commands are accepted. Later stages ignore them.
         /// Cast verbs are accepted with any aim, also when the hero cannot cast: StartCasts answers that.
-        /// Until T-027 changes it, the intake still refuses them as unknown.
         /// <para>May change: every <see cref="SeatState"/>, <see cref="TickData.Commands"/>, <see cref="TickData.Rejections"/>.</para>
         /// </summary>
         /// <param name="world">The match. No hero changes here.</param>
@@ -72,7 +71,8 @@ namespace Relay.Sim
         /// Gives each command in <see cref="TickData.Commands"/> to the hero of its seat, in list order, so the last one wins.
         /// Move: order Move, goal at the aim. AttackTarget: order Attack with its target, no goal (combat decides).
         /// Stop: order None, no goal. Hold: order Hold, no goal. OrderTargetId is None for all but attacks. Dead heroes ignore it.
-        /// Windups are left alone: combat sees the changed order and cancels. Cast verbs are skipped (from T-027 on, today they throw).
+        /// Windups are left alone: combat sees the changed order and cancels. Cast verbs are skipped: they
+        /// belong to StartCasts, and after the cast the hero goes on with the order it had.
         /// During a cast this works as always, so a move ordered in the middle of Q is walked after it.
         /// <para>May change: Order, OrderTargetId, MoveGoal, MoveRemainder.</para>
         /// </summary>
@@ -82,8 +82,8 @@ namespace Relay.Sim
         /// Walks each living hero toward its MoveGoal, then separates heroes that overlap and keeps them on the map.
         /// On arrival the goal becomes null, and a Move order becomes None. An Attack order stays.
         /// Without a goal a hero does not walk, but others can still push it.
-        /// From T-027 on, the same goes for a hero whose <see cref="HeroState.CanWalk"/> is false, and its goal and order stay.
-        /// Walking speed then comes from the slow rule of T-026 instead of straight from the definition.
+        /// The same goes for a hero whose <see cref="HeroState.CanWalk"/> is false. Its goal and order stay, even when it is there.
+        /// The speed is <see cref="HeroEffects.WalkingSpeed"/>.
         /// <para>May change: Position, MoveRemainder, Facing (while walking), MoveGoal and Order (on arrival).</para>
         /// </summary>
         void Move(WorldState world, TickData tick);
@@ -97,14 +97,18 @@ namespace Relay.Sim
         /// <para>1. Charges: every one that is due by now comes back (see <see cref="AbilityState.NextChargeTick"/>). This is the
         /// only part for dead heroes. Everything below is for living ones.</para>
         /// <para>2. The running cast: on its ControlTick it is over and Cast becomes null. A stunned hero loses it if this tick is not
-        /// past LastEffectTick (CastCancelled, no refund). A stun in the recovery changes nothing. A root sets DashStopped.</para>
+        /// past LastEffectTick (CastCancelled, no refund). A stun in the recovery changes nothing. A root sets DashStopped if the
+        /// cast would move the hero on this tick (ruling R21).</para>
         /// <para>3. This hero's entries in <see cref="TickData.Commands"/>, in list order. Any of them first clears BufferedCast,
         /// because the newest order wins. Then a cast is tried. The first of these that holds decides:
-        /// nothing on that button: NoAbility. Stunned, or rooted and it is E: Disabled.
-        /// Another cast runs: in the last four ticks before its control tick this one becomes BufferedCast, before that Busy.
+        /// nothing on that button: NoAbility. Before its UnlockTick: NotReady. Stunned, or rooted and it is E: Disabled.
+        /// Another cast runs: it becomes BufferedCast in the last four ticks before the first one on which it could start, which is
+        /// the control tick or its own NextCastTick, whichever is later (ruling R20). Earlier than that: Busy.
         /// A cast was accepted on this tick, or a basic is winding up and this has no guard: Busy.
-        /// No charge, or before NextCastTick: NotReady. Otherwise it is accepted.</para>
-        /// <para>4. If BufferedCast is set and no cast runs, it is taken out and tried in the same way.</para>
+        /// No charge, or more than four ticks before NextCastTick: NotReady. In those last four it becomes BufferedCast.
+        /// Otherwise it is accepted.</para>
+        /// <para>4. If BufferedCast is set and no cast runs, it is taken out and tried in the same way. So it may be kept again:
+        /// a second E waits from tick 7, when the first gives control back, to tick 9.</para>
         /// <para>Accepting: a new cast id, one charge less, NextChargeTick and NextCastTick. The aim is the direction of the command's
         /// aim, or the old Facing when that is zero, and becomes the new Facing. A guard cancels a windup (AttackCancelled) and
         /// sets Guard to end at Tick plus WindowTicks. Cast is set only if ControlTick is above 0. Then the CastStarted event.</para>
@@ -144,7 +148,7 @@ namespace Relay.Sim
         void FlyShots(WorldState world, TickData tick);
     }
 
-    /// <summary>The attack parts of stage 2, and the hits of stage 3. Built in T-007. T-026 adds guards, shields and statuses.</summary>
+    /// <summary>The attack parts of stage 2, and the hits of stage 3. Built in T-007. Guards, shields and statuses came with T-026.</summary>
     public interface ICombatStage
     {
         /// <summary>
@@ -152,8 +156,9 @@ namespace Relay.Sim
         /// an Attack order whose target is dead, missing or an ally becomes None, with no goal.
         /// A windup whose hero no longer has an Attack order on that same target is cancelled: no hit, no timer.
         /// With an Attack order and no windup: out of range sets MoveGoal to the target's position. In range clears it,
-        /// and starts a windup if Tick has reached AttackReadyTick. While a windup runs, MoveGoal is null.
-        /// From T-026 on, a hero that is stunned or has a Cast is left out of all of the above and keeps its order and goal.
+        /// and starts a windup if Tick has reached AttackReadyTick and no BufferedCast waits (ruling R20): that cast comes first,
+        /// and a windup would get it refused. While a windup runs, MoveGoal is null.
+        /// A hero that is stunned or has a Cast is left out of all of the above and keeps its order and goal.
         /// Only a windup it still has is cancelled.
         /// <para>May change: Windup, MoveGoal, Facing (toward the target when starting), Order and OrderTargetId (target gone),
         /// cast ids, <see cref="TickData.Events"/> (AttackStarted, AttackCancelled). MoveGoal of a Move order is not touched.</para>
@@ -163,7 +168,7 @@ namespace Relay.Sim
         /// <summary>
         /// Runs after movement. A windup of a living hero that started WindupTicks ago is released: Windup becomes null and
         /// AttackReadyTick becomes start plus period. Within range plus grace it adds a hit, otherwise a Miss event.
-        /// From T-026 on the hit carries AttackerBp and ToSource.
+        /// The hit carries AttackerBp and ToSource.
         /// <para>May change: Windup, AttackReadyTick, <see cref="TickData.Hits"/>, <see cref="TickData.Events"/> (Miss).</para>
         /// </summary>
         void ReleaseAttacks(WorldState world, TickData tick);
@@ -171,7 +176,7 @@ namespace Relay.Sim
         /// <summary>
         /// Takes the hits in order of time, then cast id, then target id, and removes HP, never below 0. A target already at 0 is
         /// skipped. A source at 0 is not: its hit was released, so two heroes can kill each other on one tick.
-        /// <para>From T-026 on, for each hit: work out the damage once. If the target has a Guard and ToSource is within its angle,
+        /// <para>For each hit: work out the damage once. If the target has a Guard and ToSource is within its angle,
         /// the guard is used up, the damage becomes a DamageBuff (it replaces an old one, and less than one step gives none),
         /// there is a Blocked event, and nothing else of the hit happens. Otherwise shields take it in list order, then HP.
         /// Then, if the target lives: the execute, and if it still lives the status and the push.</para>

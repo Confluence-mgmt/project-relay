@@ -20,7 +20,8 @@ namespace Relay.Sim
         /// </summary>
         public int NextChargeTick { get; }
 
-        /// <summary>The first tick on which a cast is allowed, because of <see cref="AbilityDef.TicksBetweenCasts"/>.</summary>
+        /// <summary>The first tick on which a cast is allowed, because of <see cref="AbilityDef.TicksBetweenCasts"/>, or
+        /// before the first cast because of <see cref="AbilityDef.UnlockTick"/>.</summary>
         public int NextCastTick { get; }
 
         internal void WriteTo(StateHasher hasher)
@@ -71,7 +72,10 @@ namespace Relay.Sim
         }
     }
 
-    /// <summary>A cast that was ordered in the last ticks of another one and waits for its end (SPEC section 04).</summary>
+    /// <summary>
+    /// A cast that was ordered up to four ticks too early and waits for its first possible tick (SPEC section 04). That is the end
+    /// of the running cast, or for a second Phantom Step the end of the ticks between two (ruling R20).
+    /// </summary>
     public readonly struct BufferedCast
     {
         public BufferedCast(int sequence, AbilitySlot slot, Vec2 aim)

@@ -45,6 +45,7 @@ namespace Relay.Client
         private readonly byte[] _buffer = new byte[MessageCodec.MaxMessageBytes];
         private readonly List<(Verb Verb, int Target, Vec2 Aim)> _orders = new List<(Verb, int, Vec2)>();
         private CommandMessage? _packet;
+        private int _newInPacket; // How many orders went out for the first time in the last packet.
         private long _nextPacket;
         private readonly int _wantedSeat;
         private bool _joinSent;
@@ -109,7 +110,7 @@ namespace Relay.Client
         /// Walk to a point. Points far outside the map are brought within the limits of the protocol.
         /// The server still refuses a point off the map, so clamp to <see cref="Crossroads"/> first if the hero should walk to the edge.
         /// All orders answer false when they cannot be given now. An order replaces the one just before it if that has not been
-        /// sent yet, but never a cast.
+        /// sent yet, but never a cast. One that was taken goes out with the next packet or the one after it, and then once more.
         /// </summary>
         public bool Move(Vec2 to) => Give(Verb.Move, EntityIds.None, new Vec2(
             Math.Max(-CommandIntent.MaxAimXMm, Math.Min(CommandIntent.MaxAimXMm, to.X)),
@@ -145,7 +146,7 @@ namespace Relay.Client
             if (Status != ClientStatus.Playing) return false;
             bool isReplacing = _orders.Count > 0 && AbilitySlots.Of(verb) == null && AbilitySlots.Of(_orders[_orders.Count - 1].Verb) == null;
             if (isReplacing) _orders.RemoveAt(_orders.Count - 1);
-            // What does not fit into one packet would never be sent.
+            // Two packets in a row have room for this many new ones, so nothing that is taken waits longer than one packet more.
             if (_orders.Count == CommandMessage.MaxCommands) return false;
             _orders.Add((verb, target, aim));
             return true;
@@ -173,9 +174,16 @@ namespace Relay.Client
         {
             long now = nowMs * ThirdsPerMs;
             if (Status != ClientStatus.Playing || now < _nextPacket) return;
-            foreach (var (verb, target, aim) in _orders) _packet = _history.Add(State.Newest!.Tick, verb, target, aim.X, aim.Y);
-            _orders.Clear();
-            // Without a new order the same packet goes out again: that saves the last order when its packet was lost.
+            // A packet holds the newest three. Those that were new in the last one must still be in this one, so that every order
+            // goes out at least twice. The rest wait for the next packet.
+            _newInPacket = Math.Min(_orders.Count, CommandMessage.MaxCommands - _newInPacket);
+            for (int i = 0; i < _newInPacket; i++)
+            {
+                var (verb, target, aim) = _orders[i];
+                _packet = _history.Add(State.Newest!.Tick, verb, target, aim.X, aim.Y);
+            }
+            _orders.RemoveRange(0, _newInPacket);
+            // Without a new order the same packet goes out again: that is the second send of the last orders.
             if (_packet == null) return;
             Send(ChannelLane.Unreliable, _packet);
             _nextPacket = now - _nextPacket < ThirdsPerPacket ? _nextPacket + ThirdsPerPacket : now + ThirdsPerPacket;

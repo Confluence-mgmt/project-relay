@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-22T07:50Z | run-20261222T0634-chat | reviewing T-011 T-019 T-022
+Heartbeat: 2026-12-22T07:56Z | run-20261222T0634-chat | building T-012 T-013 T-023; reviewing T-019
 
 # Progress
 
@@ -8,8 +8,8 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1, "Two players, one hit", and the early parts of 2, "Jinwoo duel". Every phase is approved.
-- In flight: none. In review: T-011, T-022, T-019 (its reviewer waits for Michael to answer a permission prompt)
-- Next up: T-012, T-013 and T-023 after T-011. T-031 after T-022
+- In flight: T-012, T-013, T-023. In review: T-019 (round 2)
+- Next up: T-031 is free, as soon as a builder slot is. T-024, T-025 and T-026 after T-023
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
 
@@ -32,6 +32,8 @@ Acceptance cases passed: 0 of the spec's 44.
 | Ticket | What it did | Merged |
 |---|---|---|
 | T-001 | Whole-number geometry | 22 Dec |
+| T-011 | Record and verify a match | 22 Dec |
+| T-022 | The Crossroads map | 22 Dec |
 | T-020 | Finding a way around walls | 22 Dec |
 | T-010 | The tick loop: all rules run as one match | 22 Dec |
 | T-014 | The Unity project, proven on the PC | 22 Dec |
@@ -57,6 +59,6 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 15 | 1 | 3 | 0 |
+| 17 | 1 | 4 | 0 |
 
 The check failure was the orchestrator pushing a ticket note to main without a passing check. Fixed within ten minutes.

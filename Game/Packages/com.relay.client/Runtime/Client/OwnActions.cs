@@ -15,7 +15,7 @@ namespace Relay.Client
         /// <summary><see cref="EntityIds.None"/> when the target is not seen any more.</summary>
         public int TargetId { get; }
 
-        /// <summary>On the scale of <see cref="OwnHero.Tick"/>, like the other ticks here.</summary>
+        /// <summary>On the scale of <see cref="OwnHero.Tick"/>, like the other ticks here. It stays as it was first shown, see <see cref="OwnCast.StartTick"/>.</summary>
         public int StartTick { get; }
 
         public int ReleaseTick { get; }
@@ -33,6 +33,9 @@ namespace Relay.Client
 
         public AbilitySlot Slot { get; }
 
+        /// <summary>
+        /// The server may have started it a tick or so earlier or later. This does not move with that, so an animation can be drawn by it.
+        /// </summary>
         public int StartTick { get; }
 
         /// <summary>As long as <see cref="Direction.Scale"/>.</summary>

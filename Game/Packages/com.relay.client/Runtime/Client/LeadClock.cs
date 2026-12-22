@@ -14,7 +14,10 @@ namespace Relay.Client
     {
         private const int Samples = 9;
         private const int EnoughOrders = 3;
-        private const double MostRoundTrip = 15;
+
+        // The first guess is one packet each way. When that took longer than the first number, one was lost and sent again, and the
+        // time says nothing. Then a usual one is the better guess, and a few orders later it is right anyway.
+        private const double BelievedRoundTrip = 8, UsualRoundTrip = 3;
         private const double JumpTicks = 15;
 
         // Shares of the speed of time, for every tick it is off, and at most. A few percent nobody sees in a walk.
@@ -31,7 +34,7 @@ namespace Relay.Client
         /// <summary>How far that is ahead of the client's own clock, which starts anywhere.</summary>
         public double Lead => Now - (_last ?? 0);
 
-        public void HeardRoundTrip(double ticks) => _roundTrip = Math.Min(MostRoundTrip, ticks);
+        public void HeardRoundTrip(double ticks) => _roundTrip = ticks > BelievedRoundTrip ? UsualRoundTrip : ticks;
 
         public void HeardSnapshot(double clock, int tick) => Add(_snapshots, tick - clock);
 

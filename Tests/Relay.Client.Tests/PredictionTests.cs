@@ -1,4 +1,5 @@
 using System.Reflection;
+using Relay.Content;
 using Relay.Protocol;
 using Relay.Sim;
 
@@ -167,7 +168,7 @@ namespace Relay.Client.Tests
 
             // And whoever draws the own hero cannot even ask it.
             var words = typeof(OwnHero).GetProperties().Select(p => p.Name).Order();
-            Assert.Equal(new[] { "Cast", "Corrections", "Facing", "IsKnown", "Position", "Snaps", "Tick", "Windup" }, words);
+            Assert.Equal(new[] { "Cast", "Corrections", "Facing", "Faults", "IsKnown", "IsPredicting", "LastFault", "Position", "Snaps", "Tick", "Windup" }, words);
         }
 
         [Fact]
@@ -365,6 +366,281 @@ namespace Relay.Client.Tests
             channel.FromServer(new FinishMessage(7, MatchOutcome.Draw, FinishReason.TimeLimit, 11, 1));
             for (int ms = 300; ms < 500; ms += 10) client.Update(ms);
             Assert.Equal(new Vec2(500, 0), client.Own.Position);
+        }
+
+        /// <summary>Everything that does damage, from the moment the client does it until long after the server did.</summary>
+        [Theory]
+        [InlineData(null)]
+        [InlineData(AbilitySlot.Q)]
+        [InlineData(AbilitySlot.R)]
+        public void A_blow_that_would_kill_does_nothing_before_the_server_says_so(AbilitySlot? slot)
+        {
+            var server = Facing(1_500, setUp: w => w.Heroes[3].Hp = 1);
+            Assert.True(slot is AbilitySlot button ? server.Client.Cast(button, new Vec2(1, 0)) : server.Client.Attack(4));
+            int framesAfterBlow = 0;
+            server.Run(1_400, () =>
+            {
+                var newest = server.Client.State.Newest!;
+                var enemy = server.Small.Heroes[3];
+                Assert.Equal(newest.Find(4)!.Value.Hp, enemy.Hp);
+                Assert.Empty(server.Small.Projectiles);
+                Assert.Empty(server.Small.FollowingShots);
+                Assert.Null(server.Small.Heroes[0].DamageBuff);
+                if (server.World.Heroes[3].Hp != 0 || newest.Find(4)!.Value.Hp != 1) return;
+                framesAfterBlow++; // dead at the server, and nobody here knows
+                Assert.True(enemy.IsAlive);
+            });
+            Assert.True(framesAfterBlow > 5);
+            Assert.Equal(0, server.World.Heroes[3].Hp);
+            Assert.Equal(0, server.Own.Faults);
+        }
+
+        /// <summary>With gates, camps, gold and an end, and so late that all of them have something to do.</summary>
+        [Theory]
+        [InlineData(60)]
+        [InlineData(14 * 60)]
+        [InlineData(25 * 60)]
+        public void On_the_full_map_only_the_own_hero_is_played(int second)
+        {
+            var map = MatchMaps.FullCrossroads.Map;
+            Assert.NotNull(map.Field);
+            var server = new SmallServer(80, map: map, setUp: w =>
+            {
+                w.Tick = second * Simulation.TicksPerSecond;
+                foreach (var hero in w.Heroes) hero.Position = CrossroadsMap.Spawns[hero.Seat];
+                w.Heroes[5].Hp = 0; // the economy would bring him back
+            });
+            server.Run(600);
+            Vec2 from = server.Own.Position;
+            Assert.True(server.Client.Move(from + new Vec2(9_000, 0)));
+            server.Run(3_000, () =>
+            {
+                Assert.Empty(server.Small.Minions);
+                Assert.Empty(server.Small.Camps);
+                Assert.Empty(server.Small.Structures);
+                Assert.Equal(MatchStatus.Playing, server.Small.Status);
+                Assert.False(server.Small.Heroes[5].IsAlive);
+                Assert.Equal(server.Client.State.Newest!.Find(1)!.Value.Hp, server.Small.Heroes[0].Hp);
+            });
+            Assert.True(Apart(server.Own.Position, from) > 8_000);
+            Assert.Equal(server.Me.Position, server.Own.Position);
+            Assert.Equal((0, 0), (server.Own.Snaps, server.Own.Faults));
+
+            // Some stages do nothing yet. When they do, they must not do it here.
+            object simulation = typeof(OwnHero).GetField("_simulation", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(server.Own)!;
+            foreach (string stage in new[] { "_lanes", "_camps", "_economy", "_ending", "_combat", "_casting", "_projectiles" })
+                Assert.Same(typeof(OwnHero).Assembly, typeof(Simulation).GetField(stage, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(simulation)!.GetType().Assembly);
+        }
+
+        private static (MatchClient Client, FakeChannel Channel, WorldState World) ByHand(int tick, HeroDef? hero = null)
+        {
+            var heroes = Enumerable.Repeat(hero ?? JinwooKit.Practice, WorldState.SeatCount).ToArray();
+            var world = new WorldState(1, heroes) { Tick = tick };
+            world.Heroes[0].Position = Start;
+            var channel = new FakeChannel();
+            var client = new MatchClient(channel, 7, 0, new OwnHeroRules(heroes, null));
+            client.Update(0);
+            channel.FromServer(new SeatMessage(0));
+            channel.FromServer(Told(world));
+            client.Update(10);
+            return (client, channel, world);
+        }
+
+        private static SnapshotMessage Told(WorldState world) =>
+            new(world.Tick, 0, world.Heroes.Select(h => HeroSnapshot.From(h, 1, 0)).ToArray(), OwnSnapshot.From(world.Heroes[0], 1, 0));
+
+        [Fact]
+        public void What_goes_wrong_in_a_guess_never_ends_the_match()
+        {
+            // The server says he casts something that he does not have: client and server do not have the same kit.
+            var (client, channel, world) = ByHand(10, HeroDef.Jinwoo);
+            Assert.True(client.Own!.IsPredicting);
+            var me = world.Heroes[0];
+            me.Position = new Vec2(4_000, 500);
+            me.Cast = new ActiveCast(1, AbilitySlot.Q, 11, me.Facing);
+            world.Tick = 12;
+            channel.FromServer(Told(world));
+            for (int ms = 77; ms < 300; ms += 10) client.Update(ms);
+            Assert.Equal(ClientStatus.Playing, client.Status);
+            Assert.False(client.Own.IsPredicting);
+            Assert.Equal(1, client.Own.Faults);
+            Assert.NotNull(client.Own.LastFault);
+            Assert.Equal(me.Position, client.Own.Position);
+            Assert.Equal(new Vec2(me.Facing.X, me.Facing.Y), client.Own.Facing);
+            Assert.Null(client.Own.Cast);
+            Assert.Null(client.Own.Windup);
+
+            // Orders still go out, and with the next good snapshot it answers again.
+            channel.Sent.Clear();
+            Assert.True(client.Move(new Vec2(4_000, 9_000)));
+            client.Update(340);
+            Assert.NotEmpty(channel.Commands);
+            me.Cast = null;
+            world.Tick = 20;
+            channel.FromServer(Told(world));
+            for (int ms = 350; ms < 700; ms += 10) client.Update(ms);
+            Assert.True(client.Own.IsPredicting);
+            Assert.True(client.Own.Position.Y > 1_000);
+            Assert.Equal((1, 0), (client.Own.Faults, client.Own.Snaps));
+        }
+
+        [Theory]
+        [InlineData(int.MaxValue)]
+        [InlineData(int.MaxValue - 3)]
+        public void A_tick_no_match_can_have_is_no_end_either(int tick)
+        {
+            var (client, channel, world) = ByHand(10);
+            world.Tick = tick;
+            world.Heroes[0].Position = new Vec2(700, 0);
+            channel.FromServer(Told(world));
+            for (int ms = 77; ms < 900; ms += 10) client.Update(ms);
+            Assert.Equal(ClientStatus.Playing, client.Status);
+            Assert.False(client.Own!.IsPredicting);
+            Assert.Equal(new Vec2(700, 0), client.Own.Position);
+            channel.FromServer(new FinishMessage(7, MatchOutcome.Draw, FinishReason.TimeLimit, 11, 1));
+            client.Update(1_000);
+            Assert.Equal(ClientStatus.Finished, client.Status);
+            Assert.Equal(new Vec2(700, 0), client.Own.Position);
+        }
+
+        [Fact]
+        public void The_small_world_ends_an_enemy_dash_where_the_server_does()
+        {
+            var server = Facing(9_000, roundTripMs: 0);
+            server.Order(3, Verb.CastE, EntityIds.None, new Vec2(0, 1_000));
+            Assert.True(server.RunUntil(() => server.Small.Heroes[3].Cast.HasValue, 300));
+            int start = server.Small.Heroes[3].Cast!.Value.StartTick;
+            Assert.Equal(server.World.Heroes[3].Cast!.Value.StartTick, start);
+            server.IsSilent = true;
+            server.Run(500);
+            Assert.Equal(new Vec2(9_000, 4_500), server.World.Heroes[3].Position);
+            Assert.Equal(new Vec2(9_000, 4_500), server.Small.Heroes[3].Position);
+        }
+
+        [Fact]
+        public void A_stun_in_a_dash_ends_it_here_too()
+        {
+            var server = Alone(80);
+            server.Client.Cast(AbilitySlot.E, new Vec2(1, 0));
+            Assert.True(server.RunUntil(() => server.Me.Cast.HasValue, 300));
+            server.Me.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, server.World.Tick + 20) };
+            Assert.NotNull(server.Own.Cast);
+            server.Run(150);
+            Assert.Null(server.Me.Cast);
+            Assert.Null(server.Own.Cast);
+            Assert.True(server.Client.Move(new Vec2(0, 9_000)));
+            server.Run(200);
+            Assert.Equal(server.Me.Position, server.Own.Position); // it cannot walk, and it does not try
+            server.Run(3_000);
+            Assert.Equal(new Vec2(0, 9_000), server.Own.Position);
+            Assert.Equal(server.Me.Position, server.Own.Position);
+        }
+
+        [Theory]
+        [InlineData(StatusKind.Slow)]
+        [InlineData(StatusKind.Root)]
+        public void A_slow_and_a_root_count_for_the_next_steps(StatusKind kind)
+        {
+            var server = Alone(80);
+            server.Me.Statuses = new[] { new Status(kind, 4, kind == StatusKind.Slow ? 4_000 : 0, server.World.Tick + 30) };
+            server.Run(200);
+            server.Client.Move(new Vec2(0, 20_000));
+            server.Run(300);
+            // 5.5 m a second, and 40% less.
+            if (kind == StatusKind.Slow) Assert.InRange(server.Own.Position.Y, 800, 1_100);
+            else Assert.Equal(Start, server.Own.Position);
+            server.Run(2_000);
+            Assert.True(server.Own.Position.Y > 6_000);
+            Assert.Equal(0, server.Own.Snaps);
+            Assert.InRange(Largest(server), 0, 200);
+        }
+
+        [Fact]
+        public void A_dash_the_server_stopped_goes_no_further()
+        {
+            var (client, channel, world) = ByHand(10);
+            var me = world.Heroes[0];
+            me.Cast = new ActiveCast(1, AbilitySlot.E, 11, Direction.From(new Vec2(1, 0)), dashStopped: true);
+            me.Position = new Vec2(300, 0);
+            world.Tick = 12;
+            channel.FromServer(Told(world));
+            for (int ms = 77; ms < 500; ms += 10) client.Update(ms);
+            Assert.Equal(new Vec2(300, 0), client.Own!.Position);
+        }
+
+        [Fact]
+        public void A_kept_cast_is_forgotten_with_its_refusal_and_with_a_stun()
+        {
+            foreach (bool byStun in new[] { false, true })
+            {
+                var (client, channel, world) = ByHand(10);
+                var me = world.Heroes[0];
+                Assert.True(client.Cast(AbilitySlot.E, new Vec2(0, 1)));
+                client.Update(50);
+                // The server has read it, and Q still runs for three ticks.
+                me.Cast = new ActiveCast(1, AbilitySlot.Q, 100 + 3 - 57, Direction.From(new Vec2(1, 0)));
+                world.Tick = 100;
+                SnapshotMessage Read() => new(world.Tick, 1, world.Heroes.Select(h => HeroSnapshot.From(h, 1, 0)).ToArray(), OwnSnapshot.From(me, 1, 0));
+                channel.FromServer(Read());
+                client.Update(60);
+                var small = (WorldState)typeof(OwnHero).GetField("_world", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(client.Own)!;
+                Assert.True(small.Heroes[0].BufferedCast.HasValue);
+
+                if (byStun) me.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, 130) };
+                else channel.FromServer(new OrderRefusedMessage(1, OrderRefusal.Busy));
+                world.Tick = 102;
+                channel.FromServer(Read());
+                for (int ms = 70; ms < 600; ms += 10) client.Update(ms);
+                Assert.Null(small.Heroes[0].BufferedCast);
+                Assert.Equal(Start, client.Own!.Position);
+            }
+        }
+
+        [Fact]
+        public void After_a_long_pause_the_clock_jumps_and_all_is_right_again()
+        {
+            var server = Alone(80);
+            server.Client.Move(new Vec2(0, 30_000));
+            server.Run(500);
+            double lead = server.Own.Tick - server.World.Tick;
+            server.Hang(2_000);
+            server.Run(300);
+            Assert.InRange(server.Own.Tick - server.World.Tick, lead - 1.5, lead + 1.5);
+            Assert.InRange(Apart(server.Own.Position, server.Me.Position), 0, 700);
+            int before = server.Own.Corrections;
+            server.Run(500);
+            Assert.Equal(before, server.Own.Corrections);
+        }
+
+        [Fact]
+        public void A_join_that_was_sent_again_does_not_spoil_the_first_order()
+        {
+            // The answer took 200 ms longer than the line does.
+            var server = Ready(new SmallServer(140, setUp: w => w.Heroes[0].Position = Start, joinMs: 200));
+            server.Client.Move(new Vec2(0, 20_000));
+            server.Run(1_000);
+            Assert.Equal(0, server.Own.Snaps);
+        }
+
+        [Fact]
+        public void A_cast_does_not_begin_twice_on_the_screen()
+        {
+            foreach (int roundTripMs in new[] { 0, 30, 80, 140 })
+            {
+                var server = Alone(roundTripMs);
+                for (int i = 0; i < 6; i++)
+                {
+                    server.Client.Cast(AbilitySlot.Q, new Vec2(1, 0));
+                    var starts = new List<int>();
+                    server.Run(1_800 + 7 * i, () =>
+                    {
+                        if (server.Own.Cast is OwnCast cast && (starts.Count == 0 || starts[^1] != cast.StartTick)) starts.Add(cast.StartTick);
+                    });
+                    Assert.Single(starts);
+                    server.Me.Abilities[(int)AbilitySlot.Q] = new AbilityState(1, 0, 0);
+                    server.Run(500);
+                }
+            }
         }
     }
 }

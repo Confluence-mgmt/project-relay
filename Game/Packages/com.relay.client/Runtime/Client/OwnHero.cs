@@ -25,6 +25,7 @@ namespace Relay.Client
         public const int MaxAheadTicks = 20;
 
         private const int SnapshotEveryTicks = 2;
+        private const int SameStartTicks = 4;
         private const int WaysKept = 64; // more than it can ever be ahead
 
         private readonly OwnHeroRules _rules;
@@ -35,31 +36,36 @@ namespace Relay.Client
         private readonly Way[] _ways = new Way[WaysKept];
         private readonly Vec2?[] _lastSeen = new Vec2?[WorldState.SeatCount];
         private readonly List<StampedCommand> _commands = new List<StampedCommand>();
+        private readonly Dash?[] _dashes = new Dash?[WorldState.SeatCount]; // of the others, by seat
 
         private SnapshotMessage? _newest;
         private int _seat, _targetId, _sequence;
-        private bool _isOver;
+        private bool _isOver, _isPaused;
         private Kept? _kept;
         private Vec2 _before; // where it stood when the last tick began. It is drawn between that and where it stands now
         private Vec2 _offset; // how far the drawn place still is from the right one
         private long _nowMs, _offsetSinceMs;
+        private int? _castStart, _windupStart; // as they were first shown
 
         internal OwnHero(OwnHeroRules rules)
         {
             _rules = rules;
             _world = new WorldState(0, rules.Heroes);
-            var stages = new NoOutcomes();
-            _simulation = new Simulation(_world, new CommandIntake(), new MovementStage(), stages, stages, stages, rules.Map);
+            var none = new NoOutcomes();
+            var stages = new StageSet { Combat = none, Casting = none, Projectiles = none, Lanes = none, Camps = none, Economy = none, Ending = none };
+            // Only on tick 0 the structures and camps of the map would be put here. No snapshot has said anything of them.
+            _world.Tick = 1;
+            _simulation = new Simulation(_world, stages, rules.Map);
         }
 
         /// <summary>False before the first snapshot. Then nothing else here means anything.</summary>
         public bool IsKnown => _newest != null;
 
         /// <summary>Where to draw it now, in whole millimetres.</summary>
-        public Vec2 Position => Exact() + Offset();
+        public Vec2 Position => _isPaused ? Told.Position : Exact() + Offset();
 
         /// <summary>Where to draw it looking now, as long as <see cref="Direction.Scale"/>. It turns at once, as in the rules.</summary>
-        public Vec2 Facing => new Vec2(Me.Facing.X, Me.Facing.Y);
+        public Vec2 Facing => _isPaused ? Told.Facing : new Vec2(Me.Facing.X, Me.Facing.Y);
 
         /// <summary>
         /// The server tick that is drawn, with its fraction. It is ahead of the newest snapshot, by about the time an order takes
@@ -68,10 +74,10 @@ namespace Relay.Client
         public double Tick => _clock.Now;
 
         /// <summary>The basic attack to draw winding up. Null when there is none.</summary>
-        public OwnWindup? Windup => Me.Windup is AttackWindup w ? new OwnWindup(w.TargetId, w.StartTick, w.StartTick + Me.Def.Basic.WindupTicks) : (OwnWindup?)null;
+        public OwnWindup? Windup => !_isPaused && Me.Windup is AttackWindup w && _windupStart is int start ? new OwnWindup(w.TargetId, start, start + Me.Def.Basic.WindupTicks) : (OwnWindup?)null;
 
         /// <summary>The cast to draw. Null when there is none.</summary>
-        public OwnCast? Cast => Me.Cast is ActiveCast c ? new OwnCast(c.Slot, c.StartTick, new Vec2(c.Aim.X, c.Aim.Y)) : (OwnCast?)null;
+        public OwnCast? Cast => !_isPaused && Me.Cast is ActiveCast c && _castStart is int start ? new OwnCast(c.Slot, start, new Vec2(c.Aim.X, c.Aim.Y)) : (OwnCast?)null;
 
         /// <summary>How often the server put it elsewhere.</summary>
         public int Corrections { get; private set; }
@@ -82,13 +88,28 @@ namespace Relay.Client
         /// <summary>For each correction, for measuring.</summary>
         public event Action<OwnCorrection>? Corrected;
 
+        /// <summary>
+        /// False after something went wrong in here. Then the hero is where the server says, without a windup or cast, and the match goes on.
+        /// The next snapshot starts it again.
+        /// </summary>
+        public bool IsPredicting => _newest != null && !_isPaused;
+
+        /// <summary>How often that happened. It should never be more than 0, so tell the log.</summary>
+        public int Faults { get; private set; }
+
+        /// <summary>The last time. Null when it never did.</summary>
+        public Exception? LastFault { get; private set; }
+
         private HeroState Me => _world.Heroes[_seat];
+
+        // What the server said last. Only when it said anything.
+        private HeroSnapshot Told => _newest!.Find(_seat + 1)!.Value;
 
         /// <summary>
         /// Orders are carried out here when a tick begins, so that is also the moment to send them: then they all take equally long.
         /// Null while no tick begins.
         /// </summary>
-        internal int? SendTick => _isOver || _newest == null || _newest.Tick == 0 ? (int?)null : _world.Tick;
+        internal int? SendTick => _isOver || _isPaused || _newest == null || _newest.Tick == 0 ? (int?)null : _world.Tick;
 
         internal void HeardJoinAnswer(double roundTripTicks) => _clock.HeardRoundTrip(roundTripTicks);
 
@@ -114,32 +135,63 @@ namespace Relay.Client
             _isOver = true;
             Vec2 drawn = Position;
             _orders.Clear();
-            Load(_newest);
-            Vec2 error = drawn - Exact();
-            Glide(error.LengthSquared >= (long)SnapMm * SnapMm ? default : error);
+            Safely(() =>
+            {
+                Load(_newest);
+                Vec2 error = drawn - Exact();
+                Glide(error.LengthSquared >= (long)SnapMm * SnapMm ? default : error);
+            });
         }
 
         /// <summary>Goes on to this moment. Call it before anything that arrived is handed in.</summary>
         internal void Advance(long nowMs)
         {
             _nowMs = nowMs;
-            if (_isOver || _newest == null || _newest.Tick == 0) return;
-            _clock.Run(ClockOf(nowMs), _newest.Tick + MaxAheadTicks);
-            CatchUp();
+            if (_isOver || _isPaused || _newest == null || _newest.Tick == 0) return;
+            Safely(() =>
+            {
+                _clock.Run(ClockOf(nowMs), _newest.Tick + MaxAheadTicks);
+                CatchUp();
+            });
+        }
+
+        /// <summary>A guess is never worth the match. Whatever goes wrong in one ends here.</summary>
+        private void Safely(Action guess)
+        {
+            try
+            {
+                guess();
+            }
+            catch (Exception e)
+            {
+                _isPaused = true;
+                Faults++;
+                LastFault = e;
+            }
         }
 
         /// <param name="snapshot">Full, and newer than the one before.</param>
         /// <param name="seat">Of this player.</param>
         internal void Take(SnapshotMessage snapshot, int seat)
         {
-            if (_isOver || !(snapshot.Find(seat + 1) is HeroSnapshot me)) return;
+            if (_isOver || snapshot.Find(seat + 1) == null) return;
             var earlier = _newest;
-            bool wasRunning = earlier?.Tick > 0;
-            bool isBackToLife = me.Hp > 0 && earlier?.Find(seat + 1)?.Hp == 0;
-            Vec2 drawn = wasRunning ? Exact() : default;
-
+            bool wasPaused = _isPaused;
             _seat = seat;
             _newest = snapshot;
+            _isPaused = false;
+            OwnCorrection? correction = null;
+            Safely(() => correction = StartAgain(snapshot, earlier, wasPaused));
+            if (correction.HasValue) Corrected?.Invoke(correction.Value);
+        }
+
+        private OwnCorrection? StartAgain(SnapshotMessage snapshot, SnapshotMessage? earlier, bool wasPaused)
+        {
+            if (snapshot.Tick > MatchReplay.MaxTicks) throw new InvalidOperationException($"No match has a tick {snapshot.Tick}.");
+            bool wasRunning = earlier?.Tick > 0 && !wasPaused;
+            bool isBackToLife = Told.Hp > 0 && earlier?.Find(_seat + 1)?.Hp == 0;
+            Vec2 drawn = wasRunning ? Exact() : default;
+
             foreach (var hero in snapshot.Heroes) _lastSeen[hero.EntityId - 1] = hero.Position;
             double clock = ClockOf(_nowMs);
             if (snapshot.Tick > 0) _clock.HeardSnapshot(clock, snapshot.Tick);
@@ -148,25 +200,25 @@ namespace Relay.Client
             if (snapshot.Tick == 0)
             {
                 Load(snapshot);
-                return;
+                return null;
             }
             _clock.JumpIfFarOff(clock, snapshot.Tick, isForced: !wasRunning);
             Load(snapshot);
-            LetOthersWalkOn(snapshot, earlier);
+            LetOthersGoOn(snapshot, earlier);
             CatchUp();
 
             if (!wasRunning || isBackToLife)
             {
                 _offset = default;
-                return;
+                return null;
             }
             Vec2 error = drawn - Exact();
-            if (error == default) return;
+            if (error == default) return null;
             Corrections++;
             bool isSnap = error.LengthSquared >= (long)SnapMm * SnapMm;
             Glide(isSnap ? default : Offset() + error);
             if (isSnap) Snaps++;
-            Corrected?.Invoke(new OwnCorrection(snapshot.Tick, (int)error.Length, isSnap));
+            return new OwnCorrection(snapshot.Tick, (int)error.Length, isSnap);
         }
 
         // The client's own clock, in ticks from any starting point.
@@ -197,7 +249,12 @@ namespace Relay.Client
         private void CatchUp()
         {
             while (_world.Tick <= _clock.Now) Step();
+            _castStart = Shown(_castStart, Me.Cast?.StartTick);
+            _windupStart = Shown(_windupStart, Me.Windup?.StartTick);
         }
+
+        // The same one, only begun a little sooner or later than expected. No two of a kind begin so close to each other.
+        private static int? Shown(int? shown, int? start) => shown is int a && start is int b && Math.Abs(a - b) <= SameStartTicks ? shown : start;
 
         private void Step()
         {
@@ -281,26 +338,67 @@ namespace Relay.Client
             _ways[snapshot.Tick % WaysKept] = new Way(snapshot.Tick, Me);
         }
 
+        private Vec2? LastSeen(int entityId) => entityId >= 1 && entityId <= _lastSeen.Length ? _lastSeen[entityId - 1] : null;
+
         /// <summary>
-        /// Whoever walked until now is expected to walk on. Otherwise a chase would end here at every place where the other one
-        /// was. It only matters for the own steps: nobody is drawn there.
+        /// Whoever walked until now is expected to walk on, and whoever dashes to finish it. Otherwise a chase would end here at every
+        /// place where the other one was. It only matters for the own steps: nobody is drawn there.
         /// </summary>
-        private void LetOthersWalkOn(SnapshotMessage snapshot, SnapshotMessage? earlier)
+        private void LetOthersGoOn(SnapshotMessage snapshot, SnapshotMessage? earlier)
         {
-            if (earlier == null || snapshot.Tick - earlier.Tick > MaxAheadTicks) return;
             foreach (var hero in _world.Heroes)
             {
-                if (hero.Seat == _seat || !hero.IsAlive || !(snapshot.Find(hero.EntityId) is HeroSnapshot now) || now.Windup.HasValue) continue;
-                if (!(earlier.Find(hero.EntityId) is HeroSnapshot then) || then.Hp == 0) continue;
+                if (hero.Seat == _seat) continue;
+                if (earlier == null || snapshot.Tick - earlier.Tick > MaxAheadTicks || !hero.IsAlive || !(snapshot.Find(hero.EntityId) is HeroSnapshot now)
+                    || !(earlier.Find(hero.EntityId) is HeroSnapshot then) || then.Hp == 0 || now.Windup.HasValue)
+                {
+                    _dashes[hero.Seat] = null;
+                    continue;
+                }
                 Vec2 way = now.Position - then.Position;
+                _dashes[hero.Seat] = DashOf(hero, way, earlier.Tick, snapshot.Tick, _dashes[hero.Seat]);
+                if (_dashes[hero.Seat] is Dash dash && dash.EndTick > snapshot.Tick)
+                {
+                    // The rules move him, stop him at a wall and end it.
+                    hero.Cast = new ActiveCast(0, dash.Slot, dash.StartTick, hero.Facing);
+                    continue;
+                }
                 long walked = way.Length * Simulation.TicksPerSecond / (snapshot.Tick - earlier.Tick);
-                // Slower is a push or somebody who has just stopped, and faster is a dash. Nothing is known about how those go on.
+                // Slower is a push or somebody who has just stopped. Nothing is known about how that goes on.
                 if (walked < hero.Def.SpeedMmPerSec / 2 || walked > hero.Def.SpeedMmPerSec * 11L / 10) continue;
                 Vec2 goal = hero.Position + Direction.From(way).Offset(hero.Def.SpeedMmPerSec);
                 if (!Crossroads.Contains(goal)) continue;
                 hero.Order = OrderKind.Move;
                 hero.MoveGoal = goal;
             }
+        }
+
+        /// <summary>
+        /// Between two snapshots he came further along his facing than anyone walks, so he dashes. From how far it was follows when it began, and every
+        /// player can read how long it takes.
+        /// </summary>
+        /// <param name="known">The dash that was seen before, also when it is over.</param>
+        private static Dash? DashOf(HeroState hero, Vec2 way, int from, int to, Dash? known)
+        {
+            long length = way.Length;
+            if (known is Dash last && last.EndTick >= from)
+            {
+                // Still the same one. Somebody or a wall may have stopped it.
+                long expected = (long)last.StepMm * (Math.Min(to, last.EndTick) - from);
+                return length * 2 < expected ? null : known;
+            }
+            if (length * Simulation.TicksPerSecond <= hero.Def.SpeedMmPerSec * 11L / 10 * (to - from)) return null;
+            if (Vec2.Dot(way, hero.Facing.Offset(1_000)) <= 0) return null;
+            for (int slot = 0; slot < AbilitySlots.Count; slot++)
+            {
+                if (!(hero.Def.Ability((AbilitySlot)slot)?.Dash is DashDef dash)) continue;
+                int step = dash.DistanceMm / dash.Ticks;
+                long ticks = Math.Min(Math.Min(dash.Ticks, to - from), (length + step / 2) / step);
+                // Slower than a walk is no sign of a dash, and a push is not as far as one step of it.
+                if (ticks < 1 || (long)step * Simulation.TicksPerSecond <= hero.Def.SpeedMmPerSec || length * 10 < step * 9L) continue;
+                return new Dash((AbilitySlot)slot, to - (int)ticks - dash.FirstTick, to - (int)ticks + dash.Ticks, step);
+            }
+            return null;
         }
 
         private void LoadOwn(HeroState hero, HeroSnapshot seen, OwnSnapshot own)
@@ -313,7 +411,7 @@ namespace Relay.Client
             {
                 // He is out of sight. The server sends the hero to where he was seen last (SPEC section 04).
                 hero.Order = OrderKind.Move;
-                hero.MoveGoal = _targetId == EntityIds.None ? hero.Position : _lastSeen[_targetId - 1] ?? hero.Position;
+                hero.MoveGoal = LastSeen(_targetId) ?? hero.Position;
             }
             if (seen.Windup is WindupSnapshot windup) hero.Windup = new AttackWindup(windup.CastId, windup.TargetId, windup.StartTick);
             hero.AttackReadyTick = own.AttackReadyTick;
@@ -341,6 +439,28 @@ namespace Relay.Client
             hero.Guard = null;
             hero.NextSearchTick = 0;
             default(Way).GiveTo(hero);
+        }
+
+        /// <summary>A dash of another hero, as far as the snapshots show it.</summary>
+        private readonly struct Dash
+        {
+            public Dash(AbilitySlot slot, int startTick, int endTick, int stepMm)
+            {
+                Slot = slot;
+                StartTick = startTick;
+                EndTick = endTick;
+                StepMm = stepMm;
+            }
+
+            public AbilitySlot Slot { get; }
+
+            /// <summary>Of the cast.</summary>
+            public int StartTick { get; }
+
+            /// <summary>The first tick without a step.</summary>
+            public int EndTick { get; }
+
+            public int StepMm { get; }
         }
 
         /// <summary>A cast the server has read on one of these ticks and that may still wait.</summary>

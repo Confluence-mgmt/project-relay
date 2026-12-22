@@ -43,7 +43,8 @@ namespace Relay.Client.Tests
             Assert.True(client.Attack(105));
             Assert.False(client.Attack(106));
             client.Update(80);
-            Assert.Equal((Verb.AttackTarget, 105), (channel.Commands[^1].Message.Commands[^1].Verb, channel.Commands[^1].Message.Commands[^1].TargetId));
+            var order = channel.Commands.Last().Message.Commands[^1];
+            Assert.Equal((Verb.AttackTarget, 105), (order.Verb, order.TargetId));
         }
 
         /// <summary>

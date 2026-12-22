@@ -89,7 +89,12 @@ namespace Relay.Sim.Tests.Projectiles
             turning.Place(3, 6_000, 0);
             turning.Place(4, 3_000, 0);
             var shot = Follow(turning, default);
-            for (int i = 0; i < 4; i++) turning.Step(() => turning.World.Heroes[3].Position += new Vec2(0, 640));
+            for (int i = 0; i < 4; i++)
+            {
+                turning.Step(() => turning.World.Heroes[3].Position += new Vec2(0, 640));
+                // Toward where he is after his step: 640 to the north for every 6000 to the east.
+                if (i == 0) Assert.Equal(Direction.From(new Vec2(6_000, 640)).Offset(speed), shot.Place);
+            }
             Assert.True(shot.Position.Y > 300, $"{shot.Position}");
             Vec2 before = shot.Place;
             turning.Step();

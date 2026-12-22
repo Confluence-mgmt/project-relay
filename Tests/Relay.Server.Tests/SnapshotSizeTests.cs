@@ -119,10 +119,10 @@ namespace Relay.Server.Tests
                 Assert.InRange(view.Match!.Units.Count, 60, 199);
                 Assert.Equal(6, view.Match.Units.Count(u => EntityIds.IsStructure(u.Id)));
                 Vec2 me = view.Heroes[clients.IndexOf(client)].Position;
-                long farthest = view.Match.Units.Where(u => EntityIds.IsMinion(u.Id)).Max(u => (u.Position - me).LengthSquared);
+                long farthest = view.Match.Units.Where(u => EntityIds.IsMinion(u.Id) && u.Hp > 0).Max(u => (u.Position - me).LengthSquared);
                 // Nobody nearer is missing. Two centimetres of rounding can change the order at the edge.
                 int nearer = rig.Host.World.Minions.Count(m => (m.Place - me).LengthSquared < farthest * 9 / 10);
-                Assert.InRange(view.Match.Units.Count(u => EntityIds.IsMinion(u.Id) && (u.Position - me).LengthSquared < farthest * 9 / 10), nearer - 15, nearer + 15);
+                Assert.InRange(view.Match.Units.Count(u => EntityIds.IsMinion(u.Id) && u.Hp > 0 && (u.Position - me).LengthSquared < farthest * 9 / 10), nearer - 15, nearer + 15);
             }
         }
 

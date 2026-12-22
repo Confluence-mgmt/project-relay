@@ -244,7 +244,7 @@ namespace Relay.Server
             return _units.Count <= MatchSnapshot.MaxUnits && MessageCodec.Fits(all) ? all : With(Nearest(own.Position, count => MessageCodec.Fits(With(NearestOf(own.Position, count)))));
         }
 
-        /// <summary>As many as fit, for a fight that is bigger than a packet. Gates and camps first, then the minions nearest to the player's own hero.</summary>
+        /// <summary>As many as fit, for a fight that is bigger than a packet. Gates and camps first, then the living minions nearest to the player's own hero, then the dead ones.</summary>
         private IReadOnlyList<UnitSnapshot> Nearest(Vec2 place, Predicate<int> fits)
         {
             int low = 0, high = Math.Min(_units.Count, MatchSnapshot.MaxUnits + 1); // low fits, high does not
@@ -258,7 +258,8 @@ namespace Relay.Server
         }
 
         private UnitSnapshot[] NearestOf(Vec2 place, int count) =>
-            _units.OrderBy(u => EntityIds.IsMinion(u.Id) ? (u.Position - place).LengthSquared : -1).ThenBy(u => u.Id).Take(count).OrderBy(u => u.Id).ToArray();
+            _units.OrderBy(u => !EntityIds.IsMinion(u.Id) ? 0 : u.Hp > 0 ? 1 : 2).ThenBy(u => (u.Position - place).LengthSquared).ThenBy(u => u.Id)
+                .Take(count).OrderBy(u => u.Id).ToArray();
 
         private MatchSnapshot MatchOf(WorldState world, int seat, IReadOnlyList<UnitSnapshot> units)
         {

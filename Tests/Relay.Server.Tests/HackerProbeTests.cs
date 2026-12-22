@@ -126,7 +126,8 @@ namespace Relay.Server.Tests
                 ref Minion mine = ref a.Minions[a.IndexOfMinion(id)], other = ref b.Minions[b.IndexOfMinion(id)];
                 mine.Place = mine.StartPlace = Away;
                 other.Place = other.StartPlace = Elsewhere;
-                if (how != 0) other.State = other.State.Hit(b.Tick - 1, how == 1 ? 100 : 10_000).Next;
+                if (how != 0) other.State = other.State.Hit(b.Tick - 1, how == 1 ? 20 : 200).Next;
+                if (!other.IsAlive) return false; // the dead are gone between two ticks
             }
             else
             {

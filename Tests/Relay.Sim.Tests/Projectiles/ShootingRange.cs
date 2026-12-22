@@ -12,18 +12,23 @@ namespace Relay.Sim.Tests.Projectiles
         private readonly IProjectileStage _stage = new ProjectileStage();
         private readonly ITerrain _terrain;
 
-        public ShootingRange(ITerrain? terrain = null)
+        /// <param name="terrain">The open map unless told otherwise.</param>
+        /// <param name="world">Heroes with contact basics unless told otherwise.</param>
+        public ShootingRange(ITerrain? terrain = null, WorldState? world = null)
         {
+            World = world ?? TestWorlds.New();
             _terrain = terrain ?? OpenTerrain.Instance;
             World.Tick = 100;
             foreach (var hero in World.Heroes)
                 hero.Position = new Vec2(hero.Team == Team.Blue ? -70_000 : 70_000, -30_000 + 2_000 * (hero.Seat % 3));
         }
 
-        public WorldState World { get; } = TestWorlds.New();
+        public WorldState World { get; }
 
         /// <summary>Every hit so far, with the tick it landed on.</summary>
         public List<(int Tick, PendingHit Hit)> Hits { get; } = new List<(int, PendingHit)>();
+
+        public List<SimEvent> Events { get; } = new List<SimEvent>();
 
         /// <summary>18 m/s is 600 mm per tick, and it touches a hero at 1000 + 500 mm.</summary>
         public static ShotDef Shot(int speed = 18_000, int width = 2_000, int range = 15_000, bool pierces = false) =>
@@ -49,6 +54,7 @@ namespace Relay.Sim.Tests.Projectiles
             var tick = new TickData(World, _terrain);
             move?.Invoke();
             _stage.FlyShots(World, tick);
+            Events.AddRange(tick.Events);
             Hits.AddRange(tick.Hits.Select(h => (World.Tick, h)));
             World.Tick++;
             return tick.Hits;
@@ -57,7 +63,7 @@ namespace Relay.Sim.Tests.Projectiles
         /// <summary>Steps until nothing is in the air.</summary>
         public void Finish(Action? move = null)
         {
-            while (World.Projectiles.Length > 0) Step(move);
+            while (World.Projectiles.Length + World.FollowingShots.Length > 0) Step(move);
         }
     }
 

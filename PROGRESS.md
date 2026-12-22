@@ -8,7 +8,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen by Michael (R40). In flight: T-048 (animation workshop). In review: T-029, T-045, T-046, T-055, T-050, merge in this order. No new code ticket until some merge
+- Look A chosen by Michael (R40). In flight: T-048 (animation workshop), T-057 (free characters, R48). In review: T-029, T-045, T-046, T-055, T-050, merge in this order. No new code ticket until some merge
 - Next up: T-030 and T-049 after T-029. T-051 to T-054 and T-056 side by side after T-050
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.

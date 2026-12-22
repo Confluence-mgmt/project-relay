@@ -53,6 +53,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-055 | A click never eats a skill, and punches from brush show you | serial | cloud | T-046 | review |
 | T-047 | The best art we can borrow | parallel | cloud | none | merged |
 | T-048 | The animation workshop, proven on Jinwoo's Q | parallel | cloud | none | in flight |
+| T-057 | Good characters for free | parallel | cloud | none | in flight |
 | T-049 | The game window keeps up | serial | pc | T-029, T-046 | todo |
 
 ## Phase 3

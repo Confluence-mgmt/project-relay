@@ -1,0 +1,111 @@
+using Relay.Sim;
+using Relay.Sim.Tests.World;
+
+namespace Relay.Sim.Tests.Match
+{
+    /// <summary>
+    /// A match on the real loop with the real economy. Units stand still, and the test says who hits whom. Every test plays it twice,
+    /// the second time with the teams and east and west swapped (<see cref="BothWays"/>): the test talks about the same seats and ids both times,
+    /// and this class turns them round.
+    /// </summary>
+    internal sealed class EconomyMatch
+    {
+        private readonly Simulation _simulation;
+        private readonly StandingUnits _units = new StandingUnits();
+        private readonly List<StampedCommand> _next = new List<StampedCommand>();
+        private readonly Dictionary<int, List<(int Source, int Target, int Damage, HitStatus? Status)>> _hits = new Dictionary<int, List<(int, int, int, HitStatus?)>>();
+        private int _sequence;
+
+        public EconomyMatch(bool isSwapped = false, IEndingStage? ending = null, HeroDef? hero = null, WorldState? world = null)
+        {
+            IsSwapped = isSwapped;
+            world ??= new WorldState(7, Enumerable.Repeat(hero ?? TestWorlds.JinwooWithAbilities(), 6).ToArray());
+            _simulation = new Simulation(world, new StageSet { Lanes = _units, Camps = _units, Ending = ending ?? new IdleStages() }, field: TestField.Crossroads);
+        }
+
+        public static void BothWays(Action<EconomyMatch> play)
+        {
+            play(new EconomyMatch());
+            play(new EconomyMatch(isSwapped: true));
+        }
+
+        public bool IsSwapped { get; }
+        public WorldState World => _simulation.World;
+        public List<TickData> Ticks { get; } = new List<TickData>();
+        public TickData Last => Ticks[^1];
+
+        public HeroState Hero(int seat) => World.Heroes[Seat(seat)];
+        public int Gold(int seat) => World.EconomyMemory.GoldOf(Seat(seat));
+        public int[] Golds => Enumerable.Range(0, 6).Select(Gold).ToArray();
+        public int ReturnTick(int seat) => World.EconomyMemory.ReturnTickOf(Seat(seat));
+        public int HpOf(int id) => World.TryFind(Id(id), out var unit) ? unit.Hp : 0;
+        public Vec2 PlaceOf(int seat) => Turned(Hero(seat).Position);
+
+        /// <summary>What was announced of this kind: about whom, with whom, and how much. In the order of ids, because nobody may rely on another.</summary>
+        public (int Tick, int Unit, int Other, int Amount)[] Announced(MatchEventKind kind, bool lastOnly = false) => (lastOnly ? Last.Announcements : Ticks.SelectMany(t => t.Announcements))
+            .Where(e => e.Kind == kind).Select(e => (e.Tick, Id(e.UnitId), Id(e.OtherId), e.Amount)).Order().ToArray();
+
+        /// <summary>The gold that was paid for something.</summary>
+        public (int Tick, int Unit, int Other, int Amount)[] Paid => Announced(MatchEventKind.GoldEarned).Where(e => e.Other != EntityIds.None).ToArray();
+
+        public EconomyMatch Place(int seat, int x, int y)
+        {
+            Hero(seat).Position = Turned(new Vec2(x, y));
+            return this;
+        }
+
+        public int Minion(Team team, UnitKind kind = UnitKind.MeleeMinion, int x = 0, int y = 0) =>
+            World.SpawnMinion(kind, IsSwapped ? 1 - team : team, SmithLane.Upper, Turned(new Vec2(x, y)), Direction.From(new Vec2(1, 0)));
+
+        /// <summary>One hit on this tick, by a hero (1 to 6) or anything else. All hits of a tick land at the same moment.</summary>
+        public EconomyMatch Hit(int tick, int source, int target, int damage = 5_000, HitStatus? status = null)
+        {
+            if (!_hits.TryGetValue(tick, out var list))
+            {
+                _hits[tick] = list = new List<(int, int, int, HitStatus?)>();
+                _units.At(tick, Land);
+            }
+            list.Add((source, target, damage, status));
+            return this;
+        }
+
+        public EconomyMatch Send(int seat, Verb verb, int target = EntityIds.None, int x = 0, int y = 0)
+        {
+            Vec2 aim = Turned(new Vec2(x, y));
+            _next.Add(new StampedCommand(World.Tick, new Command(Seat(seat), ++_sequence, 0, verb, Id(target), aim.X, aim.Y)));
+            return this;
+        }
+
+        /// <summary>Works out every tick before this one.</summary>
+        public EconomyMatch Until(int tick)
+        {
+            while (World.Tick < tick) Step();
+            return this;
+        }
+
+        public EconomyMatch Step()
+        {
+            Ticks.Add(_simulation.Step(_next.ToArray()));
+            _next.Clear();
+            return this;
+        }
+
+        /// <summary>Real attacks get their ids in seat order, so blue is first in both ways of playing. That is what may not matter.</summary>
+        private void Land(TickData tick)
+        {
+            foreach (var hit in _hits[World.Tick].OrderBy(h => Id(h.Source)))
+                tick.Hits.Add(new PendingHit(World.TakeCastId(), Id(hit.Source), Id(hit.Target), hit.Damage, status: hit.Status));
+        }
+
+        private int Seat(int seat) => IsSwapped ? (seat + 3) % 6 : seat;
+        private Vec2 Turned(Vec2 place) => IsSwapped ? new Vec2(-place.X, place.Y) : place;
+
+        /// <summary>Its own reverse. Minions have the same ids both times.</summary>
+        private int Id(int id)
+        {
+            if (!IsSwapped || id == EntityIds.None || EntityIds.IsMinion(id)) return id;
+            int first = EntityIds.IsHero(id) ? EntityIds.FirstHero : EntityIds.IsStructure(id) ? EntityIds.FirstStructure : EntityIds.FirstCamp;
+            return first + (id - first + 3) % 6;
+        }
+    }
+}

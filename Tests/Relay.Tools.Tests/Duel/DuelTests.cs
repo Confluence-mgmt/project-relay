@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using Relay.Client;
 using Relay.DevNet;
+using Relay.Content;
 using Relay.Protocol;
 using Relay.Server;
 using Relay.Sim;
@@ -59,7 +60,7 @@ namespace Relay.Tools.Tests
                 Assert.Equal(1200, hits.Sum(e => e.Amount));
                 Assert.Equal(player.Events.Count, player.Events.Select(e => e.Number).Distinct().Count());
             }
-            Assert.Equal(ReplayOutcome.Match, ReplayVerifier.Verify(host.ToReplay(), RulesVersion.Current).Outcome);
+            Assert.Equal(ReplayOutcome.Match, ReplayVerifier.Verify(host.ToReplay(), RulesVersion.Current, MatchMaps.Crossroads).Outcome);
         }
 
         /// <summary>The practice kit, so that Dragon Kick is there from the start.</summary>
@@ -91,7 +92,7 @@ namespace Relay.Tools.Tests
             {
                 var match = new BotMatch(new MatchSettings { MatchId = MatchId, Seed = seed, PracticeKit = true }, seed, LinkConditions.Perfect, 0, 3);
                 match.Play();
-                var player = new ReplayPlayer(match.Host.ToReplay());
+                var player = new ReplayPlayer(match.Host.ToReplay(), MatchMaps.Crossroads);
                 while (!player.IsAtEnd)
                 {
                     foreach (var e in player.Step().Events)
@@ -180,7 +181,7 @@ namespace Relay.Tools.Tests
             for (ulong seed = 1; seed <= 4; seed++)
             {
                 var world = new WorldState(seed, Enumerable.Repeat(JinwooKit.Practice, WorldState.SeatCount).ToArray());
-                var simulation = new Simulation(world, new CommandIntake(), new MovementStage(), new CombatStage(), new Trouble(), new ProjectileStage());
+                var simulation = new Simulation(world, new CommandIntake(), new MovementStage(), new CombatStage(), new Trouble(), new ProjectileStage(), MatchMaps.Crossroads.Map);
                 var settings = new MatchSettings { MatchId = MatchId, StartPlayers = 4, TickLimit = 60 * Simulation.TicksPerSecond };
                 var match = new BotMatch(settings, seed, new LinkConditions(delayMs: 40, lossPerThousand: 20), new[] { 0, 3, 1, 4 }, simulation: simulation);
                 match.Play();

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Relay.Content;
 using Relay.Sim;
 
 namespace Relay.Server
@@ -8,6 +9,8 @@ namespace Relay.Server
     public sealed class MatchSettings
     {
         private readonly IReadOnlyList<HeroDef>? _heroes;
+        private readonly NamedMap? _map;
+        private readonly bool _isMapChosen;
 
         public ulong MatchId { get; init; } = 1;
 
@@ -21,6 +24,16 @@ namespace Relay.Server
 
         /// <summary>The match is void after this many ticks without any player. They can rejoin until then.</summary>
         public int AbandonTicks { get; init; } = 30 * Simulation.TicksPerSecond;
+
+        /// <summary>
+        /// Crossroads unless it is set. Null is open ground without walls and brush, for tests. All matches share one map, and
+        /// the first settings that are asked for it wait until it is made.
+        /// </summary>
+        public NamedMap? Map
+        {
+            get => _isMapChosen ? _map : MatchMaps.Crossroads;
+            init => (_map, _isMapChosen) = (value, true);
+        }
 
         /// <summary>For tests and practice: Dragon Kick from the start, instead of from 01:30.</summary>
         public bool PracticeKit { get; init; }

@@ -1,6 +1,7 @@
 # Roadmap
 
-Build only the current phase. Write the next phase's tickets when this one reaches its finish line.
+Write the next phase's tickets as soon as the current phase has no free ticket left, and carry straight on. No stop
+between phases. Michael approved every phase below on 22 December 2026.
 Dates are section 27's forecast counted from 22 December 2026. A missed finish line moves the date, never the scope.
 
 ## The user's path

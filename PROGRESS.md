@@ -10,6 +10,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 - Phase: 1, "Two players, one hit". Michael approved the roadmap and lanes on 22 December 2026.
 - In flight: T-014 (one fix from review, then its first run on the PC). In review: T-006
 - Next up: T-010, as soon as T-006 is merged
+- When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
 
 ## Set up so far

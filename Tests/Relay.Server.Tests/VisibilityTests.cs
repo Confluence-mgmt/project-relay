@@ -108,6 +108,32 @@ namespace Relay.Server.Tests
             }
         }
 
+        /// <summary>He hides while a cast is kept, so the server gives a move in between. The answer still names the player's own third order.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_refused_kept_cast_keeps_its_own_number(bool hides)
+        {
+            var world = World(JinwooKit.Practice);
+            var rig = new HostRig(new MatchSettings { MatchId = 7, StartPlayers = 2 }, new Simulation(world, MatchMaps.Crossroads.Map));
+            world.Heroes[0].Position = new Vec2(-40_000, 0);
+            world.Heroes[3].Position = new Vec2(-31_000, 0);
+            var blue = rig.Seated(0, acknowledges: true);
+            rig.Seat(3);
+            blue.Order(1, Verb.AttackTarget, target: 4);
+            rig.Run(400);
+            blue.Order(2, Verb.CastE, x: 1);
+            rig.Run(200);
+            blue.Order(3, Verb.CastE, x: 1);
+            for (int i = 0; i < 100 && world.Heroes[0].BufferedCast == null; i++) rig.Run(5);
+            Assert.NotNull(world.Heroes[0].BufferedCast);
+            if (hides) world.Heroes[3].Position = new Vec2(60_000, 5_000);
+            world.Heroes[0].Statuses = new[] { new Status(StatusKind.Stun, 4, 0, world.Tick + 10) };
+            rig.Run(1_000);
+            var refused = Assert.Single(blue.Received.OfType<OrderRefusedMessage>());
+            Assert.Equal((3, OrderRefusal.Disabled), (refused.Sequence, refused.Reason));
+        }
+
         [Fact]
         public void Hidden_heroes_are_not_sent()
         {

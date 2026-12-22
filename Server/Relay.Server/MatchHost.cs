@@ -353,7 +353,11 @@ namespace Relay.Server
             Vec2 to = _views[(int)hero.Team].LastSeen(hero.OrderTargetId) ?? hero.Position;
             // The seat counts it. The player's own numbers do not change, and a cast that is kept for later stays kept (R38).
             int sequence = ++_lastSequence[hero.Seat];
-            if (_seats[hero.Seat] is Connection player) player.FirstSequence++;
+            if (_seats[hero.Seat] is Connection player)
+            {
+                player.FirstSequence++;
+                player.HostOrders.Add(sequence);
+            }
             arrived.Add(new StampedCommand(World.Tick, new Command(hero.Seat, sequence, 0, Verb.Move, EntityIds.None, to.X, to.Y)));
         }
 
@@ -421,6 +425,8 @@ namespace Relay.Server
         {
             var to = _seats[seat];
             int sequence = to == null ? 0 : seatSequence - to.FirstSequence;
+            // Orders the server gave after this one did not count yet when the player gave it, such as a cast that was kept for later.
+            for (int i = (to?.HostOrders.Count ?? 0) - 1; i >= 0 && to!.HostOrders[i] > seatSequence; i--) sequence++;
             // Below 1: an order from before a rejoin, such as a cast that was kept for later.
             if (to == null || sequence < 1 || to.Replies == 0) return;
             to.Replies--;
@@ -600,6 +606,9 @@ namespace Relay.Server
 
             /// <summary>What the seat had counted to before this connection, and what the host has added since.</summary>
             public int FirstSequence { get; set; }
+
+            /// <summary>The seat numbers of the orders the server gave for this player, oldest first. FirstSequence counts them already.</summary>
+            public List<int> HostOrders { get; } = new();
 
             /// <summary>New for each connection, so whoever rejoins starts with a full view.</summary>
             public Baselines Baselines { get; } = new Baselines();

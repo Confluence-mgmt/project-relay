@@ -85,12 +85,15 @@ namespace Relay.Sim
             foreach (var hero in world.Heroes)
             {
                 if (!hero.RecallStartTick.HasValue) continue;
-                if (!hero.IsAlive || hero.Has(StatusKind.Stun) || hero.Has(StatusKind.Root) || tick.Pushed.Contains(hero.EntityId) || IsHurt(tick.Events, hero.EntityId))
+                if (!hero.IsAlive || hero.Has(StatusKind.Stun) || hero.Has(StatusKind.Root) || IsHurt(tick.Events, hero.EntityId))
                     Stop(world, tick, hero);
             }
         }
 
-        /// <summary>HP or a shield. What a guard takes does not count: nothing got through.</summary>
+        /// <summary>
+        /// HP or a shield. What a guard takes does not count: nothing got through. Whoever is pushed is always hurt too, because every hit does at least
+        /// 1 damage.
+        /// </summary>
         private static bool IsHurt(List<SimEvent> events, int heroId)
         {
             foreach (var done in events)

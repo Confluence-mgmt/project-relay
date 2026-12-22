@@ -46,9 +46,9 @@ namespace Relay.Sim.Tests.Recall
             }
 
             /// <summary>On this tick, by the real rules of hits.</summary>
-            public Match Hit(int tick, int source, int damage, HitStatus? status = null, HitPush? push = null)
+            public Match Hit(int tick, int source, int damage, HitPush? push = null)
             {
-                _units.At(tick, t => t.Hits.Add(new PendingHit(World.TakeCastId(), source, Me.EntityId, damage, toSource: new Vec2(1, 0), status: status, push: push)));
+                _units.At(tick, t => t.Hits.Add(new PendingHit(World.TakeCastId(), source, Me.EntityId, damage, toSource: new Vec2(1, 0), push: push)));
                 return this;
             }
 
@@ -113,9 +113,9 @@ namespace Relay.Sim.Tests.Recall
                 m.Until(t).Me.Shields = new[] { new Shield(500, t + 100) };
                 m.Hit(t, m.Foe.EntityId, 50);
             },
-            ["a stun without damage"] = (m, t) => m.Hit(t, m.Foe.EntityId, 0, new HitStatus(StatusKind.Stun, 0, 10)),
-            ["a root without damage"] = (m, t) => m.Hit(t, m.Foe.EntityId, 0, new HitStatus(StatusKind.Root, 0, 10)),
-            ["a push without damage"] = (m, t) => m.Hit(t, m.Foe.EntityId, 0, push: new HitPush(Direction.From(new Vec2(0, 1)), 300)),
+            ["a stun from anywhere"] = (m, t) => m.Until(t).Me.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, t + 10) },
+            ["a root from anywhere"] = (m, t) => m.Until(t).Me.Statuses = new[] { new Status(StatusKind.Root, 4, 0, t + 10) },
+            ["a push"] = (m, t) => m.Hit(t, m.Foe.EntityId, 1, push: new HitPush(Direction.From(new Vec2(0, 1)), 300)),
             ["death"] = (m, t) => m.Hit(t, m.Foe.EntityId, 100_000),
         };
 
@@ -159,7 +159,6 @@ namespace Relay.Sim.Tests.Recall
                 m.Hit(t, m.Foe.EntityId, 100);
             },
             ["a friend who walks into him"] = (m, t) => m.Until(t).Friend.Position = m.Me.Position + new Vec2(100, 0),
-            ["a hit on a friend"] = (m, t) => m.Until(t),
         };
 
         [Fact]

@@ -103,9 +103,6 @@ namespace Relay.Sim
         /// <summary>Written by <see cref="ICombatStage.ResolveHits"/>: everyone a hit killed on this tick, in that order. Each one once.</summary>
         public List<UnitDeath> Deaths { get; } = new List<UnitDeath>();
 
-        /// <summary>Written by <see cref="ICombatStage.ResolveHits"/>: the heroes a hit pushed on this tick, also when a wall left them where they were.</summary>
-        public List<int> Pushed { get; } = new List<int>();
-
         /// <summary>What happened besides hits and casts. Add with <see cref="Announce"/>.</summary>
         public List<MatchEvent> Announcements { get; } = new List<MatchEvent>();
 

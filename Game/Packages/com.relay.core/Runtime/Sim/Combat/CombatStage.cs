@@ -148,9 +148,7 @@ namespace Relay.Sim
                 HeroEffects.AddStatus(target, new Status(status.Kind, hit.SourceId, status.AmountBp, world.Tick + status.Ticks));
                 tick.AddEvent(world, SimEventKind.StatusApplied, hit.CastId, hit.SourceId, hit.TargetId, (int)status.Kind);
             }
-            if (!(hit.Push is HitPush push)) return;
-            HeroEffects.Push(target, push, tick.Terrain, world.Tick);
-            tick.Pushed.Add(target.EntityId);
+            if (hit.Push is HitPush push) HeroEffects.Push(target, push, tick.Terrain, world.Tick);
         }
 
         // For minions, structures and camps their own rules say what a hit does. They have no guard, no shields and no statuses, and

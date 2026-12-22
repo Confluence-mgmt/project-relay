@@ -230,7 +230,7 @@ namespace Relay.Sim
         void Start(WorldState world, TickData tick);
 
         /// <summary>
-        /// Ends it for whoever died, lost HP or shield, is stunned or rooted now, or was pushed.
+        /// Ends it for whoever died, lost HP or shield (as with every push), or is stunned or rooted now.
         /// <para>May change: RecallStartTick, <see cref="TickData.Announcements"/> (RecallEnded).</para>
         /// </summary>
         void AfterHits(WorldState world, TickData tick);

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Relay.Protocol;
 using Relay.Sim;
 
@@ -9,7 +10,7 @@ namespace Relay.Client
         /// <summary>The channel is not open yet.</summary>
         Connecting = 0,
 
-        /// <summary>Asked for the seat, no snapshot yet.</summary>
+        /// <summary>Asked for the seat. The answer or the first snapshot is not here yet.</summary>
         Joining = 1,
 
         /// <summary>In the match. Orders are accepted. The match itself may still wait for other players: then the tick stays 0.</summary>
@@ -19,8 +20,8 @@ namespace Relay.Client
         Finished = 3,
 
         /// <summary>
-        /// The server closed the connection before the first snapshot: seat taken, match full or another version.
-        /// The protocol has no message that says which one. The server's log does.
+        /// The server gave no seat. <see cref="ClientState.JoinRefusal"/> says why. It is null when the server closed
+        /// the connection without a word.
         /// </summary>
         Refused = 4,
 
@@ -42,9 +43,10 @@ namespace Relay.Client
         private readonly ulong _matchId;
         private readonly CommandHistory _history;
         private readonly byte[] _buffer = new byte[MessageCodec.MaxMessageBytes];
-        private (Verb Verb, int Target, Vec2 Aim)? _order;
+        private readonly List<(Verb Verb, int Target, Vec2 Aim)> _orders = new List<(Verb, int, Vec2)>();
         private CommandMessage? _packet;
         private long _nextPacket;
+        private readonly int _wantedSeat;
         private bool _joinSent;
 
         /// <param name="channel">Fresh, may still be connecting. The caller disposes it.</param>
@@ -56,11 +58,12 @@ namespace Relay.Client
             _channel = channel ?? throw new ArgumentNullException(nameof(channel));
             _matchId = matchId;
             _history = new CommandHistory(matchId);
-            Seat = seat;
+            _wantedSeat = seat;
             State = new ClientState(matchId);
         }
 
-        public int Seat { get; }
+        /// <summary>The wanted one until the server has answered, then the one it gave.</summary>
+        public int Seat => State.Seat ?? _wantedSeat;
 
         /// <summary>The entity id of this player's own hero.</summary>
         public int HeroId => Seat + 1;
@@ -72,9 +75,10 @@ namespace Relay.Client
             get
             {
                 if (State.Result != null) return ClientStatus.Finished;
+                if (State.JoinRefusal != null) return ClientStatus.Refused;
                 if (_channel.State == ChannelState.Closing || _channel.State == ChannelState.Closed)
                     return State.Newest == null && _channel.CloseReason == ChannelCloseReason.Remote ? ClientStatus.Refused : ClientStatus.Disconnected;
-                if (State.Newest != null) return ClientStatus.Playing;
+                if (State.Newest != null && State.Seat != null) return ClientStatus.Playing;
                 return _joinSent ? ClientStatus.Joining : ClientStatus.Connecting;
             }
         }
@@ -92,11 +96,10 @@ namespace Relay.Client
                 return;
             }
 
-            if (_channel.State != ChannelState.Open) return;
+            if (_channel.State != ChannelState.Open || State.JoinRefusal != null) return;
             if (!_joinSent)
             {
-                // The Phase 1 token is the wanted seat in one byte. Relay.Server.MatchHost reads it.
-                Send(ChannelLane.Reliable, new JoinMessage(ClientVersion.Build, ClientVersion.RulesHash, _matchId, new[] { (byte)Seat }));
+                Send(ChannelLane.Reliable, new JoinMessage(GameVersion.Build, GameVersion.RulesHash, _matchId, SeatToken.For(_wantedSeat)));
                 _joinSent = true;
             }
             SendPacket(nowMs);
@@ -105,7 +108,8 @@ namespace Relay.Client
         /// <summary>
         /// Walk to a point. Points far outside the map are brought within the limits of the protocol.
         /// The server still refuses a point off the map, so clamp to <see cref="Crossroads"/> first if the hero should walk to the edge.
-        /// All four orders answer false when they cannot be given now. An order replaces one that has not been sent yet.
+        /// All orders answer false when they cannot be given now. An order replaces the one just before it if that has not been
+        /// sent yet, but never a cast.
         /// </summary>
         public bool Move(Vec2 to) => Give(Verb.Move, EntityIds.None, new Vec2(
             Math.Max(-CommandIntent.MaxAimXMm, Math.Min(CommandIntent.MaxAimXMm, to.X)),
@@ -119,23 +123,47 @@ namespace Relay.Client
 
         public bool Hold() => Give(Verb.Hold, EntityIds.None, default);
 
+        /// <summary>
+        /// Presses one of the four buttons. The server decides whether it works, see <see cref="ClientState.TryTakeRefusal"/>.
+        /// </summary>
+        /// <param name="slot">The button.</param>
+        /// <param name="aim">The way from the hero to the cursor, not a point on the map. Zero means where the hero already faces.</param>
+        public bool Cast(AbilitySlot slot, Vec2 aim)
+        {
+            if (slot < AbilitySlot.Q || slot > AbilitySlot.R) return false;
+            // Only the direction counts, so a way that is too long for the protocol gets shorter on both axes alike.
+            while (aim.X < -CommandIntent.MaxAimXMm || aim.X > CommandIntent.MaxAimXMm || aim.Y < -CommandIntent.MaxAimYMm || aim.Y > CommandIntent.MaxAimYMm)
+                aim = new Vec2(aim.X / 2, aim.Y / 2);
+            return Give(Verb.CastQ + (int)slot, EntityIds.None, aim);
+        }
+
         /// <summary>Leaves. Keep calling <see cref="Update"/> until the channel is closed, then dispose the channel.</summary>
         public void Close() => _channel.Close();
 
         private bool Give(Verb verb, int target, Vec2 aim)
         {
             if (Status != ClientStatus.Playing) return false;
-            _order = (verb, target, aim);
+            bool isReplacing = _orders.Count > 0 && AbilitySlots.Of(verb) == null && AbilitySlots.Of(_orders[_orders.Count - 1].Verb) == null;
+            if (isReplacing) _orders.RemoveAt(_orders.Count - 1);
+            // What does not fit into one packet would never be sent.
+            if (_orders.Count == CommandMessage.MaxCommands) return false;
+            _orders.Add((verb, target, aim));
             return true;
         }
 
         private bool Receive(ReadOnlySpan<byte> bytes)
         {
-            if (MessageCodec.Decode(bytes, MessageSender.Server, out var message) != MessageRefusal.None) return false;
+            var refusal = MessageCodec.Decode(bytes, MessageSender.Server, out var message);
+            // Nothing else in it can be read, but this much is clear. Once there is a seat it is nonsense like any other.
+            if (refusal == MessageRefusal.WrongVersion) State.Apply(new JoinRefusedMessage(JoinRefusal.WrongVersion));
+            if (refusal != MessageRefusal.None) return false;
             switch (message)
             {
                 case SnapshotMessage snapshot: State.Apply(snapshot); break;
                 case CombatEventMessage combatEvent: State.Apply(combatEvent); break;
+                case SeatMessage seat: State.Apply(seat); break;
+                case JoinRefusedMessage refused: State.Apply(refused); break;
+                case OrderRefusedMessage refused: State.Apply(refused); break;
                 case FinishMessage finish: State.Apply(finish); break;
             }
             return true;
@@ -145,12 +173,8 @@ namespace Relay.Client
         {
             long now = nowMs * ThirdsPerMs;
             if (Status != ClientStatus.Playing || now < _nextPacket) return;
-            if (_order.HasValue)
-            {
-                var (verb, target, aim) = _order.Value;
-                _packet = _history.Add(State.Newest!.Tick, verb, target, aim.X, aim.Y);
-                _order = null;
-            }
+            foreach (var (verb, target, aim) in _orders) _packet = _history.Add(State.Newest!.Tick, verb, target, aim.X, aim.Y);
+            _orders.Clear();
             // Without a new order the same packet goes out again: that saves the last order when its packet was lost.
             if (_packet == null) return;
             Send(ChannelLane.Unreliable, _packet);

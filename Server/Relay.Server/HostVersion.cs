@@ -1,24 +1,11 @@
-using System.Text;
-using Relay.Sim;
+using Relay.Protocol;
 
 namespace Relay.Server
 {
-    /// <summary>What a client must have to join. The client's side is Relay.Client.ClientVersion.</summary>
+    /// <summary>The server's name for <see cref="GameVersion"/>, which is the only definition.</summary>
     public static class HostVersion
     {
-        /// <summary>Raise it together with ClientVersion.Build. A test compares the two.</summary>
-        public const uint Build = 1;
-
-        /// <summary>The checksum of the bytes of <see cref="RulesVersion.Current"/>.</summary>
-        public static readonly ulong RulesHash = Hash(RulesVersion.Current);
-
-        private static ulong Hash(string text)
-        {
-            var bytes = Encoding.ASCII.GetBytes(text);
-            var hasher = new StateHasher();
-            hasher.AddLength(bytes.Length);
-            foreach (byte b in bytes) hasher.Add((int)b);
-            return hasher.Checksum;
-        }
+        public const uint Build = GameVersion.Build;
+        public static readonly ulong RulesHash = GameVersion.RulesHash;
     }
 }

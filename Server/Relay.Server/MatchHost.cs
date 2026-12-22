@@ -19,7 +19,7 @@ namespace Relay.Server
         Done = 3,
     }
 
-    /// <summary>Why the host closed a connection. The client only sees that it was closed.</summary>
+    /// <summary>Why the host closed a connection, for the log. A client without a seat is told those that have a <see cref="JoinRefusal"/>.</summary>
     public enum RefuseReason
     {
         WrongBuild = 1,
@@ -49,6 +49,9 @@ namespace Relay.Server
 
         /// <summary>Does not take in what it is sent.</summary>
         TooSlow,
+
+        /// <summary>The first message was in another protocol version.</summary>
+        WrongProtocol,
     }
 
     /// <summary>
@@ -64,6 +67,12 @@ namespace Relay.Server
 
         /// <summary>Connections that have not asked for a seat yet.</summary>
         public const int MaxUnseated = 16;
+
+        /// <summary>Refused orders a client is told about at once. After that one more for every tick. The rest only count as read.</summary>
+        public const int ReplyBurst = Simulation.TicksPerSecond;
+
+        // With more than this, the ones that cannot get a seat are dropped without an answer.
+        private const int MaxConnections = WorldState.SeatCount + 2 * MaxUnseated;
 
         private const int TicksPerSnapshot = 2; // SPEC section 21: 15 a second.
         private const int ResultsVersion = 1;
@@ -91,7 +100,7 @@ namespace Relay.Server
         private readonly int[] _lastSequence = new int[WorldState.SeatCount];
         private readonly byte[] _buffer = new byte[MessageCodec.MaxMessageBytes];
         private long? _startMs;
-        private long _beat; // Counts 30 a second from the first call, also while waiting and ending.
+        private long _beat, _endBeat; // Counts 30 a second from the first call, also while waiting and ending.
         private int _emptyTicks, _connectionCount;
 
         /// <param name="settings">The match.</param>
@@ -127,8 +136,9 @@ namespace Relay.Server
         {
             var connection = new Connection(channel ?? throw new ArgumentNullException(nameof(channel)), ++_connectionCount, _beat);
             _connections.Add(connection);
-            if (State == HostState.Ending || State == HostState.Done) Drop(connection, RefuseReason.MatchOver.ToString());
-            else if (_connections.Count(c => c.Seat < 0 && !c.IsClosing) > MaxUnseated) Drop(connection, RefuseReason.Crowded.ToString());
+            if (State == HostState.Done) Drop(connection, RefuseReason.MatchOver.ToString());
+            else if (State == HostState.Ending) TurnAway(connection, RefuseReason.MatchOver);
+            else if (_connections.Count(c => c.Seat < 0 && !c.IsClosing && c.TurnedAway == null) > MaxUnseated) TurnAway(connection, RefuseReason.Crowded);
         }
 
         /// <summary>Plays every tick that is due. Call it more often than 30 times a second.</summary>
@@ -174,7 +184,10 @@ namespace Relay.Server
             }
             if (State == HostState.Playing) Step(arrived);
             if ((State == HostState.Waiting || State == HostState.Playing) && _beat % TicksPerSnapshot == 0) SendSnapshots(ChannelLane.Unreliable);
-            if (State == HostState.Ending && _connections.Count == 0) State = HostState.Done;
+            if (State != HostState.Ending) return;
+            // Whoever keeps coming cannot keep the server from ending.
+            if (_beat - _endBeat > CloseTicks) foreach (var connection in _connections.ToArray()) Drop(connection, null);
+            if (_connections.Count == 0) State = HostState.Done;
         }
 
         private void Read(Connection from, long nowMs, List<StampedCommand> arrived)
@@ -185,6 +198,14 @@ namespace Relay.Server
                 if (from.Channel.State == ChannelState.Closed || _beat - from.Since > CloseTicks) Drop(from, null);
                 return;
             }
+
+            if (from.TurnedAway is RefuseReason why)
+            {
+                if (from.Channel.State == ChannelState.Open) Refuse(from, why);
+                else if (from.Channel.State == ChannelState.Closed || _beat - from.Since > JoinTicks) Drop(from, why.ToString());
+                return;
+            }
+            from.Replies = Math.Min(ReplyBurst, from.Replies + 1);
 
             int read = 0;
             while (read < MaxMessagesPerTick && from.Channel.TryReceive(out var message))
@@ -209,7 +230,7 @@ namespace Relay.Server
             if (refusal != MessageRefusal.None)
             {
                 _log($"{from.Name}: the message is refused: {refusal}");
-                return RefuseReason.BadMessage;
+                return refusal == MessageRefusal.WrongVersion && from.Seat < 0 ? RefuseReason.WrongProtocol : RefuseReason.BadMessage;
             }
             return message switch
             {
@@ -221,13 +242,11 @@ namespace Relay.Server
 
         private RefuseReason? Join(Connection from, JoinMessage join)
         {
-            if (join.Build != HostVersion.Build) return RefuseReason.WrongBuild;
-            if (join.RulesHash != HostVersion.RulesHash) return RefuseReason.WrongRules;
+            if (join.Build != GameVersion.Build) return RefuseReason.WrongBuild;
+            if (join.RulesHash != GameVersion.RulesHash) return RefuseReason.WrongRules;
             if (join.MatchId != _settings.MatchId) return RefuseReason.WrongMatch;
             if (_seats.All(s => s != null)) return RefuseReason.MatchFull;
-            // Phase 1: the token is the wanted seat in one byte and proves nothing. SPEC section 22 replaces it.
-            if (join.Token.Length != 1 || join.Token.Span[0] >= WorldState.SeatCount) return RefuseReason.BadToken;
-            int seat = join.Token.Span[0];
+            if (!SeatToken.TryRead(join.Token.Span, out int seat)) return RefuseReason.BadToken;
             if (_seats[seat] != null) return RefuseReason.SeatTaken;
 
             _seats[seat] = from;
@@ -235,6 +254,7 @@ namespace Relay.Server
             from.Since = _beat;
             from.FirstSequence = _lastSequence[seat];
             _log($"{from.Name} takes seat {seat}");
+            if (TryEncode(new SeatMessage(seat), out int length)) Send(from, ChannelLane.Reliable, length);
             return null;
         }
 
@@ -274,6 +294,8 @@ namespace Relay.Server
                 return;
             }
 
+            foreach (var rejection in tick.Rejections) TellRefused(rejection.Seat, rejection.Sequence, OrderRefusedMessage.ReasonOf(rejection.Reason));
+            foreach (var refusal in tick.CastRefusals) TellRefused(refusal.Seat, refusal.Sequence, OrderRefusedMessage.ReasonOf(refusal.Reason));
             foreach (var simEvent in tick.Events)
             {
                 if (!TryEncode(CombatEventMessage.From(simEvent), out int length)) return;
@@ -287,6 +309,17 @@ namespace Relay.Server
             else if (redLost) Finish(MatchOutcome.BlueWins, FinishReason.HeroDefeated);
             else if (World.Tick >= _settings.TickLimit) Finish(MatchOutcome.Draw, FinishReason.TimeLimit);
             else if (_emptyTicks >= _settings.AbandonTicks) Finish(MatchOutcome.Void, FinishReason.Abandoned);
+        }
+
+        // Only to the player who gave the order, in the numbers of the connection he gave it on.
+        private void TellRefused(int seat, int seatSequence, OrderRefusal reason)
+        {
+            var to = _seats[seat];
+            int sequence = to == null ? 0 : seatSequence - to.FirstSequence;
+            // Below 1: an order from before a rejoin, such as a cast that was kept for later.
+            if (to == null || sequence < 1 || to.Replies == 0) return;
+            to.Replies--;
+            if (TryEncode(new OrderRefusedMessage(sequence, reason), out int length)) Send(to, ChannelLane.Reliable, length);
         }
 
         // Only heroes that someone has played count. The others stand at their start as targets.
@@ -313,12 +346,17 @@ namespace Relay.Server
             if (Result != null) return;
             Result = new FinishMessage(_settings.MatchId, outcome, reason, World.Tick, ResultsVersion);
             State = HostState.Ending;
+            _endBeat = _beat;
             _log($"The match ends on tick {World.Tick}: {outcome}, {reason}");
 
             // The last state first and on the same lane, so whoever knows the result also knows the final HP.
             SendSnapshots(ChannelLane.Reliable);
             if (TryEncode(Result, out int length)) SendToSeated(ChannelLane.Reliable, length);
-            foreach (var connection in _connections.ToArray()) Close(connection);
+            foreach (var connection in _connections.ToArray())
+            {
+                if (connection.Seat >= 0 || connection.IsClosing) Close(connection);
+                else TurnAway(connection, RefuseReason.MatchOver);
+            }
         }
 
         private void SendSnapshots(ChannelLane lane)
@@ -368,8 +406,32 @@ namespace Relay.Server
         private void Refuse(Connection connection, RefuseReason reason)
         {
             _log($"{connection.Name} refused: {reason}");
+            if (connection.Seat < 0 && AnswerFor(reason) is JoinRefusal answer && TryEncode(new JoinRefusedMessage(answer), out int length))
+                Send(connection, ChannelLane.Reliable, length);
             Close(connection);
         }
+
+        // For a connection that nobody has read yet. Its channel may not be open, so the next reads find out when it can be told.
+        private void TurnAway(Connection connection, RefuseReason reason)
+        {
+            connection.TurnedAway = reason;
+            if (_connections.Count > MaxConnections) Drop(connection, reason.ToString());
+        }
+
+        // Null for what no honest client does. Whoever does that is not owed an answer.
+        private static JoinRefusal? AnswerFor(RefuseReason reason) => reason switch
+        {
+            RefuseReason.WrongProtocol => JoinRefusal.WrongVersion,
+            RefuseReason.WrongBuild => JoinRefusal.WrongVersion,
+            RefuseReason.WrongRules => JoinRefusal.WrongRules,
+            RefuseReason.WrongMatch => JoinRefusal.WrongMatch,
+            RefuseReason.BadToken => JoinRefusal.BadToken,
+            RefuseReason.SeatTaken => JoinRefusal.SeatTaken,
+            RefuseReason.MatchFull => JoinRefusal.MatchFull,
+            RefuseReason.MatchOver => JoinRefusal.MatchOver,
+            RefuseReason.Crowded => JoinRefusal.ServerBusy,
+            _ => null,
+        };
 
         private void Close(Connection connection)
         {
@@ -421,6 +483,12 @@ namespace Relay.Server
 
             /// <summary>Ticks in a row with more waiting than was read.</summary>
             public int FullTicks { get; set; }
+
+            /// <summary>Set when it will not get a seat, whatever it asks for.</summary>
+            public RefuseReason? TurnedAway { get; set; }
+
+            /// <summary>Refused orders it can still be told about now.</summary>
+            public int Replies { get; set; } = ReplyBurst;
 
             public bool IsClosing { get; set; }
         }

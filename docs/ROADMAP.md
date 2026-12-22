@@ -75,6 +75,8 @@ readable. Results are recorded at 30, 80 and 140 ms delay (T04 to T10, T19, T23,
 **Finish line:** a full match runs against bots with both lanes, six camps, gates, core and overtime, and ends with one
 correct winner (T01 to T03, T13, T14).
 
+- Early start: T-035, the match arithmetic. New files only, so it runs beside Phase 2.
+- Ranged basic attacks that follow their target (section 11) need their own ticket. T-025 only covers straight shots.
 - Decide first: when two attacks kill on the same tick, the kill goes to the lower seat number today. Once kills pay gold, that would always favour the west team. It needs a fair rule (section 10 asks for the same check).
 
 ## Phase 4: First trio

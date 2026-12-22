@@ -30,6 +30,9 @@ namespace Relay.Sim
         /// <summary>Nothing hurts it on this tick: a core with both gates, or anything from 15:00 on (ruling R24).</summary>
         public bool IsImmune { get; private set; }
 
+        /// <summary>Who its windup is for, <see cref="EntityIds.None"/> when there is none.</summary>
+        internal readonly int WindupTargetId => _attack.TargetId;
+
         /// <summary>On tick 0, with full HP.</summary>
         public static StructureState AtStart(UnitKind kind)
         {

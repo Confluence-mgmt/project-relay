@@ -1,3 +1,17 @@
-// Entry point placeholder. T-012 replaces it with the match host.
-System.Console.Error.WriteLine("relay-server: no match host yet (T-012).");
-return 1;
+using System;
+
+namespace Relay.Server
+{
+    internal static class Program
+    {
+        private static int Main(string[] args)
+        {
+#if RELAY_DEV
+            return DevServer.Run(args);
+#else
+            Console.Error.WriteLine("relay-server: this release build has no network yet, so nobody can join. Steam comes later. For a local test use scripts/server.sh.");
+            return 1;
+#endif
+        }
+    }
+}

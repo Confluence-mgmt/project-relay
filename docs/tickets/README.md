@@ -54,7 +54,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-047 | The best art we can borrow | parallel | cloud | none | merged |
 | T-048 | The animation workshop, proven on Jinwoo's Q | parallel | cloud | none | merged |
 | T-057 | Good characters for free | parallel | cloud | none | merged |
-| T-058 | A character factory that matches the map | parallel | cloud | none | review |
+| T-058 | A character factory that matches the map | parallel | cloud | none | merged |
 | T-049 | The game window keeps up | serial | pc | T-029, T-046 | review |
 
 ## Phase 3
@@ -85,7 +85,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-072 | Minions and camps answer at once | parallel | cloud | T-059 | review |
 | T-073 | See the whole match in Unity | serial | pc | T-049, T-072, T-081 | todo |
 | T-074 | Tell the player what things are worth | serial | pc | T-068, T-070, T-073, T-076 | todo |
-| T-075 | Jinwoo, a face worth a close-up | parallel | cloud | T-058 | review |
+| T-075 | Jinwoo, a face worth a close-up | parallel | cloud | T-058 | merged |
 | T-076 | The bounty, as League does it | serial | cloud | T-061, T-067 | review |
 | T-077 | What ping we build for | parallel | cloud | T-030 | in flight |
 | T-078 | Jinwoo moves and hits like a champion | parallel | cloud | T-048, T-058, T-075 | in flight |

@@ -8,7 +8,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-064 (Kite is merged with T-065), T-077 (what ping we build for), T-078 (Jinwoo's moves and effects), T-079 (last stuck minions), T-080 (recall). In review: T-066, T-049 (waits for one Unity run), T-058, T-059, T-062 (waits for Michael's yes), T-072, T-075, T-076, T-061, T-064
+- Look A chosen (R40), only the map is bought (R48). In flight: T-064 (Kite is merged with T-065), T-077 (what ping we build for), T-078 (Jinwoo's moves and effects), T-079 (last stuck minions), T-080 (recall). In review: T-066, T-049 (waits for one Unity run), T-059, T-062 (waits for Michael's yes), T-072, T-076, T-061, T-064
 - T-049 is approved. Its newest commit f4ac5227 still needs `relay-check.cmd` and the hand tests on Michael's PC, when he is not using it
 - Approved, merge order is free, rules versions are handed out: T-059 1.14, T-064 1.15, T-079 1.16, T-076 1.17, T-080 1.18
 - Bots (T-066): equal teams never break a core, all go to 15:00. T-071 must answer how a match ends
@@ -35,6 +35,8 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-075 | Jinwoo, a face worth a close-up | 22 Dec |
+| T-058 | The character factory | 22 Dec |
 | T-065 | What the first matrix found | 22 Dec |
 | T-063 | Every ability against every ability | 22 Dec |
 | T-067 | A death, a price and a rank that matter | 22 Dec |
@@ -54,11 +56,6 @@ Acceptance cases passed: 0 of the spec's 44.
 | T-029 | Each player gets only what he may see | 22 Dec |
 | T-047 | The best art we can borrow, Look A chosen | 22 Dec |
 | T-042 | Shots that follow their target | 22 Dec |
-| T-015 | Play the duel in Unity | 22 Dec |
-| T-044 | What a test bot decides | 22 Dec |
-| T-043 | Skill choices as rules | 22 Dec |
-| T-041 | Real matches are played on the real map | 22 Dec |
-| T-040 | Minions, towers and cores as rules | 22 Dec |
 
 Earlier ones: `docs/archive/merged-2026-12.md`.
 
@@ -72,6 +69,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 59 | 2 | 25 | 1 |
+| 61 | 2 | 25 | 1 |
 
 Both check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.

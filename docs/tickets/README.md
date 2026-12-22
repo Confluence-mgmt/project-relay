@@ -24,7 +24,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-015 | Play the duel in Unity | serial | pc | T-012, T-014 | todo |
 | T-016 | Prove Phase 1 | serial | pc | T-013, T-015 | todo |
 | T-017 | Close a gap in the local test network | parallel | cloud | T-009 | merged |
-| T-018 | Catch missing Unity references in the cloud | parallel | cloud | none | review |
+| T-018 | Catch missing Unity references in the cloud | parallel | cloud | none | merged |
 
 ## Phase 2
 
@@ -32,7 +32,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 |---|---|---|---|---|---|
 | T-019 | Prove Steam networking on a plain server | parallel | cloud | none | in flight |
 | T-020 | Finding a way around walls | parallel | cloud | none | in flight |
-| T-021 | What each team can see | parallel | cloud | none | in flight |
+| T-021 | What each team can see | parallel | cloud | none | review |
 | T-022 | The Crossroads map | serial | cloud | T-020 | todo |
 | T-023 | World state for abilities | serial | cloud | T-010, T-011 | todo |
 | T-024 | Casting, cooldowns and the input buffer | parallel | cloud | T-023 | todo |

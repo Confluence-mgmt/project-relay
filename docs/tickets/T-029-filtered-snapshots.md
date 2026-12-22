@@ -14,6 +14,8 @@
 
 **Blocked by:** T-012, T-021, T-028
 
+**Good to know:** `TeamSees` is for enemies and neutrals. A team is always sent its own units without asking it.
+
 **Done when:**
 1. A hidden enemy's position, action and hits never appear in any packet to the other team. Checked on the raw bytes of 10,000 random ticks. → `VisibilityTests.Hidden_heroes_are_not_sent`
 2. Your own cooldowns, charges, shields and buffs are sent to you, and enemy cooldowns to nobody. → `VisibilityTests.Own_state_only`

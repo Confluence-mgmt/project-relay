@@ -67,10 +67,12 @@ namespace Relay.Sim.Tests.World
         [Fact]
         public void Every_field_changes_the_checksum()
         {
-            foreach (var world in new[] { TestWorlds.New(), TestWorlds.Busy() })
+            var start = TestWorlds.New();
+            foreach (var world in new[] { start, TestWorlds.Busy() })
             {
                 var tried = new List<string>();
-                var missed = StateFields.NotInChecksum(world, () => TestWorlds.Checksum(world), tried);
+                // Only the start may have empty lists. In the busy world every item of every list is tried.
+                var missed = StateFields.NotInChecksum(world, () => TestWorlds.Checksum(world), tried, world == start ? new List<string>() : null);
 
                 Assert.True(missed.Count == 0, "Not in WriteTo: " + string.Join(", ", missed));
                 // Proof that the search reached every depth.
@@ -80,6 +82,100 @@ namespace Relay.Sim.Tests.World
                 Assert.Contains("WorldState.Heroes[0].MoveGoal.X", tried);
                 Assert.Contains("WorldState.Heroes[0].Windup.StartTick", tried);
                 Assert.Contains("WorldState.Heroes[0].Def.Basic.WindupTicks", tried);
+                Assert.Contains("WorldState.Heroes[0].Def.Q.Finisher.Damage", tried);
+                Assert.Contains("WorldState.Heroes[0].Def.R.Shot.ExecuteBelowBp", tried);
+                Assert.Contains("WorldState.Heroes[5].Abilities[3].NextChargeTick", tried);
+                Assert.Contains("WorldState.Heroes[0].Cast.Aim.Y", tried);
+                Assert.Contains("WorldState.Heroes[0].BufferedCast.Aim.Y", tried);
+                Assert.Contains("WorldState.Heroes[0].Guard.EndTick", tried);
+                Assert.Contains("WorldState.Heroes[0].DamageBuff.BonusBp", tried);
+                Assert.Contains("WorldState.Heroes[0].BrushRevealEndTick", tried);
+                if (world == start) continue;
+                Assert.Contains("WorldState.Heroes[0].Shields[1].EndTick", tried);
+                Assert.Contains("WorldState.Heroes[0].Statuses[1].AmountBp", tried);
+                Assert.Contains("WorldState.Projectiles[1].Shot.WidthMm", tried);
+                Assert.Contains("WorldState.Projectiles[1].HitIds[0]", tried);
+            }
+        }
+
+        // Without a length, one more item and a changed next field could give the same bytes.
+        [Fact]
+        public void The_length_of_every_list_changes_the_checksum()
+        {
+            var world = TestWorlds.New();
+            var seen = new HashSet<ulong> { TestWorlds.Checksum(world) };
+            var hero = world.Heroes[0];
+            hero.Shields = new Shield[1];
+            Assert.True(seen.Add(TestWorlds.Checksum(world)));
+            hero.Statuses = new Status[1];
+            Assert.True(seen.Add(TestWorlds.Checksum(world)));
+            var shot = world.FireShot(hero, 1, hero.Def.R!.Shot!.Value);
+            Assert.True(seen.Add(TestWorlds.Checksum(world)));
+            shot.RememberHit(4);
+            Assert.True(seen.Add(TestWorlds.Checksum(world)));
+        }
+
+        [Fact]
+        public void Abilities_start_ready_and_nothing_else_is_on()
+        {
+            var hero = TestWorlds.New().Heroes[3];
+            Assert.Equal(new[] { 1, 1, 2, 1 }, hero.Abilities.Select(a => a.Charges));
+            Assert.All(hero.Abilities, a => Assert.Equal((0, 0), (a.NextChargeTick, a.NextCastTick)));
+            Assert.Null(hero.Cast);
+            Assert.Null(hero.BufferedCast);
+            Assert.Null(hero.Guard);
+            Assert.Null(hero.DamageBuff);
+            Assert.Empty(hero.Shields);
+            Assert.Empty(hero.Statuses);
+            Assert.Equal(0, hero.BrushRevealEndTick);
+            Assert.Equal(10_000, hero.AttackerBp);
+
+            // A hero without abilities has no charges, so no cast can ever be ready.
+            var plain = new WorldState(1, Enumerable.Repeat(HeroDef.Jinwoo, 6).ToArray()).Heroes[0];
+            Assert.Equal(new[] { 0, 0, 0, 0 }, plain.Abilities.Select(a => a.Charges));
+        }
+
+        [Fact]
+        public void Timed_things_end_on_their_end_tick()
+        {
+            var hero = TestWorlds.New().Heroes[0];
+            hero.Shields = new[] { new Shield(10, 100), new Shield(20, 101), new Shield(30, 102) };
+            hero.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, 102), new Status(StatusKind.Slow, 4, 2_500, 101) };
+            hero.Guard = new GuardWindow(101, hero.Facing);
+            hero.DamageBuff = new DamageBuff(3_000, 101);
+
+            hero.Expire(100);
+            Assert.Equal(new[] { 20, 30 }, hero.Shields.Select(s => s.Amount));
+            Assert.Equal(2, hero.Statuses.Length);
+            Assert.NotNull(hero.Guard);
+            Assert.Equal(13_000, hero.AttackerBp);
+            Assert.True(hero.Has(StatusKind.Slow));
+            Assert.False(hero.Has(StatusKind.Root));
+
+            hero.Expire(101);
+            Assert.Equal(30, Assert.Single(hero.Shields).Amount);
+            Assert.Equal(StatusKind.Stun, Assert.Single(hero.Statuses).Kind);
+            Assert.False(hero.Has(StatusKind.Slow));
+            Assert.Null(hero.Guard);
+            Assert.Null(hero.DamageBuff);
+            Assert.Equal(10_000, hero.AttackerBp);
+        }
+
+        [Fact]
+        public void What_stops_a_hero_from_walking()
+        {
+            var hero = TestWorlds.New().Heroes[0];
+            Assert.True(hero.CanWalk);
+            hero.Statuses = new[] { new Status(StatusKind.Slow, 4, 2_500, 9) };
+            hero.Guard = new GuardWindow(6, hero.Facing);
+            Assert.True(hero.CanWalk);
+            hero.Cast = new ActiveCast(1, AbilitySlot.Q, 0, hero.Facing);
+            Assert.False(hero.CanWalk);
+            hero.Cast = null;
+            foreach (var kind in new[] { StatusKind.Root, StatusKind.Stun })
+            {
+                hero.Statuses = new[] { new Status(kind, 4, 0, 9) };
+                Assert.False(hero.CanWalk);
             }
         }
 
@@ -124,6 +220,12 @@ namespace Relay.Sim.Tests.World
             clone.Heroes[1].MoveGoal = null;
             clone.Seats[2].LastSequence++;
             clone.Heroes[3] = clone.Heroes[4];
+            clone.Heroes[0].Abilities[2] = default;
+            clone.Heroes[0].Shields[0] = default;
+            clone.Heroes[0].Statuses[0] = default;
+            clone.Projectiles[0].RememberHit(5);
+            clone.Projectiles[1].HitIds[0] = 6;
+            clone.RemoveProjectile(clone.Projectiles[0].Id);
             Assert.Equal(before, TestWorlds.Checksum(world));
             Assert.NotEqual(before, TestWorlds.Checksum(clone));
         }

@@ -14,7 +14,7 @@
 
 **Blocked by:** T-023
 
-**Good to know:** the contract is the comment in `World/Stages.cs`. `TestWorlds.JinwooWithAbilities()` has the section 12 numbers. Expired things are gone before your stage runs, so never compare end ticks. Set `AttackerBp` and `ToSource` on basic hits. Heroes with a `Cast` or a stun do not attack. Give one method that adds shields and one that gives walking speed, for T-027 to use.
+**Good to know:** `ResolveHits` must sort hits by time, then cast id, then target id. Blocking less than 75 damage gives no bonus and removes an older one. In a test, get an `ImpactTime` from `Sweep.TryHit`, because its constructor is internal. the contract is the comment in `World/Stages.cs`. `TestWorlds.JinwooWithAbilities()` has the section 12 numbers. Expired things are gone before your stage runs, so never compare end ticks. Set `AttackerBp` and `ToSource` on basic hits. Heroes with a `Cast` or a stun do not attack. Give one method that adds shields and one that gives walking speed, for T-027 to use.
 
 **Done when:**
 1. T04: guard on tick 100 fails at 99, works at 100 and 105, fails at 106. In at 60°, out at 61°. → `GuardTests.T04_window_and_angle`

@@ -43,7 +43,7 @@ namespace Relay.Sim.Tests.Loop
         private static Command Attack(int seat, int sequence, int target) => new Command(seat, sequence, 0, Verb.AttackTarget, target, 0, 0);
         private static Command Walk(int seat, int sequence, int x, int y) => new Command(seat, sequence, 0, Verb.Move, EntityIds.None, x, y);
 
-        private sealed class Recorder : ICommandIntake, IMovementStage, ICombatStage
+        private class Recorder : ICommandIntake, IMovementStage, ICombatStage
         {
             public List<string> Calls { get; } = new List<string>();
             public List<TickData> Ticks { get; } = new List<TickData>();
@@ -67,11 +67,87 @@ namespace Relay.Sim.Tests.Loop
             }
 
             // The order next to the name shows that the close has not run yet.
-            private void Note(string call, WorldState world, TickData tick)
+            protected void Note(string call, WorldState world, TickData tick)
             {
                 Calls.Add($"{world.Tick} {call} {world.Heroes[2].Order}");
                 Ticks.Add(tick);
             }
+        }
+
+        /// <summary>Also takes the calls of the ability stages.</summary>
+        private sealed class FullRecorder : Recorder, ICastingStage, IProjectileStage
+        {
+            public Action<WorldState, TickData> OnStartCasts { get; set; } = (_, _) => { };
+
+            public void StartCasts(WorldState world, TickData tick)
+            {
+                Note("StartCasts", world, tick);
+                OnStartCasts(world, tick);
+            }
+
+            public void MoveDashes(WorldState world, TickData tick) => Note("MoveDashes", world, tick);
+            public void ReleaseCasts(WorldState world, TickData tick) => Note("ReleaseCasts", world, tick);
+            public void FlyShots(WorldState world, TickData tick) => Note("FlyShots", world, tick);
+        }
+
+        [Fact]
+        public void Ability_stages_run_in_order()
+        {
+            var world = TestWorlds.New();
+            var stages = new FullRecorder();
+            var simulation = new Simulation(world, stages, stages, stages, stages, stages);
+
+            var tick = simulation.Step(Array.Empty<StampedCommand>());
+
+            Assert.Equal(new[]
+            {
+                "Accept", "ApplyOrders", "StartCasts", "UpdateAttacks", "MoveDashes", "Move", "ReleaseAttacks", "ReleaseCasts",
+                "FlyShots", "ResolveHits",
+            }, stages.Calls.Select(c => c.Split(' ')[1]));
+            Assert.All(stages.Ticks, t => Assert.Same(tick, t));
+        }
+
+        [Fact]
+        public void What_ran_out_is_gone_before_anyone_acts()
+        {
+            var world = TestWorlds.Busy();
+            var hero = world.Heroes[0];
+            hero.Guard = new GuardWindow(world.Tick, hero.Facing);
+            hero.DamageBuff = new DamageBuff(4_000, world.Tick);
+            hero.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, world.Tick) };
+            hero.Shields = new[] { new Shield(5, world.Tick), new Shield(6, world.Tick + 1) };
+            var places = world.Heroes.Select(h => h.Position).ToArray();
+            bool ran = false;
+            var stages = new FullRecorder
+            {
+                OnStartCasts = (w, tick) =>
+                {
+                    ran = true;
+                    Assert.Null(hero.Guard);
+                    Assert.Null(hero.DamageBuff);
+                    Assert.Empty(hero.Statuses);
+                    Assert.Equal(6, Assert.Single(hero.Shields).Amount);
+                    // Shots need to know how everyone moved during this tick.
+                    w.Heroes[0].Position = new Vec2(1, 1);
+                    Assert.Equal(places, tick.StartPositions);
+                },
+            };
+            new Simulation(world, stages, stages, stages, stages, stages).Step(Array.Empty<StampedCommand>());
+            Assert.True(ran);
+        }
+
+        [Fact]
+        public void Abilities_that_nobody_can_cast_yet_change_nothing()
+        {
+            // T-027 connects the stages. Until then a hero with abilities plays exactly like one without.
+            var with = new Simulation(TestWorlds.New(Seed));
+            var without = Duel();
+            foreach (var arrived in CommandScript.Random(Seed, 1_000, AllSeats))
+            {
+                Assert.Equal(Outcomes(without.Step(arrived), id => id), Outcomes(with.Step(arrived), id => id));
+                Assert.Equal(without.World.Heroes.Select(Basics), with.World.Heroes.Select(Basics));
+            }
+            Assert.Contains(with.World.Heroes, h => h.Hp < h.Def.MaxHp);
         }
 
         [Fact]
@@ -119,10 +195,17 @@ namespace Relay.Sim.Tests.Loop
             Assert.Equal((OrderKind.None, EntityIds.None), (dead.Order, dead.OrderTargetId));
             Assert.Null(dead.MoveGoal);
             Assert.Null(dead.Windup);
+            Assert.Null(dead.Cast);
+            Assert.Null(dead.BufferedCast);
+            Assert.Null(dead.Guard);
             Assert.Equal(default, dead.MoveRemainder);
             Assert.Equal(place, dead.Position);
             Assert.Equal(OrderKind.Attack, living.Order);
             Assert.NotNull(living.Windup);
+            Assert.NotNull(living.Cast);
+            Assert.NotNull(living.BufferedCast);
+            Assert.NotNull(living.Guard);
+            Assert.Equal(2, world.Projectiles.Length); // a shot in the air outlives its owner
             Assert.NotNull(living.MoveGoal);
             Assert.NotEqual(default, living.MoveRemainder);
         }
@@ -215,7 +298,14 @@ namespace Relay.Sim.Tests.Loop
 
             // The run was worth comparing: everything that can happen did, someone died, and both teams fought to the end.
             _output.WriteLine($"{events.Count} events, HP at the end: {string.Join(" ", match.World.Heroes.Select(h => h.Hp))}");
-            Assert.All(Enum.GetValues<SimEventKind>(), kind => Assert.Contains(events, e => e.Kind == kind));
+            // These heroes have no abilities. T-027 plays a random match with them and takes this list away.
+            var needsAbilities = new[]
+            {
+                SimEventKind.CastStarted, SimEventKind.CastReleased, SimEventKind.CastCancelled, SimEventKind.Blocked,
+                SimEventKind.ShieldGained, SimEventKind.ShieldDamaged, SimEventKind.StatusApplied, SimEventKind.Executed,
+            };
+            Assert.DoesNotContain(events, e => needsAbilities.Contains(e.Kind));
+            Assert.All(Enum.GetValues<SimEventKind>().Except(needsAbilities), kind => Assert.Contains(events, e => e.Kind == kind));
             Assert.All(Enum.GetValues<RejectReason>(), reason => Assert.Contains(reason, refused));
             Assert.Contains(events, e => e.Flags == SimEventFlags.Lethal);
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > LongRun - 300);
@@ -223,7 +313,7 @@ namespace Relay.Sim.Tests.Loop
 
             // Two runs in one program can agree and still differ from another computer. This value must be the same everywhere.
             // It changes only when the rules or the state change on purpose. Then old replays are incompatible.
-            Assert.Equal("53edf81afeb64cb8", first[^1].ToString("x16"));
+            Assert.Equal("7d25463ef1ac06c9", first[^1].ToString("x16"));
         }
 
         [Fact]
@@ -273,7 +363,7 @@ namespace Relay.Sim.Tests.Loop
             foreach (var stage in new[] { typeof(CommandIntake), typeof(MovementStage), typeof(CombatStage) })
                 Assert.Empty(stage.GetFields(all).Where(f => !f.IsLiteral).Select(f => $"{stage.Name}.{f.Name}"));
 
-            var kept = new[] { typeof(WorldState), typeof(ICommandIntake), typeof(IMovementStage), typeof(ICombatStage) };
+            var kept = new[] { typeof(WorldState), typeof(ICommandIntake), typeof(IMovementStage), typeof(ICombatStage), typeof(ICastingStage), typeof(IProjectileStage) };
             Assert.All(typeof(Simulation).GetFields(all).Where(f => !f.IsLiteral), f =>
             {
                 Assert.True(f.IsInitOnly, f.Name);
@@ -345,15 +435,41 @@ namespace Relay.Sim.Tests.Loop
                     && h.MoveGoal == (m.MoveGoal is Vec2 goal ? Flip(goal) : (Vec2?)null)
                     && h.Windup?.StartTick == m.Windup?.StartTick
                     && h.Windup?.TargetId == (m.Windup is AttackWindup w ? CommandScript.MirroredId(w.TargetId) : (int?)null)
-                    && h.AttackReadyTick == m.AttackReadyTick;
+                    && h.AttackReadyTick == m.AttackReadyTick
+                    && Abilities(h, id => id, 1) == Abilities(m, CommandScript.MirroredId, -1);
                 if (!same)
                     Assert.Fail($"Seat {h.Seat} is not mirrored after tick {world.Tick - 1}: {Describe(h)} against {Describe(m)}");
             }
+            Assert.Equal(Shots(world, id => id, 1), Shots(mirror, CommandScript.MirroredId, -1));
         }
+
+        // Everything a hero has from abilities, but the cast id. Pass -1 as east to swap the sides.
+        private static string Abilities(HeroState h, Func<int, int> id, int east)
+        {
+            var text = new List<string> { $"revealed until {h.BrushRevealEndTick}" };
+            text.AddRange(h.Abilities.Select(a => $"{a.Charges} charges, next {a.NextChargeTick}, cast from {a.NextCastTick}"));
+            if (h.Cast is ActiveCast c) text.Add($"casts {c.Slot} since {c.StartTick} to {c.Aim.X * east} {c.Aim.Y} {c.DashStopped}");
+            if (h.BufferedCast is BufferedCast b) text.Add($"then {b.Slot} {b.Sequence} to {b.Aim.X * east} {b.Aim.Y}");
+            if (h.Guard is GuardWindow g) text.Add($"guards {g.Facing.X * east} {g.Facing.Y} until {g.EndTick}");
+            if (h.DamageBuff is DamageBuff d) text.Add($"bonus {d.BonusBp} until {d.EndTick}");
+            text.AddRange(h.Shields.Select(s => $"shield {s.Amount} until {s.EndTick}"));
+            // Those of one tick are in the order of their cast ids, so only the content counts.
+            text.AddRange(h.Statuses.Select(s => $"{s.Kind} {id(s.SourceId)} {s.AmountBp} until {s.EndTick}").OrderBy(s => s, StringComparer.Ordinal));
+            return string.Join(", ", text);
+        }
+
+        // The same for the shots, without their ids.
+        private static List<string> Shots(WorldState world, Func<int, int> id, int east) => world.Projectiles.Select(p =>
+                $"{id(p.OwnerId)} {p.StartTick} {p.Origin.X * east} {p.Origin.Y} {p.Direction.X * east} {p.Direction.Y} {p.AttackerBp} "
+                + $"{p.Shot.Damage} {p.Shot.WidthMm} {p.Shot.RangeMm} {p.Shot.SpeedMmPerSec} {p.Shot.Pierces} {p.Shot.ExecuteBelowBp} "
+                + $"{(east == 1) == (p.TargetTeam == Team.Red)} {string.Join(",", p.HitIds.Select(id).Order())}")
+            .OrderBy(s => s, StringComparer.Ordinal).ToList();
 
         private static Vec2 Flip(Vec2 v) => new Vec2(-v.X, v.Y);
 
-        private static string Describe(HeroState h) =>
+        private static string Describe(HeroState h) => Basics(h) + " " + Abilities(h, id => id, 1);
+
+        private static string Basics(HeroState h) =>
             $"{h.Position} {h.MoveRemainder} hp {h.Hp} {h.Order} {h.OrderTargetId} goal {h.MoveGoal} windup {h.Windup?.StartTick} ready {h.AttackReadyTick}";
 
         // What happened to whom, in an order that does not depend on the seats.

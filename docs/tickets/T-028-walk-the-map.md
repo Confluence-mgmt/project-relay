@@ -8,7 +8,7 @@
 
 **Spec:** 04, 06, 32, 38 (world rules)
 
-**Owns:** `Game/Packages/com.relay.core/Runtime/Sim/Movement/**`, `Tests/Relay.Sim.Tests/Movement/**`, `Game/Packages/com.relay.core/Runtime/Sim/Loop/**`, `Game/Packages/com.relay.core/Runtime/Sim/Replay/RulesVersion.cs`, `Tests/Relay.Sim.Tests/Loop/**`
+**Owns:** `Game/Packages/com.relay.core/Runtime/Sim/Movement/**`, `Tests/Relay.Sim.Tests/Movement/**`, `Game/Packages/com.relay.core/Runtime/Sim/World/**`, `Tests/Relay.Sim.Tests/World/**`, `Game/Packages/com.relay.core/Runtime/Sim/Casting/**`, `Tests/Relay.Sim.Tests/Casting/**`, `Game/Packages/com.relay.core/Runtime/Sim/Loop/**`, `Game/Packages/com.relay.core/Runtime/Sim/Replay/RulesVersion.cs`, `Tests/Relay.Sim.Tests/Loop/**`
 
 **Stays out of:** Navigation, Map
 
@@ -20,7 +20,8 @@
 1. Heroes follow a route around walls, forest and structures at exact speed. → `MapMovementTests.Walks_around`
 2. Pushes, dashes and separation never leave a hero outside the walkable area. → `MapMovementTests.Always_on_walkable_ground`
 3. A hero blocked by another finds a way or settles, and never shakes. → `MapMovementTests.No_shaking`
-4. A move order ends only on arrival, or when the hero is held up by a chain of heroes that reaches the goal, or has made no progress for 30 ticks. → `MapMovementTests.Orders_end_for_a_reason`
-5. 10,000 ticks with six wandering heroes stay under the 33 ms tick by a wide margin. The time is printed. → `MapMovementTests.Fast_enough`
+4. A dash ends when it meets a wall (section 38) and does not start again if the hero is pushed clear. → `MapMovementTests.Dash_ends_at_a_wall`
+5. A move order ends only on arrival, or when the hero is held up by a chain of heroes that reaches the goal, or has made no progress for 30 ticks. → `MapMovementTests.Orders_end_for_a_reason`
+6. 10,000 ticks with six wandering heroes stay under the 33 ms tick by a wide margin. The time is printed. → `MapMovementTests.Fast_enough`
 
 **Must-hold:** 2

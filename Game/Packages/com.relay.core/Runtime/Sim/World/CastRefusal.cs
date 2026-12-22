@@ -1,0 +1,36 @@
+namespace Relay.Sim
+{
+    /// <summary>
+    /// A cast that stage 1 accepted but the hero cannot do. The player is told, and it costs nothing.
+    /// It is not a <see cref="CommandRejection"/>: the command is also in <see cref="TickData.Commands"/>, and a replay
+    /// stores everything in both of those lists.
+    /// </summary>
+    public readonly struct CastRefusal
+    {
+        public CastRefusal(int seat, int sequence, CastRefusalReason reason)
+        {
+            Seat = seat;
+            Sequence = sequence;
+            Reason = reason;
+        }
+
+        public int Seat { get; }
+        public int Sequence { get; }
+        public CastRefusalReason Reason { get; }
+    }
+
+    public enum CastRefusalReason
+    {
+        /// <summary>The hero has nothing on this button.</summary>
+        NoAbility = 1,
+
+        /// <summary>No charge left, or too soon after the last one.</summary>
+        NotReady = 2,
+
+        /// <summary>Another cast locks the hero, a basic is winding up, or this tick already had a cast.</summary>
+        Busy = 3,
+
+        /// <summary>Stunned, or rooted for E.</summary>
+        Disabled = 4,
+    }
+}

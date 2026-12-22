@@ -14,7 +14,7 @@
 
 **Blocked by:** T-023
 
-**Good to know:** the contract is the comment in `World/Stages.cs`. `TestWorlds.JinwooWithAbilities()` has the section 12 numbers. Expired things are gone before your stage runs, so never compare end ticks. A shot already flies on the tick it is fired. Sweep it against each hero's `StartPositions` to `Position`. A hit at the same moment as the wall still counts.
+**Good to know:** sorting hits by time is T-026's part, in `ResolveHits`. Here, check the `Time` values. In a test, get an `ImpactTime` from `Sweep.TryHit`, because its constructor is internal. the contract is the comment in `World/Stages.cs`. `TestWorlds.JinwooWithAbilities()` has the section 12 numbers. Expired things are gone before your stage runs, so never compare end ticks. A shot already flies on the tick it is fired. Sweep it against each hero's `StartPositions` to `Position`. A hit at the same moment as the wall still counts.
 
 **Done when:**
 1. A shot sweeps its full width against moving heroes, and hits sort by time, cast id, then target id. → `ProjectileTests.Hits_in_time_order`

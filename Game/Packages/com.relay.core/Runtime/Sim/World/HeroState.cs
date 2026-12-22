@@ -1,3 +1,5 @@
+using System;
+
 namespace Relay.Sim
 {
     /// <summary>
@@ -15,6 +17,9 @@ namespace Relay.Sim
             Hp = def.MaxHp;
             Position = Crossroads.SpawnOf(seat);
             Facing = Crossroads.StartFacingOf(seat);
+            Abilities = new AbilityState[AbilitySlots.Count];
+            for (int slot = 0; slot < Abilities.Length; slot++)
+                Abilities[slot] = new AbilityState(def.Ability((AbilitySlot)slot)?.Charges ?? 0, 0, 0);
         }
 
         public int EntityId { get; }
@@ -60,8 +65,66 @@ namespace Relay.Sim
         /// <summary>The first tick on which a new basic attack may start. Only a release moves it, to start plus period.</summary>
         public int AttackReadyTick { get; set; }
 
-        // Copies every field. That is a full copy because all of them are values, or a definition that never changes.
-        internal HeroState Clone() => (HeroState)MemberwiseClone();
+        /// <summary>The cooldowns, by <see cref="AbilitySlot"/>. Always four.</summary>
+        public AbilityState[] Abilities { get; private set; }
+
+        /// <summary>The cast that locks this hero, null when there is none. Never set together with <see cref="Windup"/>.</summary>
+        public ActiveCast? Cast { get; set; }
+
+        /// <summary>The one order that waits for <see cref="Cast"/> to end, null when there is none.</summary>
+        public BufferedCast? BufferedCast { get; set; }
+
+        /// <summary>The one that ends first comes first, so that is the order in which they break. Equal ends: the older one first.</summary>
+        public Shield[] Shields { get; set; } = Array.Empty<Shield>();
+
+        /// <summary>In the order they were applied. No rule may depend on that order.</summary>
+        public Status[] Statuses { get; set; } = Array.Empty<Status>();
+
+        /// <summary>Open for the next hit from the front, null when there is none.</summary>
+        public GuardWindow? Guard { get; set; }
+
+        public DamageBuff? DamageBuff { get; set; }
+
+        /// <summary>
+        /// The first tick on which an attack from brush no longer reveals this hero (ruling R14), as
+        /// <see cref="SightMap.RevealEnd"/> gives it. 0 before the first.
+        /// </summary>
+        public int BrushRevealEndTick { get; set; }
+
+        /// <summary>What this hero's damage is multiplied by now, in basis points. Read it when a hit or shot is released.</summary>
+        public int AttackerBp => DamageFormula.FullBp + (DamageBuff?.BonusBp ?? 0);
+
+        public bool Has(StatusKind kind)
+        {
+            foreach (var status in Statuses)
+                if (status.Kind == kind) return true;
+            return false;
+        }
+
+        /// <summary>False while a cast, a root or a stun holds the hero. A move order is kept for later.</summary>
+        public bool CanWalk => !Cast.HasValue && !Has(StatusKind.Root) && !Has(StatusKind.Stun);
+
+        /// <summary>
+        /// Removes every shield, status, guard and buff whose EndTick has come. The loop calls it for every hero before
+        /// anyone acts, so the rest of the tick never compares ticks: what is there counts.
+        /// </summary>
+        public void Expire(int tick)
+        {
+            if (Shields.Length > 0) Shields = Array.FindAll(Shields, s => s.EndTick > tick);
+            if (Statuses.Length > 0) Statuses = Array.FindAll(Statuses, s => s.EndTick > tick);
+            if (Guard?.EndTick <= tick) Guard = null;
+            if (DamageBuff?.EndTick <= tick) DamageBuff = null;
+        }
+
+        /// <summary>A full copy. The definition is shared, because it never changes.</summary>
+        internal HeroState Clone()
+        {
+            var clone = (HeroState)MemberwiseClone();
+            clone.Abilities = (AbilityState[])Abilities.Clone();
+            clone.Shields = (Shield[])Shields.Clone();
+            clone.Statuses = (Status[])Statuses.Clone();
+            return clone;
+        }
 
         /// <summary>Field order is fixed. An optional field is a bool, then the value if there is one.</summary>
         internal void WriteTo(StateHasher hasher)
@@ -82,6 +145,21 @@ namespace Relay.Sim
             hasher.Add(Windup.HasValue);
             if (Windup.HasValue) Windup.Value.WriteTo(hasher);
             hasher.Add(AttackReadyTick);
+            hasher.AddLength(Abilities.Length);
+            foreach (var ability in Abilities) ability.WriteTo(hasher);
+            hasher.Add(Cast.HasValue);
+            Cast?.WriteTo(hasher);
+            hasher.Add(BufferedCast.HasValue);
+            BufferedCast?.WriteTo(hasher);
+            hasher.AddLength(Shields.Length);
+            foreach (var shield in Shields) shield.WriteTo(hasher);
+            hasher.AddLength(Statuses.Length);
+            foreach (var status in Statuses) status.WriteTo(hasher);
+            hasher.Add(Guard.HasValue);
+            Guard?.WriteTo(hasher);
+            hasher.Add(DamageBuff.HasValue);
+            DamageBuff?.WriteTo(hasher);
+            hasher.Add(BrushRevealEndTick);
         }
 
         private static void Add(StateHasher hasher, Vec2 value)

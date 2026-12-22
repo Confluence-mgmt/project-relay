@@ -15,13 +15,13 @@ namespace Relay.Sim.Tests.Ending
         {
             BothWays(run =>
             {
-                run.Hurt(5, RedUpperGate, 3_000).Hurt(9, RedCore, 4_499).Hurt(12, RedCore, 1).Until(12);
+                run.Hurt(5, RedUpperGate, 2_400).Hurt(9, RedCore, 4_499).Hurt(12, RedCore, 1).Until(12);
                 Assert.Equal((MatchStatus.Playing, 1), (run.Status, run.HpOf(RedCore)));
 
                 // The last HP goes while the match is still full of things to come.
                 run.World.SpawnMinion(UnitKind.MeleeMinion, Team.Blue, SmithLane.Upper, default, Direction.From(new Vec2(1, 0)));
                 run.Stand(0, 0, 0).Stand(3, 3_000, 0).Send(0, Verb.AttackTarget, RedLowerGate).Send(3, Verb.Move, x: 9_000);
-                run.Hurt(13, BlueUpperGate, 3_000).Hurt(13, RedLowerGate, 3_000).Kill(14, 3).Shoot(1, RedLowerGate, 9_500);
+                run.Hurt(13, BlueUpperGate, 2_400).Hurt(13, RedLowerGate, 2_400).Kill(14, 3).Shoot(1, RedLowerGate, 9_500);
                 run.Until(1_000);
                 Assert.Equal(new[] { "12 BlueWins" }, run.Log);
                 Assert.Equal((13, 12, 12), (run.World.Tick, run.LastPayTick, run.Damage[^1].Tick));
@@ -47,7 +47,7 @@ namespace Relay.Sim.Tests.Ending
             {
                 BothWays(run =>
                 {
-                    run.Hurt(5, RedUpperGate, 3_000).Hurt(5, BlueUpperGate, 3_000).Hurt(5, BlueLowerGate, 3_000).Hurt(6, BlueCore, 4_000);
+                    run.Hurt(5, RedUpperGate, 2_400).Hurt(5, BlueUpperGate, 2_400).Hurt(5, BlueLowerGate, 2_400).Hurt(6, BlueCore, 4_000);
                     run.Hurt(30, RedCore, 4_500).Hurt(second, BlueCore, 500).Until(100);
                     Assert.Equal(new[] { result }, run.Log);
                 }, isLate: false);
@@ -56,7 +56,7 @@ namespace Relay.Sim.Tests.Ending
             // A gate and heroes do not end a match, however many are gone.
             BothWays(run =>
             {
-                run.Hurt(5, RedUpperGate, 3_000).Hurt(6, RedLowerGate, 3_000).Hurt(7, RedCore, 4_499);
+                run.Hurt(5, RedUpperGate, 2_400).Hurt(6, RedLowerGate, 2_400).Hurt(7, RedCore, 4_499);
                 for (int seat = 0; seat < 6; seat++) run.Kill(8, seat);
                 run.Until(60);
                 Assert.Empty(run.Log);
@@ -71,25 +71,25 @@ namespace Relay.Sim.Tests.Ending
             const int before = At1500 - 100, last = At1500 - 1;
 
             // Core HP decides, even against more in the gates.
-            Ends("27000 BlueWins", run => run.Hurt(before, BlueUpperGate, 3_000).Hurt(before, BlueLowerGate, 3_000).Hurt(before, RedUpperGate, 3_000).Hurt(last, RedCore, 1));
-            Ends("27000 RedWins", run => run.Hurt(before, BlueUpperGate, 3_000).Hurt(before, BlueLowerGate, 3_000).Hurt(before, RedUpperGate, 3_000)
+            Ends("27000 BlueWins", run => run.Hurt(before, BlueUpperGate, 2_400).Hurt(before, BlueLowerGate, 2_400).Hurt(before, RedUpperGate, 2_400).Hurt(last, RedCore, 1));
+            Ends("27000 RedWins", run => run.Hurt(before, BlueUpperGate, 2_400).Hurt(before, BlueLowerGate, 2_400).Hurt(before, RedUpperGate, 2_400)
                 .Hurt(last, RedCore, 1).Hurt(last, BlueCore, 2));
 
             // Equal cores: the sum of both gates. One HP is enough, and it does not matter in which gate it is.
             Ends("27000 BlueWins", run => run.Hurt(last, RedLowerGate, 1));
             Ends("27000 BlueWins", run => run.Hurt(before, BlueUpperGate, 2_000).Hurt(last, RedUpperGate, 1_000).Hurt(last, RedLowerGate, 1_001));
-            Ends("27000 RedWins", run => run.Hurt(before, BlueUpperGate, 3_000).Hurt(before, RedUpperGate, 1_500).Hurt(last, RedLowerGate, 1_499));
+            Ends("27000 RedWins", run => run.Hurt(before, BlueUpperGate, 2_400).Hurt(before, RedUpperGate, 1_200).Hurt(last, RedLowerGate, 1_199));
 
             // Nobody can win by standing in the ring too early or by one more hero alive.
             Ends("27000 BlueWins", run => run.Stand(3, 0, 0).Stand(4, 2_000, 0).Kill(before, 0).Hurt(last, RedLowerGate, 1));
 
             // The core falls on the last tick of normal play: that counts, whoever was ahead.
-            Ends("26999 RedWins", run => run.Hurt(before, BlueUpperGate, 3_000).Hurt(before, RedUpperGate, 3_000).Hurt(before + 1, RedCore, 4_000).Hurt(last, BlueCore, 4_500));
-            Ends("26999 Draw", run => run.Hurt(before, BlueUpperGate, 3_000).Hurt(before, RedUpperGate, 3_000).Hurt(last, RedCore, 4_500).Hurt(last, BlueCore, 4_500));
+            Ends("26999 RedWins", run => run.Hurt(before, BlueUpperGate, 2_400).Hurt(before, RedUpperGate, 2_400).Hurt(before + 1, RedCore, 4_000).Hurt(last, BlueCore, 4_500));
+            Ends("26999 Draw", run => run.Hurt(before, BlueUpperGate, 2_400).Hurt(before, RedUpperGate, 2_400).Hurt(last, RedCore, 4_500).Hurt(last, BlueCore, 4_500));
 
             // The same blow one tick later finds the time over. So red, who had more left, wins, although his core would be gone.
-            Ends("27000 RedWins", run => run.Hurt(before, BlueUpperGate, 3_000).Hurt(before, RedUpperGate, 3_000).Hurt(before + 1, BlueCore, 1).Hurt(At1500, RedCore, 4_500));
-            Ends("27000 overtime", run => run.Hurt(before, BlueUpperGate, 3_000).Hurt(before, RedUpperGate, 3_000).Hurt(At1500, RedCore, 4_500).Hurt(At1500, BlueCore, 4_500));
+            Ends("27000 RedWins", run => run.Hurt(before, BlueUpperGate, 2_400).Hurt(before, RedUpperGate, 2_400).Hurt(before + 1, BlueCore, 1).Hurt(At1500, RedCore, 4_500));
+            Ends("27000 overtime", run => run.Hurt(before, BlueUpperGate, 2_400).Hurt(before, RedUpperGate, 2_400).Hurt(At1500, RedCore, 4_500).Hurt(At1500, BlueCore, 4_500));
             Ends("27000 overtime", run => run.Hurt(At1500, RedLowerGate, 1));
 
             // Shots in the air. One lands on its fifth tick, the one on which it is fired included.
@@ -100,7 +100,7 @@ namespace Relay.Sim.Tests.Ending
                     run.Stand(0, 46_000, -36_000).Until(fired);
                     run.Shoot(0, RedLowerGate, 6_900).Until(At1500 + 20);
                     Assert.Equal(new[] { result }, run.Log);
-                    Assert.Equal(result == "27000 overtime" ? 3_000 : 2_850, run.HpOf(RedLowerGate));
+                    Assert.Equal(result == "27000 overtime" ? 2_400 : 2_250, run.HpOf(RedLowerGate));
                     if (run.Damage.Count > 0) Assert.Equal((At1500 - 1, RedLowerGate, 150), Assert.Single(run.Damage));
                     Assert.Empty(run.World.FollowingShots);
                 });
@@ -112,7 +112,7 @@ namespace Relay.Sim.Tests.Ending
                 run.Stand(0, 46_000, 23_000).Stand(3, -46_000, 23_000).Until(At1500 - 90);
                 run.Send(0, Verb.AttackTarget, RedUpperGate).Send(3, Verb.AttackTarget, BlueUpperGate).Until(At1500);
                 int left = run.HpOf(RedUpperGate), attacks = run.AttacksStarted;
-                Assert.InRange(left, 1, 2_999);
+                Assert.InRange(left, 1, 2_399);
                 Assert.Equal(left, run.HpOf(BlueUpperGate));
                 run.Until(At1600 + 10);
                 Assert.True(run.AttacksStarted > attacks + 50);
@@ -250,7 +250,7 @@ namespace Relay.Sim.Tests.Ending
             static void Damage(EndingRun run, RandomStream random)
             {
                 const int first = At1500 - 190;
-                run.Hurt(first, BlueLowerGate, 3_000).Hurt(first, RedLowerGate, 3_000);
+                run.Hurt(first, BlueLowerGate, 2_400).Hurt(first, RedLowerGate, 2_400);
                 switch (random.Next(6))
                 {
                     case 0: run.Hurt(first + 1 + random.Next(180), BlueCore, 4_500); break;

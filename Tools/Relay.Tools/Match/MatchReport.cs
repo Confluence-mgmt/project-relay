@@ -19,14 +19,15 @@ namespace Relay.Tools
 
         /// <summary>Two crews of the same strength, who change sides after every match. Every match has a seed of its own: the same one with
         /// the sides swapped would be the same match again and tell nothing new. The same call always gives the same list.</summary>
-        public static IReadOnlyList<MatchRecord> Play(int count, ulong seed, BotSkill skill, BotSkill other)
+        public static IReadOnlyList<MatchRecord> Play(int count, ulong seed, BotSkill skill, BotSkill other,
+            IReadOnlyList<HeroSheet>? heroes = null, IReadOnlyList<HeroSheet>? otherHeroes = null)
         {
             MatchMaps.FullCrossroads.Map.MakeAll();
             var records = new MatchRecord[count];
             Parallel.For(0, count, i =>
             {
-                var a = new BotCrewSheet("a", skill);
-                var b = new BotCrewSheet("b", other);
+                var a = new BotCrewSheet("a", skill, heroes);
+                var b = new BotCrewSheet("b", other, otherHeroes ?? heroes);
                 records[i] = i % 2 == 0 ? WholeMatch.Play(seed + (ulong)i, a, b) : WholeMatch.Play(seed + (ulong)i, b, a);
             });
             return records;
@@ -41,8 +42,8 @@ namespace Relay.Tools
             Line($"length      shortest {Clock(lengths[0])}, a quarter by {Clock(At(lengths, 25))}, half by {Clock(At(lengths, 50))}, three quarters by {Clock(At(lengths, 75))}, longest {Clock(lengths[^1])}");
             Line($"ended by    core {Share(r => r.CoreFell)}, structures at 15:00 {Share(r => !r.CoreFell && !r.HadOvertime)}, ring {Share(r => r.HadOvertime && r.Winner != null)}, draw {Share(r => r.Winner == null)}");
             Line($"sides       blue {Share(r => r.Winner == Team.Blue)}, red {Share(r => r.Winner == Team.Red)}");
-            foreach (var crew in records.SelectMany(r => r.Crews).GroupBy(c => (c.Name, c.Skill)).Select(g => g.Key).OrderBy(c => c.Name, StringComparer.Ordinal))
-                Line($"crew {crew.Name}      {crew.Skill}, won {Share(r => r.Winner is Team w && r.Crews[(int)w].Name == crew.Name)}");
+            foreach (var crew in records.SelectMany(r => r.Crews).GroupBy(c => (c.Name, c.Skill, Heroes: string.Join(", ", c.Heroes.Select(h => h.Name)))).Select(g => g.Key).OrderBy(c => c.Name, StringComparer.Ordinal))
+                Line($"crew {crew.Name}      {crew.Skill} ({crew.Heroes}), won {Share(r => r.Winner is Team w && r.Crews[(int)w].Name == crew.Name)}");
 
             var firstGates = records.Where(r => r.Gates.Count > 0).Select(r => r.Gates[0].Tick).OrderBy(t => t).ToArray();
             Line($"first gate  in {Percent(firstGates.Length, count)}{(firstGates.Length == 0 ? "" : $", a quarter by {Clock(At(firstGates, 25))}, half by {Clock(At(firstGates, 50))}, three quarters by {Clock(At(firstGates, 75))}")}");

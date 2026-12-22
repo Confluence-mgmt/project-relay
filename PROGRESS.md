@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-22T21:22Z | run-20261222T1508-chat | building T-049 fixes T-058 T-059 T-061 T-064 T-065; reviewing T-051 T-060 T-063
+Heartbeat: 2026-12-22T23:37Z | run-20261222T1508-chat | T-059 joined with T-067, final review
 
 # Progress
 
@@ -8,10 +8,11 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-049 (small fixes), T-059 (a whole match over the network), T-058 (character factory, R49), T-061 (pace learned from the best), T-065 (what the first matrix found), T-066 (bots play a whole match). In review: T-051, T-060, T-063, T-064
-- Unity on the PC passed T-049 with T-030: 80 of 80 tests, both builds. Michael can play it: `artifacts\duel-against-bot.cmd`
-- Next up: T-062 after T-061. T-016 closes Phase 1 when T-030 and T-049 are merged
-- Michael's design direction is in `docs/VISION.md`, with a ticket for each point: T-061, T-062, T-063
+- Look A chosen (R40), only the map is bought (R48). In flight: T-066 (bots play a whole match), T-064 (Kite is merged with T-065), T-077 (what ping we build for), T-078 (Jinwoo's moves and effects), T-079 (last stuck minions). In review: T-049 (waits for one Unity run), T-058, T-059, T-062 (waits for Michael's yes), T-065, T-072, T-075, T-076, T-061, T-063, T-064
+- T-049 is approved. Its newest commit f4ac5227 still needs `relay-check.cmd` and the hand tests on Michael's PC, when he is not using it
+- Approved, merge order is free, rules versions are handed out: T-076 1.12, T-065 (with T-063) 1.13, T-059 1.14, T-064 1.15, T-079 1.16
+- Next up: T-068 after T-064 and T-065. T-016 closes Phase 1 when T-049 is merged
+- Michael's design direction is in `docs/VISION.md`. Pace is answered: `docs/design/PACE.md`, tickets T-067 to T-071
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
 
@@ -33,6 +34,9 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-067 | A death, a price and a rank that matter | 22 Dec |
+| T-060 | Braum sweeps, braces and charges | 22 Dec |
+| T-051 | The lanes come alive | 22 Dec |
 | T-030 | Your own hero answers at once | 22 Dec |
 | T-056 | No attack orders on what you cannot see | 22 Dec |
 | T-053 | Gold, ranks, death and return | 22 Dec |
@@ -52,10 +56,6 @@ Acceptance cases passed: 0 of the spec's 44.
 | T-043 | Skill choices as rules | 22 Dec |
 | T-041 | Real matches are played on the real map | 22 Dec |
 | T-040 | Minions, towers and cores as rules | 22 Dec |
-| T-039 | Jungle camps as rules | 22 Dec |
-| T-028 | Heroes walk the real map | 22 Dec |
-| T-037 | Abilities in a real match | 22 Dec |
-| T-031 | The shortest real walk | 22 Dec |
 
 Earlier ones: `docs/archive/merged-2026-12.md`.
 
@@ -69,6 +69,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 54 | 2 | 20 | 1 |
+| 57 | 2 | 25 | 1 |
 
 Both check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.

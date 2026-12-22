@@ -55,7 +55,7 @@ namespace Relay.Sim
     /// <summary>What only the player of a hero knows about it.</summary>
     public readonly struct OwnHero
     {
-        public OwnHero(int seat, bool isAlive, OrderKind order, int orderTargetId, Vec2? goal, Vec2? nextTurn, int attackReadyTick, bool isWindingUp,
+        public OwnHero(int seat, bool isAlive, OrderKind order, int orderTargetId, Vec2? goal, Vec2? nextTurn, int attackReadyTick, bool isWindingUp, bool isBusy,
             AbilityState q, AbilityState w, AbilityState e, AbilityState r)
         {
             Seat = seat;
@@ -66,6 +66,7 @@ namespace Relay.Sim
             NextTurn = nextTurn;
             AttackReadyTick = attackReadyTick;
             IsWindingUp = isWindingUp;
+            IsBusy = isBusy;
             Q = q;
             W = w;
             E = e;
@@ -83,6 +84,10 @@ namespace Relay.Sim
 
         public int AttackReadyTick { get; }
         public bool IsWindingUp { get; }
+
+        /// <summary>A cast holds it, so it can start nothing else. Not after a block that has set it free (ruling R72).</summary>
+        public bool IsBusy { get; }
+
         public AbilityState Q { get; }
         public AbilityState W { get; }
         public AbilityState E { get; }
@@ -317,6 +322,6 @@ namespace Relay.Sim
 
         private static OwnHero OwnOf(HeroState hero, Func<Vec2, Vec2> turn) => new OwnHero(hero.Seat, hero.IsAlive, hero.Order, hero.OrderTargetId,
             hero.MoveGoal.HasValue ? turn(hero.MoveGoal.Value) : (Vec2?)null, hero.Route.Length > 0 ? turn(hero.Route[0]) : (Vec2?)null,
-            hero.AttackReadyTick, hero.Windup.HasValue, hero.Abilities[0], hero.Abilities[1], hero.Abilities[2], hero.Abilities[3]);
+            hero.AttackReadyTick, hero.Windup.HasValue, !Braces.MayAct(hero), hero.Abilities[0], hero.Abilities[1], hero.Abilities[2], hero.Abilities[3]);
     }
 }

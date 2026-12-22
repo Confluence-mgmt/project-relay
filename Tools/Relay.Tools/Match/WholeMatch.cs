@@ -29,7 +29,9 @@ namespace Relay.Tools
     {
         public static readonly HeroSheet Jinwoo = new HeroSheet("jinwoo", JinwooKit.Hero);
 
-        public static readonly IReadOnlyList<HeroSheet> All = new[] { Jinwoo };
+        public static readonly HeroSheet Braum = new HeroSheet("braum", BraumKit.Hero);
+
+        public static readonly IReadOnlyList<HeroSheet> All = new[] { Jinwoo, Braum };
 
         public HeroSheet(string name, HeroDef def)
         {
@@ -39,6 +41,13 @@ namespace Relay.Tools
 
         public string Name { get; }
         public HeroDef Def { get; }
+
+        /// <summary>Three names with commas: solo, jungle, carry. Null when that is not what it says.</summary>
+        public static IReadOnlyList<HeroSheet>? Three(string names)
+        {
+            var found = names.Split(',').Select(name => All.FirstOrDefault(h => h.Name == name)).OfType<HeroSheet>().ToArray();
+            return found.Length == 3 && names.Split(',').Length == 3 ? found : null;
+        }
     }
 
     /// <summary>One whole match of six bots on the full map, and what is worth knowing about it.</summary>

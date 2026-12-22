@@ -34,7 +34,7 @@ namespace Relay.Tools.Tests.Matches
                 Assert.All(new[] { 0, 2, 3, 5 }, seat => Assert.True(r.LastHits[seat] >= 25, $"seat {seat} has {r.LastHits[seat]} last hits"));
                 Assert.All(new[] { 1, 4 }, seat => Assert.True(r.Camps[seat] >= 6, $"seat {seat} has {r.Camps[seat]} camps"));
                 Assert.True(r.Kills.Sum() >= 2);
-                Assert.Contains(r.StructureHp, hp => hp != 3_000 && hp != 4_500);
+                Assert.Contains(r.StructureHp, hp => hp != LaneNumbers.Of(UnitKind.Gate).MaxHp && hp != LaneNumbers.Of(UnitKind.Core).MaxHp);
             });
         }
 

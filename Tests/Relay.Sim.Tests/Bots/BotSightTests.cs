@@ -162,6 +162,34 @@ namespace Relay.Sim.Tests.Bots
             Assert.True(hits > 25 && farHits * 2 > hits && shots >= 1 && camps >= 1, said);
         }
 
+        [Fact]
+        public void Braum_charges_blocks_and_strikes_back()
+        {
+            // Six of them for five minutes. He charges at people, and what he blocks sets him free: he acts before his brace is over (ruling R72).
+            var world = new WorldState(9, Enumerable.Repeat(BraumKit.Hero, 6).ToArray());
+            var simulation = new Simulation(world, Map);
+            var bots = new MatchBots(Map, Enumerable.Range(0, 6).Select(s => new BotPlayer(s, MatchBots.RoleOf(s), BotSkill.Strong, 9, $"p{s}")).ToArray());
+            int stuns = 0, sweeps = 0;
+            while (world.Tick < 9_000)
+            {
+                var tick = simulation.Step(bots.Think(world));
+                stuns += tick.Events.Count(e => e.Kind == SimEventKind.StatusApplied && e.Amount == (int)StatusKind.Stun);
+                sweeps += tick.Events.Count(e => e.Kind == SimEventKind.CastStarted && e.Amount == (int)AbilitySlot.Q);
+            }
+            Assert.True(stuns >= 3 && sweeps >= 30, $"{stuns} stuns, {sweeps} sweeps");
+
+            Assert.True(TeamView.Of(Freed(false), Map, Team.Blue).Own[0].IsBusy);
+            Assert.False(TeamView.Of(Freed(true), Map, Team.Blue).Own[0].IsBusy);
+
+            WorldState Freed(bool isBlocked)
+            {
+                var one = new WorldState(9, Enumerable.Repeat(BraumKit.Hero, 6).ToArray());
+                one.Place(TestField.Crossroads);
+                one.Heroes[0].Cast = new ActiveCast(1, AbilitySlot.W, 0, Direction.From(new Vec2(1, 0)), dashStopped: isBlocked);
+                return one;
+            }
+        }
+
         private sealed class Statue : IBotMode
         {
             public int Desire(BotScene scene) => 1;

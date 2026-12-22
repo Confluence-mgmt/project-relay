@@ -35,9 +35,20 @@ namespace Relay.Tools.Tests.Matches
         }
 
         [Fact]
+        public void Chooses_heroes()
+        {
+            var writer = new StringWriter();
+            Assert.Equal(0, new MatchCommand(writer).Run(new[] { "--count", "1", "--heroes", "braum,jinwoo,jinwoo", "--other-heroes", "jinwoo,braum,braum" }));
+            string text = writer.ToString();
+            foreach (string row in new[] { "braum   solo", "jinwoo  solo", "braum   jungle", "jinwoo  jungle", "braum   carry", "jinwoo  carry" }) Assert.Contains(row, text);
+            Assert.Contains("braum, jinwoo, jinwoo", text);
+        }
+
+        [Fact]
         public void Refuses_wrong_options()
         {
-            foreach (var wrong in new[] { new[] { "--count", "0" }, new[] { "--count" }, new[] { "--skill", "perfect" }, new[] { "--seed", "-1" }, new[] { "--fast", "1" } })
+            foreach (var wrong in new[] { new[] { "--count", "0" }, new[] { "--count" }, new[] { "--skill", "perfect" }, new[] { "--seed", "-1" }, new[] { "--fast", "1" },
+                new[] { "--heroes", "jinwoo" }, new[] { "--heroes", "jinwoo,braum,nobody" }, new[] { "--other-heroes", "jinwoo,braum,jinwoo,braum" } })
             {
                 var writer = new StringWriter();
                 Assert.Equal(2, new MatchCommand(writer).Run(wrong));

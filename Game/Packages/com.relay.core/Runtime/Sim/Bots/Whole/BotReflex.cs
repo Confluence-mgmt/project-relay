@@ -80,6 +80,11 @@ namespace Relay.Sim
                 if (distance > strike.RangeMm + 500 || !Angles.WithinHalfAngle(aim, way, Math.Min(180, strike.HalfAngleDegrees + 20))) return null;
                 land = cast.StartTick + strike.FirstTick;
             }
+            else if (ability.Dash is DashDef dash && dash.Hit.HasValue)
+            {
+                if (distance > dash.DistanceMm + 1_000 || !Angles.WithinHalfAngle(aim, way, 40)) return null;
+                land = cast.StartTick + dash.FirstTick + Math.Min(distance, dash.DistanceMm) * dash.Ticks / dash.DistanceMm;
+            }
             else
             {
                 return null;
@@ -89,6 +94,6 @@ namespace Relay.Sim
 
         /// <summary>Its own cast is over by then.</summary>
         private static bool CanActAt(BotScene scene, int tick) =>
-            !(scene.Me.Cast is SeenCast cast) || cast.StartTick + scene.Me.Def.Ability(cast.Slot)!.ControlTick < tick - 3;
+            !scene.Own.IsBusy || !(scene.Me.Cast is SeenCast cast) || cast.StartTick + scene.Me.Def.Ability(cast.Slot)!.ControlTick < tick - 3;
     }
 }

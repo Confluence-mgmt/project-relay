@@ -23,7 +23,8 @@ namespace Relay.Sim
 
         /// <summary>Everything one cast can do to one target.</summary>
         public static int DamageOf(AbilityDef ability) =>
-            (ability.Strikes is StrikeDef strikes ? strikes.Damage * strikes.Count : 0) + (ability.Finisher?.Damage ?? 0) + (ability.Shot?.Damage ?? 0);
+            (ability.Strikes is StrikeDef strikes ? strikes.Damage * strikes.Count : 0) + (ability.Finisher?.Damage ?? 0) + (ability.Shot?.Damage ?? 0)
+            + (ability.Dash?.Hit?.Damage ?? 0);
 
         /// <summary>A basic against a minion.</summary>
         public static int LastHitDamage(in SeenHero hero) =>
@@ -54,6 +55,12 @@ namespace Relay.Sim
                 if (ability.Dash is DashDef dash)
                 {
                     int reach = me.Def.Basic.RangeMm;
+                    // One that hurts who it runs into is a weapon, whatever the distance. It ends at him, so it cannot go too far.
+                    if (dash.Hit.HasValue)
+                    {
+                        if (distance > dash.DistanceMm || !isChase && scene.DangerAt(foe.Place, minionsHelp: false).HasValue) continue;
+                        return Cast(scene, slot, scene.Memory.Ahead(foe.Index, dash.FirstTick) - me.Place);
+                    }
                     if (scene.IsRanged || !isChase || distance < reach + 1_000 || distance > reach + dash.DistanceMm) continue;
                     if (scene.DangerAt(foe.Place, minionsHelp: false).HasValue) continue;
                     return Cast(scene, slot, foe.Place - me.Place);
@@ -99,7 +106,7 @@ namespace Relay.Sim
 
         // A basic that is winding up refuses every cast but a guard, and so does a running cast.
         private static bool MayPress(BotScene scene) =>
-            !scene.Own.IsWindingUp && !scene.Me.Cast.HasValue && scene.Memory.Happens(scene.Skill.PressPercent);
+            !scene.Own.IsWindingUp && !scene.Own.IsBusy && scene.Memory.Happens(scene.Skill.PressPercent);
 
         private static BotWish Cast(BotScene scene, AbilitySlot slot, Vec2 aim) => BotWish.Cast(new BotAttack(slot, Miss(scene, aim)));
 

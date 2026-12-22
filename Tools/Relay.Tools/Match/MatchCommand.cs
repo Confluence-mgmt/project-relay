@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using Relay.Sim;
@@ -19,7 +20,7 @@ namespace Relay.Tools
         public MatchCommand(TextWriter output) => _out = output;
 
         public string Name => "match";
-        public string Help => "[--count <matches>] [--seed <number>] [--skill <beginner, regular or strong>] [--against <the same>]  bots play whole matches: length, gold, ranks, gates, deaths, comebacks";
+        public string Help => "[--count <matches>] [--seed <number>] [--skill <beginner, regular or strong>] [--against <the same>] [--heroes <solo,jungle,carry>] [--other-heroes <the same>]  bots play whole matches: length, gold, ranks, gates, deaths, comebacks";
 
         public int Run(string[] args)
         {
@@ -27,6 +28,7 @@ namespace Relay.Tools
             ulong seed = 1;
             BotSkill? skill = BotSkill.Regular;
             BotSkill? against = null;
+            IReadOnlyList<HeroSheet>? heroes = null, others = null;
             for (int i = 0; i < args.Length; i += 2)
             {
                 string value = i + 1 < args.Length ? args[i + 1] : "";
@@ -36,13 +38,15 @@ namespace Relay.Tools
                     "--seed" => ulong.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out seed) && seed < ulong.MaxValue - Most,
                     "--skill" => (skill = BotSkill.Find(value)) != null,
                     "--against" => (against = BotSkill.Find(value)) != null,
+                    "--heroes" => (heroes = HeroSheet.Three(value)) != null,
+                    "--other-heroes" => (others = HeroSheet.Three(value)) != null,
                     _ => false,
                 };
                 if (isGood) continue;
                 _out.WriteLine($"usage: relay-tools {Name} {Help}");
                 return 2;
             }
-            MatchReport.Print(_out, MatchReport.Play(count, seed, skill!, against ?? skill!));
+            MatchReport.Print(_out, MatchReport.Play(count, seed, skill!, against ?? skill!, heroes, others));
             return 0;
         }
     }

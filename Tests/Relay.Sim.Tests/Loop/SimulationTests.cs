@@ -108,6 +108,25 @@ namespace Relay.Sim.Tests.Loop
         }
 
         [Fact]
+        public void A_match_uses_the_real_stages()
+        {
+            // The usual way to make a match, and the one with other stages for walking and fighting.
+            foreach (var match in new[]
+            {
+                new Simulation(TestWorlds.New()),
+                new Simulation(TestWorlds.New(), new CommandIntake(), new MovementStage(), new CombatStage()),
+            })
+            {
+                var hero = match.World.Heroes[0];
+                var enemy = match.World.Heroes[3];
+                (hero.Position, enemy.Position) = (new Vec2(0, 0), new Vec2(5_000, 0));
+                match.Step(Send(match, new Command(0, 1, 0, Verb.CastR, 0, 1_000, 0)));
+                foreach (var nothing in CommandScript.Silence(40)) match.Step(nothing);
+                Assert.Equal(900, enemy.Hp);
+            }
+        }
+
+        [Fact]
         public void What_ran_out_is_gone_before_anyone_acts()
         {
             var world = TestWorlds.Busy();
@@ -137,9 +156,9 @@ namespace Relay.Sim.Tests.Loop
         }
 
         [Fact]
-        public void Abilities_that_nobody_can_cast_yet_change_nothing()
+        public void Abilities_that_nobody_casts_change_nothing()
         {
-            // T-027 connects the stages. Until then a hero with abilities plays exactly like one without.
+            // Without a cast in the script, a hero with abilities plays exactly like one without.
             var with = new Simulation(TestWorlds.New(Seed));
             var without = Duel();
             foreach (var arrived in CommandScript.Random(Seed, 1_000, AllSeats))
@@ -298,7 +317,7 @@ namespace Relay.Sim.Tests.Loop
 
             // The run was worth comparing: everything that can happen did, someone died, and both teams fought to the end.
             _output.WriteLine($"{events.Count} events, HP at the end: {string.Join(" ", match.World.Heroes.Select(h => h.Hp))}");
-            // These heroes have no abilities. T-027 plays a random match with them and takes this list away.
+            // These heroes have no abilities. JinwooTests.Random_play_replays does the same with them.
             var needsAbilities = new[]
             {
                 SimEventKind.CastStarted, SimEventKind.CastReleased, SimEventKind.CastCancelled, SimEventKind.Blocked,
@@ -360,7 +379,7 @@ namespace Relay.Sim.Tests.Loop
         public void Nothing_is_remembered_outside_the_world()
         {
             const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-            foreach (var stage in new[] { typeof(CommandIntake), typeof(MovementStage), typeof(CombatStage) })
+            foreach (var stage in new[] { typeof(CommandIntake), typeof(MovementStage), typeof(CombatStage), typeof(CastingStage), typeof(ProjectileStage) })
                 Assert.Empty(stage.GetFields(all).Where(f => !f.IsLiteral).Select(f => $"{stage.Name}.{f.Name}"));
 
             var kept = new[] { typeof(WorldState), typeof(ICommandIntake), typeof(IMovementStage), typeof(ICombatStage), typeof(ICastingStage), typeof(IProjectileStage) };
@@ -424,7 +443,7 @@ namespace Relay.Sim.Tests.Loop
         }
 
         // Cast ids are given out in seat order, so they are the one thing that is not mirrored.
-        private static void AssertMirrored(WorldState world, WorldState mirror)
+        internal static void AssertMirrored(WorldState world, WorldState mirror)
         {
             foreach (var h in world.Heroes)
             {
@@ -473,7 +492,7 @@ namespace Relay.Sim.Tests.Loop
             $"{h.Position} {h.MoveRemainder} hp {h.Hp} {h.Order} {h.OrderTargetId} goal {h.MoveGoal} windup {h.Windup?.StartTick} ready {h.AttackReadyTick}";
 
         // What happened to whom, in an order that does not depend on the seats.
-        private static List<string> Outcomes(TickData tick, Func<int, int> id) =>
+        internal static List<string> Outcomes(TickData tick, Func<int, int> id) =>
             tick.Events.Select(e => $"{e.Kind} {id(e.SourceId)} {id(e.TargetId)} {e.Amount} {e.Flags}").OrderBy(s => s, StringComparer.Ordinal).ToList();
     }
 }

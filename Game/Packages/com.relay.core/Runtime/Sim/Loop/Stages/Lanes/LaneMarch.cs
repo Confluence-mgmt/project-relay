@@ -96,14 +96,9 @@ namespace Relay.Sim
                 Vec2 nearest = LaneRoad.Nearest(road, me.Place, out int along);
                 goal = turn.Walk == MinionWalk.BackToRoad ? nearest : LaneRoad.At(road, along + AheadMm);
             }
-            goal = AroundStructures(world, road, ref me, goal, turn.TargetId, out Structure? around);
+            goal = AroundStructures(world, road, ref me, goal, turn.TargetId);
             if (!Direction.TryFrom(goal - me.Place, out Direction ahead)) return;
-            if (!TryFindFree(world.Tick, tick, road, ref me, self, ahead, out Direction way))
-            {
-                // No room on this side of a gate, perhaps because of friends who wait there. Then around the other side.
-                if (turn.TargetId == EntityIds.None && around is Structure gate && !IsPlugged(gate, me.Place, Behind(road, gate), -HandOf(me.Team, me.Path.Side))) TurnSide(ref me);
-                return;
-            }
+            if (!TryFindFree(world.Tick, tick, road, ref me, self, ahead, out Direction way)) return;
 
             me.Facing = way;
             int left = LaneNumbers.MarchMmPerSec;
@@ -120,10 +115,8 @@ namespace Relay.Sim
         /// The goal itself, or the place to walk to first because a standing gate or core is in between. A gap that a hero stands in is
         /// too narrow, so the minion takes the other side then, and stays with it when he leaves.
         /// </summary>
-        /// <param name="around">What is in between, null when nothing is.</param>
-        private Vec2 AroundStructures(WorldState world, IReadOnlyList<Vec2> road, ref Minion me, Vec2 goal, int targetId, out Structure? around)
+        private Vec2 AroundStructures(WorldState world, IReadOnlyList<Vec2> road, ref Minion me, Vec2 goal, int targetId)
         {
-            around = null;
             for (int i = 0; i < world.Structures.Length; i++)
             {
                 ref Structure structure = ref world.Structures[i];
@@ -136,7 +129,6 @@ namespace Relay.Sim
                 Vec2 closest = me.Place + LaneRoad.Share(way, Math.Min(along, wayLength), wayLength);
                 if (!Ranges.InRange(closest, structure.Place, radius - 1)) continue;
 
-                around = structure;
                 // Left of the way is 1. On the road its own side, after a target the shorter one.
                 int hand = HandOf(me.Team, me.Path.Side);
                 if (targetId == EntityIds.None)

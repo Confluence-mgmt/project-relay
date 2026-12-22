@@ -10,7 +10,9 @@ namespace Relay.Sim
     /// "RLYR"  format version (1 byte)
     /// rules version: length (1 byte), ASCII
     /// seed (8 bytes)
-    /// six heroes: MaxHp SpeedMmPerSec RadiusMm Damage RangeMm PeriodTicks WindupTicks ProjectileSpeedMmPerSec
+    /// six heroes: MaxHp SpeedMmPerSec RadiusMm Damage RangeMm PeriodTicks WindupTicks ProjectileSpeedMmPerSec,
+    ///   then Q, W, E and R, each: 0, or 1 and CooldownTicks ControlTick Charges TicksBetweenCasts, then Strikes, Finisher,
+    ///   Dash, Shot and Guard, each: 0, or 1 and its numbers in the order of its constructor
     /// final tick, then a checksum (8 bytes) for each checkpoint. Their number follows from the final tick.
     /// number of commands, then for each:
     ///   ticks since the read tick of the previous command, seat (1 byte), ticks from accepted to read,
@@ -22,7 +24,7 @@ namespace Relay.Sim
     /// </summary>
     internal static class ReplayFile
     {
-        private const byte FormatVersion = 1;
+        private const byte FormatVersion = 2;
         private const int ChecksumBytes = 8;
         private const int SmallestCommandBytes = 9;
         private static readonly byte[] Magic = { (byte)'R', (byte)'L', (byte)'Y', (byte)'R' };
@@ -45,6 +47,7 @@ namespace Relay.Sim
                 writer.Signed(def.Basic.PeriodTicks);
                 writer.Signed(def.Basic.WindupTicks);
                 writer.Signed(def.Basic.ProjectileSpeedMmPerSec);
+                for (int slot = 0; slot < AbilitySlots.Count; slot++) WriteAbility(writer, def.Ability((AbilitySlot)slot));
             }
             writer.Unsigned((ulong)replay.FinalTick);
             foreach (ulong checksum in replay.Checksums) writer.Fixed(checksum);
@@ -121,7 +124,8 @@ namespace Relay.Sim
             {
                 int maxHp = reader.Int(), speed = reader.Int(), radius = reader.Int();
                 int damage = reader.Int(), range = reader.Int(), period = reader.Int(), windup = reader.Int(), projectileSpeed = reader.Int();
-                defs[i] = new HeroDef(maxHp, speed, radius, new BasicAttackDef(damage, range, period, windup, projectileSpeed));
+                defs[i] = new HeroDef(maxHp, speed, radius, new BasicAttackDef(damage, range, period, windup, projectileSpeed),
+                    ReadAbility(reader), ReadAbility(reader), ReadAbility(reader), ReadAbility(reader));
             }
 
             // Space is only made for what the rest of the file can really hold.
@@ -153,6 +157,70 @@ namespace Relay.Sim
             return new MatchReplay(new string(rules), seed, defs, finalTick, commands, checksums);
         }
 
+        private static void WriteAbility(Writer writer, AbilityDef? ability)
+        {
+            writer.Flag(ability != null);
+            if (ability == null) return;
+            writer.Signed(ability.CooldownTicks);
+            writer.Signed(ability.ControlTick);
+            writer.Signed(ability.Charges);
+            writer.Signed(ability.TicksBetweenCasts);
+            WriteStrike(writer, ability.Strikes);
+            WriteStrike(writer, ability.Finisher);
+            writer.Flag(ability.Dash.HasValue);
+            if (ability.Dash is DashDef dash)
+            {
+                writer.Signed(dash.FirstTick);
+                writer.Signed(dash.Ticks);
+                writer.Signed(dash.DistanceMm);
+            }
+            writer.Flag(ability.Shot.HasValue);
+            if (ability.Shot is ShotDef shot)
+            {
+                writer.Signed(shot.ReleaseTick);
+                writer.Signed(shot.Damage);
+                writer.Signed(shot.WidthMm);
+                writer.Signed(shot.RangeMm);
+                writer.Signed(shot.SpeedMmPerSec);
+                writer.Flag(shot.Pierces);
+                writer.Signed(shot.ExecuteBelowBp);
+            }
+            writer.Flag(ability.Guard.HasValue);
+            if (ability.Guard is GuardDef guard)
+            {
+                writer.Signed(guard.WindowTicks);
+                writer.Signed(guard.HalfAngleDegrees);
+                writer.Signed(guard.DamagePerStep);
+                writer.Signed(guard.BonusBpPerStep);
+                writer.Signed(guard.MaxBonusBp);
+                writer.Signed(guard.BuffTicks);
+            }
+        }
+
+        private static void WriteStrike(Writer writer, StrikeDef? strike)
+        {
+            writer.Flag(strike.HasValue);
+            if (!(strike is StrikeDef s)) return;
+            writer.Signed(s.FirstTick);
+            writer.Signed(s.Count);
+            writer.Signed(s.EveryTicks);
+            writer.Signed(s.Damage);
+            writer.Signed(s.RangeMm);
+            writer.Signed(s.HalfAngleDegrees);
+        }
+
+        // Arguments are worked out from left to right, so the calls below read in the order of the constructors.
+        private static AbilityDef? ReadAbility(Reader reader) => reader.Flag()
+            ? new AbilityDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), ReadStrike(reader), ReadStrike(reader),
+                reader.Flag() ? new DashDef(reader.Int(), reader.Int(), reader.Int()) : (DashDef?)null,
+                reader.Flag() ? new ShotDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Flag(), reader.Int()) : (ShotDef?)null,
+                reader.Flag() ? new GuardDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int()) : (GuardDef?)null)
+            : null;
+
+        private static StrikeDef? ReadStrike(Reader reader) => reader.Flag()
+            ? new StrikeDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int())
+            : (StrikeDef?)null;
+
         private static ulong ChecksumOf(byte[] bytes, int count)
         {
             var hasher = new StateHasher();
@@ -175,6 +243,8 @@ namespace Relay.Sim
                 if (_count == _bytes.Length) Array.Resize(ref _bytes, _count * 2);
                 _bytes[_count++] = value;
             }
+
+            public void Flag(bool value) => Byte(value ? (byte)1 : (byte)0);
 
             public void Fixed(ulong value)
             {
@@ -214,6 +284,12 @@ namespace Relay.Sim
             public int Left => _end - _next;
 
             public byte Byte() => _next < _end ? _bytes[_next++] : throw new FormatException();
+
+            public bool Flag()
+            {
+                byte value = Byte();
+                return value <= 1 ? value == 1 : throw new FormatException();
+            }
 
             public ulong Fixed()
             {

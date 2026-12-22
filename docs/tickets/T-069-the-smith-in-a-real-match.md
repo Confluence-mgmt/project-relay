@@ -8,7 +8,7 @@
 
 **Spec:** 10, 32, 38, `docs/design/PACE.md` (The Smith), RULINGS R26 to R28, R84
 
-**Owns:** `Game/Packages/com.relay.core/Runtime/Sim/Smith/**`, `Game/Packages/com.relay.core/Runtime/Sim/Loop/**`, `Game/Packages/com.relay.core/Runtime/Sim/World/**`, `Tests/Relay.Sim.Tests/Smith/**`
+**Owns:** `Game/Packages/com.relay.core/Runtime/Sim/Smith/**`, `Game/Packages/com.relay.core/Runtime/Sim/Loop/**`, `Game/Packages/com.relay.core/Runtime/Sim/World/**`, `Game/Packages/com.relay.core/Runtime/Sim/Combat/**`, `Tests/Relay.Sim.Tests/Smith/**`
 
 **Stays out of:** The Forged Guard (T-070), protocol, server, Unity
 

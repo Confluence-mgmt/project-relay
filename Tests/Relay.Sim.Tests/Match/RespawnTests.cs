@@ -7,12 +7,12 @@ namespace Relay.Sim.Tests.Match
         // The elapsed second from which each time holds, by hand.
         private static readonly (int FromSecond, int WaitSeconds)[] Table =
         {
-            (0, 5), (90, 6), (180, 7), (270, 8), (360, 9), (450, 10),
-            (540, 11), (630, 12), (720, 13), (810, 14), (900, 15),
+            (0, 8), (45, 9), (90, 10), (135, 11), (180, 12), (225, 13), (270, 14), (315, 15), (360, 16),
+            (405, 17), (450, 18), (495, 19), (540, 20), (585, 21), (630, 22), (675, 23), (720, 24), (765, 25),
         };
 
         [Fact]
-        public void Every_second()
+        public void Longer_waits()
         {
             for (int second = 0; second <= 16 * 60; second++)
             {
@@ -20,7 +20,7 @@ namespace Relay.Sim.Tests.Match
                 Assert.Equal(wait * 30, RespawnRules.WaitTicks(second * 30));
                 Assert.Equal(wait * 30, RespawnRules.WaitTicks(second * 30 + 29)); // a second that is not over does not count
             }
-            Assert.Equal(15 * 30, RespawnRules.WaitTicks(2 * 60 * 60 * 30));
+            Assert.Equal(25 * 30, RespawnRules.WaitTicks(2 * 60 * 60 * 30));
             Assert.Throws<ArgumentOutOfRangeException>(() => RespawnRules.WaitTicks(-1));
         }
     }

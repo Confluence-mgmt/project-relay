@@ -113,7 +113,7 @@ namespace Relay.Sim
 
         /// <summary>
         /// The goal itself, or the place to walk to first because a standing gate or core is in between. A gap that a hero stands in is
-        /// too narrow, so the minion takes the other side then, and stays with it when he leaves.
+        /// too narrow, so the minion takes the other side then. It does not go back when he leaves, only when that side is blocked too.
         /// </summary>
         private Vec2 AroundStructures(WorldState world, IReadOnlyList<Vec2> road, ref Minion me, Vec2 goal, int targetId)
         {
@@ -207,6 +207,7 @@ namespace Relay.Sim
         /// <summary>
         /// The direction nearest to the wanted one in which nobody stands and no wall is. False when there is no room, and then it waits:
         /// a crowd around one target should stand behind each other and not circle around it.
+        /// Whoever has to wait passes the next gate on its other side.
         /// </summary>
         private bool TryFindFree(int now, TickData tick, IReadOnlyList<Vec2> road, ref Minion me, int self, Direction ahead, out Direction way)
         {
@@ -225,7 +226,15 @@ namespace Relay.Sim
             if (!TryTurn(tick, road, me, self, ahead, side, ref way))
             {
                 side = -side;
-                if (isOnDetour || !TryTurn(tick, road, me, self, ahead, side, ref way)) path.WaitEndTick = now + WaitTicks;
+                if (isOnDetour || !TryTurn(tick, road, me, self, ahead, side, ref way))
+                {
+                    // Several who wedge each other beside a gate would wait for ever if each came back the same way (T-067). On the new
+                    // side it is on no detour, so it tries both turns before it changes again. If the two always changed together, half
+                    // of the ways would never be tried.
+                    path.WaitEndTick = now + WaitTicks;
+                    path.Side = path.Side < 0 ? 1 : -1;
+                    side = 0;
+                }
             }
             path.Detour = side;
             path.DetourEndTick = Math.Max(now, path.WaitEndTick) + DetourTicks;

@@ -193,22 +193,25 @@ namespace Relay.Sim.Tests.Match
             Assert.Equal(161, FirstHurt(m => m.Send(0, Verb.CastQ, x: 1_000)));
             Assert.Equal(161, FirstHurt(m => m.Send(0, Verb.CastR, x: 1_000)));
             Assert.Equal(161, FirstHurt(m => m.Send(0, Verb.AttackTarget, 4), enemy: new Vec2(-67_000, 2_000)));
-            // From x -68 at 183 mm a tick: past 3,464 mm, where the disc ends at this height, on the 19th step.
-            Assert.Equal(160 + 19, FirstHurt(m => m.Send(0, Verb.Move, x: 0, y: 2_000)));
 
-            Assert.Equal(161, FirstHurt(m => m.Send(0, Verb.Move, x: -68_000, y: 4_050), new Vec2(-68_000, 3_950), isOutside: true)); // there on the same tick
-            Assert.Equal(162, FirstHurt(m => m.Send(0, Verb.CastE, y: 1_000), new Vec2(-68_000, 3_000), isOutside: true)); // 643 mm a tick
+            // The disc has 4 m. 3 m outside it he is no longer safe, whoever brought him there.
+            Assert.Equal(161, FirstHurt(_ => { }, new Vec2(-68_000, 7_000)));
+            Assert.Equal(211, FirstHurt(_ => { }, new Vec2(-68_000, 6_999)));
+            // From x -68 at 183 mm a tick: past 6,708 mm, where that line is at this height, on the 37th step.
+            Assert.Equal(160 + 37, FirstHurt(m => m.Send(0, Verb.Move, x: 0, y: 2_000)));
 
-            // An enemy who walks into him from behind shoves him out. That is not his doing. If he then goes on by himself, it is.
+            // An enemy who walks into him from behind shoves him over the edge. That alone costs him nothing.
             Vec2 edge = new Vec2(-68_000, 3_900), behind = new Vec2(-68_000, 2_950);
-            Assert.Equal(211, FirstHurt(Shove, edge, behind, isOutside: true));
-            Assert.Equal(211, FirstHurt(m => { Shove(m); m.Send(0, Verb.Move, x: -68_000, y: 0); }, new Vec2(-68_000, 4_100), new Vec2(-68_000, 3_150), isOutside: true)); // he even walks against it
-            Assert.Equal(161, FirstHurt(m => { Shove(m); m.Send(0, Verb.Move, x: -68_000, y: 9_000); }, edge, behind, isOutside: true));
-            Assert.Equal(191, FirstHurt(m => { Shove(m); m.Until(190).Send(3, Verb.Stop).Send(0, Verb.Move, x: -68_000, y: 20_000); }, edge, behind, isOutside: true));
+            Assert.Equal(211, FirstHurt(m => m.Send(3, Verb.Move, x: -68_000, y: 4_500), edge, behind, isOutside: true));
 
-            static void Shove(EconomyMatch match) => match.Send(3, Verb.Move, x: -68_000, y: 12_000);
+            // Side by side with a friend, a short new order each tick: 3,900 and 17 times 183 is past 7,000, and no further.
+            Assert.Equal(160 + 17, FirstHurt(m => m.Place(1, -67_000, 3_900), edge, isOutside: true, eachTick: m =>
+            {
+                for (int seat = 0; seat < 2; seat++) m.Send(seat, Verb.Move, x: m.PlaceOf(seat).X, y: m.PlaceOf(seat).Y + 183);
+            }));
 
-            static int FirstHurt(Action<EconomyMatch> onTick160, Vec2? place = null, Vec2? enemy = null, bool isOutside = false)
+            static int FirstHurt(Action<EconomyMatch> onTick160, Vec2? place = null, Vec2? enemy = null, bool isOutside = false,
+                Action<EconomyMatch>? eachTick = null)
             {
                 var firsts = new List<int>();
                 EconomyMatch.BothWays(match =>
@@ -219,7 +222,11 @@ namespace Relay.Sim.Tests.Match
                     if (place is Vec2 there) match.Place(0, there.X, there.Y);
                     if (enemy is Vec2 next) match.Place(3, next.X, next.Y);
                     onTick160(match);
-                    while (match.Hero(0).Hp == match.Hero(0).MaxHp && match.World.Tick < 240) match.Step();
+                    while (match.Hero(0).Hp == match.Hero(0).MaxHp && match.World.Tick < 240)
+                    {
+                        eachTick?.Invoke(match);
+                        match.Step();
+                    }
                     firsts.Add(match.World.Tick - 1);
                     if (isOutside) Assert.False(Ranges.InRange(new Vec2(-68_000, 0), match.PlaceOf(0), FountainRules.RadiusMm), $"He is still inside at {match.PlaceOf(0)}.");
                 });

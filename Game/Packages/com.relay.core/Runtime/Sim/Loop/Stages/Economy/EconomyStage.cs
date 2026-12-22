@@ -11,8 +11,8 @@ namespace Relay.Sim
         /// <summary>2 s in which nothing hurts a hero that came back (SPEC section 07).</summary>
         public const int ImmuneTicks = 2 * Simulation.TicksPerSecond;
 
-        /// <summary>In a crowd a push can leave a gap. More than enough for that.</summary>
-        private const int PushedApartMm = 500;
+        /// <summary>This far outside its fountain a hero is no longer safe, whoever moved it (ruling R53). A shove over the edge is less.</summary>
+        public const int SafeOutsideMm = 3_000;
 
         public void ReturnHeroes(WorldState world, TickData tick)
         {
@@ -153,45 +153,15 @@ namespace Relay.Sim
         }
 
         /// <summary>
-        /// It ends early for a hero that attacks or leaves the fountain by itself (ruling R53). This tick is still safe, the next one is not. The windup of an
+        /// It ends early for a hero that attacks or gets too far from its fountain (ruling R53). This tick is still safe, the next one is not. The windup of an
         /// attack is longer than that, so nobody hits from safety.
         /// </summary>
         private static void EndImmunity(WorldState world, TickData tick, HeroState hero)
         {
             if (!hero.IsAlive || world.Tick >= hero.ImmuneEndTick) return;
-            if (HasAttacked(tick, hero) || HasLeft(world, tick, hero)) hero.ImmuneEndTick = world.Tick;
-        }
-
-        /// <summary>
-        /// It is outside, and its own walk or dash of this tick led out or further away. Whom an enemy shoved out has not left, until he goes on by himself.
-        /// </summary>
-        private static bool HasLeft(WorldState world, TickData tick, HeroState hero)
-        {
-            Vec2 center = tick.Field!.Fountain(hero.Team), start = tick.StartPositions[hero.Seat];
-            if (Ranges.InRange(center, hero.Position, FountainRules.RadiusMm)) return false;
-            Vec2 own = OwnStep(world, hero, start);
-            return !Ranges.InRange(center, own, FountainRules.RadiusMm) && (own - center).LengthSquared > (start - center).LengthSquared;
-        }
-
-        /// <summary>Where its own walk or dash of this tick would have taken it from here, had nobody pushed it.</summary>
-        private static Vec2 OwnStep(WorldState world, HeroState hero, Vec2 start)
-        {
-            if (!CanHaveBeenPushed(world, hero)) return hero.Position;
-            if (hero.Cast is ActiveCast cast && hero.Def.Ability(cast.Slot)?.Dash is DashDef dash && dash.MovesOn(world.Tick - cast.StartTick))
-                return start + dash.StepOn(world.Tick - cast.StartTick, cast.Aim);
-            // Movement forgets the goal on arrival. With someone this near, that last step counts as a push, in his favour.
-            if (!(hero.MoveGoal is Vec2 goal) || !hero.CanWalk) return start;
-            Vec2 way = (hero.Route.Length > 0 ? hero.Route[0] : goal) - start;
-            int step = HeroEffects.WalkingSpeed(hero) / Simulation.TicksPerSecond;
-            return Direction.TryFrom(way, out Direction toward) && !Ranges.InRange(default, way, step) ? start + toward.Offset(step) : start + way;
-        }
-
-        /// <summary>Only bodies push who is immune, and after that they still stand next to each other.</summary>
-        private static bool CanHaveBeenPushed(WorldState world, HeroState hero)
-        {
-            foreach (var other in world.Heroes)
-                if (other != hero && other.IsAlive && Ranges.InRange(hero.Position, other.Position, hero.Def.RadiusMm + other.Def.RadiusMm + PushedApartMm)) return true;
-            return false;
+            const long end = FountainRules.RadiusMm + SafeOutsideMm;
+            bool isFar = (hero.Position - tick.Field!.Fountain(hero.Team)).LengthSquared >= end * end;
+            if (isFar || HasAttacked(tick, hero)) hero.ImmuneEndTick = world.Tick;
         }
 
         /// <summary>It started a basic, or an ability that hurts. A guard or a dash is no attack.</summary>

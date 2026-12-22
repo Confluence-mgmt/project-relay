@@ -1,9 +1,10 @@
-# Runs scripts/check.sh on every pull request and on main.
+# Runs scripts/check.sh on every pull request, on main, and on every claude/ branch, so agents need not run it on our small machine.
+# scripts/ci.sh pushes a branch and waits for this.
 name: check
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, 'claude/**']
 permissions:
   contents: read
 concurrency:

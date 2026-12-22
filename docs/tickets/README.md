@@ -21,7 +21,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-012 | A real server and two test clients | serial | cloud | T-008, T-009, T-010, T-011 | merged |
 | T-013 | Watch a match in a web page | parallel | cloud | T-011 | merged |
 | T-014 | The Unity project | serial | pc | none | merged |
-| T-015 | Play the duel in Unity | serial | pc | T-012, T-014 | in flight |
+| T-015 | Play the duel in Unity | serial | pc | T-012, T-014 | merged |
 | T-016 | Prove Phase 1 | serial | pc | T-013, T-015 | todo |
 | T-017 | Close a gap in the local test network | parallel | cloud | T-009 | merged |
 | T-018 | Catch missing Unity references in the cloud | parallel | cloud | none | merged |
@@ -40,7 +40,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-026 | Parries, shields and control | parallel | cloud | T-023 | merged |
 | T-027 | Jinwoo's full kit | serial | cloud | T-024, T-025, T-026 | merged |
 | T-028 | Heroes walk the real map | serial | cloud | T-022, T-027, T-031 | merged |
-| T-029 | Send each player only what they may see | serial | cloud | T-012, T-021, T-028, T-032, T-037, T-041 | in flight |
+| T-029 | Send each player only what they may see | serial | cloud | T-012, T-021, T-028, T-032, T-037, T-041 | review |
 | T-030 | Your own hero answers at once | serial | cloud | T-029 | todo |
 | T-031 | The shortest real walk | parallel | cloud | T-020, T-022 | merged |
 | T-032 | Tell the player why, and carry abilities | serial | cloud | T-008, T-012, T-023 | merged |
@@ -49,6 +49,10 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-036 | One lost packet never eats a button press | parallel | cloud | T-032 | merged |
 | T-037 | Abilities in a real match | serial | cloud | T-027, T-036 | merged |
 | T-041 | Real matches are played on the real map | serial | cloud | T-028, T-037 | merged |
+| T-046 | Jinwoo walks while he punches | serial | cloud | T-042 | in flight |
+| T-047 | The best art we can borrow | parallel | cloud | none | in flight |
+| T-048 | The animation workshop, proven on Jinwoo's Q | parallel | cloud | none | in flight |
+| T-049 | The game window keeps up | serial | pc | T-029, T-046 | todo |
 
 ## Phase 3
 
@@ -59,8 +63,8 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-039 | Jungle camps as plain rules | parallel | cloud | none | merged |
 | T-040 | Lane minions and towers as plain rules | parallel | cloud | none | merged |
 | T-044 | What a test bot decides | parallel | cloud | none | merged |
-| T-042 | Shots that follow their target | serial | cloud | T-041 | in flight |
-| T-045 | The map is ready for falling gates and minions | serial | cloud | T-041, T-042 | todo |
+| T-042 | Shots that follow their target | serial | cloud | T-041 | review |
+| T-045 | The map is ready for falling gates and minions | serial | cloud | T-041, T-042 | in flight |
 
 ## Phase 4
 

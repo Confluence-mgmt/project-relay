@@ -33,7 +33,10 @@ def phases():
         text = re.sub(r"\s*\((?=[^)]*[TX]\d\d)[^)]*\)", "", plain(finish[1]))
         text = text[0].upper() + text[1:]
         waits = [plain(w) for w in re.findall(r"\*\*Waits for people:\*\*(.+?)(?=\n-|\n\n|\Z)", body, re.S)]
-        out.append(dict(n=int(n), name=plain(head[1]), short=short, when=when, finish=text, waits=waits,
+        # Work that has no ticket yet, one item per piece. Take an item out when its ticket is written.
+        ahead = re.search(r"^\*\*Still ahead:\*\*(.+?)(?=\n\n|\Z)", body, re.S | re.M)
+        ahead = [w.strip() for w in plain(ahead[1]).rstrip(".").split(";")] if ahead else []
+        out.append(dict(ahead=ahead, n=int(n), name=plain(head[1]), short=short, when=when, finish=text, waits=waits,
                         done=bool(re.search(r"^\*\*Finished:\*\*", body, re.M))))
     return out
 

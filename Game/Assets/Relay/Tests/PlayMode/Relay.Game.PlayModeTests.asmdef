@@ -3,6 +3,9 @@
     "rootNamespace": "Relay.Game.Tests",
     "references": [
         "Relay.Game",
+        "Relay.Game.TestKit",
+        "Relay.Client",
+        "Relay.Protocol",
         "Relay.Sim",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

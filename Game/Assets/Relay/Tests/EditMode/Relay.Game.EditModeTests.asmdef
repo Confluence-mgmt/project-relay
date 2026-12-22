@@ -4,6 +4,10 @@
     "references": [
         "Relay.Game",
         "Relay.Game.Editor",
+        "Relay.Game.TestKit",
+        "Relay.Client",
+        "Relay.Content",
+        "Relay.Protocol",
         "Relay.Sim",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime",

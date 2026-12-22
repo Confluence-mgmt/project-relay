@@ -2,7 +2,7 @@ using System;
 
 namespace Relay.Sim
 {
-    /// <summary>The fixed numbers of minions, gates and cores (SPEC section 07).</summary>
+    /// <summary>The fixed numbers of minions, gates and cores (SPEC section 07, the HP of a gate in ruling R80).</summary>
     public sealed class LaneNumbers
     {
         /// <summary>Every attack takes this long from its start until it lands or the shot leaves (SPEC section 38).</summary>
@@ -32,7 +32,7 @@ namespace Relay.Sim
         private static readonly LaneNumbers Melee = new LaneNumbers(360, 26, 39, 1_400, 350);
         private static readonly LaneNumbers Ranged = new LaneNumbers(230, 32, 45, 5_000, 350, 15_000);
         private static readonly LaneNumbers Ram = new LaneNumbers(850, 65, 60, 3_000, 350, structureFactor: 2);
-        private static readonly LaneNumbers Gate = new LaneNumbers(3_000, 145, 30, 9_000, 2_000, 20_000, canBeBlocked: false);
+        private static readonly LaneNumbers Gate = new LaneNumbers(2_400, 145, 30, 9_000, 2_000, 20_000, canBeBlocked: false);
         private static readonly LaneNumbers Core = new LaneNumbers(4_500, 175, 30, 9_000, 3_000, 20_000, canBeBlocked: false);
 
         private LaneNumbers(int maxHp, int damage, int periodTicks, int reachMm, int radiusMm, int shotMmPerSec = 0,

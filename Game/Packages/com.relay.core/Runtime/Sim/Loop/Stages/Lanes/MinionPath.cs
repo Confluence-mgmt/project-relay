@@ -10,7 +10,7 @@ namespace Relay.Sim
         /// <summary>
         /// The side on which it goes around gates and, when nothing else decides, around everyone who stands in its way: 1 is north on a
         /// road from west to east, -1 is south, for both teams. 0 counts as 1.
-        /// It changes for good when a hero blocks that side of a gate.
+        /// It changes when a hero blocks that side of a gate, and whenever the minion finds no room and has to wait. It can change back the same way.
         /// </summary>
         public int Side { get; set; }
 

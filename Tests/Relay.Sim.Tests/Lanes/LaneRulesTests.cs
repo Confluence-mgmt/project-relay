@@ -151,6 +151,111 @@ namespace Relay.Sim.Tests.Lanes
         }
 
         [Fact]
+        public void Nobody_stays_wedged_at_his_own_gate()
+        {
+            // An enemy whom nothing hurts walks back and forth before the gate for 83 s, and a crowd gathers around him. When he has left,
+            // five of them once stood in each other's way for the rest of the match.
+            foreach (var team in new[] { Team.Blue, Team.Red })
+            {
+                int east = team == Team.Blue ? 1 : -1, seat = team == Team.Blue ? 3 : 0;
+                var match = new LaneMatch(onlyWavesOf: team).Hero(seat, -49_000 * east, 25_600);
+                for (int other = 0; other < 6; other++)
+                    if (other != seat) match.Hero(other, 0, 1_500 * other - 4_000);
+                var born = new HashSet<int>();
+                var passed = new HashSet<int>();
+                while (match.World.Tick < 3_400)
+                {
+                    int now = match.World.Tick;
+                    if (now < 2_500 && now % 90 == 0) match.Send(seat, Verb.Move, x: -49_000 * east, y: now / 90 % 2 == 0 ? 25_600 : 26_400);
+                    if (now == 2_500) match.Send(seat, Verb.Move);
+                    match.Step();
+                    foreach (var m in match.World.Minions.Where(m => m.Lane == SmithLane.Upper))
+                    {
+                        if (now < 2_500) born.Add(m.Id);
+                        if (m.Place.X * east > -41_000) passed.Add(m.Id);
+                    }
+                }
+                Assert.Equal(20, born.Count);
+                Assert.Empty(born.Except(passed));
+            }
+        }
+
+        [Theory]
+        [InlineData(1, -1)]
+        [InlineData(-1, 1)]
+        [InlineData(1, 1)]
+        [InlineData(-1, -1)]
+        public void One_alone_beside_his_gate_finds_the_way(int side, int detour)
+        {
+            // Pushed against the gate in the middle of a detour, with nobody else near. He once changed both at the same moments for ever.
+            foreach (var team in new[] { Team.Blue, Team.Red })
+            {
+                int east = team == Team.Blue ? 1 : -1;
+                var match = new LaneMatch(waves: false);
+                for (int seat = 0; seat < 6; seat++) match.Hero(seat, 0, 1_500 * seat - 4_000);
+                int me = match.Minion(team, -47_086 * east, 23_900);
+                match.World.Minions[0].Path = new MinionPath { Side = side, Detour = detour, DetourEndTick = 30 };
+                match.Until(300); // 6 m are 45 ticks, and each wait is 20
+                Assert.True(!match.World.TryFind(me, out var walker) || walker.Place.X * east > -41_000, $"He is still at {walker.Place}.");
+            }
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(-1)]
+        public void A_hero_in_the_gap_sends_them_to_the_other_side(int side)
+        {
+            foreach (var team in new[] { Team.Blue, Team.Red })
+            {
+                int east = team == Team.Blue ? 1 : -1, friend = team == Team.Blue ? 0 : 3;
+
+                // He leaves at once. The minion keeps the side it changed to, all the way.
+                var match = Walker();
+                match.Hero(friend, -46_000 * east, 26_000 + 2_750 * side).Step();
+                Assert.Equal(-side, match.World.Minions[0].Path.Side);
+                match.Hero(friend, 0, 0);
+                while (match.World.Minions[0].Place.X * east < -46_000) match.Step();
+                Assert.Equal(-side, match.World.Minions[0].Path.Side);
+                Assert.InRange((match.World.Minions[0].Place.Y - 26_000) * -side, 2_500, 3_000);
+
+                // Someone in both gaps: there is no better side, so it does not change.
+                match = Walker();
+                match.Hero(friend, -46_000 * east, 26_000 + 2_750 * side).Hero(friend + 1, -46_000 * east, 26_000 - 2_750 * side);
+                for (int i = 0; i < 8; i++)
+                {
+                    match.Step();
+                    Assert.Equal(side, match.World.Minions[0].Path.Side);
+                }
+
+                LaneMatch Walker()
+                {
+                    var walk = new LaneMatch(waves: false, openGround: true);
+                    walk.Minion(team, -50_000 * east, 24_000);
+                    walk.World.Minions[0].Path = new MinionPath { Side = side };
+                    return walk;
+                }
+            }
+        }
+
+        [Fact]
+        public void A_chaser_goes_around_the_side_that_is_open()
+        {
+            foreach (var team in new[] { Team.Blue, Team.Red })
+            {
+                foreach (bool isPlugged in new[] { false, true })
+                {
+                    // North is shorter. With a friend in that gap he goes south.
+                    int east = team == Team.Blue ? 1 : -1, friend = team == Team.Blue ? 0 : 3;
+                    var match = new LaneMatch(waves: false, openGround: true).Hero((friend + 3) % 6, -46_000 * east, 29_700);
+                    if (isPlugged) match.Hero(friend, -48_000 * east, 28_000);
+                    int me = match.Minion(team, -49_200 * east, 26_000);
+                    match.Until(10);
+                    Assert.InRange((match.PlaceOf(me).Y - 26_000) * (isPlugged ? -1 : 1), 500, 1_500);
+                }
+            }
+        }
+
+        [Fact]
         public void Gates_shoot_what_no_guard_stops_and_minions_do_not()
         {
             // He stands north of the gate and looks at it all the time.

@@ -61,10 +61,10 @@ readable. Results are recorded at 30, 80 and 140 ms delay (T04 to T10, T19, T23,
 | Contracts | T-023 | Serial | Owns the shapes the ability tickets use |
 | Abilities | T-024, T-025, T-026 | Parallel | One part of a cast each |
 | Jinwoo | T-027 | Serial | Joins the ability parts into one hero |
-| Network | T-029, T-030 | Serial | Server side first, then the client |
+| Network | T-032, T-029, T-030 | Serial | Server side first, then the client |
 | Unity and art | Not cut yet | Serial, on the PC | Written once T-015 shows how the client really behaves |
 
-**Merge order:** T-019, T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-031, T-027, T-028, T-029, T-030.
+**Merge order:** T-019, T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-031, T-027, T-028, T-032, T-029, T-030.
 
 - First job: prove Steam Networking Sockets works from a plain .NET program on Linux. Decision 0001 depends on it.
 - Carried over from Phase 1: Hold must also attack enemies already in range (section 04). In Phase 1 it only stands still.

@@ -14,7 +14,7 @@
 
 **Blocked by:** T-012, T-014
 
-**Good to know:** a hero killed mid-windup sends no cancel event. End its windup when a `Lethal` damage event arrives.
+**Good to know:** the server is `scripts/server.sh`, or on Windows `dotnet Server/Relay.Server/bin/Debug/net10.0/Relay.Server.dll` after a debug build. It listens on 127.0.0.1:47600, match id 1, and plays one match. Seat 0 is blue, seat 3 is red. Call `MatchClient.Update` every frame, clamp clicks to `Crossroads`, and interpolate `Recent` by `Tick`, because lost snapshots are missing. a hero killed mid-windup sends no cancel event. End its windup when a `Lethal` damage event arrives.
 
 **Done when:**
 1. Right-click on ground moves, right-click on an enemy attacks, S stops, H holds, and the click is acknowledged on the next frame. → `InputTests.Clicks_become_commands`

@@ -1,0 +1,76 @@
+using System.Reflection;
+using Relay.Content;
+using Relay.Protocol;
+using Relay.Sim;
+using Xunit.Abstractions;
+namespace Relay.Client.Tests
+{
+    public class ReviewTests
+    {
+        private readonly ITestOutputHelper _o;
+        public ReviewTests(ITestOutputHelper o) => _o = o;
+        private static readonly Vec2 Gate = new(46_000, 26_000);
+        private static OwnHero NewOwn() => (OwnHero)Activator.CreateInstance(typeof(OwnHero), BindingFlags.NonPublic | BindingFlags.Instance, null,
+            new object[] { new OwnHeroRules(Enumerable.Repeat(JinwooKit.Practice, 6).ToArray(), MatchMaps.FullCrossroads.Map) }, null)!;
+        private static T M<T>(OwnHero own, string n) where T : Delegate => typeof(OwnHero).GetMethod(n, BindingFlags.NonPublic | BindingFlags.Instance)!.CreateDelegate<T>(own);
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(300)]
+        [InlineData(700)]
+        [InlineData(1500)]
+        public void Rejoin_inside_a_fallen_gate(int walkMs)
+        {
+            int id = EntityIds.FirstStructure + MatchMaps.FullCrossroads.Map.Field!.Structures.ToList().FindIndex(s => s.Place == Gate);
+            var script = new UnitScript();
+            var match = new UnitMatch(80, w => w.Heroes[0].Position = Gate - new Vec2(6_000, 0), script);
+            match.Run(1_000); script.Hit(id, 1_000_000); match.Run(500);
+            match.Client.Move(Gate); match.Run(3_000);
+            Assert.Equal(Gate, match.Me.Position);
+            match.Client.Move(Gate + new Vec2(6_000, 0)); match.Run(walkMs);
+            var own = NewOwn();
+            M<Action<double>>(own, "HeardJoinAnswer")(3);
+            var take = M<Action<SnapshotMessage, int>>(own, "Take"); var adv = M<Action<long>>(own, "Advance");
+            SnapshotMessage? last = null; var log = new List<string>();
+            own.Corrected += c => log.Add($"{c.Tick}:{c.SizeMm}:{c.IsSnap}");
+            for (int i = 0; i < 200; i++)
+            {
+                match.Run(5); adv(match.Now);
+                if (last != match.Newest) { last = match.Newest; take(last, 0); if (log.Count < 30) log.Add($"[{last.Tick} told {last.Find(1)!.Value.Position} own {own.Position}]"); }
+            }
+            _o.WriteLine($"REJOIN {walkMs}: faults {own.Faults} snaps {own.Snaps} {string.Join(' ', log.Take(12))} {own.LastFault}");
+            Assert.Equal((0, 0), (own.Faults, own.Snaps));
+        }
+
+        [Fact]
+        public void Dash_grid()
+        {
+            var kite = new HeroDef(980, 5_400, 500, new BasicAttackDef(76, 7_000, 26, 6, 22_000), e: new AbilityDef(cooldownTicks: 300, controlTick: 13, dash: new DashDef(0, 8, 3_800)));
+            var world = new WorldState(0, Enumerable.Repeat(kite, 6).ToArray()); var hero = world.Heroes[3];
+            var dashOf = typeof(OwnHero).GetMethod("DashOf", BindingFlags.NonPublic | BindingFlags.Static)!;
+            foreach (int percent in new[] { 40, 60, 80, 100, 125 })
+            foreach (int gap in new[] { 1, 2, 3, 4, 6 })
+            {
+                int wrong = 0, runs = 0; var missed = new int[7]; var badStart = new int[7]; var tries = new int[7];
+                for (int d = 0; d < 720; d++)
+                {
+                    double a = d * Math.PI / 360 + .001; int ax = (int)(Math.Cos(a) * 100_000), ay = (int)(Math.Sin(a) * 100_000);
+                    hero.Facing = Direction.From(new Vec2(ax, ay));
+                    for (int dash = 0; dash <= gap; dash++)
+                    for (int walk = 0; walk <= gap - dash; walk++)
+                    {
+                        double ox = d * .37 % 1, oy = d * .73 % 1;
+                        double len = walk * 5_400 * percent / 100 / 30.0;
+                        var from = new Vec2((int)Math.Round(ox), (int)Math.Round(oy));
+                        var at = new Vec2((int)Math.Round(ox + Math.Cos(a) * len), (int)Math.Round(oy + Math.Sin(a) * len));
+                        for (int s = 0; s < dash; s++) at += hero.Facing.Offset(475);
+                        var got = dashOf.Invoke(null, new object?[] { hero, at - from, 100, 100 + gap, null });
+                        if (dash == 0) { runs++; if (got != null) wrong++; }
+                        else if (walk == gap - dash || walk == 0) { tries[dash]++; if (got == null) missed[dash]++; else if ((int)got.GetType().GetProperty("StartTick")!.GetValue(got)! != 100 + gap - dash) badStart[dash]++; }
+                    }
+                }
+                _o.WriteLine($"DASH speed {percent}% gap {gap}: walkers called dash {wrong}/{runs}; missed by steps {string.Join(' ', Enumerable.Range(1, gap).Select(i => $"{i}:{missed[i]}/{tries[i]}(start off {badStart[i]})"))}");
+            }
+        }
+    }
+}

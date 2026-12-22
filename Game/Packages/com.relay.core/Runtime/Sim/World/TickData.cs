@@ -121,7 +121,7 @@ namespace Relay.Sim
     {
         public PendingHit(int castId, int sourceId, int targetId, int baseDamage, int attackerBp = DamageFormula.FullBp,
             Vec2 toSource = default, ImpactTime time = default, int executeBelowBp = 0, HitStatus? status = null, HitPush? push = null,
-            int attackerRank = 0, bool canBeBlocked = true)
+            int attackerRank = 0, bool canBeBlocked = true, int campBp = DamageFormula.FullBp)
         {
             CastId = castId;
             SourceId = sourceId;
@@ -135,6 +135,7 @@ namespace Relay.Sim
             Push = push;
             AttackerRank = attackerRank;
             CanBeBlocked = canBeBlocked;
+            CampBp = campBp;
         }
 
         public int CastId { get; }
@@ -155,6 +156,9 @@ namespace Relay.Sim
         /// only those of a hero's hit are (SPEC section 12).
         /// </summary>
         public bool CanBeBlocked { get; }
+
+        /// <summary>The share of the damage that a camp takes (ruling R59). It means nothing for anyone else.</summary>
+        public int CampBp { get; }
 
         /// <summary>
         /// From the target back to where the hit comes from. For contact, source position minus target position.

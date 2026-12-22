@@ -1,6 +1,8 @@
 using Relay.Sim;
+using Relay.Sim.Tests.Camps;
 using Relay.Sim.Tests.Loop;
 using Relay.Sim.Tests.World;
+using Xunit.Abstractions;
 
 namespace Relay.Sim.Tests.Heroes.Jinwoo
 {
@@ -8,6 +10,10 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
     public class JinwooTests
     {
         private static readonly int[] AllSeats = { 0, 1, 2, 3, 4, 5 };
+
+        private readonly ITestOutputHelper _output;
+
+        public JinwooTests(ITestOutputHelper output) => _output = output;
 
         /// <summary>The training target of section 13: 1600 HP, and a recorded attack of 300. It can guard, but only when told to.</summary>
         private static readonly HeroDef Target = new HeroDef(1_600, 5_500, 500, new BasicAttackDef(300, 2_000, 30, 6, 0), w: JinwooKit.Hero.W);
@@ -147,6 +153,48 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.Equal((0, 1_650), (match[AbilitySlot.R].Charges, match[AbilitySlot.R].NextChargeTick));
         }
 
+        /// <summary>
+        /// The first route of SPEC section 09 on the real map, against live camps: basics, and Hundred Fists whenever it is ready. The numbers of the
+        /// camps are for a steady 100 damage a second. Within 10% of them he is neither faster nor slower than he should be.
+        /// </summary>
+        [Fact]
+        public void First_route_times()
+        {
+            const int jungler = 1;
+            var match = new CampMatch();
+            match.Place(0, -68_000, 2_000).Place(jungler, -68_000, 0).Place(2, -68_000, -2_000);
+            HeroState hero = match[jungler];
+            int fists = 0;
+            foreach (var (camp, attackSeconds, deadAt) in new[] { (CampMatch.Fang, 18, 28), (CampMatch.Shell, 20, 53), (CampMatch.Ember, 22, 80) })
+            {
+                Vec2 home = match.Of(camp).State.Home;
+                match.Walk(jungler, home.X - 1_500, home.Y);
+                while (match.Deaths.All(d => d.VictimId != camp))
+                {
+                    Assert.True(match.Tick < 3_600, $"Camp {camp} still has {match.Of(camp).State.Hp} HP.");
+                    if (match.Of(camp).IsAlive)
+                    {
+                        if (hero.OrderTargetId != camp) match.Attack(jungler, camp);
+                        Vec2 aim = match.Of(camp).Place - hero.Position;
+                        AbilityState q = hero.Abilities[(int)AbilitySlot.Q];
+                        bool isReady = q.Charges > 0 || q.NextChargeTick <= match.Tick;
+                        if (isReady && !hero.Windup.HasValue && !hero.Cast.HasValue && aim.Length <= 2_800)
+                        {
+                            match.Order(jungler, Verb.CastQ, x: aim.X, y: aim.Y);
+                            fists++;
+                        }
+                    }
+                    match.Step();
+                }
+                var hits = match.Events.Where(e => e.TargetId == camp && e.Kind == SimEventKind.Damage).ToArray();
+                double first = hits[0].Tick / 30.0, dead = hits[^1].Tick / 30.0;
+                _output.WriteLine($"Camp {camp}: from {first:0.0} to {dead:0.0} s, that is {dead - first:0.0} of {attackSeconds}. He has {hero.Hp} HP.");
+                Assert.InRange(dead, deadAt * 0.9, deadAt * 1.1);
+                Assert.InRange(dead - first, attackSeconds * 0.9, attackSeconds * 1.1);
+            }
+            Assert.True(fists >= 6, $"Only {fists} times Q.");
+        }
+
         [Fact]
         public void Ultimate_unlocks_at_ninety_seconds()
         {
@@ -259,7 +307,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("4873886d16c8acac", original[^1].ToString("x16"));
+            Assert.Equal("8f851694787e36ae", original[^1].ToString("x16"));
         }
 
         [Fact]

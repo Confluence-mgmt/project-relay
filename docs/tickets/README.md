@@ -12,7 +12,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-005 | Command intake | parallel | cloud | T-004 | merged |
 | T-006 | Moving and bumping | parallel | cloud | T-004 | review |
 | T-007 | The basic attack | parallel | cloud | T-004 | review |
-| T-008 | Network messages, version 1 | parallel | cloud | T-003, T-004 | review |
+| T-008 | Network messages, version 1 | parallel | cloud | T-003, T-004 | merged |
 | T-009 | Test network with delay and loss | parallel | cloud | none | merged |
 | T-010 | The tick loop | serial | cloud | T-005, T-006, T-007 | todo |
 | T-011 | Record and verify a match | serial | cloud | T-010 | todo |

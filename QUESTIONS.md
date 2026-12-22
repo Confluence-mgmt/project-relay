@@ -6,7 +6,7 @@
 |---|---|---|---|
 | 1 | Read and accept Valve's Steamworks SDK agreement, download SDK 1.65, and say whether cloud runs may use the files | The real Steam connection cannot be tested without it. Everything else carries on | When convenient. No fee |
 | 3 | Buy Raiga on Fab as Jinwoo's body, about USD 57 | His page allows AI tools, so work on the real Jinwoo can start at once | Yes, if you pick A. Nothing else from A yet |
-| 4 | Send the short letter in `docs/assets/LOOKS.md` to the makers N-hance and Zomoss | The Unity Store forbids feeding files to AI tools without the maker's yes | Before buying their packs |
+| 4 | Send the two emails from the chat to N-hance and Zomoss, and say what they answer | The Unity Store forbids feeding files to AI tools without the maker's yes. No answer counts as no | Before buying anything on the Unity Store |
 
 ## Worth your eye when you play
 

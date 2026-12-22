@@ -3,8 +3,8 @@ using System;
 namespace Relay.Sim
 {
     /// <summary>
-    /// What a hero is worth, as League of Legends does it since patch 14.21, with its changes up to 26.3 (ruling R88). Ratios, percentages and
-    /// times are League's own. Every amount of gold is League's times <b>0.4</b>, because a kill pays 120 here and 300 there. The rules in League's words:
+    /// What a hero is worth, as League of Legends does it since patch 14.21, with its changes up to 26.3 (ruling R88). The ratios, the 5 s and the
+    /// four cuts are League's own. Every amount of gold is League's times <b>0.4</b>, because a kill pays 120 here and 300 there. The rules in League's words:
     /// https://wiki.leagueoflegends.com/en-us/Champion_gold_bounties
     /// <para>Each hero has one bounty. Above zero is the positive state, below it the negative one. It is counted in units of 1/420 gold, so that
     /// a third, a fifth, a seventh, a twentieth and 1 / 3.5 are all whole. It is rounded only when gold is paid or a number is shown.</para>
@@ -61,7 +61,8 @@ namespace Relay.Sim
 
         /// <summary>
         /// How many percent of a shutdown are left (League: suppression). Only a victim whose team is clearly ahead is worth all of it. The lead is
-        /// in percent of the gold of the other team.
+        /// in percent of the gold of the other team. League does not tell its thresholds and weighs levels and
+        /// buildings too, so 2, 4, 6 and 8% are ours.
         /// </summary>
         /// <param name="teamGold">Of the victim's team.</param>
         public static int ShutdownPercent(int tick, int teamGold, int enemyGold)

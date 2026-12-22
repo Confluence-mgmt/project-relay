@@ -47,8 +47,8 @@ namespace Relay.Sim.Tests.Heroes.Braum
 
             // 5.5 m/s is 4.125 for 1.2 seconds, counted from the tick after the hit.
             var runs = Match(At(3_000, 0)).At(0, Verb.CastQ, 1_000).At(7, Verb.Move, 60_000, 0, seat: 3);
-            Assert.Equal(At(3_000 + 35 * 4_125 / 30, 0), runs.Until(42).Enemy.Position);
-            Assert.Equal(183, runs.Until(43).Enemy.Position.X - (3_000 + 35 * 4_125 / 30), 1.0);
+            Assert.Equal(At(3_000 + (int)IntMath.DivRound(35 * 4_125, 30), 0), runs.Until(42).Enemy.Position);
+            Assert.Equal(At(3_000 + (int)IntMath.DivRound(35 * 4_125 + 5_500, 30), 0), runs.Until(43).Enemy.Position);
 
             // A guard stops the slow too.
             var blocked = Match(At(3_000, 0)).At(0, Verb.CastQ, 1_000).At(3, Verb.CastW, -1_000, seat: 3).Until(20);
@@ -170,14 +170,19 @@ namespace Relay.Sim.Tests.Heroes.Braum
             Assert.Empty(alone.TicksOf(SimEventKind.CastReleased));
 
             // Their bodies touch after 2 m. That is on the fifth step, tick 4.
-            var match = Match(At(3_000, 0), At(4_200, 0)).At(0, Verb.AttackTarget, target: 1, seat: 3).At(0, Verb.CastE, 1_000).Until(14);
+            var match = Match(At(3_000, 0), At(4_200, 0)).At(0, Verb.CastE, 1_000).Until(14);
             Assert.Equal(new[] { (4, 100) }, match.LossesOf(match.Enemy));
             Assert.Empty(match.LossesOf(match.World.Heroes[4])); // only the first one
             Assert.Equal(new[] { new Status(StatusKind.Stun, 1, 0, 19) }, match.Enemy.Statuses);
             Assert.InRange(match.Hero.Position.X, 1_995, 2_005);
             Assert.Equal(new[] { 4 }, match.TicksOf(SimEventKind.CastReleased));
-            Assert.Empty(match.Until(24).LossesOf(match.Hero)); // stunned through 18, and an attack needs 6 ticks
-            Assert.Equal(new[] { 19 }, match.TicksOf(SimEventKind.AttackStarted, sourceId: 4).Skip(1).Take(1));
+
+            // The stun ends a basic that would have landed on 6. It is over on 17, and he starts again.
+            var late = Match(At(2_000, 0)).At(0, Verb.AttackTarget, target: 1, seat: 3).At(0, Verb.CastE, 1_000).Until(23);
+            Assert.Equal(new[] { (2, 100) }, late.LossesOf(late.Enemy));
+            Assert.Equal(new[] { 0, 17 }, late.TicksOf(SimEventKind.AttackStarted, sourceId: 4));
+            Assert.Equal(new[] { 3 }, late.TicksOf(SimEventKind.AttackCancelled, sourceId: 4));
+            Assert.Empty(late.LossesOf(late.Hero));
 
             // The end of his way and one millimetre more.
             Assert.Single(Match(At(5_000, 0)).At(0, Verb.CastE, 1_000).Until(14).TicksOf(SimEventKind.Damage));
@@ -298,7 +303,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("", original[^1].ToString("x16"));
+            Assert.Equal("6eb49e030eec4d50", original[^1].ToString("x16"));
         }
 
         [Fact]

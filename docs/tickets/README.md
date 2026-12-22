@@ -70,10 +70,11 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-045 | The map is ready for falling gates and minions | serial | cloud | T-041, T-042 | merged |
 | T-050 | Minions, towers and camps exist in a match | serial | cloud | T-045, T-046, T-055 | merged |
 | T-051 | The lanes come alive | parallel | cloud | T-050 | review |
-| T-052 | The jungle comes alive | parallel | cloud | T-050 | in flight |
+| T-052 | The jungle comes alive | parallel | cloud | T-050 | review |
 | T-053 | Gold, ranks, death and return | parallel | cloud | T-050 | review |
 | T-054 | A match that ends | parallel | cloud | T-050 | in flight |
 | T-056 | No attack orders on what you cannot see | parallel | cloud | T-050 | in flight |
+| T-059 | A whole match over the network | serial | cloud | T-051, T-052, T-053, T-054, T-056 | in flight |
 
 ## Phase 4
 

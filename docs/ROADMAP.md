@@ -83,6 +83,7 @@ correct winner (T01 to T03, T13, T14).
 
 - Order: T-050 first and alone, because it is the contract. Then T-051, T-052, T-053 and T-054 side by side, each with its own folder and stage.
 - When T-050 is merged, `MatchMaps.Crossroads.Map.MakeAll()` must run once at server start (T-045).
+- The setting for damage against camps (R59) belongs to the first ticket for Braum.
 - Whoever brings units to the snapshots must also load them into the client's own small world (T-030), or your own hero walks through minions and is pulled back.
 - Watch in the first playtests: a perfect laner has all six ranks at 9:14, so later gold gives him nothing (T-053).
 - `GoldEarned` without an other hero is passive gold, six times a second: never send it. A return must snap on screen, not glide (T-053).

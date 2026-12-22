@@ -61,3 +61,6 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R54 | 08 | Who hurt a hero is forgotten when he dies, so an old fight never pays twice | Default |
 | R55 | 08, 10 | What is earned on the tick that ends the match still counts. After it nothing is paid | Default |
 | R56 | 08 | A fountain is no killer. The kill goes to the last enemy hero who hurt him within 8 s, otherwise to nobody (follows R23) | Default |
+| R57 | 09 | Ember's bolt is 0.2 m wide. It leaves when the target is within 6 m, also behind a wall, and the wall takes it | Default |
+| R58 | 09, 32 | Camps walk through heroes and minions and stop only at walls, so nobody can block one from going home | Default |
+| R59 | 09 | Abilities get their own share of damage against camps (Braum needs 1.4 anyway). Jinwoo's Q clears camps about 34% too fast today. The number is set when that setting exists, near 0.6 | Default |

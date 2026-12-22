@@ -175,13 +175,15 @@ namespace Relay.Sim
 
         private static void Strike(WorldState world, TickData tick, HeroState hero, ActiveCast cast, StrikeDef strike)
         {
-            foreach (var target in world.Heroes)
+            // Everyone hostile, lowest id first. Abilities do nothing to structures (SPEC section 05).
+            for (int i = 0; i < world.UnitCount; i++)
             {
-                if (!target.IsAlive || target.Team == hero.Team) continue;
-                Vec2 toTarget = target.Position - hero.Position;
-                if (!Ranges.InRange(hero.Position, target.Position, strike.RangeMm)) continue;
+                UnitInfo target = world.UnitAt(i);
+                if (!target.IsAlive || !target.IsHostileTo(hero.Team) || target.IsStructure) continue;
+                Vec2 toTarget = target.Place - hero.Position;
+                if (!Ranges.InRange(hero.Position, target.Place, strike.RangeMm)) continue;
                 if (!Angles.WithinHalfAngle(cast.Aim, toTarget, strike.HalfAngleDegrees)) continue;
-                tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, target.EntityId, strike.Damage, hero.AttackerBp, toSource: -toTarget));
+                tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, target.Id, strike.Damage, hero.AttackerBp, toSource: -toTarget, attackerRank: hero.Rank));
             }
             AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
         }

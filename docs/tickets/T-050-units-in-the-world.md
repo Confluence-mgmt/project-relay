@@ -8,7 +8,7 @@
 
 **Spec:** 05, 07, 09, 11, 32, 38
 
-**Owns:** `Game/Packages/com.relay.core/Runtime/Sim/World/**`, `Game/Packages/com.relay.core/Runtime/Sim/Combat/**`, `Game/Packages/com.relay.core/Runtime/Sim/Projectiles/**`, `Game/Packages/com.relay.core/Runtime/Sim/Loop/**`, `Game/Packages/com.relay.core/Runtime/Sim/Casting/CastingStage.cs`, `Game/Packages/com.relay.core/Runtime/Sim/Replay/RulesVersion.cs`, `Tests/Relay.Sim.Tests/World/**`, `Tests/Relay.Sim.Tests/Combat/**`, `Tests/Relay.Sim.Tests/Projectiles/**`, `Tests/Relay.Sim.Tests/Loop/**`
+**Owns:** `Game/Packages/com.relay.core/Runtime/Sim/World/**`, `Game/Packages/com.relay.core/Runtime/Sim/Combat/**`, `Game/Packages/com.relay.core/Runtime/Sim/Projectiles/**`, `Game/Packages/com.relay.core/Runtime/Sim/Loop/**`, `Game/Packages/com.relay.core/Runtime/Sim/Casting/CastingStage.cs`, `Game/Packages/com.relay.core/Runtime/Sim/Replay/RulesVersion.cs`, `Tests/Relay.Sim.Tests/World/**`, `Tests/Relay.Sim.Tests/Combat/**`, `Tests/Relay.Sim.Tests/Projectiles/**`, `Tests/Relay.Sim.Tests/Loop/**`, `Game/Packages/com.relay.core/Runtime/Sim/Intake/CommandIntake.cs`, `Game/Packages/com.relay.core/Runtime/Sim/Replay/ReplayRecorder.cs`, `Game/Packages/com.relay.core/Runtime/Content/Map/CrossroadsMap.cs`, `Game/Packages/com.relay.core/Runtime/Content/Map/CrossroadsField.cs`, `Game/Packages/com.relay.core/Runtime/Content/Map/MatchMaps.cs`, `Tests/Relay.Content.Tests/Map/MatchMapsTests.cs`, `Tests/Relay.Sim.Tests/Heroes/Jinwoo/JinwooTests.cs`, `docs/UNITS.md`, `docs/RULINGS.md`
 
 **Stays out of:** Who spawns when and what units decide (T-051, T-052), gold (T-053), server, protocol, Unity
 

@@ -96,8 +96,11 @@ namespace Relay.Sim
             var world = simulation.World;
             _heroDefs = Array.ConvertAll(world.Heroes, h => h.Def);
             ulong start = ReplayVerifier.Checksum(world);
-            if (start != ReplayVerifier.Checksum(new WorldState(world.Seed, _heroDefs)))
-                throw new ArgumentException("The match has already started, or was changed by hand.", nameof(simulation));
+            // Whoever plays the replay gets structures and camps from the map, so without the right one it would be another match.
+            var expected = new WorldState(world.Seed, _heroDefs);
+            if (map?.Map.Field is MatchField field) expected.Place(field);
+            if (start != ReplayVerifier.Checksum(expected))
+                throw new ArgumentException("The match has already started, was changed by hand, or has structures and camps that this map does not have.", nameof(simulation));
             _checksums.Add(start);
         }
 

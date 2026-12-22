@@ -12,7 +12,7 @@ namespace Relay.Sim.Tests.World
         /// <summary>
         /// Changes one field at a time, reads the checksum, and puts the field back.
         /// Returns the fields that did not change it. <paramref name="visited"/> gets every field that was tried.
-        /// Items of an empty array cannot be tried. Pass a list to <paramref name="empty"/> to get those arrays,
+        /// Items of an empty array cannot be tried, and null counts as an empty one. Pass a list to <paramref name="empty"/> to get those arrays,
         /// and try them in another world. Without a list an empty array fails.
         /// </summary>
         public static List<string> NotInChecksum(object root, Func<ulong> checksum, List<string> visited, List<string>? empty = null)
@@ -67,7 +67,8 @@ namespace Relay.Sim.Tests.World
             }
             else if (type.IsArray)
             {
-                var array = (Array)value!;
+                // In a struct that nobody has filled, an array is null. That counts as empty.
+                var array = (Array?)value ?? Array.CreateInstance(type.GetElementType()!, 0);
                 if (array.Length == 0 && empty != null)
                 {
                     empty.Add(path);

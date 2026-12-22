@@ -28,8 +28,10 @@ namespace Relay.Sim
 
         /// <summary>Make it before anything moves.</summary>
         /// <param name="sight">Without one there are no sight walls and no brush. How far a hero sees still counts.</param>
-        public TickData(WorldState world, ITerrain terrain, SightMap? sight = null)
+        /// <param name="field">The places of a match with minions and camps, null in a match without them.</param>
+        public TickData(WorldState world, ITerrain terrain, SightMap? sight = null, MatchField? field = null)
         {
+            Field = field;
             Terrain = terrain;
             Sight = sight ?? NothingInTheWay;
             StartPositions = Array.ConvertAll(world.Heroes, h => h.Position);
@@ -40,6 +42,9 @@ namespace Relay.Sim
 
         /// <summary>What hides heroes from each other on this tick.</summary>
         public SightMap Sight { get; }
+
+        /// <summary>Roads, gates, camps and fountains. Never null in the stages of lanes, camps, economy and ending.</summary>
+        public MatchField? Field { get; }
 
         /// <summary>
         /// Where each hero stood when the tick began, by seat. A hero moves from there to its Position during the tick,
@@ -57,6 +62,26 @@ namespace Relay.Sim
             return Ranges.InRange(start, hero.Position, TeleportMm) ? start : hero.Position;
         }
 
+        /// <summary>The same for anyone.</summary>
+        public Vec2 SweptFrom(in UnitInfo unit)
+        {
+            Vec2 start = unit.IsHero ? StartPositions[unit.Id - EntityIds.FirstHero] : unit.StartPlace;
+            return Ranges.InRange(start, unit.Place, TeleportMm) ? start : unit.Place;
+        }
+
+        /// <summary>
+        /// Puts a hero somewhere else, whatever the distance: no shot hits it on a way it never made (ruling R37). Its goal and route are
+        /// forgotten.
+        /// </summary>
+        public void Teleport(HeroState hero, Vec2 place)
+        {
+            hero.Position = place;
+            hero.MoveRemainder = default;
+            hero.MoveGoal = null;
+            hero.ForgetRoute();
+            StartPositions[hero.Seat] = place;
+        }
+
         /// <summary>Written by stage 1: the accepted commands, in the order to obey them.</summary>
         public List<StampedCommand> Commands { get; } = new List<StampedCommand>();
 
@@ -69,12 +94,23 @@ namespace Relay.Sim
         /// <summary>Written at the end of stage 2 by attacks and strikes and in stage 3 by shots, then resolved.</summary>
         public List<PendingHit> Hits { get; } = new List<PendingHit>();
 
+        /// <summary>Written by <see cref="ICombatStage.ResolveHits"/>: everyone a hit killed on this tick, in that order. Each one once.</summary>
+        public List<UnitDeath> Deaths { get; } = new List<UnitDeath>();
+
+        /// <summary>What happened besides hits and casts. Add with <see cref="Announce"/>.</summary>
+        public List<MatchEvent> Announcements { get; } = new List<MatchEvent>();
+
         /// <summary>In the order things happened. Add with <see cref="AddEvent"/>.</summary>
         public List<SimEvent> Events { get; } = new List<SimEvent>();
 
         /// <summary>Records an event on the world's current tick, with the next event number of the match.</summary>
         public void AddEvent(WorldState world, SimEventKind kind, int castId, int sourceId, int targetId, int amount = 0, SimEventFlags flags = SimEventFlags.None) =>
             Events.Add(new SimEvent(world.Tick, world.TakeEventNumber(), castId, sourceId, targetId, kind, amount, flags));
+
+        /// <summary>Records a <see cref="MatchEvent"/>. What each kind fills in is in <see cref="MatchEventKind"/>.</summary>
+        public void Announce(WorldState world, MatchEventKind kind, int unitId = EntityIds.None, int otherId = EntityIds.None, int amount = 0,
+            Vec2 place = default, Team? team = null) =>
+            Announcements.Add(new MatchEvent(world.Tick, world.TakeEventNumber(), kind, unitId, otherId, team, place, amount));
     }
 
     /// <summary>
@@ -84,7 +120,8 @@ namespace Relay.Sim
     public readonly struct PendingHit
     {
         public PendingHit(int castId, int sourceId, int targetId, int baseDamage, int attackerBp = DamageFormula.FullBp,
-            Vec2 toSource = default, ImpactTime time = default, int executeBelowBp = 0, HitStatus? status = null, HitPush? push = null)
+            Vec2 toSource = default, ImpactTime time = default, int executeBelowBp = 0, HitStatus? status = null, HitPush? push = null,
+            int attackerRank = 0, bool canBeBlocked = true)
         {
             CastId = castId;
             SourceId = sourceId;
@@ -96,6 +133,8 @@ namespace Relay.Sim
             ExecuteBelowBp = executeBelowBp;
             Status = status;
             Push = push;
+            AttackerRank = attackerRank;
+            CanBeBlocked = canBeBlocked;
         }
 
         public int CastId { get; }
@@ -107,6 +146,15 @@ namespace Relay.Sim
 
         /// <summary><see cref="HeroState.AttackerBp"/> of the source when this was released.</summary>
         public int AttackerBp { get; }
+
+        /// <summary><see cref="HeroState.Rank"/> of the source when this was released. It counts against heroes and minions only. 0 for everyone else.</summary>
+        public int AttackerRank { get; }
+
+        /// <summary>
+        /// False for what no guard stops: gates, cores, fountains and most ground areas. Which blocks are rewarded does not have to be said:
+        /// only those of a hero's hit are (SPEC section 12).
+        /// </summary>
+        public bool CanBeBlocked { get; }
 
         /// <summary>
         /// From the target back to where the hit comes from. For contact, source position minus target position.

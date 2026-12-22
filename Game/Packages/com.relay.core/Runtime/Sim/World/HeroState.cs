@@ -30,8 +30,14 @@ namespace Relay.Sim
         public Team Team { get; }
         public HeroDef Def { get; }
 
-        /// <summary>From 0 to <see cref="HeroDef.MaxHp"/>. 0 means dead.</summary>
+        /// <summary>From 0 to <see cref="MaxHp"/>. 0 means dead.</summary>
         public int Hp { get; set; }
+
+        /// <summary>From 0 to <see cref="RankRules.MaxRank"/>. The economy stage raises it, together with <see cref="Hp"/> (<see cref="RankRules.HpAfterRankChange"/>).</summary>
+        public int Rank { get; set; }
+
+        /// <summary>What the hero has, and what its rank adds.</summary>
+        public int MaxHp => Def.MaxHp + (Rank == 0 ? 0 : RankRules.MaxHpBonus(Rank));
 
         /// <summary>
         /// False from the moment HP reaches 0, also for the rest of that tick (SPEC section 38):
@@ -128,7 +134,16 @@ namespace Relay.Sim
         /// </summary>
         public int BrushRevealEndTick { get; set; }
 
-        /// <summary>What this hero's damage is multiplied by now, in basis points. Read it when a hit or shot is released.</summary>
+        /// <summary>
+        /// The first tick on which hits can hurt this hero again, after its return to life. Nothing hits it before, and its guard is
+        /// not used up. Whoever ends that early sets it to the current tick.
+        /// </summary>
+        public int ImmuneEndTick { get; set; }
+
+        /// <summary>
+        /// What this hero's damage is multiplied by now, in basis points, without its <see cref="Rank"/>, which does not count against
+        /// everyone. Read both when a hit or shot is released.
+        /// </summary>
         public int AttackerBp => DamageFormula.FullBp + (DamageBuff?.BonusBp ?? 0);
 
         public bool Has(StatusKind kind)
@@ -178,6 +193,7 @@ namespace Relay.Sim
             hasher.Add((int)Team);
             Def.WriteTo(hasher);
             hasher.Add(Hp);
+            hasher.Add(Rank);
             Add(hasher, Position);
             Add(hasher, MoveRemainder);
             hasher.Add(Facing.X);
@@ -212,6 +228,7 @@ namespace Relay.Sim
             hasher.Add(DamageBuff.HasValue);
             DamageBuff?.WriteTo(hasher);
             hasher.Add(BrushRevealEndTick);
+            hasher.Add(ImmuneEndTick);
         }
 
         private static void Add(StateHasher hasher, Vec2 value)

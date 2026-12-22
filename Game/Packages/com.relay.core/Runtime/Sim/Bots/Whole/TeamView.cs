@@ -55,12 +55,11 @@ namespace Relay.Sim
     /// <summary>What only the player of a hero knows about it.</summary>
     public readonly struct OwnHero
     {
-        public OwnHero(int seat, bool isAlive, int rank, OrderKind order, int orderTargetId, Vec2? goal, Vec2? nextTurn, int attackReadyTick, bool isWindingUp,
+        public OwnHero(int seat, bool isAlive, OrderKind order, int orderTargetId, Vec2? goal, Vec2? nextTurn, int attackReadyTick, bool isWindingUp,
             AbilityState q, AbilityState w, AbilityState e, AbilityState r)
         {
             Seat = seat;
             IsAlive = isAlive;
-            Rank = rank;
             Order = order;
             OrderTargetId = orderTargetId;
             Goal = goal;
@@ -75,7 +74,6 @@ namespace Relay.Sim
 
         public int Seat { get; }
         public bool IsAlive { get; }
-        public int Rank { get; }
         public OrderKind Order { get; }
         public int OrderTargetId { get; }
         public Vec2? Goal { get; }
@@ -197,7 +195,7 @@ namespace Relay.Sim
     /// </summary>
     public sealed class TeamView
     {
-        private TeamView(int tick, Team team, SeenHero[] friends, SeenHero[] foes, OwnHero[] own, bool[] foeIsDead, int[] foeRanks, SeenMinion[] minions,
+        private TeamView(int tick, Team team, SeenHero[] friends, SeenHero[] foes, OwnHero[] own, bool[] foeIsDead, SeenMinion[] minions,
             SeenStructure[] structures, SeenCamp[] camps, SeenShot[] shots, BotGround ground, bool? ringIsOurs, int ringTicks)
         {
             Tick = tick;
@@ -206,7 +204,6 @@ namespace Relay.Sim
             Foes = foes;
             Own = own;
             FoeIsDead = foeIsDead;
-            FoeRanks = foeRanks;
             Minions = minions;
             Structures = structures;
             Camps = camps;
@@ -232,9 +229,6 @@ namespace Relay.Sim
 
         /// <summary>Solo, jungle, carry. The scoreboard counts deaths, so everybody knows.</summary>
         public IReadOnlyList<bool> FoeIsDead { get; }
-
-        /// <summary>The scoreboard has these too (SPEC section 16).</summary>
-        public IReadOnlyList<int> FoeRanks { get; }
 
         public IReadOnlyList<SeenMinion> Minions { get; }
 
@@ -265,16 +259,11 @@ namespace Relay.Sim
             var foes = new List<SeenHero>();
             var own = new OwnHero[WorldState.SeatCount / 2];
             var foeIsDead = new bool[own.Length];
-            var foeRanks = new int[own.Length];
             foreach (var hero in world.Heroes)
             {
                 bool isOwn = hero.Team == team;
                 if (isOwn) own[hero.Seat % own.Length] = OwnOf(hero, Turn);
-                else
-                {
-                    foeIsDead[hero.Seat % own.Length] = !hero.IsAlive;
-                    foeRanks[hero.Seat % own.Length] = hero.Rank;
-                }
+                else foeIsDead[hero.Seat % own.Length] = !hero.IsAlive;
                 if (!hero.IsAlive || !isOwn && !Sees(world.UnitAt(hero.Seat))) continue;
                 SeenCast? cast = hero.Cast is ActiveCast c ? new SeenCast(c.Slot, c.StartTick, Turn(new Vec2(c.Aim.X, c.Aim.Y))) : (SeenCast?)null;
                 (isOwn ? friends : foes).Add(new SeenHero(hero.EntityId, Turn(hero.Position), hero.Hp, hero.MaxHp, hero.Rank, hero.Def, cast));
@@ -317,7 +306,7 @@ namespace Relay.Sim
 
             var ring = world.EndingMemory.Ring;
             bool? ringIsOurs = ring.Holder.HasValue ? ring.Holder == team : (bool?)null;
-            return new TeamView(world.Tick, team, friends.ToArray(), foes.ToArray(), own, foeIsDead, foeRanks, minions.ToArray(), structures.ToArray(), camps.ToArray(),
+            return new TeamView(world.Tick, team, friends.ToArray(), foes.ToArray(), own, foeIsDead, minions.ToArray(), structures.ToArray(), camps.ToArray(),
                 shots.ToArray(), BotGround.Of(field, team), ringIsOurs, ring.Ticks);
         }
 
@@ -326,7 +315,7 @@ namespace Relay.Sim
 
         private static Team Other(Team team) => team == Team.Blue ? Team.Red : Team.Blue;
 
-        private static OwnHero OwnOf(HeroState hero, Func<Vec2, Vec2> turn) => new OwnHero(hero.Seat, hero.IsAlive, hero.Rank, hero.Order, hero.OrderTargetId,
+        private static OwnHero OwnOf(HeroState hero, Func<Vec2, Vec2> turn) => new OwnHero(hero.Seat, hero.IsAlive, hero.Order, hero.OrderTargetId,
             hero.MoveGoal.HasValue ? turn(hero.MoveGoal.Value) : (Vec2?)null, hero.Route.Length > 0 ? turn(hero.Route[0]) : (Vec2?)null,
             hero.AttackReadyTick, hero.Windup.HasValue, hero.Abilities[0], hero.Abilities[1], hero.Abilities[2], hero.Abilities[3]);
     }

@@ -30,9 +30,6 @@ namespace Relay.Sim
         /// <summary>From here on they move together even if every gate stands.</summary>
         public const int GroupTick = 8 * 60 * Simulation.TicksPerSecond;
 
-        /// <summary>A team that is ahead does not all go to one gate before this.</summary>
-        public const int EarliestPushTick = 5 * 60 * Simulation.TicksPerSecond;
-
         /// <summary>From here on it matters who would win at 15:00.</summary>
         public const int LateTick = 13 * 60 * Simulation.TicksPerSecond;
 
@@ -47,15 +44,6 @@ namespace Relay.Sim
             int upper = GateHp(view, SmithLane.Upper), lower = GateHp(view, SmithLane.Lower);
             if (upper == lower) return Lanes.OwnFront(view, SmithLane.Upper) >= Lanes.OwnFront(view, SmithLane.Lower) ? SmithLane.Upper : SmithLane.Lower;
             return upper < lower ? SmithLane.Upper : SmithLane.Lower;
-        }
-
-        /// <summary>All ranks of the own team minus all of the other one.</summary>
-        public static int RankLead(TeamView view)
-        {
-            int lead = 0;
-            foreach (var hero in view.Own) lead += hero.Rank;
-            foreach (int rank in view.FoeRanks) lead -= rank;
-            return lead;
         }
 
         /// <summary>Above zero when the own team would win at 15:00, 0 when it would be a tie.</summary>
@@ -203,7 +191,8 @@ namespace Relay.Sim
 
     /// <summary>
     /// Moves with others: a jungle bot joins the better wave when someone of theirs is dead, and later in the match, and when a gate of
-    /// theirs is down all go through that hole together. Until then two waves that push are worth more than one.
+    /// theirs is down all go through that hole together. Until then two waves that push are worth more than one: a team that went to one
+    /// gate with everybody as soon as it was ahead by two ranks lost 6 of 10 matches it led at 8:00 (22 December, 400 matches).
     /// </summary>
     internal sealed class GroupMode : IBotMode
     {
@@ -214,13 +203,6 @@ namespace Relay.Sim
             if (!scene.Skill.Plans) return Wants.None;
             // Someone of theirs is dead: now is the time for a gate.
             if (scene.Role == BotRole.Jungle && scene.HpPercent >= 45 && TeamPlan.HasMore(scene.View)) return Wants.Press;
-            // Ahead by two ranks together: end it. They would only wait for 15:00 otherwise, because their gates have more HP.
-            if (scene.Tick >= TeamPlan.EarliestPushTick && TeamPlan.RankLead(scene.View) >= 2)
-            {
-                // Somebody stays while a wave of theirs is at an own gate.
-                bool isHeld = scene.OwnLane is SmithLane mine && mine != TeamPlan.Lane(scene.View) && Lanes.FoeFront(scene.View, mine) < Lanes.HalfWay(scene.Ground, mine) - 25_000;
-                return isHeld ? Wants.None : Wants.Press;
-            }
             if (!TeamPlan.IsGrouping(scene.View)) return Wants.None;
             var lane = TeamPlan.Lane(scene.View);
             if (!scene.OwnLane.HasValue || scene.OwnLane == lane) return Wants.Group;

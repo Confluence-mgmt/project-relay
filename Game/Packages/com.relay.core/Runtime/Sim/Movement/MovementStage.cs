@@ -167,7 +167,8 @@ namespace Relay.Sim
                 Vec2 way = new Vec2(to.X * StepsPerMm, to.Y * StepsPerMm) - exact;
                 if (Direction.TryFrom(way, out Direction direction))
                 {
-                    if (from != to) hero.Facing = direction; // a leftover of under a millimetre is nothing to turn for
+                    // A leftover of under a millimetre is nothing to turn for. In a cast it goes on looking along its aim.
+                    if (from != to && !hero.Cast.HasValue) hero.Facing = direction;
                     if (way.LengthSquared > left * left)
                     {
                         exact += direction.Offset((int)left);

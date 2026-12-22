@@ -61,6 +61,10 @@ namespace Relay.Sim.Tests.World
             Refused(() => new AbilityDef(210, 57, charges: 0, strikes: Jabs));
             Refused(() => new AbilityDef(210, 57, ticksBetweenCasts: -1, strikes: Jabs));
             Refused(() => new AbilityDef(210, 57, strikes: Jabs, unlockTick: -1));
+            Refused(() => new AbilityDef(210, 57, strikes: Jabs, walkingBp: -1));
+            Refused(() => new AbilityDef(210, 57, strikes: Jabs, walkingBp: 10_001));
+            Refused(() => new AbilityDef(300, 0, guard: Guard, walkingBp: 10_000));
+            Refused(() => new AbilityDef(210, 7, dash: new DashDef(0, 7, 4_500), walkingBp: 10_000));
             Refused(() => new AbilityDef(210, 57)); // does nothing
             // Everything comes out before control returns, or a second cast could overlap the first.
             Refused(() => new AbilityDef(210, 48, strikes: Jabs, finisher: Cross));
@@ -107,6 +111,7 @@ namespace Relay.Sim.Tests.World
             heroes[1] = new HeroDef(1_000, 5_000, 500, plain, w: full);
             heroes[2] = new HeroDef(1_000, 5_000, 500, plain, q: full, r: full);
             heroes[3] = HeroDef.Jinwoo;
+            heroes[4] = new HeroDef(1_000, 5_000, 500, plain, q: new AbilityDef(302, 91, 2, 12, new StrikeDef(6, 1, 0, 56, 2_900, 42), unlockTick: 2_702, walkingBp: 7_003));
             var replay = new MatchReplay("r", 1, heroes, 0, Array.Empty<ReplayCommand>(), new[] { 1UL });
 
             Assert.True(MatchReplay.TryRead(replay.ToBytes(), out var read, out var problem) == ReplayReadStatus.Ok, problem);

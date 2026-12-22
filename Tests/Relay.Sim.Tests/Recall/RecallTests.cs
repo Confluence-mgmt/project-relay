@@ -243,6 +243,13 @@ namespace Relay.Sim.Tests.Recall
             Assert.Equal(match.Fountain, match.Until(Home + 61).Me.Position);
         }
 
+        private static ulong ChecksumOf(WorldState world)
+        {
+            var hasher = new StateHasher();
+            world.WriteTo(hasher);
+            return hasher.Checksum;
+        }
+
         /// <summary>A copy goes on the same way, a replay leads to the same end, and east is the mirror of west.</summary>
         [Fact]
         public void Saved_and_fair()
@@ -277,7 +284,7 @@ namespace Relay.Sim.Tests.Recall
                 if (other != null)
                 {
                     other.Step(orders);
-                    Assert.Equal(ReplayVerifier.Checksum(world), ReplayVerifier.Checksum(copy!));
+                    Assert.Equal(ChecksumOf(world), ChecksumOf(copy!));
                 }
                 else if (tick > 500 && world.Heroes[0].RecallStartTick < world.Tick - 60) other = new Simulation(copy = world.Clone(), map.Map);
             }

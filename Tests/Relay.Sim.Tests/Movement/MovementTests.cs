@@ -245,7 +245,7 @@ namespace Relay.Sim.Tests.Movement
             var facing = Direction.From(At(0, -1));
             foreach (var hold in new Action<HeroState>[]
             {
-                h => h.Cast = new ActiveCast(1, AbilitySlot.Q, 0, facing),
+                h => h.Cast = new ActiveCast(1, AbilitySlot.R, 0, facing),
                 h => h.Statuses = new[] { new Status(StatusKind.Root, 4, 0, 999) },
                 h => h.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, 999) },
             })

@@ -11,7 +11,8 @@ namespace Relay.Sim
     {
         /// <summary>
         /// Who moved further than this in one tick was not walking, dashing or pushed, but put somewhere else. The fastest dash
-        /// of the spec makes 750 mm.
+        /// so far, Jinwoo's, makes 643 mm. A later hero can be faster than this: the way back of Vex's Shade can exceed 2 m a tick. It
+        /// must then be told apart from a teleport in another way.
         /// </summary>
         public const int TeleportMm = 2_000;
 

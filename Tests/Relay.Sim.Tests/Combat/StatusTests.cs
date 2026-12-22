@@ -127,7 +127,7 @@ namespace Relay.Sim.Tests.Combat
             {
                 var arena = new Arena();
                 if (stunned) arena.Hero.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, 500) };
-                else arena.Hero.Cast = new ActiveCast(5, AbilitySlot.Q, 100, East);
+                else arena.Hero.Cast = new ActiveCast(5, AbilitySlot.R, 100, East); // Q lets him follow (ruling R33)
                 Arena.OrderAttack(arena.Hero, arena.Enemy.EntityId);
                 var goal = new Vec2(7, 7);
                 arena.Hero.MoveGoal = goal;

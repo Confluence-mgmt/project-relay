@@ -182,8 +182,13 @@ namespace Relay.Sim.Tests.World
             hero.Statuses = new[] { new Status(StatusKind.Slow, 4, 2_500, 9) };
             hero.Guard = new GuardWindow(6, hero.Facing);
             Assert.True(hero.CanWalk);
-            hero.Cast = new ActiveCast(1, AbilitySlot.Q, 0, hero.Facing);
-            Assert.False(hero.CanWalk);
+            hero.Cast = new ActiveCast(1, AbilitySlot.Q, 0, hero.Facing); // ruling R33
+            Assert.True(hero.CanWalk);
+            foreach (var slot in new[] { AbilitySlot.E, AbilitySlot.R })
+            {
+                hero.Cast = new ActiveCast(1, slot, 0, hero.Facing);
+                Assert.False(hero.CanWalk);
+            }
             hero.Cast = null;
             foreach (var kind in new[] { StatusKind.Root, StatusKind.Stun })
             {

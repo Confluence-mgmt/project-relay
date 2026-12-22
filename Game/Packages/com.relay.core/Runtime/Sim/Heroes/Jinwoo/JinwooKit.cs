@@ -15,10 +15,11 @@ namespace Relay.Sim
         private static HeroDef WithUltimateFrom(int unlockTick) => new HeroDef(maxHp: 1_200, speedMmPerSec: 5_500, radiusMm: 500,
             new BasicAttackDef(damage: 100, rangeMm: 2_000, periodTicks: 30, windupTicks: 6, projectileSpeedMmPerSec: 0),
 
-            // Hundred Fists: hits on 5, 14, 23, 32 and a cross on 48.
+            // Hundred Fists: hits on 5, 14, 23, 32 and a cross on 48. He walks freely meanwhile (ruling R33).
             q: new AbilityDef(cooldownTicks: 210, controlTick: 57,
                 strikes: new StrikeDef(firstTick: 5, count: 4, everyTicks: 9, damage: 55, rangeMm: 2_800, halfAngleDegrees: 40),
-                finisher: new StrikeDef(firstTick: 48, count: 1, everyTicks: 0, damage: 200, rangeMm: 3_200, halfAngleDegrees: 40)),
+                finisher: new StrikeDef(firstTick: 48, count: 1, everyTicks: 0, damage: 200, rangeMm: 3_200, halfAngleDegrees: 40),
+                walkingBp: 10_000),
 
             // Perfect Counter: +10% for each 75 blocked, up to +40%, for 7 seconds.
             w: new AbilityDef(cooldownTicks: 300, controlTick: 0,

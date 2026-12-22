@@ -8,8 +8,8 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1, "Two players, one hit", and the early parts of 2, "Jinwoo duel". Every phase is approved.
-- In review: T-041, T-043, T-044
-- Next up: T-029 and T-042 after T-041, then T-030. T-015 needs the PC
+- In flight: T-029, T-042
+- Next up: T-030 after T-029, T-045 after T-042. T-015 needs the PC
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
 
@@ -23,7 +23,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Set up so far
 
 - Public repo, project skeleton, `scripts/check.sh`, GitHub check on pull requests, run lock.
-- Two duel programs fight over the network with all of Jinwoo's buttons, on open ground until T-041. No game window yet.
+- Two duel programs fight over the network with all of Jinwoo's buttons on the real map. No game window yet.
 
 Acceptance cases passed: 0 of the spec's 44.
 
@@ -31,6 +31,9 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-044 | What a test bot decides | 22 Dec |
+| T-043 | Skill choices as rules | 22 Dec |
+| T-041 | Real matches are played on the real map | 22 Dec |
 | T-040 | Minions, towers and cores as rules | 22 Dec |
 | T-039 | Jungle camps as rules | 22 Dec |
 | T-028 | Heroes walk the real map | 22 Dec |
@@ -49,6 +52,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 36 | 1 | 7 | 0 |
+| 39 | 1 | 7 | 0 |
 
 The check failure was the orchestrator pushing a ticket note to main without a passing check. Fixed within ten minutes.

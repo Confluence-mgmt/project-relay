@@ -28,6 +28,7 @@ Nothing waits on these. The map points follow section 06's own numbers, so I cha
 | 3 | Which way do equal routes break? | Mirrored for each team, so neither walks further (R15) | Change R15 |
 | 4 | Small ability timing rules the spec left open | R16 to R21 in `docs/RULINGS.md` | Change the ruling |
 | 2 | When does attacking from brush reveal you? | From the start of the windup (R14) | Change R14 |
+| 6 | When exactly a skill pick counts, and what "safe" and "threatened" mean for test bots | R29 to R31 in `docs/RULINGS.md` | Change the ruling |
 | 5 | Who is paid when something other than a hero kills, and what exactly happens at 15:00 | R22 to R25 in `docs/RULINGS.md` | Change the ruling |
 
 Defaults chosen at kick-off are in `docs/RULINGS.md`, marked "Default".

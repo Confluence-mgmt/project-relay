@@ -64,7 +64,7 @@ readable. Results are recorded at 30, 80 and 140 ms delay (T04 to T10, T19, T23,
 | Network | T-032, T-037, T-041, T-029, T-030 | Serial | Server side first, then the client |
 | Unity and art | Not cut yet | Serial, on the PC | Written once T-015 shows how the client really behaves |
 
-**Merge order:** T-019, T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-031, T-027, T-028, T-032, T-037, T-041, T-029, T-030.
+**Merge order:** T-019, T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-031, T-027, T-028, T-032, T-037, T-041, T-029 and T-042, T-030, T-045.
 
 - First job: prove Steam Networking Sockets works from a plain .NET program on Linux. Decision 0001 depends on it.
 - Carried over from Phase 1: Hold must also attack enemies already in range (section 04). In Phase 1 it only stands still.
@@ -81,6 +81,8 @@ correct winner (T01 to T03, T13, T14).
 - Six long route searches on one tick took 20 to 65 ms in a debug build (T-028 review). Measure it in release once minions walk too.
 - Whoever connects T-035 must test: no structure damage from tick 27,000 on (R24), the dead hero and his allies are filtered out before gold is paid, and passive gold stops when the match ends.
 - A hero that teleports in the middle of a tick (respawn, recall) must not be swept across the map by shots in the air (T-025 review).
+- Before minions walk or a gate can fall: T-045. Until then a fallen gate would crash a match on the real map.
+- Bots alone (T-044) never break a Smith seal, never attack a gate on purpose and never take the overtime ring. A bot match that must end with a winner needs one more ticket. The wiring ticket must always list standing gates and cores, must test that no unseen unit is listed, and must reset the training target's HP per drill (section 32).
 - Ranged basic attacks that follow their target are T-042, after T-041.
 - Decide first: when two attacks kill on the same tick, the kill goes to the lower seat number today. Once kills pay gold, that would always favour the west team. It needs a fair rule (section 10 asks for the same check).
 
@@ -90,6 +92,7 @@ correct winner (T01 to T03, T13, T14).
 (T11, T12, T15 to T18, T20 to T22, T24).
 
 - Early starts: T-038, the Smith's rules, and T-043, the skill choices. New files only.
+- Whoever connects T-043 must call `Apply` in `CastingStage.StartCasts` after a finished cast is cleared and before a kept or new one is taken, also for dead heroes.
 - Whoever connects T-038 must also: test that one broken seal is not enough to claim, stop a walking hero before `Claim` when he presses F, call the rules on every tick in order, refuse undefined pings at intake, and never report a block for a wave that is used up. A wave must be able to hit both teams.
 - **Turn on `docs/STRICT-MODE.md` before the first session ticket.** Real accounts and reports start here.
 - The repo should be private by now.

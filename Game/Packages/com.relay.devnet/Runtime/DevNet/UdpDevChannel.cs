@@ -26,9 +26,11 @@ namespace Relay.DevNet
         public static UdpDevChannel Connect(IPEndPoint server)
         {
             LoopbackSocket.RequireLoopback(server, nameof(server));
+            // Our own copy: the caller can still change its object, and even the IPAddress inside it, after the check.
+            var remote = new IPEndPoint(IPAddress.Loopback, server.Port);
             // A fresh id, so datagrams left over from an earlier connection on the same port are ignored.
             var id = BitConverter.ToUInt32(Guid.NewGuid().ToByteArray(), 0);
-            return new UdpDevChannel(new LoopbackSocket(new IPEndPoint(IPAddress.Loopback, 0)), server, id, null);
+            return new UdpDevChannel(new LoopbackSocket(new IPEndPoint(IPAddress.Loopback, 0)), remote, id, null);
         }
 
         private protected override void Transmit(byte[] datagram) => _socket.Send(datagram, _remote);

@@ -14,6 +14,8 @@
 
 **Blocked by:** T-004
 
+**Good to know:** the full contract is in `World/Stages.cs`. An attack order on an ally is refused here as `TargetIsAlly`. Repeated packets cost nothing against the rate limit, because honest clients resend every order twice.
+
 **Done when:**
 1. Commands come out ordered by accepted tick, then seat, then sequence, whatever order they arrived in. → `IntakeTests.Order_is_tick_seat_sequence`
 2. A repeated or older sequence number for a seat is dropped and has no effect. → `IntakeTests.Repeats_do_nothing`

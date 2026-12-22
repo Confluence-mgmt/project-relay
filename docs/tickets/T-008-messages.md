@@ -14,6 +14,8 @@
 
 **Blocked by:** T-003, T-004
 
+**Good to know:** `SimEvent` cannot be built outside Sim, so CombatEvent is its own message type. Read every field, then check `IsComplete` once. The wire types are passed by `ref`.
+
 **Done when:**
 1. Join, Command, Snapshot, CombatEvent and Finish go out and come back unchanged. → `MessageTests.Round_trip`
 2. A wrong version, an unknown type or enum, or an impossible length is refused with a reason. → `MessageTests.Refusals_name_a_reason`

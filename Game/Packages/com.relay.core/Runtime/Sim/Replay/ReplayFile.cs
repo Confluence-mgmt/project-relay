@@ -9,6 +9,7 @@ namespace Relay.Sim
     /// <code>
     /// "RLYR"  format version (1 byte)
     /// rules version: length (1 byte), ASCII
+    /// name of the map: length (1 byte, 0 without a map), ASCII
     /// seed (8 bytes)
     /// six heroes: MaxHp SpeedMmPerSec RadiusMm Damage RangeMm PeriodTicks WindupTicks ProjectileSpeedMmPerSec,
     ///   then Q, W, E and R, each: 0, or 1 and CooldownTicks ControlTick Charges TicksBetweenCasts, then Strikes, Finisher,
@@ -24,7 +25,7 @@ namespace Relay.Sim
     /// </summary>
     internal static class ReplayFile
     {
-        private const byte FormatVersion = 3;
+        private const byte FormatVersion = 4;
         private const int ChecksumBytes = 8;
         private const int SmallestCommandBytes = 9;
         private static readonly byte[] Magic = { (byte)'R', (byte)'L', (byte)'Y', (byte)'R' };
@@ -34,8 +35,8 @@ namespace Relay.Sim
             var writer = new Writer();
             foreach (byte b in Magic) writer.Byte(b);
             writer.Byte(FormatVersion);
-            writer.Byte((byte)replay.RulesVersion.Length);
-            foreach (char c in replay.RulesVersion) writer.Byte((byte)c);
+            writer.Text(replay.RulesVersion);
+            writer.Text(replay.MapName ?? "");
             writer.Fixed(replay.Seed);
             foreach (var def in replay.HeroDefs)
             {
@@ -116,8 +117,7 @@ namespace Relay.Sim
 
         private static MatchReplay Read(Reader reader)
         {
-            var rules = new char[reader.Byte()];
-            for (int i = 0; i < rules.Length; i++) rules[i] = (char)reader.Byte();
+            string rules = reader.Text(), map = reader.Text();
             ulong seed = reader.Fixed();
             var defs = new HeroDef[WorldState.SeatCount];
             for (int i = 0; i < defs.Length; i++)
@@ -154,7 +154,7 @@ namespace Relay.Sim
                     new Command(seat, sequences[seat], clientTick, verb, target, aimX, aimY))));
             }
             if (reader.Left != 0) throw new FormatException();
-            return new MatchReplay(new string(rules), seed, defs, finalTick, commands, checksums);
+            return new MatchReplay(rules, seed, defs, finalTick, commands, checksums, map.Length == 0 ? null : map);
         }
 
         private static void WriteAbility(Writer writer, AbilityDef? ability)
@@ -246,6 +246,13 @@ namespace Relay.Sim
                 _bytes[_count++] = value;
             }
 
+            /// <summary>At most 255 characters, all ASCII.</summary>
+            public void Text(string value)
+            {
+                Byte((byte)value.Length);
+                foreach (char c in value) Byte((byte)c);
+            }
+
             public void Flag(bool value) => Byte(value ? (byte)1 : (byte)0);
 
             public void Fixed(ulong value)
@@ -286,6 +293,13 @@ namespace Relay.Sim
             public int Left => _end - _next;
 
             public byte Byte() => _next < _end ? _bytes[_next++] : throw new FormatException();
+
+            public string Text()
+            {
+                var text = new char[Byte()];
+                for (int i = 0; i < text.Length; i++) text[i] = (char)Byte();
+                return new string(text);
+            }
 
             public bool Flag()
             {

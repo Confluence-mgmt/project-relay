@@ -15,7 +15,7 @@ namespace Relay.Sim
     }
 
     /// <summary>
-    /// Everything needed to play a match again (SPEC section 23): rules version, seed, heroes, every command that was read,
+    /// Everything needed to play a match again (SPEC section 23): rules version, the name of the map, seed, heroes, every command that was read,
     /// and checksums to prove that the second time went the same. Never changes after it was made.
     /// What happened in the match, refusals and events included, is not stored: <see cref="ReplayPlayer"/> works it out again.
     /// </summary>
@@ -38,12 +38,13 @@ namespace Relay.Sim
 
         /// <summary>Copies the lists. Throws <see cref="ArgumentException"/> for contents that no match can have.</summary>
         public MatchReplay(string rulesVersion, ulong seed, IReadOnlyList<HeroDef> heroDefs, int finalTick,
-            IReadOnlyList<ReplayCommand> commands, IReadOnlyList<ulong> checksums)
+            IReadOnlyList<ReplayCommand> commands, IReadOnlyList<ulong> checksums, string? mapName = null)
         {
             if (heroDefs == null) throw new ArgumentNullException(nameof(heroDefs));
             if (commands == null) throw new ArgumentNullException(nameof(commands));
             if (checksums == null) throw new ArgumentNullException(nameof(checksums));
             CheckRulesVersion(rulesVersion);
+            if (mapName != null) NamedMap.CheckName(mapName);
             if (heroDefs.Count != WorldState.SeatCount) throw new ArgumentException($"A match needs {WorldState.SeatCount} heroes.", nameof(heroDefs));
             if (finalTick < 0 || finalTick > MaxTicks) throw new ArgumentException($"The final tick must be from 0 to {MaxTicks}.", nameof(finalTick));
             if (checksums.Count != CheckpointCount(finalTick)) throw new ArgumentException($"{finalTick} ticks have {CheckpointCount(finalTick)} checkpoints.", nameof(checksums));
@@ -68,6 +69,7 @@ namespace Relay.Sim
                 tick = command.ReadTick;
             }
             RulesVersion = rulesVersion;
+            MapName = mapName;
             Seed = seed;
             FinalTick = finalTick;
         }
@@ -75,9 +77,12 @@ namespace Relay.Sim
         /// <summary>The rules it was played by, see <see cref="Sim.RulesVersion"/>. Printable ASCII only.</summary>
         public string RulesVersion { get; }
 
+        /// <summary>See <see cref="NamedMap"/>. Null for a match on open ground, without walls and brush.</summary>
+        public string? MapName { get; }
+
         public ulong Seed { get; }
 
-        /// <summary>One hero per seat. With the seed, this is the whole starting state.</summary>
+        /// <summary>One hero per seat. With the seed, this is the whole starting state. The map never changes, so it is not part of the state.</summary>
         public IReadOnlyList<HeroDef> HeroDefs => _heroDefs;
 
         /// <summary><see cref="WorldState.Tick"/> at the end, which is also the number of ticks played.</summary>
@@ -115,13 +120,15 @@ namespace Relay.Sim
         internal static int CheckpointCount(int finalTick) =>
             1 + finalTick / TicksPerCheckpoint + (finalTick % TicksPerCheckpoint == 0 ? 0 : 1);
 
+        internal static void CheckRulesVersion(string rulesVersion) => CheckText(rulesVersion, MaxRulesVersionLength, nameof(rulesVersion));
+
         // It gets printed, so a file must not be able to put control characters in it.
-        internal static void CheckRulesVersion(string rulesVersion)
+        internal static void CheckText(string text, int maxLength, string what)
         {
-            if (rulesVersion == null) throw new ArgumentNullException(nameof(rulesVersion));
-            bool good = rulesVersion.Length >= 1 && rulesVersion.Length <= MaxRulesVersionLength;
-            foreach (char c in rulesVersion) good &= c >= ' ' && c <= '~';
-            if (!good) throw new ArgumentException($"A rules version is 1 to {MaxRulesVersionLength} printable ASCII characters.", nameof(rulesVersion));
+            if (text == null) throw new ArgumentNullException(what);
+            bool good = text.Length >= 1 && text.Length <= maxLength;
+            foreach (char c in text) good &= c >= ' ' && c <= '~';
+            if (!good) throw new ArgumentException($"It must be 1 to {maxLength} printable ASCII characters.", what);
         }
 
         private static T[] Copy<T>(IReadOnlyList<T> list)

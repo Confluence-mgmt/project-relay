@@ -8,9 +8,10 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-066 (bots play a whole match), T-064 (Kite is merged with T-065), T-077 (what ping we build for), T-078 (Jinwoo's moves and effects), T-079 (last stuck minions). In review: T-049 (waits for one Unity run), T-058, T-059, T-062 (waits for Michael's yes), T-065, T-072, T-075, T-076, T-061, T-063, T-064
+- Look A chosen (R40), only the map is bought (R48). In flight: T-064 (Kite is merged with T-065), T-077 (what ping we build for), T-078 (Jinwoo's moves and effects), T-079 (last stuck minions), T-080 (recall). In review: T-066, T-049 (waits for one Unity run), T-058, T-059, T-062 (waits for Michael's yes), T-072, T-075, T-076, T-061, T-064
 - T-049 is approved. Its newest commit f4ac5227 still needs `relay-check.cmd` and the hand tests on Michael's PC, when he is not using it
-- Approved, merge order is free, rules versions are handed out: T-076 1.12, T-065 (with T-063) 1.13, T-059 1.14, T-064 1.15, T-079 1.16
+- Approved, merge order is free, rules versions are handed out: T-059 1.14, T-064 1.15, T-079 1.16, T-076 1.17, T-080 1.18
+- Bots (T-066): equal teams never break a core, all go to 15:00. T-071 must answer how a match ends
 - Next up: T-068 after T-064 and T-065. T-016 closes Phase 1 when T-049 is merged
 - Michael's design direction is in `docs/VISION.md`. Pace is answered: `docs/design/PACE.md`, tickets T-067 to T-071
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
@@ -34,6 +35,8 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-065 | What the first matrix found | 22 Dec |
+| T-063 | Every ability against every ability | 22 Dec |
 | T-067 | A death, a price and a rank that matter | 22 Dec |
 | T-060 | Braum sweeps, braces and charges | 22 Dec |
 | T-051 | The lanes come alive | 22 Dec |
@@ -69,6 +72,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 57 | 2 | 25 | 1 |
+| 59 | 2 | 25 | 1 |
 
 Both check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.

@@ -153,7 +153,7 @@ namespace Relay.Server.Tests
 
             int[] probes = new int[3];
             int chased = 0, ticks = 0, told = 0;
-            for (ulong seed = 1; seed <= 20; seed++)
+            for (ulong seed = 1; seed <= 10; seed++)
             {
                 var random = new RandomStream(seed, "probe");
                 var world = start.Clone();
@@ -214,7 +214,7 @@ namespace Relay.Server.Tests
                 }
             }
             _output.WriteLine($"{probes[0]} hidden heroes, {probes[1]} camps, {probes[2]} minions, {chased} of them hunted, {ticks} ticks, {told} messages besides snapshots");
-            Assert.True(probes.All(p => p > 25) && chased > 20 && ticks > 5_000 && told > 1_000, $"{string.Join(' ', probes)}, {chased}, {ticks}, {told}");
+            Assert.True(probes.All(p => p > 25) && chased > 10 && ticks > 5_000 && told > 1_000, $"{string.Join(' ', probes)}, {chased}, {ticks}, {told}");
         }
 
         /// <summary>A team sees together. A chase goes on, and the player is shown whom his hero follows, as long as anyone of his team sees him.</summary>

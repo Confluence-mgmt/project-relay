@@ -8,7 +8,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-057 (free characters), T-058 (character factory, R49). In review: T-048, T-046 with T-055 (one pull request, #46), then T-050
+- Look A chosen (R40), only the map is bought (R48). In flight: T-030 (own hero answers at once), T-057 (free characters), T-058 (character factory, R49). In review: T-048, T-046 with T-055 (one pull request, #46), then T-050
 - Next up: T-030 and T-049 after T-029. T-051 to T-054 and T-056 side by side after T-050
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.

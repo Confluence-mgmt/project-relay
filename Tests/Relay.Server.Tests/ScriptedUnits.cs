@@ -23,10 +23,10 @@ namespace Relay.Server.Tests
         /// <summary>Runs at the end of every tick.</summary>
         public Action<WorldState, TickData>? AtTheEnd { get; set; }
 
-        public static HostRig Rig(ScriptedUnits units, int players = 6, HeroDef? hero = null, bool hasWalls = true)
+        public static HostRig Rig(ScriptedUnits units, int players = 6, HeroDef? hero = null, bool hasWalls = true, IEconomyStage? economy = null)
         {
             var world = new WorldState(1, Enumerable.Repeat(hero ?? JinwooKit.Practice, WorldState.SeatCount).ToArray());
-            var stages = new StageSet { Lanes = units, Camps = units, Economy = units, Ending = units };
+            var stages = new StageSet { Lanes = units, Camps = units, Economy = economy ?? units, Ending = units };
             var map = MatchMaps.FullCrossroads;
             var simulation = new Simulation(world, stages, hasWalls ? map.Map : null, map.Map.Field);
             return new HostRig(new MatchSettings { MatchId = 7, StartPlayers = players, Map = hasWalls ? map : null }, simulation);

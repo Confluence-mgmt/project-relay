@@ -54,7 +54,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-047 | The best art we can borrow | parallel | cloud | none | merged |
 | T-048 | The animation workshop, proven on Jinwoo's Q | parallel | cloud | none | merged |
 | T-057 | Good characters for free | parallel | cloud | none | merged |
-| T-058 | A character factory that matches the map | parallel | cloud | none | in flight |
+| T-058 | A character factory that matches the map | parallel | cloud | none | review |
 | T-049 | The game window keeps up | serial | pc | T-029, T-046 | review |
 
 ## Phase 3
@@ -95,4 +95,4 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-062 | Trees that give and take | parallel | cloud | T-061 | in flight |
 | T-063 | Every ability against every ability | parallel | cloud | T-060 | review |
 | T-064 | Kite the archer | parallel | cloud | T-056, T-060, T-065 | review |
-| T-065 | What the first matrix found | serial | cloud | T-060, T-063 | in flight |
+| T-065 | What the first matrix found | serial | cloud | T-060, T-063 | review |

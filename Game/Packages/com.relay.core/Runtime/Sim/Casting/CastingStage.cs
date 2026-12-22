@@ -1,3 +1,5 @@
+using System;
+
 namespace Relay.Sim
 {
     /// <summary>
@@ -6,7 +8,7 @@ namespace Relay.Sim
     /// </summary>
     public sealed class CastingStage : ICastingStage
     {
-        /// <summary>A cast ordered in this many last ticks of another one waits for its end (SPEC section 04).</summary>
+        /// <summary>A cast ordered in the last this many ticks of a recovery waits for its end (SPEC section 04, ruling R20).</summary>
         public const int BufferTicks = 4;
 
         public void StartCasts(WorldState world, TickData tick)
@@ -109,19 +111,25 @@ namespace Relay.Sim
             if (hero.Has(StatusKind.Stun) || (order.Slot == AbilitySlot.E && hero.Has(StatusKind.Root)))
                 return Refuse(tick, hero, order, CastRefusalReason.Disabled);
 
+            // Between two charges the wait for the next cast counts as recovery too (ruling R20).
+            AbilityState state = hero.Abilities[(int)order.Slot];
             if (hero.Cast is ActiveCast running)
             {
-                if (world.Tick < running.StartTick + DefOf(hero, running).ControlTick - BufferTicks)
-                    return Refuse(tick, hero, order, CastRefusalReason.Busy);
+                int freeTick = Math.Max(running.StartTick + DefOf(hero, running).ControlTick, state.NextCastTick);
+                if (world.Tick < freeTick - BufferTicks) return Refuse(tick, hero, order, CastRefusalReason.Busy);
                 hero.BufferedCast = order;
                 return false;
             }
             if (hasCast || (hero.Windup.HasValue && !ability.Guard.HasValue))
                 return Refuse(tick, hero, order, CastRefusalReason.Busy);
 
-            AbilityState state = hero.Abilities[(int)order.Slot];
-            if (state.Charges == 0 || world.Tick < state.NextCastTick)
+            if (state.Charges == 0 || world.Tick < state.NextCastTick - BufferTicks)
                 return Refuse(tick, hero, order, CastRefusalReason.NotReady);
+            if (world.Tick < state.NextCastTick)
+            {
+                hero.BufferedCast = order;
+                return false;
+            }
 
             Accept(world, tick, hero, order, ability);
             return true;

@@ -5,7 +5,7 @@ import numpy as np
 from .m3 import *
 from .rig import Rig, BODY
 from .tracks import curve
-from . import gait
+from . import gait, cloth
 
 CLIPS = Path(__file__).parent.parent / "clips"; RIG = Rig()
 GROUP = dict(hips="hips", hips_rot="hips", chest_rot="chest", head_rot="head", elbow_r="hands", elbow_l="hands", fist_r="hands",
@@ -70,9 +70,18 @@ def join(body, legs=None, feet=None, hips=1.):
     return c
 
 
+def read(name):
+    """One clip file. "use" brings in the poses of another file, so every move shares one stance. Without [[feet]] he stands as it says."""
+    src = tomllib.loads((CLIPS / f"{name}.toml").read_text())
+    if "use" in src:
+        base = tomllib.loads((CLIPS / f"{src['use']}.toml").read_text()); src["poses"] = {**base.get("poses", {}), **src.get("poses", {})}
+        if "feet" not in src: src["feet"] = [dict(at=0, **base["stand"][0])]
+    return src
+
+
 class Clip:
     def __init__(self, name, direction=None):
-        path = CLIPS / f"{name}.toml"; self.src = tomllib.loads(path.read_text()); self.name = self.src["name"]
+        self.src = read(name); self.name = self.src["name"]
         self.ticks, self.loop, self.hits = self.src["ticks"], self.src.get("loop", False), self.src.get("hits", [])
         self.body = Body(self.src); self.legs = self.feet = None; self.speed = 0.; self.direction = direction
         if direction is None and self.src["legs"] == "run": direction = 0
@@ -95,7 +104,7 @@ class Clip:
     def pose(self, t): return RIG.solve(self.controls(t))
     def frames(self, per_tick=2):
         n = self.ticks*per_tick + 1          # both ends included. In a loop the last frame equals the first
-        return [self.pose(i/per_tick) for i in range(n)]
+        return cloth.bake(RIG, [self.pose(i/per_tick) for i in range(n)], 1/per_tick, self.loop, [self.go*i/per_tick for i in range(n)])
 
 
 def fingerprint(frames):

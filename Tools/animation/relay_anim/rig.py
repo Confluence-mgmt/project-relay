@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import numpy as np
 from .m3 import *
-from .body import RIG_FILE
+from .body import RIG_FILE, SET
 
 BODY = dict(hips=3, hips_rot=3, chest_rot=3, head_rot=3, elbow_r=1, elbow_l=1, fist_r=1, fist_l=1, shrug_r=1, shrug_l=1)
 FINGERS = ("index", "middle", "ring", "pinky")
@@ -78,11 +78,12 @@ class Rig:
             D[end] = axis(a1, tw) @ D[low]; D[low] = axis(a1, tw*.45) @ D[low]
             back = sx * unit(np.cross(self.hand[s], FWD))         # back of the hand in the rest pose
             for f in FINGERS:
+                if f"{f}_02_{s}" not in h: continue                # fists that are always closed have no finger bones
                 Rf = D[end]
                 for i, deg in ((1, 72), (2, 95), (3, 60)):
                     b = f"{f}_0{i}_{s}"; Rf = Rf @ axis((0, 1, 0), sx*deg); D[b] = Rf
             Rt = D[end] @ axis(back, sx*-20) @ axis((0, 1, 0), sx*25)
-            for i, deg in ((1, 0), (2, 30), (3, 45)):
+            for i, deg in ((1, 0), (2, 30), (3, 45)) if f"thumb_01_{s}" in h else ():
                 Rt = Rt @ axis(back, sx*deg); D[f"thumb_0{i}_{s}"] = Rt
             # legs
             up, low, end, ball = "thigh_"+s, "calf_"+s, "foot_"+s, "ball_"+s; f = c["foot_"+s]
@@ -97,5 +98,5 @@ class Rig:
             p = self.parent[b]
             if b not in D: D[b] = D[p]
             if b not in P: P[b] = P[p] + D[p] @ (h[b] - h[p]) if p else h[b]
-        info["knuckles_r"], info["knuckles_l"] = (P["hand_"+s] + D["hand_"+s] @ self.hand[s]*.13 for s in "rl")
+        info["knuckles_r"], info["knuckles_l"] = (P["hand_"+s] + D["hand_"+s] @ self.hand[s]*SET.get("knuckles", .13) for s in "rl")
         return dict(D=D, P=P, info=info)

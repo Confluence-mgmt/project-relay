@@ -1,9 +1,121 @@
+using System.Collections.Generic;
+
 namespace Relay.Sim
 {
-    /// <summary>The jungle. Empty until T-052: no camp ever comes.</summary>
+    /// <summary>
+    /// The jungle. What a camp decides is in <see cref="CampState"/> and how it walks in <see cref="CampMarch"/>. This brings the two together
+    /// with everyone else on the map.
+    /// </summary>
     public sealed class CampStage : ICampStage
     {
-        public void Act(WorldState world, TickData tick) { }
-        public void AfterHits(WorldState world, TickData tick) { }
+        private readonly List<CampHero> _workHeroes = new List<CampHero>();
+        private readonly List<Vec2> _workTurns = new List<Vec2>();
+
+        public void Act(WorldState world, TickData tick)
+        {
+            _workHeroes.Clear();
+            foreach (var hero in world.Heroes) _workHeroes.Add(new CampHero(hero.EntityId, hero.Position, hero.IsAlive));
+
+            for (int i = 0; i < world.Camps.Length; i++)
+            {
+                ref Camp camp = ref world.Camps[i];
+                CampState before = camp.State;
+                // While it is away its place is where it died. What a team looks at then is its home.
+                Vec2 place = before.IsHere ? camp.Place : before.Home;
+                var turn = before.Act(world.Tick, place, _workHeroes,
+                    TeamSight.Sees(world, tick.Sight, Team.Blue, place), TeamSight.Sees(world, tick.Sight, Team.Red, place));
+                camp.State = turn.Next;
+                for (int e = 0; e < turn.Events.Count; e++) Do(world, tick, ref camp, turn.Events[e], tick.Field!.Camps[i].Facing, before.Slam.HasValue);
+
+                if (turn.Walk is CampWalk walk) CampMarch.Walk(ref camp, walk, tick.Terrain, world.Tick, _workTurns);
+                else if (!turn.Next.Slam.HasValue && world.FindHero(turn.Next.TargetId) is HeroState target
+                    && Direction.TryFrom(target.Position - camp.Place, out Direction facing)) camp.Facing = facing;
+            }
+        }
+
+        /// <summary>Turns what the rules say into events, hits and shots.</summary>
+        /// <param name="calmFacing">Where it looks at home.</param>
+        /// <param name="wasSlamming">A tell was running before this tick.</param>
+        private static void Do(WorldState world, TickData tick, ref Camp camp, in CampEvent what, Direction calmFacing, bool wasSlamming)
+        {
+            switch (what.Kind)
+            {
+                case CampEventKind.Spawned:
+                    camp.Place = camp.StartPlace = camp.State.Home;
+                    camp.MoveRemainder = default;
+                    camp.Facing = calmFacing;
+                    camp.Path = default;
+                    tick.Announce(world, MatchEventKind.Spawned, camp.Id, place: camp.Place);
+                    break;
+                case CampEventKind.Bite:
+                    StartAttack(world, tick, ref camp, what.HeroId);
+                    Hit(world, tick, camp, what, camp.Place);
+                    break;
+                case CampEventKind.SlamStarted:
+                    StartAttack(world, tick, ref camp, EntityIds.None);
+                    tick.Announce(world, MatchEventKind.SlamStarted, camp.Id, amount: camp.State.Slam!.Value.LandTick, place: what.Place);
+                    break;
+                case CampEventKind.SlamLanded:
+                    tick.Announce(world, MatchEventKind.SlamLanded, camp.Id, place: what.Place);
+                    break;
+                case CampEventKind.SlamHit:
+                    Hit(world, tick, camp, what, what.Place);
+                    break;
+                case CampEventKind.BoltLeft:
+                    StartAttack(world, tick, ref camp, what.HeroId);
+                    var numbers = CampNumbers.Of(camp.State.Kind);
+                    // It belongs to nobody, so it hits heroes of both teams.
+                    world.FireShot(camp.Id, camp.CastId, null, new ShotDef(0, what.Damage, CampNumbers.BoltWidthMm, numbers.ReachMm, numbers.BoltMmPerSec,
+                        pierces: false, executeBelowBp: 0), what.Place, what.Direction);
+                    break;
+                case CampEventKind.GaveUp:
+                    StopSlam(world, tick, camp, wasSlamming);
+                    tick.Announce(world, MatchEventKind.CampGaveUp, camp.Id);
+                    break;
+                case CampEventKind.GotHome:
+                    camp.Facing = calmFacing;
+                    camp.Path = default;
+                    tick.Announce(world, MatchEventKind.CampGotHome, camp.Id);
+                    break;
+                case CampEventKind.Removed:
+                    StopSlam(world, tick, camp, wasSlamming);
+                    tick.Announce(world, MatchEventKind.Removed, camp.Id);
+                    break;
+            }
+        }
+
+        private static void StartAttack(WorldState world, TickData tick, ref Camp camp, int targetId)
+        {
+            camp.CastId = world.TakeCastId();
+            tick.AddEvent(world, SimEventKind.AttackStarted, camp.CastId, camp.Id, targetId);
+        }
+
+        private static void StopSlam(WorldState world, TickData tick, in Camp camp, bool wasSlamming)
+        {
+            if (wasSlamming) tick.AddEvent(world, SimEventKind.AttackCancelled, camp.CastId, camp.Id, EntityIds.None);
+        }
+
+        /// <summary>A guard can block all of them, the slam too (SPEC section 38). It looks at where they come from.</summary>
+        private static void Hit(WorldState world, TickData tick, in Camp camp, in CampEvent what, Vec2 from) =>
+            tick.Hits.Add(new PendingHit(camp.CastId, camp.Id, what.HeroId, what.Damage, toSource: from - world.FindHero(what.HeroId)!.Position));
+
+        public void AfterHits(WorldState world, TickData tick)
+        {
+            foreach (var death in tick.Deaths)
+            {
+                if (death.Kind != UnitKind.Camp) continue;
+                bool isShared = death.RivalId != EntityIds.None;
+                Heal(world, tick, death.KillerId, death.VictimId, isShared);
+                if (isShared) Heal(world, tick, death.RivalId, death.VictimId, isShared);
+            }
+        }
+
+        private static void Heal(WorldState world, TickData tick, int heroId, int campId, bool isShared)
+        {
+            if (!(world.FindHero(heroId) is HeroState hero)) return;
+            int before = hero.Hp;
+            hero.Hp = CampNumbers.HpAfterKill(before, hero.MaxHp, isShared);
+            if (hero.Hp > before) tick.Announce(world, MatchEventKind.Healed, heroId, campId, hero.Hp - before);
+        }
     }
 }

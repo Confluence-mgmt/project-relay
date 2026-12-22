@@ -1,6 +1,7 @@
 using Relay.Sim;
 using Relay.Sim.Tests.Loop;
 using Relay.Sim.Tests.Movement;
+using Relay.Sim.Tests.Replay;
 using Relay.Sim.Tests.World;
 using static Relay.Sim.Tests.Projectiles.Hunt;
 
@@ -26,6 +27,8 @@ namespace Relay.Sim.Tests.Projectiles
         [InlineData(18_000, 1_100, 0, 1)]
         [InlineData(19_000, 6_200, 0, 9)] // 633.33 per tick, and 1900 in three
         [InlineData(19_000, 6_201, 0, 10)]
+        [InlineData(19_000, 1_767, 0, 2)] // 1266.67 after two, and places count to the nearest millimetre: 1267 is enough
+        [InlineData(19_000, 1_768, 0, 3)]
         [InlineData(22_000, 4_900, 0, 6)] // 733.33 per tick, and 2200 in three
         [InlineData(22_000, 4_901, 0, 7)]
         [InlineData(22_000, 7_000, 0, 9)]
@@ -138,7 +141,7 @@ namespace Relay.Sim.Tests.Projectiles
         public void The_target_may_run_during_the_windup()
         {
             // At the release he is 9 m away, further than range and grace. An arrow leaves all the same (SPEC section 11).
-            var hunt = new Hunt(18_000).Place(0, 0, 0).Place(3, 6_500, 0).MoveAt(Release, () => { }).Shoot();
+            var hunt = new Hunt(18_000).Place(0, 0, 0).Place(3, 6_500, 0).Shoot();
             hunt.MoveAt(Release, () => hunt.Place(3, 9_000, 0)).Until(130);
             Assert.Equal(new[] { (SimEventKind.Damage, Release + 14, 76) }, hunt.Ends); // 8500 at 600 per tick
 
@@ -427,6 +430,77 @@ namespace Relay.Sim.Tests.Projectiles
                 var team = new[] { Archer(18_000, hp), Archer(19_000, 2 * hp), Archer(22_000, 3 * hp) };
                 return new Simulation(1, team.Concat(team).ToArray());
             }
+        }
+
+        [Fact]
+        public void Two_that_land_on_one_tick()
+        {
+            // Both land on tick 115. The archer in the east has the higher cast id, but his way is 50 mm shorter, so his is first.
+            // Each case: where he stands, whether the target guards to the west, its HP, and what happens by cast id.
+            foreach (var (x, y, guards, hp, expected) in new[]
+            {
+                (12_950, 0, false, 1_200, new[] { (SimEventKind.Damage, 2), (SimEventKind.Damage, 1) }),
+                (12_950, 0, true, 1_200, new[] { (SimEventKind.Damage, 2), (SimEventKind.Blocked, 1) }), // from behind, then from the front
+                (12_950, 0, false, 76, new[] { (SimEventKind.Damage, 2) }), // the second finds him dead
+                (6_500 - 3_900, 5_200, false, 76, new[] { (SimEventKind.Damage, 1) }), // the same 6500, so the lower cast id is first
+                (6_500 - 5_200, 3_900, true, 1_200, new[] { (SimEventKind.Blocked, 1), (SimEventKind.Damage, 2) }), // a guard stops one
+            })
+            {
+                var hunt = new Hunt(18_000).Place(0, 0, 0).Place(1, x, y).Place(3, 6_500, 0);
+                hunt.Prey.Hp = hp;
+                hunt.Send(1, Verb.AttackTarget, 4).Shoot().Until(112);
+                if (guards) hunt.Send(3, Verb.CastW, aim: new Vec2(-1_000, 0));
+                hunt.Until(116);
+                Assert.Empty(hunt.World.FollowingShots);
+                var ends = hunt.Events.Where(e => e.Kind is SimEventKind.Damage or SimEventKind.Blocked or SimEventKind.Miss).ToList();
+                Assert.All(ends, e => Assert.Equal(115, e.Tick));
+                Assert.Equal(expected, ends.Select(e => (e.Kind, e.CastId)));
+            }
+        }
+
+        [Fact]
+        public void The_slowest_shot_loses_nothing_on_the_way()
+        {
+            // 1 mm/s is a thirtieth of a millimetre per tick, so 2 mm in its 2 s. Its place counts to the nearest millimetre
+            // (SPEC section 32): after 45 ticks it is at 1.5, which is 2.
+            foreach (var (distance, isHit) in new[] { (502, true), (503, false) })
+            {
+                var range = Range(1);
+                range.Place(3, distance, 0);
+                Follow(range, default);
+                range.Finish();
+                Assert.Equal(isHit ? new[] { 144 } : Array.Empty<int>(), range.Hits.Select(h => h.Tick));
+                Assert.Equal(isHit ? Array.Empty<int>() : new[] { 159 }, range.Events.Select(e => e.Tick));
+            }
+        }
+
+        [Fact]
+        public void Mirrored_and_replayed_on_the_real_map()
+        {
+            const int ticks = 1_500;
+            var map = new NamedMap("test-map", RealMap.Map);
+            int hits = 0, misses = 0;
+            for (ulong seed = 1; seed <= 3; seed++)
+            {
+                int hp = seed == 1 ? 60_000 : 900; // in the others some die with a shot on its way to them
+                var heroes = Enumerable.Repeat(new[] { Archer(18_000, hp), Archer(19_000, hp), Archer(22_000, hp) }, 2).SelectMany(t => t).ToArray();
+                var script = CommandScript.Random(seed, ticks, 0, 1, 2, 3, 4, 5);
+                var swapped = CommandScript.Mirrored(script);
+                var match = new Simulation(seed, heroes, map.Map);
+                var mirror = new Simulation(seed, heroes, map.Map);
+                var recorder = new ReplayRecorder(match, TestReplays.Rules, map: map);
+                for (int i = 0; i < ticks; i++)
+                {
+                    var tick = recorder.Step(script[i]);
+                    mirror.Step(swapped[i]);
+                    SimulationTests.AssertMirrored(match.World, mirror.World);
+                    hits += tick.Events.Count(e => e.Kind == SimEventKind.Damage && e.Amount == 76);
+                    misses += tick.Events.Count(e => e.Kind == SimEventKind.Miss);
+                }
+                var verdict = ReplayVerifier.Verify(TestReplays.Read(recorder.ToReplay().ToBytes()), TestReplays.Rules, map);
+                Assert.True(verdict.Outcome == ReplayOutcome.Match, verdict.Message);
+            }
+            Assert.True(hits > 100 && misses > 0, $"{hits} hits, {misses} misses: too little to compare.");
         }
 
         [Fact]

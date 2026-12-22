@@ -109,7 +109,8 @@ namespace Relay.Sim
 
         /// <summary>
         /// From the target back to where the hit comes from. For contact, source position minus target position.
-        /// For a shot, against its flight: (-Direction).Offset(1000). Only the direction matters.
+        /// For a straight shot, against its flight: (-Direction).Offset(1000). For one that follows, its place minus the target's
+        /// when the tick began. Only the direction matters.
         /// Zero counts as from the front. A guard compares it with its facing.
         /// </summary>
         public Vec2 ToSource { get; }

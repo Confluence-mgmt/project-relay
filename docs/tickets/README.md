@@ -73,7 +73,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-052 | The jungle comes alive | parallel | cloud | T-050 | merged |
 | T-053 | Gold, ranks, death and return | parallel | cloud | T-050 | merged |
 | T-054 | A match that ends | parallel | cloud | T-050 | merged |
-| T-056 | No attack orders on what you cannot see | parallel | cloud | T-050 | review |
+| T-056 | No attack orders on what you cannot see | parallel | cloud | T-050 | merged |
 | T-059 | A whole match over the network | serial | cloud | T-051, T-052, T-053, T-054, T-056, T-030 | in flight |
 | T-061 | Pace learned from the best | parallel | cloud | none | in flight |
 

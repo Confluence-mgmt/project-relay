@@ -111,11 +111,11 @@ namespace Relay.Sim.Tests.Casting
         }
 
         [Theory]
-        [InlineData(Verb.Move)]
-        [InlineData(Verb.AttackTarget)]
-        [InlineData(Verb.Stop)]
-        [InlineData(Verb.Hold)]
-        public void Any_newer_order_clears_the_buffer(Verb verb)
+        [InlineData(Verb.Move, false)]
+        [InlineData(Verb.AttackTarget, false)]
+        [InlineData(Verb.Stop, true)]
+        [InlineData(Verb.Hold, true)]
+        public void Which_newer_order_clears_the_buffer(Verb verb, bool clears) // ruling R38
         {
             foreach (int tick in new[] { 155, 157 })
             {
@@ -125,7 +125,7 @@ namespace Relay.Sim.Tests.Casting
                 arena.StepUntil(tick);
                 arena.Order(verb, 9_000, 0, verb == Verb.AttackTarget ? 4 : EntityIds.None);
                 arena.StepUntil(160);
-                Assert.Equal(new[] { 100 }, arena.TicksOf(SimEventKind.CastStarted));
+                Assert.Equal(clears ? new[] { 100 } : new[] { 100, 157 }, arena.TicksOf(SimEventKind.CastStarted));
                 Assert.Empty(arena.Refusals);
             }
         }
@@ -309,6 +309,8 @@ namespace Relay.Sim.Tests.Casting
                 var moved = new CastingArena();
                 moved.Press(100, Verb.CastE, 0, 1_000);
                 moved.Press(105, Verb.CastE);
+                moved.StepUntil(tick);
+                moved.Order(Verb.Stop); // a click alone would leave it (ruling R38)
                 moved.Press(tick, Verb.Move, 0, 9_000);
                 Assert.Null(moved.Hero.BufferedCast);
                 moved.StepUntil(120);

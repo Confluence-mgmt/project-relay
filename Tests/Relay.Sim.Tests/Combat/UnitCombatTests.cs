@@ -171,6 +171,46 @@ namespace Relay.Sim.Tests.Combat
         }
 
         [Fact]
+        public void Attacking_a_unit_keeps_the_waiting_cast() // ruling R38
+        {
+            // Q on tick 301 gives control back on 358. E waits from 355 on, and the click comes after it.
+            foreach (var kind in new[] { UnitKind.MeleeMinion, UnitKind.Camp, UnitKind.Gate })
+            {
+                var battle = new UnitBattle().Place(0, -28_000, 13_000).Until(301);
+                int target = kind == UnitKind.Camp ? WestFang : kind == UnitKind.Gate ? RedUpperGate : battle.Minion(Team.Red, -28_000, 17_000);
+                battle.Send(0, Verb.CastQ, y: -1_000).Until(355).Send(0, Verb.CastE, y: 1_000).Until(356).Send(0, Verb.AttackTarget, target).Until(359);
+                Assert.Equal(new[] { (301, (int)AbilitySlot.Q), (358, (int)AbilitySlot.E) },
+                    battle.Events.Where(e => e.Kind == SimEventKind.CastStarted).Select(e => (e.Tick, e.Amount)));
+                Assert.Equal((OrderKind.Attack, target), (battle.World.Heroes[0].Order, battle.World.Heroes[0].OrderTargetId));
+            }
+        }
+
+        [Fact]
+        public void Units_see_who_strikes_from_brush() // rulings R14 and R39
+        {
+            // He punches in the brush at the upper road. The cross lands on tick 48, so he is seen up to tick 92. A minion stands 4.6 m away.
+            Vec2 near = new Vec2(-12_000, 22_500);
+            foreach (var (shoots, punches, isHit) in new[] { (40, false, false), (40, true, true), (84, true, true), (93, true, false) })
+            {
+                var battle = new UnitBattle(RealMap.Map).Place(0, -15_000, 19_000);
+                int minion = battle.Minion(Team.Red, near.X, near.Y, UnitKind.RangedMinion);
+                battle.Units.At(shoots, tick => battle.World.FireFollowingShot(minion, Team.Red, battle.World.TakeCastId(), 1, 32, 15_000, near));
+                if (punches) battle.Send(0, Verb.CastQ, x: -1_000);
+                battle.Until(shoots + 1);
+                if (isHit) battle.Until(shoots + 12);
+                Assert.Equal(isHit ? SimEventKind.Damage : SimEventKind.Miss, Assert.Single(battle.Hits).Kind);
+
+                // The same for a gate that would stand there.
+                battle = new UnitBattle(RealMap.Map).Place(0, -15_000, 19_000);
+                if (punches) battle.Send(0, Verb.CastQ, x: -1_000);
+                battle.Until(shoots);
+                battle.World.AddStructure(new StructurePlace(Team.Red, UnitKind.Gate, near, SmithLane.Upper, 1));
+                Assert.True(battle.World.TryFind(1, out var hero));
+                Assert.Equal(isHit, TeamSight.Sees(battle.World, RealMap.Sight, Team.Red, hero));
+            }
+        }
+
+        [Fact]
         public void Units_hit_heroes()
         {
             // Each: who hits, and whether the guard stops it, gives a bonus, or is still open afterwards.

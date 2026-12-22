@@ -24,12 +24,15 @@ namespace Relay.Sim
                 {
                     Command command = stamped.Command;
                     if (command.Seat != hero.Seat) continue;
-                    hero.BufferedCast = null; // the newest order wins, whatever it is
+                    // A click to walk or attack keeps the cast that waits. Everything else takes its place (ruling R38).
+                    if (command.Verb == Verb.Move || command.Verb == Verb.AttackTarget) continue;
+                    hero.BufferedCast = null;
                     if (AbilitySlots.Of(command.Verb) is AbilitySlot slot)
                         hasCast |= Try(world, tick, hero, new BufferedCast(command.Sequence, slot, new Vec2(command.AimXMm, command.AimYMm)), hasCast);
                 }
 
-                if (hero.BufferedCast is BufferedCast waiting && !hero.Cast.HasValue)
+                // A stun refuses it at once, also in the recovery of a cast that goes on.
+                if (hero.BufferedCast is BufferedCast waiting && (!hero.Cast.HasValue || hero.Has(StatusKind.Stun)))
                 {
                     hero.BufferedCast = null;
                     Try(world, tick, hero, waiting, hasCast);

@@ -113,6 +113,7 @@ namespace Relay.Sim
             }
             _combat.ReleaseAttacks(World, tick);
             _casting.ReleaseCasts(World, tick);
+            RevealReleases(tick);
 
             // 3. Hits
             _projectiles.FlyShots(World, tick);
@@ -134,13 +135,26 @@ namespace Relay.Sim
         /// <summary>Whoever starts an attack or a cast in brush is seen for a while (ruling R14). Nobody has moved yet on this tick.</summary>
         private void Reveal(TickData tick)
         {
-            if (_sight == null) return;
             foreach (var started in tick.Events)
             {
                 if (started.Kind != SimEventKind.AttackStarted && started.Kind != SimEventKind.CastStarted) continue;
-                if (World.FindHero(started.SourceId) is HeroState hero)
-                    hero.BrushRevealEndTick = _sight.RevealEnd(hero.Position, World.Tick, hero.BrushRevealEndTick);
+                RevealIfInBrush(started.SourceId);
             }
+        }
+
+        /// <summary>The same for every hit of a cast and every shot that leaves, from where the hero stands now (ruling R39).</summary>
+        private void RevealReleases(TickData tick)
+        {
+            foreach (var released in tick.Events)
+                if (released.Kind == SimEventKind.CastReleased) RevealIfInBrush(released.SourceId);
+            foreach (var shot in World.FollowingShots) // of a ranged basic, which has no event of its own
+                if (shot.StartTick == World.Tick) RevealIfInBrush(shot.OwnerId);
+        }
+
+        private void RevealIfInBrush(int heroId)
+        {
+            if (_sight != null && World.FindHero(heroId) is HeroState hero)
+                hero.BrushRevealEndTick = _sight.RevealEnd(hero.Position, World.Tick, hero.BrushRevealEndTick);
         }
 
         private static void Close(WorldState world)

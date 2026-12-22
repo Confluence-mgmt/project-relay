@@ -256,14 +256,15 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
         [Fact]
         public void Q_from_brush_reveals_him_wherever_he_walks()
         {
-            // Ruling R14: from the start of the cast, for 45 ticks. The brush is 6 by 3 m around here.
+            // Rulings R14 and R39: from the start of the cast and again from each hit, for 45 ticks. The brush is 6 by 3 m around here,
+            // and only the hit on 5 comes before he has left it.
             var match = new MapMatch().Place(0, -15_000, 19_000).Order(0, Verb.CastQ, 0, 1_000).Move(0, At(-15_000, 25_000));
-            for (int tick = 0; tick < 57; tick++) Assert.Equal(45, Reveal(match.Step(), match));
+            for (int tick = 0; tick < 57; tick++) Assert.Equal(tick < 5 ? 45 : 50, Reveal(match.Step(), match));
             Assert.True(match[0].Position.Y > 24_000);
 
-            // Started in the open it stays without, also when he walks into brush. The rule asks where it began.
+            // Started in the open, he shows himself with the first hit from inside.
             var into = new MapMatch().Place(0, -15_000, 25_000).Order(0, Verb.CastQ, 0, 1_000).Move(0, At(-15_000, 19_000));
-            for (int tick = 0; tick < 57; tick++) Assert.Equal(0, Reveal(into.Step(), into));
+            for (int tick = 0; tick < 57; tick++) Assert.Equal(tick < 32 ? 0 : tick < 48 ? 77 : 93, Reveal(into.Step(), into));
 
             static int Reveal(TickData _, MapMatch match) => match[0].BrushRevealEndTick;
         }

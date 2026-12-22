@@ -102,7 +102,7 @@ namespace Relay.Sim
         /// <summary>The cooldowns, by <see cref="AbilitySlot"/>. Always four.</summary>
         public AbilityState[] Abilities { get; private set; }
 
-        /// <summary>The cast that locks this hero, null when there is none. Never set together with <see cref="Windup"/>.</summary>
+        /// <summary>The cast that runs, null when there is none. Never set together with <see cref="Windup"/>. Some let the hero walk.</summary>
         public ActiveCast? Cast { get; set; }
 
         /// <summary>
@@ -138,8 +138,14 @@ namespace Relay.Sim
             return false;
         }
 
-        /// <summary>False while a cast, a root or a stun holds the hero. A move order is kept for later.</summary>
-        public bool CanWalk => !Cast.HasValue && !Has(StatusKind.Root) && !Has(StatusKind.Stun);
+        /// <summary>
+        /// The share of its speed that a running cast leaves the hero (<see cref="AbilityDef.WalkingBp"/>). All of it without one, and 0 when
+        /// the cast holds it.
+        /// </summary>
+        public int CastWalkingBp => Cast is ActiveCast cast ? Def.Ability(cast.Slot)?.WalkingBp ?? 0 : DamageFormula.FullBp;
+
+        /// <summary>False while a root, a stun or a cast that allows no walking holds the hero. A move order is kept for later.</summary>
+        public bool CanWalk => CastWalkingBp > 0 && !Has(StatusKind.Root) && !Has(StatusKind.Stun);
 
         /// <summary>
         /// Removes every shield, status, guard and buff whose EndTick has come. The loop calls it for every hero before

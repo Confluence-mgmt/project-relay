@@ -334,7 +334,7 @@ namespace Relay.Sim.Tests.Loop
 
             // Two runs in one program can agree and still differ from another computer. This value must be the same everywhere.
             // It changes only when the rules or the state change on purpose. Then old replays are incompatible.
-            Assert.Equal("68b807db948f70fc", first[^1].ToString("x16"));
+            Assert.Equal("b8dc7dff88640ebc", first[^1].ToString("x16"));
         }
 
         [Fact]
@@ -465,6 +465,7 @@ namespace Relay.Sim.Tests.Loop
                     Assert.Fail($"Seat {h.Seat} is not mirrored after tick {world.Tick - 1}: {Describe(h)} against {Describe(m)}");
             }
             Assert.Equal(Shots(world, id => id, 1), Shots(mirror, CommandScript.MirroredId, -1));
+            Assert.Equal(Following(world, id => id, 1), Following(mirror, CommandScript.MirroredId, -1));
         }
 
         // Everything a hero has from abilities, but the cast id. Pass -1 as east to swap the sides.
@@ -487,6 +488,10 @@ namespace Relay.Sim.Tests.Loop
                 $"{id(p.OwnerId)} {p.StartTick} {p.Origin.X * east} {p.Origin.Y} {p.Direction.X * east} {p.Direction.Y} {p.AttackerBp} "
                 + $"{p.Shot.Damage} {p.Shot.WidthMm} {p.Shot.RangeMm} {p.Shot.SpeedMmPerSec} {p.Shot.Pierces} {p.Shot.ExecuteBelowBp} "
                 + $"{(east == 1) == (p.TargetTeam == Team.Red)} {string.Join(",", p.HitIds.Select(id).Order())}")
+            .OrderBy(s => s, StringComparer.Ordinal).ToList();
+
+        private static List<string> Following(WorldState world, Func<int, int> id, int east) => world.FollowingShots.Select(s =>
+                $"{id(s.OwnerId)} to {id(s.TargetId)} {s.StartTick} {s.Place.X * east} {s.Place.Y} {s.AttackerBp} {s.Damage} {s.SpeedMmPerSec}")
             .OrderBy(s => s, StringComparer.Ordinal).ToList();
 
         private static Vec2 Flip(Vec2 v) => new Vec2(-v.X, v.Y);

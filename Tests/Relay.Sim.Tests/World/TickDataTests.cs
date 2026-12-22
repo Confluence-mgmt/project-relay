@@ -15,6 +15,21 @@ namespace Relay.Sim.Tests.World
         }
 
         [Fact]
+        public void Who_teleports_was_there_all_along()
+        {
+            // 2 m on one tick is still a move, 1 mm more is not. The distance counts, not the axis.
+            foreach (var (x, y, crossed) in new[] { (2_000, 0, true), (2_001, 0, false), (-1_200, 1_600, true), (-1_201, 1_600, false) })
+            {
+                var world = TestWorlds.New();
+                var hero = world.Heroes[4];
+                hero.Position = new Vec2(100, 200);
+                var tick = new TickData(world, OpenTerrain.Instance);
+                hero.Position += new Vec2(x, y);
+                Assert.Equal(crossed ? new Vec2(100, 200) : hero.Position, tick.SweptFrom(hero));
+            }
+        }
+
+        [Fact]
         public void A_plain_hit_is_unbuffed_and_lands_first()
         {
             var hit = new PendingHit(8, 1, 4, 100);

@@ -29,6 +29,26 @@ namespace Relay.Sim.Tests.World
         }
 
         [Fact]
+        public void Shots_that_follow_share_the_count()
+        {
+            var world = TestWorlds.New();
+            Assert.Empty(world.FollowingShots);
+            world.FireShot(world.Heroes[0], 10, Dragon(world));
+            for (int i = 0; i < 3; i++) world.FireFollowingShot(world.Heroes[i], 11 + i, 4 + i);
+            world.FireShot(world.Heroes[0], 14, Dragon(world));
+            Assert.Equal(new[] { 1, 5 }, world.Projectiles.Select(p => p.Id));
+            Assert.Equal(new[] { (2, 1, 11, 4), (3, 2, 12, 5), (4, 3, 13, 6) },
+                world.FollowingShots.Select(s => (s.Id, s.OwnerId, s.CastId, s.TargetId)));
+
+            var before = world.FollowingShots;
+            world.RemoveFollowingShot(3);
+            Assert.Equal(3, before.Length);
+            Assert.Equal(new[] { 2, 4 }, world.FollowingShots.Select(s => s.Id));
+            Assert.Throws<ArgumentException>(() => world.RemoveFollowingShot(1)); // that one flies straight
+            Assert.Throws<ArgumentException>(() => world.RemoveProjectile(2));
+        }
+
+        [Fact]
         public void Remembers_everything_from_its_release()
         {
             var world = TestWorlds.New();

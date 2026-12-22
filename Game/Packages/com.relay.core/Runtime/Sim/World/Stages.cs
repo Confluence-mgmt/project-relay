@@ -14,6 +14,7 @@ namespace Relay.Sim
     //      Movement   IMovementStage.Move             then pushes everyone apart, dashing heroes too
     //      Release    ICombatStage.ReleaseAttacks     windups that are done, from the new positions
     //                 ICastingStage.ReleaseCasts      strikes that land and shots that leave, from the new positions
+    //      Reveal     the loop: whoever did so in brush, ranged basics included (ruling R39)
     //   3. Shots      IProjectileStage.FlyShots       adds their hits. A shot flies its first step on the tick it leaves
     //      Hits       ICombatStage.ResolveHits        all hits of the tick, in one order
     //   4. Close      the tick loop itself: for each hero without HP, clear Order, OrderTargetId, MoveGoal,
@@ -30,6 +31,7 @@ namespace Relay.Sim
     //   Shields, Statuses    ResolveHits, loop. New shields go in through HeroEffects.GiveShield, which keeps the
     //                        order, the limit of 30% of MaxHp and the ShieldGained event
     //   Projectiles          ReleaseCasts (FireShot), FlyShots (RememberHit, RemoveProjectile)
+    //   FollowingShots       ReleaseAttacks (FireFollowingShot), FlyShots (moves and removes them)
     //   Windup               as before, and StartCasts when a guard cancels it
     //   Position             as before, and MoveDashes, ResolveHits (a push)
     //   Facing               as before, and StartCasts (toward the aim)
@@ -76,7 +78,8 @@ namespace Relay.Sim
         /// Stop: order None, no goal. Hold: order Hold, no goal. OrderTargetId is None for all but attacks. Dead heroes ignore it.
         /// Windups are left alone: combat sees the changed order and cancels. Cast verbs are skipped: they
         /// belong to StartCasts, and after the cast the hero goes on with the order it had.
-        /// During a cast this works as always, so a move ordered in the middle of Q is walked after it.
+        /// During a cast this works as always. A move ordered in the middle of R is walked after it, because R holds the hero. In the
+        /// middle of Q it is walked at once (ruling R33).
         /// <para>May change: Order, OrderTargetId, MoveGoal, MoveRemainder.</para>
         /// </summary>
         void ApplyOrders(WorldState world, TickData tick);
@@ -88,8 +91,8 @@ namespace Relay.Sim
         /// where its way ends, or when it made no progress for 30 ticks on which it could walk.
         /// Without a goal a hero does not walk, but others can still push it.
         /// The same goes for a hero whose <see cref="HeroState.CanWalk"/> is false. Its goal and order stay, even when it is there.
-        /// The speed is <see cref="HeroEffects.WalkingSpeed"/>.
-        /// <para>May change: Position, MoveRemainder, Facing (while walking), MoveGoal and Order (when the walk is over), Route and what belongs to it.</para>
+        /// The speed is <see cref="HeroEffects.WalkingSpeed"/>. Who walks during a cast does not turn: the facing stays on its aim (ruling R33).
+        /// <para>May change: Position, MoveRemainder, Facing (while walking without a cast), MoveGoal and Order (when the walk is over), Route and what belongs to it.</para>
         /// </summary>
         void Move(WorldState world, TickData tick);
     }
@@ -104,15 +107,15 @@ namespace Relay.Sim
         /// <para>2. The running cast: on its ControlTick it is over and Cast becomes null. A stunned hero loses it if this tick is not
         /// past LastEffectTick (CastCancelled, no refund). A stun in the recovery changes nothing. A root sets DashStopped if the
         /// cast would move the hero on this tick (ruling R21).</para>
-        /// <para>3. This hero's entries in <see cref="TickData.Commands"/>, in list order. Any of them first clears BufferedCast,
-        /// because the newest order wins. Then a cast is tried. The first of these that holds decides:
+        /// <para>3. This hero's entries in <see cref="TickData.Commands"/>, in list order. A move or an attack order leaves
+        /// BufferedCast alone. Any other first clears it (ruling R38). Then a cast is tried. The first of these that holds decides:
         /// nothing on that button: NoAbility. Before its UnlockTick: NotReady. Stunned, or rooted and it is E: Disabled.
         /// Another cast runs: it becomes BufferedCast in the last four ticks before the first one on which it could start, which is
         /// the control tick or its own NextCastTick, whichever is later (ruling R20). Earlier than that: Busy.
         /// A cast was accepted on this tick, or a basic is winding up and this has no guard: Busy.
         /// No charge, or more than four ticks before NextCastTick: NotReady. In those last four it becomes BufferedCast.
         /// Otherwise it is accepted.</para>
-        /// <para>4. If BufferedCast is set and no cast runs, it is taken out and tried in the same way. So it may be kept again:
+        /// <para>4. If BufferedCast is set and no cast runs or the hero is stunned, it is taken out and tried in the same way. So it may be kept again:
         /// a second E waits from tick 7, when the first gives control back, to tick 9.</para>
         /// <para>Accepting: a new cast id, one charge less, NextChargeTick and NextCastTick. The aim is the direction of the command's
         /// aim, or the old Facing when that is zero, and becomes the new Facing. A guard cancels a windup (AttackCancelled) and
@@ -139,7 +142,7 @@ namespace Relay.Sim
         void ReleaseCasts(WorldState world, TickData tick);
     }
 
-    /// <summary>The first part of stage 3. Built in T-025.</summary>
+    /// <summary>The first part of stage 3. Built in T-025. Shots that follow came with T-042.</summary>
     public interface IProjectileStage
     {
         /// <summary>
@@ -149,7 +152,14 @@ namespace Relay.Sim
         /// It ends at terrain (<see cref="ITerrain.StopsShot"/>, a hit at that very moment still counts), at its range, or at its
         /// first hit when it does not pierce. Heroes touched at the same time: the lowest entity id is first.
         /// Whether a hit is blocked, or its target dies of an earlier hit on this tick, makes no difference to the shot.
-        /// <para>May change: Projectiles (HitIds, removing), <see cref="TickData.Hits"/>.</para>
+        /// <para>Then every shot that follows, one tick toward where its target is now, against the target's own move. It has no
+        /// width, so it touches at the target's radius. It gives up, with a Miss event, when its target is dead or not seen after
+        /// this tick's movement, when terrain stops it first, and at the end of its last tick (<see cref="FollowingShot.LifeTicks"/>).
+        /// The living heroes of its owner's team see for it, and its owner also when dead.
+        /// A guard judges it by where it was when the tick began, which is the way it has been coming.</para>
+        /// <para>A hero who teleported on this tick was in its new place all along (<see cref="TickData.SweptFrom"/>).</para>
+        /// <para>May change: Projectiles (HitIds, removing), FollowingShots (Place, removing), <see cref="TickData.Hits"/>,
+        /// <see cref="TickData.Events"/> (Miss).</para>
         /// </summary>
         void FlyShots(WorldState world, TickData tick);
     }
@@ -164,7 +174,8 @@ namespace Relay.Sim
         /// With an Attack order and no windup: out of range sets MoveGoal to the target's position. In range clears it,
         /// and starts a windup if Tick has reached AttackReadyTick and no BufferedCast waits (ruling R20): that cast comes first,
         /// and a windup would get it refused. While a windup runs, MoveGoal is null.
-        /// A hero that is stunned or has a Cast is left out of all of the above and keeps its order and goal.
+        /// During a Cast that lets the hero walk no windup starts, and the rest of the above goes on: it follows its target (ruling R33).
+        /// A hero that is stunned or held by its Cast is left out of all of the above and keeps its order and goal.
         /// Only a windup it still has is cancelled.
         /// <para>May change: Windup, MoveGoal, Facing (toward the target when starting), Order and OrderTargetId (target gone),
         /// cast ids, <see cref="TickData.Events"/> (AttackStarted, AttackCancelled). MoveGoal of a Move order is not touched.</para>
@@ -173,9 +184,9 @@ namespace Relay.Sim
 
         /// <summary>
         /// Runs after movement. A windup of a living hero that started WindupTicks ago is released: Windup becomes null and
-        /// AttackReadyTick becomes start plus period. Within range plus grace it adds a hit, otherwise a Miss event.
-        /// The hit carries AttackerBp and ToSource.
-        /// <para>May change: Windup, AttackReadyTick, <see cref="TickData.Hits"/>, <see cref="TickData.Events"/> (Miss).</para>
+        /// AttackReadyTick becomes start plus period. A ranged basic then sends its shot, wherever the target is by now.
+        /// A blow adds a hit within range plus grace, otherwise a Miss event. The hit carries AttackerBp and ToSource.
+        /// <para>May change: Windup, AttackReadyTick, FollowingShots (new ones), <see cref="TickData.Hits"/>, <see cref="TickData.Events"/> (Miss).</para>
         /// </summary>
         void ReleaseAttacks(WorldState world, TickData tick);
 

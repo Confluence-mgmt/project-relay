@@ -56,6 +56,9 @@ namespace Relay.Sim
         /// </summary>
         public Projectile[] Projectiles { get; private set; } = Array.Empty<Projectile>();
 
+        /// <summary>The shots of ranged basics in the air, in order of <see cref="FollowingShot.Id"/>. As safe to loop over as <see cref="Projectiles"/>.</summary>
+        public FollowingShot[] FollowingShots { get; private set; } = Array.Empty<FollowingShot>();
+
         /// <summary>The hero with this entity id, dead or alive. Null when there is none, so untrusted ids are safe to pass.</summary>
         public HeroState? FindHero(int entityId) => entityId >= 1 && entityId <= Heroes.Length ? Heroes[entityId - 1] : null;
 
@@ -78,10 +81,18 @@ namespace Relay.Sim
         {
             var fired = new Projectile(_nextProjectileId++, owner.EntityId, castId, owner.Team == Team.Blue ? Team.Red : Team.Blue,
                 shot, owner.Position, owner.Cast?.Aim ?? owner.Facing, Tick, owner.AttackerBp);
-            var all = new Projectile[Projectiles.Length + 1];
-            Projectiles.CopyTo(all, 0);
-            all[Projectiles.Length] = fired;
-            Projectiles = all;
+            Projectiles = With(Projectiles, fired);
+            return fired;
+        }
+
+        /// <summary>
+        /// Sends the shot of a ranged basic after its target, from where the hero stands now. It takes the hero's damage bonus of
+        /// this moment with it.
+        /// </summary>
+        public FollowingShot FireFollowingShot(HeroState owner, int castId, int targetId)
+        {
+            var fired = new FollowingShot(_nextProjectileId++, owner.EntityId, castId, targetId, owner.Def.Basic, owner.Position, Tick, owner.AttackerBp);
+            FollowingShots = With(FollowingShots, fired);
             return fired;
         }
 
@@ -91,6 +102,22 @@ namespace Relay.Sim
             var left = Array.FindAll(Projectiles, p => p.Id != id);
             if (left.Length == Projectiles.Length) throw new ArgumentException($"There is no projectile {id}.", nameof(id));
             Projectiles = left;
+        }
+
+        /// <summary>The same for a shot that follows: it hit, or gave up.</summary>
+        public void RemoveFollowingShot(int id)
+        {
+            var left = Array.FindAll(FollowingShots, s => s.Id != id);
+            if (left.Length == FollowingShots.Length) throw new ArgumentException($"There is no following shot {id}.", nameof(id));
+            FollowingShots = left;
+        }
+
+        private static T[] With<T>(T[] list, T added)
+        {
+            var all = new T[list.Length + 1];
+            list.CopyTo(all, 0);
+            all[list.Length] = added;
+            return all;
         }
 
         /// <summary>Used by <see cref="TickData.AddEvent"/>.</summary>
@@ -103,6 +130,7 @@ namespace Relay.Sim
             clone.Seats = Array.ConvertAll(Seats, s => s.Clone());
             clone.Heroes = Array.ConvertAll(Heroes, h => h.Clone());
             clone.Projectiles = Array.ConvertAll(Projectiles, p => p.Clone());
+            clone.FollowingShots = Array.ConvertAll(FollowingShots, s => s.Clone());
             return clone;
         }
 
@@ -121,6 +149,8 @@ namespace Relay.Sim
             foreach (var hero in Heroes) hero.WriteTo(hasher);
             hasher.AddLength(Projectiles.Length);
             foreach (var projectile in Projectiles) projectile.WriteTo(hasher);
+            hasher.AddLength(FollowingShots.Length);
+            foreach (var shot in FollowingShots) shot.WriteTo(hasher);
         }
     }
 }

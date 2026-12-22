@@ -103,6 +103,7 @@ namespace Relay.Client
                 Send(ChannelLane.Reliable, new JoinMessage(GameVersion.Build, GameVersion.RulesHash, _matchId, SeatToken.For(_wantedSeat)));
                 _joinSent = true;
             }
+            if (State.TryTakeAck(out var ack)) Send(ChannelLane.Unreliable, ack!);
             SendPacket(nowMs);
         }
 
@@ -116,9 +117,12 @@ namespace Relay.Client
             Math.Max(-CommandIntent.MaxAimXMm, Math.Min(CommandIntent.MaxAimXMm, to.X)),
             Math.Max(-CommandIntent.MaxAimYMm, Math.Min(CommandIntent.MaxAimYMm, to.Y))));
 
-        /// <summary>Attack a hero, and follow it when it is out of range. False also for an entity that does not exist.</summary>
+        /// <summary>
+        /// Attack a hero, and follow it when it is out of range. False also for one that does not exist or is not seen now.
+        /// When the hero loses sight of it, it walks to the place where it was last seen, and the order is over.
+        /// </summary>
         public bool Attack(int entityId) =>
-            entityId >= 1 && entityId <= (State.Newest?.Heroes.Count ?? 0) && Give(Verb.AttackTarget, entityId, default);
+            State.Newest?.Find(entityId) != null && Give(Verb.AttackTarget, entityId, default);
 
         public bool Stop() => Give(Verb.Stop, EntityIds.None, default);
 

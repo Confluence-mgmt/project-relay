@@ -13,7 +13,7 @@ namespace Relay.Sim
     /// seed (8 bytes)
     /// six heroes: MaxHp SpeedMmPerSec RadiusMm Damage RangeMm PeriodTicks WindupTicks ProjectileSpeedMmPerSec,
     ///   then Q, W, E and R, each: 0, or 1 and CooldownTicks ControlTick Charges TicksBetweenCasts, then Strikes, Finisher,
-    ///   Dash, Shot and Guard, each: 0, or 1 and its numbers in the order of its constructor, then UnlockTick
+    ///   Dash, Shot and Guard, each: 0, or 1 and its numbers in the order of its constructor, then UnlockTick WalkingBp
     /// final tick, then a checksum (8 bytes) for each checkpoint. Their number follows from the final tick.
     /// number of commands, then for each:
     ///   ticks since the read tick of the previous command, seat (1 byte), ticks from accepted to read,
@@ -25,7 +25,7 @@ namespace Relay.Sim
     /// </summary>
     internal static class ReplayFile
     {
-        private const byte FormatVersion = 4;
+        private const byte FormatVersion = 5;
         private const int ChecksumBytes = 8;
         private const int SmallestCommandBytes = 9;
         private static readonly byte[] Magic = { (byte)'R', (byte)'L', (byte)'Y', (byte)'R' };
@@ -196,6 +196,7 @@ namespace Relay.Sim
                 writer.Signed(guard.BuffTicks);
             }
             writer.Signed(ability.UnlockTick);
+            writer.Signed(ability.WalkingBp);
         }
 
         private static void WriteStrike(Writer writer, StrikeDef? strike)
@@ -216,7 +217,7 @@ namespace Relay.Sim
                 reader.Flag() ? new DashDef(reader.Int(), reader.Int(), reader.Int()) : (DashDef?)null,
                 reader.Flag() ? new ShotDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Flag(), reader.Int()) : (ShotDef?)null,
                 reader.Flag() ? new GuardDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int()) : (GuardDef?)null,
-                reader.Int())
+                reader.Int(), reader.Int())
             : null;
 
         private static StrikeDef? ReadStrike(Reader reader) => reader.Flag()

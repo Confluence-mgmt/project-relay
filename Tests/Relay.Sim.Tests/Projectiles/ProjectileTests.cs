@@ -206,6 +206,26 @@ namespace Relay.Sim.Tests.Projectiles
         }
 
         [Fact]
+        public void Teleporting_through_a_shot_is_not_crossing_it()
+        {
+            // The hero is on one side of the shot when the tick begins and on the other when it ends.
+            foreach (var (side, isHit) in new[] { (1_000, false), (900, true) })
+            {
+                // A shot of 2 mm touches at 501. Both places are further away than that.
+                var range = new ShootingRange();
+                range.Place(3, 300, -side - 1);
+                range.Fire(0, default, East, Shot(width: 2));
+                Assert.Equal(isHit ? 1 : 0, range.Step(() => range.Place(3, 300, side)).Count);
+            }
+
+            // Whoever arrives in front of it is hit where he arrives.
+            var arrival = new ShootingRange();
+            arrival.Place(3, 60_000, 30_000);
+            arrival.Fire(0, default, East, Shot());
+            Assert.Equal(Whole / 2, Assert.Single(arrival.Step(() => arrival.Place(3, 1_800, 0))).Time.Numerator);
+        }
+
+        [Fact]
         public void Outlives_its_owner()
         {
             var range = new ShootingRange();

@@ -53,7 +53,7 @@ namespace Relay.Sim
         /// <summary>The target lost HP.</summary>
         Damage = 3,
 
-        /// <summary>The attack released, but the target was out of reach. The attack timer still runs.</summary>
+        /// <summary>The attack released, but the target was out of reach, or its shot gave up on the way. The attack timer still runs.</summary>
         Miss = 4,
 
         // For the three cast kinds the amount is the AbilitySlot as a number, and there is no target.

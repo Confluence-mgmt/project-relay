@@ -9,28 +9,53 @@ namespace Relay.Sim
     /// </summary>
     public sealed class TickData
     {
+        /// <summary>
+        /// Who moved further than this in one tick was not walking, dashing or pushed, but put somewhere else. The fastest dash
+        /// so far, Jinwoo's, makes 643 mm. A later hero can be faster than this: the way back of Vex's Shade can exceed 2 m a tick. It
+        /// must then be told apart from a teleport in another way.
+        /// </summary>
+        public const int TeleportMm = 2_000;
+
+        private static readonly SightMap NothingInTheWay = new SightMap(Array.Empty<MapRect>(), Array.Empty<MapRect>());
+
         /// <summary>For tests of one stage that needs neither the terrain nor the start positions.</summary>
         public TickData()
         {
             Terrain = OpenTerrain.Instance;
+            Sight = NothingInTheWay;
             StartPositions = Array.Empty<Vec2>();
         }
 
         /// <summary>Make it before anything moves.</summary>
-        public TickData(WorldState world, ITerrain terrain)
+        /// <param name="sight">Without one there are no sight walls and no brush. How far a hero sees still counts.</param>
+        public TickData(WorldState world, ITerrain terrain, SightMap? sight = null)
         {
             Terrain = terrain;
+            Sight = sight ?? NothingInTheWay;
             StartPositions = Array.ConvertAll(world.Heroes, h => h.Position);
         }
 
         /// <summary>What stops dashes, pushes and shots on this tick.</summary>
         public ITerrain Terrain { get; }
 
+        /// <summary>What hides heroes from each other on this tick.</summary>
+        public SightMap Sight { get; }
+
         /// <summary>
         /// Where each hero stood when the tick began, by seat. A hero moves from there to its Position during the tick,
         /// and shots are swept against that.
         /// </summary>
         public Vec2[] StartPositions { get; }
+
+        /// <summary>
+        /// Where a shot finds this hero at the start of the tick: its start position, or where it is now if it teleported. Between
+        /// the two places it never was, so nothing may hit it there.
+        /// </summary>
+        public Vec2 SweptFrom(HeroState hero)
+        {
+            Vec2 start = StartPositions[hero.Seat];
+            return Ranges.InRange(start, hero.Position, TeleportMm) ? start : hero.Position;
+        }
 
         /// <summary>Written by stage 1: the accepted commands, in the order to obey them.</summary>
         public List<StampedCommand> Commands { get; } = new List<StampedCommand>();
@@ -85,7 +110,8 @@ namespace Relay.Sim
 
         /// <summary>
         /// From the target back to where the hit comes from. For contact, source position minus target position.
-        /// For a shot, against its flight: (-Direction).Offset(1000). Only the direction matters.
+        /// For a straight shot, against its flight: (-Direction).Offset(1000). For one that follows, its place minus the target's
+        /// when the tick began. Only the direction matters.
         /// Zero counts as from the front. A guard compares it with its facing.
         /// </summary>
         public Vec2 ToSource { get; }

@@ -50,6 +50,8 @@ namespace Relay.Sim.Tests.World
             var shot = world.Heroes[0].Def.R!.Shot!.Value;
             world.FireShot(world.Heroes[0], 11, shot).RememberHit(4);
             world.FireShot(world.Heroes[4], 12, shot).RememberHit(1);
+            world.FireFollowingShot(world.Heroes[0], 13, 4);
+            world.FireFollowingShot(world.Heroes[4], 14, 1);
             return world;
         }
 
@@ -59,7 +61,8 @@ namespace Relay.Sim.Tests.World
         public static HeroDef JinwooWithAbilities() => new HeroDef(1200, 5500, 500, new BasicAttackDef(100, 2000, 30, 6, 0),
             q: new AbilityDef(210, controlTick: 57,
                 strikes: new StrikeDef(firstTick: 5, count: 4, everyTicks: 9, damage: 55, rangeMm: 2_800, halfAngleDegrees: 40),
-                finisher: new StrikeDef(firstTick: 48, count: 1, everyTicks: 0, damage: 200, rangeMm: 3_200, halfAngleDegrees: 40)),
+                finisher: new StrikeDef(firstTick: 48, count: 1, everyTicks: 0, damage: 200, rangeMm: 3_200, halfAngleDegrees: 40),
+                walkingBp: 10_000),
             w: new AbilityDef(300, controlTick: 0,
                 guard: new GuardDef(windowTicks: 6, halfAngleDegrees: 60, damagePerStep: 75, bonusBpPerStep: 1_000, maxBonusBp: 4_000, buffTicks: 210)),
             e: new AbilityDef(240, controlTick: 7, charges: 2, ticksBetweenCasts: 9, dash: new DashDef(firstTick: 0, ticks: 7, distanceMm: 4_500)),

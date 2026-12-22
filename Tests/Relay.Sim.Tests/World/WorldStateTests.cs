@@ -98,6 +98,7 @@ namespace Relay.Sim.Tests.World
                 Assert.Contains("WorldState.Heroes[0].Statuses[1].AmountBp", tried);
                 Assert.Contains("WorldState.Projectiles[1].Shot.WidthMm", tried);
                 Assert.Contains("WorldState.Projectiles[1].HitIds[0]", tried);
+                Assert.Contains("WorldState.FollowingShots[1].Place.Y", tried);
             }
         }
 
@@ -117,6 +118,8 @@ namespace Relay.Sim.Tests.World
             var shot = world.FireShot(hero, 1, hero.Def.R!.Shot!.Value);
             Assert.True(seen.Add(TestWorlds.Checksum(world)));
             shot.RememberHit(4);
+            Assert.True(seen.Add(TestWorlds.Checksum(world)));
+            world.FireFollowingShot(hero, 1, 4);
             Assert.True(seen.Add(TestWorlds.Checksum(world)));
         }
 
@@ -179,8 +182,13 @@ namespace Relay.Sim.Tests.World
             hero.Statuses = new[] { new Status(StatusKind.Slow, 4, 2_500, 9) };
             hero.Guard = new GuardWindow(6, hero.Facing);
             Assert.True(hero.CanWalk);
-            hero.Cast = new ActiveCast(1, AbilitySlot.Q, 0, hero.Facing);
-            Assert.False(hero.CanWalk);
+            hero.Cast = new ActiveCast(1, AbilitySlot.Q, 0, hero.Facing); // ruling R33
+            Assert.True(hero.CanWalk);
+            foreach (var slot in new[] { AbilitySlot.E, AbilitySlot.R })
+            {
+                hero.Cast = new ActiveCast(1, slot, 0, hero.Facing);
+                Assert.False(hero.CanWalk);
+            }
             hero.Cast = null;
             foreach (var kind in new[] { StatusKind.Root, StatusKind.Stun })
             {
@@ -237,6 +245,7 @@ namespace Relay.Sim.Tests.World
             clone.Projectiles[0].RememberHit(5);
             clone.Projectiles[1].HitIds[0] = 6;
             clone.RemoveProjectile(clone.Projectiles[0].Id);
+            clone.RemoveFollowingShot(clone.FollowingShots[0].Id);
             Assert.Equal(before, TestWorlds.Checksum(world));
             Assert.NotEqual(before, TestWorlds.Checksum(clone));
         }

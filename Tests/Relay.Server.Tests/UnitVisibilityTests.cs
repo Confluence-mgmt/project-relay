@@ -63,8 +63,9 @@ namespace Relay.Server.Tests
                     },
                 };
                 var rig = ScriptedUnits.Rig(units);
-                // Blue stands where the wave comes, red far off.
+                // Blue stands where the wave comes, red is far off.
                 for (int seat = 0; seat < 3; seat++) rig.Host.World.Heroes[seat].Position = new Vec2(-52_000 + 1_500 * seat, 26_000);
+                rig.Host.World.Heroes[4].Position = new Vec2(41_500, 0); // next to the camp it robs
                 var clients = Enumerable.Range(0, 6).Select(seat => rig.Seated(seat, acknowledges: seat != 1)).ToList();
                 Step(rig, 60);
                 // A hacked game tries every number: those of hidden minions and camps, and of nobody.

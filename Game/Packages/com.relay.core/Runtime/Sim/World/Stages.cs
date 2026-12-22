@@ -271,7 +271,7 @@ namespace Relay.Sim
         void RunFountains(WorldState world, TickData tick);
 
         /// <summary>
-        /// Pays for everyone in <see cref="TickData.Deaths"/>, notes when dead heroes return, and only then changes ranks, which count from
+        /// Pays for everyone in <see cref="TickData.Deaths"/> and for the pieces that the Damage events broke out of gates, notes when dead heroes return, and only then changes ranks, which count from
         /// the next tick (SPEC section 38).
         /// <para>May change: Rank and Hp of heroes, ImmuneEndTick, EconomyMemory, <see cref="TickData.Announcements"/>.</para>
         /// </summary>

@@ -3,22 +3,26 @@ using System;
 namespace Relay.Sim
 {
     /// <summary>
-    /// What earned gold makes of a hero (SPEC section 08). Ranks change at the end of a tick, and their bonuses
+    /// What earned gold makes of a hero (SPEC section 08, numbers in ruling R81). Ranks change at the end of a tick, and their bonuses
     /// count from the next one (section 38).
     /// </summary>
     public static class RankRules
     {
         public const int MaxRank = 6;
 
-        private const int GoldPerRank = 400;
-        private const int HpPerRank = 25;
-        private const int DamageBpPerRank = 200;
+        private const int HpPerRank = 40;
+        private const int DamageBpPerRank = 300;
+
+        /// <summary>Each rank costs 100 more than the one before: 250, 350, 450, 550, 650, 750. These are the sums.</summary>
+        private static readonly int[] GoldForRank = { 0, 250, 600, 1_050, 1_600, 2_250, 3_000 };
 
         /// <param name="earnedGold">Everything earned in this match.</param>
         public static int RankOf(int earnedGold)
         {
             if (earnedGold < 0) throw new ArgumentOutOfRangeException(nameof(earnedGold));
-            return Math.Min(MaxRank, earnedGold / GoldPerRank);
+            int rank = MaxRank;
+            while (earnedGold < GoldForRank[rank]) rank--;
+            return rank;
         }
 
         /// <summary>What the rank adds to max HP, for a dead hero too.</summary>

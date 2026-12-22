@@ -103,7 +103,7 @@ namespace Relay.Sim.Tests.Lanes
             int first = match.Events.First(e => e.SourceId == TestField.RedUpperGate).Tick, hp = match.World.Structures[4].State.Hp;
             _output.WriteLine($"The wave lived {match.World.Tick - first} ticks in its reach. The gate has {hp} left.");
             Assert.Empty(match.World.Minions);
-            Assert.InRange(hp, 1_500, 2_800);
+            Assert.InRange(hp, 900, 2_200);
         }
 
         [Fact]

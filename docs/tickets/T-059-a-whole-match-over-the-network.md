@@ -12,7 +12,7 @@
 
 **Stays out of:** Rules of the match, prediction (T-030), Unity
 
-**Blocked by:** T-051, T-052, T-053, T-054, T-056
+**Blocked by:** T-051, T-052, T-053, T-054, T-056, T-030
 
 **Good to know:** `docs/UNITS.md`, last part, is the list. The duel must keep working as it is: a match without a field stays without units. `TeamView.cs` uses its own viewer list today and must use `TeamSight.Sees`, or gates and minions give their team no sight. From the builders: camp timers only per team from `TimerFor(team)`, never spawn or return ticks; every camp announcement goes through the filter or it gives away steals; `Place` of a camp that is away means nothing; passive gold is never an event; own gold and return tick only to the owner, unless you find that good MOBAs show more; a hero's return is a jump, not a glide. An 80 minion fight is the worst case for size.
 

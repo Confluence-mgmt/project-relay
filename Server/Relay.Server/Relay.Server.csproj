@@ -8,4 +8,5 @@
     <ProjectReference Include="../../Core/Relay.Protocol/Relay.Protocol.csproj" />
     <ProjectReference Include="../../Core/Relay.DevNet/Relay.DevNet.csproj" Condition="'$(Configuration)' != 'Release'" />
   </ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="Relay.Server.Tests" /></ItemGroup>
 </Project>

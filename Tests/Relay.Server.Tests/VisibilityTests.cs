@@ -176,7 +176,12 @@ namespace Relay.Server.Tests
                     }
                 };
             }
-            while (world.Tick < ticks) rig.Run(1000);
+            while (world.Tick < ticks)
+            {
+                // A match that has ended would never get there.
+                Assert.True(rig.Host.State == HostState.Playing, string.Join("\n", rig.Log));
+                rig.Run(1000);
+            }
             foreach (var client in clients) client.EachUpdate = null;
             rig.Run(100);
 

@@ -20,10 +20,9 @@ namespace Relay.Sim
             {
                 ref Camp camp = ref world.Camps[i];
                 CampState before = camp.State;
-                // While it is away its place is where it died. What a team looks at then is its home.
+                // While it is away its place is where it died, and nobody looks there.
                 Vec2 place = before.IsHere ? camp.Place : before.Home;
-                var turn = before.Act(world.Tick, place, _workHeroes,
-                    TeamSight.Sees(world, tick.Sight, Team.Blue, place), TeamSight.Sees(world, tick.Sight, Team.Red, place));
+                var turn = before.Act(world.Tick, place, _workHeroes, SightOf(world, tick, Team.Blue, place, before.Home), SightOf(world, tick, Team.Red, place, before.Home));
                 camp.State = turn.Next;
                 for (int e = 0; e < turn.Events.Count; e++) Do(world, tick, ref camp, turn.Events[e], tick.Field!.Camps[i].Facing, before.Slam.HasValue);
 
@@ -31,6 +30,12 @@ namespace Relay.Sim
                 else if (!turn.Next.Slam.HasValue && world.FindHero(turn.Next.TargetId) is HeroState target
                     && Direction.TryFrom(target.Position - camp.Place, out Direction facing)) camp.Facing = facing;
             }
+        }
+
+        private static CampSight SightOf(WorldState world, TickData tick, Team team, Vec2 place, Vec2 home)
+        {
+            bool seesHome = TeamSight.Sees(world, tick.Sight, team, home);
+            return new CampSight(place == home ? seesHome : TeamSight.Sees(world, tick.Sight, team, place), seesHome);
         }
 
         /// <summary>Turns what the rules say into events, hits and shots.</summary>

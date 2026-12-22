@@ -291,15 +291,18 @@ namespace Relay.Sim
     {
         /// <summary>
         /// Runs before movement, for living heroes in seat order. In this order:
-        /// an Attack order whose target is dead, missing, an ally or a camp on its way home becomes None, with no goal.
-        /// A windup whose hero no longer has an Attack order on that same target is cancelled: no hit, no timer.
+        /// an Attack order whose target is seen dead, leaving or going home becomes None, with no goal. One whose target the team does not see
+        /// any more becomes a Move to where it was last seen, and an Attack again when it is seen before the hero is there (ruling R63).
+        /// A windup on anyone else than the target, or the one that was just lost, is cancelled: no hit, no timer. So it goes on
+        /// without its Attack order when the target only got out of sight (ruling R64).
         /// With an Attack order and no windup: out of range sets MoveGoal to the target's position. In range clears it,
         /// and starts a windup if Tick has reached AttackReadyTick and no BufferedCast waits (ruling R20): that cast comes first,
         /// and a windup would get it refused. While a windup runs, MoveGoal is null.
         /// During a Cast that lets the hero walk no windup starts, and the rest of the above goes on: it follows its target (ruling R33).
         /// A hero that is stunned or held by its Cast is left out of all of the above and keeps its order and goal.
         /// Only a windup it still has is cancelled.
-        /// <para>May change: Windup, MoveGoal, Facing (toward the target when starting), Order and OrderTargetId (target gone),
+        /// <para>May change: Windup, MoveGoal, Facing (toward the target when starting), Order, OrderTargetId, LostTargetId
+        /// and TargetSeenAt (target gone, lost or seen again),
         /// cast ids, <see cref="TickData.Events"/> (AttackStarted, AttackCancelled). MoveGoal of a Move order is not touched.</para>
         /// </summary>
         void UpdateAttacks(WorldState world, TickData tick);
@@ -308,7 +311,8 @@ namespace Relay.Sim
         /// Runs after movement. A windup of a living hero that started WindupTicks ago is released: Windup becomes null and
         /// AttackReadyTick becomes start plus period. A ranged basic then sends its shot, wherever the target is by now.
         /// A blow adds a hit within range plus grace, otherwise a Miss event. The hit carries AttackerBp and ToSource.
-        /// <para>May change: Windup, AttackReadyTick, FollowingShots (new ones), <see cref="TickData.Hits"/>, <see cref="TickData.Events"/> (Miss).</para>
+        /// Before that it looks once more who is still seen, because everyone has moved.
+        /// <para>May change: Windup, AttackReadyTick, Order, OrderTargetId, LostTargetId, TargetSeenAt, MoveGoal, FollowingShots (new ones), <see cref="TickData.Hits"/>, <see cref="TickData.Events"/> (Miss).</para>
         /// </summary>
         void ReleaseAttacks(WorldState world, TickData tick);
 

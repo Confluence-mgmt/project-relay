@@ -50,8 +50,9 @@ from source. Do that only after Michael's step 1, or from a checkout that leaves
    for the main app [8, 11]. **Start early:** a third party checks the tax details. That can take up to 30 days and may need more
    documents, and the details cannot be changed meanwhile [11].
    - **Playtest. S** Free, a child app of the main game, with a simplified store page and build review. With Steam keys, the route
-     section 40 prefers, the store page need not be public [9]. Valve gives no review time for a Playtest.
-   - **Full game release only. S** 21 days after the fee, two weeks of a public "coming soon" page, and 1 to 5 days for review [11].
+     section 40 prefers, the store page need not be public [9]. Valve gives no review time
+     for a Playtest. Its general figure for store page and build reviews is 1 to 5 days [11].
+   - **Full game release only. S** 21 days after the fee, and two weeks of a public "coming soon" page [11].
 
 ## What would change it
 

@@ -27,12 +27,15 @@ namespace Relay.Sim
 
         public void Start(WorldState world, TickData tick)
         {
-            foreach (var stamped in tick.Commands)
+            for (int i = 0; i < tick.Commands.Count; i++)
             {
-                var command = stamped.Command;
+                Command command = tick.Commands[i].Command;
                 HeroState hero = world.Heroes[command.Seat];
                 if (!hero.IsAlive) continue;
-                if (command.Verb == Verb.Recall) TryStart(world, tick, hero, command.Sequence);
+                if (command.Verb == Verb.Recall)
+                {
+                    if (!IsReplaced(tick.Commands, i)) TryStart(world, tick, hero, command.Sequence);
+                }
                 // A cast may be refused, and then nothing has happened. Every other order has been obeyed by now.
                 else if (!AbilitySlots.Of(command.Verb).HasValue) Stop(world, tick, hero);
             }
@@ -40,6 +43,17 @@ namespace Relay.Sim
             // Also one that was kept for later and starts only now.
             foreach (var hero in world.Heroes)
                 if (hero.RecallStartTick.HasValue && HasCast(tick, hero)) Stop(world, tick, hero);
+        }
+
+        /// <summary>The last order of a tick wins. The hero is already obeying a later one, so this recall never begins.</summary>
+        private static bool IsReplaced(List<StampedCommand> commands, int index)
+        {
+            for (int i = index + 1; i < commands.Count; i++)
+            {
+                Command later = commands[i].Command;
+                if (later.Seat == commands[index].Command.Seat && later.Verb != Verb.Recall && !AbilitySlots.Of(later.Verb).HasValue) return true;
+            }
+            return false;
         }
 
         private static void TryStart(WorldState world, TickData tick, HeroState hero, int sequence)

@@ -97,7 +97,7 @@ namespace Relay.Sim
                 hero.Cast = null;
                 AddEvent(world, tick, SimEventKind.CastCancelled, hero, cast.CastId, cast.Slot);
             }
-            else if (hero.Has(StatusKind.Root))
+            else if (hero.Has(StatusKind.Root) && ability.Dash?.MovesOn(castTick) == true) // ruling R21
             {
                 hero.Cast = new ActiveCast(cast.CastId, cast.Slot, cast.StartTick, cast.Aim, dashStopped: true);
             }
@@ -108,6 +108,8 @@ namespace Relay.Sim
         {
             AbilityDef? ability = hero.Def.Ability(order.Slot);
             if (ability == null) return Refuse(tick, hero, order, CastRefusalReason.NoAbility);
+            // Being locked is no recovery, so it is never kept, whatever else the hero is doing.
+            if (world.Tick < ability.UnlockTick) return Refuse(tick, hero, order, CastRefusalReason.NotReady);
             if (hero.Has(StatusKind.Stun) || (order.Slot == AbilitySlot.E && hero.Has(StatusKind.Root)))
                 return Refuse(tick, hero, order, CastRefusalReason.Disabled);
 

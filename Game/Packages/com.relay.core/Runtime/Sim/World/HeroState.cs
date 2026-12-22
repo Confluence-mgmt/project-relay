@@ -19,7 +19,10 @@ namespace Relay.Sim
             Facing = Crossroads.StartFacingOf(seat);
             Abilities = new AbilityState[AbilitySlots.Count];
             for (int slot = 0; slot < Abilities.Length; slot++)
-                Abilities[slot] = new AbilityState(def.Ability((AbilitySlot)slot)?.Charges ?? 0, 0, 0);
+            {
+                AbilityDef? ability = def.Ability((AbilitySlot)slot);
+                Abilities[slot] = new AbilityState(ability?.Charges ?? 0, 0, ability?.UnlockTick ?? 0);
+            }
         }
 
         public int EntityId { get; }
@@ -71,7 +74,10 @@ namespace Relay.Sim
         /// <summary>The cast that locks this hero, null when there is none. Never set together with <see cref="Windup"/>.</summary>
         public ActiveCast? Cast { get; set; }
 
-        /// <summary>The one order that waits for <see cref="Cast"/> to end, null when there is none.</summary>
+        /// <summary>
+        /// The one cast that waits until it can start, null when there is none. It can still wait when <see cref="Cast"/> is over
+        /// (ruling R20). Meanwhile no new <see cref="Windup"/> starts.
+        /// </summary>
         public BufferedCast? BufferedCast { get; set; }
 
         /// <summary>The one that ends first comes first, so that is the order in which they break. Equal ends: the older one first.</summary>

@@ -21,6 +21,7 @@ namespace Relay.Sim
                 Command command = stamped.Command;
                 HeroState hero = world.Heroes[command.Seat];
                 if (!hero.IsAlive) continue;
+                if (AbilitySlots.Of(command.Verb).HasValue) continue; // StartCasts takes these, and the hero then goes on with its order
 
                 // MoveRemainder stays. Dropping it would slow down a player who clicks every tick.
                 hero.OrderTargetId = EntityIds.None;
@@ -63,7 +64,7 @@ namespace Relay.Sim
             {
                 starts[i] = living[i].Position;
                 radii[i] = living[i].Def.RadiusMm;
-                if (living[i].MoveGoal is Vec2 goal) Walk(living[i], Separation.OntoMap(goal));
+                if (living[i].CanWalk && living[i].MoveGoal is Vec2 goal) Walk(living[i], Separation.OntoMap(goal));
                 places[i] = living[i].Position;
             }
 
@@ -83,7 +84,7 @@ namespace Relay.Sim
             for (int i = 0; i < living.Count; i++)
             {
                 HeroState hero = living[i];
-                if (!(hero.MoveGoal is Vec2 goal)) continue;
+                if (!hero.CanWalk || !(hero.MoveGoal is Vec2 goal)) continue;
                 goal = Separation.OntoMap(goal);
                 bool there = hero.Position == goal && hero.MoveRemainder == default;
                 if (!there && !IsBlockedAtTakenGoal(i, starts[i], goal, places, radii)) continue;
@@ -99,7 +100,7 @@ namespace Relay.Sim
             if (!Direction.TryFrom(way, out Direction direction)) return;
             if (hero.Position != goal) hero.Facing = direction; // a leftover of under a millimetre is nothing to turn for
 
-            int speed = hero.Def.SpeedMmPerSec;
+            int speed = HeroEffects.WalkingSpeed(hero);
             exact += way.LengthSquared <= (long)speed * speed ? way : direction.Offset(speed);
 
             // Nearest millimetre, ties away from zero (SPEC section 32).

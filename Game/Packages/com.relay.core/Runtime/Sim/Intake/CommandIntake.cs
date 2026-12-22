@@ -58,6 +58,10 @@ namespace Relay.Sim
                     return target.Team == world.Heroes[command.Seat].Team ? RejectReason.TargetIsAlly : (RejectReason?)null;
                 case Verb.Stop:
                 case Verb.Hold:
+                case Verb.CastQ:
+                case Verb.CastW:
+                case Verb.CastE:
+                case Verb.CastR:
                     return null;
                 default:
                     return RejectReason.UnknownVerb;

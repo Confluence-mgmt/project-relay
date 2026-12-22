@@ -8,7 +8,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
         [Fact]
         public void All()
         {
-            var lines = new[] { 10000, 8000, 7000, 6500, 6000, 5500, 5000, 4500, 4000, 3000, -1, 0 }.Select(Route)
+            var lines = new[] { 3900, 3800, 3700, 3600, 3500, 3400, 3300, 3200, 3100, 1 }.Select(Route)
                 .Concat(new[] { ("B", ""), ("Q", "Q"), ("QE", "QE"), ("QEW", "QEW"), ("QEW", "QE"), ("QE", "QEW"), ("Q", "QW"), ("QW", "Q") }.Select(x => Duel(x.Item1, x.Item2)));
             Assert.Fail(string.Join("\n", lines));
         }
@@ -34,7 +34,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
                         if (hero.OrderTargetId != camp) match.Attack(1, camp);
                         Vec2 aim = match.Of(camp).Place - hero.Position;
                         var q = hero.Abilities[0];
-                        if (bp != 0 && (q.Charges > 0 || q.NextChargeTick <= match.Tick) && !hero.Windup.HasValue && !hero.Cast.HasValue && aim.Length <= 2_800) match.Order(1, Verb.CastQ, x: aim.X, y: aim.Y);
+                        if (bp > 1 && (q.Charges > 0 || q.NextChargeTick <= match.Tick) && !hero.Windup.HasValue && !hero.Cast.HasValue && aim.Length <= 2_800) match.Order(1, Verb.CastQ, x: aim.X, y: aim.Y);
                     }
                     match.Step();
                 }

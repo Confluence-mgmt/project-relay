@@ -25,7 +25,7 @@ in `AGENTS.md`, always in away mode, because nobody is there to answer.
    the ticket goes to `QUESTIONS.md`.
 5. Merge when GitHub's check is green on the latest commit and the reviewer approves. Squash merge, in the
    roadmap's merge order. Update the next branch from main before its turn.
-6. After each merge: update the ticket index and `PROGRESS.md`, push to main, `scripts/loop-lock.sh renew <run-id>`.
+6. After each merge: update the ticket index and `PROGRESS.md`, run `scripts/check.sh`, and only if it passes push to main, then `scripts/loop-lock.sh renew <run-id>`.
    Exit 3 on renew means another run took over: push your branches and stop.
 
 ## Stop

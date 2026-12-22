@@ -18,8 +18,9 @@ def field(text, name):
 def overlap(a, b):
     """Two owned patterns clash when one can contain the other."""
     def base(p): return re.split(r"[*?\[]", p)[0]
-    # Unity writes a .meta file beside each source file. Owning those is not owning the source.
-    if a.endswith(".meta") != b.endswith(".meta"): return False
+    # Unity keeps .meta and .rsp files beside the source. Owning those is not owning the source.
+    for side in (".meta", ".rsp"):
+        if a.endswith(side) != b.endswith(side): return False
     if fnmatch.fnmatch(a, b) or fnmatch.fnmatch(b, a): return True
     if "*" in a and "*" in b: return base(a).startswith(base(b)) or base(b).startswith(base(a))
     return a == b

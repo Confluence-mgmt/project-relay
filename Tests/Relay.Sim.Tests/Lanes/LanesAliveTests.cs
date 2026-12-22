@@ -206,12 +206,13 @@ namespace Relay.Sim.Tests.Lanes
             Assert.Contains("LanesState.Waves", tried);
 
             var seen = new HashSet<ulong> { TestWorlds.Checksum(world) };
-            foreach (var path in new[] { new MinionPath { Side = 5 }, new MinionPath { Detour = 5 }, new MinionPath { DetourEndTick = 5 }, new MinionPath { WaitEndTick = 5 } })
+            foreach (var path in new[] { new MinionPath { Side = 5 }, new MinionPath { Detour = 5 }, new MinionPath { DetourEndTick = 5 }, new MinionPath { WaitEndTick = 5 },
+                new MinionPath { Anchor = new Vec2(5, 0) }, new MinionPath { Anchor = new Vec2(0, 5) }, new MinionPath { StalledTicks = 5 } })
             {
                 world.Minions[0].Path = path;
                 Assert.True(seen.Add(TestWorlds.Checksum(world)));
             }
-            Assert.Equal(4, typeof(MinionPath).GetProperties().Length); // a new one belongs in the list above
+            Assert.Equal(6, typeof(MinionPath).GetProperties().Length); // a new one belongs in the list above
 
             var idle = new IdleStages();
             var one = new LaneMatch();

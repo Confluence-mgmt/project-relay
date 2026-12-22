@@ -52,6 +52,20 @@ T-014 can merge as soon as Unity is installed.
 **Finish line:** two people on two PCs fight a full Jinwoo duel with every button, over a real network. A parry is
 readable. Results are recorded at 30, 80 and 140 ms delay (T04 to T10, T19, T23, X03).
 
+**Lanes**
+
+| Lane | Tickets | Parallel or serial | Why |
+|---|---|---|---|
+| Early starts | T-019, T-020, T-021 | Parallel, from day one | New files only, need nothing from late Phase 1 |
+| Map | T-022, then T-028 | Serial | The map needs navigation, walking needs the full loop |
+| Contracts | T-023 | Serial | Owns the shapes the ability tickets use |
+| Abilities | T-024, T-025, T-026 | Parallel | One part of a cast each |
+| Jinwoo | T-027 | Serial | Joins the ability parts into one hero |
+| Network | T-029, T-030 | Serial | Server side first, then the client |
+| Unity and art | Not cut yet | Serial, on the PC | Written once T-015 shows how the client really behaves |
+
+**Merge order:** T-019, T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-027, T-028, T-029, T-030.
+
 - First job: prove Steam Networking Sockets works from a plain .NET program on Linux. Decision 0001 depends on it.
 - Carried over from Phase 1: Hold must also attack enemies already in range (section 04). In Phase 1 it only stands still.
 - **Waits for people:** Michael approves the lane and character sample, then five new viewers (section 17).

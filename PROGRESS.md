@@ -1,5 +1,5 @@
-Mode: here
-Heartbeat: 2026-12-22T07:01Z | run-20261222T0634-chat | fixing T-014; reviewing T-006
+Mode: away
+Heartbeat: 2026-12-22T07:06Z | run-20261222T0634-chat | building T-019 T-020 T-021; reviewing T-006 T-018
 
 # Progress
 
@@ -7,8 +7,8 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 
 ## Now
 
-- Phase: 1, "Two players, one hit". Michael approved the roadmap and lanes on 22 December 2026.
-- In flight: T-018. In review: T-006, T-014 (then its first run on the PC)
+- Phases: 1, "Two players, one hit", and the early parts of 2, "Jinwoo duel". Every phase is approved.
+- In flight: T-019, T-020, T-021. In review: T-006, T-018. Parked: T-014, approved, waiting for its first run on the PC
 - Next up: T-010, as soon as T-006 is merged
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
@@ -16,7 +16,9 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Set up so far
 
 - Public repo, project skeleton, `scripts/check.sh`, GitHub check on pull requests, run lock.
-- The building blocks are going in. Nothing is playable yet. Zero of the spec's 44 acceptance cases have been run.
+- The building blocks are going in. Nothing is playable yet.
+
+Acceptance cases passed: 0 of the spec's 44.
 
 ## Merged
 
@@ -36,7 +38,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 
 | Ticket | State | Waiting on |
 |---|---|---|
-| T-014 | todo | Unity is installed. `C:\Project-Relay` is connected. Needs a first run in the editor |
+| T-014 | parked | Approved at 5ac1b78. Michael runs the command in `QUESTIONS.md`, then the generated files are committed |
 
 ## Numbers
 

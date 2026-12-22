@@ -31,6 +31,9 @@ namespace Relay.Tools.Matrix
         public bool IsSlowHidden;
 
         public bool IsDashing;
+
+        /// <summary>In the middle of a dash that goes through people (ruling R69). So standing in someone is right.</summary>
+        public bool IsInTheAir;
     }
 
     /// <summary>
@@ -71,10 +74,10 @@ namespace Relay.Tools.Matrix
         /// <summary>How far each came by its own dash. Null when it made none.</summary>
         public int?[] DashedMm { get; } = new int?[2];
 
-        /// <summary>How deep in the foe a dash wanted to end. The two were then pushed apart.</summary>
-        public int[] EndsInsideMm { get; } = new int[2];
+        /// <summary>How far its dash threw a foe who stood where it ended.</summary>
+        public int[] ThrownMm { get; } = new int[2];
 
-        /// <summary>How far a dash of the foe moved someone who stood still, and by no hit.</summary>
+        /// <summary>How far a dash of the foe moved someone who stood still, and by no hit. All of the way.</summary>
         public int[] ShovedMm { get; } = new int[2];
 
         /// <summary>How deep the two still stood in each other after a tick was over.</summary>
@@ -276,11 +279,14 @@ namespace Relay.Tools.Matrix
             {
                 AbilityDef ability = hero.Def.Ability(cast.Slot)!;
                 int castTick = tick - cast.StartTick;
-                free = Math.Max(free, cast.StartTick + ability.ControlTick);
+                // What a guard with a brace has blocked sets him free (ruling R72). StartCasts asks the same.
+                bool isFreed = cast.DashStopped && ability.Guard?.Brace != null && !ability.Dash.HasValue;
+                if (!isFreed) free = Math.Max(free, cast.StartTick + ability.ControlTick);
                 if (ability.WalkingBp == 0) walks = free;
                 frame.IsSlowHidden = ability.WalkingBp > 0 && ability.WalkingBp <= DamageFormula.FullBp - slowBp;
                 isCancelled = frame.StunEnd > next && castTick + 1 <= ability.LastEffectTick;
                 frame.IsDashing = !cast.DashStopped && ability.Dash?.MovesOn(castTick) == true;
+                frame.IsInTheAir = frame.IsDashing && ability.Dash is DashDef dash && !dash.StopsAtBodies && castTick < dash.FirstTick + dash.Ticks - 1;
             }
             if (hero.Windup is AttackWindup windup)
             {
@@ -308,15 +314,16 @@ namespace Relay.Tools.Matrix
                     if (castTick == dash.FirstTick) dashFrom[side] = before[side];
                     DashedMm[side] = (int)Vec2.Dot(frame.Place - dashFrom[side], cast.Aim.Offset(1000)) / 1000;
                     bool isLast = castTick == dash.FirstTick + dash.Ticks - 1;
-                    if (isLast && foe.Hp > 0) EndsInsideMm[side] = Math.Max(0, touching - (int)(before[side] + dash.StepOn(castTick, cast.Aim) - before[1 - side]).Length);
+                    bool wantsInside = (before[side] + dash.StepOn(castTick, cast.Aim) - before[1 - side]).LengthSquared < (long)touching * touching;
+                    if (isLast && wantsInside && foe.Hp > 0 && !foe.IsDashing && Stands(1 - side)) ThrownMm[side] = (int)(foe.Place - before[1 - side]).Length;
                 }
-                else if (foe.IsDashing && !_states[side].MoveGoal.HasValue && WalkOfThis(side) == Walk.Stands) ShovedMm[side] += (int)(frame.Place - before[side]).Length;
+                else if (foe.IsDashing && Stands(side)) ShovedMm[side] += (int)(frame.Place - before[side]).Length;
             }
-            if (Frames[0][tick].Hp > 0 && Frames[1][tick].Hp > 0)
+            if (Frames[0][tick].Hp > 0 && Frames[1][tick].Hp > 0 && !Frames[0][tick].IsInTheAir && !Frames[1][tick].IsInTheAir)
                 OverlapMm = Math.Max(OverlapMm, touching - (int)(Frames[0][tick].Place - Frames[1][tick].Place).Length);
         }
 
-        private Walk WalkOfThis(int side) => side == 0 ? Scene.Walk : Scene.OtherWalk;
+        private bool Stands(int side) => !_states[side].MoveGoal.HasValue && (side == 0 ? Scene.Walk : Scene.OtherWalk) == Walk.Stands;
 
         private bool IsQuiet(WorldState world, bool[] isBasicDone)
         {

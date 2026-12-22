@@ -52,7 +52,10 @@ namespace Relay.Sim
 
         public AbilitySlot Slot { get; }
 
-        /// <summary>The tick on which it was accepted. All ticks of the definition count from here.</summary>
+        /// <summary>
+        /// The tick on which it was accepted. All ticks of the definition count from here. After a charge has run into someone it is
+        /// earlier, as if the whole way had just been made: so the recovery begins with the contact (ruling R71).
+        /// </summary>
         public int StartTick { get; }
 
         /// <summary>Locked when the cast was accepted. Never the empty direction.</summary>
@@ -61,7 +64,17 @@ namespace Relay.Sim
         /// <summary>The same cast, but it moves the hero no further.</summary>
         internal ActiveCast WithoutDash() => new ActiveCast(CastId, Slot, StartTick, Aim, dashStopped: true);
 
-        /// <summary>True after a root, a push or a wall: no more dash steps in this cast. The rest of the cast goes on.</summary>
+        /// <summary>The same cast, but its dash has made its last step on this tick.</summary>
+        internal ActiveCast AtDashEnd(int now, DashDef dash) => new ActiveCast(CastId, Slot, now - dash.LastTick, Aim, dashStopped: true);
+
+        /// <summary>The same cast, but what its guard has just blocked sets its hero free.</summary>
+        internal ActiveCast AfterBlock() => new ActiveCast(CastId, Slot, StartTick, Aim, dashStopped: true);
+
+        /// <summary>
+        /// The cast holds its hero less than it could. With a dash: after a root, a push, a wall or a body there are no more dash steps, and
+        /// the rest of the cast goes on. With a <see cref="BraceDef"/> and no dash: the guard has blocked a hit, so the hero may
+        /// act, and that ends the cast (ruling R72).
+        /// </summary>
         public bool DashStopped { get; }
 
         internal void WriteTo(StateHasher hasher)
@@ -77,15 +90,16 @@ namespace Relay.Sim
 
     /// <summary>
     /// A cast that was ordered up to four ticks too early and waits for its first possible tick (SPEC section 04). That is the end
-    /// of the running cast, or for a second Phantom Step the end of the ticks between two (ruling R20).
+    /// of the running cast, of a stun or root (ruling R73), or for a second Phantom Step the end of the ticks between two (ruling R20).
     /// </summary>
     public readonly struct BufferedCast
     {
-        public BufferedCast(int sequence, AbilitySlot slot, Vec2 aim)
+        public BufferedCast(int sequence, AbilitySlot slot, Vec2 aim, int disabledUntil = 0)
         {
             Sequence = sequence;
             Slot = slot;
             Aim = aim;
+            DisabledUntil = disabledUntil;
         }
 
         /// <summary>Of the command it came from, so that a late refusal can name it.</summary>
@@ -96,12 +110,19 @@ namespace Relay.Sim
         /// <summary>As in the command: from the hero to the cursor, and it may be zero.</summary>
         public Vec2 Aim { get; }
 
+        /// <summary>
+        /// The end of the stun or root in which it was pressed, 0 without one. It waits for that one (ruling R73). A longer one that comes
+        /// later still clears it.
+        /// </summary>
+        public int DisabledUntil { get; }
+
         internal void WriteTo(StateHasher hasher)
         {
             hasher.Add(Sequence);
             hasher.Add((int)Slot);
             hasher.Add(Aim.X);
             hasher.Add(Aim.Y);
+            hasher.Add(DisabledUntil);
         }
     }
 }

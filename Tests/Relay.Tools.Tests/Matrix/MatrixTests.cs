@@ -80,8 +80,8 @@ namespace Relay.Tools.Tests.Matrix
             // Before the first one: the offset counts the other way, and tick 0 is always the first press.
             Assert.Equal(new[] { 3, 0 }, Exchange.Play(jinwoo, q, braum, sweep, new Scene(1_800), -3).PressTicks);
 
-            // Shoulder from 3 m meets him on its tick 4. The fist of that same tick still counts, and then the stun ends the flurry.
-            var stopped = Exchange.Play(jinwoo, q, braum, shoulder, new Scene(3_000), 10);
+            // Shoulder from 3 m meets him on its tick 7. The fist of that same tick still counts, and then the stun ends the flurry.
+            var stopped = Exchange.Play(jinwoo, q, braum, shoulder, new Scene(3_000), 7);
             Assert.True(stopped.WasStopped(0));
             Assert.Equal(new[] { (14, 0, 55), (14, 1, 100) }, Damages(stopped));
 
@@ -101,10 +101,10 @@ namespace Relay.Tools.Tests.Matrix
             Assert.DoesNotContain("braum Q", Of("braum", "Q").FoeThen);
             // Further away only the cross reaches, and it is still the fifth.
             Assert.Equal((5, 5), (Of("jinwoo", "Q").FirstTick, Of("jinwoo", "Q").LastTick));
-            // A stun of 15 ticks after a hit on tick 0 to 8, and control comes back on 14.
-            Assert.Equal((0, 8, 1, 9), (Of("braum", "E").FirstTick, Of("braum", "E").LastTick, Of("braum", "E").LeastAhead, Of("braum", "E").MostAhead));
-            // Perfect Counter never holds Jinwoo. Brace holds Braum for 30 ticks from its press, so for 24 to 29 more after a block.
-            Assert.Equal(new[] { ("jinwoo", (0, 0)), ("braum", (24, 29)) }, Of("jinwoo", "basic").Blocked.Select(b => (b.Hero, b.Ahead!.Value)));
+            // Shoulder moves on its ticks 3 to 11. The stun holds for 14 ticks after that of the hit, and Braum's recovery for 5 (ruling R71).
+            Assert.Equal((3, 11, 9, 9), (Of("braum", "E").FirstTick, Of("braum", "E").LastTick, Of("braum", "E").LeastAhead, Of("braum", "E").MostAhead));
+            // Perfect Counter never holds Jinwoo, and Brace no longer holds Braum once it has blocked (ruling R72).
+            Assert.Equal(new[] { ("jinwoo", (0, 0)), ("braum", (0, 0)) }, Of("jinwoo", "basic").Blocked.Select(b => (b.Hero, b.Ahead!.Value)));
         }
 
         // 2.
@@ -161,13 +161,25 @@ namespace Relay.Tools.Tests.Matrix
                     return (Hero("breeze", q: Strike(5, status: new HitStatus(StatusKind.Slow, 2_000, 3))), "Q", plain, "basic", null);
                 case FlagKind.StunLeadsNowhere:
                     return (Hero("tired", q: Strike(5, control: 24, status: new HitStatus(StatusKind.Stun, 0, 20))), "Q", plain, "basic", null);
-                case FlagKind.DashEndsInside:
+                case FlagKind.DashThrowsHim:
                 case FlagKind.ShovedWithoutAHit:
-                    return (dasher, "E", plain, "basic", null);
+                    // As it was before ruling R69: whoever dashes pushes the one in his way.
+                    return (dasher, "E", plain, "basic", PlantedStages.After((world, tick) =>
+                    {
+                        HeroState a = world.Heroes[0], b = world.Heroes[3];
+                        if (a.Cast.HasValue && (a.Position - b.Position).LengthSquared < 1_100L * 1_100) b.Position += new Vec2(300, 0);
+                    }));
                 case FlagKind.BlockCostsMore:
-                    return (Hero("quick", new BasicAttackDef(20, 2_000, 10, 3, 0), q: Strike(6)), "basic", Hero("statue", w: Guard(brace: new BraceDef(30, 9_000), control: 40)), "W", null);
+                    return (Hero("quick", new BasicAttackDef(20, 2_000, 10, 3, 0), q: Strike(6)), "basic", Hero("statue", w: Guard(control: 40)), "W", null);
                 case FlagKind.OrderEaten:
-                    return (stunner, "Q", Hero("guard", w: Guard()), "W", null);
+                    // As it was before ruling R73: any press in a stun is refused.
+                    return (stunner, "Q", Hero("guard", w: Guard()), "W", PlantedStages.After((world, tick) =>
+                    {
+                        HeroState b = world.Heroes[3];
+                        if (!b.BufferedCast.HasValue) return;
+                        b.BufferedCast = null;
+                        tick.CastRefusals.Add(new CastRefusal(b.Seat, 1, CastRefusalReason.Disabled));
+                    }));
                 default: throw new ArgumentOutOfRangeException(nameof(kind));
             }
         }
@@ -184,8 +196,8 @@ namespace Relay.Tools.Tests.Matrix
             Assert.Contains(pair.Flags, f => f.Kind == kind);
             Assert.NotEmpty(MatrixPage.Example(pair, kind));
 
-            // The real rules never do the first five, whatever the numbers are.
-            if (stages == null) Assert.DoesNotContain(pair.Flags, f => f.IsBroken);
+            // The real rules never do the first eight, whatever the numbers are.
+            if (stages == null) Assert.Equal("", string.Join(", ", pair.Flags.Where(f => f.IsBroken).Take(3)));
             else Assert.True(Flags.IsBroken(kind));
         }
 

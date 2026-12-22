@@ -24,3 +24,4 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R17 | 12 | Phantom Step gives control back after its 7 dash ticks. The standard 5-tick recovery would contradict the 9 ticks between casts | Default |
 | R18 | 05, 12 | Only the centre line of a shot stops at walls. Heroes are hit by its full width. Otherwise the 2.5 m dragon would catch on 5 m paths | Default |
 | R19 | 05 | A push happens in full on the tick of the hit. A root or push stops a dash, and the rest of the cast goes on | Default |
+| R20 | 04, 12 | For a second Phantom Step, the 9 ticks between casts count as recovery. An E pressed in the last four of them is kept and starts on tick 9. Otherwise a slightly early second dash would always be refused. While a cast is kept, no new basic starts, or a standing attack order would swallow it | Default |

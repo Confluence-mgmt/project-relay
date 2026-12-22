@@ -21,6 +21,6 @@
 2. Two heroes walk together, one attacks, HP drops by 100 per hit, and 12 hits kill Jinwoo. → `SimulationTests.Walk_attack_kill`
 3. 10,000 ticks of random commands from six seats, run twice from the same seed, give the same checksum every 30 ticks. → `SimulationTests.T19_same_inputs_same_checksums`
 4. The mirrored setup gives the mirrored result. → `SimulationTests.Mirror_match_is_fair`
-5. 10,000 ticks take under 5 seconds in the check, and the time is printed. → `SimulationTests.Runs_fast_enough`
+5. 10,000 ticks take under 5 seconds in the check, and the time is in the test's own output. → `SimulationTests.Runs_fast_enough`
 
 **Must-hold:** 2, 3

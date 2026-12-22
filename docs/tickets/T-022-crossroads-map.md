@@ -6,13 +6,15 @@
 
 **Machine:** cloud
 
-**Spec:** 06, 32 (direct paths from the fountain), 38 (world rules), RULINGS R10 and R11, test T01
+**Spec:** 06, 32 (direct paths from the fountain), 38 (world rules), RULINGS R10, R11 and R13, test T01
 
 **Owns:** `Game/Packages/com.relay.core/Runtime/Content/Map/**`, `Tests/Relay.Content.Tests/Map/**`, `Tools/Relay.Tools/MapPage/**`, `Tests/Relay.Tools.Tests/MapPage/**`
 
 **Stays out of:** Navigation (T-020), Movement
 
 **Blocked by:** T-020
+
+**Good to know:** draw the ground as it looks. `NavGrid` works out where a hero's body fits. A gap must be 1.25 m wide to be used. Centre the grid on x = 0. A map-sized grid takes 0.2 to 0.4 s to build, so prepare the versions with fallen gates ahead of a match, never inside a tick.
 
 **Done when:**
 1. The map is built from section 06's coordinates only, and the east half is the exact mirror of the west. → `MapTests.East_mirrors_west`

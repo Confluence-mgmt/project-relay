@@ -28,6 +28,7 @@ namespace Relay.Game
         private Camera picture;
         private LaunchOptions options;
         private MapShapes shapes;
+        private OwnHeroRules rules;
         private Palette palette;
         private DuelPainter painter;
         private MatchClient shown;
@@ -49,6 +50,7 @@ namespace Relay.Game
             picture = camera.GetComponent<Camera>();
             options = launch;
             shapes = new MapShapes();
+            rules = DuelRules.Of(options.IsPractice); // now, because it takes a moment
             palette = new Palette(plain);
             painter = new DuelPainter(palette);
             MapView.Build(transform, shapes, palette);
@@ -61,7 +63,7 @@ namespace Relay.Game
         public void Join(Func<IChannel> connect, int seat)
         {
             Session?.Dispose();
-            Session = new DuelSession(connect, options.MatchId, seat, shapes.IsOpen);
+            Session = new DuelSession(connect, options.MatchId, seat, shapes.IsOpen, rules);
         }
 
         private void Update()
@@ -102,7 +104,7 @@ namespace Relay.Game
             {
                 marks.Add((mark, Time.unscaledTime));
                 if (AbilitySlots.Of(mark.Verb) is AbilitySlot slot) hud.Pressed(slot);
-                if (mark.IsTaken) Session.Waiting.Order(mark.Verb, Session.Client.State.Newest.LastSequence, Time.realtimeSinceStartupAsDouble);
+                if (mark.IsTaken) Session.Waiting.Order(mark.Verb, Session.Client.State.Newest.LastSequence, Time.realtimeSinceStartupAsDouble, mark.At);
                 else if (Session.Client.State.Result == null) hud.Say(DuelText.NotTaken(Session.Client, mark));
             }
         }
@@ -112,6 +114,7 @@ namespace Relay.Game
         {
             ClientState state = Session.Client.State;
             SnapshotMessage newest = state.Newest;
+            Session.Casts.FollowOwn(Session.Client.HeroId, Session.Client.Own);
             while (state.TryTakeEvent(out var happened))
             {
                 Session.Casts.Hear(happened, newest);
@@ -141,6 +144,9 @@ namespace Relay.Game
 
             painter.DrawHeroes(poses, Session.Casts, Session.Clock.Now, Session.Client.HeroId);
             painter.DrawCasts(poses, Session.Casts, Session.Clock);
+            // Only when it can work at all. The answer takes it away.
+            if (Session.Waiting.Slot == AbilitySlot.W && Session.Own.Buttons.Count > 0 && Session.Own.Buttons[(int)AbilitySlot.W].IsReady)
+                painter.DrawAskedGuard(own, Session.Waiting.Cursor);
             marks.RemoveAll(m => Time.unscaledTime - m.At > DuelPainter.MarkSeconds);
             foreach (var (mark, at) in marks) painter.DrawMark(mark, Time.unscaledTime - at, poses);
         }

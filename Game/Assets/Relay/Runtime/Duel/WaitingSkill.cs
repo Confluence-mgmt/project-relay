@@ -19,14 +19,19 @@ namespace Relay.Game
         /// <summary>Null when none waits.</summary>
         public AbilitySlot? Slot { get; private set; }
 
+        /// <summary>Where the cursor was.</summary>
+        public MapPoint Cursor { get; private set; }
+
         /// <summary>The player gave an order, and it goes to the server.</summary>
         /// <param name="verb">Which.</param>
         /// <param name="lastSequence"><see cref="SnapshotMessage.LastSequence"/> of the newest snapshot.</param>
         /// <param name="seconds">Now, from any starting point.</param>
-        public void Order(Verb verb, int lastSequence, double seconds)
+        /// <param name="cursor">For a skill.</param>
+        public void Order(Verb verb, int lastSequence, double seconds, MapPoint cursor = default)
         {
             if (verb == Verb.Move || verb == Verb.AttackTarget) return;
             Slot = AbilitySlots.Of(verb);
+            Cursor = cursor;
             readBefore = lastSequence;
             pressedAt = seconds;
         }

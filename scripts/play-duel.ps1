@@ -208,7 +208,7 @@ function Start-Program([string]$Exe, [string[]]$Arguments, [switch]$Tied) {
 }
 
 function Start-Window([int]$Seat, [string]$Name, [string]$Place, [int]$Width, [int]$Height) {
-    return Start-Program $Game @('-relay-seat', "$Seat", '-relay-port', "$Port", '-relay-place', $Place,
+    return Start-Program $Game @('-relay-seat', "$Seat", '-relay-port', "$Port", '-relay-place', $Place, '-relay-kit', $kit,
         '-screen-fullscreen', '0', '-screen-width', "$Width", '-screen-height', "$Height",
         '-logFile', (Join-Path $Artifacts "duel-$Name.log"))
 }
@@ -284,6 +284,7 @@ try {
         Write-Host 'play-duel: BUILT'
     }
     else {
+        # For the server and for the windows: both get this one, so they cannot play by different rules.
         $kit = 'practice'
         if ($RealKit) { $kit = 'real' }
         $replay = Join-Path $Artifacts 'duel-play.replay'

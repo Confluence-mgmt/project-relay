@@ -68,6 +68,9 @@ namespace Relay.Game
             Fill(top, new Color(0f, 0f, 0f, 0.55f));
             Write(top, $"You are {DuelText.NameOf(own)}   |   {DuelText.Status(session)}", 20, Color.white);
 
+            if (DuelText.Corrections(session) is string corrections)
+                Write(new Rect(top.x, top.yMax + 2 * scale, top.width, 20 * scale), corrections, 14, Palette.Pale);
+
             DrawButtons(area, session, bars);
             if (Time.unscaledTime < messageUntil)
             {
@@ -121,7 +124,7 @@ namespace Relay.Game
                 var box = new Rect(left + i * (size + gap), y, size, tall);
                 float cast = 1f - Mathf.Clamp01((Time.unscaledTime - castAt[i]) / FlashSeconds);
                 float press = 1f - Mathf.Clamp01((Time.unscaledTime - pressedAt[i]) / FlashSeconds);
-                if (i < session.Own.Buttons.Count) DrawButton(box, session.Own.Buttons[i], session.Waiting.Slot == (AbilitySlot)i, press, cast);
+                if (i < session.Own.Buttons.Count) DrawButton(box, session.Own.Buttons[i], session.Next == (AbilitySlot)i, press, cast);
                 else Fill(box, new Color(0f, 0f, 0f, 0.65f));
             }
 

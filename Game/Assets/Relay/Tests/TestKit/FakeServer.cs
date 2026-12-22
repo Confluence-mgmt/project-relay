@@ -65,7 +65,7 @@ namespace Relay.Game.TestKit
         {
             HeroState hero = new WorldState(1, Enumerable.Repeat(JinwooKit.Practice, WorldState.SeatCount).ToArray()).Heroes[0];
             change?.Invoke(hero);
-            return OwnSnapshot.From(hero, 1, EntityIds.None);
+            return OwnSnapshot.From(hero, 1, hero.OrderTargetId);
         }
 
         /// <summary>All six, at their starts or where they are put. The ids go from 1 to 6, and 1 to 3 are blue.</summary>

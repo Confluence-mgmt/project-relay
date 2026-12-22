@@ -62,6 +62,15 @@ namespace Relay.Game
             }
         }
 
+        /// <summary>For us while we test: how well the own hero was guessed. Null when nothing is guessed.</summary>
+        public static string Corrections(DuelSession session)
+        {
+            OwnHero own = session.Client.Own;
+            if (own == null || !own.IsKnown) return null;
+            string last = session.LastCorrection is OwnCorrection c ? $", last {c.SizeMm} mm{(c.IsSnap ? " (snap)" : "")}" : "";
+            return $"own hero: {own.Corrections} corrected, {own.Snaps} snapped{last}";
+        }
+
         /// <summary>The two start at opposite ends of the map, out of each other's sight.</summary>
         public static string Welcome(Team own) =>
             $"Go! {NameOf(own == Team.Blue ? Team.Red : Team.Blue)} comes from the {(own == Team.Blue ? "right" : "left")}. Walk to the middle of the map.";

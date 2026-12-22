@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Relay.Client;
 using Relay.Protocol;
 using Relay.Sim;
 
@@ -24,6 +25,9 @@ namespace Relay.Game
 
         /// <summary>The first tick on which nothing of it is drawn any more.</summary>
         public int EndTick { get; internal set; }
+
+        /// <summary>True for a cast of the own hero that this client works out itself. Its ticks are those of <see cref="OwnHero.Tick"/>.</summary>
+        internal bool IsOwn { get; set; }
 
         /// <summary>True when the hero came into sight in the middle of it, so that nobody knows when it began.</summary>
         internal bool IsPart { get; set; }
@@ -113,7 +117,9 @@ namespace Relay.Game
 
     /// <summary>
     /// What is going on in the fight, for drawing only. It is made from the server's combat events. It never changes HP, and it
-    /// never says that something hit, was blocked or ended before the server did.
+    /// never says that something hit or was blocked before the server did.
+    /// <para>What the own hero does with its body, its windup, its walk through Q and its dash, starts at once
+    /// (<see cref="FollowOwn"/>), and the server's word for the same thing does not start it again.</para>
     /// </summary>
     public sealed class CastBook
     {
@@ -129,6 +135,9 @@ namespace Relay.Game
         private const float WallStepMetres = 0.1f;
         private const int FadeTicks = 5;
 
+        // The server may start the same thing a little earlier or later than was guessed. Two dashes are nine ticks apart at least.
+        private const int SameTicks = 8;
+
         private readonly Func<MapPoint, bool> isOpen;
         private readonly List<CastShow> casts = new List<CastShow>();
         private readonly List<ShotShow> shots = new List<ShotShow>();
@@ -138,6 +147,13 @@ namespace Relay.Game
         private readonly Dictionary<int, int> lastEnded = new Dictionary<int, int>(); // the newest attack or cast that is known to be over
         private readonly Dictionary<int, int> lastPunch = new Dictionary<int, int>();
         private readonly Dictionary<int, int> lastHit = new Dictionary<int, int>();
+
+        private int ownId, ownNumber;
+        private double ownNow;
+        private CastShow ownCast;
+        private int ownCastStart;
+        private bool isOwnCasting, isOwnWinding;
+        private WindupShow? ownWindup;
 
         /// <param name="isOpen">Whether a shot can fly over this place. Walls and forest stop the picture of the dragon.</param>
         public CastBook(Func<MapPoint, bool> isOpen) => this.isOpen = isOpen ?? throw new ArgumentNullException(nameof(isOpen));
@@ -153,6 +169,92 @@ namespace Relay.Game
         /// <summary>The tick on which this hero last lost HP. Far in the past if it never did.</summary>
         public int LastHit(int entityId) => lastHit.TryGetValue(entityId, out int tick) ? tick : -1000;
 
+        /// <summary>The time to draw a cast by: <paramref name="now"/>, or for what the own hero does the time it lives in.</summary>
+        public double TimeOf(CastShow cast, double now) => cast.IsOwn ? ownNow : now;
+
+        /// <summary>The same for the windups and blows of a hero.</summary>
+        public double TimeOf(int entityId, double now) => entityId == ownId ? ownNow : now;
+
+        /// <summary>
+        /// Takes the windup and the cast of the own hero from what this client worked out. Call it every frame, before the events.
+        /// A guard is instant and never in there: only the server shows that one.
+        /// </summary>
+        /// <param name="heroId">The own one.</param>
+        /// <param name="own">Null for a client without the rules. Then everything comes from the server's events.</param>
+        public void FollowOwn(int heroId, OwnHero own)
+        {
+            if (own == null || !own.IsKnown) return;
+            ownId = heroId;
+            ownNow = own.Tick;
+            FollowCast(own.Cast);
+            FollowWindup(own.Windup);
+        }
+
+        private void FollowCast(OwnCast? running)
+        {
+            if (running is OwnCast cast)
+            {
+                bool isSame = ownCast != null && ownCast.Slot == cast.Slot && Math.Abs(cast.StartTick - ownCastStart) <= SameTicks;
+                if (!isSame)
+                {
+                    DropUnfinishedCast(cast.StartTick);
+                    int shown = ShownTicks(cast.Slot) - (cast.Slot == AbilitySlot.E ? ServerClock.DelayTicks : 0);
+                    ownCast = new CastShow(--ownNumber, ownId, cast.Slot, cast.StartTick, cast.StartTick + shown) { IsOwn = true, IsFacingFinal = true };
+                    casts.Add(ownCast);
+                }
+                ownCastStart = cast.StartTick;
+                ownCast.Facing = Interpolation.Unit(cast.Aim);
+                isOwnCasting = true;
+            }
+            else
+            {
+                DropUnfinishedCast(ownNow);
+                isOwnCasting = false;
+            }
+
+            // His blows swing when the rules say so. Whether one hits anybody, only the server says.
+            if (ownCast == null || !(Kit.Ability(ownCast.Slot).Strikes is StrikeDef strikes)) return;
+            StrikeDef? last = Kit.Ability(ownCast.Slot).Finisher;
+            int swings = 0;
+            for (int tick = 0; tick <= ownNow - ownCast.StartTick && tick <= Kit.Ability(ownCast.Slot).LastEffectTick; tick++)
+            {
+                if (!strikes.LandsOn(tick) && last?.LandsOn(tick) != true) continue;
+                if (++swings <= ownCast.Releases) continue;
+                ownCast.Releases = swings;
+                ownCast.LastReleaseTick = lastPunch[ownId] = ownCast.StartTick + tick;
+            }
+        }
+
+        // Refused, or ended by a stun. One that is over by itself fades away.
+        private void DropUnfinishedCast(double at)
+        {
+            if (ownCast == null || !isOwnCasting || at >= ownCastStart + Kit.Ability(ownCast.Slot).ControlTick - 1) return;
+            casts.Remove(ownCast);
+            ownCast = null;
+        }
+
+        private void FollowWindup(OwnWindup? running)
+        {
+            windups.RemoveAll(w => w.SourceId == ownId);
+            if (running is OwnWindup next)
+            {
+                bool isSame = ownWindup is WindupShow old && Math.Abs(next.StartTick - old.StartTick) <= Kit.Basic.WindupTicks;
+                // The blow is out here, and the server is a tick or two later. It does not wind up twice.
+                if (isSame && !isOwnWinding) return;
+                if (!isSame) ownWindup = new WindupShow(--ownNumber, ownId, next.TargetId, next.StartTick, next.ReleaseTick);
+                isOwnWinding = true;
+                windups.Add(ownWindup.Value);
+                return;
+            }
+            if (!isOwnWinding) return;
+            isOwnWinding = false;
+            if (ownNow >= ownWindup.Value.ReleaseTick - 1) lastPunch[ownId] = ownWindup.Value.ReleaseTick;
+            else ownWindup = null; // cancelled
+        }
+
+        /// <summary>True for what <see cref="FollowOwn"/> already shows.</summary>
+        private bool IsFollowed(CombatEventMessage e) => ownId != 0 && e.SourceId == ownId && Kit.Ability((AbilitySlot)e.Amount).ControlTick > 0;
+
         /// <summary>Tell it every event once, in order.</summary>
         /// <param name="e">From <see cref="Relay.Client.ClientState.TryTakeEvent"/>.</param>
         /// <param name="newest">To know where a hero stands and faces. A hero that is not in it is not drawn casting.</param>
@@ -162,6 +264,7 @@ namespace Relay.Game
             switch (e.Kind)
             {
                 case SimEventKind.AttackStarted:
+                    if (e.SourceId == ownId) break;
                     windups.RemoveAll(w => w.SourceId == e.SourceId);
                     windups.Add(new WindupShow(e.CastId, e.SourceId, e.TargetId, e.Tick, e.Tick + Kit.Basic.WindupTicks));
                     break;
@@ -216,7 +319,7 @@ namespace Relay.Game
             foreach (var windup in windups)
                 if (windup.SourceId == e.TargetId) NoteEnd(windup.SourceId, windup.CastId);
             windups.RemoveAll(w => w.SourceId == e.TargetId);
-            casts.RemoveAll(c => c.SourceId == e.TargetId);
+            casts.RemoveAll(c => c.SourceId == e.TargetId && !c.IsOwn); // the own one ends with the snapshot that says so
             early.RemoveAll(c => c.SourceId == e.TargetId);
         }
 
@@ -231,7 +334,8 @@ namespace Relay.Game
                 // The server does not say how the cast of a hero ends that is out of sight. It is not there when he comes back.
                 casts.RemoveAll(c => newest.Tick > c.StartTick && !IsIn(newest, c.SourceId));
                 windups.RemoveAll(w => newest.Tick > w.StartTick && !IsIn(newest, w.SourceId));
-                foreach (var hero in newest.Heroes) SeeWindup(hero);
+                foreach (var hero in newest.Heroes)
+                    if (hero.EntityId != ownId) SeeWindup(hero);
             }
             foreach (var cast in casts)
             {
@@ -239,10 +343,10 @@ namespace Relay.Game
                 cast.Facing = Interpolation.Unit(hero.Facing);
                 cast.IsFacingFinal = newest.Tick > cast.StartTick;
             }
-            casts.RemoveAll(c => now >= c.EndTick);
+            casts.RemoveAll(c => TimeOf(c, now) >= c.EndTick);
             shots.RemoveAll(s => now >= s.EndTick);
             // The answer to a windup may be a little late. It is not drawn for ever if none comes.
-            windups.RemoveAll(w => now >= w.ReleaseTick + FadeTicks);
+            windups.RemoveAll(w => TimeOf(w.SourceId, now) >= w.ReleaseTick + FadeTicks);
             notes.RemoveAll(n => now >= n.Tick + NoteTicks);
         }
 
@@ -273,6 +377,7 @@ namespace Relay.Game
 
         private void ShowCast(CombatEventMessage e, SnapshotMessage newest)
         {
+            if (e.Kind == SimEventKind.CastStarted && IsFollowed(e)) return;
             if (e.Kind == SimEventKind.CastStarted) StartCast(e, newest);
             else Release(e, newest);
         }
@@ -305,7 +410,8 @@ namespace Relay.Game
         private void Release(CombatEventMessage e, SnapshotMessage newest)
         {
             if (!Interpolation.TryFind(newest, e.SourceId, out var hero)) return;
-            CastShow cast = casts.Find(c => c.CastId == e.CastId);
+            if (IsFollowed(e) && Kit.Ability((AbilitySlot)e.Amount).Strikes.HasValue) return;
+            CastShow cast = IsFollowed(e) ? casts.FindLast(c => c.IsOwn && c.Slot == (AbilitySlot)e.Amount) : casts.Find(c => c.CastId == e.CastId);
             if (cast == null && Kit.Ability((AbilitySlot)e.Amount).Strikes.HasValue)
             {
                 cast = new CastShow(e.CastId, e.SourceId, (AbilitySlot)e.Amount, e.Tick, e.Tick) { Facing = Interpolation.Unit(hero.Facing), IsPart = true };
@@ -335,7 +441,7 @@ namespace Relay.Game
 
         private void EndWindup(CombatEventMessage e)
         {
-            if (e.SourceId == EntityIds.None) return; // someone out of sight
+            if (e.SourceId == EntityIds.None || e.SourceId == ownId) return; // someone out of sight, or followed
             if (windups.RemoveAll(w => w.CastId == e.CastId) > 0) lastPunch[e.SourceId] = e.Tick;
             NoteEnd(e.SourceId, e.CastId);
         }

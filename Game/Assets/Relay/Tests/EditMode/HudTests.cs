@@ -17,7 +17,7 @@ namespace Relay.Game.Tests
         public void Hp_is_server_state()
         {
             var server = new FakeServer();
-            using var session = new DuelSession(() => server, FakeServer.MatchId, 0, _ => true);
+            using var session = new DuelSession(() => server, FakeServer.MatchId, 0, _ => true, null);
             var bars = new List<HeroBar>();
             server.GiveSeat(0);
             server.Show(10, FakeServer.Six());
@@ -59,7 +59,7 @@ namespace Relay.Game.Tests
         public void Cooldowns_are_server_state()
         {
             var server = new FakeServer();
-            using var session = new DuelSession(() => server, FakeServer.MatchId, 0, _ => true);
+            using var session = new DuelSession(() => server, FakeServer.MatchId, 0, _ => true, null);
             OwnPanel panel = session.Own;
             server.GiveSeat(0);
             server.Show(100, FakeServer.Six());

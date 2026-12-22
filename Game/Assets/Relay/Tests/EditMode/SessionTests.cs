@@ -21,7 +21,7 @@ namespace Relay.Game.Tests
             {
                 servers.Add(new FakeServer());
                 return servers.Last();
-            }, FakeServer.MatchId, 3, _ => true);
+            }, FakeServer.MatchId, 3, _ => true, null);
         }
 
         [Test]

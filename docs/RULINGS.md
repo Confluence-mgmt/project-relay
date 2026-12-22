@@ -56,7 +56,7 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R49 | 17, 18, 36 | Every character is judged inside the look of the map he will stand in, at game size and close up, never alone on a gray floor. He must match the richness of Z! MOBA. Stand-in bodies are never shown as progress on looks | Michael, 22 December |
 | R50 | 32 | Minions walk on their own road and in both bases, nowhere else. A push cannot move them out either | Default |
 | R51 | 32 | Hurting a hero calls his minions and gates for help even if that hit kills him. Those that died on that tick do not help | Default |
-| R52 | 32 | The two sides around a gate alternate minion by minion, and the next wave starts on the other side | Default |
+| R52 | 07, 32 | The front half of a wave takes the inner side of its gate, the back half the outer one, which is about 5 m longer. So melee minions stay in front. The odd one alternates from wave to wave. When a hero stands in the way on its side, a minion goes around the other one, unless both are blocked | Default |
 | R53 | 08, 10 | After a return, immunity ends after 2 s, or on the tick after he starts an attack or his middle is 3 m or more outside the fountain disc, whoever moved him. A guard or a dash is no attack | Default |
 | R54 | 08 | Who hurt a hero is forgotten when he dies, so an old fight never pays twice | Default |
 | R55 | 08, 10 | What is earned on the tick that ends the match still counts. After it nothing is paid | Default |

@@ -6,7 +6,7 @@ namespace Relay.Sim
     /// </summary>
     public sealed class LanesState
     {
-        /// <summary>How many waves have come. Every second one sends its first minion around the other side of a gate.</summary>
+        /// <summary>How many waves have come. In every second one the odd minion takes the other side of a gate (ruling R52).</summary>
         public int Waves { get; internal set; }
 
         internal LanesState Clone() => (LanesState)MemberwiseClone();

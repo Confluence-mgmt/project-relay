@@ -33,8 +33,10 @@ namespace Relay.Sim
             for (int i = 0; i < places.Count; i++)
             {
                 int id = world.SpawnMinion(places[i].Kind, team, lane, places[i].Place, Direction.From(road[1] - road[0]));
-                // Half of them on each side of a gate (SPEC section 32). A wave of five cannot be halved, so the next one starts on the other side.
-                world.Minions[world.Minions.Length - 1].Path = new MinionPath { Side = (i + world.LanesMemory.Waves) % 2 == 0 ? 1 : -1 };
+                // Half of them on each side of a gate (SPEC section 32). The inner way is 5 m shorter, so the front half takes that and the
+                // melee minions stay in front (ruling R52). A wave of five cannot be halved: the odd one changes from wave to wave.
+                bool isInner = i < (places.Count + world.LanesMemory.Waves % 2) / 2;
+                world.Minions[world.Minions.Length - 1].Path = new MinionPath { Side = isInner == (lane == SmithLane.Lower) ? 1 : -1 };
                 tick.Announce(world, MatchEventKind.Spawned, id, place: places[i].Place, team: team);
             }
         }

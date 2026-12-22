@@ -71,7 +71,7 @@ namespace Relay.Client.Tests
                 Assert.True(match.Client.Attack(target.Id));
                 match.Run(OneTickMs);
                 Assert.Equal((OrderKind.None, from), (match.Me.Order, match.Me.Position)); // the server knows nothing yet
-                Assert.Equal(new Vec2(Direction.Scale, 0), match.Own.Facing);
+                Assert.True(match.Own.Facing.X > Direction.Scale / 2, $"{match.Own.Facing}"); // the way to a gate ends beside its middle
                 if (!isNear) Assert.InRange(match.Own.Position.X, from.X + 1, from.X + 400);
                 Assert.True(match.RunUntil(() => match.Own.Windup.HasValue, isNear ? 5 : 1_500), match.About);
                 Assert.Null(match.Me.Windup);
@@ -85,7 +85,7 @@ namespace Relay.Client.Tests
                 Assert.True(match.World.TryFind(match.Me.OrderTargetId, out var hit) && hit.Hp < hit.MaxHp, "it was hit");
                 Assert.Equal(match.Me.Position, match.Own.Position);
                 Assert.Equal((0, 0), (match.Own.Snaps, match.Own.Faults));
-                Assert.All(match.Corrections, c => Assert.InRange(c.SizeMm, 0, 200)); // one tick of walking
+                Assert.All(match.Corrections, c => Assert.InRange(c.SizeMm, 0, 2 * 184)); // an order can be read a tick sooner or later than expected
             }
         }
 
@@ -177,7 +177,7 @@ namespace Relay.Client.Tests
             {
                 "gate" => unit.Id == RedGateId,
                 "camps" => unit.Kind == UnitKind.Camp,
-                _ => EntityIds.IsMinion(unit.Id) && Math.Abs(unit.Position.X) < 30_000,
+                _ => EntityIds.IsMinion(unit.Id) && Apart(unit.Position, OnRoad) < 20_000, // his own road, not the other side of the map
             };
         }
     }

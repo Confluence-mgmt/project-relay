@@ -25,3 +25,8 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R18 | 05, 12 | Only the centre line of a shot stops at walls. Heroes are hit by its full width. Otherwise the 2.5 m dragon would catch on 5 m paths | Default |
 | R19 | 05 | A push happens in full on the tick of the hit. A root or push stops a dash, and the rest of the cast goes on | Default |
 | R20 | 04, 12 | For a second Phantom Step, the 9 ticks between casts count as recovery. An E pressed in the last four of them is kept and starts on tick 9. Otherwise a slightly early second dash would always be refused. While a cast is kept, no new basic starts, or a standing attack order would swallow it | Default |
+| R21 | 05, 12 | A root stops a cast's own movement (E's dash, R's slide) only if the hero is rooted on a tick when that movement would happen. It then stops the rest of that movement. A root that has ended before the slide begins changes nothing, because a root too short to matter should not cancel a slide that starts later | Default |
+| R22 | 08 | Without a takedown nobody gets assist gold. If the environment kills a hero who was only slowed or stunned, nobody is paid | Default |
+| R23 | 08 | "Environment" means everything that is not an enemy hero: minions, structures, camps, the boss and the fountain. The takedown then goes to the last enemy hero who did damage within 8 s. If two did so on the same tick, the later one in hit order gets it | Default |
+| R24 | 07 | 15:00 is tick 27,000. Structures take no more damage from that tick on, also not from shots already flying. Ring time counts from the same tick, and a capture must be complete by tick 28,799 | Default |
+| R25 | 08 | The rank bonus does not count against gates or cores | Default |

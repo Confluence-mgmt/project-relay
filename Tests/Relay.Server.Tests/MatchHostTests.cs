@@ -16,27 +16,27 @@ namespace Relay.Server.Tests
             var players = Enumerable.Range(0, 5).Select(rig.Seat).ToList();
             Assert.Equal(new[] { true, true, true, true, true, false }, rig.Host.TakenSeats);
 
-            void Refused(Message join, RefuseReason reason)
+            void Refused(Message join, RefuseReason reason, JoinRefusal? told)
             {
                 rig.Log.Clear();
                 var client = rig.Connect(join);
                 rig.Run(300);
                 Assert.True(client.IsClosed, reason.ToString());
-                Assert.Empty(client.Received);
+                Assert.Equal(told, (client.Received.SingleOrDefault() as JoinRefusedMessage)?.Reason);
                 Assert.Contains(rig.Log, l => l.Contains(reason.ToString()));
             }
 
             var good = RawClient.JoinFor(5);
-            Refused(RawClient.JoinFor(2), RefuseReason.SeatTaken);
-            Refused(new JoinMessage(good.Build + 1, good.RulesHash, 7, good.Token), RefuseReason.WrongBuild);
-            Refused(new JoinMessage(good.Build, good.RulesHash ^ 1, 7, good.Token), RefuseReason.WrongRules);
-            Refused(RawClient.JoinFor(5, match: 8), RefuseReason.WrongMatch);
-            Refused(new JoinMessage(good.Build, good.RulesHash, 7, new byte[] { 6 }), RefuseReason.BadToken);
-            Refused(new JoinMessage(good.Build, good.RulesHash, 7, Array.Empty<byte>()), RefuseReason.BadToken);
-            Refused(new CommandMessage(7, new[] { new CommandIntent(1, 0, Verb.Stop, 0, 0, 0) }), RefuseReason.NotJoined);
+            Refused(RawClient.JoinFor(2), RefuseReason.SeatTaken, JoinRefusal.SeatTaken);
+            Refused(new JoinMessage(good.Build + 1, good.RulesHash, 7, good.Token), RefuseReason.WrongBuild, JoinRefusal.WrongVersion);
+            Refused(new JoinMessage(good.Build, good.RulesHash ^ 1, 7, good.Token), RefuseReason.WrongRules, JoinRefusal.WrongRules);
+            Refused(RawClient.JoinFor(5, match: 8), RefuseReason.WrongMatch, JoinRefusal.WrongMatch);
+            Refused(new JoinMessage(good.Build, good.RulesHash, 7, new byte[] { 6 }), RefuseReason.BadToken, JoinRefusal.BadToken);
+            Refused(new JoinMessage(good.Build, good.RulesHash, 7, Array.Empty<byte>()), RefuseReason.BadToken, JoinRefusal.BadToken);
+            Refused(new CommandMessage(7, new[] { new CommandIntent(1, 0, Verb.Stop, 0, 0, 0) }), RefuseReason.NotJoined, null);
 
             players.Add(rig.Seat(5));
-            Refused(RawClient.JoinFor(5), RefuseReason.MatchFull);
+            Refused(RawClient.JoinFor(5), RefuseReason.MatchFull, JoinRefusal.MatchFull);
             Assert.All(players, p => Assert.False(p.IsClosed));
 
             // 30 ticks and 15 snapshots in one second, for everybody.

@@ -35,14 +35,23 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-021 | What each team can see | parallel | cloud | none | merged |
 | T-022 | The Crossroads map | serial | cloud | T-020 | merged |
 | T-023 | World state for abilities | serial | cloud | T-010, T-011 | merged |
-| T-024 | Casting, cooldowns and the input buffer | parallel | cloud | T-023 | review |
-| T-025 | Shots that fly and hit | parallel | cloud | T-023 | in flight |
-| T-026 | Parries, shields and control | parallel | cloud | T-023 | review |
-| T-027 | Jinwoo's full kit | serial | cloud | T-024, T-025, T-026 | todo |
+| T-024 | Casting, cooldowns and the input buffer | parallel | cloud | T-023 | merged |
+| T-025 | Shots that fly and hit | parallel | cloud | T-023 | merged |
+| T-026 | Parries, shields and control | parallel | cloud | T-023 | merged |
+| T-027 | Jinwoo's full kit | serial | cloud | T-024, T-025, T-026 | review |
 | T-028 | Heroes walk the real map | serial | cloud | T-022, T-027, T-031 | todo |
-| T-029 | Send each player only what they may see | serial | cloud | T-012, T-021, T-028, T-032 | todo |
+| T-029 | Send each player only what they may see | serial | cloud | T-012, T-021, T-028, T-032, T-037 | todo |
 | T-030 | Your own hero answers at once | serial | cloud | T-029 | todo |
-| T-031 | The shortest real walk | parallel | cloud | T-020, T-022 | review |
-| T-032 | Tell the player why, and carry abilities | serial | cloud | T-008, T-012, T-023 | in flight |
+| T-031 | The shortest real walk | parallel | cloud | T-020, T-022 | in flight |
+| T-032 | Tell the player why, and carry abilities | serial | cloud | T-008, T-012, T-023 | merged |
 | T-033 | Small fixes to the replay page | parallel | cloud | T-013 | merged |
 | T-034 | A crashed match still saves a good replay | parallel | cloud | T-011 | in flight |
+| T-036 | One lost packet never eats a button press | parallel | cloud | T-032 | review |
+| T-037 | Abilities in a real match | serial | cloud | T-027, T-036 | todo |
+
+## Phase 3
+
+| Ticket | Title | Lane | Machine | Blocked by | State |
+|---|---|---|---|---|---|
+| T-035 | The match clock, gold and ranks as plain rules | parallel | cloud | none | merged |
+| T-038 | The Smith's clock, seals and claim as plain rules | parallel | cloud | none | in flight |

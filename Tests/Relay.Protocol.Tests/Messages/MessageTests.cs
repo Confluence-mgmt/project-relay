@@ -35,7 +35,11 @@ namespace Relay.Protocol.Tests.Messages
 
         private static FinishMessage Finish() => new FinishMessage(Match, MatchOutcome.RedWins, FinishReason.HeroDefeated, 900, 3);
 
-        private static Message[] One_of_each() => new Message[] { Join(), Commands(), Snapshot(), CombatEvent(), Finish() };
+        private static Message[] One_of_each() => new Message[]
+        {
+            Join(), Commands(), Snapshot(), CombatEvent(), Finish(),
+            new SeatMessage(4), new JoinRefusedMessage(JoinRefusal.SeatTaken), new OrderRefusedMessage(43, OrderRefusal.NotReady),
+        };
 
         private static MessageSender SenderOf(Message message) =>
             message is JoinMessage || message is CommandMessage ? MessageSender.Client : MessageSender.Server;
@@ -94,6 +98,15 @@ namespace Relay.Protocol.Tests.Messages
             }));
             AssertRoundTrip(new CombatEventMessage(0, 1, 1, 1, 6, SimEventKind.Miss, 0, SimEventFlags.None));
             AssertRoundTrip(new FinishMessage(Match, MatchOutcome.Void, FinishReason.ServerFault, 0, 1));
+            for (int seat = 0; seat < WorldState.SeatCount; seat++) AssertRoundTrip(new SeatMessage(seat));
+            foreach (var reason in Enum.GetValues<JoinRefusal>()) AssertRoundTrip(new JoinRefusedMessage(reason));
+            foreach (var reason in Enum.GetValues<OrderRefusal>()) AssertRoundTrip(new OrderRefusedMessage(int.MaxValue, reason));
+
+            // Every verb, the four casts with an aim that is a way and not a place.
+            foreach (var verb in Enum.GetValues<Verb>())
+                AssertRoundTrip(new CommandMessage(Match, new[] { new CommandIntent(1, 0, verb, 0, -CommandIntent.MaxAimXMm, CommandIntent.MaxAimYMm) }));
+            Assert.Equal(new AbilitySlot?[] { AbilitySlot.Q, AbilitySlot.W, AbilitySlot.E, AbilitySlot.R },
+                Enum.GetValues<Verb>().Where(v => v >= Verb.CastQ).Select(AbilitySlots.Of));
 
             // Straight from the simulation, which is where the server gets them.
             var world = new WorldState(7, Enumerable.Repeat(HeroDef.Jinwoo, 6).ToArray()) { Tick = 50 };
@@ -118,6 +131,19 @@ namespace Relay.Protocol.Tests.Messages
             var combat = CombatEventMessage.From(tick.Events[0]);
             AssertRoundTrip(combat);
             Assert.Equal("CombatEventMessage{Type=CombatEvent, Tick=50, Number=1, CastId=1, SourceId=5, TargetId=3, Kind=Damage, Amount=100, Flags=Lethal}", Dump(combat));
+
+            // Every kind of event, as the stages make them: for casts the slot and no target.
+            foreach (var kind in Enum.GetValues<SimEventKind>())
+            {
+                bool isCast = kind is SimEventKind.CastStarted or SimEventKind.CastReleased or SimEventKind.CastCancelled;
+                bool isPlain = kind is SimEventKind.AttackStarted or SimEventKind.AttackCancelled or SimEventKind.Miss;
+                int[] amounts = isCast ? new[] { 0, 1, 2, 3 } : isPlain ? new[] { 0 } : kind == SimEventKind.StatusApplied ? new[] { 1, 2, 3 } : new[] { 1, 1200 };
+                foreach (int amount in amounts)
+                {
+                    tick.AddEvent(world, kind, 9, 2, isCast ? EntityIds.None : 5, amount, kind == SimEventKind.Executed ? SimEventFlags.Lethal : SimEventFlags.None);
+                    AssertRoundTrip(CombatEventMessage.From(tick.Events[^1]));
+                }
+            }
         }
 
         [Fact]
@@ -125,7 +151,7 @@ namespace Relay.Protocol.Tests.Messages
         {
             byte[] expected =
             {
-                1, 2, 30, 0,                                    // version, Command, payload length
+                2, 2, 30, 0,                                    // version, Command, payload length
                 0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE, // match
                 1,                                              // one command
                 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0,          // sequence, client tick, Move, no target
@@ -168,13 +194,13 @@ namespace Relay.Protocol.Tests.Messages
                 var sender = SenderOf(message);
                 var other = sender == MessageSender.Client ? MessageSender.Server : MessageSender.Client;
 
-                foreach (byte version in new byte[] { 0, 2, 255 })
+                foreach (byte version in new byte[] { 0, 1, 3, 255 })
                 {
                     AssertRefused(MessageRefusal.WrongVersion, good.Select((b, i) => i == 0 ? version : b).ToArray(), sender);
                     // Another version may be laid out differently, so nothing after its first byte counts.
                     AssertRefused(MessageRefusal.WrongVersion, new[] { version }, sender);
                 }
-                foreach (byte type in new byte[] { 0, 6, 255 })
+                foreach (byte type in new byte[] { 0, 9, 255 })
                     AssertRefused(MessageRefusal.UnknownType, good.Select((b, i) => i == 1 ? type : b).ToArray(), sender);
                 AssertRefused(MessageRefusal.WrongSender, good, other);
 
@@ -195,7 +221,7 @@ namespace Relay.Protocol.Tests.Messages
                 Assert.Equal(MessageRefusal.BufferTooSmall, MessageCodec.Encode(message, new byte[good.Length - 1], out int none));
                 Assert.Equal(0, none);
             }
-            AssertRefused(MessageRefusal.BadLength, new byte[] { 1, 1, 0xFF, 0xFF }, MessageSender.Client);
+            AssertRefused(MessageRefusal.BadLength, new byte[] { 2, 1, 0xFF, 0xFF }, MessageSender.Client);
             var oversized = new byte[MessageCodec.MaxMessageBytes + 1];
             Encode(Join()).CopyTo(oversized, 0);
             AssertRefused(MessageRefusal.BadLength, oversized, MessageSender.Client);
@@ -214,13 +240,13 @@ namespace Relay.Protocol.Tests.Messages
             AssertPatchRefused(MessageRefusal.BadCount, Commands(), 8, 255);
             AssertPatchRefused(MessageRefusal.BadLength, Commands(), 8, 2);
             AssertNotSent(MessageRefusal.BadCount, new CommandMessage(Match, Array.Empty<CommandIntent>()));
-            AssertRefused(MessageRefusal.BadCount, new byte[] { 1, 2, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, MessageSender.Client);
+            AssertRefused(MessageRefusal.BadCount, new byte[] { 2, 2, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, MessageSender.Client);
             for (int first = 9; first < 9 + 3 * 21; first += 21)
             {
                 AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first, I32(0));
                 AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first, I32(-1));
                 AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first + 4, I32(-1));
-                foreach (byte verb in new byte[] { 0, 5, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Commands(), first + 8, verb);
+                foreach (byte verb in new byte[] { 0, 9, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Commands(), first + 8, verb);
                 foreach (int target in new[] { -1, 7, int.MinValue, int.MaxValue })
                     AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first + 9, I32(target));
                 foreach (int aim in new[] { CommandIntent.MaxAimXMm + 1, -CommandIntent.MaxAimXMm - 1, int.MinValue, int.MaxValue })
@@ -264,11 +290,40 @@ namespace Relay.Protocol.Tests.Messages
                 AssertPatchRefused(MessageRefusal.OutOfRange, CombatEvent(), 12, I32(id));
                 AssertPatchRefused(MessageRefusal.OutOfRange, CombatEvent(), 16, I32(id));
             }
-            foreach (byte kind in new byte[] { 0, 5, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, CombatEvent(), 20, kind);
+            foreach (byte kind in new byte[] { 0, 13, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, CombatEvent(), 20, kind);
             AssertPatchRefused(MessageRefusal.Contradiction, CombatEvent(), 20, (byte)SimEventKind.Miss);
             foreach (int amount in new[] { 0, -1 }) AssertPatchRefused(MessageRefusal.OutOfRange, CombatEvent(), 21, I32(amount));
             AssertPatchRefused(MessageRefusal.UnknownEnum, CombatEvent(), 25, 2);
             AssertNotSent(MessageRefusal.Contradiction, new CombatEventMessage(1, 1, 1, 1, 4, SimEventKind.AttackStarted, 0, SimEventFlags.Lethal));
+
+            // The kinds for abilities: a cast names one of four buttons and nobody else, the rest always have a target.
+            void NotSent(MessageRefusal reason, SimEventKind kind, int target, int amount, SimEventFlags flags = SimEventFlags.None) =>
+                AssertNotSent(reason, new CombatEventMessage(1, 1, 1, 1, target, kind, amount, flags));
+            foreach (var kind in new[] { SimEventKind.CastStarted, SimEventKind.CastReleased, SimEventKind.CastCancelled })
+            {
+                foreach (int slot in new[] { -1, 4, int.MaxValue }) NotSent(MessageRefusal.UnknownEnum, kind, 0, slot);
+                NotSent(MessageRefusal.Contradiction, kind, 4, 0);
+                NotSent(MessageRefusal.Contradiction, kind, 0, 0, SimEventFlags.Lethal);
+            }
+            foreach (var kind in new[] { SimEventKind.Blocked, SimEventKind.ShieldGained, SimEventKind.ShieldDamaged, SimEventKind.StatusApplied })
+            {
+                NotSent(MessageRefusal.OutOfRange, kind, 0, 1);
+                NotSent(MessageRefusal.Contradiction, kind, 4, 1, SimEventFlags.Lethal);
+            }
+            NotSent(MessageRefusal.OutOfRange, SimEventKind.Blocked, 4, -1);
+            foreach (var kind in new[] { SimEventKind.ShieldGained, SimEventKind.ShieldDamaged }) NotSent(MessageRefusal.OutOfRange, kind, 4, 0);
+            foreach (int status in new[] { 0, 4, -1 }) NotSent(MessageRefusal.UnknownEnum, SimEventKind.StatusApplied, 4, status);
+            NotSent(MessageRefusal.OutOfRange, SimEventKind.Executed, 0, 1, SimEventFlags.Lethal);
+            NotSent(MessageRefusal.OutOfRange, SimEventKind.Executed, 4, 0, SimEventFlags.Lethal);
+            NotSent(MessageRefusal.Contradiction, SimEventKind.Executed, 4, 1);
+
+            // Seat: one byte. Join refused: one byte. Order refused: sequence 0, reason 4.
+            foreach (byte seat in new byte[] { 6, 255 }) AssertPatchRefused(MessageRefusal.OutOfRange, new SeatMessage(0), 0, seat);
+            AssertNotSent(MessageRefusal.OutOfRange, new SeatMessage(-1));
+            AssertNotSent(MessageRefusal.OutOfRange, new SeatMessage(256));
+            foreach (byte reason in new byte[] { 0, 9, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, new JoinRefusedMessage(JoinRefusal.MatchOver), 0, reason);
+            foreach (byte reason in new byte[] { 0, 10, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, new OrderRefusedMessage(1, OrderRefusal.Busy), 4, reason);
+            foreach (int sequence in new[] { 0, -1 }) AssertPatchRefused(MessageRefusal.OutOfRange, new OrderRefusedMessage(1, OrderRefusal.Busy), 0, I32(sequence));
 
             // Finish: match 0, outcome 8, reason 9, tick 10, results version 14.
             foreach (byte value in new byte[] { 0, 5, 255 })
@@ -330,9 +385,65 @@ namespace Relay.Protocol.Tests.Messages
             Assert.Equal(HeaderBytes + 4 + 8 + 8 + 2 + 3, Encode(Join()).Length);
             Assert.Equal(HeaderBytes + 8 + 1 + 3 * (4 + 4 + 1 + 4 + 4 + 4), Encode(Commands()).Length);
 
+            // A cast says which button and which way. Not whether it worked, and not whom it hit.
+            var cast = new CommandMessage(Match, new[] { new CommandIntent(1, 0, Verb.CastR, 0, 3000, -4000) });
+            Assert.Equal(HeaderBytes + 8 + 1 + 21, Encode(cast).Length);
+            Assert.Equal(MessageRefusal.None, Decode(Encode(cast), MessageSender.Client, out _));
+
             // The server adds the seat it knows.
             var command = Commands().Commands[1].ToCommand(2);
             Assert.Equal("Command{Seat=2, Sequence=42, ClientTick=98, Verb=AttackTarget, TargetId=5, AimXMm=0, AimYMm=0}", Dump(command));
+        }
+
+        [Fact]
+        public void A_refused_order_says_why_and_nothing_more()
+        {
+            // The whole list. Anything added here, such as a target or a place, could tell a player what he may not know.
+            Assert.Equal(new[] { "Reason", "Sequence", "Type" }, typeof(OrderRefusedMessage).GetProperties().Select(p => p.Name).Order());
+            Assert.Equal(HeaderBytes + 4 + 1, Encode(new OrderRefusedMessage(1, OrderRefusal.Busy)).Length);
+
+            // Every reason of the rules has one on the wire, so a new one cannot be forgotten.
+            var sent = Enum.GetValues<RejectReason>().Select(OrderRefusedMessage.ReasonOf)
+                .Concat(Enum.GetValues<CastRefusalReason>().Select(OrderRefusedMessage.ReasonOf)).ToArray();
+            Assert.Equal(Enum.GetValues<OrderRefusal>(), sent);
+        }
+
+        [Fact]
+        public void One_definition_of_the_version()
+        {
+            var bytes = System.Text.Encoding.ASCII.GetBytes(RulesVersion.Current);
+            var hasher = new StateHasher();
+            hasher.AddLength(bytes.Length);
+            foreach (byte b in bytes) hasher.Add((int)b);
+            Assert.Equal(hasher.Checksum, GameVersion.RulesHash);
+            Assert.True(GameVersion.Build >= 1);
+
+            for (int seat = 0; seat < WorldState.SeatCount; seat++)
+            {
+                Assert.True(SeatToken.TryRead(SeatToken.For(seat), out int read));
+                Assert.Equal(seat, read);
+            }
+            foreach (var bad in new[] { Array.Empty<byte>(), new byte[] { 6 }, new byte[] { 255 }, new byte[] { 1, 0 }, new byte[JoinMessage.MaxTokenBytes] })
+                Assert.False(SeatToken.TryRead(bad, out _));
+            Assert.Throws<ArgumentOutOfRangeException>(() => SeatToken.For(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => SeatToken.For(6));
+
+            // Neither side works any of it out for itself. This project cannot see them, so it reads their source.
+            var root = new DirectoryInfo(AppContext.BaseDirectory);
+            while (!File.Exists(Path.Combine(root!.FullName, "Relay.slnx"))) root = root.Parent;
+            var sides = new[] { Path.Combine("Server", "Relay.Server"), Path.Combine("Game", "Packages", "com.relay.client", "Runtime", "Client") };
+            foreach (var side in sides)
+            {
+                var files = Directory.GetFiles(Path.Combine(root.FullName, side), "*.cs");
+                Assert.NotEmpty(files);
+                var code = string.Join("\n", files.Select(File.ReadAllText));
+                Assert.DoesNotMatch(@"\bBuild\s*=\s*\d", code);
+                Assert.DoesNotMatch(@"\bStateHasher\b", code);
+                Assert.DoesNotMatch(@"\bToken\s*\.\s*(Length\b|Span\s*[\[.])", code);
+                Assert.Matches(@"\bGameVersion\.Build\b", code);
+                Assert.Matches(@"\bGameVersion\.RulesHash\b", code);
+                Assert.Matches(@"\bSeatToken\.", code);
+            }
         }
 
         [Fact]

@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-22T09:10Z | run-20261222T0634-chat | building T-025 T-032 T-034; reviewing T-024 T-026 T-031
+Heartbeat: 2026-12-22T10:25Z | run-20261222T0634-chat | building T-031 (review fixes) T-034 (review fixes) T-038; reviewing T-027 T-036
 
 # Progress
 
@@ -8,8 +8,8 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1, "Two players, one hit", and the early parts of 2, "Jinwoo duel". Every phase is approved.
-- In flight: T-025, T-032, T-034. In review: T-024, T-026, T-031
-- Next up: T-027 after T-024, T-025 and T-026. T-028 after T-027 and T-031. T-015 needs the PC
+- In flight: T-031 (detours beside corners), T-034 (review fixes), T-038. In review: T-027, T-036
+- Next up: T-028 after T-027 and T-031. T-037 after T-027 and T-036. T-015 needs the PC
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
 
@@ -32,6 +32,11 @@ Acceptance cases passed: 0 of the spec's 44.
 | Ticket | What it did | Merged |
 |---|---|---|
 | T-001 | Whole-number geometry | 22 Dec |
+| T-035 | The match clock, gold and ranks | 22 Dec |
+| T-032 | Tell the player why, and carry abilities | 22 Dec |
+| T-026 | Parries, shields and control | 22 Dec |
+| T-024 | Casting, cooldowns and the input buffer | 22 Dec |
+| T-025 | Shots that fly and hit | 22 Dec |
 | T-012 | A real server, two clients, one duel | 22 Dec |
 | T-033 | Replay page fixes | 22 Dec |
 | T-023 | The shared shapes for abilities | 22 Dec |
@@ -64,6 +69,6 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 22 | 1 | 5 | 0 |
+| 27 | 1 | 5 | 0 |
 
 The check failure was the orchestrator pushing a ticket note to main without a passing check. Fixed within ten minutes.

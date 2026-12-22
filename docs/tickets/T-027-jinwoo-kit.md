@@ -8,13 +8,13 @@
 
 **Spec:** 12, 13 (reference ledger), 38 (Jinwoo rulings), tests T07 and T08
 
-**Owns:** `Game/Packages/com.relay.core/Runtime/Sim/Heroes/Jinwoo/**`, `Tests/Relay.Sim.Tests/Heroes/Jinwoo/**`, `Game/Packages/com.relay.core/Runtime/Sim/Intake/**`, `Tests/Relay.Sim.Tests/Intake/**`, `Game/Packages/com.relay.core/Runtime/Sim/Movement/**`, `Tests/Relay.Sim.Tests/Movement/**`, `Game/Packages/com.relay.core/Runtime/Sim/World/**`, `Tests/Relay.Sim.Tests/World/**`, `Game/Packages/com.relay.core/Runtime/Sim/Loop/**`, `Game/Packages/com.relay.core/Runtime/Sim/Replay/RulesVersion.cs`, `Tests/Relay.Sim.Tests/Loop/**`
+**Owns:** `Game/Packages/com.relay.core/Runtime/Sim/Heroes/Jinwoo/**`, `Tests/Relay.Sim.Tests/Heroes/Jinwoo/**`, `Game/Packages/com.relay.core/Runtime/Sim/Intake/**`, `Tests/Relay.Sim.Tests/Intake/**`, `Game/Packages/com.relay.core/Runtime/Sim/Movement/**`, `Tests/Relay.Sim.Tests/Movement/**`, `Game/Packages/com.relay.core/Runtime/Sim/World/**`, `Tests/Relay.Sim.Tests/World/**`, `Game/Packages/com.relay.core/Runtime/Sim/Loop/**`, `Game/Packages/com.relay.core/Runtime/Sim/Replay/RulesVersion.cs`, `Game/Packages/com.relay.core/Runtime/Sim/Replay/ReplayFile.cs`, `Tests/Relay.Sim.Tests/Loop/**`
 
 **Stays out of:** Casting, Projectiles and Combat, except for a fix the pull request explains. Intake, Movement and World change only as far as joining the parts needs
 
 **Blocked by:** T-024, T-025, T-026
 
-**Good to know:** `CommandIntake` refuses the cast verbs, `MovementStage.ApplyOrders` throws on them and `Move` ignores slows. Fix all three here, and move the `IntakeTests` row that calls verb 5 unknown to 9. `HeroDef.Jinwoo` stays without abilities; the real kit lives in its own folder. this changes how a match plays, so bump `RulesVersion.Current`. T-024 to T-026 leave that to this ticket.
+**Good to know:** for the ultimate, an unlock tick on `AbilityDef` that sets the first `NextCastTick` is enough. It must be saved in `ReplayFile` with a higher `FormatVersion`, because a world changed by hand cannot be recorded. `CommandIntake` refuses the cast verbs, `MovementStage.ApplyOrders` throws on them and `Move` ignores slows. Fix all three here, and move the `IntakeTests` row that calls verb 5 unknown to 9. `HeroDef.Jinwoo` stays without abilities; the real kit lives in its own folder. this changes how a match plays, so bump `RulesVersion.Current`. T-024 to T-026 leave that to this ticket.
 
 **Done when:**
 1. T07: the reference ledger reads 1300, 880, 600, 460, 160, 0. → `JinwooTests.T07_reference_ledger`

@@ -34,7 +34,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-020 | Finding a way around walls | parallel | cloud | none | merged |
 | T-021 | What each team can see | parallel | cloud | none | merged |
 | T-022 | The Crossroads map | serial | cloud | T-020 | merged |
-| T-023 | World state for abilities | serial | cloud | T-010, T-011 | review |
+| T-023 | World state for abilities | serial | cloud | T-010, T-011 | merged |
 | T-024 | Casting, cooldowns and the input buffer | parallel | cloud | T-023 | todo |
 | T-025 | Shots that fly and hit | parallel | cloud | T-023 | todo |
 | T-026 | Parries, shields and control | parallel | cloud | T-023 | todo |

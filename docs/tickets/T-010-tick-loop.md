@@ -14,7 +14,7 @@
 
 **Blocked by:** T-005, T-006, T-007
 
-**Good to know:** create `CommandIntake` and call `Accept` exactly once every tick, even when nothing arrived, or the rate limit stops recovering.
+**Good to know:** create `CommandIntake` and call `Accept` exactly once every tick, even when nothing arrived, or the rate limit stops recovering. The combat stage is `CombatStage`, also with no arguments. The loop clears a dead hero's windup.
 
 **Done when:**
 1. `Simulation.Step(commands)` runs the four stages in section 05's order. → `SimulationTests.Stages_run_in_order`

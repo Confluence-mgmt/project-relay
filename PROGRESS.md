@@ -7,7 +7,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phase: 1, "Two players, one hit". Michael approved the roadmap and lanes on 22 December 2026.
-- In flight: T-006, T-007, T-008. In review: T-005
+- In flight: T-006, T-008, T-014 (files written in the cloud, proven later on the PC). In review: T-005, T-007
 - Next up, free now: T-017
 - An hourly cloud run follows `docs/LOOP.md`.
 

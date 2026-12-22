@@ -53,3 +53,4 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R46 | 11, 32 | The shot of a dead minion needs someone else of its team to see the target. R35 is for heroes only | Default |
 | R47 | 09 | A camp has the standard body of 0.5 m radius | Default |
 | R48 | 35 | Only the map is worth paying for now. Characters come from free sources or we make them. No letters to makers. Files from the Unity Store are imported by Michael, and agents never open them, because the licence forbids it without the maker's consent (R41 to R47 come with T-050) | Michael, 22 December |
+| R49 | 17, 18, 36 | Every character is judged inside the look of the map he will stand in, at game size and close up, never alone on a gray floor. He must match the richness of Z! MOBA. Stand-in bodies are never shown as progress on looks | Michael, 22 December |

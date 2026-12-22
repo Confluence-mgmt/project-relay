@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-22T19:38Z | run-20261222T1508-chat | building T-049 wiring T-054 T-056 T-058 T-059; reviewing T-030 T-051 T-052 T-053
+Heartbeat: 2026-12-22T20:06Z | run-20261222T1508-chat | building T-051 fix T-053 last bits T-056 T-058 T-059 T-060; reviewing T-030 T-049 T-052 T-054
 
 # Progress
 
@@ -8,8 +8,9 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-049 (the game window keeps up), T-056 (no orders on the unseen), T-059 (a whole match over the network), T-058 (character factory, R49), T-060 (Braum's first three abilities). In review: T-030, T-051, T-052, T-053, T-054
-- Next up: one Unity run on the PC with T-049 and T-030 together, then T-016 closes Phase 1
+- Look A chosen (R40), only the map is bought (R48). In flight: T-051 (one stuck-minion fix), T-056 (no orders on the unseen), T-059 (a whole match over the network), T-058 (character factory, R49), T-060 (Braum's first three abilities). In review: T-030, T-049, T-052, T-053, T-054
+- Unity on the PC passed T-049 with T-030: 80 of 80 tests, both builds. Michael can play it: `artifacts\duel-against-bot.cmd`
+- Next up: T-016 closes Phase 1 when T-030 and T-049 are merged
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
 

@@ -50,7 +50,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-037 | Abilities in a real match | serial | cloud | T-027, T-036 | merged |
 | T-041 | Real matches are played on the real map | serial | cloud | T-028, T-037 | merged |
 | T-046 | Jinwoo walks while he punches | serial | cloud | T-042 | in flight |
-| T-047 | The best art we can borrow | parallel | cloud | none | in flight |
+| T-047 | The best art we can borrow | parallel | cloud | none | review |
 | T-048 | The animation workshop, proven on Jinwoo's Q | parallel | cloud | none | in flight |
 | T-049 | The game window keeps up | serial | pc | T-029, T-046 | todo |
 

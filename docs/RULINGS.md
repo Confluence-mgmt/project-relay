@@ -54,3 +54,15 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R47 | 09 | A camp has the standard body of 0.5 m radius | Default |
 | R48 | 35 | Only the map is worth paying for now. Characters come from free sources or we make them. No letters to makers. Files from the Unity Store are imported by Michael, and agents never open them, because the licence forbids it without the maker's consent (R41 to R47 come with T-050) | Michael, 22 December |
 | R49 | 17, 18, 36 | Every character is judged inside the look of the map he will stand in, at game size and close up, never alone on a gray floor. He must match the richness of Z! MOBA. Stand-in bodies are never shown as progress on looks | Michael, 22 December |
+| R50 | 32 | Minions walk on their own road and in both bases, nowhere else. A push cannot move them out either | Default |
+| R51 | 32 | Hurting a hero calls his minions and gates for help even if that hit kills him. Those that died on that tick do not help | Default |
+| R52 | 32 | The two sides around a gate alternate minion by minion, and the next wave starts on the other side | Default |
+| R53 | 08, 10 | After a return, immunity ends on the tick after he starts an attack or leaves the fountain. A guard, or a dash that stays inside, is no attack | Default |
+| R54 | 08 | Who hurt a hero is forgotten when he dies, so an old fight never pays twice | Default |
+| R55 | 08, 10 | What is earned on the tick that ends the match still counts. After it nothing is paid | Default |
+| R56 | 08 | A fountain is no killer. The kill goes to the last enemy hero who hurt him within 8 s, otherwise to nobody (follows R23) | Default |
+| R57 | 09 | Ember's bolt is 0.2 m wide. It leaves when the target is within 6 m, also behind a wall, and the wall takes it | Default |
+| R58 | 09, 32 | Camps walk through heroes and minions and stop only at walls, so nobody can block one from going home | Default |
+| R59 | 09 | Abilities get their own share of damage against camps (Braum needs 1.4 anyway). Jinwoo's Q clears camps about 34% too fast today. The number is set when that setting exists, near 0.6 | Default |
+| R60 | 07 | A hero is in the overtime ring when his middle is within 5 m of the centre, edge included, judged after movement and deaths of the tick. The count belongs to the team. A hero still immune after a return counts too | Default |
+| R61 | 07, 32 | Both teams always see who holds the ring and how far they are, even when they do not see the heroes in it. Otherwise nobody can contest in time | Default |

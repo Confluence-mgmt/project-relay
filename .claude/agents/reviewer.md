@@ -19,4 +19,4 @@ Output APPROVE or REQUEST CHANGES, with numbered findings: file, line, the fix e
 Do not fix the code yourself.
 
 Look things up when a claim needs a source: the web, the spec, the documentation. Say where each fact came from.
-- Put every test run, build and render behind `/home/claude/project-relay/scripts/turn.sh`. The machine has two cores and is shared.
+- Put every test run, build and render behind `/home/claude/project-relay/scripts/turn.sh`, batches of more than two minutes behind `turn.sh --long`. The machine has two cores and is shared.

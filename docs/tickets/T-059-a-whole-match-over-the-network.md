@@ -9,9 +9,14 @@
 **Spec:** 06, 08, 09, 21, 22, 32, 38, RULINGS R24, R35, R41 to R56
 
 **Owns:** `Game/Packages/com.relay.protocol/Runtime/**`, `Server/Relay.Server/**`, `Game/Packages/com.relay.client/Runtime/Client/ClientState.cs`, `Tests/Relay.Protocol.Tests/**`, `Tests/Relay.Server.Tests/**`.
-Outside of its own parts, agreed with the orchestrator: `Game/Packages/com.relay.client/Runtime/Client/MatchClient.cs`, `Tests/Relay.Client.Tests/AnnouncementStateTests.cs`,
-and in `Game/Packages/com.relay.core/Runtime/Sim/`: `World/Stages.cs` (comments), `Camps/CampState.cs`, `Camps/CampParts.cs`, `Loop/Stages/Camps/CampStage.cs`, `Replay/RulesVersion.cs`,
-with `CampTests.cs` and `CampRun.cs` in `Tests/Relay.Sim.Tests/Camps/`, and `TestField.cs` and `TestWorlds.cs` in `Tests/Relay.Sim.Tests/World/`
+Outside of its own parts, agreed with the orchestrator:
+`Game/Packages/com.relay.client/Runtime/Client/MatchClient.cs`,
+`Tests/Relay.Client.Tests/AnnouncementStateTests.cs`,
+`Game/Packages/com.relay.core/Runtime/Sim/World/Stages.cs`,
+`Tests/Relay.Sim.Tests/World/TestField.cs`,
+`Tests/Relay.Sim.Tests/World/TestWorlds.cs`
+
+**Also changed, but owned by others:** For the leak the review found: `Game/Packages/com.relay.core/Runtime/Sim/Camps/CampState.cs`, `Game/Packages/com.relay.core/Runtime/Sim/Camps/CampParts.cs`, `Game/Packages/com.relay.core/Runtime/Sim/Loop/Stages/Camps/CampStage.cs`, `Tests/Relay.Sim.Tests/Camps/CampTests.cs`, `Tests/Relay.Sim.Tests/Camps/CampRun.cs`. T-068 owns these folders, so it has to start from this one. And `Game/Packages/com.relay.core/Runtime/Sim/Replay/RulesVersion.cs`, which T-064 and T-065 raise too: whoever merges later takes the next number.
 
 **Stays out of:** Rules of the match, prediction (T-030), Unity
 

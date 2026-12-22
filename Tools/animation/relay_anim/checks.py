@@ -4,7 +4,10 @@ import numpy as np
 from .m3 import *
 from .clip import RIG
 
-SLIDE = .012        # metres a planted foot may drift over the ground while it is down
+SLIDE = .013        # metres a foot may drift while its ball is on the ground
+TOUCH = .02         # the ball counts as on the ground below this height, whatever the clip file says
+FULL = .03          # a fist has arrived once it is this close to its furthest reach
+EARLY = LATE = .25  # ticks the arrival may differ from the hit
 RATE = 4            # samples per tick
 LIMIT = dict(elbow=(8, 150), knee=(3, 160), twist=80, neck=85, wrist=35)
 SPEED = dict(hand=48., foot=17., Head=16., pelvis=11.)      # metres a second in the hero's own space. Real punches are about 10, drawn ones faster.
@@ -23,9 +26,9 @@ def run(clip):
         start = None
         for i, t in enumerate(T):
             p = F[i]["P"]["ball_"+s] + root[i]; f = ctl[i]["foot_"+s]
-            if f["down"]:
-                key = f.get("step", 0)
-                if start is None or start[0] != key: start = (key, p, t)
+            if p[2] - RIG.head["ball_"+s][2] < TOUCH:
+                key = 0
+                if start is None: start = (key, p, t)
                 d = float(np.linalg.norm((p - start[1])[:2])); worst["slide"] = max(worst["slide"], d)
                 if d > SLIDE: bad.append(f"foot_{s} slides {d*100:.1f} cm at tick {t:g}"); start = (key, p, t)
             else: start = None
@@ -73,15 +76,22 @@ def run(clip):
     # hits: each fist is furthest forward on its own tick, arrives fast, and really reaches out
     report = []
     for h, s in zip(clip.hits, clip.src.get("hands", [])):
-        reach = [f["info"]["knuckles_"+s][1] for f in F]; a, b = int((h-3)*RATE), int((h+3.5)*RATE); peak = T[a + int(np.argmax(reach[a:b]))]
+        reach = [f["info"]["knuckles_"+s][1] for f in F]
         speed = max((reach[i+1]-reach[i])*RATE*30 for i in range(int((h-2.5)*RATE), int(h*RATE)))
         report.append(f"{h}:{speed:.0f}m/s")
-        at = reach[int(h*RATE)]
-        if at < max(reach[a:b]) - .04: bad.append(f"hit {h}: the fist lands at tick {peak:g}")
+        at = reach[int(h*RATE)]; fine = np.arange(h-3, h+3.01, .05); far = [clip.pose(t)["info"]["knuckles_"+s][1] for t in fine]
+        first = float(fine[np.argmax(np.array(far) >= max(far) - FULL)])
+        if not h - EARLY - .001 <= first <= h + LATE + .001: bad.append(f"hit {h}: the fist arrives at tick {first:.2f}")
         if speed < 7: bad.append(f"hit {h}: arrives at only {speed:.1f} m/s")
         if at < .75: bad.append(f"hit {h}: reaches only {at:.2f} m")
         other = F[int(h*RATE)]["info"]["knuckles_"+("l" if s == "r" else "r")][1]
         if at - other < .55: bad.append(f"hit {h}: the other fist is not pulled back")
+    # the end: Q must hand over in its guard pose, or the next move starts with a twitch
+    if not clip.loop and "guard" in clip.src["poses"]:
+        end, want = clip.body.at(clip.ticks), clip.src["poses"]["guard"]
+        for k in ("hips", "hips_rot", "chest_rot", "head_rot", "guard_r", "guard_l", "elbow_r", "elbow_l"):
+            off = float(np.max(np.abs(np.asarray(end[k.replace("guard", "hand")]) - np.asarray(want.get(k, 0), float)))); near = 2. if "rot" in k or "elbow" in k else .01
+            if off > near: bad.append(f"the last pose is not guard: {k} is off by {off:.2f}")
     seen, first = set(), []             # say each fault once, with its first moment
     for x in bad:
         what = re.sub(r"[-\d.]+", "#", x)

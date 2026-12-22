@@ -1,12 +1,13 @@
 """Pictures for judging: contact sheets and short videos, from the game camera and close up."""
-import json, os, subprocess, tempfile, shutil
+import json, subprocess, shutil
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 from .m3 import *
 from .clip import RIG
+from . import body
 
-HOME = Path(os.environ.get("RELAY_ANIM_HOME", Path.home() / ".cache/relay-animation"))
+HOME = body.HOME
 HERE = Path(__file__).parent.parent
 GAME = dict(name="game", down=55, turn=0)          # SPEC 04: orthographic, 55 degrees down, north up
 def project(cam, look, p):
@@ -63,7 +64,7 @@ def simulate(at, times, cams, look, fine=4):
 def draw(moments, cams, folder, dummies=()):
     folder = Path(folder); shutil.rmtree(folder, ignore_errors=True); folder.mkdir(parents=True)
     np.savez(folder / "poses.npz", **pack(moments))
-    (folder / "job.json").write_text(json.dumps(dict(body=str(HOME / "assets/Superhero_Male_FullBody.gltf"), poses=str(folder / "poses.npz"), out=str(folder), cameras=cams, dummies=list(dummies))))
+    (folder / "job.json").write_text(json.dumps(body.job(poses=str(folder / "poses.npz"), out=str(folder), cameras=cams, dummies=list(dummies))))
     r = subprocess.run(["nice", "-n", "5", str(HOME / "venv/bin/python"), str(HERE / "blender/stage.py"), str(folder / "job.json")], capture_output=True, text=True)
     if "STAGE" not in r.stdout: raise SystemExit(r.stdout[-3000:] + r.stderr[-3000:])
     return next(x for x in r.stdout.splitlines() if x.startswith("STAGE"))

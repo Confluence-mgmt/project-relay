@@ -3,14 +3,18 @@
 import json, math, sys
 import bpy  # first: it brings mathutils
 import numpy as np
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent))
+from load_body import load
 from mathutils import Matrix, Quaternion, Vector
 
-job = json.load(open(sys.argv[-1])); bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=job["body"])
-arm = next(o for o in bpy.data.objects if o.type == "ARMATURE"); F = np.diag([-1., -1., 1.]); scene = bpy.context.scene
+job = json.load(open(sys.argv[-1])); arm = load(job["body"]); F = np.diag([-1., -1., 1.]); scene = bpy.context.scene
 for o in list(bpy.data.objects):
     if o is not arm: bpy.data.objects.remove(o)
 bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode="EDIT"); eb = arm.data.edit_bones
-for n, p, at in (("chest", "spine_03", (0, -.10, 1.33)), ("fx_origin", "spine_03", (0, -.45, 1.30))):   # sockets of SPEC 17
+for n, s in job["body"]["sockets"].items():   # sockets of SPEC 17
+    if n in eb: continue
+    x, y, z = s["at"]; at = (-x, -y, z); p = s["bone"]
     b = eb.new(n); b.head = at; b.tail = (at[0], at[1]-.08, at[2]); b.parent = eb[p]; b.use_deform = False
 bpy.ops.object.mode_set(mode="OBJECT")
 for a, b in (("hand_l", "hand_L"), ("hand_r", "hand_R"), ("foot_l", "foot_L"), ("foot_r", "foot_R")): arm.data.bones[a].name = b
@@ -37,14 +41,19 @@ for clip in job["clips"]:
         axis_forward="-Z", axis_up="Y", apply_scale_options="FBX_SCALE_UNITS")
     print("FBX", clip["name"], n, "frames", flush=True)
 
-# read one back, as another program would
-if job.get("verify"):
-    bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.fps = 60; worst = 0
-    c = job["clips"][-1]; bpy.ops.import_scene.fbx(filepath=c["out"]); a = next(o for o in bpy.data.objects if o.type == "ARMATURE"); Z = np.load(c["poses"])
-    start = a.animation_data.action.frame_range[0]
-    for k in range(0, len(Z["rot"]), 7):
-        bpy.context.scene.frame_set(int(round(start)) + k)
-        for b, want in (("hand_R", Z["hand_r"][k]), ("foot_L", Z["foot_l"][k]), ("Head", Z["head"][k])):
-            got = a.matrix_world @ a.pose.bones[b].matrix @ Vector((0, 0, 0)); worst = max(worst, (got - Vector((-want[0], -want[1], want[2]))).length)
-    print(f"FBX read back: {c['name']}, {len(a.pose.bones)} bones, furthest point off by {worst*1000:.1f} mm", flush=True)
-    if worst > .01: sys.exit("FBX does not match the solved clip")
+# read every clip back, every frame, as another program would
+bad = []
+for c in job["clips"]:
+    bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.fps = 60; bpy.ops.import_scene.fbx(filepath=c["out"])
+    a = next(o for o in bpy.data.objects if o.type == "ARMATURE"); Z = np.load(c["poses"]); start = int(round(a.animation_data.action.frame_range[0])); n = len(Z["rot"])
+    if int(round(a.animation_data.action.frame_range[1])) - start != n-1: bad.append(f"{c['name']} has the wrong length")
+    worst, at = 0., 0
+    for k in range(n):
+        bpy.context.scene.frame_set(start + k)
+        for b in ("hand_L", "hand_R", "foot_L", "foot_R", "ball_l", "ball_r", "Head", "pelvis"):
+            want = Z["at_" + back.get(b, b)][k]; off = (a.matrix_world @ a.pose.bones[b].matrix.translation - Vector((-want[0], -want[1], want[2]))).length
+            if off > worst: worst, at = off, k
+    print(f"FBX read back {c['name']}: {n} frames, furthest point off by {worst*1000:.1f} mm at tick {at/2:g}", flush=True)
+    if worst > .003: bad.append(f"{c['name']} is off by {worst*1000:.0f} mm at tick {at/2:g}")
+if bad: sys.exit("FBX does not match the solved clip: " + "; ".join(bad))
+print("FBX all read back", flush=True)

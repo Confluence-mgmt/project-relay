@@ -14,7 +14,7 @@ open = 0.5
 
 [lead]            # ticks each part runs ahead of the fists: the punch starts in the hips
 hips = 1.0
-chest = 0.5
+chest = 0.2
 
 [poses.guard]
 hips = [0.0, 0.0, -0.13]
@@ -40,16 +40,16 @@ elbow_l = 78
 fist_r = 90
 fist_l = 0
 
-[poses.wound]     # after a right blow the body keeps turning and the left is pulled all the way back
-hips = [-0.02, 0.05, -0.19]
-hips_rot = [25, 10, 0]
-chest_rot = [56, 19, -4]
-head_rot = [4, 13, 0]
-guard_r = [0.12, 0.44, 0.02]
-guard_l = [-0.40, -0.18, 0.0]
-elbow_r = 60
-elbow_l = 85
-fist_r = 40
+[poses.wound]     # a drawn bow. The landed right fist stays out in front, the left fist and elbow stand clear behind him
+hips = [-0.03, 0.02, -0.25]
+hips_rot = [27, 14, 0]
+chest_rot = [60, 24, -6]
+head_rot = [4, 8, 0]
+hand_r = [0.10, 0.70, 1.06]
+guard_l = [-0.58, -0.20, 0.03]
+elbow_r = 50
+elbow_l = 92
+fist_r = 60
 fist_l = 0
 
 [poses.coil]      # deep compression before the cross: low, turned away, left hand measures the distance
@@ -58,8 +58,8 @@ hips_rot = [-48, 20, 8]
 chest_rot = [-74, 29, 13]
 head_rot = [-12, 18, 0]
 hand_l = [0.06, 0.55, 1.08]
-guard_r = [0.33, -0.10, -0.08]
-elbow_r = 88
+guard_r = [0.52, -0.16, 0.04]
+elbow_r = 96
 elbow_l = 60
 fist_r = -20
 fist_l = 60
@@ -67,10 +67,10 @@ fist_l = 60
 [poses.cross]     # everything behind one fist: back heel, hip, shoulder and knuckles in one line
 hips = [-0.08, 0.33, -0.33]
 hips_rot = [54, 28, -4]
-chest_rot = [66, 36, -12]
+chest_rot = [66, 34, -11]
 head_rot = [6, 24, 0]
-hand_r = [-0.02, 1.03, 1.04]
-guard_l = [-0.34, -0.14, -0.04]
+hand_r = [-0.02, 0.98, 1.04]
+guard_l = [-0.55, -0.02, -0.02]
 elbow_r = 50
 elbow_l = 78
 fist_r = 95
@@ -98,6 +98,7 @@ pose = "wound"
 side = "l"
 chest_rot = [-44, 18, 3]
 hips_rot = [-28, 10, 0]
+hips = [0.02, 0.0, -0.20]
 [[key]]            # 1: straight, high
 at = 5
 pose = "blow"
@@ -116,7 +117,7 @@ elbow_l = 85
 at = 20
 pose = "wound"
 side = "l"
-hips = [0.02, 0.03, -0.26]
+hips = [0.03, 0.02, -0.28]
 [[key]]            # 3: low, to the body
 at = 23
 pose = "blow"
@@ -127,8 +128,8 @@ chest_rot = [50, 34, -6]
 [[key]]
 at = 29
 pose = "wound"
-hips = [-0.02, 0.05, -0.24]
-guard_l = [-0.34, -0.12, -0.26]
+hips = [-0.03, 0.02, -0.29]
+guard_l = [-0.55, -0.18, -0.10]
 [[key]]            # 4: rising
 at = 32
 pose = "blow"
@@ -144,22 +145,29 @@ pose = "coil"
 at = 44.8
 pose = "coil"
 chest_rot = [-78, 30, 14]
-hips = [0.08, -0.12, -0.42]
-guard_r = [0.35, -0.15, -0.06]
-[[key]]            # the left fist comes home along the ribs, not round the outside
-at = 46.7
-guard_l = [-0.30, 0.16, -0.16]
-elbow_l = 55
+hips = [0.08, -0.10, -0.40]
+guard_r = [0.55, -0.20, 0.06]
+[[key]]            # mid-launch: right fist still far out behind, left fist still out in front, body open between them
+at = 46.6
+guard_r = [0.62, -0.10, 0.04]
+guard_l = [-0.46, 0.44, 0.06]
+elbow_r = 88
+elbow_l = 70
+[[key]]            # the left fist whips back round the outside
+at = 47.3
+guard_l = [-0.56, 0.12, 0.0]
+elbow_l = 76
 [[key]]
 at = 48
 pose = "cross"
-arrive = 1.5
+arrive = 2.0
 [[key]]
 at = 52
 pose = "cross"
-chest_rot = [69, 36, -12]
+chest_rot = [69, 35, -12]
 hips = [-0.08, 0.32, -0.35]
-hand_r = [-0.03, 1.01, 1.02]
+guard_l = [-0.50, -0.16, -0.03]
+hand_r = [-0.03, 0.99, 1.02]
 [[key]]
 at = 54.7
 pose = "settle"
@@ -204,23 +212,29 @@ foot_r = [0.22, -0.28, 0, -64, 0]
 at = 43.5
 foot_l = [-0.17, 0.46, 0.12, 10, -14]
 [[feet]]
+at = 45.7
+foot_l = [-0.18, 0.752, 0.032, 9, -4]
+[[feet]]
 at = 46.3
 foot_l = [-0.18, 0.76, 0, 8, 0]
-foot_r = [0.22, -0.24, 0.012, -30, 44]
+foot_r = [0.22, -0.28, 0, -30, 44]
 [[feet]]
 at = 48
-foot_r = [0.20, -0.08, 0.008, -6, 64]
-[[feet]]
-at = 48.6
-foot_r = [0.20, -0.06, 0, -6, 64]
+foot_r = [0.22, -0.28, 0, -8, 62]
 [[feet]]
 at = 52
 foot_l = [-0.18, 0.76, 0, 8, 0]
-foot_r = [0.20, -0.06, 0, -6, 64]
+foot_r = [0.22, -0.28, 0, -8, 62]
+[[feet]]
+at = 53
+foot_l = [-0.18, 0.735, 0.05, 8, 14]
 [[feet]]
 at = 54.5
-foot_l = [-0.18, 0.53, 0.08, 6, 8]
-foot_r = [0.21, -0.18, 0.05, -30, 40]
+foot_l = [-0.18, 0.50, 0.10, 6, 6]
+foot_r = [0.22, -0.28, 0, -32, 34]
+[[feet]]
+at = 56.3
+foot_l = [-0.171, 0.305, 0.034, 6, -3]
 [[feet]]
 at = 57
 foot_l = [-0.17, 0.30, 0, 6, 0]

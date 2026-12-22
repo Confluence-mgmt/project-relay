@@ -70,7 +70,7 @@ namespace Relay.Sim
         public void Move(WorldState world, TickData tick)
         {
             ITerrain terrain = tick.Terrain;
-            // The dead neither walk nor stand in the way.
+            // The dead neither walk nor stand in the way. Who is in the middle of a dash is no obstacle either (ruling R69).
             var living = new List<HeroState>(world.Heroes.Length);
             foreach (var hero in world.Heroes)
             {
@@ -97,13 +97,15 @@ namespace Relay.Sim
                 }
             }
 
-            var places = Separation.Resolve(living, terrain);
-            for (int i = 0; i < living.Count; i++)
+            var bodies = living.FindAll(h => !Dashes.IsInTheAir(h, world.Tick));
+            Landings.Resolve(bodies, terrain, world.Tick);
+            var places = Separation.Resolve(bodies, terrain);
+            for (int i = 0; i < bodies.Count; i++)
             {
-                if (places[i] == living[i].Position) continue;
-                living[i].Position = places[i];
+                if (places[i] == bodies[i].Position) continue;
+                bodies[i].Position = places[i];
                 // A pushed hero stands on a whole millimetre. A leftover would make two who block each other tremble.
-                living[i].MoveRemainder = default;
+                bodies[i].MoveRemainder = default;
             }
 
             // First who got nowhere, for all, and then whose walk is over. Otherwise it would matter who comes first.

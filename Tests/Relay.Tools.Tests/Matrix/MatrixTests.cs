@@ -234,8 +234,10 @@ namespace Relay.Tools.Tests.Matrix
             Assert.DoesNotContain("**open**", page);
             // A row for every rule in use, in the words of the rule.
             foreach (var kind in verdicts.Select(v => v.Flag).Distinct()) Assert.Contains(Flags.Rule(kind).Rule, page);
-            // Without its row it would be missed.
-            Assert.NotEmpty(Verdict.Missing(verdicts.Skip(1).Where(v => v.Flag != verdicts[0].Flag).ToList(), Small.Value));
+            // Without its rows each pair with it is named.
+            var missing = Verdict.Missing(verdicts.Where(v => v.Flag != FlagKind.HitWithoutWarning).ToList(), Small.Value);
+            Assert.Equal(Small.Value.Count(p => p.Flags.Any(f => f.Kind == FlagKind.HitWithoutWarning)), missing.Count);
+            Assert.NotEmpty(missing);
             // A row about something that no longer happens is found too, and writing the tables leaves the words of people alone.
             Assert.Equal(new[] { "SeatDecides | * x *" }, Verdict.Stale(new[] { new Verdict(FlagKind.SeatDecides, "* x *", "bug") }, Small.Value));
             Assert.Empty(Verdict.Stale(new[] { new Verdict(FlagKind.OrderEaten, "* x braum E", "change") }, Small.Value));

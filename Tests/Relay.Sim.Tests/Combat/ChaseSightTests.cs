@@ -11,7 +11,7 @@ namespace Relay.Sim.Tests.Combat
     /// </summary>
     public class ChaseSightTests
     {
-        private static readonly Vec2 FarEast = new Vec2(60_000, 5_000), FarSouth = new Vec2(0, -30_000);
+        private static readonly Vec2 FarEast = new Vec2(60_000, 5_000), FarSouth = new Vec2(0, -26_000);
 
         private static readonly Lazy<NavGrid> Clearing = new Lazy<NavGrid>(() =>
             new NavGrid(new Vec2(-30_000, 0), 160, 120, Enumerable.Repeat(true, 160 * 120).ToArray(), Grids.HeroRadius));

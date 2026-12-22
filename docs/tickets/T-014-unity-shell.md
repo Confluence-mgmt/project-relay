@@ -8,7 +8,7 @@
 
 **Spec:** 20, 34 (project shape, exact versions), 04 (camera), 17 (map x,y becomes Unity x,0,y), RULINGS R1 and R2
 
-**Owns:** `Game/ProjectSettings/**`, `Game/Packages/manifest.json`, `Game/Packages/packages-lock.json`, `Game/Packages/**/*.meta`, `Game/Packages/com.relay.core/Runtime/Sim/csc.rsp`, `Game/Packages/com.relay.core/Runtime/Content/csc.rsp`, `Game/Packages/com.relay.protocol/Runtime/Protocol/csc.rsp`, `Game/Packages/com.relay.devnet/Runtime/DevNet/csc.rsp`, `Game/Packages/com.relay.client/Runtime/Client/csc.rsp`, `Game/Assets/**`, `scripts/package-win.ps1`
+**Owns:** `Game/ProjectSettings/**`, `Game/Packages/manifest.json`, `Game/Packages/packages-lock.json`, `Game/Packages/**/*.meta`, `Game/Packages/com.relay.core/Runtime/Sim/csc.rsp`, `Game/Packages/com.relay.core/Runtime/Content/csc.rsp`, `Game/Packages/com.relay.protocol/Runtime/Protocol/csc.rsp`, `Game/Packages/com.relay.devnet/Runtime/DevNet/csc.rsp`, `Game/Packages/com.relay.client/Runtime/Client/csc.rsp`, `Game/Assets/**`, `scripts/package-win.ps1`, `scripts/unity-setup.ps1`
 
 **Stays out of:** The C# files inside Game/Packages
 

@@ -40,6 +40,19 @@ Start with these three. Add a role only when the numbers from a speed check show
 6. Plan the merge order. Only the next ticket in line takes the latest main.
 7. After every merge, update `PROGRESS.md`. Then go to step 1.
 
+## Keeping the loop alive
+
+Michael's standing rules, final version, 22 December 2026.
+
+1. Never end a turn while a ticket is free and nothing is running. Start the free tickets first.
+2. Ending a turn while workers run is fine. Each worker's finish comes back as a new turn. Do not hold the turn open
+   and never check on workers in a loop.
+3. Keep a generous cap on turns as a safety. Never a clock limit that ends a run with work left.
+4. Stop only when every ticket is merged, every remaining ticket waits on Michael, at a one-way door, at the cap, or
+   at the usage limit. Write the reason in `PROGRESS.md`.
+5. The hourly schedule is a backstop only. It reads `PROGRESS.md` first and quits at once if work is moving.
+6. At the start of every session, read `PROGRESS.md` and run `scripts/check.sh` before touching anything.
+
 ## Here mode and away mode
 
 The first line of `PROGRESS.md` says which one is on.
@@ -87,7 +100,7 @@ The first line of `PROGRESS.md` says which one is on.
 
 ## Where things are
 
-- `docs/LOOP.md` what an hourly run does, step by step.
+- `docs/LOOP.md` how the loop runs, step by step.
 - `docs/ARCHITECTURE.md` how the code is laid out and which part may use which.
 - `docs/RULINGS.md` unclear or changed parts of the spec, settled.
 

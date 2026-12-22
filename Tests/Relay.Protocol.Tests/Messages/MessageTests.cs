@@ -453,11 +453,13 @@ namespace Relay.Protocol.Tests.Messages
             Assert.DoesNotMatch(written, "join.Build != GameVersion.Build");
             string self = Path.Combine("Tests", "Relay.Protocol.Tests", "Messages", "MessageTests.cs");
             int filesRead = 0;
-            foreach (var folder in new[] { "Core", "Game", "Server", "Tests", "Tools" })
+            foreach (var folder in new[] { "Core", Path.Combine("Game", "Assets"), Path.Combine("Game", "Packages"), "Server", "Tests", "Tools" })
             {
                 foreach (var file in Directory.EnumerateFiles(Path.Combine(root.FullName, folder), "*.cs", SearchOption.AllDirectories))
                 {
                     var name = Path.GetRelativePath(root.FullName, file);
+                    // Only our own source. Unity's Library folder and the build folders hold other people's code.
+                    if (name.Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj")) continue;
                     var lines = File.ReadLines(file);
                     // The examples just above are the only ones allowed.
                     if (name == self) lines = lines.Where(l => !l.Contains("a.Build >= 1"));

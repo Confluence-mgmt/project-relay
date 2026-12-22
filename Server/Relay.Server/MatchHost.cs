@@ -94,7 +94,7 @@ namespace Relay.Server
         private readonly ReplayRecorder _recorder;
         private readonly List<Connection> _connections = new List<Connection>();
         private readonly Connection?[] _seats = new Connection?[WorldState.SeatCount];
-        // Held at the start, or an order taken since. Never cleared: a hero whose player left stays in the match (SPEC section 22).
+        // Held at the start, or an order taken since while the hero lived. Never cleared: a hero whose player left stays in the match (SPEC section 22).
         // Joining alone does not count, or someone who only looks in would leave a hero that must be killed too.
         private readonly bool[] _played = new bool[WorldState.SeatCount];
         // As of the tick before: a hero that fell while nobody held his seat was only a target, whoever sits down there later.
@@ -279,7 +279,7 @@ namespace Relay.Server
                 int sequence = from.FirstSequence + intent.Sequence;
                 if (sequence <= _lastSequence[from.Seat]) continue;
                 _lastSequence[from.Seat] = sequence;
-                _played[from.Seat] = true;
+                if (World.Heroes[from.Seat].IsAlive) _played[from.Seat] = true;
                 arrived.Add(new StampedCommand(World.Tick, new Command(from.Seat, sequence, intent.ClientTick, intent.Verb, intent.TargetId, intent.AimXMm, intent.AimYMm)));
             }
             return null;

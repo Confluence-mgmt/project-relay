@@ -319,7 +319,17 @@ namespace Relay.Server.Tests
             Assert.Equal(HostState.Playing, rig.Host.State);
 
             // Nor can a stranger end the match by sitting down on a hero that fell before he came.
-            rig.Seat(3);
+            var stranger = rig.Seat(3);
+            rig.Run(500);
+            Assert.Equal(HostState.Playing, rig.Host.State);
+
+            // Not with an order either, while a silent player of that team is still alive or without one.
+            var silent = rig.Seat(4);
+            stranger.Order(1, Verb.Hold);
+            rig.Run(500);
+            Assert.Equal(HostState.Playing, rig.Host.State);
+            Leave(rig, silent, 4);
+            stranger.Order(2, Verb.Hold);
             rig.Run(500);
             Assert.Equal(HostState.Playing, rig.Host.State);
         }

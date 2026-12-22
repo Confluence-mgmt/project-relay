@@ -257,7 +257,7 @@ namespace Relay.Server.Tests
         [InlineData(Verb.CastQ)]  // locked in a cast when he disappears
         public void A_chase_ends_where_the_enemy_was_last_seen(Verb? pressed)
         {
-            (string[] Packets, Vec2 End, ReplayOutcome Replay) Play(Vec2 hidingPlace)
+            (string[] Packets, Vec2 End) Play(Vec2 hidingPlace)
             {
                 var world = World(JinwooKit.Practice);
                 var rig = new HostRig(Settings(2), new Simulation(world, MatchMaps.Crossroads.Map));
@@ -276,7 +276,8 @@ namespace Relay.Server.Tests
                     for (int i = 0; i < 100 && verb == Verb.CastE && world.Heroes[0].BufferedCast == null; i++) rig.Run(5);
                     Assert.Equal(verb == Verb.CastE, world.Heroes[0].BufferedCast != null);
                 }
-                Vec2 lastSeen = blue.Snapshots.Last().Heroes.Count == 0 ? default : world.Heroes[3].Position;
+                Assert.NotNull(blue.Views[^1].Find(4));
+                Vec2 lastSeen = world.Heroes[3].Position;
                 world.Heroes[3].Position = hidingPlace;
                 rig.Run(4000);
                 Assert.Equal((OrderKind.None, lastSeen), (world.Heroes[0].Order, world.Heroes[0].Position));
@@ -287,7 +288,7 @@ namespace Relay.Server.Tests
                 blue.Order(4, Verb.Hold);
                 rig.Run(200);
                 Assert.Equal((OrderKind.Hold, 4), (world.Heroes[0].Order, blue.Snapshots.Last().LastSequence));
-                return (blue.Packets.Select(Convert.ToHexString).ToArray(), world.Heroes[0].Position, ReplayOutcome.Match);
+                return (blue.Packets.Select(Convert.ToHexString).ToArray(), world.Heroes[0].Position);
             }
 
             var north = Play(new Vec2(60_000, 5_000));

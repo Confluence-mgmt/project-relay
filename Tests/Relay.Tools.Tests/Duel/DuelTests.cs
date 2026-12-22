@@ -70,7 +70,7 @@ namespace Relay.Tools.Tests
         [Theory]
         [InlineData(4UL)]
         [InlineData(5UL)]
-        [InlineData(20UL)]
+        [InlineData(21UL)]
         public void A_duel_with_every_button(ulong seed)
         {
             var match = new BotMatch(new MatchSettings { MatchId = MatchId, Seed = seed, PracticeKit = true }, seed, LinkConditions.Perfect, 0, 3);

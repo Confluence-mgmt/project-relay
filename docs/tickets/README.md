@@ -74,7 +74,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-053 | Gold, ranks, death and return | parallel | cloud | T-050 | merged |
 | T-054 | A match that ends | parallel | cloud | T-050 | merged |
 | T-056 | No attack orders on what you cannot see | parallel | cloud | T-050 | merged |
-| T-059 | A whole match over the network | serial | cloud | T-051, T-052, T-053, T-054, T-056, T-030 | in flight |
+| T-059 | A whole match over the network | serial | cloud | T-051, T-052, T-053, T-054, T-056, T-030 | review |
 | T-061 | Pace learned from the best | parallel | cloud | none | review |
 | T-066 | Bots play a whole match to a winner | parallel | cloud | T-051 | in flight |
 | T-067 | A death, a price and a rank that matter | parallel | cloud | T-051, T-053 | in flight |
@@ -82,6 +82,8 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-069 | The Smith in a real match | serial | cloud | T-059, T-066, T-067, T-068 | todo |
 | T-070 | The Forged Guard | serial | cloud | T-069 | todo |
 | T-071 | Measure the pace again | serial | cloud | T-066, T-067, T-068, T-070 | todo |
+| T-072 | Minions and camps answer at once | parallel | cloud | T-059 | in flight |
+| T-073 | See the whole match in Unity | serial | pc | T-049, T-059, T-066, T-072 | todo |
 
 ## Phase 4
 

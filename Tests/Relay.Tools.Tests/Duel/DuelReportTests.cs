@@ -11,9 +11,8 @@ namespace Relay.Tools.Tests
         [Fact]
         public void Three_delays()
         {
-            // Three times as many as at first: the largest 5% of ten duels are a matter of luck. Over 300 duels with the rules of relay-1.10 it is one snap in
-            // 14.8 s at 140 ms, and 95% of the corrections stay under 715 mm.
-            var results = DuelReport.Play(duels: 30, seed: 1000, isPractice: true);
+            // Three times as many as at first: the largest 5% of ten duels are a matter of luck.
+            var results = DuelReport.Play(duels: 30, seed: 1, isPractice: true);
             var output = new StringWriter();
             DuelReport.Print(output, results);
             string text = output.ToString();

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 namespace Relay.Sim
 {
@@ -14,13 +13,12 @@ namespace Relay.Sim
 
         public void StartCasts(WorldState world, TickData tick)
         {
-            var falling = new List<(HeroState, Direction, DashDef)>();
             foreach (var hero in world.Heroes)
             {
                 ReturnCharges(hero, world.Tick);
                 if (!hero.IsAlive) continue;
 
-                UpdateCast(world, tick, hero, falling);
+                UpdateCast(world, tick, hero);
                 bool hasCast = false; // on this tick. An instant cast leaves no other trace.
                 foreach (var stamped in tick.Commands)
                 {
@@ -40,9 +38,6 @@ namespace Relay.Sim
                     Try(world, tick, hero, waiting, hasCast, isKept: true);
                 }
             }
-            if (falling.Count == 0) return;
-            // Stunned in the middle of a dash: he comes down where he is, and whoever stands there stays (ruling R69).
-            Landings.Resolve(falling, new List<HeroState>(world.Heroes).FindAll(h => h.IsAlive && !Dashes.IsInTheAir(h, world.Tick)), tick.Terrain);
         }
 
         public void MoveDashes(WorldState world, TickData tick) => Dashes.Move(world, tick);
@@ -87,7 +82,7 @@ namespace Relay.Sim
             }
         }
 
-        private static void UpdateCast(WorldState world, TickData tick, HeroState hero, List<(HeroState, Direction, DashDef)> falling)
+        private static void UpdateCast(WorldState world, TickData tick, HeroState hero)
         {
             if (!(hero.Cast is ActiveCast cast)) return;
             AbilityDef ability = DefOf(hero, cast);
@@ -100,11 +95,13 @@ namespace Relay.Sim
             else if (hero.Has(StatusKind.Stun) && castTick <= ability.LastEffectTick)
             {
                 hero.Cast = null;
-                if (ability.Dash is DashDef dash && !dash.StopsAtBodies && !cast.DashStopped && castTick > dash.FirstTick) falling.Add((hero, cast.Aim, dash));
+                Dashes.StopInTheAir(tick, hero, cast, ability, castTick);
+                if (ability.Guard.HasValue) hero.Guard = null; // ruling R66. A guard that came at once is no part of this cast and stays
                 AddEvent(world, tick, SimEventKind.CastCancelled, hero, cast.CastId, cast.Slot);
             }
             else if (hero.Has(StatusKind.Root) && ability.Dash?.MovesOn(castTick) == true) // ruling R21
             {
+                Dashes.StopInTheAir(tick, hero, cast, ability, castTick);
                 hero.Cast = cast.WithoutDash();
             }
         }

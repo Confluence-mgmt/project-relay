@@ -8,7 +8,7 @@
 
 **Spec:** 04, 10, 12, 14, 38, RULINGS R38, R66, R67, R69 to R73, `docs/design/MATRIX.md`
 
-**Owns:** `Game/Packages/com.relay.core/Runtime/Sim/Casting/**`, `Game/Packages/com.relay.core/Runtime/Sim/Movement/**`, `Game/Packages/com.relay.core/Runtime/Sim/Heroes/**`, `Game/Packages/com.relay.core/Runtime/Sim/World/AbilityDef.cs`, `Game/Packages/com.relay.core/Runtime/Sim/Replay/**`, `Tests/Relay.Sim.Tests/Casting/**`, `Tests/Relay.Sim.Tests/Movement/**`, `Tests/Relay.Sim.Tests/Heroes/**`, `Tools/Relay.Tools/Matrix/**`, `Tests/Relay.Tools.Tests/Matrix/**`, `docs/design/MATRIX.md`
+**Owns:** `Game/Packages/com.relay.core/Runtime/Sim/Casting/**`, `Game/Packages/com.relay.core/Runtime/Sim/Movement/**`, `Game/Packages/com.relay.core/Runtime/Sim/Heroes/**`, `Game/Packages/com.relay.core/Runtime/Sim/World/AbilityDef.cs`, `Game/Packages/com.relay.core/Runtime/Sim/Replay/**`, `Tests/Relay.Sim.Tests/Casting/**`, `Tests/Relay.Sim.Tests/Movement/**`, `Tests/Relay.Sim.Tests/Heroes/**`, `Tools/Relay.Tools/Matrix/**`, `Tests/Relay.Tools.Tests/Matrix/**`, `docs/design/MATRIX.md`, `Game/Packages/com.relay.core/Runtime/Sim/Combat/CombatStage.cs`, `Game/Packages/com.relay.core/Runtime/Sim/World/CastState.cs`, `Game/Packages/com.relay.core/Runtime/Sim/World/TickData.cs`, `Game/Packages/com.relay.core/Runtime/Sim/World/Stages.cs`, `Game/Packages/com.relay.client/Runtime/Client/OwnHero.cs`, `Tests/Relay.Client.Tests/NewCastRulesTests.cs`, `Tests/Relay.Sim.Tests/World/TestWorlds.cs`, `Tests/Relay.Tools.Tests/Duel/DuelReportTests.cs`, `Tests/Relay.Tools.Tests/ReplayPage/ReplayPageTests.cs`, `Tests/Relay.Server.Tests/VisibilityTests.cs`
 
 **Stays out of:** Damage numbers, skill trees, protocol, server, Unity
 

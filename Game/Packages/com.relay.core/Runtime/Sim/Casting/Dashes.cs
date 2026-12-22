@@ -14,13 +14,15 @@ namespace Relay.Sim
             var ends = new Vec2[heroes.Length]; // where terrain lets them go
             var isPhantom = new bool[heroes.Length]; // goes through everyone on this tick
             var isPassing = new bool[heroes.Length]; // and does not end on it
+            var isInTheAir = new bool[heroes.Length]; // the same for charges
             var caughtAt = new ImpactTime?[heroes.Length]; // by a charge
             for (int i = 0; i < heroes.Length; i++)
             {
                 starts[i] = ends[i] = heroes[i].Position;
                 Vec2 step = CastingStage.StepOf(world, heroes[i]);
                 isPhantom[i] = step != default && CastingStage.DefOf(heroes[i], heroes[i].Cast!.Value).Dash is DashDef d && !d.Hit.HasValue && !d.StopsAtBodies;
-                isPassing[i] = isPhantom[i] && IsInTheAir(heroes[i], world.Tick);
+                isInTheAir[i] = IsInTheAir(heroes[i], world.Tick);
+                isPassing[i] = isPhantom[i] && isInTheAir[i];
                 if (step != default) ends[i] = tick.Terrain.StopOf(starts[i], starts[i] + step, heroes[i].Def.RadiusMm);
             }
 
@@ -52,6 +54,7 @@ namespace Relay.Sim
                     CastingStage.AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
                 }
                 if (isOver) hero.Cast = cast.WithoutDash();
+                if (isOver || !isInTheAir[i]) Land(tick, hero, cast.Aim, dash);
             }
 
             // A dash goes through people, but a charge does not let it: whom it runs into in the air stops there. Otherwise he would fly on
@@ -60,7 +63,9 @@ namespace Relay.Sim
             {
                 if (!(caughtAt[i] is ImpactTime time)) continue;
                 heroes[i].Position = tick.Terrain.StopOf(starts[i], Along(starts[i], ends[i], time), heroes[i].Def.RadiusMm);
-                heroes[i].Cast = heroes[i].Cast!.Value.WithoutDash();
+                ActiveCast cast = heroes[i].Cast!.Value;
+                if (!cast.DashStopped && isInTheAir[i]) Land(tick, heroes[i], cast.Aim, CastingStage.DefOf(heroes[i], cast).Dash!.Value);
+                heroes[i].Cast = cast.WithoutDash();
             }
         }
 
@@ -73,18 +78,27 @@ namespace Relay.Sim
             && dash.MovesOn(now - cast.StartTick) && now - cast.StartTick < dash.LastTick;
 
         /// <summary>
-        /// Such a dash ends on this tick, or was stopped before its time. The hero then finds a free place itself, and those who stand there
-        /// stay. Null when it does not.
+        /// A stun or a root stops this dash on this tick, before its step. If he has left the ground already he comes down where he is.
         /// </summary>
-        public static DashDef? Landing(HeroState hero, int now) =>
-            hero.Cast is ActiveCast cast && CastingStage.DefOf(hero, cast).Dash is DashDef dash && !dash.StopsAtBodies
-            && dash.MovesOn(now - cast.StartTick) && (cast.DashStopped || now - cast.StartTick == dash.LastTick)
-                ? dash : (DashDef?)null;
+        public static void StopInTheAir(TickData tick, HeroState hero, ActiveCast cast, AbilityDef ability, int castTick)
+        {
+            if (ability.Dash is DashDef dash && !cast.DashStopped && castTick > dash.FirstTick) Land(tick, hero, cast.Aim, dash);
+        }
+
+        /// <summary>He comes down on this tick, and only on this one: <see cref="Landings"/> then finds him a free place.</summary>
+        private static void Land(TickData tick, HeroState hero, Direction aim, DashDef dash)
+        {
+            if (!dash.StopsAtBodies) tick.Landing.Add((hero, aim, dash));
+        }
 
         /// <summary>
         /// The first living hero whom this one touches on its way and who is in front of it. The lowest id wins a tie. A charge looks for
         /// enemies only, also for one who is dashing himself. A slide stops at everyone who is not just dashing through.
         /// </summary>
+        /// <remarks>
+        /// Each dash takes it that every other one makes its whole step on this tick, also one that a third hero ends earlier. So when three
+        /// charge at once a hit can cross up to one step of air, 444 mm for Shoulder. It is the same for both teams.
+        /// </remarks>
         private static int? FirstMet(HeroState[] heroes, Vec2[] starts, Vec2[] ends, bool[] isPassing, int self, Vec2 step, bool isCharge, out ImpactTime first)
         {
             int? found = null;

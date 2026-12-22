@@ -259,6 +259,23 @@ namespace Relay.Tools.Tests.Matrix
                 Assert.True(found.Any(f => f.Tick == tick), $"{what}: found on {string.Join(", ", found.Select(f => f.Tick))}");
             }
 
+            // Its one blow, but on a tick that is none of its own: the real one went past, because he stood too far away. And its one blow on the right
+            // tick, but after a stun has ended the cast.
+            foreach (var (distance, stages, tick) in new[]
+            {
+                (4_000, PlantedStages.Before(On(20, (w, t, a, b) => t.Hits.Add(Hit(1, a, b)))), 20),
+                (4_000, PlantedStages.Before((w, t) =>
+                {
+                    if (w.Tick == 2) w.Heroes[0].Statuses = new[] { new Status(StatusKind.Stun, 4, 0, 12) };
+                    if (w.Tick == 5) t.Hits.Add(Hit(1, w.Heroes[0], w.Heroes[3]));
+                }), 5),
+            })
+            {
+                var e = Exchange.Play(striker, Press.Of(striker.Def)[1], guard, null, new Scene(distance), 0, stages: stages);
+                Assert.Equal(1, e.Count(0, SimEventKind.Damage));
+                Assert.Equal(new[] { tick }, Flags.Of(e, e, e, 0).Where(f => f.Kind == FlagKind.EffectWithoutCause).Select(f => f.Tick));
+            }
+
             // A basic whose blow is lost, and one that is gone in the middle of its windup.
             foreach (var (stages, tick) in new[] { (PlantedStages.Before(On(6, (w, t, a, b) => t.Hits.Clear())), 6), (PlantedStages.After(On(3, (w, t, a, b) => (a.Windup, a.Order) = (null, OrderKind.None))), 3) })
             {
@@ -493,6 +510,12 @@ namespace Relay.Tools.Tests.Matrix
             // 200 ms and 80 ms are 8.4 ticks, so 9 is the first that a person can do. A hit on 8 is a guess.
             Assert.Equal((9, true), (Of("basic", "braum").LatestTick, Of("basic", "braum").CanReact));
             Assert.False((Of("basic", "braum") with { LatestTick = 8 }).CanReact);
+
+            // A button that never hits by itself from there is said to be one, and does not end the table.
+            var past = Hero("past", q: Strike(8, range: 1_200, dash: new DashDef(0, 7, 6_000)), w: Guard());
+            var row = FrameData.Answers(new[] { past }).First(a => a.Press.Name == "Q");
+            Assert.Equal((false, -1, false), (row.LandsAlone, row.LatestTick, row.CanReact));
+            Assert.Contains("it does not even hit someone who stands there", MatrixPage.Write(new[] { past }, Pairs.PlayAll(new[] { past }, only: s => s == new Scene(1_800)), Array.Empty<Verdict>()));
         }
 
         [Fact]

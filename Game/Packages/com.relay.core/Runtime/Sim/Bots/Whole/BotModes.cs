@@ -97,7 +97,7 @@ namespace Relay.Sim
             if (scene.HpPercent >= FullPercent) memory.IsGoingHome = false;
             else if (scene.HpPercent < BotState.RetreatPercent) memory.IsGoingHome = true;
             // Who plans ahead does not wait for the last moment, but goes when nothing is lost by it.
-            else if (scene.Skill.Plans && scene.HpPercent < CalmPercent && !scene.NearestFoe(BotScene.FightMm).HasValue && memory.CampId == EntityIds.None)
+            else if (scene.Skill.Plans && scene.HpPercent < ((scene.Skill.Variant & 4) != 0 ? 35 : CalmPercent) && !scene.NearestFoe(BotScene.FightMm).HasValue && memory.CampId == EntityIds.None)
                 memory.IsGoingHome = true;
             // In the last seconds of overtime there is no time to go home.
             if (scene.Tick >= MatchClock.OvertimeTick && scene.View.RingIsOurs == false) memory.IsGoingHome = false;
@@ -201,10 +201,11 @@ namespace Relay.Sim
         {
             if (!scene.Skill.Plans) return Wants.None;
             // Someone of theirs is dead: now is the time for a gate.
-            if (scene.Role == BotRole.Jungle && scene.HpPercent >= 45 && TeamPlan.HasMore(scene.View)) return Wants.Press;
+            if ((scene.Role == BotRole.Jungle || (scene.Skill.Variant & 2) != 0) && scene.HpPercent >= 45 && TeamPlan.HasMore(scene.View)) return Wants.Press;
             if (!TeamPlan.IsGrouping(scene.View)) return Wants.None;
             var lane = TeamPlan.Lane(scene.View);
             if (!scene.OwnLane.HasValue || scene.OwnLane == lane) return Wants.Group;
+            if ((scene.Skill.Variant & 1) != 0) return Lanes.FoeFront(scene.View, scene.OwnLane.Value) < Lanes.HalfWay(scene.Ground, scene.OwnLane.Value) - 12_000 ? Wants.None : Wants.Group;
             if (TeamPlan.Count(scene.View, own: false) == 2 && scene.Tick < TeamPlan.LateTick) return Wants.None;
             // It takes its own wave to where it pushes by itself before it leaves.
             return Lanes.OwnFront(scene.View, scene.OwnLane.Value) >= Lanes.HalfWay(scene.Ground, scene.OwnLane.Value) + AheadMm ? Wants.Group : Wants.None;

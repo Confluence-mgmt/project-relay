@@ -62,6 +62,17 @@ namespace Relay.Sim.Tests.Match
             return this;
         }
 
+        public HeroBounty Bounty(int seat) => World.EconomyMemory.BountyOf(Seat(seat));
+
+        /// <summary>Its bounty from now on, in gold and in 1/420 gold on top. Everything else about it stays.</summary>
+        public EconomyMatch SetBounty(int seat, int gold, int units = 0)
+        {
+            object bounty = Bounty(seat);
+            typeof(HeroBounty).GetProperty(nameof(HeroBounty.Units))!.SetValue(bounty, gold * BountyRules.UnitsPerGold + units);
+            Call("SetBounty", Seat(seat), bounty);
+            return this;
+        }
+
         /// <summary>A dead hero comes back sooner than the rules let him.</summary>
         public EconomyMatch ReturnEarly(int seat, int tick)
         {

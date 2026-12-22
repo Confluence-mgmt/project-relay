@@ -142,7 +142,7 @@ namespace Relay.Server.Tests
             var witness = new Witness();
             var rig = new HostRig(Settings(6), new Simulation(world, new CommandIntake(), new MovementStage(), witness, MatchMaps.Crossroads.Map));
             for (int seat = 0; seat < 6; seat++) world.Heroes[seat].Position = Places[seat];
-            var random = new RandomStream(36, "visibility");
+            var random = new RandomStream(44, "visibility");
             var clients = Enumerable.Range(0, 6).Select(seat => rig.Seated(seat, acknowledges: seat % 3 != 0)).ToList();
             for (int seat = 0; seat < 6; seat++)
             {

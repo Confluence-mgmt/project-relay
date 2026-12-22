@@ -192,7 +192,7 @@ namespace Relay.Sim
     /// <summary>The hero moves along the aim at an even pace.</summary>
     public readonly struct DashDef
     {
-        public DashDef(int firstTick, int ticks, int distanceMm, DashHitDef? hit = null)
+        public DashDef(int firstTick, int ticks, int distanceMm, DashHitDef? hit = null, bool stopsAtBodies = false)
         {
             if (firstTick < 0) throw new ArgumentOutOfRangeException(nameof(firstTick));
             if (ticks <= 0) throw new ArgumentOutOfRangeException(nameof(ticks));
@@ -201,6 +201,7 @@ namespace Relay.Sim
             Ticks = ticks;
             DistanceMm = distanceMm;
             Hit = hit;
+            StopsAtBodies = stopsAtBodies;
         }
 
         public int FirstTick { get; }
@@ -213,9 +214,15 @@ namespace Relay.Sim
 
         /// <summary>
         /// With it the dash ends at the first enemy hero it runs into, and this is what happens to him. Allies, minions and camps do not
-        /// stop it. Null: it ends at nobody and hurts nobody.
+        /// stop it. Null: it hurts nobody.
         /// </summary>
         public DashHitDef? Hit { get; }
+
+        /// <summary>
+        /// False for a dash: it goes through heroes, pushes nobody, and lands beside whoever stands at its end (ruling R69). True for a
+        /// slide: it ends where it touches any living hero in front of it (ruling R70).
+        /// </summary>
+        public bool StopsAtBodies { get; }
 
         internal int LastTick => FirstTick + Ticks - 1;
 
@@ -242,6 +249,7 @@ namespace Relay.Sim
             hasher.Add(DistanceMm);
             hasher.Add(Hit.HasValue);
             Hit?.WriteTo(hasher);
+            hasher.Add(StopsAtBodies);
         }
     }
 
@@ -358,7 +366,7 @@ namespace Relay.Sim
 
         /// <summary>
         /// What follows on the window, whether something was blocked or not. It belongs to the cast, so the ability holds its hero at least as
-        /// long, and a stun ends it. Null for none.
+        /// long, and a stun ends it. After a block the hero may act at once, and then it is over (ruling R72). Null for none.
         /// </summary>
         public BraceDef? Brace { get; }
 

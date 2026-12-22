@@ -4,7 +4,7 @@ name: check
 on:
   pull_request:
   push:
-    branches: [main, 'claude/**']
+    branches: [main, 'claude/**', '!claude/run-**']
 permissions:
   contents: read
 concurrency:
@@ -22,3 +22,18 @@ jobs:
         run: bash scripts/setup.sh
       - name: Run the project check
         run: bash scripts/check.sh
+  # Clips: feet, jumps, loops, hit ticks, and FBX files older than their clip. No Blender. numpy stays pinned, because the
+  # test for old FBX files compares exact fingerprints.
+  animation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install numpy and Pillow
+        run: python3 -m pip install --break-system-packages --quiet numpy==2.5.3 pillow
+      - name: Check every clip
+        run: python3 Tools/animation/anim.py check
+      - name: Test the checks
+        run: python3 -m unittest discover Tools/animation/tests

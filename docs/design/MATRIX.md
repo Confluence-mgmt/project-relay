@@ -21,7 +21,7 @@ feels janky, and what the animation has to do. This page is written by `relay-to
 | Command (`dotnet run -c Release --project Tools/Relay.Tools -- ...`) | What it does |
 |---|---|
 | `matrix` | Plays everything and writes the tables below. Fails when a flag has no verdict, or a verdict has no flag any more |
-| `matrix check` | The small part against `Tools/Relay.Tools/Matrix/known.txt`. The tests do the same on every check |
+| `matrix check` | Plays everything too, and fails when a pair is not as in `Tools/Relay.Tools/Matrix/known.txt`, when a flag has no verdict or a verdict no flag, or when someone has typed a number into the tables. The tests do the same on every check |
 | `matrix accept` | The change was wanted: stores the new fingerprints and writes the tables |
 | `matrix show "jinwoo E x braum W" 1000 0` | One meeting, tick by tick: distance in millimetres, and how many ticks later the second one presses |
 
@@ -29,14 +29,20 @@ A new hero or tree joins with one line in `Roster.cs`. Nothing else knows any he
 
 **What is played.** Every pair of buttons, at every single tick between "the second is just done when the first presses" and the other way round.
 At each of these: both stand at every distance that matters to one of them (touching, in reach of both basics, the end of each reach). Near and at the end of
-the reach also: placed at 37 degrees, each one aiming 45 degrees beside, five ways of walking, both at 35% HP, both at 1 HP. All of it twice, with
+the reach also: placed at 37 degrees, each one aiming beside on the very edge of every angle his button has
+and one degree past it (45 degrees for shots and dashes), five ways of walking, both at 35% HP, both at 1 HP. All of it twice, with
 the seats swapped. It is the real tick loop, and everything goes in as commands.
 
-**Size.** 66 pairs are 166,000 short matches and take 15 seconds on our two cores. The check plays 18,600 of them in 1 to 4 seconds. Six heroes without
-trees make about ten times as many. Then the check should play only the near scene, and the table belongs on GitHub's machine.
+**Size.** 66 pairs are about 172,000 short matches: 15 seconds on our two cores. The check plays all of them. Six heroes without trees make about
+ten times as many. By then the check should play only the pairs of heroes whose files changed, and all of them once a night.
 
-**What it does not see.** Walls, brush, other heroes and minions. More than one button each, so no combos and no second charge. Aims between 0 and 45 degrees.
-"Lands for sure" looks at time only, not at reach.
+**What it does not see.** Walls, brush, other heroes, minions and camps. More than one button each, so no combos, no second charge, nothing kept in
+the buffer behind another cast. Ranks and shields. Cooldowns after the meeting, and an open guard that takes nothing. Of the angles only straight, the two edges and
+what walking brings. The network: `relay-tools duel` measures that. "Lands for sure" looks at time only, not at reach.
+
+**With more heroes.** Six heroes as they are would give about 400 pairs with a flag. Nobody can judge those one by one, and nobody has to: almost every
+flag comes from one button, whoever stands on the other side (Shoulder gave 40 of 77). So a verdict names the button that causes it and a
+star, `* x braum E`. Before hero four the command should print what is open grouped by flag and causing button, one line for each group.
 
 ## What we borrowed
 
@@ -90,7 +96,7 @@ as it is. A star stands for every button. The first column and the pair are read
 
 <!-- played: do not edit, relay-tools matrix writes this -->
 
-66 pairs, 165,785 matches.
+66 pairs, 171,853 matches.
 
 ### The rules for a flag
 
@@ -98,7 +104,7 @@ as it is. A star stands for every button. The first column and the pair are read
 |---|---|---|
 | `HitFromTheDead` | A blow of someone who was already dead before this tick. | broken: may never happen |
 | `HitOnTheDead` | Something still happens to someone who is dead. | broken: may never happen |
-| `EffectWithoutCause` | I am hurt, stunned or stopped, and nobody did anything that explains it. | broken: may never happen |
+| `EffectWithoutCause` | I am hurt, stunned or stopped, or my own move is gone, and nothing on the screen explains it. Or one blow hits twice. | broken: may never happen |
 | `StuckInEachOther` | We stand in each other and do not come apart. | broken: may never happen |
 | `SeatDecides` | The same press at the same time has another result only because I sit in the other seat. | broken: may never happen |
 | `BothLost` | We both pressed, both would have worked alone, and together neither did anything. | janky: needs a verdict |
@@ -109,7 +115,7 @@ as it is. A star stands for every button. The first column and the pair are read
 | `SlowNotFelt` | I slowed him, but he could not have walked faster anyway and lost less than 200 ms. | janky: needs a verdict |
 | `StunLeadsNowhere` | I stunned him, but before I am free and my fastest other hit lands, he can act again. | janky: needs a verdict |
 | `DashEndsInside` | A dash wants to end in the other one, and both are thrown apart. | janky: needs a verdict |
-| `ShovedWithoutAHit` | I stood still, no hit touched me, and his dash moved me by half a body or more. | janky: needs a verdict |
+| `ShovedWithoutAHit` | I stood still, no hit touched me, and his dash moved me by half a body or more. What moves me after a hit is not counted. | janky: needs a verdict |
 | `BlockCostsMore` | I blocked, and while I am still held he hits me for more than I blocked. | janky: needs a verdict |
 | `OrderEaten` | I pressed at most 4 ticks too early, and the press is lost instead of kept. | janky: needs a verdict |
 
@@ -119,12 +125,12 @@ Average damage lead of the row's hero over all offsets and distances, both stand
 
 | jinwoo \ jinwoo | basic | Q | W | E | E away | R |
 |---|---:|---:|---:|---:|---:|---:|
-| **basic** | 0 | -285 | +62 ! | +100 ! | +58 | -200 ! |
+| **basic** | 0 | -285 | +62 ! | +100 ! | +58 | -220 ! |
 | **Q** | +285 | 0 ! | +315 | +344 ! | +124 | -67 ! |
 | **W** | -62 ! | -315 | 0 | 0 ! | 0 | -270 ! |
 | **E** | -100 ! | -344 ! | 0 ! | 0 ! | 0 ! | -300 ! |
 | **E away** | -58 | -124 | 0 | 0 ! | 0 | -234 ! |
-| **R** | +200 ! | +67 ! | +270 ! | +300 ! | +234 ! | 0 ! |
+| **R** | +220 ! | +67 ! | +270 ! | +300 ! | +234 ! | 0 ! |
 
 | jinwoo \ braum | basic | Q | W | E | E away |
 |---|---:|---:|---:|---:|---:|
@@ -133,7 +139,7 @@ Average damage lead of the row's hero over all offsets and distances, both stand
 | **W** | -62 | -110 ! | 0 | -81 ! | 0 |
 | **E** | -92 ! | -139 ! | 0 ! | -100 ! | 0 ! |
 | **E away** | -49 | -61 | 0 | -65 ! | 0 |
-| **R** | +208 ! | +207 ! | +249 ! | +142 ! | +234 ! |
+| **R** | +226 ! | +207 ! | +249 ! | +142 ! | +234 ! |
 
 | braum \ braum | basic | Q | W | E | E away |
 |---|---:|---:|---:|---:|---:|
@@ -196,45 +202,46 @@ The last tick on which the guard may be pressed and still take the first hit. Fr
 | Pair | Flag | Times | Simplest scene | Verdict |
 |---|---|---:|---|---|
 | jinwoo basic x jinwoo W | OneTickDecides | 1 | 1.8 m, walking stands / around, both press on tick 0, seen on tick 0: 100 damage | accepted |
-| jinwoo basic x jinwoo E | DashEndsInside | 349 | 1.0 m, both press on tick 0, seen on tick 0: 642 mm deep | bug |
-| jinwoo basic x jinwoo E | ShovedWithoutAHit | 233 | 1.0 m, both press on tick 0, seen on tick 0: 2250 mm | bug |
+| jinwoo basic x jinwoo E | DashEndsInside | 315 | 1.0 m, both press on tick 0, seen on tick 0: 642 mm deep | bug |
+| jinwoo basic x jinwoo E | ShovedWithoutAHit | 199 | 1.0 m, both press on tick 0, seen on tick 0: 2250 mm | bug |
 | jinwoo basic x jinwoo R | OneTickDecides | 1 | 7.5 m, the second aims 45 degrees beside, the second presses 1 later, seen on tick 1: 300 damage | accepted |
-| jinwoo basic x jinwoo R | ShovedWithoutAHit | 4 | 1.8 m, both at 1 HP, the first presses 17 later, seen on tick 0: 544 mm | change |
+| jinwoo basic x jinwoo R | ShovedWithoutAHit | 405 | 1.0 m, both press on tick 0, seen on tick 0: 1000 mm | change |
 | jinwoo Q x jinwoo Q | OneTickDecides | 1 | 1.8 m, both at 35% HP, both press on tick 0, seen on tick 0: 200 damage | accepted |
-| jinwoo Q x jinwoo E | DashEndsInside | 1004 | 1.0 m, both press on tick 0, seen on tick 0: 642 mm deep | bug |
-| jinwoo Q x jinwoo E | ShovedWithoutAHit | 750 | 1.0 m, both press on tick 0, seen on tick 0: 2250 mm | bug |
+| jinwoo Q x jinwoo E | DashEndsInside | 1138 | 1.0 m, both press on tick 0, seen on tick 0: 642 mm deep | bug |
+| jinwoo Q x jinwoo E | ShovedWithoutAHit | 884 | 1.0 m, both press on tick 0, seen on tick 0: 2250 mm | bug |
 | jinwoo Q x jinwoo R | OneTickDecides | 1 | 1.8 m, both at 35% HP, the second presses 21 later, seen on tick 21: 200 damage | accepted |
-| jinwoo Q x jinwoo R | ShovedWithoutAHit | 8 | 1.8 m, both at 1 HP, the first presses 18 later, seen on tick 0: 544 mm | change |
-| jinwoo W x jinwoo E | DashEndsInside | 288 | 1.0 m, both press on tick 0, seen on tick 0: 642 mm deep | bug |
-| jinwoo W x jinwoo E | ShovedWithoutAHit | 201 | 1.0 m, both press on tick 0, seen on tick 0: 2250 mm | bug |
-| jinwoo W x jinwoo R | ShovedWithoutAHit | 42 | 1.0 m, the first presses 22 later, seen on tick 0: 1000 mm | change |
+| jinwoo Q x jinwoo R | ShovedWithoutAHit | 733 | 1.0 m, both press on tick 0, seen on tick 0: 1000 mm | change |
+| jinwoo W x jinwoo E | DashEndsInside | 320 | 1.0 m, both press on tick 0, seen on tick 0: 642 mm deep | bug |
+| jinwoo W x jinwoo E | ShovedWithoutAHit | 233 | 1.0 m, both press on tick 0, seen on tick 0: 2250 mm | bug |
+| jinwoo W x jinwoo R | ShovedWithoutAHit | 485 | 1.0 m, both press on tick 0, seen on tick 0: 1000 mm | change |
 | jinwoo E x jinwoo E | DashEndsInside | 200 | 4.5 m, the first presses 5 later, seen on tick 0: 642 mm deep | bug |
 | jinwoo E x jinwoo E | ShovedWithoutAHit | 162 | 1.0 m, the first presses 2 later, seen on tick 0: 643 mm | bug |
 | jinwoo E x jinwoo E away | DashEndsInside | 116 | 1.0 m, both press on tick 0, seen on tick 0: 643 mm deep | bug |
 | jinwoo E x jinwoo E away | ShovedWithoutAHit | 55 | 1.0 m, the second presses 2 later, seen on tick 0: 643 mm | bug |
 | jinwoo E x jinwoo R | DashEndsInside | 653 | 1.0 m, both press on tick 0, seen on tick 0: 642 mm deep | bug |
-| jinwoo E x jinwoo R | ShovedWithoutAHit | 281 | 1.0 m, both press on tick 0, seen on tick 0: 1929 mm | bug |
-| jinwoo E away x jinwoo R | ShovedWithoutAHit | 3 | 1.8 m, the first aims 45 degrees beside, the first presses 23 later, seen on tick 0: 544 mm | change |
+| jinwoo E x jinwoo R | ShovedWithoutAHit | 619 | 1.0 m, both press on tick 0, seen on tick 0: 944 mm | bug |
+| jinwoo E away x jinwoo R | ShovedWithoutAHit | 225 | 1.0 m, the first presses 15 later, seen on tick 0: 500 mm | change |
 | jinwoo R x jinwoo R | BothLost | 26 | 1.8 m, the first aims 45 degrees beside, both press on tick 0, seen on tick 0 | accepted |
 | jinwoo R x jinwoo R | OneTickDecides | 1 | 1.8 m, both at 35% HP, both press on tick 0, seen on tick 0: 420 damage | accepted |
 | jinwoo R x jinwoo R | ShotFromTheGrave | 12 | 7.5 m, both at 35% HP, the first presses 1 later, seen on tick 30: 1 ticks after the death | accepted |
-| jinwoo basic x braum W | BlockCostsMore | 125 | 1.0 m, the second presses 1 later, seen on tick 6: 105 damage taken | change |
-| jinwoo basic x braum E | HitWithoutWarning | 402 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
-| jinwoo basic x braum E | StunLeadsNowhere | 418 | 1.0 m, both press on tick 0, seen on tick 0: 1 ticks ahead of him | change |
-| jinwoo Q x braum E | HitWithoutWarning | 727 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
-| jinwoo Q x braum E | StunLeadsNowhere | 814 | 1.0 m, both press on tick 0, seen on tick 0: 1 ticks ahead of him | change |
-| jinwoo Q x braum E | OrderEaten | 72 | 1.0 m, the first presses 11 later, seen on tick 11: 4 ticks too early | change |
+| jinwoo R x jinwoo R | ShovedWithoutAHit | 868 | 1.0 m, the first presses 9 later, seen on tick 0: 500 mm | change |
+| jinwoo basic x braum W | BlockCostsMore | 113 | 1.0 m, the second presses 1 later, seen on tick 6: 105 damage taken | change |
+| jinwoo basic x braum E | HitWithoutWarning | 368 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
+| jinwoo basic x braum E | StunLeadsNowhere | 379 | 1.0 m, both press on tick 0, seen on tick 0: 1 ticks ahead of him | change |
+| jinwoo Q x braum E | HitWithoutWarning | 811 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
+| jinwoo Q x braum E | StunLeadsNowhere | 898 | 1.0 m, both press on tick 0, seen on tick 0: 1 ticks ahead of him | change |
+| jinwoo Q x braum E | OrderEaten | 80 | 1.0 m, the first presses 11 later, seen on tick 11: 4 ticks too early | change |
 | jinwoo W x braum Q | OneTickDecides | 1 | 3.2 m, walking stands / around, both press on tick 0, seen on tick 0: 155 damage | accepted |
-| jinwoo W x braum E | HitWithoutWarning | 362 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
-| jinwoo W x braum E | StunLeadsNowhere | 277 | 1.0 m, the first presses 1 later, seen on tick 0: 1 ticks ahead of him | change |
-| jinwoo W x braum E | OrderEaten | 68 | 1.0 m, the first presses 11 later, seen on tick 11: 4 ticks too early | change |
-| jinwoo E x braum basic | DashEndsInside | 415 | 1.0 m, both press on tick 0, seen on tick 0: 642 mm deep | bug |
-| jinwoo E x braum basic | ShovedWithoutAHit | 275 | 1.0 m, both press on tick 0, seen on tick 0: 2250 mm | bug |
+| jinwoo W x braum E | HitWithoutWarning | 395 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
+| jinwoo W x braum E | StunLeadsNowhere | 310 | 1.0 m, the first presses 1 later, seen on tick 0: 1 ticks ahead of him | change |
+| jinwoo W x braum E | OrderEaten | 76 | 1.0 m, the first presses 11 later, seen on tick 11: 4 ticks too early | change |
+| jinwoo E x braum basic | DashEndsInside | 375 | 1.0 m, both press on tick 0, seen on tick 0: 642 mm deep | bug |
+| jinwoo E x braum basic | ShovedWithoutAHit | 235 | 1.0 m, both press on tick 0, seen on tick 0: 2250 mm | bug |
 | jinwoo E x braum Q | OneTickDecides | 1 | 4.5 m, the first aims 45 degrees beside, the first presses 2 later, seen on tick 2: 155 damage | accepted |
-| jinwoo E x braum Q | DashEndsInside | 431 | 1.0 m, both press on tick 0, seen on tick 0: 642 mm deep | bug |
-| jinwoo E x braum Q | ShovedWithoutAHit | 280 | 1.0 m, both press on tick 0, seen on tick 0: 2250 mm | bug |
-| jinwoo E x braum W | DashEndsInside | 736 | 1.0 m, both press on tick 0, seen on tick 0: 642 mm deep | bug |
-| jinwoo E x braum W | ShovedWithoutAHit | 480 | 1.0 m, both press on tick 0, seen on tick 0: 2250 mm | bug |
+| jinwoo E x braum Q | DashEndsInside | 475 | 1.0 m, both press on tick 0, seen on tick 0: 642 mm deep | bug |
+| jinwoo E x braum Q | ShovedWithoutAHit | 324 | 1.0 m, both press on tick 0, seen on tick 0: 2250 mm | bug |
+| jinwoo E x braum W | DashEndsInside | 816 | 1.0 m, both press on tick 0, seen on tick 0: 642 mm deep | bug |
+| jinwoo E x braum W | ShovedWithoutAHit | 560 | 1.0 m, both press on tick 0, seen on tick 0: 2250 mm | bug |
 | jinwoo E x braum E | HitWithoutWarning | 451 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
 | jinwoo E x braum E | StunLeadsNowhere | 465 | 1.0 m, both press on tick 0, seen on tick 0: 1 ticks ahead of him | change |
 | jinwoo E x braum E | DashEndsInside | 227 | 1.0 m, the second presses 6 later, seen on tick 0: 642 mm deep | bug |
@@ -245,26 +252,26 @@ The last tick on which the guard may be pressed and still take the first hit. Fr
 | jinwoo E away x braum E | HitWithoutWarning | 265 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
 | jinwoo E away x braum E | StunLeadsNowhere | 241 | 1.0 m, both press on tick 0, seen on tick 0: 1 ticks ahead of him | change |
 | jinwoo E away x braum E | OrderEaten | 68 | 1.0 m, the first presses 11 later, seen on tick 11: 4 ticks too early | change |
-| jinwoo R x braum basic | ShovedWithoutAHit | 4 | 1.8 m, both at 1 HP, the second presses 14 later, seen on tick 0: 544 mm | change |
+| jinwoo R x braum basic | ShovedWithoutAHit | 358 | 1.0 m, both press on tick 0, seen on tick 0: 1000 mm | change |
 | jinwoo R x braum Q | SlowNotFelt | 180 | 1.0 m, both press on tick 0, seen on tick 6: 0 ticks slowed | accepted |
-| jinwoo R x braum Q | ShovedWithoutAHit | 4 | 1.8 m, both at 1 HP, the second presses 17 later, seen on tick 0: 544 mm | change |
-| jinwoo R x braum W | ShovedWithoutAHit | 42 | 1.0 m, the second presses 22 later, seen on tick 0: 1000 mm | change |
+| jinwoo R x braum Q | ShovedWithoutAHit | 497 | 1.0 m, both press on tick 0, seen on tick 0: 1000 mm | change |
+| jinwoo R x braum W | ShovedWithoutAHit | 653 | 1.0 m, both press on tick 0, seen on tick 0: 1000 mm | change |
 | jinwoo R x braum E | HitWithoutWarning | 864 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
 | jinwoo R x braum E | StunNotFelt | 121 | 5.0 m, the second presses 23 later, seen on tick 27: 0 ticks lost | accepted |
 | jinwoo R x braum E | StunLeadsNowhere | 891 | 1.0 m, both press on tick 0, seen on tick 0: 1 ticks ahead of him | change |
-| jinwoo R x braum E | ShovedWithoutAHit | 42 | 1.0 m, the second presses 14 later, seen on tick 0: 500 mm | change |
+| jinwoo R x braum E | ShovedWithoutAHit | 283 | 1.0 m, the second presses 14 later, seen on tick 0: 500 mm | change |
 | jinwoo R x braum E | OrderEaten | 44 | 1.0 m, the first presses 11 later, seen on tick 11: 4 ticks too early | change |
-| jinwoo R x braum E away | ShovedWithoutAHit | 2 | 1.8 m, the second aims 45 degrees beside, the second presses 23 later, seen on tick 0: 544 mm | change |
-| braum basic x braum W | BlockCostsMore | 117 | 1.0 m, the second presses 4 later, seen on tick 9: 100 damage taken | change |
-| braum basic x braum E | HitWithoutWarning | 435 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
-| braum basic x braum E | StunLeadsNowhere | 465 | 1.0 m, both press on tick 0, seen on tick 0: 1 ticks ahead of him | change |
+| jinwoo R x braum E away | ShovedWithoutAHit | 225 | 1.0 m, the second presses 15 later, seen on tick 0: 500 mm | change |
+| braum basic x braum W | BlockCostsMore | 105 | 1.0 m, the second presses 4 later, seen on tick 9: 100 damage taken | change |
+| braum basic x braum E | HitWithoutWarning | 398 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
+| braum basic x braum E | StunLeadsNowhere | 421 | 1.0 m, both press on tick 0, seen on tick 0: 1 ticks ahead of him | change |
 | braum Q x braum W | OneTickDecides | 1 | 3.2 m, walking around / stands, both press on tick 0, seen on tick 0: 100 damage | accepted |
-| braum Q x braum E | HitWithoutWarning | 404 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
-| braum Q x braum E | StunLeadsNowhere | 435 | 1.0 m, both press on tick 0, seen on tick 0: 1 ticks ahead of him | change |
-| braum Q x braum E | OrderEaten | 72 | 1.0 m, the first presses 11 later, seen on tick 11: 4 ticks too early | change |
-| braum W x braum E | HitWithoutWarning | 576 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
-| braum W x braum E | StunLeadsNowhere | 520 | 1.0 m, the first presses 1 later, seen on tick 0: 1 ticks ahead of him | change |
-| braum W x braum E | OrderEaten | 68 | 1.0 m, the first presses 11 later, seen on tick 11: 4 ticks too early | change |
+| braum Q x braum E | HitWithoutWarning | 443 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
+| braum Q x braum E | StunLeadsNowhere | 474 | 1.0 m, both press on tick 0, seen on tick 0: 1 ticks ahead of him | change |
+| braum Q x braum E | OrderEaten | 80 | 1.0 m, the first presses 11 later, seen on tick 11: 4 ticks too early | change |
+| braum W x braum E | HitWithoutWarning | 633 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
+| braum W x braum E | StunLeadsNowhere | 577 | 1.0 m, the first presses 1 later, seen on tick 0: 1 ticks ahead of him | change |
+| braum W x braum E | OrderEaten | 76 | 1.0 m, the first presses 11 later, seen on tick 11: 4 ticks too early | change |
 | braum E x braum E | OneTickDecides | 1 | 1.0 m, both press on tick 0, seen on tick 0: 100 damage | accepted |
 | braum E x braum E | HitWithoutWarning | 938 | 1.0 m, both press on tick 0, seen on tick 0: 0 ticks of warning | change |
 | braum E x braum E | StunLeadsNowhere | 842 | 1.0 m, the first presses 1 later, seen on tick 0: 1 ticks ahead of him | change |
@@ -285,7 +292,7 @@ Shares of all plain meetings, first / second. Blocked, stopped and wasted count 
 | jinwoo basic x jinwoo W | 62 / 0 | 62 / 0 | 37 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo basic x jinwoo E | 100 / 0 | 100 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo basic x jinwoo E away | 58 / 0 | 58 / 0 | 0 / 0 | 0 / 0 | 41 / 0 |
-| jinwoo basic x jinwoo R | 0 / 100 | 100 / 300 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo basic x jinwoo R | 0 / 100 | 80 / 300 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo Q x jinwoo Q | 0 / 0 | 346 / 346 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo Q x jinwoo W | 96 / 0 | 315 / 0 | 33 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo Q x jinwoo E | 95 / 0 | 344 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -326,7 +333,7 @@ Shares of all plain meetings, first / second. Blocked, stopped and wasted count 
 | jinwoo E away x braum W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo E away x braum E | 0 / 65 | 0 / 65 | 0 / 0 | 0 / 0 | 0 / 34 |
 | jinwoo E away x braum E away | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| jinwoo R x braum basic | 100 / 0 | 300 / 92 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo R x braum basic | 100 / 0 | 300 / 73 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo R x braum Q | 100 / 0 | 300 / 93 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo R x braum W | 92 / 0 | 249 / 0 | 7 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo R x braum E | 67 / 32 | 202 / 60 | 0 / 0 | 21 / 0 | 32 / 0 |

@@ -75,7 +75,7 @@ readable. Results are recorded at 30, 80 and 140 ms delay (T04 to T10, T19, T23,
 **Finish line:** a full match runs against bots with both lanes, six camps, gates, core and overtime, and ends with one
 correct winner (T01 to T03, T13, T14).
 
-- Early starts: T-035, the match arithmetic, and T-039, the jungle camps. New files only, so they run beside Phase 2.
+- Early starts: T-035, the match arithmetic, T-039, the jungle camps, and T-040, minions and towers. New files only, so they run beside Phase 2.
 - Whoever connects T-035 must test: no structure damage from tick 27,000 on (R24), the dead hero and his allies are filtered out before gold is paid, and passive gold stops when the match ends.
 - A hero that teleports in the middle of a tick (respawn, recall) must not be swept across the map by shots in the air (T-025 review).
 - Ranged basic attacks that follow their target (section 11) need their own ticket. T-025 only covers straight shots.

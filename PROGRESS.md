@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-22T10:51Z | run-20261222T0634-chat | building T-031 (review fixes) T-037 T-039; reviewing T-034 (second look) T-038
+Heartbeat: 2026-12-22T11:37Z | run-20261222T0634-chat | building T-028 T-040; reviewing T-031 (second look) T-037 T-039
 
 # Progress
 
@@ -8,8 +8,8 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1, "Two players, one hit", and the early parts of 2, "Jinwoo duel". Every phase is approved.
-- In flight: T-031 (detours beside corners), T-037, T-039. In review: T-034, T-038
-- Next up: T-028 after T-031. T-029 after T-028 and T-037. T-015 needs the PC
+- In flight: T-028 (built on top of T-031's branch), T-040. In review: T-031, T-037, T-039
+- Next up: T-029 after T-028 and T-037. T-015 needs the PC
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
 
@@ -32,6 +32,8 @@ Acceptance cases passed: 0 of the spec's 44.
 | Ticket | What it did | Merged |
 |---|---|---|
 | T-001 | Whole-number geometry | 22 Dec |
+| T-034 | A crashed match still saves a good replay | 22 Dec |
+| T-038 | The Smith's rules | 22 Dec |
 | T-027 | Jinwoo's full kit | 22 Dec |
 | T-036 | One lost packet never eats a button press | 22 Dec |
 | T-035 | The match clock, gold and ranks | 22 Dec |
@@ -71,6 +73,6 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 29 | 1 | 5 | 0 |
+| 31 | 1 | 5 | 0 |
 
 The check failure was the orchestrator pushing a ticket note to main without a passing check. Fixed within ten minutes.

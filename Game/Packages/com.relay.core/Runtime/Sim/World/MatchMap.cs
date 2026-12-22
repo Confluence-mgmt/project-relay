@@ -82,7 +82,26 @@ namespace Relay.Sim
             }
         }
 
+        private MatchMap(MatchMap map, MatchField field)
+        {
+            Sight = map.Sight;
+            _bodyRadii = map._bodyRadii;
+            _grids = map._grids;
+            Field = field;
+        }
+
         public SightMap Sight { get; }
+
+        /// <summary>Where roads, gates and camps are. Null when matches here have only heroes.</summary>
+        public MatchField? Field { get; }
+
+        /// <summary>The same ground, for matches with minions, structures and camps. The grids are shared, so this costs nothing.</summary>
+        public MatchMap With(MatchField field)
+        {
+            if (field == null) throw new ArgumentNullException(nameof(field));
+            if (field.GateFlags >= StateCount) throw new ArgumentException("This map has no ground for some of these gates.", nameof(field));
+            return new MatchMap(this, field);
+        }
 
         /// <summary>How many sets of fallen gates there are. 1 on a map without gates.</summary>
         public int StateCount => _grids.Length;

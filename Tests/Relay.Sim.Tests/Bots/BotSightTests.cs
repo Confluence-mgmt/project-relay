@@ -35,6 +35,7 @@ namespace Relay.Sim.Tests.Bots
                         var expected = world.Heroes.Where(h => h.IsAlive && h.Team != team && Sees(world, team, world.UnitAt(h.Seat))).ToArray();
                         seenHeroes += expected.Length;
                         Assert.Equal(expected.Select(h => (h.EntityId, h.Hp, Turned(team, h.Position))), view.Foes.Select(f => (f.Id, f.Hp, f.Place)));
+                        Assert.Equal(world.Heroes.Where(h => h.Team != team).Select(h => (h.Rank, !h.IsAlive)), view.FoeRanks.Zip(view.FoeIsDead));
                         Assert.All(view.Minions.Where(m => !m.IsOwn), m => Assert.True(world.TryFind(m.Id, out var unit) && Sees(world, team, unit)));
                         foreach (var camp in view.Camps)
                         {
@@ -197,8 +198,8 @@ namespace Relay.Sim.Tests.Bots
                 hero.AttackReadyTick = world.Tick + 99;
                 if (!hero.IsAlive || Sees(world, team, world.UnitAt(hero.Seat))) continue;
                 heroes++;
+                // Its rank stays: the scoreboard shows that of everybody (SPEC section 16).
                 hero.Hp = 1;
-                hero.Rank = 6;
                 hero.Position += new Vec2(0, 1);
                 if (Sees(other, team, other.UnitAt(hero.Seat))) hero.Position -= new Vec2(0, 1);
                 hero.Cast = new ActiveCast(999, AbilitySlot.R, world.Tick, Direction.From(new Vec2(0, 1)));

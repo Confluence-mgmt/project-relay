@@ -223,14 +223,14 @@ namespace Relay.Sim.Tests.Casting
         public void Stunned_heroes_cast_nothing_and_rooted_ones_no_E()
         {
             var arena = new CastingArena();
-            CastingArena.Give(arena.Hero, StatusKind.Stun, 102);
-            CastingArena.Give(arena.Hero, StatusKind.Root, 103);
+            CastingArena.Give(arena.Hero, StatusKind.Stun, 106);
+            CastingArena.Give(arena.Hero, StatusKind.Root, 111);
             arena.Press(100, Verb.CastW);
             arena.Press(101, Verb.CastQ);
-            arena.Press(102, Verb.CastE); // the stun is over on 102, the root is not
-            arena.Press(102 + 1, Verb.CastE);
-            Assert.Equal(new[] { (100, Disabled), (101, Disabled), (102, Disabled) }, arena.RefusedOn);
-            Assert.Equal(new[] { 103 }, arena.TicksOf(SimEventKind.CastStarted));
+            arena.Press(106, Verb.CastE); // the stun is over on 106, the root is not. Its last four ticks are in KeptCastTests (ruling R73)
+            arena.Press(111, Verb.CastE);
+            Assert.Equal(new[] { (100, Disabled), (101, Disabled), (106, Disabled) }, arena.RefusedOn);
+            Assert.Equal(new[] { 111 }, arena.TicksOf(SimEventKind.CastStarted));
 
             var rooted = new CastingArena();
             CastingArena.Give(rooted.Hero, StatusKind.Root, 200);

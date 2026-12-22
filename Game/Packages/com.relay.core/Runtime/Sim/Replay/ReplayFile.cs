@@ -26,7 +26,7 @@ namespace Relay.Sim
     /// </summary>
     internal static class ReplayFile
     {
-        private const byte FormatVersion = 6;
+        private const byte FormatVersion = 7;
         private const int ChecksumBytes = 8;
         private const int SmallestCommandBytes = 9;
         private static readonly byte[] Magic = { (byte)'R', (byte)'L', (byte)'Y', (byte)'R' };
@@ -180,6 +180,7 @@ namespace Relay.Sim
                     writer.Signed(hit.Damage);
                     WriteStatus(writer, hit.Status);
                 }
+                writer.Flag(dash.StopsAtBodies);
             }
             writer.Flag(ability.Shot.HasValue);
             if (ability.Shot is ShotDef shot)
@@ -238,7 +239,7 @@ namespace Relay.Sim
         // Arguments are worked out from left to right, so the calls below read in the order of the constructors.
         private static AbilityDef? ReadAbility(Reader reader) => reader.Flag()
             ? new AbilityDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), ReadStrike(reader), ReadStrike(reader),
-                reader.Flag() ? new DashDef(reader.Int(), reader.Int(), reader.Int(), ReadDashHit(reader)) : (DashDef?)null,
+                reader.Flag() ? new DashDef(reader.Int(), reader.Int(), reader.Int(), ReadDashHit(reader), reader.Flag()) : (DashDef?)null,
                 reader.Flag() ? new ShotDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Flag(), reader.Int()) : (ShotDef?)null,
                 reader.Flag() ? new GuardDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), ReadBrace(reader)) : (GuardDef?)null,
                 reader.Int(), reader.Int())

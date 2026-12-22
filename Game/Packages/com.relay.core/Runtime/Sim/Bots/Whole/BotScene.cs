@@ -119,6 +119,8 @@ namespace Relay.Sim
             {
                 if (!Ranges.InRange(place, structure.Place, structure.ReachMm)) continue;
                 int damage = LaneNumbers.Of(structure.Kind).Damage * FightTicks / Simulation.TicksPerSecond;
+                // With a wave in reach it mostly shoots at that.
+                if (CountMinions(!structure.IsOwn, structure.Place, structure.ReachMm) >= 2) damage /= 3;
                 if (structure.IsOwn) ourDamage += damage;
                 else theirDamage += damage;
             }

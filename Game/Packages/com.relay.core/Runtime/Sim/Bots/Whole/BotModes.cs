@@ -89,7 +89,7 @@ namespace Relay.Sim
     /// <summary>Goes home when it is low, and stays until it is full.</summary>
     internal sealed class RetreatMode : IBotMode
     {
-        private const int CalmPercent = 45, FullPercent = 95, DashMm = 6_000;
+        private const int CalmPercent = 35, FullPercent = 95, DashMm = 6_000;
 
         public int Desire(BotScene scene)
         {
@@ -206,6 +206,7 @@ namespace Relay.Sim
             var lane = TeamPlan.Lane(scene.View);
             if (!scene.OwnLane.HasValue || scene.OwnLane == lane) return Wants.Group;
             if (TeamPlan.Count(scene.View, own: false) == 2 && scene.Tick < TeamPlan.LateTick) return Wants.None;
+            if ((scene.Skill.Variant & 16) != 0 && !TeamPlan.HasMore(scene.View)) return Wants.None;
             // It takes its own wave to where it pushes by itself before it leaves.
             return Lanes.OwnFront(scene.View, scene.OwnLane.Value) >= Lanes.HalfWay(scene.Ground, scene.OwnLane.Value) + AheadMm ? Wants.Group : Wants.None;
         }
@@ -335,7 +336,8 @@ namespace Relay.Sim
         public BotWish Act(BotScene scene)
         {
             var camp = Find(scene)!.Value;
-            if (camp.Hp == 0) return BotWish.Walk(camp.Home);
+            // An archer has to come nearer than her bow reaches, or the camp has nobody to fight, gives up and heals.
+            if (camp.Hp == 0 || scene.DistanceTo(camp.Home) > CampNumbers.LeashMm - 500) return BotWish.Walk(camp.Home);
             return BotKit.AgainstUnits(scene, camp.Place, (place, range) => 1, 1) ?? BotWish.Attack(camp.Id);
         }
 

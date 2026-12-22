@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+  <ItemGroup>
+    <!-- These two test the Unity editor itself. Everything else that Unity runs in edit mode runs here too. -->
+    <Compile Include="$(Assets)Tests/EditMode/**/*.cs" Exclude="$(Assets)Tests/EditMode/BuildTests.cs;$(Assets)Tests/EditMode/ProjectSetupTests.cs" LinkBase="EditMode" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+    <ProjectReference Include="../../../Core/Relay.Client/Relay.Client.csproj" />
+    <ProjectReference Include="../../../Core/Relay.Content/Relay.Content.csproj" />
+    <ProjectReference Include="../../../Core/Relay.Protocol/Relay.Protocol.csproj" />
+    <ProjectReference Include="../../../Core/Relay.Sim/Relay.Sim.csproj" />
+    <ProjectReference Include="../Relay.Game/Relay.Game.csproj" />
+    <ProjectReference Include="../Relay.Game.TestKit/Relay.Game.TestKit.csproj" />
+    <ProjectReference Include="../Relay.Game.LocalNet/Relay.Game.LocalNet.csproj" />
+    <ProjectReference Include="../Relay.Game.PlayModeTests/Relay.Game.PlayModeTests.csproj" />
+    <ProjectReference Include="../StandIns/UnityStandIns.csproj" />
+  </ItemGroup>
+</Project>

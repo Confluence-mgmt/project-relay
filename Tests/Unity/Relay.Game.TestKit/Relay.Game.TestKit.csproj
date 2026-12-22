@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>netstandard2.1</TargetFramework></PropertyGroup>
+  <ItemGroup><Compile Include="$(Assets)Tests/TestKit/**/*.cs" LinkBase="Relay.Game.TestKit" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Core/Relay.Protocol/Relay.Protocol.csproj" />
+    <ProjectReference Include="../../../Core/Relay.Sim/Relay.Sim.csproj" />
+  </ItemGroup>
+</Project>

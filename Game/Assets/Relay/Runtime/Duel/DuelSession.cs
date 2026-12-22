@@ -33,11 +33,13 @@ namespace Relay.Game
             Begin();
         }
 
-        /// <summary>A new one for every connection, and so are the two below.</summary>
+        /// <summary>A new one for every connection, and so is everything below: nothing of a match is left in the next one.</summary>
         public MatchClient Client { get; private set; }
 
         public ServerClock Clock { get; private set; }
         public CastBook Casts { get; private set; }
+        public OwnPanel Own { get; private set; }
+        public WaitingSkill Waiting { get; private set; }
 
         /// <summary>Why there is no match at the moment. Null when nothing went wrong since the last match.</summary>
         public string Problem { get; private set; }
@@ -97,6 +99,8 @@ namespace Relay.Game
             Client = new MatchClient(channel, matchId, seat);
             Clock = new ServerClock();
             Casts = new CastBook(isOpen);
+            Own = new OwnPanel();
+            Waiting = new WaitingSkill();
         }
     }
 }

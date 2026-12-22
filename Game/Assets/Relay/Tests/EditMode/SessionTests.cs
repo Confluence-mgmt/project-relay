@@ -4,6 +4,7 @@ using NUnit.Framework;
 using Relay.Client;
 using Relay.Game.TestKit;
 using Relay.Protocol;
+using Relay.Sim;
 
 namespace Relay.Game.Tests
 {
@@ -76,6 +77,58 @@ namespace Relay.Game.Tests
             Assert.IsTrue(session.PlayAgain());
             Assert.AreEqual(2, servers.Count);
             Assert.IsNull(session.Client.State.Result);
+        }
+
+        /// <summary>Everything a match leaves on the screen: clock, casts, windups, shots, cooldowns, a waiting skill. And the same after a lost connection.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void A_new_match_forgets_the_old_one(bool isFinished)
+        {
+            const int me = 4, foe = 1;
+            servers[0].GiveSeat(3);
+            servers[0].Mine = FakeServer.Own(h => h.Abilities[0] = new AbilityState(0, 1_100, 0));
+            servers[0].Show(900, FakeServer.Six());
+            session.Update(0);
+            session.Clock.Advance(0, 900);
+            SnapshotMessage last = session.Client.State.Newest;
+            servers[0].Happen(899, 5, me, 0, SimEventKind.CastStarted, (int)AbilitySlot.Q);
+            servers[0].Happen(899, 6, foe, me, SimEventKind.AttackStarted);
+            servers[0].Happen(899, 7, foe, 0, SimEventKind.CastReleased, (int)AbilitySlot.R);
+            servers[0].Happen(899, 8, foe, me, SimEventKind.Damage, 10);
+            session.Update(1);
+            while (session.Client.State.TryTakeEvent(out var e)) session.Casts.Hear(e, last);
+            session.Own.Read(last, me, 900);
+            session.Waiting.Order(Verb.CastW, 0, 0);
+            Assert.AreEqual((1, 1, 1, 4), (session.Casts.Casts.Count, session.Casts.Shots.Count, session.Casts.Notes.Count, session.Own.Buttons.Count));
+            Assert.AreEqual(900, session.Clock.Now);
+            DuelSession old = session;
+            var before = (old.Client, old.Clock, old.Casts, old.Own, old.Waiting);
+
+            if (isFinished) servers[0].Finish(MatchOutcome.BlueWins, 901);
+            servers[0].Hang();
+            session.Update(100);
+            if (isFinished) Assert.IsTrue(session.PlayAgain());
+            else session.Update(100 + DuelSession.RetryMs);
+
+            Assert.AreEqual(2, servers.Count);
+            Assert.AreNotSame(before.Client, session.Client);
+            Assert.IsNull(session.Client.State.Newest);
+            Assert.IsNull(session.Client.State.Result);
+            Assert.AreEqual(0, session.Clock.Now);
+            Assert.AreEqual(0, session.Casts.Casts.Count + session.Casts.Shots.Count + session.Casts.Windups.Count + session.Casts.Notes.Count);
+            Assert.Less(session.Casts.LastHit(me), 0);
+            Assert.IsEmpty(session.Own.Buttons);
+            Assert.IsNull(session.Waiting.Slot);
+
+            // And the new one starts at its own beginning, not where the old one ended.
+            servers[1].GiveSeat(3);
+            servers[1].Show(2, FakeServer.Six());
+            session.Update(5_000);
+            Assert.IsNull(session.Problem);
+            session.Clock.Advance(1 / 60.0, session.Client.State.Newest.Tick);
+            Assert.AreEqual(2, session.Clock.Now);
+            session.Own.Read(session.Client.State.Newest, me, session.Clock.Now);
+            Assert.IsTrue(session.Own.Buttons.All(b => b.IsReady));
         }
 
         [Test]

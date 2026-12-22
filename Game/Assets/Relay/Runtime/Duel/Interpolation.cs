@@ -28,10 +28,14 @@ namespace Relay.Game
 
     /// <summary>
     /// Places between two snapshots. It never guesses past the newest one, and a hero that the server left out of a snapshot
-    /// is not drawn from that tick on until it is in one again.
+    /// is not drawn from that tick on until it is in one again. Then he is simply there: nobody glides to a place that he may have
+    /// reached unseen.
     /// </summary>
     public static class Interpolation
     {
+        // Faster than any hero moves, also in a dash. Whoever is further away was out of sight, dead or put there in between.
+        private const float LongestStepMetres = 1f;
+
         /// <param name="recent">Oldest first. Some may be missing in between.</param>
         /// <param name="tick">Usually <see cref="ServerClock.Shown"/>.</param>
         /// <param name="poses">Emptied first.</param>
@@ -49,7 +53,8 @@ namespace Relay.Game
                 MapPoint position = MapPoint.From(hero.Position), facing = Unit(hero.Facing);
                 bool isAlive = hero.Hp > 0;
                 // One who comes back to life does not glide home over the map.
-                if (after != null && TryFind(after, hero.EntityId, out var next) && isAlive == next.Hp > 0)
+                if (after != null && TryFind(after, hero.EntityId, out var next) && isAlive == next.Hp > 0
+                    && (MapPoint.From(next.Position) - position).Length <= LongestStepMetres * (after.Tick - before.Tick))
                 {
                     position = MapPoint.Lerp(position, MapPoint.From(next.Position), part);
                     MapPoint turned = MapPoint.Lerp(facing, Unit(next.Facing), part);

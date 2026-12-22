@@ -1,0 +1,20 @@
+<Project>
+  <!-- Compiles the game's own code without Unity, one project for each .asmdef, against the small stand-in for the engine in StandIns.
+       So a change in the shared code that breaks the game window is noticed by scripts/check.sh. As in Unity: C# 9, no nullable,
+       no overflow check, and only the references that the .asmdef lists. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <PropertyGroup>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <CheckForOverflowUnderflow>false</CheckForOverflowUnderflow>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+    <IsPackable>false</IsPackable>
+    <DefineConstants>$(DefineConstants);RELAY_DEV;UNITY_INCLUDE_TESTS</DefineConstants>
+    <!-- 0649, 0169: Unity fills [SerializeField] fields, Unity turns these off too. -->
+    <NoWarn>$(NoWarn);0649;0169</NoWarn>
+    <Assets>$(MSBuildThisFileDirectory)../../Game/Assets/Relay/</Assets>
+    <Core>$(MSBuildThisFileDirectory)../../Core/</Core>
+  </PropertyGroup>
+</Project>

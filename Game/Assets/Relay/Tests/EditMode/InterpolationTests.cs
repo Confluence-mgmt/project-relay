@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using Relay.Client;
 using Relay.Game.TestKit;
 using Relay.Protocol;
 using Relay.Sim;
@@ -15,7 +16,7 @@ namespace Relay.Game.Tests
 
         private readonly List<HeroPose> poses = new List<HeroPose>();
 
-        private static SnapshotMessage Walk(int tick) => new SnapshotMessage(tick, 0, FakeServer.Six(FakeServer.Hero(Foe, tick * MmPerTick, 0)));
+        private static SnapshotMessage Walk(int tick) => FakeServer.View(tick, FakeServer.Six(FakeServer.Hero(Foe, tick * MmPerTick, 0)));
 
         /// <summary>A hero that walks evenly on the server, seen at 60 pictures a second, with uneven arrival and one lost snapshot.</summary>
         [Test]
@@ -73,10 +74,10 @@ namespace Relay.Game.Tests
             HeroSnapshot me = FakeServer.Hero(1, 0, 0), foe = FakeServer.Hero(Foe, 9_000, 0);
             var recent = new[]
             {
-                new SnapshotMessage(10, 0, new[] { me, foe }),
-                new SnapshotMessage(12, 0, new[] { me }),
-                new SnapshotMessage(14, 0, new[] { foe, me }),
-                new SnapshotMessage(16, 0, Array.Empty<HeroSnapshot>()),
+                FakeServer.View(10, me, foe),
+                FakeServer.View(12, me),
+                FakeServer.View(14, foe, me),
+                FakeServer.View(16),
             };
             foreach (var (tick, isMe, isFoe) in new[] { (11.0, true, true), (12.0, true, false), (13.9, true, false), (14.0, true, true), (16.0, false, false) })
             {
@@ -88,6 +89,55 @@ namespace Relay.Game.Tests
             }
             Interpolation.At(Array.Empty<SnapshotMessage>(), 5, poses);
             Assert.IsEmpty(poses);
+        }
+
+        /// <summary>
+        /// Hidden enemies are missing from a snapshot, or named as gone in a delta. The picture has him no longer than the server
+        /// says, and when he steps out somewhere else he is there at once, also when the snapshots in between were lost.
+        /// </summary>
+        [Test]
+        public void Gone_means_gone()
+        {
+            var server = new FakeServer();
+            var client = new MatchClient(server, FakeServer.MatchId, 0);
+            HeroSnapshot me = FakeServer.Hero(1, 0, 0);
+            server.GiveSeat(0);
+            server.Show(10, me, FakeServer.Hero(Foe, 5_000, 0));
+            server.ShowChanges(12, me);
+            server.ShowChanges(14, me);
+            server.ShowChanges(16, me, FakeServer.Hero(Foe, 30_000, 9_000));
+            server.ShowChanges(18, me, FakeServer.Hero(Foe, 30_300, 9_000));
+            // Here some are lost in which he was hidden again.
+            server.ShowChanges(26, me, FakeServer.Hero(Foe, -20_000, 0));
+            client.Update(0);
+            Assert.IsNull(client.State.Recent[1].Find(Foe), "The delta said that he is gone.");
+
+            for (double tick = 10; tick < 27; tick += 0.25)
+            {
+                Interpolation.At(client.State.Recent, tick, poses);
+                bool isThere = Interpolation.TryFind(poses, Foe, out HeroPose foe);
+                Assert.AreEqual(tick < 12 || tick >= 16, isThere, $"tick {tick}");
+                if (!isThere) continue;
+                // Only between 16 and 18 did he walk. Never on the way from one place to the next.
+                double expected = tick < 12 ? 5 : tick < 18 ? 30 + (tick - 16) * 0.15 : tick < 26 ? 30.3 : -20;
+                Assert.AreEqual(expected, foe.Position.X, 0.001, $"tick {tick}");
+            }
+        }
+
+        /// <summary>The same place for body, camera and casts. T-030 puts the predicted one in here.</summary>
+        [Test]
+        public void The_own_hero_is_drawn_once()
+        {
+            var server = new FakeServer();
+            var client = new MatchClient(server, FakeServer.MatchId, 3);
+            server.GiveSeat(3);
+            server.Show(10, FakeServer.Six(FakeServer.Hero(Foe, 5_000, 0)));
+            client.Update(0);
+            var clock = new ServerClock();
+            clock.Advance(0, 10);
+            DrawnHeroes.At(client, clock, poses);
+            Assert.AreEqual(6, poses.Count);
+            Assert.AreEqual(5f, poses.Single(p => p.EntityId == client.HeroId).Position.X);
         }
 
         [Test]
@@ -106,8 +156,8 @@ namespace Relay.Game.Tests
         {
             var recent = new[]
             {
-                new SnapshotMessage(2, 0, new[] { FakeServer.Hero(Foe, 0, 0, faceX: 1) }),
-                new SnapshotMessage(4, 0, new[] { FakeServer.Hero(Foe, 0, 0, faceX: -1) }),
+                FakeServer.View(2, FakeServer.Hero(Foe, 0, 0, faceX: 1)),
+                FakeServer.View(4, FakeServer.Hero(Foe, 0, 0, faceX: -1)),
             };
             for (double tick = 2; tick <= 4; tick += 0.1)
             {

@@ -18,6 +18,14 @@
     <Project Path="Tests/Relay.Sim.Tests/Relay.Sim.Tests.csproj" />
     <Project Path="Tests/Relay.Tools.Tests/Relay.Tools.Tests.csproj" />
   </Folder>
+  <Folder Name="/Tests/Unity/">
+    <Project Path="Tests/Unity/Relay.Game/Relay.Game.csproj" />
+    <Project Path="Tests/Unity/Relay.Game.EditModeTests/Relay.Game.EditModeTests.csproj" />
+    <Project Path="Tests/Unity/Relay.Game.LocalNet/Relay.Game.LocalNet.csproj" />
+    <Project Path="Tests/Unity/Relay.Game.PlayModeTests/Relay.Game.PlayModeTests.csproj" />
+    <Project Path="Tests/Unity/Relay.Game.TestKit/Relay.Game.TestKit.csproj" />
+    <Project Path="Tests/Unity/StandIns/UnityStandIns.csproj" />
+  </Folder>
   <Folder Name="/Tools/">
     <Project Path="Tools/Relay.Tools/Relay.Tools.csproj" />
   </Folder>

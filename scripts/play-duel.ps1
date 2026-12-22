@@ -3,7 +3,8 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\play-duel.ps1
 #   powershell -ExecutionPolicy Bypass -File scripts\play-duel.ps1 -Bot      one window, and a bot plays red
 # The first run builds the game, which takes some minutes and needs Unity closed. After that only when something changed.
-# Close the game windows to stop. Press Enter in both after a match to play again: a new server is always ready.
+# Close a game window or this one to stop: everything ends together, and nothing stays behind. Starting it a second time ends
+# the first duel and begins a new one. Press Enter in both windows after a match to play again: a new server is always ready.
 [CmdletBinding()]
 param(
     # Play against the bot.
@@ -22,6 +23,7 @@ param(
     [string]$Editor = $env:UNITY_EDITOR
 )
 
+$PortIsGiven = $PSBoundParameters.ContainsKey('Port') # Asked now: the next line brings parameters of its own.
 . (Join-Path $PSScriptRoot 'unity-setup.ps1') -Editor $Editor -FunctionsOnly
 
 $Artifacts = Join-Path $Root 'artifacts'
@@ -29,6 +31,117 @@ $GameFolder = Join-Path $Artifacts 'duel-win'
 $Game = Join-Path $GameFolder 'Relay.exe'
 $Stamp = Join-Path $Artifacts 'duel-win.built'
 $Started = New-Object Collections.ArrayList
+
+# Windows ends everything in this group when the script ends, also when its window is closed or it is killed. Nothing else on
+# this PC is ever in it.
+$Group = [IntPtr]::Zero
+$GroupCode = @'
+using System;
+using System.Runtime.InteropServices;
+
+public static class RelayGroup
+{
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Basic
+    {
+        public long PerProcessUserTimeLimit, PerJobUserTimeLimit;
+        public uint LimitFlags;
+        public UIntPtr MinimumWorkingSetSize, MaximumWorkingSetSize;
+        public uint ActiveProcessLimit;
+        public UIntPtr Affinity;
+        public uint PriorityClass, SchedulingClass;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Extended
+    {
+        public Basic BasicLimitInformation;
+        public ulong ReadOperationCount, WriteOperationCount, OtherOperationCount, ReadTransferCount, WriteTransferCount, OtherTransferCount;
+        public UIntPtr ProcessMemoryLimit, JobMemoryLimit, PeakProcessMemoryUsed, PeakJobMemoryUsed;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr CreateJobObjectW(IntPtr attributes, string name);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetInformationJobObject(IntPtr job, int kind, ref Extended information, int length);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+
+    public static IntPtr Create()
+    {
+        IntPtr job = CreateJobObjectW(IntPtr.Zero, null);
+        if (job == IntPtr.Zero) return job;
+        Extended limits = new Extended();
+        // JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, and BREAKAWAY_OK so that a tool that insists on a group of its own still starts.
+        limits.BasicLimitInformation.LimitFlags = 0x2000 | 0x0800;
+        // 9 is JobObjectExtendedLimitInformation.
+        return SetInformationJobObject(job, 9, ref limits, Marshal.SizeOf(typeof(Extended))) ? job : IntPtr.Zero;
+    }
+
+    public static bool Add(IntPtr job, IntPtr process) { return AssignProcessToJobObject(job, process); }
+}
+'@
+
+# What this run has started, for the next start: "number|start time|name" on each line. The start time is there because
+# Windows uses the numbers again.
+$RunFile = Join-Path $Artifacts "duel-run-$PID.txt"
+
+function Register-Program([Diagnostics.Process]$Process) {
+    [void]$Started.Add($Process)
+    try {
+        if ($Group -ne [IntPtr]::Zero) { [void][RelayGroup]::Add($Group, $Process.Handle) }
+        $line = '{0}|{1}|{2}' -f $Process.Id, $Process.StartTime.ToUniversalTime().Ticks, $Process.ProcessName
+        [IO.File]::AppendAllText($RunFile, $line + [Environment]::NewLine)
+    }
+    catch {
+        # It may be over already. Any other reason is a real problem.
+        if (-not $Process.HasExited) { throw }
+    }
+}
+
+function Stop-Program([Diagnostics.Process]$Process) {
+    try {
+        if ($Process.HasExited) { return }
+        $Process.Kill()
+        [void]$Process.WaitForExit(5000)
+    }
+    catch { }
+}
+
+# Ends what an earlier run of this script left behind, or a duel that still runs. Never anything that is not in its list with
+# the same number, name and start time, give or take a second.
+function Stop-EarlierRuns {
+    foreach ($file in @(Get-ChildItem -LiteralPath $Artifacts -Filter 'duel-run-*.txt' -File)) {
+        $old = @()
+        foreach ($line in [IO.File]::ReadAllLines($file.FullName)) {
+            # A PC that lost power can leave half a line.
+            if ($line -notmatch '^(\d{1,9})\|(\d{1,18})\|(.+)$') { continue }
+            $number, $time, $name = [int]$Matches[1], [long]$Matches[2], $Matches[3]
+            $process = Get-Process -Id $number -ErrorAction SilentlyContinue
+            if (-not $process) { continue }
+            try { $isOurs = $process.ProcessName -eq $name -and [Math]::Abs($process.StartTime.ToUniversalTime().Ticks - $time) -lt 10000000 }
+            catch { $isOurs = $false }
+            if ($isOurs) { $old += $process }
+        }
+        if ($old.Count -gt 0) { Write-Host '== end the duel from before' }
+        # The windows first: an earlier script that still runs then knows that it is over, and starts no new server.
+        foreach ($process in @($old | Where-Object { $_.ProcessName -eq 'Relay' })) { Stop-Program $process }
+        foreach ($process in @($old | Where-Object { $_.ProcessName -ne 'Relay' })) { Stop-Program $process }
+        Remove-Item -LiteralPath $file.FullName -ErrorAction SilentlyContinue
+    }
+}
+
+# Instead of the one in unity-setup.ps1: a build ends with this window too, or Unity would go on unseen and hold the project.
+function Invoke-Program([string]$Exe, [string[]]$Arguments, [int]$TimeoutMinutes) {
+    $process = Start-Program $Exe $Arguments
+    if (-not $process.WaitForExit($TimeoutMinutes * 60000)) {
+        Stop-Program $process
+        throw "$(Split-Path -Leaf $Exe) did not finish in $TimeoutMinutes minutes and was stopped."
+    }
+    return $process.ExitCode
+}
 
 function Find-Dotnet {
     $places = @()
@@ -79,8 +192,8 @@ function Build-Game {
     Write-Host "  $Game"
 }
 
-# Starts a program and gives it back at once. With -Tied it ends when this script ends, however that happens:
-# the server and the bot watch their input, which Windows closes together with this window.
+# Starts a program and gives it back at once. It ends when this script ends, however that happens, see $Group. With -Tied it also
+# sees to that itself: the server and the bot watch their input, which Windows closes together with this window.
 function Start-Program([string]$Exe, [string[]]$Arguments, [switch]$Tied) {
     $info = New-Object Diagnostics.ProcessStartInfo
     $info.FileName = $Exe
@@ -90,7 +203,7 @@ function Start-Program([string]$Exe, [string[]]$Arguments, [switch]$Tied) {
     $info.UseShellExecute = $false
     $info.RedirectStandardInput = [bool]$Tied
     $process = [Diagnostics.Process]::Start($info)
-    [void]$Started.Add($process)
+    Register-Program $process
     return $process
 }
 
@@ -105,12 +218,27 @@ function Test-PortTaken {
     return [bool](@($open | Where-Object { $_.Port -eq $Port }).Count)
 }
 
+# Some other program may have the usual port. Then the next free one does as well. One that was asked for is not changed.
+function Select-Port([bool]$IsAskedFor) {
+    if (-not (Test-PortTaken)) { return }
+    if ($IsAskedFor) { throw "Port $Port is in use by another program. Leave out -Port and a free one is found." }
+    $first = $Port
+    for ($script:Port = $first + 1; $script:Port -le $first + 50; $script:Port++) {
+        if (-not (Test-PortTaken)) { return }
+    }
+    throw "The ports $first to $($first + 50) are all in use."
+}
+
 $failed = $false
 try {
     [void](New-Item -ItemType Directory -Force -Path $Artifacts)
-    if (Test-PortTaken) {
-        throw "Port $Port is in use. A duel is probably still running: close its windows first, or add -Port 47601."
+    Stop-EarlierRuns
+    try {
+        Add-Type -TypeDefinition $GroupCode
+        $Group = [RelayGroup]::Create()
     }
+    catch { }
+    if ($Group -eq [IntPtr]::Zero) { Write-Host '  Windows gave no program group. Stop by closing a game window, not this one.' }
 
     # The server is built here with the .NET 10 SDK. On a PC without it, a ready-made one in artifacts\duel-server is used.
     # It carries its own .NET. If it is older or newer than the game, joining is refused and the window says why.
@@ -166,23 +294,36 @@ try {
         Write-Host ''
         Write-Host '  Right click: move or attack     S: stop     H: hold     Q W E R: cast toward the cursor'
         Write-Host '  Blue starts on the far left and red on the far right. Walk to the middle to meet.'
-        Write-Host '  Close the game windows to stop.'
+        Write-Host '  Close a game window or this one to stop. All of it ends together.'
         Write-Host ''
 
+        Select-Port $PortIsGiven
+        $wasUp = $false
+        $botStart = [DateTime]::MinValue
         while ($true) {
+            # First of all, so that no new server starts when it is over. A window that crashed ends it too.
+            if (@($windows | Where-Object { $_.HasExited }).Count -gt 0) { break }
+
             # One server plays one match. When it is done the next one is started, for whoever wants to play again.
             if ($null -eq $serverProcess -or $serverProcess.HasExited) {
-                if ($null -ne $serverProcess -and $serverProcess.ExitCode -ne 0 -and ((Get-Date) - $serverStart).TotalSeconds -lt 3) {
-                    throw 'The server stopped right after it started. What it said is above.'
-                }
-                if ($null -ne $botProcess -and -not $botProcess.HasExited) { $botProcess.Kill() }
-                $serverStart = Get-Date
+                if ($null -ne $serverProcess -and -not $wasUp) { throw 'The server stopped before anyone could join. What it said is above.' }
+                if ($null -ne $botProcess) { Stop-Program $botProcess }
+                $botProcess = $null
+                $wasUp = $false
                 $seed = Get-Random -Minimum 1 -Maximum 1000000
                 $serverProcess = Start-Program $serverExe ($serverStartsWith + @('--port', "$Port", '--kit', $kit, '--seed', "$seed", '--replay', $replay)) -Tied
-                if ($Bot) {
-                    $botProcess = Start-Program $botExe ($botStartsWith + @('duel-client', "$Port", '1', '3', "$seed")) -Tied
-                }
             }
+            if (-not $wasUp) { $wasUp = Test-PortTaken }
+
+            # The bot does not wait long for a server, so it comes when the server listens. If it gave up all the same, it tries
+            # again. After a match it is done, and the next server gets the next one.
+            $botIsNeeded = $Bot -and $wasUp -and ($null -eq $botProcess -or ($botProcess.HasExited -and $botProcess.ExitCode -ne 0))
+            if ($botIsNeeded -and ((Get-Date) - $botStart).TotalSeconds -ge 2) {
+                $botStart = Get-Date
+                $botProcess = Start-Program $botExe ($botStartsWith + @('duel-client', "$Port", '1', '3', "$seed")) -Tied
+            }
+
+            # The windows keep asking until a server answers.
             if ($windows.Count -eq 0) {
                 if ($Bot) { $windows += Start-Window 0 'blue' 'middle' 1280 720 }
                 else {
@@ -190,7 +331,6 @@ try {
                     $windows += Start-Window 3 'red' 'right' 944 531
                 }
             }
-            if (@($windows | Where-Object { -not $_.HasExited }).Count -eq 0) { break }
             Start-Sleep -Milliseconds 250
         }
         Write-Host 'play-duel: DONE'
@@ -201,9 +341,8 @@ catch {
     Write-Host "play-duel: FAILED. $($_.Exception.Message)"
 }
 finally {
-    foreach ($process in $Started) {
-        try { if (-not $process.HasExited) { $process.Kill() } } catch { }
-    }
+    foreach ($process in $Started) { Stop-Program $process }
+    if (Test-Path -LiteralPath $RunFile) { Remove-Item -LiteralPath $RunFile -ErrorAction SilentlyContinue }
 }
 if ($failed) {
     # Started with a double-click, the window would be gone before anyone can read why.

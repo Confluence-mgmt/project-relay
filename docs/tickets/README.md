@@ -36,7 +36,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-022 | The Crossroads map | serial | cloud | T-020 | merged |
 | T-023 | World state for abilities | serial | cloud | T-010, T-011 | merged |
 | T-024 | Casting, cooldowns and the input buffer | parallel | cloud | T-023 | review |
-| T-025 | Shots that fly and hit | parallel | cloud | T-023 | in flight |
+| T-025 | Shots that fly and hit | parallel | cloud | T-023 | review |
 | T-026 | Parries, shields and control | parallel | cloud | T-023 | review |
 | T-027 | Jinwoo's full kit | serial | cloud | T-024, T-025, T-026 | todo |
 | T-028 | Heroes walk the real map | serial | cloud | T-022, T-027, T-031 | todo |
@@ -46,3 +46,9 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-032 | Tell the player why, and carry abilities | serial | cloud | T-008, T-012, T-023 | in flight |
 | T-033 | Small fixes to the replay page | parallel | cloud | T-013 | merged |
 | T-034 | A crashed match still saves a good replay | parallel | cloud | T-011 | in flight |
+
+## Phase 3
+
+| Ticket | Title | Lane | Machine | Blocked by | State |
+|---|---|---|---|---|---|
+| T-035 | The match clock, gold and ranks as plain rules | parallel | cloud | none | in flight |

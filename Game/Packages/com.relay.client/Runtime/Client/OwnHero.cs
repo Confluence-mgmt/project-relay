@@ -328,8 +328,7 @@ namespace Relay.Client
         private void Load(SnapshotMessage snapshot)
         {
             _world.Tick = snapshot.Tick;
-            // The ways from before went around the gate that is gone now.
-            if (_units.Load(snapshot.Match)) Array.Clear(_ways, 0, _ways.Length);
+            _units.Load(snapshot.Match);
             foreach (var hero in _world.Heroes)
             {
                 Clear(hero);

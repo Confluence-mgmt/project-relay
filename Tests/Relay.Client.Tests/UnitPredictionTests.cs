@@ -279,6 +279,27 @@ namespace Relay.Client.Tests
             }
         }
 
+        /// <summary>Ruling R63. In the small world it is a new one then, but its number outside stays the same.</summary>
+        [Fact]
+        public void Seen_again_it_is_attacked_again()
+        {
+            var match = NextToMinion(8_000, 80, new UnitScript());
+            var target = match.Shown(match.Me.Position + new Vec2(8_000, 0));
+            Assert.True(match.Client.Attack(target.Id));
+            match.Run(300);
+            match.World.Minions[^1].Place = new Vec2(30_000, 0);
+            match.Run(300);
+            Assert.Equal((OrderKind.Move, 0), (match.Me.Order, match.Small.Minions.Length));
+            match.World.Minions[^1].Place = target.Position;
+            Assert.True(match.RunUntil(() => match.Own.Windup.HasValue, 1_500), match.About);
+            Assert.Null(match.Me.Windup); // it knew that before the server did it
+            Assert.Equal(target.Id, match.Own.Windup!.Value.TargetId);
+            Assert.NotEqual(target.Id, match.Small.Minions[^1].Id);
+            match.Run(1_000);
+            Assert.True(match.Newest.Match!.Find(target.Id)!.Value.Hp < target.Hp);
+            Assert.Equal((0, 0), (match.Own.Snaps, match.Own.Faults));
+        }
+
         /// <summary>A gate is a wall until it falls. From then on the client walks through as the server does.</summary>
         [Theory]
         [InlineData(80)]

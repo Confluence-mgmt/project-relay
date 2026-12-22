@@ -23,7 +23,6 @@ namespace Relay.Client
         private readonly Dictionary<int, int> _minions = new Dictionary<int, int>(); // from the number in the snapshots to the one in the small world
         private readonly List<int> _minionNames = new List<int>(); // and back, by the place after the first number. Also of those who are gone
         private CampState[] _away = Array.Empty<CampState>(), _here = Array.Empty<CampState>(), _returning = Array.Empty<CampState>(); // by camp
-        private int _fallen;
 
         /// <param name="field">Where gates and camps are. Without it only minions can be shown.</param>
         public ShownUnits(WorldState world, MatchField? field)
@@ -33,10 +32,9 @@ namespace Relay.Client
         }
 
         /// <summary>Makes the units exactly those of this snapshot.</summary>
-        /// <returns>True when a gate has fallen since the last one. Then every way that was found before is worth nothing.</returns>
-        public bool Load(MatchSnapshot? match)
+        public void Load(MatchSnapshot? match)
         {
-            if (match == null) return false;
+            if (match == null) return;
             if (_field != null && _world.Structures.Length == 0) Place(_field);
             LoadMinions(match);
             for (int i = 0; i < _world.Camps.Length; i++)
@@ -47,7 +45,7 @@ namespace Relay.Client
                 camp.State = seen.Mode == CampMode.Returning ? _returning[i] : _here[i];
                 camp.Place = seen.Position;
             }
-            return LoadStructures(match);
+            LoadStructures(match);
         }
 
         /// <summary>Who that is in the small world. <see cref="Gone"/> for anyone that is not there. A fallen gate and a camp on its way home are, but the rules let nobody attack them.</summary>
@@ -90,18 +88,15 @@ namespace Relay.Client
             }
         }
 
-        private bool LoadStructures(MatchSnapshot match)
+        /// <summary>The loop opens the way through a fallen gate by itself, at the end of the next tick, and makes everyone look for a new one.</summary>
+        private void LoadStructures(MatchSnapshot match)
         {
-            int before = _fallen;
             for (int i = 0; i < _world.Structures.Length; i++)
             {
                 ref Structure structure = ref _world.Structures[i];
                 if (!structure.IsAlive || !(match.Find(structure.Id) is UnitSnapshot seen) || seen.Hp > 0) continue;
                 structure.State = Fallen(structure.Kind);
-                _fallen |= structure.GateFlag;
             }
-            _world.DropGates(_fallen);
-            return _fallen != before;
         }
 
         private void Place(MatchField field)

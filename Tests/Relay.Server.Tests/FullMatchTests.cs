@@ -128,9 +128,9 @@ namespace Relay.Server.Tests
         [InlineData(MatchStatus.BlueWins, MatchStatus.Playing, 14, MatchOutcome.BlueWins, FinishReason.CoreDestroyed)]
         [InlineData(MatchStatus.RedWins, MatchStatus.Playing, 11, MatchOutcome.RedWins, FinishReason.CoreDestroyed)]
         [InlineData(MatchStatus.Draw, MatchStatus.Playing, 11, MatchOutcome.Draw, FinishReason.CoreDestroyed)]
-        [InlineData(MatchStatus.RedWins, MatchStatus.Playing, 0, MatchOutcome.RedWins, FinishReason.StructureLead)]
+        [InlineData(MatchStatus.RedWins, MatchStatus.Playing, 0, MatchOutcome.RedWins, FinishReason.TimeScore)]
         [InlineData(MatchStatus.BlueWins, MatchStatus.Overtime, 0, MatchOutcome.BlueWins, FinishReason.RingCaptured)]
-        [InlineData(MatchStatus.Draw, MatchStatus.Overtime, 0, MatchOutcome.Draw, FinishReason.TimeLimit)]
+        [InlineData(MatchStatus.Draw, MatchStatus.Overtime, 0, MatchOutcome.Draw, FinishReason.OvertimeDraw)]
         public void Ends_by_the_rules(MatchStatus end, MatchStatus before, int fallenCore, MatchOutcome outcome, FinishReason reason)
         {
             var units = new ScriptedUnits

@@ -162,12 +162,12 @@ namespace Relay.Server
         /// <summary>
         /// What this team is told of an event. Null when that is nothing. Someone who is not seen has no name in it, and what he
         /// does or what happens to him is not told at all. A hit on somebody who is seen always is.
-        /// <para>What minions, gates and camps do to each other is not told either: HP, attacks and deaths of units are in the snapshots, and a
+        /// <para>What minions and gates do to each other is not told either: HP, attacks and deaths of units are in the snapshots, and a
         /// big fight would send hundreds of these a second to everyone.</para>
         /// </summary>
         public CombatEventMessage? Tell(SimEvent e)
         {
-            if (!EntityIds.IsHero(e.SourceId) && !EntityIds.IsHero(e.TargetId)) return null;
+            if (IsLaneUnit(e.SourceId) && (IsLaneUnit(e.TargetId) || e.TargetId == EntityIds.None)) return null;
             bool isDeed = e.Kind == SimEventKind.AttackStarted || e.Kind == SimEventKind.AttackCancelled || e.Kind == SimEventKind.Miss
                 || e.Kind == SimEventKind.CastStarted || e.Kind == SimEventKind.CastReleased || e.Kind == SimEventKind.CastCancelled;
             bool seesSource = Sees(e.SourceId), seesTarget = Sees(e.TargetId);
@@ -181,6 +181,8 @@ namespace Relay.Server
             Tally.Add(told);
             return told;
         }
+
+        private static bool IsLaneUnit(int id) => EntityIds.IsMinion(id) || EntityIds.IsStructure(id);
 
         /// <summary>What one player of this team is told of an announcement. Null when that is nothing.</summary>
         public AnnouncementMessage? Tell(MatchEvent e, int seat)

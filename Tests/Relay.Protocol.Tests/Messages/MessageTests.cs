@@ -404,7 +404,7 @@ namespace Relay.Protocol.Tests.Messages
 
             // Finish: match 0, outcome 8, reason 9, tick 10, results version 14.
             foreach (byte value in new byte[] { 0, 5, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Finish(), 8, value);
-            foreach (byte value in new byte[] { 0, 8, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Finish(), 9, value);
+            foreach (byte value in new byte[] { 0, 9, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Finish(), 9, value);
             AssertPatchRefused(MessageRefusal.OutOfRange, Finish(), 10, I32(-1));
             AssertPatchRefused(MessageRefusal.OutOfRange, Finish(), 14, I32(0));
             AssertPatchRefused(MessageRefusal.Contradiction, Finish(), 8, (byte)MatchOutcome.Void);

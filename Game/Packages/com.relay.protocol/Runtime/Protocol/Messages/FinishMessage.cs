@@ -29,7 +29,7 @@ namespace Relay.Protocol
         internal override MessageRefusal Check()
         {
             if (Outcome < MatchOutcome.BlueWins || Outcome > MatchOutcome.Void) return MessageRefusal.UnknownEnum;
-            if (Reason < FinishReason.HeroDefeated || Reason > FinishReason.RingCaptured) return MessageRefusal.UnknownEnum;
+            if (Reason < FinishReason.HeroDefeated || Reason > FinishReason.OvertimeDraw) return MessageRefusal.UnknownEnum;
             if (Tick < 0 || ResultsVersion < 1) return MessageRefusal.OutOfRange;
             bool voids = Reason == FinishReason.Abandoned || Reason == FinishReason.ServerFault;
             return voids == (Outcome == MatchOutcome.Void) ? MessageRefusal.None : MessageRefusal.Contradiction;
@@ -73,7 +73,7 @@ namespace Relay.Protocol
         /// <summary>The test duel of Phase 1: one side has no hero left.</summary>
         HeroDefeated = 1,
 
-        /// <summary>Nobody won in time. With gates and cores that is 16:00.</summary>
+        /// <summary>The limit of the server for this match. The rules of a whole match end it before that.</summary>
         TimeLimit = 2,
 
         /// <summary>Everyone left. The match is void.</summary>
@@ -86,9 +86,12 @@ namespace Relay.Protocol
         CoreDestroyed = 5,
 
         /// <summary>15:00, and one side had more HP left on its core, or on its gates when the cores were equal.</summary>
-        StructureLead = 6,
+        TimeScore = 6,
 
         /// <summary>Overtime, and one side held the ring for long enough.</summary>
         RingCaptured = 7,
+
+        /// <summary>16:00, and nobody held the ring for long enough.</summary>
+        OvertimeDraw = 8,
     }
 }

@@ -441,8 +441,8 @@ namespace Relay.Server
         private FinishReason ReasonOf(MatchStatus before)
         {
             if (Array.Exists(World.Structures, s => s.Kind == UnitKind.Core && !s.IsAlive)) return FinishReason.CoreDestroyed;
-            if (World.Status == MatchStatus.Draw) return FinishReason.TimeLimit;
-            return before == MatchStatus.Overtime ? FinishReason.RingCaptured : FinishReason.StructureLead;
+            if (World.Status == MatchStatus.Draw) return FinishReason.OvertimeDraw;
+            return before == MatchStatus.Overtime ? FinishReason.RingCaptured : FinishReason.TimeScore;
         }
 
         // They are not in the replay. Played to its end and then given these, it gets the crash again.

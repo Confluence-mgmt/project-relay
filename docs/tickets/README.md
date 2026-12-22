@@ -86,7 +86,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-073 | See the whole match in Unity | serial | pc | T-049, T-072, T-081 | todo |
 | T-074 | Tell the player what things are worth | serial | pc | T-068, T-070, T-073, T-076 | todo |
 | T-075 | Jinwoo, a face worth a close-up | parallel | cloud | T-058 | merged |
-| T-076 | The bounty, as League does it | serial | cloud | T-061, T-067 | review |
+| T-076 | The bounty, as League does it | serial | cloud | T-061, T-067 | merged |
 | T-077 | What ping we build for | parallel | cloud | T-030 | in flight |
 | T-078 | Jinwoo moves and hits like a champion | parallel | cloud | T-048, T-058, T-075 | in flight |
 | T-079 | No minion stands still for good | parallel | cloud | T-067 | in flight |

@@ -56,6 +56,7 @@ namespace Relay.Sim
             _steps = new byte[ground.Length];
             for (int cell = 0; cell < ground.Length; cell++) _steps[cell] = FindSteps(cell);
             _regions = FindRegions();
+            Turns = new TurnMap(this);
         }
 
         public Vec2 Origin { get; }
@@ -108,7 +109,7 @@ namespace Relay.Sim
         /// <summary>True when a body can go straight from one point to the other without overlapping a solid square. Exact.</summary>
         public bool FitsAlong(Vec2 from, Vec2 to)
         {
-            if (!Contains(from) || !Contains(to)) return false;
+            if (!Contains(from) || !Contains(to) || RunsIntoForest(from, to)) return false;
 
             // Go south to north, and look at each cell the line passes in each row. Taking a few too many does no harm.
             if (from.Y > to.Y) (from, to) = (to, from);
@@ -131,6 +132,23 @@ namespace Relay.Sim
                     if (!_roomy[row * Width + column] && HitsSolidNear(column, row, from, to)) return false;
             }
             return true;
+        }
+
+        /// <summary>
+        /// A quick look at a few places along a long line, which finds most lines that are blocked. It only saves time: when
+        /// it says yes, the slow look says so too, because a body wider than the rounding cannot have its middle in a solid square.
+        /// </summary>
+        private bool RunsIntoForest(Vec2 from, Vec2 to)
+        {
+            const int parts = 16;
+            long run = (long)to.X - from.X, rise = (long)to.Y - from.Y;
+            if (BodyRadiusMm < 2 || Math.Abs(run) + Math.Abs(rise) < parts * CellMm) return false;
+            for (int i = 1; i < parts; i++)
+            {
+                int column = (int)((from.X - (long)Origin.X + run * i / parts) / CellMm), row = (int)((from.Y - (long)Origin.Y + rise * i / parts) / CellMm);
+                if (column < Width && row < Height && !_ground[row * Width + column]) return true;
+            }
+            return false;
         }
 
         private bool HitsSolidNear(int column, int row, Vec2 from, Vec2 to)
@@ -236,6 +254,9 @@ namespace Relay.Sim
         /// <summary>Per cell, bit d is set when a body can step in direction d. For reading only.</summary>
         internal byte[] Steps => _steps;
 
+        /// <summary>Where shortest walks turn on this grid.</summary>
+        internal TurnMap Turns { get; }
+
         internal int RegionOf(int cell) => _regions[cell];
 
         /// <summary>
@@ -265,7 +286,7 @@ namespace Relay.Sim
                         if (!_canStand[cell] || (region != 0 && _regions[cell] != region)) continue;
                         long dx = (long)Origin.X + x * CellMm + CellMm / 2 - point.X, dy = (long)Origin.Y + y * CellMm + CellMm / 2 - point.Y;
                         long squared = dx * dx + dy * dy;
-                        if (squared > bestSquared || (squared == bestSquared && !IsEarlier(dx * turn, dy, bestX * turn, bestY))) continue;
+                        if (squared > bestSquared || (squared == bestSquared && CompareTurn(dx * turn, dy, bestX * turn, bestY) >= 0)) continue;
                         if (clearWalk && !FitsAlong(point, CenterOf(cell))) continue;
                         (best, bestX, bestY, bestSquared) = (cell, dx, dy, squared);
                     }
@@ -274,11 +295,14 @@ namespace Relay.Sim
             return best;
         }
 
-        /// <summary>True when the first offset comes before the second, starting north and turning clockwise.</summary>
-        private static bool IsEarlier(long x, long y, long otherX, long otherY)
+        /// <summary>
+        /// Below zero when the first offset comes before the second, starting north and turning clockwise. Zero when both
+        /// point the same way. For counter-clockwise, negate both x.
+        /// </summary>
+        internal static int CompareTurn(long x, long y, long otherX, long otherY)
         {
             bool west = x < 0 || (x == 0 && y < 0), otherWest = otherX < 0 || (otherX == 0 && otherY < 0);
-            return west != otherWest ? otherWest : x * otherY - y * otherX < 0;
+            return west != otherWest ? west.CompareTo(otherWest) : (x * otherY).CompareTo(y * otherX);
         }
     }
 }

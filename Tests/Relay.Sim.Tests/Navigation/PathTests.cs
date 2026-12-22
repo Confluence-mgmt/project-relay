@@ -156,6 +156,41 @@ namespace Relay.Sim.Tests
             Assert.Equal(PathResult.Goal, new PathFinder(Gap(wide.Remove(12, 1).Insert(12, "."))).Find(MapSide.West, new Vec2(300, 300), new Vec2(300, 2500), waypoints));
         }
 
+        [Theory]
+        [InlineData(350)] // minions
+        [InlineData(Grids.HeroRadius)]
+        public void Never_longer_than_the_grid_route(int radius)
+        {
+            var random = new Random(8);
+            var waypoints = new List<Vec2>();
+            var cells = new List<int>();
+            int turned = 0;
+            for (int i = 0; i < 300; i++)
+            {
+                NavGrid grid = Grids.Random(random, 40, 30, radius, random.Next(5, 30), 3);
+                int[] free = Grids.Standable(grid);
+                if (free.Length == 0) continue;
+                var finder = new PathFinder(grid);
+                for (int n = 0; n < 20; n++)
+                {
+                    int from = free[random.Next(free.Length)], to = free[random.Next(free.Length)];
+                    if (!finder.TryFindCells(MapSide.West, from, to, cells)) continue;
+                    Assert.Equal(PathResult.Goal, finder.Find(MapSide.West, grid.CenterOf(from), grid.CenterOf(to), waypoints));
+                    double steps = cells.Zip(cells.Skip(1), (a, b) => Distance(grid.CenterOf(a), grid.CenterOf(b))).Sum(), walked = 0;
+                    Vec2 at = grid.CenterOf(from);
+                    foreach (Vec2 next in waypoints)
+                    {
+                        Assert.True(grid.FitsAlong(at, next), $"grid {i}: {at} to {next}");
+                        walked += Distance(at, next);
+                        at = next;
+                    }
+                    Assert.True(walked <= steps + 0.001, $"grid {i}, {from} to {to}: {walked:F1} mm, in steps {steps:F1} mm");
+                    if (waypoints.Count > 1) turned++;
+                }
+            }
+            Assert.True(turned > 1000, $"{turned} with turns");
+        }
+
         private static double Distance(Vec2 a, Vec2 b) => Math.Sqrt((b - a).LengthSquared);
 
         [Fact]
@@ -216,6 +251,10 @@ namespace Relay.Sim.Tests
         public void Fast_enough_for_six_heroes()
         {
             NavGrid grid = Grids.MapSized();
+            bool[] ground = Enumerable.Range(0, grid.CellCount).Select(grid.IsGround).ToArray();
+            var once = Stopwatch.StartNew();
+            _ = new NavGrid(grid.Origin, grid.Width, grid.Height, ground, grid.BodyRadiusMm);
+            _output.WriteLine($"Once per map version: {once.Elapsed.TotalMilliseconds:F0} ms");
             var finder = new PathFinder(grid);
             var waypoints = new List<Vec2>();
 
@@ -232,30 +271,41 @@ namespace Relay.Sim.Tests
             }
             double Time(Vec2 a, Vec2 b, int times)
             {
-                var watch = Stopwatch.StartNew();
+                long began = Stopwatch.GetTimestamp();
                 for (int i = 0; i < times; i++) finder.Find(MapSide.West, a, b, waypoints);
-                return watch.Elapsed.TotalMilliseconds / times;
+                return (Stopwatch.GetTimestamp() - began) * 1000.0 / Stopwatch.Frequency / times;
             }
             Vec2 start = grid.CenterOf(from), end = grid.CenterOf(to);
             Time(start, end, 50);
-            // The average of 20 searches, best of 10 rounds, so another program taking the processor does not fail the test.
-            double average = double.MaxValue;
+            int work = finder.LastWork;
+            // The clock depends on what else the machine does. Every search does the same work, so take the best of many. They are
+            // timed one by one, because a longer round does not fit in the turn a busy machine gives to one program.
+            // On a very busy machine that can take a while, so go on for up to 30 seconds. A slow search never gets there.
+            double best = double.MaxValue;
             long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int round = 0; round < 10; round++) average = Math.Min(average, Time(start, end, 20));
+            long giveUp = Stopwatch.GetTimestamp() + 30 * Stopwatch.Frequency;
+            for (int round = 0; round < 1000 || (best >= 2 && Stopwatch.GetTimestamp() < giveUp); round++)
+                best = Math.Min(best, Time(start, end, 1));
             long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            _output.WriteLine($"Longest route {longest / (double)PathFinder.StraightCost / 4:F1} m: {average:F3} ms, {waypoints.Count} waypoints");
+            _output.WriteLine($"Longest route {longest / (double)PathFinder.StraightCost / 4:F1} m: {best:F3} ms, {work} looked at, {waypoints.Count} waypoints");
 
-            // For the report only: how other routes compare.
+            // Other routes, some of which need more work than the longest. Their times are for the report only.
+            int mostWork = 0;
             var random = new Random(6);
             var times = new List<double>();
             for (int i = 0; i < 300; i++)
             {
                 Vec2 a = grid.CenterOf(free[random.Next(free.Length)]), b = grid.CenterOf(free[random.Next(free.Length)]);
                 times.Add(Enumerable.Range(0, 3).Min(_ => Time(a, b, 1)));
+                mostWork = Math.Max(mostWork, finder.LastWork);
             }
-            _output.WriteLine($"300 random routes: average {times.Average():F3} ms, slowest {times.Max():F3} ms");
-            Assert.True(allocated < 1000, $"{allocated} bytes for 200 searches"); // the stopwatches
-            Assert.True(average < 2, $"{average} ms");
+            _output.WriteLine($"300 random routes: average {times.Average():F3} ms, slowest {times.Max():F3} ms, at most {mostWork} looked at");
+            Assert.True(allocated < 1000, $"{allocated} bytes for at least 1000 searches");
+            // The strict check: the same on every machine, however busy. It is 4,790 and 38,798 on this map. If a change goes
+            // over, the search got slower.
+            Assert.InRange(work, 1, 6_000);
+            Assert.InRange(mostWork, 1, 45_000);
+            Assert.True(best < 2, $"{best} ms");
         }
 
         [Fact]

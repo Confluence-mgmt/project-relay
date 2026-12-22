@@ -12,11 +12,13 @@ namespace Relay.Sim.Tests.World
         /// <summary>
         /// Changes one field at a time, reads the checksum, and puts the field back.
         /// Returns the fields that did not change it. <paramref name="visited"/> gets every field that was tried.
+        /// Items of an empty array cannot be tried. Pass a list to <paramref name="empty"/> to get those arrays,
+        /// and try them in another world. Without a list an empty array fails.
         /// </summary>
-        public static List<string> NotInChecksum(object root, Func<ulong> checksum, List<string> visited)
+        public static List<string> NotInChecksum(object root, Func<ulong> checksum, List<string> visited, List<string>? empty = null)
         {
             var missed = new List<string>();
-            VisitFields(root, root.GetType().Name, () => { }, checksum, visited, missed);
+            VisitFields(root, root.GetType().Name, () => { }, checksum, visited, missed, empty);
             return missed;
         }
 
@@ -33,7 +35,7 @@ namespace Relay.Sim.Tests.World
             References(value).All(o => !(o is Array) && FieldsOf(o.GetType()).All(f => f.IsInitOnly));
 
         // "store" puts a changed struct back where it came from. For a class there is nothing to put back.
-        private static void VisitFields(object owner, string path, Action store, Func<ulong> checksum, List<string> visited, List<string> missed)
+        private static void VisitFields(object owner, string path, Action store, Func<ulong> checksum, List<string> visited, List<string> missed, List<string>? empty)
         {
             foreach (var field in FieldsOf(owner.GetType()))
             {
@@ -42,11 +44,11 @@ namespace Relay.Sim.Tests.World
                     field.SetValue(owner, value);
                     store();
                 }
-                Visit(field.FieldType, field.GetValue(owner), Set, path + "." + NameOf(field), checksum, visited, missed);
+                Visit(field.FieldType, field.GetValue(owner), Set, path + "." + NameOf(field), checksum, visited, missed, empty);
             }
         }
 
-        private static void Visit(Type type, object? value, Action<object?> set, string path, Func<ulong> checksum, List<string> visited, List<string> missed)
+        private static void Visit(Type type, object? value, Action<object?> set, string path, Func<ulong> checksum, List<string> visited, List<string> missed, List<string>? empty)
         {
             var inner = Nullable.GetUnderlyingType(type);
             if (inner != null)
@@ -56,7 +58,7 @@ namespace Relay.Sim.Tests.World
                 set(filled);
                 var before = checksum();
                 Try(null, filled, before);
-                Visit(inner, filled, set, path, checksum, visited, missed);
+                Visit(inner, filled, set, path, checksum, visited, missed, empty);
                 set(value);
             }
             else if (type.IsPrimitive || type.IsEnum)
@@ -66,11 +68,16 @@ namespace Relay.Sim.Tests.World
             else if (type.IsArray)
             {
                 var array = (Array)value!;
+                if (array.Length == 0 && empty != null)
+                {
+                    empty.Add(path);
+                    return;
+                }
                 Assert.True(array.Length > 0, $"{path} is empty, so its items cannot be checked. Fill it in the test world.");
                 for (var i = 0; i < array.Length; i++)
                 {
                     var index = i;
-                    Visit(type.GetElementType()!, array.GetValue(i), v => array.SetValue(v, index), $"{path}[{i}]", checksum, visited, missed);
+                    Visit(type.GetElementType()!, array.GetValue(i), v => array.SetValue(v, index), $"{path}[{i}]", checksum, visited, missed, empty);
                 }
             }
             else if (typeof(IEnumerable).IsAssignableFrom(type) || type.IsInterface || value == null)
@@ -79,7 +86,7 @@ namespace Relay.Sim.Tests.World
             }
             else
             {
-                VisitFields(value, path, type.IsValueType ? () => set(value) : () => { }, checksum, visited, missed);
+                VisitFields(value, path, type.IsValueType ? () => set(value) : () => { }, checksum, visited, missed, empty);
             }
 
             void Try(object? changed, object? original, ulong before)

@@ -12,7 +12,9 @@ namespace Relay.Sim.Tests.World
                 new[] { "AimXMm", "AimYMm", "ClientTick", "Seat", "Sequence", "TargetId", "Verb" },
                 typeof(Command).GetProperties().Select(p => p.Name).Order());
             Assert.Empty(typeof(Command).GetFields());
-            Assert.Equal(new[] { Verb.Move, Verb.AttackTarget, Verb.Stop, Verb.Hold }, Enum.GetValues<Verb>());
+            Assert.Equal(
+                new[] { Verb.Move, Verb.AttackTarget, Verb.Stop, Verb.Hold, Verb.CastQ, Verb.CastW, Verb.CastE, Verb.CastR },
+                Enum.GetValues<Verb>());
         }
 
         [Fact]
@@ -26,6 +28,16 @@ namespace Relay.Sim.Tests.World
             Assert.Equal(5, command.TargetId);
             Assert.Equal(4500, command.AimXMm);
             Assert.Equal(-10, command.AimYMm);
+        }
+
+        [Fact]
+        public void Cast_verbs_name_a_slot()
+        {
+            // The numbers are in replays and on the wire.
+            Assert.Equal(new[] { 5, 6, 7, 8 }, new[] { Verb.CastQ, Verb.CastW, Verb.CastE, Verb.CastR }.Select(v => (int)v));
+            Assert.Equal(new AbilitySlot?[] { null, null, null, null, AbilitySlot.Q, AbilitySlot.W, AbilitySlot.E, AbilitySlot.R },
+                Enum.GetValues<Verb>().Select(AbilitySlots.Of));
+            Assert.All(new[] { 0, 9, 77, int.MinValue, int.MaxValue }, unknown => Assert.Null(AbilitySlots.Of((Verb)unknown)));
         }
 
         [Fact]

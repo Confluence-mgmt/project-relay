@@ -42,7 +42,8 @@ namespace Relay.Server.Tests
             public List<AnnouncementMessage> Heard { get; } = new();
             public int LastHits { get; private set; }
 
-            private void Think()
+            /// <summary>Also to call once at the end, for what came with the result.</summary>
+            public void Read()
             {
                 foreach (var packet in _client.Packets)
                 {
@@ -64,13 +65,17 @@ namespace Relay.Server.Tests
                 _client.Received.Clear();
                 _client.Packets.Clear();
                 if (_client.Views.Count > 400) _client.Views.RemoveRange(0, 200);
+                foreach (var unit in Last.Match!.Units) Kinds.Add(unit.Kind);
+            }
 
+            private void Think()
+            {
+                Read();
                 var view = Last;
-                foreach (var unit in view.Match!.Units) Kinds.Add(unit.Kind);
                 var me = view.Find(_seat + 1)!.Value;
                 if (Finish != null || view.Tick < _nextOrder || me.Hp == 0) return;
                 _nextOrder = view.Tick + 15;
-                var foes = view.Match.Units.Where(u => u.Team != me.Team && u.Hp > 0 && u.Mode != CampMode.Returning).ToList();
+                var foes = view.Match!.Units.Where(u => u.Team != me.Team && u.Hp > 0 && u.Mode != CampMode.Returning).ToList();
                 var target = me.Team == Team.Blue
                     ? foes.OrderBy(u => u.Kind == UnitKind.Gate ? 0 : u.Kind == UnitKind.Core ? 1 : 2).ThenBy(u => (u.Position - me.Position).LengthSquared).First()
                     : foes.Where(u => !EntityIds.IsStructure(u.Id)).OrderBy(u => (u.Position - me.Position).LengthSquared).FirstOrDefault();
@@ -84,12 +89,13 @@ namespace Relay.Server.Tests
         {
             // Blue hits hard enough to be done in some minutes. Everything else is as in any match.
             var real = JinwooKit.Hero;
-            var strong = new HeroDef(4_000, real.SpeedMmPerSec, real.RadiusMm, new BasicAttackDef(600, 2_000, 30, 6, 0), real.Q, real.W, real.E, real.R);
+            var strong = new HeroDef(4_000, real.SpeedMmPerSec, real.RadiusMm, new BasicAttackDef(300, 2_000, 30, 6, 0), real.Q, real.W, real.E, real.R);
             var rig = new HostRig(Settings(new[] { strong, strong, strong, real, real, real }));
             var players = Enumerable.Range(0, 6).Select(seat => new Player(rig, seat)).ToArray();
             var world = rig.Host.World;
             while (rig.Host.State == HostState.Playing && world.Tick < MatchClock.DrawTick) rig.Run(1_000);
             rig.Run(2_000);
+            foreach (var player in players) player.Read();
 
             _output.WriteLine($"tick {world.Tick}, {rig.Host.Result?.Outcome} {rig.Host.Result?.Reason}, gold {string.Join(' ', Enumerable.Range(0, 6).Select(world.EconomyMemory.GoldOf))}, "
                 + $"most bytes {players.Max(p => p.MaxBytes)}, {players.Max(p => p.Bytes) * 30 / world.Tick} B/s");

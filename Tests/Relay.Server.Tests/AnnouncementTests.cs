@@ -30,6 +30,7 @@ namespace Relay.Server.Tests
                     Say(MatchEventKind.CampGotHome, EastShell);
                     Say(MatchEventKind.Healed, 1, WestFang, 144);
                     Say(MatchEventKind.Healed, 1, BlueCore, 120);
+                    Say(MatchEventKind.Healed, 5, WestFang, 144); // blue sees him, but red does not see the camp
                     Say(MatchEventKind.GoldEarned, 1, WestFang, 80);
                     Say(MatchEventKind.GoldEarned, 1, 0, 1);
                     Say(MatchEventKind.GoldEarned, 2, 5, 120);
@@ -54,6 +55,7 @@ namespace Relay.Server.Tests
             world.SpawnMinion(UnitKind.MeleeMinion, Team.Blue, SmithLane.Upper, new Vec2(-50_000, 0), Direction.From(new Vec2(1, 0)));
             world.Heroes[0].Position = CrossroadsMap.Camps[0].Home + new Vec2(1_500, 0);
             world.Heroes[3].Position = circle + new Vec2(1_500, 0);
+            world.Heroes[2].Position = world.Heroes[5].Position + new Vec2(-3_000, 0);
             for (int i = 0; i < 200 && world.Tick < 420; i++) rig.Run(100);
             rig.Run(3_000);
 

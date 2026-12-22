@@ -13,6 +13,13 @@ one that fits the vision and may be used. Customise it from there. Make it from 
 - Record source, licence and price in `docs/assets/`. Buying is Michael's decision. Bought files never enter a public repo.
 - Never copy another game's characters, art, map or code.
 
+## Rule number two: decide, do not ask
+
+Michael, 22 December 2026. He runs the project. He is not a game developer, so do not hand him professional questions.
+Ask what the best teams would do, look it up, weigh the pros and cons, measure our own numbers, decide, write the reason
+down and tell him in a line or two. Ask him only for: money, legal agreements, anything public or irreversible, and taste
+(how it should look, sound and feel). For taste, show him two or three real options instead of describing them.
+
 ## The idea in four lines
 
 1. An agent is only as good as the place it works in. Keep this folder in order.

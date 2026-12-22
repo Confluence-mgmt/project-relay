@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Net;
 using Relay.Client;
 using Relay.DevNet;
 using Relay.Protocol;
@@ -58,6 +60,69 @@ namespace Relay.Tools.Tests
                 Assert.Equal(player.Events.Count, player.Events.Select(e => e.Number).Distinct().Count());
             }
             Assert.Equal(ReplayOutcome.Match, ReplayVerifier.Verify(host.ToReplay(), RulesVersion.Current).Outcome);
+        }
+
+        [Fact]
+        public void A_refusal_reaches_the_player()
+        {
+            var link = new LinkConditions(delayMs: 70, jitterMs: 10, lossPerThousand: 20, reorderPerThousand: 10);
+            var host = new MatchHost(new MatchSettings { MatchId = MatchId, StartPlayers = 1 });
+            var clients = new List<MatchClient>();
+            long now = 0;
+            MatchClient Join(int seat, ulong match = MatchId)
+            {
+                var (near, far) = MemoryChannel.CreatePair(link, (ulong)clients.Count + 1);
+                host.Add(far);
+                var client = new MatchClient(near, match, seat);
+                clients.Add(client);
+                Run(3000);
+                return client;
+            }
+            void Run(int ms)
+            {
+                for (long end = now + ms; now < end; now += 5)
+                {
+                    foreach (var client in clients) client.Update(now);
+                    host.Advance(now);
+                }
+            }
+
+            var player = Join(0);
+            Assert.Equal(ClientStatus.Playing, player.Status);
+            var second = Join(0);
+            Assert.Equal((ClientStatus.Refused, JoinRefusal.SeatTaken), (second.Status, second.State.JoinRefusal));
+            var lost = Join(1, match: MatchId + 1);
+            Assert.Equal((ClientStatus.Refused, JoinRefusal.WrongMatch), (lost.Status, lost.State.JoinRefusal));
+
+            // A teammate is no target, and beyond the edge there is no ground.
+            Assert.True(player.Attack(2));
+            Run(500);
+            Assert.True(player.Hold());
+            Run(500);
+            Assert.True(player.Move(new Vec2(Crossroads.HalfWidthMm + 1, 0)));
+            Run(500);
+            var told = new List<(int, OrderRefusal)>();
+            while (player.State.TryTakeRefusal(out var refused)) told.Add((refused!.Sequence, refused.Reason));
+            Assert.Equal(new[] { (1, OrderRefusal.TargetIsAlly), (3, OrderRefusal.OutsideMap) }, told);
+            Assert.Equal(3, player.State.Newest!.LastSequence);
+            Assert.Equal(ClientStatus.Playing, player.Status);
+        }
+
+        [Fact]
+        public async Task The_program_prints_why_the_join_was_refused()
+        {
+            using var listener = new UdpDevListener(new IPEndPoint(IPAddress.Loopback, 0));
+            var host = new MatchHost(new MatchSettings { MatchId = MatchId, StartPlayers = 1 });
+            var output = new StringWriter();
+            var program = Task.Run(() => new DuelClientCommand(output).Run(new[] { $"{listener.LocalEndPoint.Port}", $"{MatchId + 1}", "0" }));
+            // The program ends by itself when nobody answers, so this always ends.
+            for (var clock = Stopwatch.StartNew(); !program.IsCompleted; Thread.Sleep(1))
+            {
+                while (listener.TryAccept(out var channel)) host.Add(channel);
+                host.Advance(clock.ElapsedMilliseconds);
+            }
+            Assert.Equal(1, await program);
+            Assert.Equal("no result: Refused, WrongMatch", output.ToString().Trim());
         }
 
         private sealed class Player

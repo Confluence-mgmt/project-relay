@@ -10,12 +10,14 @@ namespace Relay.Sim
     public sealed class AbilityDef
     {
         public AbilityDef(int cooldownTicks, int controlTick, int charges = 1, int ticksBetweenCasts = 0,
-            StrikeDef? strikes = null, StrikeDef? finisher = null, DashDef? dash = null, ShotDef? shot = null, GuardDef? guard = null)
+            StrikeDef? strikes = null, StrikeDef? finisher = null, DashDef? dash = null, ShotDef? shot = null, GuardDef? guard = null,
+            int unlockTick = 0)
         {
             if (cooldownTicks <= 0) throw new ArgumentOutOfRangeException(nameof(cooldownTicks));
             if (controlTick < 0) throw new ArgumentOutOfRangeException(nameof(controlTick));
             if (charges <= 0) throw new ArgumentOutOfRangeException(nameof(charges));
             if (ticksBetweenCasts < 0) throw new ArgumentOutOfRangeException(nameof(ticksBetweenCasts));
+            if (unlockTick < 0) throw new ArgumentOutOfRangeException(nameof(unlockTick));
             if (!strikes.HasValue && !dash.HasValue && !shot.HasValue && !guard.HasValue)
                 throw new ArgumentException("An ability must do something.");
             if (finisher.HasValue && !(strikes?.LastTick < finisher.Value.FirstTick))
@@ -30,6 +32,7 @@ namespace Relay.Sim
             Dash = dash;
             Shot = shot;
             Guard = guard;
+            UnlockTick = unlockTick;
             bool isInstant = !strikes.HasValue && !dash.HasValue && !shot.HasValue;
             if (!isInstant && LastEffectTick >= controlTick)
                 throw new ArgumentException("Everything must be out before control returns.", nameof(controlTick));
@@ -61,6 +64,11 @@ namespace Relay.Sim
         /// <summary>Opens on tick 0.</summary>
         public GuardDef? Guard { get; }
 
+        /// <summary>
+        /// The first tick of the match on which it can be cast. The only number here that does not count from the cast. 0 for the start.
+        /// </summary>
+        public int UnlockTick { get; }
+
         /// <summary>The last tick on which this does something. After it only recovery is left, and a stun has nothing to cancel.</summary>
         public int LastEffectTick => Math.Max(
             Math.Max(Strikes?.LastTick ?? 0, Finisher?.LastTick ?? 0),
@@ -82,6 +90,7 @@ namespace Relay.Sim
             Shot?.WriteTo(hasher);
             hasher.Add(Guard.HasValue);
             Guard?.WriteTo(hasher);
+            hasher.Add(UnlockTick);
         }
     }
 
@@ -159,13 +168,16 @@ namespace Relay.Sim
 
         internal int LastTick => FirstTick + Ticks - 1;
 
+        /// <summary>True when there is a step on this tick of the cast.</summary>
+        public bool MovesOn(int castTick) => castTick >= FirstTick && castTick <= LastTick;
+
         /// <summary>
         /// The step on this tick of the cast, zero when there is none. The steps add up to exactly the whole way,
         /// so nothing has to be remembered between them.
         /// </summary>
         public Vec2 StepOn(int castTick, Direction aim)
         {
-            if (castTick < FirstTick || castTick > LastTick) return default;
+            if (!MovesOn(castTick)) return default;
             int step = castTick - FirstTick;
             return aim.Offset(DistanceAfter(step + 1)) - aim.Offset(DistanceAfter(step));
         }

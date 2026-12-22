@@ -149,7 +149,8 @@ namespace Relay.Sim
             bool inRange = Ranges.InRange(hero.Position, target.Position, hero.Def.Basic.RangeMm);
             bool standStill = hero.Windup.HasValue || inRange;
             hero.MoveGoal = standStill ? (Vec2?)null : target.Position;
-            if (hero.Windup.HasValue || !inRange || world.Tick < hero.AttackReadyTick) return;
+            // A cast that waits comes first. A basic started now would only make it impossible (ruling R20).
+            if (hero.Windup.HasValue || hero.BufferedCast.HasValue || !inRange || world.Tick < hero.AttackReadyTick) return;
 
             int castId = world.TakeCastId();
             hero.Windup = new AttackWindup(castId, target.EntityId, world.Tick);

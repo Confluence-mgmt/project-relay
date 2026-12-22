@@ -14,6 +14,8 @@
 
 **Blocked by:** T-012, T-014
 
+**Good to know:** a hero killed mid-windup sends no cancel event. End its windup when a `Lethal` damage event arrives.
+
 **Done when:**
 1. Right-click on ground moves, right-click on an enemy attacks, S stops, H holds, and the click is acknowledged on the next frame. → `InputTests.Clicks_become_commands`
 2. The other player moves smoothly between snapshots. → `InterpolationTests.Two_snapshots_behind`

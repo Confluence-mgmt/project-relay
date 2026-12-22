@@ -113,7 +113,7 @@ namespace Relay.Sim.Tests.Heroes.Kite
                 {
                     var battle = new UnitBattle(hero: KiteKit.Practice);
                     Assert.True(battle.World.TryFind(id, out var structure));
-                    battle.Place(0, structure.Place.X - 4_500, structure.Place.Y).Place(3, structure.Place.X + 4_500, structure.Place.Y);
+                    battle.Place(0, structure.Place.X - 4_500, structure.Place.Y).Place(3, structure.Place.X + 4_500, structure.Place.Y).Place(4, 0, -30_000);
                     battle.Send(0, verb, x: 1_000).Until(60);
                     Assert.Equal(new[] { (4, verb == Verb.CastQ ? 145 : 310) }, battle.Hits.Select(h => (h.Target, h.Amount)));
                     Assert.Equal(structure.Hp, battle.HpOf(id));
@@ -333,7 +333,7 @@ namespace Relay.Sim.Tests.Heroes.Kite
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("4bf486ad353033f0", original[^1].ToString("x16"));
+            Assert.Equal("7156d4484f027d45", original[^1].ToString("x16"));
         }
 
         [Fact]

@@ -91,7 +91,7 @@ as it is. A star stands for every button. The first column and the pair are read
 
 <!-- played: do not edit, relay-tools matrix writes this -->
 
-66 pairs, 175,564 matches.
+153 pairs, 392,079 matches.
 
 ### The rules for a flag
 
@@ -136,6 +136,15 @@ Average damage lead of the row's hero over all offsets and distances, both stand
 | **E away** | -49 | -61 | 0 | -60 | 0 |
 | **R** | +226 | +207 ! | +249 | +155 ! | +236 |
 
+| jinwoo \ kite | basic | Q | W | E | E away | R |
+|---|---:|---:|---:|---:|---:|---:|
+| **basic** | +24 ! | -45 ! | +62 ! | +92 | +69 | -230 ! |
+| **Q** | +184 ! | +63 ! | +315 | +158 ! | +117 | -102 ! |
+| **W** | -58 | -116 | 0 | 0 | 0 | -275 |
+| **E** | -76 | -131 | 0 | 0 | 0 | -233 |
+| **E away** | -76 | -112 | 0 | 0 | 0 | -236 |
+| **R** | +239 ! | +179 ! | +270 | +237 | +234 | -10 ! |
+
 | braum \ braum | basic | Q | W | E | E away |
 |---|---:|---:|---:|---:|---:|
 | **basic** | 0 | -63 | +60 | -8 | +70 |
@@ -144,22 +153,42 @@ Average damage lead of the row's hero over all offsets and distances, both stand
 | **E** | +8 | +16 ! | +76 | 0 ! | +60 |
 | **E away** | -70 | -44 | 0 | -60 | 0 |
 
+| braum \ kite | basic | Q | W | E | E away | R |
+|---|---:|---:|---:|---:|---:|---:|
+| **basic** | +16 ! | -53 ! | +62 | +84 | +57 | -236 ! |
+| **Q** | +40 ! | -52 ! | +110 ! | +105 ! | +49 | -217 ! |
+| **W** | -53 | -106 | 0 | 0 | 0 | -252 |
+| **E** | -1 | -35 | +83 | +94 | +64 | -165 ! |
+| **E away** | -76 | -113 ! | 0 | +8 ! | 0 | -239 |
+
+| kite \ kite | basic | Q | W | E | E away | R |
+|---|---:|---:|---:|---:|---:|---:|
+| **basic** | 0 ! | -69 ! | +58 | +76 | +76 | -253 ! |
+| **Q** | +69 ! | 0 ! | +116 | +137 | +112 ! | -189 ! |
+| **W** | -58 | -116 | 0 | 0 | 0 | -275 |
+| **E** | -76 | -137 | 0 | 0 | 0 | -263 |
+| **E away** | -76 | -112 ! | 0 | 0 | 0 | -237 |
+| **R** | +253 ! | +189 ! | +275 | +263 | +237 | 0 ! |
+
 ### Frame advantage of every hit
 
 Ticks of 33 ms. "Ahead" is how much earlier than the foe the attacker can act again. Several numbers: it depends on the distance, or on when the guard was pressed. For sure: it lands before the other one can press anything, if he is in reach.
 
-| Hit | Lands on | Damage | Ahead on hit | Ahead when jinwoo blocks | Ahead when braum blocks | Then lands for sure | The foe hit by it lands for sure |
-|---|---|---:|---:|---:|---:|---|---|
-| jinwoo basic | 6 | 100 | 0 | 0 | 0 | nothing | nothing |
-| jinwoo Q #1 | 5 | 55 | -51 | -51 | -51 | nothing | he goes on hitting |
-| jinwoo Q #2 | 14 | 55 | -42 | -42 | -42 | nothing | he goes on hitting |
-| jinwoo Q #3 | 23 | 55 | -33 | -33 | -33 | nothing | he goes on hitting |
-| jinwoo Q #4 | 32 | 55 | -24 | -24 | -24 | nothing | he goes on hitting |
-| jinwoo Q #5 | 48 | 200 | -8 | -8 | -8 | nothing | jinwoo basic, Q; braum Q, E |
-| jinwoo R | 27 to 45 | 300 | -17 to 0 | -17 to 0 | -17 to 0 | nothing | nothing |
-| braum basic | 9 | 92 | 0 | 0 | 0 | nothing | nothing |
-| braum Q | 6 | 155 | -5 | -5 | -5 | nothing | braum E |
-| braum E | 3 to 11 | 100 | +9 | -5 | -5 | Q | nothing |
+| Hit | Lands on | Damage | Ahead on hit | Ahead when jinwoo blocks | Ahead when braum blocks | Ahead when kite blocks | Then lands for sure | The foe hit by it lands for sure |
+|---|---|---:|---:|---:|---:|---:|---|---|
+| jinwoo basic | 6 | 100 | 0 | 0 | 0 | 0 | nothing | nothing |
+| jinwoo Q #1 | 5 | 55 | -51 | -51 | -51 | -51 | nothing | he goes on hitting |
+| jinwoo Q #2 | 14 | 55 | -42 | -42 | -42 | -42 | nothing | he goes on hitting |
+| jinwoo Q #3 | 23 | 55 | -33 | -33 | -33 | -33 | nothing | he goes on hitting |
+| jinwoo Q #4 | 32 | 55 | -24 | -24 | -24 | -24 | nothing | he goes on hitting |
+| jinwoo Q #5 | 48 | 200 | -8 | -8 | -8 | -8 | nothing | jinwoo basic, Q; braum Q, E; kite basic, Q |
+| jinwoo R | 27 to 45 | 300 | -17 to 0 | -17 to 0 | -17 to 0 | -17 to 0 | nothing | nothing |
+| braum basic | 9 | 92 | 0 | 0 | 0 | 0 | nothing | nothing |
+| braum Q | 6 | 155 | -5 | -5 | -5 | -5 | nothing | braum E |
+| braum E | 3 to 11 | 100 | +9 | -5 | -5 | -5 | Q | nothing |
+| kite basic | 6 to 14 | 76 | 0 | 0 | 0 | 0 | nothing | nothing |
+| kite Q | 6 to 19 | 145 | -5 to 0 | -5 to 0 | -5 to 0 | -5 to 0 | nothing | nothing |
+| kite R | 24 to 43 | 310 | -5 to 0 | -5 to 0 | -5 to 0 | -5 to 0 | nothing | nothing |
 
 ### Can a guard still answer after seeing it?
 
@@ -171,26 +200,56 @@ The last tick on which the guard may be pressed and still take the first hit. Fr
 | jinwoo basic | jinwoo | 2.0 m | 6 | no, a guess | 6 | 0 |
 | jinwoo basic | braum | 1.8 m | 6 | no, a guess | 6 | 0 |
 | jinwoo basic | braum | 2.0 m | 6 | no, a guess | 6 | 0 |
+| jinwoo basic | kite | 1.8 m | 6 | no, a guess | 6 | 0 |
+| jinwoo basic | kite | 2.0 m | 6 | no, a guess | 6 | 0 |
 | jinwoo Q | jinwoo | 1.8 m | 5 | no, a guess | 48 | 19 |
 | jinwoo Q | jinwoo | 3.2 m | 48 | yes | 48 | 0 |
 | jinwoo Q | braum | 1.8 m | 5 | no, a guess | 48 | 19 |
 | jinwoo Q | braum | 3.2 m | 48 | yes | 48 | 0 |
+| jinwoo Q | kite | 1.8 m | 5 | no, a guess | 48 | 19 |
+| jinwoo Q | kite | 3.2 m | 48 | yes | 48 | 0 |
 | jinwoo R | jinwoo | 1.8 m | 27 | yes | 27 | 0 |
 | jinwoo R | jinwoo | 15.0 m | 45 | yes | 45 | 0 |
 | jinwoo R | braum | 1.8 m | 27 | yes | 27 | 0 |
 | jinwoo R | braum | 15.0 m | 45 | yes | 45 | 0 |
+| jinwoo R | kite | 1.8 m | 27 | yes | 27 | 0 |
+| jinwoo R | kite | 15.0 m | 45 | yes | 45 | 0 |
 | braum basic | jinwoo | 1.8 m | 9 | yes | 9 | 0 |
 | braum basic | jinwoo | 2.2 m | 9 | yes | 9 | 0 |
 | braum basic | braum | 1.8 m | 9 | yes | 9 | 0 |
 | braum basic | braum | 2.2 m | 9 | yes | 9 | 0 |
+| braum basic | kite | 1.8 m | 9 | yes | 9 | 0 |
+| braum basic | kite | 2.2 m | 9 | yes | 9 | 0 |
 | braum Q | jinwoo | 1.8 m | 6 | no, a guess | 6 | 0 |
 | braum Q | jinwoo | 3.2 m | 6 | no, a guess | 6 | 0 |
 | braum Q | braum | 1.8 m | 6 | no, a guess | 6 | 0 |
 | braum Q | braum | 3.2 m | 6 | no, a guess | 6 | 0 |
+| braum Q | kite | 1.8 m | 6 | no, a guess | 6 | 0 |
+| braum Q | kite | 3.2 m | 6 | no, a guess | 6 | 0 |
 | braum E | jinwoo | 1.8 m | 4 | no, a guess | 4 | 0 |
 | braum E | jinwoo | 5.0 m | 11 | yes | 11 | 0 |
 | braum E | braum | 1.8 m | 4 | no, a guess | 4 | 0 |
 | braum E | braum | 5.0 m | 11 | yes | 11 | 0 |
+| braum E | kite | 1.8 m | 4 | no, a guess | 4 | 0 |
+| braum E | kite | 5.0 m | 11 | yes | 11 | 0 |
+| kite basic | jinwoo | 1.8 m | 7 | no, a guess | 7 | 0 |
+| kite basic | jinwoo | 7.0 m | 14 | yes | 14 | 0 |
+| kite basic | braum | 1.8 m | 7 | no, a guess | 7 | 0 |
+| kite basic | braum | 7.0 m | 14 | yes | 14 | 0 |
+| kite basic | kite | 1.8 m | 7 | no, a guess | 7 | 0 |
+| kite basic | kite | 7.0 m | 14 | yes | 14 | 0 |
+| kite Q | jinwoo | 1.8 m | 7 | no, a guess | 7 | 0 |
+| kite Q | jinwoo | 10.0 m | 19 | yes | 19 | 0 |
+| kite Q | braum | 1.8 m | 7 | no, a guess | 7 | 0 |
+| kite Q | braum | 10.0 m | 19 | yes | 19 | 0 |
+| kite Q | kite | 1.8 m | 7 | no, a guess | 7 | 0 |
+| kite Q | kite | 10.0 m | 19 | yes | 19 | 0 |
+| kite R | jinwoo | 1.8 m | 25 | yes | 25 | 0 |
+| kite R | jinwoo | 14.0 m | 43 | yes | 43 | 0 |
+| kite R | braum | 1.8 m | 25 | yes | 25 | 0 |
+| kite R | braum | 14.0 m | 43 | yes | 43 | 0 |
+| kite R | kite | 1.8 m | 25 | yes | 25 | 0 |
+| kite R | kite | 14.0 m | 43 | yes | 43 | 0 |
 
 ### Every flagged pair
 
@@ -208,9 +267,38 @@ The last tick on which the guard may be pressed and still take the first hit. Fr
 | jinwoo E x braum E away | OneTickDecides | 1 | 4.5 m, walking stands / around, the second presses 4 later, seen on tick 4: 100 damage | accepted |
 | jinwoo R x braum Q | SlowNotFelt | 180 | 1.0 m, both press on tick 0, seen on tick 6: 0 ticks slowed | accepted |
 | jinwoo R x braum E | StunNotFelt | 123 | 5.0 m, the second presses 20 later, seen on tick 27: 0 ticks lost | accepted |
+| jinwoo basic x kite basic | ShotFromTheGrave | 1 | 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | **open** |
+| jinwoo basic x kite Q | ShotFromTheGrave | 1 | 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | **open** |
+| jinwoo basic x kite W | OneTickDecides | 1 | 1.8 m, walking stands / around, both press on tick 0, seen on tick 0: 100 damage | **open** |
+| jinwoo basic x kite R | ShotFromTheGrave | 1 | 1.8 m, both at 1 HP, the first presses 18 later, seen on tick 25: 1 ticks after the death | **open** |
+| jinwoo Q x kite basic | ShotFromTheGrave | 2 | 1.8 m, both at 1 HP, the first presses 1 later, seen on tick 7: 1 ticks after the death | **open** |
+| jinwoo Q x kite Q | ShotFromTheGrave | 2 | 1.8 m, both at 1 HP, the first presses 1 later, seen on tick 7: 1 ticks after the death | **open** |
+| jinwoo Q x kite E | OneTickDecides | 2 | 1.8 m, the first aims 40 degrees beside, the first presses 4 later, seen on tick 4: 420 damage | **open** |
+| jinwoo Q x kite R | ShotFromTheGrave | 2 | 1.8 m, both at 1 HP, the first presses 19 later, seen on tick 25: 1 ticks after the death | **open** |
+| jinwoo R x kite basic | ShotFromTheGrave | 18 | 7.5 m, both at 1 HP, the second presses 15 later, seen on tick 33: 6 ticks after the death | **open** |
+| jinwoo R x kite Q | ShotFromTheGrave | 30 | 10.0 m, both at 1 HP, the second presses 11 later, seen on tick 37: 10 ticks after the death | **open** |
+| jinwoo R x kite R | ShotFromTheGrave | 49 | 14.0 m, both at 1 HP, both press on tick 0, seen on tick 44: 4 ticks after the death | **open** |
 | braum Q x braum W | OneTickDecides | 1 | 3.2 m, walking around / stands, both press on tick 0, seen on tick 0: 100 damage | accepted |
 | braum Q x braum E | OneTickDecides | 2 | 5.0 m, walking closer / away, both press on tick 0, seen on tick 0: 100 damage | accepted |
 | braum E x braum E | OneTickDecides | 3 | 1.0 m, both press on tick 0, seen on tick 0: 100 damage | accepted |
+| braum basic x kite basic | ShotFromTheGrave | 2 | 2.0 m, both at 1 HP, the second presses 2 later, seen on tick 10: 1 ticks after the death | **open** |
+| braum basic x kite Q | ShotFromTheGrave | 1 | 2.0 m, both at 1 HP, the second presses 3 later, seen on tick 10: 1 ticks after the death | **open** |
+| braum basic x kite R | ShotFromTheGrave | 1 | 2.0 m, both at 1 HP, the first presses 15 later, seen on tick 25: 1 ticks after the death | **open** |
+| braum Q x kite basic | ShotFromTheGrave | 2 | 2.0 m, both at 1 HP, both press on tick 0, seen on tick 8: 2 ticks after the death | **open** |
+| braum Q x kite Q | ShotFromTheGrave | 1 | 2.0 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | **open** |
+| braum Q x kite W | OneTickDecides | 1 | 3.2 m, walking around / stands, both press on tick 0, seen on tick 0: 155 damage | **open** |
+| braum Q x kite E | OneTickDecides | 1 | 3.8 m, walking stands / around, the first presses 13 later, seen on tick 13: 155 damage | **open** |
+| braum Q x kite R | ShotFromTheGrave | 1 | 2.0 m, both at 1 HP, the first presses 18 later, seen on tick 25: 1 ticks after the death | **open** |
+| braum E x kite R | OneTickDecides | 2 | 7.0 m, walking closer / closer, the first presses 12 later, seen on tick 12: 310 damage | **open** |
+| braum E away x kite Q | OneTickDecides | 1 | 2.0 m, walking around / stands, the first presses 6 later, seen on tick 6: 145 damage | **open** |
+| braum E away x kite E | OneTickDecides | 1 | 3.8 m, walking around / stands, the first presses 5 later, seen on tick 5: 100 damage | **open** |
+| kite basic x kite basic | ShotFromTheGrave | 32 | 6.8 m, both at 1 HP, the first presses 1 later, seen on tick 15: 1 ticks after the death | **open** |
+| kite basic x kite Q | ShotFromTheGrave | 27 | 5.0 m, both at 1 HP, both press on tick 0, seen on tick 12: 1 ticks after the death | **open** |
+| kite basic x kite R | ShotFromTheGrave | 32 | 6.8 m, both at 1 HP, the first presses 10 later, seen on tick 32: 8 ticks after the death | **open** |
+| kite Q x kite Q | ShotFromTheGrave | 26 | 5.0 m, both at 1 HP, the first presses 1 later, seen on tick 12: 1 ticks after the death | **open** |
+| kite Q x kite E away | OneTickDecides | 1 | 5.0 m, walking closer / away, the second presses 13 later, seen on tick 13: 145 damage | **open** |
+| kite Q x kite R | ShotFromTheGrave | 36 | 10.0 m, both at 1 HP, the first presses 5 later, seen on tick 37: 13 ticks after the death | **open** |
+| kite R x kite R | ShotFromTheGrave | 32 | 6.8 m, both at 1 HP, the first presses 1 later, seen on tick 33: 1 ticks after the death | **open** |
 
 ### Every pair
 
@@ -269,6 +357,42 @@ Shares of all plain meetings, first / second. Blocked, stopped and wasted count 
 | jinwoo R x braum W | 92 / 0 | 249 / 0 | 7 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo R x braum E | 71 / 28 | 215 / 60 | 0 / 0 | 20 / 0 | 28 / 0 |
 | jinwoo R x braum E away | 78 / 0 | 236 / 0 | 0 / 0 | 0 / 0 | 21 / 0 |
+| jinwoo basic x kite basic | 100 / 0 | 100 / 76 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo basic x kite Q | 0 / 100 | 100 / 145 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo basic x kite W | 62 / 0 | 62 / 0 | 37 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo basic x kite E | 92 / 0 | 92 / 0 | 0 / 0 | 0 / 0 | 7 / 0 |
+| jinwoo basic x kite E away | 69 / 0 | 69 / 0 | 0 / 0 | 0 / 0 | 30 / 0 |
+| jinwoo basic x kite R | 0 / 100 | 80 / 310 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo Q x kite basic | 75 / 25 | 260 / 76 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo Q x kite Q | 60 / 40 | 208 / 145 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo Q x kite W | 96 / 0 | 315 / 0 | 33 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo Q x kite E | 73 / 0 | 158 / 0 | 0 / 0 | 0 / 0 | 12 / 0 |
+| jinwoo Q x kite E away | 55 / 0 | 117 / 0 | 0 / 0 | 0 / 0 | 44 / 0 |
+| jinwoo Q x kite R | 40 / 60 | 208 / 310 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo W x kite basic | 0 / 76 | 0 / 58 | 0 / 23 | 0 / 0 | 0 / 0 |
+| jinwoo W x kite Q | 0 / 80 | 0 / 116 | 0 / 20 | 0 / 0 | 0 / 0 |
+| jinwoo W x kite W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo W x kite E | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo W x kite E away | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo W x kite R | 0 / 88 | 0 / 275 | 0 / 11 | 0 / 0 | 0 / 0 |
+| jinwoo E x kite basic | 0 / 100 | 0 / 76 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo E x kite Q | 0 / 90 | 0 / 131 | 0 / 0 | 0 / 0 | 0 / 9 |
+| jinwoo E x kite W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo E x kite E | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo E x kite E away | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo E x kite R | 0 / 75 | 0 / 233 | 0 / 0 | 0 / 0 | 0 / 24 |
+| jinwoo E away x kite basic | 0 / 100 | 0 / 76 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo E away x kite Q | 0 / 77 | 0 / 112 | 0 / 0 | 0 / 0 | 0 / 22 |
+| jinwoo E away x kite W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo E away x kite E | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo E away x kite E away | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo E away x kite R | 0 / 76 | 0 / 236 | 0 / 0 | 0 / 0 | 0 / 23 |
+| jinwoo R x kite basic | 100 / 0 | 300 / 60 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo R x kite Q | 100 / 0 | 300 / 120 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo R x kite W | 90 / 0 | 270 / 0 | 9 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo R x kite E | 79 / 0 | 237 / 0 | 0 / 0 | 0 / 0 | 20 / 0 |
+| jinwoo R x kite E away | 78 / 0 | 234 / 0 | 0 / 0 | 0 / 0 | 21 / 0 |
+| jinwoo R x kite R | 0 / 100 | 300 / 310 | 0 / 0 | 0 / 0 | 0 / 0 |
 | braum basic x braum basic | 0 / 0 | 92 / 92 | 0 / 0 | 0 / 0 | 0 / 0 |
 | braum basic x braum Q | 0 / 100 | 92 / 155 | 0 / 0 | 0 / 0 | 0 / 0 |
 | braum basic x braum W | 86 / 0 | 60 / 0 | 13 / 0 | 0 / 0 | 0 / 0 |
@@ -284,5 +408,56 @@ Shares of all plain meetings, first / second. Blocked, stopped and wasted count 
 | braum E x braum E | 22 / 22 | 77 / 77 | 0 / 0 | 5 / 5 | 22 / 22 |
 | braum E x braum E away | 60 / 0 | 60 / 0 | 0 / 0 | 0 / 5 | 39 / 0 |
 | braum E away x braum E away | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum basic x kite basic | 100 / 0 | 92 / 76 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum basic x kite Q | 0 / 100 | 92 / 145 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum basic x kite W | 68 / 0 | 62 / 0 | 31 / 0 | 0 / 0 | 0 / 0 |
+| braum basic x kite E | 91 / 0 | 84 / 0 | 0 / 0 | 0 / 0 | 8 / 0 |
+| braum basic x kite E away | 62 / 0 | 57 / 0 | 0 / 0 | 0 / 0 | 37 / 0 |
+| braum basic x kite R | 0 / 100 | 73 / 310 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum Q x kite basic | 75 / 25 | 116 / 76 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum Q x kite Q | 60 / 40 | 93 / 145 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum Q x kite W | 71 / 0 | 110 / 0 | 28 / 0 | 0 / 0 | 0 / 0 |
+| braum Q x kite E | 67 / 0 | 105 / 0 | 0 / 0 | 0 / 0 | 18 / 0 |
+| braum Q x kite E away | 32 / 0 | 49 / 0 | 0 / 0 | 0 / 0 | 67 / 0 |
+| braum Q x kite R | 0 / 100 | 93 / 310 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum W x kite basic | 0 / 88 | 0 / 53 | 0 / 12 | 0 / 0 | 0 / 0 |
+| braum W x kite Q | 0 / 88 | 0 / 106 | 0 / 11 | 0 / 0 | 0 / 0 |
+| braum W x kite W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum W x kite E | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum W x kite E away | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum W x kite R | 0 / 92 | 0 / 252 | 0 / 7 | 0 / 0 | 0 / 0 |
+| braum E x kite basic | 75 / 25 | 75 / 76 | 0 / 0 | 0 / 9 | 0 / 0 |
+| braum E x kite Q | 23 / 76 | 75 / 110 | 0 / 0 | 0 / 8 | 0 / 23 |
+| braum E x kite W | 83 / 0 | 83 / 0 | 16 / 0 | 0 / 0 | 0 / 0 |
+| braum E x kite E | 94 / 0 | 94 / 0 | 0 / 0 | 0 / 21 | 5 / 0 |
+| braum E x kite E away | 64 / 0 | 64 / 0 | 0 / 0 | 0 / 0 | 35 / 0 |
+| braum E x kite R | 27 / 72 | 60 / 225 | 0 / 0 | 0 / 19 | 0 / 27 |
+| braum E away x kite basic | 0 / 100 | 0 / 76 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum E away x kite Q | 0 / 78 | 0 / 113 | 0 / 0 | 0 / 0 | 0 / 21 |
+| braum E away x kite W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum E away x kite E | 8 / 0 | 8 / 0 | 0 / 0 | 0 / 3 | 0 / 0 |
+| braum E away x kite E away | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum E away x kite R | 0 / 77 | 0 / 239 | 0 / 0 | 0 / 0 | 0 / 22 |
+| kite basic x kite basic | 0 / 0 | 76 / 76 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite basic x kite Q | 0 / 100 | 76 / 145 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite basic x kite W | 76 / 0 | 58 / 0 | 23 / 0 | 0 / 0 | 0 / 0 |
+| kite basic x kite E | 100 / 0 | 76 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite basic x kite E away | 100 / 0 | 76 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite basic x kite R | 0 / 100 | 57 / 310 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite Q x kite Q | 0 / 0 | 145 / 145 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite Q x kite W | 80 / 0 | 116 / 0 | 20 / 0 | 0 / 0 | 0 / 0 |
+| kite Q x kite E | 94 / 0 | 137 / 0 | 0 / 0 | 0 / 0 | 5 / 0 |
+| kite Q x kite E away | 77 / 0 | 112 / 0 | 0 / 0 | 0 / 0 | 22 / 0 |
+| kite Q x kite R | 0 / 100 | 120 / 310 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite W x kite W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite W x kite E | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite W x kite E away | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite W x kite R | 0 / 88 | 0 / 275 | 0 / 11 | 0 / 0 | 0 / 0 |
+| kite E x kite E | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite E x kite E away | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite E x kite R | 0 / 84 | 0 / 263 | 0 / 0 | 0 / 0 | 0 / 15 |
+| kite E away x kite E away | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite E away x kite R | 0 / 76 | 0 / 237 | 0 / 0 | 0 / 0 | 0 / 23 |
+| kite R x kite R | 0 / 0 | 310 / 310 | 0 / 0 | 0 / 0 | 0 / 0 |
 
 <!-- end of played -->

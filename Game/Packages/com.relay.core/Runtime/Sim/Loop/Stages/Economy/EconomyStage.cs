@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Relay.Sim
 {
@@ -75,7 +76,8 @@ namespace Relay.Sim
         public void Settle(WorldState world, TickData tick)
         {
             NoteContacts(world, tick);
-            foreach (var death in tick.Deaths) PayFor(world, tick, death);
+            PayForDeaths(world, tick);
+            PayForPieces(world, tick);
 
             int passive = GoldRules.Passive(world.Tick);
             if (passive > 0)
@@ -105,15 +107,23 @@ namespace Relay.Sim
             }
         }
 
-        private static void PayFor(WorldState world, TickData tick, in UnitDeath death)
+        private static void PayForDeaths(WorldState world, TickData tick)
         {
-            if (world.FindHero(death.VictimId) is HeroState victim)
+            if (tick.Deaths.Count == 0) return;
+            int[] goldBefore = world.EconomyMemory.CopyGold(); // so that no price depends on who died first on this tick
+            foreach (var death in tick.Deaths)
             {
-                PayForHero(world, tick, death, victim);
-                return;
+                if (world.FindHero(death.VictimId) is HeroState victim) PayForHero(world, tick, death, victim, goldBefore);
+                else if (death.Kind == UnitKind.Gate) PayForGate(world, tick, death);
+                else if (EntityIds.IsHero(death.KillerId)) PayForLastHit(world, tick, death);
+                else PayForMissedLastHit(world, tick, death);
             }
+        }
+
+        private static void PayForLastHit(WorldState world, TickData tick, in UnitDeath death)
+        {
             int gold = GoldRules.LastHit(death.Kind);
-            if (gold == 0 || !EntityIds.IsHero(death.KillerId)) return;
+            if (gold == 0) return;
             if (death.RivalId != EntityIds.None)
             {
                 gold = GoldRules.SharedLastHit(death.Kind);
@@ -122,18 +132,71 @@ namespace Relay.Sim
             Pay(world, tick, death.KillerId, gold, death.VictimId);
         }
 
-        private static void PayForHero(WorldState world, TickData tick, in UnitDeath death, HeroState victim)
+        /// <summary>Half for the nearest living enemy of the minion (ruling R78), from where all stand at the end of the tick. On ties the lowest seat.</summary>
+        private static void PayForMissedLastHit(WorldState world, TickData tick, in UnitDeath death)
+        {
+            int gold = GoldRules.MissedLastHit(death.Kind);
+            if (gold == 0) return;
+            HeroState? nearest = null;
+            long least = (long)GoldRules.MissedLastHitMm * GoldRules.MissedLastHitMm;
+            foreach (var hero in world.Heroes)
+            {
+                if (!hero.IsAlive || hero.Team == death.Team) continue;
+                long distance = (hero.Position - death.Place).LengthSquared;
+                if (distance > least || nearest != null && distance == least) continue;
+                nearest = hero;
+                least = distance;
+            }
+            if (nearest != null) Pay(world, tick, nearest.EntityId, gold, death.VictimId);
+        }
+
+        private static void PayForGate(WorldState world, TickData tick, in UnitDeath death)
+        {
+            foreach (var hero in world.Heroes)
+                if (hero.Team != death.Team) Pay(world, tick, hero.EntityId, GoldRules.GateFall, death.VictimId);
+        }
+
+        /// <summary>Each quarter that a gate lost on this tick (ruling R80), whoever broke it. All of its damage is in the events, so nothing has to be remembered.</summary>
+        private static void PayForPieces(WorldState world, TickData tick)
+        {
+            foreach (var gate in world.Structures)
+            {
+                if (gate.Kind != UnitKind.Gate) continue;
+                int lost = 0;
+                foreach (var done in tick.Events)
+                    if (done.Kind == SimEventKind.Damage && done.TargetId == gate.Id) lost += done.Amount;
+                int pieces = GoldRules.GatePieces(gate.State.Hp + lost, gate.State.Hp);
+                if (pieces == 0) continue;
+
+                var near = new List<int>();
+                foreach (var hero in world.Heroes)
+                    if (hero.IsAlive && hero.Team != gate.Team && Ranges.InRange(hero.Position, gate.Place, GoldRules.GatePieceMm)) near.Add(hero.EntityId);
+                for (int i = 0; i < pieces; i++)
+                    foreach (var share in GoldRules.Split(GoldRules.GatePiece, near)) Pay(world, tick, share.HeroId, share.Gold, gate.Id);
+            }
+        }
+
+        private static void PayForHero(WorldState world, TickData tick, in UnitDeath death, HeroState victim, int[] goldBefore)
         {
             var memory = world.EconomyMemory;
             var contacts = memory.ContactsOf(victim.Seat);
             int taker = TakedownRules.TakerOf(world.Tick, EntityIds.IsHero(death.KillerId) ? death.KillerId : EntityIds.None, contacts);
-            if (taker != EntityIds.None) Pay(world, tick, taker, GoldRules.LastHit(UnitKind.Hero), victim.EntityId);
+            if (taker != EntityIds.None) Pay(world, tick, taker, PriceOf(world, victim, goldBefore), victim.EntityId);
             foreach (var share in TakedownRules.Assists(world.Tick, taker, contacts)) Pay(world, tick, share.HeroId, share.Gold, victim.EntityId);
             memory.ForgetContacts(victim.Seat);
 
             int returnTick = world.Tick + RespawnRules.WaitTicks(world.Tick);
             memory.SetReturnTick(victim.Seat, returnTick);
             tick.Announce(world, MatchEventKind.HeroFell, victim.EntityId, amount: returnTick);
+        }
+
+        private static int PriceOf(WorldState world, HeroState victim, int[] gold)
+        {
+            int own = 0, other = 0;
+            foreach (var hero in world.Heroes)
+                if (hero.Team == victim.Team) own += gold[hero.Seat];
+                else other += gold[hero.Seat];
+            return GoldRules.PriceOf(gold[victim.Seat], own, other);
         }
 
         /// <summary>The dead are paid too.</summary>

@@ -92,14 +92,7 @@ namespace Relay.Sim
             if (takerId == EntityIds.None || helpers.Count == 0) return Array.Empty<GoldShare>();
 
             helpers.Sort();
-            var shares = new GoldShare[helpers.Count];
-            for (int i = 0; i < shares.Length; i++)
-            {
-                int gold = GoldRules.AssistTotal / shares.Length;
-                if (i == 0) gold += GoldRules.AssistTotal % shares.Length;
-                shares[i] = new GoldShare(helpers[i], gold);
-            }
-            return shares;
+            return GoldRules.Split(GoldRules.AssistTotal, helpers);
         }
 
         private static bool Counts(HeroContact contact, int deathTick)

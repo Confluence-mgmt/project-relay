@@ -2,14 +2,14 @@ using System;
 
 namespace Relay.Sim
 {
-    /// <summary>How long a hero stays dead (SPEC section 07).</summary>
+    /// <summary>How long a hero stays dead (ruling R81).</summary>
     public static class RespawnRules
     {
-        private const int BaseSeconds = 5;
-        private const int MaxSeconds = 15;
-        private const int TicksPerExtraSecond = 90 * Simulation.TicksPerSecond;
+        private const int BaseSeconds = 8;
+        private const int MaxSeconds = 25;
+        private const int TicksPerExtraSecond = 45 * Simulation.TicksPerSecond;
 
-        /// <summary>5 s, one more for every full 90 s played, at most 15. The hero is back on deathTick plus this.</summary>
+        /// <summary>8 s, one more for every full 45 s played, at most 25. The hero is back on deathTick plus this.</summary>
         public static int WaitTicks(int deathTick)
         {
             if (deathTick < 0) throw new ArgumentOutOfRangeException(nameof(deathTick));

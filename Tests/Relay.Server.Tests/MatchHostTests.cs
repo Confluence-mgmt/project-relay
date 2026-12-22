@@ -191,6 +191,93 @@ namespace Relay.Server.Tests
             });
         }
 
+        // Seat 3 dies at once, with blue in seat 0 as its attacker.
+        private static void KillRed(HostRig rig, RawClient blue)
+        {
+            rig.Host.World.Heroes[3].Position = new Vec2(-67_000, 2000);
+            rig.Host.World.Heroes[3].Hp = 50;
+            blue.Order(1, Verb.AttackTarget, target: 4);
+            rig.Run(2000);
+            Assert.False(rig.Host.World.Heroes[3].IsAlive);
+        }
+
+        private static void Leave(HostRig rig, RawClient client, int seat)
+        {
+            client.Channel.Close();
+            rig.Run(100);
+            Assert.False(rig.Host.TakenSeats[seat]);
+        }
+
+        [Fact]
+        public void Joining_and_leaving_before_the_start_does_not_count()
+        {
+            var rig = new HostRig(Settings(startPlayers: 2));
+            Leave(rig, rig.Seat(4), 4);
+            var blue = rig.Seat(0);
+            Assert.Equal(HostState.Waiting, rig.Host.State);
+            rig.Seat(3);
+            KillRed(rig, blue);
+            Assert.Equal(MatchOutcome.BlueWins, rig.Host.Result?.Outcome);
+        }
+
+        [Fact]
+        public void Joining_and_leaving_during_play_without_an_order_does_not_count()
+        {
+            var rig = new HostRig(Settings(startPlayers: 2));
+            var blue = rig.Seat(0);
+            rig.Seat(3);
+            Leave(rig, rig.Seat(4), 4);
+            KillRed(rig, blue);
+            Assert.Equal(MatchOutcome.BlueWins, rig.Host.Result?.Outcome);
+        }
+
+        [Fact]
+        public void Changing_seats_before_the_start_leaves_only_the_new_seat_in_play()
+        {
+            var rig = new HostRig(Settings(startPlayers: 2));
+            var red = rig.Seat(5);
+            red.Order(1, Verb.Stop); // Before the start no order is taken, so this does not count either.
+            rig.Run(100);
+            Leave(rig, red, 5);
+            rig.Seat(3);
+            KillRed(rig, rig.Seat(0));
+            Assert.Equal(MatchOutcome.BlueWins, rig.Host.Result?.Outcome);
+        }
+
+        /// <summary>
+        /// SPEC section 22: a disconnect keeps the hero in the match, and its player may take the seat back until the end.
+        /// So the side has not lost while that hero lives, whether or not its player ever gave an order.
+        /// </summary>
+        [Fact]
+        public void A_player_from_the_start_who_leaves_for_good_still_counts()
+        {
+            var rig = new HostRig(Settings(startPlayers: 3));
+            var blue = rig.Seat(0);
+            rig.Seat(3);
+            Leave(rig, rig.Seat(4), 4);
+            KillRed(rig, blue);
+            rig.Run(2000);
+            Assert.Equal(HostState.Playing, rig.Host.State);
+
+            rig.Host.World.Heroes[4].Hp = 0;
+            rig.Run(500);
+            Assert.Equal((MatchOutcome.BlueWins, FinishReason.HeroDefeated), (rig.Host.Result?.Outcome, rig.Host.Result?.Reason));
+        }
+
+        [Fact]
+        public void A_late_player_counts_from_the_first_order()
+        {
+            var rig = new HostRig(Settings(startPlayers: 2));
+            var blue = rig.Seat(0);
+            rig.Seat(3);
+            var late = rig.Seat(4);
+            late.Order(1, Verb.Hold);
+            rig.Run(100);
+            Leave(rig, late, 4);
+            KillRed(rig, blue);
+            Assert.Equal(HostState.Playing, rig.Host.State);
+        }
+
         [Fact]
         public void Time_up_abandoned_and_stopped()
         {
@@ -253,7 +340,7 @@ namespace Relay.Server.Tests
                 foreach (var part in new[] { "Core", "Server", Path.Combine("Game", "Packages") }) CopySource(Path.Combine(root.FullName, part), Path.Combine(temp.FullName, part));
 
                 var output = Path.Combine(temp.FullName, "out");
-                var build = Run("build", Path.Combine(temp.FullName, "Server", "Relay.Server"), "-c", "Release", "-o", output, "--nologo", "-v", "quiet", "--disable-build-servers");
+                var build = Run("build", Path.Combine(temp.FullName, "Server", "Relay.Server"), "-c", "Release", "-o", output, "--nologo", "-v", "quiet", "-p:RunAnalyzers=false");
                 Assert.True(build.Code == 0, build.Text);
                 Assert.False(File.Exists(Path.Combine(output, "Relay.DevNet.dll")));
 
@@ -289,7 +376,9 @@ namespace Relay.Server.Tests
                 process.Kill(true);
                 Assert.Fail($"dotnet {string.Join(' ', args)} did not end.");
             }
-            return (process.ExitCode, output.Result + error.Result);
+            // A build may leave a compiler server behind that holds on to the output. The process itself has ended, so do not wait for that.
+            Task.WaitAll(new Task[] { output, error }, 10_000);
+            return (process.ExitCode, string.Concat(new[] { output, error }.Select(t => t.IsCompletedSuccessfully ? t.Result : "(output not closed)")));
         }
 
         private static string DotnetPath()

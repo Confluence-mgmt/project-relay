@@ -85,6 +85,8 @@ namespace Relay.Server
         private readonly ReplayRecorder _recorder;
         private readonly List<Connection> _connections = new List<Connection>();
         private readonly Connection?[] _seats = new Connection?[WorldState.SeatCount];
+        // Held at the start, or an order taken since. Never cleared: a hero whose player left stays in the match (SPEC section 22).
+        // Joining alone does not count, or someone who only looks in would leave a hero that must be killed too.
         private readonly bool[] _played = new bool[WorldState.SeatCount];
         private readonly int[] _lastSequence = new int[WorldState.SeatCount];
         private readonly byte[] _buffer = new byte[MessageCodec.MaxMessageBytes];
@@ -167,6 +169,7 @@ namespace Relay.Server
             if (State == HostState.Waiting && _seats.Count(s => s != null) >= _settings.StartPlayers)
             {
                 State = HostState.Playing;
+                for (int seat = 0; seat < _seats.Length; seat++) _played[seat] = _seats[seat] != null;
                 _log("The match starts.");
             }
             if (State == HostState.Playing) Step(arrived);
@@ -228,7 +231,6 @@ namespace Relay.Server
             if (_seats[seat] != null) return RefuseReason.SeatTaken;
 
             _seats[seat] = from;
-            _played[seat] = true;
             from.Seat = seat;
             from.Since = _beat;
             from.FirstSequence = _lastSequence[seat];
@@ -253,6 +255,7 @@ namespace Relay.Server
                 int sequence = from.FirstSequence + intent.Sequence;
                 if (sequence <= _lastSequence[from.Seat]) continue;
                 _lastSequence[from.Seat] = sequence;
+                _played[from.Seat] = true;
                 arrived.Add(new StampedCommand(World.Tick, new Command(from.Seat, sequence, intent.ClientTick, intent.Verb, intent.TargetId, intent.AimXMm, intent.AimYMm)));
             }
             return null;

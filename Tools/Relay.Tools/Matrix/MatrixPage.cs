@@ -78,7 +78,7 @@ namespace Relay.Tools.Matrix
             Line("| Attack | Guard of | Distance | Last press for the first hit | By looking? | Last press for any hit | Presses in between that block nothing |");
             Line("|---|---|---:|---:|---|---:|---:|");
             foreach (var r in FrameData.Answers(heroes))
-                Line($"| {r.Attacker.Id} {r.Press.Name} | {r.Guard.Id} | {Metres(r.DistanceMm)} | {(r.LatestTick < 0 ? "none" : r.LatestTick)} | {(r.CanReact ? "yes" : "no, a guess")} | {(r.LatestAny < 0 ? "none" : r.LatestAny)} | {r.Holes} |");
+                Line($"| {r.Attacker.Id} {r.Press.Name} | {r.Guard.Id} | {Metres(r.DistanceMm)} | {(r.LatestTick < 0 ? "none" : r.LatestTick)} | {(!r.LandsAlone ? "it does not even hit someone who stands there" : r.CanReact ? "yes" : "no, a guess")} | {(r.LatestAny < 0 ? "none" : r.LatestAny)} | {r.Holes} |");
 
             Line();
             Line("### Every flagged pair");

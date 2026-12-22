@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Relay.Sim
 {
@@ -73,13 +74,7 @@ namespace Relay.Sim
 
         public void ResolveHits(WorldState world, TickData tick)
         {
-            // One cast hits a target once per tick, so no two hits compare as equal and the order is always the same.
-            tick.Hits.Sort((a, b) =>
-            {
-                int order = a.Time.CompareTo(b.Time);
-                if (order == 0) order = a.CastId.CompareTo(b.CastId);
-                return order != 0 ? order : a.TargetId.CompareTo(b.TargetId);
-            });
+            Sort(tick.Hits);
 
             // Who dies in here still saw the camp when all of this happened. So nobody's sight may depend on the order of the hits.
             int blueSees = CampsSeenBy(world, tick, Team.Blue), redSees = CampsSeenBy(world, tick, Team.Red);
@@ -96,6 +91,28 @@ namespace Relay.Sim
                 else if (EntityIds.IsStructure(hit.TargetId)) HitStructure(world, tick, hit);
                 else if (EntityIds.IsCamp(hit.TargetId)) HitCamp(world, tick, hit, blueSees, redSees);
             }
+        }
+
+        /// <summary>
+        /// By moment, cast and target. Should two still be equal, the one that was added first comes first. List.Sort would leave that open, and
+        /// the server and Unity could then differ. The lists are short.
+        /// </summary>
+        private static void Sort(List<PendingHit> hits)
+        {
+            for (int i = 1; i < hits.Count; i++)
+            {
+                PendingHit hit = hits[i];
+                int place = i;
+                for (; place > 0 && Compare(hits[place - 1], hit) > 0; place--) hits[place] = hits[place - 1];
+                hits[place] = hit;
+            }
+        }
+
+        private static int Compare(in PendingHit a, in PendingHit b)
+        {
+            int order = a.Time.CompareTo(b.Time);
+            if (order == 0) order = a.CastId.CompareTo(b.CastId);
+            return order != 0 ? order : a.TargetId.CompareTo(b.TargetId);
         }
 
         private static void Resolve(WorldState world, TickData tick, in PendingHit hit, HeroState target)

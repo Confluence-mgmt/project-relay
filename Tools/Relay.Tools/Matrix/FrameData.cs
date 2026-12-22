@@ -23,7 +23,7 @@ namespace Relay.Tools.Matrix
     /// <summary>Whether a guard can still be pressed after seeing the attack.</summary>
     /// <param name="LatestTick">The last press, counted from that of the attacker, that blocks the first hit.</param>
     /// <param name="Holes">Presses before the last hit that block nothing although hits are still to come.</param>
-    public sealed record AnswerRow(MatrixHero Attacker, Press Press, MatrixHero Guard, Press GuardPress, int DistanceMm, int LatestTick, int Holes, int LatestAny)
+    public sealed record AnswerRow(MatrixHero Attacker, Press Press, MatrixHero Guard, Press GuardPress, int DistanceMm, int LatestTick, int Holes, int LatestAny, bool LandsAlone = true)
     {
         public bool CanReact => LatestTick >= Flags.ReactionTicks;
     }
@@ -76,6 +76,11 @@ namespace Relay.Tools.Matrix
                             foreach (int distance in new[] { Near, press.ReachMm(hero.Def) }.Distinct())
                             {
                                 var alone = Exchange.Play(hero, press, guard, null, new Scene(distance), 0);
+                                if (alone.Count(0, SimEventKind.Damage) == 0)
+                                {
+                                    rows.Add(new AnswerRow(hero, press, guard, block, distance, -1, 0, -1, LandsAlone: false));
+                                    continue;
+                                }
                                 int first = alone.Moments.First(m => m.Kind == SimEventKind.Damage).Tick, last = alone.Moments.Last(m => m.Kind == SimEventKind.Damage).Tick;
                                 var blocks = Enumerable.Range(0, last + 1).Where(d => Exchange.Play(hero, press, guard, block, new Scene(distance), d).Count(0, SimEventKind.Blocked) > 0).ToList();
                                 var ofFirst = blocks.Where(d => d <= first).ToList();

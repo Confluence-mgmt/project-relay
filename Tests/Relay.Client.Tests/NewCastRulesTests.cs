@@ -41,6 +41,32 @@ namespace Relay.Client.Tests
                 }
         }
 
+        /// <summary>
+        /// Ruling R70. The kick's slide is slower than a walk. A foe who slides up to him stops at his body, and he must not be shown
+        /// pushed away by someone who walks on.
+        /// </summary>
+        [Theory]
+        [InlineData(30)]
+        [InlineData(80)]
+        [InlineData(140)]
+        public void A_foe_who_slides_up_to_him_does_not_push_him(int roundTripMs)
+        {
+            foreach (int distance in new[] { 1_300, 2_000, 2_900 })
+            {
+                var server = new SmallServer(roundTripMs, setUp: w =>
+                {
+                    w.Heroes[0].Position = new Vec2(0, 0);
+                    w.Heroes[3].Position = new Vec2(distance, 0);
+                });
+                server.RunUntil(() => server.World.Tick >= 30, 5_000);
+                server.Order(3, Verb.CastR, 0, new Vec2(-1_000, 0));
+                int furthest = 0;
+                server.Run(900, () => furthest = Math.Max(furthest, (int)server.Own.Position.Length)); // the slide is over on 24, the kick on 27
+                Assert.InRange(server.World.Heroes[3].Position.X, 900, Math.Max(1_000, distance - 1_998));
+                Assert.True(furthest <= 20, $"{roundTripMs} ms, from {distance}: shown {furthest} mm away from where he stands");
+            }
+        }
+
         /// <summary>Ruling R71: the recovery begins with the contact. The snapshot needs no new field for it, because the cast then began earlier.</summary>
         [Fact]
         public void After_a_charge_he_walks_when_the_server_says_so()

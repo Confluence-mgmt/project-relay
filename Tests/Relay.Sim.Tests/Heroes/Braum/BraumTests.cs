@@ -2,6 +2,7 @@ using Relay.Sim;
 using Relay.Sim.Tests.Camps;
 using Relay.Sim.Tests.Heroes.Jinwoo;
 using Relay.Sim.Tests.Loop;
+using Relay.Sim.Tests.Movement;
 using Relay.Sim.Tests.World;
 
 namespace Relay.Sim.Tests.Heroes.Braum
@@ -156,6 +157,59 @@ namespace Relay.Sim.Tests.Heroes.Braum
         }
 
         [Fact]
+        public void Any_perfect_block_frees_him()
+        {
+            // A minion and a camp too: his guard is gone, so nothing is left to hold him for. SPEC section 12 only denies them a bonus.
+            foreach (bool isCamp in new[] { false, true })
+            {
+                var battle = new Combat.UnitBattle(hero: BraumKit.Hero).Place(0, 0, 0);
+                int source = isCamp ? CampMatch.Fang : battle.Minion(Team.Red, 1_500, 0);
+                battle.Units.At(5, tick => tick.Hits.Add(new PendingHit(99, source, 1, 50, toSource: At(1_000, 0))));
+                battle.Until(2).Send(0, Verb.CastW, x: 1_000).Until(6).Send(0, Verb.CastQ, x: 1_000).Until(8);
+                Assert.Equal(new[] { (SimEventKind.Blocked, 1, 5, 50) }, battle.Hits);
+                Assert.Equal(new[] { 2, 6 }, battle.Events.Where(e => e.Kind == SimEventKind.CastStarted && e.SourceId == 1).Select(e => e.Tick));
+            }
+        }
+
+        [Fact]
+        public void The_earlier_of_two_charges_catches_him()
+        {
+            // Jinwoo dashes at two Braums who charge side by side, one 3 cm behind the other. Both touch him on the same tick, the first after
+            // 1.96 steps of his. There he stops, whichever seat that one has.
+            foreach (int near in new[] { 0, 1 })
+            {
+                var match = new PracticeMatch(BraumKit.Hero, JinwooKit.Practice, At(0, 0));
+                match.World.Heroes[near].Position = At(3_000, 500);
+                match.World.Heroes[1 - near].Position = At(3_030, -500);
+                match.At(0, Verb.CastE, -1_000, seat: 0).At(0, Verb.CastE, -1_000, seat: 1).At(3, Verb.CastE, 1_000, seat: 3).Until(5);
+                Assert.Equal(2, match.LossesOf(match.Enemy).Length);
+                Assert.InRange(match.Enemy.Position.X, 1_258, 1_266);
+                Assert.Equal(0, match.Enemy.Position.Y);
+            }
+        }
+
+        [Fact]
+        public void A_charge_that_a_wall_has_stopped_lands_only_once()
+        {
+            // At the edge of the map, held until 17, and someone walks into him. He is pushed like one who only stands there.
+            foreach (var from in new[] { At(-1_300, 700), At(-1_000, -900) })
+            {
+                PracticeMatch charges = Edge().At(0, Verb.CastE, 1_000), stands = Edge();
+                foreach (var match in new[] { charges, stands }) match.At(5, Verb.Move, 72_000, 0, seat: 3);
+                for (int tick = 5; tick < 17; tick++)
+                    Assert.Equal((tick, stands.Until(tick).Hero.Position, stands.Enemy.Position), (tick, charges.Until(tick).Hero.Position, charges.Enemy.Position));
+                Assert.NotEqual(At(72_000, 0), stands.Hero.Position);
+
+                PracticeMatch Edge()
+                {
+                    var match = Match(At(72_000, 0) + from);
+                    match.Hero.Position = At(72_000, 0);
+                    return match;
+                }
+            }
+        }
+
+        [Fact]
         public void Brace_walks_at_half_speed_and_does_nothing_else()
         {
             // He looks where he braced, wherever he goes. 2.5 m/s for 30 ticks, then 5 m/s.
@@ -189,6 +243,84 @@ namespace Relay.Sim.Tests.Heroes.Braum
             Assert.Equal(new[] { 10 }, match.TicksOf(SimEventKind.CastCancelled));
             Assert.Equal(new[] { (16, 100) }, match.LossesOf(match.Hero));
             Assert.Equal((0, 300), (match[AbilitySlot.W].Charges, match[AbilitySlot.W].NextChargeTick));
+        }
+
+        // Everything the enemy lands from the opening of the guard to its fourth tick, so the stun ends the cast on its ticks 1 to 5.
+        [Theory]
+        [InlineData(4)]
+        [InlineData(5)]
+        [InlineData(6)]
+        [InlineData(7)]
+        [InlineData(8)]
+        public void A_stun_closes_the_guard_too(int shoulder) // ruling R66
+        {
+            // W is pressed on 4. One Braum stands against his side and shoulders him after his three ticks of windup, the other strikes from the front on 9, the guard's last tick.
+            var match = Play(BraumKit.Hero, shoulder);
+            Assert.Equal(new[] { shoulder + 1 }, match.TicksOf(SimEventKind.CastCancelled));
+            Assert.Equal(new[] { (shoulder, 100), (9, 92) }, match.LossesOf(match.Hero));
+            Assert.DoesNotContain(match.Events, e => e.Kind == SimEventKind.Blocked);
+            Assert.Null(match.Hero.Guard);
+
+            // Jinwoo's guard comes at once and is no cast to cancel. It stays open, also when the stun ends his Q.
+            var jinwoo = Play(JinwooKit.Practice, shoulder);
+            Assert.Equal(new[] { (shoulder, 100) }, jinwoo.LossesOf(jinwoo.Hero));
+            Assert.Equal(9, Assert.Single(jinwoo.Events, e => e.Kind == SimEventKind.Blocked).Tick);
+            Assert.Equal(shoulder == 4 ? 0 : 1, jinwoo.TicksOf(SimEventKind.CastCancelled).Length);
+
+            static PracticeMatch Play(HeroDef hero, int shoulder)
+            {
+                var match = new PracticeMatch(hero, BraumKit.Hero, At(0, 1_000), At(1_500, 0)).At(0, Verb.AttackTarget, target: 1, seat: 4);
+                for (int tick = 1; tick < 10; tick++)
+                {
+                    if (tick == 4) match.At(tick, Verb.CastW, 1_000);
+                    if (tick == 5 && hero == JinwooKit.Practice) match.At(tick, Verb.CastQ, 1_000);
+                    if (tick == shoulder - 3) match.At(tick, Verb.CastE, 0, -1_000, seat: 3);
+                    match.Until(tick + 1);
+                }
+                return match;
+            }
+        }
+
+        // SPEC sections 07 and 09: a bite of 16, a blow of 26, and a gate's 145, which no guard stops. The brace weakens all three (ruling R66).
+        [Theory]
+        [InlineData(UnitKind.Camp, 16, 10)]
+        [InlineData(UnitKind.MeleeMinion, 26, 16)]
+        [InlineData(UnitKind.Gate, 145, 94)]
+        public void Brace_weakens_units_too(UnitKind kind, int damage, int braced)
+        {
+            int lands = FirstHit(null).Tick;
+            Assert.Equal((lands, SimEventKind.Damage, damage), FirstHit(null));
+            Assert.Equal((lands, SimEventKind.Damage, braced), FirstHit(lands - 6));
+            Assert.Equal((lands, SimEventKind.Damage, braced), FirstHit(lands - 29));
+            Assert.Equal((lands, SimEventKind.Damage, damage), FirstHit(lands - 30));
+            Assert.Equal((lands, SimEventKind.Damage, damage), FirstHit(lands - 6, aimX: -1_000));
+            Assert.Equal((lands, kind == UnitKind.Gate ? SimEventKind.Damage : SimEventKind.Blocked, damage), FirstHit(lands - 5));
+
+            // The first thing this unit does to him, on the real loop with the real lanes and camps. He always stands west of it.
+            (int Tick, SimEventKind Kind, int Amount) FirstHit(int? press, int aimX = 1_000)
+            {
+                var world = new WorldState(1, Enumerable.Repeat(BraumKit.Hero, 6).ToArray());
+                var idle = new IdleStages();
+                var match = new Simulation(world, new StageSet { Economy = idle, Ending = idle }, field: TestField.Crossroads);
+                var (arrives, place) = kind == UnitKind.Camp ? (301, At(-28_000, 13_000)) : kind == UnitKind.Gate ? (40, At(38_000, 26_000)) : (40, At(0, 26_000));
+                int source = kind == UnitKind.Camp ? TestField.WestFang : TestField.RedUpperGate, sequence = 0;
+                while (world.Tick < 500)
+                {
+                    var orders = new List<StampedCommand>();
+                    void Order(Verb verb, int target = EntityIds.None, int x = 0) => orders.Add(new StampedCommand(world.Tick, new Command(0, ++sequence, 0, verb, target, x, 0)));
+                    if (world.Tick == arrives)
+                    {
+                        world.Heroes[0].Position = place;
+                        if (kind == UnitKind.MeleeMinion) source = world.SpawnMinion(kind, Team.Red, SmithLane.Upper, place + At(1_200, 0), Direction.From(At(-1, 0)));
+                        if (kind == UnitKind.Camp) Order(Verb.AttackTarget, source);
+                    }
+                    if (world.Tick == arrives + 12) Order(Verb.Hold);
+                    if (world.Tick == press) Order(Verb.CastW, x: aimX);
+                    foreach (var e in match.Step(orders).Events)
+                        if (e.TargetId == 1 && e.SourceId == source && e.Kind is SimEventKind.Damage or SimEventKind.Blocked) return (e.Tick, e.Kind, e.Amount);
+                }
+                throw new InvalidOperationException("Nothing hit him.");
+            }
         }
 
         [Fact]
@@ -258,6 +390,62 @@ namespace Relay.Sim.Tests.Heroes.Braum
             stopped.Hero.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, 10) };
             Assert.Equal(At(0, 0), stopped.Until(17).Hero.Position);
             Assert.Equal(new[] { 2 }, stopped.TicksOf(SimEventKind.CastCancelled));
+        }
+
+        [Fact]
+        public void Shoulder_takes_the_first_of_two_in_one_step()
+        {
+            // One on each side of his way. He would touch them after 1,834 and 2,034 mm, both on the fifth step (1,778 to 2,222), whoever has which seat.
+            foreach (int near in new[] { 3, 4 })
+            {
+                var match = near == 3 ? Match(At(2_700, 500), At(2_900, -500)) : Match(At(2_900, -500), At(2_700, 500));
+                match.At(0, Verb.CastE, 1_000).Until(17);
+                Assert.Equal(new[] { (7, 100) }, match.LossesOf(match.World.Heroes[near]));
+                Assert.Empty(match.LossesOf(match.World.Heroes[7 - near]));
+                Assert.Empty(match.World.Heroes[7 - near].Statuses);
+                Assert.InRange(match.Hero.Position.X, 1_830, 1_838);
+            }
+        }
+
+        [Fact]
+        public void Shoulder_hits_harder_with_a_bonus_and_a_rank()
+        {
+            // 100% + 40% + 6 x 2%.
+            foreach (var (rank, bonusBp, amount) in new[] { (0, 0, 100), (6, 0, 112), (0, 4_000, 140), (6, 4_000, 152) })
+            {
+                var match = Match(At(3_000, 0));
+                match.Hero.Rank = rank;
+                if (bonusBp > 0) match.Hero.DamageBuff = new DamageBuff(bonusBp, 300);
+                match.At(0, Verb.CastE, 1_000).Until(17);
+                Assert.Equal(new[] { (7, amount) }, match.LossesOf(match.Enemy));
+            }
+        }
+
+        [Fact]
+        public void Shoulder_reveals_him_in_brush() // rulings R14 and R39
+        {
+            // On the upper road, with 3 m of brush from the middle to the east. He touches the enemy after 3 m, on the seventh step, tick 9.
+            Assert.Equal(new[] { 0, 9 + 45 }, Play(from: -1_500, enemy: 2_500)); // from the open into the brush
+            Assert.Equal(new[] { 0 + 45, 9 + 45 }, Play(from: 0, enemy: 4_000)); // the edge is still in it
+            Assert.Equal(new[] { 0 + 45, 0 + 45 }, Play(from: 0, enemy: 20_000)); // without a hit there is only the start
+            Assert.Equal(new[] { 0 + 45, 0 + 45 }, Play(from: 500, enemy: 4_500)); // the hit is outside
+
+            // When he stops being revealed, as of tick 8 and as of tick 9.
+            static int[] Play(int from, int enemy)
+            {
+                var world = new WorldState(1, Enumerable.Repeat(BraumKit.Hero, 6).ToArray());
+                world.Heroes[0].Position = At(from, 26_000);
+                world.Heroes[3].Position = At(enemy, 26_000);
+                var brush = new SightMap(Array.Empty<MapRect>(), new[] { new MapRect(At(0, 24_500), At(3_000, 27_500)) });
+                var match = new Simulation(world, new StageSet(), new MatchMap(brush, new[] { RealMap.Grid }));
+                var ends = new List<int>();
+                while (world.Tick < 10)
+                {
+                    match.Step(world.Tick > 0 ? Array.Empty<StampedCommand>() : new[] { new StampedCommand(0, new Command(0, 1, 0, Verb.CastE, 0, 1_000, 0)) });
+                    ends.Add(world.Heroes[0].BrushRevealEndTick);
+                }
+                return new[] { ends[8], ends[9] };
+            }
         }
 
         [Fact]

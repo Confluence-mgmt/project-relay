@@ -1,0 +1,24 @@
+# Runs one script of an agent on GitHub's machine instead of our small one. scripts/remote.sh pushes a throwaway branch
+# claude/run-... with the agent's working files and .remote-run.sh, waits, shows the log and removes the branch.
+name: remote
+on:
+  push:
+    branches: ['claude/run-**']
+permissions:
+  contents: read
+jobs:
+  remote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned tools
+        run: bash scripts/setup.sh
+      - name: Run it
+        run: |
+          echo "REMOTE-BEGIN"
+          code=0; bash .remote-run.sh || code=$?
+          echo "REMOTE-END exit $code"
+          exit $code

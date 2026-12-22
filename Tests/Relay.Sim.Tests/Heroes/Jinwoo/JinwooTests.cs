@@ -153,6 +153,38 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.Equal((0, 1_650), (match[AbilitySlot.R].Charges, match[AbilitySlot.R].NextChargeTick));
         }
 
+        [Fact]
+        public void Slide_stops_at_a_body() // ruling R70
+        {
+            // 1.5 m away: he comes half a metre near and no further, on the fifth step. The enemy stays, and the kick is as always.
+            var match = new PracticeMatch(JinwooKit.Practice, Target, At(1_500, 0)).At(0, Verb.CastR, 1_000).Until(28);
+            Assert.InRange(match.Hero.Position.X, 498, 501);
+            Assert.InRange(match.Enemy.Position.X, 1_500, 1_501);
+            Assert.Equal(new[] { (27, 300) }, match.LossesOf(match.Enemy));
+            Assert.Equal(new[] { 27 }, match.TicksOf(SimEventKind.CastReleased)); // the body is no hit
+
+            // Touching from the start he does not slide at all. Someone behind or beside him is not in the way, and at 3 m nobody is.
+            Assert.Equal(0, new PracticeMatch(JinwooKit.Practice, Target, At(1_000, 0)).At(0, Verb.CastR, 1_000).Until(30).Hero.Position.X);
+            foreach (var place in new[] { At(-1_000, 0), At(0, 1_000), At(3_000, 0) })
+            {
+                var free = new PracticeMatch(JinwooKit.Practice, Target, place).At(0, Verb.CastR, 1_000).Until(30);
+                Assert.Equal((At(2_000, 0), place), (free.Hero.Position, free.Enemy.Position));
+            }
+
+            // An ally is a body too.
+            var ally = new PracticeMatch(JinwooKit.Practice, Target, At(9_000, 0));
+            ally.World.Heroes[1].Position = At(1_500, 0);
+            Assert.InRange(ally.At(0, Verb.CastR, 1_000).Until(30).Hero.Position.X, 498, 501);
+            Assert.InRange(ally.World.Heroes[1].Position.X, 1_500, 1_501);
+
+            // Two who slide at each other from 3 m meet in the middle. One who dashes through in front of him is in the air and stops nobody.
+            var both = new PracticeMatch(JinwooKit.Practice, JinwooKit.Practice, At(3_000, 0)).At(0, Verb.CastR, 1_000).At(0, Verb.CastR, -1_000, seat: 3).Until(26);
+            Assert.InRange(both.Hero.Position.X, 998, 1_001);
+            Assert.Equal(3_000, both.Hero.Position.X + both.Enemy.Position.X);
+            var crossing = new PracticeMatch(JinwooKit.Practice, JinwooKit.Practice, At(2_000, -2_250)).At(0, Verb.CastR, 1_000).At(8, Verb.CastE, 0, 1_000, seat: 3).Until(26);
+            Assert.Equal(At(2_000, 0), crossing.Hero.Position);
+        }
+
         /// <summary>
         /// The first route of SPEC section 09 on the real map, against live camps: basics, and Hundred Fists whenever it is ready. The numbers of the
         /// camps are for a steady 100 damage a second. Within 10% of them he is neither faster nor slower than he should be.

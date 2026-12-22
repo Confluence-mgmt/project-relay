@@ -1,0 +1,61 @@
+namespace Relay.Sim
+{
+    /// <summary>
+    /// What a player wants (SPEC section 21). It never says what happened: the server works that out.
+    /// The values are untrusted until stage 1 has accepted them.
+    /// </summary>
+    public readonly struct Command
+    {
+        public Command(int seat, int sequence, int clientTick, Verb verb, int targetId, int aimXMm, int aimYMm)
+        {
+            Seat = seat;
+            Sequence = sequence;
+            ClientTick = clientTick;
+            Verb = verb;
+            TargetId = targetId;
+            AimXMm = aimXMm;
+            AimYMm = aimYMm;
+        }
+
+        /// <summary>0 to 5. Filled in by the server from the connection, never taken from the client.</summary>
+        public int Seat { get; }
+
+        /// <summary>Counts up per seat. The first command is 1.</summary>
+        public int Sequence { get; }
+
+        /// <summary>For diagnosis only. No rule may use it.</summary>
+        public int ClientTick { get; }
+
+        public Verb Verb { get; }
+
+        /// <summary>Entity id for <see cref="Verb.AttackTarget"/>, otherwise <see cref="EntityIds.None"/>.</summary>
+        public int TargetId { get; }
+
+        /// <summary>With <see cref="AimYMm"/>, the point to walk to for <see cref="Verb.Move"/>. Unused by the other Phase 1 verbs.</summary>
+        public int AimXMm { get; }
+
+        public int AimYMm { get; }
+    }
+
+    /// <summary>The numbers go into replays and over the wire. Add new ones at the end. 0 is not a verb.</summary>
+    public enum Verb
+    {
+        Move = 1,
+        AttackTarget = 2,
+        Stop = 3,
+        Hold = 4,
+    }
+
+    /// <summary>A command and the tick the server gave it when it arrived. Replays store these.</summary>
+    public readonly struct StampedCommand
+    {
+        public StampedCommand(int acceptedTick, Command command)
+        {
+            AcceptedTick = acceptedTick;
+            Command = command;
+        }
+
+        public int AcceptedTick { get; }
+        public Command Command { get; }
+    }
+}

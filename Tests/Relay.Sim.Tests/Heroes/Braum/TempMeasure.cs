@@ -5,11 +5,17 @@ namespace Relay.Sim.Tests.Heroes.Braum
 {
     public class TempMeasure
     {
+        [Fact]
+        public void All()
+        {
+            var lines = new[] { 10000, 8000, 7000, 6500, 6000, 5500, 5000, 4500, 4000, 3000, -1, 0 }.Select(Route)
+                .Concat(new[] { ("B", ""), ("Q", "Q"), ("QE", "QE"), ("QEW", "QEW"), ("QEW", "QE"), ("QE", "QEW"), ("Q", "QW"), ("QW", "Q") }.Select(x => Duel(x.Item1, x.Item2)));
+            Assert.Fail(string.Join("\n", lines));
+        }
+
         static StrikeDef With(StrikeDef s, int bp) => new StrikeDef(s.FirstTick, s.Count, s.EveryTicks, s.Damage, s.RangeMm, s.HalfAngleDegrees, s.Status, bp);
 
-        [Theory]
-        [InlineData(10000)] [InlineData(8000)] [InlineData(7000)] [InlineData(6500)] [InlineData(6000)] [InlineData(5500)] [InlineData(5000)] [InlineData(4500)] [InlineData(4000)] [InlineData(3000)] [InlineData(-1)] [InlineData(0)]
-        public void Expected_route(int bp)
+        static string Route(int bp)
         {
             var j = bp <= 0 ? BraumKit.Hero : JinwooKit.Hero;
             if (bp > 0) j = new HeroDef(j.MaxHp, j.SpeedMmPerSec, j.RadiusMm, j.Basic, new AbilityDef(210, 57, strikes: With(j.Q!.Strikes!.Value, bp), finisher: With(j.Q.Finisher!.Value, bp), walkingBp: 10_000), j.W, j.E, j.R);
@@ -35,15 +41,12 @@ namespace Relay.Sim.Tests.Heroes.Braum
                 var hits = match.Events.Where(e => e.TargetId == camp && e.Kind == SimEventKind.Damage).ToArray();
                 text += $" {hits[0].Tick / 30.0:0.0}-{hits[^1].Tick / 30.0:0.0} ({(hits[^1].Tick - hits[0].Tick) / 30.0:0.0}, {hero.Hp} hp)";
             }
-            Assert.Fail(text);
+            return text;
         }
 
-        [Theory]
-        [InlineData("B", "")] [InlineData("Q", "Q")] [InlineData("QE", "QE")] [InlineData("QEW", "QEW")] [InlineData("QEW", "QE")] [InlineData("QE", "QEW")] [InlineData("Q", "QW")] [InlineData("QW", "Q")]
-        public void Expected_duel(string braum, string jinwoo)
+        static string Duel(string braum, string jinwoo)
         {
             var m = new PracticeMatch(BraumKit.Hero, JinwooKit.Hero, new Vec2(8_000, 0));
-            string text = "";
             int limit = 30 * 60;
             while (m.Hero.IsAlive && m.Enemy.IsAlive && m.World.Tick < limit)
             {
@@ -51,7 +54,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
                 m.Until(m.World.Tick + 1);
             }
             var by = m.Events.Where(e => e.Kind == SimEventKind.Blocked).GroupBy(e => e.TargetId).Select(g => $"{g.Key} blocked {g.Count()}x{g.Sum(e => e.Amount)}");
-            Assert.Fail($"Expected duel Braum[{braum}] {m.Hero.Hp} v Jinwoo[{jinwoo}] {m.Enemy.Hp} after {m.World.Tick / 30.0:0.0} s; {string.Join(", ", by)}");
+            return ($"Expected duel Braum[{braum}] {m.Hero.Hp} v Jinwoo[{jinwoo}] {m.Enemy.Hp} after {m.World.Tick / 30.0:0.0} s; {string.Join(", ", by)}");
 
             void Play(HeroState me, HeroState him, string keys)
             {

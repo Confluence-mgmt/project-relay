@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Relay.Sim;
 
 namespace Relay.Tools.Matrix
 {
@@ -24,7 +25,7 @@ namespace Relay.Tools.Matrix
     public sealed record Scene(int DistanceMm, int TurnDegrees = 0, int AimOff = 0, int OtherAimOff = 0, Walk Walk = Walk.Stands, Walk OtherWalk = Walk.Stands,
         Health Health = Health.Full)
     {
-        /// <summary>Beside the punches of Jinwoo (40), inside every guard (60).</summary>
+        /// <summary>For a button without an angle of its own: a shot or a dash that goes past.</summary>
         private const int BesideDegrees = 45;
 
         /// <summary>Not along an axis and not halfway between two.</summary>
@@ -32,7 +33,8 @@ namespace Relay.Tools.Matrix
 
         /// <summary>
         /// The whole set for two buttons. Both stand and aim well at every distance that matters to either of them: touching, inside both
-        /// basics, and the end of each reach. Everything else is tried once near and once at the end of the longer reach.
+        /// basics, and the end of each reach. Everything else is tried once near and once at the end of the longer reach: also each one's cursor beside the foe,
+        /// on the very edge of every angle that his button has, and one degree past it.
         /// </summary>
         public static IReadOnlyList<Scene> All(MatrixHero a, Press pressA, MatrixHero b, Press pressB)
         {
@@ -42,8 +44,8 @@ namespace Relay.Tools.Matrix
             foreach (int d in two.Distinct())
             {
                 all.Add(new Scene(d, TurnDegrees: CrookedDegrees));
-                all.Add(new Scene(d, AimOff: BesideDegrees));
-                all.Add(new Scene(d, OtherAimOff: BesideDegrees));
+                foreach (int degrees in AimsBeside(a, pressA)) all.Add(new Scene(d, AimOff: degrees));
+                foreach (int degrees in AimsBeside(b, pressB)) all.Add(new Scene(d, OtherAimOff: degrees));
                 foreach (var (walk, other) in new[] { (Walk.Closer, Walk.Closer), (Walk.Away, Walk.Closer), (Walk.Closer, Walk.Away), (Walk.Around, Walk.Stands), (Walk.Stands, Walk.Around) })
                     all.Add(new Scene(d, Walk: walk, OtherWalk: other));
                 all.Add(new Scene(d, Health: Health.Hurt));
@@ -52,11 +54,17 @@ namespace Relay.Tools.Matrix
             return all;
         }
 
-        /// <summary>The small fixed part for the check: near, at the end of the longer reach, and with one HP.</summary>
-        public static IReadOnlyList<Scene> Few(MatrixHero a, Press pressA, MatrixHero b, Press pressB)
+        private static IEnumerable<int> AimsBeside(MatrixHero hero, Press press)
         {
-            int[] distances = Distances(a, pressA, b, pressB);
-            return new[] { new Scene(distances[1]), new Scene(EndOf(distances), TurnDegrees: CrookedDegrees), new Scene(distances[1], Health: Health.LastBlow) };
+            if (press.Slot == null) return Array.Empty<int>(); // a basic has a target and no aim
+            var edges = press.HalfAngles(hero.Def).Where(d => d < 180).SelectMany(d => new[] { d, d + 1 }).Distinct().ToArray();
+            return edges.Length > 0 ? edges : new[] { BesideDegrees };
+        }
+
+        /// <summary>For the fingerprint: a scene that follows from other numbers of a hero is another scene, even if it ends the same.</summary>
+        public void WriteTo(StateHasher hasher)
+        {
+            foreach (int part in new[] { DistanceMm, TurnDegrees, AimOff, OtherAimOff, (int)Walk, (int)OtherWalk, (int)Health }) hasher.Add(part);
         }
 
         /// <summary>A shot reaches so far that there is time to do anything. So the other scenes use half of it.</summary>

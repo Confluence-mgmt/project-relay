@@ -12,9 +12,14 @@ namespace Relay.Sim
         private readonly Simulation _simulation;
         private int _next;
 
-        public ReplayPlayer(MatchReplay replay) : this(replay, world => new Simulation(world)) { }
+        /// <param name="replay">What to play.</param>
+        /// <param name="map">
+        /// The map with the name in the replay. With another one, or when this map has no room for these heroes, it throws
+        /// <see cref="ArgumentException"/>. After a good <see cref="ReplayVerifier.Verify"/> with the same map it does not.
+        /// </param>
+        public ReplayPlayer(MatchReplay replay, NamedMap? map = null) : this(replay, OnMap(replay, map)) { }
 
-        /// <summary>With another simulation, to compare two versions of the rules on the same match.</summary>
+        /// <summary>With another simulation, to compare two versions of the rules on the same match. Nobody checks its map.</summary>
         /// <param name="replay">What to play.</param>
         /// <param name="create">Gets the starting state and must use that object.</param>
         public ReplayPlayer(MatchReplay replay, Func<WorldState, Simulation> create)
@@ -22,6 +27,13 @@ namespace Relay.Sim
             Replay = replay ?? throw new ArgumentNullException(nameof(replay));
             if (create == null) throw new ArgumentNullException(nameof(create));
             _simulation = create(replay.NewWorld());
+        }
+
+        private static Func<WorldState, Simulation> OnMap(MatchReplay replay, NamedMap? map)
+        {
+            if (replay == null) throw new ArgumentNullException(nameof(replay));
+            if (NamedMap.Problem(replay, map) is string problem) throw new ArgumentException(problem, nameof(map));
+            return world => new Simulation(world, map?.Map);
         }
 
         public MatchReplay Replay { get; }
@@ -43,5 +55,8 @@ namespace Relay.Sim
                 arrived.Add(Replay.Commands[_next].Stamped);
             return _simulation.Step(arrived);
         }
+
+        /// <summary>One tick more than the replay has, to repeat a crash.</summary>
+        internal void StepPastEnd(IReadOnlyList<StampedCommand> arrived) => _simulation.Step(arrived);
     }
 }

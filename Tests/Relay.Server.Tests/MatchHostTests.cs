@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Relay.Content;
 using Relay.Protocol;
 using Relay.Sim;
 
@@ -43,7 +44,7 @@ namespace Relay.Server.Tests
                     Assert.Equal(new[] { (1, OrderRefusal.NotReady) }, refused);
                 }
                 Assert.Equal(started.OrderBy(s => s), Enum.GetValues<AbilitySlot>().Where(s => rig.Host.Tally.Casts(0, s) == 1));
-                Assert.Equal(ReplayOutcome.Match, ReplayVerifier.Verify(rig.Host.ToReplay(), RulesVersion.Current).Outcome);
+                Assert.Equal(ReplayOutcome.Match, ReplayVerifier.Verify(rig.Host.ToReplay(), RulesVersion.Current, MatchMaps.Crossroads).Outcome);
             }
         }
 
@@ -380,7 +381,7 @@ namespace Relay.Server.Tests
             timed.Run(3000);
             Assert.Equal(HostState.Done, timed.Host.State);
             Assert.Equal((MatchOutcome.Draw, FinishReason.TimeLimit, 45), (player.Finish!.Outcome, player.Finish.Reason, player.Finish.Tick));
-            Assert.Equal(ReplayOutcome.Match, ReplayVerifier.Verify(timed.Host.ToReplay(), RulesVersion.Current).Outcome);
+            Assert.Equal(ReplayOutcome.Match, ReplayVerifier.Verify(timed.Host.ToReplay(), RulesVersion.Current, MatchMaps.Crossroads).Outcome);
 
             var left = new HostRig(Settings(abandonTicks: 30));
             left.Seat(0).Channel.Close();
@@ -400,7 +401,7 @@ namespace Relay.Server.Tests
         public void A_fault_in_the_rules_voids_the_match()
         {
             var world = new WorldState(1, Enumerable.Repeat(HeroDef.Jinwoo, 6).ToArray());
-            var rig = new HostRig(Settings(), new Simulation(world, new FaultyIntake(20), new MovementStage(), new CombatStage()));
+            var rig = new HostRig(Settings(), new Simulation(world, new FaultyIntake(20), new MovementStage(), new CombatStage(), MatchMaps.Crossroads.Map));
             var player = rig.Seat(0);
             rig.Run(2000);
             Assert.Equal(HostState.Done, rig.Host.State);
@@ -414,7 +415,7 @@ namespace Relay.Server.Tests
         {
             var world = new WorldState(1, Enumerable.Repeat(HeroDef.Jinwoo, 6).ToArray());
             var intake = new IntakeThatCannotTakeR();
-            var rig = new HostRig(Settings(), new Simulation(world, intake, new MovementStage(), new CombatStage()));
+            var rig = new HostRig(Settings(), new Simulation(world, intake, new MovementStage(), new CombatStage(), MatchMaps.Crossroads.Map));
             var blue = rig.Seat(0);
             var red = rig.Seat(3);
             blue.Order(1, Verb.Hold); // worked, so it is in the replay and not in the log

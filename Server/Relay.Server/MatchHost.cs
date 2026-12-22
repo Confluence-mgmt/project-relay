@@ -110,7 +110,7 @@ namespace Relay.Server
 
         /// <param name="settings">The match.</param>
         /// <param name="log">Gets one line for a person about each client that comes, goes or is refused. After a crash of the rules also what is needed to repeat it.</param>
-        /// <param name="simulation">Only for tests: at its start, instead of the one the settings describe.</param>
+        /// <param name="simulation">Only for tests: at its start, instead of the one the settings describe, and on the map of the settings.</param>
         public MatchHost(MatchSettings settings, Action<string>? log = null, Simulation? simulation = null)
         {
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
@@ -118,8 +118,10 @@ namespace Relay.Server
             if (settings.TickLimit < 1 || settings.TickLimit > MatchReplay.MaxTicks) throw new ArgumentException($"A match has 1 to {MatchReplay.MaxTicks} ticks.", nameof(settings));
             if (settings.AbandonTicks < 1) throw new ArgumentException("A match needs at least one tick before it counts as abandoned.", nameof(settings));
             _log = log ?? (_ => { });
-            _simulation = simulation ?? new Simulation(settings.Seed, settings.Heroes);
-            _recorder = new ReplayRecorder(_simulation, RulesVersion.Current);
+            // Making the map takes most of a second the first time, so it happens here and never during a match.
+            Map = settings.Map;
+            _simulation = simulation ?? new Simulation(settings.Seed, settings.Heroes, Map?.Map);
+            _recorder = new ReplayRecorder(_simulation, RulesVersion.Current, map: Map);
             NoteWhoLives();
         }
 
@@ -127,6 +129,9 @@ namespace Relay.Server
 
         /// <summary>To read only.</summary>
         public WorldState World => _simulation.World;
+
+        /// <summary>What the match is played on. Null for open ground.</summary>
+        public NamedMap? Map { get; }
 
         /// <summary>Null until the match ends. There is only ever one.</summary>
         public FinishMessage? Result { get; private set; }

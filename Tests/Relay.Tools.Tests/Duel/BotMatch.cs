@@ -1,4 +1,5 @@
 using Relay.Client;
+using Relay.Content;
 using Relay.DevNet;
 using Relay.Protocol;
 using Relay.Server;
@@ -52,9 +53,9 @@ namespace Relay.Tools.Tests
             if (playsBack)
             {
                 var replay = Host.ToReplay();
-                Assert.Equal(ReplayOutcome.Match, ReplayVerifier.Verify(replay, RulesVersion.Current).Outcome);
+                Assert.Equal(ReplayOutcome.Match, ReplayVerifier.Verify(replay, RulesVersion.Current, MatchMaps.Find(replay.MapName)).Outcome);
                 truth = new List<string>();
-                var player = new ReplayPlayer(replay);
+                var player = new ReplayPlayer(replay, MatchMaps.Find(replay.MapName));
                 while (!player.IsAtEnd) truth.AddRange(player.Step().Events.Select(e => Line(CombatEventMessage.From(e))));
                 Assert.Equal(Host.World.Heroes.Select(h => h.Hp), player.World.Heroes.Select(h => h.Hp));
             }

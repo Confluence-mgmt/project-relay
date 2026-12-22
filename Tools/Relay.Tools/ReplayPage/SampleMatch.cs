@@ -28,7 +28,7 @@ namespace Relay.Tools
             var simulation = new Simulation(seed, Enumerable.Repeat(HeroDef.Jinwoo, WorldState.SeatCount).ToArray());
             var recorder = new ReplayRecorder(simulation, RulesVersion.Current);
             var random = new RandomStream(seed, "sample-players");
-            // Heroes walk through forest for now, so the players keep to the paths by themselves.
+            // This match is on open ground, where heroes walk through forest, so the players keep to the paths by themselves.
             var finder = new PathFinder(CrossroadsMap.Grid(HeroDef.Jinwoo.RadiusMm, FallenGates.None));
             var players = Enumerable.Range(0, WorldState.SeatCount).Select(_ => new Player()).ToArray();
             var world = simulation.World;

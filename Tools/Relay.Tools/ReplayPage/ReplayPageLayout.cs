@@ -95,8 +95,7 @@ button[aria-pressed=true]{background:var(--act);color:var(--on-act);border-color
 <div class="about">
 <h2>What is not real yet</h2>
 <ul>
-<li><b>Walls and forest do not stop heroes yet.</b> The map is only drawn under them, so a hero may cross it.</li>
-<li>Cores (C), gates (G), camps and the pit are only marked. Nothing there fights, and the dead do not come back.</li>
+%WALLS%<li>Cores (C), gates (G), camps and the pit are only marked. Nothing there fights, and the dead do not come back.</li>
 <li>No minions or hidden enemies yet. The real camera will be tilted.</li>
 <li>The follow view is 34 metres wide like the game, or 26 on a narrow screen. When zoomed out, heroes are drawn larger than they are. Their middle is always the exact place.</li>
 </ul>

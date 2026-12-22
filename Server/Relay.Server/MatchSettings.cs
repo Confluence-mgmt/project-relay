@@ -7,6 +7,8 @@ namespace Relay.Server
     /// <summary>What a match is started with. It is checked by <see cref="MatchHost"/>.</summary>
     public sealed class MatchSettings
     {
+        private readonly IReadOnlyList<HeroDef>? _heroes;
+
         public ulong MatchId { get; init; } = 1;
 
         public ulong Seed { get; init; } = 1;
@@ -20,7 +22,14 @@ namespace Relay.Server
         /// <summary>The match is void after this many ticks without any player. They can rejoin until then.</summary>
         public int AbandonTicks { get; init; } = 30 * Simulation.TicksPerSecond;
 
-        /// <summary>One per seat.</summary>
-        public IReadOnlyList<HeroDef> Heroes { get; init; } = Enumerable.Repeat(HeroDef.Jinwoo, WorldState.SeatCount).ToArray();
+        /// <summary>For tests and practice: Dragon Kick from the start, instead of from 01:30.</summary>
+        public bool PracticeKit { get; init; }
+
+        /// <summary>One per seat. Six times Jinwoo unless it is set, and then <see cref="PracticeKit"/> does nothing.</summary>
+        public IReadOnlyList<HeroDef> Heroes
+        {
+            get => _heroes ?? Enumerable.Repeat(PracticeKit ? JinwooKit.Practice : JinwooKit.Hero, WorldState.SeatCount).ToArray();
+            init => _heroes = value;
+        }
     }
 }

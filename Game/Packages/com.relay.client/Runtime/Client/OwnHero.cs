@@ -7,7 +7,7 @@ namespace Relay.Client
 {
     /// <summary>
     /// The own hero as it should be drawn: it answers to an order on the next tick and does not wait for the server. This is the
-    /// one place to ask for its place and facing. Everybody else is drawn from <see cref="ClientState.Recent"/>.
+    /// one place to ask for its place and facing. Everybody else is drawn from <see cref="ClientState.Recent"/>, units too.
     /// <para>It plays the real rules on a small world of its own that holds only what the newest snapshot says. With every
     /// snapshot it starts again from there and repeats the orders the server has not answered. A small error glides away, a
     /// large one is corrected at once and counted.</para>
@@ -30,16 +30,18 @@ namespace Relay.Client
 
         private readonly OwnHeroRules _rules;
         private readonly WorldState _world;
+        private readonly ShownUnits _units;
         private readonly Simulation _simulation;
         private readonly LeadClock _clock = new LeadClock();
         private readonly List<OwnOrder> _orders = new List<OwnOrder>(); // oldest first
         private readonly Way[] _ways = new Way[WaysKept];
-        private readonly Vec2?[] _lastSeen = new Vec2?[WorldState.SeatCount];
         private readonly List<StampedCommand> _commands = new List<StampedCommand>();
         private readonly Dash?[] _dashes = new Dash?[WorldState.SeatCount]; // of the others, by seat
 
         private SnapshotMessage? _newest;
-        private int _seat, _targetId, _sequence;
+        private int _seat, _sequence;
+        private int _targetId; // of the last attack order that the server has read, by its number in the snapshots
+        private Vec2? _targetSeenAt;
         private bool _isOver, _isPaused;
         private Kept? _kept;
         private Vec2 _before; // where it stood when the last tick began. It is drawn between that and where it stands now
@@ -55,6 +57,7 @@ namespace Relay.Client
             var stages = new StageSet { Combat = none, Casting = none, Projectiles = none, Lanes = none, Camps = none, Economy = none, Ending = none };
             // Only on tick 0 the structures and camps of the map would be put here. No snapshot has said anything of them.
             _world.Tick = 1;
+            _units = new ShownUnits(_world, rules.Map?.Field);
             _simulation = new Simulation(_world, stages, rules.Map);
         }
 
@@ -74,7 +77,7 @@ namespace Relay.Client
         public double Tick => _clock.Now;
 
         /// <summary>The basic attack to draw winding up. Null when there is none.</summary>
-        public OwnWindup? Windup => !_isPaused && Me.Windup is AttackWindup w && _windupStart is int start ? new OwnWindup(w.TargetId, start, start + Me.Def.Basic.WindupTicks) : (OwnWindup?)null;
+        public OwnWindup? Windup => !_isPaused && Me.Windup is AttackWindup w && _windupStart is int start ? new OwnWindup(NameOf(w.TargetId), start, start + Me.Def.Basic.WindupTicks) : (OwnWindup?)null;
 
         /// <summary>The cast to draw. Null when there is none.</summary>
         public OwnCast? Cast => !_isPaused && Me.Cast is ActiveCast c && _castStart is int start ? new OwnCast(c.Slot, start, new Vec2(c.Aim.X, c.Aim.Y)) : (OwnCast?)null;
@@ -116,6 +119,7 @@ namespace Relay.Client
         internal void Give(OwnOrder order)
         {
             order.Tick = _world.Tick;
+            if (_newest != null) order.TargetPlace = PlaceOf(_newest, order.TargetId);
             if (SendTick != null) order.Lead = _clock.Lead;
             _orders.Add(order);
         }
@@ -192,10 +196,10 @@ namespace Relay.Client
             bool isBackToLife = Told.Hp > 0 && earlier?.Find(_seat + 1)?.Hp == 0;
             Vec2 drawn = wasRunning ? Exact() : default;
 
-            foreach (var hero in snapshot.Heroes) _lastSeen[hero.EntityId - 1] = hero.Position;
             double clock = ClockOf(_nowMs);
             if (snapshot.Tick > 0) _clock.HeardSnapshot(clock, snapshot.Tick);
             HearAnswers(snapshot, earlier);
+            _targetSeenAt = PlaceOf(snapshot, _targetId) ?? _targetSeenAt;
 
             if (snapshot.Tick == 0)
             {
@@ -264,7 +268,7 @@ namespace Relay.Client
                 if (order.IsDone || order.Tick > _world.Tick) continue;
                 order.IsDone = true;
                 // As the server: someone who is not seen is nobody.
-                int target = _newest!.Find(order.TargetId) == null ? EntityIds.None : order.TargetId;
+                int target = Math.Max(IdOf(order.TargetId), EntityIds.None);
                 _commands.Add(new StampedCommand(_world.Tick, new Command(_seat, ++_sequence, 0, order.Verb, target, order.Aim.X, order.Aim.Y)));
             }
             _before = Me.Position;
@@ -284,7 +288,7 @@ namespace Relay.Client
                 if (order.Lead is double lead && earlier != null && snapshot.Tick - earlier.Tick == SnapshotEveryTicks)
                     _clock.HeardAnswer(lead + Math.Max(earlier.Tick, Math.Min(snapshot.Tick - 1, order.Tick)) - order.Tick);
 
-                if (order.Verb == Verb.AttackTarget) _targetId = order.TargetId;
+                if (order.Verb == Verb.AttackTarget) (_targetId, _targetSeenAt) = (order.TargetId, order.TargetPlace);
                 else if (order.Verb != Verb.Move) _kept = AbilitySlots.Of(order.Verb).HasValue ? new Kept(order, earlier?.Tick ?? 0, snapshot.Tick - 1) : null;
             }
             _orders.RemoveRange(0, answered);
@@ -316,6 +320,8 @@ namespace Relay.Client
         private void Load(SnapshotMessage snapshot)
         {
             _world.Tick = snapshot.Tick;
+            // The ways from before went around the gate that is gone now.
+            if (_units.Load(snapshot.Match)) Array.Clear(_ways, 0, _ways.Length);
             foreach (var hero in _world.Heroes)
             {
                 Clear(hero);
@@ -338,7 +344,20 @@ namespace Relay.Client
             _ways[snapshot.Tick % WaysKept] = new Way(snapshot.Tick, Me);
         }
 
-        private Vec2? LastSeen(int entityId) => entityId >= 1 && entityId <= _lastSeen.Length ? _lastSeen[entityId - 1] : null;
+        /// <summary>
+        /// From a number in the snapshots to the one in the small world. <see cref="EntityIds.None"/> stays that, and <see cref="ShownUnits.Gone"/> is
+        /// someone whom the newest snapshot does not show.
+        /// </summary>
+        private int IdOf(int shownId)
+        {
+            if (shownId == EntityIds.None) return shownId;
+            if (!EntityIds.IsHero(shownId)) return _units.IdOf(shownId);
+            return _newest!.Find(shownId) == null ? ShownUnits.Gone : shownId;
+        }
+
+        private int NameOf(int id) => EntityIds.IsHero(id) ? id : _units.NameOf(id);
+
+        private static Vec2? PlaceOf(SnapshotMessage snapshot, int shownId) => snapshot.Find(shownId)?.Position ?? snapshot.Match?.Find(shownId)?.Position;
 
         /// <summary>
         /// Whoever walked until now is expected to walk on, and whoever dashes to finish it. Otherwise a chase would end here at every
@@ -405,15 +424,18 @@ namespace Relay.Client
         {
             hero.MoveRemainder = own.MoveRemainder;
             hero.Order = own.Order;
-            hero.OrderTargetId = own.OrderTargetId;
+            hero.OrderTargetId = IdOf(own.OrderTargetId);
             hero.MoveGoal = own.MoveGoal;
-            if (own.Order == OrderKind.Attack && own.OrderTargetId == EntityIds.None)
+            if (own.Order == OrderKind.Attack && own.OrderTargetId == EntityIds.None || own.Order == OrderKind.Move && own.MoveGoal == null)
             {
-                // He is out of sight. The server sends the hero to where he was seen last (SPEC section 04).
+                // The target is out of sight. The hero goes to where it was seen last (SPEC section 04), after the blow that has begun (ruling R64).
                 hero.Order = OrderKind.Move;
-                hero.MoveGoal = LastSeen(_targetId) ?? hero.Position;
+                hero.LostTargetId = ShownUnits.Gone;
+                hero.TargetSeenAt = _targetSeenAt ?? hero.Position;
+                hero.MoveGoal = seen.Windup.HasValue ? (Vec2?)null : hero.TargetSeenAt;
             }
-            if (seen.Windup is WindupSnapshot windup) hero.Windup = new AttackWindup(windup.CastId, windup.TargetId, windup.StartTick);
+            if (seen.Windup is WindupSnapshot windup)
+                hero.Windup = new AttackWindup(windup.CastId, windup.TargetId == EntityIds.None ? hero.LostTargetId : IdOf(windup.TargetId), windup.StartTick);
             hero.AttackReadyTick = own.AttackReadyTick;
             for (int slot = 0; slot < hero.Abilities.Length; slot++) hero.Abilities[slot] = own.Abilities[slot];
             if (own.Cast is CastSnapshot cast && Direction.TryFrom(cast.Aim, out var aim)) hero.Cast = new ActiveCast(cast.CastId, cast.Slot, cast.StartTick, aim, cast.DashStopped);
@@ -430,6 +452,7 @@ namespace Relay.Client
             hero.MoveRemainder = default;
             hero.Order = OrderKind.None;
             hero.OrderTargetId = EntityIds.None;
+            hero.LostTargetId = EntityIds.None;
             hero.MoveGoal = null;
             hero.Windup = null;
             hero.AttackReadyTick = 0;

@@ -5,7 +5,7 @@ using Relay.Sim;
 
 namespace Relay.Tools.Matrix
 {
-    /// <summary>What a player would complain about. The first five are broken: they must never happen. The others are janky and need a verdict.</summary>
+    /// <summary>What a player would complain about. The first eight are broken: they must never happen. The others are janky and need a verdict.</summary>
     public enum FlagKind
     {
         HitFromTheDead,
@@ -13,6 +13,9 @@ namespace Relay.Tools.Matrix
         EffectWithoutCause,
         StuckInEachOther,
         SeatDecides,
+        DashThrowsHim,
+        ShovedWithoutAHit,
+        OrderEaten,
 
         BothLost,
         OneTickDecides,
@@ -21,10 +24,7 @@ namespace Relay.Tools.Matrix
         StunNotFelt,
         SlowNotFelt,
         StunLeadsNowhere,
-        DashEndsInside,
-        ShovedWithoutAHit,
         BlockCostsMore,
-        OrderEaten,
     }
 
     /// <summary>One complaint about one meeting.</summary>
@@ -52,13 +52,10 @@ namespace Relay.Tools.Matrix
         /// <summary>About one basic. A smaller difference is not worth a complaint.</summary>
         public const int SwingHp = 100;
 
-        /// <summary>Half a body.</summary>
-        public const int ShoveMm = 500;
+        /// <summary>More than rounding.</summary>
+        private const int StuckMm = 20, ShoveMm = 20;
 
-        /// <summary>A quarter of a body, and more than rounding.</summary>
-        private const int InsideMm = 250, StuckMm = 20;
-
-        public static bool IsBroken(FlagKind kind) => kind <= FlagKind.SeatDecides;
+        public static bool IsBroken(FlagKind kind) => kind <= FlagKind.OrderEaten;
 
         /// <summary>Each rule as a player would say it, and what its number counts.</summary>
         public static (string Rule, string Unit) Rule(FlagKind kind) => kind switch
@@ -75,8 +72,8 @@ namespace Relay.Tools.Matrix
             FlagKind.StunNotFelt => ("I stunned him, but he was busy anyway and lost less than 200 ms.", "ticks lost"),
             FlagKind.SlowNotFelt => ("I slowed him, but he could not have walked faster anyway and lost less than 200 ms.", "ticks slowed"),
             FlagKind.StunLeadsNowhere => ("I stunned him, but before I am free and my fastest other hit lands, he can act again.", "ticks ahead of him"),
-            FlagKind.DashEndsInside => ("A dash wants to end in the other one, and both are thrown apart.", "mm deep"),
-            FlagKind.ShovedWithoutAHit => ("I stood still, no hit touched me, and his dash moved me by half a body or more.", "mm"),
+            FlagKind.DashThrowsHim => ("His dash ends where I stand, and I am the one who is moved.", "mm"),
+            FlagKind.ShovedWithoutAHit => ("I stood still, no hit touched me, and his dash or slide moved me.", "mm"),
             FlagKind.BlockCostsMore => ("I blocked, and while I am still held he hits me for more than I blocked.", "damage taken"),
             FlagKind.OrderEaten => ("I pressed at most 4 ticks too early, and the press is lost instead of kept.", "ticks too early"),
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
@@ -120,8 +117,8 @@ namespace Relay.Tools.Matrix
             if (HasLostAll(e, aloneA, 0) && HasLostAll(e, aloneB, 1)) Add(FlagKind.BothLost, -1, Math.Max(e.PressTicks[0], e.PressTicks[1]));
             for (int side = 0; side < 2; side++)
             {
-                if (e.EndsInsideMm[side] > InsideMm) Add(FlagKind.DashEndsInside, side, e.PressTicks[side], e.EndsInsideMm[side]);
-                if (e.ShovedMm[side] >= ShoveMm && e.Damage(1 - side) == 0) Add(FlagKind.ShovedWithoutAHit, side, e.PressTicks[1 - side], e.ShovedMm[side]);
+                if (e.ThrownMm[side] > ShoveMm && e.Damage(side) == 0) Add(FlagKind.DashThrowsHim, 1 - side, e.PressTicks[side], e.ThrownMm[side]);
+                if (e.ShovedMm[side] > ShoveMm && e.Damage(1 - side) == 0) Add(FlagKind.ShovedWithoutAHit, side, e.PressTicks[1 - side], e.ShovedMm[side]);
             }
             foreach (var refusal in e.Refusals)
             {

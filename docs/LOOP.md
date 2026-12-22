@@ -43,7 +43,7 @@ public, so anyone can write those.
 ## The scheduled task
 
 - **Name:** Project Relay loop
-- **When:** every hour. Not created until Michael approves the roadmap and says go.
+- **When:** every hour. Michael approved it on 22 December 2026.
 - **Prompt:**
 
 ```

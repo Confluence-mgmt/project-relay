@@ -6,10 +6,10 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 
 ## Now
 
-- Phase: 1, "Two players, one hit". Tickets written, not started.
-- In flight: none
-- Next up: Michael approves the roadmap and says go. Then T-001, T-002, T-003 and T-009 start together.
-- The hourly run does not exist yet. `docs/LOOP.md` has its prompt.
+- Phase: 1, "Two players, one hit". Michael approved the roadmap and lanes on 22 December 2026.
+- In flight: T-001, T-002, T-003
+- Next up: T-009, then T-004 once T-001 and T-002 are merged
+- An hourly cloud run follows `docs/LOOP.md`.
 
 ## Set up so far
 

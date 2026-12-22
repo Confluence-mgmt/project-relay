@@ -8,12 +8,6 @@
           "Relay.Sim": "[1.0.0, )"
         }
       },
-      "relay.devnet": {
-        "type": "Project",
-        "dependencies": {
-          "Relay.Protocol": "[1.0.0, )"
-        }
-      },
       "relay.protocol": {
         "type": "Project",
         "dependencies": {
@@ -23,6 +17,7 @@
       "relay.sim": {
         "type": "Project"
       }
-    }
+    },
+    "net10.0/linux-x64": {}
   }
 }

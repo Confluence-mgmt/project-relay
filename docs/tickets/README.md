@@ -5,9 +5,9 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 
 | Ticket | Name | Lane | Machine | Blocked by | State |
 |---|---|---|---|---|---|
-| T-001 | Whole-number geometry | parallel | cloud | none | todo |
-| T-002 | Random streams and state checksums | parallel | cloud | none | todo |
-| T-003 | Safe reading and writing of network bytes | parallel | cloud | none | todo |
+| T-001 | Whole-number geometry | parallel | cloud | none | in flight |
+| T-002 | Random streams and state checksums | parallel | cloud | none | in flight |
+| T-003 | Safe reading and writing of network bytes | parallel | cloud | none | in flight |
 | T-004 | World state, commands and events | serial | cloud | T-001, T-002 | todo |
 | T-005 | Command intake | parallel | cloud | T-004 | todo |
 | T-006 | Moving and bumping | parallel | cloud | T-004 | todo |

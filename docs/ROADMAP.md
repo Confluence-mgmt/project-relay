@@ -83,6 +83,7 @@ correct winner (T01 to T03, T13, T14).
 
 - Order: T-050 first and alone, because it is the contract. Then T-051, T-052, T-053 and T-054 side by side, each with its own folder and stage.
 - When T-050 is merged, `MatchMaps.Crossroads.Map.MakeAll()` must run once at server start (T-045).
+- Whoever brings units to the snapshots must also load them into the client's own small world (T-030), or your own hero walks through minions and is pulled back.
 - Whoever brings units to the server: `TeamView.cs` must use `TeamSight.Sees`, or gates and minions give no sight in snapshots. `docs/UNITS.md` has the full list.
 - Early starts: T-035, the match arithmetic, T-039, the jungle camps, T-040, minions and towers, and T-044, what the test bots decide. New files only, so they run beside Phase 2.
 - Whoever connects T-039 must check `IsHere` before `Hit`, which throws while the camp is away, and test the real sidestep of Ember's bolt.

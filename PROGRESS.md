@@ -8,8 +8,8 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-030 (own hero answers at once), T-048 (review fixes), T-049 (the game window keeps up), T-051 (lanes), T-053 (gold, ranks, death), T-058 (character factory, R49). In review: nothing
-- Next up: T-052, T-054 and T-056 as builders come free, then T-016 closes Phase 1
+- Look A chosen (R40), only the map is bought (R48). In flight: T-048 (review fixes), T-049 (the game window keeps up), T-051 (lanes), T-052 (camps), T-053 (gold, ranks, death), T-058 (character factory, R49). In review: T-030 (own hero answers at once)
+- Next up: T-054 and T-056 as builders come free, then T-016 closes Phase 1
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
 

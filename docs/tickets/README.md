@@ -41,7 +41,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-027 | Jinwoo's full kit | serial | cloud | T-024, T-025, T-026 | merged |
 | T-028 | Heroes walk the real map | serial | cloud | T-022, T-027, T-031 | merged |
 | T-029 | Send each player only what they may see | serial | cloud | T-012, T-021, T-028, T-032, T-037, T-041 | merged |
-| T-030 | Your own hero answers at once | serial | cloud | T-029 | in flight |
+| T-030 | Your own hero answers at once | serial | cloud | T-029 | review |
 | T-031 | The shortest real walk | parallel | cloud | T-020, T-022 | merged |
 | T-032 | Tell the player why, and carry abilities | serial | cloud | T-008, T-012, T-023 | merged |
 | T-033 | Small fixes to the replay page | parallel | cloud | T-013 | merged |
@@ -70,7 +70,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-045 | The map is ready for falling gates and minions | serial | cloud | T-041, T-042 | merged |
 | T-050 | Minions, towers and camps exist in a match | serial | cloud | T-045, T-046, T-055 | merged |
 | T-051 | The lanes come alive | parallel | cloud | T-050 | in flight |
-| T-052 | The jungle comes alive | parallel | cloud | T-050 | todo |
+| T-052 | The jungle comes alive | parallel | cloud | T-050 | in flight |
 | T-053 | Gold, ranks, death and return | parallel | cloud | T-050 | in flight |
 | T-054 | A match that ends | parallel | cloud | T-050 | todo |
 | T-056 | No attack orders on what you cannot see | parallel | cloud | T-050 | todo |

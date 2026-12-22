@@ -482,7 +482,8 @@ namespace Relay.Sim.Tests.Projectiles
             const int ticks = 1_500;
             var map = new NamedMap("test-map", RealMap.Map);
             int hits = 0, misses = 0;
-            for (ulong seed = 1; seed <= 3; seed++)
+            // Nobody aims at someone he does not see, so a miss is rare. 7 and 9 have one each.
+            foreach (ulong seed in new ulong[] { 1, 7, 9 })
             {
                 int hp = seed == 1 ? 60_000 : 900; // in the others some die with a shot on its way to them
                 var heroes = Enumerable.Repeat(new[] { Archer(18_000, hp), Archer(19_000, hp), Archer(22_000, hp) }, 2).SelectMany(t => t).ToArray();

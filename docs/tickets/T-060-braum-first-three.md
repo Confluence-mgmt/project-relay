@@ -8,7 +8,7 @@
 
 **Spec:** 10 (guards), 11, 12, 13, 14 (Braum), 37, 38 (Braum row, W rules), RULINGS R16, R20, R21, R33, R38, R39, R44, R59
 
-**Owns:** `Game/Packages/com.relay.core/Runtime/Sim/Casting/**`, `Game/Packages/com.relay.core/Runtime/Sim/Heroes/**`, `Game/Packages/com.relay.core/Runtime/Sim/World/AbilityDef.cs`, `Game/Packages/com.relay.core/Runtime/Sim/Replay/ReplayFile.cs`, `Tests/Relay.Sim.Tests/Casting/**`, `Tests/Relay.Sim.Tests/Heroes/**`
+**Owns:** `Game/Packages/com.relay.core/Runtime/Sim/Casting/**`, `Game/Packages/com.relay.core/Runtime/Sim/Heroes/**`, `Game/Packages/com.relay.core/Runtime/Sim/World/AbilityDef.cs`, `Game/Packages/com.relay.core/Runtime/Sim/Replay/ReplayFile.cs`, `Tests/Relay.Sim.Tests/Casting/**`, `Tests/Relay.Sim.Tests/Heroes/**`, and changed on the way: `Game/Packages/com.relay.core/Runtime/Sim/Combat/CombatStage.cs`, `Game/Packages/com.relay.core/Runtime/Sim/Combat/HeroEffects.cs`, `Game/Packages/com.relay.core/Runtime/Sim/World/Stages.cs`, `Game/Packages/com.relay.core/Runtime/Sim/World/TickData.cs`, `Game/Packages/com.relay.core/Runtime/Sim/Replay/RulesVersion.cs`, `Tests/Relay.Sim.Tests/Combat/UnitCombatTests.cs`, `Tests/Relay.Sim.Tests/World/AbilityDefTests.cs`, `Tests/Relay.Sim.Tests/World/TestWorlds.cs`
 
 **Stays out of:** Rampart (R) and his skill tree, unit stages, protocol, server, Unity
 

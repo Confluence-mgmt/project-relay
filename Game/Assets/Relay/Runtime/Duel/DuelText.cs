@@ -1,0 +1,104 @@
+using Relay.Client;
+using Relay.Protocol;
+using Relay.Sim;
+
+namespace Relay.Game
+{
+    /// <summary>The words on the screen.</summary>
+    public static class DuelText
+    {
+        /// <summary>Why an order was not even sent.</summary>
+        public static string NotTaken(MatchClient client) =>
+            client.Status != ClientStatus.Playing || client.State.Newest.Tick == 0 ? "The match has not started yet."
+            : Interpolation.TryFind(client.State.Newest, client.HeroId, out _) ? "Too much at once. Press it again."
+            : "Your hero is not there.";
+
+        /// <summary>Why the server did not do what was pressed.</summary>
+        public static string Of(OrderRefusal reason) => reason switch
+        {
+            OrderRefusal.NoSuchTarget => "There is nobody to attack.",
+            OrderRefusal.TargetIsAlly => "That is a teammate.",
+            OrderRefusal.OutsideMap => "That is outside the map.",
+            OrderRefusal.TooMany => "Too many orders at once.",
+            OrderRefusal.NoAbility => "Nothing on that button.",
+            OrderRefusal.NotReady => "Not ready yet: still on cooldown.",
+            OrderRefusal.Busy => "Busy: finish the attack or cast first.",
+            OrderRefusal.Disabled => "You cannot do that while stunned or rooted.",
+            _ => $"The server refused that ({reason}).",
+        };
+
+        /// <summary>Why there is no seat. Null stands for a server that did not say.</summary>
+        public static string Of(JoinRefusal? reason) => reason switch
+        {
+            null => "No server is answering.",
+            JoinRefusal.WrongVersion => "This game and the server are different versions.",
+            JoinRefusal.WrongRules => "This game and the server have different rules.",
+            JoinRefusal.WrongMatch => "The server plays another match.",
+            JoinRefusal.BadToken => "The server does not know this seat.",
+            JoinRefusal.SeatTaken => "Someone else still has this seat.",
+            JoinRefusal.MatchFull => "The match is full.",
+            JoinRefusal.MatchOver => "The last match is just closing.",
+            JoinRefusal.ServerBusy => "The server is busy.",
+            _ => $"The server gave no seat ({reason}).",
+        };
+
+        /// <summary>One line about the connection and the match.</summary>
+        public static string Status(DuelSession session)
+        {
+            MatchClient client = session.Client;
+            if (session.IsHopeless) return $"{session.Problem} Close this window and run play-duel again.";
+            switch (client.Status)
+            {
+                case ClientStatus.Playing:
+                    int tick = client.State.Newest.Tick;
+                    return tick == 0 ? "Connected. Waiting for the other player" : $"Connected   {Clock(tick)}";
+                case ClientStatus.Finished:
+                    return "The match is over";
+                default:
+                    return session.Problem == null ? "Looking for the server ..." : $"{session.Problem} Trying again ...";
+            }
+        }
+
+        /// <summary>The two start at opposite ends of the map, out of each other's sight.</summary>
+        public static string Welcome(Team own) =>
+            $"Go! {NameOf(own == Team.Blue ? Team.Red : Team.Blue)} comes from the {(own == Team.Blue ? "right" : "left")}. Walk to the middle of the map.";
+
+        /// <summary>Who won, as the server said it.</summary>
+        public static string Winner(FinishMessage result) => result.Outcome switch
+        {
+            MatchOutcome.BlueWins => "BLUE WINS",
+            MatchOutcome.RedWins => "RED WINS",
+            MatchOutcome.Draw => "DRAW",
+            _ => "NO RESULT",
+        };
+
+        /// <summary>The same for the player of this team, and why it ended.</summary>
+        public static string Ending(FinishMessage result, Team own)
+        {
+            string forMe = result.Outcome switch
+            {
+                MatchOutcome.BlueWins => own == Team.Blue ? "You won" : "You lost",
+                MatchOutcome.RedWins => own == Team.Red ? "You won" : "You lost",
+                MatchOutcome.Draw => "Nobody won",
+                _ => "This match does not count",
+            };
+            string why = result.Reason switch
+            {
+                FinishReason.HeroDefeated => "",
+                FinishReason.TimeLimit => ", time is up",
+                FinishReason.Abandoned => ", everyone left",
+                FinishReason.ServerFault => ", the server stopped",
+                _ => $", {result.Reason}",
+            };
+            return $"{forMe}{why}   {Clock(result.Tick)}";
+        }
+
+        public static string NameOf(Team team) => team == Team.Blue ? "BLUE" : "RED";
+
+        private static string Clock(int tick)
+        {
+            int seconds = tick / Simulation.TicksPerSecond;
+            return $"{seconds / 60:00}:{seconds % 60:00}";
+        }
+    }
+}

@@ -50,6 +50,8 @@ namespace Relay.Sim.Tests.World
             var shot = world.Heroes[0].Def.R!.Shot!.Value;
             world.FireShot(world.Heroes[0], 11, shot).RememberHit(4);
             world.FireShot(world.Heroes[4], 12, shot).RememberHit(1);
+            world.FireFollowingShot(world.Heroes[0], 13, 4);
+            world.FireFollowingShot(world.Heroes[4], 14, 1);
             return world;
         }
 

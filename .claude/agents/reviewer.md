@@ -11,7 +11,7 @@ A. Does it do what the ticket asked?
 
 B. Is it sound?
 4. No test removed, skipped or weakened. No secret in any file.
-5. `scripts/check.sh` passes on this branch. Run it yourself.
+5. GitHub's check is green on this commit. Do not run the full check here: the machine is small. Run only the tests you need.
 6. Real bugs only: wrong logic, a crash, lost data, a broken edge case. No style opinions.
 7. Could the change be smaller?
 
@@ -19,3 +19,4 @@ Output APPROVE or REQUEST CHANGES, with numbered findings: file, line, the fix e
 Do not fix the code yourself.
 
 Look things up when a claim needs a source: the web, the spec, the documentation. Say where each fact came from.
+- Put every test run, build and render behind `/home/claude/project-relay/scripts/turn.sh`. The machine has two cores and is shared.

@@ -55,7 +55,8 @@ const kind=s=>s==='merged'?'merged':s==='review'||s==='in flight'?'live':'todo';
 const all=D.tickets, merged=t=>t.filter(x=>x.state==='merged').length, of=n=>all.filter(t=>t.phase===n);
 const cur=D.phases.find(p=>!p.done)||D.phases[D.phases.length-1], mine=of(cur.n);
 $('title').textContent=`Phase ${cur.n} of ${D.phases.length}: ${merged(mine)} of ${mine.length} tickets merged`;
-$('sub').textContent=`${cur.short}. Forecast ${cur.when}. Updated ${D.updated}.`;
+const pieces=all.length+D.phases.reduce((n,p)=>n+p.ahead.length,0);
+$('sub').textContent=`The whole road to V1: ${merged(all)} of about ${pieces} pieces done. Pieces differ in size, and the art is still ahead. This phase is forecast for ${cur.when}. Updated ${D.updated}.`;
 
 const live=all.filter(t=>kind(t.state)==='live');
 const done=new Set(all.filter(t=>t.state==='merged').map(t=>t.id));
@@ -69,7 +70,7 @@ $('now').innerHTML=
 $('phases').innerHTML=D.phases.map(p=>{const t=of(p.n),m=merged(t),l=t.filter(x=>kind(x.state)==='live').length;
  return `<article class="phase ${p.done?'done':p.n===cur.n?'on':''}"><div class="num">${p.n}</div><div><h3>${e(p.name)}</h3><p class="when">${p.done?'Finished':'Forecast '+e(p.when)}</p><p>${e(p.finish)}</p>`+
  p.waits.map(w=>`<p class="wait"><strong>Needs people:</strong> ${e(w)}</p>`).join('')+
- (t.length?`<div class="bar" role="img" aria-label="${m} merged, ${l} under way, ${t.length} in total"><i style="width:${100*m/t.length}%"></i><b style="width:${100*l/t.length}%"></b></div><p class="when">${m} merged, ${l} under way, ${t.length-m-l} to go</p><div class="tick">${t.map(x=>`<div class="${kind(x.state)}"><span>${e(x.id)}</span>${e(x.name)}<em>${label[x.state]}</em></div>`).join('')}</div>`:`<p class="wait">Tickets are written when this phase starts.</p>`)+`</div></article>`}).join('');
+ (t.length+p.ahead.length?`<div class="bar" role="img" aria-label="${m} merged, ${l} under way, ${t.length+p.ahead.length} pieces in total"><i style="width:${100*m/(t.length+p.ahead.length)}%"></i><b style="width:${100*l/(t.length+p.ahead.length)}%"></b></div><p class="when">${m} merged, ${l} under way, ${t.length+p.ahead.length-m-l} to go</p><div class="tick">${t.map(x=>`<div class="${kind(x.state)}"><span>${e(x.id)}</span>${e(x.name)}<em>${label[x.state]}</em></div>`).join('')}${p.ahead.map(w=>`<div class="todo"><span>—</span>${e(w)}<em>Ahead</em></div>`).join('')}</div>`:`<p class="wait">Tickets are written when this phase starts.</p>`)+`</div></article>`}).join('');
 $('foot').textContent=`Spec acceptance cases passed: ${D.cases} of 44. A phase counts as finished only when its finish line has been checked by the people it names. Made from the repo at commit ${D.commit}.`;
 
 // The road: six gates from the west core to the east core.

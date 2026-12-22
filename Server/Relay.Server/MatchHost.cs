@@ -1,0 +1,425 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Relay.Protocol;
+using Relay.Sim;
+
+namespace Relay.Server
+{
+    public enum HostState
+    {
+        /// <summary>Not enough players yet. Tick 0 is still to come.</summary>
+        Waiting = 0,
+        Playing = 1,
+
+        /// <summary>There is a result. It is on its way to the clients.</summary>
+        Ending = 2,
+
+        /// <summary>Every channel is closed and disposed.</summary>
+        Done = 3,
+    }
+
+    /// <summary>Why the host closed a connection. The client only sees that it was closed.</summary>
+    public enum RefuseReason
+    {
+        WrongBuild = 1,
+        WrongRules,
+        WrongMatch,
+
+        /// <summary>The token does not name a seat.</summary>
+        BadToken,
+        SeatTaken,
+        MatchFull,
+        MatchOver,
+
+        /// <summary>Too many connections without a seat.</summary>
+        Crowded,
+
+        /// <summary>Did not ask for a seat in time, or sent something else first.</summary>
+        NotJoined,
+
+        /// <summary>The codec refused it, or it does not belong at this point.</summary>
+        BadMessage,
+
+        /// <summary>A command number no honest client can have reached. Taking it would lock the seat for the whole match.</summary>
+        SequenceJump,
+
+        /// <summary>Kept sending more than the host reads.</summary>
+        Flood,
+
+        /// <summary>Does not take in what it is sent.</summary>
+        TooSlow,
+    }
+
+    /// <summary>
+    /// One match with its clients. It has no clock and opens no connections: the owner calls <see cref="Advance"/> with the time
+    /// and hands in channels with <see cref="Add"/>, so any network will do.
+    /// The host alone decides seats, hits and results. No client can stop it or slow it down: what is read per client and tick
+    /// is limited, and a client that breaks a rule or throws is dropped.
+    /// </summary>
+    public sealed class MatchHost
+    {
+        /// <summary>After a stall. What is behind after that is left out, so that a slow machine does not get ever more behind.</summary>
+        public const int MaxTicksPerAdvance = 10;
+
+        /// <summary>Connections that have not asked for a seat yet.</summary>
+        public const int MaxUnseated = 16;
+
+        private const int TicksPerSnapshot = 2; // SPEC section 21: 15 a second.
+        private const int ResultsVersion = 1;
+
+        // An honest client sends one message a tick. After a stall there may be more waiting, and those get read over some ticks.
+        private const int MaxMessagesPerTick = 16;
+        private const int FloodTicks = Simulation.TicksPerSecond;
+
+        private const int JoinTicks = 10 * Simulation.TicksPerSecond;
+        private const int CloseTicks = 10 * Simulation.TicksPerSecond;
+
+        // The rate limit of SPEC section 22 is 60 commands a second. On top of it, ten seconds of lost packets.
+        private const int CommandsPerTick = 2;
+        private const int SpareCommands = 600;
+
+        private readonly MatchSettings _settings;
+        private readonly Action<string> _log;
+        private readonly Simulation _simulation;
+        private readonly ReplayRecorder _recorder;
+        private readonly List<Connection> _connections = new List<Connection>();
+        private readonly Connection?[] _seats = new Connection?[WorldState.SeatCount];
+        private readonly bool[] _played = new bool[WorldState.SeatCount];
+        private readonly int[] _lastSequence = new int[WorldState.SeatCount];
+        private readonly byte[] _buffer = new byte[MessageCodec.MaxMessageBytes];
+        private long? _startMs;
+        private long _beat; // Counts 30 a second from the first call, also while waiting and ending.
+        private int _emptyTicks, _connectionCount;
+
+        /// <param name="settings">The match.</param>
+        /// <param name="log">Gets one line for a person about each client that comes, goes or is refused.</param>
+        /// <param name="simulation">Only for tests: at its start, instead of the one the settings describe.</param>
+        public MatchHost(MatchSettings settings, Action<string>? log = null, Simulation? simulation = null)
+        {
+            _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            if (settings.StartPlayers < 1 || settings.StartPlayers > WorldState.SeatCount) throw new ArgumentException($"A match starts with 1 to {WorldState.SeatCount} players.", nameof(settings));
+            if (settings.TickLimit < 1 || settings.TickLimit > MatchReplay.MaxTicks) throw new ArgumentException($"A match has 1 to {MatchReplay.MaxTicks} ticks.", nameof(settings));
+            if (settings.AbandonTicks < 1) throw new ArgumentException("A match needs at least one tick before it counts as abandoned.", nameof(settings));
+            _log = log ?? (_ => { });
+            _simulation = simulation ?? new Simulation(settings.Seed, settings.Heroes);
+            _recorder = new ReplayRecorder(_simulation, RulesVersion.Current);
+        }
+
+        public HostState State { get; private set; }
+
+        /// <summary>To read only.</summary>
+        public WorldState World => _simulation.World;
+
+        /// <summary>Null until the match ends. There is only ever one.</summary>
+        public FinishMessage? Result { get; private set; }
+
+        /// <summary>By seat: whether a client holds it now.</summary>
+        public IReadOnlyList<bool> TakenSeats => Array.ConvertAll(_seats, s => s != null);
+
+        /// <summary>The match so far. Works at any moment.</summary>
+        public MatchReplay ToReplay() => _recorder.ToReplay();
+
+        /// <summary>Takes over a new connection: the host polls, closes and disposes it. It gets a seat by its join message.</summary>
+        public void Add(IChannel channel)
+        {
+            var connection = new Connection(channel ?? throw new ArgumentNullException(nameof(channel)), ++_connectionCount, _beat);
+            _connections.Add(connection);
+            if (State == HostState.Ending || State == HostState.Done) Drop(connection, RefuseReason.MatchOver.ToString());
+            else if (_connections.Count(c => c.Seat < 0 && !c.IsClosing) > MaxUnseated) Drop(connection, RefuseReason.Crowded.ToString());
+        }
+
+        /// <summary>Plays every tick that is due. Call it more often than 30 times a second.</summary>
+        /// <param name="nowMs">Milliseconds from any starting point. May never go back.</param>
+        /// <returns>How many ticks of the clock passed. 0 means that nothing was done.</returns>
+        public int Advance(long nowMs)
+        {
+            _startMs ??= nowMs;
+            int done = 0;
+            while (State != HostState.Done && nowMs >= DueMs)
+            {
+                if (done == MaxTicksPerAdvance)
+                {
+                    _startMs += nowMs - DueMs;
+                    break;
+                }
+                Beat(nowMs);
+                done++;
+            }
+            return done;
+        }
+
+        /// <summary>Ends the match without a winner, because the server has to go. Keep calling <see cref="Advance"/> until Done.</summary>
+        public void Stop() => Finish(MatchOutcome.Void, FinishReason.ServerFault);
+
+        private long DueMs => _startMs!.Value + _beat * 1000 / Simulation.TicksPerSecond;
+
+        private void Beat(long nowMs)
+        {
+            _beat++;
+            var arrived = new List<StampedCommand>();
+            foreach (var connection in _connections.ToArray())
+            {
+                try { Read(connection, nowMs, arrived); }
+                catch (Exception e) { Drop(connection, Describe(e)); }
+            }
+
+            if (State == HostState.Waiting && _seats.Count(s => s != null) >= _settings.StartPlayers)
+            {
+                State = HostState.Playing;
+                _log("The match starts.");
+            }
+            if (State == HostState.Playing) Step(arrived);
+            if ((State == HostState.Waiting || State == HostState.Playing) && _beat % TicksPerSnapshot == 0) SendSnapshots(ChannelLane.Unreliable);
+            if (State == HostState.Ending && _connections.Count == 0) State = HostState.Done;
+        }
+
+        private void Read(Connection from, long nowMs, List<StampedCommand> arrived)
+        {
+            from.Channel.Poll(nowMs);
+            if (from.IsClosing)
+            {
+                if (from.Channel.State == ChannelState.Closed || _beat - from.Since > CloseTicks) Drop(from, null);
+                return;
+            }
+
+            int read = 0;
+            while (read < MaxMessagesPerTick && from.Channel.TryReceive(out var message))
+            {
+                read++;
+                var reason = Handle(from, message.Payload.Span, arrived);
+                if (reason == null) continue;
+                Refuse(from, reason.Value);
+                return;
+            }
+
+            from.FullTicks = read == MaxMessagesPerTick ? from.FullTicks + 1 : 0;
+            if (from.FullTicks >= FloodTicks) Refuse(from, RefuseReason.Flood);
+            else if (from.Channel.State == ChannelState.Closed && read < MaxMessagesPerTick) Drop(from, $"gone ({from.Channel.CloseReason})");
+            else if (from.Seat < 0 && _beat - from.Since > JoinTicks) Refuse(from, RefuseReason.NotJoined);
+        }
+
+        // Null when the message was fine.
+        private RefuseReason? Handle(Connection from, ReadOnlySpan<byte> bytes, List<StampedCommand> arrived)
+        {
+            var refusal = MessageCodec.Decode(bytes, MessageSender.Client, out var message);
+            if (refusal != MessageRefusal.None)
+            {
+                _log($"{from.Name}: the message is refused: {refusal}");
+                return RefuseReason.BadMessage;
+            }
+            return message switch
+            {
+                JoinMessage join => from.Seat < 0 ? Join(from, join) : RefuseReason.BadMessage,
+                CommandMessage command => from.Seat < 0 ? RefuseReason.NotJoined : Take(from, command, arrived),
+                _ => RefuseReason.BadMessage,
+            };
+        }
+
+        private RefuseReason? Join(Connection from, JoinMessage join)
+        {
+            if (join.Build != HostVersion.Build) return RefuseReason.WrongBuild;
+            if (join.RulesHash != HostVersion.RulesHash) return RefuseReason.WrongRules;
+            if (join.MatchId != _settings.MatchId) return RefuseReason.WrongMatch;
+            if (_seats.All(s => s != null)) return RefuseReason.MatchFull;
+            // Phase 1: the token is the wanted seat in one byte and proves nothing. SPEC section 22 replaces it.
+            if (join.Token.Length != 1 || join.Token.Span[0] >= WorldState.SeatCount) return RefuseReason.BadToken;
+            int seat = join.Token.Span[0];
+            if (_seats[seat] != null) return RefuseReason.SeatTaken;
+
+            _seats[seat] = from;
+            _played[seat] = true;
+            from.Seat = seat;
+            from.Since = _beat;
+            from.FirstSequence = _lastSequence[seat];
+            _log($"{from.Name} takes seat {seat}");
+            return null;
+        }
+
+        private RefuseReason? Take(Connection from, CommandMessage message, List<StampedCommand> arrived)
+        {
+            if (message.MatchId != _settings.MatchId) return RefuseReason.WrongMatch;
+            long highest = SpareCommands + CommandsPerTick * (_beat - from.Since);
+            foreach (var intent in message.Commands)
+            {
+                if (intent.Sequence > highest || (long)from.FirstSequence + intent.Sequence > int.MaxValue) return RefuseReason.SequenceJump;
+            }
+            // Before the start nothing can answer a command. The client repeats it until then.
+            if (State != HostState.Playing) return null;
+
+            foreach (var intent in message.Commands)
+            {
+                // Every connection counts from 1. The seat goes on where the connection before it stopped.
+                int sequence = from.FirstSequence + intent.Sequence;
+                if (sequence <= _lastSequence[from.Seat]) continue;
+                _lastSequence[from.Seat] = sequence;
+                arrived.Add(new StampedCommand(World.Tick, new Command(from.Seat, sequence, intent.ClientTick, intent.Verb, intent.TargetId, intent.AimXMm, intent.AimYMm)));
+            }
+            return null;
+        }
+
+        private void Step(List<StampedCommand> arrived)
+        {
+            TickData tick;
+            try
+            {
+                tick = _recorder.Step(arrived);
+            }
+            catch (Exception e)
+            {
+                Fault($"Tick {World.Tick} failed: {Describe(e)}");
+                return;
+            }
+
+            foreach (var simEvent in tick.Events)
+            {
+                if (!TryEncode(CombatEventMessage.From(simEvent), out int length)) return;
+                SendToSeated(ChannelLane.Reliable, length);
+            }
+
+            _emptyTicks = _seats.All(s => s == null) ? _emptyTicks + 1 : 0;
+            bool blueLost = HasLost(Team.Blue), redLost = HasLost(Team.Red);
+            if (blueLost && redLost) Finish(MatchOutcome.Draw, FinishReason.HeroDefeated);
+            else if (blueLost) Finish(MatchOutcome.RedWins, FinishReason.HeroDefeated);
+            else if (redLost) Finish(MatchOutcome.BlueWins, FinishReason.HeroDefeated);
+            else if (World.Tick >= _settings.TickLimit) Finish(MatchOutcome.Draw, FinishReason.TimeLimit);
+            else if (_emptyTicks >= _settings.AbandonTicks) Finish(MatchOutcome.Void, FinishReason.Abandoned);
+        }
+
+        // Only heroes that someone has played count. The others stand at their start as targets.
+        private bool HasLost(Team team)
+        {
+            bool anyone = false;
+            foreach (var hero in World.Heroes)
+            {
+                if (hero.Team != team || !_played[hero.Seat]) continue;
+                if (hero.IsAlive) return false;
+                anyone = true;
+            }
+            return anyone;
+        }
+
+        private void Fault(string problem)
+        {
+            _log(problem);
+            Finish(MatchOutcome.Void, FinishReason.ServerFault);
+        }
+
+        private void Finish(MatchOutcome outcome, FinishReason reason)
+        {
+            if (Result != null) return;
+            Result = new FinishMessage(_settings.MatchId, outcome, reason, World.Tick, ResultsVersion);
+            State = HostState.Ending;
+            _log($"The match ends on tick {World.Tick}: {outcome}, {reason}");
+
+            // The last state first and on the same lane, so whoever knows the result also knows the final HP.
+            SendSnapshots(ChannelLane.Reliable);
+            if (TryEncode(Result, out int length)) SendToSeated(ChannelLane.Reliable, length);
+            foreach (var connection in _connections.ToArray()) Close(connection);
+        }
+
+        private void SendSnapshots(ChannelLane lane)
+        {
+            var heroes = SnapshotMessage.From(World, 0).Heroes;
+            for (int seat = 0; seat < _seats.Length; seat++)
+            {
+                var to = _seats[seat];
+                if (to == null) continue;
+                // The client gets its own count back, not that of the seat.
+                int answered = Math.Max(0, World.Seats[seat].LastSequence - to.FirstSequence);
+                if (!TryEncode(new SnapshotMessage(World.Tick, answered, heroes), out int length)) return;
+                Send(to, lane, length);
+            }
+        }
+
+        private void SendToSeated(ChannelLane lane, int length)
+        {
+            foreach (var seated in _seats)
+            {
+                if (seated != null) Send(seated, lane, length);
+            }
+        }
+
+        private void Send(Connection to, ChannelLane lane, int length)
+        {
+            try
+            {
+                // Not open is fine: the next read finds out why.
+                if (to.Channel.Send(lane, _buffer.AsSpan(0, length)) == ChannelSendResult.QueueFull) Refuse(to, RefuseReason.TooSlow);
+            }
+            catch (Exception e)
+            {
+                Drop(to, Describe(e));
+            }
+        }
+
+        // A message the codec refuses is a mistake in the rules or in the host, and no client's fault.
+        private bool TryEncode(Message message, out int length)
+        {
+            var refusal = MessageCodec.Encode(message, _buffer, out length);
+            if (refusal == MessageRefusal.None) return true;
+            Fault($"A {message.Type} message for tick {World.Tick} cannot be sent: {refusal}");
+            return false;
+        }
+
+        private void Refuse(Connection connection, RefuseReason reason)
+        {
+            _log($"{connection.Name} refused: {reason}");
+            Close(connection);
+        }
+
+        private void Close(Connection connection)
+        {
+            if (connection.IsClosing) return;
+            FreeSeat(connection);
+            connection.IsClosing = true;
+            connection.Since = _beat;
+            try { connection.Channel.Close(); }
+            catch (Exception e) { Drop(connection, Describe(e)); }
+        }
+
+        private void Drop(Connection connection, string? why)
+        {
+            if (why != null) _log($"{connection.Name} dropped: {why}");
+            FreeSeat(connection);
+            connection.IsClosing = true;
+            _connections.Remove(connection);
+            try { connection.Channel.Dispose(); }
+            catch (Exception e) { _log($"{connection.Name} did not go quietly: {Describe(e)}"); }
+        }
+
+        private void FreeSeat(Connection connection)
+        {
+            if (connection.Seat >= 0 && _seats[connection.Seat] == connection) _seats[connection.Seat] = null;
+        }
+
+        private static string Describe(Exception e) => $"{e.GetType().Name}: {e.Message}";
+
+        private sealed class Connection
+        {
+            public Connection(IChannel channel, int number, long since)
+            {
+                Channel = channel;
+                Name = $"client {number}";
+                Since = since;
+            }
+
+            public IChannel Channel { get; }
+            public string Name { get; }
+
+            /// <summary>-1 before the join.</summary>
+            public int Seat { get; set; } = -1;
+
+            /// <summary>The beat on which it arrived, then of its join, then of its close.</summary>
+            public long Since { get; set; }
+
+            /// <summary>What the seat had counted to before this connection.</summary>
+            public int FirstSequence { get; set; }
+
+            /// <summary>Ticks in a row with more waiting than was read.</summary>
+            public int FullTicks { get; set; }
+
+            public bool IsClosing { get; set; }
+        }
+    }
+}

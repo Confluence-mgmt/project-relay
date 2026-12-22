@@ -71,13 +71,14 @@ namespace Relay.Sim.Tests.Combat
             var battle = new UnitBattle().Place(0, -29_000, 13_000).Place(3, -27_500, 13_800).Until(301);
             int near = battle.Minion(Team.Red, -27_000, 12_500), behind = battle.Minion(Team.Red, -30_000, 13_000), friend = battle.Minion(Team.Blue, -28_000, 13_000);
             battle.Send(0, Verb.CastQ, x: 1_000).Until(307);
-            Assert.Equal(new[] { 4, WestFang, near }.Select(id => (SimEventKind.Damage, id, 306, 55)), battle.Hits);
+            // Of the 55 the camp takes 36%, which is 19.8 (ruling R59).
+            Assert.Equal(new[] { (4, 55), (WestFang, 19), (near, 55) }.Select(h => (SimEventKind.Damage, h.Item1, 306, h.Item2)), battle.Hits);
             Assert.Equal((360, 360), (battle.HpOf(behind), battle.HpOf(friend)));
 
             // A camp is no lane unit, so the rank does not count against it.
             battle.World.Heroes[0].Rank = 5;
             battle.Until(316);
-            Assert.Equal(new[] { (4, 63), (WestFang, 55), (near, 63) }, battle.Hits.Skip(3).Select(h => (h.Target, h.Amount)));
+            Assert.Equal(new[] { (4, 63), (WestFang, 19), (near, 63) }, battle.Hits.Skip(3).Select(h => (h.Target, h.Amount)));
 
             battle = new UnitBattle().Place(0, 43_900, 26_000).Send(0, Verb.CastQ, x: 1_000).Until(60);
             Assert.Empty(battle.Hits);
@@ -220,6 +221,18 @@ namespace Relay.Sim.Tests.Combat
                 Assert.Equal(SimEventFlags.Lethal, battle.Events[^1].Flags);
                 Assert.Equal(1, battle.Events.Count(e => e.Flags == SimEventFlags.Lethal));
             }
+        }
+
+        [Fact]
+        public void Equal_hits_stay_in_the_order_they_came()
+        {
+            // No hero can do this today: many hits of one cast on one target at one moment. Mixed in are those of an earlier cast.
+            var world = TestWorlds.New();
+            var tick = new TickData();
+            for (int i = 1; i <= 60; i++) tick.Hits.Add(new PendingHit(i % 3 == 0 ? 7 : 8, 1, 4, i));
+            world.Heroes[3].Hp = 1_000_000;
+            new CombatStage().ResolveHits(world, tick);
+            Assert.Equal(Enumerable.Range(1, 60).OrderBy(i => i % 3 != 0), tick.Events.Select(e => e.Amount));
         }
 
         [Fact]

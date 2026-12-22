@@ -42,6 +42,8 @@ review and merging become the limit, not writing). Measured: the full check take
 once, but 10 minutes and more on our two cores with six agents running. So:
 
 - Full checks run on GitHub through `scripts/ci.sh`. Agents run only the few tests they are working on here.
+- Every test run, build or render here goes through `scripts/turn.sh <command>`, which lets one run at a time.
+  Reviewers read first, then make their deliberate breaks in one batch script. At most three reviewers at once.
 - Four builders: at most three on game code, because those share files, and one or two on art, animation or research.
 - Finish before starting: no new code ticket while three pull requests wait for review.
 - Look at the numbers in `PROGRESS.md` after every ten merges. More bugs found after a merge, or pull requests waiting

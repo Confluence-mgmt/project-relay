@@ -154,7 +154,8 @@ namespace Relay.Tools.Tests
                     Assert.Equal(hero.Cast?.StartTick ?? 0, shown.CastStart[tick]);
                     Assert.Equal(hero.Guard.HasValue, shown.Guard[tick] > 0);
                     if (hero.Guard is GuardWindow guard)
-                        Assert.InRange(Vec2.Dot(guard.Facing.Offset(1000), At((shown.Guard[tick] - 1) / 10.0, 1000)), 999_000, 1_001_000);
+                        // Same direction: the product is a million. The low limit checks the angle. Rounding both to whole millimetres can lift it by about 1,300.
+                        Assert.InRange(Vec2.Dot(guard.Facing.Offset(1000), At((shown.Guard[tick] - 1) / 10.0, 1000)), 999_000, 1_002_000);
                     Assert.Equal(hero.Shields.Sum(s => s.Amount), shown.Shield[tick]);
                     Assert.Equal(hero.DamageBuff?.BonusBp ?? 0, shown.Bonus[tick]);
                 }

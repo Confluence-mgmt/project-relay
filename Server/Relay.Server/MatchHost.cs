@@ -102,6 +102,7 @@ namespace Relay.Server
         private readonly bool[] _wasAlive = new bool[WorldState.SeatCount];
         // The highest number read, not a count: orders below it may have been lost on the way, and are not taken any more.
         private readonly int[] _lastSequence = new int[WorldState.SeatCount];
+        private readonly TeamView[] _views; // by team
         private readonly byte[] _buffer = new byte[MessageCodec.MaxMessageBytes];
         private long? _startMs;
         private long _beat, _endBeat; // Counts 30 a second from the first call, also while waiting and ending.
@@ -122,7 +123,9 @@ namespace Relay.Server
             Map = settings.Map;
             _simulation = simulation ?? new Simulation(settings.Seed, settings.Heroes, Map?.Map);
             _recorder = new ReplayRecorder(_simulation, RulesVersion.Current, map: Map);
+            _views = new[] { new TeamView(Team.Blue, Map?.Map.Sight), new TeamView(Team.Red, Map?.Map.Sight) };
             NoteWhoLives();
+            Look();
         }
 
         public HostState State { get; private set; }
@@ -136,8 +139,19 @@ namespace Relay.Server
         /// <summary>Null until the match ends. There is only ever one.</summary>
         public FinishMessage? Result { get; private set; }
 
-        /// <summary>What happened so far. To read only.</summary>
+        /// <summary>Everything that happened so far, also what no player knows of. To read only.</summary>
         public MatchTally Tally { get; } = new MatchTally();
+
+        /// <summary>
+        /// How the match ended as far as a team can know it. Each of its players who was there from the start has exactly this
+        /// line, so comparing the two shows that he got everything, and nothing else.
+        /// </summary>
+        public string FinalLineOf(Team team)
+        {
+            var view = _views[(int)team];
+            if (Result == null) throw new InvalidOperationException("The match is not over.");
+            return view.Tally.FinalLine(view.Show(World, Array.Find(World.Heroes, h => h.Team == team)!.Seat, 0), Result);
+        }
 
         /// <summary>By seat: whether a client holds it now.</summary>
         public IReadOnlyList<bool> TakenSeats => Array.ConvertAll(_seats, s => s != null);
@@ -196,6 +210,11 @@ namespace Relay.Server
         {
             _beat++;
             var arrived = new List<StampedCommand>();
+            if (State == HostState.Waiting || State == HostState.Playing) Look();
+            if (State == HostState.Playing)
+            {
+                foreach (var hero in World.Heroes) LoseSight(hero, arrived);
+            }
             foreach (var connection in _connections.ToArray())
             {
                 try { Read(connection, nowMs, arrived); }
@@ -209,7 +228,7 @@ namespace Relay.Server
                 _log("The match starts.");
             }
             if (State == HostState.Playing) Step(arrived);
-            if ((State == HostState.Waiting || State == HostState.Playing) && _beat % TicksPerSnapshot == 0) SendSnapshots(ChannelLane.Unreliable);
+            if ((State == HostState.Waiting || State == HostState.Playing) && _beat % TicksPerSnapshot == 0) SendSnapshots(isLast: false);
             if (State != HostState.Ending) return;
             // Whoever keeps coming cannot keep the server from ending.
             if (_beat - _endBeat > CloseTicks) foreach (var connection in _connections.ToArray()) Drop(connection, null);
@@ -262,6 +281,7 @@ namespace Relay.Server
             {
                 JoinMessage join => from.Seat < 0 ? Join(from, join) : RefuseReason.BadMessage,
                 CommandMessage command => from.Seat < 0 ? RefuseReason.NotJoined : Take(from, command, arrived),
+                SnapshotAckMessage ack => from.Seat < 0 ? RefuseReason.NotJoined : Take(from, ack),
                 _ => RefuseReason.BadMessage,
             };
         }
@@ -284,6 +304,12 @@ namespace Relay.Server
             return null;
         }
 
+        private static RefuseReason? Take(Connection from, SnapshotAckMessage ack)
+        {
+            from.Baselines.Take(ack);
+            return null;
+        }
+
         private RefuseReason? Take(Connection from, CommandMessage message, List<StampedCommand> arrived)
         {
             if (message.MatchId != _settings.MatchId) return RefuseReason.WrongMatch;
@@ -300,11 +326,40 @@ namespace Relay.Server
                 // Every connection counts from 1. The seat goes on where the connection before it stopped.
                 int sequence = from.FirstSequence + intent.Sequence;
                 if (sequence <= _lastSequence[from.Seat]) continue;
+                var hero = World.Heroes[from.Seat];
+                if (hero.IsAlive) _played[from.Seat] = true;
                 _lastSequence[from.Seat] = sequence;
-                if (World.Heroes[from.Seat].IsAlive) _played[from.Seat] = true;
-                arrived.Add(new StampedCommand(World.Tick, new Command(from.Seat, sequence, intent.ClientTick, intent.Verb, intent.TargetId, intent.AimXMm, intent.AimYMm)));
+                // Someone he does not see gets the same answer as nobody. Otherwise his own hero would lead him there.
+                int target = IsHiddenFrom(hero.Team, intent.TargetId) ? EntityIds.None : intent.TargetId;
+                arrived.Add(new StampedCommand(World.Tick, new Command(from.Seat, sequence, intent.ClientTick, intent.Verb, target, intent.AimXMm, intent.AimYMm)));
             }
             return null;
+        }
+
+        // By entity id. False for one that does not exist: the rules answer that.
+        private bool IsHiddenFrom(Team team, int entityId) => World.FindHero(entityId) != null && !_views[(int)team].Sees(entityId);
+
+        /// <summary>
+        /// SPEC section 04: attack pursuit stops at the last known position when the target is not seen any more. The rules know
+        /// nothing of sight, and a hero that went on would show its player where the target is. So the host gives it a new order,
+        /// and the replay has it like any other. It must come before all that arrive for this tick: then the player can still
+        /// change his mind, and the rate limit, which lets two through on every tick, cannot swallow it.
+        /// <para>A basic that is winding up ends too. If it went on, the death of the hidden target would cut it short, and the
+        /// player would see that he died.</para>
+        /// </summary>
+        private void LoseSight(HeroState hero, List<StampedCommand> arrived)
+        {
+            if (hero.Order != OrderKind.Attack || !IsHiddenFrom(hero.Team, hero.OrderTargetId)) return;
+            Vec2 to = _views[(int)hero.Team].LastSeen(hero.OrderTargetId) ?? hero.Position;
+            // The seat counts it. The player's own numbers do not change, and a cast that is kept for later stays kept (R38).
+            int sequence = ++_lastSequence[hero.Seat];
+            if (_seats[hero.Seat] is Connection player) player.FirstSequence++;
+            arrived.Add(new StampedCommand(World.Tick, new Command(hero.Seat, sequence, 0, Verb.Move, EntityIds.None, to.X, to.Y)));
+        }
+
+        private void Look()
+        {
+            foreach (var view in _views) view.Look(World, _wasAlive);
         }
 
         private void Step(List<StampedCommand> arrived)
@@ -318,18 +373,25 @@ namespace Relay.Server
             {
                 _log(Invariant($"Tick {_recorder.Fault?.Tick ?? World.Tick} failed: {Describe(e)}"));
                 if (_recorder.Fault is RecorderFault fault) LogCommands(fault);
+                // The heroes have half moved, and the last snapshot shows them there.
+                Look();
                 Finish(MatchOutcome.Void, FinishReason.ServerFault);
                 return;
             }
 
+            Look();
             foreach (var rejection in tick.Rejections) TellRefused(rejection.Seat, rejection.Sequence, OrderRefusedMessage.ReasonOf(rejection.Reason));
             foreach (var refusal in tick.CastRefusals) TellRefused(refusal.Seat, refusal.Sequence, OrderRefusedMessage.ReasonOf(refusal.Reason));
             foreach (var simEvent in tick.Events)
             {
-                var message = CombatEventMessage.From(simEvent);
-                if (!TryEncode(message, out int length)) return;
-                Tally.Add(message);
-                SendToSeated(ChannelLane.Reliable, length);
+                Tally.Add(CombatEventMessage.From(simEvent));
+                foreach (var view in _views)
+                {
+                    if (!(view.Tell(simEvent) is CombatEventMessage told)) continue;
+                    if (!TryEncode(told, out int length)) return;
+                    foreach (var hero in World.Heroes)
+                        if (hero.Team == view.Team && _seats[hero.Seat] is Connection to) Send(to, ChannelLane.Reliable, length);
+                }
             }
 
             _emptyTicks = _seats.All(s => s == null) ? _emptyTicks + 1 : 0;
@@ -403,7 +465,7 @@ namespace Relay.Server
             _log($"The match ends on tick {World.Tick}: {outcome}, {reason}");
 
             // The last state first and on the same lane, so whoever knows the result also knows the final HP.
-            SendSnapshots(ChannelLane.Reliable);
+            SendSnapshots(isLast: true);
             if (TryEncode(Result, out int length)) SendToSeated(ChannelLane.Reliable, length);
             foreach (var connection in _connections.ToArray())
             {
@@ -412,17 +474,20 @@ namespace Relay.Server
             }
         }
 
-        private void SendSnapshots(ChannelLane lane)
+        // The last one is full and reliable, so that nothing it needs can be missing.
+        private void SendSnapshots(bool isLast)
         {
-            var heroes = SnapshotMessage.From(World, 0).Heroes;
             for (int seat = 0; seat < _seats.Length; seat++)
             {
                 var to = _seats[seat];
                 if (to == null) continue;
                 // The client gets its own numbers back, not those of the seat. It is the highest one read, not proof of those below it.
                 int answered = Math.Max(0, World.Seats[seat].LastSequence - to.FirstSequence);
-                if (!TryEncode(new SnapshotMessage(World.Tick, answered, heroes), out int length)) return;
-                Send(to, lane, length);
+                bool isUrgent = isLast;
+                var view = _views[(int)World.Heroes[seat].Team].Show(World, seat, answered);
+                if (!isLast) view = to.Baselines.Next(view, out isUrgent);
+                if (!TryEncode(view, out int length)) return;
+                Send(to, isUrgent ? ChannelLane.Reliable : ChannelLane.Unreliable, length);
             }
         }
 
@@ -533,8 +598,11 @@ namespace Relay.Server
             /// <summary>The beat on which it arrived, then of its join, then of its close.</summary>
             public long Since { get; set; }
 
-            /// <summary>What the seat had counted to before this connection.</summary>
+            /// <summary>What the seat had counted to before this connection, and what the host has added since.</summary>
             public int FirstSequence { get; set; }
+
+            /// <summary>New for each connection, so whoever rejoins starts with a full view.</summary>
+            public Baselines Baselines { get; } = new Baselines();
 
             /// <summary>Ticks in a row with more waiting than was read.</summary>
             public int FullTicks { get; set; }

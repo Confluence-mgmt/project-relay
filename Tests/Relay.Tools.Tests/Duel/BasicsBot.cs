@@ -22,7 +22,7 @@ namespace Relay.Tools.Tests
         {
             var view = _client.State.Newest;
             if (view == null || _client.Status != ClientStatus.Playing) return;
-            var me = view.Heroes[_client.Seat];
+            var me = view.Find(_client.HeroId)!.Value;
             bool isAttacker = me.Team == Team.Blue;
 
             if (_last == null)

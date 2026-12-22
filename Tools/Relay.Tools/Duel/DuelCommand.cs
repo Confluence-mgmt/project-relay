@@ -13,7 +13,7 @@ namespace Relay.Tools
 {
     /// <summary>
     /// SPEC section 20, "duel": a server and two clients, each a process of its own, on this machine.
-    /// Exit code 0: all three ended with the same HP, casts, blocks and result, and the replay verifies. 1: not so. 2: wrong options.
+    /// Exit code 0: both clients ended with exactly the HP, casts, blocks and result that the server says their team may know, and the replay verifies. 1: not so. 2: wrong options.
     /// </summary>
     public sealed class DuelCommand : ICliCommand
     {
@@ -108,8 +108,14 @@ namespace Relay.Tools
                 if (child.ExitCode != 0) return Fail($"{child.Name} ended with exit code {child.ExitCode}");
             }
 
-            var finals = children.Select(c => c.WaitForLine("final ", 0)).ToList();
-            if (finals.Any(f => f == null) || finals.Distinct().Count() != 1) return Fail("they do not agree on how it ended");
+            // A player does not know everything, so the server has a line for each team, next to the one with the whole truth.
+            foreach (var child in children)
+            {
+                if (child == server) continue;
+                var expected = server.WaitForLine($"{child.Name} knows final ", 0);
+                var final = child.WaitForLine("final ", 0);
+                if (final == null || expected != $"{child.Name} knows {final}") return Fail($"{child.Name} and the server do not agree on how it ended");
+            }
             Say("All three agree.");
             lock (_gate) return new ReplayVerifyCommand(_out).Run(new[] { replay }) == 0;
         }

@@ -69,7 +69,7 @@ namespace Relay.Tools
                 return 1;
             }
             var last = client.State.Newest!;
-            _out.WriteLine(player.Tally.FinalLine(last.Tick, last.Heroes.Select(h => h.Hp), client.State.Result!));
+            _out.WriteLine(player.Tally.FinalLine(last, client.State.Result!));
             return 0;
         }
     }

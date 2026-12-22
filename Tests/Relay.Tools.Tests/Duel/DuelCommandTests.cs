@@ -22,9 +22,15 @@ namespace Relay.Tools.Tests
                 var text = output.ToString();
                 Assert.True(code == 0, text);
 
-                var finals = Regex.Matches(text, @"^(server|blue|red): (final tick \d+ hp [\d,]+ .*)", RegexOptions.Multiline);
-                Assert.Equal(new[] { "blue", "red", "server" }, finals.Select(m => m.Groups[1].Value).Order());
-                Assert.Single(finals.Select(m => m.Groups[2].Value.Trim()).Distinct());
+                // The server's line about everything, and next to it one for each team, which is exactly what that player says.
+                var finals = Regex.Matches(text, @"^(server: |blue: |red: |server: blue knows |server: red knows )(final tick \d+ hp [\d,-]+ .*)", RegexOptions.Multiline);
+                var lines = finals.ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value.Trim());
+                Assert.Equal(5, lines.Count);
+                foreach (var side in new[] { "blue", "red" }) Assert.Equal(lines[$"server: {side} knows "], lines[$"{side}: "]);
+                // Each knows its own team in full. The whole truth has no gaps.
+                Assert.Matches(@"^final tick 540 hp \d+,\d+,\d+,[\d-]+,-,- ", lines["blue: "]);
+                Assert.Matches(@"^final tick 540 hp -?\d*,-,-,\d+,\d+,\d+ ", lines["red: "]);
+                Assert.Matches(@"^final tick 540 hp \d+(,\d+){5} ", lines["server: "]);
                 // Casts, blocks and the result are in that line too, and the replay says the same.
                 var tally = new MatchTally();
 
@@ -34,7 +40,7 @@ namespace Relay.Tools.Tests
                 Assert.Equal(ReplayOutcome.Match, ReplayVerifier.Verify(match!, RulesVersion.Current, MatchMaps.Crossroads).Outcome);
                 var player = new ReplayPlayer(match!, MatchMaps.Crossroads);
                 while (!player.IsAtEnd) foreach (var e in player.Step().Events) tally.Add(CombatEventMessage.From(e));
-                Assert.Contains($" {tally} ", finals[0].Value);
+                Assert.Contains($" {tally} ", lines["server: "]);
                 // Which buttons depends on how fast this machine is, so DuelTests looks at that with a pretend clock.
                 Assert.All(new[] { 0, 3 }, seat => Assert.True(Enum.GetValues<AbilitySlot>().Sum(slot => tally.Casts(seat, slot)) > 0, tally.ToString()));
                 Assert.InRange(player.World.Heroes[3].Hp, 1, 1199);

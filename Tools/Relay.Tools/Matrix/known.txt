@@ -1,0 +1,66 @@
+jinwoo basic x jinwoo basic | 0e229527885d5593 | damage 1700 / 1700, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo basic x jinwoo Q | 831c1a2281a12afd | damage 6700 / 28140, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo basic x jinwoo W | 5bdf51cc0ca5b7ad | damage 1000 / 0, blocked 6 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo basic x jinwoo E | e85b236e220450bc | damage 1700 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | DashEndsInside 42, ShovedWithoutAHit 46
+jinwoo basic x jinwoo E away | 71c01f04a32ee692 | damage 1000 / 0, blocked 0 / 0, stopped 0 / 0, wasted 7 / 0 |
+jinwoo basic x jinwoo R | 50d7886feb0c165c | damage 6200 / 18600, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShovedWithoutAHit 4
+jinwoo Q x jinwoo Q | 06b3d8ac87fab9a7 | damage 49140 / 49140, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo Q x jinwoo W | 3f6fe527a3d19eca | damage 25200 / 0, blocked 30 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo Q x jinwoo E | 7519df3bc77fafa3 | damage 28140 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | DashEndsInside 141, ShovedWithoutAHit 145
+jinwoo Q x jinwoo E away | e7beac32bdfaa249 | damage 11310 / 0, blocked 0 / 0, stopped 0 / 0, wasted 13 / 0 |
+jinwoo Q x jinwoo R | 82a39c7c3beba3d7 | damage 47040 / 33600, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShovedWithoutAHit 4
+jinwoo W x jinwoo W | 99103a28322751b6 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo W x jinwoo E | c3a7b6334ab319cd | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | DashEndsInside 48, ShovedWithoutAHit 48
+jinwoo W x jinwoo E away | 5cfa56892e8a8c0d | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo W x jinwoo R | c28ff99c4cd9bcbd | damage 0 / 16500, blocked 0 / 6, stopped 0 / 0, wasted 0 / 0 | ShovedWithoutAHit 12
+jinwoo E x jinwoo E | 2346ff00200612d3 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | DashEndsInside 32, ShovedWithoutAHit 40
+jinwoo E x jinwoo E away | f8075fc041b5e920 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | DashEndsInside 20, ShovedWithoutAHit 14
+jinwoo E x jinwoo R | 34e322880716f069 | damage 0 / 18600, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | DashEndsInside 91, ShovedWithoutAHit 66
+jinwoo E away x jinwoo E away | c88097ce472c17ed | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo E away x jinwoo R | e38f58830122f5c6 | damage 0 / 18600, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo R x jinwoo R | 113cfcf758315320 | damage 32100 / 32100, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo basic x braum basic | 54f148d42f135e1c | damage 2000 / 1840, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo basic x braum Q | 43d3ded60d16de2b | damage 2200 / 3410, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo basic x braum W | e2a1e5235455fb8a | damage 2560 / 0, blocked 6 / 0, stopped 0 / 0, wasted 0 / 0 | BlockCostsMore 18
+jinwoo basic x braum E | 403bcc31fe6c0a98 | damage 3400 / 3400, blocked 0 / 0, stopped 6 / 0, wasted 0 / 0 | HitWithoutWarning 65, StunLeadsNowhere 39
+jinwoo basic x braum E away | d079382797fbb4a2 | damage 2800 / 0, blocked 0 / 0, stopped 0 / 0, wasted 6 / 0 |
+jinwoo Q x braum basic | 2b5b1f93aaab2d52 | damage 29400 / 6440, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo Q x braum Q | 44ffcd83568e6ccf | damage 30240 / 11160, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo Q x braum W | cce3193b10621dda | damage 31680 / 0, blocked 30 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo Q x braum E | 0bc352298aa6fe89 | damage 15730 / 8400, blocked 0 / 0, stopped 48 / 0, wasted 19 / 0 | HitWithoutWarning 114, StunLeadsNowhere 84, OrderEaten 8
+jinwoo Q x braum E away | ae216153b7889989 | damage 11730 / 0, blocked 0 / 0, stopped 0 / 0, wasted 29 / 0 |
+jinwoo W x braum basic | e932b1b7d3209faa | damage 0 / 1196, blocked 0 / 6, stopped 0 / 0, wasted 0 / 0 |
+jinwoo W x braum Q | b6cfca690cae6562 | damage 0 / 2325, blocked 0 / 6, stopped 0 / 0, wasted 0 / 0 |
+jinwoo W x braum W | 9c1923f92a734ae2 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo W x braum E | 79ed75ddbad647e4 | damage 0 / 2700, blocked 0 / 6, stopped 0 / 0, wasted 0 / 0 | HitWithoutWarning 66, StunLeadsNowhere 27, OrderEaten 8
+jinwoo W x braum E away | 798f34d35580d718 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo E x braum basic | aea778c95bce5beb | damage 0 / 1840, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | DashEndsInside 51, ShovedWithoutAHit 55
+jinwoo E x braum Q | 980d6b23a0618a7a | damage 0 / 3410, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | DashEndsInside 52, ShovedWithoutAHit 56
+jinwoo E x braum W | a430f1a53c10ed65 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | DashEndsInside 120, ShovedWithoutAHit 120
+jinwoo E x braum E | b94a656c15a34503 | damage 0 / 3400, blocked 0 / 0, stopped 7 / 0, wasted 0 / 0 | HitWithoutWarning 75, StunLeadsNowhere 46, DashEndsInside 21, ShovedWithoutAHit 26, OrderEaten 8
+jinwoo E x braum E away | 5eb7d76958e252ae | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | DashEndsInside 24, ShovedWithoutAHit 14
+jinwoo E away x braum basic | e6f8b6f97321fe0b | damage 0 / 1012, blocked 0 / 0, stopped 0 / 0, wasted 0 / 9 |
+jinwoo E away x braum Q | 9c7bd9a5ee50057e | damage 0 / 1395, blocked 0 / 0, stopped 0 / 0, wasted 0 / 13 |
+jinwoo E away x braum W | 87fa076b9fd264d5 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo E away x braum E | 04abd0cdd0318ba6 | damage 0 / 2400, blocked 0 / 0, stopped 0 / 0, wasted 0 / 10 | HitWithoutWarning 48, StunLeadsNowhere 24, OrderEaten 8
+jinwoo E away x braum E away | b006d02a179a73d5 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo R x braum basic | bf281fe9424f51ee | damage 19500 / 5980, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShovedWithoutAHit 4
+jinwoo R x braum Q | 2fa7c1d21da01bb2 | damage 20100 / 10385, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 15, ShovedWithoutAHit 4
+jinwoo R x braum W | 73fa0ac93c7017a7 | damage 21180 / 0, blocked 6 / 0, stopped 0 / 0, wasted 0 / 0 | ShovedWithoutAHit 12
+jinwoo R x braum E | 6ee951e861f5103e | damage 11100 / 7900, blocked 0 / 0, stopped 28 / 0, wasted 42 / 0 | HitWithoutWarning 132, StunNotFelt 9, StunLeadsNowhere 79, ShovedWithoutAHit 9, OrderEaten 4
+jinwoo R x braum E away | 2a176aa92dd33f5d | damage 23700 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum basic x braum basic | 5e4f7c208904e2f2 | damage 2116 / 2116, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum basic x braum Q | 9581dde63641dea3 | damage 2300 / 3875, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum basic x braum W | 471abfa8794a13b0 | damage 2612 / 0, blocked 6 / 0, stopped 0 / 0, wasted 0 / 0 | BlockCostsMore 18
+braum basic x braum E | dcade92a4ee05207 | damage 3404 / 3700, blocked 0 / 0, stopped 9 / 0, wasted 0 / 0 | HitWithoutWarning 70, StunLeadsNowhere 44
+braum basic x braum E away | d884228c659d287e | damage 2576 / 0, blocked 0 / 0, stopped 0 / 0, wasted 9 / 0 |
+braum Q x braum Q | 6236f457d4e0a7f8 | damage 4185 / 4185, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum Q x braum W | 688678dcd601b38f | damage 4725 / 0, blocked 6 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum Q x braum E | 0a0ebf9ba96ec2be | damage 2945 / 3900, blocked 0 / 0, stopped 6 / 0, wasted 20 / 0 | HitWithoutWarning 69, StunLeadsNowhere 39, OrderEaten 8
+braum Q x braum E away | a740d8c7ae22d918 | damage 1395 / 0, blocked 0 / 0, stopped 0 / 0, wasted 30 / 0 |
+braum W x braum W | bdc23d828810a2b7 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum W x braum E | 140c059e43e7e5cc | damage 0 / 4260, blocked 0 / 6, stopped 23 / 0, wasted 0 / 0 | HitWithoutWarning 114, StunLeadsNowhere 51, OrderEaten 8
+braum W x braum E away | d7976c0dfec3e596 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum E x braum E | 6e0bb423710aa1a8 | damage 3700 / 3700, blocked 0 / 0, stopped 5 / 5, wasted 14 / 14 | HitWithoutWarning 146, StunLeadsNowhere 70, OrderEaten 16
+braum E x braum E away | 48c5372918634084 | damage 2300 / 0, blocked 0 / 0, stopped 0 / 0, wasted 28 / 0 | HitWithoutWarning 46, StunLeadsNowhere 23, DashEndsInside 2, OrderEaten 8
+braum E away x braum E away | ea993d77f4b47490 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |

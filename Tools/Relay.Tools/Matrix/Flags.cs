@@ -1,0 +1,239 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Relay.Sim;
+
+namespace Relay.Tools.Matrix
+{
+    /// <summary>What a player would complain about. The first five are broken: they must never happen. The others are janky and need a verdict.</summary>
+    public enum FlagKind
+    {
+        HitFromTheDead,
+        HitOnTheDead,
+        EffectWithoutCause,
+        StuckInEachOther,
+        SeatDecides,
+
+        BothLost,
+        OneTickDecides,
+        HitWithoutWarning,
+        ShotFromTheGrave,
+        StunNotFelt,
+        SlowNotFelt,
+        StunLeadsNowhere,
+        DashEndsInside,
+        ShovedWithoutAHit,
+        BlockCostsMore,
+        OrderEaten,
+    }
+
+    /// <summary>One complaint about one meeting.</summary>
+    /// <param name="Side">Who complains: 0 for the first, 1 for the second, -1 for both.</param>
+    /// <param name="Amount">How bad. What it counts is in <see cref="Flags.Rule"/>.</param>
+    public sealed record Flag(FlagKind Kind, int Side, Scene Scene, int Offset, int Tick, int Amount)
+    {
+        public bool IsBroken => Flags.IsBroken(Kind);
+    }
+
+    /// <summary>The written rules. They look only at what happened, never at who the heroes are.</summary>
+    public static class Flags
+    {
+        /// <summary>
+        /// 200 ms, about the fastest an average person answers to a simple picture, and 80 ms until his answer is there: 280 ms, so 9 ticks.
+        /// </summary>
+        public const int ReactionTicks = 9;
+
+        /// <summary>200 ms. What is shorter, nobody feels.</summary>
+        public const int FeltTicks = 6;
+
+        /// <summary>100 ms. A hit that comes faster cannot show anything before it lands.</summary>
+        public const int WarningTicks = 3;
+
+        /// <summary>About one basic. A smaller difference is not worth a complaint.</summary>
+        public const int SwingHp = 100;
+
+        /// <summary>Half a body.</summary>
+        public const int ShoveMm = 500;
+
+        /// <summary>A quarter of a body, and more than rounding.</summary>
+        private const int InsideMm = 250, StuckMm = 20;
+
+        public static bool IsBroken(FlagKind kind) => kind <= FlagKind.SeatDecides;
+
+        /// <summary>Each rule as a player would say it, and what its number counts.</summary>
+        public static (string Rule, string Unit) Rule(FlagKind kind) => kind switch
+        {
+            FlagKind.HitFromTheDead => ("A blow of someone who was already dead before this tick.", "damage"),
+            FlagKind.HitOnTheDead => ("Something still happens to someone who is dead.", ""),
+            FlagKind.EffectWithoutCause => ("I am hurt, stunned or stopped, and nobody did anything that explains it.", ""),
+            FlagKind.StuckInEachOther => ("We stand in each other and do not come apart.", "mm"),
+            FlagKind.SeatDecides => ("The same press at the same time has another result only because I sit in the other seat.", ""),
+            FlagKind.BothLost => ("We both pressed, both would have worked alone, and together neither did anything.", ""),
+            FlagKind.OneTickDecides => ("Exactly one tick (33 ms) gives another result than the tick before and the tick after, and at least one basic of damage or a stun hangs on it.", "damage"),
+            FlagKind.HitWithoutWarning => ("I am hit less than 100 ms after the press, so there was nothing to see.", "ticks of warning"),
+            FlagKind.ShotFromTheGrave => ("The shot of a dead hero still hits me.", "ticks after the death"),
+            FlagKind.StunNotFelt => ("I stunned him, but he was busy anyway and lost less than 200 ms.", "ticks lost"),
+            FlagKind.SlowNotFelt => ("I slowed him, but he could not have walked faster anyway and lost less than 200 ms.", "ticks slowed"),
+            FlagKind.StunLeadsNowhere => ("I stunned him, but before I am free and my fastest other hit lands, he can act again.", "ticks ahead of him"),
+            FlagKind.DashEndsInside => ("A dash wants to end in the other one, and both are thrown apart.", "mm deep"),
+            FlagKind.ShovedWithoutAHit => ("I stood still, no hit touched me, and his dash moved me by half a body or more.", "mm"),
+            FlagKind.BlockCostsMore => ("I blocked, and while I am still held he hits me for more than I blocked.", "damage taken"),
+            FlagKind.OrderEaten => ("I pressed at most 4 ticks too early, and the press is lost instead of kept.", "ticks too early"),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+        };
+
+        /// <summary>Everything that one meeting shows by itself.</summary>
+        /// <param name="aloneA">The same with only the first one pressing.</param>
+        /// <param name="aloneB">The same with only the second one pressing.</param>
+        public static List<Flag> Of(Exchange e, Exchange aloneA, Exchange aloneB, int offset)
+        {
+            var found = new List<Flag>();
+            void Add(FlagKind kind, int side, int tick, int amount = 0) => found.Add(new Flag(kind, side, e.Scene, offset, tick, amount));
+
+            foreach (var m in e.Moments)
+            {
+                int foe = 1 - m.By;
+                bool isHit = m.Kind is SimEventKind.Damage or SimEventKind.Blocked or SimEventKind.ShieldDamaged or SimEventKind.StatusApplied or SimEventKind.Executed;
+                if (isHit)
+                {
+                    int deadAt = e.DeathOf(m.By), start = StartOf(e, m.By, m.Tick);
+                    if (deadAt < m.Tick)
+                    {
+                        bool isShot = e.Press(m.By)?.IsShot(e.Def(m.By)) == true;
+                        if (m.Kind != SimEventKind.StatusApplied) Add(isShot ? FlagKind.ShotFromTheGrave : FlagKind.HitFromTheDead, foe, m.Tick, isShot ? m.Tick - deadAt : m.Amount);
+                    }
+                    if (e.DeathOf(foe) < m.Tick || e.DeathOf(foe) == m.Tick && m.Kind == SimEventKind.StatusApplied) Add(FlagKind.HitOnTheDead, foe, m.Tick);
+                    if (start < 0) Add(FlagKind.EffectWithoutCause, foe, m.Tick);
+                    else if (m.Tick - start < WarningTicks && m.Kind is SimEventKind.Damage or SimEventKind.Blocked) Add(FlagKind.HitWithoutWarning, foe, m.Tick, m.Tick - start);
+                }
+
+                // A stun takes hold on the tick after the hit.
+                if (m.Kind == SimEventKind.CastCancelled && !e.Moments.Any(o => o.By == foe && o.Kind == SimEventKind.StatusApplied && o.Amount == (int)StatusKind.Stun && o.Tick <= m.Tick))
+                    Add(FlagKind.EffectWithoutCause, m.By, m.Tick);
+
+                if (m.Kind == SimEventKind.StatusApplied && m.Amount == (int)StatusKind.Stun) ForStun(e, m, Add);
+                if (m.Kind == SimEventKind.StatusApplied && m.Amount == (int)StatusKind.Slow) ForSlow(e, m, Add);
+                if (m.Kind == SimEventKind.Blocked) ForBlock(e, m, Add);
+            }
+
+            if (e.OverlapMm > StuckMm) Add(FlagKind.StuckInEachOther, -1, e.Frames[0].Count - 1, e.OverlapMm);
+            if (HasLostAll(e, aloneA, 0) && HasLostAll(e, aloneB, 1)) Add(FlagKind.BothLost, -1, Math.Max(e.PressTicks[0], e.PressTicks[1]));
+            for (int side = 0; side < 2; side++)
+            {
+                if (e.EndsInsideMm[side] > InsideMm) Add(FlagKind.DashEndsInside, side, e.PressTicks[side], e.EndsInsideMm[side]);
+                if (e.ShovedMm[side] >= ShoveMm && e.Damage(1 - side) == 0) Add(FlagKind.ShovedWithoutAHit, side, e.PressTicks[1 - side], e.ShovedMm[side]);
+            }
+            foreach (var refusal in e.Refusals)
+            {
+                int free = refusal.Tick == 0 ? 0 : e.Frames[refusal.Side][refusal.Tick - 1].FreeAt;
+                if (free > refusal.Tick && free - refusal.Tick <= CastingStage.BufferTicks) Add(FlagKind.OrderEaten, refusal.Side, refusal.Tick, free - refusal.Tick);
+            }
+            return found;
+        }
+
+        /// <summary>
+        /// Ticks in which only one of the neighbours' results is possible: the result on this tick is another one than right before and right
+        /// after it, and what hangs on it is worth a complaint.
+        /// </summary>
+        /// <param name="row">One scene, by rising offset without gaps.</param>
+        public static List<Flag> OneTick(IReadOnlyList<Exchange> row, int firstOffset)
+        {
+            var found = new List<Flag>();
+            for (int i = 1; i + 1 < row.Count; i++)
+            {
+                Exchange before = row[i - 1], here = row[i], after = row[i + 1];
+                if (here.Scene.Health == Health.LastBlow) continue; // who is dead first is always a matter of one tick
+                long result = Result(here);
+                if (result == Result(before) || result == Result(after)) continue;
+                int swing = Math.Min(Math.Abs(Lead(here) - Lead(before)), Math.Abs(Lead(here) - Lead(after)));
+                bool isStun = Stuns(here) != Stuns(before) && Stuns(here) != Stuns(after);
+                if (swing < SwingHp && !isStun) continue;
+                found.Add(new Flag(FlagKind.OneTickDecides, -1, here.Scene, firstOffset + i, Math.Max(here.PressTicks[0], here.PressTicks[1]), swing));
+            }
+            return found;
+
+            static int Lead(Exchange e) => e.Damage(0) - e.Damage(1);
+            static int Stuns(Exchange e) => Stun(e, 0) + 16 * Stun(e, 1);
+            static int Stun(Exchange e, int by) => e.Moments.Count(m => m.By == by && m.Kind == SimEventKind.StatusApplied && m.Amount == (int)StatusKind.Stun);
+        }
+
+        /// <summary>What a player would call the result: who hit and blocked how often, who was stopped, who died.</summary>
+        public static long Result(Exchange e)
+        {
+            long result = 0;
+            for (int side = 0; side < 2; side++)
+                foreach (int part in new[] { e.Count(side, SimEventKind.Damage), e.Count(side, SimEventKind.Blocked), e.WasStopped(side) ? 1 : 0, e.DeathOf(side) < Exchange.Never ? 1 : 0 })
+                    result = result * 16 + part;
+            return result;
+        }
+
+        /// <summary>The tick on which this one began what he does on that tick. Below zero when there was nothing.</summary>
+        private static int StartOf(Exchange e, int side, int tick)
+        {
+            int start = -1;
+            foreach (var m in e.Moments)
+                if (m.By == side && m.Tick <= tick && m.Kind is SimEventKind.CastStarted or SimEventKind.AttackStarted) start = m.Tick;
+            return start;
+        }
+
+        /// <summary>It worked alone, was pressed here too, and did nothing.</summary>
+        private static bool HasLostAll(Exchange e, Exchange alone, int side) =>
+            e.Started(side) && alone.Count(side, SimEventKind.Damage) > 0 && e.Count(side, SimEventKind.Damage) + e.Count(side, SimEventKind.Blocked) == 0;
+
+        private static void ForStun(Exchange e, Moment m, Action<FlagKind, int, int, int> add)
+        {
+            Frame victim = e.Frames[1 - m.By][m.Tick], self = e.Frames[m.By][m.Tick];
+            if (victim.Hp == 0) return;
+            int lost = victim.StunEnd - Math.Max(m.Tick + 1, victim.FreeWithoutStun);
+            if (lost < FeltTicks) add(FlagKind.StunNotFelt, m.By, m.Tick, Math.Max(0, lost));
+            if (self.Hp == 0) return;
+
+            // Two who stun each other: this rule is about his own recovery, not about the stun he got himself.
+            self.FreeAt = self.FreeWithoutStun;
+            // A press on the tick on which he is free again comes before every hit of that tick.
+            int ahead = victim.FreeAt - self.FreeAt;
+            if (!FollowUps(e, m.By, self, victim.FreeAt).Any()) add(FlagKind.StunLeadsNowhere, m.By, m.Tick, ahead);
+        }
+
+        private static void ForSlow(Exchange e, Moment m, Action<FlagKind, int, int, int> add)
+        {
+            Frame victim = e.Frames[1 - m.By][m.Tick];
+            if (victim.Hp == 0) return;
+            int from = Math.Max(m.Tick + 1, victim.IsSlowHidden ? victim.FreeWithoutStun : victim.WalksAt);
+            if (victim.SlowEnd - from < FeltTicks) add(FlagKind.SlowNotFelt, m.By, m.Tick, Math.Max(0, victim.SlowEnd - from));
+        }
+
+        private static void ForBlock(Exchange e, Moment m, Action<FlagKind, int, int, int> add)
+        {
+            int blocker = 1 - m.By;
+            Frame self = e.Frames[blocker][m.Tick], foe = e.Frames[m.By][m.Tick];
+            if (self.Hp == 0 || foe.Hp == 0) return;
+            int worst = FollowUps(e, m.By, foe, self.FreeAt)
+                .Select(f => f.Hits.Sum(h => TakenAt(e, blocker, h.Tick, h.Damage))).DefaultIfEmpty().Max();
+            if (worst > m.Amount) add(FlagKind.BlockCostsMore, blocker, m.Tick, worst);
+        }
+
+        /// <summary>
+        /// For each other button of this one the hits that land before the foe can act again, when he presses it as soon as he is free. Reach
+        /// is not looked at.
+        /// </summary>
+        public static IEnumerable<(Press Press, List<(int Tick, int Damage)> Hits)> FollowUps(Exchange e, int side, Frame self, int foeFreeAt)
+        {
+            foreach (Press press in Matrix.Press.Of(e.Def(side)))
+            {
+                if (press.Slot != null && press.Slot == e.Press(side)?.Slot) continue; // on cooldown
+                int start = press.Slot == null ? Math.Max(self.FreeAt, self.BasicAt) : self.FreeAt;
+                var hits = press.Hits(e.Def(side)).Select(h => (Tick: start + h.Tick, h.Damage)).Where(h => h.Tick < foeFreeAt).ToList();
+                if (hits.Count > 0) yield return (press, hits);
+            }
+        }
+
+        /// <summary>What of it comes through his brace on that tick.</summary>
+        private static int TakenAt(Exchange e, int side, int tick, int damage)
+        {
+            int start = StartOf(e, side, tick);
+            bool isBraced = e.Press(side)?.AbilityOf(e.Def(side))?.Guard is GuardDef guard && guard.BracesOn(tick - start);
+            return isBraced ? DamageFormula.Compute(damage, DamageFormula.FullBp, e.Press(side)!.AbilityOf(e.Def(side))!.Guard!.Value.Brace!.Value.TakenBp) : damage;
+        }
+    }
+}

@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-22T14:50Z | run-20261222T1241 | building T-029 T-042
+Heartbeat: 2026-12-22T15:26Z | run-20261222T1508-chat | running T-015 in Unity on the PC, and reviewing it; building T-029 T-045; reviewing T-042
 
 # Progress
 
@@ -8,9 +8,8 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1, "Two players, one hit", and the early parts of 2, "Jinwoo duel". Every phase is approved.
-- In flight: T-029, T-042
-- On the PC, by the project chat beside the running loop: T-015
-- Next up: T-030 after T-029, T-045 after T-042
+- In flight: T-015 (Unity, run on the PC), T-029, T-045 (built on top of T-042). In review: T-042
+- Next up: T-030 after T-029
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
 

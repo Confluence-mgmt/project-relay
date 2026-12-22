@@ -50,7 +50,8 @@ Michael's standing rules, final version, 22 December 2026.
 3. Keep a generous cap on turns as a safety. Never a clock limit that ends a run with work left.
 4. Stop only when every ticket is merged, every remaining ticket waits on Michael, at a one-way door, at the cap, or
    at the usage limit. Write the reason in `PROGRESS.md`.
-5. The hourly schedule is a backstop only. It reads `PROGRESS.md` first and quits at once if work is moving.
+5. One chat only, ever: Michael's project chat. No schedule may start another chat. The only backstop is one reminder
+   that comes back into this same chat (`docs/LOOP.md`).
 6. No stop between phases, ever. When a phase has no free ticket left, write the next phase's tickets and lanes and
    start them at once, even if some of the old phase still waits on Michael. All phases in `docs/ROADMAP.md` are
    approved. One-way doors and the gates that name Michael or testers still wait, but only for the tickets they block.

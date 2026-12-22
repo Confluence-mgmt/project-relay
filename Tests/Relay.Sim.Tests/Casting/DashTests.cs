@@ -136,6 +136,86 @@ namespace Relay.Sim.Tests.Casting
             Assert.Equal((At(998, 0), At(2_000, 0)), (stunned.Hero.Position, stunned.Enemy.Position));
         }
 
+        /// <summary>
+        /// He comes down once. After that he is a body like any other, also while the cast still holds him: whoever walks into him pushes
+        /// him as if he had never dashed, and does not make him jump.
+        /// </summary>
+        [Fact]
+        public void Lands_only_once()
+        {
+            const int wall = Crossroads.HalfWidthMm;
+            // At the wall from the first step, on the second one, and stopped by a root in the open.
+            foreach (var (start, rootOn) in new[] { (At(wall, 0), 0), (At(wall - 900, 0), 0), (At(0, 0), 101), (At(0, 0), 102) })
+                foreach (var from in new[] { At(-1_300, 700), At(-1_100, 0), At(-1_000, -900) })
+                {
+                    var arena = new CastingArena();
+                    arena.Hero.Position = start;
+                    arena.Enemy.Position = At(-60_000, -39_000);
+                    arena.Press(100, Verb.CastE);
+                    while (arena.World.Tick < 102 || arena.World.Tick <= rootOn)
+                    {
+                        if (arena.World.Tick == rootOn) CastingArena.Give(arena.Hero, StatusKind.Root, 140);
+                        arena.Step();
+                    }
+                    Assert.True(arena.Hero.Cast!.Value.DashStopped);
+
+                    // The same with someone who has only stood there.
+                    var stands = new CastingArena();
+                    stands.StepUntil(arena.World.Tick);
+                    stands.Hero.Position = arena.Hero.Position;
+                    foreach (var a in new[] { arena, stands })
+                    {
+                        a.Enemy.Position = arena.Hero.Position + from;
+                        a.Order(Verb.Move, stands.Hero.Position.X, stands.Hero.Position.Y, seat: 3);
+                    }
+                    Vec2 before = stands.Hero.Position;
+                    for (int i = 0; i < 12; i++)
+                    {
+                        arena.Step();
+                        stands.Step();
+                        Assert.Equal((stands.World.Tick, stands.Hero.Position, stands.Enemy.Position), (arena.World.Tick, arena.Hero.Position, arena.Enemy.Position));
+                    }
+                    if (from.Y != 0) Assert.NotEqual(before, stands.Hero.Position); // he was pushed, unless straight into the wall
+                }
+        }
+
+        [Fact]
+        public void A_landing_goes_no_further_than_the_dash()
+        {
+            // A hop of 0.7 m that ends exactly in someone. The nearest free place is 1 m away, further than he can hop: so both make room, as always.
+            var hop = new HeroDef(1_000, 5_000, 500, new BasicAttackDef(100, 2_000, 30, 6, 0), e: new AbilityDef(100, 2, dash: new DashDef(0, 1, 700)));
+            var arena = new CastingArena(new WorldState(1, Enumerable.Repeat(hop, 6).ToArray()) { Tick = 100 });
+            arena.Hero.Position = At(0, 0);
+            arena.Enemy.Position = At(700, 0);
+            arena.Press(100, Verb.CastE);
+            Assert.Equal((At(200, 0), At(1_200, 0)), (arena.Hero.Position, arena.Enemy.Position));
+
+            // From 1.1 m there is a place in front of him.
+            hop = new HeroDef(1_000, 5_000, 500, hop.Basic, e: new AbilityDef(100, 2, dash: new DashDef(0, 1, 1_100)));
+            arena = new CastingArena(new WorldState(1, Enumerable.Repeat(hop, 6).ToArray()) { Tick = 100 });
+            arena.Hero.Position = At(0, 0);
+            arena.Enemy.Position = At(1_200, 0);
+            arena.Press(100, Verb.CastE);
+            Assert.Equal((At(198, 0), At(1_200, 0)), (arena.Hero.Position, arena.Enemy.Position));
+        }
+
+        [Fact]
+        public void Stunned_in_the_air_he_makes_no_room_for_someone_in_the_air()
+        {
+            // He is at 1928 when the stun ends his dash on 103, and at that moment the other one flies right through that place.
+            var arena = new CastingArena();
+            arena.Enemy.Position = At(1_928, -2_571);
+            arena.Order(Verb.CastE, 0, 1_000, seat: 3);
+            arena.Press(100, Verb.CastE);
+            arena.StepUntil(102);
+            arena.Step(() => CastingArena.Give(arena.Hero, StatusKind.Stun, 120));
+            arena.Step();
+            Assert.True(Separation(arena.Hero.Position, arena.Enemy.Position));
+            Assert.Equal(At(1_928, 0), arena.Hero.Position);
+            arena.StepUntil(115);
+            Assert.Equal((At(1_928, 0), At(1_928, 1_929)), (arena.Hero.Position, arena.Enemy.Position));
+        }
+
         /// <summary>On the real ground, from everywhere in every direction with someone at the end: nobody who stands is moved, and nobody ends in a wall.</summary>
         [Fact]
         public void On_the_real_map()

@@ -359,7 +359,7 @@ namespace Relay.Client
                     continue;
                 }
                 Vec2 way = now.Position - then.Position;
-                _dashes[hero.Seat] = DashOf(hero, way, earlier.Tick, snapshot.Tick, _dashes[hero.Seat]);
+                _dashes[hero.Seat] = DashOf(hero, way, earlier.Tick, snapshot.Tick, _dashes[hero.Seat]) ?? SlideOf(hero, way, earlier.Tick, snapshot.Tick);
                 if (_dashes[hero.Seat] is Dash dash && dash.EndTick > snapshot.Tick)
                 {
                     // The rules move him, stop him at a wall and end it.
@@ -400,6 +400,23 @@ namespace Relay.Client
                 // Slower than a walk is no sign of a dash, and a push is not as far as one step of it.
                 if (ticks < 1 || (long)step * Simulation.TicksPerSecond <= hero.Def.SpeedMmPerSec || length * 10 < step * 9L) continue;
                 return new Dash((AbilitySlot)slot, to - (int)ticks - dash.FirstTick, to - (int)ticks + dash.Ticks, step);
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// A slide (ruling R70) is slower than a walk, so its length alone says nothing. But every step of it is the same, and straight along his
+        /// facing. The start is right to one tick. Without this he would be expected to walk on, and to push whoever stands in his way.
+        /// </summary>
+        private static Dash? SlideOf(HeroState hero, Vec2 way, int from, int to)
+        {
+            const int roundingMm = 2;
+            for (int slot = 0; slot < AbilitySlots.Count; slot++)
+            {
+                if (!(hero.Def.Ability((AbilitySlot)slot)?.Dash is DashDef dash) || !dash.StopsAtBodies || to - from > dash.Ticks) continue;
+                Vec2 expected = hero.Facing.Offset((int)((long)dash.DistanceMm * (to - from) / dash.Ticks));
+                if (Math.Abs(way.X - expected.X) > roundingMm || Math.Abs(way.Y - expected.Y) > roundingMm) continue;
+                return new Dash((AbilitySlot)slot, from - dash.FirstTick, from + dash.Ticks, dash.DistanceMm / dash.Ticks);
             }
             return null;
         }

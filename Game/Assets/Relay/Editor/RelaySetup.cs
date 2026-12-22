@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Relay.Sim;
 using UnityEditor;
 using UnityEditor.Analytics;
 using UnityEditor.Build;
@@ -166,8 +165,6 @@ namespace Relay.Game.Editor
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.45f, 0.48f, 0.5f);
 
-            AddGround();
-
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.shadows = LightShadows.Soft;
@@ -184,32 +181,25 @@ namespace Relay.Game.Editor
             var view = main.gameObject.AddComponent<RelayCamera>();
             view.LookAt(default);
 
-            new GameObject("Boot").AddComponent<BootScene>().View = view;
+            var boot = new GameObject("Boot").AddComponent<BootScene>();
+            boot.View = view;
+            boot.Plain = PlainMaterial(); // The map itself is built when the game starts, see MapView.
 
             EnsureFolder(BootScenePath);
             if (!EditorSceneManager.SaveScene(scene, BootScenePath))
                 throw new InvalidOperationException($"{BootScenePath} could not be saved.");
         }
 
-        private static void AddGround()
+        /// <summary>In the scene, so that a build is sure to have its shader.</summary>
+        private static Material PlainMaterial()
         {
             var material = AssetDatabase.LoadAssetAtPath<Material>(GroundMaterialPath);
-            if (material == null)
-            {
-                material = new Material(Load<Shader>(UniversalRenderPipelineAsset.packagePath + "/Shaders/Lit.shader"));
-                material.SetColor("_BaseColor", new Color(0.42f, 0.44f, 0.4f));
-                material.SetFloat("_Smoothness", 0f);
-                Create(material, GroundMaterialPath);
-            }
-
-            const float planeMetres = 10f; // Unity's plane is 10 by 10 m at scale 1.
-            GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "Crossroads Placeholder";
-            // The server and the shared code decide where a hero can walk. Unity physics has no say.
-            Object.DestroyImmediate(ground.GetComponent<Collider>());
-            Vector3 corner = MapSpace.ToUnity(new Vec2(Crossroads.HalfWidthMm, Crossroads.HalfHeightMm));
-            ground.transform.localScale = new Vector3(2f * corner.x / planeMetres, 1f, 2f * corner.z / planeMetres);
-            ground.GetComponent<MeshRenderer>().sharedMaterial = material;
+            if (material != null) return material;
+            material = new Material(Load<Shader>(UniversalRenderPipelineAsset.packagePath + "/Shaders/Lit.shader"));
+            material.SetColor("_BaseColor", new Color(0.42f, 0.44f, 0.4f));
+            material.SetFloat("_Smoothness", 0f);
+            Create(material, GroundMaterialPath);
+            return material;
         }
 
         private static Camera AddCamera(string name, Color background)

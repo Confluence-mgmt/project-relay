@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Relay.Game
 {
-    /// <summary>The first thing the game runs. For now it only shows the middle of the map.</summary>
+    /// <summary>The first thing the game runs. It opens the duel, see <see cref="DuelScreen"/>.</summary>
     public sealed class BootScene : MonoBehaviour
     {
         /// <summary>
@@ -16,6 +16,7 @@ namespace Relay.Game
         private const int SmokeTestFrames = 30;
 
         [SerializeField] private RelayCamera view;
+        [SerializeField] private Material plain;
 
         private bool smokeTest;
         private bool failed;
@@ -24,6 +25,13 @@ namespace Relay.Game
         {
             get => view;
             set => view = value;
+        }
+
+        /// <summary>The material that every solid shape is a coloured copy of.</summary>
+        public Material Plain
+        {
+            get => plain;
+            set => plain = value;
         }
 
         private void Awake()
@@ -35,6 +43,7 @@ namespace Relay.Game
         private IEnumerator Start()
         {
             view.LookAt(default);
+            new GameObject("Duel").AddComponent<DuelScreen>().Open(view, plain, LaunchOptions.Read(Environment.GetCommandLineArgs()));
 
             if (!smokeTest) yield break;
             for (int i = 0; i < SmokeTestFrames; i++) yield return null;

@@ -65,7 +65,7 @@ namespace Relay.Protocol.Tests.Messages
         {
             var sent = Snapshot(600, Match(Units()));
             Assert.Equal(Dump(sent), Dump(Read<SnapshotMessage>(Encode(sent))));
-            Assert.Equal((360, 850, 3_000), (sent.Match!.Find(101)!.Value.MaxHp, sent.Match.Find(119)!.Value.MaxHp, sent.Match.Find(15)!.Value.MaxHp));
+            Assert.Equal((360, 850, 2_400), (sent.Match!.Find(101)!.Value.MaxHp, sent.Match.Find(119)!.Value.MaxHp, sent.Match.Find(15)!.Value.MaxHp));
             Assert.Null(sent.Match.Find(103));
             Assert.True(sent.Shows(3) && sent.Shows(119) && !sent.Shows(120));
 

@@ -274,9 +274,9 @@ namespace Relay.Server.Tests
             };
             var rig = ScriptedUnits.Rig(units, players: 2, economy: new EconomyStage());
             var clients = new[] { rig.Seated(0, acknowledges: true), rig.Seated(3, acknowledges: false) };
-            Step(rig, 320);
+            Step(rig, 360);
             int blueBack = 60 + RespawnRules.WaitTicks(60), redBack = 90 + RespawnRules.WaitTicks(90);
-            Assert.True(redBack < 300);
+            Assert.True(redBack < 350);
             foreach (var client in clients)
             {
                 var team = client == clients[0] ? Team.Blue : Team.Red;

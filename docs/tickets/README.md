@@ -16,7 +16,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-007 | The basic attack | parallel | cloud | T-004 | merged |
 | T-008 | Network messages, version 1 | parallel | cloud | T-003, T-004 | merged |
 | T-009 | Test network with delay and loss | parallel | cloud | none | merged |
-| T-010 | The tick loop | serial | cloud | T-005, T-006, T-007 | in flight |
+| T-010 | The tick loop | serial | cloud | T-005, T-006, T-007 | review |
 | T-011 | Record and verify a match | serial | cloud | T-010 | todo |
 | T-012 | A real server and two test clients | serial | cloud | T-008, T-009, T-010, T-011 | todo |
 | T-013 | Watch a match in a web page | parallel | cloud | T-011 | todo |

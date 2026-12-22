@@ -8,7 +8,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1, "Two players, one hit", and the early parts of 2, "Jinwoo duel". Every phase is approved.
-- In flight: T-010, T-020. In review: T-014 (passed on the PC: 24 of 24 tests and a working Windows build), T-019
+- In flight: T-020. In review: T-010, T-014 (passed on the PC: 24 of 24 tests and a working Windows build), T-019
 - Next up: T-011 after T-010, and T-022 after T-020
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.

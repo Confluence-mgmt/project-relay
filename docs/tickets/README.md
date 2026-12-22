@@ -31,9 +31,9 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | Ticket | Name | Lane | Machine | Blocked by | State |
 |---|---|---|---|---|---|
 | T-019 | Prove Steam networking on a plain server | parallel | cloud | none | review |
-| T-020 | Finding a way around walls | parallel | cloud | none | review |
+| T-020 | Finding a way around walls | parallel | cloud | none | merged |
 | T-021 | What each team can see | parallel | cloud | none | merged |
-| T-022 | The Crossroads map | serial | cloud | T-020 | todo |
+| T-022 | The Crossroads map | serial | cloud | T-020 | in flight |
 | T-023 | World state for abilities | serial | cloud | T-010, T-011 | todo |
 | T-024 | Casting, cooldowns and the input buffer | parallel | cloud | T-023 | todo |
 | T-025 | Shots that fly and hit | parallel | cloud | T-023 | todo |

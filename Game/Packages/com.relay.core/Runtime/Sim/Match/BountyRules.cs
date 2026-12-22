@@ -44,7 +44,8 @@ namespace Relay.Sim
         private const int BufferUnits = BufferGold * UnitsPerGold;
         private const int MostShutdownUnits = MostShutdownGold * UnitsPerGold;
 
-        // How much the bounty changes for each gold.
+        // How much the bounty changes for each gold. That a takedown counts only 1 per 5 below zero is our reading of the notes of patch 26.1.
+        // Riot has not confirmed it, and the wiki gives 1 per 3 for both.
         private const int TakedownUnits = UnitsPerGold / 3, TakedownUnitsNegative = UnitsPerGold / 5;
         private const int FarmUnits = UnitsPerGold / 20, FarmUnitsNegative = UnitsPerGold / 7;
         private const int DeathUnits = UnitsPerGold * 2 / 7; // 1 for each 3.5

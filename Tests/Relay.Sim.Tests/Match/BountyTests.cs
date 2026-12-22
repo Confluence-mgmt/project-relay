@@ -145,6 +145,12 @@ namespace Relay.Sim.Tests.Match
             Assert.Equal((672, 336), (match.Bounty(0).Units, match.Bounty(0).WaitingUnits));
             match.Until(651);
             Assert.Equal((1_008, 0), (match.Bounty(0).Units, match.Bounty(0).WaitingUnits));
+
+            // So is one who only slows or stuns him, for both of them.
+            match.Control(700, 4, 1).Hit(701, 1, match.Minion(Team.Red)).Hit(701, 4, match.Minion(Team.Blue)).Until(850);
+            Assert.Equal((336, 336), (match.Bounty(0).WaitingUnits, match.Bounty(3).WaitingUnits));
+            match.Until(851);
+            Assert.Equal((0, 0), (match.Bounty(0).WaitingUnits, match.Bounty(3).WaitingUnits));
         });
 
         [Fact]

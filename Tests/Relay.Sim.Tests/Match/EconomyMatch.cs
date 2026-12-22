@@ -86,6 +86,13 @@ namespace Relay.Sim.Tests.Match
         public int Minion(Team team, UnitKind kind = UnitKind.MeleeMinion, int x = 0, int y = 0) =>
             World.SpawnMinion(kind, IsSwapped ? 1 - team : team, SmithLane.Upper, Turned(new Vec2(x, y)), Direction.From(new Vec2(1, 0)));
 
+        /// <summary>A slow or stun that does no damage. No hit in the game is like that yet, so only its event is here.</summary>
+        public EconomyMatch Control(int tick, int source, int target)
+        {
+            _units.At(tick, t => t.AddEvent(World, SimEventKind.StatusApplied, 0, Id(source), Id(target)));
+            return this;
+        }
+
         public EconomyMatch Kill(int tick, int source, Team team, int x, int y, out int minion)
         {
             minion = Minion(team, UnitKind.MeleeMinion, x, y);

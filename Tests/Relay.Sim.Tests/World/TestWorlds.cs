@@ -110,7 +110,7 @@ namespace Relay.Sim.Tests.World
             w: new AbilityDef(300, controlTick: 0,
                 guard: new GuardDef(windowTicks: 6, halfAngleDegrees: 60, damagePerStep: 75, bonusBpPerStep: 1_000, maxBonusBp: 4_000, buffTicks: 210)),
             e: new AbilityDef(240, controlTick: 7, charges: 2, ticksBetweenCasts: 9, dash: new DashDef(firstTick: 0, ticks: 7, distanceMm: 4_500)),
-            r: new AbilityDef(1_650, controlTick: 45, dash: new DashDef(firstTick: 6, ticks: 18, distanceMm: 2_000),
+            r: new AbilityDef(1_650, controlTick: 45, dash: new DashDef(firstTick: 6, ticks: 18, distanceMm: 2_000, stopsAtBodies: true),
                 shot: new ShotDef(releaseTick: 27, damage: 300, widthMm: 2_500, rangeMm: 15_000, speedMmPerSec: 18_000, pierces: false, executeBelowBp: 1_500)));
 
         public static ulong Checksum(WorldState world)

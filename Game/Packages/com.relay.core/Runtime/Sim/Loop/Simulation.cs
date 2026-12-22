@@ -26,11 +26,11 @@ namespace Relay.Sim
         /// <summary>Continues from any state. The world is used as it is, not copied.</summary>
         public Simulation(WorldState world) : this(world, new CommandIntake(), new MovementStage(), new CombatStage()) { }
 
-        /// <summary>With other stages, for tests. A stage may not remember anything between ticks.</summary>
+        /// <summary>With other stages for orders and attacks, for tests. Casts and shots are the real ones. A stage may not remember anything between ticks.</summary>
         public Simulation(WorldState world, ICommandIntake intake, IMovementStage movement, ICombatStage combat)
-            : this(world, intake, movement, combat, new NoAbilities(), new NoAbilities()) { }
+            : this(world, intake, movement, combat, new CastingStage(), new ProjectileStage()) { }
 
-        /// <summary>With other stages, those for abilities included.</summary>
+        /// <summary>With every stage chosen by the caller, for tests.</summary>
         public Simulation(WorldState world, ICommandIntake intake, IMovementStage movement, ICombatStage combat,
             ICastingStage casting, IProjectileStage projectiles)
         {

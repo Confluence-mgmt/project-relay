@@ -24,7 +24,7 @@ namespace Relay.Sim
         /// <summary>The hero has nothing on this button.</summary>
         NoAbility = 1,
 
-        /// <summary>No charge left, or too soon after the last one.</summary>
+        /// <summary>No charge left, too soon after the last one, or not unlocked yet. The ability's state says from when on.</summary>
         NotReady = 2,
 
         /// <summary>Another cast locks the hero, a basic is winding up, or this tick already had a cast.</summary>

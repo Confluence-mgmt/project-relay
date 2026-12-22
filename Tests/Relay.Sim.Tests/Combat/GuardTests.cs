@@ -142,6 +142,20 @@ namespace Relay.Sim.Tests.Combat
         }
 
         [Fact]
+        public void The_dead_block_nothing()
+        {
+            var duel = new Duel();
+            duel.Hero.Hp = 10;
+            duel.GuardAt(100, duel.Hero, East);
+            duel.HitAt(100, duel.Hit(80, castId: 50, toSource: new Vec2(-1000, 0)));
+            duel.HitAt(100, duel.Hit(300, castId: 51));
+            duel.Until(101);
+            var only = Assert.Single(duel.Events);
+            Assert.Equal((SimEventKind.Damage, 50, 10, SimEventFlags.Lethal), (only.Kind, only.CastId, only.Amount, only.Flags));
+            Assert.Null(duel.Hero.DamageBuff);
+        }
+
+        [Fact]
         public void A_block_stops_everything_that_comes_with_the_hit()
         {
             var duel = new Duel();

@@ -26,6 +26,14 @@ namespace Relay.Sim.Tests.Combat
             Assert.Equal(4400, HeroEffects.WalkingSpeed(duel.Until(130).Hero));
             Assert.Equal(5500, HeroEffects.WalkingSpeed(duel.Until(131).Hero));
 
+            // The other way round: a weaker slow that comes later changes nothing until the stronger one ends.
+            duel.HitAt(131, duel.Hit(1, castId: 52, status: Slow(3_000, 4)));
+            duel.HitAt(132, duel.Hit(1, castId: 53, status: Slow(2_000, 6)));
+            Assert.Equal(3850, HeroEffects.WalkingSpeed(duel.Until(133).Hero));
+            Assert.Equal(2, duel.Hero.Statuses.Length);
+            Assert.Equal(4400, HeroEffects.WalkingSpeed(duel.Until(136).Hero));
+            Assert.Equal(5500, HeroEffects.WalkingSpeed(duel.Until(139).Hero));
+
             // Never below half, but a root or a stun is no speed at all. All three end on the same tick.
             duel.HitAt(140, duel.Hit(1, castId: 60, status: Slow(9_000, 20)));
             Assert.Equal(2750, HeroEffects.WalkingSpeed(duel.Until(141).Hero));

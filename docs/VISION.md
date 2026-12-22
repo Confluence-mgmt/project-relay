@@ -12,7 +12,8 @@ League of Legends and Dota spent millions on how a match should feel. League's b
 fair. So gold, respawns, jungle timers, the boss in the middle and what it gives must start from how those developers think:
 what each rule does to the pace, to comebacks, to risk. Then we change what gives us something new and cool.
 
-- Ticket: **T-061**, now, because gold, death and camps are being merged today.
+- Answered on 22 December by **T-061** in `docs/design/PACE.md`: 29 sources and hundreds of our own matches. Built by T-067 to
+  T-070, measured again by T-071. Ours: the camp that breaks under a perfect block, and the Forged Guard from the Smith.
 - Gate: no balance pass and no Smith in a real match before T-061 is answered.
 
 ## 2. Skill trees: every tree gives and takes

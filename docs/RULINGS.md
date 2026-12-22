@@ -56,7 +56,7 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R49 | 17, 18, 36 | Every character is judged inside the look of the map he will stand in, at game size and close up, never alone on a gray floor. He must match the richness of Z! MOBA. Stand-in bodies are never shown as progress on looks | Michael, 22 December |
 | R50 | 32 | Minions walk on their own road and in both bases, nowhere else. A push cannot move them out either | Default |
 | R51 | 32 | Hurting a hero calls his minions and gates for help even if that hit kills him. Those that died on that tick do not help | Default |
-| R52 | 32 | The two sides around a gate alternate minion by minion, and the next wave starts on the other side | Default |
+| R52 | 07, 32 | The front half of a wave takes the inner side of its gate, the back half the outer one, which is about 5 m longer. So melee minions stay in front. The odd one alternates from wave to wave. When a hero stands in the way on its side, a minion goes around the other one, unless both are blocked | Default |
 | R53 | 08, 10 | After a return, immunity ends after 2 s, or on the tick after he starts an attack or his middle is 3 m or more outside the fountain disc, whoever moved him. A guard or a dash is no attack | Default |
 | R54 | 08 | Who hurt a hero is forgotten when he dies, so an old fight never pays twice | Default |
 | R55 | 08, 10 | What is earned on the tick that ends the match still counts. After it nothing is paid | Default |
@@ -82,3 +82,10 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R75 | 14, 38 | A stronger next basic counts from the end of the dash. The attack must start in time, a cancelled one keeps it, and only a release uses it up | Default |
 | R76 | 14 | A first target who blocks a piercing shot still counts as the first | Default |
 | R77 | 38 | Speed bonuses come before slows, and half of the hero's own speed is always left | Default |
+| R78 | 08 | A missed last hit pays half (8, 10, 16) to the nearest living enemy hero of the minion within 10 m, once for each minion. Replaces "nothing" | `docs/design/PACE.md`, 22 December |
+| R79 | 08 | The price of a hero is 60 to 300 gold by the formula in PACE.md. It is shutdown, help for the team behind and protection of the weakest in one. Replaces 120 | `docs/design/PACE.md`, 22 December |
+| R80 | 07, 08 | A gate has 2,400 HP and pays 60 gold at each quarter lost, shared by those within 12 m, and 60 to each hero of the team when it falls | `docs/design/PACE.md`, 22 December |
+| R81 | 07, 08 | Death costs 8 s and 1 s more for each 45 s played, at most 25 s. Ranks cost 250, 350, 450, 550, 650, 750 gold and give 40 HP and 3% each | `docs/design/PACE.md`, 22 December |
+| R82 | 09 | Camps have 2,400, 2,700 and 3,000 HP and hit for 40, 60 and 50, bite and bolt get a tell of 15 ticks. Abilities hit them in full, only Braum's Q has 180%. R59 falls when T-068 merges | `docs/design/PACE.md`, 22 December |
+| R83 | 09, 10 | A perfect block breaks a camp: 60 ticks on its knees, double damage from everyone. Hits from beyond 7 m of its home do nothing, its 2 s of patience add up over the fight, and a tie keeps the target or takes the intruder | `docs/design/PACE.md`, 22 December |
+| R84 | 10 | The Smith strikes at +4, +12, +20, +28 and +36 s, stays 44 s, and sends 1, 2, 3, then 4 rams by visit. The claiming team carries the Forged Guard for 60 s or until death | `docs/design/PACE.md`, 22 December |

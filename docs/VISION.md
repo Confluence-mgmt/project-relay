@@ -33,6 +33,7 @@ Before the roster grows, an agent plays every ability against every other one: J
 Q, and so on, every pair, both ways, at every moment that matters. We learn where it breaks, where it feels janky, where it
 could be better and what the animation has to show.
 
+- First result, 22 December: 165,785 short matches of Jinwoo and Braum, 66 pairs, ten findings, six rules changed (T-065).
 - Ticket: **T-063**. It starts with Jinwoo against Braum as soon as both exist, and runs again for every new hero and tree.
 - Gate: a hero is not finished before his row in the table is clean or each oddity is accepted in writing.
 

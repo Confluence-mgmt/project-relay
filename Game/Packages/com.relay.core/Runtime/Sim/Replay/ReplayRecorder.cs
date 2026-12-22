@@ -3,6 +3,30 @@ using System.Collections.Generic;
 
 namespace Relay.Sim
 {
+    /// <summary>What came of playing a crashed match again on the normal rules, the tick that crashed included.</summary>
+    public enum CrashPlayback
+    {
+        /// <summary><see cref="ReplayRecorder.ToReplay"/> was not called yet, or the recording was full before the crash.</summary>
+        NotChecked = 0,
+
+        /// <summary>
+        /// The same kind of exception, and the same half-changed world. The replay is the match as it was, up to the crash.
+        /// </summary>
+        Same = 1,
+
+        /// <summary>
+        /// It crashed again, but with another exception or world. The live match went apart from the replay, perhaps after
+        /// its last checkpoint, where <see cref="ReplayVerifier.Verify"/> cannot see it, or the tick broke at another point.
+        /// </summary>
+        Different = 2,
+
+        /// <summary>The tick worked the second time. The cause is outside the replay, and there is nothing to compare.</summary>
+        NoCrash = 3,
+
+        /// <summary>Playing already stopped on an earlier tick, so the match did not follow these rules.</summary>
+        NotPlayable = 4,
+    }
+
     /// <summary>The tick on which the rules crashed, see <see cref="ReplayRecorder.Fault"/>.</summary>
     public sealed class RecorderFault
     {
@@ -24,6 +48,12 @@ namespace Relay.Sim
 
         /// <summary>What the rules threw.</summary>
         public Exception Exception { get; }
+
+        /// <summary>
+        /// Whether the crash happens again from the replay. Set by the first <see cref="ReplayRecorder.ToReplay"/> after the
+        /// crash. It is not saved in the file, so log it.
+        /// </summary>
+        public CrashPlayback Playback { get; internal set; }
     }
 
     /// <summary>
@@ -105,10 +135,15 @@ namespace Relay.Sim
         /// <summary>
         /// The match so far. Recording can go on after it, unless there is a <see cref="Fault"/>. Then this is the match up to
         /// the last whole tick, and the first call takes longer, because it plays the match again.
+        /// <para>
+        /// After a crash the last checksum is worked out from that second playing, not from the match itself, unless the crash
+        /// was on a checkpoint (a multiple of 30) or the recording was full. So a verdict of Match says nothing about the live
+        /// match after the last multiple of 30. <see cref="RecorderFault.Playback"/> does.
+        /// </para>
         /// </summary>
         public MatchReplay ToReplay()
         {
-            if (Fault != null && !IsFull) return _untilFault ??= UntilFault();
+            if (Fault != null && !IsFull) return _untilFault ??= UntilFault(Fault);
             var checksums = new List<ulong>(_checksums);
             if (!IsFull && !IsCheckpoint) checksums.Add(ReplayVerifier.Checksum(_simulation.World));
             return Replay(_tick, _commands, checksums);
@@ -128,28 +163,43 @@ namespace Relay.Sim
         }
 
         // The state after the last whole tick is gone, and keeping a copy or checksum of every tick would make each tick
-        // at least half as slow again (measured). So its checksum comes from playing the match again. If that goes another
-        // way than the match did, the checksums recorded on the way still show it.
-        private MatchReplay UntilFault()
+        // at least half as slow again (measured). So between checkpoints its checksum comes from playing the match again.
+        // That checksum proves nothing about the live match: what went another way after the last checkpoint shows only
+        // when the crash is played too.
+        private MatchReplay UntilFault(RecorderFault fault)
         {
             var checksums = new List<ulong>(_checksums);
-            if (!IsCheckpoint)
+            if (!IsCheckpoint) checksums.Add(0); // not known yet, and the player does not look at it
+            var player = new ReplayPlayer(Replay(_tick, _commands, checksums));
+            try
             {
-                checksums.Add(0); // not known yet, and the player does not look at it
-                var player = new ReplayPlayer(Replay(_tick, _commands, checksums));
-                try
-                {
-                    while (!player.IsAtEnd) player.Step();
-                    checksums[checksums.Count - 1] = ReplayVerifier.Checksum(player.World);
-                }
-                catch (Exception)
-                {
-                    // It cannot be played that far, so the match did not follow these rules. What is certain ends at the last checkpoint.
-                    int end = _tick - _tick % MatchReplay.TicksPerCheckpoint;
-                    return Replay(end, _commands.FindAll(c => c.ReadTick < end), _checksums);
-                }
+                while (!player.IsAtEnd) player.Step();
             }
+            catch (Exception)
+            {
+                // It cannot be played that far, so the match did not follow these rules. What is certain ends at the last checkpoint.
+                fault.Playback = CrashPlayback.NotPlayable;
+                int end = _tick - _tick % MatchReplay.TicksPerCheckpoint;
+                return Replay(end, _commands.FindAll(c => c.ReadTick < end), _checksums);
+            }
+            if (!IsCheckpoint) checksums[checksums.Count - 1] = ReplayVerifier.Checksum(player.World);
+            fault.Playback = PlayCrash(player.World, fault);
             return Replay(_tick, _commands, checksums);
+        }
+
+        private CrashPlayback PlayCrash(WorldState world, RecorderFault fault)
+        {
+            try
+            {
+                new Simulation(world).Step(fault.Commands);
+                return CrashPlayback.NoCrash;
+            }
+            catch (Exception e)
+            {
+                bool same = e.GetType() == fault.Exception.GetType()
+                    && ReplayVerifier.Checksum(world) == ReplayVerifier.Checksum(_simulation.World);
+                return same ? CrashPlayback.Same : CrashPlayback.Different;
+            }
         }
 
         private MatchReplay Replay(int finalTick, List<ReplayCommand> commands, List<ulong> checksums) =>

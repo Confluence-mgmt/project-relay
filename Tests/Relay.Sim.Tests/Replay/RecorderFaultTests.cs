@@ -156,6 +156,75 @@ namespace Relay.Sim.Tests.Replay
         }
 
         [Fact]
+        public void A_fault_on_the_tick_that_fills_the_recording_counts_too()
+        {
+            var recorder = new ReplayRecorder(CrashesOn(60), TestReplays.Rules, maxTicks: 60);
+            var failed = RunToCrash(recorder);
+
+            Assert.True(recorder.IsFull);
+            Assert.Equal(60, recorder.Fault!.Tick);
+            Assert.Equal(failed, recorder.Fault.Commands);
+            Assert.Throws<InvalidOperationException>(() => recorder.Step(TestReplays.Nothing));
+            Assert.Equal(60, recorder.ToReplay().FinalTick);
+            Verifies(recorder.ToReplay());
+            Assert.Equal(CrashPlayback.NotChecked, recorder.Fault.Playback);
+        }
+
+        /// <summary>
+        /// A crash of the real rules, nothing planted: an attack that takes so long that working out its end overflows.
+        /// On ticks 0 and 1 it still fits.
+        /// </summary>
+        /// <param name="outside">Changes the match behind the back of the rules.</param>
+        private static ReplayRecorder RealCrash(int crashTick, Action<WorldState>? outside = null)
+        {
+            var heroes = Enumerable.Repeat(new HeroDef(4_000, 5_500, 500, new BasicAttackDef(100, 200_000, int.MaxValue, int.MaxValue - 1, 0)), 6).ToArray();
+            var recorder = new ReplayRecorder(Match((w, _) => outside?.Invoke(w), new WorldState(1, heroes)), TestReplays.Rules);
+            for (int tick = 0; tick < crashTick; tick++) recorder.Step(TestReplays.Nothing);
+            Assert.Throws<OverflowException>(() => recorder.Step(new[]
+            {
+                new StampedCommand(crashTick, new Command(0, 1, 0, Verb.AttackTarget, 4, 0, 0)),
+            }));
+            return recorder;
+        }
+
+        [Theory]
+        [InlineData(2)]
+        [InlineData(30)] // on a checkpoint
+        [InlineData(40)]
+        public void A_crash_of_the_rules_plays_back_the_same(int crashTick)
+        {
+            var recorder = RealCrash(crashTick);
+            Assert.Equal(CrashPlayback.NotChecked, recorder.Fault!.Playback); // costs a whole match, so only on request
+
+            var replay = recorder.ToReplay();
+            Assert.Equal(crashTick, replay.FinalTick);
+            Verifies(replay);
+            Assert.Equal(CrashPlayback.Same, recorder.Fault.Playback);
+            Assert.Same(replay, recorder.ToReplay()); // worked out once
+        }
+
+        [Fact]
+        public void A_change_after_the_last_checkpoint_shows_only_in_the_playback_of_the_crash()
+        {
+            // The limit of the file: its last checksum was worked out by playing it, so it cannot show what changed after tick 30.
+            var recorder = RealCrash(40, w => { if (w.Tick == 32) w.Heroes[4].Hp--; });
+            var replay = recorder.ToReplay();
+            Assert.Equal(40, replay.FinalTick);
+            Verifies(replay);
+
+            Assert.Equal(CrashPlayback.Different, recorder.Fault!.Playback);
+        }
+
+        [Fact]
+        public void A_crash_that_does_not_happen_again_is_reported_as_such()
+        {
+            var recorder = new ReplayRecorder(CrashesOn(40), TestReplays.Rules);
+            RunToCrash(recorder);
+            Verifies(recorder.ToReplay());
+            Assert.Equal(CrashPlayback.NoCrash, recorder.Fault!.Playback);
+        }
+
+        [Fact]
         public void A_call_without_a_list_is_no_fault()
         {
             var recorder = new ReplayRecorder(TestReplays.Match(), TestReplays.Rules);
@@ -188,7 +257,8 @@ namespace Relay.Sim.Tests.Replay
         [Fact]
         public void A_match_that_cannot_be_played_back_ends_at_a_checkpoint()
         {
-            // The normal rules overflow on tick 32 with these heroes. The recorded match used other rules, and got to tick 40.
+            // The normal rules overflow with these heroes on the very first tick. The recorded match used other rules, and got to
+            // tick 40. The command on tick 32 is there to see that it goes, because it comes after the last checkpoint.
             var heroes = Enumerable.Repeat(new HeroDef(1, int.MaxValue, int.MaxValue, new BasicAttackDef(1, 1, 1, 0, 0)), 6).ToArray();
             var recorder = new ReplayRecorder(new Simulation(new WorldState(1, heroes), new CommandIntake(), new NobodyMoves(),
                 new CrashingCombat((w, _) => { if (w.Tick == 40) throw new OverflowException("planted"); })), TestReplays.Rules);
@@ -202,6 +272,7 @@ namespace Relay.Sim.Tests.Replay
             var replay = recorder.ToReplay();
             Assert.Equal(30, replay.FinalTick);
             Assert.Empty(replay.Commands);
+            Assert.Equal(CrashPlayback.NotPlayable, recorder.Fault!.Playback);
         }
 
         private static ulong ChecksumOf(WorldState world)

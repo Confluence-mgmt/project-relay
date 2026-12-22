@@ -10,3 +10,4 @@ You build one ticket. Read AGENTS.md, your ticket file in docs/tickets/, docs/MU
 - Do not open or merge a pull request, and do not review your own work.
 - Look things up when you need a fact: the web, the spec, the documentation. Do not guess. Say where it came from.
 - Never delete, skip or weaken a test. Two failed tries at the same problem means stop and report.
+- Put every test run, build and render behind `/home/claude/project-relay/scripts/turn.sh`. The machine has two cores and is shared.

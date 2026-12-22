@@ -1,0 +1,144 @@
+using System;
+using System.Collections.Generic;
+
+namespace Relay.Sim
+{
+    /// <summary>
+    /// One thought of one bot: what its team sees, itself, and what it has noticed by now. The questions that several modes ask are here.
+    /// </summary>
+    public sealed class BotScene
+    {
+        /// <summary>Everyone this near to a fight is counted in.</summary>
+        public const int FightMm = 9_000;
+
+        private const int FightTicks = 5 * Simulation.TicksPerSecond;
+
+        private readonly List<SeenHero> _noticed = new List<SeenHero>();
+
+        internal BotScene(TeamView view, SeenHero me, BotRole role, BotSkill skill, BotMemory memory)
+        {
+            View = view;
+            Me = me;
+            Own = view.Own[me.Index];
+            Role = role;
+            Skill = skill;
+            Memory = memory;
+            foreach (var foe in view.Foes)
+                if (memory.HasNoticed(foe.Index, view.Tick, skill.ReactionTicks)) _noticed.Add(foe);
+        }
+
+        public TeamView View { get; }
+        public int Tick => View.Tick;
+        public BotGround Ground => View.Ground;
+        public SeenHero Me { get; }
+        public OwnHero Own { get; }
+        public BotRole Role { get; }
+        public BotSkill Skill { get; }
+        public BotMemory Memory { get; }
+
+        /// <summary>The foes it has had time to react to.</summary>
+        public IReadOnlyList<SeenHero> Foes => _noticed;
+
+        public int HpPercent => (int)(Me.Hp * 100L / Me.MaxHp);
+        public bool IsRanged => Me.Def.Basic.RangeMm > 4_000;
+
+        /// <summary>Its own road. A jungle bot has none.</summary>
+        public SmithLane? OwnLane => Role == BotRole.UpperLane ? SmithLane.Upper : Role == BotRole.LowerLane ? SmithLane.Lower : (SmithLane?)null;
+
+        public int DistanceTo(Vec2 place) => (int)(place - Me.Place).Length;
+
+        /// <summary>About how long the walk there takes. Ways through the forest are longer than straight ones.</summary>
+        public int WalkTicks(Vec2 place) => (int)(DistanceTo(place) * 120L / 100 * Simulation.TicksPerSecond / Me.Def.SpeedMmPerSec);
+
+        public SeenHero? NearestFoe(int withinMm)
+        {
+            SeenHero? best = null;
+            long nearest = (long)withinMm * withinMm + 1;
+            foreach (var foe in _noticed)
+            {
+                long distance = (foe.Place - Me.Place).LengthSquared;
+                if (distance >= nearest) continue;
+                best = foe;
+                nearest = distance;
+            }
+            return best;
+        }
+
+        /// <summary>The structure of the other team that would shoot at a hero who stands here. An own minion in its reach takes the shots.</summary>
+        public SeenStructure? DangerAt(Vec2 place, bool minionsHelp = true, int moreMm = 0)
+        {
+            foreach (var structure in View.Structures)
+            {
+                if (structure.IsOwn || !Ranges.InRange(structure.Place, place, structure.ReachMm + moreMm)) continue;
+                if (!minionsHelp || CountMinions(true, structure.Place, structure.ReachMm) == 0) return structure;
+            }
+            return null;
+        }
+
+        public int CountMinions(bool own, Vec2 place, int rangeMm)
+        {
+            int count = 0;
+            foreach (var minion in View.Minions)
+                if (minion.IsOwn == own && Ranges.InRange(place, minion.Place, rangeMm)) count++;
+            return count;
+        }
+
+        /// <summary>
+        /// How a fight here would go, in percent: 100 is even, 200 is twice as good for us. Each side's damage of the next seconds against
+        /// the HP of the other one, with what the bot remembers of cooldowns. Minions and gates count where they reach.
+        /// </summary>
+        public int Odds(Vec2 place)
+        {
+            long ourDamage = 0, ourHp = 0, theirDamage = 0, theirHp = 0;
+            foreach (var friend in View.Friends)
+            {
+                if (friend.Id != Me.Id && !Ranges.InRange(place, friend.Place, FightMm)) continue;
+                var own = View.Own[friend.Index];
+                ourHp += friend.Hp;
+                ourDamage += BotKit.DamageIn(friend, FightTicks, slot => IsReady(friend, own, slot));
+            }
+            for (int foe = 0; foe < WorldState.SeatCount / 2; foe++)
+            {
+                if (FindNoticed(foe) is SeenHero seen)
+                {
+                    if (!Ranges.InRange(place, seen.Place, FightMm)) continue;
+                    theirHp += seen.Hp;
+                    theirDamage += BotKit.DamageIn(seen, FightTicks, slot => Memory.IsReady(foe, slot, seen.Def.Ability(slot)!, Tick));
+                }
+            }
+            if (theirHp == 0) return 1_000;
+            foreach (var minion in View.Minions)
+            {
+                if (!Ranges.InRange(place, minion.Place, LaneNumbers.HelpMm)) continue;
+                var numbers = LaneNumbers.Of(minion.Kind);
+                int damage = numbers.Damage * FightTicks / numbers.PeriodTicks / 2; // not all of them turn round
+                if (minion.IsOwn) ourDamage += damage;
+                else theirDamage += damage;
+            }
+            foreach (var structure in View.Structures)
+            {
+                if (!Ranges.InRange(place, structure.Place, structure.ReachMm)) continue;
+                int damage = LaneNumbers.Of(structure.Kind).Damage * FightTicks / Simulation.TicksPerSecond;
+                if (structure.IsOwn) ourDamage += damage;
+                else theirDamage += damage;
+            }
+            long odds = 100 * ourDamage * ourHp / Math.Max(1, theirDamage * theirHp);
+            return (int)Math.Min(1_000, odds * (100 + Memory.MisjudgePercent) / 100);
+        }
+
+        public bool CanPress(AbilitySlot slot) => IsReady(Me, Own, slot);
+
+        internal SeenHero? FindNoticed(int foe)
+        {
+            foreach (var seen in _noticed)
+                if (seen.Index == foe) return seen;
+            return null;
+        }
+
+        private bool IsReady(SeenHero hero, OwnHero own, AbilitySlot slot)
+        {
+            var state = own.Ability(slot);
+            return hero.Def.Ability(slot) != null && state.Charges > 0 && Tick >= state.NextCastTick;
+        }
+    }
+}

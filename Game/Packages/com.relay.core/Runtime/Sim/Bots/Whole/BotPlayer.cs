@@ -1,0 +1,116 @@
+using System;
+using System.Collections.Generic;
+
+namespace Relay.Sim
+{
+    /// <summary>
+    /// One bot that plays a whole match. It is given what its team sees and answers with one order at most, like a player with a mouse.
+    /// It does not know the match, so it can sit in the server or behind a network connection.
+    /// <para>What it does, in this order: answer a blow it has noticed, then let its modes bid (<see cref="IBotMode"/>) and do what the
+    /// highest one says.</para>
+    /// </summary>
+    public sealed class BotPlayer
+    {
+        private const int SameGoalMm = 700, ThereMm = 400;
+
+        private readonly BotRole _role;
+        private readonly IReadOnlyList<IBotMode> _modes;
+        private readonly BotReflex _reflex = new BotReflex();
+        private int _lastOrderTick = int.MinValue / 2;
+        private int _lastPrey;
+
+        /// <param name="player">Who it is, whatever the seat: its random numbers follow this name and the seed.</param>
+        /// <param name="modes">Null for the usual ones.</param>
+        public BotPlayer(int seat, BotRole role, BotSkill skill, ulong seed, string player, IReadOnlyList<IBotMode>? modes = null)
+        {
+            if (seat < 0 || seat >= WorldState.SeatCount) throw new ArgumentOutOfRangeException(nameof(seat));
+            if (role < BotRole.UpperLane || role > BotRole.Jungle) throw new ArgumentOutOfRangeException(nameof(role));
+            Seat = seat;
+            _role = role;
+            Skill = skill ?? throw new ArgumentNullException(nameof(skill));
+            Memory = new BotMemory(new RandomStream(seed, "bot-" + player));
+            _modes = modes ?? UsualModes();
+        }
+
+        public int Seat { get; }
+        public BotSkill Skill { get; }
+        public BotMemory Memory { get; }
+
+        /// <summary>The mode that decided last, for tools. Null when it answered a blow or is dead.</summary>
+        public IBotMode? Mode { get; private set; }
+
+        public static IReadOnlyList<IBotMode> UsualModes() => new IBotMode[]
+        {
+            new RetreatMode(), new RingMode(), new FightMode(), new DefendMode(), new HelpMode(), new JungleMode(), new GroupMode(), new LaneMode(),
+        };
+
+        /// <summary>It looks at the match on this tick. On others it only finishes what it has already decided.</summary>
+        public bool Looks(int tick) => tick % Skill.ThinkTicks == 0;
+
+        /// <summary>Call it once per tick. Null for no order.</summary>
+        /// <param name="view">Only read when <see cref="Looks"/>.</param>
+        public BotWish? Think(int tick, TeamView? view)
+        {
+            BotWish? wish = _reflex.Due(tick);
+            if (!wish.HasValue && Looks(tick)) wish = Decide(view ?? throw new ArgumentNullException(nameof(view)));
+            if (!wish.HasValue || tick - _lastOrderTick < Skill.CommandGapTicks) return null;
+            _lastOrderTick = tick;
+            return wish;
+        }
+
+        private BotWish? Decide(TeamView view)
+        {
+            Memory.See(view, Skill);
+            Mode = null;
+            var own = view.Own[Seat % view.Own.Count];
+            if (!own.IsAlive)
+            {
+                Memory.IsGoingHome = false;
+                Memory.CampId = EntityIds.None;
+                _reflex.Forget();
+                return null;
+            }
+            SeenHero me = default;
+            foreach (var friend in view.Friends)
+                if (friend.Id == Seat + EntityIds.FirstHero) me = friend;
+            var scene = new BotScene(view, me, _role, Skill, Memory);
+
+            if (_reflex.Answer(scene) is BotWish step) return step;
+            // Hands off, or the answer would come too late.
+            if (_reflex.IsWaiting(view.Tick + Skill.CommandGapTicks)) return null;
+
+            int most = 0;
+            foreach (var mode in _modes)
+            {
+                int desire = mode.Desire(scene);
+                if (desire <= most) continue;
+                most = desire;
+                Mode = mode;
+            }
+            if (Mode == null) return null;
+            var wish = Mode.Act(scene);
+            if (wish.Kind == BotWishKind.Attack && wish.TargetId != _lastPrey)
+            {
+                _lastPrey = wish.TargetId;
+                Memory.LastHitErrorHp = Memory.Error(Skill.LastHitErrorHp);
+            }
+            // A blow that has begun is only given up to get away.
+            if (own.IsWindingUp && wish.Kind != BotWishKind.Cast && most < Wants.Careful) return null;
+            return IsNews(own, me, wish) ? wish : (BotWish?)null;
+        }
+
+        /// <summary>False when the hero is doing exactly that already.</summary>
+        private static bool IsNews(OwnHero own, SeenHero me, BotWish wish)
+        {
+            switch (wish.Kind)
+            {
+                case BotWishKind.Stand: return false;
+                case BotWishKind.Attack: return own.Order != OrderKind.Attack || own.OrderTargetId != wish.TargetId;
+                case BotWishKind.Walk:
+                    if (own.Order == OrderKind.Move && own.Goal is Vec2 goal) return !Ranges.InRange(goal, wish.Place, SameGoalMm);
+                    return own.Order == OrderKind.Attack || !Ranges.InRange(me.Place, wish.Place, ThereMm);
+                default: return true;
+            }
+        }
+    }
+}

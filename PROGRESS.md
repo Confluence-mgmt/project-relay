@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-22T21:22Z | run-20261222T1508-chat | building T-049 fixes T-058 T-059 T-061 T-064 T-065; reviewing T-051 T-060 T-063
+Heartbeat: 2026-12-22T21:25Z | run-20261222T1508-chat | building T-049 fixes T-058 T-059 T-061 T-065 T-066; reviewing T-051 T-060 T-063 T-064
 
 # Progress
 
@@ -8,7 +8,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-049 (small fixes), T-059 (a whole match over the network), T-058 (character factory, R49), T-061 (pace learned from the best), T-064 (Kite the archer), T-065 (what the first matrix found). In review: T-051, T-060, T-063
+- Look A chosen (R40), only the map is bought (R48). In flight: T-049 (small fixes), T-059 (a whole match over the network), T-058 (character factory, R49), T-061 (pace learned from the best), T-065 (what the first matrix found), T-066 (bots play a whole match). In review: T-051, T-060, T-063, T-064
 - Unity on the PC passed T-049 with T-030: 80 of 80 tests, both builds. Michael can play it: `artifacts\duel-against-bot.cmd`
 - Next up: T-062 after T-061. T-016 closes Phase 1 when T-030 and T-049 are merged
 - Michael's design direction is in `docs/VISION.md`, with a ticket for each point: T-061, T-062, T-063

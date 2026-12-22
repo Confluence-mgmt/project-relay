@@ -76,6 +76,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-056 | No attack orders on what you cannot see | parallel | cloud | T-050 | merged |
 | T-059 | A whole match over the network | serial | cloud | T-051, T-052, T-053, T-054, T-056, T-030 | in flight |
 | T-061 | Pace learned from the best | parallel | cloud | none | in flight |
+| T-066 | Bots play a whole match to a winner | parallel | cloud | T-051 | in flight |
 
 ## Phase 4
 
@@ -85,5 +86,5 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-060 | Braum sweeps, braces and charges | parallel | cloud | T-050, T-055 | review |
 | T-062 | Trees that give and take | parallel | cloud | T-061 | todo |
 | T-063 | Every ability against every ability | parallel | cloud | T-060 | review |
-| T-064 | Kite the archer | parallel | cloud | T-056, T-060, T-065 | in flight |
+| T-064 | Kite the archer | parallel | cloud | T-056, T-060, T-065 | review |
 | T-065 | What the first matrix found | serial | cloud | T-060, T-063 | in flight |

@@ -39,6 +39,12 @@ namespace Relay.Sim
         /// <summary>What a kill gives back, in percent of the killer's maximum HP.</summary>
         public const int KillHealPercent = 12;
 
+        /// <summary>
+        /// The section gives none. At this width a hero who keeps moving 2 m away from it is missed, and one who sees the bolt leave has time to
+        /// step aside from about 5 m on.
+        /// </summary>
+        public const int BoltWidthMm = 200;
+
         private static readonly CampNumbers Fang = new CampNumbers(1_800, 16, 60, 1_800, 0, 0);
         private static readonly CampNumbers Shell = new CampNumbers(2_000, 24, 90, 3_000, 21, 0);
         private static readonly CampNumbers Ember = new CampNumbers(2_200, 20, 75, 6_000, 0, 12_000);
@@ -80,11 +86,13 @@ namespace Relay.Sim
         }
 
         /// <summary>The HP of the hero who killed a camp, after the reward. A hero who is dead by then stays dead.</summary>
-        public static int HpAfterKill(int hp, int maxHp)
+        /// <param name="isShared">Heroes of both teams killed it at the same moment, so each gets half (ruling R41).</param>
+        public static int HpAfterKill(int hp, int maxHp, bool isShared = false)
         {
             if (maxHp <= 0) throw new ArgumentOutOfRangeException(nameof(maxHp));
             if (hp < 0 || hp > maxHp) throw new ArgumentOutOfRangeException(nameof(hp));
-            return hp == 0 ? 0 : (int)Math.Min(maxHp, hp + (long)maxHp * KillHealPercent / 100);
+            int percent = isShared ? KillHealPercent / 2 : KillHealPercent;
+            return hp == 0 ? 0 : (int)Math.Min(maxHp, hp + (long)maxHp * percent / 100);
         }
     }
 }

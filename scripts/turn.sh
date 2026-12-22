@@ -1,11 +1,20 @@
 #!/usr/bin/env bash
-# Runs one heavy command at a time on this small machine. Everyone else waits in line.
-#   scripts/turn.sh dotnet test Tests/Relay.Sim.Tests --filter ...
-# 22 December: five reviewers testing at once pushed the load to 55 on 2 cores, and nobody finished for 45 minutes.
+# Runs at most two heavy commands at a time on this small machine. Everyone else waits in line.
+#   scripts/turn.sh dotnet test Tests/Relay.Sim.Tests --filter ...     a normal run
+#   scripts/turn.sh --long python3 batch.py                            more than two minutes: only ever one of these
+# 22 December: five reviewers testing at once pushed the load to 55 on 2 cores, and nobody finished for 45 minutes. With one
+# lane, half the machine stood idle while eleven waited. So there are two lanes, and long batches keep to one of them.
 set -euo pipefail
+long=0; [ "${1:-}" = --long ] && { long=1; shift; }
 [ $# -gt 0 ] || { echo "turn: which command?"; exit 2; }
-exec 9>/tmp/relay-turn.lock
-flock -w 1800 9 || { echo "turn: waited 30 minutes, gave up"; exit 75; }
-# The command must not inherit the lock: the .NET compiler server lives on after it.
-code=0; "$@" 9>&- || code=$?
+exec 8>/tmp/relay-turn-2.lock 9>/tmp/relay-turn.lock
+got=0
+for _ in $(seq 1 1800); do
+  if flock -n 9; then got=9; break; fi
+  if [ $long = 0 ] && flock -n 8; then got=8; break; fi
+  sleep 1
+done
+[ $got != 0 ] || { echo "turn: waited 30 minutes, gave up"; exit 75; }
+# The command must not inherit the locks: the .NET compiler server lives on after it.
+code=0; "$@" 8>&- 9>&- || code=$?
 exit $code

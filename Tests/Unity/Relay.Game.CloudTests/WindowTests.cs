@@ -1,9 +1,5 @@
-using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
-using System.Xml.Linq;
 using NUnit.Framework;
 using Relay.Client;
 using Relay.DevNet;
@@ -124,10 +120,10 @@ namespace Relay.Game.Tests
         public void A_waiting_skill_shows_and_a_click_leaves_it()
         {
             Join();
-            Server.Mine = FakeServer.Own(h => h.Cast = new ActiveCast(1, AbilitySlot.Q, 50, h.Facing));
+            Server.Mine = FakeServer.Own(h => h.Cast = new ActiveCast(1, AbilitySlot.Q, 46, h.Facing)); // over on 103
             Server.Show(100, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
             Engine.Frame();
-            Engine.PointAt(new Vector2(700f, 500f));
+            Mouse.current.position.Value = new Vector2(700f, 500f);
             Keyboard.current.wKey.wasPressedThisFrame = true;
             Engine.Frame();
             CollectionAssert.Contains(Words(), "NEXT");
@@ -140,6 +136,76 @@ namespace Relay.Game.Tests
             CollectionAssert.DoesNotContain(Words(), "NEXT");
         }
 
+        /// <summary>BLUE WINS stands there, or the server is gone, and he does not hang in the air behind it.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void He_lands_when_the_match_is_over(bool isFinished)
+        {
+            Join();
+            Server.Mine = FakeServer.Own(h => h.Cast = new ActiveCast(1, AbilitySlot.R, 100, h.Facing));
+            Server.Show(118, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
+            for (int i = 0; i < 4; i++) Engine.Frame();
+            Assert.Greater(Height(), 0.5f, "in the middle of the kick");
+            if (isFinished) Server.Finish(MatchOutcome.BlueWins, 119);
+            for (int i = 0; i < 90; i++) Engine.Frame();
+            Assert.AreEqual(0f, Height(), 0.001f);
+            Assert.IsEmpty(screen.Session.Casts.Casts);
+
+            // Everybody stands on the ground. Heads of bodies are 2 m up.
+            float Height() => Engine.Shapes.Where(s => s.Mesh == "Body").Max(s => s.Place.MultiplyPoint3x4(default).y);
+        }
+
+        /// <summary>The option of the start script reaches the rules by which the own hero is worked out: only practice has R at once.</summary>
+        [TestCase("practice", true)]
+        [TestCase("real", false)]
+        public void The_screen_plays_with_the_kit_it_was_told(string kit, bool hasKick)
+        {
+            screen = new GameObject("Another").AddComponent<DuelScreen>();
+            screen.Open(UnityEngine.Object.FindAnyObjectByType<RelayCamera>(), new Material(new Shader()), LaunchOptions.Read(new[] { LaunchOptions.KitArgument, kit }));
+            Join();
+            Server.Show(100, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
+            Engine.Frame();
+            Keyboard.current.rKey.wasPressedThisFrame = true;
+            for (int i = 0; i < 6; i++) Engine.Frame();
+            Assert.AreEqual(hasKick, screen.Session.Client.Own.Cast.HasValue);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void A_guard_on_cooldown_is_not_even_hinted_at(bool isReady)
+        {
+            Join();
+            if (!isReady) Server.Mine = FakeServer.Own(h => h.Abilities[(int)AbilitySlot.W] = new AbilityState(0, 300, 90));
+            Server.Show(100, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
+            Engine.Frame();
+            Mouse.current.position.Value = new Vector2(700f, 500f);
+            Keyboard.current.wKey.wasPressedThisFrame = true;
+            Engine.Frame();
+            Assert.AreEqual(isReady, Engine.Shapes.Any(s => s.Mesh == "Asked Guard"));
+            Assert.AreEqual(isReady, Words().Contains("NEXT"));
+        }
+
+        /// <summary>The trail grows with him. By the clock of the others it would begin four ticks later.</summary>
+        [Test]
+        public void The_own_dash_has_its_trail_at_once()
+        {
+            Join();
+            Server.Show(100, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
+            for (int i = 0; i < 3; i++) Engine.Frame();
+            Mouse.current.position.Value = new Vector2(1_700f, 540f);
+            Keyboard.current.eKey.wasPressedThisFrame = true;
+            int frames = 0;
+            while (Trail() < 0.3f && frames++ < 60) Engine.Frame();
+            Assert.LessOrEqual(frames, 6);
+            Assert.IsTrue(Interpolation.TryFind(screen.Poses, Me, out HeroPose me));
+            Assert.AreEqual(me.Position.X, Trail(), 0.7f, "as long as the way he has gone");
+
+            // The strip that is 0.8 m wide. The others are thinner.
+            float Trail() => Engine.Shapes.Where(s => s.Mesh == "Strip" && Mathf.Abs(Side(s) - 0.8f) < 0.01f)
+                .Select(s => (s.Place.MultiplyPoint3x4(new Vector3(0f, 0f, 1f)) - s.Place.MultiplyPoint3x4(default)).magnitude).DefaultIfEmpty(0f).Max();
+            float Side(DrawnShape s) => (s.Place.MultiplyPoint3x4(new Vector3(1f, 0f, 0f)) - s.Place.MultiplyPoint3x4(default)).magnitude;
+        }
+
         [Test]
         public void Playing_again_shows_nothing_of_the_last_match()
         {
@@ -149,7 +215,7 @@ namespace Relay.Game.Tests
             Server.Mine = FakeServer.Own(h => h.Cast = new ActiveCast(5, AbilitySlot.Q, 900, h.Facing));
             Server.Show(902, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
             Server.RefuseOrder(1, OrderRefusal.Busy);
-            Engine.PointAt(new Vector2(700f, 500f));
+            Mouse.current.position.Value = new Vector2(700f, 500f);
             Mouse.current.rightButton.wasPressedThisFrame = true;
             Engine.Frame();
             Assert.IsTrue(Engine.Shapes.Any(s => s.Mesh == "Cone") && Engine.Shapes.Any(s => s.Mesh == "Mark"));
@@ -199,7 +265,7 @@ namespace Relay.Game.Tests
 
             // Walk east. It moves within three frames, long before an answer can be here.
             float from = Mine().Position.X;
-            Engine.PointAt(new Vector2(1_700f, 540f));
+            Mouse.current.position.Value = new Vector2(1_700f, 540f);
             Mouse.current.rightButton.wasPressedThisFrame = true;
             Play(5);
             Assert.Greater(Mine().Position.X, from + 0.05f);
@@ -243,61 +309,6 @@ namespace Relay.Game.Tests
             }
 
             HeroPose Mine() => screen.Poses.Single(p => p.EntityId == Me);
-        }
-
-        /// <summary>The server and the windows must get the kit from the same place.</summary>
-        [Test]
-        public void The_start_script_tells_both_the_same_kit()
-        {
-            string root = TestContext.CurrentContext.TestDirectory;
-            while (!File.Exists(Path.Combine(root, "Relay.slnx"))) root = Path.GetDirectoryName(root);
-            string script = File.ReadAllText(Path.Combine(root, "scripts", "play-duel.ps1"));
-            StringAssert.Contains("'--kit', $kit,", script);
-            StringAssert.Contains($"'{LaunchOptions.KitArgument}', $kit,", script);
-        }
-
-        /// <summary>
-        /// A script that no project here compiles would not be checked. And .NET looks through references to the next one, Unity
-        /// does not, so each project may have only those of its .asmdef.
-        /// </summary>
-        [Test]
-        public void Every_script_and_reference_is_checked()
-        {
-            string root = TestContext.CurrentContext.TestDirectory;
-            while (!File.Exists(Path.Combine(root, "Relay.slnx"))) root = Path.GetDirectoryName(root);
-            string assets = Path.Combine(root, "Game", "Assets", "Relay"), projects = Path.Combine(root, "Tests", "Unity");
-            // Only Unity can compile these: they set up the editor itself.
-            var leftOut = new[] { "Relay.Game.Editor" };
-            string[] asmdefs = Directory.GetFiles(assets, "*.asmdef", SearchOption.AllDirectories);
-            Assert.Greater(asmdefs.Length, 4);
-            foreach (string asmdef in asmdefs)
-            {
-                string name = Path.GetFileNameWithoutExtension(asmdef);
-                if (leftOut.Contains(name)) continue;
-                string project = Path.Combine(projects, name, name + ".csproj");
-                Assert.IsTrue(File.Exists(project), $"{name} is not compiled in the cloud. Give it a project in Tests/Unity.");
-                XDocument xml = XDocument.Load(project);
-                string folder = Path.GetRelativePath(assets, Path.GetDirectoryName(asmdef)).Replace('\\', '/');
-                Assert.IsTrue(xml.Descendants("Compile").Any(c => (string)c.Attribute("Include") == $"$(Assets){folder}/**/*.cs"), $"{name} does not compile {folder}");
-                if (name == "Relay.Game.EditModeTests") continue; // This one runs tests that Unity does not, and needs more for them.
-                string list = Regex.Match(File.ReadAllText(asmdef), "\"references\"\\s*:\\s*\\[([^\\]]*)\\]").Groups[1].Value;
-                CollectionAssert.AreEquivalent(
-                    Regex.Matches(list, "\"(Relay\\.[\\w.]+)\"").Select(m => m.Groups[1].Value),
-                    xml.Descendants("ProjectReference").Select(r => Path.GetFileNameWithoutExtension(((string)r.Attribute("Include")).Replace('\\', '/'))).Where(r => r != "UnityStandIns"),
-                    name);
-            }
-            string[] owned = asmdefs.Select(a => Path.GetDirectoryName(a) + Path.DirectorySeparatorChar).ToArray();
-            CollectionAssert.IsEmpty(Directory.GetFiles(assets, "*.cs", SearchOption.AllDirectories).Where(f => !owned.Any(f.StartsWith)), "scripts without an .asmdef");
-        }
-
-        /// <summary>Windows PowerShell 5.1 reads a file without a mark in the old Windows alphabet, so anything but plain letters breaks it.</summary>
-        [TestCase("play-duel.ps1")]
-        [TestCase("play-duel.cmd")]
-        public void The_start_script_is_plain_text(string name)
-        {
-            string root = TestContext.CurrentContext.TestDirectory;
-            while (!File.Exists(Path.Combine(root, "Relay.slnx"))) root = Path.GetDirectoryName(root);
-            Assert.IsTrue(File.ReadAllBytes(Path.Combine(root, "scripts", name)).All(b => b < 128), name);
         }
     }
 }

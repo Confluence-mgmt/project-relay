@@ -47,10 +47,11 @@ namespace Relay.Game.Tests
             {
                 session.Update(now);
                 SnapshotMessage newest = session.Client.State.Newest;
-                session.Casts.FollowOwn(session.Client.HeroId, session.Client.Own);
+                session.Casts.FollowOwn(session.Client.HeroId, session.Client.Own, 0.01);
                 while (session.Client.State.TryTakeEvent(out var e)) session.Casts.Hear(e, newest);
                 if (newest != null) session.Clock.Advance(0.01, newest.Tick);
-                session.Casts.Update(newest, session.Clock.Now);
+                session.Picture.Follow(session.Clock.Now, 0.01);
+                session.Casts.Update(newest, session.Picture.Now);
                 DrawnHeroes.At(session.Client, session.Clock, poses);
                 if (now >= end) return;
             }
@@ -145,6 +146,104 @@ namespace Relay.Game.Tests
             Wait(0);
             Assert.AreEqual(shown.ReleaseTick, session.Casts.LastPunch(Me));
             Assert.AreEqual("-100", session.Casts.Notes.Single().Text);
+        }
+
+        /// <summary>Nine ticks apart at the closest, so the second is not taken for the first.</summary>
+        [Test]
+        public void Two_steps_are_two_casts()
+        {
+            Assert.IsTrue(session.Client.Cast(AbilitySlot.E, North));
+            Wait(100);
+            CastShow first = session.Casts.Casts.Single();
+            Wait(120);
+            Assert.IsTrue(session.Client.Cast(AbilitySlot.E, new Vec2(5_000, 0)));
+            Wait(150);
+            CastShow second = session.Casts.Casts.Last();
+            Assert.AreNotSame(first, second);
+            Assert.AreEqual(9, second.StartTick - first.StartTick);
+            Assert.AreEqual(1f, first.Facing.Y, 0.01f);
+            Assert.AreEqual(1f, second.Facing.X, 0.01f);
+        }
+
+        /// <summary>He has walked on since the server last said where he is, and the player points from where he sees him.</summary>
+        [Test]
+        public void A_cast_aims_from_where_he_is_drawn()
+        {
+            session.Client.Move(North);
+            Wait(400);
+            Vec2 drawn = session.Client.Own.Position;
+            Assert.Greater(drawn.Y, 1_000);
+            var marks = new List<OrderMark>();
+            DuelInput.Apply(session.Client, new DuelButtons { Q = true, Cursor = new MapPoint(3f, 0.5f) }, poses, marks);
+            Assert.IsTrue(marks.Single().IsTaken);
+            Wait(100);
+            CommandIntent order = Server.Orders.Single(o => o.Verb == Verb.CastQ);
+            Assert.AreEqual(new Vec2(3_000, 500) - drawn, new Vec2(order.AimXMm, order.AimYMm));
+        }
+
+        /// <summary>The match ends, or the server says nothing more, in the middle of a cast. The picture goes on to its end.</summary>
+        [TestCase(true, AbilitySlot.Q)]
+        [TestCase(false, AbilitySlot.Q)]
+        [TestCase(true, AbilitySlot.R)]
+        [TestCase(false, AbilitySlot.R)]
+        public void Nothing_freezes_in_mid_cast(bool isFinished, AbilitySlot slot)
+        {
+            Assert.IsTrue(session.Client.Cast(slot, North));
+            Wait(100);
+            int start = session.Casts.Casts.Single().StartTick;
+            // The other one is in the middle of the same, and swings at him too.
+            Server.Happen(start, 9, Foe, 0, SimEventKind.CastStarted, (int)slot);
+            Server.Happen(start, 10, 5, Me, SimEventKind.AttackStarted);
+            Server.Happen(start, 11, Foe, 0, SimEventKind.CastReleased, (int)AbilitySlot.R);
+            Server.Mine = FakeServer.Own(me => me.Cast = new ActiveCast(8, slot, start, Direction.From(North)));
+            Server.Show(start + 4, View());
+            Wait(50);
+            Assert.AreEqual(2, session.Casts.Casts.Count);
+            Assert.AreEqual(1, session.Casts.Windups.Count);
+            if (isFinished) Server.Finish(MatchOutcome.BlueWins, start + 5);
+            Wait(100);
+            Assert.AreEqual(2, session.Casts.Casts.Count, "It is not cut off.");
+            Wait(2_500);
+            Assert.AreEqual(0, session.Casts.Casts.Count + session.Casts.Windups.Count + session.Casts.Shots.Count + session.Casts.Notes.Count);
+            Wait(500);
+            Assert.AreEqual(0, session.Casts.Casts.Count + session.Casts.Windups.Count, "And it does not come back.");
+        }
+
+        [Test]
+        public void A_windup_does_not_freeze_either()
+        {
+            Assert.IsTrue(session.Client.Attack(Foe));
+            Wait(100);
+            Assert.AreEqual(1, session.Casts.Windups.Count);
+            Server.Mine = FakeServer.Own(me => { me.Order = OrderKind.Attack; me.OrderTargetId = Foe; });
+            Server.Show(102, FakeServer.Six(FakeServer.Hero(Me, 0, 0, windup: new WindupSnapshot(9, Foe, 101, 107)), FakeServer.Hero(Foe, 1_500, 0)));
+            Server.Finish(MatchOutcome.BlueWins, 103);
+            Wait(1_000);
+            Assert.IsEmpty(session.Casts.Windups);
+        }
+
+        [Test]
+        public void The_picture_goes_on_alone_and_comes_back()
+        {
+            var picture = new PictureClock();
+            picture.Follow(50, 0.1);
+            Assert.AreEqual(50, picture.Now);
+            picture.Follow(50, 0.1);
+            Assert.AreEqual(53, picture.Now, 0.001);
+            picture.Follow(52, 0.1);
+            Assert.AreEqual(52, picture.Now, "The match has the last word.");
+        }
+
+        /// <summary>No match has a tick like this one, so it stands in for whatever may go wrong.</summary>
+        [Test]
+        public void A_fault_is_shown()
+        {
+            StringAssert.DoesNotContain("FAULT", DuelText.Corrections(session));
+            Server.Show(MatchReplay.MaxTicks + 2, View(x: 300));
+            Wait(0);
+            Assert.IsFalse(session.Client.Own.IsPredicting);
+            StringAssert.Contains("FAULTS 1: InvalidOperationException: No match has", DuelText.Corrections(session));
+            Assert.AreEqual(0.3f, poses.Single(p => p.EntityId == Me).Position.X, 0.001f, "where the server says");
         }
 
         [Test]

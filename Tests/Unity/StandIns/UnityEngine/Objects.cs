@@ -62,6 +62,7 @@ namespace UnityEngine
     public class Component : Object
     {
         public GameObject gameObject { get; internal set; }
+        public string tag { get; set; }
         public Transform transform => gameObject.transform;
         public T GetComponent<T>() => gameObject.GetComponent<T>();
     }
@@ -90,8 +91,22 @@ namespace UnityEngine
         public Transform Find(string n) => children.FirstOrDefault(c => c.gameObject.name == n);
     }
 
+    public enum LightType { Spot, Directional, Point }
+    public enum LightShadows { None, Hard, Soft }
+    public enum CameraClearFlags { Skybox = 1, SolidColor = 2 }
+
+    public sealed class Light : Behaviour
+    {
+        public LightType type { get; set; }
+        public LightShadows shadows { get; set; }
+    }
+
     public sealed class Camera : Behaviour
     {
+        public float depth { get; set; }
+        public int cullingMask { get; set; }
+        public CameraClearFlags clearFlags { get; set; }
+        public Color backgroundColor { get; set; }
         public static Camera main => Engine.Objects.Where(o => o.name == "Main Camera").Select(o => o.GetComponent<Camera>()).LastOrDefault();
 
         public bool orthographic { get; set; }
@@ -171,7 +186,34 @@ namespace UnityEngine
         public Material(Material source) { if (source == null) throw new ArgumentNullException(nameof(source)); }
         internal Color Color;
         public void SetColor(int nameID, Color value) => Color = value;
+        public void SetColor(string name, Color value) => Color = value;
+        public void SetFloat(string name, float value) { }
     }
+
+    public class ScriptableObject : Object
+    {
+        public static T CreateInstance<T>() where T : ScriptableObject => (T)Activator.CreateInstance(typeof(T));
+    }
+
+    public static class RenderSettings
+    {
+        public static Material skybox { get; set; }
+        public static Rendering.AmbientMode ambientMode { get; set; }
+        public static Color ambientLight { get; set; }
+    }
+
+    public enum ColorSpace { Uninitialized = -1, Gamma, Linear }
+
+    public static class QualitySettings
+    {
+        public static string[] names => new string[0];
+        public static Rendering.RenderPipelineAsset renderPipeline { get; set; }
+        public static int GetQualityLevel() => 0;
+        public static void SetQualityLevel(int index, bool applyExpensiveChanges) { }
+        public static Rendering.RenderPipelineAsset GetRenderPipelineAssetAt(int index) => null;
+    }
+
+    public static class JsonUtility { public static T FromJson<T>(string json) => throw new NotSupportedException(); }
 
     public sealed class MaterialPropertyBlock
     {
@@ -215,6 +257,7 @@ namespace UnityEngine
     public static class Resources
     {
         /// <summary>Any file in the Resources folder may be asked for. Whether it is there is only known in Unity.</summary>
+        public static T[] FindObjectsOfTypeAll<T>() => new T[0];
         public static T Load<T>(string path) where T : Object, new() => new T { name = path };
     }
 
@@ -251,6 +294,9 @@ namespace UnityEngine.Rendering
 {
     public enum IndexFormat { UInt16, UInt32 }
     public enum ShadowCastingMode { Off, On }
+    public enum AmbientMode { Skybox, Trilight, Flat = 3 }
+    public abstract class RenderPipelineAsset : ScriptableObject { }
+    public static class GraphicsSettings { public static RenderPipelineAsset defaultRenderPipeline { get; set; } }
 }
 
 namespace UnityEngine.Scripting
@@ -261,6 +307,8 @@ namespace UnityEngine.Scripting
 
 namespace UnityEngine.SceneManagement
 {
+    public struct Scene { }
+
     public static class SceneManager
     {
         public static AsyncOperation LoadSceneAsync(string sceneName)
@@ -268,20 +316,5 @@ namespace UnityEngine.SceneManagement
             Engine.Load(sceneName);
             return new AsyncOperation();
         }
-    }
-}
-
-namespace UnityEngine.TestTools
-{
-    [AttributeUsage(AttributeTargets.Method)]
-    public sealed class UnityTestAttribute : Attribute { }
-
-    [AttributeUsage(AttributeTargets.Method)]
-    public sealed class UnityTearDownAttribute : Attribute { }
-
-    public static class LogAssert
-    {
-        /// <summary>Here an error is thrown at once, so nothing is left to look at.</summary>
-        public static void NoUnexpectedReceived() { }
     }
 }

@@ -57,9 +57,12 @@ namespace Relay.Game
             for (int i = 0; i < poses.Count; i++) DrawHero(poses[i], casts, now, poses[i].EntityId == ownId);
         }
 
-        public void DrawCasts(IReadOnlyList<HeroPose> poses, CastBook casts, ServerClock clock)
+        /// <param name="poses">Where everybody is drawn.</param>
+        /// <param name="casts">What they do.</param>
+        /// <param name="now">The tick of the casts.</param>
+        /// <param name="shown">The tick of the poses of the others, a little before that.</param>
+        public void DrawCasts(IReadOnlyList<HeroPose> poses, CastBook casts, double now, double shown)
         {
-            double now = clock.Now;
             foreach (var windup in casts.Windups)
             {
                 if (!Interpolation.TryFind(poses, windup.SourceId, out var hero)) continue;
@@ -76,7 +79,7 @@ namespace Relay.Game
                     case AbilitySlot.Q: DrawFists(cast, hero, time); break;
                     case AbilitySlot.W: DrawGuard(cast, hero, time); break;
                     // The own hero is not drawn in the past.
-                    case AbilitySlot.E: DrawDash(cast, hero, cast.IsOwn ? time : clock.Shown, time); break;
+                    case AbilitySlot.E: DrawDash(cast, hero, cast.IsOwn ? time : shown, time); break;
                     case AbilitySlot.R: DrawKick(cast, hero, casts); break;
                 }
             }

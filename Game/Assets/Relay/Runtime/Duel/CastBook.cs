@@ -149,6 +149,7 @@ namespace Relay.Game
         private readonly Dictionary<int, int> lastHit = new Dictionary<int, int>();
 
         private int ownId, ownNumber;
+        private readonly PictureClock ownClock = new PictureClock();
         private double ownNow;
         private CastShow ownCast;
         private int ownCastStart;
@@ -181,11 +182,13 @@ namespace Relay.Game
         /// </summary>
         /// <param name="heroId">The own one.</param>
         /// <param name="own">Null for a client without the rules. Then everything comes from the server's events.</param>
-        public void FollowOwn(int heroId, OwnHero own)
+        /// <param name="seconds">Since the last frame. What has begun runs out by it when the own hero's time stands still.</param>
+        public void FollowOwn(int heroId, OwnHero own, double seconds)
         {
             if (own == null || !own.IsKnown) return;
             ownId = heroId;
-            ownNow = own.Tick;
+            ownClock.Follow(own.Tick, seconds);
+            ownNow = ownClock.Now;
             FollowCast(own.Cast);
             FollowWindup(own.Windup);
         }
@@ -325,7 +328,7 @@ namespace Relay.Game
 
         /// <summary>Call it every frame, after the events.</summary>
         /// <param name="newest">Null before the first snapshot.</param>
-        /// <param name="now"><see cref="ServerClock.Now"/>.</param>
+        /// <param name="now">A <see cref="PictureClock"/> behind <see cref="ServerClock.Now"/>.</param>
         public void Update(SnapshotMessage newest, double now)
         {
             ShowEarly(newest);

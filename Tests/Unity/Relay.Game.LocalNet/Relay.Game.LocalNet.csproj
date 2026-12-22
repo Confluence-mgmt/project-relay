@@ -5,6 +5,6 @@
     <ProjectReference Include="../Relay.Game/Relay.Game.csproj" />
     <ProjectReference Include="../../../Core/Relay.Protocol/Relay.Protocol.csproj" />
     <ProjectReference Include="../../../Core/Relay.DevNet/Relay.DevNet.csproj" />
-    <ProjectReference Include="../StandIns/UnityStandIns.csproj" />
+    <ProjectReference Include="../StandIns/UnityEngine/UnityStandIns.csproj" />
   </ItemGroup>
 </Project>

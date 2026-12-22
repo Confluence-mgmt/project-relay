@@ -41,6 +41,10 @@ namespace Relay.Game
         public MatchClient Client { get; private set; }
 
         public ServerClock Clock { get; private set; }
+
+        /// <summary>The same time, for casts and what flies. It goes on when <see cref="Clock"/> has to stop.</summary>
+        public PictureClock Picture { get; private set; }
+
         public CastBook Casts { get; private set; }
         public OwnPanel Own { get; private set; }
         public WaitingSkill Waiting { get; private set; }
@@ -110,6 +114,7 @@ namespace Relay.Game
             LastCorrection = null;
             if (Client.Own != null) Client.Own.Corrected += correction => LastCorrection = correction;
             Clock = new ServerClock();
+            Picture = new PictureClock();
             Casts = new CastBook(isOpen);
             Own = new OwnPanel();
             Waiting = new WaitingSkill();

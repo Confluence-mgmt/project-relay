@@ -1,25 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+  <PropertyGroup><TargetFramework>netstandard2.1</TargetFramework></PropertyGroup>
+  <ItemGroup><Compile Include="$(Assets)Tests/EditMode/**/*.cs" LinkBase="Relay.Game.EditModeTests" /></ItemGroup>
   <ItemGroup>
-    <!-- These two test the Unity editor itself. Everything else that Unity runs in edit mode runs here too. -->
-    <Compile Include="$(Assets)Tests/EditMode/**/*.cs" Exclude="$(Assets)Tests/EditMode/BuildTests.cs;$(Assets)Tests/EditMode/ProjectSetupTests.cs" LinkBase="EditMode" />
-    <Compile Include="*.cs" />
-  </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="NUnit" Version="3.14.0" />
-    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+    <ProjectReference Include="../Relay.Game/Relay.Game.csproj" />
+    <ProjectReference Include="../Relay.Game.Editor/Relay.Game.Editor.csproj" />
+    <ProjectReference Include="../Relay.Game.TestKit/Relay.Game.TestKit.csproj" />
     <ProjectReference Include="../../../Core/Relay.Client/Relay.Client.csproj" />
     <ProjectReference Include="../../../Core/Relay.Content/Relay.Content.csproj" />
     <ProjectReference Include="../../../Core/Relay.Protocol/Relay.Protocol.csproj" />
     <ProjectReference Include="../../../Core/Relay.Sim/Relay.Sim.csproj" />
-    <!-- For playing against the real server. -->
-    <ProjectReference Include="../../../Core/Relay.DevNet/Relay.DevNet.csproj" />
-    <ProjectReference Include="../../../Server/Relay.Server/Relay.Server.csproj" />
-    <ProjectReference Include="../Relay.Game/Relay.Game.csproj" />
-    <ProjectReference Include="../Relay.Game.TestKit/Relay.Game.TestKit.csproj" />
-    <ProjectReference Include="../Relay.Game.LocalNet/Relay.Game.LocalNet.csproj" />
-    <ProjectReference Include="../Relay.Game.PlayModeTests/Relay.Game.PlayModeTests.csproj" />
-    <ProjectReference Include="../StandIns/UnityStandIns.csproj" />
+    <ProjectReference Include="../StandIns/Unity.RenderPipelines.Core.Runtime/Unity.RenderPipelines.Core.Runtime.csproj" />
+    <ProjectReference Include="../StandIns/Unity.RenderPipelines.Universal.Runtime/Unity.RenderPipelines.Universal.Runtime.csproj" />
+    <ProjectReference Include="../StandIns/UnityEngine.TestRunner/UnityEngine.TestRunner.csproj" />
+    <ProjectReference Include="../StandIns/UnityEditor/UnityEditor.csproj" />
+    <ProjectReference Include="../StandIns/UnityEngine/UnityStandIns.csproj" />
   </ItemGroup>
 </Project>

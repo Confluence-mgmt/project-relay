@@ -24,7 +24,6 @@ namespace Relay.Server
         private readonly UnitAttacks _attacks;
         private readonly HashSet<int> _seen = new HashSet<int>(); // the real ids
         private readonly List<Viewer> _fallenViewers = new List<Viewer>();
-        private readonly Vec2?[] _lastSeen = new Vec2?[WorldState.SeatCount];
         private readonly UnitNames _names = new UnitNames();
         private readonly List<(UnitSnapshot Unit, int GoneTick)> _corpses = new List<(UnitSnapshot, int)>();
         private List<UnitSnapshot> _units = new List<UnitSnapshot>(); // all it sees, in the order of their names
@@ -71,9 +70,7 @@ namespace Relay.Server
             for (int i = 0; i < world.UnitCount; i++)
             {
                 var unit = world.UnitAt(i);
-                if (!Sees(world, unit)) continue;
-                _seen.Add(unit.Id);
-                if (unit.IsHero) _lastSeen[unit.Id - EntityIds.FirstHero] = unit.Place;
+                if (Sees(world, unit)) _seen.Add(unit.Id);
             }
             NoteDeaths(world, deaths);
             ListUnits(world);
@@ -146,12 +143,9 @@ namespace Relay.Server
         /// <summary>True for the own team, for structures, and for others in sight. By the real id.</summary>
         public bool Sees(int entityId) => _seen.Contains(entityId);
 
-        /// <summary>Where this team last saw the hero. Null when it never did.</summary>
-        public Vec2? LastSeen(int entityId) => _lastSeen[entityId - 1];
-
         /// <summary>
         /// The real id of someone a player names in an order. <see cref="EntityIds.None"/> for anyone who is not seen now, so the player gets the same
-        /// answer as when he made the number up. Otherwise his own hero would lead him there.
+        /// answer as when he made the number up (ruling R62).
         /// </summary>
         public int IdOf(int name)
         {

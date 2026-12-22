@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-22T20:40Z | run-20261222T1508-chat | building T-030 T-051 T-058 T-059 T-061 T-063; reviewing T-049 T-056 T-060
+Heartbeat: 2026-12-22T21:11Z | run-20261222T1508-chat | building T-051 T-058 T-059 T-061 T-063 T-064; reviewing T-030 T-049 T-060
 
 # Progress
 
@@ -8,7 +8,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-051 (one stuck-minion fix), T-030 (prediction fixes), T-059 (a whole match over the network), T-058 (character factory, R49), T-061 (pace learned from the best), T-063 (every ability against every ability). In review: T-049, T-056, T-060
+- Look A chosen (R40), only the map is bought (R48). In flight: T-051 (one stuck-minion fix), T-059 (a whole match over the network), T-058 (character factory, R49), T-061 (pace learned from the best), T-063 (every ability against every ability), T-064 (Kite the archer). In review: T-030, T-049, T-060
 - Unity on the PC passed T-049 with T-030: 80 of 80 tests, both builds. Michael can play it: `artifacts\duel-against-bot.cmd`
 - Next up: T-062 after T-061. T-016 closes Phase 1 when T-030 and T-049 are merged
 - Michael's design direction is in `docs/VISION.md`, with a ticket for each point: T-061, T-062, T-063
@@ -33,6 +33,7 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-056 | No attack orders on what you cannot see | 22 Dec |
 | T-053 | Gold, ranks, death and return | 22 Dec |
 | T-054 | A match that ends | 22 Dec |
 | T-052 | The jungle comes alive | 22 Dec |
@@ -67,6 +68,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 52 | 2 | 18 | 0 |
+| 53 | 2 | 18 | 0 |
 
 Both check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.

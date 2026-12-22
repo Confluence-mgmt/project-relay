@@ -1,0 +1,241 @@
+using Relay.Content;
+using Relay.Protocol;
+using Relay.Sim;
+using Xunit.Abstractions;
+
+namespace Relay.Server.Tests
+{
+    /// <summary>
+    /// Goes looking for what gives a hidden one away, without knowing what that could be. It splits random matches in two, changes in one of them
+    /// only what blue does not see, and compares every byte that blue gets from there on: snapshots, events, announcements and answers.
+    /// Made from the probe of the reviewer of T-056.
+    /// </summary>
+    public class HackerProbeTests
+    {
+        private static readonly Vec2[] Spots =
+        {
+            new(-15_000, 17_000), new(-15_000, 19_000), new(-13_000, 19_500), new(-17_500, 20_000), new(-15_000, 21_500), new(-11_000, 19_000),
+            new(-15_000, 14_000), new(-21_000, 9_500), new(-16_500, 8_000), new(-21_000, 2_500), new(-26_000, 6_000), new(-27_000, 13_000),
+        };
+
+        // In the red base, out of everybody's sight and way.
+        private static readonly Vec2 Away = new(56_000, 5_000), Elsewhere = new(56_000, -5_000);
+        private const int LongestLook = 45;
+        private readonly ITestOutputHelper _output;
+
+        public HackerProbeTests(ITestOutputHelper output) => _output = output;
+
+        private static MatchMap Map => MatchMaps.FullCrossroads.Map;
+
+        private static Simulation Continue(WorldState world) => new(world, new StageSet { Lanes = new ScriptedUnits() }, Map);
+
+        private static Vec2 Place(RandomStream random)
+        {
+            while (true)
+            {
+                Vec2 place = Spots[random.Next(Spots.Length)] + new Vec2(random.Next(1_601) - 800, random.Next(1_601) - 800);
+                if (Map.GridOf(JinwooKit.Hero.RadiusMm, 0).Fits(place)) return place;
+            }
+        }
+
+        private static (Verb Verb, int Target, Vec2 Aim) Draw(RandomStream random, bool isBlue)
+        {
+            int k = random.Next(100);
+            if (k < 55)
+            {
+                // Heroes, camps, and minions by the numbers of the team, also those nobody has.
+                int target = random.Next(3) switch { 0 => (isBlue ? 4 : 1) + random.Next(3), 1 => 21 + random.Next(6), _ => 101 + random.Next(16) };
+                return (Verb.AttackTarget, target, default);
+            }
+            if (k < 75) return (Verb.Move, 0, Place(random));
+            if (k < 97) return (Verb.CastQ + random.Next(4), 0, new Vec2(random.Next(12_001) - 6_000, random.Next(12_001) - 6_000));
+            return (random.Next(2) == 0 ? Verb.Stop : Verb.Hold, 0, default);
+        }
+
+        /// <summary>One side of the split, seen as the host shows it to blue.</summary>
+        private sealed class Side
+        {
+            private readonly Simulation _simulation;
+            private readonly UnitAttacks _attacks = new();
+            private readonly TeamView _view;
+            private readonly byte[] _buffer = new byte[MessageCodec.MaxMessageBytes];
+
+            public Side(WorldState world)
+            {
+                World = world;
+                _simulation = Continue(world);
+                _view = new TeamView(Team.Blue, Map.Sight, _attacks);
+                _view.Look(world, world.Heroes.Select(h => h.IsAlive).ToArray());
+            }
+
+            public WorldState World { get; }
+            public int Told { get; private set; }
+
+            public bool Sees(int id) => _view.Sees(id);
+
+            public string Step(List<(int Seat, int Sequence, (Verb Verb, int Target, Vec2 Aim) Order)> orders)
+            {
+                var alive = World.Heroes.Select(h => h.IsAlive).ToArray();
+                var tick = _simulation.Step(orders.Select(o => new StampedCommand(World.Tick,
+                    new Command(o.Seat, o.Sequence, 0, o.Order.Verb, _view.IdOf(o.Order.Target), o.Order.Aim.X, o.Order.Aim.Y))).ToArray());
+                _attacks.Take(World, tick.Events);
+                _view.Look(World, alive, tick.Deaths);
+
+                var sent = new List<Message>();
+                sent.AddRange(tick.Rejections.Where(r => r.Seat < 3).Select(r => new OrderRefusedMessage(r.Sequence, OrderRefusedMessage.ReasonOf(r.Reason))));
+                sent.AddRange(tick.CastRefusals.Where(r => r.Seat < 3).Select(r => new OrderRefusedMessage(r.Sequence, OrderRefusedMessage.ReasonOf(r.Reason))));
+                sent.AddRange(tick.Events.Select(_view.Tell).OfType<Message>());
+                for (int seat = 0; seat < 3; seat++) sent.AddRange(tick.Announcements.Select(a => _view.Tell(a, seat)).OfType<Message>());
+                Told += sent.Count;
+                for (int seat = 0; seat < 3; seat++) sent.Add(_view.Show(World, seat, World.Seats[seat].LastSequence, hasUnits: true));
+                return string.Join("\n", sent.Select(message =>
+                {
+                    Assert.Equal(MessageRefusal.None, MessageCodec.Encode(message, _buffer, out int length));
+                    return $"{message.Type} {Convert.ToHexString(_buffer, 0, length)}";
+                }));
+            }
+        }
+
+        // Both sides at once: the first is far away, the second is far away somewhere else, dead, or hurt. False when there is nothing to change.
+        private static bool Change(WorldState a, WorldState b, int id, int how)
+        {
+            // The others on that side do nothing any more. What they would do could depend on the hidden one, and blue may see that.
+            foreach (var world in new[] { a, b })
+            {
+                foreach (var hero in world.Heroes.Skip(3))
+                {
+                    hero.Order = OrderKind.None;
+                    hero.OrderTargetId = hero.LostTargetId = EntityIds.None;
+                    hero.MoveGoal = null;
+                    hero.Windup = null;
+                    hero.Cast = null;
+                    hero.BufferedCast = null;
+                }
+            }
+            if (EntityIds.IsHero(id))
+            {
+                a.Heroes[id - 1].Position = Away;
+                if (how != 1) b.Heroes[id - 1].Position = Elsewhere;
+                if (how != 0) b.Heroes[id - 1].Hp = 0;
+            }
+            else if (EntityIds.IsMinion(id))
+            {
+                ref Minion mine = ref a.Minions[a.IndexOfMinion(id)], other = ref b.Minions[b.IndexOfMinion(id)];
+                mine.Place = mine.StartPlace = Away;
+                other.Place = other.StartPlace = Elsewhere;
+                if (how != 0) other.State = other.State.Hit(b.Tick - 1, how == 1 ? 100 : 10_000).Next;
+            }
+            else
+            {
+                ref Camp camp = ref b.Camps[id - EntityIds.FirstCamp];
+                if (!camp.State.CanBeHurt) return false;
+                camp.State = camp.State.Hit(b.Tick - 1, 5, how == 0 ? 100 : 10_000, false, how == 1).Next;
+            }
+            return true;
+        }
+
+        [Fact]
+        public void Nothing_hidden_changes_what_blue_gets()
+        {
+            // The camps come after ten seconds. Everyone starts from there.
+            var start = new WorldState(1, Enumerable.Range(0, 6).Select(seat =>
+            {
+                var kit = JinwooKit.Practice;
+                var basic = seat % 3 == 0 ? new BasicAttackDef(76, 7_000, 30, 6, 22_000) : kit.Basic;
+                return new HeroDef(100_000, kit.SpeedMmPerSec, kit.RadiusMm, basic, kit.Q, kit.W, kit.E, kit.R);
+            }).ToArray());
+            var opening = Continue(start);
+            while (start.Tick < CampNumbers.FirstSpawnTick + 5) opening.Step(Array.Empty<StampedCommand>());
+
+            int[] probes = new int[3];
+            int chased = 0, ticks = 0, told = 0;
+            for (ulong seed = 1; seed <= 12; seed++)
+            {
+                var random = new RandomStream(seed, "probe");
+                var world = start.Clone();
+                for (int seat = 0; seat < 6; seat++) world.Heroes[seat].Position = Place(random);
+                var match = Continue(world);
+                var sequences = new int[6];
+                for (int i = 0; i < 16; i++)
+                {
+                    Vec2 place = Place(random);
+                    world.SpawnMinion(UnitKind.MeleeMinion + i % 3, (Team)(i % 2), SmithLane.Upper, place, Direction.From(new Vec2(1, 0)));
+                }
+                for (int turn = 0; turn < 300; turn++)
+                {
+                    var orders = new List<StampedCommand>();
+                    for (int seat = 0; seat < 6; seat++)
+                    {
+                        if (random.Next(12) != 0) continue;
+                        var (verb, target, aim) = Draw(random, seat < 3);
+                        orders.Add(new StampedCommand(world.Tick, new Command(seat, ++sequences[seat], 0, verb, target, aim.X, aim.Y)));
+                    }
+                    var done = match.Step(orders);
+                    if (random.Next(4) != 0) continue;
+
+                    var all = Enumerable.Range(0, world.UnitCount).Select(world.UnitAt).Where(u => u.Team != Team.Blue && !u.IsStructure && u.IsAlive).ToArray();
+                    var unit = all[random.Next(all.Length)];
+                    // Those who are hunted while they hide are the ones that matter most.
+                    var hunted = world.Heroes.Take(3).Select(h => h.LostTargetId).FirstOrDefault(id => id != EntityIds.None && world.TryFind(id, out var lost) && lost.IsAlive);
+                    if (hunted != EntityIds.None) world.TryFind(hunted, out unit);
+                    if (TeamSight.Sees(world, done.Sight, Team.Blue, unit)) continue;
+
+                    WorldState a = world.Clone(), b = world.Clone();
+                    int how = random.Next(3);
+                    if (!Change(a, b, unit.Id, how)) continue;
+                    Side one = new(a), two = new(b);
+                    var fork = new RandomStream(seed * 1_000 + (ulong)turn, "fork");
+                    var next = (int[])sequences.Clone();
+                    bool isCompared = false;
+                    for (int i = 0; i < LongestLook; i++)
+                    {
+                        var same = new List<(int, int, (Verb, int, Vec2))>();
+                        for (int seat = 0; seat < 3; seat++)
+                            if (fork.Next(20) == 0) same.Add((seat, ++next[seat], Draw(fork, true)));
+                        string sent = one.Step(same), other = two.Step(same);
+                        // From here on they may differ.
+                        if (one.Sees(unit.Id) || two.Sees(unit.Id)) break;
+                        Assert.True(sent == other, $"seed {seed}, turn {turn}, unit {unit.Id}, how {how}, after {i} ticks\n{sent}\n---\n{other}");
+                        isCompared = true;
+                        ticks++;
+                    }
+                    told += one.Told;
+                    if (!isCompared) continue;
+                    probes[unit.IsHero ? 0 : unit.Kind == UnitKind.Camp ? 1 : 2]++;
+                    if (hunted != EntityIds.None) chased++;
+                }
+            }
+            _output.WriteLine($"{probes[0]} hidden heroes, {probes[1]} camps, {probes[2]} minions, {chased} of them hunted, {ticks} ticks, {told} messages besides snapshots");
+            Assert.True(probes.All(p => p > 25) && chased > 20 && ticks > 5_000 && told > 1_000, $"{string.Join(' ', probes)}, {chased}, {ticks}, {told}");
+        }
+
+        /// <summary>A team sees together. A chase goes on, and the player is shown whom his hero follows, as long as anyone of his team sees him.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void A_chase_goes_on_while_only_a_friend_sees_the_target(bool isHero)
+        {
+            var rig = ScriptedUnits.Rig(new ScriptedUnits(), players: 2);
+            var world = rig.Host.World;
+            var blue = rig.Seated(0, acknowledges: true);
+            rig.Seated(3, acknowledges: true);
+            Vec2 prey = new(-16_000, 0);
+            world.Heroes[0].Position = prey - new Vec2(16_000, 0);
+            world.Heroes[3].Position = prey;
+            Vec2 friend = prey + new Vec2(0, 5_000);
+            if (isHero) world.Heroes[1].Position = friend;
+            else world.SpawnMinion(UnitKind.MeleeMinion, Team.Blue, SmithLane.Upper, friend, Direction.From(new Vec2(1, 0)));
+            rig.Run(200);
+            Assert.True((world.Heroes[0].Position - prey).Length > Vision.HeroRadiusMm);
+            Assert.Equal(prey, blue.Views[^1].Find(4)!.Value.Position);
+
+            blue.Order(1, Verb.AttackTarget, target: 4);
+            rig.Run(300);
+            Assert.Empty(blue.Received.OfType<OrderRefusedMessage>());
+            Assert.Equal((OrderKind.Attack, 4), (blue.Views[^1].Own!.Order, blue.Views[^1].Own!.OrderTargetId));
+            rig.Run(3_500);
+            Assert.All(blue.Views.Where(v => v.Own!.Order == OrderKind.Attack), v => Assert.NotNull(v.Find(4)));
+            Assert.Contains(blue.Received.OfType<CombatEventMessage>(), e => e is { Kind: SimEventKind.Damage, SourceId: 1, TargetId: 4 });
+        }
+    }
+}

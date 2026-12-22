@@ -42,7 +42,8 @@ review and merging become the limit, not writing). Measured: the full check take
 once, but 10 minutes and more on our two cores with six agents running. So:
 
 - Full checks run on GitHub through `scripts/ci.sh`. Agents run only the few tests they are working on here.
-- Every test run, build or render here goes through `scripts/turn.sh <command>`, which lets two run at a time. Batches of more than two minutes: `scripts/turn.sh --long`, only one at a time.
+- Every test run, build or render here goes through `scripts/turn.sh <command>`, which lets two run at a time. Anything longer than a minute runs on GitHub's
+  machines instead, four cores and no waiting: `scripts/remote.sh <script>`. Only Blender stays here, with `turn.sh --long`.
   Reviewers read first, then make their deliberate breaks in one batch script. At most four reviewers at once.
 - Six builders since the test queue (22 December, 14:10): at most four on game code, only when their files do not overlap,
   at most one on art or animation (Michael: systems first, R68) and one on research. Back to four if the queue makes them wait.

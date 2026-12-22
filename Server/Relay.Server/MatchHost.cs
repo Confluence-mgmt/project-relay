@@ -216,10 +216,6 @@ namespace Relay.Server
             _beat++;
             var arrived = new List<StampedCommand>();
             if (State == HostState.Waiting || State == HostState.Playing) Look();
-            if (State == HostState.Playing)
-            {
-                foreach (var hero in World.Heroes) LoseSight(hero, arrived);
-            }
             foreach (var connection in _connections.ToArray())
             {
                 try { Read(connection, nowMs, arrived); }
@@ -331,39 +327,13 @@ namespace Relay.Server
                 // Every connection counts from 1. The seat goes on where the connection before it stopped.
                 int sequence = from.FirstSequence + intent.Sequence;
                 if (sequence <= _lastSequence[from.Seat]) continue;
-                var hero = World.Heroes[from.Seat];
-                if (hero.IsAlive) _played[from.Seat] = true;
+                if (World.Heroes[from.Seat].IsAlive) _played[from.Seat] = true;
                 _lastSequence[from.Seat] = sequence;
-                // Someone he does not see gets the same answer as nobody. Otherwise his own hero would lead him there.
-                int target = _views[(int)hero.Team].IdOf(intent.TargetId);
+                // The numbers of minions are his team's own. Whether he may attack who it is, the rules decide.
+                int target = _views[(int)World.Heroes[from.Seat].Team].IdOf(intent.TargetId);
                 arrived.Add(new StampedCommand(World.Tick, new Command(from.Seat, sequence, intent.ClientTick, intent.Verb, target, intent.AimXMm, intent.AimYMm)));
             }
             return null;
-        }
-
-        // By entity id. False for one that does not exist: the rules answer that.
-        private bool IsHiddenFrom(Team team, int entityId) => World.FindHero(entityId) != null && !_views[(int)team].Sees(entityId);
-
-        /// <summary>
-        /// SPEC section 04: attack pursuit stops at the last known position when the target is not seen any more. The rules know
-        /// nothing of sight, and a hero that went on would show its player where the target is. So the host gives it a new order,
-        /// and the replay has it like any other. It must come before all that arrive for this tick: then the player can still
-        /// change his mind, and the rate limit, which lets two through on every tick, cannot swallow it.
-        /// <para>A basic that is winding up ends too. If it went on, the death of the hidden target would cut it short, and the
-        /// player would see that he died.</para>
-        /// </summary>
-        private void LoseSight(HeroState hero, List<StampedCommand> arrived)
-        {
-            if (hero.Order != OrderKind.Attack || !IsHiddenFrom(hero.Team, hero.OrderTargetId)) return;
-            Vec2 to = _views[(int)hero.Team].LastSeen(hero.OrderTargetId) ?? hero.Position;
-            // The seat counts it. The player's own numbers do not change, and a cast that is kept for later stays kept (R38).
-            int sequence = ++_lastSequence[hero.Seat];
-            if (_seats[hero.Seat] is Connection player)
-            {
-                player.FirstSequence++;
-                player.HostOrders.Add(sequence);
-            }
-            arrived.Add(new StampedCommand(World.Tick, new Command(hero.Seat, sequence, 0, Verb.Move, EntityIds.None, to.X, to.Y)));
         }
 
         private void Look(IReadOnlyList<UnitDeath>? deaths = null)
@@ -462,8 +432,6 @@ namespace Relay.Server
         {
             var to = _seats[seat];
             int sequence = to == null ? 0 : seatSequence - to.FirstSequence;
-            // Orders the server gave after this one did not count yet when the player gave it, such as a cast that was kept for later.
-            for (int i = (to?.HostOrders.Count ?? 0) - 1; i >= 0 && to!.HostOrders[i] > seatSequence; i--) sequence++;
             // Below 1: an order from before a rejoin, such as a cast that was kept for later.
             if (to == null || sequence < 1 || to.Replies == 0) return;
             to.Replies--;
@@ -641,11 +609,8 @@ namespace Relay.Server
             /// <summary>The beat on which it arrived, then of its join, then of its close.</summary>
             public long Since { get; set; }
 
-            /// <summary>What the seat had counted to before this connection, and what the host has added since.</summary>
+            /// <summary>What the seat had counted to before this connection.</summary>
             public int FirstSequence { get; set; }
-
-            /// <summary>The seat numbers of the orders the server gave for this player, oldest first. FirstSequence counts them already.</summary>
-            public List<int> HostOrders { get; } = new();
 
             /// <summary>New for each connection, so whoever rejoins starts with a full view.</summary>
             public Baselines Baselines { get; } = new Baselines();

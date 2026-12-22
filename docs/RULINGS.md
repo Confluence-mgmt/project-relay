@@ -30,3 +30,6 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R23 | 08 | "Environment" means everything that is not an enemy hero: minions, structures, camps, the boss and the fountain. The takedown then goes to the last enemy hero who did damage within 8 s. If two did so on the same tick, the later one in hit order gets it | Default |
 | R24 | 07 | 15:00 is tick 27,000. Structures take no more damage from that tick on, also not from shots already flying. Ring time counts from the same tick, and a capture must be complete by tick 28,799 | Default |
 | R25 | 08 | The rank bonus does not count against gates or cores | Default |
+| R26 | 10, 32 | A Smith claim that completes on a tick beats damage, a push or death on that same tick. Expiry on that tick still wins | Default |
+| R27 | 10 | A claim starts with a fresh press of F while the Smith kneels. Holding F through the kneel does not count, or both teams would often start on one tick. A lane ping counts from the start of the claim up to the tick before it completes | Default |
+| R28 | 10 | The Smith's return leaves from the place of the block, 14 ticks later, even if that hero has moved or died. If the pit empties after a windup has begun, the last line stays and the strike still leaves | Default |

@@ -15,6 +15,8 @@ Nothing waits on these. The map points follow section 06's own numbers, so I cha
 - The pit has six ways in, not four, because the two camp 2 paths also open into it.
 - Dashing straight into an enemy shoves him along: with an enemy 1.5 m ahead, Jinwoo gets only 2.5 m of his 4.5 m.
   The other choice is to slip through people while dashing. The spec does not say.
+- If one hero of each team finishes claiming the Smith on the very same tick, section 10's "lowest ID" rule gives it to
+  blue every time. It takes two F presses in the same 1/30 s, and every such tie is logged. A fairer rule is possible.
 - After a dash away from an enemy you were attacking, Jinwoo runs straight back to attack, because the order still
   stands. The other choice is that a dash ends the attack order. The spec does not say.
 

@@ -17,12 +17,13 @@ namespace Relay.Sim.Tests.Lanes
         private int _sequence;
 
         /// <param name="waves">Without them only those walk that a test puts in.</param>
+        /// <param name="onlyWavesOf">The minions of the other team are gone as soon as they spawn.</param>
         /// <param name="openGround">No walls and no brush.</param>
-        public LaneMatch(bool waves = true, MatchMap? map = null, bool openGround = false)
+        public LaneMatch(bool waves = true, MatchMap? map = null, bool openGround = false, Team? onlyWavesOf = null)
         {
             _map = openGround ? null : map ?? TestField.Map;
             var idle = new IdleStages();
-            ILaneStage lanes = waves ? new LaneStage() : new NoWaves();
+            ILaneStage lanes = waves && onlyWavesOf == null ? new LaneStage() : new SomeWaves(waves ? onlyWavesOf : null);
             _simulation = new Simulation(TestWorlds.New(), new StageSet { Lanes = lanes, Camps = idle, Economy = idle, Ending = idle }, _map, TestField.Crossroads);
         }
 
@@ -104,10 +105,19 @@ namespace Relay.Sim.Tests.Lanes
             return Far(0, 26_000, 46_000, 26_000) <= 4_002 || Far(46_000, 26_000, 62_000, 0) <= 4_002 || Math.Sqrt((x - 62_000) * (x - 62_000) + y * y) <= 11_002;
         }
 
-        private sealed class NoWaves : ILaneStage
+        private sealed class SomeWaves : ILaneStage
         {
             private readonly LaneStage _lanes = new();
-            public void SpawnWaves(WorldState world, TickData tick) { }
+            private readonly Team? _only;
+            public SomeWaves(Team? only) => _only = only;
+
+            public void SpawnWaves(WorldState world, TickData tick)
+            {
+                if (_only == null) return;
+                _lanes.SpawnWaves(world, tick);
+                typeof(WorldState).GetProperty(nameof(WorldState.Minions))!.SetValue(world, world.Minions.Where(m => m.Team == _only).ToArray());
+            }
+
             public void Act(WorldState world, TickData tick) => _lanes.Act(world, tick);
             public void AfterHits(WorldState world, TickData tick) => _lanes.AfterHits(world, tick);
         }

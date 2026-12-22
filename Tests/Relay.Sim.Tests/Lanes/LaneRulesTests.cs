@@ -181,6 +181,26 @@ namespace Relay.Sim.Tests.Lanes
         }
 
         [Theory]
+        [InlineData(1, -1)]
+        [InlineData(-1, 1)]
+        [InlineData(1, 1)]
+        [InlineData(-1, -1)]
+        public void One_alone_beside_his_gate_finds_the_way(int side, int detour)
+        {
+            // Pushed against the gate in the middle of a detour, with nobody else near. He once changed both at the same moments for ever.
+            foreach (var team in new[] { Team.Blue, Team.Red })
+            {
+                int east = team == Team.Blue ? 1 : -1;
+                var match = new LaneMatch(waves: false);
+                for (int seat = 0; seat < 6; seat++) match.Hero(seat, 0, 1_500 * seat - 4_000);
+                int me = match.Minion(team, -47_086 * east, 23_900);
+                match.World.Minions[0].Path = new MinionPath { Side = side, Detour = detour, DetourEndTick = 30 };
+                match.Until(300); // 6 m are 45 ticks, and each wait is 20
+                Assert.True(!match.World.TryFind(me, out var walker) || walker.Place.X * east > -41_000, $"He is still at {walker.Place}.");
+            }
+        }
+
+        [Theory]
         [InlineData(1)]
         [InlineData(-1)]
         public void A_hero_in_the_gap_sends_them_to_the_other_side(int side)

@@ -89,7 +89,7 @@ namespace Relay.Sim
     /// <summary>Goes home when it is low, and stays until it is full.</summary>
     internal sealed class RetreatMode : IBotMode
     {
-        private const int CalmPercent = 45, FullPercent = 95, DashMm = 6_000;
+        private const int CalmPercent = 35, FullPercent = 95, DashMm = 6_000;
 
         public int Desire(BotScene scene)
         {
@@ -201,7 +201,7 @@ namespace Relay.Sim
         {
             if (!scene.Skill.Plans) return Wants.None;
             // Someone of theirs is dead: now is the time for a gate.
-            if (scene.Role == BotRole.Jungle && scene.HpPercent >= 45 && TeamPlan.HasMore(scene.View)) return Wants.Press;
+            if ((scene.Role == BotRole.Jungle || (scene.Skill.Variant & 64) != 0 && TeamPlan.IsGrouping(scene.View)) && scene.HpPercent >= 45 && TeamPlan.HasMore(scene.View)) return Wants.Press;
             if (!TeamPlan.IsGrouping(scene.View)) return Wants.None;
             var lane = TeamPlan.Lane(scene.View);
             if (!scene.OwnLane.HasValue || scene.OwnLane == lane) return Wants.Group;
@@ -335,7 +335,8 @@ namespace Relay.Sim
         public BotWish Act(BotScene scene)
         {
             var camp = Find(scene)!.Value;
-            if (camp.Hp == 0) return BotWish.Walk(camp.Home);
+            // An archer has to come nearer than her bow reaches, or the camp has nobody to fight, gives up and heals.
+            if (camp.Hp == 0 || scene.DistanceTo(camp.Home) > CampNumbers.LeashMm - 500) return BotWish.Walk(camp.Home);
             return BotKit.AgainstUnits(scene, camp.Place, (place, range) => 1, 1) ?? BotWish.Attack(camp.Id);
         }
 
@@ -423,7 +424,7 @@ namespace Relay.Sim
                 foreach (var friend in scene.View.Friends)
                     hasFriend |= friend.Id != scene.Me.Id && friend.Hp * 100L > friend.MaxHp * 35L && Ranges.InRange(friend.Place, foe.Place, 14_000);
                 int score = (int)(100 - foe.Hp * 100L / foe.MaxHp) + (foe.Place.X < 4_000 ? 40 : 0) - distance / 1_000;
-                if (!hasFriend || score < 25 || score <= bestScore) continue;
+                if (!hasFriend || score < ((scene.Skill.Variant & 32) != 0 ? 0 : 25) || score <= bestScore) continue;
                 best = foe;
                 bestScore = score;
             }

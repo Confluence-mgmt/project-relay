@@ -163,7 +163,7 @@ namespace Relay.Protocol
                 abilities[i] = new AbilityState(charges, nextCharge, nextCast);
             }
             int count = reader.ReadU8();
-            if (count > MaxShields) return MessageRefusal.BadCount;
+            if (count > MaxShields) return flagsAreGood ? MessageRefusal.BadCount : MessageRefusal.UnknownEnum;
             var shields = new Shield[count];
             for (int i = 0; i < count; i++)
             {
@@ -171,7 +171,7 @@ namespace Relay.Protocol
                 shields[i] = new Shield(amount, end);
             }
             count = reader.ReadU8();
-            if (count > MaxStatuses) return MessageRefusal.BadCount;
+            if (count > MaxStatuses) return flagsAreGood ? MessageRefusal.BadCount : MessageRefusal.UnknownEnum;
             var statuses = new StatusSnapshot[count];
             for (int i = 0; i < count; i++)
             {

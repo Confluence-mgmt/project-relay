@@ -1,0 +1,447 @@
+using System.Buffers.Binary;
+using Relay.Content;
+using Relay.Protocol;
+using Relay.Sim;
+
+namespace Relay.Server.Tests
+{
+    /// <summary>
+    /// SPEC sections 06, 21 and 38: a hacked game cannot find out more than its player may know. These tests read the bytes as
+    /// they arrive, and work out for themselves who sees whom.
+    /// </summary>
+    public class VisibilityTests
+    {
+        // Two sides of a wall, brush, the way past both, and further off in both directions.
+        private static readonly Vec2[] Places =
+        {
+            new(-21_000, 10_000), new(-21_000, 1_000), new(-15_000, 19_000), new(-13_500, 19_500), new(-9_000, 26_000), new(-27_000, 13_000), new(-7_000, 6_000), new(0, 0), new(-39_000, 0), new(15_000, 19_000), new(27_000, 13_000),
+        };
+
+        private static readonly Vec2 InBrush = new(-15_000, 19_000);
+
+        private static MatchSettings Settings(int startPlayers = 1) => new() { MatchId = 7, StartPlayers = startPlayers };
+
+        // Jinwoo who cannot be killed and has Dragon Kick all the time, so that it often comes from out of sight.
+        private static HeroDef Tough()
+        {
+            var real = JinwooKit.Practice;
+            var r = new AbilityDef(cooldownTicks: 90, controlTick: real.R!.ControlTick, dash: real.R.Dash, shot: real.R.Shot);
+            return new HeroDef(5_000_000, real.SpeedMmPerSec, real.RadiusMm, real.Basic, real.Q, real.W, real.E, r);
+        }
+
+        private static WorldState World(HeroDef def) => new(1, Enumerable.Repeat(def, WorldState.SeatCount).ToArray());
+
+        private static Team TeamOf(int seat) => seat < 3 ? Team.Blue : Team.Red;
+
+        private static bool HasBytes(byte[] packet, Vec2 place)
+        {
+            var pattern = new byte[8];
+            BinaryPrimitives.WriteInt32LittleEndian(pattern, place.X);
+            BinaryPrimitives.WriteInt32LittleEndian(pattern.AsSpan(4), place.Y);
+            return packet.AsSpan().IndexOf(pattern) >= 0;
+        }
+
+        private static bool HasBytes(byte[] packet, int number)
+        {
+            var pattern = new byte[4];
+            BinaryPrimitives.WriteInt32LittleEndian(pattern, number);
+            return packet.AsSpan().IndexOf(pattern) >= 0;
+        }
+
+        /// <summary>The rules of section 06 once more, written from the spec and the drawing of the map alone.</summary>
+        private static bool Sees(Vec2 viewer, Vec2 target, bool isRevealed)
+        {
+            long distance = (target - viewer).LengthSquared;
+            if (distance > 12_000L * 12_000 || CrossroadsMap.SightWalls.Any(w => w.Touches(viewer, target))) return false;
+            var brush = CrossroadsMap.Brush.Where(b => b.Contains(target)).ToList();
+            return brush.Count == 0 || isRevealed || distance <= 2_000L * 2_000 || brush.Any(b => b.Contains(viewer));
+        }
+
+        private sealed record Moment(Vec2[] Positions, bool[] BlueSees, bool[] RedSees, SimEvent[] Events)
+        {
+            public bool[] SeenBy(Team team) => team == Team.Blue ? BlueSees : RedSees;
+            public bool Knows(Team team, int entityId) => entityId != EntityIds.None && SeenBy(team)[entityId - 1];
+        }
+
+        /// <summary>The real rules, and it notes the truth of every tick for the test. The host shows it to nobody.</summary>
+        private sealed class Witness : ICombatStage
+        {
+            private readonly CombatStage _real = new();
+            private readonly int[] _revealedUntil = new int[WorldState.SeatCount];
+            private bool[] _alive = Array.Empty<bool>();
+            private Vec2[] _starts = Array.Empty<Vec2>();
+
+            /// <summary>By tick.</summary>
+            public List<Moment> Moments { get; } = new();
+
+            public void UpdateAttacks(WorldState world, TickData tick)
+            {
+                _real.UpdateAttacks(world, tick);
+                _alive = world.Heroes.Select(h => h.IsAlive).ToArray();
+                _starts = world.Heroes.Select(h => h.Position).ToArray();
+            }
+
+            public void ReleaseAttacks(WorldState world, TickData tick) => _real.ReleaseAttacks(world, tick);
+
+            public void ResolveHits(WorldState world, TickData tick)
+            {
+                _real.ResolveHits(world, tick);
+                foreach (var e in tick.Events)
+                    if (e.Kind is SimEventKind.AttackStarted or SimEventKind.CastStarted && CrossroadsMap.Brush.Any(b => b.Contains(_starts[e.SourceId - 1])))
+                        _revealedUntil[e.SourceId - 1] = world.Tick + 45;
+                bool[] SeenBy(Team team) => world.Heroes.Select(target => target.Team == team || world.Heroes.Any(viewer =>
+                    viewer.Team == team && _alive[viewer.Seat] && Sees(viewer.Position, target.Position, world.Tick < _revealedUntil[target.Seat]))).ToArray();
+                Assert.Equal(Moments.Count, world.Tick);
+                Moments.Add(new Moment(world.Heroes.Select(h => h.Position).ToArray(), SeenBy(Team.Blue), SeenBy(Team.Red), tick.Events.ToArray()));
+            }
+        }
+
+        [Fact]
+        public void Hidden_heroes_are_not_sent()
+        {
+            const int ticks = 10_000;
+            var world = World(Tough());
+            var witness = new Witness();
+            var rig = new HostRig(Settings(6), new Simulation(world, new CommandIntake(), new MovementStage(), witness, MatchMaps.Crossroads.Map));
+            for (int seat = 0; seat < 6; seat++) world.Heroes[seat].Position = Places[seat];
+            var random = new RandomStream(29, "visibility");
+            var clients = Enumerable.Range(0, 6).Select(seat => rig.Seated(seat, acknowledges: seat % 3 != 0)).ToList();
+            for (int seat = 0; seat < 6; seat++)
+            {
+                int me = seat, sequence = 0, next = 0;
+                // These players know everything, as the server does, and try to use it: they attack and kick whoever is hidden.
+                clients[seat].EachUpdate = c =>
+                {
+                    if (world.Tick < next) return;
+                    next = world.Tick + 1 + random.Next(60);
+                    int foe = random.Next(3) + (me < 3 ? 3 : 0);
+                    Vec2 way = world.Heroes[foe].Position - world.Heroes[me].Position;
+                    Vec2 place = Places[random.Next(Places.Length)] + new Vec2(random.Next(3_000) - 1_500, random.Next(3_000) - 1_500);
+                    sequence++;
+                    switch (random.Next(10))
+                    {
+                        case 0: case 1: case 2: case 8: case 9: c.Order(sequence, Verb.Move, x: place.X, y: place.Y); break;
+                        case 3: case 4: c.Order(sequence, Verb.AttackTarget, target: 1 + foe); break;
+                        case 5: c.Order(sequence, Verb.CastR, x: way.X, y: way.Y); break;
+                        default: c.Order(sequence, Verb.CastQ + random.Next(3), x: way.X, y: way.Y); break;
+                    }
+                };
+            }
+            while (world.Tick < ticks) rig.Run(1000);
+            foreach (var client in clients) client.EachUpdate = null;
+            rig.Run(100);
+
+            int hidden = 0, withheld = 0, nameless = 0, gone = 0, deltas = 0;
+            for (int seat = 0; seat < 6; seat++)
+            {
+                var client = clients[seat];
+                Team team = TeamOf(seat);
+                Assert.False(client.IsClosed);
+
+                // By tick: where this team last saw each of the others. That it may know, and its own heroes walk there.
+                var lastSeen = new List<Vec2?[]>();
+                foreach (var now in witness.Moments)
+                    lastSeen.Add(now.SeenBy(team).Select((isSeen, other) => isSeen ? now.Positions[other] : lastSeen.Count == 0 ? (Vec2?)null : lastSeen[^1][other]).ToArray());
+
+                var fulls = new Dictionary<int, SnapshotMessage>();
+                Assert.Equal(client.Received.Count, client.Packets.Count);
+                foreach (var (message, packet) in client.Received.Zip(client.Packets))
+                {
+                    if (message is SnapshotMessage { IsFull: true } full) fulls[full.Tick] = full;
+                    int? tick = message is SnapshotMessage s ? s.Tick - 1 : (message as CombatEventMessage)?.Tick;
+                    if (tick is not >= 0) continue;
+                    var now = witness.Moments[tick.Value];
+                    for (int other = 0; other < 6; other++)
+                    {
+                        if (now.SeenBy(team)[other] || now.Positions[other] == lastSeen[tick.Value][other]) continue;
+                        hidden++;
+                        // The bytes themselves, whatever the message says they mean.
+                        Assert.False(HasBytes(packet, now.Positions[other]), $"tick {tick}: seat {seat} was sent the place of seat {other}");
+                    }
+                    if (message is not SnapshotMessage snapshot) continue;
+
+                    if (!snapshot.IsFull) deltas++;
+                    gone += snapshot.Gone.Count;
+                    var view = snapshot.IsFull ? snapshot : snapshot.ApplyTo(fulls[snapshot.BaseTick]);
+                    Assert.Equal(Enumerable.Range(1, 6).Where(id => now.Knows(team, id)), view.Heroes.Select(h => h.EntityId));
+                    foreach (var hero in view.Heroes)
+                    {
+                        Assert.Equal(now.Positions[hero.EntityId - 1], hero.Position);
+                        if (hero.Windup is not WindupSnapshot windup) continue;
+                        Assert.True(windup.TargetId == EntityIds.None || now.Knows(team, windup.TargetId));
+                    }
+                    Assert.True(view.Own!.OrderTargetId == EntityIds.None || now.Knows(team, view.Own.OrderTargetId));
+                }
+
+                // The events, one by one: those he may know, all of them, in order, and nothing in between that he could count.
+                var told = new Queue<CombatEventMessage>(client.Received.OfType<CombatEventMessage>());
+                var casts = new Dictionary<(int, bool), int>();
+                int number = 0;
+                // Seats 1 to 5 sat down before the match began too, so everybody has heard everything.
+                foreach (var now in witness.Moments)
+                {
+                    foreach (var e in now.Events)
+                    {
+                        bool seesSource = now.Knows(team, e.SourceId), seesTarget = now.Knows(team, e.TargetId);
+                        bool isAttack = e.Kind is SimEventKind.AttackStarted or SimEventKind.AttackCancelled;
+                        bool isCast = e.Kind is SimEventKind.CastStarted or SimEventKind.CastReleased or SimEventKind.CastCancelled;
+                        bool isKnown = isAttack || isCast ? seesSource : e.Kind == SimEventKind.Miss ? seesSource && seesTarget : seesTarget;
+                        if (!isKnown)
+                        {
+                            withheld++;
+                            continue;
+                        }
+                        var heard = told.Dequeue();
+                        if (!seesSource) nameless++;
+                        Assert.Equal((e.Tick, ++number, seesSource ? e.SourceId : 0, seesTarget ? e.TargetId : 0, e.Kind, e.Amount, e.Flags),
+                            (heard.Tick, heard.Number, heard.SourceId, heard.TargetId, heard.Kind, heard.Amount, heard.Flags));
+                        // The same cast has the same number, and the match's own number is nowhere.
+                        if (!casts.TryGetValue((e.CastId, seesSource), out int name)) casts.Add((e.CastId, seesSource), name = heard.CastId);
+                        Assert.Equal(name, heard.CastId);
+                    }
+                }
+                Assert.Empty(told);
+                Assert.Equal(casts.Count, casts.Values.Distinct().Count());
+            }
+
+            // All of it really came up, or this proves nothing.
+            string about = $"hidden {hidden}, withheld {withheld}, nameless {nameless}, gone {gone}, deltas {deltas}";
+            Assert.True(hidden > 10_000 && withheld > 200 && nameless > 10 && gone > 1_000 && deltas > 5_000, about);
+        }
+
+        /// <summary>
+        /// The strongest form: whatever a hidden enemy does, not one byte is different. So nothing gives him away, not a number
+        /// that jumps, not an answer to an order, and not the length of a message.
+        /// </summary>
+        [Fact]
+        public void A_hidden_hero_changes_no_byte()
+        {
+            byte[][] Play(bool isBusy, out int busyEvents)
+            {
+                var world = World(JinwooKit.Practice);
+                var rig = new HostRig(Settings(6), new Simulation(world, MatchMaps.Crossroads.Map));
+                var clients = Enumerable.Range(0, 6).Select(seat => rig.Seated(seat, acknowledges: true)).ToList();
+                for (int turn = 1; turn <= 60; turn++)
+                {
+                    var verb = (Verb)(1 + turn % 8);
+                    // Blue also tries to attack someone it does not see, in the order of the entity ids.
+                    clients[0].Order(turn, verb, target: verb == Verb.AttackTarget ? 4 + turn / 8 % 3 : 0, x: -60_000 + 300 * turn, y: 9_000);
+                    clients[1].Order(turn, Verb.Move, x: -50_000, y: turn * 100);
+                    if (isBusy)
+                    {
+                        clients[3].Order(turn, verb, target: verb == Verb.AttackTarget ? 1 + turn / 8 % 3 : 0, x: 60_000 - 300 * turn, y: 9_000);
+                        clients[4].Order(turn, Verb.CastQ + turn % 4, x: -1, y: turn);
+                    }
+                    rig.Run(200);
+                    if (isBusy) world.Heroes[5].Hp = turn % 2 * 700;
+                }
+                busyEvents = clients[3].Received.OfType<CombatEventMessage>().Count();
+                return clients.Take(3).SelectMany(c => c.Packets).ToArray();
+            }
+
+            var quiet = Play(false, out int none);
+            var busy = Play(true, out int some);
+            Assert.Equal(0, none);
+            Assert.True(some > 30, $"{some}");
+            Assert.True(quiet.Length > 3 * 150, $"{quiet.Length}");
+            Assert.Equal(quiet.Select(Convert.ToHexString), busy.Select(Convert.ToHexString));
+        }
+
+        /// <summary>
+        /// The player's own hero must not lead him to an enemy who got away: it goes where he was last seen, and stays there
+        /// (SPEC section 04). Otherwise a hacked game would only have to watch where its own hero walks.
+        /// </summary>
+        [Theory]
+        [InlineData(null)]        // it was still on its way to him
+        [InlineData(Verb.CastE)]  // a second dash is kept for later when he disappears
+        [InlineData(Verb.CastQ)]  // locked in a cast when he disappears
+        public void A_chase_ends_where_the_enemy_was_last_seen(Verb? pressed)
+        {
+            (string[] Packets, Vec2 End, ReplayOutcome Replay) Play(Vec2 hidingPlace)
+            {
+                var world = World(JinwooKit.Practice);
+                var rig = new HostRig(Settings(2), new Simulation(world, MatchMaps.Crossroads.Map));
+                world.Heroes[0].Position = new Vec2(-40_000, 0);
+                world.Heroes[3].Position = new Vec2(-31_000, 0);
+                var blue = rig.Seated(0, acknowledges: true);
+                rig.Seat(3);
+                blue.Order(1, Verb.AttackTarget, target: 4);
+                rig.Run(400);
+                Assert.Equal((OrderKind.Attack, 4), (world.Heroes[0].Order, world.Heroes[0].OrderTargetId));
+                if (pressed is Verb verb)
+                {
+                    blue.Order(2, verb, x: 1);
+                    rig.Run(200);
+                    if (verb == Verb.CastE) blue.Order(3, verb, x: 1);
+                    for (int i = 0; i < 100 && verb == Verb.CastE && world.Heroes[0].BufferedCast == null; i++) rig.Run(5);
+                    Assert.Equal(verb == Verb.CastE, world.Heroes[0].BufferedCast != null);
+                }
+                Vec2 lastSeen = blue.Snapshots.Last().Heroes.Count == 0 ? default : world.Heroes[3].Position;
+                world.Heroes[3].Position = hidingPlace;
+                rig.Run(4000);
+                Assert.Equal((OrderKind.None, lastSeen), (world.Heroes[0].Order, world.Heroes[0].Position));
+                // The player's own numbers do not show that the server gave an order.
+                Assert.Equal(pressed == null ? 1 : pressed == Verb.CastE ? 3 : 2, blue.Snapshots.Last().LastSequence);
+                if (pressed == Verb.CastE) Assert.Equal(2, blue.Received.OfType<CombatEventMessage>().Count(e => e.Kind == SimEventKind.CastStarted));
+                Assert.Empty(blue.Received.OfType<OrderRefusedMessage>());
+                blue.Order(4, Verb.Hold);
+                rig.Run(200);
+                Assert.Equal((OrderKind.Hold, 4), (world.Heroes[0].Order, blue.Snapshots.Last().LastSequence));
+                return (blue.Packets.Select(Convert.ToHexString).ToArray(), world.Heroes[0].Position, ReplayOutcome.Match);
+            }
+
+            var north = Play(new Vec2(60_000, 5_000));
+            var south = Play(new Vec2(0, -26_000));
+            Assert.Equal(north.End, south.End);
+            Assert.Equal(north.Packets, south.Packets);
+        }
+
+        /// <summary>A guard ends a basic that is winding up. The hero must not turn or walk after a hidden target on that tick.</summary>
+        [Fact]
+        public void A_guard_does_not_give_the_target_away()
+        {
+            string[] Play(Vec2 hidingPlace)
+            {
+                var world = World(JinwooKit.Practice);
+                var rig = new HostRig(Settings(2), new Simulation(world, MatchMaps.Crossroads.Map));
+                world.Heroes[0].Position = new Vec2(-40_000, 0);
+                world.Heroes[3].Position = new Vec2(-38_500, 0);
+                var blue = rig.Seat(0);
+                rig.Seat(3);
+                blue.Order(1, Verb.AttackTarget, target: 4);
+                for (int i = 0; i < 100 && world.Heroes[0].Windup == null; i++) rig.Run(5);
+                Assert.NotNull(world.Heroes[0].Windup);
+                world.Heroes[3].Position = hidingPlace;
+                // The first one is refused by the rules and changes no order.
+                blue.Order(2, Verb.Move, x: Crossroads.HalfWidthMm + 1);
+                blue.Order(3, Verb.CastW, y: 1);
+                rig.Run(1000);
+                Assert.Contains(blue.Received.OfType<CombatEventMessage>(), e => e is { Kind: SimEventKind.CastStarted, Amount: (int)AbilitySlot.W });
+                Assert.Contains(blue.Received.OfType<CombatEventMessage>(), e => e is { Kind: SimEventKind.AttackCancelled, SourceId: 1, TargetId: EntityIds.None });
+                return blue.Packets.Select(Convert.ToHexString).ToArray();
+            }
+            Assert.Equal(Play(new Vec2(60_000, 5_000)), Play(new Vec2(0, -26_000)));
+        }
+
+        [Fact]
+        public void Own_state_only()
+        {
+            var world = World(JinwooKit.Practice);
+            var rig = new HostRig(Settings(6), new Simulation(world, MatchMaps.Crossroads.Map));
+            // All six within sight of each other, so nothing is left out only because it is far away.
+            for (int seat = 0; seat < 6; seat++) world.Heroes[seat].Position = new Vec2(-5_000 + 2_000 * seat, 0);
+            // Numbers that cannot be anything else: seat s has 5000000 + 1000 * s and what follows.
+            for (int seat = 0; seat < 6; seat++)
+            {
+                var hero = world.Heroes[seat];
+                int mark = 5_000_000 + 1_000 * seat;
+                for (int slot = 0; slot < 4; slot++) hero.Abilities[slot] = new AbilityState(slot == 2 ? 1 : 0, mark + slot, mark + 10 + slot);
+                hero.AttackReadyTick = mark + 20;
+                hero.Shields = new[] { new Shield(mark + 30, mark + 31) };
+                hero.Statuses = new[] { new Status(StatusKind.Slow, seat < 3 ? 4 : 1, 2_500, mark + 40) };
+                hero.DamageBuff = new DamageBuff(mark + 50, mark + 51);
+                hero.Guard = new GuardWindow(mark + 60, Direction.From(new Vec2(1, 0)));
+            }
+            var clients = Enumerable.Range(0, 6).Select(seat => rig.Seated(seat, acknowledges: seat % 2 == 0)).ToList();
+            rig.Run(1000);
+
+            var marks = new[] { 0, 1, 2, 3, 10, 11, 12, 13, 20, 30, 31, 40, 50, 51, 60 };
+            for (int seat = 0; seat < 6; seat++)
+            {
+                var own = clients[seat].Snapshots.First().Own!;
+                int mark = 5_000_000 + 1_000 * seat;
+                Assert.Equal(Enumerable.Range(0, 4).Select(slot => (slot == 2 ? 1 : 0, mark + slot, mark + 10 + slot)), own.Abilities.Select(a => (a.Charges, a.NextChargeTick, a.NextCastTick)));
+                Assert.Equal((mark + 20, mark + 60, mark + 50, mark + 51), (own.AttackReadyTick, own.GuardEndTick!.Value, own.DamageBuff!.Value.BonusBp, own.DamageBuff.Value.EndTick));
+                Assert.Equal((mark + 30, mark + 31), own.Shields.Select(s => (s.Amount, s.EndTick)).Single());
+                Assert.Equal((StatusKind.Slow, 2_500, mark + 40), own.Statuses.Select(s => (s.Kind, s.AmountBp, s.EndTick)).Single());
+                Assert.All(clients[seat].Snapshots.Where(s => s.IsFull), s => Assert.Equal(6, s.Heroes.Count));
+
+                for (int other = 0; other < 6; other++)
+                {
+                    foreach (int offset in marks)
+                    {
+                        bool isThere = clients[seat].Packets.Any(p => HasBytes(p, 5_000_000 + 1_000 * other + offset));
+                        Assert.True(isThere == (seat == other), $"seat {seat} was {(isThere ? "" : "not ")}sent {offset} of seat {other}");
+                    }
+                }
+            }
+
+            // Straight from the buttons: his cooldown runs for him, and the others only see that he used it.
+            for (int slot = 0; slot < 4; slot++) world.Heroes[3].Abilities[slot] = new AbilityState(1, 0, 0);
+            world.Heroes[3].Position = new Vec2(-9_000, 0); // room to press E into nobody
+            rig.Run(100);
+            foreach (var client in clients) { client.Received.Clear(); client.Packets.Clear(); }
+            clients[3].Order(1, Verb.CastQ, y: 1);
+            rig.Run(2500);
+            int back = world.Heroes[3].Abilities[0].NextChargeTick;
+            Assert.Equal((0, back), clients[3].Snapshots.Where(s => s.Own != null).Select(s => (s.Own!.Abilities[0].Charges, s.Own.Abilities[0].NextChargeTick)).Last());
+            Assert.Contains(clients[3].Snapshots, s => s.Own?.Cast is { Slot: AbilitySlot.Q });
+            Assert.All(clients, c => Assert.Contains(c.Received.OfType<CombatEventMessage>(), e => e is { Kind: SimEventKind.CastStarted, SourceId: 4 }));
+            foreach (int seat in new[] { 0, 1, 2, 4, 5 }) Assert.DoesNotContain(clients[seat].Packets, p => HasBytes(p, back));
+        }
+
+        [Fact]
+        public void Rejoin_shows_only_what_is_visible()
+        {
+            var world = World(JinwooKit.Practice);
+            var rig = new HostRig(Settings(3), new Simulation(world, MatchMaps.Crossroads.Map));
+            world.Heroes[0].Position = new Vec2(-21_000, 15_000); // 6 m from the brush, on the path that leads through it
+            world.Heroes[3].Position = InBrush;
+            world.Heroes[4].Position = new Vec2(-18_000, 17_000); // on the path, in plain sight
+            var old = rig.Seated(0, acknowledges: true);
+            var hiding = rig.Seat(3);
+            rig.Seat(4);
+            old.Order(1, Verb.CastW, x: -1);
+            rig.Run(100);
+            old.Order(2, Verb.CastE, x: -1);
+            rig.Run(300);
+            old.Channel.Close();
+            rig.Run(100);
+            // What happens while he is away.
+            world.Heroes[0].Hp = 345;
+            hiding.Order(1, Verb.Hold);
+            rig.Run(300);
+
+            var back = rig.Seated(0, acknowledges: true);
+            rig.Run(3000);
+            var first = back.Snapshots.First();
+            Assert.True(first.IsFull);
+            Assert.Equal(new[] { 1, 2, 3, 5 }, first.Heroes.Select(h => h.EntityId));
+            Assert.Equal((345, 0), (first.Find(1)!.Value.Hp, first.LastSequence));
+            // Reconnecting gives no cooldown back.
+            var own = world.Heroes[0];
+            Assert.Equal((0, 1), (own.Abilities[1].Charges, own.Abilities[2].Charges));
+            Assert.Equal(own.Abilities.Select(a => (a.Charges, a.NextChargeTick, a.NextCastTick)), first.Own!.Abilities.Select(a => (a.Charges, a.NextChargeTick, a.NextCastTick)));
+            Assert.Contains(back.Snapshots, s => !s.IsFull);
+            Assert.All(back.Views, s => Assert.Null(s.Find(4)));
+            Assert.All(back.Packets, p => Assert.False(HasBytes(p, world.Heroes[3].Position)));
+            Assert.Empty(back.Received.OfType<CombatEventMessage>());
+
+            // An attack from the brush gives him away for a second and a half, and then he is gone again.
+            back.Received.Clear();
+            back.Packets.Clear();
+            int before = back.Views.Count;
+            Vec2 hidingPlace = world.Heroes[3].Position;
+            hiding.Order(2, Verb.CastW, x: -1);
+            rig.Run(3000);
+            var seen = back.Views.Skip(before).Where(s => s.Find(4) != null).ToList();
+            Assert.InRange(seen.Count, 21, 24);
+            Assert.Equal(hidingPlace, seen[0].Find(4)!.Value.Position);
+            Assert.Null(back.Views[^1].Find(4));
+            var cast = Assert.Single(back.Received.OfType<CombatEventMessage>());
+            Assert.Equal((SimEventKind.CastStarted, 4), (cast.Kind, cast.SourceId));
+
+            // A shot into the brush can hit him. Whoever fired it is not told (SPEC section 38).
+            world.Heroes[0].Position = new Vec2(-21_000, 16_000);
+            int hp = world.Heroes[3].Hp;
+            Vec2 way = world.Heroes[3].Position - world.Heroes[0].Position;
+            back.Order(1, Verb.CastR, x: way.X, y: way.Y);
+            world.Heroes[4].Position = new Vec2(-27_000, 13_000); // out of the way
+            rig.Run(1200);
+            Assert.Equal(hp - 300, world.Heroes[3].Hp);
+            Assert.Contains(hiding.Received.OfType<CombatEventMessage>(), e => e.Kind == SimEventKind.Damage && e.TargetId == 4);
+            Assert.DoesNotContain(back.Received.OfType<CombatEventMessage>(), e => e.TargetId == 4);
+            Assert.All(back.Views.TakeLast(5), s => Assert.Null(s.Find(4)));
+        }
+    }
+}

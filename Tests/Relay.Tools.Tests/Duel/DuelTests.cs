@@ -51,7 +51,10 @@ namespace Relay.Tools.Tests
             {
                 Assert.Equal(ClientStatus.Finished, player.Client.Status);
                 Assert.Equal(host.World.Tick, player.Client.State.Newest!.Tick);
-                Assert.Equal(hp, player.Client.State.Newest.Heroes.Select(h => h.Hp));
+                // The two are next to each other. The rest of the other team stands at its fountain, out of sight.
+                bool isBlue = player.Client.Seat == 0;
+                Assert.Equal(isBlue ? new[] { 1, 2, 3, 4 } : new[] { 1, 4, 5, 6 }, player.Client.State.Newest.Heroes.Select(h => h.EntityId));
+                Assert.All(player.Client.State.Newest.Heroes, h => Assert.Equal(hp[h.EntityId - 1], h.Hp));
 
                 // Twelve hits of 100, each heard of exactly once.
                 var hits = player.Events.Where(e => e.Kind == SimEventKind.Damage).ToList();
@@ -156,7 +159,8 @@ namespace Relay.Tools.Tests
             var match = new BotMatch(settings, 5, LinkConditions.Perfect, 0, 3);
             match.Play();
             match.AssertAllAgree();
-            var kicks = match.Bots[0].Events.Where(e => e.Kind == SimEventKind.CastStarted && e.Amount == (int)AbilitySlot.R).ToList();
+            // Each side tells of its own.
+            var kicks = match.Bots.SelectMany(b => b.Events.Where(e => e.SourceId == b.Client.HeroId)).Where(e => e.Kind == SimEventKind.CastStarted && e.Amount == (int)AbilitySlot.R).ToList();
             Assert.Equal(new[] { 1, 4 }, kicks.Select(k => k.SourceId).Distinct().Order());
             Assert.All(kicks, k => Assert.True(k.Tick >= 90 * Simulation.TicksPerSecond));
         }
@@ -218,12 +222,13 @@ namespace Relay.Tools.Tests
             var kinds = new HashSet<SimEventKind>();
             for (ulong seed = 1; seed <= 8; seed++)
             {
-                var world = new WorldState(seed, Enumerable.Repeat(JinwooKit.Practice, WorldState.SeatCount).ToArray());
-                var simulation = new Simulation(world, new CommandIntake(), new MovementStage(), new CombatStage(), new Trouble(), new ProjectileStage(), MatchMaps.Crossroads.Map);
+                static Simulation Troubled(WorldState world) =>
+                    new(world, new CommandIntake(), new MovementStage(), new CombatStage(), new Trouble(), new ProjectileStage(), MatchMaps.Crossroads.Map);
+                var simulation = Troubled(new WorldState(seed, Enumerable.Repeat(JinwooKit.Practice, WorldState.SeatCount).ToArray()));
                 var settings = new MatchSettings { MatchId = MatchId, StartPlayers = 4, TickLimit = 75 * Simulation.TicksPerSecond };
                 var match = new BotMatch(settings, seed, new LinkConditions(delayMs: 40, lossPerThousand: 20), new[] { 0, 3, 1, 4 }, simulation: simulation);
                 match.Play();
-                match.AssertAllAgree(playsBack: false); // a replay knows nothing of the trouble
+                match.AssertAllAgree(Troubled); // a replay knows nothing of the trouble
                 kinds.UnionWith(match.Bots[0].Events.Select(e => e.Kind));
             }
             Assert.Equal(Enum.GetValues<SimEventKind>().Order(), kinds.Order());

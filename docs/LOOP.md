@@ -45,7 +45,7 @@ once, but 10 minutes and more on our two cores with six agents running. So:
 - Every test run, build or render here goes through `scripts/turn.sh <command>`, which lets two run at a time. Batches of more than two minutes: `scripts/turn.sh --long`, only one at a time.
   Reviewers read first, then make their deliberate breaks in one batch script. At most four reviewers at once.
 - Six builders since the test queue (22 December, 14:10): at most four on game code, only when their files do not overlap,
-  and at most two on art, animation or research. Back to four if the queue makes them wait.
+  at most one on art or animation (Michael: systems first, R68) and one on research. Back to four if the queue makes them wait.
 - Finish before starting: no new code ticket while three pull requests wait for review.
 - Look at the numbers in `PROGRESS.md` after every ten merges. More bugs found after a merge, or pull requests waiting
   over an hour, means one builder less.

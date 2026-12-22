@@ -5,12 +5,12 @@ import bpy
 #        hollow (deep), shade, body colour, light                                        rough metal  edge  hollow  brush  wear
 PAINTS = {
     "skin":    ((.230, .065, .042), (.43, .175, .108), (.66, .350, .225), (.87, .590, .420), .48, 0, .08, .24, .03, 0),
-    "gi":      ((.0050, .0052, .011), (.011, .014, .027), (.036, .044, .074), (.155, .190, .270), .80, 0, .62, .55, .22, 0),
-    "crimson": ((.040, .0015, .010), (.170, .006, .014), (.55, .022, .024), (.95, .170, .075), .72, 0, .50, .60, .20, 0),
+    "gi":      ((.0050, .0052, .011), (.011, .014, .027), (.036, .044, .074), (.155, .190, .270), .94, 0, .62, .55, .22, 0),
+    "crimson": ((.040, .0015, .010), (.170, .006, .014), (.55, .022, .024), (.95, .170, .075), .74, 0, .50, .60, .20, 0),
     "wrap":    ((.075, .036, .026), (.235, .150, .096), (.50, .385, .260), (.80, .700, .520), .88, 0, .45, .60, .18, 0),
-    "leather": ((.010, .005, .005), (.034, .018, .014), (.085, .046, .032), (.250, .150, .095), .60, 0, .60, .55, .22, 0),
-    "steel":   ((.010, .013, .026), (.045, .056, .085), (.150, .178, .235), (.620, .690, .800), .38, .22, 1.0, .55, .26, 1),
-    "gold":    ((.070, .016, .006), (.260, .085, .016), (.660, .310, .048), (1.00, .780, .330), .34, .25, .80, .60, .18, 1),
+    "leather": ((.010, .005, .005), (.034, .018, .014), (.085, .046, .032), (.250, .150, .095), .50, 0, .70, .55, .26, 0),
+    "steel":   ((.010, .013, .026), (.045, .056, .085), (.150, .178, .235), (.620, .690, .800), .27, .50, 1.15, .55, .26, 1),
+    "gold":    ((.070, .016, .006), (.260, .085, .016), (.660, .310, .048), (1.00, .780, .330), .24, .50, .85, .60, .18, 1),
     "hair":    ((.0040, .0040, .0075), (.0060, .0068, .013), (.0095, .0105, .019), (.030, .037, .062), .60, 0, .25, .60, .04, 0),
     "ink":     ((.004,) * 3, (.006,) * 3, (.008,) * 3, (.02,) * 3, .6, 0, 0, 0, 0, 0),
 }
@@ -52,10 +52,9 @@ def material(name, zrange=(0, 1.9), bake=False):
     hue = _n(nt, "HueSaturation"); L(col, hue.inputs["Color"]); L(math_("ADD", .5, math_("MULTIPLY", brushy(4, (1, 1, 1), 21), .07)), hue.inputs["Hue"]); col = hue.outputs[0]
     if bake: e = _n(nt, "Emission"); L(col, e.inputs[0]); L(e.outputs[0], out.inputs[0]); return m, col
     b = _n(nt, "BsdfPrincipled"); L(col, b.inputs["Base Color"]); b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal
-    if name == "skin":    ((.230, .065, .042), (.43, .175, .108), (.66, .350, .225), (.87, .590, .420), .48, 0, .08, .24, .03, 0),
     L(b.outputs[0], out.inputs[0]); return m, col
 
-def hair_sheet(path, size=1024, seed=5, tint=(.088, .094, .135)):
+def hair_sheet(path, size=1024, seed=5, tint=(.114, .113, .124)):
     """Four hair cards side by side, root at the top: many thin strands of different length, dark at the root, one soft shine. Saves RGBA."""
     import numpy as np
     from PIL import Image
@@ -63,7 +62,7 @@ def hair_sheet(path, size=1024, seed=5, tint=(.088, .094, .135)):
     for v in range(4):
         rgb = np.full((size, w), .5); a = np.zeros((size, w)); band = .30 + .06 * v
         for k in range(88):
-            x0 = g.uniform(-.92, .92); end = 1 - .34 * g.uniform() ** 1.4 - .30 * abs(x0) ** 2; pull = g.uniform(.15, .75); mid = x0 * (1 - pull * y ** 1.5) + .06 * np.sin(y * g.uniform(3, 8) + g.uniform(0, 6)) * y; t = np.clip(y / end, 0, 1); half = g.uniform(.030, .062) * (1 - t ** 3) * np.clip(y / .03 + .3, 0, 1); d = np.abs(x - mid); on = (d < half) & (y < end)
-            val = g.uniform(.55, 1.25) * (.60 + .45 * np.clip(y / .3, 0, 1) + .55 * np.exp(-((y - band) / .10) ** 2)) * (1.12 - .45 * (d / half.clip(1e-4)).clip(0, 1) ** 2); val = np.broadcast_to(val, on.shape); rgb[on] = val[on]; a[on] = 1
+            x0 = g.uniform(-.92, .92); first = g.uniform(0, .10) ** 1.0; end = 1 - .34 * g.uniform() ** 1.4 - .42 * abs(x0) ** 1.6; pull = g.uniform(.15, .75); mid = x0 * (1 - pull * y ** 1.5) + .06 * np.sin(y * g.uniform(3, 8) + g.uniform(0, 6)) * y; t = np.clip(y / end, 0, 1); half = g.uniform(.030, .062) * (1 - t ** 3) * np.clip(y / .03 + .3, 0, 1); d = np.abs(x - mid); on = (d < half) & (y < end) & (y > first)
+            val = g.uniform(.55, 1.25) * (.60 + .45 * np.clip(y / .3, 0, 1) + 1.25 * np.exp(-((y - band) / .085) ** 2) + .35 * np.clip((y - .7) / .3, 0, 1)) * (1.12 - .45 * (d / half.clip(1e-4)).clip(0, 1) ** 2); val = np.broadcast_to(val, on.shape); rgb[on] = val[on]; a[on] = 1
         sheet[:, v * w:(v + 1) * w, :3] = rgb[..., None] * np.array(tint); sheet[:, v * w:(v + 1) * w, 3] = a
     Image.fromarray((sheet.clip(0, 1) * 255).astype("uint8")).save(path)

@@ -1,6 +1,9 @@
 """Jinwoo, from SPEC 12 and 36: wide shoulders, black swept hair, sleeveless dark gi, crimson cloth, wraps, oversized metal fists.
 build() returns (skeleton, parts). A part is (name, paint, X, F, tint, low). tint multiplies the paint, one colour per point. low is
-(points, faces, corner uvs) for the game mesh where we know a clean one, else None and gamemesh.py reduces the sculpt."""
+(points, faces, corner uvs) for the game mesh where we know a clean one, else None and gamemesh.py reduces the sculpt.
+Names gamemesh.py and show.py act on, so use them only for this: "skin" (hidden parts are dropped, face gets more texture, paint_skin runs),
+"lock" (one hair card, goes to the second material), "gi", "trousers", "sash_*" (cover skin), "eye*" and "brow*" (more texture),
+"scalp" (less), "gi_*", "skirt*", "tail*" (budget of the cloth), "shoe*" (the lowest one stands on the ground)."""
 import math
 import numpy as np
 from mathutils import Vector
@@ -9,17 +12,18 @@ from factory.human import Human, exaggerate, neighbours, smooth
 from factory.shapes import *
 from factory.shapes import _corners
 from factory.skeleton import Skeleton
+from heroes import jinwoo_face
 
 M = "macrodetails/"
 BODY = {M + "asian-male-young": .82, M + "caucasian-male-young": .18, M + "universal-male-young-maxmuscle-averageweight": 1., M + "proportions/male-young-maxmuscle-averageweight-idealproportions": .8,
         M + "height/male-young-maxmuscle-averageweight-maxheight": .35, "torso/torso-vshape-incr": .75, "torso/torso-muscle-pectoral-incr": .9, "torso/torso-muscle-dorsi-incr": .55, "torso/torso-scale-depth-incr": .35,
-        "measure/measure-shoulder-dist-incr": 1.0, "measure/measure-waist-circ-decr": .25, "armslegs/l-upperarm-shoulder-muscle-incr": 1.1, "armslegs/l-upperarm-muscle-incr": 1.3, "armslegs/l-lowerarm-muscle-incr": 1.4,
+        "measure/measure-shoulder-dist-incr": 1.0, "measure/measure-waist-circ-decr": .25, "armslegs/l-upperarm-shoulder-muscle-incr": .95, "armslegs/l-upperarm-muscle-incr": 1.45, "armslegs/l-lowerarm-muscle-incr": 1.4,
         "armslegs/l-upperleg-muscle-incr": .5, "armslegs/l-lowerleg-muscle-incr": .4, "neck/neck-scale-horiz-incr": 1.2, "neck/neck-scale-depth-incr": .8, "stomach/stomach-tone-incr": .8,
-        "chin/chin-width-incr": .22, "chin/chin-prominent-incr": .22, "chin/chin-bones-incr": .45, "head/head-fat-decr": .55, "cheek/l-cheek-bones-incr": .30, "cheek/l-cheek-volume-decr": .15,
-        "eyebrows/eyebrows-angle-down": .28, "eyebrows/eyebrows-trans-down": .15, "expression/units/asian/eyebrows-left-down": .15, "expression/units/asian/eyebrows-right-down": .15,
-        "eyes/l-eye-scale-incr": .55, "eyes/l-eye-height2-incr": .35, "eyes/l-eye-corner2-up": .35, "eyes/l-eye-bag-decr": .6,
-        "nose/nose-width1-decr": .45, "nose/nose-width2-decr": .45, "nose/nose-width3-decr": .55, "nose/nose-flaring-decr": .5, "nose/nose-volume-decr": .3, "nose/nose-scale-vert-incr": .15, "nose/nose-greek-incr": .25, "nose/nose-point-up": .2,
-        "mouth/mouth-scale-horiz-decr": .12, "mouth/mouth-upperlip-volume-incr": .15, "mouth/mouth-lowerlip-volume-incr": .15, "mouth/mouth-laugh-lines-out": .4}
+        "chin/chin-width-incr": .30, "chin/chin-prominent-incr": .30, "chin/chin-bones-incr": .45, "chin/chin-height-incr": .15, "head/head-fat-decr": .50, "cheek/l-cheek-bones-incr": .35, "cheek/l-cheek-volume-decr": .15,
+        "eyebrows/eyebrows-angle-down": .40, "eyebrows/eyebrows-trans-down": .35, "expression/units/asian/eyebrows-left-down": .40, "expression/units/asian/eyebrows-right-down": .40,
+        "eyes/l-eye-scale-incr": .60, "eyes/l-eye-height1-incr": .5, "eyes/l-eye-height2-incr": .8, "eyes/l-eye-height3-incr": .5, "eyes/l-eye-corner2-up": .45, "eyes/l-eye-bag-decr": .4, "expression/units/asian/eye-left-opened-up": .15, "expression/units/asian/eye-right-opened-up": .15,
+        "nose/nose-width1-decr": .35, "nose/nose-width2-decr": .40, "nose/nose-width3-decr": .50, "nose/nose-flaring-decr": .3, "nose/nose-volume-decr": .3, "nose/nose-greek-incr": .30, "nose/nose-point-up": .25, "nose/nose-scale-depth-decr": .15,
+        "mouth/mouth-scale-horiz-decr": .15, "mouth/mouth-lowerlip-volume-incr": .35, "mouth/mouth-upperlip-volume-incr": .30, "mouth/mouth-angles-down": .15}
 HEAD = 1.06
 
 
@@ -40,10 +44,10 @@ def blob(P, at, r): return np.exp(-((P - at) ** 2).sum(1) / (r * r))
 
 def build():
     h = Human(BODY); base, F0, UV0, ids = h.part("body")
-    top = base[:, 2].max(); amt = np.where(base[:, 2] > top - .30, .08, 1.0 + .5 * (np.abs(base[:, 0]) > .24)); h.v[ids] = exaggerate(base, F0, amt)
+    top = base[:, 2].max(); amt = np.where(base[:, 2] > top - .30, .08, 1.0 + .5 * (np.abs(base[:, 0]) > .24)); h.v[ids] = exaggerate(base, F0, amt); jinwoo_face.sculpt(h)
     neck = h.joint("neck03____head"); wh = np.zeros(len(h.v))
     for S, s in (("L", "l"), ("R", "r")):
-        for a, b, col, k in (("upperarm01", "lowerarm01", f"upperarm_{s}", .15), ("lowerarm01", "wrist", f"lowerarm_{s}", .13)):
+        for a, b, col, k in (("upperarm01", "lowerarm01", f"upperarm_{s}", .10), ("lowerarm01", "wrist", f"lowerarm_{s}", .13)):
             A_, B_ = h.joint(f"{a}.{S}____head"), h.joint(f"{b}.{S}____head"); u = (B_ - A_) / np.linalg.norm(B_ - A_); q = h.v - A_; t = q @ u; w0 = Skeleton(h).W; w0 = w0[:, list(Skeleton(h).names).index(col)]; h.v = h.v + (q - t[:, None] * u) * (k * w0)[:, None]
     hip = h.joint("upperleg01.L____head"); zs = h.joint("spine04____head")[2]                                        # sash height
     chains = [("sash_a1", "pelvis", (.115, -.135, zs)), ("sash_a2", "sash_a1", (.13, -.16, zs - .17)), ("sash_a3", "sash_a2", (.14, -.165, zs - .34)),
@@ -63,16 +67,12 @@ def build():
         P, F = outward(P, F); add(name, paint, np.column_stack([P, sk.rigid(len(P), bone)]), F, tint, low)
 
     # ---- skin: everything the clothes do not hide, with colour zones ------------------------------------------------------------
+    for S, s in (("L", 1), ("R", -1)):                                       # deltoid tip, groove to the biceps, groove between biceps and triceps
+        a_, b_ = h.joint(f"upperarm01.{S}____head"), h.joint(f"lowerarm01.{S}____head"); u = (b_ - a_) / np.linalg.norm(b_ - a_); out_ = np.array([s, 0, .55]); out_ -= u * (u @ out_); out_ /= np.linalg.norm(out_); fr = np.cross(u, out_); fr = fr if fr[1] < 0 else -fr; q = B1[:, :3] - a_; L = np.linalg.norm(b_ - a_); t = q @ u / L; th = np.degrees(np.arctan2(q @ fr, q @ out_)); arm_ = w(B1, f"upperarm_{S.lower()}", f"clavicle_{S.lower()}"); N_ = normals(B1, F1)
+        vee = np.abs(th) / 62 + (t - .50) / .20; d_ = -.0075 * np.exp(-(vee / .33) ** 2) * (t > -.05) * (t < .62) * (np.abs(th) < 85) - .0060 * np.exp(-((th - 88) / 15) ** 2) * step(t, .25, .45) * (1 - step(t, .85, 1.)) - .0055 * np.exp(-((th + 82) / 15) ** 2) * step(t, .25, .45) * (1 - step(t, .85, 1.)) - .0035 * np.exp(-((np.abs(th) - 28) / 7) ** 2) * (t > 0) * (t < .36); B1[:, :3] += N_ * (d_ * np.clip(arm_ * 1.4, 0, 1))[:, None]
     hide = (B1[:, 2] < zs - .02) | (w(B1, "hand_l", "hand_r") > .6) | (w(B1, "calf_l", "calf_r", "thigh_l", "thigh_r") > .5)
-    X, F, _ = select(B1, F1, ~hide); P = xyz(X); eye = {s: h.joint(f"eye.{s}____head") for s in "LR"}; mouth = h.joint("oris05____head") if "oris05____head" in h.joint_ids else neck
-    lip = h.v[h.verts("joint-mouth")].mean(0); T = np.ones((len(X), 3)); up = lambda k, col: T.__imul__(1 + k[:, None] * (np.array(col) - 1))
-    face_y = min(eye["L"][1], eye["R"][1]); nose = np.array([0, P[np.abs(P[:, 0]) < .01][np.abs(P[np.abs(P[:, 0]) < .01][:, 2] - (eye["L"][2] - .04)) < .03][:, 1].min(), eye["L"][2] - .045])
-    front = step(-P[:, 1], -face_y - .03, -face_y)
-    for s in "LR":
-        e = eye[s] + [0, -.012, 0]; q = P - e; up(np.exp(-(q[:, 0] / .021) ** 2 - (q[:, 2] / .010) ** 2) * front * .10, (.62, .46, .44))       # sockets
-        up(blob(P, eye[s] + [.018 * np.sign(eye[s][0]), -.01, -.040], .030) * .22, (1.08, .80, .75))                                            # cheeks
-    up(blob(P, nose, .018) * .25, (1.08, .80, .76)); jaw = np.exp(-((P[:, 2] - (lip[2] - .022)) / .030) ** 2) * (w(X, "Head") > .4) * step(-P[:, 1], -face_y - .07, -face_y - .03)
-    up(jaw * .12, (.72, .76, .84)); q = P - lip; up(np.exp(-(q[:, 0] / .024) ** 2 - ((q[:, 2]) / .0095) ** 2) * front * .55, (.96, .60, .58))
+    X, F, _ = select(B1, F1, ~hide); P = xyz(X); eye = {s: h.joint(f"eye.{s}____head") for s in "LR"}
+    T = np.ones((len(X), 3)); up = lambda k, col: T.__imul__(1 + k[:, None] * (np.array(col) - 1))
     for j in ("lowerarm01.L____head", "lowerarm01.R____head"): up(blob(P, h.joint(j), .055) * .45, (1.10, .74, .66))
     for x in (-1, 1): up(blob(P, h.joint(f"upperarm01.{'L' if x > 0 else 'R'}____head") + [0, 0, .05], .07) * .30, (1.12, .84, .76))
     d_ = ((P - smooth(P, neighbours(len(P), F), 26)) * normals(X, F)).sum(1) / .0050; d_ = np.clip(d_, -1, 1) * (1 - np.clip(w(X, "Head"), 0, 1)); up(np.clip(-d_, 0, 1) * .85, (.55, .36, .32)); up(np.clip(d_, 0, 1) * .7, (1.25, 1.18, 1.10)); bare = ~hide[:len(B0)]; keep = [i for i, f in enumerate(F0) if all(bare[j] for j in f)]
@@ -84,11 +84,8 @@ def build():
         lids = sorted((1, 2), key=lambda k: h.v[h.verts(f"helper-{s}-eyelashes-{k}"), 2].mean())
         for k in lids[1:]:                                                                                                 # upper lashes only: the lower ones read as make-up
             X, F, _, i = h.part(f"helper-{s}-eyelashes-{k}"); add(f"lash_{s}{k}", "ink", np.column_stack([X, sk.rigid(len(X), "Head")]), F)
-        x = 1 if s == "l" else -1; path = []; wd = []                                                                     # eyebrow, thick inside, thin outside
-        for k in np.linspace(0, 1, 9):
-            q = eye["L" if x > 0 else "R"] + np.array([x * (-.021 + .054 * k), 0, .0150 + .0105 * math.sin(k * 2.1) - .004 * (1 - k)]); hit = tree.ray_cast(Vector((q[0], -1, q[2])), Vector((0, 1, 0)))[0]
-            path.append(np.array(hit) + [0, -.0015, 0]); wd.append(.0052 * (1 - .72 * k ** 2) * (.75 + .25 * min(1, k * 5)))
-        P, F = sweep(path, (0, 0, 1), wd, [.0022] * 9, [(-1, 0), (-.5, .8), (.5, .9), (1, 0), (0, -1)]); P, F = subdivide(P, F); rigid(f"brow_{s}", "hair", P, F, "Head")
+
+    hv = h.v[h.verts("body")]; hv = hv[sk.W[h.verts("body"), c["Head"]] > .8]; sk.face = jinwoo_face.marks(h) | {"hair": np.array([0, (hv[:, 1].min() + hv[:, 1].max()) / 2 + .018, hv[:, 2].max() - .098])}
 
     # ---- gi: cut from the body along clean curves, then thickness, folds and a raised crimson-edged lapel --------------------------
     tor = select(B1, F1, (w(B1, "pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "neck_01", "upperarm_l", "upperarm_r") > .5) & (B1[:, 2] > zs - .05))[:2]
@@ -131,7 +128,7 @@ def build():
     X = grow(X, F, .011 + .0095 * near * ridge(46 * P[:, 2] + 11 * np.abs(P[:, 0]) + 3 * noise(P * 3, 31, 2)) + .003 * noise(P * 5, 11)); X, F = rim(X, F, .010); add("trousers", "gi", X, F, np.ones((len(X), 3)) * .62)
     for s in "lr":
         X, F, _ = select(B1, F1, (w(B1, f"calf_{s}", f"foot_{s}") > .5) & (B1[:, 2] > .055) & (B1[:, 2] < top_ + .09)); X, F = subdivide(X, F); X[:, :3] = smooth(X[:, :3], neighbours(len(X), F), 8); P = xyz(X); tp = top_ + .055 * step(-(P[:, 1] - kn[1]), -.02, .06) - P[:, 2]; X, F, tp = clip(X, F, tp); P = xyz(X)
-        cuffs = 1 - step(tp, .030, .034); X = grow(X, F, .019 + .005 * cuffs + .006 * (1 - cuffs) * (1 - step(P[:, 2], .10, .24)) * ridge(60 * P[:, 2] + 2.5 * noise(P * 3, 6, 2)) + .010 * step(P[:, 2], .20, top_)); a, b = rim(X, F, .014); t = np.ones((len(a), 3)) * .9; add(f"boot_{s}", "leather", a, b, t)
+        cuffs = 1 - step(tp, .030, .034); X = grow(X, F, .019 + .005 * cuffs + .006 * (1 - cuffs) * (1 - step(P[:, 2], .10, .24)) * ridge(60 * P[:, 2] + 2.5 * noise(P * 3, 6, 2)) + .010 * step(P[:, 2], .20, top_)); a, b = rim(X, F, .014); t = np.ones((len(a), 3)) * (1.25 + .45 * np.concatenate([1 - step(tp, .0, .05), np.ones(len(a) - len(X))]))[:, None]; add(f"boot_{s}", "leather", a, b, t)
         Y_ = np.column_stack([X, tp]); 
         for n_, p_, lo, hi, o_ in (("top", "gold", .002, .009, .004), ("band", "crimson", .034, .046, .006)): a, b, _ = clip(Y_, F, np.minimum(tp - lo, hi - tp)); a[:, :3] += normals(a, b) * o_; add(f"boot_{n_}_{s}", p_, *rim(a[:, :-1], b, .008))
 
@@ -148,7 +145,7 @@ def build():
         k, a = h.joint(f"lowerleg01.{S}____head"), h.joint(f"foot.{S}____head"); x = (a - k) / np.linalg.norm(a - k); L = np.linalg.norm(a - k); z = np.array([.12 * (1 if s == "l" else -1), -1, 0]); z -= x * (x @ z); z /= np.linalg.norm(z); K = np.stack([x, np.cross(z, x), z], 1); o = k + z * -.004
         prof = [(.035, .088), (.10, .092), (.18, .088), (L - .10, .080), (L - .03, .078)]; span = 58
         def leaf(pr, g, span): P, F = lathe([(x_, r_ + g) for x_, r_ in pr], -span, span, 15, (.95, 1.)); an_ = np.arctan2(P[:, 1], P[:, 2]) / math.radians(span); P[:, 0] += .030 * (np.abs(an_) ** 2) * np.where(P[:, 0] < L - .12, 1, -1); return P, F
-        P, F = leaf(prof, .010, span); P, F = subdivide(P, F, 2); P[:, 2] += .010 * np.exp(-(P[:, 1] / .010) ** 2); f1 = o + P @ K.T; f1 = f1 if normals(f1, F)[len(f1) // 2] @ z > 0 else f1; F = F if normals(f1, F).mean(0) @ z > 0 else [q[::-1] for q in F]
+        P, F = leaf(prof, .010, span); P, F = subdivide(P, F, 2); P[:, 2] += .013 * np.exp(-(P[:, 1] / .009) ** 2) - .0050 * step(np.abs(P[:, 1]), .020, .026) * (1 - step(np.abs(P[:, 1]), .040, .046)) * step(P[:, 0], .07, .10) * (1 - step(P[:, 0], L - .12, L - .09)) + .0045 * np.sin(P[:, 0] * 31 + 5 * P[:, 1]) * np.sin(P[:, 1] * 47 + 1); f1 = o + P @ K.T; f1 = f1 if normals(f1, F)[len(f1) // 2] @ z > 0 else f1; F = F if normals(f1, F).mean(0) @ z > 0 else [q[::-1] for q in F]
         X, F2 = rim(f1, F, .012); add(f"greave_{s}", "steel", np.column_stack([X, sk.rigid(len(X), f"calf_{s}")]), F2)
         n_, a_, _, _, nx = _corners(F); have = set(zip(a_.tolist(), a_[nx].tolist())); nxt = {i: j for i, j in have if (j, i) not in have}; st = next(iter(nxt)); loop = [st]
         while nxt[loop[-1]] != st: loop.append(nxt[loop[-1]])
@@ -165,7 +162,7 @@ def build():
                 ca, sa = math.cos(a), math.sin(a); P.append(an * [1, 1, 0] + x * (uu * 1.05 + .004) + y * (mid_ + (hw * .92 + .011) * k * np.sign(ca) * abs(ca) ** .8) + np.array([0, 0, (.022 + (ht - .012) * k * max(0, sa) ** .75) if sa >= 0 else .022 - .022 * min(1, -sa * 3)]))
         P = np.array(P); F = [[i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j] for i in range(14) for j in range(m)] + [list(range(m))[::-1], list(range(14 * m, 15 * m))]; low_ = strip(P.reshape(15, m, 3)[[0, 1, 3, 5, 7, 9, 11, 13, 14]][:, ::2]); P, F = outward(P, F); P, F = subdivide(P, F, 2); t_ = (P - an) @ x; L = u.max()
         sole = 1 - step(P[:, 2], .024, .028); cap = step(t_, L * .60, L * .64); strap = step(t_, L * .20, L * .23) * (1 - step(t_, L * .40, L * .43)); g = sole * .007 + cap * (1 - sole) * .004 + strap * (1 - sole) * .006 + .0016 * ridge(70 * t_ + 2 * noise(P * 5, 2, 1)) * (1 - cap) * (1 - sole); P = P + normals(P, F) * g[:, None]; P[:, 2] = np.maximum(P[:, 2], 0)
-        W_ = np.zeros((len(P), len(sk.names))); k = step(t_, (bl - an) @ x - .02, (bl - an) @ x + .02); W_[:, c[f"foot_{s}"]] = 1 - k; W_[:, c[f"ball_{s}"]] = k; t = np.ones((len(P), 3)) * (.50 - .22 * sole + .30 * strap)[:, None]; add(f"shoe_{s}", "leather", np.column_stack([P, W_]), F, t, low_)
+        W_ = np.zeros((len(P), len(sk.names))); k = step(t_, (bl - an) @ x - .02, (bl - an) @ x + .02); W_[:, c[f"foot_{s}"]] = 1 - k; W_[:, c[f"ball_{s}"]] = k; t = np.ones((len(P), 3)) * (.95 - .35 * sole + .45 * strap)[:, None]; add(f"shoe_{s}", "leather", np.column_stack([P, W_]), F, t, low_)
 
     # ---- sash: three wound layers, a knot and long tails on their own bones ---------------------------------------------------------------------
     X, F, _ = select(B1, F1, (w(B1, "pelvis", "spine_01", "spine_02", "spine_03", "thigh_l", "thigh_r") > .6) & (np.abs(B1[:, 2] - zs) < .14)); X, F = subdivide(X, F); X[:, :3] = smooth(X[:, :3], neighbours(len(X), F), 18); P = xyz(X); th = np.arctan2(P[:, 0], -P[:, 1])
@@ -199,11 +196,11 @@ def build():
         for i in range(n):
             t = i / (n - 1)
             for j in range(m):
-                x = j / (m - 1); deg = (a0 + a1) / 2 + (x - .5) * (a1 - a0) * (1 + .10 * t); drop = L * t * (1 - (.30 * abs(2 * x - 1) ** 1.6 if pointed else .22 * (1 - x if a0 < 0 else x))); z_ = zs - .075 - drop; b_, d = at_waist(deg, z_, 0); r0 = np.linalg.norm(at_waist(deg, zs - .075, .050)[0][:2]); wave = (.017 * math.sin(4 * math.pi * x + f1) + .007 * math.sin(9.5 * math.pi * x + f2)) * min(1, t * 2.2)
+                x = j / (m - 1); deg = (a0 + a1) / 2 + (x - .5) * (a1 - a0) * (1 + .10 * t); drop = L * t * (1 - (.30 * abs(2 * x - 1) ** 1.6 if pointed else .22 * (1 - x if a0 < 0 else x))); z_ = zs - .075 - drop; b_, d = at_waist(deg, z_, 0); r0 = np.linalg.norm(at_waist(deg, zs - .075, .050)[0][:2]); wave = (.024 * math.sin(4.4 * math.pi * x + f1) * (.35 + .65 * t) + .0085 * math.sin(11 * math.pi * x + f2 + 2 * t) * (1 - .4 * t)) * min(1, t * 3)
                 P.append(d * max(r0 + .11 * t ** 1.3, np.linalg.norm(b_[:2]) + .030) + d * wave + [0, 0, z_]); E.append((min(x, 1 - x) * (a1 - a0) / 57.3 * .19, (1 - t) * L * .85, t))
         P, E = np.array(P), np.array(E); P = smooth(P, np.array([(i * m + j, (i + a) * m + j + b) for i in range(n) for j in range(m) for a, b in ((0, 1), (0, -1), (1, 0), (-1, 0)) if 0 <= i + a < n and 0 <= j + b < m]), 2); W_ = np.zeros((len(P), len(sk.names))); k = step(E[:, 2], .0, .35); q = step(E[:, 2], .35, .75); W_[:, c["pelvis"]] = 1 - k; W_[:, c[f"skirt_{key}1"]] = k * (1 - q); W_[:, c[f"skirt_{key}2"]] = k * q
         F = [[i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1, i * m + j + 1] for i in range(n - 1) for j in range(m - 1)]; X, F = subdivide(np.column_stack([P, W_, E]), F); F = F if (normals(X, F) * X[:, :3] * [1, 1, 0]).sum(1).mean() > 0 else [f[::-1] for f in F]; X, E = X[:, :-3], X[:, -3:]; e = np.minimum(E[:, 0], E[:, 1]); g = (1 - step(e, .016, .019)) * .003
-        a, b = rim(grow(X, F, g), F, .006); add(f"skirt_{key}", "gi", a, b, np.ones((len(a), 3)) * .85); inner = grow(X, F, -.0065); add(f"lining_{key}", "crimson", inner, [f[::-1] for f in F])
+        a, b = rim(grow(X, F, g), F, .011); hem = .80 + .75 * (1 - step(e, .018, .055)) * step(E[:, 2], .15, .6); hem = np.concatenate([hem, np.full(len(a) - len(X), 1.2)]); add(f"skirt_{key}", "gi", a, b, hem[:, None] * [1.04, 1, .94]); inner = grow(X, F, -.0115); add(f"lining_{key}", "crimson", inner, [f[::-1] for f in F])
         a, b, e_ = clip(X, F, np.minimum(e - .0125, .0175 - e)); a = grow(a, b, .0055); add(f"skirt_line_{key}", "gold", *rim(a, b, .007))
     for k_, v_ in PANELS.items(): panel(k_, *v_)
     fx, fy = .125, -.150
@@ -220,6 +217,7 @@ def build():
             if cuts: P, F = subdivide(P, F, cuts)
             P = wr + P @ K.T; rigid(f"{name}_{s}", paint, P, F, f"{bone}_{s}")
         arm_, hand = "lowerarm", "hand"; put("sleeve", "leather", lathe([(-.185, .056), (-.18, .064), (-.12, .067), (-.03, .066), (.02, .060), (.03, .03)], n=28), arm_, 1)
+        pf = [(-.120, .098), (-.170, .100), (-.196, .101), (-.214, .094), (-.228, .080), (-.236, .064), (-.232, .046), (-.200, .040), (-.120, .040)]; P, F = lathe(pf, n=40); P, F = subdivide(P, F); th = np.arctan2(P[:, 1], P[:, 2]); P = P + normals(P, F) * (.0045 * ridge(150 * P[:, 0] + 1.6 * np.sin(3 * th + 1) + 2. * np.sin(th)))[:, None]; put("cuff", "crimson", (P, F), arm_)
         def plate(x0, x1, r0, r1, span=180, t=.009, tip=.018):
             pr = [(x0, r0 - t), (x0, r0 - .001), (x0 + .004, r0 + .001), (x0 + (x1 - x0) * .35, r0 + (r1 - r0) * .30), (x0 + (x1 - x0) * .7, r0 + (r1 - r0) * .66), (x1 - .004, r1 + .001), (x1, r1 - .001), (x1, r1 - t), (x0 + (x1 - x0) * .5, (r0 + r1) / 2 - t), (x0, r0 - t)]
             P, F = lathe(pr, -span, span, 33, (1., .92), 2.7); a = np.arctan2(P[:, 1], P[:, 2]); P[:, 0] += tip * np.cos(a) ** 3 * (P[:, 0] > (x0 + x1) / 2) - .012 * np.cos(a) ** 3 * (P[:, 0] <= (x0 + x1) / 2); return P, F
@@ -252,13 +250,16 @@ def build():
             if gap < need: p = p + m * (need - gap)
             path.append(p); up_.append(m)
         path = np.array(path); T_ = np.gradient(path, axis=0); side = np.cross(up_, T_); side = smooth(side, np.array([(i, j) for i in range(n) for j in (i - 1, i + 1) if 0 <= j < n]), 3); t = np.linspace(0, 1, n); wd = r * 1.08 * (.22 + .78 * np.sin(np.minimum(t / .30, 1) * math.pi / 2)) * (1 - t ** 2.4) ** .9 + .0005
-        q = [0, 2, 5, 8, 11, 14]; wide = np.maximum(r * 1.45 * (.45 + .55 * np.minimum(t / .25, 1)) * (1 - .35 * t), .002)      # a card: the texture cuts the strands and the tip
+        q = [0, 2, 5, 8, 11, 14] if r > .024 else [0, 3, 6, 10, 14]; wide = np.maximum(r * 1.50 * (.45 + .55 * np.minimum(t / .25, 1)) * (1 - .62 * t ** 1.3), .002)      # a card: the texture cuts the strands and the tip
         rows = np.stack([sweep(path, side, wide, wide * .30, [e])[0] for e in ((-1, 0), (0, 1.), (1, 0))], 1)[q]; v = int(rng.integers(4)); P = rows.reshape(-1, 3); F = [[i * 3 + k, i * 3 + k + 1, i * 3 + k + 4, i * 3 + k + 3] for i in range(len(q) - 1) for k in (0, 1)]
         uv = np.array([((v + .03 + .47 * k) / 4, 1 - t[i]) for i in q for k in range(3)]); add("lock", "hair", np.column_stack([P, sk.rigid(len(P), "Head")]), F, None, (P, F, [uv[f] for f in F]))
     J = lambda s: rng.uniform(-s, s)
     def layer(count, a0, a1, el, L, r, flow, lift, lay, curl=.10, wild=.13, drop=.9):
-        for az in np.linspace(a0, a1, count):
-            sd = math.sin(math.radians(az)); f = np.array([flow[0] + .55 * sd * abs(sd) + J(wild), flow[1] + J(wild * .6), flow[2] + J(wild)]); lock(az + J(4), (el(az) if callable(el) else el) + J(3), L * rng.uniform(.78, 1.2), r * rng.uniform(.75, 1.25), f, lift, curl=curl + J(.15), layer=lay * rng.uniform(.8, 1.25), drop=drop)
+        n_ = max(3, round(count * .55))                                                                                      # few clumps, each one broad card and two finer ones that share its way
+        for az in np.linspace(a0, a1, n_):
+            az = az + J(5); sd = math.sin(math.radians(az)); f = np.array([flow[0] + .55 * sd * abs(sd) + J(wild * 1.35), flow[1] + J(wild), flow[2] + J(wild * 1.2)]); L_ = L * rng.uniform(.82, 1.18); l_ = lay * rng.uniform(.8, 1.3); cu = curl + J(.2)
+            for da, k_, wide, up_ in ((0, 1., 1.75, 0), (-5.5, .90, .95, .004), (5.5, .86, .95, .004)):
+                g_ = f - np.array([.020 * da * math.cos(math.radians(az)), .020 * da * sd, 0]); lock(az + da, (el(az) if callable(el) else el) + J(2.5), L_ * k_ * rng.uniform(.94, 1.06), r * wide, g_ + rng.normal(size=3) * .03, lift, curl=cu, layer=l_ + up_, drop=drop)
     line_ = lambda az: np.interp(abs(az), [0, 35, 60, 80, 100, 130, 180], [27, 25, 14, 0, 3, -14, -20])                                                     # just on the hairline
     layer(17, 100, 260, lambda a: -14 if abs(a - 180) < 55 else 2, .15, .017, (0, .45, -1), .2, .008); layer(17, 95, 265, 8, .20, .018, (0, .60, -.95), .25, .014)                # nape and back, low
     layer(9, -100, -56, lambda a: line_(a) + 3, .19, .0145, (0, 1, -.42), .12, .008, wild=.07); layer(9, 56, 100, lambda a: line_(a) + 3, .19, .0145, (0, 1, -.42), .12, .008, wild=.07)       # temples, combed back
@@ -268,3 +269,5 @@ def build():
     layer(15, -64, 64, 54, .32, .0180, (.05, 1, -.08), .40, .032, wild=.10, drop=1.2); layer(23, -62, 62, lambda a: line_(a) - 1, .31, .0160, (.04, 1, .02), .62, .027, wild=.05, drop=1.2)
     for az, el, L, r, fl in ((-30, 42, .150, .0062, (-.42, -.42, -.62)), (-22, 44, .185, .0085, (-.30, -.52, -.62)), (-16, 43, .125, .0050, (-.12, -.50, -.72)), (14, 43, .165, .0072, (.40, -.46, -.62)), (21, 42, .120, .0052, (.52, -.36, -.66))): lock(az, el, L, r, fl, .75, layer=.004)      # a few loose strands
     return sk, parts
+
+def paint_skin(P, C, sk): return jinwoo_face.paint(P, C, sk.face)

@@ -36,4 +36,31 @@ class Gates(unittest.TestCase):
         shot = np.full((200, 200, 3), .4); mask = np.zeros((200, 200)); mask[60:140, 85:115] = 1; self.assertIn("pixels that differ clearly from the ground, at least 55%", self.failed(gates.readability(shot, mask)))
         shot[60:100, 85:100] = .9; shot[60:100, 100:115] = .1; shot[100:140, 85:115] = .1; self.assertEqual(self.failed(gates.readability(shot, mask)), [])
 
+class EveryGateCanFail(unittest.TestCase):
+    """One broken hero for each gate. The good ones above show that the same gates also pass."""
+    def values(self, change):
+        r = np.random.default_rng(1); h = r.uniform(size=4000); c = np.clip((.15 + .45 * h + r.normal(size=4000) * .12 * (.3 + h)), .03, .9)[:, None] * [1, .95, .9]; c = change(h, c.copy()); return [w for w, _, ok in gates.values(h, c) if not ok]
+
+    def shot(self, tall=80, body=None, up=(.9, .1), low=.1):
+        s = np.full((200, 200, 3), .4); m = np.zeros((200, 200)); a = 100 - tall // 2; m[a:a + tall, 85:115] = 1; mid = a + tall // 2; s[a:mid, 85:100], s[a:mid, 100:115], s[mid:a + tall, 85:115] = up[0], up[1], low; return [w for w, _, ok in gates.readability(s, m) if not ok]
+
+    def test_values_one_by_one(self):
+        def dark(h, c): c[h > .66] *= .45; return c
+        def flat(h, c): c[h > .66] = .6; return c
+        def black(h, c): c[:200] = 0; return c
+        def loud(h, c): c[h < .6, 1:] = .03; c[h < .6, 0] = .75; return c
+        self.assertIn("upper body lighter than legs, at least 1.25 times", self.values(dark)); self.assertEqual(["upper body has more contrast than legs"], self.values(flat))
+        self.assertEqual(["pure black or white, under 2% of points"], self.values(black)); self.assertIn("strong colour only in small places, under 25%", self.values(loud))
+
+    def test_readability_one_by_one(self):
+        self.assertEqual([], self.shot()); self.assertEqual(["pixels tall from the game camera, 60 to 95"], self.shot(tall=40)); self.assertEqual(["pixels tall from the game camera, 60 to 95"], self.shot(tall=120))
+        self.assertEqual(["light and dark inside the upper body, spread at least 0.12"], self.shot(up=(.9, .9))); self.assertEqual(["pixels that differ clearly from the ground, at least 55%"], self.shot(up=(.15, .43), low=.41))
+
+    def test_a_hero_without_pictures_fails(self):
+        import json, pickle, tempfile
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as d:
+            json.dump(Gates.good, open(f"{d}/numbers.json", "w")); X = np.array([[0, 0, 0, 1.], [1, 0, 0, 1], [0, 0, 1, 1]]); pickle.dump((None, X, [[0, 1, 2]], np.array([0, 0, .9, 0, 0, .9]), None), open(f"{d}/game.pkl", "wb")); Image.new("RGB", (8, 8), (90, 90, 90)).save(f"{d}/colour.png")
+            self.assertIn("pictures from the game camera, game.png and maskgame.png", [w for w, _, ok in gates.run(d) if not ok])
+
 if __name__ == "__main__": unittest.main()

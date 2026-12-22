@@ -2,7 +2,7 @@
 import math
 import bpy, numpy as np
 from mathutils import Vector
-from factory import paint
+from factory import blender, paint
 from factory.human import neighbours, smooth
 from factory.shapes import block, join, lathe, noise, normals, rot, subdivide
 
@@ -93,5 +93,5 @@ def camera(at, az, el, dist, lens=None, ortho=None):
     return o
 
 def render(path, w, h, samples, exposure=.25):
-    s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.device = "CPU"; s.cycles.samples = samples; s.cycles.use_denoising = True; s.cycles.max_bounces = 4; s.cycles.transparent_max_bounces = 24; s.cycles.sample_clamp_indirect = 4; s.render.threads_mode = "FIXED"; s.render.threads = 2; s.cycles.use_auto_tile = False
+    s = blender.cycles(); s.cycles.samples = samples; s.cycles.use_denoising = True; s.cycles.max_bounces = 4; s.cycles.transparent_max_bounces = 24; s.cycles.sample_clamp_indirect = 4; s.cycles.use_auto_tile = False
     s.view_settings.view_transform = "Khronos PBR Neutral"; s.view_settings.exposure = exposure; s.render.resolution_x, s.render.resolution_y = w, h; s.render.filepath = path; bpy.ops.render.render(write_still=True)

@@ -5,21 +5,46 @@
 4. joins, adds bones and weights, saves game.pkl for show.py, the FBX and numbers.json for the gates"""
 import json, os, pickle, sys, time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import importlib
 import bpy, bmesh, numpy as np
 from mathutils import Vector
 from PIL import Image
 from mathutils.kdtree import KDTree
 from mathutils.bvhtree import BVHTree
-from factory import paint, scene
-from factory.shapes import join, normals
+from factory import blender, paint, scene
+from factory.shapes import join, noise, normals
 
-BUDGET = {"skin": 5200, "hair": 350, "gi": 4100, "crimson": 2300, "metal": 5000, "other": 1200}                       # plus the hair cards. Limit 25,000
+BUDGET = {"skin": 4900, "hair": 350, "gi": 3600, "crimson": 2300, "metal": 4600, "other": 1200}                       # plus the hair cards. Limit 25,000
 def kind(name, p):
     if p in ("steel", "gold", "ember") and not name.startswith(("gi_", "tail", "skirt")): return "metal"
     return p if p in ("skin", "hair", "gi", "crimson") else "crimson" if name.startswith("tail") else "gi" if name.startswith(("gi_", "skirt")) else "other"
 
-src, out = sys.argv[1:3]; SIZE = int((sys.argv[3:] or [2048])[0]); os.makedirs(out, exist_ok=True); t0 = time.time(); say = lambda *a: print("STEP", *a, round(time.time() - t0), "s", flush=True)
-bpy.ops.wm.read_factory_settings(use_empty=True); sk, parts = pickle.load(open(src, "rb")); cards = [p for p in parts if p[0] == "lock"]; parts = [p for p in parts if p[0] != "lock"]; s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.device = "CPU"; s.render.threads_mode = "FIXED"; s.render.threads = 2
+def head_island(o, z, f):
+    """Gives the face more texture: grows the unwrap islands that lie above z."""
+    m = o.data; u = m.uv_layers[0].data; root = list(range(len(m.polygons))); key = {}
+    def find(a):
+        while root[a] != a: root[a] = root[root[a]]; a = root[a]
+        return a
+    for p in m.polygons:
+        for l in p.loop_indices:
+            k = (m.loops[l].vertex_index, round(u[l].uv[0], 5), round(u[l].uv[1], 5)); key.setdefault(k, p.index); root[find(p.index)] = find(key[k])
+    zs = {}; [zs.setdefault(find(p.index), []).append(p.center.z) for p in m.polygons]
+    for p in m.polygons:
+        if np.mean(zs[find(p.index)]) > z:
+            for l in p.loop_indices: u[l].uv *= f
+
+def texels(P, F, uv, size):
+    """The place in space of every texel: (row, column, place, triangle)."""
+    out = []; t = uv.reshape(-1, 3, 2) * size - .5; V = P[np.array(F)]
+    for i in range(len(F)):
+        a, b, c = t[i]; lo = np.floor(t[i].min(0)).astype(int).clip(0); hi = np.ceil(t[i].max(0)).astype(int).clip(0, size - 1); d = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+        if abs(d) < 1e-9: continue
+        X, Y = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1)); X, Y = X.ravel(), Y.ravel(); w1 = ((X - a[0]) * (c[1] - a[1]) - (Y - a[1]) * (c[0] - a[0])) / d; w2 = ((b[0] - a[0]) * (Y - a[1]) - (b[1] - a[1]) * (X - a[0])) / d; pad = 1.5 / max(abs(d) ** .5, 1.); k = (w1 > -pad) & (w2 > -pad) & (w1 + w2 < 1 + pad)
+        out.append(np.column_stack([size - 1 - Y[k], X[k], V[i][0] + w1[k, None] * (V[i][1] - V[i][0]) + w2[k, None] * (V[i][2] - V[i][0]), np.full(k.sum(), i)]))
+    out = np.concatenate(out); return out[:, :2].astype(int), out[:, 2:5], out[:, 5].astype(int)
+
+given = blender.args(); src, out = given[:2]; SIZE = int((given[2:] or [2048])[0]); os.makedirs(out, exist_ok=True); t0 = time.time(); say = lambda *a: print("STEP", *a, round(time.time() - t0), "s", flush=True)
+bpy.ops.wm.read_factory_settings(use_empty=True); sk, parts = pickle.load(open(src, "rb")); cards = [p for p in parts if p[0] == "lock"]; parts = [p for p in parts if p[0] != "lock"]; s = blender.cycles()
 M = {p: paint.material(p, bake=True)[0] for p in {q[1] for q in parts}}; high = []
 COLOURS = f"{out}/points-{int(os.path.getmtime(src))}.npy"
 for name, p, X, F, T, _ in parts:
@@ -78,6 +103,7 @@ bpy.ops.object.mode_set(mode="OBJECT")
 for q, (name, *_), k in zip(low, parts, kinds):                                                                        # more texture where the eye goes
     f = 1.9 if name.startswith(("eye", "brow")) else 1.5 if k == "skin" else 1.15 if k == "metal" else .8 if name in ("trousers", "scalp") else 1.; u = q.data.uv_layers[0].data
     for x in u: x.uv *= f
+    if name == "skin": head_island(q, sk.head["Head"][2], 1.9)
 pick(low, low[0]); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.pack_islands(margin=.0025, rotate=True, scale=True); bpy.ops.object.mode_set(mode="OBJECT"); say("unwrapped")
 img = {"colour": image("colour"), "normal": image("normal", True), "mask": image("mask", True)}; LM = bpy.data.materials.new("low"); LM.use_nodes = True; tex = LM.node_tree.nodes.new("ShaderNodeTexImage"); LM.node_tree.nodes.active = tex
 E1, E2 = emit("painted"), emit("mask"); n = len(parts); step_ = 3.
@@ -96,12 +122,12 @@ for i, (name, p, X, F, *_) in enumerate(parts):
     if not len(k): continue
     t = KDTree(len(X)); [t.insert(Vector(v), j) for j, v in enumerate(X[:, :3])]; t.balance()
     for j in k: near = t.find_n(Vector(P[j]), 3); w = np.array([1 / (d + 1e-5) for _, _, d in near]); W[j] = (w[:, None] * X[[a for _, a, _ in near], 3:]).sum(0) / w.sum()
-top = np.argsort(-W, 1)[:, :4]; Z = np.zeros_like(W); np.put_along_axis(Z, top, np.take_along_axis(W, top, 1), 1); W = Z / Z.sum(1, keepdims=True)                    # four bones a point, as phones and PCs like it
-F = [list(f.vertices) for f in m.polygons]; uv = np.empty(len(m.loops) * 2, "f4"); m.uv_layers[0].data.foreach_get("uv", uv); paint.hair_sheet(f"{out}/hair.png"); HX, HF = join([(q[2], q[3]) for q in cards]); HV = [u for q in cards for u in q[5][2]]; mid = sk.head["Head"] + [0, -.01, .09]
+top = np.argsort(-W, 1)[:, :4]; Z = np.zeros_like(W); np.put_along_axis(Z, top, np.take_along_axis(W, top, 1), 1); bare = int((Z.sum(1) < 1e-6).sum()); W = Z / Z.sum(1, keepdims=True).clip(1e-9)                    # four bones a point, as phones and PCs like it
+F = [list(f.vertices) for f in m.polygons]; assert all(len(f) == 3 for f in F); uv = np.empty(len(m.loops) * 2, "f4"); m.uv_layers[0].data.foreach_get("uv", uv); paint.hair_sheet(f"{out}/hair.png"); HX, HF = join([(q[2], q[3]) for q in cards]) if cards else (np.zeros((0, W.shape[1] + 3)), []); HV = [u for q in cards for u in q[5][2]]; mid = sk.head["Head"] + [0, -.01, .09]
 for i, f in enumerate(HF):                                                              # every card looks outwards
     a_, b_, c_ = HX[f[0], :3], HX[f[1], :3], HX[f[3], :3]
     if np.cross(b_ - a_, c_ - a_) @ (a_ - mid) < 0: HF[i] = f[::-1]; HV[i] = HV[i][::-1]
-HU = np.concatenate(HV).ravel(); HN = normals(HX, HF); ball = (HX[:, :3] - mid) / np.linalg.norm(HX[:, :3] - mid, axis=1, keepdims=True); HN *= np.sign((HN * ball).sum(1, keepdims=True)); HN = .35 * HN + .65 * ball; HN /= np.linalg.norm(HN, axis=1, keepdims=True)          # shaded like one round mass, as games do
+HU = np.concatenate(HV).ravel() if cards else np.zeros(0); HN = normals(HX, HF) if cards else np.zeros((0, 3)); ball = (HX[:, :3] - mid) / np.linalg.norm(HX[:, :3] - mid, axis=1, keepdims=True); HN *= np.sign((HN * ball).sum(1, keepdims=True)); HN = .35 * HN + .65 * ball; HN /= np.linalg.norm(HN, axis=1, keepdims=True)          # shaded like one round mass, as games do
 pickle.dump((sk, np.column_stack([P, W]), F, uv, (HX, HF, HU, HN)), open(f"{out}/game.pkl", "wb"))
 
 for o in high: bpy.data.objects.remove(o)
@@ -118,8 +144,9 @@ for b, i in sk.col.items():
     g = L.vertex_groups.new(name=b)
     for j in np.nonzero(W[:, i] > .001)[0]: g.add([int(j)], float(W[j, i]), "REPLACE")
 hm = bpy.data.meshes.new("hair"); hm.from_pydata(HX[:, :3].tolist(), [], HF); hm.uv_layers.new(name="uv").data.foreach_set("uv", HU.astype("f4")); hm.shade_smooth(); hm.normals_split_custom_set_from_vertices(HN.tolist()); hm.materials.append(bpy.data.materials.new("hair")); K = bpy.data.objects.new("hair", hm); s.collection.objects.link(K); K.vertex_groups.new(name="Head").add(list(range(len(HX))), 1, "REPLACE")
-for q in (L, K): q.parent = A; q.modifiers.new("rig", "ARMATURE").object = A
-pick([L, K, A], A); bpy.ops.export_scene.fbx(filepath=f"{out}/hero.fbx", use_selection=True, add_leaf_bones=False, bake_anim=False, apply_scale_options="FBX_SCALE_UNITS", object_types={"ARMATURE", "MESH"})
+shipped = [L, K] if cards else [L]
+for q in shipped: q.parent = A; q.modifiers.new("rig", "ARMATURE").object = A
+pick(shipped + [A], A); bpy.ops.export_scene.fbx(filepath=f"{out}/hero.fbx", use_selection=True, add_leaf_bones=False, bake_anim=False, apply_scale_options="FBX_SCALE_UNITS", object_types={"ARMATURE", "MESH"})
 for n_ in ("colour", "normal"):                                                         # a ray that met nothing leaves a black dot: fill it from its neighbours
     q = np.array(Image.open(f"{out}/{n_}.png").convert("RGB"), float); hit = np.array(Image.open(f"{out}/mask.png").convert("RGB"))[..., 1] > 2
     for _ in range(24):
@@ -127,4 +154,21 @@ for n_ in ("colour", "normal"):                                                 
         for ax, d in ((0, 1), (0, -1), (1, 1), (1, -1)): h_ = np.roll(hit, d, ax); near += np.roll(q, d, ax) * h_[..., None]; cnt += h_
         new = ~hit & (cnt > 0); q[new] = near[new] / cnt[new][:, None]; hit |= new
     Image.fromarray(q.round().astype("uint8")).save(f"{out}/{n_}.png")
-px = np.array(img["mask"].pixels[:], "f4").reshape(-1, 4); json.dump({"triangles": len(F) + 2 * len(HF), "points": len(P) + len(HX), "texture": SIZE, "materials": 2, "hair_texture": 1024, "most_bones_per_point": int((W > .001).sum(1).max()), "points_without_bone": int((W.sum(1) < .99).sum()), "bones": len(sk.names) + 2, "height_m": round(float(np.ptp(P[:, 2])), 3), "texture_used": round(float((px[:, 1] > .01).mean()), 3), "seconds": round(time.time() - t0)}, open(f"{out}/numbers.json", "w"), indent=1); say("done")
+# finishing on the texture itself: grain of cloth, leather and metal, worn metal, then the hero's own face paint
+rc, at, tri = texels(P, F, uv, SIZE); who = idx[np.array([f[0] for f in F])][tri]; kindof = np.array([p[1] for p in parts] + ["none"])[who]; q = np.array(Image.open(f"{out}/colour.png").convert("RGB"), float) / 255; mk = np.array(Image.open(f"{out}/mask.png").convert("RGB"), float) / 255; nm = np.array(Image.open(f"{out}/normal.png").convert("RGB"), float) / 255
+R_, C_ = rc.T; col = np.where(q[R_, C_] < .04045, q[R_, C_] / 12.92, ((q[R_, C_] + .055) / 1.055) ** 2.4); rough = mk[R_, C_, 1]; hgt = np.zeros((SIZE, SIZE)); hh = np.zeros(len(at)); w3 = 2 * np.pi; blot = noise(at * 7, 41, 3); fine = noise(at * 45, 42, 3)
+for ks, fn in ((("gi", "crimson", "wrap"), "cloth"), (("leather",), "leather"), (("steel", "gold"), "metal")):
+    k = np.isin(kindof, ks); a = at[k]
+    if fn == "cloth": weave = np.sin(w3 * (a[:, 2] + .35 * a[:, 0]) / .0052) * np.sin(w3 * (a[:, 0] + a[:, 1]) / .0052); col[k] *= (1 + .10 * weave + .16 * blot[k] + .06 * fine[k])[:, None]; rough[k] += .04 * blot[k]; hh[k] = .55 * weave + .5 * fine[k]
+    if fn == "leather": pore = noise(a * 95, 43, 2); worn = np.clip(blot[k] * 1.6 - .35, 0, 1); col[k] *= (1 + .16 * pore + .18 * worn + .10 * fine[k])[:, None]; rough[k] += .10 * blot[k] + .28 * worn; hh[k] = 1.1 * pore
+    if fn == "metal":
+        lum = col[k] @ [.21, .72, .07]; edge = np.clip((lum - np.quantile(lum, .82)) / (np.quantile(lum, .985) - np.quantile(lum, .82)), 0, 1); line = np.clip(1 - np.abs(np.sin(w3 * (a @ [31., 17., 9.]) + 5 * blot[k])) * 9, 0, 1) * (fine[k] > .35); soot = np.clip(-blot[k] * 1.5 - .15, 0, 1)
+        col[k] = col[k] * (1 + .10 * fine[k] - .50 * soot + .35 * line)[:, None] + edge[:, None] * np.array([.22, .21, .19]); rough[k] += .30 * soot + .14 * blot[k] - .10 * edge + .10 * line; hh[k] = -1.6 * line + .8 * noise(a * 22, 44, 2)
+hero_ = importlib.import_module("heroes." + os.path.basename(src).split(".")[0].split("-")[0]) if "-" in os.path.basename(src) else None
+if hero_ and hasattr(hero_, "paint_skin"): k = kindof == "skin"; col[k] = hero_.paint_skin(at[k], col[k], sk)
+hgt[R_, C_] = hh; gx = np.gradient(hgt, axis=1); gy = np.gradient(hgt, axis=0); own = np.zeros((SIZE, SIZE), bool); own[R_, C_] = True
+for ax, d in ((0, 1), (0, -1), (1, 1), (1, -1)): own &= np.roll(own, d, ax)
+nm[..., 0] -= np.where(own, gx, 0) * .055; nm[..., 1] += np.where(own, gy, 0) * .055; col = col.clip(0, 1); q[R_, C_] = np.where(col < .0031308, col * 12.92, 1.055 * col ** (1 / 2.4) - .055); mk[R_, C_, 1] = rough.clip(.08, 1)
+for n_, v_ in (("colour", q), ("mask", mk), ("normal", nm)): Image.fromarray((v_.clip(0, 1) * 255).round().astype("uint8")).save(f"{out}/{n_}.png")
+say("finished on the texture")
+px = np.array(img["mask"].pixels[:], "f4").reshape(-1, 4); json.dump({"triangles": len(F) + 2 * len(HF), "points": len(P) + len(HX), "texture": SIZE, "materials": len({m_.name for o in shipped for m_ in o.data.materials}), "hair_texture": 1024, "most_bones_per_point": int((W > .001).sum(1).max()), "points_without_bone": bare + int((HX[:, 3:].sum(1) < .99).sum()), "bones": len(sk.names) + 2, "height_m": round(float(np.ptp(P[:, 2])), 3), "texture_used": round(float((px[:, 1] > .01).mean()), 3), "seconds": round(time.time() - t0)}, open(f"{out}/numbers.json", "w"), indent=1); say("done")

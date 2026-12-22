@@ -35,7 +35,9 @@ def readability(shot, mask):
 def run(folder):
     n = json.load(open(f"{folder}/numbers.json")); out = list(budget(n)); sk, X, F, uv, _ = pickle.load(open(f"{folder}/game.pkl", "rb")); tex = picture(f"{folder}/colour.png"); s = len(tex); c = np.concatenate([np.asarray(f) for f in F]); px = np.clip((uv.reshape(-1, 2) * s).astype(int), 0, s - 1); z = X[c, 2]
     out += values((z - z.min()) / np.ptp(z), tex[s - 1 - px[:, 1], px[:, 0]])
-    if os.path.exists(f"{folder}/game.png"): out += readability(picture(f"{folder}/game.png"), np.asarray(Image.open(f"{folder}/maskgame.png").getchannel("A"), float) / 255)
+    have = all(os.path.exists(f"{folder}/{f}") for f in ("game.png", "maskgame.png"))
+    if not have: out.append(("pictures from the game camera, game.png and maskgame.png", "missing", False))
+    else: out += readability(picture(f"{folder}/game.png"), np.asarray(Image.open(f"{folder}/maskgame.png").getchannel("A"), float) / 255)
     return out
 
 if __name__ == "__main__":

@@ -30,13 +30,14 @@ class Skeleton:
     def rigid(self, n, bone): W = np.zeros((n, len(self.names))); W[:, self.col[bone]] = 1; return W
 
     def pose(self, aims, hips=(0, 0, 0)):
-        """aims: {bone: dict(to=(child, direction), turn=[(axis, degrees)], twist=degrees)}. Children follow their parents.
+        """aims: {bone: dict(to=(child, direction), turn=[(axis, degrees)], twist=degrees, follow=(bone, share))}. Children follow their parents.
         Returns turning matrices and places, one per bone."""
         R, H = {}, {}
         for b in self.names:
             p = self.parent[b]; r = R[p] if p else np.eye(3); H[b] = H[p] + r @ (self.head[b] - self.head[p]) if p else self.head[b] + np.array(hips)
             a = aims.get(b, {})
             for ax, deg in a.get("turn", []): r = axis_angle({"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}[ax], deg) @ r
+            if "follow" in a: q = R[a["follow"][0]]; q = q @ R[p].T; ang = np.degrees(np.arccos(np.clip((np.trace(q) - 1) / 2, -1, 1))); v = np.array([q[2, 1] - q[1, 2], q[0, 2] - q[2, 0], q[1, 0] - q[0, 1]]); r = (axis_angle(v, ang * a["follow"][1]) if ang > .1 else np.eye(3)) @ r
             if "to" in a:
                 d = r @ (self.head[a["to"][0]] - self.head[b]); r = align(d, np.array(a["to"][1], float)) @ r; d = r @ (self.head[a["to"][0]] - self.head[b])
                 if "twist" in a: r = axis_angle(d, a["twist"]) @ r

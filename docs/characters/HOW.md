@@ -64,7 +64,7 @@ This is Michael's decision, and Valve has the last word.
 | 1. Brief from SPEC and the compass pictures | - | Michael: mood yes, copy no |
 | 2. Body: free base plus shape targets | `heroes/jinwoo.py`, `factory/human.py` | Plain view from three sides: mass and face right before any clothes |
 | 3. Sculpt: clothes cut from the body, hair cards, gauntlets | `heroes/jinwoo.py`, `factory/shapes.py` | Each round names the three worst faults |
-| 4. Paint from form | `factory/paint.py` | Value rules in `gates.py` |
+| 4. Paint from form, then the face by hand rules | `factory/paint.py`, `heroes/jinwoo_face.py` | Value rules in `gates.py` |
 | 5. Game mesh, unwrap, bake, bones, FBX | `factory/gamemesh.py` | 25,000 triangles, 2 materials, 2048, 4 bones a point |
 | 6. In the surroundings, true size and close | `factory/show.py`, `scene.py` | 60 to 95 pixels, 55% differs from the ground |
 | 7. Bend test: the last punch of Q | `POSE=cross show.py` | No tears at shoulder, hip and knee |
@@ -74,6 +74,9 @@ This is Michael's decision, and Valve has the last word.
 Lessons that cost us time:
 - Never reduce a face automatically. Use the free body's own clean faces. Tubes such as hair and collars bring their own light version.
 - Judge the game mesh, never the sculpt. The sculpt looked fine while the game file had no mouth.
+- A face needs two tools: soft brushes that push planes into the mesh, set from the head's own landmarks, and paint drawn straight
+  on the texture by place in space (`texels` in `gamemesh.py`). Points on the mesh are too coarse for brow hairs and lids.
+- Check every landmark with a number. Ours for the mouth was 4 centimetres off and painted the lips on the nose.
 - Skin wants few and soft colour zones. Dark hollows round the eyes made him ugly.
 - Hair: flat cards with a strand texture. Carved tubes looked like rope up close, and the cards cost fewer triangles.
 - Body mass changes more at 75 pixels than any detail. Do it first.
@@ -83,39 +86,35 @@ Lessons that cost us time:
 
     Tools/animation/setup.sh ; Tools/characters/setup.sh                 # once
     P="scripts/turn.sh --long <blender python> -I" ; T=Tools/characters/factory
-    $P $T/build.py jinwoo /tmp/j.pkl                                     # sculpt, about 20 seconds
-    $P $T/gamemesh.py /tmp/j.pkl /tmp/jinwoo                             # game mesh, textures, FBX, 2 to 3 minutes
+    $P $T/build.py jinwoo /tmp/jinwoo-sculpt.pkl                                     # sculpt, about 20 seconds
+    $P $T/gamemesh.py /tmp/jinwoo-sculpt.pkl /tmp/jinwoo                             # game mesh, textures, FBX, 2 to 3 minutes
     $P $T/show.py /tmp/jinwoo full /tmp/jinwoo/full.png 600 800 28       # full, bust, head, back, game
     $P $T/show.py /tmp/jinwoo game /tmp/jinwoo/game.png 480 300 40 ; $P $T/show.py /tmp/jinwoo maskgame /tmp/jinwoo/maskgame.png 480 300 1
     python3 $T/gates.py /tmp/jinwoo
 
-A new hero is a new file in `heroes/`. Paint, cutting, baking, surroundings and gates stay the same.
+The part of the file name before the dash tells `gamemesh.py` which hero paints his own skin. A new hero is a new file in `heroes/`. Paint, cutting, baking, surroundings and gates stay the same.
 
 ## Score
 
-My own score, not the judge's. 10 is the best bought hero, about 8 is what we want in the game.
+A blind judge from outside gave the T-058 version 6.5 at game size and 5 close up, with 4 for the face. T-075 answered that in two
+rounds. Michael then called him acceptable to move forward with, so no second verdict was asked for this table: how he moves matters more
+(T-078). The right column is the maker's own strict view, 10 being the best bought hero:
 
-| | Now | Why |
-|---|---:|---|
-| At true game size | 7.5 | Wide shoulders, big metal fists, red sash. Reads at once. Hair is a dark cap from above |
-| Body and pose | 7 | Heavy and proud. Upper arms are too smooth, muscles need planes |
-| Gauntlets | 7 | Strong outline. Front of the fist is still blocky, little edge wear |
-| Clothing | 6.5 | Layers, belt, lining. Few real folds, no pattern or relief in the cloth |
-| Face | 6 | Clean, young, calm. A little doll-like: thin skin detail, brows look stuck on |
-| Hair | 6 | Fine strands in a full mane. The hairline is choppy, and the black turns blue in our light |
-| Beside Raiga, close up | 6 to his 8.5 | His cloth, skin and hair are richer |
+| | T-058 | T-075 | What changed, what is still weak |
+|---|---:|---:|---|
+| Face | 4 (judge) | 7.5 | Real planes, open eyes, painted lids and lips, brows of single hairs, a frown. Skin has no pores |
+| Hair | 5 (judge) | 7 | Big clumps, soft hairline, black with a shine. Some broad cards end too bluntly |
+| Pose and shoulders | 4 (judge) | 7.5 | Low fighting stance, muscle planes, a cuff in the gauntlet |
+| Clothing and materials | 6 (judge) | 7 | Cloth, leather and metal shine differently, worn edges. Folds are still simple |
+| Gauntlets | - | 7 | Kept. The inside of the raised fist is plain brown blocks |
 
-All 13 machine gates pass. They prove he fits the budget and the value rules, not that he is beautiful. The blind sheets were not yet
-judged when this was written. They are not perfectly fair: ours is a fresh, sharp picture in a scene, the others are cut from shop
-pictures, and at game size only ours is seen from above. No picture was made in Unity yet.
-
-Next, in this order: hairline and brows, planes on the upper arms, relief on belt, greaves and cloth, then Unity.
+No picture was made in Unity yet.
 
 ## Can we beat the paid road?
 
 - **At game size: yes, we think so.** He has his own outline, fits the map's light, is inside the budget, and every right is ours.
   The paid six have 52,000 to 113,000 triangles, several are dark, and all would need cutting down and new weapons.
-- **Close up: no, not today.** Raiga's hair, cloth and skin are better. Menus, the hero picker and the store page show close-ups.
+- **Close up: nearer, not equal.** After T-075 the face holds up in the hero picker. Raiga's cloth and skin detail are still richer.
 - **Time:** the first hero took about four hours by the clock, from the first script to the last picture. That includes building the
   tools and long waits for the shared machine. The full redesign after Michael's verdict took about an hour and a half of it. One
   rebuild of the game file takes about two minutes. The next five heroes have not been measured.
@@ -123,21 +122,28 @@ Next, in this order: hairline and brows, planes on the upper arms, relief on bel
 
 ## What to install on Michael's PC
 
-Nothing is installed now. Windows, RTX 4070 Ti, 12 GB.
+Nothing is installed now. Windows, RTX 4070 Ti, 12 GB. The scripts use a graphics card when Blender finds one and else the
+processor (`factory/blender.py`). Not yet tried on a card: this cloud has none.
 
 | What | Cost | What it does there |
 |---|---|---|
-| [Blender 5.3](https://www.blender.org/download/), the version we use here | 0 | Runs these same scripts with the graphics card. Michael can open and turn the hero himself |
-| `git`, and Python packages `numpy` and `pillow` | 0 | Fetches the free body, runs the gates |
+| Python 3.13 with `bpy` 5.3.1, `numpy`, `pillow` | 0 | Runs the scripts and the gates. `bpy` is Blender as a Python package |
+| `git` with Git Bash | 0 | Fetches the free body (`setup.sh`) |
+| [Blender 5.3](https://www.blender.org/download/), optional | 0 | Only so that Michael can open and turn the hero himself |
 | Unity 6 | already planned | Import, shader, true look in the game |
 | Later, only if close-ups matter: ComfyUI 0.34 or newer with TRELLIS.2 | 0, about 8.5 GB of model files plus a background remover | Turns our own render into a richer head to rebuild |
 | Not needed: Blender MCP | 0 | Our scripts run without it. [It lets any program that reaches its port run code](https://github.com/ahujasid/mcp-for-blender) |
+
+**Licences around TRELLIS.2.** The model is MIT, its helpers are not all. The makers' own set-up uses RMBG-2.0 to cut out the background:
+[not for commercial use without a paid agreement](https://huggingface.co/briaai/RMBG-2.0). Use [BiRefNet](https://huggingface.co/ZhengPeng7/BiRefNet)
+(MIT), which the ComfyUI version loads, or give it our own render, which needs no cutting out. `nvdiffrast` and `nvdiffrec` have
+[licences of their own](https://github.com/microsoft/TRELLIS.2). [ComfyUI's makers say theirs does without both](https://blog.comfy.org/p/trellis2-and-pixal3d-are-now-native). So: only the ComfyUI version.
 
 TRELLIS.2 on 12 GB is not proven. The [makers ask for 24 GB](https://huggingface.co/microsoft/TRELLIS.2-4B/blob/main/README.md), a
 [changed version](https://github.com/IgorAherne/TRELLIS.2-stableprojectorz) aims at 8 GB, and [users with 16 GB](https://github.com/microsoft/TRELLIS.2/issues/4)
 report anything from fine to 90 minutes and holes in the mesh. Test one head before relying on it.
 
-**The one question for Michael:** may we install Blender on your PC and run our character scripts there? It is free.
+**The one question for Michael:** may we install Python with Blender on your PC and run our character scripts there? It is free.
 
 ## What refused us
 
@@ -149,6 +155,6 @@ Riot's own lessons are videos, and their pages say little in text. Some Valve pa
 
 | Thing | Licence | In the repo |
 |---|---|---|
-| [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh, targets, weights | [CC0 for assets](https://static.makehumancommunity.org/about/license.html). The program is AGPL: not run, not copied | No, fetched by `setup.sh` |
+| [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh, targets, weights, pinned at commit `a8bc2d54ff0ac92e78ff71431b1023eda42bf482` | [CC0 for assets](https://static.makehumancommunity.org/about/license.html). The program is AGPL: not run, not copied | No, fetched by `setup.sh` |
 | Blender | GPL, a tool. What it makes is ours | No |
 | Clothes, hair, gauntlets, paint, surroundings, scripts | Ours | Scripts only |

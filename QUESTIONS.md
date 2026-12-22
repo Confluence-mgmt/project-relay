@@ -11,6 +11,7 @@
 | # | What came up | What I chose | How to undo it |
 |---|---|---|---|
 | 1 | Does forest block sight, or only the four sight walls? | Only the sight walls (R13) | Say so, or judge it in the first real match |
+| 3 | Which way do equal routes break? | Mirrored for each team, so neither walks further (R15) | Change R15 |
 | 2 | When does attacking from brush reveal you? | From the start of the windup (R14) | Change R14 |
 
 Defaults chosen at kick-off are in `docs/RULINGS.md`, marked "Default".

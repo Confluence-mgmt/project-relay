@@ -34,6 +34,10 @@ namespace Relay.Sim.Tests.Choices
             foreach (var mine in offers)
                 Assert.Equal(new[] { (3600, 4049, ChoiceTier.Branch), (10800, 11249, ChoiceTier.Upgrade) }, mine);
 
+            // The window itself ends the offer, also before the clock has run on the tick of the deadline.
+            Assert.Equal(new ChoiceTier?[] { null, ChoiceTier.Branch, ChoiceTier.Branch, null, null, ChoiceTier.Upgrade, ChoiceTier.Upgrade, null },
+                new[] { 3599, 3600, 4049, 4050, 10_799, 10_800, 11_249, 11_250 }.Select(tick => default(ChoiceState).Offer(tick, 0)));
+
             // One message for all, in the tick on which picks are first taken.
             Assert.Equal(new[] { (3600, ChoiceTier.Branch), (10800, ChoiceTier.Upgrade) },
                 run.Log.Where(x => x.Event.Kind == Opened).Select(x => (x.Tick, x.Event.Tier)));
@@ -155,6 +159,7 @@ namespace Relay.Sim.Tests.Choices
 
             run.Until(27_000);
             Assert.Equal(final, PickedNodes(run));
+            Assert.All(run.Log.Where(x => x.Event.Node != null), x => Assert.Equal(x.Tick < 10_800 ? ChoiceTier.Branch : ChoiceTier.Upgrade, x.Event.Tier));
             Assert.Equal(8, run.Of(Defaulted).Length);
 
             // In a match the clock runs on every tick. If it ever misses the deadline, it catches up instead of leaving no choice.
@@ -210,6 +215,12 @@ namespace Relay.Sim.Tests.Choices
             both.Casting.Clear();
             both.Step();
             Assert.Equal(new[] { (11_251, 5, (ChoiceNode?)LL) }, both.Of(Applied).Where(x => x.Seat == 5));
+
+            // A pick changes nothing about what is in effect, only Apply does.
+            var picked = default(ChoiceState).Pick(3600, 3, R).Next;
+            Assert.Null(picked.Of(3).Active);
+            Assert.Null(picked.Apply(3, true).Next.Of(3).Active);
+            Assert.Equal(R, picked.Apply(3, false).Next.Of(3).Active);
 
             // Nothing picked, nothing to apply.
             var none = default(ChoiceState).Apply(3, false);

@@ -72,7 +72,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-051 | The lanes come alive | parallel | cloud | T-050 | review |
 | T-052 | The jungle comes alive | parallel | cloud | T-050 | review |
 | T-053 | Gold, ranks, death and return | parallel | cloud | T-050 | review |
-| T-054 | A match that ends | parallel | cloud | T-050 | in flight |
+| T-054 | A match that ends | parallel | cloud | T-050 | review |
 | T-056 | No attack orders on what you cannot see | parallel | cloud | T-050 | in flight |
 | T-059 | A whole match over the network | serial | cloud | T-051, T-052, T-053, T-054, T-056, T-030 | in flight |
 
@@ -81,3 +81,4 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | Ticket | Title | Lane | Machine | Blocked by | State |
 |---|---|---|---|---|---|
 | T-043 | Skill choices as plain rules | parallel | cloud | none | merged |
+| T-060 | Braum sweeps, braces and charges | parallel | cloud | T-050, T-055 | in flight |

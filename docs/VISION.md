@@ -1,0 +1,55 @@
+# Michael's vision for the design
+
+His own direction, said on 22 December 2026, 16:10. It outranks our defaults and, where they differ, the BUILD numbers in
+`SPEC.md`. Read it before any work on gold, death, jungle, the Smith, skill trees or a new hero. A ticket is named for every
+point, so nothing here waits on memory. A point leaves this file only when he says so.
+
+**In one line:** borrow where efficient, innovate and create where most rewarding.
+
+## 1. Pace: learn from the people who solved it
+
+League of Legends and Dota spent millions on how a match should feel. League's balance team keeps more than 200 champions
+fair. So gold, respawns, jungle timers, the boss in the middle and what it gives must start from how those developers think:
+what each rule does to the pace, to comebacks, to risk. Then we change what gives us something new and cool.
+
+- Ticket: **T-061**, now, because gold, death and camps are being merged today.
+- Gate: no balance pass and no Smith in a real match before T-061 is answered.
+
+## 2. Skill trees: every tree gives and takes
+
+- The number of trees follows from the hero's archetypes. Some heroes get two, some three.
+- A tree changes who you are in the fight. "More damage" is not a tree. Each one gives something up for what it gains.
+- Jinwoo: one tree is the **full damage fighter**, squishy, deadly if his burst lands. The other is the **bruiser**, for a match
+  in which he would be one-shot otherwise: tougher, for example defence that stacks when he hits, up to a cap.
+- A mage: for example wide area magic against single target magic with more effect or more use.
+- The same thinking for every hero: tankiness against damage, area against single target, damage against use for the team.
+- Today's spec does not do this for Jinwoo: Asura and Iron Fist are both damage trees.
+
+- Ticket: **T-062**. Gate: no ticket may build a hero's trees before T-062 has settled them.
+
+## 3. Every ability against every ability
+
+Before the roster grows, an agent plays every ability against every other one: Jinwoo's Q into the mage's W, his W against her
+Q, and so on, every pair, both ways, at every moment that matters. We learn where it breaks, where it feels janky, where it
+could be better and what the animation has to show.
+
+- Ticket: **T-063**. It starts with Jinwoo against Braum as soon as both exist, and runs again for every new hero and tree.
+- Gate: a hero is not finished before his row in the table is clean or each oddity is accepted in writing.
+
+## 4. How heroes look and move: Lost Ark is the compass
+
+Said on 22 December, 16:27, after the first look at our own Jinwoo.
+
+- Jinwoo comes from Lost Ark's **Striker** and **Breaker**. How the class feels, moves and looks should point there. Its
+  animations are the best he knows. We learn from it and make our own hero: no copied model, costume, face or clip.
+- What that means: a handsome, calm, sharp face. Natural hair in fine layers. Ornate metal with worn edges and deep relief. A strong,
+  elegant body. Big, fast, weighty moves with trails and a clear end pose.
+- He sent two pictures and likes the second one better, because "he's like buff": big arms, broad shoulders, "a real breaker,
+  striker, kind of like kung fu fighter kind of guy" with aura. From it: a powerful upper body over a narrow waist, huge
+  forearms and gauntlets with a flame-like outline, a full mane of swept hair, layered cloth with red under a rich belt, boots
+  with metal, a still and proud stance. Both pictures are kept outside the repo.
+- His verdict on the first look: it belongs in our map, good. The gauntlets are sick, keep them. The clothing is fine and could be
+  cooler. **The face is ugly and badly textured, the hair is not great.** Those two come first.
+- **Order of work:** the game, its systems and its code come first. Art runs beside them in one slot and never holds them up.
+
+- Tickets: **T-058** for the look. Each hero's animation ticket names the Striker and Breaker moves it learned from.

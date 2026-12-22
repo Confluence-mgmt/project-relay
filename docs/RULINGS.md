@@ -38,3 +38,7 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R31 | 32 | Test bots. A retreat below 30% HP lasts until HP is full. A jungle bot helps a lane for at most 15 s a round, and fights a rival in the pit before it claims | Default |
 | R32 | 23 | A replay names its map and does not contain it. Any change to ground, walls or brush needs a new rules version. A test pins the map's checksum as a reminder | Default |
 | R33 | 12 | Jinwoo walks freely while Q runs, at his normal speed, and his standing order goes on. The direction of the punches stays locked at the press. No basic, W, E or R starts until Q ends. All numbers are to be tuned later | Michael, 22 Dec 2026 |
+| R34 | 11, 32 | Ranged basics. A shot leaves at release even if the target is out of reach by then, only blows check again. It follows for 60 ticks. Sight is judged after movement on every tick, and a shot that loses its target is a miss that costs the attack | Default |
+| R35 | 11, 32 | A dead shooter still sees for his flying shot from where he fell. No other dead hero does. Snapshots must never show such a shot in a way that gives a hidden target away | Default |
+| R36 | 12, 32 | A guard judges a following shot by where the shot was when the tick began | Default |
+| R37 | 38 | A move of more than 2 m in one tick is a teleport and is not hit on the way, also by straight shots. The first hero with a real teleport or Vex's Shade must mark it, not guess from the distance | Default |

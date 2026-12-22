@@ -52,6 +52,7 @@ namespace Relay.Sim.Tests.Projectiles
                 var shot = Assert.Single(hunt.World.FollowingShots);
                 Assert.Equal((1, 4, Release), (shot.OwnerId, shot.TargetId, shot.StartTick));
                 Assert.InRange(Math.Sqrt(shot.Position.LengthSquared) - speed * flown / 30.0, -1, 1);
+                if (y == 0) Assert.Equal((2 * speed * flown + 30) / 60, shot.Position.X); // to the nearest millimetre
                 Assert.Equal(1_200, hunt.Prey.Hp);
                 Assert.Empty(hunt.Ends);
             }

@@ -17,11 +17,11 @@ namespace Relay.Sim.Tests.Match
         private readonly Dictionary<int, List<(int Source, int Target, int Damage, HitStatus? Status)>> _hits = new Dictionary<int, List<(int, int, int, HitStatus?)>>();
         private int _sequence;
 
-        public EconomyMatch(bool isSwapped = false, IEndingStage? ending = null, HeroDef? hero = null, WorldState? world = null)
+        public EconomyMatch(bool isSwapped = false, IEndingStage? ending = null, HeroDef? hero = null, WorldState? world = null, bool onMap = false)
         {
             IsSwapped = isSwapped;
             world ??= new WorldState(7, Enumerable.Repeat(hero ?? TestWorlds.JinwooWithAbilities(), 6).ToArray());
-            _simulation = new Simulation(world, new StageSet { Lanes = _units, Camps = _units, Ending = ending ?? new IdleStages() }, field: TestField.Crossroads);
+            _simulation = new Simulation(world, new StageSet { Lanes = _units, Camps = _units, Ending = ending ?? new IdleStages() }, onMap ? TestField.Map : null, field: TestField.Crossroads);
         }
 
         public static void BothWays(Action<EconomyMatch> play)
@@ -85,6 +85,12 @@ namespace Relay.Sim.Tests.Match
 
         public int Minion(Team team, UnitKind kind = UnitKind.MeleeMinion, int x = 0, int y = 0) =>
             World.SpawnMinion(kind, IsSwapped ? 1 - team : team, SmithLane.Upper, Turned(new Vec2(x, y)), Direction.From(new Vec2(1, 0)));
+
+        public EconomyMatch Kill(int tick, int source, Team team, int x, int y, out int minion)
+        {
+            minion = Minion(team, UnitKind.MeleeMinion, x, y);
+            return Hit(tick, source, minion);
+        }
 
         /// <summary>One hit on this tick, by a hero (1 to 6) or anything else. All hits of a tick land at the same moment.</summary>
         public EconomyMatch Hit(int tick, int source, int target, int damage = 5_000, HitStatus? status = null)

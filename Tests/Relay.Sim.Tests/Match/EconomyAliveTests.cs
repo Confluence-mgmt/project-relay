@@ -113,6 +113,32 @@ namespace Relay.Sim.Tests.Match
         });
 
         [Fact]
+        public void A_death_that_nobody_sees_pays_nothing()
+        {
+            // The brush at x = -15000 is from y = 17500 to 20500. Whoever stands outside sees into it from 2 m.
+            foreach (bool isSwapped in new[] { false, true })
+            {
+                var match = new EconomyMatch(isSwapped, onMap: true);
+                int own = match.Minion(Team.Blue, x: 60_000);
+                match.Place(0, -15_000, 23_500).Place(1, -15_000, 25_500).Kill(0, own, Team.Red, -15_000, 19_000, out _).Until(1);
+                Assert.Empty(match.Paid);
+
+                // The same distance on the road is in sight.
+                match.Kill(1, own, Team.Red, -10_500, 23_500, out int seen).Until(2);
+                Assert.Equal(new[] { (1, 1, seen, 8) }, match.Paid);
+
+                // A minion of theirs in the brush sees it for the whole team. The hero is paid, although he does not see it himself.
+                match.Minion(Team.Blue, x: -16_500, y: 19_000);
+                match.Until(3).Kill(3, own, Team.Red, -15_000, 19_000, out int shared).Until(4);
+                Assert.Equal((3, 1, shared, 8), match.Paid.Last());
+
+                // Whoever hits it last is paid, whatever anybody sees.
+                match.Until(5).Kill(5, 3, Team.Red, -15_000, 19_000, out int hit).Until(6);
+                Assert.Equal((5, 3, hit, 16), match.Paid.Last());
+            }
+        }
+
+        [Fact]
         public void A_real_attack_is_paid() => EconomyMatch.BothWays(match =>
         {
             int minion = match.Place(0, 0, 0).Minion(Team.Red, x: 1_000);

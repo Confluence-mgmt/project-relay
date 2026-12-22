@@ -145,7 +145,10 @@ namespace Relay.Sim
             PayForFarm(world, tick, death.KillerId, gold, death.VictimId, bountiesBefore);
         }
 
-        /// <summary>Half for the nearest living enemy of the minion (ruling R78), from where all stand at the end of the tick. On ties the lowest seat.</summary>
+        /// <summary>
+        /// Half for the nearest living enemy of the minion (ruling R78), from where all stand at the end of the tick. On ties the lowest seat. Only if
+        /// his team sees the place then, or the gold would betray a death that nobody saw (ruling R94).
+        /// </summary>
         private static void PayForMissedLastHit(WorldState world, TickData tick, in UnitDeath death, HeroBounty[] bountiesBefore)
         {
             int gold = GoldRules.MissedLastHit(death.Kind);
@@ -160,7 +163,7 @@ namespace Relay.Sim
                 nearest = hero;
                 least = distance;
             }
-            if (nearest != null) PayForFarm(world, tick, nearest.EntityId, gold, death.VictimId, bountiesBefore);
+            if (nearest != null && TeamSight.Sees(world, tick.Sight, nearest.Team, death.Place)) PayForFarm(world, tick, nearest.EntityId, gold, death.VictimId, bountiesBefore);
         }
 
         private static void PayForFarm(WorldState world, TickData tick, int heroId, int gold, int forId, HeroBounty[] bountiesBefore)

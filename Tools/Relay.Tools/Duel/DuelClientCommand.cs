@@ -68,7 +68,8 @@ namespace Relay.Tools
 
             if (status != ClientStatus.Finished)
             {
-                _out.WriteLine($"no result: {status}");
+                // Without a reason the server closed the door without a word, or the connection was lost.
+                _out.WriteLine(client.State.JoinRefusal is JoinRefusal why ? $"no result: {status}, {why}" : $"no result: {status}");
                 return 1;
             }
             var last = client.State.Newest!;

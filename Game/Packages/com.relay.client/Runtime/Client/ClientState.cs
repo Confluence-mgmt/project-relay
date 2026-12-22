@@ -99,7 +99,9 @@ namespace Relay.Client
         /// <summary>
         /// Takes the next order the server did not carry out, for a sound or a message. Each one comes out once.
         /// A player who gives refused orders very fast is not told about all of them, so never wait for one:
-        /// <see cref="SnapshotMessage.LastSequence"/> says which orders have been read.
+        /// <see cref="SnapshotMessage.LastSequence"/> says how far the server has read. It is only the highest number read, whether
+        /// that order was carried out or refused. It does not prove that every order below it arrived: when two packets in a row
+        /// are lost, those that were only in them never do.
         /// </summary>
         public bool TryTakeRefusal(out OrderRefusedMessage? refused) => _refusals.TryDequeue(out refused);
     }

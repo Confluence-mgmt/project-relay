@@ -60,6 +60,7 @@ namespace Relay.Sim.Tests.World
             Refused(() => new AbilityDef(210, -1, guard: Guard));
             Refused(() => new AbilityDef(210, 57, charges: 0, strikes: Jabs));
             Refused(() => new AbilityDef(210, 57, ticksBetweenCasts: -1, strikes: Jabs));
+            Refused(() => new AbilityDef(210, 57, strikes: Jabs, unlockTick: -1));
             Refused(() => new AbilityDef(210, 57)); // does nothing
             // Everything comes out before control returns, or a second cast could overlap the first.
             Refused(() => new AbilityDef(210, 48, strikes: Jabs, finisher: Cross));
@@ -100,7 +101,7 @@ namespace Relay.Sim.Tests.World
         {
             // Every number is different, so a mixed-up field cannot hide. The slots differ in which parts they have.
             var full = new AbilityDef(301, 90, 3, 11, new StrikeDef(5, 4, 9, 55, 2_800, 40), new StrikeDef(48, 2, 7, 200, 3_200, 41),
-                new DashDef(6, 18, 2_000), new ShotDef(27, 302, 2_500, 15_000, 18_000, true, 1_500), new GuardDef(8, 60, 75, 1_000, 4_000, 210));
+                new DashDef(6, 18, 2_000), new ShotDef(27, 302, 2_500, 15_000, 18_000, true, 1_500), new GuardDef(8, 60, 75, 1_000, 4_000, 210), unlockTick: 2_701);
             var plain = new BasicAttackDef(100, 2_000, 30, 6, 0);
             var heroes = Enumerable.Repeat(TestWorlds.JinwooWithAbilities(), 6).ToArray();
             heroes[1] = new HeroDef(1_000, 5_000, 500, plain, w: full);

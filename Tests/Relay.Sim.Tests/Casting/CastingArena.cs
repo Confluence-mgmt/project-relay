@@ -5,7 +5,7 @@ namespace Relay.Sim.Tests.Casting
 {
     /// <summary>
     /// A match with orders, casting, attacks and walking in it, in the order of Stages.cs, close included. Shots are fired but
-    /// do not fly. T-026 and T-027 teach movement and combat about casts. Until then this keeps them off heroes that are held.
+    /// do not fly, and <see cref="Terrain"/> can be anything.
     /// </summary>
     internal sealed class CastingArena
     {
@@ -55,9 +55,7 @@ namespace Relay.Sim.Tests.Casting
         public TickData Step(Action? hits = null)
         {
             var tick = new TickData(World, Terrain);
-            var walking = new TickData(World, Terrain);
             tick.Commands.AddRange(_next);
-            walking.Commands.AddRange(_next.Where(c => AbilitySlots.Of(c.Command.Verb) == null));
             _next.Clear();
 
             foreach (var hero in World.Heroes)
@@ -65,11 +63,11 @@ namespace Relay.Sim.Tests.Casting
                 if (hero.BufferedCast.HasValue) Buffered.Add((World.Tick, hero.EntityId));
                 hero.Expire(World.Tick);
             }
-            _movement.ApplyOrders(World, walking);
+            _movement.ApplyOrders(World, tick);
             _casting.StartCasts(World, tick);
-            WithoutOrders(h => h.Cast.HasValue || h.Has(StatusKind.Stun), () => _combat.UpdateAttacks(World, tick));
+            _combat.UpdateAttacks(World, tick);
             _casting.MoveDashes(World, tick);
-            WithoutOrders(h => !h.CanWalk, () => _movement.Move(World, tick));
+            _movement.Move(World, tick);
             _combat.ReleaseAttacks(World, tick);
             _casting.ReleaseCasts(World, tick);
             Hits.AddRange(tick.Hits.Select(h => (World.Tick, h)));
@@ -116,17 +114,5 @@ namespace Relay.Sim.Tests.Casting
         /// <summary>As if a hit on the tick before the next step had brought it.</summary>
         public static void Give(HeroState hero, StatusKind kind, int endTick) =>
             hero.Statuses = hero.Statuses.Append(new Status(kind, 4, 0, endTick)).ToArray();
-
-        private void WithoutOrders(Func<HeroState, bool> held, Action run)
-        {
-            var kept = World.Heroes.Where(held).Select(h => (Hero: h, h.Order, h.OrderTargetId, h.MoveGoal)).ToArray();
-            foreach (var k in kept)
-            {
-                k.Hero.Order = OrderKind.None;
-                k.Hero.MoveGoal = null;
-            }
-            run();
-            foreach (var k in kept) (k.Hero.Order, k.Hero.MoveGoal) = (k.Order, k.MoveGoal);
-        }
     }
 }

@@ -548,6 +548,44 @@ namespace Relay.Sim.Tests.Casting
         }
 
         [Fact]
+        public void A_refused_order_between_two_casts_does_not_free_the_tick()
+        {
+            // The first W counts for the whole tick, also after the second one was refused.
+            var arena = new CastingArena();
+            foreach (var verb in new[] { Verb.CastW, Verb.CastW, Verb.CastQ }) arena.Order(verb, 1_000);
+            arena.Step();
+            Assert.Equal((int)AbilitySlot.W, Assert.Single(arena.Events, e => e.Kind == SimEventKind.CastStarted).Amount);
+            Assert.Equal(new[] { (100, 2, Busy), (100, 3, Busy) }, arena.Refusals.Select(r => (r.Tick, r.Refusal.Sequence, r.Refusal.Reason)));
+            Assert.Equal(1, StateOf(arena.Hero, AbilitySlot.Q).Charges);
+        }
+
+        // Ruling R20. The dash ends on 107 next to the enemy, and the kept one starts on 109.
+        [Fact]
+        public void While_a_cast_is_kept_no_new_basic_starts()
+        {
+            var arena = new CastingArena();
+            arena.Enemy.Position = new Vec2(6_000, 0);
+            arena.Order(Verb.AttackTarget, target: 4);
+            arena.Press(100, Verb.CastE);
+            arena.Press(105, Verb.CastE, -1_000);
+            arena.StepUntil(109);
+            Assert.Empty(arena.TicksOf(SimEventKind.AttackStarted));
+            Assert.Null(arena.Hero.MoveGoal); // in range, so it waits there
+            arena.Step();
+            Assert.Equal(new[] { 100, 109 }, arena.TicksOf(SimEventKind.CastStarted));
+            Assert.Equal((OrderKind.Attack, 4), (arena.Hero.Order, arena.Hero.OrderTargetId));
+
+            // Out of range it keeps following.
+            var chase = new CastingArena();
+            chase.Enemy.Position = new Vec2(20_000, 0);
+            chase.Order(Verb.AttackTarget, target: 4);
+            chase.Press(100, Verb.CastE);
+            chase.Press(105, Verb.CastE);
+            chase.StepUntil(109);
+            Assert.Equal(new Vec2(4_500 + 367, 0), chase.Hero.Position);
+        }
+
+        [Fact]
         public void An_empty_button_is_refused_before_anything_else()
         {
             var arena = new CastingArena(new WorldState(7, Enumerable.Repeat(HeroDef.Jinwoo, WorldState.SeatCount).ToArray()));
@@ -649,6 +687,28 @@ namespace Relay.Sim.Tests.Casting
             Assert.True(arena.Hero.Cast!.Value.DashStopped);
             Assert.Equal(where, arena.Hero.Position); // also after the root is over
             Assert.Equal(where, Assert.Single(arena.World.Projectiles).Origin);
+        }
+
+        // Ruling R21. The slide of an R on tick 100 moves on the ticks 106 to 123. A status with end 106 is over on 106.
+        [Theory]
+        [InlineData(100, 106, 2_000)]
+        [InlineData(105, 106, 2_000)]
+        [InlineData(100, 107, 0)]
+        [InlineData(105, 107, 0)]
+        [InlineData(106, 107, 2_000)] // seen from 107 on, when it is already over
+        [InlineData(106, 108, 111)]
+        [InlineData(123, 130, 2_000)]
+        [InlineData(126, 140, 2_000)]
+        public void A_root_only_stops_a_slide_it_meets(int landsOn, int endTick, int distance)
+        {
+            var arena = new CastingArena();
+            arena.Order(Verb.CastR, 0, 1_000);
+            arena.StepUntil(landsOn);
+            arena.Step(() => CastingArena.Give(arena.Hero, StatusKind.Root, endTick));
+            arena.StepUntil(130);
+            Assert.Equal(new Vec2(0, distance), arena.Hero.Position);
+            Assert.Equal(distance != 2_000, arena.Hero.Cast!.Value.DashStopped);
+            Assert.Equal(new[] { 127 }, arena.TicksOf(SimEventKind.CastReleased));
         }
 
         [Fact]

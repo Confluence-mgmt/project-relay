@@ -8,11 +8,13 @@
 
 **Spec:** 12, 13 (reference ledger), 38 (Jinwoo rulings), tests T07 and T08
 
-**Owns:** `Game/Packages/com.relay.core/Runtime/Sim/Heroes/Jinwoo/**`, `Tests/Relay.Sim.Tests/Heroes/Jinwoo/**`, `Game/Packages/com.relay.core/Runtime/Sim/Loop/**`, `Tests/Relay.Sim.Tests/Loop/**`
+**Owns:** `Game/Packages/com.relay.core/Runtime/Sim/Heroes/Jinwoo/**`, `Tests/Relay.Sim.Tests/Heroes/Jinwoo/**`, `Game/Packages/com.relay.core/Runtime/Sim/Loop/**`, `Game/Packages/com.relay.core/Runtime/Sim/Replay/RulesVersion.cs`, `Tests/Relay.Sim.Tests/Loop/**`
 
 **Stays out of:** World, and the stages, except for a fix the pull request explains
 
 **Blocked by:** T-024, T-025, T-026
+
+**Good to know:** this changes how a match plays, so bump `RulesVersion.Current`. T-024 to T-026 leave that to this ticket.
 
 **Done when:**
 1. T07: the reference ledger reads 1300, 880, 600, 460, 160, 0. → `JinwooTests.T07_reference_ledger`

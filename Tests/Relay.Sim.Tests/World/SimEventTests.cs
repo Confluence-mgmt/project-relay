@@ -21,7 +21,21 @@ namespace Relay.Sim.Tests.World
 
             Assert.Equal(new[] { 1, 2, 3, 4, 5, 6 }, all.Select(e => e.Number));
             Assert.Equal(new[] { 0, 0, 1, 1, 2, 2 }, all.Select(e => e.Tick));
+
+            // The number belongs to the match, not to the kind of event.
+            var last = new TickData();
+            foreach (var kind in Enum.GetValues<SimEventKind>()) last.AddEvent(world, kind, 1, 1, 4);
+            Assert.Equal(Enumerable.Range(7, 12), last.Events.Select(e => e.Number));
         }
+
+        // The numbers go over the wire, so a kind keeps its number for good.
+        [Fact]
+        public void Kinds_keep_their_number() => Assert.Equal(new[]
+        {
+            (SimEventKind.AttackStarted, 1), (SimEventKind.AttackCancelled, 2), (SimEventKind.Damage, 3), (SimEventKind.Miss, 4),
+            (SimEventKind.CastStarted, 5), (SimEventKind.CastReleased, 6), (SimEventKind.CastCancelled, 7), (SimEventKind.Blocked, 8),
+            (SimEventKind.ShieldGained, 9), (SimEventKind.ShieldDamaged, 10), (SimEventKind.StatusApplied, 11), (SimEventKind.Executed, 12),
+        }, Enum.GetValues<SimEventKind>().Select(k => (k, (int)k)));
 
         [Fact]
         public void Values_land_in_their_own_field()

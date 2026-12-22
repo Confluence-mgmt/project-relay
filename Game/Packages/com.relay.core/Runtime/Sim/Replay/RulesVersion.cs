@@ -8,6 +8,6 @@ namespace Relay.Sim
         /// a rule, a number, a field of the state. The pinned checksum in SimulationTests changes at the same moments.
         /// If it is forgotten, old replays are reported as different instead of incompatible.
         /// </summary>
-        public const string Current = "relay-1.0";
+        public const string Current = "relay-1.1";
     }
 }

@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-22T08:19Z | run-20261222T0634-chat | building T-031; reviewing T-012 T-013 T-023
+Heartbeat: 2026-12-22T08:49Z | run-20261222T0634-chat | building T-024 T-026 T-031; reviewing T-012 T-033
 
 # Progress
 
@@ -8,8 +8,8 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1, "Two players, one hit", and the early parts of 2, "Jinwoo duel". Every phase is approved.
-- In flight: T-031, T-033. In review: T-012, T-023
-- Next up: T-024, T-025 and T-026 after T-023. T-032 after T-012 and T-023
+- In flight: T-024, T-026, T-031. In review: T-012 (round 2), T-033
+- Next up, free now and waiting for a builder slot: T-025, then T-034. T-032 after T-012
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
 
@@ -32,6 +32,7 @@ Acceptance cases passed: 0 of the spec's 44.
 | Ticket | What it did | Merged |
 |---|---|---|
 | T-001 | Whole-number geometry | 22 Dec |
+| T-023 | The shared shapes for abilities | 22 Dec |
 | T-013 | Watch a match in a web page | 22 Dec |
 | T-019 | Steam networking, the half we can test | 22 Dec |
 | T-011 | Record and verify a match | 22 Dec |
@@ -61,6 +62,6 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 19 | 1 | 4 | 0 |
+| 20 | 1 | 5 | 0 |
 
 The check failure was the orchestrator pushing a ticket note to main without a passing check. Fixed within ten minutes.

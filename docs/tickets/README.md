@@ -40,7 +40,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-026 | Parries, shields and control | parallel | cloud | T-023 | merged |
 | T-027 | Jinwoo's full kit | serial | cloud | T-024, T-025, T-026 | merged |
 | T-028 | Heroes walk the real map | serial | cloud | T-022, T-027, T-031 | merged |
-| T-029 | Send each player only what they may see | serial | cloud | T-012, T-021, T-028, T-032, T-037, T-041 | in flight |
+| T-029 | Send each player only what they may see | serial | cloud | T-012, T-021, T-028, T-032, T-037, T-041 | review |
 | T-030 | Your own hero answers at once | serial | cloud | T-029 | todo |
 | T-031 | The shortest real walk | parallel | cloud | T-020, T-022 | merged |
 | T-032 | Tell the player why, and carry abilities | serial | cloud | T-008, T-012, T-023 | merged |
@@ -51,6 +51,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-041 | Real matches are played on the real map | serial | cloud | T-028, T-037 | merged |
 | T-046 | Jinwoo walks while he punches | serial | cloud | T-042 | in flight |
 | T-047 | The best art we can borrow | parallel | cloud | none | in flight |
+| T-048 | The animation workshop, proven on Jinwoo's Q | parallel | cloud | none | todo |
 
 ## Phase 3
 

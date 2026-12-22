@@ -43,17 +43,20 @@ namespace Relay.Client
         private readonly ulong _matchId;
         private readonly CommandHistory _history;
         private readonly byte[] _buffer = new byte[MessageCodec.MaxMessageBytes];
-        private readonly List<(Verb Verb, int Target, Vec2 Aim)> _orders = new List<(Verb, int, Vec2)>();
+        private readonly List<OwnOrder> _orders = new List<OwnOrder>(); // not sent yet
         private CommandMessage? _packet;
         private int _newInPacket; // How many orders went out for the first time in the last packet.
         private long _nextPacket;
+        private int? _sentTick;
         private readonly int _wantedSeat;
         private bool _joinSent;
+        private long _joinSentMs, _nowMs;
 
         /// <param name="channel">Fresh, may still be connecting. The caller disposes it.</param>
         /// <param name="matchId">The match the server runs.</param>
         /// <param name="seat">The wanted seat, 0 to 5. The server decides.</param>
-        public MatchClient(IChannel channel, ulong matchId, int seat)
+        /// <param name="rules">What the match is played with. Without it there is no <see cref="Own"/>.</param>
+        public MatchClient(IChannel channel, ulong matchId, int seat, OwnHeroRules? rules = null)
         {
             if (seat < 0 || seat >= WorldState.SeatCount) throw new ArgumentOutOfRangeException(nameof(seat));
             _channel = channel ?? throw new ArgumentNullException(nameof(channel));
@@ -61,6 +64,7 @@ namespace Relay.Client
             _history = new CommandHistory(matchId);
             _wantedSeat = seat;
             State = new ClientState(matchId);
+            Own = rules == null ? null : new OwnHero(rules);
         }
 
         /// <summary>The wanted one until the server has answered, then the one it gave.</summary>
@@ -70,6 +74,12 @@ namespace Relay.Client
         public int HeroId => Seat + 1;
 
         public ClientState State { get; }
+
+        /// <summary>
+        /// Where to draw the player's own hero. It answers to orders at once. Null when this client was made without the rules.
+        /// Orders only start to count when the match runs, so before tick 1 the hero stands still.
+        /// </summary>
+        public OwnHero? Own { get; }
 
         public ClientStatus Status
         {
@@ -88,6 +98,8 @@ namespace Relay.Client
         /// <param name="nowMs">Milliseconds from any starting point. May never go back.</param>
         public void Update(long nowMs)
         {
+            _nowMs = nowMs;
+            Own?.Advance(nowMs);
             _channel.Poll(nowMs);
             while (_channel.TryReceive(out var message))
             {
@@ -102,6 +114,7 @@ namespace Relay.Client
             {
                 Send(ChannelLane.Reliable, new JoinMessage(GameVersion.Build, GameVersion.RulesHash, _matchId, SeatToken.For(_wantedSeat)));
                 _joinSent = true;
+                _joinSentMs = nowMs;
             }
             if (State.TryTakeAck(out var ack)) Send(ChannelLane.Unreliable, ack!);
             SendPacket(nowMs);
@@ -118,11 +131,11 @@ namespace Relay.Client
             Math.Max(-CommandIntent.MaxAimYMm, Math.Min(CommandIntent.MaxAimYMm, to.Y))));
 
         /// <summary>
-        /// Attack a hero, and follow it when it is out of range. False also for one that does not exist or is not seen now.
+        /// Attack a hero, minion, gate or camp, and follow it when it is out of range. False also for one that does not exist or is not seen now.
         /// When the hero loses sight of it, it walks to the place where it was last seen, and the order is over.
         /// </summary>
         public bool Attack(int entityId) =>
-            State.Newest?.Find(entityId) != null && Give(Verb.AttackTarget, entityId, default);
+            State.Newest?.Shows(entityId) == true && Give(Verb.AttackTarget, entityId, default);
 
         public bool Stop() => Give(Verb.Stop, EntityIds.None, default);
 
@@ -149,10 +162,16 @@ namespace Relay.Client
         {
             if (Status != ClientStatus.Playing) return false;
             bool isReplacing = _orders.Count > 0 && AbilitySlots.Of(verb) == null && AbilitySlots.Of(_orders[_orders.Count - 1].Verb) == null;
-            if (isReplacing) _orders.RemoveAt(_orders.Count - 1);
+            if (isReplacing)
+            {
+                Own?.Withdraw(_orders[_orders.Count - 1]);
+                _orders.RemoveAt(_orders.Count - 1);
+            }
             // Two packets in a row have room for this many new ones, so nothing that is taken waits longer than one packet more.
             if (_orders.Count == CommandMessage.MaxCommands) return false;
-            _orders.Add((verb, target, aim));
+            var order = new OwnOrder(verb, target, aim);
+            _orders.Add(order);
+            Own?.Give(order);
             return true;
         }
 
@@ -164,12 +183,22 @@ namespace Relay.Client
             if (refusal != MessageRefusal.None) return false;
             switch (message)
             {
-                case SnapshotMessage snapshot: State.Apply(snapshot); break;
+                case SnapshotMessage snapshot:
+                    if (State.Apply(snapshot) && State.Seat is int seat) Own?.Take(State.Newest!, seat);
+                    break;
                 case CombatEventMessage combatEvent: State.Apply(combatEvent); break;
-                case SeatMessage seat: State.Apply(seat); break;
+                case AnnouncementMessage announcement: State.Apply(announcement); break;
+                case SeatMessage answer:
+                    if (State.Apply(answer)) Own?.HeardJoinAnswer(OwnHero.ClockOf(_nowMs - _joinSentMs));
+                    break;
                 case JoinRefusedMessage refused: State.Apply(refused); break;
-                case OrderRefusedMessage refused: State.Apply(refused); break;
-                case FinishMessage finish: State.Apply(finish); break;
+                case OrderRefusedMessage refused:
+                    State.Apply(refused);
+                    Own?.Hear(refused);
+                    break;
+                case FinishMessage finish:
+                    if (State.Apply(finish)) Own?.Finish();
+                    break;
             }
             return true;
         }
@@ -177,14 +206,21 @@ namespace Relay.Client
         private void SendPacket(long nowMs)
         {
             long now = nowMs * ThirdsPerMs;
-            if (Status != ClientStatus.Playing || now < _nextPacket) return;
+            if (Status != ClientStatus.Playing) return;
+            // The own hero counts the same 30 a second, and sending when its tick begins makes every order take equally long. When
+            // it waits for a silent server, the packets go on by the clock.
+            int? tick = Own?.SendTick;
+            bool isDue = tick == null ? now >= _nextPacket : tick != _sentTick || now >= _nextPacket + ThirdsPerPacket;
+            if (!isDue) return;
+            _sentTick = tick;
             // A packet holds the newest three. Those that were new in the last one must still be in this one, so that every order
             // goes out at least twice. The rest wait for the next packet.
             _newInPacket = Math.Min(_orders.Count, CommandMessage.MaxCommands - _newInPacket);
             for (int i = 0; i < _newInPacket; i++)
             {
-                var (verb, target, aim) = _orders[i];
-                _packet = _history.Add(State.Newest!.Tick, verb, target, aim.X, aim.Y);
+                var order = _orders[i];
+                _packet = _history.Add(State.Newest!.Tick, order.Verb, order.TargetId, order.Aim.X, order.Aim.Y);
+                order.Sequence = _packet.Commands[_packet.Commands.Count - 1].Sequence;
             }
             _orders.RemoveRange(0, _newInPacket);
             // Without a new order the same packet goes out again: that is the second send of the last orders.

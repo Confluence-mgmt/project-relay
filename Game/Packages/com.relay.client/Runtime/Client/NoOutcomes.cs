@@ -1,0 +1,40 @@
+using Relay.Sim;
+
+namespace Relay.Client
+{
+    /// <summary>
+    /// The real rules for orders, walking, casts and windups, without the part that decides anything: no strike lands, no shot
+    /// flies, nobody loses HP or blocks, no wave or camp comes, nobody earns anything or comes back to life, and the match never
+    /// ends. A client that runs these cannot make up a result, whatever it guesses.
+    /// </summary>
+    internal sealed class NoOutcomes : ICastingStage, ICombatStage, IProjectileStage, ILaneStage, ICampStage, IEconomyStage, IEndingStage
+    {
+        private readonly CastingStage _casting = new CastingStage();
+        private readonly CombatStage _combat = new CombatStage();
+
+        public void StartCasts(WorldState world, TickData tick) => _casting.StartCasts(world, tick);
+        public void MoveDashes(WorldState world, TickData tick) => _casting.MoveDashes(world, tick);
+        public void ReleaseCasts(WorldState world, TickData tick) { }
+
+        public void UpdateAttacks(WorldState world, TickData tick) => _combat.UpdateAttacks(world, tick);
+        public void ReleaseAttacks(WorldState world, TickData tick) => _combat.ReleaseAttacks(world, tick);
+        public void ResolveHits(WorldState world, TickData tick) { }
+
+        public void FlyShots(WorldState world, TickData tick)
+        {
+            // Of a ranged basic. The server tells of the real one.
+            foreach (var shot in world.FollowingShots) world.RemoveFollowingShot(shot.Id);
+        }
+
+        // A map with a field has these too. All they do is the server's to say.
+        public void SpawnWaves(WorldState world, TickData tick) { }
+        void ILaneStage.Act(WorldState world, TickData tick) { }
+        void ILaneStage.AfterHits(WorldState world, TickData tick) { }
+        void ICampStage.Act(WorldState world, TickData tick) { }
+        void ICampStage.AfterHits(WorldState world, TickData tick) { }
+        public void ReturnHeroes(WorldState world, TickData tick) { }
+        public void RunFountains(WorldState world, TickData tick) { }
+        public void Settle(WorldState world, TickData tick) { }
+        public void Judge(WorldState world, TickData tick) { }
+    }
+}

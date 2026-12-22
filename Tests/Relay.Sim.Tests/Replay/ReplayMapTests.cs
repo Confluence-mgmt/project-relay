@@ -91,7 +91,7 @@ namespace Relay.Sim.Tests.Replay
 
         /// <summary>
         /// Nothing planted: the end of an endless attack overflows. The orders of that tick also ask the map for ways, so only
-        /// a crash on the same map leaves the same half-changed world.
+        /// a crash on the same map leaves the same half-changed world. The target is a core, because that is seen from everywhere.
         /// </summary>
         [Theory]
         [InlineData(47)]
@@ -99,25 +99,28 @@ namespace Relay.Sim.Tests.Replay
         public void A_crash_on_the_map(int crashTick)
         {
             var endless = new HeroDef(4_000, 5_500, 500, new BasicAttackDef(100, 200_000, int.MaxValue, int.MaxValue - 1, 0));
-            ReplayRecorder Crash(NamedMap? told)
+            var map = new NamedMap("test-map", TestField.Map);
+            ReplayRecorder Crash(NamedMap? told, MatchMap on, HeroDef hero, StampedCommand last)
             {
-                var recorder = Walk(crashTick, told, RealMap.Map, endless);
+                var recorder = Walk(crashTick, told, on, hero);
                 Assert.Throws<OverflowException>(() => recorder.Step(new[]
                 {
-                    Order(crashTick, 2, Verb.Move, -50_000), Order(crashTick, 4, Verb.Move, 50_000), Order(crashTick, 5, Verb.AttackTarget, target: 1),
+                    Order(crashTick, 2, Verb.Move, -50_000), Order(crashTick, 4, Verb.Move, 50_000), last,
                 }));
                 return recorder;
             }
 
-            var crashed = Crash(Real);
+            var crashed = Crash(map, TestField.Map, endless, Order(crashTick, 5, Verb.AttackTarget, target: TestField.BlueCore));
             var replay = crashed.ToReplay();
             Assert.Equal((crashTick, "test-map"), (replay.FinalTick, replay.MapName));
             Assert.Equal(CrashPlayback.Same, crashed.Fault!.Playback);
-            var verdict = Verify(replay, Real);
+            var verdict = Verify(replay, map);
             Assert.True(verdict.Outcome == ReplayOutcome.Match, verdict.Message);
 
-            // Without the map it cannot be played, and that is what it says.
-            var untold = Crash(null);
+            // Without the map it cannot be played, and that is what it says. A recorder must be told of one with cores, so here it is an
+            // endless cooldown on the plain map.
+            var tired = new HeroDef(4_000, 5_500, 500, endless.Basic, q: new AbilityDef(int.MaxValue - 1, 10, strikes: new StrikeDef(5, 1, 0, 100, 2_000, 60)));
+            var untold = Crash(null, RealMap.Map, tired, Order(crashTick, 5, Verb.CastQ, x: 1_000));
             Assert.Equal(crashTick / 30 * 30, untold.ToReplay().FinalTick);
             Assert.Equal(CrashPlayback.NotPlayable, untold.Fault!.Playback);
         }

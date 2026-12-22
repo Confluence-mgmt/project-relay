@@ -293,7 +293,7 @@ namespace Relay.Client
         }
 
         /// <summary>
-        /// A cast can wait at the server for the end of another one (rulings R20 and R38). The snapshot does not say so, but it
+        /// A cast can wait at the server for the end of another one or of a stun (rulings R20, R38 and R73). The snapshot does not say so, but it
         /// follows from the rest: the server has read it, it has not started, and what it waits for is not over.
         /// </summary>
         private bool IsStillKept(Kept kept, SnapshotMessage snapshot)
@@ -305,12 +305,15 @@ namespace Relay.Client
             int next = own.Abilities[(int)slot].NextCastTick;
             int started = next - ability.TicksBetweenCasts;
             if (started >= kept.ReadFrom && started < snapshot.Tick) return false;
-            foreach (var status in own.Statuses)
-                if (status.Kind == StatusKind.Stun) return false;
             int free = own.Cast is CastSnapshot cast ? Math.Max(next, cast.StartTick + hero.Ability(cast.Slot)!.ControlTick) : next;
+            // A stun or root that he pressed in the end of keeps it too (ruling R73). One that came later has cleared it.
+            foreach (var status in own.Statuses)
+                if (Forbids(status.Kind, slot)) free = Math.Max(free, status.EndTick);
             // Pressed too early it was refused. The message about that can be later than the snapshot.
             return free >= snapshot.Tick && kept.ReadTo >= ability.UnlockTick && kept.ReadTo >= free - CastingStage.BufferTicks;
         }
+
+        private static bool Forbids(StatusKind status, AbilitySlot slot) => status == StatusKind.Stun || (status == StatusKind.Root && slot == AbilitySlot.E);
 
         /// <summary>Makes the small world exactly what this snapshot says. Whoever is not in it is not in the way either.</summary>
         private void Load(SnapshotMessage snapshot)
@@ -420,7 +423,14 @@ namespace Relay.Client
             var statuses = new Status[own.Statuses.Count];
             for (int i = 0; i < statuses.Length; i++) statuses[i] = new Status(own.Statuses[i].Kind, EntityIds.None, own.Statuses[i].AmountBp, own.Statuses[i].EndTick);
             hero.Statuses = statuses;
-            if (_kept is Kept kept) hero.BufferedCast = new BufferedCast(0, AbilitySlots.Of(kept.Order.Verb)!.Value, kept.Order.Aim);
+            if (_kept is Kept kept)
+            {
+                var slot = AbilitySlots.Of(kept.Order.Verb)!.Value;
+                int disabledUntil = 0;
+                foreach (var status in statuses)
+                    if (Forbids(status.Kind, slot)) disabledUntil = Math.Max(disabledUntil, status.EndTick);
+                hero.BufferedCast = new BufferedCast(0, slot, kept.Order.Aim, disabledUntil);
+            }
         }
 
         // Shields, guard and bonus are left out: they change only what a hit does.

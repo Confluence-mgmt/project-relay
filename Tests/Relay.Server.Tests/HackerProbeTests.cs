@@ -27,7 +27,7 @@ namespace Relay.Server.Tests
 
         private static MatchMap Map => MatchMaps.FullCrossroads.Map;
 
-        private static Simulation Continue(WorldState world) => new(world, new StageSet { Lanes = new ScriptedUnits() }, Map);
+        private static Simulation Continue(WorldState world) => new(world, new StageSet(), Map);
 
         // Red is often on its own side, further off.
         private static Vec2 Place(RandomStream random, bool isBlue)

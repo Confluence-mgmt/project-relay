@@ -66,11 +66,12 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-044 | What a test bot decides | parallel | cloud | none | merged |
 | T-042 | Shots that follow their target | serial | cloud | T-041 | merged |
 | T-045 | The map is ready for falling gates and minions | serial | cloud | T-041, T-042 | review |
-| T-050 | Minions, towers and camps exist in a match | serial | cloud | T-045, T-046, T-055 | in flight |
+| T-050 | Minions, towers and camps exist in a match | serial | cloud | T-045, T-046, T-055 | review |
 | T-051 | The lanes come alive | parallel | cloud | T-050 | todo |
 | T-052 | The jungle comes alive | parallel | cloud | T-050 | todo |
 | T-053 | Gold, ranks, death and return | parallel | cloud | T-050 | todo |
 | T-054 | A match that ends | parallel | cloud | T-050 | todo |
+| T-056 | No attack orders on what you cannot see | parallel | cloud | T-050 | todo |
 
 ## Phase 4
 

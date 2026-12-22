@@ -69,7 +69,6 @@ readable. Results are recorded at 30, 80 and 140 ms delay (T04 to T10, T19, T23,
 
 **Merge order:** T-019, T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-031, T-027, T-028, T-032, T-037, T-041, T-029 and T-042, T-030, T-045.
 
-- An attack order on something the player cannot see is accepted and followed, which gives its place away (T-050 report). Needs a ticket before anyone plays for real.
 - **Look and feel, Michael on 22 December:** borrow the map and character bases, free or bought. Build all animations ourselves in Blender from free starting clips, no paid animation packs. It has to feel like League of Legends: fluid, snappy, readable. Next tickets after T-047 and T-048: his chosen map pieces laid over our layout, Jinwoo's body, all his moves, effects, sound, then the interface.
 - First job: prove Steam Networking Sockets works from a plain .NET program on Linux. Decision 0001 depends on it.
 - Carried over from Phase 1: Hold must also attack enemies already in range (section 04). In Phase 1 it only stands still.

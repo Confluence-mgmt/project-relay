@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-22T13:47Z | run-20261222T1241 | last look at T-028 T-040; writing T-041
+Heartbeat: 2026-12-22T13:57Z | run-20261222T1241 | T-037 T-039 T-028 T-040 merged; writing the next tickets
 
 # Progress
 

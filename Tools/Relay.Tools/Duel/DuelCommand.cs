@@ -13,7 +13,7 @@ namespace Relay.Tools
 {
     /// <summary>
     /// SPEC section 20, "duel": a server and two clients, each a process of its own, on this machine.
-    /// Exit code 0: all three ended with the same HP and the replay verifies. 1: not so. 2: wrong options.
+    /// Exit code 0: all three ended with the same HP, casts, blocks and result, and the replay verifies. 1: not so. 2: wrong options.
     /// </summary>
     public sealed class DuelCommand : ICliCommand
     {
@@ -28,21 +28,29 @@ namespace Relay.Tools
         public DuelCommand(TextWriter output) => _out = output;
 
         public string Name => "duel";
-        public string Help => "[--ticks <limit>] [--replay <file>]  a server and two bot clients play each other on this machine";
+        public string Help => "[--ticks <limit>] [--seed <number>] [--kit <practice or real>] [--replay <file>]  a server and two bot clients play each other on this machine";
 
         public int Run(string[] args)
         {
             int ticks = 120 * Simulation.TicksPerSecond;
             string replay = Path.Combine("artifacts", "duel.replay");
+            // Practice, because most duels are over long before the real kit has its last button.
+            string kit = "practice";
+            ulong seed = 1;
             for (int i = 0; i < args.Length; i += 2)
             {
-                bool isGood = i + 1 < args.Length;
-                if (isGood && args[i] == "--replay") replay = args[i + 1];
-                else if (!isGood || args[i] != "--ticks" || !int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out ticks) || ticks < 1 || ticks > MatchReplay.MaxTicks)
+                string value = i + 1 < args.Length ? args[i + 1] : "";
+                bool isGood = value != "" && args[i] switch
                 {
-                    Say($"usage: relay-tools {Name} {Help}");
-                    return 2;
-                }
+                    "--replay" => (replay = value) != "",
+                    "--kit" => (kit = value) == "practice" || kit == "real",
+                    "--seed" => ulong.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out seed),
+                    "--ticks" => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out ticks) && ticks >= 1 && ticks <= MatchReplay.MaxTicks,
+                    _ => false,
+                };
+                if (isGood) continue;
+                Say($"usage: relay-tools {Name} {Help}");
+                return 2;
             }
             if (!LocalNetwork.IsAvailable)
             {
@@ -56,7 +64,7 @@ namespace Relay.Tools
             {
                 // An old file must not pass for the new one.
                 if (File.Exists(replay)) File.Delete(replay);
-                return Play(ticks, replay, children) ? 0 : 1;
+                return Play(ticks, seed, kit, replay, children) ? 0 : 1;
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException || e is System.ComponentModel.Win32Exception)
             {
@@ -69,7 +77,7 @@ namespace Relay.Tools
             }
         }
 
-        private bool Play(int ticks, string replay, List<Child> children)
+        private bool Play(int ticks, ulong seed, string kit, string replay, List<Child> children)
         {
             Child Start(string name, string program, params string[] arguments)
             {
@@ -79,14 +87,14 @@ namespace Relay.Tools
                 return child;
             }
 
-            var server = Start("server", "Relay.Server.dll", "--port", "0", "--players", "2", "--ticks", $"{ticks}", "--match", $"{MatchId}", "--replay", replay);
+            var server = Start("server", "Relay.Server.dll", "--port", "0", "--players", "2", "--ticks", $"{ticks}", "--match", $"{MatchId}", "--seed", $"{seed}", "--kit", kit, "--replay", replay);
             const string listening = "listening on 127.0.0.1:";
             var line = server.WaitForLine(listening, StartMs);
             if (line == null) return Fail("the server did not start");
             string port = line.Substring(listening.Length).Split(',')[0];
 
-            Start("blue", "Relay.Tools.dll", "duel-client", port, $"{MatchId}", "0");
-            Start("red", "Relay.Tools.dll", "duel-client", port, $"{MatchId}", "3");
+            Start("blue", "Relay.Tools.dll", "duel-client", port, $"{MatchId}", "0", $"{seed}");
+            Start("red", "Relay.Tools.dll", "duel-client", port, $"{MatchId}", "3", $"{seed}");
 
             // Generous: a slow machine may need more time than the match, but not forever.
             var clock = Stopwatch.StartNew();
@@ -101,7 +109,7 @@ namespace Relay.Tools
             }
 
             var finals = children.Select(c => c.WaitForLine("final ", 0)).ToList();
-            if (finals.Any(f => f == null) || finals.Distinct().Count() != 1) return Fail("they do not agree on the final HP");
+            if (finals.Any(f => f == null) || finals.Distinct().Count() != 1) return Fail("they do not agree on how it ended");
             Say("All three agree.");
             lock (_gate) return new ReplayVerifyCommand(_out).Run(new[] { replay }) == 0;
         }

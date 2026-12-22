@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-22T13:09Z | run-20261222T1241 | reviewing T-031 T-037 T-039; T-040 waits for review (#35); T-028 waits for T-031
+Heartbeat: 2026-12-22T13:47Z | run-20261222T1241 | last look at T-028 T-040; writing T-041
 
 # Progress
 
@@ -8,7 +8,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1, "Two players, one hit", and the early parts of 2, "Jinwoo duel". Every phase is approved.
-- In flight: T-028 (built on top of T-031's branch), T-040. In review: T-031, T-037, T-039
+- In review: T-028, T-037 (round 2 next), T-039 (round 2 next), T-040
 - Next up: T-029 after T-028 and T-037. T-015 needs the PC
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
@@ -32,6 +32,7 @@ Acceptance cases passed: 0 of the spec's 44.
 | Ticket | What it did | Merged |
 |---|---|---|
 | T-001 | Whole-number geometry | 22 Dec |
+| T-031 | The shortest real walk | 22 Dec |
 | T-034 | A crashed match still saves a good replay | 22 Dec |
 | T-038 | The Smith's rules | 22 Dec |
 | T-027 | Jinwoo's full kit | 22 Dec |
@@ -73,6 +74,6 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 31 | 1 | 5 | 0 |
+| 32 | 1 | 5 | 0 |
 
 The check failure was the orchestrator pushing a ticket note to main without a passing check. Fixed within ten minutes.

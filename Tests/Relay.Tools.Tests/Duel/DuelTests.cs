@@ -62,6 +62,154 @@ namespace Relay.Tools.Tests
             Assert.Equal(ReplayOutcome.Match, ReplayVerifier.Verify(host.ToReplay(), RulesVersion.Current).Outcome);
         }
 
+        /// <summary>The practice kit, so that Dragon Kick is there from the start.</summary>
+        [Theory]
+        [InlineData(4UL)]
+        [InlineData(5UL)]
+        [InlineData(20UL)]
+        public void A_duel_with_every_button(ulong seed)
+        {
+            var match = new BotMatch(new MatchSettings { MatchId = MatchId, Seed = seed, PracticeKit = true }, seed, LinkConditions.Perfect, 0, 3);
+            match.Play();
+            match.AssertAllAgree();
+            Assert.Equal(FinishReason.HeroDefeated, match.Host.Result!.Reason);
+            foreach (int seat in new[] { 0, 3 })
+                Assert.All(Enum.GetValues<AbilitySlot>(), slot => Assert.True(match.Host.Tally.Casts(seat, slot) > 0, $"seat {seat} never used {slot}\n{match}"));
+            Assert.True(match.Host.Tally.Blocks(0) + match.Host.Tally.Blocks(3) > 0, match.ToString());
+
+            // The same seed plays the same duel.
+            var again = new BotMatch(new MatchSettings { MatchId = MatchId, Seed = seed, PracticeKit = true }, seed, LinkConditions.Perfect, 0, 3);
+            again.Play();
+            Assert.Equal(match.Host.ToReplay().ToBytes(), again.Host.ToReplay().ToBytes());
+        }
+
+        [Fact]
+        public void Bots_dash_in_and_out()
+        {
+            int into = 0, away = 0;
+            for (ulong seed = 1; seed <= 12; seed++)
+            {
+                var match = new BotMatch(new MatchSettings { MatchId = MatchId, Seed = seed, PracticeKit = true }, seed, LinkConditions.Perfect, 0, 3);
+                match.Play();
+                var player = new ReplayPlayer(match.Host.ToReplay());
+                while (!player.IsAtEnd)
+                {
+                    foreach (var e in player.Step().Events)
+                    {
+                        if (e.Kind != SimEventKind.CastStarted || e.Amount != (int)AbilitySlot.E) continue;
+                        HeroState me = player.World.Heroes[e.SourceId - 1], foe = player.World.Heroes[3 - me.Seat];
+                        if (Vec2.Dot(me.Facing.Offset(1000), foe.Position - me.Position) > 0) into++;
+                        else away++;
+                    }
+                }
+            }
+            Assert.True(into >= 5 && away >= 5, $"{into} in, {away} out");
+        }
+
+        /// <summary>The real kit has no Dragon Kick before 01:30, and after that the bots use it.</summary>
+        [Fact]
+        public void The_real_kit_gets_its_last_button_at_one_thirty()
+        {
+            // Two who are not touched until then: their HP is far above what a duel takes away.
+            var real = JinwooKit.Hero;
+            var tough = new HeroDef(12_000, real.SpeedMmPerSec, real.RadiusMm, real.Basic, real.Q, real.W, real.E, real.R);
+            var settings = new MatchSettings { MatchId = MatchId, Heroes = Enumerable.Repeat(tough, WorldState.SeatCount).ToArray(), TickLimit = 130 * Simulation.TicksPerSecond };
+            var match = new BotMatch(settings, 5, LinkConditions.Perfect, 0, 3);
+            match.Play();
+            match.AssertAllAgree();
+            var kicks = match.Bots[0].Events.Where(e => e.Kind == SimEventKind.CastStarted && e.Amount == (int)AbilitySlot.R).ToList();
+            Assert.Equal(new[] { 1, 4 }, kicks.Select(k => k.SourceId).Distinct().Order());
+            Assert.All(kicks, k => Assert.True(k.Tick >= 90 * Simulation.TicksPerSecond));
+        }
+
+        /// <summary>
+        /// Two to six players, good and bad connections, both kits. Some play well and some press anything at any moment,
+        /// so that casts come at every odd time and place: in the middle of others, on the edge of the map, with no aim.
+        /// </summary>
+        [Fact]
+        public void Random_duels_never_void()
+        {
+            var kinds = new HashSet<SimEventKind>();
+            var used = new HashSet<(bool, AbilitySlot)>();
+            var ends = new List<FinishReason>();
+            for (ulong seed = 1; seed <= 20; seed++)
+            {
+                var random = new RandomStream(seed, "random-duels");
+                int players = 2 + (int)(seed % 5);
+                var link = new LinkConditions(delayMs: random.Next(80), jitterMs: random.Next(20), lossPerThousand: random.Next(30), reorderPerThousand: random.Next(20));
+                // Long enough for the last button of the real kit.
+                var settings = new MatchSettings { MatchId = MatchId, Seed = seed, StartPlayers = players, PracticeKit = seed % 2 == 0, TickLimit = 120 * Simulation.TicksPerSecond };
+                var seats = Enumerable.Range(0, players).Select(i => i / 2 + i % 2 * 3).ToArray();
+                var match = new BotMatch(settings, seed, link, seats, mashes: i => (seed / 2 + (ulong)i) % 3 == 0 || seed % 4 == 1);
+                match.Play();
+                match.AssertAllAgree();
+                ends.Add(match.Host.Result!.Reason);
+                kinds.UnionWith(match.Bots[0].Events.Select(e => e.Kind));
+                foreach (var slot in Enum.GetValues<AbilitySlot>())
+                    if (seats.Any(s => match.Host.Tally.Casts(s, slot) > 0)) used.Add((settings.PracticeKit, slot));
+            }
+            Assert.Equal(2 * AbilitySlots.Count, used.Count); // every button of both kits
+            // Everything two Jinwoos can do to each other came through.
+            Assert.Superset(new HashSet<SimEventKind>
+            {
+                SimEventKind.AttackStarted, SimEventKind.AttackCancelled, SimEventKind.Damage, SimEventKind.Miss, SimEventKind.CastStarted,
+                SimEventKind.CastReleased, SimEventKind.Blocked, SimEventKind.Executed,
+            }, kinds);
+            Assert.Contains(FinishReason.HeroDefeated, ends);
+            Assert.Contains(FinishReason.TimeLimit, ends);
+        }
+
+        /// <summary>Six players for 15 minutes on a poor connection, with so much HP that nobody dies. Nothing gets lost or out of step.</summary>
+        [Fact]
+        public void A_match_of_full_length_agrees()
+        {
+            var real = JinwooKit.Hero;
+            var tough = new HeroDef(900_000, real.SpeedMmPerSec, real.RadiusMm, real.Basic, real.Q, real.W, real.E, real.R);
+            var settings = new MatchSettings { MatchId = MatchId, StartPlayers = 6, Heroes = Enumerable.Repeat(tough, WorldState.SeatCount).ToArray(), TickLimit = 15 * 60 * Simulation.TicksPerSecond };
+            var match = new BotMatch(settings, 1, new LinkConditions(delayMs: 40, jitterMs: 20, lossPerThousand: 30, reorderPerThousand: 20), new[] { 0, 1, 2, 3, 4, 5 }, mashes: i => i % 2 == 0);
+            match.Play();
+            match.AssertAllAgree();
+            Assert.Equal(settings.TickLimit, match.Host.World.Tick);
+        }
+
+        /// <summary>No hero can stun, slow or shield yet. So here the match itself does, now and then, and the bots play on.</summary>
+        [Fact]
+        public void Every_kind_of_event_gets_through()
+        {
+            var kinds = new HashSet<SimEventKind>();
+            for (ulong seed = 1; seed <= 4; seed++)
+            {
+                var world = new WorldState(seed, Enumerable.Repeat(JinwooKit.Practice, WorldState.SeatCount).ToArray());
+                var simulation = new Simulation(world, new CommandIntake(), new MovementStage(), new CombatStage(), new Trouble(), new ProjectileStage());
+                var settings = new MatchSettings { MatchId = MatchId, StartPlayers = 4, TickLimit = 60 * Simulation.TicksPerSecond };
+                var match = new BotMatch(settings, seed, new LinkConditions(delayMs: 40, lossPerThousand: 20), new[] { 0, 3, 1, 4 }, simulation: simulation);
+                match.Play();
+                match.AssertAllAgree(playsBack: false); // a replay knows nothing of the trouble
+                kinds.UnionWith(match.Bots[0].Events.Select(e => e.Kind));
+            }
+            Assert.Equal(Enum.GetValues<SimEventKind>().Order(), kinds.Order());
+        }
+
+        /// <summary>80 ms delay, counted both ways a player may mean it: there and back, and one way.</summary>
+        [Theory]
+        [InlineData(4UL, 40)]
+        [InlineData(4UL, 80)]
+        [InlineData(5UL, 40)]
+        [InlineData(5UL, 80)]
+        [InlineData(20UL, 40)]
+        [InlineData(20UL, 80)]
+        public void A_duel_on_a_bad_connection(ulong seed, int oneWayMs)
+        {
+            var link = new LinkConditions(delayMs: oneWayMs, jitterMs: 10, lossPerThousand: 20, reorderPerThousand: 10);
+            var match = new BotMatch(new MatchSettings { MatchId = MatchId, Seed = seed, PracticeKit = true }, seed, link, 0, 3);
+            match.Play();
+            match.AssertAllAgree();
+            Assert.Equal(FinishReason.HeroDefeated, match.Host.Result!.Reason);
+            Assert.All(new[] { 0, 3 }, seat => Assert.All(new[] { AbilitySlot.Q, AbilitySlot.W, AbilitySlot.E }, slot => Assert.True(match.Host.Tally.Casts(seat, slot) > 0, match.ToString())));
+            // Seeing a hit come and blocking it still works.
+            Assert.True(match.Host.Tally.Blocks(0) + match.Host.Tally.Blocks(3) > 0, match.ToString());
+        }
+
         [Fact]
         public void A_refusal_reaches_the_player()
         {
@@ -125,14 +273,42 @@ namespace Relay.Tools.Tests
             Assert.Equal("no result: Refused, WrongMatch", output.ToString().Trim());
         }
 
+        /// <summary>The real casts, and on top of them a shield, a hit with a status or a push for everyone from time to time.</summary>
+        private sealed class Trouble : ICastingStage
+        {
+            private readonly CastingStage _real = new();
+
+            public void StartCasts(WorldState world, TickData tick)
+            {
+                _real.StartCasts(world, tick);
+                if (world.Tick % 90 == 0) foreach (var hero in world.Heroes) HeroEffects.GiveShield(world, tick, hero, world.TakeCastId(), hero.EntityId, 60, 200);
+            }
+
+            public void MoveDashes(WorldState world, TickData tick) => _real.MoveDashes(world, tick);
+
+            public void ReleaseCasts(WorldState world, TickData tick)
+            {
+                _real.ReleaseCasts(world, tick);
+                if (world.Tick % 50 != 49) return;
+                int turn = world.Tick / 50;
+                foreach (var hero in world.Heroes)
+                {
+                    if (!hero.IsAlive) continue;
+                    var status = new HitStatus((StatusKind)(turn % 3 + 1), turn % 3 == 0 ? 2_500 : 0, 12);
+                    var push = turn % 2 == 0 ? new HitPush(hero.Facing, 1_000) : (HitPush?)null;
+                    tick.Hits.Add(new PendingHit(world.TakeCastId(), (hero.EntityId + 2) % 6 + 1, hero.EntityId, 20, toSource: new Vec2(turn % 5 - 2, 1), status: status, push: push));
+                }
+            }
+        }
+
         private sealed class Player
         {
-            private readonly DuelBot _bot;
+            private readonly BasicsBot _bot;
 
             public Player(MatchClient client)
             {
                 Client = client;
-                _bot = new DuelBot(client);
+                _bot = new BasicsBot(client);
             }
 
             public MatchClient Client { get; }

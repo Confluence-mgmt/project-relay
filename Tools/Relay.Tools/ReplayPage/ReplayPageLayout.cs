@@ -40,7 +40,7 @@ button[aria-pressed=true]{background:var(--act);color:var(--on-act);border-color
 .row small,.doing{font-size:13px;opacity:.8}.doing{grid-column:2/5}.hp{font-size:14px;font-variant-numeric:tabular-nums;grid-column:4;grid-row:1}
 .bar{grid-column:3;grid-row:1;height:8px;border-radius:4px;background:var(--hp-back);border:1px solid var(--soft);overflow:hidden}.bar i{display:block;height:100%;background:var(--hp)}
 .row.dead svg{fill:var(--dead)}
-#hits{list-style:none;margin:0;padding:0;font-size:15px;min-height:9.5em}#hits li{padding:3px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
+#hits{list-style:none;margin:0;padding:0;font-size:15px;min-height:15em}#hits li{padding:3px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
 #hits time{color:var(--soft);font-variant-numeric:tabular-nums;min-width:3.8em}
 #refused{font-size:14px;color:var(--soft);margin:6px 0 0;min-height:1.45em}
 .key{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px}.key li{display:flex;align-items:center;gap:6px}
@@ -71,7 +71,7 @@ button[aria-pressed=true]{background:var(--act);color:var(--on-act);border-color
 <h2>Heroes <small class="about">tap one to follow it</small></h2>
 <div class="rows">
 %ROWS%</div>
-<h2>Latest hits</h2>
+<h2>What just happened</h2>
 <ol id="hits"></ol>
 <p id="refused"></p>
 </div></div>
@@ -83,6 +83,10 @@ button[aria-pressed=true]{background:var(--act);color:var(--on-act);border-color
 <li><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="12" cy="15" r="8" stroke="var(--soft)"/><path d="M23 9l7 6-7 6z" fill="var(--ink)"/></svg>Facing, the small arrow</li>
 <li><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3a12 12 0 1 1-12 12" stroke="var(--amber)" stroke-width="4"/></svg>Winding up an attack, the ring fills until it strikes</li>
 <li><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" stroke="var(--ink)" stroke-width="3"/><text x="15" y="19" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">−9</text></svg>Hit, a ring and the HP lost</li>
+<li><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M20 4a11 11 0 1 1-11 11" stroke="var(--amber)" stroke-width="4"/><text x="20" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">Q</text></svg>Using Q, W, E or R, the ring fills until the hero is free again. Hundred Fists (Q) also shows the ground it reaches</li>
+<li><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="11" cy="15" r="7" stroke="var(--soft)"/><path d="M18 5a12 12 0 0 1 0 20" stroke="#5aaede" stroke-width="5"/></svg>Guarding with Perfect Counter (W). After a block the hero hits harder for a while, shown as +20%</li>
+<li><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M0 15L20 6V24z" fill="#ff7a1a"/><circle cx="20" cy="15" r="9" fill="#ff7a1a"/></svg>Dragon Kick (R), the dragon as wide as it hits. It fades where it ended</li>
+<li><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="11" width="28" height="8" fill="#111"/><rect x="2.5" y="12.5" width="14" height="5" fill="#fff"/><rect x="16.5" y="12.5" width="8" height="5" fill="#9fdcff"/></svg>Shield, the blue end of the HP bar</li>
 <li><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M6 6l18 18M24 6l-18 18" stroke="var(--dead)" stroke-width="5"/></svg>Dead, a grey cross</li>
 <li><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="7" width="26" height="16" fill="var(--forest)"/></svg>Forest</li>
 <li><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="7" width="26" height="16" fill="var(--wall)" stroke="var(--soft)"/></svg>Sight wall</li>
@@ -93,7 +97,7 @@ button[aria-pressed=true]{background:var(--act);color:var(--on-act);border-color
 <ul>
 <li><b>Walls and forest do not stop heroes yet.</b> The map is only drawn under them, so a hero may cross it.</li>
 <li>Cores (C), gates (G), camps and the pit are only marked. Nothing there fights, and the dead do not come back.</li>
-<li>No abilities, minions or hidden enemies yet. The real camera will be tilted.</li>
+<li>No minions or hidden enemies yet. The real camera will be tilted.</li>
 <li>The follow view is 34 metres wide like the game, or 26 on a narrow screen. When zoomed out, heroes are drawn larger than they are. Their middle is always the exact place.</li>
 </ul>
 <h2>How exact it is</h2>

@@ -212,7 +212,7 @@ namespace Relay.Server.Tests
             Assert.Empty(Refusals(good));
         }
 
-        /// <summary>Nobody can cast before T-027, so this plays the part that says no.</summary>
+        /// <summary>Says no exactly when the test wants it, whatever the hero could really do.</summary>
         private sealed class RefusingCasts : ICastingStage, IProjectileStage
         {
             public CastRefusal? Next { get; set; }

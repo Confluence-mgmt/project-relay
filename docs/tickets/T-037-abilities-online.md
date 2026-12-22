@@ -14,7 +14,7 @@
 
 **Blocked by:** T-027, T-036
 
-**Good to know:** `MatchSettings` still defaults to `HeroDef.Jinwoo`, which has no abilities. The real one is `JinwooKit.Hero`, with R from 01:30. `JinwooKit.Practice` has R from the start. An event that the message format rejects voids the match, so play long matches with every kind of event through the real host.
+**Good to know:** the replay page keeps only `Damage` and `Miss` events today, so an execute (`Executed`) and a block do not show. `RefusalTests.cs` still says "Nobody can cast before T-027". Orders given before the match starts are thrown away except the newest three. After a crash the failing commands are only in memory (`ReplayRecorder.Fault`, T-034): once that is merged, have the server write them to its log. `MatchSettings` still defaults to `HeroDef.Jinwoo`, which has no abilities. The real one is `JinwooKit.Hero`, with R from 01:30. `JinwooKit.Practice` has R from the start. An event that the message format rejects voids the match, so play long matches with every kind of event through the real host.
 
 **Done when:**
 1. A match uses Jinwoo's real kit by default, and a setting switches to the practice kit. → `MatchHostTests.Matches_use_the_real_kit`

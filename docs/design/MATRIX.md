@@ -309,7 +309,7 @@ The foe walks straight away from the press on, and does nothing else. The furthe
 | braum basic | **never** | **never** | **never** | 2.2 m |
 | braum Q | 1.9 m | 2.0 m | 1.9 m | 3.2 m |
 | braum E | 2.9 m | 3.1 m | 3.0 m | 5.0 m |
-| kite basic | 6.5 m | 6.8 m | 6.6 m | 7.0 m |
+| kite basic | 7.0 m | 7.0 m | 7.0 m | 7.0 m |
 | kite Q | 7.1 m | 7.5 m | 7.2 m | 10.0 m |
 | kite R | 6.7 m | 7.5 m | 6.9 m | 14.0 m |
 

@@ -52,7 +52,7 @@ one thing that is, and no flag had asked for it: **no fist and no shield bash ev
 | 1.0 m, and Braum stands 6 ticks | 32 | 61 | 69 |
 | 1.0 m, and Shoulder back after 8 s instead of 12 | 17 | 52 | 69 |
 
-So it is neither her speed nor her Vault nor her reach. He gets to her and then cannot hit her: his bash takes 9 ticks on the spot, and she walks 1.6 m meanwhile. What is
+So it is neither her speed nor her Vault nor her reach. He gets to her and then cannot hit her: his bash takes 9 ticks on the spot, and she walks 1.8 m meanwhile. What is
 left are Shoulder and Sweep, 255 damage every 12 seconds, and she needs 15 seconds for him.
 
 **The smallest honest change is the 1.0 m.** It helps every fist fighter in the same way, costs Kite none of her numbers and leaves Braum against Jinwoo
@@ -297,6 +297,22 @@ The last tick on which the guard may be pressed and still take the first hit. Fr
 | kite R | kite | 1.8 m | 25 | yes | 25 | 0 |
 | kite R | kite | 14.0 m | 43 | yes | 43 | 0 |
 
+### Who can still hit someone who just walks away?
+
+The foe walks straight away from the press on, and does nothing else. The furthest distance from which at least one hit lands.
+
+| Attack | jinwoo walks away | braum walks away | kite walks away | Reach |
+|---|---:|---:|---:|---:|
+| jinwoo basic | **never** | 1.0 m | **never** | 2.0 m |
+| jinwoo Q | 1.7 m | 1.8 m | 1.7 m | 3.2 m |
+| jinwoo R | 9.2 m | 10.0 m | 9.3 m | 15.0 m |
+| braum basic | **never** | **never** | **never** | 2.2 m |
+| braum Q | 1.9 m | 2.0 m | 1.9 m | 3.2 m |
+| braum E | 2.9 m | 3.1 m | 3.0 m | 5.0 m |
+| kite basic | 6.5 m | 6.8 m | 6.6 m | 7.0 m |
+| kite Q | 7.1 m | 7.5 m | 7.2 m | 10.0 m |
+| kite R | 6.7 m | 7.5 m | 6.9 m | 14.0 m |
+
 ### Every flagged pair
 
 | Pair | Flag | Times | Simplest scene | Verdict |
@@ -313,38 +329,38 @@ The last tick on which the guard may be pressed and still take the first hit. Fr
 | jinwoo E x braum E away | OneTickDecides | 1 | 4.5 m, walking stands / around, the second presses 4 later, seen on tick 4: 100 damage | accepted |
 | jinwoo R x braum Q | SlowNotFelt | 180 | 1.0 m, both press on tick 0, seen on tick 6: 0 ticks slowed | accepted |
 | jinwoo R x braum E | StunNotFelt | 123 | 5.0 m, the second presses 20 later, seen on tick 27: 0 ticks lost | accepted |
-| jinwoo basic x kite basic | ShotFromTheGrave | 1 | 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | **open** |
-| jinwoo basic x kite Q | ShotFromTheGrave | 1 | 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | **open** |
-| jinwoo basic x kite W | OneTickDecides | 1 | 1.8 m, walking stands / around, both press on tick 0, seen on tick 0: 100 damage | **open** |
-| jinwoo basic x kite R | ShotFromTheGrave | 1 | 1.8 m, both at 1 HP, the first presses 18 later, seen on tick 25: 1 ticks after the death | **open** |
-| jinwoo Q x kite basic | ShotFromTheGrave | 2 | 1.8 m, both at 1 HP, the first presses 1 later, seen on tick 7: 1 ticks after the death | **open** |
-| jinwoo Q x kite Q | ShotFromTheGrave | 2 | 1.8 m, both at 1 HP, the first presses 1 later, seen on tick 7: 1 ticks after the death | **open** |
-| jinwoo Q x kite E | OneTickDecides | 2 | 1.8 m, the first aims 40 degrees beside, the first presses 4 later, seen on tick 4: 420 damage | **open** |
-| jinwoo Q x kite R | ShotFromTheGrave | 2 | 1.8 m, both at 1 HP, the first presses 19 later, seen on tick 25: 1 ticks after the death | **open** |
-| jinwoo R x kite basic | ShotFromTheGrave | 18 | 7.5 m, both at 1 HP, the second presses 15 later, seen on tick 33: 6 ticks after the death | **open** |
-| jinwoo R x kite Q | ShotFromTheGrave | 30 | 10.0 m, both at 1 HP, the second presses 11 later, seen on tick 37: 10 ticks after the death | **open** |
-| jinwoo R x kite R | ShotFromTheGrave | 49 | 14.0 m, both at 1 HP, both press on tick 0, seen on tick 44: 4 ticks after the death | **open** |
+| jinwoo basic x kite basic | ShotFromTheGrave | 1 | 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
+| jinwoo basic x kite Q | ShotFromTheGrave | 1 | 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
+| jinwoo basic x kite W | OneTickDecides | 1 | 1.8 m, walking stands / around, both press on tick 0, seen on tick 0: 100 damage | accepted |
+| jinwoo basic x kite R | ShotFromTheGrave | 1 | 1.8 m, both at 1 HP, the first presses 18 later, seen on tick 25: 1 ticks after the death | accepted |
+| jinwoo Q x kite basic | ShotFromTheGrave | 2 | 1.8 m, both at 1 HP, the first presses 1 later, seen on tick 7: 1 ticks after the death | accepted |
+| jinwoo Q x kite Q | ShotFromTheGrave | 2 | 1.8 m, both at 1 HP, the first presses 1 later, seen on tick 7: 1 ticks after the death | accepted |
+| jinwoo Q x kite E | OneTickDecides | 2 | 1.8 m, the first aims 40 degrees beside, the first presses 4 later, seen on tick 4: 420 damage | accepted |
+| jinwoo Q x kite R | ShotFromTheGrave | 2 | 1.8 m, both at 1 HP, the first presses 19 later, seen on tick 25: 1 ticks after the death | accepted |
+| jinwoo R x kite basic | ShotFromTheGrave | 18 | 7.5 m, both at 1 HP, the second presses 15 later, seen on tick 33: 6 ticks after the death | accepted |
+| jinwoo R x kite Q | ShotFromTheGrave | 30 | 10.0 m, both at 1 HP, the second presses 11 later, seen on tick 37: 10 ticks after the death | accepted |
+| jinwoo R x kite R | ShotFromTheGrave | 49 | 14.0 m, both at 1 HP, both press on tick 0, seen on tick 44: 4 ticks after the death | accepted |
 | braum Q x braum W | OneTickDecides | 1 | 3.2 m, walking around / stands, both press on tick 0, seen on tick 0: 100 damage | accepted |
 | braum Q x braum E | OneTickDecides | 2 | 5.0 m, walking closer / away, both press on tick 0, seen on tick 0: 100 damage | accepted |
 | braum E x braum E | OneTickDecides | 3 | 1.0 m, both press on tick 0, seen on tick 0: 100 damage | accepted |
-| braum basic x kite basic | ShotFromTheGrave | 2 | 2.0 m, both at 1 HP, the second presses 2 later, seen on tick 10: 1 ticks after the death | **open** |
-| braum basic x kite Q | ShotFromTheGrave | 1 | 2.0 m, both at 1 HP, the second presses 3 later, seen on tick 10: 1 ticks after the death | **open** |
-| braum basic x kite R | ShotFromTheGrave | 1 | 2.0 m, both at 1 HP, the first presses 15 later, seen on tick 25: 1 ticks after the death | **open** |
-| braum Q x kite basic | ShotFromTheGrave | 2 | 2.0 m, both at 1 HP, both press on tick 0, seen on tick 8: 2 ticks after the death | **open** |
-| braum Q x kite Q | ShotFromTheGrave | 1 | 2.0 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | **open** |
-| braum Q x kite W | OneTickDecides | 1 | 3.2 m, walking around / stands, both press on tick 0, seen on tick 0: 155 damage | **open** |
-| braum Q x kite E | OneTickDecides | 1 | 3.8 m, walking stands / around, the first presses 13 later, seen on tick 13: 155 damage | **open** |
-| braum Q x kite R | ShotFromTheGrave | 1 | 2.0 m, both at 1 HP, the first presses 18 later, seen on tick 25: 1 ticks after the death | **open** |
-| braum E x kite R | OneTickDecides | 2 | 7.0 m, walking closer / closer, the first presses 12 later, seen on tick 12: 310 damage | **open** |
-| braum E away x kite Q | OneTickDecides | 1 | 2.0 m, walking around / stands, the first presses 6 later, seen on tick 6: 145 damage | **open** |
-| braum E away x kite E | OneTickDecides | 1 | 3.8 m, walking around / stands, the first presses 5 later, seen on tick 5: 100 damage | **open** |
-| kite basic x kite basic | ShotFromTheGrave | 32 | 6.8 m, both at 1 HP, the first presses 1 later, seen on tick 15: 1 ticks after the death | **open** |
-| kite basic x kite Q | ShotFromTheGrave | 27 | 5.0 m, both at 1 HP, both press on tick 0, seen on tick 12: 1 ticks after the death | **open** |
-| kite basic x kite R | ShotFromTheGrave | 32 | 6.8 m, both at 1 HP, the first presses 10 later, seen on tick 32: 8 ticks after the death | **open** |
-| kite Q x kite Q | ShotFromTheGrave | 26 | 5.0 m, both at 1 HP, the first presses 1 later, seen on tick 12: 1 ticks after the death | **open** |
-| kite Q x kite E away | OneTickDecides | 1 | 5.0 m, walking closer / away, the second presses 13 later, seen on tick 13: 145 damage | **open** |
-| kite Q x kite R | ShotFromTheGrave | 36 | 10.0 m, both at 1 HP, the first presses 5 later, seen on tick 37: 13 ticks after the death | **open** |
-| kite R x kite R | ShotFromTheGrave | 32 | 6.8 m, both at 1 HP, the first presses 1 later, seen on tick 33: 1 ticks after the death | **open** |
+| braum basic x kite basic | ShotFromTheGrave | 2 | 2.0 m, both at 1 HP, the second presses 2 later, seen on tick 10: 1 ticks after the death | accepted |
+| braum basic x kite Q | ShotFromTheGrave | 1 | 2.0 m, both at 1 HP, the second presses 3 later, seen on tick 10: 1 ticks after the death | accepted |
+| braum basic x kite R | ShotFromTheGrave | 1 | 2.0 m, both at 1 HP, the first presses 15 later, seen on tick 25: 1 ticks after the death | accepted |
+| braum Q x kite basic | ShotFromTheGrave | 2 | 2.0 m, both at 1 HP, both press on tick 0, seen on tick 8: 2 ticks after the death | accepted |
+| braum Q x kite Q | ShotFromTheGrave | 1 | 2.0 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
+| braum Q x kite W | OneTickDecides | 1 | 3.2 m, walking around / stands, both press on tick 0, seen on tick 0: 155 damage | accepted |
+| braum Q x kite E | OneTickDecides | 1 | 3.8 m, walking stands / around, the first presses 13 later, seen on tick 13: 155 damage | accepted |
+| braum Q x kite R | ShotFromTheGrave | 1 | 2.0 m, both at 1 HP, the first presses 18 later, seen on tick 25: 1 ticks after the death | accepted |
+| braum E x kite R | OneTickDecides | 2 | 7.0 m, walking closer / closer, the first presses 12 later, seen on tick 12: 310 damage | accepted |
+| braum E away x kite Q | OneTickDecides | 1 | 2.0 m, walking around / stands, the first presses 6 later, seen on tick 6: 145 damage | accepted |
+| braum E away x kite E | OneTickDecides | 1 | 3.8 m, walking around / stands, the first presses 5 later, seen on tick 5: 100 damage | accepted |
+| kite basic x kite basic | ShotFromTheGrave | 32 | 6.8 m, both at 1 HP, the first presses 1 later, seen on tick 15: 1 ticks after the death | accepted |
+| kite basic x kite Q | ShotFromTheGrave | 27 | 5.0 m, both at 1 HP, both press on tick 0, seen on tick 12: 1 ticks after the death | accepted |
+| kite basic x kite R | ShotFromTheGrave | 32 | 6.8 m, both at 1 HP, the first presses 10 later, seen on tick 32: 8 ticks after the death | accepted |
+| kite Q x kite Q | ShotFromTheGrave | 26 | 5.0 m, both at 1 HP, the first presses 1 later, seen on tick 12: 1 ticks after the death | accepted |
+| kite Q x kite E away | OneTickDecides | 1 | 5.0 m, walking closer / away, the second presses 13 later, seen on tick 13: 145 damage | accepted |
+| kite Q x kite R | ShotFromTheGrave | 36 | 10.0 m, both at 1 HP, the first presses 5 later, seen on tick 37: 13 ticks after the death | accepted |
+| kite R x kite R | ShotFromTheGrave | 32 | 6.8 m, both at 1 HP, the first presses 1 later, seen on tick 33: 1 ticks after the death | accepted |
 
 ### Every pair
 

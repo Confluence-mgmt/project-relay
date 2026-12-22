@@ -43,8 +43,8 @@ namespace Relay.Tools.Matrix
                     rows.Add(new ChaseRow(hero, press, heroes.Select(foe =>
                     {
                         int furthest = 0;
-                        for (int d = hero.Def.RadiusMm + foe.Def.RadiusMm; d <= press.ReachMm(hero.Def) + 1_000; d += step)
-                            if (Exchange.Play(hero, press, foe, null, new Scene(d, OtherWalk: Walk.Away), 0).Moments.Any(m => m.Kind == SimEventKind.Damage && m.Tick <= press.LengthTicks(hero.Def))) furthest = d;
+                        for (int d = hero.Def.RadiusMm + foe.Def.RadiusMm; d <= press.ReachMm(hero.Def); d += step)
+                            if (Exchange.Play(hero, press, foe, null, new Scene(d, OtherWalk: Walk.Away), 0).Moments.Any(m => m.Kind == SimEventKind.Damage)) furthest = d;
                         return furthest;
                     }).ToList()));
             return rows;

@@ -33,7 +33,7 @@ namespace Relay.Sim.Tests.Combat
             var match = AtTheBrush().Place(0, -15_000, 8_500).Place(3, -15_000, 16_500);
             match.Order(0, Verb.AttackTarget, target: 4).Move(3, new Vec2(-17_600, 20_000));
             Vec2 lastSeen = default;
-            for (int tick = 0; tick < 100 && match[0].Order != OrderKind.None; tick++)
+            for (int tick = 0; tick < 100 && (tick == 0 || match[0].Order != OrderKind.None); tick++)
             {
                 if (match[3].Position.Y < 17_500) lastSeen = match[3].Position;
                 match.Step();

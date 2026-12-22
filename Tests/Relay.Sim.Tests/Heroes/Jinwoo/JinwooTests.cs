@@ -229,7 +229,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             var events = new List<SimEvent>();
             var refused = new List<CastRefusalReason>();
             var original = new List<ulong>();
-            foreach (var arrived in CommandScript.RandomWithCasts(13, ticks, AllSeats))
+            foreach (var arrived in CommandScript.RandomWithCasts(42, ticks, AllSeats))
             {
                 var tick = recorder.Step(arrived);
                 events.AddRange(tick.Events);

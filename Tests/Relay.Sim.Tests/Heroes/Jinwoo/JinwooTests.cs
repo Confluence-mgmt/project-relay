@@ -1,6 +1,8 @@
 using Relay.Sim;
+using Relay.Sim.Tests.Camps;
 using Relay.Sim.Tests.Loop;
 using Relay.Sim.Tests.World;
+using Xunit.Abstractions;
 
 namespace Relay.Sim.Tests.Heroes.Jinwoo
 {
@@ -8,6 +10,10 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
     public class JinwooTests
     {
         private static readonly int[] AllSeats = { 0, 1, 2, 3, 4, 5 };
+
+        private readonly ITestOutputHelper _output;
+
+        public JinwooTests(ITestOutputHelper output) => _output = output;
 
         /// <summary>The training target of section 13: 1600 HP, and a recorded attack of 300. It can guard, but only when told to.</summary>
         private static readonly HeroDef Target = new HeroDef(1_600, 5_500, 500, new BasicAttackDef(300, 2_000, 30, 6, 0), w: JinwooKit.Hero.W);
@@ -148,6 +154,80 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
         }
 
         [Fact]
+        public void Slide_stops_at_a_body() // ruling R70
+        {
+            // 1.5 m away: he comes half a metre near and no further, on the fifth step. The enemy stays, and the kick is as always.
+            var match = new PracticeMatch(JinwooKit.Practice, Target, At(1_500, 0)).At(0, Verb.CastR, 1_000).Until(28);
+            Assert.InRange(match.Hero.Position.X, 498, 501);
+            Assert.InRange(match.Enemy.Position.X, 1_500, 1_501);
+            Assert.Equal(new[] { (27, 300) }, match.LossesOf(match.Enemy));
+            Assert.Equal(new[] { 27 }, match.TicksOf(SimEventKind.CastReleased)); // the body is no hit
+
+            // Touching from the start he does not slide at all. Someone behind or beside him is not in the way, and at 3 m nobody is.
+            Assert.Equal(0, new PracticeMatch(JinwooKit.Practice, Target, At(1_000, 0)).At(0, Verb.CastR, 1_000).Until(30).Hero.Position.X);
+            foreach (var place in new[] { At(-1_000, 0), At(0, 1_000), At(3_000, 0) })
+            {
+                var free = new PracticeMatch(JinwooKit.Practice, Target, place).At(0, Verb.CastR, 1_000).Until(30);
+                Assert.Equal((At(2_000, 0), place), (free.Hero.Position, free.Enemy.Position));
+            }
+
+            // An ally is a body too.
+            var ally = new PracticeMatch(JinwooKit.Practice, Target, At(9_000, 0));
+            ally.World.Heroes[1].Position = At(1_500, 0);
+            Assert.InRange(ally.At(0, Verb.CastR, 1_000).Until(30).Hero.Position.X, 498, 501);
+            Assert.InRange(ally.World.Heroes[1].Position.X, 1_500, 1_501);
+
+            // Two who slide at each other from 3 m meet in the middle. One who dashes through in front of him is in the air and stops nobody.
+            var both = new PracticeMatch(JinwooKit.Practice, JinwooKit.Practice, At(3_000, 0)).At(0, Verb.CastR, 1_000).At(0, Verb.CastR, -1_000, seat: 3).Until(26);
+            Assert.InRange(both.Hero.Position.X, 998, 1_001);
+            Assert.Equal(3_000, both.Hero.Position.X + both.Enemy.Position.X);
+            var crossing = new PracticeMatch(JinwooKit.Practice, JinwooKit.Practice, At(2_000, -2_250)).At(0, Verb.CastR, 1_000).At(8, Verb.CastE, 0, 1_000, seat: 3).Until(26);
+            Assert.Equal(At(2_000, 0), crossing.Hero.Position);
+        }
+
+        /// <summary>
+        /// The first route of SPEC section 09 on the real map, against live camps: basics, and Hundred Fists whenever it is ready. The numbers of the
+        /// camps are for a steady 100 damage a second. Within 10% of them he is neither faster nor slower than he should be.
+        /// </summary>
+        [Fact]
+        public void First_route_times()
+        {
+            const int jungler = 1;
+            var match = new CampMatch();
+            match.Place(0, -68_000, 2_000).Place(jungler, -68_000, 0).Place(2, -68_000, -2_000);
+            HeroState hero = match[jungler];
+            int fists = 0;
+            foreach (var (camp, attackSeconds, deadAt) in new[] { (CampMatch.Fang, 18, 28), (CampMatch.Shell, 20, 53), (CampMatch.Ember, 22, 80) })
+            {
+                Vec2 home = match.Of(camp).State.Home;
+                match.Walk(jungler, home.X - 1_500, home.Y);
+                while (match.Deaths.All(d => d.VictimId != camp))
+                {
+                    Assert.True(match.Tick < 3_600, $"Camp {camp} still has {match.Of(camp).State.Hp} HP.");
+                    if (match.Of(camp).IsAlive)
+                    {
+                        if (hero.OrderTargetId != camp) match.Attack(jungler, camp);
+                        Vec2 aim = match.Of(camp).Place - hero.Position;
+                        AbilityState q = hero.Abilities[(int)AbilitySlot.Q];
+                        bool isReady = q.Charges > 0 || q.NextChargeTick <= match.Tick;
+                        if (isReady && !hero.Windup.HasValue && !hero.Cast.HasValue && aim.Length <= 2_800)
+                        {
+                            match.Order(jungler, Verb.CastQ, x: aim.X, y: aim.Y);
+                            fists++;
+                        }
+                    }
+                    match.Step();
+                }
+                var hits = match.Events.Where(e => e.TargetId == camp && e.Kind == SimEventKind.Damage).ToArray();
+                double first = hits[0].Tick / 30.0, dead = hits[^1].Tick / 30.0;
+                _output.WriteLine($"Camp {camp}: from {first:0.0} to {dead:0.0} s, that is {dead - first:0.0} of {attackSeconds}. He has {hero.Hp} HP.");
+                Assert.InRange(dead, deadAt * 0.9, deadAt * 1.1);
+                Assert.InRange(dead - first, attackSeconds * 0.9, attackSeconds * 1.1);
+            }
+            Assert.True(fists >= 6, $"Only {fists} times Q.");
+        }
+
+        [Fact]
         public void Ultimate_unlocks_at_ninety_seconds()
         {
             const int unlock = 90 * Simulation.TicksPerSecond;
@@ -259,7 +339,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("4873886d16c8acac", original[^1].ToString("x16"));
+            Assert.Equal("6832ee9278fa07ac", original[^1].ToString("x16"));
         }
 
         [Fact]

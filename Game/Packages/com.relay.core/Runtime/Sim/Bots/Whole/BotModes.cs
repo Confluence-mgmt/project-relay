@@ -46,6 +46,15 @@ namespace Relay.Sim
             return upper < lower ? SmithLane.Upper : SmithLane.Lower;
         }
 
+        /// <summary>All ranks of the own team minus all of the other one.</summary>
+        public static int RankLead(TeamView view)
+        {
+            int lead = 0;
+            foreach (var hero in view.Own) lead += hero.Rank;
+            foreach (int rank in view.FoeRanks) lead -= rank;
+            return lead;
+        }
+
         /// <summary>Above zero when the own team would win at 15:00, 0 when it would be a tie.</summary>
         public static int Lead(TeamView view)
         {
@@ -202,6 +211,11 @@ namespace Relay.Sim
             if (!scene.Skill.Plans) return Wants.None;
             // Someone of theirs is dead: now is the time for a gate.
             if (scene.Role == BotRole.Jungle && scene.HpPercent >= 45 && TeamPlan.HasMore(scene.View)) return Wants.Press;
+            if (scene.Skill.Variant > 0 && scene.Tick >= 9_000 && TeamPlan.RankLead(scene.View) >= scene.Skill.Variant)
+            {
+                bool isHeld = scene.OwnLane is SmithLane mine && mine != TeamPlan.Lane(scene.View) && Lanes.FoeFront(scene.View, mine) < Lanes.HalfWay(scene.Ground, mine) - 25_000;
+                return isHeld ? Wants.None : Wants.Press;
+            }
             if (!TeamPlan.IsGrouping(scene.View)) return Wants.None;
             var lane = TeamPlan.Lane(scene.View);
             if (!scene.OwnLane.HasValue || scene.OwnLane == lane) return Wants.Group;

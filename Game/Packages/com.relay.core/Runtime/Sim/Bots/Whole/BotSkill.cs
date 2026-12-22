@@ -73,6 +73,8 @@ namespace Relay.Sim
             return null;
         }
 
-        public override string ToString() => Name;
+        public int Variant;
+        public BotSkill V(int v) { var c = (BotSkill)MemberwiseClone(); c.Variant = v; return c; }
+        public override string ToString() => Name + (Variant == 0 ? "" : "/" + Variant);
     }
 }

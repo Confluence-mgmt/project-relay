@@ -1,9 +1,9 @@
 namespace Relay.Sim
 {
     /// <summary>
-    /// The shot of a ranged basic attack, on its way to the one hero it is meant for. Made by <see cref="WorldState.FireFollowingShot"/>.
-    /// It turns toward its target on every tick, so unlike a <see cref="Projectile"/> it has to remember where it is.
-    /// It needs nothing from its owner any more but his eyes, and those also count when he is dead.
+    /// The shot of a ranged basic attack, of anyone, on its way to the one unit it is meant for. Made by
+    /// <see cref="WorldState.FireFollowingShot(HeroState, int, int)"/>. It turns toward its target on every tick, so unlike a <see cref="Projectile"/> it has to remember where it is.
+    /// It needs nothing from its owner any more but a hero's eyes, and those also count when he is dead.
     /// </summary>
     public sealed class FollowingShot
     {
@@ -16,17 +16,21 @@ namespace Relay.Sim
         /// </summary>
         public const int MaxSpeedMmPerSec = 600_000;
 
-        internal FollowingShot(int id, int ownerId, int castId, int targetId, BasicAttackDef basic, Vec2 origin, int startTick, int attackerBp)
+        internal FollowingShot(int id, int ownerId, Team ownerTeam, int castId, int targetId, int damage, int speedMmPerSec, Vec2 origin, int startTick,
+            int attackerBp, int attackerRank, bool canBeBlocked)
         {
             Id = id;
             OwnerId = ownerId;
+            OwnerTeam = ownerTeam;
             CastId = castId;
             TargetId = targetId;
-            Damage = basic.Damage;
-            SpeedMmPerSec = System.Math.Min(basic.ProjectileSpeedMmPerSec, MaxSpeedMmPerSec);
+            Damage = damage;
+            SpeedMmPerSec = System.Math.Min(speedMmPerSec, MaxSpeedMmPerSec);
             Place = Fine(origin);
             StartTick = startTick;
             AttackerBp = attackerBp;
+            AttackerRank = attackerRank;
+            CanBeBlocked = canBeBlocked;
         }
 
         /// <summary>From the same count as <see cref="Projectile.Id"/>, so no two shots of a match share one.</summary>
@@ -35,9 +39,12 @@ namespace Relay.Sim
         /// <summary>The entity that fired it.</summary>
         public int OwnerId { get; }
 
+        /// <summary>The team that sees for it. The owner itself may be gone from the map.</summary>
+        public Team OwnerTeam { get; }
+
         public int CastId { get; }
 
-        /// <summary>The only hero it can hit. It never picks another, and passes through everyone else.</summary>
+        /// <summary>The only unit it can hit. It never picks another, and passes through everyone else.</summary>
         public int TargetId { get; }
 
         /// <summary>Before any multiplier.</summary>
@@ -50,6 +57,12 @@ namespace Relay.Sim
 
         /// <summary>What the owner's buffs added when it was released, for <see cref="PendingHit.AttackerBp"/>.</summary>
         public int AttackerBp { get; }
+
+        /// <summary>The owner's rank when it was released, for <see cref="PendingHit.AttackerRank"/>.</summary>
+        public int AttackerRank { get; }
+
+        /// <summary>False for the shots of gates and cores.</summary>
+        public bool CanBeBlocked { get; }
 
         /// <summary>
         /// Where it is, in thirtieths of a millimetre like a walk (ruling R9): speed times one tick is then a whole number,
@@ -81,12 +94,15 @@ namespace Relay.Sim
         {
             hasher.Add(Id);
             hasher.Add(OwnerId);
+            hasher.Add((int)OwnerTeam);
             hasher.Add(CastId);
             hasher.Add(TargetId);
             hasher.Add(Damage);
             hasher.Add(SpeedMmPerSec);
             hasher.Add(StartTick);
             hasher.Add(AttackerBp);
+            hasher.Add(AttackerRank);
+            hasher.Add(CanBeBlocked);
             hasher.Add(Place.X);
             hasher.Add(Place.Y);
         }

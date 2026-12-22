@@ -7,6 +7,11 @@ cd "$(dirname "$0")/.."
 me=${1:?run id}; what=${2:?what is running now}
 [ "$(git branch --show-current)" = main ] || { echo "heartbeat: run this on main"; exit 2; }
 scripts/loop-lock.sh renew "$me"
+git fetch -q origin main
+# It pushes straight to main, so nothing unchecked may ride along. That happened twice on 22 December.
+if [ "$(git rev-list --count origin/main..HEAD)" != 0 ]; then
+  echo "heartbeat: lock renewed, but local main has commits that no check has passed. Run scripts/save-notes.sh first"; exit 4
+fi
 git pull -q --rebase --autostash origin main
 HB="Heartbeat: $(date -u +%Y-%m-%dT%H:%MZ) | $me | ${what//$'\n'/ }" python3 -I - <<'P'
 import os, re

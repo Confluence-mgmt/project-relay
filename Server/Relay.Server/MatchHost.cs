@@ -211,10 +211,6 @@ namespace Relay.Server
             _beat++;
             var arrived = new List<StampedCommand>();
             if (State == HostState.Waiting || State == HostState.Playing) Look();
-            if (State == HostState.Playing)
-            {
-                foreach (var hero in World.Heroes) LoseSight(hero, arrived);
-            }
             foreach (var connection in _connections.ToArray())
             {
                 try { Read(connection, nowMs, arrived); }
@@ -326,42 +322,11 @@ namespace Relay.Server
                 // Every connection counts from 1. The seat goes on where the connection before it stopped.
                 int sequence = from.FirstSequence + intent.Sequence;
                 if (sequence <= _lastSequence[from.Seat]) continue;
-                var hero = World.Heroes[from.Seat];
-                if (hero.IsAlive) _played[from.Seat] = true;
+                if (World.Heroes[from.Seat].IsAlive) _played[from.Seat] = true;
                 _lastSequence[from.Seat] = sequence;
-                // Someone he does not see gets the same answer as nobody. Otherwise his own hero would lead him there.
-                int target = IsHiddenFrom(hero.Team, intent.TargetId) ? EntityIds.None : intent.TargetId;
-                arrived.Add(new StampedCommand(World.Tick, new Command(from.Seat, sequence, intent.ClientTick, intent.Verb, target, intent.AimXMm, intent.AimYMm)));
+                arrived.Add(new StampedCommand(World.Tick, new Command(from.Seat, sequence, intent.ClientTick, intent.Verb, intent.TargetId, intent.AimXMm, intent.AimYMm)));
             }
             return null;
-        }
-
-        // By entity id. False for one that does not exist: the rules answer that.
-        private bool IsHiddenFrom(Team team, int entityId) => World.FindHero(entityId) != null && !_views[(int)team].Sees(entityId);
-
-        /// <summary>
-        /// SPEC section 04: attack pursuit stops at the last known position when the target is not seen any more. The rules know
-        /// nothing of sight, and a hero that went on would show its player where the target is. So the host gives it a new order,
-        /// and the replay has it like any other. It must come before all that arrive for this tick: then the player can still
-        /// change his mind, and the rate limit, which lets two through on every tick, cannot swallow it.
-        /// <para>A basic that is winding up ends too. If it went on, the death of the hidden target would cut it short, and the
-        /// player would see that he died.</para>
-        /// </summary>
-        private void LoseSight(HeroState hero, List<StampedCommand> arrived)
-        {
-            if (hero.Order != OrderKind.Attack || !IsHiddenFrom(hero.Team, hero.OrderTargetId)) return;
-            Vec2 to = _views[(int)hero.Team].LastSeen(hero.OrderTargetId) ?? hero.Position;
-            Give(Verb.Move, to);
-            // A new order throws away a cast that is kept for later, but this one is not the player's. So he gives it again.
-            if (hero.BufferedCast is BufferedCast kept) Give(Verb.CastQ + (int)kept.Slot, kept.Aim);
-
-            void Give(Verb verb, Vec2 aim)
-            {
-                // The seat counts it. The player's own numbers do not change.
-                int sequence = ++_lastSequence[hero.Seat];
-                if (_seats[hero.Seat] is Connection player) player.FirstSequence++;
-                arrived.Add(new StampedCommand(World.Tick, new Command(hero.Seat, sequence, 0, verb, EntityIds.None, aim.X, aim.Y)));
-            }
         }
 
         private void Look()
@@ -605,7 +570,7 @@ namespace Relay.Server
             /// <summary>The beat on which it arrived, then of its join, then of its close.</summary>
             public long Since { get; set; }
 
-            /// <summary>What the seat had counted to before this connection, and what the host has added since.</summary>
+            /// <summary>What the seat had counted to before this connection.</summary>
             public int FirstSequence { get; set; }
 
             /// <summary>New for each connection, so whoever rejoins starts with a full view.</summary>

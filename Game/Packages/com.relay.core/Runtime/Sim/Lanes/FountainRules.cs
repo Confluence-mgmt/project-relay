@@ -29,6 +29,9 @@ namespace Relay.Sim
         private const int PeriodTicks = Simulation.TicksPerSecond / 2;
         private const int HealPercent = 10, Damage = 250;
 
+        /// <summary>False on a tick on which no fountain does anything to anyone.</summary>
+        public static bool ActsOn(int tick) => tick % PeriodTicks == 0;
+
         /// <summary>Everyone inside gets it on the same ticks: 0, 15, 30 and so on.</summary>
         /// <param name="center">The middle of the fountain.</param>
         /// <param name="unit">Structures and the dead get nothing.</param>
@@ -39,7 +42,7 @@ namespace Relay.Sim
             if (maxHp <= 0) throw new ArgumentOutOfRangeException(nameof(maxHp));
             if (hp < 0 || hp > maxHp || unit.IsAlive != hp > 0) throw new ArgumentOutOfRangeException(nameof(hp));
 
-            if (tick % PeriodTicks != 0 || !unit.IsAlive || LaneNumbers.IsStructure(unit.Kind)
+            if (!ActsOn(tick) || !unit.IsAlive || LaneNumbers.IsStructure(unit.Kind)
                 || !Ranges.InRange(center, unit.Place, RadiusMm)) return default;
             if (unit.Team != owner) return new FountainPulse(0, Damage);
             return new FountainPulse((int)Math.Min(maxHp - hp, (long)maxHp * HealPercent / 100), 0);

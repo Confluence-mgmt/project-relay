@@ -1,6 +1,8 @@
 using Relay.Sim;
+using Relay.Sim.Tests.Camps;
 using Relay.Sim.Tests.Loop;
 using Relay.Sim.Tests.World;
+using Xunit.Abstractions;
 
 namespace Relay.Sim.Tests.Heroes.Jinwoo
 {
@@ -8,6 +10,10 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
     public class JinwooTests
     {
         private static readonly int[] AllSeats = { 0, 1, 2, 3, 4, 5 };
+
+        private readonly ITestOutputHelper _output;
+
+        public JinwooTests(ITestOutputHelper output) => _output = output;
 
         /// <summary>The training target of section 13: 1600 HP, and a recorded attack of 300. It can guard, but only when told to.</summary>
         private static readonly HeroDef Target = new HeroDef(1_600, 5_500, 500, new BasicAttackDef(300, 2_000, 30, 6, 0), w: JinwooKit.Hero.W);
@@ -107,18 +113,19 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
         [Fact]
         public void Hundred_fists_timing()
         {
-            // Exactly 2.8 m, exactly 3.2 m (4 to 3 to 5 is 36.9 degrees), and one millimetre more to the side.
+            // Exactly 2.8 m, exactly 3.2 m (4 to 3 to 5 is 36.9 degrees), and one millimetre more to the side. He stands until the cross is out.
             var match = new PracticeMatch(JinwooKit.Practice, Target, At(2_800, 0), At(2_560, 1_920), At(2_560, -1_921));
-            match.At(0, Verb.CastQ, 1_000).At(10, Verb.Move, 0, -9_000).Until(57);
+            match.At(0, Verb.CastQ, 1_000).At(49, Verb.CastE, 0, -1_000).At(53, Verb.CastE, 0, -1_000).Until(57);
 
             Assert.Equal(new[] { (5, 55), (14, 55), (23, 55), (32, 55), (48, 200) }, match.LossesOf(match.World.Heroes[3]));
             Assert.Equal(new[] { (48, 200) }, match.LossesOf(match.World.Heroes[4]));
             Assert.Empty(match.LossesOf(match.World.Heroes[5]));
             Assert.Equal(new[] { 5, 14, 23, 32, 48 }, match.TicksOf(SimEventKind.CastReleased));
 
-            // Locked through 56. The walk ordered during the flurry starts on 57.
+            // Locked through 56. The dash kept in the last four ticks starts on 57.
             Assert.Equal(At(0, 0), match.Hero.Position);
-            Assert.Equal(At(0, -183), match.Until(58).Hero.Position);
+            Assert.Equal(new[] { (49, CastRefusalReason.Busy) }, match.Refusals);
+            Assert.Equal(At(0, -642), match.Until(58).Hero.Position);
             Assert.Equal((0, 210), (match[AbilitySlot.Q].Charges, match[AbilitySlot.Q].NextChargeTick));
         }
 
@@ -144,6 +151,48 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.Equal(new[] { (37, 300) }, match.LossesOf(match.World.Heroes[3]));
             Assert.Empty(match.LossesOf(match.World.Heroes[4]));
             Assert.Equal((0, 1_650), (match[AbilitySlot.R].Charges, match[AbilitySlot.R].NextChargeTick));
+        }
+
+        /// <summary>
+        /// The first route of SPEC section 09 on the real map, against live camps: basics, and Hundred Fists whenever it is ready. The numbers of the
+        /// camps are for a steady 100 damage a second. Within 10% of them he is neither faster nor slower than he should be.
+        /// </summary>
+        [Fact]
+        public void First_route_times()
+        {
+            const int jungler = 1;
+            var match = new CampMatch();
+            match.Place(0, -68_000, 2_000).Place(jungler, -68_000, 0).Place(2, -68_000, -2_000);
+            HeroState hero = match[jungler];
+            int fists = 0;
+            foreach (var (camp, attackSeconds, deadAt) in new[] { (CampMatch.Fang, 18, 28), (CampMatch.Shell, 20, 53), (CampMatch.Ember, 22, 80) })
+            {
+                Vec2 home = match.Of(camp).State.Home;
+                match.Walk(jungler, home.X - 1_500, home.Y);
+                while (match.Deaths.All(d => d.VictimId != camp))
+                {
+                    Assert.True(match.Tick < 3_600, $"Camp {camp} still has {match.Of(camp).State.Hp} HP.");
+                    if (match.Of(camp).IsAlive)
+                    {
+                        if (hero.OrderTargetId != camp) match.Attack(jungler, camp);
+                        Vec2 aim = match.Of(camp).Place - hero.Position;
+                        AbilityState q = hero.Abilities[(int)AbilitySlot.Q];
+                        bool isReady = q.Charges > 0 || q.NextChargeTick <= match.Tick;
+                        if (isReady && !hero.Windup.HasValue && !hero.Cast.HasValue && aim.Length <= 2_800)
+                        {
+                            match.Order(jungler, Verb.CastQ, x: aim.X, y: aim.Y);
+                            fists++;
+                        }
+                    }
+                    match.Step();
+                }
+                var hits = match.Events.Where(e => e.TargetId == camp && e.Kind == SimEventKind.Damage).ToArray();
+                double first = hits[0].Tick / 30.0, dead = hits[^1].Tick / 30.0;
+                _output.WriteLine($"Camp {camp}: from {first:0.0} to {dead:0.0} s, that is {dead - first:0.0} of {attackSeconds}. He has {hero.Hp} HP.");
+                Assert.InRange(dead, deadAt * 0.9, deadAt * 1.1);
+                Assert.InRange(dead - first, attackSeconds * 0.9, attackSeconds * 1.1);
+            }
+            Assert.True(fists >= 6, $"Only {fists} times Q.");
         }
 
         [Fact]
@@ -228,7 +277,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             var events = new List<SimEvent>();
             var refused = new List<CastRefusalReason>();
             var original = new List<ulong>();
-            foreach (var arrived in CommandScript.RandomWithCasts(6, ticks, AllSeats))
+            foreach (var arrived in CommandScript.RandomWithCasts(42, ticks, AllSeats))
             {
                 var tick = recorder.Step(arrived);
                 events.AddRange(tick.Events);
@@ -258,7 +307,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("a3e0783c4173a584", original[^1].ToString("x16"));
+            Assert.Equal("8f851694787e36ae", original[^1].ToString("x16"));
         }
 
         [Fact]

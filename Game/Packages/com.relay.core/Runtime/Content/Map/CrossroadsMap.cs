@@ -12,7 +12,10 @@ namespace Relay.Content
     /// </summary>
     public static class CrossroadsMap
     {
-        private const int RoadWidth = 8_000, PathWidth = 5_000, BaseRadius = 11_000;
+        /// <summary>Of the open ground around each core.</summary>
+        public const int BaseRadius = 11_000;
+
+        private const int RoadWidth = 8_000, PathWidth = 5_000;
 
         private static readonly Vec2 Core = new Vec2(-62_000, 0), Fountain = new Vec2(-68_000, 0);
         private static readonly Vec2 UpperGate = new Vec2(-46_000, 26_000), LowerGate = Down(UpperGate);

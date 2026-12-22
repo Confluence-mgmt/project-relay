@@ -11,16 +11,31 @@ namespace Relay.Content
     /// </summary>
     public static class MatchMaps
     {
-        private const string CrossroadsName = "crossroads";
+        private const string CrossroadsName = "crossroads", FullName = "crossroads-full";
 
         private static readonly int MinionRadiusMm = LaneNumbers.Of(UnitKind.MeleeMinion).RadiusMm; // the other minions are as big
 
         private static readonly Lazy<NamedMap> LazyCrossroads = new Lazy<NamedMap>(MakeCrossroads);
 
+        private static readonly Lazy<NamedMap> LazyFull = new Lazy<NamedMap>(() =>
+            new NamedMap(FullName, Crossroads.Map.With(CrossroadsField.Make())));
+
+        /// <summary>For six heroes and nothing else.</summary>
         public static NamedMap Crossroads => LazyCrossroads.Value;
 
+        /// <summary>
+        /// The same ground with gates, cores, minions, camps, gold and an end. It has its own name, so a replay knows which of the two it
+        /// was. They share their grids, so <see cref="MatchMap.MakeAll"/> on one is enough for both.
+        /// </summary>
+        public static NamedMap FullCrossroads => LazyFull.Value;
+
         /// <summary>The map of a replay, by <see cref="MatchReplay.MapName"/>. Null when there is none of that name, and for null.</summary>
-        public static NamedMap? Find(string? name) => name == CrossroadsName ? Crossroads : null;
+        public static NamedMap? Find(string? name) => name switch
+        {
+            CrossroadsName => Crossroads,
+            FullName => FullCrossroads,
+            _ => null,
+        };
 
         private static NamedMap MakeCrossroads()
         {

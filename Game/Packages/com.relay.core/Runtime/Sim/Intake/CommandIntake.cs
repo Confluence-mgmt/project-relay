@@ -35,7 +35,7 @@ namespace Relay.Sim
                 if (command.Sequence <= seat.LastSequence) continue;
                 seat.LastSequence = command.Sequence;
 
-                var reason = Refuse(world, seat, command);
+                var reason = Refuse(world, seat, command, tick.Sight);
                 if (reason.HasValue) tick.Rejections.Add(new CommandRejection(command.Seat, command.Sequence, reason.Value));
                 else tick.Commands.Add(sorted[i]);
             }
@@ -43,7 +43,7 @@ namespace Relay.Sim
 
         // Null when the command may be obeyed. Counts it against the rate limit, unless it is over it:
         // if dropped commands counted too, a seat that keeps sending too fast would be locked out completely.
-        private static RejectReason? Refuse(WorldState world, SeatState seat, Command command)
+        private static RejectReason? Refuse(WorldState world, SeatState seat, Command command, SightMap sight)
         {
             if (seat.CommandLoad >= BurstCapacity) return RejectReason.RateLimited;
             seat.CommandLoad++;
@@ -53,9 +53,11 @@ namespace Relay.Sim
                 case Verb.Move:
                     return Crossroads.Contains(new Vec2(command.AimXMm, command.AimYMm)) ? (RejectReason?)null : RejectReason.AimOutsideMap;
                 case Verb.AttackTarget:
-                    var target = world.FindHero(command.TargetId);
-                    if (target == null) return RejectReason.MissingTarget;
-                    return target.Team == world.Heroes[command.Seat].Team ? RejectReason.TargetIsAlly : (RejectReason?)null;
+                    if (!world.TryFind(command.TargetId, out UnitInfo target)) return RejectReason.MissingTarget;
+                    Team team = world.Heroes[command.Seat].Team;
+                    if (target.Team == team) return RejectReason.TargetIsAlly;
+                    // The same answer as for nobody, or the answer itself would say that he is there.
+                    return TeamSight.Sees(world, sight, team, target) ? (RejectReason?)null : RejectReason.MissingTarget;
                 case Verb.Stop:
                 case Verb.Hold:
                 case Verb.CastQ:

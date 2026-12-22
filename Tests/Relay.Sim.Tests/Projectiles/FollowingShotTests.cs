@@ -363,10 +363,11 @@ namespace Relay.Sim.Tests.Projectiles
             // Every field is in the checksum, and a copy shares nothing with its match.
             var hunt = new Hunt(19_000).Place(0, 0, 0).Place(3, 6_500, 300).Shoot().Until(110);
             var world = hunt.World;
+            world.AddStructure(TestField.Crossroads.Structures[0]); // see WorldState.WriteTo
             var tried = new List<string>();
             var missed = StateFields.NotInChecksum(world, () => TestWorlds.Checksum(world), tried, new List<string>());
             Assert.True(missed.Count == 0, "Not in WriteTo: " + string.Join(", ", missed));
-            Assert.Equal(new[] { "AttackerBp", "CastId", "Damage", "Id", "OwnerId", "Place.X", "Place.Y", "SpeedMmPerSec", "StartTick", "TargetId" },
+            Assert.Equal(new[] { "AttackerBp", "AttackerRank", "CanBeBlocked", "CastId", "Damage", "Id", "OwnerId", "OwnerTeam", "Place.X", "Place.Y", "SpeedMmPerSec", "StartTick", "TargetId" },
                 tried.Where(t => t.StartsWith("WorldState.FollowingShots[0].")).Select(t => t.Split("].")[1]).Order(StringComparer.Ordinal));
             var copy = world.Clone();
             ulong checksum = TestWorlds.Checksum(world);
@@ -481,7 +482,8 @@ namespace Relay.Sim.Tests.Projectiles
             const int ticks = 1_500;
             var map = new NamedMap("test-map", RealMap.Map);
             int hits = 0, misses = 0;
-            for (ulong seed = 1; seed <= 3; seed++)
+            // Nobody aims at someone he does not see, so a miss is rare. 7 and 9 have one each.
+            foreach (ulong seed in new ulong[] { 1, 7, 9 })
             {
                 int hp = seed == 1 ? 60_000 : 900; // in the others some die with a shot on its way to them
                 var heroes = Enumerable.Repeat(new[] { Archer(18_000, hp), Archer(19_000, hp), Archer(22_000, hp) }, 2).SelectMany(t => t).ToArray();

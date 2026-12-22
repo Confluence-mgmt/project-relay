@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Relay.Sim
 {
@@ -16,29 +17,34 @@ namespace Relay.Sim
         {
             foreach (var hero in world.Heroes)
             {
+                if (!hero.IsAlive || HasNewOrder(tick, hero.Seat))
+                {
+                    hero.LostTargetId = EntityIds.None;
+                    hero.TargetSeenAt = hero.Position; // until he is seen, which is now, unless he has just returned to life elsewhere
+                }
                 if (!hero.IsAlive) continue;
-                if (hero.Cast.HasValue || hero.Has(StatusKind.Stun))
+
+                // Also for a hero that cannot act now, so that it never knows more than its team.
+                bool hasTarget = Watch(world, tick, hero, out UnitInfo target);
+                // Who may walk during a cast may also follow a target (ruling R33).
+                if (IsHeld(hero))
                 {
                     CancelWindup(world, tick, hero);
                     continue;
                 }
 
-                var target = TargetOf(world, hero);
-                if (hero.Order == OrderKind.Attack && target == null)
-                {
-                    hero.Order = OrderKind.None;
-                    hero.OrderTargetId = EntityIds.None;
-                    hero.MoveGoal = null;
-                }
-
-                if (hero.Windup?.TargetId != target?.EntityId) CancelWindup(world, tick, hero);
-
-                if (target != null) Pursue(world, tick, hero, target);
+                // A windup on someone who got out of sight goes on (ruling R34). One that his death cut short would tell of it.
+                if (hero.Windup is AttackWindup windup && windup.TargetId != (hasTarget ? target.Id : hero.LostTargetId)) CancelWindup(world, tick, hero);
+                if (hasTarget) Pursue(world, tick, hero, target);
             }
         }
 
         public void ReleaseAttacks(WorldState world, TickData tick)
         {
+            // Everyone has moved, and nobody was hit yet. Who gets out of sight and dies on the same tick is lost first.
+            foreach (var hero in world.Heroes)
+                if (hero.IsAlive) Watch(world, tick, hero, out _);
+
             foreach (var hero in world.Heroes)
             {
                 if (!hero.IsAlive || !(hero.Windup is AttackWindup windup)) continue;
@@ -57,10 +63,10 @@ namespace Relay.Sim
                     continue;
                 }
 
-                var target = world.FindHero(windup.TargetId);
-                if (target != null && Ranges.InRange(hero.Position, target.Position, basic.RangeMm + ReleaseGraceMm))
+                if (world.TryFind(windup.TargetId, out UnitInfo target)
+                    && Ranges.InRange(hero.Position, target.Place, basic.RangeMm + target.MoreReachMm + ReleaseGraceMm))
                     tick.Hits.Add(new PendingHit(windup.CastId, hero.EntityId, windup.TargetId, basic.Damage,
-                        hero.AttackerBp, toSource: hero.Position - target.Position));
+                        hero.AttackerBp, toSource: hero.Position - target.Place, attackerRank: hero.Rank));
                 else
                     tick.AddEvent(world, SimEventKind.Miss, windup.CastId, hero.EntityId, windup.TargetId);
             }
@@ -68,26 +74,51 @@ namespace Relay.Sim
 
         public void ResolveHits(WorldState world, TickData tick)
         {
-            // One cast hits a target once per tick, so no two hits compare as equal and the order is always the same.
-            tick.Hits.Sort((a, b) =>
-            {
-                int order = a.Time.CompareTo(b.Time);
-                if (order == 0) order = a.CastId.CompareTo(b.CastId);
-                return order != 0 ? order : a.TargetId.CompareTo(b.TargetId);
-            });
+            Sort(tick.Hits);
 
+            // Who dies in here still saw the camp when all of this happened. So nobody's sight may depend on the order of the hits.
+            int blueSees = CampsSeenBy(world, tick, Team.Blue), redSees = CampsSeenBy(world, tick, Team.Red);
             for (int i = 0; i < tick.Hits.Count; i++)
             {
-                var target = world.FindHero(tick.Hits[i].TargetId);
-                if (target != null && target.IsAlive) Resolve(world, tick, tick.Hits[i], target);
+                PendingHit hit = tick.Hits[i];
+                if (world.FindHero(hit.TargetId) is HeroState target)
+                {
+                    if (!target.IsAlive || world.Tick < target.ImmuneEndTick) continue;
+                    Resolve(world, tick, hit, target);
+                    if (!target.IsAlive) tick.Deaths.Add(new UnitDeath(target.EntityId, UnitKind.Hero, target.Team, target.Position, hit.CastId, hit.SourceId));
+                }
+                else if (EntityIds.IsMinion(hit.TargetId)) HitMinion(world, tick, hit);
+                else if (EntityIds.IsStructure(hit.TargetId)) HitStructure(world, tick, hit);
+                else if (EntityIds.IsCamp(hit.TargetId)) HitCamp(world, tick, hit, blueSees, redSees);
             }
+        }
+
+        /// <summary>
+        /// By moment, cast and target. Should two still be equal, the one that was added first comes first. List.Sort would leave that open, and
+        /// the server and Unity could then differ. The lists are short.
+        /// </summary>
+        private static void Sort(List<PendingHit> hits)
+        {
+            for (int i = 1; i < hits.Count; i++)
+            {
+                PendingHit hit = hits[i];
+                int place = i;
+                for (; place > 0 && Compare(hits[place - 1], hit) > 0; place--) hits[place] = hits[place - 1];
+                hits[place] = hit;
+            }
+        }
+
+        private static int Compare(in PendingHit a, in PendingHit b)
+        {
+            int order = a.Time.CompareTo(b.Time);
+            if (order == 0) order = a.CastId.CompareTo(b.CastId);
+            return order != 0 ? order : a.TargetId.CompareTo(b.TargetId);
         }
 
         private static void Resolve(WorldState world, TickData tick, in PendingHit hit, HeroState target)
         {
-            // Nothing lowers the damage a hero takes yet, so the second multiplier is 100%.
-            int damage = DamageFormula.Compute(hit.BaseDamage, hit.AttackerBp, DamageFormula.FullBp);
-            if (TryBlock(world, target, hit.ToSource, damage))
+            int damage = DamageOn(UnitKind.Hero, hit, Braces.TakenBp(target, hit.ToSource, world.Tick));
+            if (hit.CanBeBlocked && TryBlock(world, target, hit, damage))
             {
                 tick.AddEvent(world, SimEventKind.Blocked, hit.CastId, hit.SourceId, hit.TargetId, damage);
                 return;
@@ -103,7 +134,7 @@ namespace Relay.Sim
                 tick.AddEvent(world, SimEventKind.Damage, hit.CastId, hit.SourceId, hit.TargetId, removed,
                     target.IsAlive ? SimEventFlags.None : SimEventFlags.Lethal);
 
-                if (target.IsAlive && (long)target.Hp * DamageFormula.FullBp < (long)target.Def.MaxHp * hit.ExecuteBelowBp)
+                if (target.IsAlive && (long)target.Hp * DamageFormula.FullBp < (long)target.MaxHp * hit.ExecuteBelowBp)
                 {
                     int left = target.Hp;
                     target.Hp = 0;
@@ -120,16 +151,102 @@ namespace Relay.Sim
             if (hit.Push is HitPush push) HeroEffects.Push(target, push, tick.Terrain, world.Tick);
         }
 
+        // For minions, structures and camps their own rules say what a hit does. They have no guard, no shields and no statuses, and
+        // nothing pushes or executes them.
+
+        private static void HitMinion(WorldState world, TickData tick, in PendingHit hit)
+        {
+            int index = world.IndexOfMinion(hit.TargetId);
+            if (index < 0 || !world.Minions[index].IsAlive) return;
+            ref Minion target = ref world.Minions[index];
+            var done = target.State.Hit(world.Tick, DamageOn(target.Kind, hit));
+            target.State = done.Next;
+            AddDamage(world, tick, hit, done.Taken, done.IsLast);
+            if (done.IsLast) tick.Deaths.Add(new UnitDeath(target.Id, target.Kind, target.Team, target.Place, hit.CastId, hit.SourceId));
+        }
+
+        /// <summary>Only basics get here: strikes and straight shots leave structures out (SPEC section 05). The rank does not count (ruling R25).</summary>
+        private static void HitStructure(WorldState world, TickData tick, in PendingHit hit)
+        {
+            int index = hit.TargetId - EntityIds.FirstStructure;
+            if (index >= world.Structures.Length || !world.Structures[index].IsAlive) return;
+            ref Structure target = ref world.Structures[index];
+            var done = target.State.Hit(world.Tick, hit.BaseDamage, hit.AttackerBp);
+            target.State = done.Next;
+            AddDamage(world, tick, hit, done.Taken, done.IsLast);
+            if (done.IsLast) tick.Deaths.Add(new UnitDeath(target.Id, target.Kind, target.Team, target.Place, hit.CastId, hit.SourceId));
+        }
+
+        /// <summary>Of the camps with a hit on this tick, those that the team sees now. One bit for each, by its place in the list.</summary>
+        private static int CampsSeenBy(WorldState world, TickData tick, Team team)
+        {
+            int looked = 0, seen = 0;
+            foreach (var hit in tick.Hits)
+            {
+                int index = hit.TargetId - EntityIds.FirstCamp;
+                if (!EntityIds.IsCamp(hit.TargetId) || index >= world.Camps.Length || (looked & 1 << index) != 0) continue;
+                looked |= 1 << index;
+                if (TeamSight.Sees(world, tick.Sight, team, world.Camps[index].Place)) seen |= 1 << index;
+            }
+            return seen;
+        }
+
+        /// <summary>Only heroes hurt camps.</summary>
+        private static void HitCamp(WorldState world, TickData tick, in PendingHit hit, int blueSees, int redSees)
+        {
+            int index = hit.TargetId - EntityIds.FirstCamp;
+            if (index >= world.Camps.Length || !world.Camps[index].IsAlive || !EntityIds.IsHero(hit.SourceId)) return;
+            ref Camp target = ref world.Camps[index];
+            int damage = DamageOn(UnitKind.Camp, hit, hit.CampBp), hp = target.State.Hp;
+            bool wasCalm = target.State.Mode == CampMode.Calm;
+            target.State = target.State.Hit(world.Tick, hit.SourceId, damage, (blueSees & 1 << index) != 0, (redSees & 1 << index) != 0).Next;
+            AddDamage(world, tick, hit, Math.Min(damage, hp), !target.State.IsHere);
+            if (wasCalm && target.State.Mode == CampMode.Fighting) tick.Announce(world, MatchEventKind.CampWoke, target.Id, hit.SourceId);
+            if (!target.State.IsHere) tick.Deaths.Add(DeathOfCamp(world, tick, hit, target.Id, target.Place));
+        }
+
         /// <summary>
-        /// Uses up an open guard if the hit comes from its front, and turns the damage into a bonus. The new bonus always
-        /// takes the place of the old one, so a block too small for a step leaves none.
+        /// Both teams can hit a camp at the same moment, and then the order of the cast ids would always favour the west. So a kill that
+        /// had hits of both is shared: by the first hero of each team who landed one at that moment.
         /// </summary>
-        private static bool TryBlock(WorldState world, HeroState target, Vec2 toSource, int damage)
+        private static UnitDeath DeathOfCamp(WorldState world, TickData tick, in PendingHit last, int id, Vec2 place)
+        {
+            int blue = EntityIds.None, red = EntityIds.None;
+            foreach (var hit in tick.Hits)
+            {
+                if (hit.TargetId != id || hit.Time != last.Time || !(world.FindHero(hit.SourceId) is HeroState hero)) continue;
+                if (hero.Team == Team.Blue && blue == EntityIds.None) blue = hero.EntityId;
+                if (hero.Team == Team.Red && red == EntityIds.None) red = hero.EntityId;
+            }
+            return blue != EntityIds.None && red != EntityIds.None
+                ? new UnitDeath(id, UnitKind.Camp, null, place, last.CastId, blue, red)
+                : new UnitDeath(id, UnitKind.Camp, null, place, last.CastId, last.SourceId);
+        }
+
+        /// <summary>The bonus of the attacker's rank is added to the others before anything is multiplied (SPEC section 08).</summary>
+        private static int DamageOn(UnitKind target, in PendingHit hit, int targetBp = DamageFormula.FullBp)
+        {
+            int rankBp = hit.AttackerRank == 0 ? 0 : RankRules.AttackerBp(hit.AttackerRank, 0, target) - DamageFormula.FullBp;
+            return DamageFormula.Compute(hit.BaseDamage, hit.AttackerBp + rankBp, targetBp);
+        }
+
+        private static void AddDamage(WorldState world, TickData tick, in PendingHit hit, int taken, bool isLast)
+        {
+            if (taken > 0) tick.AddEvent(world, SimEventKind.Damage, hit.CastId, hit.SourceId, hit.TargetId, taken, isLast ? SimEventFlags.Lethal : SimEventFlags.None);
+        }
+
+        /// <summary>
+        /// Uses up an open guard if the hit comes from its front, and turns the damage into a bonus if a hero dealt it. The new bonus
+        /// always takes the place of the old one, so a block too small for a step leaves none. Blocking a minion or a camp gives
+        /// nothing (SPEC section 12) and takes nothing away.
+        /// </summary>
+        private static bool TryBlock(WorldState world, HeroState target, in PendingHit hit, int damage)
         {
             if (!(target.Guard is GuardWindow open) || !(target.Def.W?.Guard is GuardDef guard)) return false;
-            if (!Angles.WithinHalfAngle(open.Facing, toSource, guard.HalfAngleDegrees)) return false;
+            if (!Angles.WithinHalfAngle(open.Facing, hit.ToSource, guard.HalfAngleDegrees)) return false;
 
             target.Guard = null;
+            if (!EntityIds.IsHero(hit.SourceId)) return true;
             long bonusBp = Math.Min(guard.MaxBonusBp, (long)(damage / guard.DamagePerStep) * guard.BonusBpPerStep);
             target.DamageBuff = bonusBp > 0 ? new DamageBuff((int)bonusBp, world.Tick + guard.BuffTicks) : (DamageBuff?)null;
             return true;
@@ -143,27 +260,84 @@ namespace Relay.Sim
             tick.AddEvent(world, SimEventKind.AttackCancelled, windup.CastId, hero.EntityId, windup.TargetId);
         }
 
-        /// <summary>The living enemy this hero is ordered to attack, null when there is none.</summary>
-        private static HeroState? TargetOf(WorldState world, HeroState hero)
+        /// <summary>
+        /// Whom this hero attacks now, as far as its team can see. A target that got out of sight is lost: the hero walks to where it was last
+        /// seen (SPEC section 04), and nothing that happens to it out there changes that. Seen again before the hero is there, it is the
+        /// target again. One that dies, leaves or goes home in sight ends the order.
+        /// </summary>
+        /// <returns>False when there is nobody to attack.</returns>
+        private static bool Watch(WorldState world, TickData tick, HeroState hero, out UnitInfo target)
         {
-            if (hero.Order != OrderKind.Attack) return null;
-            var target = world.FindHero(hero.OrderTargetId);
-            return target != null && target.IsAlive && target.Team != hero.Team ? target : null;
+            target = default;
+            bool isLost = hero.LostTargetId != EntityIds.None;
+            if (hero.Order != OrderKind.Attack && !isLost) return false;
+
+            int id = isLost ? hero.LostTargetId : hero.OrderTargetId;
+            bool exists = world.TryFind(id, out target);
+            if (exists && TeamSight.Sees(world, tick.Sight, hero.Team, target))
+            {
+                if (!target.IsAlive || !target.IsHostileTo(hero.Team)) return EndOrder(hero);
+                if (isLost) hero.MoveGoal = null;
+                hero.Order = OrderKind.Attack;
+                hero.OrderTargetId = id;
+                hero.LostTargetId = EntityIds.None;
+                hero.TargetSeenAt = target.Place;
+                return true;
+            }
+
+            if (!isLost)
+            {
+                if (!exists) return EndOrder(hero); // it was still in sight when it went
+                hero.Order = OrderKind.Move;
+                hero.OrderTargetId = EntityIds.None;
+                hero.LostTargetId = id;
+            }
+            else if (hero.Order != OrderKind.Move)
+            {
+                // Movement ended the walk: he has arrived, or cannot get there.
+                hero.LostTargetId = EntityIds.None;
+                return false;
+            }
+            hero.MoveGoal = hero.Windup.HasValue ? (Vec2?)null : hero.TargetSeenAt;
+            return false;
         }
 
-        private static void Pursue(WorldState world, TickData tick, HeroState hero, HeroState target)
+        /// <summary>True while a stun or its cast leaves this hero no choice.</summary>
+        private static bool IsHeld(HeroState hero) => hero.CastWalkingBp == 0 || hero.Has(StatusKind.Stun);
+
+        /// <summary>A hero that is held keeps its order until it can act again.</summary>
+        /// <returns>Always false.</returns>
+        private static bool EndOrder(HeroState hero)
         {
-            bool inRange = Ranges.InRange(hero.Position, target.Position, hero.Def.Basic.RangeMm);
+            if (IsHeld(hero)) return false;
+            hero.Order = OrderKind.None;
+            hero.OrderTargetId = EntityIds.None;
+            hero.LostTargetId = EntityIds.None;
+            hero.MoveGoal = null;
+            return false;
+        }
+
+        /// <summary>A cast is none: afterwards the hero goes on with what it was doing.</summary>
+        private static bool HasNewOrder(TickData tick, int seat)
+        {
+            foreach (var stamped in tick.Commands)
+                if (stamped.Command.Seat == seat && !AbilitySlots.Of(stamped.Command.Verb).HasValue) return true;
+            return false;
+        }
+
+        private static void Pursue(WorldState world, TickData tick, HeroState hero, in UnitInfo target)
+        {
+            bool inRange = Ranges.InRange(hero.Position, target.Place, hero.Def.Basic.RangeMm + target.MoreReachMm);
             bool standStill = hero.Windup.HasValue || inRange;
-            hero.MoveGoal = standStill ? (Vec2?)null : target.Position;
+            hero.MoveGoal = standStill ? (Vec2?)null : target.Place;
             // A cast that waits comes first. A basic started now would only make it impossible (ruling R20).
-            if (hero.Windup.HasValue || hero.BufferedCast.HasValue || !inRange || world.Tick < hero.AttackReadyTick) return;
+            if (hero.Windup.HasValue || hero.Cast.HasValue || hero.BufferedCast.HasValue || !inRange || world.Tick < hero.AttackReadyTick) return;
 
             int castId = world.TakeCastId();
-            hero.Windup = new AttackWindup(castId, target.EntityId, world.Tick);
+            hero.Windup = new AttackWindup(castId, target.Id, world.Tick);
             // On the very same spot there is nowhere to turn to.
-            if (Direction.TryFrom(target.Position - hero.Position, out Direction facing)) hero.Facing = facing;
-            tick.AddEvent(world, SimEventKind.AttackStarted, castId, hero.EntityId, target.EntityId);
+            if (Direction.TryFrom(target.Place - hero.Position, out Direction facing)) hero.Facing = facing;
+            tick.AddEvent(world, SimEventKind.AttackStarted, castId, hero.EntityId, target.Id);
         }
     }
 }

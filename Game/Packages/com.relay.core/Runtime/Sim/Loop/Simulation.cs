@@ -17,6 +17,11 @@ namespace Relay.Sim
         private readonly ICombatStage _combat;
         private readonly ICastingStage _casting;
         private readonly IProjectileStage _projectiles;
+        private readonly ILaneStage _lanes;
+        private readonly ICampStage _camps;
+        private readonly IEconomyStage _economy;
+        private readonly IEndingStage _ending;
+        private readonly MatchField? _field;
         private readonly ITerrain[] _terrains; // by WorldState.FallenGates. Only working memory in them ever changes
         private readonly SightMap? _sight;
 
@@ -27,7 +32,7 @@ namespace Relay.Sim
         public Simulation(ulong seed, IReadOnlyList<HeroDef> heroDefs, MatchMap? map = null) : this(new WorldState(seed, heroDefs), map) { }
 
         /// <summary>Continues from any state. The world is used as it is, not copied.</summary>
-        public Simulation(WorldState world, MatchMap? map = null) : this(world, new CommandIntake(), new MovementStage(), new CombatStage(), map) { }
+        public Simulation(WorldState world, MatchMap? map = null) : this(world, new StageSet(), map) { }
 
         /// <summary>With other stages for orders and attacks, for tests. Casts and shots are the real ones. A stage may not remember anything between ticks.</summary>
         public Simulation(WorldState world, ICommandIntake intake, IMovementStage movement, ICombatStage combat, MatchMap? map = null)
@@ -36,13 +41,28 @@ namespace Relay.Sim
         /// <summary>With every stage chosen by the caller, for tests.</summary>
         public Simulation(WorldState world, ICommandIntake intake, IMovementStage movement, ICombatStage combat,
             ICastingStage casting, IProjectileStage projectiles, MatchMap? map = null)
+            : this(world, new StageSet { Intake = intake, Movement = movement, Combat = combat, Casting = casting, Projectiles = projectiles }, map) { }
+
+        /// <summary>
+        /// With any stages, for tests of the ones that need others. A match has minions, structures, camps, gold and an end only with
+        /// a field. On tick 0 its structures and camps are put on the map, unless some are there already.
+        /// </summary>
+        /// <param name="field">The one of the map unless told otherwise, so that a test can have one on open ground.</param>
+        public Simulation(WorldState world, StageSet stages, MatchMap? map = null, MatchField? field = null)
         {
             World = world ?? throw new ArgumentNullException(nameof(world));
-            _intake = intake ?? throw new ArgumentNullException(nameof(intake));
-            _movement = movement ?? throw new ArgumentNullException(nameof(movement));
-            _combat = combat ?? throw new ArgumentNullException(nameof(combat));
-            _casting = casting ?? throw new ArgumentNullException(nameof(casting));
-            _projectiles = projectiles ?? throw new ArgumentNullException(nameof(projectiles));
+            if (stages == null) throw new ArgumentNullException(nameof(stages));
+            _intake = stages.Intake ?? throw new ArgumentNullException(nameof(stages));
+            _movement = stages.Movement ?? throw new ArgumentNullException(nameof(stages));
+            _combat = stages.Combat ?? throw new ArgumentNullException(nameof(stages));
+            _casting = stages.Casting ?? throw new ArgumentNullException(nameof(stages));
+            _projectiles = stages.Projectiles ?? throw new ArgumentNullException(nameof(stages));
+            _lanes = stages.Lanes ?? throw new ArgumentNullException(nameof(stages));
+            _camps = stages.Camps ?? throw new ArgumentNullException(nameof(stages));
+            _economy = stages.Economy ?? throw new ArgumentNullException(nameof(stages));
+            _ending = stages.Ending ?? throw new ArgumentNullException(nameof(stages));
+            _field = field ?? map?.Field;
+            if (_field != null && world.Tick == 0 && world.Structures.Length + world.Camps.Length == 0) world.Place(_field);
             _terrains = map?.NewTerrains() ?? new ITerrain[] { OpenTerrain.Instance };
             _sight = map?.Sight;
             if (map == null) return;
@@ -62,11 +82,22 @@ namespace Relay.Sim
         public TickData Step(IReadOnlyList<StampedCommand> arrived)
         {
             if (arrived == null) throw new ArgumentNullException(nameof(arrived));
-            var tick = new TickData(World, Terrain, _sight);
+            var tick = new TickData(World, Terrain, _sight, _field);
+            if (World.IsOver)
+            {
+                World.Tick++;
+                return tick;
+            }
+            World.StartUnits();
 
             // 1. Intake
             _intake.Accept(World, arrived, tick);
             foreach (var hero in World.Heroes) hero.Expire(World.Tick);
+            if (_field != null)
+            {
+                _economy.ReturnHeroes(World, tick);
+                _lanes.SpawnWaves(World, tick);
+            }
 
             // 2. Orders and movement
             _movement.ApplyOrders(World, tick);
@@ -75,14 +106,28 @@ namespace Relay.Sim
             Reveal(tick);
             _casting.MoveDashes(World, tick);
             _movement.Move(World, tick);
+            if (_field != null)
+            {
+                _lanes.Act(World, tick);
+                _camps.Act(World, tick);
+            }
             _combat.ReleaseAttacks(World, tick);
             _casting.ReleaseCasts(World, tick);
+            RevealReleases(tick);
 
             // 3. Hits
             _projectiles.FlyShots(World, tick);
+            if (_field != null) _economy.RunFountains(World, tick);
             _combat.ResolveHits(World, tick);
 
             // 4. Close
+            if (_field != null)
+            {
+                _lanes.AfterHits(World, tick);
+                _camps.AfterHits(World, tick);
+                _economy.Settle(World, tick);
+                _ending.Judge(World, tick);
+            }
             Close(World);
             return tick;
         }
@@ -90,13 +135,26 @@ namespace Relay.Sim
         /// <summary>Whoever starts an attack or a cast in brush is seen for a while (ruling R14). Nobody has moved yet on this tick.</summary>
         private void Reveal(TickData tick)
         {
-            if (_sight == null) return;
             foreach (var started in tick.Events)
             {
                 if (started.Kind != SimEventKind.AttackStarted && started.Kind != SimEventKind.CastStarted) continue;
-                if (World.FindHero(started.SourceId) is HeroState hero)
-                    hero.BrushRevealEndTick = _sight.RevealEnd(hero.Position, World.Tick, hero.BrushRevealEndTick);
+                RevealIfInBrush(started.SourceId);
             }
+        }
+
+        /// <summary>The same for every hit of a cast and every shot that leaves, from where the hero stands now (ruling R39).</summary>
+        private void RevealReleases(TickData tick)
+        {
+            foreach (var released in tick.Events)
+                if (released.Kind == SimEventKind.CastReleased) RevealIfInBrush(released.SourceId);
+            foreach (var shot in World.FollowingShots) // of a ranged basic, which has no event of its own
+                if (shot.StartTick == World.Tick) RevealIfInBrush(shot.OwnerId);
+        }
+
+        private void RevealIfInBrush(int heroId)
+        {
+            if (_sight != null && World.FindHero(heroId) is HeroState hero)
+                hero.BrushRevealEndTick = _sight.RevealEnd(hero.Position, World.Tick, hero.BrushRevealEndTick);
         }
 
         private static void Close(WorldState world)
@@ -114,6 +172,7 @@ namespace Relay.Sim
                 hero.BufferedCast = null;
                 hero.Guard = null;
             }
+            world.CloseUnits();
             world.Tick++;
         }
     }

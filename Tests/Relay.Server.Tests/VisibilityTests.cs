@@ -70,6 +70,7 @@ namespace Relay.Server.Tests
             private readonly int[] _revealedUntil = new int[WorldState.SeatCount];
             private bool[] _alive = Array.Empty<bool>();
             private Vec2[] _starts = Array.Empty<Vec2>();
+            private ActiveCast?[] _casts = Array.Empty<ActiveCast?>();
 
             /// <summary>By tick.</summary>
             public List<Moment> Moments { get; } = new();
@@ -79,9 +80,12 @@ namespace Relay.Server.Tests
                 _real.UpdateAttacks(world, tick);
                 _alive = world.Heroes.Select(h => h.IsAlive).ToArray();
                 _starts = world.Heroes.Select(h => h.Position).ToArray();
+                _casts = world.Heroes.Select(h => h.Cast).ToArray();
             }
 
             public void ReleaseAttacks(WorldState world, TickData tick) => _real.ReleaseAttacks(world, tick);
+
+            private static bool IsHit(StrikeDef? some, int age) => some is StrikeDef strikes && Enumerable.Range(0, strikes.Count).Any(i => strikes.FirstTick + i * strikes.EveryTicks == age);
 
             public void ResolveHits(WorldState world, TickData tick)
             {
@@ -89,6 +93,14 @@ namespace Relay.Server.Tests
                 foreach (var e in tick.Events)
                     if (e.Kind is SimEventKind.AttackStarted or SimEventKind.CastStarted && CrossroadsMap.Brush.Any(b => b.Contains(_starts[e.SourceId - 1])))
                         _revealedUntil[e.SourceId - 1] = world.Tick + 45;
+                // Ruling R39: every hit of a cast and every shot that leaves shows him too, from where he stands by then.
+                foreach (var hero in world.Heroes)
+                {
+                    if (_casts[hero.Seat] is not ActiveCast cast || !CrossroadsMap.Brush.Any(b => b.Contains(hero.Position))) continue;
+                    var ability = hero.Def.Ability(cast.Slot)!;
+                    int age = world.Tick - cast.StartTick;
+                    if (IsHit(ability.Strikes, age) || IsHit(ability.Finisher, age) || ability.Shot?.ReleaseTick == age) _revealedUntil[hero.Seat] = world.Tick + 45;
+                }
                 bool[] SeenBy(Team team) => world.Heroes.Select(target => target.Team == team || world.Heroes.Any(viewer =>
                     viewer.Team == team && _alive[viewer.Seat] && Sees(viewer.Position, target.Position, world.Tick < _revealedUntil[target.Seat]))).ToArray();
                 Assert.Equal(Moments.Count, world.Tick);
@@ -96,15 +108,41 @@ namespace Relay.Server.Tests
             }
         }
 
+        /// <summary>He hides while a cast is kept, which turns the attack into a walk. The answer still names the player's own third order.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_refused_kept_cast_keeps_its_own_number(bool hides)
+        {
+            var world = World(JinwooKit.Practice);
+            var rig = new HostRig(new MatchSettings { MatchId = 7, StartPlayers = 2 }, new Simulation(world, MatchMaps.Crossroads.Map));
+            world.Heroes[0].Position = new Vec2(-40_000, 0);
+            world.Heroes[3].Position = new Vec2(-31_000, 0);
+            var blue = rig.Seated(0, acknowledges: true);
+            rig.Seat(3);
+            blue.Order(1, Verb.AttackTarget, target: 4);
+            rig.Run(400);
+            blue.Order(2, Verb.CastE, x: 1);
+            rig.Run(200);
+            blue.Order(3, Verb.CastE, x: 1);
+            for (int i = 0; i < 100 && world.Heroes[0].BufferedCast == null; i++) rig.Run(5);
+            Assert.NotNull(world.Heroes[0].BufferedCast);
+            if (hides) world.Heroes[3].Position = new Vec2(60_000, 5_000);
+            world.Heroes[0].Statuses = new[] { new Status(StatusKind.Stun, 4, 0, world.Tick + 10) };
+            rig.Run(1_000);
+            var refused = Assert.Single(blue.Received.OfType<OrderRefusedMessage>());
+            Assert.Equal((3, OrderRefusal.Disabled), (refused.Sequence, refused.Reason));
+        }
+
         [Fact]
         public void Hidden_heroes_are_not_sent()
         {
-            const int ticks = 10_000;
+            const int ticks = 20_000; // Long, because since R39 an unseen attacker is rare.
             var world = World(Tough());
             var witness = new Witness();
             var rig = new HostRig(Settings(6), new Simulation(world, new CommandIntake(), new MovementStage(), witness, MatchMaps.Crossroads.Map));
             for (int seat = 0; seat < 6; seat++) world.Heroes[seat].Position = Places[seat];
-            var random = new RandomStream(29, "visibility");
+            var random = new RandomStream(36, "visibility");
             var clients = Enumerable.Range(0, 6).Select(seat => rig.Seated(seat, acknowledges: seat % 3 != 0)).ToList();
             for (int seat = 0; seat < 6; seat++)
             {
@@ -281,7 +319,7 @@ namespace Relay.Server.Tests
                 world.Heroes[3].Position = hidingPlace;
                 rig.Run(4000);
                 Assert.Equal((OrderKind.None, lastSeen), (world.Heroes[0].Order, world.Heroes[0].Position));
-                // The player's own numbers do not show that the server gave an order.
+                // The player's own numbers do not show that his order has changed.
                 Assert.Equal(pressed == null ? 1 : pressed == Verb.CastE ? 3 : 2, blue.Snapshots.Last().LastSequence);
                 if (pressed == Verb.CastE) Assert.Equal(2, blue.Received.OfType<CombatEventMessage>().Count(e => e.Kind == SimEventKind.CastStarted));
                 Assert.Empty(blue.Received.OfType<OrderRefusedMessage>());
@@ -325,8 +363,8 @@ namespace Relay.Server.Tests
         }
 
         /// <summary>
-        /// Whether a hidden enemy still lives is nobody's business either. A swing at him ends as soon as he is out of sight,
-        /// because one that went on would be cut short by his death, and the player would see that.
+        /// Whether a hidden enemy still lives is nobody's business either. A swing at him goes on when he gets out of sight (ruling R34),
+        /// also when he dies out there, or the player would see that it was cut short.
         /// </summary>
         [Fact]
         public void A_swing_does_not_tell_that_a_hidden_enemy_died()
@@ -342,18 +380,52 @@ namespace Relay.Server.Tests
                 rig.Seat(4); // keeps red in the match
                 blue.Order(1, Verb.AttackTarget, target: 4);
                 for (int i = 0; i < 100 && world.Heroes[0].Windup == null; i++) rig.Run(5);
-                Assert.NotNull(world.Heroes[0].Windup);
+                int start = world.Heroes[0].Windup!.Value.StartTick;
                 world.Heroes[3].Position = new Vec2(60_000, 5_000);
                 world.Heroes[3].Hp = hp;
                 rig.Run(1000);
                 Assert.Equal(HostState.Playing, rig.Host.State);
-                Assert.Contains(blue.Received.OfType<CombatEventMessage>(), e => e is { Kind: SimEventKind.AttackCancelled, SourceId: 1, TargetId: EntityIds.None });
+                // It ran to its end, and he is not told how it ended.
+                Assert.Equal(start + JinwooKit.Practice.Basic.PeriodTicks, world.Heroes[0].AttackReadyTick);
+                var told = Assert.Single(blue.Received.OfType<CombatEventMessage>());
+                Assert.Equal((SimEventKind.AttackStarted, 1), (told.Kind, told.SourceId));
                 return blue.Packets.Select(Convert.ToHexString).ToArray();
             }
             Assert.Equal(Play(1_200), Play(0));
         }
 
-        /// <summary>The rules take only so many orders a second from a seat. Someone who uses them all up must not lose the one that ends his chase.</summary>
+        /// <summary>
+        /// Between losing him and finding him again the player's own hero knows whom it is after. The player is not told: he gets a walk to a
+        /// place that he saw himself.
+        /// </summary>
+        [Fact]
+        public void A_chase_that_waits_does_not_say_for_whom()
+        {
+            var world = World(JinwooKit.Practice);
+            var rig = new HostRig(Settings(2), new Simulation(world, MatchMaps.Crossroads.Map));
+            world.Heroes[0].Position = new Vec2(-40_000, 0);
+            world.Heroes[3].Position = new Vec2(-31_000, 0);
+            var blue = rig.Seated(0, acknowledges: true);
+            rig.Seat(3);
+            blue.Order(1, Verb.AttackTarget, target: 4);
+            rig.Run(400);
+            Vec2 lastSeen = world.Heroes[3].Position;
+            Assert.Equal((OrderKind.Attack, 4), (blue.Views[^1].Own!.Order, blue.Views[^1].Own!.OrderTargetId));
+            int before = blue.Views.Count;
+            world.Heroes[3].Position = new Vec2(60_000, 5_000);
+            rig.Run(500);
+            var waiting = blue.Views.Skip(before).ToList();
+            Assert.InRange(waiting.Count, 7, 8);
+            Assert.All(waiting, v => Assert.Equal((OrderKind.Move, 0, (Vec2?)lastSeen), (v.Own!.Order, v.Own.OrderTargetId, v.Own.MoveGoal)));
+            Assert.Equal(4, world.Heroes[0].LostTargetId);
+            // He shows himself again in time.
+            world.Heroes[3].Position = new Vec2(-31_000, 3_000);
+            rig.Run(200);
+            Assert.Equal((OrderKind.Attack, 4), (blue.Views[^1].Own!.Order, blue.Views[^1].Own!.OrderTargetId));
+            Assert.Equal(1, blue.Snapshots.Last().LastSequence);
+        }
+
+        /// <summary>The rules take only so many orders a second from a seat. Someone who uses them all up does not chase any longer for it.</summary>
         [Fact]
         public void A_flood_of_orders_does_not_prolong_a_chase()
         {

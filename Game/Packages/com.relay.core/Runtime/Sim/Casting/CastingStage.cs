@@ -24,12 +24,15 @@ namespace Relay.Sim
                 {
                     Command command = stamped.Command;
                     if (command.Seat != hero.Seat) continue;
-                    hero.BufferedCast = null; // the newest order wins, whatever it is
+                    // A click to walk or attack keeps the cast that waits. Everything else takes its place (ruling R38).
+                    if (command.Verb == Verb.Move || command.Verb == Verb.AttackTarget) continue;
+                    hero.BufferedCast = null;
                     if (AbilitySlots.Of(command.Verb) is AbilitySlot slot)
                         hasCast |= Try(world, tick, hero, new BufferedCast(command.Sequence, slot, new Vec2(command.AimXMm, command.AimYMm)), hasCast);
                 }
 
-                if (hero.BufferedCast is BufferedCast waiting && !hero.Cast.HasValue)
+                // A stun refuses it at once, also in the recovery of a cast that goes on.
+                if (hero.BufferedCast is BufferedCast waiting && (!hero.Cast.HasValue || hero.Has(StatusKind.Stun)))
                 {
                     hero.BufferedCast = null;
                     Try(world, tick, hero, waiting, hasCast);
@@ -37,19 +40,13 @@ namespace Relay.Sim
             }
         }
 
-        public void MoveDashes(WorldState world, TickData tick)
-        {
-            foreach (var hero in world.Heroes)
-            {
-                if (!hero.IsAlive || !(hero.Cast is ActiveCast cast) || cast.DashStopped) continue;
-                if (!(DefOf(hero, cast).Dash is DashDef dash)) continue;
-                Vec2 step = dash.StepOn(world.Tick - cast.StartTick, cast.Aim);
-                if (step == default) continue;
-                Vec2 wanted = hero.Position + step;
-                hero.Position = tick.Terrain.StopOf(hero.Position, wanted, hero.Def.RadiusMm);
-                if (hero.Position != wanted) hero.Cast = cast.WithoutDash(); // even if someone pushes the hero clear again
-            }
-        }
+        public void MoveDashes(WorldState world, TickData tick) => Dashes.Move(world, tick);
+
+        /// <summary>How far this hero's cast would move it on this tick. Zero when it does not.</summary>
+        internal static Vec2 StepOf(WorldState world, HeroState hero) =>
+            hero.IsAlive && hero.Cast is ActiveCast cast && !cast.DashStopped && DefOf(hero, cast).Dash is DashDef dash
+                ? dash.StepOn(world.Tick - cast.StartTick, cast.Aim)
+                : default;
 
         public void ReleaseCasts(WorldState world, TickData tick)
         {
@@ -98,6 +95,7 @@ namespace Relay.Sim
             else if (hero.Has(StatusKind.Stun) && castTick <= ability.LastEffectTick)
             {
                 hero.Cast = null;
+                if (ability.Guard.HasValue) hero.Guard = null; // ruling R66. A guard that came at once is no part of this cast and stays
                 AddEvent(world, tick, SimEventKind.CastCancelled, hero, cast.CastId, cast.Slot);
             }
             else if (hero.Has(StatusKind.Root) && ability.Dash?.MovesOn(castTick) == true) // ruling R21
@@ -172,20 +170,23 @@ namespace Relay.Sim
 
         private static void Strike(WorldState world, TickData tick, HeroState hero, ActiveCast cast, StrikeDef strike)
         {
-            foreach (var target in world.Heroes)
+            // Everyone hostile, lowest id first. Abilities do nothing to structures (SPEC section 05).
+            for (int i = 0; i < world.UnitCount; i++)
             {
-                if (!target.IsAlive || target.Team == hero.Team) continue;
-                Vec2 toTarget = target.Position - hero.Position;
-                if (!Ranges.InRange(hero.Position, target.Position, strike.RangeMm)) continue;
+                UnitInfo target = world.UnitAt(i);
+                if (!target.IsAlive || !target.IsHostileTo(hero.Team) || target.IsStructure) continue;
+                Vec2 toTarget = target.Place - hero.Position;
+                if (!Ranges.InRange(hero.Position, target.Place, strike.RangeMm)) continue;
                 if (!Angles.WithinHalfAngle(cast.Aim, toTarget, strike.HalfAngleDegrees)) continue;
-                tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, target.EntityId, strike.Damage, hero.AttackerBp, toSource: -toTarget));
+                tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, target.Id, strike.Damage, hero.AttackerBp, toSource: -toTarget,
+                    status: strike.Status, attackerRank: hero.Rank, campBp: strike.CampBp));
             }
             AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
         }
 
-        private static AbilityDef DefOf(HeroState hero, ActiveCast cast) => hero.Def.Ability(cast.Slot)!;
+        internal static AbilityDef DefOf(HeroState hero, ActiveCast cast) => hero.Def.Ability(cast.Slot)!;
 
-        private static void AddEvent(WorldState world, TickData tick, SimEventKind kind, HeroState hero, int castId, AbilitySlot slot) =>
+        internal static void AddEvent(WorldState world, TickData tick, SimEventKind kind, HeroState hero, int castId, AbilitySlot slot) =>
             tick.AddEvent(world, kind, castId, hero.EntityId, EntityIds.None, (int)slot);
     }
 }

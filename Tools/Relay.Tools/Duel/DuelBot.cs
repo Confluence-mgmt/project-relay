@@ -118,7 +118,6 @@ namespace Relay.Tools
             var me = Me(view);
             if (me.Hp == 0) return;
             if (_asked != null && _now - _askedAt > AnswerTicks) _asked = null;
-            // Also because any newer order would throw away a button that the server has kept for a moment.
             if (_asked != null) return;
 
             int start = _now + _lag;

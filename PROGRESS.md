@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-22T17:19Z | run-20261222T1508-chat | building T-048 T-057; reviewing T-029 T-045 T-046 T-055 T-050
+Heartbeat: 2026-12-22T22:58Z | run-20261222T1508-chat | Michael's decisions R88 to R91, T-065 T-067 back for fixes, T-077 started
 
 # Progress
 
@@ -8,8 +8,11 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-057 (free characters), T-058 (character factory, R49). In review: T-048, T-046 with T-055 (one pull request, #46), then T-050
-- Next up: T-030 and T-049 after T-029. T-051 to T-054 and T-056 side by side after T-050
+- Look A chosen (R40), only the map is bought (R48). In flight: T-066 (bots play a whole match), T-075 (Jinwoo, accepted, wrapping up), T-077 (what ping we build for). In review: T-049 (waits for one Unity run), T-058, T-059, T-062 (waits for Michael's yes), T-065, T-067, T-072, T-060, T-061, T-063, T-064
+- T-049 is approved. Its newest commit f4ac5227 still needs `relay-check.cmd` and the hand tests on Michael's PC, when he is not using it
+- Approved, wait for the T-060 fix, then merge in this order: T-060, T-063, T-065, T-064
+- Next up: T-068 after T-064 and T-065. T-016 closes Phase 1 when T-049 is merged
+- Michael's design direction is in `docs/VISION.md`. Pace is answered: `docs/design/PACE.md`, tickets T-067 to T-071
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
 
@@ -31,6 +34,17 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-051 | The lanes come alive | 22 Dec |
+| T-030 | Your own hero answers at once | 22 Dec |
+| T-056 | No attack orders on what you cannot see | 22 Dec |
+| T-053 | Gold, ranks, death and return | 22 Dec |
+| T-054 | A match that ends | 22 Dec |
+| T-052 | The jungle comes alive | 22 Dec |
+| T-048 | The animation workshop, proven on Jinwoo's Q | 22 Dec |
+| T-057 | Good characters for free: the starting bodies | 22 Dec |
+| T-050 | Minions, towers and camps exist in a match | 22 Dec |
+| T-055 | A click never eats a skill, punches from brush show you | 22 Dec |
+| T-046 | Jinwoo walks while he punches | 22 Dec |
 | T-045 | The map is ready for falling gates and minions | 22 Dec |
 | T-029 | Each player gets only what he may see | 22 Dec |
 | T-047 | The best art we can borrow, Look A chosen | 22 Dec |
@@ -57,6 +71,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 44 | 1 | 10 | 0 |
+| 55 | 2 | 20 | 1 |
 
-The check failure was the orchestrator pushing a ticket note to main without a passing check. Fixed within ten minutes.
+Both check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.

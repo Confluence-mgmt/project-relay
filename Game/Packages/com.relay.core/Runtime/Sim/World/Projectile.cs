@@ -9,7 +9,7 @@ namespace Relay.Sim
     /// </summary>
     public sealed class Projectile
     {
-        internal Projectile(int id, int ownerId, int castId, Team targetTeam, ShotDef shot, Vec2 origin, Direction direction, int startTick, int attackerBp)
+        internal Projectile(int id, int ownerId, int castId, Team? targetTeam, ShotDef shot, Vec2 origin, Direction direction, int startTick, int attackerBp, int attackerRank, bool canBeBlocked)
         {
             Id = id;
             OwnerId = ownerId;
@@ -20,6 +20,8 @@ namespace Relay.Sim
             Direction = direction;
             StartTick = startTick;
             AttackerBp = attackerBp;
+            AttackerRank = attackerRank;
+            CanBeBlocked = canBeBlocked;
         }
 
         /// <summary>Counts up through the match from 1. Not an entity id: a shot cannot be hit.</summary>
@@ -30,8 +32,11 @@ namespace Relay.Sim
 
         public int CastId { get; }
 
-        /// <summary>It may hit living heroes of this team, and passes through everyone else.</summary>
-        public Team TargetTeam { get; }
+        /// <summary>
+        /// It may hit living heroes of this team, or of both when it is null, as from a camp. It passes through everyone else, also through
+        /// minions and camps. Dragon Kick is meant for heroes only (SPEC section 38), and no hero has another kind yet.
+        /// </summary>
+        public Team? TargetTeam { get; }
 
         /// <summary>Its width, speed, range, damage, and whether it ends at the first hit.</summary>
         public ShotDef Shot { get; }
@@ -46,6 +51,11 @@ namespace Relay.Sim
 
         /// <summary>What the owner's buffs added when it was fired, for <see cref="PendingHit.AttackerBp"/>.</summary>
         public int AttackerBp { get; }
+
+        /// <summary>The owner's rank when it was fired, for <see cref="PendingHit.AttackerRank"/>.</summary>
+        public int AttackerRank { get; }
+
+        public bool CanBeBlocked { get; }
 
         /// <summary>The heroes it has hit, in that order. Only a piercing shot lives long enough to need it.</summary>
         public int[] HitIds { get; private set; } = Array.Empty<int>();
@@ -80,7 +90,8 @@ namespace Relay.Sim
             hasher.Add(Id);
             hasher.Add(OwnerId);
             hasher.Add(CastId);
-            hasher.Add((int)TargetTeam);
+            hasher.Add(TargetTeam.HasValue);
+            if (TargetTeam.HasValue) hasher.Add((int)TargetTeam.Value);
             Shot.WriteTo(hasher);
             hasher.Add(Origin.X);
             hasher.Add(Origin.Y);
@@ -88,6 +99,8 @@ namespace Relay.Sim
             hasher.Add(Direction.Y);
             hasher.Add(StartTick);
             hasher.Add(AttackerBp);
+            hasher.Add(AttackerRank);
+            hasher.Add(CanBeBlocked);
             hasher.AddLength(HitIds.Length);
             foreach (int id in HitIds) hasher.Add(id);
         }

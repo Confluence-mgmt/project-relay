@@ -171,18 +171,19 @@ namespace Relay.Sim.Tests.Replay
         }
 
         /// <summary>
-        /// A crash of the real rules, nothing planted: an attack that takes so long that working out its end overflows.
+        /// A crash of the real rules, nothing planted: a cooldown so long that working out its end overflows.
         /// On ticks 0 and 1 it still fits.
         /// </summary>
         /// <param name="outside">Changes the match behind the back of the rules.</param>
         private static ReplayRecorder RealCrash(int crashTick, Action<WorldState>? outside = null)
         {
-            var heroes = Enumerable.Repeat(new HeroDef(4_000, 5_500, 500, new BasicAttackDef(100, 200_000, int.MaxValue, int.MaxValue - 1, 0)), 6).ToArray();
+            var heroes = Enumerable.Repeat(new HeroDef(4_000, 5_500, 500, new BasicAttackDef(100, 2_000, 30, 6, 0),
+                q: new AbilityDef(int.MaxValue - 1, 10, strikes: new StrikeDef(5, 1, 0, 100, 2_000, 60))), 6).ToArray();
             var recorder = new ReplayRecorder(Match((w, _) => outside?.Invoke(w), new WorldState(1, heroes)), TestReplays.Rules);
             for (int tick = 0; tick < crashTick; tick++) recorder.Step(TestReplays.Nothing);
             Assert.Throws<OverflowException>(() => recorder.Step(new[]
             {
-                new StampedCommand(crashTick, new Command(0, 1, 0, Verb.AttackTarget, 4, 0, 0)),
+                new StampedCommand(crashTick, new Command(0, 1, 0, Verb.CastQ, EntityIds.None, 1_000, 0)),
             }));
             return recorder;
         }

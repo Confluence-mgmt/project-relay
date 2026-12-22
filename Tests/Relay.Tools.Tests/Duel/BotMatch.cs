@@ -15,15 +15,17 @@ namespace Relay.Tools.Tests
 
         public BotMatch(MatchSettings settings, ulong seed, LinkConditions link, params int[] seats) : this(settings, seed, link, seats, null) { }
 
-        public BotMatch(MatchSettings settings, ulong seed, LinkConditions link, int[] seats, Func<int, bool>? mashes = null, Simulation? simulation = null)
+        public BotMatch(MatchSettings settings, ulong seed, LinkConditions link, int[] seats, Func<int, bool>? mashes = null, Simulation? simulation = null, bool predicts = false)
         {
             _limitMs = 60_000 + 35L * Math.Min(settings.TickLimit, LongestTicks);
             Host = new MatchHost(settings, Log.Add, simulation);
+            // It also moves the packets of a player to other moments, and then the same seed plays another duel.
+            var rules = predicts ? new OwnHeroRules(settings.Heroes, settings.Map?.Map) : null;
             for (int i = 0; i < seats.Length; i++)
             {
                 var (near, far) = MemoryChannel.CreatePair(link, seed * 100 + (ulong)seats[i]);
                 Host.Add(far);
-                Bots.Add(new Bot(new MatchClient(near, settings.MatchId, seats[i]), seed, mashes?.Invoke(i) == true));
+                Bots.Add(new Bot(new MatchClient(near, settings.MatchId, seats[i], rules), seed, mashes?.Invoke(i) == true));
             }
         }
 

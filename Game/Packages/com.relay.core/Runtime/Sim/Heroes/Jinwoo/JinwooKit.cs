@@ -12,13 +12,18 @@ namespace Relay.Sim
         /// <summary>For tests and practice: the same hero with Dragon Kick from the start.</summary>
         public static readonly HeroDef Practice = WithUltimateFrom(0);
 
+        // Measured on the first route (JinwooTests.First_route_times). From 3,300 to 3,900 all its times are the same.
+        private const int CampBp = 3_600;
+
         private static HeroDef WithUltimateFrom(int unlockTick) => new HeroDef(maxHp: 1_200, speedMmPerSec: 5_500, radiusMm: 500,
             new BasicAttackDef(damage: 100, rangeMm: 2_000, periodTicks: 30, windupTicks: 6, projectileSpeedMmPerSec: 0),
 
-            // Hundred Fists: hits on 5, 14, 23, 32 and a cross on 48.
+            // Hundred Fists: hits on 5, 14, 23, 32 and a cross on 48. He walks freely meanwhile (ruling R33). Camps take little of it, or he
+            // clears them faster than SPEC section 09 allows. It then does there about what his basics would do in the same time (ruling R59).
             q: new AbilityDef(cooldownTicks: 210, controlTick: 57,
-                strikes: new StrikeDef(firstTick: 5, count: 4, everyTicks: 9, damage: 55, rangeMm: 2_800, halfAngleDegrees: 40),
-                finisher: new StrikeDef(firstTick: 48, count: 1, everyTicks: 0, damage: 200, rangeMm: 3_200, halfAngleDegrees: 40)),
+                strikes: new StrikeDef(firstTick: 5, count: 4, everyTicks: 9, damage: 55, rangeMm: 2_800, halfAngleDegrees: 40, campBp: CampBp),
+                finisher: new StrikeDef(firstTick: 48, count: 1, everyTicks: 0, damage: 200, rangeMm: 3_200, halfAngleDegrees: 40, campBp: CampBp),
+                walkingBp: 10_000),
 
             // Perfect Counter: +10% for each 75 blocked, up to +40%, for 7 seconds.
             w: new AbilityDef(cooldownTicks: 300, controlTick: 0,

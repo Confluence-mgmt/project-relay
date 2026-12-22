@@ -25,7 +25,7 @@ namespace Relay.Sim
             if (ticks <= 0) throw new ArgumentOutOfRangeException(nameof(ticks));
             if (!hero.IsAlive) return;
 
-            int room = (int)((long)hero.Def.MaxHp * MaxShieldBp / DamageFormula.FullBp);
+            int room = (int)((long)hero.MaxHp * MaxShieldBp / DamageFormula.FullBp);
             foreach (var shield in hero.Shields) room -= shield.Amount;
             int gained = Math.Min(amount, room);
             if (gained <= 0) return;
@@ -43,7 +43,8 @@ namespace Relay.Sim
 
         /// <summary>
         /// How fast the hero walks now, in the unit of <see cref="HeroDef.SpeedMmPerSec"/>: slowed by its strongest slow only,
-        /// never below half, and 0 while <see cref="HeroState.CanWalk"/> is false.
+        /// never below half, and 0 while <see cref="HeroState.CanWalk"/> is false. A cast that allows less than what is left then is a
+        /// cap: the slow does not come on top (SPEC section 38).
         /// </summary>
         public static int WalkingSpeed(HeroState hero)
         {
@@ -55,7 +56,8 @@ namespace Relay.Sim
 
             // What is taken away is rounded down, so half of an odd speed is not a little less than half.
             int speed = hero.Def.SpeedMmPerSec;
-            return speed - (int)((long)speed * slowBp / DamageFormula.FullBp);
+            speed -= (int)((long)speed * slowBp / DamageFormula.FullBp);
+            return Math.Min(speed, (int)((long)hero.Def.SpeedMmPerSec * hero.CastWalkingBp / DamageFormula.FullBp));
         }
 
         /// <summary>Takes damage out of the shields, first to end first. Returns how much they took.</summary>

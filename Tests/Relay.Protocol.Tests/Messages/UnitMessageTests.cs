@@ -65,7 +65,7 @@ namespace Relay.Protocol.Tests.Messages
         {
             var sent = Snapshot(600, Match(Units()));
             Assert.Equal(Dump(sent), Dump(Read<SnapshotMessage>(Encode(sent))));
-            Assert.Equal((360, 850, 3_000), (sent.Match!.Find(101)!.Value.MaxHp, sent.Match.Find(119)!.Value.MaxHp, sent.Match.Find(15)!.Value.MaxHp));
+            Assert.Equal((360, 850, 2_400), (sent.Match!.Find(101)!.Value.MaxHp, sent.Match.Find(119)!.Value.MaxHp, sent.Match.Find(15)!.Value.MaxHp));
             Assert.Null(sent.Match.Find(103));
             Assert.True(sent.Shows(3) && sent.Shows(119) && !sent.Shows(120));
 
@@ -142,7 +142,7 @@ namespace Relay.Protocol.Tests.Messages
             }
             var sent = new SnapshotMessage(600, 0, world.Heroes.Select(h => HeroSnapshot.From(h, 0, 0, isImmune: h.Rank == 2)).ToArray(), OwnSnapshot.From(world.Heroes[0], 0, 0));
             var heroes = Read<SnapshotMessage>(Encode(sent)).Heroes;
-            Assert.Equal(Enumerable.Range(1, 6).Select(rank => (rank, 1_200 + 25 * rank, 1_200 + 25 * rank, rank == 2)), heroes.Select(h => (h.Rank, h.Hp, h.MaxHp, h.IsImmune)));
+            Assert.Equal(Enumerable.Range(1, 6).Select(rank => (rank, 1_200 + 40 * rank, 1_200 + 40 * rank, rank == 2)), heroes.Select(h => (h.Rank, h.Hp, h.MaxHp, h.IsImmune)));
         }
 
         private const int Nothing = 4 + 12 + 1 + 1 + 1 + 1 + 3; // header, ticks, no hero, nobody gone, nothing own, a flag, twenty bits

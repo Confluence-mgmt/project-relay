@@ -9,6 +9,10 @@ namespace Relay.Sim
         /// and JinwooTests change at the same moments.
         /// If it is forgotten, old replays are reported as different instead of incompatible.
         /// </summary>
+<<<<<<< HEAD
         public const string Current = "relay-1.13";
+=======
+        public const string Current = "relay-1.14";
+>>>>>>> origin/claude/T-059-full-match-network
     }
 }

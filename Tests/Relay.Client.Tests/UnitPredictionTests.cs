@@ -213,6 +213,8 @@ namespace Relay.Client.Tests
         [InlineData("dies on the way there")]
         [InlineData("leaves sight in the windup")]
         [InlineData("leaves sight on the way there")]
+        [InlineData("camp dies in the windup")]
+        [InlineData("camp leaves sight in the windup")]
         [InlineData("camp goes home")]
         [InlineData("gate falls")]
         public void Target_gone(string how)
@@ -224,7 +226,7 @@ namespace Relay.Client.Tests
                 var match = how switch
                 {
                     "gate falls" => Ready(new UnitMatch(roundTripMs, w => w.Heroes[0].Position = RedGate - new Vec2(3_900, 0), script)),
-                    "camp goes home" => Ready(new UnitMatch(roundTripMs, w => w.Heroes[0].Position = Fang - new Vec2(1_900, 0), script), 11_000),
+                    _ when how.StartsWith("camp") => Ready(new UnitMatch(roundTripMs, w => w.Heroes[0].Position = Fang - new Vec2(1_900, 0), script), 11_000),
                     _ => NextToMinion(isWalking ? 8_000 : 1_900, roundTripMs, script),
                 };
                 Vec2 from = match.Me.Position;
@@ -239,16 +241,17 @@ namespace Relay.Client.Tests
                 int id = match.Me.OrderTargetId;
 
                 Vec2 seenAt = match.World.TryFind(id, out var unit) ? unit.Place : default;
-                if (how.StartsWith("leaves sight")) match.World.Minions[^1].Place = new Vec2(30_000, 0);
+                if (how == "camp leaves sight in the windup") match.World.Camps[0].Place = new Vec2(30_000, 0);
+                else if (how.StartsWith("leaves sight")) match.World.Minions[^1].Place = new Vec2(30_000, 0);
                 else if (how == "camp goes home") match.World.Camps[0].Place += new Vec2(CampNumbers.LeashMm + 100, 0);
                 else script.Hit(id, 1_000_000);
 
-                bool isLost = how.StartsWith("leaves sight");
+                bool isLost = how.Contains("leaves sight");
                 Assert.True(match.RunUntil(() => match.Me.Order == (isLost ? OrderKind.Move : OrderKind.None) && (isLost || match.Me.Windup == null), 100), match.About);
-                Assert.Equal(how == "leaves sight in the windup", match.Me.Windup.HasValue); // ruling R64
+                Assert.Equal(how.EndsWith("leaves sight in the windup"), match.Me.Windup.HasValue); // ruling R64
                 int last = match.World.Tick;
                 Assert.True(match.RunUntil(() => match.Newest.Tick > last, 400));
-                if (how == "leaves sight in the windup")
+                if (how.EndsWith("leaves sight in the windup"))
                 {
                     // The blow goes on, on the same tick as before, and his name is not told any more. Then the walk begins at once.
                     Assert.True(roundTripMs > 30 || match.Own.Windup.HasValue); // from farther away it is over by now
@@ -261,7 +264,11 @@ namespace Relay.Client.Tests
                     match.Run(100);
                     Assert.True(match.Own.Position.X > from.X + 100, $"{match.Own.Position}");
                 }
-                else Assert.Null(match.Own.Windup);
+                else
+                {
+                    Assert.Null(match.Own.Windup);
+                    match.Client.Attack(target.Id); // who has just died is still shown for a moment, and cannot be hit any more
+                }
                 match.Run(300, () => Assert.True(match.Own.Windup == null));
                 match.Run(3_000);
                 Assert.Equal(match.Me.Position, match.Own.Position);
@@ -280,10 +287,12 @@ namespace Relay.Client.Tests
         }
 
         /// <summary>Ruling R63. In the small world it is a new one then, but its number outside stays the same.</summary>
-        [Fact]
-        public void Seen_again_it_is_attacked_again()
+        [Theory]
+        [InlineData(30)]
+        [InlineData(80)]
+        public void Seen_again_it_is_attacked_again(int roundTripMs)
         {
-            var match = NextToMinion(8_000, 80, new UnitScript());
+            var match = NextToMinion(8_000, roundTripMs, new UnitScript());
             var target = match.Shown(match.Me.Position + new Vec2(8_000, 0));
             Assert.True(match.Client.Attack(target.Id));
             match.Run(300);
@@ -295,7 +304,13 @@ namespace Relay.Client.Tests
             Assert.Null(match.Me.Windup); // it knew that before the server did it
             Assert.Equal(target.Id, match.Own.Windup!.Value.TargetId);
             Assert.NotEqual(target.Id, match.Small.Minions[^1].Id);
-            match.Run(1_000);
+            // It winds up once, on one tick, however many snapshots tell of it.
+            int start = match.Own.Windup.Value.StartTick;
+            match.Run(800, () =>
+            {
+                if (match.Own.Windup is OwnWindup now) Assert.True(now.StartTick == start && match.Own.Tick < start + 8, $"{start}, {now.StartTick}, {match.Own.Tick}");
+            });
+            match.Run(200);
             Assert.True(match.Newest.Match!.Find(target.Id)!.Value.Hp < target.Hp);
             Assert.Equal((0, 0), (match.Own.Snaps, match.Own.Faults));
         }

@@ -104,7 +104,7 @@ namespace Relay.Sim.Tests.World
             for (int i = 0; i < world.Camps.Length; i++)
             {
                 ref Camp camp = ref world.Camps[i];
-                camp.State = camp.State.Act(world.Tick, camp.Place, _workHeroes, false, false).Next;
+                camp.State = camp.State.Act(world.Tick, camp.Place, _workHeroes, default, default).Next;
             }
             foreach (var (when, action) in _script)
                 if (when == world.Tick) action(tick);

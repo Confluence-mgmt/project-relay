@@ -57,7 +57,7 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R50 | 32 | Minions walk on their own road and in both bases, nowhere else. A push cannot move them out either | Default |
 | R51 | 32 | Hurting a hero calls his minions and gates for help even if that hit kills him. Those that died on that tick do not help | Default |
 | R52 | 32 | The two sides around a gate alternate minion by minion, and the next wave starts on the other side | Default |
-| R53 | 08, 10 | After a return, immunity ends on the tick after he starts an attack or leaves the fountain. A guard, or a dash that stays inside, is no attack | Default |
+| R53 | 08, 10 | After a return, immunity ends after 2 s, or on the tick after he starts an attack or his middle is 3 m or more outside the fountain disc, whoever moved him. A guard or a dash is no attack | Default |
 | R54 | 08 | Who hurt a hero is forgotten when he dies, so an old fight never pays twice | Default |
 | R55 | 08, 10 | What is earned on the tick that ends the match still counts. After it nothing is paid | Default |
 | R56 | 08 | A fountain is no killer. The kill goes to the last enemy hero who hurt him within 8 s, otherwise to nobody (follows R23) | Default |

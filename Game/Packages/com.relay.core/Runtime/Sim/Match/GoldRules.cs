@@ -36,5 +36,8 @@ namespace Relay.Sim
                 default: throw new ArgumentOutOfRangeException(nameof(killed));
             }
         }
+
+        /// <summary>What each of two heroes gets when both teams killed it at the same moment (ruling R41).</summary>
+        public static int SharedLastHit(UnitKind killed) => LastHit(killed) / 2;
     }
 }

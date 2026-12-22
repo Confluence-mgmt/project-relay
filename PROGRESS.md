@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-22T18:08Z | run-20261222T1508-chat | building T-030 T-048 T-049 T-051 T-053 T-058; reviewing T-057
+Heartbeat: 2026-12-22T18:51Z | run-20261222T1508-chat | building T-049 T-052 T-053 T-054 T-058; reviewing T-030 T-048 T-051
 
 # Progress
 
@@ -8,8 +8,8 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-030 (own hero answers at once), T-048 (review fixes), T-049 (the game window keeps up), T-051 (lanes), T-053 (gold, ranks, death), T-058 (character factory, R49). In review: T-057
-- Next up: T-052, T-054 and T-056 as builders come free, then T-016 closes Phase 1
+- Look A chosen (R40), only the map is bought (R48). In flight: T-049 (the game window keeps up), T-052 (camps), T-053 (gold, ranks, death), T-054 (match end), T-058 (character factory, R49). In review: T-030, T-048, T-051
+- Next up: T-056 as builders come free, then T-016 closes Phase 1
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
 
@@ -31,6 +31,7 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-057 | Good characters for free: the starting bodies | 22 Dec |
 | T-050 | Minions, towers and camps exist in a match | 22 Dec |
 | T-055 | A click never eats a skill, punches from brush show you | 22 Dec |
 | T-046 | Jinwoo walks while he punches | 22 Dec |
@@ -60,6 +61,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 47 | 1 | 13 | 0 |
+| 48 | 1 | 14 | 0 |
 
 The check failure was the orchestrator pushing a ticket note to main without a passing check. Fixed within ten minutes.

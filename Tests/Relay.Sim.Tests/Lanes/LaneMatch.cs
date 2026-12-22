@@ -43,6 +43,15 @@ namespace Relay.Sim.Tests.Lanes
 
         public Vec2 PlaceOf(int id) => World.TryFind(id, out var unit) ? unit.Place : throw new InvalidOperationException($"{id} is gone.");
 
+        /// <summary>The Damage events of units carry the cast id of the attack that caused them, and so do cancelled and missed ones.</summary>
+        public void AssertCastIds()
+        {
+            var started = Events.Where(e => e.Kind == SimEventKind.AttackStarted).ToDictionary(e => e.CastId, e => (e.SourceId, e.TargetId));
+            Assert.DoesNotContain(0, started.Keys);
+            foreach (var e in Events.Where(e => !EntityIds.IsHero(e.SourceId) && e.Kind is SimEventKind.Damage or SimEventKind.AttackCancelled or SimEventKind.Miss))
+                Assert.Equal((e.SourceId, e.TargetId), started[e.CastId]);
+        }
+
         public LaneMatch Send(int seat, Verb verb, int target = EntityIds.None, int x = 0, int y = 0)
         {
             _next.Add(new StampedCommand(World.Tick, new Command(seat, ++_sequence, 0, verb, target, x, y)));

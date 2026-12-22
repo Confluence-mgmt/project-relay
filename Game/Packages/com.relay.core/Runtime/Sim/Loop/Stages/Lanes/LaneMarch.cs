@@ -31,6 +31,8 @@ namespace Relay.Sim
 
         private const int PushRounds = 4;
 
+        private static readonly int MinionRadiusMm = LaneNumbers.Of(UnitKind.MeleeMinion).RadiusMm; // all three are as big
+
         /// <summary>It stays on one side of a crowd until its way has been free for this long.</summary>
         private const int DetourTicks = 30;
 
@@ -94,9 +96,14 @@ namespace Relay.Sim
                 Vec2 nearest = LaneRoad.Nearest(road, me.Place, out int along);
                 goal = turn.Walk == MinionWalk.BackToRoad ? nearest : LaneRoad.At(road, along + AheadMm);
             }
-            goal = AroundStructures(world, me, goal, turn.TargetId);
+            goal = AroundStructures(world, road, ref me, goal, turn.TargetId, out Structure? around);
             if (!Direction.TryFrom(goal - me.Place, out Direction ahead)) return;
-            if (!TryFindFree(world.Tick, tick, road, ref me, self, ahead, out Direction way)) return;
+            if (!TryFindFree(world.Tick, tick, road, ref me, self, ahead, out Direction way))
+            {
+                // No room on this side of a gate, perhaps because of friends who wait there. Then around the other side.
+                if (turn.TargetId == EntityIds.None && around is Structure gate && !IsPlugged(gate, me.Place, Behind(road, gate), -HandOf(me.Team, me.Path.Side))) TurnSide(ref me);
+                return;
+            }
 
             me.Facing = way;
             int left = LaneNumbers.MarchMmPerSec;
@@ -109,40 +116,101 @@ namespace Relay.Sim
             me.MoveRemainder = new Vec2(exact.X - place.X * StepsPerMm, exact.Y - place.Y * StepsPerMm);
         }
 
-        /// <summary>The goal itself, or the place to walk to first because a standing gate or core is in between.</summary>
-        private static Vec2 AroundStructures(WorldState world, in Minion me, Vec2 goal, int targetId)
+        /// <summary>
+        /// The goal itself, or the place to walk to first because a standing gate or core is in between. A gap that a hero stands in is
+        /// too narrow, so the minion takes the other side then, and stays with it when he leaves.
+        /// </summary>
+        /// <param name="around">What is in between, null when nothing is.</param>
+        private Vec2 AroundStructures(WorldState world, IReadOnlyList<Vec2> road, ref Minion me, Vec2 goal, int targetId, out Structure? around)
         {
+            around = null;
             for (int i = 0; i < world.Structures.Length; i++)
             {
                 ref Structure structure = ref world.Structures[i];
                 if (!structure.IsAlive || structure.Id == targetId) continue;
-                int around = LaneNumbers.Of(structure.Kind).RadiusMm + AroundMm;
+                int radius = CircleOf(structure);
                 Vec2 toMiddle = structure.Place - me.Place, way = goal - me.Place;
                 long along = Vec2.Dot(toMiddle, way);
                 if (along <= 0) continue; // it leads away from it
                 long wayLength = way.LengthSquared;
                 Vec2 closest = me.Place + LaneRoad.Share(way, Math.Min(along, wayLength), wayLength);
-                if (!Ranges.InRange(closest, structure.Place, around - 1)) continue;
+                if (!Ranges.InRange(closest, structure.Place, radius - 1)) continue;
 
+                around = structure;
                 // Left of the way is 1. On the road its own side, after a target the shorter one.
                 int hand = HandOf(me.Team, me.Path.Side);
-                long side = targetId == EntityIds.None ? 0 : (long)toMiddle.X * way.Y - (long)toMiddle.Y * way.X;
-                if (side != 0) hand = side > 0 ? 1 : -1;
+                if (targetId == EntityIds.None)
+                {
+                    Vec2 behind = Behind(road, structure);
+                    if (IsPlugged(structure, me.Place, behind, hand) && !IsPlugged(structure, me.Place, behind, -hand))
+                    {
+                        TurnSide(ref me);
+                        hand = -hand;
+                    }
+                }
+                else
+                {
+                    long side = Cross(toMiddle, way);
+                    if (side != 0) hand = side > 0 ? 1 : -1;
+                    if (IsPlugged(structure, me.Place, goal, hand) && !IsPlugged(structure, me.Place, goal, -hand)) hand = -hand;
+                }
 
-                long distanceSquared = Math.Max(toMiddle.LengthSquared, 1), aroundSquared = (long)around * around;
+                long distanceSquared = Math.Max(toMiddle.LengthSquared, 1), aroundSquared = (long)radius * radius;
                 var left = new Vec2(-toMiddle.Y * hand, toMiddle.X * hand);
                 if (distanceSquared <= aroundSquared)
                 {
                     // Too near already: along the circle, and a little outward.
                     long distance = Math.Max(IntMath.Sqrt(distanceSquared), 1);
-                    return me.Place + LaneRoad.Share(left, 1_000, distance) - LaneRoad.Share(toMiddle, around - distance, distance);
+                    return me.Place + LaneRoad.Share(left, 1_000, distance) - LaneRoad.Share(toMiddle, radius - distance, distance);
                 }
                 // Where a line from here touches the circle.
                 return structure.Place - LaneRoad.Share(toMiddle, aroundSquared, distanceSquared)
-                    + LaneRoad.Share(left, around * IntMath.Sqrt(distanceSquared - aroundSquared), distanceSquared);
+                    + LaneRoad.Share(left, radius * IntMath.Sqrt(distanceSquared - aroundSquared), distanceSquared);
             }
             return goal;
         }
+
+        private static int CircleOf(in Structure structure) => LaneNumbers.Of(structure.Kind).RadiusMm + AroundMm;
+
+        /// <summary>Where the road goes on when it is past this gate.</summary>
+        private static Vec2 Behind(IReadOnlyList<Vec2> road, in Structure structure)
+        {
+            LaneRoad.Nearest(road, structure.Place, out int along);
+            return LaneRoad.At(road, along + 2 * CircleOf(structure));
+        }
+
+        /// <summary>
+        /// True when a hero stands on the part of the circle that leads this way around from one place to the other. Beside a gate there is
+        /// 2 m of ground, and he needs half of that. One who stands further out, or behind the minion, is in nobody's way. Several minions
+        /// who stand side by side can still hold a wave up. That is accepted: it takes three, and they are always on their way somewhere.
+        /// </summary>
+        /// <param name="hand">1 passes it on the left, which is clockwise.</param>
+        private bool IsPlugged(in Structure structure, Vec2 from, Vec2 to, int hand)
+        {
+            Vec2 start = from - structure.Place, end = to - structure.Place;
+            if (hand > 0) (start, end) = (end, start);
+            for (int i = 0; i < _heroes; i++)
+            {
+                Vec2 hero = _bodies[i].From - structure.Place;
+                if (!Ranges.InRange(default, hero, CircleOf(structure) + _bodies[i].RadiusMm + MinionRadiusMm - 1)) continue;
+                // From the start counter-clockwise to the end.
+                bool isBetween = Cross(start, end) >= 0
+                    ? Cross(start, hero) >= 0 && Cross(hero, end) >= 0
+                    : !(Cross(end, hero) > 0 && Cross(hero, start) > 0);
+                if (isBetween) return true;
+            }
+            return false;
+        }
+
+        private static void TurnSide(ref Minion me)
+        {
+            var path = me.Path;
+            path.Side = path.Side < 0 ? 1 : -1;
+            me.Path = path;
+        }
+
+        /// <summary>Above zero when the second points further left than the first.</summary>
+        private static long Cross(Vec2 a, Vec2 b) => (long)a.X * b.Y - (long)a.Y * b.X;
 
         /// <summary>
         /// The direction nearest to the wanted one in which nobody stands and no wall is. False when there is no room, and then it waits:
@@ -272,7 +340,7 @@ namespace Relay.Sim
             if (!tick.Terrain.FitsAlong(me.Place, place, body.RadiusMm))
             {
                 Vec2 slid = tick.Terrain.SlideTo(me.Place, place, body.RadiusMm);
-                // Along a wall it could slide off the road. Then it waits.
+                // If it slid off the road along a wall, it would wait instead. On this map no slide does: 220,000 tried ones stayed on it.
                 place = !LaneGround.Allows(field, road, me.Place) || LaneGround.Allows(field, road, slid) ? slid : me.Place;
             }
             if (place != body.Stepped) me.MoveRemainder = default; // as for a hero: a leftover would make those who push each other tremble

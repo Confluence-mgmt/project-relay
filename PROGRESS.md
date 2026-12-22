@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-22T09:31Z | run-20261222T0634-chat | building T-032 T-034 T-035; reviewing T-024 T-025 T-026 T-031
+Heartbeat: 2026-12-22T09:43Z | run-20261222T0634-chat | building T-026 (review fixes) T-034 T-035; reviewing T-024 T-025 T-031 T-032
 
 # Progress
 

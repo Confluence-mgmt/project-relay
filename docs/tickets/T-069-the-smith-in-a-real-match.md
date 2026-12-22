@@ -12,7 +12,7 @@
 
 **Stays out of:** The Forged Guard (T-070), protocol, server, Unity
 
-**Blocked by:** T-059, T-066, T-068, T-076
+**Blocked by:** T-066, T-068, T-076, T-079
 
 **Good to know:** `docs/UNITS.md` has his id and his places in the tick order. The notes from T-038 in `docs/ROADMAP.md` say what whoever connects him must do.
 

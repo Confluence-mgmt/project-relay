@@ -30,7 +30,7 @@ namespace Relay.Server.Tests
                     Say(MatchEventKind.CampGotHome, EastShell);
                     Say(MatchEventKind.Healed, 1, WestFang, 144);
                     Say(MatchEventKind.Healed, 1, BlueCore, 120);
-                    Say(MatchEventKind.Healed, 5, WestFang, 144); // blue sees him, but red does not see the camp
+                    Say(MatchEventKind.Healed, 5, EastShell, 145); // blue sees him, but not the camp
                     Say(MatchEventKind.GoldEarned, 1, WestFang, 80);
                     Say(MatchEventKind.GoldEarned, 1, 0, 1);
                     Say(MatchEventKind.GoldEarned, 2, 6, 120);
@@ -75,7 +75,7 @@ namespace Relay.Server.Tests
             var red = new (MatchEventKind, int, int, int, Vec2?, Team?)[]
             {
                 (MatchEventKind.CampWoke, EastShell, 4, 0, null, null), (MatchEventKind.SlamStarted, EastShell, 0, 400, circle, null), (MatchEventKind.SlamLanded, EastShell, 0, 0, circle, null),
-                (MatchEventKind.CampGotHome, EastShell, 0, 0, null, null), (MatchEventKind.RankReached, 4, 0, 1, null, null), fell, (MatchEventKind.Spawned, 6, 0, 0, fountain, Team.Red),
+                (MatchEventKind.CampGotHome, EastShell, 0, 0, null, null), (MatchEventKind.Healed, 5, EastShell, 145, null, null), (MatchEventKind.RankReached, 4, 0, 1, null, null), fell, (MatchEventKind.Spawned, 6, 0, 0, fountain, Team.Red),
             };
             var expected = new[]
             {

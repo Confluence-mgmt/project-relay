@@ -24,7 +24,6 @@ namespace Relay.Server
         private readonly UnitAttacks _attacks;
         private readonly HashSet<int> _seen = new HashSet<int>(); // the real ids
         private readonly List<Viewer> _fallenViewers = new List<Viewer>();
-        private readonly Vec2?[] _lastSeen = new Vec2?[WorldState.SeatCount];
         private readonly UnitNames _names = new UnitNames();
         private readonly List<(UnitSnapshot Unit, int GoneTick)> _corpses = new List<(UnitSnapshot, int)>();
         private List<UnitSnapshot> _units = new List<UnitSnapshot>(); // all it sees, in the order of their names
@@ -71,9 +70,7 @@ namespace Relay.Server
             for (int i = 0; i < world.UnitCount; i++)
             {
                 var unit = world.UnitAt(i);
-                if (!Sees(world, unit)) continue;
-                _seen.Add(unit.Id);
-                if (unit.IsHero) _lastSeen[unit.Id - EntityIds.FirstHero] = unit.Place;
+                if (Sees(world, unit)) _seen.Add(unit.Id);
             }
             NoteDeaths(world, deaths);
             ListUnits(world);
@@ -146,12 +143,9 @@ namespace Relay.Server
         /// <summary>True for the own team, for structures, and for others in sight. By the real id.</summary>
         public bool Sees(int entityId) => _seen.Contains(entityId);
 
-        /// <summary>Where this team last saw the hero. Null when it never did.</summary>
-        public Vec2? LastSeen(int entityId) => _lastSeen[entityId - 1];
-
         /// <summary>
         /// The real id of someone a player names in an order. <see cref="EntityIds.None"/> for anyone who is not seen now, so the player gets the same
-        /// answer as when he made the number up. Otherwise his own hero would lead him there.
+        /// answer as when he made the number up (ruling R62).
         /// </summary>
         public int IdOf(int name)
         {
@@ -247,13 +241,13 @@ namespace Relay.Server
 
             SnapshotMessage With(IReadOnlyList<UnitSnapshot> units) => new SnapshotMessage(world.Tick, lastSequence, heroes, mine, MatchOf(world, seat, units));
             var all = With(_units);
-            return MessageCodec.Fits(all) ? all : With(Nearest(own.Position, count => MessageCodec.Fits(With(NearestOf(own.Position, count)))));
+            return _units.Count <= MatchSnapshot.MaxUnits && MessageCodec.Fits(all) ? all : With(Nearest(own.Position, count => MessageCodec.Fits(With(NearestOf(own.Position, count)))));
         }
 
-        /// <summary>As many as fit, for a fight that is bigger than a packet. Gates and camps first, then the minions nearest to the player's own hero.</summary>
+        /// <summary>As many as fit, for a fight that is bigger than a packet. Gates and camps first, then the living minions nearest to the player's own hero, then the dead ones.</summary>
         private IReadOnlyList<UnitSnapshot> Nearest(Vec2 place, Predicate<int> fits)
         {
-            int low = 0, high = _units.Count; // low fits, high does not
+            int low = 0, high = Math.Min(_units.Count, MatchSnapshot.MaxUnits + 1); // low fits, high does not
             while (high - low > 1)
             {
                 int middle = (low + high) / 2;
@@ -264,7 +258,8 @@ namespace Relay.Server
         }
 
         private UnitSnapshot[] NearestOf(Vec2 place, int count) =>
-            _units.OrderBy(u => EntityIds.IsMinion(u.Id) ? (u.Position - place).LengthSquared : -1).ThenBy(u => u.Id).Take(count).OrderBy(u => u.Id).ToArray();
+            _units.OrderBy(u => !EntityIds.IsMinion(u.Id) ? 0 : u.Hp > 0 ? 1 : 2).ThenBy(u => (u.Position - place).LengthSquared).ThenBy(u => u.Id)
+                .Take(count).OrderBy(u => u.Id).ToArray();
 
         private MatchSnapshot MatchOf(WorldState world, int seat, IReadOnlyList<UnitSnapshot> units)
         {

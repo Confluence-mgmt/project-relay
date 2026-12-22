@@ -14,10 +14,10 @@ namespace Relay.Sim
         private const long Far = long.MaxValue / 4;
         private const int None = -1;
 
-        private readonly NavGrid _grid;
-        private readonly TurnMap _turns;
-        private readonly Node[] _nodes;
-        private readonly int[] _heap; // the waiting points, the one with the smallest total on top
+        private NavGrid _grid;
+        private TurnMap _turns;
+        private Node[] _nodes = Array.Empty<Node>(); // room for the most points so far. Only the first _turns.Count are in use
+        private int[] _heap = Array.Empty<int>(); // the waiting points, the one with the smallest total on top
         private int _waiting, _search;
 
         private struct Node
@@ -36,8 +36,23 @@ namespace Relay.Sim
         {
             _grid = grid;
             _turns = grid.Turns;
-            _nodes = new Node[_turns.Count];
-            _heap = new int[_turns.Count];
+            Reserve(grid);
+        }
+
+        /// <summary>From now on it searches this grid.</summary>
+        public void MoveTo(NavGrid grid)
+        {
+            Reserve(grid);
+            _grid = grid;
+            _turns = grid.Turns;
+        }
+
+        /// <summary>Makes room for a grid that it may have to search later.</summary>
+        public void Reserve(NavGrid grid)
+        {
+            if (_nodes.Length >= grid.Turns.Count) return;
+            _nodes = new Node[grid.Turns.Count];
+            _heap = new int[grid.Turns.Count];
         }
 
         /// <summary>Points and links gone through and lines looked along in the last search.</summary>
@@ -55,8 +70,8 @@ namespace Relay.Sim
             }
             _search++;
             _waiting = 0;
-            int work = _nodes.Length;
-            for (int i = 0; i < _nodes.Length; i++)
+            int count = _turns.Count, work = count;
+            for (int i = 0; i < count; i++)
             {
                 if (!_turns.Brushes(i, end)) continue;
                 ref Node node = ref Open(i, start);
@@ -116,7 +131,7 @@ namespace Relay.Sim
 
             // Every point on any shortest walk has its cost now, so walk from the start and settle ties by the rule.
             int turn = MapSides.IsEast(side) ? -1 : 1, point = None;
-            for (int i = 0; i < _nodes.Length; i++)
+            for (int i = 0; i < count; i++)
             {
                 if (_nodes[i].Search == _search && _nodes[i].FromStart < Far && _nodes[i].Cost + _nodes[i].FromStart == best
                     && (point == None || IsEarlier(start, i, point, turn))) point = i;

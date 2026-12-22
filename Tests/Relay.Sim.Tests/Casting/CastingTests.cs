@@ -1,0 +1,655 @@
+using Relay.Sim;
+using Relay.Sim.Tests.World;
+
+namespace Relay.Sim.Tests.Casting
+{
+    /// <summary>Every arena starts on tick 100. The numbers of the abilities are those of SPEC section 12.</summary>
+    public class CastingTests
+    {
+        private const CastRefusalReason NoAbility = CastRefusalReason.NoAbility;
+        private const CastRefusalReason NotReady = CastRefusalReason.NotReady;
+        private const CastRefusalReason Busy = CastRefusalReason.Busy;
+        private const CastRefusalReason Disabled = CastRefusalReason.Disabled;
+
+        private static AbilityState StateOf(HeroState hero, AbilitySlot slot) => hero.Abilities[(int)slot];
+
+        [Fact]
+        public void Phases_on_exact_ticks()
+        {
+            var arena = new CastingArena();
+            arena.Press(100, Verb.CastQ);
+            arena.Order(Verb.Move, 0, 5_000);
+            arena.StepUntil(157);
+            Assert.Equal(new[] { 100 }, arena.TicksOf(SimEventKind.CastStarted));
+            Assert.Equal(new[] { 105, 114, 123, 132, 148 }, arena.TicksOf(SimEventKind.CastReleased));
+            Assert.Equal(new[] { 55, 55, 55, 55, 200 }, arena.Hits.Select(h => h.Hit.BaseDamage));
+            Assert.All(arena.Hits, h => Assert.Equal((1, 4), (h.Hit.SourceId, h.Hit.TargetId)));
+            Assert.Equal(1_200 - 420, arena.Enemy.Hp);
+            Assert.All(arena.Events.Where(e => e.Kind != SimEventKind.Damage), e =>
+                Assert.Equal((1, EntityIds.None, (int)AbilitySlot.Q, arena.Events[0].CastId), (e.SourceId, e.TargetId, e.Amount, e.CastId)));
+
+            // Locked through tick 56 of the cast. On 57 it walks where the player clicked in between.
+            Assert.NotNull(arena.Hero.Cast);
+            Assert.Equal(new Vec2(0, 0), arena.Hero.Position);
+            arena.Step();
+            Assert.Null(arena.Hero.Cast);
+            Assert.True(arena.Hero.Position.Y > 0);
+        }
+
+        [Fact]
+        public void R_slides_fires_and_recovers_on_exact_ticks()
+        {
+            var arena = new CastingArena();
+            arena.Press(100, Verb.CastR, 0, -1);
+            arena.StepUntil(106);
+            Assert.Equal(new Vec2(0, 0), arena.Hero.Position);
+            arena.Step();
+            Assert.Equal(new Vec2(0, -111), arena.Hero.Position);
+            arena.StepUntil(124);
+            Assert.Equal(new Vec2(0, -2_000), arena.Hero.Position);
+            arena.StepUntil(127);
+            Assert.Empty(arena.World.Projectiles);
+            arena.Hero.DamageBuff = new DamageBuff(4_000, 200);
+            arena.Step();
+            var shot = Assert.Single(arena.World.Projectiles);
+            Assert.Equal((new Vec2(0, -2_000), 127, 14_000, arena.Hero.Cast!.Value.CastId), (shot.Origin, shot.StartTick, shot.AttackerBp, shot.CastId));
+            Assert.Equal(Direction.From(new Vec2(0, -1)), shot.Direction);
+            Assert.Equal(new[] { 127 }, arena.TicksOf(SimEventKind.CastReleased));
+            arena.StepUntil(145);
+            Assert.NotNull(arena.Hero.Cast);
+            arena.Step();
+            Assert.Null(arena.Hero.Cast);
+            Assert.Single(arena.World.Projectiles);
+        }
+
+        [Fact]
+        public void A_new_cast_can_start_on_the_control_tick()
+        {
+            var arena = new CastingArena();
+            arena.Press(100, Verb.CastE);
+            arena.Press(107, Verb.CastQ);
+            Assert.Equal(new[] { 100, 107 }, arena.TicksOf(SimEventKind.CastStarted));
+            Assert.Empty(arena.Refusals);
+        }
+
+        // Q gives control back on 157, so the last four ticks are 153 to 156.
+        [Theory]
+        [InlineData(152, false)]
+        [InlineData(153, true)]
+        [InlineData(156, true)]
+        public void Buffer_opens_four_ticks_before_control(int pressTick, bool kept)
+        {
+            var arena = new CastingArena();
+            arena.Press(100, Verb.CastQ);
+            arena.Press(pressTick, Verb.CastE, 0, 1_000);
+            Assert.Equal(kept, arena.Hero.BufferedCast.HasValue);
+            arena.StepUntil(158);
+            Assert.Null(arena.Hero.BufferedCast);
+            Assert.Equal(kept ? new[] { 100, 157 } : new[] { 100 }, arena.TicksOf(SimEventKind.CastStarted));
+            Assert.Equal(kept ? new (int, CastRefusalReason)[0] : new[] { (152, Busy) }, arena.RefusedOn);
+            if (kept) Assert.Equal(new Vec2(0, 642), arena.Hero.Position); // the first dash step is on that same tick
+        }
+
+        [Fact]
+        public void One_buffered_order()
+        {
+            var arena = new CastingArena();
+            arena.Press(100, Verb.CastQ);
+            arena.Press(152, Verb.CastR);
+            Assert.Null(arena.Hero.BufferedCast);
+            arena.Press(153, Verb.CastR);
+            arena.Press(155, Verb.CastE, -1_000);
+            var kept = arena.Hero.BufferedCast!.Value;
+            Assert.Equal((AbilitySlot.E, new Vec2(-1_000, 0)), (kept.Slot, kept.Aim));
+            arena.StepUntil(158);
+            Assert.Equal(AbilitySlot.E, arena.Hero.Cast!.Value.Slot);
+            Assert.Equal(157, arena.Hero.Cast.Value.StartTick);
+            Assert.Equal(Direction.From(new Vec2(-1, 0)), arena.Hero.Facing);
+            Assert.Equal(1, StateOf(arena.Hero, AbilitySlot.R).Charges);
+            Assert.Equal(new[] { (152, Busy) }, arena.RefusedOn);
+        }
+
+        [Theory]
+        [InlineData(Verb.Move)]
+        [InlineData(Verb.AttackTarget)]
+        [InlineData(Verb.Stop)]
+        [InlineData(Verb.Hold)]
+        public void Any_newer_order_clears_the_buffer(Verb verb)
+        {
+            foreach (int tick in new[] { 155, 157 })
+            {
+                var arena = new CastingArena();
+                arena.Press(100, Verb.CastQ);
+                arena.Press(154, Verb.CastR);
+                arena.StepUntil(tick);
+                arena.Order(verb, 9_000, 0, verb == Verb.AttackTarget ? 4 : EntityIds.None);
+                arena.StepUntil(160);
+                Assert.Equal(new[] { 100 }, arena.TicksOf(SimEventKind.CastStarted));
+                Assert.Empty(arena.Refusals);
+            }
+        }
+
+        [Fact]
+        public void An_order_on_the_control_tick_beats_the_buffered_one()
+        {
+            var arena = new CastingArena();
+            arena.Press(100, Verb.CastQ);
+            arena.Press(156, Verb.CastR);
+            arena.Press(157, Verb.CastW);
+            arena.StepUntil(160);
+            Assert.Equal(new[] { (100, 0), (157, 1) }, arena.Events.Where(e => e.Kind == SimEventKind.CastStarted).Select(e => (e.Tick, e.Amount)));
+            Assert.Null(arena.Hero.BufferedCast);
+        }
+
+        [Fact]
+        public void Only_the_heros_own_orders_count()
+        {
+            var arena = new CastingArena();
+            arena.Press(100, Verb.CastQ);
+            arena.Press(155, Verb.CastR);
+            arena.Order(Verb.CastW, seat: 3);
+            arena.Step();
+            Assert.NotNull(arena.Hero.BufferedCast);
+            Assert.Null(arena.Hero.Guard);
+            Assert.NotNull(arena.Enemy.Guard);
+        }
+
+        [Fact]
+        public void A_buffered_cast_that_cannot_start_is_refused_by_its_number()
+        {
+            var arena = new CastingArena();
+            arena.Press(100, Verb.CastQ);
+            arena.StepUntil(153);
+            int sequence = arena.Order(Verb.CastQ);
+            arena.StepUntil(159);
+            var (tick, refusal) = Assert.Single(arena.Refusals);
+            Assert.Equal((157, 0, sequence, NotReady), (tick, refusal.Seat, refusal.Sequence, refusal.Reason));
+            Assert.Null(arena.Hero.BufferedCast);
+        }
+
+        [Fact]
+        public void No_refund_after_commitment()
+        {
+            var arena = new CastingArena();
+            arena.Press(100, Verb.CastR);
+            Assert.Equal((0, 1_750), (StateOf(arena.Hero, AbilitySlot.R).Charges, StateOf(arena.Hero, AbilitySlot.R).NextChargeTick));
+            arena.StepUntil(126);
+            arena.Step(() => CastingArena.Give(arena.Hero, StatusKind.Stun, 135)); // lands on 126, seen on 127, the release tick
+            arena.Step();
+            Assert.Null(arena.Hero.Cast);
+            Assert.Equal(new[] { 127 }, arena.TicksOf(SimEventKind.CastCancelled));
+            var cancelled = arena.Events.Single(e => e.Kind == SimEventKind.CastCancelled);
+            Assert.Equal((arena.Events[0].CastId, 1, EntityIds.None, (int)AbilitySlot.R), (cancelled.CastId, cancelled.SourceId, cancelled.TargetId, cancelled.Amount));
+            arena.Press(140, Verb.CastR);
+            arena.Press(1_749, Verb.CastR);
+            Assert.Empty(arena.World.Projectiles);
+            Assert.Empty(arena.TicksOf(SimEventKind.CastReleased));
+            Assert.Equal(new[] { (140, NotReady), (1_749, NotReady) }, arena.RefusedOn);
+            // The cooldown ends in time for a press on that very tick.
+            arena.Press(1_750, Verb.CastR);
+            Assert.Equal(new[] { 100, 1_750 }, arena.TicksOf(SimEventKind.CastStarted));
+        }
+
+        [Fact]
+        public void A_stun_in_the_recovery_changes_nothing()
+        {
+            var arena = new CastingArena();
+            arena.Press(100, Verb.CastR);
+            arena.StepUntil(127);
+            arena.Step(() => CastingArena.Give(arena.Hero, StatusKind.Stun, 140));
+            arena.StepUntil(145);
+            Assert.Empty(arena.TicksOf(SimEventKind.CastCancelled));
+            Assert.Single(arena.World.Projectiles);
+            Assert.NotNull(arena.Hero.Cast);
+            arena.Step();
+            Assert.Null(arena.Hero.Cast);
+        }
+
+        [Fact]
+        public void A_stun_on_the_tick_of_the_press_ends_the_cast_on_the_next()
+        {
+            var arena = new CastingArena();
+            arena.Order(Verb.CastE, -1_000);
+            arena.Step(() => CastingArena.Give(arena.Hero, StatusKind.Stun, 110));
+            arena.Step();
+            Assert.Equal(new[] { 100 }, arena.TicksOf(SimEventKind.CastStarted));
+            Assert.Equal(new[] { 101 }, arena.TicksOf(SimEventKind.CastCancelled));
+            Assert.Equal(new Vec2(-642, 0), arena.Hero.Position); // the one step it had
+            Assert.Equal((1, 340), (StateOf(arena.Hero, AbilitySlot.E).Charges, StateOf(arena.Hero, AbilitySlot.E).NextChargeTick));
+        }
+
+        [Fact]
+        public void Stunned_heroes_cast_nothing_and_rooted_ones_no_E()
+        {
+            var arena = new CastingArena();
+            CastingArena.Give(arena.Hero, StatusKind.Stun, 102);
+            CastingArena.Give(arena.Hero, StatusKind.Root, 103);
+            arena.Press(100, Verb.CastW);
+            arena.Press(101, Verb.CastQ);
+            arena.Press(102, Verb.CastE); // the stun is over on 102, the root is not
+            arena.Press(102 + 1, Verb.CastE);
+            Assert.Equal(new[] { (100, Disabled), (101, Disabled), (102, Disabled) }, arena.RefusedOn);
+            Assert.Equal(new[] { 103 }, arena.TicksOf(SimEventKind.CastStarted));
+
+            var rooted = new CastingArena();
+            CastingArena.Give(rooted.Hero, StatusKind.Root, 200);
+            rooted.Press(100, Verb.CastW);
+            rooted.Press(101, Verb.CastQ);
+            Assert.Empty(rooted.Refusals);
+        }
+
+        [Fact]
+        public void A_stun_also_ends_what_was_buffered()
+        {
+            var arena = new CastingArena();
+            arena.Press(100, Verb.CastE);
+            arena.Press(104, Verb.CastQ);
+            arena.Step(() => CastingArena.Give(arena.Hero, StatusKind.Stun, 120));
+            arena.StepUntil(130);
+            Assert.Equal(new[] { 106 }, arena.TicksOf(SimEventKind.CastCancelled));
+            Assert.Equal(new[] { (106, Disabled) }, arena.RefusedOn);
+            Assert.Equal(new[] { 100 }, arena.TicksOf(SimEventKind.CastStarted));
+        }
+
+        [Fact]
+        public void T10_charges_return_in_series()
+        {
+            // 5 m from the east edge: the first dash almost gets there, the second runs into it.
+            var arena = new CastingArena();
+            arena.Hero.Position = new Vec2(Crossroads.HalfWidthMm - 5_000, 0);
+            arena.Press(100, Verb.CastE);
+            arena.StepUntil(107);
+            Assert.Equal(new Vec2(Crossroads.HalfWidthMm - 500, 0), arena.Hero.Position);
+            arena.Press(109, Verb.CastE);
+            arena.Press(118, Verb.CastE);
+            Assert.Equal(new Vec2(Crossroads.HalfWidthMm, 0), arena.Hero.Position);
+            Assert.Equal(new[] { (118, NotReady) }, arena.RefusedOn);
+
+            Assert.Equal((0, 340), (StateOf(arena.Hero, AbilitySlot.E).Charges, StateOf(arena.Hero, AbilitySlot.E).NextChargeTick));
+            arena.StepUntil(340);
+            Assert.Equal(0, StateOf(arena.Hero, AbilitySlot.E).Charges);
+            arena.Step();
+            Assert.Equal((1, 580), (StateOf(arena.Hero, AbilitySlot.E).Charges, StateOf(arena.Hero, AbilitySlot.E).NextChargeTick));
+            arena.StepUntil(580);
+            Assert.Equal(1, StateOf(arena.Hero, AbilitySlot.E).Charges);
+            arena.Step();
+            Assert.Equal((2, 0), (StateOf(arena.Hero, AbilitySlot.E).Charges, StateOf(arena.Hero, AbilitySlot.E).NextChargeTick));
+        }
+
+        [Fact]
+        public void The_second_dash_waits_nine_ticks()
+        {
+            var arena = new CastingArena();
+            arena.Press(100, Verb.CastE);
+            arena.Press(107, Verb.CastE);
+            arena.Press(108, Verb.CastE);
+            arena.Press(109, Verb.CastE);
+            Assert.Equal(new[] { (107, NotReady), (108, NotReady) }, arena.RefusedOn);
+            Assert.Equal(new[] { 100, 109 }, arena.TicksOf(SimEventKind.CastStarted));
+        }
+
+        [Fact]
+        public void A_charge_that_comes_back_on_the_tick_of_the_press_counts()
+        {
+            var arena = new CastingArena();
+            arena.Press(100, Verb.CastE);
+            arena.Press(109, Verb.CastE);
+            arena.Press(339, Verb.CastE);
+            arena.Press(340, Verb.CastE);
+            Assert.Equal(new[] { (339, NotReady) }, arena.RefusedOn);
+            Assert.Equal(new[] { 100, 109, 340 }, arena.TicksOf(SimEventKind.CastStarted));
+            // The series goes on. This cast does not start a new count.
+            Assert.Equal((0, 580), (StateOf(arena.Hero, AbilitySlot.E).Charges, StateOf(arena.Hero, AbilitySlot.E).NextChargeTick));
+        }
+
+        [Fact]
+        public void Guard_cancels_basic_only()
+        {
+            var arena = new CastingArena();
+            arena.Order(Verb.AttackTarget, target: 4);
+            arena.Step();
+            int attack = arena.Hero.Windup!.Value.CastId;
+            foreach (var verb in new[] { Verb.CastQ, Verb.CastE, Verb.CastR }) arena.Press(arena.World.Tick, verb);
+            Assert.Equal(new[] { (101, Busy), (102, Busy), (103, Busy) }, arena.RefusedOn);
+            Assert.Equal(attack, arena.Hero.Windup!.Value.CastId);
+
+            // The windup would release on 106. A guard on that tick is still in time.
+            var tick = arena.Press(106, Verb.CastW, 0, 1_000);
+            Assert.Equal(new[] { SimEventKind.AttackCancelled, SimEventKind.CastStarted }, tick.Events.Take(2).Select(e => e.Kind));
+            Assert.Equal((attack, 1, 4), (tick.Events[0].CastId, tick.Events[0].SourceId, tick.Events[0].TargetId));
+            Assert.Empty(arena.Hits);
+            Assert.Equal((112, Direction.From(new Vec2(0, 1))), (arena.Hero.Guard!.Value.EndTick, arena.Hero.Guard.Value.Facing));
+            Assert.Null(arena.Hero.Cast);
+            Assert.Equal(0, arena.Hero.AttackReadyTick);
+
+            foreach (var verb in new[] { Verb.CastQ, Verb.CastR })
+            {
+                var busy = new CastingArena();
+                busy.Press(100, verb);
+                var cast = busy.Hero.Cast;
+                busy.Press(103, Verb.CastW);
+                Assert.Equal(new[] { (103, Busy) }, busy.RefusedOn);
+                Assert.Equal(cast, busy.Hero.Cast);
+                Assert.Null(busy.Hero.Guard);
+                Assert.Equal(1, StateOf(busy.Hero, AbilitySlot.W).Charges);
+            }
+        }
+
+        [Fact]
+        public void A_guard_without_charge_leaves_the_windup_alone()
+        {
+            var arena = new CastingArena();
+            arena.Press(100, Verb.CastW);
+            arena.Order(Verb.AttackTarget, target: 4);
+            arena.Step();
+            arena.Press(103, Verb.CastW);
+            arena.StepUntil(108);
+            Assert.Equal(new[] { (103, NotReady) }, arena.RefusedOn);
+            Assert.Empty(arena.TicksOf(SimEventKind.AttackCancelled));
+            Assert.Equal(107, Assert.Single(arena.Hits).Tick);
+        }
+
+        [Fact]
+        public void An_instant_guard_does_not_stop_the_walk()
+        {
+            var arena = new CastingArena();
+            arena.Order(Verb.Move, 0, 5_000);
+            arena.Step();
+            int before = arena.Hero.Position.Y;
+            arena.Press(101, Verb.CastW);
+            Assert.True(arena.Hero.Position.Y > before);
+            Assert.Null(arena.Hero.Cast);
+            Assert.Equal(OrderKind.Move, arena.Hero.Order);
+            arena.Press(102, Verb.CastQ);
+            Assert.Equal(new[] { 101, 102 }, arena.TicksOf(SimEventKind.CastStarted));
+        }
+
+        [Theory]
+        [InlineData(Verb.CastW, Verb.CastQ, AbilitySlot.W)]
+        [InlineData(Verb.CastQ, Verb.CastW, AbilitySlot.Q)]
+        [InlineData(Verb.CastE, Verb.CastE, AbilitySlot.E)]
+        public void One_cast_per_tick_and_the_first_one_wins(Verb first, Verb second, AbilitySlot started)
+        {
+            var arena = new CastingArena();
+            arena.Order(first, 1_000);
+            int refused = arena.Order(second, 1_000);
+            arena.Step();
+            Assert.Equal((int)started, Assert.Single(arena.Events, e => e.Kind == SimEventKind.CastStarted).Amount);
+            Assert.Equal((refused, Busy), (arena.Refusals.Single().Refusal.Sequence, arena.Refusals.Single().Refusal.Reason));
+        }
+
+        [Fact]
+        public void A_refused_order_does_not_use_up_the_tick()
+        {
+            var arena = new CastingArena();
+            arena.Press(100, Verb.CastW);
+            arena.Order(Verb.CastW, 1_000);
+            arena.Order(Verb.CastQ, 1_000);
+            arena.Step();
+            Assert.Equal(new[] { (101, NotReady) }, arena.RefusedOn);
+            Assert.Equal(new[] { 100, 101 }, arena.TicksOf(SimEventKind.CastStarted));
+        }
+
+        [Fact]
+        public void An_empty_button_is_refused_before_anything_else()
+        {
+            var arena = new CastingArena(new WorldState(7, Enumerable.Repeat(HeroDef.Jinwoo, WorldState.SeatCount).ToArray()));
+            CastingArena.Give(arena.Hero, StatusKind.Stun, 5);
+            foreach (var verb in new[] { Verb.CastQ, Verb.CastW, Verb.CastE, Verb.CastR }) arena.Order(verb, 1_000);
+            arena.Step();
+            Assert.Equal(Enumerable.Repeat((0, NoAbility), 4), arena.RefusedOn);
+            Assert.All(arena.Hero.Abilities, a => Assert.Equal((0, 0, 0), (a.Charges, a.NextChargeTick, a.NextCastTick)));
+        }
+
+        [Fact]
+        public void Death_ends_a_cast_but_not_the_cooldowns()
+        {
+            var arena = new CastingArena();
+            arena.Press(100, Verb.CastE);
+            arena.Press(107, Verb.CastQ);
+            arena.StepUntil(111);
+            arena.Step(() => arena.Hero.Hp = 0);
+            var where = arena.Hero.Position;
+            arena.Press(112, Verb.CastW);
+            arena.StepUntil(341);
+            Assert.Equal(new[] { 100, 107 }, arena.TicksOf(SimEventKind.CastStarted));
+            Assert.Empty(arena.TicksOf(SimEventKind.CastReleased));
+            Assert.Empty(arena.TicksOf(SimEventKind.CastCancelled));
+            Assert.Empty(arena.Refusals);
+            Assert.Equal(where, arena.Hero.Position);
+            Assert.Equal(2, StateOf(arena.Hero, AbilitySlot.E).Charges);
+            Assert.Equal(1, StateOf(arena.Hero, AbilitySlot.Q).Charges);
+        }
+
+        [Fact]
+        public void A_dash_of_zero_aim_goes_where_the_hero_faces()
+        {
+            var arena = new CastingArena();
+            var facing = Direction.From(new Vec2(-3, 4));
+            arena.Hero.Facing = facing;
+            arena.Press(100, Verb.CastE, 0, 0);
+            arena.StepUntil(107);
+            Assert.Equal(facing.Offset(4_500), arena.Hero.Position);
+            Assert.Equal(facing, arena.Hero.Facing);
+        }
+
+        [Fact]
+        public void A_dash_takes_any_aim_and_only_its_direction_counts()
+        {
+            foreach (var aim in new[] { new Vec2(int.MinValue, int.MinValue), new Vec2(-1, -1) })
+            {
+                var arena = new CastingArena();
+                arena.Press(100, Verb.CastE, aim.X, aim.Y);
+                arena.StepUntil(107);
+                Assert.Equal(new Vec2(-3_182, -3_182), arena.Hero.Position);
+            }
+        }
+
+        [Fact]
+        public void The_map_edge_stops_a_dash_without_sliding()
+        {
+            var arena = new CastingArena();
+            arena.Hero.Position = new Vec2(0, Crossroads.HalfHeightMm - 1_000);
+            arena.Press(100, Verb.CastE, 1_000, 1_000);
+            arena.StepUntil(107);
+            Assert.Equal(Crossroads.HalfHeightMm, arena.Hero.Position.Y);
+            Assert.InRange(arena.Hero.Position.X, 995, 1_005);
+        }
+
+        [Fact]
+        public void The_terrain_is_asked_with_the_radius_and_has_the_last_word()
+        {
+            var wall = new WallAt(1_000);
+            var arena = new CastingArena { Terrain = wall };
+            arena.Press(100, Verb.CastE);
+            arena.StepUntil(107);
+            Assert.Equal(new Vec2(1_000 - arena.Hero.Def.RadiusMm, 0), arena.Hero.Position);
+        }
+
+        /// <summary>A wall across the map. Only for dashes to the east.</summary>
+        private sealed class WallAt : ITerrain
+        {
+            private readonly int _x;
+            public WallAt(int x) => _x = x;
+            public Vec2 StopOf(Vec2 from, Vec2 to, int bodyRadiusMm) => new Vec2(Math.Min(to.X, _x - bodyRadiusMm), to.Y);
+            public bool StopsShot(Vec2 from, Vec2 to, out ImpactTime time)
+            {
+                time = default;
+                return false;
+            }
+        }
+
+        [Fact]
+        public void A_root_stops_the_dash_and_the_rest_goes_on()
+        {
+            var arena = new CastingArena();
+            arena.Press(100, Verb.CastR, 0, 1_000);
+            arena.StepUntil(110);
+            arena.Step(() => CastingArena.Give(arena.Hero, StatusKind.Root, 113));
+            var where = arena.Hero.Position;
+            Assert.True(where.Y > 0);
+            arena.StepUntil(128);
+            Assert.True(arena.Hero.Cast!.Value.DashStopped);
+            Assert.Equal(where, arena.Hero.Position); // also after the root is over
+            Assert.Equal(where, Assert.Single(arena.World.Projectiles).Origin);
+        }
+
+        [Fact]
+        public void A_pushed_hero_dashes_no_further()
+        {
+            var arena = new CastingArena();
+            arena.Order(Verb.CastE, 0, 1_000);
+            arena.Step(() =>
+            {
+                var cast = arena.Hero.Cast!.Value;
+                arena.Hero.Cast = new ActiveCast(cast.CastId, cast.Slot, cast.StartTick, cast.Aim, dashStopped: true);
+            });
+            var where = arena.Hero.Position;
+            arena.StepUntil(108);
+            Assert.Equal(where, arena.Hero.Position);
+            Assert.Equal(new[] { 100 }, arena.TicksOf(SimEventKind.CastStarted));
+        }
+
+        [Fact]
+        public void A_strike_hits_living_enemies_in_its_cone()
+        {
+            var arena = new CastingArena();
+            Vec2 On(int distance, int degrees) => new Vec2(
+                (int)IntMath.DivRound((long)distance * Angles.Cos(degrees), Direction.Scale),
+                (int)IntMath.DivRound((long)distance * Angles.Sin(degrees), Direction.Scale));
+            arena.World.Heroes[1].Position = new Vec2(1_200, 0); // an ally
+            arena.World.Heroes[3].Position = new Vec2(2_800, 0);
+            arena.World.Heroes[4].Position = On(1_500, 40);
+            arena.World.Heroes[5].Position = On(1_500, 42);
+            arena.Hero.DamageBuff = new DamageBuff(2_000, 106);
+            arena.Press(100, Verb.CastQ);
+            arena.StepUntil(105);
+            var tick = arena.Step();
+            Assert.Equal(new[] { 4, 5 }, tick.Hits.Select(h => h.TargetId));
+            Assert.All(tick.Hits, h =>
+            {
+                Assert.Equal((55, 12_000, 0), (h.BaseDamage, h.AttackerBp, h.ExecuteBelowBp));
+                Assert.Equal(arena.Hero.Position - arena.World.FindHero(h.TargetId)!.Position, h.ToSource);
+                Assert.Equal(default, h.Time);
+            });
+            Assert.Single(tick.Events, e => e.Kind == SimEventKind.CastReleased);
+
+            // Each hit looks again: one died, one stepped out, one stepped in. The buff has run out.
+            arena.World.Heroes[1].Position = new Vec2(0, -20_000); // so that nobody pushes anybody
+            arena.Enemy.Position = new Vec2(2_801, 0);
+            arena.World.Heroes[4].Hp = 0;
+            arena.World.Heroes[5].Position = new Vec2(1_500, -200);
+            arena.StepUntil(114);
+            tick = arena.Step();
+            Assert.Equal((6, 10_000), (Assert.Single(tick.Hits).TargetId, tick.Hits[0].AttackerBp));
+
+            // Nobody there is still a release. The last blow reaches further.
+            arena.World.Heroes[5].Position = new Vec2(-1_500, 0);
+            arena.StepUntil(123);
+            tick = arena.Step();
+            Assert.Empty(tick.Hits);
+            Assert.Single(tick.Events, e => e.Kind == SimEventKind.CastReleased);
+            arena.Enemy.Position = new Vec2(3_200, 0);
+            arena.StepUntil(148);
+            Assert.Equal((4, 200), (Assert.Single(arena.Step().Hits).TargetId, arena.Hits.Last().Hit.BaseDamage));
+            Assert.Equal(new Vec2(0, 0), arena.Hero.Position);
+        }
+
+        [Fact]
+        public void Two_heroes_can_finish_each_other_on_one_tick()
+        {
+            var arena = new CastingArena();
+            arena.Hero.Hp = arena.Enemy.Hp = 55;
+            arena.Order(Verb.CastQ, 1_000);
+            arena.Order(Verb.CastQ, -1_000, seat: 3);
+            arena.StepUntil(106);
+            Assert.Equal((0, 0), (arena.Hero.Hp, arena.Enemy.Hp));
+        }
+
+        [Fact]
+        public void Mirrored_play_gives_mirrored_results()
+        {
+            int hits = 0, cancelled = 0, buffered = 0;
+            for (int seed = 0; seed < 20; seed++)
+            {
+                var random = new Random(seed);
+                CastingArena here = Close(), there = Close();
+                for (int i = 0; i < 400; i++)
+                {
+                    for (int seat = 0; seat < WorldState.SeatCount; seat++)
+                    {
+                        if (random.Next(6) != 0) continue;
+                        var verb = (Verb)random.Next(1, 9);
+                        int x = random.Next(-6_000, 6_001), y = random.Next(-6_000, 6_001), other = (seat + 3) % 6;
+                        int target = verb == Verb.AttackTarget ? (other / 3 * 3) + random.Next(3) + 1 : EntityIds.None;
+                        here.Order(verb, x, y, target, seat);
+                        there.Order(verb, -x, y, target == EntityIds.None ? target : MirrorId(target), other);
+                    }
+                    int hit = random.Next(120);
+                    var kind = random.Next(2) == 0 ? StatusKind.Root : StatusKind.Stun;
+                    void Disable(CastingArena arena, int seat) => CastingArena.Give(arena.World.Heroes[seat], kind, arena.World.Tick + 12);
+                    here.Step(() => { if (hit < 6) Disable(here, hit); });
+                    there.Step(() => { if (hit < 6) Disable(there, (hit + 3) % 6); });
+
+                    for (int seat = 0; seat < WorldState.SeatCount; seat++)
+                    {
+                        string a = Describe(here.World.Heroes[seat], 1), b = Describe(there.World.Heroes[(seat + 3) % 6], -1);
+                        if (a != b) Assert.Fail($"seed {seed}, tick {here.World.Tick - 1}, seat {seat}\n{a}\n{b}");
+                    }
+                }
+                Assert.Equal(here.Refusals.Count, there.Refusals.Count);
+                Assert.Equal(here.Hits.Count, there.Hits.Count);
+                hits += here.Hits.Count;
+                cancelled += here.TicksOf(SimEventKind.CastCancelled).Length;
+                buffered += here.Events.Count(e => e.Kind == SimEventKind.CastStarted && here.Buffered.Contains((e.Tick, e.SourceId)));
+            }
+            Assert.True(hits > 100 && cancelled > 10 && buffered > 10, $"too little happened: {hits} hits, {cancelled} cancelled, {buffered} from the buffer");
+
+            static CastingArena Close()
+            {
+                var arena = new CastingArena();
+                for (int seat = 0; seat < WorldState.SeatCount; seat++)
+                    arena.World.Heroes[seat].Position = new Vec2(seat < 3 ? -1_500 : 1_500, 1_500 * (seat % 3));
+                return arena;
+            }
+
+            static int MirrorId(int id) => (id + 2) % 6 + 1;
+
+            static string Describe(HeroState h, int flip)
+            {
+                string Way(Direction d) => $"{d.X * flip},{d.Y}";
+                return $"{h.Hp} at {h.Position.X * flip},{h.Position.Y} facing {Way(h.Facing)} {h.Order} windup {h.Windup?.StartTick} ready {h.AttackReadyTick} "
+                    + $"cast {(h.Cast is ActiveCast c ? $"{c.Slot} {c.StartTick} {Way(c.Aim)} {c.DashStopped}" : "")} "
+                    + $"buffer {(h.BufferedCast is BufferedCast b ? $"{b.Slot} {b.Aim.X * flip},{b.Aim.Y}" : "")} "
+                    + $"guard {(h.Guard is GuardWindow g ? $"{g.EndTick} {Way(g.Facing)}" : "")} "
+                    + string.Join(" ", h.Abilities.Select(a => $"{a.Charges}/{a.NextChargeTick}/{a.NextCastTick}"));
+            }
+        }
+
+        [Fact]
+        public void A_copy_of_the_world_plays_on_the_same()
+        {
+            var random = new Random(5);
+            var first = new CastingArena();
+            CastingArena? copy = null;
+            for (int i = 0; i < 300; i++)
+            {
+                // Copies are made in the middle of casts, buffers and cooldowns.
+                if (i % 7 == 0) copy = new CastingArena(first.World.Clone());
+                var verb = (Verb)random.Next(5, 9);
+                int seat = random.Next(6), x = random.Next(-100, 101);
+                bool any = random.Next(3) == 0;
+                foreach (var arena in new[] { first, copy! })
+                {
+                    if (any) arena.Order(verb, x, 50, seat: seat);
+                    arena.Step();
+                }
+                // The harness counts its own sequence numbers, so a buffered one may differ. Everything else may not.
+                var (a, b) = (first.World.Clone(), copy!.World.Clone());
+                foreach (var hero in a.Heroes.Concat(b.Heroes))
+                    if (hero.BufferedCast is BufferedCast kept) hero.BufferedCast = new BufferedCast(0, kept.Slot, kept.Aim);
+                Assert.Equal(TestWorlds.Checksum(a), TestWorlds.Checksum(b));
+            }
+        }
+    }
+}

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Relay.Sim;
 using Relay.Tools.Matrix;
 
@@ -7,8 +8,18 @@ namespace Relay.Tools.Tests.Matrix
     {
         private const string AcceptIt = "If this change is wanted: dotnet run -c Release --project Tools/Relay.Tools -- matrix accept, and commit what it writes.";
 
-        /// <summary>The small part of the real heroes, once for all tests.</summary>
-        private static readonly Lazy<IReadOnlyList<PairResult>> Small = new(() => Pairs.PlayAll(Roster.All, isWhole: false));
+        /// <summary>
+        /// The real heroes, but only where both stand well apart from every edge. The whole table is played by the command, in Release: here in Debug it
+        /// would take more than a minute.
+        /// </summary>
+        private static readonly Lazy<IReadOnlyList<PairResult>> Plain = new(() => Pairs.PlayAll(Roster.All, only: s => s == new Scene(s.DistanceMm)));
+
+        /// <summary>A whole table of its own, small enough: two dragons, whose flags are the shot of a dead one and more.</summary>
+        private static readonly IReadOnlyList<MatrixHero> Dragons = new[] { Hero("dragon", new BasicAttackDef(100, 4_000, 30, 6, 3_000)) };
+        private static readonly Lazy<IReadOnlyList<PairResult>> OfDragons = new(() => Pairs.PlayAll(Dragons));
+
+        private static string Page() => File.ReadAllText(Path.Combine(Known.Root(), Known.PagePath));
+        private static string[] Stored() => File.ReadAllLines(Path.Combine(Known.Root(), Known.Path));
 
         private static readonly BasicAttackDef Jab = new BasicAttackDef(100, 2_000, 30, 6, 0);
 
@@ -26,7 +37,7 @@ namespace Relay.Tools.Tests.Matrix
         public void Every_pair()
         {
             // Every button of everyone against every one of everyone, himself included, once.
-            var names = Small.Value.Select(p => p.Name).ToList();
+            var names = Plain.Value.Select(p => p.Name).ToList();
             int expected = 0;
             foreach (var a in Roster.All)
                 foreach (var b in Roster.All)
@@ -39,15 +50,16 @@ namespace Relay.Tools.Tests.Matrix
                         }
             Assert.True(expected >= 11 * 11);
             Assert.Equal(new[] { "basic", "Q", "W", "E", "E away", "R" }, Press.Of(JinwooKit.Practice).Select(p => p.Name));
-            Assert.All(Small.Value, p => Assert.True(p.Tally.Meetings > 0));
+            Assert.All(Plain.Value, p => Assert.True(p.Tally.Meetings > 0));
 
             // At every offset at which the two can meet, both ways: from before the other's button is over until his own is.
-            var pair = Small.Value.Single(p => p.Name == "jinwoo Q x braum W");
+            var pair = Plain.Value.Single(p => p.Name == "jinwoo Q x braum W");
             Assert.Equal((-31, 58), Pairs.Offsets(pair));
-            Assert.Equal(58 + 31 + 1, pair.Tally.Meetings);
+            int plain = Scene.All(pair.A, pair.PressA, pair.B, pair.PressB).Count(s => s == new Scene(s.DistanceMm));
+            Assert.Equal((58 + 31 + 1) * plain, pair.Tally.Meetings);
 
             // A Dragon Kick at the end of its range lands on 51, so its pairs go on until then.
-            Assert.True(Pairs.Offsets(Small.Value.Single(p => p.Name == "jinwoo R x braum W")).Last >= 51);
+            Assert.True(Pairs.Offsets(Plain.Value.Single(p => p.Name == "jinwoo R x braum W")).Last >= 51);
         }
 
         [Fact]
@@ -57,7 +69,7 @@ namespace Relay.Tools.Tests.Matrix
             var pairs = Pairs.List(new[] { Roster.All[0], archer });
             Assert.Equal(6 * 7 / 2 + 6 * 3 + 3 * 4 / 2, pairs.Count);
             var pair = pairs.Single(p => p.Name == "jinwoo W x archer basic");
-            Pairs.Play(pair, isWhole: true);
+            Pairs.Play(pair);
             Assert.True(pair.Tally.Blocked[1] > 0);
             Assert.True(pair.Tally.Damage[1] > 0);
             // Scenes at the end of his reach too, not only at that of the others.
@@ -180,7 +192,7 @@ namespace Relay.Tools.Tests.Matrix
         {
             var (a, pressA, b, pressB, stages) = Planted(kind);
             var pair = Pairs.List(new[] { a, b }).First(p => p.Name == $"{a.Id} {pressA} x {b.Id} {pressB}");
-            Pairs.Play(pair, isWhole: true, stages);
+            Pairs.Play(pair, stages);
             Assert.Contains(pair.Flags, f => f.Kind == kind);
             Assert.NotEmpty(MatrixPage.Example(pair, kind));
 
@@ -195,14 +207,167 @@ namespace Relay.Tools.Tests.Matrix
             // An honest punch, an honest strike with a stun that is worth something, and a guard that lets go at once.
             var honest = Hero("honest", q: Strike(8, control: 12, status: new HitStatus(StatusKind.Stun, 0, 24)), w: Guard(window: 8));
             var pairs = Pairs.List(new[] { honest });
-            foreach (var pair in pairs) Pairs.Play(pair, isWhole: true);
+            foreach (var pair in pairs) Pairs.Play(pair);
             Assert.Empty(pairs.Where(p => p.PressA.Name != "Q" && p.PressB.Name != "Q").SelectMany(p => p.Flags));
             Assert.All(pairs.SelectMany(p => p.Flags), f => Assert.Contains(f.Kind, new[] { FlagKind.OrderEaten, FlagKind.OneTickDecides }));
+        }
+
+        /// <summary>Each of these comes long after an honest press, and has its cast id or none. An older press explains none of them.</summary>
+        [Fact]
+        public void An_older_press_explains_nothing()
+        {
+            Action<WorldState, TickData> On(int tick, Action<WorldState, TickData, HeroState, HeroState> mistake) => (world, data) =>
+            {
+                if (world.Tick == tick) mistake(world, data, world.Heroes[0], world.Heroes[3]);
+            };
+            PendingHit Hit(int castId, HeroState from, HeroState to) => new PendingHit(castId, from.EntityId, to.EntityId, 10);
+            void Event(WorldState world, TickData data, SimEventKind kind, int castId, HeroState from, HeroState to, int amount = 0) => data.AddEvent(world, kind, castId, from.EntityId, to.EntityId, amount);
+
+            // Cast 1 is the Q of the first one. It strikes on 5 and holds him to 30. Cast 2 is the guard of the other, pressed on 1 or later.
+            var mistakes = new (string What, Func<StageSet> Stages, int Tick)[]
+            {
+                ("a hit with the id of the press, long after it", PlantedStages.Before(On(20, (w, t, a, b) => t.Hits.Add(Hit(1, a, b)))), 20),
+                ("a hit with an id that nobody has", PlantedStages.Before(On(20, (w, t, a, b) => t.Hits.Add(Hit(99, a, b)))), 20),
+                ("a hit of the one who only guards", PlantedStages.Before(On(20, (w, t, a, b) => t.Hits.Add(Hit(2, b, a)))), 20),
+                ("the same blow twice", PlantedStages.Before(On(5, (w, t, a, b) => t.Hits.Add(Hit(1, a, b)))), 5),
+                ("a stun without a blow", PlantedStages.After(On(12, (w, t, a, b) => Event(w, t, SimEventKind.StatusApplied, 1, a, b, (int)StatusKind.Stun))), 12),
+                ("a cast that is cancelled without a stun", PlantedStages.After(On(12, (w, t, a, b) => Event(w, t, SimEventKind.CastCancelled, 1, a, a))), 12),
+                ("a windup that is cancelled without a reason", PlantedStages.After(On(12, (w, t, a, b) => Event(w, t, SimEventKind.AttackCancelled, 1, a, b))), 12),
+                ("a cast that is just gone", PlantedStages.After(On(12, (w, t, a, b) => a.Cast = null)), 12),
+                ("a strike that nobody was told of", PlantedStages.Before(On(5, (w, t, a, b) => t.Events.RemoveAll(e => e.Kind == SimEventKind.CastReleased))), 5),
+            };
+            var striker = Hero("striker", q: Strike(5, control: 30));
+            var guard = Hero("guard", w: Guard());
+            foreach (var (what, stages, tick) in mistakes)
+            {
+                Exchange Play(Func<StageSet>? s) => Exchange.Play(striker, Press.Of(striker.Def)[1], guard, Press.Of(guard.Def)[1], new Scene(1_500), 10, stages: s);
+                var honest = Play(null);
+                Assert.DoesNotContain(Flags.Of(honest, honest, honest, 10), f => f.Kind == FlagKind.EffectWithoutCause);
+                var found = Flags.Of(Play(stages), honest, honest, 10).Where(f => f.Kind == FlagKind.EffectWithoutCause).ToList();
+                Assert.True(found.Any(f => f.Tick == tick), $"{what}: found on {string.Join(", ", found.Select(f => f.Tick))}");
+            }
+
+            // A basic whose blow is lost, and one that is gone in the middle of its windup.
+            foreach (var (stages, tick) in new[] { (PlantedStages.Before(On(6, (w, t, a, b) => t.Hits.Clear())), 6), (PlantedStages.After(On(3, (w, t, a, b) => (a.Windup, a.Order) = (null, OrderKind.None))), 3) })
+            {
+                var e = Exchange.Play(striker, Press.Of(striker.Def)[0], guard, null, new Scene(1_500), 0, stages: stages);
+                Assert.Contains(Flags.Of(e, e, e, 0), f => f.Kind == FlagKind.EffectWithoutCause && f.Tick == tick);
+            }
+        }
+
+        [Fact]
+        public void The_fingerprint_sees_everything_a_player_does()
+        {
+            var striker = Hero("striker", q: Strike(5, status: new HitStatus(StatusKind.Stun, 0, 12)));
+            var guard = Hero("guard", w: new AbilityDef(200, 0, guard: new GuardDef(6, 60, 50, 1_000, 4_000, 100)));
+            ulong Print(int offset, Action<WorldState, TickData, HeroState, HeroState>? mistake = null)
+            {
+                var stages = mistake == null ? null : PlantedStages.After((world, tick) =>
+                {
+                    if (world.Tick == 6) mistake(world, tick, world.Heroes[0], world.Heroes[3]);
+                });
+                var hasher = new StateHasher();
+                Exchange.Play(striker, Press.Of(striker.Def)[1], guard, Press.Of(guard.Def)[1], new Scene(1_500), offset, stages: stages).WriteTo(hasher);
+                return hasher.Checksum;
+            }
+
+            // Blocked on 5 (offset 3): the bonus and how long it lasts. Not blocked, with a press in the stun (offset 9): the stun and the refusal.
+            foreach (var (offset, mistake) in new (int, Action<WorldState, TickData, HeroState, HeroState>)[]
+            {
+                (3, (w, t, a, b) => b.DamageBuff = new DamageBuff(b.DamageBuff!.Value.BonusBp + 1_000, b.DamageBuff.Value.EndTick)),
+                (3, (w, t, a, b) => b.DamageBuff = new DamageBuff(b.DamageBuff!.Value.BonusBp, b.DamageBuff.Value.EndTick - 1)),
+                (9, (w, t, a, b) => b.Statuses = new[] { new Status(StatusKind.Stun, 1, 0, b.Statuses[0].EndTick - 1) }),
+                (9, (w, t, a, b) => b.Statuses = b.Statuses.Append(new Status(StatusKind.Slow, 1, 1_000, 30)).ToArray()),
+                (9, (w, t, a, b) => t.CastRefusals.Add(new CastRefusal(b.Seat, 1, CastRefusalReason.Busy))),
+                (9, (w, t, a, b) => b.Position += new Vec2(1, 0)),
+                (9, (w, t, a, b) => b.Hp--),
+            })
+                Assert.NotEqual(Print(offset), Print(offset, mistake));
+            Assert.Equal(Print(9), Print(9, (_, _, _, _) => { }));
+        }
+
+        [Fact]
+        public void The_seats_are_compared_by_place_too()
+        {
+            // Whoever sits in blue's seat stands one step further at the end, and nothing else is different.
+            var plain = Hero();
+            var stages = PlantedStages.After((world, tick) =>
+            {
+                if (world.Tick == 4) world.Heroes[0].Position += new Vec2(0, 30);
+            });
+            Press basic = Press.Of(plain.Def)[0];
+            Exchange Play(bool swapped, Func<StageSet>? s) => Exchange.Play(plain, basic, plain, null, new Scene(1_500), 0, swapped, s);
+            Assert.False(Play(false, stages).IsSameAs(Play(true, stages)));
+            Assert.True(Play(false, null).IsSameAs(Play(true, null)));
+        }
+
+        [Fact]
+        public void Scenes_walk_and_aim_beside()
+        {
+            var a = Roster.All[0];
+            var b = Roster.All[1];
+            var scenes = Scene.All(a, Press.Of(a.Def)[1], b, Press.Of(b.Def)[2]); // Hundred Fists has 40 degrees to each side, Brace 60
+            foreach (int near in new[] { 1_800, 3_200 })
+            {
+                Assert.Equal(new[] { 40, 41 }, scenes.Where(s => s.DistanceMm == near && s.AimOff != 0).Select(s => s.AimOff));
+                Assert.Equal(new[] { 60, 61 }, scenes.Where(s => s.DistanceMm == near && s.OtherAimOff != 0).Select(s => s.OtherAimOff));
+                Assert.Equal(5, scenes.Count(s => s.DistanceMm == near && (s.Walk != Walk.Stands || s.OtherWalk != Walk.Stands)));
+                Assert.Equal(2, scenes.Count(s => s.DistanceMm == near && s.Health != Health.Full));
+            }
+            // On the edge the guard still takes the punch, and one degree past it does not.
+            var punch = Press.Of(a.Def)[0];
+            Exchange Aims(int degrees) => Exchange.Play(a, punch, b, Press.Of(b.Def)[2], new Scene(1_800, OtherAimOff: degrees), 3);
+            Assert.Equal((1, 0), (Aims(60).Count(0, SimEventKind.Blocked), Aims(61).Count(0, SimEventKind.Blocked)));
+
+            // Another angle of a hero gives other scenes, so the fingerprint is another one even when every one of them ends the same.
+            ulong Of(int degrees)
+            {
+                var wall = Hero("wall", w: new AbilityDef(200, 0, guard: new GuardDef(6, degrees)));
+                var pair = Pairs.List(new[] { Hero(), wall }).Single(p => p.Name == "plain basic x wall W");
+                Pairs.Play(pair);
+                return pair.Fingerprint;
+            }
+            Assert.NotEqual(Of(60), Of(59));
         }
 
         [Fact]
         public void The_edges_of_the_rules()
         {
+            // 100 of damage hang on one tick, or 99.
+            foreach (int damage in new[] { 99, 100 })
+            {
+                var pair = Pairs.List(new[] { Hero("heavy", q: Strike(12, damage: damage)), Hero("needle", w: Guard(window: 1)) }).Single(p => p.Name == "heavy Q x needle W");
+                Pairs.Play(pair);
+                Assert.Equal(damage == 100, pair.Flags.Any(f => f.Kind == FlagKind.OneTickDecides));
+            }
+
+            // Standing in each other by 20 mm is rounding, by 21 it is not. Half a body is 500 mm of shove, and only before the first hit.
+            FlagKind[] Moved(Action<WorldState> mistake)
+            {
+                var dasher = Hero("dasher", e: new AbilityDef(200, 7, dash: new DashDef(0, 7, 700)));
+                var e = Exchange.Play(dasher, Press.Of(dasher.Def)[1], Hero(), null, new Scene(3_000), 0, stages: PlantedStages.After((world, tick) =>
+                {
+                    if (world.Tick == 6) mistake(world);
+                }));
+                return Flags.Of(e, e, e, 0).Select(f => f.Kind).ToArray();
+            }
+            foreach (int deep in new[] { 20, 21 })
+                Assert.Equal(deep > 20, Moved(w => w.Heroes[3].Position = w.Heroes[0].Position + new Vec2(1_000 - deep, 0)).Contains(FlagKind.StuckInEachOther));
+            foreach (int far in new[] { 499, 500 })
+                Assert.Equal(far >= 500, Moved(w => w.Heroes[3].Position += new Vec2(far, 0)).Contains(FlagKind.ShovedWithoutAHit));
+
+            // He is pushed first and hit later: the hit does not excuse the push. The other way round it does.
+            var rammer = Hero("rammer", q: Strike(4, control: 12, dash: new DashDef(0, 7, 700)));
+            foreach (int pushedOn in new[] { 3, 6 })
+            {
+                var e = Exchange.Play(rammer, Press.Of(rammer.Def)[1], Hero(), null, new Scene(2_000), 0, stages: PlantedStages.After((world, tick) =>
+                {
+                    if (world.Tick == pushedOn) world.Heroes[3].Position += new Vec2(600, 0);
+                }));
+                Assert.Equal(1, e.Count(0, SimEventKind.Damage));
+                Assert.Equal(pushedOn == 3, Flags.Of(e, e, e, 0).Any(f => f.Kind == FlagKind.ShovedWithoutAHit));
+            }
+
             // 100 ms of warning is enough, one tick less is not. 200 ms of stun are felt, one tick less is not.
             Assert.DoesNotContain(FlagKind.HitWithoutWarning, KindsOf(Hero("q", q: Strike(3))));
             Assert.Contains(FlagKind.HitWithoutWarning, KindsOf(Hero("q", q: Strike(2))));
@@ -213,12 +378,12 @@ namespace Relay.Tools.Tests.Matrix
             Assert.DoesNotContain(FlagKind.StunLeadsNowhere, KindsOf(Hero("q", q: Strike(5, control: 18, status: new HitStatus(StatusKind.Stun, 0, 20)))));
             Assert.Contains(FlagKind.StunLeadsNowhere, KindsOf(Hero("q", q: Strike(5, control: 19, status: new HitStatus(StatusKind.Stun, 0, 20)))));
 
-            // The guard in it does nothing, so the foe only stands there.
+            // The guard in it takes at most one press, so the foe mostly just stands there.
             static HashSet<FlagKind> KindsOf(MatrixHero hero)
             {
                 var still = Hero("still", w: Guard(window: 1));
                 var pair = Pairs.List(new[] { hero, still }).Single(p => p.Name == $"{hero.Id} Q x still W");
-                Pairs.Play(pair, isWhole: false);
+                Pairs.Play(pair);
                 return pair.Flags.Select(f => f.Kind).ToHashSet();
             }
         }
@@ -228,32 +393,94 @@ namespace Relay.Tools.Tests.Matrix
         [Fact]
         public void Every_flag_has_a_verdict()
         {
-            string page = File.ReadAllText(Path.Combine(Known.Root(), Known.PagePath));
-            var verdicts = Verdict.Read(page.Split('\n'));
-            Assert.Empty(Verdict.Missing(verdicts, Small.Value));
-            Assert.DoesNotContain("**open**", page);
-            // A row for every rule in use, in the words of the rule.
-            foreach (var kind in verdicts.Select(v => v.Flag).Distinct()) Assert.Contains(Flags.Rule(kind).Rule, page);
-            // Without its rows each pair with it is named.
-            var missing = Verdict.Missing(verdicts.Where(v => v.Flag != FlagKind.HitWithoutWarning).ToList(), Small.Value);
-            Assert.Equal(Small.Value.Count(p => p.Flags.Any(f => f.Kind == FlagKind.HitWithoutWarning)), missing.Count);
-            Assert.NotEmpty(missing);
-            // A row about something that no longer happens is found too, and writing the tables leaves the words of people alone.
-            Assert.Equal(new[] { "SeatDecides | * x *" }, Verdict.Stale(new[] { new Verdict(FlagKind.SeatDecides, "* x *", "bug") }, Small.Value));
-            Assert.Empty(Verdict.Stale(new[] { new Verdict(FlagKind.OrderEaten, "* x braum E", "change") }, Small.Value));
-            string written = MatrixPage.Put(page, "table\n");
-            Assert.Equal(verdicts, Verdict.Read(written.Split('\n')));
-            Assert.Equal(written, MatrixPage.Put(written, "table\n"));
+            // The page of the real heroes: every row can be read and none is still open. That each is needed, and that no flag is without
+            // one, only the whole table can tell: Nothing_changed_silently.
+            var verdicts = Verdict.Read(Page().Split('\n'));
+            Assert.NotEmpty(verdicts);
+            Assert.DoesNotContain("**open**", Page());
             Assert.Throws<FormatException>(() => Verdict.Read(new[] { "| BothLost | * x * | perhaps | why | show |" }));
+            Assert.Throws<FormatException>(() => Verdict.Read(new[] { "| BothLost | * x * | bug | why | |" }));
+
+            // Without its row a flag is named, and a row about something that never happens is found.
+            var flagged = OfDragons.Value.SelectMany(p => p.Flags).Select(f => f.Kind).Distinct().ToList();
+            Assert.Contains(FlagKind.ShotFromTheGrave, flagged);
+            var all = flagged.Select(k => new Verdict(k, "dragon * x *", "accepted")).ToList();
+            Assert.Empty(Known.Unjudged(all, OfDragons.Value));
+            foreach (var verdict in all) Assert.StartsWith($"no verdict yet: {verdict.Flag}", Assert.Single(Known.Unjudged(all.Where(v => v != verdict).ToList(), OfDragons.Value)));
+            Assert.Equal(new[] { "does not happen any more, take the row out: SeatDecides | * x *" }, Known.Unjudged(all.Append(new Verdict(FlagKind.SeatDecides, "* x *", "bug")).ToList(), OfDragons.Value));
         }
 
         // 4.
 
+        /// <summary>
+        /// Plays the whole table as the command does, against the stored fingerprints, the verdicts and the page. In Release, because that is
+        /// six times as fast. The build is the one that the release server needs anyway.
+        /// </summary>
         [Fact]
         public void Nothing_changed_silently()
         {
-            var changes = Known.Changes(File.ReadAllLines(Path.Combine(Known.Root(), Known.Path)), Known.Lines(Small.Value));
-            Assert.True(changes.Count == 0, $"{changes.Count} pairs play differently now:\n{string.Join('\n', changes)}\n{AcceptIt}");
+            var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet", "run -c Release --project Tools/Relay.Tools -- matrix check")
+            {
+                WorkingDirectory = Known.Root(), RedirectStandardOutput = true, RedirectStandardError = true,
+            };
+            // What the test run has set for itself confuses a build.
+            foreach (string name in start.Environment.Keys.Where(k => k.StartsWith("MSBUILD", StringComparison.OrdinalIgnoreCase) || k.StartsWith("VSTEST", StringComparison.OrdinalIgnoreCase)).ToList())
+                start.Environment.Remove(name);
+            using var process = Process.Start(start)!;
+            var errors = process.StandardError.ReadToEndAsync();
+            string said = process.StandardOutput.ReadToEnd();
+            process.WaitForExit();
+            Assert.True(process.ExitCode == 0 && said.Contains("matrix: nothing changed"), $"{said}\n{errors.Result}\n{AcceptIt}");
+        }
+
+        [Fact]
+        public void The_check_sees_what_people_change_by_hand()
+        {
+            var pairs = OfDragons.Value;
+            string rows = string.Join('\n', pairs.SelectMany(p => p.Flags).Select(f => f.Kind).Distinct().Select(k => $"| {k} | dragon basic x dragon basic | accepted | why | show |"));
+            string empty = $"{rows}\n{MatrixPage.Begin}\n{MatrixPage.End}\nThe end.";
+            string page = MatrixPage.Put(empty, MatrixPage.Write(Dragons, pairs, Verdict.Read(empty.Split('\n'))));
+            string[] stored = Known.Lines(pairs);
+            List<string> Problems(string[] known, string p) => Known.Problems(known, p, Dragons, pairs);
+            Assert.Empty(Problems(stored, page));
+
+            // One number of the tables, one row of the verdicts, one stored fingerprint.
+            Assert.Contains("| dragon basic x dragon basic | 0 / 0 |", page);
+            Assert.Contains("is not what was played", Assert.Single(Problems(stored, page.Replace("| dragon basic x dragon basic | 0 / 0 |", "| dragon basic x dragon basic | 1 / 0 |"))));
+            Assert.Contains(Problems(stored, page.Replace("| ShotFromTheGrave | dragon basic x dragon basic | accepted | why | show |\n", "")), p => p.StartsWith("no verdict yet: ShotFromTheGrave"));
+            Assert.StartsWith("before:", Assert.Single(Problems(new[] { stored[0].Replace(" | damage", "0 | damage") }, page)));
+            // Writing the tables again changes nothing, and the words of people stay as they are.
+            Assert.Equal(page, MatrixPage.Put(page, MatrixPage.Write(Dragons, pairs, Verdict.Read(page.Split('\n')))));
+            Assert.EndsWith("The end.", page);
+        }
+
+        [Fact]
+        public void The_tables_say_who_is_ahead()
+        {
+            // From the row's side: a punch loses 55 against a Sweep, and Hundred Fists wins 295 against a bash.
+            string[] page = MatrixPage.Write(Roster.All, Plain.Value, Array.Empty<Verdict>()).Split('\n');
+            int grid = Array.IndexOf(page, page.First(l => l.StartsWith("| jinwoo \\ braum |")));
+            Assert.StartsWith("| **basic** | +8 | -55 |", page[grid + 2]);
+            Assert.StartsWith("| **Q** | +295 | ", page[grid + 3]);
+            // A hero against himself is played once, and the other half is the same turned round.
+            int mirror = Array.IndexOf(page, page.First(l => l.StartsWith("| jinwoo \\ jinwoo |")));
+            Assert.StartsWith("| **basic** | 0 | -285 |", page[mirror + 2]);
+            Assert.StartsWith("| **Q** | +285 | 0 ", page[mirror + 3]);
+            Assert.Contains("| jinwoo basic x braum Q | 0 / 100 | 100 / 155 | 0 / 0 | 0 / 0 | 0 / 0 |", page);
+        }
+
+        [Fact]
+        public void Can_a_guard_still_answer()
+        {
+            var answers = FrameData.Answers(Roster.All);
+            AnswerRow Of(string press, string attacker = "jinwoo") => answers.First(a => a.Attacker.Id == attacker && a.Press.Name == press && a.Guard.Id == "jinwoo" && a.DistanceMm == 1_800);
+            // The fist lands on 5 and the cross on 48: a guard pressed on that very tick still takes it, one tick later nothing. Between the
+            // fists, which come every 9 ticks, a guard of 6 has three presses that take nothing, and before the cross ten.
+            Assert.Equal((5, 48, 3 * 3 + 10), (Of("Q").LatestTick, Of("Q").LatestAny, Of("Q").Holes));
+            Assert.Equal((6, false), (Of("basic").LatestTick, Of("basic").CanReact));
+            // 200 ms and 80 ms are 8.4 ticks, so 9 is the first that a person can do. A hit on 8 is a guess.
+            Assert.Equal((9, true), (Of("basic", "braum").LatestTick, Of("basic", "braum").CanReact));
+            Assert.False((Of("basic", "braum") with { LatestTick = 8 }).CanReact);
         }
 
         [Fact]
@@ -263,13 +490,15 @@ namespace Relay.Tools.Tests.Matrix
             HeroDef b = BraumKit.Hero;
             var later = new HeroDef(b.MaxHp, b.SpeedMmPerSec, b.RadiusMm, b.Basic,
                 new AbilityDef(180, 12, strikes: new StrikeDef(7, 1, 0, 155, 3_200, 55, new HitStatus(StatusKind.Slow, 2_500, 36), 14_000)), b.W, b.E);
-            var before = Pairs.PlayAll(new[] { new MatrixHero("braum", b) }, isWhole: false);
-            var after = Pairs.PlayAll(new[] { new MatrixHero("braum", later) }, isWhole: false);
+            var before = Pairs.PlayAll(new[] { new MatrixHero("braum", b) }, only: IsNear);
+            var after = Pairs.PlayAll(new[] { new MatrixHero("braum", later) }, only: IsNear);
             var changes = Known.Changes(Known.Lines(before), Known.Lines(after));
             var different = before.Zip(after).Where(p => p.First.Fingerprint != p.Second.Fingerprint).Select(p => p.First.Name).ToList();
             Assert.Equal(before.Where(p => p.PressA.Name == "Q" || p.PressB.Name == "Q").Select(p => p.Name), different);
             // Flags may change in more of them: Sweep is also what he could do after a block.
             Assert.All(different, name => Assert.Contains(changes, c => c.Contains(name + " | ")));
+
+            static bool IsNear(Scene s) => s == new Scene(1_800);
 
             // A new hero and one who is gone are changes too.
             Assert.Single(Known.Changes(Known.Lines(before).Skip(1), Known.Lines(before)));
@@ -285,21 +514,6 @@ namespace Relay.Tools.Tests.Matrix
             Assert.Equal(2, command.Run(new[] { "show", "jinwoo Q x nobody Q", "1800", "0" }));
             Assert.Equal(0, command.Run(new[] { "show", "jinwoo basic x braum W", "1800", "1" }));
             Assert.Contains("Blocked 100", output.ToString());
-
-            // A project whose stored lines are empty: everything is new, and the check fails with the way out in its last line.
-            string root = Directory.CreateTempSubdirectory("relay-matrix").FullName;
-            try
-            {
-                Directory.CreateDirectory(Path.Combine(root, Path.GetDirectoryName(Known.Path)!));
-                File.WriteAllText(Path.Combine(root, Known.Path), "");
-                output.GetStringBuilder().Clear();
-                Assert.Equal(1, new MatrixCommand(output, root).Run(new[] { "check" }));
-                Assert.Contains($"{Small.Value.Count} pairs changed. If that is wanted: relay-tools matrix accept", output.ToString());
-            }
-            finally
-            {
-                Directory.Delete(root, recursive: true);
-            }
         }
     }
 }

@@ -65,7 +65,7 @@ namespace Relay.Tools.Matrix
         {
             FlagKind.HitFromTheDead => ("A blow of someone who was already dead before this tick.", "damage"),
             FlagKind.HitOnTheDead => ("Something still happens to someone who is dead.", ""),
-            FlagKind.EffectWithoutCause => ("I am hurt, stunned or stopped, and nobody did anything that explains it.", ""),
+            FlagKind.EffectWithoutCause => ("I am hurt, stunned or stopped, or my own move is gone, and nothing on the screen explains it. Or one blow hits twice.", ""),
             FlagKind.StuckInEachOther => ("We stand in each other and do not come apart.", "mm"),
             FlagKind.SeatDecides => ("The same press at the same time has another result only because I sit in the other seat.", ""),
             FlagKind.BothLost => ("We both pressed, both would have worked alone, and together neither did anything.", ""),
@@ -76,7 +76,7 @@ namespace Relay.Tools.Matrix
             FlagKind.SlowNotFelt => ("I slowed him, but he could not have walked faster anyway and lost less than 200 ms.", "ticks slowed"),
             FlagKind.StunLeadsNowhere => ("I stunned him, but before I am free and my fastest other hit lands, he can act again.", "ticks ahead of him"),
             FlagKind.DashEndsInside => ("A dash wants to end in the other one, and both are thrown apart.", "mm deep"),
-            FlagKind.ShovedWithoutAHit => ("I stood still, no hit touched me, and his dash moved me by half a body or more.", "mm"),
+            FlagKind.ShovedWithoutAHit => ("I stood still, no hit touched me, and his dash moved me by half a body or more. What moves me after a hit is not counted.", "mm"),
             FlagKind.BlockCostsMore => ("I blocked, and while I am still held he hits me for more than I blocked.", "damage taken"),
             FlagKind.OrderEaten => ("I pressed at most 4 ticks too early, and the press is lost instead of kept.", "ticks too early"),
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
@@ -89,6 +89,7 @@ namespace Relay.Tools.Matrix
         {
             var found = new List<Flag>();
             void Add(FlagKind kind, int side, int tick, int amount = 0) => found.Add(new Flag(kind, side, e.Scene, offset, tick, amount));
+            foreach (var (side, tick) in Causes.Missing(e)) Add(FlagKind.EffectWithoutCause, side, tick);
 
             foreach (var m in e.Moments)
             {
@@ -96,20 +97,15 @@ namespace Relay.Tools.Matrix
                 bool isHit = m.Kind is SimEventKind.Damage or SimEventKind.Blocked or SimEventKind.ShieldDamaged or SimEventKind.StatusApplied or SimEventKind.Executed;
                 if (isHit)
                 {
-                    int deadAt = e.DeathOf(m.By), start = StartOf(e, m.By, m.Tick);
+                    int deadAt = e.DeathOf(m.By), start = StartOf(e, m.CastId);
                     if (deadAt < m.Tick)
                     {
                         bool isShot = e.Press(m.By)?.IsShot(e.Def(m.By)) == true;
                         if (m.Kind != SimEventKind.StatusApplied) Add(isShot ? FlagKind.ShotFromTheGrave : FlagKind.HitFromTheDead, foe, m.Tick, isShot ? m.Tick - deadAt : m.Amount);
                     }
                     if (e.DeathOf(foe) < m.Tick || e.DeathOf(foe) == m.Tick && m.Kind == SimEventKind.StatusApplied) Add(FlagKind.HitOnTheDead, foe, m.Tick);
-                    if (start < 0) Add(FlagKind.EffectWithoutCause, foe, m.Tick);
-                    else if (m.Tick - start < WarningTicks && m.Kind is SimEventKind.Damage or SimEventKind.Blocked) Add(FlagKind.HitWithoutWarning, foe, m.Tick, m.Tick - start);
+                    if (start >= 0 && m.Tick - start < WarningTicks && m.Kind is SimEventKind.Damage or SimEventKind.Blocked) Add(FlagKind.HitWithoutWarning, foe, m.Tick, m.Tick - start);
                 }
-
-                // A stun takes hold on the tick after the hit.
-                if (m.Kind == SimEventKind.CastCancelled && !e.Moments.Any(o => o.By == foe && o.Kind == SimEventKind.StatusApplied && o.Amount == (int)StatusKind.Stun && o.Tick <= m.Tick))
-                    Add(FlagKind.EffectWithoutCause, m.By, m.Tick);
 
                 if (m.Kind == SimEventKind.StatusApplied && m.Amount == (int)StatusKind.Stun) ForStun(e, m, Add);
                 if (m.Kind == SimEventKind.StatusApplied && m.Amount == (int)StatusKind.Slow) ForSlow(e, m, Add);
@@ -121,7 +117,7 @@ namespace Relay.Tools.Matrix
             for (int side = 0; side < 2; side++)
             {
                 if (e.EndsInsideMm[side] > InsideMm) Add(FlagKind.DashEndsInside, side, e.PressTicks[side], e.EndsInsideMm[side]);
-                if (e.ShovedMm[side] >= ShoveMm && e.Damage(1 - side) == 0) Add(FlagKind.ShovedWithoutAHit, side, e.PressTicks[1 - side], e.ShovedMm[side]);
+                if (e.ShovedMm[side] >= ShoveMm) Add(FlagKind.ShovedWithoutAHit, side, e.PressTicks[1 - side], e.ShovedMm[side]);
             }
             foreach (var refusal in e.Refusals)
             {
@@ -167,13 +163,12 @@ namespace Relay.Tools.Matrix
             return result;
         }
 
-        /// <summary>The tick on which this one began what he does on that tick. Below zero when there was nothing.</summary>
-        private static int StartOf(Exchange e, int side, int tick)
+        /// <summary>The tick on which this cast or windup began. Below zero when it never did.</summary>
+        private static int StartOf(Exchange e, int castId)
         {
-            int start = -1;
             foreach (var m in e.Moments)
-                if (m.By == side && m.Tick <= tick && m.Kind is SimEventKind.CastStarted or SimEventKind.AttackStarted) start = m.Tick;
-            return start;
+                if (m.CastId == castId && m.Kind is SimEventKind.CastStarted or SimEventKind.AttackStarted) return m.Tick;
+            return -1;
         }
 
         /// <summary>It worked alone, was pressed here too, and did nothing.</summary>
@@ -231,7 +226,7 @@ namespace Relay.Tools.Matrix
         /// <summary>What of it comes through his brace on that tick.</summary>
         private static int TakenAt(Exchange e, int side, int tick, int damage)
         {
-            int start = StartOf(e, side, tick);
+            int start = e.PressTicks[side];
             bool isBraced = e.Press(side)?.AbilityOf(e.Def(side))?.Guard is GuardDef guard && guard.BracesOn(tick - start);
             return isBraced ? DamageFormula.Compute(damage, DamageFormula.FullBp, e.Press(side)!.AbilityOf(e.Def(side))!.Guard!.Value.Brace!.Value.TakenBp) : damage;
         }

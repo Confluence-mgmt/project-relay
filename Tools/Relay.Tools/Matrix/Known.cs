@@ -6,7 +6,7 @@ using System.Linq;
 namespace Relay.Tools.Matrix
 {
     /// <summary>
-    /// What the small part gave when someone last looked at it, one line for each pair. The words beside the fingerprint are there so that a
+    /// What the whole table gave when someone last looked at it, one line for each pair. The words beside the fingerprint are there so that a
     /// change can be read in the diff.
     /// </summary>
     public static class Known
@@ -45,6 +45,29 @@ namespace Relay.Tools.Matrix
             }
             changes.AddRange(before.Where(b => !after.ContainsKey(b.Key)).Select(b => $"gone:    {b.Value}"));
             return changes;
+        }
+
+        /// <summary>Flags without a verdict, and verdicts without a flag.</summary>
+        public static List<string> Unjudged(IReadOnlyList<Verdict> verdicts, IReadOnlyList<PairResult> pairs) =>
+            Verdict.Missing(verdicts, pairs).Select(l => $"no verdict yet: {l}")
+                .Concat(Verdict.Stale(verdicts, pairs).Select(l => $"does not happen any more, take the row out: {l}")).ToList();
+
+        /// <summary>
+        /// All that the check asks: every pair plays as it did, everything flagged is judged and nothing else is, and the page says what
+        /// was played and not what someone has typed into it.
+        /// </summary>
+        public static List<string> Problems(IEnumerable<string> known, string page, IReadOnlyList<MatrixHero> heroes, IReadOnlyList<PairResult> pairs)
+        {
+            var problems = Changes(known, Lines(pairs));
+            var verdicts = Verdict.Read(page.Split('\n'));
+            problems.AddRange(Unjudged(verdicts, pairs));
+            string right = MatrixPage.Put(page, MatrixPage.Write(heroes, pairs, verdicts));
+            if (right == page) return problems;
+            string[] written = page.Split('\n'), should = right.Split('\n');
+            int line = Enumerable.Range(0, Math.Min(written.Length, should.Length)).FirstOrDefault(i => written[i] != should[i], Math.Min(written.Length, should.Length));
+            string At(string[] lines) => line < lines.Length ? lines[line] : "(nothing)";
+            problems.Add($"{PagePath} line {line + 1} is not what was played.\n   page: {At(written)}\n   now:  {At(should)}");
+            return problems;
         }
     }
 }

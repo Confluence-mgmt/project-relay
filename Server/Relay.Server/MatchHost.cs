@@ -97,6 +97,9 @@ namespace Relay.Server
         // Held at the start, or an order taken since. Never cleared: a hero whose player left stays in the match (SPEC section 22).
         // Joining alone does not count, or someone who only looks in would leave a hero that must be killed too.
         private readonly bool[] _played = new bool[WorldState.SeatCount];
+        // As of the tick before: a hero that fell while nobody held his seat was only a target, whoever sits down there later.
+        private readonly bool[] _wasAlive = new bool[WorldState.SeatCount];
+        // The highest number read, not a count: orders below it may have been lost on the way, and are not taken any more.
         private readonly int[] _lastSequence = new int[WorldState.SeatCount];
         private readonly byte[] _buffer = new byte[MessageCodec.MaxMessageBytes];
         private long? _startMs;
@@ -115,6 +118,7 @@ namespace Relay.Server
             _log = log ?? (_ => { });
             _simulation = simulation ?? new Simulation(settings.Seed, settings.Heroes);
             _recorder = new ReplayRecorder(_simulation, RulesVersion.Current);
+            NoteWhoLives();
         }
 
         public HostState State { get; private set; }
@@ -304,6 +308,7 @@ namespace Relay.Server
 
             _emptyTicks = _seats.All(s => s == null) ? _emptyTicks + 1 : 0;
             bool blueLost = HasLost(Team.Blue), redLost = HasLost(Team.Red);
+            NoteWhoLives();
             if (blueLost && redLost) Finish(MatchOutcome.Draw, FinishReason.HeroDefeated);
             else if (blueLost) Finish(MatchOutcome.RedWins, FinishReason.HeroDefeated);
             else if (redLost) Finish(MatchOutcome.BlueWins, FinishReason.HeroDefeated);
@@ -322,17 +327,27 @@ namespace Relay.Server
             if (TryEncode(new OrderRefusedMessage(sequence, reason), out int length)) Send(to, ChannelLane.Reliable, length);
         }
 
-        // Only heroes that someone has played count. The others stand at their start as targets.
+        // Only a living hero that someone has played keeps a team in the match. Without one it has lost when such a hero is dead,
+        // or when one dies whose seat is held, even if that player never gave an order. The others stand at their start as targets.
         private bool HasLost(Team team)
         {
             bool anyone = false;
             foreach (var hero in World.Heroes)
             {
-                if (hero.Team != team || !_played[hero.Seat]) continue;
-                if (hero.IsAlive) return false;
-                anyone = true;
+                if (hero.Team != team) continue;
+                if (_played[hero.Seat])
+                {
+                    if (hero.IsAlive) return false;
+                    anyone = true;
+                }
+                else if (!hero.IsAlive && _wasAlive[hero.Seat] && _seats[hero.Seat] != null) anyone = true;
             }
             return anyone;
+        }
+
+        private void NoteWhoLives()
+        {
+            foreach (var hero in World.Heroes) _wasAlive[hero.Seat] = hero.IsAlive;
         }
 
         private void Fault(string problem)
@@ -366,7 +381,7 @@ namespace Relay.Server
             {
                 var to = _seats[seat];
                 if (to == null) continue;
-                // The client gets its own count back, not that of the seat.
+                // The client gets its own numbers back, not those of the seat. It is the highest one read, not proof of those below it.
                 int answered = Math.Max(0, World.Seats[seat].LastSequence - to.FirstSequence);
                 if (!TryEncode(new SnapshotMessage(World.Tick, answered, heroes), out int length)) return;
                 Send(to, lane, length);

@@ -279,6 +279,52 @@ namespace Relay.Server.Tests
         }
 
         [Fact]
+        public void A_silent_player_can_lose()
+        {
+            // He joined after the start and never gave an order. He is all that red has.
+            var rig = new HostRig();
+            var blue = rig.Seat(0);
+            rig.Seat(3);
+            KillRed(rig, blue);
+            Assert.Equal((MatchOutcome.BlueWins, FinishReason.HeroDefeated), (rig.Host.Result?.Outcome, rig.Host.Result?.Reason));
+
+            // A teammate who is just as silent does not keep the match going.
+            rig = new HostRig();
+            blue = rig.Seat(0);
+            rig.Seat(3);
+            rig.Seat(4);
+            KillRed(rig, blue);
+            Assert.Equal(MatchOutcome.BlueWins, rig.Host.Result?.Outcome);
+
+            // One who has played does, until he dies too.
+            rig = new HostRig();
+            blue = rig.Seat(0);
+            rig.Seat(3);
+            rig.Seat(4).Order(1, Verb.Hold);
+            KillRed(rig, blue);
+            Assert.Equal(HostState.Playing, rig.Host.State);
+            rig.Host.World.Heroes[4].Hp = 0;
+            rig.Run(100);
+            Assert.Equal(MatchOutcome.BlueWins, rig.Host.Result?.Outcome);
+        }
+
+        [Fact]
+        public void A_seat_nobody_holds_is_a_target_and_its_death_ends_nothing()
+        {
+            var rig = new HostRig();
+            var blue = rig.Seat(0);
+            // Looked in and left.
+            Leave(rig, rig.Seat(3), 3);
+            KillRed(rig, blue);
+            Assert.Equal(HostState.Playing, rig.Host.State);
+
+            // Nor can a stranger end the match by sitting down on a hero that fell before he came.
+            rig.Seat(3);
+            rig.Run(500);
+            Assert.Equal(HostState.Playing, rig.Host.State);
+        }
+
+        [Fact]
         public void Time_up_abandoned_and_stopped()
         {
             var timed = new HostRig(Settings(tickLimit: 45));

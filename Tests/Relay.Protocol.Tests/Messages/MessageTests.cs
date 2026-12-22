@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Collections;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Relay.Protocol;
 using Relay.Sim;
 
@@ -416,7 +417,7 @@ namespace Relay.Protocol.Tests.Messages
             hasher.AddLength(bytes.Length);
             foreach (byte b in bytes) hasher.Add((int)b);
             Assert.Equal(hasher.Checksum, GameVersion.RulesHash);
-            Assert.True(GameVersion.Build >= 1);
+            Assert.NotEqual(default, GameVersion.Build);
 
             for (int seat = 0; seat < WorldState.SeatCount; seat++)
             {
@@ -444,6 +445,27 @@ namespace Relay.Protocol.Tests.Messages
                 Assert.Matches(@"\bGameVersion\.RulesHash\b", code);
                 Assert.Matches(@"\bSeatToken\.", code);
             }
+
+            // Nor does any code or test hold a number against the build, or raising it for a release would break that place.
+            const string compare = @"\s*(==|!=|<=|>=|<|>|\bis\b(\s+not\b)?)\s*";
+            var written = new Regex($@"\bBuild{compare}\d|\b\d+[uUlL]*{compare}[\w.]*\bBuild\b|Equal\(\s*\d+[uUlL]*\s*,\s*[\w.]*\bBuild\b|Equal\(\s*[\w.]*\bBuild\s*,\s*\d");
+            foreach (var bad in new[] { "a.Build >= 1", "if (1u != join.Build)", "Build is not 3", "Assert.Equal(1u, GameVersion.Build)", "Assert.NotEqual(x.Build, 0u)" }) Assert.Matches(written, bad);
+            Assert.DoesNotMatch(written, "join.Build != GameVersion.Build");
+            string self = Path.Combine("Tests", "Relay.Protocol.Tests", "Messages", "MessageTests.cs");
+            int filesRead = 0;
+            foreach (var folder in new[] { "Core", "Game", "Server", "Tests", "Tools" })
+            {
+                foreach (var file in Directory.EnumerateFiles(Path.Combine(root.FullName, folder), "*.cs", SearchOption.AllDirectories))
+                {
+                    var name = Path.GetRelativePath(root.FullName, file);
+                    var lines = File.ReadLines(file);
+                    // The examples just above are the only ones allowed.
+                    if (name == self) lines = lines.Where(l => !l.Contains("a.Build >= 1"));
+                    foreach (var line in lines) Assert.False(written.IsMatch(line), $"{name}: {line.Trim()}");
+                    filesRead++;
+                }
+            }
+            Assert.True(filesRead > 50, $"{filesRead}");
         }
 
         [Fact]

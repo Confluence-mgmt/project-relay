@@ -17,3 +17,5 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R10 | 06 | The base disc (centre x -62, radius 11) reaches past the map edge at x -72. The map edge wins | Default |
 | R11 | 06, 38 | The core (radius 3) overlaps the fountain disc (radius 4) by 1 m. The core still blocks walking. The fountain still heals and damages in its whole disc | Default |
 | R12 | 41 X01 | "Build both targets" means the Unity Windows client and the .NET Linux server package | Follows R1 |
+| R13 | 06 | Only the four listed sight walls (and later, temporary walls) block sight. Forest blocks walking and shots, not sight, because section 06 lists sight walls separately. Judge it again in the first real match: if the jungle feels too open, forest blocks sight too | Default |
+| R14 | 06 | "Attacking from brush reveals" counts from the start of the windup, for basics and abilities. Walls still block a revealed hero, because the reveal only undoes brush | Default |

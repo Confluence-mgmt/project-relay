@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-22T07:03Z | run-20261222T0634-chat | building T-018; reviewing T-006 T-014
+Heartbeat: 2026-12-22T07:21Z | run-20261222T0634-chat | building T-020; reviewing T-010 T-014 T-019
 
 # Progress
 
@@ -8,10 +8,16 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1, "Two players, one hit", and the early parts of 2, "Jinwoo duel". Every phase is approved.
-- In flight: T-019, T-020, T-021. In review: T-006, T-018. Parked: T-014, approved, waiting for its first run on the PC
-- Next up: T-010, as soon as T-006 is merged
+- In flight: T-020. In review: T-010, T-014 (passed on the PC: 24 of 24 tests and a working Windows build), T-019
+- Next up: T-011 after T-010, and T-022 after T-020
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
+
+## On Michael's PC
+
+- Repo at `C:\Project-Relay` (connected, git may replace files there). Unity 6000.3.31f1 and Unity Hub are approved for
+  computer use in the project chat. Terminals can be seen and clicked, never typed into.
+- `scripts/unity-setup.ps1` and `scripts/package-win.ps1` both passed there on 22 December.
 
 ## Set up so far
 
@@ -25,6 +31,9 @@ Acceptance cases passed: 0 of the spec's 44.
 | Ticket | What it did | Merged |
 |---|---|---|
 | T-001 | Whole-number geometry | 22 Dec |
+| T-021 | What each team can see | 22 Dec |
+| T-006 | Moving and bumping | 22 Dec |
+| T-018 | Unity references checked in the cloud | 22 Dec |
 | T-007 | The basic attack | 22 Dec |
 | T-017 | Closed a gap in the local test network | 22 Dec |
 | T-008 | Network messages, version 1 | 22 Dec |
@@ -38,12 +47,12 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | State | Waiting on |
 |---|---|---|
-| T-014 | parked | Approved at 5ac1b78. Michael runs the command in `QUESTIONS.md`, then the generated files are committed |
+| T-019 | review | Steam's own library needs Michael to accept Valve's SDK agreement. See `QUESTIONS.md` |
 
 ## Numbers
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 9 | 1 | 2 | 0 |
+| 12 | 1 | 2 | 0 |
 
 The check failure was the orchestrator pushing a ticket note to main without a passing check. Fixed within ten minutes.

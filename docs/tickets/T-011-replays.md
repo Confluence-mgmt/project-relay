@@ -14,8 +14,10 @@
 
 **Blocked by:** T-010
 
+**Good to know:** refused commands also change the state, so record every command that got a sequence number, with the tick it was read on. Checkpoints fall where `World.Tick % 30 == 0` after a step.
+
 **Done when:**
-1. A replay holds the rules version, seed, starting state, every accepted command and a checksum every 30 ticks. → `ReplayTests.Contains_what_section_23_asks`
+1. A replay holds the rules version, seed, starting state, every command the server read, refused ones too, and a checksum every 30 ticks. → `ReplayTests.Contains_what_section_23_asks`
 2. Playing it back gives the same checksums. → `ReplayTests.Plays_back_identically`
 3. With one command changed, it reports the first bad checkpoint, then the exact tick and the field that differs. → `ReplayTests.Finds_the_first_difference`
 4. A replay from other rules is reported as incompatible, not as a failure. → `ReplayTests.Other_rules_are_incompatible`

@@ -6,7 +6,7 @@
 
 **Machine:** cloud
 
-**Spec:** 06, 32 (direct paths from the fountain), 38 (world rules), RULINGS R10 and R11, test T01
+**Spec:** 06, 32 (direct paths from the fountain), 38 (world rules), RULINGS R10, R11 and R13, test T01
 
 **Owns:** `Game/Packages/com.relay.core/Runtime/Content/Map/**`, `Tests/Relay.Content.Tests/Map/**`, `Tools/Relay.Tools/MapPage/**`, `Tests/Relay.Tools.Tests/MapPage/**`
 

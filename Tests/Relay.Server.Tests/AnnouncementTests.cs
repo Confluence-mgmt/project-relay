@@ -118,8 +118,8 @@ namespace Relay.Server.Tests
         [Fact]
         public void Every_kind_is_thought_of()
         {
-            // The list in Heard_once. A new one has to be added there and to the filter of TeamView.
-            Assert.Equal(14, Enum.GetValues<MatchEventKind>().Length);
+            // The list in Heard_once, and RecallTests for the two of a recall. A new one has to be added there and to the filter of TeamView.
+            Assert.Equal(16, Enum.GetValues<MatchEventKind>().Length);
         }
     }
 }

@@ -148,7 +148,9 @@ namespace Relay.Sim
                 HeroEffects.AddStatus(target, new Status(status.Kind, hit.SourceId, status.AmountBp, world.Tick + status.Ticks));
                 tick.AddEvent(world, SimEventKind.StatusApplied, hit.CastId, hit.SourceId, hit.TargetId, (int)status.Kind);
             }
-            if (hit.Push is HitPush push) HeroEffects.Push(target, push, tick.Terrain, world.Tick);
+            if (!(hit.Push is HitPush push)) return;
+            HeroEffects.Push(target, push, tick.Terrain, world.Tick);
+            tick.Pushed.Add(target.EntityId);
         }
 
         // For minions, structures and camps their own rules say what a hit does. They have no guard, no shields and no statuses, and
@@ -319,11 +321,11 @@ namespace Relay.Sim
             return false;
         }
 
-        /// <summary>A cast is none: afterwards the hero goes on with what it was doing.</summary>
+        /// <summary>A cast is none: afterwards the hero goes on with what it was doing. Neither is a recall: it takes away the old order itself.</summary>
         private static bool HasNewOrder(TickData tick, int seat)
         {
             foreach (var stamped in tick.Commands)
-                if (stamped.Command.Seat == seat && !AbilitySlots.Of(stamped.Command.Verb).HasValue) return true;
+                if (stamped.Command.Seat == seat && !AbilitySlots.Of(stamped.Command.Verb).HasValue && stamped.Command.Verb != Verb.Recall) return true;
             return false;
         }
 

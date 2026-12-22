@@ -139,6 +139,11 @@ namespace Relay.Sim
         public DamageBuff? DamageBuff { get; set; }
 
         /// <summary>
+        /// When it began to recall, null when it does not. It stands still meanwhile. <see cref="RecallStage"/> alone writes it.
+        /// </summary>
+        public int? RecallStartTick { get; set; }
+
+        /// <summary>
         /// The first tick on which an attack from brush no longer reveals this hero (ruling R14), as
         /// <see cref="SightMap.RevealEnd"/> gives it. 0 before the first.
         /// </summary>
@@ -241,6 +246,8 @@ namespace Relay.Sim
             DamageBuff?.WriteTo(hasher);
             hasher.Add(BrushRevealEndTick);
             hasher.Add(ImmuneEndTick);
+            hasher.Add(RecallStartTick.HasValue);
+            if (RecallStartTick.HasValue) hasher.Add(RecallStartTick.Value);
         }
 
         private static void Add(StateHasher hasher, Vec2 value)

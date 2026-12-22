@@ -14,6 +14,8 @@
 
 **Blocked by:** T-023
 
+**Good to know:** the contract is the comment in `World/Stages.cs`. `TestWorlds.JinwooWithAbilities()` has the section 12 numbers. Expired things are gone before your stage runs, so never compare end ticks. Set `AttackerBp` and `ToSource` on basic hits. Heroes with a `Cast` or a stun do not attack. Give one method that adds shields and one that gives walking speed, for T-027 to use.
+
 **Done when:**
 1. T04: guard on tick 100 fails at 99, works at 100 and 105, fails at 106. In at 60°, out at 61°. → `GuardTests.T04_window_and_angle`
 2. T05: 74, 75, 299, 300 and 900 blocked give 0, 10, 30, 40 and 40 percent, gone after 210 ticks. → `GuardTests.T05_blocked_damage_becomes_power`

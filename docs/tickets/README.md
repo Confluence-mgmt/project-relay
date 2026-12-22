@@ -85,6 +85,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-072 | Minions and camps answer at once | parallel | cloud | T-059 | in flight |
 | T-073 | See the whole match in Unity | serial | pc | T-049, T-059, T-066, T-072 | todo |
 | T-074 | Tell the player what things are worth | serial | pc | T-067, T-068, T-070, T-073 | todo |
+| T-075 | Jinwoo, a face worth a close-up | parallel | cloud | T-058 | in flight |
 
 ## Phase 4
 

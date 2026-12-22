@@ -17,7 +17,7 @@ namespace Relay.Sim.Tests
             return new NavGrid(default, width, height, ground, radius);
         }
 
-        public static NavGrid Random(Random random, int width, int height, int radius, int blockedPercent, int blockSize)
+        public static NavGrid Random(Random random, int width, int height, int radius, int blockedPercent, int blockSize, bool centred = false)
         {
             var ground = new bool[width * height];
             Array.Fill(ground, true);
@@ -28,7 +28,8 @@ namespace Relay.Sim.Tests
                 for (int y = bottom; y < Math.Min(height, bottom + blockSize); y++)
                     for (int x = left; x < Math.Min(width, left + blockSize); x++) ground[y * width + x] = false;
             }
-            return new NavGrid(new Vec2(random.Next(-9000, 9000), random.Next(-9000, 9000)), width, height, ground, radius);
+            int west = centred ? -width * NavGrid.CellMm / 2 : random.Next(-9000, 9000);
+            return new NavGrid(new Vec2(west, random.Next(-9000, 9000)), width, height, ground, radius);
         }
 
         /// <summary>Section 06 drawn roughly, for size and speed. The real map is T-022.</summary>

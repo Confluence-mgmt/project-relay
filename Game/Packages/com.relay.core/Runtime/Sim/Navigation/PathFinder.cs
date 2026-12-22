@@ -5,7 +5,7 @@ namespace Relay.Sim
 {
     /// <summary>
     /// Finds the way around walls on one <see cref="NavGrid"/>. It keeps its working memory between searches so that a
-    /// search allocates nothing, but the answer depends on the grid and the two points only, never on earlier searches.
+    /// search allocates nothing, but the answer depends on the grid, the side and the two points only, never on earlier searches.
     /// Use one per simulation, not one for several threads.
     /// </summary>
     public sealed class PathFinder
@@ -56,47 +56,49 @@ namespace Relay.Sim
         /// The body fits along every leg. The one exception is the first leg when the body starts overlapping something
         /// or wedged where no cell centre is in a clear line. Then that leg leads to the nearest cell it can stand on.
         /// </summary>
+        /// <param name="side">Whose walk it is. The mirrored walk of the other side gives exactly the mirrored points.</param>
         /// <param name="waypoints">Emptied first. Empty after <see cref="PathResult.NoRoute"/>.</param>
-        public PathResult Find(Vec2 start, Vec2 goal, List<Vec2> waypoints)
+        public PathResult Find(MapSide side, Vec2 start, Vec2 goal, List<Vec2> waypoints)
         {
             if (waypoints == null) throw new ArgumentNullException(nameof(waypoints));
             waypoints.Clear();
 
-            int from = _grid.CellAt(start);
+            int from = _grid.CellAt(start, side);
             if (from < 0 || !_grid.CanStand(from) || !_grid.FitsAlong(start, _grid.CenterOf(from)))
             {
-                from = _grid.Fits(start) ? _grid.NearestStandable(start, 0, true) : None;
-                if (from == None) from = _grid.NearestStandable(start, 0, false);
+                from = _grid.Fits(start) ? _grid.NearestStandable(start, side, 0, true) : None;
+                if (from == None) from = _grid.NearestStandable(start, side, 0, false);
                 if (from == None) return PathResult.NoRoute;
             }
 
             PathResult result = PathResult.Goal;
-            int to = _grid.CellAt(goal);
+            int to = _grid.CellAt(goal, side);
             if (to < 0 || !_grid.CanStand(to))
             {
                 result = PathResult.NearestToGoal;
-                to = _grid.NearestStandable(goal, _grid.RegionOf(from), false);
+                to = _grid.NearestStandable(goal, side, _grid.RegionOf(from), false);
             }
             else if (_grid.RegionOf(to) != _grid.RegionOf(from)) return PathResult.NoRoute;
 
             Vec2 end = _grid.CenterOf(to);
             if (result == PathResult.Goal && _grid.FitsAlong(end, goal)) end = goal;
             if (_grid.FitsAlong(start, end)) waypoints.Add(end);
-            else Smooth(start, end, Search(from, to), waypoints);
+            else Smooth(start, end, Search(side, from, to), waypoints);
             return result;
         }
 
         /// <summary>
         /// The shortest route in steps from cell to cell, both ends included, before smoothing. Of all shortest routes it is
-        /// the one whose first step comes first, counted from north clockwise, then its second step, and so on.
+        /// the one whose first step comes first, counted from north, then its second step, and so on.
+        /// West counts clockwise, east counter-clockwise.
         /// </summary>
         /// <returns>False, and an empty route, when there is no way or one of the ends cannot be stood on.</returns>
-        public bool TryFindCells(int from, int to, List<int> route)
+        public bool TryFindCells(MapSide side, int from, int to, List<int> route)
         {
             if (route == null) throw new ArgumentNullException(nameof(route));
             route.Clear();
             if (!_grid.CanStand(from) || _grid.RegionOf(from) != _grid.RegionOf(to)) return false;
-            int count = Search(from, to);
+            int count = Search(side, from, to);
             for (int i = 0; i < count; i++) route.Add(_route[i]);
             return true;
         }
@@ -114,7 +116,7 @@ namespace Relay.Sim
         }
 
         /// <summary>Fills <see cref="_route"/> and returns its length. The two cells must be in one region.</summary>
-        private int Search(int from, int to)
+        private int Search(MapSide side, int from, int to)
         {
             // A* from the goal back to the start. It finds the cost of every cell that is on any shortest route, not only on
             // one such route. So the order in which it looks does not matter, and the walk below settles ties by the rule.
@@ -193,12 +195,12 @@ namespace Relay.Sim
             }
 
             // Walk from the start. The first direction that is still on a shortest route is the one to take.
-            int count = 0;
+            int count = 0, turn = MapSides.IsEast(side) ? 7 : 1;
             _route[count++] = from;
             for (int cell = from; cell != to; _route[count++] = cell)
             {
                 int d = 0;
-                while (!_grid.CanStep(cell, d) || !LeadsOn(cell, d)) d++;
+                while (!_grid.CanStep(cell, d) || !LeadsOn(cell, d)) d = (d + turn) & 7;
                 cell += _stepCells[d];
             }
             return count;

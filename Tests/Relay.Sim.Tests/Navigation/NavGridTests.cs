@@ -14,22 +14,26 @@ namespace Relay.Sim.Tests
                 Vec2 centre = grid.CenterOf(cell);
                 Assert.Equal(new Vec2(-1000 + cell % 8 * 250 + 125, -500 + cell / 8 * 250 + 125), centre);
                 foreach (int dx in new[] { -124, 0, 124 })
-                    foreach (int dy in new[] { -124, 0, 124 }) Assert.Equal(cell, grid.CellAt(centre + new Vec2(dx, dy)));
+                    foreach (int dy in new[] { -124, 0, 124 }) Assert.Equal(cell, grid.CellAt(centre + new Vec2(dx, dy), MapSide.West));
                 Assert.Equal(cell != 9, grid.IsGround(cell));
             }
 
             // The outer edge is inside, one millimetre further is not. That is how Crossroads.Contains counts.
-            Assert.Equal(0, grid.CellAt(new Vec2(-1000, -500)));
-            Assert.Equal(31, grid.CellAt(new Vec2(1000, 500)));
-            Assert.Equal(-1, grid.CellAt(new Vec2(-1001, 0)));
-            Assert.Equal(-1, grid.CellAt(new Vec2(1001, 0)));
-            Assert.Equal(-1, grid.CellAt(new Vec2(0, 501)));
-            Assert.Equal(-1, grid.CellAt(new Vec2(int.MinValue, int.MaxValue)));
+            Assert.Equal(0, grid.CellAt(new Vec2(-1000, -500), MapSide.West));
+            Assert.Equal(31, grid.CellAt(new Vec2(1000, 500), MapSide.West));
+            Assert.Equal(-1, grid.CellAt(new Vec2(-1001, 0), MapSide.West));
+            Assert.Equal(-1, grid.CellAt(new Vec2(1001, 0), MapSide.West));
+            Assert.Equal(-1, grid.CellAt(new Vec2(0, 501), MapSide.West));
+            Assert.Equal(-1, grid.CellAt(new Vec2(int.MinValue, int.MaxValue), MapSide.West));
 
-            // A point on a line between two cells mirrors to the mirrored cell. The middle line itself goes east and north.
-            for (int x = -1000; x < 0; x++)
-                Assert.Equal(Grids.MirrorCell(grid, grid.CellAt(new Vec2(x, 10))), grid.CellAt(new Vec2(-x, 10)));
-            Assert.Equal(2 * 8 + 4, grid.CellAt(default));
+            // Mirrored points are in mirrored cells for the two sides, on the lines between cells and on x = 0 as well.
+            for (int x = -1000; x <= 1000; x++)
+                Assert.Equal(Grids.MirrorCell(grid, grid.CellAt(new Vec2(x, 10), MapSide.West)), grid.CellAt(new Vec2(-x, 10), MapSide.East));
+            Assert.Equal(2 * 8 + 4, grid.CellAt(default, MapSide.West));
+            Assert.Equal(2 * 8 + 3, grid.CellAt(default, MapSide.East));
+            Assert.Throws<ArgumentOutOfRangeException>(() => grid.CellAt(default, default));
+            Assert.Equal(MapSide.West, MapSides.Of(Team.Blue));
+            Assert.Equal(MapSide.East, MapSides.Of(Team.Red));
 
             // Changing the caller's array later changes nothing.
             ground[0] = false;

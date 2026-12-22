@@ -72,18 +72,29 @@ namespace Relay.Sim
 
         /// <summary>
         /// The cell a point is in, or -1 outside the grid. The outer edge is inside. A point on the line between two cells
-        /// belongs to the one further from the middle of the map, so mirrored points are in mirrored cells.
-        /// Only the middle line itself has to pick a side: east, and north.
+        /// belongs to the one further from the middle of the grid, so mirrored points are in mirrored cells.
+        /// On the line down the middle, x = 0 on the map, there is no further one. There a walker from the west gets the cell
+        /// to the east and a walker from the east the cell to the west, which are mirrored too. For y, the middle goes north.
         /// </summary>
-        public int CellAt(Vec2 point)
+        public int CellAt(Vec2 point, MapSide side)
         {
-            long x = (long)point.X - Origin.X, y = (long)point.Y - Origin.Y;
-            long wide = (long)Width * CellMm, high = (long)Height * CellMm;
-            if (x < 0 || y < 0 || x > wide || y > high) return -1;
-            return Index(y, high) * Width + Index(x, wide);
+            bool middleGoesDown = MapSides.IsEast(side);
+            if (!Contains(point)) return -1;
+            return Index((long)point.Y - Origin.Y, (long)Height * CellMm, false) * Width
+                + Index((long)point.X - Origin.X, (long)Width * CellMm, middleGoesDown);
         }
 
-        private static int Index(long offset, long size) => (int)((offset * 2 > size ? offset - 1 : offset) / CellMm);
+        private static int Index(long offset, long size, bool middleGoesDown)
+        {
+            bool down = offset * 2 > size || (offset * 2 == size && middleGoesDown);
+            return (int)((down ? offset - 1 : offset) / CellMm);
+        }
+
+        private bool Contains(Vec2 point)
+        {
+            long x = (long)point.X - Origin.X, y = (long)point.Y - Origin.Y;
+            return x >= 0 && y >= 0 && x <= (long)Width * CellMm && y <= (long)Height * CellMm;
+        }
 
         public Vec2 CenterOf(int cell)
         {
@@ -97,7 +108,7 @@ namespace Relay.Sim
         /// <summary>True when a body can go straight from one point to the other without overlapping a solid square. Exact.</summary>
         public bool FitsAlong(Vec2 from, Vec2 to)
         {
-            if (CellAt(from) < 0 || CellAt(to) < 0) return false;
+            if (!Contains(from) || !Contains(to)) return false;
 
             // Go south to north, and look at each cell the line passes in each row. Taking a few too many does no harm.
             if (from.Y > to.Y) (from, to) = (to, from);
@@ -229,16 +240,16 @@ namespace Relay.Sim
 
         /// <summary>
         /// The cell to stand on that is nearest to a point, measured to its centre, or -1. Equally near cells go north
-        /// first, then clockwise, as seen from the point.
+        /// first, then clockwise for west and counter-clockwise for east, as seen from the point.
         /// </summary>
         /// <param name="region">Only cells in this region. 0 takes any.</param>
         /// <param name="clearWalk">Only cells a body can go straight to from the point.</param>
-        internal int NearestStandable(Vec2 point, int region, bool clearWalk)
+        internal int NearestStandable(Vec2 point, MapSide side, int region, bool clearWalk)
         {
             // Look in growing square rings around the point, or around the edge nearest to it.
             int column = (int)Math.Min(Math.Max(((long)point.X - Origin.X) / CellMm, 0), Width - 1);
             int row = (int)Math.Min(Math.Max(((long)point.Y - Origin.Y) / CellMm, 0), Height - 1);
-            int best = -1;
+            int best = -1, turn = MapSides.IsEast(side) ? -1 : 1;
             long bestX = 0, bestY = 0, bestSquared = long.MaxValue;
             for (int ring = 0; ring < Math.Max(Width, Height); ring++)
             {
@@ -254,7 +265,7 @@ namespace Relay.Sim
                         if (!_canStand[cell] || (region != 0 && _regions[cell] != region)) continue;
                         long dx = (long)Origin.X + x * CellMm + CellMm / 2 - point.X, dy = (long)Origin.Y + y * CellMm + CellMm / 2 - point.Y;
                         long squared = dx * dx + dy * dy;
-                        if (squared > bestSquared || (squared == bestSquared && !IsEarlier(dx, dy, bestX, bestY))) continue;
+                        if (squared > bestSquared || (squared == bestSquared && !IsEarlier(dx * turn, dy, bestX * turn, bestY))) continue;
                         if (clearWalk && !FitsAlong(point, CenterOf(cell))) continue;
                         (best, bestX, bestY, bestSquared) = (cell, dx, dy, squared);
                     }

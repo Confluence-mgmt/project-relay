@@ -296,8 +296,8 @@ namespace Relay.Sim.Tests.Heroes.Braum
         [Fact]
         public void Shoulder_hits_harder_with_a_bonus_and_a_rank()
         {
-            // 100% + 40% + 6 x 2%.
-            foreach (var (rank, bonusBp, amount) in new[] { (0, 0, 100), (6, 0, 112), (0, 4_000, 140), (6, 4_000, 152) })
+            // 100% + 40% + 6 x 3%.
+            foreach (var (rank, bonusBp, amount) in new[] { (0, 0, 100), (6, 0, 118), (0, 4_000, 140), (6, 4_000, 158) })
             {
                 var match = Match(At(3_000, 0));
                 match.Hero.Rank = rank;

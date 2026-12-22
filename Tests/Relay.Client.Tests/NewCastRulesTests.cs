@@ -58,7 +58,9 @@ namespace Relay.Client.Tests
             var contact = server.Events.Single(e => e.Kind == SimEventKind.Damage && e.SourceId == 1);
             var press = server.Events.Single(e => e.Kind == SimEventKind.CastStarted && e.SourceId == 1);
             Assert.Equal(4, contact.Tick - press.Tick);
-            Assert.All(server.Corrections, c => Assert.True(c.SizeMm < 100, $"{c.SizeMm} mm"));
+            // At most one tick of the charge, when it began a tick sooner or later than expected. Eight ticks of walking would be 1.3 m.
+            Assert.All(server.Corrections, c => Assert.True(c.SizeMm <= 4_000 / 9, $"{c.SizeMm} mm"));
+            Assert.Equal(0, server.Own.Snaps);
         }
     }
 }

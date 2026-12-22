@@ -24,3 +24,9 @@
 5. Random play with Kite, Braum and Jinwoo on both sides replays and stays mirrored. → `KiteTests.Random_play_replays`
 
 **Must-hold:** 2
+
+**Before the merge** (approved at 70eb742b, waits for T-060, T-063 and T-065): whoever merges main in also adds
+- one test each: a shot never hits a gate or core, the share against camps counts on shots, a walking minion or camp is met by a shot, Turn during a basic keeps the longer reach (R75)
+- `EconomyStage.ReturnHeroes` clears `SpeedBuff` and `NextBasic` too
+- the comments at `Projectile.TargetTeam` and the who-writes-what table in `Stages.cs`
+- `OwnSnapshot` carries the speed bonus and the longer next basic once T-059 is in, or his own player sees him walk 1.3 m wrong after a block

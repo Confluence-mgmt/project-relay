@@ -8,7 +8,7 @@
 
 **Spec:** 04, 07 to 10, 20, `docs/UNITS.md`, RULINGS R35, R48, R49
 
-**Owns:** `Game/Assets/Relay/**`, `scripts/play-match.*`, `Tests/Relay.Window.Tests/**`
+**Owns:** `Game/Assets/Relay/**`, `scripts/play-match.*`, `Tests/Unity/**`
 
 **Stays out of:** Sim, Server, Protocol, prediction
 

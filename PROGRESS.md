@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-22T21:47Z | run-20261222T1508-chat | T-051 merged, T-059 in review, T-072 started
+Heartbeat: 2026-12-22T22:58Z | run-20261222T1508-chat | Michael's decisions R88 to R91, T-065 T-067 back for fixes, T-077 started
 
 # Progress
 
@@ -8,8 +8,9 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-058 (character factory, R49), T-062 (trees that give and take), T-065 (what the first matrix found), T-066 (bots play a whole match), T-067 (death, price, ranks), T-072 (units answer at once). In review: T-049 (waits for one Unity run), T-059, T-060, T-061, T-063, T-064
+- Look A chosen (R40), only the map is bought (R48). In flight: T-066 (bots play a whole match), T-075 (Jinwoo, accepted, wrapping up), T-077 (what ping we build for). In review: T-049 (waits for one Unity run), T-058, T-059, T-062 (waits for Michael's yes), T-065, T-067, T-072, T-060, T-061, T-063, T-064
 - T-049 is approved. Its newest commit f4ac5227 still needs `relay-check.cmd` and the hand tests on Michael's PC, when he is not using it
+- Approved, wait for the T-060 fix, then merge in this order: T-060, T-063, T-065, T-064
 - Next up: T-068 after T-064 and T-065. T-016 closes Phase 1 when T-049 is merged
 - Michael's design direction is in `docs/VISION.md`. Pace is answered: `docs/design/PACE.md`, tickets T-067 to T-071
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.

@@ -229,6 +229,8 @@ namespace Relay.Sim
             if (!Angles.WithinHalfAngle(open.Facing, hit.ToSource, guard.HalfAngleDegrees)) return false;
 
             target.Guard = null;
+            // He may act from the next tick on (ruling R72), whoever hit him: his guard is gone, so nothing is left to hold him for.
+            if (target.Cast is ActiveCast cast && cast.Slot == AbilitySlot.W && Braces.LetsGo(target.Def.W)) target.Cast = cast.AfterBlock();
             if (!EntityIds.IsHero(hit.SourceId)) return true;
             long bonusBp = Math.Min(guard.MaxBonusBp, (long)(damage / guard.DamagePerStep) * guard.BonusBpPerStep);
             target.DamageBuff = bonusBp > 0 ? new DamageBuff((int)bonusBp, world.Tick + guard.BuffTicks) : (DamageBuff?)null;
@@ -314,10 +316,11 @@ namespace Relay.Sim
             bool standStill = hero.Windup.HasValue || inRange;
             hero.MoveGoal = standStill ? (Vec2?)null : target.Place;
             // A cast that waits comes first. A basic started now would only make it impossible (ruling R20).
-            if (hero.Windup.HasValue || hero.Cast.HasValue || hero.BufferedCast.HasValue || !inRange || world.Tick < hero.AttackReadyTick) return;
+            if (hero.Windup.HasValue || !Braces.MayAct(hero) || hero.BufferedCast.HasValue || !inRange || world.Tick < hero.AttackReadyTick) return;
 
             int castId = world.TakeCastId();
             hero.Windup = new AttackWindup(castId, target.Id, world.Tick);
+            hero.Cast = null; // an attack out of the brace that a block left him ends it (ruling R72)
             // On the very same spot there is nowhere to turn to.
             if (Direction.TryFrom(target.Place - hero.Position, out Direction facing)) hero.Facing = facing;
             tick.AddEvent(world, SimEventKind.AttackStarted, castId, hero.EntityId, target.Id);

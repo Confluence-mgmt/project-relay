@@ -667,6 +667,10 @@ namespace Relay.Sim.Tests.Casting
             private readonly int _x;
             public WallAt(int x) => _x = x;
             public Vec2 StopOf(Vec2 from, Vec2 to, int bodyRadiusMm) => new Vec2(Math.Min(to.X, _x - bodyRadiusMm), to.Y);
+            public Vec2 SlideTo(Vec2 from, Vec2 to, int bodyRadiusMm) => OpenTerrain.Instance.SlideTo(from, to, bodyRadiusMm);
+            public bool FitsAlong(Vec2 from, Vec2 to, int bodyRadiusMm) => OpenTerrain.Instance.FitsAlong(from, to, bodyRadiusMm);
+            public bool FindRoute(MapSide side, Vec2 from, Vec2 to, int bodyRadiusMm, List<Vec2> waypoints) =>
+                OpenTerrain.Instance.FindRoute(side, from, to, bodyRadiusMm, waypoints);
             public bool StopsShot(Vec2 from, Vec2 to, out ImpactTime time)
             {
                 time = default;

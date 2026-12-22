@@ -18,6 +18,10 @@ namespace Relay.Sim
         public static bool Contains(Vec2 point) =>
             point.X >= -HalfWidthMm && point.X <= HalfWidthMm && point.Y >= -HalfHeightMm && point.Y <= HalfHeightMm;
 
+        /// <summary>The nearest point inside the map.</summary>
+        internal static Vec2 OntoMap(Vec2 point) => new Vec2(
+            Math.Clamp(point.X, -HalfWidthMm, HalfWidthMm), Math.Clamp(point.Y, -HalfHeightMm, HalfHeightMm));
+
         /// <summary>Solo, jungle, carry from north to south. Red mirrors x.</summary>
         internal static Vec2 SpawnOf(int seat)
         {

@@ -58,7 +58,10 @@ namespace Relay.Sim
         /// <summary>Locked when the cast was accepted. Never the empty direction.</summary>
         public Direction Aim { get; }
 
-        /// <summary>True after a root or a push: no more dash steps in this cast. The rest of the cast goes on.</summary>
+        /// <summary>The same cast, but it moves the hero no further.</summary>
+        internal ActiveCast WithoutDash() => new ActiveCast(CastId, Slot, StartTick, Aim, dashStopped: true);
+
+        /// <summary>True after a root, a push or a wall: no more dash steps in this cast. The rest of the cast goes on.</summary>
         public bool DashStopped { get; }
 
         internal void WriteTo(StateHasher hasher)

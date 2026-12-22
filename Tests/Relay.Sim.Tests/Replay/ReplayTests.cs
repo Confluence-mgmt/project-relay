@@ -139,7 +139,7 @@ namespace Relay.Sim.Tests.Replay
         public void Finds_the_first_difference()
         {
             var original = TestReplays.Record(1_500);
-            var changed = TestReplays.Read(original.WithOneMoveChanged(fromTick: 700, out int tick).ToBytes());
+            var changed = TestReplays.Read(original.WithOneMoveChanged(fromTick: 720, out int tick).ToBytes());
 
             // One file alone gives the checkpoint.
             var verdict = ReplayVerifier.Verify(changed, TestReplays.Rules);

@@ -44,7 +44,10 @@ namespace Relay.Sim
                 if (!hero.IsAlive || !(hero.Cast is ActiveCast cast) || cast.DashStopped) continue;
                 if (!(DefOf(hero, cast).Dash is DashDef dash)) continue;
                 Vec2 step = dash.StepOn(world.Tick - cast.StartTick, cast.Aim);
-                if (step != default) hero.Position = tick.Terrain.StopOf(hero.Position, hero.Position + step, hero.Def.RadiusMm);
+                if (step == default) continue;
+                Vec2 wanted = hero.Position + step;
+                hero.Position = tick.Terrain.StopOf(hero.Position, wanted, hero.Def.RadiusMm);
+                if (hero.Position != wanted) hero.Cast = cast.WithoutDash(); // even if someone pushes the hero clear again
             }
         }
 
@@ -99,7 +102,7 @@ namespace Relay.Sim
             }
             else if (hero.Has(StatusKind.Root) && ability.Dash?.MovesOn(castTick) == true) // ruling R21
             {
-                hero.Cast = new ActiveCast(cast.CastId, cast.Slot, cast.StartTick, cast.Aim, dashStopped: true);
+                hero.Cast = cast.WithoutDash();
             }
         }
 

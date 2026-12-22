@@ -39,6 +39,11 @@ namespace Relay.Sim
 
         public ulong Seed { get; }
 
+        /// <summary>
+        /// Which gates are down, one bit each. The bits are up to the content, and they are the place of a grid in <see cref="MatchMap"/>.
+        /// </summary>
+        public int FallenGates { get; private set; }
+
         /// <summary>By seat number.</summary>
         public SeatState[] Seats { get; private set; }
 
@@ -53,6 +58,14 @@ namespace Relay.Sim
 
         /// <summary>The hero with this entity id, dead or alive. Null when there is none, so untrusted ids are safe to pass.</summary>
         public HeroState? FindHero(int entityId) => entityId >= 1 && entityId <= Heroes.Length ? Heroes[entityId - 1] : null;
+
+        /// <summary>These gates fall, for good. From now on everyone walks through, and those on their way look for a shorter one.</summary>
+        public void DropGates(int flags)
+        {
+            if ((FallenGates | flags) == FallenGates) return;
+            FallenGates |= flags;
+            foreach (var hero in Heroes) hero.ForgetRoute();
+        }
 
         /// <summary>A new id for one attack or cast. Starts at 1 and goes up. Call it in seat order when several start on one tick.</summary>
         public int TakeCastId() => _nextCastId++;
@@ -98,6 +111,7 @@ namespace Relay.Sim
         {
             hasher.Add(Tick);
             hasher.Add(Seed);
+            hasher.Add(FallenGates);
             hasher.Add(_nextEventNumber);
             hasher.Add(_nextCastId);
             hasher.Add(_nextProjectileId);

@@ -54,7 +54,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-047 | The best art we can borrow | parallel | cloud | none | merged |
 | T-048 | The animation workshop, proven on Jinwoo's Q | parallel | cloud | none | merged |
 | T-057 | Good characters for free | parallel | cloud | none | merged |
-| T-058 | A character factory that matches the map | parallel | cloud | none | in flight |
+| T-058 | A character factory that matches the map | parallel | cloud | none | review |
 | T-049 | The game window keeps up | serial | pc | T-029, T-046 | review |
 
 ## Phase 3
@@ -69,19 +69,23 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-042 | Shots that follow their target | serial | cloud | T-041 | merged |
 | T-045 | The map is ready for falling gates and minions | serial | cloud | T-041, T-042 | merged |
 | T-050 | Minions, towers and camps exist in a match | serial | cloud | T-045, T-046, T-055 | merged |
-| T-051 | The lanes come alive | parallel | cloud | T-050 | review |
+| T-051 | The lanes come alive | parallel | cloud | T-050 | merged |
 | T-052 | The jungle comes alive | parallel | cloud | T-050 | merged |
 | T-053 | Gold, ranks, death and return | parallel | cloud | T-050 | merged |
 | T-054 | A match that ends | parallel | cloud | T-050 | merged |
 | T-056 | No attack orders on what you cannot see | parallel | cloud | T-050 | merged |
-| T-059 | A whole match over the network | serial | cloud | T-051, T-052, T-053, T-054, T-056, T-030 | in flight |
+| T-059 | A whole match over the network | serial | cloud | T-051, T-052, T-053, T-054, T-056, T-030 | review |
 | T-061 | Pace learned from the best | parallel | cloud | none | review |
 | T-066 | Bots play a whole match to a winner | parallel | cloud | T-051 | in flight |
-| T-067 | A death, a price and a rank that matter | parallel | cloud | T-051, T-053 | in flight |
+| T-067 | A death, a price and a rank that matter | parallel | cloud | T-051, T-053 | review |
 | T-068 | Camps that bite and break | parallel | cloud | T-064, T-065 | todo |
 | T-069 | The Smith in a real match | serial | cloud | T-059, T-066, T-067, T-068 | todo |
 | T-070 | The Forged Guard | serial | cloud | T-069 | todo |
 | T-071 | Measure the pace again | serial | cloud | T-066, T-067, T-068, T-070 | todo |
+| T-072 | Minions and camps answer at once | parallel | cloud | T-059 | in flight |
+| T-073 | See the whole match in Unity | serial | pc | T-049, T-059, T-066, T-072 | todo |
+| T-074 | Tell the player what things are worth | serial | pc | T-067, T-068, T-070, T-073 | todo |
+| T-075 | Jinwoo, a face worth a close-up | parallel | cloud | T-058 | in flight |
 
 ## Phase 4
 
@@ -92,4 +96,4 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-062 | Trees that give and take | parallel | cloud | T-061 | in flight |
 | T-063 | Every ability against every ability | parallel | cloud | T-060 | review |
 | T-064 | Kite the archer | parallel | cloud | T-056, T-060, T-065 | review |
-| T-065 | What the first matrix found | serial | cloud | T-060, T-063 | in flight |
+| T-065 | What the first matrix found | serial | cloud | T-060, T-063 | review |

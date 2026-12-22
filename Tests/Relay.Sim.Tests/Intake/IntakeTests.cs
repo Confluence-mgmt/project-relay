@@ -1,3 +1,5 @@
+using Relay.Sim.Tests.Combat;
+using Relay.Sim.Tests.Movement;
 using Relay.Sim.Tests.World;
 
 namespace Relay.Sim.Tests.Intake
@@ -202,9 +204,62 @@ namespace Relay.Sim.Tests.Intake
         }
 
         [Fact]
+        public void Unseen_looks_like_missing()
+        {
+            // The camps are there from tick 300. Whoever is asked for stands at the place, and the hero 12 m west of it.
+            foreach (var (place, revealed, isSeen) in new[]
+            {
+                (new Vec2(12_000, 0), false, true), (new Vec2(12_001, 0), false, false),
+                (new Vec2(0, 19_000), false, false), // in brush, 3 m away
+                (new Vec2(0, 19_000), true, true), // and lately he hit someone from there
+            })
+            {
+                var battle = new UnitBattle().Until(301);
+                var world = battle.World;
+                Vec2 near = place.Y == 0 ? new Vec2(0, 0) : new Vec2(0, 15_900);
+                world.Heroes[0].Position = near;
+                world.Heroes[4].Position = place;
+                if (revealed) world.Heroes[4].BrushRevealEndTick = 302;
+                int minion = battle.Minion(Team.Red, place.X, place.Y);
+                world.Camps[1].Place = place;
+                var sight = new SightMap(Array.Empty<MapRect>(), new[] { new MapRect(new Vec2(-3_000, 17_500), new Vec2(3_000, 20_500)) });
+                foreach (int target in new[] { 5, minion, TestField.WestShell })
+                {
+                    if (revealed && target != 5) continue; // only heroes are revealed
+                    var asked = AcceptOn(world.Clone(), sight, Cmd(0, 1, 301, Verb.AttackTarget, target));
+                    if (isSeen)
+                    {
+                        Assert.Equal(target, Assert.Single(asked.Commands).Command.TargetId);
+                        Assert.Empty(asked.Rejections);
+                        continue;
+                    }
+                    // Not the answer, and not one bit of what is remembered about the player.
+                    WorldState mine = world.Clone(), madeUp = world.Clone();
+                    asked = AcceptOn(mine, sight, Cmd(0, 1, 301, Verb.AttackTarget, target));
+                    var missing = AcceptOn(madeUp, sight, Cmd(0, 1, 301, Verb.AttackTarget, 98_765));
+                    Assert.Empty(asked.Commands);
+                    Assert.Equal(missing.Rejections, asked.Rejections);
+                    Assert.Equal(RejectReason.MissingTarget, Assert.Single(asked.Rejections).Reason);
+                    Assert.Equal(TestWorlds.Checksum(madeUp), TestWorlds.Checksum(mine));
+                }
+                // An ally sees for him. Structures never move, so everyone knows them.
+                world.Heroes[2].Position = place;
+                Assert.Empty(AcceptOn(world, sight, Cmd(0, 1, 301, Verb.AttackTarget, 5), Cmd(0, 2, 301, Verb.AttackTarget, TestField.RedCore)).Rejections);
+            }
+
+            static TickData AcceptOn(WorldState world, SightMap sight, params StampedCommand[] arrived)
+            {
+                var tick = new TickData(world, OpenTerrain.Instance, sight);
+                new CommandIntake().Accept(world, arrived, tick);
+                return tick;
+            }
+        }
+
+        [Fact]
         public void Good_commands_pass_unchanged()
         {
             var world = TestWorlds.New();
+            for (int seat = 0; seat < 6; seat++) world.Heroes[seat].Position = new Vec2(1_000 * seat, 0); // in sight of each other
             world.Heroes[0].Hp = 0; // a dead hero's commands pass, later stages ignore them
             world.Heroes[4].Hp = 0; // a dead target exists, combat clears the order
             var good = new[]

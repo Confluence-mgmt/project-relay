@@ -7,10 +7,14 @@ namespace Relay.Protocol
     // and every range check refuses that.
     internal static class WireLimits
     {
-        /// <summary>In Phase 1 only the six heroes have an entity id.</summary>
-        private const int MaxEntityId = WorldState.SeatCount;
+        // Ids have two bytes where many of them are sent. A match of 16 minutes has less than a thousand minions.
+        private const int MaxEntityId = ushort.MaxValue;
 
-        public static bool IsEntity(int id) => id > EntityIds.None && id <= MaxEntityId;
+        /// <summary>One that somebody can have. The numbers between the kinds are nobody's.</summary>
+        public static bool IsEntity(int id) => EntityIds.IsHero(id) || IsUnit(id) || id == EntityIds.Smith;
+
+        /// <summary>Everyone who has a <see cref="UnitSnapshot"/>.</summary>
+        public static bool IsUnit(int id) => EntityIds.IsStructure(id) || EntityIds.IsCamp(id) || EntityIds.IsMinion(id) && id <= MaxEntityId;
 
         public static bool IsEntityOrNone(int id) => id == EntityIds.None || IsEntity(id);
 

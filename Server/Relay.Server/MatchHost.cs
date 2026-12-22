@@ -103,6 +103,8 @@ namespace Relay.Server
         // The highest number read, not a count: orders below it may have been lost on the way, and are not taken any more.
         private readonly int[] _lastSequence = new int[WorldState.SeatCount];
         private readonly TeamView[] _views; // by team
+        private readonly UnitAttacks _attacks = new UnitAttacks();
+        private readonly bool _hasUnits; // and with them gold and an end of its own
         private readonly byte[] _buffer = new byte[MessageCodec.MaxMessageBytes];
         private long? _startMs;
         private long _beat, _endBeat; // Counts 30 a second from the first call, also while waiting and ending.
@@ -121,9 +123,12 @@ namespace Relay.Server
             _log = log ?? (_ => { });
             // Making the map takes most of a second the first time, so it happens here and never during a match.
             Map = settings.Map;
+            // Every gate that falls opens another set of ways. The first match on this map makes them all, which takes some seconds.
+            if (Map?.Map.Field != null) Map.Map.MakeAll();
             _simulation = simulation ?? new Simulation(settings.Seed, settings.Heroes, Map?.Map);
             _recorder = new ReplayRecorder(_simulation, RulesVersion.Current, map: Map);
-            _views = new[] { new TeamView(Team.Blue, Map?.Map.Sight), new TeamView(Team.Red, Map?.Map.Sight) };
+            _views = new[] { new TeamView(Team.Blue, Map?.Map.Sight, _attacks), new TeamView(Team.Red, Map?.Map.Sight, _attacks) };
+            _hasUnits = World.Structures.Length > 0;
             NoteWhoLives();
             Look();
         }
@@ -150,7 +155,7 @@ namespace Relay.Server
         {
             var view = _views[(int)team];
             if (Result == null) throw new InvalidOperationException("The match is not over.");
-            return view.Tally.FinalLine(view.Show(World, Array.Find(World.Heroes, h => h.Team == team)!.Seat, 0), Result);
+            return view.Tally.FinalLine(view.Show(World, Array.Find(World.Heroes, h => h.Team == team)!.Seat, 0, _hasUnits), Result);
         }
 
         /// <summary>By seat: whether a client holds it now.</summary>
@@ -330,7 +335,7 @@ namespace Relay.Server
                 if (hero.IsAlive) _played[from.Seat] = true;
                 _lastSequence[from.Seat] = sequence;
                 // Someone he does not see gets the same answer as nobody. Otherwise his own hero would lead him there.
-                int target = IsHiddenFrom(hero.Team, intent.TargetId) ? EntityIds.None : intent.TargetId;
+                int target = _views[(int)hero.Team].IdOf(intent.TargetId);
                 arrived.Add(new StampedCommand(World.Tick, new Command(from.Seat, sequence, intent.ClientTick, intent.Verb, target, intent.AimXMm, intent.AimYMm)));
             }
             return null;
@@ -361,14 +366,15 @@ namespace Relay.Server
             arrived.Add(new StampedCommand(World.Tick, new Command(hero.Seat, sequence, 0, Verb.Move, EntityIds.None, to.X, to.Y)));
         }
 
-        private void Look()
+        private void Look(IReadOnlyList<UnitDeath>? deaths = null)
         {
-            foreach (var view in _views) view.Look(World, _wasAlive);
+            foreach (var view in _views) view.Look(World, _wasAlive, deaths);
         }
 
         private void Step(List<StampedCommand> arrived)
         {
             TickData tick;
+            var before = World.Status;
             try
             {
                 tick = _recorder.Step(arrived);
@@ -383,7 +389,8 @@ namespace Relay.Server
                 return;
             }
 
-            Look();
+            _attacks.Take(World, tick.Events);
+            Look(tick.Deaths);
             foreach (var rejection in tick.Rejections) TellRefused(rejection.Seat, rejection.Sequence, OrderRefusedMessage.ReasonOf(rejection.Reason));
             foreach (var refusal in tick.CastRefusals) TellRefused(refusal.Seat, refusal.Sequence, OrderRefusedMessage.ReasonOf(refusal.Reason));
             foreach (var simEvent in tick.Events)
@@ -398,14 +405,44 @@ namespace Relay.Server
                 }
             }
 
+            foreach (var announcement in tick.Announcements)
+            {
+                foreach (var hero in World.Heroes)
+                {
+                    // Also counted for an empty seat, so that whoever sits down there later goes on in the same numbers.
+                    if (!(_views[(int)hero.Team].Tell(announcement, hero.Seat) is AnnouncementMessage told)) continue;
+                    if (!(_seats[hero.Seat] is Connection to)) continue;
+                    if (!TryEncode(told, out int length)) return;
+                    Send(to, ChannelLane.Reliable, length);
+                }
+            }
+
             _emptyTicks = _seats.All(s => s == null) ? _emptyTicks + 1 : 0;
-            bool blueLost = HasLost(Team.Blue), redLost = HasLost(Team.Red);
+            // With gates and cores the rules say who has won, and a dead hero comes back.
+            bool blueLost = !_hasUnits && HasLost(Team.Blue), redLost = !_hasUnits && HasLost(Team.Red);
             NoteWhoLives();
-            if (blueLost && redLost) Finish(MatchOutcome.Draw, FinishReason.HeroDefeated);
+            if (World.IsOver) Finish(OutcomeOf(World.Status), ReasonOf(before));
+            else if (blueLost && redLost) Finish(MatchOutcome.Draw, FinishReason.HeroDefeated);
             else if (blueLost) Finish(MatchOutcome.RedWins, FinishReason.HeroDefeated);
             else if (redLost) Finish(MatchOutcome.BlueWins, FinishReason.HeroDefeated);
             else if (World.Tick >= _settings.TickLimit) Finish(MatchOutcome.Draw, FinishReason.TimeLimit);
             else if (_emptyTicks >= _settings.AbandonTicks) Finish(MatchOutcome.Void, FinishReason.Abandoned);
+        }
+
+        private static MatchOutcome OutcomeOf(MatchStatus status) => status switch
+        {
+            MatchStatus.BlueWins => MatchOutcome.BlueWins,
+            MatchStatus.RedWins => MatchOutcome.RedWins,
+            MatchStatus.Draw => MatchOutcome.Draw,
+            _ => throw new ArgumentOutOfRangeException(nameof(status), status, "The match goes on."),
+        };
+
+        // Structures take no damage any more in overtime, so whoever wins then has the ring.
+        private FinishReason ReasonOf(MatchStatus before)
+        {
+            if (Array.Exists(World.Structures, s => s.Kind == UnitKind.Core && !s.IsAlive)) return FinishReason.CoreDestroyed;
+            if (World.Status == MatchStatus.Draw) return FinishReason.TimeLimit;
+            return before == MatchStatus.Overtime ? FinishReason.RingCaptured : FinishReason.StructureLead;
         }
 
         // They are not in the replay. Played to its end and then given these, it gets the crash again.
@@ -490,7 +527,7 @@ namespace Relay.Server
                 // The client gets its own numbers back, not those of the seat. It is the highest one read, not proof of those below it.
                 int answered = Math.Max(0, World.Seats[seat].LastSequence - to.FirstSequence);
                 bool isUrgent = isLast;
-                var view = _views[(int)World.Heroes[seat].Team].Show(World, seat, answered);
+                var view = _views[(int)World.Heroes[seat].Team].Show(World, seat, answered, _hasUnits);
                 if (!isLast) view = to.Baselines.Next(view, out isUrgent);
                 if (!TryEncode(view, out int length)) return;
                 Send(to, isUrgent ? ChannelLane.Reliable : ChannelLane.Unreliable, length);

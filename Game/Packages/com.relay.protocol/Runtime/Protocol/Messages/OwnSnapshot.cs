@@ -214,7 +214,7 @@ namespace Relay.Protocol
             writer.WriteI32(value.Y);
         }
 
-        private static Vec2 ReadVec2(ref WireReader reader)
+        internal static Vec2 ReadVec2(ref WireReader reader)
         {
             int x = reader.ReadI32();
             return new Vec2(x, reader.ReadI32());

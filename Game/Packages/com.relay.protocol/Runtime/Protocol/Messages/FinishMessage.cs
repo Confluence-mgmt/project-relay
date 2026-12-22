@@ -29,7 +29,7 @@ namespace Relay.Protocol
         internal override MessageRefusal Check()
         {
             if (Outcome < MatchOutcome.BlueWins || Outcome > MatchOutcome.Void) return MessageRefusal.UnknownEnum;
-            if (Reason < FinishReason.HeroDefeated || Reason > FinishReason.ServerFault) return MessageRefusal.UnknownEnum;
+            if (Reason < FinishReason.HeroDefeated || Reason > FinishReason.RingCaptured) return MessageRefusal.UnknownEnum;
             if (Tick < 0 || ResultsVersion < 1) return MessageRefusal.OutOfRange;
             bool voids = Reason == FinishReason.Abandoned || Reason == FinishReason.ServerFault;
             return voids == (Outcome == MatchOutcome.Void) ? MessageRefusal.None : MessageRefusal.Contradiction;
@@ -67,12 +67,13 @@ namespace Relay.Protocol
         Void = 4,
     }
 
-    /// <summary>The numbers go over the wire. Add new ones at the end: cores and overtime arrive in Phase 3.</summary>
+    /// <summary>The numbers go over the wire. Add new ones at the end.</summary>
     public enum FinishReason : byte
     {
         /// <summary>The test duel of Phase 1: one side has no hero left.</summary>
         HeroDefeated = 1,
 
+        /// <summary>Nobody won in time. With gates and cores that is 16:00.</summary>
         TimeLimit = 2,
 
         /// <summary>Everyone left. The match is void.</summary>
@@ -80,5 +81,14 @@ namespace Relay.Protocol
 
         /// <summary>The server could not go on. The match is void.</summary>
         ServerFault = 4,
+
+        /// <summary>A core fell. If both did on the same tick it is a draw.</summary>
+        CoreDestroyed = 5,
+
+        /// <summary>15:00, and one side had more HP left on its core, or on its gates when the cores were equal.</summary>
+        StructureLead = 6,
+
+        /// <summary>Overtime, and one side held the ring for long enough.</summary>
+        RingCaptured = 7,
     }
 }

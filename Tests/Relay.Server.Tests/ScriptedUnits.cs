@@ -66,8 +66,9 @@ namespace Relay.Server.Tests
             {
                 ref Camp camp = ref world.Camps[i];
                 Vec2 place = camp.State.IsHere ? camp.Place : camp.State.Home;
-                camp.State = camp.State.Act(world.Tick, place, _workHeroes,
-                    TeamSight.Sees(world, tick.Sight, Team.Blue, place), TeamSight.Sees(world, tick.Sight, Team.Red, place)).Next;
+                Vec2 home = camp.State.Home;
+                CampSight Of(Team team) => new(TeamSight.Sees(world, tick.Sight, team, place), TeamSight.Sees(world, tick.Sight, team, home));
+                camp.State = camp.State.Act(world.Tick, place, _workHeroes, Of(Team.Blue), Of(Team.Red)).Next;
             }
             EachTick?.Invoke(world, tick);
         }

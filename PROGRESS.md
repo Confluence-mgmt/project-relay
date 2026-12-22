@@ -1,4 +1,5 @@
 Mode: here
+Heartbeat: 2026-12-22T06:46Z | run-20261222T0634-chat | building T-006 T-014 T-017; reviewing T-005 T-007 T-008
 
 # Progress
 
@@ -7,9 +8,9 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phase: 1, "Two players, one hit". Michael approved the roadmap and lanes on 22 December 2026.
-- In flight: none
-- Next up, all free now: T-005, T-006, T-007, then T-008 and T-017. At most three at once
-- An hourly cloud run follows `docs/LOOP.md`.
+- In flight: T-006, T-014 (files written in the cloud, proven later on the PC), T-017. In review: T-005, T-007, T-008
+- Next up: T-010, once T-005, T-006 and T-007 are merged
+- The loop runs in Michael's project chat. Check-ins come back into that same chat.
 
 ## Set up so far
 
@@ -30,7 +31,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 
 | Ticket | State | Waiting on |
 |---|---|---|
-| T-014 | todo | Unity 6000.3.31f1 on Michael's PC |
+| T-014 | todo | Unity is installed. Waiting for `C:\ProjectRelay` to be connected |
 
 ## Numbers
 

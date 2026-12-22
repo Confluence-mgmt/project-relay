@@ -28,6 +28,7 @@
           "Relay.Content": "[1.0.0, )",
           "Relay.Protocol": "[1.0.0, )",
           "Relay.Sim": "[1.0.0, )",
+          "Unity.InputSystem": "[1.0.0, )",
           "UnityStandIns": "[1.0.0, )"
         }
       },
@@ -39,6 +40,12 @@
       },
       "relay.sim": {
         "type": "Project"
+      },
+      "unity.inputsystem": {
+        "type": "Project",
+        "dependencies": {
+          "UnityStandIns": "[1.0.0, )"
+        }
       },
       "unitystandins": {
         "type": "Project"

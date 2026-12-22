@@ -24,6 +24,12 @@
       "relay.sim": {
         "type": "Project"
       },
+      "unity.inputsystem": {
+        "type": "Project",
+        "dependencies": {
+          "UnityStandIns": "[1.0.0, )"
+        }
+      },
       "unitystandins": {
         "type": "Project"
       }

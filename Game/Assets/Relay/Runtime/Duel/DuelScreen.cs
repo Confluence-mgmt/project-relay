@@ -104,7 +104,7 @@ namespace Relay.Game
             {
                 marks.Add((mark, Time.unscaledTime));
                 if (AbilitySlots.Of(mark.Verb) is AbilitySlot slot) hud.Pressed(slot);
-                if (mark.IsTaken) Session.Waiting.Order(mark.Verb, Session.Client.State.Newest.LastSequence, Time.realtimeSinceStartupAsDouble, mark.At);
+                if (mark.IsTaken) Session.Waiting.Order(mark.Verb, Session.Client.State.Newest, Session.Client.Own, Time.realtimeSinceStartupAsDouble, mark.At);
                 else if (Session.Client.State.Result == null) hud.Say(DuelText.NotTaken(Session.Client, mark));
             }
         }
@@ -114,7 +114,7 @@ namespace Relay.Game
         {
             ClientState state = Session.Client.State;
             SnapshotMessage newest = state.Newest;
-            Session.Casts.FollowOwn(Session.Client.HeroId, Session.Client.Own);
+            Session.Casts.FollowOwn(Session.Client.HeroId, Session.Client.Own, Time.unscaledDeltaTime);
             while (state.TryTakeEvent(out var happened))
             {
                 Session.Casts.Hear(happened, newest);
@@ -129,7 +129,8 @@ namespace Relay.Game
             }
 
             if (newest != null) Session.Clock.Advance(Time.unscaledDeltaTime, newest.Tick);
-            Session.Casts.Update(newest, Session.Clock.Now);
+            Session.Picture.Follow(Session.Clock.Now, Time.unscaledDeltaTime);
+            Session.Casts.Update(newest, Session.Picture.Now);
             Session.Own.Read(newest, Session.Client.HeroId, Session.Clock.Now);
             Session.Waiting.Update(newest, Session.Client.HeroId, Time.realtimeSinceStartupAsDouble);
             DrawnHeroes.At(Session.Client, Session.Clock, poses);
@@ -142,8 +143,8 @@ namespace Relay.Game
                 hud.Say(DuelText.Welcome(DuelInput.TeamOf(Session.Client)), WelcomeSeconds);
             }
 
-            painter.DrawHeroes(poses, Session.Casts, Session.Clock.Now, Session.Client.HeroId);
-            painter.DrawCasts(poses, Session.Casts, Session.Clock);
+            painter.DrawHeroes(poses, Session.Casts, Session.Picture.Now, Session.Client.HeroId);
+            painter.DrawCasts(poses, Session.Casts, Session.Picture.Now, Session.Clock.Shown);
             // Only when it can work at all. The answer takes it away.
             if (Session.Waiting.Slot == AbilitySlot.W && Session.Own.Buttons.Count > 0 && Session.Own.Buttons[(int)AbilitySlot.W].IsReady)
                 painter.DrawAskedGuard(own, Session.Waiting.Cursor);

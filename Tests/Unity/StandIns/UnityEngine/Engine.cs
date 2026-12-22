@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace UnityStandIns
 {
@@ -46,6 +45,9 @@ namespace UnityStandIns
         public static double Seconds { get; private set; } = 10;
         public static double FrameSeconds { get; private set; } = 1 / 60.0;
 
+        /// <summary>Of the frame that runs now, or of the next one.</summary>
+        public static int FrameNumber { get; private set; }
+
         /// <summary>As when the game is closed.</summary>
         public static void Clear()
         {
@@ -76,10 +78,7 @@ namespace UnityStandIns
                 foreach (MonoBehaviour script in Scripts()) Call(script, "OnGUI");
             }
             Event.current = null;
-            Keyboard.current = new Keyboard();
-            Mouse old = Mouse.current;
-            Mouse.current = new Mouse();
-            Mouse.current.position.Value = old.position.Value;
+            FrameNumber++;
             Clean();
         }
 
@@ -93,8 +92,6 @@ namespace UnityStandIns
                 Frame();
             }
         }
-
-        public static void PointAt(Vector2 screen) => Mouse.current.position.Value = screen;
 
         internal static void Begin(IEnumerator routine)
         {

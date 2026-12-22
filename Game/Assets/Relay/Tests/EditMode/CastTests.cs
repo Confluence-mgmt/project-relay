@@ -158,6 +158,17 @@ namespace Relay.Game.Tests
             Assert.AreEqual(9, book.Windups.Single().CastId);
         }
 
+        [Test]
+        public void A_windup_goes_out_of_sight_with_its_hero()
+        {
+            var book = new CastBook(_ => true);
+            book.Hear(Event(100, 6, Foe, Me, SimEventKind.AttackStarted), View(100));
+            book.Update(View(102), 101);
+            Assert.AreEqual(1, book.Windups.Count);
+            book.Update(FakeServer.View(104, FakeServer.Hero(Me, 0, 0)), 103);
+            Assert.IsEmpty(book.Windups);
+        }
+
         /// <summary>Events about people out of sight have no source and a new cast id.</summary>
         [Test]
         public void A_hit_without_a_name_ends_the_dragon_that_is_there()

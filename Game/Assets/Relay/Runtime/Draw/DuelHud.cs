@@ -62,7 +62,7 @@ namespace Relay.Game
             for (int i = 0; i < poses.Count; i++)
                 if (HeroBar.TryFind(bars, poses[i].EntityId, out var bar) && bar.Hp > 0)
                     DrawWorldBar(view, poses[i], bar, bar.EntityId == client.HeroId, bar.EntityId == client.HeroId ? session.Own.Shield : 0);
-            foreach (var note in session.Casts.Notes) DrawNote(view, note, poses, session.Clock.Now);
+            foreach (var note in session.Casts.Notes) DrawNote(view, note, poses, session.Picture.Now);
 
             var top = new Rect(area.center.x - 330 * scale, area.y + 8 * scale, 660 * scale, 34 * scale);
             Fill(top, new Color(0f, 0f, 0f, 0.55f));

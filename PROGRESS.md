@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-22T12:41Z | run-20261222T1241 | backstop run took over: checking main, then T-031 T-037 T-039 T-028 T-040
+Heartbeat: 2026-12-22T13:09Z | run-20261222T1241 | reviewing T-031 T-037 T-039; T-040 waits for review (#35); T-028 waits for T-031
 
 # Progress
 

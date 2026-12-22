@@ -78,12 +78,13 @@ namespace Relay.Sim
                 bool isOver = wall.HasValue || shot.DistanceAt(world.Tick + 1) >= shot.Shot.RangeMm;
 
                 // One target per turn, earliest first. The shot remembers each, so the next turn finds the one after it.
-                while (NextTouched(world, tick, shot, from, to, wall, out ImpactTime time) is HeroState target)
+                while (NextTouched(world, tick, shot, from, to, wall, out ImpactTime time) is UnitInfo target)
                 {
-                    tick.Hits.Add(new PendingHit(shot.CastId, shot.OwnerId, target.EntityId, shot.Shot.Damage, shot.AttackerBp,
+                    int damage = shot.HitIds.Length == 0 ? shot.Shot.Damage : shot.Shot.LaterDamage;
+                    tick.Hits.Add(new PendingHit(shot.CastId, shot.OwnerId, target.Id, damage, shot.AttackerBp,
                         (-shot.Direction).Offset(1000), time, shot.Shot.ExecuteBelowBp,
-                        attackerRank: shot.AttackerRank, canBeBlocked: shot.CanBeBlocked));
-                    shot.RememberHit(target.EntityId);
+                        attackerRank: shot.AttackerRank, canBeBlocked: shot.CanBeBlocked, campBp: shot.Shot.CampBp));
+                    shot.RememberHit(target.Id);
                     if (shot.Shot.Pierces) continue;
                     isOver = true;
                     break;
@@ -93,22 +94,26 @@ namespace Relay.Sim
             }
         }
 
-        /// <summary>The first hero it touches on this tick, not later than the wall, that it has not hit yet. Null when there is none.</summary>
-        private static HeroState? NextTouched(WorldState world, TickData tick, Projectile shot, Vec2 from, Vec2 to, ImpactTime? wall, out ImpactTime first)
+        /// <summary>The first target it touches on this tick, not later than the wall, that it has not hit yet. Null when there is none.</summary>
+        private static UnitInfo? NextTouched(WorldState world, TickData tick, Projectile shot, Vec2 from, Vec2 to, ImpactTime? wall, out ImpactTime first)
         {
-            HeroState? found = null;
+            UnitInfo? found = null;
             first = default;
-            // In order of entity id, and only an earlier touch replaces the one found, so the lowest id wins a tie.
-            foreach (var hero in world.Heroes)
+            // In order of entity id, heroes first, and only an earlier touch replaces the one found, so the lowest id wins a tie.
+            int count = shot.Shot.HitsMinionsAndCamps ? world.UnitCount : world.Heroes.Length;
+            for (int i = 0; i < count; i++)
             {
-                if (!hero.IsAlive || (shot.TargetTeam.HasValue && hero.Team != shot.TargetTeam) || System.Array.IndexOf(shot.HitIds, hero.EntityId) >= 0) continue;
+                UnitInfo unit = world.UnitAt(i);
+                // A camp is nobody's, so it is hostile to all.
+                if (!unit.IsAlive || unit.IsStructure || (shot.TargetTeam.HasValue && unit.Team.HasValue && unit.Team != shot.TargetTeam)
+                    || System.Array.IndexOf(shot.HitIds, unit.Id) >= 0) continue;
 
-                // As seen from the hero, who then stands still, the shot also makes the hero's own move backwards.
-                Vec2 start = tick.SweptFrom(hero);
-                Vec2 heroMove = hero.Position - start;
-                if (!Sweep.TryHit(from, to - heroMove, start, shot.Shot.WidthMm / 2 + hero.Def.RadiusMm, out ImpactTime time)) continue;
-                if (time > wall || (found != null && time >= first)) continue; // without a wall the first part is false
-                found = hero;
+                // As seen from the unit, which then stands still, the shot also makes the unit's own move backwards.
+                Vec2 start = tick.SweptFrom(unit);
+                Vec2 move = unit.Place - start;
+                if (!Sweep.TryHit(from, to - move, start, shot.Shot.WidthMm / 2 + unit.RadiusMm, out ImpactTime time)) continue;
+                if (time > wall || (found.HasValue && time >= first)) continue; // without a wall the first part is false
+                found = unit;
                 first = time;
             }
             return found;

@@ -163,6 +163,7 @@ namespace Relay.Sim
                 }
                 hero.Guard = new GuardWindow(world.Tick + guard.WindowTicks, aim);
             }
+            if (ability.NextBasic is NextBasicDef next) hero.NextBasic = new NextBasicBuff(next.MoreRangeMm, world.Tick + next.Ticks);
             if (ability.ControlTick > 0) hero.Cast = new ActiveCast(castId, order.Slot, world.Tick, aim);
             AddEvent(world, tick, SimEventKind.CastStarted, hero, castId, order.Slot);
         }

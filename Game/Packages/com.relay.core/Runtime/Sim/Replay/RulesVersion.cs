@@ -6,9 +6,9 @@ namespace Relay.Sim
         /// <summary>
         /// Change this with every change after which an old match would play out differently, or its checksums would:
         /// a rule, a number, a field of the state. The pinned checksums in SimulationTests
-        /// and JinwooTests change at the same moments.
+        /// and the tests of the heroes change at the same moments.
         /// If it is forgotten, old replays are reported as different instead of incompatible.
         /// </summary>
-        public const string Current = "relay-1.9";
+        public const string Current = "relay-1.10";
     }
 }

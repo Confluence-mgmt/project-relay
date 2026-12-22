@@ -223,6 +223,31 @@ namespace Relay.Client.Tests
         }
 
         [Fact]
+        public void An_enemy_out_of_sight_cannot_be_attacked()
+        {
+            var (client, channel) = Playing();
+            Assert.True(client.Attack(4));
+            var all = Snapshots.At(5);
+            channel.FromServer(new SnapshotMessage(5, 0, all.Heroes.Where(h => h.EntityId != 4).ToArray(), all.Own!));
+            client.Update(50);
+            Assert.False(client.Attack(4));
+            Assert.True(client.Attack(5));
+        }
+
+        [Fact]
+        public void Full_snapshots_are_acknowledged()
+        {
+            var (client, channel) = Playing();
+            channel.FromServer(Snapshots.At(5), ChannelLane.Unreliable);
+            channel.FromServer(Snapshots.At(7).DeltaFrom(Snapshots.At(5)), ChannelLane.Unreliable);
+            client.Update(50);
+            client.Update(51);
+            var sent = Assert.Single(channel.Sent);
+            Assert.Equal((ChannelLane.Unreliable, 5), (sent.Lane, Assert.IsType<SnapshotAckMessage>(FakeChannel.Read(sent.Bytes)).Tick));
+            Assert.Equal(7, client.State.Newest!.Tick);
+        }
+
+        [Fact]
         public void No_orders_before_the_first_snapshot()
         {
             var channel = new FakeChannel();

@@ -46,6 +46,7 @@ namespace Relay.Tools
         private Vec2? _firstGoal;
         private int _awayUntil;
         private bool _hasRun, _hasMet;
+        private Vec2? _lastSeen;                // where an enemy was when it last saw one, until it has looked there
         private int _attacking, _orderedAt = -RepeatTicks; // the target of the standing order, 0 for a walk
 
         private sealed class Threat
@@ -77,12 +78,13 @@ namespace Relay.Tools
 
         private void See(SnapshotMessage view, CombatEventMessage e)
         {
-            if (view.Heroes[e.SourceId - 1].Team == view.Heroes[_client.Seat].Team) return;
+            // Nothing is known of someone it does not see, nor of one who has just gone out of sight.
+            if (!(view.Find(e.SourceId) is HeroSnapshot source) || source.Team == Me(view).Team) return;
             if (e.Kind == SimEventKind.AttackStarted && e.TargetId == _client.HeroId) SeeAttack(e);
-            if (e.Kind == SimEventKind.CastStarted && e.Amount == (int)AbilitySlot.Q) SeeFists(view, e);
-            if (e.Kind == SimEventKind.CastStarted && e.Amount == (int)AbilitySlot.R) SeeKick(view, e);
+            if (e.Kind == SimEventKind.CastStarted && e.Amount == (int)AbilitySlot.Q) SeeFists(WayTo(view, source), e);
+            if (e.Kind == SimEventKind.CastStarted && e.Amount == (int)AbilitySlot.R) SeeKick(WayTo(view, source), e);
             if (e.Kind == SimEventKind.CastReleased && e.Amount == (int)AbilitySlot.R && _guarding?.CastId == e.CastId)
-                _guarding.HitTick = e.Tick + FlightTicks(Way(view, e.SourceId).Length);
+                _guarding.HitTick = e.Tick + FlightTicks((source.Position - Me(view).Position).Length);
             if (e.Kind == SimEventKind.AttackCancelled || e.Kind == SimEventKind.CastCancelled)
             {
                 if (_guarding?.CastId == e.CastId) _guarding = null;
@@ -113,7 +115,7 @@ namespace Relay.Tools
             _now = Math.Max(_now, view.Tick);
             foreach (var e in _fromOthers) See(view, e);
             _fromOthers.Clear();
-            var me = view.Heroes[_client.Seat];
+            var me = Me(view);
             if (me.Hp == 0) return;
             if (_asked != null && _now - _askedAt > AnswerTicks) _asked = null;
             // Also because any newer order would throw away a button that the server has kept for a moment.
@@ -130,14 +132,15 @@ namespace Relay.Tools
                 if (start >= hit.HitTick - 3)
                 {
                     _guarding = null;
-                    Press(AbilitySlot.W, Way(view, hit.SourceId));
+                    // Without a direction it guards where it looks.
+                    Press(AbilitySlot.W, view.Find(hit.SourceId) is HeroSnapshot striker ? WayTo(view, striker) : default);
                     return;
                 }
             }
             else if (_dodging is Threat dodged)
             {
                 _dodging = null;
-                Vec2 toSource = Way(view, dodged.SourceId);
+                Vec2 toSource = view.Find(dodged.SourceId) is HeroSnapshot source ? WayTo(view, source) : new Vec2(me.Facing.X, me.Facing.Y);
                 // Out of the way of a dragon, and away from fists.
                 Vec2 side = _random.Next(2) == 0 ? new Vec2(-toSource.Y, toSource.X) : new Vec2(toSource.Y, -toSource.X);
                 if (!dodged.IsKick) _awayUntil = _now + 25;
@@ -145,7 +148,12 @@ namespace Relay.Tools
                 return;
             }
 
-            if (NearestEnemy(view, me) is not HeroSnapshot foe) return;
+            if (NearestEnemy(view, me) is not HeroSnapshot foe)
+            {
+                Search(me);
+                return;
+            }
+            _lastSeen = foe.Position;
             Vec2 way = foe.Position - me.Position;
             long distance = way.Length;
             if (distance <= NoticeMm || foe.Hp < foe.MaxHp || me.Hp < me.MaxHp) _hasMet = true;
@@ -176,7 +184,9 @@ namespace Relay.Tools
                 _nextIdea = _now + IdeaTicks;
                 if (HasIdea(foe, way, distance)) return;
             }
-            if (_attacking != foe.EntityId || _now - _orderedAt >= RepeatTicks)
+            // The server ends a chase when the target is out of sight, also when he is back before the next snapshot.
+            bool isOver = _now - _orderedAt > _lag + 4 && view.Own!.Order != OrderKind.Attack;
+            if (_attacking != foe.EntityId || isOver || _now - _orderedAt >= RepeatTicks)
             {
                 if (!_client.Attack(foe.EntityId)) return;
                 _attacking = foe.EntityId;
@@ -203,19 +213,19 @@ namespace Relay.Tools
             if (CanGuard(hit) && Wants(AbilitySlot.W, 35)) _guarding = hit;
         }
 
-        private void SeeFists(SnapshotMessage view, CombatEventMessage e)
+        private void SeeFists(Vec2 way, CombatEventMessage e)
         {
-            if (Way(view, e.SourceId).Length > Kit.Q!.Finisher!.Value.RangeMm + 500) return;
+            if (way.Length > Kit.Q!.Finisher!.Value.RangeMm + 500) return;
             var cross = new Threat { CastId = e.CastId, SourceId = e.SourceId, HitTick = e.Tick + Kit.Q.Finisher.Value.FirstTick };
             // The cross gives the most back. It takes the four before it for that.
             if (CanGuard(cross) && Wants(AbilitySlot.W, 55)) _guarding = cross;
             else if (IsReady(AbilitySlot.E) && Wants(AbilitySlot.E, 60)) _dodging = cross;
         }
 
-        private void SeeKick(SnapshotMessage view, CombatEventMessage e)
+        private void SeeKick(Vec2 way, CombatEventMessage e)
         {
             ShotDef dragon = Kit.R!.Shot!.Value;
-            long distance = Way(view, e.SourceId).Length;
+            long distance = way.Length;
             if (distance > dragon.RangeMm + 2_000) return;
             // It slides nearer before it fires. When it does, the release says exactly from where.
             long slide = Math.Min(distance, Kit.R.Dash!.Value.DistanceMm);
@@ -265,6 +275,19 @@ namespace Relay.Tools
             return true;
         }
 
+        // Nobody in sight: first to where an enemy last was, then to the middle, where sooner or later everybody comes.
+        private void Search(HeroSnapshot me)
+        {
+            if (_lastSeen is Vec2 place && (place - me.Position).LengthSquared < 1_000_000L)
+            {
+                _lastSeen = null;
+                _orderedAt = -RepeatTicks;
+            }
+            if (_attacking == 0 && _now - _orderedAt < RepeatTicks) return;
+            if (_lastSeen.HasValue) Walk(_lastSeen.Value);
+            else FirstWalk(me);
+        }
+
         // Somewhere on its own side of the middle, so no two duels begin the same.
         private void FirstWalk(HeroSnapshot me)
         {
@@ -280,7 +303,9 @@ namespace Relay.Tools
             _orderedAt = _now;
         }
 
-        private Vec2 Way(SnapshotMessage view, int entityId) => view.Heroes[entityId - 1].Position - view.Heroes[_client.Seat].Position;
+        private HeroSnapshot Me(SnapshotMessage view) => view.Find(_client.HeroId)!.Value;
+
+        private Vec2 WayTo(SnapshotMessage view, HeroSnapshot other) => other.Position - Me(view).Position;
 
         private static Vec2 Longer(Vec2 way, int mm) => Direction.TryFrom(way, out var direction) ? direction.Offset(mm) : new Vec2(mm, 0);
 

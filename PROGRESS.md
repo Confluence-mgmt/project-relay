@@ -30,7 +30,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 
 | Ticket | State | Waiting on |
 |---|---|---|
-| T-014 | todo | Unity 6000.3.31f1 on Michael's PC |
+| T-014 | todo | Unity is installed. Waiting for the repo folder to be cloned and connected on Michael's PC |
 
 ## Numbers
 

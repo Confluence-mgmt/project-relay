@@ -4,7 +4,7 @@
 
 | # | Question | Why it matters | My suggestion |
 |---|---|---|---|
-| 1 | Install Unity Hub and editor 6000.3.31f1 with Windows Build Support (IL2CPP) | T-014 to T-016 need it. The cloud can do the other thirteen tickets first | Any time in the first week |
+| 1 | Clone the repo to `C:\Users\micha\dev\project-relay` and connect that folder in Claude | T-014 to T-016 need it | Tonight |
 
 ## Decided while you were away
 

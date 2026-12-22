@@ -16,7 +16,7 @@ in `AGENTS.md`, always in away mode, because nobody is there to answer.
 ## Work
 
 1. **Finish before starting.** Open pull requests come first: act on a red check, a review, or a merge that is ready.
-   A ticket marked in flight with no push for 90 minutes was abandoned. Carry on from its branch.
+   A ticket marked in flight with no push for 40 minutes, and no live lock behind it, was abandoned. Carry on from its branch.
 2. Take the next tickets that are `todo`, `Machine: cloud`, with every blocker merged. At most three workers at once.
 3. Each worker gets one ticket and its own git worktree on branch `claude/T-000-short-name`. Test first, then code,
    then `scripts/check.sh`, then push and open a pull request that names the ticket. Push early, so nothing is lost
@@ -28,9 +28,13 @@ in `AGENTS.md`, always in away mode, because nobody is there to answer.
 6. After each merge: update the ticket index and `PROGRESS.md`, run `scripts/check.sh`, and only if it passes push to main, then `scripts/loop-lock.sh renew <run-id>`.
    Exit 3 on renew means another run took over: push your branches and stop.
 
+7. Also renew the lock every time a worker or reviewer reports, and at least every 20 minutes. A lock not renewed for
+   40 minutes counts as abandoned.
+
 ## Stop
 
-- Start no new ticket after 45 minutes. Finish or push what is open.
+- Do not stop while a ticket is free to take. When a worker or reviewer finishes, act on it and start the next one.
+  If this run dies, the next hourly run picks up from the pushed branches.
 - Nothing free to take: say what everything is waiting on, and stop. Do not invent work.
 - Phase finish line reached: write the handoff in `PROGRESS.md`, write the next phase's tickets, and set
   `Mode: paused` until Michael says go.

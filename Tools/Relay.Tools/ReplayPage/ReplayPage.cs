@@ -23,7 +23,33 @@ namespace Relay.Tools
         // Otherwise each + in the base64 becomes six letters. Safe, because the only text in the match is that base64.
         private static readonly JsonSerializerOptions PlainJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
-        /// <param name="replay">Already checked with <see cref="ReplayVerifier"/>.</param>
+        /// <summary>
+        /// A replay can play back the same and still hold numbers no hero has, such as two billion HP. The page can neither pack
+        /// nor draw those. The limits are well above any real hero. One sentence for a person, null when all is well.
+        /// </summary>
+        public static string? Problem(MatchReplay replay)
+        {
+            for (int seat = 0; seat < replay.HeroDefs.Count; seat++)
+            {
+                var hero = replay.HeroDefs[seat];
+                foreach (var (what, value, most) in new[]
+                {
+                    ("HP", hero.MaxHp, 1_000_000),
+                    ("speed", hero.SpeedMmPerSec, 1_000_000),
+                    ("radius", hero.RadiusMm, 1_500), // larger would not fit in the follow view on a phone, beside the small map
+                    ("damage", hero.Basic.Damage, 1_000_000),
+                    ("range", hero.Basic.RangeMm, 200_000),
+                    ("attack period", hero.Basic.PeriodTicks, MatchReplay.MaxTicks), // the windup is always shorter
+                    ("projectile speed", hero.Basic.ProjectileSpeedMmPerSec, 1_000_000),
+                })
+                {
+                    if (value > most) return FormattableString.Invariant($"Impossible numbers: {(seat < 3 ? "Blue" : "Red")} {seat + 1} has {what} {value}, and the most is {most}.");
+                }
+            }
+            return null;
+        }
+
+        /// <param name="replay">Already checked with <see cref="Problem"/> and <see cref="ReplayVerifier"/>.</param>
         public static string Render(MatchReplay replay)
         {
             var match = new

@@ -104,6 +104,8 @@ function drawMap(cam) {
     if (size > 9) write(i < 2 ? 'C' : 'G', cam.x(d[0]), cam.y(d[1]), size * 0.7, '#fff');
   });
   pen.restore();
+  pen.strokeStyle = color.wall; pen.lineWidth = 2;
+  pen.strokeRect(cam.x(edges[0]), cam.y(edges[3]), 2 * map.halfWidth * cam.scale, 2 * map.halfHeight * cam.scale);
 }
 
 // Blue is a circle and red a diamond, everywhere.
@@ -120,9 +122,17 @@ function write(text, x, y, size, fill, edge) {
   pen.fillStyle = fill; pen.fillText(text, x, y);
 }
 
+// How large a hero is drawn, in pixels: true to scale, but never too small to see.
+function sizeOf(hero, scale) { return Math.max(wide > 600 ? 12 : view === 'map' ? 8 : 10, hero.def.radius * scale); }
+
+// Room around the map in pixels, so whoever stands on its edge is drawn whole: the HP bar, the facing and the rings.
+function margin(scale) {
+  const r = Math.max(...heroes.map(hero => sizeOf(hero, scale)));
+  return Math.max(r * 1.25 + 14, r * 2 + 4);
+}
+
 function drawHeroes(cam, spots) {
-  const k = Math.floor(place), least = wide > 600 ? 12 : view === 'map' ? 8 : 10;
-  const size = hero => Math.max(least, hero.def.radius * cam.scale);
+  const k = Math.floor(place), size = hero => sizeOf(hero, cam.scale);
   // The dead lie under the living.
   for (const hero of heroes) {
     if (hero.hp[k] > 0) continue;
@@ -191,23 +201,27 @@ function draw() {
   const spots = heroes.map(spot), ratio = canvas.width / wide;
   pen.setTransform(ratio, 0, 0, ratio, 0, 0);
   pen.fillStyle = color.forest; pen.fillRect(0, 0, wide, high);
-  const whole = Math.min(wide / (2 * map.halfWidth), high / (2 * map.halfHeight));
+  const whole = room => Math.min((wide - 2 * room) / (2 * map.halfWidth), (high - 2 * room) / (2 * map.halfHeight));
   if (view === 'map') {
-    const cam = camera(0, 0, whole, 0, 0, wide, high);
+    const cam = camera(0, 0, whole(margin(whole(0))), 0, 0, wide, high);
     drawMap(cam); drawHeroes(cam, spots);
     return;
   }
-  // As wide as the game: 34 m, and on a narrow screen its closest zoom of 26 m. The view stops at the edge of the map.
-  const scale = wide / (wide > 600 ? 34000 : 26000), s = spots[followed];
-  const inside = (at, half, seen) => Math.max(seen / 2 - half, Math.min(half - seen / 2, at));
-  const cx = inside(s.x, map.halfWidth, wide / scale), cy = inside(s.y, map.halfHeight, high / scale);
+  // As wide as the game: 34 m, and on a narrow screen its closest zoom of 26 m. The view stops just past the edge of the map.
+  const scale = wide / (wide > 600 ? 34000 : 26000), s = spots[followed], room = margin(scale) / scale;
+  const seenX = wide / scale / 2, seenY = high / scale / 2, endX = map.halfWidth + room, endY = map.halfHeight + room;
+  const inside = (at, most) => Math.max(-most, Math.min(most, at));
+  const cx = inside(s.x, endX - seenX), cy = inside(s.y, endY - seenY);
   const cam = camera(cx, cy, scale, 0, 0, wide, high);
   drawMap(cam); drawHeroes(cam, spots);
 
-  const w = Math.min(230, wide * 0.36), h = w * map.halfHeight / map.halfWidth, 
-    // On the side away from the hero's own base, where it would cover the start.
-    left = followed < 3 ? wide - w - 8 : 8, small = camera(0, 0, w / (2 * map.halfWidth), left, 8, w, h);
-  pen.fillStyle = '#fff'; pen.fillRect(left - 2, 6, w + 4, h + 4);
+  // The small map is at the top, on the side away from the hero's own base. Where someone on the edge of the map could be
+  // under it, it goes to the other side.
+  const w = Math.min(230, wide * 0.36), h = w * map.halfHeight / map.halfWidth;
+  const onRight = cx - seenX < -endX + 2 * room || followed < 3 && cx + seenX <= endX - 2 * room;
+  const left = onRight ? wide - w - 8 : 8, top = cy + seenY > endY - 2 * room ? high - h - 8 : 8;
+  const small = camera(0, 0, w / (2 * map.halfWidth), left, top, w, h);
+  pen.fillStyle = '#fff'; pen.fillRect(left - 2, top - 2, w + 4, h + 4);
   drawMap(small);
   pen.strokeStyle = '#fff'; pen.lineWidth = 1.5;
   pen.strokeRect(small.x(cx) - wide / scale * small.scale / 2, small.y(cy) - high / scale * small.scale / 2, wide / scale * small.scale, high / scale * small.scale);

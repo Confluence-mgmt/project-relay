@@ -8,8 +8,8 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1, "Two players, one hit", and the early parts of 2, "Jinwoo duel". Every phase is approved.
-- In review: T-028, T-037 (round 2 next), T-039 (round 2 next), T-040
-- Next up: T-029 after T-028 and T-037. T-015 needs the PC
+- In flight: T-041, T-043, T-044
+- Next up: T-029 and T-042 after T-041, then T-030. T-015 needs the PC
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
 
@@ -23,7 +23,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Set up so far
 
 - Public repo, project skeleton, `scripts/check.sh`, GitHub check on pull requests, run lock.
-- The building blocks are going in. Nothing is playable yet.
+- Two duel programs fight over the network with all of Jinwoo's buttons, on open ground until T-041. No game window yet.
 
 Acceptance cases passed: 0 of the spec's 44.
 
@@ -31,38 +31,13 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
-| T-001 | Whole-number geometry | 22 Dec |
+| T-040 | Minions, towers and cores as rules | 22 Dec |
+| T-039 | Jungle camps as rules | 22 Dec |
+| T-028 | Heroes walk the real map | 22 Dec |
+| T-037 | Abilities in a real match | 22 Dec |
 | T-031 | The shortest real walk | 22 Dec |
-| T-034 | A crashed match still saves a good replay | 22 Dec |
-| T-038 | The Smith's rules | 22 Dec |
-| T-027 | Jinwoo's full kit | 22 Dec |
-| T-036 | One lost packet never eats a button press | 22 Dec |
-| T-035 | The match clock, gold and ranks | 22 Dec |
-| T-032 | Tell the player why, and carry abilities | 22 Dec |
-| T-026 | Parries, shields and control | 22 Dec |
-| T-024 | Casting, cooldowns and the input buffer | 22 Dec |
-| T-025 | Shots that fly and hit | 22 Dec |
-| T-012 | A real server, two clients, one duel | 22 Dec |
-| T-033 | Replay page fixes | 22 Dec |
-| T-023 | The shared shapes for abilities | 22 Dec |
-| T-013 | Watch a match in a web page | 22 Dec |
-| T-019 | Steam networking, the half we can test | 22 Dec |
-| T-011 | Record and verify a match | 22 Dec |
-| T-022 | The Crossroads map | 22 Dec |
-| T-020 | Finding a way around walls | 22 Dec |
-| T-010 | The tick loop: all rules run as one match | 22 Dec |
-| T-014 | The Unity project, proven on the PC | 22 Dec |
-| T-021 | What each team can see | 22 Dec |
-| T-006 | Moving and bumping | 22 Dec |
-| T-018 | Unity references checked in the cloud | 22 Dec |
-| T-007 | The basic attack | 22 Dec |
-| T-017 | Closed a gap in the local test network | 22 Dec |
-| T-008 | Network messages, version 1 | 22 Dec |
-| T-005 | Order handling and rate limit | 22 Dec |
-| T-002 | Random streams and state checksums | 22 Dec |
-| T-003 | Safe network reading and writing | 22 Dec |
-| T-009 | Local test network with delay and loss | 22 Dec |
-| T-004 | World state, commands and events | 22 Dec |
+
+Earlier ones: `docs/archive/merged-2026-12.md`.
 
 ## Open
 
@@ -74,6 +49,6 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 32 | 1 | 5 | 0 |
+| 36 | 1 | 7 | 0 |
 
 The check failure was the orchestrator pushing a ticket note to main without a passing check. Fixed within ten minutes.

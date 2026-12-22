@@ -14,6 +14,8 @@
 
 **Blocked by:** T-029
 
+**Good to know:** orders a player gives before the match starts are thrown away except the newest three (T-036, T-037). The duel bot waits for tick 1. A real client should too, or say it.
+
 **Done when:**
 1. Your own movement and windup start on the next client tick, then follow the server. → `PredictionTests.Starts_at_once`
 2. After a correction, unacknowledged orders are replayed. Errors under 0.5 m are smoothed over 100 ms, larger ones snap and are counted. → `PredictionTests.Corrects_smoothly`

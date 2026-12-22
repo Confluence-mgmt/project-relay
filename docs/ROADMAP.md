@@ -61,10 +61,10 @@ readable. Results are recorded at 30, 80 and 140 ms delay (T04 to T10, T19, T23,
 | Contracts | T-023 | Serial | Owns the shapes the ability tickets use |
 | Abilities | T-024, T-025, T-026 | Parallel | One part of a cast each |
 | Jinwoo | T-027 | Serial | Joins the ability parts into one hero |
-| Network | T-032, T-029, T-030 | Serial | Server side first, then the client |
+| Network | T-032, T-037, T-041, T-029, T-030 | Serial | Server side first, then the client |
 | Unity and art | Not cut yet | Serial, on the PC | Written once T-015 shows how the client really behaves |
 
-**Merge order:** T-019, T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-031, T-027, T-028, T-032, T-029, T-030.
+**Merge order:** T-019, T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-031, T-027, T-028, T-032, T-037, T-041, T-029, T-030.
 
 - First job: prove Steam Networking Sockets works from a plain .NET program on Linux. Decision 0001 depends on it.
 - Carried over from Phase 1: Hold must also attack enemies already in range (section 04). In Phase 1 it only stands still.
@@ -75,10 +75,13 @@ readable. Results are recorded at 30, 80 and 140 ms delay (T04 to T10, T19, T23,
 **Finish line:** a full match runs against bots with both lanes, six camps, gates, core and overtime, and ends with one
 correct winner (T01 to T03, T13, T14).
 
-- Early starts: T-035, the match arithmetic, T-039, the jungle camps, and T-040, minions and towers. New files only, so they run beside Phase 2.
+- Early starts: T-035, the match arithmetic, T-039, the jungle camps, T-040, minions and towers, and T-044, what the test bots decide. New files only, so they run beside Phase 2.
+- Whoever connects T-039 must check `IsHere` before `Hit`, which throws while the camp is away, and test the real sidestep of Ember's bolt.
+- Whoever adds a body size must add it to `PathTests.Never_longer_than_the_grid_route`: the route search is proven for 350 and 500 mm only.
+- Six long route searches on one tick took 20 to 65 ms in a debug build (T-028 review). Measure it in release once minions walk too.
 - Whoever connects T-035 must test: no structure damage from tick 27,000 on (R24), the dead hero and his allies are filtered out before gold is paid, and passive gold stops when the match ends.
 - A hero that teleports in the middle of a tick (respawn, recall) must not be swept across the map by shots in the air (T-025 review).
-- Ranged basic attacks that follow their target (section 11) need their own ticket. T-025 only covers straight shots.
+- Ranged basic attacks that follow their target are T-042, after T-041.
 - Decide first: when two attacks kill on the same tick, the kill goes to the lower seat number today. Once kills pay gold, that would always favour the west team. It needs a fair rule (section 10 asks for the same check).
 
 ## Phase 4: First trio
@@ -86,7 +89,7 @@ correct winner (T01 to T03, T13, T14).
 **Finish line:** six people play two matches in a row, with the boss and skill trees, and a clean rematch
 (T11, T12, T15 to T18, T20 to T22, T24).
 
-- Early start: T-038, the Smith's rules. New files only.
+- Early starts: T-038, the Smith's rules, and T-043, the skill choices. New files only.
 - Whoever connects T-038 must also: test that one broken seal is not enough to claim, stop a walking hero before `Claim` when he presses F, call the rules on every tick in order, refuse undefined pings at intake, and never report a block for a wave that is used up. A wave must be able to hit both teams.
 - **Turn on `docs/STRICT-MODE.md` before the first session ticket.** Real accounts and reports start here.
 - The repo should be private by now.

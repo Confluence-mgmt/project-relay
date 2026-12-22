@@ -3,8 +3,9 @@ using System;
 namespace Relay.Sim
 {
     /// <summary>
-    /// A shot in the air. Made by <see cref="WorldState.FireShot"/>. Where it is follows from the tick, so nothing is
-    /// added up from tick to tick. It needs nothing from its owner any more, who may be dead.
+    /// A shot that flies straight. The ones that follow a hero are <see cref="FollowingShot"/>.
+    /// Made by <see cref="WorldState.FireShot"/>. Where it is follows from the tick, so nothing is added up from tick to tick.
+    /// It needs nothing from its owner any more, who may be dead.
     /// </summary>
     public sealed class Projectile
     {

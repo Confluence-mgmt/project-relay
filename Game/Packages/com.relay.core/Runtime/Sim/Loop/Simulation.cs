@@ -62,7 +62,7 @@ namespace Relay.Sim
         public TickData Step(IReadOnlyList<StampedCommand> arrived)
         {
             if (arrived == null) throw new ArgumentNullException(nameof(arrived));
-            var tick = new TickData(World, Terrain);
+            var tick = new TickData(World, Terrain, _sight);
 
             // 1. Intake
             _intake.Accept(World, arrived, tick);

@@ -30,7 +30,7 @@ namespace Relay.Sim
         /// <summary>From the start of an attack to its release.</summary>
         public int WindupTicks { get; }
 
-        /// <summary>Zero means contact: the hit lands on the release tick.</summary>
+        /// <summary>Zero means contact: the hit lands on the release tick. Otherwise a <see cref="FollowingShot"/> leaves on it.</summary>
         public int ProjectileSpeedMmPerSec { get; }
 
         internal void WriteTo(StateHasher hasher)

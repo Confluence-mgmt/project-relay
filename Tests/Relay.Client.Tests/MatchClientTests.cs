@@ -92,6 +92,8 @@ namespace Relay.Client.Tests
             var packet = Assert.Single(channel.Commands).Message;
             Assert.Equal(new[] { (1, Verb.Move, 1000, 0), (2, Verb.CastQ, 5, -6), (3, Verb.Move, 2000, 0) },
                 packet.Commands.Select(c => (c.Sequence, c.Verb, c.AimXMm, c.AimYMm)));
+            // Those three have to go out once more before there is room again.
+            client.Update(150);
 
             foreach (var (slot, verb) in new[] { (AbilitySlot.W, Verb.CastW), (AbilitySlot.E, Verb.CastE), (AbilitySlot.R, Verb.CastR) })
             {
@@ -101,6 +103,99 @@ namespace Relay.Client.Tests
             }
             Assert.False(client.Cast((AbilitySlot)4, default));
             Assert.False(client.Cast((AbilitySlot)(-1), default));
+        }
+
+        /// <summary>
+        /// Every press is a cast with an aim of its own, so none replaces another and each can be told apart.
+        /// presses[i] is how often a button goes down before update i. Answers with the aims that were taken, each with the packet that came next.
+        /// </summary>
+        private static (List<(int Aim, int Packet)> Taken, List<CommandMessage> Packets, int Refused) Press(IEnumerable<int> presses)
+        {
+            var (client, channel) = Playing();
+            var taken = new List<(int, int)>();
+            int now = 100, aim = 0, refused = 0;
+            // The packets at the end carry nothing new. They are the second send of what came last.
+            foreach (int count in presses.Concat(new[] { 0, 0, 0 }))
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    if (client.Cast((AbilitySlot)(aim % 4), new Vec2(++aim, 0))) taken.Add((aim, channel.Sent.Count));
+                    else refused++;
+                }
+                client.Update(now += 40);
+            }
+            return (taken, channel.Commands.Select(c => c.Message).ToList(), refused);
+        }
+
+        // What the server makes of the packets that arrive: it reads every number above the highest one so far.
+        private static List<int> Read(IEnumerable<CommandMessage> packets)
+        {
+            var read = new List<int>();
+            int last = 0;
+            foreach (var command in packets.SelectMany(p => p.Commands).Where(c => c.Sequence > last))
+            {
+                last = command.Sequence;
+                read.Add(command.AimXMm);
+            }
+            return read;
+        }
+
+        // Every way to press 0 to 4 times before each of four packets, then a long wild one.
+        private static IEnumerable<int[]> Patterns()
+        {
+            for (int n = 0; n < 5 * 5 * 5 * 5; n++) yield return new[] { n % 5, n / 5 % 5, n / 25 % 5, n / 125 };
+            var random = new Random(36);
+            yield return Enumerable.Range(0, 200).Select(_ => random.Next(6)).ToArray();
+        }
+
+        [Fact]
+        public void One_lost_packet_loses_no_order()
+        {
+            foreach (var presses in Patterns())
+            {
+                var (taken, packets, _) = Press(presses);
+                var aims = taken.Select(t => t.Aim).ToList();
+                var name = string.Join(",", presses.Take(8));
+                Assert.True(aims.SequenceEqual(Read(packets)), name);
+                foreach (int aim in aims) Assert.True(packets.Count(p => p.Commands.Any(c => c.AimXMm == aim)) >= 2, $"{name}: {aim}");
+                for (int lost = 0; lost < packets.Count; lost++)
+                    Assert.True(aims.SequenceEqual(Read(packets.Where((_, i) => i != lost))), $"{name}: without packet {lost}");
+            }
+
+            // The case that was found: a walk after each cast pushed the first cast out after one send.
+            var (client, channel) = Playing();
+            Assert.True(client.Cast(AbilitySlot.Q, default) && client.Move(new Vec2(1, 0)));
+            client.Update(100);
+            Assert.True(client.Cast(AbilitySlot.E, default) && client.Move(new Vec2(2, 0)));
+            for (int now = 140; now < 300; now += 40) client.Update(now);
+            var read = channel.Commands.Skip(1).SelectMany(p => p.Message.Commands).DistinctBy(c => c.Sequence).OrderBy(c => c.Sequence);
+            Assert.Equal(new[] { Verb.CastQ, Verb.Move, Verb.CastE, Verb.Move }, read.Select(c => c.Verb));
+        }
+
+        [Fact]
+        public void Waiting_orders_are_bounded()
+        {
+            int late = 0, refusedAtAll = 0;
+            foreach (var presses in Patterns())
+            {
+                var (taken, packets, refused) = Press(presses);
+                foreach (var (aim, packet) in taken)
+                {
+                    int delay = packets.FindIndex(p => p.Commands.Any(c => c.AimXMm == aim)) - packet;
+                    Assert.InRange(delay, 0, 1);
+                    late += delay;
+                }
+                refusedAtAll += refused;
+            }
+            Assert.True(late > 0 && refusedAtAll > 0, $"{late} late, {refusedAtAll} refused");
+
+            // However often a button goes down between two packets. The player hears of the rest at once.
+            var (client, channel) = Playing();
+            Assert.Equal(CommandMessage.MaxCommands, Enumerable.Range(0, 1000).Count(_ => client.Cast(AbilitySlot.Q, default)));
+            client.Update(100);
+            Assert.Equal(CommandMessage.MaxCommands, Enumerable.Range(0, 1000).Count(_ => client.Cast(AbilitySlot.W, default)));
+            for (int now = 140; now < 400; now += 40) client.Update(now);
+            Assert.Equal(2 * CommandMessage.MaxCommands, channel.Commands.Last().Message.Commands[^1].Sequence);
         }
 
         [Fact]

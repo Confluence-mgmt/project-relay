@@ -132,7 +132,7 @@ namespace Relay.Tools.Tests
         [Fact]
         public void Shows_abilities()
         {
-            var duel = new BotMatch(new Relay.Server.MatchSettings { Seed = 10, StartPlayers = 4, PracticeKit = true }, 10, DevNet.LinkConditions.Perfect, 0, 3, 1, 4);
+            var duel = new BotMatch(new Relay.Server.MatchSettings { Seed = 6, StartPlayers = 4, PracticeKit = true }, 6, DevNet.LinkConditions.Perfect, 0, 3, 1, 4);
             duel.Play();
             var replay = duel.Host.ToReplay();
             string page = ReplayPage.Render(replay);
@@ -141,7 +141,7 @@ namespace Relay.Tools.Tests
             // The packed page against the match, tick by tick.
             var kinds = new HashSet<SimEventKind>();
             var happened = new List<int[]>();
-            var player = new ReplayPlayer(replay);
+            var player = new ReplayPlayer(replay, MatchMaps.Crossroads);
             int[][] shots = read.List("shots");
             int flying = 0, fired = 0;
             while (true)
@@ -229,6 +229,66 @@ namespace Relay.Tools.Tests
 
             static Vec2 At(double degrees, int length) => new((int)Math.Round(length * Math.Cos(degrees * Math.PI / 180)), (int)Math.Round(length * Math.Sin(degrees * Math.PI / 180)));
         }
+
+        /// <summary>A match from the server, on Crossroads. The page has heroes who walk around walls, and draws those walls and the brush.</summary>
+        [Fact]
+        public void Shows_the_map()
+        {
+            var duel = new BotMatch(new Relay.Server.MatchSettings { Seed = 3, PracticeKit = true }, 3, DevNet.LinkConditions.Perfect, 0, 3);
+            duel.Play();
+            var replay = duel.Host.ToReplay();
+            string saved = InFolder("map.replay"), file = InFolder("map.html");
+            File.WriteAllBytes(saved, replay.ToBytes());
+            Assert.Equal(0, new ReplayPageCommand().Run(new[] { saved, file }));
+            string page = File.ReadAllText(file);
+
+            // The walk in the page is the one on the map.
+            var read = new PageReader(page);
+            var player = new ReplayPlayer(replay, MatchMaps.Crossroads);
+            while (true)
+            {
+                Assert.All(player.World.Heroes, h => Assert.Equal(h.Position, new Vec2(read.Heroes[h.Seat].X[player.World.Tick], read.Heroes[h.Seat].Y[player.World.Tick])));
+                if (player.IsAtEnd) break;
+                player.Step();
+            }
+            // Blue starts right behind its core and has to go around it.
+            Assert.All(Enumerable.Range(0, read.Ticks + 1), t => Assert.False(CrossroadsMap.Cores[0].Contains(new Vec2(read.Heroes[0].X[t], read.Heroes[0].Y[t]))));
+
+            // What the page's own script draws: each wall and each brush at its place, in its own colour.
+            var shown = PageInNode.Run(page, MapProbe, _folder);
+            int[][] Boxes(string name) => shown.GetProperty(name).EnumerateArray().Select(b => b.EnumerateArray().Select(n => n.GetInt32()).ToArray()).ToArray();
+            int[][] Corners(IEnumerable<MapRect> rects) => rects.Select(r => new[] { r.SouthWest.X, r.SouthWest.Y, r.NorthEast.X, r.NorthEast.Y }).ToArray();
+            Assert.Equal(Corners(CrossroadsMap.SightWalls), Boxes("walls"));
+            Assert.Equal(Corners(CrossroadsMap.Brush), Boxes("brush"));
+
+            // Only a match without a map says that nothing stops heroes.
+            Assert.DoesNotContain("do not stop heroes", page);
+            Assert.DoesNotContain("%WALLS%", page);
+
+            // A map this build does not know gives a message and no page.
+            File.Delete(file);
+            File.WriteAllBytes(saved, new MatchReplay(replay.RulesVersion, replay.Seed, replay.HeroDefs, replay.FinalTick, replay.Commands, replay.Checksums, "atlantis").ToBytes());
+            var errors = new StringWriter();
+            Assert.Equal(2, new ReplayPageCommand(errors).Run(new[] { saved, file }));
+            Assert.Contains("atlantis", errors.ToString());
+            Assert.False(File.Exists(file));
+        }
+
+        // Every box filled while the whole map is drawn, by its colour and back in millimetres.
+        private const string MapProbe = """
+const found = { '--wall': [], '--brush': [] }, mm = n => Math.round(n / 10) * 10;
+let cam;
+const mapAlone = drawMap, fill = pen.fillRect;
+drawMap = c => { cam = c; mapAlone(c); cam = null; };
+pen.fillRect = (x, y, w, h) => {
+  if (cam && found[pen.fillStyle]) found[pen.fillStyle].push([x, y + h, x + w, y].map((v, i) => mm(i % 2 ? (cam.y(0) - v) / cam.scale : (v - cam.x(0)) / cam.scale)));
+  fill(x, y, w, h);
+};
+look('map', 0);
+found['--wall'].length = found['--brush'].length = 0;
+draw();
+({ walls: found['--wall'], brush: found['--brush'] });
+""";
 
         private const string AbilityProbe = """
 const seen = { list: new Set(), doing: new Set(), labels: new Set() }, answer = { dragons: 0, numbers: 0 }, cut = new Set();

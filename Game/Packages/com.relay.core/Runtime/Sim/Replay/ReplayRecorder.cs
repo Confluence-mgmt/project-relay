@@ -66,25 +66,30 @@ namespace Relay.Sim
     {
         private readonly Simulation _simulation;
         private readonly string _rulesVersion;
+        private readonly NamedMap? _map;
         private readonly HeroDef[] _heroDefs;
         private readonly int _maxTicks;
         private readonly int _maxCommands;
         private readonly List<ReplayCommand> _commands = new List<ReplayCommand>();
         private readonly List<ulong> _checksums = new List<ulong>();
         private int _tick;
+        private string? _mapName;
         private MatchReplay? _untilFault;
 
         /// <param name="simulation">At its start. A replay can only describe a match from the beginning.</param>
         /// <param name="rulesVersion">Normally <see cref="RulesVersion.Current"/>.</param>
         /// <param name="maxTicks">Lower than the limit of the file only in tests.</param>
         /// <param name="maxCommands">Lower than the limit of the file only in tests.</param>
-        public ReplayRecorder(Simulation simulation, string rulesVersion, int maxTicks = MatchReplay.MaxTicks, int maxCommands = MatchReplay.MaxCommands)
+        /// <param name="map">The one the simulation has. If it has one that is not given here, the replay cannot be verified.</param>
+        public ReplayRecorder(Simulation simulation, string rulesVersion, int maxTicks = MatchReplay.MaxTicks, int maxCommands = MatchReplay.MaxCommands, NamedMap? map = null)
         {
             _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
             MatchReplay.CheckRulesVersion(rulesVersion);
             if (maxTicks < 0 || maxTicks > MatchReplay.MaxTicks) throw new ArgumentOutOfRangeException(nameof(maxTicks));
             if (maxCommands < 0 || maxCommands > MatchReplay.MaxCommands) throw new ArgumentOutOfRangeException(nameof(maxCommands));
             _rulesVersion = rulesVersion;
+            _map = map;
+            _mapName = map?.Name;
             _maxTicks = maxTicks;
             _maxCommands = maxCommands;
 
@@ -125,6 +130,9 @@ namespace Relay.Sim
             }
 
             var tick = Play(arrived);
+            bool isOnMap = !(tick.Terrain is OpenTerrain);
+            if (_map != null && !isOnMap) throw new InvalidOperationException($"The simulation was made without the map {_map.Name}, so the replay would be wrong.");
+            if (_map == null && isOnMap) _mapName = NamedMap.Unnamed;
             foreach (var accepted in tick.Commands) _commands.Add(new ReplayCommand(_tick, accepted));
             if (tick.Rejections.Count > 0) AddRefused(arrived, tick.Rejections);
             _tick++;
@@ -170,9 +178,10 @@ namespace Relay.Sim
         {
             var checksums = new List<ulong>(_checksums);
             if (!IsCheckpoint) checksums.Add(0); // not known yet, and the player does not look at it
-            var player = new ReplayPlayer(Replay(_tick, _commands, checksums));
+            ReplayPlayer player;
             try
             {
+                player = new ReplayPlayer(Replay(_tick, _commands, checksums), _map);
                 while (!player.IsAtEnd) player.Step();
             }
             catch (Exception)
@@ -183,27 +192,27 @@ namespace Relay.Sim
                 return Replay(end, _commands.FindAll(c => c.ReadTick < end), _checksums);
             }
             if (!IsCheckpoint) checksums[checksums.Count - 1] = ReplayVerifier.Checksum(player.World);
-            fault.Playback = PlayCrash(player.World, fault);
+            fault.Playback = PlayCrash(player, fault);
             return Replay(_tick, _commands, checksums);
         }
 
-        private CrashPlayback PlayCrash(WorldState world, RecorderFault fault)
+        private CrashPlayback PlayCrash(ReplayPlayer player, RecorderFault fault)
         {
             try
             {
-                new Simulation(world).Step(fault.Commands);
+                player.StepPastEnd(fault.Commands);
                 return CrashPlayback.NoCrash;
             }
             catch (Exception e)
             {
                 bool same = e.GetType() == fault.Exception.GetType()
-                    && ReplayVerifier.Checksum(world) == ReplayVerifier.Checksum(_simulation.World);
+                    && ReplayVerifier.Checksum(player.World) == ReplayVerifier.Checksum(_simulation.World);
                 return same ? CrashPlayback.Same : CrashPlayback.Different;
             }
         }
 
         private MatchReplay Replay(int finalTick, List<ReplayCommand> commands, List<ulong> checksums) =>
-            new MatchReplay(_rulesVersion, _simulation.World.Seed, _heroDefs, finalTick, commands, checksums);
+            new MatchReplay(_rulesVersion, _simulation.World.Seed, _heroDefs, finalTick, commands, checksums, _mapName);
 
         private bool IsCheckpoint => _tick % MatchReplay.TicksPerCheckpoint == 0;
 

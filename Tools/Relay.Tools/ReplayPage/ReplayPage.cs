@@ -23,6 +23,8 @@ namespace Relay.Tools
         // Otherwise each + in the base64 becomes six letters. Safe, because the only text in the match is that base64.
         private static readonly JsonSerializerOptions PlainJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
+        private const string OpenGroundNote = "<li><b>Walls and forest do not stop heroes yet.</b> This match was played on open ground. The map is only drawn under it, so a hero may cross walls.</li>\n";
+
         /// <summary>
         /// A replay can play back the same and still hold numbers no hero has, such as two billion HP. The page can neither pack
         /// nor draw those. The limits are well above any real hero. One sentence for a person, null when all is well.
@@ -88,6 +90,7 @@ namespace Relay.Tools
                 .Replace("%TICKS%", replay.FinalTick.ToString(CultureInfo.InvariantCulture))
                 .Replace("%SEED%", replay.Seed.ToString(CultureInfo.InvariantCulture))
                 .Replace("%RULES%", System.Net.WebUtility.HtmlEncode(replay.RulesVersion))
+                .Replace("%WALLS%", replay.MapName == null ? OpenGroundNote : "")
                 .Replace("%ROWS%", string.Concat(Enumerable.Range(0, WorldState.SeatCount).Select(Row)))
                 .Replace("%SCRIPT%", Script)
                 .Replace("%MATCH%", JsonSerializer.Serialize(match, PlainJson));
@@ -108,7 +111,7 @@ namespace Relay.Tools
             refusals = new List<int[]>();
             var inAir = new List<Flight>();
 
-            var player = new ReplayPlayer(replay);
+            var player = new ReplayPlayer(replay, MatchMaps.Find(replay.MapName));
             while (true)
             {
                 int tick = player.World.Tick;

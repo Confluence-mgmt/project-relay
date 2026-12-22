@@ -13,12 +13,13 @@ namespace Relay.Tools
 {
     /// <summary>
     /// SPEC section 20, "duel": a server and two clients, each a process of its own, on this machine.
+    /// Then more duels with three delays, to see how it feels from far away (<see cref="DuelReport"/>).
     /// Exit code 0: both clients ended with exactly the HP, casts, blocks and result that the server says their team may know, and the replay verifies. 1: not so. 2: wrong options.
     /// </summary>
     public sealed class DuelCommand : ICliCommand
     {
         private const ulong MatchId = 1;
-        private const int StartMs = 60_000, StopMs = 10_000;
+        private const int StartMs = 60_000, StopMs = 10_000, MostDuels = 1_000;
 
         private readonly TextWriter _out;
         private readonly object _gate = new object();
@@ -28,7 +29,7 @@ namespace Relay.Tools
         public DuelCommand(TextWriter output) => _out = output;
 
         public string Name => "duel";
-        public string Help => "[--ticks <limit>] [--seed <number>] [--kit <practice or real>] [--replay <file>]  a server and two bot clients play each other on this machine";
+        public string Help => "[--ticks <limit>] [--seed <number>] [--kit <practice or real>] [--replay <file>] [--duels <for each delay, 0 for none>]  a server and two bot clients play each other on this machine, then what 30, 80 and 140 ms do to a duel";
 
         public int Run(string[] args)
         {
@@ -37,6 +38,7 @@ namespace Relay.Tools
             // Practice, because most duels are over long before the real kit has its last button.
             string kit = "practice";
             ulong seed = 1;
+            int duels = 10;
             for (int i = 0; i < args.Length; i += 2)
             {
                 string value = i + 1 < args.Length ? args[i + 1] : "";
@@ -45,6 +47,7 @@ namespace Relay.Tools
                     "--replay" => (replay = value) != "",
                     "--kit" => (kit = value) == "practice" || kit == "real",
                     "--seed" => ulong.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out seed),
+                    "--duels" => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out duels) && duels <= MostDuels,
                     "--ticks" => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out ticks) && ticks >= 1 && ticks <= MatchReplay.MaxTicks,
                     _ => false,
                 };
@@ -64,7 +67,9 @@ namespace Relay.Tools
             {
                 // An old file must not pass for the new one.
                 if (File.Exists(replay)) File.Delete(replay);
-                return Play(ticks, seed, kit, replay, children) ? 0 : 1;
+                if (!Play(ticks, seed, kit, replay, children)) return 1;
+                if (duels > 0) PrintDelays(duels, seed, kit == "practice");
+                return 0;
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException || e is System.ComponentModel.Win32Exception)
             {
@@ -118,6 +123,14 @@ namespace Relay.Tools
             }
             Say("All three agree.");
             lock (_gate) return new ReplayVerifyCommand(_out).Run(new[] { replay }) == 0;
+        }
+
+        private void PrintDelays(int duels, ulong seed, bool isPractice)
+        {
+#if DEBUG
+            Say($"{duels} duels for each delay, there and back, with 2% loss. A correction is how far off a player drew his own hero:");
+            lock (_gate) DuelReport.Print(_out, DuelReport.Play(duels, seed, isPractice));
+#endif
         }
 
         private bool Fail(string why)

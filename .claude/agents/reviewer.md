@@ -20,3 +20,4 @@ Do not fix the code yourself.
 
 Look things up when a claim needs a source: the web, the spec, the documentation. Say where each fact came from.
 - Short test runs and builds here go behind `/home/claude/project-relay/scripts/turn.sh`. Anything longer than a minute, such as a batch of deliberate breaks or a simulation, runs on GitHub's machine: `/home/claude/project-relay/scripts/remote.sh <script>` from inside your worktree, uncommitted changes included. It prints the log.
+- Keep scripts and copies in a folder of your own, `/tmp/<ticket>-<role>/`. Two agents once used the same `/tmp/mut.py`.

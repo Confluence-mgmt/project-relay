@@ -12,7 +12,7 @@
 
 **Stays out of:** Skill trees (T-062 settles them first), unit stages, protocol, server, Unity
 
-**Blocked by:** T-056, T-060
+**Blocked by:** T-056, T-060, T-065
 
 **Good to know:** settings of abilities, not code for one hero. New here: a shot with one damage for the first target and another for the rest, a shot that hits minions and camps with its share against camps, a shot that stops at the first enemy unit, a guard whose success gives speed, a next basic with more reach. Ranged basics exist since T-042. From the camp review: a camp can be held at the edge of its leash for less damage, and an archer may gain most, so measure it. What the client needs to know about a waiting stronger basic goes into the report for the snapshot.
 

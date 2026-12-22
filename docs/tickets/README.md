@@ -77,7 +77,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-059 | A whole match over the network | serial | cloud | T-051, T-052, T-053, T-054, T-056, T-030 | review |
 | T-061 | Pace learned from the best | parallel | cloud | none | review |
 | T-066 | Bots play a whole match to a winner | parallel | cloud | T-051 | in flight |
-| T-067 | A death, a price and a rank that matter | parallel | cloud | T-051, T-053 | in flight |
+| T-067 | A death, a price and a rank that matter | parallel | cloud | T-051, T-053 | review |
 | T-068 | Camps that bite and break | parallel | cloud | T-064, T-065 | todo |
 | T-069 | The Smith in a real match | serial | cloud | T-059, T-066, T-067, T-068 | todo |
 | T-070 | The Forged Guard | serial | cloud | T-069 | todo |

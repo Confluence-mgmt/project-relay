@@ -18,8 +18,8 @@ namespace Relay.Sim
     /// <summary>What a mode wants, in one place, so that they can be weighed against each other.</summary>
     internal static class Wants
     {
-        public const int None = 0, Idle = 10, Lane = 40, Group = 46, Camp = 50, Help = 56, Defend = 60, Press = 63, Fight = 66, Careful = 70, Ring = 74,
-            SaveCore = 78, Kill = 84, GoHome = 92;
+        public const int None = 0, Idle = 10, Lane = 40, Group = 46, Camp = 50, Help = 56, Defend = 60, Press = 63, Siege = 64, Fight = 66, Careful = 70, Ring = 74,
+            SaveCore = 78, Kill = 84, Break = 86, GoHome = 92, EndIt = 95;
     }
 
     /// <summary>
@@ -186,27 +186,82 @@ namespace Relay.Sim
         public int Desire(BotScene scene) => scene.OwnLane.HasValue ? Wants.Lane : Wants.Idle;
 
         // A jungle bot with nothing else to do walks with the wave the team wants to push.
-        public BotWish Act(BotScene scene) => Lanes.Play(scene, scene.OwnLane ?? TeamPlan.Lane(scene.View), isTogether: false);
+        public BotWish Act(BotScene scene) => Lanes.Play(scene, scene.OwnLane ?? TeamPlan.Lane(scene.View));
     }
 
-    /// <summary>Later in the match: all together with one wave, until the core falls.</summary>
+    /// <summary>
+    /// Moves with others: a jungle bot joins the better wave when someone of theirs is dead, and later in the match, and when a gate of
+    /// theirs is down all go through that hole together. Until then two waves that push are worth more than one.
+    /// </summary>
     internal sealed class GroupMode : IBotMode
     {
+        private const int AheadMm = 5_000;
+
         public int Desire(BotScene scene)
         {
             if (!scene.Skill.Plans) return Wants.None;
             // Someone of theirs is dead: now is the time for a gate.
-            if (scene.HpPercent >= 45 && TeamPlan.HasMore(scene.View)) return Wants.Press;
+            if (scene.Role == BotRole.Jungle && scene.HpPercent >= 45 && TeamPlan.HasMore(scene.View)) return Wants.Press;
             if (!TeamPlan.IsGrouping(scene.View)) return Wants.None;
             var lane = TeamPlan.Lane(scene.View);
-            if (scene.OwnLane == lane) return Wants.Group;
-            // With a wave of theirs at the own gate, somebody has to stay.
-            if (scene.OwnLane is SmithLane own && Lanes.FoeFront(scene.View, own) < Lanes.HalfWay(scene.Ground, own) - 12_000) return Wants.None;
-            bool isLate = scene.Tick >= TeamPlan.LateTick && TeamPlan.Lead(scene.View) <= 0;
-            return isLate ? Wants.Defend : Wants.Group;
+            if (!scene.OwnLane.HasValue || scene.OwnLane == lane) return Wants.Group;
+            if (TeamPlan.Count(scene.View, own: false) == 2 && scene.Tick < TeamPlan.LateTick) return Wants.None;
+            // It takes its own wave to where it pushes by itself before it leaves.
+            return Lanes.OwnFront(scene.View, scene.OwnLane.Value) >= Lanes.HalfWay(scene.Ground, scene.OwnLane.Value) + AheadMm ? Wants.Group : Wants.None;
         }
 
-        public BotWish Act(BotScene scene) => Lanes.Play(scene, TeamPlan.Lane(scene.View), isTogether: true);
+        public BotWish Act(BotScene scene) => Lanes.Play(scene, TeamPlan.Lane(scene.View));
+    }
+
+    /// <summary>
+    /// A gate or core in front of it that can fall soon. Then the foes around do not matter any more, and for a core not even the own life.
+    /// </summary>
+    internal sealed class SiegeMode : IBotMode
+    {
+        private const int LookMm = 14_000, BreakTicks = 7 * Simulation.TicksPerSecond, EndTicks = 11 * Simulation.TicksPerSecond;
+
+        private int _targetId;
+
+        public int Desire(BotScene scene)
+        {
+            _targetId = EntityIds.None;
+            if (!scene.Skill.Plans || scene.HpPercent < 25) return Wants.None;
+            bool isCoreOpen = TeamPlan.Count(scene.View, own: false) < 2;
+            foreach (var structure in scene.View.Structures)
+            {
+                if (structure.IsOwn || scene.DistanceTo(structure.Place) > LookMm || structure.Kind == UnitKind.Core && !isCoreOpen) continue;
+                if (scene.CountMinions(true, structure.Place, structure.ReachMm) == 0) continue;
+                _targetId = structure.Id;
+                int ticks = TicksToFall(scene, structure, out int friends), foes = 0;
+                foreach (var foe in scene.Foes)
+                    if (Ranges.InRange(structure.Place, foe.Place, LookMm)) foes++;
+                if (structure.Kind == UnitKind.Core && ticks <= EndTicks) return Wants.EndIt;
+                if (ticks <= BreakTicks) return Wants.Break;
+                return friends >= foes && scene.HpPercent >= 50 ? Wants.Siege : Wants.None;
+            }
+            return Wants.None;
+        }
+
+        public BotWish Act(BotScene scene) => BotWish.Attack(_targetId);
+
+        private static int TicksToFall(BotScene scene, SeenStructure structure, out int friends)
+        {
+            int perSecond = 0;
+            friends = 0;
+            foreach (var friend in scene.View.Friends)
+            {
+                if (!Ranges.InRange(structure.Place, friend.Place, LookMm) || friend.Hp * 100L < friend.MaxHp * 25L) continue;
+                friends++;
+                perSecond += friend.Def.Basic.Damage * Simulation.TicksPerSecond / friend.Def.Basic.PeriodTicks;
+            }
+            foreach (var minion in scene.View.Minions)
+            {
+                var numbers = LaneNumbers.Of(minion.Kind);
+                if (minion.IsOwn && Ranges.InRange(structure.Place, minion.Place, numbers.ReachMm + LaneNumbers.Of(structure.Kind).RadiusMm))
+                    perSecond += numbers.Damage * numbers.StructureFactor * Simulation.TicksPerSecond / numbers.PeriodTicks;
+            }
+            return perSecond == 0 ? int.MaxValue : (int)((long)structure.Hp * Simulation.TicksPerSecond / perSecond);
+        }
     }
 
     /// <summary>Goes where an own gate or core is attacked.</summary>

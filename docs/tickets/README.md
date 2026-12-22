@@ -33,7 +33,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-019 | Prove Steam networking on a plain server | parallel | cloud | none | in flight |
 | T-020 | Finding a way around walls | parallel | cloud | none | merged |
 | T-021 | What each team can see | parallel | cloud | none | merged |
-| T-022 | The Crossroads map | serial | cloud | T-020 | review |
+| T-022 | The Crossroads map | serial | cloud | T-020 | merged |
 | T-023 | World state for abilities | serial | cloud | T-010, T-011 | todo |
 | T-024 | Casting, cooldowns and the input buffer | parallel | cloud | T-023 | todo |
 | T-025 | Shots that fly and hit | parallel | cloud | T-023 | todo |
@@ -42,4 +42,4 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-028 | Heroes walk the real map | serial | cloud | T-022, T-027, T-031 | todo |
 | T-029 | Send each player only what they may see | serial | cloud | T-012, T-021, T-028 | todo |
 | T-030 | Your own hero answers at once | serial | cloud | T-029 | todo |
-| T-031 | The shortest real walk | parallel | cloud | T-020, T-022 | todo |
+| T-031 | The shortest real walk | parallel | cloud | T-020, T-022 | in flight |

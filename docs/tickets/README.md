@@ -86,7 +86,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-073 | See the whole match in Unity | serial | pc | T-049, T-059, T-066, T-072 | todo |
 | T-074 | Tell the player what things are worth | serial | pc | T-068, T-070, T-073, T-076 | todo |
 | T-075 | Jinwoo, a face worth a close-up | parallel | cloud | T-058 | in flight |
-| T-076 | The bounty, as League does it | serial | cloud | T-061, T-067 | todo |
+| T-076 | The bounty, as League does it | serial | cloud | T-061, T-067 | in flight |
 | T-077 | What ping we build for | parallel | cloud | T-030 | in flight |
 | T-078 | Jinwoo moves and hits like a champion | parallel | cloud | T-048, T-058, T-075 | todo |
 
@@ -95,7 +95,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | Ticket | Title | Lane | Machine | Blocked by | State |
 |---|---|---|---|---|---|
 | T-043 | Skill choices as plain rules | parallel | cloud | none | merged |
-| T-060 | Braum sweeps, braces and charges | parallel | cloud | T-050, T-055 | review |
+| T-060 | Braum sweeps, braces and charges | parallel | cloud | T-050, T-055 | merged |
 | T-062 | Trees that give and take | parallel | cloud | T-061 | review |
 | T-063 | Every ability against every ability | parallel | cloud | T-060 | review |
 | T-064 | Kite the archer | parallel | cloud | T-056, T-060, T-065 | review |

@@ -3,9 +3,9 @@ using System;
 namespace Relay.Sim
 {
     /// <summary>
-    /// Basic attacks that land on contact, and what every hit does. When each part runs and what it may change is in Stages.cs.
+    /// Basic attacks up to their release, and what every hit does. When each part runs and what it may change is in Stages.cs.
     /// The rules for shields, statuses and pushes are in <see cref="HeroEffects"/>.
-    /// <see cref="BasicAttackDef.ProjectileSpeedMmPerSec"/> is not used yet: projectiles come in Phase 2.
+    /// The shot of a ranged basic then flies in <see cref="ProjectileStage"/>.
     /// </summary>
     public sealed class CombatStage : ICombatStage
     {
@@ -49,6 +49,13 @@ namespace Relay.Sim
                 // Hit or miss, the attack is spent.
                 hero.Windup = null;
                 hero.AttackReadyTick = windup.StartTick + basic.PeriodTicks;
+
+                // Only a blow checks its reach again (SPEC section 11). A shot leaves, and follows.
+                if (basic.ProjectileSpeedMmPerSec > 0)
+                {
+                    world.FireFollowingShot(hero, windup.CastId, windup.TargetId);
+                    continue;
+                }
 
                 var target = world.FindHero(windup.TargetId);
                 if (target != null && Ranges.InRange(hero.Position, target.Position, basic.RangeMm + ReleaseGraceMm))

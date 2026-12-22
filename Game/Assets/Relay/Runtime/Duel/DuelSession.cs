@@ -1,0 +1,102 @@
+using System;
+using Relay.Client;
+using Relay.Protocol;
+
+namespace Relay.Game
+{
+    /// <summary>
+    /// The connection to the match, kept up for as long as the window is open. The server plays one match and ends, so this
+    /// asks again and again until there is one that has room.
+    /// </summary>
+    public sealed class DuelSession : IDisposable
+    {
+        public const int RetryMs = 1_000;
+
+        private readonly Func<IChannel> connect;
+        private readonly ulong matchId;
+        private readonly int seat;
+        private readonly Func<MapPoint, bool> isOpen;
+        private IChannel channel;
+        private long? retryAt;
+        private bool isDisposed;
+
+        /// <param name="connect">Makes a fresh channel to the server.</param>
+        /// <param name="matchId">The match the server runs.</param>
+        /// <param name="seat">0 to 2 is blue, 3 to 5 is red.</param>
+        /// <param name="isOpen">See <see cref="CastBook"/>.</param>
+        public DuelSession(Func<IChannel> connect, ulong matchId, int seat, Func<MapPoint, bool> isOpen)
+        {
+            this.connect = connect ?? throw new ArgumentNullException(nameof(connect));
+            this.matchId = matchId;
+            this.seat = seat;
+            this.isOpen = isOpen;
+            Begin();
+        }
+
+        /// <summary>A new one for every connection, and so are the two below.</summary>
+        public MatchClient Client { get; private set; }
+
+        public ServerClock Clock { get; private set; }
+        public CastBook Casts { get; private set; }
+
+        /// <summary>Why there is no match at the moment. Null when nothing went wrong since the last match.</summary>
+        public string Problem { get; private set; }
+
+        /// <summary>True when asking again cannot help, because game and server do not fit together.</summary>
+        public bool IsHopeless { get; private set; }
+
+        /// <summary>Call it every frame.</summary>
+        /// <param name="nowMs">From any starting point. May never go back.</param>
+        public void Update(long nowMs)
+        {
+            if (isDisposed) return;
+            Client.Update(nowMs);
+            switch (Client.Status)
+            {
+                case ClientStatus.Playing:
+                case ClientStatus.Finished:
+                    Problem = null;
+                    return;
+                case ClientStatus.Refused:
+                case ClientStatus.Disconnected:
+                    break;
+                default:
+                    return;
+            }
+
+            if (IsHopeless) return;
+            JoinRefusal? why = Client.State.JoinRefusal;
+            Problem = Client.Status == ClientStatus.Disconnected && Client.State.Seat != null ? "The connection was lost." : DuelText.Of(why);
+            IsHopeless = why == JoinRefusal.WrongVersion || why == JoinRefusal.WrongRules || why == JoinRefusal.WrongMatch || why == JoinRefusal.BadToken;
+            if (IsHopeless) return;
+            retryAt ??= nowMs + RetryMs;
+            if (nowMs >= retryAt) Begin();
+        }
+
+        /// <summary>After a match: asks for a seat in the next one. Does nothing while a match is running.</summary>
+        public bool PlayAgain()
+        {
+            if (isDisposed || Client.Status != ClientStatus.Finished) return false;
+            Begin();
+            return true;
+        }
+
+        /// <summary>Leaves the match. The server is told, so the seat is free at once.</summary>
+        public void Dispose()
+        {
+            if (isDisposed) return;
+            isDisposed = true;
+            channel.Dispose();
+        }
+
+        private void Begin()
+        {
+            channel?.Dispose();
+            retryAt = null;
+            channel = connect();
+            Client = new MatchClient(channel, matchId, seat);
+            Clock = new ServerClock();
+            Casts = new CastBook(isOpen);
+        }
+    }
+}

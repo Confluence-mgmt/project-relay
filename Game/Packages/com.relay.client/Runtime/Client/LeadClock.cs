@@ -1,0 +1,76 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Relay.Client
+{
+    /// <summary>
+    /// How far ahead of what it hears the client must live, so that an order is carried out here on the same tick as on the server.
+    /// It runs evenly: a wrong guess is caught up slowly, and only a big one at once.
+    /// <para>The server says no times, but every snapshot says which orders it has read. So each answered order tells on which
+    /// tick it was carried out. Until a few are answered, the time the join took is the guess.</para>
+    /// </summary>
+    internal sealed class LeadClock
+    {
+        private const int Samples = 9;
+        private const int EnoughOrders = 3;
+        private const double MostRoundTrip = 15;
+        private const double JumpTicks = 15;
+
+        // Shares of the speed of time, for every tick it is off, and at most. A few percent nobody sees in a walk.
+        private const double CatchUp = 0.05, MostCatchUp = 0.25;
+
+        private readonly Queue<double> _snapshots = new Queue<double>();
+        private readonly Queue<double> _orders = new Queue<double>();
+        private double _roundTrip;
+        private double? _last;
+
+        /// <summary>The moment that is drawn, in server ticks. In this time tick n is walked from n to n + 1.</summary>
+        public double Now { get; private set; }
+
+        /// <summary>How far that is ahead of the client's own clock, which starts anywhere.</summary>
+        public double Lead => Now - (_last ?? 0);
+
+        public void HeardRoundTrip(double ticks) => _roundTrip = Math.Min(MostRoundTrip, ticks);
+
+        public void HeardSnapshot(double clock, int tick) => Add(_snapshots, tick - clock);
+
+        /// <param name="lead">The <see cref="Lead"/> with which this order would have been carried out on the same tick here and there.</param>
+        public void HeardAnswer(double lead) => Add(_orders, lead);
+
+        public void Run(double clock, double limit)
+        {
+            double passed = clock - (_last ?? clock);
+            _last = clock;
+            double next = Now + passed;
+            double off = Wanted(clock) - next;
+            double most = passed * Math.Min(MostCatchUp, Math.Max(CatchUp, Math.Abs(off) * CatchUp));
+            next += Math.Max(-most, Math.Min(most, off));
+            Now = Math.Max(Now, Math.Min(next, limit));
+        }
+
+        /// <summary>When it is too far off to catch up slowly. Only a snapshot can tell, so call it only with one.</summary>
+        public void JumpIfFarOff(double clock, int newestTick, bool isForced)
+        {
+            _last = clock;
+            double wanted = Math.Max(newestTick, Wanted(clock));
+            if (isForced || Math.Abs(wanted - Now) > JumpTicks || Now < newestTick) Now = wanted;
+        }
+
+        // Never behind the quickest snapshot, or a snapshot would be from later than what is drawn.
+        private double Wanted(double clock)
+        {
+            double quickest = _snapshots.Count == 0 ? 0 : _snapshots.Max();
+            return clock + (_orders.Count >= EnoughOrders ? Math.Max(quickest, Usual(_orders)) : quickest + _roundTrip);
+        }
+
+        private static void Add(Queue<double> samples, double sample)
+        {
+            if (samples.Count == Samples) samples.Dequeue();
+            samples.Enqueue(sample);
+        }
+
+        // The average without the highest and the lowest, because now and then a packet is lost and an order comes with the next one.
+        private static double Usual(Queue<double> samples) => (samples.Sum() - samples.Max() - samples.Min()) / (samples.Count - 2);
+    }
+}

@@ -8,7 +8,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-049 (the game window keeps up), T-052 (camps), T-053 (gold, ranks, death), T-054 (match end), T-056 (no orders on the unseen), T-058 (character factory, R49). In review: T-030, T-048, T-051
+- Look A chosen (R40), only the map is bought (R48). In flight: T-049 (the game window keeps up), T-052 (camps), T-054 (match end), T-056 (no orders on the unseen), T-058 (character factory, R49). In review: T-030, T-048, T-051, T-053
 - Next up: one Unity run on the PC with T-049 and T-030 together, then T-016 closes Phase 1
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.

@@ -1,5 +1,5 @@
-Mode: here
-Heartbeat: 2026-12-22T06:58Z | run-20261222T0634-chat | fixing T-014; reviewing T-006
+Mode: away
+Heartbeat: 2026-12-22T07:14Z | run-20261222T0634-chat | building T-010 T-019 T-020; reviewing T-021
 
 # Progress
 
@@ -7,21 +7,26 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 
 ## Now
 
-- Phase: 1, "Two players, one hit". Michael approved the roadmap and lanes on 22 December 2026.
-- In flight: T-014 (one fix from review, then its first run on the PC). In review: T-006
-- Next up: T-010, as soon as T-006 is merged
+- Phases: 1, "Two players, one hit", and the early parts of 2, "Jinwoo duel". Every phase is approved.
+- In flight: T-010, T-019, T-020. In review: T-021. Parked: T-014, approved, first run on the PC under way
+- Next up: T-011 after T-010, and T-022 after T-020
+- When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
 
 ## Set up so far
 
 - Public repo, project skeleton, `scripts/check.sh`, GitHub check on pull requests, run lock.
-- The building blocks are going in. Nothing is playable yet. Zero of the spec's 44 acceptance cases have been run.
+- The building blocks are going in. Nothing is playable yet.
+
+Acceptance cases passed: 0 of the spec's 44.
 
 ## Merged
 
 | Ticket | What it did | Merged |
 |---|---|---|
 | T-001 | Whole-number geometry | 22 Dec |
+| T-006 | Moving and bumping | 22 Dec |
+| T-018 | Unity references checked in the cloud | 22 Dec |
 | T-007 | The basic attack | 22 Dec |
 | T-017 | Closed a gap in the local test network | 22 Dec |
 | T-008 | Network messages, version 1 | 22 Dec |
@@ -35,12 +40,12 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 
 | Ticket | State | Waiting on |
 |---|---|---|
-| T-014 | todo | Unity is installed. `C:\Project-Relay` is connected. Needs a first run in the editor |
+| T-014 | parked | Approved at 5ac1b78. Michael runs the command in `QUESTIONS.md`, then the generated files are committed |
 
 ## Numbers
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 9 | 1 | 2 | 0 |
+| 11 | 1 | 2 | 0 |
 
 The check failure was the orchestrator pushing a ticket note to main without a passing check. Fixed within ten minutes.

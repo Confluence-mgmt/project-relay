@@ -41,7 +41,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-027 | Jinwoo's full kit | serial | cloud | T-024, T-025, T-026 | merged |
 | T-028 | Heroes walk the real map | serial | cloud | T-022, T-027, T-031 | merged |
 | T-029 | Send each player only what they may see | serial | cloud | T-012, T-021, T-028, T-032, T-037, T-041 | merged |
-| T-030 | Your own hero answers at once | serial | cloud | T-029 | review |
+| T-030 | Your own hero answers at once | serial | cloud | T-029 | merged |
 | T-031 | The shortest real walk | parallel | cloud | T-020, T-022 | merged |
 | T-032 | Tell the player why, and carry abilities | serial | cloud | T-008, T-012, T-023 | merged |
 | T-033 | Small fixes to the replay page | parallel | cloud | T-013 | merged |

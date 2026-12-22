@@ -156,6 +156,137 @@ namespace Relay.Sim.Tests
             Assert.Equal(PathResult.Goal, new PathFinder(Gap(wide.Remove(12, 1).Insert(12, "."))).Find(MapSide.West, new Vec2(300, 300), new Vec2(300, 2500), waypoints));
         }
 
+        [Theory]
+        [InlineData(350)] // minions
+        [InlineData(Grids.HeroRadius)]
+        public void Never_longer_than_the_grid_route(int radius)
+        {
+            var random = new Random(8);
+            var waypoints = new List<Vec2>();
+            var cells = new List<int>();
+            int turned = 0;
+            for (int i = 0; i < 300; i++)
+            {
+                NavGrid grid = Grids.Random(random, 40, 30, radius, random.Next(5, 30), 3);
+                int[] free = Grids.Standable(grid);
+                if (free.Length == 0) continue;
+                var finder = new PathFinder(grid);
+                for (int n = 0; n < 20; n++)
+                {
+                    int from = free[random.Next(free.Length)], to = free[random.Next(free.Length)];
+                    if (!finder.TryFindCells(MapSide.West, from, to, cells)) continue;
+                    Assert.Equal(PathResult.Goal, finder.Find(MapSide.West, grid.CenterOf(from), grid.CenterOf(to), waypoints));
+                    double steps = cells.Zip(cells.Skip(1), (a, b) => Distance(grid.CenterOf(a), grid.CenterOf(b))).Sum(), walked = 0;
+                    Vec2 at = grid.CenterOf(from);
+                    foreach (Vec2 next in waypoints)
+                    {
+                        Assert.True(grid.FitsAlong(at, next), $"grid {i}: {at} to {next}");
+                        walked += Distance(at, next);
+                        at = next;
+                    }
+                    Assert.True(walked <= steps + 0.001, $"grid {i}, {from} to {to}: {walked:F1} mm, in steps {steps:F1} mm");
+                    if (waypoints.Count > 1) turned++;
+                }
+            }
+            Assert.True(turned > 1000, $"{turned} with turns");
+        }
+
+        [Fact]
+        public void A_stuck_body_walks_out_first()
+        {
+            // A dead end exactly one hero wide, with open ground to the east. A hero fits in it with its centre on the line
+            // y = 2000, but no cell centre does, and none outside is in a clear line from deep inside.
+            string open = new string('.', 60), wall = new string('#', 30) + new string('.', 30);
+            NavGrid grid = Grids.Draw(Grids.HeroRadius, open, open, open, open, open, wall, wall, wall, open, open, open, open, wall, wall, wall, open, open, open);
+            var finder = new PathFinder(grid);
+            var waypoints = new List<Vec2>();
+            var start = new Vec2(4000, 2000);
+            Assert.True(grid.Fits(start));
+
+            // It walks straight to a goal that it can see, without a turn that does not fit.
+            Assert.Equal(PathResult.Goal, finder.Find(MapSide.West, start, new Vec2(12_000, 2000), waypoints));
+            Assert.Equal(new[] { new Vec2(12_000, 2000) }, waypoints);
+
+            // Overlapping forest: first to the nearest cell it can stand on, and from there every leg is clear.
+            var inside = new Vec2(7400, 2600);
+            Assert.False(grid.Fits(inside));
+            int nearest = Grids.Standable(grid).MinBy(c => (grid.CenterOf(c) - inside).LengthSquared);
+            foreach (Vec2 goal in new[] { new Vec2(6000, 4200), new Vec2(12_000, 1000), grid.CenterOf(nearest) })
+            {
+                Assert.Equal(PathResult.Goal, finder.Find(MapSide.West, inside, goal, waypoints));
+                Assert.Equal(grid.CenterOf(nearest), waypoints[0]);
+                Assert.Equal(goal, waypoints[^1]);
+                Assert.Equal(waypoints.Distinct(), waypoints);
+                for (int i = 1; i < waypoints.Count; i++) Assert.True(grid.FitsAlong(waypoints[i - 1], waypoints[i]));
+            }
+        }
+
+        [Fact]
+        public void Equal_ways_round_follow_the_tie_rule()
+        {
+            // The north half is the south half turned over, and both ends are on the line between them. So each way round has an
+            // equal one on the other side. For a leg to the east, north comes first clockwise. For one to the west, south does.
+            var random = new Random(9);
+            var walk = new List<Vec2>();
+            var mirrored = new List<Vec2>();
+            int turned = 0;
+            for (int i = 0; i < 600; i++)
+            {
+                const int width = 50, height = 40;
+                NavGrid half = Grids.Random(random, width, height, Grids.HeroRadius, random.Next(5, 25), 3);
+                var ground = new bool[width * height];
+                for (int cell = 0; cell < ground.Length; cell++)
+                    ground[cell] = half.IsGround(Math.Min(cell / width, height - 1 - cell / width) * width + cell % width);
+                var grid = new NavGrid(half.Origin, width, height, ground, Grids.HeroRadius);
+                NavGrid other = Grids.Mirror(grid);
+                int line = grid.Origin.Y + height / 2 * NavGrid.CellMm;
+                var west = new Vec2(grid.Origin.X + random.Next(500, 3000), line);
+                var east = new Vec2(grid.Origin.X + width * NavGrid.CellMm - random.Next(500, 3000), line);
+                if (!grid.Fits(west) || !grid.Fits(east)) continue;
+                PathFinder finder = new PathFinder(grid), otherFinder = new PathFinder(other);
+                foreach (var (from, to) in new[] { (west, east), (east, west) })
+                {
+                    if (finder.Find(MapSide.West, from, to, walk) != PathResult.Goal || walk.Count < 2) continue;
+                    int leaves = walk.FindIndex(p => p.Y != line);
+                    if (leaves < 0) continue;
+                    Vec2 leg = walk[leaves] - (leaves == 0 ? from : walk[leaves - 1]);
+                    turned++;
+                    Assert.True(leg.Y > 0 == leg.X >= 0, $"grid {i}, {from} to {to}: {string.Join(" ", walk)}");
+                    Assert.Equal(PathResult.Goal, otherFinder.Find(MapSide.East, new Vec2(-from.X, from.Y), new Vec2(-to.X, to.Y), mirrored));
+                    Assert.Equal(walk.Select(p => new Vec2(-p.X, p.Y)), mirrored);
+                }
+            }
+            Assert.True(turned > 200, $"{turned} walks with a turn");
+        }
+
+        [Fact]
+        public void Equal_ways_round_a_block_from_every_distance()
+        {
+            // Lengths are rounded, which hides most ties in the search: it sees two of them at the very same moment only when the
+            // first leg is a whole number of millimetres. So go through every distance to blocks that reach as far north as south.
+            var walk = new List<Vec2>();
+            var mirrored = new List<Vec2>();
+            for (int half = 1; half <= 2; half++)
+            {
+                const int width = 40, height = 24;
+                var ground = new bool[width * height];
+                for (int cell = 0; cell < ground.Length; cell++)
+                    ground[cell] = !(cell % width >= 20 && cell % width < 23 && cell / width >= height / 2 - half && cell / width < height / 2 + half);
+                var grid = new NavGrid(new Vec2(0, -3000), width, height, ground, Grids.HeroRadius);
+                PathFinder finder = new PathFinder(grid), otherFinder = new PathFinder(Grids.Mirror(grid));
+                for (int x = 600; x < 4500; x++)
+                {
+                    foreach (var (from, to) in new[] { (new Vec2(x, 0), new Vec2(8000, 0)), (new Vec2(10_750 - x, 0), new Vec2(2750, 0)) })
+                    {
+                        Assert.Equal(PathResult.Goal, finder.Find(MapSide.West, from, to, walk));
+                        Assert.True(walk[0].Y > 0 == to.X > from.X, $"{half}, {from} to {to}: {string.Join(" ", walk)}");
+                        otherFinder.Find(MapSide.East, new Vec2(-from.X, 0), new Vec2(-to.X, 0), mirrored);
+                        Assert.Equal(walk.Select(p => new Vec2(-p.X, p.Y)), mirrored);
+                    }
+                }
+            }
+        }
+
         private static double Distance(Vec2 a, Vec2 b) => Math.Sqrt((b - a).LengthSquared);
 
         [Fact]
@@ -216,6 +347,10 @@ namespace Relay.Sim.Tests
         public void Fast_enough_for_six_heroes()
         {
             NavGrid grid = Grids.MapSized();
+            bool[] ground = Enumerable.Range(0, grid.CellCount).Select(grid.IsGround).ToArray();
+            var once = Stopwatch.StartNew();
+            _ = new NavGrid(grid.Origin, grid.Width, grid.Height, ground, grid.BodyRadiusMm);
+            _output.WriteLine($"Once per map version: {once.Elapsed.TotalMilliseconds:F0} ms");
             var finder = new PathFinder(grid);
             var waypoints = new List<Vec2>();
 
@@ -232,30 +367,42 @@ namespace Relay.Sim.Tests
             }
             double Time(Vec2 a, Vec2 b, int times)
             {
-                var watch = Stopwatch.StartNew();
+                long began = Stopwatch.GetTimestamp();
                 for (int i = 0; i < times; i++) finder.Find(MapSide.West, a, b, waypoints);
-                return watch.Elapsed.TotalMilliseconds / times;
+                return (Stopwatch.GetTimestamp() - began) * 1000.0 / Stopwatch.Frequency / times;
             }
             Vec2 start = grid.CenterOf(from), end = grid.CenterOf(to);
             Time(start, end, 50);
-            // The average of 20 searches, best of 10 rounds, so another program taking the processor does not fail the test.
-            double average = double.MaxValue;
+            int work = finder.LastWork;
+            // The clock depends on what else the machine does. Every search does the same work, so take the best of many. They are
+            // timed one by one, because a longer round does not fit in the turn a busy machine gives to one program.
+            // On a very busy machine that can take a while, so go on for up to 30 seconds. A slow search never gets there.
+            double best = double.MaxValue;
             long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int round = 0; round < 10; round++) average = Math.Min(average, Time(start, end, 20));
+            long giveUp = Stopwatch.GetTimestamp() + 30 * Stopwatch.Frequency;
+            for (int round = 0; round < 1000 || (best >= 2 && Stopwatch.GetTimestamp() < giveUp); round++)
+                best = Math.Min(best, Time(start, end, 1));
             long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            _output.WriteLine($"Longest route {longest / (double)PathFinder.StraightCost / 4:F1} m: {average:F3} ms, {waypoints.Count} waypoints");
+            _output.WriteLine($"Longest route {longest / (double)PathFinder.StraightCost / 4:F1} m: {best:F3} ms, {work} looked at, {waypoints.Count} waypoints");
 
-            // For the report only: how other routes compare.
+            // Other routes, some of which need more work than the longest. Their times are for the report only.
+            int mostWork = 0;
             var random = new Random(6);
             var times = new List<double>();
             for (int i = 0; i < 300; i++)
             {
                 Vec2 a = grid.CenterOf(free[random.Next(free.Length)]), b = grid.CenterOf(free[random.Next(free.Length)]);
                 times.Add(Enumerable.Range(0, 3).Min(_ => Time(a, b, 1)));
+                mostWork = Math.Max(mostWork, finder.LastWork);
             }
-            _output.WriteLine($"300 random routes: average {times.Average():F3} ms, slowest {times.Max():F3} ms");
-            Assert.True(allocated < 1000, $"{allocated} bytes for 200 searches"); // the stopwatches
-            Assert.True(average < 2, $"{average} ms");
+            _output.WriteLine($"300 random routes: average {times.Average():F3} ms, slowest {times.Max():F3} ms, at most {mostWork} looked at");
+            Assert.True(allocated < 1000, $"{allocated} bytes for at least 1000 searches");
+            // The strict check: the same on every machine, however busy. If a change goes over, the search got slower. It counts
+            // what is looked at, not what that costs: sorting the waiting points is left out, and a long line counts like a short
+            // one. The clock is for those. RouteLengthTests holds walks between places against a wall to a limit of their own.
+            Assert.InRange(work, 1, 6_000);
+            Assert.InRange(mostWork, 1, 45_000);
+            Assert.True(best < 2, $"{best} ms");
         }
 
         [Fact]

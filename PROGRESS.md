@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-22T15:11Z | run-20261222T1508-chat | building T-015 T-029 T-042, all in Michael's project chat
+Heartbeat: 2026-12-22T16:14Z | run-20261222T1508-chat | building T-045 T-046 T-047 T-048; reviewing T-029 T-042
 
 # Progress
 
@@ -8,8 +8,8 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1, "Two players, one hit", and the early parts of 2, "Jinwoo duel". Every phase is approved.
-- In flight: T-015 (Unity, run on the PC), T-029 and T-042 (started by the other chat, finished here)
-- Next up: T-030 after T-029, T-045 after T-042
+- In flight: T-045, T-046 (both on top of T-042), T-047 (asset hunt), T-048 (animation workshop). In review: T-029, T-042
+- Next up: T-048 (animation workshop) as soon as a builder slot is free. T-030 after T-029
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
 
@@ -23,7 +23,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Set up so far
 
 - Public repo, project skeleton, `scripts/check.sh`, GitHub check on pull requests, run lock.
-- Two duel programs fight over the network with all of Jinwoo's buttons on the real map. No game window yet.
+- Two duel programs fight over the network with all of Jinwoo's buttons on the real map. The duel can be played on Michael's PC (`scripts/play-duel.cmd`).
 
 Acceptance cases passed: 0 of the spec's 44.
 
@@ -31,6 +31,7 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-015 | Play the duel in Unity | 22 Dec |
 | T-044 | What a test bot decides | 22 Dec |
 | T-043 | Skill choices as rules | 22 Dec |
 | T-041 | Real matches are played on the real map | 22 Dec |
@@ -52,6 +53,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 39 | 1 | 7 | 0 |
+| 40 | 1 | 8 | 0 |
 
 The check failure was the orchestrator pushing a ticket note to main without a passing check. Fixed within ten minutes.

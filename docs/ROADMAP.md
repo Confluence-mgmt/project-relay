@@ -52,6 +52,8 @@ T-014 can merge as soon as Unity is installed.
 **Finish line:** two people on two PCs fight a full Jinwoo duel with every button, over a real network. A parry is
 readable. Results are recorded at 30, 80 and 140 ms delay (T04 to T10, T19, T23, X03).
 
+**Still ahead:** The map pieces Michael picks, laid over our layout; One finished corner of the map, the art sample he approves; Jinwoo's body and clothes; Every move of Jinwoo animated; Jinwoo's effects; Sounds of the duel; Screen in the match: HP, cooldowns, minimap; Flying shots visible to players; The real Steam connection; A duel between two PCs over the internet.
+
 **Lanes**
 
 | Lane | Tickets | Parallel or serial | Why |
@@ -62,10 +64,12 @@ readable. Results are recorded at 30, 80 and 140 ms delay (T04 to T10, T19, T23,
 | Abilities | T-024, T-025, T-026 | Parallel | One part of a cast each |
 | Jinwoo | T-027 | Serial | Joins the ability parts into one hero |
 | Network | T-032, T-037, T-041, T-029, T-030 | Serial | Server side first, then the client |
-| Unity and art | Not cut yet | Serial, on the PC | Written once T-015 shows how the client really behaves |
+| First playable | T-015, T-046 | Serial, on the PC | Two windows or a bot, plain shapes |
+| Look and feel | T-047, T-048, then one finished map corner with a real Jinwoo | Side by side with the rules, from now on | Borrow the map and character bases, build every animation ourselves |
 
 **Merge order:** T-019, T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-031, T-027, T-028, T-032, T-037, T-041, T-029 and T-042, T-030, T-045.
 
+- **Look and feel, Michael on 22 December:** borrow the map and character bases, free or bought. Build all animations ourselves in Blender from free starting clips, no paid animation packs. It has to feel like League of Legends: fluid, snappy, readable. Next tickets after T-047 and T-048: his chosen map pieces laid over our layout, Jinwoo's body, all his moves, effects, sound, then the interface.
 - First job: prove Steam Networking Sockets works from a plain .NET program on Linux. Decision 0001 depends on it.
 - Carried over from Phase 1: Hold must also attack enemies already in range (section 04). In Phase 1 it only stands still.
 - **Waits for people:** Michael approves the lane and character sample, then five new viewers (section 17).
@@ -74,6 +78,8 @@ readable. Results are recorded at 30, 80 and 140 ms delay (T04 to T10, T19, T23,
 
 **Finish line:** a full match runs against bots with both lanes, six camps, gates, core and overtime, and ends with one
 correct winner (T01 to T03, T13, T14).
+
+**Still ahead:** Waves of minions walk and fight in a match; Gates and cores stand, shoot and fall in a match; Jungle camps live in a match; Gold, ranks and their bonuses in a match; Death, respawn and recall; Overtime, the ring and the result screen; Bots play a whole match to a winner; A fair rule for two kills on one tick; Minion and camp models and animations; Gate, core and base art; Scoreboard and announcements; The whole map dressed.
 
 - Early starts: T-035, the match arithmetic, T-039, the jungle camps, T-040, minions and towers, and T-044, what the test bots decide. New files only, so they run beside Phase 2.
 - Whoever connects T-039 must check `IsHere` before `Hit`, which throws while the camp is away, and test the real sidestep of Ember's bolt.
@@ -91,21 +97,27 @@ correct winner (T01 to T03, T13, T14).
 **Finish line:** six people play two matches in a row, with the boss and skill trees, and a clean rematch
 (T11, T12, T15 to T18, T20 to T22, T24).
 
+**Still ahead:** Braum: all his abilities; Kite: all his abilities; Braum's body and moves; Kite's body and moves; The Smith fights in a match; The Smith's body and moves; Skill trees in a match and on screen; Jinwoo's two paths; Accounts and sessions; A server in the region; Lobby, party and hero pick; Reconnect after a drop; Rematch; Settings and key binds; Two matches with six people.
+
 - Early starts: T-038, the Smith's rules, and T-043, the skill choices. New files only.
 - Whoever connects T-043 must call `Apply` in `CastingStage.StartCasts` after a finished cast is cleared and before a kept or new one is taken, also for dead heroes.
 - Whoever connects T-038 must also: test that one broken seal is not enough to claim, stop a walking hero before `Claim` when he presses F, call the rules on every tick in order, refuse undefined pings at intake, and never report a block for a wave that is used up. A wave must be able to hit both teams.
 - **Turn on `docs/STRICT-MODE.md` before the first session ticket.** Real accounts and reports start here.
-- The repo should be private by now.
+- The repo should be private by now. It must be private the moment the first bought file goes in: the sellers' licences do not allow giving their files away.
 
 ## Phase 5: Full roster and Steam
 
 **Finish line:** six heroes and all 24 final builds work, rooms work by code, and a Playtest build is ready to submit
 (X04 to X13).
 
+**Still ahead:** Sable: all her abilities; Vex: all his abilities; Mira: all her abilities; Sable's body and moves; Vex's body and moves; Mira's body and moves; All 24 final builds work; Rooms by code; First match lesson and training; Colour-blind, captions and other help; Speed on a weak PC; Music and final sound mix; Store page, notices and the Steam build.
+
 ## Phase 6: V1
 
 **Finish line:** six people install from Steam, finish two valid matches and rematch, with every test in sections 26
 and 41 recorded (X14 to X20, then all).
+
+**Still ahead:** Every test in the spec run and recorded; Test evenings with six people; Balance from real matches; Recovery and cheating checks; Fixes from testers; The build on Steam.
 
 ## Things only Michael can do, with lead time
 

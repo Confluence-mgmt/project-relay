@@ -10,6 +10,44 @@ namespace Relay.Server.Tests
             new() { MatchId = 7, StartPlayers = startPlayers, TickLimit = tickLimit ?? MatchReplay.MaxTicks, AbandonTicks = abandonTicks };
 
         [Fact]
+        public void Matches_use_the_real_kit()
+        {
+            var real = new HostRig(Settings());
+            Assert.All(real.Host.World.Heroes, h => Assert.Same(JinwooKit.Hero, h.Def));
+            var practice = new HostRig(new MatchSettings { MatchId = 7, StartPlayers = 1, PracticeKit = true });
+            Assert.All(practice.Host.World.Heroes, h => Assert.Same(JinwooKit.Practice, h.Def));
+            // Heroes chosen by hand win over the switch.
+            var chosen = Enumerable.Repeat(HeroDef.Jinwoo, WorldState.SeatCount).ToArray();
+            Assert.Same(chosen, new MatchSettings { PracticeKit = true, Heroes = chosen }.Heroes);
+
+            // What the player notices: Q, W and E work at once in both, R only in practice.
+            foreach (var rig in new[] { real, practice })
+            {
+                var player = rig.Seat(0);
+                var verbs = new[] { Verb.CastR, Verb.CastW, Verb.CastE, Verb.CastQ };
+                for (int i = 0; i < verbs.Length; i++)
+                {
+                    player.Order(i + 1, verbs[i], x: 1000);
+                    rig.Run(2000); // each is over before the next
+                }
+                var started = player.Received.OfType<CombatEventMessage>().Where(e => e.Kind == SimEventKind.CastStarted).Select(e => (AbilitySlot)e.Amount);
+                var refused = player.Received.OfType<OrderRefusedMessage>().Select(r => (r.Sequence, r.Reason));
+                if (rig == practice)
+                {
+                    Assert.Equal(new[] { AbilitySlot.R, AbilitySlot.W, AbilitySlot.E, AbilitySlot.Q }, started);
+                    Assert.Empty(refused);
+                }
+                else
+                {
+                    Assert.Equal(new[] { AbilitySlot.W, AbilitySlot.E, AbilitySlot.Q }, started);
+                    Assert.Equal(new[] { (1, OrderRefusal.NotReady) }, refused);
+                }
+                Assert.Equal(started.OrderBy(s => s), Enum.GetValues<AbilitySlot>().Where(s => rig.Host.Tally.Casts(0, s) == 1));
+                Assert.Equal(ReplayOutcome.Match, ReplayVerifier.Verify(rig.Host.ToReplay(), RulesVersion.Current).Outcome);
+            }
+        }
+
+        [Fact]
         public void Seats_and_refusals()
         {
             var rig = new HostRig();

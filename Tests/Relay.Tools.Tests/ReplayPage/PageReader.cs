@@ -32,7 +32,8 @@ namespace Relay.Tools.Tests
                         for (int i = 1; i < values.Length; i++) values[i] += values[i - 1];
                     return values;
                 }
-                Heroes[hero] = new Track(Column(2), Column(2), Column(1), Column(1), Column(1), Column(1), Column(1), Column(1));
+                Heroes[hero] = new Track(Column(2), Column(2), Column(1), Column(1), Column(1), Column(1), Column(1), Column(1),
+                    Column(1), Column(1), Column(1), Column(1), Column(1));
             }
             Assert.Equal(bytes.Length, at);
 
@@ -58,6 +59,7 @@ namespace Relay.Tools.Tests
         public int[][] List(string name) =>
             Match.GetProperty(name).EnumerateArray().Select(e => e.EnumerateArray().Select(n => n.GetInt32()).ToArray()).ToArray();
 
-        internal sealed record Track(int[] X, int[] Y, int[] FacingTenths, int[] Hp, int[] Order, int[] OrderTarget, int[] WindupTarget, int[] WindupStart);
+        internal sealed record Track(int[] X, int[] Y, int[] FacingTenths, int[] Hp, int[] Order, int[] OrderTarget, int[] WindupTarget, int[] WindupStart,
+            int[] Cast, int[] CastStart, int[] Guard, int[] Shield, int[] Bonus);
     }
 }

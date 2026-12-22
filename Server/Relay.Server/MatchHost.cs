@@ -129,6 +129,9 @@ namespace Relay.Server
         /// <summary>Null until the match ends. There is only ever one.</summary>
         public FinishMessage? Result { get; private set; }
 
+        /// <summary>What happened so far. To read only.</summary>
+        public MatchTally Tally { get; } = new MatchTally();
+
         /// <summary>By seat: whether a client holds it now.</summary>
         public IReadOnlyList<bool> TakenSeats => Array.ConvertAll(_seats, s => s != null);
 
@@ -302,7 +305,9 @@ namespace Relay.Server
             foreach (var refusal in tick.CastRefusals) TellRefused(refusal.Seat, refusal.Sequence, OrderRefusedMessage.ReasonOf(refusal.Reason));
             foreach (var simEvent in tick.Events)
             {
-                if (!TryEncode(CombatEventMessage.From(simEvent), out int length)) return;
+                var message = CombatEventMessage.From(simEvent);
+                if (!TryEncode(message, out int length)) return;
+                Tally.Add(message);
                 SendToSeated(ChannelLane.Reliable, length);
             }
 

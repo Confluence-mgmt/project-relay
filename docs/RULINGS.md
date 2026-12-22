@@ -66,3 +66,7 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R59 | 09 | Abilities get their own share of damage against camps (Braum needs 1.4 anyway). Jinwoo's Q clears camps about 34% too fast today. The number is set when that setting exists, near 0.6 | Default |
 | R60 | 07 | A hero is in the overtime ring when his middle is within 5 m of the centre, edge included, judged after movement and deaths of the tick. The count belongs to the team. A hero still immune after a return counts too | Default |
 | R61 | 07, 32 | Both teams always see who holds the ring and how far they are, even when they do not see the heroes in it. Otherwise nobody can contest in time | Default |
+| R62 | 04, 06 | An attack order on someone the team does not see is answered like one on nobody. Structures are always seen | Default |
+| R63 | 04 | Who loses sight of his target walks to where it was last seen. If it is seen again before he is there, he attacks again, unless there was another order. What happens to it out of sight changes nothing he does | Default |
+| R64 | 11, adds to R34 | Losing sight does not stop a windup. The blow lands within reach plus 250 mm, seen or not, and the attack is spent. The attacker is not told what became of someone he does not see | Default |
+| R65 | 08 to 15 | `docs/VISION.md` outranks the BUILD numbers of the spec: pace learned from League and Dota (T-061), trees that give and take (T-062), every ability tested against every other (T-063) | Michael, 22 December |

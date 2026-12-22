@@ -41,7 +41,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-027 | Jinwoo's full kit | serial | cloud | T-024, T-025, T-026 | merged |
 | T-028 | Heroes walk the real map | serial | cloud | T-022, T-027, T-031 | merged |
 | T-029 | Send each player only what they may see | serial | cloud | T-012, T-021, T-028, T-032, T-037, T-041 | merged |
-| T-030 | Your own hero answers at once | serial | cloud | T-029 | review |
+| T-030 | Your own hero answers at once | serial | cloud | T-029 | in flight |
 | T-031 | The shortest real walk | parallel | cloud | T-020, T-022 | merged |
 | T-032 | Tell the player why, and carry abilities | serial | cloud | T-008, T-012, T-023 | merged |
 | T-033 | Small fixes to the replay page | parallel | cloud | T-013 | merged |
@@ -70,11 +70,12 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-045 | The map is ready for falling gates and minions | serial | cloud | T-041, T-042 | merged |
 | T-050 | Minions, towers and camps exist in a match | serial | cloud | T-045, T-046, T-055 | merged |
 | T-051 | The lanes come alive | parallel | cloud | T-050 | in flight |
-| T-052 | The jungle comes alive | parallel | cloud | T-050 | review |
+| T-052 | The jungle comes alive | parallel | cloud | T-050 | merged |
 | T-053 | Gold, ranks, death and return | parallel | cloud | T-050 | review |
-| T-054 | A match that ends | parallel | cloud | T-050 | review |
-| T-056 | No attack orders on what you cannot see | parallel | cloud | T-050 | in flight |
+| T-054 | A match that ends | parallel | cloud | T-050 | merged |
+| T-056 | No attack orders on what you cannot see | parallel | cloud | T-050 | review |
 | T-059 | A whole match over the network | serial | cloud | T-051, T-052, T-053, T-054, T-056, T-030 | in flight |
+| T-061 | Pace learned from the best | parallel | cloud | none | in flight |
 
 ## Phase 4
 
@@ -82,3 +83,5 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 |---|---|---|---|---|---|
 | T-043 | Skill choices as plain rules | parallel | cloud | none | merged |
 | T-060 | Braum sweeps, braces and charges | parallel | cloud | T-050, T-055 | in flight |
+| T-062 | Trees that give and take | parallel | cloud | T-061 | todo |
+| T-063 | Every ability against every ability | parallel | cloud | T-060 | todo |

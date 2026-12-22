@@ -5,7 +5,7 @@ namespace Relay.Sim
     /// <summary>How a bot plays on a road, for every mode that is on one.</summary>
     internal static class Lanes
     {
-        private const int LookMm = 6_500, SoonTicks = 36, ForgetTicks = 6 * Simulation.TicksPerSecond, GateMarginMm = 1_500;
+        private const int LookMm = 6_500, SoonTicks = 36, GateMarginMm = 1_500;
         private const int SiegeHpPercent = 40, DiveHpPercent = 55, SiegeLookMm = 14_000;
 
         /// <summary>How far the first own minion of this road is, 0 without one.</summary>
@@ -58,7 +58,7 @@ namespace Relay.Sim
             return scene.Ground.Fountain;
         }
 
-        public static BotWish Play(BotScene scene, SmithLane lane, bool isTogether)
+        public static BotWish Play(BotScene scene, SmithLane lane)
         {
             // 1. A last hit now, or one that is about to come.
             if (LastHit(scene, out bool isSoon) is SeenMinion prey)
@@ -67,8 +67,9 @@ namespace Relay.Sim
                 return BotWish.Walk(Near(scene, prey.Place, scene.Me.Def.Basic.RangeMm - 300));
             }
 
-            // 2. The wave, when it pushes.
-            if (IsPushing(scene, lane, isTogether) && NearestMinion(scene, LookMm) is SeenMinion minion && IsSafe(scene, minion.Place))
+            // 2. The wave. Nothing heals a gate and at 15:00 its HP decide, so whoever only waits for last hits loses to one who pushes:
+            //    beginners who pushed won two of three matches against better bots who did not.
+            if (NearestMinion(scene, LookMm) is SeenMinion minion && IsSafe(scene, minion.Place))
             {
                 bool isAlone = !scene.NearestFoe(BotScene.FightMm).HasValue;
                 return (isAlone ? Strike(scene, minion, 3) : null) ?? BotWish.Attack(minion.Id);
@@ -131,29 +132,6 @@ namespace Relay.Sim
             foreach (var structure in scene.View.Structures)
                 if (structure.IsOwn && Ranges.InRange(structure.Place, minion.Place, structure.ReachMm)) sum += LaneNumbers.Of(structure.Kind).Damage / 2;
             return sum;
-        }
-
-        /// <summary>
-        /// Hitting everything pushes the wave, and a beginner always does. The others only when nobody stops them, when the own wave is bigger
-        /// anyway, or when the time for single lanes is over. Otherwise they wait for last hits.
-        /// </summary>
-        private static bool IsPushing(BotScene scene, SmithLane lane, bool isTogether)
-        {
-            if (!scene.Skill.Plans || isTogether || scene.Tick >= TeamPlan.GroupTick) return true;
-            int own = 0, foes = 0;
-            foreach (var minion in scene.View.Minions)
-            {
-                if (minion.Lane != lane) continue;
-                if (minion.IsOwn) own++;
-                else foes++;
-            }
-            if (own >= foes + 3) return true;
-            for (int foe = 0; foe < WorldState.SeatCount / 2; foe++)
-            {
-                int seen = scene.Memory.SeenAt(foe, out Vec2 place);
-                if (seen >= 0 && scene.Tick - seen < ForgetTicks && scene.Ground.AsideMm(lane, place) < 8_000) return false;
-            }
-            return true;
         }
 
         private static SeenStructure? Siege(BotScene scene, SmithLane lane)

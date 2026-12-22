@@ -139,6 +139,9 @@ namespace Relay.Tools
         /// <summary>Blue's gold minus red's, at the start of a minute.</summary>
         public int Lead(int minute) => Enumerable.Range(0, 6).Sum(s => s < 3 ? _gold[minute][s] : -_gold[minute][s]);
 
+        /// <summary>The same with the ranks of all three together.</summary>
+        public int RankLead(int minute) => Enumerable.Range(0, 6).Sum(s => s < 3 ? _ranks[minute][s] : -_ranks[minute][s]);
+
         /// <summary>How much gold the winner was behind at its worst minute. 0 when it never was, or for a draw.</summary>
         public int CameBackFrom => Winner is Team winner ? Math.Max(0, Enumerable.Range(0, _gold.Count).Max(m => winner == Team.Blue ? -Lead(m) : Lead(m))) : 0;
 

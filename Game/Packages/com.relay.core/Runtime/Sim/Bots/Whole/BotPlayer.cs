@@ -41,7 +41,7 @@ namespace Relay.Sim
 
         public static IReadOnlyList<IBotMode> UsualModes() => new IBotMode[]
         {
-            new RetreatMode(), new RingMode(), new FightMode(), new DefendMode(), new HelpMode(), new JungleMode(), new GroupMode(), new LaneMode(),
+            new RetreatMode(), new RingMode(), new FightMode(), new SiegeMode(), new DefendMode(), new HelpMode(), new JungleMode(), new GroupMode(), new LaneMode(),
         };
 
         /// <summary>It looks at the match on this tick. On others it only finishes what it has already decided.</summary>

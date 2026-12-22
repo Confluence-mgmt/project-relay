@@ -45,4 +45,4 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-031 | The shortest real walk | parallel | cloud | T-020, T-022 | in flight |
 | T-032 | Tell the player why, and carry abilities | serial | cloud | T-008, T-012, T-023 | todo |
 | T-033 | Small fixes to the replay page | parallel | cloud | T-013 | in flight |
-| T-034 | A crashed match still saves a good replay | parallel | cloud | T-011 | in flight |
+| T-034 | A crashed match still saves a good replay | parallel | cloud | T-011 | todo |

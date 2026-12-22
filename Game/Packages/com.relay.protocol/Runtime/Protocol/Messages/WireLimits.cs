@@ -14,6 +14,16 @@ namespace Relay.Protocol
 
         public static bool IsEntityOrNone(int id) => id == EntityIds.None || IsEntity(id);
 
+        /// <summary>Whether these can be the X and Y of a <see cref="Direction"/>.</summary>
+        public static bool IsDirection(Vec2 value)
+        {
+            // The axes first: squaring two extreme ones would overflow.
+            if (!IsWithin(value.X, Direction.Scale) || !IsWithin(value.Y, Direction.Scale)) return false;
+            // Each axis of a Direction is rounded by at most half, so its length is off by less than one.
+            const long shortest = Direction.Scale - 1, longest = Direction.Scale + 1;
+            return value.LengthSquared >= shortest * shortest && value.LengthSquared <= longest * longest;
+        }
+
         public static bool IsWithin(int value, int limit) => value >= -limit && value <= limit;
     }
 }

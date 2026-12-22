@@ -142,11 +142,13 @@ namespace Relay.Server.Tests
                 Refusals(player).Select(r => (r.Sequence, r.Reason)));
             Assert.All(others, c => Assert.Empty(Refusals(c)));
 
-            // The answer to an attack on an enemy is the same wherever he is, whatever he does and whether he lives: none.
-            player.Received.Clear();
+            // An attack on an enemy in sight has no answer. For one out of sight it is the same as for nobody, wherever he is,
+            // whatever he does and whether he lives.
             int sequence = 4;
-            foreach (var (place, hp) in new[] { (new Vec2(-67_000, 2000), 1200), (new Vec2(70_000, 39_000), 1200), (new Vec2(0, 0), 1), (new Vec2(0, 0), 0) })
+            var near = new Vec2(-67_000, 2000);
+            foreach (var (place, hp) in new[] { (near, 1200), (near, 0), (new Vec2(70_000, 39_000), 1200), (new Vec2(0, 0), 1), (new Vec2(0, 0), 0) })
             {
+                player.Received.Clear();
                 foreach (int target in new[] { 5, 6 })
                 {
                     rig.Host.World.Heroes[target - 1].Position = place;
@@ -154,9 +156,11 @@ namespace Relay.Server.Tests
                     player.Order(++sequence, Verb.AttackTarget, target);
                     rig.Run(40);
                 }
+                rig.Run(70);
+                Assert.Equal(sequence, player.Snapshots.Last().LastSequence);
+                Assert.Equal(place == near ? Array.Empty<(int, OrderRefusal)>() : new[] { (sequence - 1, OrderRefusal.NoSuchTarget), (sequence, OrderRefusal.NoSuchTarget) },
+                    Refusals(player).Select(r => (r.Sequence, r.Reason)));
             }
-            Assert.Equal(sequence, rig.Host.World.Seats[0].LastSequence);
-            Assert.Empty(Refusals(player));
 
             // After a rejoin the numbers are those of the new connection. A late answer to the old one is for nobody.
             player.Channel.Close();

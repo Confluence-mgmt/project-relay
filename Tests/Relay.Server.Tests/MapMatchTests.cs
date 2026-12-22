@@ -34,7 +34,7 @@ namespace Relay.Server.Tests
             Assert.InRange(walked, 9_500, 13_000);
 
             // The player is told so too.
-            Assert.All(player.Snapshots, s => Assert.True((s.Heroes[0].Position - core.Center).Length > core.RadiusMm));
+            Assert.All(player.Snapshots, s => Assert.True((s.Find(1)!.Value.Position - core.Center).Length > core.RadiusMm));
         }
 
         [Fact]

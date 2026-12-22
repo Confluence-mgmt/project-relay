@@ -16,6 +16,15 @@ namespace Relay.Server.Tests
 
         public MemoryChannel Channel { get; }
         public List<Message> Received { get; } = new();
+
+        /// <summary>The bytes of everything in <see cref="Received"/>.</summary>
+        public List<byte[]> Packets { get; } = new();
+
+        /// <summary>Every snapshot as the full one it stands for. The test fails when what a delta builds on never came.</summary>
+        public List<SnapshotMessage> Views { get; } = new();
+
+        /// <summary>Tells the server which full snapshots arrived, so that it sends deltas. Without this all are full.</summary>
+        public bool Acknowledges { get; set; }
         public IEnumerable<SnapshotMessage> Snapshots => Received.OfType<SnapshotMessage>();
         public FinishMessage? Finish => Received.OfType<FinishMessage>().SingleOrDefault();
         public bool IsClosed => Channel.State == ChannelState.Closed;
@@ -35,6 +44,9 @@ namespace Relay.Server.Tests
             {
                 Assert.Equal(MessageRefusal.None, MessageCodec.Decode(message.Payload.Span, MessageSender.Server, out var read));
                 Received.Add(read!);
+                Packets.Add(message.Payload.ToArray());
+                if (read is SnapshotMessage snapshot) Views.Add(snapshot.IsFull ? snapshot : snapshot.ApplyTo(Views.First(v => v.Tick == snapshot.BaseTick)));
+                if (Acknowledges && read is SnapshotMessage { IsFull: true }) Send(new SnapshotAckMessage(((SnapshotMessage)read).Tick));
             }
             if (Channel.State != ChannelState.Open) return;
             if (Join != null)
@@ -74,9 +86,12 @@ namespace Relay.Server.Tests
             return client;
         }
 
-        public RawClient Seat(int seat)
+        public RawClient Seat(int seat) => Seated(seat, acknowledges: false);
+
+        public RawClient Seated(int seat, bool acknowledges)
         {
             var client = Connect(RawClient.JoinFor(seat));
+            client.Acknowledges = acknowledges;
             Run(300);
             Assert.False(client.IsClosed);
             Assert.NotEmpty(client.Snapshots);

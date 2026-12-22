@@ -42,18 +42,16 @@ Start with these three. Add a role only when the numbers from a speed check show
 
 ## Keeping the loop alive
 
-Michael's standing rules, 22 December 2026.
+Michael's standing rules, final version, 22 December 2026.
 
-1. Never end a turn while a ticket is free or a worker is running.
-2. Workers run in the background. While all are busy, wait with one blocking wait for the next result. Never wait by
-   checking in a loop.
-3. No time cap on a run.
-4. Stop only when every ticket is merged, every remaining ticket waits on Michael, at a one-way door, or at the
-   usage limit.
-5. Before any stop, write the reason and the time in `PROGRESS.md`. Set a 10-minute wake-up back into the same session
-   only when a worker or a check is still running. Set none when everything is merged or everything waits on Michael.
-6. Write the heartbeat line in `PROGRESS.md` when something happens (a start, a report, a merge), not on a timer.
-   A backstop run takes over only when work is left and the heartbeat is over 45 minutes old.
+1. Never end a turn while a ticket is free and nothing is running. Start the free tickets first.
+2. Ending a turn while workers run is fine. Each worker's finish comes back as a new turn. Do not hold the turn open
+   and never check on workers in a loop.
+3. Keep a generous cap on turns as a safety. Never a clock limit that ends a run with work left.
+4. Stop only when every ticket is merged, every remaining ticket waits on Michael, at a one-way door, at the cap, or
+   at the usage limit. Write the reason in `PROGRESS.md`.
+5. The hourly schedule is a backstop only. It reads `PROGRESS.md` first and quits at once if work is moving.
+6. At the start of every session, read `PROGRESS.md` and run `scripts/check.sh` before touching anything.
 
 ## Here mode and away mode
 

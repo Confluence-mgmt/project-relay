@@ -72,6 +72,7 @@ namespace Relay.Server
             using (listener) Play(host, listener);
 
             Say(host.Tally.FinalLine(host.World.Tick, host.World.Heroes.Select(h => h.Hp), host.Result!));
+            foreach (var team in new[] { Team.Blue, Team.Red }) Say($"{KnownBy(team)}{host.FinalLineOf(team)}");
             if (replayPath != null && !Save(host, replayPath)) return 1;
             return host.Result!.Outcome == MatchOutcome.Void ? 1 : 0;
         }
@@ -118,6 +119,9 @@ namespace Relay.Server
                 return false;
             }
         }
+
+        /// <summary>What the line begins with that says how the match ended for a team. The duel looks for it.</summary>
+        private static string KnownBy(Team team) => $"{team.ToString().ToLowerInvariant()} knows ";
 
         private static int Number(string text) => int.Parse(text, NumberStyles.None, CultureInfo.InvariantCulture);
 

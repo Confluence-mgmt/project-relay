@@ -31,7 +31,11 @@ namespace Relay.Sim
         /// <summary>Entity id for <see cref="Verb.AttackTarget"/>, otherwise <see cref="EntityIds.None"/>.</summary>
         public int TargetId { get; }
 
-        /// <summary>With <see cref="AimYMm"/>, the point to walk to for <see cref="Verb.Move"/>. Unused by the other Phase 1 verbs.</summary>
+        /// <summary>
+        /// With <see cref="AimYMm"/>, the point to walk to for <see cref="Verb.Move"/>.
+        /// For the cast verbs the way from the hero to the cursor, not a point on the map. Any value is valid,
+        /// and zero means where the hero already faces. Unused by the other verbs.
+        /// </summary>
         public int AimXMm { get; }
 
         public int AimYMm { get; }
@@ -44,6 +48,12 @@ namespace Relay.Sim
         AttackTarget = 2,
         Stop = 3,
         Hold = 4,
+
+        // The four buttons, see AbilitySlots.Of.
+        CastQ = 5,
+        CastW = 6,
+        CastE = 7,
+        CastR = 8,
     }
 
     /// <summary>A command and the tick the server gave it when it arrived. Replays store these.</summary>

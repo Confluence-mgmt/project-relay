@@ -25,14 +25,17 @@ namespace Relay.Sim
         /// <summary>Counts up through the whole match from 1, never repeats. A receiver uses it to ignore copies.</summary>
         public int Number { get; }
 
-        /// <summary>The same for every event of one attack.</summary>
+        /// <summary>The same for every event of one attack or cast. For what a hit does to its target, the cast id of that hit.</summary>
         public int CastId { get; }
 
         public int SourceId { get; }
         public int TargetId { get; }
         public SimEventKind Kind { get; }
 
-        /// <summary>For <see cref="SimEventKind.Damage"/> the HP that was removed, never more than the target had. Otherwise 0.</summary>
+        /// <summary>
+        /// For <see cref="SimEventKind.Damage"/> the HP that was removed, never more than the target had.
+        /// The ability kinds say below what it is for them. Otherwise 0.
+        /// </summary>
         public int Amount { get; }
 
         public SimEventFlags Flags { get; }
@@ -52,6 +55,32 @@ namespace Relay.Sim
 
         /// <summary>The attack released, but the target was out of reach. The attack timer still runs.</summary>
         Miss = 4,
+
+        // For the three cast kinds the amount is the AbilitySlot as a number, and there is no target.
+
+        /// <summary>A cast was accepted. Instant ones have only this event.</summary>
+        CastStarted = 5,
+
+        /// <summary>A strike landed its blow, on anyone or no one, or a shot was fired. Once for each.</summary>
+        CastReleased = 6,
+
+        /// <summary>A stun ended the cast before everything was out. The cooldown stays spent.</summary>
+        CastCancelled = 7,
+
+        /// <summary>The target's guard took the hit. The amount is the damage it would have done.</summary>
+        Blocked = 8,
+
+        /// <summary>The target got a shield of this amount, after the limit.</summary>
+        ShieldGained = 9,
+
+        /// <summary>The target's shields took this much of a hit. A Damage event follows if HP was lost too.</summary>
+        ShieldDamaged = 10,
+
+        /// <summary>The target got a status. The amount is the <see cref="StatusKind"/> as a number.</summary>
+        StatusApplied = 11,
+
+        /// <summary>The target survived the damage but was low enough to be finished off. The amount is the HP it had left. Always lethal.</summary>
+        Executed = 12,
     }
 
     [Flags]
@@ -59,7 +88,7 @@ namespace Relay.Sim
     {
         None = 0,
 
-        /// <summary>This damage took the target to 0 HP. A death has exactly one such event, and its source is the killer.</summary>
+        /// <summary>This took the target to 0 HP. A death has exactly one such event, and its source is the killer.</summary>
         Lethal = 1,
     }
 }

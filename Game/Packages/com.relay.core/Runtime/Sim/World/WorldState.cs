@@ -14,6 +14,7 @@ namespace Relay.Sim
 
         private int _nextEventNumber = 1;
         private int _nextCastId = 1;
+        private int _nextProjectileId = 1;
 
         /// <summary>A match at its start: everyone at full HP on their starting spot.</summary>
         /// <param name="seed">The match seed. Nothing in Phase 1 is random yet.</param>
@@ -44,11 +45,40 @@ namespace Relay.Sim
         /// <summary>In order of entity id, which is also seat order: the hero of seat s is Heroes[s].</summary>
         public HeroState[] Heroes { get; private set; }
 
+        /// <summary>
+        /// The shots in the air, in order of <see cref="Projectile.Id"/>. Firing and removing make a new array,
+        /// so a loop over the old one is safe.
+        /// </summary>
+        public Projectile[] Projectiles { get; private set; } = Array.Empty<Projectile>();
+
         /// <summary>The hero with this entity id, dead or alive. Null when there is none, so untrusted ids are safe to pass.</summary>
         public HeroState? FindHero(int entityId) => entityId >= 1 && entityId <= Heroes.Length ? Heroes[entityId - 1] : null;
 
-        /// <summary>A new id for one attack. Starts at 1 and goes up. Call it in seat order when several start on one tick.</summary>
+        /// <summary>A new id for one attack or cast. Starts at 1 and goes up. Call it in seat order when several start on one tick.</summary>
         public int TakeCastId() => _nextCastId++;
+
+        /// <summary>
+        /// Sends a shot from where the hero stands now, along the aim of its cast, or its facing when there is no cast.
+        /// It takes the hero's damage bonus of this moment with it, and may hit the other team.
+        /// </summary>
+        public Projectile FireShot(HeroState owner, int castId, ShotDef shot)
+        {
+            var fired = new Projectile(_nextProjectileId++, owner.EntityId, castId, owner.Team == Team.Blue ? Team.Red : Team.Blue,
+                shot, owner.Position, owner.Cast?.Aim ?? owner.Facing, Tick, owner.AttackerBp);
+            var all = new Projectile[Projectiles.Length + 1];
+            Projectiles.CopyTo(all, 0);
+            all[Projectiles.Length] = fired;
+            Projectiles = all;
+            return fired;
+        }
+
+        /// <summary>Takes a shot out of the air: it hit, ran into something, or flew its range.</summary>
+        public void RemoveProjectile(int id)
+        {
+            var left = Array.FindAll(Projectiles, p => p.Id != id);
+            if (left.Length == Projectiles.Length) throw new ArgumentException($"There is no projectile {id}.", nameof(id));
+            Projectiles = left;
+        }
 
         /// <summary>Used by <see cref="TickData.AddEvent"/>.</summary>
         internal int TakeEventNumber() => _nextEventNumber++;
@@ -59,6 +89,7 @@ namespace Relay.Sim
             var clone = (WorldState)MemberwiseClone();
             clone.Seats = Array.ConvertAll(Seats, s => s.Clone());
             clone.Heroes = Array.ConvertAll(Heroes, h => h.Clone());
+            clone.Projectiles = Array.ConvertAll(Projectiles, p => p.Clone());
             return clone;
         }
 
@@ -69,10 +100,13 @@ namespace Relay.Sim
             hasher.Add(Seed);
             hasher.Add(_nextEventNumber);
             hasher.Add(_nextCastId);
+            hasher.Add(_nextProjectileId);
             hasher.AddLength(Seats.Length);
             foreach (var seat in Seats) seat.WriteTo(hasher);
             hasher.AddLength(Heroes.Length);
             foreach (var hero in Heroes) hero.WriteTo(hasher);
+            hasher.AddLength(Projectiles.Length);
+            foreach (var projectile in Projectiles) projectile.WriteTo(hasher);
         }
     }
 }

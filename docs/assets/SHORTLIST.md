@@ -10,6 +10,19 @@ them to one palette.
 
 Unity Store links are `https://assetstore.unity.com/packages/package/` plus the number.
 
+## Licence, one line per store
+
+| Store | In short |
+|---|---|
+| Unity Store | Sell the game: yes. Change the files: yes. Public repo: no. **AI tools: only with the maker's express consent** |
+| Fab | Same, private repo allowed. Each page says if AI use is allowed. Raiga: yes. The N-hance and Existence hero packs I opened: no |
+| Humble | The licence of the store the key belongs to. That store is not named on the page |
+| Sketchfab, CC BY | Free to sell and change, credit the maker |
+| Quaternius | CC0 kits: anything, even this repo. Newer QAL kits: not in a public repo |
+| Sonniss | Sell and change: yes. No loose sound files in a public repo |
+
+Details, and the letter that asks for consent, are in [LOOKS.md](LOOKS.md).
+
 ## Maps, ranked
 
 Our own layout stays: two 8 m roads, 5 m jungle paths, a round pit. So I judged the loose pieces, not the demo map.
@@ -47,7 +60,7 @@ Honest answer: no free set comes near number 1. Pay for the map.
 |---|---:|---|---|---|---:|---|
 | **Jinwoo:** [Raiga, Fab](https://www.fab.com/listings/0155c3e9-5f6c-44a3-9717-7d84da4acd33) | 56.99 | none yet | FBX and Blender file, we build the material | Rigged, plus a Mixamo-ready copy | 51,900 | **The best single find.** Muscular fighter, windswept hair, sleeveless black gi, crimson sash, red hand wraps, bare feet. Marked "allows usage with AI: yes" and "made with AI: no". Needs black hair, big gauntlets, the symbol on the chest removed, half the triangles |
 | [Stylized Modular Human Male](https://assetstore.unity.com/packages/package/178646) and [Female](https://assetstore.unity.com/packages/package/178653), N-hance | 32.49 each, sale (64.99) | 4.2 (33), 3.8 (36) | Yes, URP, Feb 2026 | Maker says easy humanoid setup | see outfits | Strong, painted, broad shoulders. The closest to League on the store. Comes with 222 clips, no extra cost |
-| **Braum:** [Footman](https://assetstore.unity.com/packages/package/208430) | 26.99 | 5.0 (7) | Yes | add-on for the bodies | 20,836 | Huge armour, sword, shield. Reads at once. A square shield is in the free weapons pack |
+| **Braum:** [Footman](https://assetstore.unity.com/packages/package/208430) | 26.99 | 5.0 (7) | Yes | add-on for the bodies | 20,836 | Huge armour, big shoulders, tall shield. Still the right body for a shield basher. Three changes: **no sword**, the pointed shield becomes a large square one (reshape it in Blender; the free weapons pack has only a small wooden square), and one shoulder turns to stone |
 | **Kite:** [Hunter](https://assetstore.unity.com/packages/package/282661) | 27.99 | none | Yes | same | 17,512 | Hood, one shoulder, cape. Bow comes from the free weapons pack |
 | **Sable:** [Battle Mage](https://assetstore.unity.com/packages/package/309132) | 27.99 | none | Yes | same | 12,994 | Wide pointed mantle, pale robe. Matches the brief. The floating prism is ours to make |
 | **Vex:** [Rogue](https://assetstore.unity.com/packages/package/263591) | 26.99 | none | Yes | same | 12,388 | Low, spiked, hooded, two blades, split cloth |
@@ -70,7 +83,7 @@ Honest answer: no free set comes near number 1. Pay for the map.
 
 Honest answer: free gives one or two good heroes, never six that match. Paying about 260 for six is worth it.
 
-## Creatures, minions and the Smith (all N-hance, all URP and Unity 6)
+## Creatures, minions and the Smith (N-hance unless marked, URP and Unity 6)
 
 | Job | Pick | Price | Verdict |
 |---|---|---:|---|
@@ -79,6 +92,18 @@ Honest answer: free gives one or two good heroes, never six that match. Paying a
 | The Smith | [Molten Golem](https://assetstore.unity.com/packages/package/236572) | 24.99 | Glowing forge giant, 7,756 triangles, 32 clips with stun and roar. We add a hammer and two seals. Other choice: [Blacksmith's Forge](https://assetstore.unity.com/packages/package/335930), 69.99, a real smith with anvils |
 | Melee and ranged minions | [Newbie Outfits](https://assetstore.unity.com/packages/package/187092) | 64.99, sale (129.99) | 4.5 (23). 4,400 to 8,000 triangles, three colours |
 | Ram | [Siege Weapons](https://assetstore.unity.com/packages/package/252545) | 24.99 | Has a battering ram, 8 clips listed. 23,606 triangles, so cut it down |
+
+| Look C only: camps and minions | [RPG Monster Bundle, Dungeon Mason](https://assetstore.unity.com/packages/package/260493) | 30, sale (60) | 5.0 (6), Sep 2026, Unity 2022, URP. Bright and very readable, but toys. Wrong for Look A |
+
+## Animation
+
+No paid packs. The free sources and a start for every move are in [CLIPS.md](CLIPS.md).
+
+| Pick | Licence | Verdict |
+|---|---|---|
+| [Quaternius libraries 1 and 2](https://quaternius.com/packs/universalanimationlibrary.html), free part | CC0 | Clean jab, cross, hook, shield and sword clips. The base for contact poses. I read the clip lists, I could not download them |
+| [100STYLE](https://www.ianxmason.com/100style/) | CC BY 4.0, credit | Opened and measured. Great for fighting style while moving, but its fastest punch "run" is 1.6 m/s and Jinwoo needs 5.5 |
+| [Blink free body](https://assetstore.unity.com/packages/package/228952) | Unity Store, AI rule applies | 32 clips, useful to compare |
 
 ## Effects
 
@@ -89,6 +114,8 @@ Honest answer: free gives one or two good heroes, never six that match. Paying a
 | [Summon Creatures, Gabriel Aguiar](https://assetstore.unity.com/packages/package/250854) | 12 | none | Glowing animals that run forward with a trail, two are dragons. The method for Jinwoo's R. I did not see the dragon pictures |
 | [Spell Indicators, Piloto](https://assetstore.unity.com/packages/package/337756) | 17.49, sale (34.99) | none | Pretty, but our warning shapes must match the exact hit area. Make our own |
 | Free: [Hit Effects](https://assetstore.unity.com/packages/package/284613), [Slash](https://assetstore.unity.com/packages/package/200233), [Fire](https://assetstore.unity.com/packages/package/266226) | 0 | 4.6, 5.0, 4.8 | Good for the first test |
+| Look C only: [Anime Stylized VFX, Vefects](https://assetstore.unity.com/packages/package/229620) | 19.98, sale (39.97) | 4.7 (29) | Oct 2026, Unity 6, URP. Clean toon hits, dash, heal, with sounds. Too flat for Look A |
+| Look C only: [Flat Kit shader, Dustyroom](https://assetstore.unity.com/packages/package/143368) | 19.95, sale (39.90) | 4.7 (202) | Dec 2026, Unity 6. One toon shader that pulls packs together. Judged on its text and rating, I did not study its pictures |
 | [Stylized Water 3](https://assetstore.unity.com/packages/package/287769) | 25, sale (50) | 4.8 (131) | The river. Updated two days ago |
 
 ## Icons and sound

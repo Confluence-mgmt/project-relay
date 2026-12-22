@@ -8,7 +8,8 @@ No paid animation packs, as Michael decided. We make the moves (see `CLIPS.md`).
 Look A is the only one where map, heroes, creatures and icons all look painted, bold and close to League from our camera.
 Do not buy it all at once. Buy the **test corner for 181.47** first and see it move in the game. Then buy the rest.
 
-**Before any money:** send the two licence letters below. The answer decides who may open the files.
+**Before any money:** send the letter below to N-hance and Zomoss. Before step two, every Unity Store maker in Look A needs
+a yes too, or their pack is handled by a person only. The list is under "Who must say yes".
 
 ## Look A: Painted Rift (753.35)
 
@@ -21,7 +22,7 @@ Do not buy it all at once. Buy the **test corner for 181.47** first and see it m
 | Effects | Hovl MOBA (44.50), Hovl RPG (24), Summon Creatures (12) | 80.50 |
 | Icons | N-hance icons (27.49) | 27.49 |
 | Sound | Sonniss and Free Deadly Kombat | 0 |
-| **Total** | **246.65 left for tax and for a painter** | **753.35** |
+| **Total** | 246.65 left before tax. What is left after tax goes to a painter | **753.35** |
 
 At full price, with no sales, the same list is about 1,122. That is over the limit, so the sale matters.
 
@@ -72,7 +73,8 @@ Bad: cute, not cool. The monsters are toys. It is not the painted, dimensional l
 We buy bodies and clothes that other games also use. I could not read a trustworthy price for a custom hero, so get quotes.
 
 Where money and time help most, in this order:
-1. **Jinwoo.** He is the face of the game. Spend the 247 left over on a painter for his skin, hair, gauntlets and colours.
+1. **Jinwoo.** He is the face of the game. Spend what is left after tax on a painter for his skin, hair, gauntlets and colours.
+   A painter who opens a Unity Store pack needs their own licence for it. Raiga is from Fab and may be shared with them.
 2. **The map.** It fills most of the screen all the time.
 3. **Our animation.** Costs time, not money. This is what gives the League feel.
 4. **Light, one shader, one palette.** Free, and it hides the seams between makers.
@@ -106,32 +108,66 @@ top of the body than at the feet. Big hands and weapons. Try heroes 10 to 15 per
 
 **In plain words:** our agents opening a Unity Store model may break the Unity text. It may only mean training, but the words
 go further than that. Two clean ways out:
-1. **Ask the maker.** The text allows it with their consent. N-hance and Zomoss (noxosoft@gmail.com) are the two that matter.
+1. **Ask the maker.** The text allows it with their express consent. Every maker is asked, see the list below.
 2. **Keep hands off.** A person imports the packs on Michael's PC. Agents only write code and see names, sizes and bone lists.
 
-The same clause also covers collecting data from the store itself. This research read public store pages and pictures with
-an AI agent, kept them outside the repo and shares only links. Michael should know that.
+The same clause also covers gathering data from the store itself. For this research an AI agent read a large number of
+public store pages and pictures by script. That was a mistake under these terms and has stopped: no more scripts on the store.
+From now on a person opens the store pages. The pictures stay outside the repo.
 
 **A public repo cannot hold paid art, even for a short time.** Copies stay in the history. The licence is the reason.
 
-### Letter to send (Michael, two minutes each)
+### Who must say yes (Look A, Unity Store)
 
-> Hello, I am making a small commercial PC game in Unity and want to buy your pack. I work with AI coding assistants. They would
-> open, convert, resize, recolour and place your files inside my private project. Nothing is used to train AI, and no files are
-> shared or resold. Do you agree to this use? A short written yes is enough. Thank you.
+| Maker | Packs | Needed before |
+|---|---|---|
+| N-hance Studio | Bodies, outfits, weapons, minions, siege, creatures, dragons, golem, icons | Step one |
+| Zomoss (noxosoft@gmail.com) | Z! MOBA map | Step one |
+| TriForge Assets (support@triforge.eu) | Top Down Fantasy Forest | Step two |
+| Staggart Creations | Stylized Water 3 | Step two |
+| Blink | Claws and Fist (gauntlets) | Step two |
+| Hovl Studio | Both effect packs | Step two |
+| Gabriel Aguiar Prod | Summon Creatures | Step two |
+| Daniel SoundsGood | Free Deadly Kombat (free, same terms) | First use |
+
+No answer counts as no. Then a person on Michael's PC imports, edits and places that pack, and agents never open its files
+or pictures of it. Raiga is not on the list: his Fab page says "Allows usage with AI: yes".
+
+### Letter to send
+
+> Hello,
+>
+> I am making a small commercial PC game in Unity and would like to use [pack names].
+>
+> I build the game with Claude, a cloud AI service by Anthropic. Claude would read your files and pictures of them, which means
+> they are sent to Anthropic's servers. With its help I would convert, resize, recolour, reshape and animate the models and
+> combine them with parts from other packs. The files would stay out of any public repository. Players would only get them
+> built into the game.
+>
+> The Unity Asset Store EULA, section 2.2.1.1(g), does not allow assets to be used as inputs for AI programs without the
+> provider's express consent. Do you give your express consent to the use described above? A short written yes is enough,
+> and if you have conditions, please tell me.
+>
+> [Optional: My Claude account is set so that this data is not used to train AI models.]
+>
+> Thank you,
+> [name]
+
+**About the sentence in brackets:** Michael first opens the data-use (privacy) setting of his own Claude account. Keep the
+sentence only if training is switched off there. Otherwise delete it. Keep every answer with the purchase record.
 
 ## Free things to try today
 
 | No account needed | Account needed |
 |---|---|
-| 100STYLE walking punches: downloaded and checked, they work | Blink free body, 32 clips (Unity) |
+| 100STYLE punches: opened and measured. Good style, but slow: the "run" is about 1.6 m/s | Blink free body, 32 clips (Unity) |
 | Quaternius bodies, outfits, clips, nature. "Pay what you want" on itch.io, which I could not open | RetroStyle free guardian (Unity) |
 | [Fantasy Forest playable demo](https://assetstore.unity.com/packages/package/182144), linked on its page. Shows the map from above | N-hance free weapons (Unity), MOBA fountain (Fab), Bull Knight (Sketchfab) |
 | Sonniss sounds | Mixamo clips (Adobe) |
 
 ## Open questions
 
-1. Will N-hance and Zomoss agree to AI tools opening the files?
+1. Will the makers agree to AI tools opening the files? N-hance and Zomoss first, the other six before step two.
 2. When do the Unity sales end? Only Humble shows a date.
 3. Does Z! MOBA convert to Unity 6 and URP? Only a test after buying shows it. Ask the maker first.
 4. Do Raiga's clothes follow big kicks without breaking? No review exists yet.

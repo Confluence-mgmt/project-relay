@@ -6,20 +6,33 @@ namespace Relay.Sim
     //
     //   1. Intake     ICommandIntake.Accept
     //      Expiry     the loop: HeroState.Expire for every hero. What ends on this tick is gone before anyone acts.
+    //      Return *   IEconomyStage.ReturnHeroes      the dead whose time has come. They obey orders on this tick already
+    //      Waves *    ILaneStage.SpawnWaves           the new ones act on this tick already
     //   2. Orders     IMovementStage.ApplyOrders
     //      Casts      ICastingStage.StartCasts        charges back, casts end or are cancelled, new casts begin, guards open
     //      Attacks    ICombatStage.UpdateAttacks      start, cancel or chase
     //      Reveal     the loop: whoever started an attack or a cast in brush (ruling R14)
     //      Dashes     ICastingStage.MoveDashes
     //      Movement   IMovementStage.Move             then pushes everyone apart, dashing heroes too
+    //      Lanes *    ILaneStage.Act                  minions and structures decide, walk, strike and shoot
+    //      Camps *    ICampStage.Act                  the same for the jungle. The Smith's Strike comes right after it
     //      Release    ICombatStage.ReleaseAttacks     windups that are done, from the new positions
     //                 ICastingStage.ReleaseCasts      strikes that land and shots that leave, from the new positions
     //      Reveal     the loop: whoever did so in brush, ranged basics included (ruling R39)
     //   3. Shots      IProjectileStage.FlyShots       adds their hits. A shot flies its first step on the tick it leaves
-    //      Hits       ICombatStage.ResolveHits        all hits of the tick, in one order
-    //   4. Close      the tick loop itself: for each hero without HP, clear Order, OrderTargetId, MoveGoal,
+    //      Fountain * IEconomyStage.RunFountains      heals, and adds its hits
+    //      Hits       ICombatStage.ResolveHits        all hits of the tick, in one order. Deaths are in TickData.Deaths
+    //   4. Help *     ILaneStage.AfterHits            minions and structures see who hurt an ally
+    //      Camps *    ICampStage.AfterHits            what a killed camp gives back. The Smith's Claim comes right after it
+    //      Rewards *  IEconomyStage.Settle            gold, death times, then ranks
+    //      End *      IEndingStage.Judge              has someone won
+    //      Close      the tick loop itself: for each hero without HP, clear Order, OrderTargetId, MoveGoal,
     //                 MoveRemainder, the route, Windup, Cast, BufferedCast and Guard. Shields, statuses and the damage buff
-    //                 run out by themselves, cooldowns go on, and shots in the air stay. Then Tick goes up by one.
+    //                 run out by themselves, cooldowns go on, and shots in the air stay. Fallen gates open the way
+    //                 (WorldState.DropGates), dead minions leave the list. Then Tick goes up by one.
+    //
+    // Those with a star only run in a match with a MatchField. A match without one has heroes and nothing else.
+    // Once WorldState.IsOver nothing runs any more, only Tick goes on.
     //
     // Who may write the fields for abilities. "Loop" is Expire and the close.
     //
@@ -38,6 +51,23 @@ namespace Relay.Sim
     //   BrushRevealEndTick   loop
     //   Route and what       Move, and WorldState.DropGates forgets them all
     //   belongs to it
+    //   Rank                 Settle. Hp goes up with it
+    //   ImmuneEndTick        ReturnHeroes, Settle
+    //
+    // And the units. "Lanes", "Camps" and "Ending" are all calls of that stage.
+    //
+    //   Minions              Lanes: everything. ResolveHits: State (Hit). Loop: StartPlace, removing the dead
+    //   Structures           Lanes: State and CastId. ResolveHits: State (Hit)
+    //   Camps                Camps: everything. ResolveHits: State (Hit). Loop: StartPlace
+    //   FallenGates          loop
+    //   Status               Ending
+    //   LanesMemory and      each its own stage. New fields for it go in there, or into MinionPath and CampPath, and not
+    //   the other three      into the shared types
+    //   Hp of a hero         down only in ResolveHits. Up in ReturnHeroes, RunFountains, Settle and the camps' AfterHits
+    //
+    // How a unit hurts someone: it takes a cast id when its attack starts, keeps it in CastId, and on release adds a PendingHit
+    // or calls WorldState.FireShot or FireFollowingShot. Never lower HP in any other way: ResolveHits is where guards, shields,
+    // immunity, events and deaths are.
     //
     // Everything after a hit is seen by the other stages on the next tick: a stun that lands on tick 40 cancels a cast in
     // StartCasts of tick 41, and a bonus from a block on tick 40 counts for what is released from tick 41 on.
@@ -45,7 +75,9 @@ namespace Relay.Sim
     // Rules for every stage:
     //   - Change only the fields its comment names. Read anything.
     //   - Loop over arrays and lists by index, never over a dictionary or hash set.
-    //   - Keep nothing in the stage object. What the next tick needs belongs in WorldState, or replays break.
+    //   - Minions, Structures and Camps hold structs: change world.Minions[i], not a copy of it.
+    //   - Keep nothing in the stage object. What the next tick needs belongs in WorldState, or replays break. The one exception
+    //     is working memory that saves an allocation and is emptied before each use: its field is readonly and is called _work...
     //   - A result may not depend on seat order where the rules treat both sides equally.
 
     /// <summary>Stage 1. Turns what arrived into commands to obey. Built in T-005.</summary>
@@ -148,14 +180,15 @@ namespace Relay.Sim
         /// <summary>
         /// Flies every shot from PositionAt(Tick) to PositionAt(Tick + 1), against heroes who move from their
         /// <see cref="TickData.StartPositions"/> to their Position at the same time. That includes the tick a shot is fired.
-        /// It touches a living hero of its TargetTeam at half its width plus the hero's radius. Nobody is hit twice by one shot.
+        /// It touches a living hero of its TargetTeam (of both when that is null) at half its width plus the hero's radius. Nobody is hit twice by one shot.
         /// It ends at terrain (<see cref="ITerrain.StopsShot"/>, a hit at that very moment still counts), at its range, or at its
         /// first hit when it does not pierce. Heroes touched at the same time: the lowest entity id is first.
         /// Whether a hit is blocked, or its target dies of an earlier hit on this tick, makes no difference to the shot.
         /// <para>Then every shot that follows, one tick toward where its target is now, against the target's own move. It has no
         /// width, so it touches at the target's radius. It gives up, with a Miss event, when its target is dead or not seen after
         /// this tick's movement, when terrain stops it first, and at the end of its last tick (<see cref="FollowingShot.LifeTicks"/>).
-        /// The living heroes of its owner's team see for it, and its owner also when dead.
+        /// Its target may be anyone. <see cref="TeamSight"/> sees for it, and a hero who fired it also when dead.
+        /// A structure is terrain too: that does not stop a shot meant for it, or one that is just leaving it.
         /// A guard judges it by where it was when the tick began, which is the way it has been coming.</para>
         /// <para>A hero who teleported on this tick was in its new place all along (<see cref="TickData.SweptFrom"/>).</para>
         /// <para>May change: Projectiles (HitIds, removing), FollowingShots (Place, removing), <see cref="TickData.Hits"/>,
@@ -164,12 +197,91 @@ namespace Relay.Sim
         void FlyShots(WorldState world, TickData tick);
     }
 
+    /// <summary>Everything on the roads. The rules are in Sim/Lanes. Built in T-051.</summary>
+    public interface ILaneStage
+    {
+        /// <summary>
+        /// The waves of this tick (<see cref="WaveSchedule"/>, <see cref="WaveLineUp"/>, <see cref="WorldState.SpawnMinion"/>).
+        /// Later the Smith's extra rams join in here.
+        /// <para>May change: Minions (new ones), LanesMemory, <see cref="TickData.Announcements"/>.</para>
+        /// </summary>
+        void SpawnWaves(WorldState world, TickData tick);
+
+        /// <summary>
+        /// After the heroes have moved. One list of units for all, then <see cref="MinionState.Act"/> and <see cref="StructureState.Act"/> once for
+        /// everyone, then the walks. It must run for every unit on every tick, because hits throw on a unit that has not acted.
+        /// <para>May change: Minions, Structures (State, CastId), new shots, LanesMemory, cast ids, <see cref="TickData.Hits"/>,
+        /// <see cref="TickData.Events"/> (AttackStarted, AttackCancelled, Miss), <see cref="TickData.Announcements"/>.</para>
+        /// </summary>
+        void Act(WorldState world, TickData tick);
+
+        /// <summary>
+        /// <see cref="MinionState.SeeAllyHurt"/> and the same of the structures, for each hero who hurt a hero: the Damage and ShieldDamaged
+        /// events of this tick. Not for those who died on it.
+        /// <para>May change: Minions and Structures (State), LanesMemory.</para>
+        /// </summary>
+        void AfterHits(WorldState world, TickData tick);
+    }
+
+    /// <summary>The jungle. The rules are in Sim/Camps. Built in T-052.</summary>
+    public interface ICampStage
+    {
+        /// <summary>
+        /// After the heroes have moved. <see cref="CampState.Act"/> once for every camp on every tick, also while it is away, and then its walk.
+        /// <para>May change: Camps, new shots, CampsMemory, cast ids, <see cref="TickData.Hits"/>, <see cref="TickData.Events"/>
+        /// (AttackStarted, AttackCancelled, Miss), <see cref="TickData.Announcements"/>.</para>
+        /// </summary>
+        void Act(WorldState world, TickData tick);
+
+        /// <summary>
+        /// The HP for whoever killed a camp, from <see cref="TickData.Deaths"/>. With a <see cref="UnitDeath.RivalId"/> each of the two gets half.
+        /// The gold is up to the economy.
+        /// <para>May change: Hp of living heroes (up to MaxHp), Camps, CampsMemory, <see cref="TickData.Announcements"/>.</para>
+        /// </summary>
+        void AfterHits(WorldState world, TickData tick);
+    }
+
+    /// <summary>Gold, ranks, fountains, death and return. The rules are in Sim/Match and <see cref="FountainRules"/>. Built in T-053.</summary>
+    public interface IEconomyStage
+    {
+        /// <summary>
+        /// Heroes whose waiting time is over are back at their fountain, with full HP and nothing left on them.
+        /// Use <see cref="TickData.Teleport"/>.
+        /// <para>May change: everything of a hero that comes back, EconomyMemory, <see cref="TickData.Announcements"/>.</para>
+        /// </summary>
+        void ReturnHeroes(WorldState world, TickData tick);
+
+        /// <summary>
+        /// Both fountains, before the hits of the tick. Damage is a hit that cannot be blocked, with the core of that team as its source.
+        /// Heals heroes only: minions never come back, so <see cref="MinionState"/> knows no healing.
+        /// <para>May change: Hp of living heroes (up only), cast ids, <see cref="TickData.Hits"/>, <see cref="TickData.Announcements"/>.</para>
+        /// </summary>
+        void RunFountains(WorldState world, TickData tick);
+
+        /// <summary>
+        /// Pays for everyone in <see cref="TickData.Deaths"/>, notes when dead heroes return, and only then changes ranks, which count from
+        /// the next tick (SPEC section 38).
+        /// <para>May change: Rank and Hp of heroes, ImmuneEndTick, EconomyMemory, <see cref="TickData.Announcements"/>.</para>
+        /// </summary>
+        void Settle(WorldState world, TickData tick);
+    }
+
+    /// <summary>The end of the match. The rules are in <see cref="MatchResult"/> and <see cref="RingProgress"/>. Built in T-054.</summary>
+    public interface IEndingStage
+    {
+        /// <summary>
+        /// The last word of the tick, after all rewards. It reads the structures and who stands in the ring, and never changes them.
+        /// <para>May change: <see cref="WorldState.Status"/>, EndingMemory, <see cref="TickData.Announcements"/>.</para>
+        /// </summary>
+        void Judge(WorldState world, TickData tick);
+    }
+
     /// <summary>The attack parts of stage 2, and the hits of stage 3. Built in T-007. Guards, shields and statuses came with T-026.</summary>
     public interface ICombatStage
     {
         /// <summary>
         /// Runs before movement, for living heroes in seat order. In this order:
-        /// an Attack order whose target is dead, missing or an ally becomes None, with no goal.
+        /// an Attack order whose target is dead, missing, an ally or a camp on its way home becomes None, with no goal.
         /// A windup whose hero no longer has an Attack order on that same target is cancelled: no hit, no timer.
         /// With an Attack order and no windup: out of range sets MoveGoal to the target's position. In range clears it,
         /// and starts a windup if Tick has reached AttackReadyTick and no BufferedCast waits (ruling R20): that cast comes first,
@@ -192,15 +304,20 @@ namespace Relay.Sim
 
         /// <summary>
         /// Takes the hits in order of time, then cast id, then target id, and removes HP, never below 0. A target already at 0 is
-        /// skipped. A source at 0 is not: its hit was released, so two heroes can kill each other on one tick.
-        /// <para>For each hit: work out the damage once. If the target has a Guard and ToSource is within its angle,
-        /// the guard is used up, the damage becomes a DamageBuff (it replaces an old one, and less than one step gives none),
-        /// there is a Blocked event, and nothing else of the hit happens. Otherwise shields take it in list order, then HP.
+        /// skipped, and so is a hero before its ImmuneEndTick. A source at 0 is not: its hit was released, so two heroes can kill each other on one tick.
+        /// <para>For each hit on a hero: work out the damage once. If it can be blocked, the target has a Guard and ToSource is within its
+        /// angle, the guard is used up, the damage becomes a DamageBuff if a hero dealt it (it replaces an old one, and less than one step
+        /// gives none), there is a Blocked event, and nothing else of the hit happens. Otherwise shields take it in list order, then HP.
         /// Then, if the target lives: the execute, and if it still lives the status and the push.</para>
         /// <para>A status with the same kind, source and amount as one the target has only moves its end, never earlier.
         /// Any other is added. A push moves the target up to <see cref="ITerrain.StopOf"/> and sets DashStopped if its Cast moves it on this tick (ruling R21).</para>
-        /// <para>May change: Hp, Shields, Statuses, Guard, DamageBuff, Position and Cast (a push), the order of
-        /// <see cref="TickData.Hits"/>, <see cref="TickData.Events"/> (Damage, with Lethal on the hit that kills, Blocked,
+        /// <para>Minions, structures and camps take their hits by their own rules: <see cref="MinionState.Hit"/>, <see cref="StructureState.Hit"/>
+        /// (escort, immunity) and <see cref="CampState.Hit"/>, which only heroes hurt. There is a Damage event if any HP was lost, and nothing for
+        /// statuses, pushes and executes. A camp that wakes is announced here (CampWoke). What a team sees of a camp is looked up before the
+        /// first hit, so nobody loses it by dying on this tick.</para>
+        /// <para>Everyone who dies is added to <see cref="TickData.Deaths"/>.</para>
+        /// <para>May change: Hp, Shields, Statuses, Guard, DamageBuff, Position and Cast (a push), State of units, the order of
+        /// <see cref="TickData.Hits"/>, <see cref="TickData.Deaths"/>, <see cref="TickData.Announcements"/> (CampWoke), <see cref="TickData.Events"/> (Damage, with Lethal on the hit that kills, Blocked,
         /// ShieldGained, ShieldDamaged, StatusApplied, Executed).</para>
         /// </summary>
         void ResolveHits(WorldState world, TickData tick);

@@ -24,7 +24,7 @@ namespace Relay.Server.Tests
         public SnapshotSizeTests(ITestOutputHelper output) => _output = output;
 
         // Everyone in the middle of the map: they all see each other, walk, turn, attack, lose HP, die and are replaced.
-        private static ScriptedUnits Brawl(int minions)
+        private static ScriptedUnits Brawl(int minions, bool hasSweeps = false)
         {
             var random = new RandomStream(80, "brawl");
             Vec2 Somewhere() => new(random.Next(14_000) - 7_000, random.Next(8_000) - 4_000);
@@ -37,6 +37,8 @@ namespace Relay.Server.Tests
                         Vec2 place = Somewhere();
                         ScriptedUnits.Spawn(world, (Team)(i % 2), place.X, place.Y, UnitKind.MeleeMinion + random.Next(5) / 2);
                     }
+                    // All at once are dead and others stand there: then a delta is longer than a full one.
+                    if (hasSweeps && world.Tick % 45 == 0) foreach (var minion in world.Minions) ScriptedUnits.Hit(world, tick, 11, minion.Id, 10_000);
                     for (int i = 0; i < world.Minions.Length; i++)
                     {
                         ref Minion minion = ref world.Minions[i];
@@ -54,11 +56,11 @@ namespace Relay.Server.Tests
             };
         }
 
-        private static (HostRig Rig, List<RawClient> Clients) Fight(int minions)
+        private static (HostRig Rig, List<RawClient> Clients) Fight(int minions, bool hasSweeps = false)
         {
             var real = JinwooKit.Practice;
             var tough = new HeroDef(5_000_000, real.SpeedMmPerSec, real.RadiusMm, real.Basic, real.Q, real.W, real.E, real.R);
-            var rig = ScriptedUnits.Rig(Brawl(minions), hero: tough);
+            var rig = ScriptedUnits.Rig(Brawl(minions, hasSweeps), hero: tough);
             var clients = Enumerable.Range(0, 6).Select(seat => rig.Seated(seat, acknowledges: true)).ToList();
             var random = new RandomStream(81, "heroes");
             for (int seat = 0; seat < 6; seat++)
@@ -107,8 +109,8 @@ namespace Relay.Server.Tests
         [Fact]
         public void A_fight_that_is_too_big_leaves_out_the_farthest()
         {
-            var (rig, clients) = Fight(200);
-            rig.Run(4_000);
+            var (rig, clients) = Fight(200, hasSweeps: true);
+            rig.Run(10_500);
             Assert.Equal(HostState.Playing, rig.Host.State);
             foreach (var client in clients)
             {

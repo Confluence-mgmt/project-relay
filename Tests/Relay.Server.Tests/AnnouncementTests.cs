@@ -22,7 +22,7 @@ namespace Relay.Server.Tests
                     if (world.Tick is not (first or second)) return;
                     void Say(MatchEventKind kind, int unit = 0, int other = 0, int amount = 0, Vec2 place = default, Team? team = null) => tick.Announce(world, kind, unit, other, amount, place, team);
                     Say(MatchEventKind.CampWoke, WestFang, 1);
-                    Say(MatchEventKind.CampWoke, WestFang, 5);
+                    Say(MatchEventKind.CampWoke, WestFang, 6);
                     Say(MatchEventKind.CampWoke, EastShell, 4);
                     Say(MatchEventKind.SlamStarted, EastShell, amount: 400, place: circle);
                     Say(MatchEventKind.SlamLanded, EastShell, place: circle);
@@ -33,7 +33,7 @@ namespace Relay.Server.Tests
                     Say(MatchEventKind.Healed, 5, WestFang, 144); // blue sees him, but red does not see the camp
                     Say(MatchEventKind.GoldEarned, 1, WestFang, 80);
                     Say(MatchEventKind.GoldEarned, 1, 0, 1);
-                    Say(MatchEventKind.GoldEarned, 2, 5, 120);
+                    Say(MatchEventKind.GoldEarned, 2, 6, 120);
                     Say(MatchEventKind.RankReached, 4, amount: 1);
                     Say(MatchEventKind.HeroFell, 6, amount: 700);
                     Say(MatchEventKind.Spawned, world.Minions[0].Id, place: world.Minions[0].Place, team: Team.Blue);
@@ -55,7 +55,8 @@ namespace Relay.Server.Tests
             world.SpawnMinion(UnitKind.MeleeMinion, Team.Blue, SmithLane.Upper, new Vec2(-50_000, 0), Direction.From(new Vec2(1, 0)));
             world.Heroes[0].Position = CrossroadsMap.Camps[0].Home + new Vec2(1_500, 0);
             world.Heroes[3].Position = circle + new Vec2(1_500, 0);
-            world.Heroes[2].Position = world.Heroes[5].Position + new Vec2(-3_000, 0);
+            world.Heroes[2].Position = new Vec2(-3_000, 0);
+            world.Heroes[4].Position = default;
             for (int i = 0; i < 200 && world.Tick < 420; i++) rig.Run(100);
             rig.Run(3_000);
 
@@ -79,7 +80,7 @@ namespace Relay.Server.Tests
             var expected = new[]
             {
                 blue.Append((MatchEventKind.GoldEarned, 1, WestFang, 80, null, null)).Append(fell).Concat(forAll).ToArray(),
-                blue.Append((MatchEventKind.GoldEarned, 2, 5, 120, null, null)).Append(fell).Concat(forAll).ToArray(),
+                blue.Append((MatchEventKind.GoldEarned, 2, 6, 120, null, null)).Append(fell).Concat(forAll).ToArray(),
                 red.Concat(forAll).ToArray(),
                 red.Concat(forAll).ToArray(),
             };

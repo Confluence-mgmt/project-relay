@@ -76,6 +76,8 @@ readable. Results are recorded at 30, 80 and 140 ms delay (T04 to T10, T19, T23,
 correct winner (T01 to T03, T13, T14).
 
 - Early start: T-035, the match arithmetic. New files only, so it runs beside Phase 2.
+- Whoever connects T-035 must test: no structure damage from tick 27,000 on (R24), the dead hero and his allies are filtered out before gold is paid, and passive gold stops when the match ends.
+- A hero that teleports in the middle of a tick (respawn, recall) must not be swept across the map by shots in the air (T-025 review).
 - Ranged basic attacks that follow their target (section 11) need their own ticket. T-025 only covers straight shots.
 - Decide first: when two attacks kill on the same tick, the kill goes to the lower seat number today. Once kills pay gold, that would always favour the west team. It needs a fair rule (section 10 asks for the same check).
 
@@ -84,6 +86,7 @@ correct winner (T01 to T03, T13, T14).
 **Finish line:** six people play two matches in a row, with the boss and skill trees, and a clean rematch
 (T11, T12, T15 to T18, T20 to T22, T24).
 
+- Early start: T-038, the Smith's rules. New files only.
 - **Turn on `docs/STRICT-MODE.md` before the first session ticket.** Real accounts and reports start here.
 - The repo should be private by now.
 

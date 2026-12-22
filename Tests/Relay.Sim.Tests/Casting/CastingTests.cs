@@ -580,7 +580,7 @@ namespace Relay.Sim.Tests.Casting
 
             // Out of range it keeps following.
             var chase = new CastingArena();
-            chase.Enemy.Position = new Vec2(20_000, 0);
+            chase.Enemy.Position = new Vec2(12_000, 0); // the furthest he can see
             chase.Order(Verb.AttackTarget, target: 4);
             chase.Press(100, Verb.CastE);
             chase.Press(105, Verb.CastE);

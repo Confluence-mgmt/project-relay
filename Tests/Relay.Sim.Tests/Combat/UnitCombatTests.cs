@@ -324,7 +324,7 @@ namespace Relay.Sim.Tests.Combat
         [Fact]
         public void Which_units_may_be_attacked()
         {
-            var battle = new UnitBattle();
+            var battle = new UnitBattle().Place(0, -27_000, 5_000); // sees the camp, and the minion sees the other one
             int own = battle.Minion(Team.Blue, 0, 0), enemy = battle.Minion(Team.Red, 0, 0);
             foreach (var (target, reason) in new (int, RejectReason?)[]
             {

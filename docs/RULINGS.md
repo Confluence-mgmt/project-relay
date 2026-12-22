@@ -73,3 +73,8 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R66 | 14, 38 | Brace is a stance of 30 ticks: half speed, facing locked, no basic and no other ability until it ends, a stun ends it. It also weakens frontal hits that cannot be blocked. The walking share of a cast is a cap, a slow does not come on top | Default |
 | R67 | 14, 38 | Shoulder keeps its full 9 + 5 ticks even when it hits early, ends where the bodies touch, and hits someone already touching him in front. A guard stops damage and stun, the body still stops him. Two who charge each other both hit | Default |
 | R68 | 12, 17, 36 | Lost Ark's Striker and Breaker are the compass for Jinwoo's look and motion, learned from and never copied. Game systems come before art: art gets one builder and never blocks a game ticket (`docs/VISION.md` point 4) | Michael, 22 December |
+| R69 | 12, 14, 38 | A dash without a hit goes through heroes and separates only at its end. It never pushes anyone on the way (found by the matrix: a dash carried a foe 2 m) | Default |
+| R70 | 12 | Dragon Kick's slide stops at a body and pushes nobody | Default |
+| R71 | 14, changes R67 | Shoulder shows itself for 3 ticks before it moves. Its 5 ticks of recovery count from the contact, not from the longest possible charge | Default |
+| R72 | 10, 14, adds to R66 | A perfect block pays: Braum may act at once after it, and the brace lasts until he does or its 30 ticks are over | Default |
+| R73 | 04, changes R38 | A cast pressed in the last four ticks of a stun or root is kept and starts after it, as in his own recovery. A stun that begins still clears what waited before it | Default |

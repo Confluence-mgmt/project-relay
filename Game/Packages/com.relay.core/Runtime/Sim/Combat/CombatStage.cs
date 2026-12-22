@@ -77,6 +77,8 @@ namespace Relay.Sim
                 return order != 0 ? order : a.TargetId.CompareTo(b.TargetId);
             });
 
+            // Who dies in here still saw the camp when all of this happened. So nobody's sight may depend on the order of the hits.
+            int blueSees = CampsSeenBy(world, tick, Team.Blue), redSees = CampsSeenBy(world, tick, Team.Red);
             for (int i = 0; i < tick.Hits.Count; i++)
             {
                 PendingHit hit = tick.Hits[i];
@@ -88,7 +90,7 @@ namespace Relay.Sim
                 }
                 else if (EntityIds.IsMinion(hit.TargetId)) HitMinion(world, tick, hit);
                 else if (EntityIds.IsStructure(hit.TargetId)) HitStructure(world, tick, hit);
-                else if (EntityIds.IsCamp(hit.TargetId)) HitCamp(world, tick, i);
+                else if (EntityIds.IsCamp(hit.TargetId)) HitCamp(world, tick, hit, blueSees, redSees);
             }
         }
 
@@ -155,17 +157,31 @@ namespace Relay.Sim
             if (done.IsLast) tick.Deaths.Add(new UnitDeath(target.Id, target.Kind, target.Team, target.Place, hit.CastId, hit.SourceId));
         }
 
-        /// <summary>Only heroes hurt camps.</summary>
-        private static void HitCamp(WorldState world, TickData tick, int place)
+        /// <summary>Of the camps with a hit on this tick, those that the team sees now. One bit for each, by its place in the list.</summary>
+        private static int CampsSeenBy(WorldState world, TickData tick, Team team)
         {
-            PendingHit hit = tick.Hits[place];
+            int looked = 0, seen = 0;
+            foreach (var hit in tick.Hits)
+            {
+                int index = hit.TargetId - EntityIds.FirstCamp;
+                if (!EntityIds.IsCamp(hit.TargetId) || index >= world.Camps.Length || (looked & 1 << index) != 0) continue;
+                looked |= 1 << index;
+                if (TeamSight.Sees(world, tick.Sight, team, world.Camps[index].Place)) seen |= 1 << index;
+            }
+            return seen;
+        }
+
+        /// <summary>Only heroes hurt camps.</summary>
+        private static void HitCamp(WorldState world, TickData tick, in PendingHit hit, int blueSees, int redSees)
+        {
             int index = hit.TargetId - EntityIds.FirstCamp;
             if (index >= world.Camps.Length || !world.Camps[index].IsAlive || !EntityIds.IsHero(hit.SourceId)) return;
             ref Camp target = ref world.Camps[index];
             int damage = DamageOn(UnitKind.Camp, hit), hp = target.State.Hp;
-            target.State = target.State.Hit(world.Tick, hit.SourceId, damage,
-                TeamSight.Sees(world, tick.Sight, Team.Blue, target.Place), TeamSight.Sees(world, tick.Sight, Team.Red, target.Place)).Next;
+            bool wasCalm = target.State.Mode == CampMode.Calm;
+            target.State = target.State.Hit(world.Tick, hit.SourceId, damage, (blueSees & 1 << index) != 0, (redSees & 1 << index) != 0).Next;
             AddDamage(world, tick, hit, Math.Min(damage, hp), !target.State.IsHere);
+            if (wasCalm && target.State.Mode == CampMode.Fighting) tick.Announce(world, MatchEventKind.CampWoke, target.Id, hit.SourceId);
             if (!target.State.IsHere) tick.Deaths.Add(DeathOfCamp(world, tick, hit, target.Id, target.Place));
         }
 

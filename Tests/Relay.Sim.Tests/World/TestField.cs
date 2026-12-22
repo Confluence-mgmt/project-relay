@@ -11,6 +11,20 @@ namespace Relay.Sim.Tests.World
 
         public static readonly MatchField Crossroads = Make();
 
+        private static readonly Lazy<MatchMap> LazyMap = new Lazy<MatchMap>(() =>
+        {
+            NavGrid heroes = Movement.RealMap.Grid;
+            var ground = Enumerable.Range(0, heroes.CellCount).Select(heroes.IsGround).ToArray();
+            var minions = new NavGrid(heroes.Origin, heroes.Width, heroes.Height, ground, 350);
+            return new MatchMap(Movement.RealMap.Sight, Enumerable.Repeat(heroes, 16).ToArray(), Enumerable.Repeat(minions, 16).ToArray()).With(Crossroads);
+        });
+
+        /// <summary>
+        /// The real map with this field, for heroes, camps and minions. Gates can fall on it, but the ground stays as it was: making all 16
+        /// takes too long for a test. <c>MatchMaps.FullCrossroads</c> has them.
+        /// </summary>
+        public static MatchMap Map => LazyMap.Value;
+
         private static MatchField Make()
         {
             var structures = new List<StructurePlace>();
@@ -29,6 +43,23 @@ namespace Relay.Sim.Tests.World
 
             static Vec2[] Road(int y) => new[] { new Vec2(-62_000, 0), new Vec2(-46_000, y), new Vec2(0, y), new Vec2(46_000, y), new Vec2(62_000, 0) };
         }
+    }
+
+    /// <summary>
+    /// Stages that do nothing at all, not even keep the units up to date. A test that is not about a stage puts these in its place, or it
+    /// would change with everything that is built into the real one.
+    /// </summary>
+    internal sealed class IdleStages : ILaneStage, ICampStage, IEconomyStage, IEndingStage
+    {
+        void ILaneStage.SpawnWaves(WorldState world, TickData tick) { }
+        void ILaneStage.Act(WorldState world, TickData tick) { }
+        void ILaneStage.AfterHits(WorldState world, TickData tick) { }
+        void ICampStage.Act(WorldState world, TickData tick) { }
+        void ICampStage.AfterHits(WorldState world, TickData tick) { }
+        void IEconomyStage.ReturnHeroes(WorldState world, TickData tick) { }
+        void IEconomyStage.RunFountains(WorldState world, TickData tick) { }
+        void IEconomyStage.Settle(WorldState world, TickData tick) { }
+        void IEndingStage.Judge(WorldState world, TickData tick) { }
     }
 
     /// <summary>

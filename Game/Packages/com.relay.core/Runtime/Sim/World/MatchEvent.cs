@@ -43,7 +43,7 @@ namespace Relay.Sim
         /// <summary>Taken off the map at 15:00. Nobody gets anything for it.</summary>
         Removed = 2,
 
-        /// <summary>A camp was hit for the first time. Has the hero.</summary>
+        /// <summary>A camp was hit for the first time. Has the hero. ResolveHits announces it.</summary>
         CampWoke = 3,
 
         /// <summary>A camp goes home and cannot be hurt.</summary>

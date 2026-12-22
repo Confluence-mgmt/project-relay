@@ -313,10 +313,11 @@ namespace Relay.Sim
         /// Any other is added. A push moves the target up to <see cref="ITerrain.StopOf"/> and sets DashStopped if its Cast moves it on this tick (ruling R21).</para>
         /// <para>Minions, structures and camps take their hits by their own rules: <see cref="MinionState.Hit"/>, <see cref="StructureState.Hit"/>
         /// (escort, immunity) and <see cref="CampState.Hit"/>, which only heroes hurt. There is a Damage event if any HP was lost, and nothing for
-        /// statuses, pushes and executes.</para>
+        /// statuses, pushes and executes. A camp that wakes is announced here (CampWoke). What a team sees of a camp is looked up before the
+        /// first hit, so nobody loses it by dying on this tick.</para>
         /// <para>Everyone who dies is added to <see cref="TickData.Deaths"/>.</para>
         /// <para>May change: Hp, Shields, Statuses, Guard, DamageBuff, Position and Cast (a push), State of units, the order of
-        /// <see cref="TickData.Hits"/>, <see cref="TickData.Deaths"/>, <see cref="TickData.Events"/> (Damage, with Lethal on the hit that kills, Blocked,
+        /// <see cref="TickData.Hits"/>, <see cref="TickData.Deaths"/>, <see cref="TickData.Announcements"/> (CampWoke), <see cref="TickData.Events"/> (Damage, with Lethal on the hit that kills, Blocked,
         /// ShieldGained, ShieldDamaged, StatusApplied, Executed).</para>
         /// </summary>
         void ResolveHits(WorldState world, TickData tick);

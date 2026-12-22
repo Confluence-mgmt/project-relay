@@ -87,12 +87,10 @@ namespace Relay.Sim.Tests.World
         [Fact]
         public void Replays_get_their_units_from_the_map()
         {
-            var small = new MatchField(new[] { TestField.Crossroads.Structures[0], TestField.Crossroads.Structures[3] }, TestField.Crossroads.Camps,
-                TestField.Crossroads.Road(Team.Blue, SmithLane.Upper), TestField.Crossroads.Road(Team.Blue, SmithLane.Lower), 8_000, default, default, 11_000);
             var plain = new NamedMap("test-map", RealMap.Map);
-            var full = new NamedMap("test-full", RealMap.Map.With(small));
+            var full = new NamedMap("test-full", TestField.Map);
             var simulation = new Simulation(3, Enumerable.Repeat(HeroDef.Jinwoo, 6).ToArray(), full.Map);
-            Assert.Equal((2, 6), (simulation.World.Structures.Length, simulation.World.Camps.Length));
+            Assert.Equal((6, 6), (simulation.World.Structures.Length, simulation.World.Camps.Length));
             Assert.Throws<ArgumentException>(() => new ReplayRecorder(simulation, TestReplays.Rules, map: plain));
 
             var recorder = new ReplayRecorder(simulation, TestReplays.Rules, map: full);
@@ -131,7 +129,8 @@ namespace Relay.Sim.Tests.World
                     for (int i = 0; i < 6; i++) world.SpawnMinion(UnitKind.MeleeMinion, (Team)(i % 2), SmithLane.Upper, new Vec2(10_000 + 500 * i, 1_000), East);
                 }
                 var units = new StandingUnits();
-                return new Simulation(world, new StageSet { Lanes = units, Camps = units }, field: TestField.Crossroads);
+                var idle = new IdleStages();
+                return new Simulation(world, new StageSet { Lanes = units, Camps = units, Economy = idle, Ending = idle }, field: TestField.Crossroads);
             }
 
             static StampedCommand[] Orders(WorldState world)
@@ -140,6 +139,27 @@ namespace Relay.Sim.Tests.World
                 return new[] { new Command(0, sequence, 0, Verb.AttackTarget, TestField.WestFang, 0, 0), new Command(3, sequence, 0, Verb.AttackTarget, minion, 0, 0) }
                     .Where(_ => world.Tick % 20 == 1).Select(c => new StampedCommand(world.Tick, c)).ToArray();
             }
+        }
+
+        private struct Unfilled
+        {
+            public Vec2[]? Route { get; set; }
+        }
+
+        private sealed class Owner
+        {
+            public Unfilled Path { get; set; }
+        }
+
+        [Fact]
+        public void An_array_nobody_has_set_counts_as_empty()
+        {
+            var owner = new Owner();
+            var empty = new List<string>();
+            Assert.Empty(StateFields.NotInChecksum(owner, () => 0, new List<string>(), empty));
+            Assert.Equal(new[] { "Owner.Path.Route" }, empty);
+            owner.Path = new Unfilled { Route = new[] { new Vec2(1, 2) } };
+            Assert.Equal(new[] { "Owner.Path.Route[0].X", "Owner.Path.Route[0].Y" }, StateFields.NotInChecksum(owner, () => 0, new List<string>()));
         }
 
         [Fact]
@@ -165,10 +185,12 @@ namespace Relay.Sim.Tests.World
             Assert.True(best < 1, $"A tick took {best} ms, the limit is 1.");
             Assert.True(more <= 0, $"The units allocated {more} bytes in 300 ticks.");
 
+            // What the loop and the lists cost. What the units think has limits of its own, in the tests of each stage.
             static Simulation Standing(int minions)
             {
+                var idle = new IdleStages();
                 var world = new WorldState(1, Enumerable.Repeat(HeroDef.Jinwoo, 6).ToArray());
-                var simulation = new Simulation(world, new StageSet(), field: minions < 0 ? null : TestField.Crossroads);
+                var simulation = new Simulation(world, new StageSet { Lanes = idle, Camps = idle, Economy = idle, Ending = idle }, field: minions < 0 ? null : TestField.Crossroads);
                 for (int i = 0; i < minions; i++) world.SpawnMinion(UnitKind.MeleeMinion, (Team)(i % 2), SmithLane.Upper, new Vec2(1_000 * i - 30_000, 26_000), East);
                 return simulation;
             }

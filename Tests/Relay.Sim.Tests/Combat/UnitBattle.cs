@@ -16,13 +16,15 @@ namespace Relay.Sim.Tests.Combat
         public UnitBattle(MatchMap? map = null, HeroDef? hero = null)
         {
             var world = new WorldState(7, Enumerable.Repeat(hero ?? TestWorlds.JinwooWithAbilities(), 6).ToArray());
-            _simulation = new Simulation(world, new StageSet { Lanes = Units, Camps = Units }, map, TestField.Crossroads);
+            var idle = new IdleStages(); // no gold, ranks or end gets in the way
+            _simulation = new Simulation(world, new StageSet { Lanes = Units, Camps = Units, Economy = idle, Ending = idle }, map, TestField.Crossroads);
         }
 
         public StandingUnits Units { get; } = new StandingUnits();
         public WorldState World => _simulation.World;
         public List<SimEvent> Events { get; } = new List<SimEvent>();
         public List<UnitDeath> Deaths { get; } = new List<UnitDeath>();
+        public List<MatchEvent> Announcements { get; } = new List<MatchEvent>();
 
         /// <summary>Every kind, victim, tick and amount of the events that change something.</summary>
         public (SimEventKind Kind, int Target, int Tick, int Amount)[] Hits => Events
@@ -55,6 +57,7 @@ namespace Relay.Sim.Tests.Combat
                 _next.Clear();
                 Events.AddRange(done.Events);
                 Deaths.AddRange(done.Deaths);
+                Announcements.AddRange(done.Announcements);
             }
             return this;
         }

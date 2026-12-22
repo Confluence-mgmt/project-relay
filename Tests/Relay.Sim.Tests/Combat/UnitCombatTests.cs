@@ -171,6 +171,173 @@ namespace Relay.Sim.Tests.Combat
         }
 
         [Fact]
+        public void Each_team_learns_of_a_death_what_it_saw_itself()
+        {
+            // The camp dies on tick 310. The hero of the other team is near or far, and lives or dies on the same tick, before it does.
+            foreach (var (killer, other) in new[] { (0, 3), (3, 0) })
+            foreach (var (killerSees, otherSees, otherDies) in new[] { (true, true, false), (true, true, true), (true, false, false), (false, true, true), (false, false, false) })
+            {
+                var battle = new UnitBattle().Place(killer, killerSees ? -28_000 : 0, 13_000).Place(other, otherSees ? -20_000 : 0, 10_000);
+                battle.Units.At(310, tick =>
+                {
+                    if (otherDies) tick.Hits.Add(new PendingHit(900, killer + 1, other + 1, 5_000));
+                    tick.Hits.Add(new PendingHit(901, killer + 1, WestFang, 5_000));
+                });
+                battle.Until(311);
+                Assert.Equal(otherDies ? 2 : 1, battle.Deaths.Count);
+                Assert.Equal((killerSees, otherSees), (Knows(killer), Knows(other)));
+
+                bool Knows(int seat)
+                {
+                    var timer = battle.World.Camps[0].State.TimerFor(battle.World.Heroes[seat].Team);
+                    if (timer.Kind == CampTimerKind.Returns) Assert.Equal(310 + CampNumbers.RespawnTicks, timer.ReturnTick);
+                    return timer.Kind == CampTimerKind.Returns;
+                }
+            }
+        }
+
+        [Fact]
+        public void A_camp_is_shared_only_by_hits_of_one_moment() // ruling R41
+        {
+            ImpactTime early = Duel.TimeOf(100, 600), late = Duel.TimeOf(500, 600);
+            foreach (var (first, second) in new[] { (0, 3), (3, 0) })
+            foreach (var (firstTime, secondTime, firstDamage, shared, killer) in new[]
+            {
+                (early, early, 1_800, true, 0), (early, early, 1_700, true, 0), (early, late, 1_700, false, 1), (early, late, 1_800, false, 0),
+            })
+            {
+                var battle = new UnitBattle().Place(first, -28_000, 13_000).Place(second, -26_000, 13_000);
+                battle.Units.At(310, tick =>
+                {
+                    tick.Hits.Add(new PendingHit(901, second + 1, WestFang, 300, time: secondTime));
+                    tick.Hits.Add(new PendingHit(900, first + 1, WestFang, firstDamage, time: firstTime));
+                });
+                battle.Until(311);
+                var death = Assert.Single(battle.Deaths);
+                if (shared) Assert.Equal(new[] { 1, 4 }, new[] { death.KillerId, death.RivalId }.Order());
+                else Assert.Equal(((killer == 0 ? first : second) + 1, EntityIds.None), (death.KillerId, death.RivalId));
+                // The blow that ends it says so, and is the last.
+                Assert.Equal(SimEventFlags.Lethal, battle.Events[^1].Flags);
+                Assert.Equal(1, battle.Events.Count(e => e.Flags == SimEventFlags.Lethal));
+            }
+        }
+
+        [Fact]
+        public void A_camp_that_wakes_is_announced_once()
+        {
+            var battle = new UnitBattle().Place(0, -28_000, 13_000);
+            foreach (int tick in new[] { 310, 311 }) battle.Units.At(tick, t => t.Hits.Add(new PendingHit(tick, 1, WestFang, 10)));
+            var woke = Assert.Single(battle.Until(312).Announcements);
+            Assert.Equal((MatchEventKind.CampWoke, 310, WestFang, 1), (woke.Kind, woke.Tick, woke.UnitId, woke.OtherId));
+        }
+
+        [Fact]
+        public void A_shot_is_swept_against_the_unit_s_own_walk()
+        {
+            // It comes 300 nearer in the tick: 850 to its edge, closing at 600 + 300. Standing where it ends up it would be 550 at 600.
+            var world = TestWorlds.New();
+            int minion = world.SpawnMinion(UnitKind.MeleeMinion, Team.Red, SmithLane.Upper, new Vec2(1_200, 0), Direction.From(new Vec2(1, 0)));
+            var tick = new TickData(world, OpenTerrain.Instance);
+            world.Minions[0].Place = new Vec2(900, 0);
+            world.Heroes[0].Position = new Vec2(0, 5_000); // he sees it
+            world.FireFollowingShot(1, Team.Blue, 1, minion, 76, 18_000, default);
+            new ProjectileStage().FlyShots(world, tick);
+            Assert.InRange(Assert.Single(tick.Hits).Time.Numerator, 65_536 * 850 / 900 - 2, 65_536 * 850 / 900 + 2);
+
+            // Someone put there was there all along.
+            Assert.True(world.TryFind(minion, out var unit));
+            Assert.Equal(new Vec2(1_200, 0), tick.SweptFrom(unit));
+            world.Minions[0].Place = new Vec2(9_000, 0);
+            Assert.True(world.TryFind(minion, out unit));
+            Assert.Equal(new Vec2(9_000, 0), tick.SweptFrom(unit));
+        }
+
+        [Fact]
+        public void Shots_reach_a_gate_from_every_side()
+        {
+            // The squares of its ground stick out past its radius, most of all between the main directions.
+            ITerrain terrain = new Simulation(TestWorlds.New(), RealMap.Map).Step(Array.Empty<StampedCommand>()).Terrain;
+            foreach (int id in new[] { BlueUpperGate, BlueCore })
+            for (int degrees = -180; degrees < 180; degrees += 5)
+            {
+                var world = new Simulation(TestWorlds.New(), new StageSet(), field: TestField.Crossroads).World;
+                var gate = world.Structures[id - EntityIds.FirstStructure];
+                Vec2 from = gate.Place + Duel.AtAngle(degrees, id == BlueCore ? 4_800 : 3_800);
+                world.FireFollowingShot(4, Team.Red, 1, id, 76, 3_000, from);
+                var hits = new List<PendingHit>();
+                while (world.FollowingShots.Length > 0)
+                {
+                    var tick = new TickData(world, terrain, RealMap.Sight);
+                    new ProjectileStage().FlyShots(world, tick);
+                    hits.AddRange(tick.Hits);
+                    world.Tick++;
+                }
+                Assert.True(hits.Count == 1, $"From {degrees} degrees the shot at {id} is lost.");
+            }
+        }
+
+        [Fact]
+        public void What_a_shot_takes_along()
+        {
+            // Rank 6 is 12% more. It counts as it was at the release, also when it is gone by then.
+            foreach (bool follows in new[] { false, true })
+            {
+                var battle = new UnitBattle().Place(0, 0, 0).Place(3, 3_000, 0);
+                var hero = battle.World.Heroes[0];
+                hero.Rank = 6;
+                battle.Units.At(1, _ =>
+                {
+                    if (follows) battle.World.FireFollowingShot(1, Team.Blue, 1, 4, 100, 18_000, default, hero.AttackerBp, hero.Rank);
+                    else battle.World.FireShot(hero, 1, new ShotDef(0, 100, 1_000, 9_000, 18_000, false, 0));
+                    hero.Rank = 0;
+                });
+                battle.Until(20);
+                Assert.Equal((SimEventKind.Damage, 4, 112), battle.Hits.Select(h => (h.Kind, h.Target, h.Amount)).Single());
+            }
+            // The one of a hero's own basic too.
+            var archer = new UnitBattle(hero: Hunt.Archer(18_000)).Place(0, 0, 0).Place(3, 6_000, 0);
+            archer.World.Heroes[0].Rank = 6;
+            archer.Send(0, Verb.AttackTarget, 4).Until(8);
+            archer.World.Heroes[0].Rank = 0;
+            Assert.Equal(85, archer.Send(0, Verb.Stop).Until(30).Hits.Single().Amount); // 76 x 112%, rounded down
+
+            // A straight shot that no guard stops.
+            foreach (bool canBeBlocked in new[] { false, true })
+            {
+                var battle = new UnitBattle().Place(0, 0, 0).Send(0, Verb.CastW, x: 1_000);
+                battle.Units.At(1, _ => battle.World.FireShot(WestEmber, 1, null, new ShotDef(0, 20, 1_000, 6_000, 12_000, false, 0), new Vec2(1_200, 0),
+                    Direction.From(new Vec2(-1, 0)), canBeBlocked: canBeBlocked));
+                Assert.Equal(canBeBlocked ? SimEventKind.Blocked : SimEventKind.Damage, Assert.Single(battle.Until(3).Hits).Kind);
+            }
+        }
+
+        [Fact]
+        public void The_rank_raises_the_limit_of_shields()
+        {
+            var world = TestWorlds.New();
+            world.Heroes[0].Rank = 6;
+            HeroEffects.GiveShield(world, new TickData(), world.Heroes[0], 1, 1, 10_000, 10);
+            Assert.Equal(405, Assert.Single(world.Heroes[0].Shields).Amount); // 30% of 1350
+        }
+
+        [Fact]
+        public void Which_units_may_be_attacked()
+        {
+            var battle = new UnitBattle();
+            int own = battle.Minion(Team.Blue, 0, 0), enemy = battle.Minion(Team.Red, 0, 0);
+            foreach (var (target, reason) in new (int, RejectReason?)[]
+            {
+                (own, RejectReason.TargetIsAlly), (BlueUpperGate, RejectReason.TargetIsAlly), (enemy, null), (RedUpperGate, null), (WestFang, null),
+                (enemy + 1, RejectReason.MissingTarget), (EntityIds.Smith, RejectReason.MissingTarget),
+            })
+            {
+                var tick = new TickData();
+                new CommandIntake().Accept(battle.World.Clone(), new[] { new StampedCommand(0, new Command(0, 1, 0, Verb.AttackTarget, target, 0, 0)) }, tick);
+                Assert.Equal(reason, tick.Rejections.Count == 0 ? null : tick.Rejections.Single().Reason);
+            }
+        }
+
+        [Fact]
         public void Attacking_a_unit_keeps_the_waiting_cast() // ruling R38
         {
             // Q on tick 301 gives control back on 358. E waits from 355 on, and the click comes after it.

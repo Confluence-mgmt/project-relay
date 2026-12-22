@@ -83,11 +83,19 @@ namespace Relay.Sim.Tests.Loop
             var world = TestWorlds.New();
             var simulation = new Simulation(world, stages.Stages, field: TestField.Crossroads);
             int first = Spawn(), second = Spawn(), third = Spawn();
-            var places = new List<Vec2>();
+            List<Vec2> places = new(), camps = new();
             stages.On = (call, w, _) =>
             {
-                if (call == "Accept") places.Add(w.Minions[0].StartPlace);
-                if (call == "Move") w.Minions[0].Place += new Vec2(133, 0);
+                if (call == "Accept")
+                {
+                    places.Add(w.Minions[0].StartPlace);
+                    camps.Add(w.Camps[5].StartPlace - TestField.Crossroads.Camps[5].Home);
+                }
+                if (call == "Move")
+                {
+                    w.Minions[0].Place += new Vec2(133, 0);
+                    w.Camps[5].Place += new Vec2(0, 100);
+                }
                 if (call == "ResolveHits" && w.Tick == 1)
                 {
                     var units = new[] { new LaneUnit(11, UnitKind.Core, Team.Blue, default) };
@@ -107,8 +115,34 @@ namespace Relay.Sim.Tests.Loop
             Assert.Equal((6, 4), (world.Structures.Length, world.FallenGates));
             Assert.False(world.TryFind(second, out _));
             Assert.Equal(new[] { new Vec2(0, 0), new Vec2(133, 0) }, places);
+            Assert.Equal(new[] { new Vec2(0, 0), new Vec2(0, 100) }, camps);
 
             int Spawn() => world.SpawnMinion(UnitKind.MeleeMinion, Team.Blue, SmithLane.Upper, default, Direction.From(new Vec2(1, 0)));
+        }
+
+        [Fact]
+        public void Each_gate_that_falls_opens_its_own_way()
+        {
+            foreach (int id in new[] { TestField.BlueUpperGate, TestField.BlueLowerGate, TestField.RedUpperGate, TestField.RedLowerGate, TestField.BlueCore, TestField.RedCore })
+            {
+                var world = TestWorlds.New();
+                var stages = new Recorder();
+                stages.On = (call, w, _) =>
+                {
+                    if (call != "ResolveHits") return;
+                    ref Structure falls = ref w.Structures[id - EntityIds.FirstStructure];
+                    // A core only falls once a gate has, so one is in the list, already down.
+                    var units = new[]
+                    {
+                        new LaneUnit(901, UnitKind.Gate, falls.Team, default, isAlive: false), new LaneUnit(902, UnitKind.Gate, falls.Team, default),
+                    };
+                    falls.State = falls.State.Act(0, new LaneUnit(id, falls.Kind, falls.Team, falls.Place), units).Next.Hit(0, 40_000, 10_000).Next;
+                };
+                Step(new Simulation(world, stages.Stages, field: TestField.Crossroads));
+                Assert.False(world.Structures[id - EntityIds.FirstStructure].IsAlive);
+                int bit = id switch { TestField.BlueUpperGate => 1, TestField.BlueLowerGate => 2, TestField.RedUpperGate => 4, TestField.RedLowerGate => 8, _ => 0 };
+                Assert.Equal(bit, world.FallenGates);
+            }
         }
 
         [Fact]

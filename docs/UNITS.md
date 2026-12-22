@@ -41,6 +41,7 @@ A match has units, gold and an end only with a `MatchField`: roads, gates, cores
 | T-054 | `Ending` | `EndingStage`, `EndingState` (`world.EndingMemory`) |
 
 - Every field also goes into `WriteTo`, arrays into `Clone`. Tests catch a forgotten one.
+- `MinionPath` and `CampPath` are structs, so an array in them is null until you set it. Treat null as empty: write length 0.
 - Fill your own lists in your own tests and try them with `StateFields`.
 - These fields change no pinned checksum. Do not touch `RulesVersion`: it goes up once, when the tickets are merged.
 - Working memory that saves an allocation may stay in the stage: a readonly field called `_work...`, emptied before each use.
@@ -67,6 +68,9 @@ A match has units, gold and an end only with a `MatchField`: roads, gates, cores
 
 - `tick.Events`: hits, attacks and casts, now also of units.
 - `tick.Deaths`: everyone a hit killed, with killer and place. Pay from this and nothing else. With a `RivalId` the two share (R41).
+- A camp woke: ResolveHits announces `CampWoke`. The camp stage has nothing to do for it, because the state already is `Fighting` with
+  its first attack time set. For a rule of your own, compare the `Mode` after your `Act` with the one in `AfterHits`.
+- Who sees a camp die is decided by the sight before the first hit of the tick, so dying on that tick costs a team nothing.
 - `tick.Announce(...)`: everything else. The kinds are in `MatchEventKind`. No rule may read them.
 
 ## Sight and moving
@@ -86,7 +90,8 @@ A match has units, gold and an end only with a `MatchField`: roads, gates, cores
 ## Tests
 
 - `new Simulation(world, new StageSet { Lanes = ... }, map, field)` for any mix of stages.
-- `TestField.Crossroads`: the places, also for open ground. `StandingUnits`: every unit keeps up and does nothing else, so no
+- `IdleStages` does nothing in all four stages. A test that is not about a stage puts it in, so that your code cannot break it.
+- `TestField.Map`: the real map with all of it, for heroes and minions. `TestField.Crossroads`: the places, also for open ground. `StandingUnits`: every unit keeps up and does nothing else, so no
   ticket needs another one first. `UnitBattle`: a ready match with both.
 
 ## What the server, client and snapshots will need

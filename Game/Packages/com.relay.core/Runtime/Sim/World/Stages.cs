@@ -40,14 +40,14 @@ namespace Relay.Sim
     //   Cast                 StartCasts, ResolveHits (only DashStopped, by a push or a block), MoveDashes (only DashStopped, at a
     //                        wall or a hero, and StartTick when a charge hits), UpdateAttacks (an attack ends a freed brace), loop
     //   BufferedCast         StartCasts, loop
-    //   Guard                StartCasts opens it, ResolveHits uses it up, loop
+    //   Guard                StartCasts opens it, and closes it when a stun cancels its cast (ruling R66), ResolveHits uses it up, loop
     //   DamageBuff           ResolveHits, loop
     //   Shields, Statuses    ResolveHits, loop. New shields go in through HeroEffects.GiveShield, which keeps the
     //                        order, the limit of 30% of MaxHp and the ShieldGained event
     //   Projectiles          ReleaseCasts (FireShot), FlyShots (RememberHit, RemoveProjectile)
     //   FollowingShots       ReleaseAttacks (FireFollowingShot), FlyShots (moves and removes them)
     //   Windup               as before, and StartCasts when a guard cancels it
-    //   Position             as before, and StartCasts (a stunned dash), MoveDashes, ResolveHits (a push)
+    //   Position             as before, and MoveDashes, ResolveHits (a push)
     //   Facing               as before, and StartCasts (toward the aim)
     //   BrushRevealEndTick   loop
     //   Route and what       Move, and WorldState.DropGates forgets them all
@@ -119,9 +119,9 @@ namespace Relay.Sim
 
         /// <summary>
         /// Walks each living hero toward its MoveGoal, around walls, then separates heroes that overlap. Nobody ends in a wall.
-        /// <para>Who is in the middle of a dash has no body: it neither pushes nor is pushed (ruling R69). On its last step, or when it is
-        /// stopped, it takes the nearest free place on the line of its dash, further on if both ways are equally far, and those who stand
-        /// there do not move. Only when that line has no free place, or two land in each other, they are separated as always.</para>
+        /// <para>Who is in the middle of a dash has no body: it neither pushes nor is pushed (ruling R69). On the tick of its last step, or when it is
+        /// stopped (<see cref="TickData.Landing"/>), it takes the nearest free place on the line of its dash, further on if both ways are equally far, and those who stand
+        /// there do not move. Only when that line has no free place, or two land in each other, they are separated as always, and so is everyone from the next tick on.</para>
         /// A goal nobody can stand on leads to the nearest place. On arrival the goal becomes null, and a Move order becomes None.
         /// An Attack order stays. A Move order also ends when the hero gets no nearer because of heroes who stand in a row up to
         /// where its way ends, or when it made no progress for 30 ticks on which it could walk.
@@ -141,7 +141,7 @@ namespace Relay.Sim
         /// <para>1. Charges: every one that is due by now comes back (see <see cref="AbilityState.NextChargeTick"/>). This is the
         /// only part for dead heroes. Everything below is for living ones.</para>
         /// <para>2. The running cast: on its ControlTick it is over and Cast becomes null. A stunned hero loses it if this tick is not
-        /// past LastEffectTick (CastCancelled, no refund). In the middle of a dash it comes down in the same way as in Move (ruling R69). A stun in the recovery changes nothing. A root sets DashStopped if the
+        /// past LastEffectTick (CastCancelled, no refund), and with it the guard that this cast opened (ruling R66). Stopped in the middle of a dash it comes down (ruling R69). A stun in the recovery changes nothing. A root sets DashStopped if the
         /// cast would move the hero on this tick (ruling R21).</para>
         /// <para>3. This hero's entries in <see cref="TickData.Commands"/>, in list order. A move or an attack order leaves
         /// BufferedCast alone. Any other first clears it (ruling R38). Then a cast is tried. The first of these that holds decides:
@@ -157,7 +157,7 @@ namespace Relay.Sim
         /// <para>Accepting: a new cast id, one charge less, NextChargeTick and NextCastTick. The aim is the direction of the command's
         /// aim, or the old Facing when that is zero, and becomes the new Facing. A guard cancels a windup (AttackCancelled) and
         /// sets Guard to end at Tick plus WindowTicks. Cast is set only if ControlTick is above 0. Then the CastStarted event.</para>
-        /// <para>May change: Abilities, Cast, BufferedCast, Guard, Windup, Facing, Position (a stunned dash), cast ids, <see cref="TickData.CastRefusals"/>,
+        /// <para>May change: Abilities, Cast, BufferedCast, Guard, Windup, Facing, cast ids, <see cref="TickData.Landing"/>, <see cref="TickData.CastRefusals"/>,
         /// <see cref="TickData.Events"/> (CastStarted, CastCancelled, AttackCancelled).</para>
         /// </summary>
         void StartCasts(WorldState world, TickData tick);

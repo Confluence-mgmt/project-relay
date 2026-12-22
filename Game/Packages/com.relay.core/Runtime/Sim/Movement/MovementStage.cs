@@ -98,7 +98,7 @@ namespace Relay.Sim
             }
 
             var bodies = living.FindAll(h => !Dashes.IsInTheAir(h, world.Tick));
-            Landings.Resolve(bodies, terrain, world.Tick);
+            Landings.Resolve(tick.Landing, bodies, terrain);
             var places = Separation.Resolve(bodies, terrain);
             for (int i = 0; i < bodies.Count; i++)
             {

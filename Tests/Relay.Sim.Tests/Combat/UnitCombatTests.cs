@@ -224,6 +224,18 @@ namespace Relay.Sim.Tests.Combat
         }
 
         [Fact]
+        public void Equal_hits_stay_in_the_order_they_came()
+        {
+            // No hero can do this today: many hits of one cast on one target at one moment. Mixed in are those of an earlier cast.
+            var world = TestWorlds.New();
+            var tick = new TickData();
+            for (int i = 1; i <= 60; i++) tick.Hits.Add(new PendingHit(i % 3 == 0 ? 7 : 8, 1, 4, i));
+            world.Heroes[3].Hp = 1_000_000;
+            new CombatStage().ResolveHits(world, tick);
+            Assert.Equal(Enumerable.Range(1, 60).OrderBy(i => i % 3 != 0), tick.Events.Select(e => e.Amount));
+        }
+
+        [Fact]
         public void A_camp_that_wakes_is_announced_once()
         {
             var battle = new UnitBattle().Place(0, -28_000, 13_000);

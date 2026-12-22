@@ -91,6 +91,12 @@ namespace Relay.Sim
         /// <summary>Written when casts start: accepted commands the hero could not carry out, and buffered ones that came to nothing.</summary>
         public List<CastRefusal> CastRefusals { get; } = new List<CastRefusal>();
 
+        /// <summary>
+        /// Written by StartCasts and MoveDashes: whose dash through people ends on this tick, by itself or because something stopped it, and along
+        /// which line. Move then puts them down (ruling R69).
+        /// </summary>
+        internal List<(HeroState Hero, Direction Aim, DashDef Dash)> Landing { get; } = new List<(HeroState, Direction, DashDef)>();
+
         /// <summary>Written at the end of stage 2 by attacks and strikes and in stage 3 by shots, then resolved.</summary>
         public List<PendingHit> Hits { get; } = new List<PendingHit>();
 

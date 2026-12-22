@@ -9,7 +9,7 @@ The first run was with relay-1.9. T-065 changed the rules (rulings R69 to R73), 
 
 | # | Before | Now |
 |---|---|---|
-| 1 | Phantom Step pushed whoever stood in its way up to 2.25 m, and came only half as far | It goes through and comes its 4.5 m. If someone stands at its end, it lands on its own line right past him or right in front of him, whichever is nearer. He does not move |
+| 1 | Phantom Step pushed whoever stood in its way up to 2.25 m, and came only half as far | It goes through and comes its 4.5 m. If someone stands at its end, it lands on its own line right past him or right in front of him, whichever is nearer, and he stays where he is. Only when that line has no free place, in a crowd, is he pushed a little |
 | 2 | Dragon Kick's slide pushed up to 1 m | It stops at the body |
 | 3 | Shoulder hit on the tick of the press | 3 ticks of windup. From the end of its reach it can now be blocked by looking, up close it stays a guess |
 | 4 | Its stun put Braum 1 tick ahead up close and 9 at the end of the dash | Always 9, and a Sweep always lands |

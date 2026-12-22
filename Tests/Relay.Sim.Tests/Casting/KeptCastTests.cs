@@ -97,6 +97,18 @@ namespace Relay.Sim.Tests.Casting
         }
 
         [Fact]
+        public void The_checksum_knows_what_a_kept_cast_waits_for()
+        {
+            ulong Of(int until)
+            {
+                var world = World.TestWorlds.New();
+                world.Heroes[0].BufferedCast = new BufferedCast(1, AbilitySlot.Q, default, until);
+                return World.TestWorlds.Checksum(world);
+            }
+            Assert.NotEqual(Of(0), Of(110));
+        }
+
+        [Fact]
         public void What_clears_one_kept_through_a_stun()
         {
             CastingArena Stunned(int again = 0, StatusKind kind = StatusKind.Stun)

@@ -5,21 +5,13 @@ namespace Relay.Sim
     /// <summary>
     /// Where a dash comes down when someone stands at its end (ruling R69). The one who dashed makes room, and the others stay: otherwise a dash
     /// could push a foe under a gate or out of the ring. The place is on the line of the dash, so it is one that he could have dashed to: never
-    /// behind a wall, and the same on both sides of the map.
+    /// behind a wall, and the same on both sides of the map. This happens once, on the tick on which the dash ends: afterwards he is a body like
+    /// any other.
     /// </summary>
     internal static class Landings
     {
         /// <summary>More than rounding to whole millimetres can take away.</summary>
         private const int SpareMm = 2;
-
-        /// <param name="bodies">Everyone alive who is not in the middle of a dash. Those who land are moved.</param>
-        public static void Resolve(List<HeroState> bodies, ITerrain terrain, int now)
-        {
-            var landing = new List<(HeroState, Direction, DashDef)>();
-            foreach (var hero in bodies)
-                if (Dashes.Landing(hero, now) is DashDef dash) landing.Add((hero, hero.Cast!.Value.Aim, dash));
-            Resolve(landing, bodies, terrain);
-        }
 
         /// <param name="landing">Who comes down now, along which line.</param>
         /// <param name="bodies">Who may stand in the way. Also those who land, but two who land do not see each other, so it does not matter

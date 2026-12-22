@@ -14,7 +14,7 @@
 
 **Blocked by:** T-022, T-027
 
-**Good to know:** the T-006 review showed that `Separation.cs` can be about 80 lines shorter: push all living heroes apart, keep them in bounds, repeat until nobody overlaps, with a cap. It passed the same tests and 1.8 million random crowds. Use that. It also found that a move order can end up to 5 m short when another hero crosses the goal, and that two heroes pressed head-on can keep an order forever. Fix both here.
+**Good to know:** pass `MapSides.Of(hero.Team)` to every route search, and mirror any tie that movement settles itself (RULINGS R15). the T-006 review showed that `Separation.cs` can be about 80 lines shorter: push all living heroes apart, keep them in bounds, repeat until nobody overlaps, with a cap. It passed the same tests and 1.8 million random crowds. Use that. It also found that a move order can end up to 5 m short when another hero crosses the goal, and that two heroes pressed head-on can keep an order forever. Fix both here.
 
 **Done when:**
 1. Heroes follow a route around walls, forest and structures at exact speed. → `MapMovementTests.Walks_around`

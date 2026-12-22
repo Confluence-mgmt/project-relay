@@ -31,6 +31,9 @@ The hourly schedule is only a backstop for when that chat has died. It needs not
 7. When something happens (a start, a report, a merge), run `scripts/heartbeat.sh <run-id> "<what is running>"`.
    It writes the `Heartbeat` line and renews the lock. There is no timer.
 
+9. Workers and reviewers do not open web pages: that can raise a permission prompt nobody is there to answer. The
+   orchestrator looks things up and puts what they need in their instructions.
+
 ## Stop
 
 - Only for the reasons in rule 4. Write the reason in `PROGRESS.md`.

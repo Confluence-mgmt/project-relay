@@ -4,13 +4,14 @@
 
 | # | Question | Why it matters | My suggestion |
 |---|---|---|---|
-| 1 | Paste one command in PowerShell to run the Unity setup | The Unity tickets (T-014 to T-016) need it. The cloud work carries on without it | In PowerShell: `cd C:\Project-Relay; git fetch origin; git checkout claude/T-014-unity-shell; powershell -ExecutionPolicy Bypass -File scripts\unity-setup.ps1` |
+| 1 | Read and accept Valve's Steamworks SDK agreement, download SDK 1.65, and say whether cloud runs may use the files | The real Steam connection cannot be tested without it. Everything else carries on | When convenient. No fee |
 
 ## Decided while you were away
 
 | # | What came up | What I chose | How to undo it |
 |---|---|---|---|
 | 1 | Does forest block sight, or only the four sight walls? | Only the sight walls (R13) | Say so, or judge it in the first real match |
+| 3 | Which way do equal routes break? | Mirrored for each team, so neither walks further (R15) | Change R15 |
 | 2 | When does attacking from brush reveal you? | From the start of the windup (R14) | Change R14 |
 
 Defaults chosen at kick-off are in `docs/RULINGS.md`, marked "Default".

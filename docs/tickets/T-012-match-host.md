@@ -14,7 +14,7 @@
 
 **Blocked by:** T-008, T-009, T-010, T-011
 
-**Good to know:** send `CommandHistory` packets again unchanged at 30 per second, or a lost last command stays lost. Clamp aims to the wire limits before sending. The host compares build, rules hash and match id itself, because the codec does not. The join token carries the wanted seat in Phase 1. a client that rejoins continues from the seat's `LastSequence`. The host must refuse a huge jump in sequence number, or a client can lock its own seat for the match. the host takes `IChannel`s from outside, so Steam can replace the test network later. 140 ms round trip is a 70 ms one-way delay. Both ends must be polled until `Open` before anything is sent. To end cleanly: `Close()`, poll until `Closed`, then `Dispose()`.
+**Good to know:** call `Step` exactly once per tick, even with no input. send `CommandHistory` packets again unchanged at 30 per second, or a lost last command stays lost. Clamp aims to the wire limits before sending. The host compares build, rules hash and match id itself, because the codec does not. The join token carries the wanted seat in Phase 1. a client that rejoins continues from the seat's `LastSequence`. The host must refuse a huge jump in sequence number, or a client can lock its own seat for the match. the host takes `IChannel`s from outside, so Steam can replace the test network later. 140 ms round trip is a 70 ms one-way delay. Both ends must be polled until `Open` before anything is sent. To end cleanly: `Close()`, poll until `Closed`, then `Dispose()`.
 
 **Done when:**
 1. The server ticks 30 times a second, gives each joined client one seat, and refuses a second client on the same seat, a seventh player and a wrong version. → `MatchHostTests.Seats_and_refusals`

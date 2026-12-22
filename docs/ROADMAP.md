@@ -34,18 +34,18 @@ same result. Placeholder shapes, flat ground.
 | Contracts | T-004 | Serial | Owns the shapes every other part uses |
 | Rules | T-005, T-006, T-007 | Parallel | One stage of the tick each |
 | Messages | T-008 | Parallel with Rules | Only adds protocol files |
-| Small fix | T-017 | Parallel | Two files nobody else owns |
+| Small fixes | T-017, T-018 | Parallel | Files nobody else owns |
 | Joining up | T-010, T-011, T-012 | Serial | Each owns the place where parts meet |
 | Replay page | T-013 | Parallel with T-012 | One new command and page |
 | Unity | T-014, T-015 | Serial, on the PC | Need the Unity editor |
 | Proof | T-016 | Serial, on the PC | Runs the finish line and records it |
 
-**Merge order:** T-001, T-002, T-003, T-009, T-004, T-005, T-006, T-007, T-008, T-017, T-010, T-011, T-013, T-012, T-014, T-015, T-016.
+**Merge order:** T-001, T-002, T-003, T-009, T-004, T-005, T-006, T-007, T-008, T-017, T-018, T-010, T-011, T-013, T-012, T-014, T-015, T-016.
 T-014 can merge as soon as Unity is installed.
 
 **Longest chain:** T-001 → T-004 → T-006 → T-010 → T-011 → T-012 → T-015 → T-016.
 
-**What stops it if Michael is busy:** only T-014, T-015 and T-016. The cloud loop can finish the other fourteen alone.
+**What stops it if Michael is busy:** only T-014, T-015 and T-016. The cloud loop can finish the other fifteen alone.
 
 ## Phase 2: Jinwoo duel
 

@@ -255,6 +255,7 @@ namespace Relay.Sim.Tests.Choices
 
             // A charge that is due on this tick or before it stays due, and is not pushed away.
             Assert.Equal(5000, CooldownCarry.Carry(new AbilityState(0, 5000, 0), 5000, 200, 300).NextChargeTick);
+            Assert.Equal(4999, CooldownCarry.Carry(new AbilityState(0, 4999, 0), 5000, 200, 300).NextChargeTick);
             Assert.Equal(4990, CooldownCarry.Carry(new AbilityState(0, 4990, 0), 5000, 200, 300).NextChargeTick);
 
             Assert.Throws<ArgumentOutOfRangeException>("tick", () => CooldownCarry.Carry(default, -1, 1, 1));
@@ -266,6 +267,12 @@ namespace Relay.Sim.Tests.Choices
         public void State()
         {
             Assert.Equal(WorldState.SeatCount, ChoiceState.SeatCount);
+
+            // A node is equal to itself only.
+            var nodes = new[] { L, R, LL, LR, RL, RR };
+            for (int i = 0; i < nodes.Length; i++)
+            for (int j = 0; j < nodes.Length; j++)
+                Assert.Equal((i == j, i != j, i == j), (nodes[i] == nodes[j], nodes[i] != nodes[j], nodes[i].Equals((object)nodes[j])));
 
             // Every state a seat can be in, on every seat. The checksum has every field, in the written order.
             var checksums = new Dictionary<string, ulong>();

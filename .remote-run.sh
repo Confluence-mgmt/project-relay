@@ -1,0 +1,1 @@
+timeout 1500 dotnet test Tests/Relay.Server.Tests --filter "ReviewExtra" --logger "console;verbosity=detailed" 2>&1 | grep -v "^\s*at " | grep -E "REPORT|Passed|Failed|Error|Message|Assert|Expected|Actual|two ways|error" | cut -c1-900 | tail -60

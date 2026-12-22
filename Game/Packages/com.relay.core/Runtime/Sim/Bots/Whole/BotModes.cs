@@ -89,7 +89,7 @@ namespace Relay.Sim
     /// <summary>Goes home when it is low, and stays until it is full.</summary>
     internal sealed class RetreatMode : IBotMode
     {
-        private const int CalmPercent = 45, FullPercent = 95, DashMm = 6_000;
+        private const int CalmPercent = 35, FullPercent = 95, DashMm = 6_000;
 
         public int Desire(BotScene scene)
         {
@@ -335,7 +335,8 @@ namespace Relay.Sim
         public BotWish Act(BotScene scene)
         {
             var camp = Find(scene)!.Value;
-            if (camp.Hp == 0) return BotWish.Walk(camp.Home);
+            // An archer has to come nearer than her bow reaches, or the camp has nobody to fight, gives up and heals.
+            if (camp.Hp == 0 || scene.DistanceTo(camp.Home) > CampNumbers.LeashMm - 500) return BotWish.Walk(camp.Home);
             return BotKit.AgainstUnits(scene, camp.Place, (place, range) => 1, 1) ?? BotWish.Attack(camp.Id);
         }
 
@@ -414,7 +415,7 @@ namespace Relay.Sim
         private static SeenHero? Prey(BotScene scene)
         {
             SeenHero? best = null;
-            int bestScore = 0;
+            int bestScore = -1;
             foreach (var foe in scene.Foes)
             {
                 int distance = scene.DistanceTo(foe.Place);
@@ -423,7 +424,7 @@ namespace Relay.Sim
                 foreach (var friend in scene.View.Friends)
                     hasFriend |= friend.Id != scene.Me.Id && friend.Hp * 100L > friend.MaxHp * 35L && Ranges.InRange(friend.Place, foe.Place, 14_000);
                 int score = (int)(100 - foe.Hp * 100L / foe.MaxHp) + (foe.Place.X < 4_000 ? 40 : 0) - distance / 1_000;
-                if (!hasFriend || score < 25 || score <= bestScore) continue;
+                if (!hasFriend || score <= bestScore) continue;
                 best = foe;
                 bestScore = score;
             }

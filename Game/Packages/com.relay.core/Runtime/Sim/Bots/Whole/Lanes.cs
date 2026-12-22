@@ -71,8 +71,11 @@ namespace Relay.Sim
             //    beginners who pushed won two of three matches against better bots who did not.
             if (NearestMinion(scene, LookMm) is SeenMinion minion && IsSafe(scene, minion.Place))
             {
-                bool isAlone = !scene.NearestFoe(BotScene.FightMm).HasValue;
-                return (isAlone ? Strike(scene, minion, 3) : null) ?? BotWish.Attack(minion.Id);
+                // An archer uses the time between two arrows to stand where she belongs.
+                if (scene.IsRanged && scene.DistanceTo(minion.Place) < scene.Me.Def.Basic.RangeMm * 2 / 3 && scene.Own.AttackReadyTick > scene.Tick + 4)
+                    return BotWish.Walk(Post(scene, lane));
+                bool isAlone = !scene.NearestFoe(5_000).HasValue;
+                return (isAlone ? Strike(scene, minion, 2) : null) ?? BotWish.Attack(minion.Id);
             }
 
             // 3. The gate or core behind it, while an own wave takes the shots.

@@ -14,6 +14,8 @@
 
 **Blocked by:** T-023
 
+**Good to know:** the contract is the comment in `World/Stages.cs`. `TestWorlds.JinwooWithAbilities()` has the section 12 numbers. Expired things are gone before your stage runs, so never compare end ticks. Refusals go into `CastRefusals`. Instant W never sets `Cast`. Clamp dashes with `Terrain.StopOf`.
+
 **Done when:**
 1. A cast moves through windup, release and recovery on exact ticks, and control returns at the stated tick. → `CastingTests.Phases_on_exact_ticks`
 2. Only an order in the last four ticks of recovery is kept, and a newer one replaces it. → `CastingTests.One_buffered_order`

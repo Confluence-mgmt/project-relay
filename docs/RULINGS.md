@@ -98,3 +98,4 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R91 | 17, 36 | Jinwoo's second model is accepted for V1. Moves, punches and effects now matter more than the model | Michael, 22 December |
 | R92 | 08, 21 | Deaths and return times of heroes are public. Gold is seen only by its owner, until the bounty (R88) says otherwise | Review of T-059, 22 December |
 | R93 | 21 | Minion numbers are counted per team, so a number betrays nothing. A new kind of announcement reaches nobody until someone decides who may know it | Review of T-059, 22 December |
+| R94 | 08, 21 | Half pay (R78) is paid only when the team sees the minion die, or it would betray an unseen death. That a kill's pay lets you estimate the other team's gold is accepted | T-059, 22 December |

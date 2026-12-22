@@ -26,7 +26,7 @@ namespace Relay.Tools.Matrix
             {
                 case "" when args.Length == 0: return WritePage();
                 case "check" when args.Length == 1: return Check();
-                case "accept" when args.Length == 1: return Accept();
+                case "accept" when args.Length == 1: return WritePage(alsoKnown: true);
                 case "show" when args.Length == 4 && int.TryParse(args[2], out int distance) && int.TryParse(args[3], out int offset): return Show(args[1], distance, offset);
                 default:
                     _out.WriteLine($"usage: relay-tools {Name} {Help}");
@@ -36,34 +36,29 @@ namespace Relay.Tools.Matrix
 
         private string FileOf(string path) => Path.Combine(_root ?? Known.Root(), path);
 
-        private int WritePage()
+        private int WritePage(bool alsoKnown = false)
         {
             string page = File.ReadAllText(FileOf(Known.PagePath));
             var verdicts = Verdict.Read(page.Split('\n'));
-            var pairs = Pairs.PlayAll(Roster.All, isWhole: true);
+            var pairs = Pairs.PlayAll(Roster.All);
+            if (alsoKnown)
+            {
+                File.WriteAllText(FileOf(Known.Path), string.Join('\n', Known.Lines(pairs)) + "\n");
+                _out.WriteLine($"accepted, written to {Known.Path}");
+            }
             File.WriteAllText(FileOf(Known.PagePath), MatrixPage.Put(page, MatrixPage.Write(Roster.All, pairs, verdicts)));
             _out.WriteLine($"{pairs.Count} pairs, {pairs.Sum(p => p.Played)} matches, written to {Known.PagePath}");
-
-            var missing = Verdict.Missing(verdicts, pairs);
-            var stale = Verdict.Stale(verdicts, pairs);
-            foreach (string line in missing) _out.WriteLine($"no verdict yet: {line}");
-            foreach (string line in stale) _out.WriteLine($"does not happen any more, take the row out: {line}");
-            return missing.Count + stale.Count == 0 ? Fine : NotFine;
+            var problems = Known.Unjudged(verdicts, pairs);
+            foreach (string line in problems) _out.WriteLine(line);
+            return problems.Count == 0 ? Fine : NotFine;
         }
 
         private int Check()
         {
-            var changes = Known.Changes(File.ReadAllLines(FileOf(Known.Path)), Known.Lines(Pairs.PlayAll(Roster.All, isWhole: false)));
-            foreach (string change in changes) _out.WriteLine(change);
-            _out.WriteLine(changes.Count == 0 ? "matrix: nothing changed" : $"matrix: {changes.Count} pairs changed. If that is wanted: relay-tools matrix accept");
-            return changes.Count == 0 ? Fine : NotFine;
-        }
-
-        private int Accept()
-        {
-            File.WriteAllText(FileOf(Known.Path), string.Join('\n', Known.Lines(Pairs.PlayAll(Roster.All, isWhole: false))) + "\n");
-            _out.WriteLine($"accepted, written to {Known.Path}");
-            return WritePage();
+            var problems = Known.Problems(File.ReadAllLines(FileOf(Known.Path)), File.ReadAllText(FileOf(Known.PagePath)), Roster.All, Pairs.PlayAll(Roster.All));
+            foreach (string problem in problems) _out.WriteLine(problem);
+            _out.WriteLine(problems.Count == 0 ? "matrix: nothing changed" : $"matrix: {problems.Count} problems. If the changes are wanted: relay-tools matrix accept");
+            return problems.Count == 0 ? Fine : NotFine;
         }
 
         /// <summary>One plain meeting, tick by tick.</summary>

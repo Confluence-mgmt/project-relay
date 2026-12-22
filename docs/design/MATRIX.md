@@ -21,7 +21,7 @@ feels janky, and what the animation has to do. This page is written by `relay-to
 | Command (`dotnet run -c Release --project Tools/Relay.Tools -- ...`) | What it does |
 |---|---|
 | `matrix` | Plays everything and writes the tables below. Fails when a flag has no verdict, or a verdict has no flag any more |
-| `matrix check` | The small part against `Tools/Relay.Tools/Matrix/known.txt`. The tests do the same on every check |
+| `matrix check` | Plays everything too, and fails when a pair is not as in `Tools/Relay.Tools/Matrix/known.txt`, when a flag has no verdict or a verdict no flag, or when someone has typed a number into the tables. The tests do the same on every check |
 | `matrix accept` | The change was wanted: stores the new fingerprints and writes the tables |
 | `matrix show "jinwoo E x braum W" 1000 0` | One meeting, tick by tick: distance in millimetres, and how many ticks later the second one presses |
 
@@ -29,14 +29,20 @@ A new hero or tree joins with one line in `Roster.cs`. Nothing else knows any he
 
 **What is played.** Every pair of buttons, at every single tick between "the second is just done when the first presses" and the other way round.
 At each of these: both stand at every distance that matters to one of them (touching, in reach of both basics, the end of each reach). Near and at the end of
-the reach also: placed at 37 degrees, each one aiming 45 degrees beside, five ways of walking, both at 35% HP, both at 1 HP. All of it twice, with
+the reach also: placed at 37 degrees, each one aiming beside on the very edge of every angle his button has
+and one degree past it (45 degrees for shots and dashes), five ways of walking, both at 35% HP, both at 1 HP. All of it twice, with
 the seats swapped. It is the real tick loop, and everything goes in as commands.
 
-**Size.** 66 pairs are 166,000 short matches and take 15 seconds on our two cores. The check plays 18,600 of them in 1 to 4 seconds. Six heroes without
-trees make about ten times as many. Then the check should play only the near scene, and the table belongs on GitHub's machine.
+**Size.** 66 pairs are about SIZE short matches: TIME on our two cores. The check plays all of them. Six heroes without trees make about
+ten times as many. By then the check should play only the pairs of heroes whose files changed, and all of them once a night.
 
-**What it does not see.** Walls, brush, other heroes and minions. More than one button each, so no combos and no second charge. Aims between 0 and 45 degrees.
-"Lands for sure" looks at time only, not at reach.
+**What it does not see.** Walls, brush, other heroes, minions and camps. More than one button each, so no combos, no second charge, nothing kept in
+the buffer behind another cast. Ranks and shields. Cooldowns after the meeting, and an open guard that takes nothing. Of the angles only straight, the two edges and
+what walking brings. The network: `relay-tools duel` measures that. "Lands for sure" looks at time only, not at reach.
+
+**With more heroes.** Six heroes as they are would give about 400 pairs with a flag. Nobody can judge those one by one, and nobody has to: almost every
+flag comes from one button, whoever stands on the other side (Shoulder gave 40 of 77). So a verdict names the button that causes it and a
+star, `* x braum E`. Before hero four the command should print what is open grouped by flag and causing button, one line for each group.
 
 ## What we borrowed
 

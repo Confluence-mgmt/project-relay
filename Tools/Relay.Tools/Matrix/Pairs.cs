@@ -62,11 +62,10 @@ namespace Relay.Tools.Matrix
     public static class Pairs
     {
         /// <summary>Every button of every hero against every one of every hero, himself included, each pair once.</summary>
-        /// <param name="isWhole">False for the small fixed part that the check plays.</param>
-        public static IReadOnlyList<PairResult> PlayAll(IReadOnlyList<MatrixHero> heroes, bool isWhole, Func<StageSet>? stages = null)
+        public static IReadOnlyList<PairResult> PlayAll(IReadOnlyList<MatrixHero> heroes, Func<StageSet>? stages = null)
         {
             var pairs = List(heroes);
-            Parallel.ForEach(pairs, pair => Play(pair, isWhole, stages));
+            Parallel.ForEach(pairs, pair => Play(pair, stages));
             return pairs;
         }
 
@@ -90,12 +89,13 @@ namespace Relay.Tools.Matrix
         /// </summary>
         public static (int First, int Last) Offsets(PairResult pair) => (-pair.PressB.LengthTicks(pair.B.Def), pair.PressA.LengthTicks(pair.A.Def));
 
-        public static void Play(PairResult pair, bool isWhole, Func<StageSet>? stages = null)
+        public static void Play(PairResult pair, Func<StageSet>? stages = null)
         {
             var hasher = new StateHasher();
             var (first, last) = Offsets(pair);
-            foreach (Scene scene in isWhole ? Scene.All(pair.A, pair.PressA, pair.B, pair.PressB) : Scene.Few(pair.A, pair.PressA, pair.B, pair.PressB))
+            foreach (Scene scene in Scene.All(pair.A, pair.PressA, pair.B, pair.PressB))
             {
+                scene.WriteTo(hasher);
                 bool isPlain = scene == new Scene(scene.DistanceMm);
                 var alone = new[] { new Dictionary<int, Exchange>(), new Dictionary<int, Exchange>() };
                 var row = new List<Exchange>();

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
@@ -144,27 +145,27 @@ namespace Relay.Game.Tests
         [Test]
         public void A_waiting_skill_survives_clicks()
         {
-            SnapshotMessage fine = FakeServer.View(10, FakeServer.Six());
+            SnapshotMessage fine = Read(5), later = Read(6);
             var waiting = new WaitingSkill();
             Press();
-            waiting.Order(Verb.Move, 6, 0.1);
-            waiting.Order(Verb.AttackTarget, 6, 0.1);
+            waiting.Order(Verb.Move, later, null, 0.1);
+            waiting.Order(Verb.AttackTarget, later, null, 0.1);
             waiting.Refused(new OrderRefusedMessage(7, OrderRefusal.NoSuchTarget));
             waiting.Refused(new OrderRefusedMessage(5, OrderRefusal.Busy)); // about something from before
             waiting.Started(AbilitySlot.Q);
             waiting.Update(fine, Me, 0.2);
             Assert.AreEqual(AbilitySlot.W, waiting.Slot);
 
-            waiting.Order(Verb.CastE, 6, 0.2);
+            waiting.Order(Verb.CastE, later, null, 0.2);
             Assert.AreEqual(AbilitySlot.E, waiting.Slot, "Another skill takes its place.");
             waiting.Started(AbilitySlot.E);
             Assert.IsNull(waiting.Slot);
 
             Press();
-            waiting.Order(Verb.Stop, 5, 0);
+            waiting.Order(Verb.Stop, fine, null, 0);
             Assert.IsNull(waiting.Slot);
             Press();
-            waiting.Order(Verb.Hold, 5, 0);
+            waiting.Order(Verb.Hold, fine, null, 0);
             Assert.IsNull(waiting.Slot);
             Press();
             waiting.Refused(new OrderRefusedMessage(6, OrderRefusal.Busy));
@@ -179,7 +180,60 @@ namespace Relay.Game.Tests
             waiting.Update(fine, Me, WaitingSkill.LongestSeconds + 0.1);
             Assert.IsNull(waiting.Slot, "No answer at all.");
 
-            void Press() => waiting.Order(Verb.CastW, 5, 0);
+            void Press()
+            {
+                waiting.Order(Verb.CastW, fine, null, 0);
+                Assert.AreEqual(AbilitySlot.W, waiting.Slot);
+            }
+
+            SnapshotMessage Read(int lastSequence) => new SnapshotMessage(10, lastSequence, FakeServer.Six(), FakeServer.Own());
+        }
+
+        /// <summary>The server keeps a skill for four ticks at most. Everything earlier it refuses, and then no sign may promise it.</summary>
+        [Test]
+        public void Only_a_skill_that_can_come_is_waited_for()
+        {
+            const int now = 100;
+            // Q runs until 107, or until 104.
+            Assert.IsFalse(Waits(Verb.CastW, h => h.Cast = new ActiveCast(1, AbilitySlot.Q, 50, h.Facing)));
+            Assert.IsTrue(Waits(Verb.CastW, h => h.Cast = new ActiveCast(1, AbilitySlot.Q, 47, h.Facing)));
+            Assert.IsTrue(Waits(Verb.CastW, h => { }), "ready");
+            // On cooldown, also when it is nearly over: a charge that is not there is refused at once.
+            Assert.IsFalse(Waits(Verb.CastQ, h => h.Abilities[0] = new AbilityState(0, 300, 90)));
+            Assert.IsFalse(Waits(Verb.CastQ, h => h.Abilities[0] = new AbilityState(0, 102, 90)));
+            // Behind a cast it is enough that the charge is back in time.
+            Assert.IsTrue(Waits(Verb.CastW, h => { h.Cast = new ActiveCast(1, AbilitySlot.Q, 47, h.Facing); h.Abilities[1] = new AbilityState(0, 104, 0); }));
+            Assert.IsFalse(Waits(Verb.CastW, h => { h.Cast = new ActiveCast(1, AbilitySlot.Q, 47, h.Facing); h.Abilities[1] = new AbilityState(0, 105, 0); }));
+            // Between two Phantom Steps (ruling R20).
+            Assert.IsFalse(Waits(Verb.CastE, h => h.Abilities[2] = new AbilityState(1, 300, 105)));
+            Assert.IsTrue(Waits(Verb.CastE, h => h.Abilities[2] = new AbilityState(1, 300, 104)));
+            // Not open yet is no waiting, however close it is.
+            Assert.IsFalse(Waits(Verb.CastR, h => h.Abilities[3] = new AbilityState(1, 0, 102)));
+            // The end of a stun or a root (ruling R73).
+            Assert.IsFalse(Waits(Verb.CastW, h => h.Statuses = new[] { new Status(StatusKind.Stun, Foe, 0, 105) }));
+            Assert.IsTrue(Waits(Verb.CastW, h => h.Statuses = new[] { new Status(StatusKind.Stun, Foe, 0, 104) }));
+            Assert.IsFalse(Waits(Verb.CastE, h => h.Statuses = new[] { new Status(StatusKind.Root, Foe, 0, 105) }));
+            Assert.IsTrue(Waits(Verb.CastE, h => h.Statuses = new[] { new Status(StatusKind.Root, Foe, 0, 104) }));
+            Assert.IsTrue(Waits(Verb.CastW, h => h.Statuses = new[] { new Status(StatusKind.Root, Foe, 0, 200) }), "A root holds only E.");
+
+            // A new stun takes away what waits for the end of the old one.
+            var waiting = new WaitingSkill();
+            waiting.Order(Verb.CastW, Stunned(104), null, 0);
+            waiting.Update(Stunned(104), Me, 0);
+            Assert.AreEqual(AbilitySlot.W, waiting.Slot);
+            waiting.Update(Stunned(130), Me, 0);
+            Assert.IsNull(waiting.Slot);
+
+            bool Waits(Verb verb, Action<HeroState> state)
+            {
+                var pressed = new WaitingSkill();
+                SnapshotMessage newest = new SnapshotMessage(now, 0, FakeServer.Six(), FakeServer.Own(state));
+                pressed.Order(verb, newest, null, 0);
+                pressed.Update(newest, Me, 0);
+                return pressed.Slot.HasValue;
+            }
+
+            SnapshotMessage Stunned(int end) => new SnapshotMessage(now, 0, FakeServer.Six(), FakeServer.Own(h => h.Statuses = new[] { new Status(StatusKind.Stun, Foe, 0, end) }));
         }
 
         [Test]

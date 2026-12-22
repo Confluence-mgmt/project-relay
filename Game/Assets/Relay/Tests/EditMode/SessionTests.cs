@@ -90,6 +90,7 @@ namespace Relay.Game.Tests
             servers[0].Show(900, FakeServer.Six());
             session.Update(0);
             session.Clock.Advance(0, 900);
+            session.Picture.Follow(900, 0);
             SnapshotMessage last = session.Client.State.Newest;
             servers[0].Happen(899, 5, me, 0, SimEventKind.CastStarted, (int)AbilitySlot.Q);
             servers[0].Happen(899, 6, foe, me, SimEventKind.AttackStarted);
@@ -98,7 +99,7 @@ namespace Relay.Game.Tests
             session.Update(1);
             while (session.Client.State.TryTakeEvent(out var e)) session.Casts.Hear(e, last);
             session.Own.Read(last, me, 900);
-            session.Waiting.Order(Verb.CastW, 0, 0);
+            session.Waiting.Order(Verb.CastW, last, null, 0);
             Assert.AreEqual((1, 1, 1, 4), (session.Casts.Casts.Count, session.Casts.Shots.Count, session.Casts.Notes.Count, session.Own.Buttons.Count));
             Assert.AreEqual(900, session.Clock.Now);
             DuelSession old = session;
@@ -115,6 +116,7 @@ namespace Relay.Game.Tests
             Assert.IsNull(session.Client.State.Newest);
             Assert.IsNull(session.Client.State.Result);
             Assert.AreEqual(0, session.Clock.Now);
+            Assert.AreEqual(0, session.Picture.Now);
             Assert.AreEqual(0, session.Casts.Casts.Count + session.Casts.Shots.Count + session.Casts.Windups.Count + session.Casts.Notes.Count);
             Assert.Less(session.Casts.LastHit(me), 0);
             Assert.IsEmpty(session.Own.Buttons);

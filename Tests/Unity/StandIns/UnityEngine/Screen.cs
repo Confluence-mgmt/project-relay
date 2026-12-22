@@ -17,6 +17,7 @@ namespace UnityEngine
         public delegate void LogCallback(string condition, string stackTrace, LogType type);
         public static event LogCallback logMessageReceived;
         public static bool isEditor => true;
+        public static string unityVersion => "";
         public static bool isFocused => true;
         public static int targetFrameRate { get; set; }
         public static void Quit(int exitCode) { }
@@ -82,47 +83,5 @@ namespace UnityEngine
 
         public static void DrawTexture(Rect position, Texture image, ScaleMode scaleMode, bool alphaBlend, float imageAspect, Color color, float borderWidth, float borderRadius) =>
             Engine.Writing.Add(new DrawnBox(position, null, 0, color));
-    }
-}
-
-namespace UnityEngine.InputSystem
-{
-    namespace Controls
-    {
-        public class ButtonControl
-        {
-            /// <summary>A test sets it. The next frame clears it.</summary>
-            public bool wasPressedThisFrame { get; set; }
-        }
-
-        public sealed class KeyControl : ButtonControl { }
-
-        public sealed class Vector2Control
-        {
-            internal Vector2 Value;
-            public Vector2 ReadValue() => Value;
-        }
-    }
-
-    public sealed class Keyboard
-    {
-        public static Keyboard current { get; internal set; } = new Keyboard();
-        public Controls.KeyControl qKey { get; } = new Controls.KeyControl();
-        public Controls.KeyControl wKey { get; } = new Controls.KeyControl();
-        public Controls.KeyControl eKey { get; } = new Controls.KeyControl();
-        public Controls.KeyControl rKey { get; } = new Controls.KeyControl();
-        public Controls.KeyControl sKey { get; } = new Controls.KeyControl();
-        public Controls.KeyControl hKey { get; } = new Controls.KeyControl();
-        public Controls.KeyControl enterKey { get; } = new Controls.KeyControl();
-        public Controls.KeyControl numpadEnterKey { get; } = new Controls.KeyControl();
-        public Controls.KeyControl digit1Key { get; } = new Controls.KeyControl();
-        public Controls.KeyControl digit2Key { get; } = new Controls.KeyControl();
-    }
-
-    public sealed class Mouse
-    {
-        public static Mouse current { get; internal set; } = new Mouse();
-        public Controls.Vector2Control position { get; } = new Controls.Vector2Control();
-        public Controls.ButtonControl rightButton { get; } = new Controls.ButtonControl();
     }
 }

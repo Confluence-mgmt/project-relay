@@ -68,7 +68,8 @@ namespace Relay.Game
             OwnHero own = session.Client.Own;
             if (own == null || !own.IsKnown) return null;
             string last = session.LastCorrection is OwnCorrection c ? $", last {c.SizeMm} mm{(c.IsSnap ? " (snap)" : "")}" : "";
-            return $"own hero: {own.Corrections} corrected, {own.Snaps} snapped{last}";
+            string faults = own.Faults > 0 ? $"   FAULTS {own.Faults}: {own.LastFault.GetType().Name}: {own.LastFault.Message}" : "";
+            return $"own hero: {own.Corrections} corrected, {own.Snaps} snapped{last}{faults}";
         }
 
         /// <summary>The two start at opposite ends of the map, out of each other's sight.</summary>

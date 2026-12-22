@@ -8,6 +8,7 @@
     <ProjectReference Include="../../../Core/Relay.Client/Relay.Client.csproj" />
     <ProjectReference Include="../../../Core/Relay.Protocol/Relay.Protocol.csproj" />
     <ProjectReference Include="../../../Core/Relay.Sim/Relay.Sim.csproj" />
-    <ProjectReference Include="../StandIns/UnityStandIns.csproj" />
+    <ProjectReference Include="../StandIns/UnityEngine.TestRunner/UnityEngine.TestRunner.csproj" />
+    <ProjectReference Include="../StandIns/UnityEngine/UnityStandIns.csproj" />
   </ItemGroup>
 </Project>

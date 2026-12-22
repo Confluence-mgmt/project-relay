@@ -121,7 +121,8 @@ function Stop-EarlierRuns {
             $number, $time, $name = [int]$Matches[1], [long]$Matches[2], $Matches[3]
             $process = Get-Process -Id $number -ErrorAction SilentlyContinue
             if (-not $process) { continue }
-            try { $isOurs = $process.ProcessName -eq $name -and [Math]::Abs($process.StartTime.ToUniversalTime().Ticks - $time) -lt 10000000 }
+            # While the handle is held, Windows cannot give the number to another program between this look and the end.
+            try { $null = $process.Handle; $isOurs = $process.ProcessName -eq $name -and [Math]::Abs($process.StartTime.ToUniversalTime().Ticks - $time) -lt 10000000 }
             catch { $isOurs = $false }
             if ($isOurs) { $old += $process }
         }
@@ -250,7 +251,8 @@ try {
         $source = Join-Path (Join-Path $Root 'Server') 'Relay.Server'
         if ($Bot) { $source = Join-Path (Join-Path $Root 'Tools') 'Relay.Tools' }
         Write-Host '== build the server'
-        $code = Invoke-Program $dotnet @('build', $source, '-c', 'Debug', '--nologo', '-v', 'quiet', '-clp:ErrorsOnly') 15
+        # Without the last two .NET leaves helpers running for the next build.
+        $code = Invoke-Program $dotnet @('build', $source, '-c', 'Debug', '--nologo', '-v', 'quiet', '-clp:ErrorsOnly', '-nodeReuse:false', '-p:UseSharedCompilation=false') 15
         if ($code -ne 0) { throw "$part could not be built. The errors are above." }
         # The tools have the server beside them.
         $output = [IO.Path]::Combine($source, 'bin', 'Debug', 'net10.0')

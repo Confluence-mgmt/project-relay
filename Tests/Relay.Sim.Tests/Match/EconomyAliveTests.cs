@@ -129,6 +129,8 @@ namespace Relay.Sim.Tests.Match
             var hero = match.Place(0, 0, 0).Hero(0);
             match.Until(2_699).Send(0, Verb.CastE, x: 1_000).Hit(2_699, 4, 1, 10, new HitStatus(StatusKind.Slow, 2_500, 900)).Step();
             hero.DamageBuff = new DamageBuff(1_000, 5_000);
+            hero.SpeedBuff = new SpeedBuff(2_500, 5_000);
+            hero.NextBasic = new NextBasicBuff(1_000, 5_000);
             HeroEffects.GiveShield(match.World, new TickData(), hero, 1, 1, 100, 900);
             var dashes = hero.Abilities[(int)AbilitySlot.E];
 
@@ -143,7 +145,7 @@ namespace Relay.Sim.Tests.Match
             // On its tick it is back at its own place, full, with nothing left on it but what it earned, and walks at once.
             match.Send(0, Verb.Move, x: 0, y: 2_000).Step();
             Assert.Equal((1_200, 0, new Vec2(-68_000 + 183, 2_000)), (hero.Hp, match.ReturnTick(0), match.PlaceOf(0)));
-            Assert.Equal((0, 0, null), (hero.Shields.Length, hero.Statuses.Length, hero.DamageBuff));
+            Assert.Equal((0, 0, null, null, null), (hero.Shields.Length, hero.Statuses.Length, hero.DamageBuff, hero.SpeedBuff, hero.NextBasic));
             Assert.Equal((dashes.Charges, dashes.NextChargeTick), (hero.Abilities[(int)AbilitySlot.E].Charges, hero.Abilities[(int)AbilitySlot.E].NextChargeTick));
             Assert.Contains((2_880, 1, 0, 0), match.Announced(MatchEventKind.Spawned));
 

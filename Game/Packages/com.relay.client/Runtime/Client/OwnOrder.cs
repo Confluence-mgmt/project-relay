@@ -1,0 +1,31 @@
+using Relay.Sim;
+
+namespace Relay.Client
+{
+    /// <summary>An order the player gave that the server has not answered yet.</summary>
+    internal sealed class OwnOrder
+    {
+        public OwnOrder(Verb verb, int targetId, Vec2 aim)
+        {
+            Verb = verb;
+            TargetId = targetId;
+            Aim = aim;
+        }
+
+        public Verb Verb { get; }
+        public int TargetId { get; }
+        public Vec2 Aim { get; }
+
+        /// <summary>The number it was sent with. 0 while it was not sent.</summary>
+        public int Sequence { get; set; }
+
+        /// <summary>The tick on which the client carries it out by itself.</summary>
+        public int Tick { get; set; }
+
+        /// <summary><see cref="LeadClock.Lead"/> when it was given. Null before the match runs.</summary>
+        public double? Lead { get; set; }
+
+        /// <summary>Carried out since the last snapshot was loaded.</summary>
+        public bool IsDone { get; set; }
+    }
+}

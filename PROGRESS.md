@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-22T21:11Z | run-20261222T1508-chat | building T-051 T-058 T-059 T-061 T-063 T-064; reviewing T-030 T-049 T-060
+Heartbeat: 2026-12-22T22:58Z | run-20261222T1508-chat | Michael's decisions R88 to R91, T-065 T-067 back for fixes, T-077 started
 
 # Progress
 
@@ -8,10 +8,11 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-051 (one stuck-minion fix), T-059 (a whole match over the network), T-058 (character factory, R49), T-061 (pace learned from the best), T-063 (every ability against every ability), T-064 (Kite the archer). In review: T-030, T-049, T-060
-- Unity on the PC passed T-049 with T-030: 80 of 80 tests, both builds. Michael can play it: `artifacts\duel-against-bot.cmd`
-- Next up: T-062 after T-061. T-016 closes Phase 1 when T-030 and T-049 are merged
-- Michael's design direction is in `docs/VISION.md`, with a ticket for each point: T-061, T-062, T-063
+- Look A chosen (R40), only the map is bought (R48). In flight: T-066 (bots play a whole match), T-075 (Jinwoo, accepted, wrapping up), T-077 (what ping we build for). In review: T-049 (waits for one Unity run), T-058, T-059, T-062 (waits for Michael's yes), T-065, T-067, T-072, T-060, T-061, T-063, T-064
+- T-049 is approved. Its newest commit f4ac5227 still needs `relay-check.cmd` and the hand tests on Michael's PC, when he is not using it
+- Approved, wait for the T-060 fix, then merge in this order: T-060, T-063, T-065, T-064
+- Next up: T-068 after T-064 and T-065. T-016 closes Phase 1 when T-049 is merged
+- Michael's design direction is in `docs/VISION.md`. Pace is answered: `docs/design/PACE.md`, tickets T-067 to T-071
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
 
@@ -33,6 +34,8 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-051 | The lanes come alive | 22 Dec |
+| T-030 | Your own hero answers at once | 22 Dec |
 | T-056 | No attack orders on what you cannot see | 22 Dec |
 | T-053 | Gold, ranks, death and return | 22 Dec |
 | T-054 | A match that ends | 22 Dec |
@@ -68,6 +71,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 53 | 2 | 18 | 0 |
+| 55 | 2 | 20 | 1 |
 
 Both check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.

@@ -1,0 +1,66 @@
+jinwoo basic x jinwoo basic | cfbdf8827f1a98d3 | damage 5100 / 5100, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo basic x jinwoo Q | 69f91611f9211dee | damage 26800 / 103430, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo basic x jinwoo W | 75e737ba4b94ae32 | damage 3000 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 | OneTickDecides 1
+jinwoo basic x jinwoo E | 2145aa11580cbe7d | damage 4900 / 0, blocked 0 / 0, stopped 0 / 0, wasted 19 / 0 | OneTickDecides 2
+jinwoo basic x jinwoo E away | 718c7593f5f736f1 | damage 3000 / 0, blocked 0 / 0, stopped 0 / 0, wasted 21 / 0 |
+jinwoo basic x jinwoo R | 06cb4ad900950f4c | damage 24800 / 93000, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | OneTickDecides 1
+jinwoo Q x jinwoo Q | 6480d8eb27ddebc0 | damage 121680 / 121680, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | OneTickDecides 1
+jinwoo Q x jinwoo W | 09bf793d378726e3 | damage 62400 / 0, blocked 66 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo Q x jinwoo E | 32b432b3c34925b2 | damage 33040 / 0, blocked 0 / 0, stopped 0 / 0, wasted 52 / 0 |
+jinwoo Q x jinwoo E away | 946f7a7c3233708c | damage 25040 / 0, blocked 0 / 0, stopped 0 / 0, wasted 82 / 0 |
+jinwoo Q x jinwoo R | bfa5bddd362080b4 | damage 130450 / 168000, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | OneTickDecides 1
+jinwoo W x jinwoo W | 09758e12799a9a2f | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo W x jinwoo E | 11cae9e5a52c758d | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo W x jinwoo E away | 8f6f9b87c7c73a6c | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo W x jinwoo R | b9a66ba6f565f64f | damage 0 / 66000, blocked 0 / 24, stopped 0 / 0, wasted 0 / 0 |
+jinwoo E x jinwoo E | 3320e8868b4e5688 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo E x jinwoo E away | b8d97cfc84ce4b12 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo E x jinwoo R | 3081e62bc924c3d9 | damage 0 / 72000, blocked 0 / 0, stopped 0 / 0, wasted 0 / 70 |
+jinwoo E away x jinwoo E away | 8a43bc005e685288 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo E away x jinwoo R | 4ed43c7b36ca45b2 | damage 0 / 58200, blocked 0 / 0, stopped 0 / 0, wasted 0 / 54 |
+jinwoo R x jinwoo R | 366dd3fe3b1f6c3a | damage 128400 / 128400, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | OneTickDecides 1, ShotFromTheGrave 12
+jinwoo basic x braum basic | 5d6219a7a0e278ce | damage 8000 / 7360, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo basic x braum Q | 0be04e966244184e | damage 8800 / 13640, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo basic x braum W | e26b4be3d8bdb534 | damage 7680 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo basic x braum E | a1ee2d767558e3b8 | damage 14800 / 14800, blocked 0 / 0, stopped 38 / 0, wasted 0 / 0 |
+jinwoo basic x braum E away | eadabb0d2a9a212d | damage 9100 / 0, blocked 0 / 0, stopped 0 / 0, wasted 20 / 0 |
+jinwoo Q x braum basic | c5429a085ce1ae17 | damage 108470 / 25760, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo Q x braum Q | 22a8fd7e36a391ba | damage 74880 / 33480, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo Q x braum W | 45f1972fdd5e2aea | damage 78480 / 0, blocked 66 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo Q x braum E | 10c6cb8772ba78b8 | damage 51700 / 34800, blocked 0 / 0, stopped 192 / 0, wasted 68 / 0 |
+jinwoo Q x braum E away | bfd27f3f75388a16 | damage 29220 / 0, blocked 0 / 0, stopped 0 / 0, wasted 130 / 0 |
+jinwoo W x braum basic | 79b92c81d4bd593a | damage 0 / 3588, blocked 0 / 18, stopped 0 / 0, wasted 0 / 0 |
+jinwoo W x braum Q | 29d6ef8cd7acb2b5 | damage 0 / 6975, blocked 0 / 18, stopped 0 / 0, wasted 0 / 0 | OneTickDecides 1
+jinwoo W x braum W | 35018c80b58b59b8 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo W x braum E | d9ee6e7d7d956517 | damage 0 / 9000, blocked 0 / 18, stopped 0 / 0, wasted 0 / 0 |
+jinwoo W x braum E away | 5e4007febcfc34d5 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo E x braum basic | e6a5e3c05dbad6b0 | damage 0 / 5612, blocked 0 / 0, stopped 0 / 0, wasted 0 / 19 |
+jinwoo E x braum Q | 8c0ef56543cbcd66 | damage 0 / 6820, blocked 0 / 0, stopped 0 / 0, wasted 0 / 28 | OneTickDecides 2
+jinwoo E x braum W | 167e0eed77fc853d | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo E x braum E | a73536913fdafedb | damage 0 / 13900, blocked 0 / 0, stopped 33 / 0, wasted 0 / 9 |
+jinwoo E x braum E away | f4c3767f0ae57283 | damage 0 / 1300, blocked 0 / 0, stopped 6 / 0, wasted 0 / 0 | OneTickDecides 1
+jinwoo E away x braum basic | e35452bfddbfd591 | damage 0 / 2944, blocked 0 / 0, stopped 0 / 0, wasted 0 / 28 |
+jinwoo E away x braum Q | 42db50d0743c498f | damage 0 / 4030, blocked 0 / 0, stopped 0 / 0, wasted 0 / 40 |
+jinwoo E away x braum W | 9e6598f9b5389b5c | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo E away x braum E | 2235abab8f5072ec | damage 0 / 6700, blocked 0 / 0, stopped 1 / 0, wasted 0 / 44 |
+jinwoo E away x braum E away | cbf38f8ed374f490 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo R x braum basic | 43838483c8a50dcc | damage 97500 / 23920, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo R x braum Q | 1634baf73b7bb763 | damage 100500 / 31155, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 180
+jinwoo R x braum W | a3546c07d8482ae0 | damage 84720 / 0, blocked 24 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo R x braum E | cccbf528f9c61050 | damage 88200 / 24600, blocked 0 / 0, stopped 86 / 0, wasted 116 / 0 | StunNotFelt 123
+jinwoo R x braum E away | f1b7dc6576571fa8 | damage 77700 / 0, blocked 0 / 0, stopped 0 / 0, wasted 69 / 0 |
+braum basic x braum basic | 78a5129178618e9c | damage 6348 / 6348, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum basic x braum Q | cd0f6b5fbcc044ff | damage 9200 / 15500, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum basic x braum W | 39e4e6d728316f0a | damage 7836 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum basic x braum E | eef7f74bf601a77b | damage 14720 / 16000, blocked 0 / 0, stopped 50 / 0, wasted 0 / 0 |
+braum basic x braum E away | 3ae1d99a5a6b5410 | damage 8464 / 0, blocked 0 / 0, stopped 0 / 0, wasted 28 / 0 |
+braum Q x braum Q | 30ff5d6667cf42fe | damage 12555 / 12555, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum Q x braum W | 4313fd88b52182d3 | damage 14175 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 | OneTickDecides 1
+braum Q x braum E | 2241799de80adb68 | damage 13950 / 16800, blocked 0 / 0, stopped 24 / 0, wasted 48 / 0 | OneTickDecides 2
+braum Q x braum E away | ae71889d6c08bfce | damage 5580 / 0, blocked 0 / 0, stopped 0 / 0, wasted 90 / 0 |
+braum W x braum W | 692c1c04eedafb2e | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum W x braum E | 2991556bf6f1bf59 | damage 0 / 13680, blocked 0 / 18, stopped 69 / 0, wasted 0 / 0 |
+braum W x braum E away | b7b3b1a7a1fffb23 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum E x braum E | 1fead697bbe6273a | damage 13200 / 13200, blocked 0 / 0, stopped 9 / 9, wasted 39 / 39 | OneTickDecides 3
+braum E x braum E away | 356a09c4529c3851 | damage 10300 / 0, blocked 0 / 0, stopped 0 / 10, wasted 68 / 0 |
+braum E away x braum E away | 066de0808e3d832a | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |

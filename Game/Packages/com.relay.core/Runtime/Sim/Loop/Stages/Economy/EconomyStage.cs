@@ -27,6 +27,8 @@ namespace Relay.Sim
                 hero.Shields = Array.Empty<Shield>();
                 hero.Statuses = Array.Empty<Status>();
                 hero.DamageBuff = null;
+                hero.SpeedBuff = null;
+                hero.NextBasic = null;
                 hero.BrushRevealEndTick = 0;
                 hero.ImmuneEndTick = world.Tick + ImmuneTicks;
                 hero.Facing = Crossroads.StartFacingOf(hero.Seat);

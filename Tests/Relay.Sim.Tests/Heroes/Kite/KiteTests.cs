@@ -105,6 +105,75 @@ namespace Relay.Sim.Tests.Heroes.Kite
         }
 
         [Fact]
+        public void A_shot_never_hits_a_gate_or_core()
+        {
+            // Right through both, and the hero behind is the first target. On open ground, so nothing but the rule is in the way.
+            foreach (int id in new[] { TestField.RedUpperGate, TestField.RedCore })
+                foreach (var verb in new[] { Verb.CastQ, Verb.CastR })
+                {
+                    var battle = new UnitBattle(hero: KiteKit.Practice);
+                    Assert.True(battle.World.TryFind(id, out var structure));
+                    battle.Place(0, structure.Place.X - 4_500, structure.Place.Y).Place(3, structure.Place.X + 4_500, structure.Place.Y);
+                    battle.Send(0, verb, x: 1_000).Until(60);
+                    Assert.Equal(new[] { (4, verb == Verb.CastQ ? 145 : 310) }, battle.Hits.Select(h => (h.Target, h.Amount)));
+                    Assert.Equal(structure.Hp, battle.HpOf(id));
+                }
+        }
+
+        [Fact]
+        public void The_share_against_camps_counts_for_shots()
+        {
+            HeroDef k = KiteKit.Hero;
+            var half = new HeroDef(k.MaxHp, k.SpeedMmPerSec, k.RadiusMm, k.Basic,
+                q: new AbilityDef(180, 12, shot: new ShotDef(6, 145, 1_000, 10_000, 20_000, pierces: true, 0, laterDamage: 95, hitsMinionsAndCamps: true, campBp: 5_000)));
+            var camps = NextToFang(4_000, half);
+            camps.Order(1, Verb.CastQ, x: 1_000).Until(330);
+            Assert.Equal((CampMatch.Fang, 72), camps.Events.Where(e => e.Kind == SimEventKind.Damage && e.SourceId == 2).Select(e => (e.TargetId, e.Amount)).Single());
+            // Nobody else has that share.
+            var hero = new PracticeMatch(half, Tough, At(4_000, 0)).At(0, Verb.CastQ, 1_000).Until(30);
+            Assert.Equal(145, Assert.Single(hero.LossesOf(hero.Enemy)).Amount);
+        }
+
+        [Fact]
+        public void A_walking_minion_or_camp_is_met_on_its_way()
+        {
+            // On the tick 4 after the release the arrow flies from 2,667 to 3,333 mm. Its edge would then be 50 mm short of the target. If that one
+            // steps 100 mm nearer on this tick it is hit on it, otherwise one tick later. The same for one who steps into the line from the side.
+            foreach (bool isCamp in new[] { false, true })
+                foreach (var (step, isHitOn) in new[] { (At(0, 0), 5), (At(-100, 0), 4), (At(100, 0), 5) })
+                {
+                    var battle = new UnitBattle(hero: KiteKit.Practice);
+                    int id = isCamp ? CampMatch.Fang : battle.Minion(Team.Red, 0, 0);
+                    battle.Until(301);
+                    Assert.True(battle.World.TryFind(id, out var unit));
+                    battle.Place(0, unit.Place.X - (3_333 + 500 + unit.RadiusMm + 50), unit.Place.Y);
+                    const int release = 301 + 6;
+                    battle.Units.At(release + 4, _ => Move(step));
+                    battle.Send(0, Verb.CastQ, x: 1_000).Until(330);
+                    Assert.Equal(new[] { (id, release + isHitOn) }, battle.Hits.Where(h => h.Kind == SimEventKind.Damage).Select(h => (h.Target, h.Tick)));
+
+                    void Move(Vec2 by)
+                    {
+                        if (isCamp) battle.World.Camps[0].Place += by;
+                        else battle.World.Minions[0].Place += by;
+                    }
+                }
+        }
+
+        [Fact]
+        public void Turn_during_a_basic_keeps_the_longer_reach() // ruling R75
+        {
+            // 8 m away after the vault. The attack starts on 13, Turn ends it on 16, and the next one has the same reach. The arrow uses it up.
+            var match = Match(At(11_800, 0)).At(0, Verb.CastE, 1_000).At(0, Verb.AttackTarget, target: 4).At(16, Verb.CastW, 1_000).Until(17);
+            Assert.Equal(new[] { 16 }, match.TicksOf(SimEventKind.AttackCancelled));
+            Assert.NotNull(match.Hero.NextBasic);
+            Assert.Equal(new[] { 13, 16 }, match.TicksOf(SimEventKind.AttackStarted));
+            Assert.Equal(At(3_800, 0), match.Until(23).Hero.Position);
+            Assert.Null(match.Hero.NextBasic);
+            Assert.Single(match.World.FollowingShots);
+        }
+
+        [Fact]
         public void Turn()
         {
             // The enemy strikes on 6. On the 29 ticks from 7 to 35 Kite is 25% faster: 225 mm instead of 180.

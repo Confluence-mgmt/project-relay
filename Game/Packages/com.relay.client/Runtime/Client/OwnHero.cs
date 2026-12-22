@@ -1,0 +1,541 @@
+using System;
+using System.Collections.Generic;
+using Relay.Protocol;
+using Relay.Sim;
+
+namespace Relay.Client
+{
+    /// <summary>
+    /// The own hero as it should be drawn: it answers to an order on the next tick and does not wait for the server. This is the
+    /// one place to ask for its place and facing. Everybody else is drawn from <see cref="ClientState.Recent"/>.
+    /// <para>It plays the real rules on a small world of its own that holds only what the newest snapshot says. With every
+    /// snapshot it starts again from there and repeats the orders the server has not answered. A small error glides away, a
+    /// large one is corrected at once and counted.</para>
+    /// <para>It has no HP, cooldowns, hits or blocks on purpose. Those come from <see cref="ClientState"/> and nowhere else.</para>
+    /// </summary>
+    public sealed class OwnHero
+    {
+        /// <summary>SPEC section 21: an error of this much or more is not smoothed.</summary>
+        public const int SnapMm = 500;
+
+        /// <summary>SPEC section 21: a smaller one is gone after this time.</summary>
+        public const int SmoothMs = 100;
+
+        /// <summary>It waits when the server is silent for so long. Otherwise a lost connection would look like a good walk.</summary>
+        public const int MaxAheadTicks = 20;
+
+        private const int SnapshotEveryTicks = 2;
+        private const int SameStartTicks = 4;
+        private const int WaysKept = 64; // more than it can ever be ahead
+
+        private readonly OwnHeroRules _rules;
+        private readonly WorldState _world;
+        private readonly Simulation _simulation;
+        private readonly LeadClock _clock = new LeadClock();
+        private readonly List<OwnOrder> _orders = new List<OwnOrder>(); // oldest first
+        private readonly Way[] _ways = new Way[WaysKept];
+        private readonly Vec2?[] _lastSeen = new Vec2?[WorldState.SeatCount];
+        private readonly List<StampedCommand> _commands = new List<StampedCommand>();
+        private readonly Dash?[] _dashes = new Dash?[WorldState.SeatCount]; // of the others, by seat
+
+        private SnapshotMessage? _newest;
+        private int _seat, _targetId, _sequence;
+        private bool _isOver, _isPaused;
+        private Kept? _kept;
+        private Vec2 _before; // where it stood when the last tick began. It is drawn between that and where it stands now
+        private Vec2 _offset; // how far the drawn place still is from the right one
+        private long _nowMs, _offsetSinceMs;
+        private int? _castStart, _windupStart; // as they were first shown
+
+        internal OwnHero(OwnHeroRules rules)
+        {
+            _rules = rules;
+            _world = new WorldState(0, rules.Heroes);
+            var none = new NoOutcomes();
+            var stages = new StageSet { Combat = none, Casting = none, Projectiles = none, Lanes = none, Camps = none, Economy = none, Ending = none };
+            // Only on tick 0 the structures and camps of the map would be put here. No snapshot has said anything of them.
+            _world.Tick = 1;
+            _simulation = new Simulation(_world, stages, rules.Map);
+        }
+
+        /// <summary>False before the first snapshot. Then nothing else here means anything.</summary>
+        public bool IsKnown => _newest != null;
+
+        /// <summary>Where to draw it now, in whole millimetres.</summary>
+        public Vec2 Position => _isPaused ? Told.Position : Exact() + Offset();
+
+        /// <summary>Where to draw it looking now, as long as <see cref="Direction.Scale"/>. It turns at once, as in the rules.</summary>
+        public Vec2 Facing => _isPaused ? Told.Facing : new Vec2(Me.Facing.X, Me.Facing.Y);
+
+        /// <summary>
+        /// The server tick that is drawn, with its fraction. It is ahead of the newest snapshot, by about the time an order takes
+        /// there and an answer takes back. The ticks of <see cref="Windup"/> and <see cref="Cast"/> are on this scale.
+        /// </summary>
+        public double Tick => _clock.Now;
+
+        /// <summary>The basic attack to draw winding up. Null when there is none.</summary>
+        public OwnWindup? Windup => !_isPaused && Me.Windup is AttackWindup w && _windupStart is int start ? new OwnWindup(w.TargetId, start, start + Me.Def.Basic.WindupTicks) : (OwnWindup?)null;
+
+        /// <summary>The cast to draw. Null when there is none.</summary>
+        public OwnCast? Cast => !_isPaused && Me.Cast is ActiveCast c && _castStart is int start ? new OwnCast(c.Slot, start, new Vec2(c.Aim.X, c.Aim.Y)) : (OwnCast?)null;
+
+        /// <summary>How often the server put it elsewhere.</summary>
+        public int Corrections { get; private set; }
+
+        /// <summary>How many of them were too large to smooth.</summary>
+        public int Snaps { get; private set; }
+
+        /// <summary>For each correction, for measuring.</summary>
+        public event Action<OwnCorrection>? Corrected;
+
+        /// <summary>
+        /// False after something went wrong in here. Then the hero is where the server says, without a windup or cast, and the match goes on.
+        /// The next snapshot starts it again.
+        /// </summary>
+        public bool IsPredicting => _newest != null && !_isPaused;
+
+        /// <summary>How often that happened. It should never be more than 0, so tell the log.</summary>
+        public int Faults { get; private set; }
+
+        /// <summary>The last time. Null when it never did.</summary>
+        public Exception? LastFault { get; private set; }
+
+        private HeroState Me => _world.Heroes[_seat];
+
+        // What the server said last. Only when it said anything.
+        private HeroSnapshot Told => _newest!.Find(_seat + 1)!.Value;
+
+        /// <summary>
+        /// Orders are carried out here when a tick begins, so that is also the moment to send them: then they all take equally long.
+        /// Null while no tick begins.
+        /// </summary>
+        internal int? SendTick => _isOver || _isPaused || _newest == null || _newest.Tick == 0 ? (int?)null : _world.Tick;
+
+        internal void HeardJoinAnswer(double roundTripTicks) => _clock.HeardRoundTrip(roundTripTicks);
+
+        internal void Give(OwnOrder order)
+        {
+            order.Tick = _world.Tick;
+            if (SendTick != null) order.Lead = _clock.Lead;
+            _orders.Add(order);
+        }
+
+        /// <summary>It was replaced before it was sent.</summary>
+        internal void Withdraw(OwnOrder order) => _orders.Remove(order);
+
+        internal void Hear(OrderRefusedMessage refused)
+        {
+            if (_kept?.Order.Sequence == refused.Sequence) _kept = null;
+        }
+
+        /// <summary>The match has ended. What is drawn is what the server said last.</summary>
+        internal void Finish()
+        {
+            if (_isOver || _newest == null) return;
+            _isOver = true;
+            Vec2 drawn = Position;
+            _orders.Clear();
+            Safely(() =>
+            {
+                Load(_newest);
+                Vec2 error = drawn - Exact();
+                Glide(error.LengthSquared >= (long)SnapMm * SnapMm ? default : error);
+            });
+        }
+
+        /// <summary>Goes on to this moment. Call it before anything that arrived is handed in.</summary>
+        internal void Advance(long nowMs)
+        {
+            _nowMs = nowMs;
+            if (_isOver || _isPaused || _newest == null || _newest.Tick == 0) return;
+            Safely(() =>
+            {
+                _clock.Run(ClockOf(nowMs), _newest.Tick + MaxAheadTicks);
+                CatchUp();
+            });
+        }
+
+        /// <summary>A guess is never worth the match. Whatever goes wrong in one ends here.</summary>
+        private void Safely(Action guess)
+        {
+            try
+            {
+                guess();
+            }
+            catch (Exception e)
+            {
+                _isPaused = true;
+                Faults++;
+                LastFault = e;
+            }
+        }
+
+        /// <param name="snapshot">Full, and newer than the one before.</param>
+        /// <param name="seat">Of this player.</param>
+        internal void Take(SnapshotMessage snapshot, int seat)
+        {
+            if (_isOver || snapshot.Find(seat + 1) == null) return;
+            var earlier = _newest;
+            bool wasPaused = _isPaused;
+            _seat = seat;
+            _newest = snapshot;
+            _isPaused = false;
+            OwnCorrection? correction = null;
+            Safely(() => correction = StartAgain(snapshot, earlier, wasPaused));
+            if (correction.HasValue) Corrected?.Invoke(correction.Value);
+        }
+
+        private OwnCorrection? StartAgain(SnapshotMessage snapshot, SnapshotMessage? earlier, bool wasPaused)
+        {
+            if (snapshot.Tick > MatchReplay.MaxTicks) throw new InvalidOperationException($"No match has a tick {snapshot.Tick}.");
+            bool wasRunning = earlier?.Tick > 0 && !wasPaused;
+            bool isBackToLife = Told.Hp > 0 && earlier?.Find(_seat + 1)?.Hp == 0;
+            Vec2 drawn = wasRunning ? Exact() : default;
+
+            foreach (var hero in snapshot.Heroes) _lastSeen[hero.EntityId - 1] = hero.Position;
+            double clock = ClockOf(_nowMs);
+            if (snapshot.Tick > 0) _clock.HeardSnapshot(clock, snapshot.Tick);
+            HearAnswers(snapshot, earlier);
+
+            if (snapshot.Tick == 0)
+            {
+                Load(snapshot);
+                return null;
+            }
+            _clock.JumpIfFarOff(clock, snapshot.Tick, isForced: !wasRunning);
+            Load(snapshot);
+            LetOthersGoOn(snapshot, earlier);
+            CatchUp();
+
+            if (!wasRunning || isBackToLife)
+            {
+                _offset = default;
+                return null;
+            }
+            Vec2 error = drawn - Exact();
+            if (error == default) return null;
+            Corrections++;
+            bool isSnap = error.LengthSquared >= (long)SnapMm * SnapMm;
+            Glide(isSnap ? default : Offset() + error);
+            if (isSnap) Snaps++;
+            return new OwnCorrection(snapshot.Tick, (int)error.Length, isSnap);
+        }
+
+        // The client's own clock, in ticks from any starting point.
+        internal static double ClockOf(long ms) => ms * (double)Simulation.TicksPerSecond / 1000;
+
+        /// <summary>It is drawn this far off now, and in a short time where it belongs.</summary>
+        private void Glide(Vec2 offset)
+        {
+            _offset = offset;
+            _offsetSinceMs = _nowMs;
+        }
+
+        private Vec2 Offset()
+        {
+            long left = SmoothMs - (_nowMs - _offsetSinceMs);
+            return left <= 0 ? default : new Vec2((int)(_offset.X * left / SmoothMs), (int)(_offset.Y * left / SmoothMs));
+        }
+
+        /// <summary>The place the rules give for this moment, between two ticks.</summary>
+        private Vec2 Exact()
+        {
+            double part = Math.Max(0, Math.Min(1, _clock.Now - (_world.Tick - 1)));
+            Vec2 way = Me.Position - _before;
+            return _before + new Vec2((int)Math.Round(way.X * part), (int)Math.Round(way.Y * part));
+        }
+
+        // One tick further than what is drawn, so that there is always something to draw towards.
+        private void CatchUp()
+        {
+            while (_world.Tick <= _clock.Now) Step();
+            _castStart = Shown(_castStart, Me.Cast?.StartTick);
+            _windupStart = Shown(_windupStart, Me.Windup?.StartTick);
+        }
+
+        // The same one, only begun a little sooner or later than expected. No two of a kind begin so close to each other.
+        private static int? Shown(int? shown, int? start) => shown is int a && start is int b && Math.Abs(a - b) <= SameStartTicks ? shown : start;
+
+        private void Step()
+        {
+            _commands.Clear();
+            foreach (var order in _orders)
+            {
+                if (order.IsDone || order.Tick > _world.Tick) continue;
+                order.IsDone = true;
+                // As the server: someone who is not seen is nobody.
+                int target = _newest!.Find(order.TargetId) == null ? EntityIds.None : order.TargetId;
+                _commands.Add(new StampedCommand(_world.Tick, new Command(_seat, ++_sequence, 0, order.Verb, target, order.Aim.X, order.Aim.Y)));
+            }
+            _before = Me.Position;
+            _simulation.Step(_commands);
+            _ways[_world.Tick % WaysKept] = new Way(_world.Tick, Me);
+        }
+
+        /// <summary>Lets go of the orders the server has read, and learns from when it did.</summary>
+        private void HearAnswers(SnapshotMessage snapshot, SnapshotMessage? earlier)
+        {
+            int answered = 0;
+            foreach (var order in _orders)
+            {
+                if (order.Sequence == 0 || order.Sequence > snapshot.LastSequence) break;
+                answered++;
+                // The snapshot before did not know it yet, so it was carried out on one of the two ticks in between. Here too, or not?
+                if (order.Lead is double lead && earlier != null && snapshot.Tick - earlier.Tick == SnapshotEveryTicks)
+                    _clock.HeardAnswer(lead + Math.Max(earlier.Tick, Math.Min(snapshot.Tick - 1, order.Tick)) - order.Tick);
+
+                if (order.Verb == Verb.AttackTarget) _targetId = order.TargetId;
+                else if (order.Verb != Verb.Move) _kept = AbilitySlots.Of(order.Verb).HasValue ? new Kept(order, earlier?.Tick ?? 0, snapshot.Tick - 1) : null;
+            }
+            _orders.RemoveRange(0, answered);
+            if (snapshot.Own!.OrderTargetId != EntityIds.None) _targetId = snapshot.Own.OrderTargetId;
+            if (_kept != null && !IsStillKept(_kept, snapshot)) _kept = null;
+        }
+
+        /// <summary>
+        /// A cast can wait at the server for the end of another one or of a stun (rulings R20, R38 and R73). The snapshot does not say so, but it
+        /// follows from the rest: the server has read it, it has not started, and what it waits for is not over.
+        /// </summary>
+        private bool IsStillKept(Kept kept, SnapshotMessage snapshot)
+        {
+            var hero = _rules.Heroes[_seat];
+            var slot = AbilitySlots.Of(kept.Order.Verb)!.Value;
+            var own = snapshot.Own!;
+            if (!(hero.Ability(slot) is AbilityDef ability)) return false;
+            int next = own.Abilities[(int)slot].NextCastTick;
+            int started = next - ability.TicksBetweenCasts;
+            if (started >= kept.ReadFrom && started < snapshot.Tick) return false;
+            int free = own.Cast is CastSnapshot cast ? Math.Max(next, cast.StartTick + hero.Ability(cast.Slot)!.ControlTick) : next;
+            // A stun or root that he pressed in the end of keeps it too (ruling R73). One that came later has cleared it.
+            foreach (var status in own.Statuses)
+                if (Forbids(status.Kind, slot)) free = Math.Max(free, status.EndTick);
+            // Pressed too early it was refused. The message about that can be later than the snapshot.
+            return free >= snapshot.Tick && kept.ReadTo >= ability.UnlockTick && kept.ReadTo >= free - CastingStage.BufferTicks;
+        }
+
+        private static bool Forbids(StatusKind status, AbilitySlot slot) => status == StatusKind.Stun || (status == StatusKind.Root && slot == AbilitySlot.E);
+
+        /// <summary>Makes the small world exactly what this snapshot says. Whoever is not in it is not in the way either.</summary>
+        private void Load(SnapshotMessage snapshot)
+        {
+            _world.Tick = snapshot.Tick;
+            foreach (var hero in _world.Heroes)
+            {
+                Clear(hero);
+                if (!(snapshot.Find(hero.EntityId) is HeroSnapshot seen)) continue;
+                hero.Hp = seen.Hp;
+                hero.Position = seen.Position;
+                if (Direction.TryFrom(seen.Facing, out var facing)) hero.Facing = facing;
+                if (hero.Seat == _seat && hero.IsAlive) LoadOwn(hero, seen, snapshot.Own!);
+            }
+            _before = Me.Position;
+
+            foreach (var order in _orders) order.IsDone = false;
+            _sequence = 0;
+            _world.Seats[_seat].LastSequence = 0;
+            _world.Seats[_seat].CommandLoad = 0;
+
+            // The snapshot does not say which way round a wall it goes. If it was right about this moment, it goes on along its way.
+            var way = _ways[snapshot.Tick % WaysKept];
+            if (way.Tick == snapshot.Tick && Me.IsAlive) way.GiveTo(Me);
+            _ways[snapshot.Tick % WaysKept] = new Way(snapshot.Tick, Me);
+        }
+
+        private Vec2? LastSeen(int entityId) => entityId >= 1 && entityId <= _lastSeen.Length ? _lastSeen[entityId - 1] : null;
+
+        /// <summary>
+        /// Whoever walked until now is expected to walk on, and whoever dashes to finish it. Otherwise a chase would end here at every
+        /// place where the other one was. It only matters for the own steps: nobody is drawn there.
+        /// </summary>
+        private void LetOthersGoOn(SnapshotMessage snapshot, SnapshotMessage? earlier)
+        {
+            foreach (var hero in _world.Heroes)
+            {
+                if (hero.Seat == _seat) continue;
+                if (earlier == null || snapshot.Tick - earlier.Tick > MaxAheadTicks || !hero.IsAlive || !(snapshot.Find(hero.EntityId) is HeroSnapshot now)
+                    || !(earlier.Find(hero.EntityId) is HeroSnapshot then) || then.Hp == 0 || now.Windup.HasValue)
+                {
+                    _dashes[hero.Seat] = null;
+                    continue;
+                }
+                Vec2 way = now.Position - then.Position;
+                _dashes[hero.Seat] = DashOf(hero, way, earlier.Tick, snapshot.Tick, _dashes[hero.Seat]) ?? SlideOf(hero, way, earlier.Tick, snapshot.Tick);
+                if (_dashes[hero.Seat] is Dash dash && dash.EndTick > snapshot.Tick)
+                {
+                    // The rules move him, stop him at a wall and end it.
+                    hero.Cast = new ActiveCast(0, dash.Slot, dash.StartTick, hero.Facing);
+                    continue;
+                }
+                long walked = way.Length * Simulation.TicksPerSecond / (snapshot.Tick - earlier.Tick);
+                // Slower is a push or somebody who has just stopped. Nothing is known about how that goes on.
+                if (walked < hero.Def.SpeedMmPerSec / 2 || walked > hero.Def.SpeedMmPerSec * 11L / 10) continue;
+                Vec2 goal = hero.Position + Direction.From(way).Offset(hero.Def.SpeedMmPerSec);
+                if (!Crossroads.Contains(goal)) continue;
+                hero.Order = OrderKind.Move;
+                hero.MoveGoal = goal;
+            }
+        }
+
+        /// <summary>
+        /// Between two snapshots he came further along his facing than anyone walks, so he dashes. From how far it was follows when it began, and every
+        /// player can read how long it takes.
+        /// </summary>
+        /// <param name="known">The dash that was seen before, also when it is over.</param>
+        private static Dash? DashOf(HeroState hero, Vec2 way, int from, int to, Dash? known)
+        {
+            long length = way.Length;
+            if (known is Dash last && last.EndTick >= from)
+            {
+                // Still the same one. Somebody or a wall may have stopped it.
+                long expected = (long)last.StepMm * (Math.Min(to, last.EndTick) - from);
+                return length * 2 < expected ? null : known;
+            }
+            if (length * Simulation.TicksPerSecond <= hero.Def.SpeedMmPerSec * 11L / 10 * (to - from)) return null;
+            if (Vec2.Dot(way, hero.Facing.Offset(1_000)) <= 0) return null;
+            for (int slot = 0; slot < AbilitySlots.Count; slot++)
+            {
+                if (!(hero.Def.Ability((AbilitySlot)slot)?.Dash is DashDef dash)) continue;
+                int step = dash.DistanceMm / dash.Ticks;
+                long ticks = Math.Min(Math.Min(dash.Ticks, to - from), (length + step / 2) / step);
+                // Slower than a walk is no sign of a dash, and a push is not as far as one step of it.
+                if (ticks < 1 || (long)step * Simulation.TicksPerSecond <= hero.Def.SpeedMmPerSec || length * 10 < step * 9L) continue;
+                return new Dash((AbilitySlot)slot, to - (int)ticks - dash.FirstTick, to - (int)ticks + dash.Ticks, step);
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// A slide (ruling R70) is slower than a walk, so its length alone says nothing. But every step of it is the same, and straight along his
+        /// facing. The start is right to one tick. Without this he would be expected to walk on, and to push whoever stands in his way.
+        /// </summary>
+        private static Dash? SlideOf(HeroState hero, Vec2 way, int from, int to)
+        {
+            const int roundingMm = 2;
+            for (int slot = 0; slot < AbilitySlots.Count; slot++)
+            {
+                if (!(hero.Def.Ability((AbilitySlot)slot)?.Dash is DashDef dash) || !dash.StopsAtBodies || to - from > dash.Ticks) continue;
+                Vec2 expected = hero.Facing.Offset((int)((long)dash.DistanceMm * (to - from) / dash.Ticks));
+                if (Math.Abs(way.X - expected.X) > roundingMm || Math.Abs(way.Y - expected.Y) > roundingMm) continue;
+                return new Dash((AbilitySlot)slot, from - dash.FirstTick, from + dash.Ticks, dash.DistanceMm / dash.Ticks);
+            }
+            return null;
+        }
+
+        private void LoadOwn(HeroState hero, HeroSnapshot seen, OwnSnapshot own)
+        {
+            hero.MoveRemainder = own.MoveRemainder;
+            hero.Order = own.Order;
+            hero.OrderTargetId = own.OrderTargetId;
+            hero.MoveGoal = own.MoveGoal;
+            if (own.Order == OrderKind.Attack && own.OrderTargetId == EntityIds.None)
+            {
+                // He is out of sight. The server sends the hero to where he was seen last (SPEC section 04).
+                hero.Order = OrderKind.Move;
+                hero.MoveGoal = LastSeen(_targetId) ?? hero.Position;
+            }
+            if (seen.Windup is WindupSnapshot windup) hero.Windup = new AttackWindup(windup.CastId, windup.TargetId, windup.StartTick);
+            hero.AttackReadyTick = own.AttackReadyTick;
+            for (int slot = 0; slot < hero.Abilities.Length; slot++) hero.Abilities[slot] = own.Abilities[slot];
+            if (own.Cast is CastSnapshot cast && Direction.TryFrom(cast.Aim, out var aim)) hero.Cast = new ActiveCast(cast.CastId, cast.Slot, cast.StartTick, aim, cast.DashStopped);
+            var statuses = new Status[own.Statuses.Count];
+            for (int i = 0; i < statuses.Length; i++) statuses[i] = new Status(own.Statuses[i].Kind, EntityIds.None, own.Statuses[i].AmountBp, own.Statuses[i].EndTick);
+            hero.Statuses = statuses;
+            if (_kept is Kept kept)
+            {
+                var slot = AbilitySlots.Of(kept.Order.Verb)!.Value;
+                int disabledUntil = 0;
+                foreach (var status in statuses)
+                    if (Forbids(status.Kind, slot)) disabledUntil = Math.Max(disabledUntil, status.EndTick);
+                hero.BufferedCast = new BufferedCast(0, slot, kept.Order.Aim, disabledUntil);
+            }
+        }
+
+        // Shields, guard and bonus are left out: they change only what a hit does.
+        private static void Clear(HeroState hero)
+        {
+            hero.Hp = 0;
+            hero.MoveRemainder = default;
+            hero.Order = OrderKind.None;
+            hero.OrderTargetId = EntityIds.None;
+            hero.MoveGoal = null;
+            hero.Windup = null;
+            hero.AttackReadyTick = 0;
+            hero.Cast = null;
+            hero.BufferedCast = null;
+            hero.Statuses = Array.Empty<Status>();
+            hero.Guard = null;
+            hero.NextSearchTick = 0;
+            default(Way).GiveTo(hero);
+        }
+
+        /// <summary>A dash of another hero, as far as the snapshots show it.</summary>
+        private readonly struct Dash
+        {
+            public Dash(AbilitySlot slot, int startTick, int endTick, int stepMm)
+            {
+                Slot = slot;
+                StartTick = startTick;
+                EndTick = endTick;
+                StepMm = stepMm;
+            }
+
+            public AbilitySlot Slot { get; }
+
+            /// <summary>Of the cast.</summary>
+            public int StartTick { get; }
+
+            /// <summary>The first tick without a step.</summary>
+            public int EndTick { get; }
+
+            public int StepMm { get; }
+        }
+
+        /// <summary>A cast the server has read on one of these ticks and that may still wait.</summary>
+        private sealed class Kept
+        {
+            public Kept(OwnOrder order, int readFrom, int readTo)
+            {
+                Order = order;
+                ReadFrom = readFrom;
+                ReadTo = readTo;
+            }
+
+            public OwnOrder Order { get; }
+            public int ReadFrom { get; }
+            public int ReadTo { get; }
+        }
+
+        /// <summary>What a hero remembers about its way around walls, as it was when a tick began.</summary>
+        private readonly struct Way
+        {
+            private readonly Vec2[]? _route;
+            private readonly Vec2? _goal;
+            private readonly Vec2 _place;
+            private readonly int _nextSearchTick, _wayLeftMm, _progressTick;
+
+            public Way(int tick, HeroState hero)
+            {
+                Tick = tick;
+                _route = hero.Route;
+                _goal = hero.RouteGoal;
+                _place = hero.RoutePlace;
+                _nextSearchTick = hero.NextSearchTick;
+                _wayLeftMm = hero.WayLeftMm;
+                _progressTick = hero.ProgressTick;
+            }
+
+            public int Tick { get; }
+
+            /// <summary>The rules check it themselves: a way to another goal, or from another place, is looked for again.</summary>
+            public void GiveTo(HeroState hero)
+            {
+                hero.Route = _route ?? Array.Empty<Vec2>();
+                hero.RouteGoal = _goal;
+                hero.RoutePlace = _place;
+                hero.NextSearchTick = _nextSearchTick;
+                hero.WayLeftMm = _wayLeftMm;
+                hero.ProgressTick = _progressTick;
+            }
+        }
+    }
+}

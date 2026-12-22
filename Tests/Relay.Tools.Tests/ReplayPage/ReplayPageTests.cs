@@ -132,9 +132,18 @@ namespace Relay.Tools.Tests
         [Fact]
         public void Shows_abilities()
         {
-            var duel = new BotMatch(new Relay.Server.MatchSettings { Seed = 15, StartPlayers = 4, PracticeKit = true }, 15, DevNet.LinkConditions.Perfect, 0, 3, 1, 4);
-            duel.Play();
-            var replay = duel.Host.ToReplay();
+            // The first fight from this seed on that has all three. Other rules make another fight out of the same seed.
+            MatchReplay? replay = null;
+            for (ulong seed = 15; replay == null; seed++)
+            {
+                Assert.True(seed < 45, "None of 30 fights has a cast, a block and an execute.");
+                var duel = new BotMatch(new Relay.Server.MatchSettings { Seed = seed, StartPlayers = 4, PracticeKit = true }, seed, DevNet.LinkConditions.Perfect, 0, 3, 1, 4);
+                duel.Play();
+                var played = duel.Host.ToReplay();
+                var seen = new HashSet<SimEventKind>();
+                for (var look = new ReplayPlayer(played, MatchMaps.Crossroads); !look.IsAtEnd;) seen.UnionWith(look.Step().Events.Select(e => e.Kind));
+                if (seen.IsSupersetOf(new[] { SimEventKind.CastStarted, SimEventKind.Blocked, SimEventKind.Executed })) replay = played;
+            }
             string page = ReplayPage.Render(replay);
             var read = new PageReader(page);
 

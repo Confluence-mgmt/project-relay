@@ -56,7 +56,7 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R49 | 17, 18, 36 | Every character is judged inside the look of the map he will stand in, at game size and close up, never alone on a gray floor. He must match the richness of Z! MOBA. Stand-in bodies are never shown as progress on looks | Michael, 22 December |
 | R50 | 32 | Minions walk on their own road and in both bases, nowhere else. A push cannot move them out either | Default |
 | R51 | 32 | Hurting a hero calls his minions and gates for help even if that hit kills him. Those that died on that tick do not help | Default |
-| R52 | 32 | The two sides around a gate alternate minion by minion, and the next wave starts on the other side | Default |
+| R52 | 07, 32 | The front half of a wave takes the inner side of its gate, the back half the outer one, which is about 5 m longer. So melee minions stay in front. The odd one alternates from wave to wave. When a hero stands in the way on its side, a minion goes around the other one, unless both are blocked | Default |
 | R53 | 08, 10 | After a return, immunity ends after 2 s, or on the tick after he starts an attack or his middle is 3 m or more outside the fountain disc, whoever moved him. A guard or a dash is no attack | Default |
 | R54 | 08 | Who hurt a hero is forgotten when he dies, so an old fight never pays twice | Default |
 | R55 | 08, 10 | What is earned on the tick that ends the match still counts. After it nothing is paid | Default |
@@ -73,3 +73,28 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R66 | 14, 38 | Brace is a stance of 30 ticks: half speed, facing locked, no basic and no other ability until it ends, a stun ends it. It also weakens frontal hits that cannot be blocked. The walking share of a cast is a cap, a slow does not come on top | Default |
 | R67 | 14, 38 | Shoulder keeps its full 9 + 5 ticks even when it hits early, ends where the bodies touch, and hits someone already touching him in front. A guard stops damage and stun, the body still stops him. Two who charge each other both hit | Default |
 | R68 | 12, 17, 36 | Lost Ark's Striker and Breaker are the compass for Jinwoo's look and motion, learned from and never copied. Game systems come before art: art gets one builder and never blocks a game ticket (`docs/VISION.md` point 4) | Michael, 22 December |
+| R69 | 12, 14, 38 | A dash without a hit goes through heroes and separates only at its end. It never pushes anyone on the way (found by the matrix: a dash carried a foe 2 m) | Default |
+| R70 | 12 | Dragon Kick's slide stops at a body and pushes nobody | Default |
+| R71 | 14, changes R67 | Shoulder shows itself for 3 ticks before it moves. Its 5 ticks of recovery count from the contact, not from the longest possible charge | Default |
+| R72 | 10, 14, adds to R66 | A perfect block pays: Braum may act at once after it, and the brace lasts until he does or its 30 ticks are over | Default |
+| R73 | 04, changes R38 | A cast pressed in the last four ticks of a stun or root is kept and starts after it, as in his own recovery. A stun that begins still clears what waited before it | Default |
+| R74 | 14 | The speed from Kite's Turn comes only from blocking a hero's hit, like Jinwoo's bonus | Default |
+| R75 | 14, 38 | A stronger next basic counts from the end of the dash. The attack must start in time, a cancelled one keeps it, and only a release uses it up | Default |
+| R76 | 14 | A first target who blocks a piercing shot still counts as the first | Default |
+| R77 | 38 | Speed bonuses come before slows, and half of the hero's own speed is always left | Default |
+| R78 | 08 | A missed last hit pays half (8, 10, 16) to the nearest living enemy hero of the minion within 10 m, ties to the lowest seat, once for each minion. Replaces "nothing" | `docs/design/PACE.md`, 22 December |
+| R79 | 08 | The price of a hero is 60 to 300 gold by the formula in PACE.md. It is shutdown, help for the team behind and protection of the weakest in one. Replaces 120 | `docs/design/PACE.md`, 22 December |
+| R80 | 07, 08 | A gate has 2,400 HP and pays 60 gold at 75, 50 and 25% HP, shared by living enemies within 12 m, and 60 to each hero of the team when it falls | `docs/design/PACE.md`, 22 December |
+| R81 | 07, 08 | Death costs 8 s and 1 s more for each 45 s played, at most 25 s. Ranks cost 250, 350, 450, 550, 650, 750 gold and give 40 HP and 3% each | `docs/design/PACE.md`, 22 December |
+| R82 | 09 | Camps have 2,400, 2,700 and 3,000 HP and hit for 40, 60 and 50, bite and bolt get a tell of 15 ticks. Fang stands still during it and bites whoever is still within 2.8 m. Abilities hit them in full, only Braum's Q has 180%. R59 falls when T-068 merges | `docs/design/PACE.md`, 22 December |
+| R83 | 09, 10 | A perfect block breaks a camp: 60 ticks on its knees, double damage from everyone. Hits from beyond 7 m of its home do nothing, its 2 s of patience add up until it has gone home and healed, and a tie keeps the target or takes the intruder | `docs/design/PACE.md`, 22 December |
+| R84 | 10 | The Smith strikes at +4, +12, +20, +28 and +36 s, stays 44 s, and sends 1, 2, 3, then 4 rams by visit. The claiming team carries the Forged Guard for 60 s or until death | `docs/design/PACE.md`, 22 December |
+| R85 | 08, 09 | The price of a hero is shown to all as a sign in three steps, renewed only at each full 30 s of the clock, so it cannot betray a camp taken unseen. The number shows only when it is paid | Review of T-061, 22 December |
+| R86 | 14 | "Never reflect player attacks" stays true for Braum's own W. The Forged Guard is the one exception, for any hero who carries it | Review of T-061, 22 December |
+| R87 | 07, 10, 38 | The last visit of the Smith ends at 12:14. Cases T02, T03, T12 and T24 follow `docs/design/PACE.md` | Review of T-061, 22 December |
+| R88 | 08 | The price on a head works as League's bounty system does: same structure and math, only the amounts scaled. It helps the team behind and acts only when an enemy is too far ahead. Replaces the formula of R79 and the sign of R85 (T-076) | Michael, 22 December |
+| R89 | 09 | Camps leash as in League: you hold one only from nearly on top of it, and a little too far out it loses interest, walks home and heals. Replaces the 7 m edge and the 2 s of R83 (T-068) | Michael, 22 December |
+| R90 | 04, 21 | The game is built and tuned for 10 to 80 ms. Above 100 ms it stays playable, but nothing is made worse for the others because of it, and high ping must never be an advantage. Limits come from T-077 | Michael, 22 December |
+| R91 | 17, 36 | Jinwoo's second model is accepted for V1. Moves, punches and effects now matter more than the model | Michael, 22 December |
+| R92 | 08, 21 | Deaths and return times of heroes are public. Gold is seen only by its owner, until the bounty (R88) says otherwise | Review of T-059, 22 December |
+| R93 | 21 | Minion numbers are counted per team, so a number betrays nothing. A new kind of announcement reaches nobody until someone decides who may know it | Review of T-059, 22 December |

@@ -227,7 +227,7 @@ namespace Relay.Sim
 
         /// <summary>Sends a straight shot for anyone.</summary>
         /// <param name="ownerId">For the events, and to know whom to thank.</param>
-        /// <param name="targetTeam">Whose heroes it may hit. Null for both: a camp's bolt.</param>
+        /// <param name="targetTeam">Whose heroes it may hit, and whose minions if the shot is one for them. Null for both: a camp's bolt.</param>
         /// <param name="canBeBlocked">See <see cref="PendingHit.CanBeBlocked"/>.</param>
         public Projectile FireShot(int ownerId, int castId, Team? targetTeam, ShotDef shot, Vec2 origin, Direction direction,
             int attackerBp = DamageFormula.FullBp, int attackerRank = 0, bool canBeBlocked = true)

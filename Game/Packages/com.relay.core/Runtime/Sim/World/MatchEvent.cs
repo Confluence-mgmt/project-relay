@@ -75,5 +75,8 @@ namespace Relay.Sim
 
         /// <summary>The amount is the <see cref="MatchStatus"/>, and there is a team if one has won.</summary>
         MatchEnded = 13,
+
+        /// <summary>A hero died. The amount is the tick on which it is back.</summary>
+        HeroFell = 14,
     }
 }

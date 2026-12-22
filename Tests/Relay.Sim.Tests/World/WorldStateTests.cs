@@ -69,11 +69,13 @@ namespace Relay.Sim.Tests.World
         public void Every_field_changes_the_checksum()
         {
             var start = TestWorlds.New();
+            start.Place(TestField.Crossroads); // or what the stages of a full match remember would not count
             foreach (var world in new[] { start, TestWorlds.Busy() })
             {
                 var tried = new List<string>();
-                // Only the start may have empty lists. In the busy world every item of every list is tried.
-                var missed = StateFields.NotInChecksum(world, () => TestWorlds.Checksum(world), tried, world == start ? new List<string>() : null);
+                var empty = new List<string>();
+                var missed = StateFields.NotInChecksum(world, () => TestWorlds.Checksum(world), tried, empty);
+                if (world != start) TestWorlds.AssertBusy(empty);
 
                 Assert.True(missed.Count == 0, "Not in WriteTo: " + string.Join(", ", missed));
                 // Proof that the search reached every depth.

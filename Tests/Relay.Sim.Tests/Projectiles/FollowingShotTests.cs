@@ -363,6 +363,7 @@ namespace Relay.Sim.Tests.Projectiles
             // Every field is in the checksum, and a copy shares nothing with its match.
             var hunt = new Hunt(19_000).Place(0, 0, 0).Place(3, 6_500, 300).Shoot().Until(110);
             var world = hunt.World;
+            world.AddStructure(TestField.Crossroads.Structures[0]); // see WorldState.WriteTo
             var tried = new List<string>();
             var missed = StateFields.NotInChecksum(world, () => TestWorlds.Checksum(world), tried, new List<string>());
             Assert.True(missed.Count == 0, "Not in WriteTo: " + string.Join(", ", missed));

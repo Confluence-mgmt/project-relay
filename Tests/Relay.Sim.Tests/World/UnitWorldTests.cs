@@ -20,7 +20,9 @@ namespace Relay.Sim.Tests.World
         {
             var world = TestWorlds.Busy();
             var tried = new List<string>();
-            var missed = StateFields.NotInChecksum(world, () => TestWorlds.Checksum(world), tried);
+            var empty = new List<string>();
+            var missed = StateFields.NotInChecksum(world, () => TestWorlds.Checksum(world), tried, empty);
+            TestWorlds.AssertBusy(empty);
             Assert.True(missed.Count == 0, "Not in WriteTo: " + string.Join(", ", missed));
             foreach (string field in new[]
             {

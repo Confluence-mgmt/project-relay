@@ -80,7 +80,7 @@ namespace Relay.Sim
         /// <summary>There is a winner, or a draw.</summary>
         public bool IsOver => Status != MatchStatus.Playing && Status != MatchStatus.Overtime;
 
-        // What each stage remembers for itself. Only that stage writes it. Everyone may read it.
+        // What each stage remembers for itself. Only that stage writes it. Everyone may read it. They mean nothing in a match without a field.
         public LanesState LanesMemory { get; private set; } = new LanesState();
         public CampsState CampsMemory { get; private set; } = new CampsState();
         public EconomyState EconomyMemory { get; private set; } = new EconomyState();
@@ -328,6 +328,9 @@ namespace Relay.Sim
             hasher.AddLength(Camps.Length);
             for (int i = 0; i < Camps.Length; i++) Camps[i].WriteTo(hasher);
             hasher.Add((int)Status);
+            // Only a match with a field has structures, and only there these stages run. So what they add to their state changes no
+            // checksum of any other match.
+            if (Structures.Length == 0) return;
             LanesMemory.WriteTo(hasher);
             CampsMemory.WriteTo(hasher);
             EconomyMemory.WriteTo(hasher);

@@ -62,6 +62,13 @@ namespace Relay.Sim.Tests.World
             return world;
         }
 
+        /// <summary>
+        /// In the busy world every item of every list was tried, except lists that belong to one stage. The tests of that stage have to
+        /// fill those, and try them with <see cref="StateFields"/> themselves.
+        /// </summary>
+        public static void AssertBusy(IEnumerable<string> emptyLists) =>
+            Assert.DoesNotContain(emptyLists, path => !path.Contains("Memory.") && !path.Contains(".Path."));
+
         private static void AddUnits(WorldState world)
         {
             var east = Direction.From(new Vec2(1, 0));

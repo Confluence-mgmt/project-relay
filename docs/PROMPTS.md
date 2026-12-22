@@ -40,7 +40,7 @@ no loss of correctness, each with its evidence and what could go wrong.
 Change nothing until I choose.
 ```
 
-## 5. New phase
+## 5. New phase (not needed: the loop now moves on by itself)
 
 ```
 Phase <N> has reached its finish line. Write its handoff in PROGRESS.md,

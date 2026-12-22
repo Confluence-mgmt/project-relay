@@ -23,7 +23,7 @@ Start with these three. Add a role only when the numbers from a speed check show
 
 1. Start from `SPEC.md`. Write down what the user sees and does, step by step. Build backwards from that.
 2. `docs/ROADMAP.md`: a few phases. Each has a finish line a person can check by using the thing.
-3. Write tickets for the current phase only.
+3. Write tickets for the current phase only. Start the next phase's as soon as the current one has none left to take.
 4. Cut tickets for parallel work:
    - Many small tickets that only add new files. These run at the same time.
    - One integration ticket per feature that owns every shared file (entry point, config, routes, the manifest). These run one after another.
@@ -39,6 +39,22 @@ Start with these three. Add a role only when the numbers from a speed check show
 5. Act on a finished result within minutes. A green or red result that sits is the biggest waste there is.
 6. Plan the merge order. Only the next ticket in line takes the latest main.
 7. After every merge, update `PROGRESS.md`. Then go to step 1.
+
+## Keeping the loop alive
+
+Michael's standing rules, final version, 22 December 2026.
+
+1. Never end a turn while a ticket is free and nothing is running. Start the free tickets first.
+2. Ending a turn while workers run is fine. Each worker's finish comes back as a new turn. Do not hold the turn open
+   and never check on workers in a loop.
+3. Keep a generous cap on turns as a safety. Never a clock limit that ends a run with work left.
+4. Stop only when every ticket is merged, every remaining ticket waits on Michael, at a one-way door, at the cap, or
+   at the usage limit. Write the reason in `PROGRESS.md`.
+5. The hourly schedule is a backstop only. It reads `PROGRESS.md` first and quits at once if work is moving.
+6. No stop between phases, ever. When a phase has no free ticket left, write the next phase's tickets and lanes and
+   start them at once, even if some of the old phase still waits on Michael. All phases in `docs/ROADMAP.md` are
+   approved. One-way doors and the gates that name Michael or testers still wait, but only for the tickets they block.
+7. At the start of every session, read `PROGRESS.md` and run `scripts/check.sh` before touching anything.
 
 ## Here mode and away mode
 
@@ -87,7 +103,7 @@ The first line of `PROGRESS.md` says which one is on.
 
 ## Where things are
 
-- `docs/LOOP.md` what an hourly run does, step by step.
+- `docs/LOOP.md` how the loop runs, step by step.
 - `docs/ARCHITECTURE.md` how the code is laid out and which part may use which.
 - `docs/RULINGS.md` unclear or changed parts of the spec, settled.
 

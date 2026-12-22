@@ -1,6 +1,7 @@
 # Roadmap
 
-Build only the current phase. Write the next phase's tickets when this one reaches its finish line.
+Write the next phase's tickets as soon as the current phase has no free ticket left, and carry straight on. No stop
+between phases. Michael approved every phase below on 22 December 2026.
 Dates are section 27's forecast counted from 22 December 2026. A missed finish line moves the date, never the scope.
 
 ## The user's path
@@ -33,23 +34,37 @@ same result. Placeholder shapes, flat ground.
 | Contracts | T-004 | Serial | Owns the shapes every other part uses |
 | Rules | T-005, T-006, T-007 | Parallel | One stage of the tick each |
 | Messages | T-008 | Parallel with Rules | Only adds protocol files |
-| Small fix | T-017 | Parallel | Two files nobody else owns |
+| Small fixes | T-017, T-018 | Parallel | Files nobody else owns |
 | Joining up | T-010, T-011, T-012 | Serial | Each owns the place where parts meet |
 | Replay page | T-013 | Parallel with T-012 | One new command and page |
 | Unity | T-014, T-015 | Serial, on the PC | Need the Unity editor |
 | Proof | T-016 | Serial, on the PC | Runs the finish line and records it |
 
-**Merge order:** T-001, T-002, T-003, T-009, T-004, T-005, T-006, T-007, T-008, T-017, T-010, T-011, T-013, T-012, T-014, T-015, T-016.
+**Merge order:** T-001, T-002, T-003, T-009, T-004, T-005, T-006, T-007, T-008, T-017, T-018, T-010, T-011, T-013, T-012, T-014, T-015, T-016.
 T-014 can merge as soon as Unity is installed.
 
 **Longest chain:** T-001 → T-004 → T-006 → T-010 → T-011 → T-012 → T-015 → T-016.
 
-**What stops it if Michael is busy:** only T-014, T-015 and T-016. The cloud loop can finish the other fourteen alone.
+**What stops it if Michael is busy:** only T-014, T-015 and T-016. The cloud loop can finish the other fifteen alone.
 
 ## Phase 2: Jinwoo duel
 
 **Finish line:** two people on two PCs fight a full Jinwoo duel with every button, over a real network. A parry is
 readable. Results are recorded at 30, 80 and 140 ms delay (T04 to T10, T19, T23, X03).
+
+**Lanes**
+
+| Lane | Tickets | Parallel or serial | Why |
+|---|---|---|---|
+| Early starts | T-019, T-020, T-021 | Parallel, from day one | New files only, need nothing from late Phase 1 |
+| Map | T-022, then T-028 | Serial | The map needs navigation, walking needs the full loop |
+| Contracts | T-023 | Serial | Owns the shapes the ability tickets use |
+| Abilities | T-024, T-025, T-026 | Parallel | One part of a cast each |
+| Jinwoo | T-027 | Serial | Joins the ability parts into one hero |
+| Network | T-029, T-030 | Serial | Server side first, then the client |
+| Unity and art | Not cut yet | Serial, on the PC | Written once T-015 shows how the client really behaves |
+
+**Merge order:** T-019, T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-027, T-028, T-029, T-030.
 
 - First job: prove Steam Networking Sockets works from a plain .NET program on Linux. Decision 0001 depends on it.
 - Carried over from Phase 1: Hold must also attack enemies already in range (section 04). In Phase 1 it only stands still.
@@ -59,6 +74,8 @@ readable. Results are recorded at 30, 80 and 140 ms delay (T04 to T10, T19, T23,
 
 **Finish line:** a full match runs against bots with both lanes, six camps, gates, core and overtime, and ends with one
 correct winner (T01 to T03, T13, T14).
+
+- Decide first: when two attacks kill on the same tick, the kill goes to the lower seat number today. Once kills pay gold, that would always favour the west team. It needs a fair rule (section 10 asks for the same check).
 
 ## Phase 4: First trio
 

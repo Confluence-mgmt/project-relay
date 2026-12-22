@@ -27,6 +27,73 @@ namespace Relay.Protocol.Tests.Channels
             var open = IPGlobalProperties.GetIPGlobalProperties().GetActiveUdpListeners().Where(e => e.Port == listener.LocalEndPoint.Port);
             Assert.Contains(open, e => e.Address.Equals(IPAddress.Loopback));
             Assert.DoesNotContain(open, e => e.Address.Equals(IPAddress.Any) || e.Address.Equals(IPAddress.IPv6Any));
+
+            // Changing the caller's address object after Connect must not move the channel.
+            // 127.0.0.2 stands for another machine, so a failing run still sends nothing out.
+            Connects_after(target => target.Address = IPAddress.Parse("127.0.0.2"));
+            Connects_after(target => target.Port = 9);
+#pragma warning disable CS0618 // The old setter is the one way to change an IPAddress in place.
+            Connects_after(target => target.Address.Address = IPAddress.Parse("127.0.0.2").Address);
+#pragma warning restore CS0618
+        }
+
+        private static void Connects_after(Action<IPEndPoint> change)
+        {
+            using var listener = new UdpDevListener(AnyPort);
+            var target = new IPEndPoint(new IPAddress(new byte[] { 127, 0, 0, 1 }), listener.LocalEndPoint.Port);
+            using var client = UdpDevChannel.Connect(target);
+            change(target);
+            client.Poll(0);
+            UdpDevChannel? server = null;
+            Assert.True(SpinWait.SpinUntil(() => listener.TryAccept(out server), 10_000), $"The channel followed the caller's object to {target}.");
+            using (server)
+            {
+                Assert.True(SpinWait.SpinUntil(() => { client.Poll(0); return client.State == ChannelState.Open; }, 10_000), "The answer was ignored.");
+            }
+        }
+
+        [Fact]
+        public void Same_port_new_connection()
+        {
+            using var listener = new UdpDevListener(AnyPort);
+            using var port = new UdpClient(AnyPort);
+            byte[] oldId = { 1, 1, 1, 1 }, newId = { 2, 2, 2, 2 };
+            void Send(byte kind, byte[] id, params byte[] rest)
+            {
+                var datagram = new[] { kind }.Concat(id).Concat(rest).ToArray();
+                port.Send(datagram, datagram.Length, listener.LocalEndPoint);
+            }
+            UdpDevChannel Accept()
+            {
+                UdpDevChannel? channel = null;
+                Assert.True(SpinWait.SpinUntil(() => listener.TryAccept(out channel), 10_000), "The hello opened nothing.");
+                return channel!;
+            }
+
+            Send(1, oldId); // 1 is a hello
+            using var before = Accept();
+            Assert.Equal(ChannelState.Open, before.State);
+
+            Send(1, newId);
+            using var after = Accept();
+            Assert.NotSame(before, after);
+            Assert.Equal(ChannelState.Open, after.State);
+            Assert.Equal(ChannelState.Closed, before.State);
+            Assert.Equal(ChannelCloseReason.Remote, before.CloseReason);
+
+            // Cleaning up the old one leaves the new one working, and a late datagram for the old one goes nowhere.
+            before.Dispose();
+            Send(6, oldId, 0, 0, 0, 0, 77); // 6 is a reliable message, here number 0
+            Send(6, newId, 0, 0, 0, 0, 88);
+            var heard = new List<byte>();
+            Assert.True(SpinWait.SpinUntil(() =>
+            {
+                after.Poll(0);
+                heard.AddRange(after.Drain().Select(m => m.Bytes.Single()));
+                return heard.Count > 0;
+            }, 10_000), "The new connection heard nothing.");
+            Assert.Equal(new byte[] { 88 }, heard);
+            Assert.Equal(ChannelState.Open, after.State);
         }
 
         [Fact]

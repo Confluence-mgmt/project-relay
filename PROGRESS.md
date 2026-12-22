@@ -8,8 +8,8 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1, "Two players, one hit", and the early parts of 2, "Jinwoo duel". Every phase is approved.
-- In flight: T-019, T-020. In review: T-006, T-021. Parked: T-014, approved, first run on the PC under way
-- Next up: T-010, as soon as T-006 is merged
+- In flight: T-010, T-019, T-020. In review: T-021. Parked: T-014, approved, first run on the PC under way
+- Next up: T-011 after T-010, and T-022 after T-020
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
 
@@ -25,6 +25,7 @@ Acceptance cases passed: 0 of the spec's 44.
 | Ticket | What it did | Merged |
 |---|---|---|
 | T-001 | Whole-number geometry | 22 Dec |
+| T-006 | Moving and bumping | 22 Dec |
 | T-018 | Unity references checked in the cloud | 22 Dec |
 | T-007 | The basic attack | 22 Dec |
 | T-017 | Closed a gap in the local test network | 22 Dec |
@@ -45,6 +46,6 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 10 | 1 | 2 | 0 |
+| 11 | 1 | 2 | 0 |
 
 The check failure was the orchestrator pushing a ticket note to main without a passing check. Fixed within ten minutes.

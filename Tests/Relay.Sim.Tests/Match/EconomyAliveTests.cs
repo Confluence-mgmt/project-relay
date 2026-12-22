@@ -72,6 +72,10 @@ namespace Relay.Sim.Tests.Match
             match.Hit(612, 3, 2, 10).Hit(613, minion, 2).Until(614);
             Assert.Equal(before.Take(3), match.Golds.Take(3));
             Assert.Equal(new[] { before[3], before[4] + 40, before[5] + 120 }, match.Golds.Skip(3));
+
+            // One hit that hurts and slows is still damage, although the slow is noted after it.
+            match.Hit(620, 4, 3, 10, new HitStatus(StatusKind.Slow, 2_500, 30)).Hit(640, minion, 3).Until(641);
+            Assert.Equal((640, 4, 3, 120), match.Paid.Last());
         });
 
         [Fact]
@@ -147,6 +151,11 @@ namespace Relay.Sim.Tests.Match
             match.Until(3_300);
             Assert.Single(match.Announced(MatchEventKind.HeroFell));
             Assert.Single(match.Announced(MatchEventKind.Spawned), e => e.Unit == 1);
+
+            // It looks to the middle again, wherever it looked before.
+            hero.Facing = Direction.From(new Vec2(0, 1));
+            match.Hit(3_300, 4, 1).Until(3_301).Until(match.ReturnTick(0) + 1);
+            Assert.Equal((1_200, Direction.From(new Vec2(match.IsSwapped ? -1 : 1, 0))), (hero.Hp, hero.Facing));
         });
 
         [Fact]
@@ -182,11 +191,24 @@ namespace Relay.Sim.Tests.Match
             Assert.Equal(211, FirstHurt(m => m.Send(0, Verb.CastW, x: 1_000)));
             Assert.Equal(211, FirstHurt(m => m.Send(0, Verb.CastE, y: 1_000), new Vec2(-68_000, -1_000))); // a dash inside the fountain
             Assert.Equal(161, FirstHurt(m => m.Send(0, Verb.CastQ, x: 1_000)));
+            Assert.Equal(161, FirstHurt(m => m.Send(0, Verb.CastR, x: 1_000)));
             Assert.Equal(161, FirstHurt(m => m.Send(0, Verb.AttackTarget, 4), enemy: new Vec2(-67_000, 2_000)));
             // From x -68 at 183 mm a tick: past 3,464 mm, where the disc ends at this height, on the 19th step.
             Assert.Equal(160 + 19, FirstHurt(m => m.Send(0, Verb.Move, x: 0, y: 2_000)));
 
-            static int FirstHurt(Action<EconomyMatch> onTick160, Vec2? place = null, Vec2? enemy = null)
+            Assert.Equal(161, FirstHurt(m => m.Send(0, Verb.Move, x: -68_000, y: 4_050), new Vec2(-68_000, 3_950), isOutside: true)); // there on the same tick
+            Assert.Equal(162, FirstHurt(m => m.Send(0, Verb.CastE, y: 1_000), new Vec2(-68_000, 3_000), isOutside: true)); // 643 mm a tick
+
+            // An enemy who walks into him from behind shoves him out. That is not his doing. If he then goes on by himself, it is.
+            Vec2 edge = new Vec2(-68_000, 3_900), behind = new Vec2(-68_000, 2_950);
+            Assert.Equal(211, FirstHurt(Shove, edge, behind, isOutside: true));
+            Assert.Equal(211, FirstHurt(m => { Shove(m); m.Send(0, Verb.Move, x: -68_000, y: 0); }, new Vec2(-68_000, 4_100), new Vec2(-68_000, 3_150), isOutside: true)); // he even walks against it
+            Assert.Equal(161, FirstHurt(m => { Shove(m); m.Send(0, Verb.Move, x: -68_000, y: 9_000); }, edge, behind, isOutside: true));
+            Assert.Equal(191, FirstHurt(m => { Shove(m); m.Until(190).Send(3, Verb.Stop).Send(0, Verb.Move, x: -68_000, y: 20_000); }, edge, behind, isOutside: true));
+
+            static void Shove(EconomyMatch match) => match.Send(3, Verb.Move, x: -68_000, y: 12_000);
+
+            static int FirstHurt(Action<EconomyMatch> onTick160, Vec2? place = null, Vec2? enemy = null, bool isOutside = false)
             {
                 var firsts = new List<int>();
                 EconomyMatch.BothWays(match =>
@@ -199,6 +221,7 @@ namespace Relay.Sim.Tests.Match
                     onTick160(match);
                     while (match.Hero(0).Hp == match.Hero(0).MaxHp && match.World.Tick < 240) match.Step();
                     firsts.Add(match.World.Tick - 1);
+                    if (isOutside) Assert.False(Ranges.InRange(new Vec2(-68_000, 0), match.PlaceOf(0), FountainRules.RadiusMm), $"He is still inside at {match.PlaceOf(0)}.");
                 });
                 Assert.Equal(firsts[0], firsts[1]);
                 return firsts[0];

@@ -8,8 +8,8 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-030 (own hero answers at once), T-057 (free characters), T-058 (character factory, R49). In review: T-048, T-046 with T-055 (one pull request, #46), then T-050
-- Next up: T-030 and T-049 after T-029. T-051 to T-054 and T-056 side by side after T-050
+- Look A chosen (R40), only the map is bought (R48). In flight: T-030 (own hero answers at once), T-048 (review fixes), T-049 (the game window keeps up), T-058 (character factory, R49). In review: T-050, T-057
+- Next up: T-051 to T-054 and T-056 side by side after T-050, then T-016 closes Phase 1
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
 
@@ -31,6 +31,8 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-055 | A click never eats a skill, punches from brush show you | 22 Dec |
+| T-046 | Jinwoo walks while he punches | 22 Dec |
 | T-045 | The map is ready for falling gates and minions | 22 Dec |
 | T-029 | Each player gets only what he may see | 22 Dec |
 | T-047 | The best art we can borrow, Look A chosen | 22 Dec |
@@ -57,6 +59,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 44 | 1 | 10 | 0 |
+| 46 | 1 | 11 | 0 |
 
 The check failure was the orchestrator pushing a ticket note to main without a passing check. Fixed within ten minutes.

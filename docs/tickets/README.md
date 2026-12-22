@@ -49,13 +49,13 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-036 | One lost packet never eats a button press | parallel | cloud | T-032 | merged |
 | T-037 | Abilities in a real match | serial | cloud | T-027, T-036 | merged |
 | T-041 | Real matches are played on the real map | serial | cloud | T-028, T-037 | merged |
-| T-046 | Jinwoo walks while he punches | serial | cloud | T-042 | review |
-| T-055 | A click never eats a skill, and punches from brush show you | serial | cloud | T-046 | review |
+| T-046 | Jinwoo walks while he punches | serial | cloud | T-042 | merged |
+| T-055 | A click never eats a skill, and punches from brush show you | serial | cloud | T-046 | merged |
 | T-047 | The best art we can borrow | parallel | cloud | none | merged |
-| T-048 | The animation workshop, proven on Jinwoo's Q | parallel | cloud | none | review |
-| T-057 | Good characters for free | parallel | cloud | none | in flight |
+| T-048 | The animation workshop, proven on Jinwoo's Q | parallel | cloud | none | in flight |
+| T-057 | Good characters for free | parallel | cloud | none | review |
 | T-058 | A character factory that matches the map | parallel | cloud | none | in flight |
-| T-049 | The game window keeps up | serial | pc | T-029, T-046 | todo |
+| T-049 | The game window keeps up | serial | pc | T-029, T-046 | in flight |
 
 ## Phase 3
 

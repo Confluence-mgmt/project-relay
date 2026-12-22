@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Relay.Protocol;
 using Relay.Sim;
@@ -105,9 +106,10 @@ namespace Relay.Server
         private long? _startMs;
         private long _beat, _endBeat; // Counts 30 a second from the first call, also while waiting and ending.
         private int _emptyTicks, _connectionCount;
+        private bool _isPlaybackLogged;
 
         /// <param name="settings">The match.</param>
-        /// <param name="log">Gets one line for a person about each client that comes, goes or is refused.</param>
+        /// <param name="log">Gets one line for a person about each client that comes, goes or is refused. After a crash of the rules also what is needed to repeat it.</param>
         /// <param name="simulation">Only for tests: at its start, instead of the one the settings describe.</param>
         public MatchHost(MatchSettings settings, Action<string>? log = null, Simulation? simulation = null)
         {
@@ -135,8 +137,20 @@ namespace Relay.Server
         /// <summary>By seat: whether a client holds it now.</summary>
         public IReadOnlyList<bool> TakenSeats => Array.ConvertAll(_seats, s => s != null);
 
-        /// <summary>The match so far. Works at any moment.</summary>
-        public MatchReplay ToReplay() => _recorder.ToReplay();
+        /// <summary>
+        /// The match so far. Works at any moment. After a crash of the rules the first call plays the match again, and logs
+        /// whether it crashed again.
+        /// </summary>
+        public MatchReplay ToReplay()
+        {
+            var replay = _recorder.ToReplay();
+            if (_recorder.Fault is RecorderFault fault && !_isPlaybackLogged)
+            {
+                _isPlaybackLogged = true;
+                _log(Invariant($"The crash on tick {fault.Tick}, played again from the replay: {fault.Playback}"));
+            }
+            return replay;
+        }
 
         /// <summary>Takes over a new connection: the host polls, closes and disposes it. It gets a seat by its join message.</summary>
         public void Add(IChannel channel)
@@ -297,7 +311,9 @@ namespace Relay.Server
             }
             catch (Exception e)
             {
-                Fault($"Tick {World.Tick} failed: {Describe(e)}");
+                _log(Invariant($"Tick {_recorder.Fault?.Tick ?? World.Tick} failed: {Describe(e)}"));
+                if (_recorder.Fault is RecorderFault fault) LogCommands(fault);
+                Finish(MatchOutcome.Void, FinishReason.ServerFault);
                 return;
             }
 
@@ -319,6 +335,18 @@ namespace Relay.Server
             else if (redLost) Finish(MatchOutcome.BlueWins, FinishReason.HeroDefeated);
             else if (World.Tick >= _settings.TickLimit) Finish(MatchOutcome.Draw, FinishReason.TimeLimit);
             else if (_emptyTicks >= _settings.AbandonTicks) Finish(MatchOutcome.Void, FinishReason.Abandoned);
+        }
+
+        // They are not in the replay. Played to its end and then given these, it gets the crash again.
+        private void LogCommands(RecorderFault fault)
+        {
+            if (fault.Commands.Count == 0) _log("No command arrived for that tick.");
+            for (int i = 0; i < fault.Commands.Count; i++)
+            {
+                var c = fault.Commands[i].Command;
+                _log(Invariant($"command {i + 1} of {fault.Commands.Count}: arrival tick {fault.Commands[i].AcceptedTick}, seat {c.Seat}, sequence {c.Sequence}, client tick {c.ClientTick}, ")
+                    + Invariant($"verb {c.Verb} ({(int)c.Verb}), target {c.TargetId}, aim {c.AimXMm} {c.AimYMm}"));
+            }
         }
 
         // Only to the player who gave the order, in the numbers of the connection he gave it on.
@@ -477,6 +505,8 @@ namespace Relay.Server
         {
             if (connection.Seat >= 0 && _seats[connection.Seat] == connection) _seats[connection.Seat] = null;
         }
+
+        private static string Invariant(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
 
         private static string Describe(Exception e) => $"{e.GetType().Name}: {e.Message}";
 

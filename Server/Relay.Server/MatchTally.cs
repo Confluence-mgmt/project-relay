@@ -18,16 +18,19 @@ namespace Relay.Server
         private readonly int[] _blocks = new int[WorldState.SeatCount];
         private readonly int[] _damage = new int[WorldState.SeatCount];
 
+        /// <summary>Leaves out what is not the doing of a hero, or for a block, did not hit one.</summary>
         public void Add(CombatEventMessage e)
         {
             switch (e.Kind)
             {
-                case SimEventKind.CastStarted: _casts[(e.SourceId - 1) * AbilitySlots.Count + e.Amount]++; break;
-                case SimEventKind.Blocked: _blocks[e.TargetId - 1]++; break;
-                case SimEventKind.Damage:
-                case SimEventKind.Executed: _damage[e.SourceId - 1] += e.Amount; break;
+                case SimEventKind.CastStarted when IsHero(e.SourceId): _casts[(e.SourceId - 1) * AbilitySlots.Count + e.Amount]++; break;
+                case SimEventKind.Blocked when IsHero(e.TargetId): _blocks[e.TargetId - 1]++; break;
+                case SimEventKind.Damage when IsHero(e.SourceId):
+                case SimEventKind.Executed when IsHero(e.SourceId): _damage[e.SourceId - 1] += e.Amount; break;
             }
         }
+
+        private static bool IsHero(int entityId) => entityId >= 1 && entityId <= WorldState.SeatCount;
 
         /// <summary>How often this seat used the button.</summary>
         public int Casts(int seat, AbilitySlot slot) => _casts[seat * AbilitySlots.Count + (int)slot];

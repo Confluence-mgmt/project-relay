@@ -84,6 +84,26 @@ namespace Relay.Server.Tests
             }
         }
 
+        /// <summary>Six times the hero as he is, however long it takes and whoever wins.</summary>
+        [Fact]
+        public void Six_ordinary_players_get_to_the_end()
+        {
+            var rig = new HostRig(Settings());
+            var players = Enumerable.Range(0, 6).Select(seat => new Player(rig, seat)).ToArray();
+            var world = rig.Host.World;
+            while (rig.Host.State == HostState.Playing && world.Tick <= MatchClock.DrawTick) rig.Run(1_000);
+            rig.Run(2_000);
+            foreach (var player in players) player.Read();
+            _output.WriteLine($"tick {world.Tick}, {rig.Host.Result?.Outcome} {rig.Host.Result?.Reason}, ranks {string.Join(' ', world.Heroes.Select(h => h.Rank))}, "
+                + $"most bytes {players.Max(p => p.MaxBytes)}, {players.Max(p => p.Bytes) * 30 / world.Tick} B/s");
+            Assert.True(rig.Host.Result != null && rig.Host.Result.Outcome != MatchOutcome.Void && world.IsOver, string.Join("\n", rig.Log));
+            Assert.All(players, p => Assert.Equal((rig.Host.Result.Outcome, rig.Host.Result.Reason), (p.Finish!.Outcome, p.Finish.Reason)));
+            Assert.All(players, p => Assert.InRange(p.MaxBytes, 200, ChannelLimits.MaxUnreliableBytes));
+            Assert.Contains(world.Heroes, h => h.Rank > 0);
+            var verdict = ReplayVerifier.Verify(rig.Host.ToReplay(), RulesVersion.Current, MatchMaps.FullCrossroads);
+            Assert.True(verdict.Outcome == ReplayOutcome.Match, verdict.Message);
+        }
+
         [Fact]
         public void Runs_to_the_end()
         {

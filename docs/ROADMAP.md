@@ -86,6 +86,7 @@ correct winner (T01 to T03, T13, T14).
 **Finish line:** six people play two matches in a row, with the boss and skill trees, and a clean rematch
 (T11, T12, T15 to T18, T20 to T22, T24).
 
+- Early start: T-038, the Smith's rules. New files only.
 - **Turn on `docs/STRICT-MODE.md` before the first session ticket.** Real accounts and reports start here.
 - The repo should be private by now.
 

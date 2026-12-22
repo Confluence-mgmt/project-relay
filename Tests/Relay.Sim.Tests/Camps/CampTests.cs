@@ -173,6 +173,14 @@ namespace Relay.Sim.Tests.Camps
             pushed.Until(412);
             Assert.Equal((1, new Vec2(0, 0)), (pushed.Of(SlamHit).Single().HeroId, pushed.Of(SlamHit).Single().Place));
 
+            // After a chase the circle is where it stands, not at its home. Hero 2 is at home, 3001 mm away, hero 3 at 3000 mm.
+            var chased = new CampRun(CampKind.Shell).Put(1, 6000, 0).Put(2, -1, 0).Put(3, 3000, 3000)
+                .Until(300).Step((1, 1)).Until(389).Step((1, 1)).Until(412);
+            Assert.Equal(new[] { (390, SlamStarted), (411, SlamLanded), (411, SlamHit), (411, SlamHit) }, chased.Kinds.Where(x => x.Item1 >= 390));
+            Assert.Equal(new Vec2(3000, 0), chased.Of(SlamStarted).Single().Place);
+            Assert.Equal(new Vec2(3000, 0), chased.Of(SlamLanded).Single().Place);
+            Assert.Equal(new[] { (1, new Vec2(3000, 0)), (3, new Vec2(3000, 0)) }, chased.Of(SlamHit).Select(e => (e.HeroId, e.Place)));
+
             // Ember: a shot every 75 ticks up to exactly 6 m, along the line of that tick.
             var ember = Fight(CampKind.Ember, 0, 6000, until: 530);
             Assert.Equal(new[] { 375, 450, 525 }, ember.TicksOf(BoltLeft));
@@ -182,6 +190,12 @@ namespace Relay.Sim.Tests.Camps
             Assert.Empty(far.TicksOf(BoltLeft));
             Assert.Equal(new[] { 376 }, far.Step().TicksOf(BoltLeft)); // one step of 100 mm nearer
             Assert.Equal(1, far.State.TargetId);
+
+            // It went 1 m north after the hero, who then stepped aside. The shot leaves from there: 3 m east and 4 m north.
+            var moved = new CampRun(CampKind.Ember).Put(1, 0, 7000).Until(300).Step((1, 1)).Until(375).Put(1, 3000, 5000).Step();
+            Assert.Equal(new[] { 375 }, moved.TicksOf(BoltLeft));
+            var bolt = moved.Of(BoltLeft).Single();
+            Assert.Equal((1, new Vec2(0, 1000), 600_000, 800_000), (bolt.HeroId, bolt.Place, bolt.Direction.X, bolt.Direction.Y));
 
             // A hero exactly on top of it is shot at to the north, on either half.
             Assert.Equal((0, 1_000_000), Fight(CampKind.Ember, 0, 0, until: 376).Of(BoltLeft).Select(e => (e.Direction.X, e.Direction.Y)).Single());
@@ -457,9 +471,28 @@ namespace Relay.Sim.Tests.Camps
                 Remember(run.State.Hit(300, 1, 5000, blue, red).Next);
             }
 
-            // Different states, different checksums: no field is left out.
+            // Different states, different checksums.
             Assert.True(states.Count > 300, $"Only {states.Count} states.");
             Assert.Equal(states.Count, states.Values.Distinct().Count());
+
+            // Three fields that hardly ever differ alone, so each gets two states where nothing else does.
+            // The next attack: one bit at 360, the other could not reach.
+            CampRun bit = Woken().Until(360).Step(), missed = Woken().Until(360).Put(1, 1801, 0).Step();
+            Assert.Equal((420, 360), (bit.State.ReadyTick, missed.State.ReadyTick));
+            Assert.NotEqual(Checksum(bit.State), Checksum(missed.State));
+
+            // The first tick without a target.
+            CampRun lost = Woken().Until(310).Put(1, 7001, 0).Until(312), lostLater = Woken().Until(311).Put(1, 7001, 0).Until(312);
+            Assert.Equal((310, 311), (lost.State.LostTick, lostLater.State.LostTick));
+            Assert.NotEqual(Checksum(lost.State), Checksum(lostLater.State));
+
+            // The tick of its death, which only the checksum shows: too late to come back, and nobody saw it.
+            CampRun died = Killed(24_300), diedLater = Killed(24_301);
+            Assert.Equal(Dump(died.State), Dump(diedLater.State));
+            Assert.NotEqual(Checksum(died.State), Checksum(diedLater.State));
+
+            static CampRun Woken() => new CampRun(CampKind.Fang).Put(1, 1000, 0).Until(300).Step((1, 1));
+            static CampRun Killed(int tick) => new CampRun(CampKind.Fang).Put(1, 1000, 0).Until(tick).Step((1, 1800)).Until(24_303);
 
             // Where the lowest id decides, it is the blue hero on both sides of the mirror who gets chased.
             foreach (int side in new[] { 1, -1 })

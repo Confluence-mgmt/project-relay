@@ -57,3 +57,19 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R50 | 32 | Minions walk on their own road and in both bases, nowhere else. A push cannot move them out either | Default |
 | R51 | 32 | Hurting a hero calls his minions and gates for help even if that hit kills him. Those that died on that tick do not help | Default |
 | R52 | 32 | The two sides around a gate alternate minion by minion, and the next wave starts on the other side | Default |
+| R53 | 08, 10 | After a return, immunity ends after 2 s, or on the tick after he starts an attack or his middle is 3 m or more outside the fountain disc, whoever moved him. A guard or a dash is no attack | Default |
+| R54 | 08 | Who hurt a hero is forgotten when he dies, so an old fight never pays twice | Default |
+| R55 | 08, 10 | What is earned on the tick that ends the match still counts. After it nothing is paid | Default |
+| R56 | 08 | A fountain is no killer. The kill goes to the last enemy hero who hurt him within 8 s, otherwise to nobody (follows R23) | Default |
+| R57 | 09 | Ember's bolt is 0.2 m wide. It leaves when the target is within 6 m, also behind a wall, and the wall takes it | Default |
+| R58 | 09, 32 | Camps walk through heroes and minions and stop only at walls, so nobody can block one from going home | Default |
+| R59 | 09 | Abilities get their own share of damage against camps: Jinwoo's Q 36% (measured on the first route, any value from 33 to 39 gives the written times), Braum's Q 140%. T-061 settles camps, shares and pace together | Default |
+| R60 | 07 | A hero is in the overtime ring when his middle is within 5 m of the centre, edge included, judged after movement and deaths of the tick. The count belongs to the team. A hero still immune after a return counts too | Default |
+| R61 | 07, 32 | Both teams always see who holds the ring and how far they are, even when they do not see the heroes in it. Otherwise nobody can contest in time | Default |
+| R62 | 04, 06 | An attack order on someone the team does not see is answered like one on nobody. Structures are always seen | Default |
+| R63 | 04 | Who loses sight of his target walks to where it was last seen. If it is seen again before he is there, he attacks again, unless there was another order. What happens to it out of sight changes nothing he does | Default |
+| R64 | 11, adds to R34 | Losing sight does not stop a windup. The blow lands within reach plus 250 mm, seen or not, and the attack is spent. The attacker is not told what became of someone he does not see | Default |
+| R65 | 08 to 15 | `docs/VISION.md` outranks the BUILD numbers of the spec: pace learned from League and Dota (T-061), trees that give and take (T-062), every ability tested against every other (T-063) | Michael, 22 December |
+| R66 | 14, 38 | Brace is a stance of 30 ticks: half speed, facing locked, no basic and no other ability until it ends, a stun ends it. It also weakens frontal hits that cannot be blocked. The walking share of a cast is a cap, a slow does not come on top | Default |
+| R67 | 14, 38 | Shoulder keeps its full 9 + 5 ticks even when it hits early, ends where the bodies touch, and hits someone already touching him in front. A guard stops damage and stun, the body still stops him. Two who charge each other both hit | Default |
+| R68 | 12, 17, 36 | Lost Ark's Striker and Breaker are the compass for Jinwoo's look and motion, learned from and never copied. Game systems come before art: art gets one builder and never blocks a game ticket (`docs/VISION.md` point 4) | Michael, 22 December |

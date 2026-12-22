@@ -52,10 +52,10 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-046 | Jinwoo walks while he punches | serial | cloud | T-042 | merged |
 | T-055 | A click never eats a skill, and punches from brush show you | serial | cloud | T-046 | merged |
 | T-047 | The best art we can borrow | parallel | cloud | none | merged |
-| T-048 | The animation workshop, proven on Jinwoo's Q | parallel | cloud | none | review |
+| T-048 | The animation workshop, proven on Jinwoo's Q | parallel | cloud | none | merged |
 | T-057 | Good characters for free | parallel | cloud | none | merged |
 | T-058 | A character factory that matches the map | parallel | cloud | none | in flight |
-| T-049 | The game window keeps up | serial | pc | T-029, T-046 | in flight |
+| T-049 | The game window keeps up | serial | pc | T-029, T-046 | review |
 
 ## Phase 3
 
@@ -69,14 +69,20 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-042 | Shots that follow their target | serial | cloud | T-041 | merged |
 | T-045 | The map is ready for falling gates and minions | serial | cloud | T-041, T-042 | merged |
 | T-050 | Minions, towers and camps exist in a match | serial | cloud | T-045, T-046, T-055 | merged |
-| T-051 | The lanes come alive | parallel | cloud | T-050 | review |
-| T-052 | The jungle comes alive | parallel | cloud | T-050 | in flight |
-| T-053 | Gold, ranks, death and return | parallel | cloud | T-050 | in flight |
-| T-054 | A match that ends | parallel | cloud | T-050 | in flight |
-| T-056 | No attack orders on what you cannot see | parallel | cloud | T-050 | in flight |
+| T-051 | The lanes come alive | parallel | cloud | T-050 | in flight |
+| T-052 | The jungle comes alive | parallel | cloud | T-050 | merged |
+| T-053 | Gold, ranks, death and return | parallel | cloud | T-050 | merged |
+| T-054 | A match that ends | parallel | cloud | T-050 | merged |
+| T-056 | No attack orders on what you cannot see | parallel | cloud | T-050 | review |
+| T-059 | A whole match over the network | serial | cloud | T-051, T-052, T-053, T-054, T-056, T-030 | in flight |
+| T-061 | Pace learned from the best | parallel | cloud | none | in flight |
 
 ## Phase 4
 
 | Ticket | Title | Lane | Machine | Blocked by | State |
 |---|---|---|---|---|---|
 | T-043 | Skill choices as plain rules | parallel | cloud | none | merged |
+| T-060 | Braum sweeps, braces and charges | parallel | cloud | T-050, T-055 | review |
+| T-062 | Trees that give and take | parallel | cloud | T-061 | todo |
+| T-063 | Every ability against every ability | parallel | cloud | T-060 | in flight |
+| T-064 | Kite the archer | parallel | cloud | T-056, T-060 | in flight |

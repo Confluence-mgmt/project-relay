@@ -228,9 +228,12 @@ namespace Relay.Sim
                 side = -side;
                 if (isOnDetour || !TryTurn(tick, road, me, self, ahead, side, ref way))
                 {
-                    // Several who wedge each other beside a gate would wait for ever if each came back the same way (T-067).
+                    // Several who wedge each other beside a gate would wait for ever if each came back the same way (T-067). On the new
+                    // side it is on no detour, so it tries both turns before it changes again. If the two always changed together, half
+                    // of the ways would never be tried.
                     path.WaitEndTick = now + WaitTicks;
                     path.Side = path.Side < 0 ? 1 : -1;
+                    side = 0;
                 }
             }
             path.Detour = side;

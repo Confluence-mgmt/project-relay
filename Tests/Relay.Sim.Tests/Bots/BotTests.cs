@@ -163,7 +163,7 @@ namespace Relay.Sim.Tests.Bots
                 Is(Upper(View(0, 0, own, prey, Gate(300, Team.Red, 13_001, 0, kind))), Attack, 200);
                 Is(Upper(View(0, 0, own, Minion(101, Team.Blue, 13_000, 9000), prey, Gate(300, Team.Red, 13_000, 0, kind))), Attack, 200);
                 Is(Upper(View(0, 0, own, Minion(101, Team.Blue, 13_000, 9001), prey, Gate(300, Team.Red, 13_000, 0, kind))), Walk, place: own.Place);
-                Is(Upper(View(0, 0, own, prey, Gate(300, Team.Blue, 4000, 1000, kind))), Attack, 200);
+                Is(Upper(View(0, 0, prey, Gate(300, Team.Blue, 4000, 1000, kind))), Attack, 200); // its own one is no danger
             }
             Is(Upper(View(0, 0, Hero(2, 9000, 0), own, prey, Gate(300, Team.Red, 13_000, 0))), Walk, place: own.Place); // a friend is no shield
             var second = Gate(301, Team.Red, 4000, 9000);
@@ -363,6 +363,20 @@ namespace Relay.Sim.Tests.Bots
             // 13 in a bot: 7 of them are its wish. 3 more in the order of the first one. And the length of the list.
             Assert.Equal(13 + 3 + 13 + 1, changed.Length);
             Assert.Equal(changed.Length + 1, changed.Append(Checksum(targets)).Distinct().Count());
+
+            // The order of the fields by hand, with the length of the list and whether there is an order.
+            var byHand = new StateHasher();
+            byHand.AddLength(2);
+            foreach (int number in new[] { 0, 1, 0, 0, 0, 0, 0, 0, 0 }) byHand.Add(number); // seat, role, the seven of the wish
+            byHand.Add(true);
+            foreach (int number in new[] { 1, 3, 4 }) byHand.Add(number);
+            byHand.Add(false);
+            foreach (int number in new[] { 0, 0 }) byHand.Add(number); // step, end of the help
+            foreach (int number in new[] { 3, 4, 0, 0, 0, 0, 0, 0, 0 }) byHand.Add(number);
+            byHand.Add(false);
+            byHand.Add(false);
+            foreach (int number in new[] { 0, 0 }) byHand.Add(number);
+            Assert.Equal(byHand.Checksum, Checksum(targets));
 
             // Nobody can tell a bot about something hidden, dead or impossible.
             Assert.DoesNotContain(typeof(BotUnit).GetProperties().Concat(typeof(BotView).GetProperties()), p => p.PropertyType == typeof(bool));

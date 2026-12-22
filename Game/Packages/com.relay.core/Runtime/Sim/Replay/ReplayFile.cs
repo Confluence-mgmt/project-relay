@@ -1,0 +1,254 @@
+using System;
+using System.Collections.Generic;
+
+namespace Relay.Sim
+{
+    /// <summary>
+    /// The bytes of a <see cref="MatchReplay"/>. Any change here needs a new <see cref="FormatVersion"/>, also a new number
+    /// in <see cref="HeroDef"/> or <see cref="Command"/>. Old versions are refused, not converted: they need their old build anyway.
+    /// <code>
+    /// "RLYR"  format version (1 byte)
+    /// rules version: length (1 byte), ASCII
+    /// seed (8 bytes)
+    /// six heroes: MaxHp SpeedMmPerSec RadiusMm Damage RangeMm PeriodTicks WindupTicks ProjectileSpeedMmPerSec
+    /// final tick, then a checksum (8 bytes) for each checkpoint. Their number follows from the final tick.
+    /// number of commands, then for each:
+    ///   ticks since the read tick of the previous command, seat (1 byte), ticks from accepted to read,
+    ///   sequence minus the seat's previous one, client tick minus read tick, verb, target, aim x, aim y
+    /// checksum of everything before it (8 bytes): StateHasher over the bytes, eight at a time, the last filled up with zeros
+    /// </code>
+    /// Fixed-size numbers are lowest byte first. All others are 7 bits per byte, lowest first, the top bit meaning "more follows".
+    /// Numbers that can be negative are doubled first, and negative ones become odd (zigzag).
+    /// </summary>
+    internal static class ReplayFile
+    {
+        private const byte FormatVersion = 1;
+        private const int ChecksumBytes = 8;
+        private const int SmallestCommandBytes = 9;
+        private static readonly byte[] Magic = { (byte)'R', (byte)'L', (byte)'Y', (byte)'R' };
+
+        public static byte[] Write(MatchReplay replay)
+        {
+            var writer = new Writer();
+            foreach (byte b in Magic) writer.Byte(b);
+            writer.Byte(FormatVersion);
+            writer.Byte((byte)replay.RulesVersion.Length);
+            foreach (char c in replay.RulesVersion) writer.Byte((byte)c);
+            writer.Fixed(replay.Seed);
+            foreach (var def in replay.HeroDefs)
+            {
+                writer.Signed(def.MaxHp);
+                writer.Signed(def.SpeedMmPerSec);
+                writer.Signed(def.RadiusMm);
+                writer.Signed(def.Basic.Damage);
+                writer.Signed(def.Basic.RangeMm);
+                writer.Signed(def.Basic.PeriodTicks);
+                writer.Signed(def.Basic.WindupTicks);
+                writer.Signed(def.Basic.ProjectileSpeedMmPerSec);
+            }
+            writer.Unsigned((ulong)replay.FinalTick);
+            foreach (ulong checksum in replay.Checksums) writer.Fixed(checksum);
+
+            writer.Unsigned((ulong)replay.Commands.Count);
+            int readTick = 0;
+            var sequences = new int[WorldState.SeatCount];
+            foreach (var item in replay.Commands)
+            {
+                var command = item.Stamped.Command;
+                writer.Unsigned((ulong)(item.ReadTick - readTick));
+                writer.Byte((byte)command.Seat);
+                writer.Unsigned((ulong)((long)item.ReadTick - item.Stamped.AcceptedTick));
+                writer.Signed((long)command.Sequence - sequences[command.Seat]);
+                writer.Signed((long)command.ClientTick - item.ReadTick);
+                writer.Signed((int)command.Verb);
+                writer.Signed(command.TargetId);
+                writer.Signed(command.AimXMm);
+                writer.Signed(command.AimYMm);
+                readTick = item.ReadTick;
+                sequences[command.Seat] = command.Sequence;
+            }
+            return writer.Finish();
+        }
+
+        public static ReplayReadStatus TryRead(byte[] file, out MatchReplay? replay, out string problem)
+        {
+            if (file == null) throw new ArgumentNullException(nameof(file));
+            replay = null;
+            if (file.Length > MatchReplay.MaxFileBytes)
+            {
+                problem = "The file is too large for a replay.";
+                return ReplayReadStatus.Unreadable;
+            }
+            for (int i = 0; i < Magic.Length; i++)
+            {
+                if (i < file.Length && file[i] == Magic[i]) continue;
+                problem = "This is not a replay file.";
+                return ReplayReadStatus.Unreadable;
+            }
+            if (file.Length > Magic.Length && file[Magic.Length] != FormatVersion)
+            {
+                problem = $"The replay has file version {file[Magic.Length]}. This build reads version {FormatVersion}.";
+                return ReplayReadStatus.UnknownVersion;
+            }
+            int end = file.Length - ChecksumBytes;
+            if (end <= Magic.Length || new Reader(file, end, file.Length).Fixed() != ChecksumOf(file, end))
+            {
+                problem = "The replay file is cut off or damaged.";
+                return ReplayReadStatus.Unreadable;
+            }
+
+            // The checksum stops accidents, not people, so every number is still untrusted.
+            try
+            {
+                replay = Read(new Reader(file, Magic.Length + 1, end));
+                problem = "";
+                return ReplayReadStatus.Ok;
+            }
+            catch (Exception e) when (e is FormatException || e is ArgumentException || e is OverflowException)
+            {
+                problem = "The replay file has contents that no match can have.";
+                return ReplayReadStatus.Unreadable;
+            }
+        }
+
+        private static MatchReplay Read(Reader reader)
+        {
+            var rules = new char[reader.Byte()];
+            for (int i = 0; i < rules.Length; i++) rules[i] = (char)reader.Byte();
+            ulong seed = reader.Fixed();
+            var defs = new HeroDef[WorldState.SeatCount];
+            for (int i = 0; i < defs.Length; i++)
+            {
+                int maxHp = reader.Int(), speed = reader.Int(), radius = reader.Int();
+                int damage = reader.Int(), range = reader.Int(), period = reader.Int(), windup = reader.Int(), projectileSpeed = reader.Int();
+                defs[i] = new HeroDef(maxHp, speed, radius, new BasicAttackDef(damage, range, period, windup, projectileSpeed));
+            }
+
+            // Space is only made for what the rest of the file can really hold.
+            int finalTick = reader.UpTo(MatchReplay.MaxTicks);
+            int checkpoints = MatchReplay.CheckpointCount(finalTick);
+            if (checkpoints > reader.Left / ChecksumBytes) throw new FormatException();
+            var checksums = new ulong[checkpoints];
+            for (int i = 0; i < checksums.Length; i++) checksums[i] = reader.Fixed();
+
+            int count = reader.UpTo(MatchReplay.MaxCommands);
+            if (count > reader.Left / SmallestCommandBytes) throw new FormatException();
+            var commands = new List<ReplayCommand>(count);
+            int readTick = 0;
+            var sequences = new int[WorldState.SeatCount];
+            for (int i = 0; i < count; i++)
+            {
+                readTick += reader.UpTo(MatchReplay.MaxTicks);
+                int seat = reader.Byte();
+                if (seat >= sequences.Length) throw new FormatException();
+                int acceptedTick = checked((int)(readTick - (long)reader.Unsigned()));
+                sequences[seat] = checked((int)(sequences[seat] + reader.Signed()));
+                int clientTick = checked((int)(readTick + reader.Signed()));
+                var verb = (Verb)reader.Int();
+                int target = reader.Int(), aimX = reader.Int(), aimY = reader.Int();
+                commands.Add(new ReplayCommand(readTick, new StampedCommand(acceptedTick,
+                    new Command(seat, sequences[seat], clientTick, verb, target, aimX, aimY))));
+            }
+            if (reader.Left != 0) throw new FormatException();
+            return new MatchReplay(new string(rules), seed, defs, finalTick, commands, checksums);
+        }
+
+        private static ulong ChecksumOf(byte[] bytes, int count)
+        {
+            var hasher = new StateHasher();
+            for (int start = 0; start < count; start += 8)
+            {
+                ulong eight = 0;
+                for (int i = 0; i < 8 && start + i < count; i++) eight |= (ulong)bytes[start + i] << (8 * i);
+                hasher.Add(eight);
+            }
+            return hasher.Checksum;
+        }
+
+        private sealed class Writer
+        {
+            private byte[] _bytes = new byte[4096];
+            private int _count;
+
+            public void Byte(byte value)
+            {
+                if (_count == _bytes.Length) Array.Resize(ref _bytes, _count * 2);
+                _bytes[_count++] = value;
+            }
+
+            public void Fixed(ulong value)
+            {
+                for (int i = 0; i < 8; i++) Byte((byte)((value >> (8 * i)) & 0xff));
+            }
+
+            public void Unsigned(ulong value)
+            {
+                for (; value >= 128; value >>= 7) Byte((byte)((value & 127) | 128));
+                Byte((byte)value);
+            }
+
+            public void Signed(long value) => Unsigned(unchecked((ulong)((value << 1) ^ (value >> 63))));
+
+            public byte[] Finish()
+            {
+                Fixed(ChecksumOf(_bytes, _count));
+                Array.Resize(ref _bytes, _count);
+                return _bytes;
+            }
+        }
+
+        /// <summary>Throws FormatException at the end of the bytes, and OverflowException for a number that does not fit.</summary>
+        private sealed class Reader
+        {
+            private readonly byte[] _bytes;
+            private readonly int _end;
+            private int _next;
+
+            public Reader(byte[] bytes, int start, int end)
+            {
+                _bytes = bytes;
+                _next = start;
+                _end = end;
+            }
+
+            public int Left => _end - _next;
+
+            public byte Byte() => _next < _end ? _bytes[_next++] : throw new FormatException();
+
+            public ulong Fixed()
+            {
+                ulong value = 0;
+                for (int i = 0; i < 8; i++) value |= (ulong)Byte() << (8 * i);
+                return value;
+            }
+
+            /// <summary>At most 63 bits, more than any field needs.</summary>
+            public ulong Unsigned()
+            {
+                ulong value = 0;
+                for (int shift = 0; shift < 63; shift += 7)
+                {
+                    byte next = Byte();
+                    value |= (ulong)(next & 127) << shift;
+                    if (next < 128) return value;
+                }
+                throw new FormatException();
+            }
+
+            public long Signed()
+            {
+                ulong value = Unsigned();
+                long half = (long)(value >> 1);
+                return (value & 1) == 0 ? half : -half - 1;
+            }
+
+            public int Int() => checked((int)Signed());
+
+            public int UpTo(int most)
+            {
+                ulong value = Unsigned();
+                return value <= (ulong)most ? (int)value : throw new FormatException();
+            }
+        }
+    }
+}

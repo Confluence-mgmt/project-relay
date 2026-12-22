@@ -8,6 +8,62 @@ namespace Relay.Sim
     {
         public void FlyShots(WorldState world, TickData tick)
         {
+            FlyStraight(world, tick);
+            foreach (var shot in world.FollowingShots) Follow(world, tick, shot);
+        }
+
+        private static void Follow(WorldState world, TickData tick, FollowingShot shot)
+        {
+            HeroState? target = world.FindHero(shot.TargetId);
+            if (target == null || !target.IsAlive || !IsSeen(world, tick, shot, target))
+            {
+                GiveUp(world, tick, shot);
+                return;
+            }
+
+            Vec2 from = shot.Position, start = tick.SweptFrom(target);
+            Vec2 next = shot.NextPlace(target.Position);
+            bool hits = Touches(tick, target, start, from, FollowingShot.Whole(next), out ImpactTime time, out bool isStopped);
+            // It would fly past the place where the target ends up, but does not: it waits there.
+            if (!hits && shot.Reaches(target.Position))
+                hits = Touches(tick, target, start, from, target.Position, out time, out isStopped);
+
+            if (hits)
+            {
+                tick.Hits.Add(new PendingHit(shot.CastId, shot.OwnerId, target.EntityId, shot.Damage, shot.AttackerBp, from - start, time));
+                world.RemoveFollowingShot(shot.Id);
+            }
+            else if (isStopped || world.Tick + 1 >= shot.StartTick + FollowingShot.LifeTicks) GiveUp(world, tick, shot);
+            else shot.FlyTo(next);
+        }
+
+        /// <summary>True when a shot on this way touches the target, who moves too, before terrain stops it or at that very moment.</summary>
+        private static bool Touches(TickData tick, HeroState target, Vec2 start, Vec2 from, Vec2 to, out ImpactTime time, out bool isStopped)
+        {
+            isStopped = tick.Terrain.StopsShot(from, to, out ImpactTime wall);
+            return Sweep.TryHit(from, to - (target.Position - start), start, target.Def.RadiusMm, out time) && !(isStopped && time > wall);
+        }
+
+        /// <summary>By a living hero of the owner's team, or by the owner from where he fell, so that his death does not end the shot.</summary>
+        private static bool IsSeen(WorldState world, TickData tick, FollowingShot shot, HeroState target)
+        {
+            bool isRevealed = Vision.IsRevealed(target.BrushRevealEndTick, world.Tick);
+            foreach (var hero in world.Heroes)
+            {
+                if (hero.Team == target.Team || (!hero.IsAlive && hero.EntityId != shot.OwnerId)) continue;
+                if (tick.Sight.CanSee(new Viewer(hero.Position, Vision.HeroRadiusMm), target.Position, isRevealed)) return true;
+            }
+            return false;
+        }
+
+        private static void GiveUp(WorldState world, TickData tick, FollowingShot shot)
+        {
+            tick.AddEvent(world, SimEventKind.Miss, shot.CastId, shot.OwnerId, shot.TargetId);
+            world.RemoveFollowingShot(shot.Id);
+        }
+
+        private static void FlyStraight(WorldState world, TickData tick)
+        {
             // Removing a shot makes a new array, so this loop still sees every shot once.
             foreach (var shot in world.Projectiles)
             {
@@ -41,7 +97,7 @@ namespace Relay.Sim
                 if (!hero.IsAlive || hero.Team != shot.TargetTeam || System.Array.IndexOf(shot.HitIds, hero.EntityId) >= 0) continue;
 
                 // As seen from the hero, who then stands still, the shot also makes the hero's own move backwards.
-                Vec2 start = tick.StartPositions[hero.Seat];
+                Vec2 start = tick.SweptFrom(hero);
                 Vec2 heroMove = hero.Position - start;
                 if (!Sweep.TryHit(from, to - heroMove, start, shot.Shot.WidthMm / 2 + hero.Def.RadiusMm, out ImpactTime time)) continue;
                 if (time > wall || (found != null && time >= first)) continue; // without a wall the first part is false

@@ -30,6 +30,7 @@ namespace Relay.Sim
     //   Shields, Statuses    ResolveHits, loop. New shields go in through HeroEffects.GiveShield, which keeps the
     //                        order, the limit of 30% of MaxHp and the ShieldGained event
     //   Projectiles          ReleaseCasts (FireShot), FlyShots (RememberHit, RemoveProjectile)
+    //   FollowingShots       ReleaseAttacks (FireFollowingShot), FlyShots (moves and removes them)
     //   Windup               as before, and StartCasts when a guard cancels it
     //   Position             as before, and MoveDashes, ResolveHits (a push)
     //   Facing               as before, and StartCasts (toward the aim)
@@ -139,7 +140,7 @@ namespace Relay.Sim
         void ReleaseCasts(WorldState world, TickData tick);
     }
 
-    /// <summary>The first part of stage 3. Built in T-025.</summary>
+    /// <summary>The first part of stage 3. Built in T-025. Shots that follow came with T-042.</summary>
     public interface IProjectileStage
     {
         /// <summary>
@@ -149,7 +150,14 @@ namespace Relay.Sim
         /// It ends at terrain (<see cref="ITerrain.StopsShot"/>, a hit at that very moment still counts), at its range, or at its
         /// first hit when it does not pierce. Heroes touched at the same time: the lowest entity id is first.
         /// Whether a hit is blocked, or its target dies of an earlier hit on this tick, makes no difference to the shot.
-        /// <para>May change: Projectiles (HitIds, removing), <see cref="TickData.Hits"/>.</para>
+        /// <para>Then every shot that follows, one tick toward where its target is now, against the target's own move. It has no
+        /// width, so it touches at the target's radius. It gives up, with a Miss event, when its target is dead or not seen after
+        /// this tick's movement, when terrain stops it first, and at the end of its last tick (<see cref="FollowingShot.LifeTicks"/>).
+        /// The living heroes of its owner's team see for it, and its owner also when dead.
+        /// A guard judges it by where it was when the tick began, which is the way it has been coming.</para>
+        /// <para>A hero who teleported on this tick was in its new place all along (<see cref="TickData.SweptFrom"/>).</para>
+        /// <para>May change: Projectiles (HitIds, removing), FollowingShots (Place, removing), <see cref="TickData.Hits"/>,
+        /// <see cref="TickData.Events"/> (Miss).</para>
         /// </summary>
         void FlyShots(WorldState world, TickData tick);
     }
@@ -173,9 +181,9 @@ namespace Relay.Sim
 
         /// <summary>
         /// Runs after movement. A windup of a living hero that started WindupTicks ago is released: Windup becomes null and
-        /// AttackReadyTick becomes start plus period. Within range plus grace it adds a hit, otherwise a Miss event.
-        /// The hit carries AttackerBp and ToSource.
-        /// <para>May change: Windup, AttackReadyTick, <see cref="TickData.Hits"/>, <see cref="TickData.Events"/> (Miss).</para>
+        /// AttackReadyTick becomes start plus period. A ranged basic then sends its shot, wherever the target is by now.
+        /// A blow adds a hit within range plus grace, otherwise a Miss event. The hit carries AttackerBp and ToSource.
+        /// <para>May change: Windup, AttackReadyTick, FollowingShots (new ones), <see cref="TickData.Hits"/>, <see cref="TickData.Events"/> (Miss).</para>
         /// </summary>
         void ReleaseAttacks(WorldState world, TickData tick);
 

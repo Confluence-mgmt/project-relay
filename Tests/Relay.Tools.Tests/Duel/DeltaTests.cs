@@ -3,6 +3,7 @@ using Relay.DevNet;
 using Relay.Protocol;
 using Relay.Server;
 using Relay.Sim;
+using Xunit.Abstractions;
 
 namespace Relay.Tools.Tests
 {
@@ -14,11 +15,14 @@ namespace Relay.Tools.Tests
     {
         private const ulong MatchId = 7;
 
+        private readonly ITestOutputHelper _output;
         private readonly MatchHost _host = new(new MatchSettings { MatchId = MatchId, StartPlayers = 3 });
         private readonly List<(SievedChannel Channel, MatchClient Client)> _players = new();
         private readonly Dictionary<int, SnapshotMessage> _truth = new(); // by tick, as the teammate has it
         private long _now;
         private int _compared;
+
+        public DeltaTests(ITestOutputHelper output) => _output = output;
 
         private (SievedChannel Channel, MatchClient Client) Join(int seat, LinkConditions? link = null)
         {
@@ -169,6 +173,62 @@ namespace Relay.Tools.Tests
             }
         }
 
+        /// <summary>Every message comes twice, and the second one late: after newer ones, and after what it builds on was replaced.</summary>
+        [Fact]
+        public void Doubled_and_late_messages_change_nothing()
+        {
+            var (channel, client) = Start();
+            var held = new Queue<ChannelMessage>();
+            channel.AlsoReceive = m =>
+            {
+                held.Enqueue(new ChannelMessage(m.Lane, m.Payload.ToArray()));
+                return held.Count > 50 ? held.Dequeue() : null;
+            };
+            for (int i = 0; i < 3; i++) KeepMoving(client, _players[2].Client);
+            int newest = client.State.Newest!.Tick;
+            Assert.InRange(_host.World.Tick - newest, 0, 3);
+            Assert.Equal(client.State.Recent.Select(s => s.Tick).Distinct().Order(), client.State.Recent.Select(s => s.Tick));
+            // None of the copies made it ask for a full one.
+            Assert.DoesNotContain(SnapshotAckMessage.NeedsFull, channel.Acks);
+            Assert.Contains(channel.Snapshots, s => !s.IsFull && s.Tick < channel.Snapshots.Max(n => n.Tick) - 60);
+            Assert.True(_compared > 1_000, $"{_compared}");
+        }
+
+        /// <summary>Six bots who fight each other, on the real map. What the server sends to one player, without the headers of the network.</summary>
+        [Fact]
+        public void A_player_costs_a_few_kilobytes_a_second()
+        {
+            const int seconds = 60;
+            (double Average, double Worst) PerSecond(bool acknowledges)
+            {
+                var host = new MatchHost(new MatchSettings { MatchId = MatchId, Seed = 3, StartPlayers = 6, PracticeKit = true, TickLimit = seconds * Simulation.TicksPerSecond });
+                var channels = new List<SievedChannel>();
+                var bots = new List<DuelPlayer>();
+                for (int seat = 0; seat < 6; seat++)
+                {
+                    var (near, far) = MemoryChannel.CreatePair(LinkConditions.Perfect, (ulong)seat + 1);
+                    host.Add(far);
+                    channels.Add(new SievedChannel(near) { Outgoing = m => acknowledges || m is not SnapshotAckMessage });
+                    bots.Add(new DuelPlayer(new MatchClient(channels[seat], MatchId, seat), 3));
+                }
+                for (long now = 0; now < 200_000 && host.State != HostState.Done; now += 5)
+                {
+                    foreach (var bot in bots) bot.Update(now);
+                    host.Advance(now);
+                }
+                Assert.Equal(HostState.Done, host.State);
+                double played = (double)host.Result!.Tick / Simulation.TicksPerSecond;
+                Assert.True(played > 20, $"{played}");
+                return (channels.Average(c => c.BytesIn) / played, channels.Max(c => c.BytesIn) / played);
+            }
+
+            var deltas = PerSecond(true);
+            var full = PerSecond(false);
+            string about = FormattableString.Invariant($"bytes a second: {deltas.Average:0} on average and {deltas.Worst:0} at most, all in full {full.Average:0} and {full.Worst:0}");
+            _output.WriteLine(about);
+            Assert.True(deltas.Worst < 6_000 && deltas.Average < full.Average, about);
+        }
+
         /// <summary>A connection that remembers what comes and goes, and loses what the test wants.</summary>
         private sealed class SievedChannel : IChannel
         {
@@ -183,6 +243,11 @@ namespace Relay.Tools.Tests
             /// <summary>Those that came through.</summary>
             public List<SnapshotMessage> Snapshots { get; } = new();
             public List<int> Acks { get; } = new();
+            public long BytesIn { get; private set; }
+
+            /// <summary>Gets each message that came through, and may give one that comes right after it.</summary>
+            public Func<ChannelMessage, ChannelMessage?>? AlsoReceive { get; set; }
+            private ChannelMessage? _also;
 
             public ChannelState State => _inner.State;
             public ChannelCloseReason CloseReason => _inner.CloseReason;
@@ -207,11 +272,19 @@ namespace Relay.Tools.Tests
 
             public bool TryReceive(out ChannelMessage message)
             {
+                if (_also is ChannelMessage also)
+                {
+                    _also = null;
+                    message = also;
+                    return true;
+                }
                 while (_inner.TryReceive(out message))
                 {
+                    BytesIn += message.Payload.Length;
                     Assert.Equal(MessageRefusal.None, MessageCodec.Decode(message.Payload.Span, MessageSender.Server, out var read));
                     if (!Incoming(read!)) continue;
                     if (read is SnapshotMessage snapshot) Snapshots.Add(snapshot);
+                    _also = AlsoReceive?.Invoke(message);
                     return true;
                 }
                 return false;

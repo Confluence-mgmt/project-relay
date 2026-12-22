@@ -184,7 +184,9 @@ namespace Relay.Tools
                 _nextIdea = _now + IdeaTicks;
                 if (HasIdea(foe, way, distance)) return;
             }
-            if (_attacking != foe.EntityId || _now - _orderedAt >= RepeatTicks)
+            // The server ends a chase when the target is out of sight, also when he is back before the next snapshot.
+            bool isOver = _now - _orderedAt > _lag + 4 && view.Own!.Order != OrderKind.Attack;
+            if (_attacking != foe.EntityId || isOver || _now - _orderedAt >= RepeatTicks)
             {
                 if (!_client.Attack(foe.EntityId)) return;
                 _attacking = foe.EntityId;

@@ -213,8 +213,7 @@ namespace Relay.Server
             if (State == HostState.Waiting || State == HostState.Playing) Look();
             if (State == HostState.Playing)
             {
-                foreach (var hero in World.Heroes)
-                    if (!hero.Windup.HasValue) LoseSight(hero, arrived);
+                foreach (var hero in World.Heroes) LoseSight(hero, arrived);
             }
             foreach (var connection in _connections.ToArray())
             {
@@ -329,8 +328,6 @@ namespace Relay.Server
                 if (sequence <= _lastSequence[from.Seat]) continue;
                 var hero = World.Heroes[from.Seat];
                 if (hero.IsAlive) _played[from.Seat] = true;
-                // A guard ends the windup, and then the hero would go after its target on the same tick.
-                if (intent.Verb == Verb.CastW && LoseSight(hero, arrived)) sequence = from.FirstSequence + intent.Sequence;
                 _lastSequence[from.Seat] = sequence;
                 // Someone he does not see gets the same answer as nobody. Otherwise his own hero would lead him there.
                 int target = IsHiddenFrom(hero.Team, intent.TargetId) ? EntityIds.None : intent.TargetId;
@@ -345,19 +342,18 @@ namespace Relay.Server
         /// <summary>
         /// SPEC section 04: attack pursuit stops at the last known position when the target is not seen any more. The rules know
         /// nothing of sight, and a hero that went on would show its player where the target is. So the host gives it a new order,
-        /// ahead of all that arrive for this tick, and the replay has it like any other. True when it did.
+        /// and the replay has it like any other. It must come before all that arrive for this tick: then the player can still
+        /// change his mind, and the rate limit, which lets two through on every tick, cannot swallow it.
+        /// <para>A basic that is winding up ends too. If it went on, the death of the hidden target would cut it short, and the
+        /// player would see that he died.</para>
         /// </summary>
-        private bool LoseSight(HeroState hero, List<StampedCommand> arrived)
+        private void LoseSight(HeroState hero, List<StampedCommand> arrived)
         {
-            if (hero.Order != OrderKind.Attack || !IsHiddenFrom(hero.Team, hero.OrderTargetId)) return false;
-            // Unless one that arrived for this tick already does it.
-            foreach (var other in arrived)
-                if (other.Command.Seat == hero.Seat && ChangesOrder(other.Command)) return false;
+            if (hero.Order != OrderKind.Attack || !IsHiddenFrom(hero.Team, hero.OrderTargetId)) return;
             Vec2 to = _views[(int)hero.Team].LastSeen(hero.OrderTargetId) ?? hero.Position;
             Give(Verb.Move, to);
             // A new order throws away a cast that is kept for later, but this one is not the player's. So he gives it again.
             if (hero.BufferedCast is BufferedCast kept) Give(Verb.CastQ + (int)kept.Slot, kept.Aim);
-            return true;
 
             void Give(Verb verb, Vec2 aim)
             {
@@ -367,16 +363,6 @@ namespace Relay.Server
                 arrived.Add(new StampedCommand(World.Tick, new Command(hero.Seat, sequence, 0, verb, EntityIds.None, aim.X, aim.Y)));
             }
         }
-
-        // As the rules decide it. When they refuse a command, the hero keeps the order it had.
-        private bool ChangesOrder(Command command) => command.Verb switch
-        {
-            Verb.Move => Crossroads.Contains(new Vec2(command.AimXMm, command.AimYMm)),
-            Verb.AttackTarget => World.FindHero(command.TargetId) is HeroState target && target.Team != World.Heroes[command.Seat].Team,
-            Verb.Stop => true,
-            Verb.Hold => true,
-            _ => false,
-        };
 
         private void Look()
         {
@@ -394,6 +380,8 @@ namespace Relay.Server
             {
                 _log(Invariant($"Tick {_recorder.Fault?.Tick ?? World.Tick} failed: {Describe(e)}"));
                 if (_recorder.Fault is RecorderFault fault) LogCommands(fault);
+                // The heroes have half moved, and the last snapshot shows them there.
+                Look();
                 Finish(MatchOutcome.Void, FinishReason.ServerFault);
                 return;
             }

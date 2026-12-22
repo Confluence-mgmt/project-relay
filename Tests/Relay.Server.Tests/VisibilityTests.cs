@@ -324,6 +324,128 @@ namespace Relay.Server.Tests
             Assert.Equal(Play(new Vec2(60_000, 5_000)), Play(new Vec2(0, -26_000)));
         }
 
+        /// <summary>
+        /// Whether a hidden enemy still lives is nobody's business either. A swing at him ends as soon as he is out of sight,
+        /// because one that went on would be cut short by his death, and the player would see that.
+        /// </summary>
+        [Fact]
+        public void A_swing_does_not_tell_that_a_hidden_enemy_died()
+        {
+            string[] Play(int hp)
+            {
+                var world = World(JinwooKit.Practice);
+                var rig = new HostRig(Settings(3), new Simulation(world, MatchMaps.Crossroads.Map));
+                world.Heroes[0].Position = new Vec2(-40_000, 0);
+                world.Heroes[3].Position = new Vec2(-38_500, 0);
+                var blue = rig.Seat(0);
+                rig.Seat(3);
+                rig.Seat(4); // keeps red in the match
+                blue.Order(1, Verb.AttackTarget, target: 4);
+                for (int i = 0; i < 100 && world.Heroes[0].Windup == null; i++) rig.Run(5);
+                Assert.NotNull(world.Heroes[0].Windup);
+                world.Heroes[3].Position = new Vec2(60_000, 5_000);
+                world.Heroes[3].Hp = hp;
+                rig.Run(1000);
+                Assert.Equal(HostState.Playing, rig.Host.State);
+                Assert.Contains(blue.Received.OfType<CombatEventMessage>(), e => e is { Kind: SimEventKind.AttackCancelled, SourceId: 1, TargetId: EntityIds.None });
+                return blue.Packets.Select(Convert.ToHexString).ToArray();
+            }
+            Assert.Equal(Play(1_200), Play(0));
+        }
+
+        /// <summary>The rules take only so many orders a second from a seat. Someone who uses them all up must not lose the one that ends his chase.</summary>
+        [Fact]
+        public void A_flood_of_orders_does_not_prolong_a_chase()
+        {
+            var world = World(JinwooKit.Hero); // no Dragon Kick yet, so pressing it does nothing but count
+            var rig = new HostRig(Settings(2), new Simulation(world, MatchMaps.Crossroads.Map));
+            world.Heroes[0].Position = new Vec2(-40_000, 0);
+            world.Heroes[3].Position = new Vec2(-31_000, 0);
+            var blue = rig.Seat(0);
+            rig.Seat(3);
+            int sequence = 0;
+            blue.Order(++sequence, Verb.AttackTarget, target: 4);
+            void Flood(int turns)
+            {
+                for (int turn = 0; turn < turns; turn++)
+                {
+                    for (int i = 0; i < 8; i++) blue.Order(++sequence, Verb.CastR, x: 1);
+                    rig.Run(35);
+                }
+            }
+            Flood(20);
+            Assert.Contains(blue.Received.OfType<OrderRefusedMessage>(), r => r.Reason == OrderRefusal.TooMany);
+            Assert.Equal((OrderKind.Attack, 4), (world.Heroes[0].Order, world.Heroes[0].OrderTargetId));
+            Vec2 lastSeen = world.Heroes[3].Position;
+            world.Heroes[3].Position = new Vec2(-31_000, -13_000);
+            Flood(40);
+            rig.Run(2000);
+            Assert.False(blue.IsClosed);
+            Assert.Equal((OrderKind.None, lastSeen), (world.Heroes[0].Order, world.Heroes[0].Position));
+        }
+
+        /// <summary>When the rules crash, the heroes have half moved, and the players still get a last snapshot of that.</summary>
+        [Fact]
+        public void A_crash_shows_nobody_who_is_hidden()
+        {
+            var hidingPlace = new Vec2(-14_321, 19_123);
+            var world = World(JinwooKit.Practice);
+            var crash = new CrashAfterAStep(60, w => w.Heroes[3].Position = hidingPlace);
+            var rig = new HostRig(Settings(2), new Simulation(world, crash, new MovementStage(), new CombatStage(), MatchMaps.Crossroads.Map));
+            world.Heroes[0].Position = new Vec2(-21_000, 16_000);
+            world.Heroes[3].Position = new Vec2(-18_000, 17_000);
+            var blue = rig.Seat(0);
+            var red = rig.Seat(3);
+            rig.Run(3000);
+            Assert.Equal(FinishReason.ServerFault, blue.Finish!.Reason);
+            Assert.Contains(blue.Views, s => s.Find(4) != null);
+            Assert.Null(blue.Views[^1].Find(4));
+            Assert.All(blue.Packets, p => Assert.False(HasBytes(p, hidingPlace)));
+            Assert.Equal(hidingPlace, red.Views[^1].Find(4)!.Value.Position);
+        }
+
+        private sealed class CrashAfterAStep : ICommandIntake
+        {
+            private readonly CommandIntake _real = new();
+            private readonly int _tick;
+            private readonly Action<WorldState> _step;
+
+            public CrashAfterAStep(int tick, Action<WorldState> step) => (_tick, _step) = (tick, step);
+
+            public void Accept(WorldState world, IReadOnlyList<StampedCommand> arrived, TickData tick)
+            {
+                _real.Accept(world, arrived, tick);
+                if (world.Tick != _tick) return;
+                _step(world);
+                throw new InvalidOperationException("planted");
+            }
+        }
+
+        /// <summary>Whoever takes another seat gets the view of that seat, and nothing is left of the one before.</summary>
+        [Fact]
+        public void Another_seat_is_another_view()
+        {
+            var world = World(JinwooKit.Practice);
+            var rig = new HostRig(Settings(2), new Simulation(world, MatchMaps.Crossroads.Map));
+            rig.Seat(1);
+            var blue = rig.Seated(0, acknowledges: true);
+            rig.Run(3000);
+            Assert.Contains(blue.Snapshots, s => !s.IsFull);
+            Assert.All(blue.Views, s => Assert.Equal(new[] { 1, 2, 3 }, s.Heroes.Select(h => h.EntityId)));
+            int known = blue.Snapshots.Last(s => s.IsFull).Tick;
+            // A second seat on the same connection is refused.
+            blue.Send(RawClient.JoinFor(3), ChannelLane.Reliable);
+            rig.Run(200);
+            Assert.True(blue.IsClosed);
+
+            var red = rig.Seat(3);
+            red.Send(new SnapshotAckMessage(known)); // it was sent to the other seat, so it counts for nothing here
+            rig.Run(300);
+            Assert.All(red.Snapshots, s => Assert.True(s.IsFull));
+            Assert.All(red.Views, s => Assert.Equal(new[] { 4, 5, 6 }, s.Heroes.Select(h => h.EntityId)));
+            for (int seat = 0; seat < 3; seat++) Assert.All(red.Packets, p => Assert.False(HasBytes(p, world.Heroes[seat].Position)));
+        }
+
         [Fact]
         public void Own_state_only()
         {

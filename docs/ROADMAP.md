@@ -104,6 +104,8 @@ correct winner (T01 to T03, T13, T14).
 **Finish line:** six people play two matches in a row, with the boss and skill trees, and a clean rematch
 (T11, T12, T15 to T18, T20 to T22, T24).
 
+**Gates from `docs/VISION.md` (Michael):** no Smith in a real match and no balance pass before T-061. No skill tree is built before T-062. No hero is finished before his row in T-063 is clean.
+
 **Still ahead:** Braum: all his abilities; Kite: all his abilities; Braum's body and moves; Kite's body and moves; The Smith fights in a match; The Smith's body and moves; Skill trees in a match and on screen; Jinwoo's two paths; Accounts and sessions; A server in the region; Lobby, party and hero pick; Reconnect after a drop; Rematch; Settings and key binds; Two matches with six people.
 
 - Early starts: T-038, the Smith's rules, and T-043, the skill choices. New files only.
@@ -116,6 +118,8 @@ correct winner (T01 to T03, T13, T14).
 
 **Finish line:** six heroes and all 24 final builds work, rooms work by code, and a Playtest build is ready to submit
 (X04 to X13).
+
+**Gates from `docs/VISION.md` (Michael):** T-062 settles each hero's trees first. T-063 runs again for every hero and every tree.
 
 **Still ahead:** Sable: all her abilities; Vex: all his abilities; Mira: all her abilities; Sable's body and moves; Vex's body and moves; Mira's body and moves; All 24 final builds work; Rooms by code; First match lesson and training; Colour-blind, captions and other help; Speed on a weak PC; Music and final sound mix; Store page, notices and the Steam build.
 

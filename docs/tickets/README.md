@@ -63,7 +63,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-039 | Jungle camps as plain rules | parallel | cloud | none | merged |
 | T-040 | Lane minions and towers as plain rules | parallel | cloud | none | merged |
 | T-044 | What a test bot decides | parallel | cloud | none | merged |
-| T-042 | Shots that follow their target | serial | cloud | T-041 | review |
+| T-042 | Shots that follow their target | serial | cloud | T-041 | merged |
 | T-045 | The map is ready for falling gates and minions | serial | cloud | T-041, T-042 | in flight |
 
 ## Phase 4

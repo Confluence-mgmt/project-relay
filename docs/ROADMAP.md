@@ -89,7 +89,7 @@ correct winner (T01 to T03, T13, T14).
 - A hero that teleports in the middle of a tick (respawn, recall) must not be swept across the map by shots in the air (T-025 review).
 - Before minions walk or a gate can fall: T-045. Until then a fallen gate would crash a match on the real map.
 - Bots alone (T-044) never break a Smith seal, never attack a gate on purpose and never take the overtime ring. A bot match that must end with a winner needs one more ticket. The wiring ticket must always list standing gates and cores, must test that no unseen unit is listed, and must reset the training target's HP per drill (section 32).
-- Ranged basic attacks that follow their target are T-042, after T-041.
+- T-042 gives sight for a following shot to heroes only. Whoever adds minions and structures must add their sight, best as one shared rule.
 - Decide first: when two attacks kill on the same tick, the kill goes to the lower seat number today. Once kills pay gold, that would always favour the west team. It needs a fair rule (section 10 asks for the same check).
 
 ## Phase 4: First trio

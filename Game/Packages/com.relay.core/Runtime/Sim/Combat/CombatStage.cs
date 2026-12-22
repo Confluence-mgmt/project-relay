@@ -1,7 +1,10 @@
+using System;
+
 namespace Relay.Sim
 {
     /// <summary>
-    /// Basic attacks that land on contact. When each part runs and what it may change is in Stages.cs.
+    /// Basic attacks that land on contact, and what every hit does. When each part runs and what it may change is in Stages.cs.
+    /// The rules for shields, statuses and pushes are in <see cref="HeroEffects"/>.
     /// <see cref="BasicAttackDef.ProjectileSpeedMmPerSec"/> is not used yet: projectiles come in Phase 2.
     /// </summary>
     public sealed class CombatStage : ICombatStage
@@ -14,6 +17,11 @@ namespace Relay.Sim
             foreach (var hero in world.Heroes)
             {
                 if (!hero.IsAlive) continue;
+                if (hero.Cast.HasValue || hero.Has(StatusKind.Stun))
+                {
+                    CancelWindup(world, tick, hero);
+                    continue;
+                }
 
                 var target = TargetOf(world, hero);
                 if (hero.Order == OrderKind.Attack && target == null)
@@ -23,11 +31,7 @@ namespace Relay.Sim
                     hero.MoveGoal = null;
                 }
 
-                if (hero.Windup is AttackWindup windup && windup.TargetId != target?.EntityId)
-                {
-                    hero.Windup = null;
-                    tick.AddEvent(world, SimEventKind.AttackCancelled, windup.CastId, hero.EntityId, windup.TargetId);
-                }
+                if (hero.Windup?.TargetId != target?.EntityId) CancelWindup(world, tick, hero);
 
                 if (target != null) Pursue(world, tick, hero, target);
             }
@@ -48,7 +52,8 @@ namespace Relay.Sim
 
                 var target = world.FindHero(windup.TargetId);
                 if (target != null && Ranges.InRange(hero.Position, target.Position, basic.RangeMm + ReleaseGraceMm))
-                    tick.Hits.Add(new PendingHit(windup.CastId, hero.EntityId, windup.TargetId, basic.Damage));
+                    tick.Hits.Add(new PendingHit(windup.CastId, hero.EntityId, windup.TargetId, basic.Damage,
+                        hero.AttackerBp, toSource: hero.Position - target.Position));
                 else
                     tick.AddEvent(world, SimEventKind.Miss, windup.CastId, hero.EntityId, windup.TargetId);
             }
@@ -56,22 +61,79 @@ namespace Relay.Sim
 
         public void ResolveHits(WorldState world, TickData tick)
         {
-            // One cast hits a target once, so no two hits compare as equal and the order is always the same.
-            tick.Hits.Sort((a, b) => a.CastId != b.CastId ? a.CastId.CompareTo(b.CastId) : a.TargetId.CompareTo(b.TargetId));
+            // One cast hits a target once per tick, so no two hits compare as equal and the order is always the same.
+            tick.Hits.Sort((a, b) =>
+            {
+                int order = a.Time.CompareTo(b.Time);
+                if (order == 0) order = a.CastId.CompareTo(b.CastId);
+                return order != 0 ? order : a.TargetId.CompareTo(b.TargetId);
+            });
 
             for (int i = 0; i < tick.Hits.Count; i++)
             {
-                var hit = tick.Hits[i];
-                var target = world.FindHero(hit.TargetId);
-                if (target == null || !target.IsAlive) continue;
+                var target = world.FindHero(tick.Hits[i].TargetId);
+                if (target != null && target.IsAlive) Resolve(world, tick, tick.Hits[i], target);
+            }
+        }
 
-                // Nothing changes damage in Phase 1, so both multipliers are 100%.
-                int damage = DamageFormula.Compute(hit.BaseDamage, DamageFormula.FullBp, DamageFormula.FullBp);
-                int removed = damage < target.Hp ? damage : target.Hp;
+        private static void Resolve(WorldState world, TickData tick, in PendingHit hit, HeroState target)
+        {
+            // Nothing lowers the damage a hero takes yet, so the second multiplier is 100%.
+            int damage = DamageFormula.Compute(hit.BaseDamage, hit.AttackerBp, DamageFormula.FullBp);
+            if (TryBlock(world, target, hit.ToSource, damage))
+            {
+                tick.AddEvent(world, SimEventKind.Blocked, hit.CastId, hit.SourceId, hit.TargetId, damage);
+                return;
+            }
+
+            int shielded = HeroEffects.TakeFromShields(target, damage);
+            if (shielded > 0) tick.AddEvent(world, SimEventKind.ShieldDamaged, hit.CastId, hit.SourceId, hit.TargetId, shielded);
+
+            int removed = Math.Min(damage - shielded, target.Hp);
+            if (removed > 0)
+            {
                 target.Hp -= removed;
                 tick.AddEvent(world, SimEventKind.Damage, hit.CastId, hit.SourceId, hit.TargetId, removed,
                     target.IsAlive ? SimEventFlags.None : SimEventFlags.Lethal);
+
+                if (target.IsAlive && (long)target.Hp * DamageFormula.FullBp < (long)target.Def.MaxHp * hit.ExecuteBelowBp)
+                {
+                    int left = target.Hp;
+                    target.Hp = 0;
+                    tick.AddEvent(world, SimEventKind.Executed, hit.CastId, hit.SourceId, hit.TargetId, left, SimEventFlags.Lethal);
+                }
             }
+            if (!target.IsAlive) return;
+
+            if (hit.Status is HitStatus status)
+            {
+                HeroEffects.AddStatus(target, new Status(status.Kind, hit.SourceId, status.AmountBp, world.Tick + status.Ticks));
+                tick.AddEvent(world, SimEventKind.StatusApplied, hit.CastId, hit.SourceId, hit.TargetId, (int)status.Kind);
+            }
+            if (hit.Push is HitPush push) HeroEffects.Push(target, push, tick.Terrain);
+        }
+
+        /// <summary>
+        /// Uses up an open guard if the hit comes from its front, and turns the damage into a bonus. The new bonus always
+        /// takes the place of the old one, so a block too small for a step leaves none.
+        /// </summary>
+        private static bool TryBlock(WorldState world, HeroState target, Vec2 toSource, int damage)
+        {
+            if (!(target.Guard is GuardWindow open) || !(target.Def.W?.Guard is GuardDef guard)) return false;
+            if (!Angles.WithinHalfAngle(open.Facing, toSource, guard.HalfAngleDegrees)) return false;
+
+            target.Guard = null;
+            long bonusBp = Math.Min(guard.MaxBonusBp, (long)(damage / guard.DamagePerStep) * guard.BonusBpPerStep);
+            target.DamageBuff = bonusBp > 0 ? new DamageBuff((int)bonusBp, world.Tick + guard.BuffTicks) : (DamageBuff?)null;
+            return true;
+        }
+
+        /// <summary>No hit and no timer. Does nothing without a windup.</summary>
+        private static void CancelWindup(WorldState world, TickData tick, HeroState hero)
+        {
+            if (!(hero.Windup is AttackWindup windup)) return;
+            hero.Windup = null;
+            tick.AddEvent(world, SimEventKind.AttackCancelled, windup.CastId, hero.EntityId, windup.TargetId);
         }
 
         /// <summary>The living enemy this hero is ordered to attack, null when there is none.</summary>

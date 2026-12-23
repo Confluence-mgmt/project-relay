@@ -1,0 +1,28 @@
+bin/
+obj/
+artifacts/
+TestResults/
+*.user
+.vs/
+.idea/
+.DS_Store
+# Unity
+Game/Library/
+Game/Temp/
+Game/Logs/
+Game/UserSettings/
+Game/Builds/
+Game/obj/
+Game/*.csproj
+Game/*.sln
+Game/*.slnx
+# Licensed or restricted assets never enter this public repo (docs/RULINGS.md R7)
+RestrictedAssets/
+# Secrets
+.env
+*.pfx
+*.ulf
+
+# Written by the Unity editor in an unreadable form. Kept out of the public repo until we know what it holds.
+Game/ProjectSettings/PackageManager.policy
+__pycache__/

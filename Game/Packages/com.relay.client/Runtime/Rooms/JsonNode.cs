@@ -17,6 +17,7 @@ namespace Relay.Client.Rooms
     internal readonly struct JsonNode
     {
         private const int Deepest = 16;
+        private const long LatestMs = 10L * 365 * 24 * 3600 * 1000;
 
         private readonly XElement _node;
 
@@ -29,8 +30,8 @@ namespace Relay.Client.Rooms
                 using var reader = JsonReaderWriterFactory.CreateJsonReader(text, new XmlDictionaryReaderQuotas { MaxDepth = Deepest });
                 return new JsonNode(XElement.Load(reader));
             }
-            // Not even its message goes on: what was sent could be in it.
-            catch (Exception e) when (e is XmlException || e is ArgumentException || e is InvalidOperationException || e is FormatException) { throw new FormatException(); }
+            // Any kind: for some broken texts the reader itself fails, with IndexOutOfRangeException. Not even the message goes on, because what was sent could be in it.
+            catch (Exception) { throw new FormatException(); }
         }
 
         /// <summary>One flat object. What is null is left out.</summary>
@@ -61,6 +62,11 @@ namespace Relay.Client.Rooms
         public long Long(string name) => LongOrNull(name) ?? throw new FormatException();
 
         public long? LongOrNull(string name) => Get(name, "number") is XElement node ? LongOf(node) : (long?)null;
+
+        /// <summary>A moment on the clock of the service. That begins at 0 when it starts, so what lies years ahead is nonsense, and nobody has to calculate with it.</summary>
+        public long Moment(string name) => MomentOrNull(name) ?? throw new FormatException();
+
+        public long? MomentOrNull(string name) => LongOrNull(name) is long value ? value >= 0 && value <= LatestMs ? value : throw new FormatException() : (long?)null;
 
         public int Whole(string name, int least, int most) => Long(name) is long value && value >= least && value <= most ? (int)value : throw new FormatException();
 

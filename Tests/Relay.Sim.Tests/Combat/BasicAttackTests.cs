@@ -148,8 +148,8 @@ namespace Relay.Sim.Tests.Combat
         }
 
         [Theory]
-        [InlineData(4000, true)]
-        [InlineData(4001, false)]
+        [InlineData(2350, true)]
+        [InlineData(2351, false)]
         public void Whiff_uses_the_period(int distanceMm, bool lands)
         {
             var arena = new Arena();
@@ -179,7 +179,7 @@ namespace Relay.Sim.Tests.Combat
 
             arena.Enemy.Position = new Vec2(9000, 0);
             arena.StepUntil(106);
-            Assert.Null(arena.Hero.MoveGoal); // no walking while winding up
+            Assert.Equal(arena.Enemy.Position, arena.Hero.MoveGoal); // he steps after him
 
             arena.Enemy.Position = new Vec2(1000, 0);
             arena.Step();

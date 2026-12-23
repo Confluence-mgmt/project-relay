@@ -315,7 +315,7 @@ namespace Relay.Game
         public const float TrailWidth = 0.25f;
         public const float TrailHeavy = 1.35f;
         public const float LungeNear = 2f;
-        public const float LungeFar = 4f;
+        public const float LungeFar = 2.35f;
         public const float LungeFist = 0.5f;
         public static readonly float[] GhostsAt = { 0f, 2.4f, 4.8f };
         public const float GhostsLife = 7.5f;

@@ -105,10 +105,8 @@ namespace Relay.Game
 
             void Cast(AbilitySlot slot, MapPoint cursor)
             {
-                // From where the hero will be when the server reads it, and that is where the player sees it. Without prediction it is
-                // drawn in the past, so then from where the server has it.
-                bool isTaken = isRunning && Interpolation.TryFind(newest, client.HeroId, out var me)
-                    && client.Cast(slot, (cursor - MapPoint.From(client.Own?.Position ?? me.Position)).ToWay());
+                // From where the hero really is. Only the picture may be a little behind that.
+                bool isTaken = isRunning && Interpolation.TryFind(newest, client.HeroId, out _) && client.CastAt(slot, cursor.ToWay());
                 Mark(Verb.CastQ + (int)slot, EntityIds.None, isTaken, cursor, marks);
             }
         }

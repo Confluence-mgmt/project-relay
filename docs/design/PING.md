@@ -156,24 +156,57 @@ That a machine can guard every punch is a matter for cheat detection, whatever i
 
 ### Every pair of heroes (T-084)
 
-`relay-tools ping` with Jinwoo, Braum and Kite, all nine pairs, 1,000 duels for each pair and row, uneven bot, the other one always at 20 ms. The bot is a new one that can play
-any hero. Heroes are not equally strong, so this is how many more of 100 duels he wins than the same pair on equal lines (±1.3).
+`relay-tools ping` with Jinwoo, Braum and Kite, all nine pairs, 1,000 duels for each pair and row, uneven bot, the other one always at 20 ms, with the longer reach of the
+punches (T-082). The bot is a new one that can play any hero. Heroes are not equally strong, so this is how many more of 100 duels he wins than the same pair on equal lines (±1.2).
 
 | Longer line | Gain | Switch holds | Gain |
 |---|---|---|---|
-| 50 ms | -2.6 | what he sends, 0.3 s of 2 / 0.8 s of 4 | -4.1 / -8.4 |
-| 80 ms | -6.8 | what he receives, the same | -2.4 / -5.9 |
-| 120 ms | -8.9 | both, the same | -4.2 / -7.1 |
-| 200 ms | -12.1 | what he sends / both, at his own skill | -0.1 / +0.2 |
-| | | what he sends / both, at a skill of the other | -5.7 / -7.6 |
+| 50 ms | -2.4 | what he sends, 0.3 s of 2 / 0.8 s of 4 | -3.6 / -8.4 |
+| 80 ms | -4.9 | what he receives, the same | -2.2 / -4.5 |
+| 120 ms | -6.6 | both, the same | -4.6 / -8.1 |
+| 200 ms | -8.6 | what he sends / both, at his own skill | -0.3 / -0.3 |
+| | | what he sends / both, at a skill of the other | -1.5 / -2.1 |
 
-- **No single pair gains** more than chance explains. The most is +1.6 ±4.2 (Kite against Kite at 80 ms).
-- **Against Braum lag costs the most:** Jinwoo loses 16 points at 80 ms and 23 at 120 ms, Braum himself 15 and 17. Kite hardly notices it against Jinwoo.
-  Why was not looked into. If players at 80 ms complain about Braum, start here.
-- **Errors of 0.5 m and more a minute:** 30 ms 0.1 to 0.2, 80 ms 0.9 to 1.2, 140 ms 2.1 to 3.6, 200 ms 2.8 to 5.6. All three heroes are within the limits.
+The nine pairs, the one with the longer line first:
 
-**The check** plays a short version every time, about 45 s on GitHub: `PingTests`. It sees only large edges, about 8 points of HP and more. After a change to guards, casts, the
-client or the server, run the long one, about half an hour on GitHub's machine:
+| Pair | 50 ms | 80 ms | 120 ms | 200 ms |
+|---|---|---|---|---|
+| Jinwoo against Jinwoo | -0.6 | -3.7 | -5.3 | -9.5 |
+| Jinwoo against Braum | -11.3 | -15.3 | -18.8 | -20.8 |
+| Jinwoo against Kite | -0.7 | -1.6 | -5.5 | -4.8 |
+| Braum against Jinwoo | +0.8 | +0.1 | +0.4 | +0.1 |
+| Braum against Braum | -10.3 | -22.4 | -26.2 | -31.9 |
+| Braum against Kite | -1.5 | -0.8 | +0.1 | +1.9 |
+| Kite against Jinwoo | -0.7 | -1.3 | -1.9 | -0.6 |
+| Kite against Braum | +1.2 | -1.2 | -2.0 | -2.6 |
+| Kite against Kite | +1.8 | +2.5 | -0.4 | -9.5 |
+
+- **No single pair gains** more than chance explains (±1.2 to ±4.3 for a single pair). The command now fails for one pair too: more than 2 points and more than three standard errors.
+- **The highest were switches that hold when Jinwoo starts Q or R:** +5.3 ±3.8 for Braum and +4.8 ±4.3 for Jinwoo with both directions held. Played again with new seeds and 8,000
+  duels: +1.2 ±1.4 and +0.9 ±1.5. The highest of those six rows was then Braum with only what he sends held, +1.8 ±1.4. Under our 2 points, but the one to watch.
+- **Against Braum lag costs the most.** His bash shows itself for 300 ms. With a line of 20 or 30 ms the quickest reactions of the bot still block it, at 80 ms they do not: in 80 duels
+  of Braum against Braum there were 102 guards at 30 ms, nearly all against the bash, 3 at 80 ms and none at 140. That is no fault of the line, but a warning too short to look at
+  (see below).
+
+**Errors and guards on equal lines.** Errors and corrections are counted against the same hero, as in the limits below. Guards are counted against all three heroes,
+because Braum against Braum has nothing at 80 ms that can be blocked by looking.
+
+| Ping | Hero | Errors of 0.5 m and more, a minute | the same against all three | 95% of corrections | Guards that block |
+|---|---|---|---|---|---|
+| 30 ms | Jinwoo / Braum / Kite | 0.22 / 0.10 / 0.06 | 0.27 / 0.07 / 0.10 | 421 / 333 / 359 mm | 91 / 94 / 92% |
+| 80 ms | Jinwoo / Braum / Kite | 1.08 / 1.15 / 0.84 | 1.33 / 1.00 / 0.55 | 460 / 513 / 474 mm | 89 / 91 / 92% |
+| 140 ms | Jinwoo / Braum / Kite | 3.74 / 2.61 / 2.04 | 3.68 / 2.53 / 1.51 | 778 / 708 / 780 mm | 85 / 92 / 90% |
+| 200 ms | Jinwoo / Braum / Kite | 5.49 / 2.59 / 3.22 | 5.10 / 3.60 / 2.38 | 1,097 / 717 / 1,097 mm | 84 / 92 / 92% |
+
+- **All three heroes are within the limits, for errors and for guards,** and the check holds all three to both.
+- **An earlier version of this page had guards of 63, 11 and 38% for Braum** at 30, 80 and 140 ms, against himself. That was the bot, not the game. Traced guard by guard: the server opened
+  each guard on the tick the order arrived, but the bot believed his orders take 2 or 3 ticks when at 80 ms they take 4. He tried to block a bash that he could
+  no longer reach, and was 1 or 2 ticks late in 28 of 29 guards at 80 ms. Now he goes by the tick his own hero is drawn at, as a person does without thinking, and that is the true tick
+  in about 85 of 100 guards and one off in nearly all others. He also follows the distance until a shot leaves: before, he guarded against arrows and dragons up to 3 ticks late when both walked
+  toward each other. No rule and nothing in the client had to change.
+
+**The check** plays a short version every time, 25 to 45 s on GitHub: `PingTests`. It sees only large edges, about 8 points of HP and more. After a change to guards, casts, the
+client or the server, run the long one, 1,000 duels for each row and about 35 minutes on GitHub's machine:
 `dotnet run --project Tools/Relay.Tools -c Debug -p:Optimize=true -- ping --long`
 
 ### Lag switches
@@ -240,7 +273,7 @@ Calculated, not played: warning minus 250 ms for the person (our assumption, see
 
 ### Limits for each band
 
-Measured as in the table above, with the uneven bot. An error is every correction of 0.5 m or more, **whether it is then shown as a hop or as a glide**. So ticket B cannot
+Measured as in the table above, with the uneven bot. They hold for each hero: errors and corrections against himself, guards against all heroes together. An error is every correction of 0.5 m or more, **whether it is then shown as a hop or as a glide**. So ticket B cannot
 make these numbers better by giving hops another name. Limits leave room over what we measured, so that a red test means something.
 
 | Band | Promise | Errors of 0.5 m and more, a minute | Of these hops that are seen, after ticket B | 95% of corrections | Guards that block |

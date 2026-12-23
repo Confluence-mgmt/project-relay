@@ -8,8 +8,8 @@ file here can show.
 The core of the game does what Phase 1 promised. A fresh copy of the project builds and passes all its tests on a Windows and on a Linux machine. Two players in one match were
 shown the same HP every single time. A whole 15 minute match, played by the server on Windows, plays back on Linux to exactly the same state on every one of its 27,001 ticks.
 
-Three things are not proven: the game with its graphics was built on your PC, but not from a brand new copy. A brand new machine needs two programs that our setup does not
-install. And how many of your hours and how much of your Claude usage this took, nobody wrote down.
+Three things are open. The game with its graphics was built on your PC, but not from a brand new copy. A brand new machine needs two programs that our setup does not
+install, and on Windows also .NET itself. And how many of your hours and how much of your Claude usage this took, nobody wrote down.
 
 ## What was asked and what was seen
 
@@ -92,7 +92,14 @@ Tests that check the same on every change: `DuelTests.Everyone_agrees_on_hp` (14
 
 GitHub's machines have .NET already, so setup was also tried on empty ones.
 
-SETUPTABLE
+| Machine | `setup.sh` | `check.sh` |
+|---|---|---|
+| Debian 12 with Node 24 and libicu, without .NET | passed, 9 s, .NET downloaded | passed, 191 s, the same 1,440 tests |
+| Bare Ubuntu 24.04 with git, curl, python3 | **failed**: .NET stops without the program library `libicu` | failed for the same reason |
+| The same with `libicu74` | passed, 6 s | **failed**: 4 of the tests for the replay page need Node 20 or newer |
+| Windows without .NET on the path | **failed**: Microsoft's `dotnet-install.sh` does not know Windows | not run |
+
+On the Debian machine the check was not told that it runs at GitHub. One test insists on PowerShell 7 at GitHub, and elsewhere only says that nobody has read the `.ps1` files.
 
 Neither program is named in `README.md` or installed or checked by `scripts/setup.sh`. **This should become a ticket:** `setup.sh` looks for `libicu`, `python3` and Node 20 and says what is missing,
 and on Windows it uses Microsoft's `dotnet-install.ps1`, or says that .NET must be installed first.
@@ -137,7 +144,7 @@ So the monthly projection of section 27 cannot be made. For it, somebody has to 
 | The programs that made and compared them | The same branch, folder `proof/` and `.github/workflows/phase1.yml`, run from commit `aa5e1828` |
 | Logs | [Run 51259866651](https://github.com/Confluence-mgmt/project-relay/actions/runs/51259866651) |
 | HP lists, checksums of every tick, server logs | Its artifacts `phase1-windows` and `phase1-linux`, until 23 March 2027 |
-| Setup on empty machines | Branch `claude/run-T-016-setup`, runs SETUPRUNS |
+| Setup on empty machines | Branch `claude/run-T-016-setup`, runs 51263926809 (Windows), 51264689768 and 51264879466 (Ubuntu), 51266644032 (Debian) |
 
 | Replay | SHA-256 |
 |---|---|

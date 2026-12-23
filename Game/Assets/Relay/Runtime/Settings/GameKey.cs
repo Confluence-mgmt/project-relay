@@ -41,6 +41,7 @@ namespace Relay.Game
             switch (key)
             {
                 case GameKey.MouseLeft: return "The left button is for choosing, in every window";
+                case GameKey.Enter: case GameKey.NumpadEnter: return "Enter always confirms";
                 case GameKey.Escape: return "Escape always closes and cancels";
                 case GameKey.LeftMeta: case GameKey.RightMeta: case GameKey.ContextMenu: case GameKey.PrintScreen: return "Windows keeps that key for itself";
                 case GameKey.ScrollLock: case GameKey.Pause: case GameKey.NumLock: return "That key cannot be used";

@@ -41,6 +41,7 @@ namespace Relay.Game.Tests
                 [GameAction.Move] = GameKey.MouseRight, [GameAction.AttackMove] = GameKey.A, [GameAction.Stop] = GameKey.S, [GameAction.Hold] = GameKey.H, [GameAction.Q] = GameKey.Q,
                 [GameAction.W] = GameKey.W, [GameAction.E] = GameKey.E, [GameAction.R] = GameKey.R, [GameAction.Centre] = GameKey.Space, [GameAction.Follow] = GameKey.Y,
                 [GameAction.Recall] = GameKey.B, [GameAction.Interact] = GameKey.F, [GameAction.Table] = GameKey.Tab, [GameAction.Ping] = GameKey.G, [GameAction.Shop] = GameKey.P, [GameAction.BuyNext] = GameKey.V,
+                [GameAction.TakeBack] = GameKey.Z, [GameAction.Sell] = GameKey.X,
             };
             foreach (var pair in expected) Assert.AreEqual(pair.Value, keys.Of(pair.Key, 0), $"{pair.Key}");
         }
@@ -98,7 +99,7 @@ namespace Relay.Game.Tests
         {
             var keys = new KeySet();
             string before = Line(keys);
-            foreach (GameKey key in new[] { GameKey.None, GameKey.Escape, GameKey.MouseLeft, GameKey.LeftMeta, GameKey.PrintScreen })
+            foreach (GameKey key in new[] { GameKey.None, GameKey.Escape, GameKey.Enter, GameKey.NumpadEnter, GameKey.MouseLeft, GameKey.LeftMeta, GameKey.PrintScreen })
                 Assert.AreEqual(KeyResult.Refused, keys.Set(GameAction.Q, 0, key, out _, ClashAnswer.Swap), $"{key}");
             Assert.AreEqual(before, Line(keys));
         }
@@ -159,7 +160,7 @@ namespace Relay.Game.Tests
         {
             Application.isFocused = true;
             foreach (GameKey key in new[] { GameKey.W, GameKey.MouseBack, GameKey.Tab }) KeyReader.ButtonOf(key).isPressed = false;
-            foreach (GameKey key in new[] { GameKey.Y, GameKey.Quote }) KeyReader.ButtonOf(key).displayName = "";
+            foreach (GameKey key in new[] { GameKey.Y, GameKey.Quote, GameKey.Tab, GameKey.Slash }) KeyReader.ButtonOf(key).displayName = "";
         }
 
         /// <summary>All but the few that no action can have are keys of the Input System too, by the same name.</summary>
@@ -176,7 +177,7 @@ namespace Relay.Game.Tests
             var keys = new KeySet();
             var reader = new KeyReader();
             keys.Set(GameAction.W, 1, GameKey.MouseBack, out _);
-            keys.Set(GameAction.Q, 0, GameKey.X, out _);
+            keys.Set(GameAction.Q, 0, GameKey.C, out _);
             void Frame()
             {
                 Engine.Frame();
@@ -195,7 +196,7 @@ namespace Relay.Game.Tests
                 CollectionAssert.AreEqual(new[] { GameAction.W }, Actions.Where(reader.IsPressed));
             }
             Engine.Frame();
-            Keyboard.current[Key.X].wasPressedThisFrame = true;
+            Keyboard.current[Key.C].wasPressedThisFrame = true;
             KeyReader.ButtonOf(GameKey.Tab).isPressed = true;
             KeyReader.ButtonOf(GameKey.W).wasReleasedThisFrame = true;
             reader.Read(keys);
@@ -225,6 +226,8 @@ namespace Relay.Game.Tests
             KeyReader.ButtonOf(GameKey.Y).displayName = "z";
             KeyReader.ButtonOf(GameKey.Quote).displayName = "Ä";
             KeyReader.ButtonOf(GameKey.Tab).displayName = "Tabulator";
+            KeyReader.ButtonOf(GameKey.Slash).displayName = "Bindestrich";
+            Assert.AreEqual("/", KeyReader.NameOn(GameKey.Slash));
             Assert.AreEqual(("Z", "Ä", "Tab", "Q"), (KeyReader.NameOn(GameKey.Y), KeyReader.NameOn(GameKey.Quote), KeyReader.NameOn(GameKey.Tab), KeyReader.NameOn(GameKey.Q)));
         }
     }

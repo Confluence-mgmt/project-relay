@@ -135,7 +135,7 @@ namespace Relay.Game.Tests
         {
             Click(SettingsPlaces.Key(GameAction.W, 0));
             Press(GameKey.F);
-            CollectionAssert.IsSubsetOf(new[] { "F is already on Claim", "Claim would get W for it", "Do it", "Leave it" }, Words());
+            CollectionAssert.IsSubsetOf(new[] { "F is already on Claim", "Claim would get W for it", "Change it", "Leave it" }, Words());
             // Nothing behind the question can be pressed.
             Click(SettingsPlaces.Done);
             Click(SettingsPlaces.Page(3));
@@ -164,8 +164,8 @@ namespace Relay.Game.Tests
             Press(GameKey.LeftMeta);
             CollectionAssert.Contains(Words(), "Windows keeps that key for itself");
             Assert.IsNotNull(Window.Catching, "it still waits");
-            Press(GameKey.X);
-            Assert.AreEqual(GameKey.X, Settings.Keys.Of(GameAction.W, 0));
+            Press(GameKey.C);
+            Assert.AreEqual(GameKey.C, Settings.Keys.Of(GameAction.W, 0));
         }
 
         [Test]
@@ -180,6 +180,10 @@ namespace Relay.Game.Tests
             Click(SettingsPlaces.Page(0));
             Click(SettingsPlaces.Reset);
             Assert.AreEqual(KeyPreset.Dota, Settings.Keys.Preset, "something else in between takes it back");
+            Click(SettingsPlaces.Key(GameAction.Q, 1));
+            Press(GameKey.Escape);
+            Click(SettingsPlaces.Reset);
+            Assert.AreEqual(KeyPreset.Dota, Settings.Keys.Preset, "also on the same page");
             Click(SettingsPlaces.Reset);
             Assert.AreEqual(KeyPreset.League, Settings.Keys.Preset);
 
@@ -336,7 +340,7 @@ namespace Relay.Game.Tests
                         Begin(new GameSettings());
                         Settings.Set(SettingId.InterfaceSize, percent);
                         Settings.Keys.Set(GameAction.Move, 1, GameKey.MouseMiddle, out _);
-                        Settings.Keys.Set(GameAction.Recall, 1, GameKey.NumpadEnter, out _);
+                        Settings.Keys.Set(GameAction.Recall, 1, GameKey.NumpadMinus, out _);
                         Window.Open(page);
                         Press(GameKey.DownArrow);
                         Check(size, $"{size.x}x{size.y} at {percent}%, {page}");
@@ -458,6 +462,11 @@ namespace Relay.Game.Tests
         [Test]
         public void What_went_wrong_is_said_once()
         {
+            CollectionAssert.Contains(Words(), "Left click, Enter and Escape always choose, confirm and close");
+            Mouse.current.position.Value = On(SettingsPlaces.Key(GameAction.Recall, 0));
+            Engine.Frame();
+            CollectionAssert.Contains(Words(), ActionInfo.Of(GameAction.Recall).Help);
+
             disk.Files[SettingsFile.Name] = "key.q = B\nkey.b";
             Begin(new SettingsFile(disk).Load());
             StringAssert.StartsWith("Your settings were damaged", Window.Message);

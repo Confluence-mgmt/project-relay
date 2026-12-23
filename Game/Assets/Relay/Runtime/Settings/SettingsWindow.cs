@@ -257,7 +257,7 @@ namespace Relay.Game
 
         private SettingsSpot LastRow(bool isRight)
         {
-            if (Page == SettingPage.Keys) return new SettingsSpot(SettingsSpotKind.Key, (int)(isRight ? GameAction.BuyNext : GameAction.R));
+            if (Page == SettingPage.Keys) return new SettingsSpot(SettingsSpotKind.Key, (int)(isRight ? GameAction.Table : GameAction.Sell));
             var rows = SettingsPlaces.OnPage[(int)Page];
             return new SettingsSpot(SettingsSpotKind.Option, (int)rows[rows.Count - 1]);
         }

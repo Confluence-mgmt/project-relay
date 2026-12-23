@@ -7,11 +7,12 @@ namespace Relay.Game
     public enum GameAction
     {
         Move, AttackMove, Stop, Hold, Q, W, E, R,
+        Shop, BuyNext, TakeBack, Sell,
         Centre, Follow, LookUp, LookDown, LookLeft, LookRight,
-        Recall, Interact, Ping, Table, Shop, BuyNext,
+        Recall, Interact, Ping, Table,
     }
 
-    public enum ActionGroup { Fight, Camera, Match }
+    public enum ActionGroup { Fight, Shop, Camera, Match }
 
     /// <summary>One line of the one list of all actions.</summary>
     public sealed class ActionInfo
@@ -38,6 +39,10 @@ namespace Relay.Game
             new ActionInfo(GameAction.W, ActionGroup.Fight, "w", "Second ability", "The W of your hero, his defence"),
             new ActionInfo(GameAction.E, ActionGroup.Fight, "e", "Third ability", "The E of your hero"),
             new ActionInfo(GameAction.R, ActionGroup.Fight, "r", "Ultimate", "The R of your hero"),
+            new ActionInfo(GameAction.Shop, ActionGroup.Shop, "shop", "Shop", "Open and close it"),
+            new ActionInfo(GameAction.BuyNext, ActionGroup.Shop, "buy-next", "Buy next item", "What the shop recommends for your hero"),
+            new ActionInfo(GameAction.TakeBack, ActionGroup.Shop, "shop-undo", "Take back", "The last thing you bought or sold, while you are at home"),
+            new ActionInfo(GameAction.Sell, ActionGroup.Shop, "shop-sell", "Sell", "The item you point at in the open shop"),
             new ActionInfo(GameAction.Centre, ActionGroup.Camera, "camera-centre", "Look at my hero", "As long as you hold it"),
             new ActionInfo(GameAction.Follow, ActionGroup.Camera, "camera-follow", "Follow on / off", "The picture goes along with your hero, or stays"),
             new ActionInfo(GameAction.LookUp, ActionGroup.Camera, "camera-up", "Look up", "Moves the picture"),
@@ -48,8 +53,6 @@ namespace Relay.Game
             new ActionInfo(GameAction.Interact, ActionGroup.Match, "interact", "Claim", "Beside the kneeling Smith"),
             new ActionInfo(GameAction.Ping, ActionGroup.Match, "ping", "Ping", "Show your team something"),
             new ActionInfo(GameAction.Table, ActionGroup.Match, "table", "Table", "All six heroes, as long as you hold it"),
-            new ActionInfo(GameAction.Shop, ActionGroup.Match, "shop", "Shop", "Open and close it"),
-            new ActionInfo(GameAction.BuyNext, ActionGroup.Match, "buy-next", "Buy next item", "What the shop recommends for your hero"),
         };
 
         public static ActionInfo Of(GameAction action) => All[(int)action];
@@ -189,7 +192,8 @@ namespace Relay.Game
             (GameAction.Centre, GameKey.Space), (GameAction.Follow, GameKey.Y),
             (GameAction.LookUp, GameKey.UpArrow), (GameAction.LookDown, GameKey.DownArrow), (GameAction.LookLeft, GameKey.LeftArrow), (GameAction.LookRight, GameKey.RightArrow),
             (GameAction.Recall, GameKey.B), (GameAction.Interact, GameKey.F), (GameAction.Ping, GameKey.G),
-            (GameAction.Table, GameKey.Tab), (GameAction.Table, GameKey.O), (GameAction.Shop, GameKey.P), (GameAction.BuyNext, GameKey.V));
+            (GameAction.Table, GameKey.Tab), (GameAction.Table, GameKey.O), (GameAction.Shop, GameKey.P), (GameAction.BuyNext, GameKey.V),
+            (GameAction.TakeBack, GameKey.Z), (GameAction.Sell, GameKey.X), (GameAction.Sell, GameKey.Delete));
 
         // What differs. Everything else is as in League.
         private static readonly GameKey[] Dota = Make(League,

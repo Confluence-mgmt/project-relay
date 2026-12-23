@@ -221,8 +221,13 @@ namespace Relay.Sim
             return (ItemId[])_slots.Clone();
         }
 
-        /// <summary>No array in here is ever written again, each change makes a new one. So the copies may share them.</summary>
-        public HeroBag Clone() => (HeroBag)MemberwiseClone();
+        public HeroBag Clone()
+        {
+            var clone = (HeroBag)MemberwiseClone();
+            clone._slots = (ItemId[])_slots.Clone();
+            clone._undo = Array.ConvertAll(_undo, b => new Before((ItemId[])b.Slots.Clone(), b.SpentGold));
+            return clone;
+        }
 
         public void WriteTo(StateHasher hasher)
         {

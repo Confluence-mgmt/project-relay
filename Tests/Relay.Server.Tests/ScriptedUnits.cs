@@ -78,6 +78,7 @@ namespace Relay.Server.Tests
         void ILaneStage.AfterHits(WorldState world, TickData tick) { }
         void ICampStage.AfterHits(WorldState world, TickData tick) { }
         void IEconomyStage.ReturnHeroes(WorldState world, TickData tick) { }
+        void IEconomyStage.Trade(WorldState world, TickData tick) { }
         void IEconomyStage.RunFountains(WorldState world, TickData tick) { }
         void IEconomyStage.Settle(WorldState world, TickData tick) { }
     }

@@ -261,9 +261,9 @@ with relay-1.42 76% and 50%. Items are what shall end them, so nothing was tuned
 So the carry has the ultimate just before 2:00 and the other two at about 2:30, a minute later than the clock of 1:30 gave it.
 
 **What to know**
-- **The gates have no armor yet.** With 12 a minute and nothing to buy, 79 of 100 matches ran into the clock. With 3 half of them lasted 14:52. So `StatTable.GateArmorPerMinute` is 0, and the ticket
-  that brings items to life sets it to `GateArmorWithItems` (12) and measures the length again.
-- **Gold does nothing until there is a shop.** Ranks are gone, so a lead in gold is only a number. That is meant for the time in between only.
+- **The gates have no armor yet.** With 12 a minute and nothing to buy, 79 of 100 matches ran into the clock. With 3 half of them lasted 14:52. With items in the shop (T-123) it is still 97 of
+  100 with 12, and with 0 half of them end before the clock (ITEMS.md, "Buying in a match"). So `StatTable.GateArmorPerMinute` stays 0 until attack speed, crits, passives and specs count too.
+- **Gold buys items since T-123.** Before that a lead in gold was only a number.
 - **From level 3 on Jinwoo beats Kite 94 to 96 times in 100, one against one**, against 97 before. In teams she is ahead of him. Whoever balances again should look at this first.
 - **A lead of a level is no lead in the match:** ahead at 8:00 wins 45% (regular) and 53% (strong).
 - **The Smith's strike pays less for a block:** 15% of 880 is 132, one step of Jinwoo's bonus where 180 were two. From level 5 on (155) it is two again.

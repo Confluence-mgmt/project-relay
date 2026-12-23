@@ -38,6 +38,7 @@ namespace Relay.Game
         private MatchClient shown;
         private bool isWelcomed;
         private MatchView match;
+        private ShopScreen shop;
         private Task<OwnHeroRules> loading; // while the map is made
         private bool hasFailed;
         private HeroView bodies; // null while the map is made, and when it cannot be shown here
@@ -82,6 +83,7 @@ namespace Relay.Game
             painter = new DuelPainter(palette);
             MapView.Build(transform, shapes, palette);
             match = new MatchView(transform, shapes, palette);
+            Windows.Add(shop = new ShopScreen(new MatchShop(() => Session?.Client, () => rules?.Map).Read));
             Application.targetFrameRate = FramesPerSecond;
             if (options.Place != null) StartCoroutine(WindowPlace.Move(options.Place));
             // The map of a duel takes a moment. All ways of a whole match take seconds, so the window goes on meanwhile.
@@ -186,6 +188,7 @@ namespace Relay.Game
         {
             given.Clear();
             match.ReadMinimap(picture, ref pressed);
+            match.Claim(Session, pressed);
             DuelInput.Apply(Session.Client, pressed, poses, given, match.Units);
             foreach (var mark in given)
             {
@@ -215,7 +218,9 @@ namespace Relay.Game
             }
             while (state.TryTakeRefusal(out var refused))
             {
-                hud.Say(DuelText.Of(refused.Reason));
+                ShopRefusal why = OrderRefusedMessage.ShopReasonOf(refused.Reason);
+                if (why == ShopRefusal.None) hud.Say(DuelText.Of(refused.Reason));
+                else shop.Refused(why);
                 Session.Waiting.Refused(refused);
             }
 
@@ -236,6 +241,7 @@ namespace Relay.Game
                 DropBodies(e);
             }
             if (match.Recall.TryTakeEnd(out string end)) hud.Say(end);
+            if (match.TryTakeClaimEnd(out string why)) hud.Say(why);
             if (Interpolation.TryFind(poses, Session.Client.HeroId, out var own)) view.LookAt(own.Position.ToMap());
 
             if (newest != null && newest.Tick > 0 && !isWelcomed)

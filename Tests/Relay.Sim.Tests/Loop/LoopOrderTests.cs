@@ -40,6 +40,7 @@ namespace Relay.Sim.Tests.Loop
             void ICombatStage.ReleaseAttacks(WorldState w, TickData t) => Note("ReleaseAttacks", w, t);
             void ICastingStage.ReleaseCasts(WorldState w, TickData t) => Note("ReleaseCasts", w, t);
             void IProjectileStage.FlyShots(WorldState w, TickData t) => Note("FlyShots", w, t);
+            void IEconomyStage.Trade(WorldState w, TickData t) => Note("Trade", w, t);
             void IEconomyStage.RunFountains(WorldState w, TickData t) => Note("RunFountains", w, t);
             void ICombatStage.ResolveHits(WorldState w, TickData t) => Note("ResolveHits", w, t);
             void ILaneStage.AfterHits(WorldState w, TickData t) => Note("Lanes.AfterHits", w, t);
@@ -66,7 +67,7 @@ namespace Relay.Sim.Tests.Loop
             var tick = Step(simulation);
             Assert.Equal(new[]
             {
-                "Accept", "ReturnHeroes", "Recall.Arrive", "SpawnWaves",
+                "Accept", "ReturnHeroes", "Trade", "Recall.Arrive", "SpawnWaves",
                 "ApplyOrders", "StartCasts", "Recall.Start", "Smith.Halt", "UpdateAttacks", "MoveDashes", "Move", "Lanes.Act", "Camps.Act", "Smith.Strike", "ReleaseAttacks", "ReleaseCasts",
                 "FlyShots", "RunFountains", "ResolveHits",
                 "Recall.AfterHits", "Lanes.AfterHits", "Camps.AfterHits", "Smith.Claim", "Settle", "Judge",

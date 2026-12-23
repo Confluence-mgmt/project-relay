@@ -86,18 +86,20 @@ Not tried: `compose.yml` on a real host. Docker only read it and found it right.
 
 ## What an update does
 
-1. **The box is told to end.** Matches that are being played go on, for up to 20 minutes. A match has an end after about 15.
-2. Twenty seconds after the last one, so that everybody can fetch the result, the service ends and the new box starts.
-3. A second signal ends everything at once. Those matches are void.
+1. **The box is told to end,** and passes that on. From this moment the service opens no new rooms and begins no new matches, and says why (`ServiceIsEnding`, and `isEnding` in the room).
+2. Matches that are played or loading go on to their end, after about 15 minutes at most. If one is not over after 20, it is ended.
+3. Twenty seconds after the newest result, so that everybody can fetch it, the service ends and the new box starts. When nothing is played it ends at once.
+4. A second signal ends everything at once. Those matches are void.
 
 | Who | What he notices |
 |---|---|
 | In a match | Nothing |
-| In a room, or picking | The room is gone. He opens a new one |
-| Wants to play in those 20 minutes | **He still can press start, and his match is lost if it is not over in time.** The service has no word yet for "no new matches" |
+| Picking a hero | He is back in the open room and is told that the service is ending. When it has ended the room is gone |
+| In a room | He sees that it is ending. The room is gone afterwards, and he opens a new one |
+| Wants to play in those minutes | He is told to come back in a few minutes. No match is begun that would be lost |
 | Has the old game | If the rules or the messages changed, he is told `WrongVersion` and has to update first |
 
-**Best:** update when nobody plays. **Needed before strangers play:** the service has to learn "no new matches from now on", and say so in the room. That is a small ticket in `Server/Relay.Service`. With a second box
+**Best:** update when nobody plays, because for up to 20 minutes nobody can begin. With a second box
 beside the first one and a front door that sends new rooms to the new one, nobody would wait at all. For one group of friends that is too much.
 
 If the machine itself goes down, all matches are void and all rooms are gone. Results are only in memory until T-101.
@@ -110,5 +112,4 @@ If the machine itself goes down, all matches are void and all rooms are gone. Re
 | The city | The pings of the real testers |
 | Steam, for identities and for a network that leaves the machine | Michael accepts Valve's agreement, then its ticket. Everything here has to be measured again with it |
 | Certificates, a name on the internet, a database for results | When it leaves this machine ([SERVICE.md](SERVICE.md)) |
-| "No new matches" | A ticket for the service |
 | Load on the real machine | `relay-load` there, before the first evening |

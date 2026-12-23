@@ -1,0 +1,1 @@
+export PATH=/opt/dotnet:$PATH; rm -rf R; dotnet test Tests/Relay.Tools.Tests --nologo -p:Optimize=true --filter FullyQualifiedName~BotLevelTests 2>&1 | grep -E "error|Failed!|Passed!|^   \([0-9]" | head -5

@@ -89,6 +89,7 @@ namespace Relay.Client
         /// </summary>
         private double Wanted(double clock)
         {
+            // On every frame, so without Linq: that makes a new object each time.
             double quickest = double.NegativeInfinity;
             foreach (double sample in _snapshots) quickest = Math.Max(quickest, sample);
             if (_snapshots.Count == 0) quickest = 0;

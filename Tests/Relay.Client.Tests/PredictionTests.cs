@@ -236,7 +236,7 @@ namespace Relay.Client.Tests
                         (drawn, corrections) = (server.Own.Position, server.Corrections.Count);
                     });
                 }
-                Assert.InRange(most, 500, OwnHero.HopMm + 2);
+                Assert.InRange(most, 500, OwnHero.HopMm);
                 Assert.Equal((server.Corrections.Count(c => c.SizeMm >= 500), server.Corrections.Count(c => c.IsHop)), (server.Own.Snaps, server.Own.Hops));
                 Assert.All(server.Corrections, c => Assert.True(!c.IsHop || c.IsSnap || c.SizeMm < 500));
                 server.Run(200);
@@ -244,6 +244,65 @@ namespace Relay.Client.Tests
             }
             Assert.True(glides > 300 && hopsOfSmallOnes > 20, $"{glides} glides, {hopsOfSmallOnes} hops because of what was left");
             Assert.Equal(0, late); // nothing is left after the time of the longest
+        }
+
+        /// <summary>
+        /// After a hole in the line many snapshots come at once. The small mistakes among them, which took something off the large ones, are gone after
+        /// 100 ms, and the large ones are not. Alone they would be more than two metres.
+        /// </summary>
+        [Fact]
+        public void Small_mistakes_that_are_gone_first_do_not_push_him_out()
+        {
+            var (client, channel, world) = ByHand(10);
+            var me = world.Heroes[0];
+            void Push(int mm)
+            {
+                me.Position += new Vec2(mm * 3 / 5, mm * 4 / 5);
+                world.Tick += 2;
+                channel.FromServer(Told(world));
+            }
+            Push(1_260);
+            for (int i = 0; i < 6; i++)
+            {
+                Push(-495);
+                Push(500);
+            }
+            client.Update(400);
+            Assert.Equal((13, 0), (client.Own!.Corrections, client.Own.Hops));
+            Assert.Equal(13, Slides(client));
+            long most = 0, atTheLimit = 0;
+            for (int ms = 400; ms <= 600; ms += 5)
+            {
+                client.Update(ms);
+                long off = Apart(client.Own.Position, me.Position);
+                most = Math.Max(most, off);
+                if (off >= OwnHero.HopMm - 2) atTheLimit++;
+                if (ms == 500) Assert.Equal(7, Slides(client));
+            }
+            Assert.InRange(most, OwnHero.HopMm - 2, OwnHero.HopMm);
+            Assert.True(atTheLimit > 10, "it was longer than that and is cut");
+            Assert.Equal(me.Position, client.Own.Position);
+            Assert.Equal(0, Slides(client));
+        }
+
+        // How many mistakes are still on their way. Finished ones do not stay.
+        private static int Slides(MatchClient client) =>
+            ((System.Collections.ICollection)typeof(OwnHero).GetField("_slides", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(client.Own)!).Count;
+
+        /// <summary>When the guess went wrong, he is where the server says, and that is where skills are aimed from.</summary>
+        [Fact]
+        public void Aims_from_what_was_said_when_the_guess_went_wrong()
+        {
+            var (client, channel, world) = ByHand(10);
+            world.Heroes[0].Position = new Vec2(4_000, 500);
+            world.Tick = MatchReplay.MaxTicks + 2; // no match gets there, so nothing of it is played
+            channel.FromServer(Told(world));
+            client.Update(77);
+            Assert.Equal((1, false, new Vec2(4_000, 500)), (client.Own!.Faults, client.Own.IsPredicting, client.Own.Position));
+            Assert.True(client.CastAt(AbilitySlot.Q, new Vec2(4_300, 900)));
+            for (int ms = 80; ms < 200; ms += 10) client.Update(ms);
+            var sent = channel.Commands.Last().Message.Commands[^1];
+            Assert.Equal((Verb.CastQ, 300, 400), (sent.Verb, sent.AimXMm, sent.AimYMm));
         }
 
         /// <summary>A small mistake does not hold up the end of a big one that is on its way.</summary>
@@ -1249,6 +1308,48 @@ namespace Relay.Client.Tests
                 Assert.Equal(new[] { (int)AbilitySlot.E, (int)AbilitySlot.Q }, server.Events.Where(e => e.Kind == SimEventKind.CastStarted).Select(e => e.Amount));
                 Assert.True(hasPunched && !dashedAgain);
             }
+        }
+
+        /// <summary>A rampart that stands is walked around here as at the server, and one that rises in front of him stops him in both games.</summary>
+        [Theory]
+        [InlineData(30)]
+        [InlineData(140)]
+        public void A_rampart_is_walked_around_without_a_correction(int roundTripMs)
+        {
+            var server = Alone(roundTripMs);
+            var wall = new Rampart(Team.Red, 0, 0, new Vec2(4_000, 300), Direction.From(new Vec2(-1, 0)), 5_000, 500, server.World.Tick + 20, server.World.Tick + 95);
+            server.World.SetRamparts(new[] { wall });
+            server.Run(300);
+            server.Client.Move(new Vec2(12_000, 0));
+            int furthest = 0;
+            server.Run(3_000, () => furthest = Math.Min(furthest, server.Own.Position.Y));
+            Assert.InRange(furthest, -2_800, -2_600);
+            Assert.InRange(server.Own.Position.X, 11_900, 12_000);
+            Assert.Equal(0, server.Own.Snaps);
+            Assert.InRange(Largest(server), 0, 200); // the server told of the seam before it rose
+            Assert.Empty(server.World.Ramparts);
+        }
+
+        /// <summary>The own rampart: the press shows the seam at once, and it stands and falls here as there.</summary>
+        [Fact]
+        public void The_own_rampart_is_there_from_the_press_on()
+        {
+            var server = Ready(new SmallServer(140, BraumKit.Practice, setUp: w => w.Heroes[0].Position = Start));
+            server.Client.Cast(AbilitySlot.R, new Vec2(4_000, 0));
+            server.Run(OneTickMs);
+            var seam = Assert.Single(server.Small.Ramparts);
+            Assert.Empty(server.World.Ramparts);
+            Assert.Equal(new Vec2(4_000, 0), seam.Place);
+            server.Run(800);
+            server.Client.Move(new Vec2(9_000, 0));
+            server.Run(400);
+            Assert.NotEqual(0, server.Own.Position.Y); // around it
+            server.Run(2_500);
+            Assert.Empty(server.Small.Ramparts);
+            Assert.Equal(new Vec2(9_000, 0), server.Own.Position);
+            // The order itself may arrive a tick sooner or later than worked out, as on open ground. The wall adds nothing to that.
+            Assert.InRange(Largest(server), 0, 200);
+            Assert.InRange(server.Corrections.Count, 0, 1);
         }
 
         [Fact]

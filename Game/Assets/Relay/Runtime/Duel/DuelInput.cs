@@ -13,6 +13,15 @@ namespace Relay.Game
         /// <summary>B: go home. Only in a whole match.</summary>
         public bool Recall;
 
+        /// <summary>The left button. Only the windows of the interface use it.</summary>
+        public bool LeftClick;
+
+        /// <summary>Enter: another match, when this one is over.</summary>
+        public bool Again;
+
+        /// <summary>The first seat of the side the player picks on the title, with 1 for blue and 2 for red. Null while he has not.</summary>
+        public int? Seat;
+
         /// <summary>A click on the small map: a place to walk to, whoever stands there.</summary>
         public MapPoint? WalkTo;
 

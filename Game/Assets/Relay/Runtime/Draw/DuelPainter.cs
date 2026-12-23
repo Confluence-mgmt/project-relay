@@ -33,6 +33,7 @@ namespace Relay.Game
         private readonly StandIn[] standIns = new StandIn[Enum.GetValues(typeof(HeroKind)).Length + 1]; // by the number of the hero
 
         private readonly Dictionary<int, Trail> trails = new Dictionary<int, Trail>();
+        private readonly List<int> trailed = new List<int>(); // their keys, while some are taken out
 
         private sealed class Trail
         {
@@ -153,8 +154,8 @@ namespace Relay.Game
             double tick = now - cast.StartTick;
             GuardDef guard = ability.Guard.Value;
             Mesh shield = Arc(guards, guard.HalfAngleDegrees, 0.95f, 1.5f, "Guard");
-            // Bright for exactly as long as it blocks, pale while it still weakens blows (Braum), then almost gone.
-            Glow(shield, hero.Position, cast.Facing, 1f, 1f, Palette.Faint(Palette.Gold, tick < guard.WindowTicks ? 0.95f : guard.BracesOn((int)tick) ? 0.45f : 0.2f));
+            // Bright for exactly as long as it is up, then almost gone.
+            Glow(shield, hero.Position, cast.Facing, 1f, 1f, Palette.Faint(Palette.Gold, tick < guard.WindowTicks ? 0.95f : 0.2f));
         }
 
         private void DrawDash(CastShow cast, AbilityDef ability, in HeroPose hero, double shown, double now)
@@ -215,7 +216,9 @@ namespace Relay.Game
         private void Forget(CastBook casts)
         {
             if (trails.Count == 0) return;
-            foreach (int id in new List<int>(trails.Keys))
+            trailed.Clear();
+            foreach (int id in trails.Keys) trailed.Add(id);
+            foreach (int id in trailed)
             {
                 bool isAlive = false;
                 for (int i = 0; i < casts.Casts.Count; i++) isAlive |= casts.Casts[i].CastId == id;

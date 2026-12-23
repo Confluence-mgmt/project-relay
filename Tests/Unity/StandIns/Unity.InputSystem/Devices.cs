@@ -60,12 +60,32 @@ namespace UnityEngine.InputSystem
         public KeyControl numpadEnterKey { get; } = new KeyControl();
         public KeyControl digit1Key { get; } = new KeyControl();
         public KeyControl digit2Key { get; } = new KeyControl();
+        public KeyControl pKey { get; } = new KeyControl();
+        public KeyControl vKey { get; } = new KeyControl();
+        public KeyControl xKey { get; } = new KeyControl();
+        public KeyControl zKey { get; } = new KeyControl();
+        public KeyControl deleteKey { get; } = new KeyControl();
+        public KeyControl escapeKey { get; } = new KeyControl();
+        public KeyControl backspaceKey { get; } = new KeyControl();
+
+        /// <summary>Each letter that is typed, as the keyboard of this PC has it.</summary>
+        public event System.Action<char> onTextInput;
+
+        /// <summary>For tests.</summary>
+        public void Type(string letters)
+        {
+            foreach (char letter in letters) onTextInput?.Invoke(letter);
+        }
+
+        /// <summary>For tests: whether anybody still listens.</summary>
+        public bool IsHeard => onTextInput != null;
     }
 
     public sealed class Mouse
     {
         public static Mouse current { get; } = new Mouse();
         public Vector2Control position { get; } = new Vector2Control();
+        public ButtonControl leftButton { get; } = new ButtonControl();
         public ButtonControl rightButton { get; } = new ButtonControl();
     }
 }

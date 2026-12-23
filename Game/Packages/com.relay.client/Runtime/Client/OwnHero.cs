@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Relay.Protocol;
 using Relay.Sim;
 
@@ -44,6 +45,7 @@ namespace Relay.Client
         private const int WaysKept = 64; // more than it can ever be ahead
 
         private readonly OwnHeroRules _rules;
+        private readonly Action _goOn; // made once: it runs on every frame
         private WorldState _world = null!; // these three by Play
         private ShownUnits _units = null!;
         private Simulation _simulation = null!;
@@ -59,6 +61,7 @@ namespace Relay.Client
         private Vec2? _targetSeenAt;
         private bool _isOver, _isPaused;
         private Kept? _kept;
+        private OwnOrder? _pressedF; // the last time. It is no order here: whether it does anything, only the server says
         private Vec2 _before; // where it stood when the last tick began. It is drawn between that and where it stands now
         private readonly List<Slide> _slides = new List<Slide>(); // what is left of them together is how far the drawn place is from the right one
         private long _nowMs;
@@ -67,6 +70,11 @@ namespace Relay.Client
         internal OwnHero(OwnHeroRules rules)
         {
             _rules = rules;
+            _goOn = () =>
+            {
+                _clock.Run(ClockOf(_nowMs), _newest!.Tick + MaxAheadTicks);
+                CatchUp();
+            };
             Play(rules.Heroes);
         }
 
@@ -150,6 +158,9 @@ namespace Relay.Client
             _orders.Add(order);
         }
 
+        /// <summary>The server may take away a skill that waits because of it.</summary>
+        internal void PressF(OwnOrder order) => _pressedF = order;
+
         /// <summary>It was replaced before it was sent.</summary>
         internal void Withdraw(OwnOrder order) => _orders.Remove(order);
 
@@ -177,12 +188,9 @@ namespace Relay.Client
         internal void Advance(long nowMs)
         {
             _nowMs = nowMs;
+            DropFinishedSlides();
             if (_isOver || _isPaused || _newest == null || _newest.Tick == 0) return;
-            Safely(() =>
-            {
-                _clock.Run(ClockOf(nowMs), _newest.Tick + MaxAheadTicks);
-                CatchUp();
-            });
+            Safely(_goOn);
         }
 
         /// <summary>A guess is never worth the match. Whatever goes wrong in one ends here.</summary>
@@ -264,7 +272,6 @@ namespace Relay.Client
         /// </summary>
         private bool TryGlide(Vec2 error)
         {
-            _slides.RemoveAll(s => s.EndMs <= _nowMs);
             if ((Offset() + error).LengthSquared > (long)HopMm * HopMm)
             {
                 _slides.Clear();
@@ -278,7 +285,18 @@ namespace Relay.Client
         {
             Vec2 sum = default;
             foreach (var slide in _slides) sum += slide.LeftAt(_nowMs);
-            return sum;
+            // A small error that takes something off a large one is gone first, and then the rest alone can be longer than the limit.
+            long squared = sum.LengthSquared;
+            if (squared <= (long)HopMm * HopMm) return sum;
+            double part = HopMm / Math.Sqrt(squared);
+            return new Vec2((int)(sum.X * part), (int)(sum.Y * part));
+        }
+
+        // On every frame, so without anything new.
+        private void DropFinishedSlides()
+        {
+            for (int i = _slides.Count - 1; i >= 0; i--)
+                if (_slides[i].EndMs <= _nowMs) _slides.RemoveAt(i);
         }
 
         /// <summary>The place the rules give for this moment, between two ticks.</summary>
@@ -333,7 +351,7 @@ namespace Relay.Client
             }
             _orders.RemoveRange(0, answered);
             if (snapshot.Own!.OrderTargetId != EntityIds.None) _targetId = snapshot.Own.OrderTargetId;
-            if (_kept != null && !Waits(_kept, snapshot)) _kept = null;
+            if (_kept != null && (!Waits(_kept, snapshot) || IsTakenByF(_kept, snapshot))) _kept = null;
         }
 
         /// <summary>The server has read this skill, stop, hold or recall. One it refuses leaves alone what waited before.</summary>
@@ -348,6 +366,10 @@ namespace Relay.Client
             var kept = new Kept(order, readFrom, snapshot.Tick - 1);
             if (HasStarted(kept, slot, snapshot) || Waits(kept, snapshot)) _kept = kept;
         }
+
+        /// <summary>He claims the Smith, so F has taken away what waited before it, as a stop order does (SmithStage.Halt). The snapshot already says that he stands still.</summary>
+        private bool IsTakenByF(Kept kept, SnapshotMessage snapshot) =>
+            _pressedF != null && _pressedF.Sequence > kept.Order.Sequence && _pressedF.Sequence <= snapshot.LastSequence && snapshot.Smith?.Claims.Any(c => c.HeroId == _seat + 1) == true;
 
         private bool HasStarted(Kept kept, AbilitySlot slot, SnapshotMessage snapshot)
         {
@@ -367,7 +389,7 @@ namespace Relay.Client
             var own = snapshot.Own!;
             if (!(hero.Ability(slot) is AbilityDef ability) || kept.ReadTo < ability.UnlockTick || HasStarted(kept, slot, snapshot)) return false;
             var state = own.Abilities[(int)slot];
-            int held = own.Cast is CastSnapshot cast ? KeptCasts.HeldUntil(hero, cast.Slot, cast.StartTick, cast.DashStopped) : 0;
+            int held = own.Cast is CastSnapshot cast ? KeptCasts.HeldUntil(hero, cast.Slot, cast.StartTick) : 0;
             int stunned = 0, disabled = 0;
             foreach (var status in own.Statuses)
             {
@@ -376,7 +398,7 @@ namespace Relay.Client
             }
             // Refused at the press, or later. The message about that can be later than the snapshot.
             var why = kept.Through is int through
-                ? KeptCasts.WhyNoLonger(snapshot.Tick, through, held, stunned, disabled, state)
+                ? KeptCasts.WhyNoLonger(through, held, stunned, disabled)
                 : KeptCasts.WhyNot(kept.ReadTo, held, disabled, state);
             if (why.HasValue) return false;
             kept.Through ??= disabled;
@@ -389,6 +411,8 @@ namespace Relay.Client
         {
             _world.Tick = snapshot.Tick;
             _units.Load(snapshot.Match);
+            // Whose they are does not matter here, and nothing but the next snapshot says that one is gone too early.
+            _world.SetRamparts(snapshot.Ramparts.Select(r => new Rampart(r.Team, EntityIds.None, 0, r.Place, Direction.From(r.Aim), r.LengthMm, r.WidthMm, r.RiseTick, r.EndTick)).ToArray());
             foreach (var hero in _world.Heroes)
             {
                 Clear(hero);

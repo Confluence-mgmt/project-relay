@@ -104,6 +104,8 @@ namespace Relay.Server
         private readonly int[] _lastSequence = new int[WorldState.SeatCount];
         private readonly TeamView[] _views; // by team
         private readonly UnitAttacks _attacks = new UnitAttacks();
+        private readonly ScoreSheet _scores = new ScoreSheet();
+        private readonly ScoresMessage[] _scoresNow; // by team, made anew only when something in them changes
         private readonly BotSeats? _bots;
         private readonly string[] _names = new string[WorldState.SeatCount]; // of whoever holds the seat
         private readonly HeroKind[] _heroes;
@@ -134,6 +136,7 @@ namespace Relay.Server
             _recorder = new ReplayRecorder(_simulation, RulesVersion.Current, map: Map);
             _views = new[] { new TeamView(Team.Blue, Map?.Map.Sight, _attacks), new TeamView(Team.Red, Map?.Map.Sight, _attacks) };
             _hasUnits = World.Structures.Length > 0;
+            _scoresNow = new[] { _scores.For(Team.Blue), _scores.For(Team.Red) };
             // 0 for a kit that only a test has. Games leave a server that says that.
             _heroes = Array.ConvertAll(World.Heroes, h => HeroKinds.Of(h.Def) ?? 0);
             _isPractice = Array.Exists(World.Heroes, h => HeroKinds.Of(h.Def) is HeroKind kind && HeroKinds.DefOf(kind, false) != h.Def);
@@ -242,6 +245,7 @@ namespace Relay.Server
             }
             if (State == HostState.Playing) Step(arrived);
             if (State == HostState.Waiting || State == HostState.Playing) TellWhoIsWho();
+            if (State == HostState.Waiting || State == HostState.Playing) TellScores();
             if ((State == HostState.Waiting || State == HostState.Playing) && _beat % TicksPerSnapshot == 0) SendSnapshots(isLast: false);
             if (State != HostState.Ending) return;
             // Whoever keeps coming cannot keep the server from ending.
@@ -340,6 +344,22 @@ namespace Relay.Server
             }
         }
 
+        // Whoever has just come, and everybody of a team when something in its own table has changed. That the other one's has would betray a last hit of a
+        // foe whom nobody sees. A duel has no table.
+        private void TellScores()
+        {
+            if (!_hasUnits) return;
+            foreach (var to in _seats)
+            {
+                if (to == null) continue;
+                var now = _scoresNow[(int)World.Heroes[to.Seat].Team];
+                if (to.ToldScores == now) continue;
+                to.ToldScores = now;
+                if (!TryEncode(now, out int length)) return;
+                Send(to, ChannelLane.Reliable, length);
+            }
+        }
+
         private static RefuseReason? Take(Connection from, SnapshotAckMessage ack)
         {
             from.Baselines.Take(ack);
@@ -365,7 +385,8 @@ namespace Relay.Server
                 if (World.Heroes[from.Seat].IsAlive) _played[from.Seat] = true;
                 _lastSequence[from.Seat] = sequence;
                 // The numbers of minions are his team's own. Whether he may attack who it is, the rules decide.
-                int target = _views[(int)World.Heroes[from.Seat].Team].IdOf(intent.TargetId);
+                // A lane is nobody, though it has the number of a hero.
+                int target = intent.Verb == Verb.PingLane ? intent.TargetId : _views[(int)World.Heroes[from.Seat].Team].IdOf(intent.TargetId);
                 arrived.Add(new StampedCommand(World.Tick, new Command(from.Seat, sequence, intent.ClientTick, intent.Verb, target, intent.AimXMm, intent.AimYMm)));
             }
             return null;
@@ -404,6 +425,12 @@ namespace Relay.Server
             }
 
             _attacks.Take(World, tick.Events);
+            _scores.Add(World, tick);
+            for (int team = 0; team < _scoresNow.Length; team++)
+            {
+                var now = _scores.For((Team)team);
+                if (!now.IsSame(_scoresNow[team])) _scoresNow[team] = now;
+            }
             Look(tick.Deaths);
             foreach (var rejection in tick.Rejections) TellRefused(rejection.Seat, rejection.Sequence, OrderRefusedMessage.ReasonOf(rejection.Reason));
             foreach (var refusal in tick.CastRefusals) TellRefused(refusal.Seat, refusal.Sequence, OrderRefusedMessage.ReasonOf(refusal.Reason));
@@ -413,6 +440,17 @@ namespace Relay.Server
                 foreach (var view in _views)
                 {
                     if (!(view.Tell(simEvent) is CombatEventMessage told)) continue;
+                    if (!TryEncode(told, out int length)) return;
+                    foreach (var hero in World.Heroes)
+                        if (hero.Team == view.Team && _seats[hero.Seat] is Connection to) Send(to, ChannelLane.Reliable, length);
+                }
+            }
+
+            foreach (var said in tick.SmithEvents)
+            {
+                foreach (var view in _views)
+                {
+                    if (!(view.Tell(said, World.Tick - 1) is SmithEventMessage told)) continue;
                     if (!TryEncode(told, out int length)) return;
                     foreach (var hero in World.Heroes)
                         if (hero.Team == view.Team && _seats[hero.Seat] is Connection to) Send(to, ChannelLane.Reliable, length);
@@ -521,6 +559,7 @@ namespace Relay.Server
 
             // The last state first and on the same lane, so whoever knows the result also knows the final HP.
             SendSnapshots(isLast: true);
+            if (_hasUnits && TryEncode(_scores.Final(World), out int all)) SendToSeated(ChannelLane.Reliable, all);
             if (TryEncode(Result, out int length)) SendToSeated(ChannelLane.Reliable, length);
             foreach (var connection in _connections.ToArray())
             {
@@ -655,6 +694,9 @@ namespace Relay.Server
 
             /// <summary>Who is who, as it was told last. Null before the join.</summary>
             public LineUp? Told { get; set; }
+
+            /// <summary>The table it was told last.</summary>
+            public ScoresMessage? ToldScores { get; set; }
 
             /// <summary>What the seat had counted to before this connection.</summary>
             public int FirstSequence { get; set; }

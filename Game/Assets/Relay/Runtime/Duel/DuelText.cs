@@ -28,6 +28,7 @@ namespace Relay.Game
             OrderRefusal.NotReady => "Not ready yet: still on cooldown.",
             OrderRefusal.Busy => "Busy: finish the attack or cast first.",
             OrderRefusal.Disabled => "You cannot do that while stunned or rooted.",
+            OrderRefusal.NoRoom => "Not there: it would block a gate, a fountain or the pit.",
             _ => $"The server refused that ({reason}).",
         };
 
@@ -96,29 +97,30 @@ namespace Relay.Game
             _ => "NO RESULT",
         };
 
-        /// <summary>The same for the player of this team, and why it ended.</summary>
-        public static string Ending(FinishMessage result, Team own)
+        /// <summary>The same in one word for the player of this team.</summary>
+        public static string Title(FinishMessage result, Team own) => result.Outcome switch
         {
-            string forMe = result.Outcome switch
+            MatchOutcome.BlueWins => own == Team.Blue ? "VICTORY" : "DEFEAT",
+            MatchOutcome.RedWins => own == Team.Red ? "VICTORY" : "DEFEAT",
+            _ => Winner(result),
+        };
+
+        /// <summary>How it ended, and after how long.</summary>
+        public static string Ending(FinishMessage result)
+        {
+            string how = result.Reason switch
             {
-                MatchOutcome.BlueWins => own == Team.Blue ? "You won" : "You lost",
-                MatchOutcome.RedWins => own == Team.Red ? "You won" : "You lost",
-                MatchOutcome.Draw => "Nobody won",
-                _ => "This match does not count",
+                FinishReason.HeroDefeated => "A hero has fallen",
+                FinishReason.CoreDestroyed => $"The {(result.Outcome == MatchOutcome.BlueWins ? "red" : "blue")} core is broken",
+                FinishReason.RingCaptured => "The ring is taken",
+                FinishReason.TimeScore => "By what was left at 15:00",
+                FinishReason.OvertimeDraw => "Nobody took the ring in time",
+                FinishReason.TimeLimit => "Time is up",
+                FinishReason.Abandoned => "Everyone left",
+                FinishReason.ServerFault => "The server stopped. This match does not count",
+                _ => $"{result.Reason}",
             };
-            string why = result.Reason switch
-            {
-                FinishReason.HeroDefeated => "",
-                FinishReason.CoreDestroyed => ", the core is broken",
-                FinishReason.RingCaptured => ", the ring is taken",
-                FinishReason.TimeScore => ", by what was left at 15:00",
-                FinishReason.OvertimeDraw => ", nobody took the ring in time",
-                FinishReason.TimeLimit => ", time is up",
-                FinishReason.Abandoned => ", everyone left",
-                FinishReason.ServerFault => ", the server stopped",
-                _ => $", {result.Reason}",
-            };
-            return $"{forMe}{why}   {Clock(result.Tick)}";
+            return $"{how}  ·  {Clock(result.Tick)}";
         }
 
         /// <summary>The seconds of a cooldown: whole ones rounded up, and tenths in the last one, when they matter.</summary>
@@ -128,6 +130,11 @@ namespace Relay.Game
             int whole = (int)Math.Ceiling(seconds - 1e-6);
             return whole < 60 ? $"{whole}" : $"{whole / 60}:{whole % 60:00}";
         }
+
+        /// <summary>The seconds as <see cref="Wait"/> rounds them, in tenths: a text that is kept is only written anew when this changes.</summary>
+        public static long Tenths(double seconds) => (long)Math.Ceiling(Math.Max(0, seconds) * 10 - 1e-6);
+
+        public static string WaitOf(long tenths) => Wait(tenths / 10.0);
 
         /// <summary>What is written over a hero, so that nobody has to go by colour alone.</summary>
         public static string NameOf(int entityId, Team team, bool isOwn) => isOwn ? "YOU" : $"{NameOf(team)} {(entityId - EntityIds.FirstHero) % (WorldState.SeatCount / 2) + 1}";

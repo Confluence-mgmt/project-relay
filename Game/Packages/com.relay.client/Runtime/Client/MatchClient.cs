@@ -53,6 +53,7 @@ namespace Relay.Client
         private readonly OwnHeroRules? _rules;
         private bool _joinSent;
         private long _joinSentMs, _nowMs;
+        private Verb? _late; // F went down or up while there was no room for it
 
         /// <param name="channel">Fresh, may still be connecting. The caller disposes it.</param>
         /// <param name="matchId">The match the server runs.</param>
@@ -129,6 +130,7 @@ namespace Relay.Client
                 _joinSentMs = nowMs;
             }
             if (State.TryTakeAck(out var ack)) Send(ChannelLane.Unreliable, ack!);
+            if (_late is Verb late) SayF(late);
             SendPacket(nowMs);
         }
 
@@ -160,6 +162,29 @@ namespace Relay.Client
         public bool Hold() => Give(Verb.Hold, EntityIds.None, default);
 
         /// <summary>
+        /// F went down. Next to the kneeling Smith the hero stands still and claims him for as long as F is held, see <see cref="SmithSnapshot.Claims"/>. Pressed
+        /// up to four ticks too early it waits for him, earlier it does nothing (ruling R27): holding F is not enough, neither then nor after something broke the claim.
+        /// The own hero is not predicted to do any of it: the server says.
+        /// </summary>
+        public bool Claim()
+        {
+            if (Status != ClientStatus.Playing) return false;
+            SayF(Verb.Claim);
+            return true;
+        }
+
+        /// <summary>F came up. It ends the claim. Always call it, or the hero goes on claiming.</summary>
+        public bool LetGo()
+        {
+            if (Status != ClientStatus.Playing) return false;
+            SayF(Verb.LetGo);
+            return true;
+        }
+
+        /// <summary>The rams of the claim should go this way. It only counts during a claim, and the last one does. Everybody sees it.</summary>
+        public bool PingLane(SmithLane lane) => (lane == SmithLane.Upper || lane == SmithLane.Lower) && Give(Verb.PingLane, (int)lane, default);
+
+        /// <summary>
         /// Presses one of the four buttons. The server decides whether it works, see <see cref="ClientState.TryTakeRefusal"/>.
         /// </summary>
         /// <param name="slot">The button.</param>
@@ -186,10 +211,18 @@ namespace Relay.Client
         /// <summary>Leaves. Keep calling <see cref="Update"/> until the channel is closed, then dispose the channel.</summary>
         public void Close() => _channel.Close();
 
+        // What the button does may not get lost, or a hero would claim for ever. The newest counts.
+        private void SayF(Verb verb) => _late = Give(verb, EntityIds.None, default) ? (Verb?)null : verb;
+
+        // Such a one takes the place of the order before it. A cast does not, nor does anything for the Smith.
+        private static bool IsReplaceable(Verb verb) => AbilitySlots.Of(verb) == null && !IsForSmith(verb);
+
+        private static bool IsForSmith(Verb verb) => verb == Verb.Claim || verb == Verb.LetGo || verb == Verb.PingLane;
+
         private bool Give(Verb verb, int target, Vec2 aim)
         {
             if (Status != ClientStatus.Playing) return false;
-            bool isReplacing = _orders.Count > 0 && AbilitySlots.Of(verb) == null && AbilitySlots.Of(_orders[_orders.Count - 1].Verb) == null;
+            bool isReplacing = _orders.Count > 0 && IsReplaceable(verb) && IsReplaceable(_orders[_orders.Count - 1].Verb);
             if (isReplacing)
             {
                 Own?.Withdraw(_orders[_orders.Count - 1]);
@@ -199,7 +232,8 @@ namespace Relay.Client
             if (_orders.Count == CommandMessage.MaxCommands) return false;
             var order = new OwnOrder(verb, target, aim);
             _orders.Add(order);
-            Own?.Give(order);
+            if (!IsForSmith(verb)) Own?.Give(order);
+            else if (verb == Verb.Claim) Own?.PressF(order);
             return true;
         }
 
@@ -212,10 +246,12 @@ namespace Relay.Client
             switch (message)
             {
                 case SnapshotMessage snapshot:
-                    if (State.Apply(snapshot) && State.Seat is int seat) Own?.Take(State.Newest!, seat);
+                    if (!State.Apply(snapshot)) break;
+                    if (State.Seat is int seat) Own?.Take(State.Newest!, seat);
                     break;
                 case CombatEventMessage combatEvent: State.Apply(combatEvent); break;
                 case AnnouncementMessage announcement: State.Apply(announcement); break;
+                case SmithEventMessage said: State.Apply(said); break;
                 case SeatMessage answer:
                     if (!State.Apply(answer)) break;
                     int unknown = 0;
@@ -229,6 +265,7 @@ namespace Relay.Client
                     Own?.HeardJoinAnswer(OwnHero.ClockOf(_nowMs - _joinSentMs));
                     break;
                 case LineUpMessage change: State.Apply(change); break;
+                case ScoresMessage scores: State.Apply(scores); break;
                 case JoinRefusedMessage refused: State.Apply(refused); break;
                 case OrderRefusedMessage refused:
                     State.Apply(refused);

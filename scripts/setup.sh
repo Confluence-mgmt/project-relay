@@ -78,7 +78,7 @@ if [ -z "$has_sdk" ] && command -v curl >/dev/null; then
   if install_dotnet; then hash -r; ask_dotnet; fi
   [ -n "$has_sdk" ] || missing+=(".NET SDK $want: it could not be installed or does not start, see above" "bash scripts/setup.sh   # once more, or by hand from https://dotnet.microsoft.com/download")
 fi
-if [ "$has_sdk" = no-icu ] || { [ -z "$has_sdk" ] && [ -z "$windows" ] && ! ls /usr/lib*/libicuuc.so* /usr/lib/*/libicuuc.so* >/dev/null 2>&1; }; then
+if [ "$has_sdk" = no-icu ] || { [ -z "$has_sdk" ] && [ -z "$windows" ] && ! compgen -G "/usr/lib*/libicuuc.so*" >/dev/null && ! compgen -G "/usr/lib/*/libicuuc.so*" >/dev/null; }; then
   need "libicu, which .NET cannot start without" - libicu-dev libicu
 fi
 

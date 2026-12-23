@@ -38,7 +38,7 @@ if __name__ == "__main__":
         else: factory.hero(folder, factory.STANCE)
         for o in set(s.collection.objects) - before: o.location.x += (1.75, -1.85)[k]
     scene.daylight(); h = J["Head"]
-    if view == "face": scene.camera((h[0], h[1] - .03, h[2] + .045), -14, 3, 4.2, 270)
+    if view == "face": scene.camera((h[0], h[1] - .03, h[2] + .055), 16, 3, 4.2, 240)
     elif view == "full": scene.camera((0, -.1, .95), -4, 7, 7.5, 118)
     elif view == "quarter": scene.camera((0, -.1, .95), -44, 11, 7.5, 118)
     elif view == "bow": scene.camera((0, -.1, .95), 62, 9, 7.5, 104)

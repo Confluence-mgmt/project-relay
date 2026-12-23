@@ -212,7 +212,7 @@ namespace Relay.Protocol.Tests.Messages
         {
             byte[] expected =
             {
-                12, 2, 30, 0,                                   // version, Command, payload length
+                13, 2, 30, 0,                                   // version, Command, payload length
                 0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE, // match
                 1,                                              // one command
                 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0,          // sequence, client tick, Move, no target

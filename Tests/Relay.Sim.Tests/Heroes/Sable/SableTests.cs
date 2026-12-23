@@ -283,7 +283,7 @@ namespace Relay.Sim.Tests.Heroes.Sable
             var events = new List<SimEvent>();
             var original = new List<ulong>();
             int slowed = 0;
-            foreach (var arrived in CommandScript.RandomWithCasts(4, ticks, AllSeats))
+            foreach (var arrived in CommandScript.RandomWithCasts(12, ticks, AllSeats))
             {
                 events.AddRange(recorder.Step(arrived).Events);
                 original.Add(TestWorlds.Checksum(simulation.World));

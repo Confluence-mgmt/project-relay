@@ -96,10 +96,10 @@ namespace Relay.Protocol.Tests.Messages
                 Assert.Equal(kind, HeroKinds.Named(kind.ToString().ToLowerInvariant()));
             }
             // These go over the wire, so they may never change.
-            Assert.Equal((1, 2, 3), ((int)HeroKind.Jinwoo, (int)HeroKind.Braum, (int)HeroKind.Kite));
+            Assert.Equal((1, 2, 3, 4), ((int)HeroKind.Jinwoo, (int)HeroKind.Braum, (int)HeroKind.Kite, (int)HeroKind.Sable));
             Assert.Same(BraumKit.Hero, HeroKinds.DefOf(HeroKind.Braum, false));
             Assert.Null(HeroKinds.DefOf(0, false));
-            Assert.Null(HeroKinds.DefOf((HeroKind)4, true));
+            Assert.Null(HeroKinds.DefOf((HeroKind)200, true));
             Assert.Null(HeroKinds.Named("vex"));
         }
     }

@@ -26,6 +26,15 @@ namespace Relay.Sim.Tests.Casting
         }
 
         [Fact]
+        public void Every_number_of_the_shield_is_in_the_checksum()
+        {
+            static ulong Of(ShieldDef? shield) => TestWorlds.Checksum(new WorldState(1, Enumerable.Repeat(
+                new HeroDef(1_000, 5_000, 500, Punch, w: new AbilityDef(360, 0, guard: new GuardDef(6, 60, shield: shield))), 6).ToArray()));
+            var seen = new[] { Of(null), Of(new ShieldDef(90, 60, AmountId.SableShield)), Of(new ShieldDef(91, 60, AmountId.SableShield)), Of(new ShieldDef(90, 61, AmountId.SableShield)), Of(new ShieldDef(90, 60)) };
+            Assert.Equal(5, seen.Distinct().Count());
+        }
+
+        [Fact]
         public void Impossible_values_are_refused()
         {
             static void Refused(Action make) => Assert.ThrowsAny<ArgumentException>(make);

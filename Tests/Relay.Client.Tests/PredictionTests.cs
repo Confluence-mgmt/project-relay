@@ -452,7 +452,7 @@ namespace Relay.Client.Tests
 
             // And whoever draws the own hero cannot even ask it.
             var words = typeof(OwnHero).GetProperties().Select(p => p.Name).Order();
-            Assert.Equal(new[] { "Cast", "Corrections", "Facing", "Faults", "Hops", "IsKnown", "IsPredicting", "LastFault", "Position", "Snaps", "Tick", "Windup" }, words);
+            Assert.Equal(new[] { "Areas", "Cast", "Corrections", "Facing", "Faults", "Hops", "IsKnown", "IsPredicting", "LastFault", "Position", "Snaps", "Tick", "Windup" }, words);
         }
 
         [Fact]

@@ -12,7 +12,14 @@ namespace Relay.Service
 
         private static async Task<int> Main(string[] args)
         {
-            if (args.Length == 1 && args[0] == MatchServer.Word) return MatchServer.Run(Console.In, Console.Out);
+            if (args.Length == 1 && args[0] == MatchServer.Word)
+            {
+                // Ctrl+C, and whatever stops a whole group of processes, comes here too. Only the service decides what that means for a match: it closes the pipe or kills.
+                static void Ignore(PosixSignalContext context) => context.Cancel = true;
+                using var noInterrupt = PosixSignalRegistration.Create(PosixSignal.SIGINT, Ignore);
+                using var noTerminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Ignore);
+                return MatchServer.Run(Console.In, Console.Out);
+            }
             int port = 47700;
             string? identity = null;
             string bots = new ServiceSettings().Bots;

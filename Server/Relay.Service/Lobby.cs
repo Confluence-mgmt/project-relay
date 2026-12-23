@@ -93,6 +93,7 @@ namespace Relay.Service
         private readonly long _began;
         private long _refusedLogAt;
         private int _refused;
+        private long? _newestResultAt;
         private bool _isEnding, _isClosed;
 
         public Lobby(ServiceSettings settings, IMatchServers servers, Action<string> log, TimeProvider? time = null)
@@ -303,9 +304,10 @@ namespace Relay.Service
                     _book.Void(plan.MatchId, Now);
                     continue;
                 }
-                var match = new Running { Plan = plan, Leader = plan.Leader, Address = address, Since = Now, HeardAt = Now, LostAt = PeopleOf(plan).ToDictionary(p => p, _ => Now) };
+                long now = Now;
+                var match = new Running { Plan = plan, Leader = plan.Leader, Address = address, Since = now, HeardAt = now, LostAt = PeopleOf(plan).ToDictionary(p => p, _ => now) };
                 _running.Add(plan.MatchId, match);
-                _starts.Add((plan.Leader, Now));
+                _starts.Add((match.Leader, match.Since)); // Blame looks for exactly this
                 _ = Task.Run(() => Launch(match));
             }
         }
@@ -443,6 +445,7 @@ namespace Relay.Service
             }
             _results.Add(id, new Ended(match.Plan, outcome, reason, tick, Now));
             _oldResults.Enqueue(id);
+            _newestResultAt = Now;
             while (_oldResults.Count > _settings.MostResults) _results.Remove(_oldResults.Dequeue());
             _log($"match {id:x}: {outcome} ({reason}) on tick {tick}, {why}");
             foreach (var ticket in match.Tickets.Values) ticket.IsKnown.TrySetResult(false);
@@ -521,6 +524,12 @@ namespace Relay.Service
         public int Undecided
         {
             get { lock (_lock) return _running.Values.Count(m => m.KillAt == null); }
+        }
+
+        /// <summary>Nobody plays, and there was time to fetch the newest result.</summary>
+        public bool IsDone
+        {
+            get { lock (_lock) return _running.Values.All(m => m.KillAt != null) && !(_newestResultAt + (long)_settings.FetchTime.TotalMilliseconds > Now); }
         }
 
         public void Dispose()

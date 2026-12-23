@@ -129,20 +129,17 @@ namespace Relay.Service
         }
 
         /// <summary>
-        /// The kind end: refuses new rooms and matches, and is done when the last match has its result and there was time to fetch it. At once when none is played.
+        /// The kind end: refuses new rooms and matches, and is done when the last match has its result and there was time to fetch it. At once when none is played and none has just ended.
         /// Dispose it afterwards. A match has an end of its own (<see cref="RoomSettings.LongestMatchMs"/>), so this has one too.
         /// </summary>
         /// <param name="atOnce">Does not wait any longer.</param>
         public async Task EndAsync(CancellationToken atOnce)
         {
             _lobby.EndSoon();
-            int left = _lobby.Undecided;
-            _log($"ending: no new rooms and matches. Matches that are played: {left}");
-            if (left == 0) return;
+            _log($"ending: no new rooms and matches. Matches that are played: {_lobby.Undecided}");
             try
             {
-                while (_lobby.Undecided > 0) await Task.Delay(_settings.TickEvery, atOnce);
-                await Task.Delay(_settings.FetchTime, atOnce);
+                while (!_lobby.IsDone) await Task.Delay(_settings.TickEvery, atOnce);
             }
             catch (OperationCanceledException) { _log($"ending at once. Matches that are void: {_lobby.Undecided}"); }
         }

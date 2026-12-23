@@ -46,7 +46,7 @@ The service never waits for a match server: what it has to say goes into a queue
 | Anything after void | Not heard |
 | Someone leaves while it loads | The room is open again, the match server is killed |
 | 15 s after the result it is still there | Killed |
-| The service is told to end (`SIGTERM`, Ctrl+C) | No new rooms and matches. Who picks is back in the open room, and `isEnding` says why. What is played or loads goes on. 20 s after the last result the service ends, or at once when nothing is played. A second signal: at once, and what is played is void |
+| The service is told to end (`SIGTERM`, Ctrl+C) | No new rooms and matches. Who picks is back in the open room, and `isEnding` says why. What is played or loads goes on. 20 s after the last result the service ends, or at once when nothing is played and nothing has ended just before. Match servers do not listen to these signals themselves, because a terminal sends them to all at once. A second signal: at once, and what is played is void |
 | The service is gone | The match server sees its pipe close and ends |
 | No place: eight run already, or four from its address | Not started, and the room is open again. A match that everybody has left, or in which nobody has had his seat for 20 s, ends early if that makes the place |
 | One of its players has broken off or started eight within 5 minutes | Not started. A start counts for whoever broke it off, and if nobody did, for the leader |

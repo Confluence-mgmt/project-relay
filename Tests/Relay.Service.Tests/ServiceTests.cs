@@ -854,6 +854,52 @@ namespace Relay.Service.Tests
             static void Terminate(Process process) => Process.Start("kill", $"-TERM {process.Id}")!.WaitForExit();
         }
 
+        /// <summary>A terminal sends Ctrl+C to the match servers too, and so does whatever stops a whole service. The match goes on all the same.</summary>
+        [Theory]
+        [InlineData("INT")]
+        [InlineData("TERM")]
+        public async Task A_signal_to_the_whole_group_ends_no_match(string signal)
+        {
+            using var service = StartService(asOwnProgram: false, inOwnGroup: true);
+            try
+            {
+                using var mia = await PlaysAsync(service);
+                var children = Children(service.Id);
+                Assert.Single(children);
+                ulong match = (await mia.SeeAsync()).MatchId!.Value;
+                Send();
+                await Task.Delay(2000);
+                Assert.True((await mia.LookAsync()).IsEnding);
+                Assert.Equal((null, RoomPhase.Loading), ((await mia.ResultAsync(match)).Outcome, (await mia.SeeAsync()).Phase));
+                Assert.Equal(children, Children(service.Id));
+                Send();
+                await service.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(15));
+                await NoneLeftAsync(children);
+            }
+            finally { service.Kill(entireProcessTree: true); }
+
+            void Send() => Process.Start("kill", new[] { $"-{signal}", "--", $"-{service.Id}" })!.WaitForExit();
+        }
+
+        /// <summary>The match is over a moment before the signal comes, and nobody has asked for its result yet.</summary>
+        [Fact]
+        public async Task Told_to_end_just_after_a_match_it_waits_for_the_result_to_be_fetched()
+        {
+            var time = new HandTime();
+            var servers = new HandServers();
+            await using var place = await Place.OpenAsync(null, servers, time);
+            var (mia, match, server) = await RunningAsync(place, servers, "Mia");
+            server.End(MatchOutcome.BlueWins);
+            time.Pass(5);
+            var end = place.Host.EndAsync(default);
+            time.Pass(14);
+            await Task.Delay(700);
+            Assert.False(end.IsCompleted);
+            Assert.Equal(MatchOutcome.BlueWins, (await mia.ResultAsync(match)).Outcome);
+            time.Pass(1);
+            await end.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+
         /// <summary>A machine that only has the packed program may have no "dotnet" at all. This one cannot find it.</summary>
         [Fact]
         public async Task Its_own_program_starts_matches_without_dotnet()
@@ -867,7 +913,7 @@ namespace Relay.Service.Tests
             finally { service.Kill(entireProcessTree: true); }
         }
 
-        private static Process StartService(bool asOwnProgram)
+        private static Process StartService(bool asOwnProgram, bool inOwnGroup = false)
         {
             string dll = typeof(ServiceHost).Assembly.Location, dotnet = Environment.ProcessPath!.EndsWith("dotnet") ? Environment.ProcessPath : "dotnet";
             var start = new ProcessStartInfo(asOwnProgram ? dll[..^4] : dotnet) { RedirectStandardOutput = true };
@@ -878,6 +924,11 @@ namespace Relay.Service.Tests
             }
             else foreach (string word in new[] { "exec", "--runtimeconfig", dll[..^4] + ".runtimeconfig.json", dll }) start.ArgumentList.Add(word);
             foreach (string word in new[] { "--identity", "stand-in", "--port", "0" }) start.ArgumentList.Add(word);
+            if (inOwnGroup)
+            {
+                start.ArgumentList.Insert(0, start.FileName);
+                start.FileName = "setsid"; // becomes the program, with the same number
+            }
             return Process.Start(start)!;
         }
 

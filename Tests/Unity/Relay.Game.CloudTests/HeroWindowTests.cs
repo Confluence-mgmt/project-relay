@@ -375,8 +375,13 @@ namespace Relay.Game.Tests
             CastBook casts = screen.Session.Casts;
             double now = screen.Session.Picture.Now;
             var pose = new BodyPose(43);
-            Draw();
-            Draw();
+            // Until .NET has made fast code of it.
+            double begun = now;
+            for (int i = 0; i < 400; i++)
+            {
+                now = begun;
+                Draw();
+            }
             int quads = screen.Bodies.Fire.Below.Count + screen.Bodies.Fire.Above.Count;
             Assert.Greater(quads, 60);
             Assert.Less(screen.Bodies.Fire.Above.Count, EffectSheet.Most);

@@ -26,11 +26,16 @@ namespace Relay.Game
 
         private readonly Vector3[] raw = new Vector3[MostTicks * PerTick + Beyond + 2], way = new Vector3[MostTicks * PerTick + Beyond + 2];
         private readonly float[] far = new float[MostTicks * PerTick + Beyond + 2]; // how long the way is up to each point
-        private readonly float length;
+        private readonly float length, size;
         private int count;
 
         /// <param name="length">Of the body that is made for it, in metres.</param>
-        public DragonShape(float length) => this.length = length;
+        /// <param name="shotWide">What the rules let the shot hit, in metres. The dragon never promises more.</param>
+        public DragonShape(float length, float shotWide = JinwooEffects.DragonWide)
+        {
+            this.length = length;
+            size = shotWide / JinwooEffects.DragonWide;
+        }
 
         /// <summary>For each slice of the body, from the neck to the end of the tail: its middle, and the ways to its right and up.</summary>
         public Vector4[] Middle { get; } = new Vector4[Slices];
@@ -41,7 +46,7 @@ namespace Relay.Game
         public Vector3 HeadRight { get; private set; }
         public Vector3 HeadUp { get; private set; }
 
-        /// <summary>1 is grown.</summary>
+        /// <summary>1 is as it was made. Grown up it is as large as the shot of the rules wants it.</summary>
         public float Grown { get; private set; }
 
         /// <summary>1 while it lives, then it burns out.</summary>
@@ -55,14 +60,15 @@ namespace Relay.Game
 
         public bool IsShown => Strength > 0f;
 
+        /// <param name="move">What the table and the rules say about the kick.</param>
         /// <param name="actor">Who kicks. Null when he is out of sight.</param>
         /// <param name="kick">His move. Null when it is not known.</param>
         /// <param name="shot">Null as long as the server has not said that it is out.</param>
         /// <param name="now">The server's clock, for the shot.</param>
-        public void Read(HeroActor actor, Act kick, ShotShow shot, double now)
+        public void Read(MoveClips move, HeroActor actor, Act kick, ShotShow shot, double now)
         {
             Strength = 0f;
-            float speed = Strike / JinwooEffects.DragonFree, q = kick == null ? Strike : (float)(actor.Time - kick.Start) * speed;
+            float q = kick == null ? Strike : (float)move.ToClip(actor.Time - kick.Start) * Strike / JinwooEffects.DragonFree;
             double age = shot == null ? -1 : now - shot.StartTick, flight = shot == null ? 0 : shot.EndTick - shot.StartTick;
             if (kick == null && shot == null || q < 0f) return;
             float left = 1f;
@@ -70,7 +76,7 @@ namespace Relay.Game
             else
             {
                 // Cut short, or the server never lets it go: the coil burns out.
-                double ends = Math.Min(kick.Cut, kick.Start + JinwooEffects.DragonFree + LongestWait);
+                double ends = Math.Min(kick.Cut, kick.Start + move.ToRule(JinwooEffects.DragonFree) + LongestWait);
                 left = 1f - (float)Math.Max(0, actor.Time - ends) / BurnsOut;
             }
             if (left <= 0f) return;
@@ -82,8 +88,8 @@ namespace Relay.Game
             if (kick != null)
             {
                 int last = (int)(coiled * PerTick);
-                for (int i = 0; i <= last; i++) Add(Coil(actor, kick, i / (float)PerTick, speed, ahead, right, shot));
-                if (last / (float)PerTick < coiled) Add(Coil(actor, kick, coiled, speed, ahead, right, shot));
+                for (int i = 0; i <= last; i++) Add(Coil(move, actor, kick, i / (float)PerTick, ahead, right, shot));
+                if (last / (float)PerTick < coiled) Add(Coil(move, actor, kick, coiled, ahead, right, shot));
             }
             if (shot != null && free >= 0f)
             {
@@ -97,20 +103,20 @@ namespace Relay.Game
             {
                 float more = i / (float)PerTick;
                 if (shot != null && free >= 0f) Add(Out(shot, free + more, ahead));
-                else Add(Coil(actor, kick, Math.Min(Strike, coiled + more), speed, ahead, right, shot));
+                else Add(Coil(move, actor, kick, Math.Min(Strike, coiled + more), ahead, right, shot));
             }
             Smooth(present + 1);
 
-            Grown = kick == null ? 1f : 0.35f + 0.65f * Ease(1.5f, 11f, q);
+            Grown = size * (kick == null ? 1f : 0.35f + 0.65f * Ease(1.5f, 11f, q));
             Strength = left;
             Cover = JinwooEffects.DragonCover * (shot == null ? 1f / 3f : 1f / 3f + 2f / 3f * Ease(0f, 3f, (float)age)) * left;
             Lay((float)(now % 100_000));
         }
 
         // Round him, up with him, and on the last ticks down into the ground under his heel.
-        private static Vector3 Coil(HeroActor actor, Act kick, float q, float speed, Vector3 ahead, Vector3 right, ShotShow shot)
+        private static Vector3 Coil(MoveClips move, HeroActor actor, Act kick, float q, Vector3 ahead, Vector3 right, ShotShow shot)
         {
-            MapPoint his = actor.At(kick.Start + q / speed).Place;
+            MapPoint his = actor.At(kick.Start + move.ToRule(q * JinwooEffects.DragonFree / Strike)).Place;
             Vector3 he = new Vector3(his.X, 0f, his.Y);
             float turn = 2f * (float)Math.PI * q / 8f + 0.75f * (float)Math.PI, wide = JinwooEffects.DragonCoil + 0.05f - 0.15f * Ease(5f, 9f, q);
             Vector3 coil = he + Sky * (0.35f + 2.3f * Ease(1f, 7.5f, q)) + (ahead * Mathf.Cos(turn) + right * Mathf.Sin(turn)) * wide;

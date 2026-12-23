@@ -341,6 +341,7 @@ namespace Relay.Game
         public const float DragonCoil = 1.2f;
         public const float DragonFree = 12f;
         public const float DragonSpeed = 18f;
+        public const float DragonWide = 2.5f;
         public const float DragonAhead = 0.8f;
         public const float DragonHeight = 1.4f;
         public const float DragonCover = 0.24f;
@@ -364,9 +365,9 @@ namespace Relay.Game
             new MoveDef(clips: new[] { "basic_r", "basic_r_step" }, blend: 3f, rows: BasicR, hit: BasicHit, free: 7f),
             new MoveDef(clips: new[] { "basic_l", "basic_l_step" }, blend: 3f, rows: BasicL, hit: BasicHit, free: 7f),
             new MoveDef(clips: new[] { "q" }, blend: 3f, ways: new[] { "q_forward", "q_left45", "q_left90", "q_left135", "q_back", "q_right135", "q_right90", "q_right45" }, rows: Q, hit: QHit, last: QHeavy, aura: AuraQ, flames: FlamesQ),
-            new MoveDef(clips: new[] { "w" }, blend: 1f, walk: new[] { "w_walk_forward", "w_walk_left45", "w_walk_left90", "w_walk_left135", "w_walk_back", "w_walk_right135", "w_walk_right90", "w_walk_right45" }, hold: "w_hold", shake: "w_hit", lower: "w_down", rows: W, parry: WParry),
+            new MoveDef(clips: new[] { "w" }, blend: 3f, walk: new[] { "w_walk_forward", "w_walk_left45", "w_walk_left90", "w_walk_left135", "w_walk_back", "w_walk_right135", "w_walk_right90", "w_walk_right45" }, hold: "w_hold", shake: "w_hit", lower: "w_down", rows: W, parry: WParry),
             new MoveDef(clips: new[] { "e" }, blend: 1f, rows: E, free: 8f, ghosts: true),
-            new MoveDef(clips: new[] { "r" }, blend: 1f, rows: R, hit: RHit, aura: AuraR, heavy: true, feet: new[] { new FootTrail("foot_r", 9.9f, 12f, 0.75f), new FootTrail("ball_r", 9.9f, 12f, 0.45f) }),
+            new MoveDef(clips: new[] { "r" }, blend: 1f, rows: R, hit: RHit, aura: AuraR, heavy: true, marks: new[] { 3f, 12f, 24f }, feet: new[] { new FootTrail("foot_r", 9.9f, 12f, 0.75f), new FootTrail("ball_r", 9.9f, 12f, 0.45f) }),
             new MoveDef(clips: new[] { "stun" }, blend: 2f, stays: true),
             new MoveDef(clips: new[] { "death" }, blend: 2f, stays: true),
             new MoveDef(clips: new[] { "victory" }, blend: 3f, rows: Victory, aura: AuraVictory, stays: true),

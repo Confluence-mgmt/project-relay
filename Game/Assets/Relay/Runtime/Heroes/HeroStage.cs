@@ -61,10 +61,9 @@ namespace Relay.Game
         /// <param name="body">His body.</param>
         /// <param name="moves">His moves.</param>
         /// <param name="isHis">For each seat whether Jinwoo sits there. The others keep their stand-in.</param>
-        /// <param name="kit">His numbers. Null: those of the rules.</param>
-        public HeroStage(HeroBody body, JinwooMoves moves, Func<int, bool> isHis, HeroDef kit = null)
+        public HeroStage(HeroBody body, JinwooMoves moves, Func<int, bool> isHis)
         {
-            guard = (kit ?? JinwooKit.Hero).W.Guard.Value;
+            guard = moves.Kit.W.Guard.Value;
             Moves = moves;
             scratch = new BodyPose(body.Names.Length);
             for (int seat = 0; seat < actors.Length; seat++) everybody[seat] = new HeroActor(body, moves);
@@ -366,7 +365,7 @@ namespace Relay.Game
                 ShotShow shot = casts.Shots[i];
                 // He came into sight in the middle of the kick: the dragon says on which tick he is.
                 if (shot.SourceId != id || actor.Of(shot.CastId) != null || IsAt(actor, Move.R)) continue;
-                double start = actor.Time - (now - shot.StartTick) - JinwooEffects.DragonFree;
+                double leaves = Moves.Of(Move.R).ToRule(JinwooEffects.DragonFree), start = actor.Time - (now - shot.StartTick) - leaves;
                 Start(actor, actor.Begin(Move.R, start, shot.Facing, shot.CastId));
             }
 
@@ -404,7 +403,7 @@ namespace Relay.Game
             act.LandsOn = act.LastRelease == 0 ? 1 : IsLongGap(move, cast.LastReleaseTick - act.LastRelease) ? last : Math.Min(last - 1, act.LandsOn + 1);
             act.LastRelease = cast.LastReleaseTick;
             act.Start = actor.Time - (time - cast.LastReleaseTick) - move.Hits[act.LandsOn].Tick;
-            act.End = act.Start + move.Ticks;
+            act.End = act.Start + move.ToRule(move.Ticks);
         }
 
         /// <summary>What the server tells the player alone about his own hero: how long he is stunned, and how long the stolen power lasts.
@@ -458,10 +457,10 @@ namespace Relay.Game
             Play(new Show { Rows = rows, Of = actor, Act = act, Serial = act.Serial, Seed = act.Serial * 13 + actor.EntityId });
         }
 
-        private static double LongestAfter(EffectRow[] rows)
+        private double LongestAfter(EffectRow[] rows, Act act)
         {
             double last = 0;
-            foreach (EffectRow row in rows) last = Math.Max(last, row.At + row.Life);
+            foreach (EffectRow row in rows) last = Math.Max(last, (act == null ? row.At : Moves.Of(act.Move).ToRule(row.At)) + row.Life);
             return last;
         }
 
@@ -488,7 +487,7 @@ namespace Relay.Game
                 ref Show show = ref shows[i];
                 if (show.Rows == null) continue;
                 double time = show.Of?.Time ?? Now;
-                if (show.Act != null && show.Act.Serial != show.Serial || time >= show.Start + LongestAfter(show.Rows) && !IsHeld(show, time)) show = default;
+                if (show.Act != null && show.Act.Serial != show.Serial || time >= show.Start + LongestAfter(show.Rows, show.Act) && !IsHeld(show, time)) show = default;
             }
         }
 

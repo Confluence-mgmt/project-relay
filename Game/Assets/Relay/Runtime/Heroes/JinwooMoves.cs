@@ -1,13 +1,17 @@
 using System;
 using System.Collections.Generic;
+using Relay.Sim;
 
 namespace Relay.Game
 {
     /// <summary>A move of the table with its clips found.</summary>
     public sealed class MoveClips
     {
-        internal MoveClips(MoveDef def, HeroMoves all, HeroBody body)
+        private readonly float[] ruled; // the ticks on which the rules do what the marks of the clip show
+
+        internal MoveClips(MoveDef def, HeroMoves all, HeroBody body, AbilityDef ability)
         {
+            if (def.Marks != null) ruled = new float[] { ability.Dash.Value.FirstTick, ability.Shot.Value.ReleaseTick, ability.ControlTick };
             Def = def;
             Far = Array.ConvertAll(def.Clips, all.Clip);
             Ways = All(def.Ways);
@@ -48,6 +52,27 @@ namespace Relay.Game
         public int Ticks => Far[0].Ticks;
         public IReadOnlyList<(float Tick, bool IsRight)> Hits => Far[0].Hits;
 
+        /// <summary>
+        /// The tick of the clip, and of all that goes with it, that belongs to this tick of the cast. The clip is stretched between its marks, so that it
+        /// strikes when the rules strike, whatever number stands in the kit.
+        /// </summary>
+        public double ToClip(double ruleTick) => ruled == null ? ruleTick : Stretch(ruled, Def.Marks, ruleTick);
+
+        /// <summary>The other way round.</summary>
+        public double ToRule(double clipTick) => ruled == null ? clipTick : Stretch(Def.Marks, ruled, clipTick);
+
+        private static double Stretch(float[] from, float[] to, double tick)
+        {
+            if (tick <= 0) return tick;
+            double begin = 0, target = 0;
+            for (int i = 0; i < from.Length; i++)
+            {
+                if (tick <= from[i]) return target + (tick - begin) / (from[i] - begin) * (to[i] - target);
+                (begin, target) = (from[i], to[i]);
+            }
+            return target + tick - begin;
+        }
+
         /// <summary>Whether this blow is the last of several, which hits harder.</summary>
         public bool IsLast(int blow) => Hits.Count > 1 && blow == Hits.Count - 1;
     }
@@ -57,10 +82,14 @@ namespace Relay.Game
     {
         private readonly MoveClips[] moves;
 
+        /// <param name="kit">The numbers of the rules. Null: <see cref="JinwooKit.Hero"/>.</param>
         /// <param name="table">By <see cref="Move"/>. Null: <see cref="JinwooEffects.Moves"/>.</param>
-        public JinwooMoves(HeroMoves all, HeroBody body, MoveDef[] table = null)
+        public JinwooMoves(HeroMoves all, HeroBody body, HeroDef kit = null, MoveDef[] table = null)
         {
-            moves = Array.ConvertAll(table ?? JinwooEffects.Moves, def => new MoveClips(def, all, body));
+            Kit = kit ?? JinwooKit.Hero;
+            table ??= JinwooEffects.Moves;
+            moves = new MoveClips[table.Length];
+            for (int i = 0; i < moves.Length; i++) moves[i] = new MoveClips(table[i], all, body, AbilityOf((Move)i));
             if (moves.Length != Enum.GetValues(typeof(Move)).Length) throw new ArgumentException("The table has another number of moves.", nameof(table));
             Idle = all.Clip(JinwooEffects.Idle);
             Run = all.Clip(JinwooEffects.Run);
@@ -75,6 +104,9 @@ namespace Relay.Game
             ToHand = new[] { body.To(body.Hands[0]), body.To(body.Hands[1]) };
         }
 
+        private AbilityDef AbilityOf(Move move) => move == Move.Q ? Kit.Q : move == Move.W ? Kit.W : move == Move.E ? Kit.E : move == Move.R ? Kit.R : null;
+
+        public HeroDef Kit { get; }
         public HeroClip Idle { get; }
         public HeroClip Run { get; }
         public bool[] UpperBody { get; }

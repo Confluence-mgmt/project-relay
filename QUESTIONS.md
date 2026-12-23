@@ -9,6 +9,8 @@
 | 5 | Which sound feels like Jinwoo: dry, chi or a mix? File `two-flavours.mp4` in the chat, 19 seconds | The rest of his sounds, then Braum's and Kite's | Dry for normal punches, chi for the end of Q and for R |
 | 6 | Look at `final.mp4` in the chat: new stance, block and Dragon Kick | Nothing waits, but it sets the bar for the others | Only say what bothers you |
 | 7 | Turn on the PC with the Claude app open | One batch run in real Unity: tests and a build from a fresh copy. It closes Phase 1 and shows Jinwoo's new moves in the engine | Two or three minutes, nothing to play |
+| 8 | Three questions of taste on stats, items and specs: crits you see coming or League's dice? Is "Killing Blow" the right name for Jinwoo's glass cannon? Is "every item 800, every part 200" pleasantly simple or too simple? | The first pages of `docs/design/STATS.md`, `ITEMS.md` and `TREES.md`, two minutes each | Crits you see coming, Killing Blow, simple |
+| 9 | May I go on merging pull requests that passed the check and an independent review, starting with #96 "every press counts"? | A merge was blocked by the safety check at 13:45 UTC on 23 December. I had put #96 (reviewed) and #102 (not reviewed, my mistake) into one command. #102 is under review now, and I have not tried #96 again | Yes for #96. #102 only after its review |
 
 ## Worth your eye when you play
 

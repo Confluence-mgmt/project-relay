@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Relay.Protocol;
 using Relay.Sim;
 
@@ -53,6 +54,8 @@ namespace Relay.Client
         private readonly OwnHeroRules? _rules;
         private bool _joinSent;
         private long _joinSentMs, _nowMs;
+        private OwnOrder? _claim; // the last press of F
+        private int _claimReadTick; // of the first snapshot that knows it, 0 before
         private Verb? _late; // F went down or up while there was no room for it
 
         /// <param name="channel">Fresh, may still be connecting. The caller disposes it.</param>
@@ -181,6 +184,37 @@ namespace Relay.Client
             return true;
         }
 
+        /// <summary>
+        /// He claims the Smith, or may do so any moment: from the press of F on, not only from the answer, until the server says that there is no claim (any more). As long as it is
+        /// true, 1 and 2 belong to the rams.
+        /// </summary>
+        public bool IsClaiming
+        {
+            get
+            {
+                if (Status != ClientStatus.Playing || !(State.Newest is SnapshotMessage newest)) return false;
+                if (newest.Smith?.Claims.Any(c => c.HeroId == HeroId) == true) return true;
+                if (_claim == null) return false;
+                // A press a moment before he kneels waits at the server (ruling R27).
+                return _claimReadTick == 0 || newest.Smith != null && newest.Smith.IsHere && newest.Tick <= _claimReadTick + CastingStage.BufferTicks;
+            }
+        }
+
+        /// <summary>
+        /// Chooses a spec, or one of the two upgrades of the spec he has. Only while it is offered (<see cref="ChoiceClock"/>), and it is final. The answer is in
+        /// <see cref="MatchSnapshot.Specs"/>, or a refusal.
+        /// </summary>
+        public bool Choose(ChoiceTier tier, ChoiceSide side) =>
+            (side == ChoiceSide.Left || side == ChoiceSide.Right) && Give(Verb.Choose, (tier == ChoiceTier.Upgrade ? 2 : 0) + (int)side, default);
+
+        /// <summary>The kit of this hero with the spec he was last seen with. As <see cref="Heroes"/>, it is null as long as nobody knows who he is.</summary>
+        public HeroDef? KitOf(int heroId)
+        {
+            if (Heroes == null || !EntityIds.IsHero(heroId)) return null;
+            var kit = Heroes[heroId - EntityIds.FirstHero];
+            return State.Newest?.Find(heroId) is HeroSnapshot seen ? SpecKits.Of(kit, OwnHero.SpecOf(kit, seen)) : kit;
+        }
+
         /// <summary>The rams of the claim should go this way. It only counts during a claim, and the last one does. Everybody sees it.</summary>
         public bool PingLane(SmithLane lane) => (lane == SmithLane.Upper || lane == SmithLane.Lower) && Give(Verb.PingLane, (int)lane, default);
 
@@ -214,10 +248,10 @@ namespace Relay.Client
         // What the button does may not get lost, or a hero would claim for ever. The newest counts.
         private void SayF(Verb verb) => _late = Give(verb, EntityIds.None, default) ? (Verb?)null : verb;
 
-        // Such a one takes the place of the order before it. A cast does not, nor does anything for the Smith.
-        private static bool IsReplaceable(Verb verb) => AbilitySlots.Of(verb) == null && !IsForSmith(verb);
+        // Such a one takes the place of the order before it. A cast does not, nor does anything that is no order to the hero.
+        private static bool IsReplaceable(Verb verb) => AbilitySlots.Of(verb) == null && !IsNoOrder(verb);
 
-        private static bool IsForSmith(Verb verb) => verb == Verb.Claim || verb == Verb.LetGo || verb == Verb.PingLane;
+        private static bool IsNoOrder(Verb verb) => verb == Verb.Claim || verb == Verb.LetGo || verb == Verb.PingLane || verb == Verb.Choose;
 
         private bool Give(Verb verb, int target, Vec2 aim)
         {
@@ -232,8 +266,12 @@ namespace Relay.Client
             if (_orders.Count == CommandMessage.MaxCommands) return false;
             var order = new OwnOrder(verb, target, aim);
             _orders.Add(order);
-            if (!IsForSmith(verb)) Own?.Give(order);
-            else if (verb == Verb.Claim) Own?.PressF(order);
+            if (!IsNoOrder(verb)) Own?.Give(order);
+            else if (verb == Verb.Claim)
+            {
+                (_claim, _claimReadTick) = (order, 0);
+                Own?.PressF(order);
+            }
             return true;
         }
 
@@ -248,6 +286,7 @@ namespace Relay.Client
                 case SnapshotMessage snapshot:
                     if (!State.Apply(snapshot)) break;
                     if (State.Seat is int seat) Own?.Take(State.Newest!, seat);
+                    if (_claim != null && _claimReadTick == 0 && _claim.Sequence > 0 && _claim.Sequence <= State.Newest!.LastSequence) _claimReadTick = State.Newest.Tick;
                     break;
                 case CombatEventMessage combatEvent: State.Apply(combatEvent); break;
                 case AnnouncementMessage announcement: State.Apply(announcement); break;

@@ -40,6 +40,7 @@ namespace Relay.Sim
                 Command command = stamped.Command;
                 HeroState hero = world.Heroes[command.Seat];
                 if (!hero.IsAlive) continue;
+                if (hero.Has(StatusKind.Taunt)) continue; // his order is the one who taunted him
                 // StartCasts and the recall take these, and if nothing comes of them the hero goes on with its order.
                 if (AbilitySlots.Of(command.Verb).HasValue || command.Verb == Verb.Recall) continue;
 

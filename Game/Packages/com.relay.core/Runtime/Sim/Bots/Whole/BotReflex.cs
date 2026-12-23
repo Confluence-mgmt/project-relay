@@ -8,7 +8,7 @@ namespace Relay.Sim
     /// </summary>
     internal sealed class BotReflex
     {
-        private const int StepMm = 3_000, LongestTicks = 45;
+        private const int StepMm = 3_000, LongestTicks = 45, WatchTicks = 25;
 
         private int _tick = -1; // of the press it waits for
         private BotWish _press;
@@ -35,8 +35,10 @@ namespace Relay.Sim
                 if (!memory.Happens(scene.Skill.GuardPercent)) continue;
                 if (BotKit.Guard(scene) is AbilitySlot guard && CanActAt(scene, landTick))
                 {
-                    int window = scene.Me.Def.Ability(guard)!.Guard!.Value.WindowTicks;
-                    _tick = Math.Max(scene.Tick, landTick - window / 2 + memory.Error(scene.Skill.GuardErrorTicks));
+                    var def = scene.Me.Def.Ability(guard)!.Guard!.Value;
+                    int error = memory.Error(scene.Skill.GuardErrorTicks);
+                    // Arms that stay up need no timing (ruling R101): as soon as he has seen it.
+                    _tick = def.IsHeld ? scene.Tick + Math.Abs(error) : Math.Max(scene.Tick, landTick - def.WindowTicks / 2 + error);
                     _press = BotWish.Cast(new BotAttack(guard, foe.Place - scene.Me.Place));
                     return null;
                 }
@@ -49,6 +51,24 @@ namespace Relay.Sim
                 return BotKit.Escape(scene, scene.Me.Place + way) is BotWish ? Dash(scene, way) : BotWish.Walk(scene.Me.Place + way);
             }
             return null;
+        }
+
+        /// <summary>
+        /// With its arms up: they stay there while something comes at them, and for a moment while a foe in front could strike. Afterwards it has
+        /// something better to do.
+        /// </summary>
+        public static bool KeepsArmsUp(BotScene scene)
+        {
+            var cast = scene.Me.Cast!.Value;
+            int age = scene.Tick - cast.StartTick;
+            Direction.TryFrom(cast.Aim, out var front);
+            foreach (var foe in scene.Foes)
+            {
+                Vec2 way = foe.Place - scene.Me.Place;
+                if (!Angles.WithinHalfAngle(front, way, scene.Me.Def.Ability(cast.Slot)!.Guard!.Value.HalfAngleDegrees)) continue;
+                if (Blow(scene, foe).HasValue || age < WatchTicks && way.Length <= foe.Def.Basic.RangeMm + 500 && !BotKit.IsBlocking(foe)) return true;
+            }
+            return false;
         }
 
         private static BotWish Dash(BotScene scene, Vec2 way)

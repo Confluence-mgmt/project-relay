@@ -626,7 +626,7 @@ namespace Relay.Tools.Tests.Matrix
             var planted = Single("jinwoo basic x braum Q", swallows);
             Assert.Contains(planted, f => f.Scene.DistanceMm == 1_800);
             Assert.All(planted, f => Assert.Equal("jinwoo basic x braum Q", f.Cause));
-            Assert.Equal(new[] { Causes.Edge }, Single("jinwoo W x braum Q", null).Select(f => f.Cause)); // walks out of the 3.2 m, a real one
+            Assert.Equal(new[] { Causes.Edge }, Single("braum Q x kite W", null).Select(f => f.Cause)); // walks out of the 3.2 m, a real one
         }
 
         [Fact]
@@ -730,10 +730,12 @@ namespace Relay.Tools.Tests.Matrix
         public void Can_a_guard_still_answer()
         {
             var answers = FrameData.Answers(Roster.All);
-            AnswerRow Of(string press, string attacker = "jinwoo") => answers.First(a => a.Attacker.Id == attacker && a.Press.Name == press && a.Guard.Id == "jinwoo" && a.DistanceMm == 1_800);
+            AnswerRow Of(string press, string attacker = "jinwoo", string guard = "kite") => answers.First(a => a.Attacker.Id == attacker && a.Press.Name == press && a.Guard.Id == guard && a.DistanceMm == 1_800);
             // The fist lands on 5 and the cross on 48: a guard pressed on that very tick still takes it, one tick later nothing. Between the
             // fists, which come every 9 ticks, a guard of 6 has three presses that take nothing, and before the cross ten.
             Assert.Equal((5, 48, 3 * 3 + 10), (Of("Q").LatestTick, Of("Q").LatestAny, Of("Q").Holes));
+            // Arms that stay up have no such holes (ruling R101).
+            Assert.Equal((5, 48, 0), (Of("Q", guard: "jinwoo").LatestTick, Of("Q", guard: "jinwoo").LatestAny, Of("Q", guard: "jinwoo").Holes));
             Assert.Equal((6, false), (Of("basic").LatestTick, Of("basic").CanReact));
             // 200 ms and 80 ms are 8.4 ticks, so 9 is the first that a person can do. A hit on 8 is a guess.
             Assert.Equal((9, true), (Of("basic", "braum").LatestTick, Of("basic", "braum").CanReact));

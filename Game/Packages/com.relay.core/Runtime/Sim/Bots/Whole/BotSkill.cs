@@ -9,7 +9,7 @@ namespace Relay.Sim
     {
         /// <summary>Slow, sees half of what happens, fights at the wrong moment, and never leaves its lane to help.</summary>
         public static readonly BotSkill Beginner = new BotSkill("beginner", thinkTicks: 18, reactionTicks: 20, commandGapTicks: 12, lastHitErrorHp: 110,
-            aimErrorDegrees: 16, guardPercent: 15, guardErrorTicks: 6, pressPercent: 30, misjudgePercent: 40, planPercent: 0);
+            aimErrorDegrees: 16, guardPercent: 15, guardErrorTicks: 6, pressPercent: 30, misjudgePercent: 40, planPercent: 0, latePlanPercent: 0);
 
         /// <summary>Knows the game. About what most people who play now and then can do.</summary>
         public static readonly BotSkill Regular = new BotSkill("regular", thinkTicks: 12, reactionTicks: 12, commandGapTicks: 8, lastHitErrorHp: 50,
@@ -21,7 +21,7 @@ namespace Relay.Sim
 
         private BotSkill(string name, int thinkTicks, int reactionTicks, int commandGapTicks, int lastHitErrorHp, int aimErrorDegrees,
             int guardPercent, int guardErrorTicks, int pressPercent, int misjudgePercent, int planPercent,
-            int slipPercent = 0, int fidgetPercent = 0, int noticeTicks = 0, int hesitateTicks = 0, int homePercent = BotState.RetreatPercent, int bravePercent = 0, int restTicks = 0)
+            int slipPercent = 0, int fidgetPercent = 0, int noticeTicks = 0, int hesitateTicks = 0, int homePercent = BotState.RetreatPercent, int bravePercent = 0, int restTicks = 0, int latePlanPercent = 100)
         {
             Name = name;
             ThinkTicks = thinkTicks;
@@ -41,6 +41,7 @@ namespace Relay.Sim
             HomePercent = homePercent;
             BravePercent = bravePercent;
             RestTicks = restTicks;
+            LatePlanPercent = latePlanPercent;
         }
 
         public string Name { get; }
@@ -76,6 +77,12 @@ namespace Relay.Sim
         /// The rest of the time it sees only what is in front of it. It changes every ten seconds.
         /// </summary>
         public int PlanPercent { get; }
+
+        /// <summary>The same from <see cref="LateTick"/> on, when even people who play now and then go together to end it.</summary>
+        public int LatePlanPercent { get; }
+
+        /// <summary>9:00.</summary>
+        public const int LateTick = 9 * 60 * Simulation.TicksPerSecond;
 
         /// <summary>
         /// How often a click on someone lands beside him, and the hero takes a step there instead. The hand of a person needs time and misses small things

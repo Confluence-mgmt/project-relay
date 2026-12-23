@@ -1047,16 +1047,20 @@ namespace Relay.Service.Tests
             // She starts her game anew. The seat is hers at once, and the connection before is over.
             var first = mia.Match;
             mia.Enter(await mia.TokenAsync(match));
+            int entered = tom.Match.State.Newest!.Tick;
             await Friend.PlayAsync(friends, () => mia.Match!.Status == ClientStatus.Playing);
             Assert.Equal(0, mia.Match!.Seat);
             Assert.Equal(ClientStatus.Playing, tom.Match.Status);
-            int seen = first.State.Newest!.Tick;
+            // Until the new one had the seat the match went on for the old one, and nobody has read that yet. How long that took is a matter of the machine. After it there is nothing.
+            int takenOver = mia.Match.State.Newest!.Tick;
+            // Not only when the old one has been silent for ten seconds. Half of that is time enough for a busy machine.
+            Assert.InRange(takenOver, entered, entered + 150);
             await Friend.PlayAsync(friends, () =>
             {
                 first.Update(Friend.Clock.ElapsedMilliseconds);
-                return mia.Match.State.Newest!.Tick > seen + 30;
+                return mia.Match.State.Newest!.Tick > takenOver + 30;
             });
-            Assert.True(first.State.Newest.Tick <= seen + 4, "the old window still watches");
+            Assert.True(first.State.Newest!.Tick <= takenOver, "the old window still watches");
             foreach (string token in mia.Tokens.Concat(tom.Tokens)) Assert.DoesNotContain(token, place.AllLog);
 
             // The port of a match is on this machine only and speaks another language than HTTP, so nothing of the service is behind it.

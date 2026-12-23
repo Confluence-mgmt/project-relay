@@ -84,14 +84,15 @@ namespace Relay.Tools.Tests.Matrix
         public void One_meeting_is_the_real_match()
         {
             // SPEC sections 11, 12 and 14 by hand. Jinwoo's punch lands on 6 and Braum's on 9.
+            // 100 against 35 armor is 74, and 92 against 25 is 74 too (STATS.md).
             MatrixHero jinwoo = Roster.All[0], braum = Roster.All[1];
             Press basic = Press.Of(jinwoo.Def)[0], q = Press.Of(jinwoo.Def)[1], sweep = Press.Of(braum.Def)[1], shoulder = Press.Of(braum.Def)[3];
             var trade = Exchange.Play(jinwoo, basic, braum, basic, new Scene(1_800), 0);
-            Assert.Equal(new[] { (6, 0, 100), (9, 1, 92) }, Damages(trade));
+            Assert.Equal(new[] { (6, 0, 74), (9, 1, 74) }, Damages(trade));
 
             // Sweep three ticks after the press of Hundred Fists: five fists, one Sweep.
             var fists = Exchange.Play(jinwoo, q, braum, sweep, new Scene(1_800), 3);
-            Assert.Equal(new[] { (5, 0, 55), (9, 1, 155), (14, 0, 55), (23, 0, 55), (32, 0, 55), (48, 0, 200) }, Damages(fists));
+            Assert.Equal(new[] { (5, 0, 41), (9, 1, 124), (14, 0, 41), (23, 0, 41), (32, 0, 41), (48, 0, 148) }, Damages(fists));
 
             // Before the first one: the offset counts the other way, and tick 0 is always the first press.
             Assert.Equal(new[] { 3, 0 }, Exchange.Play(jinwoo, q, braum, sweep, new Scene(1_800), -3).PressTicks);
@@ -99,7 +100,7 @@ namespace Relay.Tools.Tests.Matrix
             // Shoulder from 3 m meets him on its tick 7. The fist of that same tick still counts, and then the stun ends the flurry.
             var stopped = Exchange.Play(jinwoo, q, braum, shoulder, new Scene(3_000), 7);
             Assert.True(stopped.WasStopped(0));
-            Assert.Equal(new[] { (14, 0, 55), (14, 1, 100) }, Damages(stopped));
+            Assert.Equal(new[] { (14, 0, 41), (14, 1, 77) }, Damages(stopped));
 
             static IEnumerable<(int, int, int)> Damages(Exchange e) => e.Moments.Where(m => m.Kind == SimEventKind.Damage).Select(m => (m.Tick, m.By, m.Amount));
         }
@@ -566,7 +567,7 @@ namespace Relay.Tools.Tests.Matrix
         public void A_trade_is_fair_only_when_it_is_equal(int damage, int stun, bool isFair)
         {
             var bull = Hero("bull", e: new AbilityDef(360, 17, dash: new DashDef(3, 9, 4_000, new DashHitDef(damage, new HitStatus(StatusKind.Stun, 0, stun)))), hp: 2_000);
-            var pair = Pairs.List(new[] { Roster.All.Single(h => h.Id == "braum"), bull }).Single(p => p.Name == "braum E x bull E");
+            var pair = Pairs.List(new[] { new MatrixHero("braum", WithoutStats(BraumKit.Hero)), bull }).Single(p => p.Name == "braum E x bull E");
             Pairs.Play(pair, only: s => s == new Scene(s.DistanceMm));
             var causes = pair.Flags.Where(f => f.Kind == FlagKind.OneTickDecides).Select(f => f.Cause).Distinct();
             Assert.Equal(new[] { isFair ? Causes.Together : pair.Name }, causes);
@@ -723,16 +724,16 @@ namespace Relay.Tools.Tests.Matrix
         [Fact]
         public void The_tables_say_who_is_ahead()
         {
-            // From the row's side: a punch loses 55 against a Sweep, and Hundred Fists wins 295 against a bash.
+            // From the row's side: a punch loses 50 against a Sweep, and Hundred Fists wins 213 against a bash.
             string[] page = MatrixPage.Write(Roster.All, Plain.Value, Array.Empty<Verdict>()).Split('\n');
             int grid = Array.IndexOf(page, page.First(l => l.StartsWith("| jinwoo \\ braum |")));
-            Assert.StartsWith("| **basic** | +8 | -55 |", page[grid + 2]);
-            Assert.StartsWith("| **Q** | +295 | ", page[grid + 3]);
+            Assert.StartsWith("| **basic** | 0 | -50 |", page[grid + 2]);
+            Assert.StartsWith("| **Q** | +213 | ", page[grid + 3]);
             // A hero against himself is played once, and the other half is the same turned round.
             int mirror = Array.IndexOf(page, page.First(l => l.StartsWith("| jinwoo \\ jinwoo |")));
-            Assert.StartsWith("| **basic** | 0 | -285 |", page[mirror + 2]);
-            Assert.StartsWith("| **Q** | +285 | 0 ", page[mirror + 3]);
-            Assert.Contains("| jinwoo basic x braum Q | 0 / 100 | 100 / 155 | 0 / 0 | 0 / 0 | 0 / 0 |", page);
+            Assert.StartsWith("| **basic** | 0 | -228 |", page[mirror + 2]);
+            Assert.StartsWith("| **Q** | +228 | 0 ", page[mirror + 3]);
+            Assert.Contains("| jinwoo basic x braum Q | 0 / 74 | 74 / 124 | 0 / 0 | 0 / 0 | 0 / 0 |", page);
         }
 
         [Fact]
@@ -757,11 +758,14 @@ namespace Relay.Tools.Tests.Matrix
             Assert.Contains("it does not even hit someone who stands there", MatrixPage.Write(new[] { past }, Pairs.PlayAll(new[] { past }, only: s => s == new Scene(1_800)), Array.Empty<Verdict>()));
         }
 
+        // The same buttons with the plain numbers of level 1, which no armor changes.
+        private static HeroDef WithoutStats(HeroDef h) => new HeroDef(h.MaxHp, h.SpeedMmPerSec, h.RadiusMm, h.Basic, h.Q, h.W, h.E, h.R);
+
         [Fact]
         public void A_small_change_is_noticed_where_it_is()
         {
             // Sweep one tick later, and nothing else. All that Sweep takes part in plays differently, and nothing without it.
-            HeroDef b = BraumKit.Hero;
+            HeroDef b = WithoutStats(BraumKit.Hero);
             var later = new HeroDef(b.MaxHp, b.SpeedMmPerSec, b.RadiusMm, b.Basic,
                 new AbilityDef(180, 12, strikes: new StrikeDef(7, 1, 0, 155, 3_200, 55, new HitStatus(StatusKind.Slow, 2_500, 36), 14_000)), b.W, b.E, b.R);
             var before = Pairs.PlayAll(new[] { new MatrixHero("braum", b) }, only: IsNear);

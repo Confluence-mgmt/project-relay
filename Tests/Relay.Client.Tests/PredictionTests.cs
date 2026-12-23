@@ -678,10 +678,36 @@ namespace Relay.Client.Tests
             int before = server.Own.Corrections;
             server.Run(300);
             server.Me.Position = new Vec2(-68_000, 0);
-            server.Me.Hp = 1_200;
+            server.Me.Hp = server.Me.MaxHp;
             server.Run(200);
             Assert.Equal(server.Me.Position, server.Own.Position);
             Assert.Equal(before, server.Own.Corrections);
+        }
+
+        /// <summary>Below level 3 a press of R does nothing here either, and as soon as the snapshot tells of the level the dragon starts at once.</summary>
+        [Fact]
+        public void The_ultimate_starts_here_too_when_the_level_is_there()
+        {
+            var server = new SmallServer(100, JinwooKit.Hero, setUp: world => world.Heroes[0].Position = Start);
+            server.Run(400);
+            Assert.True(server.Client.Cast(AbilitySlot.R, new Vec2(9_000, 0)));
+            server.Run(300);
+            Assert.Null(server.Own.Cast);
+            Assert.Equal(Start, server.Own.Position);
+
+            server.Me.RaiseTo(3);
+            server.Run(200);
+            Assert.Equal((3, server.Me.MaxHp), (server.Small.Heroes[0].Level, server.Small.Heroes[0].MaxHp));
+            Assert.True(server.Client.Cast(AbilitySlot.R, new Vec2(9_000, 0)));
+            server.Run(OneTickMs);
+            Assert.Equal(AbilitySlot.R, server.Own.Cast!.Value.Slot);
+            Assert.Null(server.Me.Cast); // the server knows nothing yet
+            server.Run(1_500);
+            // At most one step of the leap: the server may start a cast a tick earlier or later than the client.
+            Assert.InRange(Largest(server), 0, 223);
+            Assert.Equal(0, server.Own.Snaps);
+            Assert.Equal(Start + new Vec2(2_000, 0), server.Own.Position);
+            Assert.Equal(server.Me.Position, server.Own.Position);
         }
 
         [Fact]

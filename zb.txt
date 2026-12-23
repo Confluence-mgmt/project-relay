@@ -1,0 +1,33 @@
+namespace Relay.Sim.Tests
+{
+    public class ZBytes
+    {
+        [Fact]
+        public void Measure()
+        {
+            NavGrid grid = Grids.MapSized(); var finder = new PathFinder(grid); var way = new List<Vec2>(); int[] free = Grids.Standable(grid);
+            Vec2 a = grid.CenterOf(free[100]), b = grid.CenterOf(free[2500]);
+            for (int i = 0; i < 300; i++) finder.Find(MapSide.West, a, b, way);
+            int rounds = 0, jumped = 0, beside = 0, back = 0; var sizes = new List<string>();
+            var t = new Thread(() =>
+            {
+                long end = Environment.TickCount64 + 75_000;
+                long first = GC.GetGCMemoryInfo(GCKind.Background).Index;
+                while (Environment.TickCount64 < end)
+                {
+                    long g0 = GC.GetGCMemoryInfo(GCKind.Background).Index; int c0 = GC.CollectionCount(0);
+                    long n = GC.GetAllocatedBytesForCurrentThread();
+                    for (int i = 0; i < 100; i++) finder.Find(MapSide.West, a, b, way);
+                    long d = GC.GetAllocatedBytesForCurrentThread() - n;
+                    long g1 = GC.GetGCMemoryInfo(GCKind.Background).Index; int c1 = GC.CollectionCount(0);
+                    rounds++; if (c1 != c0) back++;
+                    if (d == 0) continue;
+                    jumped++; if (g1 != g0) beside++; if (sizes.Count < 12) sizes.Add($"{d}{(c1 != c0 ? "*" : "")}");
+                }
+                Console.Error.WriteLine($"background index {first} -> {GC.GetGCMemoryInfo(GCKind.Background).Index}");
+            });
+            t.Start(); t.Join();
+            System.IO.File.AppendAllText("/tmp/zbytes.txt", $"mode {System.Runtime.GCSettings.LatencyMode}: rounds {rounds}, with any collection {back}, jumped {jumped}, of those a new background collection ended {beside}: {string.Join(" ", sizes)}\n");
+        }
+    }
+}

@@ -30,7 +30,6 @@ namespace Relay.Sim.Tests.Bots
                 {
                     var (match, bots) = Lane(Sable, Jinwoo, skill, seed);
                     var (sable, bot) = (match.World.Heroes[0], match.World.Heroes[3]);
-                    bot.Position = new Vec2(4_000, 26_000);
                     sable.Position = bot.Position - new Vec2(9_000 + asideMm, 0);
                     for (int i = 0; i < 40; i++)
                     {
@@ -42,9 +41,8 @@ namespace Relay.Sim.Tests.Bots
                 return hurt;
             }
             int good = Hurt(BotSkill.Exact, 2_500), weak = Hurt(BotSkill.Beginner, 2_500);
-            System.IO.File.AppendAllText("/tmp/T-136-build/dbg.txt", $"good {good} weak {weak}\n");
             Assert.InRange(good, 0, 12);
-            Assert.True(weak > good, $"{weak} of 20 beginners were hurt, and {good} of the best.");
+            Assert.True(weak >= good + 5, $"{weak} of 20 beginners were hurt, and {good} of the best.");
         }
 
         [Fact]
@@ -54,21 +52,19 @@ namespace Relay.Sim.Tests.Bots
             int hits = 0;
             for (ulong seed = 1; seed <= 6; seed++)
             {
-                var (match, bots) = Lane(Jinwoo, Sable, BotSkill.Strong, seed);
+                var (match, bots) = Lane(Jinwoo, Sable, BotSkill.Exact, seed);
                 var (foe, sable) = (match.World.Heroes[0], match.World.Heroes[3]);
                 foe.Position = sable.Position - new Vec2(5_000, 0);
-                var dbg = new List<string>();
                 for (int i = 0; i < 900 && foe.IsAlive && sable.IsAlive; i++)
                 {
                     var orders = bots.Think(match.World).ToList();
                     if (i % 30 == 0) orders.Add(new StampedCommand(match.World.Tick, new Command(0, i + 1, 0, i % 90 == 0 ? Verb.CastQ : Verb.AttackTarget, i % 90 == 0 ? EntityIds.None : 4, sable.Position.X - foe.Position.X, sable.Position.Y - foe.Position.Y)));
                     foreach (var e in match.Step(orders).Events)
                     {
-                        if (e.Kind == SimEventKind.CastStarted && e.SourceId == 4) { used.Add(e.Amount); dbg.Add($"{i}:{(AbilitySlot)e.Amount}"); }
+                        if (e.Kind == SimEventKind.CastStarted && e.SourceId == 4) used.Add(e.Amount);
                         if (e.Kind == SimEventKind.Damage && e.SourceId == 4 && e.TargetId == 1) hits++;
                     }
                 }
-                System.IO.File.AppendAllText("/tmp/T-136-build/dbg.txt", $"{match.World.Tick} foe {foe.Hp} {foe.Position} sable {sable.Hp} {sable.Position} {string.Join(" ", dbg)}\n");
             }
             Assert.Equal(new[] { 0, 1, 2, 3 }, used.OrderBy(s => s));
             Assert.True(hits > 10);

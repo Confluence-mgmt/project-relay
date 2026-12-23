@@ -239,7 +239,10 @@ namespace Relay.Tools.Matrix
             Frame victim = e.Frames[1 - m.By][m.Tick];
             if (victim.Hp == 0) return;
             int from = Math.Max(m.Tick + 1, victim.IsSlowHidden ? victim.FreeWithoutStun : victim.WalksAt);
-            if (victim.SlowEnd - from < FeltTicks) add(FlagKind.SlowNotFelt, m.By, m.Tick, Math.Max(0, victim.SlowEnd - from), WhoMadeItShort(m, victim.SlowEnd));
+            // A field slows for as long as he stays in it, and tells of it only once.
+            int end = victim.SlowEnd;
+            while (end - 1 < e.Frames[1 - m.By].Count && e.Frames[1 - m.By][end - 1].SlowEnd > end) end = e.Frames[1 - m.By][end - 1].SlowEnd;
+            if (end - from < FeltTicks) add(FlagKind.SlowNotFelt, m.By, m.Tick, Math.Max(0, end - from), WhoMadeItShort(m, end));
         }
 
         private static void ForBlock(Exchange e, Moment m, Action<FlagKind, int, int, int, int> add)

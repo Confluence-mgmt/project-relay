@@ -1,24 +1,33 @@
-# Runs one script of an agent on GitHub's machine instead of our small one. scripts/remote.sh pushes a throwaway branch
-# claude/run-... with the agent's working files and .remote-run.sh, waits and shows the log. The branch is used again for the next run.
-name: remote
-on:
-  push:
-    branches: ['claude/run-**']
-permissions:
-  contents: read
+name: load
+on: { push: { branches: ['claude/run-T-115-load4'] } }
+permissions: { contents: read }
 jobs:
-  remote:
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: |
+          for i in sdk:10.0.405 aspnet:10.0; do docker pull -q mcr.microsoft.com/dotnet/$i; docker inspect -f "DIGEST $i {{index .RepoDigests 0}}" mcr.microsoft.com/dotnet/$i; done
+          docker inspect -f '{{range .Config.Env}}{{println "ENV" .}}{{end}}' mcr.microsoft.com/dotnet/aspnet:10.0
+          docker run --rm mcr.microsoft.com/dotnet/aspnet:10.0 sh -c 'dotnet --list-runtimes; head -3 /etc/os-release'
+          sed -i 's|dotnet/sdk:10.0 |dotnet/sdk:10.0.405 |; s|-c "$CONFIGURATION" |-c "$CONFIGURATION" -p:RestoreLockedMode=true |' deploy/Dockerfile; grep -n "FROM\|publish" deploy/Dockerfile
+          docker build -q -f deploy/Dockerfile -t relay . && echo "LOCKED release builds"; docker build -q -f deploy/Dockerfile -t relay-dev --build-arg CONFIGURATION=Debug . && echo "LOCKED debug builds"
+  load:
+    strategy:
+      fail-fast: false
+      matrix:
+        what: ["--matches 1", "--matches 8 --apart 12", "--matches 16 --apart 12", "--matches 32 --apart 12", "--matches 32 --apart 12 ", "--matches 48 --apart 12"]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Install pinned tools
-        run: bash scripts/setup.sh
-      - name: Run it
-        run: |
-          echo "REMOTE-BEGIN"
-          code=0; bash .remote-run.sh || code=$?
-          echo "REMOTE-END exit $code"
-          exit $code
+        with: { persist-credentials: false }
+      - run: bash scripts/setup.sh
+      - run: |
+          export PATH="$HOME/.dotnet:$PATH"
+          lscpu | grep "Model name"
+          dotnet publish Tools/Relay.Load -c Debug -p:Optimize=true -r linux-x64 --self-contained false -p:PublishReadyToRun=true -o /tmp/load --nologo -v quiet
+          echo "RUN ${{ matrix.what }}"
+          export DOTNET_gcServer=0 DOTNET_gcConcurrent=0 DOTNET_TieredPGO=0 DOTNET_EnableDiagnostics=0
+          dotnet /tmp/load/Relay.Load.dll run --core 1 ${{ matrix.what }}

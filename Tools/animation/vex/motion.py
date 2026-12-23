@@ -70,28 +70,51 @@ def bake(r, frames, dt, loop=False, root=None, face=None):
 cloth.bake = C.cloth.bake = bake
 
 # ---- the rules -------------------------------------------------------------------------------------------------------------------
-KIT = REPO / "Game/Packages/com.relay.core/Runtime/Sim/Heroes/Vex/VexKit.cs"; STATS = REPO / "docs/design/STATS.md"; SPEC = REPO / "SPEC.md"
+SIM = REPO / "Game/Packages/com.relay.core/Runtime/Sim"; KIT = SIM / "Heroes/Vex/VexKit.cs"; TABLE = SIM / "Stats/StatTable.cs"; MAKER = SIM / "Stats/HeroStats.cs"; SPEC = REPO / "SPEC.md"
+whole = lambda s: int(s.replace("_", ""))
+def inside(text, opening):
+    """What stands between the brackets that open at the end of `opening`."""
+    m = re.search(opening, text)
+    if not m: return ""
+    deep, i = 1, m.end()
+    while deep: deep += {"(": 1, ")": -1}.get(text[i], 0); i += 1
+    return text[m.end():i-1]
+def split(text):
+    """Arguments at the top level, separated by commas."""
+    out, deep, now = [], 0, ""
+    for c in text:
+        deep += (c in "([{") - (c in ")]}")
+        if c == "," and not deep: out.append(now.strip()); now = ""
+        else: now += c
+    return out + [now.strip()]
+def stat_rules(table=None, maker=None):
+    """His line in StatTable.cs, by the names that the constructor in HeroStats.cs gives each number."""
+    names = [x.split("=")[0].split()[-1] for x in split(inside(maker or MAKER.read_text(), r"internal HeroStats\("))]; line = dict(zip(names, split(inside(table or TABLE.read_text(), r'\bVex = new HeroStats\('))))
+    want = dict(speed=("moveSpeedMm", 1000), reach=("rangeMm", 1000), period=("basicHundredths", 100), basic=("windupTicks", 1)); gone = [n for n, _ in want.values() if n not in line]
+    if gone: raise SystemExit("Vex's line in StatTable.cs has no " + ", ".join(gone))
+    out = {k: whole(line[n])/by for k, (n, by) in want.items()}; return dict(out, basic=int(out["basic"]), period=math.ceil(out["period"]))
 def spec_rules(text=None):
-    """His part of SPEC.md in ticks and metres, for as long as his kit is not on main (T-137)."""
-    text = text or SPEC.read_text(); up = lambda s: math.ceil(30*float(s) - 1e-9); num = lambda *p: [re.search(x, text, re.S).group(1) for x in p]; row = re.search(r"\| E \| Vex .*?\| [\d,]+ \| ([\d.]+) \| \d+ / ([\d.]+) / ([\d.]+) s \| ([\d.]+) s", text).groups(); part = text[text.index("### Vex / assassin"):]; part = part[:part.index("###", 9)]
-    q = re.search(r"two \d+ damage cuts at ticks (\d+) and (\d+) in (\d+)° arc to ([\d.]+) m", part).groups(); e = re.search(r"dash up to (\d+) m to marked enemy in ([\d.]+) s", part).groups(); r = re.search(r"at ([\d.]+) m width after ([\d.]+) s", part).groups(); back = re.search(r"Shade returns along legal line in (\w+) ticks", text).group(1)
-    return dict(speed=float(row[0]), reach=float(row[1]), period=up(row[2]), basic=up(row[3]), cut1=int(q[0]), cut2=int(q[1]), cut_free=int(re.search(r"Twin Cut locks direction, second strike at \+\d+, recovery ends at \+(\d+)", text).group(1)), cut_half=int(q[2])/2, cut_reach=float(q[3]), guard=int(dict(six=6)[re.search(r"All W perfect openings last (\w+) steps, ±60 degrees", text).group(1)]), guard_half=60, go=0, go_ticks=up(e[1]), go_far=float(e[0]), go_free=up(e[1]), back_ticks=dict(eight=8)[back], echo=up(r[1]), echo_wide=float(r[0]), echo_free=up(r[1])+1)
+    """His abilities in SPEC.md, in ticks and metres, for as long as his kit is not on main (T-137)."""
+    text = text or SPEC.read_text(); up = lambda s: math.ceil(30*float(s) - 1e-9); part = text[text.index("### Vex / assassin"):]; part = part[:part.index("###", 9)]
+    q = re.search(r"two \d+ damage cuts at ticks (\d+) and (\d+) in (\d+)° arc to ([\d.]+) m", part).groups(); e = re.search(r"dash up to (\d+) m to marked enemy in ([\d.]+) s", part).groups(); r = re.search(r"at ([\d.]+) m width after ([\d.]+) s", part).groups()
+    return dict(cut1=int(q[0]), cut2=int(q[1]), cut_free=int(re.search(r"Twin Cut locks direction, second strike at \+\d+, recovery ends at \+(\d+)", text).group(1)), cut_half=int(q[2])/2, cut_reach=float(q[3]), guard=dict(six=6)[re.search(r"All W perfect openings last (\w+) steps, ±60 degrees", text).group(1)], guard_half=60, go=0, go_ticks=up(e[1]), go_far=float(e[0]), go_free=up(e[1]), echo=up(r[1]), echo_wide=float(r[0]), echo_free=up(r[1])+1)
+NEEDS = dict(cut1=("q", "strikes", "firstTick"), cuts=("q", "strikes", "count"), every=("q", "strikes", "everyTicks"), cut_free=("q", "", "controlTick"), cut_half=("q", "strikes", "halfAngleDegrees"), cut_reach=("q", "strikes", "rangeMm"), guard=("w", "guard", "windowTicks"), guard_half=("w", "guard", "halfAngleDegrees"),
+    go=("e", "dash", "firstTick"), go_ticks=("e", "dash", "ticks"), go_far=("e", "dash", "distanceMm"), go_free=("e", "", "controlTick"), echo=("r", "echo", "landTick"), echo_wide=("r", "echo", "widthMm"), echo_free=("r", "", "controlTick"))
+def kit_rules(text):
+    """Every number a move of his hangs on, by its name in VexKit.cs. What is not there is said by name."""
+    text = re.sub(r"//.*", "", text); out, gone = {}, []
+    for k, (key, part, name) in NEEDS.items():
+        a = inside(text, rf"\b{key}: new AbilityDef\("); a = inside(a, rf"\b{part}: new \w+\(") if part else a; m = re.search(rf"\b{name}: ([\d_]+)", a)
+        if not m: gone.append(f"{key}{'.' + part if part else ''}.{name}"); continue
+        out[k] = whole(m.group(1))/(1000 if name.endswith("Mm") else 1); out[k] = out[k] if name.endswith("Mm") else int(out[k])
+    if gone: raise SystemExit("VexKit.cs has no " + ", ".join(gone) + ". Vex's moves read them by these names (Tools/animation/vex/motion.py)")
+    if out["cuts"] != 2: raise SystemExit(f"VexKit.cs says {out['cuts']} cuts for Q, his move has two")
+    out["cut2"] = out["cut1"] + out["every"]; return out
 def rules(kit=None):
-    """Every number a move of his depends on. From the simulation's own file as soon as it is there, else from the spec."""
-    out = spec_rules()
-    if kit is None and not KIT.exists(): return out
-    kit = re.sub(r"//.*", "", kit or KIT.read_text())
-    def part(k, what="AbilityDef"):
-        m = re.search(rf"\b{k}: new {what}\(", kit)
-        if not m: return ""
-        deep, i = 1, m.end()
-        while deep: deep += {"(": 1, ")": -1}.get(kit[i], 0); i += 1
-        return kit[m.end():i]
-    def get(text, name, by=1): m = re.search(rf"\b{name}: ([\d_]+)", text); return int(m.group(1).replace("_", ""))/by if m else None
-    q, w, e, r = (part(k) for k in "qwer"); first, every = get(q, "firstTick"), get(q, "everyTicks"); go = part("dash", "DashDef"); echo = part("echo", "EchoDef")
-    new = dict(cut1=first, cut2=first+every if every else None, cut_free=get(q, "controlTick"), cut_half=get(q, "halfAngleDegrees"), cut_reach=get(q, "rangeMm", 1000), guard=get(w, "windowTicks"), guard_half=get(w, "halfAngleDegrees"), go=get(go, "firstTick"), go_ticks=get(go, "ticks"), go_far=get(go, "distanceMm", 1000), go_free=get(e, "controlTick"), echo=get(echo, "landTick"), echo_wide=get(echo, "widthMm", 1000), echo_free=get(r, "controlTick"))
-    whole = lambda k, x: x if k in ("cut_half", "cut_reach", "guard_half", "go_far", "echo_wide") else int(x); out.update({k: whole(k, x) for k, x in new.items() if x is not None}); return out
-RULES = rules(); RULES["stop"] = RULES["go"] + RULES["go_ticks"]
+    """From the simulation's own files. Only while his kit is not on main its part comes from the spec. The way back of Hit and Run is in the spec alone (T-137 leaves the trees to later)."""
+    kit = kit or (KIT.read_text() if KIT.exists() else None); out = stat_rules() | (kit_rules(kit) if kit else spec_rules()); out["stop"] = out["go"] + out["go_ticks"]
+    out["back_ticks"] = dict(eight=8)[re.search(r"Shade returns along legal line in (\w+) ticks", SPEC.read_text()).group(1)]; return out
+RULES = rules()
 
 _read = C.read
 def read(name):
@@ -112,11 +135,3 @@ DIRS = (0, 45, 90, 135, 180, -135, -90, -45)
 MOVES = ["vex_idle", "vex_run", "vex_cut_r", "vex_cut_l", "vex_q", "vex_w", "vex_w_hit", "vex_w_miss", "vex_e", "vex_e_back", "vex_r", "vex_stun", "vex_death", "vex_victory"]; ALL = MOVES + [f"vex_q@{d}" for d in DIRS]
 def load(name):
     base, _, d = name.partition("@"); return C.Clip(base, int(d) if d else None)
-def write_rig(game):
-    """His skeleton and the way his blades lie in his hands, from the finished body (game.pkl) to rig.json."""
-    import pickle
-    sys.path.insert(0, str(HERE.parents[1] / "characters")); sk = pickle.load(open(game, "rb"))[0]; F = np.array([-1, -1, 1.]); r = lambda x: [round(float(q), 5) for q in np.asarray(x)*F]; H = dict(sk.head)
-    H["root"] = np.zeros(3); parent = dict(sk.parent, root=None, pelvis="root"); H["chest"], parent["chest"] = H["spine_03"] + [0, -.12, .10], "spine_03"; H["fx_origin"], parent["fx_origin"] = H["spine_03"] + [0, -.45, .10], "spine_03"
-    for s in "lr": H["middle_01_"+s], parent["middle_01_"+s] = sk.fist[s], "hand_"+s
-    names = ["root"] + sk.names + ["chest", "fx_origin", "middle_01_l", "middle_01_r"]; blades = {s: dict(point=r(sk.bladeframe[s] @ [*sk.blade["point"], 0]), edge=r(sk.bladeframe[s][:, 0]), long=round(float(sk.blade["long"]), 4)) for s in "lr"}
-    body.RIG_FILE.write_text(json.dumps(dict(source=body.SET["source"], blades=blades, bones=[dict(name=n, parent=parent[n], head=r(H[n])) for n in names]), indent=0)); print("BODY", len(names), "bones", blades)

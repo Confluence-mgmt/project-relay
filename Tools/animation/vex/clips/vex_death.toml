@@ -1,0 +1,135 @@
+# He is cut down out of his crouch: thrown up and back, on his knees, and then he lies along the ground with both arms out in front, long and thin, as a dead snake does. The last pose stays.
+name = "vex_death"
+use = "vex_stance"
+ticks = 58
+legs = "stand"
+ends = "fallen"
+down = true
+
+[poses.reel]
+hips = [0.02, -0.14, -0.08]
+hips_rot = [-26, -14, 4]
+chest_rot = [-34, -28, 10]
+head_rot = [-6, -24, 12]
+hand_r = [0.78, 0.02, 1.46]
+hand_l = [-0.66, 0.22, 1.42]
+elbow_r = 96
+elbow_l = 96
+blade_r = [-90, 40, 84]
+blade_l = [70, 36, -84]
+
+[poses.knees]
+hips = [0, -0.1, -0.56]
+hips_rot = [-8, 10, 0]
+chest_rot = [-10, 30, 0]
+head_rot = [0, 36, 0]
+hand_r = [0.5, 0.18, 0.62]
+hand_l = [-0.46, 0.22, 0.6]
+elbow_r = 62
+elbow_l = 62
+blade_r = [-52, -12, 80]
+blade_l = [50, -12, -80]
+
+[poses.fallen]
+hips = [0, 0.16, -0.86]
+hips_rot = [-4, 80, 0]
+chest_rot = [-6, 82, 4]
+head_rot = [-40, 76, 0]
+hand_r = [0.4, 1.1, 0.12]
+hand_l = [-0.46, 0.96, 0.12]
+elbow_r = 88
+elbow_l = 88
+blade_r = [-30, 0, 90]
+blade_l = [36, 0, -90]
+
+[[key]]
+at = 0
+pose = "guard"
+
+[[key]]
+at = 3
+pose = "reel"
+arrive = 1
+
+[[key]]
+at = 6
+pose = "reel"
+hips = [0.02, -0.16, -0.12]
+
+[[key]]
+at = 14
+pose = "knees"
+
+[[key]]      # looks up once more
+at = 24
+pose = "knees"
+chest_rot = [-10, 20, 4]
+head_rot = [-4, 2, 4]
+
+[[key]]
+at = 33
+pose = "knees"
+hips = [0, 0.02, -0.66]
+hips_rot = [-6, 36, 0]
+chest_rot = [-8, 52, 2]
+head_rot = [-12, 48, 0]
+hand_r = [0.5, 0.6, 0.4]
+hand_l = [-0.5, 0.56, 0.38]
+
+[[key]]
+at = 38
+pose = "fallen"
+arrive = 0.6
+
+[[key]]
+at = 40
+pose = "fallen"
+chest_rot = [-6, 77, 4]
+hips = [0, 0.18, -0.82]
+
+[[key]]
+at = 44
+pose = "fallen"
+
+[[key]]
+at = 58
+pose = "fallen"
+
+[[feet]]
+at = 0
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -56, 0]
+
+[[feet]]
+at = 3.5
+foot_l = [-0.24, 0.4, 0, 8, 0]
+
+[[feet]]
+at = 5.5
+foot_l = [-0.23, 0.32, 0.07, 6, 4]
+foot_r = [0.3, -0.34, 0, -56, 0]
+
+[[feet]]
+at = 9
+foot_l = [-0.21, 0, 0.09, 4, 40]
+foot_r = [0.28, -0.38, 0.09, -40, 34]
+
+[[feet]]
+at = 14
+foot_l = [-0.18, -0.42, 0.05, 0, 78]
+foot_r = [0.2, -0.48, 0.05, -8, 80]
+
+[[feet]]
+at = 30
+foot_l = [-0.18, -0.42, 0.05, 0, 78]
+foot_r = [0.2, -0.48, 0.05, -8, 80]
+
+[[feet]]
+at = 38
+foot_l = [-0.18, -0.74, 0.05, 6, 84]
+foot_r = [0.2, -0.8, 0.05, -10, 84]
+
+[[feet]]
+at = 58
+foot_l = [-0.18, -0.74, 0.05, 6, 84]
+foot_r = [0.2, -0.8, 0.05, -10, 84]

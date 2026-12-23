@@ -65,7 +65,8 @@ namespace Relay.Game
         {
             // One it had read before the button was pressed was about something else, and so are refused clicks.
             bool isSkill = refused.Reason == OrderRefusal.NoAbility || refused.Reason == OrderRefusal.NotReady
-                || refused.Reason == OrderRefusal.Busy || refused.Reason == OrderRefusal.Disabled || refused.Reason == OrderRefusal.TooMany;
+                || refused.Reason == OrderRefusal.Busy || refused.Reason == OrderRefusal.Disabled || refused.Reason == OrderRefusal.TooMany
+                || refused.Reason == OrderRefusal.NoRoom;
             if (!isSkill || refused.Sequence <= readBefore) return;
             if (refusalsToCome > 0) refusalsToCome--;
             else Slot = null;

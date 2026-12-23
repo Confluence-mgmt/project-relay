@@ -18,7 +18,6 @@ namespace Relay.Protocol.Tests.Messages
             new UnitSnapshot(11, UnitKind.Core, Team.Blue, new Vec2(-62_000, 0), Direction.From(new Vec2(1, 0)), 4_500),
             new UnitSnapshot(15, UnitKind.Gate, Team.Red, new Vec2(46_000, 26_000), Direction.From(new Vec2(-1, 0)), 0, new UnitAttack(3, 600)),
             new UnitSnapshot(22, UnitKind.Camp, null, new Vec2(-39_000, 0), Direction.From(new Vec2(0, 1)), 2_000, new UnitAttack(0, 663), CampKind.Shell, CampMode.Fighting),
-            new UnitSnapshot(23, UnitKind.Camp, null, new Vec2(-27_000, -13_000), Direction.From(new Vec2(0, 1)), 3_000, null, CampKind.Ember, CampMode.Kneeling),
             Minion(101, -72_000, 40_000, 1, new UnitAttack(102, 604)),
             Minion(102, 72_000, -40_000, 230, new UnitAttack(101, 605), UnitKind.RangedMinion, Team.Blue),
             Minion(119, 0, 0, 850, new UnitAttack(9_000, 601), UnitKind.SiegeRam),
@@ -122,6 +121,7 @@ namespace Relay.Protocol.Tests.Messages
             Check(Match(With(3, Minion(101, -72_000, 40_000, 1, new UnitAttack(5, 604)))), 6);         // attack
             Check(Match(With(3, Minion(101, -72_000, 40_000, 1))), 3);
             Check(Match(With(2, new UnitSnapshot(22, UnitKind.Camp, null, new Vec2(-39_000, 0), Direction.From(new Vec2(0, 1)), 2_000, new UnitAttack(0, 663), CampKind.Shell, CampMode.Returning))), 3);
+            Check(Match(With(2, new UnitSnapshot(22, UnitKind.Camp, null, new Vec2(-39_000, 0), Direction.From(new Vec2(0, 1)), 2_000, new UnitAttack(0, 663), CampKind.Shell, CampMode.Kneeling))), 3);
             Check(Match(units.Skip(1).SkipLast(1).ToArray()), 6);                                          // two gone
             Check(Match(units.Append(Minion(120)).Append(Minion(118)).OrderBy(u => u.Id).ToArray()), 18);  // two new
             Check(Match(), 16);

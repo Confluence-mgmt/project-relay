@@ -38,6 +38,7 @@ namespace Relay.Game
         private MatchClient shown;
         private bool isWelcomed;
         private MatchView match;
+        private ShopScreen shop;
         private SettingsScreen settings;
         private bool hasKeys; // no window has taken them all in this frame
         private Task<OwnHeroRules> loading; // while the map is made
@@ -98,8 +99,8 @@ namespace Relay.Game
             var file = new SettingsFile(new SettingsDisk(Application.persistentDataPath));
             Settings = file.Load();
             settings = new SettingsScreen(new SettingsWindow(Settings, file));
-            // Whatever else there is goes in between.
             Windows.Add(settings.Opener);
+            Windows.Add(shop = new ShopScreen(new MatchShop(() => Session?.Client, () => rules?.Map).Read));
             Windows.Add(settings);
             Application.targetFrameRate = FramesPerSecond;
             if (options.Place != null) StartCoroutine(WindowPlace.Move(options.Place));
@@ -275,7 +276,9 @@ namespace Relay.Game
             }
             while (state.TryTakeRefusal(out var refused))
             {
-                hud.Say(DuelText.Of(refused.Reason));
+                ShopRefusal shopReason = OrderRefusedMessage.ShopReasonOf(refused.Reason);
+                if (shopReason == ShopRefusal.None) hud.Say(DuelText.Of(refused.Reason));
+                else shop.Refused(shopReason);
                 Session.Waiting.Refused(refused);
             }
 

@@ -158,7 +158,7 @@ namespace Relay.Game
         {
             ShopRefusal.None => "",
             ShopRefusal.NotAtHome => $"Only at home. {KeyCaps.Of(GameAction.Recall)} takes you there",
-            ShopRefusal.TooLittleGold => $"{missing} more gold",
+            ShopRefusal.TooLittleGold => missing > 0 ? $"{missing} more gold" : "Too little gold",
             ShopRefusal.SlotsFull => "No free slot. Sell something",
             ShopRefusal.AlreadyOwned => "You have it",
             ShopRefusal.HasBoots => "Sell your boots first",

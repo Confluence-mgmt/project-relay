@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Relay.Protocol;
 using Relay.Sim;
@@ -39,13 +40,31 @@ namespace Relay.Server
             }
         }
 
+        // By team and seat: the items as that team last saw them.
+        private readonly IReadOnlyList<ItemId>[,] _items = NoItems();
+
+        /// <summary>After every tick, with what this team sees at its end. Whoever lies dead shows nothing new: he may be buying.</summary>
+        public void Look(WorldState world, TeamView view)
+        {
+            foreach (var hero in world.Heroes)
+                if (hero.Team == view.Team || hero.IsAlive && view.Sees(hero.EntityId)) _items[(int)view.Team, hero.Seat] = hero.Bag.Slots;
+        }
+
         /// <summary>What a player of this team may know now (rulings R92 and R115).</summary>
         public ScoresMessage For(Team team) => new ScoresMessage(Enumerable.Range(0, WorldState.SeatCount)
-            .Select(seat => new ScoreEntry(_takedowns[seat], _deaths[seat], _assists[seat], LineUp.TeamOf(seat) == team ? _lastHits[seat] : (int?)null)).ToArray(), false);
+            .Select(seat => new ScoreEntry(_takedowns[seat], _deaths[seat], _assists[seat], LineUp.TeamOf(seat) == team ? _lastHits[seat] : (int?)null, items: _items[(int)team, seat])).ToArray(), false);
 
         /// <summary>All of it, for everyone. Only when the match is over.</summary>
         public ScoresMessage Final(WorldState world) => new ScoresMessage(Enumerable.Range(0, WorldState.SeatCount)
-            .Select(seat => new ScoreEntry(_takedowns[seat], _deaths[seat], _assists[seat], _lastHits[seat], new FinalScore(world.Heroes[seat].Level, _damage[seat], _gold[seat]))).ToArray(), true);
+            .Select(seat => new ScoreEntry(_takedowns[seat], _deaths[seat], _assists[seat], _lastHits[seat], new FinalScore(world.Heroes[seat].Level, _damage[seat], _gold[seat]), world.Heroes[seat].Bag.Slots)).ToArray(), true);
+
+        private static IReadOnlyList<ItemId>[,] NoItems()
+        {
+            var none = new IReadOnlyList<ItemId>[2, WorldState.SeatCount];
+            for (int team = 0; team < 2; team++)
+                for (int seat = 0; seat < WorldState.SeatCount; seat++) none[team, seat] = BagSnapshot.Empty.Slots;
+            return none;
+        }
 
         private static int[] New() => new int[WorldState.SeatCount];
 

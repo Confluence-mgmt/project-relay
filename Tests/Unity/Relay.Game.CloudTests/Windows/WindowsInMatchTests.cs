@@ -158,6 +158,67 @@ namespace Relay.Game.Tests
             Assert.AreEqual((GameKey.C, 0), (tomorrow.Keys.Of(GameAction.Q, 0), tomorrow.Notes.Count));
         }
 
+        /// <summary>The shop of the same match, on keys of his own: it buys at the real server, Escape closes it first, and under the settings nothing is bought.</summary>
+        [Test]
+        public void Shop_and_settings_in_a_real_match()
+        {
+            JoinRealMatch();
+            HeroState me = host.World.Heroes[0];
+            me.Position = Crossroads.SpawnOf(0);
+            Play(60);
+            ShopWindow shop = screen.Windows.OfType<ShopScreen>().Single().Window;
+            screen.Settings.Keys.Set(GameAction.Shop, 0, GameKey.M, out _);
+            screen.Settings.Keys.Set(GameAction.BuyNext, 0, GameKey.N, out _);
+            Press(GameKey.P);
+            Assert.IsFalse(shop.IsShown, "the old key");
+            Press(GameKey.M);
+            Assert.IsTrue(shop.IsShown);
+            CollectionAssert.IsSubsetOf(new[] { "N", "Take back   Z" }, Words());
+            Press(GameKey.V, 60);
+            Assert.IsTrue(me.Bag.IsEmpty, "the old key");
+
+            Press(GameKey.Escape);
+            Assert.AreEqual((false, false), (shop.IsShown, Settings.IsShown));
+            Press(GameKey.Escape);
+            Assert.IsTrue(Settings.IsShown);
+            Press(GameKey.N, 60);
+            Press(GameKey.M, 60);
+            Assert.IsTrue(me.Bag.IsEmpty && !shop.IsShown, "he is in the settings");
+            Press(GameKey.Escape);
+            Press(GameKey.N, 60);
+            Assert.IsFalse(me.Bag.IsEmpty);
+            Assert.AreEqual(me.Bag.SpentGold, screen.Session.Client.State.Newest.Match.Bag.SpentGold);
+        }
+
+        /// <summary>
+        /// With rooms around the match there is still one owner of Escape and one set of settings: the shop closes first, then comes the menu, and a key that is changed from there
+        /// counts in the match behind it.
+        /// </summary>
+        [Test]
+        public void With_a_room_around_it()
+        {
+            Engine.Clear();
+            var rig = new LobbyRig();
+            try
+            {
+                screen = rig.Duel;
+                Assert.IsFalse(screen.Windows.Any(w => w is SettingsScreen));
+                Assert.AreSame(rig.Window.Below, screen.Windows[0]);
+                Assert.AreSame(rig.Window, screen.Windows[screen.Windows.Count - 1]);
+                Assert.IsTrue(screen.Windows.Any(w => w is ShopScreen));
+                Assert.AreSame(screen.Settings, rig.Settings.Settings);
+                rig.Settings.Open();
+                rig.Settings.Settings.Keys.Set(GameAction.Q, 0, GameKey.C, out _);
+                rig.Press(Key.Escape);
+                Assert.IsFalse(rig.Settings.IsShown);
+                Assert.AreEqual(GameKey.C, DuelControls.Keys.Of(GameAction.Q, 0));
+            }
+            finally
+            {
+                rig.Close();
+            }
+        }
+
         /// <summary>Whoever claims the Smith and opens the settings lets go of him, although his finger stays on F.</summary>
         [Test]
         public void Who_opens_the_settings_lets_go_of_the_Smith()
@@ -182,6 +243,7 @@ namespace Relay.Game.Tests
         {
             var made = new MadeUpShop();
             var shop = new ShopScreen(() => made);
+            screen.Windows.RemoveAll(w => w is ShopScreen);
             screen.Windows.Insert(1, shop);
             Join();
             Press(GameKey.P);

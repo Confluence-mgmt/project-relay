@@ -11,13 +11,14 @@ namespace Relay.Sim
     /// </summary>
     public sealed class BotPlayer
     {
-        private const int SameGoalMm = 700, ThereMm = 400, SlipMm = 1_200, RestlessTicks = 2 * Simulation.TicksPerSecond;
+        private const int SameGoalMm = 700, ThereMm = 400, SlipMm = 1_200, RestlessTicks = 2 * Simulation.TicksPerSecond, VainWalks = 2;
 
         private readonly BotRole _role;
         private readonly IReadOnlyList<IBotMode> _modes;
         private readonly BotReflex _reflex = new BotReflex();
         private int _lastOrderTick = int.MinValue / 2;
-        private int _lastPrey, _waitsUntil;
+        private int _lastPrey, _waitsUntil, _vainWalks;
+        private Vec2 _walkedFrom, _walkedTo;
 
         /// <param name="player">Who it is, whatever the seat: its random numbers follow this name and the seed.</param>
         /// <param name="modes">Null for the usual ones.</param>
@@ -28,7 +29,7 @@ namespace Relay.Sim
             Seat = seat;
             _role = role;
             Skill = skill ?? throw new ArgumentNullException(nameof(skill));
-            Memory = new BotMemory(new RandomStream(seed, "bot-" + player));
+            Memory = new BotMemory(new RandomStream(seed, "bot-" + player), new RandomStream(seed, "bot-sense-" + player));
             _modes = modes ?? UsualModes();
         }
 
@@ -116,7 +117,12 @@ namespace Relay.Sim
                 if (wish.Kind == BotWishKind.Walk || wish.Kind == BotWishKind.Recall) return BotWish.Cast(new BotAttack(me.Cast!.Value.Slot, me.Cast.Value.Aim));
                 return wish.Kind == BotWishKind.Stand ? (BotWish?)null : wish;
             }
-            if (!IsNews(own, me, wish))
+            // It cannot get any nearer: the place is inside a wall or a gate, and every order to go there ends where it stands. That is waiting too.
+            bool isStuck = wish.Kind == BotWishKind.Walk && own.Order == OrderKind.None && !own.IsBusy && !own.IsRooted
+                && me.Place == _walkedFrom && Ranges.InRange(_walkedTo, wish.Place, SameGoalMm);
+            _vainWalks = isStuck ? _vainWalks + 1 : 0;
+            if (wish.Kind == BotWishKind.Walk) (_walkedFrom, _walkedTo) = (me.Place, wish.Place);
+            if (_vainWalks >= VainWalks && Skill.FidgetPercent > 0 || !IsNews(own, me, wish))
             {
                 // Nobody waits for a wave like a post. A person takes a step now and then.
                 bool isWaiting = wish.Kind == BotWishKind.Walk && own.Order != OrderKind.Move && own.Order != OrderKind.Attack && Skill.FidgetPercent > 0;
@@ -124,7 +130,7 @@ namespace Relay.Sim
                 else if (view.Tick >= _waitsUntil) return BotWish.Walk(wish.Place + Beside());
                 return null;
             }
-            _waitsUntil = view.Tick + RestlessTicks;
+            if (_vainWalks == 0) _waitsUntil = view.Tick + RestlessTicks;
             // Hands: the click lands beside the target, and is a step.
             if (wish.Kind == BotWishKind.Attack && Skill.SlipPercent > 0 && Memory.Happens(Skill.SlipPercent) && PlaceOf(view, wish.TargetId) is Vec2 place)
                 return BotWish.Walk(place + Beside());

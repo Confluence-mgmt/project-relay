@@ -41,18 +41,25 @@ namespace Relay.Sim.Tests.Bots
             Say("buttons a minute", p => p.Casts);
             Say("deaths a minute", p => p.Deaths.Sum());
             Say("last hits a minute", p => p.LastHits);
-            _output.WriteLine($"exact stands {exact.Max(p => p.LongestStand)} ticks");
-            _output.WriteLine($"longest stand {beginners.Max(p => p.LongestStand)} ticks, against a wall {beginners.Max(p => p.LongestStuck)}");
 
             // What one sees: blows that never land, buttons that stay unused, minions that somebody else gets.
             Assert.True(Of(beginners, p => p.GivenUp) > 2 * Of(exact, p => p.GivenUp));
             Assert.True(Of(beginners, p => p.Casts) < 0.7 * Of(exact, p => p.Casts));
             Assert.True(Of(beginners, p => p.LastHits) < 0.7 * Of(exact, p => p.LastHits));
-            // And what nobody must see.
-            Assert.True(beginners.Count(p => p.LongestStand > 5 * 30) * 20 <= Count); // one in twenty matches may have a longer rest
-            Assert.All(beginners, p => Assert.InRange(p.LongestStand, 0, 10 * 30));
-            Assert.All(beginners, p => Assert.InRange(p.LongestStuck, 0, 2 * 30));
             Assert.All(beginners, p => Assert.True(p.Casts > 6 * 5));
+        }
+
+        [Fact]
+        public void No_level_ever_stands_around()
+        {
+            foreach (var skill in new[] { BotSkill.Beginner, BotSkill.Regular, BotSkill.Strong })
+            {
+                var played = Many(skill, skill);
+                _output.WriteLine($"{skill}: longest stand {played.Max(p => p.LongestStand)} ticks, against a wall {played.Max(p => p.LongestStuck)}");
+                Assert.True(played.Count(p => p.LongestStand > 5 * 30) * 20 <= Count, $"{skill}"); // one in twenty matches may have a longer rest
+                Assert.All(played, p => Assert.InRange(p.LongestStand, 0, 7 * 30));
+                Assert.All(played, p => Assert.InRange(p.LongestStuck, 0, 2 * 30));
+            }
         }
 
         [Fact]
@@ -74,7 +81,7 @@ namespace Relay.Sim.Tests.Bots
         {
             var levels = new[] { BotSkill.Beginner, BotSkill.Regular, BotSkill.Strong, BotSkill.Exact };
             foreach (var mistake in new Func<BotSkill, int>[] { s => s.ThinkTicks, s => s.ReactionTicks, s => s.CommandGapTicks, s => s.LastHitErrorHp, s => s.AimErrorDegrees, s => -s.GuardPercent,
-                s => -s.PressPercent, s => s.SlipPercent, s => s.FidgetPercent, s => s.NoticeTicks, s => s.HesitateTicks, s => -s.HomePercent, s => s.RestTicks, s => -s.PlanPercent, s => -s.LatePlanPercent })
+                s => -s.PressPercent, s => s.SlipPercent, s => s.FidgetPercent, s => s.NoticeTicks, s => s.HesitateTicks, s => -s.HomePercent, s => s.RestTicks, s => -s.PlanPercent, s => -s.LatePlanPercent, s => -s.SensePercent })
                 for (int i = 1; i < levels.Length; i++) Assert.True(mistake(levels[i]) <= mistake(levels[i - 1]));
             Assert.All(levels, l => Assert.Equal(0, l.ThinkTicks % BotCrew.PeriodTicks));
             Assert.Same(BotSkill.Exact, BotSkill.Find("exact"));

@@ -4,7 +4,7 @@ import numpy as np
 from factory.skeleton import Skeleton, align, axis_angle
 
 BEADS = 8
-ARM = (.47, .43)                                                                           # the two halves of the arm that carries a bead: it reaches from 4 to 90 centimetres
+ARM = (.62, .58)                                                                           # the two halves of the arm that carries a bead: it reaches from 4 centimetres to 1.2 metres
 
 def unit(v): v = np.asarray(v, float); return v / np.linalg.norm(v)
 def frame(x, up):

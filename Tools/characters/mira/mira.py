@@ -49,7 +49,7 @@ def build():
     C = pel + [0, -.02, .10]; out = [np.array([math.sin(a), -math.cos(a), 0]) for a in np.radians(np.arange(BEADS) * 360 / BEADS + 12)]
     chains += [(f"bead_{i}{k}", "pelvis" if k == "a" else f"bead_{i}a", C + d * (0 if k == "a" else ARM[0])) for i, d in enumerate(out) for k in "ab"]
     ctr0 = neck + (h.joint("head____head") - neck) * HEAD; chains += [("hair_1", "Head", (0, .115, nk[2] + .115)), ("hair_2", "hair_1", (0, .205, nk[2] - .10)), ("hair_3", "hair_2", (0, .235, nk[2] - .33))]
-    sk = Rig(h, chains); sk.staffframe = K; gl = hands["L"]; sk.handframe = frame(gl["fwd"], gl["across"]); sk.hang = side | {"bell": -V}; sk.fist = {"l": J("finger3-1", "L"), "r": grip}; sk.along, sk.face_, sk.ring = V, A, RING; c = sk.col; W = sk.W
+    sk = Rig(h, chains); sk.staffframe = K; gl = hands["L"]; sk.handframe = frame(gl["fwd"], gl["across"]); sk.hang = side | {"bell": -V}; sk.fist = {"l": J("finger3-1", "L"), "r": grip}; sk.held = dict(along=V, face=A, ring=RING, foot=1.17, bell=-V, beads=[C + d * sum(ARM) for d in out], **side); c = sk.col; W = sk.W
     wh = W[:, c["Head"]].copy(); h.v = neck + (h.v - neck) * (1 + (HEAD - 1) * wh[:, None]); sk.head["Head"] = h.joint("head____head")
     for q in h.groups:
         if "eye" in q and "joint" not in q: i = h.verts(q); h.v[i] = neck + (h.v[i] - neck) * HEAD if wh[i].max() < .5 else h.v[i]; sk.W[i] = sk.rigid(len(i), "Head")

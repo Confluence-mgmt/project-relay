@@ -1,0 +1,10 @@
+# Mira's body for the animation workshop: her skeleton, and where on it staff, bell and beads are. rig.json is written by "moves.py body" from Tools/characters/mira.
+rig = "rig.json"
+model = "assets/mira/hero.fbx"           # in $RELAY_ANIM_HOME, with its pictures and game.pkl beside it
+source = "Project Relay, Tools/characters/mira (T-142)"
+mesh = "hero"
+costume = false
+knuckles = 0.10
+
+[textures]
+hero = { colour = "colour.png", normal = "normal.png", mask = "mask.png" }

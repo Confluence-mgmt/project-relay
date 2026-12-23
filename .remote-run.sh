@@ -1,0 +1,2 @@
+dotnet test Tests/Relay.Sim.Tests -c Release --nologo --filter "FullyQualifiedName~Bots" --logger "console;verbosity=detailed" 2>&1 | grep -E "error|FAIL|longest|claims|casual|beats|Actual|Expected|of 60|Passed:|Failed:" | sort -u | cut -c1-500
+dotnet test Tests/Relay.Tools.Tests -c Release --nologo --filter "FullyQualifiedName~WholeMatchTests" 2>&1 | grep -E "error|FAIL|Error:|Passed|Failed" | sort -u | cut -c1-300

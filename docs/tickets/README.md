@@ -139,5 +139,5 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-106 | The game client can join a room | serial | cloud | T-099, T-100 | todo |
 | T-114 | Keys and settings | parallel | cloud | T-099 | review |
 | T-115 | A server in a box | parallel | cloud | none | in flight |
-| T-107 | A bare machine can build it | parallel | cloud | T-016 | review |
+| T-107 | A bare machine can build it | parallel | cloud | T-016 | merged |
 | T-108 | Kite's body and moves | parallel | cloud | T-075, T-078 | in flight |

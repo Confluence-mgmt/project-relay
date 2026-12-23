@@ -29,7 +29,7 @@ namespace Relay.Tools.Playtest
             Line();
             Line("| Two equal teams of average people | 3:00 | 5:00 | 8:00 | 11:00 |");
             Line("|---|---:|---:|---:|---:|");
-            foreach (var (name, title) in new[] { ("gold_gap_percent", "Gold between the teams, in % of what a team has"), ("lane_rank_gap", "Ranks between the two in a lane"), ("leader_wins_percent", "Who has more gold wins, in %") })
+            foreach (var (name, title) in new[] { ("gold_gap_percent", "Gold between the teams, in % of what a team has"), ("lane_level_gap", "Levels between the two in a lane"), ("leader_wins_percent", "Who has more gold wins, in %") })
                 Line($"| {title} | {string.Join(" | ", new[] { "03", "05", "08", "11" }.Select(m => sheet.Of($"match.{name}.{m}").ToString("0.0", CultureInfo.InvariantCulture)))} |");
             Line();
             Line("Fine:");

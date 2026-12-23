@@ -26,13 +26,13 @@ namespace Relay.Sim
     /// <summary>A living hero, a friend or a foe that the team sees now.</summary>
     public readonly struct SeenHero
     {
-        public SeenHero(int id, Vec2 place, int hp, int maxHp, int rank, HeroDef def, SeenCast? cast)
+        public SeenHero(int id, Vec2 place, int hp, int maxHp, int level, HeroDef def, SeenCast? cast)
         {
             Id = id;
             Place = place;
             Hp = hp;
             MaxHp = maxHp;
-            Rank = rank;
+            Level = level;
             Def = def;
             Cast = cast;
         }
@@ -41,12 +41,21 @@ namespace Relay.Sim
         public Vec2 Place { get; }
         public int Hp { get; }
         public int MaxHp { get; }
-        public int Rank { get; }
+        public int Level { get; }
 
         /// <summary>The ability page, which every player can read.</summary>
         public HeroDef Def { get; }
 
         public SeenCast? Cast { get; }
+
+        // Everybody can work these out from what he sees: the hero and his level.
+        private StatSheet? Sheet => Def.Stats?.At(Level);
+
+        public int BasicDamage => Sheet?.Basic ?? Def.Basic.Damage;
+
+        public int ResistTo(HitKind kind) => HeroState.ResistOf(Sheet, kind);
+
+        public (int Damage, HitKind Kind) DamageOf(AmountId id, int first) => HeroState.DamageOf(Sheet, id, first);
 
         /// <summary>0 solo, 1 jungle, 2 carry.</summary>
         public int Index => (Id - EntityIds.FirstHero) % 3;
@@ -252,7 +261,7 @@ namespace Relay.Sim
                 else foeIsDead[hero.Seat % own.Length] = !hero.IsAlive;
                 if (!hero.IsAlive || !isOwn && !Sees(world.UnitAt(hero.Seat))) continue;
                 SeenCast? cast = hero.Cast is ActiveCast c ? new SeenCast(c.Slot, c.StartTick, Turn(new Vec2(c.Aim.X, c.Aim.Y))) : (SeenCast?)null;
-                (isOwn ? friends : foes).Add(new SeenHero(hero.EntityId, Turn(hero.Position), hero.Hp, hero.MaxHp, hero.Rank, hero.Def, cast));
+                (isOwn ? friends : foes).Add(new SeenHero(hero.EntityId, Turn(hero.Position), hero.Hp, hero.MaxHp, hero.Level, hero.Def, cast));
             }
 
             var minions = new List<SeenMinion>();

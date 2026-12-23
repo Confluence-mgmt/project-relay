@@ -14,3 +14,5 @@ When the same mistake has happened twice, add a row and add the check. The check
 - 23 Dec: a merge command held an unreviewed pull request (#102) beside a reviewed one, and was blocked. A merge names only pull requests whose approval has been read, with the approved commit beside each.
 - 23 Dec: all worktrees share one list of stashes, and two of them crossed. Nobody uses `git stash` here: commit to your own branch, or merge with the changes in place.
 - 23 Dec: a notes commit went to main under a wrong title and without its new files, because a folder's path was wrong and the script went on. Scripts that commit stop at the first error (`cd ... || exit 1`).
+- 23 Dec: eighteen agents on two cores: load 130, and a build of one minute took ten. A normal run in `scripts/turn.sh` now ends after 3 minutes. Whole test projects, breaks and series go to GitHub's machines (`scripts/remote.sh`), which run many at once.
+- 23 Dec: squashed merges made work that stood on them conflict with itself, for hours. Merges keep the history (R131). GitHub sometimes still says "conflict" where git joins cleanly: join it here and push.

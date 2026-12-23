@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-23T08:56Z | run-20261222T1508-chat | 88 tickets merged, Michael away
+Heartbeat: 2026-12-23T10:24Z | run-20261222T1508-chat | Merging T-069, T-109, T-107; 14 agents at work
 
 # Progress
 
@@ -8,9 +8,9 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is done but for its written proof (T-016). 2 and 3 are about half done and run side by side. 4 has begun with rules only. Every phase is approved
-- Look A chosen (R40), only the map is bought (R48). In flight: T-095 (items and trees), T-097 (bots a person can beat), T-069 (the Smith alive), T-103 (every press counts), T-101 and T-108 (Braum's and Kite's bodies), T-111 (one look for the screen), T-113 (the shop on screen), T-114 (keys and settings), T-100 (rooms over the network, after an attack review), T-115 (a server in a box). In review: T-107, T-098, T-099, T-109. T-016 waits only for a fresh build on Michael's PC
+- Look A chosen (R40), only the map is bought (R48). In flight: T-086 (Braum's wall and his W), T-097 (bots a person can beat), T-100 (two last faults), T-101 and T-108 (Braum and Kite), T-111 (one look), T-113 (shop on screen), T-115 (server in a box), T-116 (dash on time), T-118 (specs as rules). In review: T-069, T-095, T-099, T-103, T-114. T-016 waits only for a fresh build on Michael's PC
 - Michael played his first whole match on 23 December: `docs/VISION.md` point 6, R108 to R110. **He plays only big milestones from now on (R111)**: `docs/ROADMAP.md`, "The next big test"
-- Rules versions are handed out: main 1.36 (protocol 8, T-099 takes 9), T-069 1.37, T-103 1.38, T-086 1.39, T-110 1.40
+- Rules versions are handed out: main 1.36 (protocol 8, T-099 takes 9), T-069 1.37 or 1.39, T-103 1.38, T-086 1.40, T-110 1.41
 - The new bots (T-066) break a core in 66 to 78% of equal matches. Compare rule sets with them, never read their minutes as what people do. Ideas to end matches: play the Smith's rams first, then gates that burn down from 11:00
 - Next up: T-086 and T-069 after T-092, then stats and items
 - Michael's design direction is in `docs/VISION.md`. Pace is answered: `docs/design/PACE.md`, tickets T-067 to T-071
@@ -35,6 +35,7 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-098 | Our own playtest | 23 Dec |
 | T-092 | Jinwoo's guard is a boxer's block, a fast Dragon Kick | 23 Dec |
 | T-093 | Jinwoo's stance, his block, and a real ultimate | 23 Dec |
 | T-102 | Stats and levels, as plain rules | 23 Dec |
@@ -54,7 +55,6 @@ Acceptance cases passed: 0 of the spec's 44.
 | T-078 | Jinwoo moves and hits like a champion | 23 Dec |
 | T-077 | What ping we build for | 23 Dec |
 | T-066 | Bots play a whole match to a winner | 23 Dec |
-| T-080 | Recall | 23 Dec |
 
 Earlier ones: `docs/archive/merged-2026-12.md`.
 
@@ -68,6 +68,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 88 | 6 | 62 | 1 |
+| 89 | 6 | 67 | 1 |
 
 The first two check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.

@@ -8,12 +8,12 @@ speed = 2.5
 [style]
 behind = 0.03
 cycle = 24
-duty = 0.385
+duty = 0.42
 width = 0.17
 drop = -0.24
 bob = 0.020
 lean = 4
-kick = 0.40
+kick = 0.52
 hip_yaw = 6
 open = 0.5
 [poses.walk]
@@ -21,12 +21,12 @@ hips = [0, 0, 0]
 hips_rot = [0, 4, 0]
 chest_rot = [-14, 18, 0]
 head_rot = [0, 13, 0]
-guard_l = [-0.22, 0.46, -0.24]
+guard_l = [-0.12, 0.56, -0.24]
 elbow_l = 62
-shield = [0, 5, 0]
+shield = [0, 20, 0]
 guard_r = [0.58, 0.04, -0.20]
 elbow_r = 62
-axe = [-74, 30, 0]
+axe = [-74, 30, 30]
 [[key]]
 at = 0
 pose = "walk"
@@ -34,7 +34,7 @@ pose = "walk"
 at = 6
 pose = "walk"
 chest_rot = [-16, 19, 2]
-shield = [-2, 6, 2]
+shield = [-2, 21, 2]
 [[key]]
 at = 12
 pose = "walk"
@@ -42,4 +42,4 @@ pose = "walk"
 at = 18
 pose = "walk"
 chest_rot = [-12, 19, -2]
-shield = [2, 6, -2]
+shield = [2, 21, -2]

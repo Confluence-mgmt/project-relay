@@ -23,19 +23,19 @@ hand_l = [-0.60, 0.14, 0.98]
 shield = [58, 4, 0]
 hand_r = [0.62, -0.08, 1.00]
 elbow_r = 70
-axe = [-84, 34, 0]
+axe = [-84, 34, 50]
 
 [poses.boulder]   # turned sideways behind the stone, head down, axe and shield streaming behind
 hips = [0.0, 0.10, -0.26]
 hips_rot = [34, 24, 0]
-chest_rot = [58, 34, 14]
+chest_rot = [62, 22, 16]
 head_rot = [14, 20, 0]
 hand_l = [-0.60, -0.20, 0.96]
 elbow_l = 70
 shield = [118, 2, 0]
-hand_r = [0.52, 0.06, 0.88]
+hand_r = [0.50, 0.14, 0.90]
 elbow_r = 74
-axe = [-116, 30, 0]
+axe = [-116, 30, 50]
 
 [[key]]
 at = 0
@@ -51,12 +51,12 @@ arrive = 0.6
 at = 11
 pose = "boulder"
 hips = [0.0, 0.16, -0.24]
-chest_rot = [62, 38, 16]
+chest_rot = [66, 26, 18]
 [[key]]            # the blow: everything stops but his weight
 at = 12.4
 pose = "boulder"
 hips = [0.0, 0.22, -0.30]
-chest_rot = [70, 40, 18]
+chest_rot = [74, 30, 20]
 hand_l = [-0.62, -0.10, 1.02]
 shield = [104, 6, 0]
 arrive = 1
@@ -69,7 +69,7 @@ chest_rot = [16, 20, 4]
 hand_l = [-0.56, 0.18, 1.00]
 shield = [60, 6, 0]
 hand_r = [0.60, -0.04, 0.96]
-axe = [-80, 34, 0]
+axe = [-80, 34, 40]
 [[key]]
 at = 26
 pose = "guard"
@@ -100,7 +100,7 @@ at = 6
 foot_r = [0.16, 1.64, 0, -14, -4]
 foot_l = [-0.18, 1.30, 0.24, 8, 60]
 [[feet]]
-at = 7.6
+at = 7.4
 foot_r = [0.16, 1.64, 0, -14, 34]
 foot_l = [-0.14, 2.60, 0.12, 8, 4]
 [[feet]]
@@ -108,7 +108,7 @@ at = 8.0
 foot_l = [-0.16, 2.793, 0.03, 8, -4]
 [[feet]]
 at = 8.2
-foot_r = [0.17, 1.76, 0.07, -16, 56]
+foot_r = [0.17, 1.80, 0.12, -16, 56]
 foot_l = [-0.16, 2.80, 0, 8, -4]
 [[feet]]
 at = 9.9

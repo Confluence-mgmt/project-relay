@@ -18,7 +18,7 @@ at = 5
 pose = "wall"
 hips = [0.02, 0.03, -0.37]
 chest_rot = [-16, 21, 0]
-hand_l = [-0.10, 0.52, 0.86]
+hand_l = [0.02, 0.62, 0.88]
 [[key]]
 at = 9
 pose = "wall"

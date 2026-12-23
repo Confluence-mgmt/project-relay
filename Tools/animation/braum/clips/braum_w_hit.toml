@@ -14,16 +14,16 @@ pose = "wall"
 hips = [0.02, -0.06, -0.35]
 chest_rot = [-24, 9, 3]
 head_rot = [-3, 6, 0]
-hand_l = [-0.13, 0.40, 0.92]
-shield = [-7, 14, -5]
-axe = [-82, 24, 0]
+hand_l = [-0.01, 0.48, 0.94]
+shield = [-7, 31, -5]
+axe = [-82, 24, 30]
 [[key]]
 at = 4
 pose = "wall"
 hips = [0.02, 0.03, -0.36]
 chest_rot = [-13, 20, 0]
-hand_l = [-0.09, 0.53, 0.88]
-shield = [2, 2, 2]
+hand_l = [0.03, 0.63, 0.90]
+shield = [2, 16, 2]
 [[key]]
 at = 10
 pose = "wall"

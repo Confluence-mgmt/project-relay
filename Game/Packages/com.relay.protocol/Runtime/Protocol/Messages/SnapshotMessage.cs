@@ -86,8 +86,9 @@ namespace Relay.Protocol
         /// <summary>The hero with this entity id. Null when it is not seen now.</summary>
         public HeroSnapshot? Find(int entityId)
         {
-            foreach (var hero in Heroes)
-                if (hero.EntityId == entityId) return hero;
+            // Asked for many times on a frame, and foreach over an interface makes a new object each time.
+            for (int i = 0; i < Heroes.Count; i++)
+                if (Heroes[i].EntityId == entityId) return Heroes[i];
             return null;
         }
 

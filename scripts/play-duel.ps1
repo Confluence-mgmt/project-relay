@@ -25,6 +25,8 @@ param(
     [switch]$BuildOnly,
     # Dragon Kick from 01:30 on, as in a real match. Without this it works from the start.
     [switch]$RealKit,
+    # Also shows how well the own hero was guessed. Only for us who build it.
+    [switch]$Test,
     # Do not wait for Enter after a problem.
     [switch]$NoPause,
     [ValidateRange(1024, 65535)]
@@ -234,6 +236,7 @@ function Test-ServerKnows([string]$Option) {
 function Start-Window([int]$Seat, [string]$Log, [string]$Place, [int]$Width, [int]$Height) {
     $called = @()
     if ($Name) { $called = @('-relay-name', $Name) }
+    if ($Test) { $called += '-relay-test' }
     return Start-Program $Game ($called + @('-relay-seat', "$Seat", '-relay-port', "$Port", '-relay-place', $Place, '-relay-kit', $kit, '-relay-map', $map,
         '-screen-fullscreen', '0', '-screen-width', "$Width", '-screen-height', "$Height",
         '-logFile', (Join-Path $Artifacts "duel-$Log.log")))
@@ -338,7 +341,7 @@ try {
 
         Write-Host ''
         Write-Host '  Right click: move or attack     S: stop     H: hold     Q W E R: cast toward the cursor'
-        if ($WholeMatch) { Write-Host '  B: go home, five seconds without moving or being hit. A click on the small map walks there. Tab: who is who. The first waves meet after about 15 seconds.' }
+        if ($WholeMatch) { Write-Host '  B: go home, five seconds without moving or being hit. A click on the small map walks there. Tab: all six. The first waves meet after about 15 seconds.' }
         else { Write-Host '  Blue starts on the far left and red on the far right. Walk to the middle to meet.' }
         Write-Host '  Close a game window or this one to stop. All of it ends together.'
         Write-Host ''

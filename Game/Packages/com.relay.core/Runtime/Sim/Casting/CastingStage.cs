@@ -79,7 +79,6 @@ namespace Relay.Sim
                     AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
                 }
             }
-            Ramparts.MakeRoom(world, tick); // for a minion or a camp that has just come to the map
         }
 
         private static void ReturnCharges(HeroState hero, int now)

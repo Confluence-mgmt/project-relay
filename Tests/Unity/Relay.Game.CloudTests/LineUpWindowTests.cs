@@ -288,7 +288,7 @@ namespace Relay.Game.Tests
             HeroState me = host.World.Heroes[seat];
             CollectionAssert.AreEqual(host.World.Heroes.Select(h => h.Def), screen.Session.Client.Heroes);
             Assert.AreEqual(me.Def, screen.Session.Own.Kit);
-            me.Position = new Vec2(-20_000, 0);
+            me.Position = new Vec2(-32_000, 0); // his wall may not stand in the pit
             Play(60);
             OwnHero own = screen.Session.Client.Own;
             int snaps = own.Snaps;

@@ -125,6 +125,21 @@ namespace Relay.Sim.Tests.Heroes.Braum
                 Assert.Equal(At(toX, toY), match.Until(Falls + 1).Enemy.Position); // and nothing moves him again
             }
 
+            // Minions, a camp, and a minion that comes to the map while it stands.
+            var battle = new Combat.UnitBattle(hero: BraumKit.Practice).Place(0, 0, 0);
+            int early = battle.Minion(Team.Red, 4_100, 0), late = 0;
+            battle.Send(0, Verb.CastR, x: 4_000).Until(Rise + 5);
+            late = battle.Minion(Team.Blue, 3_900, 1_500);
+            battle.Until(Rise + 6);
+            Assert.Equal(At(4_602, 0), battle.World.Minions.Single(m => m.Id == early).Place);
+            Assert.Equal(At(3_398, 1_500), battle.World.Minions.Single(m => m.Id == late).Place);
+
+            var hunt = new Combat.UnitBattle(hero: BraumKit.Practice).Until(CampNumbers.FirstSpawnTick + 1);
+            Assert.True(hunt.World.Camps[0].IsAlive);
+            Vec2 home = hunt.World.Camps[0].Place;
+            hunt.Place(0, home.X - 4_000, home.Y).Send(0, Verb.CastR, x: 4_100).Until(hunt.World.Tick + 20);
+            Assert.Equal(home + At(-652, 0), hunt.World.Camps[0].Place);
+
             // A dash ends in it like with a push.
             var dash = Match(JinwooKit.Practice, At(4_000, -2_000)).At(Rise - 3, Verb.CastE, 0, 1_000, seat: 3).Until(Rise + 1);
             Assert.True(dash.Enemy.Cast!.Value.DashStopped);
@@ -196,7 +211,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
             {
                 (At(40_000, 26_000), At(5_000, 0), true), // the gate at 46,000
                 (At(40_000, 26_000), At(2_000, 0), false),
-                (At(56_000, 0), At(5_000, 0), true), (At(-60_000, 4_000), At(-6_000, -2_000), true), (At(-3_000, 0), At(3_000, 0), true), (At(-6_000, 0), At(3_000, 0), false),
+                (At(56_000, 0), At(5_000, 0), true), (At(-60_000, 4_000), At(-6_000, -2_000), true), (At(69_000, 9_000), At(0, -5_000), true), (At(-69_000, 9_000), At(0, -5_000), true), (At(-3_000, 0), At(3_000, 0), true), (At(-6_000, 0), At(3_000, 0), false),
             })
             {
                 var idle = new IdleStages();
@@ -207,6 +222,12 @@ namespace Relay.Sim.Tests.Heroes.Braum
                 Assert.Equal(isRefused ? new[] { CastRefusalReason.NoRoom } : Array.Empty<CastRefusalReason>(), tick.CastRefusals.Select(r => r.Reason));
                 Assert.Equal((isRefused ? 0 : 1, isRefused ? 1 : 0), (world.Ramparts.Length, world.Heroes[0].Abilities[3].Charges)); // a refused one costs nothing
             }
+
+            // Where a gate has fallen there is room.
+            var battle = new Combat.UnitBattle(hero: BraumKit.Practice).Place(0, 40_000, 26_000).Until(1);
+            ref Structure gate = ref battle.World.Structures[Array.FindIndex(battle.World.Structures, s => s.Place == At(46_000, 26_000))];
+            gate.State = gate.State.Hit(0, 1_000_000, 10_000).Next;
+            Assert.Single(battle.Send(0, Verb.CastR, x: 5_000).Until(2).World.Ramparts);
         }
 
         [Fact]
@@ -365,17 +386,18 @@ namespace Relay.Sim.Tests.Heroes.Braum
         /// checks the road), and the two teams do it in the same way.
         /// </summary>
         [Theory]
-        [InlineData(0)]
-        [InlineData(1_200)]
-        [InlineData(-1_200)]
-        public void The_wave_goes_around(int aside)
+        [InlineData(0, 700)]
+        [InlineData(1_200, 700)]
+        [InlineData(-1_200, 700)]
+        [InlineData(1_200, 3_500)] // the shorter way leaves the road
+        public void The_wave_goes_around(int aside, int spread)
         {
             int Arrives(bool isWalled)
             {
-                var match = new LaneMatch(waves: false);
+                var match = new LaneMatch(waves: false, openGround: spread > 1_000);
                 foreach (int side in new[] { -1, 1 })
                     for (int i = 0; i < 6; i++)
-                        match.Minion(side < 0 ? Team.Blue : Team.Red, side * (12_000 + 1_500 * (i / 2)), 26_000 + (i % 2 == 0 ? 700 : -700), i < 4 ? UnitKind.MeleeMinion : UnitKind.RangedMinion,
+                        match.Minion(side < 0 ? Team.Blue : Team.Red, side * (12_000 + 1_500 * (i / 2)), 26_000 + (i % 2 == 0 ? spread : -spread), i < 4 ? UnitKind.MeleeMinion : UnitKind.RangedMinion,
                             SmithLane.Upper);
                 // Two walls of nobody, each 6 m in front of its wave: the waves are 8 m apart when they are past them.
                 if (isWalled)
@@ -399,6 +421,24 @@ namespace Relay.Sim.Tests.Heroes.Braum
             }
             int free = Arrives(false), walled = Arrives(true);
             Assert.InRange(walled - free, 1, 30); // one second for a wall that stands for two and a half
+        }
+
+        /// <summary>The first of its two ends is the same whoever raised it and from whichever side, and the mirrored one on the other half of the map.</summary>
+        [Fact]
+        public void It_has_no_side_of_its_own()
+        {
+            foreach (var (x, y) in new[] { (1, 0), (0, 1), (3, -4), (-5, 2) })
+            {
+                Rampart Of(Team team, int placeX, int sign, int mirror) =>
+                    new Rampart(team, 1, 1, At(placeX, 500), Direction.From(At(mirror * sign * x, sign * y)), 5_000, 500, 0, 9);
+                Direction along = Of(Team.Blue, 8_000, 1, 1).Along;
+                foreach (var team in new[] { Team.Blue, Team.Red })
+                    foreach (int sign in new[] { 1, -1 })
+                    {
+                        Assert.Equal(along, Of(team, 8_000, sign, 1).Along);
+                        Assert.Equal(Direction.From(At(-along.X, along.Y)), Of(team, -8_000, sign, -1).Along);
+                    }
+            }
         }
 
         /// <summary>No search for a route when one rises, stands or falls: six heroes who all have to go around cost what they always cost.</summary>

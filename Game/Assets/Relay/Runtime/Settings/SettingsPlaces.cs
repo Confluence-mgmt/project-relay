@@ -45,7 +45,7 @@ namespace Relay.Game
         }
 
         public static Rect Of(Rect area, float unit) =>
-            new Rect(Mathf.Round(area.center.x - Width * unit / 2f), Mathf.Round(area.center.y - Height * unit / 2f), Width * unit, Height * unit);
+            new Rect(Mathf.RoundToInt(area.center.x - Width * unit / 2f), Mathf.RoundToInt(area.center.y - Height * unit / 2f), Width * unit, Height * unit);
 
         public static Rect Close => new Rect(Width - 24f - 44f, 22f, 44f, 44f);
         public static Rect Page(int page) => new Rect(Look.Gap, Head + page * 60f, Side - 2f * Look.Gap, 52f);
@@ -55,7 +55,7 @@ namespace Relay.Game
 
         // ---- the page of the keys --------------------------------------------------------------------------------------------------------
 
-        public static Rect Preset(int preset) => new Rect(Content + KeyName + preset * 184f, PresetTop, 176f, 44f);
+        public static Rect Preset(int preset) => new Rect(Content + KeyName + preset * 184f, PresetTop, 180f, 44f);
         public static Rect PresetName => new Rect(Content, PresetTop, KeyName, 44f);
 
         public static Rect GroupHead(ActionGroup group) => new Rect(ColumnOf(group), TopOf(group), KeyColumn, KeyHead);
@@ -85,7 +85,7 @@ namespace Relay.Game
         private static int CountOf(ActionGroup group)
         {
             int count = 0;
-            foreach (ActionInfo action in ActionInfo.All) if (action.Group == group) count++;
+            for (int i = 0; i < ActionInfo.All.Count; i++) if (ActionInfo.All[i].Group == group) count++; // foreach would make something new each time
             return count;
         }
 
@@ -119,7 +119,7 @@ namespace Relay.Game
         {
             SettingInfo info = SettingInfo.Of(setting);
             Rect track = Track(setting);
-            return info.Allowed(Mathf.RoundToInt(Mathf.Lerp(info.Least, info.Most, (x - track.x) / track.width)));
+            return info.Allowed(Mathf.RoundToInt(info.Least + (info.Most - info.Least) * Mathf.Clamp01((x - track.x) / track.width)));
         }
 
         private static int RowOf(SettingId setting)
@@ -168,8 +168,9 @@ namespace Relay.Game
                         if (Key((GameAction)i, place).Contains(at)) return new SettingsSpot(SettingsSpotKind.Key, i, place);
                 return default;
             }
-            foreach (SettingId setting in OnPage[(int)page])
+            for (int row = 0; row < OnPage[(int)page].Count; row++)
             {
+                SettingId setting = OnPage[(int)page][row];
                 SettingInfo info = SettingInfo.Of(setting);
                 if (info.Kind != SettingKind.Slider)
                 {

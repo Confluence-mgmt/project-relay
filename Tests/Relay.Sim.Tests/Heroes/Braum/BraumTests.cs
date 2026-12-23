@@ -637,7 +637,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
             var recorder = new ReplayRecorder(simulation, RulesVersion.Current);
             var events = new List<SimEvent>();
             var original = new List<ulong>();
-            foreach (var arrived in CommandScript.RandomWithCasts(23, ticks, AllSeats))
+            foreach (var arrived in CommandScript.RandomWithCasts(10, ticks, AllSeats))
             {
                 events.AddRange(recorder.Step(arrived).Events);
                 original.Add(TestWorlds.Checksum(simulation.World));
@@ -656,10 +656,11 @@ namespace Relay.Sim.Tests.Heroes.Braum
             var verdict = ReplayVerifier.Verify(replay!, RulesVersion.Current);
             Assert.True(verdict.Outcome == ReplayOutcome.Match, verdict.Message);
 
-            // It was worth playing: he used all three, hit with both, blocked, and lost a cast to a stun. With other rules another seed may be needed.
+            // It was worth playing: he used all four, hit with them, blocked, and lost a cast to a stun. With other rules another seed may be needed.
             foreach (int braum in new[] { 1, 3, 4, 6 })
-                foreach (var slot in new[] { AbilitySlot.Q, AbilitySlot.W, AbilitySlot.E })
+                foreach (var slot in Enum.GetValues<AbilitySlot>())
                     Assert.Contains(events, e => e.Kind == SimEventKind.CastStarted && e.SourceId == braum && e.Amount == (int)slot);
+            Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Amount == 170); // Rampart
             foreach (var kind in new[] { StatusKind.Slow, StatusKind.Stun })
                 Assert.InRange(events.Count(e => e.Kind == SimEventKind.StatusApplied && e.Amount == (int)kind), 10, ticks);
             foreach (var kind in new[] { SimEventKind.Blocked, SimEventKind.CastCancelled, SimEventKind.AttackCancelled, SimEventKind.Executed })
@@ -667,7 +668,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("1d71c9542ea48256", original[^1].ToString("x16"));
+            Assert.Equal("1701cbccc7f21580", original[^1].ToString("x16"));
         }
 
         [Fact]

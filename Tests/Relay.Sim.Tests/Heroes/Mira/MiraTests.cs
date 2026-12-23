@@ -226,10 +226,10 @@ namespace Relay.Sim.Tests.Heroes.Mira
             Assert.Equal(At(3_000, 0), match.Until(33).Hero.Position);
             Assert.Empty(match.Refusals);
 
-            // By then the beacon is gone. The press is refused, and it does not set up a new one when the cooldown is over.
+            // The beacon is gone before she is free. The press is refused on that tick, and it does not set up a new one when the cooldown is over.
             var late = Match().At(0, Verb.CastE, 3_000).At(120, Verb.CastQ, 0, 1_000).At(121, Verb.CastE).Until(400);
             Assert.Equal(default, late.Hero.Position);
-            Assert.Equal(new[] { (132, CastRefusalReason.NotReady) }, late.Refusals);
+            Assert.Equal(new[] { (126, CastRefusalReason.NotReady) }, late.Refusals);
             Assert.Empty(late.World.Beacons);
             Assert.Equal(2, late.TicksOf(SimEventKind.CastStarted).Length);
         }
@@ -377,7 +377,7 @@ namespace Relay.Sim.Tests.Heroes.Mira
         [Fact]
         public void Her_heals_and_damage_grow_with_her_level()
         {
-            var match = Hurt(Match(At(3_000, 0)), 1, 200, 3_000, 700);
+            var match = Hurt(Match(At(3_000, 0)), 1, 200, 5_000, 0);
             match.Hero.RaiseTo(6);
             match.At(0, Verb.CastQ, 1_000).At(20, Verb.CastR, 3_000).Until(60);
             // 4% of the first value a level, and the ultimate 12% more at 6: 140 + 28, 45 + 9, 75 + 15 + 9, 45 + 9 + 5.4.

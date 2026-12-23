@@ -491,7 +491,9 @@ namespace Relay.Game.Tests
             {
                 server.Mine = isStunned ? FakeServer.Own(me => me.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, 30_000), new Status(StatusKind.Slow, 4, 2_000, 30_000) }) : FakeServer.Own();
                 server.Show((screen.Session.Client.State.Newest?.Tick ?? 98) + 2, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
-                for (int i = 0; i < 40; i++) Engine.Frame();
+                // The own hero is guessed ahead for so many ticks, two frames each, and a tick of the rules makes about 2 KB. With only as many frames the
+                // last of them sometimes fell into the measuring. Here only the screen is measured.
+                for (int i = 0; i < 3 * Relay.Client.OwnHero.MaxAheadTicks; i++) Engine.Frame();
                 Assert.AreEqual(isStunned ? 2 : 0, screen.Session.Own.Effects.Count);
                 long before = GC.GetAllocatedBytesForCurrentThread();
                 for (int i = 0; i < 40; i++) Engine.Frame();

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using Relay.Game.TestKit;
+using Relay.Protocol;
 using Relay.Sim;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -135,7 +136,7 @@ namespace Relay.Game.Tests
             CollectionAssert.Contains(sheet, "You with Nettle Mail");
             int health = AtLevel(1, StatKind.Health), armor = AtLevel(1, StatKind.Armor);
             CollectionAssert.Contains(sheet, $"{health} → {health + 80}");
-            CollectionAssert.Contains(sheet, $"{armor + 14} → {armor + 20}", "without the 14 of the part that goes into it");
+            CollectionAssert.Contains(sheet, $"{armor + ItemTable.Of(ItemId.PlateScrap).Stats.Bonuses[0].Amount} → {armor + 20}", "without that of the part that goes into it");
             CollectionAssert.Contains(sheet, $"{AtLevel(1, StatKind.AttackDamage)}", "his attack damage stays");
             Assert.AreEqual(2, sheet.Count(w => w.Contains("→")));
 
@@ -159,6 +160,21 @@ namespace Relay.Game.Tests
             Engine.Frame();
             Click(Places.Piece(0, 4));
             CollectionAssert.Contains(In(Places.Details), "Counterweight");
+        }
+
+        /// <summary>Attacks a second as the match does them: never more than the cap.</summary>
+        [Test]
+        public void Attacks_a_second()
+        {
+            Assert.AreEqual("1.00", Speed(StatTable.Jinwoo, 1, 0));
+            Assert.AreEqual("0.91", Speed(StatTable.Braum, 1, 0));
+            Assert.AreEqual("1.15", Speed(StatTable.Kite, 1, 0));
+            Assert.AreEqual("1.05", Speed(StatTable.Mira, 1, 0), "28.5 ticks");
+            Assert.AreEqual("1.50", Speed(StatTable.Jinwoo, 1, 5_000));
+            Assert.AreEqual("2.50", Speed(StatTable.Kite, 10, 20_000), "no faster than this");
+
+            string Speed(HeroStats hero, int level, int more) =>
+                ShopText.ValueOf(StatKind.AttackSpeed, new StatSheet(hero, level, new[] { new StatStack(new StatSource(isItem: true, new StatBonus(StatKind.AttackSpeed, more))) }));
         }
 
         private static int AtLevel(int level, StatKind stat) => StatTable.Jinwoo.Of(stat).HundredthsAt(level) / 100;
@@ -456,7 +472,12 @@ namespace Relay.Game.Tests
             var shop = new ShopScreen(() => now);
             screen.Windows.Add(shop);
             var server = new FakeServer { Match = FakeServer.Units() };
-            screen.Join(() => server, 0);
+            int joined = 0;
+            screen.Join(() =>
+            {
+                joined++;
+                return joined == 1 ? server : new FakeServer();
+            }, 0);
             Engine.Frame();
             server.GiveSeat(0, FakeServer.Three());
             server.Show(100, FakeServer.Six());
@@ -500,10 +521,14 @@ namespace Relay.Game.Tests
             CollectionAssert.DoesNotContain(Words(), "K / D / A");
             Assert.AreEqual(ItemId.DeadEye, shop.Window.Picked);
 
-            // The match is over and there is nothing to buy from any more.
+            // The match is over and there is nothing to buy from any more. The shop was open, and Enter begins the next match all the same.
+            server.Finish(MatchOutcome.BlueWins, 102);
             now = null;
             Engine.Frame();
             CollectionAssert.DoesNotContain(Words(), "Shop");
+            Assert.AreEqual(1, joined);
+            Press(Keys.enterKey);
+            Assert.AreEqual(2, joined);
 
             void Click(Rect place, ShopPlaces all, Rect whole)
             {
@@ -511,6 +536,63 @@ namespace Relay.Game.Tests
                 Mouse.current.leftButton.wasPressedThisFrame = true;
                 Engine.Frame();
             }
+        }
+
+        /// <summary>A window that lies over the shop.</summary>
+        private sealed class Above : IGameWindow
+        {
+            public bool TakesAll, TakesClicks, TakesEnter;
+
+            public void Update(Camera view, float now) { }
+
+            public void Filter(ref DuelButtons pressed, Camera view)
+            {
+                if (TakesAll) pressed = new DuelButtons();
+                if (TakesClicks) pressed.LeftClick = pressed.RightClick = false;
+                if (TakesEnter) pressed.Again = false;
+            }
+
+            public void Draw(HudPen pen, Camera view) { }
+            public void Forget() { }
+        }
+
+        /// <summary>What a window above has taken the shop does not get: no click, no key and no letter. What is left, it does.</summary>
+        [Test]
+        public void Under_another_window()
+        {
+            var above = new Above();
+            stage.Above = above;
+            Shop.Earned = 9_000;
+            Press(Keys.pKey);
+            Click(Places.Item(ItemId.DeadEye));
+            above.TakesAll = true;
+            Click(Places.Item(ItemId.IronSpike), true);
+            Click(Places.Close);
+            foreach (var key in new[] { Keys.vKey, Keys.enterKey, Keys.zKey, Keys.xKey, Keys.escapeKey, Keys.pKey }) Press(key);
+            Assert.IsEmpty(Shop.Asked);
+            Assert.AreEqual((true, ItemId.DeadEye), (Window.IsShown, Window.Picked));
+
+            (above.TakesAll, above.TakesClicks) = (false, true);
+            Click(Places.Item(ItemId.IronSpike), true);
+            Click(Places.Close);
+            Assert.IsTrue(Window.IsShown);
+            Assert.IsEmpty(Shop.Asked);
+            above.TakesEnter = true;
+            Press(Keys.enterKey);
+            Assert.IsEmpty(Shop.Asked);
+            Press(Keys.vKey);
+            Assert.AreEqual(1, Shop.Asked.Count, "that key nobody wanted");
+
+            stage.Above = null;
+            Click(Places.Search);
+            Engine.Frame();
+            stage.Above = above;
+            above.TakesAll = true;
+            Keys.Type("boots");
+            Engine.Frame();
+            above.TakesAll = false;
+            Engine.Frame();
+            Assert.AreEqual((true, ""), (Window.IsTyping, Window.Search));
         }
 
         /// <summary>What the shop has used is gone for everything behind it, also on the frame on which it closes.</summary>
@@ -522,13 +604,20 @@ namespace Relay.Game.Tests
             Assert.IsFalse(stage.Fight.LeftClick);
             Keys.enterKey.wasPressedThisFrame = Keys.digit2Key.wasPressedThisFrame = true;
             Engine.Frame();
-            Assert.IsFalse(stage.Fight.Again || stage.Fight.Seat.HasValue);
+            Assert.IsFalse(stage.Fight.Again || stage.Fight.Seat.HasValue || stage.Fight.HasKeys);
             Click(Places.Close);
             Assert.IsFalse(Window.IsShown);
             Assert.IsFalse(stage.Fight.LeftClick, "that click was for the cross");
             Keys.enterKey.wasPressedThisFrame = true;
             Click(new Rect(0f, 0f, 10f, 10f));
-            Assert.IsTrue(stage.Fight.LeftClick && stage.Fight.Again, "now it is nobody's");
+            Assert.IsTrue(stage.Fight.LeftClick && stage.Fight.Again && stage.Fight.HasKeys, "now it is nobody's");
+
+            // Another match on the very next frame: what was open in the one before takes nothing.
+            Press(Keys.pKey);
+            Window.Forget();
+            var left = new DuelButtons { Again = true };
+            Window.Filter(ref left, stage.View);
+            Assert.IsTrue(left.Again);
         }
 
         /// <summary>While the shop is aside for the table all keys are the game's again, also those that went into the search. After it nothing is lost.</summary>
@@ -549,6 +638,100 @@ namespace Relay.Game.Tests
             Engine.Frame();
             Assert.AreEqual((true, "boots", false, ItemId.None), (Window.IsShown, Window.Search, Window.IsTyping, Window.Picked));
             Assert.IsEmpty(Shop.Asked);
+        }
+
+        /// <summary>A slow answer: V twice is one purchase and not the same part twice, and a slot that may change is not sold.</summary>
+        [Test]
+        public void One_thing_at_a_time()
+        {
+            Shop.Earned = 9_000;
+            Shop.IsFar = true;
+            Press(Keys.pKey);
+            Press(Keys.vKey);
+            Press(Keys.vKey);
+            Click(Places.Item(ItemId.IronSpike), true);
+            Assert.AreEqual(1, Shop.Asked.Count);
+            // A new level is no answer.
+            Shop.Level++;
+            Shop.Version++;
+            Press(Keys.vKey);
+            Assert.AreEqual(1, Shop.Asked.Count);
+            Shop.Answer();
+            Press(Keys.vKey);
+            Assert.AreEqual(2, Shop.Asked.Count);
+            Assert.AreNotEqual(Shop.Asked[0], Shop.Asked[1]);
+            Shop.Answer();
+            Engine.Frame();
+
+            // A sale waits and is waited for, and so does taking back.
+            int slot = Shop.Slots.ToList().FindIndex(i => i != ItemId.None);
+            Click(Places.Slot(slot), true);
+            Click(Places.Slot(slot), true);
+            Press(Keys.zKey);
+            Press(Keys.vKey);
+            Assert.AreEqual(3, Shop.Asked.Count);
+            Shop.Answer();
+            Press(Keys.zKey);
+            Press(Keys.zKey);
+            Press(Keys.vKey);
+            Click(Places.Slot(slot), true);
+            CollectionAssert.AreEqual(new[] { $"sell {slot}", "undo" }, Shop.Asked.Skip(2));
+        }
+
+        /// <summary>At 140 ms of ping and with an order lost twice the answer takes 840 ms. After a refusal he need not wait, and not for ever without any answer.</summary>
+        [Test]
+        public void Waits_no_longer_than_it_must()
+        {
+            Shop.Earned = 9_000;
+            Shop.IsFar = true;
+            Press(Keys.vKey);
+            Wait(0.84f);
+            Press(Keys.vKey);
+            Assert.AreEqual(1, Shop.Asked.Count);
+            Wait(0.2f);
+            Press(Keys.vKey);
+            Assert.AreEqual(2, Shop.Asked.Count);
+            Window.Refused(Shop, ShopRefusal.NotAtHome, (float)Engine.Seconds);
+            Press(Keys.vKey);
+            Assert.AreEqual(3, Shop.Asked.Count);
+            Window.Forget();
+            Press(Keys.vKey);
+            Assert.AreEqual(4, Shop.Asked.Count);
+        }
+
+        /// <summary>Hurt in the middle of a word: the shop is gone at once, and the letters still on their way cast nothing and open nothing. The mouse is free.</summary>
+        [Test]
+        public void Hurt_while_typing()
+        {
+            Press(Keys.pKey);
+            Click(Places.Search);
+            Engine.Frame();
+            Shop.LastHurtTick++;
+            Shop.Earned = 9_000;
+            Letters();
+            Assert.IsFalse(Window.IsShown);
+            Wait(0.4f);
+            Letters();
+            Assert.IsFalse(Window.IsShown);
+            Assert.IsEmpty(Shop.Asked);
+            Click(new Rect(0f, 0f, 10f, 10f), true);
+            Assert.IsTrue(stage.Fight.RightClick);
+            Wait(0.1f);
+            Press(Keys.qKey);
+            Assert.IsTrue(stage.Fight.Q);
+            // Who was not typing has his keys at once.
+            Press(Keys.pKey);
+            Assert.IsTrue(Window.IsShown);
+            Shop.LastHurtTick++;
+            Press(Keys.qKey);
+            Assert.IsTrue(!Window.IsShown && stage.Fight.Q);
+
+            void Letters()
+            {
+                Keys.qKey.wasPressedThisFrame = Keys.pKey.wasPressedThisFrame = Keys.vKey.wasPressedThisFrame = true;
+                Engine.Frame();
+                Assert.IsFalse(stage.Fight.Q);
+            }
         }
 
         // ---- 4 -----------------------------------------------------------------------------------------------------------------------------

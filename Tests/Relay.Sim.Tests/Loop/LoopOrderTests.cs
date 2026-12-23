@@ -6,7 +6,7 @@ namespace Relay.Sim.Tests.Loop
     public class LoopOrderTests
     {
         private sealed class Recorder : ICommandIntake, IMovementStage, ICombatStage, ICastingStage, IProjectileStage,
-            IRecallStage, ILaneStage, ICampStage, IEconomyStage, IEndingStage
+            IRecallStage, ILaneStage, ICampStage, ISmithStage, IEconomyStage, IEndingStage
         {
             public List<string> Calls { get; } = new List<string>();
             public HashSet<TickData> Ticks { get; } = new HashSet<TickData>();
@@ -14,7 +14,7 @@ namespace Relay.Sim.Tests.Loop
 
             public StageSet Stages => new StageSet
             {
-                Intake = this, Movement = this, Combat = this, Casting = this, Projectiles = this, Recall = this, Lanes = this, Camps = this, Economy = this, Ending = this,
+                Intake = this, Movement = this, Combat = this, Casting = this, Projectiles = this, Recall = this, Lanes = this, Camps = this, Smith = this, Economy = this, Ending = this,
             };
 
             private void Note(string call, WorldState world, TickData tick)
@@ -44,6 +44,9 @@ namespace Relay.Sim.Tests.Loop
             void ICombatStage.ResolveHits(WorldState w, TickData t) => Note("ResolveHits", w, t);
             void ILaneStage.AfterHits(WorldState w, TickData t) => Note("Lanes.AfterHits", w, t);
             void ICampStage.AfterHits(WorldState w, TickData t) => Note("Camps.AfterHits", w, t);
+            void ISmithStage.Halt(WorldState w, TickData t) => Note("Smith.Halt", w, t);
+            void ISmithStage.Strike(WorldState w, TickData t) => Note("Smith.Strike", w, t);
+            void ISmithStage.Claim(WorldState w, TickData t) => Note("Smith.Claim", w, t);
             void IEconomyStage.Settle(WorldState w, TickData t) => Note("Settle", w, t);
             void IEndingStage.Judge(WorldState w, TickData t) => Note("Judge", w, t);
         }
@@ -64,9 +67,9 @@ namespace Relay.Sim.Tests.Loop
             Assert.Equal(new[]
             {
                 "Accept", "ReturnHeroes", "Recall.Arrive", "SpawnWaves",
-                "ApplyOrders", "StartCasts", "Recall.Start", "UpdateAttacks", "MoveDashes", "Move", "Lanes.Act", "Camps.Act", "ReleaseAttacks", "ReleaseCasts",
+                "ApplyOrders", "StartCasts", "Recall.Start", "Smith.Halt", "UpdateAttacks", "MoveDashes", "Move", "Lanes.Act", "Camps.Act", "Smith.Strike", "ReleaseAttacks", "ReleaseCasts",
                 "FlyShots", "RunFountains", "ResolveHits",
-                "Recall.AfterHits", "Lanes.AfterHits", "Camps.AfterHits", "Settle", "Judge",
+                "Recall.AfterHits", "Lanes.AfterHits", "Camps.AfterHits", "Smith.Claim", "Settle", "Judge",
             }, stages.Calls);
             Assert.Same(tick, Assert.Single(stages.Ticks));
             Assert.Same(TestField.Crossroads, tick.Field);

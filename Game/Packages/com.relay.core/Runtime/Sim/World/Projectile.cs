@@ -9,7 +9,7 @@ namespace Relay.Sim
     /// </summary>
     public sealed class Projectile
     {
-        internal Projectile(int id, int ownerId, int castId, Team? targetTeam, ShotDef shot, Vec2 origin, Direction direction, int startTick, int attackerBp, int attackerRank, bool canBeBlocked)
+        internal Projectile(int id, int ownerId, int castId, Team? targetTeam, ShotDef shot, Vec2 origin, Direction direction, int startTick, int attackerBp, int attackerRank, bool canBeBlocked, WaveKind wave)
         {
             Id = id;
             OwnerId = ownerId;
@@ -22,6 +22,7 @@ namespace Relay.Sim
             AttackerBp = attackerBp;
             AttackerRank = attackerRank;
             CanBeBlocked = canBeBlocked;
+            Wave = wave;
         }
 
         /// <summary>Counts up through the match from 1. Not an entity id: a shot cannot be hit.</summary>
@@ -57,6 +58,9 @@ namespace Relay.Sim
         public int AttackerRank { get; }
 
         public bool CanBeBlocked { get; }
+
+        /// <summary>Whether it is one of the Smith's.</summary>
+        public WaveKind Wave { get; }
 
         /// <summary>The heroes it has hit, in that order. Only a piercing shot lives long enough to need it.</summary>
         public int[] HitIds { get; private set; } = Array.Empty<int>();
@@ -102,6 +106,7 @@ namespace Relay.Sim
             hasher.Add(AttackerBp);
             hasher.Add(AttackerRank);
             hasher.Add(CanBeBlocked);
+            hasher.Add((int)Wave);
             hasher.AddLength(HitIds.Length);
             foreach (int id in HitIds) hasher.Add(id);
         }

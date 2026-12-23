@@ -26,7 +26,7 @@ namespace Relay.Sim
     /// </summary>
     internal static class ReplayFile
     {
-        private const byte FormatVersion = 8;
+        private const byte FormatVersion = 9;
         private const int ChecksumBytes = 8;
         private const int SmallestCommandBytes = 9;
         private static readonly byte[] Magic = { (byte)'R', (byte)'L', (byte)'Y', (byte)'R' };
@@ -217,6 +217,7 @@ namespace Relay.Sim
                     writer.Signed(haste.BonusBp);
                     writer.Signed(haste.Ticks);
                 }
+                writer.Flag(guard.IsHeld);
             }
             writer.Signed(ability.UnlockTick);
             writer.Signed(ability.WalkingBp);
@@ -257,7 +258,8 @@ namespace Relay.Sim
                 reader.Flag() ? new DashDef(reader.Int(), reader.Int(), reader.Int(), ReadDashHit(reader), reader.Flag()) : (DashDef?)null,
                 reader.Flag() ? new ShotDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Flag(), reader.Int(),
                     reader.Int(), reader.Flag(), reader.Int()) : (ShotDef?)null,
-                reader.Flag() ? new GuardDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), ReadBrace(reader), ReadHaste(reader)) : (GuardDef?)null,
+                reader.Flag() ? new GuardDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), ReadBrace(reader), ReadHaste(reader),
+                    reader.Flag()) : (GuardDef?)null,
                 reader.Int(), reader.Int(), reader.Flag() ? new NextBasicDef(reader.Int(), reader.Int()) : (NextBasicDef?)null)
             : null;
 

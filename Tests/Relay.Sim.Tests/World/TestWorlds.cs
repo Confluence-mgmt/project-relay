@@ -7,7 +7,7 @@ namespace Relay.Sim.Tests.World
         /// <summary>A match at its start. Each hero has its own definition, so a test may change one by reflection.
         /// They have abilities, which do nothing until someone casts.</summary>
         public static WorldState New(ulong seed = 7) =>
-            new WorldState(seed, Enumerable.Range(0, WorldState.SeatCount).Select(_ => JinwooWithAbilities()).ToArray());
+            new WorldState(seed, Enumerable.Range(0, WorldState.SeatCount).Select(_ => Fighter()).ToArray());
 
         /// <summary>Mid-match: no optional field or list is empty, and no value that can differ from its default is at its default.</summary>
         public static WorldState Busy()
@@ -100,9 +100,10 @@ namespace Relay.Sim.Tests.World
         }
 
         /// <summary>
-        /// Jinwoo with the numbers of SPEC sections 12 and 38, for tests only. The ones a match uses belong to the hero's own files.
+        /// For the tests of the stages: one of every kind of ability. The numbers are Jinwoo's first ones, and they stay when his are tuned. His guard is
+        /// the kind that Braum and Kite have, at once and for one hit.
         /// </summary>
-        public static HeroDef JinwooWithAbilities() => new HeroDef(1200, 5500, 500, new BasicAttackDef(100, 2000, 30, 6, 0),
+        public static HeroDef Fighter() => new HeroDef(1200, 5500, 500, new BasicAttackDef(100, 2000, 30, 6, 0),
             q: new AbilityDef(210, controlTick: 57,
                 strikes: new StrikeDef(firstTick: 5, count: 4, everyTicks: 9, damage: 55, rangeMm: 2_800, halfAngleDegrees: 40),
                 finisher: new StrikeDef(firstTick: 48, count: 1, everyTicks: 0, damage: 200, rangeMm: 3_200, halfAngleDegrees: 40),
@@ -112,6 +113,21 @@ namespace Relay.Sim.Tests.World
             e: new AbilityDef(240, controlTick: 7, charges: 2, ticksBetweenCasts: 9, dash: new DashDef(firstTick: 0, ticks: 7, distanceMm: 4_500)),
             r: new AbilityDef(1_650, controlTick: 45, dash: new DashDef(firstTick: 6, ticks: 18, distanceMm: 2_000, stopsAtBodies: true),
                 shot: new ShotDef(releaseTick: 27, damage: 300, widthMm: 2_500, rangeMm: 15_000, speedMmPerSec: 18_000, pierces: false, executeBelowBp: 1_500)));
+
+        /// <summary>
+        /// Jinwoo with the numbers of SPEC sections 12 and 38, for tests only. The ones a match uses belong to the hero's own files.
+        /// </summary>
+        public static HeroDef JinwooWithAbilities() => new HeroDef(1200, 5500, 500, new BasicAttackDef(100, 2000, 30, 6, 0),
+            q: new AbilityDef(210, controlTick: 57,
+                strikes: new StrikeDef(firstTick: 5, count: 4, everyTicks: 9, damage: 55, rangeMm: 2_800, halfAngleDegrees: 40),
+                finisher: new StrikeDef(firstTick: 48, count: 1, everyTicks: 0, damage: 200, rangeMm: 3_200, halfAngleDegrees: 40),
+                walkingBp: 10_000),
+            w: new AbilityDef(300, controlTick: 75, ticksBetweenCasts: 8, walkingBp: 5_000,
+                guard: new GuardDef(windowTicks: 75, halfAngleDegrees: 60, damagePerStep: 75, bonusBpPerStep: 1_000, maxBonusBp: 4_000, buffTicks: 210,
+                    isHeld: true)),
+            e: new AbilityDef(240, controlTick: 7, charges: 2, ticksBetweenCasts: 9, dash: new DashDef(firstTick: 0, ticks: 7, distanceMm: 4_500)),
+            r: new AbilityDef(1_650, controlTick: 24, dash: new DashDef(firstTick: 3, ticks: 9, distanceMm: 2_000, stopsAtBodies: true),
+                shot: new ShotDef(releaseTick: 12, damage: 300, widthMm: 2_000, rangeMm: 15_000, speedMmPerSec: 18_000, pierces: false, executeBelowBp: 1_500)));
 
         public static ulong Checksum(WorldState world)
         {

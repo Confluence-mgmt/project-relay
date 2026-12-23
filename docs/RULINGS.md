@@ -123,3 +123,5 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R116 | 10, 12 | Jinwoo's block lasts 75 ticks at half speed, 60 degrees to either side, 10 s from the press. W again after 8 ticks, an attack, another ability or a stun ends it. Dragon Kick is 2.0 m wide. Alone he beats Kite 97 in 100 with it: accepted until stats and items exist, then his numbers are set anew | T-092, 23 December |
 | R117 | 10 | What a block absorbed is counted before armor and magic resist. Buying defence never makes a good block pay less | T-102, 23 December |
 | R118 | 08, 06 | Experience comes for every enemy minion that dies within reach, seen or not, as in League. That it tells the player of the death is accepted. Gold keeps its rule (R94) | T-102, 23 December |
+| R119 | 08 | Whoever lands the last hit gets his share of the experience, however far away he stands | Review of T-102, 23 December |
+| R120 | 04, 12 | Recall ends a block and starts at once, like any other order | Review of T-092, 23 December |

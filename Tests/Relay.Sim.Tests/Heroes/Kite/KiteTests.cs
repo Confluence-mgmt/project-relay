@@ -338,14 +338,14 @@ namespace Relay.Sim.Tests.Heroes.Kite
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("6e5154802f88c203", original[^1].ToString("x16"));
+            Assert.Equal("3a24d6b8559a61f9", original[^1].ToString("x16"));
         }
 
         [Fact]
         public void Random_play_stays_mirrored()
         {
             int fast = 0, pierced = 0;
-            for (ulong seed = 1; seed <= 6; seed++)
+            for (ulong seed = 1; seed <= 12; seed++)
             {
                 const int ticks = 3_000;
                 var script = CommandScript.RandomWithCasts(seed, ticks, AllSeats);

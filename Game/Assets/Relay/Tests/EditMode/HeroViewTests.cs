@@ -223,11 +223,11 @@ namespace Relay.Game.Tests
 
             // Only the dragon is seen leaving.
             {
-                var match = new Match(130);
-                match.Tell(127, 7, Me, 0, SimEventKind.CastReleased, (int)AbilitySlot.R);
+                var match = new Match(115);
+                match.Tell(112, 7, Me, 0, SimEventKind.CastReleased, (int)AbilitySlot.R);
                 match.Frame();
                 Assert.AreEqual(Move.R, match.On(Me).Newest.Move);
-                Assert.Less(Apart(match.On(Me), Moves.Of(Move.R).Far[0], 30), 0.001f);
+                Assert.Less(Apart(match.On(Me), Moves.Of(Move.R).Far[0], 15), 0.001f);
                 Assert.IsTrue(Shows(match.Fire.Below, JinwooEffects.Sheet.Drake));
             }
 

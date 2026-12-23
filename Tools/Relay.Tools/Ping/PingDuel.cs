@@ -133,7 +133,7 @@ namespace Relay.Tools
                 var hero = host.World.Heroes[_client.Seat];
                 Outcome.HpLeftBp = 10_000 * hero.Hp / hero.MaxHp;
                 Outcome.Guards = host.Tally.Casts(_client.Seat, AbilitySlot.W);
-                Outcome.Blocks = host.Tally.Blocks(_client.Seat);
+                Outcome.Blocks = host.Tally.PaidGuards(_client.Seat);
             }
 
             private static bool IsSkill(CombatEventMessage e) =>

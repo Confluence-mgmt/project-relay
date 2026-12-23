@@ -97,7 +97,11 @@ namespace Relay.Game
         public static SettingInfo Of(SettingId id) => All[(int)id];
 
         /// <summary>The nearest value it can have.</summary>
-        public int Allowed(int value) => Math.Min(Most, Math.Max(Least, Least + (int)Math.Round((value - (double)Least) / Step, MidpointRounding.AwayFromZero) * Step));
+        public int Allowed(int value)
+        {
+            if (value <= Least) return Least;
+            return value >= Most ? Most : Math.Min(Most, Least + (int)Math.Round((value - Least) / (double)Step, MidpointRounding.AwayFromZero) * Step);
+        }
 
         /// <summary>For the file.</summary>
         public string Write(int value) => Kind == SettingKind.Slider ? value.ToString(System.Globalization.CultureInfo.InvariantCulture) : OptionKeys[value];
@@ -189,7 +193,7 @@ namespace Relay.Game
         internal int FileVersion { get; set; } = SettingsText.Version;
 
         /// <summary>Entries that this version does not know, as they stood there. A newer one may have written them, and wants them back.</summary>
-        internal List<string> Unknown { get; } = new List<string>();
+        public List<string> Unknown { get; } = new List<string>();
 
         /// <summary>Entries that it knows, with a value that it does not. They go back into the file until he changes them.</summary>
         internal Dictionary<string, string> Unread { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

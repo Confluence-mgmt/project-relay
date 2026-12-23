@@ -160,10 +160,15 @@ namespace Relay.Game
         {
             get
             {
-                for (var preset = KeyPreset.League; preset < KeyPreset.Own; preset++)
-                    if (Array.TrueForAll(PlacesOfAll, i => keys[i] == PresetOf(preset)[i])) return preset;
+                for (var preset = KeyPreset.League; preset < KeyPreset.Own; preset++) if (Is(PresetOf(preset))) return preset;
                 return KeyPreset.Own;
             }
+        }
+
+        private bool Is(GameKey[] others)
+        {
+            for (int i = 0; i < keys.Length; i++) if (keys[i] != others[i]) return false;
+            return true;
         }
 
         /// <summary>For reading a file: nothing has a key.</summary>
@@ -193,8 +198,6 @@ namespace Relay.Game
 
         private static readonly GameKey[] Heroes = Make(League, (GameAction.Follow, GameKey.L), (GameAction.Table, GameKey.Tab));
 
-        private static readonly int[] PlacesOfAll = AllPlaces();
-
         private static GameKey[] PresetOf(KeyPreset preset)
         {
             switch (preset)
@@ -214,13 +217,6 @@ namespace Relay.Game
             // An action that is named here has only the keys that are named here.
             foreach (var pair in pairs) all[At(pair.Action, 0)] = all[At(pair.Action, 1)] = GameKey.None;
             foreach (var pair in pairs) all[At(pair.Action, all[At(pair.Action, 0)] == GameKey.None ? 0 : 1)] = pair.Key;
-            return all;
-        }
-
-        private static int[] AllPlaces()
-        {
-            var all = new int[Actions * Places];
-            for (int i = 0; i < all.Length; i++) all[i] = i;
             return all;
         }
 

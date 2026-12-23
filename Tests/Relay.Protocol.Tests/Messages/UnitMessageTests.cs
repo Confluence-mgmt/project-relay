@@ -204,7 +204,7 @@ namespace Relay.Protocol.Tests.Messages
             AssertNotSent(MessageRefusal.BadOrder, new MatchSnapshot(0, default, noTimers, new[] { new HeroReturn(2, 5), new HeroReturn(1, 5) }, none));
 
             void Refused(MessageRefusal reason, AnnouncementMessage bad) => Assert.Equal(reason, MessageCodec.Encode(bad, new byte[100], out _));
-            Refused(MessageRefusal.UnknownEnum, new AnnouncementMessage(1, 1, (MatchEventKind)15, 1, 0, null, null, 0));
+            Refused(MessageRefusal.UnknownEnum, new AnnouncementMessage(1, 1, (MatchEventKind)17, 1, 0, null, null, 0));
             Refused(MessageRefusal.UnknownEnum, new AnnouncementMessage(1, 1, MatchEventKind.HeroFell, 1, 0, (Team)2, null, 0));
             Refused(MessageRefusal.OutOfRange, new AnnouncementMessage(1, 0, MatchEventKind.HeroFell, 1, 0, null, null, 0));
             Refused(MessageRefusal.OutOfRange, new AnnouncementMessage(1, 1, MatchEventKind.HeroFell, 65_536, 0, null, null, 0));

@@ -64,7 +64,7 @@ namespace Relay.Client
             _rules = rules;
             _world = new WorldState(0, rules.Heroes);
             var none = new NoOutcomes();
-            var stages = new StageSet { Combat = none, Casting = none, Projectiles = none, Lanes = none, Camps = none, Economy = none, Ending = none };
+            var stages = new StageSet { Combat = none, Casting = none, Projectiles = none, Recall = none, Lanes = none, Camps = none, Economy = none, Ending = none };
             // Only on tick 0 the structures and camps of the map would be put here. No snapshot has said anything of them.
             _world.Tick = 1;
             _units = new ShownUnits(_world, rules.Map?.Field);
@@ -204,6 +204,9 @@ namespace Relay.Client
             if (snapshot.Tick > MatchReplay.MaxTicks) throw new InvalidOperationException($"No match has a tick {snapshot.Tick}.");
             bool wasRunning = earlier?.Tick > 0 && !wasPaused;
             bool isBackToLife = Told.Hp > 0 && earlier?.Find(_seat + 1)?.Hp == 0;
+            // The jump home is no error, and nothing to glide. Who still presses the button then has a new recall running already.
+            bool isHome = earlier?.Find(_seat + 1) is HeroSnapshot was && was.RecallStartTick.HasValue && was.RecallStartTick != Told.RecallStartTick
+                && !Ranges.InRange(was.Position, Told.Position, TickData.TeleportMm);
             Vec2 drawn = wasRunning ? Exact() : default;
 
             double clock = ClockOf(_nowMs);
@@ -221,7 +224,7 @@ namespace Relay.Client
             LetOthersGoOn(snapshot, earlier);
             CatchUp();
 
-            if (!wasRunning || isBackToLife)
+            if (!wasRunning || isBackToLife || isHome)
             {
                 _offset = default;
                 return null;
@@ -468,6 +471,7 @@ namespace Relay.Client
             if (seen.Windup is WindupSnapshot windup)
                 hero.Windup = new AttackWindup(windup.CastId, windup.TargetId == EntityIds.None ? hero.LostTargetId : IdOf(windup.TargetId), windup.StartTick);
             hero.AttackReadyTick = own.AttackReadyTick;
+            hero.RecallStartTick = seen.RecallStartTick;
             for (int slot = 0; slot < hero.Abilities.Length; slot++) hero.Abilities[slot] = own.Abilities[slot];
             if (own.Cast is CastSnapshot cast && Direction.TryFrom(cast.Aim, out var aim)) hero.Cast = new ActiveCast(cast.CastId, cast.Slot, cast.StartTick, aim, cast.DashStopped);
             var statuses = new Status[own.Statuses.Count];
@@ -495,6 +499,7 @@ namespace Relay.Client
             hero.Windup = null;
             hero.AttackReadyTick = 0;
             hero.Cast = null;
+            hero.RecallStartTick = null;
             hero.BufferedCast = null;
             hero.Statuses = Array.Empty<Status>();
             hero.Guard = null;

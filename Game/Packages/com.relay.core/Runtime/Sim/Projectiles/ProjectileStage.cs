@@ -100,8 +100,8 @@ namespace Relay.Sim
             UnitInfo? found = null;
             first = default;
             long nearest = 0;
-            // In order of entity id, heroes first. Those next to the shot when the tick begins are all touched at once: the nearest one comes first, whoever he
-            // belongs to, because the Smith's strike is for both teams. Only then the lowest id.
+            // In order of entity id, heroes first, and only an earlier touch replaces the one found, so the lowest id wins a tie. But not in a shot for both
+            // teams, or it would always be blue: whoever stands next to it when the tick begins is touched at once, and of those it takes the nearest.
             int count = shot.Shot.HitsMinionsAndCamps ? world.UnitCount : world.Heroes.Length;
             for (int i = 0; i < count; i++)
             {
@@ -116,7 +116,7 @@ namespace Relay.Sim
                 if (!Sweep.TryHit(from, to - move, start, shot.Shot.WidthMm / 2 + unit.RadiusMm, out ImpactTime time)) continue;
                 if (time > wall) continue; // false without a wall
                 long distance = (start - from).LengthSquared;
-                if (found.HasValue && (time > first || (time == first && distance >= nearest))) continue;
+                if (found.HasValue && (time > first || (time == first && (shot.TargetTeam.HasValue || distance >= nearest)))) continue;
                 found = unit;
                 first = time;
                 nearest = distance;

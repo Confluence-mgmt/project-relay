@@ -202,7 +202,7 @@ namespace Relay.Sim
         /// <see cref="TickData.StartPositions"/> to their Position at the same time. That includes the tick a shot is fired.
         /// It touches a living hero of its TargetTeam (of both when that is null) at half its width plus the hero's radius. Nobody is hit twice by one shot.
         /// It ends at terrain (<see cref="ITerrain.StopsShot"/>, a hit at that very moment still counts), at its range, or at its
-        /// first hit when it does not pierce. Heroes touched at the same time: the nearest is first, then the lowest entity id.
+        /// first hit when it does not pierce. Heroes touched at the same time: the lowest entity id is first, but in a shot for both teams the nearest.
         /// Whether a hit is blocked, or its target dies of an earlier hit on this tick, makes no difference to the shot.
         /// <para>Then every shot that follows, one tick toward where its target is now, against the target's own move. It has no
         /// width, so it touches at the target's radius. It gives up, with a Miss event, when its target is dead or not seen after

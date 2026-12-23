@@ -39,9 +39,9 @@ namespace Relay.Client
         private const int WaysKept = 64; // more than it can ever be ahead
 
         private readonly OwnHeroRules _rules;
-        private readonly WorldState _world;
-        private readonly ShownUnits _units;
-        private readonly Simulation _simulation;
+        private WorldState _world = null!; // these three by Play
+        private ShownUnits _units = null!;
+        private Simulation _simulation = null!;
         private readonly LeadClock _clock = new LeadClock();
         private readonly List<OwnOrder> _orders = new List<OwnOrder>(); // oldest first
         private readonly Way[] _ways = new Way[WaysKept];
@@ -62,13 +62,19 @@ namespace Relay.Client
         internal OwnHero(OwnHeroRules rules)
         {
             _rules = rules;
-            _world = new WorldState(0, rules.Heroes);
+            Play(rules.Heroes);
+        }
+
+        /// <summary>Starts with these heroes, one per seat. Only before the first snapshot is taken.</summary>
+        internal void Play(IReadOnlyList<HeroDef> heroes)
+        {
+            _world = new WorldState(0, heroes);
             var none = new NoOutcomes();
             var stages = new StageSet { Combat = none, Casting = none, Projectiles = none, Recall = none, Lanes = none, Camps = none, Economy = none, Ending = none };
             // Only on tick 0 the structures and camps of the map would be put here. No snapshot has said anything of them.
             _world.Tick = 1;
-            _units = new ShownUnits(_world, rules.Map?.Field);
-            _simulation = new Simulation(_world, stages, rules.Map);
+            _units = new ShownUnits(_world, _rules.Map?.Field);
+            _simulation = new Simulation(_world, stages, _rules.Map);
         }
 
         /// <summary>False before the first snapshot. Then nothing else here means anything.</summary>

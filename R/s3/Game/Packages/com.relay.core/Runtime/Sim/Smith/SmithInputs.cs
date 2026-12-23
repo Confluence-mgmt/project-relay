@@ -1,0 +1,84 @@
+using System;
+
+namespace Relay.Sim
+{
+    /// <summary>One of the two roads, with the numbers the map content uses. The simulation cannot see that one.</summary>
+    public enum SmithLane
+    {
+        Upper = 1,
+        Lower = 2,
+    }
+
+    /// <summary>What ends a claim early (SPEC section 10). An enemy who only stands near does not.</summary>
+    public enum ClaimBreak
+    {
+        None = 0,
+
+        /// <summary>An enemy hero damaged HP or a shield. Minions, camps and structures do not count.</summary>
+        EnemyHeroDamage = 1,
+
+        /// <summary>Pushed.</summary>
+        Displaced = 2,
+
+        /// <summary>Walked, or is out of reach for whatever reason.</summary>
+        Moved = 3,
+
+        /// <summary>Let go of F.</summary>
+        LetGo = 4,
+
+        Cast = 5,
+
+        /// <summary>The rules see this one themselves.</summary>
+        Died = 6,
+    }
+
+    /// <summary>What the Smith needs to know about one hero on one tick.</summary>
+    public readonly struct SmithHero
+    {
+        /// <param name="pressesF">F went down on this tick. Still holding it from before does not count.</param>
+        /// <param name="claimBreak">What this hero did or suffered on this tick that ends a claim. One is enough.</param>
+        /// <param name="ping">The road this hero pinged on this tick.</param>
+        public SmithHero(int id, Team team, Vec2 place, bool isAlive, bool pressesF = false,
+            ClaimBreak claimBreak = ClaimBreak.None, SmithLane? ping = null)
+        {
+            if (id <= EntityIds.None) throw new ArgumentOutOfRangeException(nameof(id));
+            Id = id;
+            Team = team;
+            Place = place;
+            IsAlive = isAlive;
+            PressesF = pressesF;
+            ClaimBreak = isAlive ? claimBreak : ClaimBreak.Died;
+            Ping = ping;
+        }
+
+        public int Id { get; }
+        public Team Team { get; }
+        public Vec2 Place { get; }
+        public bool IsAlive { get; }
+        public bool PressesF { get; }
+        public ClaimBreak ClaimBreak { get; }
+        public SmithLane? Ping { get; }
+    }
+
+    /// <summary>
+    /// How far one team still has to go: along each road, from its foremost minion to the next intact enemy gate, or to
+    /// the core once that gate is gone. Null for a road without a minion.
+    /// </summary>
+    public readonly struct RoadsLeft
+    {
+        public RoadsLeft(int? upperMm, int? lowerMm)
+        {
+            if (upperMm < 0) throw new ArgumentOutOfRangeException(nameof(upperMm));
+            if (lowerMm < 0) throw new ArgumentOutOfRangeException(nameof(lowerMm));
+            UpperMm = upperMm;
+            LowerMm = lowerMm;
+        }
+
+        public int? UpperMm { get; }
+        public int? LowerMm { get; }
+
+        /// <summary>The road with the least left. Equal, or no minion at all: upper.</summary>
+        public SmithLane Shortest =>
+            LowerMm.HasValue && (!UpperMm.HasValue || LowerMm < UpperMm) ? SmithLane.Lower : SmithLane.Upper;
+    }
+}

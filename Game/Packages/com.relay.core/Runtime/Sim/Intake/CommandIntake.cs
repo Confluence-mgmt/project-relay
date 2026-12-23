@@ -10,10 +10,15 @@ namespace Relay.Sim
         private const int RecoveredPerTick = 2;
         private const int BurstCapacity = 90;
 
+        private static readonly Comparison<StampedCommand> Order = Compare; // a method alone would be a new object each time
+
+        private readonly List<StampedCommand> _sorted = new List<StampedCommand>(); // only working memory: empty between two ticks
+
         public void Accept(WorldState world, IReadOnlyList<StampedCommand> arrived, TickData tick)
         {
             // Everything is checked before the first change, so a caller's bug leaves the world as it was.
-            var sorted = new List<StampedCommand>(arrived.Count);
+            var sorted = _sorted;
+            sorted.Clear();
             for (int i = 0; i < arrived.Count; i++)
             {
                 var stamped = arrived[i];
@@ -23,7 +28,7 @@ namespace Relay.Sim
                     throw new ArgumentException($"A command for tick {stamped.AcceptedTick} came in on tick {world.Tick}.", nameof(arrived));
                 sorted.Add(stamped);
             }
-            sorted.Sort(Compare);
+            if (sorted.Count > 1) sorted.Sort(Order);
 
             for (int i = 0; i < world.Seats.Length; i++)
                 world.Seats[i].CommandLoad = Math.Max(0, world.Seats[i].CommandLoad - RecoveredPerTick);

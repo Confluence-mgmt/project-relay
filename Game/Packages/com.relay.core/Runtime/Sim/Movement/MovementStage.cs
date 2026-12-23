@@ -33,6 +33,16 @@ namespace Relay.Sim
         /// <summary>Heroes with no more than this between them stand against each other.</summary>
         private const int TouchingMm = 20;
 
+        // Only working memory, so that a tick makes nothing new: nothing in it matters to the next one.
+        private readonly List<HeroState> _living = new List<HeroState>(WorldState.SeatCount), _bodies = new List<HeroState>(WorldState.SeatCount), _charging = new List<HeroState>(WorldState.SeatCount);
+        private readonly int[] _before = new int[WorldState.SeatCount];
+        private readonly bool[] _stands = new bool[WorldState.SeatCount];
+        private readonly List<int> _chain = new List<int>(WorldState.SeatCount);
+        private readonly List<Vec2> _turns = new List<Vec2>();
+        private readonly Separation _separation = new Separation();
+        private readonly Landings _landings = new Landings();
+        private readonly KeptRoutes _routes = new KeptRoutes();
+
         public void ApplyOrders(WorldState world, TickData tick)
         {
             foreach (var stamped in tick.Commands)
@@ -75,7 +85,8 @@ namespace Relay.Sim
             var ramparts = terrain as RampartTerrain;
             ITerrain ground = ramparts?.Ground ?? terrain;
             // The dead neither walk nor stand in the way. Who is in the middle of a dash is no obstacle either (ruling R69).
-            var living = new List<HeroState>(world.Heroes.Length);
+            var living = _living;
+            living.Clear();
             foreach (var hero in world.Heroes)
             {
                 if (hero.IsAlive) living.Add(hero);
@@ -83,10 +94,18 @@ namespace Relay.Sim
 
             // First they come down among those who stand there, and only then does anyone walk. Whoever walks into them on this tick pushes them like
             // everyone else, and does not take their place away: that threw a charge back by up to 1.8 m.
-            var bodies = living.FindAll(h => !Dashes.IsInTheAir(h, world.Tick));
-            Landings.Resolve(tick.Landing, bodies, living.FindAll(h => Dashes.IsCharging(h, world.Tick)), terrain);
+            var bodies = _bodies;
+            bodies.Clear();
+            _charging.Clear();
+            foreach (var hero in living)
+            {
+                if (!Dashes.IsInTheAir(hero, world.Tick)) bodies.Add(hero);
+                if (Dashes.IsCharging(hero, world.Tick)) _charging.Add(hero);
+            }
+            _landings.Resolve(tick.Landing, bodies, _charging, terrain);
 
-            var before = new int[living.Count]; // what was left of the way
+            int[] before = _before; // what was left of the way
+            Array.Clear(before, 0, before.Length);
             for (int i = 0; i < living.Count; i++)
             {
                 HeroState hero = living[i];
@@ -112,7 +131,7 @@ namespace Relay.Sim
                 }
             }
 
-            var places = Separation.Resolve(bodies, terrain);
+            var places = _separation.Resolve(bodies, terrain);
             for (int i = 0; i < bodies.Count; i++)
             {
                 if (places[i] == bodies[i].Position) continue;
@@ -122,7 +141,7 @@ namespace Relay.Sim
             }
 
             // First who got nowhere, for all, and then whose walk is over. Otherwise it would matter who comes first.
-            var stands = new bool[living.Count];
+            bool[] stands = _stands;
             for (int i = 0; i < living.Count; i++)
                 stands[i] = !IsDashing(living[i], world.Tick) && (!living[i].CanWalk || !living[i].MoveGoal.HasValue || WayLeft(living[i]) >= before[i]);
             for (int i = 0; i < living.Count; i++)
@@ -136,7 +155,7 @@ namespace Relay.Sim
         }
 
         /// <summary>Makes sure that the route leads to this goal from where the hero is, or as near as the last search came.</summary>
-        private static void FindWay(HeroState hero, Vec2 goal, ITerrain terrain, int now)
+        private void FindWay(HeroState hero, Vec2 goal, ITerrain terrain, int now)
         {
             Vec2 place = hero.Position;
             int radius = hero.Def.RadiusMm;
@@ -146,12 +165,12 @@ namespace Relay.Sim
 
             if (terrain.FitsAlong(place, goal, radius))
             {
-                hero.Route = new[] { goal };
+                hero.Route = _routes.To(hero, goal);
             }
             else if (sameGoal && hero.Route.Length > 0 && terrain.FitsAlong(place, hero.Route[0], radius))
             {
                 // Pushed a little, and the first turn is still in sight. Perhaps the next one is too.
-                if (hero.Route.Length > 1 && terrain.FitsAlong(place, hero.Route[1], radius)) hero.Route = Rest(hero.Route, 1);
+                if (hero.Route.Length > 1 && terrain.FitsAlong(place, hero.Route[1], radius)) hero.Route = _routes.Rest(hero, 1);
             }
             else
             {
@@ -159,9 +178,10 @@ namespace Relay.Sim
                 bool isAtItsEnd = hero.Route.Length == 1 && place == hero.Route[0];
                 bool canGoOn = hero.Route.Length > 0 && !isAtItsEnd && place == hero.RoutePlace;
                 if (now < hero.NextSearchTick + (hero.Order == OrderKind.Attack && canGoOn ? MoreTicksForAChase : 0)) return;
-                var turns = new List<Vec2>();
+                var turns = _turns;
+                turns.Clear();
                 terrain.FindRoute(MapSides.Of(hero.Team), place, goal, radius, turns);
-                hero.Route = turns.ToArray();
+                hero.Route = _routes.Of(hero, turns);
                 hero.NextSearchTick = now + TicksBetweenSearches;
             }
             hero.RouteGoal = goal;
@@ -169,9 +189,9 @@ namespace Relay.Sim
         }
 
         /// <summary>One tick on the way around a rampart. After it the hero has the route that he had again, from where it goes on behind that.</summary>
-        private static void WalkAround(HeroState hero, ITerrain terrain, ITerrain ground, List<Vec2> around, int resume)
+        private void WalkAround(HeroState hero, ITerrain terrain, ITerrain ground, List<Vec2> around, int resume)
         {
-            Vec2[] route = hero.Route;
+            var route = (Vec2[])hero.Route.Clone(); // what he has now is written over on the way
             if (around.Count > 0)
             {
                 around.AddRange(Rest(route, resume));
@@ -184,7 +204,7 @@ namespace Relay.Sim
         }
 
         /// <summary>One tick along the route, at full speed also around its turns.</summary>
-        private static void Walk(HeroState hero, ITerrain terrain)
+        private void Walk(HeroState hero, ITerrain terrain)
         {
             Vec2 from = hero.Position;
             var exact = new Vec2(from.X * StepsPerMm + hero.MoveRemainder.X, from.Y * StepsPerMm + hero.MoveRemainder.Y);
@@ -211,7 +231,7 @@ namespace Relay.Sim
                 if (turn == hero.Route.Length - 1) break;
                 turn++;
             }
-            if (turn > 0) hero.Route = Rest(hero.Route, turn);
+            if (turn > 0) hero.Route = _routes.Rest(hero, turn);
 
             if (TryStand(exact, terrain, hero.Def.RadiusMm, out Vec2 place))
             {
@@ -257,7 +277,7 @@ namespace Relay.Sim
         /// Arrived, or as good as: it got no nearer, and heroes who stand against each other fill the way up to its end. Or it has
         /// made no progress for a while. A chase only ends on arrival, because combat decides about it.
         /// </summary>
-        private static bool IsOver(List<HeroState> living, bool[] stands, int self, Vec2 goal, ITerrain terrain, int now)
+        private bool IsOver(List<HeroState> living, bool[] stands, int self, Vec2 goal, ITerrain terrain, int now)
         {
             HeroState hero = living[self];
             if (hero.RouteGoal != goal) return false; // still on an old way
@@ -265,7 +285,7 @@ namespace Relay.Sim
             {
                 // A route may end on the middle of a square next to the goal, although the goal itself has room.
                 if (hero.Position == goal || !terrain.FitsAlong(hero.Position, goal, hero.Def.RadiusMm)) return true;
-                hero.Route = new[] { goal };
+                hero.Route = _routes.To(hero, goal);
                 return false;
             }
             if (hero.Order == OrderKind.Attack) return false;
@@ -281,9 +301,11 @@ namespace Relay.Sim
         }
 
         /// <summary>True when a chain of heroes who get nowhere leads from this one to someone who covers the end of its way.</summary>
-        private static bool IsHeldUp(List<HeroState> living, bool[] stands, int self, Vec2 end)
+        private bool IsHeldUp(List<HeroState> living, bool[] stands, int self, Vec2 end)
         {
-            var chain = new List<int> { self };
+            var chain = _chain;
+            chain.Clear();
+            chain.Add(self);
             for (int link = 0; link < chain.Count; link++)
             {
                 HeroState last = living[chain[link]];

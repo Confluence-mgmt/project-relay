@@ -36,7 +36,12 @@ namespace Relay.Sim
         public static ITerrain On(ITerrain terrain, WorldState world, SightMap sight, int tick)
         {
             ITerrain ground = terrain is RampartTerrain old ? old.Ground : terrain;
-            if (world.Ramparts.Length == 0) return ground;
+            return world.Ramparts.Length == 0 ? ground : WithRamparts(ground, world, sight, tick);
+        }
+
+        // Alone, because what a lambda uses is made anew where a method begins, whether it gets to the lambda or not.
+        private static ITerrain WithRamparts(ITerrain ground, WorldState world, SightMap sight, int tick)
+        {
             var up = Array.FindAll(world.Ramparts, r => r.IsUp(tick));
             return up.Length == 0 ? ground : new RampartTerrain(ground, up,
                 Array.ConvertAll(up, r => TeamSight.Sees(world, sight, Team.Blue, r)), Array.ConvertAll(up, r => TeamSight.Sees(world, sight, Team.Red, r)));

@@ -78,6 +78,14 @@ namespace Relay.Sim
         /// <summary>The match between two steps. Change it only through <see cref="Step"/>.</summary>
         public WorldState World { get; }
 
+        /// <summary>
+        /// True: every <see cref="Step"/> gives back the same object, so that a tick leaves nothing behind for the garbage collector. Only for a caller who has
+        /// taken what he needs from it before the next step.
+        /// </summary>
+        public bool IsTickReused { get; set; }
+
+        private TickData? _tick;
+
         private ITerrain Terrain => _sight == null ? _terrains[0] : _terrains[World.FallenGates];
 
         /// <summary>Works out tick <see cref="WorldState.Tick"/>, then moves on to the next.</summary>
@@ -86,7 +94,9 @@ namespace Relay.Sim
         public TickData Step(IReadOnlyList<StampedCommand> arrived)
         {
             if (arrived == null) throw new ArgumentNullException(nameof(arrived));
-            var tick = new TickData(World, Terrain, _sight, _field);
+            TickData tick;
+            if (IsTickReused && _tick != null) (tick = _tick).Restart(World, Terrain);
+            else tick = _tick = new TickData(World, Terrain, _sight, _field);
             tick.Terrain = RampartTerrain.On(tick.Terrain, World, tick.Sight, World.Tick);
             if (World.IsOver)
             {

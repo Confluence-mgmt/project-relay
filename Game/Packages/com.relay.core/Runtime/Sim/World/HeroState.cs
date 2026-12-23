@@ -254,13 +254,31 @@ namespace Relay.Sim
         /// </summary>
         public void Expire(int tick)
         {
-            if (Shields.Length > 0) Shields = Array.FindAll(Shields, s => s.EndTick > tick);
-            if (Statuses.Length > 0) Statuses = Array.FindAll(Statuses, s => s.EndTick > tick);
+            if (Shields.Length > 0) Shields = Lasting(Shields, tick);
+            if (Statuses.Length > 0) Statuses = Lasting(Statuses, tick);
             if (Guard?.EndTick <= tick) Guard = null;
             if (DamageBuff?.EndTick <= tick) DamageBuff = null;
             if (SpeedBuff?.EndTick <= tick) SpeedBuff = null;
             if (NextBasic?.EndTick <= tick && !Windup.HasValue) NextBasic = null;
         }
+
+        // The same array when nothing ends, and that is so on nearly every tick.
+        private static Shield[] Lasting(Shield[] all, int tick)
+        {
+            foreach (var one in all)
+                if (one.EndTick <= tick) return LastingOnly(all, tick);
+            return all;
+        }
+
+        private static Status[] Lasting(Status[] all, int tick)
+        {
+            foreach (var one in all)
+                if (one.EndTick <= tick) return LastingOnly(all, tick);
+            return all;
+        }
+
+        private static Shield[] LastingOnly(Shield[] all, int tick) => Array.FindAll(all, s => s.EndTick > tick);
+        private static Status[] LastingOnly(Status[] all, int tick) => Array.FindAll(all, s => s.EndTick > tick);
 
         /// <summary>A full copy. The definition is shared, because it never changes.</summary>
         internal HeroState Clone()

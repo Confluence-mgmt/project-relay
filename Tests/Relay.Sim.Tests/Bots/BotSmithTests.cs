@@ -26,7 +26,7 @@ namespace Relay.Sim.Tests.Bots
                     match.Until(Spawn + SmithClock.StayTicks);
                     var claimed = Assert.Single(match.Told(SmithEventKind.Claimed));
                     Assert.Equal((team, 2), (claimed.Event.Team!.Value, match.Told(SmithEventKind.SealBroken).Count));
-                    Assert.Contains(match.Orders, o => o.Command.Verb == Verb.PingLane && match.Told(SmithEventKind.ClaimStarted)[^1].Tick <= o.Tick && o.Tick < claimed.Tick);
+                    Assert.Contains(match.Orders, o => o.Command.Verb == Verb.PingLane && match.Told(SmithEventKind.ClaimStarted)[^1].Tick <= o.AcceptedTick && o.AcceptedTick < claimed.Tick);
                 }
         }
 
@@ -121,8 +121,7 @@ namespace Relay.Sim.Tests.Bots
             match.Come(Team.Blue, BotSkill.Exact, 2, place: new Vec2(-6_000, 0), only: 0);
             match.Send(3, Verb.Claim);
             match.Until(match.World.Tick + 60);
-            Assert.Contains(match.Orders, o => o.Command.Seat == 0 && o.Command.Verb == Verb.Attack);
-            Assert.All(match.Orders.Where(o => o.Command.Seat == 0 && o.Command.Verb == Verb.Attack), o => Assert.Equal(4, o.Command.TargetId));
+            Assert.True(match.World.Heroes[3].Hp < match.World.Heroes[3].MaxHp && match.World.Heroes[4].Hp == match.World.Heroes[4].MaxHp);
             Assert.Single(match.Told(SmithEventKind.ClaimBroken));
             Assert.Empty(match.Told(SmithEventKind.Claimed));
         }

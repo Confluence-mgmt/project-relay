@@ -89,7 +89,7 @@ namespace Relay.Sim
             bool isBlocking = BotKit.IsBlocking(me);
             if (isBlocking && BotReflex.KeepsArmsUp(scene)) return null;
             // Hands off, or the answer would come too late.
-            if (_reflex.IsWaiting(view.Tick + Skill.CommandGapTicks)) return null;
+            if (_reflex.IsWaiting(view.Tick + Skill.CommandGapTicks) || _reflex.IsStepping(view.Tick)) return null;
 
             int most = 0;
             foreach (var mode in _modes)

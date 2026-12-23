@@ -228,11 +228,9 @@ namespace Relay.Client
         private void SayF(Verb verb) => _late = Give(verb, EntityIds.None, default) ? (Verb?)null : verb;
 
         // Such a one takes the place of the order before it. A cast does not, nor does anything for the Smith or the shop.
-        private static bool IsReplaceable(Verb verb) => AbilitySlots.Of(verb) == null && !IsForSmith(verb) && !IsForShop(verb);
+        private static bool IsReplaceable(Verb verb) => AbilitySlots.Of(verb) == null && !IsForSmith(verb) && !ShopOrder.Is(verb);
 
         private static bool IsForSmith(Verb verb) => verb == Verb.Claim || verb == Verb.LetGo || verb == Verb.PingLane;
-
-        private static bool IsForShop(Verb verb) => verb >= Verb.Buy && verb <= Verb.BuyNext;
 
         private bool Give(Verb verb, int target, Vec2 aim)
         {
@@ -247,7 +245,7 @@ namespace Relay.Client
             if (_orders.Count == CommandMessage.MaxCommands) return false;
             var order = new OwnOrder(verb, target, aim);
             _orders.Add(order);
-            if (IsForShop(verb)) return true;
+            if (ShopOrder.Is(verb)) return true;
             if (!IsForSmith(verb)) Own?.Give(order);
             else if (verb == Verb.Claim) Own?.PressF(order);
             return true;

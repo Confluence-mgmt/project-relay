@@ -15,7 +15,8 @@ namespace Relay.Sim
         /// <summary>The item, the slot, or whether the swap was taken.</summary>
         public int Number { get; }
 
-        internal static bool Is(Verb verb) => verb >= Verb.Buy && verb <= Verb.BuyNext;
+        /// <summary>Whether a command is for the shop. Then its target is nobody.</summary>
+        public static bool Is(Verb verb) => verb >= Verb.Buy && verb <= Verb.BuyNext;
     }
 
     /// <summary>The shop did not do it. Only for the player who asked.</summary>

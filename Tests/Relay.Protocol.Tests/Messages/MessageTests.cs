@@ -212,7 +212,7 @@ namespace Relay.Protocol.Tests.Messages
         {
             byte[] expected =
             {
-                12, 2, 30, 0,                                   // version, Command, payload length
+                14, 2, 30, 0,                                   // version, Command, payload length
                 0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE, // match
                 1,                                              // one command
                 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0,          // sequence, client tick, Move, no target
@@ -307,7 +307,7 @@ namespace Relay.Protocol.Tests.Messages
                 AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first, I32(0));
                 AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first, I32(-1));
                 AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first + 4, I32(-1));
-                foreach (byte verb in new byte[] { 0, 13, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Commands(), first + 8, verb);
+                foreach (byte verb in new byte[] { 0, 17, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Commands(), first + 8, verb);
                 foreach (int target in new[] { -1, 7, int.MinValue, int.MaxValue })
                     AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first + 9, I32(target));
                 foreach (int aim in new[] { CommandIntent.MaxAimXMm + 1, -CommandIntent.MaxAimXMm - 1, int.MinValue, int.MaxValue })
@@ -613,7 +613,8 @@ namespace Relay.Protocol.Tests.Messages
 
             // Every reason of the rules has one on the wire, so a new one cannot be forgotten.
             var sent = Enum.GetValues<RejectReason>().Select(OrderRefusedMessage.ReasonOf)
-                .Concat(Enum.GetValues<CastRefusalReason>().Select(OrderRefusedMessage.ReasonOf)).Order().ToArray();
+                .Concat(Enum.GetValues<CastRefusalReason>().Select(OrderRefusedMessage.ReasonOf))
+                .Concat(Enum.GetValues<ShopRefusal>().Where(r => r != ShopRefusal.None).Select(OrderRefusedMessage.ReasonOf)).Order().ToArray();
             Assert.Equal(Enum.GetValues<OrderRefusal>(), sent);
         }
 

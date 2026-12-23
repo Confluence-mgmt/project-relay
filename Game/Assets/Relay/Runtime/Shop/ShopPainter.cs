@@ -216,11 +216,18 @@ namespace Relay.Game
                         pen.Put(badge, Steps[step[id] - 1], Look.Small, Palette.Faint(Look.Brass, light));
                     }
                 }
+                else if (item.Kind != ItemKind.Boots)
+                {
+                    float tall = cell.height / pen.Scale, side = Mathf.Min(32f, tall - 4f);
+                    DrawSign(pen, pen.Place(cell, 4f, (tall - side) / 2f, side, side), item, light);
+                    pen.Put(pen.Place(cell, side + 10f, tall / 2f - 17f, 112f, 18f), item.Name, Look.Small, name, TextAnchor.MiddleLeft);
+                    pen.Put(pen.Place(cell, side + 10f, tall / 2f - 1f, 112f, 17f), isMine && item.IsForFeet ? "yours" : prices[id], Look.Small, price, TextAnchor.MiddleLeft);
+                }
                 else
                 {
                     DrawSign(pen, pen.Place(cell, 5f, 5f, 32f, 32f), item, light);
                     pen.Put(pen.Place(cell, 46f, 0f, 110f, 42f), item.Name, Look.Small, name, TextAnchor.MiddleLeft);
-                    pen.Put(pen.Place(cell, cell.width / pen.Scale - 58f, 0f, 50f, 42f), isMine && item.IsForFeet ? "yours" : prices[id], Look.Small, price, TextAnchor.MiddleRight);
+                    pen.Put(pen.Place(cell, cell.width / pen.Scale - 58f, 0f, 50f, 42f), isMine ? "yours" : prices[id], Look.Small, price, TextAnchor.MiddleRight);
                 }
             }
         }
@@ -392,7 +399,7 @@ namespace Relay.Game
             kind = item.Kind == ItemKind.Full ? $"{ShopText.NameOf(item.Role)}  ·  {item.Price} gold" : item.Kind == ItemKind.Boots ? $"Boots  ·  {item.Price} gold" : $"Part  ·  {item.Price} gold";
             foreach (StatBonus bonus in item.Stats.Bonuses) lines.Add(ShopText.Of(bonus));
             Wrap(ShopText.Of(item.Passive), Look.Body, at.TextWidth, passive);
-            if (item.Kind != ItemKind.Part) Wrap($"Good when {ShopText.WhenToBuy(item.Id)}", Look.Body, at.TextWidth, whenToBuy);
+            if (item.Kind != ItemKind.Part && item.Kind != ItemKind.Middle) Wrap($"Good when {ShopText.WhenToBuy(item.Id)}", Look.Body, at.TextWidth, whenToBuy);
 
             if (item.Parts.Count > 0)
             {
@@ -443,13 +450,19 @@ namespace Relay.Game
                 bag[seen.Slot] = ItemId.None;
                 isNew = true;
             }
-            else if (seen.Shown != ItemId.None && !(Has(shop, seen.Shown) && ItemTable.Of(seen.Shown).Kind != ItemKind.Part))
+            else if (seen.Shown != ItemId.None && !(Has(shop, seen.Shown) && (ItemTable.Of(seen.Shown).Kind == ItemKind.Full || ItemTable.Of(seen.Shown).Kind == ItemKind.Boots)))
             {
                 ItemDef item = ItemTable.Of(seen.Shown);
-                foreach (ItemId part in item.Parts) bag.Remove(part);
                 // Other boots would have to go first.
-                if (item.IsForFeet) bag.RemoveAll(worn => worn != ItemId.None && ItemTable.Of(worn).IsForFeet);
-                bag.Add(item.Id);
+                if (item.IsForFeet && shop.Slots[ItemTable.BootsSlot] != ItemId.Sandals) bag[ItemTable.BootsSlot] = ItemId.None;
+                // The shop's own rule takes out what goes into it, at any depth. When there is no slot, he sees it all the same.
+                var tomorrows = new HeroBag(bag, 0);
+                if (tomorrows.Buy(item.Id, item.Price, isOpen: true) == ShopRefusal.None)
+                {
+                    bag.Clear();
+                    bag.AddRange(tomorrows.Slots);
+                }
+                else bag.Add(item.Id);
                 isNew = true;
             }
             StatSheet tomorrow = isNew ? SheetOf(shop) : today;

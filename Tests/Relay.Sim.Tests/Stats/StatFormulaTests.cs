@@ -147,44 +147,6 @@ namespace Relay.Sim.Tests.Stats
             Assert.Throws<ArgumentOutOfRangeException>(() => new AttackPace().Attack(0, true));
         }
 
-        /// <summary>25% is every fourth hit, 50% every second one, and nobody is ever surprised.</summary>
-        [Theory]
-        [InlineData(0, "")]
-        [InlineData(2_500, "4 8 12 16 20")]
-        [InlineData(5_000, "2 4 6 8 10 12 14 16 18 20")]
-        [InlineData(1_200, "9 17")]             // 108, 100 after eight more
-        [InlineData(3_700, "3 6 9 11 14 17 19")]
-        [InlineData(10_000, "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20")]
-        [InlineData(25_000, "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20")]
-        public void Crit_meter(int chance, string crits)
-        {
-            var meter = new CritMeter();
-            var seen = new List<int>();
-            for (int i = 1; i <= 20; i++)
-            {
-                bool glows = meter.IsNext(chance);
-                bool isCrit;
-                (meter, isCrit) = meter.Release(chance);
-                Assert.Equal(glows, isCrit);
-                if (glows) seen.Add(i);
-                Assert.InRange(meter.FilledBp, 0, 9_999);
-            }
-            Assert.Equal(crits, string.Join(' ', seen));
-        }
-
-        [Fact]
-        public void The_meter_keeps_what_is_left_when_the_chance_changes()
-        {
-            var meter = new CritMeter();
-            for (int i = 0; i < 3; i++) meter = meter.Release(2_500).Next;
-            Assert.False(meter.IsNext(0)); // sold it
-            meter = meter.Release(0).Next;
-            Assert.Equal(7_500, meter.FilledBp);
-            var last = meter.Release(3_000);
-            Assert.Equal((500, true), (last.Next.FilledBp, last.IsCrit));
-            Assert.Throws<ArgumentOutOfRangeException>(() => meter.Release(-1));
-        }
-
         [Fact]
         public void Crit()
         {

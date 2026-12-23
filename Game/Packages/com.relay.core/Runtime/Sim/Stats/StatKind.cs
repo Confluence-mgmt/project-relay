@@ -15,7 +15,7 @@ namespace Relay.Sim
         /// <summary>100 of it halves a cooldown.</summary>
         Haste = 6,
 
-        /// <summary>Bp. It fills the <see cref="CritMeter"/>, there is no luck.</summary>
+        /// <summary>Bp. The chance of a basic to be a crit (<see cref="CritDice"/>).</summary>
         CritChance = 7,
 
         /// <summary>Bp of what a basic really took.</summary>

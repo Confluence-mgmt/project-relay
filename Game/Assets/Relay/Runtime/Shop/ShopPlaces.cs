@@ -17,6 +17,8 @@ namespace Relay.Game
     {
         public const int Roles = 6, Steps = 6, MostPieces = 12;
 
+        private const int PartsInARow = 5;
+
         private const float Edge = Look.Room, Left = 272f, MiddleX = Left + 2f * Edge, FromTop = 56f;
 
         private static readonly ShopPlaces Beside = new ShopPlaces(isNarrow: false), Below = new ShopPlaces(isNarrow: true);
@@ -63,8 +65,8 @@ namespace Relay.Game
 
             float gridY = top + 28f, bootsY = gridY + 4f * (cell + gap) + 4f;
             Boots = new Rect(MiddleX, bootsY, 300f, 22f);
-            Parts = new Rect(MiddleX, Boots.yMax + line + (isNarrow ? 4f : 10f), 300f, 22f);
-            items = LayOut(middle / 4f, gridY, cell, gap, line);
+            Parts = new Rect(MiddleX, Boots.yMax + line + (isNarrow ? 0f : 10f), 300f, 22f);
+            items = LayOut(middle, gridY, cell, gap, line, partLine: isNarrow ? 35f : 44f);
 
             if (isNarrow)
             {
@@ -138,8 +140,9 @@ namespace Relay.Game
                 : Undo.Contains(point) ? ShopSpot.Undo : Swap.Contains(point) ? ShopSpot.Swap : ShopSpot.Window;
         }
 
-        private Rect[] LayOut(float quarter, float gridY, float cell, float gap, float line)
+        private Rect[] LayOut(float middle, float gridY, float cell, float gap, float line, float partLine)
         {
+            float quarter = middle / 4f, fifth = middle / PartsInARow;
             int most = 0, boots = 0, parts = 0;
             foreach (ItemDef item in ItemTable.All) most = Math.Max(most, (int)item.Id);
             var places = new Rect[most + 1];
@@ -155,7 +158,7 @@ namespace Relay.Game
                 else if (item.Kind == ItemKind.Boots) place = new Rect(MiddleX + boots++ % 4 * quarter, Boots.yMax + 2f, quarter - 6f, line - 4f);
                 else
                 {
-                    place = new Rect(MiddleX + parts % 4 * quarter, Parts.yMax + 2f + parts / 4 * line, quarter - 6f, line - 4f);
+                    place = new Rect(MiddleX + parts % PartsInARow * fifth, Parts.yMax + parts / PartsInARow * partLine, fifth - 6f, partLine - 4f);
                     parts++;
                 }
             }

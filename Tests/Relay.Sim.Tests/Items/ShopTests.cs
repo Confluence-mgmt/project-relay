@@ -28,34 +28,35 @@ namespace Relay.Sim.Tests.Items
         public void Everybody_starts_with_the_gold_for_one_part()
         {
             var bag = new HeroBag();
-            Assert.Equal(200, bag.PocketGold(0));
+            Assert.Equal(500, bag.PocketGold(0));
             Assert.Equal(ShopRefusal.TooLittleGold, bag.Buy(Grudgebearer, 0, true));
             Assert.Equal(ShopRefusal.None, bag.Buy(IronSpike, 0, true));
-            Assert.Equal((0, 200, 50), (bag.PocketGold(0), bag.SpentGold, bag.PocketGold(50)));
+            Assert.Equal((150, 350, 200), (bag.PocketGold(0), bag.SpentGold, bag.PocketGold(50)));
             Assert.Equal(new[] { None, IronSpike, None, None, None, None }, bag.Slots);
         }
 
         [Theory]
-        [InlineData(599, ShopRefusal.TooLittleGold)]
-        [InlineData(600, ShopRefusal.None)]
+        [InlineData(2_499, ShopRefusal.TooLittleGold)]
+        [InlineData(2_500, ShopRefusal.None)]
         public void The_last_gold_counts(int earned, ShopRefusal expected)
         {
             var bag = new HeroBag();
             Assert.Equal(expected, bag.Buy(Grudgebearer, earned, true));
-            Assert.Equal(expected == ShopRefusal.None ? 0 : 799, bag.PocketGold(earned));
+            Assert.Equal(expected == ShopRefusal.None ? 0 : 2_999, bag.PocketGold(earned));
         }
 
-        /// <summary>800 all together, whichever part comes first, and with none at all.</summary>
+        /// <summary>Its price all together, whichever part comes first, and with none at all.</summary>
         [Fact]
         public void Building_in_any_order_costs_the_same()
         {
             foreach (var item in ItemTable.All.Where(i => i.Kind != ItemKind.Part))
             {
                 var parts = item.Parts;
-                foreach (var order in new[] { parts.ToArray(), parts.Reverse().ToArray(), new[] { parts[0] }, new[] { parts[^1] }, Array.Empty<ItemId>() })
+                foreach (var order in new[] { parts.ToArray(), parts.Reverse().ToArray(), new[] { parts[0] }, new[] { parts[^1] }, Array.Empty<ItemId>(), parts.SelectMany(PartsOf).Take(5).ToArray() })
                 {
                     var bag = With(order);
-                    Assert.Equal(item.Price - 200 * order.Length, bag.PriceNow(item.Id));
+                    Assert.Equal(item.Price - bag.SpentGold, bag.PriceNow(item.Id)); // an axe that comes last takes its spike with it
+                    if (order.SequenceEqual(parts)) Assert.Equal(item.CombinePrice, bag.PriceNow(item.Id));
                     Assert.Equal(ShopRefusal.None, bag.Buy(item.Id, Rich, true));
                     Assert.Equal(item.Price, bag.SpentGold);
                     Assert.Equal(item.Id, Assert.Single(bag.Slots, s => s != None));
@@ -63,25 +64,35 @@ namespace Relay.Sim.Tests.Items
             }
         }
 
-        /// <summary>Two Heart Stones are in one Slowheart. One is not counted twice, and a third stays.</summary>
+        private static int PriceOf(ItemId item) => ItemTable.Of(item).Price;
+        private static IEnumerable<ItemId> PartsOf(ItemId item) => ItemTable.Of(item).Parts;
+
+        /// <summary>
+        /// Two Great Hearts and a Heart Stone are in one Slowheart, and a Heart Stone in each Great Heart: three stones all together. None is counted twice,
+        /// and a fourth stays.
+        /// </summary>
         [Fact]
-        public void The_same_part_twice()
+        public void The_same_part_twice_and_parts_of_parts()
         {
-            Assert.Equal(600, With(HeartStone).PriceNow(Slowheart));
-            Assert.Equal(400, With(HeartStone, HeartStone).PriceNow(Slowheart));
-            var bag = With(HeartStone, HeartStone, HeartStone);
-            Assert.Equal(400, bag.PriceNow(Slowheart));
+            int whole = PriceOf(Slowheart), stone = PriceOf(HeartStone), great = PriceOf(GreatHeart);
+            Assert.Equal(whole - stone, With(HeartStone).PriceNow(Slowheart));
+            Assert.Equal(whole - 3 * stone, With(HeartStone, HeartStone, HeartStone).PriceNow(Slowheart));
+            Assert.Equal(whole - great - 2 * stone, With(HeartStone, GreatHeart, HeartStone, HeartStone).PriceNow(Slowheart));
+            var bag = With(HeartStone, HeartStone, HeartStone, HeartStone);
+            Assert.Equal(whole - 3 * stone, bag.PriceNow(Slowheart));
             bag.Buy(Slowheart, Rich, true);
-            Assert.Equal(new[] { None, Slowheart, None, HeartStone, None, None }, bag.Slots);
+            Assert.Equal(new[] { None, Slowheart, None, None, HeartStone, None }, bag.Slots);
             // It is a part of others too, and only one of them gets it.
-            Assert.Equal(600, bag.PriceNow(Grudgebearer));
+            Assert.Equal(PriceOf(Grudgebearer) - stone, bag.PriceNow(Grudgebearer));
+            // A part of something else that he has is not free: the axe keeps its spike.
+            Assert.Equal(PriceOf(AmbushersKnife), With(RedAxe).PriceNow(AmbushersKnife));
         }
 
         [Fact]
         public void It_stands_where_its_first_part_stood()
         {
             var bag = With(SandGlass, PlateScrap, HeartStone, IronSpike);
-            bag.Buy(NettleMail, Rich, true);
+            bag.Buy(NettleMail, Rich, true); // the scrap is in its coat, or in it
             Assert.Equal(new[] { None, SandGlass, NettleMail, None, IronSpike, None }, bag.Slots);
             // The lower slot also when it is the second part of the item.
             bag.Buy(Counterweight, Rich, true);
@@ -96,10 +107,10 @@ namespace Relay.Sim.Tests.Items
             var bag = With(IronSpike, IronSpike, IronSpike, IronSpike, IronSpike);
             Assert.Equal(ShopRefusal.SlotsFull, bag.Buy(IronSpike, Rich, true));
             Assert.Equal(ShopRefusal.SlotsFull, bag.Buy(Cinderbook, Rich, true));
-            // Its own part makes the room.
+            // Its own parts make the room: the spike of its axe and two more.
             Assert.Equal(ShopRefusal.None, bag.Buy(Grudgebearer, Rich, true));
             Assert.Equal(ShopRefusal.None, bag.Buy(IronSoles, Rich, true));
-            Assert.Equal(new[] { IronSoles, Grudgebearer, IronSpike, IronSpike, IronSpike, IronSpike }, bag.Slots);
+            Assert.Equal(new[] { IronSoles, Grudgebearer, None, None, IronSpike, IronSpike }, bag.Slots);
         }
 
         [Fact]
@@ -108,9 +119,9 @@ namespace Relay.Sim.Tests.Items
             var bag = With(Sandals);
             Assert.Equal(Sandals, bag.Slots[0]);
             Assert.Equal(ShopRefusal.AlreadyOwned, bag.Buy(Sandals, Rich, true));
-            Assert.Equal(200, bag.PriceNow(StillSoles));
+            Assert.Equal(PriceOf(StillSoles) - PriceOf(Sandals), bag.PriceNow(StillSoles));
             Assert.Equal(ShopRefusal.None, bag.Buy(StillSoles, Rich, true));
-            Assert.Equal(400, bag.SpentGold);
+            Assert.Equal(PriceOf(StillSoles), bag.SpentGold);
             Assert.Equal(ShopRefusal.AlreadyOwned, bag.Buy(StillSoles, Rich, true));
             Assert.Equal(ShopRefusal.HasBoots, bag.Buy(IronSoles, Rich, true));
             Assert.Equal(ShopRefusal.HasBoots, bag.Buy(Sandals, Rich, true));
@@ -168,10 +179,11 @@ namespace Relay.Sim.Tests.Items
         // ---- selling and taking back ----
 
         [Theory]
-        [InlineData(IronSpike, 140)]
-        [InlineData(Sandals, 140)]
-        [InlineData(ClearSoles, 280)]
-        [InlineData(Cinderbook, 560)]
+        [InlineData(IronSpike, 245)]
+        [InlineData(Sandals, 210)]
+        [InlineData(StoneMaul, 612)] // 612.5
+        [InlineData(ClearSoles, 630)]
+        [InlineData(Cinderbook, 2_100)]
         public void A_sale_pays_70_percent(ItemId item, int gold)
         {
             var bag = With(item);
@@ -224,7 +236,7 @@ namespace Relay.Sim.Tests.Items
             bag.Buy(NettleMail, Rich, true);
             Assert.Equal(ShopRefusal.None, bag.Undo(true));
             Assert.Equal(ShopRefusal.NothingToUndo, bag.Undo(true));
-            Assert.Equal((400, true, true), (bag.SpentGold, bag.Has(HeartStone), bag.Has(PlateScrap)));
+            Assert.Equal((700, true, true), (bag.SpentGold, bag.Has(HeartStone), bag.Has(PlateScrap)));
         }
 
         /// <summary>
@@ -267,7 +279,7 @@ namespace Relay.Sim.Tests.Items
                         {
                             sold++;
                             int loss = worth - Worth(bag) - (bag.PocketGold(earned) - before);
-                            Assert.Equal((worth - Worth(bag)) * 3 / 10, loss);
+                            Assert.Equal((3 * (worth - Worth(bag)) + 9) / 10, loss); // what is sold pays 70%, rounded down
                             losses.Push(loss);
                             lost += loss;
                         }
@@ -284,7 +296,7 @@ namespace Relay.Sim.Tests.Items
                     else
                     {
                         answer = ShopRefusal.None;
-                        if (kind < 97) earned += random.Next(120);
+                        if (kind < 97) earned += random.Next(450);
                         else
                         {
                             bag.EndUndo();
@@ -298,8 +310,8 @@ namespace Relay.Sim.Tests.Items
                     }
 
                     Assert.Equal(losses.Count, bag.UndoCount);
-                    Assert.InRange(bag.PocketGold(earned), 0, 200 + earned);
-                    Assert.Equal(200 + earned, bag.PocketGold(earned) + Worth(bag) + lost);
+                    Assert.InRange(bag.PocketGold(earned), 0, 500 + earned);
+                    Assert.Equal(500 + earned, bag.PocketGold(earned) + Worth(bag) + lost);
                     // The slots hold what they may.
                     Assert.True(bag.Slots[0] == None || ItemTable.Of(bag.Slots[0]).IsForFeet);
                     Assert.DoesNotContain(bag.Slots.Skip(1), s => s != None && ItemTable.Of(s).IsForFeet);
@@ -324,15 +336,15 @@ namespace Relay.Sim.Tests.Items
             copy.Undo(true);
             copy.Buy(Cinderbook, Rich, true);
             Assert.Equal(before, Hash(bag));
-            Assert.Equal((2, 400), (bag.UndoCount, bag.SpentGold));
+            Assert.Equal((2, 700), (bag.UndoCount, bag.SpentGold));
 
             var seen = new HashSet<ulong> { before, Hash(copy) };
             bag.EndUndo();
             Assert.True(seen.Add(Hash(bag)));
             Assert.True(seen.Add(Hash(With(PlateScrap, HeartStone))));
 
-            // Both have nothing, spent 60 and can go back twice, but to different things.
-            HeroBag one = With(HeartStone), other = With(PlateScrap);
+            // Both have nothing, spent 120 and can go back twice, but to different things.
+            HeroBag one = With(HeartStone), other = With(GlowShard);
             one.Sell(1, true);
             other.Sell(1, true);
             Assert.Equal((one.SpentGold, one.UndoCount), (other.SpentGold, other.UndoCount));
@@ -351,7 +363,10 @@ namespace Relay.Sim.Tests.Items
 
         // ---- the one key ----
 
-        /// <summary>The gold comes in bit by bit and he presses at once: parts first, never a detour, and at the end he has the whole build.</summary>
+        /// <summary>
+        /// The gold comes in bit by bit and he presses at once: parts first, never a detour, never something that he then does not need, and at the end he has the
+        /// whole build for exactly its price.
+        /// </summary>
         [Fact]
         public void Next_in_the_build()
         {
@@ -361,39 +376,59 @@ namespace Relay.Sim.Tests.Items
                 var bought = new List<ItemId>();
                 for (int earned = 0; ShopAdvice.Next(bag, earned, build.Items) is NextPurchase next; earned += 50)
                 {
-                    Assert.True(earned < 10_000);
+                    Assert.True(earned < 30_000);
                     bool canPay = next.Price <= bag.PocketGold(earned);
                     Assert.Equal(canPay ? ShopRefusal.None : ShopRefusal.TooLittleGold, bag.Buy(next.Item, earned, true));
                     if (canPay) bought.Add(next.Item);
                     Assert.Equal(build.Items.First(i => i == next.Goal || !bag.Has(i)), next.Goal);
                 }
-                // The last item finds only one slot free. So after its first part he saves for the rest.
-                Assert.Equal(build.Items.SelectMany(i => ItemTable.Of(i).Parts.Take(i == build.Items[^1] ? 1 : 2).Append(i)), bought);
-                Assert.Equal(5 * 800 + 400, bag.SpentGold);
+                Assert.Equal(build.Items.Sum(PriceOf), bag.SpentGold);
+                // Each item comes last of its own tree, and everything between two of them belongs to the second.
+                int from = 0;
+                foreach (var item in build.Items)
+                {
+                    int at = bought.IndexOf(item, from);
+                    Assert.InRange(at - from, 1, 12);
+                    var tree = Tree(item).ToList();
+                    for (int i = from; i < at; i++) Assert.True(tree.Remove(bought[i]), $"{bought[i]} on the way to {item}");
+                    from = at + 1;
+                }
+                Assert.Equal(bought.Count, from);
                 Assert.Equal(build.Items.Order(), bag.Slots.Order());
             }
         }
 
+        private static IEnumerable<ItemId> Tree(ItemId item) => PartsOf(item).SelectMany(p => Tree(p).Append(p));
+
+        /// <summary>The largest step that he can pay: the whole item, a part of it that has parts, or the first plain part, for which he saves.</summary>
         [Fact]
-        public void Next_with_much_gold_is_the_whole_item()
+        public void Next_is_the_largest_step_he_can_pay()
         {
+            // Stormstring, 3,000: Twin String 700 (two Quick Strings, 250 each), Stone Maul 875 (an Iron Spike, 350) and a Quick String.
             var hunter = ItemTable.Builds.Single(b => b.Spec == "Hunter").Items;
             var bag = new HeroBag();
-            Assert.Equal((QuickString, 200, Stormstring), Next(599));
-            Assert.Equal((Stormstring, 800, Stormstring), Next(600));
-            bag.Buy(IronSpike, 0, true); // the second part first
-            Assert.Equal((QuickString, 200, Stormstring), Next(0));
-            Assert.Equal((Stormstring, 600, Stormstring), Next(600));
-            bag.Buy(QuickString, 200, true);
-            Assert.Equal((Stormstring, 400, Stormstring), Next(200));
+            Assert.Equal((Stormstring, 3_000, Stormstring), Next(2_500));
+            Assert.Equal((TwinString, 700, Stormstring), Next(2_499));
+            Assert.Equal((TwinString, 700, Stormstring), Next(200));
+            Assert.Equal((QuickString, 250, Stormstring), Next(199));
+            bag.Buy(QuickString, 0, true); // 250 left
+            Assert.Equal((QuickString, 250, Stormstring), Next(199));
+            Assert.Equal((TwinString, 450, Stormstring), Next(200));
+            bag.Buy(TwinString, 200, true); // nothing left
+            Assert.Equal((IronSpike, 350, Stormstring), Next(200));
+            Assert.Equal((StoneMaul, 875, Stormstring), Next(1_075));
+            Assert.Equal((QuickString, 250, Stormstring), Next(500)); // he cannot pay the spike, but the last string
+            bag.Buy(StoneMaul, 1_075, true);
+            bag.Buy(QuickString, 1_325, true);
+            Assert.Equal((Stormstring, 1_175, Stormstring), Next(1_325)); // only the putting together
 
             // Other boots than recommended: the key does not insist.
             bag = With(Stormstring, IronSoles);
-            Assert.Equal((DeadEye, 800, DeadEye), Next(Rich));
+            Assert.Equal((DeadEye, 3_500, DeadEye), Next(Rich));
 
             // Full of other things: it saves for what still fits, and otherwise it is silent.
-            bag = With(Slowheart, Cinderbook, HollowStar, Rustfang, IronSpike, QuickSoles);
-            Assert.Equal((Stormstring, 600, Stormstring), Next(bag.SpentGold));
+            bag = With(Slowheart, Cinderbook, HollowStar, Rustfang, StoneMaul, QuickSoles);
+            Assert.Equal((Stormstring, 2_125, Stormstring), Next(bag.SpentGold - 500));
             bag = With(Slowheart, Cinderbook, HollowStar, Rustfang, NettleMail, QuickSoles);
             Assert.Null(ShopAdvice.Next(bag, Rich, hunter));
 
@@ -417,8 +452,8 @@ namespace Relay.Sim.Tests.Items
                 Assert.Null(ShopAdvice.Next(bag, Rich, goals));
                 foreach (var build in ItemTable.Builds.Where(b => b.Hero == StatTable.Heroes[i]))
                 {
-                    Assert.Contains(first[i], ItemTable.Of(build.Items[0]).Parts);
-                    Assert.Contains(Sandals, ItemTable.Of(build.Items[1]).Parts);
+                    Assert.Contains(first[i], Tree(build.Items[0]));
+                    Assert.Contains(Sandals, Tree(build.Items[1]));
                 }
             }
         }
@@ -430,7 +465,7 @@ namespace Relay.Sim.Tests.Items
             Assert.Equal(new[]
             {
                 "Jinwoo, Iron Body: Unfallen Sash, Iron Soles, Nettle Mail, Grudgebearer, Hushcloak, Slowheart",
-                "Jinwoo, Killing Blow: Ambusher's Knife, Clear Soles, Dead Eye, Nightstep Cloak, Giantfeller, Unfallen Sash",
+                "Jinwoo, Killing Blow: Ambusher's Knife, Clear Soles, Unfallen Sash, Nightstep Cloak, Giantfeller, Dead Eye",
                 "Braum, Warrior: Unfallen Sash, Clear Soles, Grudgebearer, Rustfang, Counterweight, Nettle Mail",
                 "Braum, Vanguard: Nettle Mail, Iron Soles, Slowheart, Hushcloak, Oath Banner, Pactstone",
                 "Kite, Hunter: Stormstring, Quick Soles, Dead Eye, Red Thread, Giantfeller, Unfallen Sash",
@@ -462,13 +497,13 @@ namespace Relay.Sim.Tests.Items
         public void The_swap_is_suggested_by_plain_counts()
         {
             EnemyLook plain = new(StatTable.Kite, new ItemId[6]), mage = new(StatTable.Sable, new[] { Cinderbook });
-            EnemyLook armored = new(StatTable.Braum, new[] { IronSoles, NettleMail, PlateScrap, PlateScrap }), almost = new(StatTable.Braum, new[] { IronSoles, NettleMail, PlateScrap });
+            EnemyLook armored = new(StatTable.Braum, new[] { IronSoles, NettleMail, RingCoat, PlateScrap }), almost = new(StatTable.Braum, new[] { IronSoles, NettleMail, RingCoat });
             EnemyLook thread = new(StatTable.Kite, new[] { None, RedThread }), healer = new(StatTable.Braum, new ItemId[6], specHeals: true);
-            Assert.Equal((46, 39), (armored.ArmorFromItems, almost.ArmorFromItems));
+            Assert.Equal((40, 37), (armored.ArmorFromItems, almost.ArmorFromItems));
             Assert.Equal((true, true, false), (thread.Heals, healer.Heals, plain.Heals));
             Assert.Equal(new[] { false, false, false, true, false, true }, StatTable.Heroes.Select(h => new EnemyLook(h, new ItemId[6]).IsMage));
 
-            Check("Killing Blow", new[] { AmbushersKnife, ClearSoles, Giantfeller, DeadEye, NightstepCloak, UnfallenSash }, (false, new[] { armored, almost, mage }), (true, new[] { armored, plain, armored }));
+            Check("Killing Blow", new[] { AmbushersKnife, ClearSoles, Giantfeller, UnfallenSash, NightstepCloak, DeadEye }, (false, new[] { armored, almost, mage }), (true, new[] { armored, plain, armored }));
             Check("Hunter", new[] { Stormstring, QuickSoles, Giantfeller, DeadEye, RedThread, UnfallenSash }, (false, new[] { armored }), (true, new[] { armored, armored }));
             Check("Iron Body", new[] { UnfallenSash, IronSoles, Hushcloak, NettleMail, Grudgebearer, Slowheart }, (false, new[] { armored, thread }), (true, new[] { plain, mage }));
             Check("Vanguard", new[] { Hushcloak, NettleMail, IronSoles, Slowheart, OathBanner, Pactstone }, (false, new[] { mage, thread }), (true, new[] { plain, mage }));

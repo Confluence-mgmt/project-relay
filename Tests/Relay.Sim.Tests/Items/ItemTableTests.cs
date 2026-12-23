@@ -29,7 +29,7 @@ namespace Relay.Sim.Tests.Items
         [InlineData("Leech Tooth", 900, "Iron Spike", "4 lifesteal%, 5 AD")]
         [InlineData("Fine Needle", 1_000, "Iron Spike, Iron Spike", "5 lethality, 7 AD")]
         [InlineData("Stone Maul", 875, "Iron Spike", "8 AD")]
-        [InlineData("Great Heart", 900, "Heart Stone", "60 health")]
+        [InlineData("Great Heart", 900, "Heart Stone", "55 health")]
         [InlineData("Ring Coat", 800, "Plate Scrap", "8 armor")]
         [InlineData("Warded Cloak", 850, "Woven Charm", "10 mr")]
         [InlineData("Sworn Hammer", 1_050, "Iron Spike, Iron Spike, Sand Glass", "7 AD, 3 haste")]

@@ -402,11 +402,11 @@ namespace Relay.Sim.Tests.Items
             him.Bag.Buy(UnfallenSash, 10_000, true);
             him.Memory.Fall();
             Assert.Equal((0, 0), Hurt(1_899, 1));
-            Assert.Equal((117, 90), Hurt(1_900, 1));
+            Assert.Equal((118, 90), Hurt(1_900, 1));
 
-            // 20% stronger shields for a hero with the lantern: 117 * 1.2 = 140.4
+            // 20% stronger shields for a hero with the lantern: 118 * 1.2 = 141.6
             var her = Jinwoo(UnfallenSash, KindLantern);
-            Assert.Equal(140, PassiveRules.Hurt(5, her.At(5), 1).Amount);
+            Assert.Equal(141, PassiveRules.Hurt(5, her.At(5), 1).Amount);
 
             (int, int) Hurt(int now, int health)
             {

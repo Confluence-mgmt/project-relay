@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Draws Jinwoo's effect pictures as sprite sheets, from numbers alone. Nothing is taken from another game or pack.
-  python3 Tools/effects/sheets.py OUT [name ...]      writes OUT/<name>.png and OUT/sheets.json (columns, rows, frames)
+  python3 Tools/effects/sheets.py OUT [name ...]      writes OUT/<name>.png and OUT/sheets.json (columns, rows, frames), for the film
+  python3 Tools/effects/sheets.py --unity OUT        the same pictures for Unity, whose project blends in Linear
 Every sheet is premultiplied: colour is already multiplied by alpha, so one blend mode (One, OneMinusSrcAlpha) gives both a hot core that
 adds light and a dark crimson edge that stays readable on pale stone. +x in a picture is the way the punch goes, or up for flames."""
 import json, sys
@@ -142,15 +143,22 @@ def bolt(t, n=(256, 96)):
 SHEETS = dict(bolt=(bolt, 6, 2, True), burst=(burst, 12, 4, False), burst_big=(lambda t: burst(t, True, 9, 320), 12, 4, False), thrust=(thrust, 12, 3, False), thrust_big=(lambda t: thrust(t, (448, 256), 4, True), 12, 3, False), trail=(trail, 1, 1, False), ring=(ring, 12, 4, False), fan=(fan, 12, 4, False),
               dust=(dust, 12, 4, False), flame=(flame, 8, 2, True), crack=(crack, 8, 4, False), guard=(guard, 8, 4, False), flash=(flash, 6, 3, False), halo=(halo, 12, 4, False), star=(star, 1, 1, False), drake=(drake, 8, 4, True), glint=(lambda t: streak(t, ramp=STEEL), 6, 2, False), streak=(streak, 6, 2, False))
 def frames(name): f, n, cols, loop = SHEETS[name]; return [np.clip(f(i/n if loop else (i+.35)/n), 0, 1) for i in range(n)]
-def make(folder, names=None):
+def linear(c): return np.where(c <= .04045, c/12.92, ((np.maximum(c, .04045)+.055)/1.055)**2.4)
+def srgb(c): return np.where(c <= .0031308, c*12.92, 1.055*np.maximum(c, .0031308)**(1/2.4)-.055)
+def for_unity(f, stone=.55, dark=.15):
+    """The film blends screen values, Unity blends light, so a soft pixel needs another colour and alpha to look the same. No pixel can do that on
+    every ground. This one is exact on stone and as near as it gets on dark ground. Still premultiplied, still blend One, OneMinusSrcAlpha."""
+    c, a = f[..., :3], f[..., 3:]; on = lambda g: linear(np.clip(c+g*(1-a), 0, 1)); s, light = on(stone), linear(np.array(stone))
+    through = np.clip(np.minimum(((s-on(dark))/(light-linear(np.array(dark)))).mean(-1, keepdims=True), s.min(-1, keepdims=True)/light), 0, 1); return np.concatenate([srgb(np.maximum(s-through*light, 0)), 1-through], -1)
+def make(folder, names=None, unity=False):
     from PIL import Image
     folder = Path(folder); folder.mkdir(parents=True, exist_ok=True); note = {}
     for name in SHEETS:
         _, n, cols, loop = SHEETS[name]
         if not names or name in names:
-            F = frames(name); h, w = F[0].shape[:2]; big = np.zeros((-(-n//cols)*h, cols*w, 4)); [big.__setitem__((slice(i//cols*h, i//cols*h+h), slice(i % cols*w, i % cols*w+w)), f) for i, f in enumerate(F)]
+            F = [for_unity(f) if unity else f for f in frames(name)]; h, w = F[0].shape[:2]; big = np.zeros((-(-n//cols)*h, cols*w, 4)); [big.__setitem__((slice(i//cols*h, i//cols*h+h), slice(i % cols*w, i % cols*w+w)), f) for i, f in enumerate(F)]
             Image.fromarray((big*255+.5).astype("u1"), "RGBA").save(folder/f"{name}.png")
         p = folder/f"{name}.png"; w, h = Image.open(p).size; rows = -(-n//cols); note[name] = dict(columns=cols, rows=rows, frames=n, loop=loop, cell=[w//cols, h//rows])
     (folder/"sheets.json").write_text(json.dumps(note, indent=1)); return note
 
-if __name__ == "__main__": make(sys.argv[1], sys.argv[2:]); print("sheets in", sys.argv[1])
+if __name__ == "__main__": unity = "--unity" in sys.argv; args = [a for a in sys.argv[1:] if a != "--unity"]; make(args[0], args[1:], unity); print("sheets for", "Unity" if unity else "the film", "in", args[0])

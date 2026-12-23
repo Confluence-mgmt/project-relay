@@ -144,7 +144,7 @@ A guard is open for 6 ticks and a punch takes 6 ticks, so when both guard, **the
 - **Waiting does the same without lag.** With punches and guards only, the longer line wins 73 of 100. With both at 20 ms, the robot that guards one tick later wins 71, two ticks 64,
   and three ticks 27, because then he is often too late.
 - **In the whole game it is the skills.** Guarding a tick later alone brings nothing there (48), holding every skill back by one tick does: 55.5, against 57 for the longer line.
-  In the traces whoever commits to a skill first gives the other one the answer. We did not reduce that part to a single rule.
+  Of two Hundred Fists that start within 10 ticks, starting second ends about 50 HP better than starting first, for either player. We did not reduce that part to a single rule.
 - **It needs two robots on the same beat.** With a new idea every 3 ticks 54, every 4 ticks 57, but every 1, 2, 5, 6 or 7 ticks 47 to 51, and at random times 47 to 49.
 - **It needs guards.** Without them 50. With only punches and guards, 6 ticks of wobble on the guard turn 73 into 42.
 - **It is not** who is worked out first (blue wins 49 in both cases), nor the kept presses (54 without the buffer), nor how packets fall between two ticks (the edge

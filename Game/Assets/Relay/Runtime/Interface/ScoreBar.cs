@@ -21,18 +21,18 @@ namespace Relay.Game
         private readonly KeptText[] scores = KeptText.Many(2), gates = KeptText.Many(2), returns = KeptText.Many(WorldState.SeatCount);
 
         /// <param name="tick">The newest that the server has told.</param>
-        public void Draw(HudPen pen, Rect area, int tick, MatchPanel panel, WhoIsWho who, int ownHeroId)
+        public void Draw(HudPen pen, Rect area, int tick, MatchPanel panel, WhoIsWho who, int ownHeroId, IHeroMarks marks = null)
         {
             float unit = pen.Scale, half = Clock / 2f + (panel.IsMatch ? Side : 0f);
             var whole = new Rect(area.center.x - half * unit, area.y + 6f * unit, 2f * half * unit, Tall * unit);
             pen.DrawPlate(whole, Look.Ink);
             pen.Put(whole, clock.Of(tick / Simulation.TicksPerSecond, s => MatchText.Clock(s * Simulation.TicksPerSecond)), Look.Clock, Look.Parchment);
             if (!panel.IsMatch) return;
-            for (int team = 0; team < 2; team++) DrawSide(pen, whole, (Team)team, panel, who, ownHeroId);
+            for (int team = 0; team < 2; team++) DrawSide(pen, whole, (Team)team, panel, who, ownHeroId, marks);
             DrawOvertime(pen, whole, panel);
         }
 
-        private void DrawSide(HudPen pen, Rect whole, Team team, MatchPanel panel, WhoIsWho who, int ownHeroId)
+        private void DrawSide(HudPen pen, Rect whole, Team team, MatchPanel panel, WhoIsWho who, int ownHeroId, IHeroMarks marks)
         {
             // Counted outward from the clock.
             Rect At(float from, float width, float y, float height) => pen.Place(whole, team == Team.Blue ? Side - from - width : Side + Clock + from, y, width, height);
@@ -50,6 +50,7 @@ namespace Relay.Game
                 if (id == ownHeroId) pen.Round(face, Look.Brass, Look.Corner, Look.Line);
                 if (back > 0) pen.Put(face, returns[seat].Of(back, n => $"{n}"), Look.Number, Look.Ash);
                 else if (who.IsKnown) pen.Put(face, HeroKit.LetterOf(who.HeroOf(seat)), Look.Name, Look.Parchment);
+                marks?.DrawMark(pen, pen.Place(face, Face - 20f, Face - 20f, 20f, 20f), seat, false);
             }
         }
 

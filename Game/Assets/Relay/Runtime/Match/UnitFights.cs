@@ -39,6 +39,21 @@ namespace Relay.Game
         internal float MetresLeft { get; }
     }
 
+    /// <summary>A unit that has just struck or shot.</summary>
+    public readonly struct UnitBlow
+    {
+        internal UnitBlow(in UnitPose unit, int targetId)
+        {
+            Kind = unit.Kind;
+            Place = unit.Position;
+            TargetId = targetId;
+        }
+
+        public UnitKind Kind { get; }
+        public MapPoint Place { get; }
+        public int TargetId { get; }
+    }
+
     /// <summary>
     /// What units do to others, for drawing only. The snapshots say who winds up for whom and on which tick that lands. On that tick a melee unit
     /// strikes and a ranged one shoots. The bolt of a camp is told by an event. Nothing in here is made anew on a frame.
@@ -59,11 +74,15 @@ namespace Relay.Game
 
         private readonly List<Attack> attacks = new List<Attack>();
         private readonly List<UnitShot> shots = new List<UnitShot>();
+        private readonly List<UnitBlow> blows = new List<UnitBlow>(64);
         private readonly Dictionary<int, double> lastBlow = new Dictionary<int, double>();
         private int seenTick = -1;
         private double last;
 
         public IReadOnlyList<UnitShot> Shots => shots;
+
+        /// <summary>Who struck or shot in this very frame, to be heard.</summary>
+        public IReadOnlyList<UnitBlow> Blows => blows;
 
         /// <summary>How long ago in ticks this unit struck or shot. Very long if it never did.</summary>
         public double SinceBlow(int id, double now) => lastBlow.TryGetValue(id, out double tick) ? now - tick : 1_000;
@@ -91,6 +110,7 @@ namespace Relay.Game
         {
             float passed = (float)Math.Max(0, now - last);
             last = now;
+            blows.Clear();
             if (newest?.Match == null) return;
             if (newest.Tick != seenTick) Read(newest);
             seenTick = newest.Tick;
@@ -108,6 +128,7 @@ namespace Relay.Game
                 attack.IsOut = true;
                 attacks[i] = attack;
                 lastBlow[attack.UnitId] = attack.LandTick;
+                if (DrawnUnits.TryFind(units, attack.UnitId, out UnitPose striker)) blows.Add(new UnitBlow(striker, attack.TargetId));
                 if (TryRelease(attack, units, heroes, out UnitShot shot) && TryFly(shot, (float)(now - attack.LandTick), units, heroes, out shot)) shots.Add(shot);
             }
         }

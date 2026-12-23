@@ -1,4 +1,5 @@
 using Relay.Sim;
+using Relay.Sim.Tests.Combat;
 using Relay.Sim.Tests.Loop;
 using Relay.Sim.Tests.World;
 using Xunit.Abstractions;
@@ -278,12 +279,21 @@ namespace Relay.Sim.Tests.Camps
             Assert.Equal((gaveUp, CampGaveUp), steps.Told(Fang)[^2]);
             Assert.Equal((CampMode.Calm, 2_400, new Vec2(-27_000, 13_000)), (steps.Of(Fang).State.Mode, steps.Of(Fang).State.Hp, steps.Of(Fang).Place));
 
-            // One who stays outside hits a thief's camp for nothing, and gets no share of the kill.
-            var thief = new CampMatch(Punching(1_200)).Place(Fighter, -29_000, 13_000).Until(301).Attack(Fighter, Fang).Until(330);
-            for (int i = 0; i < 2; i++) thief.World.Camps[i * 3].Place = new Vec2(i == 0 ? -29_800 : 29_800, 13_000); // it stands 2.8 m from its home
-            thief.Place(Fighter, -29_700, 11_000).Place(Friend, 31_600, 13_000).Attack(Fighter, Fang).Attack(3, Fang).Until(345);
-            var death = Assert.Single(thief.Deaths);
-            Assert.Equal((2, 0), (death.KillerId, death.RivalId));
+            // The ring is about its home, not about where it stands now. And who hits it from outside at the moment of its death has no share of it.
+            foreach (var (x, counts) in new[] { (-23_000, true), (-22_999, false), (-31_000, true), (-31_001, false) })
+            {
+                var battle = new UnitBattle().Place(0, x, 13_000).Place(3, -27_000, 11_000).Until(301);
+                battle.World.Camps[0].Place = new Vec2(-24_200, 13_000);
+                battle.Units.At(305, tick => tick.Hits.Add(new PendingHit(900, 1, Fang, 100)));
+                Assert.Equal(counts ? 2_300 : 2_400, battle.Until(306).HpOf(Fang));
+                battle.Units.At(306, tick =>
+                {
+                    tick.Hits.Add(new PendingHit(901, 1, Fang, 100));
+                    tick.Hits.Add(new PendingHit(902, 4, Fang, 9_000));
+                });
+                var death = Assert.Single(battle.Until(307).Deaths);
+                Assert.Equal(counts ? (1, 4) : (4, EntityIds.None), (death.KillerId, death.RivalId));
+            }
         }
 
         /// <summary>As long as this is true.</summary>

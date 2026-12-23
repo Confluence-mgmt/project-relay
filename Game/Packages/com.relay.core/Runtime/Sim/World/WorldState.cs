@@ -60,6 +60,9 @@ namespace Relay.Sim
         /// <summary>The shots of ranged basics in the air, in order of <see cref="FollowingShot.Id"/>. As safe to loop over as <see cref="Projectiles"/>.</summary>
         public FollowingShot[] FollowingShots { get; private set; } = Array.Empty<FollowingShot>();
 
+        /// <summary>The walls that heroes have raised, and the seams of those that will rise, in the order of their casts. Every change makes a new array.</summary>
+        public Rampart[] Ramparts { get; private set; } = Array.Empty<Rampart>();
+
         /// <summary>
         /// The living minions, in order of <see cref="Minion.Id"/>. One that dies stays with 0 HP until the end of the tick, and then the loop
         /// takes it out. Spawning and removing make a new array: never keep the old one while something spawns.
@@ -177,9 +180,24 @@ namespace Relay.Sim
             for (int i = 0; i < Camps.Length; i++) Camps[i].StartPlace = Camps[i].Place;
         }
 
-        /// <summary>For the loop, at the very end of a tick: fallen gates open the way, and dead minions are gone.</summary>
+        /// <summary>A hero has begun to raise one.</summary>
+        internal void Add(Rampart rampart) => Ramparts = With(Ramparts, rampart);
+
+        /// <summary>For a client, which has them from the server.</summary>
+        public void SetRamparts(Rampart[] ramparts) => Ramparts = ramparts;
+
+        private bool GoesOn(in Rampart rampart)
+        {
+            var owner = FindHero(rampart.OwnerId);
+            if (rampart.EndTick <= Tick + 1 || owner?.IsAlive == false) return false;
+            // A stun that ends the cast takes the seam away.
+            return rampart.IsUp(Tick) || rampart.CastId == 0 || owner?.Cast?.CastId == rampart.CastId;
+        }
+
+        /// <summary>For the loop, at the very end of a tick: fallen gates open the way, dead minions are gone, and so are walls whose time is over.</summary>
         internal void CloseUnits()
         {
+            if (Ramparts.Length > 0) Ramparts = Array.FindAll(Ramparts, r => GoesOn(r));
             int fallen = 0;
             for (int i = 0; i < Structures.Length; i++)
                 if (!Structures[i].IsAlive) fallen |= Structures[i].GateFlag;
@@ -229,20 +247,24 @@ namespace Relay.Sim
 
         /// <summary>
         /// Sends a shot from where the hero stands now, along the aim of its cast, or its facing when there is no cast.
-        /// It takes the hero's damage bonus of this moment with it, and may hit the other team.
+        /// It takes the hero's damage bonus and stats of this moment with it, and may hit the other team.
         /// </summary>
         public Projectile FireShot(HeroState owner, int castId, ShotDef shot) =>
-            FireShot(owner.EntityId, castId, owner.Team == Team.Blue ? Team.Red : Team.Blue, shot, owner.Position, owner.Cast?.Aim ?? owner.Facing,
-                owner.AttackerBp, owner.Rank);
+            Fire(owner.EntityId, castId, owner.Team == Team.Blue ? Team.Red : Team.Blue, shot, owner.Position, owner.Cast?.Aim ?? owner.Facing,
+                owner.AttackerBp, true, WaveKind.None, owner.DamageOf(shot.Amount, shot.Damage), owner.DamageOf(shot.LaterAmount, shot.LaterDamage));
 
         /// <summary>Sends a straight shot for anyone.</summary>
         /// <param name="ownerId">For the events, and to know whom to thank.</param>
         /// <param name="targetTeam">Whose heroes it may hit, and whose minions if the shot is one for them. Null for both: a camp's bolt.</param>
         /// <param name="canBeBlocked">See <see cref="PendingHit.CanBeBlocked"/>.</param>
         public Projectile FireShot(int ownerId, int castId, Team? targetTeam, ShotDef shot, Vec2 origin, Direction direction,
-            int attackerBp = DamageFormula.FullBp, int attackerRank = 0, bool canBeBlocked = true, WaveKind wave = WaveKind.None)
+            HitKind kind = HitKind.Physical, bool canBeBlocked = true, WaveKind wave = WaveKind.None) =>
+            Fire(ownerId, castId, targetTeam, shot, origin, direction, DamageFormula.FullBp, canBeBlocked, wave, (shot.Damage, kind), (shot.LaterDamage, kind));
+
+        private Projectile Fire(int ownerId, int castId, Team? targetTeam, ShotDef shot, Vec2 origin, Direction direction, int attackerBp, bool canBeBlocked, WaveKind wave,
+            (int Damage, HitKind Kind) first, (int Damage, HitKind Kind) later)
         {
-            var fired = new Projectile(_nextProjectileId++, ownerId, castId, targetTeam, shot, origin, direction, Tick, attackerBp, attackerRank, canBeBlocked, wave);
+            var fired = new Projectile(_nextProjectileId++, ownerId, castId, targetTeam, shot, origin, direction, Tick, attackerBp, canBeBlocked, wave, first, later);
             Projectiles = With(Projectiles, fired);
             return fired;
         }
@@ -252,18 +274,18 @@ namespace Relay.Sim
         /// this moment with it.
         /// </summary>
         public FollowingShot FireFollowingShot(HeroState owner, int castId, int targetId) =>
-            FireFollowingShot(owner.EntityId, owner.Team, castId, targetId, owner.Def.Basic.Damage, owner.Def.Basic.ProjectileSpeedMmPerSec, owner.Position,
-                owner.AttackerBp, owner.Rank);
+            FireFollowingShot(owner.EntityId, owner.Team, castId, targetId, owner.BasicDamage, owner.Def.Basic.ProjectileSpeedMmPerSec, owner.Position,
+                owner.AttackerBp);
 
         /// <summary>Sends a shot after its target for anyone: a ranged minion, a gate or a core.</summary>
         /// <param name="damage">Before any multiplier.</param>
         /// <param name="origin">The center of the owner, also for a gate: its own walls do not stop its shot.</param>
         /// <param name="canBeBlocked">See <see cref="PendingHit.CanBeBlocked"/>.</param>
         public FollowingShot FireFollowingShot(int ownerId, Team ownerTeam, int castId, int targetId, int damage, int speedMmPerSec, Vec2 origin,
-            int attackerBp = DamageFormula.FullBp, int attackerRank = 0, bool canBeBlocked = true)
+            int attackerBp = DamageFormula.FullBp, bool canBeBlocked = true)
         {
             var fired = new FollowingShot(_nextProjectileId++, ownerId, ownerTeam, castId, targetId, damage, speedMmPerSec, origin, Tick,
-                attackerBp, attackerRank, canBeBlocked);
+                attackerBp, canBeBlocked);
             FollowingShots = With(FollowingShots, fired);
             return fired;
         }
@@ -306,6 +328,7 @@ namespace Relay.Sim
             clone.Minions = Array.ConvertAll(Minions, m => m.Clone());
             clone.Structures = (Structure[])Structures.Clone();
             clone.Camps = Array.ConvertAll(Camps, c => c.Clone());
+            clone.Ramparts = (Rampart[])Ramparts.Clone();
             clone.LanesMemory = LanesMemory.Clone();
             clone.CampsMemory = CampsMemory.Clone();
             clone.EconomyMemory = EconomyMemory.Clone();
@@ -330,6 +353,8 @@ namespace Relay.Sim
             foreach (var projectile in Projectiles) projectile.WriteTo(hasher);
             hasher.AddLength(FollowingShots.Length);
             foreach (var shot in FollowingShots) shot.WriteTo(hasher);
+            hasher.AddLength(Ramparts.Length);
+            foreach (var rampart in Ramparts) rampart.WriteTo(hasher);
             hasher.Add(_nextMinionId);
             hasher.AddLength(Minions.Length);
             for (int i = 0; i < Minions.Length; i++) Minions[i].WriteTo(hasher);

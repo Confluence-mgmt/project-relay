@@ -113,7 +113,7 @@ namespace Relay.Sim
         public BotWish Act(BotScene scene)
         {
             Vec2 home = scene.Ground.Fountain;
-            if (scene.NearestFoe(DashMm).HasValue && scene.DistanceTo(home) > DashMm && BotKit.Escape(scene, home) is BotWish dash) return dash;
+            if (scene.NearestFoe(DashMm).HasValue && scene.DistanceTo(home) > DashMm && BotKit.GetAway(scene, home) is BotWish dash) return dash;
             if (!IsWorthRecalling(scene, home)) return BotWish.Walk(home);
             scene.Memory.NextRecallTick = scene.Tick + RecallStage.ChannelTicks + RestTicks;
             return BotWish.Recall();
@@ -166,7 +166,7 @@ namespace Relay.Sim
             var foe = Prey(scene, out bool canKill)!.Value;
             if (_isBackingOff)
             {
-                if (scene.DistanceTo(foe.Place) < BusyMm && scene.HpPercent < 60 && BotKit.Escape(scene, scene.Ground.Fountain) is BotWish dash) return dash;
+                if (scene.DistanceTo(foe.Place) < BusyMm && scene.HpPercent < 60 && BotKit.GetAway(scene, scene.Ground.Fountain) is BotWish dash) return dash;
                 return BotWish.Walk(Lanes.Shelter(scene));
             }
             if (BotKit.IsBehindArms(scene, foe)) return BotKit.AroundArms(scene, foe);
@@ -176,7 +176,7 @@ namespace Relay.Sim
             if (scene.IsRanged && distance < reach / 2 && scene.Own.AttackReadyTick > scene.Tick + 6 && Direction.TryFrom(scene.Me.Place - foe.Place, out var away))
             {
                 Vec2 back = scene.Me.Place + away.Offset(2_000);
-                return (distance < CloseMm ? BotKit.Escape(scene, back, isStraight: true) : null) ?? BotWish.Walk(back);
+                return (distance < CloseMm ? BotKit.GetAway(scene, back, isStraight: true) : null) ?? BotWish.Walk(back);
             }
             return BotWish.Attack(foe.Id);
         }
@@ -191,7 +191,7 @@ namespace Relay.Sim
             {
                 int distance = scene.DistanceTo(foe.Place);
                 if (distance > SeekMm || IsGone(scene, foe, distance)) continue;
-                bool isKill = foe.Hp <= BotKit.DamageIn(scene.Me, KillTicks, scene.CanPress) && !scene.DangerAt(foe.Place, minionsHelp: false).HasValue;
+                bool isKill = foe.Hp <= BotKit.DamageIn(scene.Me, new BotDefence(foe), KillTicks, scene.CanPress) && !scene.DangerAt(foe.Place, minionsHelp: false).HasValue;
                 // He stands under his gate, and nobody else is there to take its shots.
                 if (!isKill && scene.HasSense && scene.DangerAt(foe.Place).HasValue) continue;
                 long score = (long)foe.Hp + distance / 10;
@@ -287,7 +287,7 @@ namespace Relay.Sim
             {
                 if (!Ranges.InRange(structure.Place, friend.Place, LookMm) || friend.Hp * 100L < friend.MaxHp * 25L) continue;
                 friends++;
-                perSecond += friend.Def.Basic.Damage * Simulation.TicksPerSecond / friend.Def.Basic.PeriodTicks;
+                perSecond += friend.BasicDamage * 100 / (100 + UnitGrowth.GateArmor(scene.Tick)) * Simulation.TicksPerSecond / friend.Def.Basic.PeriodTicks;
             }
             foreach (var minion in scene.View.Minions)
             {

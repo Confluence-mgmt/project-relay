@@ -19,11 +19,15 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
         [Fact]
         public void Numbers_of_sections_11_and_12()
         {
-            // TestWorlds writes them out a second time.
-            HeroDef expected = TestWorlds.JinwooWithAbilities();
+            // TestWorlds writes the buttons out a second time, but for what stats changed: names for the amounts, and a dragon of 200.
+            HeroDef old = TestWorlds.JinwooWithAbilities();
+            var (q, r) = (old.Q!, old.R!);
+            var expected = new HeroDef(880, 5_500, 500, new BasicAttackDef(100, 2_000, 30, 6, 0),
+                new AbilityDef(q.CooldownTicks, q.ControlTick, strikes: new StrikeDef(5, 4, 9, 55, 2_800, 40, amount: AmountId.Jab), finisher: new StrikeDef(48, 1, 0, 200, 3_200, 40, amount: AmountId.Cross), walkingBp: q.WalkingBp),
+                old.W, old.E, new AbilityDef(r.CooldownTicks, r.ControlTick, dash: r.Dash, shot: new ShotDef(12, 200, 2_000, 15_000, 18_000, false, 1_500, amount: AmountId.Dragon)), StatTable.Jinwoo);
             Assert.Equal(StartOf(expected), StartOf(JinwooKit.Practice));
             Assert.NotEqual(StartOf(expected), StartOf(JinwooKit.Hero));
-            Assert.Equal(new[] { 0, 0, 0, 2_700 }, Enum.GetValues<AbilitySlot>().Select(s => JinwooKit.Hero.Ability(s)!.UnlockTick));
+            Assert.Equal(new[] { 1, 1, 1, 3 }, Enum.GetValues<AbilitySlot>().Select(s => JinwooKit.Hero.Ability(s)!.FromLevel));
 
             static ulong StartOf(HeroDef def) => TestWorlds.Checksum(new WorldState(1, Enumerable.Repeat(def, 6).ToArray()));
         }
@@ -43,7 +47,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
 
             // The target strikes on 136 and stops. The guard is up from 133 to 138.
             match.At(130, Verb.AttackTarget, target: 1, seat: 3).At(133, Verb.CastW, 1_000).At(137, Verb.Stop, seat: 3).Until(138);
-            Assert.Equal((880, 1_200, 14_000), (match.Enemy.Hp, match.Hero.Hp, match.Hero.AttackerBp));
+            Assert.Equal((880, 880, 14_000), (match.Enemy.Hp, match.Hero.Hp, match.Hero.AttackerBp));
             var blocked = Assert.Single(match.Events, e => e.Kind == SimEventKind.Blocked);
             Assert.Equal((136, 300), (blocked.Tick, blocked.Amount));
 
@@ -62,28 +66,29 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             match.At(200, Verb.AttackTarget, target: 4).At(207, Verb.Stop).Until(208);
             Assert.Equal(460, match.Enemy.Hp);
 
-            // The bonus lasts 210 ticks. Then the dragon: 300, and what is left is under 240.
+            // The dragon, just before the bonus ends after 210 ticks: 280, and what is left is under 240.
+            match.At(330, Verb.CastR, 1_000);
             Assert.Equal(14_000, match.Until(346).Hero.AttackerBp);
             Assert.Equal(10_000, match.Until(347).Hero.AttackerBp);
-            match.At(350, Verb.CastR, 1_000).Until(400);
+            match.Until(400);
             Assert.Equal(0, match.Enemy.Hp);
 
             int left = 1_600;
-            Assert.Equal(new[] { 1_500, 1_400, 1_300, 1_245, 1_190, 1_135, 1_080, 880, 740, 600, 460, 160, 0 },
+            Assert.Equal(new[] { 1_500, 1_400, 1_300, 1_245, 1_190, 1_135, 1_080, 880, 740, 600, 460, 180, 0 },
                 match.LossesOf(match.Enemy).Select(loss => left -= loss.Amount));
-            Assert.Equal((SimEventKind.Executed, 160, SimEventFlags.Lethal), (match.Events[^1].Kind, match.Events[^1].Amount, match.Events[^1].Flags));
-            Assert.Equal(1_200, match.Hero.Hp);
+            Assert.Equal((SimEventKind.Executed, 180, SimEventFlags.Lethal), (match.Events[^1].Kind, match.Events[^1].Amount, match.Events[^1].Flags));
+            Assert.Equal(880, match.Hero.Hp);
             Assert.Empty(match.LossesOf(match.Hero));
             Assert.Empty(match.Refusals);
         }
 
         // The dragon leaves on tick 12 from 2 m, flies 0.6 m a tick, and touches at 1 + 0.5 m. So it needs 1.5 m, and lands on 14.
         [Theory]
-        [InlineData(540, false, 240)]
-        [InlineData(539, false, 0)]
-        [InlineData(539, true, 539)]
-        [InlineData(540, true, 540)]
-        [InlineData(300, false, 0)]
+        [InlineData(440, false, 240)]
+        [InlineData(439, false, 0)]
+        [InlineData(439, true, 439)]
+        [InlineData(440, true, 440)]
+        [InlineData(200, false, 0)]
         public void T08_execute_edge(int hp, bool guards, int left)
         {
             var match = new PracticeMatch(JinwooKit.Practice, Target, At(5_000, 0));
@@ -95,10 +100,10 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             match.Until(120);
 
             Assert.Equal(left, match.Enemy.Hp);
-            var expected = guards ? new (SimEventKind, int, SimEventFlags)[] { (SimEventKind.Blocked, 300, SimEventFlags.None) }
-                : hp == 540 ? new[] { (SimEventKind.Damage, 300, SimEventFlags.None) }
-                : hp == 539 ? new[] { (SimEventKind.Damage, 300, SimEventFlags.None), (SimEventKind.Executed, 239, SimEventFlags.Lethal) }
-                : new[] { (SimEventKind.Damage, 300, SimEventFlags.Lethal) };
+            var expected = guards ? new (SimEventKind, int, SimEventFlags)[] { (SimEventKind.Blocked, 200, SimEventFlags.None) }
+                : hp == 440 ? new[] { (SimEventKind.Damage, 200, SimEventFlags.None) }
+                : hp == 439 ? new[] { (SimEventKind.Damage, 200, SimEventFlags.None), (SimEventKind.Executed, 239, SimEventFlags.Lethal) }
+                : new[] { (SimEventKind.Damage, 200, SimEventFlags.Lethal) };
             var on = match.Events.Where(e => e.TargetId == 4).ToArray();
             Assert.Equal(expected, on.Select(e => (e.Kind, e.Amount, e.Flags)));
             Assert.All(on, e => Assert.Equal(14, e.Tick));
@@ -122,9 +127,9 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.Null(match.Hero.Guard);
             match.Until(100);
             Assert.Equal(new[] { 11, 21, 31, 41, 51, 61, 71 }, match.Events.Where(e => e.Kind == SimEventKind.Blocked).Select(e => e.Tick));
-            Assert.Equal(new[] { (1, 30), (81, 30), (91, 30) }, match.LossesOf(match.Hero));
+            Assert.Equal(new[] { (1, 24), (81, 24), (91, 24) }, match.LossesOf(match.Hero));
 
-            // The bonus counts all of it together: 7 x 30 are two times 75. It lasts from the last parry on.
+            // The bonus counts all of it together: 7 x 30 are two times 75, his armor does not count (ruling R117). It lasts from the last parry on.
             Assert.Equal(new DamageBuff(2_000, 71 + 210), match.Hero.DamageBuff);
 
             // It ran out by itself, so nobody is told that it was ended. The cooldown counts from the press.
@@ -136,6 +141,24 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             var strong = new PracticeMatch(JinwooKit.Practice, Target, At(1_500, 0)).At(0, Verb.CastW, 1_000).At(0, Verb.AttackTarget, target: 1, seat: 3);
             Assert.Equal(new DamageBuff(4_000, 216), strong.Until(7).Hero.DamageBuff);
             Assert.Equal(new DamageBuff(4_000, 246), strong.Until(37).Hero.DamageBuff);
+        }
+
+        /// <summary>The second dash may come 9 ticks after the first (ruling R20). Behind his arms he waits for that, blocks until then, and leaves the block on that tick.</summary>
+        [Theory]
+        [InlineData(7)]
+        [InlineData(8)]
+        [InlineData(9)]
+        public void A_dash_between_two_charges_waits_behind_his_arms(int press)
+        {
+            var match = new PracticeMatch(JinwooKit.Practice, Target, At(20_000, 0)).At(0, Verb.CastE, 0, 1_000).At(7, Verb.CastW, 1_000).At(press, Verb.CastE, 0, -1_000).Until(9);
+            Assert.Equal(press < 9, match.Hero.BufferedCast.HasValue);
+            Assert.True(match.Hero.IsBlocking);
+            match.Until(10);
+            Assert.Equal((AbilitySlot.E, 9), (match.Hero.Cast!.Value.Slot, match.Hero.Cast.Value.StartTick));
+            Assert.Null(match.Hero.Guard);
+            Assert.Equal(new[] { 0, 7, 9 }, match.TicksOf(SimEventKind.CastStarted));
+            Assert.Equal(new[] { 9 }, match.TicksOf(SimEventKind.CastCancelled));
+            Assert.Empty(match.Refusals);
         }
 
         [Fact]
@@ -235,7 +258,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             var match = new PracticeMatch(JinwooKit.Practice, Target, At(9_000, 0)).At(0, Verb.CastW, 1_000).Until(5);
             match.World.FireFollowingShot(4, Team.Red, 777, 1, 40, 22_000, At(3_000, 0), canBeBlocked: false);
             match.Until(20);
-            Assert.Equal(40, Assert.Single(match.LossesOf(match.Hero)).Amount);
+            Assert.Equal(32, Assert.Single(match.LossesOf(match.Hero)).Amount); // 40 against 25 armor
             Assert.True(match.Hero.IsBlocking);
             Assert.Null(match.Hero.DamageBuff);
         }
@@ -277,16 +300,16 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
         {
             // Exactly 2.8 m, exactly 3.2 m (4 to 3 to 5 is 36.9 degrees), and one millimetre more to the side. He stands until the cross is out.
             var match = new PracticeMatch(JinwooKit.Practice, Target, At(2_800, 0), At(2_560, 1_920), At(2_560, -1_921));
-            match.At(0, Verb.CastQ, 1_000).At(49, Verb.CastE, 0, -1_000).At(53, Verb.CastE, 0, -1_000).Until(57);
+            match.At(0, Verb.CastQ, 1_000).At(1, Verb.CastE, 0, 1_000).At(49, Verb.CastE, 0, -1_000).Until(57);
 
             Assert.Equal(new[] { (5, 55), (14, 55), (23, 55), (32, 55), (48, 200) }, match.LossesOf(match.World.Heroes[3]));
             Assert.Equal(new[] { (48, 200) }, match.LossesOf(match.World.Heroes[4]));
             Assert.Empty(match.LossesOf(match.World.Heroes[5]));
             Assert.Equal(new[] { 5, 14, 23, 32, 48 }, match.TicksOf(SimEventKind.CastReleased));
 
-            // Locked through 56. The dash kept in the last four ticks starts on 57.
+            // Locked through 56. The dash pressed meanwhile starts on 57, the newer of the two.
             Assert.Equal(At(0, 0), match.Hero.Position);
-            Assert.Equal(new[] { (49, CastRefusalReason.Busy) }, match.Refusals);
+            Assert.Empty(match.Refusals);
             Assert.Equal(At(0, -642), match.Until(58).Hero.Position);
             Assert.Equal((0, 210), (match[AbilitySlot.Q].Charges, match[AbilitySlot.Q].NextChargeTick));
         }
@@ -310,7 +333,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             // It needs 6.5 m to touch, at 0.6 m a tick. The kick itself does no damage.
             Assert.Equal(At(0, 2_000), match.Until(24).Hero.Position);
             Assert.Equal(At(183, 2_000), match.Until(25).Hero.Position);
-            Assert.Equal(new[] { (22, 300) }, match.LossesOf(match.World.Heroes[3]));
+            Assert.Equal(new[] { (22, 200) }, match.LossesOf(match.World.Heroes[3]));
             Assert.Empty(match.LossesOf(match.World.Heroes[4]));
             Assert.Equal((0, 1_650), (match[AbilitySlot.R].Charges, match[AbilitySlot.R].NextChargeTick));
         }
@@ -322,7 +345,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             var match = new PracticeMatch(JinwooKit.Practice, Target, At(1_500, 0)).At(0, Verb.CastR, 1_000).Until(13);
             Assert.InRange(match.Hero.Position.X, 498, 501);
             Assert.InRange(match.Enemy.Position.X, 1_500, 1_501);
-            Assert.Equal(new[] { (12, 300) }, match.LossesOf(match.Enemy));
+            Assert.Equal(new[] { (12, 200) }, match.LossesOf(match.Enemy));
             Assert.Equal(new[] { 12 }, match.TicksOf(SimEventKind.CastReleased)); // the body is no hit
 
             // Touching from the start he does not slide at all. Someone behind or beside him is not in the way, and at 3 m nobody is.
@@ -348,24 +371,23 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
         }
 
         [Fact]
-        public void Ultimate_unlocks_at_ninety_seconds()
+        public void The_ultimate_comes_with_level_3()
         {
-            const int unlock = 90 * Simulation.TicksPerSecond;
             var match = new PracticeMatch(JinwooKit.Hero, Target);
-            Assert.Equal((1, 0, unlock), (match[AbilitySlot.R].Charges, match[AbilitySlot.R].NextChargeTick, match[AbilitySlot.R].NextCastTick));
+            Assert.Equal(new AbilityState(0, 0, 0), match[AbilitySlot.R]);
 
-            // Not even kept for later when it is a little early, and also refused as not ready while Q runs.
-            foreach (int tick in new[] { 0, unlock - 4, unlock - 1 }) match.At(tick, Verb.CastR, 1_000);
-            match.At(unlock, Verb.CastR, 1_000).Until(unlock + 100);
-            Assert.Equal(new[] { 0, unlock - 4, unlock - 1 }.Select(t => (t, CastRefusalReason.NotReady)), match.Refusals);
-            Assert.Equal(new[] { unlock }, match.TicksOf(SimEventKind.CastStarted));
-            Assert.Equal(unlock + 1_650, match[AbilitySlot.R].NextChargeTick);
-
-            // Q gives control back on the unlock tick. An R pressed in its last ticks is still before the unlock.
-            var during = new PracticeMatch(JinwooKit.Hero, Target);
-            during.At(unlock - 57, Verb.CastQ, 1_000).At(unlock - 20, Verb.CastR, 1_000).At(unlock - 2, Verb.CastR, 1_000).Until(unlock + 10);
-            Assert.Equal(new[] { unlock - 20, unlock - 2 }.Select(t => (t, CastRefusalReason.NotReady)), during.Refusals);
-            Assert.Equal(new[] { unlock - 57 }, during.TicksOf(SimEventKind.CastStarted));
+            // Below it a press is refused as not ready and never kept, also while Q runs, from which he is free on 57.
+            match.At(0, Verb.CastR, 1_000).At(10, Verb.CastQ, 1_000).At(50, Verb.CastR, 1_000).At(65, Verb.CastR, 1_000).Until(66);
+            match.Hero.RaiseTo(2);
+            match.At(80, Verb.CastR, 1_000).Until(81);
+            Assert.Equal(new[] { 0, 50, 65, 80 }.Select(t => (t, CastRefusalReason.NotReady)), match.Refusals);
+            match.Hero.RaiseTo(3);
+            Assert.Equal(new AbilityState(1, 0, 0), match[AbilitySlot.R]);
+            match.At(81, Verb.CastR, 1_000).Until(100);
+            Assert.Equal(new[] { 10, 81 }, match.TicksOf(SimEventKind.CastStarted));
+            // The next level does not give another one.
+            match.Hero.RaiseTo(4);
+            Assert.Equal((0, 81 + 1_650), (match[AbilitySlot.R].Charges, match[AbilitySlot.R].NextChargeTick));
 
             // A practice match has it from the start, and nothing else is different.
             var practice = new PracticeMatch(JinwooKit.Practice, Target);
@@ -414,7 +436,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
         /// </summary>
         private static Simulation LongMatch()
         {
-            var team = new[] { With(JinwooKit.Practice, 8_000), With(JinwooKit.Hero, 200_000), With(JinwooKit.Practice, 200_000) };
+            var team = new[] { With(JinwooKit.Practice, 8_000), With(JinwooKit.Practice, 200_000), With(JinwooKit.Practice, 200_000) };
             return new Simulation(2026, team.Concat(team).ToArray());
 
             static HeroDef With(HeroDef j, int maxHp) => new HeroDef(maxHp, j.SpeedMmPerSec, j.RadiusMm, j.Basic, j.Q, j.W, j.E, j.R);
@@ -459,7 +481,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("ce1ea557d9d8523d", original[^1].ToString("x16"));
+            Assert.Equal("5aed2687e6772c59", original[^1].ToString("x16"));
         }
 
         [Fact]

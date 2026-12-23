@@ -30,7 +30,7 @@ namespace Relay.Sim
     //      Help *     ILaneStage.AfterHits            minions and structures see who hurt an ally
     //      Camps *    ICampStage.AfterHits            what a killed camp gives back
     //      Smith *    ISmithStage.Claim               claims end, break and start
-    //      Rewards *  IEconomyStage.Settle            gold, death times, then ranks
+    //      Rewards *  IEconomyStage.Settle            gold, death times, then levels
     //      End *      IEndingStage.Judge              has someone won
     //      Close      the tick loop itself: for each hero without HP, clear Order, OrderTargetId, MoveGoal,
     //                 MoveRemainder, the route, Windup, Cast, BufferedCast and Guard. Shields, statuses and the damage buff
@@ -46,12 +46,14 @@ namespace Relay.Sim
     //   Cast                 StartCasts, ResolveHits (only DashStopped, by a push or a block), MoveDashes (only DashStopped, at a
     //                        wall or a hero, and StartTick when a charge hits), UpdateAttacks (an attack ends a freed brace), loop
     //   BufferedCast         StartCasts, loop
+    //   WaitingClaim         the Smith's Halt
     //   Guard                The Smith's Halt closes a held one. StartCasts opens it, and closes it when a stun cancels its cast (ruling R66), ResolveHits uses it up, loop
     //   DamageBuff           ResolveHits, loop. ReturnHeroes too, as everything a hero had on it
     //   SpeedBuff            ResolveHits (a block with a HasteDef), loop, ReturnHeroes
     //   NextBasic            StartCasts gives it, ReleaseAttacks uses it up, loop (not during a windup), ReturnHeroes
     //   Shields, Statuses    ResolveHits, loop. New shields go in through HeroEffects.GiveShield, which keeps the
     //                        order, the limit of 30% of MaxHp and the ShieldGained event
+    //   Ramparts             StartCasts (the seam), loop (those that fall)
     //   Projectiles          ReleaseCasts and the Smith (FireShot), FlyShots (RememberHit, RemoveProjectile)
     //   FollowingShots       ReleaseAttacks (FireFollowingShot), FlyShots (moves and removes them)
     //   Windup               as before, and StartCasts when a guard cancels it
@@ -60,7 +62,7 @@ namespace Relay.Sim
     //   BrushRevealEndTick   loop
     //   Route and what       Move, and WorldState.DropGates forgets them all
     //   belongs to it
-    //   Rank                 Settle. Hp goes up with it
+    //   Experience, Level    Settle. Hp goes up with them (HeroState.Gain)
     //   ImmuneEndTick        ReturnHeroes, Settle
     //   RecallStartTick      Recall, and the Smith when a claim takes its place. Recall also moves the hero home and takes away its order and BufferedCast when it starts
     //
@@ -154,25 +156,23 @@ namespace Relay.Sim
         /// past LastEffectTick (CastCancelled, no refund), and with it the guard that this cast opened (ruling R66). Stopped in the middle of a dash it comes down (ruling R69). A stun in the recovery changes nothing. A root sets DashStopped if the
         /// cast would move the hero on this tick (ruling R21).</para>
         /// <para>3. This hero's entries in <see cref="TickData.Commands"/>, in list order. A move or an attack order leaves
-        /// BufferedCast alone. Any other first clears it (ruling R38). Then a cast is tried. The first of these that holds decides:
-        /// nothing on that button: NoAbility. Before its UnlockTick: NotReady. Stunned, or rooted and it is E, for more than four more ticks:
-        /// Disabled. In those last four it becomes BufferedCast (ruling R73), unless it was kept before that stun or root came: then Disabled too.
-        /// Another cast runs, and it is not one whose guard has blocked (ruling R72): it becomes BufferedCast in the last four ticks before the first one on which it could start, which is
-        /// the control tick, the end of the stun or its own NextCastTick, whichever is latest (ruling R20). Earlier than that: Busy.
-        /// A cast was accepted on this tick, or a basic is winding up and this has no guard: Busy.
-        /// No charge, or more than four ticks before NextCastTick: NotReady. In those last four it becomes BufferedCast.
-        /// Otherwise it is accepted.</para>
-        /// <para>4. If BufferedCast is set and no cast holds the hero or it is stunned, it is taken out and tried in the same way. So it may be kept again:
-        /// a second E waits from tick 7, when the first gives control back, to tick 9.</para>
+        /// BufferedCast alone. Stop and hold clear it (ruling R38), and so does another cast, unless that one is refused. The first of these that holds decides about a cast:
+        /// nothing on that button: NoAbility. Below its FromLevel: NotReady. Then <see cref="KeptCasts.WhyNot"/>: it is refused, or it is cast now if nothing is in
+        /// its way, or it becomes BufferedCast. It waits through all of his own running cast, but only through the last four ticks of a stun, a root or the time before
+        /// NextCastTick (rulings R20 and R73), and never for a charge that would not be back by then. The second of two casts on one tick waits for the next tick.</para>
+        /// <para>4. If BufferedCast is set it is tried again (<see cref="KeptCasts.WhyNoLonger"/>): it starts, goes on waiting, or is refused, for instance because a
+        /// stun came after the press.</para>
         /// <para>Accepting: a new cast id, one charge less, NextChargeTick and NextCastTick. The aim is the direction of the command's
-        /// aim, or the old Facing when that is zero, and becomes the new Facing. A guard cancels a windup (AttackCancelled) and
-        /// sets Guard to end at Tick plus WindowTicks. Cast is set only if ControlTick is above 0. Then the CastStarted event.</para>
+        /// aim, or the old Facing when that is zero, and becomes the new Facing. Any cast cancels a windup (AttackCancelled), which costs no
+        /// time: AttackReadyTick stays. A guard sets Guard to end at Tick plus WindowTicks. Cast is set only if ControlTick is above 0. Then the CastStarted event.</para>
         /// <para>May change: Abilities, Cast, BufferedCast, Guard, Windup, Facing, cast ids, <see cref="TickData.Landing"/>, <see cref="TickData.CastRefusals"/>,
         /// <see cref="TickData.Events"/> (CastStarted, CastCancelled, AttackCancelled).</para>
         /// </summary>
         void StartCasts(WorldState world, TickData tick);
 
         /// <summary>
+        /// <para>First the walls of this tick rise (<see cref="Ramparts"/>): a CastReleased event, a hit for each enemy near the line, whoever stands there is put
+        /// aside, and <see cref="TickData.Terrain"/> has them from now on. Nobody else ever gets into one: walks, dashes and pushes stop at it.</para>
         /// Moves each living hero by <see cref="DashDef.StepOn"/> for its cast, unless DashStopped is set.
         /// <see cref="ITerrain.StopOf"/> says how far it gets. When that is not the whole step, DashStopped is set: the dash is over,
         /// even if someone pushes the hero clear of the wall. It goes through heroes. Where it comes down is up to Move, which comes next.
@@ -228,9 +228,9 @@ namespace Relay.Sim
 
         /// <summary>
         /// After orders and casts, so it knows which casts started. In list order: a recall starts, unless the hero is stunned or rooted (refused as
-        /// Disabled) or in a cast that holds it (Busy). While one runs, another press does nothing. Any other order that was accepted ends it, and so does a
+        /// Disabled) or in a cast that holds it (Busy). A held block does not hold it: it ends (CastCancelled, ruling R120). While one runs, another press does nothing. Any other order that was accepted ends it, and so does a
         /// cast that started on this tick.
-        /// <para>May change: RecallStartTick, Order, OrderTargetId, LostTargetId, MoveGoal, BufferedCast, Cast (the rest of a brace), <see cref="TickData.CastRefusals"/>,
+        /// <para>May change: RecallStartTick, Order, OrderTargetId, LostTargetId, MoveGoal, BufferedCast, Cast (the rest of a brace, or a held block with its Guard), <see cref="TickData.CastRefusals"/>,
         /// <see cref="TickData.Announcements"/> (RecallStarted, RecallEnded).</para>
         /// </summary>
         void Start(WorldState world, TickData tick);
@@ -292,7 +292,8 @@ namespace Relay.Sim
         /// <summary>
         /// After orders, casts and recalls. Whoever presses F within reach while he kneels stands still, as with a stop order, so that nobody walks out of
         /// his own claim. Nothing happens to someone who is stunned, held by a cast, or has a later order on this tick.
-        /// <para>May change: Order, OrderTargetId, LostTargetId, MoveGoal, BufferedCast, Cast (the rest of a brace, or a block that is held) and with it Guard, RecallStartTick,
+        /// <para>A press in the last four ticks before he can be claimed waits for that (ruling R27).</para>
+        /// <para>May change: WaitingClaim, Order, OrderTargetId, LostTargetId, MoveGoal, BufferedCast, Cast (the rest of a brace, or a block that is held) and with it Guard, RecallStartTick,
         /// <see cref="TickData.Claiming"/>, <see cref="TickData.Events"/> (CastCancelled),
         /// <see cref="TickData.Announcements"/> (RecallEnded).</para>
         /// </summary>
@@ -311,7 +312,7 @@ namespace Relay.Sim
         void Claim(WorldState world, TickData tick);
     }
 
-    /// <summary>Gold, ranks, fountains, death and return. The rules are in Sim/Match and <see cref="FountainRules"/>. Built in T-053.</summary>
+    /// <summary>Gold, experience, fountains, death and return. The rules are in Sim/Match and <see cref="FountainRules"/>. Built in T-053.</summary>
     public interface IEconomyStage
     {
         /// <summary>
@@ -329,9 +330,9 @@ namespace Relay.Sim
         void RunFountains(WorldState world, TickData tick);
 
         /// <summary>
-        /// Pays for everyone in <see cref="TickData.Deaths"/> and for the pieces that the Damage events broke out of gates, notes when dead heroes return, and only then changes ranks, which count from
+        /// Pays for everyone in <see cref="TickData.Deaths"/> and for the pieces that the Damage events broke out of gates, notes when dead heroes return, and only then changes levels, which count from
         /// the next tick (SPEC section 38).
-        /// <para>May change: Rank and Hp of heroes, ImmuneEndTick, EconomyMemory, <see cref="TickData.Announcements"/>.</para>
+        /// <para>May change: Experience, Level and Hp of heroes, ImmuneEndTick, EconomyMemory, <see cref="TickData.Announcements"/>.</para>
         /// </summary>
         void Settle(WorldState world, TickData tick);
     }
@@ -381,11 +382,11 @@ namespace Relay.Sim
         /// Takes the hits in order of time, then cast id, then target id, and removes HP, never below 0. A target already at 0 is
         /// skipped, and so is a hero before its ImmuneEndTick. A source at 0 is not: its hit was released, so two heroes can kill each other on one tick.
         /// <para>For each hit on a hero: work out the damage once. If it can be blocked, the target has a Guard and ToSource is within its
-        /// angle, the guard is used up, the damage becomes a DamageBuff if a hero dealt it (it replaces an old one, and less than one step
+        /// angle, the guard is used up unless it is held, the damage becomes a DamageBuff if a hero dealt it (it replaces an old one, and less than one step
         /// gives none), there is a Blocked event, and nothing else of the hit happens. Otherwise shields take it in list order, then HP.
         /// Then, if the target lives: the execute, and if it still lives the status and the push.</para>
-        /// <para>While the target's cast is in the <see cref="BraceDef"/> of its guard, any hit from its front does less, also one that no
-        /// guard stops.</para>
+        /// <para>Behind a guard with a <see cref="GuardDef.LaterTakenBp"/>, only the first hit is stopped. Later ones from its front do less, and so does from the
+        /// start whatever no guard stops.</para>
         /// <para>The Smith's strike is blocked from every side, breaks a seal and is rewarded like the hit of a hero. A return takes a share of the most HP,
         /// never the last one, and gives nothing to whoever blocks it (<see cref="SmithWaves"/>).</para>
         /// <para>A status with the same kind, source and amount as one the target has only moves its end, never earlier.

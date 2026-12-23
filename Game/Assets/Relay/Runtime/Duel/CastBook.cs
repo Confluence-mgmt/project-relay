@@ -405,7 +405,7 @@ namespace Relay.Game
         public static int ShownTicks(AbilitySlot slot, HeroDef kit = null)
         {
             AbilityDef ability = (kit ?? HeroKit.Guess).Ability(slot);
-            int ticks = ability.Guard is GuardDef guard ? (guard.Brace.HasValue ? guard.WindowTicks + guard.Brace.Value.Ticks : guard.WindowTicks) : ability.LastEffectTick + 1;
+            int ticks = ability.Guard is GuardDef guard ? guard.WindowTicks : ability.LastEffectTick + 1;
             // The hero is drawn behind the cast, so the trail of a dash has to wait for him.
             return ticks + FadeTicks + (slot == AbilitySlot.E ? ServerClock.DelayTicks : 0);
         }

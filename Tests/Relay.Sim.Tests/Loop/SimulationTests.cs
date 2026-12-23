@@ -327,14 +327,15 @@ namespace Relay.Sim.Tests.Loop
             };
             Assert.DoesNotContain(events, e => needsAbilities.Contains(e.Kind));
             Assert.All(Enum.GetValues<SimEventKind>().Except(needsAbilities), kind => Assert.Contains(events, e => e.Kind == kind));
-            Assert.All(Enum.GetValues<RejectReason>(), reason => Assert.Contains(reason, refused));
+            // A duel has no lanes to ping: ReplayTests.Claims_are_recorded does that.
+            Assert.All(Enum.GetValues<RejectReason>().Where(r => r != RejectReason.UnknownLane), reason => Assert.Contains(reason, refused));
             Assert.Contains(events, e => e.Flags == SimEventFlags.Lethal);
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > LongRun - 300);
             Assert.All(new[] { Team.Blue, Team.Red }, team => Assert.Contains(match.World.Heroes, h => h.Team == team && h.IsAlive));
 
             // Two runs in one program can agree and still differ from another computer. This value must be the same everywhere.
             // It changes only when the rules or the state change on purpose. Then old replays are incompatible.
-            Assert.Equal("18d135b7592de602", first[^1].ToString("x16"));
+            Assert.Equal("a8c5d9bfe75e350e", first[^1].ToString("x16"));
         }
 
         [Fact]

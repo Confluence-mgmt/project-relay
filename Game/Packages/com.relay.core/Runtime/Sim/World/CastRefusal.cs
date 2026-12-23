@@ -32,5 +32,8 @@ namespace Relay.Sim
 
         /// <summary>Stunned, or rooted for E.</summary>
         Disabled = 4,
+
+        /// <summary>A wall cannot stand there: a gate, a core, a fountain or the middle of the pit is in the way.</summary>
+        NoRoom = 5,
     }
 }

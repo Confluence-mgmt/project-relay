@@ -25,8 +25,8 @@ namespace Relay.Client
         /// <summary>The tick on which the client carries it out by itself.</summary>
         public int Tick { get; set; }
 
-        /// <summary><see cref="LeadClock.Lead"/> when it was given. Null before the match runs.</summary>
-        public double? Lead { get; set; }
+        /// <summary>When its tick began here, on the client's own clock in ticks. It goes out in the same moment. Null before that, and before the match runs.</summary>
+        public double? SentAt { get; set; }
 
         /// <summary>Carried out since the last snapshot was loaded.</summary>
         public bool IsDone { get; set; }

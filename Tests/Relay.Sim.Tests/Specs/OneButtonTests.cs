@@ -12,8 +12,15 @@ namespace Relay.Sim.Tests.Specs
 
         private static readonly HeroSpec Killer = new(SpecId.KillingBlow);
 
+        /// <summary>
+        /// Every hero as he is before his choice, and with each of his specs: some of them have less health. Without Vex the Executioner: Vex has no kit, and the
+        /// number of -12% health was never measured. T-122 left it open on purpose, and the ticket that builds Vex must close it.
+        /// </summary>
+        private static readonly (HeroStats Hero, SpecId Spec)[] Foes = StatTable.Heroes.Select(h => (h, SpecId.None))
+            .Concat(SpecTable.All.Where(s => s.Id != SpecId.Executioner).Select(s => (s.Hero, s.Id))).ToArray();
+
         /// <summary>What Hundred Fists does to a hero without items, all of it before he can do anything.</summary>
-        private static int Fists(IReadOnlyList<ItemId> items, int level, HeroStats foe, int foeLevel, int blockBonusBp)
+        private static int Fists(IReadOnlyList<ItemId> items, int level, StatSheet theirs, int blockBonusBp)
         {
             var bag = new HeroBag();
             foreach (var item in items) Assert.Equal(ShopRefusal.None, bag.Buy(item, 100_000, isOpen: true));
@@ -24,7 +31,7 @@ namespace Relay.Sim.Tests.Specs
             SpecMemory memory = new(), foeMemory = new();
             SpecRules.AddStats(Killer, memory, 0, stats);
             PassiveMemory passives = new(), foePassives = new();
-            StatSheet his = new(StatTable.Jinwoo, level, stats), theirs = new(foe, foeLevel, Array.Empty<StatStack>());
+            StatSheet his = new(StatTable.Jinwoo, level, stats);
             SpecHero killer = new(1, Killer, his, memory), target = new(4, default, theirs, foeMemory);
             ItemHero buyer = new(1, bag.Passives, his, passives), plain = new(4, default, theirs, foePassives);
             PassiveRules.Blocked(new HeroHit(50, 1, HitWay.Basic, HitKind.Physical), buyer); // the block that armed the answer
@@ -40,8 +47,10 @@ namespace Relay.Sim.Tests.Specs
                 Assert.Equal(isCross, change.CritBp > 0);
                 int amount = SpecRules.AmountOf(Killer, his, spec.Amount);
                 if (change.CritBp > 0) amount = StatFormulas.Crit(amount, change.CritBp);
-                int bp = StatTable.FullBp + change.AttackerBp + more.AttackerBp + (change.IgnoresBlockBonus ? 0 : blockBonusBp);
-                all += StatFormulas.Damage(amount + more.MoreDamage, HitKind.Physical, his, theirs, bp);
+                int plainBp = StatTable.FullBp + change.AttackerBp + more.AttackerBp, bp = plainBp + (change.IgnoresBlockBonus ? 0 : blockBonusBp);
+                all += more.IsMoreApart
+                    ? StatFormulas.Damage(amount, HitKind.Physical, his, theirs, bp) + StatFormulas.Damage(more.MoreDamage, HitKind.Physical, his, theirs, plainBp)
+                    : StatFormulas.Damage(amount + more.MoreDamage, HitKind.Physical, his, theirs, bp);
                 SpecRules.After(spec, killer, target);
                 PassiveRules.After(hit, buyer, plain);
             }
@@ -50,25 +59,24 @@ namespace Relay.Sim.Tests.Specs
 
         private static int MostBlockBonus => JinwooKit.Hero.W!.Guard!.Value.MaxBonusBp;
 
-        /// <summary>
-        /// Two items must not meet on one jab: the answer of Counterweight and the first hit of Ambusher's Knife. With both <b>and</b> three more, right after a
-        /// perfect block, he can kill Kite. We recommend them together to nobody, and next to nobody ever has five.
-        /// </summary>
+        /// <summary>Not even with Counterweight and Ambusher's Knife together, right after a perfect block (T-122).</summary>
         [Theory]
-        [InlineData(5, false)]
-        [InlineData(3, true)]
-        public void Not_with_any_items(int count, bool isPairAllowed)
+        [InlineData(4, 210)]
+        [InlineData(5, 252)]
+        public void Not_with_any_items(int count, int sets)
         {
             var damage = ItemTable.All.Where(i => i.Kind == ItemKind.Full && i.Of(StatKind.AttackDamage) > 0).Select(i => i.Id).ToArray();
+            var all = Choose(damage, count).ToArray();
+            Assert.Equal(sets, all.Length);
             int least = int.MaxValue;
             string worst = "";
-            foreach (var items in Choose(damage, count))
+            foreach (var (hero, spec) in Foes)
             {
-                if (!isPairAllowed && items.Contains(ItemId.Counterweight) && items.Contains(ItemId.AmbushersKnife)) continue;
-                foreach (var foe in StatTable.Heroes)
+                var foe = Bare(hero, spec, Level);
+                foreach (var items in all)
                 {
-                    int left = Health(foe, Level) - Fists(items, Level, foe, Level, MostBlockBonus);
-                    if (left < least) (least, worst) = (left, $"{foe.Name}, {string.Join(", ", items)}");
+                    int left = foe[StatKind.Health] - Fists(items, Level, foe, MostBlockBonus);
+                    if (left < least) (least, worst) = (left, $"{hero.Name} {spec}, {string.Join(", ", items)}");
                 }
             }
             Assert.True(least > 0, $"{worst}: {least} left");
@@ -81,12 +89,16 @@ namespace Relay.Sim.Tests.Specs
             var build = SpecTable.BuildOf(SpecId.KillingBlow);
             foreach (var list in new[] { build.Items, build.Swapped() })
                 for (int level = 2; level <= Level; level++)
-                    for (int count = 0; count <= Math.Min(list.Count, level / 2 + 1); count++)
-                        foreach (var foe in StatTable.Heroes)
-                            Assert.InRange(Fists(list.Take(count).ToArray(), level, foe, level - 1, MostBlockBonus), 1, Health(foe, level - 1) - 1);
+                    foreach (var (hero, spec) in Foes)
+                    {
+                        var foe = Bare(hero, spec, level - 1);
+                        for (int count = 0; count <= Math.Min(list.Count, level / 2 + 1); count++)
+                            Assert.InRange(Fists(list.Take(count).ToArray(), level, foe, MostBlockBonus), 1, foe[StatKind.Health] - 1);
+                    }
         }
 
-        private static int Health(HeroStats hero, int level) => new StatSheet(hero, level, Array.Empty<StatStack>())[StatKind.Health];
+        private static StatSheet Bare(HeroStats hero, SpecId spec, int level) =>
+            new(hero, level, spec == SpecId.None ? Array.Empty<StatStack>() : new StatStack[] { new(SpecTable.Of(spec).Stats) });
 
         private static IEnumerable<ItemId[]> Choose(ItemId[] from, int count, int start = 0)
         {

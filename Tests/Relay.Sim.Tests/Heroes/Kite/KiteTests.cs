@@ -25,15 +25,15 @@ namespace Relay.Sim.Tests.Heroes.Kite
         public void Numbers_of_sections_11_and_14()
         {
             HeroDef kite = KiteKit.Hero;
-            Assert.Equal((980, 5_400, 500), (kite.MaxHp, kite.SpeedMmPerSec, kite.RadiusMm));
+            Assert.Equal((830, 5_400, 500), (kite.MaxHp, kite.SpeedMmPerSec, kite.RadiusMm));
             // 0.85 s and 0.20 s, rounded up to ticks.
             Assert.Equal((76, 7_000, 26, 6, 22_000), (kite.Basic.Damage, kite.Basic.RangeMm, kite.Basic.PeriodTicks, kite.Basic.WindupTicks, kite.Basic.ProjectileSpeedMmPerSec));
             Assert.Equal(new[] { 180, 330, 300, 1_500 }, new[] { kite.Q!, kite.W!, kite.E!, kite.R! }.Select(a => a.CooldownTicks));
-            Assert.Equal(new[] { 0, 0, 0, 2_700 }, new[] { kite.Q!, kite.W!, kite.E!, kite.R! }.Select(a => a.UnlockTick));
+            Assert.Equal(new[] { 1, 1, 1, 3 }, new[] { kite.Q!, kite.W!, kite.E!, kite.R! }.Select(a => a.FromLevel));
 
             // A practice match only has the ultimate earlier.
             HeroDef practice = KiteKit.Practice;
-            Assert.Equal(0, practice.R!.UnlockTick);
+            Assert.Equal(1, practice.R!.FromLevel);
             Assert.Equal((kite.Basic.Damage, kite.Q!.Shot, kite.R!.Shot), (practice.Basic.Damage, practice.Q!.Shot, practice.R.Shot));
         }
 
@@ -88,7 +88,7 @@ namespace Relay.Sim.Tests.Heroes.Kite
             var battle = new UnitBattle(hero: KiteKit.Practice).Place(0, 0, 0).Place(3, 9_000, 0);
             int friend = battle.Minion(Team.Blue, 1_500, 0), first = battle.Minion(Team.Red, 3_000, 0), second = battle.Minion(Team.Red, 6_000, 0);
             battle.Send(0, Verb.CastQ, x: 1_000).Until(30);
-            Assert.Equal(new[] { (first, 145), (second, 95), (4, 95) }, battle.Hits.Select(h => (h.Target, h.Amount)));
+            Assert.Equal(new[] { (first, 145), (second, 95), (4, 81) }, battle.Hits.Select(h => (h.Target, h.Amount)));
             Assert.Equal(360, battle.HpOf(friend));
 
             // One that it kills is a target like any other.
@@ -97,7 +97,7 @@ namespace Relay.Sim.Tests.Heroes.Kite
             battle.Until(1);
             battle.World.Minions[0].State = battle.World.Minions[0].State.Hit(0, 300).Next;
             battle.Send(0, Verb.CastQ, x: 1_000).Until(31);
-            Assert.Equal(new[] { (weak, 60), (4, 95) }, battle.Hits.Select(h => (h.Target, h.Amount)));
+            Assert.Equal(new[] { (weak, 60), (4, 81) }, battle.Hits.Select(h => (h.Target, h.Amount)));
 
             var camps = NextToFang(4_000);
             camps.Order(1, Verb.CastQ, x: 1_000).Until(330);
@@ -115,7 +115,7 @@ namespace Relay.Sim.Tests.Heroes.Kite
                     Assert.True(battle.World.TryFind(id, out var structure));
                     battle.Place(0, structure.Place.X - 4_500, structure.Place.Y).Place(3, structure.Place.X + 4_500, structure.Place.Y).Place(4, 0, -30_000);
                     battle.Send(0, verb, x: 1_000).Until(60);
-                    Assert.Equal(new[] { (4, verb == Verb.CastQ ? 145 : 310) }, battle.Hits.Select(h => (h.Target, h.Amount)));
+                    Assert.Equal(new[] { (4, verb == Verb.CastQ ? 123 : 263) }, battle.Hits.Select(h => (h.Target, h.Amount)));
                     Assert.Equal(structure.Hp, battle.HpOf(id));
                 }
         }
@@ -128,7 +128,7 @@ namespace Relay.Sim.Tests.Heroes.Kite
                 q: new AbilityDef(180, 12, shot: new ShotDef(6, 145, 1_000, 10_000, 20_000, pierces: true, 0, laterDamage: 95, hitsMinionsAndCamps: true, campBp: 5_000)));
             var camps = NextToFang(4_000, half);
             camps.Order(1, Verb.CastQ, x: 1_000).Until(330);
-            Assert.Equal((CampMatch.Fang, 72), camps.Events.Where(e => e.Kind == SimEventKind.Damage && e.SourceId == 2).Select(e => (e.TargetId, e.Amount)).Single());
+            Assert.Equal((CampMatch.Fang, 73), camps.Events.Where(e => e.Kind == SimEventKind.Damage && e.SourceId == 2).Select(e => (e.TargetId, e.Amount)).Single());
             // Nobody else has that share.
             var hero = new PracticeMatch(half, Tough, At(4_000, 0)).At(0, Verb.CastQ, 1_000).Until(30);
             Assert.Equal(145, Assert.Single(hero.LossesOf(hero.Enemy)).Amount);
@@ -183,7 +183,7 @@ namespace Relay.Sim.Tests.Heroes.Kite
         {
             // The enemy strikes on 6. On the 29 ticks from 7 to 35 Kite is 25% faster: 225 mm instead of 180.
             var match = Match(At(1_500, 0)).At(0, Verb.AttackTarget, target: 1, seat: 3).At(3, Verb.CastW, 1_000).Until(7);
-            Assert.Equal((980, null, new SpeedBuff(2_500, 36)), (match.Hero.Hp, match.Hero.Guard, match.Hero.SpeedBuff!.Value));
+            Assert.Equal((830, null, new SpeedBuff(2_500, 36)), (match.Hero.Hp, match.Hero.Guard, match.Hero.SpeedBuff!.Value));
             Assert.Null(match.Hero.DamageBuff);
             Assert.Equal((6, 100), match.Events.Where(e => e.Kind == SimEventKind.Blocked).Select(e => (e.Tick, e.Amount)).Single());
 
@@ -196,13 +196,13 @@ namespace Relay.Sim.Tests.Heroes.Kite
             // One hit only: the second of two on the same tick lands. Kite is fast all the same.
             var two = Match(At(1_500, 0), At(1_300, 1_200)).At(0, Verb.AttackTarget, target: 1, seat: 3).At(0, Verb.AttackTarget, target: 1, seat: 4)
                 .At(3, Verb.CastW, 1_000).Until(7);
-            Assert.Equal(new[] { (6, 100) }, two.LossesOf(two.Hero));
+            Assert.Equal(new[] { (6, 85) }, two.LossesOf(two.Hero)); // 100 against 18 armor
             Assert.NotNull(two.Hero.SpeedBuff);
 
             // Without a block, or from behind, there is no speed.
             Assert.Null(Match().At(0, Verb.CastW, 1_000).Until(10).Hero.SpeedBuff);
             var behind = Match(At(1_500, 0)).At(0, Verb.AttackTarget, target: 1, seat: 3).At(3, Verb.CastW, -1_000).Until(7);
-            Assert.Equal((880, null), (behind.Hero.Hp, behind.Hero.SpeedBuff));
+            Assert.Equal((745, null), (behind.Hero.Hp, behind.Hero.SpeedBuff));
 
             // It cancels Kite's own basic, and holds nobody in place.
             var cancels = Match(At(5_000, 0)).At(0, Verb.AttackTarget, target: 4).At(4, Verb.CastW, 1_000).Until(5);
@@ -288,7 +288,7 @@ namespace Relay.Sim.Tests.Heroes.Kite
         /// <summary>One of each on each side. Nobody comes back from death here, so two of the three have the HP to last to the end.</summary>
         private static Simulation LongMatch()
         {
-            var team = new[] { With(KiteKit.Practice, 200_000), With(BraumKit.Hero, 200_000), With(JinwooKit.Practice, 8_000) };
+            var team = new[] { With(KiteKit.Practice, 200_000), With(BraumKit.Practice, 200_000), With(JinwooKit.Practice, 8_000) };
             return new Simulation(2026, team.Concat(team).ToArray());
 
             static HeroDef With(HeroDef h, int maxHp) => new HeroDef(maxHp, h.SpeedMmPerSec, h.RadiusMm, h.Basic, h.Q, h.W, h.E, h.R);
@@ -303,7 +303,7 @@ namespace Relay.Sim.Tests.Heroes.Kite
             var events = new List<SimEvent>();
             var original = new List<ulong>();
             int fast = 0, afterVault = 0;
-            foreach (var arrived in CommandScript.RandomWithCasts(4, ticks, AllSeats))
+            foreach (var arrived in CommandScript.RandomWithCasts(5, ticks, AllSeats))
             {
                 var waiting = simulation.World.Heroes.Select(h => h.NextBasic.HasValue).ToArray();
                 events.AddRange(recorder.Step(arrived).Events);
@@ -338,7 +338,7 @@ namespace Relay.Sim.Tests.Heroes.Kite
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("3a24d6b8559a61f9", original[^1].ToString("x16"));
+            Assert.Equal("234b3eacb1137fc9", original[^1].ToString("x16"));
         }
 
         [Fact]

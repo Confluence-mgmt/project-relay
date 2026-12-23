@@ -16,12 +16,13 @@ namespace Relay.Sim.Tests.Casting
         public void They_survive_the_replay_file()
         {
             // Every number is different, so a mixed-up field cannot hide.
-            var full = new AbilityDef(301, 90, shot: new ShotDef(27, 302, 2_500, 15_000, 18_000, true, 1_500, laterDamage: 203, hitsMinionsAndCamps: true, campBp: 9_001),
-                guard: new GuardDef(8, 60, 75, 1_000, 4_000, 210, new BraceDef(24, 6_505), new HasteDef(2_502, 31)), unlockTick: 2_701, walkingBp: 7_003,
+            var full = new AbilityDef(301, 90, shot: new ShotDef(27, 302, 2_500, 15_000, 18_000, true, 1_500, laterDamage: 203, hitsMinionsAndCamps: true, campBp: 9_001, amount: AmountId.ThreadFirst, laterAmount: AmountId.Rail),
+                guard: new GuardDef(8, 60, 75, 1_000, 4_000, 210, new HasteDef(2_502, 31)), fromLevel: 7, walkingBp: 7_003,
                 nextBasic: new NextBasicDef(66, 1_004));
             var partly = new AbilityDef(302, 91, shot: new ShotDef(28, 303, 2_501, 15_001, 18_001, false, 1_501, campBp: 9_002),
                 guard: new GuardDef(9, 61, haste: new HasteDef(2_503, 32)));
-            var hero = new HeroDef(1_000, 5_000, 500, Punch, full, partly, full, partly);
+            var held = new AbilityDef(303, 63, guard: new GuardDef(63, 62, isHeld: true, laterTakenBp: 4_001));
+            var hero = new HeroDef(1_000, 5_000, 500, Punch, full, partly, held, partly);
             var replay = new MatchReplay("r", 1, Enumerable.Repeat(hero, 6).ToArray(), 0, Array.Empty<ReplayCommand>(), new[] { 1UL });
             Assert.True(MatchReplay.TryRead(replay.ToBytes(), out var read, out var problem) == ReplayReadStatus.Ok, problem);
             Assert.Empty(StateDiff.Fields(replay.NewWorld(), read!.NewWorld()));

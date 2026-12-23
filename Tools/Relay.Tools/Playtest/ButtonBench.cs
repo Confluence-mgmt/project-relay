@@ -20,13 +20,14 @@ namespace Relay.Tools.Playtest
         /// <summary>A body that looks further away from the cursor than this points somewhere else.</summary>
         private const int OffDegrees = 30;
 
-        /// <summary>The first tick on which it does what it is for: a blow lands, a shot leaves, a dash moves, a guard stands.</summary>
+        /// <summary>The first tick on which it does what it is for: a blow lands, a shot leaves, a dash moves, a guard stands, a wall rises.</summary>
         public static int PressTick(AbilityDef a)
         {
             var ticks = new List<int>();
             if (a.Strikes is StrikeDef strikes) ticks.Add(strikes.FirstTick);
             if (a.Shot is ShotDef shot) ticks.Add(shot.ReleaseTick);
             if (a.Guard.HasValue) ticks.Add(0);
+            if (a.Wall is WallDef wall) ticks.Add(wall.RiseTick);
             // The slide of a kick is not what the kick is for.
             if (a.Dash is DashDef dash && ticks.Count == 0) ticks.Add(dash.FirstTick);
             return ticks.Min();
@@ -48,8 +49,8 @@ namespace Relay.Tools.Playtest
                     to.Set($"{name}.body_off_percent", off, look);
                     var (dead, ticks) = DeadPresses(hero.Def, slot, near);
                     to.Set($"{name}.dead_press_percent", dead, ticks);
-                    if (ability.Guard is GuardDef guard) to.Set($"{name}.guard_s", (guard.WindowTicks + (guard.Brace?.Ticks ?? 0)) / 30.0,
-                        guard.Brace.HasValue ? $"{guard.WindowTicks / 30.0:0.00} s of it stop a hit in full" : "");
+                    if (ability.Guard is GuardDef guard) to.Set($"{name}.guard_s", guard.WindowTicks / 30.0,
+                        guard.LaterTakenBp > 0 ? "it stops the first hit in full" : "");
                     if (Dodge.ReachOf(ability) == 0) continue;
                     var chance = Dodge.Ours(hero.Def, slot, heroes[0].Def, ours, person, Shots, 98);
                     to.Set($"{name}.hit_percent", chance.Average(), Far(chance, Dodge.DistancesOf(Dodge.ReachOf(ability) / 1000.0, ours)));
@@ -80,7 +81,7 @@ namespace Relay.Tools.Playtest
                 Vec2 before = ring.Me.Position;
                 var tick = ring.Step();
                 bool isDone = ability.Guard.HasValue ? ring.Me.Guard.HasValue
-                    : ability.Shot.HasValue ? tick.Events.Any(e => e.Kind == SimEventKind.CastReleased)
+                    : ability.Shot.HasValue || ability.Wall.HasValue ? tick.Events.Any(e => e.Kind == SimEventKind.CastReleased)
                     : ability.Strikes.HasValue ? tick.Events.Any(e => e.Kind == SimEventKind.Damage)
                     : ring.Me.Position != before || tick.Events.Any(e => e.Kind == SimEventKind.Damage);
                 if (isDone) return t;
@@ -107,7 +108,7 @@ namespace Relay.Tools.Playtest
         /// <summary>He walks one way and presses another, all eight against all eight. For how much of the time it lasts does his body look away from the cursor?</summary>
         public static (double Percent, string Where) BodyOff(HeroDef hero, AbilitySlot slot, AbilityDef ability)
         {
-            int lasts = Math.Max(1, Math.Max(ability.ControlTick, (ability.Guard?.WindowTicks ?? 0) + (ability.Guard?.Brace?.Ticks ?? 0)));
+            int lasts = Math.Max(1, Math.Max(ability.ControlTick, ability.Guard?.WindowTicks ?? 0));
             int off = 0, all = 0;
             string where = "";
             for (int walk = 0; walk < 8; walk++)

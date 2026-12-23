@@ -88,6 +88,20 @@ often a team wins, averaged over everyone who plays that hero.
 | 2.0 m (T-082) | 84 | 27 | 57 | 45 | 49 | 56 |
 | **the step and 0.35 m (now)** | **85** | **34** | **57** | **45** | **48** | **57** |
 
+**A block of 2.5 s and a kick of 0.4 s (T-092).** The same bots, taught to hold the block, to walk around one and to wait. They measure a little apart from the table above, so the first row is the old Jinwoo again.
+
+| Jinwoo | beats the old Jinwoo | beats Braum | beats Kite | 3v3: Jinwoo | 3v3: Braum | 3v3: Kite |
+|---|---:|---:|---:|---:|---:|---:|
+| Before: 6 ticks of guard, dragon on 27 | 50 | 54 | 81 | 46 | 48 | 57 |
+| Only the block | 56 | 55 | 82 | 50 | 47 | 54 |
+| Only the kick, 2.5 m wide | 71 | 78 | 96 | 52 | 46 | 52 |
+| Both, 2.5 m wide | 77 | 78 | 97 | 56 | 45 | 49 |
+| **Both, 2.0 m wide (now)** | **77** | **78** | **97** | **56** | **45** | **50** |
+| Both, 2.0 m, 250 damage | - | - | - | 55 | 45 | 50 |
+
+Nobody is above 60 in teams, at ranks 1, 3 and 6 and for weak, middle and strong bots (at most 57). **Alone he now beats Kite nearly always**, and that is the kick, not the block. The next price would be its damage.
+The width hardly matters to bots, because they aim well. It gives a person one or two ticks more to step aside.
+
 The rest of this part was measured with the 2.0 m. At rank 3 it is the same within 2, only Jinwoo beats Kite 87 instead of 84. **In teams it brings the three closer together.** Kite was too strong before, and nobody is above 60 now. Two Jinwoos and a Braum
 against two Kites and a Braum win 41, before 12. A team with two Kites still wins 62: that is her number to watch.
 

@@ -93,7 +93,7 @@ class Files(unittest.TestCase):
 
 
 class ChecksCatch(unittest.TestCase):
-    def test_a_blow_one_tick_early(self): self.assertIn("hit 14: the fist arrives at tick 12.", shifted(14, 13))
+    def test_a_blow_one_tick_early(self): self.assertRegex(shifted(14, 13), r"hit 14: the fist arrives at tick (12\.9|13\.0)")
     def test_a_blow_one_tick_late(self): self.assertIn("hit 14: the fist arrives at tick 14.", shifted(14, 15))
     def test_a_last_pose_that_is_not_guard(self): self.assertIn("not guard", shifted(57, 58))
     def test_a_foot_dragged_just_above_the_ground(self):

@@ -1,0 +1,1 @@
+dotnet test Tests/Relay.Client.Tests -p:Optimize=true --nologo --filter "FullyQualifiedName~ZzMira" 2>&1 | grep -aE "error|Passed!|Failed!|Failed |Exception|Message|ZzMira.cs" | sort -u | head -20; sort -s -k2,2 /tmp/zz.txt

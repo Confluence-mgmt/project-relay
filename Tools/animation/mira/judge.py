@@ -3,7 +3,7 @@ import numpy as np
 import motion as M
 from motion import RIG, checks, v, unit
 
-RATE, GRIP, RING, BEAD = 4, 40., 60., 34.           # samples a tick, degrees the staff may lie askew in her fist, metres a second the ring and a bead may do
+RATE, GRIP, RING, BEAD = 4, 55., 60., 34.           # samples a tick, degrees the staff may lie askew in her fist, metres a second the ring and a bead may do
 
 def apart(a, b, c, d, n=11):
     """The shortest way between two straight pieces, near enough."""

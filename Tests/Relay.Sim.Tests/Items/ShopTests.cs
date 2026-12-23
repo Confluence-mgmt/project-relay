@@ -320,6 +320,7 @@ namespace Relay.Sim.Tests.Items
             Assert.Equal(Hash(bag), Hash(copy));
             ulong before = Hash(bag);
             copy.Undo(true);
+            copy.Undo(true);
             copy.Buy(Cinderbook, Rich, true);
             Assert.Equal(before, Hash(bag));
             Assert.Equal((2, 400), (bag.UndoCount, bag.SpentGold));
@@ -328,6 +329,13 @@ namespace Relay.Sim.Tests.Items
             bag.EndUndo();
             Assert.True(seen.Add(Hash(bag)));
             Assert.True(seen.Add(Hash(With(PlateScrap, HeartStone))));
+
+            // Both have nothing, spent 60 and can go back twice, but to different things.
+            HeroBag one = With(HeartStone), other = With(PlateScrap);
+            one.Sell(1, true);
+            other.Sell(1, true);
+            Assert.Equal((one.SpentGold, one.UndoCount), (other.SpentGold, other.UndoCount));
+            Assert.NotEqual(Hash(one), Hash(other));
         }
 
         // ---- the one key ----

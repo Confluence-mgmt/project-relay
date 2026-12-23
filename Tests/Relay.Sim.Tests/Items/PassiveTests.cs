@@ -247,6 +247,7 @@ namespace Relay.Sim.Tests.Items
 
             // Two stones: the nearer one, on ties the lower number, and never both.
             Assert.Equal((3, 25), Share(1, new[] { Aura(1, 0), Aura(2, 5_000, Pactstone), Aura(3, -3_000, Pactstone) }));
+            Assert.Equal((3, 25), Share(1, new[] { Aura(3, -3_000, Pactstone), Aura(2, 5_000, Pactstone), Aura(1, 0) }));
             Assert.Equal((2, 25), Share(1, new[] { Aura(3, -3_000, Pactstone), Aura(2, 3_000, Pactstone), Aura(1, 0) }));
 
             // The dead neither take nor are looked after.
@@ -496,6 +497,7 @@ namespace Relay.Sim.Tests.Items
                     int cast = 1, now = 0;
                     for (int i = 0; i < 60; i++)
                     {
+                        int last = now;
                         now += random.Next(3) == 0 ? random.Next(400) : random.Next(12);
                         if (random.Next(3) != 0) cast++;
                         bool isBlocked = random.Next(4) == 0;
@@ -510,7 +512,8 @@ namespace Relay.Sim.Tests.Items
                             // What a share is taken of stays the same in all worlds.
                             var him = new ItemHero(1, w.Set, new StatSheet(StatTable.Jinwoo, 1, Array.Empty<StatStack>()), w.Him);
                             var foe = new ItemHero(4, w.Set, new StatSheet(StatTable.Braum, 1, Array.Empty<StatStack>()), w.Foe);
-                            var pulse = PassiveRules.Pulse(now, foe);
+                            // Everything that came since the last hit.
+                            var pulses = Enumerable.Range(last + 1, now - last).Select(t => PassiveRules.Pulse(t, foe)).ToArray();
                             var change = isBlocked ? default : PassiveRules.Before(hit, him, foe);
                             var left = isBlocked ? default : PassiveRules.After(hit, him, foe);
                             if (isBlocked) PassiveRules.Blocked(hit, him);
@@ -518,7 +521,7 @@ namespace Relay.Sim.Tests.Items
                             var healed = PassiveRules.Healed(foe, health, over + 1_100 - health, 0);
                             return new[]
                             {
-                                pulse.Heal, pulse.BurnDamage, change.MoreDamage, change.AttackerBp, change.TargetBp, left.SlowBp, left.StingDamage, hurt.Amount, healed.Shield.Amount,
+                                pulses.Sum(p => p.Heal), pulses.Sum(p => p.BurnDamage), change.MoreDamage, change.AttackerBp, change.TargetBp, left.SlowBp, left.StingDamage, hurt.Amount, healed.Shield.Amount,
                                 stacked[StatKind.AttackDamage] - 100, stacked[StatKind.AttackSpeed],
                             };
                         }).ToArray();

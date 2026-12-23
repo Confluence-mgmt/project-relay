@@ -75,7 +75,8 @@ namespace Relay.Game.Tests
             DrawnBox lane = Engine.Writing.FirstOrDefault(w => w.Text == lanes[seat % 3]);
             if (lane.Text == null) return "";
             bool isLeft = seat < 3;
-            var cells = Engine.Writing.Where(w => w.Text != null && w.Text.Length > 0 && !w.Text.Equals(lane.Text) && w.Font != null && w.Place.center.y > lane.Place.y && w.Place.center.y < lane.Place.yMax && w.Place.center.x < lane.Place.x == isLeft)
+            // The table comes last, on top of everything else.
+            var cells = Engine.Writing.Skip(Engine.Writing.FindIndex(w => w.Text == "Blue")).Where(w => w.Text != null && w.Text.Length > 0 && !w.Text.Equals(lane.Text) && w.Font != null && w.Place.center.y > lane.Place.y && w.Place.center.y < lane.Place.yMax && w.Place.center.x < lane.Place.x == isLeft)
                 .Select(w => (w.Text, Out: isLeft ? w.Place.x : -w.Place.xMax, w.Place.y)).OrderBy(w => Mathf.RoundToInt(w.Out)).ThenBy(w => w.y).ToArray();
             // Before the name stand the portrait and the rank on it.
             return string.Join(" ", cells.SkipWhile(c => c.Text != "Jinwoo" && c.Text != "Braum" && c.Text != "Kite").Take(count).Select(c => c.Text));
@@ -228,6 +229,8 @@ namespace Relay.Game.Tests
             long without = Measure(false), with = Measure(true);
             TestContext.Progress.WriteLine($"without the table {without} bytes, with it {with}");
             Assert.LessOrEqual(with, without + 64);
+            // What is made anew on every frame the runtime sometimes leaves out and sometimes not, so this only holds still when there is nothing.
+            Assert.LessOrEqual(without, 64, "a quiet frame makes nothing at all");
             CollectionAssert.DoesNotContain(Words(), "Damage");
             CollectionAssert.DoesNotContain(Words(), "Gold");
 

@@ -268,7 +268,7 @@ namespace Relay.Game
 
         private void FollowWindup(OwnWindup? running)
         {
-            windups.RemoveAll(w => w.SourceId == ownId);
+            windups.RemoveWhere(ownId, static (w, own) => w.SourceId == own);
             if (running is OwnWindup next)
             {
                 bool isSame = ownWindup is WindupShow old && Math.Abs(next.StartTick - old.StartTick) <= Mine.Basic.WindupTicks;
@@ -371,10 +371,10 @@ namespace Relay.Game
             if (newest != null)
             {
                 // The server does not say how the cast of a hero ends that is out of sight. It is not there when he comes back.
-                casts.RemoveAll(c => newest.Tick > c.StartTick && !IsIn(newest, c.SourceId));
-                windups.RemoveAll(w => newest.Tick > w.StartTick && !IsIn(newest, w.SourceId));
-                foreach (var hero in newest.Heroes)
-                    if (hero.EntityId != ownId) SeeWindup(hero);
+                casts.RemoveWhere(newest, static (c, told) => told.Tick > c.StartTick && !IsIn(told, c.SourceId));
+                windups.RemoveWhere(newest, static (w, told) => told.Tick > w.StartTick && !IsIn(told, w.SourceId));
+                for (int i = 0; i < newest.Heroes.Count; i++)
+                    if (newest.Heroes[i].EntityId != ownId) SeeWindup(newest.Heroes[i]);
             }
             foreach (var windup in windups)
                 if (windup.SourceId != ownId && now >= windup.ReleaseTick) Shoot(windup);
@@ -384,11 +384,11 @@ namespace Relay.Game
                 cast.Facing = Interpolation.Unit(hero.Facing);
                 cast.IsFacingFinal = newest.Tick > cast.StartTick;
             }
-            casts.RemoveAll(c => TimeOf(c, now) >= c.EndTick);
-            shots.RemoveAll(s => now >= s.EndTick);
+            casts.RemoveWhere((Book: this, Now: now), static (c, at) => at.Book.TimeOf(c, at.Now) >= c.EndTick);
+            shots.RemoveWhere(now, static (s, at) => at >= s.EndTick);
             // The answer to a windup may be a little late. It is not drawn for ever if none comes.
-            windups.RemoveAll(w => TimeOf(w.SourceId, now) >= w.ReleaseTick + FadeTicks);
-            notes.RemoveAll(n => now >= n.Tick + NoteTicks);
+            windups.RemoveWhere((Book: this, Now: now), static (w, at) => at.Book.TimeOf(w.SourceId, at.Now) >= w.ReleaseTick + FadeTicks);
+            notes.RemoveWhere(now, static (n, at) => at >= n.Tick + NoteTicks);
         }
 
         private void Shoot(in WindupShow windup)
@@ -423,7 +423,7 @@ namespace Relay.Game
             if (newest == null || early.Count == 0) return;
             foreach (var e in early)
                 if (newest.Tick > e.Tick && IsIn(newest, e.SourceId)) ShowCast(e, newest);
-            early.RemoveAll(e => newest.Tick > e.Tick);
+            early.RemoveWhere(newest.Tick, static (e, tick) => tick > e.Tick);
         }
 
         private void ShowCast(CombatEventMessage e, SnapshotMessage newest)
@@ -439,8 +439,9 @@ namespace Relay.Game
             if (!(hero.Windup is WindupSnapshot seen)) return;
             // The numbers only go up. An event that ended it is faster than the snapshot that still has it.
             if (lastEnded.TryGetValue(hero.EntityId, out int ended) && ended >= seen.CastId) return;
-            windups.RemoveAll(w => w.SourceId == hero.EntityId && w.CastId <= seen.CastId);
-            if (windups.Exists(w => w.SourceId == hero.EntityId)) return;
+            windups.RemoveWhere((hero.EntityId, seen.CastId), static (w, told) => w.SourceId == told.EntityId && w.CastId <= told.CastId);
+            for (int i = 0; i < windups.Count; i++)
+                if (windups[i].SourceId == hero.EntityId) return;
             windups.Add(new WindupShow(seen.CastId, hero.EntityId, seen.TargetId, seen.StartTick, seen.ReleaseTick));
         }
 

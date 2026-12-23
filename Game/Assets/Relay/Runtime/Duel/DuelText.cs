@@ -130,6 +130,11 @@ namespace Relay.Game
             return whole < 60 ? $"{whole}" : $"{whole / 60}:{whole % 60:00}";
         }
 
+        /// <summary>The seconds as <see cref="Wait"/> rounds them, in tenths: a text that is kept is only written anew when this changes.</summary>
+        public static long Tenths(double seconds) => (long)Math.Ceiling(Math.Max(0, seconds) * 10 - 1e-6);
+
+        public static string WaitOf(long tenths) => Wait(tenths / 10.0);
+
         /// <summary>What is written over a hero, so that nobody has to go by colour alone.</summary>
         public static string NameOf(int entityId, Team team, bool isOwn) => isOwn ? "YOU" : $"{NameOf(team)} {(entityId - EntityIds.FirstHero) % (WorldState.SeatCount / 2) + 1}";
 

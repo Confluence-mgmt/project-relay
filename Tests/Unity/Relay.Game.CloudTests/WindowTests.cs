@@ -339,6 +339,9 @@ namespace Relay.Game.Tests
             Assert.IsFalse(Engine.Shapes.Any(s => s.Mesh == "Asked Guard"));
 
             Assert.AreEqual(0, own.Snaps, DuelText.Corrections(screen.Session));
+            CollectionAssert.DoesNotContain(Words(), DuelText.Corrections(screen.Session), "that is for us");
+            screen.IsTesting = true;
+            Play(1);
             CollectionAssert.Contains(Words(), DuelText.Corrections(screen.Session));
 
             void Play(int frames)

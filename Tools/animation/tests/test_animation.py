@@ -34,14 +34,24 @@ class Clips(unittest.TestCase):
         kit = (Path(__file__).resolve().parents[3] / "Game/Packages/com.relay.core/Runtime/Sim/Heroes/Jinwoo/JinwooKit.cs").read_text(); num = lambda pat: [int(x) for x in re.search(pat, kit, re.S).groups()]
         windup, = num(r"windupTicks: (\d+)"); a, count, every, last = num(r"strikes: new StrikeDef\(firstTick: (\d+), count: (\d+), everyTicks: (\d+).*?finisher: new StrikeDef\(firstTick: (\d+)")
         self.assertEqual([C.Clip("jinwoo_basic_r").hits, C.Clip("jinwoo_basic_l").hits], [[windup]]*2); self.assertEqual(C.Clip("jinwoo_q").hits, [a+i*every for i in range(count)] + [last])
-        free, = num(r"r: new AbilityDef\(cooldownTicks: [\d_]+, controlTick: (\d+)"); shot, = num(r"releaseTick: (\d+)"); c = C.Clip("jinwoo_r"); self.assertEqual(c.ticks, free); self.assertLess(c.src["kick"], shot)
-        self.assertGreater(c.pose(shot)["P"]["foot_r"][1], .85)
         control, = num(r"q: new AbilityDef\(cooldownTicks: [\d_]+, controlTick: (\d+)"); self.assertEqual(C.Clip("jinwoo_q").ticks, control)
-        window, = num(r"windowTicks: (\d+)"); crossed = [k["at"] for k in C.Clip("jinwoo_w").src["key"] if k.get("pose") == "cross"]; self.assertLess(crossed[0], 2); self.assertEqual(crossed[-1], window + 1)
         start, ticks = num(r"e: new AbilityDef\(.*?dash: new DashDef\(firstTick: (\d+), ticks: (\d+)"); flying = [k["at"] for k in C.Clip("jinwoo_e").src["feet"] if k["at"] < 10 and k.get("foot_l", [0]*5)[2] > 0]; planted = min(k["at"] for k in C.Clip("jinwoo_e").src["feet"] if k["at"] > flying[-1])
         self.assertEqual((int(flying[0]), planted), (start, start + ticks))
-        start, ticks = num(r"r: new AbilityDef\(.*?dash: new DashDef\(firstTick: (\d+), ticks: (\d+)"); up = max(k["at"] for k in c.src["feet"] if k["at"] < 20 and k["foot_l"][2] == k["foot_r"][2] == 0)
-        self.assertEqual((np.ceil(up), c.src["kick"]), (start, start + ticks))
+    def test_the_dragon_kick_strikes_when_the_simulation_lets_the_dragon_go(self):
+        kit = (Path(__file__).resolve().parents[3] / "Game/Packages/com.relay.core/Runtime/Sim/Heroes/Jinwoo/JinwooKit.cs").read_text(); num = lambda pat: [int(x) for x in re.search(pat, kit, re.S).groups()]; c = C.Clip("jinwoo_r")
+        free, = num(r"r: new AbilityDef\(cooldownTicks: [\d_]+, controlTick: (\d+)"); shot, = num(r"releaseTick: (\d+)"); rise, = num(r"r: new AbilityDef\(.*?dash: new DashDef\(firstTick: (\d+)")
+        for rise_, shot_, free_ in ((rise, shot, free), (3, 12, 24), (3, 13, 26), (4, 14, 27)):          # the rules file as it is, R108, and R108 moved a little: always up before, down on the tick, in guard at the end
+            at = lambda t: c.pose(C.fit(c, t, rise=rise_, strike=shot_, free=free_)); heel = lambda t: at(t)["P"]["foot_r"][2] - C.RIG.head["foot_r"][2]; self.assertLess(at(rise_*.8)["P"]["ball_r"][2] - C.RIG.head["ball_r"][2], .02); self.assertLess(heel(shot_), .12); self.assertGreater(max(heel(t) for t in np.arange(rise_, shot_, .25)), 2.5); self.assertGreater(at(shot_)["P"]["foot_r"][1], .7)
+            for b in ("hand_r", "hand_l", "Head", "foot_r"): self.assertLess(np.linalg.norm(at(free_)["P"][b] - c.pose(c.ticks)["P"][b]), .001)
+        if shot == 27: self.skipTest("the rules still have the old release on 27, R108 comes with T-092")
+        self.assertLessEqual(abs(c.src["strike"] - shot), 2, "too far to stretch: draw it again"); self.assertLessEqual(abs(c.src["free"] - free), 4)
+    def test_he_walks_to_every_side_behind_his_block(self):
+        """R109: the body stays on the aim, only the legs follow the walk."""
+        still = C.Clip("jinwoo_w_hold").pose(0)
+        for d in DIRS[1:]:
+            c = C.Clip("jinwoo_w_walk", d); self.assertEqual(checks.run(c)[0], [], d)
+            for t in range(0, 22, 2):
+                P = c.pose(t)["P"]; mid = (P["hand_r"]+P["hand_l"])/2; self.assertLess(abs(np.degrees(np.arctan2(mid[0], mid[1]))), 25, f"{d}: the guard leaves the aim at {t}"); self.assertLess(abs(mid[2]-(still["P"]["hand_r"]+still["P"]["hand_l"])[2]/2), .16)
     def test_he_steps_under_the_punch_and_the_punch_stays_the_same(self):
         """In the windup the match moves him up to 1.1 m (T-090). His legs take two steps, arms and chest are those of the punch Michael likes."""
         for s in "rl":

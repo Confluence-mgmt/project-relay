@@ -22,7 +22,7 @@ class Take:
         for t0, name, fx, lands in moves:
             base, _, d = name.partition("@"); c = Stepped(base, self.metres[t0][0]) if t0 in self.metres else Clip(base, int(d) if d else None)
             if d: c.legs = gait.Legs(path, face, lambda t, d=float(d): d, gait.Style(**c.src.get("style", {})))
-            if c.src["legs"] == "run": c.legs = gait.Legs(lambda t: path(t), face, lambda t: 0., gait.Style(**c.src.get("style", {}))); c.shift = t0
+            elif c.src["legs"] == "run": c.legs = gait.Legs(lambda t: path(t), face, lambda t: 0., gait.Style(**c.src.get("style", {}))); c.shift = t0
             self.moves.append((t0, c, fx))
             if lands: self.hits += [(t0+h, s, fx, h == max(c.hits) and len(c.hits) > 1) for h, s in zip(c.hits, c.src.get("hands", "r"*9))]
         self.waits = [(h, LOOK["pause_heavy"] if big else LOOK["pause_light"]) for h, s, _, big in self.hits if s] + [(h, 1.5) for h in self.blocks]
@@ -111,19 +111,21 @@ def takes(name):
         p = v(-.3, .1, 0); return Take(160, [(0, "jinwoo_idle", None, False), (24, "jinwoo_stun", None, False), (78, "jinwoo_death", None, False)], lambda t: p, lambda t: -125., None, {1: 2, 2: 2})
     if name == "four":       # Q while he runs: ahead, then again to the side
         aim = -90.; go = FWD_of(aim)*5.5/30; return Take(71, [(0, "jinwoo_run", None, False), (8, "jinwoo_q@0", "q", False), (65, "jinwoo_run", None, False)], lambda t: v(-6.6, .3, 0)+go*t, lambda t: aim, None, {1: 2, 2: 4})
-    if name == "r":            # Dragon Kick. The dragon wakes with the leap, coils round him, dives into the ground under his heel, and bursts out of it along the aim
-        aim = -96.; fw = FWD_of(aim); sd = v(fw[1], -fw[0], 0); start = v(-4.7, -.55, 0); r0 = 12; land = start+fw*2.; stand = land+fw*7.0; shot = land+fw*.9; far = 7.0-.9-.3; end = r0+27+far/18*30-1.2
-        path = lambda t: start+(land-start)*min(max((t-r0-6)/18, 0), 1); sim = lambda t: shot+fw*max(0., t-r0-27)*.6+fw*.8
-        crack = land+fw*1.05
+    if name == "r":          # Dragon Kick, 0.4 seconds. The dragon wakes with the press, winds round him, dives into the ground under his heel, and bursts out along the aim
+        aim = -96.; fw = FWD_of(aim); sd = v(fw[1], -fw[0], 0); start = v(-4.7, -.55, 0); r0 = 30; land = start+fw*2.; stand = land+fw*7.0; shot = land+fw*.9; far = 7.0-.9-.3; end = r0+12+far/18*30-1.2
+        path = lambda t: start+(land-start)*min(max((t-r0-3)/9, 0), 1); sim = lambda t: shot+fw*max(0., t-r0-12)*.6+fw*.8; crack = land+fw*.9
         def nose(t):
-            q = t-r0; a = 2*np.pi*(q-8)/8.5+np.pi; r = 1.20-.15*smooth(16, 22, q); coil = path(t)+v(0, 0, .5+2.6*smooth(8, 18, q))+(fw*np.cos(a)+sd*np.sin(a))*r
-            if q < 27: w = smooth(20.5, 24.5, q); return coil*(1-w)+(crack+v(0, 0, 1.9-3.2*smooth(22.5, 26.4, q)+.9*smooth(26.4, 27, q)))*w
-            up = min(1., (q-27)/4.); return crack*(1-smooth(0, 1, up))+sim(t)*smooth(0, 1, up)+v(0, 0, -.2+1.95*np.sin(min(1, (q-27)/3.2)*np.pi/2)-.35*smooth(30, 33, q))
-        beast = Beast(nose, r0+8, end, lambda t: .42+.58*smooth(14, 26, t-r0), free=r0+27)
-        k = Clip("jinwoo_idle"); return Take(82, [(0, "jinwoo_idle", None, False), (r0, "jinwoo_r", "r", False), (r0+45, "jinwoo_idle", None, False)], path, lambda t: aim, None, {1: 2, 2: 0}, foe=lambda t: (k.pose(t % 66), stand, aim+180), beast=beast, extra=[lambda show: show.play("r_hit", end, aim, stand-fw*.35+v(0, 0, 1.15))])
-    if name == "guard":      # stands ready and sways, puts the block up, parries three, walks with it, parries one more, arms down, stands ready
-        aim = -98.; fw = FWD_of(aim); A = v(-3.4, .3, 0); go = 102; stop = 146; path = lambda t: A+fw*min(max(t-go, 0), stop-go)*.10; hits = [82, 91, 97, 126]; hit = lambda h: (h-7, h, path(h)+fw*7+v(0, 0, 1.25), path(h)+fw*1.0+v(0, 0, 1.25))
-        return Take(226, [(0, "jinwoo_idle", None, False), (66, "jinwoo_w", "w", False), (74, "jinwoo_w_hold", None, False), (go, "jinwoo_w_walk", None, False), (stop, "jinwoo_w_hold", None, False), (152, "jinwoo_w_down", None, False), (160, "jinwoo_idle", None, False)], path, lambda t: aim, None, {1: 1, 2: 0, 3: 4, 4: 4, 5: 0, 6: 4}, shakes=hits, bolts=[hit(h) for h in hits], blocks=[])
+            q = t-r0; a = 2*np.pi*q/8.+np.pi*.75; r = 1.25-.15*smooth(5, 9, q); coil = path(t)+v(0, 0, .35+2.3*smooth(1, 7.5, q))+(fw*np.cos(a)+sd*np.sin(a))*r
+            if q < 12: w = smooth(7.6, 10.2, q); return coil*(1-w)+(crack+v(0, 0, 1.7-2.6*smooth(8.8, 11.5, q)+.6*smooth(11.5, 12, q)))*w
+            up = min(1., (q-12)/3.); return crack*(1-smooth(0, 1, up))+sim(t)*smooth(0, 1, up)+v(0, 0, -.3+2.0*np.sin(min(1, (q-12)/2.6)*np.pi/2)-.35*smooth(14, 17, q))
+        beast = Beast(nose, r0, end, lambda t: .35+.65*smooth(1.5, 11, t-r0), free=r0+12)
+        k = Clip("jinwoo_idle"); return Take(88, [(0, "jinwoo_idle", None, False), (r0, "jinwoo_r", "r", False), (r0+24, "jinwoo_idle", None, False)], path, lambda t: aim, None, {1: 1, 2: 4}, foe=lambda t: (k.pose(t % 66), stand, aim+180), beast=beast, extra=[lambda show: show.play("r_hit", end, aim, stand-fw*.35+v(0, 0, 1.15))])
+    if name == "guard":      # stands ready; the cursor is elsewhere: on the press he turns to it and the block is up. Parries three, walks to all sides behind it, parries, arms down
+        old, aim = -40., -100.; fw = FWD_of(aim); left = FWD_of(aim+90); A = v(-2.2, -.2, 0); w0 = 30; hits = [w0+12, w0+19, w0+25, w0+52]
+        legs = [(w0+30, 90, 16), (w0+46, 0, 14), (w0+60, -90, 16), (w0+76, 180, 14)]          # from when, which way, how long
+        def path(t): return A+sum((FWD_of(aim+d)*min(max(t-t0, 0), n)*.10 for t0, d, n in legs), v(0, 0, 0))
+        hit = lambda h: (h-7, h, path(h)+fw*7+v(0, 0, 1.25), path(h)+fw*1.0+v(0, 0, 1.25)); stop = w0+90
+        return Take(190, [(0, "jinwoo_idle", None, False), (w0, "jinwoo_w", "w", False), (w0+8, "jinwoo_w_hold", None, False)]+[(t0, f"jinwoo_w_walk@{d}", None, False) for t0, d, n in legs]+[(stop, "jinwoo_w_down", None, False), (stop+8, "jinwoo_idle", None, False)], path, lambda t: old+(aim-old)*smooth(w0-.5, w0+.9, t), None, {1: 1, 2: 0, 3: 3, 4: 4, 5: 4, 6: 4, 7: 3, 8: 4}, shakes=hits, bolts=[hit(h) for h in hits])
     if name == "step":       # the same punches at a foe who stands and at one who walks off: then the match moves him, and he steps into the blow
         aim = -100.; fw = FWD_of(aim); p = v(-2.6, .35, 0); run, idle = Clip("jinwoo_run"), Clip("jinwoo_idle"); long, hit = 40, 14
         kinds = [("r", 0.), ("r", 5.0), ("l", 5.0), ("r", 5.5), ("l", 5.5)]; moves, metres = [], {}          # right or left, and how fast the foe runs, metres a second

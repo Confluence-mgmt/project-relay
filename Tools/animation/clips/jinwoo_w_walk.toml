@@ -1,5 +1,5 @@
 # Walking with the block up. Slow, low, flat feet, the arms stay shut. The speed is a first guess (3 metres a second) until T-092 settles it.
-# Give the direction of the walk with @ as for Q, or blend by speed in the engine.
+# His chest stays on the aim, the legs walk to any side: @0 ahead, @90 to his left, @180 backwards, @-90 to his right, and the four between them.
 name = "jinwoo_w_walk"
 use = "jinwoo_stance"
 ticks = 22
@@ -8,6 +8,7 @@ legs = "run"
 speed = 3.0
 
 [style]
+behind = 0.04
 cycle = 22
 duty = 0.44
 width = 0.15

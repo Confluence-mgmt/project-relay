@@ -53,12 +53,12 @@ def run(clip):
         gap = np.linalg.norm(P["foot_r"] - P["foot_l"]); kn = np.linalg.norm(P["calf_r"] - P["calf_l"])
         if gap < .07 or kn < .07: bad.append(f"the legs go through each other at tick {t:g}")
     # pops: too fast between two samples, or a sudden change that starts and stops at once
-    pairs = list(zip(F, F[1:])); fly = 1.9 if clip.air is not None else 1.          # a leap throws head, hips and feet faster than any step does
+    pairs = list(zip(F, F[1:])); top_of = {**SPEED, **clip.src.get("limits", {})}          # a clip that is meant to be faster says so itself
     for i, (a, b) in enumerate(pairs):
-        for bone, top in (("hand_r", SPEED["hand"]), ("hand_l", SPEED["hand"]), ("foot_r", SPEED["foot"]), ("foot_l", SPEED["foot"]), ("Head", SPEED["Head"]), ("pelvis", SPEED["pelvis"])):
+        for bone, top in (("hand_r", top_of["hand"]), ("hand_l", top_of["hand"]), ("foot_r", top_of["foot"]), ("foot_l", top_of["foot"]), ("Head", top_of["Head"]), ("pelvis", top_of["pelvis"])):
             sp = np.linalg.norm(b["P"][bone] - a["P"][bone])*RATE*30
             if bone.startswith("hand"): worst["speed"] = max(worst["speed"], sp)
-            if sp > top*(fly if not bone.startswith("hand") else 1.): bad.append(f"{bone} jumps at {sp:.0f} m/s, tick {T[i]:g}")
+            if sp > top: bad.append(f"{bone} jumps at {sp:.0f} m/s, tick {T[i]:g}")
         for bone in ("pelvis", "spine_03", "Head", "upperarm_r", "upperarm_l", "thigh_r", "thigh_l", "calf_r", "calf_l"):
             d = angle(a["D"][bone].T @ b["D"][bone]); top = STEP["limb" if bone[-2:] in ("_r", "_l") else "spine"]
             if d > top: bad.append(f"{bone} turns {d:.0f} degrees in a quarter tick at {T[i]:g}")
@@ -86,10 +86,11 @@ def run(clip):
         if at < .75: bad.append(f"hit {h}: reaches only {at:.2f} m")
         other = F[int(h*RATE)]["info"]["knuckles_"+("l" if s == "r" else "r")][1]
         if at - other < .55: bad.append(f"hit {h}: the other fist is not pulled back")
-    # a kick: the heel is out in front on its tick and still there when the shot leaves
-    if "kick" in clip.src:
-        k = clip.src["kick"]; heel = [f["P"]["foot_r"][1] for f in F]
-        if heel[int(k*RATE)] < max(heel) - .06: bad.append(f"kick {k}: the heel is not out yet")
+    # a kick that strikes the ground: high over his head before, and down on its tick
+    if "strike" in clip.src:
+        k = clip.src["strike"]; heel = [f["P"]["foot_r"][2] for f in F]; low = RIG.head["foot_r"][2]
+        if heel[int(k*RATE)] > low + .12: bad.append(f"strike {k}: the heel is still {heel[int(k*RATE)] - low:.2f} m up")
+        if max(heel[int((k-4.5)*RATE):int(k*RATE)]) < 2.5: bad.append(f"strike {k}: the leg was never up")
     # the end: a move must hand over in its guard pose, or the next move starts with a twitch. Death and victory end in their own
     last = clip.src.get("ends", "guard")
     if not clip.loop and last in clip.src["poses"]:

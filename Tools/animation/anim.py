@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 DIRS = (0, 45, 90, 135, 180, -135, -90, -45)
-ALL = ["jinwoo_idle", "jinwoo_run", "jinwoo_basic_r", "jinwoo_basic_l", "jinwoo_basic_r_step", "jinwoo_basic_l_step", "jinwoo_w", "jinwoo_w_hold", "jinwoo_w_hit", "jinwoo_w_walk", "jinwoo_w_down", "jinwoo_e", "jinwoo_r", "jinwoo_stun", "jinwoo_death", "jinwoo_victory", "jinwoo_q"] + [f"jinwoo_q@{d}" for d in DIRS]
+ALL = ["jinwoo_idle", "jinwoo_run", "jinwoo_basic_r", "jinwoo_basic_l", "jinwoo_basic_r_step", "jinwoo_basic_l_step", "jinwoo_w", "jinwoo_w_hold", "jinwoo_w_hit", "jinwoo_w_down", "jinwoo_e", "jinwoo_r", "jinwoo_stun", "jinwoo_death", "jinwoo_victory", "jinwoo_q"] + [f"{n}@{d}" for n in ("jinwoo_q", "jinwoo_w_walk") for d in DIRS]
 def load(name):
     from relay_anim import clip as C
     base, _, d = name.partition("@"); return C.Clip(base, int(d) if d else None)

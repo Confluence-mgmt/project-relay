@@ -146,6 +146,11 @@ def mix(a, b, w):
     return out
 
 
+def fit(clip, t, **marks):
+    """Which tick of the clip to show on tick t of the match, when the rules put a mark somewhere else: fit(clip, t, strike=13, free=26). Straight between the marks."""
+    names = [m for m in ("rise", "strike", "free") if m in clip.src]; there = [0] + [clip.src[m] for m in names] + [clip.ticks + 1]; here = [0] + [marks.get(m, clip.src[m]) for m in names]; here.append(here[-1] + 1); return float(np.interp(t, here, there))
+
+
 def fingerprint(frames):
     """The same source must give the same clip. Rounded, so the last bit of a processor does not matter."""
     h = hashlib.sha256()

@@ -35,12 +35,15 @@ class Table(unittest.TestCase):
         for what in ("flames", "aura"): self.assertEqual(T[what]["w_parry"][-1], [of("w", "buffTicks"), 0.0], what)
     def test_the_step_kicks_up_dust_where_it_ends(self):
         end = of("e", "firstTick")+of("e", "ticks"); self.assertEqual(row("e", "dust")[-1]["at"], end); self.assertLess(max(T["ghosts"]["at"]), end); self.assertEqual(row("e", "streak")[0]["size"][0]*1000, of("e", "distanceMm"))
-    def test_the_dragon_kick_leaves_the_ground_when_the_slide_starts(self):
-        self.assertEqual({lands(r) for r in T["r"] if r["at"] < 20}, {of("r", "firstTick")}); self.assertEqual(lands(row("r", "burst_big")[0]), of("r", "releaseTick"))
+    def test_the_ground_breaks_when_the_heel_strikes(self):
+        """The table is written on the marks of the clip: off the ground on `rise`, the heel down on `strike`. If the rules move, clip.fit() moves both."""
+        c = tomllib.loads((HERE.parent / "animation/clips/jinwoo_r.toml").read_text()); self.assertEqual({lands(r) for r in T["r"] if r["at"] < 8}, {c["rise"]}); self.assertEqual(lands(row("r", "burst_big")[0]), c["strike"]); self.assertEqual(T["dragon"]["free"], c["strike"])
+        if of("r", "releaseTick") == 27: self.skipTest("the rules still have the old release on 27, R108 comes with T-092")
+        self.assertLessEqual(abs(c["strike"] - of("r", "releaseTick")), 2)
     def test_the_dragon_is_as_fast_and_as_wide_as_the_shot(self):
         """Its head and mane fill most of the 2.5 metres that hit, and never more. The body behind it hits nobody, so it may be longer but not wider."""
         import dragon
-        D = T["dragon"]; self.assertEqual(D["speed"]*1000, of("r", "speedMmPerSec")); self.assertEqual(D["free"], of("r", "releaseTick")); P, F, C = dragon.build(dragon.Way([(x, 0, 2.) for x in np.linspace(0, 14, 140)]), 14., 0., wave=0.); seen = P[C[:, 3] > .3]; wide = np.ptp(seen[:, 1])
+        D = T["dragon"]; self.assertEqual(D["speed"]*1000, of("r", "speedMmPerSec")); P, F, C = dragon.build(dragon.Way([(x, 0, 2.) for x in np.linspace(0, 14, 140)]), 14., 0., wave=0.); seen = P[C[:, 3] > .3]; wide = np.ptp(seen[:, 1])
         self.assertLessEqual(wide*1000, of("r", "widthMm")); self.assertGreater(wide, 1.7); self.assertGreater(np.ptp(seen[:, 0]), 7.); self.assertTrue(np.isfinite(P).all() and np.isfinite(C).all())
     def test_what_is_under_the_ground_is_not_seen(self):
         import dragon

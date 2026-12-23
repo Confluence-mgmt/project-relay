@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Text;
 using Relay.Client;
@@ -738,7 +739,7 @@ namespace Relay.Service.Tests
             static async Task RefusedAsync(Task<HttpResponseMessage> sent)
             {
                 using var answer = await sent;
-                Assert.Equal((HttpStatusCode.ServiceUnavailable, "ServiceIsEnding"), (answer.StatusCode, (await Friend.ReadAsync<Refusal>(answer)).Why));
+                Assert.Equal((HttpStatusCode.ServiceUnavailable, "ServiceIsEnding"), (answer.StatusCode, (await answer.Content.ReadFromJsonAsync<Refusal>(ServiceHost.Json))!.Why));
             }
         }
 

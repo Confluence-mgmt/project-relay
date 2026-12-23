@@ -91,6 +91,9 @@ namespace Relay.Game.Tests
             StringAssert.Contains($"'{LaunchOptions.NameArgument}', $Name", script);
             StringAssert.Contains("if (Test-ServerKnows '--bots') { $botOptions = @('--bots', $Bots) }", script);
             StringAssert.Contains("'--replay', $replay) + $botOptions)", script);
+            // Whoever just double-clicks plays against beginners, in both files.
+            string match = File.ReadAllText(Path.Combine(Root, "scripts", "play-match.ps1"));
+            foreach (string file in new[] { script, match }) StringAssert.Contains("[string]$Bots = 'beginner'", file);
             StringAssert.Contains($"'{LaunchOptions.MapArgument}', $map,", script);
         }
 

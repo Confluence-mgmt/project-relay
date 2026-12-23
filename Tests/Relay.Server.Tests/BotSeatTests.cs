@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Net;
 using Relay.Content;
+using Relay.DevNet;
 using Relay.Protocol;
 using Relay.Sim;
 using Xunit.Abstractions;
@@ -396,10 +398,34 @@ namespace Relay.Server.Tests
         [InlineData("--kit", "practice", "--heroes", "kite,braum,jinwoo")]
         public void Warm_before_the_first_tick(params string[] more)
         {
-            Assert.Equal(WarmStart.Ticks, WarmStart.Play(Settings(more)));
-            Assert.Equal(WarmStart.Ticks, WarmStart.Play(DevServer.Read(more.Where(o => o != "--bots" && o != "strong").ToArray(), out _, out _)));
+            foreach (var settings in new[] { Settings(more), DevServer.Read(more.Where(o => o != "--bots" && o != "strong").ToArray(), out _, out _) })
+            {
+                var tried = WarmStart.Play(settings);
+                Assert.Equal((WarmStart.Ticks, settings.Bots == null ? 0 : 5), (tried.World.Tick, tried.BotSeats.Count(b => b)));
+                Assert.Equal(settings.Heroes, tried.World.Heroes.Select(h => h.Def));
+                Assert.Equal(settings.Map, tried.Map);
+            }
             var world = new HostRig(Settings(more)).Host.World;
             Assert.Equal((0, new WorldState(1, Settings(more).Heroes).Heroes[0].Position), (world.Tick, world.Heroes[0].Position));
+        }
+
+        /// <summary>The server itself does it, with the heroes and bots of its match, and before the port is open: here that is taken, and it was ready all the same.</summary>
+        [Fact]
+        public void The_server_warms_up_before_it_listens()
+        {
+            using var other = new UdpDevListener(new IPEndPoint(IPAddress.Loopback, 0));
+            var before = Console.Out;
+            var said = new StringWriter();
+            Console.SetOut(TextWriter.Synchronized(said));
+            try
+            {
+                Assert.Equal(1, DevServer.Run(new[] { "--port", $"{other.LocalEndPoint.Port}", "--map", "full", "--bots", "strong", "--heroes", "kite,braum,jinwoo,braum,kite,jinwoo" }));
+            }
+            finally
+            {
+                Console.SetOut(before);
+            }
+            Assert.Contains($"ready after {WarmStart.Ticks} ticks of trying out with Kite Braum Jinwoo Braum Kite Jinwoo and 5 bots", said.ToString());
         }
     }
 }

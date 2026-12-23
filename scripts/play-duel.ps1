@@ -12,8 +12,8 @@ param(
     # A whole match in one window, with minions, gates and camps, instead of a duel. scripts\play-match.cmd uses it.
     [switch]$WholeMatch,
     # Who plays the other five heroes of a whole match. With 'none', or a server that has no bots yet, they stand still.
-    [ValidateSet('regular', 'beginner', 'strong', 'none')]
-    [string]$Bots = 'regular',
+    [ValidateSet('beginner', 'regular', 'strong', 'none')]
+    [string]$Bots = 'beginner',
     # Whom you play in a whole match. Each has a place where he is at home: Jinwoo above, Braum in the jungle, Kite below.
     [ValidateSet('jinwoo', 'braum', 'kite')]
     [string]$Hero = 'jinwoo',

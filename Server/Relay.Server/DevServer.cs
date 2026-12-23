@@ -42,8 +42,8 @@ namespace Relay.Server
 
             // Before the port is open, so nobody waits in a match that stutters.
             var watch = Stopwatch.StartNew();
-            int warm = WarmStart.Play(settings);
-            Say($"ready after {warm} ticks of trying out, {watch.ElapsedMilliseconds} ms");
+            var tried = WarmStart.Play(settings);
+            Say($"ready after {tried.World.Tick} ticks of trying out with {string.Join(' ', tried.World.Heroes.Select(h => HeroPicks.NameOf(h.Def)))} and {tried.BotSeats.Count(b => b)} bots, {watch.ElapsedMilliseconds} ms");
 
             UdpDevListener listener;
             try

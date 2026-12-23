@@ -124,17 +124,25 @@ namespace Relay.Protocol
     public static class PlayerName
     {
         public const int MaxLength = 16;
-        private const int MaxBytes = 3 * MaxLength;
+        private const int MaxBytes = 3 * MaxLength, MaxMarks = 2;
+
+        // Letters by their number, but nothing is drawn for them, or only a gap: a name of these would be empty to the eye.
+        private const string Invisible = "\u061C\u115F\u1160\u1680\u17B4\u17B5\u180B\u180C\u180D\u180E\u180F\u2800\u3164\uFFA0";
 
         /// <summary>The nearest name that is allowed. May be empty.</summary>
         public static string Clean(string? wanted)
         {
             var clean = new StringBuilder();
+            int marks = 0;
             foreach (char c in wanted ?? "")
             {
-                bool isSpace = c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\u00A0';
-                if (isSpace ? clean.Length == 0 || clean[clean.Length - 1] == ' ' : !IsAllowed(c)) continue;
+                bool isSpace = c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\u00A0', isMark = CombiningMarks.Has(c);
+                bool isAtStart = clean.Length == 0 || clean[clean.Length - 1] == ' ';
+                if (isSpace ? isAtStart : !IsAllowed(c)) continue;
+                // A mark needs a letter to stand on, and Thai puts two on one. More of them only climb over the line above.
+                if (isMark && (isAtStart || marks == MaxMarks)) continue;
                 if (clean.Length == MaxLength) break;
+                marks = isMark ? marks + 1 : 0;
                 clean.Append(isSpace ? ' ' : c);
             }
             return clean.ToString().TrimEnd(' ');
@@ -150,6 +158,6 @@ namespace Relay.Protocol
             c > ' ' && c != '<' && c != '>' && !(c >= '\u007F' && c <= '\u00A0') && c != '\u00AD'
             && !(c >= '\u0300' && c <= '\u036F') // marks that pile up on the letter before
             && !(c >= '\u2000' && c <= '\u200F') && !(c >= '\u2028' && c <= '\u202F') && !(c >= '\u205F' && c <= '\u206F') && c != '\u3000'
-            && !(c >= '\uD800' && c <= '\uF8FF') && c != '\uFEFF' && c < '\uFFF0';
+            && !(c >= '\uD800' && c <= '\uF8FF') && !(c >= '\uFE00' && c <= '\uFE0F') && c != '\uFEFF' && c < '\uFFF0' && Invisible.IndexOf(c) < 0;
     }
 }

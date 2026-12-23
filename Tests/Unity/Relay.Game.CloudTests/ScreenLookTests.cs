@@ -92,6 +92,14 @@ namespace Relay.Game.Tests
                 CollectionAssert.Contains(words, expected, string.Join(" | ", words));
             Assert.IsTrue(words.Any(w => w.StartsWith("OVERTIME: RED holds the ring")) && words.Any(w => w.StartsWith("STUNNED")) && words.Any(w => w.StartsWith("RECALL")));
             Assert.AreEqual(1, words.Count(w => w == "15:00"), "one clock");
+
+            // 1234 of the way from 1050 to 1600. With the highest rank there is no way left.
+            Assert.AreEqual(184f / 550f, screen.Match.Panel.RankPart, 0.001f);
+            Assert.IsTrue(Engine.Writing.Any(w => w.Text == null && w.Color.Equals(Look.Brass) && w.Place.height == 8f && Mathf.Abs(w.Place.width - 496f * 184f / 550f) < 0.5f));
+            server.Match = FakeServer.Units(3_500);
+            server.Show(27_002, FakeServer.Six());
+            Engine.Frame();
+            Assert.AreEqual((0, 1f), (screen.Match.Panel.NextRankGold, screen.Match.Panel.RankPart));
         }
 
         /// <summary>By light first: ready is bright, on cooldown there is a number and a cover, and what cannot be used now is dark with a line through its letter.</summary>

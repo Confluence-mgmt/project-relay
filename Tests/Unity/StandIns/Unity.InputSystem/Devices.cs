@@ -5,7 +5,7 @@ namespace UnityEngine.InputSystem
 {
     namespace Controls
     {
-        public class ButtonControl
+        public partial class ButtonControl
         {
             private int pressedIn = -1, firstAskedIn = -1;
             private bool isTap;
@@ -45,7 +45,7 @@ namespace UnityEngine.InputSystem
         }
     }
 
-    public sealed class Keyboard
+    public sealed partial class Keyboard
     {
         public static Keyboard current { get; } = new Keyboard();
         public KeyControl qKey { get; } = new KeyControl();
@@ -58,6 +58,7 @@ namespace UnityEngine.InputSystem
         public KeyControl tabKey { get; } = new KeyControl();
         public KeyControl enterKey { get; } = new KeyControl();
         public KeyControl numpadEnterKey { get; } = new KeyControl();
+        public KeyControl fKey { get; } = new KeyControl();
         public KeyControl digit1Key { get; } = new KeyControl();
         public KeyControl digit2Key { get; } = new KeyControl();
         public KeyControl pKey { get; } = new KeyControl();
@@ -81,7 +82,7 @@ namespace UnityEngine.InputSystem
         public bool IsHeard => onTextInput != null;
     }
 
-    public sealed class Mouse
+    public sealed partial class Mouse
     {
         public static Mouse current { get; } = new Mouse();
         public Vector2Control position { get; } = new Vector2Control();

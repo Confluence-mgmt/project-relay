@@ -31,7 +31,7 @@ namespace Relay.Load.Tests
         public void Too_much_is_seen()
         {
             var said = new List<string>();
-            var results = LoadRun.Play(new LoadPlan(Seconds: 6, BurnMs: 40), said.Add);
+            var results = LoadRun.Play(new LoadPlan(Seconds: 6, WasteMs: 40), said.Add);
             var result = Assert.Single(results);
             Assert.False(LoadRun.IsSmooth(results));
             Assert.True(result.Late > result.Ticks / 2 && result.Missed > 0 && result.WorstLateMs > 100, string.Join('\n', said));

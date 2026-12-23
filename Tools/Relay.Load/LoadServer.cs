@@ -43,7 +43,7 @@ namespace Relay.Load
         {
             ParentWatch.Start();
             int[] numbers = args.Select(a => int.Parse(a, CultureInfo.InvariantCulture)).ToArray();
-            var (seed, seconds, people, burnMs) = (numbers[0], numbers[1], numbers[2], numbers[3]);
+            var (seed, seconds, people, wasteMs) = (numbers[0], numbers[1], numbers[2], numbers[3]);
             var settings = new MatchSettings
             {
                 Seed = (ulong)seed, StartPlayers = people, Map = MatchMaps.FullCrossroads, Bots = people < WorldState.SeatCount ? BotSkill.Regular : null, Heroes = HeroPicks.Of(HeroPicks.Usual),
@@ -78,7 +78,7 @@ namespace Relay.Load
                 int done = host.Advance((long)before);
                 if (done > 0)
                 {
-                    for (double end = clock.Elapsed.TotalMilliseconds + burnMs * done; clock.Elapsed.TotalMilliseconds < end;) { }
+                    if (wasteMs > 0) Thread.Sleep(wasteMs * done);
                     ticks.Did(before, done, done == MatchHost.MaxTicksPerAdvance);
                     double work = clock.Elapsed.TotalMilliseconds - before;
                     if (!isCounting && isPlaying && host.World.Tick >= FirstTicks)

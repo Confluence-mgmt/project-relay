@@ -31,7 +31,7 @@ namespace Relay.Load
                 for (int i = 0; i < plan.Matches; i++)
                 {
                     if (i > 0) Thread.Sleep((int)(1000 * plan.ApartSeconds));
-                    var server = new Child(plan.Core, LoadServer.Word, i + 1, plan.Seconds, plan.People, plan.BurnMs);
+                    var server = new Child(plan.Core, LoadServer.Word, i + 1, plan.Seconds, plan.People, plan.WasteMs);
                     children.Add(server);
                     servers.Add(server);
                     string port = (server.Next(LoadServer.Ready) ?? throw new InvalidOperationException("A match server did not start."))[LoadServer.Ready.Length..];

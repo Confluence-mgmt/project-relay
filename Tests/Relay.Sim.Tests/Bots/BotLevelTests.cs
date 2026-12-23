@@ -54,7 +54,7 @@ namespace Relay.Sim.Tests.Bots
         [Fact]
         public void No_level_ever_stands_around()
         {
-            foreach (var skill in new[] { BotSkill.Beginner, BotSkill.Regular, BotSkill.Strong })
+            foreach (var skill in new[] { BotSkill.Beginner, BotSkill.Casual, BotSkill.Regular, BotSkill.Strong })
             {
                 var played = Many(skill, skill);
                 _output.WriteLine($"{skill}: longest stand {played.Max(p => p.LongestStand)} ticks ({played.OrderBy(p => p.LongestStand).Last().StoodAt}), against a wall {played.Max(p => p.LongestStuck)} ({played.OrderBy(p => p.LongestStuck).Last().StuckAt})");
@@ -79,22 +79,33 @@ namespace Relay.Sim.Tests.Bots
         }
 
         [Fact]
+        public void Every_step_holds() // T-120: casual is between beginner and regular
+        {
+            // Close to the beginner on purpose, so few matches cannot show it: 40 at least.
+            int count = Math.Max(Count, 40), overBeginner = WonBy(BotSkill.Casual, BotSkill.Beginner, count), byRegular = WonBy(BotSkill.Regular, BotSkill.Casual, count);
+            _output.WriteLine($"casual beats beginner {overBeginner} of {count}, regular beats casual {byRegular}");
+            Assert.True(overBeginner * 2 > count, $"{overBeginner} of {count}");
+            Assert.True(byRegular * 100 >= count * 75, $"{byRegular} of {count}");
+        }
+
+        [Fact]
         public void Every_step_is_smaller_mistakes()
         {
-            var levels = new[] { BotSkill.Beginner, BotSkill.Regular, BotSkill.Strong, BotSkill.Exact };
+            var levels = new[] { BotSkill.Beginner, BotSkill.Casual, BotSkill.Regular, BotSkill.Strong, BotSkill.Exact };
             foreach (var mistake in new Func<BotSkill, int>[] { s => s.ThinkTicks, s => s.ReactionTicks, s => s.CommandGapTicks, s => s.LastHitErrorHp, s => s.AimErrorDegrees, s => -s.GuardPercent,
                 s => -s.PressPercent, s => s.SlipPercent, s => s.FidgetPercent, s => s.NoticeTicks, s => s.HesitateTicks, s => -s.HomePercent, s => s.RestTicks, s => -s.PlanPercent, s => -s.LatePlanPercent, s => -s.SensePercent,
                 s => -s.SmithPercent, s => s.SmithFromTicks })
                 for (int i = 1; i < levels.Length; i++) Assert.True(mistake(levels[i]) <= mistake(levels[i - 1]));
             Assert.All(levels, l => Assert.Equal(0, l.ThinkTicks % BotCrew.PeriodTicks));
             Assert.Same(BotSkill.Exact, BotSkill.Find("exact"));
+            Assert.Same(BotSkill.Casual, BotSkill.Find("casual"));
             Assert.Null(BotSkill.Find("unfair"));
         }
 
-        private static int WonBy(BotSkill better, BotSkill worse)
+        private static int WonBy(BotSkill better, BotSkill worse, int? count = null)
         {
             int won = 0;
-            Parallel.For(0, Count, i =>
+            Parallel.For(0, count ?? Count, i =>
             {
                 bool isBlue = i % 2 == 0;
                 var played = Play((ulong)(From + i), isBlue ? better : worse, isBlue ? worse : better, Array.Empty<int>());

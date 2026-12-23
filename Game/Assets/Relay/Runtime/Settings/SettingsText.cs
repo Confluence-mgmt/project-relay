@@ -104,16 +104,20 @@ namespace Relay.Game
                     continue;
                 }
                 string[] names = value.Split(',');
-                bool isKnown = names.Length <= KeySet.Places;
+                bool isKnown = names.Length <= KeySet.Places, hasLost = false;
                 for (int place = 0; place < names.Length && place < KeySet.Places; place++)
                 {
                     string name = names[place].Trim();
                     if (string.Equals(name, NoKey, StringComparison.OrdinalIgnoreCase)) continue;
                     if (!KeyNames.TryRead(name, out GameKey key)) isKnown = false;
                     else if (keys.Set(action.Action, place, key, out GameAction other) == KeyResult.Clash)
+                    {
+                        hasLost = true;
                         settings.Notes.Add($"{KeyNames.Of(key)} was on two actions. It is on {ActionInfo.Of(other).Name} now, not on {action.Name}");
+                    }
                 }
-                if (!isKnown) unread.Add((action.Action, value));
+                // A line that lost a key does not go back, or it would claim that key again tomorrow.
+                if (!isKnown && !hasLost) unread.Add((action.Action, value));
             }
             foreach (ActionInfo action in missing)
                 for (int place = 0; place < KeySet.Places; place++)

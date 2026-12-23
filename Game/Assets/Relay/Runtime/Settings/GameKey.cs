@@ -21,6 +21,7 @@ namespace Relay.Game
 
         // Can be pressed, but never be given to an action.
         Escape, LeftMeta, RightMeta, ContextMenu, PrintScreen, ScrollLock, Pause, NumLock,
+        F13, F14, F15, F16, F17, F18, F19, F20, F21, F22, F23, F24, OEM1, OEM2, OEM3, OEM4, OEM5, NumpadEquals, MediaPlayPause, MediaRewind, MediaForward,
     }
 
     /// <summary>What stands on a key, for the player.</summary>
@@ -38,13 +39,13 @@ namespace Relay.Game
         /// <summary>Why no action can have this key. Null if one can.</summary>
         public static string WhyNot(GameKey key)
         {
+            if (key >= GameKey.ScrollLock) return "That key cannot be used";
             switch (key)
             {
                 case GameKey.MouseLeft: return "The left button is for choosing, in every window";
                 case GameKey.Enter: case GameKey.NumpadEnter: return "Enter always confirms";
                 case GameKey.Escape: return "Escape always closes and cancels";
                 case GameKey.LeftMeta: case GameKey.RightMeta: case GameKey.ContextMenu: case GameKey.PrintScreen: return "Windows keeps that key for itself";
-                case GameKey.ScrollLock: case GameKey.Pause: case GameKey.NumLock: return "That key cannot be used";
                 default: return null;
             }
         }

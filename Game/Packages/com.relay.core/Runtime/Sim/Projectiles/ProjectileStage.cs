@@ -83,7 +83,7 @@ namespace Relay.Sim
                     int damage = shot.HitIds.Length == 0 ? shot.Shot.Damage : shot.Shot.LaterDamage;
                     tick.Hits.Add(new PendingHit(shot.CastId, shot.OwnerId, target.Id, damage, shot.AttackerBp,
                         (-shot.Direction).Offset(1000), time, shot.Shot.ExecuteBelowBp,
-                        attackerRank: shot.AttackerRank, canBeBlocked: shot.CanBeBlocked, campBp: shot.Shot.CampBp));
+                        attackerRank: shot.AttackerRank, canBeBlocked: shot.CanBeBlocked, campBp: shot.Shot.CampBp, wave: shot.Wave));
                     shot.RememberHit(target.Id);
                     if (shot.Shot.Pierces) continue;
                     isOver = true;
@@ -99,7 +99,9 @@ namespace Relay.Sim
         {
             UnitInfo? found = null;
             first = default;
-            // In order of entity id, heroes first, and only an earlier touch replaces the one found, so the lowest id wins a tie.
+            long nearest = 0;
+            // In order of entity id, heroes first. Those next to the shot when the tick begins are all touched at once: the nearest one comes first, whoever he
+            // belongs to, because the Smith's strike is for both teams. Only then the lowest id.
             int count = shot.Shot.HitsMinionsAndCamps ? world.UnitCount : world.Heroes.Length;
             for (int i = 0; i < count; i++)
             {
@@ -112,9 +114,12 @@ namespace Relay.Sim
                 Vec2 start = tick.SweptFrom(unit);
                 Vec2 move = unit.Place - start;
                 if (!Sweep.TryHit(from, to - move, start, shot.Shot.WidthMm / 2 + unit.RadiusMm, out ImpactTime time)) continue;
-                if (time > wall || (found.HasValue && time >= first)) continue; // without a wall the first part is false
+                if (time > wall) continue; // false without a wall
+                long distance = (start - from).LengthSquared;
+                if (found.HasValue && (time > first || (time == first && distance >= nearest))) continue;
                 found = unit;
                 first = time;
+                nearest = distance;
             }
             return found;
         }

@@ -25,10 +25,16 @@ namespace Relay.Sim
         /// <summary>For a hero exactly on top of him. North favours neither side, because the map mirrors west and east.</summary>
         private static readonly Direction NoAim = Direction.From(new Vec2(0, 1));
 
+        /// <summary>
+        /// What a claim is worth, by visit (ruling R84). Nothing else knows these numbers, so change them here, together with the
+        /// version of the rules.
+        /// </summary>
+        public static readonly IReadOnlyList<int> RamsByVisit = Array.AsReadOnly(new[] { 1, 2, 3, 4 });
+
         private readonly SmithClaim[]? _claims;
 
         private SmithState(bool isHere, int brokenSeals, Direction? aim, bool waveIsOpen, SmithReturn? pending,
-            SmithClaim[]? claims, SmithRam? ram)
+            SmithClaim[]? claims, SmithRam? blueRam, SmithRam? redRam)
         {
             IsHere = isHere;
             BrokenSeals = brokenSeals;
@@ -36,7 +42,8 @@ namespace Relay.Sim
             WaveIsOpen = waveIsOpen;
             Return = pending;
             _claims = claims;
-            Ram = ram;
+            BlueRam = blueRam;
+            RedRam = redRam;
         }
 
         /// <summary>From his spawn until he is claimed or his time is up.</summary>
@@ -53,18 +60,21 @@ namespace Relay.Sim
         /// <summary>The return that is about to leave, null when there is none.</summary>
         public SmithReturn? Return { get; }
 
-        /// <summary>The earliest start first, on one tick the lowest id first. That is also the order in which they win.</summary>
+        /// <summary>The earliest start first, on one tick the lowest id first. Who starts first is done first. The order of the ids decides nothing between teams.</summary>
         public IReadOnlyList<SmithClaim> Claims => _claims ?? Array.Empty<SmithClaim>();
 
-        /// <summary>The latest reward. It stays here after its wave.</summary>
-        public SmithRam? Ram { get; }
+        /// <summary>The latest reward of the blue team. It stays here after its wave.</summary>
+        public SmithRam? BlueRam { get; }
+
+        /// <summary>The same for the red team.</summary>
+        public SmithRam? RedRam { get; }
 
         /// <summary>Both seals are gone and he can be claimed.</summary>
         public bool IsKneeling => IsHere && BrokenSeals == Seals;
 
-        /// <summary>How many rams the reward adds to the wave that spawns on this tick: 1 or 0.</summary>
+        /// <summary>How many rams the reward adds to the wave that spawns on this tick.</summary>
         public int ExtraRams(int tick, Team team, SmithLane lane) =>
-            Ram is SmithRam ram && ram.WaveTick == tick && ram.Team == team && ram.Lane == lane ? 1 : 0;
+            (team == Team.Blue ? BlueRam : RedRam) is SmithRam ram && ram.WaveTick == tick && ram.Lane == lane ? ram.Count : 0;
 
         /// <summary>His clock: the warning, coming, going, the return, and the windup up to the wave.</summary>
         /// <param name="heroes">With their places after this tick's movement.</param>
@@ -77,13 +87,13 @@ namespace Relay.Sim
             if (SmithClock.IsSpawn(tick))
             {
                 events.Add(new SmithEvent(SmithEventKind.Spawned));
-                return new SmithTurn(new SmithState(true, 0, null, false, null, null, Ram), events);
+                return new SmithTurn(new SmithState(true, 0, null, false, null, null, BlueRam, RedRam), events);
             }
             if (!IsHere || !(SmithClock.Age(tick) is int age)) return new SmithTurn(this, events);
             if (age >= SmithClock.StayTicks)
             {
                 events.Add(new SmithEvent(SmithEventKind.Expired));
-                return new SmithTurn(Gone(Ram), events);
+                return new SmithTurn(Gone(BlueRam, RedRam), events);
             }
 
             var pending = Return;
@@ -123,7 +133,7 @@ namespace Relay.Sim
                     }
                 }
             }
-            return new SmithTurn(new SmithState(IsHere, BrokenSeals, aim, waveIsOpen, pending, _claims, Ram), events);
+            return new SmithTurn(new SmithState(IsHere, BrokenSeals, aim, waveIsOpen, pending, _claims, BlueRam, RedRam), events);
         }
 
         /// <summary>
@@ -146,12 +156,14 @@ namespace Relay.Sim
             if (broken == Seals) events.Add(new SmithEvent(SmithEventKind.Kneeled));
             var pending = new SmithReturn(heroId, place, aim, tick + SmithClock.ReturnTicks);
             return new SmithTurn(
-                new SmithState(IsHere, broken, broken == Seals ? null : Aim, false, pending, _claims, Ram), events);
+                new SmithState(IsHere, broken, broken == Seals ? null : Aim, false, pending, _claims, BlueRam, RedRam), events);
         }
 
         /// <summary>
         /// Claims end, break, start and take pings, in this order. So a claim that is done on this tick
         /// cannot be broken on it any more.
+        /// <para>Who starts first wins. When both teams are done on the same tick, both get the reward, so that neither the seat nor the side of the map
+        /// decides. Of one team the lowest id counts, which makes no difference to anyone else.</para>
         /// </summary>
         /// <param name="heroes">As they are after this tick's hits.</param>
         /// <param name="blue">Only read on the tick on which a claim is done.</param>
@@ -163,21 +175,19 @@ namespace Relay.Sim
             var events = new List<SmithEvent>();
             if (!IsKneeling) return new SmithTurn(this, events);
 
-            SmithRam? won = null;
+            SmithRam? blueWon = null, redWon = null;
             foreach (var claim in Claims)
             {
-                if (tick < claim.StartTick + SmithClock.ClaimTicks) continue;
+                if (!claim.IsDone(tick)) continue;
                 var team = Find(heroes, claim.HeroId).Team;
-                if (won.HasValue)
-                {
-                    events.Add(new SmithEvent(SmithEventKind.ClaimTied, claim.HeroId, team));
-                    continue;
-                }
+                if ((team == Team.Blue ? blueWon : redWon).HasValue) continue;
                 var lane = claim.Ping ?? (team == Team.Blue ? blue : red).Shortest;
-                won = new SmithRam(team, lane, NextWave(tick));
+                var won = new SmithRam(lane, NextWave(tick), RamsByVisit[SmithClock.VisitAt(tick)]);
+                if (team == Team.Blue) blueWon = won;
+                else redWon = won;
                 events.Add(new SmithEvent(SmithEventKind.Claimed, claim.HeroId, team, lane: lane));
             }
-            if (won.HasValue) return new SmithTurn(Gone(won), events);
+            if (events.Count > 0) return new SmithTurn(Gone(blueWon ?? BlueRam, redWon ?? RedRam), events);
 
             var claims = new List<SmithClaim>();
             foreach (var claim in Claims)
@@ -195,7 +205,7 @@ namespace Relay.Sim
                 events.Add(new SmithEvent(SmithEventKind.ClaimStarted, hero.Id, hero.Team));
             }
             return new SmithTurn(
-                new SmithState(IsHere, BrokenSeals, Aim, WaveIsOpen, Return, claims.ToArray(), Ram), events);
+                new SmithState(IsHere, BrokenSeals, Aim, WaveIsOpen, Return, claims.ToArray(), BlueRam, RedRam), events);
         }
 
         /// <summary>Field order is fixed. An optional field is a bool, then the value if there is one.</summary>
@@ -214,22 +224,28 @@ namespace Relay.Sim
             Return?.WriteTo(hasher);
             hasher.AddLength(Claims.Count);
             foreach (var claim in Claims) claim.WriteTo(hasher);
-            hasher.Add(Ram.HasValue);
-            Ram?.WriteTo(hasher);
+            hasher.Add(BlueRam.HasValue);
+            BlueRam?.WriteTo(hasher);
+            hasher.Add(RedRam.HasValue);
+            RedRam?.WriteTo(hasher);
         }
 
-        private static SmithState Gone(SmithRam? ram) => new SmithState(false, 0, null, false, null, null, ram);
+        private static SmithState Gone(SmithRam? blueRam, SmithRam? redRam) => new SmithState(false, 0, null, false, null, null, blueRam, redRam);
 
-        /// <summary>Null when nobody alive is in the pit. Equally far: the lowest id.</summary>
+        /// <summary>Null when nobody alive is in the pit. Equally far: the middle between them, because the lowest id would always be blue.</summary>
         /// <param name="onTop">The answer for a hero in the very same place.</param>
         private static Direction? AimAtNearest(IReadOnlyList<SmithHero> heroes, Direction onTop)
         {
             Vec2? nearest = null;
+            long shortest = 0;
             for (int i = 0; i < heroes.Count; i++)
             {
                 if (!heroes[i].IsAlive || !Ranges.InRange(Place, heroes[i].Place, PitRadiusMm)) continue;
                 var offset = heroes[i].Place - Place;
-                if (nearest == null || offset.LengthSquared < nearest.Value.LengthSquared) nearest = offset;
+                long length = offset.LengthSquared;
+                if (nearest != null && length > shortest) continue;
+                nearest = nearest != null && length == shortest ? nearest.Value + offset : offset;
+                shortest = length;
             }
             if (nearest == null) return null;
             return Direction.TryFrom(nearest.Value, out var direction) ? direction : onTop;

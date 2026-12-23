@@ -20,6 +20,7 @@ namespace Relay.Sim
         private readonly IRecallStage _recall;
         private readonly ILaneStage _lanes;
         private readonly ICampStage _camps;
+        private readonly ISmithStage _smith;
         private readonly IEconomyStage _economy;
         private readonly IEndingStage _ending;
         private readonly MatchField? _field;
@@ -61,6 +62,7 @@ namespace Relay.Sim
             _recall = stages.Recall ?? throw new ArgumentNullException(nameof(stages));
             _lanes = stages.Lanes ?? throw new ArgumentNullException(nameof(stages));
             _camps = stages.Camps ?? throw new ArgumentNullException(nameof(stages));
+            _smith = stages.Smith ?? throw new ArgumentNullException(nameof(stages));
             _economy = stages.Economy ?? throw new ArgumentNullException(nameof(stages));
             _ending = stages.Ending ?? throw new ArgumentNullException(nameof(stages));
             _field = field ?? map?.Field;
@@ -105,7 +107,11 @@ namespace Relay.Sim
             // 2. Orders and movement
             _movement.ApplyOrders(World, tick);
             _casting.StartCasts(World, tick);
-            if (_field != null) _recall.Start(World, tick);
+            if (_field != null)
+            {
+                _recall.Start(World, tick);
+                _smith.Halt(World, tick);
+            }
             _combat.UpdateAttacks(World, tick);
             Reveal(tick);
             _casting.MoveDashes(World, tick);
@@ -114,6 +120,7 @@ namespace Relay.Sim
             {
                 _lanes.Act(World, tick);
                 _camps.Act(World, tick);
+                _smith.Strike(World, tick);
             }
             _combat.ReleaseAttacks(World, tick);
             _casting.ReleaseCasts(World, tick);
@@ -130,6 +137,7 @@ namespace Relay.Sim
                 _recall.AfterHits(World, tick);
                 _lanes.AfterHits(World, tick);
                 _camps.AfterHits(World, tick);
+                _smith.Claim(World, tick);
                 _economy.Settle(World, tick);
                 _ending.Judge(World, tick);
             }

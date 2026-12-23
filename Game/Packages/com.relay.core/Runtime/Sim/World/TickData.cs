@@ -85,6 +85,24 @@ namespace Relay.Sim
         /// <summary>Written by stage 1: the accepted commands, in the order to obey them.</summary>
         public List<StampedCommand> Commands { get; } = new List<StampedCommand>();
 
+        /// <summary>
+        /// Written by stage 1: the accepted <see cref="Verb.Claim"/>, <see cref="Verb.LetGo"/> and <see cref="Verb.PingLane"/>, in the same order. They are
+        /// not among <see cref="Commands"/>, where every order replaces the one before. Only the Smith's stage reads them.
+        /// </summary>
+        public List<StampedCommand> SmithOrders { get; } = new List<StampedCommand>();
+
+        /// <summary>Written by <see cref="ISmithStage.Halt"/>: who stands still for him from this tick on, for the end of the tick.</summary>
+        internal List<int> Claiming { get; } = new List<int>();
+
+        /// <summary>
+        /// What the Smith did and what was done to him, in that order. All of it is public (SPEC sections 10 and 38): he stands in the middle, and both teams
+        /// see the line, the seals and who claims.
+        /// </summary>
+        public List<SmithEvent> SmithEvents { get; } = new List<SmithEvent>();
+
+        /// <summary>Written by ResolveHits: whom a hit pushed on this tick. The one push that never hurts anybody with 1 HP is that of a return.</summary>
+        internal List<int> Pushed { get; } = new List<int>();
+
         /// <summary>Written by stage 1: the refused commands. Silent repeats are not in it.</summary>
         public List<CommandRejection> Rejections { get; } = new List<CommandRejection>();
 
@@ -127,7 +145,7 @@ namespace Relay.Sim
     {
         public PendingHit(int castId, int sourceId, int targetId, int baseDamage, int attackerBp = DamageFormula.FullBp,
             Vec2 toSource = default, ImpactTime time = default, int executeBelowBp = 0, HitStatus? status = null, HitPush? push = null,
-            int attackerRank = 0, bool canBeBlocked = true, int campBp = DamageFormula.FullBp)
+            int attackerRank = 0, bool canBeBlocked = true, int campBp = DamageFormula.FullBp, WaveKind wave = WaveKind.None)
         {
             CastId = castId;
             SourceId = sourceId;
@@ -142,6 +160,7 @@ namespace Relay.Sim
             AttackerRank = attackerRank;
             CanBeBlocked = canBeBlocked;
             CampBp = campBp;
+            Wave = wave;
         }
 
         public int CastId { get; }
@@ -165,6 +184,9 @@ namespace Relay.Sim
 
         /// <summary>The share of the damage that a camp takes (ruling R59). It means nothing for anyone else.</summary>
         public int CampBp { get; }
+
+        /// <summary>A hit of the Smith's waves does more than its damage. <see cref="CombatStage"/> knows what.</summary>
+        public WaveKind Wave { get; }
 
         /// <summary>
         /// From the target back to where the hit comes from. For contact, source position minus target position.

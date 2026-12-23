@@ -23,9 +23,10 @@ namespace Relay.Sim
         /// <summary>Walked, or is out of reach for whatever reason.</summary>
         Moved = 3,
 
-        /// <summary>Let go of F.</summary>
+        /// <summary>Let go of F (<see cref="Verb.LetGo"/>).</summary>
         LetGo = 4,
 
+        /// <summary>Began an ability, or the way home.</summary>
         Cast = 5,
 
         /// <summary>The rules see this one themselves.</summary>

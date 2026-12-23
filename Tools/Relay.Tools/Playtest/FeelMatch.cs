@@ -69,6 +69,10 @@ namespace Relay.Tools.Playtest
                 watcher.Before(world, orders);
                 var tick = recorder == null ? simulation.Step(orders) : recorder.Step(orders);
                 watcher.After(world, tick);
+                if (Environment.GetEnvironmentVariable("EV") is string ev) { int from = int.Parse(ev), t = world.Tick - 1; if (t >= from && t < from + 330) {
+                    foreach (var c in tick.Commands) if (c.Command.Seat is 0 or 3) Console.WriteLine($"{t}   cmd {c.Command.Seat} {c.Command.Verb} {c.Command.TargetId} {c.Command.AimXMm},{c.Command.AimYMm}");
+                    foreach (var c in tick.CastRefusals) Console.WriteLine($"{t}   refused {c.Seat} {c.Reason}");
+                    foreach (var e in tick.Events) if (e.SourceId is 1 or 4 && e.Kind != SimEventKind.AttackCancelled || e.TargetId is 1 or 4) Console.WriteLine($"{t} {e.Kind} {e.SourceId}->{e.TargetId} {e.Amount}  hp {world.Heroes[0].Hp} {world.Heroes[3].Hp} d {Math.Sqrt((world.Heroes[0].Position - world.Heroes[3].Position).LengthSquared) / 1000:0.0}"); } }
             }
             foreach (var person in persons)
             {

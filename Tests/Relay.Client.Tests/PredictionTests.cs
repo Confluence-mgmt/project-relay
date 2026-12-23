@@ -70,7 +70,7 @@ namespace Relay.Client.Tests
         [InlineData(80, true)]
         public void Steps_after_the_target_in_the_windup(int roundTripMs, bool hides)
         {
-            var server = Facing(1_100, roundTripMs);
+            var server = Facing(1_000, roundTripMs);
             server.World.Heroes[3].Order = OrderKind.Move;
             server.World.Heroes[3].MoveGoal = new Vec2(20_000, 0);
             server.Run(100); // the snapshots have to show first that he walks
@@ -457,14 +457,14 @@ namespace Relay.Client.Tests
 
         /// <summary>A press in the windup of a basic comes at once here too, and the server agrees.</summary>
         [Theory]
-        [InlineData(AbilitySlot.Q, 0)]
-        [InlineData(AbilitySlot.E, 643)] // one step of the dash: the server starts any of them a tick earlier than the client
-        [InlineData(AbilitySlot.R, 223)] // the same with the slide
-        public void A_press_in_the_windup_is_right_from_the_start(AbilitySlot slot, int oneStepMm)
+        [InlineData(AbilitySlot.Q)]
+        [InlineData(AbilitySlot.E)]
+        [InlineData(AbilitySlot.R)]
+        public void A_press_in_the_windup_is_right_from_the_start(AbilitySlot slot)
         {
             foreach (int roundTripMs in new[] { 30, 80, 140 })
             {
-                var server = Facing(1_900, roundTripMs);
+                var server = Known(Facing(1_900, roundTripMs));
                 server.Client.Attack(4);
                 Assert.True(server.RunUntil(() => server.Own.Windup.HasValue, 200));
                 server.Run(100);
@@ -478,14 +478,103 @@ namespace Relay.Client.Tests
                 Assert.Contains(server.Events, e => e.Kind == SimEventKind.CastStarted && e.Amount == (int)slot);
                 Assert.False(server.Client.State.TryTakeRefusal(out _));
 
-                // The windup adds no error to what the same press does out of standing.
-                var standing = Facing(1_900, roundTripMs);
-                standing.Run(100);
-                standing.Client.Cast(slot, new Vec2(0, 1));
-                standing.Run(1_000);
-                Assert.Equal(standing.Corrections.Count, server.Corrections.Count);
-                Assert.InRange(Largest(server), 0, oneStepMm);
+                Assert.Empty(server.Corrections);
             }
+        }
+
+        // The server has answered a few orders, as in any match after its first seconds.
+        private static SmallServer Known(SmallServer server)
+        {
+            foreach (int pause in new[] { 210, 230, 250 })
+            {
+                server.Client.Stop();
+                server.Run(pause);
+            }
+            Assert.Empty(server.Corrections);
+            return server;
+        }
+
+        /// <summary>
+        /// E and R begin on the tick on which the server begins them (T-116), on every line from 20 to 140 ms and at every moment of a tick, with 200 and with 60
+        /// pictures a second. One tick beside it is a whole step of the dash.
+        /// </summary>
+        [Theory]
+        [InlineData(AbilitySlot.E, 5)]
+        [InlineData(AbilitySlot.R, 5)]
+        [InlineData(AbilitySlot.E, 15)]
+        [InlineData(AbilitySlot.R, 15)]
+        public void A_dash_starts_on_time(AbilitySlot slot, int frameMs)
+        {
+            foreach (string how in new[] { "standing", "walking", "windup" })
+            {
+                int presses = 0, onTime = 0;
+                for (int roundTripMs = 20; roundTripMs <= 140; roundTripMs += 10)
+                    for (int later = 0; later < 35; later += 5)
+                    {
+                        var server = Known(Beside(roundTripMs, frameMs, later));
+                        if (how == "walking") server.Client.Move(new Vec2(0, -30_000));
+                        if (how == "windup") server.Client.Attack(4);
+                        if (how != "standing") Assert.True(server.RunUntil(() => how == "windup" ? server.Own.Windup.HasValue : server.Own.Position.Y < -300, 400));
+                        presses++;
+                        if (!IsOnTime(server, slot)) continue;
+                        onTime++;
+                        if (how == "standing") Assert.Empty(server.Corrections);
+                    }
+                Assert.True(onTime >= 0.9 * presses, $"{how}: {onTime} of {presses}");
+            }
+        }
+
+        /// <summary>The very first order of a match. All that the client knows of the line is how long its join took, and that waited there for a tick.</summary>
+        [Fact]
+        public void The_first_order_is_mostly_on_time()
+        {
+            int presses = 0, onTime = 0;
+            for (int roundTripMs = 20; roundTripMs <= 140; roundTripMs += 5)
+                for (int later = 0; later < 35; later += 5)
+                {
+                    presses++;
+                    if (IsOnTime(Beside(roundTripMs, 5, later), AbilitySlot.E)) onTime++;
+                }
+            Assert.True(onTime >= 0.8 * presses, $"{onTime} of {presses}");
+        }
+
+        /// <summary>It goes out when its tick begins here, like every later one, and not a moment earlier.</summary>
+        [Fact]
+        public void The_first_order_goes_out_with_its_tick()
+        {
+            for (int later = 0; later < 35; later += 5)
+            {
+                var server = Beside(80, 5, later);
+                server.Client.Cast(AbilitySlot.E, new Vec2(0, 1));
+                for (int i = 0; server.Own.Cast == null; i++)
+                {
+                    Assert.Equal(0, server.OrdersSent);
+                    Assert.True(i < 8);
+                    server.Run(5);
+                }
+                Assert.Equal(1, server.OrdersSent);
+            }
+        }
+
+        private static SmallServer Beside(int roundTripMs, int frameMs, int laterMs)
+        {
+            var server = new SmallServer(roundTripMs, frameMs: frameMs, setUp: w =>
+            {
+                w.Heroes[0].Position = Start;
+                w.Heroes[3].Position = new Vec2(1_900, 0);
+            });
+            server.Run(1_000 + laterMs);
+            return server;
+        }
+
+        /// <summary>Presses it, and says whether both began it on the same tick.</summary>
+        private static bool IsOnTime(SmallServer server, AbilitySlot slot)
+        {
+            server.Client.Cast(slot, new Vec2(0, 1));
+            int? here = null;
+            server.Run(600, () => here ??= server.Small.Heroes[0].Cast?.StartTick);
+            int there = server.Events.Single(e => e.Kind == SimEventKind.CastStarted).Tick;
+            return here == there;
         }
 
         /// <summary>

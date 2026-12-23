@@ -109,7 +109,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-097 | Bots a person can beat | serial | cloud | T-092 | in flight |
 | T-098 | Our own playtest | parallel | cloud | none | review |
 | T-099 | The end of a match | serial | cloud | T-088, T-091 | review |
-| T-102 | Stats and levels, as plain rules | parallel | cloud | none | review |
+| T-102 | Stats and levels, as plain rules | parallel | cloud | none | merged |
 | T-103 | Every press counts | serial | cloud | T-092 | in flight |
 | T-104 | Attack-move, and heroes that hit back | serial | cloud | T-070, T-103, T-111 | todo |
 | T-105 | Kite's Turn without split-second timing | serial | cloud | T-086, T-110 | todo |

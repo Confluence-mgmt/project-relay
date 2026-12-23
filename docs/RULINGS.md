@@ -124,3 +124,4 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R117 | 10 | What a block absorbed is counted before armor and magic resist. Buying defence never makes a good block pay less | T-102, 23 December |
 | R118 | 08, 06 | Experience comes for every enemy minion that dies within reach, seen or not, as in League. That it tells the player of the death is accepted. Gold keeps its rule (R94) | T-102, 23 December |
 | R119 | 08 | Whoever lands the last hit gets his share of the experience, however far away he stands | Review of T-102, 23 December |
+| R120 | 04, 12 | Recall ends a block and starts at once, like any other order | Review of T-092, 23 December |

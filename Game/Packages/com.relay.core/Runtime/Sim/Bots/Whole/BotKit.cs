@@ -29,6 +29,8 @@ namespace Relay.Sim
             if (ability.Finisher is StrikeDef finisher) sum += Part(hero, finisher.Amount, finisher.Damage);
             if (ability.Shot is ShotDef shot) sum += Part(hero, shot.Amount, shot.Damage);
             if (ability.Dash?.Hit is DashHitDef hit) sum += Part(hero, hit.Amount, hit.Damage);
+            if (ability.Leap is LeapDef leap) sum += Part(hero, leap.Amount, leap.Damage);
+            if (ability.Echo is EchoDef echo) sum += Part(hero, echo.Amount, echo.Damage);
             if (ability.Wall is WallDef wall && wall.Damage > 0) sum += Part(hero, wall.Amount, wall.Damage);
             if (ability.Area is AreaDef area && area.Damage > 0) sum += Part(hero, area.Amount, area.Damage) * area.Count;
             return sum;
@@ -56,6 +58,13 @@ namespace Relay.Sim
                 if (!scene.CanPress(slot) || !(me.Def.Ability(slot) is AbilityDef ability)) continue;
                 if (ability.Wall is WallDef wall && BotWalls.Behind(scene, foe, wall) is Vec2 shut) return Cast(scene, slot, shut);
                 if (ability.Area is AreaDef area && BotAreas.At(scene, foe, ability, area, isChase) is Vec2 ground) return Cast(scene, slot, ground);
+                if (ability.Echo is EchoDef echo)
+                {
+                    // Where he will be when it strikes, if he goes on like that. A button for a whole minute is not for the air.
+                    var trail = scene.Own.Trail!.Value;
+                    if (!Echoes.Touches(trail.From, trail.To, echo.WidthMm, scene.Memory.Ahead(foe.Index, echo.LandTick), foe.Def.RadiusMm)) continue;
+                    return Cast(scene, slot, foe.Place - me.Place);
+                }
                 if (ability.Shot is ShotDef shot)
                 {
                     bool finishes = foe.Hp <= DamageOf(me, ability, new BotDefence(foe)) + foe.MaxHp * (long)shot.ExecuteBelowBp / DamageFormula.FullBp;
@@ -69,6 +78,11 @@ namespace Relay.Sim
                 if (ability.Strikes is StrikeDef strikes)
                 {
                     if (distance > strikes.RangeMm - 300) continue;
+                    return Cast(scene, slot, foe.Place - me.Place);
+                }
+                if (ability.Leap.HasValue)
+                {
+                    if (scene.Own.MarkedId != foe.Id || !isChase && scene.DangerAt(foe.Place, minionsHelp: false).HasValue) continue;
                     return Cast(scene, slot, foe.Place - me.Place);
                 }
                 if (ability.Dash is DashDef dash)
@@ -131,7 +145,7 @@ namespace Relay.Sim
             for (int i = 0; i < AbilitySlots.Count; i++)
             {
                 var slot = (AbilitySlot)i;
-                if (!scene.CanPress(slot) || !(scene.Me.Def.Ability(slot) is AbilityDef ability) || !ability.Dash.HasValue || ability.Shot.HasValue) continue;
+                if (!scene.CanPress(slot) || !(scene.Me.Def.Ability(slot) is AbilityDef ability) || !ability.Dash.HasValue || ability.Shot.HasValue || ability.Leap.HasValue) continue;
                 return Cast(scene, slot, (isStraight ? to : scene.Own.NextTurn ?? to) - scene.Me.Place);
             }
             return null;

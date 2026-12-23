@@ -1,3 +1,4 @@
+using Relay.Sim.Tests.Camps;
 using Relay.Sim.Tests.Heroes.Jinwoo;
 using Relay.Sim.Tests.World;
 
@@ -82,6 +83,16 @@ namespace Relay.Sim.Tests.Casting
             Assert.Equal(new[] { (30, 75), (60, 75), (90, 75) }, match.LossesOf(match.Enemy));
             Assert.Equal(new[] { (30, 75) }, match.LossesOf(match.World.Heroes[4]));
             Assert.Equal(4, match.TicksOf(SimEventKind.StatusApplied).Length);
+        }
+
+        [Fact]
+        public void The_share_against_camps_counts_for_areas()
+        {
+            var hero = new HeroDef(1_200, 5_500, 500, Punch, q: new AbilityDef(300, 12, area: new AreaDef(6, 17, 1, 0, 8_000, 800, 0, 100, campBp: 5_000)));
+            var camps = new CampMatch(hero);
+            Vec2 home = camps.Of(CampMatch.Fang).State.Home;
+            camps.Place(1, home.X - 4_000, home.Y).Until(301).Order(1, Verb.CastQ, x: 1_000).Until(330);
+            Assert.Equal((CampMatch.Fang, 50), camps.Events.Where(e => e.Kind == SimEventKind.Damage && e.SourceId == 2).Select(e => (e.TargetId, e.Amount)).Single());
         }
 
         [Fact]

@@ -252,6 +252,7 @@ namespace Relay.Game
             painter.DrawHeroes(poses, Session.Casts, Session.Picture.Now, Session.Client.HeroId, bodies?.Stage);
             painter.DrawCasts(poses, Session.Casts, Session.Picture.Now, Session.Clock.Shown, bodies?.Stage);
             if (Session.Client.Own != null) ground.Draw(Session.Client.Own.Areas, Session.Client.Own.Tick, own.Team);
+            if (newest != null) painter.DrawGround(newest.Strips, poses, Session.Casts, Session.Picture.Now);
             try
             {
                 bodies?.Draw(Session.Casts);

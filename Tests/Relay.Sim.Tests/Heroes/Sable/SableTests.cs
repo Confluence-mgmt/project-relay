@@ -174,6 +174,12 @@ namespace Relay.Sim.Tests.Heroes.Sable
                 Assert.Equal(damage, Assert.Single(Lost(verb, m => m.Hero.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, 40) }, Press + 7, out _)).Amount);
                 Assert.Empty(Lost(verb, m => m.Hero.Hp = 0, Press + 10, out _));
             }
+            // Stunned on the last tick before it would begin, a Glyph never does. It is gone from the ground at once.
+            var stopped = Match(At(5_000, 0)).At(Press, Verb.CastE, 5_000).Until(Press + 6);
+            stopped.Hero.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, 40) };
+            Assert.Empty(stopped.Until(Press + 7).World.GroundAreas);
+            Assert.Empty(stopped.Enemy.Statuses);
+
             var glyph = Match(At(5_000, 0)).At(Press, Verb.CastE, 5_000).Until(Press + 30);
             glyph.Hero.Hp = 0;
             Assert.Empty(glyph.Until(Press + 31).World.GroundAreas);
@@ -234,7 +240,12 @@ namespace Relay.Sim.Tests.Heroes.Sable
             match.Hero.RaiseTo(10);
             var sheet = match.Hero.Sheet!;
             Assert.Equal(sheet.AmountOf(StatTable.Sable.Ability(AmountId.SableShield)), match.Hero.AmountOf(AmountId.SableShield, 90));
-            Assert.True(match.Hero.AmountOf(AmountId.SableShield, 90) > 90);
+            int shield = match.Hero.AmountOf(AmountId.SableShield, 90);
+            Assert.True(shield > 90);
+            var ward = Match(At(1_500, 0));
+            ward.Hero.RaiseTo(10);
+            ward.At(0, Verb.AttackTarget, target: 1, seat: 3).At(1, Verb.CastW, 1_000).Until(8);
+            Assert.Equal(shield, Assert.Single(ward.Hero.Shields).Amount);
             match.At(0, Verb.CastQ, 1_000).Until(30);
             Assert.Equal(match.Hero.DamageOf(AmountId.SableQ, 165).Damage, Assert.Single(match.LossesOf(match.Enemy)).Amount);
             Assert.Equal(HitKind.Magic, match.Hero.DamageOf(AmountId.SableQ, 165).Kind);
@@ -275,10 +286,10 @@ namespace Relay.Sim.Tests.Heroes.Sable
         public void On_the_edge_of_the_map_it_comes_nearer()
         {
             var match = Match();
-            match.Hero.Position = At(0, 26_000);
+            match.Hero.Position = At(0, 38_000);
             var area = Assert.Single(match.At(0, Verb.CastR, 0, 9_000).Until(1).World.GroundAreas);
             Assert.True(Crossroads.Contains(area.Place));
-            Assert.True(area.Place.Y > 26_000);
+            Assert.True(area.Place.Y > 38_000);
         }
 
         [Fact]

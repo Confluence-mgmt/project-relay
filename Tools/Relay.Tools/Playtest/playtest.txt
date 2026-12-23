@@ -19,6 +19,10 @@ ability | sable | Q | ground blast
 ability | sable | W | guard
 ability | sable | E | ground field
 ability | sable | R | ground blast
+ability | vex | Q | blow
+ability | vex | W | guard
+ability | vex | E | dash
+ability | vex | R | ground ultimate
 #
 # world | game | walking speed | half a body | nobody throws from further away than this. Distances in the unit of that game. 340 is a middle one of
 # 325 to 355, without boots. 1200 is the reach of most line shots there, 10 m that of Kite's.

@@ -134,11 +134,17 @@ namespace Relay.Protocol.Tests.Messages
             foreach (var reason in Enum.GetValues<JoinRefusal>()) AssertRoundTrip(new JoinRefusedMessage(reason));
             foreach (var reason in Enum.GetValues<OrderRefusal>()) AssertRoundTrip(new OrderRefusedMessage(int.MaxValue, reason));
 
+            // Someone on his way home, from this tick and from long ago.
+            foreach (int start in new[] { 0, 600 })
+                AssertRoundTrip(new SnapshotMessage(600, 0, new[] { new HeroSnapshot(1, Team.Blue, default, Direction.From(new Vec2(1, 0)), 1, 1, null, 3, true, start) }, Own()));
+            foreach (int start in new[] { -1, 601 })
+                AssertNotSent(MessageRefusal.OutOfRange, new SnapshotMessage(600, 0, new[] { new HeroSnapshot(1, Team.Blue, default, Direction.From(new Vec2(1, 0)), 1, 1, null, 3, true, start) }, Own()));
+
             // Every verb, the four casts with an aim that is a way and not a place.
             foreach (var verb in Enum.GetValues<Verb>())
                 AssertRoundTrip(new CommandMessage(Match, new[] { new CommandIntent(1, 0, verb, 0, -CommandIntent.MaxAimXMm, CommandIntent.MaxAimYMm) }));
             Assert.Equal(new AbilitySlot?[] { AbilitySlot.Q, AbilitySlot.W, AbilitySlot.E, AbilitySlot.R },
-                Enum.GetValues<Verb>().Where(v => v >= Verb.CastQ).Select(AbilitySlots.Of));
+                Enum.GetValues<Verb>().Where(v => v >= Verb.CastQ && v <= Verb.CastR).Select(AbilitySlots.Of));
 
             // Straight from the simulation, which is where the server gets them.
             var world = new WorldState(7, Enumerable.Repeat(HeroDef.Jinwoo, 6).ToArray()) { Tick = 50 };
@@ -286,7 +292,7 @@ namespace Relay.Protocol.Tests.Messages
                 AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first, I32(0));
                 AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first, I32(-1));
                 AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first + 4, I32(-1));
-                foreach (byte verb in new byte[] { 0, 9, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Commands(), first + 8, verb);
+                foreach (byte verb in new byte[] { 0, 10, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Commands(), first + 8, verb);
                 foreach (int target in new[] { -1, 7, int.MinValue, int.MaxValue })
                     AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first + 9, I32(target));
                 foreach (int aim in new[] { CommandIntent.MaxAimXMm + 1, -CommandIntent.MaxAimXMm - 1, int.MinValue, int.MaxValue })
@@ -322,7 +328,7 @@ namespace Relay.Protocol.Tests.Messages
             foreach (int max in new[] { 99, 0, -1 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 25, I32(max));
             AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), hero + 30, 2);
             AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 31, I32(0));
-            foreach (byte rank in new byte[] { 7, 0x87, 0x40 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 29, rank);
+            foreach (byte rank in new byte[] { 7, 0x87, 0x08 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 29, rank);
             foreach (int target in new[] { 7, -1 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 35, I32(target));
             foreach (int start in new[] { -1, 601 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 39, I32(start));
             foreach (int release in new[] { -1, 590 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 43, I32(release));
@@ -487,7 +493,7 @@ namespace Relay.Protocol.Tests.Messages
                 typeof(OwnSnapshot).GetProperties().Select(p => p.Name).Order());
             Assert.Equal(new[] { "AmountBp", "EndTick", "Kind" }, typeof(StatusSnapshot).GetProperties().Select(p => p.Name).Order());
             // What everybody who sees a hero gets. No cooldown, no order, no effect.
-            Assert.Equal(new[] { "EntityId", "Facing", "Hp", "IsImmune", "MaxHp", "Position", "Rank", "Team", "Windup" }, typeof(HeroSnapshot).GetProperties().Select(p => p.Name).Order());
+            Assert.Equal(new[] { "EntityId", "Facing", "Hp", "IsImmune", "MaxHp", "Position", "Rank", "RecallStartTick", "Team", "Windup" }, typeof(HeroSnapshot).GetProperties().Select(p => p.Name).Order());
 
             var hero = Busy();
             hero.Order = OrderKind.Attack;

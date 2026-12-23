@@ -227,6 +227,58 @@ namespace Relay.Sim.Tests.Camps
             Assert.Equal(new[] { 110, 110, 110, 110, 400 }, same.Events.Where(e => e.TargetId == Fang && e.SourceId == 1 && e.Kind == Damage && e.Tick > 385).Select(e => e.Amount));
         }
 
+        /// <summary>
+        /// Fang stands still during its tell, but its eyes follow him, and it bites all around. On its knees nothing of it moves. Then it turns to him again.
+        /// </summary>
+        [Fact]
+        public void Where_it_looks()
+        {
+            // The tell from 367 to 382. He walks from the west to the north of it, 2 m away all the time.
+            var match = Poke(Fang).Until(368);
+            Vec2 home = match.Of(Fang).Place;
+            Assert.Equal(West, match.Of(Fang).Facing);
+            for (int step = 1; step <= 14; step++)
+            {
+                double angle = Math.PI - step * Math.PI / 28;
+                match.Place(Fighter, home.X + (int)(2_000 * Math.Cos(angle)), home.Y + (int)(2_000 * Math.Sin(angle))).Step();
+                Assert.Equal((home, true), (match.Of(Fang).Place, match.Of(Fang).State.Tell.HasValue));
+                Assert.Equal(Direction.From(match[Fighter].Position - home), match.Of(Fang).Facing);
+            }
+            Assert.Equal((382, North), (match.Tick, match.Of(Fang).Facing));
+
+            // Every camp on its knees looks where it looked when he blocked, wherever he goes. On the first tick after it, it looks at him.
+            foreach (var (id, blocked) in new[] { (Fang, 382), (Shell, 418), (Ember, 400) })
+            {
+                match = Poke(id).Until(blocked - 1).Order(Fighter, Verb.CastW, x: 1_000).Until(blocked + 1);
+                home = match.Of(id).State.Home;
+                match.Place(Fighter, home.X, home.Y + 2_000).Attack(Fighter, id);
+                while (match.Tick < blocked + 61)
+                {
+                    match.Step();
+                    Assert.Equal((CampMode.Kneeling, West, home), (match.Of(id).State.Mode, match.Of(id).Facing, match.Of(id).Place));
+                }
+                match.Step();
+                Assert.Equal((CampMode.Fighting, North), (match.Of(id).State.Mode, match.Of(id).Facing));
+            }
+        }
+
+        private static readonly Direction West = Direction.From(new Vec2(-1, 0)), North = Direction.From(new Vec2(0, 1));
+
+        /// <summary>Whoever recalls next to a camp he has woken is hit like anyone else, and that is the end of it.</summary>
+        [Fact]
+        public void Its_hit_ends_a_recall()
+        {
+            foreach (var (id, lands) in new[] { (Fang, 382), (Shell, 418), (Ember, 400) })
+            {
+                var match = Poke(id).Until(320).Order(Fighter, Verb.Recall).Until(lands);
+                Assert.Equal(320, match[Fighter].RecallStartTick);
+                match.Step();
+                Assert.Null(match[Fighter].RecallStartTick);
+                Assert.Equal((lands, Damage), Assert.Single(match.HitsOn(Fighter).Select(h => (h.Tick, h.Kind))));
+                Assert.Equal((lands, 0), match.Announcements.Where(a => a.Kind == RecallEnded && a.UnitId == Fighter + 1).Select(a => (a.Tick, a.Amount)).Single());
+            }
+        }
+
         [Fact]
         public void The_edge_and_its_patience()
         {

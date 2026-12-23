@@ -10,8 +10,17 @@ namespace Relay.Sim
     /// </summary>
     public sealed class CombatStage : ICombatStage
     {
-        /// <summary>How far past its range an attack still lands at release (SPEC section 11).</summary>
+        /// <summary>
+        /// How far past its reach a blow still lands at its release (SPEC section 11): every blow of a minion, and that of a hero on a
+        /// minion or a camp. A gate does not walk.
+        /// </summary>
         public const int ReleaseGraceMm = 250;
+
+        /// <summary>
+        /// The same for a hero's blow on a hero. The slowest blow takes 10 steps of the victim and the fastest hero walks 183 mm in one, so nobody
+        /// just walks out of it. A dash does get away. League and Dota do the same: see docs/design/MATRIX.md.
+        /// </summary>
+        public const int HeroReleaseGraceMm = 2_000;
 
         public void UpdateAttacks(WorldState world, TickData tick)
         {
@@ -66,7 +75,7 @@ namespace Relay.Sim
                 }
 
                 if (world.TryFind(windup.TargetId, out UnitInfo target)
-                    && Ranges.InRange(hero.Position, target.Place, rangeMm + target.MoreReachMm + ReleaseGraceMm))
+                    && Ranges.InRange(hero.Position, target.Place, rangeMm + target.MoreReachMm + (target.IsHero ? HeroReleaseGraceMm : ReleaseGraceMm)))
                     tick.Hits.Add(new PendingHit(windup.CastId, hero.EntityId, windup.TargetId, basic.Damage,
                         hero.AttackerBp, toSource: hero.Position - target.Place, attackerRank: hero.Rank));
                 else
@@ -108,9 +117,8 @@ namespace Relay.Sim
                 int index = blocked.SourceId - EntityIds.FirstCamp;
                 if (blocked.Kind != SimEventKind.Blocked || !EntityIds.IsCamp(blocked.SourceId) || index >= world.Camps.Length) continue;
                 ref Camp camp = ref world.Camps[index];
-                bool wasTelling = camp.State.Tell.HasValue;
+                // No tell runs here that a screen would have to forget: each of its attacks has landed before it starts the next one.
                 camp.State = camp.State.Break(world.Tick);
-                if (wasTelling && !camp.State.Tell.HasValue) tick.AddEvent(world, SimEventKind.AttackCancelled, camp.CastId, camp.Id, EntityIds.None);
             }
         }
 
@@ -348,11 +356,11 @@ namespace Relay.Sim
             return false;
         }
 
-        /// <summary>A cast is none: afterwards the hero goes on with what it was doing.</summary>
+        /// <summary>A cast is none: afterwards the hero goes on with what it was doing. Neither is a recall: it takes away the old order itself.</summary>
         private static bool HasNewOrder(TickData tick, int seat)
         {
             foreach (var stamped in tick.Commands)
-                if (stamped.Command.Seat == seat && !AbilitySlots.Of(stamped.Command.Verb).HasValue) return true;
+                if (stamped.Command.Seat == seat && !AbilitySlots.Of(stamped.Command.Verb).HasValue && stamped.Command.Verb != Verb.Recall) return true;
             return false;
         }
 

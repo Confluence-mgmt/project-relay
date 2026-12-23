@@ -25,6 +25,7 @@ namespace Relay.Tools.Matrix
         SlowNotFelt,
         StunLeadsNowhere,
         BlockCostsMore,
+        WalksOutOfIt,
     }
 
     /// <summary>One complaint about one meeting.</summary>
@@ -75,6 +76,7 @@ namespace Relay.Tools.Matrix
             FlagKind.DashThrowsHim => ("His dash ends where I stand, and I am the one who is moved.", "mm"),
             FlagKind.ShovedWithoutAHit => ("I stood still, no hit touched me, and his dash or slide moved me. What moves me after a hit is not counted.", "mm"),
             FlagKind.BlockCostsMore => ("I blocked, and while I am still held he hits me for more than I blocked.", "damage taken"),
+            FlagKind.WalksOutOfIt => ("I caught him in reach and attacked, and he got away only by walking on. For the basic: an aimed button may be walked out of, a target may not.", "mm too far"),
             FlagKind.OrderEaten => ("I pressed at most 4 ticks too early, and the press is lost instead of kept.", "ticks too early"),
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
@@ -115,6 +117,11 @@ namespace Relay.Tools.Matrix
             {
                 if (e.ThrownMm[side] > ShoveMm && e.Damage(side) == 0) Add(FlagKind.DashThrowsHim, 1 - side, e.PressTicks[side], e.ThrownMm[side]);
                 if (e.ShovedMm[side] > ShoveMm) Add(FlagKind.ShovedWithoutAHit, side, e.PressTicks[1 - side], e.ShovedMm[side]);
+            }
+            if (offset == 0) // once for each scene: when the other one presses has nothing to do with it
+            {
+                if (WalkedOutOf(aloneA, 0) is Flag first) found.Add(first);
+                if (WalkedOutOf(aloneB, 1) is Flag second) found.Add(second);
             }
             foreach (var refusal in e.Refusals)
             {
@@ -171,6 +178,23 @@ namespace Relay.Tools.Matrix
         /// <summary>It worked alone, was pressed here too, and did nothing.</summary>
         private static bool HasLostAll(Exchange e, Exchange alone, int side) =>
             e.Started(side) && alone.Count(side, SimEventKind.Damage) > 0 && e.Count(side, SimEventKind.Damage) + e.Count(side, SimEventKind.Blocked) == 0;
+
+        /// <summary>His basic on someone who was in reach on the tick of the press, only walks away and presses nothing. Null when it lands.</summary>
+        /// <param name="alone">The meeting with only his press in it, on tick 0.</param>
+        private static Flag? WalkedOutOf(Exchange alone, int side)
+        {
+            Scene scene = alone.Scene;
+            int reach = alone.Def(side).Basic.RangeMm;
+            if (alone.Press(side) is not Press { Slot: null } || (side == 0 ? scene.OtherWalk : scene.Walk) != Walk.Away || scene.DistanceMm > reach) return null;
+            if (alone.Count(side, SimEventKind.Damage) > 0) return null;
+            foreach (var m in alone.Moments)
+                if (m.By == side && m.Kind == SimEventKind.Miss)
+                {
+                    long apart = (alone.Frames[1 - side][m.Tick].Place - alone.Frames[side][m.Tick].Place).LengthSquared;
+                    return new Flag(FlagKind.WalksOutOfIt, side, scene, 0, m.Tick, (int)Math.Sqrt(apart) - reach);
+                }
+            return new Flag(FlagKind.WalksOutOfIt, side, scene, 0, 0, 0); // it never even came to a blow
+        }
 
         private static void ForStun(Exchange e, Moment m, Action<FlagKind, int, int, int> add)
         {

@@ -318,6 +318,14 @@ namespace Relay.Sim.Tests.Camps
             Assert.Equal(10, waits.Until(411).State.Patience);
             Assert.Equal(new[] { 420 }, waits.Until(430).TicksOf(GaveUp));
 
+            // So does the time he has held it: 29 ticks before, 31 more after it stands, and only then is its patience full again.
+            var holds = new CampRun(CampKind.Ember).Put(1, 1000, 0).Until(330).Step((1, 1)).Put(1, 4001, 0).Until(351).Put(1, 1000, 0).Step((1, 1)).Until(380);
+            Assert.Equal((10, 29), (holds.State.Patience, holds.State.HeldTicks));
+            Assert.Equal((10, 29), (holds.Block().State.Patience, holds.State.HeldTicks));
+            Assert.Equal((10, 29), (holds.Until(440).State.Patience, holds.State.HeldTicks));
+            Assert.Equal((10, 59), (holds.Until(470).State.Patience, holds.State.HeldTicks));
+            Assert.Equal((30, 60), (holds.Step().State.Patience, holds.State.HeldTicks));
+
             // A tell that runs stops. Whoever kneels already gets up when he would have. Whoever sleeps, goes home or is dead does nothing.
             var telling = Fight(CampKind.Shell, 1000, 0, until: 395);
             Assert.NotNull(telling.State.Tell);

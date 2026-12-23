@@ -16,11 +16,14 @@ namespace Relay.Game
         public const string Folder = "Heroes/Jinwoo/";
 
         // Everything see-through under the heroes comes after the ground and before their skin, so it never hides one. Unity draws opaque things up to 2500.
-        public const int BelowQueue = 2300, GhostQueue = 2310, ShadeQueue = 2320, AuraQueue = 2321, SkinQueue = 2350, HairQueue = 2450, RimQueue = 2460, AboveQueue = 3100;
+        public const int BelowQueue = 2300, DragonQueue = 2305, GhostQueue = 2310, ShadeQueue = 2320, AuraQueue = 2321, SkinQueue = 2350, HairQueue = 2450, RimQueue = 2460, DragonOverQueue = 3050, AboveQueue = 3100;
         private const int OwnParts = 2;
         private static readonly int GhostsEach = JinwooEffects.GhostsAt.Length;
 
-        private static readonly int Picture = Shader.PropertyToID("_MainTex"), Mark = Shader.PropertyToID("_Mark"), Operation = Shader.PropertyToID("_Op");
+        private static readonly int Picture = Shader.PropertyToID("_MainTex"), Mark = Shader.PropertyToID("_Mark"), Operation = Shader.PropertyToID("_Op"),
+            Flat = Shader.PropertyToID("_Flat"), Depth = Shader.PropertyToID("_Depth"), Once = Shader.PropertyToID("_Once"), Leave = Shader.PropertyToID("_Leave"), Middle = Shader.PropertyToID("_Middle"), Right = Shader.PropertyToID("_Right"),
+            Up = Shader.PropertyToID("_Up"), HeadPlace = Shader.PropertyToID("_HeadPlace"), HeadRight = Shader.PropertyToID("_HeadRight"), HeadUp = Shader.PropertyToID("_HeadUp"),
+            Grown = Shader.PropertyToID("_Grown"), Strength = Shader.PropertyToID("_Strength");
 
         private readonly HeroBody body;
         private readonly Transform parent;
@@ -28,6 +31,9 @@ namespace Relay.Game
         private readonly Mesh mesh, ghostMesh;
         private readonly Material below, above;
         private readonly Material[] own, ghostSkins; // no ghosts without their shader
+        private readonly Mesh dragonMesh; // null without its shader, as the next two
+        private readonly Material dragonBelow, dragonAbove;
+        private readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
         private IReadOnlyList<HeroDef> seated;
         private readonly HeroFigure[] figures = new HeroFigure[WorldState.SeatCount];
         private readonly HeroFigure[] ghosts = new HeroFigure[WorldState.SeatCount * GhostsEach];
@@ -47,7 +53,8 @@ namespace Relay.Game
             body = new HeroBody(Need<TextAsset>(Folder + "body").bytes);
             var moves = new JinwooMoves(new HeroMoves(Need<TextAsset>(Folder + "moves").bytes, body), body);
             Stage = new HeroStage(body, moves, _ => false);
-            Fire = new HeroFire(Stage, body.Names.Length);
+            var beast = new DragonBody(Need<TextAsset>(Folder + "dragon").bytes);
+            Fire = new HeroFire(Stage, body.Names.Length, beast.Length);
             pose = new BodyPose(body.Names.Length);
 
             // What cannot be done without comes first, so that nothing is left behind when it fails.
@@ -76,6 +83,18 @@ namespace Relay.Game
                 shade.SetFloat(Operation, (float)UnityEngine.Rendering.BlendOp.Min);
                 aura.SetFloat(Operation, (float)UnityEngine.Rendering.BlendOp.Max);
                 own = new[] { skin, hair, shade, aura, new Material(edge) { renderQueue = RimQueue } };
+            }
+            Shader scales = Working("RelayDragon");
+            Fire.HasDragon = scales != null;
+            if (scales != null)
+            {
+                dragonMesh = beast.ToMesh();
+                dragonBelow = new Material(scales) { renderQueue = DragonQueue };
+                dragonAbove = new Material(scales) { renderQueue = DragonOverQueue };
+                dragonAbove.SetFloat(Flat, 0f);
+                dragonAbove.SetFloat(Depth, 0f);
+                dragonAbove.SetFloat(Once, (float)UnityEngine.Rendering.CompareFunction.NotEqual);
+                dragonAbove.SetFloat(Leave, (float)UnityEngine.Rendering.StencilOp.Replace);
             }
             if (image == null) return;
             ghostSkins = new Material[GhostsEach];
@@ -186,9 +205,29 @@ namespace Relay.Game
                 else if (figures[seat].IsShown) figures[seat].Hide();
                 DrawGhosts(seat, actor);
             }
+            for (int seat = 0; seat < figures.Length && dragonMesh != null; seat++)
+                if (Fire.DragonOf(seat).IsShown) DrawDragon(Fire.DragonOf(seat));
             Fire.Below.Draw(below);
             Fire.Above.Draw(above);
         }
+
+        private void DrawDragon(DragonShape shape)
+        {
+            block.SetVectorArray(Middle, shape.Middle);
+            block.SetVectorArray(Right, shape.Right);
+            block.SetVectorArray(Up, shape.Up);
+            block.SetVector(HeadPlace, Four(shape.HeadPlace));
+            block.SetVector(HeadRight, Four(shape.HeadRight));
+            block.SetVector(HeadUp, Four(shape.HeadUp));
+            block.SetFloat(Grown, shape.Grown);
+            // Unity takes what is in the block with each call.
+            block.SetFloat(Strength, shape.Strength);
+            Graphics.RenderMesh(new RenderParams(dragonBelow) { matProps = block }, dragonMesh, 0, Matrix4x4.TRS(default, new Quaternion(0f, 0f, 0f, 1f), Vector3.one));
+            block.SetFloat(Strength, shape.Cover);
+            Graphics.RenderMesh(new RenderParams(dragonAbove) { matProps = block }, dragonMesh, 0, Matrix4x4.TRS(default, new Quaternion(0f, 0f, 0f, 1f), Vector3.one));
+        }
+
+        private static Vector4 Four(Vector3 a) => new Vector4(a.x, a.y, a.z, 0f);
 
         // Images of himself on the way of the dash, as he stood there. They do not move, so each one is posed once.
         private void DrawGhosts(int seat, HeroActor actor)
@@ -226,6 +265,12 @@ namespace Relay.Game
             foreach (Material material in own) UnityEngine.Object.Destroy(material);
             for (int i = 0; ghostSkins != null && i < GhostsEach; i++) UnityEngine.Object.Destroy(ghostSkins[i]);
             UnityEngine.Object.Destroy(mesh);
+            if (dragonMesh != null)
+            {
+                UnityEngine.Object.Destroy(dragonMesh);
+                UnityEngine.Object.Destroy(dragonBelow);
+                UnityEngine.Object.Destroy(dragonAbove);
+            }
             if (ghostMesh != null) UnityEngine.Object.Destroy(ghostMesh);
             Fire.Below.Destroy();
             Fire.Above.Destroy();

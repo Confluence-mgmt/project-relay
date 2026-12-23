@@ -1,4 +1,0 @@
-# The punch at 3 metres. Solved half way between the near and the far one, so all three share every tick and blend by distance.
-name = "jinwoo_basic_r_mid"
-between = ["jinwoo_basic_r", "jinwoo_basic_r_far"]
-share = 0.5

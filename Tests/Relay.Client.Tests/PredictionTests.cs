@@ -924,5 +924,42 @@ namespace Relay.Client.Tests
                 }
             }
         }
+
+        /// <summary>Whoever the snapshot shows is seen, also one who stands in brush and gave himself away. The own hero attacks him there as he does in the open.</summary>
+        [Theory]
+        [InlineData(30, 5_500)]
+        [InlineData(80, 5_500)]
+        [InlineData(30, 2_500)]
+        [InlineData(80, 2_500)]
+        public void Attacks_a_shown_hero_in_brush_as_in_the_open(int roundTripMs, int gapMm)
+        {
+            var (inBrush, brushSnaps, brushWindup) = Attack(new Vec2(-21_000, 13_750));
+            var (inTheOpen, openSnaps, openWindup) = Attack(new Vec2(-23_500, 13_750));
+            Assert.Equal((0, 0), (brushSnaps, openSnaps));
+            Assert.True(inBrush <= inTheOpen, $"{inBrush} corrections in brush, {inTheOpen} in the open");
+            Assert.True(openWindup > 10 && brushWindup >= openWindup - 3, $"a windup in {brushWindup}% of the pictures in brush, {openWindup}% in the open");
+
+            (int Corrections, int Snaps, int WindupPercent) Attack(Vec2 foe)
+            {
+                var kit = gapMm > 5_000 ? KiteKit.Practice : JinwooKit.Practice;
+                var tough = new HeroDef(1_000_000, kit.SpeedMmPerSec, kit.RadiusMm, kit.Basic, kit.Q, kit.W, kit.E, kit.R);
+                var server = new SmallServer(roundTripMs, tough, MatchMaps.Crossroads.Map, w =>
+                {
+                    w.Heroes[0].Position = foe - new Vec2(gapMm, 0);
+                    w.Heroes[3].Position = foe;
+                });
+                server.Run(1_500);
+                server.Order(3, Verb.CastW, 0, new Vec2(-1, 0)); // shows himself, and stays
+                server.Run(300);
+                Assert.True(server.Client.Attack(4));
+                int before = server.Corrections.Count, frames = 0, windups = 0;
+                server.Run(4_000, () =>
+                {
+                    frames++;
+                    if (server.Own.Windup.HasValue) windups++;
+                });
+                return (server.Corrections.Count - before, server.Own.Snaps, windups * 100 / frames);
+            }
+        }
     }
 }

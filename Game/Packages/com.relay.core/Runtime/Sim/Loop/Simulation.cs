@@ -110,6 +110,10 @@ namespace Relay.Sim
             Reveal(tick);
             _casting.MoveDashes(World, tick);
             _movement.Move(World, tick);
+            // After everyone has moved and before anyone looks: whoever is still in brush does not disappear in it again.
+            if (_sight != null)
+                foreach (var hero in World.Heroes)
+                    if (hero.IsAlive) hero.BrushRevealEndTick = _sight.Linger(hero.Position, World.Tick, hero.BrushRevealEndTick);
             if (_field != null)
             {
                 _lanes.Act(World, tick);

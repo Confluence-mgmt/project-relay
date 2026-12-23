@@ -8,7 +8,7 @@
 
 **Spec:** 20 to 22, 39, `docs/design/SERVICE.md`
 
-**Owns:** `Game/Packages/com.relay.client/**`, `Tests/Relay.Client.Tests/**`
+**Owns:** `Game/Packages/com.relay.client/Runtime/Rooms/**`, `Game/Packages/com.relay.client/Runtime/Client/MatchClient.cs`, `Tests/Relay.Client.Tests/Rooms/**`
 
 **Stays out of:** Service, Unity screens, real accounts
 

@@ -7,10 +7,11 @@ namespace Relay.Client
     /// flies, nobody loses HP or blocks, no wave or camp comes, nobody earns anything or comes back to life, and the match never
     /// ends. A client that runs these cannot make up a result, whatever it guesses.
     /// </summary>
-    internal sealed class NoOutcomes : ICastingStage, ICombatStage, IProjectileStage, ILaneStage, ICampStage, IEconomyStage, IEndingStage
+    internal sealed class NoOutcomes : ICastingStage, ICombatStage, IProjectileStage, IRecallStage, ILaneStage, ICampStage, IEconomyStage, IEndingStage
     {
         private readonly CastingStage _casting = new CastingStage();
         private readonly CombatStage _combat = new CombatStage();
+        private readonly RecallStage _recall = new RecallStage();
 
         public void StartCasts(WorldState world, TickData tick) => _casting.StartCasts(world, tick);
         public void MoveDashes(WorldState world, TickData tick) => _casting.MoveDashes(world, tick);
@@ -25,6 +26,11 @@ namespace Relay.Client
             // Of a ranged basic. The server tells of the real one.
             foreach (var shot in world.FollowingShots) world.RemoveFollowingShot(shot.Id);
         }
+
+        // It stands still at once. Whether it gets home or is stopped, the server says.
+        void IRecallStage.Arrive(WorldState world, TickData tick) { }
+        void IRecallStage.Start(WorldState world, TickData tick) => _recall.Start(world, tick);
+        void IRecallStage.AfterHits(WorldState world, TickData tick) { }
 
         // A map with a field has these too. All they do is the server's to say.
         public void SpawnWaves(WorldState world, TickData tick) { }

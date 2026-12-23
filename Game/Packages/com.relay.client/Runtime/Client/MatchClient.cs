@@ -139,6 +139,12 @@ namespace Relay.Client
 
         public bool Stop() => Give(Verb.Stop, EntityIds.None, default);
 
+        /// <summary>
+        /// Home, after standing still for five seconds (<see cref="RecallStage"/>). Pressed again it does nothing. Only in a match with a field.
+        /// <see cref="HeroSnapshot.RecallStartTick"/> says how far it is.
+        /// </summary>
+        public bool Recall() => Give(Verb.Recall, EntityIds.None, default);
+
         public bool Hold() => Give(Verb.Hold, EntityIds.None, default);
 
         /// <summary>

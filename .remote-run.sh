@@ -1,0 +1,2 @@
+dotnet test Tests/Unity/Relay.Game.CloudTests --list-tests 2>&1 | grep -E "^    " | sort > /tmp/l; wc -l < /tmp/l; grep -E "Shop_and|With_a_room|One_key_buys|Settings_in_a|Every_key_has|Nothing_shines" /tmp/l
+git fetch -q --depth 1 origin claude/T-134-windows; dotnet test Tests/Unity/Relay.Game.CloudTests --filter "FullyQualifiedName~WindowsInMatch|FullyQualifiedName~MatchShopTests" 2>&1 | grep -E "Passed!|Failed!|Failed "

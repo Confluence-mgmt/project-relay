@@ -86,7 +86,7 @@ namespace Relay.Steam.Tests
             var never = Ask(identity, Proof(mia));
             await Task.Delay(200);
             time.Pass(5);
-            await Assert.ThrowsAsync<TimeoutException>(() => never);
+            await SilentAsync(never);
             Assert.Single(server.Begun);
             server.IsReady = true;
 
@@ -94,7 +94,7 @@ namespace Relay.Steam.Tests
             var asked = Ask(identity, Proof(mia));
             for (int i = 0; i < 200 && server.Begun.Count < 2; i++) await Task.Delay(10);
             time.Pass(5);
-            await Assert.ThrowsAsync<TimeoutException>(() => asked);
+            await SilentAsync(asked);
 
             // The word about the old ticket comes after all. It must not let in whoever comes with a new one.
             server.IsSilent = false;
@@ -104,10 +104,13 @@ namespace Relay.Steam.Tests
             Assert.False(next.IsCompleted);
             Assert.Equal(2, server.Begun.Count);
             time.Pass(5);
-            await Assert.ThrowsAsync<TimeoutException>(() => next);
+            await SilentAsync(next);
             time.Pass(25);
             Assert.NotNull(await Ask(identity, Proof(mia)));
         }
+
+        /// <summary>By its own words, and not by the patience of this test.</summary>
+        private static async Task SilentAsync(Task<Identity?> asked) => Assert.Equal("Steam did not answer.", (await Assert.ThrowsAsync<TimeoutException>(() => asked)).Message);
 
         /// <summary>A machine that has been on for months counts very large numbers.</summary>
         [Theory]

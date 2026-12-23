@@ -122,13 +122,13 @@ namespace Relay.Steam.Server
         private void GiveUp(Func<Exception> why)
         {
             while (_incoming.TryDequeue(out var one)) _waiting.Add(one);
-            foreach (var request in _waiting.Concat(_asked.Values)) request.Answer.TrySetException(why());
             foreach (ulong steamId in _asked.Keys)
             {
                 _resting[steamId] = Now + (long)Rest.TotalMilliseconds;
                 try { _tickets.End(steamId); }
                 catch (Exception) { } // the same fault once more, and it has been told
             }
+            foreach (var request in _waiting.Concat(_asked.Values)) request.Answer.TrySetException(why());
             _waiting.Clear();
             _asked.Clear();
         }

@@ -159,6 +159,7 @@ as it is. A star stands for every button. The first column and the pair are read
 | `SlowNotFelt` | I slowed him, but he could not have walked faster anyway and lost less than 200 ms. | janky: needs a verdict |
 | `StunLeadsNowhere` | I stunned him, but before I am free and my fastest other hit lands, he can act again. | janky: needs a verdict |
 | `BlockCostsMore` | I blocked, and while I am still held he hits me for more than I blocked. | janky: needs a verdict |
+| `WalksOutOfIt` | I caught him in reach and attacked, and he got away only by walking on. For the basic: an aimed button may be walked out of, a target may not. | janky: needs a verdict |
 
 ### Who comes out ahead
 
@@ -166,25 +167,25 @@ Average damage lead of the row's hero over all offsets and distances, both stand
 
 | jinwoo \ jinwoo | basic | Q | W | E | E away | R |
 |---|---:|---:|---:|---:|---:|---:|
-| **basic** | 0 | -285 | +62 ! | +72 ! | +58 | -220 ! |
+| **basic** | 0 | -285 | +62 | +100 | +76 | -220 ! |
 | **Q** | +285 | 0 ! | +315 | +123 | +124 | -67 ! |
-| **W** | -62 ! | -315 | 0 | 0 | 0 | -270 |
-| **E** | -72 ! | -123 | 0 | 0 | 0 | -232 |
-| **E away** | -58 | -124 | 0 | 0 | 0 | -234 |
+| **W** | -62 | -315 | 0 | 0 | 0 | -270 |
+| **E** | -100 | -123 | 0 | 0 | 0 | -232 |
+| **E away** | -76 | -124 | 0 | 0 | 0 | -234 |
 | **R** | +220 ! | +67 ! | +270 | +232 | +234 | 0 ! |
 
 | jinwoo \ braum | basic | Q | W | E | E away |
 |---|---:|---:|---:|---:|---:|
-| **basic** | +8 | -55 | +64 | 0 | +81 |
+| **basic** | +8 | -55 | +64 | 0 | +91 ! |
 | **Q** | +295 | +191 | +290 | +48 | +111 |
 | **W** | -62 | -110 ! | 0 | -83 | 0 |
-| **E** | -70 | -77 ! | 0 | -93 | -11 ! |
-| **E away** | -49 | -61 | 0 | -60 | 0 |
+| **E** | -92 | -77 ! | 0 | -93 | -11 ! |
+| **E away** | -59 | -61 | 0 | -60 | 0 |
 | **R** | +226 | +207 ! | +249 | +155 ! | +236 |
 
 | jinwoo \ kite | basic | Q | W | E | E away | R |
 |---|---:|---:|---:|---:|---:|---:|
-| **basic** | +24 ! | -45 ! | +62 ! | +92 | +69 | -230 ! |
+| **basic** | +24 ! | -45 ! | +62 | +100 | +86 | -230 ! |
 | **Q** | +184 ! | +63 ! | +315 | +158 ! | +117 | -102 ! |
 | **W** | -58 | -116 | 0 | 0 | 0 | -275 |
 | **E** | -76 | -131 | 0 | 0 | 0 | -233 |
@@ -193,15 +194,15 @@ Average damage lead of the row's hero over all offsets and distances, both stand
 
 | braum \ braum | basic | Q | W | E | E away |
 |---|---:|---:|---:|---:|---:|
-| **basic** | 0 | -63 | +60 | -8 | +70 |
+| **basic** | 0 | -63 | +60 | -8 | +78 |
 | **Q** | +63 | 0 | +105 ! | -16 ! | +44 |
 | **W** | -60 | -105 ! | 0 | -76 | 0 |
 | **E** | +8 | +16 ! | +76 | 0 ! | +60 |
-| **E away** | -70 | -44 | 0 | -60 | 0 |
+| **E away** | -78 | -44 | 0 | -60 | 0 |
 
 | braum \ kite | basic | Q | W | E | E away | R |
 |---|---:|---:|---:|---:|---:|---:|
-| **basic** | +16 ! | -53 ! | +62 | +84 | +57 | -236 ! |
+| **basic** | +16 ! | -53 ! | +62 | +92 | +70 | -236 ! |
 | **Q** | +40 ! | -52 ! | +110 ! | +105 ! | +49 | -217 ! |
 | **W** | -53 | -106 | 0 | 0 | 0 | -252 |
 | **E** | -1 | -35 | +83 | +94 | +64 | -165 ! |
@@ -303,10 +304,10 @@ The foe walks straight away from the press on, and does nothing else. The furthe
 
 | Attack | jinwoo walks away | braum walks away | kite walks away | Reach |
 |---|---:|---:|---:|---:|
-| jinwoo basic | **never** | 1.0 m | **never** | 2.0 m |
+| jinwoo basic | 2.0 m | 2.0 m | 2.0 m | 2.0 m |
 | jinwoo Q | 1.7 m | 1.8 m | 1.7 m | 3.2 m |
 | jinwoo R | 9.2 m | 10.0 m | 9.3 m | 15.0 m |
-| braum basic | **never** | **never** | **never** | 2.2 m |
+| braum basic | 2.2 m | 2.2 m | 2.2 m | 2.2 m |
 | braum Q | 1.9 m | 2.0 m | 1.9 m | 3.2 m |
 | braum E | 2.9 m | 3.1 m | 3.0 m | 5.0 m |
 | kite basic | 7.0 m | 7.0 m | 7.0 m | 7.0 m |
@@ -317,13 +318,12 @@ The foe walks straight away from the press on, and does nothing else. The furthe
 
 | Pair | Flag | Times | Simplest scene | Verdict |
 |---|---|---:|---|---|
-| jinwoo basic x jinwoo W | OneTickDecides | 1 | 1.8 m, walking stands / around, both press on tick 0, seen on tick 0: 100 damage | accepted |
-| jinwoo basic x jinwoo E | OneTickDecides | 2 | 4.5 m, walking closer / closer, the second presses 7 later, seen on tick 7: 100 damage | accepted |
 | jinwoo basic x jinwoo R | OneTickDecides | 1 | 7.5 m, the second aims 45 degrees beside, the second presses 1 later, seen on tick 1: 300 damage | accepted |
 | jinwoo Q x jinwoo Q | OneTickDecides | 1 | 1.8 m, both at 35% HP, both press on tick 0, seen on tick 0: 200 damage | accepted |
 | jinwoo Q x jinwoo R | OneTickDecides | 1 | 1.8 m, both at 35% HP, the second presses 21 later, seen on tick 21: 200 damage | accepted |
 | jinwoo R x jinwoo R | OneTickDecides | 1 | 1.8 m, both at 35% HP, both press on tick 0, seen on tick 0: 420 damage | accepted |
 | jinwoo R x jinwoo R | ShotFromTheGrave | 12 | 7.5 m, both at 35% HP, the first presses 1 later, seen on tick 30: 1 ticks after the death | accepted |
+| jinwoo basic x braum E away | OneTickDecides | 1 | 2.0 m, walking away / closer, the first presses 1 later, seen on tick 1: 100 damage | **open** |
 | jinwoo W x braum Q | OneTickDecides | 1 | 3.2 m, walking stands / around, both press on tick 0, seen on tick 0: 155 damage | accepted |
 | jinwoo E x braum Q | OneTickDecides | 2 | 4.5 m, walking closer / away, both press on tick 0, seen on tick 0: 155 damage | accepted |
 | jinwoo E x braum E away | OneTickDecides | 1 | 4.5 m, walking stands / around, the second presses 4 later, seen on tick 4: 100 damage | accepted |
@@ -331,7 +331,6 @@ The foe walks straight away from the press on, and does nothing else. The furthe
 | jinwoo R x braum E | StunNotFelt | 123 | 5.0 m, the second presses 20 later, seen on tick 27: 0 ticks lost | accepted |
 | jinwoo basic x kite basic | ShotFromTheGrave | 1 | 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
 | jinwoo basic x kite Q | ShotFromTheGrave | 1 | 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
-| jinwoo basic x kite W | OneTickDecides | 1 | 1.8 m, walking stands / around, both press on tick 0, seen on tick 0: 100 damage | accepted |
 | jinwoo basic x kite R | ShotFromTheGrave | 1 | 1.8 m, both at 1 HP, the first presses 18 later, seen on tick 25: 1 ticks after the death | accepted |
 | jinwoo Q x kite basic | ShotFromTheGrave | 2 | 1.8 m, both at 1 HP, the first presses 1 later, seen on tick 7: 1 ticks after the death | accepted |
 | jinwoo Q x kite Q | ShotFromTheGrave | 2 | 1.8 m, both at 1 HP, the first presses 1 later, seen on tick 7: 1 ticks after the death | accepted |
@@ -371,8 +370,8 @@ Shares of all plain meetings, first / second. Blocked, stopped and wasted count 
 | jinwoo basic x jinwoo basic | 0 / 0 | 100 / 100 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo basic x jinwoo Q | 0 / 100 | 100 / 385 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo basic x jinwoo W | 62 / 0 | 62 / 0 | 37 / 0 | 0 / 0 | 0 / 0 |
-| jinwoo basic x jinwoo E | 72 / 0 | 72 / 0 | 0 / 0 | 0 / 0 | 27 / 0 |
-| jinwoo basic x jinwoo E away | 58 / 0 | 58 / 0 | 0 / 0 | 0 / 0 | 41 / 0 |
+| jinwoo basic x jinwoo E | 100 / 0 | 100 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo basic x jinwoo E away | 76 / 0 | 76 / 0 | 0 / 0 | 0 / 0 | 23 / 0 |
 | jinwoo basic x jinwoo R | 0 / 100 | 80 / 300 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo Q x jinwoo Q | 0 / 0 | 346 / 346 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo Q x jinwoo W | 96 / 0 | 315 / 0 | 33 / 0 | 0 / 0 | 0 / 0 |
@@ -393,7 +392,7 @@ Shares of all plain meetings, first / second. Blocked, stopped and wasted count 
 | jinwoo basic x braum Q | 0 / 100 | 100 / 155 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo basic x braum W | 85 / 0 | 64 / 0 | 15 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo basic x braum E | 0 / 0 | 100 / 100 | 0 / 0 | 25 / 0 | 0 / 0 |
-| jinwoo basic x braum E away | 81 / 0 | 81 / 0 | 0 / 0 | 0 / 0 | 18 / 0 |
+| jinwoo basic x braum E away | 91 / 0 | 91 / 0 | 0 / 0 | 0 / 0 | 8 / 0 |
 | jinwoo Q x braum basic | 100 / 0 | 387 / 92 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo Q x braum Q | 100 / 0 | 346 / 155 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo Q x braum W | 97 / 0 | 290 / 0 | 24 / 0 | 0 / 0 | 0 / 0 |
@@ -404,12 +403,12 @@ Shares of all plain meetings, first / second. Blocked, stopped and wasted count 
 | jinwoo W x braum W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo W x braum E | 0 / 83 | 0 / 83 | 0 / 16 | 0 / 0 | 0 / 0 |
 | jinwoo W x braum E away | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| jinwoo E x braum basic | 0 / 76 | 0 / 70 | 0 / 0 | 0 / 0 | 0 / 23 |
+| jinwoo E x braum basic | 0 / 100 | 0 / 92 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo E x braum Q | 0 / 50 | 0 / 77 | 0 / 0 | 0 / 0 | 0 / 31 |
 | jinwoo E x braum W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo E x braum E | 0 / 93 | 0 / 93 | 0 / 0 | 22 / 0 | 0 / 6 |
 | jinwoo E x braum E away | 0 / 11 | 0 / 11 | 0 / 0 | 5 / 0 | 0 / 0 |
-| jinwoo E away x braum basic | 0 / 53 | 0 / 49 | 0 / 0 | 0 / 0 | 0 / 46 |
+| jinwoo E away x braum basic | 0 / 65 | 0 / 59 | 0 / 0 | 0 / 0 | 0 / 35 |
 | jinwoo E away x braum Q | 0 / 39 | 0 / 61 | 0 / 0 | 0 / 0 | 0 / 60 |
 | jinwoo E away x braum W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo E away x braum E | 0 / 60 | 0 / 60 | 0 / 0 | 0 / 0 | 0 / 39 |
@@ -422,8 +421,8 @@ Shares of all plain meetings, first / second. Blocked, stopped and wasted count 
 | jinwoo basic x kite basic | 100 / 0 | 100 / 76 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo basic x kite Q | 0 / 100 | 100 / 145 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo basic x kite W | 62 / 0 | 62 / 0 | 37 / 0 | 0 / 0 | 0 / 0 |
-| jinwoo basic x kite E | 92 / 0 | 92 / 0 | 0 / 0 | 0 / 0 | 7 / 0 |
-| jinwoo basic x kite E away | 69 / 0 | 69 / 0 | 0 / 0 | 0 / 0 | 30 / 0 |
+| jinwoo basic x kite E | 100 / 0 | 100 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo basic x kite E away | 86 / 0 | 86 / 0 | 0 / 0 | 0 / 0 | 13 / 0 |
 | jinwoo basic x kite R | 0 / 100 | 80 / 310 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo Q x kite basic | 75 / 25 | 260 / 76 | 0 / 0 | 0 / 0 | 0 / 0 |
 | jinwoo Q x kite Q | 60 / 40 | 208 / 145 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -459,7 +458,7 @@ Shares of all plain meetings, first / second. Blocked, stopped and wasted count 
 | braum basic x braum Q | 0 / 100 | 92 / 155 | 0 / 0 | 0 / 0 | 0 / 0 |
 | braum basic x braum W | 86 / 0 | 60 / 0 | 13 / 0 | 0 / 0 | 0 / 0 |
 | braum basic x braum E | 0 / 100 | 92 / 100 | 0 / 0 | 31 / 0 | 0 / 0 |
-| braum basic x braum E away | 76 / 0 | 70 / 0 | 0 / 0 | 0 / 0 | 23 / 0 |
+| braum basic x braum E away | 85 / 0 | 78 / 0 | 0 / 0 | 0 / 0 | 14 / 0 |
 | braum Q x braum Q | 0 / 0 | 155 / 155 | 0 / 0 | 0 / 0 | 0 / 0 |
 | braum Q x braum W | 86 / 0 | 105 / 0 | 13 / 0 | 0 / 0 | 0 / 0 |
 | braum Q x braum E | 53 / 46 | 83 / 100 | 0 / 0 | 14 / 0 | 28 / 0 |
@@ -473,8 +472,8 @@ Shares of all plain meetings, first / second. Blocked, stopped and wasted count 
 | braum basic x kite basic | 100 / 0 | 92 / 76 | 0 / 0 | 0 / 0 | 0 / 0 |
 | braum basic x kite Q | 0 / 100 | 92 / 145 | 0 / 0 | 0 / 0 | 0 / 0 |
 | braum basic x kite W | 68 / 0 | 62 / 0 | 31 / 0 | 0 / 0 | 0 / 0 |
-| braum basic x kite E | 91 / 0 | 84 / 0 | 0 / 0 | 0 / 0 | 8 / 0 |
-| braum basic x kite E away | 62 / 0 | 57 / 0 | 0 / 0 | 0 / 0 | 37 / 0 |
+| braum basic x kite E | 100 / 0 | 92 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum basic x kite E away | 76 / 0 | 70 / 0 | 0 / 0 | 0 / 0 | 23 / 0 |
 | braum basic x kite R | 0 / 100 | 73 / 310 | 0 / 0 | 0 / 0 | 0 / 0 |
 | braum Q x kite basic | 75 / 25 | 116 / 76 | 0 / 0 | 0 / 0 | 0 / 0 |
 | braum Q x kite Q | 60 / 40 | 93 / 145 | 0 / 0 | 0 / 0 | 0 / 0 |

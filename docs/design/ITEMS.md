@@ -253,7 +253,7 @@ V buys the next step of this list. When the gold is not enough for the full item
 
 ## What our simulation says
 
-**With League's prices and gold (T-127, relay-1.43), 480 whole matches each, gates with 12 armor a minute:**
+**With League's prices and gold (T-127, relay-1.45), 480 whole matches each, gates with 12 armor a minute:**
 
 | | Regular bots | Strong bots |
 |---|---:|---:|

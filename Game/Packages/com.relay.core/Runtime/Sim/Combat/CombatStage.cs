@@ -23,6 +23,11 @@ namespace Relay.Sim
         /// </summary>
         public const int HeroReleaseGraceMm = 350;
 
+        private readonly bool _areShotsReal;
+
+        /// <param name="areShotsReal">False for a client: the shot of a ranged basic is the server's to tell. The attack is over all the same.</param>
+        public CombatStage(bool areShotsReal = true) => _areShotsReal = areShotsReal;
+
         public void UpdateAttacks(WorldState world, TickData tick)
         {
             foreach (var hero in world.Heroes)
@@ -71,7 +76,7 @@ namespace Relay.Sim
                 // Only a blow checks its reach again (SPEC section 11). A shot leaves, and follows.
                 if (basic.ProjectileSpeedMmPerSec > 0)
                 {
-                    world.FireFollowingShot(hero, windup.CastId, windup.TargetId);
+                    if (_areShotsReal) world.FireFollowingShot(hero, windup.CastId, windup.TargetId);
                     continue;
                 }
 

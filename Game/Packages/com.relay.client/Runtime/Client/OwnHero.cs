@@ -63,7 +63,9 @@ namespace Relay.Client
         private int _targetId; // of the last attack order that the server has read, by its number in the snapshots
         private Vec2? _targetSeenAt;
         private bool _isOver, _isPaused;
-        private Kept? _kept;
+        private Kept? _kept; // one of the next two, so that no cast makes a new one
+        private readonly Kept _first = new Kept(), _second = new Kept();
+        private Kept _spare;
         private OwnOrder? _pressedF; // the last time. It is no order here: whether it does anything, only the server says
         private Vec2 _before; // where it stood when the last tick began. It is drawn between that and where it stands now
         private readonly List<Slide> _slides = new List<Slide>(); // what is left of them together is how far the drawn place is from the right one
@@ -73,6 +75,7 @@ namespace Relay.Client
         internal OwnHero(OwnHeroRules rules)
         {
             _rules = rules;
+            _spare = _first;
             _goOn = () =>
             {
                 _clock.Run(ClockOf(_nowMs), _newest!.Tick + MaxAheadTicks);
@@ -378,8 +381,9 @@ namespace Relay.Client
                 if (order.Verb != Verb.Recall || Told.RecallStartTick >= readFrom) _kept = null;
                 return;
             }
-            var kept = new Kept(order, readFrom, snapshot.Tick - 1);
-            if (HasStarted(kept, slot, snapshot) || Waits(kept, snapshot)) _kept = kept;
+            var kept = _spare;
+            kept.Restart(order, readFrom, snapshot.Tick - 1);
+            if (HasStarted(kept, slot, snapshot) || Waits(kept, snapshot)) (_kept, _spare) = (kept, kept == _first ? _second : _first);
         }
 
         /// <summary>He claims the Smith, so F has taken away what waited before it, as a stop order does (SmithStage.Halt). The snapshot already says that he stands still.</summary>
@@ -684,16 +688,17 @@ namespace Relay.Client
         /// <summary>A cast the server has read on one of these ticks and that may still wait.</summary>
         private sealed class Kept
         {
-            public Kept(OwnOrder order, int readFrom, int readTo)
+            public void Restart(OwnOrder order, int readFrom, int readTo)
             {
                 Order = order;
                 ReadFrom = readFrom;
                 ReadTo = readTo;
+                Through = null;
             }
 
-            public OwnOrder Order { get; }
-            public int ReadFrom { get; }
-            public int ReadTo { get; }
+            public OwnOrder Order { get; private set; } = null!; // by Restart
+            public int ReadFrom { get; private set; }
+            public int ReadTo { get; private set; }
 
             /// <summary>The end of the stun or root through which it waits, 0 without one. Null until it is known that it waits.</summary>
             public int? Through { get; set; }

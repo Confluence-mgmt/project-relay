@@ -145,9 +145,18 @@ namespace Relay.Sim
         /// <returns>Its id.</returns>
         public int SpawnMinion(UnitKind kind, Team team, SmithLane lane, Vec2 place, Direction facing)
         {
-            Minions = With(Minions, new Minion(_nextMinionId, team, lane, place, facing, MinionState.Spawn(kind, Tick)));
-            return _nextMinionId++;
+            var spawned = NextMinion(kind, team, lane, place, facing);
+            Minions = With(Minions, spawned);
+            return spawned.Id;
         }
+
+        /// <summary>A minion with the next id that is not on the map yet. For a client, see <see cref="SetMinions"/>.</summary>
+        public Minion NextMinion(UnitKind kind, Team team, SmithLane lane, Vec2 place, Direction facing) =>
+            new Minion(_nextMinionId++, team, lane, place, facing, MinionState.Spawn(kind, Tick));
+
+        /// <summary>For a client, which has them from the server and keeps the arrays.</summary>
+        /// <param name="minions">In the order of their ids.</param>
+        public void SetMinions(Minion[] minions) => Minions = minions;
 
         /// <summary>Puts all structures and camps of a field on the map. Only on tick 0, and only once.</summary>
         public void Place(MatchField field)

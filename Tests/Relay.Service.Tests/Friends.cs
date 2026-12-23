@@ -39,6 +39,7 @@ namespace Relay.Service.Tests
     /// <summary>One player with his window: he talks to the service over HTTP only, and to the match over the network only.</summary>
     internal sealed class Friend : IDisposable
     {
+        public static readonly System.Diagnostics.Stopwatch Clock = System.Diagnostics.Stopwatch.StartNew(); // one for all, because a connection's time may never go back
         private readonly HttpClient _http;
         private long _previews;
 
@@ -50,9 +51,9 @@ namespace Relay.Service.Tests
                 ConnectCallback = async (context, stop) =>
                 {
                     // The whole of 127.x.x.x is this machine, so a test can come from another address.
-                    var socket = new System.Net.Sockets.Socket(System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp) { NoDelay = true };
-                    socket.Bind(new IPEndPoint(IPAddress.Parse(from).MapToIPv6(), 0));
-                    await socket.ConnectAsync(IPAddress.Loopback.MapToIPv6(), context.DnsEndPoint.Port, stop);
+                    var socket = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp) { NoDelay = true };
+                    socket.Bind(new IPEndPoint(IPAddress.Parse(from), 0));
+                    await socket.ConnectAsync(IPAddress.Loopback, context.DnsEndPoint.Port, stop);
                     return new System.Net.Sockets.NetworkStream(socket, ownsSocket: true);
                 },
             }) { BaseAddress = place.Host.Address, Timeout = TimeSpan.FromSeconds(60) };
@@ -109,6 +110,11 @@ namespace Relay.Service.Tests
             {
                 using var answer = await SendAsync(HttpMethod.Get, "/v1/room", null, ("If-None-Match", tag), ("Prefer", "wait=2"));
                 if (answer.StatusCode == HttpStatusCode.NotModified) continue;
+                if (answer.StatusCode == HttpStatusCode.TooManyRequests)
+                {
+                    await Task.Delay(200);
+                    continue;
+                }
                 tag = answer.Headers.ETag!.ToString();
                 if ((await ReadAsync<RoomReply>(answer)).Room is RoomView room && isLikeThis(room)) return room;
             }
@@ -139,11 +145,11 @@ namespace Relay.Service.Tests
         /// <summary>Plays until this is true.</summary>
         public static async Task PlayAsync(IEnumerable<Friend> friends, Func<bool> until, int seconds = 60)
         {
-            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var end = DateTime.UtcNow.AddSeconds(seconds);
             while (!until())
             {
-                foreach (var friend in friends) friend.Match?.Update(clock.ElapsedMilliseconds);
-                Assert.True(clock.Elapsed.TotalSeconds < seconds, $"Too long: {string.Join(", ", friends.Select(f => $"{f.Name} {f.Match?.Status} {f.Match?.State.JoinRefusal}"))}");
+                foreach (var friend in friends) friend.Match?.Update(Clock.ElapsedMilliseconds);
+                Assert.True(DateTime.UtcNow < end, $"Too long: {string.Join(", ", friends.Select(f => $"{f.Name} {f.Match?.Status} {f.Match?.State.JoinRefusal}"))}");
                 await Task.Delay(5);
             }
         }

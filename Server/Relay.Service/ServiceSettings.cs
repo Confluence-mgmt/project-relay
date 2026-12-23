@@ -38,6 +38,14 @@ namespace Relay.Service
         /// <summary>Each is a process of its own that needs about a core while it starts.</summary>
         public int MostMatches { get; init; } = 8;
 
+        /// <summary>
+        /// Of one player within <see cref="StartsWithin"/>. Whoever starts a match alone with bots and leaves at once, again and again, would keep the machine busy with
+        /// starting processes.
+        /// </summary>
+        public int StartsPerPlayer { get; init; } = 8;
+
+        public TimeSpan StartsWithin { get; init; } = TimeSpan.FromMinutes(5);
+
         public int MostRooms { get; init; } = 500;
 
         /// <summary>From one address. One more, and its oldest is over. So nobody can use up the room of others.</summary>

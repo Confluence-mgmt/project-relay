@@ -103,7 +103,7 @@ namespace Relay.Service.Tests
         {
             var time = new HandTime();
             var servers = new HandServers();
-            await using var place = await Place.OpenAsync(null, servers, time);
+            await using var place = await Place.OpenAsync(new ServiceSettings { PlayerRate = (500, 500), StartsPerPlayer = 99 }, servers, time);
 
             // It cannot even be started.
             servers.Starts = _ => false;
@@ -270,6 +270,32 @@ namespace Relay.Service.Tests
             Assert.False(server.IsKilled);
         }
 
+        /// <summary>Starting and leaving at once, again and again: soon no process is started for him any more, and for others it is.</summary>
+        [Fact]
+        public async Task Nobody_can_make_the_service_start_processes_all_the_time()
+        {
+            var time = new HandTime();
+            var servers = new HandServers();
+            await using var place = await Place.OpenAsync(new ServiceSettings { PlayerRate = (500, 500), StartsPerPlayer = 3 }, servers, time);
+            var bad = (await place.RoomAsync("Bad"))[0];
+            for (int i = 0; i < 6; i++)
+            {
+                if (i > 0) await bad.OpenAsync();
+                await bad.DoAsync(RoomAction.FillWithBots);
+                await bad.DoAsync(RoomAction.StartCheck);
+                await bad.DoAsync(RoomAction.LockHero, hero: "kite");
+                await bad.DoAsync(RoomAction.Leave);
+            }
+            await servers.NumberAsync(3);
+            await AloneAsync(place, servers, "Tom");
+            Assert.Equal(4, servers.All.Count);
+            time.Pass(301);
+            await bad.OpenAsync();
+            await bad.DoAsync(RoomAction.FillWithBots);
+            await PickAsync(new[] { bad });
+            await servers.NumberAsync(5);
+        }
+
         /// <summary>Against the real gate and the real match, in a process of its own.</summary>
         [Fact]
         public async Task Tokens()
@@ -314,8 +340,11 @@ namespace Relay.Service.Tests
             Assert.Equal(0, mia.Match!.Seat);
             Assert.Equal(ClientStatus.Playing, tom.Match.Status);
             int seen = first.State.Newest!.Tick;
-            await Friend.PlayAsync(friends, () => mia.Match.State.Newest!.Tick > seen + 30);
-            first.Update(100_000_000);
+            await Friend.PlayAsync(friends, () =>
+            {
+                first.Update(Friend.Clock.ElapsedMilliseconds);
+                return mia.Match.State.Newest!.Tick > seen + 30;
+            });
             Assert.True(first.State.Newest.Tick <= seen + 4, "the old window still watches");
             foreach (string token in mia.Tokens.Concat(tom.Tokens)) Assert.DoesNotContain(token, place.AllLog);
 
@@ -333,7 +362,7 @@ namespace Relay.Service.Tests
         public async Task Sessions()
         {
             var time = new HandTime();
-            await using var place = await Place.OpenAsync(new ServiceSettings { SessionsPerAddress = 3, StrangerRate = (100, 100) }, new HandServers(), time);
+            await using var place = await Place.OpenAsync(new ServiceSettings { SessionsPerAddress = 3, StrangerRate = (100, 100), PlayerRate = (200, 200) }, new HandServers(), time);
             using var mia = new Friend(place, "Mia");
             Assert.Equal(HttpStatusCode.Unauthorized, (await mia.SendAsync(HttpMethod.Get, "/v1/room")).StatusCode);
             Assert.Equal(HttpStatusCode.Unauthorized, (await mia.SendAsync(HttpMethod.Post, "/v1/sessions", Friend.Hello(" "))).StatusCode);
@@ -439,10 +468,13 @@ namespace Relay.Service.Tests
             {
                 var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
                 socket.Bind(new IPEndPoint(IPAddress.Parse("127.0.0.4"), 0));
-                await socket.ConnectAsync(IPAddress.Loopback, place.Host.Address.Port);
-                try { await socket.SendAsync(Encoding.ASCII.GetBytes("POST /v1/rooms HTTP/1.1\r\nHost: 127")); }
-                catch (SocketException) { }
                 idle.Add(socket);
+                try
+                {
+                    await socket.ConnectAsync(IPAddress.Loopback, place.Host.Address.Port);
+                    await socket.SendAsync(Encoding.ASCII.GetBytes("POST /v1/rooms HTTP/1.1\r\nHost: 127"));
+                }
+                catch (SocketException) { }
             }
             await Task.Delay(200);
             Assert.True(idle.Count(IsShut) >= 40, $"{idle.Count(IsShut)} of 60 are shut");
@@ -458,7 +490,7 @@ namespace Relay.Service.Tests
             Assert.Equal(RoomSide.West, (await mia.UntilAsync(RoomPhase.Results)).Winner);
             Assert.DoesNotContain("INCIDENT", place.AllLog);
 
-            static bool IsShut(Socket socket) => socket.Poll(0, SelectMode.SelectRead) && socket.Available == 0;
+            static bool IsShut(Socket socket) => !socket.Connected || socket.Poll(0, SelectMode.SelectRead) && socket.Available == 0;
         }
 
         private static async Task<HttpResponseMessage> SendFormAsync(Place place)

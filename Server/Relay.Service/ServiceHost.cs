@@ -133,7 +133,9 @@ namespace Relay.Service
             _stop.Cancel();
             await _ticking;
             _lobby.Dispose();
-            await _app.StopAsync();
+            // Who has not finished his request by then is cut off. Without this, one half a request would hold it open for half a minute.
+            using var soon = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+            await _app.StopAsync(soon.Token);
             await _app.DisposeAsync();
         }
 

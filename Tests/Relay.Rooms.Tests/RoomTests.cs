@@ -421,6 +421,82 @@ namespace Relay.Rooms.Tests
             Assert.NotNull(table.Wait(1_000, "ab").See('a').LeaderPassesAtMs);
             table.Do('b', RoomAction.Leave);
             Assert.Null(table.See('a').LeaderPassesAtMs);
+
+            // And he leads: also when he has waited far longer than a leader of others may do nothing.
+            table.Wait(600_000, "a").Join('c', code);
+            Assert.Equal(0, table.See('c').LeaderSeat);
+            Assert.Equal(0, table.Wait(119_999, "ac").See('c').LeaderSeat);
+        }
+
+        /// <summary>Who leads because the leader fell asleep has it only until he wakes up.</summary>
+        [Fact]
+        public void A_leader_who_wakes_up_leads_again()
+        {
+            var table = Table.With("abc");
+            table.Wait(120_000, "abc");
+            Assert.Equal(1, table.See('c').LeaderSeat);
+            Assert.Equal(RoomOutcome.Done, table.Do('b', RoomAction.FillWithBots));
+            // It is his room: nobody takes him out meanwhile, also not the one after the next. Others they can.
+            Assert.Equal(RoomOutcome.NotNow, table.Do('b', RoomAction.TakeOut, guest: 1));
+            table.Wait(120_000, "abc");
+            Assert.Equal(2, table.See('a').LeaderSeat);
+            Assert.Equal(RoomOutcome.NotNow, table.Do('c', RoomAction.TakeOut, guest: 1));
+            Assert.Equal(RoomOutcome.Done, table.Do('c', RoomAction.TakeOut, guest: 2));
+
+            // Looking is not pressing. Any press is, and it counts as one of the leader already.
+            Assert.Equal(2, table.See('a').LeaderSeat);
+            Assert.Equal(RoomOutcome.Done, table.Do('a', RoomAction.ClearSeat, 5));
+            Assert.Equal((0, null), (table.See('c').LeaderSeat, table.See('c').LeaderPassesAtMs));
+            Assert.Equal(RoomOutcome.OnlyTheLeader, table.Do('c', RoomAction.FillWithBots));
+            Assert.Equal(0, table.Wait(119_999, "ac").See('c').LeaderSeat);
+            Assert.Equal(2, table.Wait(1, "ac").See('c').LeaderSeat);
+
+            // Whoever has it for a while goes: it is his again. He goes himself: then it is no loan any more.
+            table.Do('c', RoomAction.Leave);
+            Assert.Equal(0, table.See('a').LeaderSeat);
+            table = Table.With("abc");
+            string code = table.See('a').Code;
+            table.Wait(240_000, "abc");
+            table.Do('a', RoomAction.Leave);
+            Assert.Equal(2, table.See('b').LeaderSeat);
+            table.Join('a', code);
+            Assert.Equal(RoomOutcome.Done, table.Do('a', RoomAction.TakeSeat, 4));
+            Assert.Equal(2, table.See('a').LeaderSeat);
+            Assert.Equal(RoomOutcome.Done, table.Do('c', RoomAction.TakeOut, guest: 1));
+        }
+
+        [Fact]
+        public void Whoever_leads_next_has_his_full_time()
+        {
+            var table = Table.With("abc");
+            table.Wait(110_000, "abc").Do('a', RoomAction.Leave);
+            Assert.Equal((1, null), (table.See('b').LeaderSeat, table.See('b').LeaderPassesAtMs));
+            Assert.Null(table.Wait(89_999, "bc").See('b').LeaderPassesAtMs);
+            Assert.Equal(1, table.Wait(30_000, "bc").See('b').LeaderSeat);
+            Assert.Equal(2, table.Wait(1, "bc").See('b').LeaderSeat);
+        }
+
+        [Fact]
+        public void An_old_take_out_does_not_undo_let_back_in()
+        {
+            var table = Table.With("ab");
+            string code = table.See('a').Code;
+            long seen = table.See('a').Revision;
+            table.Do('a', RoomAction.TakeOut, guest: 2);
+            table.Do('a', RoomAction.LetBackIn, guest: 2);
+            table.Join('b', code);
+            Assert.Equal(RoomOutcome.Outdated, table.Send('a', new RoomRequest(table.NewId(), seen, RoomAction.TakeOut, Guest: 2)).Outcome);
+            Assert.NotNull(table.Look('b').Room);
+        }
+
+        [Fact]
+        public void A_press_keeps_the_room_for_another_hour()
+        {
+            var table = Table.With("a");
+            table.Wait(3_599_999, "a");
+            Assert.Equal(RoomOutcome.Done, table.Do('a', RoomAction.TakeSeat, 3));
+            Assert.NotNull(table.Wait(3_599_999, "a").Look('a').Room);
+            Assert.Equal(RoomGoodbye.RoomExpired, table.Wait(1, "a").Look('a').Goodbye);
         }
 
         [Fact]
@@ -482,6 +558,14 @@ namespace Relay.Rooms.Tests
             Assert.Equal((RoomOutcome.Outdated, RoomOutcome.Outdated), (Preview("kite", 1), Preview("mira", 2)));
             Assert.Equal("vex", table.See('b').Seats[0].Hero);
             Assert.Equal(RoomOutcome.Done, Preview("kite", 3));
+
+            // In the next match the count begins again: he may have started his game anew.
+            table.Wait(35_000, Six);
+            table.Book.Void(table.See('a').MatchId!.Value, table.Now);
+            table.Do('a', RoomAction.StartCheck);
+            table.All("bcdef", RoomAction.Accept);
+            seen = table.See('a').Revision;
+            Assert.Equal(RoomOutcome.Done, Preview("vex", 1));
         }
 
         /// <summary>Everything that a number could tell of what the other side does while heroes are picked.</summary>

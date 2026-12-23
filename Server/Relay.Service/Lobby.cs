@@ -83,6 +83,7 @@ namespace Relay.Service
         private readonly Dictionary<PlayerId, Session> _sessionOf = new();
         private readonly Dictionary<ulong, Running> _running = new();
         private readonly Dictionary<ulong, Ended> _results = new();
+        private readonly List<(PlayerId Player, long At)> _starts = new(); // of match servers, the oldest first
         private readonly Dictionary<string, RoomNames> _names = new(); // by the code of the room
         private readonly Dictionary<string, TaskCompletionSource> _news = new(); // for whoever waits, by the code of his room
         private readonly long _began;
@@ -253,15 +254,17 @@ namespace Relay.Service
             foreach (var plan in wanted)
             {
                 if (_isClosed || _running.ContainsKey(plan.MatchId)) continue;
-                if (_running.Count >= _settings.MostMatches)
+                bool isTooOften = plan.Seats.Any(s => s.Player is PlayerId player && _starts.Count(t => t.Player == player && t.At + _settings.StartsWithin.TotalMilliseconds > Now) >= _settings.StartsPerPlayer);
+                if (isTooOften || _running.Count >= _settings.MostMatches)
                 {
-                    _log($"match {plan.MatchId:x}: no room for another one, {_running.Count} run");
+                    _log($"match {plan.MatchId:x}: not started, {(isTooOften ? "one of its players has started too many" : $"{_running.Count} run already")}");
                     _results[plan.MatchId] = new Ended(plan, MatchOutcome.Void, FinishReason.ServerFault, 0, Now);
                     _book.Void(plan.MatchId, Now);
                     continue;
                 }
                 var match = new Running { Plan = plan, Since = Now, HeardAt = Now };
                 _running.Add(plan.MatchId, match);
+                _starts.AddRange(plan.Seats.Select(s => s.Player).OfType<PlayerId>().Select(p => (p, Now)));
                 _ = Task.Run(() => Launch(match));
             }
             foreach (var (id, match) in _running.ToArray())
@@ -399,6 +402,7 @@ namespace Relay.Service
                 }
                 Settle();
                 foreach (var session in _sessions.Values.Where(s => IsOver(s, now)).ToArray()) End(session);
+                _starts.RemoveAll(s => s.At + _settings.StartsWithin.TotalMilliseconds <= now);
                 foreach (var old in _results.Where(r => r.Value.At + _settings.ResultLife.TotalMilliseconds <= now).ToArray()) _results.Remove(old.Key);
                 foreach (var old in _names.Where(n => n.Value.TouchedAt + _settings.Rooms.CodeRestMs + _settings.Rooms.LongestMatchMs <= now).ToArray()) _names.Remove(old.Key);
                 TellAll();

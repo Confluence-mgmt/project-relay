@@ -13,24 +13,27 @@ namespace Relay.Sim.Tests.Bots
         public KickAnswerTests(ITestOutputHelper output) => _output = output;
 
         [Fact]
-        public void Regular_bots_sometimes_escape()
+        public void Good_eyes_sometimes_escape_and_slow_ones_hardly_ever()
         {
-            // With the old kick, 0.9 s to the release, 36 of 100 got away at 8 m and 27 at 12 m, two thirds of them behind a guard. Now it is about 10 and 29.
-            foreach (var (metres, least, most) in new[] { (8, 3, 20), (12, 15, 45) })
+            // Of 100 kicks, how many a hero at this distance blocks or leaves. The old Regular had about 10 and 29 (T-092).
+            foreach (var (skill, metres, least, most) in new[]
+            {
+                (BotSkill.Regular, 8, 0, 15), (BotSkill.Regular, 12, 3, 30), (BotSkill.Strong, 8, 5, 25), (BotSkill.Strong, 12, 20, 50), (BotSkill.Exact, 8, 35, 65), (BotSkill.Exact, 12, 35, 65),
+            })
             {
                 int hit = 0, blocked = 0, missed = 0;
                 foreach (var foe in new[] { JinwooKit.Practice, BraumKit.Hero, KiteKit.Practice })
                 {
                     var settled = Settled(JinwooKit.Practice, foe);
                     for (ulong seed = 1; seed <= 40; seed++)
-                        switch (Kick(settled, metres * 1_000, seed))
+                        switch (Kick(settled, metres * 1_000, seed, skill))
                         {
                             case SimEventKind.Damage: hit++; break;
                             case SimEventKind.Blocked: blocked++; break;
                             default: missed++; break;
                         }
                 }
-                _output.WriteLine($"{metres} m: hit {hit}, blocked {blocked}, missed {missed}");
+                _output.WriteLine($"{skill} {metres} m: hit {hit}, blocked {blocked}, missed {missed}");
                 Assert.InRange(100 * (blocked + missed) / 120, least, most);
             }
         }
@@ -60,21 +63,21 @@ namespace Relay.Sim.Tests.Bots
         {
             var world = new WorldState(1, new[] { jinwoo, jinwoo, jinwoo, foe, foe, foe });
             var match = new Simulation(world, new StageSet(), TestField.Map);
-            var bots = Bot(1);
+            var bots = Bot(1, BotSkill.Exact);
             for (int i = 0; i < 6; i++)
                 if (i % 3 != 0) world.Heroes[i].Hp = 0;
             while (world.Tick < 450) match.Step(bots.Think(world));
             return world;
         }
 
-        private static MatchBots Bot(ulong seed) => new MatchBots(TestField.Map, new[] { new BotPlayer(3, BotRole.UpperLane, BotSkill.Regular, seed, "a") });
+        private static MatchBots Bot(ulong seed, BotSkill skill) => new MatchBots(TestField.Map, new[] { new BotPlayer(3, BotRole.UpperLane, skill, seed, "a") });
 
         /// <summary>What became of one kick at a foe who has been in sight for a while. It is aimed at where he goes.</summary>
-        private static SimEventKind? Kick(WorldState settled, int distanceMm, ulong seed)
+        private static SimEventKind? Kick(WorldState settled, int distanceMm, ulong seed, BotSkill skill)
         {
             var world = settled.Clone();
             var match = new Simulation(world, new StageSet(), TestField.Map);
-            var bots = Bot(seed);
+            var bots = Bot(seed, skill);
             var random = new RandomStream(seed, "kick");
             HeroState hero = world.Heroes[0], target = world.Heroes[3];
             int kick = world.Tick + 45 + random.Next(30), last = kick + 75;

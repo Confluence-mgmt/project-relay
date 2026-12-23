@@ -6,18 +6,22 @@ namespace Relay.Sim
     /// </summary>
     public sealed class BotMemory
     {
-        private const int Foes = WorldState.SeatCount / 2, MoodTicks = 10 * Simulation.TicksPerSecond;
+        private const int Foes = WorldState.SeatCount / 2, MoodTicks = 10 * Simulation.TicksPerSecond, PlanTicks = 30 * Simulation.TicksPerSecond;
 
         private readonly int[] _seenSince = { -1, -1, -1 };
         private readonly int[] _seenAt = { -1, -1, -1 };
         private readonly Vec2[] _place = new Vec2[Foes];
         private readonly Vec2[] _step = new Vec2[Foes]; // the way it made in one second
         private readonly int[,] _castAt = new int[WorldState.SeatCount, AbilitySlots.Count];
-        private int _moodUntil;
+        private readonly int[] _noticedAt = new int[AbilitySlots.Count];
+        private readonly bool[] _wasReady = new bool[AbilitySlots.Count];
+        private readonly RandomStream _sense;
+        private int _moodUntil, _planUntil;
 
-        internal BotMemory(RandomStream random)
+        internal BotMemory(RandomStream random, RandomStream sense)
         {
             Random = random;
+            _sense = sense;
             for (int hero = 0; hero < WorldState.SeatCount; hero++)
                 for (int slot = 0; slot < AbilitySlots.Count; slot++) _castAt[hero, slot] = -1;
             StartsNorth = random.Next(2) == 0;
@@ -27,6 +31,12 @@ namespace Relay.Sim
 
         /// <summary>Its feeling for fights is off by this much now, in percent.</summary>
         public int MisjudgePercent { get; private set; }
+
+        /// <summary>It thinks of the whole map now, and not only of what is in front of it.</summary>
+        public bool HasPlan { get; private set; }
+
+        /// <summary>It knows better than to run after somebody who is gone, to hit into a block or to stay too long at a gate (<see cref="BotSkill.SensePercent"/>).</summary>
+        public bool HasSense { get; private set; }
 
         /// <summary>On its way to the fountain, until it is full again.</summary>
         public bool IsGoingHome { get; internal set; }
@@ -50,6 +60,22 @@ namespace Relay.Sim
 
         /// <summary>By how much it misreads the HP of a minion now. It changes with every last hit.</summary>
         public int LastHitErrorHp { get; internal set; }
+
+        /// <summary>It thinks of no other button before this tick.</summary>
+        internal int NextPressTick { get; set; }
+
+        /// <summary>Since when a foe is near enough to fight. Below zero for not at all.</summary>
+        internal int FoeSince { get; set; } = -1;
+
+        /// <summary>It has thought about the foe long enough. Someone beside it leaves no time to think.</summary>
+        internal bool HasDecided(int tick, bool isPressed, int hesitateTicks)
+        {
+            if (FoeSince < 0) FoeSince = tick;
+            return isPressed || tick - FoeSince >= hesitateTicks;
+        }
+
+        /// <summary>It has looked at the button since it is ready again.</summary>
+        internal bool HasNoticedReady(AbilitySlot slot, int tick) => tick >= _noticedAt[(int)slot];
 
         /// <summary>True when this foe could be seen long enough to have reacted to it.</summary>
         internal bool HasNoticed(int foe, int tick, int reactionTicks) => _seenSince[foe] >= 0 && tick - _seenSince[foe] >= reactionTicks;
@@ -81,6 +107,18 @@ namespace Relay.Sim
         /// <summary>The same of a friend. No player is told the cooldowns of the others in his team, so a bot has to watch them too.</summary>
         internal bool IsFriendReady(in SeenHero friend, AbilitySlot slot, AbilityDef ability, int tick, int reactionTicks) =>
             IsReady(Foes + friend.Index, friend.Level, slot, ability, tick, reactionTicks);
+
+        /// <summary>Looks at its own buttons.</summary>
+        internal void Look(OwnHero own, HeroDef def, int tick, BotSkill skill)
+        {
+            for (int slot = 0; slot < _noticedAt.Length; slot++)
+            {
+                var state = own.Ability((AbilitySlot)slot);
+                bool isReady = def.Ability((AbilitySlot)slot) != null && state.Charges > 0 && tick >= state.NextCastTick;
+                if (isReady && !_wasReady[slot]) _noticedAt[slot] = skill.NoticeTicks == 0 ? tick : tick + Random.Next(skill.NoticeTicks + 1);
+                _wasReady[slot] = isReady;
+            }
+        }
 
         internal void See(TeamView view, BotSkill skill)
         {
@@ -114,9 +152,16 @@ namespace Relay.Sim
             if (!b) _seenSince[1] = -1;
             if (!c) _seenSince[2] = -1;
 
+            // Longer than a mood, or it would turn round before every gate.
+            if (view.Tick >= _planUntil)
+            {
+                _planUntil = view.Tick + PlanTicks;
+                HasPlan = Happens(view.Tick >= BotSkill.LateTick ? skill.LatePlanPercent : skill.PlanPercent);
+            }
             if (view.Tick < _moodUntil) return;
             _moodUntil = view.Tick + MoodTicks;
             MisjudgePercent = Error(skill.MisjudgePercent);
+            HasSense = _sense.Next(100) < skill.SensePercent;
         }
 
         /// <summary>Anything from minus to plus this, each as likely.</summary>

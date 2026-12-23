@@ -11,7 +11,7 @@ namespace Relay.Sim
     /// </summary>
     public sealed class BotPlayer
     {
-        private const int SameGoalMm = 700, ThereMm = 400, SlipMm = 1_200, RestlessTicks = 2 * Simulation.TicksPerSecond, VainWalks = 2;
+        private const int SameGoalMm = 700, ThereMm = 400, SlipMm = 1_200, RestlessTicks = 2 * Simulation.TicksPerSecond, ShutTicks = Simulation.TicksPerSecond * 2 / 3, VainWalks = 2;
 
         private const int MostHurried = Simulation.TicksPerSecond, MostThinking = 7 * Simulation.TicksPerSecond;
 
@@ -20,8 +20,10 @@ namespace Relay.Sim
         private readonly BotReflex _reflex = new BotReflex();
         private int _lastOrderTick = int.MinValue / 2;
         private readonly int _choosesAfter;
+        private readonly bool _lets; // the clock choose
         private int _lastPrey, _waitsUntil, _vainWalks;
-        private Vec2 _walkedFrom, _walkedTo;
+        private Vec2 _walkedFrom, _walkedTo, _stoodAt;
+        private int _stoodSince;
 
         /// <param name="player">Who it is, whatever the seat: its random numbers follow this name and the seed.</param>
         /// <param name="modes">Null for the usual ones.</param>
@@ -40,6 +42,7 @@ namespace Relay.Sim
             ChoiceSide spec = Either(), upgrade = Either();
             Plan = plan ?? new ChoiceNode(spec, upgrade);
             _choosesAfter = MostHurried + chance.Next(MostThinking);
+            _lets = plan == null && ReferenceEquals(skill, BotSkill.Beginner);
 
             ChoiceSide Either() => chance.Next(2) == 0 ? ChoiceSide.Left : ChoiceSide.Right;
         }
@@ -53,8 +56,9 @@ namespace Relay.Sim
 
         /// <summary>
         /// Its choice, a few seconds after it can. Alive or dead. Null for none, or when it is made. Whoever takes over from a player goes on with the player's spec.
+        /// A beginner looks at the cards until the time is up, and gets the left one.
         /// </summary>
-        public ChoiceSide? Choose(int tick, ChoiceTier? offer) => !(offer is ChoiceTier tier) || tick < ChoiceClock.OpenTick(tier) + _choosesAfter ? (ChoiceSide?)null
+        public ChoiceSide? Choose(int tick, ChoiceTier? offer) => _lets || !(offer is ChoiceTier tier) || tick < ChoiceClock.OpenTick(tier) + _choosesAfter ? (ChoiceSide?)null
             : tier == ChoiceTier.Branch ? Plan.Branch : Plan.Upgrade ?? ChoiceSide.Left;
 
         /// <summary>The mode that decided last, for tools. Null when it answered a blow or is dead.</summary>
@@ -136,6 +140,14 @@ namespace Relay.Sim
                 // An attack or another button takes the arms down by itself. To walk faster the same button does.
                 if (wish.Kind == BotWishKind.Walk || wish.Kind == BotWishKind.Recall) return BotWish.Cast(new BotAttack(me.Cast!.Value.Slot, me.Cast.Value.Aim));
                 return wish.Kind == BotWishKind.Stand ? (BotWish?)null : wish;
+            }
+            // Someone has raised a wall across the whole way. A person walks up and down in front of it, and does not stand there until it falls.
+            if (me.Place != _stoodAt) (_stoodAt, _stoodSince) = (me.Place, view.Tick);
+            if (wish.Kind == BotWishKind.Walk && own.Order == OrderKind.Move && !own.IsBusy && !own.IsRooted && Skill.FidgetPercent > 0 && view.Tick - _stoodSince >= ShutTicks
+                && Direction.TryFrom(me.Place - wish.Place, out var back))
+            {
+                _stoodSince = view.Tick;
+                return BotWish.Walk(me.Place + back.Offset(SlipMm) + Beside());
             }
             // It cannot get any nearer: the place is inside a wall or a gate, and every order to go there ends where it stands. That is waiting too.
             bool isStuck = wish.Kind == BotWishKind.Walk && own.Order == OrderKind.None && !own.IsBusy && !own.IsRooted

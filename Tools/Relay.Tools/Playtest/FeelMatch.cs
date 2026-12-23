@@ -46,10 +46,6 @@ namespace Relay.Tools.Playtest
     /// <summary>A whole match with people in some seats and the bots of the game in the others.</summary>
     public static class FeelMatch
     {
-        private const int Minute = 60 * Simulation.TicksPerSecond;
-        private const int SomethingMm = 12_000, HiddenMm = 9_000;
-        private const int ExchangeGap = 90, WeakPercent = 40;
-
         public static FeelRecord Play(int seed, IReadOnlyList<HeroSheet> heroes, BotSkill bots, IReadOnlyCollection<int> people, PersonProfile profile, Action<ReplayRecorder>? save = null)
         {
             var named = MatchMaps.FullCrossroads;
@@ -60,7 +56,7 @@ namespace Relay.Tools.Playtest
             var crew = new MatchBots(map, Enumerable.Range(0, WorldState.SeatCount).Where(s => !people.Contains(s))
                 .Select(s => new BotPlayer(s, MatchBots.RoleOf(s), bots, (ulong)seed, $"bot-{s}")).ToArray());
             var world = simulation.World;
-            var watcher = new Watcher(new FeelRecord { Seed = seed }, map);
+            var watcher = new FeelWatcher(new FeelRecord { Seed = seed }, map);
             foreach (int seat in people) watcher.Record.IsPerson[seat] = true;
 
             while (!world.IsOver)
@@ -81,153 +77,156 @@ namespace Relay.Tools.Playtest
             if (recorder != null) save!(recorder);
             return watcher.Close(world);
         }
+    }
 
-        private sealed class Watcher
+    /// <summary>Looks at a match tick by tick and counts. Call <see cref="Before"/> and <see cref="After"/> around every step.</summary>
+    public sealed class FeelWatcher
+    {
+        private const int Minute = 60 * Simulation.TicksPerSecond, StartTicks = 20 * Simulation.TicksPerSecond;
+        private const int SomethingMm = 12_000, HiddenMm = 9_000, ExchangeGap = 90, WeakPercent = 40;
+
+        private readonly MatchMap _map;
+        private readonly int[] _idle = new int[WorldState.SeatCount], _brush = new int[WorldState.SeatCount];
+        private readonly int[] _open = new int[WorldState.SeatCount], _openHp = new int[WorldState.SeatCount], _lastBlow = new int[WorldState.SeatCount];
+        private readonly bool[] _wasHitting = new bool[WorldState.SeatCount];
+        private readonly bool[] _isBack = new bool[WorldState.SeatCount]; // from the base, and has met nothing yet
+        private readonly bool[] _openUnseen = new bool[WorldState.SeatCount], _wasSeen = new bool[WorldState.SeatCount];
+        private readonly int[] _hpBefore = new int[WorldState.SeatCount];
+        private readonly HashSet<int> _brushCasts = new(), _unseenCasts = new();
+
+        public FeelWatcher(FeelRecord record, MatchMap map)
         {
-            private readonly MatchMap _map;
-            private readonly int[] _idle = new int[WorldState.SeatCount], _brush = new int[WorldState.SeatCount];
-            private readonly int[] _open = new int[WorldState.SeatCount], _openHp = new int[WorldState.SeatCount], _lastBlow = new int[WorldState.SeatCount];
-            private readonly bool[] _wasHitting = new bool[WorldState.SeatCount];
-            private readonly bool[] _isBack = new bool[WorldState.SeatCount]; // from the base, and has met nothing yet
-            private readonly bool[] _openUnseen = new bool[WorldState.SeatCount], _wasSeen = new bool[WorldState.SeatCount];
-            private readonly int[] _hpBefore = new int[WorldState.SeatCount];
-            private readonly HashSet<int> _brushCasts = new(), _unseenCasts = new();
-            private readonly Dictionary<(int Seat, int Sequence), int> _pressed = new();
+            Record = record;
+            _map = map;
+            Array.Fill(_lastBlow, -10_000);
+        }
 
-            public Watcher(FeelRecord record, MatchMap map)
+        public FeelRecord Record { get; }
+
+        public void Before(WorldState world, IReadOnlyList<StampedCommand> orders)
+        {
+            if (world.Tick % Minute == 0) Note(world);
+            foreach (var hero in world.Heroes)
             {
-                Record = record;
-                _map = map;
-                Array.Fill(_lastBlow, -10_000);
+                _hpBefore[hero.Seat] = hero.Hp;
+                _wasHitting[hero.Seat] = hero.Windup.HasValue;
+                _wasSeen[hero.Seat] = hero.IsAlive && TeamSight.Sees(world, _map.Sight, hero.Team == Team.Blue ? Team.Red : Team.Blue, world.UnitAt(hero.Seat));
             }
+            foreach (var order in orders)
+                if (AbilitySlots.Of(order.Command.Verb).HasValue) Record.Presses[order.Command.Seat]++;
+        }
 
-            public FeelRecord Record { get; }
-
-            public void Before(WorldState world, IReadOnlyList<StampedCommand> orders)
+        public void After(WorldState world, TickData tick)
+        {
+            int now = world.Tick - 1;
+            foreach (var refusal in tick.CastRefusals)
             {
-                if (world.Tick % Minute == 0) Note(world);
-                foreach (var hero in world.Heroes)
+                if (refusal.Reason != CastRefusalReason.Busy) continue;
+                if (!_wasHitting[refusal.Seat]) Record.LockedPresses[refusal.Seat]++;
+                else if (Record.DeadPresses[refusal.Seat]++ == 0) Record.FirstDeadPress[refusal.Seat] = now;
+            }
+            foreach (var e in tick.Events) Read(world, e, now);
+            foreach (var death in tick.Deaths) Count(world, tick, death, now);
+            foreach (var hero in world.Heroes) Live(world, hero, now);
+        }
+
+        private void Read(WorldState world, SimEvent e, int now)
+        {
+            if (!EntityIds.IsHero(e.SourceId)) { if (e.Kind == SimEventKind.Damage && EntityIds.IsHero(e.TargetId)) Blow(e, now); return; }
+            if (e.Kind is SimEventKind.AttackStarted or SimEventKind.CastStarted)
+            {
+                if (IsInBrush(world.Heroes[e.SourceId - 1].Position)) _brushCasts.Add(e.CastId);
+                if (!_wasSeen[e.SourceId - 1]) _unseenCasts.Add(e.CastId);
+            }
+            if (e.Kind is not (SimEventKind.Damage or SimEventKind.Executed) || !EntityIds.IsHero(e.TargetId)) return;
+            Record.Damage += e.Amount;
+            if (_brushCasts.Contains(e.CastId)) Record.FromBrush += e.Amount;
+            Blow(e, now);
+        }
+
+        private void Blow(SimEvent e, int now)
+        {
+            int seat = e.TargetId - EntityIds.FirstHero;
+            if (now - _lastBlow[seat] > ExchangeGap)
+            {
+                _open[seat] = now;
+                _openHp[seat] = _hpBefore[seat];
+                _openUnseen[seat] = _unseenCasts.Contains(e.CastId);
+            }
+            _lastBlow[seat] = now;
+        }
+
+        private void Count(WorldState world, TickData tick, UnitDeath death, int now)
+        {
+            if (LaneNumbers.IsMinion(death.Kind) && EntityIds.IsHero(death.KillerId)) Record.LastHits[death.KillerId - EntityIds.FirstHero]++;
+            if (death.Kind != UnitKind.Hero) return;
+            int seat = death.VictimId - EntityIds.FirstHero;
+            Record.Deaths.Add(new FeelDeath(seat, now, now - _open[seat], 100 * _openHp[seat] / world.Heroes[seat].MaxHp, _openUnseen[seat]));
+            // The first who is paid for him has the takedown.
+            foreach (var paid in tick.Announcements)
+                if (paid.Kind == MatchEventKind.GoldEarned && paid.OtherId == death.VictimId)
                 {
-                    _hpBefore[hero.Seat] = hero.Hp;
-                    _wasHitting[hero.Seat] = hero.Windup.HasValue;
-                    _wasSeen[hero.Seat] = hero.IsAlive && TeamSight.Sees(world, _map.Sight, hero.Team == Team.Blue ? Team.Red : Team.Blue, world.UnitAt(hero.Seat));
-                }
-                foreach (var order in orders)
-                    if (AbilitySlots.Of(order.Command.Verb).HasValue) Record.Presses[order.Command.Seat]++;
-            }
-
-            public void After(WorldState world, TickData tick)
-            {
-                int now = world.Tick - 1;
-                foreach (var refusal in tick.CastRefusals)
-                {
-                    if (refusal.Reason != CastRefusalReason.Busy) continue;
-                    if (!_wasHitting[refusal.Seat]) Record.LockedPresses[refusal.Seat]++;
-                    else if (Record.DeadPresses[refusal.Seat]++ == 0) Record.FirstDeadPress[refusal.Seat] = now;
-                }
-                foreach (var e in tick.Events) Read(world, e, now);
-                foreach (var death in tick.Deaths) Count(world, tick, death, now);
-                foreach (var hero in world.Heroes) Live(world, hero, now);
-            }
-
-            private void Read(WorldState world, SimEvent e, int now)
-            {
-                if (!EntityIds.IsHero(e.SourceId)) { if (e.Kind == SimEventKind.Damage && EntityIds.IsHero(e.TargetId)) Blow(e, now); return; }
-                if (e.Kind is SimEventKind.AttackStarted or SimEventKind.CastStarted)
-                {
-                    if (IsInBrush(world.Heroes[e.SourceId - 1].Position)) _brushCasts.Add(e.CastId);
-                    if (!_wasSeen[e.SourceId - 1]) _unseenCasts.Add(e.CastId);
-                }
-                if (e.Kind is not (SimEventKind.Damage or SimEventKind.Executed) || !EntityIds.IsHero(e.TargetId)) return;
-                Record.Damage += e.Amount;
-                if (_brushCasts.Contains(e.CastId)) Record.FromBrush += e.Amount;
-                Blow(e, now);
-            }
-
-            private void Blow(SimEvent e, int now)
-            {
-                int seat = e.TargetId - EntityIds.FirstHero;
-                if (now - _lastBlow[seat] > ExchangeGap)
-                {
-                    _open[seat] = now;
-                    _openHp[seat] = _hpBefore[seat];
-                    _openUnseen[seat] = _unseenCasts.Contains(e.CastId);
-                }
-                _lastBlow[seat] = now;
-            }
-
-            private void Count(WorldState world, TickData tick, UnitDeath death, int now)
-            {
-                if (LaneNumbers.IsMinion(death.Kind) && EntityIds.IsHero(death.KillerId)) Record.LastHits[death.KillerId - EntityIds.FirstHero]++;
-                if (death.Kind != UnitKind.Hero) return;
-                int seat = death.VictimId - EntityIds.FirstHero;
-                Record.Deaths.Add(new FeelDeath(seat, now, now - _open[seat], 100 * _openHp[seat] / world.Heroes[seat].MaxHp, _openUnseen[seat]));
-                // The first who is paid for him has the takedown.
-                foreach (var paid in tick.Announcements)
-                    if (paid.Kind == MatchEventKind.GoldEarned && paid.OtherId == death.VictimId)
-                    {
-                        Record.Kills[paid.UnitId - EntityIds.FirstHero]++;
-                        break;
-                    }
-                _lastBlow[seat] = -10_000;
-            }
-
-            private void Live(WorldState world, HeroState hero, int now)
-            {
-                int seat = hero.Seat;
-                if (hero.Rank > 0 && Record.FirstRank[seat] == 0) Record.FirstRank[seat] = now;
-                if (!hero.IsAlive) Record.Dead[seat]++;
-                else if (hero.Hp * 100 < hero.MaxHp * WeakPercent) Record.Weak[seat]++;
-
-                bool hasSomething = hero.IsAlive && now >= Minute / 3 && HasSomething(world, hero); // the first steps out of the base are the same for everyone
-                if (now < Minute / 3) hasSomething = true;
-                _idle[seat] = hasSomething ? 0 : _idle[seat] + 1;
-                if (!hasSomething) Record.Idle[seat]++;
-                if (!hero.IsAlive || Ranges.InRange(hero.Position, _map.Field!.Fountain(hero.Team), 6_000)) _isBack[seat] = true;
-                else if (hasSomething) _isBack[seat] = false;
-                else if (_isBack[seat]) Record.OnTheWay[seat]++;
-                foreach (var foe in world.Heroes)
-                {
-                    if (!hero.IsAlive || !foe.IsAlive || foe.Team == hero.Team || !Ranges.InRange(foe.Position, hero.Position, HiddenMm) || !IsInBrush(foe.Position)) continue;
-                    if (TeamSight.Sees(world, _map.Sight, hero.Team, world.UnitAt(foe.Seat))) continue;
-                    if (Record.HiddenFoe[seat]++ == 0) Record.HiddenFoeTick[seat] = now;
+                    Record.Kills[paid.UnitId - EntityIds.FirstHero]++;
                     break;
                 }
-                if (_idle[seat] > Record.LongestIdle[seat]) (Record.LongestIdle[seat], Record.LongestIdleTick[seat]) = (_idle[seat], now - _idle[seat] + 1);
+            _lastBlow[seat] = -10_000;
+        }
 
-                bool isHidden = hero.IsAlive && IsInBrush(hero.Position);
-                _brush[seat] = isHidden ? _brush[seat] + 1 : 0;
-                if (isHidden) Record.InBrush[seat]++;
-                if (_brush[seat] > Record.LongestBrush[seat]) (Record.LongestBrush[seat], Record.LongestBrushTick[seat]) = (_brush[seat], now - _brush[seat] + 1);
-            }
+        private void Live(WorldState world, HeroState hero, int now)
+        {
+            int seat = hero.Seat;
+            if (hero.Rank > 0 && Record.FirstRank[seat] == 0) Record.FirstRank[seat] = now;
+            if (!hero.IsAlive) Record.Dead[seat]++;
+            else if (hero.Hp * 100 < hero.MaxHp * WeakPercent) Record.Weak[seat]++;
 
-            /// <summary>An enemy, a camp or a structure he can see and walk to in about two seconds.</summary>
-            private bool HasSomething(WorldState world, HeroState hero)
+            // The first steps out of the base are the same for everyone.
+            bool hasSomething = now < StartTicks || hero.IsAlive && HasSomething(world, hero);
+            _idle[seat] = hasSomething ? 0 : _idle[seat] + 1;
+            if (!hasSomething) Record.Idle[seat]++;
+            if (!hero.IsAlive || Ranges.InRange(hero.Position, _map.Field!.Fountain(hero.Team), 6_000)) _isBack[seat] = true;
+            else if (hasSomething) _isBack[seat] = false;
+            else if (_isBack[seat]) Record.OnTheWay[seat]++;
+            foreach (var foe in world.Heroes)
             {
-                for (int i = 0; i < world.UnitCount; i++)
-                {
-                    UnitInfo unit = world.UnitAt(i);
-                    if (!unit.IsAlive || !unit.IsHostileTo(hero.Team)) continue;
-                    if (!Ranges.InRange(hero.Position, unit.Place, SomethingMm)) continue;
-                    if (TeamSight.Sees(world, _map.Sight, hero.Team, unit)) return true;
-                }
-                return false;
+                if (!hero.IsAlive || !foe.IsAlive || foe.Team == hero.Team || !Ranges.InRange(foe.Position, hero.Position, HiddenMm) || !IsInBrush(foe.Position)) continue;
+                if (TeamSight.Sees(world, _map.Sight, hero.Team, world.UnitAt(foe.Seat))) continue;
+                if (Record.HiddenFoe[seat]++ == 0) Record.HiddenFoeTick[seat] = now;
+                break;
             }
+            if (_idle[seat] > Record.LongestIdle[seat]) (Record.LongestIdle[seat], Record.LongestIdleTick[seat]) = (_idle[seat], now - _idle[seat] + 1);
 
-            private static bool IsInBrush(Vec2 place) => CrossroadsMap.Brush.Any(b => b.Contains(place));
+            bool isHidden = hero.IsAlive && IsInBrush(hero.Position);
+            _brush[seat] = isHidden ? _brush[seat] + 1 : 0;
+            if (isHidden) Record.InBrush[seat]++;
+            if (_brush[seat] > Record.LongestBrush[seat]) (Record.LongestBrush[seat], Record.LongestBrushTick[seat]) = (_brush[seat], now - _brush[seat] + 1);
+        }
 
-            private void Note(WorldState world)
+        /// <summary>An enemy, a camp or a structure he can see and walk to in about two seconds.</summary>
+        private bool HasSomething(WorldState world, HeroState hero)
+        {
+            for (int i = 0; i < world.UnitCount; i++)
             {
-                Record.Gold.Add(Enumerable.Range(0, WorldState.SeatCount).Select(world.EconomyMemory.GoldOf).ToArray());
-                Record.Ranks.Add(world.Heroes.Select(h => h.Rank).ToArray());
+                UnitInfo unit = world.UnitAt(i);
+                if (!unit.IsAlive || !unit.IsHostileTo(hero.Team)) continue;
+                if (!Ranges.InRange(hero.Position, unit.Place, SomethingMm)) continue;
+                if (TeamSight.Sees(world, _map.Sight, hero.Team, unit)) return true;
             }
+            return false;
+        }
 
-            public FeelRecord Close(WorldState world)
-            {
-                Record.Ticks = world.Tick - 1;
-                Record.Winner = world.Status switch { MatchStatus.BlueWins => Team.Blue, MatchStatus.RedWins => Team.Red, _ => null };
-                return Record;
-            }
+        private static bool IsInBrush(Vec2 place) => CrossroadsMap.Brush.Any(b => b.Contains(place));
+
+        private void Note(WorldState world)
+        {
+            Record.Gold.Add(Enumerable.Range(0, WorldState.SeatCount).Select(world.EconomyMemory.GoldOf).ToArray());
+            Record.Ranks.Add(world.Heroes.Select(h => h.Rank).ToArray());
+        }
+
+        public FeelRecord Close(WorldState world)
+        {
+            Record.Ticks = world.Tick - 1;
+            Record.Winner = world.Status switch { MatchStatus.BlueWins => Team.Blue, MatchStatus.RedWins => Team.Red, _ => null };
+            return Record;
         }
     }
 }

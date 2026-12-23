@@ -63,7 +63,8 @@ namespace Relay.Tools.Playtest
             to.Set("controls.attack_move", Enum.GetNames<Verb>().Any(n => n.Contains("AttackMove", StringComparison.Ordinal)) ? 1 : 0);
             var chases = heroes.Where(h => h.Def.Basic.ProjectileSpeedMmPerSec == 0).SelectMany(h => heroes.Select(p => (Text: $"{h.Name} after {p.Name}", Hits: ChaseHits(h.Def, p.Def)))).OrderByDescending(c => c.Hits).ToArray();
             if (chases.Length > 0) to.Set("controls.chase_hits", chases[0].Hits, string.Join(", ", chases.Select(c => $"{c.Text} {c.Hits}")));
-            to.Set("controls.fights_back", FightsBack(heroes[0].Def) ? 1 : 0);
+            to.Set("controls.fights_back", HitsWhoStandsBesideHim(heroes[0].Def, null) ? 1 : 0);
+            to.Set("controls.hold_fights_back", HitsWhoStandsBesideHim(heroes[0].Def, Verb.Hold) ? 1 : 0);
         }
 
         private static string Far(double[] chance, double[] places) =>
@@ -104,7 +105,7 @@ namespace Relay.Tools.Playtest
         }
 
         /// <summary>He walks one way and presses another, all eight against all eight. For how much of the time it lasts does his body look away from the cursor?</summary>
-        private static (double Percent, string Where) BodyOff(HeroDef hero, AbilitySlot slot, AbilityDef ability)
+        public static (double Percent, string Where) BodyOff(HeroDef hero, AbilitySlot slot, AbilityDef ability)
         {
             int lasts = Math.Max(1, Math.Max(ability.ControlTick, (ability.Guard?.WindowTicks ?? 0) + (ability.Guard?.Brace?.Ticks ?? 0)));
             int off = 0, all = 0;
@@ -121,7 +122,7 @@ namespace Relay.Tools.Playtest
                         ring.Step();
                         if (t < 0) continue;
                         all++;
-                        if (Angles.WithinHalfAngle(ring.Me.Facing, cursor, OffDegrees)) continue;
+                        if (!LooksAway(ring.Me.Facing, cursor)) continue;
                         off++;
                         if (where == "") where = $"walks {walk * 45} degrees, cursor at {aim * 45}, from tick {t} of {lasts}";
                     }
@@ -129,10 +130,12 @@ namespace Relay.Tools.Playtest
             return (100.0 * off / all, where);
         }
 
+        public static bool LooksAway(Direction body, Vec2 cursor) => !Angles.WithinHalfAngle(body, cursor, OffDegrees);
+
         private static Vec2 Compass(int eighth) => new Vec2((int)(10_000 * Math.Cos(eighth * Math.PI / 4)), (int)(10_000 * Math.Sin(eighth * Math.PI / 4)));
 
         /// <summary>He hits someone with basics and presses at any moment of it. How many presses does nobody answer?</summary>
-        private static (double Percent, string Where) DeadPresses(HeroDef hero, AbilitySlot slot, int distanceMm)
+        public static (double Percent, string Where) DeadPresses(HeroDef hero, AbilitySlot slot, int distanceMm)
         {
             int period = hero.Basic.PeriodTicks;
             var dead = new List<int>();
@@ -162,11 +165,12 @@ namespace Relay.Tools.Playtest
             return hits;
         }
 
-        /// <summary>Someone stands beside him and hits him, and the player gives no order.</summary>
-        private static bool FightsBack(HeroDef hero)
+        /// <summary>Someone stands beside him and hits him. Does he begin an attack within three seconds of this order, or of none?</summary>
+        public static bool HitsWhoStandsBesideHim(HeroDef hero, Verb? order)
         {
             var ring = new Ring(hero, hero, 1.5);
             ring.Order(3, Verb.AttackTarget, default, ring.Me.EntityId);
+            if (order is Verb verb) ring.Order(0, verb, default, verb == Verb.AttackTarget ? ring.Foe.EntityId : EntityIds.None);
             for (int t = 0; t < 90; t++)
                 if (ring.Step().Events.Any(e => e.Kind == SimEventKind.AttackStarted && e.SourceId == ring.Me.EntityId)) return true;
             return false;

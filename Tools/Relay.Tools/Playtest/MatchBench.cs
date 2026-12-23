@@ -54,8 +54,14 @@ namespace Relay.Tools.Playtest
             var jobs = tables.SelectMany(t => Enumerable.Range(seed, count).Select(s => (Table: t, Seed: s))).ToArray();
             var records = new FeelRecord[jobs.Length];
             Parallel.For(0, jobs.Length, i => records[i] = jobs[i].Table.Play(jobs[i].Seed, person));
-            var played = jobs.Zip(records, (j, r) => (j.Table, Record: r)).ToArray();
-            to.Set("matches", played.Length, $"{count} of each kind, seeds {seed} to {seed + count - 1}");
+            to.Set("matches", jobs.Length, $"{count} of each kind, seeds {seed} to {seed + count - 1}");
+            Write(to, roster, jobs.Zip(records, (j, r) => (j.Table, Record: r)).ToArray());
+        }
+
+        /// <summary>What these matches say. The people always sit on the blue side.</summary>
+        public static void Write(Sheet to, IReadOnlyList<HeroSheet> roster, (Table Table, FeelRecord Record)[] played)
+        {
+            var tables = played.Select(p => p.Table).Distinct().ToArray();
 
             foreach (string level in tables.Where(t => t.People.Count < 6).Select(t => t.Level).Distinct())
             {
@@ -105,6 +111,7 @@ namespace Relay.Tools.Playtest
             to.Set($"{name}.deaths_per_minute", seats.Sum(s => s.Record.DeathsOf(s.Seat)) / minutes);
             to.Set($"{name}.dead_percent", Share(seats, r => r.Dead));
             to.Set($"{name}.nothing_to_do_percent", Share(seats, r => r.Idle));
+            to.Set($"{name}.alive_with_nothing_percent", Share(seats, r => r.Idle) - Share(seats, r => r.Dead));
             to.Set($"{name}.walk_back_percent", Share(seats, r => r.OnTheWay));
             to.Set($"{name}.waiting_percent", Share(seats, r => r.Idle) - Share(seats, r => r.OnTheWay) - Share(seats, r => r.Dead));
             var bored = seats.OrderByDescending(s => s.Record.LongestIdle[s.Seat]).First();

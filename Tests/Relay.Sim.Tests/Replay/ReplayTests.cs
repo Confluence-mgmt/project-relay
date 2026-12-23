@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Relay.Sim.Tests.Loop;
 using Relay.Sim.Tests.World;
 using Xunit.Abstractions;
@@ -323,17 +324,39 @@ namespace Relay.Sim.Tests.Replay
             }).ToList();
 
             var recorder = new ReplayRecorder(TestReplays.Match(), TestReplays.Rules);
-            var clock = Stopwatch.StartNew();
+            // The time of the processor for this thread alone. By the clock it took 14 s instead of a few on a machine that was busy with other tests.
+            var before = WorkOfThisThread();
             foreach (var arrived in script) recorder.Step(arrived);
-            var recorded = clock.Elapsed;
+            var recorded = WorkOfThisThread() - before;
             var replay = recorder.ToReplay();
             var file = replay.ToBytes();
-            clock.Restart();
+            var clock = Stopwatch.StartNew();
             Assert.Equal(ReplayOutcome.Match, ReplayVerifier.Verify(TestReplays.Read(file), TestReplays.Rules).Outcome);
 
             _output.WriteLine($"{replay.Commands.Count} commands, {file.Length} bytes, match and recording {recorded.TotalMilliseconds:0} ms, reading and verifying {clock.ElapsedMilliseconds} ms");
             Assert.InRange(file.Length, 1, 300_000);
-            Assert.True(recorded < TimeSpan.FromSeconds(10), $"Recording took {recorded}.");
+            Assert.True(recorded > TimeSpan.Zero && recorded < TimeSpan.FromSeconds(10), $"Recording took {recorded}.");
         }
+
+        /// <summary>
+        /// How long this thread has had a processor. Elsewhere than on Linux, where the checks run, it is the clock on the wall.
+        /// </summary>
+        private static TimeSpan WorkOfThisThread()
+        {
+            if (!OperatingSystem.IsLinux()) return Stopwatch.GetElapsedTime(0);
+            const int threadCpuTime = 3; // CLOCK_THREAD_CPUTIME_ID in linux/time.h
+            Assert.Equal(0, clock_gettime(threadCpuTime, out var time));
+            return TimeSpan.FromSeconds(time.Seconds) + TimeSpan.FromMicroseconds(time.Nanoseconds / 1_000);
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Timespec
+        {
+            public nint Seconds;
+            public nint Nanoseconds;
+        }
+
+        [DllImport("libc", SetLastError = true)]
+        private static extern int clock_gettime(int clock, out Timespec time);
     }
 }

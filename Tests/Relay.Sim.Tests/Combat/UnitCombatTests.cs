@@ -71,14 +71,14 @@ namespace Relay.Sim.Tests.Combat
             var battle = new UnitBattle().Place(0, -29_000, 13_000).Place(3, -27_500, 13_800).Until(301);
             int near = battle.Minion(Team.Red, -27_000, 12_500), behind = battle.Minion(Team.Red, -30_000, 13_000), friend = battle.Minion(Team.Blue, -28_000, 13_000);
             battle.Send(0, Verb.CastQ, x: 1_000).Until(307);
-            // Of the 55 the camp takes 36%, which is 19.8 (ruling R59).
-            Assert.Equal(new[] { (4, 55), (WestFang, 19), (near, 55) }.Select(h => (SimEventKind.Damage, h.Item1, 306, h.Item2)), battle.Hits);
+            // The camp takes all of it (ruling R82).
+            Assert.Equal(new[] { (4, 55), (WestFang, 55), (near, 55) }.Select(h => (SimEventKind.Damage, h.Item1, 306, h.Item2)), battle.Hits);
             Assert.Equal((360, 360), (battle.HpOf(behind), battle.HpOf(friend)));
 
             // A camp is no lane unit, so the rank does not count against it.
             battle.World.Heroes[0].Rank = 5;
             battle.Until(316);
-            Assert.Equal(new[] { (4, 63), (WestFang, 19), (near, 63) }, battle.Hits.Skip(3).Select(h => (h.Target, h.Amount)));
+            Assert.Equal(new[] { (4, 63), (WestFang, 55), (near, 63) }, battle.Hits.Skip(3).Select(h => (h.Target, h.Amount)));
 
             battle = new UnitBattle().Place(0, 43_900, 26_000).Send(0, Verb.CastQ, x: 1_000).Until(60);
             Assert.Empty(battle.Hits);
@@ -92,7 +92,7 @@ namespace Relay.Sim.Tests.Combat
             int minion = battle.Minion(Team.Red, -28_500, 13_000);
             battle.Send(0, Verb.CastR, x: 1_000).Until(360);
             Assert.Equal(new[] { (4, 300) }, battle.Hits.Select(h => (h.Target, h.Amount)));
-            Assert.Equal((360, 1_800), (battle.HpOf(minion), battle.HpOf(WestFang)));
+            Assert.Equal((360, 2_400), (battle.HpOf(minion), battle.HpOf(WestFang)));
         }
 
         private static void Structures_take_only_basics()
@@ -140,11 +140,11 @@ namespace Relay.Sim.Tests.Combat
             Assert.Equal(OrderKind.None, battle.World.Heroes[0].Order);
             battle.Until(301).Send(0, Verb.AttackTarget, WestFang).Until(308);
             Assert.Equal((SimEventKind.Damage, WestFang, 307, 100), Assert.Single(battle.Hits));
-            Assert.Equal((1_700, CampMode.Fighting), (battle.HpOf(WestFang), battle.World.Camps[0].State.Mode));
+            Assert.Equal((2_300, CampMode.Fighting), (battle.HpOf(WestFang), battle.World.Camps[0].State.Mode));
             // A minion's hit is not its business.
             battle.Units.At(310, tick => tick.Hits.Add(new PendingHit(99, EntityIds.FirstMinion, WestFang, 50)));
             battle.Until(311);
-            Assert.Equal(1_700, battle.HpOf(WestFang));
+            Assert.Equal(2_300, battle.HpOf(WestFang));
 
             // On its way home it is no target any more, and what still lands does nothing.
             battle.Place(0, -10_000, 13_000).Send(0, Verb.Stop);
@@ -153,21 +153,21 @@ namespace Relay.Sim.Tests.Combat
             Assert.Equal(CampMode.Returning, battle.World.Camps[0].State.Mode);
             battle.Units.At(401, tick => tick.Hits.Add(new PendingHit(99, 1, WestFang, 50)));
             battle.Send(0, Verb.AttackTarget, WestFang).Until(402);
-            Assert.Equal((OrderKind.None, 1_700), (battle.World.Heroes[0].Order, battle.HpOf(WestFang)));
+            Assert.Equal((OrderKind.None, 2_300), (battle.World.Heroes[0].Order, battle.HpOf(WestFang)));
 
-            // Both teams hit it on every blow: 9 times 200. They share, whoever has which seat.
+            // Both teams hit it on every blow: 12 times 200. They share, whoever has which seat.
             foreach (var (blue, red) in new[] { (0, 3), (2, 4) })
             {
                 var both = new UnitBattle().Place(blue, -28_000, 13_000).Place(red, -26_000, 13_000).Until(301);
-                both.Send(red, Verb.AttackTarget, WestFang).Send(blue, Verb.AttackTarget, WestFang).Until(301 + 6 + 240 + 1);
+                both.Send(red, Verb.AttackTarget, WestFang).Send(blue, Verb.AttackTarget, WestFang).Until(301 + 6 + 330 + 1);
                 var shared = Assert.Single(both.Deaths);
                 Assert.Equal((WestFang, UnitKind.Camp, (Team?)null, blue + 1, red + 1), (shared.VictimId, shared.Kind, shared.Team, shared.KillerId, shared.RivalId));
-                Assert.Equal(1_800, both.Hits.Where(h => h.Target == WestFang).Sum(h => h.Amount));
+                Assert.Equal(2_400, both.Hits.Where(h => h.Target == WestFang).Sum(h => h.Amount));
             }
 
             // A tick later is not the same moment.
             battle = new UnitBattle().Place(0, -28_000, 13_000).Place(3, -26_000, 13_000).Until(301);
-            battle.Send(0, Verb.AttackTarget, WestFang).Until(302).Send(3, Verb.AttackTarget, WestFang).Until(560);
+            battle.Send(0, Verb.AttackTarget, WestFang).Until(302).Send(3, Verb.AttackTarget, WestFang).Until(660);
             Assert.Equal((4, EntityIds.None), (battle.Deaths[0].KillerId, battle.Deaths[0].RivalId));
         }
 
@@ -175,10 +175,12 @@ namespace Relay.Sim.Tests.Combat
         public void Each_team_learns_of_a_death_what_it_saw_itself()
         {
             // The camp dies on tick 310. The hero of the other team is near or far, and lives or dies on the same tick, before it does.
+            // Whoever hurts it is near enough to see it, unless he fell there while his shot was in the air.
             foreach (var (killer, other) in new[] { (0, 3), (3, 0) })
             foreach (var (killerSees, otherSees, otherDies) in new[] { (true, true, false), (true, true, true), (true, false, false), (false, true, true), (false, false, false) })
             {
-                var battle = new UnitBattle().Place(killer, killerSees ? -28_000 : 0, 13_000).Place(other, otherSees ? -20_000 : 0, 10_000);
+                var battle = new UnitBattle().Place(killer, -28_000, 13_000).Place(other, otherSees ? -20_000 : 0, 10_000);
+                if (!killerSees) battle.Units.At(305, _ => battle.World.Heroes[killer].Hp = 0);
                 battle.Units.At(310, tick =>
                 {
                     if (otherDies) tick.Hits.Add(new PendingHit(900, killer + 1, other + 1, 5_000));
@@ -204,7 +206,7 @@ namespace Relay.Sim.Tests.Combat
             foreach (var (first, second) in new[] { (0, 3), (3, 0) })
             foreach (var (firstTime, secondTime, firstDamage, shared, killer) in new[]
             {
-                (early, early, 1_800, true, 0), (early, early, 1_700, true, 0), (early, late, 1_700, false, 1), (early, late, 1_800, false, 0),
+                (early, early, 2_400, true, 0), (early, early, 2_300, true, 0), (early, late, 2_300, false, 1), (early, late, 2_400, false, 0),
             })
             {
                 var battle = new UnitBattle().Place(first, -28_000, 13_000).Place(second, -26_000, 13_000);

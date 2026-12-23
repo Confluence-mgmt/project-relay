@@ -286,6 +286,32 @@ namespace Relay.Client.Tests
             }
         }
 
+        /// <summary>
+        /// Kite could shoot from 7 m, but a camp is hurt only from inside its ring (ruling R89). His own game knows that too: he walks in and shoots from
+        /// there, and nothing has to be put right.
+        /// </summary>
+        [Theory]
+        [InlineData(30)]
+        [InlineData(80)]
+        public void An_archer_walks_into_the_ring_of_a_camp(int roundTripMs)
+        {
+            var match = Ready(new UnitMatch(roundTripMs, w => w.Heroes[0].Position = Fang - new Vec2(6_000, 0), new UnitScript(), hero: KiteKit.Practice), 11_000);
+            Assert.True(match.Client.Attack(match.Shown(Fang).Id));
+            Assert.True(match.RunUntil(() => match.Own.Windup.HasValue, 1_500));
+            Assert.InRange(Apart(match.Own.Position, Fang), 3_800, 4_000);
+            Assert.True(match.RunUntil(() => match.World.Camps[0].State.Mode == CampMode.Fighting, 1_000));
+
+            // On its knees it is a target like before.
+            match.World.Camps[0].State = match.World.Camps[0].State.Break(match.World.Tick - 1);
+            Assert.True(match.RunUntil(() => match.Shown(Fang).Mode == CampMode.Kneeling, 300));
+            int hp = match.World.Camps[0].State.Hp;
+            match.Run(1_000);
+            Assert.True(match.Me.OrderTargetId == match.World.Camps[0].Id && match.World.Camps[0].State.Hp <= hp - 2 * 76);
+            Assert.Equal((0, 0), (match.Own.Snaps, match.Own.Faults));
+            Assert.Equal(match.Me.Position, match.Own.Position);
+            Assert.All(match.Corrections, c => Assert.InRange(c.SizeMm, 0, 2 * 184)); // as in Starts_at_once
+        }
+
         /// <summary>Ruling R63. In the small world it is a new one then, but its number outside stays the same.</summary>
         [Theory]
         [InlineData(30)]

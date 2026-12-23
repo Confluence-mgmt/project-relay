@@ -17,9 +17,9 @@ namespace Relay.Client.Tests
 
         private readonly MatchHost _host;
 
-        public UnitMatch(int roundTripMs, Action<WorldState> setUp, UnitScript? script = null, bool isBadLine = false, ulong seed = 1)
+        public UnitMatch(int roundTripMs, Action<WorldState> setUp, UnitScript? script = null, bool isBadLine = false, ulong seed = 1, HeroDef? hero = null)
         {
-            var heroes = Enumerable.Repeat(JinwooKit.Practice, WorldState.SeatCount).ToArray();
+            var heroes = Enumerable.Repeat(hero ?? JinwooKit.Practice, WorldState.SeatCount).ToArray();
             var map = MatchMaps.FullCrossroads;
             var world = new WorldState(seed, heroes);
             var stages = script == null ? new StageSet() : new StageSet { Lanes = script, Camps = script, Economy = script, Ending = script };
@@ -92,7 +92,7 @@ namespace Relay.Client.Tests
             return id;
         }
 
-        /// <summary>A hit of the hero in seat 2, out of nowhere. It lands on the next tick that is played.</summary>
+        /// <summary>A hit of the hero in seat 2, out of nowhere. It lands on the next tick that is played. For a camp he steps into its ring first.</summary>
         public void Hit(int targetId, int damage) => _hits.Add((targetId, damage));
 
         private static void Act(WorldState world, ref Minion minion) => minion.State =
@@ -116,6 +116,8 @@ namespace Relay.Client.Tests
                 camp.State = camp.State.Act(world.Tick, camp.State.IsHere ? camp.Place : camp.State.Home, _heroes, new CampSight(true, true), new CampSight(true, true)).Next;
             }
             EachTick?.Invoke(world);
+            foreach (var (target, _) in _hits)
+                if (EntityIds.IsCamp(target)) world.Heroes[2].Position = world.Camps[target - EntityIds.FirstCamp].State.Home + new Vec2(0, 3_000);
             foreach (var (target, damage) in _hits) tick.Hits.Add(new PendingHit(world.TakeCastId(), 3, target, damage));
             _hits.Clear();
         }

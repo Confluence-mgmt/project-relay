@@ -127,7 +127,7 @@ namespace Relay.Sim
         /// Walks each living hero toward its MoveGoal, around walls, then separates heroes that overlap. Nobody ends in a wall.
         /// <para>Who is in the middle of a dash has no body: it neither pushes nor is pushed (ruling R69). On the tick of its last step, or when it is
         /// stopped (<see cref="TickData.Landing"/>), it takes the nearest free place on the line of its dash, further on if both ways are equally far, and those who stand
-        /// there do not move. Only when that line has no free place, or two land in each other, they are separated as always, and so is everyone from the next tick on.</para>
+        /// there do not move. That comes before anyone walks. With no free place on that line, up against a wall, he takes the nearest one to a side. Only when there is none either, or two land in each other, they are separated as always, and so is everyone from the next tick on.</para>
         /// A goal nobody can stand on leads to the nearest place. On arrival the goal becomes null, and a Move order becomes None.
         /// An Attack order stays. A Move order also ends when the hero gets no nearer because of heroes who stand in a row up to
         /// where its way ends, or when it made no progress for 30 ticks on which it could walk.
@@ -359,7 +359,8 @@ namespace Relay.Sim
         /// <para>A status with the same kind, source and amount as one the target has only moves its end, never earlier.
         /// Any other is added. A push moves the target up to <see cref="ITerrain.StopOf"/> and sets DashStopped if its Cast moves it on this tick (ruling R21).</para>
         /// <para>Minions, structures and camps take their hits by their own rules: <see cref="MinionState.Hit"/>, <see cref="StructureState.Hit"/>
-        /// (escort, immunity) and <see cref="CampState.Hit"/>, which only heroes hurt. There is a Damage event if any HP was lost, and nothing for
+        /// (escort, immunity) and <see cref="CampState.Hit"/>, which only heroes in its ring hurt. After all hits, a camp whose attack was
+        /// blocked kneels (<see cref="CampState.Break"/>). There is a Damage event if any HP was lost, and nothing for
         /// statuses, pushes and executes. A camp that wakes is announced here (CampWoke). What a team sees of a camp is looked up before the
         /// first hit, so nobody loses it by dying on this tick.</para>
         /// <para>Everyone who dies is added to <see cref="TickData.Deaths"/>.</para>

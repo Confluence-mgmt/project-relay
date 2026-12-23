@@ -18,6 +18,12 @@ choose a skill branch → destroy the core → see the result → rematch. Every
 | 5 | All six heroes, invite rooms, Playtest build ready for review | `catalog`, `fullroster`, `steam` | 25 May 2027 |
 | 6 | Six people finish and rematch from Steam | `v1` | 22 Jun 2027 |
 
+## The next big test for Michael
+
+He plays once, when all of this is in one build and our own playtests are happy with it (R111): Jinwoo, Braum and Kite with full kits
+and their own bodies, moves and sounds; stats, items and the shop; both skill trees for each, chosen on screen; the Smith; fair brush;
+bots at three honest levels; a result screen. The map in its real look, if it is bought by then. Before that nobody asks him to play.
+
 ## Phase 1: Two players, one hit
 
 **Finish line:** from a fresh copy of the repo, Michael starts a server and two game windows on his PC. Each player
@@ -52,7 +58,7 @@ T-014 can merge as soon as Unity is installed.
 **Finish line:** two people on two PCs fight a full Jinwoo duel with every button, over a real network. A parry is
 readable. Results are recorded at 30, 80 and 140 ms delay (T04 to T10, T19, T23, X03).
 
-**Still ahead:** The map pieces Michael picks, laid over our layout; One finished corner of the map, the art sample he approves; Jinwoo's body and clothes; Every move of Jinwoo animated; Jinwoo's effects; Sounds of the duel; Screen in the match: HP, cooldowns, minimap; Flying shots visible to players; The real Steam connection; A duel between two PCs over the internet.
+**Still ahead:** The map pieces Michael picks, laid over our layout; One finished corner of the map, the art sample he approves; The real Steam connection; A duel between two PCs over the internet.
 
 **Lanes**
 
@@ -79,7 +85,7 @@ readable. Results are recorded at 30, 80 and 140 ms delay (T04 to T10, T19, T23,
 **Finish line:** a full match runs against bots with both lanes, six camps, gates, core and overtime, and ends with one
 correct winner (T01 to T03, T13, T14).
 
-**Still ahead:** Recall; The result screen; Bots play a whole match to a winner; Minion and camp models and animations; Gate, core and base art; Scoreboard and announcements; The whole map dressed.
+**Still ahead:** Stats, levels and items in the rules; The shop on screen; Bots that buy items; Minion and camp models and animations; Gate, core and base art; The whole map dressed.
 
 - Order: T-050 first and alone, because it is the contract. Then T-051, T-052, T-053 and T-054 side by side, each with its own folder and stage.
 - When T-050 is merged, `MatchMaps.Crossroads.Map.MakeAll()` must run once at server start (T-045).
@@ -107,7 +113,7 @@ correct winner (T01 to T03, T13, T14).
 
 **Gates from `docs/VISION.md` (Michael):** no Smith in a real match and no balance pass before T-061. No skill tree is built before T-062. No hero is finished before his row in T-063 is clean.
 
-**Still ahead:** Braum: all his abilities; Kite: all his abilities; Braum's body and moves; Kite's body and moves; The Smith fights in a match; The Smith's body and moves; Skill trees in a match and on screen; Jinwoo's two paths; Accounts and sessions; A server in the region; Lobby, party and hero pick; Reconnect after a drop; Rematch; Settings and key binds; Two matches with six people.
+**Still ahead:** Kite's body and moves; The Smith's body and moves; Skill trees in a match and on screen; Two trees each for Jinwoo, Braum and Kite; Accounts and sessions; A server in the region; Lobby, party and hero pick; Reconnect after a drop; Rematch; Settings and key binds; Two matches with six people.
 
 - Early starts: T-038, the Smith's rules, and T-043, the skill choices. New files only.
 - Whoever connects T-043 must call `Apply` in `CastingStage.StartCasts` after a finished cast is cleared and before a kept or new one is taken, also for dead heroes.

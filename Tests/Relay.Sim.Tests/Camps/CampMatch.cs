@@ -186,7 +186,7 @@ namespace Relay.Sim.Tests.Camps
             CampTimer own = state.TimerFor(flip ? Team.Red : Team.Blue), other = state.TimerFor(flip ? Team.Blue : Team.Red);
             Vec2 See(Vec2 v) => flip ? Flip(v) : v;
             return $"{state.Kind} {state.Mode} hp {state.Hp} at {See(camp.Place)} rest {See(camp.MoveRemainder)} looks {(flip ? -camp.Facing.X : camp.Facing.X)} {camp.Facing.Y}"
-                + $" target {(flip ? FlipId(state.TargetId) : state.TargetId)} ready {state.ReadyTick} lost {state.LostTick} slam {(state.Slam is CampSlam slam ? (See(slam.Place), slam.LandTick) : null)}"
+                + $" target {(flip ? FlipId(state.TargetId) : state.TargetId)} ready {state.ReadyTick} patience {state.Patience} held {state.HeldTicks} up {state.UpTick} tell {(state.Tell is CampTell tell ? (flip ? FlipId(tell.HeroId) : tell.HeroId, See(tell.Place), tell.LandTick) : null)}"
                 + $" own {own.Kind} {own.ReturnTick} other {other.Kind} {other.ReturnTick}";
         }
 

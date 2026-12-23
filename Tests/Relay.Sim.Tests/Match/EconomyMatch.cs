@@ -21,7 +21,7 @@ namespace Relay.Sim.Tests.Match
         {
             IsSwapped = isSwapped;
             world ??= new WorldState(7, Enumerable.Repeat(hero ?? TestWorlds.JinwooWithAbilities(), 6).ToArray());
-            _simulation = new Simulation(world, new StageSet { Lanes = _units, Camps = _units, Ending = ending ?? new IdleStages() }, onMap ? TestField.Map : null, field: TestField.Crossroads);
+            _simulation = new Simulation(world, new StageSet { Lanes = _units, Camps = _units, Combat = new BesideCamps(), Ending = ending ?? new IdleStages() }, onMap ? TestField.Map : null, field: TestField.Crossroads);
         }
 
         public static void BothWays(Action<EconomyMatch> play)
@@ -141,6 +141,34 @@ namespace Relay.Sim.Tests.Match
 
         private int Seat(int seat) => IsSwapped ? (seat + 3) % 6 : seat;
         private Vec2 Turned(Vec2 place) => IsSwapped ? new Vec2(-place.X, place.Y) : place;
+
+        /// <summary>
+        /// The real one, but whoever hits a camp stands in its ring for that moment, or nothing would happen (ruling R89). The tests here only care who
+        /// it was, and one hero may hit camps on both halves on one tick. So the hits on each camp are played by themselves, after all others.
+        /// </summary>
+        private sealed class BesideCamps : ICombatStage
+        {
+            private readonly CombatStage _combat = new CombatStage();
+            public void UpdateAttacks(WorldState world, TickData tick) => _combat.UpdateAttacks(world, tick);
+            public void ReleaseAttacks(WorldState world, TickData tick) => _combat.ReleaseAttacks(world, tick);
+
+            public void ResolveHits(WorldState world, TickData tick)
+            {
+                var all = tick.Hits.ToArray();
+                Vec2[] places = Array.ConvertAll(world.Heroes, h => h.Position);
+                foreach (var group in all.GroupBy(h => EntityIds.IsCamp(h.TargetId) ? h.TargetId : EntityIds.None).OrderBy(g => g.Key))
+                {
+                    tick.Hits.Clear();
+                    tick.Hits.AddRange(group);
+                    foreach (var hit in group)
+                        if (group.Key != EntityIds.None && world.FindHero(hit.SourceId) is HeroState hero) hero.Position = world.Camps[group.Key - EntityIds.FirstCamp].State.Home;
+                    _combat.ResolveHits(world, tick);
+                    if (group.Key != EntityIds.None) foreach (var hero in world.Heroes) hero.Position = places[hero.Seat];
+                }
+                tick.Hits.Clear();
+                tick.Hits.AddRange(all);
+            }
+        }
 
         /// <summary>Its own reverse. Minions have the same ids both times.</summary>
         private int Id(int id)

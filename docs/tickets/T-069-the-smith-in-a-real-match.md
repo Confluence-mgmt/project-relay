@@ -6,13 +6,13 @@
 
 **Machine:** cloud
 
-**Spec:** 10, 32, 38, `docs/design/PACE.md` (The Smith), RULINGS R26 to R28, R84
+**Spec:** 10, 32, 38, `docs/design/PACE.md` (The Smith), RULINGS R26 to R28, R84, R87
 
 **Owns:** `Game/Packages/com.relay.core/Runtime/Sim/Smith/**`, `Game/Packages/com.relay.core/Runtime/Sim/Loop/**`, `Game/Packages/com.relay.core/Runtime/Sim/World/**`, `Game/Packages/com.relay.core/Runtime/Sim/Combat/**`, `Tests/Relay.Sim.Tests/Smith/**`
 
 **Stays out of:** The Forged Guard (T-070), protocol, server, Unity
 
-**Blocked by:** T-066, T-068, T-076, T-079
+**Blocked by:** T-066, T-068, T-076, T-079, T-080, T-081
 
 **Good to know:** `docs/UNITS.md` has his id and his places in the tick order. The notes from T-038 in `docs/ROADMAP.md` say what whoever connects him must do.
 

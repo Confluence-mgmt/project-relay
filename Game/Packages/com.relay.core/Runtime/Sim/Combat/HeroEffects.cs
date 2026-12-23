@@ -42,9 +42,9 @@ namespace Relay.Sim
         }
 
         /// <summary>
-        /// How fast the hero walks now, in the unit of <see cref="HeroDef.SpeedMmPerSec"/>: slowed by its strongest slow only,
-        /// never below half, and 0 while <see cref="HeroState.CanWalk"/> is false. A cast that allows less than what is left then is a
-        /// cap: the slow does not come on top (SPEC section 38).
+        /// How fast the hero walks now, in the unit of <see cref="HeroDef.SpeedMmPerSec"/>: with its bonus, then slowed by its strongest
+        /// slow only, never below half of its own speed, and 0 while <see cref="HeroState.CanWalk"/> is false. A cast that allows less than
+        /// what is left then is a cap: the slow does not come on top (SPEC section 38). One that lets it walk as always leaves the bonus too.
         /// </summary>
         public static int WalkingSpeed(HeroState hero)
         {
@@ -52,12 +52,13 @@ namespace Relay.Sim
             int slowBp = 0;
             foreach (var status in hero.Statuses)
                 if (status.Kind == StatusKind.Slow) slowBp = Math.Max(slowBp, status.AmountBp);
-            slowBp = Math.Min(slowBp, DamageFormula.FullBp - MinSpeedBp);
 
             // What is taken away is rounded down, so half of an odd speed is not a little less than half.
-            int speed = hero.Def.SpeedMmPerSec;
-            speed -= (int)((long)speed * slowBp / DamageFormula.FullBp);
-            return Math.Min(speed, (int)((long)hero.Def.SpeedMmPerSec * hero.CastWalkingBp / DamageFormula.FullBp));
+            int own = hero.Def.SpeedMmPerSec, speed = own + Share(own, hero.SpeedBuff?.BonusBp ?? 0);
+            speed = Math.Max(speed - Share(speed, slowBp), own - Share(own, DamageFormula.FullBp - MinSpeedBp));
+            return hero.CastWalkingBp < DamageFormula.FullBp ? Math.Min(speed, Share(own, hero.CastWalkingBp)) : speed;
+
+            static int Share(int speed, int bp) => (int)((long)speed * bp / DamageFormula.FullBp);
         }
 
         /// <summary>Takes damage out of the shields, first to end first. Returns how much they took.</summary>

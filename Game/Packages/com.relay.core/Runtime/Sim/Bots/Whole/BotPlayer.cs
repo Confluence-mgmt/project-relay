@@ -11,13 +11,13 @@ namespace Relay.Sim
     /// </summary>
     public sealed class BotPlayer
     {
-        private const int SameGoalMm = 700, ThereMm = 400, SlipMm = 1_200;
+        private const int SameGoalMm = 700, ThereMm = 400, SlipMm = 1_200, RestlessTicks = 2 * Simulation.TicksPerSecond;
 
         private readonly BotRole _role;
         private readonly IReadOnlyList<IBotMode> _modes;
         private readonly BotReflex _reflex = new BotReflex();
         private int _lastOrderTick = int.MinValue / 2;
-        private int _lastPrey;
+        private int _lastPrey, _waitsUntil;
 
         /// <param name="player">Who it is, whatever the seat: its random numbers follow this name and the seed.</param>
         /// <param name="modes">Null for the usual ones.</param>
@@ -116,7 +116,15 @@ namespace Relay.Sim
                 if (wish.Kind == BotWishKind.Walk || wish.Kind == BotWishKind.Recall) return BotWish.Cast(new BotAttack(me.Cast!.Value.Slot, me.Cast.Value.Aim));
                 return wish.Kind == BotWishKind.Stand ? (BotWish?)null : wish;
             }
-            if (!IsNews(own, me, wish)) return null;
+            if (!IsNews(own, me, wish))
+            {
+                // Nobody waits for a wave like a post. A person takes a step now and then.
+                bool isWaiting = wish.Kind == BotWishKind.Walk && own.Order != OrderKind.Move && own.Order != OrderKind.Attack && Skill.FidgetPercent > 0;
+                if (!isWaiting) _waitsUntil = view.Tick + Memory.Random.Next(RestlessTicks) + RestlessTicks / 2;
+                else if (view.Tick >= _waitsUntil) return BotWish.Walk(wish.Place + Beside());
+                return null;
+            }
+            _waitsUntil = view.Tick + RestlessTicks;
             // Hands: the click lands beside the target, and is a step.
             if (wish.Kind == BotWishKind.Attack && Skill.SlipPercent > 0 && Memory.Happens(Skill.SlipPercent) && PlaceOf(view, wish.TargetId) is Vec2 place)
                 return BotWish.Walk(place + Beside());

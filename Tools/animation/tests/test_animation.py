@@ -10,7 +10,7 @@ from relay_anim.m3 import axis, slerp
 from relay_anim.rig import Rig
 from relay_anim.tracks import curve
 
-MOVES = ("jinwoo_idle", "jinwoo_basic_r", "jinwoo_basic_l", "jinwoo_basic_r_step", "jinwoo_basic_l_step", "jinwoo_w", "jinwoo_w_hold", "jinwoo_w_hit", "jinwoo_w_walk", "jinwoo_w_down", "jinwoo_e", "jinwoo_r", "jinwoo_stun", "jinwoo_death", "jinwoo_victory")
+MOVES = ("jinwoo_idle", "jinwoo_basic_r", "jinwoo_basic_l", "jinwoo_basic_r_step", "jinwoo_basic_l_step", "jinwoo_w", "jinwoo_w_hold", "jinwoo_w_hit", "jinwoo_w_down", "jinwoo_e", "jinwoo_r", "jinwoo_stun", "jinwoo_death", "jinwoo_victory")
 DIRS = (None, 0, 45, 90, 135, 180, -135, -90, -45)
 
 
@@ -132,7 +132,7 @@ class OtherBodies(unittest.TestCase):
 
 class Files(unittest.TestCase):
     def test_every_fbx_was_made_from_the_clip_as_it_is_now(self):
-        for n, c in [(n, C.Clip(n)) for n in ("jinwoo_run",) + MOVES] + [("jinwoo_q" + ("" if d is None else f"@{d}"), C.Clip("jinwoo_q", d)) for d in DIRS]:
+        for n, c in [(n, C.Clip(n)) for n in ("jinwoo_run",) + MOVES] + [("jinwoo_q" + ("" if d is None else f"@{d}"), C.Clip("jinwoo_q", d)) for d in DIRS] + [(f"jinwoo_w_walk@{d}", C.Clip("jinwoo_w_walk", d)) for d in DIRS[1:]]:
             self.assertIsNone(deliver.stale(n, C.fingerprint(c.frames())), n)
     def test_an_old_fbx_is_noticed(self): self.assertIn("changed after", deliver.stale("jinwoo_q", "0000"))
 

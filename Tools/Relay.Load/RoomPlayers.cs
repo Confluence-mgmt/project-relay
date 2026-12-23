@@ -25,11 +25,11 @@ namespace Relay.Load
         public const string Word = "friends";
         private const int FrameMs = 5;
 
-        /// <param name="args">The address of the service, and how many people.</param>
+        /// <param name="args">The address of the service, how many people, and maybe how their names begin: the same name twice is the same person.</param>
         public static async Task<int> RunAsync(string[] args)
         {
             var friends = new List<Friend>();
-            for (int i = 0; i < int.Parse(args[1], CultureInfo.InvariantCulture); i++) friends.Add(new Friend(new Uri(args[0]), $"Friend{i + 1}"));
+            for (int i = 0; i < int.Parse(args[1], CultureInfo.InvariantCulture); i++) friends.Add(new Friend(new Uri(args[0]), $"{(args.Length > 2 ? args[2] : "Friend")}{i + 1}"));
             foreach (var friend in friends) await friend.SignInAsync();
             string code = Room(await friends[0].PostAsync("/v1/rooms", new JsonObject { ["id"] = Guid.NewGuid() }))["code"]!.GetValue<string>();
             Say($"secret {code}");

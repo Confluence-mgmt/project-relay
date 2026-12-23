@@ -20,8 +20,9 @@ bash scripts/setup.sh    # once: installs the pinned .NET SDK, and says what els
 bash scripts/check.sh    # proves the work: rules, build, tests
 ```
 
-You need git, and on Windows Git Bash, which comes with [Git for Windows](https://git-scm.com/download/win). `setup.sh` brings .NET into `~/.dotnet` without an administrator.
-It looks for the rest and prints the command for whatever is missing:
+You need git, and on Windows Git Bash, which comes with [Git for Windows](https://git-scm.com/download/win). Linux and Windows on x64 are supported, Mac and other
+processors are not. `setup.sh` brings .NET into `~/.dotnet` without an administrator. On Windows it may also write a small `python3` there that calls your installed Python, because
+our scripts ask for that name. It looks for the rest and prints the command for whatever is missing. The `winget` commands accept the licences of those programs for you:
 
 | Needed | For |
 |---|---|

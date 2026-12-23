@@ -37,8 +37,8 @@ namespace Relay.Sim.Tests.Heroes.Mira
         public void Numbers_of_sections_11_and_15()
         {
             HeroDef mira = MiraKit.Hero;
-            Assert.Equal((950, 5_200, 500), (mira.MaxHp, mira.SpeedMmPerSec, mira.RadiusMm));
-            Assert.Equal((79, 5_500, 28, 6, 19_000), (mira.Basic.Damage, mira.Basic.RangeMm, mira.Basic.PeriodTicks, mira.Basic.WindupTicks, mira.Basic.ProjectileSpeedMmPerSec));
+            Assert.Equal((900, 5_200, 500), (mira.MaxHp, mira.SpeedMmPerSec, mira.RadiusMm));
+            Assert.Equal((72, 5_500, 28, 6, 19_000), (mira.Basic.Damage, mira.Basic.RangeMm, mira.Basic.PeriodTicks, mira.Basic.WindupTicks, mira.Basic.ProjectileSpeedMmPerSec));
             Assert.Equal(new[] { 150, 330, 360, 1_800 }, new[] { mira.Q!, mira.W!, mira.E!, mira.R! }.Select(a => a.CooldownTicks));
             Assert.Equal(new[] { 1, 1, 1, 3 }, new[] { mira.Q!, mira.W!, mira.E!, mira.R! }.Select(a => a.FromLevel));
             Assert.Equal(1, MiraKit.Practice.R!.FromLevel);
@@ -75,9 +75,9 @@ namespace Relay.Sim.Tests.Heroes.Mira
             }
 
             // One heal for each bolt, never above full health, and a full friend is met all the same.
-            var full = Hurt(Hurt(Match(), 1, 940, 3_000, 0), 2, 500, 6_000, 0).At(0, Verb.CastQ, 1_000).Until(30);
+            var full = Hurt(Hurt(Match(), 1, 890, 3_000, 0), 2, 500, 6_000, 0).At(0, Verb.CastQ, 1_000).Until(30);
             Assert.Equal(new[] { (8, 2, 10) }, HealsOf(full));
-            Assert.Empty(HealsOf(Hurt(Hurt(Match(), 1, 950, 3_000, 0), 2, 500, 6_000, 0).At(0, Verb.CastQ, 1_000).Until(30)));
+            Assert.Empty(HealsOf(Hurt(Hurt(Match(), 1, 900, 3_000, 0), 2, 500, 6_000, 0).At(0, Verb.CastQ, 1_000).Until(30)));
 
             // Nobody comes back to life by it.
             var dead = Hurt(Match(), 1, 0, 3_000, 0).At(0, Verb.CastQ, 1_000).Until(30);
@@ -433,7 +433,7 @@ namespace Relay.Sim.Tests.Heroes.Mira
             foreach (int amount in new[] { 140, 75 }) Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.SourceId % 3 == 1 && e.Amount == amount);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("0", original[^1].ToString("x16"));
+            Assert.Equal("9087761aa244377b", original[^1].ToString("x16"));
         }
 
         [Fact]

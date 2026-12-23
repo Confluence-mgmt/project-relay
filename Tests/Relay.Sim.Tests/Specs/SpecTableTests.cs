@@ -59,8 +59,8 @@ namespace Relay.Sim.Tests.Specs
         [InlineData(Lance, 965, 38, 48, 118, 55, 0)]         // 110%
         [InlineData(HitAndRun, 980, 43, 50, 136, 50, 0)]
         [InlineData(Executioner, 874, 43, 50, 141, 50, 0)]   // 880 * 0.88 = 774.4, 110%
-        [InlineData(Healer, 1050, 40, 50, 129, 50, 0)]
-        [InlineData(Battlemage, 1050, 40, 50, 129, 50, 0)]
+        [InlineData(Healer, 1000, 40, 50, 122, 50, 0)]
+        [InlineData(Battlemage, 1000, 40, 50, 122, 50, 0)]
         public void Sheets(SpecId id, int health, int armor, int magicResist, int attack, int ability, int speed)
         {
             var sheet = Sheet(id, new(StatKind.Health, 100), new(StatKind.Armor, 20), new(StatKind.MagicResist, 20), new(StatKind.AttackDamage, 50), new(StatKind.AbilityPower, 50));

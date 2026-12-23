@@ -12,7 +12,7 @@ namespace Relay.Sim.Tests.Heroes
     {
         private const int Jungler = 1;
 
-        private static readonly (string Name, HeroDef Def)[] Heroes = { ("Jinwoo", JinwooKit.Hero), ("Braum", BraumKit.Hero), ("Kite", KiteKit.Hero) };
+        private static readonly (string Name, HeroDef Def)[] Heroes = { ("Jinwoo", JinwooKit.Hero), ("Braum", BraumKit.Hero), ("Kite", KiteKit.Hero), ("Mira", MiraKit.Hero) };
 
         private readonly ITestOutputHelper _output;
 

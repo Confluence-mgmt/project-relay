@@ -19,7 +19,7 @@ namespace Relay.Sim.Tests.Stats
         [InlineData("Kite", 830, 18, 26, 76, "1.15", 5400, 1127, 29, 35, 98, 1800)]
         [InlineData("Sable", 865, 18, 28, 68, "0.95", 5100, 1171, 29, 37, 86, 900)]
         [InlineData("Vex", 880, 23, 30, 86, "1.11", 5800, 1204, 36, 39, 113, 1350)]
-        [InlineData("Mira", 950, 20, 30, 79, "1.05", 5200, 1274, 31, 39, 97, 900)]
+        [InlineData("Mira", 900, 20, 30, 72, "1.05", 5200, 1224, 31, 39, 90, 900)]
         public void The_six_heroes(string name, int health, int armor, int magicResist, int damage, string perSecond, int speed,
             int health10, int armor10, int magicResist10, int damage10, int attackSpeed10)
         {

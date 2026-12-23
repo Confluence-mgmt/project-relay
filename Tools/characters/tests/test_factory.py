@@ -2,7 +2,7 @@
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import numpy as np
-from factory import gates
+from factory import budget, gates
 from factory.shapes import block, clip, normals, rim, subdivide
 
 
@@ -18,6 +18,25 @@ class Shapes(unittest.TestCase):
     def test_a_cut_ends_exactly_on_the_line(self):
         n = 9; g = np.linspace(-1, 1, n); X = np.array([(x, y, 0.) for y in g for x in g]); F = [[j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i] for j in range(n - 1) for i in range(n - 1)]
         Y, G, _ = clip(X, F, .33 - X[:, 0]); self.assertAlmostEqual(Y[:, 0].max(), .33); Z, H = rim(Y, G, .1); self.assertAlmostEqual(Z[:, 2].min(), -.1); self.assertGreater(len(H), len(G))
+
+class Budget(unittest.TestCase):
+    pieces = [("coat", "gi", 2.), ("lace.001", "gi", .01), ("lace", "gi", .02), ("bow", "metal", .5), ("ring", "metal", .001), ("skin", "skin", 1.8)]
+
+    def test_a_hero_without_settings_gets_the_old_numbers(self):
+        b = budget.groups(); self.assertEqual(b, {"skin": 4900, "hair": 350, "gi": 3600, "crimson": 2300, "metal": 4600, "other": 1200}); area = [a for _, _, a in self.pieces]
+        old = [max(8, b[k] * a ** .62 / sum(x ** .62 for x, (_, q, _) in zip(area, self.pieces) if q == k)) for a, (_, k, _) in zip(area, self.pieces)]; np.testing.assert_allclose(budget.shares(self.pieces, b), old)
+
+    def test_a_heros_own_budget_changes_only_the_groups_it_names(self):
+        self.assertEqual(budget.groups({"gi": 1500}), budget.GROUPS | {"gi": 1500}); self.assertEqual(budget.GROUPS["gi"], 3600)
+
+    def test_more_takes_only_from_the_same_group_and_counts_for_every_piece_of_the_name(self):
+        b = budget.groups(); a, z = budget.shares(self.pieces, b), budget.shares(self.pieces, b, {"lace": 3.}); self.assertLess(z[0], a[0]); self.assertGreater(z[1], a[1]); self.assertGreater(z[2], a[2]); self.assertEqual(z[3:], a[3:]); self.assertAlmostEqual(sum(z[:3]), 3600)
+
+    def test_a_wrong_word_or_number_stops_and_says_which(self):
+        for own in ({"cloth": 100}, {"gi": 0}, {"gi": -5}):
+            with self.assertRaisesRegex(ValueError, next(iter(own))): budget.groups(own)
+        for more in ({"lacing": 2.}, {"lace": 0}, {"lace": -1}):
+            with self.assertRaisesRegex(ValueError, next(iter(more))): budget.shares(self.pieces, budget.groups(), more)
 
 class Gates(unittest.TestCase):
     good = dict(triangles=24000, materials=1, texture=2048, most_bones_per_point=4, points_without_bone=0, texture_used=.5)

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Source lives in the Unity package so the game and the server compile the same files. -->
+  <PropertyGroup><TargetFramework>netstandard2.1</TargetFramework><LangVersion>9.0</LangVersion><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
+  <ItemGroup><Compile Include="../../Game/Packages/com.relay.core/Runtime/Content/**/*.cs" LinkBase="Content" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Relay.Sim/Relay.Sim.csproj" />
+  </ItemGroup>
+</Project>

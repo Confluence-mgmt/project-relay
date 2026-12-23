@@ -10,16 +10,22 @@ namespace Relay.Client
     /// one place to ask for its place and facing. Everybody else is drawn from <see cref="ClientState.Recent"/>, units too.
     /// <para>It plays the real rules on a small world of its own that holds only what the newest snapshot says. With every
     /// snapshot it starts again from there and repeats the orders the server has not answered. A small error glides away, a
-    /// large one is corrected at once and counted.</para>
+    /// large one is corrected at once. Only the picture glides: steps, aim and reach are worked out at the true place from the first moment.</para>
     /// <para>It has no HP, cooldowns, hits or blocks on purpose. Those come from <see cref="ClientState"/> and nowhere else.</para>
     /// </summary>
     public sealed class OwnHero
     {
-        /// <summary>SPEC section 21: an error of this much or more is not smoothed.</summary>
+        /// <summary>SPEC section 21: an error of this much or more counts as a mistake, however it is drawn.</summary>
         public const int SnapMm = 500;
 
-        /// <summary>SPEC section 21: a smaller one is gone after this time.</summary>
-        public const int SmoothMs = 100;
+        /// <summary>
+        /// He is never drawn further off than this (docs/design/PING.md, ticket B). It is two steps of the fastest dash: one that began a tick
+        /// earlier or later at the server is a slide and no hop.
+        /// </summary>
+        public const int HopMm = 1_300;
+
+        /// <summary>An error is gone after this time, one of <see cref="SnapMm"/> or more after the longer one.</summary>
+        public const int SmoothMs = 100, LongSmoothMs = 200;
 
         /// <summary>It waits when the server is silent for so long. Otherwise a lost connection would look like a good walk.</summary>
         public const int MaxAheadTicks = 20;
@@ -55,8 +61,8 @@ namespace Relay.Client
         private bool _isOver, _isPaused;
         private Kept? _kept;
         private Vec2 _before; // where it stood when the last tick began. It is drawn between that and where it stands now
-        private Vec2 _offset; // how far the drawn place still is from the right one
-        private long _nowMs, _offsetSinceMs;
+        private readonly List<Slide> _slides = new List<Slide>(); // what is left of them together is how far the drawn place is from the right one
+        private long _nowMs;
         private int? _castStart, _windupStart; // as they were first shown
 
         internal OwnHero(OwnHeroRules rules)
@@ -101,8 +107,11 @@ namespace Relay.Client
         /// <summary>How often the server put it elsewhere.</summary>
         public int Corrections { get; private set; }
 
-        /// <summary>How many of them were too large to smooth.</summary>
+        /// <summary>How many of them were half a metre or more, see <see cref="OwnCorrection.IsSnap"/>.</summary>
         public int Snaps { get; private set; }
+
+        /// <summary>How often he was put there at once, because he would have been drawn too far off.</summary>
+        public int Hops { get; private set; }
 
         /// <summary>For each correction, for measuring.</summary>
         public event Action<OwnCorrection>? Corrected;
@@ -118,6 +127,9 @@ namespace Relay.Client
 
         /// <summary>The last time. Null when it never did.</summary>
         public Exception? LastFault { get; private set; }
+
+        /// <summary>Where he is at the drawn moment as far as this client knows, without any glide. Skills are aimed from here.</summary>
+        internal Vec2 TruePlace => _isPaused ? Told.Position : Exact();
 
         private HeroState Me => _world.Heroes[_seat];
 
@@ -158,8 +170,8 @@ namespace Relay.Client
             Safely(() =>
             {
                 Load(_newest);
-                Vec2 error = drawn - Exact();
-                Glide(error.LengthSquared >= (long)SnapMm * SnapMm ? default : error);
+                _slides.Clear();
+                TryGlide(drawn - Exact());
             });
         }
 
@@ -232,32 +244,43 @@ namespace Relay.Client
 
             if (!wasRunning || isBackToLife || isHome)
             {
-                _offset = default;
+                _slides.Clear();
                 return null;
             }
             Vec2 error = drawn - Exact();
             if (error == default) return null;
             Corrections++;
-            bool isSnap = error.LengthSquared >= (long)SnapMm * SnapMm;
-            Glide(isSnap ? default : Offset() + error);
-            if (isSnap) Snaps++;
-            return new OwnCorrection(snapshot.Tick, (int)error.Length, isSnap);
+            bool isHop = !TryGlide(error);
+            if (isHop) Hops++;
+            var correction = new OwnCorrection(snapshot.Tick, (int)error.Length, isHop);
+            if (correction.IsSnap) Snaps++;
+            return correction;
         }
 
         // The client's own clock, in ticks from any starting point.
         internal static double ClockOf(long ms) => ms * (double)Simulation.TicksPerSecond / 1000;
 
-        /// <summary>It is drawn this far off now, and in a short time where it belongs.</summary>
-        private void Glide(Vec2 offset)
+        /// <summary>
+        /// He is drawn where he was, and slides from there to where he belongs. What is left of earlier errors counts too: when all of it together is
+        /// more than <see cref="HopMm"/>, nothing slides any more, and he is there at once. That is false.
+        /// </summary>
+        private bool TryGlide(Vec2 error)
         {
-            _offset = offset;
-            _offsetSinceMs = _nowMs;
+            _slides.RemoveAll(s => s.EndMs <= _nowMs);
+            if ((Offset() + error).LengthSquared > (long)HopMm * HopMm)
+            {
+                _slides.Clear();
+                return false;
+            }
+            _slides.Add(new Slide(error, _nowMs, error.LengthSquared >= (long)SnapMm * SnapMm ? LongSmoothMs : SmoothMs));
+            return true;
         }
 
         private Vec2 Offset()
         {
-            long left = SmoothMs - (_nowMs - _offsetSinceMs);
-            return left <= 0 ? default : new Vec2((int)(_offset.X * left / SmoothMs), (int)(_offset.Y * left / SmoothMs));
+            Vec2 sum = default;
+            foreach (var slide in _slides) sum += slide.LeftAt(_nowMs);
+            return sum;
         }
 
         /// <summary>The place the rules give for this moment, between two ticks.</summary>
@@ -512,6 +535,28 @@ namespace Relay.Client
             hero.Guard = null;
             hero.NextSearchTick = 0;
             default(Way).GiveTo(hero);
+        }
+
+        /// <summary>One error on its way to nothing. Each has its own time, so a small one after it does not hold it up.</summary>
+        private readonly struct Slide
+        {
+            private readonly Vec2 _error;
+            private readonly int _ms;
+
+            public Slide(Vec2 error, long nowMs, int ms)
+            {
+                _error = error;
+                _ms = ms;
+                EndMs = nowMs + ms;
+            }
+
+            public long EndMs { get; }
+
+            public Vec2 LeftAt(long nowMs)
+            {
+                long left = Math.Max(0, EndMs - nowMs);
+                return new Vec2((int)(_error.X * left / _ms), (int)(_error.Y * left / _ms));
+            }
         }
 
         /// <summary>A dash of another hero, as far as the snapshots show it.</summary>

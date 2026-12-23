@@ -1,0 +1,74 @@
+# Where the recordings come from. Checked 23 December 2026, before the first commit (ruling R104).
+# Read by us: README.md and LICENSE of the maker's own repository at the commit below, its page about the library, and its history: every file listed here was put
+# there by the maker's own account in March 2018 (VCSL 0.1.0b and 0.1.0d), none came from an outside contributor. Each is byte for byte the maker's file.
+# CC0 asks for no credit. We name them all the same.
+maker = "Versilian Studios LLC (Sam Gossner)"
+library = "Versilian Community Sample Library, VCSL"
+licence = "CC0 1.0"
+repository = "https://github.com/sgossner/VCSL"
+commit = "c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e"
+page = "https://versilian-studios.com/vcsl/"
+says_licence = "This collection is under a Creative Commons 0 license."                          # README.md. LICENSE is the full legal text of CC0 1.0
+says_recorded = "orchestral, world, and experimental instruments professionally recorded and edited"      # page
+says_made = "created by Versilian Studios LLC"                                                  # README.md
+
+[files.Anvil_Hit1_v3_rr1_Mid]
+path = "Idiophones/Struck Idiophones/Anvil/Anvil_Hit1_v3_rr1_Mid.wav"
+sha256 = "f832799b7cabeb06163a18ac49d373d21bc5271fc316f9f61e6d6f17ef669a18"
+[files.Anvil_Hit2_v3_rr1_Mid]
+path = "Idiophones/Struck Idiophones/Anvil/Anvil_Hit2_v3_rr1_Mid.wav"
+sha256 = "1482a60b6da77eecb02dea1710ddc9c6711db4bb6feb0b113cba5de4cf188b0b"
+[files.Anvil_Hit3_v3_rr1_Mid]
+path = "Idiophones/Struck Idiophones/Anvil/Anvil_Hit3_v3_rr1_Mid.wav"
+sha256 = "ef9127b7d0e9fa026cfaefee06d9383c349cab00a9d63dd1ebdd3c9c6841d12e"
+[files.BDrumNew_hit_v7_rr1_Sum]
+path = "Membranophones/Struck Membranophones/Bass Drum 1/BDrumNew_hit_v7_rr1_Sum.wav"
+sha256 = "7024054e68261d2cca0ee58fdf9d6f23b54370792d04aa2c1ccf41acc090bd2b"
+[files.BDrumNew_hit_v7_rr2_Sum]
+path = "Membranophones/Struck Membranophones/Bass Drum 1/BDrumNew_hit_v7_rr2_Sum.wav"
+sha256 = "fa4374b9ffdc3b9a3c85331ce96c447cf13e46d956cce9cfd9ba02801f71276f"
+[files.BrakeDrum1_Hammer_v3_rr1_Mid]
+path = "Idiophones/Struck Idiophones/Brake Drum/BrakeDrum1_Hammer_v3_rr1_Mid.wav"
+sha256 = "a488e7cdca983fc53c4399fa0c492d582510dd48ee35e5336113b0041f8f55b1"
+[files.Cajon_hit1_fff_rr1]
+path = "Idiophones/Struck Idiophones/Cajon/Cajon_hit1_fff_rr1.wav"
+sha256 = "d8e232031e14e0f15ac3d1d92ca5e7c18ebe9a1120c0055a661da6d89729cc31"
+[files.Cajon_hit1_fff_rr2]
+path = "Idiophones/Struck Idiophones/Cajon/Cajon_hit1_fff_rr2.wav"
+sha256 = "9d1fbab75425b34800a78ba87cff2cf56e1d5cb54c8d79070c064d4a4adce087"
+[files.Cajon_hit3_f_rr1]
+path = "Idiophones/Struck Idiophones/Cajon/Cajon_hit3_f_rr1.wav"
+sha256 = "be3abbe090a25907177796579442823e9ebb84aab4d616339fb70660eaa43800"
+[files.Darbuka_1_hit_vl2_rr1]
+path = "Membranophones/Struck Membranophones/Darbuka/Darbuka_1_hit_vl2_rr1.wav"
+sha256 = "9775c01e17a2713c239c552b63c3b6e9068f782c70128737390f8508f14cffb0"
+[files.HDrumL_HitMuted_v3_rr1_Sum]
+path = "Membranophones/Struck Membranophones/Frame Drum/HDrumL_HitMuted_v3_rr1_Sum.wav"
+sha256 = "3ebcbac4dbb1ecf73af211f07f3adcbf0100f40150f4043caf574d760a7bb1d7"
+[files.HDrumL_HitMuted_v3_rr2_Sum]
+path = "Membranophones/Struck Membranophones/Frame Drum/HDrumL_HitMuted_v3_rr2_Sum.wav"
+sha256 = "61782ea5fe0d9cb9fe607a70b466a67db1a6a6a6e457eaa787cc376c131a01b3"
+[files.HDrumS_HitMuted_v3_rr1_Sum]
+path = "Membranophones/Struck Membranophones/Frame Drum/HDrumS_HitMuted_v3_rr1_Sum.wav"
+sha256 = "9ac5fae877b90f0f354766efe8dc813be87eeb31e6b52fe8750fa0528c2c16c4"
+[files.HDrumS_HitMuted_v3_rr2_Sum]
+path = "Membranophones/Struck Membranophones/Frame Drum/HDrumS_HitMuted_v3_rr2_Sum.wav"
+sha256 = "91f7adbfc782956ff39092724b97188c4c5561be9e703f015d76e9c57bec6161"
+[files.TomH_HitM_v4_rr1_Mid]
+path = "Membranophones/Struck Membranophones/Tom 1/Mallet/TomH_HitM_v4_rr1_Mid.wav"
+sha256 = "a57ac74e93079d72c0cde41ac97391db757a450a167e85f115b7248a726c9b02"
+[files.bassdrum_hit_ff]
+path = "Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_hit_ff.wav"
+sha256 = "d0ce17649553655127ee27dff312ece64c9ac698a9b66a470c3b51f244892c7b"
+[files.gong_fff]
+path = "Idiophones/Struck Idiophones/Gong 1/gong_fff.wav"
+sha256 = "998b27e21ee1639a73c1d71c8093e98cab4a10223640a59e8902ecfc557f74ac"
+[files.slapstick_rr1]
+path = "Idiophones/Struck Idiophones/Slapstick/slapstick_rr1.wav"
+sha256 = "e73b38bf43b385d95e2c790e7424526a91af8d1cdf484002912a4a8eabe73300"
+[files.slapstick_rr2]
+path = "Idiophones/Struck Idiophones/Slapstick/slapstick_rr2.wav"
+sha256 = "c1fef8439ef3e5c1db60c074255fc072807bde049026ef9e3b199deb75acc1e8"
+[files.slapstick_rr3]
+path = "Idiophones/Struck Idiophones/Slapstick/slapstick_rr3.wav"
+sha256 = "ff174981835a265ad48c922d5bd5914d1a1a45c8d13e0f4ad979f8b7e1335731"

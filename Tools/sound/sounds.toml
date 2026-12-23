@@ -1,0 +1,253 @@
+# Every sound of the duel: what it is, how loud it plays and on which tick. The files are in made/, the recipes in recipes.py.
+#   takes    how many variations. Never play the same one twice in a row
+#   level    loudness of the file itself: its loudest 200 ms, in LUFS. Every take is within half a dB of it
+#   volume   dB the game turns it down. level + volume is what one hears
+#   pitch    semitones up or down, by chance at every play, so that not even one take is ever the same twice
+#   mark     milliseconds into the file at which the thing happens that the picture shows. Start the file that much earlier than the tick
+#   longest  milliseconds. Short is what keeps a fight clear
+#   first    who keeps the room when many sound at once: 1 before 2 before 3
+
+[mix]
+other_hero = -5.0         # dB, moves of anyone but me
+minion = -9.0             # dB, blows of minions among themselves
+full = 6.0                # metres from the middle of the screen up to which it plays at full volume
+half = 14.0               # metres at which it is 6 dB down
+silent = 26.0             # metres from which on nothing plays: just beyond the edge of the screen
+dull = [18000, 2500]      # low-pass in hertz, at `full` and at `silent`: far away is duller, not only quieter
+at_once = 12              # voices of these sounds at the same time. Beyond that the lowest `first` goes, then the oldest
+duck = { by = -4.0, down = 0.01, hold = 0.12, back = 0.25, sounds = ["q_last", "r_kick", "r_hit", "perfect"] }      # these push all others down for a moment, seconds
+
+[sounds.swing]            # a sleeve through the air. Without a hit after it, this is what a miss sounds like
+takes = 4
+level = -24
+volume = -10
+pitch = 0.6
+mark = 55
+longest = 140
+first = 3
+[sounds.basic_hit]        # DRY. Knuckles on a body: slap, knock, a little weight
+takes = 5
+level = -18
+volume = -4
+pitch = 0.4
+mark = 0
+longest = 220
+first = 2
+[sounds.jab]              # DRY. The four quick ones of Q, each a little higher than the one before. Take 1 is the first blow, take 4 the fourth
+takes = 4
+level = -18
+volume = -5.5
+pitch = 0.25
+mark = 0
+longest = 180
+first = 2
+in_order = true
+[sounds.q_last]           # CHI. The cross: the same fist, then the force behind it goes through
+takes = 3
+level = -18
+volume = -1
+pitch = 0.3
+mark = 0
+longest = 700
+first = 1
+[sounds.guard_up]         # both forearms snap together. Cloth and leather, no metal: metal is only for a block that worked
+takes = 3
+level = -22
+volume = -5
+pitch = 0.4
+mark = 87
+longest = 230
+first = 2
+[sounds.perfect]          # the first blow he stops: struck steel, clear and high, with chi under it. Nothing else in the fight rings like this
+takes = 3
+level = -18
+volume = -1
+pitch = 0.15
+mark = 0
+longest = 620
+first = 1
+[sounds.guard_hit]        # every further blow on the same block: arm guards and wood, a short glint of the steel
+takes = 4
+level = -18
+volume = -6
+pitch = 0.4
+mark = 0
+longest = 220
+first = 2
+[sounds.dash]             # E: the foot pushes off, a short cut of air, and at the end the brake
+takes = 3
+level = -20
+volume = -6
+pitch = 0.4
+mark = 0
+longest = 330
+first = 2
+[sounds.r_leap]           # R: the push off the ground, then the force rises under him until the heel falls
+takes = 2
+level = -20
+volume = -3
+pitch = 0.2
+mark = 0
+longest = 330
+first = 1
+[sounds.r_flip]           # cloth in the flip, two turns of it
+takes = 2
+level = -24
+volume = -5
+pitch = 0.4
+mark = 25
+longest = 260
+first = 3
+[sounds.r_kick]           # CHI. The heel goes into the stone and the dragon leaves
+takes = 2
+level = -18
+volume = 0
+pitch = 0.2
+mark = 0
+longest = 1000
+first = 1
+[sounds.r_dragon]         # the dragon flies: low moving tones and fire. No voice, no growl. Stop it within 60 ms when the dragon is gone
+takes = 2
+level = -20
+volume = -8
+pitch = 0.2
+mark = 0
+longest = 950
+first = 2
+[sounds.r_hit]            # CHI. The dragon hits a hero
+takes = 2
+level = -18
+volume = -1
+pitch = 0.2
+mark = 0
+longest = 800
+first = 1
+[sounds.r_kill]           # laid over r_hit when the dragon finished him off
+takes = 1
+level = -20
+volume = -3
+pitch = 0
+mark = 0
+longest = 1200
+first = 1
+[sounds.stun]             # a dull knock and two tones that drift apart
+takes = 2
+level = -20
+volume = -3
+pitch = 0.2
+mark = 0
+longest = 750
+first = 1
+[sounds.death]            # knees on tick 14, body on tick 33.5 of the clip. Starts with the clip
+takes = 2
+level = -18
+volume = -4
+pitch = 0.2
+mark = 467
+longest = 1750
+first = 1
+[sounds.minion_hit]       # smaller and lighter than a blow on a hero, because one hears it a hundred times
+takes = 5
+level = -20
+volume = -8
+pitch = 0.8
+mark = 0
+longest = 160
+first = 3
+[sounds.gate_hit]         # big timber with iron on it
+takes = 3
+level = -18
+volume = -4
+pitch = 0.4
+mark = 0
+longest = 520
+first = 2
+[sounds.gold]             # two small coins
+takes = 3
+level = -26
+volume = -4
+pitch = 0.5
+mark = 0
+longest = 260
+first = 2
+
+# ---- what plays when. at = tick after the move starts, 30 a second. hit = the blow with that number, only once the server has confirmed it.
+# The ticks of the blows are those of JinwooKit, a test compares them.
+[[moves.basic]]
+at = 5.2
+sound = "swing"
+[[moves.basic]]
+hit = 1
+at = 6
+sound = "basic_hit"       # minion_hit on a minion, gate_hit on a gate
+[[moves.q]]
+at = 4.2
+sound = "swing"
+[[moves.q]]
+at = 13.2
+sound = "swing"
+[[moves.q]]
+at = 22.2
+sound = "swing"
+[[moves.q]]
+at = 31.2
+sound = "swing"
+[[moves.q]]
+at = 47.2
+sound = "swing"
+[[moves.q]]
+hit = 1
+at = 5
+sound = "jab"
+[[moves.q]]
+hit = 2
+at = 14
+sound = "jab"
+[[moves.q]]
+hit = 3
+at = 23
+sound = "jab"
+[[moves.q]]
+hit = 4
+at = 32
+sound = "jab"
+[[moves.q]]
+hit = 5
+at = 48
+sound = "q_last"
+[[moves.w]]
+at = 2.6
+sound = "guard_up"
+[[moves.w_parry]]
+at = 0
+sound = "perfect"         # the first blow of a block
+again = "guard_hit"       # the second and all further ones
+[[moves.e]]
+at = 0.5
+sound = "dash"
+[[moves.r]]
+at = 2.5
+sound = "r_leap"
+[[moves.r]]
+at = 4.4
+sound = "r_flip"
+[[moves.r]]
+at = 12
+sound = "r_kick"          # with the heel, hit or not
+[[moves.r]]
+at = 12
+sound = "r_dragon"
+[[moves.r]]
+hit = 1
+sound = "r_hit"           # when the dragon arrives
+also = "r_kill"           # if it finished him off
+[[moves.stun]]
+at = 0
+sound = "stun"
+[[moves.death]]
+at = 14
+sound = "death"
+[[moves.gold]]
+at = 0
+sound = "gold"            # 80 ms after the blow that killed, so the two do not melt into one
+later = 80

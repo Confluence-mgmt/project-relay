@@ -1,0 +1,96 @@
+"""The finished files against the table, the rules and the clips. No raw recording needed: python3 -m unittest discover Tools/sound/tests"""
+import hashlib, json, re, sys, tomllib, unittest
+from pathlib import Path
+HERE = Path(__file__).resolve().parents[1]; ROOT = HERE.parents[1]; sys.path.insert(0, str(HERE))
+import dsp, mix
+TABLE = tomllib.loads((HERE/"sounds.toml").read_text()); SOUNDS, MOVES = TABLE["sounds"], TABLE["moves"]
+MADE = json.loads((HERE/"made/sources.json").read_text()); FROM = tomllib.loads((HERE/"sources.toml").read_text())
+KIT = (ROOT/"Game/Packages/com.relay.core/Runtime/Sim/Heroes/Jinwoo/JinwooKit.cs").read_text()
+def number(pattern): return int(re.search(pattern, KIT, re.S).group(1))
+def clip(name): return tomllib.loads((ROOT/f"Tools/animation/clips/jinwoo_{name}.toml").read_text())
+def files(): return [(s, k, HERE/f"made/{s}_{k+1}.wav") for s, t in SOUNDS.items() for k in range(t["takes"])]
+
+
+class Files(unittest.TestCase):
+    def test_exactly_the_files_of_the_table_are_there(self):
+        self.assertEqual(sorted(p.name for p in (HERE/"made").glob("*.wav")), sorted(p.name for _, _, p in files()))
+    def test_every_take_is_as_loud_as_the_table_says_and_never_clips(self):
+        for s, k, p in files():
+            x = dsp.wav(p)
+            with self.subTest(p.name): self.assertAlmostEqual(dsp.loud(x), SOUNDS[s]["level"], delta=.5); self.assertLess(dsp.peak(x), -1.)
+    def test_short(self):
+        for s, k, p in files():
+            with self.subTest(p.name): self.assertLessEqual(len(dsp.wav(p))/48, SOUNDS[s]["longest"])
+    def test_the_moment_is_where_the_mark_says(self):
+        """Half a frame at 60 pictures a second is 8 ms. A blow must be up within 4 ms of its mark."""
+        for s, k, p in files():
+            t = SOUNDS[s]; x = dsp.wav(p)
+            with self.subTest(p.name): self.assertLess(abs(dsp.onset(x, t["mark"]) - t["mark"]), 4)
+    def test_takes_differ_but_are_one_family(self):
+        import numpy as np
+        for s, t in SOUNDS.items():
+            X = [dsp.wav(HERE/f"made/{s}_{k+1}.wav") for k in range(t["takes"])]
+            for i in range(len(X)):
+                for j in range(i):
+                    a, b = X[i], X[j]; n = min(len(a), len(b)); r = abs(np.dot(a[:n], b[:n]))/np.sqrt(np.dot(a, a)*np.dot(b, b))
+                    with self.subTest(f"{s} {i+1} {j+1}"): self.assertLess(r, .97)
+    def test_no_mud(self):
+        """Fists carry their weight between 90 and 250 hertz and their bite above 1000. What is below 60 only eats room."""
+        for s, k, p in files():
+            q = dsp.bands(dsp.wav(p))
+            with self.subTest(p.name): self.assertLess(q["below 60"], .20)
+            if s in ("basic_hit", "jab", "minion_hit", "guard_hit"):
+                with self.subTest(p.name): self.assertGreater(q["1000 to 5000"], .08)
+    def test_a_stopped_blow_cannot_be_taken_for_a_blow_that_landed(self):
+        """Closed eyes: steel rings on above 2000 hertz long after a fist is silent, and a miss has no hit at all."""
+        def rings(name): x = dsp.band(dsp.wav(HERE/f"made/{name}.wav"), 2000); return dsp.loud(x[dsp.n(.12):])-dsp.loud(x)
+        for k in range(SOUNDS["perfect"]["takes"]):
+            self.assertGreater(rings(f"perfect_{k+1}"), -14)
+        for s in ("basic_hit", "jab", "minion_hit"):
+            for k in range(SOUNDS[s]["takes"]): self.assertLess(rings(f"{s}_{k+1}"), -20, f"{s}_{k+1}")
+    def test_jabs_rise(self):
+        x = [dsp.wav(HERE/f"made/jab_{k}.wav") for k in (1, 2, 3, 4)]; up = [dsp.higher(a, b) for a, b in zip(x, x[1:])]
+        for q in up: self.assertGreater(q, .8); self.assertLess(q, 3.5)
+
+
+class Rights(unittest.TestCase):
+    def test_every_file_names_its_sources_and_is_the_one_we_made(self):
+        self.assertEqual(sorted(MADE), sorted(p.name for _, _, p in files()))
+        for name, row in MADE.items():
+            self.assertEqual(hashlib.sha256((HERE/"made"/name).read_bytes()).hexdigest(), row["sha256"], name)
+            for s in row["recordings"]: self.assertIn(s, FROM["files"], name)
+    def test_every_source_has_its_makers_own_words(self):
+        self.assertTrue(FROM["maker"] and FROM["licence"] == "CC0 1.0" and len(FROM["commit"]) == 40)
+        self.assertIn("under a Creative Commons 0 license", FROM["says_licence"]); self.assertIn("recorded", FROM["says_recorded"])
+        used = {s for r in MADE.values() for s in r["recordings"]}; self.assertEqual(used, set(FROM["files"]))
+        for f in FROM["files"].values(): self.assertEqual(len(f["sha256"]), 64); self.assertTrue(f["path"].endswith(".wav"))
+
+
+class Timing(unittest.TestCase):
+    def hits(self, move): return [r["at"] for r in MOVES[move] if r.get("hit") and "at" in r]
+    def test_blows_are_on_the_ticks_of_the_rules(self):
+        first, count, every = (number(rf"strikes: new StrikeDef\(.*?{w}: (\d+)") for w in ("firstTick", "count", "everyTicks"))
+        self.assertEqual(self.hits("basic"), [number(r"windupTicks: (\d+)")])
+        self.assertEqual(self.hits("q"), [first+every*k for k in range(count)]+[number(r"finisher: new StrikeDef\(firstTick: (\d+)")])
+        release = number(r"releaseTick: (\d+)"); self.assertEqual({r["at"] for r in MOVES["r"] if r["sound"] in ("r_kick", "r_dragon")}, {release})
+    def test_and_on_the_ticks_of_the_clips(self):
+        self.assertEqual(self.hits("basic"), clip("basic_r")["hits"]); self.assertEqual(self.hits("q"), clip("q")["hits"]); self.assertEqual(clip("r")["strike"], 12)
+        cover = next(k["at"] for k in clip("w")["key"] if k["pose"] == "cover"); self.assertEqual(MOVES["w"][0]["at"], cover)
+        knees = next(k["at"] for k in clip("death")["key"] if k["pose"] == "knees"); self.assertEqual(MOVES["death"][0]["at"], knees)
+        self.assertAlmostEqual(SOUNDS["death"]["mark"], knees/30*1000, delta=1)
+        falls = next(k["at"] for k in clip("death")["key"] if k["pose"] == "fallen")
+        for k in (1, 2): self.assertLess(abs(dsp.onset(dsp.wav(HERE/f"made/death_{k}.wav"), falls/30*1000)-falls/30*1000), 8)
+    def test_every_sound_is_used_and_exists(self):
+        used = {r[k] for m in MOVES.values() for r in m for k in ("sound", "again", "also") if k in r} | {"minion_hit", "gate_hit"}; self.assertEqual(used, set(SOUNDS))
+
+
+class Mix(unittest.TestCase):
+    def test_big_blows_are_louder_than_small_ones(self):
+        h = {s: t["level"]+t["volume"] for s, t in SOUNDS.items()}
+        for a, b in (("r_kick", "q_last"), ("q_last", "basic_hit"), ("basic_hit", "jab"), ("jab", "minion_hit"), ("minion_hit", "gold"), ("gold", "swing"), ("perfect", "guard_hit")): self.assertGreater(h[a], h[b], (a, b))
+    def test_far_and_foreign_is_quieter(self):
+        self.assertEqual(mix.volume(0, True), 0); self.assertEqual(mix.volume(0, False), TABLE["mix"]["other_hero"]); self.assertAlmostEqual(mix.volume(TABLE["mix"]["half"], True), -6, delta=.01)
+        steps = [mix.volume(d, True) for d in range(6, 27)]; self.assertEqual(steps, sorted(steps, reverse=True)); self.assertLess(mix.volume(26, True), -60)
+        self.assertEqual([mix.dull(0), mix.dull(26)], TABLE["mix"]["dull"])
+
+if __name__ == "__main__": unittest.main()

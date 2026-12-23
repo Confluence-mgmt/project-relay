@@ -200,6 +200,8 @@ because Braum against Braum has nothing at 80 ms that can be blocked by looking.
 
 - **With the block and the fast kick of T-092** Jinwoo has 0.28, 1.34 and 3.31 such errors a minute at 30, 80 and 140 ms (before, by the same count, 0.28, 0.96 and 3.18), and 95, 90 and 88% of his blocks stop something. Within the limits, but the
   faster leap costs a third more at 80 ms.
+- **With T-103, where a press waits through his own cast,** errors stay as they were: 0.28, 1.34 and 3.66 a minute for Jinwoo at 30, 80 and 140 ms, against 0.26, 1.23 and 3.64 before (250 duels
+  for each two heroes). Kite's guards that block something fall from 91, 93 and 94% to 85, 83 and 79%: one pressed in her own cast used to be refused and now comes when the cast is over, often too late for its 0.2 s.
 - **All three heroes are within the limits, for errors and for guards,** and the check holds all three to both.
 - **An earlier version of this page had guards of 63, 11 and 38% for Braum** at 30, 80 and 140 ms, against himself. That was the bot, not the game. Traced guard by guard: the server opened
   each guard on the tick the order arrived, but the bot believed his orders take 2 or 3 ticks when at 80 ms they take 4. He tried to block a bash that he could

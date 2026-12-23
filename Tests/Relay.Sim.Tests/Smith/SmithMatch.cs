@@ -11,7 +11,6 @@ namespace Relay.Sim.Tests.Smith
     {
         private readonly Simulation _simulation;
         private readonly Script _script = new();
-        private readonly OpenDoor _door = new();
         private readonly List<StampedCommand> _next = new();
         private readonly bool _waves;
         private int _sequence;
@@ -27,7 +26,7 @@ namespace Relay.Sim.Tests.Smith
             var idle = new IdleStages();
             var stages = new StageSet
             {
-                Intake = _door, Lanes = waves ? new OnlySpawns() : idle, Camps = _script, Economy = idle, Ending = idle,
+                Lanes = waves ? new OnlySpawns() : idle, Camps = _script, Economy = idle, Ending = idle,
             };
             _simulation = new Simulation(world, stages, field: TestField.Crossroads);
             _waves = waves;
@@ -55,11 +54,12 @@ namespace Relay.Sim.Tests.Smith
             return this;
         }
 
-        public SmithMatch Send(int id, SmithOrderKind kind)
+        public SmithMatch Send(int id, SmithOrderKind kind) => kind switch
         {
-            _door.Orders.Add(new SmithOrder(id - 1, ++_sequence, kind));
-            return this;
-        }
+            SmithOrderKind.Claim => Send(id, Verb.Claim),
+            SmithOrderKind.LetGo => Send(id, Verb.LetGo),
+            _ => Send(id, Verb.PingLane, (int)(kind == SmithOrderKind.PingUpper ? SmithLane.Upper : SmithLane.Lower)),
+        };
 
         public SmithMatch Send(int id, Verb verb, int target = EntityIds.None, int x = 0, int y = 0)
         {
@@ -127,22 +127,6 @@ namespace Relay.Sim.Tests.Smith
             }
 
             public void AfterHits(WorldState world, TickData tick) { }
-        }
-
-        /// <summary>
-        /// The real intake, and the orders for the Smith, which the wire does not have yet.
-        /// </summary>
-        private sealed class OpenDoor : ICommandIntake
-        {
-            private readonly CommandIntake _real = new();
-            public List<SmithOrder> Orders { get; } = new();
-
-            public void Accept(WorldState world, IReadOnlyList<StampedCommand> arrived, TickData tick)
-            {
-                tick.SmithOrders.AddRange(Orders);
-                Orders.Clear();
-                _real.Accept(world, arrived, tick);
-            }
         }
     }
 }

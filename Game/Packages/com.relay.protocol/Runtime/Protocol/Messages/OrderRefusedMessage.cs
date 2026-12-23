@@ -33,6 +33,7 @@ namespace Relay.Protocol
             RejectReason.TargetIsAlly => OrderRefusal.TargetIsAlly,
             RejectReason.AimOutsideMap => OrderRefusal.OutsideMap,
             RejectReason.RateLimited => OrderRefusal.TooMany,
+            RejectReason.UnknownLane => OrderRefusal.NoSuchLane,
             _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "This reason has no number on the wire."),
         };
 
@@ -42,12 +43,13 @@ namespace Relay.Protocol
             CastRefusalReason.NotReady => OrderRefusal.NotReady,
             CastRefusalReason.Busy => OrderRefusal.Busy,
             CastRefusalReason.Disabled => OrderRefusal.Disabled,
+            CastRefusalReason.NoRoom => OrderRefusal.NoRoom,
             _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "This reason has no number on the wire."),
         };
 
         internal override MessageRefusal Check()
         {
-            if (Reason < OrderRefusal.UnknownVerb || Reason > OrderRefusal.Disabled) return MessageRefusal.UnknownEnum;
+            if (Reason < OrderRefusal.UnknownVerb || Reason > OrderRefusal.NoSuchLane) return MessageRefusal.UnknownEnum;
             return Sequence >= 1 ? MessageRefusal.None : MessageRefusal.OutOfRange;
         }
 
@@ -95,5 +97,11 @@ namespace Relay.Protocol
 
         /// <summary>Stunned, or rooted for E.</summary>
         Disabled = 9,
+
+        /// <summary>A wall cannot stand there.</summary>
+        NoRoom = 10,
+
+        /// <summary>A ping of a lane that does not exist.</summary>
+        NoSuchLane = 11,
     }
 }

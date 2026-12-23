@@ -26,7 +26,7 @@ jobs:
       - shell: bash
         run: |
           W=$(cygpath -u "$LOCALAPPDATA")/Microsoft/WindowsApps
-          export PATH="/usr/bin:/mingw64/bin:/c/Windows/System32:/c/Windows/System32/WindowsPowerShell/v1.0:$W"
+          export PATH="/usr/bin:/mingw64/bin:/c/Program Files/Git/cmd:/c/Windows/System32:/c/Windows/System32/WindowsPowerShell/v1.0:$W"
           unset DOTNET_ROOT GITHUB_ACTIONS
           for p in curl python3 python node dotnet winget; do command -v $p || echo "BEFORE: no $p"; done
           # The new terminal: only what the installers put there.

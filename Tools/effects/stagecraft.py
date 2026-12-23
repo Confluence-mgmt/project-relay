@@ -128,8 +128,8 @@ class Show:
         for name, t0, hits in self.flames:
             for h, side in hits:
                 if h-T["life"] < t < h+T["after"]: ribbon(lambda x, s=side: self.fist(s, x), h, T["width"]*(T["heavy"] if name == "q" and h-t0 > 40 else 1))
-            for move, bone, on, off in T["foot"]:
-                if move == name and t0+on < t < t0+off+T["after"]: ribbon(lambda x, b=bone: self.bone(b, x), t0+off, T["width"])
+            for move, bone, on, off, wide in T["foot"]:
+                if move == name and t0+on < t < t0+off+T["after"]: ribbon(lambda x, b=bone: self.bone(b, x), t0+off, wide)
             st = key(W[name], t-t0) if name in W and t0 <= t <= t0+W[name][-1][0] else 0
             for side in ("rl" if name in W["both"] else hits[-1][1] if hits else "") if st > .02 else "":
                 p = self.fist(side, t); vel = (p-self.fist(side, t-.5))*60; way = unit(v(0, 0, -1.)+vel*.06); u = unit(way-EYE*(way @ EYE)); L, H = W["size"][0]*(.5+.5*st), W["size"][1]*(.5+.5*st)
@@ -148,6 +148,19 @@ class Show:
         R *= 1-g[cut]*.55; R += g[cut]*np.array([1., .24, .05], "f4"); R *= 1-f[cut][..., 3:]; R += f[cut][..., :3]
 
 
+    def ground(self, cv, t, high):
+        """Where he really is while he is in the air: a round shadow on his true place, smaller and softer the higher he flies (Unity: blob shadow, never moved)."""
+        if high < .05: return
+        y, x = np.mgrid[-1:1:64j, -1:1:64j]; a = np.clip(1.15-np.hypot(x, y), 0, 1)**.8*.85; tex = np.dstack([a*0, a*0, a*0, a]).astype("f4"); s = 1.25/(1+.10*high); cv.quad(tex, self.root(t)+v(0, 0, .01), RIGHT*s, v(0, 1, 0)*s, .80/(1+.12*high))
+    def beast(self, cv, pic, way, tip, t, high, strength, fade):
+        """The dragon: its own picture, light round it, and tongues of fire that stream off its back. high: thickness, 0 to 1."""
+        a = pic*strength*fade; soft = cv2.resize(a, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA); glow = cv2.resize(cv2.GaussianBlur(soft, (0, 0), cv.k*.055), (cv.w, cv.h))+cv2.resize(cv2.GaussianBlur(soft, (0, 0), cv.k*.018), (cv.w, cv.h))*.5; cv.a *= 1-np.clip(glow[..., 3:]*.30, 0, .6); cv.a += glow[..., :3]*np.array([.80, .42, .25], "f4")*.75
+        body = min(tip-1.4*high, 6.4*high)
+        for i, d in enumerate(np.arange(.2, max(.2, body), .30)):
+            s = np.array(tip-1.4*high-d); p = way.at(s); A, L, U = way.frame(s); 
+            if p[2] < .15: continue
+            sd = -1 if i % 2 else 1; u = unit(A*1.0-L*sd*.55-v(0, 0, .30)); u = unit(u-EYE*(u @ EYE)); q = d/6.4; long = 1.35*high*(1-q*.45); cv.quad(self.s.at("flame", (t/30*2.2+i*.29) % 1, True), p+L*sd*.22*high-u*long*.38, u*long, np.cross(EYE, u)*.50*high*(1-q*.4)*sd, .80*strength*fade)
+        cv.a *= 1-a[..., 3:]; cv.a += a[..., :3]
     def shot(self, cv, t, r, t0, start, face, stop, strength=1.):
         """The fire dragon, nothing but flame. Drawn before the heroes, and once more, faintly, over them. Its middle is where the simulation has the shot."""
         age = t-t0; fw = FW(face); rt = np.cross(fw, v(0, 0, 1)); far = min(age*r["speed"]/30, stop); gone = max(0., age-stop/r["speed"]*30)

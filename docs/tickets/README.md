@@ -156,7 +156,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-094 | A room for six friends, as rules | parallel | cloud | none | merged |
 | T-100 | Rooms over the network | serial | cloud | T-094 | merged |
 | T-101 | Braum's body and moves | parallel | cloud | T-075, T-078 | in flight |
-| T-106 | The game client can join a room | serial | cloud | T-099, T-100 | review |
+| T-106 | The game client can join a room | serial | cloud | T-099, T-100 | merged |
 | T-114 | Keys and settings | parallel | cloud | T-099 | merged |
 | T-115 | A server in a box | parallel | cloud | none | merged |
 | T-107 | A bare machine can build it | parallel | cloud | T-016 | merged |

@@ -9,7 +9,7 @@ The red kite, the bird she is named after.
 | Sign | Shows |
 |---|---|
 | Mantle of seven great saffron feathers on the bow shoulder only | The asymmetrical short cape of SPEC 36. From above it says at once which side the bow is on |
-| A wide cape that ends in a fork of feathers | A kite's tail. It is the one large shape behind her, and it opens when she moves |
+| A wide cape of feather rows, deep rust above and saffron below, that ends in a fork | A kite's tail. It is the one large shape behind her, and it opens when she moves |
 | Dark stroke under each amber eye | What falcons have against the glare |
 | Tall recurved bow of pale horn with a wing on each limb | Her weapon is the brightest and longest shape on her |
 
@@ -53,8 +53,8 @@ No other source was used.
 
 ## Gates
 
-All 13 pass: 22,858 triangles, 1 material, 2048 texture, 4 bones on a point, upper body 1.35 times lighter than the legs, 87 pixels tall from the game camera,
-95% of her differs clearly from the ground.
+All 13 pass: 24,582 triangles, 1 material, 2048 texture, 4 bones on a point, upper body 1.29 times lighter than the legs, 90 pixels tall from the game camera,
+96% of her differs clearly from the ground.
 Bend test: the vault, legs folded under her. No tears seen at shoulder, hip or knee.
 
 ## The rounds
@@ -69,7 +69,14 @@ Bend test: the vault, legs folded under her. No tears seen at shoulder, hip or k
 | 5 | The view from above | A full draw with the chest open. Head, hands, boots, bow larger. Seven great feathers instead of 27 small ones. Copper hair. The cape spreads |
 | 6 | Hair in the colour of the feathers, cloth broken over the belly, eyes that stare | Deeper copper, corset with thick edges, arm cut into planes, feathers with quill and barbs, heavy brows, bold paint |
 | 7 | The tan corset read as a bare belly. Bright straps on the shins | Plum leather. Shins calmer |
+| Judge 2 | 5 close up, 6 at game size: "a huge step up". Hair, scarf, shoulder and cape are one patch, the draw does not show, feathers sink into the cape | |
+| 8 | The same three things | Scarf and upper cape in rust, pale gold shoulder, copper only in the hair. String and arrow 2.4 times as thick, an ivory glove on the raised arm that draws, hair blown to the other side. The string meets at three hooked fingers. The back of the cape is one surface with the rows carved out of it, so nothing can sink in. Half the groove depth in the hair, front locks a third shorter, a third turn of the scarf closes the neck |
 
 ## Score
 
-**The first blind judge: 5.5 close up, 4.5 at game size. The bar is 7.** The second verdict stands here when it is given.
+| Blind judge | Close up | Game size |
+|---|---:|---:|
+| Round 1 | 5.5 | 4.5 |
+| Round 2 | 5 | 6 |
+
+The bar is 7 for both. The third verdict stands here when it is given.

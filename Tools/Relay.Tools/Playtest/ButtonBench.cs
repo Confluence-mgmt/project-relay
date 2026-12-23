@@ -105,7 +105,7 @@ namespace Relay.Tools.Playtest
         }
 
         /// <summary>He walks one way and presses another, all eight against all eight. For how much of the time it lasts does his body look away from the cursor?</summary>
-        private static (double Percent, string Where) BodyOff(HeroDef hero, AbilitySlot slot, AbilityDef ability)
+        public static (double Percent, string Where) BodyOff(HeroDef hero, AbilitySlot slot, AbilityDef ability)
         {
             int lasts = Math.Max(1, Math.Max(ability.ControlTick, (ability.Guard?.WindowTicks ?? 0) + (ability.Guard?.Brace?.Ticks ?? 0)));
             int off = 0, all = 0;

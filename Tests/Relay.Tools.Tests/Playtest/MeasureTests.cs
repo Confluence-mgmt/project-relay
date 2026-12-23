@@ -28,6 +28,10 @@ namespace Relay.Tools.Tests.Playtests
             Assert.False(ButtonBench.LooksAway(east, new Vec2(5_000, 2_000)));
             Assert.True(ButtonBench.LooksAway(east, new Vec2(5_000, 5_000)));
             Assert.True(ButtonBench.LooksAway(east, new Vec2(-5_000, 0)));
+
+            // A button that is still locked turns nobody, so he goes on looking where he walks: wrong for seven of eight cursors.
+            var hero = new HeroDef(1_200, 5_500, 500, new BasicAttackDef(100, 2_000, 30, 6, 0), q: new AbilityDef(200, 0, guard: new GuardDef(6, 60), unlockTick: 1_000_000));
+            Assert.Equal(87.5, ButtonBench.BodyOff(hero, AbilitySlot.Q, hero.Q!).Percent, 1);
         }
 
         [Fact]
@@ -71,6 +75,23 @@ namespace Relay.Tools.Tests.Playtests
             Assert.False(death.IsUnseen);
             Assert.True(record.Dead[3] > 0);
             Assert.Equal(0, record.Dead[0]);
+        }
+
+        [Fact]
+        public void A_refused_press_is_counted_by_what_he_was_doing()
+        {
+            var world = Placed();
+            var watcher = new FeelWatcher(new FeelRecord(), Map);
+            world.Heroes[0].Windup = new AttackWindup(1, 4, 0);
+            watcher.Before(world, Array.Empty<StampedCommand>());
+            var tick = new TickData();
+            tick.CastRefusals.Add(new CastRefusal(0, 1, CastRefusalReason.Busy));
+            tick.CastRefusals.Add(new CastRefusal(1, 1, CastRefusalReason.Busy));
+            tick.CastRefusals.Add(new CastRefusal(2, 1, CastRefusalReason.NotReady)); // his own fault
+            world.Tick++;
+            watcher.After(world, tick);
+            Assert.Equal(new[] { 1, 0, 0, 0, 0, 0 }, watcher.Record.DeadPresses);
+            Assert.Equal(new[] { 0, 1, 0, 0, 0, 0 }, watcher.Record.LockedPresses);
         }
 
         [Fact]

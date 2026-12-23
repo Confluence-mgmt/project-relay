@@ -104,6 +104,7 @@ namespace Relay.Server
         private readonly int[] _lastSequence = new int[WorldState.SeatCount];
         private readonly TeamView[] _views; // by team
         private readonly UnitAttacks _attacks = new UnitAttacks();
+        private readonly BotSeats? _bots;
         private readonly bool _hasUnits; // and with them gold and an end of its own
         private readonly byte[] _buffer = new byte[MessageCodec.MaxMessageBytes];
         private long? _startMs;
@@ -120,6 +121,7 @@ namespace Relay.Server
             if (settings.StartPlayers < 1 || settings.StartPlayers > WorldState.SeatCount) throw new ArgumentException($"A match starts with 1 to {WorldState.SeatCount} players.", nameof(settings));
             if (settings.TickLimit < 1 || settings.TickLimit > MatchReplay.MaxTicks) throw new ArgumentException($"A match has 1 to {MatchReplay.MaxTicks} ticks.", nameof(settings));
             if (settings.AbandonTicks < 1) throw new ArgumentException("A match needs at least one tick before it counts as abandoned.", nameof(settings));
+            if (settings.Bots != null && settings.Map?.Map.Field == null) throw new ArgumentException("Bots only play on the full map.", nameof(settings));
             _log = log ?? (_ => { });
             // Making the map takes most of a second the first time, so it happens here and never during a match.
             Map = settings.Map;
@@ -129,6 +131,7 @@ namespace Relay.Server
             _recorder = new ReplayRecorder(_simulation, RulesVersion.Current, map: Map);
             _views = new[] { new TeamView(Team.Blue, Map?.Map.Sight, _attacks), new TeamView(Team.Red, Map?.Map.Sight, _attacks) };
             _hasUnits = World.Structures.Length > 0;
+            if (settings.Bots != null) _bots = new BotSeats(Map!.Map, settings.Bots, settings.Seed, _log);
             NoteWhoLives();
             Look();
         }
@@ -160,6 +163,9 @@ namespace Relay.Server
 
         /// <summary>By seat: whether a client holds it now.</summary>
         public IReadOnlyList<bool> TakenSeats => Array.ConvertAll(_seats, s => s != null);
+
+        /// <summary>By seat: whether a bot plays it now.</summary>
+        public IReadOnlyList<bool> BotSeats => _bots?.Taken ?? new bool[WorldState.SeatCount];
 
         /// <summary>
         /// The match so far. Works at any moment. After a crash of the rules the first call plays the match again, and logs
@@ -343,6 +349,15 @@ namespace Relay.Server
 
         private void Step(List<StampedCommand> arrived)
         {
+            if (_bots != null)
+            {
+                foreach (var order in _bots.Think(World, TakenSeats))
+                {
+                    // A player who comes back counts on from here.
+                    _lastSequence[order.Command.Seat] = order.Command.Sequence;
+                    arrived.Add(order);
+                }
+            }
             TickData tick;
             var before = World.Status;
             try

@@ -41,7 +41,9 @@ namespace Relay.Sim
     //                        wall or a hero, and StartTick when a charge hits), UpdateAttacks (an attack ends a freed brace), loop
     //   BufferedCast         StartCasts, loop
     //   Guard                StartCasts opens it, and closes it when a stun cancels its cast (ruling R66), ResolveHits uses it up, loop
-    //   DamageBuff           ResolveHits, loop
+    //   DamageBuff           ResolveHits, loop. ReturnHeroes too, as everything a hero had on it
+    //   SpeedBuff            ResolveHits (a block with a HasteDef), loop, ReturnHeroes
+    //   NextBasic            StartCasts gives it, ReleaseAttacks uses it up, loop (not during a windup), ReturnHeroes
     //   Shields, Statuses    ResolveHits, loop. New shields go in through HeroEffects.GiveShield, which keeps the
     //                        order, the limit of 30% of MaxHp and the ShieldGained event
     //   Projectiles          ReleaseCasts (FireShot), FlyShots (RememberHit, RemoveProjectile)

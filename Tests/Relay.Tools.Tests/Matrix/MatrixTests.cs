@@ -116,7 +116,17 @@ namespace Relay.Tools.Tests.Matrix
             // Shoulder moves on its ticks 3 to 11. The stun holds for 14 ticks after that of the hit, and Braum's recovery for 5 (ruling R71).
             Assert.Equal((3, 11, 9, 9), (Of("braum", "E").FirstTick, Of("braum", "E").LastTick, Of("braum", "E").LeastAhead, Of("braum", "E").MostAhead));
             // Perfect Counter never holds Jinwoo, and Brace no longer holds Braum once it has blocked (ruling R72).
-            Assert.Equal(new[] { ("jinwoo", (0, 0)), ("braum", (0, 0)) }, Of("jinwoo", "basic").Blocked.Select(b => (b.Hero, b.Ahead!.Value)));
+            Assert.Equal(new[] { ("jinwoo", (0, 0)), ("braum", (0, 0)), ("kite", (0, 0)) }, Of("jinwoo", "basic").Blocked.Select(b => (b.Hero, b.Ahead!.Value)));
+        }
+
+        [Fact]
+        public void Who_can_still_hit_someone_who_walks_away()
+        {
+            // His blow comes on 6, and he may be 250 mm out of reach then. Someone at 1 m a second is 7 steps, 233 mm, further away by that time.
+            var slow = new MatrixHero("slow", new HeroDef(1_000, 1_000, 500, Jab));
+            var fast = new MatrixHero("fast", new HeroDef(1_000, 6_000, 500, Jab)); // 1,400 mm in the same time
+            var rows = FrameData.Chases(new[] { slow, fast });
+            Assert.Equal(new[] { 2_000, 0 }, rows[0].FurthestMm);
         }
 
         // 2.

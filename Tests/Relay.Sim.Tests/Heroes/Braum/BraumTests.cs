@@ -210,6 +210,52 @@ namespace Relay.Sim.Tests.Heroes.Braum
         }
 
         [Fact]
+        public void A_charge_that_starts_against_a_wall_never_leaves_the_ground()
+        {
+            // Someone walks into him around the tick of his first step. He is pushed like one who only stands there, and does not jump.
+            foreach (int walks in new[] { 0, 1, 2, 3 })
+            {
+                PracticeMatch charges = Edge().At(0, Verb.CastE, 1_000), stands = Edge();
+                foreach (var match in new[] { charges, stands }) match.At(walks, Verb.Move, 72_000, 0, seat: 3);
+                for (int tick = 1; tick < 17; tick++)
+                    Assert.Equal((tick, stands.Until(tick).Hero.Position, stands.Enemy.Position), (tick, charges.Until(tick).Hero.Position, charges.Enemy.Position));
+                Assert.NotEqual(At(72_000, 0), stands.Hero.Position);
+
+                static PracticeMatch Edge()
+                {
+                    var match = Match(At(70_700, 700));
+                    match.Hero.Position = At(72_000, 0);
+                    return match;
+                }
+            }
+        }
+
+        [Fact]
+        public void Who_is_caught_lands_beside_whoever_stands_there()
+        {
+            // Braum charges into a dashing Jinwoo. Then the same with an ally of Jinwoo's standing where he was caught: he makes room for both, back
+            // along his own line, and neither of them is moved.
+            var free = Play(null);
+            Vec2 caught = free.Enemy.Position, ally = caught + At(-200, 500);
+            var taken = Play(ally);
+            Assert.Equal(ally, taken.World.Heroes[4].Position);
+            Assert.Equal(free.Hero.Position, taken.Hero.Position);
+            Assert.Equal(0, taken.Enemy.Position.Y);
+            Assert.InRange(taken.Enemy.Position.X, caught.X - 1_070, caught.X - 1_066);
+            Assert.Single(taken.LossesOf(taken.Enemy));
+
+            static PracticeMatch Play(Vec2? standing)
+            {
+                var match = new PracticeMatch(BraumKit.Hero, JinwooKit.Practice, At(0, 0));
+                match.Hero.Position = At(4_500, 0);
+                if (standing is Vec2 place) match.World.Heroes[4].Position = place;
+                match.At(0, Verb.CastE, -1_000).At(2, Verb.CastE, 1_000, seat: 3);
+                while (match.LossesOf(match.Enemy).Length == 0 && match.World.Tick < 12) match.Until(match.World.Tick + 1);
+                return match;
+            }
+        }
+
+        [Fact]
         public void Brace_walks_at_half_speed_and_does_nothing_else()
         {
             // He looks where he braced, wherever he goes. 2.5 m/s for 30 ticks, then 5 m/s.
@@ -589,7 +635,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("d7e65cde784153aa", original[^1].ToString("x16"));
+            Assert.Equal("4be745e55140f2ca", original[^1].ToString("x16"));
         }
 
         [Fact]

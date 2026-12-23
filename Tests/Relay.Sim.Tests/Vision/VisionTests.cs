@@ -81,6 +81,28 @@ namespace Relay.Sim.Tests
             Assert.Equal(0, map.RevealEnd(At(0, 5_000), 120, 0));
         }
 
+        /// <summary>One shot, and brush is no cover any more before he has been outside for 1.5 seconds.</summary>
+        [Fact]
+        public void Whoever_has_shown_himself_does_not_hide_again_by_staying()
+        {
+            SightMap map = Map(Array.Empty<MapRect>(), new[] { Patch });
+            Vec2 inside = At(0, 0), outside = At(0, 5_000);
+            int end = map.RevealEnd(inside, 100, 0);
+            for (int tick = 100; tick < 1_000; tick++)
+            {
+                end = map.Linger(inside, tick, end);
+                Assert.True(map.CanSee(Hero(0, 12_000), inside, Vision.IsRevealed(end, tick)));
+            }
+            Assert.Equal(999 + 45, end);
+
+            // Out for a moment and in again: it goes on. Out until it is over: he is hidden like anyone who has done nothing.
+            Assert.Equal(1_044, map.Linger(outside, 1_020, end));
+            Assert.Equal(1_043 + 45, map.Linger(inside, 1_043, end));
+            Assert.Equal(1_044, map.Linger(inside, 1_044, end));
+            Assert.False(Vision.IsRevealed(1_044, 1_044));
+            Assert.Equal(0, map.Linger(inside, 50, 0)); // brush itself shows nobody
+        }
+
         [Fact]
         public void Team_union()
         {

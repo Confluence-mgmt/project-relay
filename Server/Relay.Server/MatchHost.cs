@@ -87,6 +87,9 @@ namespace Relay.Server
 
         // The rate limit of SPEC section 22 is 60 commands a second. On top of it, ten seconds of lost packets.
         private const int CommandsPerTick = 2;
+
+        // A client that plays says something on every tick, so half a second of nothing is no bad moment of the network.
+        private const int SilentTicks = Simulation.TicksPerSecond / 2;
         private const int SpareCommands = 600;
 
         private readonly MatchSettings _settings;
@@ -275,6 +278,7 @@ namespace Relay.Server
             {
                 read++;
                 var reason = Handle(from, message.Payload.Span, arrived);
+                from.Heard = _beat;
                 if (reason == null) continue;
                 Refuse(from, reason.Value);
                 return;
@@ -397,6 +401,21 @@ namespace Relay.Server
             foreach (var view in _views) view.Look(World, _wasAlive, deaths);
         }
 
+        // Whoever is not there holds no button. A connection counts as lost only after ten seconds, and a claim takes two. As an order of his own it is in the
+        // replay too.
+        private void LetGoForTheLost(List<StampedCommand> arrived)
+        {
+            foreach (var claim in World.SmithMemory.Claims)
+            {
+                int seat = claim.HeroId - EntityIds.FirstHero;
+                var held = _seats[seat];
+                if (held != null ? _beat - held.Heard < SilentTicks : BotSeats[seat]) continue;
+                // The number is one that he did not use himself. When he is heard again, his next one comes after it.
+                if (held != null) held.FirstSequence++;
+                arrived.Add(new StampedCommand(World.Tick, new Command(seat, ++_lastSequence[seat], 0, Verb.LetGo, EntityIds.None, 0, 0)));
+            }
+        }
+
         private void Step(List<StampedCommand> arrived)
         {
             if (_bots != null)
@@ -408,6 +427,7 @@ namespace Relay.Server
                     arrived.Add(order);
                 }
             }
+            LetGoForTheLost(arrived);
             TickData tick;
             var before = World.Status;
             try
@@ -694,13 +714,16 @@ namespace Relay.Server
             /// <summary>The beat on which it arrived, then of its join, then of its close.</summary>
             public long Since { get; set; }
 
+            /// <summary>The beat on which its last message was read.</summary>
+            public long Heard { get; set; }
+
             /// <summary>Who is who, as it was told last. Null before the join.</summary>
             public LineUp? Told { get; set; }
 
             /// <summary>The table it was told last.</summary>
             public ScoresMessage? ToldScores { get; set; }
 
-            /// <summary>What the seat had counted to before this connection.</summary>
+            /// <summary>What the seat had counted to before this connection, and one more for each order that the host gave in its place.</summary>
             public int FirstSequence { get; set; }
 
             /// <summary>New for each connection, so whoever rejoins starts with a full view.</summary>

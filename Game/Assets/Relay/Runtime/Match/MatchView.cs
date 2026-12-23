@@ -112,8 +112,8 @@ namespace Relay.Game
         /// <param name="hasTable">The table of all six lies on top. The news would come out from under it.</param>
         public void DrawHud(HudPen pen, Camera view, DuelSession session, IReadOnlyList<HeroPose> heroes, bool hasTable)
         {
-            if (!Panel.IsMatch || !pen.Prepare(view)) return;
-            hud.Draw(pen, view, Panel, session.Client.HeroId, Recall.Channel, session.Who, !hasTable);
+            if (!Panel.IsMatch || !pen.PrepareFight(view)) return;
+            hud.Draw(pen, view, Panel, session.Client.HeroId, Recall.Channel, !hasTable);
             minimap.Draw(pen, view, units, heroes, session.Client.HeroId);
         }
 

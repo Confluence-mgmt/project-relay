@@ -127,7 +127,7 @@ namespace Relay.Sim
 
         /// <summary>From here everything on this foe would be parried and make him stronger. Beginners do not think of it.</summary>
         internal static bool IsBehindArms(BotScene scene, in SeenHero foe) =>
-            scene.Skill.Plans && IsBlocking(foe) && Direction.TryFrom(foe.Cast!.Value.Aim, out var front)
+            scene.HasSense && IsBlocking(foe) && Direction.TryFrom(foe.Cast!.Value.Aim, out var front)
             && Angles.WithinHalfAngle(front, scene.Me.Place - foe.Place, foe.Def.Ability(foe.Cast.Value.Slot)!.Guard!.Value.HalfAngleDegrees);
 
         /// <summary>Around him to his back, or for an archer a few steps away until the arms come down.</summary>
@@ -152,9 +152,13 @@ namespace Relay.Sim
 
         // A basic that is winding up refuses every cast but a guard, and so does a running cast.
         private static bool MayPress(BotScene scene) =>
-            !scene.Own.IsWindingUp && !scene.Own.IsBusy && scene.Memory.Happens(scene.Skill.PressPercent);
+            !scene.Own.IsWindingUp && !scene.Own.IsBusy && scene.Tick >= scene.Memory.NextPressTick && scene.Memory.Happens(scene.Skill.PressPercent);
 
-        private static BotWish Cast(BotScene scene, AbilitySlot slot, Vec2 aim) => BotWish.Cast(new BotAttack(slot, Miss(scene, aim)));
+        private static BotWish Cast(BotScene scene, AbilitySlot slot, Vec2 aim)
+        {
+            scene.Memory.NextPressTick = scene.Tick + scene.Skill.RestTicks;
+            return BotWish.Cast(new BotAttack(slot, Miss(scene, aim)));
+        }
 
         /// <summary>The same way, a little off to a side.</summary>
         private static Vec2 Miss(BotScene scene, Vec2 aim)

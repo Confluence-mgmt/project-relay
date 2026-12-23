@@ -58,6 +58,7 @@ namespace Relay.Rooms
         private readonly Dictionary<PlayerId, int> _numbers = new();
         private readonly HashSet<PlayerId> _takenOut = new();
         private Guest? _leader;
+        private Guest? _sleeper; // who should lead, while another one does it because he did nothing for too long
         private RoomNote _note;
         private int[] _noteSeats = Array.Empty<int>();
         private RoomSide? _winner;
@@ -153,7 +154,17 @@ namespace Relay.Rooms
         /// <summary>To the next one after him, and after the last to the first. So it comes round to whoever is really there.</summary>
         private void PassLeadership()
         {
+            _sleeper ??= _leader;
             _leader = Guests().Where(g => g != _leader).OrderBy(g => g.Rank < _leader!.Rank).ThenBy(g => g.Rank).First();
+            if (_leader == _sleeper) _sleeper = null;
+            LeaderPressed();
+            Changed();
+        }
+
+        /// <summary>It was only lent. He is back.</summary>
+        private void Wakes()
+        {
+            (_leader, _sleeper) = (_sleeper, null);
             LeaderPressed();
             Changed();
         }
@@ -224,7 +235,8 @@ namespace Relay.Rooms
             seat.Guest = null;
             seat.Forget();
             _swaps.RemoveAll(s => s.From == guest || s.To == guest);
-            if (_leader == guest) (_leader, _leaderPressedAt, _isLeaderWarned) = (Guests().MinBy(g => g.Rank), _now, false);
+            if (_sleeper == guest) _sleeper = null;
+            if (_leader == guest) (_leader, _sleeper, _leaderPressedAt, _isLeaderWarned) = (_sleeper ?? Guests().MinBy(g => g.Rank), null, _now, false);
             _goodbye(guest.Id, why);
             if (_leader == null)
             {
@@ -248,7 +260,8 @@ namespace Relay.Rooms
             if (Find(player) is not Guest me) return RoomOutcome.NotInARoom;
             if (!Enum.IsDefined(request.Action)) return RoomOutcome.NoSuchAction;
             // Before the revision is compared: what he sees changes with this, but not what he meant.
-            if (me == _leader && Phase == RoomPhase.Open) LeaderPressed();
+            if (me == _sleeper && request.Action != RoomAction.Leave) Wakes();
+            else if (me == _leader && Phase == RoomPhase.Open) LeaderPressed();
             var outcome = Do(me, request);
             if (outcome == RoomOutcome.Done) _pressedAt = _now;
             return outcome;
@@ -343,6 +356,7 @@ namespace Relay.Rooms
 
                 case RoomAction.TakeOut:
                     if (request.Guest == me.Number || PlayerWith(request.Guest) is not PlayerId gone) return RoomOutcome.NobodyThere;
+                    if (_sleeper?.Id == gone) return RoomOutcome.NotNow; // it is his room
                     if (_takenOut.Add(gone)) _doorSince = Changed();
                     if (Find(gone) is Guest there) GoodbyeTo(there, RoomGoodbye.Removed);
                     return RoomOutcome.Done;
@@ -470,7 +484,7 @@ namespace Relay.Rooms
         }
 
         public MatchPlan? Plan => Phase is RoomPhase.Loading or RoomPhase.Playing
-            ? new MatchPlan(MatchId!.Value, _seats.Select((s, i) => new PlannedSeat(i, s.Guest?.Id, s.Hero!)).ToArray())
+            ? new MatchPlan(MatchId!.Value, _seats.Select((s, i) => new PlannedSeat(i, s.Guest?.Id, s.Hero!)).ToArray(), _leader!.Id)
             : null;
 
         // ---- what the match server says
@@ -488,6 +502,16 @@ namespace Relay.Rooms
             SeatOf(guest).IsLoaded = true;
             Changed();
             if (Array.TrueForAll(_seats, s => s.IsBot || s.IsLoaded)) Enter(RoomPhase.Playing, _settings.LongestMatchMs);
+            return true;
+        }
+
+        /// <summary>He has lost his seat again before it began. So he is one of those for whom the others wait.</summary>
+        public bool NotLoaded(PlayerId player)
+        {
+            if (Phase != RoomPhase.Loading || Find(player) is not Guest guest) return false;
+            if (!SeatOf(guest).IsLoaded) return true;
+            SeatOf(guest).IsLoaded = false;
+            Changed();
             return true;
         }
 

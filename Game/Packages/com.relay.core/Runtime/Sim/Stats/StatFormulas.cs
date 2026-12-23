@@ -85,18 +85,23 @@ namespace Relay.Sim
         /// The time from one basic to the next in <b>hundredths of a tick</b>, rounded down, at least 12 ticks. <see cref="AttackPace"/> makes
         /// whole ticks of it.
         /// </summary>
+        /// <param name="baseHundredths"><see cref="HeroStats.BasicHundredths"/>.</param>
         /// <param name="attackSpeedBp"><see cref="StatKind.AttackSpeed"/>, may be below zero.</param>
-        public static int BasicHundredths(int baseTicks, int attackSpeedBp)
+        public static int BasicHundredths(int baseHundredths, int attackSpeedBp)
         {
-            if (baseTicks <= 0) throw new ArgumentOutOfRangeException(nameof(baseTicks));
-            return (int)Math.Max(100L * StatTable.LeastBasicTicks, Math.Min(int.MaxValue, 100L * baseTicks * StatTable.FullBp / Pace(attackSpeedBp)));
+            if (baseHundredths <= 0) throw new ArgumentOutOfRangeException(nameof(baseHundredths));
+            return (int)Math.Max(100L * StatTable.LeastBasicTicks, Math.Min(int.MaxValue, (long)baseHundredths * StatTable.FullBp / Pace(attackSpeedBp)));
         }
 
-        /// <summary>The windup shrinks with the basic. Rounded down to whole ticks, at least 3.</summary>
+        /// <summary>
+        /// The windup shrinks with the basic. Rounded <b>to the nearest</b> tick, a half goes up, at least 3. Rounded down, the 2% that Kite has at
+        /// level 2 would already take a whole tick of 6 away.
+        /// </summary>
         public static int WindupTicks(int baseTicks, int attackSpeedBp)
         {
             if (baseTicks <= 0) throw new ArgumentOutOfRangeException(nameof(baseTicks));
-            return (int)Math.Max(StatTable.LeastWindupTicks, Math.Min(int.MaxValue, (long)baseTicks * StatTable.FullBp / Pace(attackSpeedBp)));
+            long pace = Pace(attackSpeedBp);
+            return (int)Math.Max(StatTable.LeastWindupTicks, Math.Min(int.MaxValue, (2L * baseTicks * StatTable.FullBp + pace) / (2 * pace)));
         }
 
         /// <summary>What a basic gives back, rounded down.</summary>
@@ -126,23 +131,19 @@ namespace Relay.Sim
             Limited(Amount(maxHealth, nameof(maxHealth)) * Share(shareBp, nameof(shareBp)) / StatTable.FullBp);
 
         /// <summary>
-        /// His health when an item or a spec changes how much he can have: the same share as before, rounded up, so nobody dies of it and
-        /// nobody has more than all. A dead hero stays dead.
+        /// His health when a level, an item or a spec changes how much he can have. Less only cuts off what is above it. More gives the same
+        /// amount, but only for what is above the highest he could have <b>in this life</b>. So nobody heals by going down and up again. A dead
+        /// hero stays dead.
         /// </summary>
-        public static int HealthAfterChange(int health, int oldMax, int newMax)
+        /// <param name="highestMax">The largest maximum since he came to life. The hero has to remember it.</param>
+        /// <returns>The new health, and the highest maximum to remember. A return to life begins again with full health and the maximum of then.</returns>
+        public static (int Health, int HighestMax) HealthAfterChange(int health, int highestMax, int newMax)
         {
-            if (oldMax <= 0) throw new ArgumentOutOfRangeException(nameof(oldMax));
+            if (highestMax <= 0) throw new ArgumentOutOfRangeException(nameof(highestMax));
             if (newMax <= 0) throw new ArgumentOutOfRangeException(nameof(newMax));
-            if (health < 0 || health > oldMax) throw new ArgumentOutOfRangeException(nameof(health));
-            return (int)(((long)health * newMax + oldMax - 1) / oldMax);
-        }
-
-        /// <summary>His health after a level: he gets what his whole health gained. A dead hero stays dead.</summary>
-        public static int HealthAfterLevel(int health, int oldMax, int newMax)
-        {
-            if (newMax < oldMax) throw new ArgumentOutOfRangeException(nameof(newMax));
-            if (health < 0 || health > oldMax) throw new ArgumentOutOfRangeException(nameof(health));
-            return health == 0 ? 0 : health + newMax - oldMax;
+            if (health < 0 || health > highestMax) throw new ArgumentOutOfRangeException(nameof(health));
+            int highest = Math.Max(highestMax, newMax);
+            return (health == 0 ? 0 : Math.Min(newMax, health + (highest - highestMax)), highest);
         }
 
         private static long Pace(int attackSpeedBp) => StatTable.FullBp + (long)Math.Max(StatTable.LeastAttackSpeedBp, attackSpeedBp);

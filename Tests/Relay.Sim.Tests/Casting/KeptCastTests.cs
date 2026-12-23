@@ -224,6 +224,8 @@ namespace Relay.Sim.Tests.Casting
             arena.StepUntil(130);
             Assert.Equal(starts ? new[] { 110 } : new int[0], arena.TicksOf(SimEventKind.CastStarted));
             Assert.Equal(starts ? new (int, CastRefusalReason)[0] : new[] { (press, CastRefusalReason.NotReady) }, arena.RefusedOn);
+            // The client and the sign on the button ask the same question before the server has answered.
+            Assert.Equal(starts ? (CastRefusalReason?)null : CastRefusalReason.NotReady, KeptCasts.WhyNot(press, 0, 0, new AbilityState(1, 0, 110)));
         }
 
         /// <summary>

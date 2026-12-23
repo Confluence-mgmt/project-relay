@@ -252,10 +252,13 @@ namespace Relay.Sim
         /// Removes every shield, status, guard and buff whose EndTick has come. The loop calls it for every hero before
         /// anyone acts, so the rest of the tick never compares ticks: what is there counts.
         /// </summary>
-        public void Expire(int tick)
+        public void Expire(int tick) => Expire(tick, null);
+
+        /// <param name="kept">Where a shorter list of statuses is written to. Null for a new one.</param>
+        internal void Expire(int tick, KeptArrays<Status>? kept)
         {
             if (Shields.Length > 0) Shields = Lasting(Shields, tick);
-            if (Statuses.Length > 0) Statuses = Lasting(Statuses, tick);
+            if (Statuses.Length > 0) Statuses = Lasting(Statuses, tick, kept);
             if (Guard?.EndTick <= tick) Guard = null;
             if (DamageBuff?.EndTick <= tick) DamageBuff = null;
             if (SpeedBuff?.EndTick <= tick) SpeedBuff = null;
@@ -270,15 +273,20 @@ namespace Relay.Sim
             return all;
         }
 
-        private static Status[] Lasting(Status[] all, int tick)
+        private Status[] Lasting(Status[] all, int tick, KeptArrays<Status>? kept)
         {
+            int left = 0;
             foreach (var one in all)
-                if (one.EndTick <= tick) return LastingOnly(all, tick);
-            return all;
+                if (one.EndTick > tick) left++;
+            if (left == all.Length) return all;
+            var lasting = left == 0 ? Array.Empty<Status>() : kept?.For(this, left) ?? new Status[left];
+            left = 0;
+            foreach (var one in all)
+                if (one.EndTick > tick) lasting[left++] = one;
+            return lasting;
         }
 
         private static Shield[] LastingOnly(Shield[] all, int tick) => Array.FindAll(all, s => s.EndTick > tick);
-        private static Status[] LastingOnly(Status[] all, int tick) => Array.FindAll(all, s => s.EndTick > tick);
 
         /// <summary>A full copy. The definition is shared, because it never changes.</summary>
         internal HeroState Clone()

@@ -79,10 +79,13 @@ namespace Relay.Sim
         /// <summary>True when a rampart that this team sees stands on this place.</summary>
         public bool IsSeenAt(Team team, Vec2 place) => SeenBy(team).Exists(r => r.Touches(place, place, out _));
 
+        private readonly List<Rampart>?[] _seenBy = new List<Rampart>?[2]; // by team, once somebody has asked. Nobody may change them
+
         private List<Rampart> SeenBy(Team team)
         {
+            if (_seenBy[(int)team] is List<Rampart> known) return known;
             var sees = team == Team.Blue ? _blueSees : _redSees;
-            var seen = new List<Rampart>();
+            var seen = _seenBy[(int)team] = new List<Rampart>(_up.Length);
             for (int i = 0; i < _up.Length; i++)
                 if (sees[i]) seen.Add(_up[i]);
             return seen;
@@ -100,12 +103,19 @@ namespace Relay.Sim
             resume = 0;
             var known = SeenBy(team);
             if (!IsBarred(known, from, way[0], bodyRadiusMm)) return null;
-            known.Sort((a, b) => IsBefore(a, b, from) ? -1 : IsBefore(b, a, from) ? 1 : 0);
+            if (known.Count > 1) known = SortedFrom(known, from);
             while (resume + 1 < way.Count && IsBarred(known, way[resume], way[resume + 1], bodyRadiusMm)) resume++;
             // Where the last of them leaves no way past it, he still goes past those before it.
             for (; resume > 0; resume--)
                 if (WayTo(known, from, way, resume, bodyRadiusMm, allows) is List<Vec2> found) return found;
             return WayTo(known, from, way, 0, bodyRadiusMm, allows) ?? new List<Vec2>();
+        }
+
+        private static List<Rampart> SortedFrom(List<Rampart> known, Vec2 from)
+        {
+            var sorted = new List<Rampart>(known);
+            sorted.Sort((a, b) => IsBefore(a, b, from) ? -1 : IsBefore(b, a, from) ? 1 : 0);
+            return sorted;
         }
 
         /// <summary>Null when there is none. The turn can be far away and out of sight from every corner. Only then he comes back to his own line behind the ramparts.</summary>
@@ -156,7 +166,12 @@ namespace Relay.Sim
             return around;
         }
 
-        private static bool IsBarred(List<Rampart> known, Vec2 from, Vec2 to, int bodyRadiusMm) => known.Exists(r => r.Overlaps(from, to, bodyRadiusMm));
+        private static bool IsBarred(List<Rampart> known, Vec2 from, Vec2 to, int bodyRadiusMm)
+        {
+            foreach (var rampart in known)
+                if (rampart.Overlaps(from, to, bodyRadiusMm)) return true;
+            return false;
+        }
 
         /// <summary>Of the same rampart, and not next to each other: the way between them leads past a third one or through it.</summary>
         private static bool IsOppositeCorner(int a, int b)

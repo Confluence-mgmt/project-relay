@@ -134,7 +134,8 @@ namespace Relay.Sim
         /// <summary>Throws for an ability of another hero.</summary>
         public AbilityAmount Ability(AmountId id)
         {
-            foreach (var amount in Abilities) if (amount.Id == id) return amount;
+            for (int i = 0; i < Abilities.Count; i++) // foreach over an interface makes a new object each time
+                if (Abilities[i].Id == id) return Abilities[i];
             throw new ArgumentException($"{Name} has no {id}.", nameof(id));
         }
     }

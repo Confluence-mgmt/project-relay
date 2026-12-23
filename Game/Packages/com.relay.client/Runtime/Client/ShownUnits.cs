@@ -21,10 +21,15 @@ namespace Relay.Client
 
         private static readonly LaneUnit[] BothGatesDown = { new LaneUnit(2, UnitKind.Gate, Team.Blue, default, false), new LaneUnit(3, UnitKind.Gate, Team.Blue, default, false) };
 
+        // They come and die all the time. So the arrays are made while the match loads, one for each number of them, and written over from then on.
+        private const int MostMinions = 32;
+        private readonly Minion[][] _minionArrays = Array.ConvertAll(new int[MostMinions + 1], _ => Array.Empty<Minion>());
+        private readonly List<Minion> _shown = new List<Minion>(MostMinions);
+
         private readonly WorldState _world;
         private readonly MatchField? _field;
-        private readonly Dictionary<int, int> _minions = new Dictionary<int, int>(); // from the number in the snapshots to the one in the small world
-        private readonly List<int> _minionNames = new List<int>(); // and back, by the place after the first number. Also of those who are gone
+        private readonly Dictionary<int, int> _minions = new Dictionary<int, int>(MostMinions); // from the number in the snapshots to the one in the small world
+        private readonly List<int> _minionNames = new List<int>(1_000); // and back, by the place after the first number. Also of those who are gone
         private CampState[] _away = Array.Empty<CampState>(), _here = Array.Empty<CampState>(), _returning = Array.Empty<CampState>(); // by camp
 
         /// <param name="field">Where gates and camps are. Without it only minions can be shown.</param>
@@ -32,6 +37,7 @@ namespace Relay.Client
         {
             _world = world;
             _field = field;
+            for (int i = 1; i <= MostMinions; i++) _minionArrays[i] = new Minion[i];
         }
 
         /// <summary>Makes the units exactly those of this snapshot.</summary>
@@ -67,28 +73,33 @@ namespace Relay.Client
         private void LoadMinions(MatchSnapshot match)
         {
             var minions = _world.Minions;
+            _shown.Clear();
             for (int i = 0; i < minions.Length; i++)
             {
-                ref Minion minion = ref minions[i];
-                if (!minion.IsAlive) continue;
-                int name = NameOf(minion.Id);
+                int name = NameOf(minions[i].Id);
                 if (match.Find(name) is UnitSnapshot seen && seen.Hp > 0)
                 {
-                    minion.Place = seen.Position;
-                    continue;
+                    minions[i].Place = seen.Position;
+                    _shown.Add(minions[i]);
                 }
-                // Dead or out of sight. The loop takes it out at the end of the next tick, and until then nobody can name it.
-                minion.State = Dead(minion.Kind);
-                _minions.Remove(name);
+                else _minions.Remove(name); // dead or out of sight
             }
+            bool isSame = _shown.Count == minions.Length;
             for (int i = 0; i < match.Units.Count; i++)
             {
                 var seen = match.Units[i];
                 if (!EntityIds.IsMinion(seen.Id) || seen.Hp == 0 || _minions.ContainsKey(seen.Id)) continue;
                 // The road does not matter to someone who does not walk.
-                _minions.Add(seen.Id, _world.SpawnMinion(seen.Kind, seen.Team!.Value, SmithLane.Upper, seen.Position, seen.Facing));
+                var minion = _world.NextMinion(seen.Kind, seen.Team!.Value, SmithLane.Upper, seen.Position, seen.Facing);
+                _shown.Add(minion);
+                _minions.Add(seen.Id, minion.Id);
                 _minionNames.Add(seen.Id);
+                isSame = false;
             }
+            if (isSame) return;
+            var now = _shown.Count <= MostMinions ? _minionArrays[_shown.Count] : new Minion[_shown.Count];
+            _shown.CopyTo(now);
+            _world.SetMinions(now);
         }
 
         /// <summary>The loop opens the way through a fallen gate by itself, at the end of the next tick, and makes everyone look for a new one.</summary>
@@ -112,12 +123,6 @@ namespace Relay.Client
         }
 
         // The units below are made by their own rules, as the match would do it.
-
-        private static MinionState Dead(UnitKind kind)
-        {
-            var alive = MinionState.Spawn(kind, 0).Act(0, new LaneUnit(1, kind, Team.Blue, default), false, Array.Empty<LaneUnit>()).Next;
-            return alive.Hit(0, alive.Hp).Next;
-        }
 
         private static StructureState Fallen(UnitKind kind)
         {

@@ -41,7 +41,7 @@ namespace Relay.Sim
         private readonly List<Vec2> _turns = new List<Vec2>();
         private readonly Separation _separation = new Separation();
         private readonly Landings _landings = new Landings();
-        private readonly KeptRoutes _routes = new KeptRoutes();
+        private readonly KeptArrays<Vec2> _routes = new KeptArrays<Vec2>();
 
         public void ApplyOrders(WorldState world, TickData tick)
         {
@@ -165,12 +165,12 @@ namespace Relay.Sim
 
             if (terrain.FitsAlong(place, goal, radius))
             {
-                hero.Route = _routes.To(hero, goal);
+                hero.Route = StraightTo(hero, goal);
             }
             else if (sameGoal && hero.Route.Length > 0 && terrain.FitsAlong(place, hero.Route[0], radius))
             {
                 // Pushed a little, and the first turn is still in sight. Perhaps the next one is too.
-                if (hero.Route.Length > 1 && terrain.FitsAlong(place, hero.Route[1], radius)) hero.Route = _routes.Rest(hero, 1);
+                if (hero.Route.Length > 1 && terrain.FitsAlong(place, hero.Route[1], radius)) hero.Route = Rest(hero, 1);
             }
             else
             {
@@ -181,7 +181,8 @@ namespace Relay.Sim
                 var turns = _turns;
                 turns.Clear();
                 terrain.FindRoute(MapSides.Of(hero.Team), place, goal, radius, turns);
-                hero.Route = _routes.Of(hero, turns);
+                hero.Route = _routes.For(hero, turns.Count);
+                turns.CopyTo(hero.Route);
                 hero.NextSearchTick = now + TicksBetweenSearches;
             }
             hero.RouteGoal = goal;
@@ -231,7 +232,7 @@ namespace Relay.Sim
                 if (turn == hero.Route.Length - 1) break;
                 turn++;
             }
-            if (turn > 0) hero.Route = _routes.Rest(hero, turn);
+            if (turn > 0) hero.Route = Rest(hero, turn);
 
             if (TryStand(exact, terrain, hero.Def.RadiusMm, out Vec2 place))
             {
@@ -285,7 +286,7 @@ namespace Relay.Sim
             {
                 // A route may end on the middle of a square next to the goal, although the goal itself has room.
                 if (hero.Position == goal || !terrain.FitsAlong(hero.Position, goal, hero.Def.RadiusMm)) return true;
-                hero.Route = _routes.To(hero, goal);
+                hero.Route = StraightTo(hero, goal);
                 return false;
             }
             if (hero.Order == OrderKind.Attack) return false;
@@ -341,6 +342,21 @@ namespace Relay.Sim
                 from = turn;
             }
             return (int)left;
+        }
+
+        private Vec2[] StraightTo(HeroState hero, Vec2 goal)
+        {
+            var route = _routes.For(hero, 1);
+            route[0] = goal;
+            return route;
+        }
+
+        /// <summary>His route without its first turns.</summary>
+        private Vec2[] Rest(HeroState hero, int from)
+        {
+            var rest = _routes.For(hero, hero.Route.Length - from);
+            Array.Copy(hero.Route, from, rest, 0, rest.Length);
+            return rest;
         }
 
         private static Vec2[] Rest(Vec2[] route, int from)

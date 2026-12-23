@@ -1,11 +1,27 @@
 {
  "jinwoo_basic_l": {
   "clip": "90a1c553e98a2532",
-  "file": "8e091c257b3b25bd"
+  "file": "5ddaeac381e70721"
+ },
+ "jinwoo_basic_l_far": {
+  "clip": "3b5bd2c846f7d56d",
+  "file": "b94d299f1eb242e2"
+ },
+ "jinwoo_basic_l_mid": {
+  "clip": "114a9b2e9a16f57d",
+  "file": "8fd3dc89fbbf0c67"
  },
  "jinwoo_basic_r": {
   "clip": "66ad319067b3b899",
-  "file": "1fdda29b60978844"
+  "file": "325f587350bd68f2"
+ },
+ "jinwoo_basic_r_far": {
+  "clip": "4acebec17e0f1faa",
+  "file": "555bca91b11a6030"
+ },
+ "jinwoo_basic_r_mid": {
+  "clip": "0a0c1042c9a1695d",
+  "file": "b69e44db3117de15"
  },
  "jinwoo_death": {
   "clip": "fb59d80d36d68602",

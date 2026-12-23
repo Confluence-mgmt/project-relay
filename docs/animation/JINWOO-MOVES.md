@@ -11,6 +11,7 @@ Films and sheets are outside the repo: `/home/claude/keep/jinwoo-moves/`.
 | `jinwoo_run` | 19, loops | | Leans in, gauntlets swing wide |
 | `jinwoo_basic_r` | 22 | 6 | A spear: coil, step in, straight right |
 | `jinwoo_basic_l` | 22 | 6 | A sweep: opens to the left, wide hook |
+| `jinwoo_basic_r_mid`, `_far`, `jinwoo_basic_l_mid`, `_far` | 22 | 6 | The same punches at 3 and 4 metres: a long lunge. His back foot stays where he really stands, his fist ends 1.7 m out instead of 1.2, fire bridges the rest |
 | `jinwoo_q` and 8 directions | 57 | 5, 14, 23, 32, 48 | Straight, hook, body, rising, long load, cross |
 | `jinwoo_w` | 18 | opening 0 to 5 | Forearms crossed on tick 1.5. Upper body only, he may walk |
 | `jinwoo_w_block` | 24 | on a confirmed block | Driven back, then tears the arms open, fists burn |
@@ -20,7 +21,7 @@ Films and sheets are outside the repo: `/home/claude/keep/jinwoo-moves/`.
 | `jinwoo_death` | 48, holds the end | | Thrown back, knees, one look up, falls |
 | `jinwoo_victory` | 70, holds the end | | Gauntlets together once, then one fist to the sky |
 
-All 20 files pass the checks, and the tests read the hit ticks from `JinwooKit.cs`, so a changed number there turns them red.
+All 24 files pass the checks, and the tests read the hit ticks from `JinwooKit.cs`, so a changed number there turns them red.
 
 ## In Unity (for T-073 and its follower)
 
@@ -39,8 +40,10 @@ All 20 files pass the checks, and the tests read the hit ticks from `JinwooKit.c
 | 2 | Slashes ran beside the fist. Both fists burned, so nothing led. The fan was a solid block. Scraps turned dark red, like blood | One fist leads. The fan is an outline with rays. Scraps stay hot while they vanish |
 | 3 | The dragon covered him from the first tick. The dash streak ran ahead of him. The block's ring looked like a gear | The dragon grows out of the heel. The streak is as long as the way he went. A smooth ring |
 | 4 | Notes from outside: fan reads askew, dragon a toy that hides everything, sickle trails, candles on the shoulders, star over the fist, hanging back hand | Fan drawn from his feet with both edges and the aim. Slim dragon, mostly flame, under the heroes. Trails on the fist's real way. Aura as one skin of light. Smaller star past the fist. Back fist at the hip |
+| 5 | The dragon's head was a red plastic snout. The block hid him for four ticks. The dash left flat patches. New rule: a blow may land 4 metres away | No mesh at all: a head of flame with horns and two eyes. The flash lasts 2.5 ticks, then ring and sparks. Afterimages with his own light and shade. The lunge, blended by distance. Stars over a stunned head |
 
 ## What the tests hold
 
 `Tools/effects/tests` compare the pictures with `JinwooKit.cs`: the fan is 80 degrees and 3.2 metres, no blow is drawn further than it hits, the guard arc
-is 120 degrees, the dragon is as fast as the shot and not wider, trails and dragon are gone in time.
+is 120 degrees, the dragon is as fast as the shot and not wider, trails and dragon are gone in time. In the lunge the
+back foot may not move 2 cm, and the three clips must still land when they are mixed bone by bone, as the engine does it.

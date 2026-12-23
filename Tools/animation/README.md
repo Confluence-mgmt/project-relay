@@ -39,6 +39,7 @@ sockets, and bone names if they differ from ours.
 
 The body in use is Jinwoo's own: put `hero.fbx` and its four pictures (`Tools/characters`) in `$RELAY_ANIM_HOME/assets/jinwoo`.
 A move that shares his stance says `use = "jinwoo_stance"`. `[[air]]` lifts and turns the whole body.
+`between = [a, b]` with `share` makes a clip half way between two others, for blends by one number.
 
 To try a body without touching the file, point `RELAY_ANIM_BODY` at a copy. FBX models are read but not yet tried.
 

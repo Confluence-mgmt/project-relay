@@ -130,6 +130,134 @@ namespace Relay.Game.Tests
             Mouse.current.position.Value = default;
         }
 
+        private MatchHost host;
+        private MatchClient other;
+
+        // A real match over a line with this delay one way, and a second player in seat 3.
+        private void JoinReal(int delay, params HeroDef[] heroes)
+        {
+            host = new MatchHost(new MatchSettings { StartPlayers = 2, Heroes = heroes });
+            screen.Join(() =>
+            {
+                var (near, far) = MemoryChannel.CreatePair(new LinkConditions(delayMs: delay), 3);
+                host.Add(far);
+                return near;
+            }, 0);
+            var (his, there) = MemoryChannel.CreatePair(new LinkConditions(delayMs: 10), 4);
+            host.Add(there);
+            other = new MatchClient(his, 1, 3, null, "Li");
+            Go(200);
+            Assert.AreEqual(ClientStatus.Playing, other.Status);
+        }
+
+        private void Go(int frames)
+        {
+            for (; frames > 0; frames--)
+            {
+                Engine.Frame();
+                host.Advance((long)(Engine.Seconds * 1000));
+                other.Update((long)(Engine.Seconds * 1000));
+            }
+        }
+
+        /// <summary>The own hero lives ahead of the snapshots, so his stun is over while the newest one still names it.</summary>
+        [TestCase(10)]
+        [TestCase(40)]
+        [TestCase(120)]
+        public void A_shoulder_stuns_me_once(int delay)
+        {
+            JoinReal(delay, JinwooKit.Hero, BraumKit.Hero, KiteKit.Hero, BraumKit.Hero, JinwooKit.Hero, KiteKit.Hero);
+            Assert.IsTrue(screen.Bodies.Stage.Has(Me));
+            host.World.Heroes[3].Position = host.World.Heroes[0].Position + new Vec2(2_500, 0);
+            Go(60);
+            for (int time = 1; time <= 2; time++)
+            {
+                Assert.IsTrue(other.Cast(AbilitySlot.E, host.World.Heroes[0].Position));
+                Go(180);
+                Assert.AreEqual(time, All("stun").Length, "one for each");
+                Assert.AreEqual(time, All("bash_big").Length);
+                host.World.Heroes[3].Position = host.World.Heroes[0].Position + new Vec2(2_500, 0);
+                Go(600); // his shoulder is ready again
+            }
+        }
+
+        /// <summary>Nothing of it is played ahead, so it would come 240 ms late. It is heard on the press, and once.</summary>
+        [Test]
+        public void Kites_turn_is_heard_on_the_press()
+        {
+            JoinReal(120, KiteKit.Hero, BraumKit.Hero, JinwooKit.Hero, BraumKit.Hero, JinwooKit.Hero, KiteKit.Hero);
+            AudioSource.Played.Clear();
+            double pressed = Engine.Seconds;
+            Keyboard.current.wKey.wasPressedThisFrame = true;
+            Go(60);
+            Assert.AreEqual(0.02, The("turn").At - pressed, 1.5 * Frame);
+            // It is not ready, so nothing is heard and nothing is done.
+            Keyboard.current.wKey.wasPressedThisFrame = true;
+            Go(60);
+            Assert.AreEqual(1, All("turn").Length);
+        }
+
+        // One frame that takes this long.
+        private static void Hang(double seconds)
+        {
+            var frame = typeof(Engine).GetProperty(nameof(Engine.FrameSeconds));
+            double usual = Engine.FrameSeconds;
+            frame.SetValue(null, seconds);
+            Engine.Frame();
+            frame.SetValue(null, usual);
+        }
+
+        [Test]
+        public void After_a_hang_the_past_is_not_heard()
+        {
+            Join();
+            Play(110);
+            AudioSource.Played.Clear();
+            for (int i = 0; i < 100; i++)
+            {
+                int tick = 112 + 3 * i;
+                server.Happen(tick, 50 + i, i % 2 == 0 ? Me : Foe, i % 2 == 0 ? Foe : Me, i % 5 == 0 ? SimEventKind.Blocked : SimEventKind.Damage, 50);
+                if (i % 10 == 0) server.Announce(tick, MatchEventKind.GoldEarned, Me, 101, 20);
+                if (i % 10 == 0) server.Smithed(tick, SmithEventKind.Kneeled);
+            }
+            server.Show(412, Near());
+            Hang(10);
+            for (int i = 0; i < 60; i++) Engine.Frame();
+            Assert.LessOrEqual(AudioSource.Played.Count, 6, string.Join(" ", Names()));
+            CollectionAssert.DoesNotContain(Names(), "smith_kneel");
+            CollectionAssert.DoesNotContain(Names(), "gold");
+
+            // A Q is running when the window hangs for two seconds. Its sleeves are over.
+            AudioSource.Played.Clear();
+            server.Happen(414, 300, Foe, 0, SimEventKind.CastStarted, (int)AbilitySlot.Q);
+            Play(418, from: 414);
+            Hang(2);
+            for (int i = 0; i < 60; i++) Engine.Frame();
+            Assert.LessOrEqual(All("swing").Length, 1);
+        }
+
+        [Test]
+        public void A_sound_that_waited_too_long_is_dropped()
+        {
+            var player = new SoundPlayer(new GameObject("Test").transform);
+            player.Update(1, Frame);
+            player.Play(Sound.RKick, 0.4);
+            player.Play(Sound.Stun, 1.95);
+            player.Update(3, 2);
+            CollectionAssert.AreEqual(new[] { "stun" }, Names(), "0.05 s is no harm");
+            // What is still to come is not heard before its time, however long the frame was. And the time counts from the frame in which it is asked for.
+            AudioSource.Played.Clear();
+            player.Tell(5);
+            player.Play(Sound.RKick, 0.4);
+            player.Play(Sound.Dash, -0.2);
+            player.Update(5, 2);
+            CollectionAssert.IsEmpty(Names());
+            player.Update(5.39, Frame);
+            CollectionAssert.IsEmpty(Names());
+            player.Update(5.4, Frame);
+            CollectionAssert.AreEqual(new[] { "r_kick" }, Names());
+        }
+
         [Test]
         public void The_blows_of_Q_climb_and_the_last_one_is_another()
         {
@@ -493,12 +621,54 @@ namespace Relay.Game.Tests
             AudioSource.Played.Clear();
             foreach (Sound great in new[] { Sound.RKick, Sound.RHit, Sound.QLast, Sound.Perfect })
                 for (int i = 0; i < 3; i++) player.Play(great);
+            player.Update(1.003, Frame);
+            Assert.AreEqual(SoundTable.AtOnce, player.Count);
             player.Play(Sound.MinionClash);
-            player.Update(2, Frame);
-            player.Play(Sound.MinionClash);
-            player.Update(2.001, Frame);
+            player.Update(1.004, Frame);
+            CollectionAssert.DoesNotContain(Names(), "minion_clash");
             Assert.AreEqual(12, AudioSource.Played.Count(p => !p.Clip.StartsWith("minion")));
             Assert.AreEqual(12, player.Count);
+        }
+
+        // ---- nothing that is not mine to know -------------------------------------------------------------------------------------------------------------
+
+        /// <summary>The server names nobody who is out of sight. If a word comes for one who has just left, he is not heard either.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void A_blow_on_somebody_unseen_is_not_heard(bool three)
+        {
+            Join(three);
+            HeroSnapshot[] seen = Near().Where(h => h.EntityId != FoeKite).ToArray();
+            Play(130, tick =>
+            {
+                if (tick != 112) return;
+                server.Happen(tick, 20, Me, FoeKite, SimEventKind.Damage, 50);
+                server.Happen(tick, 21, Kite, FoeKite, SimEventKind.Damage, 50);
+                server.Happen(tick, 22, Me, FoeKite, SimEventKind.Blocked, 50);
+                server.Happen(tick, 23, Me, FoeKite, SimEventKind.StatusApplied, (int)StatusKind.Stun);
+            }, _ => seen);
+            CollectionAssert.IsEmpty(Names());
+        }
+
+        [Test]
+        public void Only_my_own_gold_and_takedowns_and_only_a_stun_is_a_stun()
+        {
+            Join(three: true);
+            PlayMatch(150, tick =>
+            {
+                if (tick == 110) server.Announce(tick, MatchEventKind.GoldEarned, Kite, 101, 20);
+                if (tick == 112) server.Announce(tick, MatchEventKind.HeroFell, Foe, Kite, 400);
+                if (tick == 114) server.Announce(tick, MatchEventKind.HeroFell, Me, Foe, 400);
+                if (tick == 116) server.Happen(tick, 30, FoeBraum, Me, SimEventKind.StatusApplied, (int)StatusKind.Slow);
+                if (tick == 118) server.Happen(tick, 31, Braum, FoeBraum, SimEventKind.StatusApplied, (int)StatusKind.Slow);
+            });
+            CollectionAssert.IsEmpty(Names());
+            PlayMatch(170, tick =>
+            {
+                if (tick == 152) server.Announce(tick, MatchEventKind.HeroFell, Foe, Me, 400);
+                if (tick == 154) server.Happen(tick, 32, Braum, FoeBraum, SimEventKind.StatusApplied, (int)StatusKind.Stun);
+            }, from: 150);
+            CollectionAssert.AreEqual(new[] { "takedown", "stun" }, Names());
         }
 
         /// <summary>A file that is not there costs its own sound and nothing else, and it is in the log. Here every one is.</summary>

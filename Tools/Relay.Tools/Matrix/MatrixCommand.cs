@@ -27,6 +27,13 @@ namespace Relay.Tools.Matrix
                 case "" when args.Length == 0: return WritePage();
                 case "check" when args.Length == 1: return Check();
                 case "accept" when args.Length == 1: return WritePage(alsoKnown: true);
+                case "six" when args.Length == 1:
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    var six = Pairs.PlayAll(Rehearsal.Six);
+                    _out.WriteLine($"six: {six.Count} pairs, {six.Sum(p => p.Played)} matches, {watch.Elapsed.TotalSeconds:0} s, {six.Sum(p => p.Flags.Select(f => f.Kind).Distinct().Count())} flagged");
+                    foreach (var g in six.SelectMany(p => p.Flags.Select(f => (p, f))).GroupBy(x => (x.f.Kind, x.f.Cause)).OrderBy(g => g.Key.Kind).ThenBy(g => g.Key.Cause))
+                        _out.WriteLine($"{g.Key.Kind} | {g.Key.Cause} | {g.Select(x => x.p).Distinct().Count()} pairs | {g.Count()} | {g.Min(x => x.f.Amount)}..{g.Max(x => x.f.Amount)} | {g.First().p.Name}: {g.First().f.Scene} {g.First().f.Offset}");
+                    return Fine;
                 case "show" when args.Length == 4 && int.TryParse(args[2], out int distance) && int.TryParse(args[3], out int offset): return Show(args[1], distance, offset);
                 default:
                     _out.WriteLine($"usage: relay-tools {Name} {Help}");

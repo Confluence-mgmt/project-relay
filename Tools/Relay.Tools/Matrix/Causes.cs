@@ -9,8 +9,44 @@ namespace Relay.Tools.Matrix
     /// Whether everything in a meeting has a cause that can be seen. Each hit belongs to one press by its cast id, and the numbers of that
     /// button say on which ticks it may hit and how often. So a press that is long over explains nothing.
     /// </summary>
-    internal static class Causes
+    public static class Causes
     {
+        /// <summary>
+        /// Reasons for <see cref="FlagKind.OneTickDecides"/> that are the same for all buttons. Edge: one of them walks or aims beside, and a
+        /// few millimetres decide. Together: both land the same on each other on the very same tick, which is fair to both.
+        /// </summary>
+        public const string Edge = "edge", Together = "together";
+
+        /// <summary>With more single ticks than this at an edge, a pair is a case of its own.</summary>
+        public const int MostEdges = 3;
+
+        /// <summary>The button of one side, or both when the side is below zero or pressed nothing.</summary>
+        public static string ButtonOf(Exchange e, int side) =>
+            side >= 0 && e.Press(side) is Press press ? $"{e.Id(side)} {press.Name}" : $"{e.Id(0)} {e.Press(0)?.Name} x {e.Id(1)} {e.Press(1)?.Name}";
+
+        internal static string OfOneTick(Exchange here, int swing)
+        {
+            Scene s = here.Scene;
+            if (here.DeathOf(0) == here.DeathOf(1) && here.DeathOf(0) < Exchange.Never || StunOf(here, 0) == StunOf(here, 1) && StunOf(here, 0) < Exchange.Never) return Together;
+            bool isBeside = s.AimOff != 0 || s.OtherAimOff != 0 || s.Walk != Walk.Stands || s.OtherWalk != Walk.Stands;
+            // More than one whole button is no graze any more.
+            return isBeside && swing <= Math.Max(All(here, 0), All(here, 1)) ? Edge : ButtonOf(here, -1);
+
+            static int All(Exchange e, int side) => e.Press(side)?.Hits(e.Def(side)).Sum(h => h.Damage) ?? 0;
+            static int StunOf(Exchange e, int by) =>
+                e.Moments.Where(m => m.By == by && m.Kind == SimEventKind.StatusApplied && m.Amount == (int)StatusKind.Stun).Select(m => m.Tick).DefaultIfEmpty(Exchange.Never).First();
+        }
+
+        /// <summary>A pair that is full of edges is no matter of a few millimetres any more.</summary>
+        internal static void OwnUpToTooMany(PairResult pair)
+        {
+            if (pair.Flags.Count(IsEdge) <= MostEdges) return;
+            for (int i = 0; i < pair.Flags.Count; i++)
+                if (IsEdge(pair.Flags[i])) pair.Flags[i] = pair.Flags[i] with { Cause = pair.Name };
+
+            static bool IsEdge(Flag f) => f.Kind == FlagKind.OneTickDecides && f.Cause == Edge;
+        }
+
         private static bool IsHit(SimEventKind kind) => kind is SimEventKind.Damage or SimEventKind.Blocked or SimEventKind.ShieldDamaged;
 
         /// <summary>Who has a question, and on which tick.</summary>

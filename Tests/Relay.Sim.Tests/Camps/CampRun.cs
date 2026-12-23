@@ -53,6 +53,13 @@ namespace Relay.Sim.Tests.Camps
             return this;
         }
 
+        /// <summary>A hero blocked its attack on the tick that was just played.</summary>
+        public CampRun Block()
+        {
+            State = State.Break(Tick - 1);
+            return this;
+        }
+
         private void Take(CampTurn turn)
         {
             State = turn.Next;

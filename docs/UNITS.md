@@ -70,6 +70,10 @@ A match has units, gold and an end only with a `MatchField`: roads, gates, cores
 - `tick.Deaths`: everyone a hit killed, with killer and place. Pay from this and nothing else, but for the pieces of a gate: those follow from its Damage events. With a `RivalId` the two share (R41).
 - A camp woke: ResolveHits announces `CampWoke`. The camp stage has nothing to do for it, because the state already is `Fighting` with
   its first attack time set. For a rule of your own, compare the `Mode` after your `Act` with the one in `AfterHits`.
+- A camp is hurt only by a hero inside its ring (`CampState.IsInRing`), where he stands when the hit lands. Anything else on it does nothing, and an
+  attack order walks an archer into the ring first.
+- A perfect block of a camp's attack makes it kneel, after all hits of the tick. The snapshot says so to who sees it: `Mode` (calm, fighting, returning,
+  kneeling) and `Attack` (whom its tell is for, and when it lands).
 - Who sees a camp die is decided by the sight before the first hit of the tick, so dying on that tick costs a team nothing.
 - `tick.Announce(...)`: everything else. The kinds are in `MatchEventKind`. No rule may read them.
 

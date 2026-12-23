@@ -90,7 +90,7 @@ namespace Relay.Sim.Tests.World
             {
                 var camp = new CampState(CampKind.Shell, home);
                 var heroes = new[] { new CampHero(1, home + new Vec2(1_000, 0), true) };
-                for (int tick = 0; !camp.Slam.HasValue; tick++)
+                for (int tick = 0; !camp.Tell.HasValue; tick++)
                 {
                     camp = camp.Act(tick, home, heroes, new CampSight(true, true), default).Next;
                     if (camp.CanBeHurt && tick % 60 == 0) camp = camp.Hit(tick, 1, 10, true, false).Next;
@@ -104,8 +104,8 @@ namespace Relay.Sim.Tests.World
         /// </summary>
         public static HeroDef JinwooWithAbilities() => new HeroDef(1200, 5500, 500, new BasicAttackDef(100, 2000, 30, 6, 0),
             q: new AbilityDef(210, controlTick: 57,
-                strikes: new StrikeDef(firstTick: 5, count: 4, everyTicks: 9, damage: 55, rangeMm: 2_800, halfAngleDegrees: 40, campBp: 3_600),
-                finisher: new StrikeDef(firstTick: 48, count: 1, everyTicks: 0, damage: 200, rangeMm: 3_200, halfAngleDegrees: 40, campBp: 3_600),
+                strikes: new StrikeDef(firstTick: 5, count: 4, everyTicks: 9, damage: 55, rangeMm: 2_800, halfAngleDegrees: 40),
+                finisher: new StrikeDef(firstTick: 48, count: 1, everyTicks: 0, damage: 200, rangeMm: 3_200, halfAngleDegrees: 40),
                 walkingBp: 10_000),
             w: new AbilityDef(300, controlTick: 0,
                 guard: new GuardDef(windowTicks: 6, halfAngleDegrees: 60, damagePerStep: 75, bonusBpPerStep: 1_000, maxBonusBp: 4_000, buffTicks: 210)),

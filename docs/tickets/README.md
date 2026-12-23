@@ -76,31 +76,34 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-056 | No attack orders on what you cannot see | parallel | cloud | T-050 | merged |
 | T-059 | A whole match over the network | serial | cloud | T-051, T-052, T-053, T-054, T-056, T-030 | merged |
 | T-061 | Pace learned from the best | parallel | cloud | none | merged |
-| T-066 | Bots play a whole match to a winner | parallel | cloud | T-051 | review |
+| T-066 | Bots play a whole match to a winner | parallel | cloud | T-051 | merged |
 | T-067 | A death, a price and a rank that matter | parallel | cloud | T-051, T-053 | merged |
-| T-068 | Camps that bite and break | parallel | cloud | T-059, T-065, T-082 | review |
-| T-069 | The Smith in a real match | serial | cloud | T-066, T-076, T-079, T-080, T-081, T-083, T-090 | todo |
+| T-068 | Camps that bite and break | parallel | cloud | T-059, T-065, T-082 | merged |
+| T-069 | The Smith in a real match | serial | cloud | T-066, T-076, T-079, T-080, T-092 | todo |
 | T-070 | The Forged Guard | serial | cloud | T-069 | todo |
 | T-071 | Measure the pace again | serial | cloud | T-066, T-068, T-070, T-076 | todo |
 | T-072 | Minions and camps answer at once | parallel | cloud | T-059 | merged |
 | T-073 | See the whole match in Unity | serial | pc | T-049, T-072, T-081 | review |
-| T-074 | Tell the player what things are worth | serial | pc | T-068, T-070, T-076, T-088 | todo |
+| T-074 | Tell the player what things are worth | serial | pc | T-070, T-088, T-091 | todo |
 | T-075 | Jinwoo, a face worth a close-up | parallel | cloud | T-058 | merged |
 | T-076 | The bounty, as League does it | serial | cloud | T-061, T-067 | merged |
-| T-077 | What ping we build for | parallel | cloud | T-030 | review |
-| T-078 | Jinwoo moves and hits like a champion | parallel | cloud | T-048, T-058, T-075 | review |
+| T-077 | What ping we build for | parallel | cloud | T-030 | merged |
+| T-078 | Jinwoo moves and hits like a champion | parallel | cloud | T-048, T-058, T-075 | merged |
 | T-079 | No minion stands still for good | parallel | cloud | T-067 | merged |
 | T-080 | Recall | parallel | cloud | T-059, T-065 | merged |
-| T-081 | Bots fill the empty seats | serial | cloud | T-059, T-066, T-080 | in flight |
+| T-081 | Bots fill the empty seats | serial | cloud | T-059, T-066, T-080 | review |
 | T-082 | A punch reaches who walks away | serial | cloud | T-064 | merged |
-| T-083 | Nobody jumps in a crowded charge | serial | cloud | T-064, T-068 | todo |
-| T-084 | Who gains from lag, checked by itself | parallel | cloud | T-077, T-065 | in flight |
-| T-085 | Short corrections glide | serial | cloud | T-072, T-077, T-080 | todo |
-| T-086 | Braum's Rampart | serial | cloud | T-068, T-083, T-090 | todo |
-| T-087 | Verdicts by cause, before hero four | parallel | cloud | T-082 | review |
-| T-088 | Jinwoo alive in the match | serial | pc | T-073, T-078 | todo |
-| T-089 | Sounds of the duel | parallel | cloud | T-078 | todo |
-| T-090 | The attacker steps after him | serial | cloud | T-068, T-082, T-087 | todo |
+| T-083 | Nobody jumps in a crowded charge | serial | cloud | T-064, T-068 | review |
+| T-084 | Who gains from lag, checked by itself | parallel | cloud | T-077, T-065 | review |
+| T-085 | Short corrections glide | serial | cloud | T-077, T-080, T-091 | todo |
+| T-086 | Braum's Rampart | serial | cloud | T-068, T-092 | todo |
+| T-087 | Verdicts by cause, before hero four | parallel | cloud | T-082 | merged |
+| T-088 | Jinwoo alive in the match | serial | pc | T-073, T-078 | in flight |
+| T-089 | Sounds of the duel | parallel | cloud | T-078 | review |
+| T-090 | The attacker steps after him | serial | cloud | T-068, T-082, T-087 | review |
+| T-091 | The match says who is who | serial | cloud | T-073, T-081 | in flight |
+| T-092 | Jinwoo's guard is a boxer's block | serial | cloud | T-081, T-083, T-090 | in flight |
+| T-093 | Jinwoo's stance, his block, and a real ultimate | parallel | cloud | T-078, T-089 | in flight |
 
 ## Phase 4
 
@@ -112,3 +115,4 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-063 | Every ability against every ability | parallel | cloud | T-060 | merged |
 | T-064 | Kite the archer | parallel | cloud | T-056, T-060, T-065 | merged |
 | T-065 | What the first matrix found | serial | cloud | T-060, T-063 | merged |
+| T-094 | A room for six friends, as rules | parallel | cloud | none | in flight |

@@ -1,0 +1,332 @@
+using System;
+
+namespace Relay.Sim
+{
+    /// <summary>
+    /// One hero during a match. Who may write which field is in Stages.cs.
+    /// Every field must also go into <see cref="WriteTo"/>. A test fails if one is forgotten.
+    /// </summary>
+    public sealed class HeroState
+    {
+        internal HeroState(int seat, HeroDef def)
+        {
+            EntityId = seat + 1;
+            Seat = seat;
+            Team = Crossroads.TeamOf(seat);
+            Def = def;
+            Hp = def.MaxHp;
+            Position = Crossroads.SpawnOf(seat);
+            Facing = Crossroads.StartFacingOf(seat);
+            Abilities = new AbilityState[AbilitySlots.Count];
+            for (int slot = 0; slot < Abilities.Length; slot++)
+            {
+                AbilityDef? ability = def.Ability((AbilitySlot)slot);
+                Abilities[slot] = new AbilityState(ability?.Charges ?? 0, 0, ability?.UnlockTick ?? 0);
+            }
+        }
+
+        public Dyn Y = new Dyn();
+        public int EntityId { get; }
+        public int Seat { get; }
+        public Team Team { get; }
+        public HeroDef Def { get; set; }
+
+        /// <summary>From 0 to <see cref="MaxHp"/>. 0 means dead.</summary>
+        public int Hp { get; set; }
+
+        /// <summary>From 0 to <see cref="RankRules.MaxRank"/>. The economy stage raises it, together with <see cref="Hp"/> (<see cref="RankRules.HpAfterRankChange"/>).</summary>
+        public int Rank { get; set; }
+
+        /// <summary>What the hero has, and what its rank adds.</summary>
+        public int MaxHp => Def.MaxHp + (Rank == 0 ? 0 : RankRules.MaxHpBonus(Rank));
+
+        /// <summary>
+        /// False from the moment HP reaches 0, also for the rest of that tick (SPEC section 38):
+        /// a dead hero takes no more hits, obeys no orders, does not move and starts nothing. Hits already released still land.
+        /// </summary>
+        public bool IsAlive => Hp > 0;
+
+        /// <summary>Center, in whole millimetres.</summary>
+        public Vec2 Position { get; set; }
+
+        /// <summary>
+        /// The part of the way walked that is not a whole millimetre yet, in thirtieths of a millimetre per axis
+        /// (ruling R9). Between -29 and 29, and up to 45 where a wall leaves no room on the nearest millimetre. The exact place is Position * 30 + MoveRemainder.
+        /// </summary>
+        public Vec2 MoveRemainder { get; set; }
+
+        /// <summary>Never the empty direction. With nothing new to look at, it keeps its last value.</summary>
+        public Direction Facing { get; set; }
+
+        public OrderKind Order { get; set; }
+
+        /// <summary>The target of an <see cref="OrderKind.Attack"/>, otherwise <see cref="EntityIds.None"/>.</summary>
+        public int OrderTargetId { get; set; }
+
+        /// <summary>
+        /// The one it was attacking until its team lost sight of it, otherwise <see cref="EntityIds.None"/>. Meanwhile the order is a
+        /// <see cref="OrderKind.Move"/> to <see cref="TargetSeenAt"/>. If it is seen again before the hero gets there, and there was no other
+        /// order, the attack goes on. No player may be told, because it says who is out there. Combat writes both.
+        /// </summary>
+        public int LostTargetId { get; set; }
+
+        /// <summary>Where the target of the attack was last seen. Of no use without <see cref="OrderTargetId"/> or <see cref="LostTargetId"/>.</summary>
+        public Vec2 TargetSeenAt { get; set; }
+
+        /// <summary>
+        /// Where to walk this tick, null to stand still. This is the only thing movement follows: a move order sets it once,
+        /// an attack order sets it every tick while the target is out of range.
+        /// </summary>
+        public Vec2? MoveGoal { get; set; }
+
+        // The way to MoveGoal around walls. MovementStage finds it and walks it. It is kept because a search is slow, and it
+        // belongs to the state because a new search from halfway would not always give the same way.
+
+        /// <summary>The turns still ahead. The last one is where the walk ends. Empty without a way.</summary>
+        public Vec2[] Route { get; set; } = Array.Empty<Vec2>();
+
+        /// <summary>The <see cref="MoveGoal"/> that <see cref="Route"/> leads to. Null when none was looked for.</summary>
+        public Vec2? RouteGoal { get; set; }
+
+        /// <summary>From here the first turn can be reached in a straight line. Anywhere else that must be checked again.</summary>
+        public Vec2 RoutePlace { get; set; }
+
+        /// <summary>The first tick on which it may search for another way. A chase waits longer.</summary>
+        public int NextSearchTick { get; set; }
+
+        /// <summary>What was left of the way at the last real progress on this order.</summary>
+        public int WayLeftMm { get; set; }
+
+        /// <summary>The tick of that progress.</summary>
+        public int ProgressTick { get; set; }
+
+        /// <summary>For when the hero has nowhere to go, or the map has changed.</summary>
+        internal void ForgetRoute()
+        {
+            Route = Array.Empty<Vec2>();
+            RouteGoal = null;
+            RoutePlace = default;
+            WayLeftMm = 0;
+            ProgressTick = 0;
+        }
+
+        /// <summary>The basic attack that is winding up, null when there is none.</summary>
+        public AttackWindup? Windup { get; set; }
+
+        /// <summary>The first tick on which a new basic attack may start. Only a release moves it, to start plus period.</summary>
+        public int AttackReadyTick { get; set; }
+
+        /// <summary>The cooldowns, by <see cref="AbilitySlot"/>. Always four.</summary>
+        public AbilityState[] Abilities { get; private set; }
+
+        /// <summary>The cast that runs, null when there is none. Never set together with <see cref="Windup"/>. Some let the hero walk.</summary>
+        public ActiveCast? Cast { get; set; }
+
+        /// <summary>
+        /// The one cast that waits until it can start, null when there is none. It can still wait when <see cref="Cast"/> is over
+        /// (ruling R20). Meanwhile no new <see cref="Windup"/> starts.
+        /// </summary>
+        public BufferedCast? BufferedCast { get; set; }
+
+        /// <summary>The one that ends first comes first, so that is the order in which they break. Equal ends: the older one first.</summary>
+        public Shield[] Shields { get; set; } = Array.Empty<Shield>();
+
+        /// <summary>In the order they were applied. No rule may depend on that order.</summary>
+        public Status[] Statuses { get; set; } = Array.Empty<Status>();
+
+        /// <summary>Open for the next hit from the front, or for all while a block is held. Null when there is none.</summary>
+        public GuardWindow? Guard { get; set; }
+
+        /// <summary>He holds up a block (<see cref="GuardDef.IsHeld"/>). His <see cref="Facing"/> is its front. The cast says so, so a client knows it too.</summary>
+        public bool IsBlocking => Cast is ActiveCast cast && Def.Ability(cast.Slot)?.Guard?.IsHeld == true;
+
+        public DamageBuff? DamageBuff { get; set; }
+
+        /// <summary>From a block with a <see cref="HasteDef"/>. Hits write it, and a new one takes the place of the old one.</summary>
+        public SpeedBuff? SpeedBuff { get; set; }
+
+        /// <summary>
+        /// What the next basic attack has on top. The cast that gives it writes it, a release uses it up. It never runs out during a windup:
+        /// an attack that has begun with it also ends with it. Ask <see cref="BasicRangeMm"/>, which knows.
+        /// </summary>
+        public NextBasicBuff? NextBasic { get; set; }
+
+        /// <summary>
+        /// When it began to recall, null when it does not. It stands still meanwhile. <see cref="RecallStage"/> alone writes it.
+        /// </summary>
+        public int? RecallStartTick { get; set; }
+
+        /// <summary>
+        /// The first tick on which an attack from brush no longer reveals this hero (ruling R14), as
+        /// <see cref="SightMap.RevealEnd"/> gives it. 0 before the first.
+        /// </summary>
+        public int BrushRevealEndTick { get; set; }
+
+        /// <summary>
+        /// The first tick on which hits can hurt this hero again, after its return to life. Nothing hits it before, and its guard is
+        /// not used up. Whoever ends that early sets it to the current tick.
+        /// </summary>
+        public int ImmuneEndTick { get; set; }
+
+        /// <summary>
+        /// What this hero's damage is multiplied by now, in basis points, without its <see cref="Rank"/>, which does not count against
+        /// everyone. Read both when a hit or shot is released.
+        /// </summary>
+        public int AttackerBp => DamageFormula.FullBp + (DamageBuff?.BonusBp ?? 0);
+
+        /// <summary>How far the basic attack reaches that is winding up, or would start on this tick.</summary>
+        public int BasicRangeMm(int tick) =>
+            Def.Basic.RangeMm + (NextBasic is NextBasicBuff next && (Windup.HasValue || next.EndTick > tick) ? next.MoreRangeMm : 0);
+
+        public bool Has(StatusKind kind)
+        {
+            foreach (var status in Statuses)
+                if (status.Kind == kind) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// The share of its speed that a running cast leaves the hero (<see cref="AbilityDef.WalkingBp"/>). All of it without one, and 0 when
+        /// the cast holds it.
+        /// </summary>
+        public int CastWalkingBp => Cast is ActiveCast cast ? Def.Ability(cast.Slot)?.WalkingBp ?? 0 : DamageFormula.FullBp;
+
+        /// <summary>False while a root, a stun or a cast that allows no walking holds the hero. A move order is kept for later.</summary>
+        public int DynAd => 2 * Y.Grudge + Forge.V("war.rage", 3) * Y.Rage + Forge.V("hun.ad", 20) * Y.Hunts + Forge.V("hun.had", 5) * Heads();
+        public int DynAs => 400 * Y.Storm + Forge.V("hun.as", 0) * Y.Hunts;
+        public int Heads() { int n = 0; for (int h = Y.Heads; h != 0; h &= h - 1) n++; return n; }
+        public int Wind { get { var s = Def.S; if (s == null) return Def.Basic.WindupTicks; int d = 10000 + s.As + DynAs; return Math.Max(3, (2 * s.BaseWind * 10000 + d) / (2 * d)); } }
+        public bool CanWalk => CastWalkingBp > 0 && !Has(StatusKind.Root) && !Has(StatusKind.Stun);
+
+        /// <summary>
+        /// Removes every shield, status, guard and buff whose EndTick has come. The loop calls it for every hero before
+        /// anyone acts, so the rest of the tick never compares ticks: what is there counts.
+        /// </summary>
+        public void Expire(int tick)
+        {
+            if (Shields.Length > 0) Shields = Array.FindAll(Shields, s => s.EndTick > tick);
+            if (Statuses.Length > 0) Statuses = Array.FindAll(Statuses, s => s.EndTick > tick);
+            if (Guard?.EndTick <= tick) Guard = null;
+            if (Y.LayersEnd <= tick) Y.Layers = 0;
+            if (Y.RageEnd <= tick) Y.Rage = 0;
+            if (Y.GrudgeEnd <= tick) Y.Grudge = 0;
+            if (Y.StormEnd <= tick) Y.Storm = 0;
+            if (DamageBuff?.EndTick <= tick) DamageBuff = null;
+            if (SpeedBuff?.EndTick <= tick) SpeedBuff = null;
+            if (NextBasic?.EndTick <= tick && !Windup.HasValue) NextBasic = null;
+        }
+
+        /// <summary>A full copy. The definition is shared, because it never changes.</summary>
+        internal HeroState Clone()
+        {
+            var clone = (HeroState)MemberwiseClone();
+            clone.Abilities = (AbilityState[])Abilities.Clone();
+            clone.Route = (Vec2[])Route.Clone();
+            clone.Shields = (Shield[])Shields.Clone();
+            clone.Statuses = (Status[])Statuses.Clone();
+            return clone;
+        }
+
+        /// <summary>Field order is fixed. An optional field is a bool, then the value if there is one.</summary>
+        internal void WriteTo(StateHasher hasher)
+        {
+            hasher.Add(EntityId);
+            hasher.Add(Seat);
+            hasher.Add((int)Team);
+            Def.WriteTo(hasher);
+            hasher.Add(Hp);
+            hasher.Add(Rank);
+            Add(hasher, Position);
+            Add(hasher, MoveRemainder);
+            hasher.Add(Facing.X);
+            hasher.Add(Facing.Y);
+            hasher.Add((int)Order);
+            hasher.Add(OrderTargetId);
+            hasher.Add(LostTargetId);
+            Add(hasher, TargetSeenAt);
+            hasher.Add(MoveGoal.HasValue);
+            if (MoveGoal.HasValue) Add(hasher, MoveGoal.Value);
+            hasher.AddLength(Route.Length);
+            foreach (var turn in Route) Add(hasher, turn);
+            hasher.Add(RouteGoal.HasValue);
+            if (RouteGoal.HasValue) Add(hasher, RouteGoal.Value);
+            Add(hasher, RoutePlace);
+            hasher.Add(NextSearchTick);
+            hasher.Add(WayLeftMm);
+            hasher.Add(ProgressTick);
+            hasher.Add(Windup.HasValue);
+            if (Windup.HasValue) Windup.Value.WriteTo(hasher);
+            hasher.Add(AttackReadyTick);
+            hasher.AddLength(Abilities.Length);
+            foreach (var ability in Abilities) ability.WriteTo(hasher);
+            hasher.Add(Cast.HasValue);
+            Cast?.WriteTo(hasher);
+            hasher.Add(BufferedCast.HasValue);
+            BufferedCast?.WriteTo(hasher);
+            hasher.AddLength(Shields.Length);
+            foreach (var shield in Shields) shield.WriteTo(hasher);
+            hasher.AddLength(Statuses.Length);
+            foreach (var status in Statuses) status.WriteTo(hasher);
+            hasher.Add(Guard.HasValue);
+            Guard?.WriteTo(hasher);
+            hasher.Add(DamageBuff.HasValue);
+            DamageBuff?.WriteTo(hasher);
+            hasher.Add(SpeedBuff.HasValue);
+            SpeedBuff?.WriteTo(hasher);
+            hasher.Add(NextBasic.HasValue);
+            NextBasic?.WriteTo(hasher);
+            hasher.Add(BrushRevealEndTick);
+            hasher.Add(ImmuneEndTick);
+            hasher.Add(RecallStartTick.HasValue);
+            if (RecallStartTick.HasValue) hasher.Add(RecallStartTick.Value);
+        }
+
+        private static void Add(StateHasher hasher, Vec2 value)
+        {
+            hasher.Add(value.X);
+            hasher.Add(value.Y);
+        }
+    }
+
+    /// <summary>Walks faster for a while. Like everything in Effects.cs, it is over when EndTick begins.</summary>
+    public readonly struct SpeedBuff
+    {
+        public SpeedBuff(int bonusBp, int endTick)
+        {
+            BonusBp = bonusBp;
+            EndTick = endTick;
+        }
+
+        /// <summary>2,500 is 25% more.</summary>
+        public int BonusBp { get; }
+
+        public int EndTick { get; }
+
+        internal void WriteTo(StateHasher hasher)
+        {
+            hasher.Add(BonusBp);
+            hasher.Add(EndTick);
+        }
+    }
+
+    /// <summary>A stronger basic attack that waits for its release.</summary>
+    public readonly struct NextBasicBuff
+    {
+        public NextBasicBuff(int moreRangeMm, int endTick)
+        {
+            MoreRangeMm = moreRangeMm;
+            EndTick = endTick;
+        }
+
+        public int MoreRangeMm { get; }
+
+        /// <summary>The first tick on which it is too late to start the attack.</summary>
+        public int EndTick { get; }
+
+        internal void WriteTo(StateHasher hasher)
+        {
+            hasher.Add(MoreRangeMm);
+            hasher.Add(EndTick);
+        }
+    }
+}

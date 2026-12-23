@@ -60,6 +60,7 @@ Throwaway bots on the real rules (T-051 to T-054 and T-060): last hits, fights w
 | He blocks when he can / and steps out too | - | 64 s, 90% / 67 s, 95% |
 | Braum: stands / steps out / blocks / both | 64 s, 100% | 79 s, 61% / 81 s, 85% / 77 s, 90% / 78 s, 95% |
 | The same from the real code (T-068), stands / moves / blocks / both. Jinwoo | - | 71 s, 54% / 73 s, 78% / 64 s, 90% / 66 s, 96% |
+| Jinwoo with the boxer's block (T-092), the same four | - | 71 s, 54% / 73 s, 78% / 64 s, 90% / 66 s, 96%: nothing changes. The arms are up for 2.5 s, a camp comes down at the first parry and gets up after them |
 | Braum | - | 77 s, 64% / 79 s, 80% / 68 s, 94% / 68 s, 98% |
 | Kite, with his Q | - | dead in the third camp / 84 s, 96% / 82 s, 39% / 85 s, 91% |
 | Kite circles its home at 3.8 m between shots, no W: HP left after Fang / Shell / Ember | - | A click every tick: 100 / 100 / 96%, 84.2 s. Every 6 ticks: 100 / 100 / 81%, 94.0 s |

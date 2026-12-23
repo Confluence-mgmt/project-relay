@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Makes Jinwoo's files for the game from his sources. Unity then has nothing to import but pictures.
   bake.py body <folder with hero.fbx and its pictures>     body.bytes and the three pictures of his skin. Needs Blender (Tools/animation/setup.sh)
+  bake.py dragon                                           dragon.bytes: the beast of Dragon Kick, stretched out, from Tools/effects/dragon.py
   bake.py moves                                            moves.bytes: every pose of every clip, 60 a second, straight from the solver. Needs numpy
   bake.py check <folder>                                   whether body.bytes and his pictures were made from what is in that folder
   bake.py effects                                          effects.png, one sheet with all sheets of Tools/effects, and JinwooEffects.cs, the timing table
@@ -71,11 +72,19 @@ def moves():
 
 # ---- his effects -----------------------------------------------------------------------------------------------------------------
 SIDE, PAD = 4096, 8
-MOVES = ("basic_right", "basic_left", "q", "w", "block", "e", "r", "stun", "death", "victory")          # as in Move of the game, in its order
+MOVES = ("basic_right", "basic_left", "q", "w", "e", "r", "stun", "death", "victory")          # as in Move of the game, in its order
+def shade(t, n=64):
+    """The soft round shadow under him while he is in the air."""
+    y, x = np.mgrid[-1:1:n*1j, -1:1:n*1j]; a = np.clip(1.15-np.hypot(x, y), 0, 1)**.8*.85*(np.hypot(x, y) < 1); return np.dstack([a*0, a*0, a*0, a])
+def pictures():
+    import sheets
+    return dict({n: x for n, x in sheets.SHEETS.items() if n != "bolt"}, shade=(shade, 1, 1, False))
+def frames(name):
+    import sheets
+    return [shade(0)] if name == "shade" else sheets.frames(name)
 def layout(names):
     """Where every picture of every sheet lies in the one big picture, tallest first, row after row."""
-    import sheets
-    cells = [(n, i) for n in names for i in range(sheets.SHEETS[n][1])]; size = {n: sheets.frames(n)[0].shape[:2] for n in names}; at, x, y, high = {}, 0, 0, 0
+    cells = [(n, i) for n in names for i in range(pictures()[n][1])]; size = {n: frames(n)[0].shape[:2] for n in names}; at, x, y, high = {}, 0, 0, 0
     for n, i in sorted(cells, key=lambda c: (-size[c[0]][0], -size[c[0]][1], names.index(c[0]), c[1])):
         h, w = size[n]
         if x+w+2*PAD > SIDE: x, y, high = 0, y+high, 0
@@ -86,12 +95,11 @@ def layout(names):
 
 def table():
     """The C# table. Sorted and printed the same way every time, so a test can compare it."""
-    import sheets
-    T = tomllib.loads((TOOLS/"effects/jinwoo.toml").read_text()); names = [n for n in sheets.SHEETS if n != "bolt"]; at = layout(names); num = lambda x: f"{float(x):.6g}f"; many = lambda a: ", ".join(num(x) for x in a); upper = lambda s: s.title().replace("_", "")
+    T = tomllib.loads((TOOLS/"effects/jinwoo.toml").read_text()); names = list(pictures()); at = layout(names); num = lambda x: f"{float(x):.6g}f"; many = lambda a: ", ".join(num(x) for x in a); upper = lambda s: s.title().replace("_", "")
     o = ["// Made by Tools/unity/bake.py from Tools/effects/jinwoo.toml and sheets.py. Do not change it here.", "using UnityEngine;", "", "namespace Relay.Game", "{", "    /// <summary>What plays when: Jinwoo's timing table, and where every picture lies in effects.png. The words are explained in Tools/effects.</summary>",
          "    public static class JinwooEffects", "    {", f"        public enum Sheet {{ {', '.join(upper(n) for n in names)} }}", "", "        /// <summary>Of each sheet: how many pictures, and where they lie (left, bottom, right, top).</summary>", "        public static readonly Rect4[][] Cells =", "        {"]
     for n in names:
-        o += [f"            new[] // {n}", "            {"]+[f"                new Rect4({many([(x+.5)/SIDE, 1-(y+h-.5)/SIDE, (x+w-.5)/SIDE, 1-(y+.5)/SIDE])})," for x, y, w, h in (at[n, i] for i in range(sheets.SHEETS[n][1]))]+["            },"]
+        o += [f"            new[] // {n}", "            {"]+[f"                new Rect4({many([(x+.5)/SIDE, 1-(y+h-.5)/SIDE, (x+w-.5)/SIDE, 1-(y+.5)/SIDE])})," for x, y, w, h in (at[n, i] for i in range(pictures()[n][1]))]+["            },"]
     o += ["        };", ""]
     for move, rows in T.items():
         if not isinstance(rows, list): continue
@@ -104,13 +112,14 @@ def table():
             if "place" in r: a.append("place: new Vector3({}, {}, {})".format(num(r["place"][0]), num(r["place"][2]), num(r["place"][1])))
             for k in ("grow", "fade"):
                 if k in r: a.append(f"{k}0: {num(r[k][0])}, {k}1: {num(r[k][1])}")
-            for k in ("rise", "beyond"):
+            for k in ("rise", "beyond", "fps", "again"):
                 if k in r: a.append(f"{k}: {num(r[k])}")
             if r.get("origin") == "left": a.append("fromLeft: true")
-            for k in ("bridge", "follow", "span", "flip", "held"):
+            for k in ("bridge", "follow", "span", "flip"):
                 if r.get(k): a.append(f"{k}: true")
+            if r.get("hold"): a.append("held: true")
             if r.get("layer") == "under": a.append("under: true")
-            unknown = set(r)-{"at", "sheet", "life", "plane", "size", "place", "grow", "fade", "rise", "beyond", "origin", "bridge", "follow", "span", "flip", "held", "layer", "sparks", "light"}
+            unknown = set(r)-{"at", "sheet", "life", "plane", "size", "place", "grow", "fade", "rise", "beyond", "origin", "bridge", "follow", "span", "flip", "hold", "fps", "again", "layer", "sparks", "light"}
             if unknown: raise SystemExit(f"{move}: the game does not know {unknown}")
             o.append(f"            new EffectRow({', '.join(a)}),")
         o += ["        };", ""]
@@ -118,12 +127,12 @@ def table():
     o.append("        // Curves: tick, strength, tick, strength and so on.")
     for g in ("aura", "flames"): [curve(k, upper(g)+upper(m)) for m, k in T[g].items() if isinstance(k, list) and isinstance(k[0], list)]
     o.append("")
-    for g in ("look", "trail", "lunge", "ghosts", "dragon", "flames", "aura", "daze"):
+    for g in ("look", "trail", "step", "ghosts", "dragon", "flames", "aura", "daze"):
         for k, x in T[g].items():
             if isinstance(x, (int, float)): o.append(f"        public const float {upper(g)}{upper(k)} = {num(x)};")
             elif isinstance(x, list) and not isinstance(x[0], (list, str)): o.append(f"        public static readonly float[] {upper(g)}{upper(k)} = {{ {many(x)} }};")
     quoted = lambda a: "new[] { "+", ".join(f'"{x}"' for x in a)+" }"; feet = {}
-    for move, bone, a, b in T["trail"]["foot"]: feet.setdefault(move, []).append(f'new FootTrail("{bone}", {num(a)}, {num(b)})')
+    for move, bone, a, b, wide in T["trail"]["foot"]: feet.setdefault(move, []).append(f'new FootTrail("{bone}", {num(a)}, {num(b)}, {num(wide)})')
     o += [f"        public static readonly float[] Power{upper(k)} = {upper(k)}{upper(T['power'][k])};" for k in ("aura", "flames")]
     o += [f"        public const string {upper(k)} = \"{T['moves'][k]}\";" for k in ("idle", "run")]+["", "        /// <summary>By <see cref=\"Move\"/>.</summary>", "        public static readonly MoveDef[] Moves =", "        {"]
     for name in MOVES:
@@ -139,6 +148,8 @@ def table():
         if "free" in m: a.append(f"free: {num(m.pop('free'))}")
         for k in ("legs", "turns", "stays", "ghosts", "heavy"):
             if m.pop(k, False): a.append(f"{k}: true")
+        clip = tomllib.loads((TOOLS/f"animation/clips/jinwoo_{T['moves'][name]['clips'][0]}.toml").read_text())
+        if "strike" in clip: a.append(f"marks: new[] {{ {many([clip['rise'], clip['strike'], clip['free']])} }}")          # which moment of the clip is which
         if name in feet: a.append(f"feet: new[] {{ {', '.join(feet[name])} }}")
         if m: raise SystemExit(f"moves.{name}: the game does not know {set(m)}")
         o.append(f"            new MoveDef({', '.join(a)}),")
@@ -148,11 +159,29 @@ def table():
 def effects():
     import sheets
     from PIL import Image
-    names = [n for n in sheets.SHEETS if n != "bolt"]; at = layout(names); big = np.zeros((SIDE, SIDE, 4), "u1")
+    names = list(pictures()); at = layout(names); big = np.zeros((SIDE, SIDE, 4), "u1")
     for n in names:
-        for i, f in enumerate(sheets.frames(n)):
+        for i, f in enumerate(frames(n)):
             x, y, w, h = at[n, i]; a = (sheets.for_unity(f)*255+.5).astype("u1"); big[y-PAD:y+h+PAD, x-PAD:x+w+PAD] = np.pad(a, ((PAD, PAD), (PAD, PAD), (0, 0)), mode="edge")
     OUT.mkdir(parents=True, exist_ok=True); Image.fromarray(big, "RGBA").save(OUT/"Effects.png", compress_level=9); TABLE.parent.mkdir(parents=True, exist_ok=True); TABLE.write_text(table()); note(sheets=digest(TOOLS/"effects/sheets.py"), effects=digest(OUT/"Effects.png")); print((OUT/"Effects.png").stat().st_size, "bytes")
+
+
+# ---- the dragon of his kick --------------------------------------------------------------------------------------------------------
+def dragon():
+    """Stretched out along +z at rest. Each point knows how far down the body it sits, 0 at the neck and 1 at the end of the tail, or -1 when it belongs to the head and
+    does not bend. Its place is left, up and ahead of that. The game bends it along the way its head has flown."""
+    import dragon as D
+    long = 1.55+D.LENGTH+2; high = 3.; P, F, C = D.build(D.Way([(x, 0, high) for x in np.linspace(-2, long, 200)]), long+1., 0., wave=0.); neck = long-2.55          # high: what is near the ground has no colour
+    parts = np.cumsum([len(D.head()[0]), 252, 460*44, 50*27, 66*27, 2*52]); assert len(P)-parts[-1] == 2*6*18*12, "the dragon is put together in another way now"
+    # Mane, back blades and whiskers are flat, and turned to the camera for a dragon that flies to the right. In the game it flies any way it likes. So they get
+    # both sides, and the back blades, which would be seen from the edge, a second blade across the first.
+    sheets = F[(F[:, 0] >= parts[2]) & (F[:, 0] < parts[5])]; one = P[parts[2]:parts[3]].reshape(-1, 3, 9, 3); mid = one[:, 1]; ahead = mid[:, -1:]-mid[:, :1]; ahead = ahead/np.linalg.norm(ahead, axis=-1, keepdims=True)
+    side = np.cross(ahead, one[:, 2]-mid); cross = F[(F[:, 0] >= parts[2]) & (F[:, 0] < parts[3])]-parts[2]+len(P)
+    P = np.concatenate([P, np.stack([mid-side, mid, mid+side], 1).reshape(-1, 3)]); C = np.concatenate([C, C[parts[2]:parts[3]]]); F = np.concatenate([F, sheets[:, ::-1], cross, cross[:, ::-1]])
+    i = np.arange(len(P)); stiff = (i < parts[1]) | ((i >= parts[3]) & (i < parts[5])); down = np.clip((neck-P[:, 0])/D.LENGTH, 0, 1); rest = np.where(stiff, neck+.42, neck-down*D.LENGTH)
+    local = np.stack([-P[:, 1], P[:, 2]-high, P[:, 0]-rest, np.where(stiff, -1, down)], -1)          # right, up, ahead: he looks along +x here, so his left is +y
+    assert len(P) < 65535; f = b"RDR1"+struct.pack("<iif", len(P), F.size, D.LENGTH)+np.round(local, 4).astype("<f4").tobytes()+np.round(np.clip(C, 0, 1)*255).astype("u1").tobytes()+F[:, ::-1].astype("<u2").tobytes()
+    (OUT/"dragon.bytes").write_bytes(f); note(dragon=digest(OUT/"dragon.bytes"), beast=digest(TOOLS/"effects/dragon.py")); print(len(P), "points", len(F), "triangles", len(f), "bytes")
 
 
 if __name__ == "__main__":
@@ -162,4 +191,5 @@ if __name__ == "__main__":
         old = [f for f in SOURCES if digest(Path(a[1])/f) != json.loads(NOTE.read_text())["source"][f]]; print("changed since the game's files were made: "+", ".join(old) if old else "the game has this body"); sys.exit(bool(old))
     elif a[0] == "moves": moves()
     elif a[0] == "effects": effects()
+    elif a[0] == "dragon": dragon()
     else: raise SystemExit(__doc__)

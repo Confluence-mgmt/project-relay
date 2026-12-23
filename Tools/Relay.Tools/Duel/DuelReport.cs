@@ -111,7 +111,7 @@ namespace Relay.Tools
             foreach (int seat in seats)
             {
                 Guards += host.Tally.Casts(seat, AbilitySlot.W);
-                Blocks += host.Tally.Blocks(seat);
+                Blocks += host.Tally.PaidGuards(seat);
                 _playerTicks += host.World.Tick;
             }
         }

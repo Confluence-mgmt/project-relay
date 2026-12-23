@@ -63,7 +63,7 @@ namespace Relay.Game.Tests
         [Test]
         public void Shaders_compile()
         {
-            foreach (string name in new[] { "RelayFire", "RelayAura", "RelayRim", "RelayGhost" })
+            foreach (string name in new[] { "RelayFire", "RelayAura", "RelayRim", "RelayGhost", "RelayDragon" })
             {
                 var shader = Resources.Load<Shader>(name);
                 Assert.IsNotNull(shader, name);

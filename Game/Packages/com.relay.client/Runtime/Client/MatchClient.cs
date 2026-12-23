@@ -50,6 +50,7 @@ namespace Relay.Client
         private int? _sentTick;
         private readonly int _wantedSeat;
         private readonly string _playerName;
+        private ReadOnlyMemory<byte> _token;
         private readonly OwnHeroRules? _rules;
         private bool _joinSent;
         private long _joinSentMs, _nowMs;
@@ -59,8 +60,22 @@ namespace Relay.Client
         /// <param name="seat">The wanted seat, 0 to 5. The server decides.</param>
         /// <param name="rules">What the match is played with. Without it there is no <see cref="Own"/>.</param>
         /// <param name="playerName">What the others see. What is not allowed in a name is left out, see <see cref="PlayerName"/>.</param>
-        public MatchClient(IChannel channel, ulong matchId, int seat, OwnHeroRules? rules = null, string playerName = "")
+        public MatchClient(IChannel channel, ulong matchId, int seat, OwnHeroRules? rules = null, string playerName = "") : this(channel, matchId, seat, SeatToken.For(seat), rules, playerName) { }
+
+        /// <summary>
+        /// For a match of the room service. Its token gives the seat and the name, once. To come back after a lost connection it takes a new token, a new channel and a new client.
+        /// </summary>
+        /// <param name="channel">Fresh, may still be connecting. The caller disposes it.</param>
+        /// <param name="matchId">The match the server runs.</param>
+        /// <param name="seat">The seat that the service has named with the token.</param>
+        /// <param name="token">What the service has handed out. It is sent once and never shown.</param>
+        /// <param name="rules">What the match is played with. Without it there is no <see cref="Own"/>.</param>
+        public MatchClient(IChannel channel, ulong matchId, int seat, ReadOnlyMemory<byte> token, OwnHeroRules? rules) : this(channel, matchId, seat, token, rules, "") { }
+
+        private MatchClient(IChannel channel, ulong matchId, int seat, ReadOnlyMemory<byte> token, OwnHeroRules? rules, string playerName)
         {
+            if (token.Length < 1 || token.Length > JoinMessage.MaxTokenBytes) throw new ArgumentException($"A token has 1 to {JoinMessage.MaxTokenBytes} bytes.", nameof(token));
+            _token = token.ToArray();
             if (seat < 0 || seat >= WorldState.SeatCount) throw new ArgumentOutOfRangeException(nameof(seat));
             _channel = channel ?? throw new ArgumentNullException(nameof(channel));
             _matchId = matchId;
@@ -124,7 +139,8 @@ namespace Relay.Client
             if (_channel.State != ChannelState.Open || State.JoinRefusal != null || State.UnknownHero != null) return;
             if (!_joinSent)
             {
-                Send(ChannelLane.Reliable, new JoinMessage(GameVersion.Build, GameVersion.RulesHash, _matchId, SeatToken.For(_wantedSeat), _playerName));
+                Send(ChannelLane.Reliable, new JoinMessage(GameVersion.Build, GameVersion.RulesHash, _matchId, _token, _playerName));
+                _token = default; // good for one time only
                 _joinSent = true;
                 _joinSentMs = nowMs;
             }

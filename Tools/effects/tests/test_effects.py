@@ -22,6 +22,8 @@ class Table(unittest.TestCase):
             if r["plane"] == "aim": self.assertLessEqual(r["place"][1]+r["size"][0]*.92, 3.2 if r["at"] > 40 else 2.8, r["at"])
     def test_the_dragon_is_as_fast_and_as_wide_as_the_shot(self):
         self.assertEqual(T["dragon"]["speed"]*1000, num(r"speedMmPerSec: ([\d_]+), pierces")); self.assertLessEqual(np.ptp(dragon.HEAD[0][:, 1])*1000, num(r"widthMm: ([\d_]+)")); self.assertGreater(np.ptp(dragon.HEAD[0][:, 1]), 1.8)
+    def test_trails_are_gone_soon_after_the_hit(self): self.assertLessEqual(T["trail"]["after"], 3)
+    def test_the_dragon_never_hides_a_hero(self): self.assertLessEqual(T["dragon"]["cover"], .3); self.assertLessEqual(T["dragon"]["fade"], 4)
     def test_the_guard_is_as_wide_as_what_it_stops(self):
         a = sheets.frames("guard")[2][..., 3] > .3; y, x = np.nonzero(a); h, w = a.shape; deg = np.degrees(np.arctan2(-(y-h/2), x-w/2)); self.assertLess(abs(deg.max() - num(r"windowTicks: \d+, halfAngleDegrees: (\d+)")), 4)
     def test_ground_marks_stay_readable(self):
@@ -31,7 +33,7 @@ class Sheets(unittest.TestCase):
     def test_sheets_are_premultiplied_and_end_empty(self):
         for n, (_, _, _, loop) in sheets.SHEETS.items():
             F = sheets.frames(n); self.assertTrue(all(np.isfinite(f).all() for f in F), n)
-            if not loop and n not in ("guard", "streak"): self.assertLess(F[-1][..., 3].mean(), .10, n)
+            if not loop and n not in ("guard", "streak", "trail"): self.assertLess(F[-1][..., 3].mean(), .10, n)
 
 
 if __name__ == "__main__": unittest.main()

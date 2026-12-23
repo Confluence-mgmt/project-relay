@@ -6,7 +6,7 @@ import numpy as np
 from .m3 import *
 from .body import RIG_FILE, SET
 
-BODY = dict(hips=3, hips_rot=3, chest_rot=3, head_rot=3, elbow_r=1, elbow_l=1, fist_r=1, fist_l=1, shrug_r=1, shrug_l=1)
+BODY = dict(hips=3, hips_rot=3, chest_rot=3, head_rot=3, elbow_r=1, elbow_l=1, fist_r=1, fist_l=1, shrug_r=1, shrug_l=1, back_r=1, back_l=1)
 FINGERS = ("index", "middle", "ring", "pinky")
 NEEDED = ["root", "pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head"] + [f"{b}_{s}" for s in "lr" for b in (
     "clavicle", "upperarm", "lowerarm", "hand", "middle_01", "thigh", "calf", "foot", "ball")]
@@ -72,7 +72,7 @@ class Rig:
             fwd = np.clip(wd[1], -.6, 1) * 34 * w; lift = np.clip(wd[2], -.4, 1) * 22 * w + c["shrug_"+s]
             D[cl] = C @ axis((0, 0, 1), sx*fwd) @ axis((0, 1, 0), -sx*lift)
             S = P[cl] + D[cl] @ off
-            e = np.radians(c["elbow_"+s]); pole = C @ v(sx*np.sin(e), -.35, -np.cos(e))
+            e = np.radians(c["elbow_"+s]); pole = C @ v(sx*np.sin(e), -.35 - c.get("back_"+s, 0.), -np.cos(e))      # back: elbow drawn behind him, a fist chambered at the hip
             info["arm_"+s] = self._limb(D, P, up, low, end, S, T, pole, FWD, l1, l2, .93)
             tw = -sx * c["fist_"+s]; a1 = unit(P[end] - P[low])
             D[end] = axis(a1, tw) @ D[low]; D[low] = axis(a1, tw*.45) @ D[low]

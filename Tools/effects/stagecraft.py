@@ -4,7 +4,7 @@ import json, tomllib
 from pathlib import Path
 import cv2
 import numpy as np
-import dragon
+import dragon, sheets
 
 HERE = Path(__file__).resolve().parent
 S55, C55 = np.sin(np.radians(55)), np.cos(np.radians(55))
@@ -105,54 +105,60 @@ class Show:
                 k = int(np.argmin(np.abs(np.array(times)-t0-g))); m = cv2.imread(str(raw/f"m_{k:04d}.png"), 0); x0, y0 = json.loads((raw/f"t_{k:04d}.json").read_text())[:2]
                 m = m.astype("f4")/255; h, w = m.shape; edge = np.clip(m-cv2.GaussianBlur(m, (0, 0), 5)*.86, 0, 1); a = (m*.45+edge*1.1)*G["strength"]*(1-q)**1.2; R = cv.a[y0:y0+h, x0:x0+w]; R *= 1-a[..., None]; R += a[..., None]*(np.array(G["colour"], "f4")+edge[..., None]*np.array([.05, .35, .10], "f4"))
     def fists(self, cv, t, which):
-        """The burning fist: a flame on the fist that is about to hit, and a ribbon behind it while it flies. The other hand stays dark, so one shape leads."""
-        T, W = self.t["trail"], self.t["flames"]
+        """Ribbons that start at the knuckles and lie on the way the fist really came, and flames on a loaded fist."""
+        T, W = self.t["trail"], self.t["flames"]; tex = self.s.at("trail", 0); front = lambda p: (p-self.root(t)) @ (EYE*v(1, 1, 0)) >= -.25
+        def ribbon(at, end, wide):
+            late = max(0., (t-end)/T["after"]); a, b = min(t, end)-T["life"]*(1-late), min(t, end)
+            if late >= 1 or b-a < .2: return
+            ts = np.linspace(a, b, 18); P = [at(x) for x in ts]; w = np.linspace(0, 1, 18); far = np.linalg.norm(np.diff(P, axis=0), axis=1).sum()
+            if far > .12 and front(P[-1]) == (which == "over"): cv.ribbon(tex, P, wide*.5*w**1.15*np.clip((1.12-w)*4, .55, 1), np.clip(w*1.6, 0, 1)*min(1, far*1.4)*(1-late**2))
         for name, t0, hits in self.flames:
-            if name not in W: continue
-            st = key(W[name], t-t0) if t0 <= t <= t0+W[name][-1][0] else 0
-            for side in "rl" if st > .02 else "":
-                own = [h for h, s in hits if s == side]; gap = min((max((h-t)/4.5, (t-h)/5) for h in own), default=9); on = np.clip(1.6-gap*1.1, 1 if name in W["both"] else W["rest"], 1)*st
-                p = self.fist(side, t); vel = (p-self.fist(side, t-.25))*120; sp = np.linalg.norm(vel); behind = (p-self.root(t)) @ (EYE*v(1, 1, 0)) < -.25; flying = any(-2.4 < t-h < 1.2 for h in own)
-                near = min(own, key=lambda h: abs(t-h)) if own else 0; hook = flying and [side, round(near-t0)] not in W["ribbon"]          # a hook has its slash instead
-                if hook or on < .03 or behind == (which == "over"): continue
-                fast = np.clip((sp-T["speed"][0])/(T["speed"][1]-T["speed"][0]), 0, 1) if flying else 0.
-                if flying:
-                    ts = np.linspace(t-T["life"], t, 16); pts = [self.fist(side, x) for x in ts]; w = np.linspace(0, 1, 16); far = np.linalg.norm(pts[0]-pts[-1])
-                    if far > .25: cv.ribbon(self.s.at("streak", 0), pts, T["width"]*w**.7*(.6+.4*min(st, 1.6)), w**.6*min(1, st)*min(1, far))
-                way = unit(vel)*fast-v(0, 0, 1.-.9*fast); u = unit(way-EYE*(way @ EYE)); L = W["size"][0]*(.55+.45*on)*(.72+.7*fast); H = W["size"][1]*(.6+.4*on)
-                cv.quad(self.s.at("flame", (t/30*18/8+(.4 if side == "l" else 0)) % 1, True), p-u*L*.40, u*L, np.cross(EYE, u)*H, min(1, .1+.9*on)*(.6 if which == "over" and fast < .3 else 1))
-    def aura(self, cv, t):
-        """Fighting spirit: tongues of fire that stand on his shoulders, back, head and forearms. Drawn before him, so they edge his outline and hide nothing."""
-        A = self.t["aura"]
-        for name, t0, _ in self.flames:
-            if name not in A or not t0 <= t <= t0+A[name][-1][0]: continue
-            st = key(A[name], t-t0)
-            for i, (bone, w, h) in enumerate(A["on"]):
-                ph = (t/30*A["fps"]/8+i*.37) % 1; p = self.bone(bone, t)+v(0, 0, .02); sway = np.sin(t*.35+i*2.1)*.16; u = unit(-UP+RIGHT*sway); k = st*(.86+.14*np.sin(t*.9+i*1.7)); cv.quad(self.s.at("flame", ph, True), p-u*h*k*.36, u*h*k, np.cross(EYE, u)*w*(.5+.5*k)*(-1 if i % 2 else 1), min(1, st*1.3))
+            for h, side in hits:
+                if h-T["life"] < t < h+T["after"]: ribbon(lambda x, s=side: self.fist(s, x), h, T["width"]*(T["heavy"] if name == "q" and h-t0 > 40 else 1))
+            for move, bone, on, off in T["foot"]:
+                if move == name and t0+on < t < t0+off+T["after"]: ribbon(lambda x, b=bone: self.bone(b, x), t0+off, T["width"])
+            st = key(W[name], t-t0) if name in W and t0 <= t <= t0+W[name][-1][0] else 0
+            for side in ("rl" if name in W["both"] else hits[-1][1] if hits else "") if st > .02 else "":
+                p = self.fist(side, t); vel = (p-self.fist(side, t-.5))*60; way = unit(v(0, 0, -1.)+vel*.06); u = unit(way-EYE*(way @ EYE)); L, H = W["size"][0]*(.5+.5*st), W["size"][1]*(.5+.5*st)
+                if front(p) == (which == "over"): cv.quad(self.s.at("flame", (t/30*18/8+(.4 if side == "l" else 0)) % 1, True), p-u*L*.34, u*L, np.cross(EYE, u)*H, min(.8, st))
+    def aura(self, cv, t, solid, x0, y0, over):
+        """One skin of light round his own outline. solid: his outline, 0 to 1. over = the rim light on himself, else the skin behind him."""
+        A = self.t["aura"]; st = max([key(A[n], t-t0) for n, t0, _ in self.flames if n in A and t0 <= t <= t0+A[n][-1][0]], default=0.)
+        if st < .02: return
+        pad = 0 if over else int(.45*cv.k); M = np.pad(solid[..., 0], pad); h, w = M.shape; ys = np.nonzero(M.max(1) > .5)[0]
+        if not len(ys): return
+        if over: e = np.clip(M-cv2.GaussianBlur(M, (0, 0), .035*cv.k), 0, 1)*2*A["rim"]*min(1, st)*np.clip(1.25-(np.arange(h)-ys[0])/(ys[-1]-ys[0]), 0, 1)[:, None]; heat, a = e, None
+        yy, xx = np.mgrid[0:h, 0:w].astype("f4"); X, Y = max(0, x0-pad), max(0, y0-pad); cx, cy = X-(x0-pad), Y-(y0-pad); R = cv.a[Y:min(cv.h, y0-pad+h), X:min(cv.w, x0-pad+w)]; cut = (slice(cy, cy+R.shape[0]), slice(cx, cx+R.shape[1]))
+        if over: R += e[cut][..., None]*np.array([1., .36, .08], "f4"); return
+        up = np.maximum(M, np.roll(M, -int(.05*cv.k*st), 0)); D = cv2.distanceTransform((up < .5).astype("u1"), cv2.DIST_L2, 5)/cv.k; m = 1/cv.k; n = sheets.N1(xx*m*.55, yy*m*.38+t/30*.55)*.65+sheets.N2(xx*m*.6, yy*m*.45+t/30*.8)*.35
+        high = np.clip(1.15-(np.arange(h)-ys[0])/(ys[-1]-ys[0]), .28, 1.)[:, None]; E = A["reach"]*st*high*(.30+.95*n**1.3); heat = np.clip(1-D/E, 0, 1)**1.3*.66; f = sheets.fire(heat, .55).astype("f4")*min(.85, .35+.45*st); g = cv2.GaussianBlur(M, (0, 0), .11*cv.k)[..., None]*A["glow"]*min(1.2, st)*high[..., None]
+        R *= 1-g[cut]*.55; R += g[cut]*np.array([1., .24, .05], "f4"); R *= 1-f[cut][..., 3:]; R += f[cut][..., :3]
 
 
-    def shot(self, cv, t, r, t0, start, face, stop):
-        """The fire dragon: mesh, coloured by heat, with flames of the flame sheet round it. Its middle is where the simulation has the shot."""
+    def shot(self, cv, t, r, t0, start, face, stop, strength=1.):
+        """The fire dragon: a slim body in a lot of flame. Drawn before the heroes, and once more, faintly, over them. Its middle is where the simulation has the shot."""
         age = t-t0; fw = FW(face); rt = np.cross(fw, v(0, 0, 1)); far = min(age*r["speed"]/30, stop); gone = max(0., age-stop/r["speed"]*30)
         if age < 0 or gone > r["fade"]: return
-        fade = 1-gone/r["fade"]; g = min(1, .28+age*.18); o = start+fw*(far-1.0*g)+v(0, 0, r["height"]+.55*(1-g)); W = np.array([fw, -rt, v(0, 0, 1)]); B = [(P @ W+o, F, H, q) for P, F, H, q in dragon.pieces(age, far)]; hot = self.s.at("flame", (t/30*2.4) % 1, True)
-        spots = [(P[:len(P)].mean(0), q) for P, F, H, q in B]
-        for i in range(len(spots)-1, 0, -1):          # tongues that stream back from the body, wide as what it hits
-            p, q = spots[i]; back = unit(spots[i-1][0]-p); sd = -1 if i % 2 else 1; side = np.cross(v(0, 0, 1), back)*sd; u = unit(back*1.0-side*.55-v(0, 0, .15)); L = 1.55*(1-q*.6)*fade*g; u = u-EYE*(u @ EYE); cv.quad(self.s.at("flame", (t/30*2.4+i*.29) % 1, True), p-u*L*.38+side*.16, u*L, np.cross(EYE, unit(u))*L*.44, .95*fade)
-        p0 = o-fw*.1*g; [cv.quad(self.s.at("flame", (t/30*2.4+j*.21) % 1, True), p0-unit(fw-rt*a)*.95*.5*g+rt*a*.35*g, unit(fw-rt*a)*2.0*fade*g, np.cross(EYE, unit(fw-rt*a))*.95*g, .95*fade) for j, a in enumerate((-.75, .75, -.35, .35))]
+        fade = (1-gone/r["fade"])*strength; g = min(1, .28+age*.18); o = start+fw*(far-1.0*g)+v(0, 0, r["height"]+.55*(1-g)); W = np.array([fw, -rt, v(0, 0, 1)]); L = min(dragon.LENGTH, far); clock = t/30*2.4
+        def tongue(p, u, long, wide, i, st=1.): u = unit(u-EYE*(u @ EYE)); cv.quad(self.s.at("flame", (clock+i*.29) % 1, True), p-u*long*.38, u*long, np.cross(EYE, u)*wide*(-1 if i % 2 else 1), fade*st)
+        for i, d in enumerate(np.arange(L, .2, -.27)):           # the fire is the body, the mesh only its bones
+            p = dragon.spine(d, age) @ W+o; u = unit((dragon.spine(d-.1, age)-dragon.spine(d+.1, age)) @ W); q = d/dragon.LENGTH; sd = -1 if i % 2 else 1; s2 = np.cross(v(0, 0, 1), u)*sd; tongue(p+s2*.16*g, u-s2*.50-v(0, 0, .25), 1.5*(1-q*.55)*g, .60*(1-q*.4)*g, i)
+        for j, a in enumerate((-.85, .85, -.4, .4)): tongue(o-fw*.25*g+rt*a*.42*g, fw-rt*a*.8, 1.75*g, .80*g, j+3)
         ss = 2; tri = []
-        for P, F, H, q in B:
+        for k, (P, F, H) in enumerate(dragon.pieces(age, far)):
+            Q = P @ W+o
             for f, h in zip(F, H):
-                c = P[list(f)]; n = np.cross(c[1]-c[0], c[2]-c[0]); l = np.linalg.norm(n)
+                c = Q[list(f)]; n = np.cross(c[1]-c[0], c[2]-c[0]); l = np.linalg.norm(n)
                 if l < 1e-9: continue
-                n = n/l; n = n if n @ EYE > 0 else -n; light = .5+.5*(n @ unit(v(-.5, -.35, .8))); flick = .10*np.sin(t*1.7+c[0, 0]*7+c[0, 1]*5); tri.append((c.mean(0) @ EYE, c, np.clip(h*.62+light**2*.50-.05+flick-q*.08, .10, 1.)))
-        if not tri or fade < .12: return
-        tri.sort(key=lambda x: x[0]); allp = np.concatenate([np.array([cv.px(p) for p in c]) for _, c, _ in tri]); lo = np.maximum(np.floor(allp.min(0))-3, 0).astype(int); hi = np.minimum(np.ceil(allp.max(0))+3, (cv.w, cv.h)).astype(int)
+                n = n/l; n = n if n @ EYE > 0 else -n; light = .5+.5*(n @ unit(v(-.5, -.35, .8))); tri.append((c.mean(0) @ EYE, c, np.clip(h*.70+light**2*.40-.02, .12, 1.), 1. if k == 0 else .72))
+        if not tri or fade < .05: return
+        tri.sort(key=lambda x: x[0]); allp = np.concatenate([np.array([cv.px(p) for p in x[1]]) for x in tri]); lo = np.maximum(np.floor(allp.min(0))-3, 0).astype(int); hi = np.minimum(np.ceil(allp.max(0))+3, (cv.w, cv.h)).astype(int)
         if (hi-lo).min() < 4: return
         A = np.zeros(((hi[1]-lo[1])*ss, (hi[0]-lo[0])*ss, 4), "f4")
-        for _, c, h in tri:
-            col = [float(np.interp(h, RSTOPS, RRAMP[:, i])) for i in range(3)]; q = np.array([cv.px(p) for p in c]); m = q.mean(0); q = m+(q-m)*1.03; cv2.fillConvexPoly(A, np.round((q-lo)*ss*16).astype("i4"), (*col, 1.), cv2.LINE_AA, 4)
+        for _, c, h, al in tri:
+            col = [float(np.interp(h, RSTOPS, RRAMP[:, i]))*al for i in range(3)]; q = np.array([cv.px(p) for p in c]); m = q.mean(0); q = m+(q-m)*1.03; cv2.fillConvexPoly(A, np.round((q-lo)*ss*16).astype("i4"), (*col, al), cv2.LINE_AA, 4)
         A = cv2.resize(A, None, fx=1/ss, fy=1/ss, interpolation=cv2.INTER_AREA)*fade; R = cv.a[lo[1]:lo[1]+A.shape[0], lo[0]:lo[0]+A.shape[1]]; R *= 1-A[..., 3:]; R += A[..., :3]
+        for i, d in enumerate(np.arange(.35, L, .55)): p = dragon.spine(d, age) @ W+o; u = unit((dragon.spine(d-.1, age)-dragon.spine(d+.1, age)) @ W); tongue(p+v(0, 0, .15), u-v(0, 0, .35), .95*g, .34*g, i+5, .75)     # a few licks over it, so the mesh sinks in
 
 
 RSTOPS = np.array([0., .16, .36, .56, .76, 1.]); RRAMP = np.array([[.10, .00, .02], [.42, .01, .035], [.86, .07, .03], [1.0, .34, .05], [1.0, .74, .22], [1.0, .97, .84]])       # the ramp of sheets.py

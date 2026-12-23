@@ -28,7 +28,7 @@ def grid(w, h=None, aspect=1.):
 def fire(heat, edge=.05, ramp=RAMP, stops=STOPS, eat=0.):
     """A heat field to a picture. The edge is crisp, the inside steps through the painted colours. eat gnaws holes from the cool parts inward but
     leaves the rest hot, so the last scraps glow like embers. Without that they turn dark red and look like blood."""
-    left = np.clip(heat-eat, 0, 1); h = np.clip(np.minimum(heat, left*3.2+.10), 0, 1); a = ss(0, edge, left); c = np.stack([np.interp(h, stops, ramp[:, i]) for i in range(3)], -1); return np.dstack([c*a[..., None], a])
+    left = np.clip(heat-eat, 0, 1); h = np.clip(np.minimum(heat, left*3.2+.10), 0, 1); a = ss(0, edge, left); h = np.maximum(h, np.minimum(.46, eat*1.1)); c = np.stack([np.interp(h, stops, ramp[:, i]) for i in range(3)], -1); return np.dstack([c*a[..., None], a])
 
 def burst(t, big=False, seed=5, n=256):
     """A hit. White star, then it opens into a crown of tongues thrown forward, then loose splinters."""
@@ -37,7 +37,7 @@ def burst(t, big=False, seed=5, n=256):
         a = (i/(k-1)-.5)*2; ang = np.sign(a)*abs(a)**1.15*np.pi*.93 + rng.normal()*.10; ahead = .5+.5*np.cos(ang); L = (.42+.52*ahead**1.3)*rng.uniform(.62, 1.0)*(.38+.62*g); wd = (.085+.05*rng.random())*(1-.72*t)*(1.15 if big else 1)
         u = X*np.cos(ang)+Y*np.sin(ang); w = np.abs(-X*np.sin(ang)+Y*np.cos(ang) + .05*u*u*np.sin(i*2.1)); s0 = L*ss(.12, 1., t)*.88; q = np.clip((u-s0)/(L-s0+1e-4), 0, 1)
         shape = wd*np.minimum(1, (q*6))**.6*(1-q)**.8; h = np.maximum(h, np.where((u > s0) & (u < L), np.clip(1.25-w/np.maximum(shape, 1e-4), 0, 1.25)*(1.06-.75*t), 0))
-    point = np.abs((A*(7 if big else 5)/np.pi+.3*np.sin(A*3+seed)) % 1-.5)*2; core = np.clip(1.9-1.4*R/(.30*(.62+.75*point**2.2)*(1-ss(.05, .6, t))+1e-3), 0, 1.5)*(t < .55); front = .5+.5*np.cos(A); r0 = (.18+.46*g)*(.72+.42*front); bow = R-r0-(N1(A/np.pi*.5, .2+seed*.1)-.5)*.05       # a shell of force thrown ahead, not a full circle
+    point = np.abs((A*(7 if big else 5)/np.pi+.3*np.sin(A*3+seed)) % 1-.5)*2; core = np.clip(1.9-1.4*R/(.30*(.62+.75*point**2.2)*(1-ss(.0, .34 if big else .5, t))+1e-3), 0, 1.5)*(t < (.32 if big else .5)); front = .5+.5*np.cos(A); r0 = (.18+.46*g)*(.72+.42*front); bow = R-r0-(N1(A/np.pi*.5, .2+seed*.1)-.5)*.05       # a shell of force thrown ahead, not a full circle
     ring = np.clip(1-np.abs(bow)/(.075*front**1.5*(1-t)**1.3+.002), 0, 1)*(1.-.85*t)*ss(.45, .85, front)*(t > .05)
     h = np.maximum.reduce([h, core, ring]); return fire(h, .07, eat=N2(X*.35+seed, Y*.35)*ss(.25, 1., t)*.8)
 
@@ -48,11 +48,9 @@ def thrust(t, n=(384, 192), seed=1, cross=False):
     h = np.where((X > tail) & (X < head), np.clip(1.18-d**1.4, 0, 1.2), 0)*(.42+.75*q**1.4); lines = N2(X*.35-t*.6, Y*1.9+seed*.4); h -= ss(.45, .85, lines)*(1-q)*.75; bow = np.clip(1-np.abs(X-head+.03+.42*np.abs(Y)**1.6)/(.055*(1-t)*(1-np.abs(Y)*.95).clip(0)+.003), 0, 1)*(np.abs(Y) < .95); h = np.maximum(h, bow*(1.10-.7*t)*(1-.45*np.abs(Y)))
     return fire(h, .06, eat=ss(.4, 1, t)*N1(X*.5, Y*.3)*.8)
 
-def slash(t, n=320, seed=2):
-    """A hook seen from above: a crescent that sweeps counter-clockwise from behind him (bottom right) to the front (+x ... up) and thins out."""
-    X, Y, R, A = grid(n); a0, a1 = np.radians(-128), np.radians(16); lead = a0+(a1-a0)*out(t*1.9, 2.4); back = a0+(a1-a0)*ss(.10, 1.05, t); q = np.clip((A-back)/(lead-back+1e-3), 0, 1); on = (A > back) & (A < lead)
-    flow = N1(A*.45-t*.5+seed, R*.8)-.5; mid = .74+.05*np.sin(q*3); wide = .21*q**.75*(1-q**9)*(1-.45*t); side = (R-mid)/np.maximum(wide, 1e-3); d = np.where(side > 0, side*1.7, -side*(1+.8*flow)); h = np.where(on, np.clip(1.15-d, 0, 1.15), 0)*(.45+.75*q)
-    h -= ss(.5, .85, N2(A*.18+.2*seed-t*.2, R*2.7))*(1-q)*.8*(side < .3); return fire(h, .06, eat=ss(.45, 1, t)*N1(X*.4, Y*.4)*.9)
+def trail(t, n=(256, 64), seed=2):
+    """The ribbon behind a fist or a heel: +x is at the knuckles. Open at the front, so it grows out of the hand, and torn into threads behind."""
+    w, hh = n; q = (np.arange(w)+.5)/w; y = 1-(np.arange(hh)+.5)/hh*2; X, Y = np.meshgrid(q, y); threads = N2(X*.22+seed*.3, Y*.55+.3); body = np.clip(1.12-np.abs(Y)**1.6*1.15, 0, 1); return fire(body*(.30+.78*X**1.3), .10, eat=ss(.25, .75, threads)*(1-X)**.6*1.25+.10*(1-X))*ss(1., .90, X)[..., None]
 
 def ring(t, n=320):
     """A shock wave along the ground."""
@@ -63,8 +61,8 @@ def fan(t, n=384, reach=1., half=40):
     """The cross reaches further than the fist: an 80 degree fan of force along the ground, exactly as wide and long as what it hits. +x is ahead."""
     x = (np.arange(n)+.5)/n; y = (np.arange(n)+.5)/n*2-1; X, Y = np.meshgrid(x, -y*.70); R, A = np.hypot(X, Y), np.degrees(np.arctan2(Y, X)); inside = ss(half+.6, half-1.5, np.abs(A))
     front = .22+.75*out(t*1.5, 3); rays = N1(A/120+.3, .2)*.6+N1(A/75+.1, R*.25-t*.3)*.5; d = front-R; tail = (.07+.60*ss(.45, .95, rays)**1.4)*(1-.45*t); h = np.where(d > 0, np.clip(1-d/tail, 0, 1)**1.2, 0)*(.62+.45*rays)
-    rim = np.clip(1-np.abs(d-.012)/(.026*(1-t)+.004), 0, 1)*(1.-.4*t); side = np.clip(1-np.abs(np.abs(A)-half+1.4)*R/.9, 0, 1)*(R < front)*(R > .3)*.62*(1-t)
-    h = np.maximum.reduce([h, rim, side])*inside*ss(.16, .34, R); return fire(h, .10, eat=ss(.25, 1, t)*N1(X*.7, Y*.7)*1.0)
+    rim = np.clip(1-np.abs(d-.012)/(.026*(1-t)+.004), 0, 1)*(1.-.4*t); side = np.clip(1-np.abs(np.abs(A)-half+1.2)*R/.8-.0*R, 0, 1)*(R < front)*.80*(1-.6*t); side = np.maximum(side, np.clip(1-np.abs(A)*R/.75, 0, 1)*(R < front)*.55*(1-t))        # both edges and the aim itself, drawn from his feet
+    h = np.maximum.reduce([h, rim, side])*inside*ss(.07, .13, R); return fire(np.where(h > .06, .44+.56*h, h), .10, eat=ss(.35, 1, t)*N1(X*.7, Y*.7)*1.35)*(1-.45*t)
 
 def dust(t, seed=3, n=192):
     """A kicked-up puff: a few round lumps lit from the upper left, with holes that eat it from inside."""
@@ -119,7 +117,7 @@ def bolt(t, n=(256, 96)):
     w, hh = n; x = (np.arange(w)+.5)/w; y = 1-(np.arange(hh)+.5)/hh*2; X, Y = np.meshgrid(x, y); q = X; d = np.abs(Y+(N1(X*.6+t, Y*.2)-.5)*.6*(1-q))/np.maximum(.62*q**.9*np.sqrt(np.clip(1-((q-.8)/.2).clip(0)**2, 0, 1)), 1e-3)
     return fire(np.clip(1.2-d, 0, 1.2)*(.4+.7*q), .08, np.array([[.01, .02, .10], [.03, .10, .40], [.08, .35, .85], [.30, .70, 1.], [.75, .95, 1.], [1, 1, 1]]))
 
-SHEETS = dict(bolt=(bolt, 6, 2, True), burst=(burst, 12, 4, False), burst_big=(lambda t: burst(t, True, 9, 320), 12, 4, False), thrust=(thrust, 12, 3, False), thrust_big=(lambda t: thrust(t, (448, 256), 4, True), 12, 3, False), slash=(slash, 12, 4, False), ring=(ring, 12, 4, False), fan=(fan, 12, 4, False),
+SHEETS = dict(bolt=(bolt, 6, 2, True), burst=(burst, 12, 4, False), burst_big=(lambda t: burst(t, True, 9, 320), 12, 4, False), thrust=(thrust, 12, 3, False), thrust_big=(lambda t: thrust(t, (448, 256), 4, True), 12, 3, False), trail=(trail, 1, 1, False), ring=(ring, 12, 4, False), fan=(fan, 12, 4, False),
               dust=(dust, 12, 4, False), aura=(aura, 16, 4, True), flame=(flame, 8, 2, True), crack=(crack, 8, 4, False), guard=(guard, 8, 4, False), flash=(flash, 12, 4, False), streak=(streak, 6, 2, False))
 def frames(name): f, n, cols, loop = SHEETS[name]; return [np.clip(f(i/n if loop else (i+.35)/n), 0, 1) for i in range(n)]
 def make(folder, names=None):

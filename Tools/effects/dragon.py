@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""The fire dragon of Jinwoo's R, as a small mesh made from numbers: head with open jaw and horns, and a body of rings that follows the head's path.
-  python3 Tools/effects/dragon.py OUT      writes dragon_head.obj and dragon_ring.obj (metres, +x ahead, z up, vertex colour = heat) and dragon.json (how the body moves)
+"""The fire dragon of Jinwoo's R, as a small mesh made from numbers: head with open jaw and horns, and a slim body that follows the head's path.
+  python3 Tools/effects/dragon.py OUT      writes dragon_head.obj and dragon_body.obj (metres, +x ahead, z up, vertex colour = heat) and dragon.json (how the body moves)
 What hits is 2.5 metres wide (SPEC 12). The head with its horns fills most of that, the flames around it fill the rest."""
 import json, sys
 from pathlib import Path
 import numpy as np
 from scipy.interpolate import PchipInterpolator
 
-RINGS, LENGTH, RADIUS = 38, 6.2, .40           # body
-WAVE = dict(side=.42, up=.16, waves=1.35, speed=.34)      # metres, and how fast the wave runs through the body, in radians a tick
+RINGS, LENGTH, RADIUS = 34, 3.9, .25           # body
+WAVE = dict(side=.34, up=.14, waves=1.15, speed=.34)      # metres, and how fast the wave runs through the body, in radians a tick
 
 
 def loft(stations, n=14, fine=3):
@@ -29,7 +29,7 @@ def horn(points, r, n=6):
 
 def head():
     """Points, faces and the heat of each face: 0 dark crimson plates, 1 white fire."""
-    parts = [(*loft([(-.62, .30, .28, 0), (-.34, .44, .36, .04), (.0, .50, .36, .07), (.26, .37, .27, .07), (.50, .22, .19, .07), (.78, .20, .15, .06), (1.0, .17, .15, .08), (1.14, .11, .09, .05), (1.20, .03, .03, .02)]), .30),
+    parts = [(*loft([(-.62, .24, .24, 0), (-.34, .34, .32, .04), (.0, .40, .32, .07), (.26, .29, .24, .07), (.50, .22, .19, .07), (.78, .20, .15, .06), (1.0, .17, .15, .08), (1.14, .11, .09, .05), (1.20, .03, .03, .02)]), .30),
              (*loft([(-.20, .30, .10, -.26), (.20, .29, .10, -.38), (.60, .17, .09, -.52), (.90, .11, .07, -.60), (1.02, .03, .03, -.60)]), .24), (*loft([(.05, .20, .08, -.18), (.55, .15, .06, -.30), (.85, .09, .03, -.34)]), 1.0)]
     for s in (1, -1):
         parts += [(*horn([(-.12, .30*s, .28), (-.42, .50*s, .46), (-.82, .72*s, .52), (-1.18, .80*s, .44), (-1.52, .74*s, .34)], .12), .80), (*horn([(-.02, .44*s, .06), (-.30, .74*s, .06), (-.62, .98*s, .0), (-.86, 1.08*s, -.06)], .085), .70),
@@ -39,28 +39,28 @@ def head():
     P, F, H = [], [], []
     for p, f, h in parts: k = len(P); P += p; F += [tuple(i+k for i in q) for q in f]; H += [h]*len(f)
     return np.array(P), F, np.array(H)
-def ring():
-    """One vertebra: a plate with a back spike. The body is this, repeated and scaled."""
-    P, F = loft([(-.42, 1.06, 1.0, .02), (-.02, .96, .90, .02), (.36, .74, .70, 0)], 12, 2); p, f = horn([(.02, 0, .82), (-.42, 0, 1.36), (-.98, 0, 1.58)], .24, 5); k = len(P); P = np.array(P); mid = np.array([P[list(q)][:, 0].mean() for q in F])
-    return np.vstack([P, p]), F+[tuple(i+k for i in q) for q in f], np.concatenate([np.interp(mid, [-.42, -.22, .1, .36], [.72, .34, .14, .06]), [.85]*len(f)])          # dark plates with a glowing hem
-
-
-HEAD, RING = head(), ring()
+HEAD = head()
 def spine(s, age):
     """Where the body is s metres behind the head: sideways and up. The wave grows towards the tail."""
-    a = s/LENGTH*WAVE["waves"]*2*np.pi-age*WAVE["speed"]; g = min(1, s/1.6); return np.array([-s, WAVE["side"]*g*np.sin(a), WAVE["up"]*g*np.cos(a*.8)])
+    a = s/LENGTH*WAVE["waves"]*2*np.pi-age*WAVE["speed"]; g = min(1, s/1.2); return np.array([-s, WAVE["side"]*g*np.sin(a), WAVE["up"]*g*np.cos(a*.8)])
+def tube(L, age, grow):
+    """The body: one smooth tube with a low crest. Heat runs along it in long streaks, so there are no bands."""
+    m, n = RINGS, 12; P, F, H = [], [], []; ds = np.linspace(.30, max(.4, L), m)
+    for i, d in enumerate(ds):
+        a, b = spine(d-.08, age), spine(d+.08, age); x = a-b; x /= np.linalg.norm(x); y = np.cross((0, 0, 1.), x); y /= np.linalg.norm(y); z = np.cross(x, y); r = RADIUS*grow*(1-(d/LENGTH)**1.6)*min(1, .75+d*.4)+.015
+        for k in range(n): t = 2*np.pi*k/n; crest = 1.45 if k == 3 and i % 3 == 0 else 1.; P.append((a+b)/2+r*crest*(y*np.cos(t)*1.05+z*np.sin(t)*.9))
+    for i in range(m-1):
+        for k in range(n):
+            F.append((i*n+k, i*n+(k+1) % n, (i+1)*n+(k+1) % n, (i+1)*n+k)); back = np.sin(2*np.pi*(k+.5)/n); streak = .5+.5*np.sin(k*2.4+ds[i]*2.2-age*1.6+np.sin(ds[i]*3.1+k)); H.append(.34-.22*max(0, back)+.40*max(0, -back)+.34*streak**3)
+    return np.array(P), F, np.array(H)
 def pieces(age, out):
-    """All parts at this age in ticks. out: metres the head has flown, so the body can only be as long as the way behind it. Gives (points, faces, heat, along the body 0 to 1)."""
-    L = min(LENGTH, out); sway = .16*np.sin(age*WAVE["speed"]); c, s = np.cos(sway), np.sin(sway); grow = min(1, .28+age*.18); P = HEAD[0]*grow @ np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]]); got = [(P, HEAD[1], HEAD[2], 0.)]
-    for i in range(RINGS):
-        d = .45+i*(LENGTH-.45)/RINGS
-        if d > L: break
-        a, b = spine(d-.1, age), spine(d+.1, age); x = a-b; x /= np.linalg.norm(x); y = np.cross((0, 0, 1.), x); y /= np.linalg.norm(y); r = RADIUS*(1-(d/LENGTH)**1.5)*grow+.05; got.append((((a+b)/2+(RING[0]*r) @ np.array([x, y, np.cross(x, y)])), RING[1], RING[2], d/LENGTH))
-    return got
+    """All parts at this age in ticks. out: metres the head has flown, so the body can only be as long as the way behind it. Gives (points, faces, heat)."""
+    L = min(LENGTH, out); sway = .16*np.sin(age*WAVE["speed"]); c, s = np.cos(sway), np.sin(sway); grow = min(1, .28+age*.18); P = HEAD[0]*grow @ np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]])
+    return [(P, HEAD[1], HEAD[2])] + ([(*tube(L, age, grow),)] if L > .5 else [])
 
 if __name__ == "__main__":
     o = Path(sys.argv[1]); o.mkdir(parents=True, exist_ok=True)
-    for n, (P, F, H) in (("dragon_head", HEAD), ("dragon_ring", RING)):
+    for n, (P, F, H) in (("dragon_head", HEAD), ("dragon_body", tube(LENGTH, 0, 1.))):
         heat = np.zeros(len(P)); [heat.__setitem__(i, max(heat[i], h)) for f, h in zip(F, H) for i in f]
         (o/f"{n}.obj").write_text("\n".join([f"# Project Relay, {n}. Colour red = heat"]+[f"v {x:.4f} {y:.4f} {z:.4f} {min(1, h):.2f} 0 0" for (x, y, z), h in zip(P, heat)]+["f "+" ".join(str(i+1) for i in f) for f in F])+"\n")
-    (o/"dragon.json").write_text(json.dumps(dict(rings=RINGS, length=LENGTH, radius=RADIUS, wave=WAVE, rule="ring i sits (0.45 + i * (length - 0.45) / rings) metres behind the head, moved by spine() in dragon.py"), indent=1)); print("dragon in", o)
+    (o/"dragon.json").write_text(json.dumps(dict(rings=RINGS, length=LENGTH, radius=RADIUS, wave=WAVE, rule="bend dragon_body along spine() of dragon.py in the vertex shader. Heat scrolls backwards"), indent=1)); print("dragon in", o)

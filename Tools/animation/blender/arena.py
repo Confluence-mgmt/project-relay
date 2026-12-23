@@ -65,6 +65,17 @@ for i, at in enumerate(job.get("posts", []) if job["part"] == "frames" else []):
     for o in made[1:]: o.parent = e
     made[0].location = (*at, 0); e.location = (*at, 0); posts.append(e)
 
+# ---- others, only to test how he reads in a crowd: a second hero (his own body in blue) and three minions made of simple shapes, all standing still
+others = []
+if job.get("crowd") and job["part"] == "frames":
+    poser.set(int(Z["foe"])); dg = bpy.context.evaluated_depsgraph_get(); dg.update()
+    for o in hero:
+        c = bpy.data.objects.new("foe", bpy.data.meshes.new_from_object(o.evaluated_get(dg))); c.matrix_world = o.matrix_world.copy(); scn.collection.objects.link(c); others.append(c); m = c.data.materials[0].copy(); c.data.materials[0] = m; nt = m.node_tree; b = nt.nodes["Principled BSDF"]
+        for name in ("Base Color", "Emission Color"): l = b.inputs[name].links[0]; src = l.from_socket; h = nt.nodes.new("ShaderNodeHueSaturation"); h.inputs["Hue"].default_value = .06; h.inputs["Saturation"].default_value = 1.2; nt.links.new(src, h.inputs["Color"]); nt.links.new(h.outputs[0], b.inputs[name])
+    for x, y in job["crowd"]["minions"]:
+        for prof, mat, tint in (([(0, .20), (.10, .27), (.50, .20), (.62, .10)], "moss", 1.4), ([(.58, .05), (.66, .15), (.80, .17), (.94, .12), (1.02, .02)], "bark", 1.6), ([(.42, .23), (.48, .245), (.54, .20)], "gold", 1)):
+            P, F = lathe(prof, n=18); P = np.stack([P[:, 1]+x, P[:, 2]+y, P[:, 0]], 1); others.append(S.mesh("minion", P, F, M[mat], tint=np.ones((len(P), 3))*tint))
+
 # ---- light: the same three as the character pictures, moved out for the bigger place, and lamps for the hits ----------------------------
 f = 2.2
 S.lamp("sun", (-2.6*f, -3.6*f, 5.2*f), 520*f*f*1.25, 1.5*f, (1, .90, .74), (0, 0, .9)); S.lamp("back", (2.6*f, 3.2*f, 3.6*f), 330*f*f, 1.*f, (.42, .72, 1), (0, 0, 1.2)); S.lamp("fill", (3.6*f, -3*f, 1.6*f), 70*f*f, 3*f, (.55, .75, 1), (0, 0, 1))
@@ -98,6 +109,7 @@ for k in job.get("only") or range(len(Z["rot"])):
         ix = np.empty(len(m.loop_triangles)*3, "i4"); m.loop_triangles.foreach_get("vertices", ix); px = pixel(p); dots.append(px); [pen.polygon(t, fill=255) for t in px[ix].reshape(-1, 6).tolist()]; e.to_mesh_clear()
     d = np.concatenate(dots); foot = pixel(np.array([Z["root"][k][:3]*[1, 1, 0]]))[0]; pad = .16*K
     lo, hi = np.minimum(d.min(0), foot) - pad, np.maximum(d.max(0), foot) + pad; hi += (.55*K, 0); lo -= (.1*K, .1*K)       # his shadow falls to the right
+    if others: q = pixel(np.array([[x+dx, y, z] for x, y in job["crowd"]["minions"]+[job["crowd"]["hero"][0]] for dx in (-.9, 1.2) for z in (0, 1.9)])); lo = np.minimum(lo, q.min(0)); hi = np.maximum(hi, q.max(0))
     for i, at in enumerate(job.get("posts", [])):
         q = pixel(np.array([[*at, 0], [*at, 1.8]])); lo = np.minimum(lo, q.min(0) - .5*K); hi = np.maximum(hi, q.max(0) + .5*K)
     x0, y0 = np.maximum(np.floor(lo), 0).astype(int); x1, y1 = np.minimum(np.ceil(hi), (W, H)).astype(int)

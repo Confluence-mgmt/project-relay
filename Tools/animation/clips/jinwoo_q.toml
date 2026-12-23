@@ -23,11 +23,12 @@ hips_rot = [20, 12, 0]
 chest_rot = [48, 24, -6]
 head_rot = [4, 14, 0]
 hand_r = [0.03, 0.86, 1.22]
-guard_l = [-0.36, -0.02, -0.06]
+guard_l = [-0.31, 0.08, -0.17]
+back_l = 1.6
 elbow_r = 40
-elbow_l = 78
+elbow_l = 40
 fist_r = 90
-fist_l = 0
+fist_l = -40
 
 [poses.wound]     # a drawn bow. The landed right fist stays out in front, the left fist and elbow stand clear behind him
 hips = [-0.03, 0.02, -0.25]
@@ -35,11 +36,12 @@ hips_rot = [27, 14, 0]
 chest_rot = [60, 24, -6]
 head_rot = [4, 8, 0]
 hand_r = [0.10, 0.70, 1.06]
-guard_l = [-0.58, -0.20, 0.03]
+guard_l = [-0.36, -0.02, -0.12]
+back_l = 1.6
 elbow_r = 50
-elbow_l = 92
+elbow_l = 46
 fist_r = 60
-fist_l = 0
+fist_l = -40
 
 [poses.coil]      # deep compression before the cross: low, turned away, left hand measures the distance
 hips = [0.07, -0.08, -0.34]
@@ -47,8 +49,9 @@ hips_rot = [-48, 20, 8]
 chest_rot = [-74, 29, 13]
 head_rot = [-12, 18, 0]
 hand_l = [0.06, 0.55, 1.08]
-guard_r = [0.52, -0.16, 0.04]
-elbow_r = 96
+guard_r = [0.44, -0.12, -0.04]
+back_r = 1.0
+elbow_r = 72
 elbow_l = 60
 fist_r = -20
 fist_l = 60
@@ -59,11 +62,12 @@ hips_rot = [54, 28, -4]
 chest_rot = [62, 32, -11]
 head_rot = [6, 24, 0]
 hand_r = [-0.02, 1.02, 1.10]
-guard_l = [-0.55, -0.02, -0.02]
+guard_l = [-0.31, 0.08, -0.17]
+back_l = 1.6
 elbow_r = 50
-elbow_l = 78
+elbow_l = 40
 fist_r = 95
-fist_l = 0
+fist_l = -40
 shrug_r = 8
 
 [poses.settle]    # the fist comes home along the line it went out on
@@ -119,7 +123,7 @@ at = 29
 pose = "wound"
 chest_rot = [46, 22, -4]
 hips = [-0.03, 0.02, -0.29]
-guard_l = [-0.55, -0.18, -0.10]
+guard_l = [-0.36, -0.04, -0.14]
 [[key]]            # 4: rising
 at = 32
 pose = "blow"
@@ -136,18 +140,20 @@ at = 44.8
 pose = "coil"
 chest_rot = [-74, 29, 14]
 hips = [0.08, -0.07, -0.40]
-guard_r = [0.55, -0.20, 0.06]
+guard_r = [0.46, -0.15, -0.03]
 [[key]]            # mid-launch: right fist still far out behind, left fist still out in front, body open between them
 at = 46.2
-guard_r = [0.58, -0.08, 0.04]
+guard_r = [0.52, -0.08, 0.0]
+back_r = 0.6
 hips = [0.02, 0.08, -0.38]
 guard_l = [-0.46, 0.44, 0.06]
-elbow_r = 88
-elbow_l = 70
+elbow_r = 80
+elbow_l = 60
 [[key]]            # the left fist whips back round the outside
 at = 47.3
-guard_l = [-0.56, 0.12, 0.0]
-elbow_l = 76
+guard_l = [-0.46, 0.18, -0.06]
+back_l = 0.8
+elbow_l = 60
 [[key]]
 at = 48
 pose = "cross"
@@ -157,7 +163,7 @@ at = 52
 pose = "cross"
 chest_rot = [69, 35, -12]
 hips = [-0.08, 0.25, -0.36]
-guard_l = [-0.50, -0.16, -0.03]
+guard_l = [-0.31, 0.06, -0.18]
 hand_r = [-0.03, 1.03, 1.08]
 [[key]]
 at = 54.7

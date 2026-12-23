@@ -20,10 +20,12 @@ shake_light = 0.0         # metres the camera moves. Off by default in the optio
 shake_heavy = 0.07
 flinch = [3, 9]           # how far what he hits is thrown back, in degrees of lean: light, heavy
 
-[trail]                   # a ribbon behind each fist (Unity: TrailRenderer on the knuckles, material with streak.png)
-life = 2.2                # ticks
-width = 0.20
-speed = [9, 26]           # metres a second: invisible below the first, full above the second
+[trail]                   # a ribbon from the knuckles back along the way the fist really came (Unity: TrailRenderer on middle_01_l and _r, trail.png)
+life = 2.6                # ticks of the way that are shown while it flies. The tail then runs up to the fist and is gone 'after' ticks after the hit
+after = 2.5
+width = 0.25              # at the knuckles, thin behind
+heavy = 1.35               # the last blow of Q is this much wider
+foot = [["r", "ball_r", 13.0, 25.0], ["r", "foot_r", 13.0, 25.0]]      # move, bone, from, to: the heel of Dragon Kick draws one too
 
 # ---- basic attack -------------------------------------------------------------------------------------------------------------
 [[basic_r]]
@@ -43,15 +45,6 @@ place = [-0.20, 0.62, 0.12]
 size = [0.85, 0.85]
 grow = [0.7, 1.0]
 layer = "under"
-[[basic_l]]
-at = 4.3
-sheet = "slash"
-life = 6
-plane = "flat"
-place = [0.0, 0.20, 1.20]
-size = [2.3, 2.3]
-spin = 12
-flip = true
 [[basic_hit]]
 at = 0
 sheet = "burst"
@@ -73,23 +66,6 @@ plane = "aim"
 place = [0.0, 0.90, 1.30]
 size = [1.75, 0.85]
 origin = "left"
-[[q]]
-at = 12.4
-sheet = "slash"
-life = 6
-plane = "flat"
-place = [0.0, 0.25, 1.20]
-size = [2.5, 2.5]
-spin = 10
-flip = true
-[[q]]
-at = 21.4
-sheet = "slash"
-life = 6
-plane = "flat"
-place = [0.0, 0.25, 0.95]
-size = [2.55, 2.55]
-spin = -10
 [[q]]
 at = 31.5
 sheet = "thrust"
@@ -124,15 +100,15 @@ plane = "ground"
 place = [0, 0, 0.03]
 size = [3.36, 4.70]
 origin = "left"
-fade = [0.85, 0.55]
+fade = [0.95, 0.7]
 layer = "under"
 [[q]]
 at = 47.5
 sheet = "thrust_big"
-life = 5.5
+life = 4.5
 plane = "aim"
-place = [0.0, 0.80, 1.15]
-size = [2.45, 1.70]
+place = [0.0, 0.80, 0.95]
+size = [2.45, 1.15]
 origin = "left"
 [[q]]
 at = 48
@@ -156,10 +132,11 @@ sparks = { count = 8, speed = [5, 11], spread = 55, life = [4, 8], size = [0.32,
 [[q_heavy]]
 at = 0
 sheet = "burst_big"
-life = 9
+life = 8
 plane = "cam"
-size = [2.7, 2.7]
-light = [1.0, 0.50, 0.16, 300]
+place = [0.0, 0.30, 0.0]  # past the fist, so the fist and the arm behind it stay in sight
+size = [1.8, 1.8]
+light = [1.0, 0.50, 0.16, 170]
 [[q_heavy]]
 at = 0.3
 sheet = "ring"
@@ -270,40 +247,13 @@ plane = "up"
 place = [0.0, 0.0, 0.2]
 size = [1.7, 1.7]
 layer = "under"
-[[r]]                     # fire that winds round him as he turns
-at = 9
-sheet = "slash"
-life = 9
-plane = "flat"
-place = [0.0, 0.0, 1.35]
-size = [2.3, 2.3]
-spin = -20
-follow = true
-[[r]]
-at = 15
-sheet = "slash"
-life = 9
-plane = "flat"
-place = [0.0, 0.0, 1.75]
-size = [2.6, 2.6]
-spin = 150
-follow = true
-[[r]]
-at = 21.5
-sheet = "slash"
-life = 6
-plane = "flat"
-place = [0.0, 0.1, 1.70]
-size = [3.0, 3.0]
-spin = -8
-follow = true
 [[r]]
 at = 26.7
 sheet = "burst_big"
-life = 8
+life = 5
 plane = "cam"
 place = [0.0, 1.25, 1.75]
-size = [2.6, 2.6]
+size = [1.9, 1.9]
 light = [1.0, 0.45, 0.12, 350]
 [[r]]
 at = 36
@@ -326,14 +276,15 @@ layer = "under"
 [dragon]                  # the shot itself. Mesh from dragon.py, flames from the flame sheet
 speed = 18.0              # metres a second, the simulation's
 height = 1.15
-fade = 5                  # ticks to burn out after it hits or has flown its 15 metres
+cover = 0.22              # how much of it is drawn over a hero. Never more, or it hides who is inside
+fade = 3                  # ticks to burn out after it hits or has flown its 15 metres
 [[r_hit]]
 at = 0
 sheet = "burst_big"
 life = 11
 plane = "cam"
-size = [4.2, 4.2]
-light = [1.0, 0.45, 0.12, 700]
+size = [2.9, 2.9]
+light = [1.0, 0.45, 0.12, 400]
 [[r_hit]]
 at = 0
 sheet = "ring"
@@ -359,21 +310,20 @@ at = 16
 place = [0, 0, 0]
 sparks = { count = 12, speed = [4, 9], spread = 110, life = [5, 9], size = [0.30, 0.04] }
 
-# ---- the burning fists. Not a one-off: on while the move says so. Size and strength follow the fist's own speed -----------------------
+# ---- the burning fists: only while the last blow of Q is loaded, and for as long as the power stolen with W lasts. In flight the ribbon takes over ----
 [flames]
-ribbon = [["r", 6], ["r", 5], ["r", 48], ["l", 32]]      # the ribbon flies behind the straight blows. The hooks have the slash sheet instead
-basic = [[0, 0.0], [2.5, 0.5], [6, 1.0], [11, 0.3], [15, 0.0]]
-q = [[0, 0.3], [4, 0.8], [32, 1.0], [38, 1.1], [44, 1.6], [48, 1.7], [53, 0.6], [57, 0.0]]
-both = ["w_block"]        # both fists burn all the time, for the 210 ticks the stolen power lasts
-w_block = [[0, 0.0], [5, 0.0], [8, 1.3], [16, 0.75], [205, 0.7], [210, 0.0]]
-rest = 0.0                # strength of the fist that is not hitting
-size = [0.95, 0.42]       # metres at strength 1, longer at speed
+both = ["w_block"]
+q = [[0, 0.0], [36, 0.0], [40, 0.7], [45.5, 1.2], [46.5, 0.0]]
+w_block = [[0, 0.0], [5, 0.0], [8, 1.1], [16, 0.7], [205, 0.7], [210, 0.0]]
+size = [0.62, 0.34]       # metres at strength 1
 
-# ---- the aura: grows with every blow of Q. Tongues of the flame sheet that stand on his bones, drawn before him so they only edge his outline --------
+# ---- the aura: one skin of light round him, closest at the hips, widest at shoulders and forearms. It grows with every blow of Q ---------------
+# Unity: a second pass on his own mesh, pushed out along the normals by reach x noise that climbs, back faces only, plus a rim light on him
 [aura]
-fps = 16
-r = [[0, 0.0], [5, 0.8], [6, 1.3], [12, 0.9], [22, 0.9], [27, 1.5], [33, 0.9], [38, 0.0]]
-w_block = [[0, 0.0], [5.5, 0.0], [8, 1.25], [14, 0.8], [22, 0.0]]
-victory = [[0, 0.0], [15.5, 0.0], [17, 0.9], [24, 0.3], [34, 0.4], [37, 1.4], [60, 0.8], [70, 0.7]]
-on = [["spine_03", 0.62, 1.15], ["Head", 0.42, 0.80], ["upperarm_l", 0.44, 0.95], ["upperarm_r", 0.44, 0.95], ["lowerarm_l", 0.36, 0.70], ["lowerarm_r", 0.36, 0.70], ["pelvis", 0.70, 0.95], ["thigh_l", 0.40, 0.60], ["thigh_r", 0.40, 0.60]]      # bone, width, height at strength 1
-q = [[0, 0.0], [4, 0.45], [13, 0.5], [15, 0.68], [22, 0.66], [24, 0.82], [31, 0.8], [33, 0.95], [44, 1.25], [48, 1.4], [52, 1.1], [57, 0.0]]
+reach = 0.21              # metres it stands off him at strength 1
+glow = 0.42               # the soft light round it
+rim = 0.55                # light on his own outline
+r = [[0, 0.0], [5, 0.7], [6, 1.1], [12, 0.8], [22, 0.8], [27, 1.3], [33, 0.7], [38, 0.0]]
+w_block = [[0, 0.0], [5.5, 0.0], [8, 1.2], [14, 0.7], [22, 0.35], [205, 0.35], [210, 0.0]]
+victory = [[0, 0.0], [15.5, 0.0], [17, 0.9], [24, 0.3], [34, 0.4], [37, 1.2], [60, 0.7], [70, 0.6]]
+q = [[0, 0.0], [4, 0.25], [6, 0.40], [13, 0.36], [15, 0.58], [22, 0.54], [24, 0.76], [31, 0.72], [33, 0.94], [44, 1.2], [48, 1.4], [52, 0.9], [57, 0.0]]

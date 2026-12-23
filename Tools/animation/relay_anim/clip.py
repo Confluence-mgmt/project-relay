@@ -9,7 +9,7 @@ from . import gait, cloth
 
 CLIPS = Path(__file__).parent.parent / "clips"; RIG = Rig()
 GROUP = dict(hips="hips", hips_rot="hips", chest_rot="chest", head_rot="head", elbow_r="hands", elbow_l="hands", fist_r="hands",
-             fist_l="hands", shrug_r="chest", shrug_l="chest", hand_r="hands", hand_l="hands")
+             fist_l="hands", shrug_r="chest", shrug_l="chest", back_r="hands", back_l="hands", hand_r="hands", hand_l="hands")
 FLIP = dict(hips=(-1, 1, 1), hips_rot=(-1, 1, -1), chest_rot=(-1, 1, -1), head_rot=(-1, 1, -1), hand=(-1, 1, 1), guard=(-1, 1, 1))
 
 

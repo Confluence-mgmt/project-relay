@@ -16,7 +16,7 @@ hips_rot = [14, 12, -4]
 chest_rot = [34, 18, -8]
 head_rot = [4, 9, 0]
 guard_l = [-0.56, -0.08, 0.00]
-guard_r = [0.28, 0.42, -0.02]
+guard_r = [0.30, 0.30, -0.06]
 elbow_l = 94
 elbow_r = 62
 fist_l = 10
@@ -27,9 +27,11 @@ hips_rot = [-46, 13, 4]
 chest_rot = [-70, 20, 9]
 head_rot = [-4, 12, 0]
 hand_l = [0.10, 0.86, 1.22]
-guard_r = [0.54, -0.08, -0.06]
+guard_r = [0.31, 0.08, -0.17]
+back_r = 1.6
 elbow_l = 96
-elbow_r = 84
+elbow_r = 40
+fist_r = -40
 fist_l = 20
 
 [[key]]

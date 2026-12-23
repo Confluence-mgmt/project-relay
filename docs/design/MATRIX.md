@@ -204,6 +204,7 @@ The old verdicts with a star did hide some: Rail was judged with "13 ticks" and 
 
 **A dress rehearsal for six**, `matrix rehearse`: the three real heroes and three made up ones, one with a circle that strikes again and again around her, one with a blink, one with a long brace in place of a
 heal. They give 171 pairs with a flag and **30 verdicts**, 12 of them single ticks where a hand's width changes nothing or a trade is not equal. `MatrixTests.Ready_for_six` plays it on every check: under 60 verdicts, and under 90 seconds on four cores. It counts the work and not the clock, because the other tests run at the same time.
+To cost a third, it leaves out what the check plays anyway: the pairs of two real heroes, and the same meeting from the other seats in all but the first scene. That can only miss a `SeatDecides`, which no verdict may allow. So a real check for six costs about three times what the rehearsal says.
 
 ## What it cannot see yet
 

@@ -128,8 +128,8 @@ All of these lines lost no packets. The review played it again with new seeds: 4
 
 ### Why two robots did better at 50 ms (T-084)
 
-It is not the lag. It is a rule of the guard, and a robot that waits one tick gets the same without any lag. Tick by tick, from one duel with punches and guards only
-(near 20 ms, far 50 ms):
+It is not the lag but being **one tick later** than an identical robot, and a robot that simply waits gets the same on an equal line. The clearest piece is a rule of the
+guard. Tick by tick, from one duel with punches and guards only (near 20 ms, far 50 ms):
 
 | Tick | What happens |
 |---|---|
@@ -141,9 +141,12 @@ It is not the lag. It is a rule of the guard, and a robot that waits one tick ge
 
 A guard is open for 6 ticks and a punch takes 6 ticks, so when both guard, **the later one wins**, by 1 to 5 ticks. Seeing a little later is one way to be later.
 
-- **Waiting does the same.** Both at 20 ms, but one robot holds each of his skills back by one tick: 55.5 of 100 for him.
+- **Waiting does the same without lag.** With punches and guards only, the longer line wins 73 of 100. With both at 20 ms, the robot that guards one tick later wins 71, two ticks 64,
+  and three ticks 27, because then he is often too late.
+- **In the whole game it is the skills.** Guarding a tick later alone brings nothing there (48), holding every skill back by one tick does: 55.5, against 57 for the longer line.
+  In the traces whoever commits to a skill first gives the other one the answer. We did not reduce that part to a single rule.
 - **It needs two robots on the same beat.** With a new idea every 3 ticks 54, every 4 ticks 57, but every 1, 2, 5, 6 or 7 ticks 47 to 51, and at random times 47 to 49.
-- **It needs guards.** Without them 50. With only punches and guards 73, and with 6 ticks of wobble on the guard 42.
+- **It needs guards.** Without them 50. With only punches and guards, 6 ticks of wobble on the guard turn 73 into 42.
 - **It is not** who is worked out first (blue wins 49 in both cases), nor the kept presses (54 without the buffer), nor how packets fall between two ticks (the edge
   rises and falls smoothly from 30 to 80 ms, highest at 55), nor one direction of the line (30 ms more on the way up or on the way down: 55 each).
 
@@ -279,15 +282,15 @@ switch does either.
 | D | **Show and note the line.** Number and sign in the corner, notes for each seat on the server | `Server/Relay.Server/**`, the match screen in Unity | `LineNotesTests.Swings_and_silences`, `MatchScreenTests.Ping_and_sign` |
 | E | **Match by ping.** The table above and Steam's ping to each data centre. With the matchmaking tickets | later | `MatchmakerTests.Lowest_worst_ping` |
 
-A first, then B. SPEC case T17 (six players at 140 ms and 2% loss) stays: it proves that nothing breaks, not how it feels.
+A is done, B is next. SPEC case T17 (six players at 140 ms and 2% loss) stays: it proves that nothing breaks, not how it feels.
 
 ## What is not proven
 
 - **Bots are not people.** They never misjudge, never panic and do not learn to use a foe's lag. How it feels at 80 ms only people can say.
 - **Only one against one.** Not 3v3, no minions or camps.
-- **Only these switches.** Somebody who tries for weeks may find another one. Ticket A keeps the known ones shut.
+- **Only these switches.** Somebody who tries for weeks may find another one. `PingTests` and the long run watch the known ones.
 - **A pretend line.** Real ones have rushes of delay and loss that ours only copies roughly, and on ours no packet ever overtakes another.
 - **That gliding up to 1.3 m looks better than a hop.** We counted the hops, nobody has seen the glide.
 
 The measuring program is not in the game. It is kept on the branch `claude/run-T-077-1`, commit `d546f233`, folder `Tools/PingProbe`. The traces of T-084
-come from the same program with a few more switches, on `claude/run-T-084-1`.
+come from the same program with a few more switches, on `claude/run-T-084-lab-1`.

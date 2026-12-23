@@ -49,8 +49,17 @@ class Rules(unittest.TestCase):
         import film
         _, _, n, _, _, controls = film.story(); [self.assertLessEqual(max(judge.crossing(M.RIG.solve(controls(t)))), 0, f"tick {t} of the film") for t in range(n)]
     def test_the_two_strokes_do_not_share_a_wind_up_and_end_far_apart(self):
-        a, b = load("braum_basic_back"), load("braum_q"); self.assertGreater(turn(a.pose(6)["info"]["blade"]), 25); self.assertLess(turn(b.pose(3)["info"]["blade"]), -90); self.assertLess(turn(a.pose(12)["info"]["blade"]), -40); self.assertGreater(turn(b.pose(10)["info"]["blade"]), 60)
-        for c, t in ((a, 12), (b, 10)): self.assertGreater(abs(c.pose(t)["info"]["blade"][0]), 1.05, "the arm is not out")
+        a, b = load("braum_basic_back"), load("braum_q"); self.assertGreater(turn(a.pose(6)["info"]["blade"]), 25); self.assertLess(turn(b.pose(3)["info"]["blade"]), -90); self.assertGreater(turn(b.pose(10)["info"]["blade"]), 60); self.assertGreater(abs(b.pose(10)["info"]["blade"][0]), 1.05, "the axe of Sweep is not out at his side")
+        for t in (10, 12, 15): p = a.pose(t)["info"]; self.assertLess(abs(turn(p["blade"])), 20, "blow 2 ends beside him and not in front"); self.assertGreater(p["blade"][1], 1.4); self.assertGreater(p["knuckles_r"][1], .75, "the arm is not out")
+    def test_the_chest_twists_against_the_hips_on_every_step(self):
+        c = load("braum_run"); yaw = lambda D: math.degrees(math.atan2(-D[0, 1], D[1, 1])); a = [yaw(f["D"]["spine_03"]) - yaw(f["D"]["pelvis"]) for f in (c.pose(t) for t in range(c.ticks))]; self.assertLess(min(a), -10); self.assertGreater(max(a), 10)
+    def test_he_pumps_the_axe_twice_after_the_thrust(self):
+        c = load("braum_victory"); z = np.array([c.pose(t)["info"]["blade"][2] for t in np.arange(16, c.ticks, .5)]); low = z < z.max() - .6; self.assertEqual(int(((~low[:-1]) & low[1:]).sum()), 2)
+    def test_the_stun_stumbles_one_step_and_the_shield_arm_hangs(self):
+        c = load("braum_stun"); F = [c.pose(t) for t in np.arange(0, c.ticks, .5)]; x = np.array([f["P"]["ball_r"][0] for f in F]); self.assertGreater(np.ptp(x), .2); self.assertLess(max(abs(np.diff(x))), .12)
+        for f in F: a = f["P"]["hand_l"] - f["P"]["upperarm_l"]; self.assertLess(a[2], -.3, "the shield arm is held up"); self.assertGreater(np.linalg.norm(a), .85*sum(M.RIG.len["l"][:2]))
+    def test_a_shield_that_whips_round_is_caught(self):
+        c = load("braum_idle"); old = c.controls; c.controls = lambda t: old(t) | {"shield": np.array([20. + (90 if t > 40 else 0), 35, 0])}; self.assertIn("whips round", " ".join(judge.run(c)[0]))
     def test_nothing_stands_still(self):
         """The hand of the axe moves at least 1.2 cm in every half second of every move that goes on, death and the last pose of victory apart."""
         for n in ("braum_idle", "braum_basic_chop", "braum_basic_back", "braum_q", "braum_r", "braum_stun", "braum_w_hold"):

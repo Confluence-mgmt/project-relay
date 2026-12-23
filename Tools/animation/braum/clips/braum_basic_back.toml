@@ -1,5 +1,5 @@
 # The heavy blow, second kind: the shield opens like a door, the axe is wound up through it far on his left, and comes out in a flat backhand with the
-# hammer side, until the arm is straight out on his right. Drawn to land on tick 9.
+# hammer side, until the arm is straight out in front of him. Drawn to land on tick 9.
 name = "braum_basic_back"
 use = "braum_stance"
 ticks = 27
@@ -27,9 +27,9 @@ hips = [0.03, 0.14, -0.26]
 hips_rot = [-22, 12, 2]
 chest_rot = [-18, 20, 6]
 head_rot = [0, 12, 0]
-hand_l = [-0.62, 0.06, 1.02]
+hand_l = [-0.54, 0.42, 1.06]
 elbow_l = 66
-shield = [84, 20, 0]
+shield = [80, 20, 0]
 hand_r = [0.30, 0.78, 1.20]
 elbow_r = 40
 axe = [-8, 4, 103]
@@ -60,25 +60,33 @@ at = 9
 pose = "strike"
 arrive = 1.3
 leave = 1.0
-[[key]]            # carries through, the arm straight out
-at = 11.5
+[[key]]            # and stops there, the arm a full length out in front of him: the hips lock, the axe only drifts on
+at = 11
 pose = "strike"
-hips = [0.06, 0.12, -0.27]
-hips_rot = [-44, 10, 4]
-chest_rot = [-54, 14, 9]
-hand_l = [-0.54, 0.12, 1.02]
-hand_r = [0.92, 0.22, 1.28]
-axe = [-84, 12, 80]
+hips = [0.04, 0.19, -0.28]
+hips_rot = [-32, 13, 3]
+chest_rot = [-36, 19, 8]
+hand_l = [-0.44, 0.54, 0.99]
+hand_r = [0.42, 0.86, 1.22]
+axe = [-22, 6, 98]
 [[key]]
-at = 15.5
+at = 15
 pose = "strike"
-hips = [0.07, 0.07, -0.30]
-hips_rot = [-48, 9, 5]
-chest_rot = [-64, 12, 11]
-hand_l = [-0.54, 0.18, 1.00]
-shield = [70, 26, 0]
-hand_r = [0.90, 0.04, 1.18]
-axe = [-104, 4, 107]
+hips = [0.05, 0.17, -0.31]
+hips_rot = [-35, 12, 4]
+chest_rot = [-42, 18, 10]
+hand_l = [-0.42, 0.55, 0.96]
+hand_r = [0.48, 0.80, 1.16]
+axe = [-31, 2, 92]
+[[key]]
+at = 20.5
+pose = "guard"
+hips = [0.02, 0.05, -0.23]
+chest_rot = [-28, 16, 2]
+hand_l = [-0.48, 0.48, 1.00]
+shield = [50, 30, 0]
+hand_r = [0.58, 0.42, 1.10]
+axe = [-44, 28, 70]
 [[key]]
 at = 27
 pose = "guard"

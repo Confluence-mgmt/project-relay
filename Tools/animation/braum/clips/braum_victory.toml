@@ -1,8 +1,8 @@
 # Victory: gathers himself, then opens like a gate: the axe thrust high in front of him, where the camera sees it clear of his head from every side, the shield arm wide on his left, the head back. Two
-# roars, each pushes the axe up once more. 84 ticks, the last pose stays.
+# roars, each pushes the axe up once more. 72 ticks, the last pose stays.
 name = "braum_victory"
 use = "braum_stance"
-ticks = 84
+ticks = 72
 ends = "sky"
 legs = "stand"
 [lead]
@@ -32,83 +32,99 @@ elbow_r = 84
 axe = [-22, 54, -10]
 shrug_r = 12
 shrug_l = 6
-[poses.low]       # between the roars: down in the knees, the axe never leaves the sky
-hips = [0.02, -0.01, -0.17]
-hips_rot = [-10, 2, 0]
-chest_rot = [-8, -4, -2]
-head_rot = [-2, -4, 0]
-hand_l = [-0.80, 0.20, 1.16]
-elbow_l = 78
-shield = [50, 30, 0]
-hand_r = [0.54, 0.40, 1.60]
-elbow_r = 80
-axe = [-28, 44, -10]
+[poses.low]       # the drawing back of a pump: down in the knees, chest forward, the axe at his shoulder, the shield pulled in
+hips = [0.02, -0.04, -0.30]
+hips_rot = [-16, 12, 0]
+chest_rot = [-20, 22, 2]
+head_rot = [-2, 12, 0]
+hand_l = [-0.66, 0.36, 0.96]
+elbow_l = 70
+shield = [36, 28, 0]
+hand_r = [0.60, 0.26, 1.18]
+elbow_r = 72
+axe = [-34, 58, -10]
+shrug_r = -2
 [[key]]
 at = 0
 pose = "guard"
 [[key]]
-at = 10
+at = 9
 pose = "gather"
 [[key]]
-at = 12.5
+at = 11
 pose = "gather"
 hips = [0.02, -0.03, -0.41]
-[[key]]
-at = 18
+[[key]]            # the thrust
+at = 16
 pose = "sky"
 arrive = 0.9
 [[key]]
-at = 26
+at = 20
 pose = "sky"
 hips = [0.01, 0.0, -0.08]
 chest_rot = [-9, -16, -5]
-hand_r = [0.48, 0.40, 1.86]
+hand_r = [0.48, 0.40, 1.84]
 axe = [-28, 50, -4]
-[[key]]
-at = 34
+[[key]]            # first pump
+at = 27
 pose = "low"
 [[key]]
-at = 39
+at = 31.5
 pose = "sky"
 arrive = 0.9
 [[key]]
-at = 47
+at = 35.5
 pose = "sky"
 hips = [0.03, 0.0, -0.08]
 chest_rot = [-3, -16, -3]
-hand_l = [-0.87, 0.12, 1.27]
+hand_r = [0.47, 0.41, 1.84]
 axe = [-16, 50, -16]
-[[key]]
-at = 55
+[[key]]            # second pump, deeper
+at = 43
 pose = "low"
+hips = [0.02, -0.06, -0.35]
+chest_rot = [-22, 26, 3]
+hand_r = [0.61, 0.24, 1.10]
 [[key]]
-at = 60
+at = 47.5
 pose = "sky"
 arrive = 0.9
+[[key]]            # out of breath: the whole chest goes up and down under the raised axe
+at = 56
+pose = "sky"
+hips = [0.02, 0.0, -0.13]
+chest_rot = [-8, -5, -3]
+head_rot = [-4, -8, 0]
+hand_l = [-0.82, 0.18, 1.20]
+hand_r = [0.48, 0.42, 1.74]
+axe = [-26, 46, -8]
+shrug_r = 4
+shrug_l = -2
+[[key]]
+at = 64
+pose = "sky"
+hips = [0.02, 0.01, -0.07]
+chest_rot = [-7, -21, -5]
+shrug_r = 15
+shrug_l = 10
 [[key]]
 at = 72
-pose = "sky"
-hips = [0.01, 0.01, -0.075]
-chest_rot = [-8, -17, -4]
-hand_r = [0.47, 0.41, 1.86]
-[[key]]
-at = 84
 pose = "sky"
 [[feet]]
 at = 0
 foot_l = [-0.27, 0.34, 0, 8, 0]
 foot_r = [0.30, -0.32, 0, -56, 0]
 [[feet]]
-at = 13
+at = 11.5
 foot_l = [-0.27, 0.34, 0, 8, 0]
 foot_r = [0.30, -0.32, 0, -56, 0]
 [[feet]]
-at = 15.5
+at = 13.8
 foot_r = [0.33, -0.22, 0.12, -44, 0]
 [[feet]]           # stamps his feet apart as he opens
-at = 18
+at = 16
 foot_r = [0.36, -0.12, 0, -34, 0]
 [[feet]]
-at = 84
+at = 72
 foot_l = [-0.27, 0.34, 0, 8, 0]
 foot_r = [0.36, -0.12, 0, -34, 0]

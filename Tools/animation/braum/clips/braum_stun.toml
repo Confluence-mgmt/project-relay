@@ -1,4 +1,4 @@
-# Stunned: shield and axe hang to the ground, the head rolls, and he goes round in a wide slow circle over his feet. No guard at all. Loops.
+# Stunned: the shield arm hangs straight down, the axe drags, the head rolls, and he tips over, stumbles one step to catch himself, and is dragged back. No guard at all. Loops.
 name = "braum_stun"
 use = "braum_stance"
 ticks = 44
@@ -13,9 +13,9 @@ hips = [0, 0.0, -0.20]
 hips_rot = [-10, 6, 0]
 chest_rot = [-10, 34, 0]
 head_rot = [0, 48, 0]
-hand_l = [-0.52, 0.34, 0.66]
-elbow_l = 70
-shield = [40, -8, 16]
+hand_l = [-0.36, 0.40, 0.58]
+elbow_l = 20
+shield = [74, -6, 14]
 hand_r = [0.52, 0.30, 0.72]
 elbow_r = 60
 axe = [-34, -26, 0]
@@ -24,42 +24,82 @@ at = 0
 pose = "slump"
 hips = [-0.02, 0.12, -0.24]
 hips_rot = [-10, 12, 0]
-chest_rot = [-10, 46, 0]
-head_rot = [0, 62, 4]
-hand_l = [-0.48, 0.48, 0.64]
+chest_rot = [-10, 44, 0]
+head_rot = [0, 60, 4]
+hand_l = [-0.32, 0.46, 0.60]
+shield = [66, -10, 20]
 hand_r = [0.50, 0.46, 0.68]
-[[key]]            # over to his right
-at = 11
+[[key]]            # tips over to his right, further than his feet hold him
+at = 8
 pose = "slump"
-hips = [0.14, 0.0, -0.21]
-hips_rot = [-14, 6, 6]
-chest_rot = [-18, 30, 20]
-head_rot = [-14, 40, 36]
-hand_l = [-0.27, 0.36, 0.76]
-shield = [30, -4, 26]
-hand_r = [0.68, 0.26, 0.70]
-[[key]]            # back
-at = 22
+hips = [0.20, 0.02, -0.19]
+hips_rot = [-16, 6, 9]
+chest_rot = [-22, 28, 22]
+head_rot = [-16, 38, 38]
+hand_l = [-0.08, 0.34, 0.74]
+shield = [58, -4, 24]
+hand_r = [0.76, 0.26, 0.72]
+[[key]]            # the foot catches him, the knees give
+at = 13
 pose = "slump"
-hips = [0.02, -0.11, -0.16]
+hips = [0.24, -0.02, -0.33]
+hips_rot = [-16, 10, 4]
+chest_rot = [-16, 40, 10]
+head_rot = [-8, 56, 14]
+hand_l = [-0.08, 0.36, 0.50]
+shield = [64, -8, 12]
+hand_r = [0.80, 0.28, 0.66]
+axe = [-40, -16, 0]
+[[key]]            # up again and back
+at = 24
+pose = "slump"
+hips = [0.10, -0.11, -0.17]
 hips_rot = [-10, 0, 0]
-chest_rot = [-10, 14, 2]
-head_rot = [0, 24, -4]
-hand_l = [-0.56, 0.16, 0.76]
-shield = [46, 2, 10]
-hand_r = [0.58, 0.10, 0.80]
+chest_rot = [-10, 14, 0]
+head_rot = [0, 24, -6]
+hand_l = [-0.26, 0.10, 0.76]
+shield = [80, 0, 6]
+hand_r = [0.64, 0.10, 0.78]
 axe = [-46, -20, 0]
-[[key]]            # over to his left
-at = 33
+[[key]]            # over to his left, the foot is dragged after him
+at = 35
 pose = "slump"
-hips = [-0.13, 0.02, -0.21]
+hips = [-0.13, 0.02, -0.22]
 hips_rot = [-6, 6, -6]
 chest_rot = [0, 30, -20]
 head_rot = [16, 40, -36]
-hand_l = [-0.72, 0.30, 0.66]
-shield = [52, -8, 6]
+hand_l = [-0.56, 0.24, 0.56]
+shield = [82, -6, 4]
 hand_r = [0.40, 0.34, 0.76]
 [[feet]]
 at = 0
+foot_l = [-0.24, 0.22, 0, 16, 0]
+foot_r = [0.26, -0.20, 0, -34, 0]
+[[feet]]
+at = 7
+foot_r = [0.26, -0.20, 0, -34, 14]
+[[feet]]
+at = 9.6
+foot_r = [0.42, -0.12, 0.11, -38, 6]
+[[feet]]
+at = 11.6
+foot_r = [0.54, -0.05, 0, -42, 0]
+[[feet]]
+at = 28
+foot_r = [0.54, -0.05, 0, -42, 12]
+[[feet]]
+at = 29.5
+foot_r = [0.525, -0.06, 0.04, -41, 18]
+[[feet]]
+at = 32
+foot_r = [0.40, -0.14, 0.07, -38, 16]
+[[feet]]
+at = 34.8
+foot_r = [0.268, -0.197, 0.03, -34, 4]
+[[feet]]
+at = 36
+foot_r = [0.26, -0.20, 0, -34, 0]
+[[feet]]
+at = 44
 foot_l = [-0.24, 0.22, 0, 16, 0]
 foot_r = [0.26, -0.20, 0, -34, 0]

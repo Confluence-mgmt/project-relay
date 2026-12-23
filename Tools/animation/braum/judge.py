@@ -4,7 +4,7 @@ import numpy as np
 import motion as M
 from motion import checks, v, angle, unit
 
-TIP, RATE = 75., 8                       # metres a second the blade may do at most. Samples a tick
+TIP, SPIN, RATE = 75., 1800., 8                       # metres a second the blade may do at most. Samples a tick
 
 def slides(clip):
     """The furthest a foot drifts while its ball is on the ground, in metres. A braking skid the clip names, skid = [from, to], is not counted."""
@@ -30,10 +30,12 @@ def crossing(f):
 def run(clip):
     bad, notes = checks.run(clip); far, when = slides(clip); bad = [x for x in bad if "slides" not in x or "skid" not in clip.src]
     if "skid" in clip.src and far > checks.SLIDE: bad.append(f"a foot slides {far*100:.1f} cm outside its skid at tick {when:g}")
-    notes = notes.replace(notes.split(",")[0], f"slide {far*100:.1f} cm"); n = clip.ticks*RATE; T = [i/RATE for i in range(n+1)]; F = [clip.pose(t) for t in T]; hold = [max(f["info"]["grip_r"], f["info"]["grip_l"]*0) for f in F]; worst = int(np.argmax(hold))
+    notes = notes.replace(notes.split(",")[0], f"slide {far*100:.1f} cm"); n = clip.ticks*RATE; T = [i/RATE for i in range(n+1)]; F = [clip.pose(t) for t in T]; hold = [f["info"]["grip_r"] for f in F]; worst = int(np.argmax(hold))
     if hold[worst] > M.GRIP: bad.append(f"the haft lies {hold[worst]:.0f} degrees askew in the fist at tick {T[worst]:g}")
     p = np.array([f["info"]["blade"] for f in F]); s = np.linalg.norm(np.diff(p, axis=0), axis=1)*RATE*30; i = int(np.argmax(s)) if len(s) else 0
     if s[i] > TIP: bad.append(f"the blade jumps at {s[i]:.0f} m/s, tick {T[i]:g}")
+    turn = [angle(a["D"]["shield"].T @ b["D"]["shield"])*RATE*30 for a, b in zip(F, F[1:])]; j = int(np.argmax(turn))
+    if turn[j] > SPIN: bad.append(f"the shield whips round at {turn[j]:.0f} degrees a second, tick {T[j]:g}")
     low = p[:, 2].min()
     if low < -.12: bad.append(f"the blade is {-low:.2f} m in the ground at tick {T[int(p[:, 2].argmin())]:g}")
     X = np.array([crossing(f) for f in F])

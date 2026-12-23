@@ -54,4 +54,8 @@ Said on 22 December, 16:27, after the first look at our own Jinwoo.
   cooler. **The face is ugly and badly textured, the hair is not great.** Those two come first.
 - **Order of work:** the game, its systems and its code come first. Art runs beside them in one slot and never holds them up.
 
+- After the first film, 23 December: "We still need to actually build out the game, then we can nitpick visuals." Good: punches, Q, E,
+  attacking on the move, death. Change: a fighter's idle with hands up, swaying, like Lee Sin. **W is a boxer's block held for about
+  2.5 s, never a split-second press** (T-092). **R is a skill shot: a leap, a flip, the leg strikes down and shoots the dragon** (T-093).
+
 - Tickets: **T-058** for the look. Each hero's animation ticket names the Striker and Breaker moves it learned from.

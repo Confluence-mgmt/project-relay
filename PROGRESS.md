@@ -12,7 +12,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 - T-049 is approved. Its newest commit f4ac5227 still needs `relay-check.cmd` and the hand tests on Michael's PC, when he is not using it
 - Rules versions are handed out: main 1.29, T-083 1.30, T-090 1.31, T-069 1.32
 - The new bots (T-066) break a core in 66 to 78% of equal matches. Compare rule sets with them, never read their minutes as what people do. Ideas to end matches: play the Smith's rams first, then gates that burn down from 11:00
-- Next up: T-081 after T-066 and T-080, then the whole match on the PC. T-016 closes Phase 1 when T-049 is merged
+- Next up: T-092 (Michael's boxer's block) after T-083 and T-090, T-093 (stance and ultimate) after T-089, then the whole match on the PC. T-016 closes Phase 1 when T-049 is merged
 - Michael's design direction is in `docs/VISION.md`. Pace is answered: `docs/design/PACE.md`, tickets T-067 to T-071
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.

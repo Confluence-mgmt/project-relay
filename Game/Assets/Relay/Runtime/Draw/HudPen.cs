@@ -37,10 +37,23 @@ namespace Relay.Game
         {
             text.font = Look.FontOf(how.Face);
             text.alignment = side;
-            text.fontSize = Mathf.Max(SmallestPixels, Mathf.RoundToInt(how.Size * Scale));
+            text.fontSize = PixelsOf(how);
             text.normal.textColor = color;
             text.Draw(where, what, false, false, false, false);
         }
+
+        /// <summary>The text, or as much of its beginning as fits in this width, with an ellipsis. It makes new ones, so keep the answer.</summary>
+        /// <param name="wide">For 1080 lines.</param>
+        public string Shorten(string what, Lettering how, float wide)
+        {
+            text.font = Look.FontOf(how.Face);
+            text.fontSize = PixelsOf(how);
+            string shown = what;
+            for (int length = what.Length - 1; length > 0 && text.CalcSize(new GUIContent(shown)).x > wide * Scale; length--) shown = what.Substring(0, length).TrimEnd() + "…";
+            return shown;
+        }
+
+        private int PixelsOf(Lettering how) => Mathf.Max(SmallestPixels, Mathf.RoundToInt(how.Size * Scale));
 
         /// <summary>Makes everything smaller until so much fits in the width. Give the answer to <see cref="Resize"/> afterwards.</summary>
         /// <param name="wide">For 1080 lines.</param>

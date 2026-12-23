@@ -12,7 +12,7 @@ namespace Relay.Sim.Tests.World
         [Fact]
         public void Slots_find_their_ability()
         {
-            var jinwoo = TestWorlds.JinwooWithAbilities();
+            var jinwoo = TestWorlds.Fighter();
             Assert.Equal(new[] { jinwoo.Q, jinwoo.W, jinwoo.E, jinwoo.R }, Enum.GetValues<AbilitySlot>().Select(jinwoo.Ability));
             Assert.All(Enum.GetValues<AbilitySlot>(), slot => Assert.Null(HeroDef.Jinwoo.Ability(slot)));
             Assert.Throws<ArgumentOutOfRangeException>(() => jinwoo.Ability((AbilitySlot)4));
@@ -21,7 +21,7 @@ namespace Relay.Sim.Tests.World
         [Fact]
         public void Strikes_land_on_their_ticks()
         {
-            var q = TestWorlds.JinwooWithAbilities().Q!;
+            var q = TestWorlds.Fighter().Q!;
             var hits = Enumerable.Range(-20, 100).Where(t => q.Strikes!.Value.LandsOn(t)).ToArray();
             Assert.Equal(new[] { 5, 14, 23, 32 }, hits);
             Assert.Equal(new[] { 48 }, Enumerable.Range(-20, 100).Where(t => q.Finisher!.Value.LandsOn(t)));
@@ -30,7 +30,7 @@ namespace Relay.Sim.Tests.World
         [Fact]
         public void Nothing_is_left_after_the_last_effect()
         {
-            var jinwoo = TestWorlds.JinwooWithAbilities();
+            var jinwoo = TestWorlds.Fighter();
             Assert.Equal(new[] { 48, 0, 6, 27 }, Enum.GetValues<AbilitySlot>().Select(s => jinwoo.Ability(s)!.LastEffectTick));
         }
 
@@ -138,7 +138,7 @@ namespace Relay.Sim.Tests.World
                 new DashDef(33, 13, 2_000, new DashHitDef(103, new HitStatus(StatusKind.Stun, 4, 15))), new ShotDef(27, 302, 2_500, 15_000, 18_000, true, 1_500),
                 new GuardDef(8, 60, 75, 1_000, 4_000, 210, new BraceDef(24, 6_505)), unlockTick: 2_701);
             var plain = new BasicAttackDef(100, 2_000, 30, 6, 0);
-            var heroes = Enumerable.Repeat(TestWorlds.JinwooWithAbilities(), 6).ToArray();
+            var heroes = Enumerable.Repeat(TestWorlds.Fighter(), 6).ToArray();
             heroes[1] = new HeroDef(1_000, 5_000, 500, plain, w: full);
             heroes[2] = new HeroDef(1_000, 5_000, 500, plain, q: full, r: full);
             heroes[3] = HeroDef.Jinwoo;

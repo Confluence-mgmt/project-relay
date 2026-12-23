@@ -6,6 +6,8 @@ namespace Relay.Server.Tests
     /// <summary>T-099: the table of all six. Takedowns, deaths and assists are public (R92, R115), a foe's last hits and all else only at the end.</summary>
     public class ScoresTests
     {
+        private const int WestFang = 21;
+
         private static string Line(ScoreEntry e) => $"{e.Takedowns}/{e.Deaths}/{e.Assists} {(e.LastHits is int hits ? $"{hits}" : "-")}{(e.Final is FinalScore f ? $" {f.Damage}" : "")}";
 
         private static string[] Lines(ScoresMessage table) => table.Seats.Select(Line).ToArray();
@@ -63,6 +65,44 @@ namespace Relay.Server.Tests
                 Assert.Same(last, client.Received[^2]);
                 Assert.Single(Tables(client), t => t.IsFinal);
             }
+        }
+
+        /// <summary>
+        /// On one tick one of blue kills two of red and dies himself, and each death has its own helpers. Then a camp falls to both teams at once.
+        /// </summary>
+        [Fact]
+        public void Much_on_one_tick()
+        {
+            var units = new ScriptedUnits
+            {
+                EachTick = (world, tick) =>
+                {
+                    if (world.Tick == 60)
+                    {
+                        ScriptedUnits.Hit(world, tick, 2, 4, 50);
+                        ScriptedUnits.Hit(world, tick, 3, 5, 50);
+                        ScriptedUnits.Hit(world, tick, 2, 5, 50);
+                        ScriptedUnits.Hit(world, tick, 6, 1, 50);
+                    }
+                    if (world.Tick == 70)
+                    {
+                        ScriptedUnits.Hit(world, tick, 1, 4, 5_000);
+                        ScriptedUnits.Hit(world, tick, 1, 5, 5_000);
+                        ScriptedUnits.Hit(world, tick, 4, 1, 5_000);
+                    }
+                    if (world.Tick != 330) return; // the camps are there from 300 on
+                    // Only from beside it does a hit hurt a camp.
+                    foreach (int id in new[] { 2, 6 }) world.FindHero(id)!.Position = world.Camps[WestFang - EntityIds.FirstCamp].Place + new Vec2(id == 2 ? -1_500 : 1_500, 0);
+                    ScriptedUnits.Hit(world, tick, 2, WestFang, 50_000);
+                    ScriptedUnits.Hit(world, tick, 6, WestFang, 50_000);
+                },
+            };
+            var rig = ScriptedUnits.Rig(units, players: 2, economy: new EconomyStage());
+            var blue = rig.Seated(0, acknowledges: true);
+            var red = rig.Seated(3, acknowledges: true);
+            while (rig.Host.World.Tick < 360) rig.Run(5);
+            Assert.Equal(new[] { "2/1/0 0", "0/0/2 1", "0/0/1 0", "1/1/0 -", "0/1/0 -", "0/0/1 -" }, Lines(Tables(blue)[^1]));
+            Assert.Equal(new[] { "2/1/0 -", "0/0/2 -", "0/0/1 -", "1/1/0 0", "0/1/0 0", "0/0/1 1" }, Lines(Tables(red)[^1]));
         }
 
         [Fact]

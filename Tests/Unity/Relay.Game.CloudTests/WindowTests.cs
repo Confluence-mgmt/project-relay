@@ -171,10 +171,10 @@ namespace Relay.Game.Tests
         {
             Join();
             Server.Mine = FakeServer.Own(h => h.Cast = new ActiveCast(1, AbilitySlot.R, 100, h.Facing));
-            Server.Show(118, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
+            Server.Show(108, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
             for (int i = 0; i < 4; i++) Engine.Frame();
             Assert.Greater(Height(), 0.5f, "in the middle of the kick");
-            if (isFinished) Server.Finish(MatchOutcome.BlueWins, 119);
+            if (isFinished) Server.Finish(MatchOutcome.BlueWins, 109);
             for (int i = 0; i < 90; i++) Engine.Frame();
             Assert.AreEqual(0f, Height(), 0.001f);
             Assert.IsEmpty(screen.Session.Casts.Casts);
@@ -211,9 +211,11 @@ namespace Relay.Game.Tests
             Engine.Frame();
             Mouse.current.position.Value = new Vector2(700f, 500f);
             Keyboard.current.wKey.wasPressedThisFrame = true;
-            Engine.Frame();
-            Assert.AreEqual(isReady, Engine.Shapes.Any(s => s.Mesh == "Asked Guard"));
-            Assert.AreEqual(isReady, Words().Contains("NEXT"));
+            for (int i = 0; i < 3; i++) Engine.Frame(); // to the next tick of the rules
+            // His arms go up at once (ruling R109), so nothing is asked for and nothing waits.
+            Assert.AreEqual(isReady, Engine.Shapes.Any(s => s.Mesh == "Guard"));
+            Assert.IsFalse(Engine.Shapes.Any(s => s.Mesh == "Asked Guard"));
+            Assert.IsFalse(Words().Contains("NEXT"));
         }
 
         /// <summary>The trail grows with him. By the clock of the others it would begin four ticks later.</summary>
@@ -317,14 +319,23 @@ namespace Relay.Game.Tests
             Assert.IsEmpty(screen.Session.Casts.Casts);
             Assert.AreEqual(5, first.Releases);
 
-            // A guard is asked for in pale. The gold one waits for the server.
+            // His block goes up toward the cursor before the server knows, stays there while he walks on, and never begins again (rulings R101 and R109).
+            Mouse.current.position.Value = new Vector2(960f, 1_000f);
             Keyboard.current.wKey.wasPressedThisFrame = true;
-            Play(2);
-            Assert.IsTrue(Engine.Shapes.Any(s => s.Mesh == "Asked Guard"));
-            Assert.IsFalse(Engine.Shapes.Any(s => s.Mesh == "Guard"));
-            int asked = 0;
-            while (!Engine.Shapes.Any(s => s.Mesh == "Guard") && asked++ < 60) Play(1);
-            Assert.That(asked, Is.InRange(5, 30));
+            Play(3);
+            Assert.IsFalse(host.World.Heroes[0].IsBlocking, "The server does not even know yet.");
+            CastShow block = screen.Session.Casts.Casts.Single();
+            Assert.AreEqual(AbilitySlot.W, block.Slot);
+            MapPoint aim = block.Facing;
+            for (int i = 0; i < 130; i++)
+            {
+                Play(1);
+                Assert.AreSame(block, screen.Session.Casts.Casts.Single(), $"frame {i}");
+                Assert.AreEqual(1, Engine.Shapes.Count(s => s.Mesh == "Guard"));
+                Assert.AreEqual((aim.X, aim.Y), (block.Facing.X, block.Facing.Y));
+            }
+            Assert.IsTrue(host.World.Heroes[0].IsBlocking);
+            Assert.AreEqual(aim.X, host.World.Heroes[0].Facing.X / (float)Direction.Scale, 0.01f);
             Assert.IsFalse(Engine.Shapes.Any(s => s.Mesh == "Asked Guard"));
 
             Assert.AreEqual(0, own.Snaps, DuelText.Corrections(screen.Session));

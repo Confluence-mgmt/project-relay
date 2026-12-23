@@ -17,6 +17,9 @@ namespace Relay.Game
         private readonly KeptText[] scores = KeptText.Many(WorldState.SeatCount), hits = KeptText.Many(WorldState.SeatCount), damage = KeptText.Many(WorldState.SeatCount),
             gold = KeptText.Many(WorldState.SeatCount), ranks = KeptText.Many(WorldState.SeatCount), returns = KeptText.Many(WorldState.SeatCount), totals = KeptText.Many(2);
 
+        private readonly string[] players = new string[WorldState.SeatCount], names = new string[WorldState.SeatCount]; // shortened, and what from
+        private float namesFor;
+
         /// <summary>For 1080 lines.</summary>
         public static float Width(bool isOver) => 2f * Side(isOver) + Spine;
 
@@ -28,6 +31,8 @@ namespace Relay.Game
         public void Draw(HudPen pen, Rect area, float top, WhoIsWho who, MatchPanel panel, int ownHeroId, bool isOver)
         {
             float unit = pen.Scale;
+            if (unit != namesFor) System.Array.Clear(names, 0, names.Length);
+            namesFor = unit;
             var whole = new Rect(area.center.x - Width(isOver) * unit / 2f, top, Width(isOver) * unit, Height * unit);
             DrawHead(pen, whole, Team.Blue, panel, isOver);
             DrawHead(pen, whole, Team.Red, panel, isOver);
@@ -89,7 +94,7 @@ namespace Relay.Game
             x += Portrait + Look.Room;
             TextAnchor side = team == Team.Blue ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
             pen.Put(At(pen, whole, team, x, y + 14f, NameWidth, 32f, isOver), who.HeroOf(seat), Look.Name, ink, side);
-            pen.Put(At(pen, whole, team, x, y + 46f, NameWidth, 24f, isOver), isOwn ? "You" : who.PlayerOf(seat), Look.Body, isOwn ? Look.Brass : Look.Quiet, side);
+            pen.Put(At(pen, whole, team, x, y + 46f, NameWidth, 24f, isOver), isOwn ? "You" : PlayerOf(pen, who, seat), Look.Body, isOwn ? Look.Brass : Look.Quiet, side);
 
             x += NameWidth;
             for (int i = 0; i < Items; i++)
@@ -102,6 +107,15 @@ namespace Relay.Game
             if (!isOver) return;
             pen.Put(At(pen, whole, team, x + Count, y, Count, Row, isOver), Number(damage[seat], line.Damage), Look.Number, ink);
             pen.Put(At(pen, whole, team, x + 2f * Count, y, Count, Row, isOver), Number(gold[seat], line.Gold), Look.Number, Look.Brass);
+        }
+
+        // A name of 16 wide letters is longer than its place, and the items begin right behind it.
+        private string PlayerOf(HudPen pen, WhoIsWho who, int seat)
+        {
+            string name = who.PlayerOf(seat);
+            if (ReferenceEquals(name, names[seat])) return players[seat];
+            names[seat] = name;
+            return players[seat] = pen.Shorten(name, Look.Body, NameWidth - Look.Gap);
         }
 
         private const int Unknown = 1_023; // more than anybody can do in a match

@@ -1,0 +1,241 @@
+"""Kite, from SPEC 14 and 36: a lean archer, an asymmetrical short cape, a tall recurved bow. The idea is the red kite, the bird she is named
+after: a mantle of feathers on the bow shoulder, a forked tail behind, the dark stroke of a falcon under the eyes.
+build() returns (skeleton, parts) as heroes/jinwoo.py explains. Her bow is part of her: bones bow, bow_up1-2, bow_lo1-2, string_up, string_lo."""
+import math
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from factory.human import Human, exaggerate, neighbours, smooth
+from factory.shapes import *
+from heroes.jinwoo import outward, ridge, strip
+from kite import face, look
+from kite.rig import Rig, curl, frame, unit
+
+M = "macrodetails/"; U = "female-young-averagemuscle-averageweight"
+BODY = {M + "caucasian-female-young": .45, M + "african-female-young": .25, M + "asian-female-young": .30, M + f"universal-{U}": .55, M + "universal-female-young-maxmuscle-minweight": .45,
+        M + f"proportions/{U}-idealproportions": .9, M + f"height/{U}-maxheight": .40, f"breast/{U}-mincup-averagefirmness": .55, "torso/torso-vshape-incr": .30, "measure/measure-waist-circ-decr": .35, "measure/measure-shoulder-dist-incr": .30,
+        "armslegs/l-upperarm-shoulder-muscle-incr": .35, "armslegs/l-lowerarm-muscle-incr": .40, "armslegs/l-upperleg-muscle-incr": .35, "armslegs/upperlegs-height-incr": .30, "armslegs/lowerlegs-height-incr": .45, "armslegs/l-hand-scale-incr": .35, "neck/neck-scale-vert-incr": .2,
+        "head/head-oval": .35, "head/head-fat-decr": .35, "chin/chin-triangle": .30, "chin/chin-width-decr": .25, "chin/chin-prominent-incr": .15, "cheek/l-cheek-bones-incr": .55, "cheek/l-cheek-volume-decr": .25,
+        "eyebrows/eyebrows-angle-up": .30, "eyes/l-eye-scale-incr": .75, "eyes/l-eye-height1-incr": .3, "eyes/l-eye-height2-incr": .6, "eyes/l-eye-height3-incr": .5, "eyes/l-eye-corner2-up": .65, "eyes/l-eye-bag-decr": .6,
+        "nose/nose-width1-decr": .3, "nose/nose-width2-decr": .4, "nose/nose-width3-decr": .5, "nose/nose-volume-decr": .4, "nose/nose-scale-horiz-decr": .2, "nose/nose-point-up": .15, "mouth/mouth-lowerlip-volume-incr": .55, "mouth/mouth-upperlip-volume-incr": .50, "mouth/mouth-cupidsbow-incr": .4}
+HEAD = 1.07
+GRIP = {2: (52, 72, 40), 3: (56, 74, 40), 4: (60, 72, 40), 5: (64, 70, 40), 1: (28, 30, 25)}          # round the bow
+HOOK = {2: (24, 78, 50), 3: (22, 80, 52), 4: (26, 80, 50), 5: (58, 82, 45), 1: (18, 30, 30)}          # three fingers on the string
+
+
+def feather(base, along, out, L, w, bend=.18, sweep_=0., n=9):
+    """One feather: a leaf with a quill, bent. Returns (points, faces, light version, t along it, x across it)."""
+    x = unit(along); o = unit(np.asarray(out, float) - x * (x @ np.asarray(out, float))); s = np.cross(x, o); t = np.linspace(0, 1, n); path = np.array([base + x * L * a + o * (-bend * L * a * a) + s * sweep_ * L * a * a for a in t])
+    wide = w * np.clip(np.sin(np.pi * np.clip(t * .86 + .12, 0, 1)) ** .62, .10, None) * (1 - .55 * t ** 5); T = np.gradient(path, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); O = o - T * (T @ o)[:, None]; O /= np.linalg.norm(O, axis=1, keepdims=True); S_ = np.cross(T, O)
+    sec = [(-1, -.10), (-.55, .10), (-.10, .15), (0, .34), (.10, .15), (.55, .10), (1, -.10), (0, -.12)]; P = np.array([p + s_ * a * q + o_ * b * w * .8 * (1 - .5 * u) for p, s_, o_, q, u in zip(path, S_, O, wide, t) for a, b in sec]); m = len(sec)
+    F = [[i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j] for i in range(n - 1) for j in range(m)] + [list(range(m))[::-1], list(range((n - 1) * m, n * m))]
+    light = strip(P.reshape(n, m, 3)[[0, 2, 5, 7, 8]][:, [0, 3, 6, 7]]); P, F = outward(P, F); return P, F, light, np.repeat(t, m), np.tile([a for a, _ in sec], n)
+
+def build():
+    h = Human(BODY); base, F0, UV0, ids = h.part("body"); top = base[:, 2].max(); h.v[ids] = exaggerate(base, F0, np.where(base[:, 2] > top - .28, .05, .55))
+    hands = {"L": curl(h, "L", GRIP), "R": curl(h, "R", HOOK)}; face.sculpt(h); neck = h.joint("neck03____head"); zs = h.joint("spine04____head")[2] - .01; nk = h.joint("neck01____head")
+    J = lambda n, S: h.joint(f"{n}.{S}____head")
+    # ---- the bow stands in her left hand from the start: A where the arrow points, V its upper limb, Q across
+    g = hands["L"]; V = g["across"]; A = unit(g["fwd"] - V * (V @ g["fwd"])); Q = np.cross(A, V); grip = (J("finger3-1", "L") + J("finger3-2", "L") + J("finger3-3", "L")) / 3 * .55 + (J("finger3-1", "L") * .45) + g["palm"] * .008
+    prof = [(0, .012), (.10, .020), (.20, .012), (.32, -.028), (.46, -.082), (.58, -.110), (.68, -.092), (.76, -.045), (.81, .006)]          # the recurve: height over the grip, forward
+    limb = lambda z: np.interp(z, *zip(*prof)); tipz = .79; at_ = lambda z, s=1, f=0.: grip + V * s * z + A * (limb(z) + f); BRACE = .175; nock = grip - A * BRACE
+    chains = [("bow", "hand_l", grip)] + [(f"bow_{k}{i}", "bow" if i == 1 else f"bow_{k}1", at_(z, s)) for k, s in (("up", 1), ("lo", -1)) for i, z in ((1, .15), (2, .42))] + [(f"string_{k}", f"bow_{k}2", at_(tipz, s, -.014)) for k, s in (("up", 1), ("lo", -1))]
+    gr = hands["R"]; Vr = gr["across"]; Ar = unit(gr["fwd"] - Vr * (Vr @ gr["fwd"])); hook = (J("finger2-3", "R") + J("finger3-3", "R")) / 2 + gr["palm"] * -.004
+    sh, el = J("upperarm01", "L"), J("lowerarm01", "L"); hip = J("upperleg01", "L")
+    CL = [(.115, .150, sh[2] - .06), (.135, .185, sh[2] - .30), (.145, .215, sh[2] - .54)]; CR = [(-.040, .150, sh[2] - .06), (-.060, .185, sh[2] - .28), (-.070, .210, sh[2] - .48)]
+    chains += [(f"cape_{k}{i + 1}", "spine_03" if i == 0 else f"cape_{k}{i}", p) for k, c_ in (("l", CL), ("r", CR)) for i, p in enumerate(c_)]
+    PANEL = {"fl": (-26, 34, .36, "spike"), "sl": (52, 112, .30, "slant"), "b": (142, 218, .34, "spike")}
+    chains += [(f"skirt_{k}{i}", "pelvis" if i == 1 else f"skirt_{k}1", (.15 * math.sin(math.radians((a + b) / 2)), -.15 * math.cos(math.radians((a + b) / 2)), zs - .07 - .16 * (i - 1))) for k, (a, b, *_) in PANEL.items() for i in (1, 2)]
+    chains += [("quiver", "pelvis", (-.150, .095, zs - .03)), ("hair_1", "Head", (0, .115, top - .055)), ("hair_2", "hair_1", (0, .20, top - .20)), ("hair_3", "hair_2", (0, .20, top - .40))]
+    sk = Rig(h, chains); sk.bowframe = np.stack([A, V, Q], 1); sk.handframe = np.stack([Ar, Vr, np.cross(Ar, Vr)], 1); sk.nock, sk.hook, sk.fist = nock, hook, {"l": grip, "r": hook}; c = sk.col; W = sk.W
+    wh = W[:, c["Head"]].copy(); h.v = neck + (h.v - neck) * (1 + (HEAD - 1) * wh[:, None]); sk.head["Head"] = h.joint("head____head")
+    for q in h.groups:
+        if "eye" in q and "joint" not in q: i = h.verts(q); h.v[i] = neck + (h.v[i] - neck) * HEAD if wh[i].max() < .5 else h.v[i]; sk.W[i] = sk.rigid(len(i), "Head")
+    B0 = np.column_stack([h.v[ids], sk.W[ids]]); B1, F1 = subdivide(B0, F0); w = lambda X, *b: sum(X[:, 3 + c[n]] for n in b); xyz = lambda X: X[:, :3]; tree = BVHTree.FromPolygons([Vector(p) for p in B1[:, :3]], F1); parts = []; nb = len(sk.names)
+    def add(name, p, X, F, tint=None, low=None): parts.append((name, p, X, F, np.ones((len(X), 3)) if tint is None else tint, low))
+    def rigid(name, p, P, F, bone, tint=None, low=None): P, F = outward(P, F); add(name, p, np.column_stack([P, sk.rigid(len(P), bone)]), F, tint, low)
+    def near(P, only=None):
+        """Bone weights of the skin that is nearest."""
+        out = np.zeros((len(P), nb))
+        for i, p in enumerate(P):
+            f = F1[tree.find_nearest(Vector(p))[2]]; d = 1 / (np.linalg.norm(B1[f, :3] - p, axis=1) + 1e-4); out[i] = (B1[f, 3:] * d[:, None]).sum(0) / d.sum()
+        return out
+    def hit(o, d): r = tree.ray_cast(Vector(o), Vector(unit(d))); return (np.array(r[0]), np.array(r[1])) if r[0] is not None else (None, None)
+    def tone(X, k, F_=None): return np.ones((len(X), 3)) * k
+    def pipe(name, p, path, r, bone=None, n=8, W_=None, light=2, tint=None):
+        path = np.asarray(path, float); r = np.broadcast_to(np.asarray(r, float), len(path)); P, F = sweep(path, (.13, .21, .97), r, r, [(math.cos(t), math.sin(t)) for t in np.linspace(0, 2 * math.pi, n, endpoint=False)]); k = list(range(0, len(path), light)); k += [] if k[-1] == len(path) - 1 else [len(path) - 1]; low = strip(P.reshape(len(path), n, 3)[k][:, ::2]); P, F = outward(P, F); X = np.column_stack([P, sk.rigid(len(P), bone) if bone else np.repeat(W_, n, 0)]); add(name, p, X, F, None if tint is None else tone(X, tint), low)
+
+    # ---- skin: face, neck, the bare upper arms -----------------------------------------------------------------------------------------------------
+    armd = {S: unit(J("lowerarm01", S) - J("upperarm01", S)) for S in "LR"}; along = lambda P, S: (P - J("upperarm01", S)) @ armd[S] / np.linalg.norm(J("lowerarm01", S) - J("upperarm01", S))
+    bare = lambda X: (X[:, 2] > zs + .1) & (w(X, "hand_l", "hand_r") < .05) & ~((w(X, "lowerarm_l", "lowerarm_r") > .55))
+    X, F, _ = select(B1, F1, bare(B1)); P = xyz(X); d_ = ((P - smooth(P, neighbours(len(P), F), 20)) * normals(X, F)).sum(1) / .0045; d_ = np.clip(d_, -1, 1) * (1 - np.clip(w(X, "Head"), 0, 1)); T = np.ones((len(X), 3)) * (1 + np.clip(-d_, 0, 1)[:, None] * (np.array((.62, .46, .42)) - 1)) * (1 + np.clip(d_, 0, 1)[:, None] * (np.array((1.18, 1.12, 1.06)) - 1)); b_ = bare(B0); keep = [i for i, f in enumerate(F0) if all(b_[j] for j in f)]
+    add("skin", "skin", X, F, T, (B1[:len(B0), :3], [F0[i] for i in keep], [UV0[i] for i in keep]))
+    for s in "lr":
+        X, F, _, i = h.part(f"helper-{s}-eye"); X, F = subdivide(np.column_stack([X, sk.rigid(len(X), "Head")]), F); P = xyz(X); e = P.mean(0); r = (P[:, 1].max() - P[:, 1].min()) / 2; q = (P - e) / r; d = np.hypot(q[:, 0] + (.08 if s == "l" else -.08), q[:, 2] - .05); t = np.ones((len(P), 3)) * [.92, .89, .86]; f = q[:, 1] < 0
+        ir = (d < .56) & f; t[ir] = np.array([.62, .34, .05]) * (.55 + 1.1 * (d[ir] / .56)[:, None]); t[(d < .25) & f] = .010; t[(d > .49) & (d < .58) & f] = (.07, .030, .010); t[(np.hypot(q[:, 0] + .17, q[:, 2] - .27) < .14) & f] = 2.4; t *= (1 - .50 * step(q[:, 2], .25, .75))[:, None]; add(f"eye_{s}", "eye", X, F, t)          # amber, like the bird's
+        for k in sorted((1, 2), key=lambda k: h.v[h.verts(f"helper-{s}-eyelashes-{k}"), 2].mean())[1:]: X, F, _, i = h.part(f"helper-{s}-eyelashes-{k}"); add(f"lash_{s}{k}", "ink", np.column_stack([X, sk.rigid(len(X), "Head")]), F)
+    hv = h.v[h.verts("body")]; hv = hv[sk.W[h.verts("body"), c["Head"]] > .8]; ctr = np.array([0, (hv[:, 1].min() + hv[:, 1].max()) / 2 + .012, hv[:, 2].max() - .098]); sk.face = face.marks(h) | {"hair": ctr}
+
+    # ---- tunic: ivory hide, closed on a slant, a stiff collar, quilted lines ------------------------------------------------------------------------
+    X, F = subdivide(*select(B1, F1, (w(B1, "pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "neck_01", "upperarm_l", "upperarm_r") > .5) & (B1[:, 2] > zs - .10))[:2]); X[:, :3] = .45 * X[:, :3] + .55 * smooth(X[:, :3], neighbours(len(X), F), 14); P = xyz(X)
+    arm = np.minimum(-.012 - (np.column_stack([np.abs(P[:, 0]), P[:, 1:]]) - sh) @ unit(unit(el - sh) * .5 + [.86, 0, .05]), 1); hole = np.where(P[:, 2] > nk[2] - .06, np.hypot(P[:, 0], (P[:, 1] - nk[1] - .002) * .95) - .064 - .25 * np.maximum(0, nk[2] + .01 - P[:, 2]), 1.)
+    X = np.column_stack([X, arm, hole]); X, F, _ = clip(X, F, np.minimum(arm, hole)); arm, hole = X[:, -2:].T; X = X[:, :-2]; P = xyz(X); lap = P[:, 0] + .052 - .55 * (P[:, 2] - zs - .16) - .9 * np.maximum(0, P[:, 2] - zs - .30) ** 2; front = P[:, 1] < nk[1]          # the slanted edge, from her right hip to her left shoulder
+    seam = lambda q, a: np.exp(-(q / a) ** 2); over = step(lap, 0, .004) * front; low_ = 1 - step(P[:, 2], zs + .03, zs + .22); hem = 1 - step(arm, .012, .015); quilt = seam(np.abs(np.sin((P[:, 2] + .5 * np.abs(P[:, 0])) * 52)), .16) * (1 - over) + seam(np.abs(np.sin((P[:, 0] * .9 + P[:, 2] * .55) * 60)), .10) * over * .5
+    X = grow(X, F, .007 + .0055 * over + .004 * seam(lap - .006, .005) * front - .0024 * quilt * (1 - hem) + .004 * hem + .006 * low_ * ridge(44 * P[:, 2] + 16 * np.abs(P[:, 0]) + 2.4 * noise(P * 3, 3, 2)) + .002 * noise(P * 5, 7)); T = np.ones((len(X), 3)) * (1 - .16 * quilt[:, None]) * np.where((over > .5)[:, None], 1., (.86, .82, .80)); a, b = rim(X, F, .010); add("gi", "gi", a, b, np.concatenate([T, np.ones((len(a) - len(X), 3))]))
+    Y = np.column_stack([X, lap, arm, hole]); front = Y[:, 1] < nk[1]
+    for n_, p_, f_, up in (("gi_lap", "gold", np.where(front, .0045 - np.abs(lap - .006), -1), .003), ("gi_lap2", "crimson", np.where(front, .0065 - np.abs(lap - .021), -1), .0025), ("gi_arm", "crimson", .0085 - np.abs(arm - .0085), .004)): a, b, _ = clip(Y, F, f_); a[:, :3] += normals(a, b) * up; add(n_, p_, *rim(a[:, :-3], b, .007))
+    ang = np.radians(np.linspace(-172, 172, 33)); path = [nk + np.array([math.sin(t) * .066, -math.cos(t) * .063 + .006, .012 + .010 * -math.cos(t)]) for t in ang]; o_ = [np.array([math.sin(t) * .22, -math.cos(t) * .22, 1.]) for t in ang]; hg = [.027] * 33          # collar
+    P, F = sweep(path, o_, hg, [.0055] * 33, [(-1, .5), (0, .8), (.8, .9), (1, 0), (.8, -.9), (0, -.8), (-1, -.5)]); l_ = strip(P.reshape(33, 7, 3)[::3]); P, F = subdivide(P, F); rigid("collar", "gi", P, F, "neck_01", None, l_)
+    for k_, z_ in (("top", 1.), ("low", -.55)): pipe(f"collar_{k_}", "gold", [p + unit(o) * z_ * .027 + np.array([math.sin(t), -math.cos(t), 0]) * .003 for p, o, t in zip(path, o_, ang)], .0042, "neck_01", 6, light=3)
+
+    # ---- legs: plum trousers, boots over the knee ------------------------------------------------------------------------------------------------------
+    kn, an = J("lowerleg01", "L"), J("foot", "L"); top_ = kn[2] + .105; leg = lambda X: w(X, "thigh_l", "thigh_r", "calf_l", "calf_r", "pelvis", "spine_01")
+    X, F = subdivide(*select(B1, F1, (leg(B1) > .5) & (B1[:, 2] > top_ - .09) & (B1[:, 2] < zs + .03))[:2]); X[:, :3] = smooth(X[:, :3], neighbours(len(X), F), 5); P = xyz(X); fold = np.exp(-((P[:, 2] - hip[2] + .07) / .09) ** 2) + .35; side = seam(np.abs(P[:, 1] - .005) - .0, .006) * (np.abs(P[:, 0]) > .11)
+    X = grow(X, F, .006 + .0050 * fold * ridge(50 * P[:, 2] + 13 * np.abs(P[:, 0]) + 3 * noise(P * 3, 31, 2)) + .003 * side); X, F = rim(X, F, .008); add("trousers", "leather", X, F, tone(X, 1.) * (1.10, .92, 1.05))
+    for s, S in (("l", "L"), ("r", "R")):
+        k0 = J("lowerleg01", S); X, F, _ = select(B1, F1, (w(B1, f"calf_{s}", f"foot_{s}", f"thigh_{s}") > .5) & (B1[:, 2] > .050) & (B1[:, 2] < top_ + .08)); X, F = subdivide(X, F); X[:, :3] = smooth(X[:, :3], neighbours(len(X), F), 7); P = xyz(X); tp = top_ + .050 * step(-(P[:, 1] - k0[1]), -.03, .06) - P[:, 2]; X, F, tp = clip(X, F, tp); P = xyz(X)
+        cuff = 1 - step(tp, .040, .045); kz = P[:, 2] - k0[2]; back = step(P[:, 1] - k0[1], -.01, .04); X = grow(X, F, .012 + .007 * cuff + .0065 * (1 - cuff) * np.exp(-(kz / .06) ** 2) * back * ridge(75 * P[:, 2] + 2 * noise(P * 3, 9, 2)) + .0055 * (1 - step(P[:, 2], .09, .20)) * ridge(66 * P[:, 2] + 2.5 * noise(P * 3, 6, 2)) + .0025 * seam(np.abs(np.arctan2(P[:, 0] - k0[0], P[:, 1] - k0[1])), .05))
+        a, b = rim(X, F, .010); add(f"boot_{s}", "leather", a, b, (np.ones((len(a), 3)) * (1.55, 1.30, 1.40)) * (1 + .5 * np.concatenate([cuff, np.zeros(len(a) - len(X))]))[:, None]); Y = np.column_stack([X, tp])
+        for n_, p_, lo, hi, o2 in (("top", "gold", .001, .008, .003), ("band", "crimson", .046, .056, .004)): a, b, _ = clip(Y, F, np.minimum(tp - lo, hi - tp)); a[:, :3] += normals(a, b) * o2; add(f"boot_{n_}_{s}", p_, *rim(a[:, :-1], b, .007))
+        for q, z in enumerate((.60, .36)):                                                                                             # two straps with a buckle on the shin
+            zz = an[2] + (k0[2] - an[2]) * z; f_ = .011 - np.abs(X[:, 2] - zz - .10 * (X[:, 1] - k0[1])); a, b, _ = clip(X, F, f_); a[:, :3] += normals(a, b) * .004; add(f"strap{q}_{s}", "wrap", *rim(a, b, .007)); sx = 1 if s == "l" else -1; j = np.argmax(a[:, 0] * sx - .4 * a[:, 1]); p, m = a[j, :3] - normals(a, b)[j] * .014, normals(a, b)[j]; P2, F2 = block((.010, .024, .030), (.018, 0, 0), (1, 1), .3, cuts=1); K = frame(m, (0, 0, 1)); rigid(f"buckle{q}_{s}", "gold", p + P2 @ np.stack([K[:, 0], K[:, 2], K[:, 1]], 1).T, F2, f"calf_{s}")
+        kp = k0 + [0, -.050, .012]; P2, F2 = lathe([(-.004, .001), (.000, .030), (.010, .034), (.020, .026), (.028, .010), (.030, .001)], n=14, squash=(1., 1.35)); K = frame((.10 if s == "l" else -.10, -1, .10), (0, 0, 1)); P2, F2 = subdivide(P2, F2); rigid(f"knee_{s}", "steel", kp + P2 @ np.stack([K[:, 0], K[:, 2], K[:, 1]], 1).T, F2, f"calf_{s}")
+        X, F, _ = select(B1, F1, (w(B1, f"foot_{s}", f"ball_{s}") > .30) & (B1[:, 2] < .115)); X, F = subdivide(X, F); E_ = neighbours(len(X), F); X[:, :3] = smooth(X[:, :3], E_, 45); a0, bl = J("foot", S), J("toe2-1", S); x_ = unit((bl - a0) * [1, 1, 0]); P = xyz(X); u = (P - a0) @ x_; X = grow(X, F, .013); P = xyz(X); y_ = np.array([-x_[1], x_[0], 0]); v = (P - a0) @ y_; tip = step(u, (bl - a0) @ x_ - .01, u.max()); mid_ = (bl - a0) @ y_
+        X[:, :3] += y_ * ((mid_ - v) * .32 * tip)[:, None] + x_ * (.022 * tip)[:, None]; X[:, 2] = np.maximum(X[:, 2], .014); P = xyz(X); add(f"shoe_{s}", "leather", X, F, tone(X, 1.) * (1.35, 1.12, 1.22))
+        ring_ = []; U_ = np.linspace(((P - a0) @ x_).min() - .004, ((P - a0) @ x_).max() + .004, 13); vv = (P - a0) @ y_; uu = (P - a0) @ x_
+        for k, q in enumerate(U_): i = np.abs(uu - q) < .020; ring_.append((q, (vv[i].max() + vv[i].min()) / 2, (np.ptp(vv[i]) / 2 + .004) * math.sqrt(max(.10, 1 - ((k - 6) / 6.15) ** 6))))
+        rows = np.array([[a0 * [1, 1, 0] + x_ * q + y_ * (m_ + sg * hw) + np.array([0, 0, z]) for sg, z in ((-1, .0), (-1, .020), (1, .020), (1, .0))] for q, m_, hw in ring_]); P2, F2, U2 = strip(rows); W2 = near(P2); rigid_ = np.zeros((len(P2), nb)); k = step((P2 - a0) @ x_, (bl - a0) @ x_ - .02, (bl - a0) @ x_ + .02); rigid_[:, c[f"foot_{s}"]] = 1 - k; rigid_[:, c[f"ball_{s}"]] = k; add(f"shoe_sole_{s}", "leather", np.column_stack([P2, rigid_]), F2, tone(P2, .7), (P2, F2, U2))
+
+    # ---- arms: archer's gloves, long on the string arm, a horn bracer on the bow arm -----------------------------------------------------------------
+    for s, S, upto in (("l", "L", .97), ("r", "R", .52)):
+        al = along(B1[:, :3], S); ok = (w(B1, f"hand_{s}", f"lowerarm_{s}", f"upperarm_{s}") > .5) & (al > upto - .10); X, F, _ = select(B1, F1, ok); u = along(xyz(X), S) - upto; X, F, u = clip(X, F, np.where(w(X, f"lowerarm_{s}", f"hand_{s}") > .8, 1., u)); P = xyz(X); hw = w(X, f"hand_{s}"); e_, r_ = J("lowerarm01", S), J("wrist", S); t = (P - e_) @ unit(r_ - e_) / np.linalg.norm(r_ - e_)
+        X = grow(X, F, .0035 + .0030 * (1 - hw) + .0045 * (1 - step(u * .28, .010, .013)) + .0035 * (1 - hw) * ridge(70 * t * .25 + 3 * noise(P * 4, 14, 2)) * step(t, .2, .9)); a, b = rim(X, F, .006); add(f"glove_{s}", "leather", a, b, tone(a, 1.) * (1.7, 1.35, 1.5)); Y = np.column_stack([X, u]); a, b, _ = clip(Y, F, np.minimum(u * .28 - .001, .010 - u * .28)); a[:, :3] += normals(a, b) * .003; add(f"glove_band_{s}", "gold" if s == "r" else "crimson", *rim(a[:, :-1], b, .006))
+    e_, r_ = J("lowerarm01", "L"), J("wrist", "L"); x = unit(r_ - e_); L = np.linalg.norm(r_ - e_); inner = -hands["L"]["palm"]; K = frame(x, inner); K = np.stack([K[:, 0], K[:, 2], K[:, 1]], 1)          # lathe: x along, z to the back of the arm
+    def shell(x0, x1, r0, r1, span, n=9, m=17): t = np.linspace(0, 1, n); return lathe([(x0 + (x1 - x0) * a, r0 + (r1 - r0) * a + .004 * math.sin(math.pi * a)) for a in t], -span, span, m, (.92, 1.))
+    for i, (x0, x1, r0, r1) in enumerate(((.34, .92, .046, .037), (.14, .52, .054, .047))):
+        P, F = shell(x0 * L, x1 * L, r0, r1, 74 + 8 * i); an_ = np.arctan2(P[:, 1], P[:, 2]) / math.radians(78); P[:, 0] += np.where(P[:, 0] > (x0 + x1) / 2 * L, -1, 1) * .030 * an_ ** 2; P, F = subdivide(P, F, 2); P[:, 2] += .006 * np.exp(-(P[:, 1] / .006) ** 2) - .0025 * np.exp(-((np.abs(P[:, 1]) - .018) / .003) ** 2); f1 = e_ + P @ K.T; F = F if normals(f1, F).mean(0) @ K[:, 2] > 0 else [q[::-1] for q in F]; X, F = rim(f1, F, .007); add(f"bracer_{i}", "steel", np.column_stack([X, sk.rigid(len(X), "lowerarm_l")]), F)
+    for t in (.24, .60, .86): pipe(f"bracer_tie{t}", "gold", [e_ + x * (t * L) + (K[:, 1] * math.sin(a) + K[:, 2] * math.cos(a)) * (.0525 - .013 * t) for a in np.linspace(0, 2 * math.pi, 21)], .0036, "lowerarm_l", 6, light=2)
+
+    # ---- waist: sash, belt, panels, quiver, the cord for her trophies --------------------------------------------------------------------------------------
+    belt = subdivide(*select(B1, F1, (w(B1, "pelvis", "spine_01", "spine_02", "thigh_l", "thigh_r") > .6) & (np.abs(B1[:, 2] - zs) < .15))[:2]); belt[0][:, :3] = smooth(belt[0][:, :3], neighbours(len(belt[0]), belt[1]), 16); z = belt[0][:, 2] - zs; th = np.arctan2(belt[0][:, 0], -belt[0][:, 1])
+    for k, (dz, tl, ph, wd, off) in enumerate(((.022, .012, .4, .034, .015), (-.012, .016, 3.0, .032, .019))): f_ = 1 - np.abs((z - dz - tl * np.sin(th + ph)) / wd); a, b, u = clip(*belt, f_); q = xyz(a); pr = np.sqrt(np.clip(1 - (1 - u) ** 2, 0, 1)); a = grow(a, b, off + .010 * pr + .0045 * ridge(135 * q[:, 2] + 2 * noise(q * 3, 20 + k, 2)) * pr); add(f"sash_{k}", "crimson", *rim(a, b, .014))
+    sl = z + .040 + .030 * np.sin(th + .5)
+    for n_, p_, at, half, o2 in (("belt", "leather", 0, .022, .031), ("belt_up", "gold", .022, .0042, .034), ("belt_low", "gold", -.022, .0042, .034)): a, b, _ = clip(*belt, half - np.abs(sl - at)); a = grow(a, b, o2); add(n_, p_, *rim(a, b, .012), tone(rim(a, b, .012)[0], 1.5 if n_ == "belt" else 1.))
+    def waist(deg, z_, out): d = np.array([math.sin(math.radians(deg)), -math.cos(math.radians(deg)), 0]); p, _ = hit(d * .6 + [0, 0, z_], -d); return (p if p is not None else d * .12 + [0, 0, z_]) + d * out, d
+    slz = lambda deg: zs - .040 - .030 * math.sin(math.radians(deg) + .5)
+    c0, d = waist(8, slz(8), .038); K = np.stack([d, np.cross((0, 0, 1), d), (0, 0, 1)], 1)
+    for n_, p_, pr in (("buckle", "gold", [(-.004, .001), (-.004, .036), (.006, .038), (.012, .031), (.008, .024), (.008, .001)]), ("buckle_eye", "ember", [(.006, .001), (.007, .013), (.013, .010), (.016, .001)])): P, F = lathe(pr, n=16); P, F = subdivide(P, F); rigid(n_, p_, c0 + P @ K.T, F, "pelvis")
+    for i in range(6):                                                                                                                                    # the buckle is a small spread tail
+        a = math.radians(-50 + 20 * i); P, F, l_, t, _ = feather(c0 + d * .004 + K[:, 1] * math.sin(a) * .02 - K[:, 2] * math.cos(a) * .02, K[:, 1] * math.sin(a) - K[:, 2] * math.cos(a), d, .050, .010, .1); add(f"buckle_f{i}", "gold", np.column_stack([P, sk.rigid(len(P), "pelvis")]), F, None, l_)
+    def panel(key, a0, a1, L_, form, n=17, m=23):
+        g_ = np.random.default_rng(a1 + 7).uniform(0, 6, 2); P = []; E = []
+        for i in range(n):
+            t = i / (n - 1)
+            for j in range(m):
+                x_ = j / (m - 1); deg = (a0 + a1) / 2 + (x_ - .5) * (a1 - a0) * (1 - .15 * t); drop = L_ * t * ((1 - .42 * abs(2 * x_ - 1) ** 1.3) if form == "spike" else (1 - .45 * x_)); p, d_ = waist(deg, slz(deg) - .010, .022); rr = np.linalg.norm(p[:2]) + .16 * t * L_ + .012 * math.sin(3 * math.pi * x_ + g_[0]) * (.3 + t); zz = p[2] - drop; b_, _ = waist(deg, max(zz, kn[2]), .020); rr = max(rr, np.linalg.norm(b_[:2]) if zz > hip[2] - .10 else 0); P.append([d_[0] * rr, d_[1] * rr, zz]); E.append((t, x_))
+        P = np.array(P); E = np.array(E); F = [[i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j] for i in range(n - 1) for j in range(m - 1)]; W_ = np.zeros((len(P), nb)); f_ = np.clip((sk.head[f"skirt_{key}1"][2] - P[:, 2]) / .16, 0, 1); W_[:, c["pelvis"]] = 1 - np.clip(f_ * 5, 0, 1); W_[:, c[f"skirt_{key}1"]] = np.clip(f_ * 5, 0, 1) * (1 - step(f_, .5, 1)); W_[:, c[f"skirt_{key}2"]] = np.clip(f_ * 5, 0, 1) * step(f_, .5, 1)
+        X, F = subdivide(np.column_stack([P, W_, E]), F); t, x_ = X[:, -2:].T; ed = np.minimum(np.minimum(x_, 1 - x_) * math.radians(a1 - a0) * .16, (1 - t) * L_ * .8); N = normals(X, F); N = N if (N[:, :2] * X[:, :2]).sum() > 0 else -N; X_ = X[:, :-2]; f_, F = X_.copy(), F if (normals(X_, F)[:, :2] * X_[:, :2]).sum() > 0 else [q[::-1] for q in F]; f_[:, :3] += N * (.003 * noise(X_[:, :3] * 5, 5, 2))[:, None]; a, b = rim(f_, F, .007); add(f"skirt_{key}", "gi", a, b, np.concatenate([np.ones((len(f_), 3)) * (.98 - .30 * t[:, None] ** 2), np.ones((len(a) - len(f_), 3)) * .8]))
+        Y = np.column_stack([f_, ed]); 
+        for n_, p_, lo, hi, o2 in (("hem", "crimson", -.001, .010, .0030), ("line", "gold", .014, .0175, .0024)): a, b, _ = clip(Y, F, np.minimum(ed - lo, hi - ed)); a[:, :3] += normals(a, b) * o2; add(f"skirt_{n_}_{key}", p_, *rim(a[:, :-1], b, .005))
+    for k, (a, b, L_, f_) in PANEL.items(): panel(k, a, b, L_, f_)
+    qa = unit((-.34, .42, 1.)); K = frame(qa, (-1, .6, 0)); base_ = np.array([-.190, .150, zs - .035]); rows = []; P, F = lathe([(-.30, .001), (-.30, .030), (-.285, .036), (-.10, .043), (.09, .050), (.105, .054), (.112, .050), (.100, .044), (.02, .040), (.02, .001)], n=20, squash=(1., .78)); P, F = subdivide(P, F); rigid("quiver", "leather", base_ + P @ K.T, F, "quiver", tone(P, 1.9))
+    for z_ in (-.27, -.06, .095): P, F = lathe([(z_ - .010, .040 + .035 * (z_ + .27) ), (z_ - .008, .0445 + .035 * (z_ + .27)), (z_ + .008, .0445 + .035 * (z_ + .27)), (z_ + .010, .040 + .035 * (z_ + .27))], n=16, squash=(1, .78)); rigid("quiver_band", "gold", base_ + P @ K.T, F, "quiver", None, strip((base_ + P @ K.T).reshape(4, 16, 3)[:, ::2], close=(0, 0)))
+    g_ = np.random.default_rng(3)
+    for i in range(7):
+        a = i * 2.4; o2 = (K[:, 1] * math.cos(a) + K[:, 2] * math.sin(a) * .7) * (.026 if i else 0); hgt = .19 + g_.uniform(-.02, .035); p0 = base_ + o2 + qa * .06; dr = unit(qa + o2 * 1.6 + g_.normal(size=3) * .03); pipe(f"spare{i}", "steel", [p0, p0 + dr * hgt * .5, p0 + dr * (hgt + .012)], .0032, "quiver", 6, light=1)
+        for q in range(3): f_ = 2 * math.pi * q / 3 + i; n_ = K[:, 1] * math.cos(f_) + K[:, 2] * math.sin(f_); rows = np.array([[p0 + dr * (hgt - .085 + .085 * t) + n_ * (r1 * (.4 + .6 * t if t < .8 else 1.)) + np.cross(dr, n_) * sg * .0010 for r1, sg in ((.002, -1), (.019, -1), (.019, 1), (.002, 1))] for t in (0, .5, 1.)]); P, F, u2 = strip(rows); add(f"vane{i}{q}", "crimson" if q else "gi", np.column_stack([P, sk.rigid(len(P), "quiver")]), F, tone(P, 1.15), (P, F, u2))
+    for i, deg in enumerate((66, 84, 102)):                                                                                       # three empty rings on her left hip: here a head shows for each one she has taken (Hunter)
+        p, d = waist(deg, slz(deg), .040); K2 = np.stack([d, np.cross((0, 0, 1), d), (0, 0, 1)], 1); pipe(f"trophy{i}", "gold", [p + K2[:, 1] * math.sin(a) * .013 + K2[:, 2] * (math.cos(a) * .015 - .030) for a in np.linspace(0, 2 * math.pi, 13)], .0034, "pelvis", 6); P, F = block((.012, .016, .018), (0, 0, -.012), (1, 1), .3, cuts=1); rigid(f"trophy_hook{i}", "gold", p + P @ K2.T, F, "pelvis")
+
+    # ---- the mantle: feathers on the bow shoulder, a short cape behind, forked like a kite's tail -----------------------------------------------------------
+    g_ = np.random.default_rng(21); so = sh + [-.030, .010, -.020]
+    def plume(name, p, along_, out, L_, w_, bend=.16, W_=None, bone=None, bars=True, sw=0., k=1.):
+        P, F, l_, t, x_ = feather(p, along_, out, L_, w_, bend, sw); T = np.ones((len(P), 3)) * (.62 + .50 * t)[:, None] * k * g_.uniform(.88, 1.10)
+        if bars: T *= np.where(((t > .66) & (t < .80))[:, None], (.16, .10, .30), 1.); T = np.where((t > .82)[:, None], np.array((1.05, 2.3, 18.)) * k, T)          # dark bar, pale tip
+        add(name, "crimson", np.column_stack([P, sk.rigid(len(P), bone) if bone else np.repeat(W_, len(P), 0)]), F, T, l_)
+    ax = unit(el - sh); fr = unit(np.cross(ax, (0, 1, 0))); fr = fr if fr[2] > 0 else -fr; sd = np.cross(ax, fr); sd = sd if sd[1] < 0 else -sd          # fr: up and out, sd: forward
+    for row, (t0, n_, a0, a1, L_, w_, lift) in enumerate(((.50, 8, -118, 112, .150, .034, .020), (.27, 8, -126, 118, .150, .036, .026), (.02, 8, -128, 122, .150, .037, .031))):
+        for i in range(n_):
+            a = math.radians(a0 + (a1 - a0) * (i + .5 * (row % 2)) / (n_ - .5)); d = fr * math.cos(a) + sd * math.sin(a); o2 = sh + ax * (t0 * np.linalg.norm(el - sh)); p, m = hit(o2 + d * .3, -d)
+            if p is None: continue
+            p = p + d * lift; W_ = near(p[None]); W_[:, [c["lowerarm_l"], c["neck_01"], c["Head"]]] = 0; W_ /= W_.sum(); plume(f"tail_m{row}{i}", p, ax * .95 + d * .18 + np.array([0, 0, -.25]), d, L_ * g_.uniform(.92, 1.08), w_, .10, W_)
+    P = []; E = []; n, m = 19, 27; topz = sh[2] + .012                                                                                     # the cloth behind: from the left shoulder to the right shoulder blade
+    for i in range(n):
+        t = i / (n - 1)
+        for j in range(m):
+            x_ = j / (m - 1); X0 = np.interp(x_, [0, .25, .6, 1], [.185, .125, .010, -.075]); Z0 = topz - .055 * abs(x_ - .30) ** 1.5 - .05 * x_; fork = .64 * (.60 + .40 * abs(2 * x_ - 1) ** .9) * (1.06 if x_ < .5 else .90); zz = Z0 - fork * t; p, _ = hit((X0 * (1 + .12 * t), .6, max(zz, zs - .16)), (0, -1, 0)); yb = p[1] if p is not None else .10; Yb = max(yb + .022 + .012 * min(1, t * 3), np.interp(t, [0, .3, 1], [0, .130, .235])); P.append([X0 * (1 + .10 * t) + .010 * math.sin(9 * x_ + 3 * t), Yb + .013 * math.sin(5 * math.pi * x_ + .8) * (.25 + t), zz]); E.append((t, x_))
+    P = np.array(P); E = np.array(E); P = np.where((E[:, :1] > 0), smooth(P, neighbours(len(P), G := [[i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1, i * m + j + 1] for i in range(n - 1) for j in range(m - 1)]), 3), P); W_ = np.zeros((len(P), nb)); own = near(P); own[:, [c["neck_01"], c["Head"]]] = 0; own /= own.sum(1, keepdims=True).clip(1e-6)
+    for i, (p, (t, x_)) in enumerate(zip(P, E)):
+        kL = 1 - step(x_, .35, .65); free = step(t, .04, .26); W_[i] += own[i] * (1 - free)
+        for k, sh_ in (("l", kL), ("r", 1 - kL)): z3 = [sk.head[f"cape_{k}{q}"][2] for q in (1, 2, 3)]; f_ = np.interp(p[2], z3[::-1], [2, 1, 0]); q = int(min(f_, 1)); W_[i, c[f"cape_{k}{q + 1}"]] += free * sh_ * (1 - (f_ - q)); W_[i, c[f"cape_{k}{q + 2}"]] += free * sh_ * (f_ - q)
+    X, F = subdivide(np.column_stack([P, W_, E]), G); t, x_ = X[:, -2:].T; X = X[:, :-2]; F = F if normals(X, F)[:, 1].mean() > 0 else [q[::-1] for q in F]; X = grow(X, F, .0035 * ridge(24 * x_ + 1.5 * noise(xyz(X) * 3, 8, 2)) * (.3 + t)); T = np.ones((len(X), 3)) * (.95 - .35 * t[:, None]); a, b = rim(X, F, .008); back_ = grow(X, F, -.008); add("tail_cape", "crimson", np.concatenate([X, back_]), F + [[i + len(X) for i in q[::-1]] for q in F] + [[j, i, i + len(X), j + len(X)] for i, j in _open(F)], np.concatenate([T, T * (.30, .16, .9)])); surf = BVHTree.FromPolygons([Vector(p) for p in X[:, :3]], F)
+    for r_, (tt, cnt, L_, w_) in enumerate(((.34, 7, .20, .036), (.58, 8, .22, .040), (.80, 8, .27, .044))):                                          # rows of feathers on the cape, the last ones hang over the fork
+        for i in range(cnt):
+            x_ = (i + .5 + .25 * (r_ % 2)) / (cnt + .3); k = np.argmin((E[:, 0] - tt) ** 2 + (E[:, 1] - x_) ** 2); q, m_, *_ = surf.find_nearest(Vector(P[k])); fan = (x_ - .5) * -1.; plume(f"tail_c{r_}{i}", np.array(q) + np.array(m_) * .006, (fan * .34, .10, -1.), np.array(m_), L_ * (1 + .30 * abs(2 * x_ - 1) * (r_ == 2)) * g_.uniform(.95, 1.05), w_, .04, W_[k][None], sw=.10 * -np.sign(fan))
+    cp, m_ = hit((sh[0] - .045, -.6, sh[2] - .045), (0, 1, 0)); K = frame(m_, (0, 0, 1)); K = np.stack([K[:, 0], K[:, 2], K[:, 1]], 1)                                       # the clasp that holds it
+    for n_, p_, pr in (("clasp", "gold", [(-.002, .001), (-.002, .030), (.010, .032), (.018, .024), (.014, .017), (.014, .001)]), ("clasp_eye", "ember", [(.012, .001), (.013, .012), (.019, .009), (.022, .001)])): P2, F2 = lathe(pr, n=16); P2, F2 = subdivide(P2, F2); rigid(n_, p_, cp + m_ * .020 + P2 @ K.T, F2, "spine_03")
+    a0_, b0_ = cp + m_ * .012, waist(-70, zs + .02, .020)[0]; path = []                                                                           # strap across the chest to the quiver side
+    for t in np.linspace(0, 1, 23): p = a0_ * (1 - t) + b0_ * t; q, mm = hit(p + [0, -.4, 0], (0, 1, 0)); path.append(q + mm * .016 if q is not None and t < .86 else p + unit([p[0], p[1], 0]) * .012 * (t > .86))
+    path = np.array(path); path = smooth(path, np.array([(i, j) for i in range(23) for j in (i - 1, i + 1) if 0 <= j < 23]), 2); nrm = np.array([hit(p + [0, -.4, 0], (0, 1, 0))[1] if hit(p + [0, -.4, 0], (0, 1, 0))[1] is not None else unit([p[0], p[1], 0]) for p in path]); sdv = np.cross(np.gradient(path, axis=0), nrm); P2, F2 = sweep(path, sdv, [.014] * 23, [.004] * 23, [(-1, -.8), (-1, .6), (-.7, 1), (.7, 1), (1, .6), (1, -.8)]); l_ = strip(P2.reshape(23, 6, 3)[::2][:, [0, 2, 3, 5]]); P2, F2 = outward(P2, F2); add("strap_chest", "wrap", np.column_stack([P2, near(P2)]), F2, None, l_)
+
+    bow(sk, add, grip, A, V, Q, limb, tipz, at_, nock); hair(sk, add, h, B1, F1, w, tree, ctr, top); circlet(sk, add, rigid, pipe, tree, ctr); return sk, parts
+
+def _open(F):
+    have = {(f[i], f[(i + 1) % len(f)]) for f in F for i in range(len(f))}; return [(i, j) for i, j in have if (j, i) not in have]
+
+def bow(sk, add, grip, A, V, Q, limb, tipz, at_, nock):
+    """Pale horn over dark wood, each limb a folded wing. Taller than her waist to her brow, so that it reads from the camera."""
+    c = sk.col; nb = len(sk.names)
+    def W_of(z): z = np.asarray(z, float); s = np.where(z >= 0, 1, 0); W = np.zeros((len(z), nb)); a = np.abs(z); k1 = step(a, .11, .19); k2 = step(a, .36, .48); W[:, c["bow"]] = 1 - k1; \
+        [W.__setitem__((slice(None), c[f"bow_{n}{i}"]), W[:, c[f"bow_{n}{i}"]] + (s == v) * (k1 * (1 - k2) if i == 1 else k1 * k2)) for n, v in (("up", 1), ("lo", 0)) for i in (1, 2)]; return W
+    zz = np.concatenate([np.linspace(-.81, -.10, 27), np.linspace(-.08, .08, 7), np.linspace(.10, .81, 27)]); a = np.abs(zz); path = np.array([grip + V * z + A * limb(abs(z)) for z in zz]); wide = np.interp(a, [0, .07, .12, .30, .55, .70, .81], [.0135, .0145, .025, .026, .019, .013, .006]); thick = np.interp(a, [0, .07, .12, .30, .55, .70, .81], [.0165, .0170, .026, .017, .012, .010, .006])
+    sec = [(math.cos(t), math.sin(t)) for t in np.linspace(0, 2 * math.pi, 12, endpoint=False)]; sec = [(np.sign(x) * abs(x) ** .7, np.sign(y) * abs(y) ** .7) for x, y in sec]; P, F = sweep(path, Q, wide, thick, sec); low = strip(P.reshape(len(zz), 12, 3)[::3][:, ::2]); P, F = outward(P, F); X = np.column_stack([P, W_of(np.repeat(zz, 12))]); T = np.ones((len(X), 3)) * np.where((np.abs(np.repeat(zz, 12)) < .10)[:, None], (.24, .13, .16), 1.); add("bow", "steel", X, F, T, low)
+    for k, z in enumerate((.10, .155, .455, .700)):                                                                                                # rings
+        for s in (1, -1):
+            p = grip + V * s * z + A * limb(z); d = unit(V * s * .02 + A * (limb(z + .01) - limb(z - .01))); w_ = np.interp(z, [0, .12, .30, .55, .81], [.0145, .027, .028, .021, .008]) + .003; th = np.interp(z, [0, .12, .30, .55, .81], [.018, .028, .019, .014, .008]) + .003; rows = np.array([[p + d * q + Q * x * w_ + np.cross(Q, d) * y * th for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for q in (-.007, .007)]); P, F, U_ = strip(rows); X, G = P, F; H, G = subdivide(P, [list(f) for f in F]); add("bow_ring", "gold", np.column_stack([P, W_of(np.full(len(P), s * z))]), F, None, (P, F, U_))
+    for s in (1, -1):                                                                                                                             # the wing: horn blades that follow the limb, on the side away from her
+        for i, (z, L, w_) in enumerate(((.17, .20, .017), (.235, .19, .016), (.30, .175, .015), (.365, .155, .013), (.43, .130, .012))):
+            p = grip + V * s * z + A * (limb(z) + .012); d = V * s * 1. + A * (.55 - .06 * i); P, F, l_, t, _ = feather(p, d, A - V * s * .5, L, w_, .16); q = (P - grip) @ V; add(f"bow_blade{s}{i}", "steel" if i % 2 else "crimson", np.column_stack([P, np.repeat(W_of([s * (z + .02)]), len(P), 0)]), F, np.ones((len(P), 3)) * np.where((t > .8)[:, None], (.35, .22, .25) if i % 2 else (1.05, 2.0, 12.), 1.), l_)
+        p = at_(tipz, s) ; P, F = lathe([(-.022, .001), (-.016, .010), (0, .012), (.016, .008), (.040, .001)], n=8); d = unit(V * s + A * .7); K = frame(d, Q); add("bow_tip", "gold", np.column_stack([p + P @ K.T, sk.rigid(len(P), "bow_up2" if s > 0 else "bow_lo2")]), F, None, strip((p + P @ K.T).reshape(5, 8, 3)[:, ::2]))
+    e = grip + A * .026; P, F = lathe([(-.004, .001), (.000, .013), (.008, .010), (.013, .001)], n=8, squash=(1, 1.6)); K = np.stack([A, Q, V], 1); P, F = subdivide(P, F); add("bow_eye", "ember", np.column_stack([e + P @ K.T, sk.rigid(len(P), "bow")]), F)
+    for k, s in (("up", 1), ("lo", -1)):
+        t0 = sk.head[f"string_{k}"]; tt = np.linspace(0, 1, 9); path = [t0 * (1 - t) + nock * t for t in tt]; P, F = sweep(path, Q, [.0032] * 9, [.0032] * 9, [(1, 0), (0, 1), (-1, 0), (0, -1)]); l_ = strip(P.reshape(9, 4, 3)[::4]); P, F = outward(P, F); add(f"string_{k}", "gi", np.column_stack([P, sk.rigid(len(P), f"string_{k}")]), F, np.ones((len(P), 3)) * 1.25, l_)
+
+def hair(sk, add, h, B1, F1, w, tree, ctr, top):
+    """Swept back from the brow into one long tail. Cards follow the skull to the knot, and from there they fall."""
+    c = sk.col; rng = np.random.default_rng(17); knot = np.array([0, ctr[1] + .098, top - .052]); hairline = lambda az: np.interp(abs(az), [0, 30, 55, 75, 95, 125, 180], [.061, .057, .040, .010, -.004, -.050, -.070])
+    X, F, _ = select(B1, F1, w(B1, "Head") > .6); q = X[:, :3] - ctr; az = np.degrees(np.arctan2(q[:, 0], -q[:, 1])); a, b, u = clip(X, F, q[:, 2] - hairline(az) - .003 * noise(X[:, :3] * 9, 3, 1)); a = grow(a, b, .001 + .006 * step(u, 0, .04)); add("scalp", "hair", a, b, np.ones((len(a), 3)) * .8)
+    J = lambda s: rng.uniform(-s, s)
+    def card(path, ups, wide, W_, tw=0.):
+        path, ups = np.asarray(path), np.asarray(ups); n = len(path); side = np.cross(ups, np.gradient(path, axis=0)); side = smooth(side, np.array([(i, j) for i in range(n) for j in (i - 1, i + 1) if 0 <= j < n]), 3); rows = np.stack([sweep(path, side, wide, np.asarray(wide) * .30, [e], [tw * i / n for i in range(n)])[0] for e in ((-1, 0), (0, 1.), (1, 0))], 1); P = rows.reshape(-1, 3); G = [[i * 3 + k, i * 3 + k + 1, i * 3 + k + 4, i * 3 + k + 3] for i in range(n - 1) for k in (0, 1)]; v = int(rng.integers(4)); t = np.linspace(0, 1, n); uv = np.array([((v + .03 + .47 * k) / 4, 1 - t[i]) for i in range(n) for k in range(3)]); add("lock", "hair", np.column_stack([P, np.repeat(W_, 3, 0)]), G, None, (P, G, [uv[f] for f in G]))
+    def skull(d, lift): r = tree.ray_cast(Vector(ctr), Vector(unit(d))); return np.array(r[0]) + unit(d) * lift
+    kd = unit(knot - ctr)
+    for lift, off, step_, r in ((.007, -.004, 9, .021), (.013, .010, 11, .023), (.018, .030, 14, .025)):                                         # three layers over the skull
+        for az in np.arange(-180, 180, step_):
+            az_ = az + J(3); z0 = hairline(az_) + off + J(.004); e = math.radians(az_); r0 = math.sqrt(max(.01, .100 ** 2 - z0 ** 2)); d0 = unit((math.sin(e) * r0, -math.cos(e) * r0, z0)); tt = np.linspace(0, 1, 7); ang_ = math.acos(np.clip(d0 @ kd, -1, 1))
+            if ang_ < .25: continue
+            path = [skull((d0 * math.sin((1 - t) * ang_) + kd * math.sin(t * ang_)) / math.sin(ang_) + np.array([0, 0, .10 * math.sin(math.pi * t) * (abs(az_) < 110)]), .002 + lift * math.sin(min(1, t * 2.2 + .1) * math.pi / 2) + J(.001)) for t in tt]; card(path, [unit(p - ctr) for p in path], [r * k for k in (.75, 1, 1, .95, .8, .6, .45)], sk.rigid(7, "Head"))
+    def chain(P):
+        z3 = [sk.head[f"hair_{i}"][2] for i in (1, 2, 3)]; W = np.zeros((len(P), len(sk.names)))
+        for i, p in enumerate(P): f = float(np.interp(p[2], z3[::-1], [2, 1, 0])); q = int(min(f, 1)); W[i, c[f"hair_{q + 1}"]] += 1 - (f - q); W[i, c[f"hair_{q + 2}"]] += f - q
+        return W
+    for k in range(34):                                                                                                                         # the tail: up and out of the knot, then down
+        a = rng.uniform(0, 2 * math.pi); rr = rng.uniform(.2, 1.) ** .5; o = np.array([math.cos(a), 0, math.sin(a)]) * rr; L = .62 * rng.uniform(.72, 1.05); p = knot + o * .016 + [0, .010, 0]; d = unit(np.array([o[0] * .35, 1.0, .55 + o[2] * .30])); path = [p]; n = 9
+        for i in range(n - 1): t = i / (n - 1); f = np.array([o[0] * (.30 - .42 * t) + .10 * math.sin(4 * t + k) * t, .32 - .42 * t + .10 * o[2], -1.]); d = unit(d + (unit(f) - d) * (.55 if i else .25)); p = p + d * L / (n - 1); path.append(p)
+        path = np.array(path); mid = np.array([0, 1, 0]) * .2 + np.array([o[0], .4, o[2]]); card(path, [unit(mid)] * n, [.028 * k_ for k_ in (.5, .9, 1.1, 1.15, 1.1, 1., .9, .7, .4)], chain(path), J(.8))
+    for az, z0, L, bend, r in ((-20, .060, .150, -1, .011), (-28, .055, .185, -1, .013), (-38, .050, .205, -1, .011), (34, .052, .150, 1, .009), (62, .030, .170, 1, .010), (-70, .022, .165, -1, .010), (74, .012, .120, 1, .007)):          # loose strands that frame the face
+        e = math.radians(az); d0 = unit((math.sin(e) * .09, -math.cos(e) * .09, z0)); p = skull(d0, .003); d = unit(d0 * .9 + [bend * .5, -.2, .35]); path = [p]; ups = [d0]
+        for i in range(7):
+            t = i / 6; d = unit(d + (unit(np.array([bend * (.55 - .35 * t), -.12 + .25 * t, -1.])) - d) * .42); p = p + d * L / 7; q, m, *_ = tree.find_nearest(Vector(p)); q, m = np.array(q), np.array(m); gap = (p - q) @ m; p = p + m * max(0, .007 - gap); path.append(p); ups.append(m)
+        card(path, ups, [r * k for k in (.6, 1, 1.1, 1.1, 1, .85, .6, .3)], sk.rigid(8, "Head"))
+
+def circlet(sk, add, rigid, pipe, tree, ctr):
+    """A thin gold band over the brow with a small beak, two feathers at the ear, a wrapped knot."""
+    pts = []; 
+    for az in np.linspace(-180, 180, 41): e = math.radians(az); z = np.interp(abs(az), [0, 60, 100, 180], [.050, .036, .030, .046]); d = unit((math.sin(e) * .09, -math.cos(e) * .09, z)); r = np.array(tree.ray_cast(Vector(ctr), Vector(d))[0]); pts.append(r + d * (.004 + .013 * step(abs(az), 35, 75)))
+    pts = np.array(pts); up = [(0, 0, 1)] * 41; P, F = sweep(pts, up, [.0062] * 41, [.0030] * 41, [(-1, -.6), (-.8, .7), (0, 1.1), (.8, .7), (1, -.6)]); l_ = strip(P.reshape(41, 5, 3)[::2][:, [0, 2, 4]]); rigid("circlet", "gold", P, F, "Head", None, l_); f = pts[20]
+    P, F = lathe([(-.030, .001), (-.016, .009), (0, .012), (.012, .008), (.018, .001)], n=8, squash=(1, .55)); K = frame((0, -.25, 1), (0, -1, 0)); P, F = subdivide(P, F); rigid("circlet_beak", "gold", f + P @ np.stack([K[:, 0], K[:, 2], K[:, 1]], 1).T + [0, -.004, -.002], F, "Head"); P, F = lathe([(0, .001), (.001, .0045), (.004, .003), (.0055, .001)], n=8); P, F = subdivide(P, F); K = frame((0, -1, .2), (0, 0, 1)); rigid("circlet_eye", "ember", f + P @ K.T + [0, -.011, -.002], F, "Head")
+    for i, (dz, L, lean) in enumerate(((0, .155, .10), (.010, .125, .34), (-.012, .105, -.12))): p = pts[31] + [.006, 0, dz]; P, F, l, t, _ = feather(p, (.34, 1., lean + .30), (1, -.25, 0), L, .015, .06); T = np.ones((len(P), 3)) * np.where((t > .62)[:, None], (.16, .10, .30), 1.) if i != 1 else np.ones((len(P), 3)) * (1.05, 2.1, 15.) * np.where((t > .75)[:, None], .22, 1.); add(f"tail_ear{i}", "crimson", np.column_stack([P, sk.rigid(len(P), "Head")]), F, T, l)
+    P, F = lathe([(-.004, .001), (-.004, .012), (.004, .013), (.007, .006), (.007, .001)], n=10); K = frame((1, -.2, .1), (0, 0, 1)); rigid("circlet_boss", "gold", pts[31] + P @ K.T, F, "Head"); kn = np.array([0, ctr[1] + .098, sk.head["hair_1"][2] + .003]); d = unit((0, 1, .5)); K = frame(d, (0, 0, 1)); P, F = lathe([(-.012, .020), (-.010, .025), (-.002, .0235), (.004, .026), (.012, .0245), (.018, .027), (.024, .0225)], n=16); P, F = subdivide(P, F); rigid("knot", "crimson", kn + P @ K.T, F, "Head")
+
+def paint_skin(P, C, sk): return face.paint(P, C, sk.face)

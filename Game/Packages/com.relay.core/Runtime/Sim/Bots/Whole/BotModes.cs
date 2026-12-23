@@ -375,7 +375,7 @@ namespace Relay.Sim
 
         public int Desire(BotScene scene)
         {
-            if (!scene.HasPlan) return Wants.None;
+            // No plan is needed for this: the alarm tells everyone.
             if (!(Threatened(scene) is SeenStructure structure)) return Wants.None;
             if (structure.Kind == UnitKind.Core) return Wants.SaveCore;
             // One of them is enough against a wave alone. His own mode for his road does that.

@@ -14,6 +14,9 @@ namespace Relay.Sim
 
         private const int Corners = 8;
 
+        /// <summary>How far apart the places on his own line are, and how far they reach.</summary>
+        private const int LineStepMm = 500, LineMm = 12_000;
+
         private readonly Rampart[] _up;
         private readonly bool[] _blueSees, _redSees;
 
@@ -100,8 +103,11 @@ namespace Relay.Sim
             return WayTo(known, from, way, 0, bodyRadiusMm, allows) ?? new List<Vec2>();
         }
 
-        /// <summary>Null when there is none.</summary>
-        private List<Vec2>? WayTo(List<Rampart> known, Vec2 from, IReadOnlyList<Vec2> way, int turn, int bodyRadiusMm, Func<Vec2, bool>? allows)
+        /// <summary>Null when there is none. The turn can be far away and out of sight from every corner. Only then he comes back to his own line behind the ramparts.</summary>
+        private List<Vec2>? WayTo(List<Rampart> known, Vec2 from, IReadOnlyList<Vec2> way, int turn, int bodyRadiusMm, Func<Vec2, bool>? allows) =>
+            WayTo(known, from, way, turn, bodyRadiusMm, allows, false) ?? WayTo(known, from, way, turn, bodyRadiusMm, allows, true);
+
+        private List<Vec2>? WayTo(List<Rampart> known, Vec2 from, IReadOnlyList<Vec2> way, int turn, int bodyRadiusMm, Func<Vec2, bool>? allows, bool isAlongHisLine)
         {
             Vec2 to = way[turn];
             // Someone who wants to go to where one stands goes to the side that he is on.
@@ -112,6 +118,10 @@ namespace Relay.Sim
             // the shortest way: that is a handful for one rampart.
             var places = new List<Vec2> { from };
             foreach (var rampart in known) AddCorners(places, rampart, bodyRadiusMm + SpareMm);
+            int corners = places.Count;
+            Vec2 start = turn == 0 ? from : way[turn - 1];
+            if (isAlongHisLine && Direction.TryFrom(to - start, out Direction ahead))
+                for (int far = LineStepMm; far <= LineMm && far < (to - start).Length; far += LineStepMm) places.Add(start + ahead.Offset(far));
             int goal = places.Count;
             places.Add(to);
             var lengths = new long[places.Count]; // of the shortest way there so far
@@ -127,7 +137,7 @@ namespace Relay.Sim
                 isDone[at] = true;
                 for (int next = 1; next < places.Count; next++)
                 {
-                    if (isDone[next] || at > 0 && next < goal && IsOppositeCorner(at, next)) continue;
+                    if (isDone[next] || at > 0 && at < corners && next < corners && IsOppositeCorner(at, next)) continue;
                     long length = lengths[at] + (places[next] - places[at]).Length;
                     if (length >= lengths[next] || next < goal && allows?.Invoke(places[next]) == false || IsBarred(known, places[at], places[next], bodyRadiusMm)
                         || !Ground.FitsAlong(places[at], places[next], bodyRadiusMm)) continue;

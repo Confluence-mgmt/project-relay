@@ -1,0 +1,1 @@
+dotnet test Tests/Relay.Sim.Tests --filter "FullyQualifiedName~.Items." 2>&1 | grep -E "error|\[FAIL\]|Expected|Actual|Failure|Assert|cs:line|^(Passed|Failed)!|Exception|heals|has no" | sort -u | head -60

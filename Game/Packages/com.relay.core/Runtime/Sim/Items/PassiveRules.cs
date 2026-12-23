@@ -16,7 +16,8 @@ namespace Relay.Sim
     /// <summary>One hero's hit on another at the moment it lands. One that a guard stops does not land.</summary>
     public readonly struct HeroHit
     {
-        public HeroHit(int tick, int castId, HitWay way, HitKind kind)
+        /// <param name="mayAnswer">From <see cref="PassiveRules.MayAnswer"/>, when he hits more than once on this tick.</param>
+        public HeroHit(int tick, int castId, HitWay way, HitKind kind, bool mayAnswer = true)
         {
             if (way < HitWay.Basic || way > HitWay.Passive) throw new ArgumentOutOfRangeException(nameof(way));
             if (kind < HitKind.Physical || kind > HitKind.True) throw new ArgumentOutOfRangeException(nameof(kind));
@@ -24,6 +25,7 @@ namespace Relay.Sim
             CastId = castId;
             Way = way;
             Kind = kind;
+            MayAnswer = mayAnswer;
         }
 
         public int Tick { get; }
@@ -33,6 +35,31 @@ namespace Relay.Sim
 
         public HitWay Way { get; }
         public HitKind Kind { get; }
+
+        /// <summary>Whether this is the one that the answer to a block goes with, should he have one.</summary>
+        public bool MayAnswer { get; }
+    }
+
+    /// <summary>One of the physical hits of one hero on heroes that land on the same tick.</summary>
+    public readonly struct AnswerChoice
+    {
+        /// <param name="distanceSquared">From him to the target.</param>
+        public AnswerChoice(int castId, int targetId, long distanceSquared, int health, int maxHealth)
+        {
+            if (distanceSquared < 0) throw new ArgumentOutOfRangeException(nameof(distanceSquared));
+            if (maxHealth <= 0) throw new ArgumentOutOfRangeException(nameof(maxHealth));
+            CastId = castId;
+            TargetId = targetId;
+            DistanceSquared = distanceSquared;
+            Health = health;
+            MaxHealth = maxHealth;
+        }
+
+        public int CastId { get; }
+        public int TargetId { get; }
+        public long DistanceSquared { get; }
+        public int Health { get; }
+        public int MaxHealth { get; }
     }
 
     /// <summary>A hero as far as passives care.</summary>
@@ -83,7 +110,8 @@ namespace Relay.Sim
         public int SlowTicks { get; }
 
         /// <summary>
-        /// Magic, before defence, back at the attacker, with <see cref="HitWay.Passive"/>. It never kills: see <see cref="PassiveRules.WithoutKilling"/>.
+        /// Magic, before defence, back at the attacker, with <see cref="HitWay.Passive"/>, <b>after all hits of the tick</b>. It never kills: see
+        /// <see cref="PassiveRules.WithoutKilling"/>.
         /// </summary>
         public int StingDamage { get; }
     }
@@ -200,7 +228,7 @@ namespace Relay.Sim
         }
 
         /// <summary>
-        /// The hit has landed, whether health, a shield or his life went. Stacks count from the next hit on.
+        /// The hit has landed, whether health, a shield or his life went. Stacks count from the next hit on, a healing cut from the next tick on.
         /// </summary>
         public static HitAftermath After(in HeroHit hit, in ItemHero attacker, in ItemHero target)
         {
@@ -210,7 +238,7 @@ namespace Relay.Sim
             bool isAbility = hit.Way == HitWay.Ability, isAnswer = IsAnswer(hit, attacker);
 
             if (isAbility) NoteAbility(hit, theirs);
-            if (isAnswer) his.AnswerEndTick = 0;
+            if (isAnswer) his.AnsweredTick = now;
             his.NoteHitOn(target.HeroId, now);
             his.LastFightTick = theirs.LastFightTick = now;
 
@@ -225,13 +253,32 @@ namespace Relay.Sim
                 isStung ? ItemTable.StingDamage + Share(target.Sheet.FromItems(StatKind.Armor), ItemTable.StingOfArmorBp) : 0);
         }
 
-        /// <summary>His guard stopped a hero's hit. Neither <see cref="Before"/> nor <see cref="After"/> is asked for that one.</summary>
+        /// <summary>His guard stopped a hero's hit. That arms his answer from the next tick on, and an older one is still good on this tick. Neither <see cref="Before"/> nor <see cref="After"/> is asked for that one.</summary>
         public static void Blocked(in HeroHit hit, in ItemHero blocker)
         {
-            if (hit.Way != HitWay.Passive && blocker.Owned.Has(ItemPassive.Answer)) blocker.Memory.AnswerEndTick = hit.Tick + ItemTable.AnswerTicks;
+            if (hit.Way != HitWay.Passive && blocker.Owned.Has(ItemPassive.Answer)) blocker.Memory.Block = blocker.Memory.Block.At(hit.Tick);
         }
 
-        /// <summary>For Sting: what may be done to somebody who has so much health and shield without killing him.</summary>
+        /// <summary>
+        /// Which of his hits on this tick carries the answer: the one on the nearest target, then on the one with the smaller share of his health.
+        /// Of two on the same target the older cast. Two targets that are alike in everything get it both: a seat never decides. If a guard stops
+        /// the chosen one, he keeps his answer.
+        /// </summary>
+        /// <param name="one">In the list.</param>
+        /// <param name="all">All physical hits of this hero on heroes that land on this tick, blocked or not, in any order, with the health
+        /// from before the first hit of the tick.</param>
+        public static bool MayAnswer(in AnswerChoice one, IReadOnlyList<AnswerChoice> all)
+        {
+            if (all == null) throw new ArgumentNullException(nameof(all));
+            for (int i = 0; i < all.Count; i++) if (IsBefore(all[i], one)) return false;
+            return true;
+        }
+
+        /// <summary>
+        /// For Sting: what may be done to somebody who has so much health and shield without killing him.
+        /// <para><b>Only after all hits of the tick</b>, with all stings on him added up. In between, it would depend on the order whether he falls:
+        /// with 5 health left he lives through a sting, but not through a sting and the blow after it.</para>
+        /// </summary>
         public static int WithoutKilling(int damage, int healthAndShields) => Math.Min(damage, Math.Max(0, healthAndShields - 1));
 
         // ---- friends -----------------------------------------------------------------------------------------------------------------
@@ -336,7 +383,14 @@ namespace Relay.Sim
         // ------------------------------------------------------------------------------------------------------------------------------
 
         private static bool IsAnswer(in HeroHit hit, in ItemHero attacker) =>
-            hit.Kind == HitKind.Physical && attacker.Owned.Has(ItemPassive.Answer) && attacker.Memory.HasAnswer(hit.Tick);
+            hit.MayAnswer && hit.Kind == HitKind.Physical && attacker.Owned.Has(ItemPassive.Answer) && attacker.Memory.HasAnswer(hit.Tick);
+
+        private static bool IsBefore(in AnswerChoice a, in AnswerChoice b)
+        {
+            if (a.TargetId == b.TargetId) return a.CastId < b.CastId;
+            if (a.DistanceSquared != b.DistanceSquared) return a.DistanceSquared < b.DistanceSquared;
+            return (long)a.Health * b.MaxHealth < (long)b.Health * a.MaxHealth;
+        }
 
         /// <summary>Two abilities on one tick are both the first, or it would depend on whose cast has the lower number.</summary>
         private static bool IsHushed(in HeroHit hit, PassiveMemory target) => hit.Way == HitWay.Ability

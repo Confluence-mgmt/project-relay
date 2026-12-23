@@ -39,10 +39,18 @@ namespace Relay.Server
         /// <summary>For tests and practice: Dragon Kick from the start, instead of from 01:30.</summary>
         public bool PracticeKit { get; init; }
 
-        /// <summary>One per seat. Six times Jinwoo unless it is set, and then <see cref="PracticeKit"/> does nothing.</summary>
+        /// <summary>
+        /// Bots of this strength play the seats that nobody holds. Null for none. Only on a map with roads and an end, so
+        /// <see cref="MatchMaps.FullCrossroads"/>.
+        /// </summary>
+        public BotSkill? Bots { get; init; }
+
+        /// <summary>
+        /// One per seat. Unless it is set six times Jinwoo, or with bots <see cref="Lineup.Usual"/>. When it is set, <see cref="PracticeKit"/> does nothing.
+        /// </summary>
         public IReadOnlyList<HeroDef> Heroes
         {
-            get => _heroes ?? Enumerable.Repeat(PracticeKit ? JinwooKit.Practice : JinwooKit.Hero, WorldState.SeatCount).ToArray();
+            get => _heroes ?? (Bots != null ? Lineup.Of(Lineup.Usual, PracticeKit) : null) ?? Enumerable.Repeat(PracticeKit ? JinwooKit.Practice : JinwooKit.Hero, WorldState.SeatCount).ToArray();
             init => _heroes = value;
         }
     }

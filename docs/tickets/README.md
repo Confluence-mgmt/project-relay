@@ -91,7 +91,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-078 | Jinwoo moves and hits like a champion | parallel | cloud | T-048, T-058, T-075 | merged |
 | T-079 | No minion stands still for good | parallel | cloud | T-067 | merged |
 | T-080 | Recall | parallel | cloud | T-059, T-065 | merged |
-| T-081 | Bots fill the empty seats | serial | cloud | T-059, T-066, T-080 | review |
+| T-081 | Bots fill the empty seats | serial | cloud | T-059, T-066, T-080 | merged |
 | T-082 | A punch reaches who walks away | serial | cloud | T-064 | merged |
 | T-083 | Nobody jumps in a crowded charge | serial | cloud | T-064, T-068 | review |
 | T-084 | Who gains from lag, checked by itself | parallel | cloud | T-077, T-065 | review |
@@ -99,11 +99,11 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-086 | Braum's Rampart | serial | cloud | T-068, T-092 | todo |
 | T-087 | Verdicts by cause, before hero four | parallel | cloud | T-082 | merged |
 | T-088 | Jinwoo alive in the match | serial | pc | T-073, T-078 | in flight |
-| T-089 | Sounds of the duel | parallel | cloud | T-078 | review |
+| T-089 | Sounds of the duel | parallel | cloud | T-078, T-093 | todo |
 | T-090 | The attacker steps after him | serial | cloud | T-068, T-082, T-087 | review |
-| T-091 | The match says who is who | serial | cloud | T-073, T-081 | in flight |
+| T-091 | The match says who is who | serial | cloud | T-073, T-081 | review |
 | T-092 | Jinwoo's guard is a boxer's block | serial | cloud | T-081, T-083, T-090 | in flight |
-| T-093 | Jinwoo's stance, his block, and a real ultimate | parallel | cloud | T-078, T-089 | in flight |
+| T-093 | Jinwoo's stance, his block, and a real ultimate | parallel | cloud | T-078 | in flight |
 
 ## Phase 4
 

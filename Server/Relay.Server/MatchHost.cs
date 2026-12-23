@@ -385,7 +385,8 @@ namespace Relay.Server
                 if (World.Heroes[from.Seat].IsAlive) _played[from.Seat] = true;
                 _lastSequence[from.Seat] = sequence;
                 // The numbers of minions are his team's own. Whether he may attack who it is, the rules decide.
-                int target = _views[(int)World.Heroes[from.Seat].Team].IdOf(intent.TargetId);
+                // A lane is nobody, though it has the number of a hero.
+                int target = intent.Verb == Verb.PingLane ? intent.TargetId : _views[(int)World.Heroes[from.Seat].Team].IdOf(intent.TargetId);
                 arrived.Add(new StampedCommand(World.Tick, new Command(from.Seat, sequence, intent.ClientTick, intent.Verb, target, intent.AimXMm, intent.AimYMm)));
             }
             return null;
@@ -439,6 +440,17 @@ namespace Relay.Server
                 foreach (var view in _views)
                 {
                     if (!(view.Tell(simEvent) is CombatEventMessage told)) continue;
+                    if (!TryEncode(told, out int length)) return;
+                    foreach (var hero in World.Heroes)
+                        if (hero.Team == view.Team && _seats[hero.Seat] is Connection to) Send(to, ChannelLane.Reliable, length);
+                }
+            }
+
+            foreach (var said in tick.SmithEvents)
+            {
+                foreach (var view in _views)
+                {
+                    if (!(view.Tell(said, World.Tick - 1) is SmithEventMessage told)) continue;
                     if (!TryEncode(told, out int length)) return;
                     foreach (var hero in World.Heroes)
                         if (hero.Team == view.Team && _seats[hero.Seat] is Connection to) Send(to, ChannelLane.Reliable, length);

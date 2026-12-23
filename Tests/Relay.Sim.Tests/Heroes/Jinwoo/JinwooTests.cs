@@ -138,6 +138,24 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.Equal(new DamageBuff(4_000, 246), strong.Until(37).Hero.DamageBuff);
         }
 
+        /// <summary>The second dash may come 9 ticks after the first (ruling R20). Behind his arms he waits for that, blocks until then, and leaves the block on that tick.</summary>
+        [Theory]
+        [InlineData(7)]
+        [InlineData(8)]
+        [InlineData(9)]
+        public void A_dash_between_two_charges_waits_behind_his_arms(int press)
+        {
+            var match = new PracticeMatch(JinwooKit.Practice, Target, At(20_000, 0)).At(0, Verb.CastE, 0, 1_000).At(7, Verb.CastW, 1_000).At(press, Verb.CastE, 0, -1_000).Until(9);
+            Assert.Equal(press < 9, match.Hero.BufferedCast.HasValue);
+            Assert.True(match.Hero.IsBlocking);
+            match.Until(10);
+            Assert.Equal((AbilitySlot.E, 9), (match.Hero.Cast!.Value.Slot, match.Hero.Cast.Value.StartTick));
+            Assert.Null(match.Hero.Guard);
+            Assert.Equal(new[] { 0, 7, 9 }, match.TicksOf(SimEventKind.CastStarted));
+            Assert.Equal(new[] { 9 }, match.TicksOf(SimEventKind.CastCancelled));
+            Assert.Empty(match.Refusals);
+        }
+
         [Fact]
         public void Only_heroes_feed_the_bonus() // SPEC section 12, also inside one block
         {
@@ -277,16 +295,16 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
         {
             // Exactly 2.8 m, exactly 3.2 m (4 to 3 to 5 is 36.9 degrees), and one millimetre more to the side. He stands until the cross is out.
             var match = new PracticeMatch(JinwooKit.Practice, Target, At(2_800, 0), At(2_560, 1_920), At(2_560, -1_921));
-            match.At(0, Verb.CastQ, 1_000).At(49, Verb.CastE, 0, -1_000).At(53, Verb.CastE, 0, -1_000).Until(57);
+            match.At(0, Verb.CastQ, 1_000).At(1, Verb.CastE, 0, 1_000).At(49, Verb.CastE, 0, -1_000).Until(57);
 
             Assert.Equal(new[] { (5, 55), (14, 55), (23, 55), (32, 55), (48, 200) }, match.LossesOf(match.World.Heroes[3]));
             Assert.Equal(new[] { (48, 200) }, match.LossesOf(match.World.Heroes[4]));
             Assert.Empty(match.LossesOf(match.World.Heroes[5]));
             Assert.Equal(new[] { 5, 14, 23, 32, 48 }, match.TicksOf(SimEventKind.CastReleased));
 
-            // Locked through 56. The dash kept in the last four ticks starts on 57.
+            // Locked through 56. The dash pressed meanwhile starts on 57, the newer of the two.
             Assert.Equal(At(0, 0), match.Hero.Position);
-            Assert.Equal(new[] { (49, CastRefusalReason.Busy) }, match.Refusals);
+            Assert.Empty(match.Refusals);
             Assert.Equal(At(0, -642), match.Until(58).Hero.Position);
             Assert.Equal((0, 210), (match[AbilitySlot.Q].Charges, match[AbilitySlot.Q].NextChargeTick));
         }
@@ -459,7 +477,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("ce1ea557d9d8523d", original[^1].ToString("x16"));
+            Assert.Equal("439dcc5ea2285112", original[^1].ToString("x16"));
         }
 
         [Fact]

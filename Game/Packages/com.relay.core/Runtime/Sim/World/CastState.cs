@@ -67,13 +67,8 @@ namespace Relay.Sim
         /// <summary>The same cast, but its dash has made its last step on this tick.</summary>
         internal ActiveCast AtDashEnd(int now, DashDef dash) => new ActiveCast(CastId, Slot, now - dash.LastTick, Aim, dashStopped: true);
 
-        /// <summary>The same cast, but what its guard has just blocked sets its hero free.</summary>
-        internal ActiveCast AfterBlock() => new ActiveCast(CastId, Slot, StartTick, Aim, dashStopped: true);
-
         /// <summary>
-        /// The cast holds its hero less than it could. With a dash: after a root, a push, a wall or a body there are no more dash steps, and
-        /// the rest of the cast goes on. With a <see cref="BraceDef"/> and no dash: the guard has blocked a hit, so the hero may
-        /// act, and that ends the cast (ruling R72).
+        /// After a root, a push, a wall or a body there are no more dash steps, and the rest of the cast goes on.
         /// </summary>
         public bool DashStopped { get; }
 
@@ -89,7 +84,7 @@ namespace Relay.Sim
     }
 
     /// <summary>
-    /// A cast that was ordered up to four ticks too early and waits for its first possible tick (SPEC section 04). That is the end
+    /// A cast that was ordered too early and waits for its first possible tick (<see cref="KeptCasts"/>). That is the end
     /// of the running cast, of a stun or root (ruling R73), or for a second Phantom Step the end of the ticks between two (ruling R20).
     /// </summary>
     public readonly struct BufferedCast

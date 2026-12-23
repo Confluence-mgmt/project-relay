@@ -21,6 +21,9 @@ namespace Relay.Client
         /// <summary>Announcements that wait to be taken. After that the oldest are dropped.</summary>
         public const int MaxWaitingAnnouncements = 256;
 
+        /// <summary>Events of the Smith that wait to be taken. After that the oldest are dropped.</summary>
+        public const int MaxWaitingSmithEvents = 64;
+
         // Full snapshots that a delta may build on. The server goes on to a newer one as soon as it knows that this client has it.
         private const int MaxBaselines = 64;
 
@@ -31,7 +34,8 @@ namespace Relay.Client
         private readonly Queue<CombatEventMessage> _events = new Queue<CombatEventMessage>();
         private readonly Queue<OrderRefusedMessage> _refusals = new Queue<OrderRefusedMessage>();
         private readonly Queue<AnnouncementMessage> _announcements = new Queue<AnnouncementMessage>();
-        private int _lastEventNumber, _lastAnnouncementNumber;
+        private readonly Queue<SmithEventMessage> _smithEvents = new Queue<SmithEventMessage>();
+        private int _lastEventNumber, _lastAnnouncementNumber, _lastSmithNumber;
 
         public ClientState(ulong matchId) => _matchId = matchId;
 
@@ -179,6 +183,22 @@ namespace Relay.Client
             _announcements.Enqueue(announcement);
             return true;
         }
+
+        /// <summary>False for a copy, as for the combat events.</summary>
+        public bool Apply(SmithEventMessage said)
+        {
+            if (said.Number <= _lastSmithNumber) return false;
+            _lastSmithNumber = said.Number;
+            if (_smithEvents.Count == MaxWaitingSmithEvents) _smithEvents.Dequeue();
+            _smithEvents.Enqueue(said);
+            return true;
+        }
+
+        /// <summary>
+        /// Takes the next thing the Smith did, for its sound and its moment on screen. Each one comes out once, in order. How he is now, his line, his seals
+        /// and who claims him, is in <see cref="SnapshotMessage.Smith"/> of <see cref="Newest"/>, also for somebody who has just come.
+        /// </summary>
+        public bool TryTakeSmithEvent(out SmithEventMessage? said) => _smithEvents.TryDequeue(out said);
 
         /// <summary>False for another match, or when the result is already known.</summary>
         public bool Apply(FinishMessage finish)

@@ -84,7 +84,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-071 | Measure the pace again | serial | cloud | T-066, T-068, T-070, T-076 | todo |
 | T-072 | Minions and camps answer at once | parallel | cloud | T-059 | merged |
 | T-073 | See the whole match in Unity | serial | pc | T-049, T-072, T-081 | merged |
-| T-074 | Tell the player what things are worth | serial | pc | T-070, T-088, T-091, T-099, T-104, T-112, T-113, T-114, T-117, T-119, T-121, T-123, T-125 | todo |
+| T-074 | Tell the player what things are worth | serial | pc | T-070, T-088, T-091, T-099, T-104, T-112, T-113, T-114, T-117, T-119, T-121, T-123, T-125, T-128, T-129 | todo |
 | T-075 | Jinwoo, a face worth a close-up | parallel | cloud | T-058 | merged |
 | T-076 | The bounty, as League does it | serial | cloud | T-061, T-067 | merged |
 | T-077 | What ping we build for | parallel | cloud | T-030 | merged |
@@ -110,7 +110,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-098 | Our own playtest | parallel | cloud | none | merged |
 | T-099 | The end of a match | serial | cloud | T-088, T-091 | merged |
 | T-102 | Stats and levels, as plain rules | parallel | cloud | none | merged |
-| T-103 | Every press counts | serial | cloud | T-092 | review |
+| T-103 | Every press counts | serial | cloud | T-092 | merged |
 | T-104 | Attack-move, and heroes that hit back | serial | cloud | T-070, T-103, T-111, T-112, T-119, T-123 | todo |
 | T-105 | Kite's Turn without split-second timing | serial | cloud | T-086, T-110, T-112, T-123 | todo |
 | T-109 | Items and the shop, as plain rules | parallel | cloud | T-102 | merged |
@@ -124,12 +124,14 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-119 | The Smith over the network | serial | cloud | T-069, T-099, T-103, T-115, T-116, T-106 | review |
 | T-120 | A bot between beginner and regular | parallel | cloud | T-097, T-086, T-112, T-124 | todo |
 | T-121 | The Smith and the wall on the ground | serial | cloud | T-086, T-111, T-119 | review |
-| T-122 | Two item passives on one hit | parallel | cloud | T-095, T-118 | review |
+| T-122 | Two item passives on one hit | parallel | cloud | T-095, T-118 | merged |
 | T-123 | Buying in a match | serial | cloud | T-109, T-110, T-112, T-113 | in flight |
 | T-124 | Bots know the Smith | parallel | cloud | T-097, T-119, T-123 | in flight |
 | T-125 | From the start to a match and back | parallel | cloud | T-106, T-111, T-114 | in flight |
 | T-126 | The rehearsal for six costs less | parallel | cloud | none | in flight |
 | T-127 | Crits and prices as in League | serial | cloud | T-095, T-109, T-118, T-122, T-110 | in flight |
+| T-128 | A quiet frame stays quiet | parallel | cloud | T-111 | in flight |
+| T-129 | The screen of a real MOBA | parallel | cloud | none | in flight |
 
 ## Phase 4
 

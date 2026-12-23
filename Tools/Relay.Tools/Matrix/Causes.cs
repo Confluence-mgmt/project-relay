@@ -110,7 +110,7 @@ namespace Relay.Tools.Matrix
 
             HeroDef hero = e.Def(by);
             AbilityDef? ability = start.Kind == SimEventKind.CastStarted ? hero.Ability((AbilitySlot)start.Amount) : null;
-            int most = ability == null ? 1 : (ability.Strikes?.Count ?? 0) + (ability.Finisher?.Count ?? 0) + (ability.Dash?.Hit != null ? 1 : 0) + (ability.Shot.HasValue ? 1 : 0);
+            int most = ability == null ? 1 : (ability.Strikes?.Count ?? 0) + (ability.Finisher?.Count ?? 0) + (ability.Dash?.Hit != null ? 1 : 0) + (ability.Shot.HasValue ? 1 : 0) + (ability.Wall?.Damage > 0 ? 1 : 0);
             int landed = 0;
             foreach (var tick in hits.GroupBy(h => h.Tick).OrderBy(g => g.Key))
             {
@@ -122,7 +122,7 @@ namespace Relay.Tools.Matrix
                 bool mayLand = ability == null
                     ? flies ? since >= hero.Basic.WindupTicks && since <= hero.Basic.WindupTicks + FollowingShot.LifeTicks : since == hero.Basic.WindupTicks
                     : ability.Strikes?.LandsOn(since) == true || ability.Finisher?.LandsOn(since) == true || (ability.Dash?.Hit != null && ability.Dash.Value.MovesOn(since))
-                        || (flies && since <= e.Press(by)!.LengthTicks(hero));
+                        || ability.Wall?.RiseTick == since || (flies && since <= e.Press(by)!.LengthTicks(hero));
                 bool wasStopped = tick.Key >= stoppedAt && !(flies && stoppedAt - start.Tick > (ability?.Shot?.ReleaseTick ?? hero.Basic.WindupTicks));
                 if (!isOnce || !isBlow || !mayLand || wasStopped || ++landed > most) yield return tick.Key;
             }
@@ -146,7 +146,7 @@ namespace Relay.Tools.Matrix
                 AbilityDef ability = hero.Ability((AbilitySlot)start.Amount)!;
                 for (int since = 0; since < ability.ControlTick && start.Tick + since < e.Frames[side].Count; since++)
                 {
-                    bool isDue = ability.Strikes?.LandsOn(since) == true || ability.Finisher?.LandsOn(since) == true || ability.Shot?.ReleaseTick == since;
+                    bool isDue = ability.Strikes?.LandsOn(since) == true || ability.Finisher?.LandsOn(since) == true || ability.Shot?.ReleaseTick == since || ability.Wall?.RiseTick == since;
                     if (!isDue || e.Frames[side][start.Tick + since].CastId != start.CastId) continue;
                     if (!Did(e, side, start.Tick + since, SimEventKind.CastReleased, start.CastId)) yield return start.Tick + since;
                 }

@@ -61,7 +61,7 @@ namespace Relay.Game.Tests
             }
         }
 
-        /// <summary>V at the start buys the first part, V again says that the gold is gone, and Z takes it back.</summary>
+        /// <summary>V at the start buys the first part, V again says that the gold is gone, and Z in the open shop takes it back.</summary>
         [Test]
         public void One_key_buys_and_one_takes_back()
         {
@@ -76,6 +76,8 @@ namespace Relay.Game.Tests
             Play(60);
             Assert.AreEqual(ItemTable.Of(first).Price, bag().SpentGold);
 
+            Keyboard.current.pKey.wasPressedThisFrame = true;
+            Play(2);
             Keyboard.current.zKey.wasPressedThisFrame = true;
             Play(60);
             Assert.IsTrue(bag().IsEmpty);

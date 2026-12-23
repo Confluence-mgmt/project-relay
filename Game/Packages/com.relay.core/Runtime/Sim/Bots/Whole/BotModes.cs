@@ -86,10 +86,15 @@ namespace Relay.Sim
         }
     }
 
-    /// <summary>Goes home when it is low, and stays until it is full.</summary>
+    /// <summary>
+    /// Goes home when it is low, and stays until it is full. It recalls when that is quicker than the walk and nobody is near who would stop it.
+    /// </summary>
     internal sealed class RetreatMode : IBotMode
     {
         private const int CalmPercent = 35, FullPercent = 95, DashMm = 6_000;
+        // It is only worth it when it wins some seconds, and a failed try is followed by some seconds of walking away.
+        private const int RecallGainTicks = 2 * Simulation.TicksPerSecond, RestTicks = 3 * Simulation.TicksPerSecond;
+        private const int AloneMm = 14_000, CalmMm = 8_000, LostTicks = 4 * Simulation.TicksPerSecond;
 
         public int Desire(BotScene scene)
         {
@@ -108,7 +113,25 @@ namespace Relay.Sim
         {
             Vec2 home = scene.Ground.Fountain;
             if (scene.NearestFoe(DashMm).HasValue && scene.DistanceTo(home) > DashMm && BotKit.Escape(scene, home) is BotWish dash) return dash;
-            return BotWish.Walk(home);
+            if (!IsWorthRecalling(scene, home)) return BotWish.Walk(home);
+            scene.Memory.NextRecallTick = scene.Tick + RecallStage.ChannelTicks + RestTicks;
+            return BotWish.Recall();
+        }
+
+        private static bool IsWorthRecalling(BotScene scene, Vec2 home)
+        {
+            if (scene.Tick < scene.Memory.NextRecallTick || scene.Own.IsBusy || scene.Own.IsRooted || scene.Own.IsWindingUp) return false;
+            if (scene.WalkTicks(home) < RecallStage.ChannelTicks + RecallGainTicks) return false;
+            for (int foe = 0; foe < WorldState.SeatCount / 2; foe++)
+            {
+                // Also one who has just gone out of sight.
+                int seen = scene.Memory.SeenAt(foe, out Vec2 last);
+                if (seen >= 0 && scene.Tick - seen <= LostTicks && scene.DistanceTo(last) <= AloneMm) return false;
+            }
+            if (scene.CountMinions(false, scene.Me.Place, CalmMm) > 0 || scene.DangerAt(scene.Me.Place, minionsHelp: false, moreMm: 1_000).HasValue) return false;
+            foreach (var camp in scene.View.Camps)
+                if (camp.Hp > 0 && scene.DistanceTo(camp.Place) <= CalmMm) return false;
+            return true;
         }
     }
 

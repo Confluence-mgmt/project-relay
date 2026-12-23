@@ -113,6 +113,34 @@ class Clip:
         return cloth.bake(RIG, [self.pose(i/per_tick) for i in range(n)], 1/per_tick, self.loop, [self.go*i/per_tick for i in range(n)])
 
 
+NEAR, FAR = 2., 4.          # metres to the foe at which the near and the far punch are right
+
+
+class Reach:
+    """One punch at any distance: between the near and the far clip. This is the blend by one number that the engine makes."""
+    def __init__(self, name, share, known=0.):
+        """known: the tick on which the distance is known. Until then he throws the near punch, then goes over within a tick and a half."""
+        self.known = known; a, b = (Clip(f"{name}{x}") for x in ("", "_far")); self.near, self.far, self.share = a, b, share
+        self.name, self.src, self.ticks, self.loop, self.hits, self.body = f"{name}_mid", a.src, a.ticks, False, a.hits, a.body; self.direction, self.speed, self.go, self.air = None, 0., v(0, 0, 0), None
+    def controls(self, t): return mix(self.near.controls(t), self.far.controls(t), self.share*(smooth(self.known, self.known+1.5, t) if self.known else 1.))
+    pose, lift, frames = Clip.pose, Clip.lift, Clip.frames
+
+
+def at_distance(name, metres): return Reach(name, float(np.clip((metres-NEAR)/(FAR-NEAR), 0, 1)))
+
+
+def mix(a, b, w):
+    """Between two moves, on the controls, so hands and feet travel and no bone is torn."""
+    if w >= 1: return b
+    out = {}
+    for k in b:
+        if k.startswith("foot_"):
+            p, q = a[k], b[k]; out[k] = {n: ((q if w > .5 else p).get(n) if n in ("down", "step") else p.get(n, 0) + (q.get(n, 0) - p.get(n, 0))*w) for n in set(p) | set(q)}
+            if out[k].get("step") is None: out[k].pop("step", None)
+        else: out[k] = a[k] + (b[k] - a[k])*w
+    return out
+
+
 def fingerprint(frames):
     """The same source must give the same clip. Rounded, so the last bit of a processor does not matter."""
     h = hashlib.sha256()
@@ -120,3 +148,8 @@ def fingerprint(frames):
         for b in RIG.names: h.update((np.round(f["D"][b], 4) + 0.).astype("<f4").tobytes())
         h.update((np.round(f["P"]["pelvis"], 4) + 0.).astype("<f4").tobytes())
     return h.hexdigest()[:16]
+
+
+def load(name, direction=None):
+    src = tomllib.loads((CLIPS / f"{name}.toml").read_text())
+    return Reach(src["between"][0], src["share"]) if "between" in src else Clip(name, direction)

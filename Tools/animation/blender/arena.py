@@ -65,14 +65,14 @@ for i, at in enumerate(job.get("posts", []) if job["part"] == "frames" else []):
     for o in made[1:]: o.parent = e
     made[0].location = (*at, 0); e.location = (*at, 0); posts.append(e)
 
-# ---- others, only to test how he reads in a crowd: a second hero (his own body in blue) and three minions made of simple shapes, all standing still
+# ---- others, only to test how he reads in a crowd: a second hero (his own body in blue) and three minions made of simple shapes, all standing still. Or one foe who moves
 others = []
-if job.get("crowd") and job["part"] == "frames":
-    poser.set(int(Z["foe"])); dg = bpy.context.evaluated_depsgraph_get(); dg.update()
+if job.get("foe") and job["part"] == "frames":
+    who = np.atleast_1d(Z["foe"]); poser.set(int(who[0])); dg = bpy.context.evaluated_depsgraph_get(); dg.update()
     for o in hero:
         c = bpy.data.objects.new("foe", bpy.data.meshes.new_from_object(o.evaluated_get(dg))); c.matrix_world = o.matrix_world.copy(); scn.collection.objects.link(c); others.append(c); m = c.data.materials[0].copy(); c.data.materials[0] = m; nt = m.node_tree; b = nt.nodes["Principled BSDF"]
         for name in ("Base Color", "Emission Color"): l = b.inputs[name].links[0]; src = l.from_socket; h = nt.nodes.new("ShaderNodeHueSaturation"); h.inputs["Hue"].default_value = .06; h.inputs["Saturation"].default_value = 1.2; nt.links.new(src, h.inputs["Color"]); nt.links.new(h.outputs[0], b.inputs[name])
-    for x, y in job["crowd"]["minions"]:
+    for x, y in (job.get("crowd") or dict(minions=[]))["minions"]:
         for prof, mat, tint in (([(0, .20), (.10, .27), (.50, .20), (.62, .10)], "moss", 1.4), ([(.58, .05), (.66, .15), (.80, .17), (.94, .12), (1.02, .02)], "bark", 1.6), ([(.42, .23), (.48, .245), (.54, .20)], "gold", 1)):
             P, F = lathe(prof, n=18); P = np.stack([P[:, 1]+x, P[:, 2]+y, P[:, 0]], 1); others.append(S.mesh("minion", P, F, M[mat], tint=np.ones((len(P), 3))*tint))
 
@@ -100,6 +100,9 @@ if job["part"] == "plate":
 bpy.ops.mesh.primitive_plane_add(size=60); floor = bpy.context.object; floor.is_shadow_catcher = True; s.render.film_transparent = True; s.render.image_settings.color_mode = "RGBA"
 s.render.use_border = s.render.use_crop_to_border = True; tiles = {}
 for k in job.get("only") or range(len(Z["rot"])):
+    if others and len(who) > 1:                      # the foe walks: his own pose first, copied into the blue double
+        poser.set(int(who[k])); dg = bpy.context.evaluated_depsgraph_get(); dg.update()
+        for o, c in zip(hero, others): e = o.evaluated_get(dg); m = e.to_mesh(); p = np.empty(len(m.vertices)*3, "f4"); m.vertices.foreach_get("co", p); c.data.vertices.foreach_set("co", p); c.data.update(); c.matrix_world = o.matrix_world.copy(); e.to_mesh_clear()
     poser.set(k)
     for i, e in enumerate(posts): ax, ay = Z["tilt"][k][i]; e.rotation_euler = (math.radians(ax), math.radians(ay), 0)
     for i, o in enumerate(lamps): L = Z["lamps"][k][i]; o.location = L[:3]; o.data.color = L[3:6]; o.data.energy = float(L[6])
@@ -109,7 +112,7 @@ for k in job.get("only") or range(len(Z["rot"])):
         ix = np.empty(len(m.loop_triangles)*3, "i4"); m.loop_triangles.foreach_get("vertices", ix); px = pixel(p); dots.append(px); [pen.polygon(t, fill=255) for t in px[ix].reshape(-1, 6).tolist()]; e.to_mesh_clear()
     d = np.concatenate(dots); foot = pixel(np.array([Z["root"][k][:3]*[1, 1, 0]]))[0]; pad = .16*K
     lo, hi = np.minimum(d.min(0), foot) - pad, np.maximum(d.max(0), foot) + pad; hi += (.55*K, 0); lo -= (.1*K, .1*K)       # his shadow falls to the right
-    if others: q = pixel(np.array([[x+dx, y, z] for x, y in job["crowd"]["minions"]+[job["crowd"]["hero"][0]] for dx in (-.9, 1.2) for z in (0, 1.9)])); lo = np.minimum(lo, q.min(0)); hi = np.maximum(hi, q.max(0))
+    if others: q = pixel(np.array([[x+dx, y, z] for x, y in (job.get("crowd") or dict(minions=[]))["minions"]+[Z["root"][who[k % len(who)]][:2].tolist()] for dx in (-.9, 1.2) for z in (0, 1.9)])); lo = np.minimum(lo, q.min(0)); hi = np.maximum(hi, q.max(0))
     for i, at in enumerate(job.get("posts", [])):
         q = pixel(np.array([[*at, 0], [*at, 1.8]])); lo = np.minimum(lo, q.min(0) - .5*K); hi = np.maximum(hi, q.max(0) + .5*K)
     x0, y0 = np.maximum(np.floor(lo), 0).astype(int); x1, y1 = np.minimum(np.ceil(hi), (W, H)).astype(int)

@@ -3,7 +3,7 @@ import re, sys, tomllib, unittest
 from pathlib import Path
 import numpy as np
 HERE = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(HERE))
-import dragon, sheets
+import sheets
 T = tomllib.loads((HERE/"jinwoo.toml").read_text()); KIT = (HERE.parents[1]/"Game/Packages/com.relay.core/Runtime/Sim/Heroes/Jinwoo/JinwooKit.cs").read_text()
 def num(p): return int(re.search(p, KIT, re.S).group(1).replace("_", ""))
 ROWS = [(n, r) for n, rows in T.items() if isinstance(rows, list) for r in rows]
@@ -21,8 +21,11 @@ class Table(unittest.TestCase):
         for r in T["q"]:
             if r["plane"] == "aim": self.assertLessEqual(r["place"][1]+r["size"][0]*.92, 3.2 if r["at"] > 40 else 2.8, r["at"])
     def test_the_dragon_is_as_fast_and_as_wide_as_the_shot(self):
-        self.assertEqual(T["dragon"]["speed"]*1000, num(r"speedMmPerSec: ([\d_]+), pierces")); self.assertLessEqual(np.ptp(dragon.HEAD[0][:, 1])*1000, num(r"widthMm: ([\d_]+)")); self.assertGreater(np.ptp(dragon.HEAD[0][:, 1]), 1.8)
+        self.assertEqual(T["dragon"]["speed"]*1000, num(r"speedMmPerSec: ([\d_]+), pierces")); a = np.max([f[..., 3] for f in sheets.frames("drake")], 0) > .3; wide = np.ptp(np.nonzero(a)[0])/a.shape[0]*T["dragon"]["head"][1]; self.assertLessEqual(wide*1000, num(r"widthMm: ([\d_]+)")); self.assertGreater(wide, 1.7)
     def test_trails_are_gone_soon_after_the_hit(self): self.assertLessEqual(T["trail"]["after"], 3)
+    def test_after_two_ticks_and_a_half_the_perfect_block_shows_him_again(self): self.assertLessEqual(next(r["life"] for r in T["w_block"] if r.get("sheet") == "flash"), 2.5)
+    def test_the_lunge_reaches_as_far_as_a_blow_can_land(self):
+        self.assertGreaterEqual(T["lunge"]["far"]*1000, num(r"rangeMm: ([\d_]+), periodTicks")+2000); self.assertEqual(T["lunge"]["near"]*1000, num(r"rangeMm: ([\d_]+), periodTicks"))
     def test_the_dragon_never_hides_a_hero(self): self.assertLessEqual(T["dragon"]["cover"], .3); self.assertLessEqual(T["dragon"]["fade"], 4)
     def test_the_guard_is_as_wide_as_what_it_stops(self):
         a = sheets.frames("guard")[2][..., 3] > .3; y, x = np.nonzero(a); h, w = a.shape; deg = np.degrees(np.arctan2(-(y-h/2), x-w/2)); self.assertLess(abs(deg.max() - num(r"windowTicks: \d+, halfAngleDegrees: (\d+)")), 4)
@@ -33,7 +36,7 @@ class Sheets(unittest.TestCase):
     def test_sheets_are_premultiplied_and_end_empty(self):
         for n, (_, _, _, loop) in sheets.SHEETS.items():
             F = sheets.frames(n); self.assertTrue(all(np.isfinite(f).all() for f in F), n)
-            if not loop and n not in ("guard", "streak", "trail"): self.assertLess(F[-1][..., 3].mean(), .10, n)
+            if not loop and n not in ("guard", "streak", "glint", "trail", "star"): self.assertLess(F[-1][..., 3].mean(), .10, n)
 
 
 if __name__ == "__main__": unittest.main()

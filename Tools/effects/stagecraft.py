@@ -4,7 +4,7 @@ import json, tomllib
 from pathlib import Path
 import cv2
 import numpy as np
-import dragon, sheets
+import sheets
 
 HERE = Path(__file__).resolve().parent
 S55, C55 = np.sin(np.radians(55)), np.cos(np.radians(55))
@@ -55,10 +55,13 @@ class Canvas:
 
 class Show:
     """events: list of dict(name, t0, root(t), face, hits: [(tick after t0, place, heavy)])  fist(side, t) gives the world place of a fist as drawn."""
-    def __init__(self, sheets, fist, root, bone, table="jinwoo.toml"): self.s, self.fist, self.root, self.bone = Sheets(sheets), fist, root, bone; self.t = tomllib.loads((HERE/table).read_text()); self.rows = []; self.flames = []; self.trails = []
-    def play(self, name, t0, face, place=None, turn=0.):
-        """place: a fixed spot instead of the hero, for hits."""
-        for i, r in enumerate(self.t.get(name, [])): self.rows.append((t0+r["at"], r, face+turn, place, i+int(t0*7)))
+    def __init__(self, sheets, fist, root, bone, table="jinwoo.toml"): self.s, self.fist, self.root, self.bone = Sheets(sheets), fist, root, bone; self.t = tomllib.loads((HERE/table).read_text()); self.rows = []; self.flames = []; self.dazes = []
+    def play(self, name, t0, face, place=None, turn=0., metres=None):
+        """place: a fixed spot instead of the hero, for hits. metres: how far away the foe is when the blow lands."""
+        for i, r in enumerate(self.t.get(name, [])):
+            if metres and metres < r.get("beyond", 0) or r.get("beyond") and not metres: continue
+            if r.get("bridge") and metres: G = self.t["lunge"]; q = float(np.clip((metres-G["near"])/(G["far"]-G["near"]), 0, 1)); x, y, z = r["place"]; y += G["fist"]*q; r = dict(r, place=[x, y, z-.18*q], size=[max(r["size"][0], (metres-.3-y)/.62), r["size"][1]*(1+.25*q)])
+            self.rows.append((t0+r["at"], r, face+turn, place, i+int(t0*7)))
     def burn(self, name, t0, hits): self.flames.append((name, t0, hits))
     def lamps(self, t, count=2):
         L = []
@@ -91,19 +94,29 @@ class Show:
             if q >= 1 or t < .8: continue          # the white star first, then what flies off it
             d = (fw*np.cos(a)+rt*np.sin(a))*np.cos(b)+v(0, 0, np.sin(b)); x = t/30; k = 3.2; p = place+d*sp*(1-np.exp(-k*x))/k-v(0, 0, 4.9*1.6*x*x); vel = d*sp*np.exp(-k*x)-v(0, 0, 9.8*1.6*x)
             if p[2] < .02: continue
-            vs = vel-EYE*(vel @ EYE); u = unit(vs); cv.quad(self.s.at("streak", 0), p, u*s["size"][0]*(.35+.65*(1-q))*min(1, np.linalg.norm(vs)/6+.25), np.cross(EYE, u)*s["size"][1]*(1-q*.7)*1.6)
+            vs = vel-EYE*(vel @ EYE); u = unit(vs); cv.quad(self.s.at(s.get("sheet", "streak"), 0), p, u*s["size"][0]*(.35+.65*(1-q))*min(1, np.linalg.norm(vs)/6+.25), np.cross(EYE, u)*s["size"][1]*(1-q*.7)*1.6)
     def bolt(self, cv, t, t0, t1, a, b):
         """What he blocks in the film. Somebody else's shot, not one of his effects."""
         if t0 <= t <= t1: u = unit(b-a); u2 = unit(u-EYE*(u @ EYE)); cv.quad(self.s.at("bolt", (t/30*2) % 1, True), a+(b-a)*(t-t0)/(t1-t0)-u2*.5, u2*1.5, np.cross(EYE, u2)*.62)
     def ghosts(self, cv, t, raw, times):
-        """Phantom Step's images: his own outline a moment ago, in crimson, left standing on the way (Unity: BakeMesh, one unlit material)."""
+        """Phantom Step's afterimages: he himself a moment ago, light and shade and all, in crimson (Unity: BakeMesh, his own textures through one colour ramp)."""
         G = self.t["ghosts"]
         for t0 in [f[1] for f in self.flames if f[0] == "e"]:
             for g in G["at"]:
                 q = (t-t0-g)/G["life"]
                 if not 0 < q < 1: continue
-                k = int(np.argmin(np.abs(np.array(times)-t0-g))); m = cv2.imread(str(raw/f"m_{k:04d}.png"), 0); x0, y0 = json.loads((raw/f"t_{k:04d}.json").read_text())[:2]
-                m = m.astype("f4")/255; h, w = m.shape; edge = np.clip(m-cv2.GaussianBlur(m, (0, 0), 5)*.86, 0, 1); a = (m*.45+edge*1.1)*G["strength"]*(1-q)**1.2; R = cv.a[y0:y0+h, x0:x0+w]; R *= 1-a[..., None]; R += a[..., None]*(np.array(G["colour"], "f4")+edge[..., None]*np.array([.05, .35, .10], "f4"))
+                k = int(np.argmin(np.abs(np.array(times)-t0-g))); m = cv2.imread(str(raw/f"m_{k:04d}.png"), 0).astype("f4")/255; T = cv2.imread(str(raw/f"t_{k:04d}.png"), cv2.IMREAD_UNCHANGED).astype("f4")/255; x0, y0 = json.loads((raw/f"t_{k:04d}.json").read_text())[:2]
+                h, w = m.shape; light = np.clip((T[..., :3].mean(-1)-.10)/.55, 0, 1); inner = cv2.erode(m, np.ones((3, 3), "u1")); rim = np.clip(m-cv2.GaussianBlur(inner, (0, 0), .014*cv.k), 0, 1)*1.4; heat = np.clip(.10+.72*light**1.2+.35*rim, 0, .95)
+                c = np.stack([np.interp(heat, RSTOPS, RRAMP[:, i]) for i in range(3)], -1); a = np.clip(m*G["fill"]*(1-q)**1.5+rim*G["edge"]*(1-q)**.8*m, 0, 1)[..., None].astype("f4"); R = cv.a[y0:y0+h, x0:x0+w]; R *= 1-a; R += a*c.astype("f4")
+    def daze(self, cv, t):
+        """The stun sign: small stars that circle over the head."""
+        D = self.t["daze"]
+        for t0, t1 in self.dazes:
+            if not t0 <= t < t1: continue
+            grow = min(1, (t-t0)/2, (t1-t)/2); mid = self.bone("Head", t)+v(0, 0, D["above"]); star = []
+            cv.quad(self.s.at("halo", .25), mid, RIGHT*D["radius"]*3.1, v(0, 1, 0)*D["radius"]*3.1, .35*grow)
+            for i in range(3): a = np.radians(t*D["turn"]+i*120); star.append((mid+v(np.cos(a), np.sin(a), 0)*D["radius"], np.sin(a)))
+            for p, far in sorted(star, key=lambda x: -x[1]): s = D["size"]*grow*(1-.18*far); r = np.radians(t*7); cv.quad(self.s.at("star", 0), p, (RIGHT*np.cos(r)+UP*np.sin(r))*s, (UP*np.cos(r)-RIGHT*np.sin(r))*s, 1.)
     def fists(self, cv, t, which):
         """Ribbons that start at the knuckles and lie on the way the fist really came, and flames on a loaded fist."""
         T, W = self.t["trail"], self.t["flames"]; tex = self.s.at("trail", 0); front = lambda p: (p-self.root(t)) @ (EYE*v(1, 1, 0)) >= -.25
@@ -136,29 +149,16 @@ class Show:
 
 
     def shot(self, cv, t, r, t0, start, face, stop, strength=1.):
-        """The fire dragon: a slim body in a lot of flame. Drawn before the heroes, and once more, faintly, over them. Its middle is where the simulation has the shot."""
+        """The fire dragon, nothing but flame. Drawn before the heroes, and once more, faintly, over them. Its middle is where the simulation has the shot."""
         age = t-t0; fw = FW(face); rt = np.cross(fw, v(0, 0, 1)); far = min(age*r["speed"]/30, stop); gone = max(0., age-stop/r["speed"]*30)
         if age < 0 or gone > r["fade"]: return
-        fade = (1-gone/r["fade"])*strength; g = min(1, .28+age*.18); o = start+fw*(far-1.0*g)+v(0, 0, r["height"]+.55*(1-g)); W = np.array([fw, -rt, v(0, 0, 1)]); L = min(dragon.LENGTH, far); clock = t/30*2.4
+        fade = (1-gone/r["fade"])*strength; g = min(1, .28+age*.18); o = start+fw*(far-.6*g)+v(0, 0, r["height"]+.55*(1-g)); W = np.array([fw, -rt, v(0, 0, 1)]); L = min(r["length"], far); clock = t/30*2.4
+        def spine(s): a = s/r["length"]*r["waves"]*2*np.pi-age*r["turn"]; k = min(1, s/1.2); return np.array([-s, r["side"]*k*np.sin(a), r["up"]*k*np.cos(a*.8)])
+        def way(d): return unit((spine(d-.1)-spine(d+.1)) @ W)
         def tongue(p, u, long, wide, i, st=1.): u = unit(u-EYE*(u @ EYE)); cv.quad(self.s.at("flame", (clock+i*.29) % 1, True), p-u*long*.38, u*long, np.cross(EYE, u)*wide*(-1 if i % 2 else 1), fade*st)
-        for i, d in enumerate(np.arange(L, .2, -.27)):           # the fire is the body, the mesh only its bones
-            p = dragon.spine(d, age) @ W+o; u = unit((dragon.spine(d-.1, age)-dragon.spine(d+.1, age)) @ W); q = d/dragon.LENGTH; sd = -1 if i % 2 else 1; s2 = np.cross(v(0, 0, 1), u)*sd; tongue(p+s2*.16*g, u-s2*.50-v(0, 0, .25), 1.5*(1-q*.55)*g, .60*(1-q*.4)*g, i)
-        for j, a in enumerate((-.85, .85, -.4, .4)): tongue(o-fw*.25*g+rt*a*.42*g, fw-rt*a*.8, 1.75*g, .80*g, j+3)
-        ss = 2; tri = []
-        for k, (P, F, H) in enumerate(dragon.pieces(age, far)):
-            Q = P @ W+o
-            for f, h in zip(F, H):
-                c = Q[list(f)]; n = np.cross(c[1]-c[0], c[2]-c[0]); l = np.linalg.norm(n)
-                if l < 1e-9: continue
-                n = n/l; n = n if n @ EYE > 0 else -n; light = .5+.5*(n @ unit(v(-.5, -.35, .8))); tri.append((c.mean(0) @ EYE, c, np.clip(h*.70+light**2*.40-.02, .12, 1.), 1. if k == 0 else .72))
-        if not tri or fade < .05: return
-        tri.sort(key=lambda x: x[0]); allp = np.concatenate([np.array([cv.px(p) for p in x[1]]) for x in tri]); lo = np.maximum(np.floor(allp.min(0))-3, 0).astype(int); hi = np.minimum(np.ceil(allp.max(0))+3, (cv.w, cv.h)).astype(int)
-        if (hi-lo).min() < 4: return
-        A = np.zeros(((hi[1]-lo[1])*ss, (hi[0]-lo[0])*ss, 4), "f4")
-        for _, c, h, al in tri:
-            col = [float(np.interp(h, RSTOPS, RRAMP[:, i]))*al for i in range(3)]; q = np.array([cv.px(p) for p in c]); m = q.mean(0); q = m+(q-m)*1.03; cv2.fillConvexPoly(A, np.round((q-lo)*ss*16).astype("i4"), (*col, al), cv2.LINE_AA, 4)
-        A = cv2.resize(A, None, fx=1/ss, fy=1/ss, interpolation=cv2.INTER_AREA)*fade; R = cv.a[lo[1]:lo[1]+A.shape[0], lo[0]:lo[0]+A.shape[1]]; R *= 1-A[..., 3:]; R += A[..., :3]
-        for i, d in enumerate(np.arange(.35, L, .55)): p = dragon.spine(d, age) @ W+o; u = unit((dragon.spine(d-.1, age)-dragon.spine(d+.1, age)) @ W); tongue(p+v(0, 0, .15), u-v(0, 0, .35), .95*g, .34*g, i+5, .75)     # a few licks over it, so the mesh sinks in
+        for i, d in enumerate(np.arange(L, .5, -.27)): u = way(d); q = d/r["length"]; s2 = np.cross(v(0, 0, 1), u)*(-1 if i % 2 else 1); tongue(spine(d) @ W+o+s2*.16*g, u-s2*.50-v(0, 0, .25), 1.5*(1-q*.55)*g, .60*(1-q*.4)*g, i)
+        if L > .8: w = np.linspace(0, 1, 26); cv.ribbon(self.s.at("trail", 0), [spine(d) @ W+o for d in np.linspace(L, .35, 26)], .34*g*w**.7, np.clip(w*2.5, 0, 1)*fade)
+        a = .16*np.sin(age*r["turn"]); u = fw*np.cos(a)+rt*np.sin(a); cv.quad(self.s.at("drake", (t/30*14/8) % 1, True), o, u*r["head"][0]*g, np.cross(v(0, 0, 1), u)*r["head"][1]*g, fade)
 
 
 RSTOPS = np.array([0., .16, .36, .56, .76, 1.]); RRAMP = np.array([[.10, .00, .02], [.42, .01, .035], [.86, .07, .03], [1.0, .34, .05], [1.0, .74, .22], [1.0, .97, .84]])       # the ramp of sheets.py

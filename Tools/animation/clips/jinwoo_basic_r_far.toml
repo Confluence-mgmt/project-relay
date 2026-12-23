@@ -1,0 +1,132 @@
+# The same right fist when the foe is 4 metres away, because he walked off during the windup (T-082). Until tick 3 it is the near punch.
+# In the rules he stands still. So his back foot never leaves its place: front foot, hips and shoulder are thrown forward, and he comes all the way
+# back to the stance. The fist ends about 2 metres out. The fire bridges the rest.
+name = "jinwoo_basic_r_far"
+use = "jinwoo_stance"
+ticks = 22
+hits = [6]
+hands = ["r"]
+legs = "stand"
+
+[lead]
+hips = 0.9
+chest = 0.3
+
+[poses.load]      # coiled over the back leg, right fist far behind, lead fist points at the enemy
+hips = [0.05, -0.05, -0.26]
+hips_rot = [-50, 12, 5]
+chest_rot = [-68, 18, 8]
+head_rot = [-4, 9, 0]
+guard_r = [0.42, -0.06, -0.04]
+back_r = 1.0
+hand_l = [0.02, 0.62, 1.20]
+elbow_r = 70
+elbow_l = 62
+fist_l = 40
+
+[poses.strike]    # one line from the back heel to the knuckles
+hips = [-0.04, 0.40, -0.40]
+hips_rot = [30, 28, 14]
+chest_rot = [56, 32, 34]
+head_rot = [4, 22, 0]
+hand_r = [0.02, 1.52, 1.00]
+guard_l = [-0.31, 0.08, -0.17]
+back_l = 1.6
+elbow_r = 45
+elbow_l = 40
+fist_r = 92
+fist_l = -40
+
+[[key]]
+at = 0
+pose = "guard"
+[[key]]
+at = 3
+pose = "load"
+[[key]]
+at = 3.7
+pose = "load"
+chest_rot = [-66, 26, 7]
+hips = [0.04, 0.09, -0.31]
+[[key]]            # the lead hand comes home round the outside
+at = 5.0
+guard_l = [-0.36, 0.40, 0.04]
+elbow_l = 58
+[[key]]
+at = 6
+pose = "strike"
+arrive = 0.9
+[[key]]
+at = 9.5
+pose = "strike"
+chest_rot = [60, 32, 36]
+hips = [-0.04, 0.41, -0.41]
+hand_r = [0.01, 1.50, 0.97]
+[[key]]            # the right fist drops home round the outside, the left one comes forward again: he is ready before it looks finished
+at = 12.5
+guard_r = [0.44, 0.30, -0.06]
+guard_l = [-0.36, 0.22, -0.10]
+[[key]]
+at = 16
+pose = "guard"
+hips = [0.0, 0.10, -0.26]
+hips_rot = [-6, 11, 0]
+chest_rot = [-4, 20, 0]
+guard_r = [0.30, 0.34, -0.10]
+guard_l = [-0.30, 0.34, -0.03]
+[[key]]
+at = 22
+pose = "guard"
+
+[[feet]]
+at = 0
+foot_l = [-0.20, 0.37, 0, 6, 0]
+foot_r = [0.27, -0.36, 0, -58, 0]
+[[feet]]
+at = 1.5
+foot_l = [-0.20, 0.37, 0, 6, 0]
+foot_r = [0.27, -0.36, 0, -62, 0]
+[[feet]]
+at = 2.4
+foot_l = [-0.20, 0.375, 0.03, 6, -4]
+[[feet]]
+at = 3.9
+foot_l = [-0.20, 0.74, 0.19, 8, -14]
+[[feet]]
+at = 4.9
+foot_l = [-0.20, 1.14, 0.06, 8, -6]
+[[feet]]
+at = 4.7
+foot_r = [0.27, -0.36, 0, -36, 40]
+[[feet]]
+at = 5.3
+foot_l = [-0.20, 1.16, 0, 8, 0]
+foot_r = [0.27, -0.36, 0, -18, 56]
+[[feet]]
+at = 6
+foot_l = [-0.20, 1.16, 0, 8, 0]
+foot_r = [0.27, -0.36, 0, -6, 66]
+[[feet]]
+at = 10
+foot_l = [-0.20, 1.16, 0, 8, 0]
+foot_r = [0.27, -0.36, 0, -6, 66]
+[[feet]]
+at = 11.5
+foot_l = [-0.20, 1.16, 0, 8, 0]
+[[feet]]
+at = 12.3
+foot_l = [-0.20, 1.145, 0.06, 8, 3]
+[[feet]]
+at = 14.5
+foot_l = [-0.20, 0.72, 0.13, 7, 6]
+[[feet]]
+at = 16.6
+foot_l = [-0.20, 0.372, 0.03, 6, -2]
+[[feet]]
+at = 17.4
+foot_l = [-0.20, 0.37, 0, 6, 0]
+foot_r = [0.27, -0.36, 0, -52, 6]
+[[feet]]
+at = 22
+foot_l = [-0.20, 0.37, 0, 6, 0]
+foot_r = [0.27, -0.36, 0, -58, 0]

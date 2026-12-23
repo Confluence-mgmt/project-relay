@@ -27,15 +27,21 @@ width = 0.25              # at the knuckles, thin behind
 heavy = 1.35               # the last blow of Q is this much wider
 foot = [["r", "ball_r", 13.0, 25.0], ["r", "foot_r", 13.0, 25.0]]      # move, bone, from, to: the heel of Dragon Kick draws one too
 
+[lunge]                   # a blow on a hero may land on someone who has walked off, up to 4 metres away (T-082), and in the rules he stands still
+near = 2.0                # metres to the foe: the clip jinwoo_basic_r or _l
+far = 4.0                 # the clip _far. At 3 metres the clip _mid
+fist = 0.50               # metres his fist gets further out from near to far. The fire goes the rest of the way
+
 # ---- basic attack -------------------------------------------------------------------------------------------------------------
 [[basic_r]]
-at = 5.6
+at = 5.4
 sheet = "thrust"
-life = 5
+life = 4.5
 plane = "aim"
 place = [0.0, 0.85, 1.25]
 size = [1.55, 0.80]
 origin = "left"
+bridge = true             # starts at the fist, wherever the lunge has brought it, and is made as long as it must be to touch him
 [[basic_r]]
 at = 5.0
 sheet = "dust"
@@ -45,6 +51,16 @@ place = [-0.20, 0.62, 0.12]
 size = [0.85, 0.85]
 grow = [0.7, 1.0]
 layer = "under"
+[[basic_l]]               # only when the foe is far: the hook alone would not reach him
+at = 5.4
+sheet = "thrust"
+life = 4.5
+plane = "aim"
+place = [0.0, 0.85, 1.20]
+size = [1.55, 0.80]
+origin = "left"
+bridge = true
+beyond = 2.3
 [[basic_hit]]
 at = 0
 sheet = "burst"
@@ -177,15 +193,22 @@ size = [2.7, 2.7]
 follow = true
 [[w_block]]               # only on the confirmed block
 at = 0
-sheet = "flash"
-life = 10
+sheet = "flash"            # very bright, very short: after it only the ring and the sparks are left, and he is seen again
+life = 2.5
 plane = "cam"
-place = [0.0, 0.62, 1.15]
+place = [0.0, 0.70, 1.15]
 size = [3.0, 3.0]
 light = [1.0, 0.90, 0.65, 300]
 [[w_block]]
+at = 0.8
+sheet = "halo"
+life = 9
+plane = "cam"
+place = [0.0, 0.70, 1.15]
+size = [2.7, 2.7]
+[[w_block]]
 at = 0
-sparks = { count = 16, speed = [6, 13], spread = 80, life = [5, 10], size = [0.36, 0.05] }
+sparks = { sheet = "glint", count = 20, speed = [6, 14], spread = 85, life = [5, 11], size = [0.40, 0.055] }
 [[w_block]]
 at = 6.5
 sheet = "ring"
@@ -196,11 +219,11 @@ size = [3.0, 3.0]
 layer = "under"
 
 # ---- E, Phantom Step: a streak over the way he really went, three images of himself, dust where he leaves and where he stops ------------------
-[ghosts]                  # copies of his pose in crimson, left standing on the way
-at = [0.5, 2.5, 4.5]
-life = 7
-colour = [0.95, 0.10, 0.04]
-strength = 0.62
+[ghosts]                  # copies of himself, left standing on the way: his own shape with its light and shade, in crimson, with a bright edge
+at = [0.0, 2.4, 4.8]      # ticks: the stance he leaves, the low arrow, the arrow again. The first fades first
+life = 7.5
+fill = 0.72
+edge = 1.0
 [[e]]
 at = 0
 sheet = "dust"
@@ -218,7 +241,7 @@ place = [0.0, -0.2, 0.75]
 span = true               # as long as the way he has really gone
 size = [4.5, 0.55]
 origin = "left"
-fade = [0.6, 0.2]
+fade = [0.35, 0.1]
 layer = "under"
 [[e]]
 at = 7
@@ -250,7 +273,7 @@ layer = "under"
 [[r]]
 at = 26.7
 sheet = "burst_big"
-life = 5
+life = 3
 plane = "cam"
 place = [0.0, 1.25, 1.75]
 size = [1.9, 1.9]
@@ -273,9 +296,15 @@ place = [0.0, 0.1, 0.18]
 size = [1.6, 1.6]
 follow = true
 layer = "under"
-[dragon]                  # the shot itself. Mesh from dragon.py, flames from the flame sheet
+[dragon]                  # the shot itself, all flame: drake.png is the head, seen from above and lying flat along the aim. trail.png and flame.png are the body
 speed = 18.0              # metres a second, the simulation's
 height = 1.15
+head = [2.35, 2.35]       # metres
+length = 3.9              # of the body, which can never be longer than the way it has flown
+side = 0.34               # the body's wave: metres to the side and up, waves along the body, radians a tick
+up = 0.14
+waves = 1.15
+turn = 0.34
 cover = 0.22              # how much of it is drawn over a hero. Never more, or it hides who is inside
 fade = 3                  # ticks to burn out after it hits or has flown its 15 metres
 [[r_hit]]
@@ -301,14 +330,14 @@ sparks = { count = 34, speed = [7, 19], spread = 75, life = [7, 15], size = [0.5
 [[victory]]
 at = 16
 sheet = "flash"
-life = 8
+life = 3
 plane = "cam"
 place = [0.0, 0.62, 1.15]
 size = [1.9, 1.9]
 [[victory]]
 at = 16
 place = [0, 0, 0]
-sparks = { count = 12, speed = [4, 9], spread = 110, life = [5, 9], size = [0.30, 0.04] }
+sparks = { sheet = "glint", count = 12, speed = [4, 9], spread = 110, life = [5, 9], size = [0.30, 0.04] }
 
 # ---- the burning fists: only while the last blow of Q is loaded, and for as long as the power stolen with W lasts. In flight the ribbon takes over ----
 [flames]
@@ -327,3 +356,10 @@ r = [[0, 0.0], [5, 0.7], [6, 1.1], [12, 0.8], [22, 0.8], [27, 1.3], [33, 0.7], [
 w_block = [[0, 0.0], [5.5, 0.0], [8, 1.2], [14, 0.7], [22, 0.35], [205, 0.35], [210, 0.0]]
 victory = [[0, 0.0], [15.5, 0.0], [17, 0.9], [24, 0.3], [34, 0.4], [37, 1.2], [60, 0.7], [70, 0.6]]
 q = [[0, 0.0], [4, 0.25], [6, 0.40], [13, 0.36], [15, 0.58], [22, 0.54], [24, 0.76], [31, 0.72], [33, 0.94], [44, 1.2], [48, 1.4], [52, 0.9], [57, 0.0]]
+
+# ---- stunned: three small stars that circle over his head for as long as it lasts. The same sign for every hero ----------------------------------
+[daze]
+above = 0.40              # metres over the head
+radius = 0.30
+size = 0.27
+turn = 9.0                # degrees a tick

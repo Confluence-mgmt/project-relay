@@ -6,6 +6,7 @@ adds light and a dark crimson edge that stays readable on pale stone. +x in a pi
 import json, sys
 from pathlib import Path
 import numpy as np
+from scipy.interpolate import PchipInterpolator
 from scipy.ndimage import gaussian_filter, map_coordinates
 
 # heat 0..1 to colour: edge, crimson, red, orange, gold, white. Few steps, so it looks painted and not like a photo of fire
@@ -95,16 +96,43 @@ def guard(t, n=320):
     plates = (np.abs(((deg+60) % 24)-12) > 1.2)*(.75+.25*N2(A*.3, R)); h = h*on*plates*(1-ss(.72, 1, t)); return fire(h*(.88+.12*np.sin(t*18)), .08, STEEL)
 
 def flash(t, n=384):
-    """The perfect block. A hard four-pointed star with a ring, white and gold, unlike any red hit of his."""
+    """The perfect block. A hard four-pointed star, white and gold, unlike any red hit of his. Shown for two ticks and a half only."""
     X, Y, R, A = grid(n); s = out(t*2.2, 4)*(1-ss(.45, 1, t)); h = np.zeros_like(R)
     for ang, L, wd in ((0, .98, .085), (np.pi/2, .98, .085), (np.pi/4, .56, .05), (-np.pi/4, .56, .05)):
         u, v = np.abs(X*np.cos(ang)+Y*np.sin(ang)), np.abs(-X*np.sin(ang)+Y*np.cos(ang)); L *= .3+.7*s; h = np.maximum(h, np.where(u < L, np.clip(1.4-v/np.maximum(wd*np.clip(1-u/L, 0, 1)**1.7*(1-.7*t), 1e-4), 0, 1.4), 0)*(1.1-.5*t))
-    r = .18+.62*out(t*1.4, 3); stroke = N3(A/np.pi*.5, .4); w = (.13*(1-t)**1.4)*(.15+1.2*stroke)+.002; d = R-r; h = np.maximum(h, np.where(d < 0, np.clip(1+d/w, 0, 1), np.clip(1-d/(w*.3), 0, 1))*(.62-.5*t))
-    h = np.maximum(h, np.clip(1.6-R/(.24*(1-ss(.1, .6, t))+1e-3), 0, 1.6)*(t < .6)); return fire(h, .07, STEEL, eat=ss(.5, 1, t)*N2(X*.4, Y*.4)*.7)
+    h = np.maximum(h, np.clip(1.6-R/(.26*(1-ss(.35, .9, t))+1e-3), 0, 1.6)*(t < .9)); return fire(h, .07, STEEL, eat=ss(.6, 1, t)*N2(X*.4, Y*.4)*.7)
 
-def streak(t, n=(256, 64)):
+def halo(t, n=320):
+    """What is left of the perfect block after the flash: one thin steel ring that runs outwards. He stays visible inside it."""
+    X, Y, R, A = grid(n); r = .30+.62*out(t, 3); w = (.07*(1-t)**1.2+.004)*(.45+.9*N3(A/np.pi*.5, .4)); d = R-r; return fire(np.where(d < 0, np.clip(1+d/w, 0, 1), np.clip(1-d/(w*.4), 0, 1))*(.98-.45*t), .10, STEEL, eat=ss(.4, 1, t)*N1(A/np.pi, .3)*.7)
+
+def star(t, n=96):
+    """One small star of the stun sign. Pale gold, so it is nobody's fire."""
+    X, Y, R, A = grid(n); r = .30+.64*(np.abs((A*5/(2*np.pi)+.25) % 1-.5)*2)**2.4; return fire(np.clip(1.35-R/r, 0, 1.1)*1.05, .10, np.array([[.16, .09, .02], [.45, .26, .04], [.85, .55, .10], [1., .78, .25], [1., .92, .55], [1., 1., .92]]))
+
+def drake(t, n=384):
+    """The dragon's head from above, all of it fire: swept horns, burning mane, whiskers and two white eyes. No solid snout. +x is ahead. Loops."""
+    X, Y, R, A = grid(n); back = ss(.75, -.9, X); wob = (N3(X*.22+t, Y*.22)-.5)*.40*back; Yw = Y+wob; h = np.zeros_like(X)
+    def lick(points, r0, hot, tip=.0):
+        """A tapering tongue along a bent line."""
+        nonlocal h
+        P = np.array(points, float); f = np.linspace(0, len(P)-1, 70); k = np.arange(len(P)); c = np.polyfit(k, P, min(3, len(P)-1)); C = np.stack([np.polyval(c[:, i], f) for i in (0, 1)], 1); q = np.linspace(0, 1, 70); best = np.full_like(X, 9.); at = np.zeros_like(X)
+        for (x, y), u in zip(C, q): d = np.hypot(X-x, Yw-y)/(r0*(1-u)**.8+.012+tip*u); m = d < best; best = np.where(m, d, best); at = np.where(m, u, at)
+        h = np.maximum(h, np.clip(1.15-best, 0, 1)*hot*(1.15-.45*at))
+    half = PchipInterpolator([-.80, -.45, -.10, .10, .30, .58, .74, .84], [.16, .30, .33, .30, .175, .155, .12, .0])(X.clip(-.80, .84)); y = np.abs(Yw); skull = np.clip(1.3-y/np.maximum(half, 1e-3), 0, 1.3)*(X > -.80)*(X < .84)
+    ridge = np.clip(1-y/(.05+.07*back), 0, 1)*ss(.80, .55, X); brow = np.clip(1-np.abs(y-(.30-.62*(X-.02)))/.035, 0, 1)*(X > .0)*(X < .34); jaw = np.clip(1-np.abs(y-half*.86)/.026, 0, 1)*(X > .28)*(X < .82); nose = np.clip(1.3-((X-.72)/.035)**2-((y-.055)/.022)**2, 0, 1)
+    h = np.maximum(h, np.where(skull > .12, np.minimum(.40+.22*skull, .62), skull*2.)); h = np.maximum.reduce([h, np.where(skull > .1, .54+.40*ridge, 0), brow*.95, jaw*.85, nose*.95])
+    for s in (1, -1):
+        lick([(.04, .24*s), (-.20, .50*s), (-.55, .66*s), (-.96, .60*s)], .115, 1.18); lick([(-.02, .30*s), (-.16, .56*s), (-.30, .88*s)], .075, .78)
+        lick([(-.45, .22*s), (-.70, .30*s), (-.98, .24*s)], .17, .70); lick([(.60, .14*s), (.52, .34*s), (.36, .54*s), (.10, .70*s)], .026, .90)
+    h *= ss(-.86, -.38, X+(N1(X*.3, Y*.8+t)-.5)*.5+.35*ss(.30, .45, np.abs(Yw)))          # the mane tears off behind, no cut edge
+    dark = 0.; eye = 0.
+    for s in (1, -1): u, w = (X-.17)*np.cos(.50)+(Yw-.165*s)*np.sin(.50)*-s, (X-.17)*np.sin(.50)*s+(Yw-.165*s)*np.cos(.50); e = (u/.105)**2+(w/.030)**2; dark = np.maximum(dark, np.clip(1.5-e/2.6, 0, 1)); eye = np.maximum(eye, np.clip(1.5-e, 0, 1))
+    c = fire(h, .10, eat=ss(.50, .90, N1(X*.35+t, Y*.35))*back*.8); c[..., :3] *= (1-.88*dark)[..., None]; return np.dstack([c[..., :3]*(1-eye[..., None])+eye[..., None]*np.array([1., 1., .90]), np.maximum(c[..., 3], eye)])
+
+def streak(t, n=(256, 64), ramp=RAMP):
     """Speed line for the dash and the slide, and the look of a spark. +x is the head."""
-    w, hh = n; x = (np.arange(w)+.5)/w; y = 1-(np.arange(hh)+.5)/hh*2; X, Y = np.meshgrid(x, y); q = np.clip((X-ss(.2, 1, t)*.9)/(1-ss(.2, 1, t)*.9), 0, 1); return fire(np.clip(1.2-np.abs(Y)/np.maximum(.75*q**.8*np.sqrt(1-q**10), 1e-3), 0, 1.2)*q**.8*(1.1-.5*t), .06)
+    w, hh = n; x = (np.arange(w)+.5)/w; y = 1-(np.arange(hh)+.5)/hh*2; X, Y = np.meshgrid(x, y); q = np.clip((X-ss(.2, 1, t)*.9)/(1-ss(.2, 1, t)*.9), 0, 1); return fire(np.clip(1.2-np.abs(Y)/np.maximum(.75*q**.8*np.sqrt(1-q**10), 1e-3), 0, 1.2)*q**.8*(1.1-.5*t), .06, ramp)
 
 def bolt(t, n=(256, 96)):
     """Somebody else's shot, blue, so the block has something to stop in the film. Not one of Jinwoo's effects."""
@@ -112,7 +140,7 @@ def bolt(t, n=(256, 96)):
     return fire(np.clip(1.2-d, 0, 1.2)*(.4+.7*q), .08, np.array([[.01, .02, .10], [.03, .10, .40], [.08, .35, .85], [.30, .70, 1.], [.75, .95, 1.], [1, 1, 1]]))
 
 SHEETS = dict(bolt=(bolt, 6, 2, True), burst=(burst, 12, 4, False), burst_big=(lambda t: burst(t, True, 9, 320), 12, 4, False), thrust=(thrust, 12, 3, False), thrust_big=(lambda t: thrust(t, (448, 256), 4, True), 12, 3, False), trail=(trail, 1, 1, False), ring=(ring, 12, 4, False), fan=(fan, 12, 4, False),
-              dust=(dust, 12, 4, False), flame=(flame, 8, 2, True), crack=(crack, 8, 4, False), guard=(guard, 8, 4, False), flash=(flash, 12, 4, False), streak=(streak, 6, 2, False))
+              dust=(dust, 12, 4, False), flame=(flame, 8, 2, True), crack=(crack, 8, 4, False), guard=(guard, 8, 4, False), flash=(flash, 6, 3, False), halo=(halo, 12, 4, False), star=(star, 1, 1, False), drake=(drake, 8, 4, True), glint=(lambda t: streak(t, ramp=STEEL), 6, 2, False), streak=(streak, 6, 2, False))
 def frames(name): f, n, cols, loop = SHEETS[name]; return [np.clip(f(i/n if loop else (i+.35)/n), 0, 1) for i in range(n)]
 def make(folder, names=None):
     from PIL import Image

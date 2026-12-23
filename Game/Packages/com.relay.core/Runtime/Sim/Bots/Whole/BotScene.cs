@@ -24,7 +24,11 @@ namespace Relay.Sim
             Skill = skill;
             Memory = memory;
             foreach (var foe in view.Foes)
-                if (memory.HasNoticed(foe.Index, view.Tick, skill.ReactionTicks)) _noticed.Add(foe);
+            {
+                if (!memory.HasNoticed(foe.Index, view.Tick, skill.ReactionTicks)) continue;
+                bool isTold = !(foe.Cast is SeenCast cast) || memory.SawStart(foe.Index, cast);
+                _noticed.Add(isTold ? foe : new SeenHero(foe.Id, foe.Place, foe.Hp, foe.MaxHp, foe.Rank, foe.Def, null));
+            }
         }
 
         public TeamView View { get; }
@@ -93,9 +97,9 @@ namespace Relay.Sim
             foreach (var friend in View.Friends)
             {
                 if (friend.Id != Me.Id && !Ranges.InRange(place, friend.Place, FightMm)) continue;
-                var own = View.Own[friend.Index];
                 ourHp += friend.Hp;
-                ourDamage += BotKit.DamageIn(friend, FightTicks, slot => IsReady(friend, own, slot));
+                ourDamage += BotKit.DamageIn(friend, FightTicks, slot => friend.Id == Me.Id
+                    ? CanPress(slot) : Memory.IsFriendReady(friend.Index, slot, friend.Def.Ability(slot)!, Tick, Skill.ReactionTicks));
             }
             for (int foe = 0; foe < WorldState.SeatCount / 2; foe++)
             {
@@ -128,19 +132,17 @@ namespace Relay.Sim
             return (int)Math.Min(1_000, odds * (100 + Memory.MisjudgePercent) / 100);
         }
 
-        public bool CanPress(AbilitySlot slot) => IsReady(Me, Own, slot);
+        public bool CanPress(AbilitySlot slot)
+        {
+            var state = Own.Ability(slot);
+            return Me.Def.Ability(slot) is AbilityDef ability && state.Charges > 0 && Tick >= state.NextCastTick && !(Own.IsRooted && ability.Dash.HasValue);
+        }
 
         internal SeenHero? FindNoticed(int foe)
         {
             foreach (var seen in _noticed)
                 if (seen.Index == foe) return seen;
             return null;
-        }
-
-        private bool IsReady(SeenHero hero, OwnHero own, AbilitySlot slot)
-        {
-            var state = own.Ability(slot);
-            return hero.Def.Ability(slot) is AbilityDef ability && state.Charges > 0 && Tick >= state.NextCastTick && !(own.IsRooted && ability.Dash.HasValue);
         }
     }
 }

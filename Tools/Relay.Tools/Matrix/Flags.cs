@@ -31,7 +31,8 @@ namespace Relay.Tools.Matrix
     /// <summary>One complaint about one meeting.</summary>
     /// <param name="Side">Who complains: 0 for the first, 1 for the second, -1 for both.</param>
     /// <param name="Amount">How bad. What it counts is in <see cref="Flags.Rule"/>.</param>
-    public sealed record Flag(FlagKind Kind, int Side, Scene Scene, int Offset, int Tick, int Amount)
+    /// <param name="Cause">What brought it about: a button like "braum E", or both like "braum E x kite R", or one of the reasons in <see cref="Causes"/>. Verdicts are given for it.</param>
+    public sealed record Flag(FlagKind Kind, int Side, Scene Scene, int Offset, int Tick, int Amount, string Cause)
     {
         public bool IsBroken => Flags.IsBroken(Kind);
     }
@@ -55,6 +56,13 @@ namespace Relay.Tools.Matrix
 
         /// <summary>More than rounding.</summary>
         private const int StuckMm = 20, ShoveMm = 20;
+
+        /// <summary>For these a small number is the bad one: so little was felt, so little warning was there.</summary>
+        public static bool LessIsWorse(FlagKind kind) =>
+            kind is FlagKind.HitWithoutWarning or FlagKind.StunNotFelt or FlagKind.SlowNotFelt or FlagKind.StunLeadsNowhere;
+
+        /// <summary>Whether the first one is worse than the second.</summary>
+        public static bool IsWorse(FlagKind kind, int amount, int than) => LessIsWorse(kind) ? amount < than : amount > than;
 
         public static bool IsBroken(FlagKind kind) => kind <= FlagKind.OrderEaten;
 
@@ -87,7 +95,9 @@ namespace Relay.Tools.Matrix
         public static List<Flag> Of(Exchange e, Exchange aloneA, Exchange aloneB, int offset)
         {
             var found = new List<Flag>();
-            void Add(FlagKind kind, int side, int tick, int amount = 0) => found.Add(new Flag(kind, side, e.Scene, offset, tick, amount));
+            // The cause is the button of one side. Without one, both.
+            void Add(FlagKind kind, int side, int tick, int amount = 0, int cause = -1) =>
+                found.Add(new Flag(kind, side, e.Scene, offset, tick, amount, Causes.ButtonOf(e, cause)));
             foreach (var (side, tick) in Causes.Missing(e)) Add(FlagKind.EffectWithoutCause, side, tick);
 
             foreach (var m in e.Moments)
@@ -100,10 +110,10 @@ namespace Relay.Tools.Matrix
                     if (deadAt < m.Tick)
                     {
                         bool isShot = e.Press(m.By)?.IsShot(e.Def(m.By)) == true;
-                        if (m.Kind != SimEventKind.StatusApplied) Add(isShot ? FlagKind.ShotFromTheGrave : FlagKind.HitFromTheDead, foe, m.Tick, isShot ? m.Tick - deadAt : m.Amount);
+                        if (m.Kind != SimEventKind.StatusApplied) Add(isShot ? FlagKind.ShotFromTheGrave : FlagKind.HitFromTheDead, foe, m.Tick, isShot ? m.Tick - deadAt : m.Amount, m.By);
                     }
-                    if (e.DeathOf(foe) < m.Tick || e.DeathOf(foe) == m.Tick && m.Kind == SimEventKind.StatusApplied) Add(FlagKind.HitOnTheDead, foe, m.Tick);
-                    if (start >= 0 && m.Tick - start < WarningTicks && m.Kind is SimEventKind.Damage or SimEventKind.Blocked) Add(FlagKind.HitWithoutWarning, foe, m.Tick, m.Tick - start);
+                    if (e.DeathOf(foe) < m.Tick || e.DeathOf(foe) == m.Tick && m.Kind == SimEventKind.StatusApplied) Add(FlagKind.HitOnTheDead, foe, m.Tick, cause: m.By);
+                    if (start >= 0 && m.Tick - start < WarningTicks && m.Kind is SimEventKind.Damage or SimEventKind.Blocked) Add(FlagKind.HitWithoutWarning, foe, m.Tick, m.Tick - start, m.By);
                 }
 
                 if (m.Kind == SimEventKind.StatusApplied && m.Amount == (int)StatusKind.Stun) ForStun(e, m, Add);
@@ -115,8 +125,8 @@ namespace Relay.Tools.Matrix
             if (HasLostAll(e, aloneA, 0) && HasLostAll(e, aloneB, 1)) Add(FlagKind.BothLost, -1, Math.Max(e.PressTicks[0], e.PressTicks[1]));
             for (int side = 0; side < 2; side++)
             {
-                if (e.ThrownMm[side] > ShoveMm && e.Damage(side) == 0) Add(FlagKind.DashThrowsHim, 1 - side, e.PressTicks[side], e.ThrownMm[side]);
-                if (e.ShovedMm[side] > ShoveMm) Add(FlagKind.ShovedWithoutAHit, side, e.PressTicks[1 - side], e.ShovedMm[side]);
+                if (e.ThrownMm[side] > ShoveMm && e.Damage(side) == 0) Add(FlagKind.DashThrowsHim, 1 - side, e.PressTicks[side], e.ThrownMm[side], side);
+                if (e.ShovedMm[side] > ShoveMm) Add(FlagKind.ShovedWithoutAHit, side, e.PressTicks[1 - side], e.ShovedMm[side], 1 - side);
             }
             if (offset == 0) // once for each scene: when the other one presses has nothing to do with it
             {
@@ -126,7 +136,7 @@ namespace Relay.Tools.Matrix
             foreach (var refusal in e.Refusals)
             {
                 int free = refusal.Tick == 0 ? 0 : e.Frames[refusal.Side][refusal.Tick - 1].FreeAt;
-                if (free > refusal.Tick && free - refusal.Tick <= CastingStage.BufferTicks) Add(FlagKind.OrderEaten, refusal.Side, refusal.Tick, free - refusal.Tick);
+                if (free > refusal.Tick && free - refusal.Tick <= CastingStage.BufferTicks) Add(FlagKind.OrderEaten, refusal.Side, refusal.Tick, free - refusal.Tick, refusal.Side);
             }
             return found;
         }
@@ -136,7 +146,8 @@ namespace Relay.Tools.Matrix
         /// after it, and what hangs on it is worth a complaint.
         /// </summary>
         /// <param name="row">One scene, by rising offset without gaps.</param>
-        public static List<Flag> OneTick(IReadOnlyList<Exchange> row, int firstOffset)
+        /// <param name="replay">Plays the same two buttons in another scene, at this offset.</param>
+        public static List<Flag> OneTick(IReadOnlyList<Exchange> row, int firstOffset, Func<Scene, int, Exchange> replay)
         {
             var found = new List<Flag>();
             for (int i = 1; i + 1 < row.Count; i++)
@@ -148,7 +159,8 @@ namespace Relay.Tools.Matrix
                 int swing = Math.Min(Math.Abs(Lead(here) - Lead(before)), Math.Abs(Lead(here) - Lead(after)));
                 bool isStun = Stuns(here) != Stuns(before) && Stuns(here) != Stuns(after);
                 if (swing < SwingHp && !isStun) continue;
-                found.Add(new Flag(FlagKind.OneTickDecides, -1, here.Scene, firstOffset + i, Math.Max(here.PressTicks[0], here.PressTicks[1]), swing));
+                int offset = firstOffset + i;
+                found.Add(new Flag(FlagKind.OneTickDecides, -1, here.Scene, offset, Math.Max(here.PressTicks[0], here.PressTicks[1]), swing, Causes.OfOneTick(here, swing, s => replay(s, offset))));
             }
             return found;
 
@@ -191,42 +203,49 @@ namespace Relay.Tools.Matrix
                 if (m.By == side && m.Kind == SimEventKind.Miss)
                 {
                     long apart = (alone.Frames[1 - side][m.Tick].Place - alone.Frames[side][m.Tick].Place).LengthSquared;
-                    return new Flag(FlagKind.WalksOutOfIt, side, scene, 0, m.Tick, (int)Math.Sqrt(apart) - reach);
+                    return new Flag(FlagKind.WalksOutOfIt, side, scene, 0, m.Tick, (int)Math.Sqrt(apart) - reach, Causes.ButtonOf(alone, side));
                 }
-            return new Flag(FlagKind.WalksOutOfIt, side, scene, 0, 0, 0); // it never even came to a blow
+            // It never even came to a blow. That is another matter than a blow that lands too short, so no verdict about those speaks for it.
+            return new Flag(FlagKind.WalksOutOfIt, side, scene, 0, 0, Math.Max(0, (int)(alone.LastPlace(0) - alone.LastPlace(1)).Length - reach), $"{Causes.ButtonOf(alone, side)} never strikes");
         }
 
-        private static void ForStun(Exchange e, Moment m, Action<FlagKind, int, int, int> add)
+        /// <summary>
+        /// A stun or a slow is to blame itself when any quick button of 200 ms already leaves too little of it to be felt. Otherwise the victim's own button
+        /// is: that one holds him for unusually long.
+        /// </summary>
+        private static int WhoMadeItShort(Moment m, int endTick) => endTick - (m.Tick + 1) < 2 * FeltTicks ? m.By : 1 - m.By;
+
+        private static void ForStun(Exchange e, Moment m, Action<FlagKind, int, int, int, int> add)
         {
             Frame victim = e.Frames[1 - m.By][m.Tick], self = e.Frames[m.By][m.Tick];
             if (victim.Hp == 0) return;
             int lost = victim.StunEnd - Math.Max(m.Tick + 1, victim.FreeWithoutStun);
-            if (lost < FeltTicks) add(FlagKind.StunNotFelt, m.By, m.Tick, Math.Max(0, lost));
+            if (lost < FeltTicks) add(FlagKind.StunNotFelt, m.By, m.Tick, Math.Max(0, lost), WhoMadeItShort(m, victim.StunEnd));
             if (self.Hp == 0) return;
 
             // Two who stun each other: this rule is about his own recovery, not about the stun he got himself.
             self.FreeAt = self.FreeWithoutStun;
             // A press on the tick on which he is free again comes before every hit of that tick.
             int ahead = victim.FreeAt - self.FreeAt;
-            if (!FollowUps(e, m.By, self, victim.FreeAt).Any()) add(FlagKind.StunLeadsNowhere, m.By, m.Tick, ahead);
+            if (!FollowUps(e, m.By, self, victim.FreeAt).Any()) add(FlagKind.StunLeadsNowhere, m.By, m.Tick, ahead, m.By);
         }
 
-        private static void ForSlow(Exchange e, Moment m, Action<FlagKind, int, int, int> add)
+        private static void ForSlow(Exchange e, Moment m, Action<FlagKind, int, int, int, int> add)
         {
             Frame victim = e.Frames[1 - m.By][m.Tick];
             if (victim.Hp == 0) return;
             int from = Math.Max(m.Tick + 1, victim.IsSlowHidden ? victim.FreeWithoutStun : victim.WalksAt);
-            if (victim.SlowEnd - from < FeltTicks) add(FlagKind.SlowNotFelt, m.By, m.Tick, Math.Max(0, victim.SlowEnd - from));
+            if (victim.SlowEnd - from < FeltTicks) add(FlagKind.SlowNotFelt, m.By, m.Tick, Math.Max(0, victim.SlowEnd - from), WhoMadeItShort(m, victim.SlowEnd));
         }
 
-        private static void ForBlock(Exchange e, Moment m, Action<FlagKind, int, int, int> add)
+        private static void ForBlock(Exchange e, Moment m, Action<FlagKind, int, int, int, int> add)
         {
             int blocker = 1 - m.By;
             Frame self = e.Frames[blocker][m.Tick], foe = e.Frames[m.By][m.Tick];
             if (self.Hp == 0 || foe.Hp == 0) return;
             int worst = FollowUps(e, m.By, foe, self.FreeAt)
                 .Select(f => f.Hits.Sum(h => TakenAt(e, blocker, h.Tick, h.Damage))).DefaultIfEmpty().Max();
-            if (worst > m.Amount) add(FlagKind.BlockCostsMore, blocker, m.Tick, worst);
+            if (worst > m.Amount) add(FlagKind.BlockCostsMore, blocker, m.Tick, worst, blocker);
         }
 
         /// <summary>

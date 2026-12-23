@@ -94,6 +94,17 @@ Lessons that cost us time:
 
 The part of the file name before the dash tells `gamemesh.py` which hero paints his own skin. A new hero is a new file in `heroes/`. Paint, cutting, baking, surroundings and gates stay the same.
 
+Part names `gamemesh.py` treats specially, so give a new hero's parts these names or leave them out:
+
+| Name | What it does |
+|---|---|
+| `lock` | A hair card. Kept out of the bake and the triangle budget, goes into the second mesh with `hair.png` |
+| `skin` | The body. Cut away under cloth, gets the head's own texture space and the hero's own skin paint |
+| `gi`, `trousers`, and names that start with `sash_` | Cloth that covers skin: what lies under them is removed. `trousers` also gets less texture |
+| starts with `tail` or `skirt` | Hanging cloth. Counts as crimson or gi in the budget, never as metal |
+| starts with `eye` or `brow` | About twice the texture, because the eye goes there |
+| `scalp` | Less texture, hair lies over it |
+
 ## Score
 
 A blind judge from outside gave the T-058 version 6.5 at game size and 5 close up, with 4 for the face. T-075 answered that in two

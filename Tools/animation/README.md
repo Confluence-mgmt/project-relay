@@ -8,6 +8,8 @@ Needs Python 3.11 or newer with `numpy`, and `Pillow` for pictures (`pip install
     Tools/animation/setup.sh                              # once: Blender 5.3.1 and the free body, about 1.5 GB, outside the repo
     python3 Tools/animation/anim.py check                 # feet, jumps, loops, limbs, hit ticks, old FBX files. No Blender
     python3 Tools/animation/anim.py sheet jinwoo_q out/   # contact sheet and short video: game camera and close up
+    python3 Tools/animation/anim.py look jinwoo_r x.jpg 0 6 24   # a few ticks, quickly
+    python3 Tools/animation/anim.py film one out/             # whole fight with effects, game camera, Cycles. Slow: about 3 seconds a frame
     python3 Tools/animation/anim.py reel out/             # short film: standing, running, sideways, backing away
     python3 Tools/animation/anim.py fbx                   # writes fbx/, then reads every frame of every file back
     python3 Tools/animation/anim.py body                  # reads the skeleton of a new body
@@ -35,6 +37,10 @@ sockets, and bone names if they differ from ours.
 2. Run `body`. It writes the skeleton file and refuses a body that does not fit, with the reason. Arms may rest in a T or an A.
 3. Run `check`, change what it names, then `sheet` and `fbx`.
 
+The body in use is Jinwoo's own: put `hero.fbx` and its four pictures (`Tools/characters`) in `$RELAY_ANIM_HOME/assets/jinwoo`.
+A move that shares his stance says `use = "jinwoo_stance"`. `[[air]]` lifts and turns the whole body.
+`between = [a, b]` with `share` makes a clip half way between two others, for blends by one number.
+
 To try a body without touching the file, point `RELAY_ANIM_BODY` at a copy. FBX models are read but not yet tried.
 
 ## What the checks call right
@@ -53,13 +59,15 @@ To try a body without touching the file, point `RELAY_ANIM_BODY` at a copy. FBX 
 | `relay_anim/clip.py` | Reads clips, joins upper body and legs |
 | `relay_anim/checks.py` | The checks. Speed limits sit just above the fastest move we want, so change them with care |
 | `relay_anim/show.py`, `reel.py` | Sheets, trails and film |
+| `relay_anim/cloth.py` | Skirt and sash on the body's own cloth bones, baked into the clip |
+| `relay_anim/film.py` | Fights for the film: moves joined, hit pause, effects from `Tools/effects` |
 | `relay_anim/body.py` | Reads `body.toml` |
 | `relay_anim/deliver.py` | FBX files, and `fbx/made-from.json`, which says which clip each was made from |
 | `blender/` | Drawing, FBX and reading a body. The only part that needs Blender |
 
 ## FBX files
 
-One skeleton, no mesh, 60 frames a second, in place. 65 bones of the free body plus the sockets `chest` and `fx_origin`.
+One skeleton, no mesh, 60 frames a second, in place. Jinwoo's 43 bones, cloth and the sockets `chest` and `fx_origin` included.
 `hand_L`, `hand_R`, `foot_L`, `foot_R` are named as the spec asks. Not yet opened in Unity.
 
 ## What we used and its licence

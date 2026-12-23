@@ -17,13 +17,13 @@ namespace Relay.Tools.Matrix
             return page[..(begin + Begin.Length)] + "\n\n" + played + "\n" + page[end..];
         }
 
-        /// <summary>The simplest meeting with this flag, so that anyone can play it again.</summary>
-        public static string Example(PairResult pair, FlagKind kind)
+        /// <summary>The simplest of these meetings, so that anyone can play it again.</summary>
+        public static string Example(IReadOnlyList<(PairResult Pair, Flag Flag)> flags)
         {
-            Flag f = pair.Flags.Where(f => f.Kind == kind).OrderBy(f => f.Scene == new Scene(f.Scene.DistanceMm) ? 0 : 1).ThenBy(f => Math.Abs(f.Offset)).First();
+            var (pair, f) = flags.OrderBy(a => a.Flag.Scene == new Scene(a.Flag.Scene.DistanceMm) ? 0 : 1).ThenBy(a => Math.Abs(a.Flag.Offset)).First();
             string press = f.Offset == 0 ? "both press on tick 0" : f.Offset > 0 ? $"the second presses {f.Offset} later" : $"the first presses {-f.Offset} later";
-            string unit = Flags.Rule(kind).Unit;
-            return $"{f.Scene}, {press}, seen on tick {f.Tick}" + (unit == "" ? "" : $": {f.Amount} {unit}");
+            string unit = Flags.Rule(f.Kind).Unit;
+            return $"{pair.Name}, {f.Scene}, {press}, seen on tick {f.Tick}" + (unit == "" ? "" : $": {f.Amount} {unit}");
         }
 
         public static string Write(IReadOnlyList<MatrixHero> heroes, IReadOnlyList<PairResult> pairs, IReadOnlyList<Verdict> verdicts)
@@ -31,7 +31,15 @@ namespace Relay.Tools.Matrix
             var text = new StringBuilder();
             void Line(string line = "") => text.Append(line).Append('\n');
 
+            var groups = CauseGroup.Of(pairs);
             Line($"{pairs.Count} pairs, {pairs.Sum(p => p.Played):N0} matches.");
+            Line();
+            WriteNewest(heroes[^1]);
+            Line("### Everything flagged, by cause");
+            Line();
+            Line($"{pairs.Count(p => p.Flags.Count > 0)} pairs with a flag, {groups.Count} causes. A cause is judged once, and only as far as the verdict says.");
+            Line();
+            WriteGroups(groups);
             Line();
             Line("### The rules for a flag");
             Line();
@@ -91,15 +99,6 @@ namespace Relay.Tools.Matrix
                 Line($"| {r.Hero.Id} {r.Press.Name} | {string.Join(" | ", r.FurthestMm.Select(f => f == 0 ? "**never**" : Metres(f)))} | {Metres(r.Press.ReachMm(r.Hero.Def))} |");
 
             Line();
-            Line("### Every flagged pair");
-            Line();
-            Line("| Pair | Flag | Times | Simplest scene | Verdict |");
-            Line("|---|---|---:|---|---|");
-            foreach (var pair in pairs)
-                foreach (var kind in pair.Flags.GroupBy(f => f.Kind).OrderBy(g => g.Key))
-                    Line($"| {pair.Name} | {kind.Key} | {kind.Count()} | {Example(pair, kind.Key)} | {verdicts.FirstOrDefault(v => v.Covers(kind.Key, pair))?.Word ?? "**open**"} |");
-
-            Line();
             Line("### Every pair");
             Line();
             Line("Shares of all plain meetings, first / second. Blocked, stopped and wasted count what happened to that one's own button. Wasted: it hits when nobody answers, and here it hit nothing.");
@@ -113,6 +112,37 @@ namespace Relay.Tools.Matrix
                 Line($"| {pair.Name} | {Share(t.Ahead)} | {t.Damage[0] / t.Meetings} / {t.Damage[1] / t.Meetings} | {Share(t.Blocked)} | {Share(t.Stopped)} | {Share(t.Wasted)} |");
             }
             return text.ToString();
+
+            // The last line of the roster is the newest one. What he brings comes first, everything else is known.
+            void WriteNewest(MatrixHero hero)
+            {
+                var his = pairs.Where(p => p.A == hero || p.B == hero).ToList();
+                var known = CauseGroup.Of(pairs.Except(his)).Select(g => (g.Kind, g.Cause)).ToHashSet();
+                var brought = groups.Where(g => !known.Contains((g.Kind, g.Cause))).ToList();
+                Line($"### New: {hero.Id}");
+                Line();
+                Line($"{his.Count} pairs, {his.Count(p => p.Flags.Count > 0)} of them with a flag. {(brought.Count == 0 ? "No cause is new." : $"{brought.Count} causes that were not there without this hero:")}");
+                Line();
+                if (brought.Count > 0) WriteGroups(brought);
+                if (brought.Count > 0) Line();
+                var others = his.Where(p => p.A != p.B).Select(p => (p.Name, Lead: (p.A == hero ? 1 : -1) * (p.Tally.Damage[0] - p.Tally.Damage[1]) / p.Tally.Meetings)).OrderByDescending(p => p.Lead).ToList();
+                if (others.Count == 0) return;
+                string Three(IEnumerable<(string Name, int Lead)> some) => string.Join(", ", some.Take(3).Select(p => $"{p.Name} ({p.Lead:+0;-0;0})"));
+                Line($"Best meetings: {Three(others)}. Worst: {Three(others.AsEnumerable().Reverse())}. The number is the average damage lead.");
+                Line();
+            }
+
+            void WriteGroups(IEnumerable<CauseGroup> some)
+            {
+                Line("| Flag | Cause | Pairs | Times | The worst | Simplest scene | Verdict |");
+                Line("|---|---|---:|---:|---|---|---|");
+                foreach (var g in some)
+                {
+                    var word = verdicts.FirstOrDefault(v => v.IsAbout(g.All[0].Flag))?.Word;
+                    int beyond = word == null ? 0 : g.Open(verdicts).Count();
+                    Line($"| {g.Kind} | {g.Cause} | {g.Pairs.Count} | {g.All.Count} | {g.Amount(g.Worst)} | {Example(g.All)} | {(word == null ? "**open**" : beyond == 0 ? word : $"{word}, but **open** for {beyond} pairs")} |");
+                }
+            }
 
             string CellOf(MatrixHero a, Press pressA, MatrixHero b, Press pressB)
             {

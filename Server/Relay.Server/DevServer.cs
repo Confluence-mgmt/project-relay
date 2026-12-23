@@ -21,7 +21,7 @@ namespace Relay.Server
     /// </summary>
     internal static class DevServer
     {
-        private const string Usage = "options: --port <0 to 65535, 0 picks one> --players <1 to 6> --ticks <limit> --match <id> --seed <number> --kit <real or practice> --map <duel or full> --bots <beginner, regular or strong> --heroes <3 names for both teams, or 6: jinwoo, braum, kite> --replay <file>";
+        private const string Usage = "options: --port <0 to 65535, 0 picks one> --players <1 to 6> --ticks <limit> --match <id> --seed <number> --kit <real or practice> --map <duel or full> --bots beginner|regular|strong --heroes <3 names for both teams, or 6: jinwoo, braum, kite> --replay <file>";
 
         public static int Run(string[] args)
         {

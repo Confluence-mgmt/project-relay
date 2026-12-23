@@ -209,6 +209,8 @@ because Braum against Braum has nothing at 80 ms that can be blocked by looking.
 client or the server, run the long one, 1,000 duels for each row and about 35 minutes on GitHub's machine:
 `dotnet run --project Tools/Relay.Tools -c Debug -p:Optimize=true -- ping --long`
 
+It finds a gain of 3 points on average, or about 10 for one pair. Repeat an alarm with another seed before believing it.
+
 ### Lag switches
 
 Both at 30 ms, one of them has the switch. Uneven bot. Without a switch: 50.2.

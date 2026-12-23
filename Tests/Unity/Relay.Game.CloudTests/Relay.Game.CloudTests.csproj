@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- When .NET collects garbage beside a test, the end of that adds up to 8 KB to the count of the thread that is just being measured, although it makes
+         nothing. Then a test that counts bytes is red once in a while. So it collects only in between. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+  </PropertyGroup>
   <ItemGroup>
     <!-- What Unity runs in edit mode runs here too, all but these three: they test the editor itself, and there is none here.
          That all of it compiles with what its .asmdef lists is the work of Relay.Game.EditModeTests beside this. -->

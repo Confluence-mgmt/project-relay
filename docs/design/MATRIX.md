@@ -278,6 +278,8 @@ as it is, up to what stands in the third column. The first four columns are read
 | SlowNotFelt | kite E away | 4 ticks slowed | accepted | The same with her vault out of it. | As above. |
 | SlowNotFelt | kite R | 1 ticks slowed | accepted | The same: she stands to aim. | As above. |
 | SlowNotFelt | sable Q | 5 ticks slowed | accepted | The same: she stands to draw. | As above. |
+| OneTickDecides | sable Q x vex E | 127 damage | accepted | He leaps at her while the strip breaks, and on one tick his way is just in it or just out of it. | The strip is as wide as what it does, and he is seen on his way. |
+| OneTickDecides | sable R x vex E | 200 damage | accepted | The same with the edge of the circle: he follows her out of it, and the tick decides whether he was fast enough. | The ring closes on the tick it strikes. |
 | ShotFromTheGrave | sable basic | 9 ticks after the death | accepted | As Kite's arrow: a bolt that has left finds its target. | The bolt leaves the prism on 7, before she falls. What she drew on the ground goes with her (SPEC section 11). |
 | WalksOutOfIt | braum basic | 433 mm too far | accepted | Vex is the fastest hero and Braum the slowest. Whoever turns to run at the very end of Braum's reach gets out of that one bash, and only Vex. A little nearer it lands, and after Sweep or Shoulder too. That is what being fast is for. | The bash sweeps the air behind him. |
 | OneTickDecides | jinwoo basic x vex R | 119 damage | accepted | One circles the other. The afterimage strikes the ground, and on one tick he is just walking off it, and the punch comes or does not. | The strip lies there from the press, exactly as wide as what is hit. |

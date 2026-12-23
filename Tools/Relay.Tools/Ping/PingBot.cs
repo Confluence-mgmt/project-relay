@@ -34,6 +34,7 @@ namespace Relay.Tools
 
         private int _now;                       // the newest tick he was told about
         private int _lockedUntil, _nextIdea, _awayUntil;
+        private int _stopsHimUntil;
         private AbilitySlot? _asked;            // pressed, and no answer yet
         private int _askedAt;
         private Threat? _guarding, _dodging;    // what W or E is kept for
@@ -286,7 +287,7 @@ namespace Relay.Tools
         private bool Wants(AbilitySlot slot, int percent) => _random.Next(100) < (_back[(int)slot].Count == 0 ? 2 * percent : percent);
 
         private bool CanGuard(Threat hit) =>
-            _guarding == null && _behindArms == null && _asked == null && IsReady(AbilitySlot.W) && _lockedUntil < hit.HitTick - 1 && Start <= hit.HitTick;
+            _guarding == null && _behindArms == null && _asked == null && IsReady(AbilitySlot.W) && hit.HitTick > _stopsHimUntil && _lockedUntil < hit.HitTick - 1 && Start <= hit.HitTick;
 
         private bool IsReady(AbilitySlot slot)
         {
@@ -300,6 +301,8 @@ namespace Relay.Tools
             var back = _back[(int)slot];
             back.Add(Math.Max(tick, back.Count == 0 ? 0 : back[^1]) + ability.CooldownTicks);
             _notBefore[(int)slot] = tick + ability.TicksBetweenCasts;
+            // What she has drawn is about to stop his blow, so there will be nothing to block.
+            if (ability.Area is AreaDef area && area.Damage > 0 && area.Status.HasValue) _stopsHimUntil = tick + area.LastTick + area.Status.Value.Ticks;
             _lockedUntil = slot == AbilitySlot.W && HoldsArms ? tick : tick + ability.ControlTick; // behind his arms he can do anything
             if (_asked == slot) _asked = null;
         }

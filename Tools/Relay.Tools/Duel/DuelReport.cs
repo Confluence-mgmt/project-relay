@@ -88,6 +88,13 @@ namespace Relay.Tools
         public int GuardPercent => Guards == 0 ? 0 : 100 * Blocks / Guards;
         public int Corrections => _corrections.Count;
         public int Snaps => _corrections.Count(c => c.IsSnap);
+
+        /// <summary>From here on one is seen. More than any player walks in a tenth of a second is 560 mm, half of it is 280.</summary>
+        public const int LargeMm = 300;
+
+        /// <summary>How many were so large. It is counted by time and not as a share: a rule that adds many tiny ones must not look like a better one, nor the other way round.</summary>
+        public int Large => _corrections.Count(c => c.SizeMm >= LargeMm);
+
         public int PlayerSeconds => _playerTicks / Simulation.TicksPerSecond;
 
         /// <summary>So many percent of the corrections are no larger than this, in millimetres. 0 when there were none.</summary>
@@ -110,8 +117,8 @@ namespace Relay.Tools
         }
 
         public override string ToString() => string.Format(CultureInfo.InvariantCulture,
-            "{0,3} ms: guards {1} of {2} ({3}%), corrections {4} in {5} s, half up to {6} mm, 95% up to {7} mm, largest {8} mm, snaps {9}",
-            RoundTripMs, Blocks, Guards, GuardPercent, Corrections, PlayerSeconds, SizeOf(50), SizeOf(95), SizeOf(100), Snaps);
+            "{0,3} ms: guards {1} of {2} ({3}%), corrections {4} in {5} s, half up to {6} mm, 95% up to {7} mm, largest {8} mm, snaps {9}, large {10}",
+            RoundTripMs, Blocks, Guards, GuardPercent, Corrections, PlayerSeconds, SizeOf(50), SizeOf(95), SizeOf(100), Snaps, Large);
     }
 }
 #endif

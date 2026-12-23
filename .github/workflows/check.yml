@@ -22,7 +22,7 @@ jobs:
         run: bash scripts/setup.sh
       - name: Run the project check
         run: bash scripts/check.sh
-  # Clips: feet, jumps, loops, hit ticks, and FBX files older than their clip. No Blender. numpy stays pinned, because the
+  # Characters: the factory's own tests. Clips: feet, jumps, loops, hit ticks, and FBX files older than their clip. No Blender. numpy stays pinned, because the
   # test for old FBX files compares exact fingerprints.
   animation:
     runs-on: ubuntu-latest
@@ -31,9 +31,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Install numpy and Pillow
-        run: python3 -m pip install --break-system-packages --quiet numpy==2.5.3 pillow
+      - name: Install numpy, Pillow and scipy
+        run: python3 -m pip install --break-system-packages --quiet numpy==2.5.3 pillow scipy
       - name: Check every clip
         run: python3 Tools/animation/anim.py check
       - name: Test the checks
         run: python3 -m unittest discover Tools/animation/tests
+      - name: Test the character factory
+        run: python3 -m unittest discover Tools/characters/tests
+      - name: Test the effects
+        run: python3 -m unittest discover Tools/effects/tests

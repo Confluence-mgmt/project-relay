@@ -33,6 +33,9 @@ namespace Relay.Game
 
         public MatchPhase Phase => match.Phase;
 
+        /// <summary>What is known of all six.</summary>
+        public MatchScores Scores { get; } = new MatchScores();
+
         /// <summary>By the numbers of the camps: 0 to 2 in the west, then the east.</summary>
         public IReadOnlyList<CampTimerSnapshot> Timers => match.Timers;
 
@@ -82,6 +85,7 @@ namespace Relay.Game
             gainAt = -100;
             nextRankFor = -1;
             OwnReturn = null;
+            Scores.Forget();
         }
 
         /// <summary>Tell it every announcement once, in order.</summary>

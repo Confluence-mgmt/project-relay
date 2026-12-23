@@ -94,7 +94,7 @@ people on 240 (140000 to 140239), bots against bots on 200 (140000 to 140199).
 | Wins against beginner | | 135 of 200 | 197 of 200 |
 | Wins against regular | 0 of 200 | 15 of 200 | |
 
-- Seven settings were tried on 1,280 other matches (130000 to 132239). People won 39% to 59% of those. The one in between was then written down once and measured once.
+- Eight settings were tried on 1,200 other matches with people (seeds from 130000, 131000 and 132000 on). People won 8% to 59% of those. One between the two best was then written down once and measured once.
 - 240 matches leave about 6 points of chance either way: 46% to 58%.
 - He is nearer to the beginner than to the regular one. The levels are not evenly spaced for people: a little less forgetting of the map late in the match costs them more than a better hand.
 - It is said with `--skill casual` in the tools and `--bots casual` on the dev server. The message of the server about wrong names still lists three. That file is not a bot's.

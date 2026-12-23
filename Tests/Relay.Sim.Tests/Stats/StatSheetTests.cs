@@ -48,9 +48,9 @@ namespace Relay.Sim.Tests.Stats
             for (int round = 0; round < 300; round++)
             {
                 // Items, stacks and specs with odd numbers, some beyond every limit.
-                int size = round % 10 == 0 ? int.MaxValue / 2 : round % 10 == 1 ? 900_000 : 400;
+                int size = round % 10 == 0 ? 1_000_000 : round % 10 == 1 ? 900_000 : 400;
                 var stacks = Enumerable.Range(0, 1 + random.Next(9)).Select(_ => new StatStack(new StatSource(random.Next(2) == 0, Enumerable.Range(0, 1 + random.Next(5))
-                    .Select(_ => new StatBonus((StatKind)random.Next(StatTable.StatCount), random.Next(-size, size), (StatBonusKind)random.Next(4))).ToArray()), random.Next(12))).ToArray();
+                    .Select(_ => new StatBonus((StatKind)random.Next(StatTable.StatCount), random.Next(-size, size + 1), (StatBonusKind)random.Next(4))).ToArray()), random.Next(round % 10 == 2 ? 60 : 12))).ToArray();
                 var hero = StatTable.Heroes[random.Next(6)];
                 int level = 1 + random.Next(10);
                 var expected = All(Sheet(hero, level, stacks));
@@ -95,24 +95,27 @@ namespace Relay.Sim.Tests.Stats
         public void Abilities_grow_with_level_and_items()
         {
             StatSheet Jinwoo(int level) => Sheet(StatTable.Jinwoo, level, new StatStack(Item(Flat(AttackDamage, 30))));
-            int Of(StatSheet sheet, string name) => sheet.AmountOf(sheet.Hero.Ability(name));
+            int Of(StatSheet sheet, AmountId id) => sheet.AmountOf(sheet.Hero.Ability(id));
 
             // Each jab 55 +25% AD, the cross 200 +90%, the dragon 300 +120%. The AD of the level is not in it.
-            Assert.Equal(new[] { 62, 227, 336 }, new[] { "jab", "cross", "dragon" }.Select(n => Of(Jinwoo(1), n)));
+            Assert.Equal(new[] { 62, 227, 336 }, new[] { AmountId.Jab, AmountId.Cross, AmountId.Dragon }.Select(n => Of(Jinwoo(1), n)));
             // Level 5: 116%, so 63.8 + 7.5, 232 + 27, 348 + 36. Rounded once: 71.3 and not 63 + 7.
-            Assert.Equal(new[] { 71, 259, 384 }, new[] { "jab", "cross", "dragon" }.Select(n => Of(Jinwoo(5), n)));
-            Assert.Equal(new[] { 300, 312, 324, 336, 348, 396, 408, 420, 471, 483 }, Enumerable.Range(1, 10).Select(level => Of(Sheet(StatTable.Jinwoo, level), "dragon")));
+            Assert.Equal(new[] { 71, 259, 384 }, new[] { AmountId.Jab, AmountId.Cross, AmountId.Dragon }.Select(n => Of(Jinwoo(5), n)));
+            Assert.Equal(new[] { 300, 312, 324, 336, 348, 396, 408, 420, 471, 483 }, Enumerable.Range(1, 10).Select(level => Of(Sheet(StatTable.Jinwoo, level), AmountId.Dragon)));
+            // The steps at 6 and 9 are for R alone. The cross of Q goes on with 4% a level.
+            Assert.Equal(new[] { 200, 208, 216, 224, 232, 240, 248, 256, 264, 272 }, Enumerable.Range(1, 10).Select(level => Of(Sheet(StatTable.Jinwoo, level), AmountId.Cross)));
+            Assert.Equal(new[] { 100, 116, 120, 136 }, new[] { 1, 5, 6, 10 }.Select(level => Of(Sheet(StatTable.Braum, level), AmountId.Shoulder)));
 
             // Stacks and specs count for AD too, not only items: 55 + 25% of 40 is 65.
-            Assert.Equal(65, Of(Sheet(StatTable.Jinwoo, 1, new(Item(Flat(AttackDamage, 30))), new(Other(Flat(AttackDamage, 2)), 5)), "jab"));
+            Assert.Equal(65, Of(Sheet(StatTable.Jinwoo, 1, new(Item(Flat(AttackDamage, 30))), new(Other(Flat(AttackDamage, 2)), 5)), AmountId.Jab));
 
             // Braum's magic counts health from items: not from the level and not from stacks. 8% of 180 is 14.4.
             var braum = Sheet(StatTable.Braum, 1, new(Item(Flat(Health, 180))), new(Other(Flat(Health, 500))));
-            Assert.Equal(new[] { 114, 184, 155 }, new[] { "shoulder", "rampart", "sweep" }.Select(n => Of(braum, n)));
+            Assert.Equal(new[] { 114, 184, 155 }, new[] { AmountId.Shoulder, AmountId.Rampart, AmountId.Sweep }.Select(n => Of(braum, n)));
             // 165 +70% of 50, a shield of 90 +40%.
             var sable = Sheet(StatTable.Sable, 1, new StatStack(Item(Flat(AbilityPower, 50))));
-            Assert.Equal(new[] { 200, 110 }, new[] { "flood", "shield" }.Select(n => Of(sable, n)));
-            Assert.Throws<ArgumentException>(() => StatTable.Kite.Ability("jab"));
+            Assert.Equal(new[] { 200, 110 }, new[] { AmountId.SableQ, AmountId.SableShield }.Select(n => Of(sable, n)));
+            Assert.Throws<ArgumentException>(() => StatTable.Kite.Ability(AmountId.Jab));
         }
 
         [Fact]
@@ -120,10 +123,10 @@ namespace Relay.Sim.Tests.Stats
         {
             StatSheet Extreme(int amount) => Sheet(StatTable.Braum, 10, Enumerable.Range(0, StatTable.StatCount)
                 .SelectMany(i => new[] { Item(Flat((StatKind)i, amount)), Other(Flat((StatKind)i, amount)), Other(new[] { StatBonusKind.OfAll, StatBonusKind.OfItems, StatBonusKind.OfLevel }.Select(k => new StatBonus((StatKind)i, amount, k)).ToArray()) })
-                .Select(s => new StatStack(s, int.MaxValue)).ToArray());
+                .Select(s => new StatStack(s, 1_000_000)).ToArray());
             int[] shares = { (int)CritChance, (int)ArmorPenetration, (int)MagicPenetration, (int)Tenacity };
-            Assert.All(Enumerable.Range(0, StatTable.StatCount), i => Assert.Equal(shares.Contains(i) ? 10_000 : 1_000_000, Extreme(int.MaxValue)[(StatKind)i]));
-            var worst = Extreme(int.MinValue);
+            Assert.All(Enumerable.Range(0, StatTable.StatCount), i => Assert.Equal(shares.Contains(i) ? 10_000 : 1_000_000, Extreme(1_000_000)[(StatKind)i]));
+            var worst = Extreme(-1_000_000);
             Assert.All(Enumerable.Range(0, StatTable.StatCount), i => Assert.Equal(i switch { (int)Health => 1, _ => 0 }, worst[(StatKind)i]));
             Assert.Equal(1, worst.Basic);
             // Down is down below zero too: 1% slower and that a third more is 1.33%, so 1.34.
@@ -146,7 +149,10 @@ namespace Relay.Sim.Tests.Stats
             Assert.Throws<ArgumentException>(() => new StatSheet(StatTable.Kite, 1, new StatStack[1]));
             Assert.Throws<ArgumentOutOfRangeException>(() => new StatBonus((StatKind)StatTable.StatCount, 1));
             Assert.Throws<ArgumentOutOfRangeException>(() => new StatBonus(Armor, 1, (StatBonusKind)4));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new StatBonus(Armor, 1_000_001));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new StatBonus(Armor, -1_000_001));
             Assert.Throws<ArgumentOutOfRangeException>(() => new StatStack(Item(), -1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new StatStack(Item(), 1_000_001));
         }
 
         [Fact]

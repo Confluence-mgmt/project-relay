@@ -24,10 +24,13 @@ namespace Relay.Sim.Tests.Stats
             // 12 m counts, one more millimetre does not. Neither do the dead, nor the minion's own team.
             Assert.Equal("1:1200", Of(UnitKind.MeleeMinion, Hero(1, 12_000), Hero(2, 12_001), Hero(3, isAlive: false), Hero(4), Hero(5)));
             Assert.Equal("", Of(UnitKind.MeleeMinion, Hero(1, 12_001), Hero(4)));
-            // A part in it means nothing for a minion.
-            Assert.Equal("", Of(UnitKind.MeleeMinion, Hero(1, 20_000, hasPart: true)));
+            // Whoever had the last hit gets his share from any distance, dead too (R119): Rail flies 14 m. He counts as one more to share with.
+            Assert.Equal("1:1200", Of(UnitKind.MeleeMinion, Hero(1, 14_000, hasPart: true), Hero(2, 14_000)));
+            Assert.Equal("1:780 2:780", Of(UnitKind.MeleeMinion, Hero(1, 14_000, isAlive: false, hasPart: true), Hero(2)));
+            Assert.Equal("", Of(UnitKind.MeleeMinion, Hero(4, 100, hasPart: true)));
             Assert.Equal("5:1200", Text(ExperienceRules.ForMinion(UnitKind.MeleeMinion, Team.Blue, Here, new[] { Hero(1), Hero(5) })));
-            foreach (var kind in new[] { UnitKind.Hero, UnitKind.Camp, UnitKind.Gate, UnitKind.Core, UnitKind.Boss })
+            foreach (var kind in new[] { UnitKind.Gate, UnitKind.Core, UnitKind.Boss }) Assert.Equal("", Of(kind, Hero(1, hasPart: true)));
+            foreach (var kind in new[] { UnitKind.Hero, UnitKind.Camp, (UnitKind)99 })
                 Assert.Throws<ArgumentOutOfRangeException>(() => Of(kind, Hero(1)));
         }
 
@@ -94,10 +97,13 @@ namespace Relay.Sim.Tests.Stats
 
             var hero = new HeroLevel();
             Assert.Equal(1, hero.Level);
-            Assert.Equal((0, 1, 3), (hero.Add(5_999), hero.Add(1), hero.Add(30_000)));
-            Assert.Equal((5, 36_000), (hero.Level, hero.Hundredths));
-            Assert.Equal((5, 0), (hero.Add(int.MaxValue), hero.Add(int.MaxValue)));
-            Assert.Equal((10, 126_000), (hero.Level, hero.Hundredths));
+            foreach (var (more, gained, level) in new[] { (5_999, 0, 1), (1, 1, 2), (30_000, 3, 5), (int.MaxValue, 5, 10), (int.MaxValue, 0, 10) })
+            {
+                var up = hero.Add(more);
+                hero = up.Next;
+                Assert.Equal((gained, level), (up.Gained, hero.Level));
+            }
+            Assert.Equal(126_000, hero.Hundredths);
             Assert.Throws<ArgumentOutOfRangeException>(() => hero.Add(-1));
             Assert.Throws<ArgumentOutOfRangeException>(() => LevelRules.LevelOf(-1));
         }
@@ -139,7 +145,11 @@ namespace Relay.Sim.Tests.Stats
                     if (WaveSchedule.At(tick) is not Wave wave || misses(waves++)) continue;
                     int levels = 0;
                     foreach (var (kind, count) in new[] { (UnitKind.MeleeMinion, wave.Melee), (UnitKind.RangedMinion, wave.Ranged), (UnitKind.SiegeRam, wave.Rams) })
-                        for (int i = 0; i < count; i++) levels += hero.Add(ExperienceRules.ForMinion(kind, Team.Red, Here, near)[0].Hundredths);
+                        for (int i = 0; i < count; i++) {
+                            var up = hero.Add(ExperienceRules.ForMinion(kind, Team.Red, Here, near)[0].Hundredths);
+                            hero = up.Next;
+                            levels += up.Gained;
+                        }
                     for (; levels > 0; levels--) times.Add(tick / Simulation.TicksPerSecond + 35);
                 }
                 return times.ToArray();

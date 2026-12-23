@@ -29,7 +29,7 @@ namespace Relay.Sim.Tests.Projectiles
 
         public static HeroDef Archer(int speed, int maxHp = 1_200)
         {
-            var jinwoo = TestWorlds.JinwooWithAbilities();
+            var jinwoo = TestWorlds.Fighter();
             return new HeroDef(maxHp, 5_400, 500, new BasicAttackDef(76, 7_000, 26, 6, speed), jinwoo.Q, jinwoo.W, jinwoo.E, jinwoo.R);
         }
 

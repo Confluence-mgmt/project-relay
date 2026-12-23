@@ -147,8 +147,11 @@ namespace Relay.Sim
 
         private static void Resolve(WorldState world, TickData tick, in PendingHit hit, HeroState target)
         {
-            int damage = DamageOn(UnitKind.Hero, hit, Braces.TakenBp(target, hit.ToSource, world.Tick));
-            if (hit.CanBeBlocked && TryBlock(world, target, hit, damage))
+            int takenBp = Braces.TakenBp(target, hit.ToSource, world.Tick);
+            int damage = hit.Wave == WaveKind.Return
+                ? DamageFormula.Compute((int)((long)target.MaxHp * SmithWaves.ReturnBp / DamageFormula.FullBp), DamageFormula.FullBp, takenBp)
+                : DamageOn(UnitKind.Hero, hit, takenBp);
+            if (hit.CanBeBlocked && TryBlock(world, tick, target, hit, damage))
             {
                 tick.AddEvent(world, SimEventKind.Blocked, hit.CastId, hit.SourceId, hit.TargetId, damage);
                 return;
@@ -157,7 +160,7 @@ namespace Relay.Sim
             int shielded = HeroEffects.TakeFromShields(target, damage);
             if (shielded > 0) tick.AddEvent(world, SimEventKind.ShieldDamaged, hit.CastId, hit.SourceId, hit.TargetId, shielded);
 
-            int removed = Math.Min(damage - shielded, target.Hp);
+            int removed = Math.Min(damage - shielded, hit.Wave == WaveKind.Return ? target.Hp - 1 : target.Hp);
             if (removed > 0)
             {
                 target.Hp -= removed;
@@ -178,7 +181,10 @@ namespace Relay.Sim
                 HeroEffects.AddStatus(target, new Status(status.Kind, hit.SourceId, status.AmountBp, world.Tick + status.Ticks));
                 tick.AddEvent(world, SimEventKind.StatusApplied, hit.CastId, hit.SourceId, hit.TargetId, (int)status.Kind);
             }
-            if (hit.Push is HitPush push) HeroEffects.Push(target, push, tick.Terrain, world.Tick);
+            HitPush? pushed = hit.Wave == WaveKind.None ? hit.Push : new HitPush(Direction.From(-hit.ToSource), SmithWaves.PushMm);
+            if (!(pushed is HitPush push)) return;
+            HeroEffects.Push(target, push, tick.Terrain, world.Tick);
+            tick.Pushed.Add(target.EntityId);
         }
 
         // For minions, structures and camps their own rules say what a hit does. They have no guard, no shields and no statuses, and
@@ -273,20 +279,25 @@ namespace Relay.Sim
         }
 
         /// <summary>
-        /// Uses up an open guard if the hit comes from its front, and turns the damage into a bonus if a hero dealt it. The new bonus
-        /// always takes the place of the old one, so a block too small for a step leaves none. The speed of a guard does not depend on
-        /// the damage. Blocking a minion or a camp gives nothing (SPEC section 12) and takes nothing away.
+        /// Uses up an open guard if the hit comes from its front, and turns the damage into a bonus if a hero dealt it. One that is held stays
+        /// open, and its bonus counts all that it has blocked (ruling R101). The new bonus always takes the place of the old one, so a block too small for a step leaves none. The speed of a guard does not depend on
+        /// the damage. Blocking a minion, a camp or a wave that was thrown back gives nothing (SPEC sections 10 and 12) and takes nothing away.
         /// </summary>
-        private static bool TryBlock(WorldState world, HeroState target, in PendingHit hit, int damage)
+        private static bool TryBlock(WorldState world, TickData tick, HeroState target, in PendingHit hit, int damage)
         {
             if (!(target.Guard is GuardWindow open) || !(target.Def.W?.Guard is GuardDef guard)) return false;
-            if (!Angles.WithinHalfAngle(open.Facing, hit.ToSource, guard.HalfAngleDegrees)) return false;
+            // Against the Smith every way is the front: with the aim the hero says where the wave goes back to (SPEC section 10).
+            if (hit.Wave != WaveKind.Strike && !Angles.WithinHalfAngle(open.Facing, hit.ToSource, guard.HalfAngleDegrees)) return false;
 
-            target.Guard = null;
+            // Of the Smith's waves the first is worth a bonus. What a block has thrown back is worth nothing any more.
+            bool isRewarded = hit.Wave == WaveKind.None ? EntityIds.IsHero(hit.SourceId) : hit.Wave == WaveKind.Strike;
+            long blocked = open.Absorbed + (isRewarded ? damage : 0);
+            target.Guard = guard.IsHeld ? new GuardWindow(open.EndTick, open.Facing, blocked) : (GuardWindow?)null;
             // He may act from the next tick on (ruling R72), whoever hit him: his guard is gone, so nothing is left to hold him for.
             if (target.Cast is ActiveCast cast && cast.Slot == AbilitySlot.W && Braces.LetsGo(target.Def.W)) target.Cast = cast.AfterBlock();
-            if (!EntityIds.IsHero(hit.SourceId)) return true;
-            long bonusBp = Math.Min(guard.MaxBonusBp, (long)(damage / guard.DamagePerStep) * guard.BonusBpPerStep);
+            if (hit.Wave == WaveKind.Strike) SmithStage.Keep(world, tick, world.SmithMemory.Block(world.Tick, target.EntityId, target.Position, open.Facing));
+            if (!isRewarded) return true;
+            long bonusBp = Math.Min(guard.MaxBonusBp, blocked / guard.DamagePerStep * guard.BonusBpPerStep);
             target.DamageBuff = bonusBp > 0 ? new DamageBuff((int)bonusBp, world.Tick + guard.BuffTicks) : (DamageBuff?)null;
             if (guard.Haste is HasteDef haste) target.SpeedBuff = new SpeedBuff(haste.BonusBp, world.Tick + haste.Ticks);
             return true;

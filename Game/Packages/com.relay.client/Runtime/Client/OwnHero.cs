@@ -45,6 +45,7 @@ namespace Relay.Client
         private const int WaysKept = 64; // more than it can ever be ahead
 
         private readonly OwnHeroRules _rules;
+        private readonly Action _goOn; // made once: it runs on every frame
         private WorldState _world = null!; // these three by Play
         private ShownUnits _units = null!;
         private Simulation _simulation = null!;
@@ -68,6 +69,11 @@ namespace Relay.Client
         internal OwnHero(OwnHeroRules rules)
         {
             _rules = rules;
+            _goOn = () =>
+            {
+                _clock.Run(ClockOf(_nowMs), _newest!.Tick + MaxAheadTicks);
+                CatchUp();
+            };
             Play(rules.Heroes);
         }
 
@@ -76,7 +82,7 @@ namespace Relay.Client
         {
             _world = new WorldState(0, heroes);
             var none = new NoOutcomes();
-            var stages = new StageSet { Combat = none, Casting = none, Projectiles = none, Recall = none, Lanes = none, Camps = none, Economy = none, Ending = none };
+            var stages = new StageSet { Combat = none, Casting = none, Projectiles = none, Recall = none, Lanes = none, Camps = none, Smith = none, Economy = none, Ending = none };
             // Only on tick 0 the structures and camps of the map would be put here. No snapshot has said anything of them.
             _world.Tick = 1;
             _units = new ShownUnits(_world, _rules.Map?.Field);
@@ -179,12 +185,9 @@ namespace Relay.Client
         internal void Advance(long nowMs)
         {
             _nowMs = nowMs;
+            DropFinishedSlides();
             if (_isOver || _isPaused || _newest == null || _newest.Tick == 0) return;
-            Safely(() =>
-            {
-                _clock.Run(ClockOf(nowMs), _newest.Tick + MaxAheadTicks);
-                CatchUp();
-            });
+            Safely(_goOn);
         }
 
         /// <summary>A guess is never worth the match. Whatever goes wrong in one ends here.</summary>
@@ -266,7 +269,6 @@ namespace Relay.Client
         /// </summary>
         private bool TryGlide(Vec2 error)
         {
-            _slides.RemoveAll(s => s.EndMs <= _nowMs);
             if ((Offset() + error).LengthSquared > (long)HopMm * HopMm)
             {
                 _slides.Clear();
@@ -280,7 +282,18 @@ namespace Relay.Client
         {
             Vec2 sum = default;
             foreach (var slide in _slides) sum += slide.LeftAt(_nowMs);
-            return sum;
+            // A small error that takes something off a large one is gone first, and then the rest alone can be longer than the limit.
+            long squared = sum.LengthSquared;
+            if (squared <= (long)HopMm * HopMm) return sum;
+            double part = HopMm / Math.Sqrt(squared);
+            return new Vec2((int)(sum.X * part), (int)(sum.Y * part));
+        }
+
+        // On every frame, so without anything new.
+        private void DropFinishedSlides()
+        {
+            for (int i = _slides.Count - 1; i >= 0; i--)
+                if (_slides[i].EndMs <= _nowMs) _slides.RemoveAt(i);
         }
 
         /// <summary>The place the rules give for this moment, between two ticks.</summary>
@@ -371,6 +384,7 @@ namespace Relay.Client
                 Clear(hero);
                 if (!(snapshot.Find(hero.EntityId) is HeroSnapshot seen)) continue;
                 hero.Hp = seen.Hp;
+                hero.BrushRevealEndTick = int.MaxValue; // whoever is shown is seen, also in brush
                 hero.Position = seen.Position;
                 if (Direction.TryFrom(seen.Facing, out var facing)) hero.Facing = facing;
                 if (hero.Seat == _seat && hero.IsAlive) LoadOwn(hero, seen, snapshot.Own!);
@@ -426,9 +440,11 @@ namespace Relay.Client
                     hero.Cast = new ActiveCast(0, dash.Slot, dash.StartTick, hero.Facing);
                     continue;
                 }
+                if (now.IsBlocking) hero.Cast = new ActiveCast(0, AbilitySlot.W, snapshot.Tick, hero.Facing); // slow steps
                 long walked = way.Length * Simulation.TicksPerSecond / (snapshot.Tick - earlier.Tick);
                 // Slower is a push or somebody who has just stopped. Nothing is known about how that goes on.
-                if (walked < hero.Def.SpeedMmPerSec / 2 || walked > FastestWalk(hero)) continue;
+                if (walked < (long)hero.Def.SpeedMmPerSec * hero.CastWalkingBp / DamageFormula.FullBp / 2 || walked > FastestWalk(hero)) continue;
+                if (HasStoppedAtSomeone(hero, way, earlier)) continue;
                 Vec2 goal = hero.Position + Direction.From(way).Offset(hero.Def.SpeedMmPerSec);
                 if (!Crossroads.Contains(goal)) continue;
                 hero.Order = OrderKind.Move;
@@ -468,7 +484,7 @@ namespace Relay.Client
 
         /// <summary>
         /// A slide (ruling R70) is slower than a walk, so its length alone says nothing. But every step of it is the same, and straight along his
-        /// facing. The start is right to one tick. Without this he would be expected to walk on, and to push whoever stands in his way.
+        /// facing. Without this he would be expected to walk on, and to push whoever stands in his way.
         /// </summary>
         private static Dash? SlideOf(HeroState hero, Vec2 way, int from, int to)
         {
@@ -476,11 +492,31 @@ namespace Relay.Client
             for (int slot = 0; slot < AbilitySlots.Count; slot++)
             {
                 if (!(hero.Def.Ability((AbilitySlot)slot)?.Dash is DashDef dash) || !dash.StopsAtBodies || to - from > dash.Ticks) continue;
-                Vec2 expected = hero.Facing.Offset((int)((long)dash.DistanceMm * (to - from) / dash.Ticks));
-                if (Math.Abs(way.X - expected.X) > roundingMm || Math.Abs(way.Y - expected.Y) > roundingMm) continue;
-                return new Dash((AbilitySlot)slot, from - dash.FirstTick, from + dash.Ticks, dash.DistanceMm / dash.Ticks);
+                // It may have begun between the two, with fewer steps.
+                for (int steps = to - from; steps > 0; steps--)
+                {
+                    Vec2 expected = hero.Facing.Offset((int)((long)dash.DistanceMm * steps / dash.Ticks));
+                    if (Math.Abs(way.X - expected.X) > roundingMm || Math.Abs(way.Y - expected.Y) > roundingMm) continue;
+                    return new Dash((AbilitySlot)slot, to - steps - dash.FirstTick, to - steps + dash.Ticks, dash.DistanceMm / dash.Ticks);
+                }
             }
             return null;
+        }
+
+        /// <summary>
+        /// He touches somebody in front of him who has not moved. Who walks on pushes, so this one does not: a slide that met a body looks like that
+        /// (ruling R70), whatever part of its way it had made.
+        /// </summary>
+        private bool HasStoppedAtSomeone(HeroState hero, Vec2 way, SnapshotMessage earlier)
+        {
+            const int roundingMm = 2;
+            foreach (var other in _world.Heroes)
+            {
+                if (other == hero || !other.IsAlive || !(earlier.Find(other.EntityId) is HeroSnapshot then) || then.Position != other.Position) continue;
+                Vec2 to = other.Position - hero.Position;
+                if (Vec2.Dot(to, way) > 0 && Ranges.InRange(hero.Position, other.Position, hero.Def.RadiusMm + other.Def.RadiusMm + roundingMm)) return true;
+            }
+            return false;
         }
 
         private void LoadOwn(HeroState hero, HeroSnapshot seen, OwnSnapshot own)
@@ -533,6 +569,7 @@ namespace Relay.Client
             hero.BufferedCast = null;
             hero.Statuses = Array.Empty<Status>();
             hero.Guard = null;
+            hero.BrushRevealEndTick = 0;
             hero.NextSearchTick = 0;
             default(Way).GiveTo(hero);
         }

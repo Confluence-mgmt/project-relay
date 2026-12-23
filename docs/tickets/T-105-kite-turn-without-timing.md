@@ -12,7 +12,7 @@
 
 **Stays out of:** Jinwoo's and Braum's numbers
 
-**Blocked by:** T-086
+**Blocked by:** T-086, T-110, T-112
 
 **Done when:**
 1. As lines 6 to 8 of GUARD.md. → `KiteTests.Turn`

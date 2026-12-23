@@ -9,7 +9,7 @@ namespace Relay.Sim
     /// </summary>
     public static class BotKit
     {
-        private const int ClosestShotMm = 2_500, OftenTicks = 15 * Simulation.TicksPerSecond;
+        private const int ClosestShotMm = 2_500, AsideMm = 1_600, OftenTicks = 15 * Simulation.TicksPerSecond;
 
         /// <summary>About what this hero does to another one in this time. Not every basic lands.</summary>
         public static long DamageIn(in SeenHero hero, int ticks, Func<AbilitySlot, bool> isReady)
@@ -33,7 +33,7 @@ namespace Relay.Sim
         /// <summary>A button against a foe who is fought now. Null for none.</summary>
         internal static BotWish? Against(BotScene scene, in SeenHero foe, bool isChase)
         {
-            if (!MayPress(scene)) return null;
+            if (!MayPress(scene) || IsBehindArms(scene, foe)) return null;
             var me = scene.Me;
             int distance = scene.DistanceTo(foe.Place);
             for (int i = AbilitySlots.Count - 1; i >= 0; i--)
@@ -115,6 +115,26 @@ namespace Relay.Sim
                 return Cast(scene, slot, (isStraight ? to : scene.Own.NextTurn ?? to) - scene.Me.Place);
             }
             return null;
+        }
+
+        /// <summary>He holds a block up (ruling R101). Everyone can see that.</summary>
+        internal static bool IsBlocking(in SeenHero hero) => hero.Cast is SeenCast cast && hero.Def.Ability(cast.Slot)?.Guard?.IsHeld == true;
+
+        /// <summary>From here everything on this foe would be parried and make him stronger. Beginners do not think of it.</summary>
+        internal static bool IsBehindArms(BotScene scene, in SeenHero foe) =>
+            scene.Skill.Plans && IsBlocking(foe) && Direction.TryFrom(foe.Cast!.Value.Aim, out var front)
+            && Angles.WithinHalfAngle(front, scene.Me.Place - foe.Place, foe.Def.Ability(foe.Cast.Value.Slot)!.Guard!.Value.HalfAngleDegrees);
+
+        /// <summary>Around him to his back, or for an archer a few steps away until the arms come down.</summary>
+        internal static BotWish AroundArms(BotScene scene, in SeenHero foe)
+        {
+            Direction.TryFrom(foe.Cast!.Value.Aim, out var front);
+            Vec2 way = scene.Me.Place - foe.Place;
+            if (scene.IsRanged) return BotWish.Walk(scene.Me.Place + (Direction.TryFrom(way, out var away) ? away : front).Offset(AsideMm));
+            // To the side it is already on.
+            bool isLeft = (long)front.X * way.Y - (long)front.Y * way.X >= 0;
+            var side = Direction.From(isLeft ? new Vec2(-front.Y, front.X) : new Vec2(front.Y, -front.X));
+            return BotWish.Walk(foe.Place + side.Offset(AsideMm) + (-front).Offset(AsideMm / 2));
         }
 
         /// <summary>The button with a guard, when it can be pressed.</summary>

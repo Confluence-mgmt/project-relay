@@ -13,7 +13,7 @@ namespace Relay.Game.Tests
     /// <summary>What Unity and Windows PowerShell read, checked without either of them.</summary>
     public class ProjectTests
     {
-        private static readonly string Root = FindRoot();
+        internal static readonly string Root = FindRoot();
         private static readonly string Assets = Path.Combine(Root, "Game", "Assets", "Relay");
 
         private static string FindRoot()
@@ -89,6 +89,7 @@ namespace Relay.Game.Tests
             StringAssert.Contains("$seat = [Array]::IndexOf($lineUp, $Hero.ToLowerInvariant())", script);
             StringAssert.Contains("Start-Window $seat ", script);
             StringAssert.Contains($"'{LaunchOptions.NameArgument}', $Name", script);
+            StringAssert.Contains($"if ($Test) {{ $called += '{LaunchOptions.TestArgument}' }}", script);
             StringAssert.Contains("if (Test-ServerKnows '--bots') { $botOptions = @('--bots', $Bots) }", script);
             StringAssert.Contains("'--replay', $replay) + $botOptions)", script);
             // Whoever just double-clicks plays against beginners, in both files.

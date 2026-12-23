@@ -7,7 +7,23 @@ The repo is public, so every model, picture and clip in it is listed here before
 | `Game/Assets/Relay/Resources/Heroes/Jinwoo/body.bytes` | His mesh, skeleton and weights | Began as MakeHuman's base mesh, shape targets and weights (CC0, see below). Shaped, dressed and rigged by `Tools/characters`. Clothes, hair and gauntlets are ours |
 | `Colour.png`, `Relief.png`, `Metal.png`, `HairColour.png`, same folder | His skin and hair | Ours, painted by `Tools/characters/factory/paint.py` and `heroes/jinwoo*.py`. No picture of MakeHuman's is in it |
 | `Effects.png`, same folder | All his fire | Ours, drawn by `Tools/effects/sheets.py` |
+| `dragon.bytes`, same folder | The dragon of his kick | Ours, sculpted from numbers by `Tools/effects/dragon.py` |
 | `moves.bytes`, same folder, and `Tools/animation/fbx/` | His moves | Ours, posed in `Tools/animation/clips` |
+| `Game/Assets/Relay/Resources/Interface/Grenze-SemiBold.ttf` | Letters for titles and names | The Grenze Project Authors, SIL Open Font License 1.1, see below |
+| `Inter-Medium.otf`, `Inter-SemiBold.otf`, same folder | Letters for text and numbers | The Inter Project Authors, SIL Open Font License 1.1, see below |
+
+## Fonts
+
+| Font | Source | The makers' licence, kept beside it |
+|---|---|---|
+| Grenze 1.003 | [Omnibus-Type/Grenze](https://github.com/Omnibus-Type/Grenze), `fonts/ttf` | `Grenze-OFL.txt` |
+| Inter 4.000 | [rsms/inter](https://github.com/rsms/inter), as Debian's package `fonts-inter` hands it out | `Inter-OFL.txt` |
+
+Both makers say the same in the licence file of their project, and each font file says it again inside:
+
+> This Font Software is licensed under the SIL Open Font License, Version 1.1.
+
+It lets us use, bundle and sell them with the game. The copyright line and the licence go along, and the fonts are not sold by themselves. We did not change them.
 
 ## MakeHuman
 

@@ -33,6 +33,7 @@ namespace Relay.Game
         private readonly StandIn[] standIns = new StandIn[Enum.GetValues(typeof(HeroKind)).Length + 1]; // by the number of the hero
 
         private readonly Dictionary<int, Trail> trails = new Dictionary<int, Trail>();
+        private readonly List<int> trailed = new List<int>(); // their keys, while some are taken out
 
         private sealed class Trail
         {
@@ -88,7 +89,7 @@ namespace Relay.Game
                 }
             }
             for (int i = 0; i < casts.Shots.Count; i++)
-                if (!IsReal(casts.Shots[i].SourceId)) DrawShot(casts.Shots[i], now);
+                if (bodies == null || !bodies.HasDragon(casts.Shots[i].SourceId)) DrawShot(casts.Shots[i], now);
             Forget(casts);
 
             bool IsReal(int id) => bodies != null && bodies.Has(id);
@@ -215,7 +216,9 @@ namespace Relay.Game
         private void Forget(CastBook casts)
         {
             if (trails.Count == 0) return;
-            foreach (int id in new List<int>(trails.Keys))
+            trailed.Clear();
+            foreach (int id in trails.Keys) trailed.Add(id);
+            foreach (int id in trailed)
             {
                 bool isAlive = false;
                 for (int i = 0; i < casts.Casts.Count; i++) isAlive |= casts.Casts[i].CastId == id;

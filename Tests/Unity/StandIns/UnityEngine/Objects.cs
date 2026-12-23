@@ -56,7 +56,12 @@ namespace UnityEngine
             return part;
         }
 
-        public T GetComponent<T>() => Parts.OfType<T>().FirstOrDefault();
+        public T GetComponent<T>()
+        {
+            for (int i = 0; i < Parts.Count; i++)
+                if (Parts[i] is T part) return part;
+            return default;
+        }
 
         private void Add(Component part)
         {
@@ -241,6 +246,7 @@ namespace UnityEngine
             }
         }
 
+        public Bounds bounds { get; set; }
         public void MarkDynamic() { }
 
         public void Clear(bool keepVertexLayout)
@@ -352,6 +358,12 @@ namespace UnityEngine
         internal readonly Dictionary<int, float> Numbers = new Dictionary<int, float>();
         public void SetColor(int nameID, Color value) => Color = value;
         public void SetFloat(int nameID, float value) => Numbers[nameID] = value;
+        public void SetVector(int nameID, Vector4 value) { }
+
+        public void SetVectorArray(int nameID, Vector4[] values)
+        {
+            if (values.Length == 0) throw new ArgumentException("Unity takes no empty list.");
+        }
 
         internal void Copy(MaterialPropertyBlock other)
         {
@@ -380,6 +392,11 @@ namespace UnityEngine
         public void Apply() { }
     }
 
+    public sealed class Font : Object
+    {
+        internal Font() { }
+    }
+
     public sealed class RenderTexture : Texture
     {
         public RenderTexture(int width, int height, int depth) { this.width = width; this.height = height; }
@@ -402,7 +419,7 @@ namespace UnityEngine
     public static class Graphics
     {
         public static void RenderMesh(in RenderParams rparams, Mesh mesh, int submeshIndex, Matrix4x4 objectToWorld) =>
-            Engine.Shapes.Add(new DrawnShape(mesh.name, objectToWorld, rparams.matProps?.Color ?? rparams.material.Color));
+            Engine.Shapes.Add(new DrawnShape(mesh.name, objectToWorld, rparams.matProps?.Color ?? rparams.material.Color, rparams.material));
     }
 
     public static class Resources
@@ -413,6 +430,7 @@ namespace UnityEngine
         public static T Load<T>(string path) where T : Object
         {
             string end = typeof(T) == typeof(TextAsset) ? ".bytes" : typeof(T) == typeof(Shader) ? ".shader" : typeof(T) == typeof(Material) ? ".mat" : ".png";
+            if (typeof(T) == typeof(Font)) end = System.IO.File.Exists(System.IO.Path.Combine(Folder(), path + ".ttf")) ? ".ttf" : ".otf";
             return System.IO.File.Exists(System.IO.Path.Combine(Folder(), path + end)) ? Made<T>(path) : null;
         }
 
@@ -465,6 +483,8 @@ namespace UnityEngine.Rendering
 {
     public enum IndexFormat { UInt16, UInt32 }
     public enum ShadowCastingMode { Off, On }
+    public enum CompareFunction { Disabled, Never, Less, Equal, LessEqual, Greater, NotEqual, GreaterEqual, Always }
+    public enum StencilOp { Keep, Zero, Replace, IncrementSaturate, DecrementSaturate, Invert, IncrementWrap, DecrementWrap }
     public enum BlendOp { Add, Subtract, ReverseSubtract, Min, Max }
     public enum AmbientMode { Skybox, Trilight, Flat = 3 }
     public abstract class RenderPipelineAsset : ScriptableObject { }

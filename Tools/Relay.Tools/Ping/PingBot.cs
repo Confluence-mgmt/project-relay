@@ -37,6 +37,7 @@ namespace Relay.Tools
         private AbilitySlot? _asked;            // pressed, and no answer yet
         private int _askedAt;
         private Threat? _guarding, _dodging;    // what W or E is kept for
+        private Threat? _behindArms; // what the arms are up for. When it has landed they come down
         private Vec2? _firstGoal, _lastSeen;
         private bool _hasRun, _hasMet;
         private int _attacking, _orderedAt = -RepeatTicks;
@@ -78,6 +79,7 @@ namespace Relay.Tools
             {
                 if (e.Kind == SimEventKind.CastStarted) HasCast(e.Tick, (AbilitySlot)e.Amount);
                 if (e.Kind == SimEventKind.CastCancelled) _lockedUntil = 0;
+                if (e.Kind == SimEventKind.CastCancelled && e.Amount == (int)AbilitySlot.W) _behindArms = null;
                 return;
             }
             // After a block a brace lets him act at once (ruling R72).
@@ -118,12 +120,21 @@ namespace Relay.Tools
             if (_guarding != null && start > _guarding.HitTick) _guarding = null;
             if (_dodging != null && start > _dodging.HitTick) _dodging = null;
             if (start < _lockedUntil) return;
+            if (_behindArms != null)
+            {
+                Watch(view, me, _behindArms);
+                if (_now <= _behindArms.HitTick) return;
+                // Then he hits back, and that order takes the arms down.
+                _behindArms = null;
+                _orderedAt = -RepeatTicks;
+            }
             if (_guarding is Threat hit)
             {
-                // The middle of the window leaves room for a packet that is late.
-                if (start >= hit.HitTick - 3)
+                // The middle of the window leaves room for a packet that is late. Arms that stay up need no timing (ruling R101).
+                if (HoldsArms || start >= hit.HitTick - 3)
                 {
                     _guarding = null;
+                    if (HoldsArms) _behindArms = hit;
                     Press(AbilitySlot.W, WayTo(view, me, hit.SourceId) ?? default);
                     return;
                 }
@@ -199,6 +210,7 @@ namespace Relay.Tools
             return distance > 3_000 && distance < 9_000 && Wants(AbilitySlot.E, 45) && Press(AbilitySlot.E, way);
         }
 
+        private bool HoldsArms => _mine.W?.Guard?.IsHeld == true;
         private bool IsShooter => _mine.Basic.ProjectileSpeedMmPerSec > 0;
         private bool CanStepAway => _mine.E?.Dash is DashDef dash && !dash.Hit.HasValue;
         private long ReachOfQ => _mine.Q?.Strikes is StrikeDef strikes ? strikes.RangeMm - 400 : Math.Min(_mine.Q?.Shot?.RangeMm ?? 0, 8_000);
@@ -223,6 +235,7 @@ namespace Relay.Tools
             if (e.Kind != SimEventKind.AttackCancelled && e.Kind != SimEventKind.CastCancelled) return;
             if (_guarding?.CastId == e.CastId) _guarding = null;
             if (_dodging?.CastId == e.CastId) _dodging = null;
+            if (_behindArms?.CastId == e.CastId) _behindArms = null;
         }
 
         /// <summary>When the hit of this ability that is most worth an answer comes. False when none can reach him.</summary>
@@ -267,7 +280,7 @@ namespace Relay.Tools
         private bool Wants(AbilitySlot slot, int percent) => _random.Next(100) < (_back[(int)slot].Count == 0 ? 2 * percent : percent);
 
         private bool CanGuard(Threat hit) =>
-            _guarding == null && _asked == null && IsReady(AbilitySlot.W) && _lockedUntil < hit.HitTick - 1 && Start <= hit.HitTick;
+            _guarding == null && _behindArms == null && _asked == null && IsReady(AbilitySlot.W) && _lockedUntil < hit.HitTick - 1 && Start <= hit.HitTick;
 
         private bool IsReady(AbilitySlot slot)
         {
@@ -281,7 +294,7 @@ namespace Relay.Tools
             var back = _back[(int)slot];
             back.Add(Math.Max(tick, back.Count == 0 ? 0 : back[^1]) + ability.CooldownTicks);
             _notBefore[(int)slot] = tick + ability.TicksBetweenCasts;
-            _lockedUntil = tick + ability.ControlTick;
+            _lockedUntil = slot == AbilitySlot.W && HoldsArms ? tick : tick + ability.ControlTick; // behind his arms he can do anything
             if (_asked == slot) _asked = null;
         }
 

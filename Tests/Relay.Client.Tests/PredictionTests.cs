@@ -236,7 +236,7 @@ namespace Relay.Client.Tests
                         (drawn, corrections) = (server.Own.Position, server.Corrections.Count);
                     });
                 }
-                Assert.InRange(most, 500, OwnHero.HopMm + 2);
+                Assert.InRange(most, 500, OwnHero.HopMm);
                 Assert.Equal((server.Corrections.Count(c => c.SizeMm >= 500), server.Corrections.Count(c => c.IsHop)), (server.Own.Snaps, server.Own.Hops));
                 Assert.All(server.Corrections, c => Assert.True(!c.IsHop || c.IsSnap || c.SizeMm < 500));
                 server.Run(200);
@@ -244,6 +244,65 @@ namespace Relay.Client.Tests
             }
             Assert.True(glides > 300 && hopsOfSmallOnes > 20, $"{glides} glides, {hopsOfSmallOnes} hops because of what was left");
             Assert.Equal(0, late); // nothing is left after the time of the longest
+        }
+
+        /// <summary>
+        /// After a hole in the line many snapshots come at once. The small mistakes among them, which took something off the large ones, are gone after
+        /// 100 ms, and the large ones are not. Alone they would be more than two metres.
+        /// </summary>
+        [Fact]
+        public void Small_mistakes_that_are_gone_first_do_not_push_him_out()
+        {
+            var (client, channel, world) = ByHand(10);
+            var me = world.Heroes[0];
+            void Push(int mm)
+            {
+                me.Position += new Vec2(mm * 3 / 5, mm * 4 / 5);
+                world.Tick += 2;
+                channel.FromServer(Told(world));
+            }
+            Push(1_260);
+            for (int i = 0; i < 6; i++)
+            {
+                Push(-495);
+                Push(500);
+            }
+            client.Update(400);
+            Assert.Equal((13, 0), (client.Own!.Corrections, client.Own.Hops));
+            Assert.Equal(13, Slides(client));
+            long most = 0, atTheLimit = 0;
+            for (int ms = 400; ms <= 600; ms += 5)
+            {
+                client.Update(ms);
+                long off = Apart(client.Own.Position, me.Position);
+                most = Math.Max(most, off);
+                if (off >= OwnHero.HopMm - 2) atTheLimit++;
+                if (ms == 500) Assert.Equal(7, Slides(client));
+            }
+            Assert.InRange(most, OwnHero.HopMm - 2, OwnHero.HopMm);
+            Assert.True(atTheLimit > 10, "it was longer than that and is cut");
+            Assert.Equal(me.Position, client.Own.Position);
+            Assert.Equal(0, Slides(client));
+        }
+
+        // How many mistakes are still on their way. Finished ones do not stay.
+        private static int Slides(MatchClient client) =>
+            ((System.Collections.ICollection)typeof(OwnHero).GetField("_slides", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(client.Own)!).Count;
+
+        /// <summary>When the guess went wrong, he is where the server says, and that is where skills are aimed from.</summary>
+        [Fact]
+        public void Aims_from_what_was_said_when_the_guess_went_wrong()
+        {
+            var (client, channel, world) = ByHand(10);
+            world.Heroes[0].Position = new Vec2(4_000, 500);
+            world.Tick = MatchReplay.MaxTicks + 2; // no match gets there, so nothing of it is played
+            channel.FromServer(Told(world));
+            client.Update(77);
+            Assert.Equal((1, false, new Vec2(4_000, 500)), (client.Own!.Faults, client.Own.IsPredicting, client.Own.Position));
+            Assert.True(client.CastAt(AbilitySlot.Q, new Vec2(4_300, 900)));
+            for (int ms = 80; ms < 200; ms += 10) client.Update(ms);
+            var sent = channel.Commands.Last().Message.Commands[^1];
+            Assert.Equal((Verb.CastQ, 300, 400), (sent.Verb, sent.AimXMm, sent.AimYMm));
         }
 
         /// <summary>A small mistake does not hold up the end of a big one that is on its way.</summary>
@@ -922,6 +981,43 @@ namespace Relay.Client.Tests
                     server.Me.Abilities[(int)AbilitySlot.Q] = new AbilityState(1, 0, 0);
                     server.Run(500);
                 }
+            }
+        }
+
+        /// <summary>Whoever the snapshot shows is seen, also one who stands in brush and gave himself away. The own hero attacks him there as he does in the open.</summary>
+        [Theory]
+        [InlineData(30, 5_500)]
+        [InlineData(80, 5_500)]
+        [InlineData(30, 2_500)]
+        [InlineData(80, 2_500)]
+        public void Attacks_a_shown_hero_in_brush_as_in_the_open(int roundTripMs, int gapMm)
+        {
+            var (inBrush, brushSnaps, brushWindup) = Attack(new Vec2(-21_000, 13_750));
+            var (inTheOpen, openSnaps, openWindup) = Attack(new Vec2(-23_500, 13_750));
+            Assert.Equal((0, 0), (brushSnaps, openSnaps));
+            Assert.True(inBrush <= inTheOpen, $"{inBrush} corrections in brush, {inTheOpen} in the open");
+            Assert.True(openWindup > 10 && brushWindup >= openWindup - 3, $"a windup in {brushWindup}% of the pictures in brush, {openWindup}% in the open");
+
+            (int Corrections, int Snaps, int WindupPercent) Attack(Vec2 foe)
+            {
+                var kit = gapMm > 5_000 ? KiteKit.Practice : JinwooKit.Practice;
+                var tough = new HeroDef(1_000_000, kit.SpeedMmPerSec, kit.RadiusMm, kit.Basic, kit.Q, kit.W, kit.E, kit.R);
+                var server = new SmallServer(roundTripMs, tough, MatchMaps.Crossroads.Map, w =>
+                {
+                    w.Heroes[0].Position = foe - new Vec2(gapMm, 0);
+                    w.Heroes[3].Position = foe;
+                });
+                server.Run(1_500);
+                server.Order(3, Verb.CastW, 0, new Vec2(-1, 0)); // shows himself, and stays
+                server.Run(300);
+                Assert.True(server.Client.Attack(4));
+                int before = server.Corrections.Count, frames = 0, windups = 0;
+                server.Run(4_000, () =>
+                {
+                    frames++;
+                    if (server.Own.Windup.HasValue) windups++;
+                });
+                return (server.Corrections.Count - before, server.Own.Snaps, windups * 100 / frames);
             }
         }
     }

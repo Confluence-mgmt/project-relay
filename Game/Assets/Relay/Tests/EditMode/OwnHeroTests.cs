@@ -167,7 +167,7 @@ namespace Relay.Game.Tests
 
         /// <summary>He has walked on since the server last said where he is, and the player points from where he sees him.</summary>
         [Test]
-        public void A_cast_aims_from_where_he_is_drawn()
+        public void A_cast_aims_from_where_he_has_got_to()
         {
             session.Client.Move(North);
             Wait(400);
@@ -247,14 +247,18 @@ namespace Relay.Game.Tests
         }
 
         [Test]
-        public void A_guard_is_the_servers_word()
+        public void His_block_is_shown_at_once() // ruling R109
         {
             Assert.IsTrue(session.Client.Cast(AbilitySlot.W, North));
-            Wait(150);
-            Assert.IsEmpty(session.Casts.Casts);
+            Wait(70);
+            CastShow block = session.Casts.Casts.Single();
+            Assert.AreEqual(AbilitySlot.W, block.Slot);
+            Assert.AreEqual(1f, block.Facing.Y, 0.001f);
+            // What he blocks is the server's word, and so is the bonus. The start of it is no second one.
+            Assert.IsEmpty(session.Casts.Notes);
             Server.Happen(103, 9, Me, 0, SimEventKind.CastStarted, (int)AbilitySlot.W);
             Wait(0);
-            Assert.AreEqual(AbilitySlot.W, session.Casts.Casts.Single().Slot);
+            Assert.AreSame(block, session.Casts.Casts.Single());
         }
 
         [Test]

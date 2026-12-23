@@ -1,0 +1,49 @@
+# The block, held. Loops up to 2.5 seconds. He breathes and rocks a little behind his arms.
+name = "jinwoo_w_hold"
+use = "jinwoo_stance"
+ticks = 40
+loop = true
+legs = "stand"
+
+[poses.cover]
+hips = [0, -0.03, -0.27]
+hips_rot = [-16, 10, 0]
+chest_rot = [-12, 20, 0]
+head_rot = [0, 20, 0]
+hand_r = [0.115, 0.39, 1.33]
+hand_l = [-0.115, 0.41, 1.33]
+elbow_r = 16
+elbow_l = 16
+fist_r = 60
+fist_l = 60
+shrug_r = 14
+shrug_l = 14
+
+[[key]]
+at = 0
+pose = "cover"
+[[key]]
+at = 10
+pose = "cover"
+hips = [0.03, -0.05, -0.25]
+chest_rot = [-14, 18, 3]
+hand_r = [0.12, 0.38, 1.35]
+hand_l = [-0.11, 0.4, 1.34]
+[[key]]
+at = 20
+pose = "cover"
+hips = [0, -0.02, -0.29]
+chest_rot = [-12, 22, 0]
+hand_r = [0.115, 0.4, 1.3]
+hand_l = [-0.115, 0.42, 1.3]
+[[key]]
+at = 30
+pose = "cover"
+hips = [-0.03, -0.03, -0.25]
+chest_rot = [-10, 18, -3]
+hand_r = [0.11, 0.39, 1.34]
+hand_l = [-0.12, 0.41, 1.35]
+[[feet]]
+at = 0
+foot_l = [-0.2, 0.32, 0, 8, 0]
+foot_r = [0.25, -0.3, 0, -46, 4]

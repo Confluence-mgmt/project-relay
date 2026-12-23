@@ -127,7 +127,7 @@ the reach also: placed at 37 degrees, each one aiming beside on the very edge of
 and one degree past it (45 degrees for shots and dashes), five ways of walking, both at 35% HP, both at 1 HP. All of it twice, with
 the seats swapped. It is the real tick loop, and everything goes in as commands.
 
-**Size.** Three heroes are 153 pairs and 392,000 short matches. Six are 561 pairs and 1.5 million: 44 seconds on GitHub's machine when nothing else runs there.
+**Size.** Three heroes are 153 pairs and 392,000 short matches. Six are 561 pairs and 1.5 million: 30 to 45 seconds on GitHub's machine when nothing else runs there, 80 in the middle of all other tests.
 
 **What it leaves out.** Walls, brush, other heroes, minions and camps. More than one button each, so no combos, no second charge, nothing kept in
 the buffer behind another cast. Ranks and shields. Cooldowns after the meeting, and an open guard that takes nothing. Of the angles only straight, the two edges and
@@ -151,7 +151,7 @@ given for a flag and its cause.
 The old verdicts with a star did hide some: Rail was judged with "13 ticks" and flies up to 16 after her death, the dragon with "1 or 2" and flies up to 17. Both are the time of flight, and stay accepted.
 
 **A dress rehearsal for six**, `matrix rehearse`: the three real heroes and three made up ones, one with a circle that strikes again and again around her, one with a blink, one with a long brace in place of a
-heal. They give 171 pairs with a flag and **18 verdicts**. `MatrixTests.Ready_for_six` plays it on every check: under 60 verdicts and under 90 seconds.
+heal. They give 171 pairs with a flag and **18 verdicts**. `MatrixTests.Ready_for_six` plays it on every check: under 60 verdicts, and under 90 seconds on four cores. It counts the work and not the clock, because the other tests run at the same time.
 
 ## What it cannot see yet
 

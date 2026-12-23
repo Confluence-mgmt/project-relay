@@ -553,12 +553,13 @@ namespace Relay.Tools.Tests.Matrix
         public async Task Ready_for_six()
         {
             string said = await Command("rehearse");
-            var line = Regex.Match(said, @"6 heroes: 561 pairs, \d+ matches, (\d+) pairs with a flag, (\d+) verdicts to give, (\d+) seconds");
+            var line = Regex.Match(said, @"6 heroes: 561 pairs, \d+ matches, (\d+) pairs with a flag, (\d+) verdicts to give, \d+ seconds, (\d+) on one core");
             Assert.True(line.Success, said);
             int Number(int group) => int.Parse(line.Groups[group].Value, CultureInfo.InvariantCulture);
             Assert.InRange(Number(1), 100, 561); // it is worth sorting
             Assert.True(Number(2) is > 0 and < 60, said);
-            Assert.True(Number(3) < 90, said);
+            // 90 seconds on GitHub's machine, which has four cores. The other tests run at the same time, so the clock would measure them too.
+            Assert.True(Number(3) < 90 * 4, said);
         }
 
         private static async Task<string> Command(string what)

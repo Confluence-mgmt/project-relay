@@ -67,11 +67,13 @@ namespace Relay.Tools.Matrix
         private int Rehearse()
         {
             var watch = Stopwatch.StartNew();
+            using var self = Process.GetCurrentProcess();
             var pairs = Pairs.PlayAll(Rehearsal.Six);
             MatrixPage.Write(Rehearsal.Six, pairs, Array.Empty<Verdict>());
             var open = Known.Unjudged(Array.Empty<Verdict>(), pairs);
             foreach (string line in open) _out.WriteLine(line);
-            _out.WriteLine($"{Rehearsal.Six.Count} heroes: {pairs.Count} pairs, {pairs.Sum(p => p.Played)} matches, {pairs.Count(p => p.Flags.Count > 0)} pairs with a flag, {open.Count} verdicts to give, {watch.Elapsed.TotalSeconds:0} seconds");
+            self.Refresh();
+            _out.WriteLine($"{Rehearsal.Six.Count} heroes: {pairs.Count} pairs, {pairs.Sum(p => p.Played)} matches, {pairs.Count(p => p.Flags.Count > 0)} pairs with a flag, {open.Count} verdicts to give, {watch.Elapsed.TotalSeconds:0} seconds, {self.TotalProcessorTime.TotalSeconds:0} on one core");
             return Fine;
         }
 

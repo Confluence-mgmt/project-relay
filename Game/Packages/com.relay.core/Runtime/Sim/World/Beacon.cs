@@ -5,14 +5,17 @@ namespace Relay.Sim
     /// <summary>A mark on the ground to which its owner can jump once, with a second press of the same button.</summary>
     public readonly struct BeaconDef
     {
-        public BeaconDef(int riseTick, int ticks, int rangeMm)
+        /// <param name="songMm">0 for a beacon to jump to.</param>
+        public BeaconDef(int riseTick, int ticks, int rangeMm, int songMm = 0)
         {
+            if (songMm < 0) throw new ArgumentOutOfRangeException(nameof(songMm));
             if (riseTick < 1) throw new ArgumentOutOfRangeException(nameof(riseTick));
             if (ticks < 1) throw new ArgumentOutOfRangeException(nameof(ticks));
             if (rangeMm < 1) throw new ArgumentOutOfRangeException(nameof(rangeMm));
             RiseTick = riseTick;
             Ticks = ticks;
             RangeMm = rangeMm;
+            SongMm = songMm;
         }
 
         /// <summary>Until then it is only announced, and a stun takes it away.</summary>
@@ -24,11 +27,15 @@ namespace Relay.Sim
         /// <summary>The furthest from the hero.</summary>
         public int RangeMm { get; }
 
+        /// <summary>The second press does not jump: it uses the beacon up and heals every friend so near to it (<see cref="SpecId.Healer"/>). 0 for the jump.</summary>
+        public int SongMm { get; }
+
         internal void WriteTo(StateHasher hasher)
         {
             hasher.Add(RiseTick);
             hasher.Add(Ticks);
             hasher.Add(RangeMm);
+            hasher.Add(SongMm);
         }
     }
 

@@ -263,7 +263,7 @@ namespace Relay.Sim
             for (int i = 0; i < team.Count; i++)
             {
                 var holder = team[i];
-                if (holder.HeroId == heroId || !holder.IsAlive || !holder.Owned.Has(ItemPassive.Pact)) continue;
+                if (!holder.IsAlive || !holder.Owned.Has(ItemPassive.Pact)) continue;
                 if (!Ranges.InRange(holder.Place, target.Place, ItemTable.PactRangeMm) || NearestFriend(holder, team) != heroId) continue;
                 if (taker == null || IsNearer(holder, taker.Value, target.Place)) taker = holder;
             }

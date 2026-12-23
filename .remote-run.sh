@@ -1,0 +1,1 @@
+bash scripts/playtest.sh --here 40 > /tmp/p.txt 2>/tmp/e; tail -5 /tmp/e; grep error /tmp/p.txt | head -5; sed '1,/^SHEET/d' /tmp/p.txt > /tmp/s; sed 1d Tests/Relay.Tools.Tests/Playtest/relay-1.29.txt | diff - /tmp/s | head -20; wc -l /tmp/s; echo SAMEIFEMPTY

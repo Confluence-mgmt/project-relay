@@ -1,0 +1,221 @@
+rules relay-1.29
+alone.beginner.braum.deaths 6.8 | alone-beginner-braum, seed 9803, tick 1920
+alone.beginner.braum.kills 0.5
+alone.beginner.braum.kills_per_death 0.0735
+alone.beginner.braum.no_kill_percent 62.5
+alone.beginner.braum.win_percent 27.5 | 40 matches
+alone.beginner.deaths 8.55 | alone-beginner-kite, seed 9839, tick 803
+alone.beginner.jinwoo.deaths 6.85 | alone-beginner-jinwoo, seed 9811, tick 1913
+alone.beginner.jinwoo.kills 4.975
+alone.beginner.jinwoo.kills_per_death 0.7263
+alone.beginner.jinwoo.no_kill_percent 0
+alone.beginner.jinwoo.win_percent 35 | 40 matches
+alone.beginner.kills 2.3083
+alone.beginner.kills_per_death 0.27
+alone.beginner.kite.deaths 12 | alone-beginner-kite, seed 9839, tick 803
+alone.beginner.kite.kills 1.45
+alone.beginner.kite.kills_per_death 0.1208
+alone.beginner.kite.no_kill_percent 22.5
+alone.beginner.kite.win_percent 10 | 40 matches
+alone.beginner.no_kill_percent 28.3333
+alone.beginner.win_percent 24.1667 | 120 matches
+alone.regular.braum.deaths 8.725 | alone-regular-braum, seed 9801, tick 2610
+alone.regular.braum.kills 0.475
+alone.regular.braum.kills_per_death 0.0544
+alone.regular.braum.no_kill_percent 55
+alone.regular.braum.win_percent 10 | 40 matches
+alone.regular.deaths 9.75 | alone-regular-kite, seed 9807, tick 856
+alone.regular.jinwoo.deaths 8.475 | alone-regular-jinwoo, seed 9810, tick 1826
+alone.regular.jinwoo.kills 3.325
+alone.regular.jinwoo.kills_per_death 0.3923
+alone.regular.jinwoo.no_kill_percent 2.5
+alone.regular.jinwoo.win_percent 22.5 | 40 matches
+alone.regular.kills 1.65
+alone.regular.kills_per_death 0.1692
+alone.regular.kite.deaths 12.05 | alone-regular-kite, seed 9807, tick 856
+alone.regular.kite.kills 1.15
+alone.regular.kite.kills_per_death 0.0954
+alone.regular.kite.no_kill_percent 35
+alone.regular.kite.win_percent 10 | 40 matches
+alone.regular.no_kill_percent 30.8333
+alone.regular.win_percent 14.1667 | 120 matches
+alone.strong.braum.deaths 9.875 | alone-strong-braum, seed 9808, tick 755
+alone.strong.braum.kills 0.5
+alone.strong.braum.kills_per_death 0.0506
+alone.strong.braum.no_kill_percent 60
+alone.strong.braum.win_percent 12.5 | 40 matches
+alone.strong.deaths 10.8917 | alone-strong-kite, seed 9800, tick 834
+alone.strong.jinwoo.deaths 10.375 | alone-strong-jinwoo, seed 9825, tick 765
+alone.strong.jinwoo.kills 2.65
+alone.strong.jinwoo.kills_per_death 0.2554
+alone.strong.jinwoo.no_kill_percent 2.5
+alone.strong.jinwoo.win_percent 12.5 | 40 matches
+alone.strong.kills 1.2667
+alone.strong.kills_per_death 0.1163
+alone.strong.kite.deaths 12.425 | alone-strong-kite, seed 9800, tick 834
+alone.strong.kite.kills 0.65
+alone.strong.kite.kills_per_death 0.0523
+alone.strong.kite.no_kill_percent 55
+alone.strong.kite.win_percent 0 | 40 matches
+alone.strong.no_kill_percent 39.1667
+alone.strong.win_percent 8.3333 | 120 matches
+bots.brush_s_per_match 9.8121
+bots.longest_brush_s 11.2 | alone-regular-braum, seed 9832, tick 25132
+bots.stays_in_brush_percent 63.125 | 11.2 s in alone-regular-braum, seed 9832, tick 25132
+braum.E.body_off_percent 0
+braum.E.dead_press_percent 27.2727 | ticks 1 to 9 of the 33 of an attack
+braum.E.hit_percent 62.6667 | 94% from 1.6 m, 66% from 2.8 m, 28% from 4.0 m
+braum.E.press_s 0.1
+braum.E.rooted_s 0.2667
+braum.Q.body_off_percent 0
+braum.Q.dead_press_percent 27.2727 | ticks 1 to 9 of the 33 of an attack
+braum.Q.hit_percent 68.4444 | 93% from 1.3 m, 69% from 2.2 m, 44% from 3.2 m
+braum.Q.press_s 0.2
+braum.Q.rooted_s 0.4
+braum.W.body_off_percent 0
+braum.W.dead_press_percent 0
+braum.W.guard_s 1 | 0.20 s of it stop a hit in full
+braum.W.press_s 0
+braum.W.rooted_s 0
+brush.reveal_s 1.5
+controls.attack_move 0
+controls.chase_hits 3 | jinwoo after braum 3, jinwoo after jinwoo 1, jinwoo after kite 1, braum after jinwoo 1, braum after braum 1, braum after kite 1
+controls.fights_back 0
+jinwoo.E.body_off_percent 0
+jinwoo.E.dead_press_percent 20 | ticks 1 to 6 of the 30 of an attack
+jinwoo.E.press_s 0
+jinwoo.E.rooted_s 0
+jinwoo.Q.body_off_percent 0
+jinwoo.Q.dead_press_percent 20 | ticks 1 to 6 of the 30 of an attack
+jinwoo.Q.hit_percent 61.1111 | 91% from 1.3 m, 59% from 2.2 m, 33% from 3.2 m
+jinwoo.Q.press_s 0.1667
+jinwoo.Q.rooted_s 0
+jinwoo.R.body_off_percent 0
+jinwoo.R.dead_press_percent 20 | ticks 1 to 6 of the 30 of an attack
+jinwoo.R.hit_percent 0 | 0% from 4.0 m, 0% from 7.0 m, 0% from 10.0 m
+jinwoo.R.press_s 0.9
+jinwoo.R.rooted_s 1.5
+jinwoo.W.body_off_percent 87.5 | walks 0 degrees, cursor at 45, from tick 0 of 6
+jinwoo.W.dead_press_percent 0
+jinwoo.W.guard_s 0.2
+jinwoo.W.press_s 0
+jinwoo.W.rooted_s 0
+kite.E.body_off_percent 0
+kite.E.dead_press_percent 23.0769 | ticks 1 to 6 of the 26 of an attack
+kite.E.press_s 0
+kite.E.rooted_s 0.1667
+kite.Q.body_off_percent 0
+kite.Q.dead_press_percent 23.0769 | ticks 1 to 6 of the 26 of an attack
+kite.Q.hit_percent 10.2222 | 29% from 4.0 m, 1% from 7.0 m, 0% from 10.0 m
+kite.Q.press_s 0.2
+kite.Q.rooted_s 0.4
+kite.R.body_off_percent 0
+kite.R.dead_press_percent 23.0769 | ticks 1 to 6 of the 26 of an attack
+kite.R.hit_percent 0 | 0% from 4.0 m, 0% from 7.0 m, 0% from 10.0 m
+kite.R.press_s 0.8
+kite.R.rooted_s 1
+kite.W.body_off_percent 87.5 | walks 0 degrees, cursor at 45, from tick 0 of 6
+kite.W.dead_press_percent 0
+kite.W.guard_s 0.2
+kite.W.press_s 0
+kite.W.rooted_s 0
+known.Ashe_R.hit_percent 33.1556
+known.Braum_Q.hit_percent 22.4111
+known.Braum_R.hit_percent 1.6
+known.Caitlyn_Q.hit_percent 0
+known.Darius_Q.hit_percent 56.2333
+known.Ezreal_Q.hit_percent 22.8111
+known.Ezreal_R.hit_percent 0
+known.Jinx_R.hit_percent 2.2111
+known.Lee_Sin_E.hit_percent 90.7778
+known.Lee_Sin_Q.hit_percent 18.6556
+known.Lux_Q.hit_percent 6.6556
+known.Lux_R.hit_percent 0
+known.Riven_R.hit_percent 31.8667
+known.Riven_W.hit_percent 90.6111
+known.Sett_E.hit_percent 90.7778
+machine.beginner.deaths 2.8833 | machine-beginner, seed 9832, tick 770
+machine.beginner.kills 2.2
+machine.beginner.kills_per_death 0.763
+machine.beginner.no_kill_percent 0
+machine.beginner.win_percent 75 | 40 matches
+machine.regular.deaths 4.175 | machine-regular, seed 9816, tick 728
+machine.regular.kills 1.625
+machine.regular.kills_per_death 0.3892
+machine.regular.no_kill_percent 0
+machine.regular.win_percent 0 | 40 matches
+machine.strong.deaths 4.8667 | machine-strong, seed 9829, tick 693
+machine.strong.kills 1.25
+machine.strong.kills_per_death 0.2568
+machine.strong.no_kill_percent 2.5
+machine.strong.win_percent 0 | 40 matches
+match.damage_from_brush_percent 0.0532
+match.gold_gap_percent.03 13.098
+match.gold_gap_percent.05 9.0413
+match.gold_gap_percent.08 5.4021
+match.gold_gap_percent.11 5.8381
+match.half_over_min 15
+match.lane_rank_gap.03 0.5125
+match.lane_rank_gap.05 0.5375
+match.lane_rank_gap.08 0.425
+match.lane_rank_gap.11 0.6125
+match.leader_wins_percent.03 72.5
+match.leader_wins_percent.05 52.5
+match.leader_wins_percent.08 60
+match.leader_wins_percent.11 70
+matches 640 | 40 of each kind, seeds 9800 to 9839
+people.brush_s_per_match 5.5151
+people.clicks_per_minute 62.5378
+people.dead_percent 11.8443
+people.dead_press_percent 12.128 | people, seed 9800, tick 712
+people.deaths_per_minute 0.4106
+people.first_step_min 1.5567
+people.helpless_death_percent 0.0677 | people, seed 9826, tick 9803
+people.hidden_foe_s_per_match 0.1132 | people, seed 9825, tick 5441
+people.last_hits_per_minute 2.2111
+people.locked_press_percent 25.511
+people.longest_brush_s 4.1333 | people, seed 9826, tick 5801
+people.longest_nothing_s 32.8058 | people, seed 9808, tick 23167
+people.misclick_percent 8.4722
+people.nothing_to_do_percent 39.9922
+people.stays_in_brush_percent 5 | 4.1 s in people, seed 9826, tick 5801
+people.time_to_die_s 7.3667 | from 70% HP or more, half of 1134 deaths
+people.unseen_death_percent 0
+people.waiting_percent 16.9874
+people.walk_back_percent 11.1605
+people.weak_percent 10.6682
+player.brush_s_per_match 4.2181
+player.clicks_per_minute 64.4691
+player.dead_percent 13.7466
+player.dead_press_percent 11.1536 | alone-regular-jinwoo, seed 9800, tick 683
+player.deaths_per_minute 0.5002
+player.first_step_min 1.7367
+player.helpless_death_percent 0.061 | alone-regular-braum, seed 9810, tick 18550
+player.hidden_foe_s_per_match 0.5885 | alone-regular-jinwoo, seed 9802, tick 2191
+player.last_hits_per_minute 2.4175
+player.locked_press_percent 24.3211
+player.longest_brush_s 5.7667 | alone-regular-jinwoo, seed 9801, tick 864
+player.longest_nothing_s 29.8717 | people, seed 9808, tick 23167
+player.misclick_percent 9.1942
+player.nothing_to_do_percent 40.3472
+player.stays_in_brush_percent 3 | 5.8 s in alone-regular-jinwoo, seed 9801, tick 864
+player.time_to_die_s 6.7333 | from 70% HP or more, half of 2480 deaths
+player.unseen_death_percent 0
+player.waiting_percent 16.4535
+player.walk_back_percent 10.1471
+player.weak_percent 10.7603
+team.beginner.deaths 4.9167 | team-beginner, seed 9808, tick 1037
+team.beginner.kills 1.825
+team.beginner.kills_per_death 0.3712
+team.beginner.no_kill_percent 0
+team.beginner.win_percent 5 | 40 matches
+team.regular.deaths 5.275 | team-regular, seed 9835, tick 964
+team.regular.kills 1.075
+team.regular.kills_per_death 0.2038
+team.regular.no_kill_percent 5
+team.regular.win_percent 0 | 40 matches
+team.strong.deaths 4.65 | team-strong, seed 9820, tick 960
+team.strong.kills 0.6917
+team.strong.kills_per_death 0.1487
+team.strong.no_kill_percent 10
+team.strong.win_percent 0 | 40 matches

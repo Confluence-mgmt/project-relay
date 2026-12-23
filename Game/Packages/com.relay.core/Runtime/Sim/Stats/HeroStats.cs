@@ -96,10 +96,10 @@ namespace Relay.Sim
     {
         private readonly StatGrowth[] _growth = new StatGrowth[StatTable.StatCount];
 
-        /// <param name="basicTicks">Between two basics at level 1.</param>
-        /// <param name="windupTicks">Of those, before the hit or the shot.</param>
+        /// <param name="basicHundredths">Of a tick, between two basics at level 1.</param>
+        /// <param name="windupTicks">Whole ticks of it, before the hit or the shot.</param>
         internal HeroStats(string name, StatGrowth health, StatGrowth armor, StatGrowth magicResist, StatGrowth attackDamage, int attackSpeedPerLevelBp,
-            int moveSpeedMm, int rangeMm, int basicTicks, int windupTicks, params AbilityAmount[] abilities)
+            int moveSpeedMm, int rangeMm, int basicHundredths, int windupTicks, params AbilityAmount[] abilities)
         {
             Name = name;
             _growth[(int)StatKind.Health] = health;
@@ -109,7 +109,7 @@ namespace Relay.Sim
             _growth[(int)StatKind.AttackSpeed] = new StatGrowth(0, 100 * attackSpeedPerLevelBp);
             _growth[(int)StatKind.MoveSpeed] = new StatGrowth(100 * moveSpeedMm, 0);
             RangeMm = rangeMm;
-            BasicTicks = basicTicks;
+            BasicHundredths = basicHundredths;
             WindupTicks = windupTicks;
             Abilities = abilities;
         }
@@ -119,7 +119,9 @@ namespace Relay.Sim
         /// <summary>Of a basic. No level and no item changes it.</summary>
         public int RangeMm { get; }
 
-        public int BasicTicks { get; }
+        /// <summary>Of a tick, between two basics without any attack speed. Half a tick is possible: <see cref="AttackPace"/>.</summary>
+        public int BasicHundredths { get; }
+
         public int WindupTicks { get; }
         public IReadOnlyList<AbilityAmount> Abilities { get; }
 

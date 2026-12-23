@@ -429,7 +429,10 @@ namespace Relay.Game
             }
             if (over < 0 || move.Lower == null) return;
             move.Lower.Read(over, other, needed);
-            into.Mix(other, (float)Math.Min(1, over / 2), null, needed);
+            // His arms come down. If he walks, his legs just go on.
+            float lowered = (float)Math.Min(1, over / 2);
+            into.Mix(other, lowered, moves.UpperBody, needed);
+            into.Mix(other, lowered * (1f - Smooth(walking)), moves.LowerBody, needed);
         }
 
         // One clip, or the two that are nearest to so many metres that he walks in it.

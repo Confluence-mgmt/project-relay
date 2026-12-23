@@ -173,7 +173,8 @@ Calculated, not played: warning minus 250 ms for the person (our assumption, see
 | Braum's Shoulder from its full 4 m | 400 ms | 97 ms | 37 ms | no | no |
 | Bite and bolt of a camp (R82) | 500 ms | 197 ms | 137 ms | 97 ms | 17 ms |
 | Kite's Rail, without the flight | 800 ms | 497 ms | 437 ms | 397 ms | 317 ms |
-| Jinwoo's dragon, without the flight | 900 ms | 597 ms | 537 ms | 497 ms | 417 ms |
+| Jinwoo's dragon since T-092 (R108), without the flight | 400 ms | 97 ms | 37 ms | no | no |
+| The same from 8 m, with the leap and the flight | 633 ms | 330 ms | 270 ms | 230 ms | 150 ms |
 | Jinwoo's cross | 1,600 ms | 1,297 ms | 1,237 ms | 1,197 ms | 1,117 ms |
 
 ## What we decide

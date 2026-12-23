@@ -37,6 +37,8 @@ jobs:
         run: python3 Tools/animation/anim.py check
       - name: Test the checks
         run: python3 -m unittest discover Tools/animation/tests
+      - name: Test the moves of minions, gates, camps and the Smith
+        run: python3 -m unittest discover Tools/animation/world/tests
       - name: Test the character factory
         run: python3 -m unittest discover Tools/characters/tests
       - name: Test the effects

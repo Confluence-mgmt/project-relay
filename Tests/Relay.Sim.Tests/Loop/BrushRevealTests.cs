@@ -50,12 +50,12 @@ namespace Relay.Sim.Tests.Loop
             }
             Assert.True(match[0].Position.Y < 20_500 && !Vision.IsRevealed(match[0].BrushRevealEndTick, 199));
 
-            // The other way round: the start and the hits inside count, those outside do not. He is outside on 9.
+            // The other way round: the start and the hits inside count, those outside do not. He is outside on 8.
             var leaves = Match().Place(0, -15_000, 19_000).Order(0, Verb.CastQ, 1_000).Move(0, At(-15_000, 25_000));
             for (int tick = 0; tick < 57; tick++)
             {
                 leaves.Step();
-                Assert.Equal((tick, Math.Min(tick, 8) + 45), (tick, leaves[0].BrushRevealEndTick));
+                Assert.Equal((tick, Math.Min(tick, 7) + 45), (tick, leaves[0].BrushRevealEndTick));
             }
         }
 

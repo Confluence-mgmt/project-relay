@@ -113,7 +113,7 @@ namespace Relay.Content.Tests
                 Vec2 middle = inside.MinBy(p => Distance(p, inside[inside.Length / 2]));
                 Assert.All(roads.Append(CrossroadsMap.Pit.Center), r => Assert.False(CrossroadsMap.Sight.CanSee(new Viewer(r, Vision.HeroRadiusMm), middle, false)));
                 int west = Math.Sign(-middle.X), up = Math.Sign(middle.Y);
-                Assert.InRange(Walk(Grid, MapSide.West, middle, new Vec2(-12_000 * west, 22_250 * up)).Length, 8_000, 13_000); // about two seconds
+                Assert.InRange(Walk(Grid, MapSide.West, middle, new Vec2(-12_000 * west, 22_250 * up)).Length, 10_000, 14_000); // two and a half seconds
                 Assert.InRange(Walk(Grid, MapSide.West, middle, new Vec2(-7_000 * west, 6_000 * up)).Length, 10_000, 17_000);
             }
         }

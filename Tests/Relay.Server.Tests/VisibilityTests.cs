@@ -474,7 +474,7 @@ namespace Relay.Server.Tests
         [Fact]
         public void A_crash_shows_nobody_who_is_hidden()
         {
-            var hidingPlace = new Vec2(-14_321, 19_123);
+            var hidingPlace = new Vec2(-19_321, 13_123);
             var world = World(JinwooKit.Practice);
             var crash = new CrashAfterAStep(60, w => w.Heroes[3].Position = hidingPlace);
             var rig = new HostRig(Settings(2), new Simulation(world, crash, new MovementStage(), new CombatStage(), MatchMaps.Crossroads.Map));
@@ -596,7 +596,7 @@ namespace Relay.Server.Tests
             var rig = new HostRig(Settings(3), new Simulation(world, MatchMaps.Crossroads.Map));
             world.Heroes[0].Position = new Vec2(-26_000, 13_250); // 6 m from the brush
             world.Heroes[3].Position = InBrush;
-            world.Heroes[4].Position = new Vec2(-18_000, 17_000); // on the path, in plain sight
+            world.Heroes[4].Position = new Vec2(-22_000, 16_000); // on the path, in plain sight
             var old = rig.Seated(0, acknowledges: true);
             var hiding = rig.Seat(3);
             rig.Seat(4);

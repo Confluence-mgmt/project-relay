@@ -18,6 +18,7 @@ namespace Relay.Game.Tests
         private static Keyboard Keys => Keyboard.current;
         private MadeUpShop Shop => stage.Shop;
         private ShopWindow Window => stage.Window;
+        private ShopPlaces Places => ShopPlaces.For(stage.View);
 
         [SetUp]
         public void OpenStage()
@@ -49,8 +50,8 @@ namespace Relay.Game.Tests
         /// <summary>Puts the mouse on the middle of a place of the window. The mouse counts from the bottom.</summary>
         private void PointAt(Rect place)
         {
-            float unit = ShopPlaces.UnitOf(stage.View);
-            Rect window = ShopPlaces.Of(HudPen.Area(stage.View), unit);
+            float unit = Places.UnitOf(stage.View);
+            Rect window = Places.Of(stage.View);
             Mouse.current.position.Value = new Vector2(window.x + place.center.x * unit, Screen.height - window.y - place.center.y * unit);
         }
 
@@ -69,17 +70,17 @@ namespace Relay.Game.Tests
         /// <summary>The writing inside a place of the window, from top to bottom and left to right.</summary>
         private string[] In(Rect place)
         {
-            float unit = ShopPlaces.UnitOf(stage.View);
-            Rect window = ShopPlaces.Of(HudPen.Area(stage.View), unit), where = new Rect(window.x + place.x * unit - 1f, window.y + place.y * unit - 1f, place.width * unit + 2f, place.height * unit + 2f);
+            float unit = Places.UnitOf(stage.View);
+            Rect window = Places.Of(stage.View), where = new Rect(window.x + place.x * unit - 1f, window.y + place.y * unit - 1f, place.width * unit + 2f, place.height * unit + 2f);
             return Engine.Writing.Where(w => w.Text != null && w.Text.Length > 0 && where.Contains(w.Place.center)).OrderBy(w => Mathf.RoundToInt(w.Place.y)).ThenBy(w => w.Place.x).Select(w => w.Text).ToArray();
         }
 
-        private float LightOf(ItemId item) => Engine.Writing.First(w => w.Text == ItemTable.Of(item).Name && w.Place.width < 140f && Inside(w.Place, ShopPlaces.Item(item))).Color.a;
+        private float LightOf(ItemId item) => Engine.Writing.First(w => w.Text == ItemTable.Of(item).Name && w.Place.width < 140f && Inside(w.Place, Places.Item(item))).Color.a;
 
         private bool Inside(Rect what, Rect place)
         {
-            float unit = ShopPlaces.UnitOf(stage.View);
-            Rect window = ShopPlaces.Of(HudPen.Area(stage.View), unit);
+            float unit = Places.UnitOf(stage.View);
+            Rect window = Places.Of(stage.View);
             return what.center.x > window.x + place.x * unit && what.center.x < window.x + place.xMax * unit && what.center.y > window.y + place.y * unit && what.center.y < window.y + place.yMax * unit;
         }
 
@@ -95,73 +96,69 @@ namespace Relay.Game.Tests
             Assert.IsEmpty(Engine.Writing);
             Press(Keys.pKey);
             // All of them on one page: by role, the boots and the parts.
-            foreach (ItemDef item in ItemTable.All) CollectionAssert.Contains(In(ShopPlaces.Item(item.Id)), item.Name);
+            foreach (ItemDef item in ItemTable.All) CollectionAssert.Contains(In(Places.Item(item.Id)), item.Name);
             foreach (ItemDef item in ItemTable.All.Where(i => i.Kind == ItemKind.Full))
             {
-                Rect role = ShopPlaces.Role((int)item.Role - 1);
+                Rect role = Places.Role((int)item.Role - 1);
                 CollectionAssert.Contains(In(role), $"{item.Role}");
-                Assert.AreEqual(role.x, ShopPlaces.Item(item.Id).x);
+                Assert.AreEqual(role.x, Places.Item(item.Id).x);
             }
             // And none on another one.
             foreach (ItemDef a in ItemTable.All)
-                foreach (ItemDef b in ItemTable.All.Where(b => b.Id > a.Id)) Assert.IsFalse(Overlap(ShopPlaces.Item(a.Id), ShopPlaces.Item(b.Id)), $"{a.Name} and {b.Name}");
+                foreach (ItemDef b in ItemTable.All.Where(b => b.Id > a.Id)) Assert.IsFalse(Overlap(Places.Item(a.Id), Places.Item(b.Id)), $"{a.Name} and {b.Name}");
 
             // By stat: the others go dark, and nothing moves.
-            Click(ShopPlaces.Chip(Array.IndexOf(ShopText.Chips, StatKind.Armor)));
+            Click(Places.Chip(Array.IndexOf(ShopText.Chips, StatKind.Armor)));
             CollectionAssert.AreEquivalent(new[] { ItemId.PlateScrap, ItemId.IronSoles, ItemId.NettleMail, ItemId.OathBanner, ItemId.Pactstone }, Bright());
-            Click(ShopPlaces.Chip(Array.IndexOf(ShopText.Chips, StatKind.Armor)));
+            Click(Places.Chip(Array.IndexOf(ShopText.Chips, StatKind.Armor)));
             Assert.AreEqual(ItemTable.All.Count, Bright().Length);
 
             // The recommended build, the next step marked, with the part that comes first.
-            for (int i = 0; i < 6; i++) CollectionAssert.Contains(In(ShopPlaces.Goal(i)), ItemTable.Of(Shop.Goals[i]).Name);
-            CollectionAssert.Contains(In(ShopPlaces.Goal(0)), "next: Iron Spike");
+            for (int i = 0; i < 6; i++) CollectionAssert.Contains(In(Places.Goal(i)), ItemTable.Of(Shop.Goals[i]).Name);
+            CollectionAssert.Contains(In(Places.Goal(0)), "next: Iron Spike");
             Assert.AreEqual(1, Words().Count(w => w.StartsWith("next")));
-            CollectionAssert.AreEquivalent(new[] { "V", "Iron Spike", "200 gold" }, In(ShopPlaces.Next));
+            CollectionAssert.AreEquivalent(new[] { "V", "Iron Spike", "200 gold" }, In(Places.Next));
 
             // An item: what it gives, what it does, what it is made of, what it costs, and what it changes on him.
             Shop.Earned = 1_000;
             Shop.Buy(ItemId.PlateScrap);
-            PointAt(ShopPlaces.Item(ItemId.NettleMail));
+            PointAt(Places.Item(ItemId.NettleMail));
             Engine.Frame();
-            string[] details = In(ShopPlaces.Details);
+            string[] details = In(Places.Details);
             CollectionAssert.IsSubsetOf(new[] { "Nettle Mail", "Tank  ·  800 gold", "20 armor", "80 health", "Made of" }, details);
             StringAssert.Contains("heals 40% less for 3 s. Good when they live from basics or lifesteal", string.Join(" ", details));
-            CollectionAssert.AreEqual(new[] { "Buy for 600" }, In(ShopPlaces.Buy));
-            string[] sheet = In(ShopPlaces.Sheet);
+            CollectionAssert.AreEqual(new[] { "Buy for 600" }, In(Places.Buy));
+            string[] sheet = In(Places.Sheet);
             CollectionAssert.Contains(sheet, "You with Nettle Mail");
-            CollectionAssert.Contains(sheet, "980 → 1060");
-            CollectionAssert.Contains(sheet, "39 → 45", "without the 14 of the part that goes into it");
-            CollectionAssert.Contains(sheet, "100", "his attack damage stays");
+            int health = AtLevel(1, StatKind.Health), armor = AtLevel(1, StatKind.Armor);
+            CollectionAssert.Contains(sheet, $"{health} → {health + 80}");
+            CollectionAssert.Contains(sheet, $"{armor + 14} → {armor + 20}", "without the 14 of the part that goes into it");
+            CollectionAssert.Contains(sheet, $"{AtLevel(1, StatKind.AttackDamage)}", "his attack damage stays");
             Assert.AreEqual(2, sheet.Count(w => w.Contains("→")));
 
             // Everywhere it costs only what is missing.
-            CollectionAssert.Contains(In(ShopPlaces.Item(ItemId.NettleMail)), "600");
-            CollectionAssert.Contains(In(ShopPlaces.Goal(2)), "600");
+            CollectionAssert.Contains(In(Places.Item(ItemId.NettleMail)), "600");
+            CollectionAssert.Contains(In(Places.Goal(2)), "600");
             // His level and his spec count too.
             (Shop.Level, Shop.Stack) = (3, new StatSource(isItem: false, new StatBonus(StatKind.AttackDamage, 5)));
             Shop.Version++;
             Engine.Frame();
-            sheet = In(ShopPlaces.Sheet);
-            CollectionAssert.Contains(sheet, "1056 → 1136");
-            CollectionAssert.Contains(sheet, "111", "100, two levels and the 5");
+            sheet = In(Places.Sheet);
+            health = AtLevel(3, StatKind.Health);
+            CollectionAssert.Contains(sheet, $"{health} → {health + 80}");
+            CollectionAssert.Contains(sheet, $"{AtLevel(3, StatKind.AttackDamage) + 5}");
 
             // From a piece to the item it goes into, and back.
             Assert.AreEqual(ShopSpot.Item, Window.Spot);
-            Click(ShopPlaces.Item(ItemId.SandGlass));
-            CollectionAssert.Contains(In(ShopPlaces.Details), "Goes into");
+            Click(Places.Item(ItemId.SandGlass));
+            CollectionAssert.Contains(In(Places.Details), "Goes into");
             PointAt(new Rect(0f, 0f, 10f, 10f));
             Engine.Frame();
-            Click(ShopPlaces.Piece(0, PiecesTop()));
-            CollectionAssert.Contains(In(ShopPlaces.Details), "Counterweight");
+            Click(Places.Piece(0, 4));
+            CollectionAssert.Contains(In(Places.Details), "Counterweight");
         }
 
-        private float PiecesTop()
-        {
-            // The line above the small signs is 24 above them.
-            float unit = ShopPlaces.UnitOf(stage.View);
-            DrawnBox line = Engine.Writing.Single(w => w.Text == "Goes into" || w.Text == "Made of");
-            return (line.Place.y - ShopPlaces.Of(HudPen.Area(stage.View), unit).y) / unit + 24f;
-        }
+        private static int AtLevel(int level, StatKind stat) => StatTable.Jinwoo.Of(stat).HundredthsAt(level) / 100;
 
         /// <summary>By name, by stat, by what players of other games call it, and by what it does. Every word has to fit.</summary>
         [TestCase("dead", ItemId.DeadEye)]
@@ -175,7 +172,7 @@ namespace Relay.Game.Tests
         public void Finds(string search, params ItemId[] found)
         {
             Press(Keys.pKey);
-            Click(ShopPlaces.Search);
+            Click(Places.Search);
             Assert.IsTrue(Window.IsTyping);
             Engine.Frame();
             Keys.Type(search);
@@ -193,7 +190,7 @@ namespace Relay.Game.Tests
         public void Letters_of_a_search_are_no_orders()
         {
             Press(Keys.pKey);
-            Click(ShopPlaces.Search);
+            Click(Places.Search);
             Engine.Frame();
             Keys.qKey.wasPressedThisFrame = Keys.pKey.wasPressedThisFrame = Keys.vKey.wasPressedThisFrame = Keys.bKey.wasPressedThisFrame = true;
             Keys.Type("pvqb");
@@ -248,48 +245,48 @@ namespace Relay.Game.Tests
             // Double click, right click, the button and Enter.
             Shop.Earned = 5_000;
             Press(Keys.pKey);
-            Click(ShopPlaces.Item(ItemId.HeartStone));
+            Click(Places.Item(ItemId.HeartStone));
             Assert.AreEqual(1, Shop.Asked.Count, "a single click only looks");
-            Click(ShopPlaces.Item(ItemId.HeartStone));
+            Click(Places.Item(ItemId.HeartStone));
             Assert.AreEqual("buy HeartStone", Shop.Asked.Last());
-            Click(ShopPlaces.Item(ItemId.HeartStone));
+            Click(Places.Item(ItemId.HeartStone));
             Wait(0.5f);
-            Click(ShopPlaces.Item(ItemId.HeartStone));
+            Click(Places.Item(ItemId.HeartStone));
             Assert.AreEqual(2, Shop.Asked.Count, "two slow ones are not a double click");
-            Click(ShopPlaces.Item(ItemId.Grudgebearer), isRight: true);
+            Click(Places.Item(ItemId.Grudgebearer), isRight: true);
             Assert.AreEqual("buy Grudgebearer", Shop.Asked.Last());
-            Click(ShopPlaces.Item(ItemId.NettleMail));
+            Click(Places.Item(ItemId.NettleMail));
             // On the way to the button the mouse goes over others. The picked one stays.
-            PointAt(ShopPlaces.Item(ItemId.Frostglass));
+            PointAt(Places.Item(ItemId.Frostglass));
             Engine.Frame();
-            Click(ShopPlaces.Buy);
+            Click(Places.Buy);
             Assert.AreEqual("buy NettleMail", Shop.Asked.Last());
-            Click(ShopPlaces.Item(ItemId.IronSoles));
+            Click(Places.Item(ItemId.IronSoles));
             Press(Keys.enterKey);
             Assert.AreEqual("buy IronSoles", Shop.Asked.Last());
             CollectionAssert.AreEqual(new[] { ItemId.IronSoles, ItemId.Grudgebearer, ItemId.NettleMail, ItemId.None, ItemId.None, ItemId.None }, Shop.Slots);
 
             // Sell: right click, the button, the key. Take back: click and key.
             int gold = Shop.Gold;
-            Click(ShopPlaces.Slot(1), isRight: true);
+            Click(Places.Slot(1), isRight: true);
             Assert.AreEqual(("sell 1", gold + 560), (Shop.Asked.Last(), Shop.Gold));
-            Click(ShopPlaces.Undo);
+            Click(Places.Undo);
             Assert.AreEqual(("undo", gold), (Shop.Asked.Last(), Shop.Gold));
-            Click(ShopPlaces.Slot(2));
-            PointAt(ShopPlaces.Buy);
+            Click(Places.Slot(2));
+            PointAt(Places.Buy);
             Engine.Frame();
-            CollectionAssert.AreEqual(new[] { "Sell for 560" }, In(ShopPlaces.Buy));
-            CollectionAssert.Contains(In(ShopPlaces.Sheet), "You without Nettle Mail");
-            Click(ShopPlaces.Buy);
+            CollectionAssert.AreEqual(new[] { "Sell for 560" }, In(Places.Buy));
+            CollectionAssert.Contains(In(Places.Sheet), "You without Nettle Mail");
+            Click(Places.Buy);
             Assert.AreEqual("sell 2", Shop.Asked.Last());
             Press(Keys.zKey);
             Assert.AreEqual("undo", Shop.Asked.Last());
-            PointAt(ShopPlaces.Slot(0));
+            PointAt(Places.Slot(0));
             Engine.Frame();
             Press(Keys.xKey);
             Assert.AreEqual("sell 0", Shop.Asked.Last());
             int asked = Shop.Asked.Count;
-            Click(ShopPlaces.Slot(4), isRight: true);
+            Click(Places.Slot(4), isRight: true);
             Assert.AreEqual(asked, Shop.Asked.Count, "nothing in there");
         }
 
@@ -299,6 +296,7 @@ namespace Relay.Game.Tests
         {
             Press(Keys.pKey);
             Refuse(ItemId.DeadEye, "600 more gold");
+            Assert.AreEqual(Look.Ash, Engine.Writing.First(w => w.Text == "800" && Inside(w.Place, Places.Goal(0))).Color, "nor in the list");
             Shop.Earned = 10_000;
             foreach (ItemId item in new[] { ItemId.IronSoles, ItemId.DeadEye }) Shop.Buy(item);
             Refuse(ItemId.DeadEye, "You have it");
@@ -309,7 +307,7 @@ namespace Relay.Game.Tests
             Engine.Frame();
             Press(Keys.pKey);
             Refuse(ItemId.Rustfang, "Only at home. B takes you there");
-            CollectionAssert.Contains(In(ShopPlaces.Where), "Only looking");
+            CollectionAssert.Contains(In(Places.Where), "Only looking");
             // Also from far away he sees what he has the gold for.
             Shop.Earned = 4_300; // 100 are left
             PointAt(new Rect(0f, 0f, 4f, 4f));
@@ -320,18 +318,18 @@ namespace Relay.Game.Tests
             Assert.AreEqual(Look.Brass, PriceColor());
             int asked = Shop.Asked.Count;
             Press(Keys.zKey);
-            Click(ShopPlaces.Slot(1), isRight: true);
+            Click(Places.Slot(1), isRight: true);
             Press(Keys.vKey);
             Assert.AreEqual(asked, Shop.Asked.Count);
 
-            Color PriceColor() => Engine.Writing.Single(w => w.Text == "800" && Inside(w.Place, ShopPlaces.Item(ItemId.Rustfang))).Color;
+            Color PriceColor() => Engine.Writing.Single(w => w.Text == "800" && Inside(w.Place, Places.Item(ItemId.Rustfang))).Color;
 
             void Refuse(ItemId item, string why)
             {
                 int before = Shop.Asked.Count;
-                Click(ShopPlaces.Item(item), isRight: true);
+                Click(Places.Item(item), isRight: true);
                 Assert.AreEqual(before, Shop.Asked.Count);
-                CollectionAssert.AreEqual(new[] { why }, In(ShopPlaces.Buy));
+                CollectionAssert.AreEqual(new[] { why }, In(Places.Buy));
                 CollectionAssert.Contains(Words(), $"{ItemTable.Of(item).Name}: {why}");
             }
         }
@@ -341,18 +339,18 @@ namespace Relay.Game.Tests
         public void A_swap_is_only_suggested()
         {
             Press(Keys.pKey);
-            Click(ShopPlaces.Swap);
+            Click(Places.Swap);
             Assert.IsEmpty(Shop.Asked);
             Shop.IsSwapSuggested = true;
             Shop.Version++;
             PointAt(new Rect(0f, 0f, 4f, 4f));
             Engine.Frame();
-            CollectionAssert.AreEqual(new[] { "They have a mage", "Hushcloak earlier?" }, In(ShopPlaces.Swap));
-            CollectionAssert.Contains(In(ShopPlaces.Goal(4)), "Hushcloak");
-            Click(ShopPlaces.Swap);
+            CollectionAssert.AreEqual(new[] { "They have a mage", "Hushcloak earlier?" }, In(Places.Swap));
+            CollectionAssert.Contains(In(Places.Goal(4)), "Hushcloak");
+            Click(Places.Swap);
             CollectionAssert.AreEqual(new[] { "swap" }, Shop.Asked);
-            CollectionAssert.Contains(In(ShopPlaces.Goal(2)), "Hushcloak");
-            Assert.IsEmpty(In(ShopPlaces.Swap));
+            CollectionAssert.Contains(In(Places.Goal(2)), "Hushcloak");
+            Assert.IsEmpty(In(Places.Swap));
         }
 
         // ---- 3 -----------------------------------------------------------------------------------------------------------------------------
@@ -390,6 +388,29 @@ namespace Relay.Game.Tests
                 Assert.IsFalse(Window.IsShown);
             }
 
+            // While he walks he is seen through it, from the first step on. What is written stays as it is.
+            Shop.IsOpen = false;
+            Engine.Frame();
+            Press(Keys.pKey);
+            Assert.AreEqual(1f, Ground());
+            Shop.IsWalking = true;
+            Engine.Frame();
+            Assert.Less(Ground(), 1f);
+            Wait(0.3f);
+            Assert.AreEqual(0.35f, Ground(), 0.001f);
+            Assert.AreEqual(1f, LightOf(ItemId.DeadEye));
+            // Together with a plate on it still half of what is behind.
+            Assert.Less(1f - (1f - 0.35f) * (1f - 0.30f), 0.56f);
+            Press(Keys.pKey);
+            Press(Keys.pKey);
+            Assert.AreEqual(0.35f, Ground(), 0.001f, "opened on the way");
+            Shop.IsWalking = false;
+            Wait(0.3f);
+            Assert.AreEqual(1f, Ground());
+            Press(Keys.pKey);
+
+            float Ground() => Engine.Writing[0].Color.a;
+
             // A right click beside it still sends him somewhere, one on it does not. Skills go on.
             Press(Keys.pKey);
             Mouse.current.position.Value = new Vector2(60f, 60f);
@@ -398,9 +419,9 @@ namespace Relay.Game.Tests
             Engine.Frame();
             Assert.IsTrue(stage.Fight.RightClick && stage.Fight.E);
             Assert.IsTrue(Window.IsShown);
-            Click(ShopPlaces.Item(ItemId.DeadEye), isRight: true);
+            Click(Places.Item(ItemId.DeadEye), isRight: true);
             Assert.IsFalse(stage.Fight.RightClick);
-            Click(ShopPlaces.Close);
+            Click(Places.Close);
             Assert.IsFalse(Window.IsShown);
 
             // Nothing is remembered from a match to the next one.
@@ -428,19 +449,27 @@ namespace Relay.Game.Tests
             Shop.IsSwapSuggested = true;
             foreach (ItemId item in new[] { ItemId.IronSoles, ItemId.Grudgebearer, ItemId.PlateScrap }) Shop.Buy(item);
             Wait(2f);
-            float unit = ShopPlaces.UnitOf(stage.View);
-            Rect window = ShopPlaces.Of(HudPen.Area(stage.View), unit);
+            float unit = Places.UnitOf(stage.View);
+            Rect window = Places.Of(stage.View);
             foreach (ItemDef item in ItemTable.All)
             {
-                PointAt(ShopPlaces.Item(item.Id));
+                PointAt(Places.Item(item.Id));
                 Engine.Frame();
                 AssertFits(window, item.Name);
-                // The words end above the small signs.
-                float last = Engine.Writing.Where(w => w.Text != null && w.Text.Length > 0 && Inside(w.Place, ShopPlaces.Details) && w.Text != "Made of" && w.Text != "Goes into" && w.Text.Length > 1 && !Inside(w.Place, ShopPlaces.Buy)).Max(w => w.Place.yMax);
-                Assert.LessOrEqual(last, Engine.Writing.Single(w => w.Text == "Made of" || w.Text == "Goes into").Place.y + 0.5f, item.Name);
+                // The words end above the small signs, or beside them at the end of their place.
+                float last = Engine.Writing.Where(w => w.Text != null && w.Text.Length > 0 && Inside(w.Place, Places.Details) && w.Text != "Made of" && w.Text != "Goes into" && w.Text.Length > 1 && !Inside(w.Place, Places.Buy)).Max(w => w.Place.yMax);
+                Assert.LessOrEqual(last, (Places.TextTop == null ? Engine.Writing.Single(w => w.Text == "Made of" || w.Text == "Goes into").Place.y : window.y + Places.Details.yMax * unit) + 0.5f, item.Name);
             }
+            // It can be read, and what he needs in a fight is free: the lower 164 lines of 1080.
+            int smallest = Engine.Writing.Where(w => w.Text != null && w.Text.Length > 0).Min(w => w.Size);
+            Assert.GreaterOrEqual(smallest, width == 1280 ? 11 : 12);
+            Press(Keys.vKey);
+            Engine.Frame();
+            Assert.IsNotNull(Window.Saying);
+            Assert.LessOrEqual(Engine.Writing.Max(w => w.Place.yMax), height - 164f * HudPen.ScaleOf(stage.View) + 0.5f);
+            Wait(2f);
             // The mouse finds everything at every size.
-            Click(ShopPlaces.Item(ItemId.Cinderbook));
+            Click(Places.Item(ItemId.Cinderbook));
             Assert.AreEqual(ItemId.Cinderbook, Window.Picked);
             Frames(400);
             Assert.LessOrEqual(Measure(), 64, "open, and nothing changes");

@@ -22,6 +22,7 @@ namespace Relay.Game.Tests
         public IReadOnlyList<ItemId> Slots => Bag.Slots;
         public bool IsOpen { get; set; } = true;
         public int LastHurtTick { get; set; }
+        public bool IsWalking { get; set; }
         public string Spec { get; set; } = "Iron Body";
         public IReadOnlyList<ItemId> Goals { get; private set; } = ItemTable.Builds[0].Items;
         public NextPurchase? Next

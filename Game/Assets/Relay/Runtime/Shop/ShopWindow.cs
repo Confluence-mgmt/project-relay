@@ -13,7 +13,7 @@ namespace Relay.Game
     /// </summary>
     public sealed class ShopWindow
     {
-        private const float DoubleClickSeconds = 0.35f, SayingSeconds = 1.8f;
+        private const float DoubleClickSeconds = 0.35f, SayingSeconds = 1.8f, FadeSeconds = 0.15f;
         private const int LongestSearch = 18;
 
         private readonly ShopPainter painter = new ShopPainter();
@@ -21,7 +21,7 @@ namespace Relay.Game
         private bool wasOpenHere, hasSeen;
         private int hurtTick;
         private ItemId clicked;
-        private float clickedAt = -10f, saidAt = -10f;
+        private float last, clickedAt = -10f, saidAt = -10f;
         private readonly ItemId[] before = new ItemId[ItemTable.SlotCount]; // what he had when the last version was read
         private int seenVersion;
 
@@ -40,6 +40,9 @@ namespace Relay.Game
 
         /// <summary>The slot that he clicked, to sell it. -1 for none.</summary>
         public int PickedSlot { get; private set; } = -1;
+
+        /// <summary>1 while he stands. While he walks it goes to 0, and he is seen through the window.</summary>
+        public float Solid { get; private set; } = 1f;
 
         /// <summary>What the mouse is on.</summary>
         public ShopSpot Spot { get; private set; }
@@ -91,6 +94,9 @@ namespace Relay.Game
             if (IsShown && IsInTheWay(shop)) Close();
             wasOpenHere = shop.IsOpen;
             hurtTick = shop.LastHurtTick;
+            float passed = Mathf.Clamp01((now - last) / FadeSeconds);
+            last = now;
+            Solid = !IsShown ? shop.IsWalking ? 0f : 1f : Mathf.Clamp01(Solid + (shop.IsWalking ? -passed : passed));
 
             if (!IsTyping)
             {
@@ -175,9 +181,10 @@ namespace Relay.Game
 
         private ShopSpot At(Camera view, Vector2 mouse, out int which)
         {
-            float unit = ShopPlaces.UnitOf(view);
-            Rect window = ShopPlaces.Of(HudPen.Area(view), unit);
-            return ShopPlaces.At(new Vector2((mouse.x - window.x) / unit, (Screen.height - mouse.y - window.y) / unit), painter.Pieces, painter.PiecesTop, out which);
+            ShopPlaces places = ShopPlaces.For(view);
+            float unit = places.UnitOf(view);
+            Rect window = places.Of(view);
+            return places.At(new Vector2((mouse.x - window.x) / unit, (Screen.height - mouse.y - window.y) / unit), painter.Pieces, out which);
         }
 
         private void Type(in ShopButtons pressed)

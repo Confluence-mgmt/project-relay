@@ -27,6 +27,9 @@ namespace Relay.Game
         /// <summary>Whether he can buy, sell and take back now: at home or dead (<see cref="HeroBag.IsOpen"/>). Looking is always possible.</summary>
         bool IsOpen { get; }
 
+        /// <summary>Whether he is on his feet and moving. Then the player has to see where he goes.</summary>
+        bool IsWalking { get; }
+
         /// <summary>When an enemy last hurt him. Any number that changes then will do.</summary>
         int LastHurtTick { get; }
 

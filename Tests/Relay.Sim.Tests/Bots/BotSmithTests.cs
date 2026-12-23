@@ -26,7 +26,7 @@ namespace Relay.Sim.Tests.Bots
                     match.Until(Spawn + SmithClock.StayTicks);
                     var claimed = Assert.Single(match.Told(SmithEventKind.Claimed));
                     Assert.Equal((team, 2), (claimed.Event.Team!.Value, match.Told(SmithEventKind.SealBroken).Count));
-                    Assert.Contains(match.Orders, o => o.Command.Verb == Verb.PingLane && match.Told(SmithEventKind.ClaimStarted)[^1].Tick <= o.Tick && o.Tick < claimed.Tick);
+                    Assert.Contains(match.Orders, o => o.Command.Verb == Verb.PingLane && match.Told(SmithEventKind.ClaimStarted)[^1].Tick <= o.AcceptedTick && o.AcceptedTick < claimed.Tick);
                 }
         }
 
@@ -121,8 +121,8 @@ namespace Relay.Sim.Tests.Bots
             match.Come(Team.Blue, BotSkill.Exact, 2, place: new Vec2(-6_000, 0), only: 0);
             match.Send(3, Verb.Claim);
             match.Until(match.World.Tick + 60);
-            Assert.Contains(match.Orders, o => o.Command.Seat == 0 && o.Command.Verb == Verb.Attack);
-            Assert.All(match.Orders.Where(o => o.Command.Seat == 0 && o.Command.Verb == Verb.Attack), o => Assert.Equal(4, o.Command.TargetId));
+            Assert.True(match.World.Heroes[3].Hp < match.World.Heroes[3].MaxHp && match.World.Heroes[4].Hp == match.World.Heroes[4].MaxHp,
+                $"{match.World.Heroes[3].Hp} {match.World.Heroes[4].Hp} {string.Join(", ", match.All.Select(e => $"{e.Tick} {e.Event.Kind}"))} | {string.Join(", ", match.Orders.Select(o => $"{o.AcceptedTick} {o.Command.Seat} {o.Command.Verb} {o.Command.TargetId} {o.Command.AimXMm},{o.Command.AimYMm}"))}");
             Assert.Single(match.Told(SmithEventKind.ClaimBroken));
             Assert.Empty(match.Told(SmithEventKind.Claimed));
         }
@@ -233,8 +233,9 @@ namespace Relay.Sim.Tests.Bots
         {
             var asks = new Listens();
             var bot = new BotPlayer(0, BotRole.UpperLane, skill, seed, "a", new IBotMode[] { asks });
+            // Long enough to have noticed everybody.
             int start = world.Tick;
-            for (int i = 0; i < 2; i++, world.Tick += skill.ThinkTicks - world.Tick % skill.ThinkTicks) bot.Think(world.Tick, TeamView.Of(world, Map, Team.Blue));
+            for (int i = 0; i < 4; i++, world.Tick += skill.ThinkTicks - world.Tick % skill.ThinkTicks) bot.Think(world.Tick, TeamView.Of(world, Map, Team.Blue));
             world.Tick = start;
             return asks.Last;
         }

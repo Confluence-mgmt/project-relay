@@ -11,14 +11,15 @@ namespace Relay.Sim
     /// </summary>
     public sealed class BotPlayer
     {
-        private const int SameGoalMm = 700, ThereMm = 400, SlipMm = 1_200, RestlessTicks = 2 * Simulation.TicksPerSecond, VainWalks = 2;
+        private const int SameGoalMm = 700, ThereMm = 400, SlipMm = 1_200, RestlessTicks = 2 * Simulation.TicksPerSecond, VainWalks = 2, AlongMm = 3_000;
 
         private readonly BotRole _role;
         private readonly IReadOnlyList<IBotMode> _modes;
         private readonly BotReflex _reflex = new BotReflex();
         private int _lastOrderTick = int.MinValue / 2;
         private int _lastPrey, _waitsUntil, _vainWalks;
-        private Vec2 _walkedFrom, _walkedTo;
+        private Vec2 _walkedFrom, _walkedTo, _lookedFrom;
+        private int _heldLooks, _side = 1;
 
         /// <param name="player">Who it is, whatever the seat: its random numbers follow this name and the seed.</param>
         /// <param name="modes">Null for the usual ones.</param>
@@ -89,7 +90,7 @@ namespace Relay.Sim
             bool isBlocking = BotKit.IsBlocking(me);
             if (isBlocking && BotReflex.KeepsArmsUp(scene)) return null;
             // Hands off, or the answer would come too late.
-            if (_reflex.IsWaiting(view.Tick + Skill.CommandGapTicks)) return null;
+            if (_reflex.IsWaiting(view.Tick + Skill.CommandGapTicks) || _reflex.IsStepping(view.Tick)) return null;
 
             int most = 0;
             foreach (var mode in _modes)
@@ -116,6 +117,15 @@ namespace Relay.Sim
                 // An attack or another button takes the arms down by itself. To walk faster the same button does.
                 if (wish.Kind == BotWishKind.Walk || wish.Kind == BotWishKind.Recall) return BotWish.Cast(new BotAttack(me.Cast!.Value.Slot, me.Cast.Value.Aim));
                 return wish.Kind == BotWishKind.Stand ? (BotWish?)null : wish;
+            }
+            // It walks and does not move: Braum's wall has come up in its way. So it goes along it, and to the other side when there is no way on this one.
+            bool isHeld = wish.Kind == BotWishKind.Walk && own.Order == OrderKind.Move && !own.IsBusy && !own.IsRooted && me.Place == _lookedFrom;
+            _heldLooks = isHeld ? _heldLooks + 1 : 0;
+            _lookedFrom = me.Place;
+            if (_heldLooks >= VainWalks && Direction.TryFrom(wish.Place - me.Place, out var ahead))
+            {
+                if (_heldLooks > VainWalks) _side = -_side;
+                return BotWish.Walk(me.Place + Direction.From(new Vec2(-ahead.Y * _side, ahead.X * _side)).Offset(AlongMm));
             }
             // It cannot get any nearer: the place is inside a wall or a gate, and every order to go there ends where it stands. That is waiting too.
             bool isStuck = wish.Kind == BotWishKind.Walk && own.Order == OrderKind.None && !own.IsBusy && !own.IsRooted

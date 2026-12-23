@@ -76,7 +76,8 @@ namespace Relay.Sim
             if (BotSmith.AgeAt(tick) + scene.WalkTicks(SmithState.Place) + SmithClock.ClaimTicks >= SmithClock.StayTicks) return Wants.None;
             if (!smith.IsKneeling && BotSmith.StrikesLeft(Math.Max(arrives, tick)) < SmithState.Seals - smith.BrokenSeals) return Wants.None;
             if (!isThere && Rank(scene) >= Party) return Wants.None;
-            if (!IsWorthTheRisk(scene)) return Wants.None;
+            // One hit ends the claim of a foe, so whoever is there tries it against any number.
+            if (!(isThere && IsTheirs(smith, scene)) && !IsWorthTheRisk(scene)) return Wants.None;
             // Three or four rams end a match, one or two do not.
             return SmithState.RamsByVisit[visit] >= WorthRams ? Wants.BigSmith : Wants.Smith;
         }
@@ -105,6 +106,14 @@ namespace Relay.Sim
                 return scene.DistanceTo(SmithState.Place) > ClaimMm + 500 ? BotWish.Walk(TowardMe(scene, ClaimMm)) : BotWish.Claim();
             }
             return BotWish.Walk(Post(scene));
+        }
+
+        /// <summary>Everybody is told who claims.</summary>
+        private static bool IsTheirs(SeenSmith smith, BotScene scene)
+        {
+            foreach (var claim in smith.Claims ?? Array.Empty<SmithClaim>())
+                if (EntityIds.IsHero(claim.HeroId) && (claim.HeroId - EntityIds.FirstHero) / 3 != (scene.Me.Id - EntityIds.FirstHero) / 3) return true;
+            return false;
         }
 
         private static BotWish Fight(BotScene scene, in SeenHero foe) => BotKit.Against(scene, foe, true) ?? BotWish.Attack(foe.Id);

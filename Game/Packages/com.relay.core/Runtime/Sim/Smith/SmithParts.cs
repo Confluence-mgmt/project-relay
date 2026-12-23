@@ -46,6 +46,8 @@ namespace Relay.Sim
         /// <summary>It is done on this tick plus <see cref="SmithClock.ClaimTicks"/>.</summary>
         public int StartTick { get; }
 
+        internal bool IsDone(int tick) => tick >= StartTick + SmithClock.ClaimTicks;
+
         /// <summary>The road this hero pinged last since the start.</summary>
         public SmithLane? Ping { get; }
 
@@ -58,27 +60,29 @@ namespace Relay.Sim
         }
     }
 
-    /// <summary>The reward: one siege ram like any other (ruling R6), on top of what the wave has anyway.</summary>
+    /// <summary>The reward: siege rams like any other (ruling R6), on top of what the wave has anyway.</summary>
     public readonly struct SmithRam
     {
-        internal SmithRam(Team team, SmithLane lane, int waveTick)
+        internal SmithRam(SmithLane lane, int waveTick, int count)
         {
-            Team = team;
             Lane = lane;
             WaveTick = waveTick;
+            Count = count;
         }
 
-        public Team Team { get; }
         public SmithLane Lane { get; }
 
-        /// <summary>It comes with the wave of this tick.</summary>
+        /// <summary>They come with the wave of this tick.</summary>
         public int WaveTick { get; }
+
+        /// <summary>From <see cref="SmithState.RamsByVisit"/>.</summary>
+        public int Count { get; }
 
         internal void WriteTo(StateHasher hasher)
         {
-            hasher.Add((int)Team);
             hasher.Add((int)Lane);
             hasher.Add(WaveTick);
+            hasher.Add(Count);
         }
     }
 }

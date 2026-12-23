@@ -12,7 +12,7 @@
 
 **Stays out of:** Items, trees, everything else in Unity
 
-**Blocked by:** T-069, T-086, T-092, T-102, T-103, T-095, T-097, T-098, T-109
+**Blocked by:** T-069, T-086, T-092, T-102, T-103, T-095, T-097, T-098, T-109, T-116, T-118, T-119
 
 **Good to know:** two pull requests. This one: measure first (after T-092, T-069, T-103, T-086), then level and sheet on the hero, then hits with their kind, armor and growing units, the client in step. T-112 does time and the client's prediction.
 

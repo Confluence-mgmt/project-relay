@@ -32,7 +32,7 @@ namespace Relay.Game
 
         // Grounds, from the one that lies on the game up to the one that is nearest.
         public static readonly Color Veil = new Color(0.03f, 0.05f, 0.07f, 0.80f);
-        public static readonly Color Ink = new Color(0.06f, 0.09f, 0.12f, 0.95f);
+        public static readonly Color Ink = new Color(0.06f, 0.09f, 0.12f); // solid, or the names of the heroes shine through
         public static readonly Color Plate = new Color(0.11f, 0.16f, 0.20f);
         public static readonly Color Lit = new Color(0.18f, 0.24f, 0.28f);
         public static readonly Color Hollow = new Color(0.05f, 0.07f, 0.10f); // where something will lie

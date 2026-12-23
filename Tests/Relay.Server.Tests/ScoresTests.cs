@@ -1,0 +1,78 @@
+using Relay.Protocol;
+using Relay.Sim;
+
+namespace Relay.Server.Tests
+{
+    /// <summary>T-099: the table of all six. Takedowns, deaths and assists are public (R92, R115), a foe's last hits and all else only at the end.</summary>
+    public class ScoresTests
+    {
+        private static string Line(ScoreEntry e) => $"{e.Takedowns}/{e.Deaths}/{e.Assists} {(e.LastHits is int hits ? $"{hits}" : "-")}{(e.Final is FinalScore f ? $" {f.Damage}" : "")}";
+
+        private static string[] Lines(ScoresMessage table) => table.Seats.Select(Line).ToArray();
+
+        private static ScoresMessage[] Tables(RawClient client) => client.Received.OfType<ScoresMessage>().ToArray();
+
+        /// <summary>
+        /// Two of blue bring down one of red with the third hurting him, red takes a minion and a camp, a gate kills one that nobody hurt. Then blue wins.
+        /// </summary>
+        [Fact]
+        public void Everybody_knows_what_he_may()
+        {
+            var units = new ScriptedUnits
+            {
+                EachTick = (world, tick) =>
+                {
+                    switch (world.Tick)
+                    {
+                        case 60: ScriptedUnits.Hit(world, tick, 1, 5, 300); break;
+                        case 70: ScriptedUnits.Hit(world, tick, 3, 5, 100); break;
+                        case 80: ScriptedUnits.Hit(world, tick, 2, 5, 5_000); break;
+                        case 100: ScriptedUnits.Hit(world, tick, 4, ScriptedUnits.Spawn(world, Team.Blue, 40_000, 10_000), 5_000); break;
+                        case 110: ScriptedUnits.Hit(world, tick, 1, ScriptedUnits.Spawn(world, Team.Red, -40_000, 10_000), 5_000); break;
+                        case 120: ScriptedUnits.Hit(world, tick, 15, 3, 5_000); break;
+                    }
+                },
+                AtTheEnd = (world, tick) => { if (world.Tick == 300) world.Status = MatchStatus.BlueWins; },
+            };
+            var rig = ScriptedUnits.Rig(units, players: 2, economy: new EconomyStage());
+            var blue = rig.Seated(0, acknowledges: true);
+            Assert.Equal(Enumerable.Repeat("0/0/0 0", 3).Concat(Enumerable.Repeat("0/0/0 -", 3)), Lines(Tables(blue).Single()));
+            var red = rig.Seated(3, acknowledges: true);
+            while (rig.Host.World.Tick < 200) rig.Run(5);
+
+            Assert.Equal(new[] { "0/0/1 1", "1/0/0 0", "0/1/1 0", "0/0/0 -", "0/1/0 -", "0/0/0 -" }, Lines(Tables(blue)[^1]));
+            Assert.Equal(new[] { "0/0/1 -", "1/0/0 -", "0/1/1 -", "0/0/0 1", "0/1/0 0", "0/0/0 0" }, Lines(Tables(red)[^1]));
+            // The start, two deaths and the own minion. Nobody hears that something about the others has changed.
+            Assert.Equal((4, 4), (Tables(blue).Length, Tables(red).Length));
+
+            // Whoever comes later knows all of it at once.
+            var late = rig.Seated(1, acknowledges: true);
+            Assert.Equal(Lines(Tables(blue)[^1]), Lines(Tables(late).Single()));
+
+            while (rig.Host.State != HostState.Done) rig.Run(5);
+            foreach (var client in new[] { blue, red, late })
+            {
+                var last = Tables(client)[^1];
+                Assert.True(last.IsFinal);
+                Assert.Equal(new[] { "0/0/1 1 300", "1/0/0 0 800", "0/1/1 0 100", "0/0/0 1 0", "0/1/0 0 0", "0/0/0 0 0" }, Lines(last));
+                Assert.Equal(Enumerable.Range(0, 6).Select(rig.Host.World.EconomyMemory.GoldOf), last.Seats.Select(s => s.Final!.Value.Gold));
+                Assert.Equal(rig.Host.World.Heroes.Select(h => h.Rank), last.Seats.Select(s => s.Final!.Value.Rank));
+                // Before the result, so whoever knows that one has the table too. And nothing final before the end.
+                Assert.IsType<FinishMessage>(client.Received[^1]);
+                Assert.Same(last, client.Received[^2]);
+                Assert.Single(Tables(client), t => t.IsFinal);
+            }
+        }
+
+        [Fact]
+        public void A_duel_has_no_table()
+        {
+            var rig = new HostRig();
+            var client = rig.Seated(0, acknowledges: true);
+            rig.Host.Stop();
+            rig.Run(500);
+            Assert.NotNull(client.Finish);
+            Assert.Empty(Tables(client));
+        }
+    }
+}

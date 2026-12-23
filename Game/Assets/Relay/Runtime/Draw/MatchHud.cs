@@ -33,7 +33,7 @@ namespace Relay.Game
         private readonly KeptText clock = new KeptText(), blueGates = new KeptText(), redGates = new KeptText(), gold = new KeptText(), rank = new KeptText(), gain = new KeptText(), own = new KeptText(), ring = new KeptText();
         private readonly KeptText[] timers = KeptText.Many(Camps), returns = KeptText.Many(WorldState.SeatCount);
 
-        public void Draw(HudPen pen, Camera view, MatchPanel panel, int ownHeroId, ChannelShow? channel, WhoIsWho who)
+        public void Draw(HudPen pen, Camera view, MatchPanel panel, int ownHeroId, ChannelShow? channel, WhoIsWho who, bool hasNews)
         {
             Rect area = HudPen.Area(view);
             float scale = pen.Scale;
@@ -50,7 +50,7 @@ namespace Relay.Game
             DrawOwn(pen, panel, area);
             DrawTimers(pen, panel, area, mine);
             DrawReturns(pen, panel, area, ownHeroId, who);
-            for (int i = 0; i < panel.News.Count; i++)
+            for (int i = 0; hasNews && i < panel.News.Count; i++)
                 pen.Write(new Rect(area.x + 16f * scale, area.y + (190f + 27f * i) * scale, 460f * scale, 25f * scale), panel.News[i].Text, 18, Palette.Pale, TextAnchor.MiddleLeft);
             if (channel is ChannelShow running) DrawChannel(pen, area, running);
         }

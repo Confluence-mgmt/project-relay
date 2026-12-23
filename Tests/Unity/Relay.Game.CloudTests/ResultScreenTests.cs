@@ -94,7 +94,10 @@ namespace Relay.Game.Tests
             return new Vector2(at.x, Screen.height - at.y);
         }
 
-        /// <summary>For the winner and the loser: who won, how, after how long, and what is known of each of the six, all of it in the window.</summary>
+        private static ScoreEntry[] Table(bool isFinal, Team? own = null) => Enumerable.Range(0, 6).Select(i => new ScoreEntry(10 + i, i, 20 + i,
+            isFinal || LineUp.TeamOf(i) == own ? 100 + i : (int?)null, isFinal ? new FinalScore(i % 3 + 1, i == 3 ? 12_345 : 900 + i, 8_000 + i) : (FinalScore?)null)).ToArray();
+
+        /// <summary>For the winner and the loser: who won, how, after how long, and what each of the six did, all of it in the window.</summary>
         [TestCase(0, MatchOutcome.BlueWins, FinishReason.CoreDestroyed, "VICTORY", "The red core is broken  ·  01:10")]
         [TestCase(4, MatchOutcome.BlueWins, FinishReason.CoreDestroyed, "DEFEAT", "The red core is broken  ·  01:10")]
         [TestCase(1, MatchOutcome.RedWins, FinishReason.CoreDestroyed, "DEFEAT", "The blue core is broken  ·  01:10")]
@@ -103,9 +106,9 @@ namespace Relay.Game.Tests
         public void Six_rows(int seat, MatchOutcome outcome, FinishReason why, string title, string ending)
         {
             Join(seat);
-            foreach (int dead in new[] { 2, 4, 2 }) Server.Announce(1_000, MatchEventKind.HeroFell, dead, amount: 1_300);
             Server.Show(2_000, FakeServer.Six());
             Engine.Frame();
+            Server.Score(true, Table(true));
             Server.Finish(outcome, 2_100, why);
             Engine.Frame();
             string[] words = Words();
@@ -113,31 +116,59 @@ namespace Relay.Game.Tests
             CollectionAssert.Contains(words, ending);
             Assert.AreEqual(outcome == MatchOutcome.BlueWins, words.Contains("BLUE WINS"));
             Assert.AreEqual(outcome == MatchOutcome.RedWins, words.Contains("RED WINS"));
+            CollectionAssert.Contains(words, "33", "the takedowns of blue");
+            CollectionAssert.Contains(words, "42", "and of red");
 
             string[] heroes = { "Jinwoo", "Braum", "Kite", "Jinwoo", "Braum", "Kite" }, players = { "Bot", "Bot", "Bot", "Bot", "Li", "nobody" };
-            int[] deaths = { 0, 2, 0, 1, 0, 0 };
             for (int i = 0; i < 6; i++)
-                Assert.AreEqual($"{heroes[i]} {(i == seat ? "You" : players[i])} – / {deaths[i]} / – – – –", RowOf(i, 9));
+            {
+                Assert.AreEqual($"{heroes[i]} {(i == seat ? "You" : players[i])} {10 + i} / {i} / {20 + i} {100 + i} {(i == 3 ? "12.3k" : $"{900 + i}")} {8_000 + i}", RowOf(i, 9));
+                Assert.AreEqual((int?)(i % 3 + 1), screen.Match.Panel.Scores.Of(i).Rank);
+            }
 
             foreach (DrawnBox box in Engine.Writing)
                 Assert.IsTrue(box.Place.x >= -0.5f && box.Place.y >= -0.5f && box.Place.xMax <= Screen.width + 0.5f && box.Place.yMax <= Screen.height + 0.5f, $"{box.Text} at {box.Place}");
         }
 
-        /// <summary>What the numbers will look like once the server tells them, each in its own column.</summary>
+        /// <summary>Whatever the server does not say stands there as unknown: all of it before the first table, and what is not for this player afterwards.</summary>
         [Test]
-        public void Numbers_and_what_is_not_known()
+        public void What_is_not_known()
         {
-            var scores = new MatchScores();
-            scores.Read(new SnapshotMessage(MatchScores.NobodyDeadBefore, 0, FakeServer.Six(), FakeServer.Own()));
-            scores.Hear(new AnnouncementMessage(200, 1, MatchEventKind.HeroFell, 3, 0, null, null, 500));
-            Assert.IsNull(scores.Of(2).Deaths, "he came later and has not seen them all");
-            scores.Forget();
-            scores.Read(new SnapshotMessage(MatchScores.NobodyDeadBefore - 1, 0, new[] { FakeServer.Hero(1, 0, 0) }, FakeServer.Own()));
-            scores.Hear(new AnnouncementMessage(200, 1, MatchEventKind.HeroFell, 3, 0, null, null, 500));
-            Assert.AreEqual((int?)1, scores.Of(2).Deaths);
-            Assert.AreEqual((int?)0, scores.Of(0).Rank);
-            Assert.IsNull(scores.Of(4).Rank, "nobody has seen him yet");
-            foreach (ScoreLine line in scores.Lines) Assert.IsTrue(line.Takedowns == null && line.Assists == null && line.LastHits == null && line.Damage == null && line.Gold == null);
+            Join();
+            Server.Show(100, FakeServer.Hero(1, 0, 0));
+            Keyboard.current.tabKey.isPressed = true;
+            Engine.Frame();
+            Assert.AreEqual("Jinwoo You – / – / – –", RowOf(0, 9));
+            Server.Score(false, Table(false, Team.Blue));
+            Engine.Frame();
+            Assert.AreEqual("Kite Bot 12 / 2 / 22 102", RowOf(2, 9));
+            Assert.AreEqual("Kite nobody 15 / 5 / 25 –", RowOf(5, 9));
+            foreach (int seat in new[] { 0, 5 }) Assert.IsTrue(screen.Match.Panel.Scores.Of(seat).Damage == null && screen.Match.Panel.Scores.Of(seat).Gold == null);
+
+            // Without a table, as when the server has stopped, the end is still there.
+            Server.Finish(MatchOutcome.Void, 2_100, FinishReason.ServerFault);
+            Engine.Frame();
+            CollectionAssert.Contains(Words(), "NO RESULT");
+            Assert.AreEqual("Kite nobody 15 / 5 / 25 – – –", RowOf(5, 9));
+        }
+
+        /// <summary>The news stand where the table begins, so they wait until it is gone.</summary>
+        [Test]
+        public void No_news_under_the_table()
+        {
+            Join();
+            Server.Show(100, FakeServer.Six());
+            Server.Announce(100, MatchEventKind.RankReached, 1, amount: 2);
+            Engine.Frame();
+            string news = screen.Match.Panel.News.Single().Text;
+            CollectionAssert.Contains(Words(), news);
+            Keyboard.current.tabKey.isPressed = true;
+            Engine.Frame();
+            CollectionAssert.DoesNotContain(Words(), news);
+            Assert.AreEqual(1f, Look.Ink.a, "nothing shines through");
+            Keyboard.current.tabKey.isPressed = false;
+            Engine.Frame();
+            CollectionAssert.Contains(Words(), news);
         }
 
         /// <summary>The table is there exactly while Tab is down, with nothing about foes that nobody has seen, and a frame with it makes nothing new.</summary>
@@ -146,6 +177,7 @@ namespace Relay.Game.Tests
         {
             Join(from: 0);
             Assert.AreEqual("Braum Li", RowOf(4, 2), "while everybody waits for the start");
+            Server.Score(false, Table(false, Team.Blue));
             for (int tick = 100; tick <= 180; tick += 2)
             {
                 Server.Match = FakeServer.Units(returns: new[] { new HeroReturn(5, 3_000) });
@@ -158,7 +190,7 @@ namespace Relay.Game.Tests
                 Keyboard.current.tabKey.isPressed = isHeld;
                 // Between two snapshots, when everything has been there before.
                 for (int i = 0; i < 40; i++) Engine.Frame();
-                Assert.AreEqual(isHeld ? "Braum Li – / 0 / – –" : "", RowOf(4, 7));
+                Assert.AreEqual(isHeld ? "Braum Li 14 / 4 / 24 –" : "", RowOf(4, 7));
                 long before = GC.GetAllocatedBytesForCurrentThread();
                 for (int i = 0; i < 40; i++) Engine.Frame();
                 return (GC.GetAllocatedBytesForCurrentThread() - before) / 40;
@@ -185,7 +217,7 @@ namespace Relay.Game.Tests
         {
             Screen.SetResolution(width, 1080, FullScreenMode.Windowed);
             Join();
-            Server.Announce(1_000, MatchEventKind.HeroFell, 1, amount: 1_300);
+            Server.Score(false, Table(false, Team.Blue));
             Server.Show(2_000, FakeServer.Six());
             Engine.Frame();
             Click(new Vector2(Screen.width / 2f, 180f));
@@ -207,7 +239,7 @@ namespace Relay.Game.Tests
             Server.Finish(MatchOutcome.BlueWins, 2_100, FinishReason.CoreDestroyed);
             Engine.Frame();
             CollectionAssert.Contains(Words(), "VICTORY");
-            Assert.AreEqual("Jinwoo You – / 0 / –", RowOf(0, 3), "nothing is left of the match before");
+            Assert.AreEqual("Jinwoo You – / – / –", RowOf(0, 3), "nothing is left of the match before");
 
             UnityEngine.Object.Destroy(screen.gameObject);
             Engine.Frame();

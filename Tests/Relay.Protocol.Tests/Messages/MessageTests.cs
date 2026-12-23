@@ -73,10 +73,13 @@ namespace Relay.Protocol.Tests.Messages
             new SeatEntry((HeroKind)200, SeatHolder.Player, "진우"), new SeatEntry(0, SeatHolder.Bot), new SeatEntry(HeroKind.Braum, SeatHolder.Player, "x"),
         }, isPractice);
 
+        private static ScoresMessage Scores(bool isFinal) => new ScoresMessage(Enumerable.Range(0, 6)
+            .Select(i => new ScoreEntry(300 + i, 2 * i, 65_535 - i, isFinal || i < 3 ? 1_000 + i : null, isFinal ? new FinalScore(i % (RankRules.MaxRank + 1), 1_000_000 + i, 70_000 + i) : null)).ToArray(), isFinal);
+
         private static Message[] One_of_each() => new Message[]
         {
             Join(), Commands(), Snapshot(), CombatEvent(), Finish(),
-            new SeatMessage(4), new JoinRefusedMessage(JoinRefusal.SeatTaken), new OrderRefusedMessage(43, OrderRefusal.NotReady), new SnapshotAckMessage(600), Announcement(), new LineUpMessage(Six()),
+            new SeatMessage(4), new JoinRefusedMessage(JoinRefusal.SeatTaken), new OrderRefusedMessage(43, OrderRefusal.NotReady), new SnapshotAckMessage(600), Announcement(), new LineUpMessage(Six()), Scores(true),
         };
 
         private static MessageSender SenderOf(Message message) =>
@@ -140,6 +143,7 @@ namespace Relay.Protocol.Tests.Messages
             foreach (bool isPractice in new[] { false, true }) AssertRoundTrip(new SeatMessage(5, Six(isPractice)));
             AssertRoundTrip(new LineUpMessage(new LineUp(Enumerable.Repeat(new SeatEntry(HeroKind.Kite, SeatHolder.Player, new string('진', PlayerName.MaxLength)), 6).ToArray(), false)));
             AssertRoundTrip(new JoinMessage(1, 2, 3, new byte[] { 1 }, "진우 Jo"));
+            AssertRoundTrip(Scores(false));
             foreach (var reason in Enum.GetValues<JoinRefusal>()) AssertRoundTrip(new JoinRefusedMessage(reason));
             foreach (var reason in Enum.GetValues<OrderRefusal>()) AssertRoundTrip(new OrderRefusedMessage(int.MaxValue, reason));
 
@@ -436,6 +440,28 @@ namespace Relay.Protocol.Tests.Messages
             foreach (int sequence in new[] { 0, -1 }) AssertPatchRefused(MessageRefusal.OutOfRange, new OrderRefusedMessage(1, OrderRefusal.Busy), 0, I32(sequence));
 
             AssertPatchRefused(MessageRefusal.OutOfRange, new SnapshotAckMessage(0), 0, I32(-2));
+
+            // Scores: final or not, then three counts and whether there are last hits for each seat. In the final one the last hits follow on 8, rank on 10, damage on 11 and gold on 15.
+            AssertPatchRefused(MessageRefusal.BadLength, Scores(true), 0, 0);
+            AssertPatchRefused(MessageRefusal.BadLength, Scores(true), 7, 2);
+            AssertPatchRefused(MessageRefusal.OutOfRange, Scores(true), 10, (byte)(RankRules.MaxRank + 1));
+            AssertPatchRefused(MessageRefusal.OutOfRange, Scores(true), 11, I32(-1));
+            AssertPatchRefused(MessageRefusal.OutOfRange, Scores(true), 15, I32(-1));
+            var full = new ScoreEntry(1, 1, 1, 1, new FinalScore(1, 1, 1));
+            foreach (int count in new[] { 0, 5, 7 }) AssertNotSent(MessageRefusal.BadCount, new ScoresMessage(new ScoreEntry[count], false));
+            void Table(MessageRefusal why, ScoreEntry last, bool isFinal) => AssertNotSent(why, new ScoresMessage(Enumerable.Repeat(isFinal ? full : new ScoreEntry(1, 1, 1), 5).Append(last).ToArray(), isFinal));
+            foreach (int bad in new[] { -1, 65_536 })
+            {
+                Table(MessageRefusal.OutOfRange, new ScoreEntry(bad, 0, 0), false);
+                Table(MessageRefusal.OutOfRange, new ScoreEntry(0, bad, 0), false);
+                Table(MessageRefusal.OutOfRange, new ScoreEntry(0, 0, bad), false);
+                Table(MessageRefusal.OutOfRange, new ScoreEntry(0, 0, 0, bad), false);
+            }
+            Table(MessageRefusal.OutOfRange, new ScoreEntry(1, 1, 1, 1, new FinalScore(-1, 1, 1)), true);
+            // Nothing that is only for the end may slip out before, and the end has all of it.
+            Table(MessageRefusal.Contradiction, full, false);
+            Table(MessageRefusal.Contradiction, new ScoreEntry(1, 1, 1, 1), true);
+            Table(MessageRefusal.Contradiction, new ScoreEntry(1, 1, 1, null, new FinalScore(1, 1, 1)), true);
 
             // Finish: match 0, outcome 8, reason 9, tick 10, results version 14.
             foreach (byte value in new byte[] { 0, 5, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Finish(), 8, value);

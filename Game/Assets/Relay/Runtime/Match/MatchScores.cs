@@ -1,60 +1,51 @@
-using System.Collections.Generic;
 using Relay.Protocol;
 using Relay.Sim;
 
 namespace Relay.Game
 {
-    /// <summary>What a hero did in this match. Null is what the server has not told: it is shown as unknown and never guessed.</summary>
+    /// <summary>One row of the table. Null is what the server has not told: it is shown as unknown and never guessed.</summary>
     public struct ScoreLine
     {
-        /// <summary>As this player saw it last.</summary>
+        /// <summary>As this player saw it last, and at the end as it was.</summary>
         public int? Rank;
 
-        public int? Takedowns, Deaths, Assists, LastHits;
-
-        /// <summary>To heroes.</summary>
-        public int? Damage;
-
-        /// <summary>Everything he earned.</summary>
-        public int? Gold;
+        public int? Takedowns, Deaths, Assists, LastHits, Damage, Gold;
     }
 
-    /// <summary>The numbers of all six, one line for each seat.</summary>
+    /// <summary>The numbers of all six, one line for each seat. They come from the server's table, and the ranks of the match from the snapshots.</summary>
     public sealed class MatchScores
     {
-        /// <summary>Nobody can have died before this tick, so whoever comes until then misses no death.</summary>
-        public const int NobodyDeadBefore = 5 * Simulation.TicksPerSecond;
-
         private readonly ScoreLine[] lines = new ScoreLine[WorldState.SeatCount];
-        private bool hasBegun;
-
-        public IReadOnlyList<ScoreLine> Lines => lines;
+        private ScoresMessage read;
 
         public ref readonly ScoreLine Of(int seat) => ref lines[seat];
 
         public void Forget()
         {
             System.Array.Clear(lines, 0, lines.Length);
-            hasBegun = false;
+            read = null;
         }
 
-        /// <summary>Everybody hears of every death (ruling R92).</summary>
-        public void Hear(AnnouncementMessage told)
+        /// <summary>Call it every frame.</summary>
+        /// <param name="table">Null before the server has said it.</param>
+        public void Read(SnapshotMessage newest, ScoresMessage table)
         {
-            if (told.Kind == MatchEventKind.HeroFell && EntityIds.IsHero(told.UnitId)) lines[told.UnitId - EntityIds.FirstHero].Deaths++;
-        }
-
-        /// <summary>Call it every frame, after the announcements.</summary>
-        public void Read(SnapshotMessage newest)
-        {
-            if (!hasBegun)
-            {
-                hasBegun = true;
-                // Whoever comes later does not know how often anybody has died.
-                if (newest.Tick < NobodyDeadBefore)
-                    for (int i = 0; i < lines.Length; i++) lines[i].Deaths ??= 0;
-            }
             for (int i = 0; i < newest.Heroes.Count; i++) lines[newest.Heroes[i].EntityId - EntityIds.FirstHero].Rank = newest.Heroes[i].Rank;
+            if (table == null || table == read) return;
+            read = table;
+            for (int seat = 0; seat < lines.Length; seat++)
+            {
+                ScoreEntry entry = table.Seats[seat];
+                ref ScoreLine line = ref lines[seat];
+                line.Takedowns = entry.Takedowns;
+                line.Deaths = entry.Deaths;
+                line.Assists = entry.Assists;
+                line.LastHits = entry.LastHits;
+                if (!(entry.Final is FinalScore final)) continue;
+                line.Rank = final.Rank;
+                line.Damage = final.Damage;
+                line.Gold = final.Gold;
+            }
         }
     }
 }

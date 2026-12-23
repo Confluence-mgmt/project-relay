@@ -18,7 +18,7 @@ namespace Relay.Game
         /// <summary>While Tab is held, and while everybody waits for the start.</summary>
         public void DrawTable(HudPen pen, Camera view, DuelSession session, MatchPanel panel)
         {
-            if (!session.Who.IsKnown || !pen.Prepare(view)) return;
+            if (!pen.Prepare(view)) return;
             Rect area = HudPen.Area(view);
             float wide = ScoreTable.Width(false) + 2f * Look.Wide, before = pen.Fit(wide, area), unit = pen.Scale;
             var window = new Rect(area.center.x - wide * unit / 2f, area.y + 150f * unit, wide * unit, (ScoreTable.Height + 2f * Look.Room) * unit);

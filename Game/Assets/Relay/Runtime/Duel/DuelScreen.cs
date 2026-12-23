@@ -263,10 +263,11 @@ namespace Relay.Game
                 screens.DrawEnd(hud.Pen, picture, Session, match.Panel, state.Result, DuelControls.At());
                 return;
             }
-            match.DrawHud(hud.Pen, picture, Session, poses);
-            hud.Draw(picture, Session, poses, bars, match.Units);
             // Also while everybody waits for the start.
-            if (match.Panel.IsMatch && (DuelControls.IsTableHeld() || state.Newest.Tick == 0)) screens.DrawTable(hud.Pen, picture, Session, match.Panel);
+            bool hasTable = match.Panel.IsMatch && Session.Who.IsKnown && (DuelControls.IsTableHeld() || state.Newest.Tick == 0);
+            match.DrawHud(hud.Pen, picture, Session, poses, hasTable);
+            hud.Draw(picture, Session, poses, bars, match.Units);
+            if (hasTable) screens.DrawTable(hud.Pen, picture, Session, match.Panel);
         }
 
         private void OnDestroy()

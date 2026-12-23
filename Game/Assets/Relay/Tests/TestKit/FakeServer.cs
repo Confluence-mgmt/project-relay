@@ -87,6 +87,9 @@ namespace Relay.Game.TestKit
             return new UnitSnapshot(id, UnitKind.Camp, null, new Vec2(x, y), Direction.From(new Vec2(faceX, 0)), hp ?? CampNumbers.Of(kind).MaxHp, attack, kind, mode);
         }
 
+        /// <summary>The table of all six.</summary>
+        public void Score(bool isFinal, params ScoreEntry[] seats) => Tell(new ScoresMessage(seats, isFinal));
+
         public void Finish(MatchOutcome outcome, int tick, FinishReason why = FinishReason.HeroDefeated) => Tell(new FinishMessage(MatchId, outcome, why, tick, 1));
 
         /// <summary>The server closes the connection.</summary>

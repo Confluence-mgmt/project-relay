@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using Relay.Client;
 using Relay.Game.TestKit;
@@ -33,6 +34,7 @@ namespace Relay.Game.Tests
             server.Show(100, FakeServer.Six());
             server.Announce(100, MatchEventKind.HeroFell, 5, amount: 400);
             yield return null;
+            server.Score(true, Enumerable.Repeat(new ScoreEntry(3, 1, 2, 80, new FinalScore(2, 9_000, 4_000)), 6).ToArray());
             server.Finish(MatchOutcome.BlueWins, 2_100, FinishReason.CoreDestroyed);
             for (int i = 0; i < 5; i++) yield return null;
             Assert.AreEqual(ClientStatus.Finished, screen.Session.Client.Status);

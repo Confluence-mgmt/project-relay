@@ -91,7 +91,6 @@ namespace Relay.Game
         /// <summary>Tell it every announcement once, in order.</summary>
         public void Hear(AnnouncementMessage told, int ownHeroId, double seconds, WhoIsWho names = null)
         {
-            Scores.Hear(told);
             if (told.Kind == MatchEventKind.GoldEarned)
             {
                 // What comes at once is one number.
@@ -114,7 +113,6 @@ namespace Relay.Game
             if (match == null) return;
 
             Tick = newest.Tick;
-            Scores.Read(newest);
             Rank = Interpolation.TryFind(newest, ownHeroId, out var own) ? own.Rank : Rank;
             if (nextRankFor != match.Gold) NextRankGold = GoldAbove(nextRankFor = match.Gold);
             OwnReturn = null;

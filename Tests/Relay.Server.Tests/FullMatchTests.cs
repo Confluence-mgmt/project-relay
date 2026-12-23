@@ -38,6 +38,7 @@ namespace Relay.Server.Tests
             public int MaxBytes { get; private set; }
             public long Bytes { get; private set; }
             public FinishMessage? Finish { get; private set; }
+            public ScoresMessage? Scores { get; private set; }
             public HashSet<UnitKind> Kinds { get; } = new();
             public List<AnnouncementMessage> Heard { get; } = new();
             public int LastHits { get; private set; }
@@ -53,6 +54,7 @@ namespace Relay.Server.Tests
                 foreach (var message in _client.Received)
                 {
                     if (message is FinishMessage finish) Finish = finish;
+                    if (message is ScoresMessage scores) Scores = scores;
                     if (message is AnnouncementMessage told)
                     {
                         Assert.Equal(++_lastNumber, told.Number);
@@ -100,6 +102,15 @@ namespace Relay.Server.Tests
             Assert.All(players, p => Assert.Equal((rig.Host.Result.Outcome, rig.Host.Result.Reason), (p.Finish!.Outcome, p.Finish.Reason)));
             Assert.All(players, p => Assert.InRange(p.MaxBytes, 200, ChannelLimits.MaxUnreliableBytes));
             Assert.Contains(world.Heroes, h => h.Rank > 0);
+            // The table at the end agrees with what everybody was told on the way.
+            foreach (var player in players)
+            {
+                Assert.True(player.Scores!.IsFinal);
+                Assert.Equal(Enumerable.Range(0, 6).Select(world.EconomyMemory.GoldOf), player.Scores.Seats.Select(s => s.Final!.Value.Gold));
+                Assert.Equal(Enumerable.Range(1, 6).Select(id => player.Heard.Count(a => a.Kind == MatchEventKind.HeroFell && a.UnitId == id)), player.Scores.Seats.Select(s => s.Deaths));
+                Assert.InRange(player.Scores.Seats.Sum(s => s.Takedowns), 1, player.Scores.Seats.Sum(s => s.Deaths));
+            }
+            _output.WriteLine(string.Join(" | ", players[0].Scores!.Seats.Select(s => $"{s.Takedowns}/{s.Deaths}/{s.Assists} {s.LastHits} hits, {s.Final!.Value.Damage} damage, {s.Final.Value.Gold} gold")));
             var verdict = ReplayVerifier.Verify(rig.Host.ToReplay(), RulesVersion.Current, MatchMaps.FullCrossroads);
             Assert.True(verdict.Outcome == ReplayOutcome.Match, verdict.Message);
         }

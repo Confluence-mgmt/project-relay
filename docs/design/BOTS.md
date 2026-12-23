@@ -22,7 +22,19 @@ The hero, gold, sight and rules are the same for all. A better level makes every
 
 On relay-1.36. The average player is that of `docs/design/PLAYTEST.md`.
 
-MEASURED
+| | Beginner | Regular | Strong |
+|---|---:|---:|---:|
+| Three average people win, of 40 (before: 2, 0, 0) | **36** | 2 | 0 |
+| Kills for each death of those three (before: about 0.4, 0.2, 0.1) | **1.3** | 0.9 | 0.4 |
+| The same three with a machine's hands win, of 40 | 39 | 14 | 3 |
+| One average Jinwoo among bots, kills to deaths | 10.9 to 5.5 | 8.5 to 5.7 | 5.8 to 7.6 |
+| The same with Braum / Kite | 2.7 to 5.8 / 2.7 to 10.0 | 1.4 to 7.4 / 2.2 to 11.2 | 0.5 to 8.2 / 1.2 to 12.0 |
+| Two steady players (a test, very simple) and a beginner against three, of 200 | 160 | | |
+| Beats the level below, of 200 | | 194 | 181 |
+
+- Against regular bots three average people fight almost as equals and still lose the match. That is the end of the match: bots go together from 9:00 on, and the simple head of the average player never does.
+- With Braum and Kite the average player still dies more often than he kills, also against beginners. His head plays them badly (Kite walks into fists), so this says little about people. It is the first thing to ask
+  Michael in the big test.
 
 **One number is outside the ticket.** Neighbouring levels should win 75 to 90 of 100. Strong against regular does, regular against beginner is far above. Twenty settings were tried. Whenever the beginner held
 regular bots to 90, average people won only about half of their matches against him. His being beatable comes first (R110).

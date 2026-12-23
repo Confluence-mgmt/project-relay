@@ -88,6 +88,38 @@ namespace Relay.Sim.Tests.Bots
         }
 
         [Fact]
+        public void A_beginner_thinks_he_is_stronger_than_he_is()
+        {
+            // The same even fight, judged by many of them. Each is wrong in his own way, and together they are wrong in one.
+            double Mean(BotSkill skill)
+            {
+                var asks = Enumerable.Range(1, 400).Select(seed =>
+                {
+                    var mode = new Judges();
+                    Orders(Pair(4_000), skill, 60, mode, (ulong)seed);
+                    return mode.Odds;
+                }).ToArray();
+                return asks.Average();
+            }
+            double exact = Mean(BotSkill.Exact);
+            Assert.InRange(Mean(BotSkill.Beginner) / exact, 1.12, 1.28);
+            Assert.InRange(Mean(BotSkill.Strong) / exact, 1.04, 1.16);
+        }
+
+        private sealed class Judges : IBotMode
+        {
+            public int Odds { get; private set; }
+
+            public int Desire(BotScene scene)
+            {
+                Odds = scene.Odds(scene.Me.Place);
+                return 1;
+            }
+
+            public BotWish Act(BotScene scene) => default;
+        }
+
+        [Fact]
         public void The_map_is_forgotten_most_of_the_time_and_less_so_late()
         {
             double Share(BotSkill skill, int from)

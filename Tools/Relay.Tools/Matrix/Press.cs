@@ -33,6 +33,7 @@ namespace Relay.Tools.Matrix
             int reach = Math.Max(a.Strikes?.RangeMm ?? 0, a.Finisher?.RangeMm ?? 0);
             if (a.Dash is DashDef dash && !Away) reach = Math.Max(reach, dash.DistanceMm + (dash.Hit.HasValue ? 2 * hero.RadiusMm : 0));
             if (a.Wall is WallDef wall) reach = Math.Max(reach, wall.RangeMm + wall.HurtsWithinMm);
+            if (a.Area is AreaDef area) reach = Math.Max(reach, area.IsStrip ? area.LengthMm : area.RangeMm + area.RadiusMm);
             return Math.Max(reach, a.Shot?.RangeMm ?? 0);
         }
 
@@ -44,6 +45,11 @@ namespace Relay.Tools.Matrix
             if (a.Guard is GuardDef guard) length = Math.Max(length, guard.WindowTicks);
             if (a.Shot is ShotDef shot) length = Math.Max(length, shot.ReleaseTick + Flight(shot.RangeMm, shot.SpeedMmPerSec));
             if (a.Wall is WallDef wall) length = Math.Max(length, wall.RiseTick + wall.Ticks);
+            if (a.Area is AreaDef area)
+            {
+                length = Math.Max(length, area.LastTick + 1);
+                if (area.Status is HitStatus held && held.Kind == StatusKind.Stun) length = Math.Max(length, area.LastTick + held.Ticks + 1);
+            }
             foreach (HitStatus? status in new[] { a.Strikes?.Status, a.Finisher?.Status, a.Dash?.Hit?.Status })
                 if (status is HitStatus s && s.Kind == StatusKind.Stun) length = Math.Max(length, a.LastEffectTick + s.Ticks + 1);
             return length + 1;
@@ -62,6 +68,7 @@ namespace Relay.Tools.Matrix
             if (!Away && a.Dash is DashDef dash && dash.Hit is DashHitDef hit) hits.Add((dash.FirstTick, hit.Damage));
             if (a.Shot is ShotDef shot) hits.Add((shot.ReleaseTick, shot.Damage));
             if (a.Wall is WallDef wall && wall.Damage > 0) hits.Add((wall.RiseTick, wall.Damage));
+            if (a.Area is AreaDef area && area.Damage > 0) hits.AddRange(Enumerable.Range(0, area.Count).Select(i => (area.FirstTick + i * area.EveryTicks, area.Damage)));
             return hits;
         }
 

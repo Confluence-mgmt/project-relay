@@ -190,7 +190,7 @@ namespace Relay.Sim
     public sealed class TeamView
     {
         private TeamView(int tick, Team team, SeenHero[] friends, SeenHero[] foes, OwnHero[] own, bool[] foeIsDead, SeenMinion[] minions,
-            SeenStructure[] structures, SeenCamp[] camps, BotGround ground, bool? ringIsOurs, int ringTicks)
+            SeenStructure[] structures, SeenCamp[] camps, BotGround ground, bool? ringIsOurs, int ringTicks, GroundArea[] areas)
         {
             Tick = tick;
             Team = team;
@@ -204,6 +204,7 @@ namespace Relay.Sim
             Ground = ground;
             RingIsOurs = ringIsOurs;
             RingTicks = ringTicks;
+            Areas = areas;
         }
 
         public int Tick { get; }
@@ -240,6 +241,9 @@ namespace Relay.Sim
         public bool? RingIsOurs { get; }
 
         public int RingTicks { get; }
+
+        /// <summary>What heroes of both teams have drawn on the ground, as far as the team sees it. It does not say who: <see cref="GroundArea.OwnerId"/> is nobody.</summary>
+        public IReadOnlyList<GroundArea> Areas { get; }
 
         /// <summary>Between two ticks, before the next one is worked out.</summary>
         public static TeamView Of(WorldState world, MatchMap map, Team team)
@@ -293,7 +297,9 @@ namespace Relay.Sim
             var ring = world.EndingMemory.Ring;
             bool? ringIsOurs = ring.Holder.HasValue ? ring.Holder == team : (bool?)null;
             return new TeamView(world.Tick, team, friends.ToArray(), foes.ToArray(), own, foeIsDead, minions.ToArray(), structures.ToArray(), camps.ToArray(),
-                BotGround.Of(field, team), ringIsOurs, ring.Ticks);
+                BotGround.Of(field, team), ringIsOurs, ring.Ticks,
+                Array.ConvertAll(Array.FindAll(world.GroundAreas, a => TeamSight.Sees(world, sight, team, a)), a =>
+                    new GroundArea(a.Team, EntityIds.None, a.CastId, a.Def, Turn(a.Place), Direction.From(Turn(new Vec2(a.Aim.X, a.Aim.Y))), a.StartTick)));
         }
 
         /// <summary>From the map to the view of this team and back, which is the same sum.</summary>

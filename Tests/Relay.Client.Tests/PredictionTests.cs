@@ -1247,6 +1247,52 @@ namespace Relay.Client.Tests
             Assert.InRange(server.Corrections.Count, 0, 1);
         }
 
+        /// <summary>What Sable draws lies there from the press on, for as long as at the server and at the same place. Later nothing is left, here or there.</summary>
+        [Fact]
+        public void The_own_strip_is_there_from_the_press_on()
+        {
+            var server = Ready(new SmallServer(140, SableKit.Practice, setUp: w => w.Heroes[0].Position = Start));
+            Assert.Empty(server.Own.Areas);
+            server.Client.Cast(AbilitySlot.Q, new Vec2(0, 4_000));
+            server.Run(OneTickMs);
+            var strip = Assert.Single(server.Own.Areas);
+            Assert.Empty(server.World.GroundAreas);
+            Assert.Equal((Start, Team.Blue, 8_000), (strip.Place, strip.Team, strip.Def.LengthMm));
+            int seen = 0, breaks = strip.EndTick;
+            server.Run(1_200, () =>
+            {
+                if (server.Own.Areas.Count == 0) return;
+                seen++;
+                Assert.Equal(Start, Assert.Single(server.Own.Areas).Place);
+                Assert.InRange(server.Own.Areas[0].EndTick, breaks - 2, breaks + 2);
+                Assert.True(server.Own.Tick < server.Own.Areas[0].EndTick);
+            });
+            Assert.InRange(seen, 5, 60);
+            Assert.Empty(server.Own.Areas);
+            Assert.Equal(0, server.Own.Snaps);
+        }
+
+        /// <summary>Whoever walks through a hostile glyph is slow here on the same steps as at the server. Without that every snapshot would pull him back.</summary>
+        [Theory]
+        [InlineData(30)]
+        [InlineData(140)]
+        public void A_glyph_slows_him_here_too(int roundTripMs)
+        {
+            var server = Alone(roundTripMs);
+            var red = server.World.Heroes[3];
+            (red.Hp, red.Position) = (red.MaxHp, new Vec2(0, 30_000));
+            var glyph = new AreaDef(0, 1, 200, 1, 0, 2_500, 0, status: new HitStatus(StatusKind.Slow, 3_000, 2));
+            server.World.SetGroundAreas(new[] { new GroundArea(Team.Red, 4, 0, glyph, new Vec2(5_000, 0), Direction.From(new Vec2(1, 0)), server.World.Tick) });
+            GroundAreas.PlayAhead(server.World, new TickData());
+            server.Run(200);
+            server.Client.Move(new Vec2(12_000, 0));
+            bool wasSlow = false;
+            server.Run(3_500, () => wasSlow |= server.Me.Has(StatusKind.Slow));
+            Assert.True(wasSlow);
+            Assert.Equal(new Vec2(12_000, 0), server.Own.Position);
+            Assert.InRange(Largest(server), 0, 60);
+        }
+
         [Fact]
         public void After_a_long_pause_the_clock_jumps_and_all_is_right_again()
         {

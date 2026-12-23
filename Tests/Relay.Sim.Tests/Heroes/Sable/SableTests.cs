@@ -204,10 +204,11 @@ namespace Relay.Sim.Tests.Heroes.Sable
             Assert.Empty(turned.Hero.Shields);
             Assert.Equal((0, 3 + 360), (turned[AbilitySlot.W].Charges, turned[AbilitySlot.W].NextChargeTick));
 
-            // What it holds goes first.
+            // What it holds goes first: his blow does 84 against her armor.
             var hit = Match(At(1_500, 0), At(0, 1_500)).At(0, Verb.AttackTarget, target: 1, seat: 3).At(1, Verb.CastW, 1_000).At(10, Verb.AttackTarget, target: 1, seat: 4).Until(20);
-            Assert.Empty(hit.Hero.Shields);
-            Assert.Equal(90, Assert.Single(hit.Events, e => e.Kind == SimEventKind.ShieldDamaged).Amount);
+            Assert.Equal(new[] { 6 }, hit.Hero.Shields.Select(s => s.Amount));
+            Assert.Equal(84, Assert.Single(hit.Events, e => e.Kind == SimEventKind.ShieldDamaged).Amount);
+            Assert.Equal(hit.Hero.MaxHp, hit.Hero.Hp);
         }
 
         [Fact]

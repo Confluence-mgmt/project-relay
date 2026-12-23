@@ -35,6 +35,7 @@ namespace Relay.Game
         private OwnHeroRules rules;
         private Palette palette;
         private DuelPainter painter;
+        private GroundPainter ground;
         private MatchClient shown;
         private bool isWelcomed;
         private MatchView match;
@@ -77,6 +78,7 @@ namespace Relay.Game
             shapes = new MapShapes();
             palette = new Palette(plain);
             painter = new DuelPainter(palette);
+            ground = new GroundPainter(palette);
             MapView.Build(transform, shapes, palette);
             match = new MatchView(transform, shapes, palette);
             Application.targetFrameRate = FramesPerSecond;
@@ -246,6 +248,7 @@ namespace Relay.Game
             match.Draw(Session, poses);
             painter.DrawHeroes(poses, Session.Casts, Session.Picture.Now, Session.Client.HeroId, bodies?.Stage);
             painter.DrawCasts(poses, Session.Casts, Session.Picture.Now, Session.Clock.Shown, bodies?.Stage);
+            if (Session.Client.Own != null) ground.Draw(Session.Client.Own.Areas, Session.Client.Own.Tick, own.Team);
             try
             {
                 bodies?.Draw(Session.Casts);

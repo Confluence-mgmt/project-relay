@@ -8,7 +8,8 @@ namespace Relay.Game
 {
     /// <summary>
     /// A hero of plain shapes until he has a body of his own (ruling R49: never shown as progress on looks). Nobody can take one for the other: Jinwoo
-    /// has fists, Braum is broad and carries a shield as wide as himself, Kite is thin with a cape and a bow. The hat is blue and the horns are red.
+    /// has fists, Braum is broad and carries a shield as wide as himself, Kite is thin with a cape and a bow,
+    /// Sable is a tall cone with a broken prism in the air before her. The hat is blue and the horns are red.
     /// </summary>
     public sealed class StandIn
     {
@@ -33,6 +34,12 @@ namespace Relay.Game
                     hand = new ShapeMesh()
                         .Box(new Vector3(-0.05f, 0.45f, 0.35f), new Vector3(0.05f, 0.85f, 0.45f)).Box(new Vector3(-0.05f, 0.8f, 0.45f), new Vector3(0.05f, 1.5f, 0.57f))
                         .Box(new Vector3(-0.05f, 1.45f, 0.35f), new Vector3(0.05f, 1.85f, 0.45f)).ToMesh("Kite Bow");
+                    break;
+                case HeroKind.Sable:
+                    body = new ShapeMesh().Turned(20, (0f, 0f), (0.72f, 0.04f), (0.5f, 0.6f), (0.2f, 1.9f), (0.1f, 2.35f), (0f, 2.4f)).ToMesh("Sable Mantle");
+                    // Two halves that do not meet.
+                    hand = new ShapeMesh()
+                        .Box(new Vector3(-0.16f, 0.8f, 0.7f), new Vector3(0.1f, 1.25f, 0.9f)).Box(new Vector3(-0.04f, 1.4f, 0.74f), new Vector3(0.22f, 1.85f, 0.94f)).ToMesh("Sable Prism");
                     break;
                 default:
                     body = new ShapeMesh().Turned(20, (0f, 0f), (0.35f, 0.06f), (0.5f, 0.35f), (0.5f, 1.5f), (0.42f, 1.78f), (0.24f, 1.95f), (0f, 2f)).ToMesh("Body");

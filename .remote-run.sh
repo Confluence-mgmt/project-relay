@@ -1,0 +1,2 @@
+for t in "Relay.Client.Tests PredictionTests" "Unity/Relay.Game.CloudTests LineUpWindow"; do set -- $t; dotnet test Tests/$1 --filter "FullyQualifiedName~$2" 2>&1 | grep -A8 -E "^\s+Failed |Failed!|Passed!|error" | cut -c1-300 | head -40; done
+dotnet test Tests/Relay.Tools.Tests 2>&1 | grep -vE "^\s+at (System|Xunit)|->|warn" | cut -c1-300 | grep -A12 -E "^\s+Failed |Failed!|Passed!|error" | head -60

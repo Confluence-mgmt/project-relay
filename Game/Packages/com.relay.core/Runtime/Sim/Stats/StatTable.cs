@@ -44,35 +44,35 @@ namespace Relay.Sim
         /// <summary>What the Smith gives back to whoever claims him, of his whole health.</summary>
         public const int SmithReturnBp = 1_200;
 
-        // ---- the heroes: health, armor, magic resist, attack damage, attack speed for each level, speed, range, ticks of a basic and of its windup
+        // ---- the heroes: health, armor, magic resist, attack damage, attack speed for each level, speed, range, hundredths of a tick between two basics, ticks of their windup
 
-        public static readonly HeroStats Jinwoo = new HeroStats("Jinwoo", Line(98_000, 3_800), Line(2_500, 150), Line(3_000, 100), Line(10_000, 300), 150, 5_500, 2_000, 30, 6,
+        public static readonly HeroStats Jinwoo = new HeroStats("Jinwoo", Line(88_000, 3_800), Line(2_500, 150), Line(3_000, 100), Line(10_000, 300), 150, 5_500, 2_000, 3_000, 6,
             new AbilityAmount(AbilitySlot.Q, AmountId.Jab, 55, HitKind.Physical, ScalesWith.BonusAttackDamage, 2_500),
             new AbilityAmount(AbilitySlot.Q, AmountId.Cross, 200, HitKind.Physical, ScalesWith.BonusAttackDamage, 9_000),
-            new AbilityAmount(AbilitySlot.R, AmountId.Dragon, 300, HitKind.Magic, ScalesWith.BonusAttackDamage, 12_000));
+            new AbilityAmount(AbilitySlot.R, AmountId.Dragon, 200, HitKind.Magic, ScalesWith.BonusAttackDamage, 12_000));
 
-        public static readonly HeroStats Braum = new HeroStats("Braum", Line(110_000, 4_500), Line(3_500, 200), Line(3_200, 125), Line(9_200, 250), 120, 5_000, 2_200, 33, 9,
+        public static readonly HeroStats Braum = new HeroStats("Braum", Line(110_000, 4_500), Line(3_500, 200), Line(3_200, 125), Line(9_200, 250), 120, 5_000, 2_200, 3_300, 9,
             new AbilityAmount(AbilitySlot.Q, AmountId.Sweep, 155, HitKind.Physical, ScalesWith.BonusAttackDamage, 7_000),
             new AbilityAmount(AbilitySlot.E, AmountId.Shoulder, 100, HitKind.Magic, ScalesWith.HealthFromItems, 800),
             new AbilityAmount(AbilitySlot.R, AmountId.Rampart, 170, HitKind.Magic, ScalesWith.HealthFromItems, 800));
 
-        public static readonly HeroStats Kite = new HeroStats("Kite", Line(83_000, 3_300), Line(1_800, 125), Line(2_600, 100), Line(7_600, 250), 200, 5_400, 7_000, 26, 6,
+        public static readonly HeroStats Kite = new HeroStats("Kite", Line(83_000, 3_300), Line(1_800, 125), Line(2_600, 100), Line(7_600, 250), 200, 5_400, 7_000, 2_600, 6,
             new AbilityAmount(AbilitySlot.Q, AmountId.ThreadFirst, 145, HitKind.Physical, ScalesWith.BonusAttackDamage, 8_000),
             new AbilityAmount(AbilitySlot.Q, AmountId.ThreadLater, 95, HitKind.Physical, ScalesWith.BonusAttackDamage, 5_000),
             new AbilityAmount(AbilitySlot.R, AmountId.Rail, 310, HitKind.Physical, ScalesWith.BonusAttackDamage, 12_000));
 
-        // These three are only thought through: their kits do not exist yet, and nobody has measured their numbers. The windups are not in STATS.md.
-        public static readonly HeroStats Sable = new HeroStats("Sable", Line(86_500, 3_400), Line(1_800, 125), Line(2_800, 100), Line(6_800, 200), 100, 5_100, 6_000, 32, 6,
+        // These three are only thought through: their kits do not exist yet, and nobody has measured their numbers.
+        public static readonly HeroStats Sable = new HeroStats("Sable", Line(86_500, 3_400), Line(1_800, 125), Line(2_800, 100), Line(6_800, 200), 100, 5_100, 6_000, 3_150, 7,
             new AbilityAmount(AbilitySlot.Q, AmountId.SableQ, 165, HitKind.Magic, ScalesWith.AbilityPower, 7_000),
             new AbilityAmount(AbilitySlot.W, AmountId.SableShield, 90, null, ScalesWith.AbilityPower, 4_000),
             new AbilityAmount(AbilitySlot.R, AmountId.SableR, 260, HitKind.Magic, ScalesWith.AbilityPower, 10_000));
 
-        public static readonly HeroStats Vex = new HeroStats("Vex", Line(88_000, 3_600), Line(2_300, 150), Line(3_000, 100), Line(8_600, 300), 150, 5_800, 1_900, 27, 6,
+        public static readonly HeroStats Vex = new HeroStats("Vex", Line(88_000, 3_600), Line(2_300, 150), Line(3_000, 100), Line(8_600, 300), 150, 5_800, 1_900, 2_700, 6,
             new AbilityAmount(AbilitySlot.Q, AmountId.VexQ, 90, HitKind.Physical, ScalesWith.BonusAttackDamage, 4_500),
             new AbilityAmount(AbilitySlot.E, AmountId.VexLeap, 100, HitKind.Physical, ScalesWith.BonusAttackDamage, 6_000),
             new AbilityAmount(AbilitySlot.R, AmountId.VexR, 260, HitKind.Magic, ScalesWith.BonusAttackDamage, 11_000));
 
-        public static readonly HeroStats Mira = new HeroStats("Mira", Line(95_000, 3_600), Line(2_000, 125), Line(3_000, 100), Line(7_900, 200), 100, 5_200, 5_500, 29, 6,
+        public static readonly HeroStats Mira = new HeroStats("Mira", Line(95_000, 3_600), Line(2_000, 125), Line(3_000, 100), Line(7_900, 200), 100, 5_200, 5_500, 2_850, 6,
             new AbilityAmount(AbilitySlot.Q, AmountId.MiraBolt, 140, HitKind.Magic, ScalesWith.AbilityPower, 6_000),
             new AbilityAmount(AbilitySlot.Q, AmountId.MiraBoltHeal, 45, null, ScalesWith.AbilityPower, 2_500),
             new AbilityAmount(AbilitySlot.W, AmountId.MiraHeal, 70, null, ScalesWith.AbilityPower, 3_000),
@@ -120,7 +120,7 @@ namespace Relay.Sim
         public const int GateDamagePerMinute = 4;
 
         /// <summary>Points of armor, not percent.</summary>
-        public const int GateArmorPerMinute = 8;
+        public const int GateArmorPerMinute = 12;
 
         private static StatGrowth Line(int first, int perLevel) => new StatGrowth(first, perLevel);
     }

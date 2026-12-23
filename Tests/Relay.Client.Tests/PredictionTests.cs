@@ -626,6 +626,50 @@ namespace Relay.Client.Tests
             Assert.True(onTime >= 0.9 * presses, $"{onTime} of {presses}");
         }
 
+        /// <summary>
+        /// A window that hangs for a moment does not make him believe that every picture takes that long: a tenth of a second later the dash is on time.
+        /// </summary>
+        [Fact]
+        public void On_time_soon_after_the_window_hung()
+        {
+            int presses = 0, onTime = 0;
+            for (int roundTripMs = 30; roundTripMs <= 140; roundTripMs += 10)
+                for (int later = 0; later < 35; later += 5)
+                {
+                    var server = Known(Beside(roundTripMs, 5, later));
+                    server.Hang(1_000);
+                    server.Run(100);
+                    presses++;
+                    if (IsOnTime(server, AbilitySlot.E)) onTime++;
+                }
+            Assert.True(onTime >= 0.85 * presses, $"{onTime} of {presses}");
+        }
+
+        /// <summary>Every other packet takes 25 ms longer each way. He aims between the two, so that a press is on time whichever way it goes.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void On_time_on_an_uneven_line(bool isSlowPress)
+        {
+            const int unevenMs = 50;
+            int presses = 0, onTime = 0;
+            for (int roundTripMs = 30; roundTripMs <= 140; roundTripMs += 10)
+                for (int later = 0; later < 35; later += 5)
+                {
+                    var server = Beside(roundTripMs, 5, later);
+                    for (int i = 0; i < 24; i++)
+                    {
+                        server.RoundTripMs = roundTripMs + (i % 2 == 1 == isSlowPress ? 0 : unevenMs);
+                        server.Client.Stop();
+                        server.Run(Pause(i));
+                    }
+                    server.RoundTripMs = roundTripMs + (isSlowPress ? unevenMs : 0);
+                    presses++;
+                    if (IsOnTime(server, AbilitySlot.E)) onTime++;
+                }
+            Assert.True(onTime >= 0.9 * presses, $"{onTime} of {presses}");
+        }
+
         /// <summary>It goes out when its tick begins here, like every later one, and not a moment earlier.</summary>
         [Fact]
         public void The_first_order_goes_out_with_its_tick()
@@ -1152,6 +1196,83 @@ namespace Relay.Client.Tests
             }
         }
 
+        /// <summary>In the middle of Q the server refuses a recall, and what waited before it still comes. Here too.</summary>
+        [Theory]
+        [InlineData(30)]
+        [InlineData(80)]
+        [InlineData(140)]
+        public void A_recall_that_is_refused_takes_nothing_away(int roundTripMs)
+        {
+            var server = Known(new SmallServer(roundTripMs, map: MatchMaps.FullCrossroads.Map, setUp: w => w.Heroes[0].Position = new Vec2(-50_000, 0)));
+            server.Client.Cast(AbilitySlot.Q, new Vec2(1, 0));
+            Assert.True(server.RunUntil(() => server.Me.Cast.HasValue, 400));
+            server.Run(300);
+            server.Client.Cast(AbilitySlot.E, new Vec2(0, 1));
+            server.Run(200);
+            server.Client.Recall();
+            server.Run(2_500);
+            Assert.Equal(new[] { (int)AbilitySlot.Q, (int)AbilitySlot.E }, server.Events.Where(e => e.Kind == SimEventKind.CastStarted).Select(e => e.Amount));
+            Assert.Null(server.Me.RecallStartTick);
+            Assert.Empty(server.Corrections);
+        }
+
+        /// <summary>One that begins takes away what waited, and one that was running already does not.</summary>
+        [Theory]
+        [InlineData(null, true)]
+        [InlineData(60, true)]
+        [InlineData(100, false)]
+        public void A_recall_takes_away_what_waited_only_when_it_begins(int? startTick, bool stillWaits)
+        {
+            var (client, channel, world) = ByHand(98);
+            var me = world.Heroes[0];
+            Assert.True(client.Cast(AbilitySlot.Q, new Vec2(1, 0)));
+            Assert.True(client.Recall());
+            client.Update(50);
+            void Hear(int tick, int sequence)
+            {
+                world.Tick = tick;
+                channel.FromServer(new SnapshotMessage(tick, sequence, world.Heroes.Select(h => HeroSnapshot.From(h, 1, 0)).ToArray(), OwnSnapshot.From(me, 1, 0)));
+                client.Update(60 + (tick - 100) * 1_000 / Simulation.TicksPerSecond);
+            }
+            me.Abilities[(int)AbilitySlot.Q] = new AbilityState(1, 0, 103); // back in a moment, so the press waits
+            Hear(100, 1);
+            Assert.True(SmallOf(client).Heroes[0].BufferedCast.HasValue);
+            me.RecallStartTick = startTick;
+            Hear(102, 2);
+            Assert.Equal(stillWaits, SmallOf(client).Heroes[0].BufferedCast.HasValue);
+        }
+
+        /// <summary>
+        /// He may leave a held block at any time (ruling R101), so a button pressed in it waits as outside of any cast: only through the last four ticks.
+        /// The server's message about a refused one comes late. Until then nothing here may wait, or he would begin a cast that never comes.
+        /// </summary>
+        [Theory]
+        [InlineData(103, true)]
+        [InlineData(104, false)]
+        [InlineData(112, false)]
+        public void In_a_held_block_a_button_waits_four_ticks_at_most(int backTick, bool comes)
+        {
+            var (client, channel, world) = ByHand(94, BraumKit.Hero);
+            var me = world.Heroes[0];
+            Assert.True(client.Cast(AbilitySlot.Q, new Vec2(1, 0)));
+            client.Update(50);
+            me.Abilities[(int)AbilitySlot.Q] = new AbilityState(1, 0, backTick);
+            me.Cast = new ActiveCast(1, AbilitySlot.W, 80, Direction.From(new Vec2(1, 0)));
+            bool began = false;
+            // It is read on 99 at the latest. When it comes, the server would say so after its tick.
+            for (int tick = 100; tick <= (comes ? backTick : 120); tick += 2)
+            {
+                world.Tick = tick;
+                channel.FromServer(new SnapshotMessage(tick, 1, world.Heroes.Select(h => HeroSnapshot.From(h, 1, 0)).ToArray(), OwnSnapshot.From(me, 1, 0)));
+                for (int ms = 0; ms < 60; ms += 10)
+                {
+                    client.Update(60 + (tick - 100) * 1_000 / Simulation.TicksPerSecond + ms);
+                    began |= client.Own!.Cast is OwnCast { Slot: AbilitySlot.Q };
+                }
+            }
+            Assert.Equal(comes, began);
+        }
+
         /// <summary>The snapshot between two casts pressed on one tick shows only the first. The second still comes, but not for ever.</summary>
         [Fact]
         public void The_second_of_two_on_one_tick_is_expected_on_the_next()
@@ -1248,10 +1369,12 @@ namespace Relay.Client.Tests
         }
 
         /// <summary>What Sable draws lies there from the press on, for as long as at the server and at the same place. Later nothing is left, here or there.</summary>
-        [Fact]
-        public void The_own_strip_is_there_from_the_press_on()
+        [Theory]
+        [InlineData(140)]
+        [InlineData(500)] // here her cast is over before the server has said a word about it
+        public void The_own_strip_is_there_from_the_press_on(int roundTripMs)
         {
-            var server = Ready(new SmallServer(140, SableKit.Practice, setUp: w => w.Heroes[0].Position = Start));
+            var server = Ready(new SmallServer(roundTripMs, SableKit.Practice, setUp: w => w.Heroes[0].Position = Start));
             Assert.Empty(server.Own.Areas);
             server.Client.Cast(AbilitySlot.Q, new Vec2(0, 4_000));
             server.Run(OneTickMs);
@@ -1259,15 +1382,17 @@ namespace Relay.Client.Tests
             Assert.Empty(server.World.GroundAreas);
             Assert.Equal((Start, Team.Blue, 8_000), (strip.Place, strip.Team, strip.Def.LengthMm));
             int seen = 0, breaks = strip.EndTick;
-            server.Run(1_200, () =>
+            server.Run(1_500, () =>
             {
+                // The order itself may arrive a tick or two sooner or later than worked out.
+                if (server.Own.Tick < breaks - 3) Assert.Single(server.Own.Areas);
                 if (server.Own.Areas.Count == 0) return;
                 seen++;
                 Assert.Equal(Start, Assert.Single(server.Own.Areas).Place);
                 Assert.InRange(server.Own.Areas[0].EndTick, breaks - 2, breaks + 2);
                 Assert.True(server.Own.Tick < server.Own.Areas[0].EndTick);
             });
-            Assert.InRange(seen, 100, 125); // 17 ticks in frames of 5 ms
+            Assert.True(seen > 80, $"{seen} frames"); // 17 ticks in frames of 5 ms
             Assert.Empty(server.Own.Areas);
             Assert.Equal(0, server.Own.Snaps);
         }

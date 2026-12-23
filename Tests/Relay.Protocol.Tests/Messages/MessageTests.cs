@@ -382,6 +382,24 @@ namespace Relay.Protocol.Tests.Messages
             AssertPatchRefused(MessageRefusal.UnknownEnum, walled, rampart, 2);
             foreach (var (place, value) in new[] { (1, 72_001), (5, -40_001), (9, 7), (17, 0), (17, 20_001), (21, 0), (21, 20_001), (25, -1), (25, 665), (29, 590), (29, 600) })
                 AssertPatchRefused(MessageRefusal.OutOfRange, walled, rampart + place, I32(value));
+            // Behind the walls and the Smith, and only when there is something: a number and then each, with team 0, place 1, aim 9, length 17, radius 21, start 25,
+            // first 29, count 33, every 37, slow 41.
+            const int area = own + 150;
+            var strip = new AreaSnapshot(Team.Red, new Vec2(4_000, -300), new Vec2(Direction.Scale, 0), 8_000, 800, 590, 607, 1, 0, 0);
+            var glyph = new AreaSnapshot(Team.Blue, new Vec2(1, 2), new Vec2(0, Direction.Scale), 0, 2_500, 540, 546, 90, 1, 3_000);
+            var drawn = new SnapshotMessage(600, 43, SixHeroes(), Own(), areas: new[] { glyph, strip });
+            AssertRoundTrip(drawn);
+            AssertRoundTrip(new SnapshotMessage(600, 43, SixHeroes(), Own(), ramparts: new[] { wall }, areas: new[] { strip }));
+            Assert.Equal(HeaderBytes + area + 2 * 45, Encode(drawn).Length);
+            AssertPatchRefused(MessageRefusal.BadCount, drawn, area - 1, SnapshotMessage.MaxAreas + 1);
+            AssertPatchRefused(MessageRefusal.BadCount, drawn, area - 1, 0);
+            AssertNotSent(MessageRefusal.BadCount, new SnapshotMessage(600, 43, SixHeroes(), Own(), areas: Enumerable.Repeat(strip, SnapshotMessage.MaxAreas + 1).ToArray()));
+            AssertPatchRefused(MessageRefusal.UnknownEnum, drawn, area, 2);
+            foreach (var (place, value) in new[] { (1, 72_001), (5, -40_001), (9, 7), (17, -1), (17, 20_001), (21, 0), (21, 20_001), (25, -1), (25, 600), (29, 539), (29, 509), (29, 1_541), (33, 0), (33, 54), (33, 1_001), (37, 0), (37, 1_001), (41, -1), (41, 10_001) })
+                AssertPatchRefused(MessageRefusal.OutOfRange, drawn, area + place, I32(value));
+            // In every delta all of them.
+            Assert.Equal(new[] { glyph, strip }, new SnapshotMessage(602, 43, SixHeroes(), Own(), areas: new[] { glyph, strip }).DeltaFrom(drawn).ApplyTo(drawn).Areas);
+
             // Only a delta says that somebody is gone. Here heroes 3 and 5, after one hero of 31.
             var delta = Later().DeltaFrom(Snapshot());
             const int goneFirst = hero + 31 + 1;

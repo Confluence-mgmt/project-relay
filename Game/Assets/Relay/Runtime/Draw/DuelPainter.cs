@@ -82,9 +82,9 @@ namespace Relay.Game
                 switch (cast.Slot)
                 {
                     case AbilitySlot.Q when ability.Strikes.HasValue: DrawFists(cast, ability, hero, time); break;
-                    case AbilitySlot.W: DrawGuard(cast, ability, hero, time); break;
+                    case AbilitySlot.W when ability.Guard.HasValue: DrawGuard(cast, ability, hero, time); break;
                     // The own hero is not drawn in the past.
-                    case AbilitySlot.E: DrawDash(cast, ability, hero, cast.IsOwn ? time : shown, time); break;
+                    case AbilitySlot.E when ability.Dash.HasValue: DrawDash(cast, ability, hero, cast.IsOwn ? time : shown, time); break;
                     default: DrawAim(cast, ability, hero, casts); break;
                 }
             }

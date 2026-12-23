@@ -56,10 +56,14 @@ namespace Relay.Sim
         }
 
         /// <summary>
-        /// For a client that plays its own hero ahead of the server: the fields that it knows of slow him there too, or he would run into one and be pulled back.
+        /// For a client that plays its own hero ahead of the server: he lets go of what he drew, and the fields that it knows of slow him there too, or he would run into
+        /// one and be pulled back. Nobody is hurt.
         /// </summary>
-        public static void HoldOnly(WorldState world, TickData tick)
+        public static void PlayAhead(WorldState world, TickData tick)
         {
+            foreach (var hero in world.Heroes)
+                if (hero.IsAlive && hero.Cast is ActiveCast cast && hero.Def.Ability(cast.Slot)?.Area is AreaDef drawn && drawn.ReleaseTick == world.Tick - cast.StartTick)
+                    Release(world, hero, cast.CastId);
             foreach (var area in world.GroundAreas)
                 if (area.Def.Damage == 0 && area.Def.WorksOn(world.Tick - area.StartTick)) Hold(world, tick, area);
         }

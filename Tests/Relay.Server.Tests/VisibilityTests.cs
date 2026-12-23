@@ -96,6 +96,44 @@ namespace Relay.Server.Tests
             }
         }
 
+        /// <summary>
+        /// What is drawn on the ground is shown to its own team, to whoever sees a part of it, and always to who stands in it. It never says who drew it or where she is.
+        /// </summary>
+        [Fact]
+        public void An_area_is_shown_to_who_sees_it_or_stands_in_it()
+        {
+            foreach (var (redAt, isShown) in new[] { (new Vec2(16_000, 26_000), false), (new Vec2(6_000, 26_000), true), (new Vec2(-2_000, 26_000), true) })
+            {
+                var world = World(SableKit.Practice);
+                (world.Heroes[0].Position, world.Heroes[3].Position) = (new Vec2(-9_000, 26_000), redAt);
+                var simulation = new Simulation(world, MatchMaps.Crossroads.Map);
+                var views = new[] { new TeamView(Team.Blue, MatchMaps.Crossroads.Map.Sight, new UnitAttacks()), new TeamView(Team.Red, MatchMaps.Crossroads.Map.Sight, new UnitAttacks()) };
+                for (int i = 0; i < 40; i++)
+                {
+                    simulation.Step(i == 0 ? new[] { new StampedCommand(0, new Command(0, 1, 0, Verb.CastR, EntityIds.None, 7_000, 0)) } : Array.Empty<StampedCommand>());
+                    foreach (var view in views) view.Look(world, world.Heroes.Select(h => h.IsAlive).ToArray());
+                    var blue = views[0].Show(world, 1, 0, false);
+                    var red = views[1].Show(world, 4, 0, false);
+                    Assert.Equal(i < 27 ? 1 : 0, blue.Areas.Count);
+                    Assert.Equal(isShown && i < 27 ? 1 : 0, red.Areas.Count);
+                    if (red.Areas.Count > 0) Assert.Equal((new Vec2(-2_000, 26_000), 0, 27, 28), (red.Areas[0].Place, red.Areas[0].StartTick, red.Areas[0].FirstTick, red.Areas[0].EndTick));
+                    if (!isShown) Assert.False(HasBytes(BytesOf(red), new Vec2(-2_000, 26_000)));
+                }
+            }
+
+            // In the forest nobody sees far. He stands in it with a tree between him and its middle, and still knows.
+            var sight = new SightMap(new[] { new MapRect(new Vec2(-1_000, -30_000), new Vec2(0, 30_000)) }, Array.Empty<MapRect>());
+            var walled = World(SableKit.Practice);
+            foreach (var hero in walled.Heroes) hero.Position = new Vec2(-30_000 + 1_000 * hero.Seat, -20_000);
+            walled.Heroes[3].Position = new Vec2(500, 0);
+            var field = new AreaDef(0, 5, 1, 0, 0, 3_000, 9_000, 10);
+            foreach (var (place, isIn) in new[] { (new Vec2(-2_000, 0), true), (new Vec2(-4_000, 0), false) })
+            {
+                walled.SetGroundAreas(new[] { new GroundArea(Team.Blue, 1, 0, field, place, Direction.From(new Vec2(1, 0)), 0) });
+                Assert.Equal(isIn, TeamSight.Sees(walled, sight, Team.Red, walled.GroundAreas[0]));
+            }
+        }
+
         /// <summary>Who falls on this tick still sees all of it, a wall too, but not what stands behind that wall. On the next tick he sees nothing.</summary>
         [Fact]
         public void The_dead_see_a_rampart_and_not_through_it()

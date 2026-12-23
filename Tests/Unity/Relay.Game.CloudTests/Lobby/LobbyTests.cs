@@ -13,7 +13,7 @@ using UnityStandIns;
 namespace Relay.Game.Tests
 {
     /// <summary>T-125: from the start to a match and back, with the real rules of a room and a made-up service around them.</summary>
-    public class LobbyTests
+    public partial class LobbyTests
     {
         private LobbyRig rig;
 
@@ -168,7 +168,7 @@ namespace Relay.Game.Tests
             AssertPlain(LobbyText.Forgotten, "forgotten");
             AssertPlain(LobbyText.LineLost, "line");
             AssertPlain(LobbyText.Ending, "ending");
-            foreach (Trouble door in new[] { DuelScreenDoor.NoWay, DuelScreenDoor.NoMap, DuelScreenDoor.Broken }) AssertPlain(door, door.What);
+            foreach (Trouble door in new[] { DuelScreenDoor.NoWay, DuelScreenDoor.NoMap, DuelScreenDoor.Broken, DuelScreenDoor.NotLetIn }) AssertPlain(door, door.What);
 
             foreach (RoomNote note in All<RoomNote>())
             {

@@ -74,7 +74,7 @@ namespace Relay.Sim
 
         /// <summary>
         /// How much of the time it thinks of the whole map: helps other lanes, moves together later in the match, saves gates and cores, walks around a block.
-        /// The rest of the time it sees only what is in front of it. It changes every ten seconds.
+        /// The rest of the time it sees only what is in front of it. It changes every half minute.
         /// </summary>
         public int PlanPercent { get; }
 

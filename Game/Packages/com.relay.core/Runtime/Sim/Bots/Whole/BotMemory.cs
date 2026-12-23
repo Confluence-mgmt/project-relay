@@ -6,7 +6,7 @@ namespace Relay.Sim
     /// </summary>
     public sealed class BotMemory
     {
-        private const int Foes = WorldState.SeatCount / 2, MoodTicks = 10 * Simulation.TicksPerSecond;
+        private const int Foes = WorldState.SeatCount / 2, MoodTicks = 10 * Simulation.TicksPerSecond, PlanTicks = 30 * Simulation.TicksPerSecond;
 
         private readonly int[] _seenSince = { -1, -1, -1 };
         private readonly int[] _seenAt = { -1, -1, -1 };
@@ -15,7 +15,7 @@ namespace Relay.Sim
         private readonly int[,] _castAt = new int[WorldState.SeatCount, AbilitySlots.Count];
         private readonly int[] _noticedAt = new int[AbilitySlots.Count];
         private readonly bool[] _wasReady = new bool[AbilitySlots.Count];
-        private int _moodUntil;
+        private int _moodUntil, _planUntil;
 
         internal BotMemory(RandomStream random)
         {
@@ -147,10 +147,15 @@ namespace Relay.Sim
             if (!b) _seenSince[1] = -1;
             if (!c) _seenSince[2] = -1;
 
+            // Longer than a mood, or it would turn round before every gate.
+            if (view.Tick >= _planUntil)
+            {
+                _planUntil = view.Tick + PlanTicks;
+                HasPlan = Happens(view.Tick >= BotSkill.LateTick ? skill.LatePlanPercent : skill.PlanPercent);
+            }
             if (view.Tick < _moodUntil) return;
             _moodUntil = view.Tick + MoodTicks;
             MisjudgePercent = Error(skill.MisjudgePercent);
-            HasPlan = Happens(view.Tick >= BotSkill.LateTick ? skill.LatePlanPercent : skill.PlanPercent);
         }
 
         /// <summary>Anything from minus to plus this, each as likely.</summary>

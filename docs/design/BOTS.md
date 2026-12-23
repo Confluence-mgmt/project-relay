@@ -104,14 +104,14 @@ Measured on relay-1.42, 200 matches each, seeds 180000 to 180199, never used bef
 | | Beginner | Regular | Strong |
 |---|---:|---:|---:|
 | Claims a match, of four visits | 0.2 / 0.3 | 1.4 / 1.7 | 2.8 / 3.1 |
-| Matches without a claim | 79% / 71% | 16% / 12% | 0% / 0% |
-| Claims broken a match | 0.1 / 0.1 | 0.4 / 0.5 | 1.4 / 2.0 |
+| Matches without a claim | 81% / 71% | 16% / 12% | 0% / 0% |
+| Claims broken a match | 0.1 / 0.0 | 0.4 / 0.5 | 1.4 / 2.0 |
 | Deaths in the pit a match | 0.0 / 0.0 | 0.2 / 0.2 | 0.3 / 0.7 |
-| Who claimed first won | 60% / 67% | 57% / 53% | 53% / 47% |
+| Who claimed first won | 62% / 67% | 57% / 53% | 53% / 47% |
 | Half are over by, before | 15:00 / 15:00 | 15:00 / 15:00 | 14:12 / 15:00 |
 | Half are over by, now | 15:00 / 15:00 | 15:00 / 15:00 | 13:13 / 14:00 |
 | Ended by a core, before | 1% / 0% | 27% / 25% | 63% / 48% |
-| Ended by a core, now | 1% / 4% | 40% / 37% | 70% / 63% |
+| Ended by a core, now | 2% / 3% | 40% / 37% | 70% / 63% |
 
 - **He makes matches shorter and does not decide them.** Strong ones end about a minute sooner. Among good bots the first claim is worth a few points at most.
 - **Strong bots get him three visits of four.** People may find that too much. `smithPercent` is the number to turn.
@@ -119,8 +119,9 @@ Measured on relay-1.42, 200 matches each, seeds 180000 to 180199, never used bef
 - **Lanes pay for it.** Regular bots in a lane have 46.6 last hits in 15 minutes, before 48.6 (400 matches each).
 - The table for T-071 above is from before the Smith and from before T-110, so it has to be made again before it is used.
 
-**The levels have moved, and not by the Smith.** With T-110 in the match three average people win 89 of 160 against beginners (56%), and 93 of 160 when the bots do not know the Smith, on the same seeds. T-097 had 73% on
-relay-1.37. The average player of the playtest does not know the Smith either way. Two steady players win 118 of 200, and `BotLevelTests.Beginner_can_be_beaten` asks for 65% in a long run. So the beginner has to be set again once
-attack speed (T-112) and the items are in, together with the level between (T-120).
+**The beginner is a little clumsier now, because of T-110 and not because of the Smith.** With levels and stats alive three average people won only 89 of 160 against him (56%), and 93 of 160 when the bots did not know the
+Smith, on the same seeds. Two steady players won 127 of 200 with the bots of main, where `BotLevelTests.Beginner_can_be_beaten` asks for 65%. So he clicks beside people 56% of the time (before 50%), walks on too early 52% (45%) and misreads
+a last hit by up to 150 HP (130). On seeds never used before three average people now win **154 of 240 (64%)**, two steady players 134 of 200, and regular beats him 193 of 200. T-097 had 73% on relay-1.37. T-112 and the items will
+move it again.
 
 **Found on the way.** A hero who was already walking when Braum's wall came up stood in front of it for its whole life. Now a bot goes along it. The order itself does not look for a new way, so a person has to click again.

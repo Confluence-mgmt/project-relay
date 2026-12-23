@@ -47,6 +47,8 @@ namespace Relay.Game.Tests
             Engine.Clear();
             // Or the next test begins with the cursor where this one left it.
             Mouse.current.position.Value = default;
+            Mouse.current.rightButton.isPressed = false;
+            Application.isFocused = true;
         }
 
         private void Join()
@@ -200,6 +202,59 @@ namespace Relay.Game.Tests
             Assert.AreEqual(0, Count("Target"));
             Assert.AreEqual(1, Count("Mark"), "one place to walk to, and nobody to attack");
             for (int i = 0; i < 8; i++) Engine.Frame();
+            Assert.AreEqual(Verb.Move, server.Orders.Single().Verb);
+        }
+
+        /// <summary>Down and up within one frame, on the small map and in the world, also when it is the very first click of all.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void A_very_quick_click_counts(bool isFirst)
+        {
+            Mouse.current.rightButton.BeNew();
+            if (isFirst) Application.isFocused = false; // the window opens behind another one
+            Join();
+            Show(100);
+            Show(102);
+            Application.isFocused = true;
+            Rect map = Minimap.Place(Camera.main);
+            foreach (Vector2 at in new[] { new Vector2(map.center.x, Screen.height - map.center.y), On(4f, 2f) })
+            {
+                int before = server.Orders.Count;
+                Mouse.current.position.Value = at;
+                Mouse.current.rightButton.Tap();
+                for (int i = 0; i < 6; i++) Engine.Frame();
+                Assert.AreEqual(before + 1, server.Orders.Count);
+                Assert.AreEqual(Verb.Move, server.Orders.Last().Verb);
+            }
+        }
+
+        /// <summary>The click that brings the window back is an order, once. What is pressed while another window has the focus is none.</summary>
+        [Test]
+        public void The_click_that_brings_the_window_back_counts()
+        {
+            Join();
+            Show(100);
+            Rect map = Minimap.Place(Camera.main);
+            Mouse.current.position.Value = new Vector2(map.center.x, Screen.height - map.center.y);
+            Application.isFocused = false;
+            for (int i = 0; i < 5; i++) Engine.Frame();
+            Mouse.current.rightButton.Tap();
+            Keyboard.current.sKey.wasPressedThisFrame = true;
+            for (int i = 0; i < 5; i++) Engine.Frame();
+            Application.isFocused = true;
+            for (int i = 0; i < 5; i++) Engine.Frame();
+            Assert.IsEmpty(server.Orders, "that was for the other window");
+
+            Application.isFocused = false;
+            for (int i = 0; i < 5; i++) Engine.Frame();
+            // Down on the last frame without the focus, and held for some more, as a finger does.
+            Mouse.current.rightButton.wasPressedThisFrame = true;
+            Mouse.current.rightButton.isPressed = true;
+            Engine.Frame();
+            Application.isFocused = true;
+            for (int i = 0; i < 10; i++) Engine.Frame();
+            Mouse.current.rightButton.isPressed = false;
+            for (int i = 0; i < 10; i++) Engine.Frame();
             Assert.AreEqual(Verb.Move, server.Orders.Single().Verb);
         }
 
@@ -511,10 +566,11 @@ namespace Relay.Game.Tests
             Assert.AreEqual(7, Ways().Length);
             long start = GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 40; i++) Engine.Frame();
-            Assert.AreEqual(many.Bytes, (GC.GetAllocatedBytesForCurrentThread() - start) / 40, 64, "six who go home");
+            // Less is no fault. How much .NET gives out at once is not the same on every run.
+            Assert.LessOrEqual((GC.GetAllocatedBytesForCurrentThread() - start) / 40, many.Bytes + 64, "six who go home");
             string about = $"no minions: {none.Bytes} bytes, {none.Milliseconds:0.000} ms, {none.Shapes} shapes. 80 minions: {many.Bytes} bytes, {many.Milliseconds:0.000} ms, {many.Shapes} shapes";
             TestContext.Progress.WriteLine(about);
-            Assert.AreEqual(none.Bytes, many.Bytes, 64, about);
+            Assert.LessOrEqual(many.Bytes, none.Bytes + 64, about);
             Assert.Less(many.Milliseconds, 8, about);
         }
     }

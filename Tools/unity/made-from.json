@@ -38,6 +38,18 @@
  "dragon": "e68933a9aa5417aa",
  "effects": "6c60783d337bc25f",
  "moves": "9ddf80442c19bf43",
+ "pictures": {
+  "Colour": "defa84edc8931f52",
+  "HairColour": "55126e649217ad07",
+  "Metal": "9cebcd1deab9e3ff",
+  "Relief": "c29e881192e32dcf"
+ },
  "sheets": "3253cf20fc3146ef",
- "source": "216622f6a471facf"
+ "source": {
+  "colour.png": "e014e2143db9f691",
+  "hair.png": "bea305c6776b1e15",
+  "hero.fbx": "216622f6a471facf",
+  "mask.png": "ff2bb8a6d2809cc6",
+  "normal.png": "641ab571ca111602"
+ }
 }

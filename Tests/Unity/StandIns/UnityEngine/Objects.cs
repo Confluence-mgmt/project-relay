@@ -311,12 +311,13 @@ namespace UnityEngine
         internal Color Color;
         public void SetColor(int nameID, Color value) => Color = value;
         public void SetColor(string name, Color value) => Color = value;
-        public void SetFloat(string name, float value) { }
-        public void SetFloat(int nameID, float value) { }
+        private readonly Dictionary<int, float> numbers = new Dictionary<int, float>();
+        public void SetFloat(string name, float value) => SetFloat(Shader.PropertyToID(name), value);
+        public void SetFloat(int nameID, float value) => numbers[nameID] = value;
         public void SetTexture(int nameID, Texture value) { if (value == null) throw new ArgumentNullException(nameof(value)); }
         public int renderQueue { get; set; }
         public Texture GetTexture(string name) => null;
-        public float GetFloat(string name) => 0f;
+        public float GetFloat(string name) => numbers.TryGetValue(Shader.PropertyToID(name), out float value) ? value : 0f;
         public bool IsKeywordEnabled(string keyword) => false;
     }
 

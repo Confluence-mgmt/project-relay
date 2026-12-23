@@ -103,7 +103,6 @@ namespace Relay.Game.Tests
 
             Show(104);
             Assert.AreEqual(6, Count("Bar"));
-            for (int i = 0; i < 20; i++) Engine.Frame();
             Assert.AreEqual(0, Count("Shell"));
         }
 
@@ -165,12 +164,12 @@ namespace Relay.Game.Tests
         {
             Join();
             var timers = new[] { new CampTimerSnapshot(21, CampTimerKind.Standing, 0), new CampTimerSnapshot(22, CampTimerKind.Returns, 3_000), new CampTimerSnapshot(23, CampTimerKind.Unknown, 0) };
-            server.Match = FakeServer.Units(700, timers, new[] { new HeroReturn(Me, 990), new HeroReturn(5, 930) });
+            server.Match = FakeServer.Units(200, timers, new[] { new HeroReturn(Me, 990), new HeroReturn(5, 930) });
             server.Show(900, FakeServer.Six(FakeServer.Hero(Me, 0, 0, hp: 0)));
             server.Announce(899, MatchEventKind.GoldEarned, Me, 5, 60);
             Engine.Frame();
             string[] words = Words();
-            foreach (string expected in new[] { "00:30", "2 gates", "700 gold", "+60", "Rank 0, next at 250", "there", "1:10", "?", "You are back in 3", "RED 2 back in 1", DuelText.WelcomeToMatch(Team.Blue) })
+            foreach (string expected in new[] { "00:30", "2 gates", "200 gold", "+60", "Rank 0, next at 250", "there", "1:10", "?", "You are back in 3", "RED 2 back in 1", DuelText.WelcomeToMatch(Team.Blue) })
                 CollectionAssert.Contains(words, expected, string.Join(" | ", words));
 
             Keyboard.current.bKey.wasPressedThisFrame = true;
@@ -219,7 +218,7 @@ namespace Relay.Game.Tests
                 return near;
             }, 0);
             Play(60);
-            Assert.AreEqual(6, screen.Match.Units.Count);
+            Assert.AreEqual(6, screen.Match.Units.Count(u => EntityIds.IsStructure(u.Id)));
             host.World.Heroes[0].Position = new Vec2(-4_000, 26_000); // the test does not walk for a minute
             Play(60);
             // The first waves meet here after about 15 seconds.
@@ -276,15 +275,18 @@ namespace Relay.Game.Tests
                     i % 3 == 0 ? UnitKind.RangedMinion : UnitKind.MeleeMinion, attack: new UnitAttack(101 + (i + 1) % minions, 104))).ToArray();
                 for (int round = 0; round < 40; round++) Show(100 + 2 * round, units.Select(u => new UnitSnapshot(u.Id, u.Kind, u.Team, u.Position, u.Facing, u.Hp, new UnitAttack(u.Attack.Value.TargetId, 104 + 2 * round))).ToArray());
                 // Between two snapshots, when everything has been there before.
-                for (int i = 0; i < 5; i++) Engine.Frame();
+                for (int i = 0; i < 40; i++) Engine.Frame();
                 long before = GC.GetAllocatedBytesForCurrentThread();
                 var watch = Stopwatch.StartNew();
-                const int frames = 5;
+                const int frames = 40;
                 for (int i = 0; i < frames; i++) Engine.Frame();
                 watch.Stop();
                 return ((GC.GetAllocatedBytesForCurrentThread() - before) / frames, watch.Elapsed.TotalMilliseconds / frames, Engine.Shapes.Count);
             }
 
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 40; i++) Engine.Frame();
+            TestContext.Progress.WriteLine($"without a match: {(GC.GetAllocatedBytesForCurrentThread() - before) / 40} bytes, which are the stand-ins and the title");
             Measure(80);
             var none = Measure(0);
             var many = Measure(80);

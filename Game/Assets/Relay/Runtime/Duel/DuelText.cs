@@ -12,7 +12,7 @@ namespace Relay.Game
         /// <summary>Why an order was not even sent.</summary>
         public static string NotTaken(MatchClient client, OrderMark order) =>
             client.Status != ClientStatus.Playing || client.State.Newest.Tick == 0 ? "The match has not started yet."
-            : order.TargetId != EntityIds.None && !client.State.Newest.Shows(order.TargetId) ? "You do not see that one any more."
+            : order.TargetId != EntityIds.None && !client.State.Newest.Shows(order.TargetId) ? EntityIds.IsHero(order.TargetId) ? "You do not see him any more." : "It is not there any more."
             : Interpolation.TryFind(client.State.Newest, client.HeroId, out _) ? "Too much at once. Press it again."
             : "Your hero is not there.";
 

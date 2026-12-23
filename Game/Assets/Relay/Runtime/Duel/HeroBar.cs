@@ -27,7 +27,7 @@ namespace Relay.Game
         {
             bars.Clear();
             if (newest == null) return;
-            foreach (var hero in newest.Heroes) bars.Add(new HeroBar(hero));
+            for (int i = 0; i < newest.Heroes.Count; i++) bars.Add(new HeroBar(newest.Heroes[i]));
         }
 
         public static bool TryFind(IReadOnlyList<HeroBar> bars, int entityId, out HeroBar found)

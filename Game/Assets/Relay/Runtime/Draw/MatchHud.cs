@@ -31,7 +31,7 @@ namespace Relay.Game
         private static readonly string[] CampNames = { "Fang", "Shell", "Ember" };
 
         private readonly KeptText clock = new KeptText(), blueGates = new KeptText(), redGates = new KeptText(), gold = new KeptText(), rank = new KeptText(), gain = new KeptText(), own = new KeptText(), ring = new KeptText();
-        private readonly KeptText[] timers = Kept(Camps), returns = Kept(WorldState.SeatCount);
+        private readonly KeptText[] timers = KeptText.Many(Camps), returns = KeptText.Many(WorldState.SeatCount);
 
         public void Draw(HudPen pen, Camera view, MatchPanel panel, int ownHeroId, ChannelShow? channel)
         {
@@ -43,8 +43,8 @@ namespace Relay.Game
             var middle = new Rect(area.center.x - 70f * scale, area.y + 68f * scale, 140f * scale, 40f * scale);
             pen.Fill(new Rect(middle.x - 130f * scale, middle.y, middle.width + 260f * scale, middle.height), new Color(0f, 0f, 0f, 0.55f));
             pen.Write(middle, clock.Of(panel.Tick / Simulation.TicksPerSecond, s => MatchText.Clock(s * Simulation.TicksPerSecond)), 30, Color.white);
-            pen.Write(new Rect(middle.x - 130f * scale, middle.y, 130f * scale, middle.height), blueGates.Of(panel.GatesOf(Team.Blue), Gates), 18, Light(Team.Blue));
-            pen.Write(new Rect(middle.xMax, middle.y, 130f * scale, middle.height), redGates.Of(panel.GatesOf(Team.Red), Gates), 18, Light(Team.Red));
+            pen.Write(new Rect(middle.x - 130f * scale, middle.y, 130f * scale, middle.height), blueGates.Of(panel.GatesOf(Team.Blue), n => Gates(n)), 18, Light(Team.Blue));
+            pen.Write(new Rect(middle.xMax, middle.y, 130f * scale, middle.height), redGates.Of(panel.GatesOf(Team.Red), n => Gates(n)), 18, Light(Team.Red));
             DrawOvertime(pen, panel, new Rect(middle.x - 130f * scale, middle.yMax + 4f * scale, middle.width + 260f * scale, 30f * scale));
 
             DrawOwn(pen, panel, area);
@@ -62,7 +62,7 @@ namespace Relay.Game
             pen.Fill(box, new Color(0f, 0f, 0f, 0.55f));
             pen.Write(new Rect(box.x + 10f * scale, box.y + 2f * scale, 150f * scale, 32f * scale), gold.Of(panel.Gold, g => $"{g} gold"), 24, Palette.Gold, TextAnchor.MiddleLeft);
             // Both numbers in one, because the line depends on both.
-            pen.Write(new Rect(box.x + 10f * scale, box.y + 34f * scale, 230f * scale, 26f * scale), rank.Of(panel.Rank * 1_000_000L + panel.NextRankGold, RankLine), 18, Color.white, TextAnchor.MiddleLeft);
+            pen.Write(new Rect(box.x + 10f * scale, box.y + 34f * scale, 230f * scale, 26f * scale), rank.Of(panel.Rank * 1_000_000L + panel.NextRankGold, n => RankLine(n)), 18, Color.white, TextAnchor.MiddleLeft);
             if (panel.Gain > 0) pen.Write(new Rect(box.xMax - 90f * scale, box.y + 2f * scale, 80f * scale, 32f * scale), gain.Of(panel.Gain, g => $"+{g}"), 24, Color.white, TextAnchor.MiddleRight);
         }
 
@@ -81,7 +81,7 @@ namespace Relay.Game
                 int camp = timer.CampId - EntityIds.FirstCamp;
                 if (camp < 0 || camp >= Camps) continue;
                 bool isOurs = camp < Camps / 2 == (mine == Team.Blue);
-                string text = timers[camp].Of((int)timer.Kind * 100_000L + (timer.Kind == CampTimerKind.Returns ? panel.SecondsUntil(timer.ReturnTick) : 0), TimerLine);
+                string text = timers[camp].Of((int)timer.Kind * 100_000L + (timer.Kind == CampTimerKind.Returns ? panel.SecondsUntil(timer.ReturnTick) : 0), n => TimerLine(n));
                 Color color = timer.Kind == CampTimerKind.Standing ? Palette.Gold : timer.Kind == CampTimerKind.Returns ? Color.white : Palette.Pale;
                 pen.Write(new Rect(box.x + (isOurs ? 80f : 160f) * scale, box.y + (camp % 3 + 1) * row, 80f * scale, row), text, 18, color);
             }
@@ -95,7 +95,7 @@ namespace Relay.Game
             {
                 int id = panel.Returns[i].HeroId;
                 if (id == ownHeroId) continue;
-                string text = returns[id - EntityIds.FirstHero].Of(id * 100_000L + panel.SecondsUntil(panel.Returns[i].Tick), ReturnLine);
+                string text = returns[id - EntityIds.FirstHero].Of(id * 100_000L + panel.SecondsUntil(panel.Returns[i].Tick), n => ReturnLine(n));
                 pen.Write(new Rect(area.x + 16f * scale, area.y + (82f + 25f * line++) * scale, 240f * scale, 24f * scale), text, 17, Light(id <= WorldState.SeatCount / 2 ? Team.Blue : Team.Red), TextAnchor.MiddleLeft);
             }
             if (!(panel.OwnReturn is int seconds)) return;
@@ -108,7 +108,7 @@ namespace Relay.Game
         {
             if (panel.Phase.Status != MatchStatus.Overtime) return;
             int held = panel.Phase.RingHolder.HasValue ? 100 * panel.Phase.RingTicks / RingProgress.CaptureTicks : 0;
-            pen.Write(line, ring.Of(((int?)panel.Phase.RingHolder ?? 2) * 1_000L + held, RingLine), 22, panel.Phase.RingHolder is Team holder ? Light(holder) : Palette.Gold);
+            pen.Write(line, ring.Of(((int?)panel.Phase.RingHolder ?? 2) * 1_000L + held, n => RingLine(n)), 22, panel.Phase.RingHolder is Team holder ? Light(holder) : Palette.Gold);
         }
 
         private static void DrawChannel(HudPen pen, Rect area, ChannelShow channel)
@@ -131,12 +131,5 @@ namespace Relay.Game
         private static string RingLine(long both) => both / 1_000 == 2 ? "OVERTIME: nobody holds the ring" : $"OVERTIME: {DuelText.NameOf((Team)(both / 1_000))} holds the ring {both % 1_000}%";
 
         private static Color Light(Team team) => Color.Lerp(Palette.Of(team), Color.white, 0.4f);
-
-        private static KeptText[] Kept(int count)
-        {
-            var kept = new KeptText[count];
-            for (int i = 0; i < count; i++) kept[i] = new KeptText();
-            return kept;
-        }
     }
 }

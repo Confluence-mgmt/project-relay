@@ -99,8 +99,8 @@ namespace Relay.Game
             if (newest == null || newest.Own == null) return;
             OwnSnapshot own = newest.Own;
             IsAlive = Interpolation.TryFind(newest, heroId, out var hero) && hero.Hp > 0;
-            foreach (var shield in own.Shields)
-                if (shield.EndTick > newest.Tick) Shield += shield.Amount;
+            for (int i = 0; i < own.Shields.Count; i++)
+                if (own.Shields[i].EndTick > newest.Tick) Shield += own.Shields[i].Amount;
 
             bool isStunned = Tell(StatusKind.Stun, "STUNNED"), isRooted = Tell(StatusKind.Root, "ROOTED");
             Tell(StatusKind.Slow, "SLOWED");
@@ -111,8 +111,8 @@ namespace Relay.Game
             bool Tell(StatusKind kind, string word)
             {
                 int end = 0;
-                foreach (var status in own.Statuses)
-                    if (status.Kind == kind) end = Math.Max(end, status.EndTick);
+                for (int i = 0; i < own.Statuses.Count; i++)
+                    if (own.Statuses[i].Kind == kind) end = Math.Max(end, own.Statuses[i].EndTick);
                 if (end <= newest.Tick) return false;
                 effects.Add($"{word} {Left(end)}");
                 return true;

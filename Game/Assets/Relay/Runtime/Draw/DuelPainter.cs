@@ -63,15 +63,17 @@ namespace Relay.Game
         /// <param name="shown">The tick of the poses of the others, a little before that.</param>
         public void DrawCasts(IReadOnlyList<HeroPose> poses, CastBook casts, double now, double shown)
         {
-            foreach (var windup in casts.Windups)
+            for (int i = 0; i < casts.Windups.Count; i++)
             {
+                var windup = casts.Windups[i];
                 if (!Interpolation.TryFind(poses, windup.SourceId, out var hero)) continue;
                 float done = Mathf.Clamp01((float)(casts.TimeOf(windup.SourceId, now) - windup.StartTick) / Math.Max(1, windup.ReleaseTick - windup.StartTick));
                 float length = CastBook.Kit.Basic.RangeMm / 1000f * done;
                 Glow(strip, hero.Position, hero.Facing, 0.4f, length, Palette.Faint(Light(hero.Team), 0.55f));
             }
-            foreach (var cast in casts.Casts)
+            for (int i = 0; i < casts.Casts.Count; i++)
             {
+                var cast = casts.Casts[i];
                 if (!Interpolation.TryFind(poses, cast.SourceId, out var hero)) continue;
                 double time = casts.TimeOf(cast, now);
                 switch (cast.Slot)
@@ -83,7 +85,7 @@ namespace Relay.Game
                     case AbilitySlot.R: DrawKick(cast, hero, casts); break;
                 }
             }
-            foreach (var shot in casts.Shots) DrawDragon(shot, now);
+            for (int i = 0; i < casts.Shots.Count; i++) DrawDragon(casts.Shots[i], now);
             Forget(casts);
         }
 
@@ -144,8 +146,8 @@ namespace Relay.Game
         {
             double since = casts.TimeOf(entityId, now) - casts.LastPunch(entityId);
             if (since >= 0 && since < PunchTicks) return (float)(1.3 * (1 - since / PunchTicks));
-            foreach (var windup in casts.Windups)
-                if (windup.SourceId == entityId) return -0.45f;
+            for (int i = 0; i < casts.Windups.Count; i++)
+                if (casts.Windups[i].SourceId == entityId) return -0.45f;
             return 0f;
         }
 
@@ -153,8 +155,9 @@ namespace Relay.Game
         private static (float Height, float Spin) Kick(CastBook casts, int entityId, double now)
         {
             const double up = 6, around = 24, down = 36;
-            foreach (var cast in casts.Casts)
+            for (int i = 0; i < casts.Casts.Count; i++)
             {
+                var cast = casts.Casts[i];
                 if (cast.SourceId != entityId || cast.Slot != AbilitySlot.R) continue;
                 double tick = casts.TimeOf(cast, now) - cast.StartTick;
                 if (tick < up || tick > down) return (0f, 0f);
@@ -226,7 +229,7 @@ namespace Relay.Game
             foreach (int id in new List<int>(trails.Keys))
             {
                 bool isAlive = false;
-                foreach (var cast in casts.Casts) isAlive |= cast.CastId == id;
+                for (int i = 0; i < casts.Casts.Count; i++) isAlive |= casts.Casts[i].CastId == id;
                 if (!isAlive) trails.Remove(id);
             }
         }

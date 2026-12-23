@@ -38,14 +38,13 @@ namespace Relay.Game.Tests
             SnapshotMessage a = View(100, FakeServer.Camp(Fang, 1_000, 0), FakeServer.Minion(101, Team.Red, 4_000, 0), FakeServer.Minion(103, Team.Blue, 0, 0)),
                 b = View(102, FakeServer.Camp(Fang, 9_000, 0), FakeServer.Minion(101, Team.Red, 3_800, 0, hp: 50));
             List<UnitPose> half = Units(101, a, b);
-            Assert.AreEqual(9, half.Count);
+            Assert.AreEqual(8, half.Count);
             Assert.IsTrue(DrawnUnits.TryFind(half, 101, out UnitPose minion));
             Assert.AreEqual(3.9f, minion.Position.X, 0.001f);
             Assert.AreEqual(50, minion.Hp, "HP is the newest word");
             Assert.IsTrue(DrawnUnits.TryFind(half, Fang, out UnitPose camp));
             Assert.AreEqual(1f, camp.Position.X, 0.001f, "too far to have walked");
-            Assert.IsTrue(DrawnUnits.TryFind(half, 103, out _));
-            Assert.IsFalse(DrawnUnits.TryFind(Units(102, a, b), 103, out _), "out of sight");
+            Assert.IsFalse(DrawnUnits.TryFind(half, 103, out _), "out of sight");
             Assert.IsEmpty(Units(5, FakeServer.View(5, FakeServer.Six())), "a duel has none");
         }
 

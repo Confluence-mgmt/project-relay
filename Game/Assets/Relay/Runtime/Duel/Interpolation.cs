@@ -48,8 +48,9 @@ namespace Relay.Game
             SnapshotMessage before = recent[at], after = at + 1 < recent.Count ? recent[at + 1] : null;
             float part = after == null || tick <= before.Tick ? 0f : (float)((tick - before.Tick) / (after.Tick - before.Tick));
 
-            foreach (var hero in before.Heroes)
+            for (int i = 0; i < before.Heroes.Count; i++)
             {
+                var hero = before.Heroes[i];
                 MapPoint position = MapPoint.From(hero.Position), facing = Unit(hero.Facing);
                 bool isAlive = hero.Hp > 0;
                 // One who comes back to life does not glide home over the map.
@@ -68,8 +69,9 @@ namespace Relay.Game
         /// <summary>By id, never by place in the list: the server may leave heroes out.</summary>
         public static bool TryFind(SnapshotMessage snapshot, int entityId, out HeroSnapshot found)
         {
-            foreach (var hero in snapshot.Heroes)
+            for (int i = 0; i < snapshot.Heroes.Count; i++)
             {
+                var hero = snapshot.Heroes[i];
                 if (hero.EntityId != entityId) continue;
                 found = hero;
                 return true;

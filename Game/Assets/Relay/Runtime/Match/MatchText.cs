@@ -11,12 +11,19 @@ namespace Relay.Game
         private string text = "";
 
         /// <param name="number">All that the line depends on.</param>
-        /// <param name="write">One that needs nothing else, or it would be made anew on every frame.</param>
+        /// <param name="write">A lambda that uses nothing from outside. C# 9 makes anything else anew on every call, the name of a method too.</param>
         public string Of(long number, Func<long, string> write)
         {
             if (number == key) return text;
             key = number;
             return text = write(number);
+        }
+
+        public static KeptText[] Many(int count)
+        {
+            var kept = new KeptText[count];
+            for (int i = 0; i < count; i++) kept[i] = new KeptText();
+            return kept;
         }
     }
 

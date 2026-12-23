@@ -90,6 +90,8 @@ namespace Relay.Game
             for (int i = 0; i < units.Count; i++)
             {
                 UnitSnapshot unit = units[i];
+                // Whoever the newest one leaves out is dead for a while or out of sight, and nothing more is known of it.
+                if (!TryStep(newest, unit.Id, ref inNewest, out UnitSnapshot now)) continue;
                 MapPoint position = MapPoint.From(unit.Position), facing = Unit(unit.Facing);
                 if (TryStep(next, unit.Id, ref inNext, out UnitSnapshot later) && unit.Hp > 0 == later.Hp > 0
                     && (MapPoint.From(later.Position) - position).Length <= LongestStepMetres * (after.Tick - before.Tick))
@@ -98,8 +100,7 @@ namespace Relay.Game
                     MapPoint turned = MapPoint.Lerp(facing, Unit(later.Facing), part);
                     if (turned.Length > 0.1f) facing = turned.Normalized();
                 }
-                bool isKnown = TryStep(newest, unit.Id, ref inNewest, out UnitSnapshot now);
-                poses.Add(new UnitPose(unit, position, facing, isKnown ? now.Hp : unit.Hp, isKnown ? now.Mode : unit.Mode));
+                poses.Add(new UnitPose(unit, position, facing, now.Hp, now.Mode));
             }
         }
 

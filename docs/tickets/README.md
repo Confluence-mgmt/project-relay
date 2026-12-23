@@ -92,10 +92,12 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-079 | No minion stands still for good | parallel | cloud | T-067 | merged |
 | T-080 | Recall | parallel | cloud | T-059, T-065 | review |
 | T-081 | Bots fill the empty seats | serial | cloud | T-059, T-066, T-080 | todo |
-| T-082 | A punch reaches who walks away | serial | cloud | T-064 | in flight |
+| T-082 | A punch reaches who walks away | serial | cloud | T-064 | review |
 | T-083 | Nobody jumps in a crowded charge | serial | cloud | T-064, T-068 | todo |
 | T-084 | Who gains from lag, checked by itself | parallel | cloud | T-077, T-065 | in flight |
 | T-085 | Short corrections glide | serial | cloud | T-072, T-077, T-080 | todo |
+| T-086 | Braum's Rampart | serial | cloud | T-068, T-083 | todo |
+| T-087 | Verdicts by cause, before hero four | parallel | cloud | T-082 | in flight |
 
 ## Phase 4
 

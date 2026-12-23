@@ -8,7 +8,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-066 (bots, second round: they must learn to finish), T-068 (camps), T-078 (Jinwoo's moves and effects), T-082 (melee reach), T-084 (who gains from lag). In review: T-049 (waits for one Unity run), T-062 (waits for Michael's yes), T-073 (cloud part), T-077, T-080
+- Look A chosen (R40), only the map is bought (R48). In flight: T-066 (bots, second round: they must learn to finish), T-068 (camps), T-078 (Jinwoo's moves and effects), T-084 (who gains from lag), T-087 (verdicts by cause). In review: T-049 (waits for one Unity run), T-062 (waits for Michael's yes), T-073 (cloud part), T-077, T-080, T-082
 - T-049 is approved. Its newest commit f4ac5227 still needs `relay-check.cmd` and the hand tests on Michael's PC, when he is not using it
 - Rules versions are handed out: main 1.25, T-082 1.26, T-080 1.27, T-066 1.28, T-068 1.29
 - Do not read the bots of T-066 as proof that matches cannot end: a crude siege mode breaks a core in 8 of 10 matches

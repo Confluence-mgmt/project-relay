@@ -247,8 +247,19 @@ namespace Relay.Game.Tests
             {
                 AudioSource.Played.Clear();
                 Join(three);
-                Play(150, heroes: tick => FakeServer.Six(FakeServer.Hero(Me, 0, 0), FakeServer.Hero(FoeBraum, 2_000, 0, hp: tick < 110 ? 500 : 0)));
+                double fell = 0;
+                for (int tick = 100; tick < 150; tick += 2)
+                {
+                    server.Show(tick, FakeServer.Six(FakeServer.Hero(Me, 0, 0), FakeServer.Hero(FoeBraum, 2_000, 0, hp: tick < 110 ? 500 : 0)));
+                    for (int i = 0; i < 4; i++)
+                    {
+                        Engine.Frame();
+                        if (fell == 0 && screen.Poses.Any(p => p.EntityId == FoeBraum && !p.IsAlive)) fell = Engine.Seconds;
+                    }
+                }
                 Assert.AreEqual(1, All("death").Length, three ? "a stand-in" : "a body");
+                // His knees touch the ground on tick 14, half a second into the file. So the file starts when he falls.
+                Assert.AreEqual(fell, The("death").At, 1.5 * Frame);
             }
         }
 
@@ -359,7 +370,8 @@ namespace Relay.Game.Tests
             // Whoever comes later does not hear it again.
             AudioSource.Played.Clear();
             Join();
-            Play(130);
+            Play(130, tick => server.Match = FakeServer.Units(others: new UnitSnapshot(RedUpperGate, UnitKind.Gate, Team.Red, place.Position, place.Facing, 0)));
+            Assert.AreEqual(1, screen.Match.Panel.Fallen.Count);
             CollectionAssert.DoesNotContain(Names(), "gate_fall");
         }
 
@@ -463,6 +475,9 @@ namespace Relay.Game.Tests
         {
             var player = new SoundPlayer(new GameObject("Test").transform);
             player.Update(1, Frame);
+            // The oldest of all matters more than the others, so it is not the one to go.
+            player.Play(Sound.Dash);
+            player.Update(1.0005, Frame);
             foreach (Sound small in new[] { Sound.MinionClash, Sound.MinionShot, Sound.MinionHit, Sound.Swing })
                 for (int i = 0; i < 3; i++) player.Play(small);
             player.Update(1.001, Frame);
@@ -471,6 +486,7 @@ namespace Relay.Game.Tests
             player.Update(1.002, Frame);
             Assert.AreEqual(1, All("r_kick").Length);
             Assert.AreEqual(SoundTable.AtOnce, player.Count);
+            Assert.AreNotSame(The("dash").Source, The("r_kick").Source);
 
             // And the other way round a small one is not heard at all.
             player.Silence();

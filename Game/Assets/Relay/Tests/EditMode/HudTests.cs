@@ -250,12 +250,13 @@ namespace Relay.Game.Tests
         {
             var blue = new FinishMessage(1, MatchOutcome.BlueWins, FinishReason.HeroDefeated, 1_950, 1);
             Assert.AreEqual("BLUE WINS", DuelText.Winner(blue));
-            StringAssert.StartsWith("You won", DuelText.Ending(blue, Team.Blue));
-            StringAssert.StartsWith("You lost", DuelText.Ending(blue, Team.Red));
-            StringAssert.Contains("01:05", DuelText.Ending(blue, Team.Red));
+            Assert.AreEqual("VICTORY", DuelText.Title(blue, Team.Blue));
+            Assert.AreEqual("DEFEAT", DuelText.Title(blue, Team.Red));
+            StringAssert.Contains("01:05", DuelText.Ending(blue));
             var red = new FinishMessage(1, MatchOutcome.RedWins, FinishReason.HeroDefeated, 1, 1);
             Assert.AreEqual("RED WINS", DuelText.Winner(red));
-            StringAssert.StartsWith("You won", DuelText.Ending(red, Team.Red));
+            Assert.AreEqual("VICTORY", DuelText.Title(red, Team.Red));
+            Assert.AreEqual("DEFEAT", DuelText.Title(red, Team.Blue));
         }
     }
 }

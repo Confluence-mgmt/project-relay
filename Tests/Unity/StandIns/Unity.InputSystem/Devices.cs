@@ -66,6 +66,7 @@ namespace UnityEngine.InputSystem
     {
         public static Mouse current { get; } = new Mouse();
         public Vector2Control position { get; } = new Vector2Control();
+        public ButtonControl leftButton { get; } = new ButtonControl();
         public ButtonControl rightButton { get; } = new ButtonControl();
     }
 }

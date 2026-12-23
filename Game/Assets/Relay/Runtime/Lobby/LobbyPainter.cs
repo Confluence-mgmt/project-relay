@@ -29,12 +29,13 @@ namespace Relay.Game
                 case LobbyScreen.Preparing:
                     pen.Fill(area, Look.Ink);
                     Put(new Rect(0f, 440f, 1920f, 60f), "Getting your match ready", Look.Heading, Look.Parchment);
+                    DrawSay(First());
                     break;
                 case LobbyScreen.Room: DrawRoom(room); break;
                 case LobbyScreen.Ready: DrawCheck(room); break;
                 case LobbyScreen.Pick: DrawPick(room); break;
                 case LobbyScreen.Loading: DrawLoading(room, door); break;
-                case LobbyScreen.Match: DrawSay(state.ServiceTrouble.IsNone ? LobbyText.MatchLineLost : state.ServiceTrouble); break;
+                case LobbyScreen.Match: DrawSay(OfMatch(door)); break;
                 case LobbyScreen.Menu:
                     pen.DrawVeil(area);
                     Plate(LobbyPlaces.Menu, Look.Ink);
@@ -43,6 +44,7 @@ namespace Relay.Game
                     Put(new Rect(menu.x, menu.y + 376f, menu.width, LineHigh), "The match goes on while this is open.", Look.Small, Look.Quiet);
                     Put(new Rect(menu.x, menu.y + 410f, menu.width, LineHigh), "If you leave, a bot plays for you.", Look.Small, Look.Quiet);
                     Put(new Rect(menu.x, menu.y + 436f, menu.width, LineHigh), "You can come back until the match is over.", Look.Small, Look.Quiet);
+                    DrawSay(OfMatch(door));
                     break;
                 case LobbyScreen.Result: DrawResult(room, door); break;
             }
@@ -129,10 +131,11 @@ namespace Relay.Game
             Bar(new Rect(where.x, where.y, 4f, where.height), Look.Red);
             float wide = pen.Wide(trouble.What, Look.Body);
             Put(new Rect(where.x + 22f, where.y, wide, where.height), trouble.What, Look.Body, Look.Parchment, TextAnchor.MiddleLeft);
-            Put(new Rect(where.x + 22f + wide + 20f, where.y, where.width - 62f - wide, where.height), trouble.Todo, Look.Body, Look.Quiet, TextAnchor.MiddleLeft);
+            Put(new Rect(where.x + 22f + wide + 20f, where.y, where.width - 62f - wide - (state.Rooms.Status == RoomClientStatus.Online ? 0f : LobbyPlaces.WayOut.width), where.height), trouble.Todo, Look.Body, Look.Quiet, TextAnchor.MiddleLeft);
         }
 
         private Trouble First() => state.Trouble.IsNone ? state.ServiceTrouble : state.Trouble;
+        private Trouble OfMatch(IMatchDoor door) => First().IsNone && door.State == DoorState.Lost ? LobbyText.MatchLineLost : First();
 
         // ---- the start -------------------------------------------------------------------------------------------------------------------
 
@@ -161,7 +164,7 @@ namespace Relay.Game
         {
             DrawColumn("Play with friends");
             Put(new Rect(LobbyPlaces.Inset, 316f, LobbyPlaces.ColumnWide, 40f), "You get a code. Your friends type it in and are with you.", Look.Body, Look.Quiet, TextAnchor.MiddleLeft);
-            Put(new Rect(LobbyPlaces.Inset, 500f, LobbyPlaces.ColumnWide, 40f), "Or type the code of a friend", Look.Name, Look.Parchment, TextAnchor.MiddleLeft);
+            Put(new Rect(LobbyPlaces.Inset, 500f, 380f, 40f), "Or type the code of a friend", Look.Name, Look.Parchment, TextAnchor.MiddleLeft);
             for (int i = 0; i < LobbyText.CodeLength; i++)
             {
                 Rect box = LobbyPlaces.Typed(i);
@@ -275,6 +278,7 @@ namespace Relay.Game
                 pen.Round(At(new Rect(x + 26f, box.y + 160f, 54f, 54f)), isIn ? team : Look.Lit, 27f, isIn ? 0f : Look.Line);
                 Put(new Rect(x, box.y + 222f, 106f, 26f), Short(NameOf(seat)), Look.Small, isIn ? Look.Parchment : Look.Quiet);
             }
+            DrawSay(First()); // once more, over the veil
             DrawClock(room, new Rect(box.x + 60f, box.y + 276f, box.width - 120f, 8f), 20f);
             if (room.You.HasSaidYes) Put(new Rect(box.x, box.yMax - 104f, box.width, 60f), "Waiting for the others", Look.Name, Look.Quiet);
         }
@@ -399,6 +403,7 @@ namespace Relay.Game
                 string who = room.Winner is RoomSide winner ? winner == room.You.Side ? "Victory" : "Defeat" : "Draw";
                 Put(new Rect(0f, 330f, 1920f, 130f), who, Look.Title, room.Winner == room.You.Side ? Look.Brass : Look.Ash);
             }
+            DrawSay(First());
             if (room.Phase != RoomPhase.Results) return;
             Put(new Rect(LobbyPlaces.Left, 902f, 1600f, 30f), room.You.HasSaidYes ? "You stay. The next match begins in the room when the others have chosen." : "Play again with the same friends?", Look.Body, Look.Parchment);
             for (int i = 0; i < room.Seats.Count; i++)
@@ -410,7 +415,6 @@ namespace Relay.Game
                 Put(new Rect(x, 980f, 128f, 24f), seat.Kind == SeatKind.Empty ? "gone" : Short(NameOf(seat)), Look.Small, stays ? Look.Parchment : Look.Quiet);
             }
             DrawClock(room, new Rect(560f, 1024f, 808f, 6f), 120f);
-            DrawSay(state.Trouble);
         }
     }
 }

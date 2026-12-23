@@ -63,6 +63,7 @@ namespace Relay.Game
         // ---- a code
         public static Rect Letter(int i) => new Rect(560f + i * 134f, 118f, 120f, 136f);
         public static Rect Typed(int i) => new Rect(Inset + i * 95f, 560f, 85f, 100f);
+        public static readonly Rect HideTyped = new Rect(Inset + 386f, 498f, 174f, 44f);
         public static readonly Rect CodePlate = new Rect(Left, 96f, Wide, 220f);
         public static readonly Rect Copy = new Rect(1430f, 134f, 300f, 60f), Hide = new Rect(1430f, 212f, 300f, 60f);
 
@@ -71,6 +72,9 @@ namespace Relay.Game
         public static Rect Side(int side) => new Rect(Left + side * (Wide - Half), 408f, Half, 40f);
         public static Rect Seat(int seat) => new Rect(Left + seat / 3 * (Wide - Half), 456f + seat % 3 * 116f, Half, 104f);
         public static readonly Rect Say = new Rect(Left, 812f, Wide, 56f);
+
+        /// <summary>At the end of <see cref="Say"/>, while the service is gone.</summary>
+        public static readonly Rect WayOut = new Rect(1514f, 818f, 240f, 44f);
         public static readonly Rect TakenOut = new Rect(Left, 880f, Wide, 48f);
         public static readonly Rect Bots = new Rect(644f, 960f, 440f, 44f);
         public const float Foot = 950f, FootHigh = 64f;

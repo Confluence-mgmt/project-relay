@@ -19,7 +19,7 @@ def story():
     E = M.load("braum_e"); a = -90.; fw = v(1, 0, 0); left = v(0, 1, 0); run = 5/30; walk = 2.5/30; t = 0; S = []; add = lambda n, d, b=4: (S.append((t, n, b)), t+d)[1]
     t = add("braum_run", 34, 0); i0 = t; t = add("braum_idle", 34); t = add("braum_basic_chop", 27); t = add("braum_basic_back", 27, 2); t = add("braum_idle", 10); t = add("braum_q", 24); t = add("braum_idle", 14); w0 = t; t = add("braum_w", 9, 0); t = add("braum_w_hold", 14, 0); h1 = t-8
     w1 = t; t = add("braum_w_walk@90", 24, 4); w2 = t; t = add("braum_w_walk@-90", 24, 4); t = add("braum_w_hit", 10, 2); t = add("braum_r", 36, 3); t = add("braum_idle", 14); e0 = t; t = add("braum_e", 26, 0); t = add("braum_idle", 8); t = add("braum_stun", 44, 3); t = add("braum_idle", 8, 5); t = add("braum_victory", 78, 4); t = add("braum_death", 56, 3)
-    def place(q): return v(-5.15, -.35, 0) + fw*(run*min(q, i0) + (0 if q < e0 else E.where(min(q-e0, E.ticks))[1])) + left*walk*(min(max(q-w1, 0), 24) - min(max(q-w2, 0), 24))
+    def place(q): return v(-5.95, -.35, 0) + fw*(run*min(q, i0) + (0 if q < e0 else E.where(min(q-e0, E.ticks))[1])) + left*walk*(min(max(q-w1, 0), 24) - min(max(q-w2, 0), 24))
     clips = [(s, M.load(n), b) for s, n, b in S]
     def controls(q):
         i = max(k for k, x in enumerate(clips) if x[0] <= max(q, 0)); one = lambda k: (lambda s, c: c.controls((q-s) % c.ticks if c.loop else min(max(q-s, 0), c.ticks)))(*clips[k][:2]); c = one(i); s, _, b = clips[i]
@@ -45,7 +45,7 @@ def join(folder, k, plate, loop):
 
 def main():
     folder = Path(sys.argv[1]); step = (sys.argv[2:] or ["all"])[0]; folder.mkdir(parents=True, exist_ok=True)
-    if step == "jinwoo": return jinwoo(folder/"jinwoo.npz", int(sys.argv[3]), (1.95, .85), 118.)
+    if step == "jinwoo": return jinwoo(folder/"jinwoo.npz", int(sys.argv[3]), (1.35, .95), 118.)
     sys.path.insert(0, str(HERE)); import motion as M, cv2
     if step in ("all", "draw", "sheet"): points(folder)
     st = json.loads((folder/"story.json").read_text()); want = [int(x) for x in sys.argv[3:]] or list(range(st["ticks"])); loop = 66

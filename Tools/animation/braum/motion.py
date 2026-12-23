@@ -29,6 +29,7 @@ class Rig(rig.Rig):
             low, end = "lowerarm_"+s, "hand_"+s; arm = unit(h[end] - h[low]); base = D[low]; rel = base.T @ want; q = quat(rel); tw = math.degrees(2*math.atan2(float(q[1:] @ arm), q[0])); tw = (tw+180) % 360 - 180; tw = tw if abs(tw) <= 110 else math.copysign(110*(180-abs(tw))/70, tw)          # no seam where a turn to the left becomes one to the right
             D[low] = base @ axis(arm, tw*.6); near = base @ axis(arm, tw); off = angle(near.T @ want); D[end] = slerp(near, want, min(1., WRIST/max(off, 1e-6))); D[thing] = want; info["grip_"+s] = angle(D[end].T @ want)
             for b in (thing, "middle_01_"+s): P[b] = P[end] + D[end] @ (h[b] - h[end])
+            if thing == "shield": P[thing] = P[end] + want @ (h[thing] - h[end])          # it keeps its distance from the fist, however he turns it
             D["middle_01_"+s] = D[end]; info["knuckles_"+s] = P[end] + D[end] @ self.hand[s]*body.SET["knuckles"]
         info["blade"] = P["axe"] + D["axe"] @ (unit(np.array(HOLD["haft"]))*HOLD["blade"][0] + unit(np.array(HOLD["edge"]))*HOLD["blade"][1]); info["out"] = D["shield"] @ unit(np.array(HOLD["out"])); return f
 

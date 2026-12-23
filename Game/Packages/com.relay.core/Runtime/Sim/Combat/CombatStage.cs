@@ -93,6 +93,25 @@ namespace Relay.Sim
                 else if (EntityIds.IsStructure(hit.TargetId)) HitStructure(world, tick, hit);
                 else if (EntityIds.IsCamp(hit.TargetId)) HitCamp(world, tick, hit, blueSees, redSees);
             }
+            BreakCamps(world, tick);
+        }
+
+        /// <summary>
+        /// Whose attack was blocked goes to its knees (ruling R83). Only after all hits, so that a hit on the same tick counts the same whether it
+        /// comes before the block or after it.
+        /// </summary>
+        private static void BreakCamps(WorldState world, TickData tick)
+        {
+            for (int e = 0; e < tick.Events.Count; e++)
+            {
+                SimEvent blocked = tick.Events[e];
+                int index = blocked.SourceId - EntityIds.FirstCamp;
+                if (blocked.Kind != SimEventKind.Blocked || !EntityIds.IsCamp(blocked.SourceId) || index >= world.Camps.Length) continue;
+                ref Camp camp = ref world.Camps[index];
+                bool wasTelling = camp.State.Tell.HasValue;
+                camp.State = camp.State.Break(world.Tick);
+                if (wasTelling && !camp.State.Tell.HasValue) tick.AddEvent(world, SimEventKind.AttackCancelled, camp.CastId, camp.Id, EntityIds.None);
+            }
         }
 
         /// <summary>
@@ -193,36 +212,43 @@ namespace Relay.Sim
             return seen;
         }
 
-        /// <summary>Only heroes hurt camps.</summary>
+        /// <summary>
+        /// Only heroes hurt camps, and only from inside the ring (ruling R89). What counts is where he stands when it lands, and for a dead one where he
+        /// fell: he lies there until he returns, and no shot flies that long.
+        /// </summary>
         private static void HitCamp(WorldState world, TickData tick, in PendingHit hit, int blueSees, int redSees)
         {
             int index = hit.TargetId - EntityIds.FirstCamp;
-            if (index >= world.Camps.Length || !world.Camps[index].IsAlive || !EntityIds.IsHero(hit.SourceId)) return;
+            if (index >= world.Camps.Length || !world.Camps[index].IsAlive || !HurtsCamp(world, world.Camps[index].State, hit)) return;
             ref Camp target = ref world.Camps[index];
-            int damage = DamageOn(UnitKind.Camp, hit, hit.CampBp), hp = target.State.Hp;
+            int damage = DamageOn(UnitKind.Camp, hit, (int)((long)hit.CampBp * target.State.TakenBp / DamageFormula.FullBp)), hp = target.State.Hp;
             bool wasCalm = target.State.Mode == CampMode.Calm;
             target.State = target.State.Hit(world.Tick, hit.SourceId, damage, (blueSees & 1 << index) != 0, (redSees & 1 << index) != 0).Next;
             AddDamage(world, tick, hit, Math.Min(damage, hp), !target.State.IsHere);
             if (wasCalm && target.State.Mode == CampMode.Fighting) tick.Announce(world, MatchEventKind.CampWoke, target.Id, hit.SourceId);
-            if (!target.State.IsHere) tick.Deaths.Add(DeathOfCamp(world, tick, hit, target.Id, target.Place));
+            if (!target.State.IsHere) tick.Deaths.Add(DeathOfCamp(world, tick, hit, target));
         }
+
+        private static bool HurtsCamp(WorldState world, CampState camp, in PendingHit hit) =>
+            world.FindHero(hit.SourceId) is HeroState hero && camp.IsInRing(hero.Position);
 
         /// <summary>
         /// Both teams can hit a camp at the same moment, and then the order of the cast ids would always favour the west. So a kill that
         /// had hits of both is shared: by the first hero of each team who landed one at that moment.
         /// </summary>
-        private static UnitDeath DeathOfCamp(WorldState world, TickData tick, in PendingHit last, int id, Vec2 place)
+        private static UnitDeath DeathOfCamp(WorldState world, TickData tick, in PendingHit last, in Camp dead)
         {
             int blue = EntityIds.None, red = EntityIds.None;
             foreach (var hit in tick.Hits)
             {
-                if (hit.TargetId != id || hit.Time != last.Time || !(world.FindHero(hit.SourceId) is HeroState hero)) continue;
+                if (hit.TargetId != dead.Id || hit.Time != last.Time || !HurtsCamp(world, dead.State, hit)) continue;
+                var hero = world.FindHero(hit.SourceId)!;
                 if (hero.Team == Team.Blue && blue == EntityIds.None) blue = hero.EntityId;
                 if (hero.Team == Team.Red && red == EntityIds.None) red = hero.EntityId;
             }
             return blue != EntityIds.None && red != EntityIds.None
-                ? new UnitDeath(id, UnitKind.Camp, null, place, last.CastId, blue, red)
-                : new UnitDeath(id, UnitKind.Camp, null, place, last.CastId, last.SourceId);
+                ? new UnitDeath(dead.Id, UnitKind.Camp, null, dead.Place, last.CastId, blue, red)
+                : new UnitDeath(dead.Id, UnitKind.Camp, null, dead.Place, last.CastId, last.SourceId);
         }
 
         /// <summary>The bonus of the attacker's rank is added to the others before anything is multiplied (SPEC section 08).</summary>
@@ -333,6 +359,8 @@ namespace Relay.Sim
         private static void Pursue(WorldState world, TickData tick, HeroState hero, in UnitInfo target)
         {
             bool inRange = Ranges.InRange(hero.Position, target.Place, hero.BasicRangeMm(world.Tick) + target.MoreReachMm);
+            // An archer walks into the ring of a camp too. From outside he would shoot for nothing (ruling R89).
+            if (target.Kind == UnitKind.Camp && !world.Camps[target.Id - EntityIds.FirstCamp].State.IsInRing(hero.Position)) inRange = false;
             bool standStill = hero.Windup.HasValue || inRange;
             hero.MoveGoal = standStill ? (Vec2?)null : target.Place;
             // A cast that waits comes first. A basic started now would only make it impossible (ruling R20).

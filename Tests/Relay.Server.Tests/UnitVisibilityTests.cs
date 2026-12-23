@@ -171,7 +171,7 @@ namespace Relay.Server.Tests
             // Red steals it. Blue goes on thinking that it stands there.
             world.Heroes[3].Position = CrossroadsMap.Camps[0].Home + new Vec2(1_500, 0);
             Step(rig, 4);
-            Assert.Equal((CampKind.Fang, CampMode.Calm, 1_800, null), (red.Views[^1].Match!.Find(WestFang)!.Value.Camp, red.Views[^1].Match!.Find(WestFang)!.Value.Mode, red.Views[^1].Match!.Find(WestFang)!.Value.Hp, red.Views[^1].Match!.Find(WestFang)!.Value.Team));
+            Assert.Equal((CampKind.Fang, CampMode.Calm, 2_400, null), (red.Views[^1].Match!.Find(WestFang)!.Value.Camp, red.Views[^1].Match!.Find(WestFang)!.Value.Mode, red.Views[^1].Match!.Find(WestFang)!.Value.Hp, red.Views[^1].Match!.Find(WestFang)!.Value.Team));
             int died = -1;
             script = (w, tick) =>
             {

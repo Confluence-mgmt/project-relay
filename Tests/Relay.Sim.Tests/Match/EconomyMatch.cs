@@ -21,7 +21,7 @@ namespace Relay.Sim.Tests.Match
         {
             IsSwapped = isSwapped;
             world ??= new WorldState(7, Enumerable.Repeat(hero ?? TestWorlds.JinwooWithAbilities(), 6).ToArray());
-            _simulation = new Simulation(world, new StageSet { Lanes = _units, Camps = _units, Ending = ending ?? new IdleStages() }, onMap ? TestField.Map : null, field: TestField.Crossroads);
+            _simulation = new Simulation(world, new StageSet { Lanes = _units, Camps = new BesideCamps(_units), Ending = ending ?? new IdleStages() }, onMap ? TestField.Map : null, field: TestField.Crossroads);
         }
 
         public static void BothWays(Action<EconomyMatch> play)
@@ -141,6 +141,32 @@ namespace Relay.Sim.Tests.Match
 
         private int Seat(int seat) => IsSwapped ? (seat + 3) % 6 : seat;
         private Vec2 Turned(Vec2 place) => IsSwapped ? new Vec2(-place.X, place.Y) : place;
+
+        /// <summary>Whoever hits a camp stands in its ring for that moment, or nothing would happen (ruling R89). The tests only care who it was.</summary>
+        private sealed class BesideCamps : ICampStage
+        {
+            private readonly ICampStage _units;
+            private readonly List<(HeroState Hero, Vec2 Place)> _away = new List<(HeroState, Vec2)>();
+            public BesideCamps(ICampStage units) => _units = units;
+
+            public void Act(WorldState world, TickData tick)
+            {
+                _units.Act(world, tick);
+                foreach (var hit in tick.Hits)
+                {
+                    if (!EntityIds.IsCamp(hit.TargetId) || world.FindHero(hit.SourceId) is not HeroState hero) continue;
+                    _away.Add((hero, hero.Position));
+                    hero.Position = world.Camps[hit.TargetId - EntityIds.FirstCamp].State.Home;
+                }
+            }
+
+            public void AfterHits(WorldState world, TickData tick)
+            {
+                for (int i = _away.Count - 1; i >= 0; i--) _away[i].Hero.Position = _away[i].Place;
+                _away.Clear();
+                _units.AfterHits(world, tick);
+            }
+        }
 
         /// <summary>Its own reverse. Minions have the same ids both times.</summary>
         private int Id(int id)

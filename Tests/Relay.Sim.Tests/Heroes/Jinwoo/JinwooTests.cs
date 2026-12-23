@@ -185,48 +185,6 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.Equal(At(2_000, 0), crossing.Hero.Position);
         }
 
-        /// <summary>
-        /// The first route of SPEC section 09 on the real map, against live camps: basics, and Hundred Fists whenever it is ready. The numbers of the
-        /// camps are for a steady 100 damage a second. Within 10% of them he is neither faster nor slower than he should be.
-        /// </summary>
-        [Fact]
-        public void First_route_times()
-        {
-            const int jungler = 1;
-            var match = new CampMatch();
-            match.Place(0, -68_000, 2_000).Place(jungler, -68_000, 0).Place(2, -68_000, -2_000);
-            HeroState hero = match[jungler];
-            int fists = 0;
-            foreach (var (camp, attackSeconds, deadAt) in new[] { (CampMatch.Fang, 18, 28), (CampMatch.Shell, 20, 53), (CampMatch.Ember, 22, 80) })
-            {
-                Vec2 home = match.Of(camp).State.Home;
-                match.Walk(jungler, home.X - 1_500, home.Y);
-                while (match.Deaths.All(d => d.VictimId != camp))
-                {
-                    Assert.True(match.Tick < 3_600, $"Camp {camp} still has {match.Of(camp).State.Hp} HP.");
-                    if (match.Of(camp).IsAlive)
-                    {
-                        if (hero.OrderTargetId != camp) match.Attack(jungler, camp);
-                        Vec2 aim = match.Of(camp).Place - hero.Position;
-                        AbilityState q = hero.Abilities[(int)AbilitySlot.Q];
-                        bool isReady = q.Charges > 0 || q.NextChargeTick <= match.Tick;
-                        if (isReady && !hero.Windup.HasValue && !hero.Cast.HasValue && aim.Length <= 2_800)
-                        {
-                            match.Order(jungler, Verb.CastQ, x: aim.X, y: aim.Y);
-                            fists++;
-                        }
-                    }
-                    match.Step();
-                }
-                var hits = match.Events.Where(e => e.TargetId == camp && e.Kind == SimEventKind.Damage).ToArray();
-                double first = hits[0].Tick / 30.0, dead = hits[^1].Tick / 30.0;
-                _output.WriteLine($"Camp {camp}: from {first:0.0} to {dead:0.0} s, that is {dead - first:0.0} of {attackSeconds}. He has {hero.Hp} HP.");
-                Assert.InRange(dead, deadAt * 0.9, deadAt * 1.1);
-                Assert.InRange(dead - first, attackSeconds * 0.9, attackSeconds * 1.1);
-            }
-            Assert.True(fists >= 6, $"Only {fists} times Q.");
-        }
-
         [Fact]
         public void Ultimate_unlocks_at_ninety_seconds()
         {

@@ -145,6 +145,7 @@ namespace Relay.Sim.Tests.Heroes.Kite
                     var battle = new UnitBattle(hero: KiteKit.Practice);
                     int id = isCamp ? CampMatch.Fang : battle.Minion(Team.Red, 0, 0);
                     battle.Until(301);
+                    if (isCamp) battle.World.Camps[0].Place += At(500, 0); // so that he shoots from inside its ring
                     Assert.True(battle.World.TryFind(id, out var unit));
                     battle.Place(0, unit.Place.X - (3_333 + 500 + unit.RadiusMm + 50), unit.Place.Y);
                     const int release = 301 + 6;
@@ -266,7 +267,7 @@ namespace Relay.Sim.Tests.Heroes.Kite
             int minion = battle.Minion(Team.Red, 4_000, 0);
             battle.Send(0, Verb.CastR, x: 1_000).Until(60);
             Assert.Equal(new[] { (minion, 310) }, battle.Hits.Select(h => (h.Target, h.Amount)));
-            var camps = NextToFang(5_000, KiteKit.Practice);
+            var camps = NextToFang(4_000, KiteKit.Practice);
             camps.Order(1, Verb.CastR, x: 1_000).Until(360);
             Assert.Equal((CampMatch.Fang, 310), camps.Events.Where(e => e.Kind == SimEventKind.Damage && e.SourceId == 2).Select(e => (e.TargetId, e.Amount)).Single());
 

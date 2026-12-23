@@ -110,7 +110,7 @@ namespace Relay.Sim.Tests.Combat
             // from y = 8000 on. If it died there before that, he must do exactly the same as when it is alive and far away.
             string[] Trace(bool dies, bool isAskedAgain)
             {
-                var battle = new UnitBattle().Place(0, -27_000, 1_100).Place(1, 0, -26_000).Place(2, 5_000, -26_000).Until(301).Send(0, Verb.AttackTarget, WestFang).Until(303);
+                var battle = new UnitBattle().Place(0, -27_000, 1_100).Place(4, -27_000, 16_900).Place(1, 0, -26_000).Place(2, 5_000, -26_000).Until(301).Send(0, Verb.AttackTarget, WestFang).Until(303);
                 battle.Units.At(303, _ => battle.World.Camps[0].Place = dies ? new Vec2(-27_000, 20_000) : FarEast);
                 if (dies) battle.Units.At(305, tick => tick.Hits.Add(new PendingHit(99, 5, WestFang, 9_000)));
                 battle.Until(306);

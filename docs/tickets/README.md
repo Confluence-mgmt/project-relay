@@ -94,7 +94,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-081 | Bots fill the empty seats | serial | cloud | T-059, T-066, T-080 | merged |
 | T-082 | A punch reaches who walks away | serial | cloud | T-064 | merged |
 | T-083 | Nobody jumps in a crowded charge | serial | cloud | T-064, T-068 | merged |
-| T-084 | Who gains from lag, checked by itself | parallel | cloud | T-077, T-065 | review |
+| T-084 | Who gains from lag, checked by itself | parallel | cloud | T-077, T-065 | merged |
 | T-085 | Short corrections glide | serial | cloud | T-077, T-080, T-091 | in flight |
 | T-086 | Braum's Rampart | serial | cloud | T-068, T-092 | todo |
 | T-087 | Verdicts by cause, before hero four | parallel | cloud | T-082 | merged |
@@ -103,7 +103,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-090 | The attacker steps after him | serial | cloud | T-068, T-082, T-087 | review |
 | T-091 | The match says who is who | serial | cloud | T-073, T-081 | merged |
 | T-092 | Jinwoo's guard is a boxer's block | serial | cloud | T-081, T-083, T-090 | in flight |
-| T-093 | Jinwoo's stance, his block, and a real ultimate | parallel | cloud | T-078 | in flight |
+| T-093 | Jinwoo's stance, his block, and a real ultimate | parallel | cloud | T-078 | review |
 | T-095 | Stats, items and trees, as a design | parallel | cloud | T-061 | in flight |
 | T-096 | Brush that is fair | parallel | cloud | none | in flight |
 | T-097 | Bots a person can beat | serial | cloud | T-092 | todo |
@@ -120,6 +120,6 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-063 | Every ability against every ability | parallel | cloud | T-060 | merged |
 | T-064 | Kite the archer | parallel | cloud | T-056, T-060, T-065 | merged |
 | T-065 | What the first matrix found | serial | cloud | T-060, T-063 | merged |
-| T-094 | A room for six friends, as rules | parallel | cloud | none | review |
-| T-100 | Rooms over the network | serial | cloud | T-094 | todo |
+| T-094 | A room for six friends, as rules | parallel | cloud | none | merged |
+| T-100 | Rooms over the network | serial | cloud | T-094 | in flight |
 | T-101 | Braum's body and moves | parallel | cloud | T-075, T-078 | in flight |

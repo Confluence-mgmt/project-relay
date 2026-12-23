@@ -15,7 +15,7 @@ You were right: we had no stat system. A hero had health, damage and speed, and 
 | **Braum** | 1,100 (+45) | 35 (+2) | 32 (+1.25) | 92 (+2.5) | 0.91 (+1.2%) | 2.2 m | 5.0 |
 | **Kite** | 830 (+33) | 18 (+1.25) | 26 (+1) | 76 (+2.5) | 1.15 (+2%) | 7.0 m | 5.4 |
 | **Sable** | 865 (+34) | 18 (+1.25) | 28 (+1) | 68 (+2) | 0.95 (+1%) | 6.0 m | 5.1 |
-| **Vex** | 880 (+36) | 23 (+1.5) | 30 (+1) | 86 (+3) | 1.11 (+1.5%) | 1.9 m | 5.8 |
+| **Vex** | 940 (+36) | 23 (+1.5) | 30 (+1) | 86 (+3) | 1.11 (+1.5%) | 1.9 m | 5.8 |
 | **Mira** | 950 (+36) | 20 (+1.25) | 30 (+1) | 79 (+2) | 1.05 (+1%) | 5.5 m | 5.2 |
 
 **How it works, in five lines:**
@@ -215,7 +215,7 @@ Heroes grow, so the world must grow, or a carry would one-shot a wave at 8:00.
 
 - **Measured:** level 1 of Jinwoo, Braum and Kite against today's rules, the times of the levels, everything about items and specs in the other two documents. All with bots. The bench is throwaway code on
   a copy of T-092, the block and the kick included.
-- **Only thought through:** Sable, Vex and Mira. The Smith. Ember's magic (it was physical in the test).
+- **Vex is measured** since T-137, see the end of "Alive since T-110". **Only thought through:** Sable and Mira. The Smith. Ember's magic (it was physical in the test).
 - **The bots are not people.** T-092 taught them to hold the block and to walk around one, but nobody has played against it with stats. The ticket "Balance again" in `ITEMS.md` repeats all of it.
 
 ## Alive since T-110
@@ -267,6 +267,11 @@ So the carry has the ultimate just before 2:00 and the other two at about 2:30, 
 - **Health comes back, 1 a second,** for all who live, also in a fight. That is new.
 - In a duel without a map nobody earns experience, so the real kit has no ultimate there. The practice kit has it at once, as before.
 - The matrix (`MATRIX.md`) found nothing new. The bots on a bad line stay inside the limits of `PING.md`, thanks to T-116: without it Jinwoo had 1.57 errors a minute at 80 ms, because he lives long enough to dash more.
+
+**Vex joins (T-137, relay-1.43).** With 880 health as thought through he won 41 of 100 fights of three against three. Now he has 940, acts again on the very tick after Lunge, and is free as soon
+as Afterimage strikes. The same bench as above, with Vex in it: 3,000 duels, 24,000 team fights a number, ±2.
+
+VEXTABLE
 
 **Left for T-112:** attack speed of the levels, the windup, haste on cooldowns, move speed from the sheet. **Left for the items:** a sheet with more than levels in it, penetration, crits, lifesteal, healing, tenacity,
 the armor of the gates.

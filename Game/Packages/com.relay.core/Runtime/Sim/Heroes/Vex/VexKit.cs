@@ -24,13 +24,14 @@ namespace Relay.Sim
             w: new AbilityDef(cooldownTicks: 270, controlTick: 0,
                 guard: new GuardDef(windowTicks: 6, halfAngleDegrees: 60, freesFromSlows: true)),
 
-            // Lunge: to the marked one, always in 8 ticks, and then the usual recovery of 5.
-            e: new AbilityDef(cooldownTicks: 270, controlTick: 13,
+            // Lunge: to the marked one, always in 8 ticks. Control comes back right after it, as after Phantom Step (ruling R17).
+            e: new AbilityDef(cooldownTicks: 270, controlTick: 8,
                 dash: new DashDef(firstTick: 0, ticks: 8, distanceMm: 6_000),
                 leap: new LeapDef(damage: 100, reachMm: 2_000, trailTicks: 90, amount: AmountId.VexLeap)),
 
-            // Afterimage: 0.55 s after the press, rounded up, his shadow makes the last Lunge again. He walks meanwhile.
-            r: new AbilityDef(cooldownTicks: 1_350, controlTick: 22,
+            // Afterimage: 0.55 s after the press, rounded up, his shadow makes the last Lunge again. He walks meanwhile, and is free as
+            // soon as it strikes.
+            r: new AbilityDef(cooldownTicks: 1_350, controlTick: 18,
                 echo: new EchoDef(landTick: 17, widthMm: 1_500, damage: 260, amount: AmountId.VexR),
                 fromLevel: level, walkingBp: 10_000));
     }

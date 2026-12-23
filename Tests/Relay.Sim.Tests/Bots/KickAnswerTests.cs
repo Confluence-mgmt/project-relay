@@ -15,9 +15,11 @@ namespace Relay.Sim.Tests.Bots
         [Fact]
         public void Good_eyes_sometimes_escape_and_slow_ones_hardly_ever()
         {
-            foreach (var skill in new[] { BotSkill.Regular, BotSkill.Strong, BotSkill.Exact })
-            // With the old kick, 0.9 s to the release, 36 of 100 got away at 8 m and 27 at 12 m, two thirds of them behind a guard. Now it is about 10 and 29.
-            foreach (var (metres, least, most) in new[] { (8, 0, 99), (12, 0, 99) })
+            // Of 100 kicks, how many a hero at this distance blocks or leaves. The old Regular had about 10 and 29 (T-092).
+            foreach (var (skill, metres, least, most) in new[]
+            {
+                (BotSkill.Regular, 8, 0, 15), (BotSkill.Regular, 12, 3, 30), (BotSkill.Strong, 8, 5, 25), (BotSkill.Strong, 12, 20, 50), (BotSkill.Exact, 8, 35, 65), (BotSkill.Exact, 12, 35, 65),
+            })
             {
                 int hit = 0, blocked = 0, missed = 0;
                 foreach (var foe in new[] { JinwooKit.Practice, BraumKit.Hero, KiteKit.Practice })

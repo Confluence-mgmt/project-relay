@@ -12,18 +12,18 @@ What gold is for (T-095, 23 December 2026). The stats are explained in `STATS.md
 - **One key.** V buys the next thing of the build we recommend for your hero and spec. You never have to open the shop. Whoever wants to think opens it with P.
 - You start with 200 gold: one part or simple boots.
 
-**How fast it goes** (bots, 300 whole matches; half of them are over by 13:07):
+**How fast it goes** (bots, 240 whole matches; half of them are over by 13:58):
 
 | | First full item | Second | Third | Fourth |
 |---|---|---|---|---|
-| Half of those who get it have it by | 5:07 | 9:46 | 11:35 | 13:46 |
-| How many get that far | all | 90% | 40% | 8% |
+| Half of those who get it have it by | 5:06 | 9:49 | 11:50 | 13:41 |
+| How many get that far | all | 96% | 50% | 11% |
 
 | What you own at | 6:00 | 10:00 | 14:00 |
 |---|---|---|---|
-| Solo lane | 0.9 items, half have boots | 1.2 and boots | 2.2 and boots |
-| Jungle | 0.7, half have boots | 1.4 and boots | 2.4 and boots |
-| Carry | 1.0, half have boots | 2.0 and boots | 3.4 and boots |
+| Solo lane | 0.9 items, half have boots | 1.2 and boots | 2.3 and boots |
+| Jungle | 0.8, half have boots | 1.5 and boots | 2.5 and boots |
+| Carry | 1.0, half have boots | 2.0 and boots | 3.3 and boots |
 
 So nobody fills all six slots. **Your first item says who you are, the second is your answer to them, the third finishes the match.**
 
@@ -38,10 +38,11 @@ So nobody fills all six slots. **Your first item says who you are, the second is
 | **Unfallen Sash** | Almost dead? A shield jumps up |
 
 **What your wish costs, plainly:**
-1. **A lead is worth more now.** (OPEN: numbers are being measured again.) The bounty you asked for (R88) and levels that come without last hits hold against it.
-2. **Matches end sooner.** (OPEN: numbers are being measured again.)
+1. **A lead can snowball.** In our first version, among strong bots, the team ahead at 8:00 won 77 of 100. Now it is 56, and today it is 60. What holds it: gates that get armor with time, your bounty (R88), and levels that come
+   without last hits. People use a lead better than bots do, so we watch this one first.
+2. **The first full item takes 5 minutes** of a match of 14. It is League's share of a match, but it is a wait. That is why parts cost only 200: the first one is there at 0:00, the next ones with every trip.
 3. **Shopping takes time:** about 20 seconds for a trip, most of a wave. That is a decision, and a good one: go home now, or stay and lose nothing.
-4. **Work:** it is the biggest new system since the lanes, eight tickets. The list is at the end.
+4. **Work:** it is the biggest new system since the lanes, eight tickets, two of them begun. The list is at the end.
 
 **Only your taste can answer these three** (all three documents together):
 1. **Crits that you see coming** instead of luck: every fourth hit glows before it lands. Do you like that, or do you want League's dice?
@@ -58,9 +59,9 @@ So nobody fills all six slots. **Your first item says who you are, the second is
 | Why not anywhere | Going home is the only moment in which a lane is open, and the reason why B exists. Without it, gold becomes stats in the middle of a fight | |
 | Start | 200 gold on the clock at 0:00, passive gold from 0:10 as before | |
 | Slots | 1 for boots, 5 for items. A part takes a slot until it is built in. Two boots are not possible, nor the same full item twice. Parts can be bought twice | League's six |
-| Building | A full item costs 800 minus 200 for each of its parts that you own. They leave your slots. So the order of the parts is free | One step instead of League's two or three: our match has four or five trips, not ten |
+| Building | A full item costs 800 minus 200 for each of its parts that you own. They leave your slots. So the order of the parts is free | One step instead of League's two or three. Our bots shop eight or nine times a match, deaths included, and four or five of these finish something |
 | Selling | 70% of the price, rounded down | League [1] |
-| Undo | Takes back purchases and sales in reverse order, at full price, until you leave the fountain, return to life, are hurt or cast | League [1] |
+| Undo | Takes back purchases and sales in reverse order, at full price, until you leave the fountain, return to life, are hurt or cast. Health never comes back twice (`STATS.md`, "When max health changes") | League [1] |
 | Buttons on items | **None.** Every item is passive | Four abilities, a recall and a claim are enough. Wild Rift allows one [2]. In League, items with buttons "warp" how a hero is played, and Riot took some out again [4] |
 | Potions, wards | None in the first version | We have no wards at all, and camps, levels and the fountain are the healing |
 | Mistakes | A purchase that does not work says why: not at home, too little gold, slots full, you have it already | |
@@ -76,9 +77,9 @@ League. So a purchase betrays nothing, and nobody has to guess for long.
 
 | Gold earned by | 3:00 | 6:00 | 10:00 | 14:00 | A minute |
 |---|---:|---:|---:|---:|---:|
-| Solo lane (Braum) | 490 | 1,020 | 1,740 | 2,460 | 176 |
-| Jungle (Jinwoo) | 520 | 1,080 | 1,890 | 2,640 | 191 |
-| Carry (Kite) | 640 | 1,340 | 2,350 | 3,350 | 237 |
+| Solo lane (Braum) | 490 | 1,030 | 1,760 | 2,510 | 180 |
+| Jungle (Jinwoo) | 530 | 1,100 | 1,900 | 2,680 | 190 |
+| Carry (Kite) | 640 | 1,360 | 2,380 | 3,380 | 240 |
 | A player who gets every last hit, on paper | 780 | 1,590 | 2,670 | 3,750 | 270 |
 
 **How we found the price.** In League a first full item of about 3,000 gold comes when roughly a third of the match is over. We want the same moment. At about 200 gold a minute that is 800. League's price
@@ -201,20 +202,83 @@ V buys the next step of this list. When the gold is not enough for the full item
 
 ## What our simulation says
 
-Two benches, both throwaway code on a copy of main (rules 1.29). They show different things, and we believe neither alone.
+Two benches, both throwaway code on a copy of T-092, Jinwoo's held block and quick dragon included. They show different things, and we believe neither alone.
 
 - **Fights:** bots of three skill levels on open ground, one against one and three against three. No minions, walls, gates. They fight until one side is dead, so whoever lasts is favoured.
-- **Whole matches:** the bots of T-066 with lanes, camps, gates, XP, shop trips, specs at 2:15 and upgrades at 6:15. Braum solo, Jinwoo jungle, Kite carry on both sides. They fight little, about 10 kills a match, and
-  farm much, so whoever farms fast is favoured.
+- **Whole matches:** the bots of T-066 with lanes, camps, gates, XP, shop trips, specs at 2:15 and upgrades at 6:15. Braum solo, Jinwoo jungle, Kite carry on both sides. They fight little, about 12 kills a match, and
+  farm much, so whoever farms fast is favoured. We changed one thing in them: every archer now stands at most 6.5 m behind the front. Before, a Longbow stood so far
+  back that it hardly ever shot at a gate (17 hits a match against Hunter's 54), and lost 77 of 100 for it. The ticket for the bots has to take that over.
 
-**OPEN:** the tables are being measured again after a change of the gates. Prices, stats and passives above are settled.
+### Whole matches: does the game still have its length, and what is a lead worth?
+
+| | Half are over by | Reach 15:00 | The team with more gold at 8:00 wins |
+|---|---:|---:|---:|
+| Regular bots, today (300 matches) | 14:00 | 34% | 57% |
+| **Regular bots, with stats, items and specs** (240) | **13:58** | **33%** | **58%** |
+| The same without items, only levels and specs (160) | 15:00 | 68% | 54% |
+| Strong bots, today (160) | 13:13 | not noted | 60% |
+| **Strong bots, with all of it** (200) | **13:18** | **26%** | **56%** |
+
+Give or take 6 for a share of wins.
+- **Items end matches.** Without them two of three would run to the clock, because the gates get armor and nobody grows with them.
+- **A lead is not worth more than today, for bots.** An earlier version with softer gates gave the team ahead 77% among strong bots. More armor on the gates (12 instead of 8 a minute) and T-092 brought it down; we did not
+  test which of the two did more. Bots waste leads (T-061 saw it too), people waste fewer. So this is the first number to watch when you and your friends play.
+- The target of `PACE.md`, 12:30 to 14:00, is just met. If matches are too long, gates get less armor first.
+
+### One item at a time
+
+Level 6, everybody has boots, one hero has one full item more. How often his team of three wins, 2,250 fights each, give or take 2. 50 would be "worth nothing".
+
+| | Jinwoo | Braum | Kite | | Jinwoo | Braum | Kite |
+|---|---:|---:|---:|---|---:|---:|---:|
+| Grudgebearer | 64 | 56 | 74 | Stormstring | 55 | 54 | 78 |
+| Counterweight | 58 | 53 | 70 | Dead Eye | 54 | 55 | 80 |
+| Unfallen Sash | 73 | 62 | 72 | Red Thread | 56 | 54 | 73 |
+| Nettle Mail | 76 | 68 | 64 | Giantfeller | 57 | 54 | 75 |
+| Hushcloak | 63 | 53 | 51 | Ambusher's Knife | 63 | 59 | 80 |
+| Slowheart | 73 | 60 | 61 | Nightstep Cloak | 55 | 56 | 72 |
+| Oath Banner | 69 | 63 | 64 | Rustfang | 64 | 56 | 73 |
+
+- **The roles come out by themselves:** Kite gains most from damage, the two who stand in front from defence.
+- **Not yet right:** for Jinwoo and Braum a damage item is worth clearly less than a defensive one. These fights go on until everyone is dead and most of their damage is physical, and both help armor. We already cut the
+  defensive items by a third and left the rest for real matches.
+- Hushcloak is weak while there is no mage. That is meant so.
+
+### Build against build, three against three at 10:00
+
+How often a team wins that has this build. 9,000 fights, give or take 3.
+
+| Jinwoo | | Braum | | Kite | |
+|---|---:|---|---:|---|---:|
+| Iron Body, recommended | 60 | Vanguard, recommended | 58 | Hunter, recommended | 54 |
+| Iron Body, all tank | 61 | Vanguard, bruiser items | 54 | Hunter, lifesteal first | 49 |
+| Iron Body, all damage | 42 | Warrior, recommended | 47 | Hunter, defence first | 42 |
+| Killing Blow, recommended | 47 | Warrior, all tank | 52 | Longbow, recommended | 63 |
+| Killing Blow, crit first | 41 | Warrior, all damage | 40 | Longbow, attack speed first | 58 |
+| Killing Blow, against tanks | 48 | | | Longbow, against tanks | 35 |
+
+**Which build is right depends on who stands there.** Kite alone at 10:00, wins in 100 (900 fights, give or take 3):
+
+| Kite buys | against Jinwoo's bruiser build | against Jinwoo's burst build | against another Kite with attack speed |
+|---|---:|---:|---:|
+| Attack speed | 23 | 46 | 50 |
+| Defence first | 11 | **54** | **63** |
+| Dead Eye and Giantfeller | **31** | **58** | 53 |
+| All against tanks | 5 | 33 | 31 |
+
+Buying *only* against armor is a mistake here, one Giantfeller is right. That is how it should be. In this table and in the one with single items nobody has a spec.
+
+### Heads and kills are few
+
+Six bots make about 12 kills in a match. Everything that needs kills (Nightstep Cloak, the hunt, Next!) will be worth more among people.
+
 
 ### Left out
 
 | Idea | Why |
 |---|---|
 | Buying anywhere, as in Mobile Legends | Above |
-| Two or three steps of parts | Four or five trips a match. A third step would never be used |
+| Two or three steps of parts | Too few trips for it (see "Building") |
 | One huge item that everything else follows | League built that ("mythics") and took it out: too few heroes were served well [4] |
 | Items that grow without end | A 14 minute match has no late game for them. Hunter has her heads, and they are capped |
 | Actives such as a stasis or a blink | A block of our own is worth more than a button that makes you untouchable |
@@ -227,7 +291,7 @@ In this order. "Owns" names files that exist today, or folders the ticket makes.
 
 **A. Armor, magic resist and a stat sheet for every hero**
 - **User:** I can see what my hero is made of, and armor does what it does in League.
-- **Lane:** serial, after T-092. **Machine:** cloud. **Spec:** `STATS.md`
+- **Lane:** serial, after T-092. The plain rules exist already (T-102, T-110). **Machine:** cloud. **Spec:** `STATS.md`
 - **Owns:** new `Sim/Stats/**`, `Sim/Combat/**`, `Sim/World/HeroDef.cs`, `Sim/World/HeroState.cs`, `Sim/World/BasicAttackDef.cs`, `Sim/World/AbilityDef.cs`, `Sim/World/TickData.cs`, `Sim/World/Projectile.cs`, `Sim/World/FollowingShot.cs`, `Sim/Heroes/**`, `Sim/Casting/**`, `Tests/Relay.Sim.Tests/**` of these, `Tools/Relay.Tools/Matrix/**`
 - **Done when:** each formula of the table has a test with its rounding · a hit carries its kind · hundredths of a tick add up over 100 attacks · the crit meter, and a blocked crit is spent · level 1 duels are within 5 points of the table in `STATS.md` · the matrix is clean
 
@@ -238,7 +302,7 @@ In this order. "Owns" names files that exist today, or folders the ticket makes.
 - **Done when:** shares for one, two and three heroes, both sides equal · level up while dead and in a cast · units grow each minute, unit against unit unchanged · the marks of a gate stay · first round of the jungle measured again
 
 **C. Items as rules**
-- **User:** none yet. Items work in the simulation.
+- **User:** none yet. Items work in the simulation. The plain rules are T-109.
 - **Lane:** parallel to B in new files, serial for the hooks. **Machine:** cloud. **Spec:** this page
 - **Owns:** new `Sim/Items/**`, `Content/Items/**`, `Tests/Relay.Sim.Tests/Items/**`. Hooks in `Sim/Combat/**` when B is merged
 - **Done when:** one test for each passive, its end and its cap · no passive triggers another one · prices, slots, building, selling, undo · items for the three heroes that exist first, those of the mages with Sable
@@ -260,7 +324,7 @@ In this order. "Owns" names files that exist today, or folders the ticket makes.
 **G. Bots go shopping**
 - **User:** Bots grow as I do.
 - **Lane:** parallel to F, after D. **Machine:** cloud. **Spec:** "Bots"
-- **Owns:** `Sim/Bots/**`, `Tests/Relay.Sim.Tests/Bots/**`, `Tools/Relay.Tools/Match/**`
+- **Owns:** `Sim/Bots/**` (also: an archer stands at most 6.5 m behind the front, `Lanes.cs`), `Tests/Relay.Sim.Tests/Bots/**`, `Tools/Relay.Tools/Match/**`
 - **Done when:** no bot dies with 1,000 gold in its pocket more than once in 20 matches · the match report shows levels, items and specs by minute
 
 **H. Balance again**
@@ -268,6 +332,8 @@ In this order. "Owns" names files that exist today, or folders the ticket makes.
 - **Lane:** serial, after E and G. Takes the place of T-071. **Machine:** cloud. **Spec:** all three documents, `PACE.md`
 - **Owns:** `docs/design/MATRIX.md`, `Tools/Relay.Tools/**`, numbers in `Sim/Heroes/**`, `Content/Items/**`
 - **Done when:** the two benches of this page are commands of our own · half of the matches over between 12:30 and 14:00 · the team ahead at 8:00 wins 60 to 75% · no spec above 55% over both benches · no item in more than 75% of the builds that win
+
+T-102 and T-109 already build the plain rules of A and C, T-110 brings A to life. What they finish falls out of these tickets.
 
 **Order:** T-092, A, then B and C, D, E, then F and G, H. The Smith (T-069) can go before or after, he needs only his 15%.
 

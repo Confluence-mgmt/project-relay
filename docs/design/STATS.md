@@ -11,7 +11,7 @@ You were right: we had no stat system. A hero had health, damage and speed, and 
 
 | | Health | Armor | Magic resist | Attack damage | Attacks a second | Range | Move speed |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **Jinwoo** | 980 (+38) | 25 (+1.5) | 30 (+1) | 100 (+3) | 1.00 (+1.5%) | 2.0 m | 5.5 |
+| **Jinwoo** | 880 (+38) | 25 (+1.5) | 30 (+1) | 100 (+3) | 1.00 (+1.5%) | 2.0 m | 5.5 |
 | **Braum** | 1,100 (+45) | 35 (+2) | 32 (+1.25) | 92 (+2.5) | 0.91 (+1.2%) | 2.2 m | 5.0 |
 | **Kite** | 830 (+33) | 18 (+1.25) | 26 (+1) | 76 (+2.5) | 1.15 (+2%) | 7.0 m | 5.4 |
 | **Sable** | 865 (+34) | 18 (+1.25) | 28 (+1) | 68 (+2) | 0.95 (+1%) | 6.0 m | 5.1 |
@@ -73,16 +73,18 @@ Whole numbers only. Shares in basis points (bp), 10,000 is 100%. Every division 
 | True damage | no armor, no magic resist. Only the fountain and the Smith | |
 | Cooldown | base x 100 / (100 + haste), fixed when the button is pressed. New haste changes the next cooldown, not a running one | up to a whole tick |
 | Time between basics | base ticks x 10,000 / (10,000 + attack speed bp), counted in **hundredths of a tick**. The hundredths are carried on while he attacks without a pause, and forgotten when he pauses. At least 12 ticks | down to a hundredth |
-| Windup of a basic | the same share, at least 3 ticks | down |
+| Windup of a basic | the same share, at least 3 ticks | **to the nearest tick**. Down would give Kite 5 ticks instead of 6 for the 2% of level 2 |
 | Lifesteal | share of what the target really lost | down |
 | Healing under a healing cut | x 60 / 100 | down |
+| Several shares on one stat (spec +20%, item +5%) | added first, then used once: +25% | down |
 | Stun, root, taunt with tenacity | ticks x (10,000 - tenacity bp) / 10,000 | down |
 | Growth | first value + (level - 1) x growth. Quarters and halves are kept as hundredths until the end | down |
 
 - **Why the nearest and not down:** with armor the hits are smaller, and one of Jinwoo's jabs is 40.7. Rounding down took 2% from him and nothing from someone with big hits.
 - **Why hundredths of a tick:** Kite shoots every 26 ticks. 3% attack speed would be less than a tick, and buy nothing. Carried on, every point counts. It is the trick of R9.
 - **League's growth is a curve** that pays more at later levels [6]. Ours is a straight line: ten levels in twelve minutes are too few to feel the bend.
-- What stands **outside** of the damage rule stays as it is: a perfect block takes everything, comes first and rewards what the damage *would* have been. Shields take damage after armor. The execute
+- What stands **outside** of the damage rule stays as it is: a perfect block takes everything and comes first. What it absorbed is counted **before** armor and magic resist (R117), so buying
+  defence never makes a good block pay less. Shields take damage after armor. The execute
   of Dragon Kick looks at the share of health.
 
 ### A crit you can see
@@ -96,29 +98,46 @@ Each basic adds the hero's crit chance to his **crit meter** when it is released
 
 ## The heroes
 
-**Where the numbers come from.** Every hero gave up health for the armor he now has, so that he is as hard to kill as before: Jinwoo had 1,200 health and has 980 with 25 armor (1,225 against physical
-hits). Then two of them were moved a little until our fights came out as they do today. AD, range, speed and all timings are the old ones.
+**Where the numbers come from.** Every hero gave up health for the armor he now has, so that he is as hard to kill as before: Kite had 980 health and has 830 with 18 armor (979 against physical hits). AD, range and
+speed are the old ones. Jinwoo is the exception, see below.
 
 | Level 1, no items, wins in 100 | Jinwoo beats Braum | Jinwoo beats Kite | Braum beats Kite | 3v3: Jinwoo / Braum / Kite |
 |---|---:|---:|---:|---|
-| Rules of today | 54 | 78 | 22 | 45 / 49 / 56 |
-| With stats | 48 | 84 | 18 | 45 / 51 / 54 |
+| Rules 1.29, before the new block | 54 | 78 | 22 | 45 / 49 / 56 |
+| With T-092: block of 2.5 s, dragon after 0.4 s | 78 | **97** | 22 | 56 / 45 / 50 |
+| **With stats and Jinwoo's new numbers** | 47 | 84 | 25 | 48 / 49 / 53 |
 
-4,500 fights for each duel, give or take 2. 36,000 for the teams, give or take 1.
+4,500 duels for each number and 12,000 or more team fights, give or take 2.
 
-**One warning for whoever tunes this:** 10 health decided a match-up. With 990 instead of 980 health Jinwoo wins 65 of 100 against Braum instead of 45, because Braum then needs one more hit. Never
-change health without measuring again.
+**What Jinwoo pays for the block and the quick dragon (R116):** 1,200 health would be 980 with 25 armor. He gets **880**, and Dragon Kick does **200** instead of 300. That brings the duels and the teams back to where they
+were. He keeps the punches, the block and the 0.4 seconds as Michael wants them.
+
+**Can he kill Kite from full health from afar? No.** The dragon alone takes about a fifth of her at level 3 and finishes only below 15%. The rest of his damage needs four fists in a row at arm's length, for over a second. She can
+block one of them (her W), leave the cone (her E), or be out of reach. That is the answer, and it holds with items: with two of them
+Killing Blow can take all of her health in one go, but only if all five punches of Q land **and** the dragon hits.
+
+**One warning for whoever tunes this:** 10 health decided a match-up. In an earlier round Jinwoo won 45 of 100 against Braum with 980 health and 65 with 990, because Braum then needed one more hit. Never change health without
+measuring again.
+
+**The rhythm of the basics, exact.** The sheet at the top is rounded. The rules use these:
+
+| | Jinwoo | Braum | Kite | Sable | Vex | Mira |
+|---|---:|---:|---:|---:|---:|---:|
+| Time between basics, in hundredths of a tick | 3,000 | 3,300 | 2,600 | 3,150 | 2,700 | 2,850 |
+| Attacks a second | 1.00 | 0.91 | 1.15 | 0.95 | 1.11 | 1.05 |
+| Windup in ticks | 6 | 9 | 6 | 7 | 6 | 6 |
 
 **Levels make fights neither shorter nor longer.** From level 1 to 10 a hero gains about 36% health and 11 to 18 armor, together about 50% harder to kill, and 45 to 50% more from
 basics.
 
 ### Physical or magic, and what each button gains from items
 
-Base damage of every ability grows by **4% of its first value a level**. The ultimate grows by another 12% at level 6 and 25% (in place of the 12) at level 9.
+Base damage of every ability grows by **4% of its first value a level**. The ultimate gains another 12% of its first value at level 6, and 25% (in place of the 12) at level 9. The shares of AD, AP and health do not grow.
+Example, Dragon Kick at level 9: 200 + 200 x (8 x 4% + 25%) = 314, plus 120% of the AD.
 
 | Hero | Basic | Q | W | E | R |
 |---|---|---|---|---|---|
-| **Jinwoo** | physical | physical. Each jab 55 **+25% AD**, the cross 200 **+90% AD** | - | - | **magic**: the dragon is fire. 300 **+120% AD** |
+| **Jinwoo** | physical | physical. Each jab 55 **+25% AD**, the cross 200 **+90% AD** | - | - | **magic**: the dragon is fire. 200 **+120% AD** |
 | **Braum** | physical | physical. 155 **+70% AD** | - | **magic**. 100 **+8% of his health from items** | **magic**. 170 **+8% of his health from items** |
 | **Kite** | physical | physical. 145 **+80% AD**, later targets 95 **+50% AD** | - | - | physical. 310 **+120% AD** |
 | **Sable** | physical | magic. 165 **+70% AP** | shield 90 **+40% AP** | no damage | magic. 260 **+100% AP** |
@@ -127,7 +146,7 @@ Base damage of every ability grows by **4% of its first value a level**. The ult
 
 "AD" here means the AD that does not come from the level: items, stacks and specs. Each ability has one share and no more, so a card stays one line.
 
-**The first three heroes are mostly physical**, about three quarters of their damage. Until Sable and Mira are in the game, magic resist is worth little, and we say so on the card of those items. That
+**The first three heroes are mostly physical**, by our estimate about three quarters of their damage. Until Sable and Mira are in the game, magic resist is worth little, and we say so on the card of those items. That
 is the reason why Braum's charge and Jinwoo's dragon are magic: otherwise armor would be the only right answer.
 
 ## Levels: XP, as in League
@@ -138,11 +157,11 @@ Gold is spent now, so it cannot also be the level. The ranks of R81 go, and with
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | XP for this one | 60 | 80 | 100 | 120 | 140 | 160 | 180 | 200 | 220 |
 | All together | 60 | 140 | 240 | 360 | 500 | 660 | 840 | 1,040 | 1,260 |
-| **Reached at, in our bot matches** | 1:10 | **1:40** | 2:50 | 4:00 | **5:30** | 6:50 | 8:20 | **10:00** | 11:20 |
+| **Reached at, in our bot matches** | 0:50 | **1:40** | 2:45 | 4:00 | **5:30** | 7:10 | 8:40 | **10:10** | 11:30 |
 
 | Source | XP | Who |
 |---|---:|---|
-| Melee minion / archer / ram | 12 / 8 / 24 | Every living enemy hero within **12 m**, whoever has the last hit. Alone: all of it. Two get 65% each, three 43% each. League's shares [7] |
+| Melee minion / archer / ram | 12 / 8 / 24 | Every living enemy hero within **12 m**, seen or not (R118), and whoever has the last hit, however far away (R119). Alone: all of it. Two get 65% each, three 43% each. League's shares [7] |
 | Camp | 48 | Who kills it |
 | Hero | 30 + 10 for each of his levels | Everyone with a part in it or within 12 m, the same shares. For each level more than one that he is above you 20% more, below you 20% less, between 40 and 200%. League does it so too [7] |
 | Gates, Smith | 0 | They pay in gold and rams |
@@ -153,7 +172,8 @@ Gold is spent now, so it cannot also be the level. The ranks of R81 go, and with
   buttons grow together.
 - **The ultimate:** level 3 instead of the clock at 1:30. It comes at about the same time, but now a player who was driven out of lane gets it later. League's level 6 moment, earlier, because our
   match is shorter.
-- **Level up:** max health and health go up by the same amount. A dead hero levels too. A change of spec or of items keeps the share of health, rounded up.
+- **When max health changes**, by a level, an item or a spec: less maximum only cuts off what is above it. More maximum gives the same amount of health, **but only for what is above the highest maximum of this life**. So a new item or
+  level heals by its health, and going down and up again gives nothing, however often. A return to life starts with full health and a new highest. A dead hero levels and shops too and stays dead.
 - XP is seen by its owner. The level is seen by all who see the hero, and in Tab as it was last seen.
 
 ## Minions, camps, gates and the Smith
@@ -165,15 +185,16 @@ Heroes grow, so the world must grow, or a carry would one-shot a wave at 8:00.
 | Minions and rams | as today | health and damage **+4% of the first value each full minute** | physical |
 | Fang, Shell | as today (R82) | the same, **+5%** health, +4% damage | physical |
 | Ember | as today | the same | **magic**: its bolt is fire. Magic resist has a use in the jungle from the first day |
-| Gate, core | as today | shots **+4%**. **Armor 0, and 8 more each full minute.** At 10:00 it takes 56% of a hit | physical |
+| Gate, core | as today | shots **+4%**. **Armor 0, and 12 more each full minute.** At 10:00 it takes 45% of a hit | physical |
 | The Smith's strike | **15% of max health**, true (180 today is 15% of Jinwoo) | with the heroes | true |
 | His return, Forged Guard | 12% of max health, as today | with the heroes | true |
 | Fountain | as today | - | true |
 
 - **Unit against unit nothing changes:** only the hits of heroes meet the extra health, so waves push as they were measured (T-051).
+- **The armor of the gates is the screw for the length of a match.** On an earlier version, strong bots with 8 a minute were done at 11:33, and the team ahead at 8:00 won 77%. With 12 it was 12:02 and 68%, with 16 12:26 and 69%.
 - **Why gates get armor and not more health:** the marks at 75, 50 and 25% (R80) stay at 1,800, 1,200 and 600.
 - **Items make you quicker in the jungle.** Until now R81 forbade that a lead helps there. With items it cannot be avoided. The growth of 5% keeps a camp at about the same length for a hero who buys at the usual pace.
-- Camps now meet a hero with 980 health and 25 armor in place of 1,200 health. Their physical hits hurt as much as before.
+- Camps now meet Jinwoo with 880 health and 25 armor in place of 1,200 health: their hits hurt him about 11% more than before, the others as before. With his new block he can afford it.
 
 ## What changes in the papers
 
@@ -183,16 +204,16 @@ Heroes grow, so the world must grow, or a carry would one-shot a wave at 8:00.
 | SPEC 08 "no XP or level curve", R25 (the rank against gates), R81 second half (ranks) | Levels. The death time of R81 stays |
 | SPEC 08 "R unlocks at 01:30" | Level 3 |
 | SPEC 10, R84: strike of 180 | 15% of max health |
-| SPEC 11: health of the six | The table above |
+| SPEC 11: health of the six. SPEC 12: Dragon Kick 300 | The tables above |
 | R82: "a lead must never speed up the jungle" in PACE.md | See above |
 | PACE.md, bounty: "we only have gold" | Still true. The bounty counts gold **earned**, never gold in the pocket |
 
 ## What is measured and what is thought through
 
 - **Measured:** level 1 of Jinwoo, Braum and Kite against today's rules, the times of the levels, everything about items and specs in the other two documents. All with bots. The bench is throwaway code on
-  a copy of main with rules 1.29.
+  a copy of T-092, the block and the kick included.
 - **Only thought through:** Sable, Vex and Mira. The Smith. Ember's magic (it was physical in the test).
-- **Jinwoo's new block is not in it.** The test had his old one of a fifth of a second. T-092 gives him 2.5 seconds, and that changes his numbers. The ticket "Balance again" at the end of `ITEMS.md` comes after it.
+- **The bots are not people.** T-092 taught them to hold the block and to walk around one, but nobody has played against it with stats. The ticket "Balance again" in `ITEMS.md` repeats all of it.
 
 ## Sources
 

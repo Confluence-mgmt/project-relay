@@ -1,7 +1,7 @@
 # Jinwoo's moves
 
 T-078, then T-093 after Michael's first look at the film and his first match, 23 December 2026. On his own body (T-075), with effects. Clips in `Tools/animation/clips`, effects in `Tools/effects`.
-Films and sheets are outside the repo: `/home/claude/keep/jinwoo-moves/` (T-078) and `/home/claude/keep/jinwoo-ultimate/` (T-093).
+Films and sheets are outside the repo: `/home/claude/keep/jinwoo-moves/` (T-078) and `/home/claude/keep/jinwoo-ultimate/final.mp4` (T-093).
 
 ## What he does
 

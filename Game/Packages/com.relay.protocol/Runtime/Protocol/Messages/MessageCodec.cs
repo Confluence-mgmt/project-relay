@@ -59,7 +59,7 @@ namespace Relay.Protocol
 
             var type = (MessageType)reader.ReadU8();
             if (reader.Failed) return MessageRefusal.BadLength;
-            if (type < MessageType.Join || type > MessageType.Announcement) return MessageRefusal.UnknownType;
+            if (type < MessageType.Join || type > MessageType.LineUp) return MessageRefusal.UnknownType;
             bool isFromClient = type == MessageType.Join || type == MessageType.Command || type == MessageType.SnapshotAck;
             if (isFromClient != (sender == MessageSender.Client)) return MessageRefusal.WrongSender;
 
@@ -78,6 +78,7 @@ namespace Relay.Protocol
                 case MessageType.Seat: refusal = SeatMessage.Read(ref reader, out read); break;
                 case MessageType.SnapshotAck: refusal = SnapshotAckMessage.Read(ref reader, out read); break;
                 case MessageType.Announcement: refusal = AnnouncementMessage.Read(ref reader, out read); break;
+                case MessageType.LineUp: refusal = LineUpMessage.Read(ref reader, out read); break;
                 case MessageType.JoinRefused: refusal = JoinRefusedMessage.Read(ref reader, out read); break;
                 default: refusal = OrderRefusedMessage.Read(ref reader, out read); break;
             }

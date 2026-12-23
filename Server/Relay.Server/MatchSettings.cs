@@ -46,11 +46,11 @@ namespace Relay.Server
         public BotSkill? Bots { get; init; }
 
         /// <summary>
-        /// One per seat. Unless it is set six times Jinwoo, or with bots <see cref="Lineup.Usual"/>. When it is set, <see cref="PracticeKit"/> does nothing.
+        /// One per seat. Unless it is set six times Jinwoo, or with bots <see cref="HeroPicks.Usual"/>. When it is set, <see cref="PracticeKit"/> does nothing.
         /// </summary>
         public IReadOnlyList<HeroDef> Heroes
         {
-            get => _heroes ?? (Bots != null ? Lineup.Of(Lineup.Usual, PracticeKit) : null) ?? Enumerable.Repeat(PracticeKit ? JinwooKit.Practice : JinwooKit.Hero, WorldState.SeatCount).ToArray();
+            get => _heroes ?? (Bots != null ? HeroPicks.Of(HeroPicks.Usual, PracticeKit) : null) ?? Enumerable.Repeat(PracticeKit ? JinwooKit.Practice : JinwooKit.Hero, WorldState.SeatCount).ToArray();
             init => _heroes = value;
         }
     }

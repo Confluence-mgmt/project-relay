@@ -1,0 +1,12 @@
+"""Draws a mesh that shines by itself, frame by frame, on nothing, from the game camera.   python glow.py job.json
+job: points (npz with P frames x points x 3, C frames x points x 4, F faces), size, scale, out, name."""
+import json, math, sys
+import bpy, numpy as np
+from mathutils import Vector
+job = json.load(open(sys.argv[-1])); Z = np.load(job["points"]); W, H = job["size"]; K = job["scale"]; bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene
+me = bpy.data.meshes.new("glow"); P, F = Z["P"], Z["F"]; me.vertices.add(P.shape[1]); me.loops.add(F.size); me.polygons.add(len(F)); me.loops.foreach_set("vertex_index", F.ravel().astype("i4")); me.polygons.foreach_set("loop_start", np.arange(0, F.size, 3, dtype="i4")); me.vertices.foreach_set("co", P[0].ravel()); me.update(calc_edges=True); me.shade_smooth(); at = me.attributes.new("glow", "FLOAT_COLOR", "POINT")
+m = bpy.data.materials.new("glow"); m.use_nodes = True; n = m.node_tree; n.nodes.clear(); a = n.nodes.new("ShaderNodeAttribute"); a.attribute_name = "glow"; e = n.nodes.new("ShaderNodeEmission"); tr = n.nodes.new("ShaderNodeBsdfTransparent"); mix = n.nodes.new("ShaderNodeMixShader"); o = n.nodes.new("ShaderNodeOutputMaterial"); L = n.links.new; L(a.outputs["Color"], e.inputs[0]); L(a.outputs["Alpha"], mix.inputs[0]); L(tr.outputs[0], mix.inputs[1]); L(e.outputs[0], mix.inputs[2]); L(mix.outputs[0], o.inputs[0]); me.materials.append(m)
+ob = bpy.data.objects.new("glow", me); s.collection.objects.link(ob); D = math.radians(55); c = bpy.data.cameras.new("c"); c.type = "ORTHO"; c.ortho_scale = W/K; c.clip_end = 200; cam = bpy.data.objects.new("c", c); s.collection.objects.link(cam); s.camera = cam; cam.rotation_euler = (math.pi/2-D, 0, 0); cam.location = cam.rotation_euler.to_matrix() @ Vector((0, 0, 40))
+s.render.engine = "CYCLES"; s.cycles.device = "CPU"; s.cycles.samples = job.get("samples", 8); s.cycles.use_denoising = False; s.cycles.max_bounces = 0; s.cycles.transparent_max_bounces = 24; s.render.film_transparent = True; s.view_settings.view_transform = "Raw"; s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = W, H, 100; s.render.image_settings.file_format = "PNG"; s.render.image_settings.color_mode = "RGBA"; s.render.image_settings.compression = 10
+for k, name in enumerate(job["names"]): me.vertices.foreach_set("co", P[k].ravel()); at.data.foreach_set("color", Z["C"][k].astype("f4").ravel()); me.update(); s.render.filepath = f"{job['out']}/{name}.png"; bpy.ops.render.render(write_still=True)
+print("GLOW", len(job["names"]))

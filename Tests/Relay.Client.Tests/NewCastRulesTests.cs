@@ -89,6 +89,45 @@ namespace Relay.Client.Tests
             Assert.Equal(0, server.Own.Snaps);
         }
 
+        /// <summary>A nervous double press: the server refuses the second one, and the arms stay up in the picture too, all the time.</summary>
+        [Theory]
+        [InlineData(30)]
+        [InlineData(80)]
+        [InlineData(140)]
+        public void A_double_press_leaves_the_arms_up(int roundTripMs)
+        {
+            foreach (int gapMs in new[] { 70, 135, 200 })
+            {
+                var server = new SmallServer(roundTripMs, setUp: w => w.Heroes[0].Position = new Vec2(0, 0));
+                server.RunUntil(() => server.World.Tick >= 30, 5_000);
+                server.Client.Cast(AbilitySlot.W, new Vec2(1, 0));
+                server.Run(gapMs);
+                server.Client.Cast(AbilitySlot.W, new Vec2(1, 0));
+                server.Run(35);
+                server.Run(900, () => Assert.True(server.Own.Cast.HasValue, $"{roundTripMs} ms, second press after {gapMs} ms: his arms came down in the picture"));
+                Assert.True(server.Me.IsBlocking);
+            }
+        }
+
+        /// <summary>A foe behind his arms walks into him, at half his speed. He is shown pushed as far as he is, and not twice as fast.</summary>
+        [Theory]
+        [InlineData(80)]
+        [InlineData(140)]
+        public void A_blocking_foe_pushes_slowly(int roundTripMs)
+        {
+            var server = new SmallServer(roundTripMs, setUp: w =>
+            {
+                w.Heroes[0].Position = new Vec2(0, 0);
+                w.Heroes[3].Position = new Vec2(2_500, 0);
+            });
+            server.RunUntil(() => server.World.Tick >= 30, 5_000);
+            server.Order(3, Verb.CastW, 0, new Vec2(-1_000, 0));
+            server.Order(3, Verb.Move, 0, new Vec2(-20_000, 0));
+            server.Run(2_000);
+            Assert.True(server.Me.Position.X < -200, "He was not pushed.");
+            Assert.All(server.Corrections, c => Assert.True(c.SizeMm <= 100, $"{c.SizeMm} mm"));
+        }
+
         /// <summary>
         /// Ruling R101. He walks east and presses W to the north: the picture turns on the next tick, long before the server can say anything, and it
         /// stays turned while he walks on. When he attacks, his arms come down here too.

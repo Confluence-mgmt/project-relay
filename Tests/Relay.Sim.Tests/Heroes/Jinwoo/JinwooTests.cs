@@ -1,5 +1,6 @@
 using Relay.Sim;
 using Relay.Sim.Tests.Camps;
+using Relay.Sim.Tests.Combat;
 using Relay.Sim.Tests.Loop;
 using Relay.Sim.Tests.World;
 
@@ -135,6 +136,18 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             var strong = new PracticeMatch(JinwooKit.Practice, Target, At(1_500, 0)).At(0, Verb.CastW, 1_000).At(0, Verb.AttackTarget, target: 1, seat: 3);
             Assert.Equal(new DamageBuff(4_000, 216), strong.Until(7).Hero.DamageBuff);
             Assert.Equal(new DamageBuff(4_000, 246), strong.Until(37).Hero.DamageBuff);
+        }
+
+        [Fact]
+        public void Only_heroes_feed_the_bonus() // SPEC section 12, also inside one block
+        {
+            var battle = new UnitBattle(hero: JinwooKit.Practice).Place(0, 0, 0).Until(20);
+            int minion = battle.Minion(Team.Red, 1_000, 0);
+            foreach (var (tick, from) in new[] { (21, minion), (22, 4), (23, minion), (24, minion) })
+                battle.Units.At(tick, t => t.Hits.Add(new PendingHit(battle.World.TakeCastId(), from, 1, 80, toSource: new Vec2(1_000, 0))));
+            battle.Send(0, Verb.CastW, x: 1_000).Until(25);
+            Assert.Equal(4, battle.Hits.Count(h => h.Kind == SimEventKind.Blocked));
+            Assert.Equal(new DamageBuff(1_000, 22 + 210), battle.World.Heroes[0].DamageBuff);
         }
 
         [Theory]

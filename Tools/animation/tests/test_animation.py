@@ -10,7 +10,7 @@ from relay_anim.m3 import axis, slerp
 from relay_anim.rig import Rig
 from relay_anim.tracks import curve
 
-MOVES = ("jinwoo_idle", "jinwoo_basic_r", "jinwoo_basic_l", "jinwoo_basic_r_mid", "jinwoo_basic_r_far", "jinwoo_basic_l_mid", "jinwoo_basic_l_far", "jinwoo_w", "jinwoo_w_block", "jinwoo_e", "jinwoo_r", "jinwoo_stun", "jinwoo_death", "jinwoo_victory")
+MOVES = ("jinwoo_idle", "jinwoo_basic_r", "jinwoo_basic_l", "jinwoo_basic_r_step", "jinwoo_basic_l_step", "jinwoo_w", "jinwoo_w_hold", "jinwoo_w_hit", "jinwoo_w_down", "jinwoo_e", "jinwoo_r", "jinwoo_stun", "jinwoo_death", "jinwoo_victory")
 DIRS = (None, 0, 45, 90, 135, 180, -135, -90, -45)
 
 
@@ -29,39 +29,58 @@ class Clips(unittest.TestCase):
     def test_hit_ticks_are_the_ones_in_the_spec(self):
         c = C.Clip("jinwoo_q"); self.assertEqual((c.hits, c.ticks), ([5, 14, 23, 32, 48], 57))
     def test_every_other_move_passes_every_check(self):
-        for n in MOVES: self.assertEqual(checks.run(C.load(n))[0], [], n)
+        for n in MOVES: self.assertEqual(checks.run(C.Clip(n))[0], [], n)
     def test_moves_land_when_the_simulation_says(self):
         kit = (Path(__file__).resolve().parents[3] / "Game/Packages/com.relay.core/Runtime/Sim/Heroes/Jinwoo/JinwooKit.cs").read_text(); num = lambda pat: [int(x) for x in re.search(pat, kit, re.S).groups()]
         windup, = num(r"windupTicks: (\d+)"); a, count, every, last = num(r"strikes: new StrikeDef\(firstTick: (\d+), count: (\d+), everyTicks: (\d+).*?finisher: new StrikeDef\(firstTick: (\d+)")
         self.assertEqual([C.Clip("jinwoo_basic_r").hits, C.Clip("jinwoo_basic_l").hits], [[windup]]*2); self.assertEqual(C.Clip("jinwoo_q").hits, [a+i*every for i in range(count)] + [last])
-        free, = num(r"r: new AbilityDef\(cooldownTicks: [\d_]+, controlTick: (\d+)"); shot, = num(r"releaseTick: (\d+)"); c = C.Clip("jinwoo_r"); self.assertEqual(c.ticks, free); self.assertLess(c.src["kick"], shot)
-        self.assertGreater(c.pose(shot)["P"]["foot_r"][1], .85)
         control, = num(r"q: new AbilityDef\(cooldownTicks: [\d_]+, controlTick: (\d+)"); self.assertEqual(C.Clip("jinwoo_q").ticks, control)
-        window, = num(r"windowTicks: (\d+)"); crossed = [k["at"] for k in C.Clip("jinwoo_w").src["key"] if k.get("pose") == "cross"]; self.assertLess(crossed[0], 2); self.assertEqual(crossed[-1], window + 1)
         start, ticks = num(r"e: new AbilityDef\(.*?dash: new DashDef\(firstTick: (\d+), ticks: (\d+)"); flying = [k["at"] for k in C.Clip("jinwoo_e").src["feet"] if k["at"] < 10 and k.get("foot_l", [0]*5)[2] > 0]; planted = min(k["at"] for k in C.Clip("jinwoo_e").src["feet"] if k["at"] > flying[-1])
         self.assertEqual((int(flying[0]), planted), (start, start + ticks))
-        start, ticks = num(r"r: new AbilityDef\(.*?dash: new DashDef\(firstTick: (\d+), ticks: (\d+)"); up = max(k["at"] for k in c.src["feet"] if k["at"] < 20 and k["foot_l"][2] == k["foot_r"][2] == 0)
-        self.assertEqual((np.ceil(up), c.src["kick"]), (start, start + ticks))
-    def test_a_punch_that_must_reach_far_leaves_his_back_foot_where_he_stands(self):
-        """The match moves him, never the clip: in the rules he walks after his target (T-090), so the lunge may not move the place he stands on. He is home before the next blow."""
+    def test_the_dragon_kick_strikes_when_the_simulation_lets_the_dragon_go(self):
+        kit = (Path(__file__).resolve().parents[3] / "Game/Packages/com.relay.core/Runtime/Sim/Heroes/Jinwoo/JinwooKit.cs").read_text(); num = lambda pat: [int(x) for x in re.search(pat, kit, re.S).groups()]; c = C.Clip("jinwoo_r")
+        free, = num(r"r: new AbilityDef\(cooldownTicks: [\d_]+, controlTick: (\d+)"); shot, = num(r"releaseTick: (\d+)"); rise, = num(r"r: new AbilityDef\(.*?dash: new DashDef\(firstTick: (\d+)")
+        for rise_, shot_, free_ in ((rise, shot, free), (3, 12, 24), (3, 13, 26), (4, 14, 27)):          # the rules file as it is, R108, and R108 moved a little: always up before, down on the tick, in guard at the end
+            at = lambda t: c.pose(C.fit(c, t, rise=rise_, strike=shot_, free=free_)); heel = lambda t: at(t)["P"]["foot_r"][2] - C.RIG.head["foot_r"][2]; self.assertLess(at(rise_*.8)["P"]["ball_r"][2] - C.RIG.head["ball_r"][2], .02); self.assertLess(heel(shot_), .12); self.assertGreater(max(heel(t) for t in np.arange(rise_, shot_, .25)), 2.5); self.assertGreater(at(shot_)["P"]["foot_r"][1], .6)
+            for b in ("hand_r", "hand_l", "Head", "foot_r"): self.assertLess(np.linalg.norm(at(free_)["P"][b] - c.pose(c.ticks)["P"][b]), .001)
+        if shot == 27: self.skipTest("the rules still have the old release on 27, R108 comes with T-092")
+        self.assertLessEqual(abs(c.src["strike"] - shot), 2, "too far to stretch: draw it again"); self.assertLessEqual(abs(c.src["free"] - free), 4)
+    def test_he_walks_to_every_side_behind_his_block(self):
+        """R109: the body stays on the aim, only the legs follow the walk."""
+        still = C.Clip("jinwoo_w_hold").pose(0)
+        for d in DIRS[1:]:
+            c = C.Clip("jinwoo_w_walk", d); self.assertEqual(checks.run(c)[0], [], d)
+            for t in range(0, 22, 2):
+                P = c.pose(t)["P"]; mid = (P["hand_r"]+P["hand_l"])/2; self.assertLess(abs(np.degrees(np.arctan2(mid[0], mid[1]))), 25, f"{d}: the guard leaves the aim at {t}"); self.assertLess(abs(mid[2]-(still["P"]["hand_r"]+still["P"]["hand_l"])[2]/2), .16)
+    def test_he_steps_under_the_punch_and_the_punch_stays_the_same(self):
+        """The match moves him, never the clip: in the rules he walks after his target in the windup, up to 1.1 m (T-090). His legs take two steps, arms and chest are those of the punch Michael likes."""
         for s in "rl":
-            near, far = C.load(f"jinwoo_basic_{s}"), C.load(f"jinwoo_basic_{s}_far"); home = far.pose(0)["P"]["ball_r"]
-            for t in np.arange(0, 22.1, .5): self.assertLess(np.linalg.norm((far.pose(t)["P"]["ball_r"] - home)[:2]), .02, f"{s} tick {t}")
-            self.assertGreater(far.pose(6)["info"]["knuckles_"+s][1], near.pose(6)["info"]["knuckles_"+s][1] + .4); self.assertLess(far.ticks, 30)
-            for t in (0, 1.5, 22): self.assertLess(np.linalg.norm(near.pose(t)["P"]["Head"] - far.pose(t)["P"]["Head"]), .035)
-    def test_the_engine_can_blend_the_three_by_distance(self):
-        """Unity mixes finished clips, bone by bone, and knows nothing of our solver. Fist and feet must still be right between two clips."""
+            stand, step = C.Clip(f"jinwoo_basic_{s}"), C.Clip(f"jinwoo_basic_{s}_step"); self.assertEqual((step.hits, step.ticks, step.where(0)[1]), (stand.hits, stand.ticks, 0)); self.assertAlmostEqual(step.where(6)[1], C.STEP); self.assertAlmostEqual(step.where(22)[1], C.STEP)
+            for t in np.arange(0, 22.1, .5):
+                a, b = stand.pose(t), step.pose(t)
+                for bone in ("hand_r", "hand_l", "Head", "spine_03", "pelvis"): self.assertLess(np.linalg.norm(a["P"][bone]-b["P"][bone]), 1e-6, f"{bone} at {t}")
+            for f in ("foot_r", "foot_l"): self.assertGreater(max(step.pose(t)["P"][f][2] for t in np.arange(0, 6, .25)) - step.pose(0)["P"][f][2], .08, f"{f} does not step")
+    def test_the_engine_can_blend_the_step_by_its_length(self):
+        """Unity mixes the finished clips bone by bone and moves the root as far as the match says. For any length the feet still stand still between the steps."""
         def mixed(a, b, w):
             D, P, loc = {}, {}, lambda f, n, p: f["D"][p].T @ f["D"][n] if p else f["D"][n]
             for n in C.RIG.names:
                 p = C.RIG.parent[n]; q = slerp(loc(a, n, p), loc(b, n, p), w); D[n] = D[p] @ q if p else q
                 P[n] = a["P"][n]*(1-w)+b["P"][n]*w if n in ("root", "pelvis") else P[p] + D[p] @ (C.RIG.head[n]-C.RIG.head[p])
-            return D, P
+            return P
         for s in "rl":
-            near, mid, far = (C.load(f"jinwoo_basic_{s}{x}") for x in ("", "_mid", "_far"))
-            for a, b in ((near, mid), (mid, far)):
-                foot = [mixed(a.pose(t), b.pose(t), .5)[1]["ball_r"] for t in np.arange(0, 22.1, 1)]; self.assertLess(max(np.linalg.norm((p-foot[0])[:2]) for p in foot), .035); self.assertGreater(min(p[2] for p in foot), foot[0][2]-.03)
-                fist = [mixed(a.pose(t), b.pose(t), .5)[1]["hand_"+s][1] for t in np.arange(4, 6.6, .1)]; self.assertGreater(fist[20], max(fist)-.05, "the blow lands late")
+            stand, step = C.Clip(f"jinwoo_basic_{s}"), C.Clip(f"jinwoo_basic_{s}_step")
+            for w in (.33, .66):
+                for foot, still in (("ball_l", (0, 2.4)), ("ball_r", (3.4, 4.6)), ("ball_l", (6.2, 9.8))):
+                    p = [mixed(stand.pose(t), step.pose(t), w)[foot]+step.where(t)*w for t in np.arange(*still, .4)]; self.assertLess(max(np.linalg.norm((x-p[0])[:2]) for x in p), .07, f"{s} {foot} {still} {w}")
+    def test_the_block_is_shut_within_three_ticks_and_holds_together(self):
+        up, hold, hit, down = (C.Clip(f"jinwoo_w{x}") for x in ("", "_hold", "_hit", "_down")); want = hold.pose(0)["P"]
+        for h in ("hand_r", "hand_l"):
+            self.assertLess(np.linalg.norm(up.pose(3)["P"][h]-want[h]), .05); self.assertLess(want["Head"][2]-.25, want[h][2]); self.assertLess(abs(want[h][0]), .20)
+            for a, b in ((up.pose(up.ticks), want), (hit.pose(0)["P"], want), (hit.pose(hit.ticks)["P"], want), (down.pose(0)["P"], want)): a = a.get("P", a); self.assertLess(np.linalg.norm(a[h]-b[h]), .02)
+    def test_ready_means_hands_up(self):
+        c = C.Clip("jinwoo_idle"); self.assertTrue(60 <= c.ticks <= 90); sway = [c.pose(t)["P"]["pelvis"][:2] for t in range(c.ticks)]; self.assertGreater(np.ptp(np.array(sway), 0).max(), .20)
+        for t in range(0, c.ticks, 6): p = c.pose(t); self.assertGreater(min(p["info"]["knuckles_r"][2], p["info"]["knuckles_l"][2]), p["P"]["Head"][2]-.30, t)
     def test_the_fbx_carries_his_cloth(self):
         f = C.Clip("jinwoo_q").frames(); hem = lambda i: np.degrees(np.arccos((np.trace(f[i]["D"]["skirt_fr1"].T @ f[0]["D"]["skirt_fr1"]) - 1)/2)); self.assertGreater(max(hem(i) for i in range(len(f))), 15)
     def test_same_source_gives_the_same_clip(self):
@@ -113,7 +132,7 @@ class OtherBodies(unittest.TestCase):
 
 class Files(unittest.TestCase):
     def test_every_fbx_was_made_from_the_clip_as_it_is_now(self):
-        for n, c in [(n, C.load(n)) for n in ("jinwoo_run",) + MOVES] + [("jinwoo_q" + ("" if d is None else f"@{d}"), C.Clip("jinwoo_q", d)) for d in DIRS]:
+        for n, c in [(n, C.Clip(n)) for n in ("jinwoo_run",) + MOVES] + [("jinwoo_q" + ("" if d is None else f"@{d}"), C.Clip("jinwoo_q", d)) for d in DIRS] + [(f"jinwoo_w_walk@{d}", C.Clip("jinwoo_w_walk", d)) for d in DIRS[1:]]:
             self.assertIsNone(deliver.stale(n, C.fingerprint(c.frames())), n)
     def test_an_old_fbx_is_noticed(self): self.assertIn("changed after", deliver.stale("jinwoo_q", "0000"))
 

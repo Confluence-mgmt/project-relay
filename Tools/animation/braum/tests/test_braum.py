@@ -45,6 +45,9 @@ class Rules(unittest.TestCase):
     def test_the_axe_goes_through_neither_shield_nor_helm(self):
         c = load("braum_idle"); old = c.controls; c.controls = lambda t: old(t) | {"hand_r": np.array([-.1, .35, 1.1]), "axe": np.array([60., 20, 0])}; self.assertIn("inside the shield", " ".join(judge.run(c)[0]))
         c.controls = lambda t: old(t) | {"hand_r": np.array([.25, .2, 1.4]), "axe": np.array([60., 50, 0])}; self.assertIn("inside the helm", " ".join(judge.run(c)[0]))
+    def test_nothing_goes_through_anything_where_one_move_runs_into_the_next(self):
+        import film
+        _, _, n, _, _, controls = film.story(); [self.assertLessEqual(max(judge.crossing(M.RIG.solve(controls(t)))), 0, f"tick {t} of the film") for t in range(n)]
     def test_the_two_strokes_do_not_share_a_wind_up_and_end_far_apart(self):
         a, b = load("braum_basic_back"), load("braum_q"); self.assertGreater(turn(a.pose(6)["info"]["blade"]), 25); self.assertLess(turn(b.pose(3)["info"]["blade"]), -90); self.assertLess(turn(a.pose(12)["info"]["blade"]), -40); self.assertGreater(turn(b.pose(10)["info"]["blade"]), 60)
         for c, t in ((a, 12), (b, 10)): self.assertGreater(abs(c.pose(t)["info"]["blade"][0]), 1.05, "the arm is not out")

@@ -37,6 +37,8 @@ jobs:
         run: python3 Tools/animation/anim.py check
       - name: Test the checks
         run: python3 -m unittest discover Tools/animation/tests
+      - name: Test Braum's moves against the rules
+        run: python3 -m unittest discover Tools/animation/braum/tests
       - name: Test the character factory
         run: python3 -m unittest discover Tools/characters/tests
       - name: Test the effects

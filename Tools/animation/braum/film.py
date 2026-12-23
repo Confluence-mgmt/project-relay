@@ -4,9 +4,9 @@ Moves are joined as the game joins them. No effects yet: his are not made. Needs
 import json, os, subprocess, sys
 from pathlib import Path
 import numpy as np
-HERE = Path(__file__).resolve().parent; PY = lambda: str(Path(os.environ.get("RELAY_ANIM_HOME", Path.home()/".cache/relay-animation"))/"venv/bin/python"); W, H, K = 1280, 720, 112; FPS = 2;          # pictures a tick
+HERE = Path(__file__).resolve().parent; PY = lambda: str(Path(os.environ.get("RELAY_ANIM_HOME", Path.home()/".cache/relay-animation"))/"venv/bin/python"); W, H, K = 1280, 720, 112; FPS = 2          # pictures a tick
 NAMES = dict(run="Run", idle="Idle", basic_chop="Basic blow 1", basic_back="Basic blow 2", q="Q  Sweep", w="W  Shield up", w_hold="W  Held shield", w_walk="W  Walking behind it", w_hit="W  Blow on the shield", w_down="W  Shield down", e="E  Shoulder charge", r="R  Rampart (the wall itself is not drawn yet)", stun="Stunned", victory="Victory", death="Death")
- JINWOO = Path(os.environ.get("JINWOO", "/home/claude/keep/jinwoo-t075"))
+JINWOO = Path(os.environ.get("JINWOO", "/home/claude/keep/jinwoo-t075"))
 
 def jinwoo(out, ticks, at, face):
     """Jinwoo in his fighting idle. In a process of his own, because the workshop knows one body at a time."""

@@ -74,7 +74,7 @@ namespace Relay.Protocol.Tests.Messages
         }, isPractice);
 
         private static ScoresMessage Scores(bool isFinal) => new ScoresMessage(Enumerable.Range(0, 6)
-            .Select(i => new ScoreEntry(300 + i, 2 * i, 65_535 - i, isFinal || i < 3 ? 1_000 + i : null, isFinal ? new FinalScore(i % (RankRules.MaxRank + 1), 1_000_000 + i, 70_000 + i) : null)).ToArray(), isFinal);
+            .Select(i => new ScoreEntry(300 + i, 2 * i, 65_535 - i, isFinal || i < 3 ? 1_000 + i : null, isFinal ? new FinalScore(1 + i % StatTable.MostLevel, 1_000_000 + i, 70_000 + i) : null)).ToArray(), isFinal);
 
         private static SmithEventMessage Sealed() => new SmithEventMessage(601, 33, SmithEventKind.SealBroken, 5, place: new Vec2(-7_001, 19), direction: new Vec2(0, Direction.Scale));
 
@@ -212,7 +212,7 @@ namespace Relay.Protocol.Tests.Messages
         {
             byte[] expected =
             {
-                11, 2, 30, 0,                                   // version, Command, payload length
+                12, 2, 30, 0,                                   // version, Command, payload length
                 0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE, // match
                 1,                                              // one command
                 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0,          // sequence, client tick, Move, no target
@@ -343,7 +343,7 @@ namespace Relay.Protocol.Tests.Messages
             foreach (int max in new[] { 99, 0, -1 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 25, I32(max));
             AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), hero + 30, 2);
             AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 31, I32(0));
-            foreach (byte rank in new byte[] { 7, 0x87, 0x08 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 29, rank);
+            foreach (byte level in new byte[] { 0, 11, 0x80, 0x8B, 0x1F }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 29, level);
             foreach (int target in new[] { 7, -1 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 35, I32(target));
             foreach (int start in new[] { -1, 601 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 39, I32(start));
             foreach (int release in new[] { -1, 590 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 43, I32(release));
@@ -368,6 +368,7 @@ namespace Relay.Protocol.Tests.Messages
             AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), own + 129, 4);
             AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 130, I32(601));
             AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 134, I32(1));
+            foreach (int experience in new[] { -1, LevelRules.MostHundredths + 1 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 143, I32(experience));
             // Then the match flag 143, and the number of ramparts 144.
             Assert.Equal(HeaderBytes + own + 143 + 1 + 1, Encode(Snapshot()).Length);
             // Each has team 0, place 1, aim 9, length 17, width 21, rise 25, end 29.
@@ -455,10 +456,10 @@ namespace Relay.Protocol.Tests.Messages
 
             AssertPatchRefused(MessageRefusal.OutOfRange, new SnapshotAckMessage(0), 0, I32(-2));
 
-            // Scores: final or not, then three counts and whether there are last hits for each seat. In the final one the last hits follow on 8, rank on 10, damage on 11 and gold on 15.
+            // Scores: final or not, then three counts and whether there are last hits for each seat. In the final one the last hits follow on 8, level on 10, damage on 11 and gold on 15.
             AssertPatchRefused(MessageRefusal.BadLength, Scores(true), 0, 0);
             AssertPatchRefused(MessageRefusal.BadLength, Scores(true), 7, 2);
-            AssertPatchRefused(MessageRefusal.OutOfRange, Scores(true), 10, (byte)(RankRules.MaxRank + 1));
+            foreach (byte level in new byte[] { 0, 11 }) AssertPatchRefused(MessageRefusal.OutOfRange, Scores(true), 10, level);
             AssertPatchRefused(MessageRefusal.OutOfRange, Scores(true), 11, I32(-1));
             AssertPatchRefused(MessageRefusal.OutOfRange, Scores(true), 15, I32(-1));
             var full = new ScoreEntry(1, 1, 1, 1, new FinalScore(1, 1, 1));
@@ -562,11 +563,11 @@ namespace Relay.Protocol.Tests.Messages
         [Fact]
         public void Own_things_name_nobody_else()
         {
-            Assert.Equal(new[] { "Abilities", "AttackReadyTick", "Cast", "DamageBuff", "GuardEndTick", "MoveGoal", "MoveRemainder", "Order", "OrderTargetId", "Shields", "Statuses" },
+            Assert.Equal(new[] { "Abilities", "AttackReadyTick", "Cast", "DamageBuff", "Experience", "GuardEndTick", "MoveGoal", "MoveRemainder", "Order", "OrderTargetId", "Shields", "Statuses" },
                 typeof(OwnSnapshot).GetProperties().Select(p => p.Name).Order());
             Assert.Equal(new[] { "AmountBp", "EndTick", "Kind" }, typeof(StatusSnapshot).GetProperties().Select(p => p.Name).Order());
             // What everybody who sees a hero gets. No cooldown, no order, no effect.
-            Assert.Equal(new[] { "EntityId", "Facing", "Hp", "IsBlocking", "IsImmune", "MaxHp", "Position", "Rank", "RecallStartTick", "Team", "Windup" }, typeof(HeroSnapshot).GetProperties().Select(p => p.Name).Order());
+            Assert.Equal(new[] { "EntityId", "Facing", "Hp", "IsBlocking", "IsImmune", "Level", "MaxHp", "Position", "RecallStartTick", "Team", "Windup" }, typeof(HeroSnapshot).GetProperties().Select(p => p.Name).Order());
 
             var hero = Busy();
             hero.Order = OrderKind.Attack;

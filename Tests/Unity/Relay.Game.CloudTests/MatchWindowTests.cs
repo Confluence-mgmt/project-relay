@@ -189,6 +189,7 @@ namespace Relay.Game.Tests
             Assert.AreEqual(101, DuelInput.EnemyAt(screen.Poses, Team.Blue, under, screen.Match.Units));
             RightClick(at);
             Assert.AreEqual(0, Count("Target"));
+            Assert.AreEqual(1, Count("Mark"), "one place to walk to, and nobody to attack");
             for (int i = 0; i < 8; i++) Engine.Frame();
             Assert.AreEqual(Verb.Move, server.Orders.Single().Verb);
         }
@@ -262,6 +263,8 @@ namespace Relay.Game.Tests
             var errors = new List<string>();
             Application.LogCallback note = (text, _, type) => { if (type == LogType.Exception) errors.Add(text); };
             Application.logMessageReceived += note;
+            Func<int, IChannel> network = MatchNetwork.ConnectLocal;
+            MatchNetwork.ConnectLocal = _ => new FakeServer();
             try
             {
                 screen.Load(() => throw new InvalidOperationException("no ways"));
@@ -276,6 +279,7 @@ namespace Relay.Game.Tests
             finally
             {
                 Application.logMessageReceived -= note;
+                MatchNetwork.ConnectLocal = network;
             }
             StringAssert.Contains("no ways", errors.Single());
             Assert.IsNull(screen.Session);

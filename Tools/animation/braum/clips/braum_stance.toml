@@ -1,13 +1,13 @@
-# How Braum stands. Low, wide and side on, shield in front, axe back and up: from above a square with a blade behind it. Every move starts and ends here.
+# How Braum stands. Low, wide and side on, shield in front, axe back and up: from above a blue square, tipped back 35 degrees so that its face shows, with a blade behind it. Every move starts and ends here.
 # x his right, y ahead, z up, metres. Rotations [turned left, leaning forward, leaning right]. axe and shield: [turned left, up, rolled].
 [poses.guard]
 hips = [0.0, -0.03, -0.17]
 hips_rot = [-32, 6, 0]
-chest_rot = [-26, 13, 0]
+chest_rot = [-24, 13, 0]
 head_rot = [0, 9, 0]
-hand_l = [-0.42, 0.42, 1.08]
+hand_l = [-0.46, 0.46, 1.03]
 elbow_l = 60
-shield = [18, 10, 0]
+shield = [20, 35, 0]
 hand_r = [0.60, 0.04, 1.10]
 elbow_r = 58
 axe = [-52, 50, 0]

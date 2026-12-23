@@ -6,13 +6,36 @@ from motion import checks, v, angle, unit
 
 TIP, RATE = 75., 8                       # metres a second the blade may do at most. Samples a tick
 
+def slides(clip):
+    """The furthest a foot drifts while its ball is on the ground, in metres. A braking skid the clip names, skid = [from, to], is not counted."""
+    a, b = clip.src.get("skid", [1e9, 1e9]); worst = (0., 0.)
+    for s in "rl":
+        start = None
+        for i in range(clip.ticks*4+1):
+            t = i/4; p = clip.pose(t)["P"]["ball_"+s] + clip.where(t)
+            if p[2] - M.RIG.head["ball_"+s][2] >= checks.TOUCH or a <= t <= b: start = None; continue
+            start = p if start is None else start; worst = max(worst, (float(np.linalg.norm((p-start)[:2])), t))
+    return worst
+
+# the axe as points: along the haft and out to the edge, metres from the grip. The shield as a bent plate, the helm as a ball
+AXE = np.array([(t, 0.) for t in np.arange(-.40, 1.0, .10)] + [(.60, .36), (.40, .30), (.80, .30), (.28, .20), (.92, .20), (.60, .20), (.60, -.18)])
+def crossing(f):
+    """How deep the axe is in the shield and in the helm, in metres. Nothing below zero."""
+    hold = {k: unit(np.array(M.HOLD[k])) for k in ("haft", "edge", "out", "up")}; A = f["P"]["axe"] + (AXE[:, :1]*hold["haft"] + AXE[:, 1:]*hold["edge"]) @ f["D"]["axe"].T; q = (A - f["P"]["shield"]) @ f["D"]["shield"]; o, u = q @ hold["out"] - .058, q @ hold["up"]; x = q @ np.cross(hold["up"], hold["out"])
+    inside = (np.abs(x) < .38) & (np.abs(u) < .58); plate = np.where(inside, .045 - np.abs(o + .58*x*x), -1).max(); return plate, .19 - np.linalg.norm(A - f["P"]["Head"] - f["D"]["Head"] @ v(0, .02, .13), axis=1).min()
+
 def run(clip):
-    bad, notes = checks.run(clip); n = clip.ticks*RATE; T = [i/RATE for i in range(n+1)]; F = [clip.pose(t) for t in T]; hold = [max(f["info"]["grip_r"], f["info"]["grip_l"]*0) for f in F]; worst = int(np.argmax(hold))
+    bad, notes = checks.run(clip); far, when = slides(clip); bad = [x for x in bad if "slides" not in x or "skid" not in clip.src]
+    if "skid" in clip.src and far > checks.SLIDE: bad.append(f"a foot slides {far*100:.1f} cm outside its skid at tick {when:g}")
+    notes = notes.replace(notes.split(",")[0], f"slide {far*100:.1f} cm"); n = clip.ticks*RATE; T = [i/RATE for i in range(n+1)]; F = [clip.pose(t) for t in T]; hold = [max(f["info"]["grip_r"], f["info"]["grip_l"]*0) for f in F]; worst = int(np.argmax(hold))
     if hold[worst] > M.GRIP: bad.append(f"the haft lies {hold[worst]:.0f} degrees askew in the fist at tick {T[worst]:g}")
     p = np.array([f["info"]["blade"] for f in F]); s = np.linalg.norm(np.diff(p, axis=0), axis=1)*RATE*30; i = int(np.argmax(s)) if len(s) else 0
     if s[i] > TIP: bad.append(f"the blade jumps at {s[i]:.0f} m/s, tick {T[i]:g}")
     low = p[:, 2].min()
     if low < -.12: bad.append(f"the blade is {-low:.2f} m in the ground at tick {T[int(p[:, 2].argmin())]:g}")
+    X = np.array([crossing(f) for f in F])
+    for k, thing in enumerate(("shield", "helm")):
+        if X[:, k].max() > 0: bad.append(f"the axe is {X[:, k].max()*100:.0f} cm inside the {thing} at tick {T[int(X[:, k].argmax())]:g}")
     for t, f in zip(T, F):
         for b, name in (("Head", "his head"), ("pelvis", "his hips")):           # nothing he holds goes through him
             q = f["P"][b] + (f["D"]["Head"] @ v(0, 0, .12) if b == "Head" else 0); far = np.linalg.norm(f["info"]["blade"] - q)

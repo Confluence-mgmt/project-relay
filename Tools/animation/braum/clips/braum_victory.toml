@@ -1,75 +1,114 @@
-# Victory: he beats the axe on the shield twice, then holds it up to the sky. 78 ticks, the last pose stays.
+# Victory: gathers himself, then opens like a gate: the axe thrust high and wide on his right, the shield arm wide on his left, the head back. Two
+# roars, each pushes the axe up once more. 84 ticks, the last pose stays.
 name = "braum_victory"
 use = "braum_stance"
-ticks = 78
+ticks = 84
 ends = "sky"
 legs = "stand"
-[poses.open]
-hips = [0, -0.02, -0.12]
-hips_rot = [-18, 2, 0]
-chest_rot = [-26, 2, 4]
-head_rot = [0, 4, 0]
-hand_l = [-0.24, 0.52, 1.06]
-elbow_l = 62
-shield = [-6, 10, 0]
-hand_r = [0.72, 0.36, 1.34]
-elbow_r = 80
-axe = [-24, 74, 60]
-[poses.beat]
-hips = [0, 0.02, -0.16]
-hips_rot = [-10, 6, 0]
-chest_rot = [2, 12, -2]
-head_rot = [0, 8, 0]
-hand_l = [-0.28, 0.48, 1.04]
-elbow_l = 62
-shield = [-14, 8, 0]
-hand_r = [0.44, 0.74, 1.10]
-elbow_r = 66
-axe = [30, 48, 80]
+[lead]
+hips = 1.0
+chest = 0.4
+[poses.gather]
+hips = [0.02, -0.02, -0.38]
+hips_rot = [-20, 16, 0]
+chest_rot = [-20, 34, 4]
+head_rot = [0, 24, 0]
+hand_l = [-0.50, 0.40, 0.80]
+elbow_l = 60
+shield = [30, 24, 0]
+hand_r = [0.66, 0.14, 0.76]
+elbow_r = 60
+axe = [-70, 20, 0]
 [poses.sky]
-hips = [0, -0.02, -0.12]
-hips_rot = [-10, -4, 0]
-chest_rot = [-16, -12, -6]
-head_rot = [-6, -16, 0]
-hand_l = [-0.58, 0.18, 0.98]
-elbow_l = 62
-shield = [48, 6, 0]
-hand_r = [0.40, 0.14, 1.98]
-elbow_r = 70
-axe = [0, 84, 0]
+hips = [0.02, 0.02, -0.06]
+hips_rot = [-8, -6, 0]
+chest_rot = [-6, -20, -4]
+head_rot = [-4, -22, 0]
+hand_l = [-0.86, 0.14, 1.30]
+elbow_l = 84
+shield = [56, 30, 0]
+hand_r = [0.66, 0.20, 2.00]
+elbow_r = 84
+axe = [-64, 62, 0]
+shrug_r = 12
+shrug_l = 6
+[poses.low]       # between the roars: down in the knees, the axe never leaves the sky
+hips = [0.02, -0.01, -0.17]
+hips_rot = [-10, 2, 0]
+chest_rot = [-8, -4, -2]
+head_rot = [-2, -4, 0]
+hand_l = [-0.80, 0.20, 1.16]
+elbow_l = 78
+shield = [50, 30, 0]
+hand_r = [0.70, 0.22, 1.74]
+elbow_r = 80
+axe = [-62, 56, 0]
 [[key]]
 at = 0
 pose = "guard"
 [[key]]
 at = 10
-pose = "open"
+pose = "gather"
 [[key]]
-at = 14
-pose = "beat"
-arrive = 1.4
+at = 12.5
+pose = "gather"
+hips = [0.02, -0.03, -0.41]
 [[key]]
-at = 20
-pose = "open"
-[[key]]
-at = 24
-pose = "beat"
-arrive = 1.4
-[[key]]
-at = 30
-pose = "beat"
-hips = [0, -0.02, -0.20]
-chest_rot = [-4, 20, 0]
-hand_r = [0.54, 0.40, 0.96]
-axe = [-10, 40, 40]
-[[key]]
-at = 42
+at = 18
 pose = "sky"
-arrive = 0.4
+arrive = 0.9
 [[key]]
-at = 48
+at = 26
 pose = "sky"
-hand_r = [0.40, 0.13, 2.01]
-chest_rot = [-16, -15, -6]
+hips = [0.01, 0.0, -0.08]
+chest_rot = [-9, -16, -5]
+hand_r = [0.67, 0.19, 1.97]
+axe = [-68, 58, 0]
 [[key]]
-at = 78
+at = 34
+pose = "low"
+[[key]]
+at = 39
 pose = "sky"
+arrive = 0.9
+[[key]]
+at = 47
+pose = "sky"
+hips = [0.03, 0.0, -0.08]
+chest_rot = [-3, -16, -3]
+hand_l = [-0.87, 0.12, 1.27]
+axe = [-60, 59, 0]
+[[key]]
+at = 55
+pose = "low"
+[[key]]
+at = 60
+pose = "sky"
+arrive = 0.9
+[[key]]
+at = 72
+pose = "sky"
+hips = [0.01, 0.01, -0.075]
+chest_rot = [-8, -17, -4]
+hand_r = [0.66, 0.20, 1.98]
+[[key]]
+at = 84
+pose = "sky"
+[[feet]]
+at = 0
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -56, 0]
+[[feet]]
+at = 13
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -56, 0]
+[[feet]]
+at = 15.5
+foot_r = [0.33, -0.22, 0.12, -44, 0]
+[[feet]]           # stamps his feet apart as he opens
+at = 18
+foot_r = [0.36, -0.12, 0, -34, 0]
+[[feet]]
+at = 84
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.36, -0.12, 0, -34, 0]

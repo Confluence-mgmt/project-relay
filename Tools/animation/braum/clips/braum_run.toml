@@ -1,4 +1,5 @@
-# Braum's run, 5 metres a second. Two heavy steps in 20 ticks. The shield rides in front, the axe trails low and wide. His right foot lands on tick 0.
+# Braum's run, 5 metres a second. Two heavy steps in 20 ticks: his hips drop on every one of them, and shield and axe come after a tick and a half late.
+# His right foot lands on tick 0.
 name = "braum_run"
 use = "braum_stance"
 ticks = 20
@@ -8,41 +9,43 @@ speed = 5.0
 
 [style]
 cycle = 20
-duty = 0.28
+duty = 0.30
 width = 0.13
-drop = -0.13
-bob = 0.055
-lean = 13
+drop = -0.175
+bob = 0.085
+lean = 15
 kick = 0.8
-hip_roll = 7
-sway = 0.035
+hip_roll = 10
+hip_yaw = 14
+sway = 0.05
 
 [lead]
 chest = 0.5
+hands = -1.4
 
 [poses.right_step]
 hips = [0, 0, 0]
 hips_rot = [0, 0, 0]
-chest_rot = [-26, 26, 6]
+chest_rot = [-32, 28, 9]
 head_rot = [-2, 11, 0]
-hand_l = [-0.36, 0.46, 1.00]
+hand_l = [-0.38, 0.52, 0.92]
 elbow_l = 60
-shield = [14, 4, 5]
-hand_r = [0.66, -0.16, 0.98]
+shield = [12, 22, 9]
+hand_r = [0.66, -0.12, 0.90]
 elbow_r = 66
-axe = [-122, 14, 0]
+axe = [-126, 10, 0]
 
 [poses.left_step]
 hips = [0, 0, 0]
 hips_rot = [0, 0, 0]
-chest_rot = [-10, 28, -6]
+chest_rot = [-4, 30, -9]
 head_rot = [2, 11, 0]
-hand_l = [-0.42, 0.36, 1.03]
+hand_l = [-0.48, 0.36, 1.04]
 elbow_l = 60
-shield = [22, 8, -4]
-hand_r = [0.64, 0.02, 0.96]
+shield = [28, 36, -8]
+hand_r = [0.62, 0.14, 1.02]
 elbow_r = 62
-axe = [-104, 8, 0]
+axe = [-96, 16, 0]
 
 [[key]]
 at = 0.5

@@ -29,16 +29,34 @@ class Rules(unittest.TestCase):
         self.assertLess(abs(np.interp(h, T, A)), 14); self.assertGreaterEqual(inside[0], h-1.5); self.assertLessEqual(inside[-1], h+1.5); self.assertLess(A[0], -half); self.assertGreater(A[-1], half)
         self.assertLess(max(np.linalg.norm(c.pose(t)["info"]["blade"][:2]) for t in inside), M.RULES["sweep_reach"])
     def test_the_shield_stands_before_the_rules_stop_blocking_and_stays_on_the_aim(self):
-        c = load("braum_w"); self.assertLess(3, M.RULES["guard"]); done = M.RULES["guard"]/2
-        for name, ticks in [("braum_w", [done, M.RULES["guard"], c.ticks]), ("braum_w_hold", range(0, 44, 4)), ("braum_w_hit", [0, 5, 10])] + [(f"braum_w_walk@{d}", range(0, 24, 3)) for d in M.DIRS]:
+        c = load("braum_w"); self.assertLessEqual(3, M.RULES["guard"]/2); done = 3
+        for name, ticks in [("braum_w", [done, 6, c.ticks]), ("braum_w_hold", range(0, 44, 4)), ("braum_w_hit", [0, 5, 10])] + [(f"braum_w_walk@{d}", range(0, 24, 3)) for d in M.DIRS]:
             for t in ticks: self.assertLess(abs(turn(load(name).pose(t)["info"]["out"])), 12, f"{name} {t}")
         for d in M.DIRS: self.assertAlmostEqual(load(f"braum_w_walk@{d}").speed*30, 5.0*.5)
     def test_shoulder_waits_goes_and_stops_as_the_rules_say(self):
         c = load("braum_e"); go, stop, far = M.RULES["go"], M.RULES["stop"], M.RULES["go_far"]; self.assertEqual(c.where(go)[1], 0); self.assertAlmostEqual(c.where(stop)[1], far); self.assertAlmostEqual(c.where(c.ticks)[1], far)
-        for t in (go+3, stop): p = c.pose(t); self.assertGreater(p["P"]["upperarm_r"][1], p["P"]["upperarm_l"][1] + .25, "the stone shoulder goes first")
-    def test_rampart_strikes_the_ground_on_its_tick_out_of_the_held_shield(self):
-        c = load("braum_r"); h = M.RULES["wall"]; self.assertEqual(c.src["lands"]["wall"], h); foot = lambda t: (lambda f: f["P"]["shield"][2] + (f["D"]["shield"] @ unit(np.array(M.HOLD["up"])))[2] * -M.HOLD["shield"][0])(c.pose(t))
-        self.assertLess(abs(foot(h)), .14); self.assertGreater(foot(h-4), .6); wall, held = c.controls(4*h/17), load("braum_w_hold").controls(0); self.assertLess(np.abs(wall["hand_l"] - held["hand_l"]).max(), .03)
+        
+        for t in (go+3, stop-3): p = c.pose(t); self.assertGreater(p["P"]["upperarm_r"][1], p["P"]["upperarm_l"][1] + .2, "the stone is behind"); self.assertGreater(p["P"]["shield"][1], p["P"]["upperarm_r"][1] + .15, "the shield is not in front"); self.assertLess(abs(turn(p["info"]["out"])), 12)
+        self.assertLess(c.pose(go)["P"]["pelvis"][2], c.pose(0)["P"]["pelvis"][2] - .2, "no crouch before it"); a, b = c.src["skid"]; self.assertLess(a, stop); self.assertGreater(b, stop); self.assertLess(b, M.RULES["go_free"])
+    def test_rampart_is_slammed_down_and_heaved_up_to_its_tick(self):
+        c = load("braum_r"); h = M.RULES["wall"]; self.assertEqual(c.src["lands"]["wall"], h); foot = lambda t: (lambda f: f["P"]["shield"][2] - (f["D"]["shield"] @ unit(np.array(M.HOLD["up"])))[2] * M.HOLD["shield"][0])(c.pose(t))
+        T = np.arange(0, h+.01, .25); low = min(T, key=foot); self.assertLess(foot(low), .12, "never in the ground"); self.assertLess(low, h - 4); self.assertGreater(foot(h), .9); self.assertGreater(foot(h) - foot(h-3), .5); self.assertLess(foot(h+3), foot(h) + .02, "still rising after its tick")
+        self.assertGreater(c.pose(h)["P"]["Head"][2] - c.pose(low)["P"]["Head"][2], .5, "his back does nothing")
+    def test_the_axe_goes_through_neither_shield_nor_helm(self):
+        c = load("braum_idle"); old = c.controls; c.controls = lambda t: old(t) | {"hand_r": np.array([-.1, .35, 1.1]), "axe": np.array([60., 20, 0])}; self.assertIn("inside the shield", " ".join(judge.run(c)[0]))
+        c.controls = lambda t: old(t) | {"hand_r": np.array([.25, .2, 1.4]), "axe": np.array([60., 50, 0])}; self.assertIn("inside the helm", " ".join(judge.run(c)[0]))
+    def test_the_two_strokes_do_not_share_a_wind_up_and_end_far_apart(self):
+        a, b = load("braum_basic_back"), load("braum_q"); self.assertGreater(turn(a.pose(6)["info"]["blade"]), 25); self.assertLess(turn(b.pose(3)["info"]["blade"]), -90); self.assertLess(turn(a.pose(12)["info"]["blade"]), -40); self.assertGreater(turn(b.pose(10)["info"]["blade"]), 60)
+        for c, t in ((a, 12), (b, 10)): self.assertGreater(abs(c.pose(t)["info"]["blade"][0]), 1.05, "the arm is not out")
+    def test_nothing_stands_still(self):
+        """The hand of the axe moves at least 1.5 cm in every half second of every move that goes on, death and the last pose of victory apart."""
+        for n in ("braum_idle", "braum_basic_chop", "braum_basic_back", "braum_q", "braum_r", "braum_stun", "braum_w_hold"):
+            c = load(n); T = np.arange(0, c.ticks+.1, 1.); P = np.array([c.pose(t)["info"]["blade"] for t in T])
+            for i in range(0, len(T)-6): self.assertGreater(np.linalg.norm(P[i:i+7] - P[i], axis=1).max(), .015, f"{n} is dead at tick {T[i]:g}")
+    def test_the_held_shield_and_the_wall_of_t086_are_understood(self):
+        kit = M.KIT.read_text(); w = kit.index("w: new AbilityDef("); e = kit.index("e: new AbilityDef("); new = kit[:w] + "w: new AbilityDef(cooldownTicks: 300, controlTick: 60, walkingBp: 5_000, guard: new GuardDef(windowTicks: 60, halfAngleDegrees: 60, isHeld: true)),\n" + kit[e:].rstrip().rstrip("}").rstrip().rstrip("}").rstrip()[:-2] + ", r: new AbilityDef(cooldownTicks: 1_650, controlTick: 22, wall: new WallDef(riseTick: 18, ticks: 75)));"
+        got = M.rules(new); self.assertEqual((got["guard"], got["wall"], got["go_ticks"]), (60, 18, M.RULES["go_ticks"]))
+        with mock.patch.dict(M.RULES, got): self.assertEqual(load("braum_w").ticks, 9); self.assertEqual(load("braum_r").src["lands"]["wall"], 18)
     def test_a_change_of_the_rules_moves_the_blow(self):
         with mock.patch.dict(M.RULES, basic=12, sweep=8, sweep_free=15, wall=20):
             for n, h, near in (("braum_basic_chop", 12, 12), ("braum_basic_back", 12, 12), ("braum_q", 8, 14)): c = load(n); self.assertLess(abs(turn(c.pose(h)["info"]["blade"])), near, n); self.assertEqual(judge.run(c)[0], [], n)

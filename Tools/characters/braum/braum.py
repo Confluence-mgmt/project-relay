@@ -107,8 +107,13 @@ def shoulders(b):
     for k, (t0, r0, r1) in enumerate(((.075, .148, .160), (.125, .136, .148), (.175, .122, .136))): S.shell(f"arm{k}", "plate", [(t0, r0), (t0 + .036, (r0 + r1) / 2 + .004), (t0 + .066, r1)], sh + u * .02, Ka, "upperarm_l", 125, 12, (1, 1), 2.3, .010, .80, edge=("bronze" if k == 2 else "plate", .008, .006))
     sr = sh * [-1, 1, 1]; ur = unit(J("lowerarm01", "R") - sr); K = frame((-.68, -.24, .70), (.3, -1, .15)); at = sr + [0, 0, .030]; two = ("clavicle_r", "upperarm_r")
     S.shell("socket", "plate", [(.110, .10), (.070, .142), (.016, .160), (-.040, .170)], at, K, two, n=18, squash=(1.04, 1), power=2.8, t=.016, tint=.66, edge=("bronze", .011, .008))
-    size, spot = (.186, .345, .318), (.112, 0, 0); P, F = block(size, spot, (.70, .70), .22, None, 4); N = normals(P, F); P = P + N * (.0050 * noise(P * 7, 3, 2) - .012 * step(noise(P * 11, 5, 2), .50, .54) * (np.sort(np.abs((P - np.array(spot)) / size), 1)[:, 1] > .36) - .0035 * np.exp(-(noise(P * 5, 9, 1) / .035) ** 2))[:, None]          # chisel marks, chips and a crack or two
-    lp, lf = block(size, spot, (.70, .70), .17, None, 0); S.put("stone", "granite", (P, F), at, K, two, .75, 0, facets(*outward(lp, lf)))
+    size, spot = (.186, .345, .318), (.112, 0, 0); rough = np.random.default_rng(12); planes = [(unit([rough.uniform(.35, .9), a * rough.uniform(.5, 1), b * rough.uniform(.5, 1)]), rough.uniform(.118, .142)) for a in (-1, 1) for b in (-1, 1) for _ in range(2)]
+    def hewn(P):
+        """A boulder, not a box: every corner knocked off by two flat cuts."""
+        for n, d in planes: P = P - np.outer(np.maximum((P - np.array(spot)) @ n - d, 0) * .92, n)
+        return P
+    P, F = block(size, spot, (.70, .70), .22, None, 4); P = hewn(P); N = normals(P, F); P = P + N * (.0050 * noise(P * 7, 3, 2) - .012 * step(noise(P * 11, 5, 2), .50, .54) * (np.sort(np.abs((P - np.array(spot)) / size), 1)[:, 1] > .36) - .0035 * np.exp(-(noise(P * 5, 9, 1) / .035) ** 2))[:, None]          # chisel marks, chips and a crack or two
+    lp, lf = block(size, spot, (.70, .70), .20, None, 1); lp = hewn(lp); S.put("stone", "granite", (P, F), at, K, two, .75, 0, facets(*outward(lp, lf)))
     def cut(q): r = np.stack([np.full(len(q), .209), q[:, 0], q[:, 1]], 1); S.bar("stone_rune", "ember", at + r @ K.T, np.cross(np.gradient(r @ K.T, axis=0), K[:, 0]), .0075, .004, two, every=.03)
     mark(cut, (0, .010), 1.15, 0)
     for s in (-1, 1): S.box("stone_clasp", "bronze", (.130, .034, .080), (.080, s * .152, 0), at, K, two, (.80, 1), .25, rot("z", -s * 14))

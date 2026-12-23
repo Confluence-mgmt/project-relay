@@ -1,40 +1,77 @@
-# Braum ready. Slow and heavy: he breathes, the shield sinks and comes up, once he rolls the axe in his fist. 80 ticks.
+# Braum ready. A slow, heavy breath that lifts chest, shoulders and shield, then the weight goes over to the front leg, the back foot comes after with
+# a short stamp, and the axe rolls once in his fist. Nothing ever stands still: hands and iron follow the chest late. 84 ticks.
 name = "braum_idle"
 use = "braum_stance"
-ticks = 80
+ticks = 84
 loop = true
 legs = "stand"
+[lead]
+hips = 1.5
+hands = -1.5
 
 [[key]]
 at = 0
 pose = "guard"
-[[key]]            # breathes in: rises, the shield comes up with the chest
+[[key]]            # breathes in, all the way up
 at = 20
 pose = "guard"
-hips = [0.03, -0.05, -0.14]
-chest_rot = [-29, 8, 2]
-head_rot = [2, 5, 0]
-hand_l = [-0.43, 0.40, 1.13]
-shield = [21, 13, 2]
-hand_r = [0.61, 0.01, 1.15]
-axe = [-46, 57, 0]
-shrug_r = 5
-shrug_l = 5
-[[key]]            # sinks over the front leg, looks over the rim
-at = 44
+hips = [0.05, -0.07, -0.11]
+hips_rot = [-35, 2, 1]
+chest_rot = [-31, 1, 4]
+head_rot = [3, 3, 0]
+hand_l = [-0.49, 0.42, 1.14]
+shield = [25, 40, 3]
+hand_r = [0.63, 0.00, 1.20]
+axe = [-42, 60, 0]
+shrug_r = 13
+shrug_l = 13
+[[key]]            # and out: sinks over the front leg, looks over the rim
+at = 42
 pose = "guard"
-hips = [-0.03, 0.02, -0.21]
-hips_rot = [-29, 8, 0]
-chest_rot = [-22, 18, -1]
-head_rot = [-2, 12, 0]
-hand_l = [-0.40, 0.45, 1.03]
-shield = [13, 7, -2]
-hand_r = [0.59, 0.07, 1.05]
-axe = [-58, 42, 0]
-[[key]]            # the axe turns once in his fist
+hips = [-0.07, 0.05, -0.24]
+hips_rot = [-27, 10, -2]
+chest_rot = [-17, 22, -4]
+head_rot = [-3, 13, 0]
+hand_l = [-0.43, 0.50, 0.94]
+shield = [14, 30, -3]
+hand_r = [0.57, 0.09, 1.02]
+axe = [-62, 38, 0]
+shrug_r = -2
+shrug_l = -2
+[[key]]            # the axe turns once in his fist while the back foot stamps
 at = 60
 pose = "guard"
-hips = [0.02, -0.03, -0.18]
-chest_rot = [-28, 11, 1]
-hand_r = [0.61, 0.03, 1.12]
-axe = [-44, 60, 40]
+hips = [0.03, -0.02, -0.19]
+hips_rot = [-34, 6, 1]
+chest_rot = [-27, 11, 3]
+hand_l = [-0.47, 0.45, 1.05]
+hand_r = [0.62, 0.02, 1.13]
+axe = [-42, 62, 40]
+shrug_r = 5
+[[key]]
+at = 72
+pose = "guard"
+hips = [-0.01, -0.02, -0.21]
+chest_rot = [-23, 15, -1]
+axe = [-54, 46, 8]
+
+[[feet]]
+at = 0
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -56, 0]
+[[feet]]
+at = 34
+foot_r = [0.30, -0.32, 0, -56, 0]
+[[feet]]
+at = 48
+foot_r = [0.30, -0.32, 0, -50, 16]
+[[feet]]
+at = 53
+foot_r = [0.31, -0.31, 0.07, -50, 10]
+[[feet]]
+at = 57
+foot_r = [0.30, -0.32, 0, -56, 0]
+[[feet]]
+at = 84
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -56, 0]

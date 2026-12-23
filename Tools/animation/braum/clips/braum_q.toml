@@ -1,8 +1,8 @@
-# Sweep: one flat stroke from far behind his right to far past his left, everything in front of him. The blade is dead ahead on the tick it lands,
-# and the rules' whole arc is cut within a tick and a half round it. Drawn to land on 6, free on 12.
+# Sweep: one flat stroke from far behind his right to far out on his left, everything in front of him. The back foot pivots, the hips throw the axe.
+# The blade is dead ahead on the tick it lands, and the rules' whole arc is cut within a tick and a half round it. Drawn to land on 6, free on 12.
 name = "braum_q"
 use = "braum_stance"
-ticks = 24
+ticks = 26
 legs = "stand"
 [marks]
 strike = { rule = "sweep", drawn = 6 }
@@ -12,37 +12,38 @@ hips = 0.8
 chest = 0.4
 
 [poses.load]      # wound up like a spring, low, the axe out behind him
-hips = [0.06, -0.10, -0.30]
-hips_rot = [-56, 8, 4]
-chest_rot = [-80, 12, 6]
+hips = [0.07, -0.10, -0.31]
+hips_rot = [-58, 8, 4]
+chest_rot = [-82, 12, 6]
 head_rot = [-10, 9, 0]
-hand_l = [-0.28, 0.54, 1.02]
-shield = [-10, 6, 0]
+hand_l = [-0.30, 0.56, 1.00]
+shield = [-6, 26, 0]
 hand_r = [0.62, -0.40, 1.02]
 elbow_r = 80
 axe = [-150, 6, 84]
 
 [poses.strike]
-hips = [-0.02, 0.08, -0.32]
-hips_rot = [6, 14, 0]
-chest_rot = [18, 26, -2]
+hips = [-0.02, 0.10, -0.33]
+hips_rot = [14, 14, 0]
+chest_rot = [20, 26, -2]
 head_rot = [0, 13, 0]
-hand_l = [-0.64, 0.04, 1.00]
-shield = [82, 6, 0]
-hand_r = [0.16, 0.74, 0.98]
+hand_l = [-0.66, -0.06, 0.96]
+shield = [104, 18, 0]
+hand_r = [0.16, 0.76, 0.98]
 elbow_r = 70
 axe = [-9, 0, 88]
 
-[poses.through]
-hips = [-0.06, 0.06, -0.30]
-hips_rot = [40, 10, -4]
-chest_rot = [64, 20, -8]
-head_rot = [14, 11, 0]
-hand_l = [-0.62, -0.26, 1.04]
-shield = [140, 8, 0]
-hand_r = [-0.40, 0.58, 1.10]
-elbow_r = 84
-axe = [112, 10, 84]
+[poses.through]   # the whole man has turned: hips open, the axe far out on his left, the shield behind his back
+hips = [-0.10, 0.10, -0.28]
+hips_rot = [58, 10, -5]
+chest_rot = [80, 18, -10]
+head_rot = [18, 11, 0]
+hand_l = [-0.36, -0.52, 0.94]
+elbow_l = 70
+shield = [172, 14, 0]
+hand_r = [-0.62, 0.50, 1.06]
+elbow_r = 74
+axe = [84, 4, 80]
 
 [[key]]
 at = 0
@@ -53,7 +54,7 @@ pose = "load"
 [[key]]
 at = 3.4
 pose = "load"
-chest_rot = [-83, 12, 6]
+chest_rot = [-85, 12, 6]
 axe = [-156, 6, 84]
 [[key]]
 at = 6
@@ -63,23 +64,26 @@ leave = 1.0
 [[key]]
 at = 8.2
 pose = "through"
+leave = 0.6
 [[key]]
-at = 11
+at = 12
 pose = "through"
-chest_rot = [68, 18, -8]
-axe = [122, 12, 80]
-[[key]]            # brings it home over his head, in no hurry
-at = 16.5
+hips = [-0.12, 0.10, -0.31]
+chest_rot = [87, 16, -12]
+hand_r = [-0.68, 0.40, 1.00]
+axe = [98, -2, 76]
+[[key]]            # brings it home in front of him, in no hurry
+at = 18
 pose = "guard"
-hips = [0, 0, -0.22]
-hips_rot = [-6, 8, 0]
-chest_rot = [4, 14, 0]
-hand_l = [-0.56, 0.20, 1.04]
-shield = [58, 8, 0]
-hand_r = [0.36, 0.30, 1.42]
-axe = [30, 62, 30]
+hips = [-0.02, 0.02, -0.23]
+hips_rot = [4, 8, 0]
+chest_rot = [16, 14, 0]
+hand_l = [-0.70, 0.06, 0.98]
+shield = [80, 26, 0]
+hand_r = [0.30, 0.60, 1.12]
+axe = [10, 44, 40]
 [[key]]
-at = 24
+at = 26
 pose = "guard"
 
 [[feet]]
@@ -89,23 +93,24 @@ foot_r = [0.30, -0.32, 0, -56, 0]
 [[feet]]
 at = 3.4
 foot_l = [-0.27, 0.34, 0, 4, 0]
-foot_r = [0.30, -0.32, 0, -64, 0]
+foot_r = [0.30, -0.32, 0, -66, 0]
 [[feet]]
 at = 6
-foot_r = [0.30, -0.32, 0, -30, 30]
+foot_r = [0.30, -0.32, 0, -20, 34]
+foot_l = [-0.27, 0.34, 0, 14, 0]
 [[feet]]
 at = 8.2
-foot_r = [0.30, -0.32, 0, -4, 46]
-foot_l = [-0.27, 0.34, 0, 20, 0]
+foot_r = [0.30, -0.32, 0, 18, 54]
+foot_l = [-0.27, 0.34, 0, 34, 0]
 [[feet]]
-at = 12
-foot_r = [0.30, -0.32, 0, -4, 46]
-foot_l = [-0.27, 0.34, 0, 20, 0]
+at = 12.5
+foot_r = [0.30, -0.32, 0, 18, 54]
+foot_l = [-0.27, 0.34, 0, 34, 0]
 [[feet]]
-at = 18
-foot_r = [0.30, -0.32, 0, -44, 12]
-foot_l = [-0.27, 0.34, 0, 10, 0]
+at = 19
+foot_r = [0.30, -0.32, 0, -40, 14]
+foot_l = [-0.27, 0.34, 0, 14, 0]
 [[feet]]
-at = 24
+at = 26
 foot_l = [-0.27, 0.34, 0, 8, 0]
 foot_r = [0.30, -0.32, 0, -56, 0]

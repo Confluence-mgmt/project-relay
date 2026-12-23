@@ -1,11 +1,9 @@
-# The shield goes up. It stands before him on tick 3, half way through the time in which the rules already block. Drawn for 6.
+# The shield goes up. It stands before him on tick 3, whatever the rules say about how long it holds: they block from the first tick.
 name = "braum_w"
 use = "braum_stance"
 ticks = 9
 ends = "wall"
 legs = "stand"
-[marks]
-block = { rule = "guard", drawn = 6 }
 [[key]]
 at = 0
 pose = "guard"

@@ -40,9 +40,9 @@ C.CLIPS = HERE / "clips"; deliver.OUT = HERE / "fbx"; deliver.NOTE = deliver.OUT
 
 # ---- the rules -------------------------------------------------------------------------------------------------------------------
 KIT = REPO / "Game/Packages/com.relay.core/Runtime/Sim/Heroes/Braum/BraumKit.cs"; SPEC = REPO / "SPEC.md"
-def rules():
-    """Every number a move of his depends on, read from the simulation's own file. Rampart comes from the spec until it is built (T-086)."""
-    kit = re.sub(r"//.*", "", KIT.read_text()); num = lambda x: int(x.replace("_", ""))
+def rules(kit=None):
+    """Every number a move of his depends on, read from the simulation's own file. Rampart comes from the spec only while the kit has none (T-086)."""
+    kit = re.sub(r"//.*", "", kit or KIT.read_text()); num = lambda x: int(x.replace("_", ""))
     def part(k):
         m = re.search(rf"\b{k}: new AbilityDef\(", kit)
         if not m: return ""
@@ -52,7 +52,7 @@ def rules():
     def get(text, name): m = re.search(rf"\b{name}: ([\d_]+)", text); return num(m.group(1)) if m else None
     basic = kit[kit.index("new BasicAttackDef("):]; q, w, e, r = (part(k) for k in "qwer"); out = dict(basic=get(basic, "windupTicks"), period=get(basic, "periodTicks"), reach=get(basic, "rangeMm")/1000, sweep=get(q, "firstTick"), sweep_free=get(q, "controlTick"), sweep_half=get(q, "halfAngleDegrees"), sweep_reach=get(q, "rangeMm")/1000,
         guard=get(w, "windowTicks"), guard_free=get(w, "controlTick"), guard_half=get(w, "halfAngleDegrees"), go=get(e, "firstTick"), go_ticks=get(e, "ticks"), go_free=get(e, "controlTick"), go_far=get(e, "distanceMm")/1000)
-    out["stop"] = out["go"] + out["go_ticks"]; wall = next((get(r, n) for n in ("raiseTick", "releaseTick", "firstTick") if get(r, n)), None) if r else None
+    out["stop"] = out["go"] + out["go_ticks"]; wall = next((get(r, n) for n in ("riseTick", "releaseTick", "firstTick") if get(r, n)), None) if r else None
     out["wall"] = wall or math.ceil(30*float(re.search(r"R Rampart,.*?After ([\d.]+) s", SPEC.read_text()).group(1)) - 1e-9); return out
 RULES = rules()
 

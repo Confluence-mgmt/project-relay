@@ -1,45 +1,64 @@
-# Stunned: the shield hangs, the axe drags, the head rolls. No guard at all, so everyone sees that he may be hit. Loops.
+# Stunned: shield and axe hang to the ground, the head rolls, and he goes round in a wide slow circle over his feet. No guard at all. Loops.
 name = "braum_stun"
 use = "braum_stance"
 ticks = 44
 loop = true
 legs = "stand"
+[lead]
+hips = 2.0
+head = -2.0
+hands = -2.5
 [poses.slump]
 hips = [0, 0.0, -0.20]
 hips_rot = [-10, 6, 0]
-chest_rot = [-10, 32, 4]
-head_rot = [4, 44, 10]
-hand_l = [-0.52, 0.30, 0.78]
+chest_rot = [-10, 34, 0]
+head_rot = [0, 48, 0]
+hand_l = [-0.52, 0.34, 0.66]
 elbow_l = 70
-shield = [64, -18, 14]
-hand_r = [0.48, 0.30, 0.78]
+shield = [40, -8, 16]
+hand_r = [0.52, 0.30, 0.72]
 elbow_r = 60
-axe = [-30, -34, 0]
-[[key]]
+axe = [-34, -26, 0]
+[[key]]            # over the front foot
 at = 0
 pose = "slump"
-[[key]]
+hips = [-0.02, 0.12, -0.24]
+hips_rot = [-10, 12, 0]
+chest_rot = [-10, 46, 0]
+head_rot = [0, 62, 4]
+hand_l = [-0.48, 0.48, 0.64]
+hand_r = [0.50, 0.46, 0.68]
+[[key]]            # over to his right
 at = 11
 pose = "slump"
-hips = [0.06, -0.01, -0.22]
-chest_rot = [-15, 28, 13]
-head_rot = [-10, 40, 24]
-hand_r = [0.54, 0.26, 0.76]
-[[key]]
+hips = [0.14, 0.0, -0.21]
+hips_rot = [-14, 6, 6]
+chest_rot = [-18, 30, 20]
+head_rot = [-14, 40, 36]
+hand_l = [-0.27, 0.36, 0.76]
+shield = [30, -4, 26]
+hand_r = [0.68, 0.26, 0.70]
+[[key]]            # back
 at = 22
 pose = "slump"
-hips = [0.01, 0.04, -0.24]
-chest_rot = [-10, 40, 2]
-head_rot = [0, 54, 0]
-hand_l = [-0.50, 0.36, 0.72]
-hand_r = [0.46, 0.38, 0.74]
-[[key]]
+hips = [0.02, -0.11, -0.16]
+hips_rot = [-10, 0, 0]
+chest_rot = [-10, 14, 2]
+head_rot = [0, 24, -4]
+hand_l = [-0.56, 0.16, 0.76]
+shield = [46, 2, 10]
+hand_r = [0.58, 0.10, 0.80]
+axe = [-46, -20, 0]
+[[key]]            # over to his left
 at = 33
 pose = "slump"
-hips = [-0.06, 0, -0.21]
-chest_rot = [-4, 30, -10]
-head_rot = [16, 42, -20]
-hand_l = [-0.58, 0.24, 0.76]
+hips = [-0.13, 0.02, -0.21]
+hips_rot = [-6, 6, -6]
+chest_rot = [0, 30, -20]
+head_rot = [16, 40, -36]
+hand_l = [-0.72, 0.30, 0.66]
+shield = [52, -8, 6]
+hand_r = [0.40, 0.34, 0.76]
 [[feet]]
 at = 0
 foot_l = [-0.24, 0.22, 0, 16, 0]

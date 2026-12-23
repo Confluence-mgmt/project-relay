@@ -116,6 +116,14 @@ namespace Relay.Sim.Tests.Heroes.Vex
             Assert.False(last.Enemy.IsAlive);
             Assert.Null(last.Hero.Mark);
             Assert.DoesNotContain(last.Events, e => e.Kind == SimEventKind.Marked);
+
+            // Nor someone who dies of another cut on the same tick.
+            var both = Match(At(1_500, 0));
+            both.World.Heroes[1].Position = At(1_500, 1_200);
+            both.Enemy.Hp = 150;
+            both.At(0, Verb.CastQ, 1_000).At(0, Verb.CastQ, 0, -1_000, seat: 1).Until(6);
+            Assert.False(both.Enemy.IsAlive);
+            Assert.DoesNotContain(both.Events, e => e.Kind == SimEventKind.Marked);
         }
 
         [Fact]
@@ -202,7 +210,12 @@ namespace Relay.Sim.Tests.Heroes.Vex
             // Someone who walks is hit, whichever way.
             foreach (var goal in new[] { At(30_000, 0), At(4_000, 30_000), At(-30_000, 0) })
             {
-                var match = Marked(At(4_000, 0)).At(0, Verb.Move, goal.X, goal.Y, seat: 3).At(2, Verb.CastE, 1_000).Until(12);
+                var match = Marked(At(4_000, 0)).At(0, Verb.Move, goal.X, goal.Y, seat: 3).At(2, Verb.CastE, 1_000).Until(9);
+                Vec2 there = match.Enemy.Position; // on the last step he looks there too
+                match.Until(10);
+                Assert.Equal(Direction.From(there - match.Hero.Trail!.Value.From).Y > 0, match.Hero.Cast?.Aim.Y > 0 || match.Hero.Facing.Y > 0);
+                Assert.Equal(there, match.Hero.Trail!.Value.Goal);
+                Assert.Equal(match.Hero.Facing, match.Hero.Cast!.Value.Aim);
                 Assert.Equal(new[] { 9 }, match.LossesOf(match.Enemy).Select(l => l.Tick));
             }
 
@@ -233,6 +246,11 @@ namespace Relay.Sim.Tests.Heroes.Vex
             Assert.Equal(new[] { 4 }, match.Events.Where(e => e.Kind == SimEventKind.Damage).Select(e => e.TargetId));
             Assert.Equal(new[] { At(5_000, 0), At(2_500, 0), At(4_000, 300) }, match.World.Heroes.Skip(3).Select(h => h.Position));
             Assert.All(match.World.Heroes.Skip(3), h => Assert.True((h.Position - match.Hero.Position).Length >= 999));
+
+            // Someone steps into him while he has no body, because he was at his target from the start. When he comes down he makes room, and not the other one.
+            var crowded = Marked(At(1_000, 0), At(-300, 600)).At(0, Verb.CastE, 1_000).Until(9);
+            Assert.Equal(At(-300, 600), crowded.World.Heroes[4].Position);
+            Assert.True((crowded.World.Heroes[4].Position - crowded.Hero.Position).Length >= 999);
 
             // A root in the air: he comes down and hits nobody from there, unless he is there already.
             var rooted = Marked(At(5_000, 0)).At(0, Verb.CastE, 1_000).Until(3);
@@ -282,12 +300,15 @@ namespace Relay.Sim.Tests.Heroes.Vex
         public void Afterimage()
         {
             // The whole combination. Pressed in the leap, it waits for its end, and strikes 17 ticks after its own start.
-            var match = Marked(At(5_000, 0), At(2_000, 1_250), At(2_000, -1_251)).At(0, Verb.CastE, 1_000).At(1, Verb.CastR, -1_000)
+            var match = Marked(At(5_000, 0), At(2_000, 1_250), At(2_000, -1_251));
+            match.World.Heroes[1].Position = At(3_000, 0);
+            match.At(0, Verb.CastE, 1_000).At(1, Verb.CastR, -1_000)
                 .At(8, Verb.Move, 9_000, 9_000).Until(40);
             Assert.Equal(new[] { 0, 8 }, match.TicksOf(SimEventKind.CastStarted));
             Assert.Equal(new[] { (7, 100), (25, 260) }, match.LossesOf(match.Enemy));
             Assert.Equal(new[] { (25, 260) }, match.LossesOf(match.World.Heroes[4])); // right on its edge
             Assert.Empty(match.LossesOf(match.World.Heroes[5]));
+            Assert.Empty(match.LossesOf(match.World.Heroes[1])); // a friend on the strip
             Assert.Null(match.Hero.Trail); // once
             Assert.True(match.Hero.Position.Y > 4_000); // he walked meanwhile
             Assert.Equal((0, 8 + 1_350), (match[AbilitySlot.R].Charges, match[AbilitySlot.R].NextChargeTick));
@@ -304,8 +325,8 @@ namespace Relay.Sim.Tests.Heroes.Vex
             Assert.Single(stunned.Until(50).LossesOf(stunned.Enemy));
             var dead = Marked(At(3_000, 0)).At(0, Verb.CastE, 1_000).At(13, Verb.CastR).Until(29);
             dead.Hero.Hp = 0;
+            Assert.Null(dead.Until(30).Hero.Trail);
             Assert.Single(dead.Until(50).LossesOf(dead.Enemy));
-            Assert.Null(dead.Hero.Trail);
         }
 
         [Fact]

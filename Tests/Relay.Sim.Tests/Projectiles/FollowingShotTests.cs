@@ -244,8 +244,8 @@ namespace Relay.Sim.Tests.Projectiles
             var open = new Hunt(18_000, Room()).Place(0, -2_000, 1_000).Place(3, 3_000, 1_000).Shoot().Until(150);
             Assert.Equal(new[] { (SimEventKind.Damage, 113, 76) }, open.Ends);
 
-            // Brush stops nothing, but hides. Within 2 m, or for as long as he is revealed, he is seen in it.
-            foreach (var (near, revealEnd, end) in new[] { (false, 200, 113), (false, 113, -113), (false, 114, 113), (false, 0, -110), (true, 0, 113) })
+            // Brush stops nothing, but hides. Within 2 m he is seen in it, and when he comes in revealed: that does not run out in there.
+            foreach (var (near, revealEnd, end) in new[] { (false, 200, 113), (false, 113, 113), (false, 111, 113), (false, 110, -110), (false, 0, -110), (true, 0, 113) })
             {
                 var brush = new Hunt(18_000, Room(brush: true)).Place(0, -2_000, 1_000).Place(3, 1_900, 1_000);
                 if (near) brush.Place(1, 3_000, 3_000);

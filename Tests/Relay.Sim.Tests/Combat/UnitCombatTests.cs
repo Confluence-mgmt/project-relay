@@ -376,9 +376,9 @@ namespace Relay.Sim.Tests.Combat
         [Fact]
         public void Units_see_who_strikes_from_brush() // rulings R14 and R39
         {
-            // He punches in the brush at the upper road. The cross lands on tick 48, so he is seen up to tick 92. A minion stands 4.6 m away.
+            // He punches in the brush at the upper road. He stays in it, so from then on he is seen. A minion stands 4.6 m away.
             Vec2 near = new Vec2(-12_000, 22_500);
-            foreach (var (shoots, punches, isHit) in new[] { (40, false, false), (40, true, true), (84, true, true), (93, true, false) })
+            foreach (var (shoots, punches, isHit) in new[] { (40, false, false), (40, true, true), (84, true, true), (93, true, true), (400, true, true) })
             {
                 var battle = new UnitBattle(RealMap.Map).Place(0, -15_000, 19_000);
                 int minion = battle.Minion(Team.Red, near.X, near.Y, UnitKind.RangedMinion);

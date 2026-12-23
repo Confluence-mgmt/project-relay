@@ -45,6 +45,7 @@ namespace Relay.Client
         private const int WaysKept = 64; // more than it can ever be ahead
 
         private readonly OwnHeroRules _rules;
+        private readonly Action _goOn; // made once: it runs on every frame
         private WorldState _world = null!; // these three by Play
         private ShownUnits _units = null!;
         private Simulation _simulation = null!;
@@ -68,6 +69,11 @@ namespace Relay.Client
         internal OwnHero(OwnHeroRules rules)
         {
             _rules = rules;
+            _goOn = () =>
+            {
+                _clock.Run(ClockOf(_nowMs), _newest!.Tick + MaxAheadTicks);
+                CatchUp();
+            };
             Play(rules.Heroes);
         }
 
@@ -179,12 +185,9 @@ namespace Relay.Client
         internal void Advance(long nowMs)
         {
             _nowMs = nowMs;
+            DropFinishedSlides();
             if (_isOver || _isPaused || _newest == null || _newest.Tick == 0) return;
-            Safely(() =>
-            {
-                _clock.Run(ClockOf(nowMs), _newest.Tick + MaxAheadTicks);
-                CatchUp();
-            });
+            Safely(_goOn);
         }
 
         /// <summary>A guess is never worth the match. Whatever goes wrong in one ends here.</summary>
@@ -266,7 +269,6 @@ namespace Relay.Client
         /// </summary>
         private bool TryGlide(Vec2 error)
         {
-            _slides.RemoveAll(s => s.EndMs <= _nowMs);
             if ((Offset() + error).LengthSquared > (long)HopMm * HopMm)
             {
                 _slides.Clear();
@@ -280,7 +282,18 @@ namespace Relay.Client
         {
             Vec2 sum = default;
             foreach (var slide in _slides) sum += slide.LeftAt(_nowMs);
-            return sum;
+            // A small error that takes something off a large one is gone first, and then the rest alone can be longer than the limit.
+            long squared = sum.LengthSquared;
+            if (squared <= (long)HopMm * HopMm) return sum;
+            double part = HopMm / Math.Sqrt(squared);
+            return new Vec2((int)(sum.X * part), (int)(sum.Y * part));
+        }
+
+        // On every frame, so without anything new.
+        private void DropFinishedSlides()
+        {
+            for (int i = _slides.Count - 1; i >= 0; i--)
+                if (_slides[i].EndMs <= _nowMs) _slides.RemoveAt(i);
         }
 
         /// <summary>The place the rules give for this moment, between two ticks.</summary>

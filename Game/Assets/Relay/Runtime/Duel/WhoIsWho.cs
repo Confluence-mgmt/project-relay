@@ -7,14 +7,20 @@ namespace Relay.Game
     /// <summary>Who plays whom, as the server said it last, ready to be written. The names are only made again when something has changed.</summary>
     public sealed class WhoIsWho
     {
-        private readonly string[] names = new string[WorldState.SeatCount], lines = new string[WorldState.SeatCount];
+        private readonly string[] names = new string[WorldState.SeatCount], heroes = new string[WorldState.SeatCount], players = new string[WorldState.SeatCount];
         private readonly string[] left = new string[WorldState.SeatCount]; // the player who was here before
         private readonly Queue<string> news = new Queue<string>();
         private LineUp read;
         private int readFor;
 
-        /// <summary>One line for each seat, for the list of all. Empty before the server has answered.</summary>
-        public IReadOnlyList<string> Lines => read == null ? System.Array.Empty<string>() : lines;
+        /// <summary>False before the server has answered. Then nobody has a hero or a player.</summary>
+        public bool IsKnown => read != null;
+
+        /// <summary>The hero on this seat.</summary>
+        public string HeroOf(int seat) => heroes[seat];
+
+        /// <summary>Whoever plays there. A bot is called one.</summary>
+        public string PlayerOf(int seat) => players[seat];
 
         /// <summary>Call it every frame.</summary>
         /// <param name="lineUp">Null before the server has answered.</param>
@@ -33,7 +39,8 @@ namespace Relay.Game
                 string plain = DuelText.NameOf(id, team, false);
                 names[seat] = id == ownHeroId ? "YOU" : entry.Holder == SeatHolder.Player ? $"{entry.Name} ({entry.Hero})"
                     : entry.Holder == SeatHolder.Bot ? $"{DuelText.NameOf(team)} {entry.Hero} Bot" : plain;
-                lines[seat] = $"{entry.Hero}   {(entry.Holder == SeatHolder.Player ? entry.Name : entry.Holder == SeatHolder.Bot ? "Bot" : "nobody")}{(id == ownHeroId ? " (you)" : "")}";
+                heroes[seat] = $"{entry.Hero}";
+                players[seat] = entry.Holder == SeatHolder.Player ? entry.Name : entry.Holder == SeatHolder.Bot ? "Bot" : "nobody";
                 if (before == null) continue;
 
                 // The seats that bots fill at the start are no news. One who stands in for a player is.

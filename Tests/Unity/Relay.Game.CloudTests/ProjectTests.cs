@@ -89,6 +89,7 @@ namespace Relay.Game.Tests
             StringAssert.Contains("$seat = [Array]::IndexOf($lineUp, $Hero.ToLowerInvariant())", script);
             StringAssert.Contains("Start-Window $seat ", script);
             StringAssert.Contains($"'{LaunchOptions.NameArgument}', $Name", script);
+            StringAssert.Contains($"if ($Test) {{ $called += '{LaunchOptions.TestArgument}' }}", script);
             StringAssert.Contains("if (Test-ServerKnows '--bots') { $botOptions = @('--bots', $Bots) }", script);
             StringAssert.Contains("'--replay', $replay) + $botOptions)", script);
             // Whoever just double-clicks plays against beginners, in both files.

@@ -14,17 +14,17 @@ namespace Relay.Sim.Tests.Items
         };
 
         [Theory]
-        [InlineData("Iron Spike", "10 AD")]
-        [InlineData("Glow Shard", "18 AP")]
-        [InlineData("Heart Stone", "100 health")]
-        [InlineData("Plate Scrap", "14 armor")]
-        [InlineData("Woven Charm", "14 mr")]
+        [InlineData("Iron Spike", "6 AD")]
+        [InlineData("Glow Shard", "11 AP")]
+        [InlineData("Heart Stone", "45 health")]
+        [InlineData("Plate Scrap", "7 armor")]
+        [InlineData("Woven Charm", "7 mr")]
         [InlineData("Sandals", "200 mm/s")]
-        [InlineData("Glass Bead", "12 crit%")]
-        [InlineData("Sand Glass", "7 haste")]
-        [InlineData("Leech Tooth", "6 lifesteal%")]
-        [InlineData("Fine Needle", "12 lethality")]
-        [InlineData("Quick String", "14 speed%")]
+        [InlineData("Glass Bead", "8 crit%")]
+        [InlineData("Sand Glass", "5 haste")]
+        [InlineData("Leech Tooth", "4 lifesteal%")]
+        [InlineData("Fine Needle", "8 lethality")]
+        [InlineData("Quick String", "8 speed%")]
         public void Parts(string name, string stats) => Check(name, ItemKind.Part, 200, ItemRole.None, "", stats);
 
         [Theory]

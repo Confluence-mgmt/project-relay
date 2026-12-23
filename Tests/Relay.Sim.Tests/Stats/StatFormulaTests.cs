@@ -8,12 +8,12 @@ namespace Relay.Sim.Tests.Stats
         private const int Full = 10_000;
         private static int Hit(int before, int resist) => F.Damage(before, Full, Full, resist);
 
-        /// <summary>STATS.md: 25 armor lets 80% through, 100 armor half, a gate at 10:00 with 80 armor 56%. It is League's 100 / (100 + armor).</summary>
+        /// <summary>STATS.md: 25 armor lets 80% through, 100 armor half, a gate at 10:00 with 120 armor 45%. It is League's 100 / (100 + armor).</summary>
         [Theory]
         [InlineData(100, 0, 100)]
         [InlineData(100, 25, 80)]
         [InlineData(100, 100, 50)]
-        [InlineData(100, 80, 56)]
+        [InlineData(100, 120, 45)]
         [InlineData(1000, 300, 250)]
         [InlineData(55, 35, 41)]    // a jab on Braum is 40.7: to the nearest and not down
         [InlineData(100, 35, 74)]   // 74.07
@@ -22,11 +22,11 @@ namespace Relay.Sim.Tests.Stats
         [InlineData(1, 101, 1)]     // under a half, but never 0
         public void Damage(int before, int resist, int expected) => Assert.Equal(expected, Hit(before, resist));
 
-        /// <summary>"Each point is worth 1% more health." Jinwoo with 980 health and 25 armor stands as much as 1,225 health without.</summary>
+        /// <summary>"Each point is worth 1% more health." Jinwoo with 880 health and 25 armor stands as much as 1,100 health without.</summary>
         [Fact]
         public void A_point_of_armor_is_one_percent_of_health()
         {
-            Assert.Equal(980, Hit(1_225, 25));
+            Assert.Equal(880, Hit(1_100, 25));
             for (int armor = 0; armor <= 400; armor++) Assert.Equal(1_000, Hit(1_000 + 10 * armor, armor));
         }
 
@@ -88,20 +88,24 @@ namespace Relay.Sim.Tests.Stats
         }
 
         [Theory]
-        [InlineData(26, 0, 2_600)]
-        [InlineData(26, 300, 2_524)]    // 3% is 0.76 of a tick, and counts
-        [InlineData(30, 1_400, 2_631)]  // 2,631.57 down
-        [InlineData(30, 10_000, 1_500)]
-        [InlineData(30, 15_000, 1_200)] // 2.5 a second, the cap
-        [InlineData(26, 90_000, 1_200)]
-        [InlineData(26, -1_500, 3_058)] // the Longbow
-        [InlineData(30, int.MinValue, 30_000)]
-        public void Attack_speed(int ticks, int bp, int expected) => Assert.Equal(expected, F.BasicHundredths(ticks, bp));
+        [InlineData(2_600, 0, 2_600)]
+        [InlineData(3_150, 0, 3_150)]   // Sable, 31 ticks and a half
+        [InlineData(2_600, 300, 2_524)]    // 3% is 0.76 of a tick, and counts
+        [InlineData(3_000, 1_400, 2_631)]  // 2,631.57 down
+        [InlineData(3_000, 10_000, 1_500)]
+        [InlineData(3_000, 15_000, 1_200)] // 2.5 a second, the cap
+        [InlineData(2_600, 90_000, 1_200)]
+        [InlineData(2_600, -1_500, 3_058)] // the Longbow
+        [InlineData(3_000, int.MinValue, 30_000)]
+        public void Attack_speed(int hundredths, int bp, int expected) => Assert.Equal(expected, F.BasicHundredths(hundredths, bp));
 
         [Theory]
         [InlineData(6, 0, 6)]
-        [InlineData(6, 300, 5)]
-        [InlineData(9, 1_400, 7)]
+        [InlineData(6, 200, 6)]        // Kite at level 2: 5.88
+        [InlineData(6, 900, 6)]        // 5.504
+        [InlineData(6, 910, 5)]        // 5.4995
+        [InlineData(9, 2_000, 8)]      // 7.5, a half goes up
+        [InlineData(9, 1_400, 8)]      // 7.89
         [InlineData(6, 15_000, 3)]
         [InlineData(9, 1_000_000, 3)]
         [InlineData(6, -1_500, 7)]
@@ -109,14 +113,15 @@ namespace Relay.Sim.Tests.Stats
 
         /// <summary>Over 100 attacks no hundredth is lost, and no single wait is off by a tick or more.</summary>
         [Theory]
-        [InlineData(26, 300)]
-        [InlineData(26, 100)]
-        [InlineData(30, 1_350)]
-        [InlineData(33, 1_080)]
-        [InlineData(26, 60_000)]
-        public void Hundredths_add_up(int ticks, int bp)
+        [InlineData(2_600, 300)]
+        [InlineData(2_600, 100)]
+        [InlineData(3_000, 1_350)]
+        [InlineData(3_300, 1_080)]
+        [InlineData(3_150, 0)]
+        [InlineData(2_600, 60_000)]
+        public void Hundredths_add_up(int hundredths, int bp)
         {
-            int each = F.BasicHundredths(ticks, bp), sum = 0;
+            int each = F.BasicHundredths(hundredths, bp), sum = 0;
             var pace = new AttackPace();
             for (int i = 1; i <= 100; i++)
             {
@@ -209,14 +214,38 @@ namespace Relay.Sim.Tests.Stats
         [Fact]
         public void Health_when_the_most_changes()
         {
-            // The same share, rounded up.
-            Assert.Equal((1_080, 541, 1, 0), (F.HealthAfterChange(980, 980, 1_080), F.HealthAfterChange(490, 980, 1_081), F.HealthAfterChange(1, 980, 100), F.HealthAfterChange(0, 980, 1_080)));
-            for (int health = 1; health <= 200; health++)
-                for (int max = 1; max <= 400; max += 3) Assert.InRange(F.HealthAfterChange(health, 200, max), 1, max);
-            // A level gives what the whole gained.
-            Assert.Equal((538, 1_018, 0), (F.HealthAfterLevel(500, 980, 1_018), F.HealthAfterLevel(980, 980, 1_018), F.HealthAfterLevel(0, 980, 1_018)));
-            // The Smith: 15% of Jinwoo is 147, 12% back 117.6.
-            Assert.Equal((147, 117), (F.OfHealth(980, StatTable.SmithStrikeBp), F.OfHealth(980, StatTable.SmithReturnBp)));
+            // An item of 100 health heals by 100, a level by what it adds. A dead hero stays dead, and remembers it all the same.
+            Assert.Equal(((590, 980), (918, 918), (0, 980)), (F.HealthAfterChange(490, 880, 980), F.HealthAfterChange(880, 880, 918), F.HealthAfterChange(0, 880, 980)));
+            // Less only cuts off what is above it.
+            Assert.Equal(((827, 880), (500, 880), (1, 880)), (F.HealthAfterChange(880, 880, 827), F.HealthAfterChange(500, 880, 827), F.HealthAfterChange(1, 880, 827)));
+            // Up again: only what is above the highest of this life counts.
+            Assert.Equal(((500, 880), (520, 900)), (F.HealthAfterChange(500, 880, 880), F.HealthAfterChange(500, 880, 900)));
+            // The Smith: 15% of Jinwoo is 132, 12% back 105.6.
+            Assert.Equal((132, 105), (F.OfHealth(880, StatTable.SmithStrikeBp), F.OfHealth(880, StatTable.SmithReturnBp)));
+        }
+
+        /// <summary>With shares, two hundred changes of a spec that costs 6% once healed a hero from 100 to 312.</summary>
+        [Fact]
+        public void Nobody_heals_by_changing_to_and_fro()
+        {
+            var random = new Random(95);
+            for (int round = 0; round < 200; round++)
+            {
+                int start = 1 + random.Next(1_000), health = start, highest = 1_000, first = 1_000;
+                for (int i = 0; i < 200; i++)
+                {
+                    int max = 1 + random.Next(1_500);
+                    int before = highest;
+                    (health, highest) = F.HealthAfterChange(health, highest, max);
+                    Assert.InRange(health, 1, max);
+                    Assert.Equal(Math.Max(before, max), highest);
+                    // All he ever got is what the highest grew by.
+                    Assert.True(health <= start + highest - first);
+                }
+            }
+            var spec = (Health: 100, Highest: 1_000);
+            for (int i = 0; i < 200; i++) spec = F.HealthAfterChange(spec.Health, spec.Highest, i % 2 == 0 ? 940 : 1_000);
+            Assert.Equal((100, 1_000), spec);
         }
 
         [Fact]
@@ -255,7 +284,7 @@ namespace Relay.Sim.Tests.Stats
                             Assert.InRange(ticks, 12, int.MaxValue);
                         }
                     }
-                    if (b >= 1) Assert.InRange(F.HealthAfterChange(a, a, b), b, b);
+                    if (b >= 1) Assert.Equal((b, Math.Max(a, b)), F.HealthAfterChange(a, a, b)); // full stays full
                 }
 
             // A resist below zero is none, so nobody is hurt more for it. Every other number below zero is a mistake.
@@ -268,18 +297,19 @@ namespace Relay.Sim.Tests.Stats
             Assert.Throws<ArgumentOutOfRangeException>(() => F.Healing(-1, 0, false));
             Assert.Throws<ArgumentOutOfRangeException>(() => F.CooldownTicks(100, -1));
             Assert.Throws<ArgumentOutOfRangeException>(() => F.HealthAfterChange(11, 10, 20));
-            Assert.Throws<ArgumentOutOfRangeException>(() => F.HealthAfterLevel(5, 10, 9));
+            Assert.Throws<ArgumentOutOfRangeException>(() => F.HealthAfterChange(1, 0, 9));
+            Assert.Throws<ArgumentOutOfRangeException>(() => F.HealthAfterChange(1, 10, 0));
         }
 
-        /// <summary>STATS.md: minions 4% a minute, camps 5% health and 4% damage, gates 8 armor. At 10:00 a gate takes 56% of a hit.</summary>
+        /// <summary>STATS.md: minions 4% a minute, camps 5% health and 4% damage, gates 12 armor. At 10:00 a gate takes 45% of a hit.</summary>
         [Fact]
         public void Units_grow_each_full_minute()
         {
             const int minute = 1_800;
             Assert.Equal((0, 4, 40), (UnitGrowth.ExtraHealthPercent(UnitKind.MeleeMinion, minute - 1), UnitGrowth.ExtraHealthPercent(UnitKind.RangedMinion, minute), UnitGrowth.ExtraHealthPercent(UnitKind.SiegeRam, 10 * minute)));
             Assert.Equal((50, 0, 0), (UnitGrowth.ExtraHealthPercent(UnitKind.Camp, 10 * minute), UnitGrowth.ExtraHealthPercent(UnitKind.Gate, 10 * minute), UnitGrowth.ExtraHealthPercent(UnitKind.Core, 10 * minute)));
-            Assert.Equal((0, 80), (UnitGrowth.GateArmor(minute - 1), UnitGrowth.GateArmor(10 * minute)));
-            Assert.Equal(56, Hit(100, UnitGrowth.GateArmor(10 * minute)));
+            Assert.Equal((0, 120), (UnitGrowth.GateArmor(minute - 1), UnitGrowth.GateArmor(10 * minute)));
+            Assert.Equal(45, Hit(100, UnitGrowth.GateArmor(10 * minute)));
             // 700 health and 40% more fall to as many hits of 98 as 700 health to hits of 70.
             Assert.Equal(70, Hit(98, UnitGrowth.ExtraHealthPercent(UnitKind.MeleeMinion, 10 * minute)));
             Assert.Equal((25, 28, 36), (UnitGrowth.DamageToHero(UnitKind.Camp, 25, 0), UnitGrowth.DamageToHero(UnitKind.Gate, 25, 3 * minute), UnitGrowth.DamageToHero(UnitKind.MeleeMinion, 26, 10 * minute))); // 36.4

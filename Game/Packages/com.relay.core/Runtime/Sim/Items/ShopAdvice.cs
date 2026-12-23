@@ -74,13 +74,26 @@ namespace Relay.Sim
         }
 
         /// <summary>
-        /// Until he has a spec: the first part of the first item of the left one, and Sandals, which every build needs. More would commit him.
+        /// Until he has a spec: a part that the first items of both specs are made of, and Sandals, which every build needs. So neither purchase
+        /// is wrong, whatever he chooses at 2:00.
         /// </summary>
         public static IReadOnlyList<ItemId> BeforeTheSpec(HeroStats hero)
         {
+            IReadOnlyList<ItemId>? left = null;
             foreach (var build in ItemTable.Builds)
-                if (build.Hero == hero) return new[] { ItemTable.Of(build.Items[0]).Parts[0], ItemId.Sandals };
-            throw new ArgumentException("No build for this hero.", nameof(hero));
+            {
+                if (build.Hero != hero) continue;
+                var parts = ItemTable.Of(build.Items[0]).Parts;
+                if (left == null)
+                {
+                    left = parts;
+                    continue;
+                }
+                foreach (var part in left)
+                    foreach (var other in parts)
+                        if (part == other) return new[] { part, ItemId.Sandals };
+            }
+            throw new ArgumentException("No part fits both builds of this hero.", nameof(hero));
         }
 
         /// <summary>Whether the shop should show its small arrow: what they have calls for <see cref="ItemBuild.Swapped"/>. Never done alone.</summary>

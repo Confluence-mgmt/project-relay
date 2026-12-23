@@ -1,0 +1,1 @@
+RELAY_FROM=81000 RELAY_MATCHES=200 dotnet test Tests/Relay.Sim.Tests -c Release --filter "FullyQualifiedName~BotLevelTests.Steps|FullyQualifiedName~BotLevelTests.Beginner" --logger "console;verbosity=detailed" 2>&1 | grep -E --line-buffered " error |beats|won|alone|Passed|Failed|Range|Actual"

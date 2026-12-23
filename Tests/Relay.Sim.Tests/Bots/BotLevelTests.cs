@@ -3,10 +3,12 @@ using Xunit.Abstractions;
 
 namespace Relay.Sim.Tests.Bots
 {
-    // Whole matches on the real map. RELAY_MATCHES=200 plays as many as the ticket asks for (scripts/remote.sh).
+    // Whole matches on the real map. RELAY_MATCHES=200 plays as many as the ticket asks for (scripts/remote.sh), RELAY_FROM=81000 others than
+    // these, which were looked at while the levels were set.
     public class BotLevelTests
     {
         private static readonly int Count = int.TryParse(Environment.GetEnvironmentVariable("RELAY_MATCHES"), out int count) ? count : 8;
+        private static readonly int From = int.TryParse(Environment.GetEnvironmentVariable("RELAY_FROM"), out int from) ? from : 970;
         private static readonly HeroDef[] Usual = { JinwooKit.Hero, BraumKit.Hero, KiteKit.Hero };
 
         private readonly ITestOutputHelper _output;
@@ -94,7 +96,7 @@ namespace Relay.Sim.Tests.Bots
             Parallel.For(0, Count, i =>
             {
                 bool isBlue = i % 2 == 0;
-                var played = Play((ulong)(970 + i), isBlue ? better : worse, isBlue ? worse : better, Array.Empty<int>());
+                var played = Play((ulong)(From + i), isBlue ? better : worse, isBlue ? worse : better, Array.Empty<int>());
                 if (played.Winner == (isBlue ? Team.Blue : Team.Red)) Interlocked.Increment(ref won);
             });
             return won;
@@ -103,7 +105,7 @@ namespace Relay.Sim.Tests.Bots
         private static IReadOnlyList<Played> Many(BotSkill blue, BotSkill red, params int[] steady)
         {
             var all = new Played[Count];
-            Parallel.For(0, Count, i => all[i] = Play((ulong)(970 + i), blue, red, steady));
+            Parallel.For(0, Count, i => all[i] = Play((ulong)(From + i), blue, red, steady));
             return all;
         }
 

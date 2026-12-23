@@ -59,9 +59,14 @@ Throwaway bots on the real rules (T-051 to T-054 and T-060): last hits, fights w
 | He only steps out of bites and slams | - | 71 s, 82% |
 | He blocks when he can / and steps out too | - | 64 s, 90% / 67 s, 95% |
 | Braum: stands / steps out / blocks / both | 64 s, 100% | 79 s, 61% / 81 s, 85% / 77 s, 90% / 78 s, 95% |
+| The same from the real code (T-068), stands / moves / blocks / both. Jinwoo | - | 71 s, 54% / 73 s, 78% / 64 s, 90% / 66 s, 96% |
+| Braum | - | 77 s, 64% / 79 s, 80% / 68 s, 94% / 68 s, 98% |
+| Kite, with his Q | - | dead in the third camp / 85 s, 66% / 82 s, 39% / 83 s, 66% |
 | Jinwoo steps in and out of the ring | - | never kills a camp, it resets 21 to 31 times in 90 s |
 | Kite, basics only, always in the ring: Fang / Shell / Ember | - | 27 / 30 / 34 s. Standing still costs 53 / 55 / 66% HP, circling Fang 11% |
 | Two equal Jinwoos trade blows, one is 3 ranks ahead | wins with 7% HP left | wins with 14% left |
+
+**Why Kite loses more when he only blocks than when he moves:** his guard comes back after 11 s and stops one attack, a camp attacks every 2 to 3 s, and one who stands still takes all the others.
 
 **What stepping out costs:** done perfectly, almost no time: Jinwoo 0 s at Fang and 0.5 s at Shell, Braum 0.8 and 2.0 s, because it fits between two punches. The price is attention:
 0.8 m in the 0.5 s of the tell, every 2 s, and one miss is 40 HP. Blocking is faster, because of the break.

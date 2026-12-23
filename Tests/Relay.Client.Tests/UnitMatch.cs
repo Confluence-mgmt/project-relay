@@ -17,9 +17,9 @@ namespace Relay.Client.Tests
 
         private readonly MatchHost _host;
 
-        public UnitMatch(int roundTripMs, Action<WorldState> setUp, UnitScript? script = null, bool isBadLine = false, ulong seed = 1)
+        public UnitMatch(int roundTripMs, Action<WorldState> setUp, UnitScript? script = null, bool isBadLine = false, ulong seed = 1, HeroDef? hero = null)
         {
-            var heroes = Enumerable.Repeat(JinwooKit.Practice, WorldState.SeatCount).ToArray();
+            var heroes = Enumerable.Repeat(hero ?? JinwooKit.Practice, WorldState.SeatCount).ToArray();
             var map = MatchMaps.FullCrossroads;
             var world = new WorldState(seed, heroes);
             var stages = script == null ? new StageSet() : new StageSet { Lanes = script, Camps = script, Economy = script, Ending = script };

@@ -40,7 +40,8 @@ namespace Relay.Sim
                 Command command = stamped.Command;
                 HeroState hero = world.Heroes[command.Seat];
                 if (!hero.IsAlive) continue;
-                if (AbilitySlots.Of(command.Verb).HasValue) continue; // StartCasts takes these, and the hero then goes on with its order
+                // StartCasts and the recall take these, and if nothing comes of them the hero goes on with its order.
+                if (AbilitySlots.Of(command.Verb).HasValue || command.Verb == Verb.Recall) continue;
 
                 // MoveRemainder stays. Dropping it would slow down a player who clicks every tick.
                 hero.OrderTargetId = EntityIds.None;

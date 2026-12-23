@@ -146,7 +146,8 @@ namespace Relay.Tools.Matrix
         /// after it, and what hangs on it is worth a complaint.
         /// </summary>
         /// <param name="row">One scene, by rising offset without gaps.</param>
-        public static List<Flag> OneTick(IReadOnlyList<Exchange> row, int firstOffset)
+        /// <param name="replay">Plays the same two buttons in another scene, at this offset.</param>
+        public static List<Flag> OneTick(IReadOnlyList<Exchange> row, int firstOffset, Func<Scene, int, Exchange> replay)
         {
             var found = new List<Flag>();
             for (int i = 1; i + 1 < row.Count; i++)
@@ -158,7 +159,8 @@ namespace Relay.Tools.Matrix
                 int swing = Math.Min(Math.Abs(Lead(here) - Lead(before)), Math.Abs(Lead(here) - Lead(after)));
                 bool isStun = Stuns(here) != Stuns(before) && Stuns(here) != Stuns(after);
                 if (swing < SwingHp && !isStun) continue;
-                found.Add(new Flag(FlagKind.OneTickDecides, -1, here.Scene, firstOffset + i, Math.Max(here.PressTicks[0], here.PressTicks[1]), swing, Causes.OfOneTick(here, swing)));
+                int offset = firstOffset + i;
+                found.Add(new Flag(FlagKind.OneTickDecides, -1, here.Scene, offset, Math.Max(here.PressTicks[0], here.PressTicks[1]), swing, Causes.OfOneTick(here, swing, s => replay(s, offset))));
             }
             return found;
 
@@ -203,7 +205,8 @@ namespace Relay.Tools.Matrix
                     long apart = (alone.Frames[1 - side][m.Tick].Place - alone.Frames[side][m.Tick].Place).LengthSquared;
                     return new Flag(FlagKind.WalksOutOfIt, side, scene, 0, m.Tick, (int)Math.Sqrt(apart) - reach, Causes.ButtonOf(alone, side));
                 }
-            return new Flag(FlagKind.WalksOutOfIt, side, scene, 0, 0, 0, Causes.ButtonOf(alone, side)); // it never even came to a blow
+            // It never even came to a blow. That is another matter than a blow that lands too short, so no verdict about those speaks for it.
+            return new Flag(FlagKind.WalksOutOfIt, side, scene, 0, 0, Math.Max(0, (int)(alone.LastPlace(0) - alone.LastPlace(1)).Length - reach), $"{Causes.ButtonOf(alone, side)} never strikes");
         }
 
         /// <summary>

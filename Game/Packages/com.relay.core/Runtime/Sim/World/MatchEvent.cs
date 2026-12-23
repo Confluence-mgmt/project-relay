@@ -78,5 +78,11 @@ namespace Relay.Sim
 
         /// <summary>A hero died. The amount is the tick on which it is back.</summary>
         HeroFell = 14,
+
+        /// <summary>A hero stands still to go home. The amount is the tick on which it is there.</summary>
+        RecallStarted = 15,
+
+        /// <summary>It is over. The amount is 1 when the hero is home and 0 when something ended it. Has the place where it stood until now.</summary>
+        RecallEnded = 16,
     }
 }

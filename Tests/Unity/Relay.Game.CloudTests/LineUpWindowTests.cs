@@ -207,13 +207,13 @@ namespace Relay.Game.Tests
             Join(0, FakeServer.Three(nobody));
             Show(0);
             server.Change(all);
-            CollectionAssert.Contains(Words(), "Jinwoo   Jo (you)");
+            Assert.AreEqual("Jinwoo You", ResultScreenTests.RowOf(0, 2));
             Show(100);
-            CollectionAssert.DoesNotContain(Words(), "Jinwoo   Jo (you)");
+            Assert.AreEqual("", ResultScreenTests.RowOf(0, 2));
             Assert.IsEmpty(screen.Match.Panel.News, "that bots play is no news");
             Keyboard.current.tabKey.isPressed = true;
             Engine.Frame();
-            foreach (string line in new[] { "Jinwoo   Jo (you)", "Braum   Bot", "Kite   Bot", "Jinwoo   Bot", "Braum   Li" }) CollectionAssert.Contains(Words(), line);
+            CollectionAssert.AreEqual(new[] { "Jinwoo You", "Braum Bot", "Kite Bot", "Jinwoo Bot", "Braum Li", "Kite Bot" }, Enumerable.Range(0, 6).Select(seat => ResultScreenTests.RowOf(seat, 2)));
             Keyboard.current.tabKey.isPressed = false;
 
             server.Change(FakeServer.Three((4, SeatHolder.Nobody, "")));

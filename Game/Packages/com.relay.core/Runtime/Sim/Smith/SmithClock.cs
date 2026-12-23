@@ -3,7 +3,7 @@ using System;
 namespace Relay.Sim
 {
     /// <summary>
-    /// When the Smith comes, strikes and goes (SPEC section 10). Everything except the warning counts from his spawn.
+    /// When the Smith comes, strikes and goes (SPEC section 10, docs/design/PACE.md). Everything except the warning counts from his spawn.
     /// </summary>
     public static class SmithClock
     {
@@ -11,7 +11,7 @@ namespace Relay.Sim
         public const int WarnTicks = 15 * Simulation.TicksPerSecond;
 
         /// <summary>He is gone on this tick. A claim that is not done one tick earlier is too late.</summary>
-        public const int StayTicks = 36 * Simulation.TicksPerSecond;
+        public const int StayTicks = 44 * Simulation.TicksPerSecond;
 
         public const int WindupTicks = 1 * Simulation.TicksPerSecond;
 
@@ -29,16 +29,19 @@ namespace Relay.Sim
         private const int PeriodTicks = 180 * Simulation.TicksPerSecond;
         private const int LastSpawnTick = 690 * Simulation.TicksPerSecond;
 
-        /// <summary>The first windup starts at 4 s, then one every 12 s, three in all.</summary>
+        /// <summary>The first windup starts at 4 s, then one every 8 s, five in all (ruling R84).</summary>
         private const int FirstWindup = 4 * Simulation.TicksPerSecond;
-        private const int WindupPeriod = 12 * Simulation.TicksPerSecond;
-        private const int LastWindup = 28 * Simulation.TicksPerSecond;
+        private const int WindupPeriod = 8 * Simulation.TicksPerSecond;
+        private const int LastWindup = 36 * Simulation.TicksPerSecond;
 
         public static bool IsSpawn(int tick)
         {
             if (tick < 0) throw new ArgumentOutOfRangeException(nameof(tick));
             return tick >= FirstSpawnTick && tick <= LastSpawnTick && (tick - FirstSpawnTick) % PeriodTicks == 0;
         }
+
+        /// <summary>Which of his visits this tick belongs to, or came after: 0 for the first, 3 for the last.</summary>
+        internal static int VisitAt(int tick) => (Math.Clamp(tick, FirstSpawnTick, LastSpawnTick) - FirstSpawnTick) / PeriodTicks;
 
         public static bool IsWarning(int tick)
         {

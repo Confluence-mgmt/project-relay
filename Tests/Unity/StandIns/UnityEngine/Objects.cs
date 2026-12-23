@@ -56,7 +56,12 @@ namespace UnityEngine
             return part;
         }
 
-        public T GetComponent<T>() => Parts.OfType<T>().FirstOrDefault();
+        public T GetComponent<T>()
+        {
+            for (int i = 0; i < Parts.Count; i++)
+                if (Parts[i] is T part) return part;
+            return default;
+        }
 
         private void Add(Component part)
         {

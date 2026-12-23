@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Relay.Client
 {
@@ -63,7 +62,9 @@ namespace Relay.Client
         // Never behind the quickest snapshot, or a snapshot would be from later than what is drawn.
         private double Wanted(double clock)
         {
-            double quickest = _snapshots.Count == 0 ? 0 : _snapshots.Max();
+            // On every frame, so without Linq: that makes a new object each time.
+            double quickest = _snapshots.Count == 0 ? 0 : double.MinValue;
+            foreach (double sample in _snapshots) quickest = Math.Max(quickest, sample);
             return clock + (_orders.Count >= EnoughOrders ? Math.Max(quickest, Usual(_orders)) : quickest + _roundTrip);
         }
 
@@ -74,6 +75,16 @@ namespace Relay.Client
         }
 
         // The average without the highest and the lowest, because now and then a packet is lost and an order comes with the next one.
-        private static double Usual(Queue<double> samples) => (samples.Sum() - samples.Max() - samples.Min()) / (samples.Count - 2);
+        private static double Usual(Queue<double> samples)
+        {
+            double sum = 0, most = double.MinValue, least = double.MaxValue;
+            foreach (double sample in samples)
+            {
+                sum += sample;
+                most = Math.Max(most, sample);
+                least = Math.Min(least, sample);
+            }
+            return (sum - most - least) / (samples.Count - 2);
+        }
     }
 }

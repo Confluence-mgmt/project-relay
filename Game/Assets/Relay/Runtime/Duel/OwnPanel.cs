@@ -62,13 +62,18 @@ namespace Relay.Game
             int whole = isLocked ? Math.Max(1, ability.UnlockTick) : state.Charges > 0 ? Math.Max(1, ability.TicksBetweenCasts) : ability.CooldownTicks;
             double wait = isReady ? 0 : Seconds(until);
             bool isRunning = own.Cast is CastSnapshot cast && cast.Slot == slot;
-            bool isHeld = !isAlive || isStunned || (isRooted && slot == AbilitySlot.E) || (own.Cast.HasValue && !isRunning);
+            bool isHeld = !isAlive || isStunned || (isRooted && slot == AbilitySlot.E) || (!isRunning && IsHolding(kit, own.Cast));
             return new SkillButton(slot, state.Charges, ability.Charges, isReady, isLocked, isRunning, isHeld, wait,
                 (float)Math.Min(1, wait * Simulation.TicksPerSecond / whole), state.NextChargeTick > tick ? Seconds(state.NextChargeTick) : 0);
 
             // The clock only makes the number run evenly between two snapshots. It never brings it to zero.
             double Seconds(int end) => Math.Max(1, end - Math.Max(now, tick)) / Simulation.TicksPerSecond;
         }
+
+        // Whether another skill has to wait for this cast. One can leave a block that is held at any time (ruling R116), and a hit that was blocked
+        // frees its hero (ruling R72): in a cast without a dash, that is all DashStopped can mean.
+        private static bool IsHolding(HeroDef kit, CastSnapshot? running) =>
+            running is CastSnapshot cast && !(kit.Ability(cast.Slot) is AbilityDef ability && (ability.Guard?.IsHeld == true || cast.DashStopped && !ability.Dash.HasValue));
     }
 
     /// <summary>
@@ -79,6 +84,7 @@ namespace Relay.Game
     {
         private readonly List<SkillButton> buttons = new List<SkillButton>();
         private readonly List<string> effects = new List<string>();
+        private readonly KeptText stun = new KeptText(), root = new KeptText(), slow = new KeptText(), bonus = new KeptText();
         private readonly Func<HeroDef> kit;
 
         /// <param name="kit">Of the own hero. Null: Jinwoo's.</param>
@@ -113,24 +119,24 @@ namespace Relay.Game
             for (int i = 0; i < own.Shields.Count; i++)
                 if (own.Shields[i].EndTick > newest.Tick) Shield += own.Shields[i].Amount;
 
-            bool isStunned = Tell(StatusKind.Stun, "STUNNED"), isRooted = Tell(StatusKind.Root, "ROOTED");
-            Tell(StatusKind.Slow, "SLOWED");
-            if (own.DamageBuff is DamageBuff buff && buff.EndTick > newest.Tick) effects.Add($"+{buff.BonusBp / 100}% DAMAGE {Left(buff.EndTick)}");
+            bool isStunned = Tell(StatusKind.Stun, "STUNNED", stun), isRooted = Tell(StatusKind.Root, "ROOTED", root);
+            Tell(StatusKind.Slow, "SLOWED", slow);
+            if (own.DamageBuff is DamageBuff buff && buff.EndTick > newest.Tick) effects.Add(bonus.Of(buff.BonusBp / 100 * 1_000_000L + Left(buff.EndTick), n => $"+{n / 1_000_000}% DAMAGE {DuelText.WaitOf(n % 1_000_000)}"));
             Kit = kit();
             for (int slot = 0; slot < AbilitySlots.Count; slot++)
                 buttons.Add(SkillButton.Of(Kit, own, (AbilitySlot)slot, newest.Tick, now, IsAlive, isStunned, isRooted));
 
-            bool Tell(StatusKind kind, string word)
+            bool Tell(StatusKind kind, string word, KeptText kept)
             {
                 int end = 0;
                 for (int i = 0; i < own.Statuses.Count; i++)
                     if (own.Statuses[i].Kind == kind) end = Math.Max(end, own.Statuses[i].EndTick);
                 if (end <= newest.Tick) return false;
-                effects.Add($"{word} {Left(end)}");
+                effects.Add(kept.Of(Left(end), word, (tenths, what) => $"{what} {DuelText.WaitOf(tenths)}"));
                 return true;
             }
 
-            string Left(int end) => DuelText.Wait(Math.Max(1, end - Math.Max(now, newest.Tick)) / Simulation.TicksPerSecond);
+            long Left(int end) => DuelText.Tenths(Math.Max(1, end - Math.Max(now, newest.Tick)) / Simulation.TicksPerSecond);
         }
     }
 }

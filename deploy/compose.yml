@@ -4,7 +4,9 @@
 services:
   relay:
     image: ${RELAY_IMAGE:?which image}
-    restart: unless-stopped
+    # Five times after a crash, and not for ever: a box that refuses to start would do it all day. After a restart of the machine somebody has to say
+    # "up -d" again.
+    restart: on-failure:5
     # Longer than RELAY_LAST_MINUTES, or Docker ends the box before it is done.
     stop_grace_period: 22m
     environment:

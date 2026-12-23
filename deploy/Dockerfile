@@ -4,7 +4,9 @@
 # To try the box itself there is the debug build. It answers only inside of its own container, whatever ports are opened:
 #   docker build -f deploy/Dockerfile -t relay-dev --build-arg CONFIGURATION=Debug .
 #   docker run --rm --name relay-dev relay-dev --identity stand-in --port 47700
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# Both images are named by their content, so the same commit always gives the same box. The SDK is the one of global.json. New ones, with .NET's security fixes, come
+# in by hand: docker pull, docker inspect, new digest here, deploy/box-test.sh.
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e AS build
 ARG CONFIGURATION=Release
 WORKDIR /src
 COPY global.json Directory.Build.props ./
@@ -12,9 +14,9 @@ COPY Core Core
 COPY Game/Packages Game/Packages
 COPY Server Server
 # Compiled ahead for the most part, or each new match would take seconds of a core for itself while others are played.
-RUN dotnet publish Server/Relay.Service -c "$CONFIGURATION" -p:Optimize=true -r linux-x64 --self-contained false -p:PublishReadyToRun=true -p:DebugType=None -o /app --nologo -v quiet
+RUN dotnet publish Server/Relay.Service -c "$CONFIGURATION" -p:RestoreLockedMode=true -p:Optimize=true -r linux-x64 --self-contained false -p:PublishReadyToRun=true -p:DebugType=None -o /app --nologo -v quiet
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16@sha256:48d998547a4ababd526e52f9d11420393ca8671648025978813ec7f46feae8b4
 COPY --from=build /app /app
 COPY deploy/start.sh deploy/healthy.sh /box/
 # Many matches share a core here. With this each of them starts with less work and needs less memory, and is as fast (measured, docs/design/HOSTING.md).

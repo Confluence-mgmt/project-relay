@@ -250,10 +250,10 @@ ability power count so far. **Attack speed, haste, move speed (T-112), crits, pa
 
 | Prices | Armor of a gate, a minute | Bots | Half are over by | Reach 15:00 | Ended by the core | More gold at 8:00 wins | At 10:00 |
 |---|---:|---|---:|---:|---:|---:|---:|
-| Ours, 200 and 800 | 12 | regular | 15:00 | 92% | 8% | 56% | 59% |
-| | 12 | strong | 15:00 | 79% | 21% | 50% | 58% |
-| **Now** | **0** | regular | 15:00 | 53% | 47% | 51% | 55% |
-| **Now** | **0** | strong | 13:20 | 25% | 75% | 54% | 53% |
+| Ours, 200 and 800 | 12 | regular | 15:00 | 97% | 3% | 60% | 60% |
+| | 12 | strong | 15:00 | 75% | 25% | 56% | 56% |
+| **Now** | **0** | regular | 14:59 | 50% | 50% | 58% | 60% |
+| **Now** | **0** | strong | 13:18 | 27% | 73% | 53% | 53% |
 | League's (T-127, not in yet) | 12 | regular | 15:00 | 90% | 10% | 58% | 64% |
 | | 12 | strong | 15:00 | 68% | 32% | 58% | 60% |
 | | 6 | regular | 15:00 | 85% | 15% | 56% | 57% |
@@ -268,8 +268,8 @@ Trips home for gold are not the reason: without any, 90% and 70% reach 15:00 wit
 
 | Half of those who get it have it by, with 0 armor | First full item | Second | Third |
 |---|---:|---:|---:|
-| Now, regular | 4:25, all | 11:06, 93% | 13:48, 26% |
-| Now, strong | 4:05, all | 10:25, 91% | 13:30, 22% |
+| Now, regular | 4:26, all | 11:04, 93% | 13:49, 26% |
+| Now, strong | 4:08, all | 10:27, 92% | 13:32, 22% |
 | League's prices, regular | 5:10, all | 10:55, 94% | 13:24, 32% |
 | League's prices, strong | 5:03, all | 10:26, 84% | 12:57, 20% |
 

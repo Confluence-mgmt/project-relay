@@ -1,0 +1,116 @@
+# Sweep: one flat stroke from far behind his right to far out on his left, everything in front of him. The back foot pivots, the hips throw the axe.
+# The blade is dead ahead on the tick it lands, and the rules' whole arc is cut within a tick and a half round it. Drawn to land on 6, free on 12.
+name = "braum_q"
+use = "braum_stance"
+ticks = 26
+legs = "stand"
+[marks]
+strike = { rule = "sweep", drawn = 6 }
+free = { rule = "sweep_free", drawn = 12 }
+[lead]
+hips = 0.8
+chest = 0.4
+
+[poses.load]      # wound up like a spring, low, the axe out behind him
+hips = [0.07, -0.10, -0.31]
+hips_rot = [-58, 8, 4]
+chest_rot = [-82, 12, 6]
+head_rot = [-10, 9, 0]
+hand_l = [-0.30, 0.56, 1.00]
+shield = [-6, 26, 0]
+hand_r = [0.62, -0.40, 1.02]
+elbow_r = 80
+axe = [-150, 6, 84]
+
+[poses.strike]
+hips = [-0.02, 0.10, -0.33]
+hips_rot = [14, 14, 0]
+chest_rot = [20, 26, -2]
+head_rot = [0, 13, 0]
+hand_l = [-0.66, -0.06, 0.96]
+shield = [104, 18, 0]
+hand_r = [0.16, 0.76, 0.98]
+elbow_r = 70
+axe = [-9, 0, 88]
+
+[poses.through]   # the whole man has turned: hips open, the axe far out on his left, the shield behind his back
+hips = [-0.10, 0.10, -0.28]
+hips_rot = [58, 10, -5]
+chest_rot = [80, 18, -10]
+head_rot = [18, 11, 0]
+hand_l = [-0.36, -0.52, 0.94]
+elbow_l = 70
+shield = [172, 14, 0]
+hand_r = [-0.62, 0.50, 1.06]
+elbow_r = 74
+axe = [84, 4, 80]
+
+[[key]]
+at = 0
+pose = "guard"
+[[key]]
+at = 2.6
+pose = "load"
+[[key]]
+at = 3.4
+pose = "load"
+chest_rot = [-85, 12, 6]
+axe = [-156, 6, 84]
+[[key]]
+at = 6
+pose = "strike"
+arrive = 1.2
+leave = 1.0
+[[key]]
+at = 8.2
+pose = "through"
+leave = 0.6
+[[key]]
+at = 12
+pose = "through"
+hips = [-0.12, 0.10, -0.31]
+chest_rot = [87, 16, -12]
+hand_r = [-0.68, 0.40, 1.00]
+axe = [98, -2, 76]
+[[key]]            # brings it home in front of him, in no hurry
+at = 18
+pose = "guard"
+hips = [-0.02, 0.02, -0.23]
+hips_rot = [4, 8, 0]
+chest_rot = [16, 14, 0]
+hand_l = [-0.70, 0.06, 0.98]
+shield = [80, 26, 0]
+hand_r = [0.30, 0.60, 1.12]
+axe = [10, 44, 40]
+[[key]]
+at = 26
+pose = "guard"
+
+[[feet]]
+at = 0
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -56, 0]
+[[feet]]
+at = 3.4
+foot_l = [-0.27, 0.34, 0, 4, 0]
+foot_r = [0.30, -0.32, 0, -66, 0]
+[[feet]]
+at = 6
+foot_r = [0.30, -0.32, 0, -20, 34]
+foot_l = [-0.27, 0.34, 0, 14, 0]
+[[feet]]
+at = 8.2
+foot_r = [0.30, -0.32, 0, 18, 54]
+foot_l = [-0.27, 0.34, 0, 34, 0]
+[[feet]]
+at = 12.5
+foot_r = [0.30, -0.32, 0, 18, 54]
+foot_l = [-0.27, 0.34, 0, 34, 0]
+[[feet]]
+at = 19
+foot_r = [0.30, -0.32, 0, -40, 14]
+foot_l = [-0.27, 0.34, 0, 14, 0]
+[[feet]]
+at = 26
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -56, 0]

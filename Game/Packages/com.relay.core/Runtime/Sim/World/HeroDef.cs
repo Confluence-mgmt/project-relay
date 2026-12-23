@@ -23,7 +23,17 @@ namespace Relay.Sim
             E = e;
             R = r;
             Stats = stats;
+            Plain = this;
             if (stats != null) CheckAgainst(stats);
+        }
+
+        /// <summary>The same hero as he was picked. Only one with a spec (<see cref="SpecKits"/>) is not this himself.</summary>
+        public HeroDef Plain { get; private set; }
+
+        internal HeroDef MadeFrom(HeroDef plain)
+        {
+            Plain = plain;
+            return this;
         }
 
         /// <summary>A hero with stats. What he has at level 1 comes from them, and nobody has to write it twice.</summary>

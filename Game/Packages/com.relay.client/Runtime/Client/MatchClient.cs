@@ -194,6 +194,7 @@ namespace Relay.Client
             {
                 if (Status != ClientStatus.Playing || !(State.Newest is SnapshotMessage newest)) return false;
                 if (newest.Smith?.Claims.Any(c => c.HeroId == HeroId) == true) return true;
+                if (_late == Verb.Claim) return true; // pressed, and not on its way yet
                 if (_claim == null) return false;
                 // A press a moment before he kneels waits at the server (ruling R27).
                 return _claimReadTick == 0 || newest.Smith != null && newest.Smith.IsHere && newest.Tick <= _claimReadTick + CastingStage.BufferTicks;

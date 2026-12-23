@@ -48,7 +48,7 @@ namespace Relay.Sim
                     if (e?.Dash is DashDef vault) e = e.With(dash: new DashDef(vault.FirstTick, vault.Ticks, SpecTable.LongbowVaultMm, vault.Hit, vault.StopsAtBodies), keepsNextBasic: false);
                     break;
             }
-            return new HeroDef(kit.MaxHp, kit.SpeedMmPerSec, kit.RadiusMm, BasicOf(kit, spec), q, w, e, kit.R, kit.Stats);
+            return new HeroDef(kit.MaxHp, kit.SpeedMmPerSec, kit.RadiusMm, BasicOf(kit, spec), q, w, e, kit.R, kit.Stats).MadeFrom(kit);
         }
 
         private static BasicAttackDef BasicOf(HeroDef kit, HeroSpec spec)

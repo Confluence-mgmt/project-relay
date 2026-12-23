@@ -31,11 +31,11 @@ namespace Relay.Protocol
             return null;
         }
 
-        /// <summary>Null for a kit that no hero has, such as one that a test made up.</summary>
+        /// <summary>With or without a spec. Null for a kit that no hero has, such as one that a test made up.</summary>
         public static HeroKind? Of(HeroDef def)
         {
             foreach (var hero in All)
-                if (hero.Real == def || hero.Practice == def) return hero.Kind;
+                if (hero.Real == def.Plain || hero.Practice == def.Plain) return hero.Kind;
             return null;
         }
 

@@ -32,7 +32,11 @@ namespace Relay.Server.Tests
 
             public Visit Until(int tick)
             {
-                while (World.Tick < tick) Rig.Run(5);
+                while (World.Tick < tick)
+                {
+                    Rig.Run(5);
+                    Assert.True(Rig.Host.State == HostState.Playing, string.Join("\n", Rig.Log)); // or it would wait for ever
+                }
                 Assert.InRange(World.Tick, tick, tick + 2);
                 return this;
             }

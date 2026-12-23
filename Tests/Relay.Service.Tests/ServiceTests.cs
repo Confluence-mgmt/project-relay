@@ -692,7 +692,7 @@ namespace Relay.Service.Tests
         {
             var time = new HandTime();
             await using var place = await Place.OpenAsync(new ServiceSettings { SessionsPerAddress = 4, PlayerRate = (500, 500) }, new HandServers(), time);
-            var mia = (await place.RoomAsync("Mia"))[0]; // she is in a room and does nothing
+            var mia = (await place.RoomAsync("Mia"))[0]; // she is in a room, and now and then her window asks
             using var tom = new Friend(place, "Tom");    // he is in none and has his window open
             await tom.SignInAsync();
             using var bad = new Friend(place, "Bad");
@@ -701,6 +701,7 @@ namespace Relay.Service.Tests
                 time.Pass(25);
                 Assert.Null((await tom.LookAsync()).Room);
                 await bad.SendAsync(HttpMethod.Post, "/v1/sessions", Friend.Hello($"Bad{i}"));
+                if (i % 2 == 1) Assert.NotNull((await mia.LookAsync()).Room);
             }
             Assert.NotNull((await mia.LookAsync()).Room);
             Assert.Equal(4, place.Host.Lobby.Counts.Sessions);

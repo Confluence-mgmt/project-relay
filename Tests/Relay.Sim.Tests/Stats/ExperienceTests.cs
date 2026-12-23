@@ -118,13 +118,13 @@ namespace Relay.Sim.Tests.Stats
 
         /// <summary>
         /// The level times of STATS.md come from whole bot matches, so here is only what the rules alone can say. On the waves of the real
-        /// schedule, each of which dies about 35 s after it left: whoever stands alone in a lane and misses nothing is a little faster than that
+        /// schedule, whose minions fall one after the other from 24 s after it left, 4 s apart: whoever stands alone in a lane and misses nothing is a little faster than that
         /// table on every level, and whoever misses every third wave is slower.
         /// </summary>
         [Fact]
         public void Level_times()
         {
-            var measured = new[] { 70, 100, 170, 240, 330, 410, 500, 600, 680 }; // 1:10, 1:40, 2:50, 4:00, 5:30, 6:50, 8:20, 10:00, 11:20
+            var measured = new[] { 50, 100, 165, 240, 330, 430, 520, 610, 690 }; // 0:50, 1:40, 2:45, 4:00, 5:30, 7:10, 8:40, 10:10, 11:30
             int[] best = Times(misses: _ => false), sloppy = Times(misses: wave => wave % 3 == 1);
             Assert.Equal(9, best.Length);
             for (int i = 0; i < 9; i++)
@@ -143,14 +143,14 @@ namespace Relay.Sim.Tests.Stats
                 for (int tick = 0; tick < MatchClock.OvertimeTick; tick++)
                 {
                     if (WaveSchedule.At(tick) is not Wave wave || misses(waves++)) continue;
-                    int levels = 0;
+                    int fallen = 0;
                     foreach (var (kind, count) in new[] { (UnitKind.MeleeMinion, wave.Melee), (UnitKind.RangedMinion, wave.Ranged), (UnitKind.SiegeRam, wave.Rams) })
                         for (int i = 0; i < count; i++) {
                             var up = hero.Add(ExperienceRules.ForMinion(kind, Team.Red, Here, near)[0].Hundredths);
                             hero = up.Next;
-                            levels += up.Gained;
+                            for (int gained = up.Gained; gained > 0; gained--) times.Add(tick / Simulation.TicksPerSecond + 24 + 4 * fallen);
+                            fallen++;
                         }
-                    for (; levels > 0; levels--) times.Add(tick / Simulation.TicksPerSecond + 35);
                 }
                 return times.ToArray();
             }

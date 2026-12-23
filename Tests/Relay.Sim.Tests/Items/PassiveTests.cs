@@ -156,11 +156,11 @@ namespace Relay.Sim.Tests.Items
         }
 
         [Theory]
-        [InlineData(0, 100)] // 1,100 against 980: one full step of 75
-        [InlineData(1, 200)] // 220 more
-        [InlineData(4, 600)]
-        [InlineData(5, 800)] // 620 more are 8 steps
-        [InlineData(6, 800)]
+        [InlineData(0, 200)] // 1,100 against 880: two full steps of 75
+        [InlineData(1, 300)] // 265 more
+        [InlineData(4, 500)]
+        [InlineData(5, 500)] // 445 more, 5 short of the sixth step
+        [InlineData(6, 800)] // 1,105 more would be 14 steps
         public void Giantfeller_one_percent_for_75_health(int hearts, int bp)
         {
             var target = new Fighter(4, StatTable.Braum, 1, Enumerable.Repeat(HeartStone, Math.Min(5, hearts)).ToArray());
@@ -314,7 +314,7 @@ namespace Relay.Sim.Tests.Items
 
         private static int[] Burned(Fighter foe, int from, int to) => Enumerable.Range(from, to - from + 1).Select(t => PassiveRules.Pulse(t, foe.At(t)).BurnDamage).ToArray();
 
-        /// <summary>2% of 980 is 19.6: 9 after one second and 10 after two.</summary>
+        /// <summary>2% of 880 is 17.6: 8 after one second and 9 after two.</summary>
         [Fact]
         public void Cinders_burn_for_two_seconds()
         {
@@ -323,7 +323,7 @@ namespace Relay.Sim.Tests.Items
             Assert.False(foe.Memory.IsBurning(91));
             Hit(100, her, foe, Ability, HitKind.Magic);
             var burned = Burned(foe, 100, 260);
-            Assert.Equal(new[] { (30, 9), (60, 10) }, burned.Select((d, i) => (i, d)).Where(p => p.d > 0));
+            Assert.Equal(new[] { (30, 8), (60, 9) }, burned.Select((d, i) => (i, d)).Where(p => p.d > 0));
             Assert.Equal((4, 0), (PassiveRules.Pulse(130, foe.At(130)).BurnSourceId, PassiveRules.Pulse(131, foe.At(131)).BurnSourceId));
             Assert.Equal((true, false), (foe.Memory.IsBurning(160), foe.Memory.IsBurning(161)));
         }
@@ -339,8 +339,8 @@ namespace Relay.Sim.Tests.Items
                 total += PassiveRules.Pulse(t, foe.At(t)).BurnDamage;
                 if (t <= 300 && t % 7 == 0) Hit(t, t % 14 == 0 ? her : other, foe, Ability, HitKind.Magic);
             }
-            // From tick 30 to 330, eleven pulses of 9.8.
-            Assert.Equal(980 * 11 / 100, total);
+            // From tick 30 to 330, eleven pulses of 8.8.
+            Assert.Equal(880 * 11 / 100, total);
         }
 
         /// <summary>Two books on the same tick, from either side of the list.</summary>
@@ -363,10 +363,10 @@ namespace Relay.Sim.Tests.Items
         [Fact]
         public void Unfallen_once_a_minute()
         {
-            var him = Jinwoo(UnfallenSash); // 1,080 health, 35% are 378
-            Assert.Equal((0, 0), Hurt(100, 378));
+            var him = Jinwoo(UnfallenSash); // 980 health, 35% are 343
+            Assert.Equal((0, 0), Hurt(100, 343));
             Assert.Equal((0, 0), Hurt(100, 0));
-            Assert.Equal((129, 90), Hurt(100, 377));
+            Assert.Equal((117, 90), Hurt(100, 342));
             Assert.Equal((0, 0), Hurt(101, 1));
             Assert.Equal((0, 0), Hurt(1_899, 1));
             // Sold and bought again, or dead in between: it is the same minute.
@@ -375,11 +375,11 @@ namespace Relay.Sim.Tests.Items
             him.Bag.Buy(UnfallenSash, 10_000, true);
             him.Memory.Fall();
             Assert.Equal((0, 0), Hurt(1_899, 1));
-            Assert.Equal((129, 90), Hurt(1_900, 1));
+            Assert.Equal((117, 90), Hurt(1_900, 1));
 
-            // 20% stronger shields for a hero with the lantern: 129 * 1.2 = 154.8
+            // 20% stronger shields for a hero with the lantern: 117 * 1.2 = 140.4
             var her = Jinwoo(UnfallenSash, KindLantern);
-            Assert.Equal(154, PassiveRules.Hurt(5, her.At(5), 1).Amount);
+            Assert.Equal(140, PassiveRules.Hurt(5, her.At(5), 1).Amount);
 
             (int, int) Hurt(int now, int health)
             {
@@ -405,6 +405,31 @@ namespace Relay.Sim.Tests.Items
             var fresh = Braum(Slowheart);
             Assert.Equal(10, Enumerable.Range(0, 300).Count(t => PassiveRules.Pulse(t, fresh.At(t)).Heal > 0));
             Assert.All(Enumerable.Range(0, 300), t => Assert.Equal(0, PassiveRules.Pulse(t, foe.At(t)).Heal));
+        }
+
+        /// <summary>R82: a camp and a minion end the calm as a hero does. So nobody stands in a camp and heals more than it hurts him.</summary>
+        [Fact]
+        public void Slow_blood_waits_after_any_damage()
+        {
+            var him = Braum(Slowheart);
+            Assert.Equal(28, PassiveRules.Pulse(300, him.At(300)).Heal);
+            Assert.Equal(0, PassiveRules.Hurt(301, him.At(301), 900).Amount);
+            var healed = Enumerable.Range(301, 200).Where(t => PassiveRules.Pulse(t, him.At(t)).Heal > 0).Select(t => t - 301);
+            Assert.Equal(new[] { 150, 180 }, healed);
+
+            // A camp that bites once a second.
+            PassiveRules.Hurt(600, him.At(600), 900);
+            for (int t = 601; t <= 1_200; t++)
+            {
+                Assert.Equal(0, PassiveRules.Pulse(t, him.At(t)).Heal);
+                if (t % 30 == 0) PassiveRules.Hurt(t, him.At(t), 900);
+            }
+
+            // It counts too while he does not have the item yet.
+            var later = Braum();
+            PassiveRules.Hurt(2_000, later.At(2_000), 900);
+            later.Bag.Buy(Slowheart, 10_000, true);
+            Assert.Equal((0, 28), (PassiveRules.Pulse(2_149, later.At(2_149)).Heal, PassiveRules.Pulse(2_150, later.At(2_150)).Heal));
         }
 
         /// <summary>A healing cut that outlasts the calm is only possible with other numbers, but then it counts: 28 * 0.6 = 16.8.</summary>

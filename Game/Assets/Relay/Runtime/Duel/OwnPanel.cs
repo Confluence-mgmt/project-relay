@@ -62,13 +62,18 @@ namespace Relay.Game
             int whole = isLocked ? Math.Max(1, ability.UnlockTick) : state.Charges > 0 ? Math.Max(1, ability.TicksBetweenCasts) : ability.CooldownTicks;
             double wait = isReady ? 0 : Seconds(until);
             bool isRunning = own.Cast is CastSnapshot cast && cast.Slot == slot;
-            bool isHeld = !isAlive || isStunned || (isRooted && slot == AbilitySlot.E) || (own.Cast.HasValue && !isRunning);
+            bool isHeld = !isAlive || isStunned || (isRooted && slot == AbilitySlot.E) || (!isRunning && IsHolding(kit, own.Cast));
             return new SkillButton(slot, state.Charges, ability.Charges, isReady, isLocked, isRunning, isHeld, wait,
                 (float)Math.Min(1, wait * Simulation.TicksPerSecond / whole), state.NextChargeTick > tick ? Seconds(state.NextChargeTick) : 0);
 
             // The clock only makes the number run evenly between two snapshots. It never brings it to zero.
             double Seconds(int end) => Math.Max(1, end - Math.Max(now, tick)) / Simulation.TicksPerSecond;
         }
+
+        // Whether another skill has to wait for this cast. One can leave a block that is held at any time (ruling R116), and a hit that was blocked
+        // frees its hero (ruling R72): in a cast without a dash, that is all DashStopped can mean.
+        private static bool IsHolding(HeroDef kit, CastSnapshot? running) =>
+            running is CastSnapshot cast && !(kit.Ability(cast.Slot) is AbilityDef ability && (ability.Guard?.IsHeld == true || cast.DashStopped && !ability.Dash.HasValue));
     }
 
     /// <summary>

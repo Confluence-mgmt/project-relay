@@ -11,7 +11,7 @@ namespace Relay.Game
         /// <summary>First on a frame, before any order is read.</summary>
         void Update(Camera view, float now);
 
-        /// <summary>Takes away from the fight what was meant for this window.</summary>
+        /// <summary>Takes away what was meant for this window: orders, the click and Enter for "Play again", and 1 and 2 on the title. The uppermost is asked first.</summary>
         void Filter(ref DuelButtons pressed, Camera view);
 
         /// <summary>Last, over everything else. The pen is ready.</summary>

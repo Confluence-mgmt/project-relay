@@ -18,6 +18,8 @@ namespace Relay.Game
 
         private const float Sign = 132f, SignTall = 24f;
 
+        private const float ShortBelow = 0.66f; // at 1280 x 720 the whole line still fits
+
         /// <summary>From the lower edge of the picture up to the console, for 1080 lines. The lines above it count from here.</summary>
         public const float Height = Below + Tall + 2f * Edge + 4f + SignTall;
 
@@ -118,7 +120,7 @@ namespace Relay.Game
             pen.DrawPlate(where, Look.Plate);
             pen.Put(pen.Place(where, 10f, 10f, GoldWidth - 20f, 32f), gold.Of(panel.Gold, g => $"{g} gold"), Look.Number, Look.Brass, TextAnchor.MiddleLeft);
             // Both numbers in one, because the line depends on both.
-            pen.Put(pen.Place(where, 10f, 42f, GoldWidth - 12f, 24f), nextRank.Of(panel.Rank * 1_000_000L + panel.NextRankGold, n => RankLine(n)), Look.Small, Look.Quiet, TextAnchor.MiddleLeft);
+            pen.Put(pen.Place(where, 10f, 42f, GoldWidth - 12f, 24f), nextRank.Of((panel.Rank * 1_000_000L + panel.NextRankGold) * (pen.Scale < ShortBelow ? -1 : 1), n => RankLine(n)), Look.Small, Look.Quiet, TextAnchor.MiddleLeft);
             // Until the shop is there, what was just earned stands here.
             if (panel.Gain > 0) pen.Put(pen.Place(where, 10f, 74f, GoldWidth - 20f, 36f), gain.Of(panel.Gain, g => $"+{g}"), Look.Number, Look.Parchment, TextAnchor.MiddleLeft);
         }
@@ -171,7 +173,8 @@ namespace Relay.Game
             return shield > 0 ? $"{both / 100_000} / {both % 100_000}   + {shield} shield" : $"{both / 100_000} / {both % 100_000}";
         }
 
-        private static string RankLine(long both) => both % 1_000_000 == 0 ? $"Rank {both / 1_000_000}, the highest" : $"Rank {both / 1_000_000}, next at {both % 1_000_000}";
+        // Less than nothing: in a small window, where the letters cannot shrink with the rest. His rank stands on the portrait too.
+        private static string RankLine(long both) => both < 0 ? both % 1_000_000 == 0 ? "highest rank" : $"next at {-both % 1_000_000}" : both % 1_000_000 == 0 ? $"Rank {both / 1_000_000}, the highest" : $"Rank {both / 1_000_000}, next at {both % 1_000_000}";
         private static string Wait(KeptText kept, double seconds) => kept.Of(DuelText.Tenths(seconds), n => DuelText.WaitOf(n));
     }
 }

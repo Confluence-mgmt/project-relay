@@ -131,6 +131,90 @@ namespace Relay.Game.Tests
             Assert.AreEqual(Look.Parchment, Key("Q"));
         }
 
+        /// <summary>What the rules let him do lights up: to leave a block that is held (ruling R116), and to act after a perfect block (ruling R72).</summary>
+        [TestCase(0, AbilitySlot.W, false, true)]
+        [TestCase(0, AbilitySlot.Q, false, false)]
+        [TestCase(0, AbilitySlot.E, false, false)]
+        [TestCase(0, AbilitySlot.E, true, false)] // a dash that was stopped holds him to its end
+        [TestCase(1, AbilitySlot.W, true, true)]
+        [TestCase(1, AbilitySlot.E, true, false)]
+        public void A_cast_that_lets_him_go_darkens_nothing(int seat, AbilitySlot running, bool isStopped, bool isFree)
+        {
+            server = new FakeServer { Match = FakeServer.Units() };
+            screen.Join(() => server, seat);
+            Engine.Frame();
+            server.GiveSeat(seat, FakeServer.Three());
+            HeroDef kit = null;
+            for (int i = 0; i < 2; i++)
+            {
+                // The start of a block may still be before its hit, so only what the server says about the cast counts.
+                server.Mine = FakeServer.Own(me => me.Cast = i == 0 ? (ActiveCast?)null : new ActiveCast(1, running, 100, me.Facing, isStopped));
+                server.Show(100 + 2 * i, FakeServer.Six(FakeServer.Hero(seat + 1, 0, 0)));
+                Engine.Frame();
+                kit = screen.Session.Own.Kit;
+            }
+            Assert.AreEqual(seat == 0 ? HeroKind.Jinwoo : HeroKind.Braum, HeroKit.KindOf(kit));
+            foreach (SkillButton button in screen.Session.Own.Buttons)
+            {
+                if (button.IsMissing) continue;
+                Assert.AreEqual(button.Slot != running && !isFree, button.IsHeld, $"{button.Slot}");
+                if (!button.IsReady) continue;
+                Color letter = Engine.Writing.First(w => w.Text == button.Slot.ToString() && w.Place.y > Screen.height / 2f).Color;
+                Assert.AreEqual(button.IsHeld ? Look.Dim : Look.Parchment, letter, $"{button.Slot}");
+            }
+            Assert.AreEqual(screen.Session.Own.Buttons.Count(b => b.IsHeld && b.IsReady && !b.IsMissing), Engine.Writing.Count(w => w.Text == null && w.Color.Equals(Look.Red) && w.Place.width == 44f));
+        }
+
+        // The ground of the button with this name on it: its first plate.
+        private static Color GroundOf(string name)
+        {
+            Vector2 at = Engine.Writing.Last(w => w.Text == name).Place.center;
+            return Engine.Writing.First(w => w.Text == null && Mathf.Abs(w.Place.width - 118f) < 0.5f && Mathf.Abs(w.Place.height - 76f) < 0.5f && w.Place.Contains(at)).Color;
+        }
+
+        private void ShowQ(int tick, bool isReady)
+        {
+            server.Mine = isReady ? FakeServer.Own() : FakeServer.Own(me => me.Abilities[0] = new AbilityState(0, 300, 300));
+            server.Show(tick, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
+            Engine.Frame();
+        }
+
+        /// <summary>Back again, it flashes once and then is as bright as any other.</summary>
+        [Test]
+        public void A_skill_that_is_back_flashes_once()
+        {
+            Join(FakeServer.Units());
+            ShowQ(100, true);
+            Assert.AreEqual(Look.Lit, GroundOf("Hundred Fists"), "it was never away");
+            ShowQ(102, false);
+            Assert.AreEqual(Look.Hollow, GroundOf("Hundred Fists"));
+            ShowQ(300, true);
+            Color first = GroundOf("Hundred Fists");
+            Assert.Greater(first.r, Look.Lit.r + 0.4f);
+            Assert.AreEqual(Look.Lit, GroundOf("Phantom Step"));
+            for (int i = 0; i < 12; i++) Engine.Frame();
+            Assert.That(GroundOf("Hundred Fists").r, Is.InRange(Look.Lit.r + 0.05f, first.r - 0.05f), "it fades");
+            for (int i = 0; i < 120; i++) Engine.Frame();
+            Assert.AreEqual(Look.Lit, GroundOf("Hundred Fists"));
+        }
+
+        /// <summary>A button pressed or cast at the very end does not light up in the next match, and one that was away then does not flash there.</summary>
+        [Test]
+        public void The_console_forgets_the_match_before()
+        {
+            Join(FakeServer.Units());
+            ShowQ(100, true);
+            Keyboard.current.eKey.wasPressedThisFrame = true;
+            server.Happen(100, 5, Me, 0, SimEventKind.CastStarted, (int)AbilitySlot.W);
+            ShowQ(102, false);
+            Assert.AreNotEqual(Look.Lit, GroundOf("Phantom Step"));
+            Assert.AreNotEqual(Look.Lit, GroundOf("Perfect Counter"));
+
+            Join(FakeServer.Units());
+            ShowQ(2, true);
+            foreach (string name in new[] { "Hundred Fists", "Perfect Counter", "Phantom Step" }) Assert.AreEqual(Look.Lit, GroundOf(name), name);
+        }
+
         /// <summary>The health bar has bigger letters than anything said over it, what holds him is a small sign on it, and how to play fades away.</summary>
         [Test]
         public void Health_is_louder_than_words()
@@ -182,12 +266,16 @@ namespace Relay.Game.Tests
         {
             public readonly System.Collections.Generic.List<string> Calls = new System.Collections.Generic.List<string>();
             public int DrawnAt;
+            public Action<DuelButtons> Sees = _ => { };
+            public bool TakesAll;
 
             public void Update(Camera view, float now) => Calls.Add("update");
 
             public void Filter(ref DuelButtons pressed, Camera view)
             {
                 Calls.Add("filter");
+                Sees(pressed);
+                if (TakesAll) pressed = new DuelButtons();
                 pressed.Q = pressed.RightClick = false;
             }
 
@@ -207,7 +295,7 @@ namespace Relay.Game.Tests
             var window = new Watched();
             screen.Windows.Add(window);
             Engine.Frame();
-            CollectionAssert.AreEqual(new[] { "update", "draw" }, window.Calls, "over the title");
+            CollectionAssert.AreEqual(new[] { "update", "filter", "draw" }, window.Calls, "over the title");
             Join(FakeServer.Units());
             CollectionAssert.Contains(window.Calls, "forget");
             server.Show(100, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
@@ -226,13 +314,136 @@ namespace Relay.Game.Tests
             Assert.AreEqual(Engine.Writing.Count, window.DrawnAt);
         }
 
+        /// <summary>The uppermost is asked first, and what it takes, the lower one does not see.</summary>
+        [Test]
+        public void The_uppermost_window_is_asked_first()
+        {
+            var asked = new System.Collections.Generic.List<string>();
+            var lower = new Watched { Sees = b => asked.Add($"lower {b.W} {b.LeftClick}") };
+            var upper = new Watched { Sees = b => asked.Add($"upper {b.W} {b.LeftClick}"), TakesAll = true };
+            screen.Windows.Add(lower);
+            screen.Windows.Add(upper);
+            Join(FakeServer.Units());
+            server.Show(100, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
+            Engine.Frame();
+            asked.Clear();
+            Keyboard.current.wKey.wasPressedThisFrame = true;
+            Mouse.current.leftButton.wasPressedThisFrame = true;
+            Engine.Frame();
+            CollectionAssert.AreEqual(new[] { "upper True True", "lower False False" }, asked);
+            Assert.Greater(upper.DrawnAt, 0);
+            Assert.AreEqual(upper.DrawnAt, lower.DrawnAt, "and it is drawn last");
+        }
+
+        /// <summary>A click or Enter that is meant for a window begins no new match under it.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Play_again_waits_behind_a_window(bool byKey)
+        {
+            int joined = 0;
+            screen.Join(() =>
+            {
+                joined++;
+                return server = new FakeServer { Match = FakeServer.Units() };
+            }, 0);
+            Engine.Frame();
+            server.GiveSeat(0, FakeServer.Three());
+            server.Show(100, FakeServer.Six());
+            Engine.Frame();
+            server.Finish(MatchOutcome.BlueWins, 102);
+            Engine.Frame();
+            var window = new Watched { TakesAll = true };
+            screen.Windows.Add(window);
+            Press();
+            Assert.AreEqual(1, joined);
+            window.TakesAll = false;
+            Press();
+            Assert.AreEqual(2, joined);
+
+            void Press()
+            {
+                Rect button = Engine.Writing.Single(w => w.Text == "Play again").Place;
+                Mouse.current.position.Value = new Vector2(button.center.x, Screen.height - button.center.y);
+                if (byKey) Keyboard.current.enterKey.wasPressedThisFrame = true;
+                else Mouse.current.leftButton.wasPressedThisFrame = true;
+                Engine.Frame();
+            }
+        }
+
+        [TestCase(false, 0)]
+        [TestCase(true, 3)]
+        public void The_title_waits_behind_a_window(bool isRed, int seat)
+        {
+            Func<int, IChannel> network = MatchNetwork.ConnectLocal;
+            MatchNetwork.ConnectLocal = _ => server = new FakeServer();
+            try
+            {
+                var window = new Watched { TakesAll = true };
+                screen.Windows.Add(window);
+                Press();
+                Assert.IsNull(screen.Session);
+                window.TakesAll = false;
+                Press();
+                Assert.IsNotNull(screen.Session);
+                Engine.Frame();
+                CollectionAssert.AreEqual(SeatToken.For(seat).ToArray(), server.Joined.Token.ToArray());
+            }
+            finally
+            {
+                MatchNetwork.ConnectLocal = network;
+            }
+
+            void Press()
+            {
+                (isRed ? Keyboard.current.digit2Key : Keyboard.current.digit1Key).wasPressedThisFrame = true;
+                Engine.Frame();
+            }
+        }
+
+        /// <summary>Side by side in every window: the console and the small map below, the news and the score bar above. Letters of 10 pixels count with their real width.</summary>
+        [TestCase(1920, 1080)]
+        [TestCase(1280, 720)]
+        [TestCase(1024, 768)]
+        [TestCase(1067, 600)]
+        [TestCase(960, 540)]
+        public void Nothing_lies_on_the_small_map_or_the_score(int width, int height)
+        {
+            Screen.SetResolution(width, height, FullScreenMode.Windowed);
+            Engine.Frame();
+            Fill(false);
+            float unit = Mathf.Min(width / 1920f, height / 1080f);
+            int console = Engine.Writing.FindLastIndex(w => w.Text == null && w.Color.Equals(Look.Ink) && Mathf.Abs(w.Place.height - 146f * unit) < 0.5f);
+            int bar = Engine.Writing.FindLastIndex(w => w.Text == null && w.Color.Equals(Look.Ink) && Mathf.Abs(w.Place.height - 52f * unit) < 0.5f);
+            Assert.That(console, Is.InRange(0, bar - 1));
+            Rect map = Minimap.Place(Camera.main), score = Engine.Writing[bar].Place;
+            CollectionAssert.Contains(Words(), unit < 0.66f ? "next at 1600" : "Rank 0, next at 1600");
+            for (int i = console; i < bar; i++)
+            {
+                DrawnBox box = Engine.Writing[i];
+                if (box.Text != "" && box.Color.a > 0f && box.Place.yMax > map.y) Assert.LessOrEqual(End(box), map.x - 3f * unit, $"{box.Text ?? "a plate"} at {box.Place}, the map is at {map}");
+            }
+            DrawnBox[] news = Engine.Writing.Where(w => w.Text != null && w.Text.Contains(" took ")).ToArray();
+            Assert.GreaterOrEqual(news.Length, MatchPanel.MostNews);
+            foreach (DrawnBox line in news) Assert.LessOrEqual(End(line), score.x, line.Text);
+
+            // What is written may be wider than its place. In Inter a letter of these lines takes at most 0.51 of its size on average.
+            float End(DrawnBox box) => box.Text == null ? box.Place.xMax : box.Side == TextAnchor.MiddleLeft ? box.Place.x + Wide(box) : box.Place.center.x + Wide(box) / 2f;
+            float Wide(DrawnBox box) => 0.52f * box.Size * box.Text.Length;
+        }
+
         /// <summary>He and 6 m of ground around him. Bars and numbers over the heroes themselves belong to the picture, and Tab is asked for.</summary>
         [TestCase(1920, 1080, false)]
         [TestCase(1280, 720, false)]
         [TestCase(3440, 1440, false)]
+        [TestCase(1024, 768, false)]
+        [TestCase(1067, 600, false)]
+        [TestCase(960, 540, false)]
         [TestCase(1920, 1080, true)]
         [TestCase(1280, 720, true)]
         [TestCase(3440, 1440, true)]
+        [TestCase(1024, 768, true)]
+        [TestCase(1067, 600, true)]
+        [TestCase(960, 540, true)]
         public void The_middle_is_free(int width, int height, bool isDead)
         {
             Screen.SetResolution(width, height, FullScreenMode.Windowed);

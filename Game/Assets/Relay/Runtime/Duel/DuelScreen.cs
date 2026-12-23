@@ -143,24 +143,27 @@ namespace Relay.Game
             }
             for (int i = 0; i < Windows.Count; i++) Windows[i].Update(picture, Time.unscaledTime);
             if (hasFailed) return;
+            DuelButtons pressed = DuelControls.Read(picture);
+            // The uppermost window is asked first, and before anything else: what is meant for it is no order, and begins no match either.
+            for (int i = Windows.Count - 1; i >= 0; i--) Windows[i].Filter(ref pressed, picture);
             if (Session == null)
             {
-                if (MatchNetwork.ConnectLocal != null && DuelControls.ChosenSeat() is int seat) Join(() => MatchNetwork.ConnectLocal(options.Port), seat);
+                if (MatchNetwork.ConnectLocal != null && pressed.Seat is int seat) Join(() => MatchNetwork.ConnectLocal(options.Port), seat);
                 return;
             }
 
             if (shown != Session.Client) Forget();
             // First the orders, on the picture the player saw when he pressed. They leave in this very frame.
-            if (IsAgainAsked() && Session.PlayAgain()) Forget();
-            GiveOrders();
+            if (IsAgainAsked(pressed) && Session.PlayAgain()) Forget();
+            GiveOrders(pressed);
             Session.Update((long)(Time.realtimeSinceStartupAsDouble * 1000));
             // The session may have made a new connection just now.
             if (shown != Session.Client) Forget();
             Follow();
         }
 
-        private bool IsAgainAsked() => DuelControls.IsAgainPressed()
-            || Session.Client.State.Result != null && DuelControls.IsClicked() && MatchScreens.IsOnButton(picture, match.Panel.IsMatch && Session.Who.IsKnown, DuelControls.At());
+        private bool IsAgainAsked(in DuelButtons pressed) => pressed.Again
+            || Session.Client.State.Result != null && pressed.LeftClick && MatchScreens.IsOnButton(picture, match.Panel.IsMatch && Session.Who.IsKnown, DuelControls.At());
 
         // Another match, or the same one after the connection broke. Nothing on the screen may come from the one before.
         private void Forget()
@@ -176,12 +179,9 @@ namespace Relay.Game
             for (int i = 0; i < Windows.Count; i++) Windows[i].Forget();
         }
 
-        private void GiveOrders()
+        private void GiveOrders(DuelButtons pressed)
         {
             given.Clear();
-            DuelButtons pressed = DuelControls.Read(picture);
-            // The uppermost window is asked first.
-            for (int i = Windows.Count - 1; i >= 0; i--) Windows[i].Filter(ref pressed, picture);
             match.ReadMinimap(picture, ref pressed);
             DuelInput.Apply(Session.Client, pressed, poses, given, match.Units);
             foreach (var mark in given)
@@ -286,7 +286,7 @@ namespace Relay.Game
             bool hasTable = match.Panel.IsMatch && Session.Who.IsKnown && (DuelControls.IsTableHeld() || state.Newest.Tick == 0);
             match.DrawHud(hud.Pen, picture, Session, poses, hasTable);
             hud.Draw(picture, Session, poses, bars, match.Units, match.Panel, IsTesting);
-            if (hud.Pen.Prepare(picture) && state.Newest != null) top.Draw(hud.Pen, HudPen.Area(picture), state.Newest.Tick, match.Panel, Session.Who, Session.Client.HeroId);
+            if (hud.Pen.PrepareFight(picture) && state.Newest != null) top.Draw(hud.Pen, HudPen.Area(picture), state.Newest.Tick, match.Panel, Session.Who, Session.Client.HeroId);
             if (hasTable) screens.DrawTable(hud.Pen, picture, Session, match.Panel);
         }
 

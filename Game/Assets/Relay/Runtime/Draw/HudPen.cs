@@ -5,7 +5,7 @@ namespace Relay.Game
     /// <summary>Writes and fills on top of the picture. All sizes are for 1080 lines, times <see cref="Scale"/>.</summary>
     public sealed class HudPen
     {
-        private const int SmallestPixels = 10; // still to be read at 1280 x 720
+        private const int SmallestPixels = 10; // still to be read
 
         private GUIStyle text;
 
@@ -20,8 +20,22 @@ namespace Relay.Game
             return true;
         }
 
-        /// <summary>A half-screen window gets smaller ones, but not so small that they cannot be read.</summary>
+        /// <summary>The same for what lies on the fight itself, see <see cref="FightScaleOf"/>.</summary>
+        public bool PrepareFight(Camera view)
+        {
+            if (!Prepare(view)) return false;
+            Scale = FightScaleOf(view);
+            return true;
+        }
+
+        /// <summary>For a window of the interface, which has the picture to itself. In a small one it is not so small that it cannot be read.</summary>
         public static float ScaleOf(Camera view) => Mathf.Max(0.62f, view.pixelRect.height / 1080f);
+
+        /// <summary>
+        /// For all that lies side by side on the fight. The picture is always 16 to 9, so with this scale everything keeps its place, and what does not
+        /// meet at 1920 never does. Only the letters stop getting smaller, at <see cref="SmallestPixels"/>.
+        /// </summary>
+        public static float FightScaleOf(Camera view) => view.pixelRect.height / 1080f;
 
         /// <summary>On the picture itself, where the ground may be anything: with a shadow.</summary>
         /// <param name="how">One of the ways to write that <see cref="Look"/> has.</param>

@@ -52,7 +52,8 @@ namespace Relay.Game
         /// <summary>For when there is no match: the whole picture, one big line and one below it.</summary>
         public void DrawTitle(Camera view, string title, string line)
         {
-            if (!Prepare(view)) return;
+            if (!Pen.Prepare(view)) return;
+            scale = Pen.Scale;
             Rect area = HudPen.Area(view);
             Pen.Fill(area, Look.Ink);
             Pen.Put(new Rect(area.x, area.center.y - 120f * scale, area.width, 130f * scale), title, Look.Title, Look.Brass);
@@ -62,7 +63,8 @@ namespace Relay.Game
         /// <param name="isTesting">Also how well the own hero was guessed. Nobody who plays wants to read that.</param>
         public void Draw(Camera view, DuelSession session, IReadOnlyList<HeroPose> poses, IReadOnlyList<HeroBar> bars, IReadOnlyList<UnitPose> units, MatchPanel panel, bool isTesting)
         {
-            if (!Prepare(view)) return;
+            if (!Pen.PrepareFight(view)) return;
+            scale = Pen.Scale;
             MatchClient client = session.Client;
             Rect area = HudPen.Area(view);
 
@@ -127,13 +129,6 @@ namespace Relay.Game
             if (own == correctedOwn && own.Corrections == correctedCount && own.Faults == correctedFaults) return corrections;
             (correctedOwn, correctedCount, correctedFaults) = (own, own.Corrections, own.Faults);
             return corrections = DuelText.Corrections(session);
-        }
-
-        private bool Prepare(Camera view)
-        {
-            if (!Pen.Prepare(view)) return false;
-            scale = Pen.Scale;
-            return true;
         }
     }
 }

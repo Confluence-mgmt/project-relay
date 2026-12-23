@@ -229,6 +229,8 @@ namespace Relay.Game.Tests
             long without = Measure(false), with = Measure(true);
             TestContext.Progress.WriteLine($"without the table {without} bytes, with it {with}");
             Assert.LessOrEqual(with, without + 64);
+            // What is made anew on every frame the runtime sometimes leaves out and sometimes not, so this only holds still when there is nothing.
+            Assert.LessOrEqual(without, 64, "a quiet frame makes nothing at all");
             CollectionAssert.DoesNotContain(Words(), "Damage");
             CollectionAssert.DoesNotContain(Words(), "Gold");
 

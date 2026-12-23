@@ -226,7 +226,7 @@ namespace Relay.Sim.Tests.Bots
             var statue = Bot(BotSkill.Exact);
             for (int i = 0; i < 60; i++)
             {
-                if (i == 36) world.Heroes[0].Hp = 200;
+                if (i == 36) world.Heroes[0].Hp = 146; // a sixth
                 var orders = statue.Think(world);
                 if (i >= 36 && orders.Count > 0) return orders[0].Command.Verb;
                 world.Tick++; // the match stands still
@@ -250,7 +250,7 @@ namespace Relay.Sim.Tests.Bots
             var simulation = new Simulation(new WorldState(1, Enumerable.Repeat(JinwooKit.Hero, 6).ToArray()), Map);
             simulation.Step(Array.Empty<StampedCommand>());
             simulation.World.Heroes[0].Position = place;
-            simulation.World.Heroes[0].Hp = 200;
+            simulation.World.Heroes[0].Hp = 146; // a sixth
             return (simulation, Bot(skill));
         }
     }

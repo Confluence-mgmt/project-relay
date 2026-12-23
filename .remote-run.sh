@@ -1,0 +1,2 @@
+export PATH=/opt/dotnet:$PATH; rm -rf R
+for x in 'Sim FullyQualifiedName~LevelTests|FullyQualifiedName~CombatTests|FullyQualifiedName~BotRecall|FullyQualifiedName~Stat' 'Protocol FullyQualifiedName~Message' 'Server FullyQualifiedName~ScoresTests'; do set -- $x; dotnet test Tests/Relay.$1.Tests --nologo -p:Optimize=true --filter "$2" > /tmp/o 2>&1; grep -E "error|^(Passed|Failed)!" /tmp/o | sort -u | cut -c1-230; awk '/^  Failed /{p=14} p-->0' /tmp/o | cut -c1-240 | head -90; done

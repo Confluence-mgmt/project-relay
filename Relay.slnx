@@ -14,6 +14,7 @@
     <Project Path="Tests/Relay.Architecture.Tests/Relay.Architecture.Tests.csproj" />
     <Project Path="Tests/Relay.Client.Tests/Relay.Client.Tests.csproj" />
     <Project Path="Tests/Relay.Content.Tests/Relay.Content.Tests.csproj" />
+    <Project Path="Tests/Relay.Load.Tests/Relay.Load.Tests.csproj" />
     <Project Path="Tests/Relay.Protocol.Tests/Relay.Protocol.Tests.csproj" />
     <Project Path="Tests/Relay.Rooms.Tests/Relay.Rooms.Tests.csproj" />
     <Project Path="Tests/Relay.Server.Tests/Relay.Server.Tests.csproj" />
@@ -36,6 +37,7 @@
     <Project Path="Tests/Unity/StandIns/UnityEngine/UnityStandIns.csproj" />
   </Folder>
   <Folder Name="/Tools/">
+    <Project Path="Tools/Relay.Load/Relay.Load.csproj" />
     <Project Path="Tools/Relay.Tools/Relay.Tools.csproj" />
   </Folder>
 </Solution>

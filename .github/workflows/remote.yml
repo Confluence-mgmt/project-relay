@@ -1,24 +1,34 @@
-# Runs one script of an agent on GitHub's machine instead of our small one. scripts/remote.sh pushes a throwaway branch
-# claude/run-... with the agent's working files and .remote-run.sh, waits and shows the log. The branch is used again for the next run.
-name: remote
-on:
-  push:
-    branches: ['claude/run-**']
-permissions:
-  contents: read
+name: bare
+on: { push: { branches: ['claude/run-T-107-bare'] } }
+permissions: { contents: read }
 jobs:
-  remote:
+  linux:
+    strategy: { fail-fast: false, matrix: { image: ['ubuntu:24.04', 'debian:12', 'fedora:43'] } }
     runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    timeout-minutes: 30
+    steps:
+      - name: Only git, to clone
+        run: (apt-get update -qq && apt-get install -y -qq git ca-certificates || dnf install -y -q git) > /dev/null 2>&1; git --version
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - shell: bash
+        run: |
+          for p in curl python3 node dotnet; do command -v $p || echo "BEFORE: no $p"; done
+          env -u GITHUB_ACTIONS bash bare.sh
+  windows:
+    runs-on: windows-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Install pinned tools
-        run: bash scripts/setup.sh
-      - name: Run it
+        with: { persist-credentials: false }
+      # GitHub's Windows has everything. What is not Windows or Git is taken off the path, and what python and node leave in the registry's path too.
+      - shell: bash
         run: |
-          echo "REMOTE-BEGIN"
-          code=0; bash .remote-run.sh || code=$?
-          echo "REMOTE-END exit $code"
-          exit $code
+          W=$(cygpath -u "$LOCALAPPDATA")/Microsoft/WindowsApps
+          export PATH="/usr/bin:/mingw64/bin:/c/Windows/System32:/c/Windows/System32/WindowsPowerShell/v1.0:$W"
+          unset DOTNET_ROOT GITHUB_ACTIONS
+          for p in curl python3 python node dotnet winget; do command -v $p || echo "BEFORE: no $p"; done
+          # The new terminal: only what the installers put there.
+          export NEW_PATH='export PATH="$PATH:$(ls -d "$(cygpath -u "$LOCALAPPDATA")"/Programs/Python/Python313 "/c/Program Files/Python313" "/c/Program Files/nodejs" 2>/dev/null | paste -sd:)"; type -a python python3 node'
+          bash bare.sh

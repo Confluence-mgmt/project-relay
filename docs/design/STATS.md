@@ -223,7 +223,7 @@ Heroes grow, so the world must grow, or a carry would one-shot a wave at 8:00.
 
 ## Alive since T-110
 
-Armor, magic resist, levels and growing units are in the match (relay-1.42, protocol 12). Items and specs are not, and attack speed, haste and move speed still come from the kit until T-112.
+Armor, magic resist, levels and growing units are in the match (relay-1.42, protocol 12). Items and specs are not, and attack speed, haste and move speed came from the kit until T-112.
 Before is relay-1.41 with everything else that was open then. 4,500 duels or 24,000 team fights a number, ±2, and 300 matches a column.
 
 | | Before | Level 1 | Level 3 | Level 6 | Level 10 |
@@ -285,8 +285,43 @@ as Afterimage strikes. The same bench as above, with Vex in it: 3,000 duels, 24,
 - In whole matches a team with Vex in the jungle beat the same team with Jinwoo in 52 of 100 (regular bots) and 45 of 100 (strong bots), 200 matches each, ±7.
 - Kite alone against him has little chance, as against Jinwoo. In teams she is ahead of him. That is for the ticket that balances again.
 
-**Left for T-112:** attack speed of the levels, the windup, haste on cooldowns, move speed from the sheet. **Left for the items:** a sheet with more than levels in it, penetration, crits, lifesteal, healing, tenacity,
-the armor of the gates.
+## Pace alive since T-112
+
+Attack speed, haste and move speed come from the sheet, levels and items together (relay-1.47). The bots, the matrix, the duel tools and the client's own prediction read the same sheet.
+
+- **Attack speed counts in hundredths of a tick.** Whoever strikes the moment he can keeps what is left over for the next one. After a pause it starts again at nothing. So the 1.5% of a level are felt, and a hundred basics take what the sheet says.
+- **The windup shrinks with it** and is fixed when it starts. The time to the next basic is worked out when the hit or the arrow leaves, with the attack speed of that moment.
+- **Haste is for the next cooldown.** One that runs keeps its time, so buying haste never brings a button back at once. Of two charges each counts for itself.
+- **Move speed** counts at once. Slows, bonuses and casts take their share of it.
+- **The client** draws every basic on the server's tick, on lines of 30, 140 and 700 ms, and is never corrected for it (`PredictionTests`).
+
+Without items, 4,500 duels or 24,000 team fights a number, give or take 2:
+
+| | Level 1 | Level 3 | Level 6 | Level 10 |
+|---|---:|---:|---:|---:|
+| Jinwoo beats Braum | 49 | 58 | 48 | 54 |
+| Jinwoo beats Kite | 88 | 93 | 93 | 93 |
+| Braum beats Kite | 23 | 27 | 19 | 25 |
+| 3v3: Jinwoo / Braum / Kite | 48 / 47 / 55 | 48 / 48 / 54 | 48 / 47 / 56 | 48 / 47 / 55 |
+
+The first three camps: Jinwoo 124 s with 68% health left, Vex 125 s and 62%, Braum 128 s and 57%, Kite 176 s and 66%.
+
+**Whole matches with items,** 300 each, no armor on the gates as in the game now, and what 6 a minute would do:
+
+| | Regular bots | Strong bots | Regular, armor 6 | Strong, armor 6 |
+|---|---:|---:|---:|---:|
+| End by the core | **75%** | **87%** | 49% | 79% |
+| Half are over at | 13:18 | 11:56 | 15:00 | 13:16 |
+| Ahead in gold at 8:00 wins | 55% | 58% | 61% | 58% |
+| Ahead in gold at 10:00 wins | 58% | 59% | 62% | 61% |
+| Half have the first, second, third full item by | 5:06, 10:12, 12:43 | 4:57, 10:01, 12:25 | 5:06, 10:25, 13:02 | 4:58, 10:20, 12:47 |
+
+- **Most matches end by the core now,** as in League. So the armor of the gates stays 0. Strong bots are a little too fast for `PACE.md` (12:30 to 14:00), and crits, passives and specs will make them faster: then 6 is the number to try.
+- **Attack speed does not bring Kite back against Jinwoo.** One number that helps is his health per level, 30 in place of 38: he then beats her 85 to 87 times from level 6 on in place of 93, and in teams he falls from 48 to 45.
+  We did not change it. Items and specs are not all alive, and all kits are looked at again later.
+- The matrix found nothing new.
+
+**Left for the items (T-131):** penetration, crits, lifesteal, healing, tenacity. **For later:** the armor of the gates.
 
 ## Sources
 

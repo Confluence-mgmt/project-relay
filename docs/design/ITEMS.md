@@ -302,7 +302,8 @@ Give or take 3 for a share of wins with 960 matches, 6 to 8 with fewer.
 ### Buying in a match (T-123)
 
 The real thing, no throwaway code: whole matches of bots with the shop, 240 for each line. Braum solo, Jinwoo jungle, Kite carry on both sides. Of the items only attack damage, health, armor, magic resist and
-ability power count so far. **Attack speed, haste, move speed (T-112), crits, passives and specs (T-130) do not, so this is measured again when they do.**
+ability power count so far. **Since T-112 attack speed, haste and move speed count too: 75 of 100 regular and 87 of 100 strong matches end by the core
+(`STATS.md`, "Pace alive"). Crits, passives and specs (T-130) do not count yet, so this is measured again when they do.**
 
 | Prices | Armor of a gate, a minute | Bots | Half are over by | Reach 15:00 | Ended by the core | More gold at 8:00 wins | At 10:00 |
 |---|---:|---|---:|---:|---:|---:|---:|

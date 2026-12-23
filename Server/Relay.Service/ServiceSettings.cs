@@ -21,6 +21,9 @@ namespace Relay.Service
         /// <summary>SPEC section 22: a seat token.</summary>
         public TimeSpan TicketLife { get; init; } = TimeSpan.FromSeconds(60);
 
+        /// <summary>How often time passes for rooms and matches. What a player does is seen at once.</summary>
+        public TimeSpan TickEvery { get; init; } = TimeSpan.FromMilliseconds(250);
+
         /// <summary>For the match server to say goodbye to its clients after the result.</summary>
         public TimeSpan GoodbyeTime { get; init; } = TimeSpan.FromSeconds(15);
 

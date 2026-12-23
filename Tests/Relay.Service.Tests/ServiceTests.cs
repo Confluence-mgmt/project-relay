@@ -456,11 +456,18 @@ namespace Relay.Service.Tests
             var flood = Enumerable.Range(0, 8).Select(i => Task.Run(async () =>
             {
                 var seen = new List<HttpStatusCode>();
-                for (int n = 0; n < 100; n++) seen.Add((await (i % 2 == 0 ? bad : stranger).SendAsync(HttpMethod.Get, "/v1/room")).StatusCode);
+                // At least a hundred, and on a slow machine until he is told to stop.
+                for (int n = 0; n < 100 || n < 2000 && !seen.Contains(HttpStatusCode.TooManyRequests); n++) seen.Add((await (i % 2 == 0 ? bad : stranger).SendAsync(HttpMethod.Get, "/v1/room")).StatusCode);
                 return seen;
             })).ToArray();
             for (int i = 0; i < 20; i++, await Task.Delay(20)) Assert.Equal(RoomPhase.Loading, (await mia.SeeAsync()).Phase);
             foreach (var seen in flood) Assert.Contains(HttpStatusCode.TooManyRequests, await seen);
+            // The next ones who sign in from somewhere else do not have to wait for him either.
+            foreach (string name in Six.Concat(new[] { "Lea", "Max" }))
+            {
+                using var next = new Friend(place, name);
+                await next.SignInAsync();
+            }
 
             // Connections that say nothing, or half a request. His are limited, and hers come through.
             var idle = new List<Socket>();
@@ -504,7 +511,8 @@ namespace Relay.Service.Tests
         [Fact]
         public async Task News_come_at_once()
         {
-            await using var place = await Place.OpenAsync(null, new HandServers());
+            // So slow a clock that nothing here comes from it.
+            await using var place = await Place.OpenAsync(new ServiceSettings { TickEvery = TimeSpan.FromMinutes(5) }, new HandServers());
             var friends = await place.RoomAsync("Mia", "Tom");
             using var first = await friends[1].SendAsync(HttpMethod.Get, "/v1/room");
             string tag = first.Headers.ETag!.ToString();

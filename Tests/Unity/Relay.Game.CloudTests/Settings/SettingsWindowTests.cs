@@ -437,9 +437,24 @@ namespace Relay.Game.Tests
                 Assert.Greater(texts.Length, 15, where);
                 foreach (DrawnBox box in Engine.Writing)
                     Assert.IsTrue(box.Place.x >= -0.5f && box.Place.y >= -0.5f && box.Place.xMax <= size.x + 0.5f && box.Place.yMax <= size.y + 0.5f, $"{where}: {box.Text} at {box.Place}");
-                // Below 9 pixels letters get no smaller, but their places do.
+                // Also those that have stopped getting smaller: nothing is below 10 pixels.
                 foreach (DrawnBox text in texts.Where(t => t.Size > 9)) Assert.LessOrEqual(measure.WidthOf(text), text.Place.width + 1f, $"{where}: {text.Text}");
             }
+        }
+
+        /// <summary>A small choice in a small window: it stops getting smaller while everything in it can still be read, and a click hits what one sees.</summary>
+        [TestCase(1280, 720, 80, 10f / 15f)]
+        [TestCase(1920, 1080, 80, 0.8f)]
+        [TestCase(960, 540, 80, 540f / 920f)]
+        public void Never_too_small_to_read(int width, int height, int percent, float unit)
+        {
+            Screen.SetResolution(width, height, FullScreenMode.Windowed);
+            var small = new GameSettings();
+            small.Set(SettingId.InterfaceSize, percent);
+            Begin(small);
+            Assert.AreEqual(unit, SettingsPlaces.UnitOf(stage.View, Window.Size), 0.001f);
+            Click(SettingsPlaces.Preset(2), 0.02f);
+            Assert.AreEqual(KeyPreset.Heroes, Settings.Keys.Preset);
         }
 
         private sealed class GUIStyleProbe

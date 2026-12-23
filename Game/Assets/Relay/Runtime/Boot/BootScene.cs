@@ -20,6 +20,7 @@ namespace Relay.Game
 
         private bool smokeTest;
         private bool failed;
+        private LobbyWindow lobby;
 
         public RelayCamera View
         {
@@ -43,7 +44,10 @@ namespace Relay.Game
         private IEnumerator Start()
         {
             view.LookAt(default);
-            new GameObject("Duel").AddComponent<DuelScreen>().Open(view, plain, LaunchOptions.Read(Environment.GetCommandLineArgs()));
+            LaunchOptions options = LaunchOptions.Read(Environment.GetCommandLineArgs());
+            var duel = new GameObject("Duel").AddComponent<DuelScreen>();
+            duel.Open(view, plain, options);
+            if (options.Service != null) lobby = LobbyBoot.Open(duel, options);
 
             if (!smokeTest) yield break;
             for (int i = 0; i < SmokeTestFrames; i++) yield return null;
@@ -51,6 +55,8 @@ namespace Relay.Game
             Debug.Log(failed ? "Relay smoke test: FAILED" : "Relay smoke test: OK");
             Application.Quit(failed ? 1 : 0);
         }
+
+        private void OnDestroy() => lobby?.Dispose();
 
         private void NoteFailure(string message, string stackTrace, LogType type)
         {

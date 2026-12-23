@@ -100,6 +100,12 @@ namespace UnityEngine
 
     public sealed class GUISkin { public GUIStyle label { get; } = new GUIStyle(); }
 
+    public static class GUIUtility
+    {
+        /// <summary>What Ctrl+V would bring.</summary>
+        public static string systemCopyBuffer { get; set; } = "";
+    }
+
     public static class GUI
     {
         private static readonly GUISkin OnlySkin = new GUISkin();

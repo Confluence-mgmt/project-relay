@@ -57,6 +57,26 @@ namespace Relay.Tools.Tests.Playtests
             Assert.Equal(0, together.Idle[0]);
             Assert.Equal(0, together.Idle[3]);
             Assert.Equal(100, together.Idle[1]);
+
+            // The dead have nothing to do, whoever stands beside them. Whom he cannot see is nothing to do either.
+            Assert.Equal(0, Still(new Vec2(-19_000, 16_000), 1_200).Idle[0]);
+            Assert.Equal(100, Still(new Vec2(-19_000, 16_000), 0).Idle[0]);
+            Assert.Equal(100, Still(new Vec2(-21_000, 13_750), 1_200).Idle[0]);
+
+            static FeelRecord Still(Vec2 foe, int hp)
+            {
+                var world = Placed();
+                (world.Heroes[0].Position, world.Heroes[0].Hp) = (new Vec2(-21_000, 20_750), hp);
+                world.Heroes[3].Position = foe;
+                var watcher = new FeelWatcher(new FeelRecord(), Map);
+                while (world.Tick < 700)
+                {
+                    watcher.Before(world, Array.Empty<StampedCommand>());
+                    world.Tick++;
+                    watcher.After(world, new TickData());
+                }
+                return watcher.Record;
+            }
         }
 
         [Fact]
@@ -132,15 +152,16 @@ namespace Relay.Tools.Tests.Playtests
         public void He_does_not_know_who_sits_in_brush()
         {
             // With a weak enemy hidden in the patch he does exactly what he does with nobody there. Beside the patch he goes for him.
-            var brush = new Vec2(-17_000, 20_300); // 7 m from him
+            var brush = new Vec2(-21_000, 13_750); // 7 m from him
             Assert.Contains(CrossroadsMap.Brush, b => b.Contains(brush));
             Assert.Equal(Orders(new Vec2(60_000, 0)), Orders(brush));
-            Assert.NotEqual(Orders(new Vec2(60_000, 0)), Orders(new Vec2(-15_000, 23_000)));
+            Assert.NotEqual(Orders(new Vec2(60_000, 0)), Orders(new Vec2(-19_000, 16_000)));
 
             static List<string> Orders(Vec2 foe)
             {
                 var world = Placed();
                 (world.Heroes[3].Position, world.Heroes[3].Hp) = (foe, 400);
+                world.Heroes[0].Position = new Vec2(-21_000, 20_750);
                 var person = new Person(0, 3);
                 var orders = new List<string>();
                 for (; world.Tick < 300; world.Tick++)

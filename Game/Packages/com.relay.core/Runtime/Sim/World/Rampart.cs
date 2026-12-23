@@ -25,6 +25,8 @@ namespace Relay.Sim
             WidthMm = widthMm;
             RiseTick = riseTick;
             EndTick = endTick;
+            bool isTurned = aim.X < 0 || aim.X == 0 && aim.Y > 0 != place.X > 0;
+            Along = Direction.From(isTurned ? new Vec2(aim.Y, -aim.X) : new Vec2(-aim.Y, aim.X));
         }
 
         /// <summary>Of its owner. It stands in the way of both.</summary>
@@ -56,14 +58,7 @@ namespace Relay.Sim
         /// Along the wall to the north, or to the middle of the map if neither end is further north. So the first of two ends is the same whoever raised it, and on the
         /// other half of the map it is the mirrored one.
         /// </summary>
-        public Direction Along
-        {
-            get
-            {
-                bool isTurned = Aim.X < 0 || Aim.X == 0 && Aim.Y > 0 != Place.X > 0;
-                return Direction.From(isTurned ? new Vec2(Aim.Y, -Aim.X) : new Vec2(-Aim.Y, Aim.X));
-            }
-        }
+        public Direction Along { get; }
 
         /// <summary>True when a body on this way comes closer than its radius.</summary>
         public bool Overlaps(Vec2 from, Vec2 to, int bodyRadiusMm) =>

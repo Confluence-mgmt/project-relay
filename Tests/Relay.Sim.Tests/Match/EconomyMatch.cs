@@ -20,7 +20,7 @@ namespace Relay.Sim.Tests.Match
         public EconomyMatch(bool isSwapped = false, IEndingStage? ending = null, HeroDef? hero = null, WorldState? world = null, bool onMap = false)
         {
             IsSwapped = isSwapped;
-            world ??= new WorldState(7, Enumerable.Repeat(hero ?? TestWorlds.JinwooWithAbilities(), 6).ToArray());
+            world ??= new WorldState(7, Enumerable.Repeat(hero ?? TestWorlds.Fighter(), 6).ToArray());
             _simulation = new Simulation(world, new StageSet { Lanes = _units, Camps = _units, Combat = new BesideCamps(), Ending = ending ?? new IdleStages() }, onMap ? TestField.Map : null, field: TestField.Crossroads);
         }
 

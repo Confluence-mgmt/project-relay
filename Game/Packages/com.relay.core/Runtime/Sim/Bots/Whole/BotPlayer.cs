@@ -84,6 +84,8 @@ namespace Relay.Sim
             var scene = new BotScene(view, me, _role, Skill, Memory);
 
             if (_reflex.Answer(scene) is BotWish step) return step;
+            bool isBlocking = BotKit.IsBlocking(me);
+            if (isBlocking && BotReflex.KeepsArmsUp(scene)) return null;
             // Hands off, or the answer would come too late.
             if (_reflex.IsWaiting(view.Tick + Skill.CommandGapTicks)) return null;
 
@@ -104,6 +106,12 @@ namespace Relay.Sim
             }
             // A blow that has begun is only given up to get away.
             if (own.IsWindingUp && wish.Kind != BotWishKind.Cast && most < Wants.Careful) return null;
+            if (isBlocking)
+            {
+                // An attack or another button takes the arms down by itself. To walk faster the same button does.
+                if (wish.Kind == BotWishKind.Walk || wish.Kind == BotWishKind.Recall) return BotWish.Cast(new BotAttack(me.Cast!.Value.Slot, me.Cast.Value.Aim));
+                return wish.Kind == BotWishKind.Stand ? (BotWish?)null : wish;
+            }
             return IsNews(own, me, wish) ? wish : (BotWish?)null;
         }
 

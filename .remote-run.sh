@@ -1,0 +1,1 @@
+dotnet test Tests/Relay.Sim.Tests --filter "NewHeroSpec|OneButton|SpecTable|ReplayTests|StateFields|WorldState" > o.txt 2>&1; echo "code $?"; grep -n "error\|Failed\|Assert\|Expected\|Actual\|left\|line" o.txt | cut -c1-300 | head -60; tail -5 o.txt | cut -c1-300

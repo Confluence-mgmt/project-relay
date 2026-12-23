@@ -22,6 +22,7 @@ namespace Relay.Sim
                 if (!hero.IsAlive) continue;
 
                 UpdateCast(world, tick, hero);
+                Beacons.GoBack(world, tick, hero);
                 bool hasCast = false; // on this tick. An instant cast leaves no other trace.
                 foreach (var stamped in tick.Commands)
                 {
@@ -67,6 +68,7 @@ namespace Relay.Sim
         public void ReleaseCasts(WorldState world, TickData tick)
         {
             Resonances.Beat(world, tick);
+            Songs.Echo(world, tick);
             foreach (var hero in world.Heroes)
             {
                 if (!hero.IsAlive || !(hero.Cast is ActiveCast cast)) continue;
@@ -146,7 +148,7 @@ namespace Relay.Sim
             Beacon? beacon = Beacons.Of(world, hero, order.Slot);
             AbilityState state = Beacons.ButtonOf(hero.Abilities[(int)order.Slot], beacon.HasValue);
             // It waited for the jump, and the beacon is gone. It does not become a new one seconds later.
-            if (isKept && ability.Beacon.HasValue && state.Charges == 0 && state.NextChargeTick > world.Tick + BufferTicks) return Refuse(tick, hero, order, CastRefusalReason.NotReady);
+            if (isKept && Beacons.HasSecondPress(ability) && state.Charges == 0 && state.NextChargeTick > world.Tick + BufferTicks) return Refuse(tick, hero, order, CastRefusalReason.NotReady);
             int heldUntil = hero.Cast is ActiveCast cast ? KeptCasts.HeldUntil(hero.Def, cast.Slot, cast.StartTick) : 0;
             int stunnedUntil = Math.Max(EndOf(hero, StatusKind.Stun), EndOf(hero, StatusKind.Taunt));
             int disabledUntil = order.Slot == AbilitySlot.E ? Math.Max(stunnedUntil, EndOf(hero, StatusKind.Root)) : stunnedUntil;
@@ -184,10 +186,12 @@ namespace Relay.Sim
             if (marked != null)
             {
                 Leaps.Start(hero, marked, ability.Dash!.Value, ability.Leap!.Value, world.Tick);
+                if (hero.Spec.Spec == SpecId.Executioner) hero.Mark = null; // he uses it up
                 order = new BufferedCast(order.Sequence, order.Slot, marked.Position - hero.Position);
             }
             if (ability.Echo is EchoDef echo) Echoes.Start(hero, echo, world.Tick);
             Accept(world, tick, hero, order, ability, castId);
+            if (ability.Shot?.Amount == AmountId.MiraBolt && hero.ForSpecs is SpecHero mage) SpecRules.BeganBolt(mage, castId, world.Tick);
             return true;
         }
 

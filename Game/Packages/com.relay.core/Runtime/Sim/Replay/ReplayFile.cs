@@ -26,7 +26,7 @@ namespace Relay.Sim
     /// </summary>
     internal static class ReplayFile
     {
-        private const byte FormatVersion = 13;
+        private const byte FormatVersion = 14;
         private const int ChecksumBytes = 8;
         private const int SmallestCommandBytes = 9;
         private static readonly byte[] Magic = { (byte)'R', (byte)'L', (byte)'Y', (byte)'R' };
@@ -250,6 +250,8 @@ namespace Relay.Sim
                 writer.Signed(leap.ReachMm);
                 writer.Signed(leap.TrailTicks);
                 writer.Signed((int)leap.Amount);
+                writer.Signed(leap.WayBackTicks);
+                writer.Flag(leap.IsBackByPress);
             }
             writer.Flag(ability.Echo.HasValue);
             if (ability.Echo is EchoDef echo)
@@ -265,6 +267,7 @@ namespace Relay.Sim
                 writer.Signed(beacon.RiseTick);
                 writer.Signed(beacon.Ticks);
                 writer.Signed(beacon.RangeMm);
+                writer.Signed(beacon.SongMm);
             }
             writer.Flag(ability.Resonance.HasValue);
             if (ability.Resonance is ResonanceDef field)
@@ -316,9 +319,9 @@ namespace Relay.Sim
                     reader.Flag(), reader.Int(), reader.Flag(), reader.Int(), (AmountId)reader.Int()) : (GuardDef?)null,
                 reader.Int(), reader.Int(), reader.Flag() ? new NextBasicDef(reader.Int(), reader.Int()) : (NextBasicDef?)null,
                 reader.Flag() ? new WallDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), (AmountId)reader.Int()) : (WallDef?)null,
-                reader.Flag() ? new LeapDef(reader.Int(), reader.Int(), reader.Int(), (AmountId)reader.Int()) : (LeapDef?)null,
+                reader.Flag() ? new LeapDef(reader.Int(), reader.Int(), reader.Int(), (AmountId)reader.Int(), reader.Int(), reader.Flag()) : (LeapDef?)null,
                 reader.Flag() ? new EchoDef(reader.Int(), reader.Int(), reader.Int(), (AmountId)reader.Int()) : (EchoDef?)null,
-                reader.Flag() ? new BeaconDef(reader.Int(), reader.Int(), reader.Int()) : (BeaconDef?)null,
+                reader.Flag() ? new BeaconDef(reader.Int(), reader.Int(), reader.Int(), reader.Int()) : (BeaconDef?)null,
                 reader.Flag() ? new ResonanceDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), (AmountId)reader.Int(), (AmountId)reader.Int())
                     : (ResonanceDef?)null)
             : null;

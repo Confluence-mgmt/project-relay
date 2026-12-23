@@ -87,12 +87,14 @@ namespace Relay.Sim
 
         public void ResolveHits(WorldState world, TickData tick)
         {
+            SpecBursts.Bleed(world, tick);
             Sort(tick.Hits);
 
             // Who dies in here still saw the camp when all of this happened. So nobody's sight may depend on the order of the hits.
             int blueSees = CampsSeenBy(world, tick, Team.Blue), redSees = CampsSeenBy(world, tick, Team.Red);
             SpecHits? specs = null;
-            for (int i = 0; i < tick.Hits.Count; i++)
+            // What a spec sets off comes after all the others, and sets off nothing more.
+            for (int i = 0; i < tick.Hits.Count || specs?.Bursts.Release(world, tick) == true; i++)
             {
                 PendingHit hit = tick.Hits[i];
                 if (world.FindHero(hit.TargetId) is HeroState target)
@@ -327,7 +329,7 @@ namespace Relay.Sim
             if (!isRewarded) return true;
             long bonusBp = Math.Min(guard.MaxBonusBp, blocked / guard.DamagePerStep * guard.BonusBpPerStep);
             target.DamageBuff = bonusBp > 0 ? new DamageBuff((int)bonusBp, world.Tick + guard.BuffTicks) : (DamageBuff?)null;
-            if (guard.FreesFromSlows) target.Statuses = Array.FindAll(target.Statuses, s => s.Kind != StatusKind.Slow);
+            if (guard.FreesFromSlows) HeroEffects.FreeFromSlows(target);
             if (guard.Heal > 0) tick.Heals.Add(new PendingHeal(hit.CastId, target.EntityId, target.EntityId, target.HealOf(guard.HealAmount, guard.Heal)));
             if (guard.Haste is HasteDef haste) target.SpeedBuff = new SpeedBuff(haste.BonusBp, world.Tick + haste.Ticks);
             return true;

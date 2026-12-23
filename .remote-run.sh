@@ -1,0 +1,2 @@
+cd R/arena; dotnet build -c Release 2>&1 | grep -E " error " | sort -u | head -5; A="dotnet bin/Release/net10.0/arena.dll"; S=0.2,0.5,0.8
+for k in "kill.hp=90" "van.dmg=8500;van.t=20;van.res=110" "van.dmg=8500;kill.jab=46" "van.dmg=9000;van.t=18;van.res=100;iron.jab=50;iron.cross=170"; do echo "[$k]"; for m in 6 10 15; do K="$k" $A team 8000 $S 0 "J.iron/bruiser,J.kill/burst|@$m" "B.vanguard/tank,B.warrior/war|@$m" "K.hunter/speed,K.longbow/far|@$m" | tail -n +3 | cut -c1-46 | awk '{printf "%s %s | ",$1,$2}'; echo; done; done

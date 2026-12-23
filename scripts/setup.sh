@@ -34,7 +34,7 @@ if ! is_python python3; then
     # The scripts look into this folder first.
     mkdir -p "$HOME/.dotnet"
     printf '#!/bin/sh\nexec "%s" "$@"\n' "$real" > "$HOME/.dotnet/python3"
-    chmod +x "$HOME/.dotnet/python3"
+    chmod +x "$HOME/.dotnet/python3"; hash -r
   else
     need "Python 3.9 or newer, for the project rules" Python.Python.3.13 python3 python3
   fi

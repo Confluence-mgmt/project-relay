@@ -297,7 +297,7 @@ namespace Relay.Server.Tests
 
         /// <summary>
         /// Pieces of a gate, its fall, half pay for a minion that no hero killed, and a rank (rulings R78 to R81), by the real economy. Each player hears of
-        /// his own gold only. A minion that dies unseen pays nothing and is not heard of (ruling R94).
+        /// his own gold only. A minion that dies out of sight pays nothing and is not mentioned (ruling R94).
         /// </summary>
         [Fact]
         public void Gold_and_ranks_arrive()
@@ -325,7 +325,7 @@ namespace Relay.Server.Tests
             var ranked = (MatchEventKind.RankReached, 1, 0, 1);
             (MatchEventKind, int, int, int) Gold(int hero, int other, int amount) => (MatchEventKind.GoldEarned, hero, other, amount);
             (MatchEventKind, int, int, int)[] Heard(int client) => clients[client].Received.OfType<AnnouncementMessage>().Select(a => (a.Kind, a.UnitId, a.OtherId, a.Amount)).ToArray();
-            // 120 for the takedown, because the dead one had no bounty yet (ruling R88).
+            // 120 for a hero without a bounty (BountyRules).
             Assert.Equal(new[] { Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 101, 8), Gold(1, 5, 120), fell, ranked }, Heard(0));
             Assert.Equal(new[] { Gold(2, 15, 60), fell, ranked }, Heard(1));
             Assert.Equal(new[] { fell }, Heard(2));

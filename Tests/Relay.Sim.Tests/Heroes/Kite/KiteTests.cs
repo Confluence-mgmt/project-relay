@@ -303,7 +303,7 @@ namespace Relay.Sim.Tests.Heroes.Kite
             var events = new List<SimEvent>();
             var original = new List<ulong>();
             int fast = 0, afterVault = 0;
-            foreach (var arrived in CommandScript.RandomWithCasts(4, ticks, AllSeats))
+            foreach (var arrived in CommandScript.RandomWithCasts(5, ticks, AllSeats))
             {
                 var waiting = simulation.World.Heroes.Select(h => h.NextBasic.HasValue).ToArray();
                 events.AddRange(recorder.Step(arrived).Events);

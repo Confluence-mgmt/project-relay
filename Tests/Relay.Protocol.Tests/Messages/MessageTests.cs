@@ -399,7 +399,7 @@ namespace Relay.Protocol.Tests.Messages
             foreach (var kind in new[] { SimEventKind.AttackStarted, SimEventKind.AttackCancelled, SimEventKind.Miss, SimEventKind.CastStarted, SimEventKind.CastReleased, SimEventKind.CastCancelled })
                 AssertNotSent(MessageRefusal.OutOfRange, new CombatEventMessage(1, 1, 1, EntityIds.None, kind >= SimEventKind.CastStarted ? 0 : 4, kind, 0, SimEventFlags.None));
             AssertNotSent(MessageRefusal.OutOfRange, new CombatEventMessage(1, 1, 1, 1, EntityIds.None, SimEventKind.Miss, 0, SimEventFlags.None));
-            foreach (byte kind in new byte[] { 0, 13, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, CombatEvent(), 20, kind);
+            foreach (byte kind in new byte[] { 0, 14, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, CombatEvent(), 20, kind);
             AssertPatchRefused(MessageRefusal.Contradiction, CombatEvent(), 20, (byte)SimEventKind.Miss);
             foreach (int amount in new[] { 0, -1 }) AssertPatchRefused(MessageRefusal.OutOfRange, CombatEvent(), 21, I32(amount));
             AssertPatchRefused(MessageRefusal.UnknownEnum, CombatEvent(), 25, 2);

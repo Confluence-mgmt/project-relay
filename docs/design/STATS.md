@@ -16,7 +16,7 @@ You were right: we had no stat system. A hero had health, damage and speed, and 
 | **Kite** | 830 (+33) | 18 (+1.25) | 26 (+1) | 76 (+2.5) | 1.15 (+2%) | 7.0 m | 5.4 |
 | **Sable** | 865 (+34) | 18 (+1.25) | 28 (+1) | 68 (+2) | 0.95 (+1%) | 6.0 m | 5.1 |
 | **Vex** | 880 (+36) | 23 (+1.5) | 30 (+1) | 86 (+3) | 1.11 (+1.5%) | 1.9 m | 5.8 |
-| **Mira** | 950 (+36) | 20 (+1.25) | 30 (+1) | 79 (+2) | 1.05 (+1%) | 5.5 m | 5.2 |
+| **Mira** | 900 (+36) | 20 (+1.25) | 30 (+1) | 72 (+2) | 1.05 (+1%) | 5.5 m | 5.2 |
 
 **How it works, in five lines:**
 1. **Armor** cuts physical damage, **magic resist** cuts magic damage. Each point is worth 1% more health against that kind. 25 armor: you take 80%. 100 armor: you take half.

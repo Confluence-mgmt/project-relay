@@ -256,6 +256,11 @@ as it is, up to what stands in the third column. The first four columns are read
 | ShotFromTheGrave | kite basic | 8 ticks after the death | accepted | The same: an arrow that has left the bow finds its target. | The arrow leaves the string on 6, before she falls. Her own body lets go of the bow at once. |
 | ShotFromTheGrave | kite Q | 13 ticks after the death | accepted | The same for Thread. | The streak starts at the bow on 6 and shows its whole length, so everyone sees that it is already on its way. |
 | ShotFromTheGrave | kite R | 16 ticks after the death | accepted | The same for Rail. Whoever kills her before tick 24 stops it, after that he has to step aside. | The aiming line goes out at once when she dies before 24. When it stays, the shot is out. |
+| ShotFromTheGrave | mira basic | 7 ticks after the death | accepted | As with Kite's arrow: the orb that has left her staff finds its target. | The orb leaves the ring of the staff on 6, before she falls. |
+| ShotFromTheGrave | mira Q | 10 ticks after the death | accepted | The same for Pulse, and it also heals the friend it meets. Her beacon and her field are gone when she dies (SPEC section 11). | The bolt has left on 6. Beacon and field go out on the very tick of her death. |
+| BothLost | braum R x mira basic | 0 | accepted | As with Kite: a wall between the two is there for this. | The orb breaks on the stone, with a sound. |
+| BothLost | braum R x mira Q | 0 | accepted | The same for Pulse. Up to tick 7 it is through before the wall is up. | The bolt ends on the stone. |
+| OneTickDecides | braum R x mira Q | 106 damage | accepted | As with Thread: on one tick the bolt touches the end of the wall that has just moved her aside. | The end of the wall is where it is drawn. |
 
 ### What the single ticks ask of the animation
 

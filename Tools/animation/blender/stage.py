@@ -6,8 +6,8 @@ import bpy  # first: it brings bmesh and mathutils
 import bmesh, numpy as np
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
-from load_body import load
-from mathutils import Matrix, Quaternion, Vector
+from load_body import load, textures, Poser
+from mathutils import Matrix, Vector
 
 job = json.load(open(sys.argv[-1])); Z = np.load(job["poses"])
 B = job["body"]; arm = load(B); body = bpy.data.objects.get(B["mesh"])
@@ -101,6 +101,7 @@ def dress():
         part("lock", HAIR, "Head", cone(p, q, r*1.35, .003, 7), 0)
 
 if COSTUME: dress()
+else: textures(B)
 
 # sash tails: two ribbons moved by the solver's little cloth
 def ribbon(n):
@@ -135,18 +136,9 @@ scene.display.render_aa = "FXAA"  # 8 samples cost four times as much without a 
 scene.render.image_settings.file_format = "PNG"; scene.render.image_settings.compression = 15
 
 # ---- pose and draw ----------------------------------------------------------------------------------------------------
-F = np.diag([-1., -1., 1.]); names = [str(x) for x in Z["bones"]]
-rest = {b.name: np.array(b.matrix_local.to_3x3()) for b in arm.data.bones}; par = {b.name: b.parent.name if b.parent else None for b in arm.data.bones}
-for pb in arm.pose.bones: pb.rotation_mode = "QUATERNION"
+poser = Poser(arm, Z)
 def set_pose(k):
-    D = {n: F @ np.array(Quaternion(q).to_matrix()) @ F for n, q in zip(names, Z["rot"][k].tolist())}
-    for n in names:
-        R = D[n] @ rest[n]; p = par[n]
-        local = R if p is None else np.linalg.inv(rest[p].T @ rest[n]) @ (D[p] @ rest[p]).T @ R
-        if p is None: local = rest[n].T @ R
-        arm.pose.bones[n].rotation_quaternion = Matrix(local.tolist()).to_quaternion()
-    arm.pose.bones["pelvis"].location = Vector((rest["pelvis"].T @ (F @ Z["hips"][k])).tolist())
-    x, y, z, yaw = Z["root"][k]; arm.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw + 180), 4, "Z")
+    poser.set(k)
     for o, pts in zip(tails, Z["tails"][k]):
         o.data.vertices.foreach_set("co", np.asarray(pts, "f4").ravel()); o.data.update()
 cams = []

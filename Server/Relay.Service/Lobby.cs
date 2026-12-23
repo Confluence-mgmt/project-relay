@@ -263,7 +263,8 @@ namespace Relay.Service
             lock (_lock)
             {
                 if (_results.TryGetValue(matchId, out var ended)) return SeatIn(ended.Plan, player) == null ? null : new ResultReply(matchId.ToString(), ended.Outcome, ended.Reason, ended.Tick);
-                return _running.TryGetValue(matchId, out var match) && SeatIn(match.Plan, player) != null ? new ResultReply(matchId.ToString(), null, null, 0) : null;
+                // One that still says goodbye has had its result: when that is cleared away already, it is not "undecided" again.
+                return _running.TryGetValue(matchId, out var match) && match.KillAt == null && SeatIn(match.Plan, player) != null ? new ResultReply(matchId.ToString(), null, null, 0) : null;
             }
         }
 
@@ -428,6 +429,7 @@ namespace Relay.Service
                 if (known.Outcome != outcome || known.Tick != tick) _log($"match {id:x}: INCIDENT, a second result, {outcome} on tick {tick}. The first one stays: {known.Outcome} on tick {known.Tick}");
                 return;
             }
+            if (match.KillAt != null) return; // its result is cleared away already
             // A room that does not know of a running match cannot have a winner either.
             bool isOver = outcome != MatchOutcome.Void && _book.Ended(id, outcome == MatchOutcome.BlueWins ? RoomSide.West : outcome == MatchOutcome.RedWins ? RoomSide.East : null, Now);
             if (!isOver)

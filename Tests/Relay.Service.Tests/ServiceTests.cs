@@ -422,6 +422,7 @@ namespace Relay.Service.Tests
             await using var place = await Place.OpenAsync(new ServiceSettings { MostResults = 2, PlayerRate = (500, 500) }, servers);
             var (mia, first, server) = await RunningAsync(place, servers, "Mia");
             var all = new List<ulong> { first };
+            var firstServer = server;
             for (int i = 0; i < 2; i++)
             {
                 server.End(MatchOutcome.BlueWins);
@@ -434,6 +435,9 @@ namespace Relay.Service.Tests
             }
             server.End(MatchOutcome.RedWins);
             Assert.Equal(MatchOutcome.RedWins, (await mia.ResultAsync(all[2])).Outcome);
+            // Its server still says goodbye, and says the end once more. Neither makes it a match without a result, or brings the result back.
+            Assert.Equal(HttpStatusCode.NotFound, (await mia.SendAsync(HttpMethod.Get, $"/v1/matches/{first}/result")).StatusCode);
+            firstServer.End(MatchOutcome.BlueWins);
             Assert.Equal(HttpStatusCode.NotFound, (await mia.SendAsync(HttpMethod.Get, $"/v1/matches/{first}/result")).StatusCode);
             Assert.Equal(MatchOutcome.BlueWins, (await mia.ResultAsync(all[1])).Outcome);
         }

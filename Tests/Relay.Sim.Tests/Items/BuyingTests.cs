@@ -122,9 +122,9 @@ namespace Relay.Sim.Tests.Items
             // Of his attack damage from items a jab gains 25%, the last punch 90%, the dragon 120%.
             Assert.Equal((55 + Share(attack, 25), 200 + Share(attack, 90), 200 + Share(attack, 120)), (hero.DamageOf(AmountId.Jab, 0).Damage, hero.DamageOf(AmountId.Cross, 0).Damage, hero.DamageOf(AmountId.Dragon, 0).Damage));
 
-            // A hit of 100 does 100 * 100 / (100 + armor), to the nearest.
+            // A hit of 100 does 100 * 100 / (100 + armor), to the nearest. The cloak takes 40% off this one.
             match.Hit(20, 4, 1, 100).Until(21);
-            Assert.Equal(hero.MaxHp - (int)Math.Round(10_000.0 / (100 + armor)), hero.Hp);
+            Assert.Equal(hero.MaxHp - (int)Math.Round(6_000.0 / (100 + armor)), hero.Hp);
 
             // Braum's charge and wall gain 8% of the health from items.
             var braum = Buy(Match(BraumKit.Hero), Slowheart).Hero(0);

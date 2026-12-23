@@ -621,7 +621,7 @@ namespace Relay.Client
             hero.AttackReadyTick = 0;
             hero.Pace = default;
             hero.SpeedBuff = null;
-            hero.Passives.Show(0, 0, _world.Tick);
+            hero.Passives.Show(0, 0, 1);
             hero.Cast = null;
             hero.RecallStartTick = null;
             hero.BufferedCast = null;

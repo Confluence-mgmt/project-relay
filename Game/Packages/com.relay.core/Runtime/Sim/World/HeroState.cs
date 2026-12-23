@@ -53,13 +53,13 @@ namespace Relay.Sim
         {
             get
             {
-                if (!ReferenceEquals(_ownedSlots, Bag.Slots)) (_owned, _ownedSlots) = (Bag.Passives, Bag.Slots);
-                return _owned;
+                if (!ReferenceEquals(_sheetOwnedSlots, Bag.Slots)) (_sheetOwned, _sheetOwnedSlots) = (Bag.Passives, Bag.Slots);
+                return _sheetOwned;
             }
         }
 
-        private PassiveSet _owned;
-        private IReadOnlyList<ItemId>? _ownedSlots;
+        private PassiveSet _sheetOwned;
+        private IReadOnlyList<ItemId>? _sheetOwnedSlots;
 
         /// <summary>For <see cref="PassiveRules"/>. Null for a hero of a test without stats: he has no items, and nobody's item does anything to him.</summary>
         public ItemHero? ForItems => Sheet is StatSheet sheet ? new ItemHero(EntityId, Owned, sheet, Passives) : (ItemHero?)null;
@@ -409,7 +409,7 @@ namespace Relay.Sim
             clone.Bag = Bag.Clone();
             clone.Memory = Memory.Clone();
             clone.Passives = Passives.Clone();
-            (clone._sheet, clone._sheetSlots, clone._ownedSlots) = (null, null, null);
+            (clone._sheet, clone._sheetSlots, clone._sheetOwnedSlots) = (null, null, null);
             return clone;
         }
 

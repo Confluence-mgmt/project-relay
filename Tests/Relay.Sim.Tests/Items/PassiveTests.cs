@@ -778,7 +778,7 @@ namespace Relay.Sim.Tests.Items
             {
                 var tried = new List<string>();
                 Assert.Empty(StateFields.NotInChecksum(who.Memory, who.Hash, tried));
-                Assert.Equal(6 + 2 * 2 + 2 + 1 + 1 + 1 + 1 + 2 + 2 + 3, tried.Count);
+                Assert.Equal(6 + 2 * 4 + 2 + 1 + 1 + 1 + 1 + 2 + 2 + 3, tried.Count);
             }
         }
 

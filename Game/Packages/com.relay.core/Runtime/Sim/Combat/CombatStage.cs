@@ -108,7 +108,12 @@ namespace Relay.Sim
         public void ResolveHits(WorldState world, TickData tick)
         {
             bool hasPulse = ItemHits.HasPulse(world);
-            if (tick.Hits.Count == 0 && !hasPulse) return;
+            if (tick.Hits.Count > 0 || hasPulse) ResolveAll(world, tick, hasPulse);
+            BreakCamps(world, tick);
+        }
+
+        private void ResolveAll(WorldState world, TickData tick, bool hasPulse)
+        {
             Sort(tick.Hits);
 
             // Who dies in here still saw the camp when all of this happened. So nobody's sight may depend on the order of the hits.
@@ -133,7 +138,6 @@ namespace Relay.Sim
             ledger.Close(world, tick, items ?? new ItemHits(world, ledger));
             // What was on him is gone, and so are the stacks that an arrow of his still brought him.
             foreach (var hero in world.Heroes) if (!hero.IsAlive) hero.Passives.Fall();
-            BreakCamps(world, tick);
         }
 
         /// <summary>

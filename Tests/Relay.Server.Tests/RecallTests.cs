@@ -7,7 +7,7 @@ namespace Relay.Server.Tests
     /// <summary>Who learns of a recall: the own team, and enemies who see him. Everything goes over the line, from the button to the answer.</summary>
     public class RecallTests
     {
-        private static readonly Vec2 InBrush = new(-15_000, 19_000), Watcher = new(-15_000, 13_000), Open = new(-15_000, 9_000);
+        private static readonly Vec2 InBrush = new(-20_000, 13_250), Watcher = new(-15_000, 13_000), Open = new(-15_000, 9_000);
 
         private static void Step(HostRig rig, int ticks)
         {

@@ -507,7 +507,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
         {
             // On the upper road, with 3 m of brush from the middle to the east. He touches the enemy after 3 m, on the seventh step, tick 9.
             Assert.Equal(new[] { 0, 9 + 45 }, Play(from: -1_500, enemy: 2_500)); // from the open into the brush
-            Assert.Equal(new[] { 0 + 45, 9 + 45 }, Play(from: 0, enemy: 4_000)); // the edge is still in it
+            Assert.Equal(new[] { 8 + 45, 9 + 45 }, Play(from: 0, enemy: 4_000)); // the edge is still in it
             Assert.Equal(new[] { 0 + 45, 0 + 45 }, Play(from: 0, enemy: 20_000)); // without a hit there is only the start
             Assert.Equal(new[] { 0 + 45, 0 + 45 }, Play(from: 500, enemy: 4_500)); // the hit is outside
 

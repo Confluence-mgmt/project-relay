@@ -14,10 +14,10 @@ namespace Relay.Server.Tests
         // Two sides of a wall, brush, the way past both, and further off in both directions.
         private static readonly Vec2[] Places =
         {
-            new(-21_000, 10_000), new(-21_000, 1_000), new(-15_000, 19_000), new(-13_500, 19_500), new(-9_000, 26_000), new(-27_000, 13_000), new(-7_000, 6_000), new(0, 0), new(-39_000, 0), new(15_000, 19_000), new(27_000, 13_000),
+            new(-21_000, 10_000), new(-21_000, 1_000), new(-20_000, 13_250), new(-18_500, 14_000), new(-9_000, 26_000), new(-27_000, 13_000), new(-7_000, 6_000), new(0, 0), new(-39_000, 0), new(20_000, 13_250), new(27_000, 13_000),
         };
 
-        private static readonly Vec2 InBrush = new(-15_000, 19_000);
+        private static readonly Vec2 InBrush = new(-20_000, 13_250);
 
         private static MatchSettings Settings(int startPlayers = 1) => new() { MatchId = 7, StartPlayers = startPlayers };
 
@@ -93,6 +93,9 @@ namespace Relay.Server.Tests
                 foreach (var e in tick.Events)
                     if (e.Kind is SimEventKind.AttackStarted or SimEventKind.CastStarted && CrossroadsMap.Brush.Any(b => b.Contains(_starts[e.SourceId - 1])))
                         _revealedUntil[e.SourceId - 1] = world.Tick + 45;
+                // Whoever is shown and still in brush does not hide again by staying (T-096).
+                foreach (var hero in world.Heroes)
+                    if (_alive[hero.Seat] && world.Tick < _revealedUntil[hero.Seat] && CrossroadsMap.Brush.Any(b => b.Contains(hero.Position))) _revealedUntil[hero.Seat] = world.Tick + 45;
                 // Ruling R39: every hit of a cast and every shot that leaves shows him too, from where he stands by then.
                 foreach (var hero in world.Heroes)
                 {
@@ -591,7 +594,7 @@ namespace Relay.Server.Tests
         {
             var world = World(JinwooKit.Practice);
             var rig = new HostRig(Settings(3), new Simulation(world, MatchMaps.Crossroads.Map));
-            world.Heroes[0].Position = new Vec2(-21_000, 15_000); // 6 m from the brush, on the path that leads through it
+            world.Heroes[0].Position = new Vec2(-26_000, 13_250); // 6 m from the brush
             world.Heroes[3].Position = InBrush;
             world.Heroes[4].Position = new Vec2(-18_000, 17_000); // on the path, in plain sight
             var old = rig.Seated(0, acknowledges: true);
@@ -623,7 +626,7 @@ namespace Relay.Server.Tests
             Assert.All(back.Packets, p => Assert.False(HasBytes(p, world.Heroes[3].Position)));
             Assert.Empty(back.Received.OfType<CombatEventMessage>());
 
-            // An attack from the brush gives him away for a second and a half, and then he is gone again.
+            // An attack from the brush gives him away as long as he stays there.
             back.Received.Clear();
             back.Packets.Clear();
             int before = back.Views.Count;
@@ -631,8 +634,14 @@ namespace Relay.Server.Tests
             hiding.Order(2, Verb.CastW, x: -1);
             rig.Run(3000);
             var seen = back.Views.Skip(before).Where(s => s.Find(4) != null).ToList();
-            Assert.InRange(seen.Count, 21, 24);
+            Assert.InRange(seen.Count, 42, 46); // all of the three seconds
             Assert.Equal(hidingPlace, seen[0].Find(4)!.Value.Position);
+            Assert.NotNull(back.Views[^1].Find(4));
+            // Outside for a second and a half, and nobody sees him come back.
+            world.Heroes[3].Position = new Vec2(60_000, 5_000);
+            rig.Run(1_700);
+            world.Heroes[3].Position = InBrush;
+            rig.Run(300);
             Assert.Null(back.Views[^1].Find(4));
             var cast = Assert.Single(back.Received.OfType<CombatEventMessage>());
             Assert.Equal((SimEventKind.CastStarted, 4), (cast.Kind, cast.SourceId));

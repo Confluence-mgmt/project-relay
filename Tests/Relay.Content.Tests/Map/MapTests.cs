@@ -77,12 +77,45 @@ namespace Relay.Content.Tests
             Assert.Equal((5000, 7000), (MapCamp.ClearingRadiusMm, MapCamp.LeashRadiusMm));
             Assert.Equal((M(0, 0), 9000), (CrossroadsMap.Pit.Center, CrossroadsMap.Pit.RadiusMm));
             Assert.Equal(new[] { M(-7, 6), M(-7, -6), M(7, 6), M(7, -6) }, CrossroadsMap.PitEntrances);
-            Assert.Equal(new[] { new MapRect(M(-18, 17.5), M(-12, 20.5)), new MapRect(M(-18, -20.5), M(-12, -17.5)) }, CrossroadsMap.Brush.Take(2));
+            Assert.Equal(new[] { new MapRect(M(-22, 12), M(-18, 14.5)), new MapRect(M(-22, -14.5), M(-18, -12)) }, CrossroadsMap.Brush.Take(2)); // T-096, not section 06
             Assert.Equal(new[] { new MapRect(M(-25, 4.5), M(-17, 7.5)), new MapRect(M(-25, -7.5), M(-17, -4.5)) }, CrossroadsMap.SightWalls.Take(2));
 
             // The simulation places heroes from its own copy of the spawns.
             var world = new WorldState(1, Enumerable.Repeat(HeroDef.Jinwoo, 6).ToArray());
             Assert.Equal(world.Heroes.Select(h => h.Position), CrossroadsMap.Spawns);
+        }
+
+        private static IEnumerable<Vec2> StandingRoom(Func<Vec2, bool> isWanted)
+        {
+            for (int x = -72_000; x <= 72_000; x += 250)
+                for (int y = -40_000; y <= 40_000; y += 250)
+                    if (isWanted(new Vec2(x, y)) && Grid.Fits(new Vec2(x, y))) yield return new Vec2(x, y);
+        }
+
+        /// <summary>docs/design/BRUSH.md: a place to surprise someone, and not one to shoot from.</summary>
+        [Fact]
+        public void Nobody_shoots_into_a_lane_from_brush()
+        {
+            // The longest basic of all heroes. A new one belongs here too.
+            int reach = new[] { JinwooKit.Hero, BraumKit.Hero, KiteKit.Hero }.Max(h => h.Basic.RangeMm);
+            Assert.Equal(7_000, reach);
+            var roads = StandingRoom(p => CrossroadsMap.Road(Lane.Upper).Contains(p) || CrossroadsMap.Road(Lane.Lower).Contains(p)).ToArray();
+            Assert.Equal(4, CrossroadsMap.Brush.Count);
+            foreach (var patch in CrossroadsMap.Brush)
+            {
+                var inside = StandingRoom(patch.Contains).ToArray();
+                double nearest = inside.Min(p => roads.Min(r => Distance(p, r)));
+                _output.WriteLine($"room for {inside.Length} squares, {nearest} mm from the road");
+                Assert.InRange(nearest, reach + 750, 9_000);
+                Assert.True(inside.Length >= 50); // it can be stood in
+
+                // Whoever waits in it is not seen from anywhere on a lane or in the pit, and has two ways on: to the lane, and to the pit.
+                Vec2 middle = inside.MinBy(p => Distance(p, inside[inside.Length / 2]));
+                Assert.All(roads.Append(CrossroadsMap.Pit.Center), r => Assert.False(CrossroadsMap.Sight.CanSee(new Viewer(r, Vision.HeroRadiusMm), middle, false)));
+                int west = Math.Sign(-middle.X), up = Math.Sign(middle.Y);
+                Assert.InRange(Walk(Grid, MapSide.West, middle, new Vec2(-12_000 * west, 22_250 * up)).Length, 8_000, 13_000); // about two seconds
+                Assert.InRange(Walk(Grid, MapSide.West, middle, new Vec2(-7_000 * west, 6_000 * up)).Length, 10_000, 17_000);
+            }
         }
 
         /// <summary>Section 06 and 32 again, drawn separately with decimals. Every cell must agree.</summary>

@@ -274,6 +274,33 @@ namespace Relay.Game.Tests
         }
 
         [Test]
+        public void ZWindows()
+        {
+            var bad = new List<string>();
+            foreach (var (w, h) in new[] { (1920, 1080), (1366, 768), (1280, 720), (1024, 768), (800, 600), (640, 360), (400, 300), (320, 900), (900, 320), (3440, 1440), (5120, 1440), (3840, 2160), (1080, 1920), (1067, 600), (850, 478), (200, 150) })
+            {
+                Engine.Clear(); OpenGame();
+                Screen.SetResolution(w, h, FullScreenMode.Windowed);
+                Join(); Server.Score(true, Table(true)); Server.Show(2_000, FakeServer.Six());
+                Keyboard.current.tabKey.isPressed = true; Engine.Frame(); Engine.Frame();
+                Check("tab");
+                Keyboard.current.tabKey.isPressed = false;
+                Server.Finish(MatchOutcome.RedWins, 2_100, FinishReason.CoreDestroyed); Engine.Frame(); Engine.Frame();
+                Check("end");
+                int before = servers.Count; Click(Button(2f)); Engine.Frame();
+                if (servers.Count != before + 1) bad.Add($"{w}x{h} button");
+                void Check(string what)
+                {
+                    int smallest = Engine.Writing.Where(x => x.Text != null && x.Font != null).Select(x => x.Size).DefaultIfEmpty(0).Min();
+                    TestContext.Progress.WriteLine($"{w}x{h} {what} smallest {smallest}");
+                    foreach (DrawnBox box in Engine.Writing.Where(x => x.Font != null || what == "end"))
+                        if (box.Place.x < -0.5f || box.Place.y < -0.5f || box.Place.xMax > w + 0.5f || box.Place.yMax > h + 0.5f) { bad.Add($"{w}x{h} {what} {box.Text} {box.Place}"); break; }
+                }
+            }
+            Assert.IsEmpty(bad, string.Join("\n", bad));
+        }
+
+        [Test]
         public void The_end_on_the_real_screen() => Engine.Run(new EndScreenTests().The_table_the_end_and_again());
 
         /// <summary>Ruling R104: no letters in the repo without the words of whoever made them.</summary>

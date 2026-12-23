@@ -268,6 +268,58 @@ namespace Relay.Sim
         }
     }
 
+    /// <summary>
+    /// Ends the match: everyone who is healthy goes with the best wave, clears what holds it up, and hits the gate or core as soon as one own
+    /// minion is in its reach, whatever the foes do. It begins when more of the own team are alive, or late in the match.
+    /// </summary>
+    internal sealed class AssaultMode : IBotMode
+    {
+        private const int LookMm = 14_000, CloseMm = 3_500, WaveMm = 7_000, SoonMm = 25_000;
+
+        private readonly int _from, _want, _chance;
+
+        public AssaultMode() : this(9 * 60 * Simulation.TicksPerSecond, 80, 2 * 60 * Simulation.TicksPerSecond) { }
+
+        /// <param name="from">From this tick on it does not wait for a chance any more.</param>
+        /// <param name="want">Its desire.</param>
+        /// <param name="chance">From this tick on it uses a won fight.</param>
+        public AssaultMode(int from, int want, int chance)
+        {
+            _from = from;
+            _want = want;
+            _chance = chance;
+        }
+
+        public int Desire(BotScene scene)
+        {
+            if (!scene.Skill.Plans || scene.Memory.IsGoingHome || scene.HpPercent < BotState.RetreatPercent) return Wants.None;
+            if (scene.Tick >= TeamPlan.RingTick) return Wants.None;
+            if (scene.Tick >= _from) return _want;
+            if (scene.Tick < _chance || scene.HpPercent < 45 || !TeamPlan.HasMore(scene.View)) return Wants.None;
+            // Only where a wave is on its way to the gate already, and not too far off for this one.
+            var lane = Goal(scene);
+            var ground = scene.Ground;
+            return Lanes.OwnFront(scene.View, lane) > Lanes.HalfWay(ground, lane) + 10_000
+                && scene.DistanceTo(ground.PointAt(lane, Lanes.OwnFront(scene.View, lane))) < SoonMm ? _want : Wants.None;
+        }
+
+        public BotWish Act(BotScene scene)
+        {
+            var lane = Goal(scene);
+            bool isCoreOpen = TeamPlan.Count(scene.View, own: false) < 2;
+            foreach (var structure in scene.View.Structures)
+            {
+                if (structure.IsOwn || (structure.Kind == UnitKind.Core ? !isCoreOpen : structure.Lane != lane)) continue;
+                if (scene.DistanceTo(structure.Place) < LookMm && scene.CountMinions(true, structure.Place, structure.ReachMm) > 0) return BotWish.Attack(structure.Id);
+            }
+            if (scene.NearestFoe(CloseMm) is SeenHero foe) return BotKit.Against(scene, foe, true) ?? BotWish.Attack(foe.Id);
+            if (Lanes.NearestMinion(scene, WaveMm) is SeenMinion minion) return Lanes.Strike(scene, minion, 1) ?? BotWish.Attack(minion.Id);
+            return Lanes.Play(scene, lane);
+        }
+
+        private SmithLane Goal(BotScene scene) => TeamPlan.Lane(scene.View);
+    }
+
     /// <summary>Goes where an own gate or core is attacked.</summary>
     internal sealed class DefendMode : IBotMode
     {

@@ -1,0 +1,51 @@
+# Walking with the block up. Slow, low, flat feet, the arms stay shut. The speed is a first guess (3 metres a second) until T-092 settles it.
+# His chest stays on the aim, the legs walk to any side: @0 ahead, @90 to his left, @180 backwards, @-90 to his right, and the four between them.
+name = "jinwoo_w_walk"
+use = "jinwoo_stance"
+ticks = 22
+loop = true
+legs = "run"
+speed = 3.0
+
+[style]
+behind = 0.04
+cycle = 22
+duty = 0.44
+width = 0.15
+drop = -0.20
+bob = 0.018
+lean = 4
+kick = 0.42
+hip_yaw = 7
+open = 0.5
+
+[poses.walk]
+hips = [0, 0, 0]
+hips_rot = [0, 4, 0]
+chest_rot = [-10, 20, 0]
+head_rot = [0, 20, 0]
+elbow_r = 16
+elbow_l = 16
+fist_r = 60
+fist_l = 60
+shrug_r = 14
+shrug_l = 14
+back_r = -0.2
+back_l = -0.2
+guard_r = [0.115, 0.36, 0.29]
+guard_l = [-0.115, 0.38, 0.29]
+
+[[key]]
+at = 0
+pose = "walk"
+[[key]]
+at = 5.5
+pose = "walk"
+chest_rot = [-12, 21, 2]
+[[key]]
+at = 11
+pose = "walk"
+[[key]]
+at = 16.5
+pose = "walk"
+chest_rot = [-8, 21, -2]

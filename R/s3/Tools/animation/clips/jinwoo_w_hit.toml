@@ -1,0 +1,61 @@
+# A blow is parried: it shakes him, the arms stay shut. 9 ticks, starts and ends in the held block, so it can come again and again.
+# Unity: play it additively on top of jinwoo_w_hold or jinwoo_w_walk, from the start for every parried blow.
+name = "jinwoo_w_hit"
+use = "jinwoo_stance"
+ticks = 9
+ends = "cover"
+hits = []
+legs = "stand"
+
+[poses.cover]
+hips = [0, -0.03, -0.27]
+hips_rot = [-16, 10, 0]
+chest_rot = [-12, 20, 0]
+head_rot = [0, 20, 0]
+hand_r = [0.115, 0.39, 1.33]
+hand_l = [-0.115, 0.41, 1.33]
+elbow_r = 16
+elbow_l = 16
+fist_r = 60
+fist_l = 60
+shrug_r = 14
+shrug_l = 14
+
+[[key]]
+at = 0
+pose = "cover"
+[[key]]            # the weight of it
+at = 1
+pose = "cover"
+hips = [0, -0.14, -0.31]
+chest_rot = [-12, 9, 0]
+head_rot = [0, 28, 0]
+hand_r = [0.1, 0.26, 1.25]
+hand_l = [-0.1, 0.28, 1.25]
+arrive = 1
+[[key]]            # pushes back
+at = 3.2
+pose = "cover"
+hips = [0, 0, -0.27]
+chest_rot = [-12, 25, 0]
+hand_r = [0.12, 0.46, 1.33]
+hand_l = [-0.12, 0.48, 1.33]
+[[key]]
+at = 9
+pose = "cover"
+[[feet]]
+at = 0
+foot_l = [-0.2, 0.32, 0, 8, 0]
+foot_r = [0.25, -0.3, 0, -46, 4]
+[[feet]]
+at = 1
+foot_l = [-0.2, 0.32, 0, 8, 0]
+foot_r = [0.25, -0.3, 0, -46, 10]
+[[feet]]
+at = 4
+foot_l = [-0.2, 0.32, 0, 8, 0]
+foot_r = [0.25, -0.3, 0, -46, 4]
+[[feet]]
+at = 9
+foot_l = [-0.2, 0.32, 0, 8, 0]
+foot_r = [0.25, -0.3, 0, -46, 4]

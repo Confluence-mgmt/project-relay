@@ -422,6 +422,31 @@ namespace Relay.Sim.Tests.Heroes.Braum
             }
         }
 
+        /// <summary>One wall over the very turns of his way: he does not walk up to a turn that nobody can stand on, but around all of it.</summary>
+        [Fact]
+        public void A_wall_on_a_turn()
+        {
+            // A room of 20 by 16 m. A wall of the map stands in its southern half, and the rampart lies across the top of it.
+            const int width = 80, height = 64;
+            var ground = new bool[width * height];
+            for (int cell = 0; cell < ground.Length; cell++) ground[cell] = Math.Abs(cell % width * 250 - 9_875) > 500 || cell / width * 250 - 7_875 > 0;
+            var grid = new NavGrid(At(-10_000, -8_000), width, height, ground, 500);
+            var world = new WorldState(1, Enumerable.Repeat(BraumKit.Practice, 6).ToArray());
+            for (int seat = 1; seat < 6; seat++) world.Heroes[seat].Position = At(-9_000, 8_000 - 1_200 * seat);
+            world.Heroes[0].Position = At(-4_000, -4_000);
+            var route = new List<Vec2>();
+            new PathFinder(grid).Find(MapSide.West, At(-4_000, -4_000), At(4_000, -4_000), route);
+            var wall = new Rampart(Team.Blue, 0, 0, At(0, 1_000), Direction.From(At(0, 1)), 5_000, 500, 0, 500);
+            Assert.True(route.Count > 1);
+            Assert.All(route.SkipLast(1), turn => Assert.True(wall.Overlaps(turn, turn, 500)));
+
+            var match = new Simulation(world, new MatchMap(RealMap.Sight, new[] { grid }));
+            world.SetRamparts(new[] { wall });
+            for (int tick = 0; tick < 110; tick++)
+                match.Step(tick == 0 ? new[] { new StampedCommand(0, new Command(0, 1, 0, Verb.Move, EntityIds.None, 4_000, -4_000)) } : Array.Empty<StampedCommand>());
+            Assert.Equal(At(4_000, -4_000), world.Heroes[0].Position);
+        }
+
         /// <summary>His own press must not tell him of a wall that his team does not see: it only comes nearer for one that it sees.</summary>
         [Fact]
         public void A_press_says_nothing_of_a_hidden_wall()

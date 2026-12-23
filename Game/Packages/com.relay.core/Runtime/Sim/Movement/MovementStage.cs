@@ -105,7 +105,7 @@ namespace Relay.Sim
                     if (hero.Route.Length == 0) continue;
                     if (ramparts?.WayAround(hero.Team, hero.Position, hero.Route, hero.Def.RadiusMm, out int resume) is List<Vec2> around)
                     {
-                        WalkAround(hero, terrain, around, resume);
+                        WalkAround(hero, terrain, ground, around, resume);
                         RestartPatience(hero, world.Tick); // it will fall soon
                     }
                     else Walk(hero, terrain);
@@ -168,8 +168,8 @@ namespace Relay.Sim
             hero.RoutePlace = place;
         }
 
-        /// <summary>One tick on the way around a rampart. After it the hero still has the route that he had, from where it goes on behind that.</summary>
-        private static void WalkAround(HeroState hero, ITerrain terrain, List<Vec2> around, int resume)
+        /// <summary>One tick on the way around a rampart. After it the hero has the route that he had again, from where it goes on behind that.</summary>
+        private static void WalkAround(HeroState hero, ITerrain terrain, ITerrain ground, List<Vec2> around, int resume)
         {
             Vec2[] route = hero.Route;
             if (around.Count > 0)
@@ -178,8 +178,9 @@ namespace Relay.Sim
                 hero.Route = around.ToArray();
             }
             Walk(hero, terrain);
-            // What is left of the way around is not kept: from the next place it may be another one.
-            if (around.Count > 0 && hero.Route.Length > route.Length - resume) hero.Route = Rest(route, resume);
+            // What is left of the way around is not kept: from the next place it may be another one. But he keeps it where the map hides from him how it goes on.
+            if (around.Count > 0 && hero.Route.Length > route.Length - resume && ground.FitsAlong(hero.Position, route[resume], hero.Def.RadiusMm))
+                hero.Route = Rest(route, resume);
         }
 
         /// <summary>One tick along the route, at full speed also around its turns.</summary>

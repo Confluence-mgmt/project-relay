@@ -1,0 +1,56 @@
+# E again, seen from the beacon: folded, then open in three ticks, arms and beads wide, and back to rest. She can act from the first tick, so any other move may cut it short.
+name = "mira_swap_in"
+use = "mira_stance"
+ticks = 20
+legs = "stand"
+turn = [[0, -260], [4, 0], [20, 360]]
+[limits]
+bead = 46
+
+[poses.folded]
+hips = [0, 0, -0.30]
+hips_rot = [-4, 6, 0]
+chest_rot = [-4, 26, 0]
+head_rot = [0, 34, 0]
+hand_r = [0.28, 0.44, 1.14]
+elbow_r = 50
+staff = [0, 4, 6]
+hand_l = [-0.12, 0.44, 1.06]
+elbow_l = 52
+fist_l = 0
+centre = [0, 0.10, 1.60]
+ring = [0.50, 0, 0]
+wind = 0
+
+[poses.wide]
+hips = [0.01, 0.01, -0.04]
+hips_rot = [-6, -3, 0]
+chest_rot = [-4, -9, 0]
+head_rot = [0, -8, 0]
+hand_r = [0.62, 0.20, 1.36]
+elbow_r = 80
+staff = [-8, -8, 24]
+hand_l = [-0.62, 0.20, 1.36]
+elbow_l = 80
+fist_l = 60
+centre = [0, 0, 1.12]
+ring = [1.05, 0, 0]
+wind = 0.7
+
+[[key]]
+at = 0
+pose = "folded"
+leave = 1
+[[key]]
+at = 4
+pose = "wide"
+arrive = 0.7
+[[key]]
+at = 8
+pose = "wide"
+hand_r = [0.61, 0.21, 1.33]
+hand_l = [-0.61, 0.21, 1.33]
+ring = [0.98, 0, 0]
+[[key]]
+at = 20
+pose = "guard"

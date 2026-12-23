@@ -328,8 +328,6 @@ namespace Relay.Client
             int next = own.Abilities[(int)slot].NextCastTick;
             int started = next - ability.TicksBetweenCasts;
             if (started >= kept.ReadFrom && started < snapshot.Tick) return false;
-            // The button of a block that is up ends it or is refused, and never waits (ruling R101).
-            if (own.Cast is CastSnapshot block && block.Slot == slot && hero.Ability(slot)!.Guard?.IsHeld == true) return false;
             int free = own.Cast is CastSnapshot cast ? Math.Max(next, cast.StartTick + hero.Ability(cast.Slot)!.ControlTick) : next;
             // A stun or root that he pressed in the end of keeps it too (ruling R73). One that came later has cleared it.
             foreach (var status in own.Statuses)

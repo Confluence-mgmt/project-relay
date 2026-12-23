@@ -20,6 +20,17 @@ namespace Relay.Sim
         FineNeedle = 10,
         QuickString = 11,
 
+        // ---- made of parts, and a part themselves ----
+        StoneMaul = 12,
+        GreatHeart = 13,
+        RingCoat = 14,
+        WardedCloak = 15,
+        SwornHammer = 16,
+        RedAxe = 17,
+        TallCandle = 18,
+        AshPage = 19,
+        TwinString = 20,
+
         // ---- boots ----
         IronSoles = 21,
         StillSoles = 22,
@@ -54,6 +65,9 @@ namespace Relay.Sim
         Part = 1,
         Boots = 2,
         Full = 3,
+
+        /// <summary>Made of parts, and a part itself.</summary>
+        Middle = 4,
     }
 
     /// <summary>Where a full item stands in the shop.</summary>

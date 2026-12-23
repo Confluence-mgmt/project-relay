@@ -208,7 +208,7 @@ namespace Relay.Sim
             int index = hit.TargetId - EntityIds.FirstStructure;
             if (index >= world.Structures.Length || !world.Structures[index].IsAlive) return;
             ref Structure target = ref world.Structures[index];
-            var done = target.State.Hit(world.Tick, hit.BaseDamage, hit.AttackerBp, EntityIds.IsHero(hit.SourceId) ? UnitGrowth.GateArmor(world.Tick) : 0);
+            var done = target.State.Hit(world.Tick, hit.BaseDamage, hit.AttackerBp, UnitGrowth.GateArmorAgainst(hit.SourceId, world.Tick));
             target.State = done.Next;
             AddDamage(world, tick, hit, done.Taken, done.IsLast);
             if (done.IsLast) tick.Deaths.Add(new UnitDeath(target.Id, target.Kind, target.Team, target.Place, hit.CastId, hit.SourceId));

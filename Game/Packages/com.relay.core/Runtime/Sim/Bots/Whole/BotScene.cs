@@ -101,9 +101,10 @@ namespace Relay.Sim
                 if (CountMinions(true, structure.Place, reach) >= 2 && !NearestFoe(FightMm).HasValue) continue;
                 var numbers = LaneNumbers.Of(structure.Kind);
                 int way = (isBehind ? reach + Math.Min(distance, reach) : reach - distance) * Simulation.TicksPerSecond / Me.Def.SpeedMmPerSec;
-                long damage = numbers.Damage * (2 + way / numbers.PeriodTicks);
+                var own = new BotDefence(Me);
+                long damage = own.Left(UnitGrowth.DamageToHero(structure.Kind, numbers.Damage, Tick), HitKind.Physical) * (2 + way / numbers.PeriodTicks);
                 foreach (var foe in _noticed)
-                    if (Ranges.InRange(foe.Place, Me.Place, FightMm)) damage += BotKit.DamageIn(foe, way + Skill.ThinkTicks, _ => false);
+                    if (Ranges.InRange(foe.Place, Me.Place, FightMm)) damage += BotKit.DamageIn(foe, own, way + Skill.ThinkTicks, _ => false);
                 if (Me.Hp <= damage) return true;
             }
             return false;

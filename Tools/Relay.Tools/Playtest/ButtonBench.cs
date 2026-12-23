@@ -138,7 +138,7 @@ namespace Relay.Tools.Playtest
         /// <summary>He hits someone with basics and presses at any moment of it. How many presses does nobody answer?</summary>
         public static (double Percent, string Where) DeadPresses(HeroDef hero, AbilitySlot slot, int distanceMm)
         {
-            int period = hero.Basic.PeriodTicks;
+            int period = hero.BasicHundredthsWith(hero.Stats?.At(StatTable.UltimateLevel)) / 100; // the level of the ring
             var dead = new List<int>();
             for (int offset = 0; offset < period; offset++)
             {

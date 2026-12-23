@@ -90,7 +90,7 @@ namespace Relay.Sim
                 while (state.NextChargeTick != 0 && state.NextChargeTick <= now)
                 {
                     int charges = state.Charges + 1;
-                    int next = charges < ability.Charges ? state.NextChargeTick + ability.CooldownTicks : 0;
+                    int next = charges < ability.Charges ? state.NextChargeTick + hero.CooldownTicksOf(ability) : 0;
                     state = new AbilityState(charges, next, state.NextCastTick);
                 }
                 hero.Abilities[slot] = state;
@@ -183,7 +183,7 @@ namespace Relay.Sim
             if (hero.IsBlocking) Blocks.End(world, tick, hero);
             AbilityState state = hero.Abilities[(int)order.Slot];
             // Charges come back one after another, so a count that already runs goes on.
-            int nextCharge = state.NextChargeTick != 0 ? state.NextChargeTick : world.Tick + ability.CooldownTicks;
+            int nextCharge = state.NextChargeTick != 0 ? state.NextChargeTick : world.Tick + hero.CooldownTicksOf(ability);
             hero.Abilities[(int)order.Slot] = new AbilityState(state.Charges - 1, nextCharge, world.Tick + ability.TicksBetweenCasts);
 
             if (Direction.TryFrom(order.Aim, out Direction aim)) hero.Facing = aim;

@@ -220,7 +220,7 @@ namespace Relay.Tools
             var hit = new Threat { CastId = e.CastId, SourceId = e.SourceId };
             if (e.Kind == SimEventKind.AttackStarted && e.TargetId == _client.HeroId)
             {
-                hit.HitTick = hit.ReleaseTick = e.Tick + _theirs.Basic.WindupTicks;
+                hit.HitTick = hit.ReleaseTick = e.Tick + _theirs.WindupTicksWith(_theirs.Stats?.At(source.Level));
                 (hit.SpeedMmPerSec, hit.FirstMm) = (_theirs.Basic.ProjectileSpeedMmPerSec, _mine.RadiusMm);
                 Aim(hit, distance, view.Tick);
                 if (CanGuard(hit) && Wants(AbilitySlot.W, 35)) _guarding = hit;
@@ -290,7 +290,7 @@ namespace Relay.Tools
         {
             AbilityDef ability = _mine.Ability(slot)!;
             var back = _back[(int)slot];
-            back.Add(Math.Max(tick, back.Count == 0 ? 0 : back[^1]) + ability.CooldownTicks);
+            back.Add(Math.Max(tick, back.Count == 0 ? 0 : back[^1]) + HeroDef.CooldownTicksWith(ability, _mine.Stats?.At(_client.State.Newest?.Find(_client.HeroId)?.Level ?? 1)));
             _notBefore[(int)slot] = tick + ability.TicksBetweenCasts;
             _lockedUntil = slot == AbilitySlot.W && HoldsArms ? tick : tick + ability.ControlTick; // behind his arms he can do anything
             if (_asked == slot) _asked = null;

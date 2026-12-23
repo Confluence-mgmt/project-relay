@@ -98,12 +98,12 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-085 | Short corrections glide | serial | cloud | T-077, T-080, T-091 | todo |
 | T-086 | Braum's Rampart | serial | cloud | T-068, T-092 | todo |
 | T-087 | Verdicts by cause, before hero four | parallel | cloud | T-082 | merged |
-| T-088 | Jinwoo alive in the match | serial | pc | T-073, T-078 | in flight |
-| T-089 | Sounds of the duel | parallel | cloud | T-078 | review |
+| T-088 | Jinwoo alive in the match | serial | pc | T-073, T-078 | review |
+| T-089 | Sounds of the duel | parallel | cloud | T-078, T-093 | todo |
 | T-090 | The attacker steps after him | serial | cloud | T-068, T-082, T-087 | review |
-| T-091 | The match says who is who | serial | cloud | T-073, T-081 | in flight |
+| T-091 | The match says who is who | serial | cloud | T-073, T-081 | review |
 | T-092 | Jinwoo's guard is a boxer's block | serial | cloud | T-081, T-083, T-090 | in flight |
-| T-093 | Jinwoo's stance, his block, and a real ultimate | parallel | cloud | T-078, T-089 | in flight |
+| T-093 | Jinwoo's stance, his block, and a real ultimate | parallel | cloud | T-078 | in flight |
 
 ## Phase 4
 
@@ -111,8 +111,11 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 |---|---|---|---|---|---|
 | T-043 | Skill choices as plain rules | parallel | cloud | none | merged |
 | T-060 | Braum sweeps, braces and charges | parallel | cloud | T-050, T-055 | merged |
-| T-062 | Trees that give and take | parallel | cloud | T-061 | review |
+| T-062 | Trees that give and take | parallel | cloud | T-095 | todo |
 | T-063 | Every ability against every ability | parallel | cloud | T-060 | merged |
 | T-064 | Kite the archer | parallel | cloud | T-056, T-060, T-065 | merged |
 | T-065 | What the first matrix found | serial | cloud | T-060, T-063 | merged |
-| T-094 | A room for six friends, as rules | parallel | cloud | none | in flight |
+| T-094 | A room for six friends, as rules | parallel | cloud | none | review |
+| T-095 | Stats, items and trees, as a design | parallel | cloud | T-061 | in flight |
+| T-096 | Brush that is fair | parallel | cloud | none | in flight |
+| T-097 | Bots a person can beat | serial | cloud | T-092 | todo |

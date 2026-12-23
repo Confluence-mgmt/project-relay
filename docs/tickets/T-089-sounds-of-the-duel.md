@@ -12,9 +12,9 @@
 
 **Stays out of:** Unity scripts, rules, buying anything
 
-**Blocked by:** T-078
+**Blocked by:** T-078, T-093
 
-**Good to know:** free sources we may use in a sold game (CC0 first), each with its licence written down, or made by ourselves with code. Lost Ark and League as compass for weight and clarity, never a copied sound. Sites that refuse agents are left alone.
+**Good to know:** free sources we may use in a sold game (CC0 first), each with its licence written down, or made by ourselves with code. Lost Ark and League as compass for weight and clarity, never a copied sound. Sites that refuse agents are left alone. Round one failed on rights (R104): the USC film reels are out. Recipes, timing, table and tests of that round are good; every sound is now made purely by code, or from a source whose maker says he recorded it and grants the licence. A new branch without the old files or their history.
 
 **Done when:**
 1. How the best make hits heavy and readable (layers, timing against the picture, ducking, variation), with sources. → `docs/sound/HOW.md`

@@ -11,7 +11,7 @@ from factory import show as factory
 from factory.skeleton import axis_angle
 
 CLOTH = {"skirt_fl1": dict(follow=("thigh_l", .80)), "skirt_fr1": dict(follow=("thigh_r", .80)), "skirt_sl1": dict(follow=("thigh_l", .45)), "skirt_sr1": dict(follow=("thigh_r", .45))}
-WIND = {f"tail_{s}{i}": dict(turn=[("x", x), ("y", y)]) for s, i, x, y in (("l", 1, 40, 36), ("l", 2, 10, 12), ("l", 3, -12, 14), ("l", 4, -14, 8), ("r", 1, 22, 66), ("r", 2, 16, 8), ("r", 3, 4, -12), ("r", 4, -8, -12))}          # the wind takes both tails to one side: spread evenly they look like ears
+WIND = {f"tail_{s}{i}": dict(turn=[("x", x), ("z", z)]) for s, i, x, z in (("l", 1, 62, 30), ("l", 2, 14, 16), ("l", 3, -10, 16), ("l", 4, -16, 10), ("r", 1, 44, 64), ("r", 2, 14, 14), ("r", 3, 4, -20), ("r", 4, -10, -22))}          # the wind takes both tails to one side, flat side up: spread evenly they look like ears
 READY = CLOTH | WIND | {   # low, chest over the front knee, the fangs open in front of him
     "pelvis": dict(turn=[("z", -24), ("x", 14)]), "spine_01": dict(turn=[("x", 7), ("z", 4)]), "spine_02": dict(turn=[("x", 7), ("z", 5)]), "spine_03": dict(turn=[("x", 6), ("z", 5)]), "neck_01": dict(turn=[("z", 5), ("x", -14)]), "Head": dict(turn=[("z", 5), ("x", -16)]),
     "thigh_l": dict(to=("calf_l", (.44, -.86, -.42))), "calf_l": dict(to=("foot_l", (.06, .40, -1))), "foot_l": dict(to=("ball_l", (.24, -1, -.34))), "thigh_r": dict(to=("calf_r", (-.72, -.34, -.62))), "calf_r": dict(to=("foot_r", (-.10, .86, -.72))), "foot_r": dict(to=("ball_r", (-.62, -.72, -.62))),

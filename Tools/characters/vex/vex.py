@@ -13,12 +13,12 @@ from vex.smithy import *
 M = "macrodetails/"; U = "male-young-maxmuscle-minweight"
 BODY = {M + "caucasian-male-young": .75, M + "asian-male-young": .25, M + f"universal-{U}": .70, M + "universal-male-young-averagemuscle-minweight": .30, M + f"proportions/{U}-idealproportions": .7, M + f"height/{U}-maxheight": .30,
         "torso/torso-vshape-incr": .45, "measure/measure-waist-circ-decr": .35, "measure/measure-shoulder-dist-incr": .15, "armslegs/l-upperarm-muscle-incr": .5, "armslegs/l-lowerarm-muscle-incr": .6, "armslegs/l-upperarm-shoulder-muscle-incr": .4,
-        "armslegs/l-upperleg-muscle-incr": .35, "armslegs/upperlegs-height-incr": .35, "armslegs/lowerlegs-height-incr": .45, "armslegs/l-hand-scale-incr": .25, "neck/neck-scale-vert-incr": .3,
+        "armslegs/l-upperleg-muscle-incr": .35, "armslegs/upperlegs-height-incr": .35, "armslegs/lowerlegs-height-incr": .45, "armslegs/l-hand-scale-incr": .25, "armslegs/l-upperarm-scale-vert-incr": .9, "armslegs/l-lowerarm-scale-vert-incr": 1.1, "neck/neck-scale-vert-incr": .3,
         "head/head-oval": .45, "head/head-fat-decr": .8, "chin/chin-triangle": .30, "chin/chin-width-decr": .10, "chin/chin-height-incr": .30, "chin/chin-prominent-incr": .35, "chin/chin-bones-incr": .55, "cheek/l-cheek-bones-incr": .9, "cheek/l-cheek-volume-decr": .8,
         "eyebrows/eyebrows-angle-down": .55, "eyebrows/eyebrows-trans-down": .45, "expression/units/caucasian/eyebrows-left-down": .45, "expression/units/caucasian/eyebrows-right-down": .45, "eyes/l-eye-scale-incr": .85, "eyes/l-eye-height2-incr": .35, "eyes/l-eye-height3-incr": .2, "eyes/l-eye-corner2-up": .75, "eyes/l-eye-bag-decr": .3,
         "nose/nose-width1-decr": .5, "nose/nose-width2-decr": .5, "nose/nose-width3-decr": .5, "nose/nose-hump-incr": .30, "nose/nose-scale-vert-incr": .15, "mouth/mouth-scale-horiz-incr": .10, "mouth/mouth-upperlip-volume-decr": .3}
-HEAD, HAND, BOOT, SIZE = 1.26, 1.32, 1.16, .900          # head, hands and feet larger than life: our camera looks from above
-GRIP = {2: (56, 74, 42), 3: (60, 76, 42), 4: (62, 74, 42), 5: (66, 72, 40), 1: (46, 58, 52)}          # round the handle
+HEAD, HAND, BOOT, SIZE = 1.26, 1.32, 1.16, .890          # head, hands and feet larger than life: our camera looks from above
+GRIP = {2: (64, 86, 58), 3: (68, 88, 58), 4: (70, 88, 58), 5: (74, 86, 56), 1: (34, 46, 44)}          # round the handle
 TORSO = ("pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "neck_01", "upperarm_l", "upperarm_r")
 BLADE = .76                                              # metres from guard to tip along the curve
 
@@ -28,7 +28,7 @@ def curl(h, S, bends):
     w = h.joint(f"wrist.{S}____head"); a, b = h.joint(f"finger2-1.{S}____head"), h.joint(f"finger5-1.{S}____head"); fwd = unit((a + b) / 2 - w); across = unit(a - b); palm = np.cross(fwd, across); tip = h.joint(f"finger1-3.{S}____tail"); palm = unit(palm * np.sign(palm @ (tip - (w + a) / 2)))
     for f, angles in bends.items():
         for j, deg in enumerate(angles, 1):
-            at = h.joint(f"finger{f}-{j}.{S}____head"); d = unit(h.joint(f"finger{f}-{j}.{S}____tail") - at); R = axis_angle(np.cross(d, palm) if f > 1 else np.cross(d, unit(palm - .55 * across - .25 * fwd)), deg); k = np.zeros(len(h.v))
+            at = h.joint(f"finger{f}-{j}.{S}____head"); d = unit(h.joint(f"finger{f}-{j}.{S}____tail") - at); R = axis_angle(np.cross(d, palm) if f > 1 else np.cross(d, unit(palm - .4 * across) if j == 1 else unit(fwd * .7 - across + palm * .15)), deg); k = np.zeros(len(h.v))
             for q in range(j, 4): i, x = h.weights[f"finger{f}-{q}.{S}"]; k[i] += x
             for q in range(j, 4):
                 for end in ("head", "tail"): k[h.joint_ids[f"finger{f}-{q}.{S}____{end}"]] = 1.
@@ -101,7 +101,7 @@ def ridge_(x): return 1 - np.abs(np.sin(x)) ** .7                               
 
 def belly(b):
     """Seven broad bone plates from collar to belt, each over the one below: the underside of a snake."""
-    S, zs, sh = b.S, b.zs, b.sh; X, F = b.cloth(TORSO, zs - .10, 9, 46, 2); P = X[:, :3]; lo_, hi_ = zs + .000, sh[2] - .100; n = 7; hgt = (hi_ - lo_) / n; mid_y = b.nk[1]
+    S, zs, sh = b.S, b.zs, b.sh; X, F = b.cloth(TORSO, zs - .10, 9, 46, 2); P = X[:, :3]; lo_, hi_ = zs + .000, sh[2] - .140; n = 7; hgt = (hi_ - lo_) / n; mid_y = b.nk[1]
     for k in range(n):
         z0, z1 = lo_ + k * hgt - .012, lo_ + (k + 1) * hgt + .010; x = np.abs(P[:, 0]); wide = np.interp(k, [0, 2, 4, 6], [.074, .086, .112, .118]); t = (P[:, 2] - z0) / (z1 - z0); f = np.minimum(np.minimum(P[:, 2] - z0 - .20 * x + .012, z1 - .20 * 0 - P[:, 2]), wide - x - .035 * (1 - t.clip(0, 1)) ** 2); f = np.where(P[:, 1] < mid_y - .02, f, -1.)
         S.fitted(f"scute{k}", "bone", X, F, f, .016 + .0016 * k, .012, lambda P, z0=z0, z1=z1: np.ones((len(P), 3)) * (.62 + .50 * step(1 - (P[:, 2] - z0) / (z1 - z0), 0, .9))[:, None], lambda P, f, z0=z0, z1=z1: .012 * (1 - (P[:, 2] - z0) / (z1 - z0)).clip(0, 1) ** 1.2 + .004 * step(f, 0, .010) + .004 * np.exp(-(P[:, 0] / .007) ** 2))
@@ -111,12 +111,12 @@ def hood(b):
     """The hood of a cobra: smooth over the skull, spread wide beside the jaw, drawn in at the neck. Outside pale scales with his mark, inside dark."""
     S, sk, e = b.S, b.sk, b.sk.face["eye"]; hs = HEAD; hv = b.h.v[b.h.verts("body")]; hv = hv[sk.W[b.h.verts("body"), sk.col["Head"]] > .8]; mid = np.array([0, (hv[:, 1].min() + hv[:, 1].max()) / 2 + .006 * hs, e[2]]); top = (hv[:, 2].max() - e[2]) / hs + .020; back = (hv[:, 1].max() - mid[1]) / hs; ahead = (mid[1] - hv[hv[:, 2] > e[2] + .03 * hs, 1].min()) / hs; print("hood: top", round(top, 3), "back", round(back, 3), "ahead", round(ahead, 3))
     us = [top, top - .010, top - .035, .060, .020, -.020, -.065, -.110, -.150, -.185, -.215]
-    A = [.004, .052, .088, .110, .117, .126, .182, .245, .205, .126, .096]; Bb = [.004, .046, .088, back + .016, back + .022, back + .022, back + .016, back + .006, back - .002, .094, .090]; Bf = [.004, .052, .096, ahead + .022, ahead + .020, .080, .046, .030, .040, .06, .08]; Yc = [.012, .010, .004, 0, 0, .004, .012, .018, .020, .020, .018]
+    A = [.004, .052, .088, .110, .117, .126, .182, .245, .205, .126, .096]; Bb = [.004, .046, .088, back + .016, back + .022, back + .022, back + .016, back + .006, back - .002, .094, .090]; Bf = [.004, .052, .096, ahead + .022, ahead + .020, .080, .046, .030, .040, .06, .08]; Yc = [.012, .010, .004, 0, 0, .012, .044, .068, .058, .028, .018]
     at = lambda u, tab: np.interp(-np.asarray(u), -np.array(us), tab)
     def made(na, nu, per=True):
         a, u = [q.ravel() for q in np.meshgrid(np.linspace(-180, 180, na)[:-1], np.concatenate([top - (top - .02) * np.linspace(0, 1, nu) ** 1.6, np.linspace(.02, us[-1], nu)[1:]]))]; r = np.radians(a); aa = np.abs(a)
-        B = np.where(np.cos(r) > 0, at(u, Bf), at(u, Bb)); sx, cy = np.sin(r), np.cos(r); arrow = 2 - .75 * step(-u, .02, .10); q_ = (np.abs(sx) ** arrow + np.abs(cy) ** arrow) ** (-1 / arrow); P = np.stack([at(u, A) * sx * q_, at(u, Yc) - B * cy * q_, u], 1); P[:, 1] -= .026 * np.exp(-((u + .10) / .06) ** 2) * np.exp(-((aa - 90) / 28) ** 2); P[:, 1] -= .034 * np.maximum(1 - aa / 30, 0) ** 1.3 * np.exp(-((u - .070) / .030) ** 2)          # the wings curl forward, the brow has a beak
-        brow = .062 - .026 * np.maximum(1 - aa / 20, 0) - .010 * step(aa, 20, 50); side = np.interp(-u, [-.06, -.02, .04, .10, .16, .215], [42, 54, 70, 84, 76, 60]); f = np.maximum(u - brow, (aa - side) * .0020) * hs; return mid + P * hs, a, u, f, grid(2 * nu - 1, na - 1, True)
+        B = np.where(np.cos(r) > 0, at(u, Bf), at(u, Bb)); sx, cy = np.sin(r), np.cos(r); arrow = 2 - .75 * step(-u, .02, .10); q_ = (np.abs(sx) ** arrow + np.abs(cy) ** arrow) ** (-1 / arrow); P = np.stack([at(u, A) * sx * q_, at(u, Yc) - B * cy * q_, u], 1); P[:, 1] -= .018 * np.maximum(1 - aa / 30, 0) ** 1.3 * np.exp(-((u - .070) / .030) ** 2)          # the brow has a small beak. The wings lie back: curled forward they looked like the brim of a hat from above
+        brow = .062 - .026 * np.maximum(1 - aa / 20, 0) - .010 * step(aa, 20, 50); side = np.interp(-u, [-.06, -.02, .04, .10, .16, .215], [42, 57, 80, 99, 92, 70]); f = np.maximum(u - brow, (aa - side) * .0020) * hs; return mid + P * hs, a, u, f, grid(2 * nu - 1, na - 1, True)
     def colour(P, a, u):
         """Pale scales, his split diamond on the crown and a chain of smaller ones down the back, teal towards the rim of the wings."""
         q = (P - mid) / hs; w_ = q[:, 1] * .80 + q[:, 2] * .60; crown = split_diamond(q[:, 0], w_ - .040, .074, .100, .0070) * (q[:, 2] > .040); rear = np.where(q[:, 1] > .02, np.maximum(split_diamond(q[:, 0], q[:, 2] - .015, .050, .052, .005), split_diamond(q[:, 0], q[:, 2] + .100, .056, .054, .005)), -1.); m = np.maximum(crown, rear)
@@ -129,15 +129,15 @@ def hood(b):
 
 def mantle(b):
     """A short cape of larger scales over the shoulders, with four points."""
-    S, nk, sh = b.S, b.nk, b.sh; X, F = b.cloth(TORSO, b.zs + .08, 9, 34); P = X[:, :3]; q = P - nk; d = np.sqrt((q[:, 0] * .95) ** 2 + q[:, 1] ** 2 + (q[:, 2] * .8) ** 2); az = np.degrees(np.arctan2(q[:, 0], -q[:, 1])); aa = np.abs(az); reach = np.interp(aa, [0, 18, 42, 66, 96, 126, 158, 180], [.265, .255, .225, .225, .335, .245, .300, .240]); f = np.minimum(reach - d, np.hypot(q[:, 0], q[:, 1]) - .080)
+    S, nk, sh = b.S, b.nk, b.sh; X, F = b.cloth(TORSO, b.zs + .08, 9, 34); P = X[:, :3]; q = P - nk; d = np.sqrt((q[:, 0] * .95) ** 2 + q[:, 1] ** 2 + (q[:, 2] * .8) ** 2); az = np.degrees(np.arctan2(q[:, 0], -q[:, 1])); aa = np.abs(az); reach = np.interp(aa, [0, 18, 42, 66, 96, 126, 158, 180], [.275, .265, .240, .260, .375, .270, .310, .250]); f = np.minimum(reach - d, np.hypot(q[:, 0], q[:, 1]) - .080)
     def rows(P): q = P - nk; d = np.sqrt((q[:, 0] * .95) ** 2 + q[:, 1] ** 2 + (q[:, 2] * .8) ** 2); return scales(np.arctan2(q[:, 0], -q[:, 1]) * .20, d, .044)
-    Y, G = S.fitted("mantle", "scale", X, F, f, .031, .012, lambda P: np.ones((len(P), 3)) * (1.55 - .7 * rows(P)[1])[:, None], lambda P, f: .008 * rows(P)[0] * step(f, .004, .016)); S.trim("mantle_edge", "bone", Y, G, .0080, .0060, .040, calm=3, keep=lambda q: np.hypot(q[:, 0], q[:, 1] - nk[1]).mean() > .12)
+    Y, G = S.fitted("mantle", "scale", X, F, f, .034, .012, lambda P: np.ones((len(P), 3)) * (1.55 - .7 * rows(P)[1])[:, None], lambda P, f: .008 * rows(P)[0] * step(f, .004, .016) + .010 * step(nk[1] - P[:, 1], 0, .05)); S.trim("mantle_edge", "bone", Y, G, .0080, .0060, .040, calm=3, keep=lambda q: np.hypot(q[:, 0], q[:, 1] - nk[1]).mean() > .12)
 
 
 def scarf(b):
     """Thick acid green cloth: two turns round the neck and two tails that part at the nape."""
     S, sk, nk, tree = b.S, b.sk, b.nk, b.tree; c = sk.col; n, m = 72, 20
-    for lay, (rx, ry, dy, dz, rr, ph, sp) in enumerate(((.142, .128, .012, .002, .036, .3, .75), (.122, .112, .010, .046, .032, 2.1, .55))):
+    for lay, (rx, ry, dy, dz, rr, ph, sp) in enumerate(((.158, .150, .002, -.006, .046, .3, .75), (.128, .118, .008, .046, .034, 2.1, .55))):
         def ring_(n, m, folds):
             t = np.linspace(0, 2 * math.pi, n + 1)[:, None]; f = np.linspace(0, 2 * math.pi, m, endpoint=False)[None]; mid = np.stack([np.sin(t) * rx, dy - np.cos(t) * ry, dz + .012 * np.sin(2 * t + ph) - .034 * np.maximum(np.cos(t), 0) ** 2], -1); out_ = np.stack([np.sin(t), -np.cos(t), .15 + 0 * t], -1); r = rr * (1 + .14 * np.sin(3 * t + ph)); r = r * (1 + (.30 * (ridge_(1.5 * f + 1.5 * t * 1 + ph) - .45) if folds else 0)); return nk + mid + out_ * (np.cos(f) * r * .85)[..., None] + np.array([0, 0, 1.]) * (np.sin(f) * r * 1.15)[..., None]
         R = ring_(n, m * 2, True); P, F = outward(R[:-1].reshape(-1, 3), [[i * m * 2 + j, i * m * 2 + (j + 1) % (m * 2), (i + 1) % n * m * 2 + (j + 1) % (m * 2), (i + 1) % n * m * 2 + j] for i in range(n) for j in range(m * 2)]); P, F = subdivide(P, F); P = P + normals(P, F) * (.003 * noise(P * 9, 4 + lay, 2))[:, None]; low = sheet(ring_(24, 7, False), True); S.add(f"cowl{lay}", "crimson", np.column_stack([P, S.on(len(P), (("spine_03", sp), ("neck_01", 1 - sp)))]), F, np.ones((len(P), 3)) * (.92 - .10 * lay), low)
@@ -145,8 +145,8 @@ def scarf(b):
     for s, sg in (("l", 1), ("r", -1)):
         heads = np.array([sk.head[f"tail_{s}{i}"] for i in (1, 2, 3, 4)]); end = heads[3] + (heads[3] - heads[2]) * (1.05 if sg > 0 else .55); way = soften(even(np.concatenate([heads, end[None]]), 81), 60)
         def made(n, m, fine):
-            t = np.linspace(0, 1, n)[:, None]; x = np.linspace(-1, 1, m)[None]; q = even(way, n)[:, None]; T = np.gradient(q[:, 0], axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); side = np.cross(T, (0, 1, 0)); side /= np.linalg.norm(side, axis=1, keepdims=True); up = np.cross(side, T); half = np.interp(t, [0, .12, .45, .78, .90, 1], [.036, .060, .108, .134, .108, .004]) ; lean = .05 * t ** 3 * sg
-            z = (.010 * np.cos(x * 5.2 + 1.2 * np.sin(3 * t) + sg) * (1 - .55 * t) + .016 * np.sin(6 * t + sg) * t); z = z + (.0035 * ridge_(x * 7 + 2.5 * np.sin(4 * t + sg)) * (1 - .5 * t) if fine else 0); P = q + side[:, None] * (x * half + lean)[..., None] + up[:, None] * z[..., None]; return P, up[:, None], t, x, half
+            t = np.linspace(0, 1, n)[:, None]; x = np.linspace(-1, 1, m)[None]; q = even(way, 201); fork = t * (1 - .20 * (1 - np.abs(x)) * step(t, .55, 1.)); q = np.stack([np.interp(fork, np.linspace(0, 1, 201), q[:, k_]) for k_ in range(3)], -1); T = np.gradient(even(way, n), axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); side = np.cross(T, (0, 1, 0)); side /= np.linalg.norm(side, axis=1, keepdims=True); up = np.cross(side, T); half = np.interp(t, [0, .10, .30, 1], [.036, .082, .104, .112]); lean = 0 * t
+            z = (.010 * np.cos(x * 5.2 + 1.2 * np.sin(3 * t) + sg) * (1 - .55 * t) + .016 * np.sin(6 * t + sg) * t); z = z + (.0035 * ridge_(x * 7 + 2.5 * np.sin(4 * t + sg)) * (1 - .5 * t) if fine else 0); P = q + side[:, None] * (x * half + lean)[..., None] + up[:, None] * z[..., None]; return P, up[:, None], t, x, half          # the end is cut like a snake's tongue
         P, up, t, x, half = made(121, 41, True); thick = .0055; both = np.concatenate([P + up * thick, (P - up * thick)[:, ::-1]], 1); k = both.shape[1]; X = both.reshape(-1, 3); F = grid(121, k, True) + [list(range(k)), list(range(120 * k, 121 * k))[::-1]]; X, F = outward(X, F); Tt = np.repeat(t.ravel(), k); xx = np.tile(np.concatenate([x.ravel(), x.ravel()[::-1]]), 121); W = np.zeros((len(X), len(sk.names))); f = (Tt * 4.05).clip(0, 3.999); i0 = np.floor(f - .5).astype(int).clip(0, 3); i1 = (i0 + 1).clip(0, 3); fr = np.clip(f - .5 - i0, 0, 1) * (f > .5)
         for i in range(4): W[:, c[f"tail_{s}{i + 1}"]] += np.where(i0 == i, 1 - fr, 0) + np.where(i1 == i, fr, 0)
         W /= W.sum(1, keepdims=True); tint = np.ones((len(X), 3)) * (.86 + .30 * Tt)[:, None]; edge = np.abs(xx) * 1.; tint = np.where((edge > .86)[:, None], tint * [.40, .52, 1.2], tint); chev = np.abs((Tt - .10 * np.abs(xx) - .70) % .085 - .0425) < .014; tint = np.where((chev & (Tt - .10 * np.abs(xx) > .60) & (Tt - .10 * np.abs(xx) < .86) & (edge < .80))[:, None], np.array([.06, .10, 1.6]), tint)          # dark chevrons near the end point back to him, as his way back does
@@ -159,8 +159,9 @@ def arms(b):
     for s, Q in (("l", "L"), ("r", "R")):
         e, wr, H = J("lowerarm01", Q), J("wrist", Q), b.hand[s]; x = unit(wr - e); L = np.linalg.norm(wr - e); K = frame(x, -H["palm"]); two = f"lowerarm_{s}"
         for k, (t0, t1, r0, r1) in enumerate(((.98, .60, .046, .062), (.70, .32, .054, .072), (.44, .02, .060, .074))): S.shell(f"bracer{k}_{s}", "bone", [(L * t0, r0), (L * (t0 + t1) / 2, (r0 + r1) / 2 + .004), (L * t1, r1)], e, K, two, 96, 10, (1, .98), 2.2, .009, 1.02 - .06 * k, lambda P, t1=t1: P + np.stack([-.045 * np.exp(-(P[:, 1] / .026) ** 2) * (P[:, 2] > 0) * step(L * (t1 + .22) - P[:, 0], 0, L * .22), 0 * P[:, 0], .016 * np.exp(-(P[:, 1] / .016) ** 2) * (P[:, 2] > 0)], 1), edge=("scale", .0065, .0055))          # each ends in a point towards the elbow
-        X, F = b.cloth((f"upperarm_{s}", f"lowerarm_{s}"), 0, 9, 4, 1); sh = J("upperarm01", Q); u = unit(e - sh); Lu = np.linalg.norm(e - sh); t = (X[:, :3] - sh) @ u
-        for k, at in enumerate((.66, .77)): S.fitted(f"band{k}_{s}", "crimson", X, F, .013 - np.abs(t - Lu * at - .12 * (X[:, :3] - sh) @ (0, 1, 0)), .0170, .010, .9)
+        X, F = b.cloth((f"upperarm_{s}", f"lowerarm_{s}"), 0, 9, 4, 1); sh = J("upperarm01", Q); u = unit(e - sh); Lu = np.linalg.norm(e - sh); q = X[:, :3] - sh; t = q @ u; q = q - np.outer(t, u); far = np.linalg.norm(q, axis=1); a = np.linspace(0, 2 * math.pi, 25); f1 = unit(np.cross(u, (0, 0, 1))); f2 = np.cross(u, f1)
+        for k, at in enumerate((.60, .74)):                                                   # two cords with a crisp edge, tied round the arm
+            near = np.abs(t - Lu * at) < .03; ang = np.arctan2(q[near] @ f2, q[near] @ f1); r = np.array([far[near][np.abs((ang - v + math.pi) % (2 * math.pi) - math.pi) < .5].max() for v in a[:-1]]); r = smooth(r[:, None], np.array([(i, (i + d) % 24) for i in range(24) for d in (-1, 1)]), 3)[:, 0]; r = np.append(r, r[0]) + .010; S.bar(f"band{k}_{s}", "crimson", sh + u * Lu * at + np.cos(a)[:, None] * r[:, None] * f1 + np.sin(a)[:, None] * r[:, None] * f2, u, .0135, .0085, f"upperarm_{s}", True, .05, .9)
         X, F, _ = select(b.B1, b.F1, b.w(b.B1, f"hand_{s}", f"lowerarm_{s}") > .5); t = (X[:, :3] - e) @ x; X, F, _ = clip(X, F, t - L * .90); X, F = subdivide(X, F); P = X[:, :3]; cr = np.zeros(len(P))
         for f_ in range(2, 6):
             for k_ in (1, 2, 3): cr = np.maximum(cr, np.exp(-(np.linalg.norm(P - b.h.joint(f"finger{f_}-{k_}.{Q}____head"), axis=1) / (.012 * HAND)) ** 2))

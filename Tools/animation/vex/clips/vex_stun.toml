@@ -1,0 +1,103 @@
+# Stunned: the jaws have come undone. Arms and points hang, the head rolls after the chest in a slow circle, one foot catches him each time. Loops.
+name = "vex_stun"
+use = "vex_stance"
+ticks = 44
+loop = true
+legs = "stand"
+[lead]
+hips = 2
+head = -2
+hands = -2.5
+
+[poses.slump]
+hips = [0, 0, -0.26]
+hips_rot = [-14, 14, 0]
+chest_rot = [-14, 44, 0]
+head_rot = [0, 60, 0]
+hand_r = [0.46, 0.34, 0.78]
+hand_l = [-0.36, 0.42, 0.74]
+elbow_r = 56
+elbow_l = 50
+blade_r = [-40, -34, 60]
+blade_l = [30, -34, -60]
+
+[[key]]
+at = 0
+pose = "slump"
+hips = [-0.02, 0.1, -0.3]
+chest_rot = [-14, 54, 0]
+head_rot = [0, 68, 4]
+
+[[key]]
+at = 9
+pose = "slump"
+hips = [0.16, 0.02, -0.24]
+hips_rot = [-18, 12, 8]
+chest_rot = [-26, 40, 20]
+head_rot = [-16, 44, 34]
+hand_r = [0.66, 0.28, 0.8]
+hand_l = [-0.14, 0.38, 0.84]
+
+[[key]]
+at = 16
+pose = "slump"
+hips = [0.18, -0.06, -0.32]
+hips_rot = [-18, 16, 4]
+chest_rot = [-22, 42, 10]
+head_rot = [-10, 54, 12]
+hand_r = [0.68, 0.24, 0.74]
+hand_l = [-0.16, 0.36, 0.76]
+
+[[key]]
+at = 26
+pose = "slump"
+hips = [0.04, -0.1, -0.22]
+hips_rot = [-12, 6, 0]
+chest_rot = [-12, 24, 0]
+head_rot = [0, 30, -8]
+hand_r = [0.54, 0.18, 0.86]
+hand_l = [-0.32, 0.26, 0.84]
+
+[[key]]
+at = 36
+pose = "slump"
+hips = [-0.12, 0.02, -0.27]
+hips_rot = [-8, 12, -6]
+chest_rot = [-2, 38, -20]
+head_rot = [14, 46, -34]
+hand_r = [0.38, 0.4, 0.84]
+hand_l = [-0.54, 0.32, 0.74]
+
+[[feet]]
+at = 0
+foot_l = [-0.24, 0.3, 0, 12, 0]
+foot_r = [0.28, -0.24, 0, -40, 0]
+
+[[feet]]
+at = 8
+foot_r = [0.28, -0.24, 0, -40, 14]
+
+[[feet]]
+at = 10.5
+foot_r = [0.38, -0.18, 0.09, -42, 8]
+
+[[feet]]
+at = 13
+foot_r = [0.46, -0.12, 0, -44, 0]
+
+[[feet]]
+at = 29
+foot_r = [0.46, -0.12, 0, -44, 12]
+
+[[feet]]
+at = 32
+foot_r = [0.38, -0.18, 0.07, -42, 14]
+
+[[feet]]
+at = 35.5
+foot_r = [0.28, -0.24, 0, -40, 0]
+
+[[feet]]
+at = 44
+foot_l = [-0.24, 0.3, 0, 12, 0]
+foot_r = [0.28, -0.24, 0, -40, 0]

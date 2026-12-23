@@ -194,7 +194,10 @@ namespace Relay.Server.Tests
             visit.Rig.Run(2_000);
             var last = visit.Blue.Received.OfType<SmithEventMessage>().Last();
             var only = Assert.Single(late.Received.OfType<SmithEventMessage>());
+            // All that happened before he came counts: the bell, the spawn, the strikes, the seals, the return and the start of the claim.
             Assert.Equal((SmithEventKind.Claimed, last.Number), (only.Kind, only.Number));
+            Assert.Equal(visit.Truth.Count, only.Number);
+            Assert.True(only.Number > 10);
         }
 
         /// <summary>Nobody may be told of a new kind before someone has thought about who may know: the list in <c>TeamView.Tell</c>.</summary>

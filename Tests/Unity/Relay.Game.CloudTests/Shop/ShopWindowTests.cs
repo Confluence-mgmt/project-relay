@@ -119,7 +119,7 @@ namespace Relay.Game.Tests
 
             // The recommended build, the next step marked, with the part that comes first.
             for (int i = 0; i < 6; i++) CollectionAssert.Contains(In(Places.Goal(i)), ItemTable.Of(Shop.Goals[i]).Name);
-            CollectionAssert.Contains(In(Places.Goal(0)), "next: Iron Spike");
+            CollectionAssert.Contains(In(Places.Goal(0)), "next: Iron Spike", string.Join(" | ", In(Places.Goal(0))));
             Assert.AreEqual(1, Words().Count(w => w.StartsWith("next")));
             CollectionAssert.AreEquivalent(new[] { "V", "Iron Spike", $"{Price(ItemId.IronSpike)} gold" }, In(Places.Next));
 

@@ -160,7 +160,7 @@ namespace Relay.Sim
         {
             for (int i = 0; i < AbilitySlots.Count; i++)
                 if (friend.Def.Ability((AbilitySlot)i) is AbilityDef ability && ability.Guard.HasValue)
-                    return scene.Memory.IsFriendReady(friend.Index, (AbilitySlot)i, ability, tick, scene.Skill.ReactionTicks);
+                    return scene.Memory.IsFriendReady(friend, (AbilitySlot)i, ability, tick, scene.Skill.ReactionTicks);
             return false;
         }
 

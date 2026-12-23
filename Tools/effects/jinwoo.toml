@@ -238,9 +238,10 @@ sheet = "streak"
 life = 9
 plane = "aim"
 place = [0.0, -0.2, 0.75]
-size = [4.6, 0.62]
+span = true               # as long as the way he has really gone
+size = [4.5, 0.55]
 origin = "left"
-fade = [0.9, 0.3]
+fade = [0.6, 0.2]
 layer = "under"
 [[e]]
 at = 7

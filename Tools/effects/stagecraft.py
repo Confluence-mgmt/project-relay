@@ -76,6 +76,7 @@ class Show:
             mid = (place if place is not None else self.root(t if r.get("follow") else t0))+rt*x+fw*y+v(0, 0, z); g0, g1 = r.get("grow", (1, 1)); f0, f1 = r.get("fade", (1, 1))
             size = np.array(r["size"], float)*(key(r["growth"], t-t0+r["at"]-1) if "growth" in r else g0+(g1-g0)*q); st = key(r["strength"], t-t0+r["at"]-1) if "strength" in r else f0+(f1-f0)*q
             tex = self.s.at(r["sheet"], (t-t0)/30*r["fps"]/self.s.note[r["sheet"]]["frames"] if "fps" in r else q, "fps" in r); fl = -1 if r.get("flip") else 1; a = np.radians(r.get("spin", 0)*fl); p = r["plane"]
+            if r.get("span"): size[0] = max(.05, np.linalg.norm(self.root(t)-self.root(t0-r["at"])))          # from where he left to where he is, never ahead of him
             if p in ("ground", "flat"): u = fw*np.cos(a)-rt*np.sin(a); w = -rt*np.cos(a)-fw*np.sin(a)
             elif p == "aim": u = unit(fw+v(0, 0, r.get("rise", 0))); w = unit(np.cross(EYE, u))
             elif p == "cam": d = v(fw @ RIGHT, fw @ UP); d /= np.linalg.norm(d); u = RIGHT*d[0]+UP*d[1]; w = np.cross(EYE, u)
@@ -133,17 +134,17 @@ class Show:
         """The fire dragon: mesh, coloured by heat, with flames of the flame sheet round it. Its middle is where the simulation has the shot."""
         age = t-t0; fw = FW(face); rt = np.cross(fw, v(0, 0, 1)); far = min(age*r["speed"]/30, stop); gone = max(0., age-stop/r["speed"]*30)
         if age < 0 or gone > r["fade"]: return
-        fade = 1-gone/r["fade"]; o = start+fw*(far-1.0)+v(0, 0, r["height"]); W = np.array([fw, -rt, v(0, 0, 1)]); B = [(P @ W+o, F, H, q) for P, F, H, q in dragon.pieces(age, far)]; hot = self.s.at("flame", (t/30*2.4) % 1, True)
+        fade = 1-gone/r["fade"]; g = min(1, .28+age*.18); o = start+fw*(far-1.0*g)+v(0, 0, r["height"]+.55*(1-g)); W = np.array([fw, -rt, v(0, 0, 1)]); B = [(P @ W+o, F, H, q) for P, F, H, q in dragon.pieces(age, far)]; hot = self.s.at("flame", (t/30*2.4) % 1, True)
         spots = [(P[:len(P)].mean(0), q) for P, F, H, q in B]
         for i in range(len(spots)-1, 0, -1):          # tongues that stream back from the body, wide as what it hits
-            p, q = spots[i]; back = unit(spots[i-1][0]-p); sd = -1 if i % 2 else 1; side = np.cross(v(0, 0, 1), back)*sd; u = unit(back*1.0-side*.55-v(0, 0, .15)); L = 1.55*(1-q*.6)*fade; u = u-EYE*(u @ EYE); cv.quad(self.s.at("flame", (t/30*2.4+i*.29) % 1, True), p-u*L*.38+side*.16, u*L, np.cross(EYE, unit(u))*L*.44, .95*fade)
-        p0 = o-fw*.1; [cv.quad(self.s.at("flame", (t/30*2.4+j*.21) % 1, True), p0-unit(fw-rt*a)*.95*.5+rt*a*.35, unit(fw-rt*a)*2.0*fade, np.cross(EYE, unit(fw-rt*a))*.95, .95*fade) for j, a in enumerate((-.75, .75, -.35, .35))]
+            p, q = spots[i]; back = unit(spots[i-1][0]-p); sd = -1 if i % 2 else 1; side = np.cross(v(0, 0, 1), back)*sd; u = unit(back*1.0-side*.55-v(0, 0, .15)); L = 1.55*(1-q*.6)*fade*g; u = u-EYE*(u @ EYE); cv.quad(self.s.at("flame", (t/30*2.4+i*.29) % 1, True), p-u*L*.38+side*.16, u*L, np.cross(EYE, unit(u))*L*.44, .95*fade)
+        p0 = o-fw*.1*g; [cv.quad(self.s.at("flame", (t/30*2.4+j*.21) % 1, True), p0-unit(fw-rt*a)*.95*.5*g+rt*a*.35*g, unit(fw-rt*a)*2.0*fade*g, np.cross(EYE, unit(fw-rt*a))*.95*g, .95*fade) for j, a in enumerate((-.75, .75, -.35, .35))]
         ss = 2; tri = []
         for P, F, H, q in B:
             for f, h in zip(F, H):
                 c = P[list(f)]; n = np.cross(c[1]-c[0], c[2]-c[0]); l = np.linalg.norm(n)
                 if l < 1e-9: continue
-                n = n/l; n = n if n @ EYE > 0 else -n; light = .5+.5*(n @ unit(v(-.5, -.35, .8))); flick = .10*np.sin(t*1.7+c[0, 0]*7+c[0, 1]*5); tri.append((c.mean(0) @ EYE, c, np.clip(h*.62+light*.42-.12+flick-q*.12, .12, 1.)))
+                n = n/l; n = n if n @ EYE > 0 else -n; light = .5+.5*(n @ unit(v(-.5, -.35, .8))); flick = .10*np.sin(t*1.7+c[0, 0]*7+c[0, 1]*5); tri.append((c.mean(0) @ EYE, c, np.clip(h*.62+light**2*.50-.05+flick-q*.08, .10, 1.)))
         if not tri or fade < .12: return
         tri.sort(key=lambda x: x[0]); allp = np.concatenate([np.array([cv.px(p) for p in c]) for _, c, _ in tri]); lo = np.maximum(np.floor(allp.min(0))-3, 0).astype(int); hi = np.minimum(np.ceil(allp.max(0))+3, (cv.w, cv.h)).astype(int)
         if (hi-lo).min() < 4: return

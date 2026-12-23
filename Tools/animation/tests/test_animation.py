@@ -1,5 +1,5 @@
 """python3 -m unittest discover Tools/animation/tests. Needs numpy, not Blender. Each check must also catch its own fault."""
-import copy, json, sys, tempfile, unittest
+import copy, json, re, sys, tempfile, unittest
 from pathlib import Path
 from unittest import mock
 import numpy as np
@@ -10,6 +10,7 @@ from relay_anim.m3 import axis
 from relay_anim.rig import Rig
 from relay_anim.tracks import curve
 
+MOVES = ("jinwoo_idle", "jinwoo_basic_r", "jinwoo_basic_l", "jinwoo_w", "jinwoo_w_block", "jinwoo_e", "jinwoo_r", "jinwoo_stun", "jinwoo_death", "jinwoo_victory")
 DIRS = (None, 0, 45, 90, 135, 180, -135, -90, -45)
 
 
@@ -27,6 +28,16 @@ class Clips(unittest.TestCase):
     def test_run_passes_every_check(self): self.assertEqual(checks.run(C.Clip("jinwoo_run"))[0], [])
     def test_hit_ticks_are_the_ones_in_the_spec(self):
         c = C.Clip("jinwoo_q"); self.assertEqual((c.hits, c.ticks), ([5, 14, 23, 32, 48], 57))
+    def test_every_other_move_passes_every_check(self):
+        for n in MOVES: self.assertEqual(checks.run(C.Clip(n))[0], [], n)
+    def test_moves_land_when_the_simulation_says(self):
+        kit = (Path(__file__).resolve().parents[3] / "Game/Packages/com.relay.core/Runtime/Sim/Heroes/Jinwoo/JinwooKit.cs").read_text(); num = lambda pat: [int(x) for x in re.search(pat, kit, re.S).groups()]
+        windup, = num(r"windupTicks: (\d+)"); a, count, every, last = num(r"strikes: new StrikeDef\(firstTick: (\d+), count: (\d+), everyTicks: (\d+).*?finisher: new StrikeDef\(firstTick: (\d+)")
+        self.assertEqual([C.Clip("jinwoo_basic_r").hits, C.Clip("jinwoo_basic_l").hits], [[windup]]*2); self.assertEqual(C.Clip("jinwoo_q").hits, [a+i*every for i in range(count)] + [last])
+        free, = num(r"r: new AbilityDef\(cooldownTicks: [\d_]+, controlTick: (\d+)"); shot, = num(r"releaseTick: (\d+)"); c = C.Clip("jinwoo_r"); self.assertEqual(c.ticks, free); self.assertLess(c.src["kick"], shot)
+        self.assertGreater(c.pose(shot)["P"]["foot_r"][1], .85)
+    def test_the_fbx_carries_his_cloth(self):
+        f = C.Clip("jinwoo_q").frames(); hem = lambda i: np.degrees(np.arccos((np.trace(f[i]["D"]["skirt_fr1"].T @ f[0]["D"]["skirt_fr1"]) - 1)/2)); self.assertGreater(max(hem(i) for i in range(len(f))), 15)
     def test_same_source_gives_the_same_clip(self):
         self.assertEqual(C.fingerprint(C.Clip("jinwoo_q", 45).frames()), C.fingerprint(C.Clip("jinwoo_q", 45).frames()))
     def test_punches_land_in_the_same_place_whichever_way_he_runs(self):
@@ -43,9 +54,10 @@ def shifted(at, to, name="jinwoo_q"):
     c.body = C.Body(src); return " | ".join(checks.run(c)[0])
 
 
-def rest_arms(down, bend_hand=0):
-    """The free body with its arms resting lower, as many free heroes do. 45 is an A pose."""
-    raw = json.loads(Path(RIG_FILE).read_text()); bones = {b["name"]: b for b in raw["bones"]}
+FREE = RIG_FILE.parent / "ubc_male.json"        # the free body, arms out in a T
+def rest_arms(down, bend_hand=0, rig=FREE):
+    """A body with its arms resting lower, as many free heroes do. 45 on the free body is an A pose."""
+    raw = json.loads(Path(rig).read_text()); bones = {b["name"]: b for b in raw["bones"]}
     def under(n, top):
         while n and n != top: n = bones[n]["parent"]
         return n == top
@@ -60,10 +72,11 @@ def rest_arms(down, bend_hand=0):
 
 class OtherBodies(unittest.TestCase):
     def test_a_body_resting_in_an_a_pose_moves_the_same(self):
-        c, low = C.Clip("jinwoo_q", 45), Rig(rest_arms(45))
+        c, free, low = C.Clip("jinwoo_q", 45), Rig(FREE), Rig(rest_arms(45))
         for t in (0, 5, 11, 14, 23, 32, 41, 46.5, 48, 57):
-            a, b = C.RIG.solve(c.controls(t)), low.solve(c.controls(t))
+            a, b = free.solve(c.controls(t)), low.solve(c.controls(t))
             for s in "rl": self.assertLess(np.linalg.norm(a["info"]["knuckles_"+s] - b["info"]["knuckles_"+s]), .012, f"fist {s} at tick {t}")
+        low = Rig(rest_arms(-25, rig=RIG_FILE))       # his own body, arms resting higher
         with mock.patch.object(C, "RIG", low), mock.patch.object(checks, "RIG", low): self.assertEqual(checks.run(C.Clip("jinwoo_q"))[0], [])
     def test_a_body_with_bent_wrists_is_refused(self):
         with self.assertRaisesRegex(SystemExit, "hand in line"): Rig(rest_arms(0, 60))
@@ -74,7 +87,7 @@ class OtherBodies(unittest.TestCase):
 
 class Files(unittest.TestCase):
     def test_every_fbx_was_made_from_the_clip_as_it_is_now(self):
-        for n, c in [("jinwoo_run", C.Clip("jinwoo_run"))] + [("jinwoo_q" + ("" if d is None else f"@{d}"), C.Clip("jinwoo_q", d)) for d in DIRS]:
+        for n, c in [(n, C.Clip(n)) for n in ("jinwoo_run",) + MOVES] + [("jinwoo_q" + ("" if d is None else f"@{d}"), C.Clip("jinwoo_q", d)) for d in DIRS]:
             self.assertIsNone(deliver.stale(n, C.fingerprint(c.frames())), n)
     def test_an_old_fbx_is_noticed(self): self.assertIn("changed after", deliver.stale("jinwoo_q", "0000"))
 

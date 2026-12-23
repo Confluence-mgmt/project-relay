@@ -1,42 +1,82 @@
 {
+ "jinwoo_basic_l": {
+  "clip": "5d758b3f100493fc",
+  "file": "11f4d7ed04407a6b"
+ },
+ "jinwoo_basic_r": {
+  "clip": "2df811e3992af849",
+  "file": "cd13fe1f4b91279a"
+ },
+ "jinwoo_death": {
+  "clip": "da97a66297155e61",
+  "file": "148eff8199032c56"
+ },
+ "jinwoo_e": {
+  "clip": "49eb9df8341feb46",
+  "file": "de033bb2537b829f"
+ },
+ "jinwoo_idle": {
+  "clip": "09cd74d9b44f1f53",
+  "file": "b6d5401171a0a791"
+ },
  "jinwoo_q": {
-  "clip": "74970e27e08fa1ba",
-  "file": "d55a0be71df9371d"
+  "clip": "e635e719c7135a66",
+  "file": "770346809e1959a9"
  },
  "jinwoo_q_back": {
-  "clip": "5f90573d59b8f0e3",
-  "file": "0b12002530ef006d"
+  "clip": "449dc60346ba114c",
+  "file": "87e31f65c0b26797"
  },
  "jinwoo_q_forward": {
-  "clip": "c9da3b8f649081da",
-  "file": "55f4675e1ef98266"
+  "clip": "f76eb0a9a9b156b3",
+  "file": "c793c488ad9f3574"
  },
  "jinwoo_q_left135": {
-  "clip": "0c871020836aa7a0",
-  "file": "b3fa0625e6f1c2a3"
+  "clip": "3897dd27c4db7aa6",
+  "file": "8e70b7fc226a91ea"
  },
  "jinwoo_q_left45": {
-  "clip": "5b0ad7c7d8e3304e",
-  "file": "03b16c186949c975"
+  "clip": "8bcbff66341f243e",
+  "file": "0efda3d453395de9"
  },
  "jinwoo_q_left90": {
-  "clip": "f6a3796eeb3218c5",
-  "file": "e990fb75fe5a3362"
+  "clip": "a29cc58d79156dd5",
+  "file": "27fe0869dfa4b83a"
  },
  "jinwoo_q_right135": {
-  "clip": "38f16e11ca9540d0",
-  "file": "fd49ee94ec7d2b00"
+  "clip": "db0db57f9fa1f1b8",
+  "file": "457c0ddbf474c495"
  },
  "jinwoo_q_right45": {
-  "clip": "48e272ff6f6dace2",
-  "file": "efe7f2a936c481f1"
+  "clip": "a4fcee7a0026e727",
+  "file": "69c47652ed62d049"
  },
  "jinwoo_q_right90": {
-  "clip": "f31795426f88a5f8",
-  "file": "9e0a8696edff6d29"
+  "clip": "cce4fdcb0c60445e",
+  "file": "642145c0ae151d7e"
+ },
+ "jinwoo_r": {
+  "clip": "cb69ebd01bd6d2b3",
+  "file": "617e990af006b389"
  },
  "jinwoo_run": {
-  "clip": "6cf183ae3806c03a",
-  "file": "1b8c09f60cf33ff2"
+  "clip": "36103a9d5ee6669c",
+  "file": "61c96efe8bb2718c"
+ },
+ "jinwoo_stun": {
+  "clip": "843d2b6f45a332ee",
+  "file": "09c36f8e59ba61e8"
+ },
+ "jinwoo_victory": {
+  "clip": "bdab3ee97b270a71",
+  "file": "34948ab7058c3879"
+ },
+ "jinwoo_w": {
+  "clip": "91ba9e26732d05b0",
+  "file": "d931f662fb2a8fdd"
+ },
+ "jinwoo_w_block": {
+  "clip": "c78b8ff5be0e027b",
+  "file": "19fef21ab4f0bf75"
  }
 }

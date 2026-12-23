@@ -259,12 +259,15 @@ namespace Relay.Game.Tests
         [TestCase(2)]
         public void Against_the_real_server(int seat)
         {
-            screen.Load(() => DuelRules.Of(false, isMatch: true)); // the window was not told the kit
-            for (int i = 0; i < 4_000 && screen.Session == null && !IsLoaded(); i++)
+            // Started without a word about the kit. Nobody can join before the map is there.
+            screen = new GameObject("Another").AddComponent<DuelScreen>();
+            screen.Open(UnityEngine.Object.FindAnyObjectByType<RelayCamera>(), new Material(new Shader()), LaunchOptions.Read(new[] { LaunchOptions.MapArgument, "full" }));
+            for (int i = 0; i < 12_000 && !screen.IsReady; i++)
             {
                 Engine.Frame();
                 System.Threading.Thread.Sleep(5);
             }
+            Assert.IsTrue(screen.IsReady);
             var host = new MatchHost(new MatchSettings { StartPlayers = 1, Map = MatchMaps.FullCrossroads, Bots = BotSkill.Regular, PracticeKit = true });
             screen.Join(() =>
             {
@@ -297,8 +300,6 @@ namespace Relay.Game.Tests
                 if (me.Def.Ability((AbilitySlot)slot) != null) Assert.Greater(me.Abilities[slot].NextChargeTick, 0, $"{(AbilitySlot)slot}");
             Play(300);
             Assert.AreEqual(0, own.Faults);
-
-            bool IsLoaded() => screen.IsReady && screen.Session == null && Engine.Seconds > 1 && !Words().Any(w => w.StartsWith("Making"));
 
             void Play(int frames)
             {

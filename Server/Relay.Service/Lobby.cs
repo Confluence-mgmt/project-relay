@@ -393,7 +393,6 @@ namespace Relay.Service
                         break;
                     case MatchWord.Started when !match.HasStarted:
                         match.HasStarted = true;
-                        foreach (var missing in match.LostAt.Keys.ToArray()) match.LostAt[missing] = match.HeardAt;
                         // They were all there at once. If somebody is gone again already, a bot plays for him.
                         foreach (var each in PeopleOf(match.Plan)) _book.Loaded(match.Plan.MatchId, each, match.HeardAt);
                         TellAll();
@@ -507,11 +506,7 @@ namespace Relay.Service
         /// <summary>From now on nothing new starts, not even for a room that is picking. What has started goes on to its end.</summary>
         public void EndSoon()
         {
-            lock (_lock)
-            {
-                _isEnding = true;
-                TellAll();
-            }
+            lock (_lock) _isEnding = true; // the next tick tells everybody
         }
 
         public bool IsEnding

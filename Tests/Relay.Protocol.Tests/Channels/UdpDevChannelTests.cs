@@ -52,6 +52,39 @@ namespace Relay.Protocol.Tests.Channels
             }
         }
 
+        /// <summary>The same without luck: all of it lies there before anybody reads.</summary>
+        [Fact]
+        public void What_is_too_much_waits_for_the_next_round_or_is_not_heard()
+        {
+            const int many = 3 * UdpDevListener.MostNew + 8;
+            using (var listener = new UdpDevListener(AnyPort))
+            {
+                Shout(listener);
+                Assert.Equal(new[] { UdpDevListener.MostNew, UdpDevListener.MostNew, UdpDevListener.MostNew, 8, 0 }, Enumerable.Range(0, 5).Select(_ => Round(listener).Count));
+            }
+            using (var listener = new UdpDevListener(AnyPort))
+            {
+                Shout(listener);
+                Assert.True(listener.TryAccept(out var first));
+                // Each poll reads on, while nobody takes the new ones.
+                for (int i = 0; i < 10; i++) first.Poll(0);
+                Assert.Equal(new[] { UdpDevListener.MostNew - 1, 1, 0 }, Enumerable.Range(0, 3).Select(_ => Round(listener).Count));
+            }
+
+            static void Shout(UdpDevListener listener)
+            {
+                using var port = new UdpClient(AnyPort);
+                for (uint id = 1; id <= many; id++) port.Send(BitConverter.GetBytes(id).Prepend((byte)1).ToArray(), listener.LocalEndPoint);
+            }
+
+            static List<UdpDevChannel> Round(UdpDevListener listener)
+            {
+                var all = new List<UdpDevChannel>();
+                while (listener.TryAccept(out var channel)) all.Add(channel);
+                return all;
+            }
+        }
+
         /// <summary>Somebody sends faster than we read. Each call still ends, nothing piles up, and an honest client gets in.</summary>
         [Fact]
         public void A_flood_does_not_hold_up_the_listener()

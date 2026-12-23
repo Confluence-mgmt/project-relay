@@ -391,6 +391,85 @@ namespace Relay.Service.Tests
             }
         }
 
+        /// <summary>As long as one of them plays, or it still loads, nobody can take the place of a match.</summary>
+        [Fact]
+        public async Task Only_an_empty_match_makes_room()
+        {
+            var time = new HandTime();
+            var servers = new HandServers();
+            await using var place = await Place.OpenAsync(new ServiceSettings { MostMatches = 1, PlayerRate = (500, 500), StartsPerPlayer = 99 }, servers, time);
+            var friends = await place.RoomAsync("Mia", "Ben");
+            var (mia, ben) = (friends[0], friends[1]);
+            await mia.DoAsync(RoomAction.FillWithBots);
+            var tom = (await place.RoomAsync("Tom"))[0];
+            await tom.DoAsync(RoomAction.FillWithBots);
+            await PickAsync(friends);
+            var server = await servers.NumberAsync(1);
+            server.Say(new MatchLine(MatchWord.Ready, Port: 1234));
+            await PassAsync(30);
+            Assert.False(await StartsAsync(), "It still loads.");
+
+            server.SeatAll();
+            Say(MatchWord.Unseated);
+            Say(MatchWord.Seated);
+            await ben.DoAsync(RoomAction.Leave);
+            Say(MatchWord.Unseated, 1);
+            await PassAsync(30);
+            Assert.False(await StartsAsync(), "Mia is back and plays alone.");
+
+            await mia.DoAsync(RoomAction.Leave);
+            Say(MatchWord.Seated);
+            Assert.False(await StartsAsync(), "She has her seat again.");
+            Say(MatchWord.Unseated);
+            await PassAsync(20);
+            Assert.True(await StartsAsync());
+
+            void Say(MatchWord word, int seat = 0) => server.Say(new MatchLine(word, Seat: seat));
+
+            async Task PassAsync(int seconds)
+            {
+                for (; seconds > 0; seconds -= 5)
+                {
+                    time.Pass(5);
+                    server.Say(new MatchLine(MatchWord.Beat));
+                    foreach (var friend in new[] { mia, ben, tom }) await friend.LookAsync();
+                }
+            }
+
+            async Task<bool> StartsAsync()
+            {
+                await tom.DoAsync(RoomAction.StartCheck);
+                await tom.DoAsync(RoomAction.LockHero, hero: "kite");
+                return (await tom.SeeAsync()).Phase == RoomPhase.Loading;
+            }
+        }
+
+        /// <summary>One who never comes into the match cannot use up the starts of the one who leads.</summary>
+        [Fact]
+        public async Task Whoever_never_loads_pays_for_it()
+        {
+            var time = new HandTime();
+            var servers = new HandServers();
+            await using var place = await Place.OpenAsync(new ServiceSettings { PlayerRate = (500, 500), StartsPerPlayer = 1 }, servers, time);
+            var friends = await place.RoomAsync("Mia", "Bad");
+            await friends[0].DoAsync(RoomAction.FillWithBots);
+            await PickAsync(friends);
+            var server = await servers.NumberAsync(1);
+            server.Say(new MatchLine(MatchWord.Ready, Port: 1234));
+            server.Say(new MatchLine(MatchWord.Seated, Seat: 0));
+            for (int i = 0; i < 13; i++)
+            {
+                time.Pass(5);
+                server.Say(new MatchLine(MatchWord.Beat));
+                foreach (var friend in friends) await friend.LookAsync();
+            }
+            Assert.Equal((RoomPhase.Open, RoomNote.NotAllLoaded), ((await friends[0].SeeAsync()).Phase, (await friends[0].SeeAsync()).Note));
+            await friends[1].DoAsync(RoomAction.Leave);
+            await friends[0].DoAsync(RoomAction.FillWithBots);
+            await PickAsync(friends[..1]);
+            Assert.Equal(RoomPhase.Loading, (await friends[0].SeeAsync()).Phase);
+        }
+
         /// <summary>The answer got lost and her window sends "leave" again, but by then she is back.</summary>
         [Fact]
         public async Task A_late_copy_of_leave_does_nothing()

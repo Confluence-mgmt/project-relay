@@ -14,7 +14,7 @@ namespace Relay.Game
     {
         private const float GroundHeight = 0.04f, ShotHeight = 1f, BarGapMetres = 0.3f;
         private const int LungeTicks = 5;
-        private static readonly Color Ghost = new Color(0.8f, 0.88f, 1f, 0.35f);
+        private static readonly Color Ghost = new Color(0.85f, 0.92f, 1f, 0.45f);
         private static readonly Color CampColor = new Color(0.62f, 0.42f, 0.75f);
         private static readonly Color Danger = new Color(1f, 0.3f, 0.15f);
 
@@ -102,7 +102,8 @@ namespace Relay.Game
                 return;
             }
             palette.DrawSolid(body, where, unit.Team is Team team ? Palette.Of(team) : CampColor);
-            if (unit.Team is Team own) Glow(own == Team.Blue ? roundRing : squareRing, unit.Position, 0.5f, 0.5f, Palette.Faint(Palette.Of(own), 0.85f));
+            float ring = unit.Kind == UnitKind.SiegeRam ? 0.8f : 0.5f; // around what it stands on
+            if (unit.Team is Team own) Glow(own == Team.Blue ? roundRing : squareRing, unit.Position, ring, ring, Palette.Faint(Palette.Of(own), 0.85f));
             if (unit.Kind == UnitKind.Camp && attack is UnitAttack slam && slam.TargetId == EntityIds.None) DrawSlam(unit, slam, now);
         }
 
@@ -141,7 +142,7 @@ namespace Relay.Game
             bool isLarge = EntityIds.IsStructure(unit.Id);
             float width = isLarge ? 3.2f : unit.Kind == UnitKind.Camp ? 1.6f : 0.95f, height = isLarge ? 0.3f : unit.Kind == UnitKind.Camp ? 0.2f : 0.13f;
             float left = unit.Hp / (float)unit.MaxHp, rim = 0.04f;
-            Vector3 corner = At(unit.Position, unit.Height + BarGapMetres) + new Vector3(-width / 2f, 0f, 0f);
+            Vector3 corner = At(unit.Position, unit.Height + (isLarge ? 3f : 1f) * BarGapMetres) + new Vector3(-width / 2f, 0f, 0f);
             // The second one is a little nearer to the camera, so it is always drawn on top.
             Vector3 nearer = ToTheCamera * new Vector3(0f, 0.05f, 0f);
             palette.DrawGlow(back, Matrix4x4.TRS(corner + ToTheCamera * new Vector3(-rim, 0f, -rim), ToTheCamera, new Vector3(width + 2f * rim, 1f, height + 2f * rim)), new Color(0f, 0f, 0f, 0.8f));

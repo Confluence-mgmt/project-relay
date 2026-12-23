@@ -62,7 +62,7 @@ namespace Relay.Game
 
         // On the ground they are exactly as wide as what one cannot walk through.
         private static ShapeMesh Tower(float radius) => new ShapeMesh()
-            .Turned(RoundSides, (radius, 0f), (radius, 0.4f), (0.62f * radius, 0.75f), (0.5f * radius, 3.3f), (0.72f * radius, 3.6f), (0.72f * radius, 4.05f), (0.3f * radius, 4.05f), (0f, 4.4f));
+            .Turned(RoundSides, (radius, 0f), (radius, 0.4f), (0.5f * radius, 0.7f), (0.38f * radius, 3.2f), (0.55f * radius, 3.5f), (0.55f * radius, 3.9f), (0.25f * radius, 3.9f), (0f, 4.4f));
 
         private static ShapeMesh Core(float radius) => new ShapeMesh()
             .Turned(RoundSides, (radius, 0f), (radius, 0.35f), (0.7f * radius, 0.7f), (0.35f * radius, 0.8f))

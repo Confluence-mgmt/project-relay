@@ -463,6 +463,13 @@ namespace Relay.Rooms.Tests
             Assert.Equal(RoomOutcome.Done, table.Do('a', RoomAction.TakeSeat, 4));
             Assert.Equal(2, table.See('a').LeaderSeat);
             Assert.Equal(RoomOutcome.Done, table.Do('c', RoomAction.TakeOut, guest: 1));
+            // Now it is hers, although b is here longer. When the one who has it for a while goes, she has it again and not b.
+            table.Join('d', code);
+            table.Wait(120_000, "bcd");
+            Assert.Equal(0, table.See('b').LeaderSeat);
+            table.Do('d', RoomAction.Leave);
+            Assert.Equal(RoomOutcome.Done, table.Do('c', RoomAction.StillHere));
+            Assert.Equal(2, table.See('b').LeaderSeat);
         }
 
         [Fact]

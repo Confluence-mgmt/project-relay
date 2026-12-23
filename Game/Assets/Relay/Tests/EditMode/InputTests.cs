@@ -71,6 +71,50 @@ namespace Relay.Game.Tests
             Assert.IsEmpty(Press(new DuelButtons { Cursor = new MapPoint(1f, 1f) }), "Nothing was pressed.");
         }
 
+        /// <summary>A and then a left click, or shift and a right click. Never both a walk and an attack-move, and the click is nobody else's any more.</summary>
+        [Test]
+        public void Attack_move()
+        {
+            var key = new AttackMoveKey();
+            var at = new MapPoint(6.3f, 1.8f); // on the enemy: the server picks him
+            DuelButtons Read(DuelButtons pressed)
+            {
+                (pressed.HasCursor, pressed.Cursor) = (true, at);
+                key.Read(ref pressed);
+                return pressed;
+            }
+
+            Assert.IsFalse(Read(new DuelButtons { LeftClick = true }).AttackMove, "nobody asked for it");
+            Assert.IsFalse(Read(new DuelButtons { AttackKey = true }).AttackMove);
+            Assert.IsTrue(key.IsArmed);
+            DuelButtons click = Read(new DuelButtons { LeftClick = true });
+            Assert.IsTrue(click.AttackMove && !click.LeftClick && !key.IsArmed);
+            CommandIntent order = Press(click).Single();
+            Assert.AreEqual((Verb.AttackMove, 0, new Vec2(6_300, 1_800)), (order.Verb, order.TargetId, new Vec2(order.AimXMm, order.AimYMm)));
+            Assert.AreEqual((Verb.AttackMove, true), (marks.Single().Verb, marks.Single().IsTaken));
+
+            click = Read(new DuelButtons { RightClick = true, HasShift = true });
+            Assert.IsTrue(click.AttackMove && !click.RightClick);
+            Assert.AreEqual(Verb.AttackMove, Press(click).Single().Verb);
+            Assert.AreEqual(Verb.AttackMove, Press(new DuelButtons { AttackMove = true, MarchTo = new MapPoint(9f, 9f), Cursor = at }).Single().Verb);
+
+            // Any other order takes it back.
+            foreach (DuelButtons other in new[] { new DuelButtons { RightClick = true }, new DuelButtons { Stop = true }, new DuelButtons { Hold = true }, new DuelButtons { Q = true }, new DuelButtons { Recall = true } })
+            {
+                Read(new DuelButtons { AttackKey = true });
+                Assert.IsFalse(Read(other).AttackMove);
+                Assert.IsFalse(Read(new DuelButtons { LeftClick = true }).AttackMove);
+            }
+            Read(new DuelButtons { AttackKey = true });
+            key.Forget();
+            Assert.IsFalse(key.IsArmed);
+
+            // The quick way needs no click.
+            key.IsQuick = true;
+            Assert.IsTrue(Read(new DuelButtons { AttackKey = true }).AttackMove);
+            Assert.IsFalse(key.IsArmed);
+        }
+
         /// <summary>In a duel the button does nothing: there is no home.</summary>
         [Test]
         public void B_goes_home_in_a_whole_match()

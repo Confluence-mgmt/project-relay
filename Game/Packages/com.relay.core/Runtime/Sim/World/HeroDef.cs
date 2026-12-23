@@ -9,7 +9,7 @@ namespace Relay.Sim
         public static readonly HeroDef Jinwoo = new HeroDef(1200, 5500, 500, new BasicAttackDef(100, 2000, 30, 6, 0));
 
         public HeroDef(int maxHp, int speedMmPerSec, int radiusMm, BasicAttackDef basic,
-            AbilityDef? q = null, AbilityDef? w = null, AbilityDef? e = null, AbilityDef? r = null)
+            AbilityDef? q = null, AbilityDef? w = null, AbilityDef? e = null, AbilityDef? r = null, HeroStats? stats = null)
         {
             if (maxHp <= 0) throw new ArgumentOutOfRangeException(nameof(maxHp));
             if (speedMmPerSec <= 0) throw new ArgumentOutOfRangeException(nameof(speedMmPerSec));
@@ -22,9 +22,50 @@ namespace Relay.Sim
             W = w;
             E = e;
             R = r;
+            Stats = stats;
+            if (stats != null) CheckAgainst(stats);
         }
 
+        /// <summary>A hero with stats. What he has at level 1 comes from them, and nobody has to write it twice.</summary>
+        public static HeroDef With(HeroStats stats, int radiusMm, int projectileSpeedMmPerSec, AbilityDef? q = null, AbilityDef? w = null, AbilityDef? e = null, AbilityDef? r = null)
+        {
+            if (stats == null) throw new ArgumentNullException(nameof(stats));
+            var first = stats.At(1);
+            return new HeroDef(first[StatKind.Health], first[StatKind.MoveSpeed], radiusMm,
+                new BasicAttackDef(first.Basic, stats.RangeMm, stats.BasicHundredths / 100, stats.WindupTicks, projectileSpeedMmPerSec), q, w, e, r, stats);
+        }
+
+        /// <summary>Two places say what a button does at level 1. They must not disagree, or a tooltip would lie.</summary>
+        private void CheckAgainst(HeroStats stats)
+        {
+            var first = stats.At(1);
+            if (MaxHp != first[StatKind.Health] || SpeedMmPerSec != first[StatKind.MoveSpeed] || Basic.Damage != first.Basic) throw new ArgumentException("Not the hero of these stats.", nameof(stats));
+            for (int slot = 0; slot < AbilitySlots.Count; slot++)
+            {
+                if (!(Ability((AbilitySlot)slot) is AbilityDef ability)) continue;
+                if (ability.Strikes is StrikeDef strikes) Check(strikes.Amount, strikes.Damage);
+                if (ability.Finisher is StrikeDef finisher) Check(finisher.Amount, finisher.Damage);
+                if (ability.Dash?.Hit is DashHitDef hit) Check(hit.Amount, hit.Damage);
+                if (ability.Wall is WallDef wall && wall.Damage > 0) Check(wall.Amount, wall.Damage);
+                if (!(ability.Shot is ShotDef shot)) continue;
+                Check(shot.Amount, shot.Damage);
+                Check(shot.LaterAmount, shot.LaterDamage);
+            }
+
+            void Check(AmountId id, int damage)
+            {
+                var amount = stats.Ability(id); // throws for one that he does not have
+                if (amount.First != damage || !amount.Hit.HasValue) throw new ArgumentException($"{id} is {amount.First} in the stats and {damage} here.", nameof(stats));
+            }
+        }
+
+        /// <summary>At level 1. <see cref="HeroState.MaxHp"/> is what counts in a match.</summary>
         public int MaxHp { get; }
+
+        /// <summary>
+        /// What he gains with levels, and his armor. Null for a hero of a test: he never gets stronger, has no armor, and everything he does is physical.
+        /// </summary>
+        public HeroStats? Stats { get; }
 
         /// <summary>At 30 ticks a second this is also the speed in thirtieths of a millimetre per tick (ruling R9).</summary>
         public int SpeedMmPerSec { get; }
@@ -59,6 +100,7 @@ namespace Relay.Sim
                 hasher.Add(ability != null);
                 ability?.WriteTo(hasher);
             }
+            hasher.Add(StatTable.NumberOf(Stats));
         }
     }
 }

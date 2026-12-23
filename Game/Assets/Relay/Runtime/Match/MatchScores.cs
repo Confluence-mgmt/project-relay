@@ -7,12 +7,12 @@ namespace Relay.Game
     public struct ScoreLine
     {
         /// <summary>As this player saw it last, and at the end as it was.</summary>
-        public int? Rank;
+        public int? Level;
 
         public int? Takedowns, Deaths, Assists, LastHits, Damage, Gold;
     }
 
-    /// <summary>The numbers of all six, one line for each seat. They come from the server's table, and the ranks of the match from the snapshots.</summary>
+    /// <summary>The numbers of all six, one line for each seat. They come from the server's table, and the levels of the match from the snapshots.</summary>
     public sealed class MatchScores
     {
         private readonly ScoreLine[] lines = new ScoreLine[WorldState.SeatCount];
@@ -30,7 +30,7 @@ namespace Relay.Game
         /// <param name="table">Null before the server has said it.</param>
         public void Read(SnapshotMessage newest, ScoresMessage table)
         {
-            for (int i = 0; i < newest.Heroes.Count; i++) lines[newest.Heroes[i].EntityId - EntityIds.FirstHero].Rank = newest.Heroes[i].Rank;
+            for (int i = 0; i < newest.Heroes.Count; i++) lines[newest.Heroes[i].EntityId - EntityIds.FirstHero].Level = newest.Heroes[i].Level;
             if (table == null || table == read) return;
             read = table;
             for (int seat = 0; seat < lines.Length; seat++)
@@ -42,7 +42,7 @@ namespace Relay.Game
                 line.Assists = entry.Assists;
                 line.LastHits = entry.LastHits;
                 if (!(entry.Final is FinalScore final)) continue;
-                line.Rank = final.Rank;
+                line.Level = final.Level;
                 line.Damage = final.Damage;
                 line.Gold = final.Gold;
             }

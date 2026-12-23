@@ -293,8 +293,8 @@ namespace Relay.Sim.Tests.Bots
                 hero.AttackReadyTick = world.Tick + 99;
                 if (!hero.IsAlive || Sees(world, team, world.UnitAt(hero.Seat))) continue;
                 heroes++;
+                hero.RaiseTo(6);
                 hero.Hp = 1;
-                hero.Rank = 6;
                 hero.Position += new Vec2(0, 1);
                 if (Sees(other, team, other.UnitAt(hero.Seat))) hero.Position -= new Vec2(0, 1);
                 hero.Cast = new ActiveCast(999, AbilitySlot.R, world.Tick, Direction.From(new Vec2(0, 1)));

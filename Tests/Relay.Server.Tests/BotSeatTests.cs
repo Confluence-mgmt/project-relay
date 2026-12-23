@@ -75,7 +75,7 @@ namespace Relay.Server.Tests
                 var replay = rig.Host.ToReplay();
                 var orders = Enumerable.Range(0, 6).Select(seat => replay.Commands.Count(c => c.Stamped.Command.Seat == seat)).ToArray();
                 _output.WriteLine($"seed {seed}: {rig.Host.Result?.Outcome} {rig.Host.Result?.Reason} at {world.Tick / 1_800}:{world.Tick / 30 % 60:00}, orders {string.Join(' ', orders)}, "
-                    + $"ranks {string.Join(' ', world.Heroes.Select(h => h.Rank))}, recalls {replay.Commands.Count(c => c.Stamped.Command.Verb == Verb.Recall)}, {each:0.000} ms a tick with the client");
+                    + $"levels {string.Join(' ', world.Heroes.Select(h => h.Level))}, recalls {replay.Commands.Count(c => c.Stamped.Command.Verb == Verb.Recall)}, {each:0.000} ms a tick with the client");
 
                 Assert.True(world.IsOver && rig.Host.State == HostState.Done, string.Join("\n", rig.Log));
                 Assert.True(rig.Host.Result!.Outcome is MatchOutcome.BlueWins or MatchOutcome.RedWins, $"{rig.Host.Result.Outcome}");
@@ -134,7 +134,7 @@ namespace Relay.Server.Tests
                 {
                     seenFoes++;
                     var shown = snapshot.Find(foe.Id) ?? throw new Exception($"Hero {foe.Id} is hidden from the player on tick {view.Tick}.");
-                    Assert.Equal((shown.Position, shown.Hp, shown.MaxHp, shown.Rank), (foe.Place, foe.Hp, foe.MaxHp, foe.Rank));
+                    Assert.Equal((shown.Position, shown.Hp, shown.MaxHp, shown.Level), (foe.Place, foe.Hp, foe.MaxHp, foe.Level));
                     if (!(foe.Cast is SeenCast cast)) continue;
                     // The snapshot only shows where he looks. That he casts comes as an event, to whoever saw him begin.
                     Assert.Equal(shown.Facing, cast.Aim);
@@ -212,8 +212,8 @@ namespace Relay.Server.Tests
                     }
                     if (hero.Team == team || !hero.IsAlive || TeamSight.Sees(world, Map.Sight, team, world.UnitAt(hero.Seat))) continue;
                     Heroes++;
+                    hero.RaiseTo(6);
                     hero.Hp = 1;
-                    hero.Rank = 6;
                     Vec2 place = hero.Position;
                     hero.Position = CrossroadsMap.Spawns[hero.Seat];
                     if (TeamSight.Sees(other, Map.Sight, team, other.UnitAt(hero.Seat))) hero.Position = place;

@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 import numpy as np
 from .m3 import *
-from .body import RIG_FILE
+from .body import RIG_FILE, SET
 
-BODY = dict(hips=3, hips_rot=3, chest_rot=3, head_rot=3, elbow_r=1, elbow_l=1, fist_r=1, fist_l=1, shrug_r=1, shrug_l=1)
+BODY = dict(hips=3, hips_rot=3, chest_rot=3, head_rot=3, elbow_r=1, elbow_l=1, fist_r=1, fist_l=1, shrug_r=1, shrug_l=1, back_r=1, back_l=1)
 FINGERS = ("index", "middle", "ring", "pinky")
 NEEDED = ["root", "pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head"] + [f"{b}_{s}" for s in "lr" for b in (
     "clavicle", "upperarm", "lowerarm", "hand", "middle_01", "thigh", "calf", "foot", "ball")]
@@ -72,24 +72,25 @@ class Rig:
             fwd = np.clip(wd[1], -.6, 1) * 34 * w; lift = np.clip(wd[2], -.4, 1) * 22 * w + c["shrug_"+s]
             D[cl] = C @ axis((0, 0, 1), sx*fwd) @ axis((0, 1, 0), -sx*lift)
             S = P[cl] + D[cl] @ off
-            e = np.radians(c["elbow_"+s]); pole = C @ v(sx*np.sin(e), -.35, -np.cos(e))
+            e = np.radians(c["elbow_"+s]); pole = C @ v(sx*np.sin(e), -.35 - c.get("back_"+s, 0.), -np.cos(e))      # back: elbow drawn behind him, a fist chambered at the hip
             info["arm_"+s] = self._limb(D, P, up, low, end, S, T, pole, FWD, l1, l2, .93)
             tw = -sx * c["fist_"+s]; a1 = unit(P[end] - P[low])
             D[end] = axis(a1, tw) @ D[low]; D[low] = axis(a1, tw*.45) @ D[low]
             back = sx * unit(np.cross(self.hand[s], FWD))         # back of the hand in the rest pose
             for f in FINGERS:
+                if f"{f}_02_{s}" not in h: continue                # fists that are always closed have no finger bones
                 Rf = D[end]
                 for i, deg in ((1, 72), (2, 95), (3, 60)):
                     b = f"{f}_0{i}_{s}"; Rf = Rf @ axis((0, 1, 0), sx*deg); D[b] = Rf
             Rt = D[end] @ axis(back, sx*-20) @ axis((0, 1, 0), sx*25)
-            for i, deg in ((1, 0), (2, 30), (3, 45)):
+            for i, deg in ((1, 0), (2, 30), (3, 45)) if f"thumb_01_{s}" in h else ():
                 Rt = Rt @ axis(back, sx*deg); D[f"thumb_0{i}_{s}"] = Rt
             # legs
             up, low, end, ball = "thigh_"+s, "calf_"+s, "foot_"+s, "ball_"+s; f = c["foot_"+s]
             H = P["pelvis"] + D["pelvis"] @ (h[up] - h["pelvis"])
             F = ypr(f["yaw"], f["pitch"], f.get("roll", 0))
             B = v(f["x"], f["y"], f["z"] + h[ball][2]); A = B - F @ (h[ball] - h[end])
-            knee = ypr(f["knee"], 0, 0) @ v(sx*.12, 1, .15)
+            knee = ypr(f["knee"], 0, 0) @ v(sx*.12, 1, .15); flat = smooth(40, 75, c["hips_rot"][1]); knee = knee*(1-flat) + (D["pelvis"] @ v(sx*.12, 1, 0))*flat      # lying on his face, knees point down
             info["leg_"+s] = self._limb(D, P, up, low, end, H, A, knee, -FWD, k1, k2, None if f.get('down') else .97)
             A = P[end]; D[end] = F; P[ball] = A + F @ (h[ball] - h[end])
             D[ball] = ypr(f["yaw"], min(f["pitch"], 0) + max(f["pitch"], 0) * f.get("toe", 0.), 0)
@@ -97,5 +98,5 @@ class Rig:
             p = self.parent[b]
             if b not in D: D[b] = D[p]
             if b not in P: P[b] = P[p] + D[p] @ (h[b] - h[p]) if p else h[b]
-        info["knuckles_r"], info["knuckles_l"] = (P["hand_"+s] + D["hand_"+s] @ self.hand[s]*.13 for s in "rl")
+        info["knuckles_r"], info["knuckles_l"] = (P["hand_"+s] + D["hand_"+s] @ self.hand[s]*SET.get("knuckles", .13) for s in "rl")
         return dict(D=D, P=P, info=info)

@@ -12,7 +12,7 @@
 
 **Stays out of:** Code
 
-**Blocked by:** T-095, T-122
+**Blocked by:** T-095, T-122, T-127
 
 **Good to know:** Michael turned the first draft down on 23 December (R106). T-095 rewrites it on the same branch history, so this ticket closes when T-095 merges. the choice is made at 02:00 and upgraded at 06:00. Jinwoo's two trees today are both damage. Michael wants the full damage fighter and the bruiser. The number of trees per hero follows from his archetypes, two or three.
 

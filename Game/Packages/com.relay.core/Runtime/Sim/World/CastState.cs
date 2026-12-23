@@ -89,7 +89,7 @@ namespace Relay.Sim
     }
 
     /// <summary>
-    /// A cast that was ordered up to four ticks too early and waits for its first possible tick (SPEC section 04). That is the end
+    /// A cast that was ordered too early and waits for its first possible tick (<see cref="KeptCasts"/>). That is the end
     /// of the running cast, of a stun or root (ruling R73), or for a second Phantom Step the end of the ticks between two (ruling R20).
     /// </summary>
     public readonly struct BufferedCast

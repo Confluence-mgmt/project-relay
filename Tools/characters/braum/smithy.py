@@ -91,7 +91,9 @@ class Smithy:
         P, F = lathe([(0, r), (r * .55, r * .72), (r * .8, .0008)], n=6); F = F + [list(range(6))]; K = frame(out_, (0, .3, 1)); Q, F = outward(np.asarray(at) + P @ K.T, F); self.add(name, "bronze", np.column_stack([Q, self.on(len(Q), bone)]), F, None, (Q, F, [P[f][:, 1:] for f in F]))
     def fitted(self, name, paint, X, F, field, grow_by, thick=.014, tint=None, relief=None):
         """A plate cut from the body's own surface where field > 0, lifted, closed at its rim. Returns the lifted open surface, for trims."""
-        X, F, f = clip(X, F, field); g = np.full(len(X), grow_by, float) + (0 if relief is None else relief(X[:, :3], f)); Y = grow(X, F, g); self.add(name, paint, *rim(Y, F, thick), tint); return Y, F
+        X, F, f = clip(X, F, field); g = np.full(len(X), grow_by, float) + (0 if relief is None else relief(X[:, :3], f)); Y = grow(X, F, g); Q, G = rim(Y, F, thick)
+        if callable(tint): tint = np.concatenate([tint(X[:, :3]), np.ones((len(Q) - len(Y), 3)) * .7])
+        self.add(name, paint, Q, G, tint); return Y, F
     def bar(self, name, paint, path, side, width, thick, bones=None, closed=False, every=.035, tint=None, up=None, fine=None):
         """A straight bar with crisp edges along a path. side: which way its width lies, one for all or one per point. path may carry weights."""
         path = np.asarray(path, float); L = np.linalg.norm(np.diff(path[:, :3], axis=0), axis=1).sum(); k = path.shape[1]; Q = np.column_stack([path, np.broadcast_to(np.asarray(side, float), (len(path), 3))]); m = max(3, int(L / every) + 1)

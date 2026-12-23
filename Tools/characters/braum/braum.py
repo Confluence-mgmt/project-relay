@@ -22,6 +22,7 @@ BODY = {M + "caucasian-male-young": .66, M + "caucasian-male-old": .34, M + "uni
         "cheek/l-cheek-bones-incr": .6, "nose/nose-volume-incr": .45, "nose/nose-width1-incr": .35, "nose/nose-width2-incr": .5, "nose/nose-hump-incr": .4, "eyebrows/eyebrows-angle-down": .5,
         "eyebrows/eyebrows-trans-down": .2, "eyes/l-eye-scale-incr": .95, "eyes/l-eye-height2-incr": .35, "eyes/l-eye-bag-incr": .3}
 HEAD = 1.30; HS = HEAD / 1.10                                                               # the head is a good sixth bigger than nature: from the game camera it has to win
+ENAMEL = np.array([.20, .58, 1.75])                                                         # blue fired onto the steel: chest and shield shoulder
 FIST = 1.22; BOOT = 1.20; SIZE = 1.06                                                       # hands and feet bigger too, and last the whole man
 BAR = np.array([.125, 0, -.030]) * FIST                                                     # what the fists close round, in the hand's own frame
 
@@ -85,12 +86,13 @@ def cuirass(b):
     for k, (lo, hi, g) in enumerate(((zs - .055, zs + .070, .040), (zs + .030, zs + .150, .034), (zs + .110, zb + .06, .028))): Y, G = S.fitted(f"belly{k}", "plate", X, F, np.minimum(P[:, 2] - lo + .020 * point(P, .07), hi - P[:, 2]), g, tint=.80, relief=lambda q, f: .010 * point(q, .02) + .004 * (1 - step(f, .012, .015)))
     panel = lambda P: P[:, 2] - zb - .052 - .42 * np.abs(P[:, 0])                                                                                       # two crisp chevrons that rise from the breastbone to the shoulders
     relief = lambda P, f: .011 * point(P, .014) + (P[:, 1] < 0) * (.010 * step(panel(P), 0, .004) + .010 * step(panel(P) - .058, 0, .004)) + (P[:, 1] >= 0) * .007 * step(np.abs(P[:, 0]) - .035, 0, .004)
-    Y, G = S.fitted("breast", "plate", X, F, np.minimum(body, P[:, 2] - zb + .065 * point(P, .085)), .046, .018, .74, relief); S.trim("breast_edge", "bronze", Y, G, .011, .008, .040); tree = BVHTree.FromPolygons([Vector(p) for p in Y[:, :3]], G)
+    enamel = lambda P: 1 + (ENAMEL - 1) * (step(panel(P) - .064, 0, .003) * (P[:, 1] < .02))[:, None]
+    Y, G = S.fitted("breast", "plate", X, F, np.minimum(body, P[:, 2] - zb + .065 * point(P, .085)), .046, .018, lambda P: .74 * enamel(P), relief); S.trim("breast_edge", "bronze", Y, G, .011, .008, .040); tree = BVHTree.FromPolygons([Vector(p) for p in Y[:, :3]], G)
     def on_breast(q):
         out = []
         for x_, z_, up in q: hit, n, *_ = tree.ray_cast(Vector((x_, -1, z_)), Vector((0, 1, 0))); out.append(np.array(hit or (x_, -.2, z_)) + [0, -.0, 0])
-        out = np.array(out); S.bar("mark", "bronze", out, np.cross(np.gradient(out, axis=0), (0, -1, 0)), .0085, .009, "spine_03", every=.03)
-    mark(on_breast, (0, zb + .092), .80, 0)
+        out = np.array(out); S.bar("mark", "bronze", out, np.cross(np.gradient(out, axis=0), (0, -1, 0)), .0095, .010, "spine_03", every=.03, tint=1.35)
+    mark(on_breast, (0, zb + .088), 1.05, 0)
     a = np.linspace(0, 2 * math.pi, 49); dip = .030 * np.cos(a / 2) ** 8; circle = lambda r, z, d=1.: np.stack([np.sin(a) * r, nk[1] + .006 - np.cos(a) * r * .94, nk[2] + z - dip * d], 1)
     for k, (r0, r1, z0, z1) in enumerate(((.146, .134, -.045, .022), (.134, .146, .012, .058))):
         R = np.stack([circle(r0, z0, 0), circle((r0 + r1) / 2 + .005, (z0 + z1) / 2), circle(r1, z1), circle(r1 - .012, z1), circle(r0 - .012, z0, 0)])[:, :-1]; low = sheet(R[:4, ::2], True); low = turned(low, np.append(nk[:2], nk[2] + z0)); P_, F_ = outward(R.reshape(-1, 3), grid(5, 48, True) + [[4 * 48 + j, 4 * 48 + (j + 1) % 48, (j + 1) % 48, j] for j in range(48)]); S.add(f"gorget{k}", "plate", np.column_stack([P_, S.on(len(P_), "spine_03")]), F_, .62, low)
@@ -101,7 +103,7 @@ def shoulders(b):
     """Left a dome over three lames, right one block of carved stone."""
     S, sh, J = b.S, b.sh, b.J; el = J("lowerarm01"); u = unit(el - sh); K = frame((.92, -.06, .42), (-.4, 0, 1)); at = sh + [.004, 0, .030]; two = ("clavicle_l", "upperarm_l")
     crest = lambda P: P + np.stack([.014 * np.exp(-(P[:, 1] / .016) ** 2) * (P[:, 2] > 0), 0 * P[:, 1], .014 * np.exp(-(P[:, 1] / .016) ** 2) * (P[:, 2] > 0)], 1)
-    S.shell("dome", "plate", [(.160, .002), (.152, .050), (.128, .100), (.084, .142), (.026, .168), (-.040, .178)], at, K, two, n=20, squash=(1.06, 1), power=2.4, t=.016, tint=.72, warp=crest, edge=("bronze", .011, .008), relief=lambda a: .006 * step(a[..., 0], .104, .100) + .006 * step(a[..., 0], .052, .048))
+    S.shell("dome", "plate", [(.160, .002), (.152, .050), (.128, .100), (.084, .142), (.026, .168), (-.040, .178)], at, K, two, n=20, squash=(1.06, 1), power=2.4, t=.016, tint=ENAMEL, warp=crest, edge=("bronze", .011, .008), relief=lambda a: .006 * step(a[..., 0], .104, .100) + .006 * step(a[..., 0], .052, .048))
     P, F = lathe([(.164, .001), (.170, .014), (.168, .030), (.152, .042), (.140, .040)], n=24); S.put("dome_cap", "bronze", (P, F), at, K, two, None, 1, sheet(lathe([(.170, .004), (.168, .030), (.146, .044)], n=10)[0].reshape(3, 10, 3), True)); Ka = frame(u, (.75, 0, .65))
     for k, (t0, r0, r1) in enumerate(((.075, .148, .160), (.125, .136, .148), (.175, .122, .136))): S.shell(f"arm{k}", "plate", [(t0, r0), (t0 + .036, (r0 + r1) / 2 + .004), (t0 + .066, r1)], sh + u * .02, Ka, "upperarm_l", 125, 12, (1, 1), 2.3, .010, .80, edge=("bronze" if k == 2 else "plate", .008, .006))
     sr = sh * [-1, 1, 1]; ur = unit(J("lowerarm01", "R") - sr); K = frame((-.68, -.24, .70), (.3, -1, .15)); at = sr + [0, 0, .030]; two = ("clavicle_r", "upperarm_r")
@@ -150,7 +152,7 @@ def beard(b):
     S, lip, chin, eye = b.S, b.lip, b.chin, b.eye; H = HS; X, F, _ = select(b.B1, b.F1, b.w(b.B1, "Head", "neck_01") > .6); X, F = subdivide(X, F); P = X[:, :3]; ax = np.abs(P[:, 0]); mouth = np.hypot(ax / (.026 * H), (P[:, 2] - lip[2] + .001) / (.0085 * H)) - 1
     f = np.minimum(np.minimum(lip[2] + .010 * H + .75 * np.maximum(ax - .024 * H, 0) - P[:, 2], mouth * .012), np.minimum(eye[1] + .080 * H - P[:, 1], P[:, 2] - chin[2] + .040 * H)); S.fitted("beard", "hair", X, F, f, .004, .006, .50, lambda P, f: .010 * step(f, 0, .020))
     top = b.at_face; go = lambda p, *steps: np.cumsum(np.array([p, *steps], float) * np.array([[1.]] + [[H]] * len(steps)), 0); n = 0
-    def lay(p, steps, wd, th, dark=.62, bright=1.7, grooves=4, lift=(0, -1, .15), name="lock_", root=.22): nonlocal n; n += 1; S.lock(f"{name}{n}", "hair", go(p, *steps), lift, wd * H, th * H, "Head", 40 + n, dark, bright, grooves, root=root)
+    def lay(p, steps, wd, th, dark=.40, bright=1.75, grooves=4, lift=(0, -1, .15), name="lock_", root=.22): nonlocal n; n += 1; S.lock(f"{name}{n}", "hair", go(p, *steps), lift, wd * H, th * H, "Head", 40 + n, dark, bright, grooves, root=root)
     for x, z, dx, L, wd in ((-.060, .034, -.10, .120, .021), (.060, .034, .10, .120, .021), (-.053, .008, -.10, .135, .024), (.053, .008, .10, .135, .024), (-.038, -.022, -.10, .150, .026), (.038, -.022, .10, .150, .026), (-.020, -.036, -.05, .172, .027), (.020, -.036, .05, .172, .027), (0, -.040, 0, .195, .030)):        # cheeks first, chin last and longest
         p = top(x * H, lip[2] + z * H) + [0, .004, 0]; o = unit([x * 14, -1, .1]); s = np.sign(x); lay(p, [[dx * L * .5 + s * .006, -.022, -L * .22], [dx * L * .4, -.012, -L * .28], [-dx * L * .1, -.002, -L * .27], [-dx * L * .9, .008, -L * .23]], wd * 1.08, .017, lift=o)
     for s in (-1, 1):
@@ -181,7 +183,7 @@ def waist(b):
     """Belt, thigh plates on the skirt bones, blue cloth on the sash bones. All hang on one round hip line, so nothing follows the flesh."""
     S, sk, zs = b.S, b.sk, b.zs; c = sk.col; X, _ = b.cloth(("pelvis", "spine_01", "spine_02", "thigh_l", "thigh_r"), zs - .20, zs + .04, 26); deg = np.degrees(np.arctan2(X[:, 0], -X[:, 1])) % 360; r = np.hypot(X[:, 0], X[:, 1]); far = np.array([r[np.abs((deg - d + 180) % 360 - 180) < 12].max() for d in range(0, 360, 5)]); far = np.maximum(far, (np.roll(far, 72 // 2)[::1] * 0 + far)); far = (far + far[(-np.arange(72)) % 72]) / 2; far = smooth(far[:, None], np.array([(i, (i + q) % 72) for i in range(72) for q in (-1, 1)]), 30)[:, 0]
     R = lambda d: np.interp(np.asarray(d, float) % 360, np.arange(0, 361, 5), np.append(far, far[0])); to = lambda d: np.stack([np.sin(np.radians(d)), -np.cos(np.radians(d)), 0 * np.asarray(d, float)], -1); at = lambda d, z, off=0.: to(d) * (R(d) + off)[..., None] + np.array([0, 0, z])
-    a = np.linspace(0, 360, 61); zc = zs - .048; S.bar("belt", "leather", at(a, zc, .030), (0, 0, 1), .048, .016, "pelvis", True, .085, 1.0)
+    a = np.linspace(0, 360, 61); zc = zs - .048; S.bar("belt", "leather", at(a, zc, .018), (0, 0, 1), .050, .030, "pelvis", True, .085, 1.0)
     for q in (-1, 1): S.bar("belt_edge", "bronze", at(a, zc + q * .044, .040), (0, 0, 1), .0065, .011, "pelvis", True, .085)
     for d in (-150, -115, -80, -45, 45, 80, 115, 150): S.nail("stud", at(np.array(float(d)), zc, .046), to(float(d)), "pelvis", .018)
     p = at(np.array(0.), zc - .004, .052); K = frame((0, -1, 0), (0, 0, 1)); spin = rot("x", 22.5)
@@ -250,7 +252,7 @@ def shield(S, wr, K):
         ys = np.concatenate([[few[:, 1].min()], sorted(set(np.round(few[(few[:, 1] > few[:, 1].min() + .02) & (few[:, 1] < few[:, 1].max() - .04), 1], 4)) | {-.32, -.18, .14, .28, .40}), [few[:, 1].max() - .034, few[:, 1].max()]]); half = lambda y: max(.02, max([x_ for x_ in np.linspace(0, .42, 400) if inside(few, x_, y)] or [.02]))
         R = np.array([[(x_ * half(np.clip(y, ys[0] + .004, ys[-1] - .004)), y, z + (.004 if relief is not None else 0)) for x_ in np.linspace(-1, 1, nx)] for y in ys]); front = turned(sheet(R), np.tile([0, 0, 1.], ((nx - 1) * (len(ys) - 1), 1))); pt(name, paint, P, B + [[i + k for i in q_[::-1]] for q_ in B] + [[j, i, i + k, j + k] for i, j in ed], tint, front if name == "field" else (np.concatenate([front[0], front[0] - [0, 0, thick]]), front[1] + [[i + len(front[0]) for i in q_[::-1]] for q_ in front[1]], front[2] + [u[::-1] + [1, 0] for u in front[2]]))
     def inside(p, x, y): return all((x - a[0]) * (b[1] - a[1]) / np.linalg.norm(b - a) - (y - a[1]) * (b[0] - a[0]) / np.linalg.norm(b - a) > -1e-6 for a, b in zip(p, np.roll(p, -1, 0)))
-    slab("wood", "leather", f - .012, -.004, .014, inner(.014), (.75, .62, .5), lambda A, q: -.0035 * np.exp(-(((A[:, 0] + .0463) % .0925 - .0463) / .004) ** 2)); slab("field", "crimson", f - .040, .006, .008, inner(.050), None, wall)
+    slab("wood", "leather", f - .012, -.004, .014, inner(.014), (.75, .62, .5), lambda A, q: -.0035 * np.exp(-(((A[:, 0] + .0463) % .0925 - .0463) / .004) ** 2)); slab("field", "crimson", f - .040, .006, .008, inner(.050), 1.9, wall)
     close = lambda p, z: np.column_stack([np.concatenate([p, p[:1]]), np.full(len(p) + 1, z)]); edge = inner(.030)
     for i in range(12): p, q = close(edge, .010)[i:i + 2]; bar("rim", "plate", [p - (q - p) * .03, q + (q - p) * .03], .034, .020, every=.16)
     for i in range(12): p, q = close(inner(.074), .022)[i:i + 2]; bar("bead", "bronze", [p, q], .0075, .009, every=.16)

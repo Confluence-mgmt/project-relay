@@ -37,7 +37,7 @@ namespace Relay.Sim.Tests.Specs
             {
                 var match = new SpecMatch(red: BraumKit.Practice).Put(1, 0).Put(4, -2_000).Take(1, SpecId.IronBody, UpgradeId.Mountain).Take(4, SpecId.Vanguard);
                 for (int i = 0; i < layers; i++) match.Hit(10 + i, 1, 4, 1);
-                match.Hit(25, 5, 1, 1, status: new HitStatus(StatusKind.Stun, 0, 30), push: push).Send(4, Verb.CastW, x: 1).Until(30);
+                match.Hit(25, 5, 1, 1, status: new HitStatus(StatusKind.Stun, 0, 30), push: push).Until(15).Send(4, Verb.CastW, x: -1).Until(30);
                 Assert.Equal(layers < 10, match[1].Has(StatusKind.Stun));
                 Assert.Equal(layers < 10, match[1].Has(StatusKind.Taunt) || match.Events.Any(e => e.Kind == SimEventKind.StatusApplied && e.Amount == (int)StatusKind.Taunt));
                 Assert.Equal(layers == 10 ? 0 : 1_500, match[1].Position.X);

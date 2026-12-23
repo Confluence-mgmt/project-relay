@@ -140,7 +140,7 @@ namespace Relay.Protocol.Tests.Messages
             var old = Snapshot(600, With(new SpecSnapshot[6]));
             for (int first = 0; first < nodes.Length; first++)
             {
-                var hunt = default(HuntState).Kill(1, 2).State.Kill(1, 4).State;
+                var hunt = default(HuntState).After(new[] { 4, 6 }, false);
                 var now = Snapshot(602, With(Enumerable.Range(0, 6).Select(seat => new SpecSnapshot(seat, nodes[(first + seat) % nodes.Length], seat == 1 ? hunt : default)).ToArray()));
                 Assert.Equal(nodes[(first + 1) % nodes.Length], now.Match!.Specs[1].Node);
                 Assert.Equal(Dump(now), Dump(Read<SnapshotMessage>(Encode(now))));
@@ -156,10 +156,9 @@ namespace Relay.Protocol.Tests.Messages
         public void A_hunt_is_told_by_seat()
         {
             // A Red hunter: her enemies are heroes 1 to 3. A Blue one: 4 to 6.
-            var red = new SpecSnapshot(5, null, default(HuntState).Kill(5, 3).State);
+            var red = new SpecSnapshot(5, null, default(HuntState).After(new[] { 3 }, false));
             Assert.Equal((0, false, false, true), (red.HuntsFinished, red.HasHead(0), red.HasHead(1), red.HasHead(2)));
-            var state = default(HuntState);
-            foreach (int id in new[] { 4, 5, 6, 5 }) state = state.Kill(1, id).State;
+            var state = default(HuntState).After(new[] { 4, 5, 6 }, false).After(new[] { 5 }, false);
             var blue = new SpecSnapshot(1, null, state);
             Assert.Equal((1, false, true, false), (blue.HuntsFinished, blue.HasHead(0), blue.HasHead(1), blue.HasHead(2)));
             Assert.False(blue.HasHead(3) || blue.HasHead(-1));

@@ -26,6 +26,17 @@ namespace Relay.Sim
             if (stats != null) CheckAgainst(stats);
         }
 
+        /// <summary>The same hero as he was picked. Only one with a spec (<see cref="SpecKits"/>) is not this himself.</summary>
+        public HeroDef WithoutSpec() => _plain ?? this;
+
+        private HeroDef? _plain;
+
+        internal HeroDef MadeFrom(HeroDef plain)
+        {
+            _plain = plain;
+            return this;
+        }
+
         /// <summary>A hero with stats. What he has at level 1 comes from them, and nobody has to write it twice.</summary>
         public static HeroDef With(HeroStats stats, int radiusMm, int projectileSpeedMmPerSec, AbilityDef? q = null, AbilityDef? w = null, AbilityDef? e = null, AbilityDef? r = null)
         {

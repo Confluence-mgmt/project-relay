@@ -27,7 +27,7 @@ namespace Relay.Sim.Tests.Combat
                     var match = new PracticeMatch(hero, enemy, new Vec2(hero.Basic.RangeMm, 0));
                     match.At(0, Verb.AttackTarget, target: 4).At(0, Verb.Move, FarAway.X, seat: 3).Until(25);
                     Assert.Equal(new[] { 0 }, match.TicksOf(SimEventKind.AttackStarted));
-                    Assert.Equal(hero.Basic.Damage, Assert.Single(match.LossesOf(match.Enemy)).Amount);
+                    Assert.Equal(StatFormulas.Damage(hero.Basic.Damage, HitKind.Physical, hero.Stats!.At(1), enemy.Stats!.At(1)), Assert.Single(match.LossesOf(match.Enemy)).Amount);
                     Assert.True(match.Enemy.Position.X > hero.Basic.RangeMm + 1_000);
                     if (hero.Basic.ProjectileSpeedMmPerSec > 0) continue;
 

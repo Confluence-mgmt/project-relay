@@ -102,7 +102,8 @@ namespace Relay.Tools.Tests.Playtests
             Assert.All(Data.Known, k => Assert.StartsWith("https://", k.Source));
             Assert.All(Data.Limits, l => Assert.True(l.Why.Length > 20));
             var measured = Of129();
-            Assert.All(Data.Limits, l => Assert.True(measured.Has(l.Name), l.Name)); // a misspelt name would never find anything
+            // Until relay-1.41 a lead in a lane was one of ranks.
+            Assert.All(Data.Limits, l => Assert.True(measured.Has(l.Name.Replace("lane_level_gap", "lane_rank_gap")), l.Name)); // a misspelt name would never find anything
             var e = Assert.Throws<FormatException>(() => PlaytestData.Read(new[] { "limit | x | mots | 3 | a | b" }));
             Assert.Contains("mots", e.Message);
         }

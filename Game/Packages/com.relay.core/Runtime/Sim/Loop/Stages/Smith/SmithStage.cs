@@ -79,10 +79,10 @@ namespace Relay.Sim
             foreach (var what in turn.Events)
             {
                 if (what.Kind == SmithEventKind.WaveLeft)
-                    world.FireShot(EntityIds.Smith, world.TakeCastId(), null, SmithWaves.Strike, what.Place, what.Direction, wave: WaveKind.Strike);
+                    world.FireShot(EntityIds.Smith, world.TakeCastId(), null, SmithWaves.Strike, what.Place, what.Direction, HitKind.True, wave: WaveKind.Strike);
                 else if (what.Kind == SmithEventKind.ReturnLeft)
                     world.FireShot(what.HeroId, world.TakeCastId(), world.FindHero(what.HeroId)!.Team == Team.Blue ? Team.Red : Team.Blue, SmithWaves.Return,
-                        what.Place, what.Direction, wave: WaveKind.Return);
+                        what.Place, what.Direction, HitKind.True, wave: WaveKind.Return);
             }
         }
 

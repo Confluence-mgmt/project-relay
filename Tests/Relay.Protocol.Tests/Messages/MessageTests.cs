@@ -391,13 +391,13 @@ namespace Relay.Protocol.Tests.Messages
             AssertPatchRefused(MessageRefusal.UnknownEnum, walled, rampart, 2);
             foreach (var (place, value) in new[] { (1, 72_001), (5, -40_001), (9, 7), (17, 0), (17, 20_001), (21, 0), (21, 20_001), (25, -1), (25, 665), (29, 590), (29, 600) })
                 AssertPatchRefused(MessageRefusal.OutOfRange, walled, rampart + place, I32(value));
-            // The strips come last, with their number at the same place as the first rampart when there is none: team 1, from 2, to 10, width 18, land 22.
+            // The strips come before the beacons, with their number at the same place as the first rampart when there is none: team 1, from 2, to 10, width 18, land 22.
             const int strips = own + 184;
             var strip = new StripSnapshot(Team.Red, new Vec2(4_000, -300), new Vec2(9_000, 200), 1_500, 612);
             var struck = new SnapshotMessage(600, 43, SixHeroes(), Own(), strips: new[] { strip });
             AssertRoundTrip(struck);
             AssertRoundTrip(new SnapshotMessage(600, 43, SixHeroes(), Own(), ramparts: new[] { wall }, strips: new[] { strip, strip }));
-            Assert.Equal(HeaderBytes + strips + 1 + 25, Encode(struck).Length);
+            Assert.Equal(HeaderBytes + strips + 1 + 25 + 1, Encode(struck).Length);
             foreach (byte count in new byte[] { 0, SnapshotMessage.MaxStrips + 1 }) AssertPatchRefused(MessageRefusal.BadCount, struck, strips, count);
             AssertNotSent(MessageRefusal.BadCount, new SnapshotMessage(600, 43, SixHeroes(), Own(), strips: Enumerable.Repeat(strip, SnapshotMessage.MaxStrips + 1).ToArray()));
             AssertPatchRefused(MessageRefusal.UnknownEnum, struck, strips + 1, 2);

@@ -481,7 +481,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("a1980d46f82893f3", original[^1].ToString("x16"));
+            Assert.Equal("3760433d784415e3", original[^1].ToString("x16"));
         }
 
         [Fact]

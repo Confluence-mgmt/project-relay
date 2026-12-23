@@ -32,7 +32,10 @@ class Clips(unittest.TestCase):
 
 class Rules(unittest.TestCase):
     def test_the_rules_are_read_and_not_typed(self):
-        text = M.KIT.read_text(); self.assertIn(f"windupTicks: {R['basic']}", text); self.assertIn(f"releaseTick: {R['rail']}", text); got = M.rules(text.replace(f"windupTicks: {R['basic']}", "windupTicks: 9").replace(f"windowTicks: {R['turn']}", "windowTicks: 15")); self.assertEqual((got["basic"], got["turn"]), (9, 15))
+        kit, table = M.KIT.read_text(), M.TABLE.read_text(); row = next(x for x in table.splitlines() if '"Kite"' in x); self.assertTrue(row.endswith(f", {R['period']*100:_}, {R['basic']},"), row); self.assertIn(f"releaseTick: {R['rail']}", kit)
+        got = M.rules(kit.replace(f"windowTicks: {R['turn']}", "windowTicks: 15"), table.replace(row, row.replace(f", {R['basic']},", ", 9,"))); self.assertEqual((got["basic"], got["turn"], got["speed"], got["period"]), (9, 15, R["speed"], R["period"]))
+        with self.assertRaisesRegex(ValueError, "row for Kite"): M.rules(kit, table.replace('"Kite"', '"Kyte"'))
+        with self.assertRaisesRegex(ValueError, "distanceMm"): M.rules(kit.replace("distanceMm", "metres"))
     def test_every_arrow_leaves_on_its_tick_along_the_aim_from_a_drawn_bow(self):
         for n, rule in SHOTS:
             c = load(n); h = R[rule]; f = c.pose(h); self.assertEqual(c.src["lands"]["shot"], h); self.assertLess(abs(turn(aimed(f))), 4, n); self.assertLess(abs(aimed(f)[2]), .12, n)

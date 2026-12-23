@@ -40,6 +40,8 @@ jobs:
         run: python3 -m unittest discover Tools/animation/tests
       - name: Test Braum's moves against the rules
         run: python3 -m unittest discover Tools/animation/braum/tests
+      - name: Test Kite's moves against the rules
+        run: python3 -m unittest discover Tools/animation/kite/tests
       - name: Test Braum's effects against the rules
         run: python3 -m unittest discover Tools/effects/braum/tests
       - name: Test the character factory

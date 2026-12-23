@@ -108,16 +108,29 @@ C.CLIPS = HERE / "clips"; deliver.OUT = HERE / "fbx"; deliver.NOTE = deliver.OUT
 
 # ---- the rules -------------------------------------------------------------------------------------------------------------------------
 KIT = REPO / "Game/Packages/com.relay.core/Runtime/Sim/Heroes/Kite/KiteKit.cs"
-def rules(kit=None):
-    """Every number a move of hers depends on, read from the simulation's own file."""
+TABLE = REPO / "Game/Packages/com.relay.core/Runtime/Sim/Stats/StatTable.cs"
+def stats(table=None, maker=None):
+    """Her row in the table of stats (T-110). The same reader as Braum's: each number goes by the name HeroStats gives it, so a new column shifts nothing."""
+    row = re.search(r'new HeroStats\("Kite",(.*)', table or TABLE.read_text()); names = re.search(r"HeroStats\(string name, ([^)]*)\)", maker or TABLE.with_name("HeroStats.cs").read_text())
+    if not row or not names: raise ValueError(f"no {'row for Kite in ' + TABLE.name if not row else 'constructor in HeroStats.cs'}: did the table of stats change its shape?")
+    got = dict(zip((p.split()[-1] for p in names.group(1).split(",")), re.findall(r"Line\([^)]*\)|[\d_]+", row.group(1)))); out = {}
+    for ours, theirs in dict(speed="moveSpeedMm", period="basicHundredths", basic="windupTicks").items():
+        if not re.fullmatch(r"[\d_]+", got.get(theirs, "")): raise ValueError(f"no number '{theirs}' for Kite in {TABLE.name}")
+        out[ours] = int(got[theirs].replace("_", ""))
+    return dict(basic=out["basic"], period=out["period"]//100, speed=out["speed"]/1000)
+def rules(kit=None, table=None):
+    """Every number a move of hers depends on, read from the simulation's own files."""
     kit = re.sub(r"//.*", "", kit or KIT.read_text())
     def part(head):
         m = re.search(rf"{head}\(", kit); deep, i = 1, m.end()
         while deep: deep += {"(": 1, ")": -1}.get(kit[i], 0); i += 1
         return kit[m.end():i]
-    def get(text, name): return int(re.search(rf"\b{name}: ([\d_]+)", text).group(1).replace("_", ""))
-    hero, basic, q, w, e, r = part("new HeroDef"), part("new BasicAttackDef"), *(part(rf"\b{k}: new AbilityDef") for k in "qwer")
-    return dict(speed=get(hero, "speedMmPerSec")/1000, basic=get(basic, "windupTicks"), period=get(basic, "periodTicks"), arrow=get(basic, "projectileSpeedMmPerSec")/1000, thread=get(q, "releaseTick"), thread_free=get(q, "controlTick"), thread_far=get(q, "rangeMm")/1000, thread_speed=get(q, "speedMmPerSec")/1000,
+    def get(text, name):
+        m = re.search(rf"\b{name}: ([\d_]+)", text)
+        if not m: raise ValueError(f"no '{name}' for Kite in {KIT.name}")
+        return int(m.group(1).replace("_", ""))
+    q, w, e, r = (part(rf"\b{k}: new AbilityDef") for k in "qwer")
+    return dict(**stats(table), arrow=get(kit, "projectileSpeedMmPerSec")/1000, thread=get(q, "releaseTick"), thread_free=get(q, "controlTick"), thread_far=get(q, "rangeMm")/1000, thread_speed=get(q, "speedMmPerSec")/1000,
         turn=get(w, "windowTicks"), go=get(e, "firstTick"), land=get(e, "firstTick") + get(e, "ticks"), vault_free=get(e, "controlTick"), far=get(e, "distanceMm")/1000, rail=get(r, "releaseTick"), rail_free=get(r, "controlTick"), rail_far=get(r, "rangeMm")/1000, rail_speed=get(r, "speedMmPerSec")/1000, width=get(r, "widthMm")/1000)
 RULES = rules()
 

@@ -87,7 +87,7 @@ def main():
         for who, look in (("jinwoo", OTHERS["jinwoo"][0]), ("braum", OTHERS["braum"][0]), ("kite", str(M.body.HOME/"assets/kite"))):
             n = len(np.load(folder/f"{who}.npz")["p0"]); raw = folder/"raw"/who; todo = [k for k in (want if who == "kite" else sorted({k % n for k in want})) if not (raw/f"game_{k:04d}.png").exists()]
             if not todo: continue
-            (folder/"job.json").write_text(json.dumps(dict(actors=[dict(folder=look, points=str(folder/f"{who}.npz"))], crop=True, cams=[dict(name="game", turn=0, down=55, width=W/K, look=[0, 0, 0])], size=[W, H], engine="cycles", samples=6, out=str(raw), frames=todo))); r = subprocess.run([PY, "-I", str(HERE/"draw.py"), str(folder/"job.json")], capture_output=True, text=True)
+            (folder/"job.json").write_text(json.dumps(dict(actors=[dict(folder=look, points=str(folder/f"{who}.npz"))], crop=True, cams=[dict(name="game", turn=0, down=55, width=W/K, look=[0, 0, 0])], size=[W, H], engine="cycles", samples=6, out=str(raw), frames=todo))); r = subprocess.run([PY, "-I", str(HERE.parent/"braum/draw.py"), str(folder/"job.json")], capture_output=True, text=True)
             if "DRAWN" not in r.stdout: raise SystemExit(r.stdout[-1000:] + r.stderr[-3000:])
             print("drawn", who, len(todo), flush=True)
     size = {w: len(np.load(folder/f"{w}.npz")["p0"]) for w in OTHERS}; plate = cv2.imread(str(HOME/f"work/plate-{W}x{H}-{K}/plate.png")).astype("f4")[..., :3]/255; grey = plate.mean(-1, keepdims=True); plate = grey + (plate-grey)*.72

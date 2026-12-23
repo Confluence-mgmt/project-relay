@@ -24,7 +24,7 @@ def draw(name, ticks, out, face=-90., cols=6, size=300, near=145):
     tmp = body.HOME/"work"/("kite_" + name.replace("@", "_")); tmp.mkdir(parents=True, exist_ok=True); np.savez(tmp/"p.npz", **{f"p{i}": np.array(p, "f4") for i, p in enumerate(pts)})
     fw = W @ v(0, 1, 0); look = [(r + fw*.30 + v(0, 0, .90)).tolist() for r in roots]; cams = [dict(name="game", turn=0, down=55, width=size/90, look=look), dict(name="near", turn=face + near, down=12, width=3.0, look=look)]
     (tmp/"job.json").write_text(json.dumps(dict(actors=[dict(folder=str(body.HOME/"assets/kite"), points=str(tmp/"p.npz"))], cams=cams, size=[size, size], engine="clay", out=str(tmp), frames=list(range(len(ticks))))))
-    r = subprocess.run([str(body.HOME/"venv/bin/python"), "-I", str(M.HERE/"draw.py"), str(tmp/"job.json")], capture_output=True, text=True)
+    r = subprocess.run([str(body.HOME/"venv/bin/python"), "-I", str(M.HERE.parent/"braum/draw.py"), str(tmp/"job.json")], capture_output=True, text=True)
     if "DRAWN" not in r.stdout: raise SystemExit(r.stdout[-1500:] + r.stderr[-3000:])
     cols = min(cols, len(ticks)); rows = -(-len(ticks)//cols); big = Image.new("RGB", (cols*size, rows*2*size)); d = ImageDraw.Draw(big); land = set(c.src["lands"].values())
     for k, t in enumerate(ticks):

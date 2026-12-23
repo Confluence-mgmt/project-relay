@@ -14,7 +14,7 @@ paint.PAINTS |= {
     "hair":    ((.028, .004, .003), (.170, .018, .005), (.590, .085, .012), (1.00, .300, .050), .44, 0, .80, .70, .22, 0),          # vivid copper
     "ink":     ((.010, .005, .004),) * 3 + ((.03, .014, .010), .6, 0, 0, 0, 0, 0),
 }
-paint.BUDGET = {"skin": 3600, "hair": 260, "gi": 2600, "crimson": 2200, "metal": 3500, "other": 4250}      # triangles
+paint.BUDGET = {"skin": 3600, "hair": 260, "gi": 2600, "crimson": 2200, "metal": 3420, "other": 4150}      # triangles
 paint.MORE = {"glove_l": 3., "glove_r": 2.4, "tail_cape": 2.6, "arrow": 1.5, "circlet": 3., "bow": 1.6, "knee_l": 1.5, "knee_r": 1.5}
 GLOW = (.10, 1., .62)                                                                      # the light in her arrowhead and bow
 

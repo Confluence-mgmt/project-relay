@@ -307,25 +307,25 @@ By hand, and not read by the command.
 
 | Flag | Cause | Pairs | Times | The worst | Simplest scene | Verdict |
 |---|---|---:|---:|---|---|---|
-| BothLost | braum E x sable R | 1 | 8 | 0 | braum E x sable R, 6.5 m, walking closer / closer, both press on tick 0, seen on tick 0 | **open** |
-| BothLost | braum R x sable basic | 1 | 19 | 0 | braum R x sable basic, 7.0 m, walking stands / closer, the wall between, both press on tick 0, seen on tick 0 | **open** |
-| OneTickDecides | jinwoo Q x sable R | 1 | 1 | 114 damage | jinwoo Q x sable R, 1.8 m, both at 35% HP, the second presses 21 later, seen on tick 21: 114 damage | **open** |
-| OneTickDecides | jinwoo E x sable Q | 1 | 3 | 127 damage | jinwoo E x sable Q, 4.5 m, the second aims 45 degrees beside, the first presses 12 later, seen on tick 12: 127 damage | **open** |
-| OneTickDecides | jinwoo R x sable R | 1 | 1 | 156 damage | jinwoo R x sable R, 15.0 m, the first presses 16 later, seen on tick 16: 156 damage | **open** |
-| OneTickDecides | braum E x sable R | 1 | 3 | 197 damage | braum E x sable R, 2.0 m, walking stands / around, the first presses 12 later, seen on tick 12: 78 damage | **open** |
-| OneTickDecides | braum E away x sable R | 1 | 1 | 197 damage | braum E away x sable R, 2.0 m, walking stands / around, the first presses 16 later, seen on tick 16: 197 damage | **open** |
-| OneTickDecides | braum R x sable Q | 1 | 1 | 125 damage | braum R x sable Q, 2.0 m, walking closer / closer, the second presses 31 later, seen on tick 31: 125 damage | **open** |
-| OneTickDecides | braum R x sable R | 1 | 1 | 133 damage | braum R x sable R, 7.0 m, walking stands / closer, the wall between, the first presses 10 later, seen on tick 10: 133 damage | **open** |
-| OneTickDecides | kite Q x sable R | 1 | 3 | 123 damage | kite Q x sable R, 5.0 m, walking away / closer, the first presses 22 later, seen on tick 22: 123 damage | **open** |
-| ShotFromTheGrave | sable basic | 12 | 150 | 9 ticks after the death | jinwoo R x sable basic, 7.5 m, both at 1 HP, both press on tick 0, seen on tick 19: 3 ticks after the death | **open** |
-| SlowNotFelt | sable E | 20 | 1297 | 0 ticks slowed | braum E x sable E, 4.7 m, both press on tick 0, seen on tick 6: 0 ticks slowed | **open** |
-| SlowNotFelt | jinwoo R | 1 | 27 | 0 ticks slowed | jinwoo R x sable E, 9.5 m, both at 1 HP, both press on tick 0, seen on tick 6: 0 ticks slowed | **open** |
-| SlowNotFelt | braum E away | 1 | 9 | 0 ticks slowed | braum E away x sable E, 4.7 m, walking closer / closer, the first presses 75 later, seen on tick 78: 5 ticks slowed | **open** |
-| SlowNotFelt | braum R | 1 | 14 | 0 ticks slowed | braum R x sable E, 2.0 m, both at 1 HP, both press on tick 0, seen on tick 6: 0 ticks slowed | **open** |
-| SlowNotFelt | kite Q | 1 | 1 | 1 ticks slowed | kite Q x sable E, 4.7 m, both at 1 HP, the first presses 6 later, seen on tick 6: 1 ticks slowed | **open** |
-| SlowNotFelt | kite E away | 1 | 4 | 4 ticks slowed | kite E away x sable E, 4.7 m, walking closer / closer, the first presses 79 later, seen on tick 83: 5 ticks slowed | **open** |
-| SlowNotFelt | kite R | 1 | 36 | 1 ticks slowed | kite R x sable E, 4.7 m, both at 1 HP, both press on tick 0, seen on tick 6: 1 ticks slowed | **open** |
-| SlowNotFelt | sable Q | 1 | 1 | 5 ticks slowed | sable Q x sable E, 8.0 m, walking away / closer, the first presses 6 later, seen on tick 6: 5 ticks slowed | **open** |
+| BothLost | braum E x sable R | 1 | 8 | 0 | braum E x sable R, 6.5 m, walking closer / closer, both press on tick 0, seen on tick 0 | accepted |
+| BothLost | braum R x sable basic | 1 | 19 | 0 | braum R x sable basic, 7.0 m, walking stands / closer, the wall between, both press on tick 0, seen on tick 0 | accepted |
+| OneTickDecides | jinwoo Q x sable R | 1 | 1 | 114 damage | jinwoo Q x sable R, 1.8 m, both at 35% HP, the second presses 21 later, seen on tick 21: 114 damage | accepted |
+| OneTickDecides | jinwoo E x sable Q | 1 | 3 | 127 damage | jinwoo E x sable Q, 4.5 m, the second aims 45 degrees beside, the first presses 12 later, seen on tick 12: 127 damage | accepted |
+| OneTickDecides | jinwoo R x sable R | 1 | 1 | 156 damage | jinwoo R x sable R, 15.0 m, the first presses 16 later, seen on tick 16: 156 damage | accepted |
+| OneTickDecides | braum E x sable R | 1 | 3 | 197 damage | braum E x sable R, 2.0 m, walking stands / around, the first presses 12 later, seen on tick 12: 78 damage | accepted |
+| OneTickDecides | braum E away x sable R | 1 | 1 | 197 damage | braum E away x sable R, 2.0 m, walking stands / around, the first presses 16 later, seen on tick 16: 197 damage | accepted |
+| OneTickDecides | braum R x sable Q | 1 | 1 | 125 damage | braum R x sable Q, 2.0 m, walking closer / closer, the second presses 31 later, seen on tick 31: 125 damage | accepted |
+| OneTickDecides | braum R x sable R | 1 | 1 | 133 damage | braum R x sable R, 7.0 m, walking stands / closer, the wall between, the first presses 10 later, seen on tick 10: 133 damage | accepted |
+| OneTickDecides | kite Q x sable R | 1 | 3 | 123 damage | kite Q x sable R, 5.0 m, walking away / closer, the first presses 22 later, seen on tick 22: 123 damage | accepted |
+| ShotFromTheGrave | sable basic | 12 | 150 | 9 ticks after the death | jinwoo R x sable basic, 7.5 m, both at 1 HP, both press on tick 0, seen on tick 19: 3 ticks after the death | accepted |
+| SlowNotFelt | sable E | 20 | 1297 | 0 ticks slowed | braum E x sable E, 4.7 m, both press on tick 0, seen on tick 6: 0 ticks slowed | accepted |
+| SlowNotFelt | jinwoo R | 1 | 27 | 0 ticks slowed | jinwoo R x sable E, 9.5 m, both at 1 HP, both press on tick 0, seen on tick 6: 0 ticks slowed | accepted |
+| SlowNotFelt | braum E away | 1 | 9 | 0 ticks slowed | braum E away x sable E, 4.7 m, walking closer / closer, the first presses 75 later, seen on tick 78: 5 ticks slowed | accepted |
+| SlowNotFelt | braum R | 1 | 14 | 0 ticks slowed | braum R x sable E, 2.0 m, both at 1 HP, both press on tick 0, seen on tick 6: 0 ticks slowed | accepted |
+| SlowNotFelt | kite Q | 1 | 1 | 1 ticks slowed | kite Q x sable E, 4.7 m, both at 1 HP, the first presses 6 later, seen on tick 6: 1 ticks slowed | accepted |
+| SlowNotFelt | kite E away | 1 | 4 | 4 ticks slowed | kite E away x sable E, 4.7 m, walking closer / closer, the first presses 79 later, seen on tick 83: 5 ticks slowed | accepted |
+| SlowNotFelt | kite R | 1 | 36 | 1 ticks slowed | kite R x sable E, 4.7 m, both at 1 HP, both press on tick 0, seen on tick 6: 1 ticks slowed | accepted |
+| SlowNotFelt | sable Q | 1 | 1 | 5 ticks slowed | sable Q x sable E, 8.0 m, walking away / closer, the first presses 6 later, seen on tick 6: 5 ticks slowed | accepted |
 
 Best meetings: kite W x sable R (+206), jinwoo W x sable R (+200), kite E x sable R (+191). Worst: jinwoo Q x sable W (-267), kite R x sable E (-263), kite R x sable W (-233). The number is the average damage lead.
 
@@ -338,8 +338,8 @@ Best meetings: kite W x sable R (+206), jinwoo W x sable R (+200), kite E x sabl
 | BothLost | braum R x kite basic | 1 | 9 | 0 | braum R x kite basic, 7.0 m, walking stands / closer, the wall between, the second presses 5 later, seen on tick 5 | accepted |
 | BothLost | braum R x kite Q | 1 | 6 | 0 | braum R x kite Q, 7.0 m, walking stands / closer, the wall between, the second presses 8 later, seen on tick 8 | accepted |
 | BothLost | braum R x kite R | 1 | 26 | 0 | braum R x kite R, 7.0 m, walking stands / closer, the wall between, both press on tick 0, seen on tick 0 | accepted |
-| BothLost | braum E x sable R | 1 | 8 | 0 | braum E x sable R, 6.5 m, walking closer / closer, both press on tick 0, seen on tick 0 | **open** |
-| BothLost | braum R x sable basic | 1 | 19 | 0 | braum R x sable basic, 7.0 m, walking stands / closer, the wall between, both press on tick 0, seen on tick 0 | **open** |
+| BothLost | braum E x sable R | 1 | 8 | 0 | braum E x sable R, 6.5 m, walking closer / closer, both press on tick 0, seen on tick 0 | accepted |
+| BothLost | braum R x sable basic | 1 | 19 | 0 | braum R x sable basic, 7.0 m, walking stands / closer, the wall between, both press on tick 0, seen on tick 0 | accepted |
 | OneTickDecides | jinwoo basic x jinwoo E | 1 | 11 | 80 damage | jinwoo basic x jinwoo E, 1.8 m, both press on tick 0, seen on tick 0: 80 damage | accepted |
 | OneTickDecides | together | 2 | 2 | 132 damage | braum E x braum E, 1.0 m, both press on tick 0, seen on tick 0: 76 damage | accepted |
 | OneTickDecides | jinwoo basic x braum R | 1 | 1 | 74 damage | jinwoo basic x braum R, 7.0 m, walking closer / closer, the first presses 40 later, seen on tick 40: 74 damage | accepted |
@@ -348,9 +348,9 @@ Best meetings: kite W x sable R (+206), jinwoo W x sable R (+200), kite E x sabl
 | OneTickDecides | jinwoo E x braum R | 1 | 2 | 131 damage | jinwoo E x braum R, 1.8 m, the first aims 45 degrees beside, the second presses 2 later, seen on tick 2: 131 damage | accepted |
 | OneTickDecides | jinwoo R x braum Q | 1 | 1 | 124 damage | jinwoo R x braum Q, 1.8 m, walking stands / around, the second presses 6 later, seen on tick 6: 124 damage | accepted |
 | OneTickDecides | jinwoo basic x kite E | 1 | 1 | 85 damage | jinwoo basic x kite E, 1.8 m, the second aims 45 degrees beside, the first presses 1 later, seen on tick 1: 85 damage | accepted |
-| OneTickDecides | jinwoo Q x sable R | 1 | 1 | 114 damage | jinwoo Q x sable R, 1.8 m, both at 35% HP, the second presses 21 later, seen on tick 21: 114 damage | **open** |
-| OneTickDecides | jinwoo E x sable Q | 1 | 3 | 127 damage | jinwoo E x sable Q, 4.5 m, the second aims 45 degrees beside, the first presses 12 later, seen on tick 12: 127 damage | **open** |
-| OneTickDecides | jinwoo R x sable R | 1 | 1 | 156 damage | jinwoo R x sable R, 15.0 m, the first presses 16 later, seen on tick 16: 156 damage | **open** |
+| OneTickDecides | jinwoo Q x sable R | 1 | 1 | 114 damage | jinwoo Q x sable R, 1.8 m, both at 35% HP, the second presses 21 later, seen on tick 21: 114 damage | accepted |
+| OneTickDecides | jinwoo E x sable Q | 1 | 3 | 127 damage | jinwoo E x sable Q, 4.5 m, the second aims 45 degrees beside, the first presses 12 later, seen on tick 12: 127 damage | accepted |
+| OneTickDecides | jinwoo R x sable R | 1 | 1 | 156 damage | jinwoo R x sable R, 15.0 m, the first presses 16 later, seen on tick 16: 156 damage | accepted |
 | OneTickDecides | braum W x braum E | 1 | 2 | 76 damage | braum W x braum E, 2.0 m, walking away / closer, the second presses 49 later, seen on tick 49: 76 damage | accepted |
 | OneTickDecides | braum E x braum R | 1 | 9 | 76 damage | braum E x braum R, 2.0 m, the first presses 12 later, seen on tick 12: 76 damage | accepted |
 | OneTickDecides | braum R x braum R | 1 | 4 | 129 damage | braum R x braum R, 7.0 m, walking closer / closer, the first presses 12 later, seen on tick 12: 129 damage | accepted |
@@ -359,26 +359,26 @@ Best meetings: kite W x sable R (+206), jinwoo W x sable R (+200), kite E x sabl
 | OneTickDecides | braum R x kite E | 1 | 2 | 135 damage | braum R x kite E, 2.0 m, walking stands / away, the wall behind, the first presses 5 later, seen on tick 5: 135 damage | accepted |
 | OneTickDecides | braum R x kite E away | 1 | 1 | 135 damage | braum R x kite E away, 2.0 m, the wall beside, the first presses 7 later, seen on tick 7: 135 damage | accepted |
 | OneTickDecides | braum R x kite R | 1 | 1 | 230 damage | braum R x kite R, 7.0 m, the wall beside, the first presses 8 later, seen on tick 8: 230 damage | accepted |
-| OneTickDecides | braum E x sable R | 1 | 3 | 197 damage | braum E x sable R, 2.0 m, walking stands / around, the first presses 12 later, seen on tick 12: 78 damage | **open** |
-| OneTickDecides | braum E away x sable R | 1 | 1 | 197 damage | braum E away x sable R, 2.0 m, walking stands / around, the first presses 16 later, seen on tick 16: 197 damage | **open** |
-| OneTickDecides | braum R x sable Q | 1 | 1 | 125 damage | braum R x sable Q, 2.0 m, walking closer / closer, the second presses 31 later, seen on tick 31: 125 damage | **open** |
-| OneTickDecides | braum R x sable R | 1 | 1 | 133 damage | braum R x sable R, 7.0 m, walking stands / closer, the wall between, the first presses 10 later, seen on tick 10: 133 damage | **open** |
+| OneTickDecides | braum E x sable R | 1 | 3 | 197 damage | braum E x sable R, 2.0 m, walking stands / around, the first presses 12 later, seen on tick 12: 78 damage | accepted |
+| OneTickDecides | braum E away x sable R | 1 | 1 | 197 damage | braum E away x sable R, 2.0 m, walking stands / around, the first presses 16 later, seen on tick 16: 197 damage | accepted |
+| OneTickDecides | braum R x sable Q | 1 | 1 | 125 damage | braum R x sable Q, 2.0 m, walking closer / closer, the second presses 31 later, seen on tick 31: 125 damage | accepted |
+| OneTickDecides | braum R x sable R | 1 | 1 | 133 damage | braum R x sable R, 7.0 m, walking stands / closer, the wall between, the first presses 10 later, seen on tick 10: 133 damage | accepted |
 | OneTickDecides | kite Q x kite E away | 1 | 1 | 123 damage | kite Q x kite E away, 5.0 m, walking closer / away, the second presses 13 later, seen on tick 13: 123 damage | accepted |
-| OneTickDecides | kite Q x sable R | 1 | 3 | 123 damage | kite Q x sable R, 5.0 m, walking away / closer, the first presses 22 later, seen on tick 22: 123 damage | **open** |
+| OneTickDecides | kite Q x sable R | 1 | 3 | 123 damage | kite Q x sable R, 5.0 m, walking away / closer, the first presses 22 later, seen on tick 22: 123 damage | accepted |
 | ShotFromTheGrave | jinwoo R | 8 | 73 | 17 ticks after the death | jinwoo R x braum R, 7.5 m, both at 1 HP, both press on tick 0, seen on tick 18: 1 ticks after the death | accepted |
 | ShotFromTheGrave | kite basic | 11 | 116 | 8 ticks after the death | jinwoo basic x kite basic, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
 | ShotFromTheGrave | kite Q | 12 | 122 | 13 ticks after the death | jinwoo basic x kite Q, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
-| ShotFromTheGrave | kite R | 12 | 145 | 17 ticks after the death | jinwoo R x kite R, 14.0 m, both at 1 HP, both press on tick 0, seen on tick 40: 11 ticks after the death | accepted, but **open** for 1 pairs |
-| ShotFromTheGrave | sable basic | 12 | 150 | 9 ticks after the death | jinwoo R x sable basic, 7.5 m, both at 1 HP, both press on tick 0, seen on tick 19: 3 ticks after the death | **open** |
+| ShotFromTheGrave | kite R | 12 | 145 | 17 ticks after the death | jinwoo R x kite R, 14.0 m, both at 1 HP, both press on tick 0, seen on tick 40: 11 ticks after the death | accepted |
+| ShotFromTheGrave | sable basic | 12 | 150 | 9 ticks after the death | jinwoo R x sable basic, 7.5 m, both at 1 HP, both press on tick 0, seen on tick 19: 3 ticks after the death | accepted |
 | StunNotFelt | jinwoo R | 1 | 37 | 3 ticks lost | jinwoo R x braum E, 5.0 m, the second presses 5 later, seen on tick 12: 3 ticks lost | accepted |
-| SlowNotFelt | sable E | 20 | 1297 | 0 ticks slowed | braum E x sable E, 4.7 m, both press on tick 0, seen on tick 6: 0 ticks slowed | **open** |
-| SlowNotFelt | jinwoo R | 1 | 27 | 0 ticks slowed | jinwoo R x sable E, 9.5 m, both at 1 HP, both press on tick 0, seen on tick 6: 0 ticks slowed | **open** |
-| SlowNotFelt | braum E away | 1 | 9 | 0 ticks slowed | braum E away x sable E, 4.7 m, walking closer / closer, the first presses 75 later, seen on tick 78: 5 ticks slowed | **open** |
-| SlowNotFelt | braum R | 1 | 14 | 0 ticks slowed | braum R x sable E, 2.0 m, both at 1 HP, both press on tick 0, seen on tick 6: 0 ticks slowed | **open** |
-| SlowNotFelt | kite Q | 1 | 1 | 1 ticks slowed | kite Q x sable E, 4.7 m, both at 1 HP, the first presses 6 later, seen on tick 6: 1 ticks slowed | **open** |
-| SlowNotFelt | kite E away | 1 | 4 | 4 ticks slowed | kite E away x sable E, 4.7 m, walking closer / closer, the first presses 79 later, seen on tick 83: 5 ticks slowed | **open** |
-| SlowNotFelt | kite R | 1 | 36 | 1 ticks slowed | kite R x sable E, 4.7 m, both at 1 HP, both press on tick 0, seen on tick 6: 1 ticks slowed | **open** |
-| SlowNotFelt | sable Q | 1 | 1 | 5 ticks slowed | sable Q x sable E, 8.0 m, walking away / closer, the first presses 6 later, seen on tick 6: 5 ticks slowed | **open** |
+| SlowNotFelt | sable E | 20 | 1297 | 0 ticks slowed | braum E x sable E, 4.7 m, both press on tick 0, seen on tick 6: 0 ticks slowed | accepted |
+| SlowNotFelt | jinwoo R | 1 | 27 | 0 ticks slowed | jinwoo R x sable E, 9.5 m, both at 1 HP, both press on tick 0, seen on tick 6: 0 ticks slowed | accepted |
+| SlowNotFelt | braum E away | 1 | 9 | 0 ticks slowed | braum E away x sable E, 4.7 m, walking closer / closer, the first presses 75 later, seen on tick 78: 5 ticks slowed | accepted |
+| SlowNotFelt | braum R | 1 | 14 | 0 ticks slowed | braum R x sable E, 2.0 m, both at 1 HP, both press on tick 0, seen on tick 6: 0 ticks slowed | accepted |
+| SlowNotFelt | kite Q | 1 | 1 | 1 ticks slowed | kite Q x sable E, 4.7 m, both at 1 HP, the first presses 6 later, seen on tick 6: 1 ticks slowed | accepted |
+| SlowNotFelt | kite E away | 1 | 4 | 4 ticks slowed | kite E away x sable E, 4.7 m, walking closer / closer, the first presses 79 later, seen on tick 83: 5 ticks slowed | accepted |
+| SlowNotFelt | kite R | 1 | 36 | 1 ticks slowed | kite R x sable E, 4.7 m, both at 1 HP, both press on tick 0, seen on tick 6: 1 ticks slowed | accepted |
+| SlowNotFelt | sable Q | 1 | 1 | 5 ticks slowed | sable Q x sable E, 8.0 m, walking away / closer, the first presses 6 later, seen on tick 6: 5 ticks slowed | accepted |
 
 ### The rules for a flag
 

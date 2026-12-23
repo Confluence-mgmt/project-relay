@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Reflection;
 using System.Threading;
 using NUnit.Framework;
 using Relay.Content;
@@ -82,6 +83,33 @@ namespace Relay.Game.Tests
             Play(60);
             Assert.IsTrue(bag().IsEmpty);
             Assert.AreEqual(0, bag().SpentGold);
+        }
+
+        /// <summary>With Heart Stone taken back or sold he has less health than before. Nobody hurt him, so the window stays open. A real hit closes it.</summary>
+        [Test]
+        public void Less_health_after_a_trade_is_no_hit([Values(true, false)] bool sells)
+        {
+            var hero = host.World.Heroes[0];
+            typeof(EconomyState).GetMethod("AddGold", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(host.World.EconomyMemory, new object[] { 0, 5_000 });
+            Play(10);
+            var client = screen.Session.Client;
+            var reads = new MatchShop(() => client, () => MatchMaps.FullCrossroads.Map);
+            IShop shop() => reads.Read()!;
+            client.Buy(ItemId.HeartStone);
+            Play(60);
+            int most = hero.MaxHp, hurt = shop().LastHurtTick;
+            Assert.AreEqual(most, hero.Hp);
+
+            if (sells) client.Sell(1);
+            else client.UndoTrade();
+            Play(60);
+            Assert.Less(hero.Hp, most);
+            Assert.AreEqual(hero.Hp, client.State.Newest!.Find(1)!.Value.Hp);
+            Assert.AreEqual(hurt, shop().LastHurtTick);
+
+            hero.Hp -= 100;
+            Play(10);
+            Assert.Greater(shop().LastHurtTick, hurt);
         }
     }
 }

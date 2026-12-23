@@ -94,6 +94,9 @@ Lessons that cost us time:
 
 The part of the file name before the dash tells `gamemesh.py` which hero paints his own skin. A new hero is a new file in `heroes/`. Paint, cutting, baking, surroundings and gates stay the same.
 
+A hero may move the triangles (`factory/budget.py`): `paint.BUDGET = {"other": 4250}` for a group, `paint.MORE = {"bow": 1.6}` for a piece inside its group.
+Set both before `gamemesh.py` starts: a hero's own `make.py` imports the file that sets them first. `MORE` does nothing for `skin`: the body always gets its group's whole number.
+
 Part names `gamemesh.py` treats specially, so give a new hero's parts these names or leave them out:
 
 | Name | What it does |

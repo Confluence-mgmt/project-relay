@@ -39,13 +39,20 @@ namespace Relay.Sim
             return isCharged ? (CastRefusalReason?)null : CastRefusalReason.NotReady;
         }
 
-        /// <summary>Why something that waits already waits no longer. Null when it still does, or when its turn has come.</summary>
+        /// <summary>Why something that waits already waits no longer. Null when it still does, or when its turn has come.
+        /// <para>A block can set him free before his cast would have been over (ruling R72). Then only the last <see cref="CastingStage.BufferTicks"/>
+        /// before the charge is back count, as for a press outside of any cast: he shall hit back at once and not stand and wait for a button.</para></summary>
+        /// <param name="now">This tick.</param>
         /// <param name="keptThrough">The <paramref name="disabledUntil"/> of the press.</param>
         /// <param name="stunnedUntil">As <paramref name="disabledUntil"/>, without roots. A new stun ends the waiting even when it is over in time (ruling R73).</param>
         /// <param name="heldUntil">As in <see cref="WhyNot"/>.</param>
         /// <param name="disabledUntil">As in <see cref="WhyNot"/>.</param>
-        public static CastRefusalReason? WhyNoLonger(int keptThrough, int heldUntil, int stunnedUntil, int disabledUntil) =>
-            stunnedUntil > keptThrough || disabledUntil > Math.Max(keptThrough, heldUntil) ? CastRefusalReason.Disabled : (CastRefusalReason?)null;
+        /// <param name="state">Of this button.</param>
+        public static CastRefusalReason? WhyNoLonger(int now, int keptThrough, int heldUntil, int stunnedUntil, int disabledUntil, AbilityState state)
+        {
+            if (stunnedUntil > keptThrough || disabledUntil > Math.Max(keptThrough, heldUntil)) return CastRefusalReason.Disabled;
+            return heldUntil <= now && now < FreeAt(heldUntil, disabledUntil, state) - CastingStage.BufferTicks ? CastRefusalReason.NotReady : (CastRefusalReason?)null;
+        }
 
         private static int BarringCharges(int heldUntil, int disabledUntil, AbilityState state) => Math.Max(Math.Max(heldUntil, disabledUntil), state.NextCastTick);
     }

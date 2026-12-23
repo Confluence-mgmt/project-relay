@@ -76,7 +76,7 @@ namespace Relay.Sim
             foreach (var item in _slots) if (item != ItemId.None) to.Add(new StatStack(ItemTable.Of(item).Stats));
         }
 
-        /// <summary>What it costs him now: without the parts that he already has.</summary>
+        /// <summary>What it costs him now: without the parts that he already has, and without the parts of those that he does not have.</summary>
         public int PriceNow(ItemId item)
         {
             var def = ItemTable.Of(item);
@@ -165,19 +165,38 @@ namespace Relay.Sim
             return place < 0 ? ShopRefusal.SlotsFull : ShopRefusal.None;
         }
 
-        /// <summary>The slots whose parts would go into it, the lowest first. Each slot once, also for an item with the same part twice.</summary>
+        /// <summary>
+        /// The slots whose parts would go into it, the lowest first. Each slot once, also for an item with the same part twice. A finished part counts before
+        /// the parts of a part, so he never pays for something that he has.
+        /// </summary>
         private List<int> OwnedParts(ItemDef def)
         {
             var slots = new List<int>();
-            foreach (var part in def.Parts)
-                for (int slot = 0; slot < _slots.Length; slot++)
-                {
-                    if (_slots[slot] != part || slots.Contains(slot)) continue;
-                    slots.Add(slot);
-                    break;
-                }
+            Collect(def);
             slots.Sort();
             return slots;
+
+            void Collect(ItemDef whole)
+            {
+                var missing = new List<ItemId>();
+                foreach (var part in whole.Parts)
+                {
+                    int slot = Array.FindIndex(_slots, s => s == part);
+                    while (slot >= 0 && slots.Contains(slot)) slot = Array.FindIndex(_slots, slot + 1, s => s == part);
+                    if (slot >= 0) slots.Add(slot);
+                    else missing.Add(part);
+                }
+                foreach (var part in missing) Collect(ItemTable.Of(part));
+            }
+        }
+
+        /// <summary>What he still has to buy or build for it, in the order of its parts. Without what is missing of those.</summary>
+        internal List<ItemId> MissingParts(ItemId item)
+        {
+            var left = new List<ItemId>(_slots);
+            var missing = new List<ItemId>();
+            foreach (var part in ItemTable.Of(item).Parts) if (!left.Remove(part)) missing.Add(part);
+            return missing;
         }
 
         /// <returns>A copy of the slots to change. The old ones belong to the memory now.</returns>

@@ -70,7 +70,7 @@ namespace Relay.Sim
 
         /// <summary>
         /// This ability is a crit and does exactly so much, whatever his items make of a crit. 0 for no crit. It has nothing to do with the
-        /// <see cref="CritMeter"/>.
+        /// <see cref="CritDice"/>: he has earned it.
         /// </summary>
         public int CritBp { get; }
 

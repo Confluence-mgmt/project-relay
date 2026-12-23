@@ -1,0 +1,2 @@
+cd R/o/whole; build(){ dotnet build -c Release 2>&1 | grep -E " error " | sort -u | head -5; }; W="dotnet bin/Release/net10.0/whole.dll"; build; $W 80 B,J,K regular 2>&1 | cut -c1-200 | grep -E "length|ended|retreat|full item 2|visits|takedowns  "
+echo "== only new gold, items=0"; cp ../../s3/Game/Packages/com.relay.core/Runtime/Sim/Match/{Gold,Bounty}Rules.cs ../s3/Game/Packages/com.relay.core/Runtime/Sim/Match/; build; K="items=0" $W 80 B,J,K regular 2>&1 | cut -c1-200 | grep -E "length|ended|retreat|full item 2|visits|takedowns  "

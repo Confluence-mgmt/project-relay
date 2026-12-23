@@ -1,0 +1,154 @@
+{
+ "jinwoo_basic_l": {
+  "clip": "90a1c553e98a2532",
+  "file": "dabda4fff8ed347e"
+ },
+ "jinwoo_basic_l_far": {
+  "clip": "3b5bd2c846f7d56d",
+  "file": "b94d299f1eb242e2"
+ },
+ "jinwoo_basic_l_mid": {
+  "clip": "114a9b2e9a16f57d",
+  "file": "8fd3dc89fbbf0c67"
+ },
+ "jinwoo_basic_l_step": {
+  "clip": "418b80f090bd6c6a",
+  "file": "eacbfc1b364835e0"
+ },
+ "jinwoo_basic_r": {
+  "clip": "66ad319067b3b899",
+  "file": "4ff8d1033a30957b"
+ },
+ "jinwoo_basic_r_far": {
+  "clip": "4acebec17e0f1faa",
+  "file": "555bca91b11a6030"
+ },
+ "jinwoo_basic_r_mid": {
+  "clip": "0a0c1042c9a1695d",
+  "file": "b69e44db3117de15"
+ },
+ "jinwoo_basic_r_step": {
+  "clip": "d8f158a737fd2a1e",
+  "file": "3f29ed508f42085f"
+ },
+ "jinwoo_death": {
+  "clip": "fb59d80d36d68602",
+  "file": "1a99479e7751544f"
+ },
+ "jinwoo_e": {
+  "clip": "49eb9df8341feb46",
+  "file": "1bef1d7f5dcbe18e"
+ },
+ "jinwoo_idle": {
+  "clip": "8667e105d53485c0",
+  "file": "5862ca595036d7f9"
+ },
+ "jinwoo_q": {
+  "clip": "90ab87c7d4d9ab9d",
+  "file": "6468261b279c3284"
+ },
+ "jinwoo_q_back": {
+  "clip": "d8d04da3d0d1cb85",
+  "file": "af08eb0fa4c9231d"
+ },
+ "jinwoo_q_forward": {
+  "clip": "7e10eceac5ad7566",
+  "file": "3b623f814a9023f3"
+ },
+ "jinwoo_q_left135": {
+  "clip": "1decc50e98860fb2",
+  "file": "d266eedb2c383792"
+ },
+ "jinwoo_q_left45": {
+  "clip": "4ca570a476cf43f6",
+  "file": "614eba59dad0617e"
+ },
+ "jinwoo_q_left90": {
+  "clip": "bea86dbbf81f1ba4",
+  "file": "e1dc4f933b910fec"
+ },
+ "jinwoo_q_right135": {
+  "clip": "7dff737c92cb2611",
+  "file": "acaa0637540fdaab"
+ },
+ "jinwoo_q_right45": {
+  "clip": "95e0a67bf351d403",
+  "file": "e82f014e7baac6d5"
+ },
+ "jinwoo_q_right90": {
+  "clip": "c8c1c5d2f9cf1f1a",
+  "file": "e840a71c40210716"
+ },
+ "jinwoo_r": {
+  "clip": "b974285f25f07c17",
+  "file": "3376ed156e912cbe"
+ },
+ "jinwoo_run": {
+  "clip": "36103a9d5ee6669c",
+  "file": "e23e486d94d3e404"
+ },
+ "jinwoo_stun": {
+  "clip": "843d2b6f45a332ee",
+  "file": "10616d880476a5f0"
+ },
+ "jinwoo_victory": {
+  "clip": "bdab3ee97b270a71",
+  "file": "ec05b1d72193d793"
+ },
+ "jinwoo_w": {
+  "clip": "2f79f44b9a8ee5ba",
+  "file": "ede309609eb6f74a"
+ },
+ "jinwoo_w_block": {
+  "clip": "c78b8ff5be0e027b",
+  "file": "19fef21ab4f0bf75"
+ },
+ "jinwoo_w_down": {
+  "clip": "0234ac0697623c6a",
+  "file": "982723b383473a39"
+ },
+ "jinwoo_w_hit": {
+  "clip": "805cb3957b0eaaf0",
+  "file": "d73760b6a8ac0e5c"
+ },
+ "jinwoo_w_hold": {
+  "clip": "1addbe3c965f750c",
+  "file": "f1748b77d6b39107"
+ },
+ "jinwoo_w_walk": {
+  "clip": "4d6a758c3a58157b",
+  "file": "f093659385d48c27"
+ },
+ "jinwoo_w_walk_back": {
+  "clip": "a16e12a1b2bc9a7c",
+  "file": "4c73fcff0c7f8d2a"
+ },
+ "jinwoo_w_walk_forward": {
+  "clip": "05e13a6aef8af6ae",
+  "file": "2a4650416d1f5b2a"
+ },
+ "jinwoo_w_walk_left135": {
+  "clip": "086fdbc85aea7b5a",
+  "file": "f02709ebeb031fe1"
+ },
+ "jinwoo_w_walk_left45": {
+  "clip": "0f5173732a0d6aa8",
+  "file": "55eed402317569ae"
+ },
+ "jinwoo_w_walk_left90": {
+  "clip": "752e8d15709942c6",
+  "file": "6999e1229b0705fc"
+ },
+ "jinwoo_w_walk_right135": {
+  "clip": "6f33bc7754b2fff8",
+  "file": "478e44db3c8f0613"
+ },
+ "jinwoo_w_walk_right45": {
+  "clip": "cf612b397430217f",
+  "file": "b5f5eda12e04ef26"
+ },
+ "jinwoo_w_walk_right90": {
+  "clip": "e8bd8c8753c0c128",
+  "file": "77557b439ad7bb21"
+ }
+}

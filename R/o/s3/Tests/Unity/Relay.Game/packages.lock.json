@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "dependencies": {
+    ".NETStandard,Version=v2.1": {
+      "relay.client": {
+        "type": "Project",
+        "dependencies": {
+          "Relay.Protocol": "[1.0.0, )",
+          "Relay.Sim": "[1.0.0, )"
+        }
+      },
+      "relay.content": {
+        "type": "Project",
+        "dependencies": {
+          "Relay.Sim": "[1.0.0, )"
+        }
+      },
+      "relay.protocol": {
+        "type": "Project",
+        "dependencies": {
+          "Relay.Sim": "[1.0.0, )"
+        }
+      },
+      "relay.sim": {
+        "type": "Project"
+      },
+      "unity.inputsystem": {
+        "type": "Project",
+        "dependencies": {
+          "UnityStandIns": "[1.0.0, )"
+        }
+      },
+      "unitystandins": {
+        "type": "Project"
+      }
+    },
+    ".NETStandard,Version=v2.1/linux-x64": {},
+    ".NETStandard,Version=v2.1/win-x64": {}
+  }
+}

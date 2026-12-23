@@ -259,7 +259,7 @@ By hand, and not read by the command.
 | jinwoo E | The ribbon ends where he really is on each of the ticks 0 to 6 |
 | jinwoo R | The dragon leaves the heel on 12 and is as wide as what hurts, 2.0 m. Who dies before that breaks off with no trace of a dragon |
 | braum Q | The arc is drawn at its full 3.2 m on tick 6 with its true ends, so that a near miss looks like one |
-| braum W | The shield is up from tick 0 to 59 and turns with him toward the cursor. The first hit rings on it and pushes nothing. After that it hangs a little lower, and the next ones shake him: half of each goes through |
+| braum W | The shield is up from tick 0 to 59 and stands where the cursor was at the press, whichever way he steps. The first hit rings on it and pushes nothing. After that it hangs a little lower, and the next ones shake him: half of each goes through |
 | braum R | The seam lies on the ground from the press on, exactly where the wall will be. The stone stands on tick 17, 5 m by 0.5 m, and is gone 75 ticks later at once |
 | braum E | The impact is where the two bodies meet, in the run and not at the end. Two charges share one impact and stagger the same way back. A charge that misses stops visibly on 11 |
 | kite Q | The streak is 1 m wide, as wide as what hurts, and ends visibly at 10 m |

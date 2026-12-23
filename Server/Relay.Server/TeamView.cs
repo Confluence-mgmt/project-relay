@@ -99,6 +99,10 @@ namespace Relay.Server
             return false;
         }
 
+        /// <summary>Whoever fell on this tick still sees them, as he sees everything else of it.</summary>
+        private bool Sees(WorldState world, Rampart rampart) =>
+            TeamSight.Sees(world, _sight, Team, rampart) || _fallenViewers.Exists(v => TeamSight.CanSee(world, _sight, v, rampart));
+
         private void NoteDeaths(WorldState world, IReadOnlyList<UnitDeath> deaths)
         {
             _corpses.RemoveAll(c => c.GoneTick <= world.Tick);
@@ -249,7 +253,7 @@ namespace Relay.Server
             int castId = own.Cast is ActiveCast cast ? CastName(cast.CastId, false) : 0;
             var mine = OwnSnapshot.From(own, castId, Name(own.OrderTargetId));
             // Only a wrong rule could raise more of them than fit. Then the oldest ones count.
-            var ramparts = world.Ramparts.Where(r => TeamSight.Sees(world, _sight, Team, r)).Take(SnapshotMessage.MaxRamparts).Select(r => RampartSnapshot.From(r)).ToArray();
+            var ramparts = world.Ramparts.Where(r => Sees(world, r)).Take(SnapshotMessage.MaxRamparts).Select(r => RampartSnapshot.From(r)).ToArray();
             if (!hasUnits) return new SnapshotMessage(world.Tick, lastSequence, heroes, mine, ramparts: ramparts);
 
             SnapshotMessage With(IReadOnlyList<UnitSnapshot> units) => new SnapshotMessage(world.Tick, lastSequence, heroes, mine, MatchOf(world, seat, units), ramparts);

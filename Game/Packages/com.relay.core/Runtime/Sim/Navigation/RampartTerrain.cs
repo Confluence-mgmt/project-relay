@@ -68,9 +68,21 @@ namespace Relay.Sim
             return stops;
         }
 
+        /// <summary>True when a rampart that this team sees stands on this place.</summary>
+        public bool IsSeenAt(Team team, Vec2 place) => SeenBy(team).Exists(r => r.Touches(place, place, out _));
+
+        private List<Rampart> SeenBy(Team team)
+        {
+            var sees = team == Team.Blue ? _blueSees : _redSees;
+            var seen = new List<Rampart>();
+            for (int i = 0; i < _up.Length; i++)
+                if (sees[i]) seen.Add(_up[i]);
+            return seen;
+        }
+
         /// <summary>
-        /// The shortest way around the ramparts that bar the straight way to the next turn, as far as he knows of them. Null when none does. Empty when there is
-        /// no way around, or none from here.
+        /// The shortest way around the ramparts that bar the straight way to the next turn, as far as his team sees them. Null when none does. Empty when there is
+        /// no way around, or none from here. Only the stretches that are barred one after another from here on count: what stands behind a free one comes later.
         /// </summary>
         /// <param name="way">The turns ahead. The last one is where he wants to go.</param>
         /// <param name="resume">After these he goes on to this turn.</param>
@@ -78,24 +90,30 @@ namespace Relay.Sim
         public List<Vec2>? WayAround(Team team, Vec2 from, IReadOnlyList<Vec2> way, int bodyRadiusMm, out int resume, Func<Vec2, bool>? allows = null)
         {
             resume = 0;
-            var known = new List<Rampart>();
-            for (int i = 0; i < _up.Length; i++)
-                if ((team == Team.Blue ? _blueSees : _redSees)[i]) known.Add(_up[i]);
-            if (!IsBarred(from, way[0])) return null;
-            for (int i = 1; i < way.Count; i++)
-                if (IsBarred(way[i - 1], way[i])) resume = i;
-
-            var around = new List<Vec2>();
-            Vec2 to = way[resume];
-            // Someone who wants to go to where one stands goes to the side that he is on.
-            bool isUnder = IsBarred(to, to);
-            if (isUnder && !TryAside(to, from, bodyRadiusMm, out to)) return around;
-
-            // From here to the corners of the ramparts, from one corner to the next, and from there to the goal. A line is only looked at when it could be part of
-            // the shortest way: that is a handful for one rampart.
+            var known = SeenBy(team);
+            if (!IsBarred(known, from, way[0], bodyRadiusMm)) return null;
             known.Sort((a, b) => IsBefore(a, b, from) ? -1 : IsBefore(b, a, from) ? 1 : 0);
+            while (resume + 1 < way.Count && IsBarred(known, way[resume], way[resume + 1], bodyRadiusMm)) resume++;
+            // Where the last of them leaves no way past it, he still goes past those before it.
+            for (; resume > 0; resume--)
+                if (WayTo(known, from, way, resume, bodyRadiusMm, allows) is List<Vec2> found) return found;
+            return WayTo(known, from, way, 0, bodyRadiusMm, allows) ?? new List<Vec2>();
+        }
+
+        /// <summary>Null when there is none.</summary>
+        private List<Vec2>? WayTo(List<Rampart> known, Vec2 from, IReadOnlyList<Vec2> way, int turn, int bodyRadiusMm, Func<Vec2, bool>? allows)
+        {
+            Vec2 to = way[turn];
+            // Someone who wants to go to where one stands goes to the side that he is on.
+            bool isUnder = IsBarred(known, to, to, bodyRadiusMm);
+            if (isUnder && !TryAside(to, from, bodyRadiusMm, out to)) return null;
+
+            // From here to the corners of the ramparts and the turns before that one, from one of these to the next, and from there to the goal. A line is only looked
+            // at when it could be part of the shortest way: that is a handful for one rampart.
             var places = new List<Vec2> { from };
             foreach (var rampart in known) AddCorners(places, rampart, bodyRadiusMm + SpareMm);
+            int turns = places.Count;
+            for (int i = 0; i < turn; i++) places.Add(way[i]);
             int goal = places.Count;
             places.Add(to);
             var lengths = new long[places.Count]; // of the shortest way there so far
@@ -107,29 +125,25 @@ namespace Relay.Sim
                 int at = -1;
                 for (int i = 0; i < lengths.Length; i++) // the first of equal ones
                     if (!isDone[i] && lengths[i] < long.MaxValue && (at < 0 || lengths[i] < lengths[at])) at = i;
-                if (at < 0) return around;
+                if (at < 0) return null;
                 isDone[at] = true;
                 for (int next = 1; next < places.Count; next++)
                 {
-                    if (isDone[next] || at > 0 && next < goal && IsOppositeCorner(at, next)) continue;
+                    if (isDone[next] || at > 0 && at < turns && next < turns && IsOppositeCorner(at, next)) continue;
                     long length = lengths[at] + (places[next] - places[at]).Length;
-                    if (length >= lengths[next] || next < goal && allows?.Invoke(places[next]) == false || IsBarred(places[at], places[next])
+                    if (length >= lengths[next] || next < goal && allows?.Invoke(places[next]) == false || IsBarred(known, places[at], places[next], bodyRadiusMm)
                         || !Ground.FitsAlong(places[at], places[next], bodyRadiusMm)) continue;
                     lengths[next] = length;
                     before[next] = at;
                 }
             }
+            var around = new List<Vec2>();
             for (int at = before[goal]; at > 0; at = before[at]) around.Insert(0, places[at]);
             if (isUnder) around.Add(to);
             return around;
-
-            bool IsBarred(Vec2 a, Vec2 b)
-            {
-                foreach (var rampart in known)
-                    if (rampart.Overlaps(a, b, bodyRadiusMm)) return true;
-                return false;
-            }
         }
+
+        private static bool IsBarred(List<Rampart> known, Vec2 from, Vec2 to, int bodyRadiusMm) => known.Exists(r => r.Overlaps(from, to, bodyRadiusMm));
 
         /// <summary>Of the same rampart, and not next to each other: the way between them leads past a third one or through it.</summary>
         private static bool IsOppositeCorner(int a, int b)

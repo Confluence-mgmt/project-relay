@@ -96,6 +96,31 @@ namespace Relay.Server.Tests
             }
         }
 
+        /// <summary>Who falls on this tick still sees all of it, a wall too, but not what stands behind that wall. On the next tick he sees nothing.</summary>
+        [Fact]
+        public void The_dead_see_a_rampart_and_not_through_it()
+        {
+            var sight = MatchMaps.Crossroads.Map.Sight;
+            foreach (bool isWalled in new[] { false, true })
+            {
+                var world = World(BraumKit.Practice);
+                (world.Heroes[0].Position, world.Heroes[3].Position) = (new Vec2(-9_000, 26_000), new Vec2(-2_000, 26_000));
+                world.Tick = 10;
+                if (isWalled) world.SetRamparts(new[] { new Rampart(Team.Red, 4, 9, new Vec2(-5_000, 26_000), Direction.From(new Vec2(-1, 0)), 5_000, 500, 0, 70) });
+                var view = new TeamView(Team.Blue, sight, new UnitAttacks());
+                world.Heroes[0].Hp = 0;
+                var alive = Enumerable.Repeat(true, WorldState.SeatCount).ToArray();
+                view.Look(world, alive);
+                var last = view.Show(world, 0, 0, false);
+                Assert.Equal((isWalled ? 1 : 0, !isWalled), (last.Ramparts.Count, last.Find(4) != null));
+
+                alive[0] = false;
+                view.Look(world, alive);
+                var next = view.Show(world, 0, 0, false);
+                Assert.Equal((0, false), (next.Ramparts.Count, next.Find(4) != null));
+            }
+        }
+
         private static byte[] BytesOf(Message message)
         {
             var buffer = new byte[MessageCodec.MaxMessageBytes];

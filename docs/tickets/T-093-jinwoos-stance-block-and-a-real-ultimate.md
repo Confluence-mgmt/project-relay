@@ -8,7 +8,7 @@
 
 **Spec:** 12, 18, 36, `docs/VISION.md`, `docs/animation/HOW.md`, RULINGS R70, R91, R101 to R103
 
-**Owns:** `Tools/animation/**`, `Tools/effects/**`, `docs/animation/**`
+**Owns:** `Tools/animation/clips/**`, `Tools/animation/relay_anim/**`, `Tools/animation/blender/**`, `Tools/animation/fbx/**`, `Tools/effects/**`, `docs/animation/**`
 
 **Stays out of:** Rules, model
 

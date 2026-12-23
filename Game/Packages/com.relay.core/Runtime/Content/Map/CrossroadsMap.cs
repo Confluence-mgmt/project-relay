@@ -20,7 +20,7 @@ namespace Relay.Content
         private static readonly Vec2 Core = new Vec2(-62_000, 0), Fountain = new Vec2(-68_000, 0);
         private static readonly Vec2 UpperGate = new Vec2(-46_000, 26_000), LowerGate = Down(UpperGate);
         private static readonly Vec2 Camp1 = new Vec2(-27_000, 13_000), Camp2 = new Vec2(-39_000, 0), Camp3 = Down(Camp1);
-        private static readonly Vec2 UpperBrush = new Vec2(-15_000, 19_000), UpperWall = new Vec2(-21_000, 6_000);
+        private static readonly Vec2 UpperBrush = new Vec2(-20_000, 13_250), UpperBend = new Vec2(-15_000, 19_000), UpperWall = new Vec2(-21_000, 6_000);
         private static readonly Vec2 UpperEntrance = new Vec2(-7_000, 6_000), UpperLaneEnd = new Vec2(-9_000, 26_000);
 
         private static readonly MapPath UpperRoad = RoadThrough(UpperGate), LowerRoad = RoadThrough(LowerGate);
@@ -67,9 +67,12 @@ namespace Relay.Content
         public static IReadOnlyList<MapRect> SightWalls { get; } =
             BothHalves(Mirror, Around(UpperWall, 8_000, 3_000), Around(Down(UpperWall), 8_000, 3_000));
 
-        /// <summary>Hides whoever is in it. Its corners reach a little into the forest, where nobody can stand.</summary>
+        /// <summary>
+        /// Hides whoever is in it. One patch for each half of a lane, where the ways from the outer camp and from the pit meet: 8 m from the nearest place on
+        /// the road, so nobody shoots into the lane from inside (docs/design/BRUSH.md).
+        /// </summary>
         public static IReadOnlyList<MapRect> Brush { get; } =
-            BothHalves(Mirror, Around(UpperBrush, 6_000, 3_000), Around(Down(UpperBrush), 6_000, 3_000));
+            BothHalves(Mirror, Around(UpperBrush, 4_000, 2_500), Around(Down(UpperBrush), 4_000, 2_500));
 
         /// <summary>The walls and brush, ready to ask who sees whom. Forest does not block sight (ruling R13).</summary>
         public static SightMap Sight { get; } = new SightMap(SightWalls, Brush);
@@ -78,8 +81,8 @@ namespace Relay.Content
         public static IReadOnlyList<MapPath> JunglePaths { get; } = BothHalves(Mirror,
             new MapPath(PathWidth, Camp1, Camp2, Camp3),
             new MapPath(PathWidth, Core, Camp2, default),
-            new MapPath(PathWidth, UpperGate, Camp1, UpperBrush, UpperLaneEnd),
-            new MapPath(PathWidth, LowerGate, Camp3, Down(UpperBrush), Down(UpperLaneEnd)),
+            new MapPath(PathWidth, UpperGate, Camp1, UpperBend, UpperLaneEnd),
+            new MapPath(PathWidth, LowerGate, Camp3, Down(UpperBend), Down(UpperLaneEnd)),
             new MapPath(PathWidth, Camp1, UpperEntrance),
             new MapPath(PathWidth, Camp3, Down(UpperEntrance)),
             new MapPath(PathWidth, Fountain, Camp1),

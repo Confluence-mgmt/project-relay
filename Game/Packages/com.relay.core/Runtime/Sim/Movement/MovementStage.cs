@@ -46,11 +46,18 @@ namespace Relay.Sim
                 // MoveRemainder stays. Dropping it would slow down a player who clicks every tick.
                 hero.OrderTargetId = EntityIds.None;
                 hero.MoveGoal = null;
+                hero.March = null;
+                hero.IsStopped = command.Verb == Verb.Stop && world.Seats[command.Seat].HitsBack; // whoever never hits back need not remember
                 switch (command.Verb)
                 {
                     case Verb.Move:
                         hero.Order = OrderKind.Move;
                         hero.MoveGoal = new Vec2(command.AimXMm, command.AimYMm);
+                        break;
+                    case Verb.AttackMove:
+                        hero.Order = OrderKind.AttackMove;
+                        hero.March = new March(hero.Position, new Vec2(command.AimXMm, command.AimYMm));
+                        hero.MoveGoal = hero.March.Value.Goal;
                         break;
                     case Verb.AttackTarget:
                         hero.Order = OrderKind.Attack;
@@ -132,6 +139,11 @@ namespace Relay.Sim
                 hero.MoveGoal = null;
                 hero.ForgetRoute();
                 if (hero.Order == OrderKind.Move) hero.Order = OrderKind.None;
+                else if (hero.Order == OrderKind.AttackMove && hero.OrderTargetId == EntityIds.None)
+                {
+                    hero.Order = OrderKind.None;
+                    hero.March = null;
+                }
             }
         }
 
@@ -158,7 +170,7 @@ namespace Relay.Sim
                 // Until then it goes on along the old way.
                 bool isAtItsEnd = hero.Route.Length == 1 && place == hero.Route[0];
                 bool canGoOn = hero.Route.Length > 0 && !isAtItsEnd && place == hero.RoutePlace;
-                if (now < hero.NextSearchTick + (hero.Order == OrderKind.Attack && canGoOn ? MoreTicksForAChase : 0)) return;
+                if (now < hero.NextSearchTick + (hero.OrderTargetId != EntityIds.None && canGoOn ? MoreTicksForAChase : 0)) return;
                 var turns = new List<Vec2>();
                 terrain.FindRoute(MapSides.Of(hero.Team), place, goal, radius, turns);
                 hero.Route = turns.ToArray();
@@ -268,7 +280,7 @@ namespace Relay.Sim
                 hero.Route = new[] { goal };
                 return false;
             }
-            if (hero.Order == OrderKind.Attack) return false;
+            if (hero.OrderTargetId != EntityIds.None) return false;
 
             int left = WayLeft(hero);
             if (left <= (long)hero.WayLeftMm - ProgressMm || left > (long)hero.WayLeftMm + KnockedBackMm)

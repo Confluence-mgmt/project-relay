@@ -17,7 +17,7 @@ namespace Relay.Protocol
         private const int MaxRemainder = 60;
 
         private OwnSnapshot(OrderKind order, int orderTargetId, Vec2? moveGoal, Vec2 moveRemainder, int attackReadyTick, AbilityState[] abilities,
-            Shield[] shields, StatusSnapshot[] statuses, int? guardEndTick, DamageBuff? damageBuff, CastSnapshot? cast)
+            Shield[] shields, StatusSnapshot[] statuses, int? guardEndTick, DamageBuff? damageBuff, CastSnapshot? cast, March? march)
         {
             Order = order;
             OrderTargetId = orderTargetId;
@@ -30,11 +30,12 @@ namespace Relay.Protocol
             GuardEndTick = guardEndTick;
             DamageBuff = damageBuff;
             Cast = cast;
+            March = march;
         }
 
         public OrderKind Order { get; }
 
-        /// <summary><see cref="EntityIds.None"/> without an attack order, and when the player does not see the target.</summary>
+        /// <summary>Whom he attacks, ordered or by himself. <see cref="EntityIds.None"/> without anybody, and when the player does not see him.</summary>
         public int OrderTargetId { get; }
 
         /// <summary>Where a move order leads. Always null for an attack order.</summary>
@@ -62,6 +63,9 @@ namespace Relay.Protocol
         /// <summary>The cast that locks the hero, null when there is none.</summary>
         public CastSnapshot? Cast { get; }
 
+        /// <summary>The attack-move he is on, also while he fights on the way. It is what he clicked, and says nothing of anybody else.</summary>
+        public March? March { get; }
+
         /// <param name="hero">The hero of the player who will get it, and of no one else.</param>
         /// <param name="castId">What this player knows the running cast by. Not used when there is none.</param>
         /// <param name="orderTargetId"><see cref="EntityIds.None"/> when the player does not see the target.</param>
@@ -71,16 +75,18 @@ namespace Relay.Protocol
             var statuses = new StatusSnapshot[Math.Min(MaxStatuses, hero.Statuses.Length)];
             for (int i = 0; i < statuses.Length; i++) statuses[i] = new StatusSnapshot(hero.Statuses[i].Kind, hero.Statuses[i].AmountBp, hero.Statuses[i].EndTick);
             var cast = hero.Cast is ActiveCast c ? new CastSnapshot(castId, c.Slot, c.StartTick, new Vec2(c.Aim.X, c.Aim.Y), c.DashStopped) : (CastSnapshot?)null;
-            return new OwnSnapshot(hero.Order, hero.Order == OrderKind.Attack ? orderTargetId : EntityIds.None,
+            return new OwnSnapshot(hero.Order, hero.Order == OrderKind.Move ? EntityIds.None : orderTargetId,
                 hero.Order == OrderKind.Move ? hero.MoveGoal : null, hero.MoveRemainder, hero.AttackReadyTick, (AbilityState[])hero.Abilities.Clone(),
-                shields, statuses, hero.Guard?.EndTick, hero.DamageBuff, cast);
+                shields, statuses, hero.Guard?.EndTick, hero.DamageBuff, cast, hero.March);
         }
 
         internal MessageRefusal Check(int tick)
         {
-            if (Order < OrderKind.None || Order > OrderKind.Hold) return MessageRefusal.UnknownEnum;
+            if (Order < OrderKind.None || Order > OrderKind.AttackMove) return MessageRefusal.UnknownEnum;
             if (!WireLimits.IsEntityOrNone(OrderTargetId)) return MessageRefusal.OutOfRange;
-            if (OrderTargetId != EntityIds.None && Order != OrderKind.Attack || MoveGoal.HasValue && Order != OrderKind.Move) return MessageRefusal.Contradiction;
+            if (OrderTargetId != EntityIds.None && Order == OrderKind.Move || MoveGoal.HasValue && Order != OrderKind.Move) return MessageRefusal.Contradiction;
+            if (Order == OrderKind.AttackMove && !March.HasValue || March.HasValue && Order != OrderKind.AttackMove && Order != OrderKind.Attack) return MessageRefusal.Contradiction;
+            if (March is March march && !(Crossroads.Contains(march.From) && Crossroads.Contains(march.Goal))) return MessageRefusal.OutOfRange;
             if (MoveGoal is Vec2 goal && !Crossroads.Contains(goal)) return MessageRefusal.OutOfRange;
             if (!WireLimits.IsWithin(MoveRemainder.X, MaxRemainder) || !WireLimits.IsWithin(MoveRemainder.Y, MaxRemainder) || AttackReadyTick < 0) return MessageRefusal.OutOfRange;
             if (Abilities.Count != AbilitySlots.Count || Shields.Count > MaxShields || Statuses.Count > MaxStatuses) return MessageRefusal.BadCount;
@@ -144,6 +150,12 @@ namespace Relay.Protocol
             }
             writer.WriteBool(Cast.HasValue);
             if (Cast.HasValue) Cast.Value.Write(ref writer);
+            writer.WriteBool(March.HasValue);
+            if (March is March march)
+            {
+                Write(ref writer, march.From);
+                Write(ref writer, march.Goal);
+            }
         }
 
         internal static MessageRefusal Read(ref WireReader reader, out OwnSnapshot? own)
@@ -196,7 +208,13 @@ namespace Relay.Protocol
                 Vec2 aim = ReadVec2(ref reader);
                 cast = new CastSnapshot(castId, slot, start, aim, ReadFlag(ref reader, ref flagsAreGood));
             }
-            own = new OwnSnapshot(order, orderTargetId, goal, remainder, attackReadyTick, abilities, shields, statuses, guardEnd, buff, cast);
+            March? march = null;
+            if (ReadFlag(ref reader, ref flagsAreGood))
+            {
+                Vec2 from = ReadVec2(ref reader);
+                march = new March(from, ReadVec2(ref reader));
+            }
+            own = new OwnSnapshot(order, orderTargetId, goal, remainder, attackReadyTick, abilities, shields, statuses, guardEnd, buff, cast, march);
             return flagsAreGood ? MessageRefusal.None : MessageRefusal.UnknownEnum;
         }
 

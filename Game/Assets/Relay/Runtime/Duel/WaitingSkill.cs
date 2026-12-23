@@ -38,7 +38,7 @@ namespace Relay.Game
         /// <param name="cursor">For a skill.</param>
         public void Order(Verb verb, SnapshotMessage newest, OwnHero own, double seconds, MapPoint cursor = default)
         {
-            if (verb == Verb.Move || verb == Verb.AttackTarget || verb == Verb.Recall) return;
+            if (verb == Verb.Move || verb == Verb.AttackTarget || verb == Verb.AttackMove || verb == Verb.Recall) return;
             var pressed = AbilitySlots.Of(verb);
             if (pressed.HasValue && !IsKept(pressed.Value, newest, own))
             {

@@ -120,9 +120,10 @@ namespace Relay.Game
         /// <summary>A right click on the small map is an order to walk there.</summary>
         public void ReadMinimap(Camera view, ref DuelButtons pressed)
         {
-            if (!Panel.IsMatch || !pressed.RightClick || !Minimap.TryRead(view, pressed.Mouse, out MapPoint place)) return;
+            if (!Panel.IsMatch || !pressed.RightClick && !pressed.AttackMove || !Minimap.TryRead(view, pressed.Mouse, out MapPoint place)) return;
+            if (pressed.AttackMove) pressed.MarchTo = place;
+            else pressed.WalkTo = place;
             pressed.RightClick = false;
-            pressed.WalkTo = place;
         }
 
         /// <summary>The mark of an order on a unit goes where the unit is now.</summary>

@@ -212,7 +212,7 @@ namespace Relay.Protocol.Tests.Messages
         {
             byte[] expected =
             {
-                11, 2, 30, 0,                                   // version, Command, payload length
+                15, 2, 30, 0,                                   // version, Command, payload length
                 0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE, // match
                 1,                                              // one command
                 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0,          // sequence, client tick, Move, no target
@@ -353,7 +353,7 @@ namespace Relay.Protocol.Tests.Messages
             const int gone = hero + 5 * 47 + 31, own = gone + 2;
             AssertPatchRefused(MessageRefusal.BadCount, Snapshot(), gone, 7);
             AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), gone + 1, 2);
-            AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), own, 4);
+            AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), own, 5);
             foreach (int target in new[] { -1, 7 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 1, I32(target));
             AssertPatchRefused(MessageRefusal.Contradiction, Snapshot(), own + 1, I32(5));
             AssertPatchRefused(MessageRefusal.Contradiction, Snapshot(), own, (byte)OrderKind.Attack);
@@ -562,7 +562,7 @@ namespace Relay.Protocol.Tests.Messages
         [Fact]
         public void Own_things_name_nobody_else()
         {
-            Assert.Equal(new[] { "Abilities", "AttackReadyTick", "Cast", "DamageBuff", "GuardEndTick", "MoveGoal", "MoveRemainder", "Order", "OrderTargetId", "Shields", "Statuses" },
+            Assert.Equal(new[] { "Abilities", "AttackReadyTick", "Cast", "DamageBuff", "GuardEndTick", "March", "MoveGoal", "MoveRemainder", "Order", "OrderTargetId", "Shields", "Statuses" },
                 typeof(OwnSnapshot).GetProperties().Select(p => p.Name).Order());
             Assert.Equal(new[] { "AmountBp", "EndTick", "Kind" }, typeof(StatusSnapshot).GetProperties().Select(p => p.Name).Order());
             // What everybody who sees a hero gets. No cooldown, no order, no effect.
@@ -573,6 +573,20 @@ namespace Relay.Protocol.Tests.Messages
             hero.OrderTargetId = 5;
             var own = OwnSnapshot.From(hero, 1, EntityIds.None);
             Assert.Equal((OrderKind.Attack, EntityIds.None, null), (own.Order, own.OrderTargetId, own.MoveGoal));
+
+            // An attack-move is his own click, and stays while he is at someone on the way.
+            hero.March = new March(new Vec2(1, 2), new Vec2(-3, 4));
+            foreach (var order in new[] { OrderKind.Attack, OrderKind.AttackMove })
+            {
+                hero.Order = order;
+                own = OwnSnapshot.From(hero, 1, 5);
+                Assert.Equal((order, 5, new Vec2(1, 2), new Vec2(-3, 4)), (own.Order, own.OrderTargetId, own.March!.Value.From, own.March.Value.Goal));
+                AssertRoundTrip(new SnapshotMessage(600, 43, SixHeroes(), own));
+            }
+            hero.Order = OrderKind.Hold;
+            Assert.Equal(MessageRefusal.Contradiction, MessageCodec.Encode(new SnapshotMessage(600, 43, SixHeroes(), OwnSnapshot.From(hero, 1, 5)), new byte[2_000], out _));
+            (hero.Order, hero.March) = (OrderKind.AttackMove, null);
+            Assert.Equal(MessageRefusal.Contradiction, MessageCodec.Encode(new SnapshotMessage(600, 43, SixHeroes(), OwnSnapshot.From(hero, 1, 5)), new byte[2_000], out _));
         }
 
         [Fact]

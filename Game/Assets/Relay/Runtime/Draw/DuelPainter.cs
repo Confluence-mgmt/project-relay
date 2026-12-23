@@ -111,9 +111,9 @@ namespace Relay.Game
         public void DrawMark(in OrderMark mark, float age, IReadOnlyList<HeroPose> poses)
         {
             float left = 1f - age / MarkSeconds;
-            if (left <= 0f || (mark.Verb != Verb.Move && mark.Verb != Verb.AttackTarget)) return;
+            if (left <= 0f || (mark.Verb != Verb.Move && mark.Verb != Verb.AttackTarget && mark.Verb != Verb.AttackMove)) return;
             MapPoint at = mark.At;
-            bool isAttack = mark.Verb == Verb.AttackTarget;
+            bool isAttack = mark.Verb != Verb.Move;
             if (isAttack && Interpolation.TryFind(poses, mark.TargetId, out var target)) at = target.Position;
             Color color = !mark.IsTaken ? Palette.Dead : isAttack ? Palette.Red : new Color(0.4f, 1f, 0.45f);
             float size = (isAttack ? 1f : 0.35f) + 0.55f * left;

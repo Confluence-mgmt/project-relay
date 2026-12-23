@@ -59,7 +59,10 @@ namespace Relay.Sim
 
         public OrderKind Order { get; set; }
 
-        /// <summary>The target of an <see cref="OrderKind.Attack"/>, otherwise <see cref="EntityIds.None"/>.</summary>
+        /// <summary>
+        /// The target of an <see cref="OrderKind.Attack"/>, or whom he attacks by himself without one: during an <see cref="OrderKind.AttackMove"/>, on
+        /// <see cref="OrderKind.Hold"/> or idle. Otherwise <see cref="EntityIds.None"/>.
+        /// </summary>
         public int OrderTargetId { get; set; }
 
         /// <summary>
@@ -77,6 +80,20 @@ namespace Relay.Sim
         /// an attack order sets it every tick while the target is out of range.
         /// </summary>
         public Vec2? MoveGoal { get; set; }
+
+        /// <summary>
+        /// The attack-move that he is on. It stays while he fights on the way, also with an <see cref="OrderKind.Attack"/> on the one that the click picked.
+        /// Null for every other order.
+        /// </summary>
+        public March? March { get; set; }
+
+        /// <summary>The last order was Stop, so he attacks nobody by himself until the next one. A cast is none.</summary>
+        public bool IsStopped { get; set; }
+
+        /// <summary>Who hit him last, and when. Only for <see cref="Targets"/>. No player may be told.</summary>
+        public int HurtById { get; set; }
+
+        public int HurtTick { get; set; }
 
         // The way to MoveGoal around walls. MovementStage finds it and walks it. It is kept because a search is slow, and it
         // belongs to the state because a new search from halfway would not always give the same way.
@@ -98,6 +115,16 @@ namespace Relay.Sim
 
         /// <summary>The tick of that progress.</summary>
         public int ProgressTick { get; set; }
+
+        /// <summary>No order any more, and nobody to attack. A windup ends with it, because nobody orders it.</summary>
+        internal void ForgetOrders()
+        {
+            Order = OrderKind.None;
+            OrderTargetId = EntityIds.None;
+            LostTargetId = EntityIds.None;
+            MoveGoal = null;
+            March = null;
+        }
 
         /// <summary>For when the hero has nowhere to go, or the map has changed.</summary>
         internal void ForgetRoute()
@@ -240,6 +267,15 @@ namespace Relay.Sim
             Add(hasher, TargetSeenAt);
             hasher.Add(MoveGoal.HasValue);
             if (MoveGoal.HasValue) Add(hasher, MoveGoal.Value);
+            hasher.Add(March.HasValue);
+            if (March is March march)
+            {
+                Add(hasher, march.From);
+                Add(hasher, march.Goal);
+            }
+            hasher.Add(IsStopped);
+            hasher.Add(HurtById);
+            hasher.Add(HurtTick);
             hasher.AddLength(Route.Length);
             foreach (var turn in Route) Add(hasher, turn);
             hasher.Add(RouteGoal.HasValue);
@@ -281,6 +317,29 @@ namespace Relay.Sim
         {
             hasher.Add(value.X);
             hasher.Add(value.Y);
+        }
+    }
+
+    /// <summary>Where an attack-move began and where it leads.</summary>
+    public readonly struct March
+    {
+        public March(Vec2 from, Vec2 goal)
+        {
+            From = from;
+            Goal = goal;
+        }
+
+        public Vec2 From { get; }
+        public Vec2 Goal { get; }
+
+        /// <summary>Whether a place is this near to the straight line between the two.</summary>
+        public bool IsNear(Vec2 place, int withinMm)
+        {
+            Vec2 way = Goal - From;
+            long whole = way.LengthSquared, along = Vec2.Dot(place - From, way);
+            if (whole == 0 || along <= 0) return Ranges.InRange(place, From, withinMm);
+            if (along >= whole) return Ranges.InRange(place, Goal, withinMm);
+            return Ranges.InRange(place, From + new Vec2((int)IntMath.DivRound(way.X * along, whole), (int)IntMath.DivRound(way.Y * along, whole)), withinMm);
         }
     }
 

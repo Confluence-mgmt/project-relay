@@ -53,6 +53,7 @@ namespace Relay.Client
         private readonly OwnHeroRules? _rules;
         private bool _joinSent;
         private long _joinSentMs, _nowMs;
+        private bool? _toldHitsBack; // what the server knows
         private Verb? _late; // F went down or up while there was no room for it
 
         /// <param name="channel">Fresh, may still be connecting. The caller disposes it.</param>
@@ -131,6 +132,7 @@ namespace Relay.Client
             }
             if (State.TryTakeAck(out var ack)) Send(ChannelLane.Unreliable, ack!);
             if (_late is Verb late) SayF(late);
+            if (HitsBack is bool wanted && wanted != _toldHitsBack && State.Newest?.Tick > 0 && Give(Verb.HitBack, wanted ? 1 : 0, default)) _toldHitsBack = wanted;
             SendPacket(nowMs);
         }
 
@@ -143,6 +145,20 @@ namespace Relay.Client
         public bool Move(Vec2 to) => Give(Verb.Move, EntityIds.None, new Vec2(
             Math.Max(-CommandIntent.MaxAimXMm, Math.Min(CommandIntent.MaxAimXMm, to.X)),
             Math.Max(-CommandIntent.MaxAimYMm, Math.Min(CommandIntent.MaxAimYMm, to.Y))));
+
+        /// <summary>
+        /// Walk to a point and attack whoever is on the way, first an enemy next to that point (SPEC section 04, <see cref="Targets"/>). The same limits as
+        /// for <see cref="Move"/>.
+        /// </summary>
+        public bool AttackMove(Vec2 to) => Give(Verb.AttackMove, EntityIds.None, new Vec2(
+            Math.Max(-CommandIntent.MaxAimXMm, Math.Min(CommandIntent.MaxAimXMm, to.X)),
+            Math.Max(-CommandIntent.MaxAimYMm, Math.Min(CommandIntent.MaxAimYMm, to.Y))));
+
+        /// <summary>
+        /// Whether the hero attacks by himself while he stands idle. Set it when the player has chosen, at any time: the server hears of it as soon as it can.
+        /// Null says nothing, and then he does not. The own hero is not predicted to begin such a blow: no press waits for it.
+        /// </summary>
+        public bool? HitsBack { get; set; }
 
         /// <summary>
         /// Attack a hero, minion, gate or camp, and follow it when it is out of range. False also for one that does not exist or is not seen now.
@@ -215,7 +231,7 @@ namespace Relay.Client
         private void SayF(Verb verb) => _late = Give(verb, EntityIds.None, default) ? (Verb?)null : verb;
 
         // Such a one takes the place of the order before it. A cast does not, nor does anything for the Smith.
-        private static bool IsReplaceable(Verb verb) => AbilitySlots.Of(verb) == null && !IsForSmith(verb);
+        private static bool IsReplaceable(Verb verb) => AbilitySlots.Of(verb) == null && !IsForSmith(verb) && verb != Verb.HitBack;
 
         private static bool IsForSmith(Verb verb) => verb == Verb.Claim || verb == Verb.LetGo || verb == Verb.PingLane;
 
@@ -232,7 +248,7 @@ namespace Relay.Client
             if (_orders.Count == CommandMessage.MaxCommands) return false;
             var order = new OwnOrder(verb, target, aim);
             _orders.Add(order);
-            if (!IsForSmith(verb)) Own?.Give(order);
+            if (!IsForSmith(verb) && verb != Verb.HitBack) Own?.Give(order);
             else if (verb == Verb.Claim) Own?.PressF(order);
             return true;
         }

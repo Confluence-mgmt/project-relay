@@ -17,6 +17,7 @@ namespace Relay.Sim
         private readonly ICombatStage _combat;
         private readonly ICastingStage _casting;
         private readonly IProjectileStage _projectiles;
+        private readonly IRecallStage _recall;
         private readonly ILaneStage _lanes;
         private readonly ICampStage _camps;
         private readonly IEconomyStage _economy;
@@ -57,6 +58,7 @@ namespace Relay.Sim
             _combat = stages.Combat ?? throw new ArgumentNullException(nameof(stages));
             _casting = stages.Casting ?? throw new ArgumentNullException(nameof(stages));
             _projectiles = stages.Projectiles ?? throw new ArgumentNullException(nameof(stages));
+            _recall = stages.Recall ?? throw new ArgumentNullException(nameof(stages));
             _lanes = stages.Lanes ?? throw new ArgumentNullException(nameof(stages));
             _camps = stages.Camps ?? throw new ArgumentNullException(nameof(stages));
             _economy = stages.Economy ?? throw new ArgumentNullException(nameof(stages));
@@ -96,12 +98,14 @@ namespace Relay.Sim
             if (_field != null)
             {
                 _economy.ReturnHeroes(World, tick);
+                _recall.Arrive(World, tick);
                 _lanes.SpawnWaves(World, tick);
             }
 
             // 2. Orders and movement
             _movement.ApplyOrders(World, tick);
             _casting.StartCasts(World, tick);
+            if (_field != null) _recall.Start(World, tick);
             _combat.UpdateAttacks(World, tick);
             Reveal(tick);
             _casting.MoveDashes(World, tick);
@@ -123,6 +127,7 @@ namespace Relay.Sim
             // 4. Close
             if (_field != null)
             {
+                _recall.AfterHits(World, tick);
                 _lanes.AfterHits(World, tick);
                 _camps.AfterHits(World, tick);
                 _economy.Settle(World, tick);

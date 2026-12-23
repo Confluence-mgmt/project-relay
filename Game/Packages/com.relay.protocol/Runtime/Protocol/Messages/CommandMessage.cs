@@ -107,7 +107,7 @@ namespace Relay.Protocol
 
         internal MessageRefusal Check()
         {
-            if (Verb < Verb.Move || Verb > Verb.CastR) return MessageRefusal.UnknownEnum;
+            if (Verb < Verb.Move || Verb > Verb.Recall) return MessageRefusal.UnknownEnum;
             return Sequence >= 1 && ClientTick >= 0 && WireLimits.IsEntityOrNone(TargetId)
                 && WireLimits.IsWithin(AimXMm, MaxAimXMm) && WireLimits.IsWithin(AimYMm, MaxAimYMm)
                 ? MessageRefusal.None

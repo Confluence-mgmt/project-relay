@@ -33,6 +33,13 @@ namespace Relay.Sim
 
         internal int LeapTick = LongAgo;
 
+        /// <summary>Battlemage: her last jump that no bolt has used yet, and the bolt that did.</summary>
+        internal int SwapTick = LongAgo, OverloadCastId;
+
+        /// <summary>Healer: where she sang last, for the echo.</summary>
+        internal Vec2 SongPlace;
+        internal int SongTick = LongAgo;
+
         /// <summary>Lance: when her Q last touched somebody.</summary>
         internal PassiveMemory.Moment LanceTouch = PassiveMemory.Moment.Never;
 
@@ -71,8 +78,8 @@ namespace Relay.Sim
             Layers = Rage = PiercedStacks = Blessings = default;
             Bleed = default;
             TauntOnHim = default;
-            ChainCastId = BoltCastId = Bolts = 0;
-            BoltTick = LeapTick = LongAgo;
+            ChainCastId = BoltCastId = Bolts = OverloadCastId = 0;
+            BoltTick = LeapTick = SwapTick = SongTick = LongAgo;
             LanceTouch = PassiveMemory.Moment.Never;
             Array.Clear(ChainJabs, 0, ChainJabs.Length);
         }
@@ -100,6 +107,11 @@ namespace Relay.Sim
             hasher.Add(BoltTick);
             hasher.Add(Bolts);
             hasher.Add(LeapTick);
+            hasher.Add(SwapTick);
+            hasher.Add(OverloadCastId);
+            hasher.Add(SongPlace.X);
+            hasher.Add(SongPlace.Y);
+            hasher.Add(SongTick);
             LanceTouch.WriteTo(hasher);
             PiercedStacks.WriteTo(hasher);
             Blessings.WriteTo(hasher);

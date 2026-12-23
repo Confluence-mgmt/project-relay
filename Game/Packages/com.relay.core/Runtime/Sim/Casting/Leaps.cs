@@ -54,12 +54,13 @@ namespace Relay.Sim
             hero.Trail = trail.UpTo(hero.Position);
             if (castTick != dash.LastTick) return;
             CastingStage.AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
+            if (leap.WayBackTicks > 0) Beacons.MarkWayBack(world, hero, trail.From, leap);
             if (!(world.FindHero(trail.TargetId) is HeroState target) || !target.IsAlive || !Ranges.InRange(hero.Position, target.Position, leap.ReachMm)) return;
             var (damage, kind) = hero.DamageOf(leap.Amount, leap.Damage);
-            tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, target.EntityId, damage, hero.AttackerBp, hero.Position - target.Position, kind: kind));
+            tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, target.EntityId, damage, hero.AttackerBp, hero.Position - target.Position, kind: kind, amount: leap.Amount));
         }
 
-        private static bool IsSeen(WorldState world, TickData tick, HeroState hero, HeroState target) =>
+        internal static bool IsSeen(WorldState world, TickData tick, HeroState hero, HeroState target) =>
             target.IsAlive && TeamSight.Sees(world, tick.Sight, hero.Team, target.Position, Vision.IsRevealed(target.BrushRevealEndTick, world.Tick));
     }
 }

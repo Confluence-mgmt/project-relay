@@ -1,5 +1,4 @@
 using Relay.Sim;
-using Relay.Sim.Tests.World;
 
 namespace Relay.Sim.Tests.Match
 {
@@ -11,7 +10,7 @@ namespace Relay.Sim.Tests.Match
         private static HeroContact Control(int hero, int tick) => new HeroContact(hero, tick, false);
 
         private static (int, int)[] Assists(int taker, params HeroContact[] contacts) =>
-            TakedownRules.Assists(Death, taker, contacts).Select(s => (s.HeroId, s.Gold)).ToArray();
+            TakedownRules.Assists(Death, taker, contacts, 40).Select(s => (s.HeroId, s.Gold)).ToArray();
 
         [Fact]
         public void Every_source_pays_its_number()
@@ -20,7 +19,7 @@ namespace Relay.Sim.Tests.Match
             Assert.Equal(20, GoldRules.LastHit(UnitKind.RangedMinion));
             Assert.Equal(32, GoldRules.LastHit(UnitKind.SiegeRam));
             Assert.Equal(80, GoldRules.LastHit(UnitKind.Camp));
-            Assert.Throws<ArgumentOutOfRangeException>(() => GoldRules.LastHit(UnitKind.Hero)); // see The_price_on_a_head
+            Assert.Throws<ArgumentOutOfRangeException>(() => GoldRules.LastHit(UnitKind.Hero)); // see BountyTests
             Assert.Equal(0, GoldRules.LastHit(UnitKind.Gate));
             Assert.Equal(0, GoldRules.LastHit(UnitKind.Boss));
             Assert.Equal(0, GoldRules.LastHit(UnitKind.Core));
@@ -43,62 +42,6 @@ namespace Relay.Sim.Tests.Match
             Assert.Equal(new[] { (2, 40) }, Assists(1, Damage(2, 8761), Damage(3, 8760)));
             Assert.Equal(new[] { (2, 40) }, Assists(1, Damage(2, Death)));
         }
-
-        [Fact]
-        public void The_price_on_a_head()
-        {
-            // Everyone the same, or just average.
-            Assert.Equal(120, GoldRules.PriceOf(0, 0, 0));
-            Assert.Equal(120, GoldRules.PriceOf(500, 1500, 1500));
-            Assert.Equal(120, GoldRules.PriceOf(600, 2700, 1800));
-
-            // The leader of a team that leads: a quarter of the smaller lead, his own (400) or the one of his team (300).
-            Assert.Equal(220, GoldRules.PriceOf(1000, 2400, 1800));
-            Assert.Equal(195, GoldRules.PriceOf(1500, 2100, 1800));
-            // His team is level or behind: he is no shutdown, and no bargain either.
-            Assert.Equal(120, GoldRules.PriceOf(1500, 1800, 1800));
-            Assert.Equal(120, GoldRules.PriceOf(1500, 1700, 1800));
-            Assert.Equal(120, GoldRules.PriceOf(3000, 3000, 6000));
-            // Who is behind the average of the others is worth less, however his team does.
-            Assert.Equal(70, GoldRules.PriceOf(400, 1000, 1800));
-            Assert.Equal(70, GoldRules.PriceOf(400, 4000, 1800));
-
-            // Both limits: 720 ahead and 240 behind.
-            Assert.Equal((299, 299, 300, 300, 300), (Ahead(716), Ahead(719), Ahead(720), Ahead(724), Ahead(9000)));
-            Assert.Equal((61, 61, 60, 60, 60), (Behind(236), Behind(239), Behind(240), Behind(244), Behind(3000)));
-            // A quarter is rounded toward 120 on both sides, and the average down.
-            Assert.Equal((120, 121, 120, 119), (Ahead(3), Ahead(4), Behind(3), Behind(4)));
-            Assert.Equal(121, GoldRules.PriceOf(604, 1806, 1802)); // 604 less 600, not less 600.67 or 601
-
-            Assert.Throws<ArgumentOutOfRangeException>(() => GoldRules.PriceOf(-1, 0, 0));
-            Assert.Throws<ArgumentOutOfRangeException>(() => GoldRules.PriceOf(10, 9, 0)); // his own is part of his team's
-            Assert.Throws<ArgumentOutOfRangeException>(() => GoldRules.PriceOf(0, 0, -1));
-
-            static int Ahead(int lead) => GoldRules.PriceOf(3000 + lead, 20_000, 9000);
-            static int Behind(int gap) => GoldRules.PriceOf(3000 - gap, 20_000, 9000);
-        }
-
-        [Fact]
-        public void Prices_of_one_tick_do_not_depend_on_each_other() => EconomyMatch.BothWays(match =>
-        {
-            // Averages 800 and 500, and a lead of 900. Everybody has one more from tick 300, which changes no price.
-            match.Give(1000, 800, 600, 500, 300, 700).Until(301);
-            int minion = match.Minion(Team.Red);
-            match.Hit(325, 5, 3, 10);
-            // On one tick, which is also one of passive gold: two fall to the same hero, who falls himself. One more earns a camp and one
-            // falls to a minion, so the last who hurt him is paid. With any of that counted the second price would be another one.
-            match.Hit(330, 1, 6).Hit(330, 4, TestField.WestFang).Hit(330, 6, 1).Hit(330, 6, 2).Hit(330, minion, 3).Until(331);
-            Assert.Equal(new[] { (330, 1, 6, 95), (330, 4, TestField.WestFang, 80), (330, 5, 3, 145), (330, 6, 1, 245), (330, 6, 2, 195) }, match.Paid);
-            Assert.Equal(new[] { 1002 + 95, 802, 602, 502 + 80, 302 + 145, 702 + 245 + 195 }, match.Golds);
-
-            // From the next tick on all of it counts. The averages are 833 and 723. The 6 has 1,142, so he is 309 ahead, but his team is
-            // behind. The 1 has 1,097, which is 374 ahead, and his team leads by 330.
-            match.Until(match.ReturnTick(5) + 70);
-            foreach (int seat in new[] { 0, 1, 2, 5 }) Assert.True(match.Hero(seat).IsAlive);
-            int now = match.World.Tick;
-            match.Hit(now, 2, 6).Hit(now, 6, 1).Until(now + 1);
-            Assert.Equal(new[] { (now, 2, 6, 120), (now, 6, 1, 202) }, match.Paid.Where(p => p.Tick == now));
-        });
 
         [Fact]
         public void Gate_marks()
@@ -169,7 +112,7 @@ namespace Relay.Sim.Tests.Match
             Assert.Throws<ArgumentOutOfRangeException>(() => GoldRules.LastHit((UnitKind)99));
             Assert.Throws<ArgumentOutOfRangeException>(() => new HeroContact(EntityIds.None, 1, true));
             Assert.Throws<ArgumentException>(() => TakedownRules.TakerOf(Death, EntityIds.None, late));
-            Assert.Throws<ArgumentException>(() => TakedownRules.Assists(Death, 5, late));
+            Assert.Throws<ArgumentException>(() => TakedownRules.Assists(Death, 5, late, 40));
         }
     }
 }

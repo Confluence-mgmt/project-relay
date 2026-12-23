@@ -13,7 +13,7 @@ namespace Relay.Sim
     //      Attacks    ICombatStage.UpdateAttacks      start, cancel or chase
     //      Reveal     the loop: whoever started an attack or a cast in brush (ruling R14)
     //      Dashes     ICastingStage.MoveDashes
-    //      Movement   IMovementStage.Move             then pushes everyone apart, dashing heroes too
+    //      Movement   IMovementStage.Move             then dashes land, and everyone who overlaps is pushed apart
     //      Lanes *    ILaneStage.Act                  minions and structures decide, walk, strike and shoot
     //      Camps *    ICampStage.Act                  the same for the jungle. The Smith's Strike comes right after it
     //      Release    ICombatStage.ReleaseAttacks     windups that are done, from the new positions
@@ -37,11 +37,13 @@ namespace Relay.Sim
     // Who may write the fields for abilities. "Loop" is Expire and the close.
     //
     //   Abilities            StartCasts
-    //   Cast                 StartCasts, ResolveHits (only DashStopped, by a push), MoveDashes (only DashStopped, at a wall
-    //                        or an enemy hero), loop
+    //   Cast                 StartCasts, ResolveHits (only DashStopped, by a push or a block), MoveDashes (only DashStopped, at a
+    //                        wall or a hero, and StartTick when a charge hits), UpdateAttacks (an attack ends a freed brace), loop
     //   BufferedCast         StartCasts, loop
     //   Guard                StartCasts opens it, and closes it when a stun cancels its cast (ruling R66), ResolveHits uses it up, loop
-    //   DamageBuff           ResolveHits, loop
+    //   DamageBuff           ResolveHits, loop. ReturnHeroes too, as everything a hero had on it
+    //   SpeedBuff            ResolveHits (a block with a HasteDef), loop, ReturnHeroes
+    //   NextBasic            StartCasts gives it, ReleaseAttacks uses it up, loop (not during a windup), ReturnHeroes
     //   Shields, Statuses    ResolveHits, loop. New shields go in through HeroEffects.GiveShield, which keeps the
     //                        order, the limit of 30% of MaxHp and the ShieldGained event
     //   Projectiles          ReleaseCasts (FireShot), FlyShots (RememberHit, RemoveProjectile)
@@ -119,6 +121,9 @@ namespace Relay.Sim
 
         /// <summary>
         /// Walks each living hero toward its MoveGoal, around walls, then separates heroes that overlap. Nobody ends in a wall.
+        /// <para>Who is in the middle of a dash has no body: it neither pushes nor is pushed (ruling R69). On the tick of its last step, or when it is
+        /// stopped (<see cref="TickData.Landing"/>), it takes the nearest free place on the line of its dash, further on if both ways are equally far, and those who stand
+        /// there do not move. Only when that line has no free place, or two land in each other, they are separated as always, and so is everyone from the next tick on.</para>
         /// A goal nobody can stand on leads to the nearest place. On arrival the goal becomes null, and a Move order becomes None.
         /// An Attack order stays. A Move order also ends when the hero gets no nearer because of heroes who stand in a row up to
         /// where its way ends, or when it made no progress for 30 ticks on which it could walk.
@@ -138,22 +143,23 @@ namespace Relay.Sim
         /// <para>1. Charges: every one that is due by now comes back (see <see cref="AbilityState.NextChargeTick"/>). This is the
         /// only part for dead heroes. Everything below is for living ones.</para>
         /// <para>2. The running cast: on its ControlTick it is over and Cast becomes null. A stunned hero loses it if this tick is not
-        /// past LastEffectTick (CastCancelled, no refund), and with it the guard that this cast opened (ruling R66). A stun in the recovery changes nothing. A root sets DashStopped if the
+        /// past LastEffectTick (CastCancelled, no refund), and with it the guard that this cast opened (ruling R66). Stopped in the middle of a dash it comes down (ruling R69). A stun in the recovery changes nothing. A root sets DashStopped if the
         /// cast would move the hero on this tick (ruling R21).</para>
         /// <para>3. This hero's entries in <see cref="TickData.Commands"/>, in list order. A move or an attack order leaves
         /// BufferedCast alone. Any other first clears it (ruling R38). Then a cast is tried. The first of these that holds decides:
-        /// nothing on that button: NoAbility. Before its UnlockTick: NotReady. Stunned, or rooted and it is E: Disabled.
-        /// Another cast runs: it becomes BufferedCast in the last four ticks before the first one on which it could start, which is
-        /// the control tick or its own NextCastTick, whichever is later (ruling R20). Earlier than that: Busy.
+        /// nothing on that button: NoAbility. Before its UnlockTick: NotReady. Stunned, or rooted and it is E, for more than four more ticks:
+        /// Disabled. In those last four it becomes BufferedCast (ruling R73), unless it was kept before that stun or root came: then Disabled too.
+        /// Another cast runs, and it is not one whose guard has blocked (ruling R72): it becomes BufferedCast in the last four ticks before the first one on which it could start, which is
+        /// the control tick, the end of the stun or its own NextCastTick, whichever is latest (ruling R20). Earlier than that: Busy.
         /// A cast was accepted on this tick, or a basic is winding up and this has no guard: Busy.
         /// No charge, or more than four ticks before NextCastTick: NotReady. In those last four it becomes BufferedCast.
         /// Otherwise it is accepted.</para>
-        /// <para>4. If BufferedCast is set and no cast runs or the hero is stunned, it is taken out and tried in the same way. So it may be kept again:
+        /// <para>4. If BufferedCast is set and no cast holds the hero or it is stunned, it is taken out and tried in the same way. So it may be kept again:
         /// a second E waits from tick 7, when the first gives control back, to tick 9.</para>
         /// <para>Accepting: a new cast id, one charge less, NextChargeTick and NextCastTick. The aim is the direction of the command's
         /// aim, or the old Facing when that is zero, and becomes the new Facing. A guard cancels a windup (AttackCancelled) and
         /// sets Guard to end at Tick plus WindowTicks. Cast is set only if ControlTick is above 0. Then the CastStarted event.</para>
-        /// <para>May change: Abilities, Cast, BufferedCast, Guard, Windup, Facing, cast ids, <see cref="TickData.CastRefusals"/>,
+        /// <para>May change: Abilities, Cast, BufferedCast, Guard, Windup, Facing, cast ids, <see cref="TickData.Landing"/>, <see cref="TickData.CastRefusals"/>,
         /// <see cref="TickData.Events"/> (CastStarted, CastCancelled, AttackCancelled).</para>
         /// </summary>
         void StartCasts(WorldState world, TickData tick);
@@ -161,11 +167,13 @@ namespace Relay.Sim
         /// <summary>
         /// Moves each living hero by <see cref="DashDef.StepOn"/> for its cast, unless DashStopped is set.
         /// <see cref="ITerrain.StopOf"/> says how far it gets. When that is not the whole step, DashStopped is set: the dash is over,
-        /// even if someone pushes the hero clear of the wall. Overlaps with other heroes are left for Move, which comes next.
+        /// even if someone pushes the hero clear of the wall. It goes through heroes. Where it comes down is up to Move, which comes next.
         /// <para>A dash with a <see cref="DashDef.Hit"/> also ends where it touches the first living enemy hero in front of it. That adds one
-        /// hit, at the moment of the touch, and a CastReleased event. All dashes of the tick are worked out at once, so two who charge each
+        /// hit, at the moment of the touch, and a CastReleased event, and its recovery starts (ruling R71). Whom it runs into in the air
+        /// stops there too. One that
+        /// <see cref="DashDef.StopsAtBodies"/> ends at any living hero in front of it and does nothing to him (ruling R70). All dashes of the tick are worked out at once, so two who charge each
         /// other both hit. Everybody else stands where the tick found him.</para>
-        /// <para>May change: Position, Cast (only DashStopped), <see cref="TickData.Hits"/>, <see cref="TickData.Events"/> (CastReleased).</para>
+        /// <para>May change: Position, Cast (DashStopped, and StartTick after a charge has hit), <see cref="TickData.Hits"/>, <see cref="TickData.Events"/> (CastReleased).</para>
         /// </summary>
         void MoveDashes(WorldState world, TickData tick);
 

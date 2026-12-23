@@ -74,6 +74,97 @@ namespace Relay.Sim.Tests.Casting
             Assert.Equal(new Vec2(4_133, 4_500), dash.Hero.Position);
         }
 
+        // The stun is over on 110. A press in its last four ticks comes out on 110, as it would after his own recovery (ruling R73).
+        [Theory]
+        [InlineData(105, false)]
+        [InlineData(106, true)]
+        [InlineData(109, true)]
+        [InlineData(110, true)]
+        public void Kept_through_a_stun(int press, bool starts)
+        {
+            foreach (var (kind, verb) in new[] { (StatusKind.Stun, Verb.CastQ), (StatusKind.Stun, Verb.CastW), (StatusKind.Stun, Verb.CastE), (StatusKind.Root, Verb.CastE) })
+            {
+                var arena = new CastingArena();
+                CastingArena.Give(arena.Hero, kind, 110);
+                arena.Press(press, verb, 0, 1_000);
+                Click(arena, Verb.AttackTarget); // a click does not eat it here either, and no basic comes before it
+                arena.StepUntil(120);
+                Assert.Equal(starts ? new[] { 110 } : new int[0], arena.TicksOf(SimEventKind.CastStarted));
+                Assert.Equal(starts ? new (int, CastRefusalReason)[0] : new[] { (press, CastRefusalReason.Disabled) }, arena.RefusedOn);
+                Assert.Null(arena.Hero.BufferedCast);
+                if (starts && kind == StatusKind.Stun) Assert.DoesNotContain(arena.TicksOf(SimEventKind.AttackStarted), t => t < 110);
+            }
+        }
+
+        [Fact]
+        public void The_checksum_knows_what_a_kept_cast_waits_for()
+        {
+            ulong Of(int until)
+            {
+                var world = World.TestWorlds.New();
+                world.Heroes[0].BufferedCast = new BufferedCast(1, AbilitySlot.Q, default, until);
+                return World.TestWorlds.Checksum(world);
+            }
+            Assert.NotEqual(Of(0), Of(110));
+        }
+
+        [Fact]
+        public void What_clears_one_kept_through_a_stun()
+        {
+            CastingArena Stunned(int again = 0, StatusKind kind = StatusKind.Stun)
+            {
+                var arena = new CastingArena();
+                CastingArena.Give(arena.Hero, StatusKind.Stun, 110);
+                arena.Press(107, Verb.CastE, 0, 1_000);
+                Assert.Equal(110, arena.Hero.BufferedCast!.Value.DisabledUntil);
+                if (again > 0) arena.Step(() => CastingArena.Give(arena.Hero, kind, again));
+                return arena;
+            }
+
+            // Another stun that holds him longer, by however little. One that is over sooner changes nothing.
+            foreach (var kind in new[] { StatusKind.Stun, StatusKind.Root })
+            {
+                foreach (int end in new[] { 111, 130 })
+                {
+                    var arena = Stunned(end, kind);
+                    arena.StepUntil(140);
+                    Assert.Equal(new[] { (109, CastRefusalReason.Disabled) }, arena.RefusedOn);
+                    Assert.Empty(arena.TicksOf(SimEventKind.CastStarted));
+                }
+                var same = Stunned(110, kind);
+                same.StepUntil(140);
+                Assert.Equal(new[] { 110 }, same.TicksOf(SimEventKind.CastStarted));
+            }
+
+            // Stop, and another button.
+            var stopped = Stunned();
+            stopped.Press(108, Verb.Stop);
+            stopped.StepUntil(140);
+            Assert.Empty(stopped.TicksOf(SimEventKind.CastStarted));
+            var other = Stunned();
+            other.Press(109, Verb.CastQ);
+            other.StepUntil(140);
+            Assert.Equal(new[] { (110, (int)AbilitySlot.Q) }, other.Events.Where(e => e.Kind == SimEventKind.CastStarted).Select(e => (e.Tick, e.Amount)));
+
+            // Without a charge there is nothing to keep, and the player hears of it at once.
+            var empty = new CastingArena();
+            empty.Press(100, Verb.CastW);
+            CastingArena.Give(empty.Hero, StatusKind.Stun, 110);
+            empty.Press(108, Verb.CastW);
+            Assert.Equal(new[] { (108, CastRefusalReason.NotReady) }, empty.RefusedOn);
+
+            // Stunned in the recovery of Q, which lasts longer than the stun: that is what he waits for.
+            var recovers = new CastingArena();
+            recovers.Press(100, Verb.CastQ);
+            recovers.StepUntil(149);
+            CastingArena.Give(recovers.Hero, StatusKind.Stun, 154);
+            recovers.Press(151, Verb.CastE);
+            recovers.Press(153, Verb.CastE);
+            recovers.StepUntil(170);
+            Assert.Equal(new[] { (151, CastRefusalReason.Busy) }, recovers.RefusedOn);
+            Assert.Equal(new[] { 100, 157 }, recovers.TicksOf(SimEventKind.CastStarted));
+        }
+
         [Fact]
         public void What_clears_it()
         {

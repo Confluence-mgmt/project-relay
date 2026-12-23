@@ -22,6 +22,12 @@ namespace Relay.Sim
         /// <summary>That side is full too. Until then it stands and waits for its straight way to open, and after that it tries the other side.</summary>
         public int WaitEndTick { get; set; }
 
+        /// <summary>Where it was when it last made way, or did not want to walk. A push to and fro is no way.</summary>
+        public Vec2 Anchor { get; set; }
+
+        /// <summary>For how many ticks it has tried to walk away from <see cref="Anchor"/> and got nowhere. After a while it counts as standing.</summary>
+        public int StalledTicks { get; set; }
+
         internal readonly MinionPath Clone() => this;
 
         internal readonly void WriteTo(StateHasher hasher)
@@ -30,6 +36,9 @@ namespace Relay.Sim
             hasher.Add(Detour);
             hasher.Add(DetourEndTick);
             hasher.Add(WaitEndTick);
+            hasher.Add(Anchor.X);
+            hasher.Add(Anchor.Y);
+            hasher.Add(StalledTicks);
         }
     }
 }

@@ -42,7 +42,7 @@ wins of 100. Sable, Vex and Mira are not in the game yet: **theirs are only thou
 1. **Written in stats.** Armor, attack damage, haste. Never "tougher" or "stronger".
 2. **It scales with items.** Each spec changes what an item is worth to this hero, so that the same shop gives two different builds.
 3. **It pays, and you feel the price** in the first fight after 2:15.
-4. **One of the two works alone.** Vanguard and Longbow are made for friends, so Warrior and Hunter are the other choice. The first one named is the left one, and left is taken when the time is up.
+4. **One of the two works alone.** Vanguard and Longbow are made for friends, so Warrior and Hunter are the other choice. The one that works alone stands **left**, and left is taken when the time is up.
 5. **An upgrade answers something:** runners, blockers, stuns, groups. It is never only "more damage".
 6. **Hits on heroes only** fill layers, Rage, the chain and the hunt. A spec never pays in farm.
 7. The enemy sees the spec on the body and in Tab, and knows from it what to do.
@@ -53,7 +53,7 @@ wins of 100. Sable, Vex and Mira are not in the game yet: **theirs are only thou
 |---|---|
 | 2:00 to 2:15, 6:00 to 6:15 | Pick with 1 or 2, or click. Final. Your team sees it at once, the enemy does not, or whoever waits longest would win the choice |
 | 2:15, 6:15 | All picks begin and are shown to all. Who is in a cast changes after it (R29). No pick: left |
-| Health changes | The share stays, rounded up. A dead hero stays dead |
+| Max health changes | The rule of `STATS.md`: less only cuts off what is above it, more gives only what is above the highest maximum of this life |
 | Cooldowns, shots and zones already out | Cooldowns as in T-043. What is out keeps its old numbers |
 
 Clock and not level, on purpose: a team that is behind must not also choose later. Below, ticks are 30 a second, and "from items" means the part of a stat that does not come from hero and level.
@@ -80,7 +80,7 @@ With the held block (T-092) Reversal rewards the first parried hit, and the ones
 
 Base: Q 155 in 110 degrees with a slow, W a block and then 35% less from the front for 0.8 s, E 4 m, 100 and a stun of 15 ticks.
 
-| | **Vanguard** (left) | **Warrior** (right) |
+| | **Vanguard** (right) | **Warrior** (left) |
 |---|---|---|
 | Stats | **-25% damage** with basics and abilities, also on gates. Armor and magic resist from items count **120%** | Health of his level **-4%**. Q gets **90%** of the AD from items (70) |
 | Passive | **Sting:** whoever hits him with a basic takes **10 + 10% of all his armor** as magic damage. It never kills | **Rage:** each hit on a hero and each hit from a hero gives **+3 AD**, at most **10** (+30), for 5 s (150). With 10, Sweep heals him for **60%** of the damage it does to heroes |

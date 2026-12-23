@@ -52,9 +52,9 @@ if __name__ == "__main__":
         for o in set(s.collection.objects) - before: o.location.x += .95
     scene.daylight(); h = J["Head"]
     if view == "face": scene.camera((h[0], h[1] - .04, h[2] + .02), -14, 3, 4.2, 230)
-    elif view == "full": scene.camera((0, -.1, 1.02), -4, 7, 7.5, 112)
-    elif view == "quarter": scene.camera((0, -.1, 1.02), -42, 11, 7.5, 112)
-    elif view == "axe": scene.camera((0, -.1, 1.02), 34, 11, 7.5, 112)
-    elif view == "back": scene.camera((0, 0, 1.02), 155, 16, 7.5, 112)
+    elif view == "full": scene.camera((0, -.1, 1.02), -4, 7, 7.5, 120)
+    elif view == "quarter": scene.camera((0, -.1, 1.02), -42, 11, 7.5, 120)
+    elif view == "axe": scene.camera((0, -.1, 1.02), 34, 11, 7.5, 120)
+    elif view == "back": scene.camera((0, 0, 1.02), 155, 16, 7.5, 120)
     elif view == "game": d = 26.; c = scene.camera((0, 0, .8), 0, 56, d); c.data.sensor_width = 36; c.data.lens = 36 * d / (34 * W / 1920 / float(os.environ.get("ZOOM", 1)))
     scene.render(out, W, Hh, S); print("RENDERED", view, round(time.time() - t0), "s")

@@ -21,7 +21,7 @@ BODY = {M + "caucasian-male-young": .66, M + "caucasian-male-old": .34, M + "uni
         "neck/neck-scale-horiz-incr": 1.6, "neck/neck-scale-depth-incr": 1.2, "chin/chin-width-incr": .6, "chin/chin-bones-incr": .7, "chin/chin-prominent-incr": .3, "head/head-square": .4,
         "cheek/l-cheek-bones-incr": .5, "nose/nose-volume-incr": .35, "nose/nose-width1-incr": .35, "nose/nose-width2-incr": .5, "nose/nose-hump-incr": .4, "eyebrows/eyebrows-angle-down": .5,
         "eyebrows/eyebrows-trans-down": .55, "eyes/l-eye-scale-incr": .35, "eyes/l-eye-bag-incr": .3}
-HEAD = 1.10
+HEAD = 1.10; SIZE = 1.06                                                               # the whole man is 6% bigger than he is built
 
 unit = lambda a: np.asarray(a, float) / np.linalg.norm(a)
 def outward(P, F):
@@ -127,7 +127,7 @@ def build():
     # ---- axe shoulder: the bull, carved in stone, on a steel socket ----------------------------------------------------------------------------
     sr = sh * [-1, 1, 1]; ur = unit(J("lowerarm01", "R") - sr); K = frame((-.90, -.10, .46), (.4, 0, 1)); at = sr + [-.0, .0, .025]; two = ("clavicle_r", "upperarm_r")
     S_.shell("socket", "steel", [(.098, .002), (.095, .045), (.080, .090), (.050, .126), (.010, .150), (-.045, .164)], at, K, two, n=36, squash=(1.06, 1), power=2.2, t=.016, tint=(.62, .64, .70), edge=("gold", .0085))
-    for k, (t0, r0, r1) in enumerate(((.085, .128, .140),)): S_.shell(f"rere_r{k}", "leather", [(t0, r0), (t0 + .035, (r0 + r1) / 2 + .003), (t0 + .062, r1)], sr + ur * .02, frame(ur, (-.75, 0, .65)), "upperarm_r", 112, 26, t=.010, edge=("gold", .005))
+    for k, (t0, r0, r1) in enumerate(((.060, .130, .138),)): S_.shell(f"rere_r{k}", "leather", [(t0, r0), (t0 + .020, (r0 + r1) / 2 + .003), (t0 + .040, r1)], sr + ur * .02, frame(ur, (-.75, 0, .65)), "upperarm_r", 112, 26, t=.010, edge=("gold", .005))
     X, F = bull(); H = X - [0, .02, .30]; Kb = np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1.]]) @ rot("x", 0); Kb = rot("z", -44) @ rot("x", -24) @ rot("y", 8); big = 1.62; P = at + np.array([-.085, -.045, .085]) + (H * big) @ Kb.T
     horn = step(np.abs(X[:, 0]), .070, .078) * step(X[:, 2], .335, .345) * step(-X[:, 1], -.05, -.03); fore = (F, horn)
     hp, F_ = clip(np.column_stack([P, self_w := S_.on(len(P), *two), horn]), F, .5 - horn)[:2]; S_.add("bull", "granite", hp[:, :-1], F_); hp, F_, _ = clip(np.column_stack([P, self_w, horn]), F, horn - .5)
@@ -140,7 +140,7 @@ def build():
     lump = lambda P, f: .024 * step(f, 0, .05) + .010 * noise(P * 9, 13, 2) * step(f, 0, .03); S_.fitted("pelt", "fur", X, F, field, .052, thick=.030, relief=lump)
     a, b, f = clip(X, F, field - .004); a = grow(a, b, .052 + lump(a[:, :3], f)); N = normals(a, b); rng = np.random.default_rng(3); pick = rng.permutation(len(a)); spots = []
     for i in pick:
-        if all(np.linalg.norm(a[i, :3] - a[j, :3]) > .036 for j in spots): spots.append(i)
+        if all(np.linalg.norm(a[i, :3] - a[j, :3]) > .031 for j in spots): spots.append(i)
     sk.fur = len(spots)
 
     def card(path, side, width, sheet, X_w, bend=.25):
@@ -148,8 +148,8 @@ def build():
         n = len(path); t = np.linspace(0, 1, n); wide = np.maximum(width * (.60 + .40 * np.minimum(t / .25, 1)) * (1 - .45 * t ** 1.5), .002); rows = np.stack([sweep(path, side, wide, wide * bend, [e])[0] for e in ((-1, 0), (0, 1.), (1, 0))], 1); P = rows.reshape(-1, 3); F = grid(n, 3)
         uv = np.array([((sheet + .03 + .47 * k) / 4, 1 - t[i]) for i in range(n) for k in range(3)]); W_ = np.repeat(np.atleast_2d(X_w), len(P), 0) if np.ndim(X_w) < 2 or len(X_w) == 1 else X_w; S_.add("lock", "hair", np.column_stack([P, W_]), F, None, (P, F, [uv[f] for f in F]))
     for i in spots:
-        p, n_ = a[i, :3], N[i]; away = unit([p[0], p[1] - nk[1] - .02, 0]); flow = unit(away * .55 + [0, 0, -.85] + rng.normal(size=3) * .22); flow = unit(flow - n_ * (flow @ n_) * .75); L = rng.uniform(.075, .125); path = np.array([p - n_ * .012 + flow * L * t + n_ * .030 * math.sin(math.pi * min(1, t * 1.2)) * (1 - .3 * t) for t in np.linspace(0, 1, 4)])
-        card(path, np.cross(flow, n_), rng.uniform(.026, .038), int(rng.integers(2, 4)), a[i, 3:3 + len(sk.names)])
+        p, n_ = a[i, :3], N[i]; away = unit([p[0], p[1] - nk[1] - .02, 0]); flow = unit(away * .55 + [0, 0, -.85] + rng.normal(size=3) * .13); flow = unit(flow - n_ * (flow @ n_) * .75); L = rng.uniform(.100, .150); path = np.array([p - n_ * .022 + flow * L * t + n_ * .030 * math.sin(math.pi * min(1, t * 1.2)) * (1 - .3 * t) for t in np.linspace(0, 1, 4)])
+        card(path, np.cross(flow, n_), rng.uniform(.030, .042), int(rng.integers(2, 4)), a[i, 3:3 + len(sk.names)])
 
     # ---- helm: a dome of plate, cheek guards, a raised comb ------------------------------------------------------------------------------------
     hv = h.v[h.verts("body")]; hv = hv[sk.W[h.verts("body"), c["Head"]] > .8]; tp = hv[:, 2].max(); core = hv[(hv[:, 2] > eye[2] + .02)]; mid = np.array([0, (core[:, 1].min() + core[:, 1].max()) / 2, eye[2] + .022]); A, B, C_ = np.abs(core[:, 0]).max() + .024, np.ptp(core[:, 1]) / 2 + .024, tp - mid[2] + .022
@@ -177,12 +177,12 @@ def build():
     P, F = sweep(path, (1, 0, 0), .058 * (1 - .66 * t ** 1.1), .036 * (1 - .45 * t), ellipse(28)); P, F = subdivide(P, F); q = np.degrees(np.arctan2(P[:, 1] - np.interp(P[:, 2], path[::-1, 2], path[::-1, 1]), P[:, 0])); P = P + normals(P, F) * (.0035 * np.sin(np.radians(q) * 13 + 2 * noise(P * 8, 6, 2)))[:, None]; S_.rigid("beard2", "hair", P, F, "Head")
     tip = path[-1]; P, F = lathe([(-.013, .021), (-.012, .026), (-.004, .0275), (.0, .0245), (.004, .0275), (.012, .025), (.013, .020), (-.013, .020)], n=22); S_.put("beardring", "gold", (P, F), tip, frame(unit(path[-1] - path[-3]), (0, -1, 0)), "Head", cuts=1)
     def strand(p, flow, L, wd, lift, fall=.8, n=5):
-        q = np.array(p, float); d = unit(flow); path = [q.copy()]
-        for i in range(n - 1): d = unit(d + np.array([-.9 * q[0] / .06 * .10, 0, -fall * .3])); q = q + d * L / (n - 1); path.append(q.copy())
+        q = np.array(p, float); d = unit(flow); sway = rng.uniform(-.16, .16); path = [q.copy()]
+        for i in range(n - 1): d = unit(d + np.array([-.9 * q[0] / .06 * .10 + sway * (-1) ** i, 0, -fall * .3])); q = q + d * L / (n - 1); path.append(q.copy())
         path = np.array(path); o = unit((path[n // 2] - (mid - [0, 0, .06])) * [1, 1, .3]); path += o * lift * np.sin(np.linspace(0, 1, n) * math.pi * .8)[:, None]; card(path, np.cross(unit(path[-1] - path[0]), o), wd, int(rng.integers(0, 2)), S_.on(1, "Head")[0], .30)
     btree = BVHTree.FromPolygons([Vector(p) for p in B1[:, :3]], F1); at_face = lambda x, z_: np.array(btree.ray_cast(Vector((x, -1, z_)), Vector((0, 1, 0)))[0] or (x, chin[1], z_))
-    for z_, L, m_ in ((chin[2] - .004, .150, 7), (chin[2] + .012, .135, 9), (lip[2] - .020, .120, 9)):                                      # chin and jaw, long
-        for x in np.linspace(-1, 1, m_) * (.052 if L < .13 else .042): x = x + rng.uniform(-.003, .003); p = at_face(x, z_ + abs(x) * .3); strand(p + [0, -.012, 0], (x * 3, -.55, -1), L * rng.uniform(.85, 1.1), rng.uniform(.013, .018), .010)
+    for z_, L, m_ in ((chin[2] - .004, .118, 7), (chin[2] + .012, .112, 9), (lip[2] - .020, .100, 9)):                                      # chin and jaw, long
+        for x in np.linspace(-1, 1, m_) * (.052 if L < .115 else .042): x = x + rng.uniform(-.003, .003); p = at_face(x, z_ + abs(x) * .3); strand(p + [0, -.012, 0], (x * 3, -.55, -1), L * rng.uniform(.85, 1.1), rng.uniform(.013, .018), .010)
     for s in (-1, 1):
         for k in range(8): z_ = lip[2] + .022 - .009 * k; x = s * (.050 + .006 * math.sin(k)); p = at_face(x, z_); strand(p + [s * .008, -.004, 0], (s * .12, -.50, -1), rng.uniform(.075, .105), .014, .008)
         for k in range(5): x = s * (.004 + .0062 * k); p = at_face(x, lip[2] + .0165 - .001 * k); strand(p + [0, -.007, 0], (s * 1.0, -.42 + .1 * k, -.62 - .08 * k), rng.uniform(.060, .078), .0095, .010, 1.5)                                    # moustache
@@ -192,8 +192,8 @@ def build():
     Kl = hand["l"][1]; K = frame((.55, .75, .05), (0, 0, 1)); S_.shell("couter", "steel", [(.082, .002), (.078, .026), (.060, .052), (.028, .074), (.004, .082)], el, K, ("upperarm_l", "lowerarm_l"), n=26, power=2.2, t=.010, edge=("gold", .006))
     for s in "lr":
         wr, K = hand[s]; e_ = J("lowerarm01", s.upper()); L = np.linalg.norm(wr - e_); b_ = f"lowerarm_{s}"; big = 1. if s == "l" else 1.10
-        S_.shell(f"vam_{s}", "steel", [(-L + .050, .094 * big), (-L * .62, .096 * big), (-L * .32, .080 * big), (-.020, .070 * big)], wr, K, b_, n=34, squash=(1, .96), power=2.6, t=.012, edge=("gold", .0075), warp=lambda P: P + np.column_stack([0 * P[:, 0], 0 * P[:, 0], .010 * np.exp(-(P[:, 1] / .010) ** 2) * (P[:, 2] > 0)]))
-        P, F = lathe(ring(-L + .050, .094 * big, .0095), n=34, squash=(1, .96), power=2.6); S_.put(f"vamtop_{s}", "gold", (P, F), wr, K, b_)
+        st = .050 if s == "l" else .085; S_.shell(f"vam_{s}", "steel", [(-L + st, .094 * big), (-L * .62, .096 * big), (-L * .32, .080 * big), (-.020, .070 * big)], wr, K, b_, n=34, squash=(1, .96), power=2.6, t=.012, edge=("gold", .0075), warp=lambda P: P + np.column_stack([0 * P[:, 0], 0 * P[:, 0], .010 * np.exp(-(P[:, 1] / .010) ** 2) * (P[:, 2] > 0)]))
+        P, F = lathe(ring(-L + st, .094 * big, .0095), n=34, squash=(1, .96), power=2.6); S_.put(f"vamtop_{s}", "gold", (P, F), wr, K, b_)
         P, F = lathe([(-L * .60, .099 * big), (-L * .60, .104 * big), (-L * .42, .094 * big), (-L * .42, .089 * big)], -46, 46, 15, (1, .96), 2.6); S_.put(f"vamplate_{s}", "gold", (P, F), wr, K, b_, cuts=1)
     e_, wr = J("lowerarm01", "R"), hand["r"][0]; X, F = cloth_of(("upperarm_r", "lowerarm_r"), 0, 9, 3, 2); X, F, _ = select(X, F, X[:, 0] < 0); t = (X[:, :3] - sr) @ ur; Lr = np.linalg.norm(e_ - sr)
     for k, (a0, wd, tilt) in enumerate(((Lr - .100, .017, .18), (Lr - .060, .012, -.12))): f = wd - np.abs(t - a0 - tilt * ((X[:, :3] - sr) @ (0, 1, 0))); S_.fitted(f"strap{k}", "leather", X, F, f, .006, thick=.008)
@@ -262,7 +262,8 @@ def build():
         P = np.array(P); F = grid(17, m, True) + [list(range(m))[::-1], list(range(16 * m, 17 * m))]; P, F = outward(P, F); P, F = subdivide(P, F, 2); t_ = (P - a_) @ x; L = u.max(); sole = 1 - step(P[:, 2], .026, .031); lam = ((t_ - .02) / .040) % 1; plate = step(t_, .015, .02) * (1 - step(t_, L * .82, L * .83)); cap = step(t_, L * .82, L * .84); g = sole * .008 + (1 - sole) * (plate * .010 * (1 - lam) + cap * .010); P = P + normals(P, F) * g[:, None]; P[:, 2] = np.maximum(P[:, 2], 0)
         W_ = np.zeros((len(P), len(sk.names))); k = step(t_, (bl - a_) @ x - .02, (bl - a_) @ x + .02); W_[:, c[f"foot_{s}"]] = 1 - k; W_[:, c[f"ball_{s}"]] = k; S_.add(f"shoe_{s}", "steel", np.column_stack([P, W_]), F, np.ones((len(P), 3)) * (.70 - .45 * sole)[:, None])
 
-    shield(S_, *hand["l"]); axe(S_, *hand["r"], BAR); return sk, S_.parts
+    shield(S_, *hand["l"]); axe(S_, *hand["r"], BAR); sk.head = {k: v * SIZE for k, v in sk.head.items()}; sk.fist = {k: v * SIZE for k, v in sk.fist.items()}; big_ = np.ones(3 + len(sk.names)); big_[:3] = SIZE
+    return sk, [(n, p, X * big_, F, T, low and (low[0] * SIZE, *low[1:])) for n, p, X, F, T, low in S_.parts]
 
 
 def shield(S_, wr, K):
@@ -275,7 +276,8 @@ def shield(S_, wr, K):
         P = np.concatenate([A, A - [0, 0, thick]]); pt(name, paint, P, B + [[i + k for i in q[::-1]] for q in B] + [[j, i, i + k, j + k] for i, j in ed], tint)
     r = np.hypot(G[:, 0], G[:, 1] - .02); plank = lambda A, q: -.0035 * np.exp(-(((A[:, 0] + .0463) % .0925 - .0463) / .004) ** 2)
     slab("wood", "leather", f - .010, -.004, .014, (.75, .62, .5), plank); slab("field", "crimson", np.minimum(f - .050, r - .125), .008, .008, relief=lambda A, q: .003 * step(q, 0, .02) - .0025 * np.exp(-((q - .030) / .004) ** 2))
-    slab("rim", "steel", np.minimum(f, .058 - f), .022, .026, relief=lambda A, q: .007 * np.sin(np.clip(q / .029, 0, 1) * math.pi / 2)); slab("edge", "gold", np.minimum(f - .050, .064 - f), .030, .024)
+    slab("rim", "steel", np.minimum(f, .058 - f), .022, .026, relief=lambda A, q: .007 * np.sin(np.clip(q / .029, 0, 1) * math.pi / 2)); loop = [(-W2 + .062, .30), (-W2 + .062, T - .125), (-W2 + .100, T - .078), (-.10, T - .050), (0, T - .024), (.10, T - .050), (W2 - .100, T - .078), (W2 - .062, T - .125), (W2 - .062, .30), (W2 - .064, 0), (W2 - .092, -.32), (W2 - .118, -D + .145), (W2 - .165, -D + .100), (0, -D + .055), (-W2 + .165, -D + .100), (-W2 + .118, -D + .145), (-W2 + .092, -.32), (-W2 + .064, 0), (-W2 + .062, .30), (-W2 + .062, T - .125)]
+    P, F_ = sweep(np.array([(*q, .026) for q in loop]), (0, 0, 1), [.010] * 20, [.0075] * 20, ellipse(6)); pt("bead", "gold", P, F_)
     slab("post", "steel", np.minimum(np.minimum(.040 - x, f - .030), r - .120), .024, .020, (.88, .90, .96), lambda A, q: .010 * np.exp(-(A[:, 0] / .012) ** 2)); bar = np.abs(G[:, 1] - .02); slab("bar", "steel", np.minimum(np.minimum(.036 - bar, f - .030), r - .120), .022, .018, (.88, .90, .96), lambda A, q: .010 * np.exp(-((A[:, 1] - .02) / .012) ** 2))
     Kz = np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0.]]).T; Kz = np.stack([[0, 0, 1], [1, 0, 0], [0, 1, 0]], 1).astype(float); o = np.array([0, .02, 0]); spin = rot("x", 22.5)
     def boss(name, paint, prof, n_=8, tint=None, cuts=2): P, F_ = lathe(prof, n=n_); P = (P @ spin.T if n_ == 8 else P) @ Kz.T + o; pt(name, paint, P, F_, tint, cuts)
@@ -297,15 +299,20 @@ def axe(S_, wr, K, bar):
     pt("haft", "leather", turn([(-.34, .001), (-.34, .016), (-.10, .0165), (.30, .017), (.66, .018), (.66, .001)]), (.8, .7, .6)); y = np.linspace(-.24, .16, 90); path = np.column_stack([.0175 * np.cos(y * 150), y, .0175 * np.sin(y * 150)]); P, F = sweep(path, (0, 1, 0), [.0085] * 90, [.004] * 90, ellipse(6)); pt("wrap", "leather", (P, F), (1.5, 1.35, 1.2))
     pt("pommel", "steel", turn([(-.40, .001), (-.395, .016), (-.375, .030), (-.350, .030), (-.335, .020), (-.325, .019)]), None, 1)
     for y_ in (-.25, .19, .36, .64): pt("ring", "gold", turn([(y_ - .014, .017), (y_ - .012, .025), (y_ + .012, .025), (y_ + .014, .017)]), None, 1)
-    yc = .50; nu, nv = 41, 17; P = []; edge = []
-    for sgn in (1, -1):
-        for i in range(nu):
-            u = 2 * i / (nu - 1) - 1; root = np.array([.022, yc + u * .062]); a = u * 1.02; e = np.array([.055 + .185 * math.cos(a) ** .55, yc - .025 + .235 * math.sin(a) - (.045 * max(0, -u) ** 2)])
-            for j in range(nv): v = j / (nv - 1); q = root + (e - root) * v; pinch = -.040 * math.sin(math.pi * v) * u * (1 - .25 * v); th = .030 * (1 - v) ** 1.3 + .010 * (v < .80) + (.010 * (1 - (v - .80) / .20) if v >= .80 else 0) + .0012; P.append((q[0], q[1] + pinch, sgn * th)); edge.append(v)
-    P, edge = np.array(P), np.array(edge); k = nu * nv; f = grid(nu, nv); F = f + [[i + k for i in q[::-1]] for q in f]; bd = [i * nv for i in range(nu)] + [(nu - 1) * nv + j for j in range(1, nv)] + [i * nv + nv - 1 for i in range(nu - 2, -1, -1)] + [j for j in range(nv - 2, 0, -1)]; F += [[bd[(i + 1) % len(bd)], bd[i], bd[i] + k, bd[(i + 1) % len(bd)] + k] for i in range(len(bd))]; P, F = outward(P, F); t = np.ones((len(P), 3)) * np.where(edge > .80, 1.55, .78)[:, None]; pt("blade", "steel", (P, F), t)
+    yc = .50
+    def blade(nu, nv):
+        """Both faces of the blade, joined at the rim: points, faces, straight unwrap, and how near the edge each point is."""
+        P = []; near = []
+        for sgn in (1, -1):
+            for i in range(nu):
+                u = 2 * i / (nu - 1) - 1; root = np.array([.022, yc + u * .062]); a = u * 1.02; e = np.array([.055 + .205 * math.cos(a) ** .55, yc - .025 + .255 * math.sin(a) - .050 * max(0, -u) ** 2])
+                for j in range(nv): v = 1 - (1 - j / (nv - 1)) ** 1.25; q = root + (e - root) * v; pinch = -.040 * math.sin(math.pi * v) * u * (1 - .25 * v); th = .026 * (1 - v) ** 1.6 + .012 * min(1, (1 - v) / .24) + .0012 - .003 * (abs(v - .55) < .06) * (abs(u) < .8); P.append((q[0], q[1] + pinch, sgn * th)); near.append(v)
+        k = nu * nv; f = grid(nu, nv); F = f + [[i + k for i in q[::-1]] for q in f]; bd = [i * nv for i in range(nu)] + [(nu - 1) * nv + j for j in range(1, nv)] + [i * nv + nv - 1 for i in range(nu - 2, -1, -1)] + [j for j in range(nv - 2, 0, -1)]; F += [[bd[(i + 1) % len(bd)], bd[i], bd[i] + k, bd[(i + 1) % len(bd)] + k] for i in range(len(bd))]
+        P = np.array(P); P, F = outward(P, F); U = [np.array([(P[i][0] + (.35 if min(q) >= k else 0), P[i][1]) for i in q]) for q in F]; return P, F, U, np.array(near)
+    P, F, _, near = blade(61, 33); lp, lf, lu, _ = blade(15, 6); S_.add("axe_blade", "steel", np.column_stack([at + P @ K.T, S_.on(len(P), "axe")]), F, np.where(near > .76, 1.35, .62)[:, None] * np.ones((1, 3)), (at + lp @ K.T, lf, lu))
     pt("head", "steel", block((.105, .150, .074), (-.004, yc, 0), (.9, .9), .28, cuts=2), (.62, .64, .70)); P, F = block((.110, .092, .066), (-.095, yc, 0), (.95, .9), .22, cuts=2); pt("poll", "steel", (P, F), (.85, .87, .92)); pt("pollband", "gold", block((.022, .104, .078), (-.060, yc, 0), (1, 1), .25, cuts=2)); pt("pollface", "gold", block((.020, .102, .076), (-.146, yc, 0), (1, 1), .3, cuts=2))
     for s in (1, -1): Kz = np.stack([[0, 0, s], [1, 0, 0], [0, s, 0]], 1).astype(float); P, F = lathe([(.030, .001), (.030, .036), (.046, .035), (.050, .027), (.050, .001)], n=20); pt("socket", "gold", (P @ Kz.T + [.004, yc, 0], F), None, 1); P, F = lathe([(.046, .001), (.046, .025), (.058, .016), (.061, .001)], n=8); pt("stone", "ember", (P @ Kz.T + [.004, yc, 0], F))
     P, F = lathe([(.65, .020), (.67, .024), (.70, .018), (.80, .001)], n=8); pt("tip", "steel", (P @ up.T, F), None, 1)
 
 
-def paint_skin(P, C, sk): return face.paint(P, C, sk.face)
+def paint_skin(P, C, sk): return face.paint(P / SIZE, C, sk.face)

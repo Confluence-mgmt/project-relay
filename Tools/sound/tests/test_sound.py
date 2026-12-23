@@ -7,6 +7,11 @@ TABLE = tomllib.loads((HERE/"sounds.toml").read_text()); SOUNDS, MOVES = TABLE["
 MADE = json.loads((HERE/"made/sources.json").read_text()); FROM = tomllib.loads((HERE/"sources.toml").read_text())
 KIT = (ROOT/"Game/Packages/com.relay.core/Runtime/Sim/Heroes/Jinwoo/JinwooKit.cs").read_text()
 def number(pattern): return int(re.search(pattern, KIT, re.S).group(1))
+def stat(name, hero="Jinwoo"):
+    """One number of his row in the table of stats, by the name the constructor of HeroStats gives it: a new column shifts nothing."""
+    stats = ROOT/"Game/Packages/com.relay.core/Runtime/Sim/Stats"
+    names = re.search(r"HeroStats\(string name, ([^)]*)\)", (stats/"HeroStats.cs").read_text()).group(1); row = re.search(rf'new HeroStats\("{hero}",(.*)', (stats/"StatTable.cs").read_text()).group(1)
+    return int(dict(zip((p.split()[-1] for p in names.split(",")), re.findall(r"Line\([^)]*\)|[\d_]+", row)))[name].replace("_", ""))
 def clip(name): return tomllib.loads((ROOT/f"Tools/animation/clips/jinwoo_{name}.toml").read_text())
 def files(): return [(s, k, HERE/f"made/{s}_{k+1}.wav") for s, t in SOUNDS.items() for k in range(t["takes"])]
 
@@ -70,7 +75,7 @@ class Timing(unittest.TestCase):
     def hits(self, move): return [r["at"] for r in MOVES[move] if r.get("hit") and "at" in r]
     def test_blows_are_on_the_ticks_of_the_rules(self):
         first, count, every = (number(rf"strikes: new StrikeDef\(.*?{w}: (\d+)") for w in ("firstTick", "count", "everyTicks"))
-        self.assertEqual(self.hits("basic"), [number(r"windupTicks: (\d+)")])
+        self.assertEqual(self.hits("basic"), [stat("windupTicks")])
         self.assertEqual(self.hits("q"), [first+every*k for k in range(count)]+[number(r"finisher: new StrikeDef\(firstTick: (\d+)")])
         release = number(r"releaseTick: (\d+)"); self.assertEqual({r["at"] for r in MOVES["r"] if r["sound"] in ("r_kick", "r_dragon")}, {release})
     def test_and_on_the_ticks_of_the_clips(self):

@@ -2,7 +2,7 @@
   python3 Tools/animation/anim.py film <take> <folder> [draw|show] [fps] [part/parts]
 draw makes the pictures of him (slow: Blender). show lays the effects over them and writes the film (fast), so effects can be tuned without drawing again.
 A take is a list of moves with start ticks. Hits stay on the simulation's ticks: only the drawn pose waits on a hit, then it catches up."""
-import json, subprocess, sys, tomllib
+import json, re, subprocess, sys, tomllib
 from functools import lru_cache
 from pathlib import Path
 import numpy as np
@@ -12,7 +12,8 @@ from .clip import Clip, Stepped, RIG, mix
 FX = body.TOOL.parent / "effects"; sys.path.insert(0, str(FX))
 SIZE, SCALE = (1280, 720), 112           # 112 pixels a metre is twice the real size at 1920 wide
 PLATE = body.HOME / f"work/plate-{SIZE[0]}x{SIZE[1]}-{SCALE}/plate.png"      # the ground, drawn once and used by every film. Delete it to draw it again
-LOOK = tomllib.loads((FX / "jinwoo.toml").read_text())["look"]
+LOOK, BEAST = (tomllib.loads((FX / "jinwoo.toml").read_text())[k] for k in ("look", "dragon"))
+KIT = (FX.parents[1] / "Game/Packages/com.relay.core/Runtime/Sim/Heroes/Jinwoo/JinwooKit.cs").read_text(); SHOT = int(re.search(r"shot: new ShotDef\(.*?widthMm: ([\d_]+)", KIT, re.S).group(1).replace("_", ""))/1000          # metres wide, in the rules
 
 
 class Take:
@@ -97,7 +98,7 @@ def takes(name):
     if name == "one":        # runs in, stands, two basic attacks, Q
         face = -108.; fw = FWD_of(face)[:2]; post = v(1.55, -.55); stop = post - fw*1.52; path = approach(stop - fw*6.6, stop, 34)
         return Take(226, [(0, "jinwoo_run", None, False), (34, "jinwoo_idle", None, False), (76, "jinwoo_basic_r", "basic", True), (98, "jinwoo_idle", None, False), (106, "jinwoo_basic_l", "basic", True), (128, "jinwoo_idle", None, False),
-                          (134, "jinwoo_q", "q", True), (191, "jinwoo_idle", None, False)], path, lambda t: face, post, {1: 5, 3: 0, 5: 0, 7: 0})
+                          (134, "jinwoo_q", "q", True), (191, "jinwoo_idle", None, False)], path, lambda t: face, post, {1: 5, 3: 4, 5: 4, 7: 4})
     if name == "two":        # Phantom Step there and back, victory
         A = v(-3.7, .55, 0); right = -100.; B = A + FWD_of(right)*4.5; back = right+180.; C = B + FWD_of(back)*4.5; aim = back-180.
         def path(t):
@@ -118,14 +119,14 @@ def takes(name):
             q = t-r0; a = 2*np.pi*q/8.+np.pi*.75; r = 1.25-.15*smooth(5, 9, q); coil = path(t)+v(0, 0, .35+2.3*smooth(1, 7.5, q))+(fw*np.cos(a)+sd*np.sin(a))*r
             if q < 12: w = smooth(7.6, 10.2, q); return coil*(1-w)+(crack+v(0, 0, 1.7-2.6*smooth(8.8, 11.5, q)+.6*smooth(11.5, 12, q)))*w
             up = min(1., (q-12)/3.); return crack*(1-smooth(0, 1, up))+sim(t)*smooth(0, 1, up)+v(0, 0, -.3+2.0*np.sin(min(1, (q-12)/2.6)*np.pi/2)-.35*smooth(14, 17, q))
-        beast = Beast(nose, r0, end, lambda t: .35+.65*smooth(1.5, 11, t-r0), free=r0+12)
+        size = SHOT/BEAST["wide"]; beast = Beast(nose, r0, end, lambda t: size*(.35+.65*smooth(1.5, 11, t-r0)), free=r0+12)
         k = Clip("jinwoo_idle"); return Take(88, [(0, "jinwoo_idle", None, False), (r0, "jinwoo_r", "r", False), (r0+24, "jinwoo_idle", None, False)], path, lambda t: aim, None, {1: 1, 2: 4}, foe=lambda t: (k.pose(t % 66), stand, aim+180), beast=beast, extra=[lambda show: show.play("r_hit", end, aim, stand-fw*.35+v(0, 0, 1.15))])
     if name == "guard":      # stands ready; the cursor is elsewhere: on the press he turns to it and the block is up. Parries three, walks to all sides behind it, parries, arms down
         old, aim = -40., -100.; fw = FWD_of(aim); left = FWD_of(aim+90); A = v(-2.2, -.2, 0); w0 = 30; hits = [w0+12, w0+19, w0+25, w0+52]
         legs = [(w0+30, 90, 12), (w0+42, 0, 11), (w0+53, -90, 11), (w0+64, 180, 11)]          # from when, which way, how long
         def path(t): return A+sum((FWD_of(aim+d)*min(max(t-t0, 0), n)*.10 for t0, d, n in legs), v(0, 0, 0))
         hit = lambda h: (h-7, h, path(h)+fw*7+v(0, 0, 1.25), path(h)+fw*1.0+v(0, 0, 1.25)); stop = w0+75
-        return Take(160, [(0, "jinwoo_idle", None, False), (w0, "jinwoo_w", "w", False), (w0+8, "jinwoo_w_hold", None, False)]+[(t0, f"jinwoo_w_walk@{d}", None, False) for t0, d, n in legs]+[(stop, "jinwoo_w_down", None, False), (stop+8, "jinwoo_idle", None, False)], path, lambda t: old+(aim-old)*smooth(w0-.5, w0+.9, t), None, {1: 1, 2: 0, 3: 3, 4: 4, 5: 4, 6: 4, 7: 3, 8: 4}, shakes=hits, bolts=[hit(h) for h in hits])
+        return Take(160, [(0, "jinwoo_idle", None, False), (w0, "jinwoo_w", "w", False), (w0+8, "jinwoo_w_hold", None, False)]+[(t0, f"jinwoo_w_walk@{d}", None, False) for t0, d, n in legs]+[(stop, "jinwoo_w_down", None, False), (stop+8, "jinwoo_idle", None, False)], path, lambda t: old+(aim-old)*smooth(w0-.5, w0+.9, t), None, {1: 3, 2: 0, 3: 3, 4: 4, 5: 4, 6: 4, 7: 3, 8: 4}, shakes=hits, bolts=[hit(h) for h in hits])
     if name == "step":       # the same punches at a foe who stands and at one who walks off: then the match moves him, and he steps into the blow
         aim = -100.; fw = FWD_of(aim); p = v(-2.6, .35, 0); run, idle = Clip("jinwoo_run"), Clip("jinwoo_idle"); long, hit = 40, 14
         kinds = [("r", 0.), ("r", 5.0), ("l", 5.0), ("r", 5.5), ("l", 5.5)]; moves, metres = [], {}          # right or left, and how fast the foe runs, metres a second

@@ -34,6 +34,7 @@ namespace Relay.Game
 
         public int CornerCount => corners.Length;
         public int[] Triangles => triangles;
+        public bool IsHead(int corner) => down[corner].x < 0f;
         public Color32 ColorOf(int corner) => colors[corner];
 
         public Mesh ToMesh()

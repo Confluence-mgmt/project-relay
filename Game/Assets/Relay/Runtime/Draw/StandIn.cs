@@ -78,10 +78,12 @@ namespace Relay.Game
             return 0f;
         }
 
-        // SPEC section 36: up on tick 6, once around until 24, down on 36. Height is only a picture.
+        // Up when the rules let him slide, once around until he stops, down again soon after the dragon is out. Height is only a picture.
         private static (float Height, float Spin) Kick(CastBook casts, int entityId, double now)
         {
-            const double up = 6, around = 24, down = 36;
+            AbilityDef kick = casts.KitOf(entityId).R;
+            if (kick?.Dash == null) return (0f, 0f);
+            double up = kick.Dash.Value.FirstTick, around = up + kick.Dash.Value.Ticks, down = kick.ControlTick * 0.8;
             for (int i = 0; i < casts.Casts.Count; i++)
             {
                 var cast = casts.Casts[i];

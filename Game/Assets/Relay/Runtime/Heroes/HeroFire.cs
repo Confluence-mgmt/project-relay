@@ -30,7 +30,7 @@ namespace Relay.Game
         public HeroFire(HeroStage stage, int bones, float dragonLength)
         {
             this.dragonLength = dragonLength;
-            for (int seat = 0; seat < dragons.Length; seat++) dragons[seat] = new DragonShape(dragonLength);
+            for (int seat = 0; seat < dragons.Length; seat++) dragons[seat] = new DragonShape(dragonLength, stage.Moves.Kit.R.Shot.Value.WidthMm / 1000f);
             this.stage = stage;
             scratch = new BodyPose(bones);
         }
@@ -80,7 +80,7 @@ namespace Relay.Game
                 // A new kick while the last dragon still burns out is not possible, and one of long ago brings none back.
                 if (shot == null && kick != null && kick.HasLet) kick = null;
                 if (shot != null && kick != null) kick.HasLet = true;
-                dragons[seat].Read(actor, kick, shot, stage.Now);
+                dragons[seat].Read(stage.Moves.Of(Move.R), actor, kick, shot, stage.Now);
                 if (!dragons[seat].IsShown || !HasDragon) continue;
                 Burn(dragons[seat]);
             }
@@ -120,7 +120,7 @@ namespace Relay.Game
             for (int i = 0; i < show.Rows.Length; i++)
             {
                 EffectRow row = show.Rows[i];
-                double start = show.Start + row.At, age = time - start;
+                double start = show.Start + (show.Act == null ? row.At : stage.Moves.Of(show.Act.Move).ToRule(row.At)), age = time - start;
                 if (age < 0 || age >= row.Life && !row.Held || show.Act != null && start > show.Act.Cut) continue;
                 if (row.Held && (show.Act == null || time >= show.Act.Released || time >= show.Act.End)) continue;
                 float metres = show.Act != null && JinwooMoves.IsBasic(show.Act.Move) ? show.Act.Metres : 0f;
@@ -225,7 +225,7 @@ namespace Relay.Game
                 MoveClips move = stage.Moves.Of(act.Move);
                 for (int i = 0; i < move.FeetBones.Length; i++)
                 {
-                    double from = act.Start + move.Def.Feet[i].From, to = Math.Min(act.Cut, act.Start + move.Def.Feet[i].To);
+                    double from = act.Start + move.ToRule(move.Def.Feet[i].From), to = Math.Min(act.Cut, act.Start + move.ToRule(move.Def.Feet[i].To));
                     if (actor.Time > from && actor.Time < to + JinwooEffects.TrailAfter) Ribbon(actor, move.FeetBones[i], move.ToFeet[i], to, move.Def.Feet[i].Width);
                 }
             }

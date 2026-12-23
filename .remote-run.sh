@@ -1,0 +1,90 @@
+export PATH=/opt/dotnet:$HOME/.dotnet:$PATH
+mkdir -p mm; base64 -d <<X | tar xz -C mm
+H4sIAAAAAAAAA+06/XPbuLH3c/4KhL2oZERTlJS4jSnI4yRO43dxkol8l3Y8mg4kQiZP/FAIKrKq
++H9/uwt+yZ937aT33owwYxMEsIvF7mK/qNiZqkWW/vrDd2wutP1nz+gJ7frTfb7f+6H7vN/t7T9/
+tu/Cum6396z/A3O/J1FlW6pcZIz9kKVpft+6h+b/n7bBRxC+nOZs5M+5cRpOs1Sls9x5f3zmwJAx
+xAULmeXrv2XpcjEcfFjmi2V+tl7I4fGlHHQa74MzkV3I/E0mYrlKs/kwkXnXddxB5/rE4CReROE0
+zH9WYXKhhjIRkwiQXRsevF9GEc4M/VDpFdXI4JNUeZrJj2I6FxdSfQ7z4F06nb8JYXImIgWL71sy
+6Gwf7NHgJJdxcciCKZ/kTGYymUp2kkyjpS+54TidszSNFOCOxNq50S+uk8E6sEMDY6dAOXz0R0t8
+uy2A4O+9x/33v/es95f94v7vu/3nfbj/bn+/u7v//422xJvGtAK/SpNcJrnHmoOjMN4eIDUvh0Zr
+BToOkFEEyh2miUIs02WWIaJH00goxUYbtlhO4GIzP4WnZEdR+FXaJ4k9ysMoskcB8NZ+G/q+TN5L
+kdk/J0rKxCuhwiRn72GtWPfpf9etpt6FKh9orEOGc4oncmVaW7Bvw1zZb7I0pn/vRCKpo3eh7k9h
+Lu3XUuSB0o+XUbrSvbcyWtif5LSJ8XzMPocJ7kRv/bF37YCnYU3965AYI7L1QOUZMM0u6f0crK9R
+e/fatzJLbzkabKTugYYlQ3YMUs1ugT2KJ0sV2PrxEwjCe1ROf01Dnx35vjliqbXR8mrz1KGOd5Jg
+/yTxSHzYp45HcqRX7Hi1QHGsfvM043GwEPR77L/3SMIaHXQ8LeryHYRO8nWArE8iuZCmHleWh/LV
+W+TKQ3HiCz69Ut7lAPa9WvblcEFGqQnlMPY9rRU4pHtepR/VGL54lbJUw/jigebgACoQygr7JDPN
+deIp9bxaDPUgCWWWZiaKK+SuFw76XthuW6B95+EYF+oe4i5Q43oppoH5FczaHATNYFGwtuDvfO78
+JNdjDl3nbzL/RURL+SF7LWdiGeUmTVrtuUPjt6FBHbTwX4kI+/8WJlJJi/6XuOjlYWRX7OoRWOwc
+lFQbl9PNI1YMTMAygad+mQHrzF/ktMcWFh++gohGZanw1alYODTpHCVrc8KHEzJ5AuRhLizL20b0
+IfkEQHfhobkts+mgcjk/LyCmsJp4v337bZDv0tU1SCCo02GCAUaVJmwVpEhg4ismcpYmki0iAbHJ
+RKrQlywPJIsAEYMVTOENVGwGWowTmTxgCnSS9WzAh3oN8BoCdyW46vTadrBXIl6Q4iU28UAt0hxs
+QZTCnC9FlHPXzsVcJvD06WpAZw4ai8+LNPLhsYKDwANv1xkuR0rgOYVBj30UmQC3ETlvQMNdO7FD
+Ptww1JJYLPipyKcB8Es5byDkq1nowBh4HyID8PrcpL4VtrseAQtSy1EgZe6cBZmUpjHJxDK2fw2T
+VZoCibk0LHBjR1km1mgTEUqFMdlzcHfLSKAZNRG7LcifidwUljOS6OTMgA8DuOGzBg4bKC4RIQv4
+yzQfYQcu/gXgy0CUjKYnIBbaiM4Hy5QJsPZxsoxlhoGto42ba+9XG17yIULA4o+gNTIzL+0KGtQp
+kh9m5qVl0842UW1eDvqHxsQ4MDLDaht7RvvySd9qEFwQu+JwbudzmkW+Rz7hCwpGixjlRaJFsZIQ
+SYLwL0ZTpC9JkMaSU7St4eFK5nyvS8ddBRBnm49Xzon68BVUW8s25cgCkEyYzM0VkoQ+vBRDwFdk
+ZqQ674FXDWdm4LxdDAKQ+uXbxdO+2+m6rkW75tlSViuG5YoXjRUFXURoHCaSB0AKubBW6zGuaLVW
+zlk4nQ/3XbfsD7ru0+5fXZeOwBA/ggLxaMTj9Ks8iiJzyodTUIw4hrsGUhI55z2LiNFInuxz7gIM
+2W2/4inc1Jz/BWLed0/xv8dK2y5535ODfU+Cbd8gH2Y1H+S4gI64OXM+pipE7dwLqq7lvJPJRR6M
+vixFJn0iY1afNBpw3LfVOpMiHoUXQQ4US2WuUGkdGrBxynkJ9tWud7B/CRU8ANEn+RXuu/QBK5lP
+/X6c+HhUW5/YsqwNHS/y4MAztPBhvj7xvasrzUhoYMwCigLIRIHxCRVL0vxAWyuHQdiwSg7YSoQ5
+WwJ8VC2/AItow1gkweIrDSnyHPI66QOy9Uqsq11I3ApR8YdO/AmuSnDfgYP7DkyMhsOSpLV84+vS
+rRxfjI5vhQ4ag2QL1aoWUewgOZyXROEIxDa5RN3nL0A3YfVHNPZ3ix2kHIMIYv7wUpQQ7O6TM91i
+GyiyWYPtkcm/ts0z1336DE8HR3gsQK00B+B6YLxIJjQHzyH94noUN8LGmXKoZ3cp9WuzdvuL7YJ/
+ySbOKdwt6OOezt/14x8WclnCLdasfsyRFY8DjHr85cJ5KxRFBdZ/tr3Iv3176Njd53Bu/HdIxB6R
+8umyxkFN/u/DFPoH950XuPs92VoJn/YrLdEUjNV0kIJxgxvoTcEeISnp+XR8w96RobrkzTkPX/gt
+1NKio+lULnLpP0D4pfMqCiEsomWXDp4CHprXJz50j8L476ex7vzjNIbDFCfROox3qjb12q/kPnm6
+US4XZqpvbu7DVfu1zFoxIvwXH/6rOp2VB1m6Ykjm8SXSjSHBFsy5O4Y3AaEZOLERBU1mYRUKl9E0
+ABINAMAff4WjKfQNM1M6P4EiP+YQdNAwvjmvRSwupDWFODBMChcnnVG6zKbyBO5av9UqjauCQ6KX
+gPmSPZblt7mE/IHkp2HLOYC18ubs1RaFlwWFOs/RFAL7MamMNbAP/qnWz0uinvOfk1BTjqS0WjgM
+YV2mQebXIeqpOMS5K5z4zXfG2uQBQgHM9zXulsKzXmny9CDnRWhgRel0bmIYY22KW0Tm/wKc9jHI
+LY3XpxAqZJBlQRgMwVnP2rtj5rmFzh2wYQC5obC6zX2P4uo2zz2/yD596VFo3eZzD2PrNr/wKKpu
+cwhxKK6G5YE3hRVx6BHN6EGWiutIWr+QjwfjqSyMzPUBMc0o6xYQA3ssk/kyS9iPRpFsEHa2oUen
+7zpuJz5wr5hi6YxB+oKh1TKXysZwPGEbuMqO+5SI68DWFJiZXR37WwD4BOFC0D6fFJ3lKYQCGOkw
+fX7CbjNiAeyKj2KIOMA29MAhx8VRzSIChmc9jqEoBBCQBW2mxTCMIvOYCKTwkQzYmGXhV4Gej9Ih
+CYHJBtcUWyKb6EhPsUeDTwwPZV4kSyOGMblZ5yN2lX2cj5nYepvYZVqgswQLUledM2iTWQbBD6c/
+BIRYFa8SlMlvzmk05IPpzKP/6xlLyb0wmcqqGLc/9gjCeQO4TZqz97oF9ESiwaO1mNPiYhqH9GRS
+jGaTw2o4v8ibeGkMU2oabFTbYN42yflM0KLY1F3q8iLlzuDJh6VUUC/f3IEE63VVKkSx7439BVWG
+jvI7DlxO23svoJEQ78jDMl9majsZ2w5ZU6rV0DLw9cCY83QrBhjz+h355gG77llSeiHvim2XtPap
+pKVFcx6O68wnHFfmm7IxKkakK67NsWaH5vLLWq7Ie2LWbZtsruWYIaxrYsDtm0niPT4maMbsaFYP
+S69zUGdTv9//wPnKeIY0sBG2aEkQJ24GFltxxS3xQRk/WK2WjjowhdqKO3RIC34igxAN5L49+wq0
+tpizNpqtNVJI+PFanEtaduKPuVmW4SqxWvY1Rtv1VBm/VSERvy0kujXuaZzr3qhowxTVh4vgAcl1
+zrJ1WW80S9LtdJnrew4YZw7dZ2ujqB5cwjr6JJZqFI+LuaJoWCfvFQl73VqbrQKUStMaUNvk8yZP
+x857EUvODV2xUlVNGkFKK9LYAQLvdOVtpdvaGhxg6RC0LNPucCUUqgwdjXSHCofgLJ8xcOIxWHBp
+s1mYafdZodPloS2hNwj/oql9XFDbapWGCGaGQNdet+duD7rI1qIM3vYaM5xMF8VeV9eV3dfKXoSo
+uL9/WxRK4i4q93cI3L9P4Kou7BfwJb+v4SijY8KCHAJL32rheUU+4BCxlqjoy0Dbq0500zRdr3+h
+bdI+pdu0SeXFamT3RRWsWAI76u81sFt1rSZdYskJ6amukOAnm61sv76P16Lvvvu0rxN+AoIN9Icf
+QFXUiuPUl9qVoIdHw30KI4dYzsdfBpgWKcfhofFJziJ5aVSAqwCyrRv5/KGhizuKGe2bxqxaTmvr
+Ow5QFEkaB00QXXG5FyimJRB6pBikGtZBgN9rRBSRwUOz3KAsoxllHBAvDssg2TTa5CLDcdssOpzf
+KBUc3jwNOk1g+aFxN+31kopSVpJqYLRkwchKRHNVM3bOUSZt4wBYiEyGCYc+AY05dW770mJhCb2A
+DxJe3OxQ3+y2AZhuBHGhhYjpm1CQIOo7PgkFCSEnPb3GW45mC3QKv5S1vcrc0JVMMZF/2M+WKg12
++L6aH6D7tz0yFWTI6oPV2jL55YWlEgIEvpf1Xb0saIeNWy3Ifh8u3g7ATGIBkR4W7tX4itqwkmFh
+7Gtrj7cTg12YGqBpLfq0DESkv7WhTqCU7vrYhvMoqO3aUAP1kIqdRbYYAbtNtHXlrEXpoceqzdFH
+KOc9WQqn+nxrAqDmKHSGvG/puX5panGw6xajXVdXCTRJCiuoRQDYwVyctqOvoPcnvIfuwe0LQJFo
+vnvQG2s68fss71Z5sCKjXXwYL7I++j5+KkJIqOi6YKpXlPsTDv+djyJT0hTn7lgfVJx3wR4YUxEv
+DGsDGZuC++N8zsBXvgsTaf5IUzLD60of3hK7TFLMvW7/n6AN9l7P/WcPPApooybN267fqIXED/tM
+OJBjLsyuVfiULxxnnNEiCnPzz50/F/nF5Y3vZF+Q3EYSiavWt6zqjm+mmttfvd6ArTW/FKo97B1+
+Oe+NIbPT38KMAgaMQJ33phP6FVpU/k7h1o+DOlemhLv+6mdf2mudSVoelVIiCyBJzyBavl7esAOO
+vgxXaH0cpRl9fbpNJn/6E9sg764O2Ca5grwc1AYLHRsEBzUpqgpolstSAc6gNrrjq0710m2+9MZX
+BhF1245VXEbLT5JOUO6hmNAEMFNgASGE/FlXJoqVdGi0O7oAQmWWKJxJT380RqNOLkujJg/ewF7m
+QXpWG7jGtF1Or8I8AErAolEX6O32WKyhalO1hVghn/WK91UdJpZ+KJKSFhTEcSRjCPiP8toc1ZNU
+ju70rIqcF+6T3wf89EUHbEoFj9ojIcJt4HgHIV4NXi9NMXLuM1Wv7ddVJprsus3ZrltOow2haEFP
+gocrZ+7WAArR06SqiWnG5nUFi77pN5QEo9ISLTOL8ls1UYIT8BNQGdCK4hcAFTS+NU4EJi+NJf6+
+oPiNABae6tWYtNSrJ+tqdVOB6sSo5kVZqMP5141iXVmrm0C0feN0VRxebykwLWkubOYwz1lzB4y6
+awJ0TkPbEBco1SFGMwzfsR4Y0j0hBDo1eUhgBqRWaLS1H3D+JwWfYNjMsInxGAx9wLz95fq1VFNJ
+19Cc82Hxc5aqYAZDPxob+q3LFdsUs9UtMizr7u3XDOzcDRLYt4IGjPXuJ+FMzKXZ3f9ttNxLjMSw
+4k5u6KDjP2BHgxlFQPBH/3py13Zt13Zt13Zt13Zt13Zt13Zt13Zt13Zt13Zt13Zt13Zt13Zt13Zt
+13Zt13Zt13btj2//C99Xn1YAUAAA
+X
+M=Game/Packages/com.relay.core/Runtime/Content/Map/CrossroadsMap.cs; V=Game/Packages/com.relay.core/Runtime/Sim/Vision/SightMap.cs; cp $M /tmp/M; cp $V /tmp/V
+oldmap() { sed -i 's/Around(UpperBrush, 4_000, 2_500), Around(Down(UpperBrush), 4_000, 2_500)/Around(UpperBend, 6_000, 3_000), Around(Down(UpperBend), 6_000, 3_000)/' $M; grep -c "UpperBend, 6_000" $M; }
+nobrush() { sed -i 's/Around(UpperBrush, 4_000, 2_500), Around(Down(UpperBrush), 4_000, 2_500)/Around(new Vec2(-15_000, 36_000), 100, 100), Around(new Vec2(-15_000, -36_000), 100, 100)/' $M; grep -c "36_000), 100" $M; }
+oldreveal() { sed -i 's/=> Vision.IsRevealed(currentEnd, tick) ? RevealEnd(place, tick, currentEnd) : currentEnd;/=> currentEnd;/' $V; grep -c "=> currentEnd;" $V; }
+go() { echo "######## $1"; (cd mm; dotnet build -c Release --nologo -v quiet 2>&1 | grep -E " error " | sort -u | head -5; D="dotnet bin/Release/net10.0/m.dll"; $D 400 camp; $D ${N:-200} braum,jinwoo,kite/braum,jinwoo,kite jinwoo,jinwoo,jinwoo/jinwoo,jinwoo,jinwoo); cp /tmp/M $M; cp /tmp/V $V; }
+oldmap; oldreveal; go "before"
+nobrush; go "no brush"
+oldmap; go "old map, new reveal"
+oldreveal; go "new map, old reveal"
+go "new"
+exit 0

@@ -112,7 +112,7 @@ def takes(name):
     if name == "four":       # Q while he runs: ahead, then again to the side
         aim = -90.; go = FWD_of(aim)*5.5/30; return Take(71, [(0, "jinwoo_run", None, False), (8, "jinwoo_q@0", "q", False), (65, "jinwoo_run", None, False)], lambda t: v(-6.6, .3, 0)+go*t, lambda t: aim, None, {1: 2, 2: 4})
     if name == "r":          # Dragon Kick, 0.4 seconds. The dragon wakes with the press, winds round him, dives into the ground under his heel, and bursts out along the aim
-        aim = -96.; fw = FWD_of(aim); sd = v(fw[1], -fw[0], 0); start = v(-4.7, -.55, 0); r0 = 30; land = start+fw*2.; stand = land+fw*7.0; shot = land+fw*.9; far = 7.0-.9-.3; end = r0+12+far/18*30-1.2
+        aim = -96.; fw = FWD_of(aim); sd = v(fw[1], -fw[0], 0); start = v(-3.75, -.55, 0); r0 = 30; land = start+fw*2.; stand = land+fw*6.5; shot = land+fw*.9; far = 6.5-.9-.3; end = r0+12+far/18*30-1.2
         path = lambda t: start+(land-start)*min(max((t-r0-3)/9, 0), 1); sim = lambda t: shot+fw*max(0., t-r0-12)*.6+fw*.8; crack = land+fw*.9
         def nose(t):
             q = t-r0; a = 2*np.pi*q/8.+np.pi*.75; r = 1.25-.15*smooth(5, 9, q); coil = path(t)+v(0, 0, .35+2.3*smooth(1, 7.5, q))+(fw*np.cos(a)+sd*np.sin(a))*r

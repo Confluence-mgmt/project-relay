@@ -115,6 +115,28 @@ namespace Relay.Sim
             throw new ArgumentException("No part fits both builds of this hero.", nameof(hero));
         }
 
+        /// <summary>
+        /// What the one key buys. His very first part is one that both of his specs need (<see cref="BeforeTheSpec"/>). After that, as long as nobody has a spec, it is
+        /// the build of his left one.
+        /// </summary>
+        /// <param name="isSwapped">Whether he took the order that was suggested to him.</param>
+        public static NextPurchase? NextFor(HeroStats hero, HeroBag bag, int earnedGold, bool isSwapped = false)
+        {
+            if (bag == null) throw new ArgumentNullException(nameof(bag));
+            var next = Next(bag, earnedGold, isSwapped ? BuildOf(hero).Swapped() : BuildOf(hero).Items);
+            if (bag.SpentGold != 0 || !bag.IsEmpty || !(next is NextPurchase first) || first.Item == first.Goal) return next;
+            ItemId part = BeforeTheSpec(hero)[0];
+            return new NextPurchase(part, ItemTable.Of(part).Price, first.Goal);
+        }
+
+        /// <summary>The build of his left spec, until specs can be chosen in a match.</summary>
+        public static ItemBuild BuildOf(HeroStats hero)
+        {
+            foreach (var build in ItemTable.Builds)
+                if (build.Hero == hero) return build;
+            throw new ArgumentException("Nothing is recommended for this hero.", nameof(hero));
+        }
+
         /// <summary>All that it is made of in the end.</summary>
         private static List<ItemId> PlainParts(ItemId item)
         {

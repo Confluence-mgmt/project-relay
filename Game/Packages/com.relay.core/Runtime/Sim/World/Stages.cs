@@ -7,6 +7,7 @@ namespace Relay.Sim
     //   1. Intake     ICommandIntake.Accept
     //      Expiry     the loop: HeroState.Expire for every hero. What ends on this tick is gone before anyone acts.
     //      Return *   IEconomyStage.ReturnHeroes      the dead whose time has come. They obey orders on this tick already
+    //      Shop *     IEconomyStage.Trade             buys and sells, in the order of the seats
     //      Recall *   IRecallStage.Arrive             whoever has stood long enough is home, before anyone acts
     //      Waves *    ILaneStage.SpawnWaves           the new ones act on this tick already
     //   2. Orders     IMovementStage.ApplyOrders
@@ -33,7 +34,7 @@ namespace Relay.Sim
     //      Rewards *  IEconomyStage.Settle            gold, death times, then levels
     //      End *      IEndingStage.Judge              has someone won
     //      Close      the tick loop itself: for each hero without HP, clear Order, OrderTargetId, MoveGoal,
-    //                 MoveRemainder, the route, Windup, Cast, BufferedCast and Guard. Shields, statuses and the damage buff
+    //                 MoveRemainder, the route, Windup, Cast, BufferedCast, Guard, Mark and Trail. Shields, statuses and the damage buff
     //                 run out by themselves, cooldowns go on, and shots in the air stay. Fallen gates open the way
     //                 (WorldState.DropGates), dead minions leave the list. Then Tick goes up by one.
     //
@@ -51,6 +52,8 @@ namespace Relay.Sim
     //   DamageBuff           ResolveHits, loop. ReturnHeroes too, as everything a hero had on it
     //   SpeedBuff            ResolveHits (a block with a HasteDef), loop, ReturnHeroes
     //   NextBasic            StartCasts gives it, ReleaseAttacks uses it up, loop (not during a windup), ReturnHeroes
+    //   Mark                 ResolveHits, loop
+    //   Trail                StartCasts, MoveDashes (where the target is), ReleaseCasts, loop
     //   Shields, Statuses    ResolveHits, loop. New shields go in through HeroEffects.GiveShield, which keeps the
     //                        order, the limit of 30% of MaxHp and the ShieldGained event
     //   Ramparts             StartCasts (the seam), loop (those that fall)
@@ -63,6 +66,7 @@ namespace Relay.Sim
     //   Route and what       Move, and WorldState.DropGates forgets them all
     //   belongs to it
     //   Experience, Level    Settle. Hp goes up with them (HeroState.Gain)
+    //   Bag                  Trade, and ReturnHeroes and Settle, after which nothing can be taken back. Hp goes with it (HeroState.Trade)
     //   ImmuneEndTick        ReturnHeroes, Settle
     //   RecallStartTick      Recall, and the Smith when a claim takes its place. Recall also moves the hero home and takes away its order and BufferedCast when it starts
     //
@@ -321,6 +325,12 @@ namespace Relay.Sim
         /// <para>May change: everything of a hero that comes back, EconomyMemory, <see cref="TickData.Announcements"/>.</para>
         /// </summary>
         void ReturnHeroes(WorldState world, TickData tick);
+
+        /// <summary>
+        /// What players buy, sell and take back (docs/design/ITEMS.md), at their own fountain or while they are dead. Numbers count from this tick on.
+        /// <para>May change: Bag and Hp of heroes, <see cref="TickData.ShopRefusals"/>.</para>
+        /// </summary>
+        void Trade(WorldState world, TickData tick);
 
         /// <summary>
         /// Both fountains, before the hits of the tick. Damage is a hit that cannot be blocked, with the core of that team as its source.

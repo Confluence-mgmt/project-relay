@@ -8,7 +8,7 @@ namespace Relay.Sim
     /// The rules for shields, statuses and pushes are in <see cref="HeroEffects"/>.
     /// The shot of a ranged basic then flies in <see cref="ProjectileStage"/>.
     /// </summary>
-    public sealed class CombatStage : ICombatStage
+    public class CombatStage : ICombatStage
     {
         /// <summary>
         /// How far past its reach a blow still lands at its release (SPEC section 11): every blow of a minion, and that of a hero on a
@@ -22,6 +22,9 @@ namespace Relay.Sim
         /// out of a blow. With a dash, a run with a bonus or a slow on the attacker he does. See docs/design/MATRIX.md.
         /// </summary>
         public const int HeroReleaseGraceMm = 350;
+
+        /// <summary>Another one only to test.</summary>
+        protected virtual int GateArmorPerMinute => StatTable.GateArmorPerMinute;
 
         public void UpdateAttacks(WorldState world, TickData tick)
         {
@@ -107,6 +110,7 @@ namespace Relay.Sim
                 else if (EntityIds.IsCamp(hit.TargetId)) HitCamp(world, tick, hit, blueSees, redSees);
             }
             BreakCamps(world, tick);
+            Marks.Settle(world, tick);
         }
 
         /// <summary>
@@ -179,6 +183,7 @@ namespace Relay.Sim
                 }
             }
             if (!target.IsAlive) return;
+            if (hit.MarkTicks > 0) tick.Marking.Add(hit);
 
             if (hit.Status is HitStatus status)
             {
@@ -206,12 +211,12 @@ namespace Relay.Sim
         }
 
         /// <summary>Only basics get here: strikes and straight shots leave structures out (SPEC section 05). Its armor is for heroes: minions hit it as hard as ever.</summary>
-        private static void HitStructure(WorldState world, TickData tick, in PendingHit hit)
+        private void HitStructure(WorldState world, TickData tick, in PendingHit hit)
         {
             int index = hit.TargetId - EntityIds.FirstStructure;
             if (index >= world.Structures.Length || !world.Structures[index].IsAlive) return;
             ref Structure target = ref world.Structures[index];
-            var done = target.State.Hit(world.Tick, hit.BaseDamage, hit.AttackerBp, UnitGrowth.GateArmorAgainst(hit.SourceId, world.Tick));
+            var done = target.State.Hit(world.Tick, hit.BaseDamage, hit.AttackerBp, UnitGrowth.GateArmorAgainst(hit.SourceId, world.Tick, GateArmorPerMinute));
             target.State = done.Next;
             AddDamage(world, tick, hit, done.Taken, done.IsLast);
             if (done.IsLast) tick.Deaths.Add(new UnitDeath(target.Id, target.Kind, target.Team, target.Place, hit.CastId, hit.SourceId));
@@ -298,6 +303,7 @@ namespace Relay.Sim
             if (!isRewarded) return true;
             long bonusBp = Math.Min(guard.MaxBonusBp, blocked / guard.DamagePerStep * guard.BonusBpPerStep);
             target.DamageBuff = bonusBp > 0 ? new DamageBuff((int)bonusBp, world.Tick + guard.BuffTicks) : (DamageBuff?)null;
+            if (guard.FreesFromSlows) target.Statuses = Array.FindAll(target.Statuses, s => s.Kind != StatusKind.Slow);
             if (guard.Haste is HasteDef haste) target.SpeedBuff = new SpeedBuff(haste.BonusBp, world.Tick + haste.Ticks);
             return true;
         }

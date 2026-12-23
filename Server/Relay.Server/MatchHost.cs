@@ -87,6 +87,9 @@ namespace Relay.Server
 
         // The rate limit of SPEC section 22 is 60 commands a second. On top of it, ten seconds of lost packets.
         private const int CommandsPerTick = 2;
+
+        // A client that plays says something on every tick, so half a second of nothing is no bad moment of the network.
+        private const int SilentTicks = Simulation.TicksPerSecond / 2;
         private const int SpareCommands = 600;
 
         private readonly MatchSettings _settings;
@@ -275,6 +278,7 @@ namespace Relay.Server
             {
                 read++;
                 var reason = Handle(from, message.Payload.Span, arrived);
+                from.Heard = _beat;
                 if (reason == null) continue;
                 Refuse(from, reason.Value);
                 return;
@@ -385,8 +389,8 @@ namespace Relay.Server
                 if (World.Heroes[from.Seat].IsAlive) _played[from.Seat] = true;
                 _lastSequence[from.Seat] = sequence;
                 // The numbers of minions are his team's own. Whether he may attack who it is, the rules decide.
-                // A lane is nobody, though it has the number of a hero.
-                int target = intent.Verb == Verb.PingLane ? intent.TargetId : _views[(int)World.Heroes[from.Seat].Team].IdOf(intent.TargetId);
+                // A lane or an item is nobody, though it has the number of a hero.
+                int target = intent.Verb == Verb.PingLane || ShopOrder.Is(intent.Verb) ? intent.TargetId : _views[(int)World.Heroes[from.Seat].Team].IdOf(intent.TargetId);
                 arrived.Add(new StampedCommand(World.Tick, new Command(from.Seat, sequence, intent.ClientTick, intent.Verb, target, intent.AimXMm, intent.AimYMm)));
             }
             return null;
@@ -395,6 +399,21 @@ namespace Relay.Server
         private void Look(IReadOnlyList<UnitDeath>? deaths = null)
         {
             foreach (var view in _views) view.Look(World, _wasAlive, deaths);
+        }
+
+        // Whoever is not there holds no button. A connection counts as lost only after ten seconds, and a claim takes two. As an order of his own it is in the
+        // replay too.
+        private void LetGoForTheLost(List<StampedCommand> arrived)
+        {
+            foreach (var claim in World.SmithMemory.Claims)
+            {
+                int seat = claim.HeroId - EntityIds.FirstHero;
+                var held = _seats[seat];
+                if (held != null ? _beat - held.Heard < SilentTicks : BotSeats[seat]) continue;
+                // The number is one that he did not use himself. When he is heard again, his next one comes after it.
+                if (held != null) held.FirstSequence++;
+                arrived.Add(new StampedCommand(World.Tick, new Command(seat, ++_lastSequence[seat], 0, Verb.LetGo, EntityIds.None, 0, 0)));
+            }
         }
 
         private void Step(List<StampedCommand> arrived)
@@ -408,6 +427,7 @@ namespace Relay.Server
                     arrived.Add(order);
                 }
             }
+            LetGoForTheLost(arrived);
             TickData tick;
             var before = World.Status;
             try
@@ -426,14 +446,16 @@ namespace Relay.Server
 
             _attacks.Take(World, tick.Events);
             _scores.Add(World, tick);
+            Look(tick.Deaths);
             for (int team = 0; team < _scoresNow.Length; team++)
             {
+                _scores.Look(World, _views[team]);
                 var now = _scores.For((Team)team);
                 if (!now.IsSame(_scoresNow[team])) _scoresNow[team] = now;
             }
-            Look(tick.Deaths);
             foreach (var rejection in tick.Rejections) TellRefused(rejection.Seat, rejection.Sequence, OrderRefusedMessage.ReasonOf(rejection.Reason));
             foreach (var refusal in tick.CastRefusals) TellRefused(refusal.Seat, refusal.Sequence, OrderRefusedMessage.ReasonOf(refusal.Reason));
+            foreach (var refusal in tick.ShopRefusals) TellRefused(refusal.Seat, refusal.Sequence, OrderRefusedMessage.ReasonOf(refusal.Reason));
             foreach (var simEvent in tick.Events)
             {
                 Tally.Add(CombatEventMessage.From(simEvent));
@@ -692,13 +714,16 @@ namespace Relay.Server
             /// <summary>The beat on which it arrived, then of its join, then of its close.</summary>
             public long Since { get; set; }
 
+            /// <summary>The beat on which its last message was read.</summary>
+            public long Heard { get; set; }
+
             /// <summary>Who is who, as it was told last. Null before the join.</summary>
             public LineUp? Told { get; set; }
 
             /// <summary>The table it was told last.</summary>
             public ScoresMessage? ToldScores { get; set; }
 
-            /// <summary>What the seat had counted to before this connection.</summary>
+            /// <summary>What the seat had counted to before this connection, and one more for each order that the host gave in its place.</summary>
             public int FirstSequence { get; set; }
 
             /// <summary>New for each connection, so whoever rejoins starts with a full view.</summary>

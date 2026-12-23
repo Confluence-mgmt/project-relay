@@ -126,7 +126,8 @@ namespace Relay.Client.Rooms
         /// <param name="seat">For those that name a seat. For an answer to a swap: who asked.</param>
         /// <param name="hero">For <see cref="RoomAction.PreviewHero"/> and <see cref="RoomAction.LockHero"/>.</param>
         /// <param name="guest">For <see cref="RoomAction.TakeOut"/> and <see cref="RoomAction.LetBackIn"/>, see <see cref="SeatView.Guest"/>.</param>
-        public RoomPress Do(RoomAction action, int seat = -1, string? hero = null, int guest = 0)
+        /// <param name="botLevel">For <see cref="RoomAction.SetBotLevel"/>, see <see cref="RoomView.BotLevel"/>.</param>
+        public RoomPress Do(RoomAction action, int seat = -1, string? hero = null, int guest = 0, string? botLevel = null)
         {
             if (Room == null)
             {
@@ -140,7 +141,8 @@ namespace Relay.Client.Rooms
                 foreach (var older in _requests.OfType<RoomPress>().Where(p => p.IsPreview && p != _inHand).ToArray()) Drop(older, RoomProblem.Replaced);
             // Always above what an earlier window of his has sent, because the service goes by the highest number: so it counts with the clock of the service.
             _previews = Math.Max(_previews + 1, ServiceNowMs);
-            return Press("/v1/room/action", isPreview, Id(), ("expects", Room.Revision), ("action", action.ToString()), ("seat", seat), ("hero", hero), ("guest", guest), ("order", _previews));
+            return Press("/v1/room/action", isPreview, Id(), ("expects", Room.Revision), ("action", action.ToString()), ("seat", seat), ("hero", hero), ("guest", guest), ("order", _previews),
+                ("botLevel", botLevel));
         }
 
         /// <summary>A way into this match, when everything is loaded. It waits for the match server.</summary>
@@ -424,7 +426,7 @@ namespace Relay.Client.Rooms
             if (seats.Length != SeatCount || seats.Where((s, i) => s.Seat != i).Any()) throw new FormatException();
             var swaps = n.List("swaps", s => new SwapView(s.Whole("fromSeat", 0, SeatCount - 1), s.Whole("toSeat", 0, SeatCount - 1), s.Moment("endsAtMs")));
             return new RoomView(n.Text("code"), n.Long("revision"), n.Enum<RoomPhase>("phase"), n.MomentOrNull("endsAtMs"), n.Whole("yourSeat", 0, SeatCount - 1), n.Whole("leaderSeat", 0, SeatCount - 1),
-                seats, swaps, n.Enum<RoomNote>("note"), n.Numbers("noteSeats"), n.MatchIdOrNull("matchId"), n.EnumOrNull<RoomSide>("winner"), n.MomentOrNull("leaderPassesAtMs"), n.Numbers("takenOut"));
+                seats, swaps, n.Enum<RoomNote>("note"), n.Numbers("noteSeats"), n.MatchIdOrNull("matchId"), n.EnumOrNull<RoomSide>("winner"), n.MomentOrNull("leaderPassesAtMs"), n.Numbers("takenOut"), n.Text("botLevel"));
         }
 
         // ---- the line

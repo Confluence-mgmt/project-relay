@@ -71,7 +71,7 @@ namespace Relay.Sim
     public readonly struct OwnHero
     {
         public OwnHero(int seat, bool isAlive, OrderKind order, int orderTargetId, Vec2? goal, Vec2? nextTurn, int attackReadyTick, bool isWindingUp, bool isBusy, bool isRooted,
-            AbilityState q, AbilityState w, AbilityState e, AbilityState r)
+            AbilityState q, AbilityState w, AbilityState e, AbilityState r, bool isTripWorthIt = false, int markedId = EntityIds.None, LeapTrail? trail = null)
         {
             Seat = seat;
             IsAlive = isAlive;
@@ -87,6 +87,9 @@ namespace Relay.Sim
             W = w;
             E = e;
             R = r;
+            IsTripWorthIt = isTripWorthIt;
+            MarkedId = markedId;
+            Trail = trail;
         }
 
         public int Seat { get; }
@@ -111,6 +114,15 @@ namespace Relay.Sim
         public AbilityState W { get; }
         public AbilityState E { get; }
         public AbilityState R { get; }
+
+        /// <summary>His gold is worth the way home (<see cref="BotShopping"/>).</summary>
+        public bool IsTripWorthIt { get; }
+
+        /// <summary>Whom it can leap to, if he is near enough and seen. <see cref="EntityIds.None"/> for nobody.</summary>
+        public int MarkedId { get; }
+
+        /// <summary>The leap that it can still repeat.</summary>
+        public LeapTrail? Trail { get; }
 
         public AbilityState Ability(AbilitySlot slot) => slot switch
         {
@@ -196,7 +208,7 @@ namespace Relay.Sim
     public sealed class TeamView
     {
         private TeamView(int tick, Team team, SeenHero[] friends, SeenHero[] foes, OwnHero[] own, bool[] foeIsDead, SeenMinion[] minions,
-            SeenStructure[] structures, SeenCamp[] camps, BotGround ground, bool? ringIsOurs, int ringTicks)
+            SeenStructure[] structures, SeenCamp[] camps, BotGround ground, bool? ringIsOurs, int ringTicks, GroundStrip[] strips)
         {
             Tick = tick;
             Team = team;
@@ -210,6 +222,7 @@ namespace Relay.Sim
             Ground = ground;
             RingIsOurs = ringIsOurs;
             RingTicks = ringTicks;
+            Strips = strips;
         }
 
         public int Tick { get; }
@@ -247,6 +260,9 @@ namespace Relay.Sim
 
         public int RingTicks { get; }
 
+        /// <summary>Where a foe will strike the ground. A bot only asks about the one it stands on, and that one it sees.</summary>
+        public IReadOnlyList<GroundStrip> Strips { get; }
+
         /// <summary>Between two ticks, before the next one is worked out.</summary>
         public static TeamView Of(WorldState world, MatchMap map, Team team)
         {
@@ -263,7 +279,7 @@ namespace Relay.Sim
             foreach (var hero in world.Heroes)
             {
                 bool isOwn = hero.Team == team;
-                if (isOwn) own[hero.Seat % own.Length] = OwnOf(hero, Turn);
+                if (isOwn) own[hero.Seat % own.Length] = OwnOf(world, hero, Turn);
                 else foeIsDead[hero.Seat % own.Length] = !hero.IsAlive;
                 if (!hero.IsAlive || !isOwn && !Sees(world.UnitAt(hero.Seat))) continue;
                 SeenCast? cast = hero.Cast is ActiveCast c ? new SeenCast(c.Slot, c.StartTick, Turn(new Vec2(c.Aim.X, c.Aim.Y))) : (SeenCast?)null;
@@ -296,10 +312,14 @@ namespace Relay.Sim
                 }
             }
 
+            var strips = new List<GroundStrip>();
+            foreach (var strip in Echoes.Of(world))
+                if (strip.Team != team) strips.Add(new GroundStrip(strip.Team, Turn(strip.From), Turn(strip.To), strip.WidthMm, strip.StartTick, strip.LandTick));
+
             var ring = world.EndingMemory.Ring;
             bool? ringIsOurs = ring.Holder.HasValue ? ring.Holder == team : (bool?)null;
             return new TeamView(world.Tick, team, friends.ToArray(), foes.ToArray(), own, foeIsDead, minions.ToArray(), structures.ToArray(), camps.ToArray(),
-                BotGround.Of(field, team), ringIsOurs, ring.Ticks);
+                BotGround.Of(field, team), ringIsOurs, ring.Ticks, strips.ToArray());
         }
 
         /// <summary>From the map to the view of this team and back, which is the same sum.</summary>
@@ -307,8 +327,10 @@ namespace Relay.Sim
 
         private static Team Other(Team team) => team == Team.Blue ? Team.Red : Team.Blue;
 
-        private static OwnHero OwnOf(HeroState hero, Func<Vec2, Vec2> turn) => new OwnHero(hero.Seat, hero.IsAlive, hero.Order, hero.OrderTargetId,
+        private static OwnHero OwnOf(WorldState world, HeroState hero, Func<Vec2, Vec2> turn) => new OwnHero(hero.Seat, hero.IsAlive, hero.Order, hero.OrderTargetId,
             hero.MoveGoal.HasValue ? turn(hero.MoveGoal.Value) : (Vec2?)null, hero.Route.Length > 0 ? turn(hero.Route[0]) : (Vec2?)null,
-            hero.AttackReadyTick, hero.Windup.HasValue, hero.Cast.HasValue && !hero.IsBlocking || hero.Has(StatusKind.Stun), hero.Has(StatusKind.Root), hero.Abilities[0], hero.Abilities[1], hero.Abilities[2], hero.Abilities[3]);
+            hero.AttackReadyTick, hero.Windup.HasValue, hero.Cast.HasValue && !hero.IsBlocking || hero.Has(StatusKind.Stun), hero.Has(StatusKind.Root), hero.Abilities[0], hero.Abilities[1], hero.Abilities[2], hero.Abilities[3],
+            BotShopping.IsWorthATrip(world, hero),
+            hero.Mark?.TargetId ?? EntityIds.None, hero.Trail is LeapTrail t ? new LeapTrail(t.TargetId, turn(t.From), turn(t.To), turn(t.Goal), t.EndTick) : (LeapTrail?)null);
     }
 }

@@ -166,6 +166,9 @@ namespace Relay.Tools.Matrix
             foreach (var hero in states)
                 hero.Hp = scene.Health switch { Health.Full => hero.MaxHp, Health.Hurt => hero.MaxHp * 35 / 100, _ => 1 };
 
+            pressA?.Prepare(states[0], states[1]);
+            pressB?.Prepare(states[1], states[0]);
+
             var ticks = new[] { pressA == null ? Never : Math.Max(0, -offset), pressB == null ? Never : Math.Max(0, offset) };
             var exchange = new Exchange(new[] { a, b }, new[] { pressA, pressB }, states, ticks, scene);
             if (scene.Third)
@@ -375,13 +378,19 @@ namespace Relay.Tools.Matrix
         private void WatchWalls(WorldState world, Vec2[] before)
         {
             const int feltTicks = 3;
-            var up = Array.FindAll(world.Ramparts, r => r.IsUp(world.Tick));
+            // A tick with no wall costs nothing here: there are 100 million of them in a check.
+            var up = world.Ramparts.Length == 0 ? world.Ramparts : Array.FindAll(world.Ramparts, r => r.IsUp(world.Tick));
+            if (up.Length == 0)
+            {
+                _heldTicks[0] = _heldTicks[1] = 0;
+                return;
+            }
             bool IsIn(Vec2 place, HeroState who) => Array.Exists(up, r => r.Overlaps(place, place, who.Def.RadiusMm));
             for (int side = 0; side < 2; side++)
             {
                 HeroState hero = _states[side], foe = _states[1 - side];
                 int touching = hero.Def.RadiusMm + foe.Def.RadiusMm + 50;
-                bool isHeld = up.Length > 0 && hero.IsAlive && hero.CanWalk && hero.MoveGoal is Vec2 goal && goal != hero.Position && !IsIn(goal, hero)
+                bool isHeld = hero.IsAlive && hero.CanWalk && hero.MoveGoal is Vec2 goal && goal != hero.Position && !IsIn(goal, hero)
                     && hero.Position == before[side] && (hero.Position - foe.Position).LengthSquared > (long)touching * touching;
                 _heldTicks[side] = isHeld ? _heldTicks[side] + 1 : 0;
                 if (_heldTicks[side] >= feltTicks || hero.IsAlive && IsIn(hero.Position, hero)) CaughtTicks[side]++;

@@ -11,7 +11,7 @@ namespace Relay.Sim
     {
         /// <summary>
         /// Who moved further than this in one tick was not walking, dashing or pushed, but put somewhere else. The fastest dash
-        /// so far, Jinwoo's, makes 643 mm. A later hero can be faster than this: the way back of Vex's Shade can exceed 2 m a tick. It
+        /// so far, Vex's leap, makes 750 mm. A later hero can be faster than this: the way back of Vex's Shade can exceed 2 m a tick. It
         /// must then be told apart from a teleport in another way.
         /// </summary>
         public const int TeleportMm = 2_000;
@@ -94,6 +94,15 @@ namespace Relay.Sim
         /// <summary>Written by stage 1: the commands that <see cref="SmithOrders"/> came from, for the recording.</summary>
         internal List<StampedCommand> SmithCommands { get; } = new List<StampedCommand>();
 
+        /// <summary>Written by stage 1: the accepted orders for the shop, those of each seat in the order of their numbers. Only the economy reads them.</summary>
+        public List<ShopOrder> ShopOrders { get; } = new List<ShopOrder>();
+
+        /// <summary>Written by stage 1: the commands that <see cref="ShopOrders"/> came from, for the recording.</summary>
+        internal List<StampedCommand> ShopCommands { get; } = new List<StampedCommand>();
+
+        /// <summary>Written by <see cref="IEconomyStage.Trade"/>: what the shop did not do, and why.</summary>
+        public List<ShopRefused> ShopRefusals { get; } = new List<ShopRefused>();
+
         /// <summary>Written by <see cref="ISmithStage.Halt"/>: who stands still for him from this tick on, for the end of the tick.</summary>
         internal List<int> Claiming { get; } = new List<int>();
 
@@ -123,6 +132,9 @@ namespace Relay.Sim
 
         /// <summary>Written at the end of stage 2 by attacks and strikes and in stage 3 by shots, then resolved.</summary>
         public List<PendingHit> Hits { get; } = new List<PendingHit>();
+
+        /// <summary>Written and read by <see cref="ICombatStage.ResolveHits"/>: the hits on heroes that nobody blocked and that can mark (<see cref="Marks"/>).</summary>
+        internal List<PendingHit> Marking { get; } = new List<PendingHit>();
 
         /// <summary>Written by <see cref="ICombatStage.ResolveHits"/>: everyone a hit killed on this tick, in that order. Each one once.</summary>
         public List<UnitDeath> Deaths { get; } = new List<UnitDeath>();
@@ -156,7 +168,7 @@ namespace Relay.Sim
     {
         public PendingHit(int castId, int sourceId, int targetId, int baseDamage, int attackerBp = DamageFormula.FullBp,
             Vec2 toSource = default, ImpactTime time = default, int executeBelowBp = 0, HitStatus? status = null, HitPush? push = null,
-            HitKind kind = HitKind.Physical, bool canBeBlocked = true, int campBp = DamageFormula.FullBp, WaveKind wave = WaveKind.None)
+            HitKind kind = HitKind.Physical, bool canBeBlocked = true, int campBp = DamageFormula.FullBp, WaveKind wave = WaveKind.None, int markTicks = 0)
         {
             CastId = castId;
             SourceId = sourceId;
@@ -172,6 +184,7 @@ namespace Relay.Sim
             CanBeBlocked = canBeBlocked;
             CampBp = campBp;
             Wave = wave;
+            MarkTicks = markTicks;
         }
 
         public int CastId { get; }
@@ -198,6 +211,9 @@ namespace Relay.Sim
 
         /// <summary>A hit of the Smith's waves does more than its damage. <see cref="CombatStage"/> knows what.</summary>
         public WaveKind Wave { get; }
+
+        /// <summary><see cref="StrikeDef.MarkTicks"/>, 0 for none.</summary>
+        public int MarkTicks { get; }
 
         /// <summary>
         /// From the target back to where the hit comes from. For contact, source position minus target position.

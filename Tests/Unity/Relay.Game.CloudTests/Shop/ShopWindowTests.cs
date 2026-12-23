@@ -611,6 +611,13 @@ namespace Relay.Game.Tests
             Keys.enterKey.wasPressedThisFrame = true;
             Click(new Rect(0f, 0f, 10f, 10f));
             Assert.IsTrue(stage.Fight.LeftClick && stage.Fight.Again && stage.Fight.HasKeys, "now it is nobody's");
+
+            // Another match on the very next frame: what was open in the one before takes nothing.
+            Press(Keys.pKey);
+            Window.Forget();
+            var left = new DuelButtons { Again = true };
+            Window.Filter(ref left, stage.View);
+            Assert.IsTrue(left.Again);
         }
 
         /// <summary>While the shop is aside for the table all keys are the game's again, also those that went into the search. After it nothing is lost.</summary>

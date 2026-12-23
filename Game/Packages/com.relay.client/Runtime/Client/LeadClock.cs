@@ -14,7 +14,6 @@ namespace Relay.Client
     internal sealed class LeadClock
     {
         private const int Samples = 12;
-        private const int EnoughOrders = 3;
 
         // The first guess is one packet each way. When that took longer than the first number, one was lost and sent again, and the
         // time says nothing. Then a usual one is the better guess, and a few orders later it is right anyway.
@@ -31,12 +30,17 @@ namespace Relay.Client
         private readonly Queue<(double From, double To)> _orders = new Queue<(double, double)>();
         private readonly List<double> _sorted = new List<double>();
         private double _roundTrip, _frame;
+        private bool _isRoundTripKnown;
         private double? _last;
 
         /// <summary>The moment that is drawn, in server ticks. In this time tick n is walked from n to n + 1.</summary>
         public double Now { get; private set; }
 
-        public void HeardRoundTrip(double ticks) => _roundTrip = ticks > BelievedRoundTrip ? UsualRoundTrip : ticks;
+        public void HeardRoundTrip(double ticks)
+        {
+            _isRoundTripKnown = ticks <= BelievedRoundTrip;
+            _roundTrip = _isRoundTripKnown ? ticks : UsualRoundTrip;
+        }
 
         public void HeardSnapshot(double clock, int tick)
         {
@@ -90,15 +94,16 @@ namespace Relay.Client
         /// <summary>The moment of the server, minus the clock here, at which something that is sent now comes in there.</summary>
         private double ArrivalOf(double quickest)
         {
-            // The answer to the join waited there for the next tick, which is anything from nothing to a whole one.
-            double from = quickest + _roundTrip - 1, to = quickest + _roundTrip;
+            // The answer to the join waited there for the next tick, which is anything from nothing to a whole one, and here for the next frame.
+            double to = quickest + _roundTrip - _frame, from = to - 1;
             if (_orders.Count > 0)
             {
                 // Now and then a packet is lost, and an order comes with the next one. So the most extreme answers do not count.
                 int skipped = _orders.Count / 5;
                 double answeredFrom = At(_orders.Count - 1 - skipped, isFrom: true), answeredTo = At(skipped, isFrom: false);
-                bool isTogether = _orders.Count < EnoughOrders && Math.Max(from, answeredFrom) < Math.Min(to, answeredTo);
-                (from, to) = isTogether ? (Math.Max(from, answeredFrom), Math.Min(to, answeredTo)) : (answeredFrom, answeredTo);
+                // The join narrows it down as long as it fits. A line that has changed since then does not.
+                bool fits = _isRoundTripKnown && Math.Max(from, answeredFrom) < Math.Min(to, answeredTo);
+                (from, to) = fits ? (Math.Max(from, answeredFrom), Math.Min(to, answeredTo)) : (answeredFrom, answeredTo);
             }
             return (from + to) / 2;
         }

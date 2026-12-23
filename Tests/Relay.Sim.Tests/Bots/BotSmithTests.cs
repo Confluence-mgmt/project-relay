@@ -109,6 +109,9 @@ namespace Relay.Sim.Tests.Bots
         {
             Assert.Equal(BotWishKind.Claim, Ask(Kneeling((0, -2_000, 0))).Kind);
             Assert.Equal(BotWishKind.Walk, Ask(Kneeling((0, -6_000, 0))).Kind);
+            var archer = Kneeling(KiteKit.Hero, (0, -2_000, 0), (3, 4_500, 0));
+            Assert.NotEqual(BotWishKind.Claim, Ask(archer).Kind); // he would shoot him out of every claim
+            Assert.Equal(BotWishKind.Claim, Ask(Kneeling((0, -2_000, 0), (3, 4_500, 0))).Kind); // fists do not reach that far
             var disturbed = Ask(Kneeling((0, -2_000, 0), (3, 1_500, 0)));
             Assert.True(disturbed.Kind == BotWishKind.Attack && disturbed.TargetId == 4 || disturbed.Kind == BotWishKind.Cast, $"{disturbed.Kind}");
         }
@@ -198,9 +201,11 @@ namespace Relay.Sim.Tests.Bots
         }
 
         /// <summary>Heroes on the map, everybody else at home.</summary>
-        private static WorldState World(int tick, params (int Seat, int X, int Y)[] places)
+        private static WorldState World(int tick, params (int Seat, int X, int Y)[] places) => World(JinwooKit.Hero, tick, places);
+
+        private static WorldState World(HeroDef foe, int tick, params (int Seat, int X, int Y)[] places)
         {
-            var world = new WorldState(1, Enumerable.Repeat(JinwooKit.Hero, 6).ToArray());
+            var world = new WorldState(1, Enumerable.Range(0, 6).Select(s => s < 3 ? JinwooKit.Hero : foe).ToArray());
             world.Place(TestField.Crossroads);
             world.Tick = tick;
             if (tick >= Spawn && tick < Spawn + SmithClock.StayTicks) world.SmithMemory = new SmithRun(Spawn - 1).Until(tick).State;
@@ -208,10 +213,12 @@ namespace Relay.Sim.Tests.Bots
             return world;
         }
 
-        private static WorldState Kneeling(params (int, int, int)[] places)
+        private static WorldState Kneeling(params (int, int, int)[] places) => Kneeling(JinwooKit.Hero, places);
+
+        private static WorldState Kneeling(HeroDef foe, params (int, int, int)[] places)
         {
             var kneeling = SmithMatch.Kneeling();
-            var world = World(kneeling.World.Tick, places);
+            var world = World(foe, kneeling.World.Tick, places);
             world.SmithMemory = kneeling.Smith;
             return world;
         }

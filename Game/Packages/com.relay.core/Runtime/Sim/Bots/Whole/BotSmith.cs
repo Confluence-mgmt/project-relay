@@ -96,7 +96,7 @@ namespace Relay.Sim
             // Somebody of theirs kneels beside him: any damage ends it.
             foreach (var foe in scene.Foes)
                 if (smith.ClaimOf(foe.Id).HasValue) return Fight(scene, foe);
-            if (Nearest(scene) is SeenHero rival && (scene.DistanceTo(rival.Place) <= DisturbMm || !smith.IsKneeling && scene.DistanceTo(rival.Place) <= scene.Me.Def.Basic.RangeMm))
+            if (Disturbs(scene) is SeenHero rival)
                 return Fight(scene, rival);
 
             if (smith.IsKneeling)
@@ -121,12 +121,12 @@ namespace Relay.Sim
         private static Vec2 TowardMe(BotScene scene, int mm) =>
             scene.DistanceTo(SmithState.Place) <= mm || !Direction.TryFrom(scene.Me.Place - SmithState.Place, out var way) ? scene.Me.Place : SmithState.Place + way.Offset(mm);
 
-        /// <summary>Of a foe in the pit or beside it.</summary>
-        private static SeenHero? Nearest(BotScene scene)
+        /// <summary>The nearest foe who is close, or who can shoot at it from where he stands: every hit ends a claim, and to begin again and again is no answer.</summary>
+        private static SeenHero? Disturbs(BotScene scene)
         {
             SeenHero? best = null;
             foreach (var foe in scene.Foes)
-                if (Ranges.InRange(SmithState.Place, foe.Place, SmithState.PitRadiusMm) && (!best.HasValue || scene.DistanceTo(foe.Place) < scene.DistanceTo(best.Value.Place))) best = foe;
+                if (scene.DistanceTo(foe.Place) <= Math.Max(DisturbMm, foe.Def.Basic.RangeMm + 500) && (!best.HasValue || scene.DistanceTo(foe.Place) < scene.DistanceTo(best.Value.Place))) best = foe;
             return best;
         }
 

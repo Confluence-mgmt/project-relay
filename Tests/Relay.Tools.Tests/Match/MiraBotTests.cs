@@ -53,7 +53,7 @@ namespace Relay.Tools.Tests.Matches
                 var bots = new MatchBots(Map, Enumerable.Range(0, 6).Select(s => new BotPlayer(s, MatchBots.RoleOf(s), BotSkill.Exact, seed, $"p{s}")).ToArray());
                 for (int i = 0; i < 6; i++) world.Heroes[i].Position = new Vec2(i < 3 ? -60_000 : 60_000, 26_000);
                 world.Heroes[3].Position = new Vec2(0, 26_000);
-                world.Heroes[0].Position = new Vec2(-8_500, 26_000);
+                world.Heroes[0].Position = new Vec2(-5_000, 26_000); // in reach of her basics: without the field she would stand and shoot
                 world.SetResonances(new[] { new Resonance(Team.Blue, 1, 1, new Vec2(0, 26_000), 0, 30, 3, 3_000, 10_000, (75, HitKind.Magic), 45) });
                 int hurt = 0;
                 while (world.Tick < 95) hurt += simulation.Step(bots.Think(world)).Events.Count(e => e.CastId == 1 && e.TargetId == 4 && e.Kind == SimEventKind.Damage);
@@ -61,7 +61,7 @@ namespace Relay.Tools.Tests.Matches
                 else stayed++;
             }
             _output.WriteLine($"{left} left, {stayed} stayed");
-            Assert.True(left >= 10, $"{left} left, {stayed} stayed");
+            Assert.True(left >= 14, $"{left} left, {stayed} stayed");
         }
     }
 }

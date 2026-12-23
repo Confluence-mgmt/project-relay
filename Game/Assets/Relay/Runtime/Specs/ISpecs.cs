@@ -30,8 +30,11 @@ namespace Relay.Game
     /// </summary>
     public interface ISpecs
     {
-        /// <summary>Null while there is nothing to choose, and from the deadline on.</summary>
+        /// <summary>Null while there is nothing to choose, from the deadline on, and once the match has a result.</summary>
         SpecOffer? Offer { get; }
+
+        /// <summary>Whether the match has a result. Then the window is gone, whatever is offered: nothing may lie on the end of the match, and nothing is chosen any more.</summary>
+        bool IsOver { get; }
 
         /// <summary>Whether he hit a hero or was hurt by one just now. Then the window makes itself small.</summary>
         bool IsFighting { get; }
@@ -42,6 +45,9 @@ namespace Relay.Game
         /// <summary>
         /// Whether 1 and 2 mean something else just now: during the own claim at the Smith they send the rams up or down. A choice is for the whole match, so
         /// then only a click makes it. Whoever pressed 1 for the rams must not find himself with a spec.
+        /// <para>It must be true from the moment on when he presses F for the claim, not only from the server's answer, and until the claim is over: in between lies
+        /// a whole way to the server and back, in which he already presses 1 or 2 for the rams. If the claim is refused, it is false again. After each change
+        /// the window is deaf for <see cref="SpecWindow.DeafSeconds"/>.</para>
         /// </summary>
         bool AreKeysTaken { get; }
 

@@ -217,6 +217,212 @@ namespace Relay.Game.Tests
             }
         }
 
+        /// <summary>
+        /// A small window has everything of the fight smaller, and so are these. Where nobody could read the lines there are only signs and names, also for a dead
+        /// one. Nothing lies on the hero, on the clock or on the seconds until he is back, nothing sticks out, and a click hits what one sees.
+        /// </summary>
+        [TestCase(1920, 1080, false)]
+        [TestCase(1280, 720, false)]
+        [TestCase(1024, 768, true)]
+        [TestCase(960, 540, true)]
+        [TestCase(800, 600, true)]
+        [TestCase(640, 480, true)]
+        public void In_a_small_window(int width, int height, bool isSmall)
+        {
+            Screen.SetResolution(width, height, FullScreenMode.Windowed);
+            Engine.Frame();
+            foreach (int seat in new[] { 0, 1, 2 })
+                foreach (bool isUpgrade in new[] { false, true })
+                    foreach (string how in new[] { "alive", "dead", "fighting" })
+                    {
+                        string what = $"seat {seat}, {how}, {(isUpgrade ? "upgrade" : "spec")}";
+                        Join(seat);
+                        if (isUpgrade)
+                        {
+                            GoTo(SpecOpen);
+                            specs.PickFor(seat, ChoiceSide.Right);
+                            GoTo(SpecEnd);
+                        }
+                        specs.IsFighting = how == "fighting";
+                        GoTo((isUpgrade ? UpgradeOpen : SpecOpen) + 30, how == "dead");
+                        Wait();
+                        Assert.AreEqual(isSmall || specs.IsFighting, window.IsSmall, what);
+                        Check(what);
+                        string name = SpecCard.Of(specs.Offer.Value.Right).Name;
+                        Mouse.current.position.Value = On(name);
+                        Engine.Frame();
+                        Assert.AreEqual(ChoiceSide.Right, window.Pointed, what);
+                        Mouse.current.leftButton.wasPressedThisFrame = true;
+                        Engine.Frame();
+                        Assert.AreEqual(ChoiceSide.Right, specs.Asked.Single(), what);
+                        Mouse.current.position.Value = default;
+                        Engine.Frame();
+                        Check(what + ", chosen");
+                    }
+
+            void Check(string what)
+            {
+                HudPen pen = Pen();
+                DrawnBox[] others = Engine.Writing.Where(w => w.Text != null && (w.Text.StartsWith("You are back in") || w.Text == "02:01" || w.Text == "06:01")).ToArray();
+                Assert.AreEqual(specs.IsDead ? 2 : 1, others.Length, what);
+                int from = Engine.Writing.Count;
+                float before = pen.Scale;
+                window.Draw(pen, Camera.main);
+                Assert.AreEqual(before, pen.Scale, "the next window has its own size");
+                DrawnBox[] ours = Engine.Writing.Skip(from).ToArray();
+                Assert.Greater(ours.Length, 4, what);
+                Rect area = HudPen.Area(Camera.main);
+                Vector2 low = HudPen.OnScreen(Camera.main, new MapPoint(-6f, -6f), 0f), high = HudPen.OnScreen(Camera.main, new MapPoint(6f, 6f), 0f);
+                foreach (DrawnBox box in ours)
+                {
+                    string which = $"{what}: {box.Text ?? "a plate"} at {box.Place}";
+                    Assert.IsTrue(box.Place.x >= area.x && box.Place.xMax <= area.xMax && box.Place.y >= area.y, which);
+                    Assert.IsFalse(box.Place.x < high.x && box.Place.xMax > low.x && box.Place.y < low.y && box.Place.yMax > high.y, $"{which}, on the hero");
+                    foreach (DrawnBox other in others) Assert.IsFalse(IsOn(box, other), $"{which}, on {other.Text}");
+                }
+                // As wide as Inter and Grenze really are, about. In the small ones no writing runs into the next.
+                if (isSmall || specs.IsFighting)
+                    foreach (DrawnBox text in ours.Where(w => w.Text != null && w.Text.Length > 2)) Assert.LessOrEqual(text.Text.Length * text.Size * 0.5f, text.Place.width + 0.5f, $"{what}: {text.Text}");
+            }
+
+            static bool IsOn(DrawnBox a, DrawnBox b) =>
+                a.Place.x < b.Place.xMax - 0.5f && b.Place.x < a.Place.xMax - 0.5f && a.Place.y < b.Place.yMax - 0.5f && b.Place.y < a.Place.yMax - 0.5f;
+        }
+
+        /// <summary>He holds Tab to look at the table. The cards make room for it, and are back when he lets go.</summary>
+        [Test]
+        public void Small_beside_the_table()
+        {
+            Join();
+            GoTo(SpecOpen);
+            foreach (bool isDead in new[] { false, true })
+            {
+                specs.IsDead = isDead;
+                Keyboard.current.tabKey.isPressed = false;
+                Wait();
+                Assert.IsFalse(window.IsSmall);
+                Keyboard.current.tabKey.isPressed = true;
+                Engine.Frame();
+                Assert.IsTrue(window.IsSmall);
+                CollectionAssert.DoesNotContain(Words(), "Get");
+                DrawnBox name = Engine.Writing.Last(w => w.Text == "Killing Blow"), table = Engine.Writing.First(w => w.Text == "Gold" || w.Text == "Takedowns" || w.Text == "Top");
+                Assert.Less(name.Place.yMax, table.Place.y);
+                Press(1);
+                Assert.IsEmpty(specs.Asked, "it has just changed its place");
+                Wait();
+            }
+            Press(1);
+            Assert.AreEqual(ChoiceSide.Left, specs.Asked.Single());
+        }
+
+        /// <summary>
+        /// The claim is over, and he presses 2 once more for the rams. That must not choose something for the whole match. The same when the claim begins, for a click.
+        /// </summary>
+        [Test]
+        public void The_claim_ends_and_the_keys_come_back()
+        {
+            Join();
+            GoTo(SpecOpen);
+            GoTo(SpecEnd);
+            GoTo(UpgradeOpen);
+            Wait();
+            specs.AreKeysTaken = true;
+            Mouse.current.position.Value = On("Reversal");
+            Mouse.current.leftButton.wasPressedThisFrame = true;
+            Engine.Frame();
+            Wait(2f);
+            Mouse.current.position.Value = default;
+            Press(2);
+            Assert.IsEmpty(specs.Asked, "for the rams");
+            specs.AreKeysTaken = false;
+            Press(2);
+            Wait(SpecWindow.DeafSeconds - 0.1f);
+            Press(2);
+            Assert.IsEmpty(specs.Asked, "still meant for the rams");
+            Wait(0.2f);
+            Press(2);
+            Assert.AreEqual(ChoiceSide.Right, specs.Asked.Single());
+        }
+
+        /// <summary>Whoever wins at 2:05 sees the end of the match, with the sign of each hero in its table, and no cards on it. Keys and clicks choose nothing.</summary>
+        [Test]
+        public void Gone_when_the_match_is_over()
+        {
+            Join();
+            GoTo(SpecOpen);
+            GoTo(SpecEnd);
+            GoTo(UpgradeOpen);
+            Wait();
+            Vector2 card = On("Reversal");
+            specs.IsOver = true;
+            server.Finish(MatchOutcome.BlueWins, UpgradeOpen + 40, FinishReason.CoreDestroyed);
+            for (int i = 0; i < 3; i++) Engine.Frame();
+            Assert.IsNotNull(specs.Offer, "also if whoever connects it forgets");
+            CollectionAssert.Contains(Words(), "Play again");
+            foreach (string gone in new[] { "Reversal", "Mountain", "Press 1 or 2" }) CollectionAssert.DoesNotContain(Words(), gone);
+            Assert.AreEqual(6, Signs().Length, "one for each in the table");
+            CollectionAssert.IsSubsetOf(new[] { "IronBody, None", "Warrior, None", "Hunter, None" }, Signs());
+            Press(1);
+            Mouse.current.position.Value = card;
+            Mouse.current.leftButton.wasPressedThisFrame = true;
+            Engine.Frame();
+            Assert.IsEmpty(specs.Asked);
+            Assert.IsNull(window.Pointed);
+
+            // Also what he has chosen is no news any more.
+            Join();
+            GoTo(SpecOpen);
+            specs.PickFor(0, ChoiceSide.Right);
+            Engine.Frame();
+            CollectionAssert.Contains(Words(), "Killing Blow");
+            specs.IsOver = true;
+            Engine.Frame();
+            CollectionAssert.DoesNotContain(Words(), "Killing Blow");
+        }
+
+        /// <summary>A click on a card is for the card alone, also while it is deaf. Beside it, it goes on.</summary>
+        [Test]
+        public void A_click_on_a_card_goes_no_further()
+        {
+            Join();
+            GoTo(SpecOpen);
+            foreach (bool isDeaf in new[] { true, false })
+            {
+                Mouse.current.position.Value = On("Iron Body");
+                DuelButtons pressed = Clicked();
+                window.Filter(ref pressed, Camera.main);
+                Assert.AreEqual((false, isDeaf ? 0 : 1), (pressed.LeftClick, specs.Asked.Count));
+                if (!isDeaf) break;
+                Wait();
+                Mouse.current.position.Value = new Vector2(Screen.width / 2f, 200f);
+                pressed = Clicked();
+                window.Filter(ref pressed, Camera.main);
+                Assert.AreEqual((true, 0), (pressed.LeftClick, specs.Asked.Count));
+            }
+
+            static DuelButtons Clicked()
+            {
+                var pressed = DuelControls.Read(Camera.main);
+                pressed.LeftClick = true;
+                return pressed;
+            }
+        }
+
+        /// <summary>The connection broke and is back: the same cards come anew, and a press from before them counts for nothing.</summary>
+        [Test]
+        public void After_a_new_connection_they_are_new()
+        {
+            Join();
+            GoTo(SpecOpen);
+            Wait();
+            window.Forget();
+            Press(1);
+            Assert.IsEmpty(specs.Asked);
+            Wait();
+            Press(1);
+            Assert.AreEqual(ChoiceSide.Left, specs.Asked.Single());
+        }
+
         // One that is ready to draw outside of OnGUI.
         private static HudPen Pen()
         {
@@ -367,6 +573,7 @@ namespace Relay.Game.Tests
             public bool IsFighting { get; set; }
             public bool IsDead => false;
             public bool AreKeysTaken => false;
+            public bool IsOver => false;
             public HeroSpec Of(int seat) => Known;
             public void Pick(ChoiceSide side) { }
         }

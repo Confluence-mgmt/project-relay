@@ -9,26 +9,30 @@ namespace Relay.Game
     /// </summary>
     public sealed class SpecWindow : IGameWindow, IHeroMarks
     {
-        /// <summary>For so long after the cards have come or changed their size nothing is chosen: the key or the click was meant for something else.</summary>
+        /// <summary>For so long after the cards have come, changed their size, or got or lost 1 and 2, nothing is chosen: the key or the click was meant for something else.</summary>
         public const float DeafSeconds = 0.6f;
 
         private const float CalmSeconds = 1.5f; // before they get big again
         private const float Top = ScoreBar.Height + 10f, Head = 28f;
         private const float Wide = 436f, Tall = 162f, UpgradeTall = 135f, SmallWide = 212f, SmallTall = 44f, Between = 72f;
         private const float DeadGap = 396f; // the seconds until he is back stand there
+        private const float NameWide = 130f;
+        private const float SmallestPixels = 10f; // letters do not get smaller than that, but their places do
+        private const float ReadableFrom = 0.65f; // from 1280x720 on; below that the lines of the cards are longer than their places
         private const int LateTicks = 5 * Simulation.TicksPerSecond;
 
         private readonly ISpecs specs;
         private readonly KeptText seconds = new KeptText(), otherwise = new KeptText(), secret = new KeptText();
-        private bool wasOpen;
+        private bool wasOpen, wereKeysTaken;
         private HeroSpec shownFor;
         private float now, changedAt = -10f, foughtAt = -10f;
 
         public SpecWindow(ISpecs specs) => this.specs = specs;
 
         /// <summary>Whether there is something to choose, and he has not yet.</summary>
-        public bool IsAsking => specs.Offer is SpecOffer offer && offer.Picked == null && SpecCard.Of(offer.Left) != null;
+        public bool IsAsking => !specs.IsOver && specs.Offer is SpecOffer offer && offer.Picked == null && SpecCard.Of(offer.Left) != null;
 
+        /// <summary>Only signs and names: in a fight, while he looks at the table, and in a window where nobody could read the lines.</summary>
         public bool IsSmall { get; private set; }
 
         /// <summary>The card under the mouse. Null for none.</summary>
@@ -53,9 +57,11 @@ namespace Relay.Game
             HeroSpec left = specs.Offer.Value.Left;
             bool isNew = !wasOpen || left.Spec != shownFor.Spec || left.Upgrade != shownFor.Upgrade;
             if (specs.IsFighting) foughtAt = now;
-            bool isSmall = !specs.IsDead && now - foughtAt < CalmSeconds;
-            if (isNew || isSmall != IsSmall) changedAt = now;
-            (wasOpen, shownFor, IsSmall) = (true, left, isSmall);
+            bool isReadable = HudPen.FightScaleOf(view) >= ReadableFrom;
+            bool isSmall = !isReadable || DuelControls.IsTableHeld() || !specs.IsDead && now - foughtAt < CalmSeconds;
+            // When the claim at the Smith ends, a press for the rams may still be on its way to the finger.
+            if (isNew || isSmall != IsSmall || specs.AreKeysTaken != wereKeysTaken) changedAt = now;
+            (wasOpen, shownFor, IsSmall, wereKeysTaken) = (true, left, isSmall, specs.AreKeysTaken);
         }
 
         /// <summary>Only a left click on a card is taken away. A right click there is an order as anywhere: he must be able to walk.</summary>
@@ -75,11 +81,14 @@ namespace Relay.Game
 
         public void Draw(HudPen pen, Camera view)
         {
-            if (!(specs.Offer is SpecOffer offer) || SpecCard.Of(offer.Left) == null) return;
+            if (specs.IsOver || !(specs.Offer is SpecOffer offer) || SpecCard.Of(offer.Left) == null) return;
             Rect area = HudPen.Area(view);
+            float before = pen.Scale;
+            pen.Resize(HudPen.FightScaleOf(view)); // they lie on the fight, beside everything else that does
             if (offer.Picked is ChoiceSide picked) DrawPicked(pen, area, offer, picked);
             else if (IsSmall) DrawSmall(pen, area, offer);
             else DrawCards(pen, area, offer);
+            pen.Resize(before);
         }
 
         /// <summary>The spec in the row above, and in the table the upgrade too.</summary>
@@ -104,15 +113,18 @@ namespace Relay.Game
         private Rect Place(Rect area, float unit, ChoiceSide side)
         {
             float tall = IsSmall ? SmallTall : specs.Offer?.Left.Upgrade != UpgradeId.None ? UpgradeTall : Tall;
-            float wide = IsSmall ? SmallWide : Wide, half = (IsSmall ? Between : specs.IsDead ? DeadGap : Look.Gap) / 2f;
+            float wide = IsSmall ? SmallWide - NameWide + Room(NameWide, Look.Name, unit) : Wide, half = (IsSmall ? Between : specs.IsDead ? DeadGap : Look.Gap) / 2f;
             return new Rect(area.center.x + (side == ChoiceSide.Left ? -half - wide : half) * unit, area.y + (IsSmall ? Top : Top + Head + 2f) * unit, wide * unit, tall * unit);
         }
+
+        /// <summary>In a very small window the letters are larger than their place. So they get more of it.</summary>
+        private static float Room(float wide, Lettering how, float unit) => wide * Mathf.Max(1f, SmallestPixels / (how.Size * unit));
 
         private ChoiceSide? CardAt(Camera view, Vector2 mouse)
         {
             Rect area = HudPen.Area(view);
             var at = new Vector2(mouse.x, Screen.height - mouse.y);
-            float unit = HudPen.ScaleOf(view);
+            float unit = HudPen.FightScaleOf(view);
             return Place(area, unit, ChoiceSide.Left).Contains(at) ? ChoiceSide.Left : Place(area, unit, ChoiceSide.Right).Contains(at) ? ChoiceSide.Right : (ChoiceSide?)null;
         }
 
@@ -176,8 +188,8 @@ namespace Relay.Game
         {
             DrawGround(pen, box, side);
             DrawSign(pen, pen.Place(box, 4f, 4f, 36f, 36f), SpecSign.Of(what), Look.Brass);
-            pen.Put(pen.Place(box, 48f, 0f, 130f, SmallTall), SpecCard.Of(what).Name, Look.Name, Look.Parchment, TextAnchor.MiddleLeft);
-            DrawKey(pen, pen.Place(box, SmallWide - 32f, 9f, 26f, 26f), key);
+            pen.Put(pen.Place(box, 48f, 0f, Room(NameWide, Look.Name, pen.Scale), SmallTall), SpecCard.Of(what).Name, Look.Name, Look.Parchment, TextAnchor.MiddleLeft);
+            DrawKey(pen, pen.Place(box, SmallWide - NameWide + Room(NameWide, Look.Name, pen.Scale) - 32f, 9f, 26f, 26f), key);
         }
 
         private void DrawGround(HudPen pen, Rect box, ChoiceSide side)
@@ -197,11 +209,12 @@ namespace Relay.Game
         private void DrawPicked(HudPen pen, Rect area, in SpecOffer offer, ChoiceSide side)
         {
             HeroSpec what = offer.Of(side);
-            Rect box = pen.Place(area, area.width / pen.Scale / 2f - 170f, Top, 340f, SmallTall);
+            float name = Room(140f, Look.Name, pen.Scale), when = Room(150f, Look.Small, pen.Scale), wide = 50f + name + when;
+            Rect box = pen.Place(area, (area.width / pen.Scale - wide) / 2f, Top, wide, SmallTall);
             pen.DrawPlate(box, Look.Ink);
             DrawSign(pen, pen.Place(box, 4f, 4f, 36f, 36f), SpecSign.Of(what), Look.Brass);
-            pen.Put(pen.Place(box, 48f, 0f, 140f, SmallTall), SpecCard.Of(what).Name, Look.Name, Look.Brass, TextAnchor.MiddleLeft);
-            pen.Put(pen.Place(box, 180f, 0f, 150f, SmallTall), secret.Of((offer.TicksLeft + Simulation.TicksPerSecond - 1) / Simulation.TicksPerSecond, n => $"they see it in {n}"), Look.Small, Look.Quiet, TextAnchor.MiddleRight);
+            pen.Put(pen.Place(box, 48f, 0f, name, SmallTall), SpecCard.Of(what).Name, Look.Name, Look.Brass, TextAnchor.MiddleLeft);
+            pen.Put(pen.Place(box, wide - 10f - when, 0f, when, SmallTall), secret.Of((offer.TicksLeft + Simulation.TicksPerSecond - 1) / Simulation.TicksPerSecond, n => $"they see it in {n}"), Look.Small, Look.Quiet, TextAnchor.MiddleRight);
         }
     }
 }

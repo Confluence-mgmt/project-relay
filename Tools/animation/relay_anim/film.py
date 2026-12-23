@@ -112,7 +112,7 @@ def takes(name):
     if name == "three":      # stunned, then falls
         p = v(-.3, .1, 0); return Take(160, [(0, "jinwoo_idle", None, False), (24, "jinwoo_stun", None, False), (78, "jinwoo_death", None, False)], lambda t: p, lambda t: -125., None, {1: 2, 2: 2})
     if name == "four":       # Q while he runs: ahead, then again to the side
-        aim = -90.; go = FWD_of(aim)*5.5/30; return Take(76, [(0, "jinwoo_run", None, False), (8, "jinwoo_q@0", "q", False), (65, "jinwoo_run", None, False)], lambda t: v(-6.6, .3, 0)+go*t, lambda t: aim, None, {1: 2, 2: 4})
+        aim = -90.; go = FWD_of(aim)*5.5/30; return Take(71, [(0, "jinwoo_run", None, False), (8, "jinwoo_q@0", "q", False), (65, "jinwoo_run", None, False)], lambda t: v(-6.6, .3, 0)+go*t, lambda t: aim, None, {1: 2, 2: 4})
     raise SystemExit(f"no take called {name}")
 
 

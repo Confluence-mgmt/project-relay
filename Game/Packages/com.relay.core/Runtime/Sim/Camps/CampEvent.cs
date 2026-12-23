@@ -10,7 +10,7 @@ namespace Relay.Sim
         /// <summary>Somebody hit it for the first time. Has the hero.</summary>
         Woke = 2,
 
-        /// <summary>Has the hero and the damage. It lands now, and a guard can block it.</summary>
+        /// <summary>Has the hero and the damage. It lands now, and a guard can block it. <see cref="BiteStarted"/> came before it.</summary>
         Bite = 3,
 
         /// <summary>The tell. Has the place of the circle, which stays there.</summary>
@@ -22,7 +22,7 @@ namespace Relay.Sim
         /// <summary>Has the hero, the damage and the place. A guard can block it, unlike other ground areas (SPEC section 38).</summary>
         SlamHit = 6,
 
-        /// <summary>A shot leaves now. Has the hero it is meant for, the damage, the place and the direction. It does not turn.</summary>
+        /// <summary>A shot leaves now, after <see cref="BoltStarted"/>. Has the hero it is meant for, the damage, the place and the direction. It does not turn.</summary>
         BoltLeft = 7,
 
         /// <summary>It goes home and cannot be hurt on the way.</summary>
@@ -36,6 +36,18 @@ namespace Relay.Sim
 
         /// <summary>15:00. It is taken off the map, and nobody gets anything for it.</summary>
         Removed = 11,
+
+        /// <summary>The tell of a bite. Has the hero it is meant for.</summary>
+        BiteStarted = 12,
+
+        /// <summary>The hero got too far away during the tell. Has the hero.</summary>
+        BiteMissed = 13,
+
+        /// <summary>The tell of a bolt. Has the hero it is meant for. It aims when it leaves.</summary>
+        BoltStarted = 14,
+
+        /// <summary>The hero of a bite or bolt died during the tell, so nothing comes of it.</summary>
+        TellStopped = 15,
     }
 
     /// <summary>Something that happened. Each kind says what it has, the rest is empty.</summary>

@@ -29,6 +29,7 @@ namespace Relay.Server.Tests
                 var random = new RandomStream(5, "hidden units");
                 var hidden = new List<int>();
                 int hiddenEvents = 0;
+                bool knelt = false;
                 var units = new ScriptedUnits
                 {
                     EachTick = (world, tick) =>
@@ -55,6 +56,9 @@ namespace Relay.Server.Tests
                         if (world.Tick % 60 == 10 && world.Minions.Any(m => hidden.Contains(m.Id)))
                             ScriptedUnits.Hit(world, tick, 4, world.Minions.First(m => hidden.Contains(m.Id)).Id, 1_000);
                         if (world.Camps[4].IsAlive && world.Tick % 25 == 0) ScriptedUnits.Hit(world, tick, 5, EastShell, 700);
+                        // It attacks him, he blocks, and it kneels.
+                        if (world.Camps[4].State.Mode == CampMode.Fighting && world.Tick % 25 == 10) tick.AddEvent(world, SimEventKind.Blocked, world.TakeCastId(), EastShell, 5, 60);
+                        knelt |= world.Camps[4].State.Mode == CampMode.Kneeling;
                         foreach (var kind in new[] { MatchEventKind.CampWoke, MatchEventKind.CampGaveUp, MatchEventKind.CampGotHome, MatchEventKind.SlamStarted, MatchEventKind.SlamLanded, MatchEventKind.Healed })
                             tick.Announce(world, kind, kind == MatchEventKind.Healed ? 5 : EastShell, amount: 5);
                         tick.Announce(world, MatchEventKind.GoldEarned, 5, EastShell, 80);
@@ -76,6 +80,7 @@ namespace Relay.Server.Tests
                     Step(rig, 15);
                 }
                 Assert.All(clients, c => Assert.False(c.IsClosed));
+                Assert.Equal(isBusy, knelt);
                 return (BytesOf(clients.Take(3)), rig, hiddenEvents);
             }
 
@@ -94,6 +99,52 @@ namespace Relay.Server.Tests
             Assert.InRange(view.Units.Max(u => u.Id), 101, 112);
             Assert.True(busy.Rig.Host.World.Minions.Max(m => m.Id) > 130);
             Assert.Contains(busy.Rig.Clients[4].Views, v => v.Match!.Find(EastShell) is { Hp: 0 });
+        }
+
+        /// <summary>Whoever sees a camp sees it kneel, walk home and prepare its attack. Who does not see it hears nothing of all that.</summary>
+        [Fact]
+        public void What_a_camp_does_is_shown_to_who_sees_it()
+        {
+            var units = new ScriptedUnits();
+            int step = 0;
+            units.EachTick = (world, tick) =>
+            {
+                ref Camp fang = ref world.Camps[0];
+                if (step == 1) ScriptedUnits.Hit(world, tick, 1, WestFang, 100);
+                if (step == 2) tick.AddEvent(world, SimEventKind.Blocked, world.TakeCastId(), WestFang, 1, 40);
+                if (step == 3 && fang.State.Mode == CampMode.Fighting) fang.Place = fang.State.Home + new Vec2(-4_100, 0);
+                if (step != 3) step = 0;
+            };
+            var rig = ScriptedUnits.Rig(units, players: 2);
+            RawClient blue = rig.Seated(0, acknowledges: true), red = rig.Seated(3, acknowledges: true);
+            rig.Host.World.Heroes[0].Position = CrossroadsMap.Camps[0].Home + new Vec2(-1_500, 0);
+            Step(rig, CampNumbers.FirstSpawnTick + 10);
+            foreach (var (next, ticks, mode) in new[] { (1, 10, CampMode.Fighting), (2, 10, CampMode.Kneeling), (0, 95, CampMode.Fighting), (3, 10, CampMode.Returning) })
+            {
+                step = next;
+                Step(rig, ticks);
+                Assert.Equal(mode, rig.Host.World.Camps[0].State.Mode);
+                Assert.Equal(mode, blue.Views[^1].Match!.Find(WestFang)!.Value.Mode);
+            }
+            // The tell of its bite has the one it is meant for, and the tick.
+            var tells = blue.Views.Select(v => v.Match?.Find(WestFang)?.Attack).OfType<UnitAttack>().ToArray();
+            Assert.NotEmpty(tells);
+            Assert.All(tells, t => Assert.Equal(1, t.TargetId));
+            Assert.All(red.Views, v => Assert.Null(v.Match?.Find(WestFang)));
+            Assert.DoesNotContain(red.Received.OfType<CombatEventMessage>(), e => e.SourceId == WestFang || e.TargetId == WestFang);
+
+            // Blue sees it from 11 m in the west, and a thief of red stands 2 m east of it, too far to be seen. Its tell is for somebody, and that is all.
+            units = new ScriptedUnits { EachTick = (world, tick) => { if (world.Tick % 30 == 0 && world.Camps[0].IsAlive) ScriptedUnits.Hit(world, tick, 4, WestFang, 10); } };
+            rig = ScriptedUnits.Rig(units, players: 2);
+            blue = rig.Seated(0, acknowledges: true);
+            red = rig.Seated(3, acknowledges: true);
+            rig.Host.World.Heroes[0].Position = CrossroadsMap.Camps[0].Home + new Vec2(-11_000, 0);
+            rig.Host.World.Heroes[3].Position = CrossroadsMap.Camps[0].Home + new Vec2(2_000, 0);
+            Step(rig, CampNumbers.FirstSpawnTick + 150);
+            tells = blue.Views.Select(v => v.Match?.Find(WestFang)?.Attack).OfType<UnitAttack>().ToArray();
+            Assert.NotEmpty(tells);
+            Assert.All(tells, t => Assert.Equal((EntityIds.None, true), (t.TargetId, t.LandTick > CampNumbers.FirstSpawnTick)));
+            Assert.All(red.Views.Select(v => v.Match?.Find(WestFang)?.Attack).OfType<UnitAttack>(), t => Assert.Equal(4, t.TargetId));
         }
 
         /// <summary>Everything a snapshot says about units, against the truth and the rules of sight, for both teams on every snapshot.</summary>
@@ -171,7 +222,7 @@ namespace Relay.Server.Tests
             // Red steals it. Blue goes on thinking that it stands there.
             world.Heroes[3].Position = CrossroadsMap.Camps[0].Home + new Vec2(1_500, 0);
             Step(rig, 4);
-            Assert.Equal((CampKind.Fang, CampMode.Calm, 1_800, null), (red.Views[^1].Match!.Find(WestFang)!.Value.Camp, red.Views[^1].Match!.Find(WestFang)!.Value.Mode, red.Views[^1].Match!.Find(WestFang)!.Value.Hp, red.Views[^1].Match!.Find(WestFang)!.Value.Team));
+            Assert.Equal((CampKind.Fang, CampMode.Calm, 2_400, null), (red.Views[^1].Match!.Find(WestFang)!.Value.Camp, red.Views[^1].Match!.Find(WestFang)!.Value.Mode, red.Views[^1].Match!.Find(WestFang)!.Value.Hp, red.Views[^1].Match!.Find(WestFang)!.Value.Team));
             int died = -1;
             script = (w, tick) =>
             {

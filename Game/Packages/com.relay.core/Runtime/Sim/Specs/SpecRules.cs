@@ -69,10 +69,13 @@ namespace Relay.Sim
         public int AttackerBp { get; }
 
         /// <summary>
-        /// This ability is a crit, and does at least so much. What his items make of a crit counts if it is more. 0 for no crit. It has nothing to do
-        /// with the <see cref="CritMeter"/>.
+        /// This ability is a crit and does exactly so much, whatever his items make of a crit. 0 for no crit. It has nothing to do with the
+        /// <see cref="CritMeter"/>.
         /// </summary>
         public int CritBp { get; }
+
+        /// <summary>The bonus for a block (R117) does not multiply this hit. With both, one button would kill a healthy hero.</summary>
+        public bool IgnoresBlockBonus => CritBp > 0;
 
         /// <summary>To add to the armor penetration of his sheet.</summary>
         public int ArmorPenetrationBp { get; }
@@ -207,13 +210,16 @@ namespace Relay.Sim
         /// What an ability of this hero does, heals or shields before defence, in place of <see cref="StatSheet.AmountOf"/>. 0 when the spec has taken it
         /// away.
         /// </summary>
-        public static int AmountOf(HeroSpec spec, StatSheet sheet, AmountId id)
+        /// <param name="onHero">Minions, camps and structures get the Hundred Fists of the plain hero in both specs of Jinwoo. Otherwise the one that clears
+        /// camps faster wins, whatever happens in fights.</param>
+        public static int AmountOf(HeroSpec spec, StatSheet sheet, AmountId id, bool onHero = true)
         {
             if (sheet == null) throw new ArgumentNullException(nameof(sheet));
             var ability = sheet.Hero.Ability(id);
             if (spec.Spec == SpecId.None) return sheet.AmountOf(ability);
             if (spec.Spec == SpecId.Battlemage && ability.Hit == null) return 0;
-            foreach (var changed in SpecTable.Of(spec.Spec).Amounts) if (changed.Id == id) ability = changed;
+            bool isPlain = !onHero && (id == AmountId.Jab || id == AmountId.Cross);
+            if (!isPlain) foreach (var changed in SpecTable.Of(spec.Spec).Amounts) if (changed.Id == id) ability = changed;
             int amount = sheet.AmountOf(ability);
             // The second share is rounded down by itself. It is the only button that has two.
             if (spec.Spec == SpecId.IronBody && id == AmountId.Cross)
@@ -224,15 +230,15 @@ namespace Relay.Sim
         // ---- a hit -------------------------------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// What the spec adds to what the attacker multiplies with, on <b>anything</b>: heroes, minions, camps and gates. For a hit on a hero it is already in
+        /// What the spec adds to what the attacker multiplies with, on <b>anything</b>: minions, camps and gates too. For a hit on a hero it is already in
         /// <see cref="Before"/>.
         /// </summary>
-        public static int AttackerBp(HeroSpec spec, HitWay way, long distanceSquared)
+        public static int AttackerBp(HeroSpec spec, HitWay way, long distanceSquared, bool onHero)
         {
             if (way == HitWay.Passive) return 0;
             switch (spec.Spec)
             {
-                case SpecId.Vanguard: return SpecTable.VanguardDamageBp;
+                case SpecId.Vanguard: return onHero ? SpecTable.VanguardDamageBp : 0;
                 case SpecId.Flood: return SpecTable.FloodDamageBp;
                 case SpecId.Longbow when way == HitWay.Basic: return SpecTable.LongbowArrowBp + (IsWithin(distanceSquared, SpecTable.LongbowNearMm) ? SpecTable.LongbowNearBp : 0);
                 default: return 0;
@@ -243,7 +249,7 @@ namespace Relay.Sim
         public static SpecChange Before(in SpecHit hit, in SpecHero attacker, in SpecHero target)
         {
             if (hit.Hit.Way == HitWay.Passive || hit.Hit.Kind == HitKind.True) return default;
-            int bp = AttackerBp(attacker.Spec, hit.Hit.Way, hit.DistanceSquared), crit = 0, penetration = 0, through = 0;
+            int bp = AttackerBp(attacker.Spec, hit.Hit.Way, hit.DistanceSquared, onHero: true), crit = 0, penetration = 0, through = 0;
             var memory = attacker.Memory;
 
             if (attacker.Is(SpecId.KillingBlow) && hit.Amount == AmountId.Cross && memory.ChainCastId == hit.Hit.CastId

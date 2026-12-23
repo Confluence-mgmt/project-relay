@@ -130,7 +130,7 @@ namespace Relay.Sim.Tests.Specs
 
             Jabs(100, 7, foe, 4);
             Jabs(100, 7, other, 3);
-            Assert.Equal((25_000, 0), (Crit(100, 7, foe), Crit(100, 7, other)));
+            Assert.Equal((15_000, 0), (Crit(100, 7, foe), Crit(100, 7, other)));
             // Only the cross, only of this Q.
             Assert.Equal((0, 0, 0), (Ask(On(137, AmountId.Jab, 7), him, foe).CritBp, Ask(On(137), him, foe).CritBp, Crit(300, 8, foe)));
             // One missing in the next Q: the old jabs are forgotten. A blocked one is as good as a miss.
@@ -141,8 +141,17 @@ namespace Relay.Sim.Tests.Specs
             Fighter iron = Jinwoo(IronBody);
             for (int i = 0; i < 4; i++) Land(On(i, AmountId.Jab, 9), iron, foe);
             Assert.Equal(0, Ask(On(37, AmountId.Cross, 9), iron, foe).CritBp);
-            // Through the sheet: the cross of 200 does 500.
-            Assert.Equal(500, StatFormulas.Crit(200, SpecTable.ChainCritBp));
+            // Through the sheet: the cross of 200 does 300. The bonus for a block helps every punch but this one.
+            Assert.Equal(300, StatFormulas.Crit(200, SpecTable.ChainCritBp));
+            Assert.Equal((true, false, false), (Ask(On(137, AmountId.Cross, 7), Chained(), foe).IgnoresBlockBonus, Ask(On(137, AmountId.Cross, 7), iron, foe).IgnoresBlockBonus,
+                Ask(On(137, AmountId.Jab, 7), him, foe).IgnoresBlockBonus));
+
+            Fighter Chained()
+            {
+                Fighter one = Jinwoo(KillingBlow);
+                for (int i = 0; i < 4; i++) Land(On(i, AmountId.Jab, 7), one, foe);
+                return one;
+            }
         }
 
         [Fact]
@@ -195,7 +204,9 @@ namespace Relay.Sim.Tests.Specs
             Assert.Equal((19, 0), (Land(On(1), foe, wall).StingDamage, Land(On(1, AmountId.Jab), foe, wall).StingDamage));
             Assert.Equal((13, 0), (Land(On(1), foe, Braum(Vanguard)).StingDamage, Land(On(1), foe, Braum(Warrior)).StingDamage));
             // A quarter less with everything, on everything.
-            Assert.Equal((-2_500, -2_500, 0), (SpecRules.AttackerBp(wall.Spec, HitWay.Basic, 0), Ask(On(1, AmountId.Sweep), wall, foe).AttackerBp, SpecRules.AttackerBp(wall.Spec, HitWay.Passive, 0)));
+            Assert.Equal((-2_500, -2_500, 0), (SpecRules.AttackerBp(wall.Spec, HitWay.Basic, 0, true), Ask(On(1, AmountId.Sweep), wall, foe).AttackerBp, SpecRules.AttackerBp(wall.Spec, HitWay.Passive, 0, true)));
+            // On minions, camps and gates he hits as hard as anybody.
+            Assert.Equal((0, 0), (SpecRules.AttackerBp(wall.Spec, HitWay.Basic, 0, false), SpecRules.AttackerBp(wall.Spec, HitWay.Ability, 0, false)));
         }
 
         private static ShoutOutcome Shout(int now, Fighter braum, params Fighter[] enemies) =>
@@ -209,9 +220,9 @@ namespace Relay.Sim.Tests.Specs
             var heard = Shout(100, wall, calm, far, near);
             Assert.Equal(new[] { 1, 3 }, heard.Taunted);
             Assert.Equal((0, 0), (heard.Shield, heard.ShieldTicks));
-            // 24 ticks, the first is the next one. With 20% tenacity 19.
-            Assert.Equal(Enumerable.Range(101, 24), Enumerable.Range(90, 60).Where(t => near.Memory.TauntedBy(t) == 4));
-            Assert.Equal(Enumerable.Range(101, 19), Enumerable.Range(90, 60).Where(t => calm.Memory.TauntedBy(t) != 0));
+            // 20 ticks, the first is the next one. With 20% tenacity 16.
+            Assert.Equal(Enumerable.Range(101, 20), Enumerable.Range(90, 60).Where(t => near.Memory.TauntedBy(t) == 4));
+            Assert.Equal(Enumerable.Range(101, 16), Enumerable.Range(90, 60).Where(t => calm.Memory.TauntedBy(t) != 0));
             Assert.Equal(0, far.Memory.TauntedBy(101));
             near.Memory.EndTaunt();
             Assert.Equal(0, near.Memory.TauntedBy(101));
@@ -262,7 +273,7 @@ namespace Relay.Sim.Tests.Specs
                 Assert.Equal(5, victim.Memory.TauntedBy(11));
                 Shout(20, far, victim);
                 Assert.Equal(5, victim.Memory.TauntedBy(20)); // the old one, up to the end of this tick
-                Assert.Equal((4, 4, 0), (victim.Memory.TauntedBy(21), victim.Memory.TauntedBy(44), victim.Memory.TauntedBy(45)));
+                Assert.Equal((4, 4, 0), (victim.Memory.TauntedBy(21), victim.Memory.TauntedBy(40), victim.Memory.TauntedBy(41)));
             }
         }
 
@@ -311,7 +322,7 @@ namespace Relay.Sim.Tests.Specs
             Fighter her = Kite(Longbow, EagleEye), foe = Braum();
             var arrow = Ask(On(1, mm: mm), her, foe);
             Assert.Equal((bp, penetration), (arrow.AttackerBp, arrow.ArmorPenetrationBp));
-            Assert.Equal(bp, SpecRules.AttackerBp(her.Spec, HitWay.Basic, (long)mm * mm)); // the same on a gate
+            Assert.Equal(bp, SpecRules.AttackerBp(her.Spec, HitWay.Basic, (long)mm * mm, false)); // the same on a gate
             var thread = Ask(On(1, AmountId.ThreadFirst, mm: mm), her, foe);
             Assert.Equal((0, 0), (thread.AttackerBp, thread.ArmorPenetrationBp));
             Assert.Equal(0, Ask(On(1, mm: mm), Kite(Longbow, Nail), foe).ArmorPenetrationBp);
@@ -334,7 +345,7 @@ namespace Relay.Sim.Tests.Specs
             int Q(int cast, AmountId amount = AmountId.SableQ) => Land(On(1, amount, cast, kind: HitKind.Magic), her, foe).OthersSoonerTicks;
             // Three heroes a cast and no more, for each button by itself, however the hits of both come in.
             Assert.Equal(new[] { 30, 30, 30, 30, 0, 30, 30, 30, 0 }, new[] { Q(5), Q(6, AmountId.SableR), Q(5), Q(5), Q(5), Q(6, AmountId.SableR), Q(7), Q(6, AmountId.SableR), Q(6, AmountId.SableR) });
-            Assert.Equal((0, -2_000), (Land(On(1), her, foe).OthersSoonerTicks, SpecRules.AttackerBp(her.Spec, HitWay.Ability, 0)));
+            Assert.Equal((0, -2_000), (Land(On(1), her, foe).OthersSoonerTicks, SpecRules.AttackerBp(her.Spec, HitWay.Ability, 0, false)));
         }
 
         [Fact]

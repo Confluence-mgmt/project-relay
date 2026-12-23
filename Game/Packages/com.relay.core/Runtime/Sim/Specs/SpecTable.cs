@@ -21,7 +21,7 @@ namespace Relay.Sim
         /// <summary>The cross of Iron Body also does this share of his armor and magic resist from items.</summary>
         public const int IronCrossOfResistBp = 4_000;
 
-        public const int ChainJabs = 4, ChainCritBp = 25_000;
+        public const int ChainJabs = 4, ChainCritBp = 15_000;
 
         /// <summary>Hundred Fists of Killing Blow: jabs on 4, 11, 18 and 25, the cross on 37, free on 45.</summary>
         public const int KillingFirstTick = 4, KillingEveryTicks = 7, KillingCrossTick = 37, KillingControlTick = 45;
@@ -39,13 +39,14 @@ namespace Relay.Sim
         public const int ShieldsplitterBp = 3_500;
         public const int RelentlessTicks = 60;
 
+        /// <summary>To heroes only.</summary>
         public const int VanguardDamageBp = -2_500;
         public const int StingDamage = 10, StingOfArmorBp = 1_000;
 
         /// <summary>The shout comes on this tick of his W, whose cooldown is longer.</summary>
         public const int ShoutTick = 12, ShoutCooldownTicks = 360;
 
-        public const int ShoutRadiusMm = 3_500, WarCryRadiusMm = 5_000, TauntTicks = 24;
+        public const int ShoutRadiusMm = 3_500, WarCryRadiusMm = 5_000, TauntTicks = 20;
         public const int UnbreakableOfHealthBp = 800, UnbreakableTicks = 90;
 
         // ---- Kite --------------------------------------------------------------------------------------------------------------------
@@ -60,7 +61,7 @@ namespace Relay.Sim
 
         public const int BloodTrailSpeedBp = 2_000, BloodTrailRangeMm = 10_000, BloodTrailHalfAngleDegrees = 60;
 
-        public const int LongbowReachMm = 1_500, LongbowWindupTicks = 9, LongbowArrowBp = 600;
+        public const int LongbowReachMm = 750, LongbowWindupTicks = 9, LongbowArrowBp = 600;
         public const int LongbowNearMm = 3_500, LongbowNearBp = -2_000;
         public const int LongbowThreadMm = 13_000, LongbowVaultMm = 3_000;
         public const int NailSlowBp = 3_000, NailTicks = 30;
@@ -108,20 +109,20 @@ namespace Relay.Sim
         {
             new SpecDef(IronBody, "Iron Body", StatTable.Jinwoo, ChoiceSide.Left, UpgradeId.Mountain, UpgradeId.Reversal,
                 Plain(new StatBonus(AttackDamage, -2_000, OfItems)),
-                Changed(StatTable.Jinwoo, AmountId.Jab, first: 42), Changed(StatTable.Jinwoo, AmountId.Cross, first: 125)),
+                Changed(StatTable.Jinwoo, AmountId.Jab, first: 46), Changed(StatTable.Jinwoo, AmountId.Cross, first: 150)),
             new SpecDef(KillingBlow, "Killing Blow", StatTable.Jinwoo, ChoiceSide.Right, UpgradeId.NoEscape, UpgradeId.Next,
-                Plain(new StatBonus(Health, -600, OfLevel), new StatBonus(AttackDamage, 2_000, OfItems)),
+                Plain(new StatBonus(Health, -1_000, OfLevel), new StatBonus(AttackDamage, 2_000, OfItems)),
                 Changed(StatTable.Jinwoo, AmountId.Jab, first: 52)),
 
             new SpecDef(Warrior, "Warrior", StatTable.Braum, ChoiceSide.Left, UpgradeId.Shieldsplitter, UpgradeId.Relentless,
                 Plain(new StatBonus(Health, -400, OfLevel)),
                 Changed(StatTable.Braum, AmountId.Sweep, shareBp: 9_000)),
             new SpecDef(Vanguard, "Vanguard", StatTable.Braum, ChoiceSide.Right, UpgradeId.WarCry, UpgradeId.Unbreakable,
-                Plain(new StatBonus(Armor, 2_000, OfItems), new StatBonus(MagicResist, 2_000, OfItems))),
+                Plain(new StatBonus(Armor, 1_000, OfItems), new StatBonus(MagicResist, 1_000, OfItems))),
 
             new SpecDef(Hunter, "Hunter", StatTable.Kite, ChoiceSide.Left, UpgradeId.TwinArrow, UpgradeId.BloodTrail, Plain()),
             new SpecDef(Longbow, "Longbow", StatTable.Kite, ChoiceSide.Right, UpgradeId.Nail, UpgradeId.EagleEye,
-                Plain(new StatBonus(AttackSpeed, -1_500))),
+                Plain(new StatBonus(AttackSpeed, -1_000))),
 
             new SpecDef(Flood, "Flood", StatTable.Sable, ChoiceSide.Left, UpgradeId.Riptide, UpgradeId.Dam, Plain()),
             new SpecDef(Lance, "Lance", StatTable.Sable, ChoiceSide.Right, UpgradeId.SecondLance, UpgradeId.LongLance,

@@ -50,11 +50,11 @@ namespace Relay.Sim.Tests.Specs
         /// <summary>What each spec makes of the same items: 100 health, 20 armor, 20 magic resist, 50 attack damage, 50 ability power.</summary>
         [Theory]
         [InlineData(IronBody, 980, 45, 50, 140, 50, 0)]      // 880, and 80% of 50
-        [InlineData(KillingBlow, 927, 45, 50, 160, 50, 0)]   // 880 * 0.94 = 827.2, 120%
+        [InlineData(KillingBlow, 892, 45, 50, 160, 50, 0)]   // 880 * 0.9 = 792, 120%
         [InlineData(Warrior, 1156, 55, 52, 142, 50, 0)]      // 1,100 * 0.96
-        [InlineData(Vanguard, 1200, 59, 56, 142, 50, 0)]     // 24 in place of 20
+        [InlineData(Vanguard, 1200, 57, 54, 142, 50, 0)]     // 22 in place of 20
         [InlineData(Hunter, 930, 38, 46, 126, 50, 0)]
-        [InlineData(Longbow, 930, 38, 46, 126, 50, -1500)]
+        [InlineData(Longbow, 930, 38, 46, 126, 50, -1000)]
         [InlineData(Flood, 965, 38, 48, 118, 50, 0)]
         [InlineData(Lance, 965, 38, 48, 118, 55, 0)]         // 110%
         [InlineData(HitAndRun, 980, 43, 50, 136, 50, 0)]
@@ -73,7 +73,7 @@ namespace Relay.Sim.Tests.Specs
         [Fact]
         public void Amounts_at_level_1()
         {
-            Assert.Equal((42, 125, 200), (Amount(IronBody, AmountId.Jab), Amount(IronBody, AmountId.Cross), Amount(IronBody, AmountId.Dragon)));
+            Assert.Equal((46, 150, 200), (Amount(IronBody, AmountId.Jab), Amount(IronBody, AmountId.Cross), Amount(IronBody, AmountId.Dragon)));
             Assert.Equal((52, 200, 200), (Amount(KillingBlow, AmountId.Jab), Amount(KillingBlow, AmountId.Cross), Amount(KillingBlow, AmountId.Dragon)));
             Assert.Equal((155, 155, 100), (Amount(Warrior, AmountId.Sweep), Amount(Vanguard, AmountId.Sweep), Amount(Vanguard, AmountId.Shoulder)));
             Assert.Equal((145, 145), (Amount(Hunter, AmountId.ThreadFirst), Amount(Longbow, AmountId.ThreadFirst)));
@@ -88,11 +88,11 @@ namespace Relay.Sim.Tests.Specs
         public void Amounts_with_items()
         {
             StatBonus ad = new(StatKind.AttackDamage, 50), armor = new(StatKind.Armor, 30), charm = new(StatKind.MagicResist, 25);
-            // Iron Body: 80% of 50 is 40. A jab 42 + 10, the cross 125 + 36 + 40% of 55.
-            Assert.Equal((52, 183), (Amount(IronBody, AmountId.Jab, ad, armor, charm), Amount(IronBody, AmountId.Cross, ad, armor, charm)));
+            // Iron Body: 80% of 50 is 40. A jab 46 + 10, the cross 150 + 36 + 40% of 55.
+            Assert.Equal((56, 208), (Amount(IronBody, AmountId.Jab, ad, armor, charm), Amount(IronBody, AmountId.Cross, ad, armor, charm)));
             // Armor of stacks does not count for it, only that of items.
             var layers = new StatSheet(StatTable.Jinwoo, 1, new StatStack[] { new(SpecTable.Of(IronBody).Stats), new(new StatSource(false, new StatBonus(StatKind.Armor, 20))) });
-            Assert.Equal((45, 125), (layers[StatKind.Armor], SpecRules.AmountOf(new HeroSpec(IronBody), layers, AmountId.Cross)));
+            Assert.Equal((45, 150), (layers[StatKind.Armor], SpecRules.AmountOf(new HeroSpec(IronBody), layers, AmountId.Cross)));
             // Killing Blow has 60 of 50: 52 + 15, 200 + 54. Armor does nothing for it.
             Assert.Equal((67, 254), (Amount(KillingBlow, AmountId.Jab, ad, armor), Amount(KillingBlow, AmountId.Cross, ad, armor)));
             // Sweep 155 + 90% or 70% of 50.
@@ -103,11 +103,24 @@ namespace Relay.Sim.Tests.Specs
             Assert.Throws<ArgumentException>(() => Amount(IronBody, AmountId.Sweep));
         }
 
+        /// <summary>On minions, camps and gates both do 55 and 200, with what their items add. Every other button is the same on all.</summary>
+        [Fact]
+        public void Hundred_fists_on_units()
+        {
+            StatBonus ad = new(StatKind.AttackDamage, 50), armor = new(StatKind.Armor, 30);
+            int Unit(SpecId id, AmountId amount) => SpecRules.AmountOf(new HeroSpec(id), Sheet(id, ad, armor), amount, onHero: false);
+            Assert.Equal((65, 248), (Unit(IronBody, AmountId.Jab), Unit(IronBody, AmountId.Cross))); // 55 + 10, 200 + 36 + 12
+            Assert.Equal((70, 254), (Unit(KillingBlow, AmountId.Jab), Unit(KillingBlow, AmountId.Cross))); // 55 + 15, 200 + 54
+            foreach (var spec in SpecTable.All)
+                foreach (var ability in spec.Hero.Abilities)
+                    if (ability.Id != AmountId.Jab && ability.Id != AmountId.Cross) Assert.Equal(Amount(spec.Id, ability.Id, ad, armor), Unit(spec.Id, ability.Id));
+        }
+
         [Fact]
         public void Reach_and_windup()
         {
             (int, int) Of(HeroStats hero, SpecId id) => (SpecRules.ReachMm(hero, new HeroSpec(id)), SpecRules.WindupTicks(hero, new HeroSpec(id)));
-            Assert.Equal(((7_000, 6), (6_500, 6), (8_500, 9)), (Of(StatTable.Kite, SpecId.None), Of(StatTable.Kite, Hunter), Of(StatTable.Kite, Longbow)));
+            Assert.Equal(((7_000, 6), (6_500, 6), (7_750, 9)), (Of(StatTable.Kite, SpecId.None), Of(StatTable.Kite, Hunter), Of(StatTable.Kite, Longbow)));
             Assert.Equal((2_200, 9), Of(StatTable.Braum, Vanguard));
         }
 
@@ -115,11 +128,11 @@ namespace Relay.Sim.Tests.Specs
         public void Constants()
         {
             // Jinwoo and Braum.
-            Assert.Equal((10, 120, 4_000, 4, 25_000), (SpecTable.IronMostLayers, SpecTable.IronTicks, SpecTable.IronCrossOfResistBp, SpecTable.ChainJabs, SpecTable.ChainCritBp));
+            Assert.Equal((10, 120, 4_000, 4, 15_000), (SpecTable.IronMostLayers, SpecTable.IronTicks, SpecTable.IronCrossOfResistBp, SpecTable.ChainJabs, SpecTable.ChainCritBp));
             Assert.Equal((4, 7, 37, 45, 4_700), (SpecTable.KillingFirstTick, SpecTable.KillingEveryTicks, SpecTable.KillingCrossTick, SpecTable.KillingControlTick, SpecTable.NoEscapeReachMm));
             Assert.Equal((10, 150, 6_000, 3_500, 60), (SpecTable.RageMostStacks, SpecTable.RageTicks, SpecTable.RageSweepHealBp, SpecTable.ShieldsplitterBp, SpecTable.RelentlessTicks));
             Assert.Equal((-2_500, 10, 1_000), (SpecTable.VanguardDamageBp, SpecTable.StingDamage, SpecTable.StingOfArmorBp));
-            Assert.Equal((12, 360, 3_500, 5_000, 24, 800, 90), (SpecTable.ShoutTick, SpecTable.ShoutCooldownTicks, SpecTable.ShoutRadiusMm, SpecTable.WarCryRadiusMm, SpecTable.TauntTicks, SpecTable.UnbreakableOfHealthBp, SpecTable.UnbreakableTicks));
+            Assert.Equal((12, 360, 3_500, 5_000, 20, 800, 90), (SpecTable.ShoutTick, SpecTable.ShoutCooldownTicks, SpecTable.ShoutRadiusMm, SpecTable.WarCryRadiusMm, SpecTable.TauntTicks, SpecTable.UnbreakableOfHealthBp, SpecTable.UnbreakableTicks));
             // Kite.
             Assert.Equal((3, 60, 68, 5_000), (SpecTable.HuntMost, SpecTable.HunterLeapSoonerTicks, SpecTable.TwinArrowTicks, SpecTable.TwinArrowBp));
             Assert.Equal((2_000, 10_000, 600, 3_500, -2_000), (SpecTable.BloodTrailSpeedBp, SpecTable.BloodTrailRangeMm, SpecTable.LongbowArrowBp, SpecTable.LongbowNearMm, SpecTable.LongbowNearBp));

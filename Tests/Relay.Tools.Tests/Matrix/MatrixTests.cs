@@ -403,12 +403,12 @@ namespace Relay.Tools.Tests.Matrix
         [Fact]
         public void The_edges_of_the_rules()
         {
-            // 100 of damage hang on one tick, or 99.
-            foreach (int damage in new[] { 99, 100 })
+            // 74 of damage hang on one tick, or 73.
+            foreach (int damage in new[] { 73, 74 })
             {
                 var pair = Pairs.List(new[] { Hero("heavy", q: Strike(12, damage: damage)), Hero("needle", w: Guard(window: 1)) }).Single(p => p.Name == "heavy Q x needle W");
                 Pairs.Play(pair);
-                Assert.Equal(damage == 100, pair.Flags.Any(f => f.Kind == FlagKind.OneTickDecides));
+                Assert.Equal(damage == 74, pair.Flags.Any(f => f.Kind == FlagKind.OneTickDecides));
             }
 
             // Standing in each other by 20 mm is rounding, by 21 it is not. The same for a shove, and only before the first hit.

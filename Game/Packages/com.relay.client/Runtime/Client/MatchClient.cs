@@ -298,10 +298,11 @@ namespace Relay.Client
                 order.Sequence = _packet.Commands[_packet.Commands.Count - 1].Sequence;
             }
             _orders.RemoveRange(0, _newInPacket);
-            // Without a new order the same packet goes out again: that is the second send of the last orders.
-            if (_packet == null) return;
-            Send(ChannelLane.Unreliable, _packet);
+            // Also while there was never anything to send. Otherwise the first order of a match would be overdue: it would go out at once and not when its
+            // tick begins here, so the server would carry it out a tick before this client does.
             _nextPacket = now - _nextPacket < ThirdsPerPacket ? _nextPacket + ThirdsPerPacket : now + ThirdsPerPacket;
+            // Without a new order the same packet goes out again: that is the second send of the last orders.
+            if (_packet != null) Send(ChannelLane.Unreliable, _packet);
         }
 
         private void Send(ChannelLane lane, Message message)

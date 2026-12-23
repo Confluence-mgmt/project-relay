@@ -13,11 +13,11 @@ namespace Relay.Sim.Tests.Specs
         private static readonly HeroSpec Killer = new(SpecId.KillingBlow);
 
         /// <summary>
-        /// Every hero as he is before his choice, and with each of his specs: some of them have less health. Without Vex the Executioner: Vex has no kit, and the
-        /// number of -12% health was never measured. T-122 left it open on purpose, and the ticket that builds Vex must close it.
+        /// Every hero as he is before his choice, and with each of his specs: some of them have less health. Vex the Executioner is among them
+        /// since Vex has a kit (T-137).
         /// </summary>
         private static readonly (HeroStats Hero, SpecId Spec)[] Foes = StatTable.Heroes.Select(h => (h, SpecId.None))
-            .Concat(SpecTable.All.Where(s => s.Id != SpecId.Executioner).Select(s => (s.Hero, s.Id))).ToArray();
+            .Concat(SpecTable.All.Select(s => (s.Hero, s.Id))).ToArray();
 
         /// <summary>What Hundred Fists does to a hero without items, all of it before he can do anything.</summary>
         private static int Fists(IReadOnlyList<ItemId> items, int level, StatSheet theirs, int blockBonusBp)

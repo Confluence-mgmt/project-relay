@@ -195,8 +195,11 @@ namespace Relay.Service
 
         private RoomReply Act(PlayerId player, Func<long, RoomAnswer> what, bool isLeaving = false)
         {
-            var before = _book.Look(player, Now).Room;
-            var answer = what(Now);
+            long now = Now;
+            var before = _book.Look(player, now).Room;
+            // What was over before this press is not his fault.
+            Settle();
+            var answer = what(now);
             // A late copy of an old press is answered like the first one and does nothing.
             bool hasLeft = isLeaving && IsThere(before) && !IsThere(answer.Room);
             foreach (var match in _running.Values)

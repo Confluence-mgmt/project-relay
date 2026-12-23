@@ -450,7 +450,7 @@ namespace Relay.Service.Tests
         {
             var time = new HandTime();
             var servers = new HandServers();
-            await using var place = await Place.OpenAsync(new ServiceSettings { PlayerRate = (500, 500), StartsPerPlayer = 1 }, servers, time);
+            await using var place = await Place.OpenAsync(new ServiceSettings { PlayerRate = (500, 500), StartsPerPlayer = 1, TickEvery = TimeSpan.FromMinutes(5) }, servers, time);
             var friends = await place.RoomAsync("Mia", "Bad");
             await friends[0].DoAsync(RoomAction.FillWithBots);
             await PickAsync(friends);
@@ -464,7 +464,9 @@ namespace Relay.Service.Tests
                 foreach (var friend in friends) await friend.LookAsync();
             }
             Assert.Equal((RoomPhase.Open, RoomNote.NotAllLoaded), ((await friends[0].SeeAsync()).Phase, (await friends[0].SeeAsync()).Note));
-            await friends[1].DoAsync(RoomAction.Leave);
+            // Not even when she is the one who leaves then, before the clock of the service has ticked.
+            await friends[0].DoAsync(RoomAction.Leave);
+            await friends[0].OpenAsync();
             await friends[0].DoAsync(RoomAction.FillWithBots);
             await PickAsync(friends[..1]);
             Assert.Equal(RoomPhase.Loading, (await friends[0].SeeAsync()).Phase);

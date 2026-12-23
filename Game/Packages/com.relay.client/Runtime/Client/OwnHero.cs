@@ -426,9 +426,11 @@ namespace Relay.Client
                     hero.Cast = new ActiveCast(0, dash.Slot, dash.StartTick, hero.Facing);
                     continue;
                 }
+                if (now.IsBlocking) hero.Cast = new ActiveCast(0, AbilitySlot.W, snapshot.Tick, hero.Facing); // slow steps
                 long walked = way.Length * Simulation.TicksPerSecond / (snapshot.Tick - earlier.Tick);
                 // Slower is a push or somebody who has just stopped. Nothing is known about how that goes on.
-                if (walked < hero.Def.SpeedMmPerSec / 2 || walked > FastestWalk(hero)) continue;
+                if (walked < (long)hero.Def.SpeedMmPerSec * hero.CastWalkingBp / DamageFormula.FullBp / 2 || walked > FastestWalk(hero)) continue;
+                if (HasStoppedAtSomeone(hero, way, earlier)) continue;
                 Vec2 goal = hero.Position + Direction.From(way).Offset(hero.Def.SpeedMmPerSec);
                 if (!Crossroads.Contains(goal)) continue;
                 hero.Order = OrderKind.Move;
@@ -468,7 +470,7 @@ namespace Relay.Client
 
         /// <summary>
         /// A slide (ruling R70) is slower than a walk, so its length alone says nothing. But every step of it is the same, and straight along his
-        /// facing. The start is right to one tick. Without this he would be expected to walk on, and to push whoever stands in his way.
+        /// facing. Without this he would be expected to walk on, and to push whoever stands in his way.
         /// </summary>
         private static Dash? SlideOf(HeroState hero, Vec2 way, int from, int to)
         {
@@ -476,11 +478,31 @@ namespace Relay.Client
             for (int slot = 0; slot < AbilitySlots.Count; slot++)
             {
                 if (!(hero.Def.Ability((AbilitySlot)slot)?.Dash is DashDef dash) || !dash.StopsAtBodies || to - from > dash.Ticks) continue;
-                Vec2 expected = hero.Facing.Offset((int)((long)dash.DistanceMm * (to - from) / dash.Ticks));
-                if (Math.Abs(way.X - expected.X) > roundingMm || Math.Abs(way.Y - expected.Y) > roundingMm) continue;
-                return new Dash((AbilitySlot)slot, from - dash.FirstTick, from + dash.Ticks, dash.DistanceMm / dash.Ticks);
+                // It may have begun between the two, with fewer steps.
+                for (int steps = to - from; steps > 0; steps--)
+                {
+                    Vec2 expected = hero.Facing.Offset((int)((long)dash.DistanceMm * steps / dash.Ticks));
+                    if (Math.Abs(way.X - expected.X) > roundingMm || Math.Abs(way.Y - expected.Y) > roundingMm) continue;
+                    return new Dash((AbilitySlot)slot, to - steps - dash.FirstTick, to - steps + dash.Ticks, dash.DistanceMm / dash.Ticks);
+                }
             }
             return null;
+        }
+
+        /// <summary>
+        /// He touches somebody in front of him who has not moved. Who walks on pushes, so this one does not: a slide that met a body looks like that
+        /// (ruling R70), whatever part of its way it had made.
+        /// </summary>
+        private bool HasStoppedAtSomeone(HeroState hero, Vec2 way, SnapshotMessage earlier)
+        {
+            const int roundingMm = 2;
+            foreach (var other in _world.Heroes)
+            {
+                if (other == hero || !other.IsAlive || !(earlier.Find(other.EntityId) is HeroSnapshot then) || then.Position != other.Position) continue;
+                Vec2 to = other.Position - hero.Position;
+                if (Vec2.Dot(to, way) > 0 && Ranges.InRange(hero.Position, other.Position, hero.Def.RadiusMm + other.Def.RadiusMm + roundingMm)) return true;
+            }
+            return false;
         }
 
         private void LoadOwn(HeroState hero, HeroSnapshot seen, OwnSnapshot own)

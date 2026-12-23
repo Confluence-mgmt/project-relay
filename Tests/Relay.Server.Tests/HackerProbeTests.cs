@@ -155,7 +155,7 @@ namespace Relay.Server.Tests
 
             int[] probes = new int[3];
             int chased = 0, wentHome = 0, ticks = 0, told = 0;
-            for (ulong seed = 1; seed <= 10; seed++)
+            for (ulong seed = 1; seed <= 12; seed++)
             {
                 var random = new RandomStream(seed, "probe");
                 var world = start.Clone();

@@ -28,9 +28,6 @@ All files pass the checks. The tests read these numbers from `JinwooKit.cs`, so 
 of Q and the angle of its cross, W's angle and buff, E's dash, the dragon's speed. The dragon is drawn as wide as the shot is. Not checked:
 damage, cooldowns, charges, the angle of Q's first four blows, and the metres of R's slide and flight.
 
-Two numbers are ahead of the rules file until T-092 is in: the block is drawn for 75 ticks (R101) and Dragon Kick strikes on 12 (R108). The rules file still
-says 6 and 27. The test of the kick against that file is skipped, with that reason, and starts by itself once the file changes.
-
 ## In Unity (T-088)
 
 - The game does not import the FBX files. `python3 Tools/unity/bake.py moves` writes every pose of every clip into `moves.bytes`, and `body` writes his skin
@@ -38,13 +35,14 @@ says 6 and 27. The test of the kick against that file is skipped, with that reas
 - Skirt and sash are now inside the clips (`relay_anim/cloth.py`). No spring bones needed. In a blend they simply blend.
 - W is whole body: `w`, then `w_hold` or `w_walk`, then `w_down`. He turns to the cursor on the first tick and stays turned until it ends (R109). `w_walk` is
   a 2D blend of its eight directions by where he walks, seen from the aim, like Q. `w_hit` is an additive layer for the arms and chest.
+- Every snapshot says whose arms are up (`IsBlocking`). Who comes into sight behind them is seen so at once, and they come down when the bit is gone.
 - Q uses the 2D blend of its eight directions. Everything else is whole body.
 - E and R stay in place, the simulation moves him. R's height and turn are on the pelvis in the clip.
 - R carries three marks: `rise` 3, `strike` 12, `free` 24. The game reads the ticks of the kit and plays the clip, its fire and its dragon slower or faster
-  between the marks (`MoveClips.ToClip`, the sum of `clip.fit`). So he strikes when the rules strike: on 27 until T-092 is in, on 12 after it. More than two
-  ticks off looks slow: draw it again.
-- The dragon is modelled for a shot 2.5 m wide (`wide` in `jinwoo.toml`) and drawn as large as the shot of the kit is: 2 m wide with T-092.
-- `w_walk` is drawn for 3 m/s. The game plays it by the metres he really walks, 2.75 m/s with T-092.
+  between the marks (`MoveClips.ToClip`, the sum of `clip.fit`). So he strikes when the rules strike, on 12 now. More than two ticks off
+  looks slow: draw it again.
+- The dragon is modelled for a shot 2.5 m wide (`wide` in `jinwoo.toml`) and drawn as large as the shot of the kit is, 2 m now.
+- `w_walk` is drawn for 3 m/s. The game plays it by the metres he really walks, 2.75 m/s now.
 - He may walk from tick 24. Blend out of R over 4 ticks.
 - After its last hit a basic attack may be cut at once by a walk order: blend over 3 ticks.
 - Stun and death interrupt everything, blend in over 2 ticks.

@@ -43,7 +43,6 @@ class Clips(unittest.TestCase):
         for rise_, shot_, free_ in ((rise, shot, free), (3, 12, 24), (3, 13, 26), (4, 14, 27)):          # the rules file as it is, R108, and R108 moved a little: always up before, down on the tick, in guard at the end
             at = lambda t: c.pose(C.fit(c, t, rise=rise_, strike=shot_, free=free_)); heel = lambda t: at(t)["P"]["foot_r"][2] - C.RIG.head["foot_r"][2]; self.assertLess(at(rise_*.8)["P"]["ball_r"][2] - C.RIG.head["ball_r"][2], .02); self.assertLess(heel(shot_), .12); self.assertGreater(max(heel(t) for t in np.arange(rise_, shot_, .25)), 2.5); self.assertGreater(at(shot_)["P"]["foot_r"][1], .6)
             for b in ("hand_r", "hand_l", "Head", "foot_r"): self.assertLess(np.linalg.norm(at(free_)["P"][b] - c.pose(c.ticks)["P"][b]), .001)
-        if shot == 27: self.skipTest("the rules still have the old release on 27, R108 comes with T-092")
         self.assertLessEqual(abs(c.src["strike"] - shot), 2, "too far to stretch: draw it again"); self.assertLessEqual(abs(c.src["free"] - free), 4)
     def test_he_walks_to_every_side_behind_his_block(self):
         """R109: the body stays on the aim, only the legs follow the walk."""

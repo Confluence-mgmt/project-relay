@@ -29,8 +29,8 @@ class Table(unittest.TestCase):
         last = num(r"finisher: new StrikeDef\(firstTick: (\d+)"); every = {of("q", "firstTick")+i*of("q", "everyTicks") for i in range(of("q", "count"))}
         self.assertTrue({lands(r) for r in row("q", "thrust")} <= every); self.assertEqual({lands(r) for n in ("thrust_big", "fan", "crack") for r in row("q", n)}, {last}); self.assertEqual(T["aura"]["q"][-1], [of("q", "controlTick"), 0.0])
     def test_the_arc_stands_as_long_as_the_block_may_last(self):
-        """As long as the rules let him hold it (R101, T-092). The game ends the row with the block, so it may be longer than the 6 ticks that main still has."""
-        held = next(r for r in T["w"] if r.get("hold")); window = of("w", "windowTicks"); (self.assertEqual if window > 6 else self.assertGreater)(held["at"]+held["life"], window); self.assertGreater(row("w", "guard")[0]["life"], held["at"])
+        """As long as the rules let him hold it (R101). The game ends the row with the block."""
+        held = next(r for r in T["w"] if r.get("hold")); self.assertEqual(held["at"]+held["life"], of("w", "windowTicks")); self.assertGreater(row("w", "guard")[0]["life"], held["at"])
     def test_the_fists_burn_as_long_as_the_stolen_power_lasts(self):
         for what in ("flames", "aura"): self.assertEqual(T[what]["w_parry"][-1], [of("w", "buffTicks"), 0.0], what)
     def test_the_step_kicks_up_dust_where_it_ends(self):
@@ -38,7 +38,6 @@ class Table(unittest.TestCase):
     def test_the_ground_breaks_when_the_heel_strikes(self):
         """The table is written on the marks of the clip: off the ground on `rise`, the heel down on `strike`. If the rules move, clip.fit() moves both."""
         c = tomllib.loads((HERE.parent / "animation/clips/jinwoo_r.toml").read_text()); self.assertEqual({lands(r) for r in T["r"] if r["at"] < 8}, {c["rise"]}); self.assertEqual(lands(row("r", "burst_big")[0]), c["strike"]); self.assertEqual(T["dragon"]["free"], c["strike"])
-        if of("r", "releaseTick") == 27: self.skipTest("the rules still have the old release on 27, R108 comes with T-092")
         self.assertLessEqual(abs(c["strike"] - of("r", "releaseTick")), 2)
     def test_the_dragon_is_as_fast_and_as_wide_as_the_shot(self):
         """Its head and mane fill most of the metres that hit, and never more, as large as the game draws it. The body behind it hits nobody, so it may be longer but not wider."""

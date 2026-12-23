@@ -14,23 +14,23 @@ namespace Relay.Game.Tests
     {
         private const int Me = 1, Friend = 2, Foe = 4;
 
-        // The clips are made for a guard that is held for 2.5 seconds and a kick that strikes on tick 12 (rulings R101 and R108, T-092). The rules before
-        // that have 6 ticks and 27. He has to look right with both, so both stand here, whatever the rules have now.
-        private static readonly HeroDef New = KitWith(window: 75, leaps: 3, slides: 9, strikes: 12, free: 24, wide: 2_000), Old = KitWith(window: 6, leaps: 6, slides: 18, strikes: 27, free: 45, wide: 2_500);
+        private static readonly HeroDef Kit = JinwooKit.Hero;
+
+        // Slower ones, as they were once (relay-1.31). The clips must follow the rules wherever they go, so he is tried with both.
+        private static readonly HeroDef SlowKit = KitWith(window: 6, leaps: 6, slides: 18, strikes: 27, free: 45, wide: 2_500);
 
         private static HeroDef KitWith(int window, int leaps, int slides, int strikes, int free, int wide) => new HeroDef(maxHp: 1_200, speedMmPerSec: 5_500, radiusMm: 500, JinwooKit.Hero.Basic,
             q: JinwooKit.Hero.Q,
-            w: new AbilityDef(cooldownTicks: 300, controlTick: window > 6 ? window : 0, walkingBp: window > 6 ? 5_000 : 0, guard: new GuardDef(windowTicks: window, halfAngleDegrees: 60, damagePerStep: 75, bonusBpPerStep: 1_000, maxBonusBp: 4_000, buffTicks: 210)),
+            w: new AbilityDef(cooldownTicks: 300, controlTick: 0, guard: new GuardDef(windowTicks: window, halfAngleDegrees: 60, damagePerStep: 75, bonusBpPerStep: 1_000, maxBonusBp: 4_000, buffTicks: 210)),
             e: JinwooKit.Hero.E,
             r: new AbilityDef(cooldownTicks: 1_650, controlTick: free, dash: new DashDef(firstTick: leaps, ticks: slides, distanceMm: 2_000, stopsAtBodies: true),
                 shot: new ShotDef(releaseTick: strikes, damage: 300, widthMm: wide, rangeMm: 15_000, speedMmPerSec: 18_000, pierces: false, executeBelowBp: 1_500)));
 
-        private static readonly HeroDef Kit = New;
         private static readonly int Strike = Kit.R.Shot.Value.ReleaseTick;
 
         private static readonly HeroBody Body = new HeroBody(Resources.Load<TextAsset>(HeroView.Folder + "body").bytes);
-        private static readonly JinwooMoves Moves = new JinwooMoves(new HeroMoves(Resources.Load<TextAsset>(HeroView.Folder + "moves").bytes, Body), Body, New);
-        private static readonly JinwooMoves OldMoves = new JinwooMoves(new HeroMoves(Resources.Load<TextAsset>(HeroView.Folder + "moves").bytes, Body), Body, Old);
+        private static readonly JinwooMoves Moves = new JinwooMoves(new HeroMoves(Resources.Load<TextAsset>(HeroView.Folder + "moves").bytes, Body), Body, Kit);
+        private static readonly JinwooMoves SlowMoves = new JinwooMoves(new HeroMoves(Resources.Load<TextAsset>(HeroView.Folder + "moves").bytes, Body), Body, SlowKit);
 
         private static readonly DragonBody Dragon = new DragonBody(Resources.Load<TextAsset>(HeroView.Folder + "dragon").bytes);
 
@@ -44,6 +44,7 @@ namespace Relay.Game.Tests
             private readonly List<HeroPose> poses = new List<HeroPose>();
             private readonly List<CombatEventMessage> waiting = new List<CombatEventMessage>();
             public Func<int, OwnSnapshot> Own;
+            public readonly HashSet<int> Blocking = new HashSet<int>(); // whose arms are up, says every snapshot
             public bool LooksNorth; // the first hero, who else looks east
             public readonly List<HeroCue> Heard = new List<HeroCue>();
             public double Now, Behind; // how far in the past the others are drawn
@@ -75,7 +76,7 @@ namespace Relay.Game.Tests
             public void Frame()
             {
                 int seen = (int)Math.Floor(Now) / 2 * 2;
-                HeroSnapshot[] heroes = Heroes.OrderBy(h => h.Key).Select(h => FakeServer.Hero(h.Key, (int)(h.Value.X * 1000), (int)(h.Value.Y * 1000), h.Value.Hp, faceX: h.Key == Foe ? -1 : LooksNorth ? 0 : 1, faceY: h.Key == Me && LooksNorth ? 1 : 0, windup: h.Value.Windup)).ToArray();
+                HeroSnapshot[] heroes = Heroes.OrderBy(h => h.Key).Select(h => FakeServer.Hero(h.Key, (int)(h.Value.X * 1000), (int)(h.Value.Y * 1000), h.Value.Hp, faceX: h.Key == Foe ? -1 : LooksNorth ? 0 : 1, faceY: h.Key == Me && LooksNorth ? 1 : 0, windup: h.Value.Windup, isBlocking: Blocking.Contains(h.Key))).ToArray();
                 var newest = new SnapshotMessage(seen, 0, heroes, Own?.Invoke(seen) ?? FakeServer.Own());
                 foreach (CombatEventMessage e in waiting.Where(e => e.Tick <= Now).ToArray())
                 {
@@ -402,20 +403,21 @@ namespace Relay.Game.Tests
             Assert.AreEqual(shortest, HeroStage.ShortestStun);
         }
 
-        /// <summary>The numbers of the rules are one of the two that everything here is tried with.</summary>
+        /// <summary>Stretched clips are for a change of a tick or two. More than that is slow to look at and wants a new clip.</summary>
         [Test]
-        public void The_rules_are_the_old_ones_or_the_new_ones()
+        public void The_clips_were_drawn_for_the_rules_as_they_are()
         {
-            HeroDef kit = JinwooKit.Hero;
-            var now = (kit.W.Guard.Value.WindowTicks, kit.R.Dash.Value.FirstTick, kit.R.Dash.Value.Ticks, kit.R.Shot.Value.ReleaseTick, kit.R.ControlTick);
-            CollectionAssert.Contains(new[] { (6, 6, 18, 27, 45), (75, 3, 9, 12, 24) }, now, "Try him with these numbers too.");
+            var kick = Kit.R;
+            Assert.AreEqual(new float[] { kick.Dash.Value.FirstTick, kick.Shot.Value.ReleaseTick, kick.ControlTick }, Moves.Of(Move.R).Def.Marks);
+            Assert.IsTrue(Kit.W.Guard.Value.IsHeld);
+            Assert.AreEqual(75, Kit.W.Guard.Value.WindowTicks);
         }
 
         /// <summary>The clip of the kick, its fire and its dragon are stretched between their marks: he leaves the ground, strikes and is free when the rules say so.</summary>
         [Test]
-        public void He_strikes_when_the_rules_strike([Values] bool isNew)
+        public void He_strikes_when_the_rules_strike([Values] bool isSlow)
         {
-            JinwooMoves moves = isNew ? Moves : OldMoves;
+            JinwooMoves moves = isSlow ? SlowMoves : Moves;
             AbilityDef kick = moves.Kit.R;
             MoveClips clips = moves.Of(Move.R);
             int leaps = kick.Dash.Value.FirstTick, strikes = kick.Shot.Value.ReleaseTick;
@@ -425,7 +427,7 @@ namespace Relay.Game.Tests
             Assert.AreEqual(marks[2], clips.ToClip(kick.ControlTick), 1e-4);
             Assert.AreEqual(JinwooEffects.DragonFree, marks[1]);
             for (double tick = -2; tick < 60; tick += 0.7) Assert.AreEqual(tick, clips.ToRule(clips.ToClip(tick)), 1e-3);
-            for (double tick = 0; tick < 60; tick += 0.7) if (isNew) Assert.AreEqual(tick, clips.ToClip(tick), 1e-4, "nothing is stretched");
+            for (double tick = 0; tick < 60; tick += 0.7) if (!isSlow) Assert.AreEqual(tick, clips.ToClip(tick), 1e-4, "nothing is stretched");
 
             var match = new Match(99, moves);
             match.Heroes[Foe] = (90f, 0f, 1_000, null);
@@ -466,7 +468,7 @@ namespace Relay.Game.Tests
         [Test]
         public void The_dragon_and_the_fire_keep_time_with_him()
         {
-            var seen = new List<(Vector3 Head, float Grown, bool Burns)>[] { Watch(Moves), Watch(OldMoves) };
+            var seen = new List<(Vector3 Head, float Grown, bool Burns)>[] { Watch(Moves), Watch(SlowMoves) };
             for (int i = 0; i < seen[0].Count; i++)
             {
                 Assert.Less((seen[0][i].Head - seen[1][i].Head).magnitude, 0.35f, $"look {i}");
@@ -502,11 +504,11 @@ namespace Relay.Game.Tests
             }
         }
 
-        /// <summary>With the short window of the old rules his arms go up and come down again, and a blow in it is stopped all the same.</summary>
+        /// <summary>With a short window his arms go up and come down again, and a blow in it is stopped all the same.</summary>
         [Test]
         public void A_short_guard_goes_up_and_down()
         {
-            var match = new Match(99, OldMoves);
+            var match = new Match(99, SlowMoves);
             match.Tell(100, 7, Me, 0, SimEventKind.CastStarted, (int)AbilitySlot.W);
             match.Tell(104, 8, Foe, Me, SimEventKind.Blocked, 100);
             match.Until(105);
@@ -560,8 +562,8 @@ namespace Relay.Game.Tests
         [Test]
         public void His_feet_stand_still_when_he_walks_behind_his_arms([Values(1f, 0.6f)] float slowed)
         {
-            AbilityDef rules = JinwooKit.Hero.W.WalkingBp > 0 ? JinwooKit.Hero.W : New.W;
-            float metres = New.SpeedMmPerSec / 1000f * rules.WalkingBp / 10_000f / Simulation.TicksPerSecond;
+            AbilityDef rules = Kit.W;
+            float metres = Kit.SpeedMmPerSec / 1000f * rules.WalkingBp / 10_000f / Simulation.TicksPerSecond;
             Assert.AreEqual(2.75f, metres * Simulation.TicksPerSecond, 0.5f, "for another speed draw another walk");
             metres *= slowed;
             var match = new Match(99);
@@ -739,11 +741,37 @@ namespace Relay.Game.Tests
 
             // Who comes into sight behind his arms is seen behind his arms, from the first blow that he stops.
             var joined = new Match(150);
+            joined.Blocking.Add(Me);
             joined.Tell(150, 8, Foe, Me, SimEventKind.Blocked, 100);
             joined.Frame();
             joined.Until(160);
             Assert.AreEqual(Move.W, joined.On(Me).Newest.Move);
             Assert.Less(Apart(joined.On(Me), guard.Hold, 10), 0.001f);
+
+            // And without any blow: every snapshot says that they are up. Longer than a whole block nobody can hold them, but nobody knows since when either.
+            var quiet = new Match(150);
+            quiet.Blocking.Add(Me);
+            quiet.Frame();
+            Assert.AreEqual(Move.W, quiet.On(Me).Newest.Move);
+            Assert.Less(Apart(quiet.On(Me), guard.Hold, 0), 0.001f, "up at once, he does not raise them now");
+            Assert.IsTrue(Shows(quiet.Fire.Above, JinwooEffects.Sheet.Shield));
+            quiet.Until(170);
+            Assert.Less(Apart(quiet.On(Me), guard.Hold, 20), 0.001f);
+            quiet.Blocking.Clear();
+            quiet.Until(172);
+            Assert.AreEqual(171, quiet.On(Me).Newest.Released, 1.1, "the bit is gone, so they come down");
+            quiet.Until(190);
+            Assert.Less(Apart(quiet.On(Me), Moves.Idle, quiet.On(Me).Time + 17), 0.001f);
+
+            // The snapshots are a little behind the end. That does not put them up again.
+            var over = new Match(99);
+            over.Tell(100, 7, Me, 0, SimEventKind.CastStarted, (int)AbilitySlot.W);
+            over.Blocking.Add(Me);
+            over.Until(100 + open + 4);
+            Act only = over.On(Me).Newest;
+            over.Blocking.Clear();
+            over.Until(100 + open + 20);
+            Assert.AreSame(only, over.On(Me).Newest);
 
             float Widest(JinwooEffects.Sheet picture)
             {
@@ -758,10 +786,10 @@ namespace Relay.Game.Tests
 
         /// <summary>What is not drawn is not hit, and what is drawn wide is hit wide, whatever width the rules have.</summary>
         [Test]
-        public void The_head_of_the_dragon_is_as_wide_as_the_shot([Values] bool isNew)
+        public void The_head_of_the_dragon_is_as_wide_as_the_shot([Values] bool isSlow)
         {
-            HeroDef kit = isNew ? New : Old;
-            var match = new Match(99, isNew ? Moves : OldMoves);
+            HeroDef kit = isSlow ? SlowKit : Kit;
+            var match = new Match(99, isSlow ? SlowMoves : Moves);
             match.Heroes[Foe] = (90f, 0f, 1_000, null);
             match.Tell(100, 7, Me, 0, SimEventKind.CastStarted, (int)AbilitySlot.R);
             match.Tell(100 + kit.R.Shot.Value.ReleaseTick, 7, Me, 0, SimEventKind.CastReleased, (int)AbilitySlot.R);

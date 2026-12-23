@@ -15,6 +15,7 @@ Core/<name>/<name>.csproj    compiles the package sources for the server and tes
 Server/Relay.Server          match host, .NET 10
 Server/Relay.Rooms           rules of rooms, no clock and no network
 Server/Relay.Service         rooms over HTTP, starts the match servers (docs/design/SERVICE.md)
+Server/Relay.Steam           Steam identity, and the trial for the PC (docs/design/STEAM.md)
 Tools/Relay.Tools            developer commands
 Tests/                       one test project per part
 ```

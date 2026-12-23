@@ -104,6 +104,7 @@ namespace Relay.Steam.Tests
             var (client, server) = Pair();
             for (byte i = 0; i < 100; i++) server.Send(ChannelLane.Reliable, new[] { i });
             client.Send(ChannelLane.Reliable, new byte[] { 1 });
+            Step(server);
             server.Close();
             Assert.False(server.TryReceive(out _));
             Assert.Equal((ChannelState.Closing, ChannelSendResult.NotOpen), (server.State, server.Send(ChannelLane.Reliable, new byte[] { 1 })));

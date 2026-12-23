@@ -91,8 +91,7 @@ namespace Relay.Steam
         private static bool TryUnpack(string text, int most, out byte[] bytes)
         {
             bytes = Array.Empty<byte>();
-            if (text.Length > most * 4 / 3 + 4) return false;
-            var buffer = new byte[most + 4];
+            var buffer = new byte[most + 4]; // what does not fit in here is refused
             string padded = text.Replace('-', '+').Replace('_', '/').PadRight((text.Length + 3) / 4 * 4, '=');
             if (!Convert.TryFromBase64String(padded, buffer, out int length) || length > most) return false;
             bytes = buffer.AsSpan(0, length).ToArray();

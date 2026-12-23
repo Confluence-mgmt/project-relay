@@ -1,7 +1,7 @@
 # Where the recordings come from. Checked 23 December 2026, before the first commit (ruling R104).
 # Read by us: README.md and LICENSE of the maker's own repository at the commit below, its page about the library, and its history: every file listed here was put
 # there by the maker's own account in March 2018 (VCSL 0.1.0b and 0.1.0d), none came from an outside contributor.
-# Seven of the 20 (three Cajon, three slapstick, one Darbuka) were renamed there in April and May 2018 by an outside helper, Peter Eastman, without a changed byte:
+# Seven of the 21 (three Cajon, three slapstick, one Darbuka) were renamed there in April and May 2018 by an outside helper, Peter Eastman, without a changed byte:
 # the fingerprints before and after are the same. Each file here is byte for byte the maker's.
 # CC0 asks for no credit. We name them all the same.
 maker = "Versilian Studios LLC (Sam Gossner)"

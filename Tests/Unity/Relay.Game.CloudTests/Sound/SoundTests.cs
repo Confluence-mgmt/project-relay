@@ -3,16 +3,19 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using Relay.Client;
+using Relay.DevNet;
 using Relay.Game.TestKit;
 using Relay.Protocol;
+using Relay.Server;
 using Relay.Sim;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityStandIns;
 
 namespace Relay.Game.Tests
 {
     /// <summary>Only in the cloud: what is heard of a match, when, and how loud, as the whole window hands it to Unity.</summary>
-    public class SoundWindowTests
+    public class SoundTests
     {
         private const int Me = 1, Braum = 2, Kite = 3, Foe = 4, FoeBraum = 5, FoeKite = 6, RedUpperGate = 15;
         private const double Frame = 1 / 60.0, Tick = 1 / 30.0;
@@ -69,7 +72,7 @@ namespace Relay.Game.Tests
 
         /// <summary>What he does is heard on the press, before the server has said a word. What hits waits for that word.</summary>
         [Test]
-        public void My_own_punch_swings_on_my_own_press_and_lands_on_the_servers_word()
+        public void On_the_press()
         {
             Join();
             Play(110);
@@ -86,6 +89,45 @@ namespace Relay.Game.Tests
             server.Happen(115, 77, Me, Foe, SimEventKind.Damage, 55);
             Play(132, from: 130);
             Assert.LessOrEqual(The("jab").At - told, 2.5 * Frame, "in the very frame that hears of it");
+        }
+
+        /// <summary>The same with a real key, the real server and 240 ms there and back: every sleeve on its tick after the press, every blow once.</summary>
+        [Test]
+        public void On_the_press_against_the_real_server()
+        {
+            var host = new MatchHost(new MatchSettings { StartPlayers = 1 });
+            screen.Join(() =>
+            {
+                var (near, far) = MemoryChannel.CreatePair(new LinkConditions(delayMs: 120), 3);
+                host.Add(far);
+                return near;
+            }, 0);
+            void Go(int frames)
+            {
+                for (; frames > 0; frames--)
+                {
+                    Engine.Frame();
+                    host.Advance((long)(Engine.Seconds * 1000));
+                }
+            }
+            Go(120);
+            HeroState me = host.World.Heroes[0], foe = host.World.Heroes[3];
+            foe.Position = me.Position + new Vec2(1_500, 0);
+            Go(60);
+            Mouse.current.position.Value = new Vector2(1_200f, 540f);
+            AudioSource.Played.Clear();
+            double pressed = Engine.Seconds;
+            Keyboard.current.qKey.wasPressedThisFrame = true;
+            Go(150);
+            PlayedSound[] swings = All("swing"), jabs = All("jab");
+            double mark = SoundTable.Sounds[(int)Sound.Swing].Mark / 1000;
+            Assert.AreEqual(5, swings.Length, string.Join(" ", AudioSource.Played.Select(p => $"{p.Clip}@{p.At - pressed:0.00}")));
+            Assert.AreEqual(4.2 * Tick - mark, swings[0].At - pressed, Tick + 2 * Frame, "long before the server can know of it");
+            foreach (var (swing, tick) in swings.Zip(new[] { 0, 9, 18, 27, 43 })) Assert.AreEqual(tick * Tick, swing.At - swings[0].At, 1.6 * Frame);
+            CollectionAssert.AreEqual(new[] { "jab_1", "jab_2", "jab_3", "jab_4" }, jabs.Select(p => p.Clip));
+            Assert.Greater(jabs[0].At - pressed, 0.24, "nobody is hit before the server says so");
+            Assert.AreEqual(1, All("q_last").Length);
+            Mouse.current.position.Value = default;
         }
 
         [Test]
@@ -353,6 +395,39 @@ namespace Relay.Game.Tests
             string[] all = { "smith_warn", "smith_windup", "smith_strike", "seal_break", "smith_kneel", "claim_start", "claimed" };
             // He stands in the middle, and so does this player's camera.
             CollectionAssert.AreEqual(all, Names());
+        }
+
+        /// <summary>The shop says itself what is to be heard, and only when the server has answered.</summary>
+        [Test]
+        public void The_shop_is_heard()
+        {
+            var view = new GameObject("Shop Camera").AddComponent<Camera>();
+            var heard = new List<Sound>();
+            var shop = new MadeUpShop { Earned = 5_000 };
+            var window = new ShopWindow { Heard = heard.Add };
+            float now = 0f;
+            void Do(ShopButtons pressed) => window.Update(shop, pressed, view, now += 2f);
+            Sound[] New()
+            {
+                Sound[] all = heard.ToArray();
+                heard.Clear();
+                return all;
+            }
+            Do(default);
+            CollectionAssert.IsEmpty(New(), "what he already has is not heard");
+            Do(new ShopButtons { Toggle = true });
+            CollectionAssert.AreEqual(new[] { Sound.WindowOpen }, New());
+            Do(new ShopButtons { BuyNext = true });
+            CollectionAssert.IsEmpty(New(), "asked for is not bought");
+            Do(default);
+            CollectionAssert.AreEqual(new[] { Sound.Buy }, New());
+            Do(new ShopButtons { Undo = true });
+            Do(default);
+            CollectionAssert.AreEqual(new[] { Sound.Sell }, New());
+            Do(new ShopButtons { Undo = true });
+            CollectionAssert.AreEqual(new[] { Sound.Refused }, New());
+            Do(new ShopButtons { Toggle = true });
+            CollectionAssert.AreEqual(new[] { Sound.WindowClose }, New());
         }
 
         [TestCase(MatchOutcome.BlueWins, "victory")]

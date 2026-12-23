@@ -15,7 +15,7 @@ namespace Relay.Sim
         Ember = 3,
     }
 
-    /// <summary>The fixed numbers of the camps (SPEC section 09).</summary>
+    /// <summary>The fixed numbers of the camps (SPEC section 09, rulings R82, R83 and R89).</summary>
     public sealed class CampNumbers
     {
         /// <summary>00:10.</summary>
@@ -27,11 +27,26 @@ namespace Relay.Sim
         /// <summary>4 s, half-open: a hit on tick 100 counts up to tick 219.</summary>
         public const int DamageMemoryTicks = 4 * Simulation.TicksPerSecond;
 
-        /// <summary>This long without a valid target and it goes home.</summary>
-        public const int PatienceTicks = 2 * Simulation.TicksPerSecond;
+        /// <summary>1 s. Each tick without a valid target takes one, and with the last one it goes home.</summary>
+        public const int PatienceTicks = Simulation.TicksPerSecond;
 
-        /// <summary>From its home. Exactly this far is still inside.</summary>
-        public const int LeashMm = 7_000;
+        /// <summary>This many ticks in a row with a valid target give all of its patience back. Fewer give nothing.</summary>
+        public const int CalmDownTicks = 2 * Simulation.TicksPerSecond;
+
+        /// <summary>
+        /// The ring around its home, to the middle of a hero. Exactly this far is still inside. Only from in there can it be hurt and held, as with
+        /// the leash of League's camps.
+        /// </summary>
+        public const int LeashMm = 4_000;
+
+        /// <summary>A perfect block brings it to its knees, from the next tick on for this long.</summary>
+        public const int KneelTicks = 2 * Simulation.TicksPerSecond;
+
+        /// <summary>What it takes meanwhile, from everyone.</summary>
+        public const int KneelingTakenBp = 2 * DamageFormula.FullBp;
+
+        /// <summary>After it stands up again it starts no attack for this long.</summary>
+        public const int RecoverTicks = 15;
 
         public const int ChaseMmPerSec = 3_000;
         public const int ReturnMmPerSec = 6_000;
@@ -45,11 +60,11 @@ namespace Relay.Sim
         /// </summary>
         public const int BoltWidthMm = 200;
 
-        private static readonly CampNumbers Fang = new CampNumbers(1_800, 16, 60, 1_800, 0, 0);
-        private static readonly CampNumbers Shell = new CampNumbers(2_000, 24, 90, 3_000, 21, 0);
-        private static readonly CampNumbers Ember = new CampNumbers(2_200, 20, 75, 6_000, 0, 12_000);
+        private static readonly CampNumbers Fang = new CampNumbers(2_400, 40, 60, 2_200, 15, 0, landMm: 2_800);
+        private static readonly CampNumbers Shell = new CampNumbers(2_700, 60, 90, 3_000, 21, 0);
+        private static readonly CampNumbers Ember = new CampNumbers(3_000, 50, 75, 6_000, 15, 12_000);
 
-        private CampNumbers(int maxHp, int damage, int periodTicks, int reachMm, int tellTicks, int boltMmPerSec)
+        private CampNumbers(int maxHp, int damage, int periodTicks, int reachMm, int tellTicks, int boltMmPerSec, int landMm = 0)
         {
             MaxHp = maxHp;
             Damage = damage;
@@ -57,6 +72,7 @@ namespace Relay.Sim
             ReachMm = reachMm;
             TellTicks = tellTicks;
             BoltMmPerSec = boltMmPerSec;
+            LandMm = landMm == 0 ? reachMm : landMm;
         }
 
         public int MaxHp { get; }
@@ -65,10 +81,13 @@ namespace Relay.Sim
         /// <summary>From the start of one attack to the earliest start of the next, and from the first hit it takes to its first attack.</summary>
         public int PeriodTicks { get; }
 
-        /// <summary>Center to center. For the slam the radius, for the bolt also how far it flies.</summary>
+        /// <summary>It starts an attack from this near, center to center. For the slam also the radius, for the bolt also how far it flies.</summary>
         public int ReachMm { get; }
 
-        /// <summary>From the start of the attack until it lands. Zero: at once.</summary>
+        /// <summary>A bite still lands from this far.</summary>
+        public int LandMm { get; }
+
+        /// <summary>From the start of the attack until it lands or its shot leaves. It stands still meanwhile.</summary>
         public int TellTicks { get; }
 
         /// <summary>Zero for a camp that does not shoot.</summary>

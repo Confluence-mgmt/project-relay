@@ -114,10 +114,10 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-104 | Attack-move, and heroes that hit back | serial | cloud | T-070, T-103, T-111, T-112, T-119, T-123, T-131 | in flight |
 | T-105 | Kite's Turn without split-second timing | serial | cloud | T-086, T-110, T-112, T-123, T-131 | todo |
 | T-109 | Items and the shop, as plain rules | parallel | cloud | T-102 | merged |
-| T-110 | Stats and levels alive in the match | serial | cloud | T-069, T-086, T-092, T-102, T-103, T-095, T-097, T-098, T-109, T-116, T-118, T-119, T-122 | review |
+| T-110 | Stats and levels alive in the match | serial | cloud | T-069, T-086, T-092, T-102, T-103, T-095, T-097, T-098, T-109, T-116, T-118, T-119, T-122 | merged |
 | T-112 | Attack speed and haste follow the sheet | serial | cloud | T-110, T-127 | todo |
 | T-111 | One look for the whole screen | serial | cloud | T-099 | merged |
-| T-113 | The shop on screen | parallel | cloud | T-099 | review |
+| T-113 | The shop on screen | parallel | cloud | T-099 | merged |
 | T-116 | The dash starts on time | serial | cloud | T-103 | review |
 | T-117 | Choosing a spec on screen | parallel | cloud | T-099 | merged |
 | T-118 | Specs as plain rules | parallel | cloud | T-095, T-109 | merged |
@@ -130,7 +130,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-125 | From the start to a match and back | parallel | cloud | T-106, T-111, T-114 | in flight |
 | T-126 | The rehearsal for six costs less | parallel | cloud | none | merged |
 | T-127 | Crits and prices as in League | serial | cloud | T-095, T-109, T-118, T-122, T-110 | in flight |
-| T-128 | A quiet frame stays quiet | parallel | cloud | T-111 | in flight |
+| T-128 | A quiet frame stays quiet | parallel | cloud | T-111 | review |
 | T-129 | The screen of a real MOBA | parallel | cloud | none | in flight |
 | T-130 | Skill trees alive in the match | serial | cloud | T-110, T-118, T-122, T-123, T-127, T-124 | in flight |
 | T-131 | Passives of items alive | serial | cloud | T-123, T-130 | todo |
@@ -142,6 +142,10 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-137 | Vex, the assassin | serial | cloud | T-110, T-105 | in flight |
 | T-138 | Mira, the battle mystic | serial | cloud | T-110, T-105 | in flight |
 | T-139 | The path test never goes red by chance | parallel | cloud | none | in flight |
+| T-140 | Sable's body and moves | parallel | cloud | none | in flight |
+| T-141 | Vex's body and moves | parallel | cloud | none | in flight |
+| T-142 | Mira's body and moves | parallel | cloud | none | in flight |
+| T-143 | The host chooses how strong the bots are | parallel | cloud | T-106, T-115 | in flight |
 
 ## Phase 4
 

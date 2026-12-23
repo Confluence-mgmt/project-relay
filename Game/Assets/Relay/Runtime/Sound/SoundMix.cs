@@ -31,6 +31,15 @@ namespace Relay.Game
             return part <= 0 ? 1f : (float)Math.Pow(10, SoundTable.DuckBy * part / 20.0);
         }
 
+        /// <summary>The slider of the settings that a kind of sound hangs on.</summary>
+        public static SettingId SliderOf(SoundGroup group) => group switch
+        {
+            SoundGroup.Interface => SettingId.Interface,
+            SoundGroup.Music => SettingId.Music,
+            SoundGroup.Surroundings => SettingId.Surroundings,
+            _ => SettingId.Effects,
+        };
+
         /// <summary>The sounds of a move of a hero. Null for one that has none.</summary>
         public static SoundRow[] Of(HeroKind hero, Move move)
         {

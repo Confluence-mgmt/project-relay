@@ -92,14 +92,13 @@ namespace Relay.Game.Tests
         public void The_blows_of_Q_climb_and_the_last_one_is_another()
         {
             Join();
-            int[] blows = { 105, 114, 123, 132, 148 };
-            Play(170, tick =>
+            int[] blows = { 109, 118, 127, 136, 152 };
+            Play(174, tick =>
             {
-                if (tick == 100) server.Happen(100, 7, Foe, 0, SimEventKind.CastStarted, (int)AbilitySlot.Q);
+                if (tick == 104) server.Happen(104, 7, Foe, 0, SimEventKind.CastStarted, (int)AbilitySlot.Q);
                 foreach (int blow in blows.Where(b => b == tick || b == tick - 1)) server.Happen(blow, 7, Foe, Me, SimEventKind.Damage, 55);
             });
-            TestContext.Progress.WriteLine(string.Join(" ", AudioSource.Played.Select(p => $"{p.Clip}@{p.At:0.00}")));
-            CollectionAssert.AreEqual(new[] { "jab_1", "jab_2", "jab_3", "jab_4" }, All("jab").Select(p => p.Clip));
+            Assert.AreEqual("jab_1 jab_2 jab_3 jab_4", string.Join(" ", All("jab").Select(p => p.Clip)), string.Join(" ", AudioSource.Played.Select(p => $"{p.Clip}@{p.At:0.00}")));
             Assert.Greater(The("q_last").At, All("jab").Last().At);
             Assert.AreEqual(5, All("swing").Length);
         }
@@ -246,14 +245,16 @@ namespace Relay.Game.Tests
         {
             Join();
             Play(110);
-            screen.Loudness = group => group == SoundGroup.Fight ? 0.25f : 0.5f;
+            screen.Settings.Set(SettingId.Master, 50);
+            screen.Settings.Set(SettingId.Effects, 50);
+            screen.Settings.Set(SettingId.Interface, 100);
             screen.Sounds.Click(Sound.Buy);
             server.Happen(110, 5, Me, Foe, SimEventKind.Damage, 50);
             server.Show(110, Near());
             Engine.Frame();
             Assert.AreEqual(0.25 * Math.Pow(10, SoundTable.Sounds[(int)Sound.BasicHit].Volume / 20), The("basic_hit").Source.volume, 0.001);
             Assert.AreEqual(0.5 * Math.Pow(10, SoundTable.Sounds[(int)Sound.Buy].Volume / 20), The("buy").Source.volume, 0.001);
-            screen.Loudness = _ => 0f;
+            screen.Settings.Set(SettingId.Master, 0);
             Engine.Frame();
             Assert.AreEqual(0f, The("basic_hit").Source.volume);
         }
@@ -263,7 +264,6 @@ namespace Relay.Game.Tests
         {
             Join();
             Play(110);
-            screen.Loudness = _ => 1f;
             server.Happen(110, 5, Me, Foe, SimEventKind.Damage, 50);
             server.Show(110, Near());
             Engine.Frame();
@@ -325,8 +325,8 @@ namespace Relay.Game.Tests
         public void Minions_clash_and_never_take_all_the_voices()
         {
             Join();
-            PlayMatch(180, tick => server.Match = FakeServer.Units(others: Enumerable.Range(0, 40).Select(i => FakeServer.Minion(101 + i, i % 2 == 0 ? Team.Red : Team.Blue, 500 * (i % 10), 700 * (i / 10),
-                attack: new UnitAttack(101 + (i + 1) % 40, 110 + 14 * ((tick - 100) / 14)))).ToArray()));
+            PlayMatch(180, tick => server.Match = FakeServer.Units(others: Enumerable.Range(0, 40).Select(i => FakeServer.Minion(101 + i, i % 2 == 0 ? Team.Red : Team.Blue, 500 * (i % 10) - 4_000, 700 * (i / 10) - 1_000,
+                attack: new UnitAttack(101 + (i + 1) % 40, tick <= 110 ? 110 : 110 + 14 * ((tick - 110 + 13) / 14)))).ToArray()));
             Assert.Greater(All("minion_clash").Length, 3);
             foreach (var moment in All("minion_clash").GroupBy(p => p.At)) Assert.LessOrEqual(moment.Count(), 40);
             Assert.LessOrEqual(All("minion_clash").Select(p => p.Source).Distinct().Count(), SoundTable.AtOnce / 2, "the rest of the voices is free for heroes");
@@ -479,7 +479,7 @@ namespace Relay.Game.Tests
         {
             Join();
             Play(110);
-            screen.Loudness = _ => throw new InvalidOperationException("a planted fault");
+            screen.Settings = null;
             server.Happen(110, 5, Me, Foe, SimEventKind.Damage, 50);
             Play(120, from: 110);
             Assert.IsNull(screen.Sounds);

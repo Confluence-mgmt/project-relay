@@ -63,12 +63,15 @@ namespace Relay.Tools.Matrix
             return problems.Count == 0 ? Fine : NotFine;
         }
 
-        /// <summary>Everything that a check does, for six heroes of whom three are made up. Writes nothing.</summary>
+        /// <summary>
+        /// What a check does, for six heroes of whom three are made up. Writes nothing. The same meeting from the other seats is played for the first scene only: the check does all
+        /// of them for the real heroes, and no verdict ever comes from it. So a real check for six costs about twice as much.
+        /// </summary>
         private int Rehearse()
         {
             var watch = Stopwatch.StartNew();
             using var self = Process.GetCurrentProcess();
-            var pairs = Pairs.PlayAll(Rehearsal.Six);
+            var pairs = Pairs.PlayAll(Rehearsal.Six, bothSeats: false);
             MatrixPage.Write(Rehearsal.Six, pairs, Array.Empty<Verdict>());
             var open = Known.Unjudged(Array.Empty<Verdict>(), pairs);
             foreach (string line in open) _out.WriteLine(line);

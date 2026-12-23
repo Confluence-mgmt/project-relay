@@ -63,6 +63,12 @@ namespace UnityEngine
     public enum TextClipping { Overflow, Clip }
     public enum ScaleMode { StretchToFill, ScaleAndCrop, ScaleToFit }
 
+    public sealed class GUIContent
+    {
+        public GUIContent(string text) => this.text = text;
+        public string text { get; set; }
+    }
+
     public sealed class GUIStyleState { public Color textColor { get; set; } }
 
     public sealed class GUIStyle
@@ -74,10 +80,19 @@ namespace UnityEngine
         public TextClipping clipping { get; set; }
         public bool richText { get; set; }
         public int fontSize { get; set; }
+        public Font font { get; set; }
         public GUIStyleState normal { get; } = new GUIStyleState();
 
+        /// <summary>About as wide as Inter: W, M and all big scripts are as wide as high, everything else is narrower.</summary>
+        public Vector2 CalcSize(GUIContent content)
+        {
+            float wide = 0f;
+            foreach (char c in content.text) wide += c == 'W' || c == 'M' || c > '\u2E80' ? 1.01f : 0.62f;
+            return new Vector2(wide * fontSize, fontSize * 1.21f);
+        }
+
         public void Draw(Rect position, string text, bool isHover, bool isActive, bool on, bool hasKeyboardFocus) =>
-            Engine.Writing.Add(new DrawnBox(position, text, fontSize, normal.textColor));
+            Engine.Writing.Add(new DrawnBox(position, text, fontSize, normal.textColor, font?.name, side: alignment));
     }
 
     public sealed class GUISkin { public GUIStyle label { get; } = new GUIStyle(); }
@@ -88,6 +103,6 @@ namespace UnityEngine
         public static GUISkin skin => Event.current != null ? OnlySkin : throw new ArgumentException("You can only call GUI functions from inside OnGUI.");
 
         public static void DrawTexture(Rect position, Texture image, ScaleMode scaleMode, bool alphaBlend, float imageAspect, Color color, float borderWidth, float borderRadius) =>
-            Engine.Writing.Add(new DrawnBox(position, null, 0, color));
+            Engine.Writing.Add(new DrawnBox(position, null, 0, color, null, borderWidth, borderRadius));
     }
 }

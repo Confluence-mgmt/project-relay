@@ -17,7 +17,7 @@ namespace Relay.Game
         private const float MessageSeconds = 1.8f, FlashSeconds = 0.35f;
         private const float BarAboveMetres = 2.75f;
 
-        private const string DuelKeys = "Right click: move or attack    S: stop    H: hold    Q W E R: cast toward the cursor", MatchKeys = DuelKeys + "    B: go home    Tab: who is who";
+        private const string DuelKeys = "Right click: move or attack    S: stop    H: hold    Q W E R: cast toward the cursor", MatchKeys = DuelKeys + "    B: go home    Tab: all six";
 
         private static readonly string[] Keys = { "Q", "W", "E", "R" };
 
@@ -89,11 +89,6 @@ namespace Relay.Game
             {
                 var line = new Rect(area.x, area.yMax - 226 * scale, area.width, 34 * scale);
                 Write(line, message, 24, Palette.Gold);
-            }
-            if (client.State.Result is FinishMessage result)
-            {
-                Color color = result.Outcome == MatchOutcome.BlueWins ? Palette.Blue : result.Outcome == MatchOutcome.RedWins ? Palette.Red : Color.white;
-                Panel(view, DuelText.Winner(result), Color.Lerp(color, Color.white, 0.3f), DuelText.Ending(result, own) + "\nPress Enter to play again");
             }
         }
 

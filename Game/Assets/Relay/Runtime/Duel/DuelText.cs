@@ -97,29 +97,30 @@ namespace Relay.Game
             _ => "NO RESULT",
         };
 
-        /// <summary>The same for the player of this team, and why it ended.</summary>
-        public static string Ending(FinishMessage result, Team own)
+        /// <summary>The same in one word for the player of this team.</summary>
+        public static string Title(FinishMessage result, Team own) => result.Outcome switch
         {
-            string forMe = result.Outcome switch
+            MatchOutcome.BlueWins => own == Team.Blue ? "VICTORY" : "DEFEAT",
+            MatchOutcome.RedWins => own == Team.Red ? "VICTORY" : "DEFEAT",
+            _ => Winner(result),
+        };
+
+        /// <summary>How it ended, and after how long.</summary>
+        public static string Ending(FinishMessage result)
+        {
+            string how = result.Reason switch
             {
-                MatchOutcome.BlueWins => own == Team.Blue ? "You won" : "You lost",
-                MatchOutcome.RedWins => own == Team.Red ? "You won" : "You lost",
-                MatchOutcome.Draw => "Nobody won",
-                _ => "This match does not count",
+                FinishReason.HeroDefeated => "A hero has fallen",
+                FinishReason.CoreDestroyed => $"The {(result.Outcome == MatchOutcome.BlueWins ? "red" : "blue")} core is broken",
+                FinishReason.RingCaptured => "The ring is taken",
+                FinishReason.TimeScore => "By what was left at 15:00",
+                FinishReason.OvertimeDraw => "Nobody took the ring in time",
+                FinishReason.TimeLimit => "Time is up",
+                FinishReason.Abandoned => "Everyone left",
+                FinishReason.ServerFault => "The server stopped. This match does not count",
+                _ => $"{result.Reason}",
             };
-            string why = result.Reason switch
-            {
-                FinishReason.HeroDefeated => "",
-                FinishReason.CoreDestroyed => ", the core is broken",
-                FinishReason.RingCaptured => ", the ring is taken",
-                FinishReason.TimeScore => ", by what was left at 15:00",
-                FinishReason.OvertimeDraw => ", nobody took the ring in time",
-                FinishReason.TimeLimit => ", time is up",
-                FinishReason.Abandoned => ", everyone left",
-                FinishReason.ServerFault => ", the server stopped",
-                _ => $", {result.Reason}",
-            };
-            return $"{forMe}{why}   {Clock(result.Tick)}";
+            return $"{how}  ·  {Clock(result.Tick)}";
         }
 
         /// <summary>The seconds of a cooldown: whole ones rounded up, and tenths in the last one, when they matter.</summary>

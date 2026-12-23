@@ -8,7 +8,8 @@ namespace Relay.Tools.Tests.Matches
     // RELAY_MATCHES=200 plays as many as the ticket asks for (scripts/remote.sh).
     public class WholeMatchTests
     {
-        private static readonly int Count = int.TryParse(Environment.GetEnvironmentVariable("RELAY_MATCHES"), out int count) ? count : 8;
+        // 24 and not 8: a core falls in 32 of 100 of these matches (23 before the specs), and with 8 chance alone would say every fourth time that it is too rarely.
+        private static readonly int Count = int.TryParse(Environment.GetEnvironmentVariable("RELAY_MATCHES"), out int count) ? count : 24;
 
         // Played once for all tests of matches.
         internal static readonly Lazy<IReadOnlyList<MatchRecord>> Records = new(() => MatchReport.Play(Count, 6_600, BotSkill.Regular, BotSkill.Regular));

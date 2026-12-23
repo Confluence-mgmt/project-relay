@@ -26,6 +26,7 @@ namespace Relay.Sim
                     if (command.Seat != hero.Seat) continue;
                     // A click to walk or attack keeps the cast that waits. Everything else takes its place (ruling R38).
                     // A recall takes it away itself, if it starts.
+                    if (command.Verb == Verb.AttackTarget && hero.IsBlocking) Blocks.End(world, tick, hero);
                     if (command.Verb == Verb.Move || command.Verb == Verb.AttackTarget || command.Verb == Verb.Recall) continue;
                     hero.BufferedCast = null;
                     if (AbilitySlots.Of(command.Verb) is AbilitySlot slot)
@@ -33,11 +34,12 @@ namespace Relay.Sim
                 }
 
                 // A stun that came after the press refuses it at once, also in the recovery of a cast that goes on.
-                if (hero.BufferedCast is BufferedCast waiting && (Braces.MayAct(hero) || hero.Has(StatusKind.Stun)))
+                if (hero.BufferedCast is BufferedCast waiting && (Braces.MayAct(hero) || hero.IsBlocking || hero.Has(StatusKind.Stun)))
                 {
                     hero.BufferedCast = null;
                     Try(world, tick, hero, waiting, hasCast, isKept: true);
                 }
+                if (hero.IsBlocking) Blocks.Turn(world, hero);
             }
         }
 
@@ -95,6 +97,11 @@ namespace Relay.Sim
             }
             else if (hero.Has(StatusKind.Stun) && castTick <= ability.LastEffectTick)
             {
+                if (hero.IsBlocking)
+                {
+                    Blocks.End(world, tick, hero);
+                    return;
+                }
                 hero.Cast = null;
                 Dashes.StopInTheAir(tick, hero, cast, ability, castTick);
                 if (ability.Guard.HasValue) hero.Guard = null; // ruling R66. A guard that came at once is no part of this cast and stays
@@ -119,9 +126,17 @@ namespace Relay.Sim
             if (disabledUntil > (isKept ? order.DisabledUntil : world.Tick + BufferTicks))
                 return Refuse(tick, hero, order, CastRefusalReason.Disabled);
 
+            // The same button takes the arms down again. Not at once, or a nervous double press would.
+            if (hero.IsBlocking && hero.Cast!.Value.Slot == order.Slot)
+            {
+                if (world.Tick < hero.Abilities[(int)order.Slot].NextCastTick) return Refuse(tick, hero, order, CastRefusalReason.Busy);
+                Blocks.End(world, tick, hero);
+                return false;
+            }
+
             // Between two charges the wait for the next cast counts as recovery too (ruling R20).
             AbilityState state = hero.Abilities[(int)order.Slot];
-            ActiveCast? running = Braces.MayAct(hero) ? null : hero.Cast;
+            ActiveCast? running = Braces.MayAct(hero) || hero.IsBlocking ? null : hero.Cast;
             if (running.HasValue || (disabledUntil > 0 && state.Charges > 0))
             {
                 int castEnd = running is ActiveCast cast ? cast.StartTick + DefOf(hero, cast).ControlTick : 0;
@@ -163,6 +178,7 @@ namespace Relay.Sim
 
         private static void Accept(WorldState world, TickData tick, HeroState hero, BufferedCast order, AbilityDef ability)
         {
+            if (hero.IsBlocking) Blocks.End(world, tick, hero);
             int castId = world.TakeCastId();
             AbilityState state = hero.Abilities[(int)order.Slot];
             // Charges come back one after another, so a count that already runs goes on.

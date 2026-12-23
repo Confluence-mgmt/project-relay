@@ -62,6 +62,7 @@ namespace Relay.Tools.Playtest
         }
 
         public int Seat { get; }
+        public List<string> Trace = new(); public string Why = "";
         public int Clicks { get; private set; }
 
         /// <summary>He wanted to hit something and clicked the ground beside it, or something else.</summary>
@@ -77,8 +78,12 @@ namespace Relay.Tools.Playtest
             var me = world.Heroes[Seat];
             int now = world.Tick;
             if (now % LookEvery == 0) Watch(world, map, me);
+            if (Environment.GetEnvironmentVariable("DBG") != null && me.IsAlive && now % 30 == 0) {
+                var lk = _looks.Count > 0 ? _looks[^1] : null; var b = me.Team == Team.Blue ? 1 : -1;
+                Trace.Add($"{now / 30}s hp{me.Hp * 100 / me.MaxHp} at {me.Position.X * b / 1000},{me.Position.Y / 1000} {Why}{(_isLeaving ? "/leaving" : "")}{(me.RecallStartTick.HasValue ? "/recall" : "")} {me.Order}{me.OrderTargetId} foes[{string.Join(" ", lk!.Foes.Where(f => f.IsHero && Far(f.Place, me.Position) < 15).Select(f => $"{f.Id}:{f.Hp * 100 / f.MaxHp}%@{Far(f.Place, me.Position):0}"))}] pals[{string.Join(" ", lk.Friends.Where(f => f.IsHero && Far(f.Place, me.Position) < 12).Select(f => $"{f.Id}:{f.Hp * 100 / f.MaxHp}%"))}] gate {lk.Foes.Where(f => f.Kind == UnitKind.Gate).Select(f => Far(f.Place, me.Position)).DefaultIfEmpty(99).Min():0}"); if (Trace.Count > 9) Trace.RemoveAt(0); }
             if (!me.IsAlive)
             {
+                if (Trace.Count > 0) { Console.WriteLine($"--- seat {Seat} died {now / 30}s"); foreach (var l in Trace) Console.WriteLine("  " + l); Trace.Clear(); }
                 _intent = null;
                 _line.Clear();
                 _isLeaving = false;
@@ -253,7 +258,7 @@ namespace Relay.Tools.Playtest
                 _noticed[i] = 0;
                 return false;
             }
-            if (_noticed[i] == 0) _noticed[i] = now + Ticks(0.2 + 1.8 * _random.NextDouble());
+            if (_noticed[i] == 0) _noticed[i] = now + Ticks(0.1 + _profile.NoticeSeconds * _random.NextDouble());
             return now >= _noticed[i];
         }
 
@@ -265,8 +270,10 @@ namespace Relay.Tools.Playtest
                 if (!(foe.Cast is ActiveCast cast) || foe.Def?.Ability(cast.Slot) is not AbilityDef ability) continue;
                 int reach = Dodge.ReachOf(ability);
                 if (reach == 0 || Far(foe.Place, look.Me.Place) * 1000 > reach + 1_500 || !Angles.WithinHalfAngle(cast.Aim, look.Me.Place - foe.Place, 45)) continue;
-                if (!_answered.Add(cast.CastId) || _random.NextDouble() < 0.25) continue;
+                if (!_answered.Add(cast.CastId) || _random.NextDouble() < _profile.Misses) continue;
                 if (me.Def.W?.Guard != null && IsReady(me, AbilitySlot.W, now) && _random.NextDouble() < 0.7) return Cast(AbilitySlot.W, () => Ahead(foe.Id, 0), 3);
+                // Out of the line of a shot, or of a blow that takes long. Running from quick fists only gives the other one free hits.
+                if (!ability.Shot.HasValue && ButtonBench.PressTick(ability) < 12) continue;
                 Vec2 aim = new Vec2(cast.Aim.X / 1000, cast.Aim.Y / 1000), off = look.Me.Place - foe.Place;
                 long side = (long)aim.X * off.Y - (long)aim.Y * off.X;
                 Vec2 step = side >= 0 ? new Vec2(-aim.Y * 4, aim.X * 4) : new Vec2(aim.Y * 4, -aim.X * 4);
@@ -277,7 +284,7 @@ namespace Relay.Tools.Playtest
 
         private Intent? Decide(Look look, HeroState me, WorldState world, MatchMap map, int now)
         {
-            if (now >= _nerveUntil) (_nerve, _nerveUntil) = (1 + 0.25 * PersonProfile.Gauss(_random), now + 300);
+            if (now >= _nerveUntil) (_nerve, _nerveUntil) = (1 + _profile.Misjudges * PersonProfile.Gauss(_random), now + 300);
             var field = map.Field!;
             var foeTeam = me.Team == Team.Blue ? Team.Red : Team.Blue;
             Vec2 place = me.Position, fountain = field.Fountain(me.Team);
@@ -288,32 +295,55 @@ namespace Relay.Tools.Playtest
             // Home, when it is time.
             if (Far(place, fountain) < 4.5 && hp < 0.95) return me.Order == OrderKind.Move ? null : Go(fountain);
             if (_isLeaving && hp > 0.8) _isLeaving = false;
-            if (hp < 0.28 || hp < 0.45 && nearest > 14) _isLeaving = true;
+            if (hp < 0.28 || hp < 0.5 && nearest > 14) _isLeaving = true;
             if (_isLeaving)
             {
-                if (me.RecallStartTick.HasValue) return null;
-                if (nearest > 14 && !look.Foes.Any(f => f.IsMinion && Far(f.Place, place) < 7)) return new Intent(Verb.Recall, 0, () => me.Position, 0, 1);
-                if (nearest < 5 && me.Def.E is AbilityDef dash && !dash.Dash!.Value.Hit.HasValue && IsReady(me, AbilitySlot.E, now)) return Cast(AbilitySlot.E, () => Toward(place, fountain, 5));
-                return WalkTo(Back(field, me.Team, place), me, now);
+                if (nearest > 14 && !look.Foes.Any(f => f.IsMinion && Far(f.Place, place) < 7 || f.Kind is UnitKind.Gate or UnitKind.Core && Far(f.Place, place) < 13))
+                    return me.RecallStartTick.HasValue ? null : new Intent(Verb.Recall, 0, () => me.Position, 0, 1);
+                if (me.RecallStartTick.HasValue && nearest > 9) return null; // it may still work out
+                return heroes.Length > 0 && nearest < 9 ? Flee(look, me, heroes[0], nearest, field, now) : WalkTo(Back(field, me.Team, place), me, now);
             }
 
             var gates = look.Foes.Where(f => f.Kind is UnitKind.Gate or UnitKind.Core).ToArray();
             bool IsUnderFire(Vec2 at) => gates.Any(g => Far(g.Place, at) < 11.5 && !look.Friends.Any(f => f.IsMinion && Far(f.Place, g.Place) < 9));
 
+            Why = "lane";
             // Fight, or keep away.
             var near = heroes.Where(f => Far(f.Place, look.Me.Place) < 9).ToArray();
             if (near.Length > 0)
             {
-                double mine = Strength(look.Me) + look.Friends.Where(f => f.IsHero && Far(f.Place, look.Me.Place) < 9).Sum(Strength) + 60 * look.Friends.Count(f => f.IsMinion && Far(f.Place, look.Me.Place) < 6);
+                // With a longer arm he may begin.
+                double arm = me.Def.Basic.ProjectileSpeedMmPerSec > 0 && nearest > 3.5 ? 1.4 : 1;
+                double mine = Strength(look.Me) * arm + look.Friends.Where(f => f.IsHero && Far(f.Place, look.Me.Place) < 9).Sum(Strength) + 60 * look.Friends.Count(f => f.IsMinion && Far(f.Place, look.Me.Place) < 6);
                 double theirs = near.Sum(Strength) + 60 * look.Foes.Count(f => f.IsMinion && Far(f.Place, look.Me.Place) < 6);
                 var prey = near.OrderBy(f => f.Hp + 80 * Far(f.Place, look.Me.Place)).First();
-                if (IsUnderFire(prey.Place)) theirs *= prey.Share < 0.25 ? 1.3 : 2.5;
+                if (IsUnderFire(prey.Place)) theirs *= prey.Hp < 2 * me.Def.Basic.Damage && nearest < 3 ? 1.3 : 4;
+                if (mine * _nerve > theirs) Why = "fight"; else Why = "careful";
                 if (mine * _nerve > theirs) return Fight(look, me, prey, now);
-                if (theirs > mine * _nerve * 1.4 && nearest < 6.5) return WalkTo(Back(field, me.Team, place), me, now);
+                if (theirs > mine * _nerve * 1.4 && nearest < 6.5 || nearest < 3.5) return Flee(look, me, prey, nearest, field, now);
             }
+
+            // Nobody farms with an enemy hero beside him.
+            if (nearest < 4.5) return Fight(look, me, heroes[0], now);
 
             if (_isJungler && Jungle(look, me, world, field, now, out var camp)) return camp;
             return Lane(look, me, field, foeTeam, gates, IsUnderFire, now);
+        }
+
+        /// <summary>
+        /// Away, but not blindly: nobody outruns someone who is as fast and already hitting him. Then he uses his dash, makes for a gate that is near, or turns round.
+        /// An archer shoots between the steps.
+        /// </summary>
+        private Intent? Flee(Look look, HeroState me, Seen foe, double far, MatchField field, int now)
+        {
+            Vec2 back = Back(field, me.Team, me.Position);
+            if (far < 5 && me.Def.E?.Dash is DashDef dash && !dash.Hit.HasValue && !look.Me.Cast.HasValue && IsReady(me, AbilitySlot.E, now))
+                return Cast(AbilitySlot.E, () => Toward(me.Position, back, 5));
+            bool isArcher = me.Def.Basic.ProjectileSpeedMmPerSec > 0;
+            if (isArcher && now >= me.AttackReadyTick - 6 && far * 1000 < me.Def.Basic.RangeMm) return me.Order == OrderKind.Attack ? null : Hit(foe);
+            bool isNearHelp = look.Friends.Any(f => f.Kind is UnitKind.Gate or UnitKind.Core && Far(f.Place, me.Position) < 16);
+            if (far < 3 && !isNearHelp && !isArcher && (foe.Def?.SpeedMmPerSec ?? 0) >= me.Def.SpeedMmPerSec) return Fight(look, me, foe, now);
+            return WalkTo(back, me, now);
         }
 
         private static double Strength(Seen hero) => hero.Hp * (1 + 0.05 * hero.Rank);
@@ -324,7 +354,7 @@ namespace Relay.Tools.Playtest
             bool isBusy = look.Me.Cast.HasValue;
             foreach (var slot in new[] { AbilitySlot.R, AbilitySlot.Q, AbilitySlot.E })
             {
-                if (isBusy || !IsReady(me, slot, now) || _random.NextDouble() < 0.35) continue;
+                if (isBusy || !IsReady(me, slot, now) || _random.NextDouble() < _profile.Hesitates) continue;
                 var ability = me.Def.Ability(slot)!;
                 double reach = Dodge.ReachOf(ability) / 1000.0;
                 if (slot == AbilitySlot.R && prey.Share > 0.65) continue;

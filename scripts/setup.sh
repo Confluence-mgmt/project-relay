@@ -23,12 +23,18 @@ has_sdk() { dotnet --list-sdks 2>/dev/null | grep -q "^$want "; }
 
 command -v curl >/dev/null || need "curl, to download .NET" cURL.cURL "curl ca-certificates" "curl ca-certificates"
 
-# Run, not only looked for: Windows has a python3 that only opens the store. What python.org installs there is called python.
-if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1; then
-  if [ -n "$windows" ] && real=$(python -c 'import sys; print(sys.executable) if sys.version_info >= (3, 9) else sys.exit(1)' 2>/dev/null); then
+# Run, not only looked for: Windows has a python and a python3 that only open the store. What python.org installs there is called python.
+is_python() { "$@" -c 'import sys; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1; }
+if ! is_python python3; then
+  real=
+  if [ -n "$windows" ]; then
+    while IFS= read -r each; do if is_python "$each"; then real=$each; break; fi; done < <(type -aP python python3)
+  fi
+  if [ -n "$real" ]; then
     # The scripts look into this folder first.
     mkdir -p "$HOME/.dotnet"
-    printf '#!/bin/sh\nexec "%s" "$@"\n' "$(cygpath -u "$real")" > "$HOME/.dotnet/python3"
+    printf '#!/bin/sh\nexec "%s" "$@"\n' "$real" > "$HOME/.dotnet/python3"
+    chmod +x "$HOME/.dotnet/python3"
   else
     need "Python 3.9 or newer, for the project rules" Python.Python.3.13 python3 python3
   fi
@@ -59,7 +65,8 @@ fi
 
 # On Linux .NET stops at once without this library, unless it is told to do without. Its install script says so only in passing.
 if has_sdk; then
-  if dotnet --version 2>&1 | grep -q "valid ICU package"; then need "libicu, which .NET cannot start without" - libicu-dev libicu; fi
+  said=$( { dotnet --version; } 2>&1 || true)
+  if [[ $said == *"valid ICU package"* ]]; then need "libicu, which .NET cannot start without" - libicu-dev libicu; fi
 elif [ -z "$windows" ] && ! ls /usr/lib*/libicuuc.so* /usr/lib/*/libicuuc.so* >/dev/null 2>&1; then
   need "libicu, which .NET cannot start without" - libicu-dev libicu
 fi

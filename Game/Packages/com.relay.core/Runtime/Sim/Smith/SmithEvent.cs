@@ -34,17 +34,11 @@ namespace Relay.Sim
         /// <summary>Has the hero, the team and the reason.</summary>
         ClaimBroken = 11,
 
-        /// <summary>Has the hero, the team and the lane of the ram. He is gone.</summary>
+        /// <summary>Has the hero, the team and the lane of the rams. He is gone. When both teams are done on the same tick there is one for each.</summary>
         Claimed = 12,
 
-        /// <summary>
-        /// Comes right after <see cref="Claimed"/>, once for each hero who was done on the same tick and lost only by the
-        /// order. Has that hero and the team. Count these: they show whether one side gains from the order.
-        /// </summary>
-        ClaimTied = 13,
-
-        /// <summary>36 s are over without a claim. He is gone.</summary>
-        Expired = 14,
+        /// <summary>His time is over without a claim. He is gone.</summary>
+        Expired = 13,
     }
 
     /// <summary>Something that happened. Each kind says what it has, the rest is empty.</summary>

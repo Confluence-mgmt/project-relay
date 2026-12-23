@@ -41,6 +41,9 @@ namespace Relay.Client
         /// <summary>Who is who, as the server said last. Null until it answered the join.</summary>
         public LineUp? LineUp { get; private set; }
 
+        /// <summary>What everybody did, as the server said last. Null before that, and in a duel.</summary>
+        public ScoresMessage? Scores { get; private set; }
+
         /// <summary>Why the server gave no seat. Null when it did, or did not say.</summary>
         public JoinRefusal? JoinRefusal { get; private set; }
 
@@ -94,6 +97,14 @@ namespace Relay.Client
         {
             if (LineUp == null || Seat == null || !LineUp.HasSameHeroes(change.LineUp)) return false;
             LineUp = change.LineUp;
+            return true;
+        }
+
+        /// <summary>False when it comes before the seat, or after the final one.</summary>
+        public bool Apply(ScoresMessage scores)
+        {
+            if (Seat == null || Scores?.IsFinal == true) return false;
+            Scores = scores;
             return true;
         }
 

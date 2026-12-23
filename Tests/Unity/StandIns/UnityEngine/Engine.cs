@@ -54,7 +54,12 @@ namespace UnityStandIns
         internal static readonly List<GameObject> Objects = new List<GameObject>();
         private static readonly List<MonoBehaviour> Found = new List<MonoBehaviour>();
         private static readonly List<UnityEngine.Object> Buried = new List<UnityEngine.Object>();
-        private static List<Stack<IEnumerator>> routines = new List<Stack<IEnumerator>>();
+        private static List<Stack<IEnumerator>> routines = new List<Stack<IEnumerator>>(), running = new List<Stack<IEnumerator>>();
+        private static readonly Event Layout = new Event { type = EventType.Layout }, Repaint = new Event { type = EventType.Repaint };
+
+        // .NET lets go of what it knows about a type whenever it collects garbage, and to find a method again costs thousands of bytes. A test that counts
+        // bytes then fails now and then. So they are kept here.
+        private static readonly Dictionary<(Type, string), MethodInfo> Methods = new Dictionary<(Type, string), MethodInfo>();
 
         public static List<DrawnShape> Shapes { get; } = new List<DrawnShape>();
         public static List<DrawnBox> Writing { get; } = new List<DrawnBox>();
@@ -81,22 +86,22 @@ namespace UnityStandIns
             Seconds += FrameSeconds;
             Shapes.Clear();
             Writing.Clear();
-            foreach (MonoBehaviour script in Scripts().Where(s => !s.HasStarted))
+            foreach (MonoBehaviour script in Scripts())
             {
+                if (script.HasStarted) continue;
                 script.HasStarted = true;
                 if (Call(script, "Start") is IEnumerator routine) Begin(routine);
             }
             foreach (MonoBehaviour script in Scripts()) Call(script, "Update");
-            var running = routines;
-            routines = new List<Stack<IEnumerator>>();
+            (running, routines) = (routines, running);
+            routines.Clear();
             foreach (var routine in running)
                 if (Step(routine)) routines.Add(routine);
             foreach (MonoBehaviour script in Scripts()) Call(script, "LateUpdate");
-            foreach (EventType type in new[] { EventType.Layout, EventType.Repaint })
-            {
-                Event.current = new Event { type = type };
-                foreach (MonoBehaviour script in Scripts()) Call(script, "OnGUI");
-            }
+            Event.current = Layout;
+            foreach (MonoBehaviour script in Scripts()) Call(script, "OnGUI");
+            Event.current = Repaint;
+            foreach (MonoBehaviour script in Scripts()) Call(script, "OnGUI");
             Event.current = null;
             FrameNumber++;
             Clean();
@@ -131,16 +136,21 @@ namespace UnityStandIns
 
         internal static void Bury(UnityEngine.Object thing) => Buried.Add(thing);
 
-        private static MethodInfo Find(Type type, string name) => type.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
+        private static MethodInfo Find(Type type, string name)
+        {
+            if (!Methods.TryGetValue((type, name), out MethodInfo found))
+                Methods.Add((type, name), found = type.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null));
+            return found;
+        }
 
         // Every bone of a hero is an object, so this must not make something new for each of them.
-        private static MonoBehaviour[] Scripts()
+        private static List<MonoBehaviour> Scripts()
         {
             Found.Clear();
             for (int i = 0; i < Objects.Count; i++)
                 for (int part = 0; part < Objects[i].Parts.Count; part++)
                     if (Objects[i].Parts[part] is MonoBehaviour script) Found.Add(script);
-            return Found.ToArray();
+            return Found;
         }
 
         private static void Clean()

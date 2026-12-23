@@ -83,9 +83,9 @@ namespace Relay.Game
                 Pen.Write(new Rect(area.x + 16f * scale, area.yMax - 30f * scale, 500f * scale, 20f * scale), corrected, Look.Small, Look.Parchment, TextAnchor.MiddleLeft);
         }
 
-        /// <summary>A line right above the console, so much further up. The picture around the own hero begins at 118 for 1080 lines, and is left free.</summary>
+        /// <summary>A line right above the console, so much further up. It must stay below the 6 m around the own hero.</summary>
         public Rect Above(Rect area, float up, float tall) =>
-            new Rect(area.x, area.yMax - (FightConsole.Height + up + tall) * Pen.Scale, area.width, tall * Pen.Scale);
+            new Rect(area.x + Look.Room, area.yMax - (FightConsole.Height + up + tall) * Pen.Scale, area.width - 2f * Look.Room, tall * Pen.Scale);
 
         private void DrawWorldBar(Camera view, in HeroPose hero, in HeroBar bar, bool isOwn, int shield, double now, WhoIsWho who)
         {

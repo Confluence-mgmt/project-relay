@@ -28,18 +28,20 @@ namespace Relay.Game
     public sealed class MatchHud
     {
         private const int Camps = 6;
-        private const float Row = 24f;
+        private const float Row = 19f, Wide = 220f, Column = 68f;
+        private const float NewsWidth = 590f; // the score bar begins there
         private static readonly string[] CampNames = { "Fang", "Shell", "Ember" };
 
         private readonly KeptText own = new KeptText();
         private readonly KeptText[] timers = KeptText.Many(Camps);
+        private readonly ShortText[] news = ShortText.Many(MatchPanel.MostNews);
 
         public void Draw(HudPen pen, Camera view, MatchPanel panel, int ownHeroId, ChannelShow? channel, bool hasNews)
         {
             Rect area = HudPen.Area(view);
             DrawTimers(pen, panel, Minimap.Place(view), ownHeroId <= WorldState.SeatCount / 2 ? Team.Blue : Team.Red);
             for (int i = 0; hasNews && i < panel.News.Count; i++)
-                pen.Write(pen.Place(area, 16f, 14f + 27f * i, 460f, 25f), panel.News[i].Text, Look.Body, Look.Parchment, TextAnchor.MiddleLeft);
+                pen.Write(pen.Place(area, 16f, 14f + 27f * i, NewsWidth, 25f), news[i].Of(pen, panel.News[i].Text, Look.Body, NewsWidth), Look.Body, Look.Parchment, TextAnchor.MiddleLeft);
             if (panel.OwnReturn is int seconds)
             {
                 Rect box = pen.Place(area, area.width / pen.Scale / 2f - 190f, 116f, 380f, 64f);
@@ -52,12 +54,12 @@ namespace Relay.Game
         private void DrawTimers(HudPen pen, MatchPanel panel, Rect map, Team mine)
         {
             float unit = pen.Scale, tall = 4f * Row + Look.Gap;
-            var box = new Rect(map.x, map.y - (tall + Look.Gap) * unit, map.width, tall * unit);
+            var box = new Rect(map.xMax - Wide * unit, map.y - (tall + Look.Gap) * unit, Wide * unit, tall * unit);
             pen.DrawPlate(box, Look.Ink);
-            pen.Put(pen.Place(box, 120f, 4f, 120f, Row), "ours", Look.Small, Look.Of(mine));
-            pen.Put(pen.Place(box, 240f, 4f, 120f, Row), "theirs", Look.Small, Look.Of(mine == Team.Blue ? Team.Red : Team.Blue));
+            pen.Put(pen.Place(box, Wide - 2f * Column - 4f, 4f, Column, Row), "ours", Look.Small, Look.Of(mine));
+            pen.Put(pen.Place(box, Wide - Column - 4f, 4f, Column, Row), "theirs", Look.Small, Look.Of(mine == Team.Blue ? Team.Red : Team.Blue));
             for (int kind = 0; kind < CampNames.Length; kind++)
-                pen.Put(pen.Place(box, 16f, 4f + (kind + 1) * Row, 100f, Row), CampNames[kind], Look.Body, Look.Parchment, TextAnchor.MiddleLeft);
+                pen.Put(pen.Place(box, 12f, 4f + (kind + 1) * Row, 60f, Row), CampNames[kind], Look.Small, Look.Parchment, TextAnchor.MiddleLeft);
             for (int i = 0; i < panel.Timers.Count; i++)
             {
                 CampTimerSnapshot timer = panel.Timers[i];
@@ -66,7 +68,7 @@ namespace Relay.Game
                 bool isOurs = camp < Camps / 2 == (mine == Team.Blue);
                 string text = timers[camp].Of((int)timer.Kind * 100_000L + (timer.Kind == CampTimerKind.Returns ? panel.SecondsUntil(timer.ReturnTick) : 0), n => TimerLine(n));
                 Color color = timer.Kind == CampTimerKind.Standing ? Look.Brass : timer.Kind == CampTimerKind.Returns ? Look.Parchment : Look.Quiet;
-                pen.Put(pen.Place(box, isOurs ? 120f : 240f, 4f + (camp % 3 + 1) * Row, 120f, Row), text, Look.Body, color);
+                pen.Put(pen.Place(box, Wide - (isOurs ? 2f : 1f) * Column - 4f, 4f + (camp % 3 + 1) * Row, Column, Row), text, Look.Small, color);
             }
         }
 
@@ -74,7 +76,7 @@ namespace Relay.Game
         private static void DrawChannel(HudPen pen, Rect area, ChannelShow channel)
         {
             float unit = pen.Scale;
-            var box = new Rect(area.center.x - 160f * unit, area.yMax - (FightConsole.Height + 96f) * unit, 320f * unit, 24f * unit);
+            var box = new Rect(area.center.x - 160f * unit, area.yMax - (FightConsole.Height + 64f) * unit, 320f * unit, 24f * unit);
             pen.Fill(new Rect(box.x - 2f, box.y - 2f, box.width + 4f, box.height + 4f), Look.Hollow);
             pen.Fill(new Rect(box.x, box.y, box.width * Mathf.Clamp01(channel.Done), box.height), Palette.Recall);
             pen.Write(box, channel.Name, Look.Body, Look.Parchment);

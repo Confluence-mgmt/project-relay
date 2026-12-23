@@ -13,11 +13,13 @@ namespace Relay.Game
     public sealed class FightConsole
     {
         private const float FlashSeconds = 0.35f;
-        private const float Button = 118f, ButtonTall = 76f, Life = 28f, Rank = 8f, Slot = 44f, GoldWidth = 160f, Edge = 8f, Below = 12f;
+        private const float Button = 118f, ButtonTall = 76f, Life = 34f, Rank = 8f, Slot = 44f, GoldWidth = 160f, Edge = 8f, Below = 12f;
         private const float Middle = 4f * Button + 3f * Look.Gap, Tall = Life + 6f + ButtonTall + 6f + Rank, Items = 3f * Slot + 2f * 6f;
 
+        private const float Sign = 132f, SignTall = 24f;
+
         /// <summary>From the lower edge of the picture up to the console, for 1080 lines. The lines above it count from here.</summary>
-        public const float Height = Below + Tall + 2f * Edge;
+        public const float Height = Below + Tall + 2f * Edge + 4f + SignTall;
 
         /// <summary>The place for the stats, left of the portrait. Nothing is drawn there until there are any.</summary>
         public const float StatsWidth = GoldWidth;
@@ -55,6 +57,7 @@ namespace Relay.Game
 
             int id = session.Client.HeroId;
             DrawLife(pen, pen.Place(middle, 0f, 0f, Middle, Life), bars, id, session.Own.Shield);
+            DrawSigns(pen, middle, session.Own.Effects);
             for (int i = 0; i < Keys.Length; i++)
             {
                 Rect box = pen.Place(middle, i * (Button + Look.Gap), Life + 6f, Button, ButtonTall);
@@ -76,7 +79,20 @@ namespace Relay.Game
             pen.Fill(where, Look.Hollow);
             if (!HeroBar.TryFind(bars, id, out HeroBar bar)) return;
             FillLife(pen, where, bar, shield, Look.Life);
-            pen.Write(where, life.Of((bar.Hp * 100_000L + bar.MaxHp) * 100_000L + shield, n => LifeLine(n)), Look.Body, Look.Parchment);
+            pen.Write(where, life.Of((bar.Hp * 100_000L + bar.MaxHp) * 100_000L + shield, n => LifeLine(n)), Look.Number, Look.Parchment);
+        }
+
+        // Small ones, right on the health bar: brass for what helps him, red for what holds him.
+        private static void DrawSigns(HudPen pen, Rect middle, IReadOnlyList<string> effects)
+        {
+            for (int i = 0; i < effects.Count; i++)
+            {
+                Rect sign = pen.Place(middle, i * (Sign + 4f), -Edge - 4f - SignTall, Sign, SignTall);
+                bool isGood = effects[i][0] == '+';
+                pen.DrawPlate(sign, Look.Ink);
+                pen.Fill(pen.Place(sign, 0f, SignTall - 3f, Sign, 3f), isGood ? Look.Brass : Look.Red);
+                pen.Put(sign, effects[i], Look.Small, Look.Parchment);
+            }
         }
 
         /// <summary>The shield comes after the HP, in white. When both are more than the bar can hold, the whole bar stands for more.</summary>
@@ -138,7 +154,7 @@ namespace Relay.Game
             if (button.IsReady && button.IsHeld && !button.IsMissing) pen.Fill(new Rect(box.center.x - 22f * unit, box.y + 27f * unit, 44f * unit, 3f * unit), Look.Red);
 
             string below = isNext ? "NEXT" : button.IsMissing ? "not made yet" : button.IsLocked ? "not open yet" : name;
-            pen.Put(pen.Place(box, 0f, ButtonTall - 24f, Button, 20f), below, Look.Small, isNext ? Look.Brass : isLit ? Look.Parchment : Look.Quiet);
+            pen.Put(pen.Place(box, 0f, ButtonTall - 24f, Button, 20f), below, Look.Caption, isNext ? Look.Brass : isLit ? Look.Parchment : Look.Quiet);
 
             // How many are left, and when the next one is back. While it cannot be used the big number says all.
             if (!hasCount) return;

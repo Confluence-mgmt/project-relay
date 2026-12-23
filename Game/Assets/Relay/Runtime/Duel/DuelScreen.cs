@@ -52,6 +52,9 @@ namespace Relay.Game
         /// <summary>What only a whole match has.</summary>
         public MatchView Match => match;
 
+        /// <summary>What the player opens over the game, the lowest first. The shop and the settings go in here.</summary>
+        public List<IGameWindow> Windows { get; } = new List<IGameWindow>();
+
         /// <summary>Shows also what is only for us who build it. The start script says so, see <see cref="LaunchOptions.TestArgument"/>.</summary>
         public bool IsTesting { get; set; }
 
@@ -138,6 +141,7 @@ namespace Relay.Game
                 if (hasFailed) Debug.LogException(done.Exception.InnerException);
                 else Begin(done.Result);
             }
+            for (int i = 0; i < Windows.Count; i++) Windows[i].Update(picture, Time.unscaledTime);
             if (hasFailed) return;
             if (Session == null)
             {
@@ -169,12 +173,15 @@ namespace Relay.Game
             hud.Forget();
             match.Forget();
             bodies?.Forget();
+            for (int i = 0; i < Windows.Count; i++) Windows[i].Forget();
         }
 
         private void GiveOrders()
         {
             given.Clear();
             DuelButtons pressed = DuelControls.Read(picture);
+            // The uppermost window is asked first.
+            for (int i = Windows.Count - 1; i >= 0; i--) Windows[i].Filter(ref pressed, picture);
             match.ReadMinimap(picture, ref pressed);
             DuelInput.Apply(Session.Client, pressed, poses, given, match.Units);
             foreach (var mark in given)
@@ -257,6 +264,13 @@ namespace Relay.Game
         private void OnGUI()
         {
             if (view == null) return;
+            DrawGame();
+            if (!hud.Pen.Prepare(picture)) return;
+            for (int i = 0; i < Windows.Count; i++) Windows[i].Draw(hud.Pen, picture);
+        }
+
+        private void DrawGame()
+        {
             if (Session == null)
             {
                 hud.DrawTitle(picture, "Project Relay", hasFailed ? NoMap : loading != null ? Loading : MatchNetwork.ConnectLocal == null ? NoNetwork : Choose);

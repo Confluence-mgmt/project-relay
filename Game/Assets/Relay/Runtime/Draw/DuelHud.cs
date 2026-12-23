@@ -15,7 +15,7 @@ namespace Relay.Game
     {
         private const float MessageSeconds = 1.8f;
         private const float BarAboveMetres = 2.75f;
-        private const int HintTicks = 60 * Simulation.TicksPerSecond;
+        private const int HintTicks = 60 * Simulation.TicksPerSecond, FadeTicks = 4 * Simulation.TicksPerSecond;
 
         private const string DuelKeys = "Right click: move or attack    S: stop    H: hold    Q W E R: cast toward the cursor", MatchKeys = DuelKeys + "    B: go home    Tab: all six";
 
@@ -25,6 +25,7 @@ namespace Relay.Game
 
         // What does not change is not written again on every frame.
         private readonly KeptText[] names = KeptText.Many(WorldState.SeatCount);
+        private readonly ShortText[] shortNames = ShortText.Many(WorldState.SeatCount);
         private string corrections;
         private OwnHero correctedOwn;
         private int correctedCount = -1, correctedFaults;
@@ -72,12 +73,11 @@ namespace Relay.Game
 
             Console.Draw(Pen, area, session, bars, panel);
 
-            // Upwards from the console: what is wrong with him, what is said to him, and how to play. The lowest is the most urgent.
-            if (session.Own.Effects.Count > 0) Pen.Write(Above(area, 4f, 30f), session.Own.EffectLine, Look.Number, Look.Brass);
+            // One quiet line over the console: what is said to him, and in the first minute how to play.
             bool isRunning = client.Status == ClientStatus.Playing && client.State.Newest.Tick > 0;
-            if (!isRunning) Pen.Write(Above(area, 36f, 30f), DuelText.Status(session), Look.Number, Look.Parchment);
-            else if (Time.unscaledTime < messageUntil) Pen.Write(Above(area, 36f, 30f), message, Look.Number, Look.Brass);
-            else if (client.State.Newest.Tick < HintTicks) Pen.Write(Above(area, 36f, 30f), panel.IsMatch ? MatchKeys : DuelKeys, Look.Body, Look.Parchment);
+            if (!isRunning) Pen.Write(Above(area, 4f, 28f), DuelText.Status(session), Look.Body, Look.Parchment);
+            else if (Time.unscaledTime < messageUntil) Pen.Write(Above(area, 4f, 28f), message, Look.Body, Look.Parchment);
+            else if (client.State.Newest.Tick < HintTicks) Pen.Write(Above(area, 4f, 28f), panel.IsMatch ? MatchKeys : DuelKeys, Look.Body, Palette.Faint(Look.Parchment, (HintTicks - client.State.Newest.Tick) / (float)FadeTicks));
 
             if (isTesting && Corrections(session) is string corrected)
                 Pen.Write(new Rect(area.x + 16f * scale, area.yMax - 30f * scale, 500f * scale, 20f * scale), corrected, Look.Small, Look.Parchment, TextAnchor.MiddleLeft);
@@ -101,7 +101,8 @@ namespace Relay.Game
                 Pen.Fill(new Rect(way.x - 2, way.y - 2, way.width + 4, way.height + 4), Look.Hollow);
                 Pen.Fill(new Rect(way.x, way.y, way.width * RecallShow.PartOf(start, now), way.height), Palette.Recall);
             }
-            Pen.Write(new Rect(at.x - width, frame.y - 24 * scale, 2 * width, 22 * scale), names[bar.EntityId - EntityIds.FirstHero].Of(bar.Hp, who.NameOf(bar.EntityId), (hp, name) => $"{name}  {hp}"), Look.Body, Look.Parchment);
+            int seat = bar.EntityId - EntityIds.FirstHero;
+            Pen.Write(new Rect(at.x - 130 * scale, frame.y - 24 * scale, 260 * scale, 22 * scale), names[seat].Of(bar.Hp, shortNames[seat].Of(Pen, who.NameOf(bar.EntityId), Look.Body, 200f), (hp, name) => $"{name}  {hp}"), Look.Body, Look.Parchment);
         }
 
         private void DrawNote(Camera view, in NoteShow note, IReadOnlyList<HeroPose> poses, IReadOnlyList<UnitPose> units, double now)

@@ -78,9 +78,8 @@ namespace Relay.Game
     public sealed class OwnPanel
     {
         private readonly List<SkillButton> buttons = new List<SkillButton>();
-        private readonly List<string> effects = new List<string>(), written = new List<string>();
+        private readonly List<string> effects = new List<string>();
         private readonly KeptText stun = new KeptText(), root = new KeptText(), slow = new KeptText(), bonus = new KeptText();
-        private string line = "";
         private readonly Func<HeroDef> kit;
 
         /// <param name="kit">Of the own hero. Null: Jinwoo's.</param>
@@ -97,20 +96,6 @@ namespace Relay.Game
 
         /// <summary>Stuns, roots, slows and the damage bonus, with the seconds that are left.</summary>
         public IReadOnlyList<string> Effects => effects;
-
-        /// <summary>All of them beside each other. Empty when there are none.</summary>
-        public string EffectLine
-        {
-            get
-            {
-                bool isSame = effects.Count == written.Count;
-                for (int i = 0; isSame && i < effects.Count; i++) isSame = ReferenceEquals(effects[i], written[i]);
-                if (isSame) return line;
-                written.Clear();
-                written.AddRange(effects);
-                return line = string.Join("     ", effects);
-            }
-        }
 
         public bool IsAlive { get; private set; }
 

@@ -117,10 +117,105 @@ namespace Relay.Game.Tests
 
             Show(104, me => me.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, 200) });
             foreach (string key in new[] { "Q", "W", "E", "R" }) Assert.AreEqual(Look.Dim, Key(key), key);
-            Assert.AreEqual(4, Engine.Writing.Count(w => w.Text == null && w.Color.Equals(Look.Red) && w.Place.height == 3f));
+            Assert.AreEqual(4, Engine.Writing.Count(w => w.Text == null && w.Color.Equals(Look.Red) && w.Place.width == 44f));
 
             Show(106, null);
             Assert.AreEqual(Look.Parchment, Key("Q"));
+        }
+
+        /// <summary>The health bar has bigger letters than anything said over it, what holds him is a small sign on it, and how to play fades away.</summary>
+        [Test]
+        public void Health_is_louder_than_words()
+        {
+            Fill(false);
+            DrawnBox health = Engine.Writing.Last(w => w.Text == "900 / 1200   + 200 shield"), said = Engine.Writing.Last(w => w.Text == DuelText.WelcomeToMatch(Team.Blue)), sign = Engine.Writing.Single(w => w.Text != null && w.Text.StartsWith("STUNNED"));
+            Assert.Greater(health.Size, said.Size);
+            Assert.Greater(said.Size, sign.Size);
+            Assert.Less(sign.Place.width, 140f);
+            Assert.That(health.Place.y - sign.Place.yMax, Is.InRange(1f, 20f));
+            Assert.AreEqual(health.Place.x, sign.Place.x, 0.5f);
+
+            Join(FakeServer.Units());
+            float Hint(int tick)
+            {
+                server.Show(tick, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
+                for (int i = 0; i < 400; i++) Engine.Frame(); // the welcome is over
+                server.Show(tick + 2, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
+                Engine.Frame();
+                return Engine.Writing.Where(w => w.Text != null && w.Text.StartsWith("Right click")).Select(w => w.Color.a).DefaultIfEmpty(0f).Max();
+            }
+            Assert.AreEqual(1f, Hint(300));
+            Assert.That(Hint(1_738), Is.InRange(0.4f, 0.6f));
+            Assert.AreEqual(0f, Hint(1_800));
+        }
+
+        /// <summary>Sixteen wide letters end before the score bar, and over a hero before they are three times as wide as his bar.</summary>
+        [Test]
+        public void Long_names_end_in_time()
+        {
+            Join(FakeServer.Units());
+            const string wide = "WWWWWWWWWWWWWWWW";
+            server.Change(FakeServer.Three((1, SeatHolder.Player, wide), (4, SeatHolder.Player, wide)));
+            server.Show(100, FakeServer.Six(FakeServer.Hero(Me, 0, 0), FakeServer.Hero(2, 4_000, 0)));
+            server.Announce(100, MatchEventKind.HeroFell, 5, 2, 400);
+            Engine.Frame();
+            DrawnBox[] cut = Engine.Writing.Where(w => w.Text != null && w.Text.Contains("…")).ToArray();
+            float bar = Engine.Writing.Single(w => w.Text == "00:03").Place.x;
+            Assert.IsTrue(cut.Any(w => w.Text.EndsWith("  1200")) && cut.Any(w => w.Text.StartsWith(wide)));
+            foreach (DrawnBox line in cut)
+            {
+                float width = line.Text.Sum(c => c == 'W' ? 1.01f : 0.62f) * line.Size;
+                Assert.LessOrEqual(width, line.Place.width + 1f, line.Text);
+                if (line.Text.StartsWith(wide)) Assert.Less(line.Place.x + width, bar);
+            }
+        }
+
+        private sealed class Watched : IGameWindow
+        {
+            public readonly System.Collections.Generic.List<string> Calls = new System.Collections.Generic.List<string>();
+            public int DrawnAt;
+
+            public void Update(Camera view, float now) => Calls.Add("update");
+
+            public void Filter(ref DuelButtons pressed, Camera view)
+            {
+                Calls.Add("filter");
+                pressed.Q = pressed.RightClick = false;
+            }
+
+            public void Draw(HudPen pen, Camera view)
+            {
+                Calls.Add("draw");
+                DrawnAt = Engine.Writing.Count;
+            }
+
+            public void Forget() => Calls.Add("forget");
+        }
+
+        /// <summary>What the shop and the settings need: asked first, what is theirs is no order, drawn last, and over the title and the end too.</summary>
+        [Test]
+        public void A_window_over_the_game()
+        {
+            var window = new Watched();
+            screen.Windows.Add(window);
+            Engine.Frame();
+            CollectionAssert.AreEqual(new[] { "update", "draw" }, window.Calls, "over the title");
+            Join(FakeServer.Units());
+            CollectionAssert.Contains(window.Calls, "forget");
+            server.Show(100, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
+            Engine.Frame();
+            window.Calls.Clear();
+            Keyboard.current.qKey.wasPressedThisFrame = true;
+            Mouse.current.position.Value = new Vector2(700f, 500f);
+            Mouse.current.rightButton.wasPressedThisFrame = true;
+            Engine.Frame();
+            CollectionAssert.AreEqual(new[] { "update", "filter", "draw" }, window.Calls);
+            Assert.AreEqual(Engine.Writing.Count, window.DrawnAt, "nothing comes over it");
+            for (int i = 0; i < 6; i++) Engine.Frame();
+            Assert.IsEmpty(server.Orders);
+            server.Finish(MatchOutcome.BlueWins, 102);
+            Engine.Frame();
+            Assert.AreEqual(Engine.Writing.Count, window.DrawnAt);
         }
 
         /// <summary>He and 6 m of ground around him. Bars and numbers over the heroes themselves belong to the picture, and Tab is asked for.</summary>

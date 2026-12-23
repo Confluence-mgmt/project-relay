@@ -28,7 +28,7 @@ namespace Relay.Game
     {
         // What one writes with.
         public static readonly Lettering Title = new Lettering(Face.Display, 120), Heading = new Lettering(Face.Display, 40), Name = new Lettering(Face.Display, 27);
-        public static readonly Lettering Number = new Lettering(Face.Strong, 23), Clock = new Lettering(Face.Strong, 30), Key = new Lettering(Face.Strong, 34), Body = new Lettering(Face.Text, 18), Small = new Lettering(Face.Text, 15);
+        public static readonly Lettering Number = new Lettering(Face.Strong, 23), Clock = new Lettering(Face.Strong, 30), Key = new Lettering(Face.Strong, 34), Body = new Lettering(Face.Text, 18), Small = new Lettering(Face.Text, 15), Caption = new Lettering(Face.Text, 14);
 
         // Grounds, from the one that lies on the game up to the one that is nearest.
         public static readonly Color Veil = new Color(0.03f, 0.05f, 0.07f, 0.80f);

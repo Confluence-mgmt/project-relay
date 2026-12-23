@@ -1,0 +1,124 @@
+using System;
+using System.Collections.Generic;
+using Relay.Protocol;
+using Relay.Sim;
+
+namespace Relay.Game
+{
+    /// <summary>One of the four buttons, as the server last told about it.</summary>
+    public readonly struct SkillButton
+    {
+        private SkillButton(AbilitySlot slot, int charges, int maxCharges, bool isReady, bool isLocked, bool isRunning, bool isHeld, double waitSeconds, float waitPart, double chargeSeconds)
+        {
+            Slot = slot;
+            Charges = charges;
+            MaxCharges = maxCharges;
+            IsReady = isReady;
+            IsLocked = isLocked;
+            IsRunning = isRunning;
+            IsHeld = isHeld;
+            WaitSeconds = waitSeconds;
+            WaitPart = waitPart;
+            ChargeSeconds = chargeSeconds;
+        }
+
+        public AbilitySlot Slot { get; }
+        public int Charges { get; }
+        public int MaxCharges { get; }
+
+        /// <summary>No cooldown is in the way. Only the server's own tick decides that, never the clock of this machine.</summary>
+        public bool IsReady { get; }
+
+        /// <summary>It was never there yet: Dragon Kick before 01:30.</summary>
+        public bool IsLocked { get; }
+
+        /// <summary>This very skill is being cast.</summary>
+        public bool IsRunning { get; }
+
+        /// <summary>Something else is in the way: another cast, a stun, a root for E, or death.</summary>
+        public bool IsHeld { get; }
+
+        /// <summary>Until <see cref="IsReady"/>. Above zero as long as it is not ready.</summary>
+        public double WaitSeconds { get; }
+
+        /// <summary>The same from 1, just used, to 0.</summary>
+        public float WaitPart { get; }
+
+        /// <summary>Until one more charge is back. 0 when all are there.</summary>
+        public double ChargeSeconds { get; }
+
+        internal static SkillButton Of(OwnSnapshot own, AbilitySlot slot, int tick, double now, bool isAlive, bool isStunned, bool isRooted)
+        {
+            AbilityState state = own.Abilities[(int)slot];
+            AbilityDef ability = CastBook.Kit.Ability(slot);
+            int until = state.Charges > 0 ? state.NextCastTick : Math.Max(state.NextCastTick, state.NextChargeTick);
+            bool isReady = tick >= until;
+            // A first cast that has to wait although nothing was used up.
+            bool isLocked = !isReady && state.Charges > 0 && state.NextChargeTick == 0;
+            int whole = isLocked ? Math.Max(1, ability.UnlockTick) : state.Charges > 0 ? Math.Max(1, ability.TicksBetweenCasts) : ability.CooldownTicks;
+            double wait = isReady ? 0 : Seconds(until);
+            bool isRunning = own.Cast is CastSnapshot cast && cast.Slot == slot;
+            bool isHeld = !isAlive || isStunned || (isRooted && slot == AbilitySlot.E) || (own.Cast.HasValue && !isRunning);
+            return new SkillButton(slot, state.Charges, ability.Charges, isReady, isLocked, isRunning, isHeld, wait,
+                (float)Math.Min(1, wait * Simulation.TicksPerSecond / whole), state.NextChargeTick > tick ? Seconds(state.NextChargeTick) : 0);
+
+            // The clock only makes the number run evenly between two snapshots. It never brings it to zero.
+            double Seconds(int end) => Math.Max(1, end - Math.Max(now, tick)) / Simulation.TicksPerSecond;
+        }
+    }
+
+    /// <summary>
+    /// What only this player is told about his own hero, ready to be shown: cooldowns, charges, shields and effects. All of it
+    /// comes from the newest snapshot. An event or a pressed button changes nothing here (docs/MUST-HOLD.md, line 3).
+    /// </summary>
+    public sealed class OwnPanel
+    {
+        private readonly List<SkillButton> buttons = new List<SkillButton>();
+        private readonly List<string> effects = new List<string>();
+
+        /// <summary>By <see cref="AbilitySlot"/>. Empty before the first snapshot.</summary>
+        public IReadOnlyList<SkillButton> Buttons => buttons;
+
+        /// <summary>What all shields together can still take.</summary>
+        public int Shield { get; private set; }
+
+        /// <summary>Stuns, roots, slows and the damage bonus, with the seconds that are left.</summary>
+        public IReadOnlyList<string> Effects => effects;
+
+        public bool IsAlive { get; private set; }
+
+        /// <param name="newest">Null before the first snapshot.</param>
+        /// <param name="heroId">The own one.</param>
+        /// <param name="now"><see cref="ServerClock.Now"/>.</param>
+        public void Read(SnapshotMessage newest, int heroId, double now)
+        {
+            buttons.Clear();
+            effects.Clear();
+            Shield = 0;
+            IsAlive = false;
+            if (newest == null || newest.Own == null) return;
+            OwnSnapshot own = newest.Own;
+            IsAlive = Interpolation.TryFind(newest, heroId, out var hero) && hero.Hp > 0;
+            for (int i = 0; i < own.Shields.Count; i++)
+                if (own.Shields[i].EndTick > newest.Tick) Shield += own.Shields[i].Amount;
+
+            bool isStunned = Tell(StatusKind.Stun, "STUNNED"), isRooted = Tell(StatusKind.Root, "ROOTED");
+            Tell(StatusKind.Slow, "SLOWED");
+            if (own.DamageBuff is DamageBuff buff && buff.EndTick > newest.Tick) effects.Add($"+{buff.BonusBp / 100}% DAMAGE {Left(buff.EndTick)}");
+            for (int slot = 0; slot < AbilitySlots.Count; slot++)
+                buttons.Add(SkillButton.Of(own, (AbilitySlot)slot, newest.Tick, now, IsAlive, isStunned, isRooted));
+
+            bool Tell(StatusKind kind, string word)
+            {
+                int end = 0;
+                for (int i = 0; i < own.Statuses.Count; i++)
+                    if (own.Statuses[i].Kind == kind) end = Math.Max(end, own.Statuses[i].EndTick);
+                if (end <= newest.Tick) return false;
+                effects.Add($"{word} {Left(end)}");
+                return true;
+            }
+
+            string Left(int end) => DuelText.Wait(Math.Max(1, end - Math.Max(now, newest.Tick)) / Simulation.TicksPerSecond);
+        }
+    }
+}

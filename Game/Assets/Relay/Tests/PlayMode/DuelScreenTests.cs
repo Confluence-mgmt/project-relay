@@ -39,8 +39,20 @@ namespace Relay.Game.Tests
             // Every kind of picture once: casts, blows, a block, a windup, a dragon, a death.
             for (int tick = 2; tick <= 120; tick += 2)
             {
-                int hp = tick < 90 ? 900 : 0;
-                server.Show(tick, FakeServer.Six(FakeServer.Hero(me, tick * 20, 0), FakeServer.Hero(foe, 9_000, 500, hp, faceX: -1)));
+                int hp = tick < 90 ? 900 : 0, now = tick;
+                server.Mine = FakeServer.Own(h =>
+                {
+                    h.Shields = new[] { new Shield(200, 500) };
+                    h.Statuses = now > 80 ? new[] { new Status(StatusKind.Slow, foe, 2_500, 500) } : h.Statuses;
+                    h.Abilities[(int)AbilitySlot.E] = new AbilityState(1, 244, 13);
+                    if (now >= 66) h.Abilities[(int)AbilitySlot.Q] = new AbilityState(0, 276, 66);
+                    if (now > 66) h.Cast = new ActiveCast(5, AbilitySlot.Q, 66, h.Facing);
+                });
+                HeroSnapshot[] seen = FakeServer.Six(FakeServer.Hero(me, tick * 20, 0), FakeServer.Hero(foe, 9_000, 500, hp, faceX: -1));
+                // For a while he is out of sight.
+                if (tick > 34 && tick < 46) seen = seen.Where(h => h.EntityId != foe).ToArray();
+                if (tick % 20 == 2) server.Show(tick, seen);
+                else server.ShowChanges(tick, seen);
                 if (tick == 4) server.Happen(tick, 1, me, 0, SimEventKind.CastStarted, (int)AbilitySlot.E);
                 if (tick == 20) server.Happen(tick, 2, me, 0, SimEventKind.CastStarted, (int)AbilitySlot.R);
                 if (tick == 22) server.Happen(tick, 3, foe, 0, SimEventKind.CastStarted, (int)AbilitySlot.W);
@@ -63,6 +75,13 @@ namespace Relay.Game.Tests
             Assert.AreEqual(2.4f, own.Position.X, 0.05f);
             Assert.IsTrue(HeroBar.TryFind(screen.Bars, foe, out HeroBar bar));
             Assert.AreEqual(0, bar.Hp);
+
+            // The own panel is what the last snapshot said.
+            OwnPanel panel = screen.Session.Own;
+            Assert.AreEqual(200, panel.Shield);
+            Assert.IsTrue(panel.Buttons[(int)AbilitySlot.Q].IsRunning && !panel.Buttons[(int)AbilitySlot.Q].IsReady);
+            Assert.AreEqual(1, panel.Buttons[(int)AbilitySlot.E].Charges);
+            Assert.AreEqual(1, panel.Effects.Count);
 
             // The camera is on the own hero.
             MapPoint middle = DuelControls.GroundUnder(Camera.main, Camera.main.pixelRect.center);

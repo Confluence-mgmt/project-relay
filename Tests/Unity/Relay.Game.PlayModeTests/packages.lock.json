@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "dependencies": {
+    ".NETStandard,Version=v2.1": {
+      "NUnit": {
+        "type": "Direct",
+        "requested": "[3.14.0, )",
+        "resolved": "3.14.0",
+        "contentHash": "R7iPwD7kbOaP3o2zldWJbWeMQAvDKD0uld27QvA3PAALl1unl7x0v2J7eGiJOYjimV/BuGT4VJmr45RjS7z4LA==",
+        "dependencies": {
+          "NETStandard.Library": "2.0.0"
+        }
+      },
+      "Microsoft.NETCore.Platforms": {
+        "type": "Transitive",
+        "resolved": "1.1.0",
+        "contentHash": "kz0PEW2lhqygehI/d6XsPCQzD7ff7gUJaVGPVETX611eadGsA3A877GdSlU0LRVMCTH/+P3o2iDTak+S08V2+A=="
+      },
+      "NETStandard.Library": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "7jnbRU+L08FXKMxqUflxEXtVymWvNOrS8yHgu9s6EM8Anr6T/wIX4nZ08j/u3Asz+tCufp3YVwFSEvFTPYmBPA==",
+        "dependencies": {
+          "Microsoft.NETCore.Platforms": "1.1.0"
+        }
+      },
+      "relay.client": {
+        "type": "Project",
+        "dependencies": {
+          "Relay.Protocol": "[1.0.0, )",
+          "Relay.Sim": "[1.0.0, )"
+        }
+      },
+      "relay.content": {
+        "type": "Project",
+        "dependencies": {
+          "Relay.Sim": "[1.0.0, )"
+        }
+      },
+      "relay.game": {
+        "type": "Project",
+        "dependencies": {
+          "Relay.Client": "[1.0.0, )",
+          "Relay.Content": "[1.0.0, )",
+          "Relay.Protocol": "[1.0.0, )",
+          "Relay.Sim": "[1.0.0, )",
+          "Unity.InputSystem": "[1.0.0, )",
+          "UnityStandIns": "[1.0.0, )"
+        }
+      },
+      "relay.game.testkit": {
+        "type": "Project",
+        "dependencies": {
+          "Relay.Content": "[1.0.0, )",
+          "Relay.Protocol": "[1.0.0, )",
+          "Relay.Sim": "[1.0.0, )"
+        }
+      },
+      "relay.protocol": {
+        "type": "Project",
+        "dependencies": {
+          "Relay.Sim": "[1.0.0, )"
+        }
+      },
+      "relay.sim": {
+        "type": "Project"
+      },
+      "unity.inputsystem": {
+        "type": "Project",
+        "dependencies": {
+          "UnityStandIns": "[1.0.0, )"
+        }
+      },
+      "unityengine.testrunner": {
+        "type": "Project"
+      },
+      "unitystandins": {
+        "type": "Project"
+      }
+    },
+    ".NETStandard,Version=v2.1/linux-x64": {},
+    ".NETStandard,Version=v2.1/win-x64": {}
+  }
+}

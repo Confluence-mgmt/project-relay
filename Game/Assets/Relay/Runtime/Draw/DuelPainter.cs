@@ -34,6 +34,7 @@ namespace Relay.Game
         private readonly Mesh strip = new ShapeMesh().Strip().ToMesh("Strip");
         private readonly Mesh cone;
         private readonly Mesh guard;
+        private readonly Mesh askedGuard;
 
         private readonly Dictionary<int, Trail> trails = new Dictionary<int, Trail>();
 
@@ -48,6 +49,7 @@ namespace Relay.Game
             // The shapes are as wide as the rules say. The length comes from the size they are drawn at.
             cone = new ShapeMesh().Arc(0f, 1f, CastBook.Kit.Q.Strikes.Value.HalfAngleDegrees, 16).ToMesh("Cone");
             guard = new ShapeMesh().Arc(0.95f, 1.5f, CastBook.Kit.W.Guard.Value.HalfAngleDegrees, 20).ToMesh("Guard");
+            askedGuard = new ShapeMesh().Arc(1.42f, 1.5f, CastBook.Kit.W.Guard.Value.HalfAngleDegrees, 20).ToMesh("Asked Guard");
         }
 
         public void DrawHeroes(IReadOnlyList<HeroPose> poses, CastBook casts, double now, int ownId)
@@ -55,29 +57,45 @@ namespace Relay.Game
             for (int i = 0; i < poses.Count; i++) DrawHero(poses[i], casts, now, poses[i].EntityId == ownId);
         }
 
-        public void DrawCasts(IReadOnlyList<HeroPose> poses, CastBook casts, ServerClock clock)
+        /// <param name="poses">Where everybody is drawn.</param>
+        /// <param name="casts">What they do.</param>
+        /// <param name="now">The tick of the casts.</param>
+        /// <param name="shown">The tick of the poses of the others, a little before that.</param>
+        public void DrawCasts(IReadOnlyList<HeroPose> poses, CastBook casts, double now, double shown)
         {
-            double now = clock.Now;
-            foreach (var windup in casts.Windups)
+            for (int i = 0; i < casts.Windups.Count; i++)
             {
+                var windup = casts.Windups[i];
                 if (!Interpolation.TryFind(poses, windup.SourceId, out var hero)) continue;
-                float done = Mathf.Clamp01((float)(now - windup.StartTick) / Math.Max(1, windup.ReleaseTick - windup.StartTick));
+                float done = Mathf.Clamp01((float)(casts.TimeOf(windup.SourceId, now) - windup.StartTick) / Math.Max(1, windup.ReleaseTick - windup.StartTick));
                 float length = CastBook.Kit.Basic.RangeMm / 1000f * done;
                 Glow(strip, hero.Position, hero.Facing, 0.4f, length, Palette.Faint(Light(hero.Team), 0.55f));
             }
-            foreach (var cast in casts.Casts)
+            for (int i = 0; i < casts.Casts.Count; i++)
             {
+                var cast = casts.Casts[i];
                 if (!Interpolation.TryFind(poses, cast.SourceId, out var hero)) continue;
+                double time = casts.TimeOf(cast, now);
                 switch (cast.Slot)
                 {
-                    case AbilitySlot.Q: DrawFists(cast, hero, now); break;
-                    case AbilitySlot.W: DrawGuard(cast, hero, now); break;
-                    case AbilitySlot.E: DrawDash(cast, hero, clock.Shown, now); break;
+                    case AbilitySlot.Q: DrawFists(cast, hero, time); break;
+                    case AbilitySlot.W: DrawGuard(cast, hero, time); break;
+                    // The own hero is not drawn in the past.
+                    case AbilitySlot.E: DrawDash(cast, hero, cast.IsOwn ? time : shown, time); break;
                     case AbilitySlot.R: DrawKick(cast, hero, casts); break;
                 }
             }
-            foreach (var shot in casts.Shots) DrawDragon(shot, now);
+            for (int i = 0; i < casts.Shots.Count; i++) DrawDragon(casts.Shots[i], now);
             Forget(casts);
+        }
+
+        /// <summary>
+        /// A guard that was asked for. Thin and pale, nothing like a real one, which is gold and comes only when the server says so.
+        /// </summary>
+        public void DrawAskedGuard(in HeroPose hero, MapPoint cursor)
+        {
+            MapPoint way = cursor - hero.Position;
+            Glow(askedGuard, hero.Position, way.Length > 0.01f ? way.Normalized() : hero.Facing, 1f, 1f, Palette.Faint(Palette.Pale, 0.45f));
         }
 
         /// <param name="mark">The order.</param>
@@ -126,10 +144,10 @@ namespace Relay.Game
         // How far the fist is out: back during a windup, forward right after a blow.
         private static float Reach(CastBook casts, int entityId, double now)
         {
-            double since = now - casts.LastPunch(entityId);
+            double since = casts.TimeOf(entityId, now) - casts.LastPunch(entityId);
             if (since >= 0 && since < PunchTicks) return (float)(1.3 * (1 - since / PunchTicks));
-            foreach (var windup in casts.Windups)
-                if (windup.SourceId == entityId) return -0.45f;
+            for (int i = 0; i < casts.Windups.Count; i++)
+                if (casts.Windups[i].SourceId == entityId) return -0.45f;
             return 0f;
         }
 
@@ -137,10 +155,11 @@ namespace Relay.Game
         private static (float Height, float Spin) Kick(CastBook casts, int entityId, double now)
         {
             const double up = 6, around = 24, down = 36;
-            foreach (var cast in casts.Casts)
+            for (int i = 0; i < casts.Casts.Count; i++)
             {
+                var cast = casts.Casts[i];
                 if (cast.SourceId != entityId || cast.Slot != AbilitySlot.R) continue;
-                double tick = now - cast.StartTick;
+                double tick = casts.TimeOf(cast, now) - cast.StartTick;
                 if (tick < up || tick > down) return (0f, 0f);
                 float height = 1.4f * Mathf.Sin((float)((tick - up) / (down - up) * Math.PI));
                 return (height, 360f * Mathf.Clamp01((float)((tick - up) / (around - up))));
@@ -210,7 +229,7 @@ namespace Relay.Game
             foreach (int id in new List<int>(trails.Keys))
             {
                 bool isAlive = false;
-                foreach (var cast in casts.Casts) isAlive |= cast.CastId == id;
+                for (int i = 0; i < casts.Casts.Count; i++) isAlive |= casts.Casts[i].CastId == id;
                 if (!isAlive) trails.Remove(id);
             }
         }

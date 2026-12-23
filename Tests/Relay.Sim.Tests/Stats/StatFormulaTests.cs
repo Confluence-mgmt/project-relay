@@ -308,8 +308,8 @@ namespace Relay.Sim.Tests.Stats
             const int minute = 1_800;
             Assert.Equal((0, 4, 40), (UnitGrowth.ExtraHealthPercent(UnitKind.MeleeMinion, minute - 1), UnitGrowth.ExtraHealthPercent(UnitKind.RangedMinion, minute), UnitGrowth.ExtraHealthPercent(UnitKind.SiegeRam, 10 * minute)));
             Assert.Equal((50, 0, 0), (UnitGrowth.ExtraHealthPercent(UnitKind.Camp, 10 * minute), UnitGrowth.ExtraHealthPercent(UnitKind.Gate, 10 * minute), UnitGrowth.ExtraHealthPercent(UnitKind.Core, 10 * minute)));
-            Assert.Equal((0, 120), (UnitGrowth.GateArmor(minute - 1), UnitGrowth.GateArmor(10 * minute)));
-            Assert.Equal(45, Hit(100, UnitGrowth.GateArmor(10 * minute)));
+            Assert.Equal((0, 120), (UnitGrowth.GateArmor(minute - 1, 12), UnitGrowth.GateArmor(10 * minute, 12)));
+            Assert.Equal(45, Hit(100, UnitGrowth.GateArmor(10 * minute, 12)));
             // 700 health and 40% more fall to as many hits of 98 as 700 health to hits of 70.
             Assert.Equal(70, Hit(98, UnitGrowth.ExtraHealthPercent(UnitKind.MeleeMinion, 10 * minute)));
             Assert.Equal((25, 28, 36), (UnitGrowth.DamageToHero(UnitKind.Camp, 25, 0), UnitGrowth.DamageToHero(UnitKind.Gate, 25, 3 * minute), UnitGrowth.DamageToHero(UnitKind.MeleeMinion, 26, 10 * minute))); // 36.4

@@ -29,7 +29,7 @@ namespace Relay.Tools
         /// <summary>At the start of each minute, then at the end.</summary>
         public IReadOnlyList<int[]> Gold { get; init; } = Array.Empty<int[]>();
 
-        public IReadOnlyList<int[]> Ranks { get; init; } = Array.Empty<int[]>();
+        public IReadOnlyList<int[]> Levels { get; init; } = Array.Empty<int[]>();
 
         /// <summary>By team: how far its gold was behind that of the other one at the worst moment of the match. Every tick counts.</summary>
         public IReadOnlyList<int> WorstBehind { get; init; } = new int[2];
@@ -71,8 +71,8 @@ namespace Relay.Tools
         /// <summary>Blue's gold minus red's, at the start of a minute.</summary>
         public int Lead(int minute) => Difference(Gold[minute]);
 
-        /// <summary>The same with the ranks of all three together.</summary>
-        public int RankLead(int minute) => Difference(Ranks[minute]);
+        /// <summary>The same with the levels of all three together.</summary>
+        public int LevelLead(int minute) => Difference(Levels[minute]);
 
         /// <summary>How much gold the winner was once behind. 0 when it never was, or for a draw.</summary>
         public int CameBackFrom => Winner is Team winner ? WorstBehind[(int)winner] : 0;
@@ -85,7 +85,7 @@ namespace Relay.Tools
     {
         private readonly int[] _deaths = new int[WorldState.SeatCount], _takedowns = new int[WorldState.SeatCount], _camps = new int[WorldState.SeatCount];
         private readonly int[] _lastHits = new int[WorldState.SeatCount], _orders = new int[WorldState.SeatCount], _refused = new int[WorldState.SeatCount];
-        private readonly List<int[]> _gold = new(), _ranks = new();
+        private readonly List<int[]> _gold = new(), _levels = new();
         private readonly Dictionary<string, int>[] _modes = Enumerable.Range(0, WorldState.SeatCount).Select(_ => new Dictionary<string, int>()).ToArray();
         private readonly List<(int Tick, Team Owner)> _gates = new();
         private readonly List<int> _takedownTicks = new();
@@ -129,7 +129,7 @@ namespace Relay.Tools
             return new MatchRecord
             {
                 Seed = seed, Crews = crews, Status = world.Status, Ticks = world.Tick - 1, Checksum = hasher.Checksum, HadOvertime = _hadOvertime, CoreFell = _coreFell,
-                Gold = _gold, Ranks = _ranks, WorstBehind = _worstBehind, Deaths = _deaths, Takedowns = _takedowns, TakedownTicks = _takedownTicks, UnpaidDeaths = _unpaid,
+                Gold = _gold, Levels = _levels, WorstBehind = _worstBehind, Deaths = _deaths, Takedowns = _takedowns, TakedownTicks = _takedownTicks, UnpaidDeaths = _unpaid,
                 Camps = _camps, LastHits = _lastHits, Orders = _orders, Refused = _refused, Gates = _gates, Modes = _modes,
                 StructureHp = world.Structures.Select(s => s.State.Hp).ToArray(),
             };
@@ -154,7 +154,7 @@ namespace Relay.Tools
         private void Note(WorldState world)
         {
             _gold.Add(GoldOf(world));
-            _ranks.Add(world.Heroes.Select(h => h.Rank).ToArray());
+            _levels.Add(world.Heroes.Select(h => h.Level).ToArray());
         }
     }
 }

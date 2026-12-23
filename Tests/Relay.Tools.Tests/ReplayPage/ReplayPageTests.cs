@@ -221,7 +221,7 @@ namespace Relay.Tools.Tests
             Assert.Contains(labels, l => l.StartsWith('+') && l.EndsWith('%'));
             foreach (string what in new[] { "Using Q", "Using E", "Using R", "Guarding" }) Assert.Contains(doing, d => d.StartsWith(what));
             Assert.True(said.GetProperty("dragons").GetInt32() > 0, "no dragon was drawn where it flies");
-            Assert.Equal("1200 HP +250", said.GetProperty("shieldText").GetString());
+            Assert.Equal("880 HP +250", said.GetProperty("shieldText").GetString());
             Assert.Equal(1, said.GetProperty("shieldBoxes").GetInt32());
 
             // Every kind in words, also those no hero can do yet.

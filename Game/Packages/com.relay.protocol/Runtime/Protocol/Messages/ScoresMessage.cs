@@ -32,14 +32,15 @@ namespace Relay.Protocol
     /// <summary>What nobody may know of the others before the end.</summary>
     public readonly struct FinalScore
     {
-        public FinalScore(int rank, int damage, int gold)
+        public FinalScore(int level, int damage, int gold)
         {
-            Rank = rank;
+            Level = level;
             Damage = damage;
             Gold = gold;
         }
 
-        public int Rank { get; }
+        /// <summary>From 1 to <see cref="StatTable.MostLevel"/>.</summary>
+        public int Level { get; }
 
         /// <summary>HP and shields he took from enemy heroes, an execute included.</summary>
         public int Damage { get; }
@@ -88,7 +89,7 @@ namespace Relay.Protocol
             foreach (var seat in _seats)
             {
                 if (!IsCount(seat.Takedowns) || !IsCount(seat.Deaths) || !IsCount(seat.Assists) || !IsCount(seat.LastHits ?? 0)) return MessageRefusal.OutOfRange;
-                if (seat.Final is FinalScore f && (f.Rank < 0 || f.Rank > RankRules.MaxRank || f.Damage < 0 || f.Gold < 0)) return MessageRefusal.OutOfRange;
+                if (seat.Final is FinalScore f && (f.Level < 1 || f.Level > StatTable.MostLevel || f.Damage < 0 || f.Gold < 0)) return MessageRefusal.OutOfRange;
                 if (seat.Final.HasValue != IsFinal || IsFinal && !seat.LastHits.HasValue) return MessageRefusal.Contradiction;
             }
             return MessageRefusal.None;
@@ -105,7 +106,7 @@ namespace Relay.Protocol
                 writer.WriteBool(seat.LastHits.HasValue);
                 if (seat.LastHits is int lastHits) writer.WriteU16((ushort)lastHits);
                 if (!(seat.Final is FinalScore final)) continue;
-                writer.WriteU8((byte)final.Rank);
+                writer.WriteU8((byte)final.Level);
                 writer.WriteI32(final.Damage);
                 writer.WriteI32(final.Gold);
             }
@@ -122,8 +123,8 @@ namespace Relay.Protocol
                 FinalScore? final = null;
                 if (isFinal)
                 {
-                    int rank = reader.ReadU8(), damage = reader.ReadI32(), gold = reader.ReadI32();
-                    final = new FinalScore(rank, damage, gold);
+                    int level = reader.ReadU8(), damage = reader.ReadI32(), gold = reader.ReadI32();
+                    final = new FinalScore(level, damage, gold);
                 }
                 seats[i] = new ScoreEntry(takedowns, deaths, assists, lastHits, final);
             }

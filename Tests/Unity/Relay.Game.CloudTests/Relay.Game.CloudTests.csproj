@@ -12,6 +12,9 @@
     <PackageReference Include="NUnit" Version="3.6.1" />
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
     <ProjectReference Include="../../../Core/Relay.Client/Relay.Client.csproj" />
+    <ProjectReference Include="../../../Core/Relay.Client.Rooms/Relay.Client.Rooms.csproj" />
+    <!-- The real rules of a room, for a made-up service. -->
+    <ProjectReference Include="../../../Server/Relay.Rooms/Relay.Rooms.csproj" />
     <ProjectReference Include="../../../Core/Relay.Content/Relay.Content.csproj" />
     <ProjectReference Include="../../../Core/Relay.Protocol/Relay.Protocol.csproj" />
     <ProjectReference Include="../../../Core/Relay.Sim/Relay.Sim.csproj" />
@@ -25,5 +28,5 @@
     <ProjectReference Include="../StandIns/Unity.InputSystem/Unity.InputSystem.csproj" />
     <ProjectReference Include="../StandIns/UnityEngine/UnityStandIns.csproj" />
   </ItemGroup>
-  <ItemGroup><Compile Include="Settings/**/*.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="Settings/**/*.cs;Lobby/**/*.cs" /></ItemGroup>
 </Project>

@@ -3,6 +3,7 @@
     "rootNamespace": "Relay.Game",
     "references": [
         "Relay.Client",
+        "Relay.Client.Rooms",
         "Relay.Content",
         "Relay.Protocol",
         "Relay.Sim",

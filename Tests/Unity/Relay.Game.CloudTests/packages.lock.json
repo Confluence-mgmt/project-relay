@@ -71,6 +71,12 @@
           "Relay.Sim": "[1.0.0, )"
         }
       },
+      "relay.client.rooms": {
+        "type": "Project",
+        "dependencies": {
+          "Relay.Protocol": "[1.0.0, )"
+        }
+      },
       "relay.content": {
         "type": "Project",
         "dependencies": {
@@ -87,6 +93,7 @@
         "type": "Project",
         "dependencies": {
           "Relay.Client": "[1.0.0, )",
+          "Relay.Client.Rooms": "[1.0.0, )",
           "Relay.Content": "[1.0.0, )",
           "Relay.Protocol": "[1.0.0, )",
           "Relay.Sim": "[1.0.0, )",
@@ -129,6 +136,9 @@
         "dependencies": {
           "Relay.Sim": "[1.0.0, )"
         }
+      },
+      "relay.rooms": {
+        "type": "Project"
       },
       "relay.server": {
         "type": "Project",

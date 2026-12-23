@@ -58,6 +58,11 @@ namespace Relay.Game
         /// <summary>Shows also what is only for us who build it. The start script says so, see <see cref="LaunchOptions.TestArgument"/>.</summary>
         public bool IsTesting { get; set; }
 
+        /// <summary>
+        /// Other screens lie around the match, see <see cref="LobbyWindow"/>. They choose the seat and play again, so nothing here offers it.
+        /// </summary>
+        public bool IsLed { get; set; }
+
         /// <summary>False while the map is made. Then nobody can join yet.</summary>
         public bool IsReady => rules != null;
 
@@ -129,6 +134,22 @@ namespace Relay.Game
             Session = new DuelSession(connect, options.MatchId, seat, shapes.IsOpen, rules, options.Name);
         }
 
+        /// <summary>Takes a seat that a token opens. When the line is lost, it takes another token and another channel.</summary>
+        public void Join(IChannel channel, ulong matchId, int seat, ReadOnlyMemory<byte> token)
+        {
+            Session?.Dispose();
+            Session = new DuelSession(() => channel, matchId, seat, shapes.IsOpen, rules, null, token);
+        }
+
+        /// <summary>Out of the match, and nothing of it stays on the screen.</summary>
+        public void Leave()
+        {
+            if (Session == null) return;
+            Session.Dispose();
+            Session = null;
+            Forget();
+        }
+
         private void Update()
         {
             if (view == null) return;
@@ -148,7 +169,7 @@ namespace Relay.Game
             for (int i = Windows.Count - 1; i >= 0; i--) Windows[i].Filter(ref pressed, picture);
             if (Session == null)
             {
-                if (MatchNetwork.ConnectLocal != null && pressed.Seat is int seat) Join(() => MatchNetwork.ConnectLocal(options.Port), seat);
+                if (!IsLed && MatchNetwork.ConnectLocal != null && pressed.Seat is int seat) Join(() => MatchNetwork.ConnectLocal(options.Port), seat);
                 return;
             }
 
@@ -162,13 +183,13 @@ namespace Relay.Game
             Follow();
         }
 
-        private bool IsAgainAsked(in DuelButtons pressed) => pressed.Again
-            || Session.Client.State.Result != null && pressed.LeftClick && MatchScreens.IsOnButton(picture, match.Panel.IsMatch && Session.Who.IsKnown, DuelControls.At());
+        private bool IsAgainAsked(in DuelButtons pressed) => !IsLed && (pressed.Again
+            || Session.Client.State.Result != null && pressed.LeftClick && MatchScreens.IsOnButton(picture, match.Panel.IsMatch && Session.Who.IsKnown, DuelControls.At()));
 
         // Another match, or the same one after the connection broke. Nothing on the screen may come from the one before.
         private void Forget()
         {
-            shown = Session.Client;
+            shown = Session?.Client;
             isWelcomed = false;
             poses.Clear();
             bars.Clear();
@@ -273,13 +294,13 @@ namespace Relay.Game
         {
             if (Session == null)
             {
-                hud.DrawTitle(picture, "Project Relay", hasFailed ? NoMap : loading != null ? Loading : MatchNetwork.ConnectLocal == null ? NoNetwork : Choose);
+                if (!IsLed) hud.DrawTitle(picture, "Project Relay", hasFailed ? NoMap : loading != null ? Loading : MatchNetwork.ConnectLocal == null ? NoNetwork : Choose);
                 return;
             }
             ClientState state = Session.Client.State;
             if (state.Result != null)
             {
-                screens.DrawEnd(hud.Pen, picture, Session, match.Panel, state.Result, DuelControls.At());
+                screens.DrawEnd(hud.Pen, picture, Session, match.Panel, state.Result, DuelControls.At(), !IsLed);
                 return;
             }
             // Also while everybody waits for the start.

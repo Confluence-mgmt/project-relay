@@ -22,6 +22,7 @@ namespace UnityEngine
         public static bool isFocused { get; set; } = true; // a test may take it away
         public static int targetFrameRate { get; set; }
         public static void Quit(int exitCode) { }
+        public static string persistentDataPath => System.IO.Path.Combine(System.IO.Path.GetTempPath(), "relay-stand-in");
         internal static void Hear(string text, LogType type = LogType.Log) => logMessageReceived?.Invoke(text, "", type);
     }
 
@@ -96,6 +97,12 @@ namespace UnityEngine
     }
 
     public sealed class GUISkin { public GUIStyle label { get; } = new GUIStyle(); }
+
+    public static class GUIUtility
+    {
+        /// <summary>What Ctrl+V would bring.</summary>
+        public static string systemCopyBuffer { get; set; } = "";
+    }
 
     public static class GUI
     {

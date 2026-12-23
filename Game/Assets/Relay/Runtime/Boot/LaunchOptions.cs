@@ -7,7 +7,7 @@ namespace Relay.Game
     /// <summary>What scripts/play-duel.ps1 tells the game when it starts it. Anything missing or wrong is left at its default.</summary>
     public sealed class LaunchOptions
     {
-        public const string SeatArgument = "-relay-seat", PortArgument = "-relay-port", MatchArgument = "-relay-match", PlaceArgument = "-relay-place", KitArgument = "-relay-kit", MapArgument = "-relay-map", NameArgument = "-relay-name", TestArgument = "-relay-test";
+        public const string SeatArgument = "-relay-seat", PortArgument = "-relay-port", MatchArgument = "-relay-match", PlaceArgument = "-relay-place", KitArgument = "-relay-kit", MapArgument = "-relay-map", NameArgument = "-relay-name", TestArgument = "-relay-test", ServiceArgument = "-relay-service";
 
         private LaunchOptions() { }
 
@@ -36,6 +36,9 @@ namespace Relay.Game
         /// <summary>Whether the window also shows what is only for us who build it.</summary>
         public bool IsTesting { get; private set; }
 
+        /// <summary>Where the room service is. Null: no screens around the match, and the seat comes from the options or the keyboard.</summary>
+        public Uri Service { get; private set; }
+
         public static LaunchOptions Read(string[] arguments)
         {
             var options = new LaunchOptions();
@@ -47,6 +50,7 @@ namespace Relay.Game
             options.IsPractice = After(KitArgument) == "practice";
             options.IsMatch = After(MapArgument) == "full";
             options.Name = After(NameArgument);
+            if (Uri.TryCreate(After(ServiceArgument), UriKind.Absolute, out Uri service) && (service.Scheme == Uri.UriSchemeHttps || service.Scheme == Uri.UriSchemeHttp && service.IsLoopback)) options.Service = service;
             options.IsTesting = Array.IndexOf(arguments, TestArgument) >= 0;
             return options;
 

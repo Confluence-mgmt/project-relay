@@ -3,6 +3,7 @@
   <ItemGroup><Compile Include="$(Assets)Runtime/**/*.cs" LinkBase="Relay.Game" /></ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../../Core/Relay.Client/Relay.Client.csproj" />
+    <ProjectReference Include="../../../Core/Relay.Client.Rooms/Relay.Client.Rooms.csproj" />
     <ProjectReference Include="../../../Core/Relay.Content/Relay.Content.csproj" />
     <ProjectReference Include="../../../Core/Relay.Protocol/Relay.Protocol.csproj" />
     <ProjectReference Include="../../../Core/Relay.Sim/Relay.Sim.csproj" />

@@ -7,6 +7,7 @@ Game/                        Unity project (client only)
   Packages/com.relay.core/   Runtime/Sim, Runtime/Content   rules and data, no engine
   Packages/com.relay.protocol/  Runtime/Protocol            wire messages, channel interface
   Packages/com.relay.devnet/    Runtime/DevNet              local-only network, never released
+  Packages/com.relay.steam/     Runtime/Steam               a channel over Steam, no file of Valve in it
   Packages/com.relay.client/    Runtime/Client              what a client knows, no engine
                                 Runtime/Rooms               talks to the room service, no engine
   Assets/Relay/              scenes, input, camera, HUD, presentation (Unity, needs the PC)
@@ -25,6 +26,7 @@ Sim  <-  Content
 Sim  <-  Protocol  <-  DevNet (debug builds only)
 Sim, Protocol  <-  Client  <-  Unity, Tools
 Protocol  <-  Client.Rooms  <-  Unity
+Protocol  <-  Steam  <-  Steam.Server
 Sim, Content, Protocol  <-  Server  <-  Tools
 Rooms, Server  <-  Service
 ```

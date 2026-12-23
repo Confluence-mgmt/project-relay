@@ -40,6 +40,7 @@ namespace Relay.Game
                     // Two halves that do not meet.
                     hand = new ShapeMesh()
                         .Box(new Vector3(-0.16f, 0.8f, 0.7f), new Vector3(0.1f, 1.25f, 0.9f)).Box(new Vector3(-0.04f, 1.4f, 0.74f), new Vector3(0.22f, 1.85f, 0.94f)).ToMesh("Sable Prism");
+                    break;
                 case HeroKind.Vex:
                     body = new ShapeMesh().Turned(20, (0f, 0f), (0.3f, 0.05f), (0.42f, 0.3f), (0.4f, 1.05f), (0.3f, 1.3f), (0.22f, 1.5f), (0f, 1.6f))
                         .Box(new Vector3(-0.22f, 1.05f, -1.05f), new Vector3(-0.06f, 1.15f, -0.25f)).Box(new Vector3(0.06f, 1.05f, -1.05f), new Vector3(0.22f, 1.15f, -0.25f)).ToMesh("Vex Body");

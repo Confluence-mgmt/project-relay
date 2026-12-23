@@ -215,13 +215,13 @@ namespace Relay.Game.Tests
             Assert.AreEqual("Glyph", HeroKit.NameOf(screen.Session.Own.Kit, AbilitySlot.E));
             Assert.AreEqual(0, Count("Ground Strip") + Count("Ground Disc") + Count("Ground Ring"));
 
-            // Her own strip, on the frame after the press. Two edges, the fill, the front and what runs along.
+            // Her own strip, on the frame after the press: two edges and the front, and no fill, because that means danger (ruling R134).
             Keyboard.current.qKey.wasPressedThisFrame = true;
             Engine.Frame();
             Engine.Frame();
             Assert.AreEqual(1, screen.Session.Client.Own.Areas.Count);
             int own = Count("Ground Strip");
-            Assert.Greater(own, 0);
+            Assert.AreEqual(4, own);
             Assert.AreEqual(0, Count("Ground Disc"));
 
             var at = new Vec2(0, 25_000);
@@ -231,10 +231,10 @@ namespace Relay.Game.Tests
             {
                 server.Areas = new[] { Of(team, SableKit.Hero, AbilitySlot.R) };
                 Show(team == Team.Blue ? 104 : 108);
-                Assert.AreEqual((1, edges, 1), (Count("Ground Disc"), Count("Ground Ring"), Count("Ground Closing")), $"Eclipse of {team}");
+                Assert.AreEqual((edges - 1, edges, 1), (Count("Ground Disc"), Count("Ground Ring"), Count("Ground Closing")), $"Eclipse of {team}");
                 server.Areas = new[] { Of(team, SableKit.Hero, AbilitySlot.E) };
                 Show(team == Team.Blue ? 106 : 110);
-                Assert.AreEqual((1, edges, 0), (Count("Ground Disc"), Count("Ground Ring"), Count("Ground Closing")), $"Glyph of {team}");
+                Assert.AreEqual((edges - 1, edges, 0), (Count("Ground Disc"), Count("Ground Ring"), Count("Ground Closing")), $"Glyph of {team}");
             }
         }
 

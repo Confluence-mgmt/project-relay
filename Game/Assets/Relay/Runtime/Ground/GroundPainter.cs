@@ -7,7 +7,7 @@ namespace Relay.Game
     /// <summary>
     /// What heroes draw on the ground, exactly as large as it works. Three outlines that nobody can take for one another (SPEC section 35): a strip with a front that runs
     /// along it until it breaks, a circle that a second ring closes in on until it strikes, and a field with spokes that turns as long as it slows. What is hostile
-    /// has a second edge outside the first, so that color is not the only sign.
+    /// is filled and has a hard red edge and a second one outside it, so that color is not the only sign. That of the own team is thin and pale (ruling R134).
     /// </summary>
     public sealed class GroundPainter
     {
@@ -43,7 +43,7 @@ namespace Relay.Game
             {
                 float left = 1f - (float)(now - broken[i].EndTick) / FlashTicks;
                 if (left <= 0f || left > 1.5f) broken.RemoveAt(i);
-                else Fill(broken[i], Palette.Faint(Color.white, 0.75f * Mathf.Clamp01(left)));
+                else Fill(broken[i], Palette.Faint(Color.white, (broken[i].Team != mine ? 0.75f : 0.35f) * Mathf.Clamp01(left)));
             }
         }
 
@@ -57,10 +57,10 @@ namespace Relay.Game
         private void DrawOne(in GroundArea area, double now, bool isHostile)
         {
             float done = Mathf.Clamp01((float)(now - area.StartTick) / Mathf.Max(1, area.Def.FirstTick));
-            Color color = isHostile ? Danger : Color.Lerp(Palette.Of(area.Team), Color.white, 0.35f), edge = Palette.Faint(color, 0.95f);
+            Color color = isHostile ? Danger : Palette.Pale, edge = Palette.Faint(color, isHostile ? 0.95f : 0.45f);
             MapPoint place = MapPoint.From(area.Place);
             float size = area.Def.RadiusMm / 1000f;
-            Fill(area, Palette.Faint(color, area.Def.Damage == 0 ? 0.2f : 0.12f + 0.23f * done));
+            if (isHostile) Fill(area, Palette.Faint(color, area.Def.Damage == 0 ? 0.2f : 0.12f + 0.23f * done));
             if (area.Def.IsStrip)
             {
                 MapPoint along = new MapPoint(area.Aim.X, area.Aim.Y).Normalized(), across = new MapPoint(-along.Y, along.X);
@@ -70,7 +70,7 @@ namespace Relay.Game
                     Lay(strip, place + across * (side * size), along, EdgeWidth, length, edge);
                     if (isHostile) Lay(strip, place + across * (side * (size + 0.2f)), along, EdgeWidth * 0.6f, length, edge);
                 }
-                Lay(strip, place, along, size * 2f, length * done, Palette.Faint(color, 0.25f));
+                if (isHostile) Lay(strip, place, along, size * 2f, length * done, Palette.Faint(color, 0.25f));
                 Lay(strip, place + along * (length * done), across, EdgeWidth * 2f, size, edge);
                 Lay(strip, place + along * (length * done), across * -1f, EdgeWidth * 2f, size, edge);
                 return;
@@ -87,7 +87,7 @@ namespace Relay.Game
             {
                 float angle = (spoke * 360f / SpokesPerTurn + (float)(now - area.StartTick) * DegreesPerTick) * Mathf.Deg2Rad;
                 var way = new MapPoint(Mathf.Sin(angle), Mathf.Cos(angle));
-                Lay(strip, place + way * (size * 0.35f), way, 0.12f, size * 0.5f, Palette.Faint(color, 0.7f));
+                Lay(strip, place + way * (size * 0.35f), way, 0.12f, size * 0.5f, Palette.Faint(color, isHostile ? 0.7f : 0.35f));
             }
         }
 

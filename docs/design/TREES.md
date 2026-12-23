@@ -34,7 +34,7 @@ Every hero has **two specs now**, and the name says what each one is. Each has a
 does not.
 
 **Is one of them simply better?** We measured two things, and they do not agree, so here are both. In **whole matches** every spec wins between 44 and 56 of 100. In **fights to the last man** the ones who last are ahead: Iron
-Body wins about 60 against Killing Blow, Vanguard 56 against Warrior. That is their job. Killing Blow and Warrior make up for it between the fights. Sable, Vex and Mira are not in the game yet: **theirs are only thought through.**
+Body wins about 60 against Killing Blow, Vanguard 56 against Warrior. That is their job. Killing Blow and Warrior make up for it between the fights. Of Sable and Vex only the kits are in the game, and Mira is not: **their trees are only thought through.**
 
 ---
 

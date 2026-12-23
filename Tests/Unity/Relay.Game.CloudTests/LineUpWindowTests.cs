@@ -179,6 +179,19 @@ namespace Relay.Game.Tests
             CollectionAssert.Contains(Words(), "Ann (Kite)  1200");
         }
 
+        [TestCase("Jo", "Jo")]
+        [TestCase("<b>Jo</b>", "bJo/b")]
+        [TestCase(null, "")]
+        public void The_name_of_the_start_script_goes_along(string given, string sent)
+        {
+            var another = new GameObject("Another").AddComponent<DuelScreen>();
+            another.Open(UnityEngine.Object.FindAnyObjectByType<RelayCamera>(), new Material(new Shader()), LaunchOptions.Read(given == null ? new string[0] : new[] { LaunchOptions.NameArgument, given }));
+            server = new FakeServer();
+            another.Join(() => server, 0);
+            Engine.Frame();
+            Assert.AreEqual(sent, server.Joined.Name);
+        }
+
         [TestCase(0)]
         [TestCase(9)]
         public void A_hero_from_another_version_is_said_and_not_drawn(int number)

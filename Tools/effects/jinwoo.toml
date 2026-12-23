@@ -129,7 +129,7 @@ layer = "under"
 [[q]]
 at = 47.5
 sheet = "thrust_big"
-life = 7.5
+life = 5.5
 plane = "aim"
 place = [0.0, 0.80, 1.15]
 size = [2.45, 1.70]

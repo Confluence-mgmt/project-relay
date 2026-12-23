@@ -1,7 +1,7 @@
 # How we make animation
 
 Checked 22 December 2026. Written for people who build heroes here. The tool is `Tools/animation`, the first proof is
-[JINWOO-Q.md](JINWOO-Q.md).
+[JINWOO-Q.md](JINWOO-Q.md). All his moves with effects: [JINWOO-MOVES.md](JINWOO-MOVES.md).
 
 ## What the best say
 
@@ -89,5 +89,5 @@ pose rest was tested on a changed copy of our own body. The Unity way has not be
   cast tick. Hips and legs were made to fit each other in them. A masked upper body over the run is the simpler second
   choice, but it loses the hips, and with them part of the weight.
 - Start and stop Q with a blend of about three ticks. Inertial blending is better if the engine setup allows it.
-- Sash and hair are not in the clips. Use spring bones. Trails and sparks follow `hand_L` and `hand_R`.
+- Skirt and sash are in the clips of a body that has cloth bones. Hair is stiff. Trails and sparks follow `hand_L` and `hand_R`.
 - We have not opened these files in Unity. Blender reads them back within half a millimetre of the solved clip.

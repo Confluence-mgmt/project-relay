@@ -34,7 +34,9 @@ namespace Relay.Tools.Tests.Matches
                 // By the minute, because a match can be over after ten.
                 int minutes = r.Ticks / 1_800;
                 Assert.All(new[] { 0, 2, 3, 5 }, seat => Assert.True(r.LastHits[seat] >= 2 * minutes, $"seat {seat} has {r.LastHits[seat]} last hits in {minutes} minutes"));
-                Assert.All(new[] { 1, 4 }, seat => Assert.True(r.Camps[seat] * 4 >= minutes, $"seat {seat} has {r.Camps[seat]} camps in {minutes} minutes"));
+                // A jungler who fights and defends all the time may have 3 camps in 15 minutes: of 400 four had less than one in four minutes, the fewest
+                // was one in seven. One who does nothing shows up here, and whether they farm at all in the average below.
+                Assert.All(new[] { 1, 4 }, seat => Assert.True(r.Camps[seat] * 8 >= minutes, $"seat {seat} has {r.Camps[seat]} camps in {minutes} minutes"));
                 Assert.True(r.Takedowns.Sum() >= 2);
                 Assert.Contains(r.StructureHp, hp => hp != LaneNumbers.Of(UnitKind.Gate).MaxHp && hp != LaneNumbers.Of(UnitKind.Core).MaxHp);
             });

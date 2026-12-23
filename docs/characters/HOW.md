@@ -181,6 +181,6 @@ Riot's own lessons are videos, and their pages say little in text. Some Valve pa
 
 | Thing | Licence | In the repo |
 |---|---|---|
-| [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh, targets, weights, pinned at commit `a8bc2d54ff0ac92e78ff71431b1023eda42bf482` | [CC0 for assets](https://static.makehumancommunity.org/about/license.html). The program is AGPL: not run, not copied | No, fetched by `setup.sh` |
+| [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh, targets, weights, pinned at commit `a8bc2d54ff0ac92e78ff71431b1023eda42bf482` | [CC0 for assets](https://static.makehumancommunity.org/about/license.html). The program is AGPL: not run, not copied | The raw files not, `setup.sh` fetches them. What we made of them is: Jinwoo's body, since T-088. The makers' own words are in [IN-THE-REPO.md](../assets/IN-THE-REPO.md) |
 | Blender | GPL, a tool. What it makes is ours | No |
-| Clothes, hair, gauntlets, paint, surroundings, scripts | Ours | Scripts only |
+| Clothes, hair, gauntlets, paint, surroundings, scripts | Ours | Scripts, and Jinwoo's finished mesh and pictures in `Game/Assets/Relay/Resources/Heroes/Jinwoo` |

@@ -489,12 +489,13 @@ namespace Relay.Client
             hero.Order = own.Order;
             hero.OrderTargetId = IdOf(own.OrderTargetId);
             hero.MoveGoal = own.MoveGoal;
-            if (own.Order == OrderKind.Attack && own.OrderTargetId == EntityIds.None || own.Order == OrderKind.Move && own.MoveGoal == null)
+            if (own.Order == OrderKind.Attack && own.OrderTargetId == EntityIds.None || own.Order == OrderKind.Move && (own.MoveGoal == null || seen.Windup.HasValue))
             {
-                // The target is out of sight. The hero goes to where it was seen last (SPEC section 04), after the blow that has begun (ruling R64).
+                // The target is out of sight. The hero goes to where it was seen last (SPEC section 04), also in steps during the
+                // blow that has begun. Nobody else has a windup without an order to attack (ruling R64).
                 hero.Order = OrderKind.Move;
-                hero.LostTargetId = ShownUnits.Gone;
-                hero.TargetSeenAt = _targetSeenAt ?? hero.Position;
+                hero.LostTargetId = EntityIds.IsHero(_targetId) ? ShownUnits.Gone : ShownUnits.GoneUnit; // he steps only after a hero
+                hero.TargetSeenAt = own.MoveGoal ?? _targetSeenAt ?? hero.Position;
                 hero.MoveGoal = seen.Windup.HasValue ? (Vec2?)null : hero.TargetSeenAt;
             }
             if (seen.Windup is WindupSnapshot windup)

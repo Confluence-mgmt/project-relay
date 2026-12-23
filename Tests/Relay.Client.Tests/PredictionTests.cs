@@ -62,6 +62,35 @@ namespace Relay.Client.Tests
             Assert.InRange(attack.Me.Windup!.Value.StartTick, expected - 1, expected + 1);
         }
 
+        /// <summary>He steps after someone who walks out of reach during the windup. The own game does the same, at once and without a jump.</summary>
+        [Theory]
+        [InlineData(30, false)]
+        [InlineData(80, false)]
+        [InlineData(30, true)]
+        [InlineData(80, true)]
+        public void Steps_after_the_target_in_the_windup(int roundTripMs, bool hides)
+        {
+            var server = Facing(1_100, roundTripMs);
+            server.World.Heroes[3].Order = OrderKind.Move;
+            server.World.Heroes[3].MoveGoal = new Vec2(20_000, 0);
+            server.Run(100); // the snapshots have to show first that he walks
+            Assert.True(server.Client.Attack(4));
+            Assert.True(server.RunUntil(() => server.Own.Windup.HasValue, 200));
+            Vec2 before = server.Own.Position;
+            if (hides)
+            {
+                Assert.True(server.RunUntil(() => server.Me.Windup.HasValue, 200));
+                server.Hidden.Add(4);
+            }
+            Assert.True(server.RunUntil(() => server.Own.Windup == null, 400));
+            Assert.InRange(server.Own.Position.X - before.X, 300, 1_300);
+            server.Run(hides ? 100 : 400); // the rules of the server still see him, so after the blow the two go different ways
+            Assert.Equal(0, server.Own.Snaps);
+            // Seen all the time there is nothing to put right at all. The pretended brush is unknown to the rules of the server, so there one step or two are.
+            Assert.InRange(Largest(server), 0, hides ? 2 * 184 : 0);
+            if (!hides) Assert.Contains(server.Events, e => e.Kind == SimEventKind.Damage && e.TargetId == 4);
+        }
+
         [Theory]
         [InlineData(0)]
         [InlineData(30)]

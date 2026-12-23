@@ -49,9 +49,15 @@ namespace Relay.Sim
         public SeenCast? Cast { get; }
 
         // Everybody can work these out from what he sees: the hero and his level.
-        private StatSheet? Sheet => Def.Stats?.At(Level);
+        internal StatSheet? Sheet => Def.Stats?.At(Level);
 
         public int BasicDamage => Sheet?.Basic ?? Def.Basic.Damage;
+
+        /// <summary>From one basic to the next, in hundredths of a tick.</summary>
+        public int BasicHundredths => Def.BasicHundredthsWith(Sheet);
+
+        public int WindupTicks => Def.WindupTicksWith(Sheet);
+        public int SpeedMmPerSec => Def.SpeedWith(Sheet);
 
         public int ResistTo(HitKind kind) => HeroState.ResistOf(Sheet, kind);
 

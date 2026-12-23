@@ -339,7 +339,7 @@ namespace Relay.Tools.Playtest
             bool isArcher = me.Def.Basic.ProjectileSpeedMmPerSec > 0;
             if (isArcher && now >= me.AttackReadyTick - 6 && far * 1000 < me.Def.Basic.RangeMm) return me.Order == OrderKind.Attack ? null : Hit(foe);
             bool isNearHelp = look.Friends.Any(f => f.Kind is UnitKind.Gate or UnitKind.Core && Far(f.Place, me.Position) < 16);
-            if (far < 3 && !isNearHelp && !isArcher && (foe.Def?.SpeedMmPerSec ?? 0) >= me.Def.SpeedMmPerSec) return Fight(look, me, foe, now);
+            if (far < 3 && !isNearHelp && !isArcher && (foe.Def?.SpeedWith(foe.Def.Stats?.At(foe.Level)) ?? 0) >= me.SpeedMmPerSec) return Fight(look, me, foe, now);
             return WalkTo(back, me, now);
         }
 
@@ -395,7 +395,7 @@ namespace Relay.Tools.Playtest
             {
                 if (Far(minion.Place, me.Position) > reach + 4 || isUnderFire(minion.Place)) continue;
                 // He sees how fast it is losing HP, and knows how long his own blow takes to get there.
-                double later = 0.55 + me.Def.Basic.WindupTicks / 30.0 + Math.Max(0, Far(minion.Place, me.Position) - reach) / (me.Def.SpeedMmPerSec / 1000.0)
+                double later = 0.55 + me.WindupTicks / 30.0 + Math.Max(0, Far(minion.Place, me.Position) - reach) / (me.SpeedMmPerSec / 1000.0)
                     + (me.Def.Basic.ProjectileSpeedMmPerSec > 0 ? Far(minion.Place, me.Position) * 1000 / me.Def.Basic.ProjectileSpeedMmPerSec : 0);
                 double then = minion.Hp - LossOf(minion) * later;
                 if (then > blow + JudgementHp * PersonProfile.Gauss(_random) || then < -2 * JudgementHp) continue;

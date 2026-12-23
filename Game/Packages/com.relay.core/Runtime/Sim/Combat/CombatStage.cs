@@ -61,12 +61,15 @@ namespace Relay.Sim
 
                 var basic = hero.Def.Basic;
                 int rangeMm = hero.BasicRangeMm(world.Tick);
-                if (world.Tick < windup.StartTick + basic.WindupTicks) continue;
+                if (world.Tick < windup.ReleaseTick) continue;
 
                 // Hit or miss, the attack is spent, and so is what it had on top.
                 hero.Windup = null;
                 hero.NextBasic = null;
-                hero.AttackReadyTick = windup.StartTick + basic.PeriodTicks;
+                // As fast as he is now. Who struck the moment he could keeps the hundredths of a tick, or a little attack speed would buy nothing.
+                var (pace, ticks) = hero.Pace.Attack(hero.BasicHundredths, isUnbroken: windup.StartTick == hero.AttackReadyTick);
+                hero.Pace = pace;
+                hero.AttackReadyTick = windup.StartTick + ticks;
 
                 // Only a blow checks its reach again (SPEC section 11). A shot leaves, and follows.
                 if (basic.ProjectileSpeedMmPerSec > 0)
@@ -420,7 +423,7 @@ namespace Relay.Sim
             if (hero.Windup.HasValue || hero.Cast.HasValue || hero.BufferedCast.HasValue || !inRange || world.Tick < hero.AttackReadyTick) return;
 
             int castId = world.TakeCastId();
-            hero.Windup = new AttackWindup(castId, target.Id, world.Tick);
+            hero.Windup = new AttackWindup(castId, target.Id, world.Tick, hero.WindupTicks);
             // On the very same spot there is nowhere to turn to.
             if (Direction.TryFrom(target.Place - hero.Position, out Direction facing)) hero.Facing = facing;
             tick.AddEvent(world, SimEventKind.AttackStarted, castId, hero.EntityId, target.Id);

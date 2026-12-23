@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Relay.Sim
@@ -81,6 +82,16 @@ namespace Relay.Sim
 
         public static readonly IReadOnlyList<HeroStats> Heroes = new[] { Jinwoo, Braum, Kite, Sable, Vex, Mira };
 
+        /// <summary>For files and checksums: his place in <see cref="Heroes"/> from 1 on. 0 for none.</summary>
+        public static int NumberOf(HeroStats? stats)
+        {
+            if (stats == null) return 0;
+            for (int i = 0; i < Heroes.Count; i++) if (Heroes[i] == stats) return i + 1;
+            throw new ArgumentException("Not one of the heroes.", nameof(stats));
+        }
+
+        public static HeroStats? ByNumber(int number) => number == 0 ? null : number > 0 && number <= Heroes.Count ? Heroes[number - 1] : throw new ArgumentOutOfRangeException(nameof(number));
+
         // ---- levels ------------------------------------------------------------------------------------------------------------------
 
         public const int MostLevel = 10;
@@ -119,8 +130,14 @@ namespace Relay.Sim
         public const int CampHealthPerMinute = 5, CampDamagePerMinute = 4;
         public const int GateDamagePerMinute = 4;
 
-        /// <summary>Points of armor, not percent.</summary>
-        public const int GateArmorPerMinute = 12;
+        /// <summary>Points of armor, not percent. For a match in which people buy items.</summary>
+        public const int GateArmorWithItems = 12;
+
+        /// <summary>
+        /// What counts today. There is no shop yet, so nobody grows with the gates: with 12, 79 of 100 matches of bots ran to the clock, with 0 they are as long
+        /// as before (T-110). <b>The ticket that brings items to life puts <see cref="GateArmorWithItems"/> here</b>, and measures the length again.
+        /// </summary>
+        public const int GateArmorPerMinute = 0;
 
         private static StatGrowth Line(int first, int perLevel) => new StatGrowth(first, perLevel);
     }

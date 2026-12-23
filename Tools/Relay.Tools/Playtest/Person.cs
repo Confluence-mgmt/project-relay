@@ -7,7 +7,7 @@ using Relay.Sim;
 namespace Relay.Tools.Playtest
 {
     /// <summary>What someone remembers of a thing on the screen.</summary>
-    internal readonly record struct Seen(int Id, UnitKind Kind, Vec2 Place, int Hp, int MaxHp, int Rank = 0, HeroDef? Def = null, ActiveCast? Cast = null, int VictimId = 0)
+    internal readonly record struct Seen(int Id, UnitKind Kind, Vec2 Place, int Hp, int MaxHp, int Level = 1, HeroDef? Def = null, ActiveCast? Cast = null, int VictimId = 0)
     {
         public bool IsHero => Kind == UnitKind.Hero;
         public bool IsMinion => LaneNumbers.IsMinion(Kind);
@@ -131,7 +131,7 @@ namespace Relay.Tools.Playtest
         private static Seen SeenAs(WorldState world, in UnitInfo unit)
         {
             if (world.FindHero(unit.Id) is HeroState hero)
-                return new Seen(unit.Id, unit.Kind, unit.Place, unit.Hp, unit.MaxHp, hero.Rank, hero.Def, hero.Cast, hero.Windup?.TargetId ?? 0);
+                return new Seen(unit.Id, unit.Kind, unit.Place, unit.Hp, unit.MaxHp, hero.Level, hero.Def, hero.Cast, hero.Windup?.TargetId ?? 0);
             return new Seen(unit.Id, unit.Kind, unit.Place, unit.Hp, unit.MaxHp);
         }
 
@@ -343,7 +343,7 @@ namespace Relay.Tools.Playtest
             return WalkTo(back, me, now);
         }
 
-        private static double Strength(Seen hero) => hero.Hp * (1 + 0.05 * hero.Rank);
+        private static double Strength(Seen hero) => hero.Hp * (1 + 0.05 * (hero.Level - 1));
 
         private Intent? Fight(Look look, HeroState me, Seen prey, int now)
         {
@@ -390,7 +390,7 @@ namespace Relay.Tools.Playtest
             double reach = me.Def.Basic.RangeMm / 1000.0;
 
             // A last hit, as well as he can judge it: a little early or a little late.
-            int blow = me.Def.Basic.Damage * (100 + 3 * me.Rank) / 100;
+            int blow = me.BasicDamage * 100 / (100 + UnitGrowth.ExtraHealthPercent(UnitKind.MeleeMinion, now));
             foreach (var minion in wave.OrderBy(m => Far(m.Place, me.Position)))
             {
                 if (Far(minion.Place, me.Position) > reach + 4 || isUnderFire(minion.Place)) continue;

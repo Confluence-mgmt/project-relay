@@ -78,6 +78,29 @@ namespace Relay.Tools.Tests.Matches
             Assert.NotEqual(first.Checksum, Records.Value[2].Checksum);
         }
 
+        /// <summary>T-131: bots buy items by themselves, and what those do happens in the match.</summary>
+        [Fact]
+        public void They_use_what_they_buy()
+        {
+            var heroes = new[] { HeroSheet.Braum, HeroSheet.Jinwoo, HeroSheet.Kite };
+            ChoiceNode? left = new ChoiceNode(ChoiceSide.Left), right = new ChoiceNode(ChoiceSide.Right);
+            var bought = new HashSet<ItemPassive>();
+            int crits = 0, stings = 0, saved = 0, storms = 0;
+            WholeMatch.Play(6_700, new BotCrewSheet("a", BotSkill.Regular, heroes, new[] { left, right, left }), new BotCrewSheet("b", BotSkill.Regular, heroes, new[] { right, left, right }), (simulation, tick) =>
+            {
+                crits += tick.Events.Count(e => (e.Flags & SimEventFlags.Crit) != 0);
+                stings += tick.Events.Count(e => (e.Flags & SimEventFlags.Passive) != 0);
+                saved += tick.Events.Count(e => e.Kind == SimEventKind.ShieldGained);
+                foreach (var hero in simulation.World.Heroes)
+                {
+                    foreach (var passive in Enum.GetValues<ItemPassive>()) if (hero.Owned.Has(passive)) bought.Add(passive);
+                    if (hero.Passives.StormStacks(simulation.World.Tick) == ItemTable.StormMostStacks) storms++;
+                }
+            });
+            _output.WriteLine($"{string.Join(", ", bought)}: {crits} crits, {stings} hits by passives, {saved} shields, {storms} ticks of a full Storm");
+            Assert.True(bought.Count >= 5 && crits > 20 && stings > 5 && saved > 0 && storms > 0, $"{string.Join(", ", bought)}: {crits} crits, {stings} hits by passives, {saved} shields, {storms} ticks of a full Storm");
+        }
+
         [Fact]
         public void Stronger_wins()
         {

@@ -335,7 +335,7 @@ namespace Relay.Sim.Tests.Loop
 
             // Two runs in one program can agree and still differ from another computer. This value must be the same everywhere.
             // It changes only when the rules or the state change on purpose. Then old replays are incompatible.
-            Assert.Equal("122c84ba997782da", first[^1].ToString("x16"));
+            Assert.Equal("206d2bfbca31eadf", first[^1].ToString("x16"));
         }
 
         [Fact]

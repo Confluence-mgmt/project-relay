@@ -303,7 +303,7 @@ namespace Relay.Sim.Tests.Items
             {
                 match = Own(new SpecMatch().Put(1, 0), 1, RedThread).Until(5);
                 match[1].Hp = 100;
-                int id = isGate ? match.World.Structures.First(s => s.Team == Team.Red).Id : match.World.SpawnMinion(UnitKind.MeleeMinion, Team.Red, SmithLane.Upper, new Vec2(1_500, 1_000), Direction.From(new Vec2(-1, 0)));
+                int id = isGate ? match.World.Structures.First(s => s.Team == Team.Red && s.Kind == UnitKind.Gate).Id : match.World.SpawnMinion(UnitKind.MeleeMinion, Team.Red, SmithLane.Upper, new Vec2(1_500, 1_000), Direction.From(new Vec2(-1, 0)));
                 match.Hit(5, 1, id, 100_000).Until(6);
                 Assert.Equal(100 + match.Damage(1, id).Single().Amount / 10, match[1].Hp);
             }

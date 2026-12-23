@@ -16,28 +16,28 @@ namespace Relay.Sim.Tests.Match
 
             // The last hit has it all, whoever else was there.
             match.Hit(10, 2, melee, 300).Hit(20, 1, melee).Hit(30, 1, ranged).Hit(40, 3, ram).Hit(50, own, lost).Until(100);
-            Assert.Equal(new[] { 36, 0, 32, 0, 0, 0 }, match.Golds);
+            Assert.Equal(new[] { Pay.Melee + Pay.Archer, 0, Pay.Ram, 0, 0, 0 }, match.Golds);
 
-            // From 00:10 on everyone gets one a second. A camp pays whoever kills it, on either side of the map.
+            // From 00:10 on everyone gets 6 and then 5 a second. A camp pays whoever kills it, on either side of the map.
             match.Hit(301, 1, EastFang).Hit(302, 4, EastShell).Until(331);
-            Assert.Equal(new[] { 36 + 80 + 2, 2, 34, 82, 2, 2 }, match.Golds);
+            Assert.Equal(new[] { 85 + Pay.Camp + 11, 11, 136, 236, 11, 11 }, match.Golds);
 
-            // A hero: 120, and 60 for the others who hurt or held him. A shield is hurt too. Whoever comes too late gets nothing.
+            // A hero: 750, and 375 for the others who hurt or held him. A shield is hurt too. Whoever comes too late gets nothing.
             HeroEffects.GiveShield(match.World, new TickData(), match.Hero(3), 1, 4, 50, 200);
             match.Hit(340, 2, 4, 30).Hit(350, 3, 4, 10, new HitStatus(StatusKind.Slow, 2_500, 30)).Hit(355, 1, 4).Hit(355, 2, 4).Until(356);
-            Assert.Equal(new[] { 118 + 120, 2 + 30, 34 + 30, 82, 2, 2 }, match.Golds);
+            Assert.Equal(new[] { 321 + Pay.Kill, 11 + 188, 136 + 187, 236, 11, 11 }, match.Golds);
 
-            // A core is worth nothing. Of a gate everyone has 60, and more is for those who are near. Nobody is.
+            // A core is worth nothing. Of a gate everyone has 250, and more is for those who are near. Nobody is.
             match.Minion(Team.Blue, UnitKind.MeleeMinion, 46_000, 26_000);
             match.Minion(Team.Blue, UnitKind.MeleeMinion, 62_000, 0);
             match.Hit(357, 1, RedUpperGate).Hit(358, 1, RedCore).Until(359);
             Assert.Equal((0, 0), (match.HpOf(RedUpperGate), match.HpOf(RedCore)));
-            Assert.Equal(new[] { 238 + 60, 32 + 60, 64 + 60, 82, 2, 2 }, match.Golds);
+            Assert.Equal(new[] { 1_071 + Pay.Fall, 199 + Pay.Fall, 323 + Pay.Fall, 236, 11, 11 }, match.Golds);
 
             // What was announced is what was paid.
             match.Until(600);
-            Assert.Equal(new[] { (20, 1, melee, 16), (30, 1, ranged, 20), (40, 3, ram, 32), (301, 1, EastFang, 80), (302, 4, EastShell, 80), (355, 1, 4, 120), (355, 2, 4, 30), (355, 3, 4, 30),
-                (357, 1, RedUpperGate, 60), (357, 2, RedUpperGate, 60), (357, 3, RedUpperGate, 60) },
+            Assert.Equal(new[] { (20, 1, melee, Pay.Melee), (30, 1, ranged, Pay.Archer), (40, 3, ram, Pay.Ram), (301, 1, EastFang, Pay.Camp), (302, 4, EastShell, Pay.Camp), (355, 1, 4, Pay.Kill), (355, 2, 4, 188), (355, 3, 4, 187),
+                (357, 1, RedUpperGate, Pay.Fall), (357, 2, RedUpperGate, Pay.Fall), (357, 3, RedUpperGate, Pay.Fall) },
                 match.Paid);
             for (int seat = 0; seat < 6; seat++)
                 Assert.Equal(match.Gold(seat), match.Announced(MatchEventKind.GoldEarned).Where(e => e.Unit == seat + 1).Sum(e => e.Amount));
@@ -55,24 +55,24 @@ namespace Relay.Sim.Tests.Match
 
             // At 1,800 the first piece. Two hits on one tick are no two pieces, and further down there is nothing until the next mark.
             match.Hit(11, 1, RedUpperGate, 1).Hit(11, 2, RedUpperGate, 1).Hit(12, 1, RedUpperGate, 100).Until(13);
-            Assert.Equal(new[] { (11, 1, RedUpperGate, 60) }, match.Paid);
+            Assert.Equal(new[] { (11, 1, RedUpperGate, Pay.Piece) }, match.Paid);
 
             // Who stands there shares, whoever broke it. Who dies on that very tick has none.
             match.Place(1, 46_000, 14_000).Place(2, 40_000, 20_000).Hit(20, wave, RedUpperGate, 999).Hit(20, 5, 3).Until(21);
-            Assert.Equal(new[] { (20, 1, RedUpperGate, 30), (20, 2, RedUpperGate, 30) }, match.Paid.Where(p => p.Other == RedUpperGate).Skip(1));
+            Assert.Equal(new[] { (20, 1, RedUpperGate, 150), (20, 2, RedUpperGate, 150) }, match.Paid.Where(p => p.Other == RedUpperGate).Skip(1));
 
-            // The third piece, and nothing for the last quarter. When it falls everyone has 60, also the one who is dead, and only once.
+            // The third piece, and nothing for the last quarter. When it falls everyone has 250, also the one who is dead, and only once.
             match.Hit(30, 1, RedUpperGate, 600).Hit(40, 1, RedUpperGate, 99).Until(41);
             Assert.Equal((1, 0), (match.HpOf(RedUpperGate), match.Hero(2).Hp));
             match.Hit(41, wave, RedUpperGate).Hit(41, 1, RedUpperGate).Hit(42, 1, RedUpperGate).Until(43);
-            Assert.Equal(new[] { (30, 1, 30), (30, 2, 30), (41, 1, 60), (41, 2, 60), (41, 3, 60) },
+            Assert.Equal(new[] { (30, 1, 150), (30, 2, 150), (41, 1, Pay.Fall), (41, 2, Pay.Fall), (41, 3, Pay.Fall) },
                 match.Paid.Where(p => p.Tick >= 30).Select(p => (p.Tick, p.Unit, p.Amount)));
 
             // One hit through all marks pays them all, and the fall. With two of the marks and three heroes it is the same.
             match.Place(0, 0, 0).Place(1, 46_000, -20_000).Hit(50, other, RedLowerGate).Until(51);
-            Assert.Equal(new[] { (1, 60), (2, 60), (2, 60), (2, 60), (2, 60), (3, 60) }, match.Paid.Where(p => p.Tick == 50).Select(p => (p.Unit, p.Amount)));
+            Assert.Equal(new[] { (1, Pay.Fall), (2, Pay.Fall), (2, Pay.Piece), (2, Pay.Piece), (2, Pay.Piece), (3, Pay.Fall) }, match.Paid.Where(p => p.Tick == 50).Select(p => (p.Unit, p.Amount)).Order());
             match.Place(3, -46_000, 20_000).Place(4, -46_000, 32_000).Place(5, -40_000, 26_000).Hit(60, 4, BlueUpperGate, 1_200).Until(61);
-            Assert.Equal(new[] { (4, 20), (4, 20), (5, 20), (5, 20), (6, 20), (6, 20) }, match.Paid.Where(p => p.Tick == 60).Select(p => (p.Unit, p.Amount)));
+            Assert.Equal(new[] { (4, 100), (4, 100), (5, 100), (5, 100), (6, 100), (6, 100) }, match.Paid.Where(p => p.Tick == 60).Select(p => (p.Unit, p.Amount)));
 
             // Nobody there, nobody paid. And a core has no pieces.
             foreach (int seat in new[] { 3, 4, 5 }) match.Place(seat, 0, 5_000 * (seat - 2));
@@ -89,27 +89,27 @@ namespace Relay.Sim.Tests.Match
             // Exactly 10 m is near enough, 1 mm more is not. His own heroes have nothing from it.
             match.Place(0, 0, 10_001).Place(1, 10_000, 0).Place(2, -50_000, 0).Place(3, 1_500, 0).Until(10);
             match.Hit(10, own, match.Minion(Team.Red)).Until(11);
-            Assert.Equal(new[] { 0, 8, 0, 0, 0, 0 }, match.Golds);
+            Assert.Equal(new[] { 0, Pay.HalfMelee, 0, 0, 0, 0 }, match.Golds);
             match.Place(1, 10_001, 0).Hit(11, own, match.Minion(Team.Red)).Until(12);
-            Assert.Equal(new[] { 0, 8, 0, 0, 0, 0 }, match.Golds);
+            Assert.Equal(new[] { 0, Pay.HalfMelee, 0, 0, 0, 0 }, match.Golds);
 
             // The nearest one, whatever killed it. Equally near: the lowest seat.
             match.Until(20);
             match.Place(0, 5_000, 0).Place(2, 0, 4_999).Hit(20, BlueUpperGate, match.Minion(Team.Red, UnitKind.RangedMinion)).Until(21);
-            Assert.Equal(new[] { 0, 8, 10, 0, 0, 0 }, match.Golds);
+            Assert.Equal(new[] { 0, Pay.HalfMelee, Pay.HalfArcher, 0, 0, 0 }, match.Golds);
             match.Place(2, 0, -5_000).Hit(21, WestFang, match.Minion(Team.Red, UnitKind.RangedMinion)).Until(22);
-            Assert.Equal(new[] { 10, 8, 10, 0, 0, 0 }, match.Golds);
+            Assert.Equal(new[] { Pay.HalfArcher, Pay.HalfMelee, Pay.HalfArcher, 0, 0, 0 }, match.Golds);
 
             // Who dies on the same tick is not there any more. The next one is.
             int ram = match.Until(30).Minion(Team.Red, UnitKind.SiegeRam);
             match.Place(0, 2_000, 2_000).Hit(30, own, ram).Hit(30, 5, 1).Until(31);
-            Assert.Equal((30, 3, ram, 16), Assert.Single(match.Paid, p => p.Other == ram));
+            Assert.Equal((30, 3, ram, Pay.HalfRam), Assert.Single(match.Paid, p => p.Other == ram));
 
             // Once for each. And whoever hits it last has all of it, from anywhere, with nothing for the others.
             match.Until(40);
             int twice = match.Minion(Team.Red), hit = match.Minion(Team.Red), second = match.Minion(Team.Red);
             match.Hit(40, own, twice).Hit(40, BlueCore, twice).Hit(41, own, twice).Hit(41, 2, hit).Hit(41, own, second).Until(50);
-            Assert.Equal(new[] { (40, 3, twice, 8), (41, 2, hit, 16), (41, 3, second, 8) }, match.Paid.Where(p => p.Tick >= 40));
+            Assert.Equal(new[] { (40, 3, twice, Pay.HalfMelee), (41, 2, hit, Pay.Melee), (41, 3, second, Pay.HalfMelee) }, match.Paid.Where(p => p.Tick >= 40));
         });
 
         [Fact]
@@ -125,16 +125,16 @@ namespace Relay.Sim.Tests.Match
 
                 // The same distance on the road is in sight.
                 match.Kill(1, own, Team.Red, -10_500, 23_500, out int seen).Until(2);
-                Assert.Equal(new[] { (1, 1, seen, 8) }, match.Paid);
+                Assert.Equal(new[] { (1, 1, seen, Pay.HalfMelee) }, match.Paid);
 
                 // A minion of theirs in the brush sees it for the whole team. The hero is paid, although he does not see it himself.
                 match.Minion(Team.Blue, x: -16_500, y: 19_000);
                 match.Until(3).Kill(3, own, Team.Red, -15_000, 19_000, out int shared).Until(4);
-                Assert.Equal((3, 1, shared, 8), match.Paid.Last());
+                Assert.Equal((3, 1, shared, Pay.HalfMelee), match.Paid.Last());
 
                 // Whoever hits it last is paid, whatever anybody sees.
                 match.Until(5).Kill(5, 3, Team.Red, -15_000, 19_000, out int hit).Until(6);
-                Assert.Equal((5, 3, hit, 16), match.Paid.Last());
+                Assert.Equal((5, 3, hit, Pay.Melee), match.Paid.Last());
             }
         }
 
@@ -143,7 +143,7 @@ namespace Relay.Sim.Tests.Match
         {
             int minion = match.Place(0, 0, 0).Minion(Team.Red, x: 1_000);
             match.Send(0, Verb.AttackTarget, minion).Until(200);
-            Assert.Equal(new[] { 16, 0, 0, 0, 0, 0 }, match.Golds);
+            Assert.Equal(new[] { Pay.Melee, 0, 0, 0, 0, 0 }, match.Golds);
         });
 
         [Fact]
@@ -155,25 +155,25 @@ namespace Relay.Sim.Tests.Match
             match.Hit(10, 4, 1, 10).Hit(20, 5, 1, 10).Hit(259, minion, 1);
             match.Hit(30, 6, 2, 10).Hit(270, WestFang, 2); // one tick too late: 240 ticks are over
             match.Hit(40, 4, 3, 10).Hit(279, RedUpperGate, 3).Until(290);
-            Assert.Equal(new[] { (259, 5, 1, 120), (279, 4, 3, 120) }, match.Paid); // the 4 no longer helped with the 1: that was 249 ticks ago
+            Assert.Equal(new[] { (259, 5, 1, Pay.Kill), (279, 4, 3, Pay.Kill) }, match.Paid); // the 4 no longer helped with the 1: that was 249 ticks ago
 
             // Two on one tick: the later one in the order of the hits. The other one helped.
-            // He gave 120 with his first death, so he is worth 120 / 3.5 = 34.3 less: 85. The helper has half of that.
+            // He gave 750 with his first death, so he is worth 750 / 3.5 = 214.3 less: 535. The helper has half of that.
             match.Until(601);
             int[] before = match.Golds;
-            Assert.Equal(new[] { 11, 11, 11, 120 + 11, 120 + 11, 11 }, before);
+            Assert.Equal(new[] { 57, 57, 57, Pay.Kill + 57, Pay.Kill + 57, 57 }, before);
             match.Hit(610, 5, 1, 10).Hit(610, 6, 1, 10).Hit(611, minion, 1).Until(612);
-            Assert.Equal(new[] { before[3], before[4] + 42, before[5] + 85 }, match.Golds.Skip(3));
+            Assert.Equal(new[] { before[3], before[4] + 267, before[5] + 535 }, match.Golds.Skip(3));
 
             // Only one of his own has touched this one lately. That is no enemy, so nobody is paid.
             match.Hit(612, 3, 2, 10).Hit(613, minion, 2).Until(614);
             Assert.Equal(before.Take(3), match.Golds.Take(3));
-            Assert.Equal(new[] { before[3], before[4] + 42, before[5] + 85 }, match.Golds.Skip(3));
+            Assert.Equal(new[] { before[3], before[4] + 267, before[5] + 535 }, match.Golds.Skip(3));
 
             // One hit that hurts and slows is still damage, although the slow is noted after it.
             // It is the second time for this one too.
             match.Hit(620, 4, 3, 10, new HitStatus(StatusKind.Slow, 2_500, 30)).Hit(640, minion, 3).Until(641);
-            Assert.Equal((640, 4, 3, 85), match.Paid.Last());
+            Assert.Equal((640, 4, 3, 535), match.Paid.Last());
         });
 
         [Fact]
@@ -185,7 +185,7 @@ namespace Relay.Sim.Tests.Match
             Assert.Equal(1_200, match.Hero(0).Hp);
             match.Until(240);
             Assert.Equal(0, match.Hero(0).Hp);
-            Assert.Equal(new[] { (11, 4, 1, 60), (11, 5, 1, 120) }, match.Paid);
+            Assert.Equal(new[] { (11, 4, 1, Pay.Helpers), (11, 5, 1, Pay.Kill) }, match.Paid);
         });
 
         [Fact]
@@ -336,7 +336,7 @@ namespace Relay.Sim.Tests.Match
             Assert.Equal((1_103, 0), (match.Hero(0).Hp, match.Hero(3).Hp)); // 250 for the fifth time
             match.Until(76);
             Assert.Equal(1_200, match.Hero(0).Hp);
-            Assert.Equal(new[] { 8, 0, 0, 0, 0, 0 }, match.Golds); // half a minion for the nearer one, and nobody hurt the hero but the fountain
+            Assert.Equal(new[] { Pay.HalfMelee, 0, 0, 0, 0, 0 }, match.Golds); // half a minion for the nearer one, and nobody hurt the hero but the fountain
             Assert.Equal(60 + 240, match.ReturnTick(3));
 
             // Whoever healed is hit after it, on the same tick.
@@ -378,7 +378,7 @@ namespace Relay.Sim.Tests.Match
         {
             var match = new EconomyMatch(ending: new EndsOn(330));
             match.Hit(320, 4, 1).Hit(330, 1, WestFang).Hit(331, 1, EastFang).Until(1_000);
-            Assert.Equal(new[] { 2 + 80, 2, 2, 2 + 120, 2, 2 }, match.Golds); // what happened on the last tick still counts
+            Assert.Equal(new[] { 11 + Pay.Camp, 11, 11, 11 + Pay.Kill, 11, 11 }, match.Golds); // what happened on the last tick still counts
             Assert.Equal(0, match.Hero(0).Hp);
         }
 
@@ -390,7 +390,7 @@ namespace Relay.Sim.Tests.Match
                 EconomyMatch.BothWays(match =>
                 {
                     match.Hit(301, 1, camp).Hit(301, 4, camp).Until(302);
-                    Assert.Equal(new[] { (301, 1, camp, 40), (301, 4, camp, 40) }, match.Paid);
+                    Assert.Equal(new[] { (301, 1, camp, Pay.HalfCamp), (301, 4, camp, Pay.HalfCamp) }, match.Paid);
                 });
 
             // Whole fights with random hits by everyone on everyone, played both ways.
@@ -460,9 +460,9 @@ namespace Relay.Sim.Tests.Match
                     one.Step();
                     two.Step();
                     AssertSame(one, two);
-                    missed += one.Announced(MatchEventKind.GoldEarned, lastOnly: true).Count(e => EntityIds.IsMinion(e.Other) && e.Amount is 8 or 10);
+                    missed += one.Announced(MatchEventKind.GoldEarned, lastOnly: true).Count(e => EntityIds.IsMinion(e.Other) && e.Amount is Pay.HalfMelee or Pay.HalfArcher);
                     pieces += one.Announced(MatchEventKind.GoldEarned, lastOnly: true).Count(e => EntityIds.IsStructure(e.Other) && one.HpOf(e.Other) > 0);
-                    prices += one.Announced(MatchEventKind.GoldEarned, lastOnly: true).Count(e => EntityIds.IsHero(e.Other) && e.Amount > 60 && e.Amount != 120);
+                    prices += one.Announced(MatchEventKind.GoldEarned, lastOnly: true).Count(e => EntityIds.IsHero(e.Other) && e.Amount > Pay.Helpers && e.Amount != Pay.Kill);
                     both += one.Last.Deaths.Select(d => d.Team).Where(t => t != null).Distinct().Count() == 2 ? 1 : 0;
                     shared += one.Last.Deaths.Count(d => d.RivalId != EntityIds.None);
                 }

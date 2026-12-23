@@ -317,8 +317,8 @@ const time = tick => {
 
 function doing(hero, k) {
   if (hero.hp[k] <= 0) return 'Dead';
-  if (hero.cast[k]) return 'Using ' + letters[hero.cast[k]];
   if (hero.guard[k]) return 'Guarding with W';
+  if (hero.cast[k]) return 'Using ' + letters[hero.cast[k]];
   if (hero.aim[k]) return 'Striking at ' + name(hero.aim[k]);
   if (hero.order[k] === 2) return 'Attacking ' + name(hero.orderTarget[k]);
   return ['Standing', 'Walking', '', 'Holding'][hero.order[k]];

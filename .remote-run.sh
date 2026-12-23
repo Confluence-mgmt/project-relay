@@ -1,0 +1,1 @@
+dotnet test Tests/Unity/Relay.Game.CloudTests --nologo --logger "console;verbosity=normal" --filter "FullyQualifiedName~HeroViewTests" > t.log 2>&1; grep -A8 -E "^  Failed |error CS" t.log | cut -c1-250 | head -80; grep -E "Passed:|Failed:" t.log

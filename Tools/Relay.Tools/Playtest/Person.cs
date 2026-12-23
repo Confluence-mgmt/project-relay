@@ -29,7 +29,7 @@ namespace Relay.Tools.Playtest
     public sealed class Person
     {
         private const double ScreenHalfX = 17, ScreenHalfY = 11; // SPEC section 04
-        private const int LookEvery = 3, LagTicks = 2;           // 60 ms of line and server, the middle of ruling R90
+        private const int LookEvery = 3, LagTicks = 2, AnswerTicks = 7;           // 60 ms of line and server, the middle of ruling R90
         private const double JudgementHp = 30;                   // how far off he is about the HP of a minion
         private const double MinionWorth = 120;                  // HP, for the minions of a wave in a fight beside it
         private const double HullMm = 150;                       // a click this far beside a body still counts as on it
@@ -45,6 +45,7 @@ namespace Relay.Tools.Playtest
         private readonly HashSet<int> _answered = new();
         private readonly int[] _noticed = new int[AbilitySlots.Count]; // the tick on which he notices that the button is ready
 
+        private readonly int[] _pressedUntil = new int[AbilitySlots.Count]; // he knows that he has just pressed it
         private Intent? _intent;
         private int _doneTick, _nextThought, _nerveUntil, _nextWalkClick, _reactionTicks;
         private Vec2 _cursor; // from the hero, because the camera follows him
@@ -194,6 +195,7 @@ namespace Relay.Tools.Playtest
             if (intent.Slot is AbilitySlot slot)
             {
                 Presses++;
+                _pressedUntil[(int)slot] = now + LagTicks + AnswerTicks;
                 _line.Enqueue((now + LagTicks, Verb.CastQ + (int)slot, EntityIds.None, _cursor));
             }
             else if (intent.Verb == Verb.Recall) _line.Enqueue((now + LagTicks, Verb.Recall, EntityIds.None, default));
@@ -247,6 +249,7 @@ namespace Relay.Tools.Playtest
         private bool IsReady(HeroState me, AbilitySlot slot, int now)
         {
             int i = (int)slot;
+            if (now < _pressedUntil[i]) return false;
             if (me.Def.Ability(slot) == null) return false;
             var state = me.Abilities[i];
             if (state.Charges == 0 || state.NextCastTick > now)

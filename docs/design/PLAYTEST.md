@@ -38,6 +38,8 @@ He is written for this (`Person.cs`) and shares nothing with the bots of the gam
 
 **What he cannot do:** plan, learn, talk, bait, move as a team, use a shop. He gets about a quarter of the minions. So he is rather below the middle, above all when three of him play.
 
+**What he knows and should not:** when his own camps come back to the tick, also those he did not see die. It helps the one in the jungle a little.
+
 **The yardstick:** the same head also plays with the hands of a machine. Where the machine wins and the person does not, the bots are too quick for people. Where both lose, the head is
 too simple to say more, and only the kills and deaths in the lane count. That is so against regular and strong bots today.
 

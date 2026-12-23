@@ -8,9 +8,9 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-077 (what ping we build for), T-078 (Jinwoo's moves and effects), T-079 (last stuck minions), T-080 (recall), T-082 (melee reach). In review: T-066, T-049 (waits for one Unity run), T-059, T-062 (waits for Michael's yes), T-072, T-061, T-064
+- Look A chosen (R40), only the map is bought (R48). In flight: T-077 (what ping we build for), T-078 (Jinwoo's moves and effects), T-079 (last stuck minions), T-080 (recall), T-082 (melee reach), T-073 (the whole match in Unity, cloud part). In review: T-066, T-049 (waits for one Unity run), T-059, T-062 (waits for Michael's yes), T-072, T-061, T-064
 - T-049 is approved. Its newest commit f4ac5227 still needs `relay-check.cmd` and the hand tests on Michael's PC, when he is not using it
-- Approved, merge order is free, rules versions are handed out: T-059 1.14, T-064 1.15, T-079 1.16, T-076 1.17, T-080 1.18, T-082 1.19
+- Approved, merge order is free, rules versions are handed out: T-059 1.14, T-064 1.15, T-079 1.16, T-076 1.17, T-080 1.18, T-082 1.19, T-072 with T-059 1.20
 - Bots (T-066): equal teams never break a core, all go to 15:00. T-071 must answer how a match ends
 - Next up: T-068 after T-064 and T-065. T-016 closes Phase 1 when T-049 is merged
 - Michael's design direction is in `docs/VISION.md`. Pace is answered: `docs/design/PACE.md`, tickets T-067 to T-071

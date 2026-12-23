@@ -83,7 +83,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-070 | The Forged Guard | serial | cloud | T-069 | todo |
 | T-071 | Measure the pace again | serial | cloud | T-066, T-068, T-070, T-076 | todo |
 | T-072 | Minions and camps answer at once | parallel | cloud | T-059 | review |
-| T-073 | See the whole match in Unity | serial | pc | T-049, T-072, T-081 | todo |
+| T-073 | See the whole match in Unity | serial | pc | T-049, T-072, T-081 | in flight |
 | T-074 | Tell the player what things are worth | serial | pc | T-068, T-070, T-073, T-076 | todo |
 | T-075 | Jinwoo, a face worth a close-up | parallel | cloud | T-058 | merged |
 | T-076 | The bounty, as League does it | serial | cloud | T-061, T-067 | merged |

@@ -103,6 +103,11 @@ namespace Relay.Sim
         /// <summary>It repeats the last leap. Without one there is no cast.</summary>
         public EchoDef? Echo { get; }
 
+        /// <summary>
+        /// The second button of a pair: another one has to come first, and for a few seconds this one belongs to it. A bot knows that, and does not think of it as of a button by itself.
+        /// </summary>
+        public bool IsSecondOfPair => Leap.HasValue || Echo.HasValue;
+
         /// <summary>The last tick on which this does something. After it only recovery is left, and a stun has nothing to cancel.</summary>
         public int LastEffectTick => Math.Max(
             Math.Max(Strikes?.LastTick ?? 0, Finisher?.LastTick ?? 0),

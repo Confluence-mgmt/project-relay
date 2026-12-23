@@ -378,7 +378,7 @@ namespace Relay.Client
             }
             // Refused at the press, or later. The message about that can be later than the snapshot.
             var why = kept.Through is int through
-                ? KeptCasts.WhyNoLonger(snapshot.Tick, through, held, stunned, disabled, state)
+                ? KeptCasts.WhyNoLonger(through, held, stunned, disabled)
                 : KeptCasts.WhyNot(kept.ReadTo, held, disabled, state);
             if (why.HasValue) return false;
             kept.Through ??= disabled;

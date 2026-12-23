@@ -103,6 +103,12 @@ namespace Relay.Server
         private bool Sees(WorldState world, Rampart rampart) =>
             TeamSight.Sees(world, _sight, Team, rampart) || _fallenViewers.Exists(v => TeamSight.CanSee(world, _sight, v, rampart));
 
+        /// <summary>A beacon hides in brush as a hero does.</summary>
+        private bool Sees(WorldState world, Beacon beacon) => beacon.Team == Team || SeesPlace(world, beacon.Place, false);
+
+        /// <summary>A field is on the ground and hurts, so whoever sees any part of it is told, also in brush.</summary>
+        private bool Sees(WorldState world, Resonance field) => field.Team == Team || Resonances.PointsOf(field).Any(p => SeesPlace(world, p, true));
+
         private void NoteDeaths(WorldState world, IReadOnlyList<UnitDeath> deaths)
         {
             _corpses.RemoveAll(c => c.GoneTick <= world.Tick);
@@ -278,10 +284,11 @@ namespace Relay.Server
             var mine = OwnSnapshot.From(own, castId, Name(own.OrderTargetId));
             // Only a wrong rule could raise more of them than fit. Then the oldest ones count.
             var ramparts = world.Ramparts.Where(r => Sees(world, r)).Take(SnapshotMessage.MaxRamparts).Select(r => RampartSnapshot.From(r)).ToArray();
-            if (!hasUnits) return new SnapshotMessage(world.Tick, lastSequence, heroes, mine, ramparts: ramparts);
+            var mystic = MysticSnapshot.From(world, own.EntityId, b => Sees(world, b), f => Sees(world, f));
+            if (!hasUnits) return new SnapshotMessage(world.Tick, lastSequence, heroes, mine, ramparts: ramparts, mystic: mystic);
 
             var smith = SmithSnapshot.From(world.SmithMemory, world.Tick);
-            SnapshotMessage With(IReadOnlyList<UnitSnapshot> units) => new SnapshotMessage(world.Tick, lastSequence, heroes, mine, MatchOf(world, seat, units), ramparts, smith);
+            SnapshotMessage With(IReadOnlyList<UnitSnapshot> units) => new SnapshotMessage(world.Tick, lastSequence, heroes, mine, MatchOf(world, seat, units), ramparts, smith, mystic);
             var all = With(_units);
             return _units.Count <= MatchSnapshot.MaxUnits && MessageCodec.Fits(all) ? all : With(Nearest(own.Position, count => MessageCodec.Fits(With(NearestOf(own.Position, count)))));
         }

@@ -116,6 +116,7 @@ namespace Relay.Game
         Shield,
         Status,
         Executed,
+        Healed,
     }
 
     /// <summary>A few letters that rise from a hero: what the server said happened to it.</summary>
@@ -342,6 +343,9 @@ namespace Relay.Game
                     break;
                 case SimEventKind.ShieldGained:
                     Note(e, NoteKind.Shield, $"shield +{e.Amount}");
+                    break;
+                case SimEventKind.HealthGained:
+                    Note(e, NoteKind.Healed, $"+{e.Amount}");
                     break;
                 case SimEventKind.StatusApplied:
                     Note(e, NoteKind.Status, ((StatusKind)e.Amount).ToString().ToUpperInvariant());

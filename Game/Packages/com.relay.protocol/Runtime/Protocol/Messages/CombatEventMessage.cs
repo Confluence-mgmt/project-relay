@@ -52,7 +52,7 @@ namespace Relay.Protocol
 
         internal override MessageRefusal Check()
         {
-            if (Kind < SimEventKind.AttackStarted || Kind > SimEventKind.Executed) return MessageRefusal.UnknownEnum;
+            if (Kind < SimEventKind.AttackStarted || Kind > SimEventKind.HealthGained) return MessageRefusal.UnknownEnum;
             if ((Flags & ~SimEventFlags.Lethal) != 0) return MessageRefusal.UnknownEnum;
             if (Tick < 0 || Number < 1 || CastId < 1 || !WireLimits.IsEntityOrNone(SourceId) || !WireLimits.IsEntityOrNone(TargetId)) return MessageRefusal.OutOfRange;
 
@@ -86,6 +86,7 @@ namespace Relay.Protocol
                 case SimEventKind.ShieldGained:
                 case SimEventKind.ShieldDamaged:
                 case SimEventKind.Executed:
+                case SimEventKind.HealthGained:
                     return Amount >= 1 ? MessageRefusal.None : MessageRefusal.OutOfRange;
                 default:
                     return Amount == 0 ? MessageRefusal.None : MessageRefusal.Contradiction;

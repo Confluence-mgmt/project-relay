@@ -212,7 +212,7 @@ namespace Relay.Protocol.Tests.Messages
         {
             byte[] expected =
             {
-                12, 2, 30, 0,                                   // version, Command, payload length
+                13, 2, 30, 0,                                   // version, Command, payload length
                 0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE, // match
                 1,                                              // one command
                 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0,          // sequence, client tick, Move, no target
@@ -369,8 +369,8 @@ namespace Relay.Protocol.Tests.Messages
             AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 130, I32(601));
             AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 134, I32(1));
             foreach (int experience in new[] { -1, LevelRules.MostHundredths + 1 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 143, I32(experience));
-            // Then the match flag 147, and the number of ramparts 148.
-            Assert.Equal(HeaderBytes + own + 147 + 1 + 1, Encode(Snapshot()).Length);
+            // Then the match flag 147, the number of ramparts 148, and the numbers of beacons and fields in the last byte.
+            Assert.Equal(HeaderBytes + own + 147 + 1 + 1 + 1, Encode(Snapshot()).Length);
             // Each has team 0, place 1, aim 9, length 17, width 21, rise 25, end 29.
             const int rampart = own + 149;
             var wall = new RampartSnapshot(Team.Red, new Vec2(4_000, -300), new Vec2(Direction.Scale, 0), 5_000, 500, 590, 665);
@@ -544,7 +544,7 @@ namespace Relay.Protocol.Tests.Messages
             Assert.Equal(new[] { 2, 3, 5 }, after.DeltaFrom(Later()).Heroes.Select(h => h.EntityId));
             Assert.Equal(Dump(after), Dump(after.DeltaFrom(Later()).ApplyTo(Later())));
             // Nothing new costs next to nothing.
-            Assert.Equal(HeaderBytes + 17, Encode(after.DeltaFrom(before)).Length);
+            Assert.Equal(HeaderBytes + 18, Encode(after.DeltaFrom(before)).Length);
 
             // Any difference of the player's own things sends them again.
             var hero = Busy();

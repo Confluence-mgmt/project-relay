@@ -8,7 +8,7 @@
 [CmdletBinding()]
 param([switch]$Rebuild, [switch]$BuildOnly, [switch]$RealKit, [switch]$Test, [switch]$NoPause,
     [ValidateSet('beginner', 'regular', 'strong', 'none')][string]$Bots = 'beginner',
-    [ValidateSet('jinwoo', 'braum', 'kite')][string]$Hero = 'jinwoo',
+    [ValidateSet('jinwoo', 'braum', 'kite', 'mira')][string]$Hero = 'jinwoo',
     [string]$Name = '')
 
 & (Join-Path $PSScriptRoot 'play-duel.ps1') -WholeMatch @PSBoundParameters

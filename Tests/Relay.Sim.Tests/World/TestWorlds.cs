@@ -54,6 +54,10 @@ namespace Relay.Sim.Tests.World
             world.FireFollowingShot(world.Heroes[4], 14, 1);
             var aim = Direction.From(new Vec2(-2, 1));
             world.SetRamparts(new[] { new Rampart(Team.Red, 5, 15, new Vec2(900, 700), aim, 5_000, 500, 110, 185), new Rampart(Team.Red, 6, 16, new Vec2(-900, 700), aim, 4_000, 400, 130, 205) });
+            world.SetBeacons(new[] { new Beacon(Team.Blue, 1, 17, new Vec2(800, 600), 110, 230), new Beacon(Team.Red, 4, 18, new Vec2(-800, 600), 112, 232) });
+            world.FireShot(world.Heroes[1], 19, new ShotDef(0, 10, 1_000, 8_000, 20_000, true, 0, heal: 45)).RememberHeal();
+            world.SetResonances(new[] { new Resonance(Team.Blue, 1, 20, new Vec2(700, 500), 100, 30, 3, 3_000, 10_000, (75, HitKind.Magic), 45),
+                new Resonance(Team.Red, 4, 21, new Vec2(-700, 500), 105, 30, 3, 3_000, 10_000, (75, HitKind.Magic), 45) });
             foreach (var hero in world.Heroes)
             {
                 hero.Gain(24_007);

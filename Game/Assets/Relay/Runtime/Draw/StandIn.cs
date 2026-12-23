@@ -8,7 +8,7 @@ namespace Relay.Game
 {
     /// <summary>
     /// A hero of plain shapes until he has a body of his own (ruling R49: never shown as progress on looks). Nobody can take one for the other: Jinwoo
-    /// has fists, Braum is broad and carries a shield as wide as himself, Kite is thin with a cape and a bow. The hat is blue and the horns are red.
+    /// has fists, Braum is broad and carries a shield as wide as himself, Kite is thin with a cape and a bow, Mira has a robe and a staff with a ring. The hat is blue and the horns are red.
     /// </summary>
     public sealed class StandIn
     {
@@ -33,6 +33,13 @@ namespace Relay.Game
                     hand = new ShapeMesh()
                         .Box(new Vector3(-0.05f, 0.45f, 0.35f), new Vector3(0.05f, 0.85f, 0.45f)).Box(new Vector3(-0.05f, 0.8f, 0.45f), new Vector3(0.05f, 1.5f, 0.57f))
                         .Box(new Vector3(-0.05f, 1.45f, 0.35f), new Vector3(0.05f, 1.85f, 0.45f)).ToMesh("Kite Bow");
+                    break;
+                case HeroKind.Mira:
+                    // A long robe, and a staff with a ring on top.
+                    body = new ShapeMesh().Turned(20, (0f, 0f), (0.7f, 0.04f), (0.42f, 0.8f), (0.34f, 1.45f), (0.36f, 1.7f), (0.22f, 1.95f), (0f, 2.05f)).ToMesh("Mira Body");
+                    hand = new ShapeMesh().Box(new Vector3(0.42f, 0.1f, 0.3f), new Vector3(0.5f, 1.9f, 0.38f))
+                        .Box(new Vector3(0.24f, 1.9f, 0.3f), new Vector3(0.68f, 1.98f, 0.38f)).Box(new Vector3(0.24f, 2.3f, 0.3f), new Vector3(0.68f, 2.38f, 0.38f))
+                        .Box(new Vector3(0.24f, 1.98f, 0.3f), new Vector3(0.32f, 2.3f, 0.38f)).Box(new Vector3(0.6f, 1.98f, 0.3f), new Vector3(0.68f, 2.3f, 0.38f)).ToMesh("Mira Staff");
                     break;
                 default:
                     body = new ShapeMesh().Turned(20, (0f, 0f), (0.35f, 0.06f), (0.5f, 0.35f), (0.5f, 1.5f), (0.42f, 1.78f), (0.24f, 1.95f), (0f, 2f)).ToMesh("Body");

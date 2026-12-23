@@ -251,7 +251,8 @@ namespace Relay.Tools.Tests
                 match.AssertAllAgree(Troubled); // a replay knows nothing of the trouble
                 kinds.UnionWith(match.Bots[0].Events.Select(e => e.Kind));
             }
-            Assert.Equal(Enum.GetValues<SimEventKind>().Order(), kinds.Order());
+            // Jinwoo heals nobody: Mira's own tests send that one.
+            Assert.Equal(Enum.GetValues<SimEventKind>().Where(k => k != SimEventKind.HealthGained).Order(), kinds.Order());
         }
 
         /// <summary>

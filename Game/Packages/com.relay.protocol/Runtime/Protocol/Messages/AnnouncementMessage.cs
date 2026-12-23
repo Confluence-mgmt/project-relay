@@ -46,7 +46,7 @@ namespace Relay.Protocol
 
         internal override MessageRefusal Check()
         {
-            if (Kind < MatchEventKind.Spawned || Kind > MatchEventKind.HeroFell || Team < Sim.Team.Blue || Team > Sim.Team.Red) return MessageRefusal.UnknownEnum;
+            if (Kind < MatchEventKind.Spawned || Kind > MatchEventKind.RecallEnded || Team < Sim.Team.Blue || Team > Sim.Team.Red) return MessageRefusal.UnknownEnum;
             if (Tick < 0 || Number < 1 || Amount < 0 || !WireLimits.IsEntityOrNone(UnitId) || !WireLimits.IsEntityOrNone(OtherId)) return MessageRefusal.OutOfRange;
             if (Place is Vec2 place && !Crossroads.Contains(place)) return MessageRefusal.OutOfRange;
             bool isAboutTheMatch = Kind == MatchEventKind.OvertimeStarted || Kind == MatchEventKind.RingChanged || Kind == MatchEventKind.MatchEnded;

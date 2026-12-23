@@ -502,6 +502,11 @@ namespace Relay.Tools.Tests.Matrix
             var stun = new Flag(FlagKind.StunNotFelt, 0, new Scene(1_000), 0, 5, 3, "a Q");
             Assert.True(new Verdict(FlagKind.StunNotFelt, "a Q", 3, "accepted").Covers(stun));
             Assert.False(new Verdict(FlagKind.StunNotFelt, "a Q", 4, "accepted").Covers(stun));
+            foreach (var kind in Enum.GetValues<FlagKind>())
+            {
+                bool isLess = kind is FlagKind.HitWithoutWarning or FlagKind.StunNotFelt or FlagKind.SlowNotFelt or FlagKind.StunLeadsNowhere;
+                Assert.Equal((isLess, !isLess), (Flags.IsWorse(kind, 1, 2), Flags.IsWorse(kind, 2, 1)));
+            }
             Assert.Throws<FormatException>(() => Verdict.Read(new[] { "| StunNotFelt | a Q | | bug | why | show |" }));
             Assert.Throws<FormatException>(() => Verdict.Read(new[] { "| StunNotFelt | a Q | 3 | bug | why | show |", "| StunNotFelt | a Q | 2 | bug | why | show |" }));
         }
@@ -522,6 +527,12 @@ namespace Relay.Tools.Tests.Matrix
             Assert.Equal(new[] { "busy Q" }, CausesOf(Stunner(20), "Q", busy, "Q", FlagKind.StunNotFelt));
             Assert.Equal(new[] { "slow fist basic" }, CausesOf(Hero("slow fist", new BasicAttackDef(100, 2_000, 40, 20, 0)), "basic", Hero(), "basic", FlagKind.WalksOutOfIt));
 
+            // 400 ms of stun leave 11 ticks after the hit, one less than two times what is felt: too short by itself. One tick more is not.
+            Assert.Equal(new[] { "stunner Q" }, CausesOf(Stunner(12), "Q", busy, "Q", FlagKind.StunNotFelt));
+            Assert.Equal(new[] { "busy Q" }, CausesOf(Stunner(13), "Q", busy, "Q", FlagKind.StunNotFelt));
+            // Whoever blocked and is held by his own guard has that guard to thank for it, not the one who hits him.
+            Assert.Equal(new[] { "statue W" }, CausesOf(Hero("quick", new BasicAttackDef(20, 2_000, 10, 3, 0), q: Strike(6)), "basic", Hero("statue", w: Guard(control: 40)), "W", FlagKind.BlockCostsMore));
+
             // Single ticks: a guard of one tick against a strike is the matter of these two buttons, while both only stand there.
             Assert.Contains("heavy Q x needle W", CausesOf(Hero("heavy", q: Strike(12, damage: 300)), "Q", Hero("needle", w: Guard(window: 1)), "W", FlagKind.OneTickDecides));
 
@@ -533,6 +544,106 @@ namespace Relay.Tools.Tests.Matrix
                 Causes.OwnUpToTooMany(pair);
                 Assert.All(pair.Flags, f => Assert.Equal(count == 3 ? Causes.Edge : pair.Name, f.Cause));
             }
+        }
+
+        /// <summary>Both charge into each other on the same tick. That is fair only when it costs both the same.</summary>
+        [Theory]
+        [InlineData(100, 15, true)]
+        [InlineData(100, 90, false)]
+        [InlineData(100, 16, false)]
+        [InlineData(700, 15, false)]
+        [InlineData(199, 15, true)] // less than one basic apart
+        [InlineData(200, 15, false)]
+        public void A_trade_is_fair_only_when_it_is_equal(int damage, int stun, bool isFair)
+        {
+            var bull = Hero("bull", e: new AbilityDef(360, 17, dash: new DashDef(3, 9, 4_000, new DashHitDef(damage, new HitStatus(StatusKind.Stun, 0, stun)))), hp: 2_000);
+            var pair = Pairs.List(new[] { Roster.All.Single(h => h.Id == "braum"), bull }).Single(p => p.Name == "braum E x bull E");
+            Pairs.Play(pair, only: s => s == new Scene(s.DistanceMm));
+            var causes = pair.Flags.Where(f => f.Kind == FlagKind.OneTickDecides).Select(f => f.Cause).Distinct();
+            Assert.Equal(new[] { isFair ? Causes.Together : pair.Name }, causes);
+
+            // Nor does it become a graze when one of them aims beside and a few millimetres would change it.
+            var e = Exchange.Play(pair.A, pair.PressA, pair.B, pair.PressB, new Scene(1_000, AimOff: 1), 0);
+            Assert.Equal(isFair ? Causes.Together : pair.Name, Causes.OfOneTick(e, 100, _ => Nothing()));
+        }
+
+        [Fact]
+        public void Only_a_death_on_the_same_tick_is_shared()
+        {
+            var late = Hero("late", new BasicAttackDef(100, 2_000, 30, 9, 0));
+            var archer = Hero("archer", new BasicAttackDef(100, 4_000, 30, 6, 4_000));
+            string Of(MatrixHero a, MatrixHero b, int died, int diedToo)
+            {
+                var e = Exchange.Play(a, Press.Of(a.Def)[0], b, Press.Of(b.Def)[0], new Scene(1_800, Health: Health.LastBlow), 0);
+                Assert.Equal((died > 0, diedToo > 0), (e.DeathOf(0) < Exchange.Never, e.DeathOf(1) < Exchange.Never));
+                return Causes.OfOneTick(e, 0, _ => e);
+            }
+            Assert.Equal(Causes.Together, Of(Hero(), Hero(), 1, 1));
+            Assert.Equal("late basic x plain basic", Of(late, Hero(), 1, 0));
+            Assert.Equal("plain basic x late basic", Of(Hero(), late, 0, 1));
+            Assert.Equal("plain basic x archer basic", Of(Hero(), archer, 1, 1)); // his arrow comes after his death
+        }
+
+        /// <summary>A meeting with another result than any in which someone is hit.</summary>
+        private static Exchange Nothing() => Exchange.Play(Hero(), null, Hero(), null, new Scene(3_000), 0);
+
+        [Fact]
+        public void An_edge_is_one_only_when_a_few_millimetres_change_it()
+        {
+            MatrixHero big = Hero("big", q: Strike(5, damage: 300)), small = Hero("small", q: Strike(5, damage: 100));
+            Exchange At(Scene s) => Exchange.Play(big, Press.Of(big.Def)[1], small, Press.Of(small.Def)[1], s, 0);
+            string Of(Scene s, Predicate<Scene> changes, int swing = 300) => Causes.OfOneTick(At(s), swing, n => changes(n) ? Nothing() : At(s));
+            Scene walks = new Scene(1_800, Walk: Walk.Around), aims = new Scene(1_800, AimOff: 10), aimsToo = new Scene(1_800, OtherAimOff: 10);
+            const string own = "big Q x small Q";
+
+            // It is asked 50 mm nearer and further, and 2 degrees to both sides for whoever aims beside. Nothing else may be different then.
+            foreach (var near in new[] { walks with { DistanceMm = 1_750 }, walks with { DistanceMm = 1_850 } }) Assert.Equal(Causes.Edge, Of(walks, n => n == near));
+            foreach (int degrees in new[] { 8, 12 })
+            {
+                Assert.Equal(Causes.Edge, Of(aims, n => n == aims with { AimOff = degrees }));
+                Assert.Equal(Causes.Edge, Of(aimsToo, n => n == aimsToo with { OtherAimOff = degrees }));
+            }
+            foreach (var scene in new[] { walks, aims, aimsToo }) Assert.Equal(own, Of(scene, _ => false));
+            Assert.Equal(own, Of(new Scene(1_800), _ => true)); // both stand and aim well: that is no matter of millimetres
+
+            // One whole button may hang on it, the bigger one of the two, and no more.
+            Assert.Equal(own, Of(walks, _ => true, swing: 301));
+
+            // A mistake that swallows a Sweep on one tick, and only while someone walks, deep inside of its reach. No few millimetres help there.
+            var swallows = PlantedStages.Before((world, tick) =>
+            {
+                HeroState a = world.Heroes[0], b = world.Heroes[3];
+                int beside = Math.Abs(a.Position.Y - b.Position.Y), along = Math.Abs(a.Position.X - b.Position.X);
+                if (beside == 0 || beside * 2 > along) return;
+                tick.Hits.RemoveAll(h => h.BaseDamage == 155 && (h.TargetId == a.EntityId ? a : b).Windup is AttackWindup w && world.Tick - w.StartTick == 3);
+            });
+            List<Flag> Single(string name, Func<StageSet>? stages)
+            {
+                var pair = Pairs.List(Roster.All).Single(p => p.Name == name);
+                Pairs.Play(pair, stages, s => s.Walk != Walk.Stands || s.OtherWalk != Walk.Stands);
+                return pair.Flags.Where(f => f.Kind == FlagKind.OneTickDecides).ToList();
+            }
+            var planted = Single("jinwoo basic x braum Q", swallows);
+            Assert.Contains(planted, f => f.Scene.DistanceMm == 1_800);
+            Assert.All(planted, f => Assert.Equal("jinwoo basic x braum Q", f.Cause));
+            Assert.Equal(new[] { Causes.Edge }, Single("jinwoo W x braum Q", null).Select(f => f.Cause)); // walks out of the 3.2 m, a real one
+        }
+
+        [Fact]
+        public void Never_even_a_blow_is_a_cause_of_its_own()
+        {
+            // His windup is gone each time, so he hits nobody who walks away. No verdict about a fist that lands too short speaks for that.
+            var stages = PlantedStages.After((world, tick) =>
+            {
+                if (world.Tick == 3) (world.Heroes[0].Windup, world.Heroes[0].Order) = (null, OrderKind.None);
+            });
+            var pair = Pairs.List(new[] { Hero("a"), Hero("b") }).Single(p => p.Name == "a basic x b basic");
+            Pairs.Play(pair, stages);
+            var found = pair.Flags.Where(f => f.Kind == FlagKind.WalksOutOfIt && f.Side == 0).ToList();
+            Assert.NotEmpty(found);
+            Assert.All(found, f => Assert.Equal("a basic never strikes", f.Cause));
+            var verdict = new Verdict(FlagKind.WalksOutOfIt, "a basic", 9_999, "accepted");
+            Assert.All(found, f => Assert.False(verdict.Covers(f)));
         }
 
         // 4.

@@ -1,4 +1,4 @@
-"""The tools Braum is forged with. Every piece is made twice from the same rule: a fine one that is painted and baked, and a light one
+"""The tools Braum is forged with (T-101), copied for Vex until they stand in a shared place. Every piece is made twice from the same rule: a fine one that is painted and baked, and a light one
 with straight outlines for the game. A reducer never touches an edge the eye follows. Shapes are (points, faces) as in factory/shapes.py."""
 import math
 import numpy as np
@@ -8,7 +8,7 @@ from factory.shapes import *
 from factory.shapes import _corners
 
 unit = lambda a: np.asarray(a, float) / np.linalg.norm(a)
-METAL = ("plate", "bronze")
+METAL = ("plate",)
 
 def outward(P, F):
     v = sum(P[f[0]] @ np.cross(P[f[i]], P[f[i + 1]]) for f in F for i in range(1, len(f) - 1)); return P, F if v > 0 else [f[::-1] for f in F]
@@ -88,7 +88,7 @@ class Smithy:
         a = block(size, spot, taper, edge * .8, turn, fine); b = block(size, spot, taper, edge * .55, turn, 0); self.put(name, paint, a, at, K, bones, tint, 0, facets(*b), up)
     def nail(self, name, at, out_, bone, r=.013):
         """A small domed head."""
-        P, F = lathe([(0, r), (r * .55, r * .72), (r * .8, .0008)], n=6); F = F + [list(range(6))]; K = frame(out_, (0, .3, 1)); Q, F = outward(np.asarray(at) + P @ K.T, F); self.add(name, "bronze", np.column_stack([Q, self.on(len(Q), bone)]), F, None, (Q, F, [P[f][:, 1:] for f in F]))
+        P, F = lathe([(0, r), (r * .55, r * .72), (r * .8, .0008)], n=6); F = F + [list(range(6))]; K = frame(out_, (0, .3, 1)); Q, F = outward(np.asarray(at) + P @ K.T, F); self.add(name, "bone", np.column_stack([Q, self.on(len(Q), bone)]), F, None, (Q, F, [P[f][:, 1:] for f in F]))
     def fitted(self, name, paint, X, F, field, grow_by, thick=.014, tint=None, relief=None):
         """A plate cut from the body's own surface where field > 0, lifted, closed at its rim. Returns the lifted open surface, for trims."""
         X, F, f = clip(X, F, field); g = np.full(len(X), grow_by, float) + (0 if relief is None else relief(X[:, :3], f)); Y = grow(X, F, g); Q, G = rim(Y, F, thick)

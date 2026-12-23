@@ -1,6 +1,5 @@
-"""The last coat, painted straight on the finished texture, texel by texel in space: what makes steel look like steel and stone like stone.
-Steel: dark hollows, one hard light and one thin one, beaten dents, scratches, and bevels worn bright. Stone: grain, pits, chipped pale edges
-and nothing that shines. Hair and fur: single strands along their length. Cloth and enamel stay calm, so that the metal can bite."""
+"""The last coat, painted straight on the finished texture, texel by texel in space. Method and the edges() finder from Braum's finish.py (T-101).
+Blades: one hard light, scratches, a bright worn edge. Bone and scales: grain along the plate, pale worn rims, dark hollows. Cloth stays calm."""
 import math
 import numpy as np
 from PIL import Image
@@ -26,33 +25,24 @@ def edges(P, F, part, at, tri, sharp=36.):
 
 def finish(g):
     """g: everything gamemesh.py had in its hands at the end."""
-    P, F, uv, at, tri, who, kindof, sk, out, SIZE = [g[k] for k in ("P", "F", "uv", "at", "tri", "who", "kindof", "sk", "out", "SIZE")]; R, C = g["rc"].T; name = np.array([p[0] for p in g["parts"]] + [""])[who]
-    q = np.array(Image.open(f"{out}/colour.png").convert("RGB"), float) / 255; mk = np.array(Image.open(f"{out}/mask.png").convert("RGB"), float) / 255; nm = np.array(Image.open(f"{out}/normal.png").convert("RGB"), float) / 255; c = q[R, C]; col = np.where(c < .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); rough, metal, hgt = mk[R, C, 1], mk[R, C, 0], np.zeros(len(at))
-    part = np.full(len(F), -1); part[tri] = who; far, hollow = edges(P, F, part, at, tri); fine, mid_, big = noise(at * 70, 51, 2), noise(at * 19, 52, 3), noise(at * 6, 53, 2)
-    FA = np.array(F); fn = np.cross(P[FA[:, 1]] - P[FA[:, 0]], P[FA[:, 2]] - P[FA[:, 0]]); vn = np.zeros((len(P), 3)); [np.add.at(vn, FA[:, k], fn) for k in range(3)]; vn /= np.linalg.norm(vn, axis=1, keepdims=True).clip(1e-12); V, U = P[FA[tri]], uv.reshape(-1, 3, 2)[tri] * SIZE - .5
-    a, b, d = U[:, 0], U[:, 1], U[:, 2]; x, y = C.astype(float), (SIZE - 1 - R).astype(float); D = (b[:, 0] - a[:, 0]) * (d[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (d[:, 0] - a[:, 0]); D = np.where(np.abs(D) < 1e-9, 1, D); w1 = ((x - a[:, 0]) * (d[:, 1] - a[:, 1]) - (y - a[:, 1]) * (d[:, 0] - a[:, 0])) / D; w2 = ((b[:, 0] - a[:, 0]) * (y - a[:, 1]) - (b[:, 1] - a[:, 1]) * (x - a[:, 0])) / D
-    N = vn[FA[tri, 0]] * (1 - w1 - w2)[:, None] + vn[FA[tri, 1]] * w1[:, None] + vn[FA[tri, 2]] * w2[:, None]; N /= np.linalg.norm(N, axis=1, keepdims=True).clip(1e-9); carried = np.char.startswith(name, "shield") | np.char.startswith(name, "axe"); h = N @ (LIGHT / np.linalg.norm(LIGHT))
-    across = np.where(np.char.startswith(name, "axe"), at @ np.array([3.1, 1.3, 2.2]), at @ np.array([2.3, 2.9, .7])); band = across - np.floor(across); h = np.where(carried, .55 + .45 * np.cos((band - .5) * 2 * math.pi), h)          # flat things get a slanting glint instead
-    legs = (1 - step(at[:, 2], .60, 1.05))*~carried                                          # his legs stay quiet: the eye belongs above the belt (gates.py, values)
-    worn = lambda width, ragged: 1 - step(far + ragged * mid_ * width, width * .55, width)
-    k = np.isin(kindof, ("plate", "bronze"))                                                # ---- steel and bronze
+    P, F, uv, at, tri, who, kindof, out, SIZE = [g[k] for k in ("P", "F", "uv", "at", "tri", "who", "kindof", "out", "SIZE")]; R, C = g["rc"].T
+    q, mk, nm = (np.array(Image.open(f"{out}/{n}.png").convert("RGB"), float) / 255 for n in ("colour", "mask", "normal")); c = q[R, C]; col = np.where(c < .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); rough, metal, hgt = mk[R, C, 1], mk[R, C, 0], np.zeros(len(at))
+    part = np.full(len(F), -1); part[tri] = who; far, hollow = edges(P, F, part, at, tri); fine, mid, big = noise(at * 70, 51, 2), noise(at * 19, 52, 3), noise(at * 6, 53, 2); legs = 1 - step(at[:, 2], .50, .92)          # his legs stay quiet
+    FA = np.array(F); n = np.cross(P[FA[:, 1]] - P[FA[:, 0]], P[FA[:, 2]] - P[FA[:, 0]]); n /= np.linalg.norm(n, axis=1, keepdims=True).clip(1e-12); h = n[tri] @ (LIGHT / np.linalg.norm(LIGHT)); worn = lambda width, ragged: 1 - step(far + ragged * mid * width, width * .5, width)
+    k = kindof == "plate"                                                                   # ---- the blades: a slanting glint, scratches along them, an edge that shines
     if k.any():
-        steel = (kindof == "plate")[k]; v = col[k]; hk = h[k]; dark = step(hk, -.25, .45); hard = step(hk + .03 * mid_[k], .86, .885); thin = step(hk, .70, .715) * (1 - step(hk, .745, .76)); dent = step(noise(at[k] * 26, 54, 1), .52, .75); v = v * (.42 + .72 * dark + (.75 * hard + .22 * thin) * (1 - .75 * legs[k])) * (1 - .10 * legs[k])[:, None]; v *= (1 - .30 * dent + .10 * fine[k] + .10 * big[k])[:, None]
-        w3 = 2 * math.pi; scratch = np.zeros(k.sum())
-        for m, (dirn, seed) in enumerate((([37., 11., 23.], 1), ([-19., 29., 31.], 2), ([9., -41., 17.], 3))): s = np.sin(w3 * (at[k] @ np.array(dirn)) + 1.6 * mid_[k]); scratch = np.maximum(scratch, step(s, .986, .998) * (noise(at[k] * 13, 60 + seed, 1) > .42))
-        v = v * (1 + .9 * scratch * (1 - .7 * legs[k]))[:, None]; e = worn(.0042, .45)[k] * (.55 + .45 * step(fine[k], -.5, .3)) * (1 - .72 * legs[k]); bright = np.where(steel[:, None], [.60, .66, .74], [.98, .74, .36]); v = v * (1 - .85 * e)[:, None] + bright * (.85 * e)[:, None]; low = 1 - step(hollow[k], .0, .0065); v *= (1 - .72 * low)[:, None]
-        col[k] = v; rough[k] = np.clip(.40 + .16 * mid_[k] + .20 * dent + .12 * low - .12 * e, .22, .85); metal[k] = .35 + .25 * e; hgt[k] = -1.4 * dent - 1.8 * scratch + .35 * fine[k]
-    k = kindof == "granite"                                                                 # ---- stone: matte, grained, pitted, its edges knocked pale
+        across = at[k] @ np.array([2.3, 2.9, 1.7]); band = across - np.floor(across); glint = step(np.cos((band - .5) * 2 * math.pi), .70, .86); s = np.zeros(k.sum())
+        for m, d in enumerate(([37., 11., 23.], [-19., 29., 31.])): s = np.maximum(s, step(np.sin(2 * math.pi * (at[k] @ np.array(d)) + 1.6 * mid[k]), .988, .998) * (noise(at[k] * 13, 60 + m, 1) > .40))
+        e = worn(.0050, .4)[k] * .85; v = col[k] * (.80 + .55 * glint + .10 * fine[k] + .10 * big[k] + .6 * s)[:, None]; col[k] = v * (1 - e)[:, None] + np.array([.70, .77, .78]) * e[:, None]; rough[k] = np.clip(.36 + .14 * mid[k] - .10 * e, .22, .8); metal[k] = .35 + .2 * e; hgt[k] = -1.4 * s + .3 * fine[k]
+    k = kindof == "bone"                                                                    # ---- bone: a fine grain, stains in the hollows, pale rims
     if k.any():
-        grain, pit = noise(at[k] * 160, 71, 2), step(noise(at[k] * 48, 72, 2), .55, .80); e = 1 - step(far[k] + .007 * mid_[k] + .003 * fine[k], .0045, .0065); v = col[k] * (1 + .24 * grain + .20 * mid_[k] - .55 * pit)[:, None] * np.where(noise(at[k] * 9, 73, 1) > .45, .80, 1.)[:, None]; col[k] = v * (1 - .75 * e)[:, None] + np.array([.36, .355, .335]) * (.75 * e * (1 + .3 * grain))[:, None]; rough[k] = .96; hgt[k] = 1.2 * grain - 2.6 * pit - 1.2 * e * (fine[k] > 0)
-    for kind, tone, deep, seed in (("hair", .40, .38, 81), ("fur", .42, .60, 82)):            # ---- strands: long and fine, they part and close again
-        k = kindof == kind
-        if not k.any(): continue
-        bend = at[k] + .010 * np.stack([noise(at[k] * [9, 9, 14], seed, 1), noise(at[k] * [9, 9, 14], seed + 1, 1), 0 * at[k][:, 0]], 1); a1, a2 = noise(bend * [230, 230, 9], seed + 2, 2), noise(bend * [120, 120, 5], seed + 3, 2); gap = step(-a2, .35, .95); col[k] *= (1 + tone * a1 + .18 * a2)[:, None] * (1 - deep * gap)[:, None]; rough[k] = np.clip(.62 + .12 * a1, .4, .95); hgt[k] = 1.5 * a1 - 1.6 * gap
-    k = kindof == "enamel"
-    if k.any(): w_ = worn(.0050, .5)[k] * .8; col[k] = col[k] * (.72 + .36 * step(h[k], -.1, .8) + .28 * step(h[k], .90, .925))[:, None] * (1 - w_)[:, None] + np.array([.30, .34, .40]) * w_[:, None]; rough[k] = .60
+        grain = noise(at[k] * [60, 60, 150], 71, 2); e = worn(.0045, .5)[k] * .55; low = 1 - step(hollow[k], 0, .005); stain = step(big[k], .25, .8); v = col[k] * (1 + .10 * grain + .12 * mid[k] - .45 * low)[:, None] * (1 - stain[:, None] * np.array([.10, .12, .26])); col[k] = v * (1 - e)[:, None] + np.array([.86, .88, .70]) * e[:, None]; rough[k] = np.clip(.56 + .10 * grain, .35, .9); hgt[k] = .8 * grain
+    k = kindof == "scale"
+    if k.any(): e = worn(.0040, .5)[k] * .5 * (1 - .6 * legs[k]); shine = step(h[k], .55, .95) * .35; v = col[k] * (.90 + shine + .14 * mid[k])[:, None]; col[k] = v * (1 - e)[:, None] + np.array([.30, .52, .46]) * e[:, None]; rough[k] = np.clip(.46 + .12 * mid[k], .3, .8); hgt[k] = .5 * fine[k]
+    k = kindof == "leather"
+    if k.any(): e = worn(.0045, .7)[k] * .35 * (1 - .6 * legs[k]); col[k] = col[k] * (1 - e)[:, None] + np.array([.16, .19, .18]) * e[:, None]
     H = np.zeros((SIZE, SIZE)); H[R, C] = hgt; own = np.zeros((SIZE, SIZE), bool); own[R, C] = True
     for ax_, s in ((0, 1), (0, -1), (1, 1), (1, -1)): own &= np.roll(own, s, ax_)
     nm[..., 0] -= np.where(own, np.gradient(H, axis=1), 0) * .055; nm[..., 1] += np.where(own, np.gradient(H, axis=0), 0) * .055; col = col.clip(0, 1); q[R, C] = np.where(col < .0031308, col * 12.92, 1.055 * col ** (1 / 2.4) - .055); mk[R, C, 1] = rough; mk[R, C, 0] = metal
-    for n, v in (("colour", q), ("mask", mk), ("normal", nm)): Image.fromarray((v.clip(0, 1) * 255).round().astype("uint8")).save(f"{out}/{n}.png")
-    print("STEP finished by Braum's own coat", flush=True)
+    for n_, v in (("colour", q), ("mask", mk), ("normal", nm)): Image.fromarray((v.clip(0, 1) * 255).round().astype("uint8")).save(f"{out}/{n_}.png")
+    print("STEP finished by Vex's own coat", flush=True)

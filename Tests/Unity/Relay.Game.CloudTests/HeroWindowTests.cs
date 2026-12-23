@@ -309,9 +309,47 @@ namespace Relay.Game.Tests
             Assert.AreEqual(1, screen.Session.Casts.Shots.Count);
             Assert.AreEqual(0, Count("Ball") + Count("Disc"));
             Assert.AreEqual(2, Count("Dragon"), "under the heroes and faintly over them");
+            // Only the one on top marks what it has drawn. If the lower one did, the faint one would find every point taken and never lie over a hero.
+            Material[] dragon = Engine.Shapes.Where(s => s.Mesh == "Dragon").Select(s => s.Material).OrderBy(m => m.renderQueue).ToArray();
+            Assert.AreEqual((float)UnityEngine.Rendering.StencilOp.Keep, dragon[0].GetFloat("_Leave"));
+            Assert.AreEqual((float)UnityEngine.Rendering.StencilOp.Replace, dragon[1].GetFloat("_Leave"));
+            Assert.AreEqual((float)UnityEngine.Rendering.CompareFunction.NotEqual, dragon[1].GetFloat("_Once"));
+            string shader = File.ReadAllText(Path.Combine(ProjectTests.Root, "Game/Assets/Relay/Resources/RelayDragon.shader"));
+            StringAssert.Contains("Pass [_Leave]", shader);
+            StringAssert.IsMatch(@"_Leave \(.*\) = 0\s", shader);
             screen.ShowBodiesOf(_ => false);
             Engine.Frame();
             Assert.Greater(Count("Ball"), 0);
+        }
+
+        /// <summary>The own hero, when the player comes back in the middle of his block: his arms are up at once, one time, and come down when it ends.</summary>
+        [Test]
+        public void Who_comes_back_behind_his_arms_finds_them_up()
+        {
+            Join();
+            MoveClips guard = Stage.Moves.Of(Move.W);
+            const int start = 70;
+            int end = start + JinwooKit.Practice.W.Guard.Value.WindowTicks;
+            Act held = null;
+            for (int tick = 100; tick < end + 24; tick += 2)
+            {
+                bool isUp = tick < end;
+                server.Mine = FakeServer.Own(h => { if (isUp) h.Cast = new ActiveCast(5, AbilitySlot.W, start, h.Facing); });
+                server.Show(tick, FakeServer.Six(FakeServer.Hero(Me, 0, 0, isBlocking: isUp), FakeServer.Hero(Foe, 2_000, 0)));
+                for (int i = 0; i < 4; i++) Engine.Frame();
+                HeroActor he = Stage.Actor(Me);
+                Act act = he.Newest;
+                if (tick < 104) continue;
+                held ??= act;
+                Assert.AreSame(held, act, $"tick {tick}: he never raises them again");
+                Assert.AreEqual(Move.W, act.Move);
+                if (tick < end - 8)
+                {
+                    Assert.Greater(he.Time - act.Start, guard.Ticks, $"tick {tick}: they were up before he came");
+                    Assert.IsTrue(double.IsPositiveInfinity(act.Released), $"tick {tick}");
+                }
+            }
+            Assert.AreEqual(end, held.Released, 6);
         }
 
         /// <summary>Without its shader the dragon is the plain one, and never nothing.</summary>

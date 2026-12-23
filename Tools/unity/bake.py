@@ -173,6 +173,11 @@ def dragon():
     import dragon as D
     long = 1.55+D.LENGTH+2; high = 3.; P, F, C = D.build(D.Way([(x, 0, high) for x in np.linspace(-2, long, 200)]), long+1., 0., wave=0.); neck = long-2.55          # high: what is near the ground has no colour
     parts = np.cumsum([len(D.head()[0]), 252, 460*44, 50*27, 66*27, 2*52]); assert len(P)-parts[-1] == 2*6*18*12, "the dragon is put together in another way now"
+    # Mane, back blades and whiskers are flat, and turned to the camera for a dragon that flies to the right. In the game it flies any way it likes. So they get
+    # both sides, and the back blades, which would be seen from the edge, a second blade across the first.
+    sheets = F[(F[:, 0] >= parts[2]) & (F[:, 0] < parts[5])]; one = P[parts[2]:parts[3]].reshape(-1, 3, 9, 3); mid = one[:, 1]; ahead = mid[:, -1:]-mid[:, :1]; ahead = ahead/np.linalg.norm(ahead, axis=-1, keepdims=True)
+    side = np.cross(ahead, one[:, 2]-mid); cross = F[(F[:, 0] >= parts[2]) & (F[:, 0] < parts[3])]-parts[2]+len(P)
+    P = np.concatenate([P, np.stack([mid-side, mid, mid+side], 1).reshape(-1, 3)]); C = np.concatenate([C, C[parts[2]:parts[3]]]); F = np.concatenate([F, sheets[:, ::-1], cross, cross[:, ::-1]])
     i = np.arange(len(P)); stiff = (i < parts[1]) | ((i >= parts[3]) & (i < parts[5])); down = np.clip((neck-P[:, 0])/D.LENGTH, 0, 1); rest = np.where(stiff, neck+.42, neck-down*D.LENGTH)
     local = np.stack([-P[:, 1], P[:, 2]-high, P[:, 0]-rest, np.where(stiff, -1, down)], -1)          # right, up, ahead: he looks along +x here, so his left is +y
     assert len(P) < 65535; f = b"RDR1"+struct.pack("<iif", len(P), F.size, D.LENGTH)+np.round(local, 4).astype("<f4").tobytes()+np.round(np.clip(C, 0, 1)*255).astype("u1").tobytes()+F[:, ::-1].astype("<u2").tobytes()

@@ -81,7 +81,7 @@ namespace Relay.Game.Tests
 
         /// <summary>The words on the buttons, where nothing is, and how far his own blow reaches.</summary>
         [TestCase(0, "Hundred Fists", "Perfect Counter", "Phantom Step", "Dragon Kick")]
-        [TestCase(1, "Sweep", "Brace", "Shoulder", "not made yet")]
+        [TestCase(1, "Sweep", "Brace", "Shoulder", "Rampart")]
         [TestCase(2, "Thread", "Turn", "Vault", "Rail")]
         public void The_buttons_are_his_own(int seat, params string[] names)
         {
@@ -132,7 +132,7 @@ namespace Relay.Game.Tests
             Assert.AreEqual(1, arrows, "only hers flies");
         }
 
-        /// <summary>Braum's shield is up for as long as it weakens blows, long after the window of a perfect block.</summary>
+        /// <summary>Braum's shield is seen for as long as it is up.</summary>
         [Test]
         public void A_brace_is_seen_to_its_end()
         {
@@ -144,10 +144,10 @@ namespace Relay.Game.Tests
                 Show(tick);
                 for (int i = 0; i < 3; i++) Engine.Frame();
             }
-            // One of the two is Jinwoo, whose arms block everything for 75 ticks (ruling R101). The brace is dimmer than an open guard.
+            // The other one is Jinwoo, with his arms up for 75 ticks (ruling R101).
             var shields = Engine.Shapes.Where(s => s.Mesh == "Guard").Select(s => s.Color.a).OrderBy(a => a).ToArray();
             Assert.AreEqual(2, shields.Length);
-            Assert.AreEqual(0.45f, shields[0], 0.01f);
+            Assert.AreEqual(0.95f, shields[0], 0.01f);
             Assert.AreEqual(0.95f, shields[1], 0.01f);
         }
 
@@ -155,29 +155,33 @@ namespace Relay.Game.Tests
         [Test]
         public void What_waits_goes_by_his_own_kit()
         {
-            AbilitySlot? Pressed(HeroDef kit, Verb verb, int tick)
-            {
-                var hero = new WorldState(1, Enumerable.Repeat(kit, 6).ToArray()).Heroes[0];
-                hero.Cast = new ActiveCast(1, AbilitySlot.E, 100, hero.Facing);
-                var waiting = new WaitingSkill(() => kit);
-                waiting.Order(verb, new SnapshotMessage(tick, 0, FakeServer.Six(), OwnSnapshot.From(hero, 1, 0)), null, 0);
-                return waiting.Slot;
-            }
             int dash = JinwooKit.Practice.E.ControlTick, shoulder = BraumKit.Hero.E.ControlTick;
             Assert.Greater(shoulder, dash);
-            Assert.AreEqual(AbilitySlot.Q, Pressed(JinwooKit.Practice, Verb.CastQ, 100 + dash - CastingStage.BufferTicks));
-            Assert.IsNull(Pressed(BraumKit.Hero, Verb.CastQ, 100 + dash - CastingStage.BufferTicks));
-            Assert.AreEqual(AbilitySlot.Q, Pressed(BraumKit.Hero, Verb.CastQ, 100 + shoulder - CastingStage.BufferTicks));
-            Assert.IsNull(Pressed(BraumKit.Hero, Verb.CastR, 100 + shoulder), "he has none");
+            // Q comes back in time for the end of Braum's E, and too late for the end of Jinwoo's.
+            AbilitySlot? Pressed(HeroDef kit, Verb verb, int back)
+            {
+                var waiting = new WaitingSkill(() => kit);
+                waiting.Order(verb, new SnapshotMessage(101, 0, FakeServer.Six(), OwnSnapshot.From(InE(kit, 0, back), 1, 0)), null, 0);
+                return waiting.Slot;
+            }
+            HeroState InE(HeroDef kit, int seat, int back)
+            {
+                var hero = new WorldState(1, Enumerable.Repeat(kit, 6).ToArray()).Heroes[seat];
+                hero.Cast = new ActiveCast(1, AbilitySlot.E, 100, hero.Facing);
+                hero.Abilities[(int)AbilitySlot.Q] = new AbilityState(0, back, 0);
+                return hero;
+            }
+            Assert.AreEqual(AbilitySlot.Q, Pressed(JinwooKit.Practice, Verb.CastQ, 100 + dash));
+            Assert.IsNull(Pressed(JinwooKit.Practice, Verb.CastQ, 100 + shoulder));
+            Assert.AreEqual(AbilitySlot.Q, Pressed(BraumKit.Hero, Verb.CastQ, 100 + shoulder));
+            Assert.IsNull(Pressed(BraumKit.Hero, Verb.CastQ, 100 + shoulder + 1));
 
             // And the window asks with the kit of its own hero.
             Join(1, FakeServer.Three());
-            var braum = new WorldState(1, FakeServer.Three().Kits(out _)).Heroes[1];
-            braum.Cast = new ActiveCast(1, AbilitySlot.E, 100, braum.Facing);
-            server.Mine = OwnSnapshot.From(braum, 1, 0);
-            Show(100 + dash - CastingStage.BufferTicks);
+            server.Mine = OwnSnapshot.From(InE(BraumKit.Hero, 1, 100 + shoulder), 1, 0);
+            Show(101);
             screen.Session.Waiting.Order(Verb.CastQ, screen.Session.Client.State.Newest, null, 0);
-            Assert.IsNull(screen.Session.Waiting.Slot);
+            Assert.AreEqual(AbilitySlot.Q, screen.Session.Waiting.Slot);
         }
 
         [Test]
@@ -284,7 +288,7 @@ namespace Relay.Game.Tests
             HeroState me = host.World.Heroes[seat];
             CollectionAssert.AreEqual(host.World.Heroes.Select(h => h.Def), screen.Session.Client.Heroes);
             Assert.AreEqual(me.Def, screen.Session.Own.Kit);
-            me.Position = new Vec2(-20_000, 0);
+            me.Position = new Vec2(-32_000, 0); // his wall may not stand in the pit
             Play(60);
             OwnHero own = screen.Session.Client.Own;
             int snaps = own.Snaps;
@@ -297,7 +301,7 @@ namespace Relay.Game.Tests
             foreach (var key in new[] { Keyboard.current.qKey, Keyboard.current.wKey, Keyboard.current.eKey, Keyboard.current.rKey })
             {
                 key.wasPressedThisFrame = true;
-                Play(80); // Braum's brace holds him for a second
+                Play(80);
             }
             Assert.AreEqual((0, snaps), (own.Faults, own.Snaps), DuelText.Corrections(screen.Session));
             // The server has done the same three or four things.

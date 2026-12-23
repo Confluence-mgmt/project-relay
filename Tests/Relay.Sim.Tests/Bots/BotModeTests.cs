@@ -131,7 +131,7 @@ namespace Relay.Sim.Tests.Bots
             Put(world, 0, 0, 26_000);
             Put(world, 3, 1_800, 26_000);
             world.Heroes[3].Hp = 700;
-            bot = new BotPlayer(0, BotRole.UpperLane, BotSkill.Strong, 3, "a");
+            bot = new BotPlayer(0, BotRole.UpperLane, BotSkill.Exact, 3, "a");
             for (int i = 0; i < 20; i++, world.Tick++) bot.Think(world.Tick, TeamView.Of(world, Map, Team.Blue));
             return world;
         }
@@ -189,10 +189,10 @@ namespace Relay.Sim.Tests.Bots
         /// <summary>Who has looked at the same scene for a second, so that he has noticed everybody.</summary>
         private static (string? Mode, BotWish Wish) Ask(WorldState world, int seat)
         {
-            var bot = new BotPlayer(seat, MatchBots.RoleOf(seat), BotSkill.Regular, 1, "a");
+            var bot = new BotPlayer(seat, MatchBots.RoleOf(seat), BotSkill.Exact, 1, "a");
             BotWish last = default;
             int start = world.Tick;
-            for (; world.Tick <= start + 36; world.Tick += BotSkill.Regular.ThinkTicks)
+            for (; world.Tick <= start + 36; world.Tick += BotSkill.Exact.ThinkTicks)
                 last = bot.Think(world.Tick, TeamView.Of(world, Map, world.Heroes[seat].Team)) ?? last;
             world.Tick = start;
             return (bot.Mode?.GetType().Name, last);

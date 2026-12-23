@@ -43,13 +43,13 @@ namespace Relay.Sim.Tests.Combat
             Assert.Null(battle.Send(0, Verb.AttackTarget, far).Until(2).World.Heroes[0].Windup);
             Assert.True(battle.World.Heroes[0].Position.X > 0);
 
-            // The rank counts against minions, added to the bonus from a block: 100% + 40% + 6 x 3%.
-            battle = new UnitBattle().Place(0, 0, 0);
+            // The attack damage of his level counts, and the bonus from a block: 109 x 140%.
+            battle = new UnitBattle(hero: JinwooKit.Practice).Place(0, 0, 0);
             minion = battle.Minion(Team.Red, 1_000, 0);
-            battle.World.Heroes[0].Rank = 6;
+            battle.World.Heroes[0].RaiseTo(4);
             battle.World.Heroes[0].DamageBuff = new DamageBuff(4_000, 300);
             battle.Send(0, Verb.AttackTarget, minion).Until(7);
-            Assert.Equal((SimEventKind.Damage, minion, 6, 158), Assert.Single(battle.Hits));
+            Assert.Equal((SimEventKind.Damage, minion, 6, 153), Assert.Single(battle.Hits));
 
             // An arrow follows it: 5500 to its edge minus 350, at 600 a tick.
             battle = new UnitBattle(hero: Hunt.Archer(18_000)).Place(0, 0, 0);
@@ -75,10 +75,8 @@ namespace Relay.Sim.Tests.Combat
             Assert.Equal(new[] { (4, 55), (WestFang, 55), (near, 55) }.Select(h => (SimEventKind.Damage, h.Item1, 306, h.Item2)), battle.Hits);
             Assert.Equal((360, 360), (battle.HpOf(behind), battle.HpOf(friend)));
 
-            // A camp is no lane unit, so the rank does not count against it.
-            battle.World.Heroes[0].Rank = 5;
             battle.Until(316);
-            Assert.Equal(new[] { (4, 63), (WestFang, 55), (near, 63) }, battle.Hits.Skip(3).Select(h => (h.Target, h.Amount)));
+            Assert.Equal(new[] { (4, 55), (WestFang, 55), (near, 55) }, battle.Hits.Skip(3).Select(h => (h.Target, h.Amount)));
 
             battle = new UnitBattle().Place(0, 43_900, 26_000).Send(0, Verb.CastQ, x: 1_000).Until(60);
             Assert.Empty(battle.Hits);
@@ -97,9 +95,8 @@ namespace Relay.Sim.Tests.Combat
 
         private static void Structures_take_only_basics()
         {
-            // The blow reaches 2 m from the surface, so 4 m from the center. Alone 15%, and neither rank nor execute counts.
+            // The blow reaches 2 m from the surface, so 4 m from the center. Alone 15%.
             var battle = new UnitBattle().Place(0, 42_000, 26_000);
-            battle.World.Heroes[0].Rank = 6;
             battle.Send(0, Verb.AttackTarget, RedUpperGate).Until(7);
             Assert.Equal((SimEventKind.Damage, RedUpperGate, 6, 15), Assert.Single(battle.Hits));
             // With a wave, everything. The bonus of a block counts.
@@ -294,32 +291,28 @@ namespace Relay.Sim.Tests.Combat
         [Fact]
         public void What_a_shot_takes_along()
         {
-            // Rank 6 is 18% more. It counts as it was at the release, also when it is gone by then.
-            foreach (bool follows in new[] { false, true })
+            // His stats count as they were at the release, also when he goes up while it flies. The armor is that of the moment it lands.
+            var battle = new UnitBattle(hero: JinwooKit.Practice).Place(0, 0, 0).Place(3, 3_000, 0);
+            battle.Units.At(1, _ =>
             {
-                var battle = new UnitBattle().Place(0, 0, 0).Place(3, 3_000, 0);
-                var hero = battle.World.Heroes[0];
-                hero.Rank = 6;
-                battle.Units.At(1, _ =>
-                {
-                    if (follows) battle.World.FireFollowingShot(1, Team.Blue, 1, 4, 100, 18_000, default, hero.AttackerBp, hero.Rank);
-                    else battle.World.FireShot(hero, 1, new ShotDef(0, 100, 1_000, 9_000, 18_000, false, 0));
-                    hero.Rank = 0;
-                });
-                battle.Until(20);
-                Assert.Equal((SimEventKind.Damage, 4, 118), battle.Hits.Select(h => (h.Kind, h.Target, h.Amount)).Single());
-            }
+                battle.World.FireShot(battle.World.Heroes[0], 1, JinwooKit.Practice.R!.Shot!.Value);
+                battle.World.Heroes[0].RaiseTo(10);
+            });
+            Assert.Equal((SimEventKind.Damage, 4, 154), battle.Until(20).Hits.Select(h => (h.Kind, h.Target, h.Amount)).Single()); // 200 / 1.3
             // The one of a hero's own basic too.
-            var archer = new UnitBattle(hero: Hunt.Archer(18_000)).Place(0, 0, 0).Place(3, 6_000, 0);
-            archer.World.Heroes[0].Rank = 6;
-            archer.Send(0, Verb.AttackTarget, 4).Until(8);
-            archer.World.Heroes[0].Rank = 0;
-            Assert.Equal(89, archer.Send(0, Verb.Stop).Until(30).Hits.Single().Amount); // 76 x 118%, rounded down
+            foreach (var (level, damage) in new[] { (1, 64), (10, 83) }) // 76 / 1.18 and 98 / 1.18
+            {
+                var archer = new UnitBattle(hero: KiteKit.Practice).Place(0, 0, 0).Place(3, 6_000, 0);
+                archer.World.Heroes[0].RaiseTo(level);
+                archer.Send(0, Verb.AttackTarget, 4).Until(8);
+                archer.World.Heroes[0].RaiseTo(10);
+                Assert.Equal(damage, archer.Send(0, Verb.Stop).Until(30).Hits.Single().Amount);
+            }
 
             // A straight shot that no guard stops.
             foreach (bool canBeBlocked in new[] { false, true })
             {
-                var battle = new UnitBattle().Place(0, 0, 0).Send(0, Verb.CastW, x: 1_000);
+                battle = new UnitBattle().Place(0, 0, 0).Send(0, Verb.CastW, x: 1_000);
                 battle.Units.At(1, _ => battle.World.FireShot(WestEmber, 1, null, new ShotDef(0, 20, 1_000, 6_000, 12_000, false, 0), new Vec2(1_200, 0),
                     Direction.From(new Vec2(-1, 0)), canBeBlocked: canBeBlocked));
                 Assert.Equal(canBeBlocked ? SimEventKind.Blocked : SimEventKind.Damage, Assert.Single(battle.Until(3).Hits).Kind);
@@ -327,12 +320,12 @@ namespace Relay.Sim.Tests.Combat
         }
 
         [Fact]
-        public void The_rank_raises_the_limit_of_shields()
+        public void A_level_raises_the_limit_of_shields()
         {
-            var world = TestWorlds.New();
-            world.Heroes[0].Rank = 6;
+            var world = new WorldState(7, Enumerable.Repeat(JinwooKit.Hero, 6).ToArray());
+            world.Heroes[0].RaiseTo(10);
             HeroEffects.GiveShield(world, new TickData(), world.Heroes[0], 1, 1, 10_000, 10);
-            Assert.Equal(432, Assert.Single(world.Heroes[0].Shields).Amount); // 30% of 1440
+            Assert.Equal(366, Assert.Single(world.Heroes[0].Shields).Amount); // 30% of 1,222
         }
 
         [Fact]
@@ -476,21 +469,14 @@ namespace Relay.Sim.Tests.Combat
             battle.Until(9);
             var death = Assert.Single(battle.Deaths);
             Assert.Equal((1, UnitKind.Hero, (Team?)Team.Blue, RedCore), (death.VictimId, death.Kind, death.Team, death.KillerId));
-            Assert.Equal((1_440, 1_200), (Ranked(6).MaxHp, Ranked(0).MaxHp));
-            foreach (var (left, dies) in new[] { (215, true), (216, false) }) // 15% of 1440 is 216
+            foreach (var (left, dies) in new[] { (183, true), (184, false) }) // 15% of the 1,222 of level 10 are 183.3
             {
-                var one = new UnitBattle().Place(0, 0, 0);
-                (one.World.Heroes[0].Rank, one.World.Heroes[0].Hp) = (6, left + 10);
-                one.Units.At(1, t => t.Hits.Add(new PendingHit(8, 4, 1, 10, executeBelowBp: 1_500)));
+                var one = new UnitBattle(hero: JinwooKit.Practice).Place(0, 0, 0);
+                one.World.Heroes[0].RaiseTo(10);
+                one.World.Heroes[0].Hp = left + 10;
+                one.Units.At(1, t => t.Hits.Add(new PendingHit(8, 4, 1, 10, executeBelowBp: 1_500, kind: HitKind.True)));
                 one.Until(2);
                 Assert.Equal(dies ? 1 : 0, one.Deaths.Count);
-            }
-
-            static HeroState Ranked(int rank)
-            {
-                var ranked = TestWorlds.New().Heroes[0];
-                ranked.Rank = rank;
-                return ranked;
             }
         }
 

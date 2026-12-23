@@ -34,6 +34,7 @@ namespace Relay.Game
                 case LobbyScreen.Ready: DrawCheck(room); break;
                 case LobbyScreen.Pick: DrawPick(room); break;
                 case LobbyScreen.Loading: DrawLoading(room, door); break;
+                case LobbyScreen.Match: DrawSay(state.ServiceTrouble.IsNone ? LobbyText.MatchLineLost : state.ServiceTrouble); break;
                 case LobbyScreen.Menu:
                     pen.DrawVeil(area);
                     Plate(LobbyPlaces.Menu, Look.Ink);
@@ -128,7 +129,7 @@ namespace Relay.Game
             Bar(new Rect(where.x, where.y, 4f, where.height), Look.Red);
             float wide = pen.Wide(trouble.What, Look.Body);
             Put(new Rect(where.x + 22f, where.y, wide, where.height), trouble.What, Look.Body, Look.Parchment, TextAnchor.MiddleLeft);
-            Put(new Rect(where.x + 22f + wide + 20f, where.y, 700f, where.height), trouble.Todo, Look.Body, Look.Quiet, TextAnchor.MiddleLeft);
+            Put(new Rect(where.x + 22f + wide + 20f, where.y, where.width - 62f - wide, where.height), trouble.Todo, Look.Body, Look.Quiet, TextAnchor.MiddleLeft);
         }
 
         private Trouble First() => state.Trouble.IsNone ? state.ServiceTrouble : state.Trouble;
@@ -385,8 +386,7 @@ namespace Relay.Game
                 DrawClock(room, new Rect(660f, 806f, 600f, 6f), 60f);
                 Put(new Rect(0f, 826f, 1920f, 30f), $"If somebody is missing in {state.Seconds(end)} seconds, all of you go back to the room.", Look.Small, Look.Quiet);
             }
-            if (door.Problem != null) DrawSay(new Trouble(door.Problem, ""));
-            else if (!First().IsNone) DrawSay(First());
+            DrawSay(First());
         }
 
         // ---- after the match -------------------------------------------------------------------------------------------------------------

@@ -8,11 +8,13 @@ namespace Relay.Game
     /// <summary>The match of <see cref="DuelScreen"/>, for the screens around it.</summary>
     public sealed class DuelScreenDoor : IMatchDoor
     {
-        private const string NoWay = "This version of the game cannot reach match servers on the internet yet.", Broken = "Your game and the match server do not fit together. Close the game, update it, and start it again.";
+        public static readonly Trouble NoWay = new Trouble("This version of the game cannot reach the match server.", "Leave the room, close the game and update it.");
+        public static readonly Trouble NoMap = new Trouble("The map could not be made.", "Close the game and start it again.");
+        public static readonly Trouble Broken = new Trouble("Your game and the match server do not fit together.", "Leave the room, close the game and update it.");
 
         private readonly DuelScreen screen;
         private readonly Func<string, int, IChannel> connect;
-        private string noWay;
+        private bool hasNoWay;
 
         /// <param name="connect">Makes a channel to a match server by host and port. Null when this build cannot reach that one.</param>
         public DuelScreenDoor(DuelScreen screen, Func<string, int, IChannel> connect = null)
@@ -24,7 +26,7 @@ namespace Relay.Game
 
         public bool IsReady => screen.IsReady;
 
-        public string Problem => noWay ?? (screen.Session != null && screen.Session.IsHopeless ? Broken : null);
+        public Trouble Problem => screen.HasFailed ? NoMap : hasNoWay ? NoWay : screen.Session != null && screen.Session.IsHopeless ? Broken : default;
 
         public DoorState State
         {
@@ -44,13 +46,13 @@ namespace Relay.Game
         public void Enter(MatchPass pass)
         {
             IChannel channel = connect(pass.Host, pass.Port);
-            noWay = channel == null ? NoWay : null;
+            hasNoWay = channel == null;
             if (channel != null) screen.Join(channel, pass.MatchId, pass.Seat, pass.Token);
         }
 
         public void Leave()
         {
-            noWay = null;
+            hasNoWay = false;
             screen.Leave();
         }
 

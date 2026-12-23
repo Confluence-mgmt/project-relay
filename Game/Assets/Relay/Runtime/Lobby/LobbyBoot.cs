@@ -16,6 +16,8 @@ namespace Relay.Game
             var file = new SettingsFile(new SettingsDisk(Path.Combine(Application.persistentDataPath, "Settings")));
             string name = string.IsNullOrWhiteSpace(options.Name) ? Nobody : options.Name;
             var lobby = new LobbyWindow(() => new RoomsOnline(options.Service, () => Task.FromResult(name)), new DuelScreenDoor(duel), new SettingsWindow(file.Load(), file), () => Application.Quit(0));
+            // Whatever the match gets later, such as the shop, goes in between.
+            duel.Windows.Add(lobby.Below);
             duel.Windows.Add(lobby);
             return lobby;
         }

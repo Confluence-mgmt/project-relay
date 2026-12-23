@@ -17,7 +17,7 @@ namespace Relay.Protocol
         private const int MaxRemainder = 60;
 
         private OwnSnapshot(OrderKind order, int orderTargetId, Vec2? moveGoal, Vec2 moveRemainder, int attackReadyTick, AbilityState[] abilities,
-            Shield[] shields, StatusSnapshot[] statuses, int? guardEndTick, DamageBuff? damageBuff, CastSnapshot? cast)
+            Shield[] shields, StatusSnapshot[] statuses, int? guardEndTick, DamageBuff? damageBuff, CastSnapshot? cast, int experience)
         {
             Order = order;
             OrderTargetId = orderTargetId;
@@ -30,6 +30,7 @@ namespace Relay.Protocol
             GuardEndTick = guardEndTick;
             DamageBuff = damageBuff;
             Cast = cast;
+            Experience = experience;
         }
 
         public OrderKind Order { get; }
@@ -62,6 +63,9 @@ namespace Relay.Protocol
         /// <summary>The cast that locks the hero, null when there is none.</summary>
         public CastSnapshot? Cast { get; }
 
+        /// <summary>In hundredths, all of it since the start (<see cref="HeroState.Experience"/>). Nobody else is told: they see his level.</summary>
+        public int Experience { get; }
+
         /// <param name="hero">The hero of the player who will get it, and of no one else.</param>
         /// <param name="castId">What this player knows the running cast by. Not used when there is none.</param>
         /// <param name="orderTargetId"><see cref="EntityIds.None"/> when the player does not see the target.</param>
@@ -73,7 +77,7 @@ namespace Relay.Protocol
             var cast = hero.Cast is ActiveCast c ? new CastSnapshot(castId, c.Slot, c.StartTick, new Vec2(c.Aim.X, c.Aim.Y), c.DashStopped) : (CastSnapshot?)null;
             return new OwnSnapshot(hero.Order, hero.Order == OrderKind.Attack ? orderTargetId : EntityIds.None,
                 hero.Order == OrderKind.Move ? hero.MoveGoal : null, hero.MoveRemainder, hero.AttackReadyTick, (AbilityState[])hero.Abilities.Clone(),
-                shields, statuses, hero.Guard?.EndTick, hero.DamageBuff, cast);
+                shields, statuses, hero.Guard?.EndTick, hero.DamageBuff, cast, hero.Experience.Hundredths);
         }
 
         internal MessageRefusal Check(int tick)
@@ -94,6 +98,7 @@ namespace Relay.Protocol
                 if (status.AmountBp < 0 || status.EndTick < 0) return MessageRefusal.OutOfRange;
             }
             if (GuardEndTick < 0 || DamageBuff?.BonusBp < 0 || DamageBuff?.EndTick < 0) return MessageRefusal.OutOfRange;
+            if (Experience < 0 || Experience > LevelRules.MostHundredths) return MessageRefusal.OutOfRange;
             return Cast.HasValue ? Cast.Value.Check(tick) : MessageRefusal.None;
         }
 
@@ -144,6 +149,7 @@ namespace Relay.Protocol
             }
             writer.WriteBool(Cast.HasValue);
             if (Cast.HasValue) Cast.Value.Write(ref writer);
+            writer.WriteI32(Experience);
         }
 
         internal static MessageRefusal Read(ref WireReader reader, out OwnSnapshot? own)
@@ -196,7 +202,7 @@ namespace Relay.Protocol
                 Vec2 aim = ReadVec2(ref reader);
                 cast = new CastSnapshot(castId, slot, start, aim, ReadFlag(ref reader, ref flagsAreGood));
             }
-            own = new OwnSnapshot(order, orderTargetId, goal, remainder, attackReadyTick, abilities, shields, statuses, guardEnd, buff, cast);
+            own = new OwnSnapshot(order, orderTargetId, goal, remainder, attackReadyTick, abilities, shields, statuses, guardEnd, buff, cast, reader.ReadI32());
             return flagsAreGood ? MessageRefusal.None : MessageRefusal.UnknownEnum;
         }
 

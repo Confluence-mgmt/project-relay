@@ -4,7 +4,7 @@
     <!-- What Unity runs in edit mode runs here too, all but these three: they test the editor itself, and there is none here.
          That all of it compiles with what its .asmdef lists is the work of Relay.Game.EditModeTests beside this. -->
     <Compile Include="$(Assets)Tests/EditMode/**/*.cs" Exclude="$(Assets)Tests/EditMode/BuildTests.cs;$(Assets)Tests/EditMode/ProjectSetupTests.cs;$(Assets)Tests/EditMode/HeroImportTests.cs" LinkBase="EditMode" />
-    <Compile Include="*.cs;Shop/**/*.cs" />
+    <Compile Include="*.cs;Shop/**/*.cs;Specs/**/*.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
@@ -15,6 +15,7 @@
     <ProjectReference Include="../../../Core/Relay.Client.Rooms/Relay.Client.Rooms.csproj" />
     <!-- The real rules of a room, for a made-up service. -->
     <ProjectReference Include="../../../Server/Relay.Rooms/Relay.Rooms.csproj" />
+    <ProjectReference Include="../../../Server/Relay.Service/Relay.Service.csproj" />
     <ProjectReference Include="../../../Core/Relay.Content/Relay.Content.csproj" />
     <ProjectReference Include="../../../Core/Relay.Protocol/Relay.Protocol.csproj" />
     <ProjectReference Include="../../../Core/Relay.Sim/Relay.Sim.csproj" />

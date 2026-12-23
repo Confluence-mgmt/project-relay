@@ -27,7 +27,7 @@ namespace Relay.Sim
             {
                 if (!memory.HasNoticed(foe.Index, view.Tick, skill.ReactionTicks)) continue;
                 bool isTold = !(foe.Cast is SeenCast cast) || memory.SawStart(foe.Index, cast);
-                _noticed.Add(isTold ? foe : new SeenHero(foe.Id, foe.Place, foe.Hp, foe.MaxHp, foe.Rank, foe.Def, null));
+                _noticed.Add(isTold ? foe : new SeenHero(foe.Id, foe.Place, foe.Hp, foe.MaxHp, foe.Level, foe.Def, null));
             }
         }
 
@@ -39,6 +39,12 @@ namespace Relay.Sim
         public BotRole Role { get; }
         public BotSkill Skill { get; }
         public BotMemory Memory { get; }
+
+        /// <summary>It thinks of the whole map now (<see cref="BotSkill.PlanPercent"/>).</summary>
+        public bool HasPlan => Memory.HasPlan;
+
+        /// <summary>It knows better in a fight now (<see cref="BotSkill.SensePercent"/>).</summary>
+        public bool HasSense => Memory.HasSense;
 
         /// <summary>The foes it has had time to react to.</summary>
         public IReadOnlyList<SeenHero> Foes => _noticed;
@@ -79,6 +85,31 @@ namespace Relay.Sim
             return null;
         }
 
+        /// <summary>
+        /// The way out past a gate or core of theirs would kill it if it stayed any longer. One shot is in the air, one comes before it has turned round, and one more
+        /// each second in reach, together with the blows of the foes near it. Whoever is behind a gate has to pass it. A wave takes the shots, unless a foe is near:
+        /// whoever hits him draws them.
+        /// </summary>
+        public bool IsLastMomentToLeave()
+        {
+            foreach (var structure in View.Structures)
+            {
+                int distance = DistanceTo(structure.Place), reach = structure.ReachMm;
+                if (structure.IsOwn) continue;
+                bool isBehind = structure.Kind == UnitKind.Gate && Me.Place.X > structure.Place.X;
+                if (distance > (isBehind ? 2 * reach : reach)) continue;
+                if (CountMinions(true, structure.Place, reach) >= 2 && !NearestFoe(FightMm).HasValue) continue;
+                var numbers = LaneNumbers.Of(structure.Kind);
+                int way = (isBehind ? reach + Math.Min(distance, reach) : reach - distance) * Simulation.TicksPerSecond / Me.Def.SpeedMmPerSec;
+                var own = new BotDefence(Me);
+                long damage = own.Left(UnitGrowth.DamageToHero(structure.Kind, numbers.Damage, Tick), HitKind.Physical) * (2 + way / numbers.PeriodTicks);
+                foreach (var foe in _noticed)
+                    if (Ranges.InRange(foe.Place, Me.Place, FightMm)) damage += BotKit.DamageIn(foe, own, way + Skill.ThinkTicks, _ => false);
+                if (Me.Hp <= damage) return true;
+            }
+            return false;
+        }
+
         public int CountMinions(bool own, Vec2 place, int rangeMm)
         {
             int count = 0;
@@ -94,48 +125,47 @@ namespace Relay.Sim
         public int Odds(Vec2 place)
         {
             long ourDamage = 0, ourHp = 0, theirDamage = 0, theirHp = 0;
-            foreach (var friend in View.Friends)
+            List<SeenHero> us = new List<SeenHero>(), them = new List<SeenHero>();
+            foreach (var friend in View.Friends) if (friend.Id == Me.Id || Ranges.InRange(place, friend.Place, FightMm)) us.Add(friend);
+            for (int foe = 0; foe < WorldState.SeatCount / 2; foe++) if (FindNoticed(foe) is SeenHero seen && Ranges.InRange(place, seen.Place, FightMm)) them.Add(seen);
+            BotDefence ours = BotDefence.Of(us), theirs = BotDefence.Of(them);
+            foreach (var friend in us)
             {
-                if (friend.Id != Me.Id && !Ranges.InRange(place, friend.Place, FightMm)) continue;
                 ourHp += friend.Hp;
-                ourDamage += BotKit.DamageIn(friend, FightTicks, slot => friend.Id == Me.Id
-                    ? CanPress(slot) : Memory.IsFriendReady(friend.Index, slot, friend.Def.Ability(slot)!, Tick, Skill.ReactionTicks));
+                ourDamage += BotKit.DamageIn(friend, theirs, FightTicks, slot => friend.Id == Me.Id
+                    ? CanPress(slot) : Memory.IsFriendReady(friend, slot, friend.Def.Ability(slot)!, Tick, Skill.ReactionTicks));
             }
-            for (int foe = 0; foe < WorldState.SeatCount / 2; foe++)
+            foreach (var foe in them)
             {
-                if (FindNoticed(foe) is SeenHero seen)
-                {
-                    if (!Ranges.InRange(place, seen.Place, FightMm)) continue;
-                    theirHp += seen.Hp;
-                    theirDamage += BotKit.DamageIn(seen, FightTicks, slot => Memory.IsReady(foe, slot, seen.Def.Ability(slot)!, Tick, Skill.ReactionTicks));
-                }
+                theirHp += foe.Hp;
+                theirDamage += BotKit.DamageIn(foe, ours, FightTicks, slot => Memory.IsReady(foe.Index, foe.Level, slot, foe.Def.Ability(slot)!, Tick, Skill.ReactionTicks));
             }
             if (theirHp == 0) return 1_000;
             foreach (var minion in View.Minions)
             {
                 if (!Ranges.InRange(place, minion.Place, LaneNumbers.HelpMm)) continue;
                 var numbers = LaneNumbers.Of(minion.Kind);
-                int damage = numbers.Damage * FightTicks / numbers.PeriodTicks / 2; // not all of them turn round
+                long damage = (minion.IsOwn ? theirs : ours).Left(UnitGrowth.DamageToHero(minion.Kind, numbers.Damage, Tick), HitKind.Physical) * FightTicks / numbers.PeriodTicks / 2; // not all of them turn round
                 if (minion.IsOwn) ourDamage += damage;
                 else theirDamage += damage;
             }
             foreach (var structure in View.Structures)
             {
                 if (!Ranges.InRange(place, structure.Place, structure.ReachMm)) continue;
-                int damage = LaneNumbers.Of(structure.Kind).Damage * FightTicks / Simulation.TicksPerSecond;
+                long damage = (structure.IsOwn ? theirs : ours).Left(UnitGrowth.DamageToHero(structure.Kind, LaneNumbers.Of(structure.Kind).Damage, Tick), HitKind.Physical) * FightTicks / Simulation.TicksPerSecond;
                 // With a wave in reach it mostly shoots at that.
                 if (CountMinions(!structure.IsOwn, structure.Place, structure.ReachMm) >= 2) damage /= 3;
                 if (structure.IsOwn) ourDamage += damage;
                 else theirDamage += damage;
             }
             long odds = 100 * ourDamage * ourHp / Math.Max(1, theirDamage * theirHp);
-            return (int)Math.Min(1_000, odds * (100 + Memory.MisjudgePercent) / 100);
+            return (int)Math.Min(1_000, odds * (100 + Memory.MisjudgePercent + Skill.BravePercent) / 100);
         }
 
         public bool CanPress(AbilitySlot slot)
         {
             var state = Own.Ability(slot);
-            return Me.Def.Ability(slot) is AbilityDef ability && state.Charges > 0 && Tick >= state.NextCastTick && !(Own.IsRooted && ability.Dash.HasValue);
+            return Me.Def.Ability(slot) is AbilityDef ability && state.Charges > 0 && Tick >= state.NextCastTick && Memory.HasNoticedReady(slot, Tick) && !(Own.IsRooted && ability.Dash.HasValue);
         }
 
         internal SeenHero? FindNoticed(int foe)

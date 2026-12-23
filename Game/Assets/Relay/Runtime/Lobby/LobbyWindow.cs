@@ -34,7 +34,9 @@ namespace Relay.Game
         private LobbyButton focus, armed;
         private int focusOf, armedOf;
         private Keyboard heard;
+        private IGameWindow below;
         private bool isPractice;
+        private SettingsButtons buttons;
 
         /// <param name="connect">A new line to the service. Again when the player wants a new try after it was refused.</param>
         /// <param name="settings">Opened from here, and drawn over all this.</param>
@@ -90,6 +92,7 @@ namespace Relay.Game
         {
             get
             {
+                if (!door.Problem.IsNone) return door.Problem;
                 if (Rooms.Status == RoomClientStatus.LineLost) return Rooms.Room != null ? LobbyText.LineLost : LobbyText.Of(RoomProblem.NoAnswer);
                 if (Rooms.Status != RoomClientStatus.Online) return LobbyText.Of(Rooms.Problem);
                 return Rooms.IsEnding ? LobbyText.Ending : default;
@@ -111,27 +114,28 @@ namespace Relay.Game
             if (now >= armedUntil) armed = LobbyButton.None;
             Listen(Screen == LobbyScreen.Friends && !settings.IsShown);
 
-            SettingsButtons buttons = controls.Read(settings.IsCatching);
+            buttons = controls.Read(settings.IsCatching);
             Mouse = InWindow(view, buttons.Mouse);
             Arrange();
-            if (settings.IsShown) settings.Update(buttons, view, now);
-            else if (!settings.TakesInput) Answer(buttons);
         }
 
         public void Filter(ref DuelButtons orders, Camera view)
         {
-            if (Screen == LobbyScreen.Match && !settings.TakesInput)
+            if (settings.IsShown) settings.Update(buttons, view, now);
+            else if (Screen == LobbyScreen.Match)
             {
+                // Only the button on our own screens plays again. All else is for the match and the windows on it.
                 orders.Again = false;
                 return;
             }
+            else if (!settings.TakesInput) Answer(buttons);
             // Where the mouse is stays known, or the hero would look somewhere else.
             orders = new DuelButtons { Mouse = orders.Mouse, HasCursor = orders.HasCursor, Cursor = orders.Cursor };
         }
 
         public void Draw(HudPen pen, Camera view)
         {
-            if (Screen != LobbyScreen.Match)
+            if (Screen != LobbyScreen.Match || door.State == DoorState.Lost)
             {
                 Arrange();
                 pen.Prepare(view);
@@ -141,6 +145,9 @@ namespace Relay.Game
         }
 
         public void Forget() { }
+
+        /// <summary>Goes below all other windows of the match: Escape closes those first, and opens the menu only when nobody else wanted it.</summary>
+        public IGameWindow Below => below ??= new EscapeWindow(this);
 
         public void Dispose()
         {
@@ -249,7 +256,7 @@ namespace Relay.Game
                 return;
             }
             if (door.State != DoorState.Outside && entered != room.MatchId) door.Leave();
-            if (door.State != DoorState.Outside && door.State != DoorState.Lost || !door.IsReady || door.Problem != null) return;
+            if (door.State != DoorState.Outside && door.State != DoorState.Lost || !door.IsReady || !door.Problem.IsNone) return;
             if (wish == null)
             {
                 if (now >= askAt) wish = Rooms.AskForPass(room.MatchId.Value);
@@ -273,7 +280,6 @@ namespace Relay.Game
                 Escape();
                 return;
             }
-            if (Screen == LobbyScreen.Match) return;
             if (Screen == LobbyScreen.Friends && Edit(buttons)) return;
             if (buttons.Click)
             {
@@ -300,7 +306,6 @@ namespace Relay.Game
             {
                 case LobbyScreen.Friends:
                 case LobbyScreen.Practice: Turn(LobbyScreen.Start); break;
-                case LobbyScreen.Match: IsMenuOpen = true; break;
                 case LobbyScreen.Menu: IsMenuOpen = false; break;
                 default: armed = LobbyButton.None; break;
             }
@@ -490,7 +495,7 @@ namespace Relay.Game
         private void Arrange()
         {
             spots.Clear();
-            bool isBusy = press != null && !press.IsDone, isOnline = Rooms.Status == RoomClientStatus.Online, canStart = isOnline && !isBusy && !Rooms.IsEnding;
+            bool isBusy = press != null && !press.IsDone, isOnline = Rooms.Status == RoomClientStatus.Online, canStart = isOnline && !isBusy && !Rooms.IsEnding && door.Problem.IsNone;
             LobbyRoom room = Rooms.Room;
             switch (Screen)
             {
@@ -627,6 +632,23 @@ namespace Relay.Game
             for (int i = first; i < first + LobbyRoom.SideSeats; i++)
                 if (i != room.YourSeat && room.Seats[i].HasLocked && room.Seats[i].Hero == hero) return room.Seats[i];
             return null;
+        }
+
+        private sealed class EscapeWindow : IGameWindow
+        {
+            private readonly LobbyWindow lobby;
+            public EscapeWindow(LobbyWindow lobby) => this.lobby = lobby;
+            public void Update(Camera view, float now) { }
+
+            public void Filter(ref DuelButtons orders, Camera view)
+            {
+                if (!orders.HasKeys || lobby.Screen != LobbyScreen.Match || !lobby.buttons.Escape) return;
+                lobby.IsMenuOpen = true;
+                orders.HasKeys = false;
+            }
+
+            public void Draw(HudPen pen, Camera view) { }
+            public void Forget() { }
         }
     }
 }

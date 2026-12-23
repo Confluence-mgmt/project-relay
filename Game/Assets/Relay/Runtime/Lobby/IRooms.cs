@@ -193,8 +193,8 @@ namespace Relay.Game
 
         DoorState State { get; }
 
-        /// <summary>Why the last try failed, in words for the player. Null when nothing is wrong.</summary>
-        string Problem { get; }
+        /// <summary>Why he cannot get into a match, and another try would not help. None when nothing is wrong.</summary>
+        Trouble Problem { get; }
 
         /// <summary>Into this match, also to come back into it.</summary>
         void Enter(MatchPass pass);

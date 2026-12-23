@@ -46,6 +46,7 @@ namespace Relay.Game.Tests
         /// <summary>Instead of a way into the match.</summary>
         public RoomProblem NoPass { get; set; }
 
+        public int PassesAsked { get; private set; }
         public bool IsDisposed { get; private set; }
         public int? OpenedWithLevel { get; private set; }
 
@@ -172,6 +173,7 @@ namespace Relay.Game.Tests
         public IMatchPassWish AskForPass(ulong matchId)
         {
             var wish = new Wish();
+            PassesAsked++;
             answers.Add(() =>
             {
                 wish.IsDone = true;

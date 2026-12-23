@@ -11,24 +11,37 @@ namespace Relay.Sim
     {
         private const int ClosestShotMm = 2_500, AsideMm = 1_600, OftenTicks = 15 * Simulation.TicksPerSecond;
 
-        /// <summary>About what this hero does to another one in this time. Not every basic lands.</summary>
-        public static long DamageIn(in SeenHero hero, int ticks, Func<AbilitySlot, bool> isReady)
+        /// <summary>About what this hero does in this time to someone with this defence. Not every basic lands.</summary>
+        public static long DamageIn(in SeenHero hero, BotDefence against, int ticks, Func<AbilitySlot, bool> isReady)
         {
             var basic = hero.Def.Basic;
-            long damage = (long)basic.Damage * ticks / basic.PeriodTicks * 3 / 4;
+            long damage = against.Left((long)hero.BasicDamage * ticks / basic.PeriodTicks * 3 / 4, HitKind.Physical);
             for (int slot = 0; slot < AbilitySlots.Count; slot++)
-                if (hero.Def.Ability((AbilitySlot)slot) is AbilityDef ability && isReady((AbilitySlot)slot)) damage += DamageOf(ability) * 3 / 4;
-            return damage * (100 + 2 * hero.Rank) / 100;
+                if (hero.Def.Ability((AbilitySlot)slot) is AbilityDef ability && isReady((AbilitySlot)slot)) damage += DamageOf(hero, ability, against) * 3 / 4;
+            return damage;
         }
 
-        /// <summary>Everything one cast can do to one target.</summary>
-        public static int DamageOf(AbilityDef ability) =>
-            (ability.Strikes is StrikeDef strikes ? strikes.Damage * strikes.Count : 0) + (ability.Finisher?.Damage ?? 0) + (ability.Shot?.Damage ?? 0)
-            + (ability.Dash?.Hit?.Damage ?? 0);
+        /// <summary>Everything one cast of this hero can do to one target.</summary>
+        public static long DamageOf(in SeenHero hero, AbilityDef ability, BotDefence against)
+        {
+            long sum = 0;
+            if (ability.Strikes is StrikeDef strikes) sum += Part(hero, strikes.Amount, strikes.Damage) * strikes.Count;
+            if (ability.Finisher is StrikeDef finisher) sum += Part(hero, finisher.Amount, finisher.Damage);
+            if (ability.Shot is ShotDef shot) sum += Part(hero, shot.Amount, shot.Damage);
+            if (ability.Dash?.Hit is DashHitDef hit) sum += Part(hero, hit.Amount, hit.Damage);
+            if (ability.Wall is WallDef wall && wall.Damage > 0) sum += Part(hero, wall.Amount, wall.Damage);
+            return sum;
 
-        /// <summary>A basic against a minion.</summary>
-        public static int LastHitDamage(in SeenHero hero) =>
-            DamageFormula.Compute(hero.Def.Basic.Damage, RankRules.AttackerBp(hero.Rank, 0, UnitKind.MeleeMinion), DamageFormula.FullBp);
+            long Part(in SeenHero hero, AmountId id, int first)
+            {
+                var (damage, kind) = hero.DamageOf(id, first);
+                return against.Left(damage, kind);
+            }
+        }
+
+        /// <summary>A basic against a minion of now. All kinds of them grow alike.</summary>
+        public static int LastHitDamage(in SeenHero hero, int tick) =>
+            StatFormulas.Damage(hero.BasicDamage, DamageFormula.FullBp, DamageFormula.FullBp, UnitGrowth.ExtraHealthPercent(UnitKind.MeleeMinion, tick));
 
         /// <summary>A button against a foe who is fought now. Null for none.</summary>
         internal static BotWish? Against(BotScene scene, in SeenHero foe, bool isChase)
@@ -40,9 +53,10 @@ namespace Relay.Sim
             {
                 var slot = (AbilitySlot)i;
                 if (!scene.CanPress(slot) || !(me.Def.Ability(slot) is AbilityDef ability)) continue;
+                if (ability.Wall is WallDef wall && BotWalls.Behind(scene, foe, wall) is Vec2 shut) return Cast(scene, slot, shut);
                 if (ability.Shot is ShotDef shot)
                 {
-                    bool finishes = foe.Hp <= DamageOf(ability) + foe.MaxHp * (long)shot.ExecuteBelowBp / DamageFormula.FullBp;
+                    bool finishes = foe.Hp <= DamageOf(me, ability, new BotDefence(foe)) + foe.MaxHp * (long)shot.ExecuteBelowBp / DamageFormula.FullBp;
                     if (distance > shot.RangeMm * 2 / 3) continue;
                     // One that comes back soon is for every occasion. The big one waits until it can decide something.
                     if (ability.CooldownTicks > OftenTicks && !finishes && (distance < ClosestShotMm || foe.Hp * 100L > foe.MaxHp * 65L)) continue;
@@ -104,6 +118,10 @@ namespace Relay.Sim
             return null;
         }
 
+        /// <summary>To get away from someone: a dash, or a wall in front of him.</summary>
+        internal static BotWish? GetAway(BotScene scene, Vec2 to, bool isStraight = false) =>
+            Escape(scene, to, isStraight) ?? (MayPress(scene) && BotWalls.Before(scene) is (AbilitySlot wall, Vec2 aim) ? Cast(scene, wall, aim) : null);
+
         /// <summary>A dash to get away, along the walk it is on when it goes there already.</summary>
         internal static BotWish? Escape(BotScene scene, Vec2 to, bool isStraight = false)
         {
@@ -122,7 +140,7 @@ namespace Relay.Sim
 
         /// <summary>From here everything on this foe would be parried and make him stronger. Beginners do not think of it.</summary>
         internal static bool IsBehindArms(BotScene scene, in SeenHero foe) =>
-            scene.Skill.Plans && IsBlocking(foe) && Direction.TryFrom(foe.Cast!.Value.Aim, out var front)
+            scene.HasSense && IsBlocking(foe) && Direction.TryFrom(foe.Cast!.Value.Aim, out var front)
             && Angles.WithinHalfAngle(front, scene.Me.Place - foe.Place, foe.Def.Ability(foe.Cast.Value.Slot)!.Guard!.Value.HalfAngleDegrees);
 
         /// <summary>Around him to his back, or for an archer a few steps away until the arms come down.</summary>
@@ -147,9 +165,13 @@ namespace Relay.Sim
 
         // A basic that is winding up refuses every cast but a guard, and so does a running cast.
         private static bool MayPress(BotScene scene) =>
-            !scene.Own.IsWindingUp && !scene.Own.IsBusy && scene.Memory.Happens(scene.Skill.PressPercent);
+            !scene.Own.IsWindingUp && !scene.Own.IsBusy && scene.Tick >= scene.Memory.NextPressTick && scene.Memory.Happens(scene.Skill.PressPercent);
 
-        private static BotWish Cast(BotScene scene, AbilitySlot slot, Vec2 aim) => BotWish.Cast(new BotAttack(slot, Miss(scene, aim)));
+        private static BotWish Cast(BotScene scene, AbilitySlot slot, Vec2 aim)
+        {
+            scene.Memory.NextPressTick = scene.Tick + scene.Skill.RestTicks;
+            return BotWish.Cast(new BotAttack(slot, Miss(scene, aim)));
+        }
 
         /// <summary>The same way, a little off to a side.</summary>
         private static Vec2 Miss(BotScene scene, Vec2 aim)
@@ -159,5 +181,29 @@ namespace Relay.Sim
             long sin = Angles.Sin(Math.Abs(degrees)) * (degrees < 0 ? -1 : 1), cos = Angles.Cos(Math.Abs(degrees)), one = Angles.Sin(90);
             return new Vec2((int)((way.X * cos - way.Y * sin) / one), (int)((way.X * sin + way.Y * cos) / one));
         }
+    }
+
+    /// <summary>The armor and magic resist that a bot reckons with: of one hero, or about those of several.</summary>
+    public readonly struct BotDefence
+    {
+        private readonly int _armor, _magicResist;
+
+        public BotDefence(in SeenHero hero) => (_armor, _magicResist) = (hero.ResistTo(HitKind.Physical), hero.ResistTo(HitKind.Magic));
+
+        private BotDefence(int armor, int magicResist) => (_armor, _magicResist) = (armor, magicResist);
+
+        /// <summary>In the middle of all of them. None for nobody.</summary>
+        public static BotDefence Of(System.Collections.Generic.IReadOnlyList<SeenHero> heroes)
+        {
+            int armor = 0, magicResist = 0;
+            foreach (var hero in heroes)
+            {
+                armor += hero.ResistTo(HitKind.Physical);
+                magicResist += hero.ResistTo(HitKind.Magic);
+            }
+            return heroes.Count == 0 ? default : new BotDefence(armor / heroes.Count, magicResist / heroes.Count);
+        }
+
+        public long Left(long damage, HitKind kind) => damage * 100 / (100 + (kind == HitKind.Physical ? _armor : kind == HitKind.Magic ? _magicResist : 0));
     }
 }

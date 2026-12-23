@@ -13,7 +13,8 @@ namespace Relay.Game.Tests
     /// <summary>The whole window with the screens around the match, a made-up room service and a made-up match server. A player sees words and clicks on them.</summary>
     internal sealed class LobbyRig
     {
-        public LobbyRig()
+        /// <param name="connect">Null: a made-up service and made-up match servers.</param>
+        public LobbyRig(Func<IRooms> connect = null)
         {
             Engine.Scenes["Boot"] = () =>
             {
@@ -28,16 +29,17 @@ namespace Relay.Game.Tests
             Duel = UnityEngine.Object.FindAnyObjectByType<DuelScreen>();
             Duel.ShowBodiesOf(_ => false);
             Settings = new SettingsWindow(new GameSettings(), null);
-            Window = new LobbyWindow(() =>
+            Window = new LobbyWindow(connect ?? (() =>
             {
                 Services.Add(new MadeUpRooms());
                 return Services.Last();
-            }, new DuelScreenDoor(Duel, (host, port) =>
+            }), new DuelScreenDoor(Duel, connect != null ? null : (host, port) =>
             {
                 if (HasNoWay) return null;
                 Servers.Add(new FakeServer { Match = FakeServer.Units() });
                 return Servers.Last();
             }), Settings, () => HasQuit = true);
+            Duel.Windows.Add(Window.Below);
             Duel.Windows.Add(Window);
             Frames();
         }

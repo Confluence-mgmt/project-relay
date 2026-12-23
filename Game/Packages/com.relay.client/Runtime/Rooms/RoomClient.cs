@@ -40,6 +40,7 @@ namespace Relay.Client.Rooms
         // A session that is lost so soon was taken by the same person in another window. After so many in a row it is not chance.
         private const long ShortSessionMs = 60_000;
         private const int MostShortSessions = 3;
+        private const long ClockSlackMs = 500;
         private const int SeatCount = 6;
 
         private sealed class Call
@@ -102,7 +103,9 @@ namespace Relay.Client.Rooms
         public string? NameOf(int guest) => _names.TryGetValue(guest, out string? name) ? name : null;
 
         /// <summary>How long until this moment on the clock of the service, such as <see cref="RoomView.EndsAtMs"/>. Never below zero.</summary>
-        public long MsUntil(long serviceMs) => Math.Max(0, serviceMs - (_serviceMs + _nowMs - _heardAt));
+        public long MsUntil(long serviceMs) => serviceMs <= ServiceNowMs ? 0 : serviceMs - ServiceNowMs;
+
+        private long ServiceNowMs => _serviceMs + _nowMs - _heardAt;
 
         // ---- what he does
 
@@ -135,7 +138,9 @@ namespace Relay.Client.Rooms
             // Whoever moves the mouse over all heroes asks only for the last one.
             if (isPreview)
                 foreach (var older in _requests.OfType<RoomPress>().Where(p => p.IsPreview && p != _inHand).ToArray()) Drop(older, RoomProblem.Replaced);
-            return Press("/v1/room/action", isPreview, Id(), ("expects", Room.Revision), ("action", action.ToString()), ("seat", seat), ("hero", hero), ("guest", guest), ("order", ++_previews));
+            // Always above what an earlier window of his has sent, because the service goes by the highest number: so it counts with the clock of the service.
+            _previews = Math.Max(_previews + 1, ServiceNowMs);
+            return Press("/v1/room/action", isPreview, Id(), ("expects", Room.Revision), ("action", action.ToString()), ("seat", seat), ("hero", hero), ("guest", guest), ("order", _previews));
         }
 
         /// <summary>A way into this match, when everything is loaded. It waits for the match server.</summary>
@@ -192,25 +197,29 @@ namespace Relay.Client.Rooms
             if (Status == RoomClientStatus.Refused) return;
 
             foreach (var request in _requests) request.GiveUpAt ??= _nowMs + request.LifeMs;
-            foreach (var old in _requests.Where(r => r.GiveUpAt <= _nowMs).ToArray()) Drop(old, RoomProblem.NoAnswer);
+            for (int i = _requests.Count - 1; i >= 0; i--)
+                if (_requests[i].GiveUpAt <= _nowMs) Drop(_requests[i], RoomProblem.NoAnswer);
             if (_session == null)
             {
                 if (_signIn == null && _signInAt <= _nowMs) SignIn();
                 return;
             }
-            if (_hand == null && Next() is RoomRequest next)
-            {
-                _inHand = next;
-                _hand = Start(stop => _line.AskAsync(next.Path, next.Body, _session, stop), AnswerMs);
-            }
-            if (_poll == null && _pollAt <= _nowMs)
-            {
-                // Without a line the question is a short one, so that it is clear soon when the line is back.
-                bool isHeld = _tag != null && _failures == 0;
-                string session = _session;
-                string? tag = _tag;
-                _poll = Start(stop => _line.NewsAsync(session, tag, isHeld ? WaitSeconds : 0, stop), isHeld ? HeldMs : AnswerMs);
-            }
+            if (_hand == null && Next() is RoomRequest next) Send(next, _session);
+            if (_poll == null && _pollAt <= _nowMs) AskForNews(_session, _tag);
+        }
+
+        // These two are apart, so that a frame in which nothing happens makes no garbage. The session is the one of this moment, not of the one in which the request goes out.
+        private void Send(RoomRequest request, string session)
+        {
+            _inHand = request;
+            _hand = Start(stop => _line.AskAsync(request.Path, request.Body, session, stop), AnswerMs);
+        }
+
+        private void AskForNews(string session, string? tag)
+        {
+            // Without a line the question is a short one, so that it is clear soon when the line is back.
+            bool isHeld = tag != null && _failures == 0;
+            _poll = Start(stop => _line.NewsAsync(session, tag, isHeld ? WaitSeconds : 0, stop), isHeld ? HeldMs : AnswerMs);
         }
 
         /// <summary>Leaves the line, not the room: whoever wants that presses <see cref="RoomAction.Leave"/> first.</summary>
@@ -382,13 +391,15 @@ namespace Relay.Client.Rooms
         /// <returns>False when it was not shown.</returns>
         private bool Show(JsonNode answer, bool isPress)
         {
-            long at = answer.Long("nowMs");
+            long at = answer.Moment("nowMs");
             var room = answer.ObjectOrNull("room") is JsonNode node ? ReadRoom(node) : null;
             var goodbye = answer.Enum<RoomGoodbye>("goodbye");
             bool isEnding = answer.Bool("isEnding");
             var names = new Dictionary<int, string>();
             foreach (var (guest, name) in answer.List("names", n => (n.Whole("guest", 0, int.MaxValue), n.Text("name")))) names[guest] = name;
 
+            // The first answer in a new session, and the clock has gone back: it was not another window that took the old one, the service was started anew.
+            if (_shownMs < 0 && at + ClockSlackMs < ServiceNowMs) _shortSessions = 0;
             if (at < _shownMs) return false;
             if (at == _shownMs)
             {
@@ -411,9 +422,9 @@ namespace Relay.Client.Rooms
             var seats = n.List("seats", s => new SeatView(s.Whole("seat", 0, SeatCount - 1), s.Enum<RoomSide>("side"), s.Enum<RoomRole>("role"), s.Enum<SeatKind>("kind"), s.Whole("guest", 0, int.MaxValue),
                 s.Bool("hasSaidYes"), s.Bool("hasLocked"), s.TextOrNull("hero"), s.Bool("isAway")));
             if (seats.Length != SeatCount || seats.Where((s, i) => s.Seat != i).Any()) throw new FormatException();
-            var swaps = n.List("swaps", s => new SwapView(s.Whole("fromSeat", 0, SeatCount - 1), s.Whole("toSeat", 0, SeatCount - 1), s.Long("endsAtMs")));
-            return new RoomView(n.Text("code"), n.Long("revision"), n.Enum<RoomPhase>("phase"), n.LongOrNull("endsAtMs"), n.Whole("yourSeat", 0, SeatCount - 1), n.Whole("leaderSeat", 0, SeatCount - 1),
-                seats, swaps, n.Enum<RoomNote>("note"), n.Numbers("noteSeats"), n.MatchIdOrNull("matchId"), n.EnumOrNull<RoomSide>("winner"), n.LongOrNull("leaderPassesAtMs"), n.Numbers("takenOut"));
+            var swaps = n.List("swaps", s => new SwapView(s.Whole("fromSeat", 0, SeatCount - 1), s.Whole("toSeat", 0, SeatCount - 1), s.Moment("endsAtMs")));
+            return new RoomView(n.Text("code"), n.Long("revision"), n.Enum<RoomPhase>("phase"), n.MomentOrNull("endsAtMs"), n.Whole("yourSeat", 0, SeatCount - 1), n.Whole("leaderSeat", 0, SeatCount - 1),
+                seats, swaps, n.Enum<RoomNote>("note"), n.Numbers("noteSeats"), n.MatchIdOrNull("matchId"), n.EnumOrNull<RoomSide>("winner"), n.MomentOrNull("leaderPassesAtMs"), n.Numbers("takenOut"));
         }
 
         // ---- the line
@@ -442,7 +453,8 @@ namespace Relay.Client.Rooms
         private void LoseSession(Answer answer)
         {
             Note(answer);
-            _shortSessions = _nowMs - _signedInAt < ShortSessionMs ? _shortSessions + 1 : 0;
+            // One that never had an answer says nothing.
+            if (_shownMs >= 0) _shortSessions = _nowMs - _signedInAt < ShortSessionMs ? _shortSessions + 1 : 0;
             _session = null;
             if (Status == RoomClientStatus.Online) (Status, Problem) = (RoomClientStatus.LineLost, RoomProblem.NoAnswer);
             // What is still under way belongs to the old one.

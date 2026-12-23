@@ -320,6 +320,124 @@ namespace Relay.Client.Tests.Rooms
             Assert.Equal(RoomOutcome.Done, (await winner.DoneAsync(winner.Client.Open())).Outcome);
         }
 
+        /// <summary>A service that is started anew again and again is not another window.</summary>
+        [Fact]
+        public async Task A_service_that_dies_again_and_again()
+        {
+            await using var place = await Place.OpenAsync();
+            using var mia = new Friend(place.Address, "Mia");
+            await mia.UntilAsync(() => mia.Client.Status == RoomClientStatus.Online, "online");
+            for (int i = 0; i < 5; i++)
+            {
+                await Task.Delay(700);
+                int before = mia.Wire.Received.Count(r => r.Contains("\"session\""));
+                await place.StopAsync();
+                await place.StartAgainAsync();
+                await mia.UntilAsync(() => mia.Client.Status == RoomClientStatus.Refused || mia.Client.Status == RoomClientStatus.Online && mia.Wire.Received.Count(r => r.Contains("\"session\"")) > before, "the next one", 30);
+                Assert.Equal(RoomClientStatus.Online, mia.Client.Status);
+            }
+        }
+
+        /// <summary>The game crashes while he picks, and he starts it again. The service remembers the last of his previews.</summary>
+        [Fact]
+        public async Task A_new_window_while_picking()
+        {
+            await using var place = await Place.OpenAsync();
+            using var old = new Friend(place.Address, "Mia");
+            using var tom = new Friend(place.Address, "Tom");
+            await old.DoneAsync(old.Client.Open());
+            await tom.DoneAsync(tom.Client.Join(old.Room.Code));
+            await old.UntilAsync(() => old.Room.Seats[1].Kind == SeatKind.Player, "Tom");
+            await old.DoAsync(RoomAction.FillWithBots);
+            await old.DoAsync(RoomAction.StartCheck);
+            await tom.UntilAsync(() => tom.Room.Phase == RoomPhase.ReadyCheck, "the check");
+            await tom.DoAsync(RoomAction.Accept);
+            await old.UntilAsync(() => old.Room.Phase == RoomPhase.Picking, "picking");
+            for (int i = 0; i < 5; i++) Assert.Equal(RoomOutcome.Done, await old.DoAsync(RoomAction.PreviewHero, hero: Heroes[i % 2]));
+            old.Dispose();
+
+            using var mia = new Friend(place.Address, "Mia");
+            await mia.UntilAsync(() => mia.Client.Room != null, "back");
+            foreach (string hero in Heroes)
+            {
+                Assert.Equal(RoomOutcome.Done, await mia.DoAsync(RoomAction.PreviewHero, hero: hero));
+                Assert.Equal(hero, mia.Room.Seats[0].Hero);
+            }
+        }
+
+        /// <summary>Real answers, broken by chance, and texts that .NET's own reader falls over. Never more than "misunderstood".</summary>
+        [Fact]
+        public async Task Broken_answers()
+        {
+            await using var place = await Place.OpenAsync();
+            using var mia = new Friend(place.Address, "Mia");
+            await mia.DoneAsync(mia.Client.Open());
+            string good = mia.Wire.Received.Last(r => r.Contains("\"seats\""));
+            string[] bits = { "null", "-9223372036854775808", "9223372036854775807", "1e400", "\"\\ud800\"", "\"\\", "\\u12", "[]", "{}", "[[[[[[[[[[[[[[[[[[[[", "\"__type\":\"x\",", "\"\":1,", "}", "]", ",", "NaN" };
+            var random = new Random(5);
+            int broken = 0;
+            foreach (string text in new[] { "", "\"\\", "{\"a\":\"\\", "{\"a\":\"\\u12", "\"\\u" }.Concat(Enumerable.Range(0, 20_000).Select(_ => Break())))
+            {
+                try { new RoomPress("", null, 0).Read(JsonNode.Parse(Encoding.UTF8.GetBytes(text))); }
+                catch (FormatException) { broken++; }
+            }
+            Assert.InRange(broken, 5_000, 20_004);
+
+            // The same through the front door, as an answer and as a refusal.
+            foreach (var status in new[] { HttpStatusCode.OK, HttpStatusCode.BadRequest })
+            {
+                mia.Wire.Fault = (request, real) => request.Method == HttpMethod.Post ? Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent("{\"why\":\"\\") }) : real();
+                Assert.Equal(RoomProblem.Misunderstood, (await mia.DoneAsync(mia.Client.Do(RoomAction.FillWithBots))).Problem);
+            }
+
+            // Times that nobody can calculate with, and the picture goes on afterwards.
+            foreach (string field in new[] { "nowMs", "endsAtMs", "leaderPassesAtMs" })
+            foreach (string time in new[] { "9223372036854775807", "-1", "-9223372036854775808", "400000000000" })
+            {
+                bool isChanged = false;
+                mia.Wire.Fault = async (request, real) =>
+                {
+                    var answer = await real();
+                    string text = await answer.Content.ReadAsStringAsync();
+                    if (request.Method != HttpMethod.Post || !text.Contains(field)) return answer;
+                    isChanged = true;
+                    return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(System.Text.RegularExpressions.Regex.Replace(text, $"\"{field}\":(null|\\d+)", $"\"{field}\":{time}")) };
+                };
+                Assert.Equal(RoomProblem.Misunderstood, (await mia.DoneAsync(mia.Client.Do(RoomAction.FillWithBots))).Problem);
+                Assert.True(isChanged);
+                mia.Wire.Fault = null;
+                await mia.UntilAsync(() => mia.Room.Seats[3].Kind == SeatKind.Bot, "the news");
+                await mia.DoAsync(RoomAction.ClearSeat, seat: 3);
+                Assert.Equal(SeatKind.Empty, mia.Room.Seats[3].Kind);
+            }
+
+            string Break()
+            {
+                string text = good;
+                for (int i = random.Next(3); i >= 0; i--)
+                {
+                    int at = random.Next(text.Length), end = Math.Min(text.Length, at + random.Next(30));
+                    text = text[..at] + bits[random.Next(bits.Length)] + text[(random.Next(2) == 0 ? at : end)..];
+                }
+                return random.Next(4) == 0 ? text[..random.Next(text.Length)] : text;
+            }
+        }
+
+        [Fact]
+        public async Task A_frame_without_news_makes_no_garbage()
+        {
+            await using var place = await Place.OpenAsync();
+            using var mia = new Friend(place.Address, "Mia");
+            await mia.DoneAsync(mia.Client.Open());
+            // Until its question is held open, and nothing else is under way.
+            await mia.UntilAsync(() => mia.Client.Status == RoomClientStatus.Online, "online");
+            await mia.UntilAsync(() => mia.Wire.Sent.Count > mia.Wire.Received.Count, "the question");
+            for (int i = 0; i < 100; i++, await Task.Delay(5)) await mia.UntilAsync(() => true, "");
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 1000; i++) mia.Client.Update(0);
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
         /// <summary>Neither what it shows, nor what it says of a failure, nor its errors hold anything that lets somebody in.</summary>
         [Fact]
         public async Task Says_no_secret()

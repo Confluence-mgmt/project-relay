@@ -55,6 +55,9 @@ namespace Relay.Game
         /// <summary>What the player opens over the game, the lowest first. The shop and the settings go in here.</summary>
         public List<IGameWindow> Windows { get; } = new List<IGameWindow>();
 
+        /// <summary>Draws the spec of each hero beside his face. Null as long as there are none.</summary>
+        public IHeroMarks Marks { get; set; }
+
         /// <summary>Shows also what is only for us who build it. The start script says so, see <see cref="LaunchOptions.TestArgument"/>.</summary>
         public bool IsTesting { get; set; }
 
@@ -93,6 +96,18 @@ namespace Relay.Game
 
         /// <summary>Makes the rules beside the window. Nobody can join before they are there.</summary>
         public void Load(Func<OwnHeroRules> make) => loading = Task.Run(make);
+
+        /// <summary>The map could not be made, and there will be no match in this window.</summary>
+        public bool HasFailed => hasFailed;
+
+        private void EndLoading()
+        {
+            Task<OwnHeroRules> done = loading;
+            loading = null;
+            hasFailed = done.IsFaulted;
+            if (hasFailed) Debug.LogException(done.Exception.InnerException);
+            else Begin(done.Result);
+        }
 
         private void Begin(OwnHeroRules made)
         {
@@ -155,15 +170,12 @@ namespace Relay.Game
             if (view == null) return;
             if (loading != null)
             {
-                if (!loading.IsCompleted) return;
-                Task<OwnHeroRules> done = loading;
-                loading = null;
-                hasFailed = done.IsFaulted;
-                if (hasFailed) Debug.LogException(done.Exception.InnerException);
-                else Begin(done.Result);
+                // Other screens do not have to wait for the map. Nobody can join before it is there.
+                if (!loading.IsCompleted && !IsLed) return;
+                if (loading.IsCompleted) EndLoading();
             }
             for (int i = 0; i < Windows.Count; i++) Windows[i].Update(picture, Time.unscaledTime);
-            if (hasFailed) return;
+            if (hasFailed && !IsLed) return;
             DuelButtons pressed = DuelControls.Read(picture);
             // The uppermost window is asked first, and before anything else: what is meant for it is no order, and begins no match either.
             for (int i = Windows.Count - 1; i >= 0; i--) Windows[i].Filter(ref pressed, picture);
@@ -300,15 +312,15 @@ namespace Relay.Game
             ClientState state = Session.Client.State;
             if (state.Result != null)
             {
-                screens.DrawEnd(hud.Pen, picture, Session, match.Panel, state.Result, DuelControls.At(), !IsLed);
+                screens.DrawEnd(hud.Pen, picture, Session, match.Panel, state.Result, DuelControls.At(), Marks, !IsLed);
                 return;
             }
             // Also while everybody waits for the start.
             bool hasTable = match.Panel.IsMatch && Session.Who.IsKnown && (DuelControls.IsTableHeld() || state.Newest.Tick == 0);
             match.DrawHud(hud.Pen, picture, Session, poses, hasTable);
             hud.Draw(picture, Session, poses, bars, match.Units, match.Panel, IsTesting);
-            if (hud.Pen.PrepareFight(picture) && state.Newest != null) top.Draw(hud.Pen, HudPen.Area(picture), state.Newest.Tick, match.Panel, Session.Who, Session.Client.HeroId);
-            if (hasTable) screens.DrawTable(hud.Pen, picture, Session, match.Panel);
+            if (hud.Pen.PrepareFight(picture) && state.Newest != null) top.Draw(hud.Pen, HudPen.Area(picture), state.Newest.Tick, match.Panel, Session.Who, Session.Client.HeroId, Marks);
+            if (hasTable) screens.DrawTable(hud.Pen, picture, Session, match.Panel, Marks);
         }
 
         private void OnDestroy()

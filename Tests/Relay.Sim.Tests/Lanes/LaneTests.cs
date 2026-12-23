@@ -332,12 +332,12 @@ namespace Relay.Sim.Tests.Lanes
         [Fact]
         public void T13_escort_and_core()
         {
-            // Without a wave 15%, rounded down once and at least 1. With one enemy minion within 9 m all of it.
+            // Without a wave 15%, rounded once to the nearest and at least 1. With one enemy minion within 9 m all of it.
             Assert.Equal(15, Hurt(Gate, 100));
             Assert.Equal(11, Hurt(Gate, 76));
             Assert.Equal(1, Hurt(Gate, 1));
             Assert.Equal(1500, Hurt(Gate, 10_000));
-            Assert.Equal(16, Hurt(Gate, 100, 11_000)); // 16.5, not 15% of 110 in two steps
+            Assert.Equal(17, Hurt(Gate, 100, 11_000)); // 16.5
             Assert.Equal(100, Hurt(Gate, 100, 10_000, Red(200, MeleeMinion, 0, 9000)));
             Assert.Equal(110, Hurt(Gate, 100, 11_000, Red(200, SiegeRam, 9000)));
             Assert.Equal(100, Hurt(Gate, 100, 10_000, new LaneUnit(200, MeleeMinion, Team.Red, Here, isSeen: false))); // a wave in brush is a wave

@@ -17,7 +17,7 @@ namespace Relay.Sim.Tests.Bots
         [Fact]
         public void Knows_only_what_it_sees()
         {
-            var (simulation, bots) = Six(BotSkill.Strong);
+            var (simulation, bots) = Six(BotSkill.Exact);
             var world = simulation.World;
             int hiddenHeroes = 0, seenHeroes = 0, hiddenMinions = 0, hiddenCamps = 0, differentTimers = 0;
             while (world.Tick < 5_400)
@@ -79,7 +79,7 @@ namespace Relay.Sim.Tests.Bots
         [Fact]
         public void Orders_no_faster_than_a_person()
         {
-            foreach (var skill in new[] { BotSkill.Beginner, BotSkill.Regular, BotSkill.Strong })
+            foreach (var skill in new[] { BotSkill.Beginner, BotSkill.Regular, BotSkill.Strong, BotSkill.Exact })
             {
                 var (simulation, bots) = Six(skill);
                 var last = Enumerable.Repeat(-1_000, 6).ToArray();
@@ -96,17 +96,17 @@ namespace Relay.Sim.Tests.Bots
                     }
                     simulation.Step(next);
                 }
-                Assert.InRange(orders, 200, 6 * 90 * 6);
+                Assert.InRange(orders, 150, 6 * 90 * 6);
             }
             // The quickest: a quarter of a second to notice, six orders a second.
-            Assert.True(BotSkill.Strong.ReactionTicks >= 8 && BotSkill.Strong.CommandGapTicks >= 5);
+            Assert.True(BotSkill.Exact.ReactionTicks >= 8 && BotSkill.Exact.CommandGapTicks >= 5);
         }
 
         [Fact]
         public void Reacts_only_after_its_time()
         {
             // A dragon from 9 m away. The bot in seat 0 stands in its way, sees it coming and answers with W, a step or E, or not at all.
-            foreach (var skill in new[] { BotSkill.Regular, BotSkill.Strong })
+            foreach (var skill in new[] { BotSkill.Regular, BotSkill.Strong, BotSkill.Exact })
             {
                 int answers = 0, blocks = 0;
                 for (ulong seed = 0; seed < 30; seed++)
@@ -131,8 +131,8 @@ namespace Relay.Sim.Tests.Bots
                         blocks += simulation.Step(orders).Events.Count(e => e.Kind == SimEventKind.Blocked && e.TargetId == 1);
                     }
                 }
-                Assert.InRange(answers, 5, 30);
-                Assert.True(blocks >= (skill == BotSkill.Strong ? 8 : 2), $"{skill} blocked {blocks} of 20");
+                Assert.InRange(answers, skill == BotSkill.Exact ? 15 : 1, 30);
+                Assert.True(blocks >= (skill == BotSkill.Exact ? 8 : skill == BotSkill.Strong ? 1 : 0), $"{skill} blocked {blocks} of 20");
             }
         }
 
@@ -140,7 +140,7 @@ namespace Relay.Sim.Tests.Bots
         public void Needs_time_to_notice_someone()
         {
             // A foe he could kill comes out of nowhere, 4 m from him. He goes for him, but not before he can have seen him.
-            foreach (var skill in new[] { BotSkill.Beginner, BotSkill.Regular, BotSkill.Strong })
+            foreach (var skill in new[] { BotSkill.Beginner, BotSkill.Regular, BotSkill.Strong, BotSkill.Exact })
             {
                 for (int appears = 60; appears < 78; appears += 5)
                 {
@@ -152,7 +152,7 @@ namespace Relay.Sim.Tests.Bots
                     int? first = null;
                     while (first == null)
                     {
-                        Assert.True(world.Tick < appears + 90, $"{skill} never does anything.");
+                        Assert.True(world.Tick < appears + 240, $"{skill} never does anything.");
                         if (world.Tick == appears)
                         {
                             world.Heroes[3].Position = new Vec2(2_000, 26_000);
@@ -162,7 +162,7 @@ namespace Relay.Sim.Tests.Bots
                         if (orders.Count > 0) first = world.Tick;
                         simulation.Step(orders);
                     }
-                    Assert.InRange(first.Value, appears + skill.ReactionTicks, appears + skill.ReactionTicks + 2 * skill.ThinkTicks);
+                    Assert.InRange(first.Value, appears + skill.ReactionTicks + skill.HesitateTicks, appears + skill.ReactionTicks + skill.HesitateTicks + (skill == BotSkill.Exact ? 2 : 4) * skill.ThinkTicks);
                 }
             }
         }
@@ -173,11 +173,11 @@ namespace Relay.Sim.Tests.Bots
             // Dead: the guard it was about to press is forgotten.
             for (ulong seed = 0; seed < 20; seed++)
             {
-                var (simulation, _) = Six(BotSkill.Strong, practice: true);
+                var (simulation, _) = Six(BotSkill.Exact, practice: true);
                 var world = simulation.World;
                 world.Heroes[0].Position = new Vec2(-4_500, 26_000);
                 world.Heroes[3].Position = new Vec2(4_500, 26_000);
-                var bots = new MatchBots(Map, new[] { new BotPlayer(0, BotRole.UpperLane, BotSkill.Strong, seed, "a", new[] { new Statue() }) });
+                var bots = new MatchBots(Map, new[] { new BotPlayer(0, BotRole.UpperLane, BotSkill.Exact, seed, "a", new[] { new Statue() }) });
                 for (int tick = 0; tick < 80; tick++)
                 {
                     if (tick == 12 + 20) world.Heroes[0].Hp = 0;
@@ -189,7 +189,7 @@ namespace Relay.Sim.Tests.Bots
             }
 
             // Stunned or rooted: it knows, so it does not press what would be refused.
-            var still = Six(BotSkill.Strong).Item1.World;
+            var still = Six(BotSkill.Exact).Item1.World;
             Assert.Equal((false, false), Hands());
             still.Heroes[0].Statuses = new[] { new Status(StatusKind.Stun, 4, 0, 30) };
             Assert.Equal((true, false), Hands());
@@ -210,7 +210,7 @@ namespace Relay.Sim.Tests.Bots
             HeroDef kite = KiteKit.Hero;
             var world = new WorldState(5, new[] { kite, kite, kite, JinwooKit.Hero, JinwooKit.Hero, JinwooKit.Hero });
             var simulation = new Simulation(world, Map);
-            var bots = new MatchBots(Map, Enumerable.Range(0, 6).Select(s => new BotPlayer(s, MatchBots.RoleOf(s), BotSkill.Strong, 5, $"p{s}")).ToArray());
+            var bots = new MatchBots(Map, Enumerable.Range(0, 6).Select(s => new BotPlayer(s, MatchBots.RoleOf(s), BotSkill.Exact, 5, $"p{s}")).ToArray());
             int farHits = 0, hits = 0, shots = 0, camps = 0;
             while (world.Tick < 5_400)
             {
@@ -233,10 +233,10 @@ namespace Relay.Sim.Tests.Bots
         [Fact]
         public void Braum_charges_blocks_and_strikes_back()
         {
-            // Six of them for five minutes. He charges at people, and what he blocks sets him free: he acts before his brace is over (ruling R72).
+            // Six of them for five minutes. He charges at people, and he may act out of his block at any time (ruling R116).
             var world = new WorldState(9, Enumerable.Repeat(BraumKit.Hero, 6).ToArray());
             var simulation = new Simulation(world, Map);
-            var bots = new MatchBots(Map, Enumerable.Range(0, 6).Select(s => new BotPlayer(s, MatchBots.RoleOf(s), BotSkill.Strong, 9, $"p{s}")).ToArray());
+            var bots = new MatchBots(Map, Enumerable.Range(0, 6).Select(s => new BotPlayer(s, MatchBots.RoleOf(s), BotSkill.Exact, 9, $"p{s}")).ToArray());
             int stuns = 0, sweeps = 0;
             while (world.Tick < 9_000)
             {
@@ -246,14 +246,14 @@ namespace Relay.Sim.Tests.Bots
             }
             Assert.True(stuns >= 3 && sweeps >= 30, $"{stuns} stuns, {sweeps} sweeps");
 
-            Assert.True(TeamView.Of(Freed(false), Map, Team.Blue).Own[0].IsBusy);
-            Assert.False(TeamView.Of(Freed(true), Map, Team.Blue).Own[0].IsBusy);
+            Assert.True(TeamView.Of(In(AbilitySlot.Q), Map, Team.Blue).Own[0].IsBusy);
+            Assert.False(TeamView.Of(In(AbilitySlot.W), Map, Team.Blue).Own[0].IsBusy);
 
-            WorldState Freed(bool isBlocked)
+            WorldState In(AbilitySlot slot)
             {
                 var one = new WorldState(9, Enumerable.Repeat(BraumKit.Hero, 6).ToArray());
                 one.Place(TestField.Crossroads);
-                one.Heroes[0].Cast = new ActiveCast(1, AbilitySlot.W, 0, Direction.From(new Vec2(1, 0)), dashStopped: isBlocked);
+                one.Heroes[0].Cast = new ActiveCast(1, slot, 0, Direction.From(new Vec2(1, 0)));
                 return one;
             }
         }
@@ -293,8 +293,8 @@ namespace Relay.Sim.Tests.Bots
                 hero.AttackReadyTick = world.Tick + 99;
                 if (!hero.IsAlive || Sees(world, team, world.UnitAt(hero.Seat))) continue;
                 heroes++;
+                hero.RaiseTo(6);
                 hero.Hp = 1;
-                hero.Rank = 6;
                 hero.Position += new Vec2(0, 1);
                 if (Sees(other, team, other.UnitAt(hero.Seat))) hero.Position -= new Vec2(0, 1);
                 hero.Cast = new ActiveCast(999, AbilitySlot.R, world.Tick, Direction.From(new Vec2(0, 1)));

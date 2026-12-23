@@ -1,0 +1,22 @@
+# The same check for pull requests that come from somebody else's copy of the repo. Read only, no secrets. Our own branches have check.yml.
+name: check-strangers
+on:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: strangers-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  strangers:
+    if: github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned tools
+        run: bash scripts/setup.sh
+      - name: Run the project check
+        run: bash scripts/check.sh

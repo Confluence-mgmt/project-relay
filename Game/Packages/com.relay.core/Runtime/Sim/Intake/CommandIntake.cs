@@ -37,9 +37,23 @@ namespace Relay.Sim
 
                 var reason = Refuse(world, seat, command, tick);
                 if (reason.HasValue) tick.Rejections.Add(new CommandRejection(command.Seat, command.Sequence, reason.Value));
+                else if (SmithOrderOf(command) is SmithOrderKind kind)
+                {
+                    tick.SmithOrders.Add(new SmithOrder(command.Seat, command.Sequence, kind));
+                    tick.SmithCommands.Add(sorted[i]);
+                }
                 else tick.Commands.Add(sorted[i]);
             }
         }
+
+        /// <summary>Null for a command that is not for the Smith.</summary>
+        private static SmithOrderKind? SmithOrderOf(Command command) => command.Verb switch
+        {
+            Verb.Claim => SmithOrderKind.Claim,
+            Verb.LetGo => SmithOrderKind.LetGo,
+            Verb.PingLane => command.TargetId == (int)SmithLane.Upper ? SmithOrderKind.PingUpper : SmithOrderKind.PingLower,
+            _ => (SmithOrderKind?)null,
+        };
 
         // Null when the command may be obeyed. Counts it against the rate limit, unless it is over it:
         // if dropped commands counted too, a seat that keeps sending too fast would be locked out completely.
@@ -59,7 +73,12 @@ namespace Relay.Sim
                     // The same answer as for nobody, or the answer itself would say that he is there.
                     return TeamSight.Sees(world, tick.Sight, team, target) ? (RejectReason?)null : RejectReason.MissingTarget;
                 case Verb.Recall:
-                    return tick.Field == null ? RejectReason.UnknownVerb : (RejectReason?)null; // a duel has no home to go to
+                case Verb.Claim:
+                case Verb.LetGo:
+                    return tick.Field == null ? RejectReason.UnknownVerb : (RejectReason?)null; // a duel has no home to go to, and no Smith
+                case Verb.PingLane:
+                    if (tick.Field == null) return RejectReason.UnknownVerb;
+                    return command.TargetId == (int)SmithLane.Upper || command.TargetId == (int)SmithLane.Lower ? (RejectReason?)null : RejectReason.UnknownLane;
                 case Verb.Stop:
                 case Verb.Hold:
                 case Verb.CastQ:

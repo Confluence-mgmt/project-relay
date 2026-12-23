@@ -47,10 +47,10 @@ namespace Relay.Game
             if (ulong.TryParse(After(MatchArgument), NumberStyles.None, CultureInfo.InvariantCulture, out ulong match)) options.MatchId = match;
             string place = After(PlaceArgument);
             if (place == "left" || place == "right" || place == "middle") options.Place = place;
-            options.IsPractice = After(KitArgument) == "practice";
-            options.IsMatch = After(MapArgument) == "full";
-            options.Name = After(NameArgument);
             if (Uri.TryCreate(After(ServiceArgument), UriKind.Absolute, out Uri service) && (service.Scheme == Uri.UriSchemeHttps || service.Scheme == Uri.UriSchemeHttp && service.IsLoopback)) options.Service = service;
+            options.IsPractice = After(KitArgument) == "practice";
+            options.IsMatch = After(MapArgument) == "full" || options.Service != null; // its matches are whole ones
+            options.Name = After(NameArgument);
             options.IsTesting = Array.IndexOf(arguments, TestArgument) >= 0;
             return options;
 

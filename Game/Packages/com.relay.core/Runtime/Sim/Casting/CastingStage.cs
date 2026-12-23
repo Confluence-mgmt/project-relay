@@ -8,7 +8,10 @@ namespace Relay.Sim
     /// </summary>
     public sealed class CastingStage : ICastingStage
     {
-        /// <summary>A cast ordered in the last this many ticks of a recovery, a stun or a root waits for its end (SPEC section 04, rulings R20 and R73).</summary>
+        /// <summary>
+        /// A cast ordered in the last this many ticks of a stun, a root or the time between two charges waits for its end (rulings R20 and R73).
+        /// Through his own running cast it waits however long that takes (<see cref="KeptCasts"/>).
+        /// </summary>
         public const int BufferTicks = 4;
 
         public void StartCasts(WorldState world, TickData tick)
@@ -24,17 +27,19 @@ namespace Relay.Sim
                 {
                     Command command = stamped.Command;
                     if (command.Seat != hero.Seat) continue;
-                    // A click to walk or attack keeps the cast that waits. Everything else takes its place (ruling R38).
-                    // A recall takes it away itself, if it starts.
+                    // A click to walk or attack keeps the cast that waits (ruling R38). A recall takes it away itself, if it starts.
                     if (command.Verb == Verb.AttackTarget && hero.IsBlocking) Blocks.End(world, tick, hero);
                     if (command.Verb == Verb.Move || command.Verb == Verb.AttackTarget || command.Verb == Verb.Recall) continue;
+                    BufferedCast? waited = hero.BufferedCast;
                     hero.BufferedCast = null;
-                    if (AbilitySlots.Of(command.Verb) is AbilitySlot slot)
-                        hasCast |= Try(world, tick, hero, new BufferedCast(command.Sequence, slot, new Vec2(command.AimXMm, command.AimYMm)), hasCast);
+                    if (!(AbilitySlots.Of(command.Verb) is AbilitySlot slot)) continue;
+                    int refusals = tick.CastRefusals.Count;
+                    hasCast |= Try(world, tick, hero, new BufferedCast(command.Sequence, slot, new Vec2(command.AimXMm, command.AimYMm)), hasCast);
+                    // A button that does nothing takes nothing away either.
+                    if (tick.CastRefusals.Count > refusals) hero.BufferedCast = waited;
                 }
 
-                // A stun that came after the press refuses it at once, also in the recovery of a cast that goes on.
-                if (hero.BufferedCast is BufferedCast waiting && (Braces.MayAct(hero) || hero.IsBlocking || hero.Has(StatusKind.Stun)))
+                if (hero.BufferedCast is BufferedCast waiting)
                 {
                     hero.BufferedCast = null;
                     Try(world, tick, hero, waiting, hasCast, isKept: true);
@@ -42,7 +47,15 @@ namespace Relay.Sim
             }
         }
 
-        public void MoveDashes(WorldState world, TickData tick) => Dashes.Move(world, tick);
+        public void MoveDashes(WorldState world, TickData tick)
+        {
+            // A wall rises before anyone moves, so that whoever is put aside is pushed apart from the others on this same tick, and nobody walks into it.
+            foreach (var hero in world.Heroes)
+                if (hero.IsAlive && hero.Cast is ActiveCast cast && DefOf(hero, cast).Wall is WallDef wall && wall.RiseTick == world.Tick - cast.StartTick)
+                    Ramparts.Rise(world, tick, hero, cast, wall);
+            Ramparts.MakeRoom(world, tick);
+            Dashes.Move(world, tick);
+        }
 
         /// <summary>How far this hero's cast would move it on this tick. Zero when it does not.</summary>
         internal static Vec2 StepOf(WorldState world, HeroState hero) =>
@@ -96,11 +109,6 @@ namespace Relay.Sim
             }
             else if (hero.Has(StatusKind.Stun) && castTick <= ability.LastEffectTick)
             {
-                if (hero.IsBlocking)
-                {
-                    Blocks.End(world, tick, hero);
-                    return;
-                }
                 hero.Cast = null;
                 Dashes.StopInTheAir(tick, hero, cast, ability, castTick);
                 if (ability.Guard.HasValue) hero.Guard = null; // ruling R66. A guard that came at once is no part of this cast and stays
@@ -120,11 +128,7 @@ namespace Relay.Sim
             AbilityDef? ability = hero.Def.Ability(order.Slot);
             if (ability == null) return Refuse(tick, hero, order, CastRefusalReason.NoAbility);
             // Being locked is no recovery, so it is never kept, whatever else the hero is doing.
-            if (world.Tick < ability.UnlockTick) return Refuse(tick, hero, order, CastRefusalReason.NotReady);
-            int disabledUntil = DisabledUntil(hero, order.Slot);
-            if (disabledUntil > (isKept ? order.DisabledUntil : world.Tick + BufferTicks))
-                return Refuse(tick, hero, order, CastRefusalReason.Disabled);
-
+            if (hero.Abilities[(int)order.Slot].IsLocked) return Refuse(tick, hero, order, CastRefusalReason.NotReady);
             // The same button takes the arms down again. Not at once, or a nervous double press would.
             if (hero.IsBlocking && hero.Cast!.Value.Slot == order.Slot)
             {
@@ -133,39 +137,38 @@ namespace Relay.Sim
                 return false;
             }
 
-            // Between two charges the wait for the next cast counts as recovery too (ruling R20).
             AbilityState state = hero.Abilities[(int)order.Slot];
-            ActiveCast? running = Braces.MayAct(hero) || hero.IsBlocking ? null : hero.Cast;
-            if (running.HasValue || (disabledUntil > 0 && state.Charges > 0))
-            {
-                int castEnd = running is ActiveCast cast ? cast.StartTick + DefOf(hero, cast).ControlTick : 0;
-                int freeTick = Math.Max(Math.Max(castEnd, disabledUntil), state.NextCastTick);
-                if (world.Tick < freeTick - BufferTicks)
-                    return Refuse(tick, hero, order, running.HasValue ? CastRefusalReason.Busy : CastRefusalReason.NotReady);
-                hero.BufferedCast = new BufferedCast(order.Sequence, order.Slot, order.Aim, disabledUntil);
-                return false;
-            }
-            if (hasCast || (hero.Windup.HasValue && !ability.Guard.HasValue))
-                return Refuse(tick, hero, order, CastRefusalReason.Busy);
+            int heldUntil = hero.Cast is ActiveCast cast ? KeptCasts.HeldUntil(hero.Def, cast.Slot, cast.StartTick) : 0;
+            int stunnedUntil = EndOf(hero, StatusKind.Stun);
+            int disabledUntil = order.Slot == AbilitySlot.E ? Math.Max(stunnedUntil, EndOf(hero, StatusKind.Root)) : stunnedUntil;
+            CastRefusalReason? why = isKept
+                ? KeptCasts.WhyNoLonger(order.DisabledUntil, heldUntil, stunnedUntil, disabledUntil)
+                : KeptCasts.WhyNot(world.Tick, heldUntil, disabledUntil, state);
+            if (why.HasValue) return Refuse(tick, hero, order, why.Value);
 
-            if (state.Charges == 0 || world.Tick < state.NextCastTick - BufferTicks)
-                return Refuse(tick, hero, order, CastRefusalReason.NotReady);
-            if (world.Tick < state.NextCastTick)
+            // One cast on a tick. The second of two buttons comes on the next one.
+            if (hasCast || world.Tick < KeptCasts.FreeAt(heldUntil, disabledUntil, state))
             {
-                hero.BufferedCast = order;
+                hero.BufferedCast = isKept ? order : new BufferedCast(order.Sequence, order.Slot, order.Aim, disabledUntil);
                 return false;
             }
 
-            Accept(world, tick, hero, order, ability);
+            int castId = world.TakeCastId();
+            if (ability.Wall is WallDef wall)
+            {
+                if (!Ramparts.TryPlace(world, tick, hero, castId, order.Aim, wall, out Rampart rampart)) return Refuse(tick, hero, order, CastRefusalReason.NoRoom);
+                world.Add(rampart);
+            }
+            Accept(world, tick, hero, order, ability, castId);
             return true;
         }
 
-        /// <summary>The first tick on which no stun, and for E no root, forbids this button. 0 when none does now.</summary>
-        private static int DisabledUntil(HeroState hero, AbilitySlot slot)
+        /// <summary>The first tick without this effect. 0 when he has none.</summary>
+        private static int EndOf(HeroState hero, StatusKind kind)
         {
             int end = 0;
             foreach (var status in hero.Statuses)
-                if (status.Kind == StatusKind.Stun || (status.Kind == StatusKind.Root && slot == AbilitySlot.E)) end = Math.Max(end, status.EndTick);
+                if (status.Kind == kind) end = Math.Max(end, status.EndTick);
             return end;
         }
 
@@ -175,10 +178,9 @@ namespace Relay.Sim
             return false;
         }
 
-        private static void Accept(WorldState world, TickData tick, HeroState hero, BufferedCast order, AbilityDef ability)
+        private static void Accept(WorldState world, TickData tick, HeroState hero, BufferedCast order, AbilityDef ability, int castId)
         {
             if (hero.IsBlocking) Blocks.End(world, tick, hero);
-            int castId = world.TakeCastId();
             AbilityState state = hero.Abilities[(int)order.Slot];
             // Charges come back one after another, so a count that already runs goes on.
             int nextCharge = state.NextChargeTick != 0 ? state.NextChargeTick : world.Tick + ability.CooldownTicks;
@@ -187,23 +189,24 @@ namespace Relay.Sim
             if (Direction.TryFrom(order.Aim, out Direction aim)) hero.Facing = aim;
             else aim = hero.Facing;
 
+            // The newer order takes the place of a blow that has not landed, and that blow costs nothing: only one that lands moves AttackReadyTick.
+            if (hero.Windup is AttackWindup windup)
+            {
+                hero.Windup = null;
+                tick.AddEvent(world, SimEventKind.AttackCancelled, windup.CastId, hero.EntityId, windup.TargetId);
+            }
             if (ability.Guard is GuardDef guard)
             {
-                if (hero.Windup is AttackWindup windup)
-                {
-                    hero.Windup = null;
-                    tick.AddEvent(world, SimEventKind.AttackCancelled, windup.CastId, hero.EntityId, windup.TargetId);
-                }
                 hero.Guard = new GuardWindow(world.Tick + guard.WindowTicks, aim);
             }
             if (ability.NextBasic is NextBasicDef next) hero.NextBasic = new NextBasicBuff(next.MoreRangeMm, world.Tick + next.Ticks);
-            // Whatever he does ends the brace that a block has left him (ruling R72).
             hero.Cast = ability.ControlTick > 0 ? new ActiveCast(castId, order.Slot, world.Tick, aim) : (ActiveCast?)null;
             AddEvent(world, tick, SimEventKind.CastStarted, hero, castId, order.Slot);
         }
 
         private static void Strike(WorldState world, TickData tick, HeroState hero, ActiveCast cast, StrikeDef strike)
         {
+            var (damage, kind) = hero.DamageOf(strike.Amount, strike.Damage);
             // Everyone hostile, lowest id first. Abilities do nothing to structures (SPEC section 05).
             for (int i = 0; i < world.UnitCount; i++)
             {
@@ -212,8 +215,8 @@ namespace Relay.Sim
                 Vec2 toTarget = target.Place - hero.Position;
                 if (!Ranges.InRange(hero.Position, target.Place, strike.RangeMm)) continue;
                 if (!Angles.WithinHalfAngle(cast.Aim, toTarget, strike.HalfAngleDegrees)) continue;
-                tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, target.Id, strike.Damage, hero.AttackerBp, toSource: -toTarget,
-                    status: strike.Status, attackerRank: hero.Rank, campBp: strike.CampBp));
+                tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, target.Id, damage, hero.AttackerBp, toSource: -toTarget,
+                    status: strike.Status, kind: kind, campBp: strike.CampBp));
             }
             AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
         }

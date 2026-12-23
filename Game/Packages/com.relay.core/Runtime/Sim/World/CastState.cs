@@ -60,11 +60,14 @@ namespace Relay.Sim
         /// </summary>
         public int StartTick { get; }
 
-        /// <summary>Locked when the cast was accepted. Never the empty direction.</summary>
+        /// <summary>Locked when the cast was accepted, only a leap turns after its target. Never the empty direction.</summary>
         public Direction Aim { get; }
 
         /// <summary>The same cast, but it moves the hero no further.</summary>
         internal ActiveCast WithoutDash() => new ActiveCast(CastId, Slot, StartTick, Aim, dashStopped: true);
+
+        /// <summary>The same cast, but it goes another way from now on.</summary>
+        internal ActiveCast Toward(Direction aim) => new ActiveCast(CastId, Slot, StartTick, aim, DashStopped);
 
         /// <summary>The same cast, but its dash has made its last step on this tick.</summary>
         internal ActiveCast AtDashEnd(int now, DashDef dash) => new ActiveCast(CastId, Slot, now - dash.LastTick, Aim, dashStopped: true);

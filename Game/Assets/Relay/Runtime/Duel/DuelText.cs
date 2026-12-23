@@ -29,6 +29,8 @@ namespace Relay.Game
             OrderRefusal.Busy => "Busy: finish the attack or cast first.",
             OrderRefusal.Disabled => "You cannot do that while stunned or rooted.",
             OrderRefusal.NoRoom => "Not there: it would block a gate, a fountain or the pit.",
+            OrderRefusal.NoMark => "Mark someone first, see him, and be near enough.",
+            OrderRefusal.NoTrail => "Only within 3 seconds after a Lunge.",
             _ => $"The server refused that ({reason}).",
         };
 

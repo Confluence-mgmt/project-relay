@@ -8,7 +8,7 @@ namespace Relay.Game
 {
     /// <summary>
     /// A hero of plain shapes until he has a body of his own (ruling R49: never shown as progress on looks). Nobody can take one for the other: Jinwoo
-    /// has fists, Braum is broad and carries a shield as wide as himself, Kite is thin with a cape and a bow. The hat is blue and the horns are red.
+    /// has fists, Braum is broad and carries a shield as wide as himself, Kite is thin with a cape and a bow, Vex is low with two blades and a split scarf. The hat is blue and the horns are red.
     /// </summary>
     public sealed class StandIn
     {
@@ -33,6 +33,12 @@ namespace Relay.Game
                     hand = new ShapeMesh()
                         .Box(new Vector3(-0.05f, 0.45f, 0.35f), new Vector3(0.05f, 0.85f, 0.45f)).Box(new Vector3(-0.05f, 0.8f, 0.45f), new Vector3(0.05f, 1.5f, 0.57f))
                         .Box(new Vector3(-0.05f, 1.45f, 0.35f), new Vector3(0.05f, 1.85f, 0.45f)).ToMesh("Kite Bow");
+                    break;
+                case HeroKind.Vex:
+                    body = new ShapeMesh().Turned(20, (0f, 0f), (0.3f, 0.05f), (0.42f, 0.3f), (0.4f, 1.05f), (0.3f, 1.3f), (0.22f, 1.5f), (0f, 1.6f))
+                        .Box(new Vector3(-0.22f, 1.05f, -1.05f), new Vector3(-0.06f, 1.15f, -0.25f)).Box(new Vector3(0.06f, 1.05f, -1.05f), new Vector3(0.22f, 1.15f, -0.25f)).ToMesh("Vex Body");
+                    hand = new ShapeMesh()
+                        .Box(new Vector3(-0.52f, 0.75f, 0.2f), new Vector3(-0.44f, 0.87f, 0.95f)).Box(new Vector3(0.44f, 0.75f, 0.2f), new Vector3(0.52f, 0.87f, 0.95f)).ToMesh("Vex Blades");
                     break;
                 default:
                     body = new ShapeMesh().Turned(20, (0f, 0f), (0.35f, 0.06f), (0.5f, 0.35f), (0.5f, 1.5f), (0.42f, 1.78f), (0.24f, 1.95f), (0f, 2f)).ToMesh("Body");

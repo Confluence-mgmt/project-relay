@@ -13,7 +13,7 @@ namespace Relay.Game.Tests
     /// <summary>What Unity and Windows PowerShell read, checked without either of them.</summary>
     public class ProjectTests
     {
-        private static readonly string Root = FindRoot();
+        internal static readonly string Root = FindRoot();
         private static readonly string Assets = Path.Combine(Root, "Game", "Assets", "Relay");
 
         private static string FindRoot()

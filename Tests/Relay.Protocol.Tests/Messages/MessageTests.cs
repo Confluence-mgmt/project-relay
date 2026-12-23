@@ -24,7 +24,7 @@ namespace Relay.Protocol.Tests.Messages
         });
 
         private static HeroSnapshot Hero(int id, WindupSnapshot? windup = null) => new HeroSnapshot(
-            id, id <= 3 ? Team.Blue : Team.Red, new Vec2(-1000 * id, 100 + id), Direction.From(new Vec2(-3, id)), 100 * id, 1200 + id, windup);
+            id, id <= 3 ? Team.Blue : Team.Red, new Vec2(-1000 * id, 100 + id), Direction.From(new Vec2(-3, id)), 100 * id, 1200 + id, windup, isBlocking: id == 4);
 
         private static HeroSnapshot[] SixHeroes() =>
             Enumerable.Range(1, 6).Select(id => Hero(id, id == 4 ? null : new WindupSnapshot(70 + id, 7 - id, 590 + id, 600 + id))).ToArray();
@@ -548,7 +548,7 @@ namespace Relay.Protocol.Tests.Messages
                 typeof(OwnSnapshot).GetProperties().Select(p => p.Name).Order());
             Assert.Equal(new[] { "AmountBp", "EndTick", "Kind" }, typeof(StatusSnapshot).GetProperties().Select(p => p.Name).Order());
             // What everybody who sees a hero gets. No cooldown, no order, no effect.
-            Assert.Equal(new[] { "EntityId", "Facing", "Hp", "IsImmune", "MaxHp", "Position", "Rank", "RecallStartTick", "Team", "Windup" }, typeof(HeroSnapshot).GetProperties().Select(p => p.Name).Order());
+            Assert.Equal(new[] { "EntityId", "Facing", "Hp", "IsBlocking", "IsImmune", "MaxHp", "Position", "Rank", "RecallStartTick", "Team", "Windup" }, typeof(HeroSnapshot).GetProperties().Select(p => p.Name).Order());
 
             var hero = Busy();
             hero.Order = OrderKind.Attack;

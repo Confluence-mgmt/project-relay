@@ -49,7 +49,7 @@ namespace Relay.Game
     /// <summary>One line of the timing table: which picture, on which tick, where, how large and for how long.</summary>
     public sealed class EffectRow
     {
-        public readonly float At, Life, Width, Height, Grow0, Grow1, Fade0, Fade1, Rise, Beyond;
+        public readonly float At, Life, Width, Height, Grow0, Grow1, Fade0, Fade1, Rise, Beyond, Fps, Again;
         public readonly JinwooEffects.Sheet Sheet;
         public readonly Plane Plane;
         public readonly bool FromLeft, Bridge, Follow, Span, Flip, Held, Under;
@@ -59,7 +59,7 @@ namespace Relay.Game
         public readonly Vector3? Place;
 
         public EffectRow(float at, JinwooEffects.Sheet sheet, float life, Plane plane, float width = 0f, float height = 0f, Vector3? place = null, float grow0 = 1f, float grow1 = 1f,
-            float fade0 = 1f, float fade1 = 1f, float rise = 0f, float beyond = 0f, bool fromLeft = false, bool bridge = false, bool follow = false, bool span = false, bool flip = false,
+            float fade0 = 1f, float fade1 = 1f, float rise = 0f, float beyond = 0f, float fps = 0f, float again = 1f, bool fromLeft = false, bool bridge = false, bool follow = false, bool span = false, bool flip = false,
             bool held = false, bool under = false, SparkRule sparks = default)
         {
             At = at;
@@ -75,6 +75,8 @@ namespace Relay.Game
             Fade1 = fade1;
             Rise = rise;
             Beyond = beyond;
+            Fps = fps;
+            Again = again;
             FromLeft = fromLeft;
             Bridge = bridge;
             Follow = follow;

@@ -108,7 +108,7 @@ namespace Relay.Sim.Tests.World
         [Fact]
         public void A_copy_with_units_goes_on_the_same()
         {
-            var match = Fight(new WorldState(5, Enumerable.Repeat(TestWorlds.JinwooWithAbilities(), 6).ToArray()));
+            var match = Fight(new WorldState(5, Enumerable.Repeat(TestWorlds.Fighter(), 6).ToArray()));
             var log = new List<ulong>();
             WorldState? copy = null;
             for (int i = 0; i < 500; i++)

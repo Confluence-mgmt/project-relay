@@ -172,14 +172,16 @@ namespace Relay.Sim.Tests.Camps
         /// </summary>
         private static void Guarding(int id, int lands, int damage)
         {
-            Assert.Equal((Blocked, damage, false), Try(press: lands, aimX: 1_000));
-            Assert.Equal((Blocked, damage, false), Try(press: lands - 5, aimX: 1_000));
-            Assert.Equal((Damage, damage, false), Try(press: lands - 6, aimX: 1_000)); // six ticks, and it is over
+            Assert.Equal((Blocked, damage, true), Try(press: lands, aimX: 1_000)); // the arms stay up (ruling R101)
+            Assert.Equal((Blocked, damage, true), Try(press: lands - 40, aimX: 1_000));
+            Assert.Equal((Damage, damage, false), Try(press: lands - 40, aimX: 1_000, down: lands)); // he takes them down on the very tick
             Assert.Equal((Damage, damage, true), Try(press: lands - 2, aimX: -1_000)); // from behind
 
-            (SimEventKind, int, bool IsStillOpen) Try(int press, int aimX)
+            (SimEventKind, int, bool IsStillOpen) Try(int press, int aimX, int down = 0)
             {
-                var match = Poke(id).Until(press).Order(Fighter, Verb.CastW, x: aimX).Until(lands + 1);
+                var match = Poke(id).Until(press).Order(Fighter, Verb.CastW, x: aimX);
+                if (down > 0) match.Until(down).Order(Fighter, Verb.CastW, x: aimX);
+                match.Until(lands + 1);
                 var hero = match[Fighter];
                 Assert.Null(hero.DamageBuff);
                 var hit = Assert.Single(match.HitsOn(Fighter));
@@ -201,7 +203,6 @@ namespace Relay.Sim.Tests.Camps
                 match.Place(Friend, home.X, home.Y - 2_000).Until(blocked + 1);
                 Assert.Equal(new[] { (blocked, Blocked, damage) }, match.HitsOn(Fighter));
                 Assert.Equal((CampMode.Kneeling, blocked + 61), (match.Of(id).State.Mode, match.Of(id).State.UpTick));
-                Assert.False(match[Fighter].Guard.HasValue);
                 Assert.Null(match[Fighter].DamageBuff); // no other bonus (ruling R42)
 
                 match.Place(Third, -home.X, home.Y + 2_000); // so red's seat 5 is at the western camp

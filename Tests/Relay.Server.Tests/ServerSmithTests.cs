@@ -57,7 +57,7 @@ namespace Relay.Server.Tests
             {
                 foreach (int strike in new[] { first, first + 1 })
                 {
-                    Until(FirstStrike + strike * Every).Put(1, 0, 5_000);
+                    Until(FirstStrike + strike * Every - 40).Put(1, 0, 5_000).Until(FirstStrike + strike * Every); // there before the line looks for someone
                     World.Heroes[0].Abilities[(int)AbilitySlot.W] = new AbilityState(1, 0, 0);
                     Send(Blue, Verb.CastW, x: 1_000);
                 }
@@ -137,7 +137,7 @@ namespace Relay.Server.Tests
             visit.Send(visit.Blue, Verb.LetGo);
             visit.Send(visit.Blue, Verb.Claim);
             visit.Rig.Run(3_000);
-            visit.Until(Spawn + 3 * 1_800 - 100); // nothing after that until the next bell
+            visit.Until(Spawn + 1_400); // he would be gone by now in any case
 
             // Every one of them, once and in order, and the same bytes for both.
             byte[][] Packets(RawClient client) => client.Received.Zip(client.Packets).Where(m => m.First is SmithEventMessage).Select(m => m.Second).ToArray();

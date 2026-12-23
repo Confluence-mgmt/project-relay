@@ -16,6 +16,8 @@ namespace Relay.Protocol
         /// <summary>One for each hero: each has a cooldown far longer than it stands.</summary>
         public const int MaxRamparts = WorldState.SeatCount;
 
+        private const int SmithBit = 0x80; // in the same byte as the number of ramparts
+
         private readonly MatchChange? _change; // only in a delta
 
         /// <summary>A full one.</summary>
@@ -156,9 +158,8 @@ namespace Relay.Protocol
             writer.WriteBool(Match != null || _change != null);
             Match?.Write(ref writer);
             _change?.Write(ref writer);
-            writer.WriteU8((byte)Ramparts.Count);
+            writer.WriteU8((byte)(Ramparts.Count | (Smith != null ? SmithBit : 0)));
             foreach (var rampart in Ramparts) rampart.Write(ref writer);
-            writer.WriteBool(Smith != null);
             Smith?.Write(ref writer);
         }
 
@@ -203,14 +204,13 @@ namespace Relay.Protocol
                     change = null;
                 }
             }
-            count = reader.ReadU8();
+            byte rampartsAndSmith = reader.ReadU8();
+            count = rampartsAndSmith & ~SmithBit;
             if (count > MaxRamparts) return MessageRefusal.BadCount;
             var ramparts = new RampartSnapshot[count];
             for (int i = 0; i < count; i++) ramparts[i] = RampartSnapshot.Read(ref reader);
-            byte hasSmith = reader.ReadU8();
-            if (hasSmith > 1) return MessageRefusal.UnknownEnum;
             SmithSnapshot? smith = null;
-            if (hasSmith == 1)
+            if ((rampartsAndSmith & SmithBit) != 0)
             {
                 var refusal = SmithSnapshot.Read(ref reader, out smith);
                 if (refusal != MessageRefusal.None) return refusal;

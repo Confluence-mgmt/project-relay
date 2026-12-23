@@ -70,23 +70,25 @@ namespace Relay.Sim.Tests.Replay
 
             // Nobody is put anywhere by hand: a recording knows only orders. He walks to the pit, blocks two strikes, and claims.
             Send(Verb.Move, y: 5_000);
-            foreach (int strike in new[] { 4_650, 4_890 })
+            foreach (int strike in new[] { 4_650, 5_130 }) // the one between them hits him, because his guard is not back yet
             {
+                Until(strike - 60);
+                Send(Verb.Move, y: 5_000);
                 Until(strike);
                 Send(Verb.CastW, x: 1_000);
             }
-            Until(4_990);
+            Until(5_230);
             Assert.True(world.SmithMemory.IsKneeling, string.Join(" ", told.Select(t => t.Kind)));
             Send(Verb.Move, y: 2_000);
-            Until(5_050);
+            Until(5_290);
             Send(Verb.Claim);
             Send(Verb.PingLane, 3);
-            Until(5_060);
+            Until(5_300);
             Send(Verb.LetGo);
-            Until(5_070);
+            Until(5_310);
             Send(Verb.Claim);
             Send(Verb.PingLane, (int)SmithLane.Lower);
-            Until(5_300);
+            Until(5_500);
             var claimed = Assert.Single(told, t => t.Kind == SmithEventKind.Claimed);
             Assert.Equal((1, (SmithLane?)SmithLane.Lower), (claimed.HeroId, claimed.Lane));
 

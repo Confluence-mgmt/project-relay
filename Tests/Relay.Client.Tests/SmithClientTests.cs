@@ -106,11 +106,11 @@ namespace Relay.Client.Tests
             server.Run(500);
             server.Client.Move(new Vec2(9_000, 0));
             server.Run(300);
-            var with = server.Own.TruePlace;
+            var with = server.Own.Position;
             server.Client.Claim();
             server.Client.PingLane(SmithLane.Upper);
             server.Run(300);
-            Assert.NotEqual(with, server.Own.TruePlace);
+            Assert.NotEqual(with, server.Own.Position);
             Assert.Empty(server.Corrections);
             Assert.False(server.Small.SmithMemory.IsHere);
         }

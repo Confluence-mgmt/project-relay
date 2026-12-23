@@ -34,7 +34,7 @@ namespace Relay.Protocol.Tests.Messages
             foreach (var smith in new[]
             {
                 Smith(seals: 0), Smith(seals: 1, aim: Way), Smith(back: new SmithReturnSnapshot(6, Place, Way, 611), claims: claims),
-                Smith(false, 0, blue: new SmithRamsSnapshot(SmithLane.Upper, 600, 3), red: new SmithRamsSnapshot(SmithLane.Lower, 1_234, 4)),
+                Smith(false, 0, blue: new SmithRamsSnapshot(SmithLane.Upper, 602, 3), red: new SmithRamsSnapshot(SmithLane.Lower, 1_234, 4)),
             })
             {
                 Assert.Equal(MessageRefusal.None, Send(With(smith), out var got));

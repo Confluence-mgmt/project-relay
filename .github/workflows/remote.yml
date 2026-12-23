@@ -13,4 +13,4 @@ jobs:
           cat /etc/os-release | head -1; node --version; dpkg -l | grep -o "libicu[0-9]*" | sort -u; command -v dotnet && echo "BEFORE: dotnet is still found" || echo "BEFORE: no dotnet is found"
           git clone -q https://github.com/Confluence-mgmt/project-relay c; cd c; git checkout -q c231c6a3
           s=$(date +%s); c=0; bash scripts/setup.sh || c=$?; echo "RESULT setup exit $c after $(($(date +%s)-s)) s"
-          s=$(date +%s); c=0; bash scripts/check.sh > log 2>&1 || c=$?; tail -25 log; echo "RESULT check exit $c after $(($(date +%s)-s)) s"
+          s=$(date +%s); c=0; env -u GITHUB_ACTIONS bash scripts/check.sh > log 2>&1 || c=$?; tail -25 log; echo "RESULT check exit $c after $(($(date +%s)-s)) s"

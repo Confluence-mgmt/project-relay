@@ -93,7 +93,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-080 | Recall | parallel | cloud | T-059, T-065 | merged |
 | T-081 | Bots fill the empty seats | serial | cloud | T-059, T-066, T-080 | merged |
 | T-082 | A punch reaches who walks away | serial | cloud | T-064 | merged |
-| T-083 | Nobody jumps in a crowded charge | serial | cloud | T-064, T-068 | review |
+| T-083 | Nobody jumps in a crowded charge | serial | cloud | T-064, T-068 | merged |
 | T-084 | Who gains from lag, checked by itself | parallel | cloud | T-077, T-065 | review |
 | T-085 | Short corrections glide | serial | cloud | T-077, T-080, T-091 | todo |
 | T-086 | Braum's Rampart | serial | cloud | T-068, T-092 | todo |

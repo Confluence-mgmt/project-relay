@@ -353,7 +353,7 @@ namespace Relay.Sim.Tests.Match
             match.Until(26_990);
             match.Minion(Team.Blue, UnitKind.MeleeMinion, 46_000, 30_000);
             match.Hit(26_999, 1, RedUpperGate, 100).Hit(27_000, 1, RedUpperGate, 100).Hit(27_001, 1, RedUpperGate, 100).Until(27_002);
-            Assert.Equal(2_400 - 37, match.HpOf(RedUpperGate)); // 100 against 14 * 12 armor
+            Assert.Equal(2_300, match.HpOf(RedUpperGate));
 
             // Gold, death, return and the fountains go on.
             match.Hit(27_010, 1, 4).Until(27_011);

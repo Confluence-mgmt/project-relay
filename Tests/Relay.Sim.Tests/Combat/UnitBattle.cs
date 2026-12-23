@@ -13,11 +13,11 @@ namespace Relay.Sim.Tests.Combat
         private readonly List<StampedCommand> _next = new List<StampedCommand>();
         private int _sequence;
 
-        public UnitBattle(MatchMap? map = null, HeroDef? hero = null)
+        public UnitBattle(MatchMap? map = null, HeroDef? hero = null, ICombatStage? combat = null)
         {
             var world = new WorldState(7, Enumerable.Repeat(hero ?? TestWorlds.Fighter(), 6).ToArray());
             var idle = new IdleStages(); // no gold, ranks or end gets in the way
-            _simulation = new Simulation(world, new StageSet { Lanes = Units, Camps = Units, Economy = idle, Ending = idle }, map, TestField.Crossroads);
+            _simulation = new Simulation(world, new StageSet { Lanes = Units, Camps = Units, Economy = idle, Ending = idle, Combat = combat ?? new CombatStage() }, map, TestField.Crossroads);
         }
 
         public StandingUnits Units { get; } = new StandingUnits();

@@ -2,11 +2,12 @@
 
 ## For Michael, in plain words
 
-**What we build for.** Your numbers hold up. The studios that say anything aim for players at roughly 15 to 60 ms, and so do we: the game
-is tuned for **10 to 80 ms**. Your own hero must feel instant there. Up to 140 ms it stays playable, but we no longer tune for it.
+**What we build for.** Your numbers hold up. Riot wants 15 to 60 ms for League and VALORANT on the PC. Battlerite, the game closest to ours, liked
+50 ms best but had to work up to 150, and Riot's phone game allows 180. So the game is tuned for **10 to 80 ms**. Your own hero must feel instant there. Up to 140 ms it stays playable, but we no longer tune for it.
 
 **Who wins when one player lags?** We let two equal bots fight thousands of duels, one on a good line (20 ms) and one on a worse line.
 With human-like hands, the player at 80 ms wins 45 of 100 fights, at 120 ms 43 and at 200 ms 41. So lag costs a little and is no advantage.
+One exception: two robots with perfect reflexes, both on the same fixed beat, did better at 50 ms than at 20. With human hands that is gone.
 Your friend at 60 ms loses almost nothing.
 
 **What about lag cheats?** A "lag switch" is a button that cuts your own line for a moment. In shooters it can pay, because the server
@@ -15,8 +16,9 @@ ten kinds of switch. None won more fights, eight of the ten lost clearly more, a
 
 **What changes.**
 1. Your hero still hops about once a minute of fighting at 80 ms. Most hops are short: a dash that began one step earlier or later on the
-   server. We will let them glide instead. That is the "jump" that got worse at 140 ms.
-2. Everything a player should be able to block by looking gets at least 0.4 seconds of warning, so that it also works at 80 ms.
+   server. We will let the short ones glide instead. The mistake behind them stays, so we go on counting it. That is the "jump" that got worse at 140 ms.
+2. Everything a player should be able to block by looking gets 0.4 seconds of warning as a minimum. For quick hands that is just enough at 80 ms.
+   Most attacks should give more.
 3. You see your ping. Above 100 ms you get a small sign, above 140 ms a warning before you queue. Nobody is thrown out of a match for ping.
 4. Servers go where the players are. That does more than any trick in the code.
 
@@ -91,10 +93,12 @@ Riot runs its own network and listed League servers in [nine cities](https://www
 
 The real server, two real clients, a pretend line, Jinwoo against Jinwoo with all buttons, main at `aa8ab41` (with T-065). More than 500,000 duels of about 20 s, with
 Dragon Kick from the start.
-Each player is blue in half of them. The bot sees what the other does 190 to 310 ms late, like a person.
+Each player is blue in half of them.
 
-**Two kinds of bot.** The even one acts on the first possible tick, always. The uneven one lets 0 to 300 ms pass between its own ideas. People
-are uneven, so those numbers lead here. **How exact:** ±1.3 points on a win rate, but equal lines came out between 48.1 and 51.8, so less than 2 points means nothing.
+**What the bot sees.** It hears of attacks and skills 190 to 310 ms late, like a person. Places and HP it sees without that delay, which a person does not.
+
+**Two kinds of bot.** The even one acts on the first possible tick, always. The uneven one lets 0 to 300 ms pass between its own ideas,
+except in the 2 s after it notices a skill of the other one, when it times its answer. People are uneven, so those numbers lead here. **How exact:** ±1.3 points on a win rate, but equal lines came out between 48.1 and 51.8, so less than 2 points means nothing.
 
 ### Unequal lines: who gains?
 
@@ -113,10 +117,14 @@ Wins of the player with the longer line, in percent of decided duels. 50 is fair
 
 Against 30 ms the uneven bot gives a smooth line: 40 ms 49.6, 50 ms 48.8, 60 ms 48.0, 70 ms 46.9, 80 ms 45.7, 90 ms 45.1, 100 ms 43.7, 150 ms 43.8.
 
+All of these lines lost no packets. The review played it again with new seeds: 43.8 at 120 ms. With a worse line against a clean one of 20 ms it is a little lower still:
+42.8 at 120 ms with 2% loss, and 39.7 with 5% loss and up to 60 ms of extra delay.
+
 - **Why he loses:** he lands the first punch less often (at 120 ms against 20 ms in 36% of the fights), and whoever lands it wins about 64%. His guards work as well as the other's.
 - **The other one notices nothing.** At 20 ms his hero snaps 0.14 to 0.18 times a minute, whether the foe is at 20 or at 200 ms.
-- **The exceptions.** With bots that react in 0 ms, 50 ms beat 20 ms with 57 to 43, twice with other seeds. An even bot with 150 ms of reaction won 53.5 at 80 ms.
-  We do not know why. Both are gone as soon as the bot is uneven (48.7 and 47.6), so we take it for two machines in lockstep, but that is not proven.
+- **The exceptions.** With even bots that react in 0 ms, 50 ms beat 20 ms with 57 to 43, twice with other seeds. An even bot with 150 ms of reaction won 53.5 at 80 ms.
+  Both are gone as soon as the bot is uneven (48.7 and 47.6). It hangs on the fixed beat of two equal robots: a guard breaks off the own punch, and each robot
+  guards exactly 3 ticks before the hit. Without guards it is 50.1, with a guard 1 tick before the hit 43.4, and with up to 100 ms of wobble 47.6. T-084 traces it.
 
 ### Lag switches
 
@@ -150,12 +158,13 @@ Both players on the same line, extra delay up to a tenth of the ping each way, l
 - **The snap line is too low for our dashes.** Phantom Step covers 643 mm in one tick. If the server starts it one tick earlier or later than the client,
   the error is 643 mm, and we snap from 500 mm. At 80 to 140 ms 85 to 95% of all snaps are smaller than two such steps (1.3 m).
 - **T-065 helped.** Even bot, before and after: at 80 ms 44 and 26 corrections and 0.7 and 0.5 snaps a minute, at 140 ms 56 and 35 corrections and 3.5 and 2.7 snaps.
-- **Loss matters little.** From 0 to 3% the snaps a minute go from 0.07 to 0.32 at 30 ms, from 0.5 to 0.7 at 80 ms and from 2.5 to 2.8 at 140 ms. Who wins does not change.
+- **Loss changes the corrections little.** From 0 to 3%, the same for both players, the snaps a minute go from 0.07 to 0.32 at 30 ms, from 0.5 to 0.7 at 80 ms and from 2.5 to 2.8 at 140 ms. This says nothing about
+  who wins when only one of them loses packets: that is under the first table.
 - **Guards pass the gate of SPEC section 21.** Players far away do not systematically lose their perfect guards.
 
 ### What can still be blocked by looking
 
-Calculated, not played: warning minus 250 ms for the person, minus the ping, minus 33 ms, because a press waits for the next tick here and there (67 ms at worst).
+Calculated, not played: warning minus 250 ms for the person (our assumption, see the rules below), minus the ping, minus 33 ms, because a press waits for the next tick here and there (67 ms at worst).
 
 | Attack | Warning | Left at 20 ms | at 80 ms | at 120 ms | at 200 ms |
 |---|---|---|---|---|---|
@@ -173,21 +182,25 @@ Calculated, not played: warning minus 250 ms for the person, minus the ping, min
 
 1. **No going back in time.** An order counts on the first tick after it arrives, for everyone. Never for guards either.
 2. **No waiting for anyone, and no delay added to the better line.**
-3. **Answerable means at least 12 ticks (400 ms) of warning.** That is 250 ms for the person, 80 ms of ping and 67 ms of waiting at worst. Anything shorter is meant to be
-   guessed, and its ticket says so.
+3. **12 ticks (400 ms) of warning is the minimum for anything answerable.** 250 ms for the person, 80 ms of ping and 67 ms of waiting at worst make 397 ms, so nothing
+   is left over. The 250 ms are our assumption. Measured are about [200 ms](https://www.blurbusters.com/human-reflex-part1-input-lag-and-the-limits-of-human-reaction-time) for a simple reaction and
+   [325 to 350 ms](https://web.cs.wpi.edu/~claypool/papers/reaction-time/paper.pdf) on average when a player also has to decide. Whoever has to decide at 80 ms needs about 15 ticks, so that is the better number for a big hit.
+   Anything shorter than 12 is meant to be guessed, and its ticket says so.
 4. **What is predicted stays as it is:** own steps, dash, windup and the start of a cast. Never a hit, a block, HP, a stun or a kill.
 
 ### Limits for each band
 
-Measured as in the table above. "After" is once ticket B below is done. Limits leave room over what we measured, so that a red test means something.
+Measured as in the table above, with the uneven bot. An error is every correction of 0.5 m or more, **whether it is then shown as a hop or as a glide**. So ticket B cannot
+make these numbers better by giving hops another name. Limits leave room over what we measured, so that a red test means something.
 
-| Band | Promise | Snaps a minute, now | Snaps a minute, after | 95% of corrections | Guards that block |
+| Band | Promise | Errors of 0.5 m and more, a minute | Of these hops that are seen, after ticket B | 95% of corrections | Guards that block |
 |---|---|---|---|---|---|
 | 10 to 80 ms | Tuned. A failure blocks the merge | 1.5 | 0.25 | 550 mm | 80% |
 | 81 to 140 ms | Playable. A failure blocks the merge | 4.5 | 0.4 | 900 mm | 75% |
 | 141 to 200 ms | Works. Printed, never tuned for | no limit | no limit | no limit | no limit |
 
-And two rules on fairness, also tests: the longer line never wins more than 52 of 100, and no lag switch does either.
+And two rules on fairness, also tests, both with the uneven bot (250 ms of reaction, up to 300 ms between ideas): the longer line never wins more than 52 of 100, and no lag
+switch does either.
 
 ### Above the band
 
@@ -214,8 +227,8 @@ And two rules on fairness, also tests: the longer line never wins more than 52 o
 | | What | Files | Proof |
 |---|---|---|---|
 | A | **`relay-tools ping`.** Two lines, uneven hands, lag switches, as measured here. `duel` prints 30, 80 and 140 ms as before | `Tools/Relay.Tools/Duel/**`, `Tests/Relay.Tools.Tests/Duel/**` | `PingTests.The_longer_line_never_gains`, `PingTests.No_switch_gains`, `PingTests.Limits_for_each_band`. They replace the three limits in `DuelReportTests.Three_delays`, which stay until this is merged |
-| B | **Small hops glide.** Errors under 0.5 m stay at 100 ms. From 0.5 to 1.3 m they glide for 200 ms, larger ones snap. Changes `OwnHero.SnapMm` and SPEC section 21 | `Game/Packages/com.relay.client/Runtime/Client/OwnHero.cs`, `Tests/Relay.Client.Tests/**` | `PredictionTests.One_step_of_a_dash_glides`, then the "after" column. Michael looks at a short film of both |
-| C | **Twelve ticks to answer.** Each ability says whether it can be answered by looking, and the matrix fails if the warning is shorter. Shoulder counts from its full reach only | `Tools/Relay.Tools/Matrix/**`, `Tests/Relay.Tools.Tests/Matrix/**` | `MatrixTests.Answerable_means_twelve_ticks` |
+| B | **Small hops glide.** Errors under 0.5 m stay at 100 ms. From 0.5 to 1.3 m they glide for 200 ms, larger ones snap. A new error is added to what is still left of the last one, so the **sum** may never be over 1.3 m either: beyond that it snaps. Every error of 0.5 m and more is still counted Changes `OwnHero.SnapMm` and SPEC section 21 | `Game/Packages/com.relay.client/Runtime/Client/OwnHero.cs`, `Tests/Relay.Client.Tests/**` | `PredictionTests.One_step_of_a_dash_glides`, `PredictionTests.Never_drawn_further_off_than`, then the limits above. Michael looks at a short film of both |
+| C | **Twelve ticks at least.** Each ability says whether it can be answered by looking, and the matrix fails if the warning is shorter. Shoulder counts from its full reach only | `Tools/Relay.Tools/Matrix/**`, `Tests/Relay.Tools.Tests/Matrix/**` | `MatrixTests.Answerable_means_twelve_ticks` |
 | D | **Show and note the line.** Number and sign in the corner, notes for each seat on the server | `Server/Relay.Server/**`, the match screen in Unity | `LineNotesTests.Swings_and_silences`, `MatchScreenTests.Ping_and_sign` |
 | E | **Match by ping.** The table above and Steam's ping to each data centre. With the matchmaking tickets | later | `MatchmakerTests.Lowest_worst_ping` |
 
@@ -226,7 +239,7 @@ A first, then B. SPEC case T17 (six players at 140 ms and 2% loss) stays: it pro
 - **Bots are not people.** They never misjudge, never panic and do not learn to use a foe's lag. How it feels at 80 ms only people can say.
 - **Only Jinwoo against Jinwoo, one against one.** Not Braum or Kite, not 3v3, no minions or camps. An archer may gain or lose more.
 - **Only these switches.** Somebody who tries for weeks may find another one. Ticket A keeps the known ones shut.
-- **A pretend line.** Real ones have rushes of delay and loss that ours only copies roughly.
+- **A pretend line.** Real ones have rushes of delay and loss that ours only copies roughly, and on ours no packet ever overtakes another.
 - **That gliding up to 1.3 m looks better than a hop.** We counted the hops, nobody has seen the glide.
 
 The measuring program is not in the game. It is kept on the branch `claude/run-T-077-1`, commit `d546f233`, folder `Tools/PingProbe`. Ticket A starts from there.

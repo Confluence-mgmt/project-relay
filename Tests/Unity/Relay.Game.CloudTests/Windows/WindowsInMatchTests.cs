@@ -175,8 +175,10 @@ namespace Relay.Game.Tests
             screen.Settings.Keys.Set(GameAction.BuyNext, 0, GameKey.N, out _);
             Press(GameKey.P);
             Assert.IsFalse(shop.IsShown, "the old key");
+            int heard = AudioSource.Played.Count;
             Press(GameKey.M);
             Assert.IsTrue(shop.IsShown);
+            Assert.AreEqual(heard + 1, AudioSource.Played.Count, "one hears it open");
             CollectionAssert.IsSubsetOf(new[] { "N", "Take back   Z" }, Words());
             Press(GameKey.V, 60);
             Assert.IsTrue(me.Bag.IsEmpty, "the old key");
@@ -306,6 +308,11 @@ namespace Relay.Game.Tests
             Assert.AreEqual(SettingsSpotKind.Done, Settings.Focus.Kind);
             Press(GameKey.UpArrow);
             Assert.IsTrue(Settings.Focus.Is(SettingsSpotKind.Key, (int)GameAction.ChooseRight));
+            Press(GameKey.DownArrow);
+            Press(GameKey.LeftArrow);
+            Assert.AreEqual(SettingsSpotKind.Reset, Settings.Focus.Kind);
+            Press(GameKey.UpArrow);
+            Assert.IsTrue(Settings.Focus.Is(SettingsSpotKind.Key, (int)GameAction.Sell), "the last one on the left");
         }
 
         // ---- one set of settings ---------------------------------------------------------------------------------------------------------

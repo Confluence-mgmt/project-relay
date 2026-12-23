@@ -119,7 +119,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-111 | One look for the whole screen | serial | cloud | T-099 | merged |
 | T-113 | The shop on screen | parallel | cloud | T-099 | review |
 | T-116 | The dash starts on time | serial | cloud | T-103 | review |
-| T-117 | Choosing a spec on screen | parallel | cloud | T-099 | review |
+| T-117 | Choosing a spec on screen | parallel | cloud | T-099 | merged |
 | T-118 | Specs as plain rules | parallel | cloud | T-095, T-109 | merged |
 | T-119 | The Smith over the network | serial | cloud | T-069, T-099, T-103, T-115, T-116, T-106 | merged |
 | T-120 | A bot between beginner and regular | parallel | cloud | T-097, T-086, T-112, T-124, T-131 | todo |
@@ -141,6 +141,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-136 | Sable, the zone mage | serial | cloud | T-110, T-105 | in flight |
 | T-137 | Vex, the assassin | serial | cloud | T-110, T-105 | in flight |
 | T-138 | Mira, the battle mystic | serial | cloud | T-110, T-105 | in flight |
+| T-139 | The path test never goes red by chance | parallel | cloud | none | in flight |
 
 ## Phase 4
 

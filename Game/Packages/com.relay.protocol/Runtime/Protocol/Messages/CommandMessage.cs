@@ -95,7 +95,7 @@ namespace Relay.Protocol
 
         public Verb Verb { get; }
 
-        /// <summary><see cref="EntityIds.None"/> when the verb needs no target. For <see cref="Verb.PingLane"/> the number of the lane.</summary>
+        /// <summary><see cref="EntityIds.None"/> when the verb needs no target. For <see cref="Verb.PingLane"/> the number of the lane, for <see cref="Verb.HitBack"/> 1 or 0.</summary>
         public int TargetId { get; }
 
         public int AimXMm { get; }
@@ -107,7 +107,8 @@ namespace Relay.Protocol
 
         internal MessageRefusal Check()
         {
-            if (Verb < Verb.Move || Verb > Verb.PingLane) return MessageRefusal.UnknownEnum;
+            if (Verb < Verb.Move || Verb > Verb.PingLane && Verb < Verb.AttackMove || Verb > Verb.HitBack) return MessageRefusal.UnknownEnum;
+            if (Verb == Verb.HitBack && TargetId != 0 && TargetId != 1) return MessageRefusal.OutOfRange;
             return Sequence >= 1 && ClientTick >= 0 && WireLimits.IsEntityOrNone(TargetId)
                 && WireLimits.IsWithin(AimXMm, MaxAimXMm) && WireLimits.IsWithin(AimYMm, MaxAimYMm)
                 ? MessageRefusal.None

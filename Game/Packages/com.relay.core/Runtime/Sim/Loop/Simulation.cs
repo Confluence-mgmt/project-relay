@@ -183,6 +183,10 @@ namespace Relay.Sim
                 hero.Order = OrderKind.None;
                 hero.OrderTargetId = EntityIds.None;
                 hero.MoveGoal = null;
+                hero.March = null;
+                hero.IsStopped = false;
+                hero.HurtById = EntityIds.None;
+                hero.HurtTick = 0;
                 hero.MoveRemainder = default;
                 hero.ForgetRoute();
                 hero.Windup = null;

@@ -28,6 +28,11 @@ namespace Relay.Game.TestKit
         /// <summary>Every different order the client has sent, oldest first.</summary>
         public List<CommandIntent> Orders { get; } = new List<CommandIntent>();
 
+        /// <summary>The setting that every client sends once. It is no order.</summary>
+        public bool? HitsBack { get; private set; }
+
+        private int Read => Orders.Count + (HitsBack.HasValue ? 1 : 0);
+
         /// <summary>Six Jinwoos that nobody plays, unless a test says who is who.</summary>
         public void GiveSeat(int seat, LineUp lineUp = null) => Tell(new SeatMessage(seat, lineUp ?? new LineUp(Enumerable.Repeat(new SeatEntry(HeroKind.Jinwoo), WorldState.SeatCount).ToArray(), true)));
 
@@ -55,10 +60,10 @@ namespace Relay.Game.TestKit
         public MatchSnapshot Match { get; set; }
 
         /// <summary>A full snapshot.</summary>
-        public void Show(int tick, params HeroSnapshot[] heroes) => Tell(lastFull = new SnapshotMessage(tick, Orders.Count, heroes, Mine, Match));
+        public void Show(int tick, params HeroSnapshot[] heroes) => Tell(lastFull = new SnapshotMessage(tick, Read, heroes, Mine, Match));
 
         /// <summary>The same as only what is different from the last full one, which is what the real server sends most of the time.</summary>
-        public void ShowChanges(int tick, params HeroSnapshot[] heroes) => Tell(new SnapshotMessage(tick, Orders.Count, heroes, Mine, Match).DeltaFrom(lastFull));
+        public void ShowChanges(int tick, params HeroSnapshot[] heroes) => Tell(new SnapshotMessage(tick, Read, heroes, Mine, Match).DeltaFrom(lastFull));
 
         public void RefuseOrder(int sequence, OrderRefusal why) => Tell(new OrderRefusedMessage(sequence, why));
 
@@ -129,7 +134,8 @@ namespace Relay.Game.TestKit
             if (decoded is JoinMessage join) Joined = join;
             if (decoded is CommandMessage packet)
                 foreach (var order in packet.Commands)
-                    if (Orders.All(o => o.Sequence != order.Sequence)) Orders.Add(order);
+                    if (order.Verb == Verb.HitBack) HitsBack = order.TargetId == 1;
+                    else if (Orders.All(o => o.Sequence != order.Sequence)) Orders.Add(order);
             return ChannelSendResult.Accepted;
         }
 

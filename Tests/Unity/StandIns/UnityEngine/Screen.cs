@@ -21,10 +21,14 @@ namespace UnityEngine
         public static bool isFocused => true;
         public static int targetFrameRate { get; set; }
         public static void Quit(int exitCode) { }
-        internal static void Hear(string text) => logMessageReceived?.Invoke(text, "", LogType.Log);
+        internal static void Hear(string text, LogType type = LogType.Log) => logMessageReceived?.Invoke(text, "", type);
     }
 
-    public static class Debug { public static void Log(object message) => Application.Hear($"{message}"); }
+    public static class Debug
+    {
+        public static void Log(object message) => Application.Hear($"{message}");
+        public static void LogException(Exception exception) => Application.Hear($"{exception}", LogType.Exception);
+    }
 
     public enum FullScreenMode { ExclusiveFullScreen, FullScreenWindow, MaximizedWindow, Windowed }
 

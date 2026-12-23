@@ -56,6 +56,8 @@ namespace Relay.Game
         private readonly Mesh bolt = new ShapeMesh().Turned(8, (0f, -1f), (0.7f, -0.7f), (1f, 0f), (0.7f, 0.7f), (0f, 1f)).ToMesh("Bolt");
         private readonly Mesh back = new ShapeMesh().Patch().ToMesh("Bar Back");
         private readonly Mesh life = new ShapeMesh().Patch().ToMesh("Bar");
+        private readonly Mesh closed = new ShapeMesh().Arc(3.3f, 3.6f, 180f, 48).ToMesh("Closed Core");
+        private readonly Mesh target = new ShapeMesh().Arc(0.88f, 1f, 180f, 32).ToMesh("Target");
         private readonly Mesh safe = new ShapeMesh().Arc(1.3f, 1.5f, 180f, 40).ToMesh("Safe");
 
         public UnitPainter(Palette palette) => this.palette = palette;
@@ -63,15 +65,21 @@ namespace Relay.Game
         /// <param name="newest">For who winds up, and for whom.</param>
         /// <param name="now">The tick of what they do.</param>
         /// <param name="ownHeroId">Whoever aims at him is shown brighter.</param>
-        public void Draw(SnapshotMessage newest, IReadOnlyList<UnitPose> units, IReadOnlyList<HeroPose> heroes, UnitFights fights, double now, int ownHeroId)
+        /// <param name="pointedAt">Whom a click would attack now. His bar has a white rim.</param>
+        public void Draw(SnapshotMessage newest, IReadOnlyList<UnitPose> units, IReadOnlyList<HeroPose> heroes, UnitFights fights, double now, int ownHeroId, int pointedAt)
         {
             for (int i = 0; i < units.Count; i++)
             {
                 UnitPose unit = units[i];
-                UnitAttack? attack = newest?.Match?.Find(unit.Id)?.Attack;
+                UnitSnapshot? told = newest?.Match?.Find(unit.Id);
+                UnitAttack? attack = told?.Attack;
                 if (EntityIds.IsStructure(unit.Id)) DrawStructure(unit, attack, units, heroes, now, ownHeroId);
                 else DrawBody(unit, attack, fights, now);
-                if (unit.IsAlive && !unit.IsGoingHome) DrawBar(unit);
+                // The camp stands still in its tell. Where it is drawn it may still be on its way there.
+                if (unit.Kind == UnitKind.Camp && unit.IsAlive && !unit.IsGoingHome && attack is UnitAttack slam && slam.TargetId == EntityIds.None) DrawSlam(unit.Camp.Value, MapPoint.From(told.Value.Position), slam, now);
+                bool isClosed = newest?.Match != null && MatchPanel.IsClosed(newest.Match, unit);
+                if (isClosed) Glow(closed, unit.Position, 1f, 1f, Palette.Faint(Palette.Pale, 0.6f));
+                if (unit.IsAlive && !unit.IsGoingHome) DrawBar(unit, isClosed, unit.Id == pointedAt);
             }
             for (int i = 0; i < fights.Shots.Count; i++) DrawShot(fights.Shots[i]);
         }
@@ -104,18 +112,17 @@ namespace Relay.Game
             palette.DrawSolid(body, where, unit.Team is Team team ? Palette.Of(team) : CampColor);
             float ring = unit.Kind == UnitKind.SiegeRam ? 0.8f : 0.5f; // around what it stands on
             if (unit.Team is Team own) Glow(own == Team.Blue ? roundRing : squareRing, unit.Position, ring, ring, Palette.Faint(Palette.Of(own), 0.85f));
-            if (unit.Kind == UnitKind.Camp && attack is UnitAttack slam && slam.TargetId == EntityIds.None) DrawSlam(unit, slam, now);
         }
 
         // It is only here as long as the snapshots have it. When the camp dies or goes home, the circle is gone with the attack.
-        private void DrawSlam(in UnitPose camp, UnitAttack slam, double now)
+        private void DrawSlam(CampKind camp, MapPoint place, UnitAttack slam, double now)
         {
             if (now > slam.LandTick) return;
-            CampNumbers numbers = CampNumbers.Of(camp.Camp.Value);
+            CampNumbers numbers = CampNumbers.Of(camp);
             float reach = numbers.ReachMm / 1000f, done = Mathf.Clamp01(1f - (float)(slam.LandTick - now) / Math.Max(1, numbers.TellTicks));
-            Glow(disc, camp.Position, reach, reach, Palette.Faint(Danger, 0.18f));
-            Glow(disc, camp.Position, reach * done, reach * done, Palette.Faint(Danger, 0.3f));
-            Glow(edge, camp.Position, reach, reach, Palette.Faint(Danger, 0.95f));
+            Glow(disc, place, reach, reach, Palette.Faint(Danger, 0.18f));
+            Glow(disc, place, reach * done, reach * done, Palette.Faint(Danger, 0.3f));
+            Glow(edge, place, reach, reach, Palette.Faint(Danger, 0.95f));
         }
 
         // The tower itself is part of the map, see MapView. What is left of it is flat, because one can walk there.
@@ -137,16 +144,20 @@ namespace Relay.Game
             palette.DrawGlow(aim, Matrix4x4.TRS(At(unit.Position, GroundHeight), Turn(way.Normalized()), new Vector3(isMe ? 0.35f : 0.15f, 1f, way.Length)), Palette.Faint(Danger, isMe ? 0.85f : 0.4f));
         }
 
-        private void DrawBar(in UnitPose unit)
+        /// <summary>Around whoever a click would attack now. There is never more than one.</summary>
+        public void DrawTarget(MapPoint place, float radius) => Glow(target, place, radius + 0.35f, radius + 0.35f, Color.white);
+
+        // Grey on a core that nothing hurts yet.
+        private void DrawBar(in UnitPose unit, bool isClosed, bool isPointedAt)
         {
             bool isLarge = EntityIds.IsStructure(unit.Id);
             float width = isLarge ? 3.2f : unit.Kind == UnitKind.Camp ? 1.6f : 0.95f, height = isLarge ? 0.3f : unit.Kind == UnitKind.Camp ? 0.2f : 0.13f;
-            float left = unit.Hp / (float)unit.MaxHp, rim = 0.04f;
+            float left = unit.Hp / (float)unit.MaxHp, rim = isPointedAt ? 0.09f : 0.04f;
             Vector3 corner = At(unit.Position, unit.Height + (isLarge ? 3f : 1f) * BarGapMetres) + new Vector3(-width / 2f, 0f, 0f);
             // The second one is a little nearer to the camera, so it is always drawn on top.
             Vector3 nearer = ToTheCamera * new Vector3(0f, 0.05f, 0f);
-            palette.DrawGlow(back, Matrix4x4.TRS(corner + ToTheCamera * new Vector3(-rim, 0f, -rim), ToTheCamera, new Vector3(width + 2f * rim, 1f, height + 2f * rim)), new Color(0f, 0f, 0f, 0.8f));
-            Color color = unit.Team is Team team ? Color.Lerp(Palette.Of(team), Color.white, 0.25f) : Palette.Gold;
+            palette.DrawGlow(back, Matrix4x4.TRS(corner + ToTheCamera * new Vector3(-rim, 0f, -rim), ToTheCamera, new Vector3(width + 2f * rim, 1f, height + 2f * rim)), isPointedAt ? Color.white : new Color(0f, 0f, 0f, 0.8f));
+            Color color = isClosed ? new Color(0.6f, 0.6f, 0.62f) : unit.Team is Team team ? Color.Lerp(Palette.Of(team), Color.white, 0.25f) : Palette.Gold;
             palette.DrawGlow(life, Matrix4x4.TRS(corner + nearer, ToTheCamera, new Vector3(width * left, 1f, height)), color);
         }
 

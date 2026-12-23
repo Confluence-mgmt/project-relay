@@ -106,6 +106,22 @@ namespace Relay.Game.Tests
             Assert.AreEqual(0, Count("Shell"));
         }
 
+        /// <summary>The camp is drawn in the past, but the circle is where it hits, from the first moment. And it is over with its tick, whatever comes.</summary>
+        [Test]
+        public void A_slam_circle_is_at_its_place_at_once_and_never_late()
+        {
+            Join();
+            Show(100, FakeServer.Camp(Shell, 5_000, 0, CampMode.Fighting));
+            Show(102, FakeServer.Camp(Shell, 5_200, 0, CampMode.Fighting));
+            Show(104, FakeServer.Camp(Shell, 5_400, 0, CampMode.Fighting, attack: new UnitAttack(EntityIds.None, 108)));
+            Assert.AreEqual(5.4f, Engine.Shapes.Single(s => s.Mesh == "Slam Edge").Place.MultiplyPoint3x4(default).x, 0.001f);
+            Assert.Less(Engine.Shapes.Single(s => s.Mesh == "Shell").Place.MultiplyPoint3x4(default).x, 5.3f);
+            // Nothing more arrives.
+            for (int i = 0; i < 40; i++) Engine.Frame();
+            Assert.Greater(screen.Session.Picture.Now, 108);
+            Assert.AreEqual(0, Count("Slam Edge") + Count("Slam"));
+        }
+
         [Test]
         public void Bars_say_the_newest_hp()
         {
@@ -159,6 +175,113 @@ namespace Relay.Game.Tests
             Assert.AreEqual(26_000, far.AimYMm, 300);
         }
 
+        /// <summary>What lies under the small map in the big picture is not clicked on.</summary>
+        [Test]
+        public void A_click_on_the_small_map_is_one_order()
+        {
+            Join();
+            Show(100);
+            Rect map = Minimap.Place(Camera.main);
+            var at = new Vector2(map.center.x, Screen.height - map.center.y);
+            MapPoint under = DuelControls.GroundUnder(Camera.main, at);
+            Show(102, FakeServer.Minion(101, Team.Red, (int)(under.X * 1000), (int)(under.Y * 1000)));
+            for (int i = 0; i < 12; i++) Engine.Frame();
+            Assert.AreEqual(101, DuelInput.EnemyAt(screen.Poses, Team.Blue, under, screen.Match.Units));
+            RightClick(at);
+            Assert.AreEqual(0, Count("Target"));
+            for (int i = 0; i < 8; i++) Engine.Frame();
+            Assert.AreEqual(Verb.Move, server.Orders.Single().Verb);
+        }
+
+        /// <summary>North is up, and nobody is on it who is dead.</summary>
+        [Test]
+        public void The_small_map_shows_the_living_where_they_are()
+        {
+            Join();
+            server.Match = FakeServer.Units(others: new[] { FakeServer.Minion(101, Team.Red, 20_000, 30_000), FakeServer.Minion(102, Team.Red, 20_000, -10_000, hp: 0) });
+            server.Show(100, FakeServer.Six(FakeServer.Hero(Me, -30_000, -20_000), FakeServer.Hero(4, 30_000, 10_000, hp: 0)));
+            Engine.Frame();
+            Rect map = Minimap.Place(Camera.main);
+            Assert.AreEqual(1, Dots(20f, 30f));
+            Assert.AreEqual(0, Dots(20f, -30f));
+            Assert.AreEqual(0, Dots(20f, -10f), "a dead minion");
+            Assert.AreEqual(2, Dots(-30f, -20f), "the own hero and its rim");
+            Assert.AreEqual(0, Dots(-30f, 20f));
+            Assert.AreEqual(0, Dots(30f, 10f), "a dead hero");
+
+            int Dots(float x, float y) => Engine.Writing.Count(w => w.Text == null && w.Place.width < 20f && w.Place.height > 1f
+                && Mathf.Abs(w.Place.center.x - (map.x + (x + 72f) / 144f * map.width)) < 0.5f && Mathf.Abs(w.Place.center.y - (map.y + (40f - y) / 80f * map.height)) < 0.5f);
+        }
+
+        /// <summary>One white ring, on exactly the one that a click attacks.</summary>
+        [Test]
+        public void Whoever_a_click_would_hit_stands_out()
+        {
+            Join();
+            var units = new[] { FakeServer.Minion(101, Team.Red, 5_000, 2_000), FakeServer.Minion(102, Team.Red, 5_600, 2_000), FakeServer.Minion(103, Team.Blue, -5_000, 2_000) };
+            Show(100, units);
+            foreach (float x in new[] { 4.9f, 5.2f, 5.4f, 5.7f })
+            {
+                Mouse.current.position.Value = On(x, 2f);
+                Engine.Frame();
+                int expected = x < 5.3f ? 101 : 102;
+                Assert.AreEqual(expected, screen.Match.PointedAt);
+                Assert.AreEqual(expected == 101 ? 5f : 5.6f, Engine.Shapes.Single(s => s.Mesh == "Target").Place.MultiplyPoint3x4(default).x, 0.001f);
+                Assert.AreEqual(1, Engine.Shapes.Count(s => s.Mesh == "Bar Back" && s.Color.Equals(Color.white)));
+                RightClick(On(x, 2f));
+                for (int i = 0; i < 4; i++) Engine.Frame();
+                Assert.AreEqual(expected, server.Orders.Last().TargetId);
+            }
+            Mouse.current.position.Value = On(-5f, 2f);
+            Engine.Frame();
+            Assert.AreEqual(0, Count("Target"), "a friend");
+        }
+
+        [Test]
+        public void A_core_is_closed_until_a_gate_falls()
+        {
+            Join();
+            server.Match = FakeServer.Units();
+            server.Show(100, FakeServer.Six(FakeServer.Hero(Me, 58_000, 5_000)));
+            Engine.Frame();
+            Assert.AreEqual(2, Count("Closed Core"));
+            RightClick(On(62f, 0f));
+            CollectionAssert.Contains(Words(), DuelText.CoreIsClosed);
+            server.Match = FakeServer.Units(others: new UnitSnapshot(RedUpperGate, UnitKind.Gate, Team.Red, new Vec2(46_000, 26_000), Direction.From(new Vec2(-1, 0)), 0));
+            server.Show(102, FakeServer.Six(FakeServer.Hero(Me, 58_000, 5_000)));
+            for (int i = 0; i < 180; i++) Engine.Frame();
+            Assert.AreEqual(1, Count("Closed Core"), "blue's own");
+            RightClick(On(62f, 0f));
+            CollectionAssert.DoesNotContain(Words(), DuelText.CoreIsClosed);
+        }
+
+        /// <summary>It says so once and goes on running, and nobody can join a match without a map.</summary>
+        [Test]
+        public void A_map_that_cannot_be_made_is_said_once()
+        {
+            var errors = new List<string>();
+            Application.LogCallback note = (text, _, type) => { if (type == LogType.Exception) errors.Add(text); };
+            Application.logMessageReceived += note;
+            try
+            {
+                screen.Load(() => throw new InvalidOperationException("no ways"));
+                for (int i = 0; i < 200 && errors.Count == 0; i++)
+                {
+                    Engine.Frame();
+                    Thread.Sleep(5);
+                }
+                Keyboard.current.digit1Key.wasPressedThisFrame = true;
+                for (int i = 0; i < 5; i++) Engine.Frame();
+            }
+            finally
+            {
+                Application.logMessageReceived -= note;
+            }
+            StringAssert.Contains("no ways", errors.Single());
+            Assert.IsNull(screen.Session);
+            Assert.IsTrue(Words().Any(w => w.StartsWith("The map could not be made")));
+        }
+
         [Test]
         public void The_words_of_a_match_are_on_the_screen()
         {
@@ -197,8 +320,14 @@ namespace Relay.Game.Tests
             float Way() => screen.Session.Casts.FreeWay(new MapPoint(40f, 26f), new MapPoint(1f, 0f));
             Assert.Greater(Way(), 7.5f);
             CollectionAssert.Contains(Words(), "1 gate");
+            // A shot is in the air when the connection breaks.
+            Show(102, FakeServer.Minion(101, Team.Red, 10_000, 0, UnitKind.RangedMinion, attack: new UnitAttack(Me, 107)));
+            for (int i = 0; i < 30 && Count("Bolt") == 0; i++) Engine.Frame();
+            Assert.AreEqual(1, Count("Bolt"));
             Join();
             Engine.Frame();
+            Assert.IsEmpty(screen.Match.Fights.Shots);
+            Assert.Greater(screen.Match.Fights.SinceBlow(101, 104), 100);
             Assert.IsTrue(tower.activeSelf);
             Assert.Less(Way(), 4.5f);
             Assert.IsEmpty(screen.Match.Units);

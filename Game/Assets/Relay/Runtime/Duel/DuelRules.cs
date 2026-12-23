@@ -16,9 +16,14 @@ namespace Relay.Game
         /// <param name="isMatch">With minions, gates and camps, see <see cref="LaunchOptions.IsMatch"/>. That takes some seconds.</param>
         public static OwnHeroRules Of(bool isPractice, bool isMatch = false)
         {
-            MatchMap map = isMatch ? MatchMaps.FullCrossroads.Map : MatchMaps.Crossroads.Map;
-            // Otherwise the picture would stand still when a gate falls, and new ways are made.
-            if (isMatch) map.MakeAll();
+            return Of(isPractice, isMatch ? MatchMaps.FullCrossroads.Map : MatchMaps.Crossroads.Map);
+        }
+
+        /// <summary>With any map.</summary>
+        public static OwnHeroRules Of(bool isPractice, MatchMap map)
+        {
+            // Otherwise the picture would stand still when a gate falls, and new ways are made. In a duel none can fall.
+            if (map.Field != null) map.MakeAll();
             return new OwnHeroRules(Enumerable.Repeat(isPractice ? JinwooKit.Practice : JinwooKit.Hero, WorldState.SeatCount).ToArray(), map);
         }
     }

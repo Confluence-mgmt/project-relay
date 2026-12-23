@@ -16,6 +16,9 @@ namespace Relay.Game
         /// <summary>A click on the small map: a place to walk to, whoever stands there.</summary>
         public MapPoint? WalkTo;
 
+        /// <summary>False when another window has the focus, or the cursor is beside the picture.</summary>
+        public bool HasCursor;
+
         /// <summary>The cursor in the window, from its lower left corner.</summary>
         public UnityEngine.Vector2 Mouse;
 

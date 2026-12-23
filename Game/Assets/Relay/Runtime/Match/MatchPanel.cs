@@ -60,6 +60,15 @@ namespace Relay.Game
             return standing;
         }
 
+        /// <summary>Nothing hurts a core before one of its gates has fallen (SPEC section 07).</summary>
+        public static bool IsClosed(MatchSnapshot match, in UnitPose unit)
+        {
+            if (unit.Kind != UnitKind.Core) return false;
+            for (int i = 0; i < match.Units.Count; i++)
+                if (match.Units[i].Kind == UnitKind.Gate && match.Units[i].Team == unit.Team && match.Units[i].Hp == 0) return false;
+            return true;
+        }
+
         public int SecondsUntil(int tick) => MatchText.SecondsUntil(tick, now);
 
         /// <summary>For the next match.</summary>

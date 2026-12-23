@@ -54,6 +54,7 @@ namespace Relay.Game
         {
             public int UnitId, TargetId, LandTick;
             public bool IsOut, IsTold; // told by an event and not by a snapshot
+            public UnitSnapshot? Aimed; // only for a bolt: who shot it, as he was when it left
         }
 
         private readonly List<Attack> attacks = new List<Attack>();
@@ -73,7 +74,8 @@ namespace Relay.Game
             if (e.Kind != SimEventKind.AttackStarted || !(newest?.Match?.Find(e.SourceId) is UnitSnapshot unit) || !(unit.Camp is CampKind kind)) return;
             if (e.TargetId == EntityIds.None) return; // a slam, which is in the snapshots
             int land = e.Tick + CampNumbers.Of(kind).TellTicks;
-            if (IndexOf(unit.Id, land) < 0) attacks.Add(new Attack { UnitId = unit.Id, TargetId = e.TargetId, LandTick = land, IsTold = true });
+            if (IndexOf(unit.Id, land) >= 0) return;
+            attacks.Add(new Attack { UnitId = unit.Id, TargetId = e.TargetId, LandTick = land, IsTold = true, Aimed = newest.Tick > land ? unit : (UnitSnapshot?)null });
         }
 
         /// <summary>Call it every frame, after the events.</summary>
@@ -94,9 +96,12 @@ namespace Relay.Game
             {
                 Attack attack = attacks[i];
                 if (attack.IsOut || now < attack.LandTick) continue;
+                // The server aims on that very tick, so a bolt waits for the snapshot that knows of it. It has then flown for a moment already.
+                if (attack.IsTold && attack.Aimed == null) continue;
                 attack.IsOut = true;
                 attacks[i] = attack;
-                if (DrawnUnits.TryFind(units, attack.UnitId, out UnitPose unit)) Release(unit, attack, units, heroes);
+                lastBlow[attack.UnitId] = attack.LandTick;
+                if (TryRelease(attack, units, heroes, out UnitShot shot) && TryFly(shot, (float)(now - attack.LandTick), units, heroes, out shot)) shots.Add(shot);
             }
         }
 
@@ -106,7 +111,15 @@ namespace Relay.Game
             {
                 Attack attack = attacks[i];
                 bool isPast = newest.Tick > attack.LandTick;
-                if (isPast ? attack.IsOut : !StillGoesOn(attack, newest.Match.Find(attack.UnitId))) attacks.RemoveAt(i);
+                UnitSnapshot? unit = newest.Match.Find(attack.UnitId);
+                if (isPast && attack.IsTold && attack.Aimed == null)
+                {
+                    // The first one after the shot. Where the camp is drawn is some ticks older, and it turns with its target.
+                    attack.Aimed = unit;
+                    attacks[i] = attack;
+                    if (unit != null) continue;
+                }
+                if (isPast ? attack.IsOut || attack.IsTold && attack.Aimed == null : !StillGoesOn(attack, unit)) attacks.RemoveAt(i);
             }
             var units = newest.Match.Units;
             for (int i = 0; i < units.Count; i++)
@@ -128,20 +141,23 @@ namespace Relay.Game
             return -1;
         }
 
-        private void Release(in UnitPose unit, in Attack attack, IReadOnlyList<UnitPose> units, IReadOnlyList<HeroPose> heroes)
+        // Where the shot leaves. False for a blow.
+        private static bool TryRelease(in Attack attack, IReadOnlyList<UnitPose> units, IReadOnlyList<HeroPose> heroes, out UnitShot shot)
         {
-            lastBlow[unit.Id] = attack.LandTick;
-            if (unit.Camp is CampKind kind)
+            shot = default;
+            if (attack.Aimed is UnitSnapshot aimed)
             {
-                CampNumbers camp = CampNumbers.Of(kind);
+                CampNumbers camp = CampNumbers.Of(aimed.Camp.Value);
                 // It flies where the camp looks and follows nobody.
-                if (camp.BoltMmPerSec > 0)
-                    shots.Add(new UnitShot(unit.Id, unit.Kind, null, EntityIds.None, unit.Position, unit.Facing, PerTick(camp.BoltMmPerSec), camp.ReachMm / 1000f));
-                return;
+                shot = new UnitShot(aimed.Id, aimed.Kind, null, EntityIds.None, MapPoint.From(aimed.Position), new MapPoint(aimed.Facing.X, aimed.Facing.Y).Normalized(),
+                    PerTick(camp.BoltMmPerSec), camp.ReachMm / 1000f);
+                return camp.BoltMmPerSec > 0;
             }
+            if (!DrawnUnits.TryFind(units, attack.UnitId, out UnitPose unit) || unit.Camp.HasValue) return false;
             int speed = LaneNumbers.Of(unit.Kind).ShotMmPerSec;
-            if (speed > 0 && TryPlace(attack.TargetId, units, heroes, out MapPoint target, out _))
-                shots.Add(new UnitShot(unit.Id, unit.Kind, unit.Team, attack.TargetId, unit.Position, (target - unit.Position).Normalized(), PerTick(speed), LongestFlightMetres));
+            if (speed == 0 || !TryPlace(attack.TargetId, units, heroes, out MapPoint target, out _)) return false;
+            shot = new UnitShot(unit.Id, unit.Kind, unit.Team, attack.TargetId, unit.Position, (target - unit.Position).Normalized(), PerTick(speed), LongestFlightMetres);
+            return true;
         }
 
         private static float PerTick(int mmPerSec) => mmPerSec / 1000f / Simulation.TicksPerSecond;

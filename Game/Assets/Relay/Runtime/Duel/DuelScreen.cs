@@ -16,7 +16,7 @@ namespace Relay.Game
     {
         private const string NoNetwork = "This build has no network yet.\nFor a duel on this PC run scripts\\play-duel.cmd";
         private const string Choose = "Press 1 to play BLUE, 2 to play RED";
-        private const string Loading = "Making the map ...", NoRecall = "Recall is not in the game yet.";
+        private const string Loading = "Making the map ...", NoMap = "The map could not be made. The log says why.\nClose this window and start again.", NoRecall = "Recall is not in the game yet.";
         private const int FramesPerSecond = 120;
         private const float WelcomeSeconds = 6f;
 
@@ -37,6 +37,7 @@ namespace Relay.Game
         private bool isWelcomed;
         private MatchView match;
         private Task<OwnHeroRules> loading; // while the map is made
+        private bool hasFailed;
 
         /// <summary>Null until a seat is chosen.</summary>
         public DuelSession Session { get; private set; }
@@ -67,9 +68,12 @@ namespace Relay.Game
             Application.targetFrameRate = FramesPerSecond;
             if (options.Place != null) StartCoroutine(WindowPlace.Move(options.Place));
             // The map of a duel takes a moment. All ways of a whole match take seconds, so the window goes on meanwhile.
-            if (options.IsMatch) loading = Task.Run(() => DuelRules.Of(options.IsPractice, isMatch: true));
+            if (options.IsMatch) Load(() => DuelRules.Of(options.IsPractice, isMatch: true));
             else Begin(DuelRules.Of(options.IsPractice));
         }
+
+        /// <summary>Makes the rules beside the window. Nobody can join before they are there.</summary>
+        public void Load(Func<OwnHeroRules> make) => loading = Task.Run(make);
 
         private void Begin(OwnHeroRules made)
         {
@@ -90,10 +94,13 @@ namespace Relay.Game
             if (loading != null)
             {
                 if (!loading.IsCompleted) return;
-                OwnHeroRules made = loading.GetAwaiter().GetResult(); // throws here what went wrong there, so that the log has it
+                Task<OwnHeroRules> done = loading;
                 loading = null;
-                Begin(made);
+                hasFailed = done.IsFaulted;
+                if (hasFailed) Debug.LogException(done.Exception.InnerException);
+                else Begin(done.Result);
             }
+            if (hasFailed) return;
             if (Session == null)
             {
                 if (MatchNetwork.ConnectLocal != null && DuelControls.ChosenSeat() is int seat) Join(() => MatchNetwork.ConnectLocal(options.Port), seat);
@@ -134,7 +141,8 @@ namespace Relay.Game
                 marks.Add((mark, Time.unscaledTime));
                 if (AbilitySlots.Of(mark.Verb) is AbilitySlot slot) hud.Pressed(slot);
                 if (mark.IsTaken) Session.Waiting.Order(mark.Verb, Session.Client.State.Newest, Session.Client.Own, Time.realtimeSinceStartupAsDouble, mark.At);
-                else if (Session.Client.State.Result == null) hud.Say(DuelText.NotTaken(Session.Client, mark));
+                if (mark.IsTaken && match.IsOnClosedCore(mark, Session.Client.State.Newest)) hud.Say(DuelText.CoreIsClosed);
+                if (!mark.IsTaken && Session.Client.State.Result == null) hud.Say(DuelText.NotTaken(Session.Client, mark));
             }
         }
 
@@ -175,6 +183,7 @@ namespace Relay.Game
                 hud.Say(newest.Match != null ? DuelText.WelcomeToMatch(mine) : DuelText.Welcome(mine), WelcomeSeconds);
             }
 
+            match.Point(Session, picture, poses);
             match.Draw(Session, poses);
             painter.DrawHeroes(poses, Session.Casts, Session.Picture.Now, Session.Client.HeroId);
             painter.DrawCasts(poses, Session.Casts, Session.Picture.Now, Session.Clock.Shown);
@@ -190,7 +199,7 @@ namespace Relay.Game
             if (view == null) return;
             if (Session == null)
             {
-                hud.DrawTitle(picture, "PROJECT RELAY", loading != null ? Loading : MatchNetwork.ConnectLocal == null ? NoNetwork : Choose);
+                hud.DrawTitle(picture, "PROJECT RELAY", hasFailed ? NoMap : loading != null ? Loading : MatchNetwork.ConnectLocal == null ? NoNetwork : Choose);
                 return;
             }
             match.DrawHud(hud.Pen, picture, Session, poses);

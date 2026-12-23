@@ -122,6 +122,9 @@ namespace Relay.Game.Tests
             fights.Hear(started, view);
             int tell = CampNumbers.Of(CampKind.Ember).TellTicks;
             Update(fights, view, 100 + tell);
+            Assert.IsEmpty(fights.Shots, "no snapshot knows yet where it was aimed");
+            view = View(102 + tell, FakeServer.Camp(Ember, 0, 10_000, CampMode.Fighting));
+            Update(fights, view, 102 + tell);
             Update(fights, view, 105 + tell);
             UnitShot bolt = fights.Shots.Single();
             Assert.AreEqual(EntityIds.None, bolt.TargetId);
@@ -130,10 +133,50 @@ namespace Relay.Game.Tests
             for (double now = 105; now < 130 + tell; now++) Update(fights, view, now);
             Assert.IsEmpty(fights.Shots, "no further than it reaches");
 
+            // Out of sight before anybody could tell: no bolt, not even later.
+            fights.Hear(new CombatEventMessage(140, 3, 3, Ember, Foe, SimEventKind.AttackStarted, 0, SimEventFlags.None), view);
+            Update(fights, View(142 + tell), 142 + tell);
+            Update(fights, View(144 + tell, FakeServer.Camp(Ember, 0, 10_000, CampMode.Fighting)), 144 + tell);
+            Assert.IsEmpty(fights.Shots);
+
             var slam = new CombatEventMessage(130, 2, 2, Shell, 0, SimEventKind.AttackStarted, 0, SimEventFlags.None);
             fights.Hear(slam, View(130, FakeServer.Camp(Shell, 0, 0, CampMode.Fighting)));
             Update(fights, View(130, FakeServer.Camp(Shell, 0, 0, CampMode.Fighting)), 160);
             Assert.IsEmpty(fights.Shots);
+        }
+
+        /// <summary>
+        /// The hero runs past and the camp turns with him. The server aims on the tick of the event, so the bolt flies along the facing after it, however old the
+        /// picture of the camp is.
+        /// </summary>
+        [Test]
+        public void The_bolt_of_a_turning_camp_goes_where_the_server_aims()
+        {
+            var fights = new UnitFights();
+            // On tick t he stands at this place, 3.5 m away and with 4.8 m a second.
+            Vec2 Runner(int tick) => new Vec2(-1_600 + 160 * (tick - 90), 3_500);
+            SnapshotMessage After(int tick)
+            {
+                Vec2 aim = Runner(tick - 1);
+                var camp = new UnitSnapshot(Ember, UnitKind.Camp, null, default, Direction.From(aim), 2_000, null, CampKind.Ember, CampMode.Fighting);
+                return new SnapshotMessage(tick, 0, FakeServer.Six(FakeServer.Hero(Me, aim.X, aim.Y)), FakeServer.Own(), FakeServer.Units(others: camp));
+            }
+            const int shot = 101;
+            var recent = new List<SnapshotMessage>();
+            for (int tick = 90; tick <= 108; tick += 2)
+            {
+                recent.Add(After(tick));
+                if (tick == shot + 1) fights.Hear(new CombatEventMessage(shot, 1, 1, Ember, Me, SimEventKind.AttackStarted, 0, SimEventFlags.None), recent[recent.Count - 2]);
+                var units = new List<UnitPose>();
+                DrawnUnits.At(recent, tick - ServerClock.DelayTicks, units);
+                // Nobody drawn near it, so that it flies on.
+                fights.Update(recent[recent.Count - 1], units, new List<HeroPose>(), tick);
+            }
+            UnitShot bolt = fights.Shots.Single();
+            MapPoint aimed = MapPoint.From(Runner(shot)).Normalized();
+            Assert.AreEqual(aimed.X, bolt.Way.X, 0.02f);
+            Assert.AreEqual(aimed.Y, bolt.Way.Y, 0.02f);
+            Assert.AreEqual((108 - shot) * 12f / 30f, bolt.Place.Length, 0.01f, "as far as it has flown at the server");
         }
 
         private static void Update(UnitFights fights, SnapshotMessage view, double now) => fights.Update(view, Units(view.Tick, view), Heroes(view), now);
@@ -209,6 +252,22 @@ namespace Relay.Game.Tests
             Assert.AreEqual("12 gold", first);
             Assert.AreSame(first, kept.Of(12, n => $"{n} gold"));
             Assert.AreEqual("13 gold", kept.Of(13, n => $"{n} gold"));
+        }
+
+        /// <summary>A gate that falls opens another set of ways. All 16 are there before the match, and none is made in it.</summary>
+        [Test]
+        public void The_ways_of_a_whole_match_are_made_before_it()
+        {
+            int made = 0;
+            MatchMap New() => new MatchMap(CrossroadsMap.Sight, 4, radius => CrossroadsMap.Grid(radius, FallenGates.None), fallen =>
+            {
+                made++;
+                return CrossroadsMap.Ground((FallenGates)fallen);
+            }, JinwooKit.Hero.RadiusMm);
+            DuelRules.Of(false, New());
+            Assert.AreEqual(0, made, "in a duel no gate falls");
+            Assert.IsNotNull(DuelRules.Of(false, New().With(MatchMaps.FullCrossroads.Map.Field)).Map);
+            Assert.AreEqual(15, made);
         }
 
         /// <summary>The names have to fit the ids, for both sides.</summary>

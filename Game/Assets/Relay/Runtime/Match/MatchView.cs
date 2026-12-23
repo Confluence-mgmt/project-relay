@@ -45,6 +45,7 @@ namespace Relay.Game
             Fights = new UnitFights();
             Panel.Forget();
             Channel = null;
+            PointedAt = EntityIds.None;
             gone = 0;
             shapes.StandAll();
             foreach (GameObject tower in towers) tower.SetActive(true);
@@ -70,11 +71,29 @@ namespace Relay.Game
             }
         }
 
+        /// <summary>Whom a right click would attack now, by the very rule of the click. <see cref="EntityIds.None"/> for nobody.</summary>
+        public int PointedAt { get; private set; }
+
+        /// <summary>Call it when the camera and everybody have their places. Also in a duel.</summary>
+        public void Point(DuelSession session, Camera view, IReadOnlyList<HeroPose> heroes)
+        {
+            PointedAt = EntityIds.None;
+            DuelButtons mouse = DuelControls.Read(view);
+            if (!mouse.HasCursor || session.Client.Status != ClientStatus.Playing || Panel.IsMatch && Minimap.TryRead(view, mouse.Mouse, out _)) return;
+            PointedAt = DuelInput.EnemyAt(heroes, DuelInput.TeamOf(session.Client), mouse.Cursor, units);
+            if (Interpolation.TryFind(heroes, PointedAt, out HeroPose hero)) painter.DrawTarget(hero.Position, DuelInput.BodyRadius);
+            else if (DrawnUnits.TryFind(units, PointedAt, out UnitPose unit)) painter.DrawTarget(unit.Position, unit.Radius);
+        }
+
+        /// <summary>Whether this order is on a core that nothing hurts yet.</summary>
+        public bool IsOnClosedCore(in OrderMark mark, SnapshotMessage newest) =>
+            newest?.Match != null && DrawnUnits.TryFind(units, mark.TargetId, out UnitPose unit) && MatchPanel.IsClosed(newest.Match, unit);
+
         public void Draw(DuelSession session, IReadOnlyList<HeroPose> heroes)
         {
             if (!Panel.IsMatch) return;
             SnapshotMessage newest = session.Client.State.Newest;
-            painter.Draw(newest, units, heroes, Fights, session.Picture.Now, session.Client.HeroId);
+            painter.Draw(newest, units, heroes, Fights, session.Picture.Now, session.Client.HeroId, PointedAt);
             for (int i = 0; i < heroes.Count; i++)
                 if (heroes[i].IsAlive && Interpolation.TryFind(newest, heroes[i].EntityId, out var hero) && hero.IsImmune) painter.DrawSafe(heroes[i]);
         }

@@ -17,8 +17,9 @@ namespace Relay.Game
             Vector2 cursor = mouse.position.ReadValue();
             pressed.Cursor = GroundUnder(view, cursor);
             pressed.Mouse = cursor;
+            pressed.HasCursor = view.pixelRect.Contains(cursor);
             // A click on the black bars is not a click on the map.
-            pressed.RightClick = mouse.rightButton.wasPressedThisFrame && view.pixelRect.Contains(cursor);
+            pressed.RightClick = mouse.rightButton.wasPressedThisFrame && pressed.HasCursor;
             if (keys == null) return pressed;
             pressed.Stop = keys.sKey.wasPressedThisFrame;
             pressed.Hold = keys.hKey.wasPressedThisFrame;

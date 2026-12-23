@@ -78,7 +78,9 @@ namespace Relay.Game
 
         /// <summary>For a whole match, where nobody has to look for anybody.</summary>
         public static string WelcomeToMatch(Team own) =>
-            $"You are {NameOf(own)}. Break the two gates in the {(own == Team.Blue ? "east" : "west")}, and then the core.";
+            $"You are {NameOf(own)}. Break one of the two gates in the {(own == Team.Blue ? "east" : "west")}. That opens the core.";
+
+        public const string CoreIsClosed = "The core is closed until one of its gates falls.";
 
         /// <summary>Who won, as the server said it.</summary>
         public static string Winner(FinishMessage result) => result.Outcome switch

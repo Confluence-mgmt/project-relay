@@ -62,6 +62,35 @@ namespace Relay.Client.Tests
             Assert.InRange(attack.Me.Windup!.Value.StartTick, expected - 1, expected + 1);
         }
 
+        /// <summary>He steps after someone who walks out of reach during the windup. The own game does the same, at once and without a jump.</summary>
+        [Theory]
+        [InlineData(30, false)]
+        [InlineData(80, false)]
+        [InlineData(30, true)]
+        [InlineData(80, true)]
+        public void Steps_after_the_target_in_the_windup(int roundTripMs, bool hides)
+        {
+            var server = Facing(1_100, roundTripMs);
+            server.World.Heroes[3].Order = OrderKind.Move;
+            server.World.Heroes[3].MoveGoal = new Vec2(20_000, 0);
+            server.Run(100); // the snapshots have to show first that he walks
+            Assert.True(server.Client.Attack(4));
+            Assert.True(server.RunUntil(() => server.Own.Windup.HasValue, 200));
+            Vec2 before = server.Own.Position;
+            if (hides)
+            {
+                Assert.True(server.RunUntil(() => server.Me.Windup.HasValue, 200));
+                server.Hidden.Add(4);
+            }
+            Assert.True(server.RunUntil(() => server.Own.Windup == null, 400));
+            Assert.InRange(server.Own.Position.X - before.X, 300, 1_300);
+            server.Run(hides ? 100 : 400); // the rules of the server still see him, so after the blow the two go different ways
+            Assert.Equal(0, server.Own.Snaps);
+            // Seen all the time there is nothing to put right at all. The pretended brush is unknown to the rules of the server, so there one step or two are.
+            Assert.InRange(Largest(server), 0, hides ? 2 * 184 : 0);
+            if (!hides) Assert.Contains(server.Events, e => e.Kind == SimEventKind.Damage && e.TargetId == 4);
+        }
+
         [Theory]
         [InlineData(0)]
         [InlineData(30)]
@@ -138,6 +167,202 @@ namespace Relay.Client.Tests
             Assert.Equal((1, 0), (server.Own.Corrections, server.Own.Snaps));
         }
 
+        /// <summary>One wrong place, seen in frames of 5 ms. The error is counted whatever is drawn.</summary>
+        [Theory]
+        [InlineData(300, 100, 0, 0)]
+        [InlineData(499, 100, 0, 0)]
+        [InlineData(500, 200, 1, 0)]
+        [InlineData(643, 200, 1, 0)] // one step of Phantom Step
+        [InlineData(1_300, 200, 1, 0)]
+        [InlineData(1_301, 0, 1, 1)]
+        [InlineData(4_000, 0, 1, 1)]
+        public void Glides_up_to(int errorMm, int goneAfterMs, int counted, int hops)
+        {
+            foreach (int side in new[] { 1, -1 })
+            {
+                var server = Alone(roundTripMs: 0);
+                server.Me.Position += new Vec2(side * errorMm, 0);
+                Assert.True(server.RunUntil(() => server.Own.Corrections == 1, 200));
+                var correction = Assert.Single(server.Corrections);
+                Assert.Equal((errorMm, counted == 1, hops == 1), (correction.SizeMm, correction.IsSnap, correction.IsHop));
+                Assert.Equal((counted, hops), (server.Own.Snaps, server.Own.Hops));
+                int Left() => errorMm - side * server.Own.Position.X;
+                if (goneAfterMs == 0)
+                {
+                    Assert.Equal(0, Left());
+                    continue;
+                }
+                Assert.InRange(Left(), errorMm - 1, errorMm); // nothing has moved yet
+                server.Run(goneAfterMs / 2);
+                Assert.InRange(Left(), errorMm * 45 / 100, errorMm * 55 / 100);
+                server.Run(goneAfterMs / 2 - 5);
+                Assert.InRange(Left(), 1, errorMm / 10);
+                server.Run(5);
+                Assert.Equal(0, Left());
+                Assert.Equal(1, server.Own.Corrections);
+            }
+        }
+
+        /// <summary>
+        /// One mistake after the other, in any direction and of any size, some before the last one has glided away. What is drawn is never further off
+        /// than the limit, it never jumps by less than that, and each mistake is counted by its own size.
+        /// </summary>
+        [Fact]
+        public void Never_drawn_further_off_than()
+        {
+            int glides = 0, hopsOfSmallOnes = 0, late = 0;
+            for (ulong seed = 1; seed <= 20; seed++)
+            {
+                var server = Alone(roundTripMs: 0);
+                var random = new RandomStream(seed, "pushes");
+                Vec2 drawn = server.Own.Position;
+                int most = 0, corrections = 0;
+                for (int i = 0; i < 40; i++)
+                {
+                    int size = random.Next(3) switch { 0 => 50 + random.Next(400), 1 => 500 + random.Next(800), _ => 200 + random.Next(1_500) };
+                    server.Me.Position += Direction.From(new Vec2(random.Next(2_001) - 1_000, random.Next(2_001) - 1_000)).Offset(size);
+                    server.Run(20 + random.Next(16) * 10, () =>
+                    {
+                        // The hero stands still, so what is not the place of the server is the glide. A snapshot can be on its way.
+                        int off = (int)(server.Own.Position - server.Client.State.Newest!.Find(1)!.Value.Position).Length;
+                        int step = (int)(server.Own.Position - drawn).Length;
+                        bool isHop = server.Corrections.Count > corrections && server.Corrections[^1].IsHop;
+                        if (server.Corrections.Count > corrections && !isHop) glides++;
+                        if (isHop && server.Corrections[^1].SizeMm < OwnHero.HopMm) hopsOfSmallOnes++;
+                        most = Math.Max(most, off);
+                        // 1.3 m in 200 ms are 33 in a frame. Several at once may add up.
+                        if (!isHop) Assert.True(step <= 140, $"seed {seed}: {step} mm in one frame without a hop");
+                        else Assert.Equal(0, off);
+                        (drawn, corrections) = (server.Own.Position, server.Corrections.Count);
+                    });
+                }
+                Assert.InRange(most, 500, OwnHero.HopMm + 2);
+                Assert.Equal((server.Corrections.Count(c => c.SizeMm >= 500), server.Corrections.Count(c => c.IsHop)), (server.Own.Snaps, server.Own.Hops));
+                Assert.All(server.Corrections, c => Assert.True(!c.IsHop || c.IsSnap || c.SizeMm < 500));
+                server.Run(200);
+                late += (int)(server.Own.Position - server.Me.Position).Length;
+            }
+            Assert.True(glides > 300 && hopsOfSmallOnes > 20, $"{glides} glides, {hopsOfSmallOnes} hops because of what was left");
+            Assert.Equal(0, late); // nothing is left after the time of the longest
+        }
+
+        /// <summary>A small mistake does not hold up the end of a big one that is on its way.</summary>
+        [Fact]
+        public void Each_mistake_glides_in_its_own_time()
+        {
+            var server = Alone(roundTripMs: 0);
+            server.Me.Position += new Vec2(1_000, 0);
+            Assert.True(server.RunUntil(() => server.Own.Corrections == 1, 200));
+            long first = server.Now;
+            for (int i = 0; i < 2; i++)
+            {
+                server.Me.Position += new Vec2(0, 60);
+                Assert.True(server.RunUntil(() => server.Own.Corrections == 2 + i, 200));
+            }
+            server.Run((int)(first + 200 - server.Now));
+            Assert.Equal(1_000, server.Own.Position.X);
+            Assert.InRange(server.Own.Position.Y, 60, 119);
+            server.Run(100);
+            Assert.Equal(new Vec2(1_000, 120), server.Own.Position);
+        }
+
+        /// <summary>
+        /// Only the picture glides. A skill on the cursor goes the way from where he is, and the same press goes the same way whether he glides or not.
+        /// Reach and orders are worked out at the true place too.
+        /// </summary>
+        [Fact]
+        public void Aims_from_the_truth()
+        {
+            var server = Alone(roundTripMs: 0);
+            server.Me.Position += new Vec2(0, 1_200);
+            Assert.True(server.RunUntil(() => server.Own.Corrections == 1, 200));
+            server.Run(20);
+            Assert.InRange(server.Own.Position.Y, 0, 300); // drawn more than 90 cm off
+            Assert.Equal(server.Me.Position, server.Small.Heroes[0].Position);
+
+            // Straight to the east of where he is, and not of where he is drawn.
+            var cursor = new Vec2(3_000, 1_200);
+            Assert.True(server.Client.CastAt(AbilitySlot.Q, cursor));
+            server.Run(OneTickMs);
+            Assert.Equal(new Vec2(Direction.Scale, 0), server.Own.Cast!.Value.Aim);
+            Assert.InRange(server.Own.Position.Y, 0, 700);
+            Assert.True(server.RunUntil(() => server.Me.Cast.HasValue, 300));
+            Assert.Equal((Direction.Scale, 0), (server.Me.Cast!.Value.Aim.X, server.Me.Cast.Value.Aim.Y));
+
+            // A client without the rules knows only what the server said.
+            var channel = new FakeChannel();
+            var plain = new MatchClient(channel, 7, 0);
+            Assert.False(plain.CastAt(AbilitySlot.Q, cursor));
+            plain.Update(0);
+            channel.FromServer(new SeatMessage(0));
+            channel.FromServer(Snapshots.At(10));
+            plain.Update(5);
+            Vec2 stands = plain.State.Newest!.Find(1)!.Value.Position;
+            Assert.True(plain.CastAt(AbilitySlot.Q, stands + new Vec2(0, -700)));
+            plain.Update(50);
+            var sent = channel.Commands.Last().Message.Commands[^1];
+            Assert.Equal((Verb.CastQ, 0, -700), (sent.Verb, sent.AimXMm, sent.AimYMm));
+        }
+
+        /// <summary>He is drawn a metre short of his reach while he glides, and strikes at once, because he is not short of it.</summary>
+        [Fact]
+        public void Strikes_from_the_truth()
+        {
+            var server = Facing(3_100, roundTripMs: 0);
+            server.Me.Position += new Vec2(1_200, 0);
+            Assert.True(server.RunUntil(() => server.Own.Corrections == 1, 200));
+            Assert.True(server.Client.Attack(4));
+            server.Run(OneTickMs);
+            Assert.InRange(server.Own.Position.X, 0, 600);
+            Assert.NotNull(server.Own.Windup);
+            Assert.Equal(1_200, server.Small.Heroes[0].Position.X);
+        }
+
+        [Fact]
+        public void A_glide_goes_on_when_the_match_ends_and_starts_nowhere_new()
+        {
+            foreach (int error in new[] { 900, 2_000 })
+            {
+                var (client, channel, world) = ByHand(10);
+                world.Tick = 12;
+                channel.FromServer(Told(world));
+                client.Update(77);
+                world.Heroes[0].Position += new Vec2(error, 0);
+                world.Tick = 14;
+                channel.FromServer(Told(world));
+                channel.FromServer(new FinishMessage(7, MatchOutcome.Draw, FinishReason.TimeLimit, 14, 1));
+                client.Update(143);
+                Assert.InRange(client.Own!.Position.X, error > OwnHero.HopMm ? error : 0, error > OwnHero.HopMm ? error : 5);
+                client.Update(243);
+                Assert.InRange(client.Own.Position.X, error > OwnHero.HopMm ? error : 400, error > OwnHero.HopMm ? error : 500);
+                client.Update(343);
+                Assert.Equal(error, client.Own.Position.X);
+            }
+        }
+
+        [Fact]
+        public void Whoever_is_back_at_the_fountain_brings_no_glide_along()
+        {
+            var (client, channel, world) = ByHand(10);
+            var me = world.Heroes[0];
+            void Tell(int tick, int ms)
+            {
+                world.Tick = tick;
+                channel.FromServer(Told(world));
+                client.Update(ms);
+            }
+            Tell(12, 77);
+            me.Position += new Vec2(1_200, 0);
+            Tell(14, 143);
+            me.Hp = 0;
+            Tell(16, 210);
+            Assert.InRange(client.Own!.Position.X, 100, 900); // still on its way
+            me.Hp = me.MaxHp;
+            me.Position = new Vec2(-68_000, 2_000);
+            Tell(18, 270);
+            Assert.Equal((new Vec2(-68_000, 2_000), 1, 0), (client.Own.Position, client.Own.Corrections, client.Own.Hops));
+        }
+
         [Fact]
         public void Never_invents_an_outcome()
         {
@@ -168,7 +393,7 @@ namespace Relay.Client.Tests
 
             // And whoever draws the own hero cannot even ask it.
             var words = typeof(OwnHero).GetProperties().Select(p => p.Name).Order();
-            Assert.Equal(new[] { "Cast", "Corrections", "Facing", "Faults", "IsKnown", "IsPredicting", "LastFault", "Position", "Snaps", "Tick", "Windup" }, words);
+            Assert.Equal(new[] { "Cast", "Corrections", "Facing", "Faults", "Hops", "IsKnown", "IsPredicting", "LastFault", "Position", "Snaps", "Tick", "Windup" }, words);
         }
 
         [Fact]

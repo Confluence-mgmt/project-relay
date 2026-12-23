@@ -91,8 +91,8 @@ With the held block (T-092) Reversal rewards the first parried hit, and the ones
 | The whole recommended build, both level 10 | 80% (94%) | dead |
 
 In the last line 57 health are left. With 175% instead of 150% it killed, so 150% is as far as it goes. T-118 has this as a test on the real formulas: the recommended build at every level, one level ahead, and also **any** four or
-five damage items, right after a perfect block, against every hero with and without a spec. For that, Counterweight and Ambusher's Knife do not add up on one hit (`ITEMS.md`, T-122). Vex as Executioner is not in the test: Vex is
-not built, and the health of that spec was never measured. Whoever builds Vex has to close it.
+five damage items, right after a perfect block, against every hero with and without a spec. For that, Counterweight and Ambusher's Knife do not add up on one hit (`ITEMS.md`, T-122). Vex as Executioner, with 12% less
+health, is in the test since Vex has a kit (T-137), and lives too.
 
 ### Braum
 

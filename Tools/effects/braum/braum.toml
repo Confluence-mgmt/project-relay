@@ -1,0 +1,303 @@
+# What plays when for Braum. The words are Jinwoo's (../jinwoo.toml explains sheet, plane, place, size, origin, grow, fade, layer, life), with one thing more:
+#   on   the rule a row hangs on: basic, sweep, go, stop, wall, wall_end. at counts from that tick, so when the rules move, the effect moves along.
+#        Without on, at counts from the start of the move. Rows of a stopped blow or a hit (block_first, block_later, basic_hit, sweep_hit, e_hit, wall_shot)
+#        start on the server's event, and wall_up starts on the server's wall. All others may be predicted
+#   unit = "sweep" makes the size count in reaches of Sweep, so the arc on the ground is always what the rules hit
+# Nothing here is wider or longer than what it hits. Only dust and splinters are.
+
+[trail]                   # a ribbon behind the blade along the way it really came, from the haft to the edge (Unity: TrailRenderer between two points on the bone "axe")
+life = 3.0                # ticks of the way that are shown while it flies
+after = 2.6               # gone this long after "to"
+moves = [["basic_chop", "basic", -2.6, 0.6], ["basic_back", "basic", -2.4, 0.8], ["q", "sweep", -2.4, 1.6]]      # move, rule, from, to
+
+[wall]                    # the mesh of wall.py. It stands on the tick of the rules and is gone when they say so
+ahead = 2.9               # metres in the film. In the game: where he aimed
+
+# ---- the two heavy blows: air in front of the axe is enough, the weight shows when it lands ---------------------------------------
+[[basic_chop]]
+on = "basic"
+at = 0.2
+sheet = "dust"
+life = 12
+plane = "up"
+place = [0.0, 1.35, 0.10]
+size = [1.5, 1.15]
+grow = [0.6, 1.1]
+[[basic_hit]]
+at = 0
+sheet = "clash"
+life = 6
+plane = "cam"
+size = [1.35, 1.35]
+grow = [0.75, 1.1]
+light = [0.55, 0.75, 1.0, 120]
+[[basic_hit]]
+at = 0
+sparks = { sheet = "glint", count = 10, speed = [5, 11], spread = 50, life = [4, 8], size = [0.34, 0.05] }
+
+# ---- Q, Sweep ---------------------------------------------------------------------------------------------------------------------
+[[q]]
+on = "sweep"
+at = -0.7
+sheet = "sweep"
+life = 8
+plane = "ground"
+place = [0, 0, 0.03]
+size = [1.031, 1.773]     # 1/0.97 and 1.72/0.97: the picture holds his reach at 97% of its width
+unit = "sweep"
+origin = "left"
+layer = "under"
+[[q]]
+on = "sweep"
+at = -0.5
+sheet = "dust"
+life = 13
+plane = "up"
+place = [-0.55, 1.0, 0.10]
+size = [1.1, 0.9]
+grow = [0.7, 1.1]
+layer = "under"
+[[sweep_hit]]
+at = 0
+sheet = "clash"
+life = 6
+plane = "cam"
+size = [1.65, 1.65]
+grow = [0.75, 1.1]
+light = [0.55, 0.75, 1.0, 150]
+[[sweep_hit]]
+at = 0
+sparks = { sheet = "glint", count = 14, speed = [6, 13], spread = 80, life = [4, 9], size = [0.40, 0.055] }
+
+# ---- W: a blow on the shield -----------------------------------------------------------------------------------------------------------
+[[block_first]]           # stopped in full. His mark in light, gone after two and a half ticks so that he is seen again
+at = 0
+sheet = "ward"
+life = 2.5
+plane = "cam"
+size = [1.7, 1.7]
+light = [0.35, 0.70, 1.0, 260]
+[[block_first]]
+at = 0.6
+sheet = "wardring"
+life = 8
+plane = "flat"
+back = 1.0                # metres back from the contact: the ring runs out from him
+size = [3.8, 3.8]
+fade = [1.0, 0.8]
+layer = "under"
+[[block_first]]
+at = 0
+sheet = "shine"
+life = 7
+plane = "ground"
+size = [5.2, 5.2]
+layer = "under"
+[[block_first]]
+at = 0
+sparks = { sheet = "spark", count = 16, speed = [6, 14], spread = 75, life = [5, 11], size = [0.42, 0.055] }
+[[block_later]]           # half of it comes through: small, gray, no light
+at = 0
+sheet = "clash"
+life = 4.5
+plane = "cam"
+size = [0.95, 0.95]
+[[block_later]]
+at = 0
+sparks = { sheet = "glint", count = 5, speed = [4, 8], spread = 60, life = [3, 6], size = [0.26, 0.04] }
+
+# ---- E, Shoulder: dust where a boot strikes, stones and scratches where he brakes ---------------------------------------------------------
+[[e]]                     # he presses himself into the ground
+at = 1.0
+sheet = "dust"
+life = 12
+plane = "up"
+place = [0.30, -0.45, 0.10]
+size = [1.5, 1.1]
+layer = "under"
+[[e]]                     # and is gone: a big puff stays where he stood
+on = "go"
+at = 0.4
+sheet = "dust"
+life = 18
+plane = "up"
+place = [0.10, -0.35, 0.30]
+size = [2.7, 2.1]
+grow = [0.6, 1.15]
+layer = "under"
+[[e]]
+on = "go"
+at = 0.4
+turn = 180                # thrown out behind him
+place = [0, 0.3, 0.1]
+sparks = { sheet = "rock", count = 12, speed = [3, 8], spread = 60, life = [7, 14], size = [0.15, 0.15] }
+[[e]]
+on = "go"
+at = 3.1
+sheet = "dust"
+life = 14
+plane = "up"
+place = [0.16, 0.10, 0.20]
+size = [2.0, 1.55]
+grow = [0.6, 1.1]
+layer = "under"
+[[e]]
+on = "go"
+at = 5.3
+sheet = "dust"
+life = 14
+plane = "up"
+place = [-0.16, 0.20, 0.20]
+size = [2.0, 1.55]
+grow = [0.6, 1.1]
+layer = "under"
+[[e]]                     # the skid: from where the heels go down to where they stop
+on = "stop"
+at = -2.0
+sheet = "scrape"
+life = 60
+plane = "ground"
+place = [0.0, 0.62, 0.012]
+size = [1.75, 1.15]
+layer = "under"
+[[e]]
+on = "stop"
+at = -1.4
+sheet = "dust"
+life = 17
+plane = "up"
+place = [0.10, 1.10, 0.20]
+size = [2.4, 1.75]
+grow = [0.6, 1.15]
+layer = "under"
+[[e]]
+on = "stop"
+at = -1.2
+place = [0, 0.95, 0.08]
+sparks = { sheet = "rock", count = 12, speed = [3, 8], spread = 50, life = [7, 14], size = [0.14, 0.14] }
+[[e_hit]]
+at = 0
+sheet = "clash"
+life = 6
+plane = "cam"
+size = [1.9, 1.9]
+grow = [0.75, 1.1]
+light = [0.55, 0.75, 1.0, 170]
+
+# ---- R, Rampart. place counts from the middle of the wall ----------------------------------------------------------------------------------
+[[seam]]                  # from the press on: where it will stand, its two ends, and what it hurts
+at = 0
+until = "wall"
+sheet = "seam"
+plane = "ground"
+place = [0, 0, 0.02]
+size = [7.0, 2.0]
+spin = 90
+layer = "under"
+[[r]]                     # the foot of the shield goes into the ground
+at = 7.3
+sheet = "dust"
+life = 13
+plane = "up"
+place = [-0.05, 0.85, 0.10]
+size = [1.5, 1.05]
+grow = [0.6, 1.1]
+[[r]]
+at = 7.4
+place = [0, 0.8, 0.1]
+sparks = { sheet = "rock", count = 7, speed = [2, 6], spread = 80, life = [6, 12], size = [0.12, 0.12] }
+[[wall_up]]
+at = 0
+sheet = "rumble"
+life = 15
+plane = "ground"
+place = [0, 0, 0.03]
+size = [7.0, 2.0]
+spin = 90
+layer = "under"
+[[wall_up]]
+at = 0
+sheet = "shine"
+life = 8
+plane = "ground"
+place = [0, 0, 0.02]
+size = [6.0, 6.0]
+layer = "under"
+[[wall_up]]
+at = 0
+sheet = "dust"
+life = 16
+plane = "up"
+place = [-1.8, -0.35, 0.20]
+size = [1.7, 1.3]
+[[wall_up]]
+at = 0
+sheet = "dust"
+life = 18
+plane = "up"
+place = [0.0, 0.40, 0.20]
+size = [2.0, 1.5]
+[[wall_up]]
+at = 0
+sheet = "dust"
+life = 16
+plane = "up"
+place = [1.8, 0.35, 0.20]
+size = [1.7, 1.3]
+[[wall_up]]
+at = 0
+place = [0, 0, 0.6]
+sparks = { sheet = "rock", count = 22, speed = [3, 8], spread = 150, life = [9, 18], size = [0.16, 0.16] }
+[[wall_shot]]             # somebody's shot ends here
+at = 0
+sheet = "clash"
+life = 6
+plane = "cam"
+size = [1.2, 1.2]
+[[wall_shot]]
+at = 0
+sparks = { sheet = "rock", count = 8, speed = [3, 7], spread = 70, life = [6, 12], size = [0.12, 0.12] }
+[[wall_down]]
+at = 0
+sheet = "dust"
+life = 18
+plane = "up"
+place = [-1.7, 0, 0.25]
+size = [2.1, 1.6]
+[[wall_down]]
+at = 0.8
+sheet = "dust"
+life = 18
+plane = "up"
+place = [0.0, 0, 0.25]
+size = [2.3, 1.7]
+[[wall_down]]
+at = 0.4
+sheet = "dust"
+life = 18
+plane = "up"
+place = [1.7, 0, 0.25]
+size = [2.1, 1.6]
+[[wall_down]]
+at = 0
+place = [0, 0, 0.7]
+sparks = { sheet = "rock", count = 18, speed = [1, 4], spread = 150, life = [8, 14], size = [0.17, 0.17] }
+
+# ---- he falls ------------------------------------------------------------------------------------------------------------------------------
+[[death]]
+at = 13.6
+sheet = "dust"
+life = 13
+plane = "up"
+place = [0.0, -0.25, 0.08]
+size = [1.5, 1.0]
+layer = "under"
+[[death]]
+at = 38.2
+sheet = "dust"
+life = 18
+plane = "up"
+place = [0.0, 0.75, 0.10]
+size = [2.5, 1.7]
+grow = [0.6, 1.1]
+layer = "under"

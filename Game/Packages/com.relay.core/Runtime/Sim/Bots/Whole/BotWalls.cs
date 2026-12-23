@@ -8,7 +8,9 @@ namespace Relay.Sim
         /// <summary>Where to point to shut his way, from the bot. Null when it is too far or not worth it.</summary>
         public static Vec2? Behind(BotScene scene, in SeenHero foe, WallDef wall)
         {
-            if (scene.DistanceTo(foe.Place) > wall.RangeMm || foe.Hp > wall.Damage && foe.Hp * 100L > (long)foe.MaxHp * WeakPercent) return null;
+            var (before, kind) = scene.Me.DamageOf(wall.Amount, wall.Damage);
+            long damage = new BotDefence(foe).Left(before, kind);
+            if (scene.DistanceTo(foe.Place) > wall.RangeMm || foe.Hp > damage && foe.Hp * 100L > (long)foe.MaxHp * WeakPercent) return null;
             Vec2 there = scene.Memory.Ahead(foe.Index, wall.RiseTick) - scene.Me.Place;
             return Direction.TryFrom(there, out var way) ? there + way.Offset(BehindMm) : there;
         }

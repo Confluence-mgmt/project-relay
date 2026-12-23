@@ -138,6 +138,55 @@ namespace Relay.Sim.Tests.Combat
             Assert.Fail("Nothing hit him.");
         }
 
+        /// <summary>But each other as on the first tick, or waves would push another way every minute. A melee minion does 26, a ranged one 32.</summary>
+        [Theory]
+        [InlineData(UnitKind.MeleeMinion, 1_200, 26)]
+        [InlineData(UnitKind.RangedMinion, 4_000, 32)]
+        public void Units_hit_each_other_as_ever(UnitKind kind, int distance, int expected)
+        {
+            var world = new WorldState(1, Enumerable.Repeat(JinwooKit.Hero, 6).ToArray());
+            var idle = new IdleStages();
+            var match = new Simulation(world, new StageSet { Economy = idle, Ending = idle }, field: TestField.Crossroads);
+            while (world.Tick < 3_610) match.Step(Array.Empty<StampedCommand>());
+            int red = world.SpawnMinion(kind, Team.Red, SmithLane.Upper, new Vec2(20_000 + distance, 26_000), Direction.From(new Vec2(-1, 0)));
+            int blue = world.SpawnMinion(UnitKind.MeleeMinion, Team.Blue, SmithLane.Upper, new Vec2(20_000, 26_000), Direction.From(new Vec2(1, 0)));
+            var hit = Enumerable.Range(0, 200).SelectMany(_ => match.Step(Array.Empty<StampedCommand>()).Events.ToArray()).First(e => e.Kind == SimEventKind.Damage && e.SourceId == red && e.TargetId == blue);
+            Assert.Equal(expected, hit.Amount);
+        }
+
+        /// <summary>Thread at level 10: 136% of 145 on the first, of 95 on all behind him, and 18 + 9 x 1.25 armor of a Kite is 29.</summary>
+        [Fact]
+        public void Everybody_a_shot_goes_through_feels_the_level()
+        {
+            var world = new WorldState(1, Enumerable.Repeat(KiteKit.Practice, 6).ToArray());
+            foreach (var hero in world.Heroes)
+            {
+                hero.RaiseTo(10);
+                hero.Position = new Vec2(0, 20_000 + 2_000 * hero.Seat);
+            }
+            (world.Heroes[0].Position, world.Heroes[3].Position, world.Heroes[4].Position) = (default, new Vec2(2_000, 0), new Vec2(5_000, 0));
+            var match = new Simulation(world);
+            var hits = new List<(int, int)>();
+            for (int i = 0; i < 30; i++)
+                hits.AddRange(match.Step(i == 0 ? new[] { new StampedCommand(0, new Command(0, 1, 0, Verb.CastQ, 0, 5_000, 0)) } : Array.Empty<StampedCommand>())
+                    .Events.Where(e => e.Kind == SimEventKind.Damage).Select(e => (e.TargetId, e.Amount)));
+            Assert.Equal(new[] { (4, 153), (5, 100) }, hits); // 197 and 129
+        }
+
+        /// <summary>A gate takes less from a hero with every minute, once there are items. Never from a minion.</summary>
+        [Fact]
+        public void The_armor_of_a_gate_is_for_heroes()
+        {
+            const int late = 18_000; // 10:00, so 120 armor
+            Assert.Equal((120, 0), (UnitGrowth.GateArmorAgainst(1, late, StatTable.GateArmorWithItems), UnitGrowth.GateArmorAgainst(101, late, StatTable.GateArmorWithItems)));
+            Assert.Equal(0, UnitGrowth.GateArmorAgainst(1, late)); // no items yet
+
+            var wave = new[] { new LaneUnit(101, UnitKind.MeleeMinion, Team.Blue, new Vec2(1_000, 0)) };
+            var gate = StructureState.AtStart(UnitKind.Gate).Act(0, new LaneUnit(RedUpperGate, UnitKind.Gate, Team.Red, default), wave).Next;
+            // 100 of 220 is 45, and a block's 40% more is in the one rounding.
+            Assert.Equal((100, 45, 64), (gate.Hit(0, 100, 10_000).Taken, gate.Hit(0, 100, 10_000, 120).Taken, gate.Hit(0, 100, 14_000, 120).Taken));
+        }
+
         [Fact]
         public void The_fountain_and_the_Smith_ask_for_no_armor()
         {

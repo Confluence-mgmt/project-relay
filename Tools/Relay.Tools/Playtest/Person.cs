@@ -315,7 +315,7 @@ namespace Relay.Tools.Playtest
                 double mine = Strength(look.Me) * arm + look.Friends.Where(f => f.IsHero && Far(f.Place, look.Me.Place) < 9).Sum(Strength) + MinionWorth * look.Friends.Count(f => f.IsMinion && Far(f.Place, look.Me.Place) < 6);
                 double theirs = near.Sum(Strength) + MinionWorth * look.Foes.Count(f => f.IsMinion && Far(f.Place, look.Me.Place) < 6);
                 var prey = near.OrderBy(f => f.Hp + 80 * Far(f.Place, look.Me.Place)).First();
-                if (IsUnderFire(prey.Place)) theirs *= prey.Hp < 2 * me.Def.Basic.Damage && nearest < 3 ? 1.3 : 4;
+                if (IsUnderFire(prey.Place)) theirs *= prey.Hp < 2 * me.BasicDamage && nearest < 3 ? 1.3 : 4;
                 if (mine * _nerve > theirs) return Fight(look, me, prey, now);
                 if (theirs > mine * _nerve * 1.4 && nearest < 6.5 || nearest < 3.5) return Flee(look, me, prey, nearest, field, now);
             }

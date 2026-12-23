@@ -70,7 +70,7 @@ namespace Relay.Sim
 
         /// <summary>
         /// This ability is a crit and does exactly so much, whatever his items make of a crit. 0 for no crit. It has nothing to do with the
-        /// <see cref="CritMeter"/>.
+        /// <see cref="CritDice"/>: he has earned it.
         /// </summary>
         public int CritBp { get; }
 
@@ -382,7 +382,7 @@ namespace Relay.Sim
 
         /// <summary>
         /// An arrow leaves. True when a second one goes with it, for <see cref="SpecTable.TwinArrowBp"/> of its damage, as a basic of its own that a guard stops alone.
-        /// It uses that up. The second one does not fill the crit meter.
+        /// It uses that up. The second one never crits.
         /// </summary>
         /// <param name="startTick">Of its windup: an arrow that was begun in time still has it.</param>
         public static bool TakesTwin(in SpecHero hero, int startTick)

@@ -49,6 +49,31 @@ namespace Relay.Sim.Tests.Match
             Assert.Equal(new[] { 1_720 + 4_800, 1_720, 1_720 }, Experience(match).Take(3));
         });
 
+        /// <summary>
+        /// 30 and 10 for each level of the dead one. Four levels between the two are three more than one, so 60% more for the smaller and 60% less for the
+        /// larger. What counts is the level of now, of both of them.
+        /// </summary>
+        [Fact]
+        public void The_levels_of_both_decide_what_a_hero_is_worth() => BothWays(match =>
+        {
+            match.Place(0, 0, 0).Place(1, 60_000, 0).Place(2, 60_000, 0).Place(3, 0, 1_000).Place(4, -60_000, 0).Place(5, -60_000, 0);
+            match.Hero(3).RaiseTo(5);
+            match.Hit(2, 1, 4).Until(3);
+            Assert.Equal((12_800, 2), (match.Hero(0).Experience.Hundredths, match.Hero(0).Level)); // 80 + 60%
+
+            int before = match.Hero(3).Experience.Hundredths, back = match.ReturnTick(3) + 200;
+            match.Until(back).Place(3, -60_000, 1_000).Hit(back + 1, 4, 2).Until(back + 2);
+            Assert.Equal(1_600, match.Hero(3).Experience.Hundredths - before); // 40 - 60%. His two friends are 120 m from it
+        });
+
+        /// <summary>250 on each pulse for a Jinwoo with 25 armor.</summary>
+        [Fact]
+        public void A_fountain_asks_for_no_armor() => BothWays(match =>
+        {
+            match.Until(1).Place(0, 68_000, 0).Until(16);
+            Assert.Equal(880 - 250, match.Hero(0).Hp);
+        });
+
         /// <summary>As with its gold (ruling R41): 24 of the 48 for the first of each team who landed one.</summary>
         [Fact]
         public void A_camp_that_falls_to_both_pays_each_half() => BothWays(match =>

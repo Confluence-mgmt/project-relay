@@ -12,7 +12,7 @@
 
 **Stays out of:** Smith rules, protocol, Unity
 
-**Blocked by:** T-069, T-110, T-112
+**Blocked by:** T-069, T-110, T-112, T-123, T-131
 
 **Good to know:** never played, only thought through. It is ours, so it must feel great and be easy to answer: a cheap jab eats the guard. Measure it with bots before it stays.
 

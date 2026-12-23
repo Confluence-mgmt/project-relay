@@ -8,22 +8,17 @@ What gold is for (T-095, 23 December 2026). The stats are explained in `STATS.md
 
 - **Where:** at your fountain, or while you are dead. B takes you home in 5 seconds, as built.
 - **Slots:** 6, as in League: one for boots, five for items.
-- **Prices are so simple that you never look them up:** a **part** costs **200** and gives one stat. **Boots** cost **400**. Every **full item** costs **800** and is made of two parts.
+- **Prices are League's own** (R124): parts from 250 to 600, middle parts around 900, boots 900 to 1,250, full items 2,200 to 3,500. Whoever knows League knows ours.
+- **Our gold is League's times 2.5,** everywhere the same factor, because our match is half as long and the map pays less. So the items come at the same share of the match as in League.
 - **One key.** V buys the next thing of the build we recommend for your hero and spec. You never have to open the shop. Whoever wants to think opens it with P.
-- You start with 200 gold: one part or simple boots.
+- You start with 500 gold, as in League: one part, or simple boots and a bit.
 
-**How fast it goes** (bots, 480 whole matches; half of them are over by 13:21):
+**How fast it goes** (regular bots, 480 whole matches):
 
-| | First full item | Second | Third | Fourth |
-|---|---|---|---|---|
-| Half of those who get it have it by | 4:48 | 9:39 | 11:55 | 13:54 |
-| How many get that far | all | 97% | 49% | 10% |
-
-| What you own at | 6:00 | 10:00 | 14:00 |
+| | First full item | Second | Third |
 |---|---|---|---|
-| Solo lane | 0.9 items, half have boots | 1.2 and boots | 2.3 and boots |
-| Jungle | 0.8, half have boots | 1.5 and boots | 2.5 and boots |
-| Carry | 1.0, half have boots | 2.0 and boots | 3.3 and boots |
+| Half of those who get it have it by | 4:31 | 9:47 | 12:40 |
+| How many get that far | all | all | 67% |
 
 So nobody fills all six slots. **Your first item says who you are, the second is your answer to them, the third finishes the match.**
 **Finishing an item is the moment you feel.** Parts alone are weak on purpose: whoever only collects parts loses.
@@ -34,21 +29,18 @@ So nobody fills all six slots. **Your first item says who you are, the second is
 |---|---|
 | **Counterweight** | Block a hero's hit, and your next hit takes 8% of his whole health with it. The item for a good W |
 | **Nettle Mail** | Whoever punches you is stung, and heals 40% less |
-| **Dead Eye** | Every fourth hit is a crit, and it does 230% |
+| **Dead Eye** | A quarter of your hits crit, by luck as in League, and a crit does 230% |
 | **Nightstep Cloak** | Help to kill someone and your dash is ready at once |
 | **Unfallen Sash** | Almost dead? A shield jumps up |
 
 **What your wish costs, plainly:**
-1. **A lead can snowball.** In our first version, among strong bots, the team ahead at 8:00 won 77 of 100. Now it is 60, and at 10:00 it is 63. That is about what we want, and close to today. What holds it: gates that get armor
+1. **A lead can snowball.** In our first version, among strong bots, the team ahead at 8:00 won 77 of 100. Now it is 62 to 64, and at 10:00 it is 70. That is about what we want. What holds it: gates that get armor
    with time, your bounty (R88), and levels that come without last hits. People use a lead better than bots do, so we watch this one first.
-2. **The first full item takes 5 minutes** of a match of 14. It is League's share of a match, but it is a wait. That is why parts cost only 200: the first one is there at 0:00, and there is something to buy on every trip.
+2. **The first full item takes four and a half minutes.** Until then there is something to buy on every trip: parts, then middle parts, then the item.
 3. **Shopping takes time:** about 20 seconds for a trip, most of a wave. That is a decision, and a good one: go home now, or stay and lose nothing.
 4. **Work:** it is the biggest new system since the lanes, eight tickets, two of them begun. The list is at the end.
 
-**Only your taste can answer these three** (all three documents together):
-1. **Crits that you see coming** instead of luck: every fourth hit glows before it lands. Do you like that, or do you want League's dice?
-2. **The names of the specs:** Iron Body and **Killing Blow**, Vanguard and **Warrior**, **Hunter** and **Longbow**. Is "Killing Blow" the right word for the glass cannon?
-3. **How deep the shop goes:** is "every item 800, every part 200" pleasantly simple, or too simple for you?
+**What you decided on 23 December:** crits are luck, as in League (R123). Prices and gold are League's (R124). "Killing Blow" stays.
 
 ---
 
@@ -58,9 +50,9 @@ So nobody fills all six slots. **Your first item says who you are, the second is
 |---|---|---|
 | Where | Middle of the hero within 4 m of the middle of his fountain, or dead. Looking is possible everywhere | League: near the shop [1]. Wild Rift: only in the fountain [2]. Mobile Legends lets you buy anywhere [3] |
 | Why not anywhere | Going home is the only moment in which a lane is open, and the reason why B exists. Without it, gold becomes stats in the middle of a fight | |
-| Start | 200 gold on the clock at 0:00, passive gold from 0:10 as before | |
+| Start | 500 gold on the clock at 0:00, passive gold from 0:10 as before | |
 | Slots | 1 for boots, 5 for items. A part takes a slot until it is built in. Two boots are not possible, nor the same full item twice. Parts can be bought twice | League's six |
-| Building | A full item costs 800 minus 200 for each of its parts that you own. They leave your slots. So the order of the parts is free | One step instead of League's two or three. Our bots shop eight or nine times a match, deaths included, and four or five of these finish something |
+| Building | An item costs its price minus everything of it that you own, at any depth: a Heart Stone counts for Slowheart alone or inside a Great Heart. These parts leave your slots, and none is counted twice. So the order is free | League. Three steps: part, middle part, item. What is left when all parts are there is the price of putting them together |
 | Selling | 70% of the price, rounded down | League [1] |
 | Undo | Takes back purchases and sales in reverse order, at full price, until you leave the fountain, return to life, are hurt or cast. Health never comes back twice (`STATS.md`, "When max health changes") | League [1] |
 | Buttons on items | **None.** Every item is passive | Four abilities, a recall and a claim are enough. Wild Rift allows one [2]. In League, items with buttons "warp" how a hero is played, and Riot took some out again [4] |
@@ -74,88 +66,129 @@ League. So a purchase betrays nothing, and nobody has to guess for long.
 
 ## Gold and prices
 
-**Income does not change** (R78 to R88): last hits, half pay, camps, pieces of gates, bounties. What our regular bots earn in a whole match with items:
+**The rule (R124):** a price is League's price. Everything that pays gold pays League's amount times **2.5**. This one number is `GoldRules.LeagueTenths`. Whoever wants items earlier or later changes it and nothing else.
 
-| Gold earned by | 3:00 | 6:00 | 10:00 | 14:00 | A minute |
-|---|---:|---:|---:|---:|---:|
-| Solo lane (Braum) | 500 | 1,050 | 1,790 | 2,520 | 180 |
-| Jungle (Jinwoo) | 520 | 1,100 | 1,910 | 2,700 | 190 |
-| Carry (Kite) | 640 | 1,340 | 2,350 | 3,360 | 240 |
-| A player who gets every last hit, on paper | 780 | 1,590 | 2,670 | 3,750 | 270 |
+**Why 2.5 and not 1:** League's first item needs 3,000 gold and comes after 12 to 13 minutes, when our match is nearly over. A match half as long asks for twice the gold. The rest is our map: two lanes and three heroes, so fewer minions
+and no dragon, no baron, half the camps, eight gates less. Factor 3 brought the first item at 3:54, too early by League's share, and the team ahead at 10:00 then won up to 76% among strong bots.
 
-**How we found the price.** In League a first full item of about 3,000 gold comes when roughly a third of the match is over. We want the same moment. At about 200 gold a minute that is 800. League's price
-list then says what a point of each stat should cost [5]; ours is that list times 0.57, then moved by what our fights showed.
+**What pays, all times 2.5**
 
-| Part, 200 gold | Gives | | Part, 200 gold | Gives |
-|---|---|---|---|---|
-| Iron Spike | 6 AD | | Glass Bead | 8% crit |
-| Glow Shard | 11 AP | | Sand Glass | 5 haste |
-| Heart Stone | 45 health | | Leech Tooth | 4% lifesteal |
-| Plate Scrap | 7 armor | | Fine Needle | 8 lethality |
-| Woven Charm | 7 magic resist | | Quick String | 8% attack speed |
-| Sandals | 0.2 m/s | | | |
+| | League | Ours | Source |
+|---|---:|---:|---|
+| At the start | 500 | 500, not multiplied: it buys the same first part | [8] |
+| For nothing, in 10 seconds | 20.4 | 51 | [8] |
+| Melee minion, archer, ram | 20, 14, 50 | 50, 35, 125 | [9] |
+| A minion somebody else kills beside you | 0 | half | our own (R78) |
+| Camp | about 90 | 225 | **from memory, not looked up** |
+| Hero | 300 | 750 | [10] |
+| Help with a kill, all together | half | half, 375 | [10] |
+| Most a hero can be worth | 1,000 | 2,500 | **from memory, not looked up** |
+| Quarter of a gate, shared | 120 a plate | 300 | [11] |
+| Fall of a gate, for each hero | 300 for the first turret, once | 250, every gate | [11] |
 
-**A full item is worth about 550 to 650 gold in stats, and the passive is the rest. Two parts together are worth only 190 to 270.** So finishing an item is the jump, and a bag full of parts is a mistake. In the first version parts
-paid their full price in stats, and then five of them beat a real item at 6:00. Now parts alone lose with every spec, clearly with five of the six. Three against three, wins in 100, 24,000 fights for each time, give or take 2:
+The bounty (R88) works as before, with all its numbers times 2.5 over League's: no bounty below a lead of 250, shutdowns up to 1,750, never less than 125 for a kill.
+
+**When items come, as a share of the match**
+
+| Full item | League | Share there (28 minutes) | The same share of ours (14:30) | Ours, regular bots | Strong bots |
+|---|---|---:|---:|---:|---:|
+| First | 12 to 13 min [12] | 0.44 | 6:20 | **4:31** | 4:35 |
+| Second | 16 to 20 min [13] | 0.64 | 9:20 | **9:47** | 9:55 |
+| Third | no source, about 24 min | 0.86 | 12:30 | **12:40** | 12:44 |
+
+The second and the third are where League has them. **The first is almost two minutes early.** Bots buy its parts and nothing else and lose little time; also our first kills come at 1:24. We left it: a first item that comes later moves the
+other two out of the match. League's times are from two gaming sites and from professional play, so they are not exact.
+
+**What a part gives.** League's list says what a point of each stat costs there [5]. Our fights are smaller in numbers, and health and armor are worth more in them, so our parts give less for the same price.
+
+| Part | Price | Gives | League's part |
+|---|---:|---|---|
+| Iron Spike | 350 | 3 AD | Long Sword 350 [5] |
+| Glow Shard | 400 | 6 AP | Amplifying Tome 400 [5] |
+| Heart Stone | 400 | 25 health | Ruby Crystal 400 [5] |
+| Plate Scrap | 300 | 3 armor | Cloth Armor 300 [5] |
+| Woven Charm | 400 | 4 magic resist | Null-Magic Mantle 400 [5] |
+| Sandals | 300 | 0.2 m/s | Boots 300 [5] |
+| Glass Bead | 600 | 10% crit | Cloak of Agility 600 [5] |
+| Sand Glass | 250 | 2 haste | Glowing Mote 250 [5] |
+| Quick String | 250 | 4% attack speed | Dagger 250 [5] |
+
+| Middle part | Price | Made of | To put together | Gives |
+|---|---:|---|---:|---|
+| Leech Tooth | 900 | Iron Spike | 550 | 4% lifesteal, 5 AD |
+| Fine Needle | 1,000 | 2 Iron Spike | 300 | 5 lethality, 7 AD |
+| Stone Maul | 875 | Iron Spike | 525 | 8 AD |
+| Great Heart | 900 | Heart Stone | 500 | 55 health |
+| Ring Coat | 800 | Plate Scrap | 500 | 8 armor |
+| Warded Cloak | 850 | Woven Charm | 450 | 10 magic resist |
+| Sworn Hammer | 1,050 | 2 Iron Spike, Sand Glass | 100 | 7 AD, 3 haste |
+| Red Axe | 1,100 | Iron Spike, Heart Stone | 350 | 6 AD, 35 health |
+| Tall Candle | 850 | Glow Shard | 450 | 13 AP |
+| Ash Page | 850 | Glow Shard, Sand Glass | 200 | 9 AP, 3 haste |
+| Twin String | 700 | 2 Quick String | 200 | 12% attack speed |
+
+The prices of the middle parts are League's **from memory** (Pickaxe, Giant's Belt, Phage and their like). They have not been looked up.
+
+**Parts alone are worth a little less than items.** Wins in 100, three against three, 24,000 fights for each time, give or take 2:
 
 | | 6:00, our build | 6:00, best of the parts | 10:00, our build | 10:00, best of the parts |
 |---|---:|---:|---:|---:|
-| Iron Body | **62** | 55 | **72** | 52 |
-| Killing Blow | **46** | 44 | **47** | 45 |
-| Warrior | **55** | 50 | **59** | 47 |
-| Vanguard | **61** | 47 | **65** | 47 |
-| Hunter | **56** | 49 | **73** | 40 |
-| Longbow | **58** | 46 | **73** | 38 |
+| Iron Body | **56** | 52 | **65** | 48 |
+| Killing Blow | 48 | **53** | **56** | 50 |
+| Warrior | **53** | 48 | **53** | 49 |
+| Vanguard | **59** | 49 | **62** | 47 |
+| Hunter | **60** | 60 | **66** | 51 |
+| Longbow | **54** | 46 | **66** | 43 |
 
-"Best of the parts" is the best of two or three bags for that spec: only hearts, only spikes, or the parts that suit it. **Killing Blow is close:** with nothing but hearts he is only 1 to 3 points behind our build, about as
-much as the error of the test. He has the least health, so a heart helps him most. The Warrior with nothing but hearts is next. Health is the stat that is always right, so its part is the weakest.
+"Best of the parts" is the best of two or three bags of middle parts. **Not solved:** at 6:00 Killing Blow does better with nothing but Great Hearts than with his Knife, by 5. He has the least health, and these fights go on until one side is
+dead. At 10:00 it is over. Hunter with Twin Strings is even with her build at 6:00.
 
-What the first test taught us: with League's prices as they are, **health and armor were far too cheap** for our fights. One defensive item won 82 to 88 of 100 team fights for a Jinwoo, one damage
-item 54. So a defensive item now gives about a third less than it would in League.
+What the first test taught us: with League's stats for the price **health and armor were far too cheap** for our fights. One defensive item won 82 to 88 of 100 team fights for a Jinwoo, one damage
+item 54. So a defensive item gives about a third less than it would in League.
 
 ## The boots
 
-400 gold, made of Sandals and 200 more. All give **0.4 m/s**.
+Made of Sandals and one or two parts. All give **0.4 m/s**. The prices are League's [5]; Berserker's, Ionian, Mercury's, Steelcaps.
 
-| Boots | Also | Buy them when |
-|---|---|---|
-| **Iron Soles** | 12 armor | They punch and shoot |
-| **Still Soles** | 12 magic resist, stuns, roots and taunts are 20% shorter | A Vanguard waits for you, or they have a mage |
-| **Quick Soles** | 14% attack speed | You live from basics |
-| **Clear Soles** | 8 haste | You live from abilities |
+| Boots | Price | Made of | Also | Buy them when |
+|---|---:|---|---|---|
+| **Iron Soles** | 1,200 | Sandals, Plate Scrap | 12 armor | They punch and shoot |
+| **Still Soles** | 1,250 | Sandals, Woven Charm | 12 magic resist, stuns, roots and taunts are 20% shorter | A Vanguard waits for you, or they have a mage |
+| **Quick Soles** | 1,100 | Sandals, 2 Quick String | 14% attack speed | You live from basics |
+| **Clear Soles** | 900 | Sandals, Sand Glass | 8 haste | You live from abilities |
 
 ## The 20 items
 
-All cost 800. "Health of his" means the target's. Times in brackets are ticks at 30 a second.
+Prices are those of League items of the same kind, 2,200 to 3,500 [5]. "To put together" is what is left when you have all parts. "Health of his" means the target's. Times in brackets are ticks at 30 a second.
 
-| Item | Parts | Stats | Passive | Buy it when | Their answer |
-|---|---|---|---|---|---|
-| **Fighter** | | | | | |
-| **Grudgebearer** | Spike, Heart | 14 AD, 100 health | *Grudge:* each hit on a hero gives **+2 AD, up to 5 times (+10)**, for 4 s (120) | You stay in the fight | Break off for four seconds |
-| **Counterweight** | Spike, Sand | 20 AD, 8 haste | *Answer:* block a hero's hit, and your next physical hit on a hero within 4 s (120) does **8% of his max health** more, physical | You block well. They have a tank | Do not hit into his guard |
-| **Unfallen Sash** | Heart, Spike | 100 health, 14 AD | *Unfallen:* hurt below 35% health, you get a shield of **12% max health** for 3 s (90). Once a minute | They finish you with one burst | Hit him, wait out the shield, hit again |
-| **Tank** | | | | | |
-| **Nettle Mail** | Plate, Heart | 20 armor, 80 health | *Sting:* whoever hits you with a basic takes **8 + 10% of your armor from items** magic damage and **heals 40% less** for 3 s (90). It never kills | They live from basics or lifesteal | Abilities. Giantfeller |
-| **Hushcloak** | Charm, Heart | 26 magic resist, 110 health | *Hush:* the first ability of a hero that hits you does **40% less**. Again after 10 s (300) without one | One big ability kills you | Hit him with a small one first |
-| **Slowheart** | Heart, Heart | 300 health | *Slow blood:* 5 s (150) without hitting a hero and without being hurt **by anything, camps and minions too** (R82), and you heal **2% max health a second** | You go in first, get out and go in again | Follow him. One arrow every five seconds is enough |
-| **Oath Banner** | Plate, Charm | 16 armor, 16 magic resist, 8 haste | *Oath:* you and friends within 6 m take **6% less** damage. Two banners do not add up | Your team fights together | Fight him alone |
-| **Marksman** | | | | | |
-| **Stormstring** | String, Spike | 18% attack speed, 10 AD | *Storm:* each basic on a hero gives **+4% attack speed, up to 5 times (+20%)**, for 3 s (90) | You can shoot for long | Jump on her. Nettle Mail |
-| **Dead Eye** | Bead, Spike | 25% crit, 12 AD | *Dead Eye:* your crits do **230%** instead of 200% | Damage first | See the glow and block it |
-| **Red Thread** | Leech, Spike | 10% lifesteal, 20 AD | *Overflow:* healing over full becomes a shield, up to **10% max health**, for 5 s (150) | They poke you out of lane | Healing cut |
-| **Giantfeller** | Spike, Needle | 18 AD, 25% armor penetration | *Giantfeller:* **1% more damage** for each 75 max health he has more than you, up to 8% | Two of them buy armor | Health does not help him much now. Kill him first |
-| **Assassin** | | | | | |
-| **Ambusher's Knife** | Needle, Spike | 12 lethality, 15 AD | *Ambush:* your first hit on a hero you have not hit for 8 s (240) does **30 + 20% of your AD** more | You come out of the brush | Armor. Stay together |
-| **Nightstep Cloak** | Spike, Sand | 22 AD, 10 haste | *Nightstep:* have a part in a kill, and your **E is ready** and you run 25% faster for 2 s (60) | You want the second one too | Do not stand alone beside a friend who is nearly dead |
-| **Rustfang** | Spike, Heart | 18 AD, 100 health | *Rust:* your hits on heroes cut healing by **40%** for 3 s (90) | A Warrior, Red Thread, Mira | Win before healing matters |
-| **Mage** | | | | | |
-| **Cinderbook** | Shard, Shard | 50 AP | *Cinders:* abilities burn a hero for **2% max health** over 2 s (60), magic | They have much health | Magic resist |
-| **Hollow Star** | Shard, Shard | 34 AP, 30% magic penetration | None. The penetration is the point | Two of them buy magic resist | Health instead |
-| **Frostglass** | Shard, Heart | 34 AP, 100 health | *Frost:* abilities slow a hero by **20%** for 1 s (30) | They run at you | A dash |
-| **Ash Veil** | Shard, Sand | 38 AP, 10 haste | *Ash:* abilities cut healing by **40%** for 3 s (90) | They heal | As with Rustfang |
-| **Support** | | | | | |
-| **Kind Lantern** | Shard, Sand | 34 AP, 8 haste | *Kindness:* your heals and shields are **20% stronger**, and whoever gets one runs 15% faster for 1.5 s (45) | You heal | Healing cut |
-| **Pactstone** | Heart, Plate | 100 health, 12 armor, 8 haste | *Pact:* **12% of the damage** your nearest friend within 8 m takes goes to you instead, before your own armor | One friend carries the match | Hit the one with the stone, he is softer than he looks |
+| Item | Price | Parts | To put together | Stats | Passive | Buy it when | Their answer |
+|---|---:|---|---:|---|---|---|---|
+| **Fighter** | | | | | | | |
+| **Grudgebearer** | 3,000 | Red Axe, 2 Iron Spike, Heart Stone | 800 | 14 AD, 100 health | *Grudge:* each hit on a hero gives **+2 AD, up to 5 times (+10)**, for 4 s (120) | You stay in the fight | Break off for four seconds |
+| **Counterweight** | 3,100 | Sworn Hammer, Stone Maul, Iron Spike | 825 | 21 AD, 8 haste | *Answer:* block a hero's hit, and your next physical hit on a hero within 4 s (120) does **8% of his max health** more, physical | You block well. They have a tank | Do not hit into his guard |
+| **Unfallen Sash** | 3,200 | Red Axe, Stone Maul, Heart Stone | 825 | 110 health, 15 AD | *Unfallen:* hurt below 35% health, you get a shield of **12% max health** for 3 s (90). Once a minute | They finish you with one burst | Hit him, wait out the shield, hit again |
+| **Tank** | | | | | | | |
+| **Nettle Mail** | 2,450 | Ring Coat, Plate Scrap, 2 Heart Stone | 550 | 17 armor, 65 health | *Sting:* whoever hits you with a basic takes **8 + 10% of your armor from items** magic damage and **heals 40% less** for 3 s (90). It never kills | They live from basics or lifesteal | Abilities. Giantfeller |
+| **Hushcloak** | 2,900 | 2 Warded Cloak, Heart Stone | 800 | 25 magic resist, 105 health | *Hush:* the first ability of a hero that hits you does **40% less**. Again after 10 s (300) without one | One big ability kills you | Hit him with a small one first |
+| **Slowheart** | 3,100 | 2 Great Heart, Heart Stone | 900 | 310 health | *Slow blood:* 5 s (150) without hitting a hero and without being hurt **by anything, camps and minions too** (R82), and you heal **2% max health a second** | You go in first, get out and go in again | Follow him. One arrow every five seconds is enough |
+| **Oath Banner** | 2,200 | Ring Coat, Woven Charm, Sand Glass | 750 | 12 armor, 12 magic resist, 6 haste | *Oath:* you and friends within 6 m take **6% less** damage. Two banners do not add up | Your team fights together | Fight him alone |
+| **Marksman** | | | | | | | |
+| **Stormstring** | 3,000 | Twin String, Stone Maul, Quick String | 1175 | 18% attack speed, 10 AD | *Storm:* each basic on a hero gives **+4% attack speed, up to 5 times (+20%)**, for 3 s (90) | You can shoot for long | Jump on her. Nettle Mail |
+| **Dead Eye** | 3,500 | 2 Stone Maul, Glass Bead | 1150 | 25% crit, 16 AD | *Dead Eye:* your crits do **230%** instead of 200% | Damage first | Block. Nobody sees a crit coming, so block the arrow that would kill you |
+| **Red Thread** | 3,400 | Leech Tooth, 2 Stone Maul | 750 | 10% lifesteal, 21 AD | *Overflow:* healing over full becomes a shield, up to **10% max health**, for 5 s (150) | They poke you out of lane | Healing cut |
+| **Giantfeller** | 3,300 | Fine Needle, Stone Maul, Iron Spike | 1075 | 20 AD, 25% armor penetration | *Giantfeller:* **1% more damage** for each 75 max health he has more than you, up to 8% | Two of them buy armor | Health does not help him much now. Kill him first |
+| **Assassin** | | | | | | | |
+| **Ambusher's Knife** | 2,800 | Fine Needle, 2 Iron Spike | 1100 | 11 lethality, 14 AD | *Ambush:* your first hit on a hero you have not hit for 8 s (240) does **30 + 20% of your AD** more | You come out of the brush | Armor. Stay together |
+| **Nightstep Cloak** | 3,000 | Sworn Hammer, Stone Maul, Iron Spike | 725 | 22 AD, 10 haste | *Nightstep:* have a part in a kill, and your **E is ready** and you run 25% faster for 2 s (60) | You want the second one too | Do not stand alone beside a friend who is nearly dead |
+| **Rustfang** | 2,800 | Red Axe, Stone Maul, Heart Stone | 425 | 17 AD, 95 health | *Rust:* your hits on heroes cut healing by **40%** for 3 s (90) | A Warrior, Red Thread, Mira | Win before healing matters |
+| **Mage** | | | | | | | |
+| **Cinderbook** | 3,000 | 2 Tall Candle, Glow Shard | 900 | 50 AP | *Cinders:* abilities burn a hero for **2% max health** over 2 s (60), magic | They have much health | Magic resist |
+| **Hollow Star** | 3,000 | Tall Candle, 2 Glow Shard | 1350 | 34 AP, 30% magic penetration | None. The penetration is the point | Two of them buy magic resist | Health instead |
+| **Frostglass** | 2,600 | Tall Candle, Glow Shard, Heart Stone | 950 | 30 AP, 85 health | *Frost:* abilities slow a hero by **20%** for 1 s (30) | They run at you | A dash |
+| **Ash Veil** | 2,850 | Ash Page, Tall Candle, Glow Shard | 750 | 36 AP, 10 haste | *Ash:* abilities cut healing by **40%** for 3 s (90) | They heal | As with Rustfang |
+| **Support** | | | | | | | |
+| **Kind Lantern** | 2,200 | Ash Page, Glow Shard, Sand Glass | 700 | 25 AP, 6 haste | *Kindness:* your heals and shields are **20% stronger**, and whoever gets one runs 15% faster for 1.5 s (45) | You heal | Healing cut |
+| **Pactstone** | 2,300 | Great Heart, Plate Scrap, Sand Glass | 850 | 75 health, 9 armor, 6 haste | *Pact:* **12% of the damage** your nearest friend within 8 m takes goes to you instead, before your own armor | One friend carries the match | Hit the one with the stone, he is softer than he looks |
 
 **Two passives on one hit:** when the same hit has the answer of Counterweight **and** the ambush of Ambusher's Knife, both are used up and only the larger one pays, and the bonus of a good block (R117) does not multiply it. Otherwise
 the two and two more items let one button kill a healthy Kite.
@@ -176,12 +209,12 @@ the two and two more items let one button kill a healthy Kite.
 
 ## What to buy: one key for each spec
 
-V buys the next step of this list. When the gold is not enough for the full item it buys its parts. The first purchase, 200 gold at the start, is a part that the first items of **both** specs need.
+V buys the next step of this list. When the gold is not enough for the full item it buys the dearest step towards it that he can pay: a middle part, or a plain one. The first purchase, with the 500 of the start, is a plain part that the first items of **both** specs need.
 
 | Hero, spec | 1 | 2 | 3 | 4 | 5 | 6 | Swap |
 |---|---|---|---|---|---|---|---|
 | Jinwoo, Iron Body | Unfallen Sash | Iron Soles | Nettle Mail | Grudgebearer | Hushcloak | Slowheart | They have a mage: Hushcloak third |
-| Jinwoo, Killing Blow | Ambusher's Knife | Clear Soles | Dead Eye | Nightstep Cloak | Giantfeller | Unfallen Sash | Two tanks: Giantfeller third |
+| Jinwoo, Killing Blow | Ambusher's Knife | Clear Soles | Unfallen Sash | Nightstep Cloak | Giantfeller | Dead Eye | Two tanks: Giantfeller third |
 | Braum, Warrior | Unfallen Sash | Clear Soles | Grudgebearer | Rustfang | Counterweight | Nettle Mail | They heal: Rustfang third |
 | Braum, Vanguard | Nettle Mail | Iron Soles | Slowheart | Hushcloak | Oath Banner | Pactstone | They heal nothing and hit with abilities: Hushcloak first |
 | Kite, Hunter | Stormstring | Quick Soles | Dead Eye | Red Thread | Giantfeller | Unfallen Sash | Two tanks: Giantfeller third |
@@ -193,6 +226,7 @@ V buys the next step of this list. When the gold is not enough for the full item
 | Mira, Battlemage | Cinderbook | Clear Soles | Ash Veil | Hollow Star | Frostglass | Unfallen Sash | |
 | Mira, Healer | Kind Lantern | Clear Soles | Oath Banner | Frostglass | Pactstone | Ash Veil | |
 
+- **Killing Blow buys Unfallen Sash third, no longer Dead Eye.** His crit is a promise of the spec and not a roll of the dice, so crit chance gives him little. In fights at 10:00 that is worth 56 instead of 44, at 6:00 nothing.
 - **The swap is suggested, never done alone.** The key shows what it will buy before you press it, and a small arrow when the list has moved because of what they have. Rules for the swap are plain counts: two of them with
   40 or more armor from items, or one with a healing item or a healing spec.
 - Before 2:15 nobody has a spec. Until then the key buys only what is right for both: Jinwoo, Kite and Vex a **Spike**, Braum a **Heart**, Sable and Mira a **Shard**. Then Sandals.
@@ -201,7 +235,7 @@ V buys the next step of this list. When the gold is not enough for the full item
 ## Bots
 
 - They use the same orders as people and buy the lists above, with the swaps.
-- They go home for gold when they can buy for **600 or more**, no enemy hero and no enemy minion is near, and they are not on a camp. They also buy whenever they are home or dead for another reason.
+- They go home for gold when a trip finishes a full item or spends **1,000 or more**, no enemy hero and no enemy minion is near, and they are not on a camp. They also buy whenever they are home or dead for another reason.
 - Beginner bots go home only when they are hurt, and buy then.
 - How they judge a fight must count armor. Today they add up damage only (`BotKit.DamageIn`). In our test they simply took 78% of it.
 
@@ -214,10 +248,32 @@ V buys the next step of this list. When the gold is not enough for the full item
 3. Items that answer what they have carry a small mark and say why in five words: "two of them wear armor".
 4. Buy with a double click, right click or by dragging to a slot. Sell from the slot. Undo is one big button while it works.
 5. **A stat sheet** under the portrait: the 15 numbers. Point at one and it says what it does in one line. Stacks of an item or spec stand as small numbers above it.
-6. **On the body:** crit glow on fist or arrow. Boots and items are not drawn on the hero in the first version.
+6. **On the body:** a crit shows when it lands, never before. Boots and items are not drawn on the hero in the first version.
 7. **Tab:** six slots for each hero. An enemy's with the time of the last look.
 
 ## What our simulation says
+
+**With League's prices and gold (T-127, relay-1.43), 480 whole matches each, gates with 12 armor a minute:**
+
+| | Regular bots | Strong bots |
+|---|---:|---:|
+| Half are over by | 15:00 | 14:53 |
+| End by the core, not by the clock | 49% | 53% |
+| Ahead in gold at 8:00 wins | 64% | 62% |
+| Ahead in gold at 10:00 wins | 70% | 69% |
+| Takedowns a match | 11.8 | 9.8 |
+| Killing Blow against Iron Body | 62 to 38 | 66 to 34 |
+| Warrior against Vanguard | 60 to 40 | 57 to 43 |
+| Hunter against Longbow | 53 to 47 | 49 to 51 |
+
+- **Too many matches still reach the clock.** In League most end by the nexus. The armor of the gates decides it: with 6 a minute 70% end by the core and half are over by 14:01, with 3 it is 75% and 13:16, and a lead is worth no more than
+  before (65% and 60% at 8:00). `GateArmorWithItems` stays at 12 until attack speed, crits and passives are alive in the match, then it is measured again. **Our proposal is 6.**
+- **In fights to the end the picture of the specs is the other way round:** at 10:00 Iron Body 55 to 45, Vanguard 57 to 43, Hunter 48 to 52. Both benches are right about a part of the game, so no spec was touched.
+- **Q alone never kills a healthy hero:** in the bench it takes at most 81% of Kite, with the largest bonus for a block. `OneButtonTests` tries every set of four and five damage items. For that Red Thread has 21 AD and Giantfeller 20.
+  With 24 and 21 one set of five killed Kite.
+- These matches are of the bots before T-097. The new ones are more careful at gates.
+
+**Everything below was measured with the first prices (800 and 200),** so read it for the comparison of items and builds, not for times.
 
 Two benches, both throwaway code on a copy of T-092, Jinwoo's held block and quick dragon included. They show different things, and we believe neither alone.
 
@@ -299,7 +355,6 @@ Six bots make about 12 kills in a match. Everything that needs kills (Nightstep 
 | Idea | Why |
 |---|---|
 | Buying anywhere, as in Mobile Legends | Above |
-| Two or three steps of parts | Too few trips for it (see "Building") |
 | One huge item that everything else follows | League built that ("mythics") and took it out: too few heroes were served well [4] |
 | Items that grow without end | A 14 minute match has no late game for them. Hunter has her heads, and they are capped |
 | Actives such as a stasis or a blink | A block of our own is worth more than a button that makes you untouchable |
@@ -314,7 +369,7 @@ In this order. "Owns" names files that exist today, or folders the ticket makes.
 - **User:** I can see what my hero is made of, and armor does what it does in League.
 - **Lane:** serial, after T-092. The plain rules exist already (T-102, T-110). **Machine:** cloud. **Spec:** `STATS.md`
 - **Owns:** new `Sim/Stats/**`, `Sim/Combat/**`, `Sim/World/HeroDef.cs`, `Sim/World/HeroState.cs`, `Sim/World/BasicAttackDef.cs`, `Sim/World/AbilityDef.cs`, `Sim/World/TickData.cs`, `Sim/World/Projectile.cs`, `Sim/World/FollowingShot.cs`, `Sim/Heroes/**`, `Sim/Casting/**`, `Tests/Relay.Sim.Tests/**` of these, `Tools/Relay.Tools/Matrix/**`
-- **Done when:** each formula of the table has a test with its rounding · a hit carries its kind · hundredths of a tick add up over 100 attacks · the crit meter, and a blocked crit is spent · level 1 duels are within 5 points of the table in `STATS.md` · the matrix is clean
+- **Done when:** each formula of the table has a test with its rounding · a hit carries its kind · hundredths of a tick add up over 100 attacks · crits by chance, and a blocked crit is spent · level 1 duels are within 5 points of the table in `STATS.md` · the matrix is clean
 
 **B. XP and levels**
 - **User:** I get stronger by being in my lane, and at level 3 my ultimate is there.
@@ -369,3 +424,9 @@ Read on 23 December 2026. "Told by" means a news site or wiki, not the makers.
 5. League wiki, what a point of each stat costs: https://wiki.leagueoflegends.com/en-us/Gold_efficiency
 6. Riot, what items should do for each class (each with a clear use and a clear weakness): https://www.leagueoflegends.com/en-us/news/riot-games/preseason-2021-champion-class-item-goals/
 7. Riot, how they judge an item, the 75% above is theirs for one hero and one mythic: https://www.leagueoflegends.com/en-us/news/dev/dev-updated-approach-to-item-balancing/
+8. League wiki, gold: https://wiki.leagueoflegends.com/en-us/Gold
+9. League wiki, minions: https://wiki.leagueoflegends.com/en-us/Minion
+10. Told by lolnow.gg, after the wiki, for version 26.23
+11. Told by boostingmarket, plates and the first turret
+12. Told by guides-factory, after a video
+13. Told by roamreport, about professional play

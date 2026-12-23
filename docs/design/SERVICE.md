@@ -30,6 +30,19 @@ After the sign-in every request has `Authorization: Bearer <session>`.
   for the token when everything is loaded, and stay: the match begins when all are there at the same moment. Whoever is gone before that is one of those the others wait for. Lost connection: ask for a new one, at any time until the end. It ends the connection before.
 - **401** at any time: sign in again. The same person is the same player and still in his room. **429**: wait a second.
 
+## The client in the game
+
+`RoomClient` in `Game/Packages/com.relay.client/Runtime/Rooms` does all of the above. A screen calls `Update` every frame, shows `Status`, `Room`, `Goodbye`, `IsForgotten` and `IsEnding`, and presses with `Open`,
+`Join` and `Do`. When everything is loaded it asks with `AskForSeat` and hands the token to a new `MatchClient`. Lost connection: the same again.
+
+- **A press** goes out again with the same `id` until there is an answer, for at most 15 seconds. Presses keep their order. Of heroes that the mouse only passes over, the last one is sent.
+- **An older answer** that comes after a newer one is told by `nowMs`, and in the same millisecond by the revision of the room.
+- **No line:** it shows the last that it knew and tries again after a quarter of a second, then more and more seldom, up to 5 seconds. A press without an answer asks for the room at once, so a dead line is noticed in seconds and not in half a minute.
+- **The service was started anew:** it signs in again, and `IsForgotten` says that the room is gone.
+- **The same person in two windows:** each sign-in ends the session of the other. After three short ones in a row one window gives in.
+- **HTTPS**, or HTTP on this machine, and no redirects. What it says of a failure is the request and the kind of the failure, never a text that came with it.
+- **Borrowed:** HTTP and JSON are those of .NET Standard (`HttpClient`, `JsonReaderWriterFactory`), so Unity needs no package. At most two connections at a time, because some systems give no more to one address. Not tried in Unity yet.
+
 ## What a match server does
 
 `Relay.Service match` is started by the service and hears what to play as its first line. It says `Ready` with its port, `Beat` every second, `Seated` for each connection that takes a seat, `Unseated`, `Started`, and once `Ended`.

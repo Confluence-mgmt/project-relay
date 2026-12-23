@@ -7,7 +7,7 @@ n=${1:?pull request number}; R=repos/Confluence-mgmt/project-relay
 gh api -X PUT "$R/pulls/$n/update-branch" >/dev/null 2>&1 || true
 sleep 6
 sha=$(gh api "$R/pulls/$n" --jq .head.sha); s=none
-for _ in $(seq 1 40); do
+for _ in $(seq 1 68); do
   s=$(gh api "$R/commits/$sha/check-runs" --jq '[.check_runs[]|select(.name=="check" or .name=="animation")]|group_by(.name)|map(sort_by(.started_at)|last)|(map(select(.conclusion!="success" and .status=="completed"))+map(select(.status!="completed"))+.)[0]|"\(.status) \(.conclusion)"')
   case "$s" in "completed "*) break ;; esac
   sleep 8

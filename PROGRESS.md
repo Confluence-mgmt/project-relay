@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-23T00:25Z | run-20261222T1508-chat | Resumed all agents after a restart
+Heartbeat: 2026-12-23T00:57Z | run-20261222T1508-chat | Whole match over the network merged
 
 # Progress
 
@@ -8,11 +8,11 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-078 (Jinwoo's moves and effects), T-080 (recall), T-082 (melee reach), T-073 (the whole match in Unity, cloud part). In review: T-066, T-049 (waits for one Unity run), T-059, T-062 (waits for Michael's yes), T-072, T-061, T-077
+- Look A chosen (R40), only the map is bought (R48). In flight: T-066 (bots, second round: they must learn to finish), T-068 (camps), T-078 (Jinwoo's moves and effects), T-084 (who gains from lag), T-087 (verdicts by cause). In review: T-049 (waits for one Unity run), T-062 (waits for Michael's yes), T-073 (cloud part), T-077, T-080, T-082
 - T-049 is approved. Its newest commit f4ac5227 still needs `relay-check.cmd` and the hand tests on Michael's PC, when he is not using it
-- Rules versions are handed out: main 1.24, T-059 with T-072 1.25, T-082 1.26, T-080 1.27, T-066 1.28, T-068 1.29
-- Bots (T-066): equal teams never break a core, all go to 15:00. T-071 must answer how a match ends
-- Next up: T-068 after T-059 and T-082. T-016 closes Phase 1 when T-049 is merged
+- Rules versions are handed out: main 1.25, T-082 1.26, T-080 1.27, T-066 1.28, T-068 1.29
+- Do not read the bots of T-066 as proof that matches cannot end: a crude siege mode breaks a core in 8 of 10 matches
+- Next up: T-081 after T-066 and T-080, then the whole match on the PC. T-016 closes Phase 1 when T-049 is merged
 - Michael's design direction is in `docs/VISION.md`. Pace is answered: `docs/design/PACE.md`, tickets T-067 to T-071
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
@@ -35,6 +35,9 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-072 | Minions and camps answer at once | 23 Dec |
+| T-059 | A whole match over the network | 23 Dec |
+| T-061 | Pace, gold, death, jungle and boss, researched | 23 Dec |
 | T-079 | No minion stands still for good | 22 Dec |
 | T-064 | Kite the archer | 22 Dec |
 | T-076 | The bounty, as League does it | 22 Dec |
@@ -48,17 +51,6 @@ Acceptance cases passed: 0 of the spec's 44.
 | T-030 | Your own hero answers at once | 22 Dec |
 | T-056 | No attack orders on what you cannot see | 22 Dec |
 | T-053 | Gold, ranks, death and return | 22 Dec |
-| T-054 | A match that ends | 22 Dec |
-| T-052 | The jungle comes alive | 22 Dec |
-| T-048 | The animation workshop, proven on Jinwoo's Q | 22 Dec |
-| T-057 | Good characters for free: the starting bodies | 22 Dec |
-| T-050 | Minions, towers and camps exist in a match | 22 Dec |
-| T-055 | A click never eats a skill, punches from brush show you | 22 Dec |
-| T-046 | Jinwoo walks while he punches | 22 Dec |
-| T-045 | The map is ready for falling gates and minions | 22 Dec |
-| T-029 | Each player gets only what he may see | 22 Dec |
-| T-047 | The best art we can borrow, Look A chosen | 22 Dec |
-| T-042 | Shots that follow their target | 22 Dec |
 
 Earlier ones: `docs/archive/merged-2026-12.md`.
 
@@ -72,6 +64,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 64 | 2 | 25 | 1 |
+| 67 | 2 | 25 | 1 |
 
 Both check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.

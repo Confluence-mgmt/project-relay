@@ -74,6 +74,7 @@ namespace Relay.Game
             {
                 if (pressed.Seat is int key) wanted = key == 0 ? ChoiceSide.Left : ChoiceSide.Right;
                 pressed.Seat = null;
+                pressed.Lane = null;
             }
             if (Pointed != null) pressed.LeftClick = false;
             if (wanted is ChoiceSide side && now - changedAt >= DeafSeconds) specs.Pick(side);

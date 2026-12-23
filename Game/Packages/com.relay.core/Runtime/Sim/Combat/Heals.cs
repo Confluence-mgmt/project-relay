@@ -30,7 +30,9 @@ namespace Relay.Sim
         {
             foreach (var heal in tick.Heals)
             {
-                if (!(world.FindHero(heal.TargetId) is HeroState hero) || !hero.IsAlive) continue;
+                if (!(world.FindHero(heal.TargetId) is HeroState hero) || !hero.IsAlive || heal.Amount <= 0) continue;
+                // Whoever has all his health is blessed too.
+                if (world.FindHero(heal.SourceId)?.ForSpecs is SpecHero healer) SpecRules.Healed(healer, hero.Memory, world.Tick);
                 int gained = Math.Min(heal.Amount, hero.MaxHp - hero.Hp);
                 if (gained <= 0) continue;
                 hero.Hp += gained;

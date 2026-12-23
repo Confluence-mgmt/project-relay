@@ -27,7 +27,7 @@ namespace Relay.Sim
     /// </summary>
     internal static class BotMystic
     {
-        private const int TooNearMm = 3_000, FartherMm = 1_500, SetUpNearMm = 3_500, SetUpFarMm = 8_500, HurtPercent = 65, OutMm = 700;
+        private const int TooNearMm = 3_000, FartherMm = 1_500, SetUpNearMm = 3_500, SetUpFarMm = 8_500, HurtPercent = 65, SongPercent = 80, OutMm = 700;
 
         /// <summary>A button of this kind in a fight. Null for none.</summary>
         public static BotWish? Against(BotScene scene, in SeenHero foe)
@@ -40,6 +40,11 @@ namespace Relay.Sim
                 var slot = (AbilitySlot)i;
                 if (!(me.Def.Ability(slot) is AbilityDef ability) || !scene.CanPress(slot)) continue;
                 if (ability.Resonance is ResonanceDef field && WhereToLay(scene, foe, field) is Vec2 there) return BotKit.Cast(scene, slot, there);
+                if (ability.Beacon is BeaconDef song && song.SongMm > 0)
+                {
+                    if (scene.JumpPlace.HasValue || distance > SetUpFarMm || !(MostHurt(scene, me.Place, song.RangeMm) is SeenHero hurt)) continue;
+                    return BotKit.Cast(scene, slot, hurt.Place - me.Place);
+                }
                 // Her way out, before he is there.
                 if (ability.Beacon is BeaconDef beacon && scene.HasSense && distance > SetUpNearMm && distance < SetUpFarMm && !scene.JumpPlace.HasValue
                     && Direction.TryFrom(me.Place - foe.Place, out var away)) return BotKit.Cast(scene, slot, away.Offset(beacon.RangeMm));
@@ -50,10 +55,39 @@ namespace Relay.Sim
         /// <summary>To the beacon, when somebody is too near and it is clearly further away from him.</summary>
         public static BotWish? JumpAway(BotScene scene)
         {
+            if (scene.JumpPlace is Vec2 beacon && Sing(scene, beacon) is BotWish song) return song;
+            // Whoever comes back by himself stays as long as he can.
+            if (IsBackByPress(scene) && scene.Me.Hp * 100L > (long)scene.Me.MaxHp * HurtPercent) return null;
             if (!(scene.JumpPlace is Vec2 place) || scene.Own.IsRooted || !(scene.NearestFoe(TooNearMm) is SeenHero foe) || (place - foe.Place).Length < scene.DistanceTo(foe.Place) + FartherMm) return null;
             for (int i = 0; i < AbilitySlots.Count; i++)
-                if (scene.Me.Def.Ability((AbilitySlot)i)?.Beacon != null) return BotKit.Cast(scene, (AbilitySlot)i, place - scene.Me.Place);
+                if (scene.Me.Def.Ability((AbilitySlot)i) is AbilityDef ability && Beacons.HasSecondPress(ability) && !(ability.Beacon?.SongMm > 0)) return BotKit.Cast(scene, (AbilitySlot)i, place - scene.Me.Place);
             return null;
+        }
+
+        private static bool IsBackByPress(BotScene scene)
+        {
+            for (int i = 0; i < AbilitySlots.Count; i++)
+                if (scene.Me.Def.Ability((AbilitySlot)i)?.Leap?.IsBackByPress == true) return true;
+            return false;
+        }
+
+        /// <summary>A Healer uses her beacon up when a friend who is hurt stands near it.</summary>
+        private static BotWish? Sing(BotScene scene, Vec2 beacon)
+        {
+            for (int i = 0; i < AbilitySlots.Count; i++)
+                if (!scene.Own.IsRooted && scene.Me.Def.Ability((AbilitySlot)i)?.Beacon is BeaconDef song && song.SongMm > 0 && MostHurt(scene, beacon, song.SongMm).HasValue)
+                    return BotKit.Cast(scene, (AbilitySlot)i, beacon - scene.Me.Place);
+            return null;
+        }
+
+        /// <summary>Of all friends near this place, herself too, the one with the smallest share of his health. Null when nobody is hurt enough.</summary>
+        private static SeenHero? MostHurt(BotScene scene, Vec2 place, int radiusMm)
+        {
+            SeenHero? most = null;
+            foreach (var friend in scene.View.Friends)
+                if (friend.Hp > 0 && friend.Hp * 100L <= (long)friend.MaxHp * SongPercent && Ranges.InRange(place, friend.Place, radiusMm)
+                    && (!most.HasValue || (long)friend.Hp * most.Value.MaxHp < (long)most.Value.Hp * friend.MaxHp)) most = friend;
+            return most;
         }
 
         /// <summary>A bolt for the friend who needs it most, when no foe is there to hit. Also between two fights.</summary>
@@ -99,7 +133,7 @@ namespace Relay.Sim
             foreach (var other in scene.Foes)
                 if (other.Id != foe.Id && Ranges.InRange(there, other.Place, field.RadiusMm)) worth++;
             foreach (var friend in scene.View.Friends)
-                if (friend.Hp * 100L <= (long)friend.MaxHp * HurtPercent && Ranges.InRange(there, friend.Place, field.RadiusMm)) worth++;
+                if (scene.Me.Spec.Spec != SpecId.Battlemage && friend.Hp * 100L <= (long)friend.MaxHp * HurtPercent && Ranges.InRange(there, friend.Place, field.RadiusMm)) worth++;
             return worth >= 2 ? there - scene.Me.Place : (Vec2?)null;
         }
     }

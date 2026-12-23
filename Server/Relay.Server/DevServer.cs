@@ -94,7 +94,7 @@ namespace Relay.Server
             // With bots nobody has to wait for a second player.
             return new MatchSettings { MatchId = match, Seed = seed, StartPlayers = players ?? (bots == null ? 2 : 1), TickLimit = ticks, Bots = bots,
                 Map = isFull ? MatchMaps.FullCrossroads : MatchMaps.Crossroads,
-                Heroes = Lineup.Of(heroes ?? (bots == null ? "jinwoo,jinwoo,jinwoo" : Lineup.Usual), isPractice) };
+                Heroes = HeroPicks.Of(heroes ?? (bots == null ? "jinwoo,jinwoo,jinwoo" : HeroPicks.Usual), isPractice) };
         }
 
         private static void Play(MatchHost host, UdpDevListener listener)

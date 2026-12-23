@@ -8,7 +8,7 @@ namespace Relay.Game
     public sealed class KeptText
     {
         private long key = long.MinValue;
-        private string text = "";
+        private string text = "", name;
 
         /// <param name="number">All that the line depends on.</param>
         /// <param name="write">A lambda that uses nothing from outside. C# 9 makes anything else anew on every call, the name of a method too.</param>
@@ -17,6 +17,15 @@ namespace Relay.Game
             if (number == key) return text;
             key = number;
             return text = write(number);
+        }
+
+        /// <param name="part">Also in the line. A name that changes is another text, so it is enough to see whether it is the same one.</param>
+        public string Of(long number, string part, Func<long, string, string> write)
+        {
+            if (number == key && ReferenceEquals(part, name)) return text;
+            key = number;
+            name = part;
+            return text = write(number, part);
         }
 
         public static KeptText[] Many(int count)
@@ -40,8 +49,10 @@ namespace Relay.Game
         public static int SecondsUntil(int tick, double now) => Math.Max(0, (int)Math.Ceiling((tick - now) / Simulation.TicksPerSecond - 1e-6));
 
         /// <summary>What everybody calls it, from this player's side.</summary>
-        public static string NameOf(int id, int ownHeroId)
+        /// <param name="who">Knows the names of the heroes. Without it they have only a team and a number.</param>
+        public static string NameOf(int id, int ownHeroId, WhoIsWho who = null)
         {
+            if (EntityIds.IsHero(id) && who != null) return who.NameOf(id);
             if (EntityIds.IsHero(id)) return DuelText.NameOf(id, TeamOfHero(id), id == ownHeroId);
             if (EntityIds.IsMinion(id)) return "a minion";
             bool isOurs;
@@ -59,16 +70,16 @@ namespace Relay.Game
         }
 
         /// <summary>The line for an announcement. Null for one that is shown in another way or not at all.</summary>
-        public static string Of(AnnouncementMessage told, int ownHeroId)
+        public static string Of(AnnouncementMessage told, int ownHeroId, WhoIsWho names = null)
         {
-            string who = Start(NameOf(told.UnitId, ownHeroId));
+            string who = Start(NameOf(told.UnitId, ownHeroId, names));
             bool isMe = told.UnitId == ownHeroId;
             switch (told.Kind)
             {
                 case MatchEventKind.HeroFell: return $"{who} {(isMe ? "have" : "has")} fallen, back in {SecondsUntil(told.Amount, told.Tick)} s";
                 case MatchEventKind.RankReached: return $"{who} {(isMe ? "are" : "is")} rank {told.Amount} now";
                 case MatchEventKind.Spawned: return EntityIds.IsMinion(told.UnitId) ? null : $"{who} {(isMe ? "are" : "is")} back";
-                case MatchEventKind.CampWoke: return EntityIds.IsHero(told.OtherId) ? $"{Start(NameOf(told.OtherId, ownHeroId))} woke {NameOf(told.UnitId, ownHeroId)}" : null;
+                case MatchEventKind.CampWoke: return EntityIds.IsHero(told.OtherId) ? $"{Start(NameOf(told.OtherId, ownHeroId, names))} woke {NameOf(told.UnitId, ownHeroId)}" : null;
                 case MatchEventKind.CampGaveUp: return $"{who} goes home. Nothing hurts it on the way";
                 case MatchEventKind.OvertimeStarted: return "OVERTIME: hold the ring in the middle";
                 case MatchEventKind.RingChanged: return told.Team is Team team ? $"{DuelText.NameOf(team)} holds the ring" : "Nobody holds the ring";
@@ -82,9 +93,9 @@ namespace Relay.Game
         /// <summary>What ended the own recall.</summary>
         /// <param name="hurtBy">Whoever hit him, <see cref="EntityIds.None"/> for one he does not see. Null when nobody did.</param>
         /// <param name="order">What the player did instead. Null when he did nothing.</param>
-        public static string RecallStopped(int? hurtBy, Verb? order, int ownHeroId)
+        public static string RecallStopped(int? hurtBy, Verb? order, int ownHeroId, WhoIsWho names = null)
         {
-            string why = hurtBy is int id ? $"{Start(NameOf(id, ownHeroId))} hit you. "
+            string why = hurtBy is int id ? $"{Start(NameOf(id, ownHeroId, names))} hit you. "
                 : order == Verb.Move ? "You moved. "
                 : order == Verb.AttackTarget ? "You attacked. "
                 : order.HasValue && AbilitySlots.Of(order.Value).HasValue ? "You used a skill. "

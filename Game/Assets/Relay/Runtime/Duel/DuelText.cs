@@ -45,6 +45,10 @@ namespace Relay.Game
             _ => $"The server gave no seat ({reason}).",
         };
 
+        /// <summary>Why this game left a match by itself.</summary>
+        /// <param name="hero">His number, 0 when the server did not say who somebody is.</param>
+        public static string UnknownHero(int hero) => hero == 0 ? "The server does not say who the heroes are." : $"The match has a hero that this game does not know (number {hero}).";
+
         /// <summary>One line about the connection and the match.</summary>
         public static string Status(DuelSession session)
         {

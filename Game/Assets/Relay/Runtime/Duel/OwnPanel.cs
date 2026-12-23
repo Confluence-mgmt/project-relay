@@ -26,6 +26,9 @@ namespace Relay.Game
         public int Charges { get; }
         public int MaxCharges { get; }
 
+        /// <summary>This hero has nothing on this button yet: Braum's R.</summary>
+        public bool IsMissing => MaxCharges == 0;
+
         /// <summary>No cooldown is in the way. Only the server's own tick decides that, never the clock of this machine.</summary>
         public bool IsReady { get; }
 
@@ -38,7 +41,7 @@ namespace Relay.Game
         /// <summary>Something else is in the way: another cast, a stun, a root for E, or death.</summary>
         public bool IsHeld { get; }
 
-        /// <summary>Until <see cref="IsReady"/>. Above zero as long as it is not ready.</summary>
+        /// <summary>Until <see cref="IsReady"/>. Above zero as long as it is not ready, unless there is nothing at all.</summary>
         public double WaitSeconds { get; }
 
         /// <summary>The same from 1, just used, to 0.</summary>
@@ -47,10 +50,11 @@ namespace Relay.Game
         /// <summary>Until one more charge is back. 0 when all are there.</summary>
         public double ChargeSeconds { get; }
 
-        internal static SkillButton Of(OwnSnapshot own, AbilitySlot slot, int tick, double now, bool isAlive, bool isStunned, bool isRooted)
+        internal static SkillButton Of(HeroDef kit, OwnSnapshot own, AbilitySlot slot, int tick, double now, bool isAlive, bool isStunned, bool isRooted)
         {
             AbilityState state = own.Abilities[(int)slot];
-            AbilityDef ability = CastBook.Kit.Ability(slot);
+            AbilityDef ability = kit.Ability(slot);
+            if (ability == null) return new SkillButton(slot, 0, 0, false, false, false, true, 0, 0f, 0);
             int until = state.Charges > 0 ? state.NextCastTick : Math.Max(state.NextCastTick, state.NextChargeTick);
             bool isReady = tick >= until;
             // A first cast that has to wait although nothing was used up.
@@ -75,9 +79,16 @@ namespace Relay.Game
     {
         private readonly List<SkillButton> buttons = new List<SkillButton>();
         private readonly List<string> effects = new List<string>();
+        private readonly Func<HeroDef> kit;
+
+        /// <param name="kit">Of the own hero. Null: Jinwoo's.</param>
+        public OwnPanel(Func<HeroDef> kit = null) => this.kit = kit ?? (() => HeroKit.Guess);
 
         /// <summary>By <see cref="AbilitySlot"/>. Empty before the first snapshot.</summary>
         public IReadOnlyList<SkillButton> Buttons => buttons;
+
+        /// <summary>Whose buttons they are.</summary>
+        public HeroDef Kit { get; private set; } = HeroKit.Guess;
 
         /// <summary>What all shields together can still take.</summary>
         public int Shield { get; private set; }
@@ -105,8 +116,9 @@ namespace Relay.Game
             bool isStunned = Tell(StatusKind.Stun, "STUNNED"), isRooted = Tell(StatusKind.Root, "ROOTED");
             Tell(StatusKind.Slow, "SLOWED");
             if (own.DamageBuff is DamageBuff buff && buff.EndTick > newest.Tick) effects.Add($"+{buff.BonusBp / 100}% DAMAGE {Left(buff.EndTick)}");
+            Kit = kit();
             for (int slot = 0; slot < AbilitySlots.Count; slot++)
-                buttons.Add(SkillButton.Of(own, (AbilitySlot)slot, newest.Tick, now, IsAlive, isStunned, isRooted));
+                buttons.Add(SkillButton.Of(Kit, own, (AbilitySlot)slot, newest.Tick, now, IsAlive, isStunned, isRooted));
 
             bool Tell(StatusKind kind, string word)
             {

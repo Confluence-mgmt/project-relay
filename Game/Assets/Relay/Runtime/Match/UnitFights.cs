@@ -5,7 +5,7 @@ using Relay.Sim;
 
 namespace Relay.Game
 {
-    /// <summary>The shot of a minion, a gate, a core or a camp. A picture only: whether it hits, the HP says.</summary>
+    /// <summary>The shot of a minion, a gate, a core or a camp, or the arrow of a hero. A picture only: whether it hits, the HP says.</summary>
     public readonly struct UnitShot
     {
         internal UnitShot(int ownerId, UnitKind kind, Team? team, int targetId, MapPoint place, MapPoint way, float metresPerTick, float metresLeft)
@@ -76,6 +76,13 @@ namespace Relay.Game
             int land = e.Tick + CampNumbers.Of(kind).TellTicks;
             if (IndexOf(unit.Id, land) >= 0) return;
             attacks.Add(new Attack { UnitId = unit.Id, TargetId = e.TargetId, LandTick = land, IsTold = true, Aimed = newest.Tick > land ? unit : (UnitSnapshot?)null });
+        }
+
+        /// <summary>The arrow of a hero, which has just left. It follows like that of a minion.</summary>
+        public void Shoot(in ArrowShow arrow, IReadOnlyList<UnitPose> units, IReadOnlyList<HeroPose> heroes)
+        {
+            if (!Interpolation.TryFind(heroes, arrow.SourceId, out HeroPose hero) || !TryPlace(arrow.TargetId, units, heroes, out MapPoint target, out _)) return;
+            shots.Add(new UnitShot(hero.EntityId, UnitKind.Hero, hero.Team, arrow.TargetId, hero.Position, (target - hero.Position).Normalized(), arrow.MetresPerTick, LongestFlightMetres));
         }
 
         /// <summary>Call it every frame, after the events.</summary>

@@ -62,7 +62,7 @@ namespace Relay.Server
                 }
                 if (hadBot == (_bots[seat] != null)) continue;
                 isNew = true;
-                _log(hadBot ? $"The bot leaves seat {seat}" : $"A {_skill} bot plays {Lineup.NameOf(world.Heroes[seat].Def)} in seat {seat}");
+                _log(hadBot ? $"The bot leaves seat {seat}" : $"A {_skill} bot plays {HeroPicks.NameOf(world.Heroes[seat].Def)} in seat {seat}");
             }
             if (isNew) _playing = new MatchBots(_map, _bots.OfType<BotPlayer>().ToArray());
 

@@ -6,8 +6,8 @@ using Relay.Sim;
 namespace Relay.Game
 {
     /// <summary>
-    /// The heroes and the map that the server of a duel plays with, for the own hero to walk by. The server does not say which kit
-    /// it has, so scripts/play-duel.ps1 tells both the same (<see cref="LaunchOptions.IsPractice"/>).
+    /// The map that the server plays on, for the own hero to walk by. The heroes in here are only a guess until the server has said who is who
+    /// (<see cref="Relay.Client.OwnHeroRules.IsNamedByServer"/>).
     /// </summary>
     public static class DuelRules
     {
@@ -24,7 +24,7 @@ namespace Relay.Game
         {
             // Otherwise the picture would stand still when a gate falls, and new ways are made. In a duel none can fall.
             if (map.Field != null) map.MakeAll();
-            return new OwnHeroRules(Enumerable.Repeat(isPractice ? JinwooKit.Practice : JinwooKit.Hero, WorldState.SeatCount).ToArray(), map);
+            return new OwnHeroRules(Enumerable.Repeat(isPractice ? JinwooKit.Practice : JinwooKit.Hero, WorldState.SeatCount).ToArray(), map, isNamedByServer: true);
         }
     }
 }

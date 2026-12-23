@@ -63,13 +63,15 @@ namespace Relay.Game
             SnapshotMessage newest = client.State.Newest;
             while (client.State.TryTakeAnnouncement(out var told))
             {
-                Panel.Hear(told, client.HeroId, Time.realtimeSinceStartupAsDouble);
-                Recall.Hear(told, client.HeroId);
+                Panel.Hear(told, client.HeroId, Time.realtimeSinceStartupAsDouble, session.Who);
+                Recall.Hear(told, client.HeroId, session.Who);
             }
+            while (session.Who.TryTakeNews(out string change)) Panel.Tell(change, Time.realtimeSinceStartupAsDouble);
             Recall.Read(client.Status == ClientStatus.Playing ? newest : null, client.HeroId, session.Clock.Now);
             Panel.Read(newest, client.HeroId, session.Clock.Now, Time.realtimeSinceStartupAsDouble);
             DrawnUnits.At(client.State.Recent, session.Clock.Shown, units);
             Fights.Update(newest, units, heroes, session.Picture.Now);
+            while (session.Casts.TryTakeArrow(out ArrowShow arrow)) Fights.Shoot(arrow, units, heroes);
             for (; gone < Panel.Fallen.Count; gone++)
             {
                 int structure = Panel.Fallen[gone] - EntityIds.FirstStructure;
@@ -109,8 +111,10 @@ namespace Relay.Game
         public void DrawHud(HudPen pen, Camera view, DuelSession session, IReadOnlyList<HeroPose> heroes)
         {
             if (!Panel.IsMatch || !pen.Prepare(view)) return;
-            hud.Draw(pen, view, Panel, session.Client.HeroId, Recall.Channel);
+            hud.Draw(pen, view, Panel, session.Client.HeroId, Recall.Channel, session.Who);
             minimap.Draw(pen, view, units, heroes, session.Client.HeroId);
+            // Also while everybody waits for the start.
+            if (DuelControls.IsLineUpHeld() || session.Client.State.Newest.Tick == 0) hud.DrawLineUp(pen, view, session.Who);
         }
 
         /// <summary>A right click on the small map is an order to walk there.</summary>

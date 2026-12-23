@@ -7,7 +7,7 @@ namespace Relay.Game
     /// <summary>What scripts/play-duel.ps1 tells the game when it starts it. Anything missing or wrong is left at its default.</summary>
     public sealed class LaunchOptions
     {
-        public const string SeatArgument = "-relay-seat", PortArgument = "-relay-port", MatchArgument = "-relay-match", PlaceArgument = "-relay-place", KitArgument = "-relay-kit", MapArgument = "-relay-map";
+        public const string SeatArgument = "-relay-seat", PortArgument = "-relay-port", MatchArgument = "-relay-match", PlaceArgument = "-relay-place", KitArgument = "-relay-kit", MapArgument = "-relay-map", NameArgument = "-relay-name";
 
         private LaunchOptions() { }
 
@@ -30,6 +30,9 @@ namespace Relay.Game
         /// <summary>The map the server plays on: "full" is a whole match with minions, gates and camps, anything else a duel.</summary>
         public bool IsMatch { get; private set; }
 
+        /// <summary>What the others see. Null: the server finds a name.</summary>
+        public string Name { get; private set; }
+
         public static LaunchOptions Read(string[] arguments)
         {
             var options = new LaunchOptions();
@@ -40,6 +43,7 @@ namespace Relay.Game
             if (place == "left" || place == "right" || place == "middle") options.Place = place;
             options.IsPractice = After(KitArgument) == "practice";
             options.IsMatch = After(MapArgument) == "full";
+            options.Name = After(NameArgument);
             return options;
 
             string After(string name)

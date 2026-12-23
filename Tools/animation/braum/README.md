@@ -16,3 +16,4 @@ A clip is written as Jinwoo's are (`Tools/animation/README.md`), with three thin
 - `axe = [turned left, up, rolled]` is where the haft points, `shield` is where the shield looks. Seen from himself, not from his chest.
 - `[marks]` says which rule a drawn tick stands for: `strike = { rule = "basic", drawn = 9 }`. When the rules move it, the clip stretches with it.
 - `[walk]` in the charge is scaled to the distance in the rules, his steps too.
+- `skid = [from, to]` are the ticks in which his feet may slide. Everywhere else 1.3 cm is the limit.

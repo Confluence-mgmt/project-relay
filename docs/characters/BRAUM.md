@@ -53,33 +53,39 @@ Looked at and not used: Poly Haven's bull head (CC0, used in the first version),
 
 | Gate | Result |
 |---|---|
-| Triangles, materials, texture | 23,583 of 25,000, 1 of 2, 2048 |
-| Second blind judge, on the body before the last rebuild | **7 at game size** (readability 7.5), 5.5 close up: steel, stone and cloth read as plastic |
-| The last rebuild | Steel with hard lights and worn bevels, matte chipped stone, tufted fur, a beard of crossing clumps, hands of plate, shins with a calf. Not judged since |
+| Triangles, materials, texture | 23,907 of 25,000, 1 of 2, 2048 |
+| Light upper body over dark legs | 1.56 times, at least 1.25. The body judged last had 1.21 and failed: worn bright edges on his legs. They are quiet now |
+| Third blind judge | **7 at game size, 7 close up** (barely) |
 
-- **Close up is under the bar of 7 on paper.** The game view counts first (R103), so the moves came next.
+After that verdict only three things changed: the stone shoulder is a hewn boulder instead of a box, the pale chips on his chest are gone, his legs are darker.
+
 - **Bones:** the same names as Jinwoo's, and two more: `shield` on `hand_l` and `axe` on `hand_r`. Both turn on their own.
 
 ## His moves
+
+First blind judge: held shield and death 7, blow 1, Sweep and run 6, idle, blow 2, charge and wall 5, stun and victory 4. All but the first two were drawn again.
+The table shows the second version, not judged yet.
 
 Clips in `Tools/animation/braum/clips`. How to look at them and change them: `Tools/animation/braum/README.md`.
 
 | Clip | Ticks | Lands | What you see |
 |---|---:|---|---|
-| `braum_idle` | 80, loops | | Low behind the shield, breathes, rolls the axe once in his fist |
-| `braum_run` | 20, loops | | Two heavy steps, the axe trails low and wide |
-| `braum_basic_chop` | 27 | windup of the basic | The axe over his shoulder, straight down, his back goes into it |
-| `braum_basic_back` | 27 | windup of the basic | Wound up over the shield, a flat backhand with the hammer side |
-| `braum_q` | 24 | first tick of Sweep | From far behind his right past his left. The rules' whole arc is cut within a tick and a half |
-| `braum_w` | 9 | shut by half the block window | Sinks behind the shield until only the helm looks over it |
+| `braum_idle` | 84, loops | | The shield is tipped back 35 degrees, so its blue face shows. A slow heave, the back foot stamps, the axe rolls in his fist |
+| `braum_run` | 20, loops | | The hips drop on every step. Shield and axe follow a tick and a half late |
+| `braum_basic_chop` | 27 | windup of the basic | Over his shoulder, a big step into it, straight down. The axe drags him on |
+| `braum_basic_back` | 27 | windup of the basic | The shield opens like a door, wound up far on his left, a flat backhand until the arm is out on his right |
+| `braum_q` | 26 | first tick of Sweep | From behind his right to far out on his left, on a pivoting back foot. The rules' whole arc is cut within a tick and a half |
+| `braum_w` | 9 | shut on tick 3 | Sinks behind the shield until only the helm looks over it |
 | `braum_w_hold`, `braum_w_walk` in 8 directions | 44 and 24, loop | | As long as the rules let him stand. The shield stays on the aim |
 | `braum_w_hit`, `braum_w_down` | 10, 9 | | Driven back a hand's breadth. Down again |
-| `braum_e` | 26 | goes, stops and is free as the rules say | The stone shoulder first, shield and axe behind |
-| `braum_r` | 36 | the wall's tick | Out of the held shield: heaves it over his head and drives its foot into the ground |
-| `braum_stun`, `braum_death`, `braum_victory` | 44 loops, 56, 78 | | Shield hangs. Falls like a gate, over his shield. Beats the axe on the shield twice, then holds it up |
+| `braum_e` | 26 | goes, stops and is free as the rules say | Three ticks of crouch, then shield and stone shoulder lead. He throws himself back and skids to a stop |
+| `braum_r` | 40 | the wall's tick | Slams the shield's foot into the ground, gets under it, heaves the wall up with his whole back |
+| `braum_stun`, `braum_death`, `braum_victory` | 44 loops, 56, 84 | | Iron hangs low, he goes round in a wide circle. Falls like a gate. Axe thrust high, shield arm wide, two more roars |
 
 - **No hit tick is typed as a fact.** A clip says for which tick it was drawn, the rules say where it goes. Tests move the rules and the blows follow.
-- **Rampart** is not in the kit yet (T-086): its 0.55 seconds come from the spec. When T-086 adds it, `motion.py` looks for `releaseTick` or `firstTick` in `r:`.
+- **T-086:** its held W and its Rampart (`riseTick`) are read as soon as they are on main. A test feeds a kit of that shape to the reader.
+- **Feet:** measured on every quarter tick with the ground he covers: 1.2 cm at most. Only the braking skid of the charge slides, on purpose.
+- **Nothing goes through anything:** axe, shield and helm are measured against each other, inside each move and where one runs into the next.
 - **W** is drawn for any length: `w`, then `w_hold` or `w_walk`, then `w_down`. A held shield of 60 ticks needs no new clip.
 - **Film:** `film.py` draws him beside Jinwoo from the game camera. The last one is in `/home/claude/keep/braum-moves`, outside the repo.
 - **Not done:** effects, the stepping version of the two blows (R98), and Unity.

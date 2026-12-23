@@ -241,6 +241,17 @@ Equal lines, 500 duels for each two heroes, for each player and minute, "before"
 - **On a steady line** E and R begin on the server's tick in 95 to 100 of 100 presses, out of standing, walking and a windup, once the server has answered a few orders. At 40 pictures a second it takes about ten orders, and at 30 only 73 to 88 of 100 are right. The very first order of a match: 92 of 100 with 200 pictures a second, 78 to 87 with 60, because
   all that is known by then is how long the join took, and that waited at the server for up to a tick.
 - **What is left at 80 and 140 ms** comes from the line itself, which here takes up to a tenth of its ping longer now and then and loses 1 to 2% of the packets, and from what the other player does in the meantime.
+- **On an uneven line** the middle between the answers is taken, as long as they contradict each other by no more than 25 ms. By more, the line has changed, and the old answers are dropped. Orders on the server's tick, 60 pictures a second, 1% loss:
+
+  | A packet takes longer by up to | Before | Now |
+  |---|---|---|
+  | 25 ms | 87% | 88% |
+  | 30 ms | 84% | 84% |
+  | 40 ms | 74% | 72% |
+  | 60 ms | 57% | 56% |
+
+  Up to 20 ms the new clock is better, and from 40 ms on a little worse.
+- **At 30 pictures a second the first order of a match got worse:** 61 to 70 of 100 were on time before, now 30 to 40. After a few orders it is the other way round.
 - **Nobody gains by it:** played again with 200 duels for each row, longer lines and lag switches still lose or change nothing.
 
 ### Lag switches

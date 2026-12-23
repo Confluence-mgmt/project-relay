@@ -58,8 +58,9 @@ namespace Relay.Client
         {
             if (_orders.Count == Orders) _orders.Dequeue();
             _orders.Enqueue((from - sentAt, to - sentAt));
-            // When they contradict each other by much, the line has changed, and the newest ones count. By a little is only an uneven line.
-            while (Answered() is var (least, most) && least > most + UnevenTicks) _orders.Dequeue();
+            // When they contradict each other by a little, it is only an uneven line. By much, the line has changed: then only those stay that agree with the newest.
+            if (Contradiction() <= UnevenTicks) return;
+            while (Contradiction() > 0) _orders.Dequeue();
         }
 
         public void Run(double clock, double limit)
@@ -109,6 +110,8 @@ namespace Relay.Client
             }
             return (from + to) / 2;
         }
+
+        private double Contradiction() => Answered() is var (from, to) ? from - to : 0;
 
         /// <summary>What all answers agree on. The first is larger than the second when they do not.</summary>
         private (double From, double To) Answered()

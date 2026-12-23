@@ -122,11 +122,27 @@ namespace Relay.Tools.Tests.Matrix
         [Fact]
         public void Who_can_still_hit_someone_who_walks_away()
         {
-            // His blow comes on 6, and he may be 250 mm out of reach then. Someone at 1 m a second is 7 steps, 233 mm, further away by that time.
-            var slow = new MatrixHero("slow", new HeroDef(1_000, 1_000, 500, Jab));
-            var fast = new MatrixHero("fast", new HeroDef(1_000, 6_000, 500, Jab)); // 1,400 mm in the same time
+            // His blow comes on 16, and he may be 2 m out of reach then. Someone at 3.5 m a second is 17 steps, 1,983 mm, further away by that time.
+            var fist = new BasicAttackDef(100, 2_000, 30, 16, 0);
+            var slow = new MatrixHero("slow", new HeroDef(1_000, 3_500, 500, fist));
+            var fast = new MatrixHero("fast", new HeroDef(1_000, 6_000, 500, fist)); // 3,400 mm in the same time
             var rows = FrameData.Chases(new[] { slow, fast });
             Assert.Equal(new[] { 2_000, 0 }, rows[0].FurthestMm);
+
+            // The flag finds the same by itself, for either side: the one who is too fast walks out of it.
+            Flag[] Of(MatrixHero a, MatrixHero b)
+            {
+                var pair = Pairs.List(new[] { a, b }).Single(p => p.Name == $"{a.Id} basic x {b.Id} basic");
+                Pairs.Play(pair);
+                return pair.Flags.Where(f => f.Kind == FlagKind.WalksOutOfIt).ToArray();
+            }
+            var found = Of(slow, fast);
+            Assert.NotEmpty(found);
+            Assert.All(found, f => Assert.Equal((0, 0, 16), (f.Side, f.Offset, f.Tick)));
+            Assert.Contains(found, f => f.Scene.DistanceMm == 2_000 && f.Amount == 3_400);
+            Assert.All(Of(fast, slow), f => Assert.Equal(1, f.Side));
+            Assert.Equal(found.Length, Of(fast, slow).Length);
+            Assert.Empty(Of(slow, new MatrixHero("other", slow.Def)));
         }
 
         // 2.
@@ -193,6 +209,9 @@ namespace Relay.Tools.Tests.Matrix
                     }));
                 case FlagKind.BlockCostsMore:
                     return (Hero("quick", new BasicAttackDef(20, 2_000, 10, 3, 0), q: Strike(6)), "basic", Hero("statue", w: Guard(control: 40)), "W", null);
+                case FlagKind.WalksOutOfIt:
+                    // He stands 20 ticks for his blow, and the other one walks 3.5 m meanwhile.
+                    return (Hero("slow fist", new BasicAttackDef(100, 2_000, 40, 20, 0)), "basic", plain, "basic", null);
                 case FlagKind.OrderEaten:
                     // As it was before ruling R73: any press in a stun is refused.
                     return (stunner, "Q", Hero("guard", w: Guard()), "W", PlantedStages.After((world, tick) =>

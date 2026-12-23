@@ -17,6 +17,12 @@ namespace Relay.Game
         // A later blow on the same block. None is held for longer.
         private const int SameBlockTicks = 90;
 
+        // What is older than this when it comes, came after a gap: the window hung, or the connection did. Nobody wants to hear the past at once.
+        internal const int StaleTicks = 15;
+
+        // The server's word for a press that was heard at once comes within this time, or never.
+        private const double PressSeconds = 1;
+
         // A cast that is known to the picture. Only for heroes without a body: for the others HeroStage does this.
         private struct Act
         {
@@ -49,7 +55,9 @@ namespace Relay.Game
         private readonly bool[] isFlying = new bool[WorldState.SeatCount], wasAlive = new bool[WorldState.SeatCount];
         private readonly int[] lastBlocked = new int[WorldState.SeatCount], lastStunned = new int[WorldState.SeatCount];
         private readonly (int HeroId, int Tick)[] crits = new (int, int)[MostCrits];
-        private int critCount, hitCount, nextNote, frame, fallen, me, lastCoin;
+        private double pressedAt, clock;
+        private AbilitySlot pressed;
+        private int newestTick, critCount, hitCount, nextNote, frame, fallen, me, lastCoin;
         private bool isKnown, isOver;
         private MapPoint ear;
         private DuelSession session;
@@ -77,6 +85,7 @@ namespace Relay.Game
             for (int seat = 0; seat < WorldState.SeatCount; seat++) lastBlocked[seat] = lastStunned[seat] = -1000;
             hitCount = critCount = fallen = 0;
             lastCoin = -1000;
+            pressedAt = -PressSeconds;
             isKnown = isOver = false;
             ear = default;
         }
@@ -99,6 +108,23 @@ namespace Relay.Game
         /// <summary>Something of the interface: a window, a purchase, a choice.</summary>
         public void Click(Sound sound) => player.Play(sound);
 
+        /// <summary>
+        /// The player pressed an ability, and it goes to the server. Most of them this client plays ahead by itself, and then they sound with their picture.
+        /// One that is over at once, Kite's Turn, is not among those: it is heard here if nothing stands in its way, and not again when the answer comes.
+        /// </summary>
+        public void Pressed(AbilitySlot slot, DuelSession now, IReadOnlyList<HeroPose> poses)
+        {
+            SnapshotMessage newest = now.Client.State.Newest;
+            int id = now.Client.HeroId;
+            if (newest?.Own == null || HeroKit.Of(now.Client, id).Ability(slot)?.ControlTick != 0 || !now.Own.Buttons[(int)slot].IsReady || now.Client.Own?.Cast != null) return;
+            if (!Interpolation.TryFind(poses, id, out HeroPose hero) || !hero.IsAlive) return;
+            for (int i = 0; i < newest.Own.Statuses.Count; i++)
+                if (newest.Own.Statuses[i].Kind == StatusKind.Stun && newest.Own.Statuses[i].EndTick > newest.Tick) return;
+            (session, heroes, me, ear) = (now, poses, id, hero.Position);
+            Begin(id, MoveOf(slot), 0);
+            (pressed, pressedAt) = (slot, clock);
+        }
+
         /// <summary>Call it every frame, when everybody has his place.</summary>
         /// <param name="shown">The heroes with a body of their own. Null when there are none.</param>
         /// <param name="seconds">Of the window.</param>
@@ -110,6 +136,9 @@ namespace Relay.Game
             heroes = poses;
             units = match.Units;
             me = session.Client.HeroId;
+            newestTick = session.Client.State.Newest?.Tick ?? 0;
+            clock = seconds;
+            player.Tell(seconds);
             frame++;
             if (Interpolation.TryFind(poses, me, out HeroPose own)) ear = own.Position;
 
@@ -137,8 +166,13 @@ namespace Relay.Game
         // What can be taken back of one hero: his move, and the flight of his dragon, which goes on without him.
         private static int OwnerOf(int heroId, bool isFlight) => heroId * OwnersEach + (isFlight ? 1 : 0);
 
+        private bool IsStale(double tick) => tick < newestTick - StaleTicks;
+
         private void Read(in HeroCue cue)
         {
+            // A move that began long ago may still have something to come. What the server said of a blow is over.
+            bool isWord = cue.Kind != CueKind.Began && cue.Kind != CueKind.BrokenOff && cue.Kind != CueKind.Died;
+            if (isWord && IsStale(stage.Now - cue.Late)) return;
             switch (cue.Kind)
             {
                 case CueKind.Began:
@@ -248,6 +282,11 @@ namespace Relay.Game
             }
             if (free < 0) return;
             acts[free] = new Act { CastId = castId, HeroId = heroId, Move = move, Start = start, End = end, Frame = frame };
+            if (heroId == me && castId > 0 && move == MoveOf(pressed) && clock - pressedAt < PressSeconds)
+            {
+                pressedAt = -PressSeconds; // this is the answer to it
+                return;
+            }
             Begin(heroId, move, time - start);
         }
 
@@ -261,6 +300,7 @@ namespace Relay.Game
 
         private void Tell(CombatEventMessage e)
         {
+            if (IsStale(e.Tick)) return;
             if (critCount < crits.Length && IsCrit(e)) crits[critCount++] = (e.SourceId, e.Tick);
             switch (e.Kind)
             {
@@ -387,6 +427,7 @@ namespace Relay.Game
             for (int i = 0; i < match.Told.Count; i++)
             {
                 AnnouncementMessage told = match.Told[i];
+                if (IsStale(told.Tick)) continue;
                 if (told.Kind == MatchEventKind.GoldEarned && told.UnitId == me && told.Tick != lastCoin)
                 {
                     lastCoin = told.Tick;
@@ -402,7 +443,8 @@ namespace Relay.Game
                 if (isKnown) Play(Sound.GateFall, TryPlace(gone[fallen], out MapPoint gate) ? gate : ear, false, 0f, leastGain: 0.35f);
             isKnown |= match.Panel.IsMatch;
 
-            for (int i = 0; i < match.SmithSaid.Count; i++) Say(match.SmithSaid[i]);
+            for (int i = 0; i < match.SmithSaid.Count; i++)
+                if (!IsStale(match.SmithSaid[i].Tick)) Say(match.SmithSaid[i]);
         }
 
         // All of it is public, so the great moments are heard on the whole map, only quieter.

@@ -65,7 +65,7 @@ namespace Relay.Game
             }
             else isLow = false;
             if (newest.Match != null) FollowClock(newest);
-            FollowRecalls(match, heroes, me, ear);
+            FollowRecalls(newest.Tick, match, heroes, me, ear);
             FollowPings(newest, own.Team);
             lastTick = newest.Tick;
         }
@@ -190,13 +190,13 @@ namespace Relay.Game
             smithRams = Math.Max(smithRams, Math.Max(newest.Smith?.BlueRams?.WaveTick ?? -1, newest.Smith?.RedRams?.WaveTick ?? -1));
         }
 
-        private void FollowRecalls(MatchView match, IReadOnlyList<HeroPose> heroes, int me, MapPoint ear)
+        private void FollowRecalls(int newestTick, MatchView match, IReadOnlyList<HeroPose> heroes, int me, MapPoint ear)
         {
             for (int i = 0; i < match.Told.Count; i++)
             {
                 AnnouncementMessage said = match.Told[i];
                 bool isStart = said.Kind == MatchEventKind.RecallStarted;
-                if (!isStart && said.Kind != MatchEventKind.RecallEnded) continue;
+                if (!isStart && said.Kind != MatchEventKind.RecallEnded || said.Tick < newestTick - SoundBook.StaleTicks) continue;
                 bool isMine = said.UnitId == me, isHome = !isStart && said.Amount == 1;
                 // Where he stood. The own hero is at home already, and hears it there.
                 MapPoint place = ear;

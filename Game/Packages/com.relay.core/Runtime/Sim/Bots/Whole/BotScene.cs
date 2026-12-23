@@ -27,7 +27,7 @@ namespace Relay.Sim
             {
                 if (!memory.HasNoticed(foe.Index, view.Tick, skill.ReactionTicks)) continue;
                 bool isTold = !(foe.Cast is SeenCast cast) || memory.SawStart(foe.Index, cast);
-                _noticed.Add(isTold ? foe : new SeenHero(foe.Id, foe.Place, foe.Hp, foe.MaxHp, foe.Level, foe.Def, null));
+                _noticed.Add(isTold ? foe : new SeenHero(foe.Id, foe.Place, foe.Hp, foe.MaxHp, foe.Level, foe.Def, null, foe.Spec, foe.SheetNow));
             }
         }
 

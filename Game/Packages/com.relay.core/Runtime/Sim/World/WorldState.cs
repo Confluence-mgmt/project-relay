@@ -101,6 +101,12 @@ namespace Relay.Sim
         /// </summary>
         public SmithState SmithMemory { get; set; }
 
+        /// <summary>
+        /// What all six have picked, and what they play with. <see cref="ISpecStage"/> writes it. Nobody may be told more of it than
+        /// <see cref="SpecChoice.KnownTo"/> says. It never changes in place, so a clone can share it.
+        /// </summary>
+        public ChoiceState Choices { get; set; }
+
         /// <summary>How many there are for <see cref="UnitAt"/>.</summary>
         public int UnitCount => Heroes.Length + Structures.Length + Camps.Length + Minions.Length;
 
@@ -298,19 +304,24 @@ namespace Relay.Sim
         /// Sends the shot of a ranged basic after its target, from where the hero stands now. It takes the hero's damage bonus of
         /// this moment with it.
         /// </summary>
-        public FollowingShot FireFollowingShot(HeroState owner, int castId, int targetId) =>
-            FireFollowingShot(owner.EntityId, owner.Team, castId, targetId, owner.BasicDamage, owner.Def.Basic.ProjectileSpeedMmPerSec, owner.Position,
-                owner.AttackerBp);
+        /// <param name="isSecond">The one that <see cref="UpgradeId.TwinArrow"/> sends along, for a share of the damage.</param>
+        public FollowingShot FireFollowingShot(HeroState owner, int castId, int targetId, bool isSecond = false)
+        {
+            int damage = isSecond ? Math.Max(1, (int)((long)owner.BasicDamage * SpecTable.TwinArrowBp / StatTable.FullBp)) : owner.BasicDamage;
+            long distance = TryFind(targetId, out UnitInfo target) ? (target.Place - owner.Position).LengthSquared : 0;
+            return FireFollowingShot(owner.EntityId, owner.Team, castId, targetId, damage, owner.Def.Basic.ProjectileSpeedMmPerSec, owner.Position,
+                owner.AttackerBp, distanceSquared: distance, isSecond: isSecond);
+        }
 
         /// <summary>Sends a shot after its target for anyone: a ranged minion, a gate or a core.</summary>
         /// <param name="damage">Before any multiplier.</param>
         /// <param name="origin">The center of the owner, also for a gate: its own walls do not stop its shot.</param>
         /// <param name="canBeBlocked">See <see cref="PendingHit.CanBeBlocked"/>.</param>
         public FollowingShot FireFollowingShot(int ownerId, Team ownerTeam, int castId, int targetId, int damage, int speedMmPerSec, Vec2 origin,
-            int attackerBp = DamageFormula.FullBp, bool canBeBlocked = true)
+            int attackerBp = DamageFormula.FullBp, bool canBeBlocked = true, long distanceSquared = 0, bool isSecond = false)
         {
             var fired = new FollowingShot(_nextProjectileId++, ownerId, ownerTeam, castId, targetId, damage, speedMmPerSec, origin, Tick,
-                attackerBp, canBeBlocked);
+                attackerBp, canBeBlocked, distanceSquared, isSecond);
             FollowingShots = With(FollowingShots, fired);
             return fired;
         }
@@ -402,6 +413,7 @@ namespace Relay.Sim
             EconomyMemory.WriteTo(hasher);
             EndingMemory.WriteTo(hasher);
             SmithMemory.WriteTo(hasher);
+            Choices.WriteTo(hasher);
         }
     }
 }

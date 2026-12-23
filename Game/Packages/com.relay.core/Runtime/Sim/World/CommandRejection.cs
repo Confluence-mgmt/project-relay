@@ -34,5 +34,8 @@ namespace Relay.Sim
 
         /// <summary>A ping of a lane that is not one of <see cref="SmithLane"/>.</summary>
         UnknownLane = 6,
+
+        /// <summary>A choice that is not one of the four of <see cref="Verb.Choose"/>.</summary>
+        UnknownChoice = 7,
     }
 }

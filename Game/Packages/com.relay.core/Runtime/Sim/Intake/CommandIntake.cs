@@ -42,6 +42,7 @@ namespace Relay.Sim
                     tick.SmithOrders.Add(new SmithOrder(command.Seat, command.Sequence, kind));
                     tick.SmithCommands.Add(sorted[i]);
                 }
+                else if (command.Verb == Verb.Choose) tick.ChoiceCommands.Add(sorted[i]);
                 else tick.Commands.Add(sorted[i]);
             }
         }
@@ -79,6 +80,9 @@ namespace Relay.Sim
                 case Verb.PingLane:
                     if (tick.Field == null) return RejectReason.UnknownVerb;
                     return command.TargetId == (int)SmithLane.Upper || command.TargetId == (int)SmithLane.Lower ? (RejectReason?)null : RejectReason.UnknownLane;
+                case Verb.Choose:
+                    if (tick.Field == null) return RejectReason.UnknownVerb;
+                    return command.TargetId >= 1 && command.TargetId <= 4 ? (RejectReason?)null : RejectReason.UnknownChoice;
                 case Verb.Stop:
                 case Verb.Hold:
                 case Verb.CastQ:

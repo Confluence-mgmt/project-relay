@@ -367,7 +367,7 @@ namespace Relay.Sim.Tests.Projectiles
             var tried = new List<string>();
             var missed = StateFields.NotInChecksum(world, () => TestWorlds.Checksum(world), tried, new List<string>());
             Assert.True(missed.Count == 0, "Not in WriteTo: " + string.Join(", ", missed));
-            Assert.Equal(new[] { "AttackerBp", "CanBeBlocked", "CastId", "Damage", "Id", "OwnerId", "OwnerTeam", "Place.X", "Place.Y", "SpeedMmPerSec", "StartTick", "TargetId" },
+            Assert.Equal(new[] { "AttackerBp", "CanBeBlocked", "CastId", "Damage", "DistanceSquared", "Id", "IsSecond", "OwnerId", "OwnerTeam", "Place.X", "Place.Y", "SpeedMmPerSec", "StartTick", "TargetId" },
                 tried.Where(t => t.StartsWith("WorldState.FollowingShots[0].")).Select(t => t.Split("].")[1]).Order(StringComparer.Ordinal));
             var copy = world.Clone();
             ulong checksum = TestWorlds.Checksum(world);

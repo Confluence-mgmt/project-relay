@@ -327,15 +327,15 @@ namespace Relay.Sim.Tests.Loop
             };
             Assert.DoesNotContain(events, e => needsAbilities.Contains(e.Kind));
             Assert.All(Enum.GetValues<SimEventKind>().Except(needsAbilities), kind => Assert.Contains(events, e => e.Kind == kind));
-            // A duel has no lanes to ping: ReplayTests.Claims_are_recorded does that.
-            Assert.All(Enum.GetValues<RejectReason>().Where(r => r != RejectReason.UnknownLane), reason => Assert.Contains(reason, refused));
+            // A duel has no lanes to ping and nothing to choose: ReplayTests.Claims_are_recorded and SpecMatchTests do that.
+            Assert.All(Enum.GetValues<RejectReason>().Where(r => r != RejectReason.UnknownLane && r != RejectReason.UnknownChoice), reason => Assert.Contains(reason, refused));
             Assert.Contains(events, e => e.Flags == SimEventFlags.Lethal);
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > LongRun - 300);
             Assert.All(new[] { Team.Blue, Team.Red }, team => Assert.Contains(match.World.Heroes, h => h.Team == team && h.IsAlive));
 
             // Two runs in one program can agree and still differ from another computer. This value must be the same everywhere.
             // It changes only when the rules or the state change on purpose. Then old replays are incompatible.
-            Assert.Equal("18892eff444b3eee", first[^1].ToString("x16"));
+            Assert.Equal("ca89e28caec4705a", first[^1].ToString("x16"));
         }
 
         [Fact]
@@ -383,12 +383,12 @@ namespace Relay.Sim.Tests.Loop
         {
             const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
             foreach (var stage in new[] { typeof(CommandIntake), typeof(MovementStage), typeof(CombatStage), typeof(CastingStage), typeof(ProjectileStage),
-                typeof(LaneStage), typeof(CampStage), typeof(EconomyStage), typeof(EndingStage), typeof(RecallStage), typeof(SmithStage) })
+                typeof(LaneStage), typeof(CampStage), typeof(EconomyStage), typeof(EndingStage), typeof(RecallStage), typeof(SmithStage), typeof(SpecStage) })
                 // Except working memory, see Stages.cs. That a match can go on from a copy is what A_copy_... tests.
                 Assert.Empty(stage.GetFields(all).Where(f => !f.IsLiteral && !(f.IsInitOnly && !f.IsStatic && f.Name.StartsWith("_work"))).Select(f => $"{stage.Name}.{f.Name}"));
 
             var kept = new[] { typeof(WorldState), typeof(ICommandIntake), typeof(IMovementStage), typeof(ICombatStage), typeof(ICastingStage), typeof(IProjectileStage), typeof(ITerrain[]), typeof(SightMap),
-                typeof(ILaneStage), typeof(ICampStage), typeof(IEconomyStage), typeof(IEndingStage), typeof(IRecallStage), typeof(ISmithStage), typeof(MatchField) };
+                typeof(ILaneStage), typeof(ICampStage), typeof(IEconomyStage), typeof(IEndingStage), typeof(IRecallStage), typeof(ISmithStage), typeof(ISpecStage), typeof(MatchField) };
             Assert.All(typeof(Simulation).GetFields(all).Where(f => !f.IsLiteral), f =>
             {
                 Assert.True(f.IsInitOnly, f.Name);

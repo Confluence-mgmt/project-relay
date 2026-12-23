@@ -58,7 +58,7 @@ namespace Relay.Sim
                     if (isPhantom[met] && !(caughtAt[met] <= time)) caughtAt[met] = time;
                     var (damage, kind) = hero.DamageOf(hit.Amount, hit.Damage);
                     tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, heroes[met].EntityId, damage, hero.AttackerBp,
-                        hero.Position - Along(starts[met], ends[met], time), time, status: hit.Status, kind: kind));
+                        hero.Position - Along(starts[met], ends[met], time), time, status: hit.Status, kind: kind, amount: hit.Amount));
                     CastingStage.AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
                 }
                 if (isOver) hero.Cast = cast.WithoutDash();

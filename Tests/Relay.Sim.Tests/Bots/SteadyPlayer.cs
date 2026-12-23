@@ -21,6 +21,13 @@ namespace Relay.Sim.Tests.Bots
         /// <summary>What he decided a third of a second ago.</summary>
         public Command? Play(WorldState world)
         {
+            // He chooses too, a third of a second late as with everything: the fists that go first into the wave get the tough spec, the arrows the long bow.
+            if (world.Choices.Offer(world.Tick, _seat) is ChoiceTier tier && world.Tick == ChoiceClock.OpenTick(tier) + LateTicks)
+            {
+                int side = _seat % 3 == 2 ? 2 : 1;
+                _lastSequence = Math.Max(_lastSequence, world.Seats[_seat].LastSequence) + 1;
+                return new Command(_seat, _lastSequence, 0, Verb.Choose, (tier == ChoiceTier.Upgrade ? 2 : 0) + side, 0, 0);
+            }
             _orders.Enqueue(world.Tick % OrderEvery == _seat ? Decide(world) : null);
             if (_orders.Count <= LateTicks || !(_orders.Dequeue() is Command order) || !world.Heroes[_seat].IsAlive) return null;
             _lastSequence = Math.Max(_lastSequence, world.Seats[_seat].LastSequence) + 1;

@@ -94,6 +94,12 @@ namespace Relay.Sim
         /// <summary>Written by stage 1: the commands that <see cref="SmithOrders"/> came from, for the recording.</summary>
         internal List<StampedCommand> SmithCommands { get; } = new List<StampedCommand>();
 
+        /// <summary>Written by stage 1: the accepted picks (<see cref="Verb.Choose"/>). They are not in <see cref="Commands"/>.</summary>
+        public List<StampedCommand> ChoiceCommands { get; } = new List<StampedCommand>();
+
+        /// <summary>Written by <see cref="ISpecStage.Choose"/>: the picks that changed nothing, and why.</summary>
+        public List<ChoiceRefused> ChoiceRefusals { get; } = new List<ChoiceRefused>();
+
         /// <summary>Written by <see cref="ISmithStage.Halt"/>: who stands still for him from this tick on, for the end of the tick.</summary>
         internal List<int> Claiming { get; } = new List<int>();
 
@@ -162,7 +168,8 @@ namespace Relay.Sim
     {
         public PendingHit(int castId, int sourceId, int targetId, int baseDamage, int attackerBp = DamageFormula.FullBp,
             Vec2 toSource = default, ImpactTime time = default, int executeBelowBp = 0, HitStatus? status = null, HitPush? push = null,
-            HitKind kind = HitKind.Physical, bool canBeBlocked = true, int campBp = DamageFormula.FullBp, WaveKind wave = WaveKind.None, int markTicks = 0)
+            HitKind kind = HitKind.Physical, bool canBeBlocked = true, int campBp = DamageFormula.FullBp, WaveKind wave = WaveKind.None, int markTicks = 0,
+            HitWay way = HitWay.Ability, AmountId amount = default, long distanceSquared = 0, bool isSecond = false)
         {
             CastId = castId;
             SourceId = sourceId;
@@ -179,7 +186,23 @@ namespace Relay.Sim
             CampBp = campBp;
             Wave = wave;
             MarkTicks = markTicks;
+            Way = way;
+            Amount = amount;
+            DistanceSquared = distanceSquared;
+            IsSecond = isSecond;
         }
+
+        /// <summary>A basic or a button. Only told of what heroes do.</summary>
+        public HitWay Way { get; }
+
+        /// <summary>Which part of which button it is. The default for a basic, and for everything that has no name in the stats.</summary>
+        public AmountId Amount { get; }
+
+        /// <summary>For a basic: between the two, for an arrow when it left and for a blow when it lands.</summary>
+        public long DistanceSquared { get; }
+
+        /// <summary>The second arrow of <see cref="UpgradeId.TwinArrow"/>.</summary>
+        public bool IsSecond { get; }
 
         public int CastId { get; }
         public int SourceId { get; }

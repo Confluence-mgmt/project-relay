@@ -59,7 +59,7 @@ namespace Relay.Sim
         private static void TryStart(WorldState world, TickData tick, HeroState hero, int sequence)
         {
             if (hero.RecallStartTick.HasValue) return;
-            if (hero.Has(StatusKind.Stun) || hero.Has(StatusKind.Root))
+            if (hero.IsStunned || hero.Has(StatusKind.Root))
             {
                 tick.CastRefusals.Add(new CastRefusal(hero.Seat, sequence, CastRefusalReason.Disabled));
                 return;
@@ -86,7 +86,7 @@ namespace Relay.Sim
             foreach (var hero in world.Heroes)
             {
                 if (!hero.RecallStartTick.HasValue) continue;
-                if (!hero.IsAlive || hero.Has(StatusKind.Stun) || hero.Has(StatusKind.Root) || IsHurt(tick.Events, hero.EntityId) || tick.Pushed.Contains(hero.EntityId))
+                if (!hero.IsAlive || hero.IsStunned || hero.Has(StatusKind.Root) || IsHurt(tick.Events, hero.EntityId) || tick.Pushed.Contains(hero.EntityId))
                     Stop(world, tick, hero);
             }
         }

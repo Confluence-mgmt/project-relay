@@ -121,7 +121,7 @@ namespace Relay.Sim.Tests.Combat
             arena.Enemy.Position = new Vec2(0, 2000);
             arena.Step();
             Assert.Null(arena.Hero.MoveGoal);
-            Assert.Equal(new AttackWindup(1, arena.Enemy.EntityId, 102), arena.Hero.Windup);
+            Assert.Equal(new AttackWindup(1, arena.Enemy.EntityId, 102, 6), arena.Hero.Windup);
             Assert.Equal(Direction.From(new Vec2(0, 1)), arena.Hero.Facing);
             Assert.Equal(new[] { 102 }, arena.TicksOf(SimEventKind.AttackStarted));
         }

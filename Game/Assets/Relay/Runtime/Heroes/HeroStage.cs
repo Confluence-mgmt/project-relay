@@ -244,8 +244,7 @@ namespace Relay.Game
             if (actor == null || !actor.IsShown || !actor.Pose.IsAlive) return;
             double start = actor.FromServer(e.Tick);
             Act held = GuardOf(actor);
-            // He came into sight behind his arms. Then they have been up for a while.
-            held ??= actor.Begin(Move.W, start - Moves.Of(Move.W).Ticks, actor.Pose.Facing);
+            held ??= BehindHisArms(actor, start);
             actor.Shake(held, start);
             actor.GainPower(start);
             actor.Pause(held, start - held.Start, BlockPause);
@@ -253,6 +252,9 @@ namespace Relay.Game
             EffectRow[] rows = Moves.Of(Move.W).Def.Parry;
             if (rows != null) Play(new Show { Rows = rows, Of = actor, Heard = start, Facing = held.Facing, IsAgain = held.Parries > 1, Seed = e.CastId * 7 + e.Tick });
         }
+
+        // They have been up for a while.
+        private Act BehindHisArms(HeroActor actor, double time) => actor.Begin(Move.W, time - Moves.Of(Move.W).Ticks, actor.Pose.Facing);
 
         private Act GuardOf(HeroActor actor)
         {
@@ -303,7 +305,7 @@ namespace Relay.Game
                 actor.Stand(pose, casts.TimeOf(id, now), now);
                 double passed = isNew ? 0 : Math.Max(0, actor.Time - before);
                 if (wasAlive && !pose.IsAlive) cues.Add(new HeroCue(CueKind.Died, Move.Death, id, EntityIds.None, 0, 0f, 0, pose.Position));
-                if (pose.IsAlive) ReadMoves(actor, casts, now, now - shown, passed);
+                if (pose.IsAlive) ReadMoves(actor, casts, now, now - shown, passed, isNew);
                 else stunnedUntil[seat] = -1;
             }
             foreach (CombatEventMessage e in heard) Tell(e);
@@ -319,7 +321,7 @@ namespace Relay.Game
             actor.Forget(actor.EntityId);
         }
 
-        private void ReadMoves(HeroActor actor, CastBook casts, double now, double behind, double passed)
+        private void ReadMoves(HeroActor actor, CastBook casts, double now, double behind, double passed, bool isNew)
         {
             int id = actor.EntityId;
             for (int i = 0; i < casts.Casts.Count; i++)
@@ -369,14 +371,18 @@ namespace Relay.Game
                 Start(actor, actor.Begin(Move.R, start, shot.Facing, shot.CastId));
             }
 
+            // He came into sight behind his arms. Nobody says since when, only that they are up.
+            if (isNew && actor.Pose.IsBlocking && GuardOf(actor) == null) Start(actor, BehindHisArms(actor, actor.Time));
+
             for (int age = 0; age < HeroActor.RecentCount; age++)
             {
                 Act act = actor.Recent(age);
                 if (act == null || actor.Time >= act.End) continue;
                 if (Moves.Of(act.Move).Hold != null)
                 {
-                    // Held as long as the match shows it, and never longer than the guard is open.
-                    if (act.CastId != 0 && !act.IsFollowed || actor.Time >= act.Start + guard.WindowTicks) actor.Release(act, actor.Time);
+                    // Held as long as the match shows it, and never longer than the guard is open. Who was found behind his arms has them up as long
+                    // as every snapshot says so.
+                    if (act.CastId == 0 ? !actor.Pose.IsBlocking : !act.IsFollowed || actor.Time >= act.Start + guard.WindowTicks) actor.Release(act, actor.Time);
                     continue;
                 }
                 // Gone before it could be over: he called it off, was stunned, or the server refused it.

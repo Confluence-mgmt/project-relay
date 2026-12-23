@@ -43,6 +43,7 @@ namespace Relay.Tools
         private AbilitySlot? _asked;            // pressed, and no answer yet
         private int _askedAt;
         private Threat? _guarding, _dodging;    // what W or E is kept for
+        private Threat? _behindArms;            // what the arms are up for. When it has landed they come down
         private Vec2? _firstGoal;
         private int _awayUntil;
         private bool _hasRun, _hasMet;
@@ -68,7 +69,11 @@ namespace Relay.Tools
             if (e.SourceId == _client.HeroId)
             {
                 if (e.Kind == SimEventKind.CastStarted) HasCast(e.Tick, (AbilitySlot)e.Amount);
-                if (e.Kind == SimEventKind.CastCancelled) _lockedUntil = 0;
+                if (e.Kind == SimEventKind.CastCancelled)
+                {
+                    _lockedUntil = 0;
+                    if (e.Amount == (int)AbilitySlot.W) _behindArms = null;
+                }
             }
             else
             {
@@ -85,10 +90,13 @@ namespace Relay.Tools
             if (e.Kind == SimEventKind.CastStarted && e.Amount == (int)AbilitySlot.R) SeeKick(WayTo(view, source), e);
             if (e.Kind == SimEventKind.CastReleased && e.Amount == (int)AbilitySlot.R && _guarding?.CastId == e.CastId)
                 _guarding.HitTick = e.Tick + FlightTicks((source.Position - Me(view).Position).Length);
+            if (e.Kind == SimEventKind.CastReleased && e.Amount == (int)AbilitySlot.R && _behindArms?.CastId == e.CastId)
+                _behindArms.HitTick = e.Tick + FlightTicks((source.Position - Me(view).Position).Length);
             if (e.Kind == SimEventKind.AttackCancelled || e.Kind == SimEventKind.CastCancelled)
             {
                 if (_guarding?.CastId == e.CastId) _guarding = null;
                 if (_dodging?.CastId == e.CastId) _dodging = null;
+                if (_behindArms?.CastId == e.CastId) _behindArms.HitTick = _now;
             }
         }
 
@@ -125,16 +133,21 @@ namespace Relay.Tools
             if (_dodging != null && start > _dodging.HitTick) _dodging = null;
             if (start < _lockedUntil) return;
 
+            if (_behindArms != null)
+            {
+                if (_now <= _behindArms.HitTick) return;
+                // Then it hits back, and that order takes the arms down.
+                _behindArms = null;
+                _orderedAt = -RepeatTicks;
+            }
             if (_guarding is Threat hit)
             {
-                // The window is six ticks. Aiming for its middle leaves room for a packet that is late.
-                if (start >= hit.HitTick - 3)
-                {
-                    _guarding = null;
-                    // Without a direction it guards where it looks.
-                    Press(AbilitySlot.W, view.Find(hit.SourceId) is HeroSnapshot striker ? WayTo(view, striker) : default);
-                    return;
-                }
+                // The arms stay up, so there is nothing to wait for (ruling R101).
+                _guarding = null;
+                _behindArms = hit;
+                // Without a direction it guards where it looks.
+                Press(AbilitySlot.W, view.Find(hit.SourceId) is HeroSnapshot striker ? WayTo(view, striker) : default);
+                return;
             }
             else if (_dodging is Threat dodged)
             {
@@ -209,7 +222,8 @@ namespace Relay.Tools
         private void SeeAttack(CombatEventMessage e)
         {
             var hit = new Threat { CastId = e.CastId, SourceId = e.SourceId, HitTick = e.Tick + Kit.Basic.WindupTicks };
-            if (CanGuard(hit) && Wants(AbilitySlot.W, 35)) _guarding = hit;
+            if (_behindArms != null) _behindArms.HitTick = Math.Max(_behindArms.HitTick, _random.Next(100) < 50 ? hit.HitTick : 0);
+            else if (CanGuard(hit) && Wants(AbilitySlot.W, 35)) _guarding = hit;
         }
 
         private void SeeFists(Vec2 way, CombatEventMessage e)
@@ -237,7 +251,7 @@ namespace Relay.Tools
         private bool Wants(AbilitySlot slot, int percent) => _random.Next(100) < (_back[(int)slot].Count == 0 ? 2 * percent : percent);
 
         private bool CanGuard(Threat hit) =>
-            _guarding == null && _asked == null && IsReady(AbilitySlot.W) && _lockedUntil < hit.HitTick - 1 && _now + _lag <= hit.HitTick;
+            _guarding == null && _behindArms == null && _asked == null && IsReady(AbilitySlot.W) && _lockedUntil < hit.HitTick - 1 && _now + _lag <= hit.HitTick;
 
         // From the release until the dragon's front touches the hero.
         private static int FlightTicks(long distance)
@@ -260,7 +274,7 @@ namespace Relay.Tools
             // One charge after another.
             back.Add(Math.Max(tick, back.Count == 0 ? 0 : back[^1]) + ability.CooldownTicks);
             _notBefore[(int)slot] = tick + ability.TicksBetweenCasts;
-            _lockedUntil = tick + ability.ControlTick;
+            _lockedUntil = slot == AbilitySlot.W ? tick : tick + ability.ControlTick; // behind his arms he can do anything
             if (_asked != slot) return;
             _asked = null;
             _lag = Math.Clamp(tick - _askedAt, 0, 15);

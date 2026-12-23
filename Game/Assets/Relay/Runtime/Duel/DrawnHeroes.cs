@@ -27,7 +27,7 @@ namespace Relay.Game
             if (client.Own == null || !client.Own.IsKnown) return behind;
             // Life and death are the server's word, and the newest one: the place is not from the past either.
             bool isAlive = Interpolation.TryFind(client.State.Newest, behind.EntityId, out var newest) && newest.Hp > 0;
-            return new HeroPose(behind.EntityId, behind.Team, MapPoint.From(client.Own.Position), Interpolation.Unit(client.Own.Facing), isAlive);
+            return new HeroPose(behind.EntityId, behind.Team, MapPoint.From(client.Own.Position), Interpolation.Unit(client.Own.Facing), isAlive, behind.IsBlocking);
         }
     }
 }

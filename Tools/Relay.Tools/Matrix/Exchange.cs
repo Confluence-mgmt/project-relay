@@ -294,8 +294,10 @@ namespace Relay.Tools.Matrix
                 int castTick = tick - cast.StartTick;
                 // What a guard with a brace has blocked sets him free (ruling R72). StartCasts asks the same.
                 bool isFreed = cast.DashStopped && ability.Guard?.Brace != null && !ability.Dash.HasValue;
+                // Arms that are up come down with whatever he starts (ruling R101).
+                isFreed |= hero.IsBlocking;
                 if (!isFreed) free = Math.Max(free, cast.StartTick + ability.ControlTick);
-                (frame.CastId, frame.CastEnd) = (cast.CastId, free);
+                (frame.CastId, frame.CastEnd) = (cast.CastId, hero.IsBlocking ? cast.StartTick + ability.ControlTick : free);
                 if (ability.WalkingBp == 0) walks = free;
                 frame.IsSlowHidden = ability.WalkingBp > 0 && ability.WalkingBp <= DamageFormula.FullBp - slowBp;
                 isCancelled = frame.StunEnd > next && castTick + 1 <= ability.LastEffectTick;

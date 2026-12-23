@@ -400,11 +400,11 @@ namespace Relay.Sim.Tests.Items
             (ItemId, int, ItemId) Next(int earned) => ShopAdvice.Next(bag, earned, hunter) is NextPurchase n ? (n.Item, n.Price, n.Goal) : default;
         }
 
-        /// <summary>Until 2:15 only what both specs use.</summary>
+        /// <summary>Until 2:15 only what the first item of either spec is made of, whichever he will choose.</summary>
         [Fact]
         public void Next_before_the_spec()
         {
-            var first = new[] { IronSpike, PlateScrap, QuickString, GlowShard, IronSpike, GlowShard };
+            var first = new[] { IronSpike, HeartStone, IronSpike, GlowShard, IronSpike, GlowShard };
             for (int i = 0; i < 6; i++)
             {
                 var goals = ShopAdvice.BeforeTheSpec(StatTable.Heroes[i]);
@@ -415,6 +415,11 @@ namespace Relay.Sim.Tests.Items
                     bag.Buy(expected, Rich, true);
                 }
                 Assert.Null(ShopAdvice.Next(bag, Rich, goals));
+                foreach (var build in ItemTable.Builds.Where(b => b.Hero == StatTable.Heroes[i]))
+                {
+                    Assert.Contains(first[i], ItemTable.Of(build.Items[0]).Parts);
+                    Assert.Contains(Sandals, ItemTable.Of(build.Items[1]).Parts);
+                }
             }
         }
 
@@ -424,18 +429,18 @@ namespace Relay.Sim.Tests.Items
         {
             Assert.Equal(new[]
             {
-                "Jinwoo, Iron Body: Grudgebearer, Iron Soles, Nettle Mail, Unfallen Sash, Hushcloak, Slowheart",
+                "Jinwoo, Iron Body: Unfallen Sash, Iron Soles, Nettle Mail, Grudgebearer, Hushcloak, Slowheart",
                 "Jinwoo, Killing Blow: Ambusher's Knife, Clear Soles, Dead Eye, Nightstep Cloak, Giantfeller, Unfallen Sash",
+                "Braum, Warrior: Unfallen Sash, Clear Soles, Grudgebearer, Rustfang, Counterweight, Nettle Mail",
                 "Braum, Vanguard: Nettle Mail, Iron Soles, Slowheart, Hushcloak, Oath Banner, Pactstone",
-                "Braum, Warrior: Grudgebearer, Clear Soles, Unfallen Sash, Rustfang, Counterweight, Nettle Mail",
                 "Kite, Hunter: Stormstring, Quick Soles, Dead Eye, Red Thread, Giantfeller, Unfallen Sash",
                 "Kite, Longbow: Dead Eye, Quick Soles, Giantfeller, Stormstring, Red Thread, Unfallen Sash",
                 "Sable, Flood: Cinderbook, Clear Soles, Frostglass, Ash Veil, Hollow Star, Kind Lantern",
                 "Sable, Lance: Ash Veil, Clear Soles, Hollow Star, Cinderbook, Frostglass, Unfallen Sash",
                 "Vex, Hit and Run: Nightstep Cloak, Clear Soles, Ambusher's Knife, Giantfeller, Rustfang, Dead Eye",
                 "Vex, Executioner: Ambusher's Knife, Clear Soles, Nightstep Cloak, Giantfeller, Unfallen Sash, Dead Eye",
-                "Mira, Healer: Kind Lantern, Clear Soles, Oath Banner, Frostglass, Pactstone, Ash Veil",
                 "Mira, Battlemage: Cinderbook, Clear Soles, Ash Veil, Hollow Star, Frostglass, Unfallen Sash",
+                "Mira, Healer: Kind Lantern, Clear Soles, Oath Banner, Frostglass, Pactstone, Ash Veil",
             }, ItemTable.Builds.Select(b => $"{b.Hero.Name}, {b.Spec}: {string.Join(", ", b.Items.Select(i => ItemTable.Of(i).Name))}"));
         }
 
@@ -457,17 +462,17 @@ namespace Relay.Sim.Tests.Items
         public void The_swap_is_suggested_by_plain_counts()
         {
             EnemyLook plain = new(StatTable.Kite, new ItemId[6]), mage = new(StatTable.Sable, new[] { Cinderbook });
-            EnemyLook armored = new(StatTable.Braum, new[] { IronSoles, NettleMail, PlateScrap }), almost = new(StatTable.Braum, new[] { None, NettleMail, OathBanner });
+            EnemyLook armored = new(StatTable.Braum, new[] { IronSoles, NettleMail, PlateScrap, PlateScrap }), almost = new(StatTable.Braum, new[] { IronSoles, NettleMail, PlateScrap });
             EnemyLook thread = new(StatTable.Kite, new[] { None, RedThread }), healer = new(StatTable.Braum, new ItemId[6], specHeals: true);
-            Assert.Equal((46, 36), (armored.ArmorFromItems, almost.ArmorFromItems));
+            Assert.Equal((46, 39), (armored.ArmorFromItems, almost.ArmorFromItems));
             Assert.Equal((true, true, false), (thread.Heals, healer.Heals, plain.Heals));
             Assert.Equal(new[] { false, false, false, true, false, true }, StatTable.Heroes.Select(h => new EnemyLook(h, new ItemId[6]).IsMage));
 
             Check("Killing Blow", new[] { AmbushersKnife, ClearSoles, Giantfeller, DeadEye, NightstepCloak, UnfallenSash }, (false, new[] { armored, almost, mage }), (true, new[] { armored, plain, armored }));
             Check("Hunter", new[] { Stormstring, QuickSoles, Giantfeller, DeadEye, RedThread, UnfallenSash }, (false, new[] { armored }), (true, new[] { armored, armored }));
-            Check("Iron Body", new[] { Grudgebearer, IronSoles, Hushcloak, NettleMail, UnfallenSash, Slowheart }, (false, new[] { armored, thread }), (true, new[] { plain, mage }));
+            Check("Iron Body", new[] { UnfallenSash, IronSoles, Hushcloak, NettleMail, Grudgebearer, Slowheart }, (false, new[] { armored, thread }), (true, new[] { plain, mage }));
             Check("Vanguard", new[] { Hushcloak, NettleMail, IronSoles, Slowheart, OathBanner, Pactstone }, (false, new[] { mage, thread }), (true, new[] { plain, mage }));
-            Check("Warrior", new[] { Grudgebearer, ClearSoles, Rustfang, UnfallenSash, Counterweight, NettleMail }, (false, new[] { armored, mage }), (true, new[] { healer }));
+            Check("Warrior", new[] { UnfallenSash, ClearSoles, Rustfang, Grudgebearer, Counterweight, NettleMail }, (false, new[] { armored, mage }), (true, new[] { healer }));
             Check("Longbow", new[] { DeadEye, QuickSoles, UnfallenSash, Giantfeller, Stormstring, RedThread }, (false, new[] { armored, armored, thread, mage }));
             Check("Flood", new[] { Cinderbook, ClearSoles, Frostglass, AshVeil, HollowStar, KindLantern }, (false, new[] { armored, armored, thread, mage }));
 

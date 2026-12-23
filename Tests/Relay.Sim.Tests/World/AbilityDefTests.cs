@@ -119,14 +119,14 @@ namespace Relay.Sim.Tests.World
             Refused(() => new StrikeDef(6, 1, 0, 155, 3_200, 55, campBp: 0));
             Refused(() => new StrikeDef(6, 1, 0, 155, 3_200, 55, campBp: StrikeDef.MostCampBp + 1));
             Refused(() => new DashHitDef(0));
-            Refused(() => new BraceDef(0, 6_500));
-            Refused(() => new BraceDef(24, -1));
-            Refused(() => new BraceDef(24, 10_001));
-            // The brace belongs to the cast, so the cast lasts at least as long.
-            var braces = new GuardDef(6, 60, brace: new BraceDef(24, 6_500));
-            _ = new AbilityDef(300, 30, guard: braces);
-            Refused(() => new AbilityDef(300, 29, guard: braces));
-            Refused(() => new AbilityDef(300, 0, guard: braces));
+            Refused(() => new GuardDef(60, 60, isHeld: true, laterTakenBp: -1));
+            Refused(() => new GuardDef(60, 60, isHeld: true, laterTakenBp: 10_000));
+            Refused(() => new GuardDef(60, 60, laterTakenBp: 5_000)); // it is gone after its first hit
+            // A block that is held is the cast, so the cast lasts exactly as long.
+            var held = new GuardDef(60, 60, isHeld: true, laterTakenBp: 5_000);
+            _ = new AbilityDef(300, 60, guard: held);
+            Refused(() => new AbilityDef(300, 59, guard: held));
+            Refused(() => new AbilityDef(300, 0, guard: held));
         }
 
         [Fact]
@@ -136,7 +136,7 @@ namespace Relay.Sim.Tests.World
             var full = new AbilityDef(301, 90, 3, 11, new StrikeDef(5, 4, 9, 55, 2_800, 40, new HitStatus(StatusKind.Slow, 2_501, 36), 14_001),
                 new StrikeDef(48, 2, 7, 200, 3_200, 41, campBp: 5_002),
                 new DashDef(33, 13, 2_000, new DashHitDef(103, new HitStatus(StatusKind.Stun, 4, 15))), new ShotDef(27, 302, 2_500, 15_000, 18_000, true, 1_500),
-                new GuardDef(8, 60, 75, 1_000, 4_000, 210, new BraceDef(24, 6_505)), unlockTick: 2_701);
+                new GuardDef(8, 60, 75, 1_000, 4_000, 210), unlockTick: 2_701);
             var plain = new BasicAttackDef(100, 2_000, 30, 6, 0);
             var heroes = Enumerable.Repeat(TestWorlds.Fighter(), 6).ToArray();
             heroes[1] = new HeroDef(1_000, 5_000, 500, plain, w: full);

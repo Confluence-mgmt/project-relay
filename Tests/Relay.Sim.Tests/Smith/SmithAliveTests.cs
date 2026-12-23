@@ -69,6 +69,18 @@ namespace Relay.Sim.Tests.Smith
             Assert.True(match.Smith.WaveIsOpen);
             Assert.Equal(0, match.Smith.BrokenSeals);
 
+            // Braum's shield stops one hit in full. If that was a minion's, his strike does half and pushes, and no seal breaks.
+            foreach (bool isUsedUp in new[] { false, true })
+            {
+                match = new SmithMatch(4_499, BraumKit.Hero).Put(1, 0, 5_000).Until(4_620).Send(1, Verb.CastW, x: 1);
+                int minion = match.World.SpawnMinion(UnitKind.MeleeMinion, Team.Red, SmithLane.Upper, new Vec2(3_000, 5_000), Direction.From(new Vec2(-1, 0)));
+                if (isUsedUp) match.Hit(4_625, minion, 1, 26);
+                match.Until(4_669);
+                Assert.Equal((isUsedUp ? BraumKit.Hero.MaxHp - 90 : BraumKit.Hero.MaxHp, isUsedUp ? 0 : 1), (match[1].Hp, match.Smith.BrokenSeals));
+                Assert.Equal(isUsedUp ? new Vec2(0, 6_500) : new Vec2(0, 5_000), match[1].Position);
+                Assert.Equal(isUsedUp ? minion : EntityIds.Smith, match.Events.Single(e => e.Kind == SimEventKind.Blocked).SourceId);
+            }
+
             // Two who both hold their arms up: the first one stops it, and the other one meets nothing.
             match = new SmithMatch(4_499).Put(1, 0, 5_000).Put(4, 0, 7_000).Until(4_620).Send(1, Verb.CastW, y: 1).Send(4, Verb.CastW, y: -1).Until(4_669);
             Assert.Equal(1, Assert.Single(match.Told, e => e.Kind == SealBroken).HeroId);
@@ -107,6 +119,17 @@ namespace Relay.Sim.Tests.Smith
             Assert.Equal((0, 1_020), (late.Smith.BrokenSeals, late[1].Hp));
         }
 
+        /// <summary>His waves are shots, so Braum's Rampart stops them (SPEC section 04). That is no block, and no seal breaks.</summary>
+        [Fact]
+        public void A_rampart_stops_his_wave()
+        {
+            var match = new SmithMatch(4_499).Put(1, 0, 5_000).Until(4_600);
+            match.World.SetRamparts(new[] { new Rampart(Team.Blue, 1, 0, new Vec2(0, 3_000), Direction.From(new Vec2(0, 1)), 5_000, 500, 4_600, 4_700) });
+            match.Until(4_700);
+            Assert.Equal((1_200, new Vec2(0, 5_000), 0), (match[1].Hp, match[1].Position, match.Smith.BrokenSeals));
+            Assert.Empty(match.World.Projectiles);
+        }
+
         [Fact]
         public void What_was_thrown_back()
         {
@@ -123,10 +146,13 @@ namespace Relay.Sim.Tests.Smith
             Assert.Equal(new[] { (1, 4), (1, 5) }, match.Events.Where(e => e.Kind == SimEventKind.Damage).Select(e => (e.SourceId, e.TargetId)).OrderBy(x => x));
             Assert.Empty(match.World.Projectiles);
 
-            // The very end of its way. Whoever braces himself takes less, as of every hit.
+            // The very end of its way. Behind a shield that has stopped its one hit already half of it goes through, as of every hit.
             Assert.Equal(1_056, Thrown(m => m.Put(6, 0, 21_500)).Until(4_720)[6].Hp);
-            int whole = BraumKit.Hero.MaxHp * 12 / 100, taken = BraumKit.Hero.W!.Guard!.Value.Brace!.Value.TakenBp;
-            var braced = Heroes(BraumKit.Hero).Put(1, 0, 5_000).Put(5, 0, 12_000).Until(4_640).Send(1, Verb.CastW, y: 1).Until(4_670).Send(5, Verb.CastW, y: -1).Until(4_720);
+            int whole = BraumKit.Hero.MaxHp * 12 / 100, taken = BraumKit.Hero.W!.Guard!.Value.LaterTakenBp;
+            var braced = Heroes(BraumKit.Hero).Put(1, 0, 5_000).Put(5, 0, 12_000).Until(4_640).Send(1, Verb.CastW, y: 1).Until(4_670).Send(5, Verb.CastW, y: -1).Until(4_671);
+            GuardWindow up = braced[5].Guard!.Value;
+            braced[5].Guard = new GuardWindow(up.EndTick, up.Facing, 0, hasBlocked: true);
+            braced.Until(4_720);
             Assert.InRange(taken, 1, 9_999);
             Assert.Equal(BraumKit.Hero.MaxHp - (int)Math.Round(whole * taken / 10_000m, MidpointRounding.AwayFromZero), braced[5].Hp);
 
@@ -391,6 +417,16 @@ namespace Relay.Sim.Tests.Smith
             Assert.Equal(Claimed, both.Kinds.Last().Kind);
             Assert.Equal(new Vec2(0, 2_000), both[1].Position);
 
+            // Bodies that shove him aside do not break it, a wall that rises under him does (ruling R122).
+            var shoved = Begun().Put(2, 9_000, 0).Until(start + 30).Put(5, 100, 2_000).Until(start + 40);
+            Assert.NotEqual(new Vec2(0, 2_000), shoved[1].Position);
+            Assert.Equal(1, shoved.Until(start + 100).Told.Count(e => e.Kind == Claimed));
+            var lifted = Begun().Until(start + 30);
+            lifted.World.SetRamparts(new[] { new Rampart(Team.Red, 4, 0, new Vec2(0, 2_100), Direction.From(new Vec2(0, 1)), 5_000, 500, start + 29, start + 90) });
+            lifted.Until(start + 100);
+            Assert.NotEqual(new Vec2(0, 2_000), lifted[1].Position);
+            Assert.Equal(ClaimBreak.Displaced, Assert.Single(lifted.Told, e => e.Kind == ClaimBroken).ClaimBreak);
+
             // A return that takes no HP any more still throws him out of it.
             var hurt = Begun();
             hurt[1].Hp = 1;
@@ -453,8 +489,8 @@ namespace Relay.Sim.Tests.Smith
                 if (other[1].IsAlive) Assert.NotNull(other[1].MoveGoal);
             }
 
-            // Pressed before he knelt, or on that very tick, it does not count (ruling R27).
-            foreach (int press in new[] { 4_800, 4_890, 4_891 })
+            // He can be claimed from 4,891 on. Pressed in the four ticks before that it waits, and earlier it does not count, held or not (rulings R27 and R121).
+            foreach (int press in new[] { 4_800, 4_886, 4_887, 4_890, 4_891 })
             {
                 match = new SmithMatch(4_499).Put(1, 0, 5_000).Until(4_640).Send(1, Verb.CastW, y: 1).Until(4_700).Put(1, 0, 2_000).Put(4, 2_500, 0);
                 match[1].Abilities[1] = new AbilityState(1, 0, 0);
@@ -465,8 +501,83 @@ namespace Relay.Sim.Tests.Smith
                     if (match.World.Tick == press) match.Send(4, SmithOrderKind.Claim);
                     match.Step();
                 }
-                Assert.Equal((4_890, press == 4_891), (match.Kinds.Single(k => k.Kind == Kneeled).Tick, match.Told.Any(e => e.Kind == Claimed)));
+                Assert.Equal((4_890, press >= 4_887), (match.Kinds.Single(k => k.Kind == Kneeled).Tick, match.Told.Any(e => e.Kind == Claimed)));
+                if (press >= 4_887) Assert.Equal((4_891, ClaimStarted), match.Kinds.Single(k => k.Kind == ClaimStarted));
             }
+        }
+
+        /// <summary>What becomes of an F that waits for him to kneel. The same as of every button that waits (rulings R38 and R121).</summary>
+        [Fact]
+        public void An_early_F_waits_like_a_button()
+        {
+            Assert.True(Claims(_ => { }));
+            Assert.True(Claims(m => m.Send(4, Verb.Move, x: 2_000)));
+            Assert.True(Claims(m => m.Step().Step().Send(4, Verb.Move, x: 2_000)));
+            Assert.True(Claims(m => m.Send(4, Verb.CastR, x: 1), noDragon: true)); // it is refused, so it takes nothing away
+            Assert.False(Claims(m => m.Send(4, SmithOrderKind.LetGo)));
+            Assert.False(Claims(m => m.Step().Send(4, SmithOrderKind.LetGo)));
+            Assert.False(Claims(m => m.Send(4, Verb.Stop)));
+            Assert.False(Claims(m => m.Step().Send(4, Verb.Hold)));
+            Assert.False(Claims(m => m.Step().Send(4, Verb.Recall)));
+            Assert.False(Claims(m => m.Step().Send(4, Verb.CastW, x: 1)));
+            Assert.False(Claims(m => m[4].Hp = 0));
+            Assert.False(Claims(m => m.Step()[4].Hp = 0)); // dead, he forgets it at once
+
+            static bool Claims(Action<SmithMatch> after, bool noDragon = false)
+            {
+                var match = new SmithMatch(4_499).Put(1, 0, 5_000).Until(4_640).Send(1, Verb.CastW, y: 1).Until(4_700).Put(1, 0, 2_000);
+                match[1].Abilities[1] = new AbilityState(1, 0, 0);
+                match.Until(4_880).Send(1, Verb.CastW, y: 1).Until(4_887).Put(4, 2_500, 0);
+                if (noDragon) match[4].Abilities[3] = new AbilityState(0, 9_999, 0);
+                match.Send(4, SmithOrderKind.Claim);
+                after(match);
+                match.Until(4_893);
+                Assert.True(match.Smith.IsKneeling);
+                Assert.Null(match[4].WaitingClaim);
+                return match.Smith.Claims.Any(c => c.HeroId == 4);
+            }
+        }
+
+        /// <summary>
+        /// F and a button that waits (rulings R121 and R122). F is an order like any other: it takes away what waited before it, and a button pressed after it
+        /// waits, comes, and ends the claim. Where F does nothing it takes nothing away, and letting go is no order at all.
+        /// </summary>
+        [Fact]
+        public void F_and_a_button_that_waits()
+        {
+            int start = SmithMatch.Kneeling().World.Tick;
+            // His second dash is possible again on the tick after next.
+            SmithMatch Ready()
+            {
+                var match = SmithMatch.Kneeling().Put(1, 0, 2_000);
+                match[1].Abilities[(int)AbilitySlot.E] = new AbilityState(1, 0, start + 3);
+                return match;
+            }
+            int[] Dashes(SmithMatch m) => m.Ticks.SelectMany(t => t.Events).Where(e => e.Kind == SimEventKind.CastStarted && e.SourceId == 1 && e.Amount == (int)AbilitySlot.E).Select(e => e.Tick).ToArray();
+
+            foreach (bool onOneTick in new[] { false, true })
+            {
+                var before = Ready().Send(1, Verb.CastE, x: 1_000);
+                if (!onOneTick) before.Step();
+                before.Send(1, SmithOrderKind.Claim).Until(start + 70);
+                Assert.Empty(Dashes(before));
+                Assert.Equal(Claimed, before.Kinds.Last().Kind);
+
+                var after = Ready().Send(1, SmithOrderKind.Claim);
+                if (!onOneTick) after.Step();
+                after.Send(1, Verb.CastE, x: 1_000).Until(start + 70);
+                Assert.Equal(new[] { start + 3 }, Dashes(after));
+                Assert.Equal(ClaimBreak.Cast, Assert.Single(after.Told, e => e.Kind == ClaimBroken).ClaimBreak);
+            }
+
+            var letGo = Ready().Send(1, SmithOrderKind.Claim).Step().Send(1, Verb.CastE, x: 1_000).Step().Send(1, SmithOrderKind.LetGo).Until(start + 70);
+            Assert.Equal(new[] { start + 3 }, Dashes(letGo));
+            Assert.Equal(ClaimBreak.LetGo, Assert.Single(letGo.Told, e => e.Kind == ClaimBroken).ClaimBreak);
+
+            // In the middle of his fists he cannot claim. The dash that waits for their end still comes.
+            var inCast = SmithMatch.Kneeling().Put(1, 0, 2_000).Send(1, Verb.CastQ, y: 1).Step().Send(1, Verb.CastE, x: 1_000).Step().Send(1, SmithOrderKind.Claim).Until(start + 80);
+            Assert.DoesNotContain(inCast.Told, e => e.Kind == ClaimBroken);
+            Assert.Equal(new[] { start + 57 }, Dashes(inCast));
         }
 
         [Fact]

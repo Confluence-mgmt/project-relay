@@ -32,6 +32,7 @@ namespace Relay.Tools.Matrix
             if (!(AbilityOf(hero) is AbilityDef a)) return hero.Basic.RangeMm;
             int reach = Math.Max(a.Strikes?.RangeMm ?? 0, a.Finisher?.RangeMm ?? 0);
             if (a.Dash is DashDef dash && !Away) reach = Math.Max(reach, dash.DistanceMm + (dash.Hit.HasValue ? 2 * hero.RadiusMm : 0));
+            if (a.Wall is WallDef wall) reach = Math.Max(reach, wall.RangeMm + wall.HurtsWithinMm);
             return Math.Max(reach, a.Shot?.RangeMm ?? 0);
         }
 
@@ -42,6 +43,7 @@ namespace Relay.Tools.Matrix
             int length = Math.Max(a.ControlTick, a.LastEffectTick + 1);
             if (a.Guard is GuardDef guard) length = Math.Max(length, guard.WindowTicks);
             if (a.Shot is ShotDef shot) length = Math.Max(length, shot.ReleaseTick + Flight(shot.RangeMm, shot.SpeedMmPerSec));
+            if (a.Wall is WallDef wall) length = Math.Max(length, wall.RiseTick + wall.Ticks);
             foreach (HitStatus? status in new[] { a.Strikes?.Status, a.Finisher?.Status, a.Dash?.Hit?.Status })
                 if (status is HitStatus s && s.Kind == StatusKind.Stun) length = Math.Max(length, a.LastEffectTick + s.Ticks + 1);
             return length + 1;
@@ -59,6 +61,7 @@ namespace Relay.Tools.Matrix
                 if (strikes is StrikeDef s) hits.AddRange(Enumerable.Range(0, s.Count).Select(i => (s.FirstTick + i * s.EveryTicks, s.Damage)));
             if (!Away && a.Dash is DashDef dash && dash.Hit is DashHitDef hit) hits.Add((dash.FirstTick, hit.Damage));
             if (a.Shot is ShotDef shot) hits.Add((shot.ReleaseTick, shot.Damage));
+            if (a.Wall is WallDef wall && wall.Damage > 0) hits.Add((wall.RiseTick, wall.Damage));
             return hits;
         }
 

@@ -60,6 +60,9 @@ namespace Relay.Sim
         /// <summary>The shots of ranged basics in the air, in order of <see cref="FollowingShot.Id"/>. As safe to loop over as <see cref="Projectiles"/>.</summary>
         public FollowingShot[] FollowingShots { get; private set; } = Array.Empty<FollowingShot>();
 
+        /// <summary>The walls that heroes have raised, and the seams of those that will rise, in the order of their casts. Every change makes a new array.</summary>
+        public Rampart[] Ramparts { get; private set; } = Array.Empty<Rampart>();
+
         /// <summary>
         /// The living minions, in order of <see cref="Minion.Id"/>. One that dies stays with 0 HP until the end of the tick, and then the loop
         /// takes it out. Spawning and removing make a new array: never keep the old one while something spawns.
@@ -177,9 +180,24 @@ namespace Relay.Sim
             for (int i = 0; i < Camps.Length; i++) Camps[i].StartPlace = Camps[i].Place;
         }
 
-        /// <summary>For the loop, at the very end of a tick: fallen gates open the way, and dead minions are gone.</summary>
+        /// <summary>A hero has begun to raise one.</summary>
+        internal void Add(Rampart rampart) => Ramparts = With(Ramparts, rampart);
+
+        /// <summary>For a client, which has them from the server.</summary>
+        public void SetRamparts(Rampart[] ramparts) => Ramparts = ramparts;
+
+        private bool GoesOn(in Rampart rampart)
+        {
+            var owner = FindHero(rampart.OwnerId);
+            if (rampart.EndTick <= Tick + 1 || owner?.IsAlive == false) return false;
+            // A stun that ends the cast takes the seam away.
+            return rampart.IsUp(Tick) || rampart.CastId == 0 || owner?.Cast?.CastId == rampart.CastId;
+        }
+
+        /// <summary>For the loop, at the very end of a tick: fallen gates open the way, dead minions are gone, and so are walls whose time is over.</summary>
         internal void CloseUnits()
         {
+            if (Ramparts.Length > 0) Ramparts = Array.FindAll(Ramparts, r => GoesOn(r));
             int fallen = 0;
             for (int i = 0; i < Structures.Length; i++)
                 if (!Structures[i].IsAlive) fallen |= Structures[i].GateFlag;
@@ -306,6 +324,7 @@ namespace Relay.Sim
             clone.Minions = Array.ConvertAll(Minions, m => m.Clone());
             clone.Structures = (Structure[])Structures.Clone();
             clone.Camps = Array.ConvertAll(Camps, c => c.Clone());
+            clone.Ramparts = (Rampart[])Ramparts.Clone();
             clone.LanesMemory = LanesMemory.Clone();
             clone.CampsMemory = CampsMemory.Clone();
             clone.EconomyMemory = EconomyMemory.Clone();
@@ -330,6 +349,8 @@ namespace Relay.Sim
             foreach (var projectile in Projectiles) projectile.WriteTo(hasher);
             hasher.AddLength(FollowingShots.Length);
             foreach (var shot in FollowingShots) shot.WriteTo(hasher);
+            hasher.AddLength(Ramparts.Length);
+            foreach (var rampart in Ramparts) rampart.WriteTo(hasher);
             hasher.Add(_nextMinionId);
             hasher.AddLength(Minions.Length);
             for (int i = 0; i < Minions.Length; i++) Minions[i].WriteTo(hasher);

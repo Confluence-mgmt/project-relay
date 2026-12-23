@@ -12,7 +12,7 @@
 
 **Stays out of:** rules, client, server
 
-**Blocked by:** T-097, T-086, T-112
+**Blocked by:** T-097, T-086, T-112, T-124
 
 **Good to know:** three average people win 73% against beginners and 2% against regular.
 

@@ -372,7 +372,7 @@ namespace Relay.Server.Tests
             rig.Host.World.Heroes[1].Position = new Vec2(-15_000, 13_000);
             Step(rig, 120);
 
-            var fell = (MatchEventKind.HeroFell, 5, 0, 90 + RespawnRules.WaitTicks(90));
+            var fell = (MatchEventKind.HeroFell, 5, 1, 90 + RespawnRules.WaitTicks(90));
             var ranked = (MatchEventKind.RankReached, 1, 0, 1);
             (MatchEventKind, int, int, int) Gold(int hero, int other, int amount) => (MatchEventKind.GoldEarned, hero, other, amount);
             (MatchEventKind, int, int, int)[] Heard(int client) => clients[client].Received.OfType<AnnouncementMessage>().Select(a => (a.Kind, a.UnitId, a.OtherId, a.Amount)).ToArray();

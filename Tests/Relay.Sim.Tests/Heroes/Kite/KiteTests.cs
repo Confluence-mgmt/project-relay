@@ -338,7 +338,7 @@ namespace Relay.Sim.Tests.Heroes.Kite
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("3a24d6b8559a61f9", original[^1].ToString("x16"));
+            Assert.Equal("465a6e9f6227c2ba", original[^1].ToString("x16"));
         }
 
         [Fact]

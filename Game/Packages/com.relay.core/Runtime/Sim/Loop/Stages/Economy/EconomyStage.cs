@@ -224,7 +224,7 @@ namespace Relay.Sim
 
             int returnTick = world.Tick + RespawnRules.WaitTicks(world.Tick);
             memory.SetReturnTick(victim.Seat, returnTick);
-            tick.Announce(world, MatchEventKind.HeroFell, victim.EntityId, amount: returnTick);
+            tick.Announce(world, MatchEventKind.HeroFell, victim.EntityId, taker, amount: returnTick);
 
             void PayForTakedown(int heroId, int gold, int shutdownGold)
             {

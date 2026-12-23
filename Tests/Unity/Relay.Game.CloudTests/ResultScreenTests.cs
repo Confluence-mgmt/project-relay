@@ -158,6 +158,28 @@ namespace Relay.Game.Tests
             Assert.AreEqual("Kite nobody 15 / 5 / 25 – – –", RowOf(5, 9));
         }
 
+        /// <summary>A name that is too long ends with an ellipsis before the items, at any size of the window. A short one stays as it is.</summary>
+        [TestCase(1920)]
+        [TestCase(1280)]
+        public void A_long_name_ends_before_the_items(int width)
+        {
+            Join();
+            const string wide = "WWWWWWWWWWWWWWWW";
+            Server.Change(FakeServer.Three((1, SeatHolder.Player, wide), (4, SeatHolder.Player, "Li")));
+            Server.Show(100, FakeServer.Six());
+            Keyboard.current.tabKey.isPressed = true;
+            foreach (int now in new[] { 1920, width })
+            {
+                Screen.SetResolution(now, now * 9 / 16, FullScreenMode.Windowed);
+                Engine.Frame();
+                Engine.Frame();
+                DrawnBox name = Engine.Writing.Single(w => w.Text != null && w.Text.StartsWith("WWW") && w.Text.EndsWith("…"));
+                Assert.Greater(name.Text.Length, 7);
+                Assert.LessOrEqual((name.Text.Length - 1) * 1.01f * name.Size + 0.62f * name.Size, name.Place.width);
+                Assert.AreEqual("Braum Li", RowOf(4, 2));
+            }
+        }
+
         /// <summary>The news stand where the table begins, so they wait until it is gone.</summary>
         [Test]
         public void No_news_under_the_table()

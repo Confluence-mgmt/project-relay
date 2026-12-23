@@ -49,7 +49,8 @@ namespace Relay.Sim
                 TeamView? view = null;
                 if (bot.Looks(world.Tick))
                     view = team == Team.Blue ? blue ??= TeamView.Of(world, _map, team) : red ??= TeamView.Of(world, _map, team);
-                if (bot.Think(world.Tick, view, world.Heroes[bot.Seat].IsAlive) is BotWish wish && OrderFor(wish, team, bot.Seat, world) is Command order)
+                var hero = world.Heroes[bot.Seat];
+                if (bot.Think(world.Tick, view, hero.IsAlive, hero.RecallStartTick.HasValue) is BotWish wish && OrderFor(wish, team, bot.Seat, world) is Command order)
                     _orders.Add(new StampedCommand(world.Tick, order));
             }
             return _orders.ToArray();
@@ -68,6 +69,8 @@ namespace Relay.Sim
                 case BotWishKind.Cast:
                     Vec2 aim = TeamView.Turned(team, wish.Aim);
                     return new Command(seat, sequence, world.Tick, Verb.CastQ + (int)wish.Slot, EntityIds.None, aim.X, aim.Y);
+                case BotWishKind.Recall:
+                    return new Command(seat, sequence, world.Tick, Verb.Recall, EntityIds.None, 0, 0);
                 default:
                     return null; // the Smith is not in a match yet
             }

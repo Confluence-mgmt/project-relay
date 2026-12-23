@@ -165,20 +165,20 @@ V buys the next step of this list. When the gold is not enough for the full item
 |---|---|---|---|---|---|---|---|
 | Jinwoo, Iron Body | Grudgebearer | Iron Soles | Nettle Mail | Unfallen Sash | Hushcloak | Slowheart | They have a mage: Hushcloak third |
 | Jinwoo, Killing Blow | Ambusher's Knife | Clear Soles | Dead Eye | Nightstep Cloak | Giantfeller | Unfallen Sash | Two tanks: Giantfeller third |
-| Braum, Vanguard | Nettle Mail | Iron Soles | Slowheart | Hushcloak | Oath Banner | Pactstone | They heal nothing and hit with abilities: Hushcloak first |
 | Braum, Warrior | Grudgebearer | Clear Soles | Unfallen Sash | Rustfang | Counterweight | Nettle Mail | They heal: Rustfang third |
+| Braum, Vanguard | Nettle Mail | Iron Soles | Slowheart | Hushcloak | Oath Banner | Pactstone | They heal nothing and hit with abilities: Hushcloak first |
 | Kite, Hunter | Stormstring | Quick Soles | Dead Eye | Red Thread | Giantfeller | Unfallen Sash | Two tanks: Giantfeller third |
 | Kite, Longbow | Dead Eye | Quick Soles | Giantfeller | Stormstring | Red Thread | Unfallen Sash | Someone always jumps on her: Unfallen Sash third |
 | Sable, Flood | Cinderbook | Clear Soles | Frostglass | Ash Veil | Hollow Star | Kind Lantern | |
 | Sable, Lance | Ash Veil | Clear Soles | Hollow Star | Cinderbook | Frostglass | Unfallen Sash | |
 | Vex, Hit and Run | Nightstep Cloak | Clear Soles | Ambusher's Knife | Giantfeller | Rustfang | Dead Eye | |
 | Vex, Executioner | Ambusher's Knife | Clear Soles | Nightstep Cloak | Giantfeller | Unfallen Sash | Dead Eye | |
-| Mira, Healer | Kind Lantern | Clear Soles | Oath Banner | Frostglass | Pactstone | Ash Veil | |
 | Mira, Battlemage | Cinderbook | Clear Soles | Ash Veil | Hollow Star | Frostglass | Unfallen Sash | |
+| Mira, Healer | Kind Lantern | Clear Soles | Oath Banner | Frostglass | Pactstone | Ash Veil | |
 
 - **The swap is suggested, never done alone.** The key shows what it will buy before you press it, and a small arrow when the list has moved because of what they have. Rules for the swap are plain counts: two of them with
   40 or more armor from items, or one with a healing item or a healing spec.
-- Before 2:15 nobody has a spec. Until then the key buys the first part of the **left** spec and Sandals, which both specs use.
+- Before 2:15 nobody has a spec. Until then the key buys the first part of the **left** spec (in the list the upper one) and Sandals, which both specs use.
 - This matters more than it looks: Riot says about 68% of League players find their way through the shop with the recommended items [4]. So for most people **the recommended build is the item system.**
 
 ## Bots

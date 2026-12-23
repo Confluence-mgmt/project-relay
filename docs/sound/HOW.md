@@ -33,7 +33,7 @@ We read these pages through a summary, not word for word. Lost Ark and League we
 
 ## Judging it
 
-- `jinwoo-with-sound.mp4`: 27 s of fighting, then every event by name on a card.
+- `jinwoo-with-sound.mp4`: 24 s of fighting, then every event by name on a card.
 - `closed-eyes.mp3`: twelve moments in the noise of a fight, four of them perfect blocks. `closed-eyes-answers.txt` has the answers. Pass: all four found, none too many.
 - For a blind judge: that film beside clips of finished games with their sound, names removed. We had none to add.
 

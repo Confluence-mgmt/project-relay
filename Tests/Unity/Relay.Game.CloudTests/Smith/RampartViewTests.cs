@@ -61,9 +61,22 @@ namespace Relay.Game.Tests
             Play(rise + 60, rise + 68);
             Assert.Less(Light(), early * 0.5f, "its time runs out");
             Assert.Greater(All("Rampart").Single().Place.MultiplyPoint3x4(new Vector3(0f, 1f, 0f)).y, 0.85f, "it stops everybody to the end, so it never looks low");
-            // Its owner dies: the snapshots have it no more.
+            // Its time is over, and the snapshots that would say so are lost.
+            Play(rise + 70, rise + 74);
+            for (int i = 0; i < 20; i++) Engine.Frame();
+            Assert.IsEmpty(All("Rampart"));
+        }
+
+        /// <summary>Its owner dies: the snapshots have it no more.</summary>
+        [Test]
+        public void Gone_with_its_owner()
+        {
+            Join();
+            server.Ramparts = new[] { new RampartSnapshot(Team.Red, default, FakeServer.Way(new Vec2(1, 0)), 5_000, 500, 1_000, 1_075) };
+            Play(1_002, 1_006);
+            Assert.AreEqual(1, All("Rampart").Length);
             server.Ramparts = Array.Empty<RampartSnapshot>();
-            Play(rise + 70, rise + 72);
+            Play(1_008, 1_010);
             Assert.IsEmpty(All("Rampart"));
         }
     }

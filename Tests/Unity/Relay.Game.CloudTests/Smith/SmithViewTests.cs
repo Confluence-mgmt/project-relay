@@ -145,6 +145,17 @@ namespace Relay.Game.Tests
             Play(Spawn + 912, Spawn + 940);
             Assert.IsNotEmpty(All("Blue Claim"));
             Assert.IsNotEmpty(All("Red Claim"));
+            Assert.Greater(Out(All("Red Claim")[0]), Out(All("Blue Claim")[0]) + 0.3f);
+            // Without colours: the blue arc is whole, and the red one has gaps.
+            Assert.AreEqual(0, Gaps("Blue Claim"));
+            Assert.Greater(Gaps("Red Claim"), 5);
+
+            float Out(DrawnShape part) => (End(part) - Begin(part)).magnitude;
+            int Gaps(string arc)
+            {
+                float[] at = All(arc).Select(p => (float)(Math.Atan2((End(p) - Begin(p)).x, (End(p) - Begin(p)).z) * 180 / Math.PI + 360) % 360f).OrderBy(a => a).ToArray();
+                return at.Skip(1).Zip(at, (next, one) => next - one).Count(step => step > 8f);
+            }
             Assert.IsTrue(Words().Contains("You claim   +1 more"));
             Assert.IsTrue(Words().Contains("1  upper") && Words().Contains("2  lower"));
             Assert.IsFalse(Words().Contains("F"));
@@ -178,6 +189,13 @@ namespace Relay.Game.Tests
             Assert.AreEqual(12f, Length(All("Smith Line").Single()), 0.001f);
             Assert.AreEqual(12f, Length(All("Smith Line Fill").Single()), 0.001f, "nobody knows since when, so it is dangerous now");
             Assert.IsTrue(Says("1 of 2 seals   24 s"));
+
+            // A line ends where the wave does, at the forest.
+            server.Smith = Smith(1, aim: new Vec2(0, 1));
+            Play(Spawn + 606, Spawn + 608);
+            float free = screen.Session.Casts.FreeWay(default, new MapPoint(0f, 1f), SmithWaves.Strike.RangeMm);
+            Assert.Less(free, 11.5f);
+            Assert.AreEqual(free, Length(All("Smith Line").Single()), 0.001f);
 
             Join();
             server.Smith = null;
@@ -270,6 +288,37 @@ namespace Relay.Game.Tests
             Assert.AreEqual(Look.Parchment.r, On("2  lower").r);
         }
 
+        /// <summary>A ring on the small map while he stands, and a full one when he can be claimed. The rows of the overtime do not lie on his.</summary>
+        [Test]
+        public void On_the_small_map_and_in_overtime()
+        {
+            Join();
+            Play(Spawn - 700, Spawn - 698);
+            int without = Brass();
+            server.Smith = Smith(1);
+            Play(Spawn + 100, Spawn + 104);
+            Assert.AreEqual((without + 1, 1), (Brass(), Hollows()));
+            server.Smith = Smith(2);
+            Play(Spawn + 106, Spawn + 110);
+            Assert.AreEqual((without + 1, 0), (Brass(), Hollows()));
+
+            float early = Line().y;
+            MatchSnapshot plain = FakeServer.Units();
+            server.Match = new MatchSnapshot(0, new MatchPhase(MatchStatus.Overtime, Team.Red, 30), plain.Timers, plain.Returns, plain.Units);
+            Play(Spawn + 112, Spawn + 116);
+            Assert.Greater(Line().y, early);
+            foreach (DrawnBox other in Engine.Writing.Where(w => !string.IsNullOrEmpty(w.Text) && !w.Text.StartsWith("The Smith kneels   "))) Assert.IsTrue(other.Place.yMax <= Line().y || other.Place.y >= Line().yMax || other.Place.xMax <= Line().x || other.Place.x >= Line().xMax, other.Text);
+
+            Rect Line() => Engine.Writing.Single(w => w.Text != null && w.Text.StartsWith("The Smith kneels   ")).Place;
+            int Brass() => OnMap(Look.Brass, 22f);
+            int Hollows() => OnMap(Look.Hollow, 14f);
+            int OnMap(Color color, float size)
+            {
+                Rect map = Minimap.Place(Camera.main);
+                return Engine.Writing.Count(w => w.Color.r == color.r && w.Color.g == color.g && Mathf.Abs(w.Place.width - w.Place.height) < 0.01f && Mathf.Abs(w.Place.width - size * HudPen.ScaleOf(Camera.main)) < 3f && Mathf.Abs(w.Place.center.x - map.center.x) + Mathf.Abs(w.Place.center.y - map.center.y) < 1f);
+            }
+        }
+
         /// <summary>A duel has walls, but no Smith and no F.</summary>
         [Test]
         public void A_duel_has_no_smith()
@@ -277,8 +326,9 @@ namespace Relay.Game.Tests
             Join();
             server.Match = null;
             server.Ramparts = new[] { new RampartSnapshot(Team.Red, default, FakeServer.Way(new Vec2(1, 0)), 5_000, 500, 90, 165) };
-            Keyboard.current.fKey.wasPressedThisFrame = true;
             Play(100, 104);
+            Keyboard.current.fKey.wasPressedThisFrame = true;
+            Play(106, 110);
             Assert.AreEqual(1, All("Rampart").Length);
             Assert.IsEmpty(All("Smith"));
             Assert.IsEmpty(Asked());

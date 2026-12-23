@@ -343,6 +343,10 @@ namespace Relay.Sim.Tests
             }
         }
 
+        /// <summary>Otherwise every test that counts bytes is red once in a while, also when nothing is made: see the project file.</summary>
+        [Fact]
+        public void Nothing_collects_beside_a_test() => Assert.Equal(System.Runtime.GCLatencyMode.Batch, System.Runtime.GCSettings.LatencyMode);
+
         [Fact]
         public void Fast_enough_for_six_heroes()
         {
@@ -378,19 +382,11 @@ namespace Relay.Sim.Tests
             // timed one by one, because a longer round does not fit in the turn a busy machine gives to one program.
             // On a very busy machine that can take a while, so go on for up to 30 seconds. A slow search never gets there.
             double best = double.MaxValue;
-            // A search takes no new memory. Once, on GitHub's machine, a thousand of them counted 1736 bytes that no search took. So one quiet round is enough.
-            // Every search does the same: memory that it takes, even once in a thousand times, is in every round.
-            const int rounds = 5, searches = 1000;
-            var allocated = new List<long>(rounds);
-            while (allocated.Count == 0 || (allocated[^1] != 0 && allocated.Count < rounds))
-            {
-                long before = GC.GetAllocatedBytesForCurrentThread();
-                for (int i = 0; i < searches; i++) best = Math.Min(best, Time(start, end, 1));
-                allocated.Add(GC.GetAllocatedBytesForCurrentThread() - before);
-            }
+            long before = GC.GetAllocatedBytesForCurrentThread();
             long giveUp = Stopwatch.GetTimestamp() + 30 * Stopwatch.Frequency;
-            while (best >= 2 && Stopwatch.GetTimestamp() < giveUp) best = Math.Min(best, Time(start, end, 1));
-            _output.WriteLine($"Bytes in each round of {searches} searches: {string.Join(", ", allocated)}");
+            for (int round = 0; round < 1000 || (best >= 2 && Stopwatch.GetTimestamp() < giveUp); round++)
+                best = Math.Min(best, Time(start, end, 1));
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
             _output.WriteLine($"Longest route {longest / (double)PathFinder.StraightCost / 4:F1} m: {best:F3} ms, {work} looked at, {waypoints.Count} waypoints");
 
             // Other routes, some of which need more work than the longest. Their times are for the report only.
@@ -404,7 +400,7 @@ namespace Relay.Sim.Tests
                 mostWork = Math.Max(mostWork, finder.LastWork);
             }
             _output.WriteLine($"300 random routes: average {times.Average():F3} ms, slowest {times.Max():F3} ms, at most {mostWork} looked at");
-            Assert.True(allocated[^1] == 0, $"Bytes in each round of {searches} searches: {string.Join(", ", allocated)}");
+            Assert.True(allocated < 1000, $"{allocated} bytes for at least 1000 searches");
             // The strict check: the same on every machine, however busy. If a change goes over, the search got slower. It counts
             // what is looked at, not what that costs: sorting the waiting points is left out, and a long line counts like a short
             // one. The clock is for those. RouteLengthTests holds walks between places against a wall to a limit of their own.

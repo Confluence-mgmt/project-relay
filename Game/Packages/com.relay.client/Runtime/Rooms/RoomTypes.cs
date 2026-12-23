@@ -14,14 +14,14 @@ namespace Relay.Client.Rooms
 
     public enum RoomAction
     {
-        TakeSeat, AskSwap, AcceptSwap, RefuseSwap, AddBot, FillWithBots, ClearSeat, TakeOut, LetBackIn, StartCheck, StillHere, Accept, Decline, PreviewHero, LockHero, PlayAgain,
+        TakeSeat, AskSwap, AcceptSwap, RefuseSwap, AddBot, FillWithBots, ClearSeat, SetBotLevel, TakeOut, LetBackIn, StartCheck, StillHere, Accept, Decline, PreviewHero, LockHero, PlayAgain,
         Leave,
     }
 
     public enum RoomOutcome
     {
         Done, Outdated, NotNow, NotInARoom, InAnotherRoom, NoSuchCode, TooManyTries, RoomIsFull, LeaderSaidNo, MatchIsRunning, OnlyTheLeader, SeatIsTaken, NobodyThere, SeatsAreEmpty,
-        HeroIsTaken, NoSuchHero, IdUsedTwice, TooSoon, NoSuchAction,
+        HeroIsTaken, NoSuchHero, IdUsedTwice, TooSoon, NoSuchAction, NoSuchBotLevel,
     }
 
     /// <summary>Why he is in no room any more.</summary>
@@ -36,10 +36,10 @@ namespace Relay.Client.Rooms
     public sealed class RoomView
     {
         internal RoomView(string code, long revision, RoomPhase phase, long? endsAtMs, int yourSeat, int leaderSeat, IReadOnlyList<SeatView> seats, IReadOnlyList<SwapView> swaps,
-            RoomNote note, IReadOnlyList<int> noteSeats, ulong? matchId, RoomSide? winner, long? leaderPassesAtMs, IReadOnlyList<int> takenOut)
+            RoomNote note, IReadOnlyList<int> noteSeats, ulong? matchId, RoomSide? winner, long? leaderPassesAtMs, IReadOnlyList<int> takenOut, string botLevel)
         {
             (Code, Revision, Phase, EndsAtMs, YourSeat, LeaderSeat, Seats) = (code, revision, phase, endsAtMs, yourSeat, leaderSeat, seats);
-            (Swaps, Note, NoteSeats, MatchId, Winner, LeaderPassesAtMs, TakenOut) = (swaps, note, noteSeats, matchId, winner, leaderPassesAtMs, takenOut);
+            (Swaps, Note, NoteSeats, MatchId, Winner, LeaderPassesAtMs, TakenOut, BotLevel) = (swaps, note, noteSeats, matchId, winner, leaderPassesAtMs, takenOut, botLevel);
         }
 
         public string Code { get; }
@@ -75,6 +75,9 @@ namespace Relay.Client.Rooms
 
         /// <summary>The numbers of those who may not come back. Only the leader is told.</summary>
         public IReadOnlyList<int> TakenOut { get; }
+
+        /// <summary>How strong the bots are: beginner, regular or strong. It is text and no list of words, so that a level that is new in the service needs no change here.</summary>
+        public string BotLevel { get; }
     }
 
     public sealed class SeatView

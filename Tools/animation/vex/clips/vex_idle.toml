@@ -1,0 +1,98 @@
+# He stands as an adder does before it strikes: the head hangs still on its target while hips and hands sway round it, slowly, one after the other.
+# Twice he comes up an inch and sinks again. 72 ticks, 2.4 seconds.
+name = "vex_idle"
+use = "vex_stance"
+ticks = 72
+loop = true
+legs = "stand"
+[lead]
+hips = 1.5
+hands = -1.5
+
+[[key]]
+at = 0
+pose = "guard"
+hips = [-0.06, 0.06, -0.38]
+hips_rot = [-16, 22, -4]
+chest_rot = [-14, 38, -10]
+hand_r = [0.5, 0.5, 0.98]
+hand_l = [-0.46, 0.44, 1.04]
+blade_r = [-16, 6, 90]
+blade_l = [42, 14, -78]
+
+[[key]]
+at = 14
+pose = "guard"
+hips = [-0.02, 0, -0.29]
+chest_rot = [-26, 32, -2]
+hand_r = [0.58, 0.38, 1.1]
+hand_l = [-0.5, 0.5, 1.06]
+blade_r = [-34, 18, 78]
+blade_l = [34, 16, -84]
+
+[[key]]
+at = 27
+pose = "guard"
+hips = [0.12, -0.08, -0.37]
+hips_rot = [-28, 18, 5]
+chest_rot = [-38, 35, 11]
+hand_r = [0.62, 0.24, 0.98]
+hand_l = [-0.32, 0.6, 0.98]
+blade_r = [-46, 10, 78]
+blade_l = [16, 6, -92]
+
+[[key]]
+at = 38
+pose = "guard"
+hips = [0.1, -0.04, -0.3]
+chest_rot = [-34, 32, 6]
+hand_r = [0.58, 0.3, 1.08]
+hand_l = [-0.36, 0.6, 1.08]
+blade_r = [-32, 20, 84]
+blade_l = [20, 18, -86]
+
+[[key]]      # the jaws almost close
+at = 50
+pose = "guard"
+hips = [0.02, 0.02, -0.4]
+hips_rot = [-22, 24, 0]
+chest_rot = [-24, 41, 0]
+hand_r = [0.46, 0.52, 0.94]
+hand_l = [-0.38, 0.6, 0.94]
+blade_r = [-12, 4, 94]
+blade_l = [16, 4, -94]
+
+[[key]]
+at = 60
+pose = "guard"
+hips = [-0.04, 0.05, -0.33]
+chest_rot = [-18, 34, -7]
+hand_r = [0.54, 0.46, 1.06]
+hand_l = [-0.5, 0.46, 1.04]
+blade_r = [-26, 14, 84]
+blade_l = [38, 14, -80]
+
+[[feet]]
+at = 0
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -56, 0]
+
+[[feet]]
+at = 14
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -56, 8]
+
+[[feet]]
+at = 27
+foot_l = [-0.24, 0.4, 0, 8, 6]
+foot_r = [0.3, -0.34, 0, -56, 0]
+
+[[feet]]
+at = 50
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -56, 10]
+
+[[feet]]
+at = 62
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -56, 0]

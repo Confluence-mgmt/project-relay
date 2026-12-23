@@ -1,0 +1,38 @@
+# He runs bent like an arrow, arms and blades swept back behind him, so that from above he is one long dart. Two steps in 17 ticks, 5.8 metres a second.
+name = "vex_run"
+use = "vex_stance"
+ticks = 17
+loop = true
+legs = "run"
+speed = 5.8
+[style]
+cycle = 17
+lean = 20
+drop = -0.17
+bob = 0.035
+width = 0.085
+kick = 1.05
+[lead]
+chest = 0.5
+hands = -1
+
+[poses.step]      # right foot landing
+hips = [0, 0.02, -0.05]
+hips_rot = [0, 8, 0]
+chest_rot = [-16, 46, 5]
+head_rot = [-2, 14, 0]
+hand_r = [0.5, -0.22, 1.06]
+hand_l = [-0.44, -0.06, 1.02]
+elbow_r = 84
+elbow_l = 80
+blade_r = [-164, -4, 70]
+blade_l = [152, -8, -70]
+
+[[key]]
+at = 0.5
+pose = "step"
+
+[[key]]
+at = 9
+pose = "step"
+side = "l"

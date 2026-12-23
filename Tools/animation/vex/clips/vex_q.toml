@@ -1,0 +1,200 @@
+# Q, Twin Cut: two beats that never look the same. First one flat cut with the right blade, then he opens both arms wide and bites.
+# He may run meanwhile: vex_q@90 is Q while he runs to his left. Drawn to land on 5 and 14, free on 20.
+name = "vex_q"
+use = "vex_stance"
+ticks = 28
+legs = "stand"
+speed = 5.8
+[marks]
+cut1 = { rule = "cut1", drawn = 5 }
+cut2 = { rule = "cut2", drawn = 14 }
+free = { rule = "cut_free", drawn = 20 }
+[style]
+cycle = 17
+lean = 14
+drop = -0.1
+width = 0.09
+[lead]
+hips = 0.8
+chest = 0.4
+
+[poses.load1]      # coiled, the right blade far behind
+hips = [0.1, -0.12, -0.4]
+hips_rot = [-46, 20, 4]
+chest_rot = [-78, 30, 12]
+head_rot = [-8, 12, 0]
+hand_r = [0.64, -0.18, 1.22]
+hand_l = [-0.06, 0.54, 0.98]
+elbow_r = 98
+elbow_l = 62
+blade_r = [-132, 16, 84]
+blade_l = [-14, 12, -84]
+
+[poses.cut1]      # first beat: one long flat cut
+hips = [-0.04, 0.12, -0.44]
+hips_rot = [0, 28, -2]
+chest_rot = [16, 44, -4]
+head_rot = [2, 14, 0]
+hand_r = [0.18, 0.86, 1.02]
+hand_l = [-0.62, 0.04, 0.94]
+elbow_r = 84
+elbow_l = 84
+blade_r = [6, -2, 90]
+blade_l = [96, 0, -84]
+
+[poses.after1]
+hips = [-0.1, 0.12, -0.44]
+hips_rot = [18, 26, -4]
+chest_rot = [48, 40, -8]
+head_rot = [8, 14, 0]
+hand_r = [-0.38, 0.7, 0.96]
+hand_l = [-0.66, -0.14, 0.96]
+elbow_r = 80
+elbow_l = 88
+blade_r = [80, -6, 92]
+blade_l = [128, 4, -80]
+
+[poses.open]      # he comes up and opens both arms: the jaws are wide, this is what the enemy reads
+hips = [0, -0.08, -0.2]
+hips_rot = [-10, 6, 0]
+chest_rot = [-8, 6, 0]
+head_rot = [0, 6, 0]
+hand_r = [0.8, 0.1, 1.44]
+hand_l = [-0.8, 0.16, 1.42]
+elbow_r = 100
+elbow_l = 100
+blade_r = [-64, 30, 84]
+blade_l = [60, 30, -84]
+
+[poses.bite]      # second beat: both blades close at once and cross in front of him
+hips = [0, 0.2, -0.46]
+hips_rot = [-8, 34, 0]
+chest_rot = [-6, 54, 0]
+head_rot = [0, 20, 0]
+hand_r = [0.24, 0.82, 0.94]
+hand_l = [-0.24, 0.84, 0.86]
+elbow_r = 88
+elbow_l = 88
+blade_r = [24, -6, 90]
+blade_l = [-24, -6, -90]
+
+[poses.shut]
+hips = [0, 0.2, -0.47]
+hips_rot = [-8, 34, 0]
+chest_rot = [-6, 56, 0]
+head_rot = [0, 22, 0]
+hand_r = [0.1, 0.8, 0.92]
+hand_l = [-0.1, 0.82, 0.84]
+elbow_r = 86
+elbow_l = 86
+blade_r = [58, -8, 90]
+blade_l = [-58, -8, -90]
+
+[[key]]
+at = 0
+pose = "guard"
+
+[[key]]
+at = 2.6
+pose = "load1"
+
+[[key]]
+at = 3.2
+pose = "load1"
+chest_rot = [-81, 30, 13]
+
+[[key]]
+at = 5
+pose = "cut1"
+arrive = 1.3
+leave = 1
+
+[[key]]
+at = 6.4
+pose = "after1"
+leave = 0.4
+
+[[key]]
+at = 10.4
+pose = "open"
+
+[[key]]
+at = 11.6
+pose = "open"
+hand_r = [0.82, 0.04, 1.46]
+hand_l = [-0.82, 0.1, 1.44]
+
+[[key]]
+at = 14
+pose = "bite"
+arrive = 1.4
+leave = 0.8
+
+[[key]]
+at = 15.2
+pose = "shut"
+
+[[key]]
+at = 17.6
+pose = "shut"
+hips = [0, 0.19, -0.46]
+
+[[key]]
+at = 22
+pose = "guard"
+hand_r = [0.42, 0.48, 0.98]
+hand_l = [-0.38, 0.54, 0.94]
+
+[[key]]
+at = 28
+pose = "guard"
+
+[[feet]]
+at = 0
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -56, 0]
+
+[[feet]]
+at = 3
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -64, 0]
+
+[[feet]]
+at = 5
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -24, 32]
+
+[[feet]]
+at = 7
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -16, 38]
+
+[[feet]]
+at = 10.4
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -40, 20]
+
+[[feet]]
+at = 12
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -40, 26]
+
+[[feet]]
+at = 14
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -24, 44]
+
+[[feet]]
+at = 18
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -24, 44]
+
+[[feet]]
+at = 24
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -52, 6]
+
+[[feet]]
+at = 28
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -56, 0]

@@ -100,7 +100,7 @@ namespace Relay.Service
         {
             (_settings, _servers, _log, _time) = (settings, servers, log, time ?? TimeProvider.System);
             _began = _time.GetTimestamp();
-            _book = new RoomBook(settings.Rooms, _chance);
+            _book = new RoomBook(settings.Rooms with { BotLevel = settings.Bots }, _chance);
         }
 
         private long Now => (long)_time.GetElapsedTime(_began).TotalMilliseconds;
@@ -351,7 +351,7 @@ namespace Relay.Service
         private void Launch(Running match)
         {
             var order = new MatchOrder(match.Plan.MatchId, _chance.NewMatchId(), match.Plan.Seats.Select(s => s.Hero).ToArray(),
-                match.Plan.Seats.Count(s => s.Player != null), _settings.Bots, _settings.TickLimit);
+                match.Plan.Seats.Count(s => s.Player != null), match.Plan.BotLevel, _settings.TickLimit);
             IMatchServer server;
             try { server = _servers.Start(order, line => Hear(match, line), () => Gone(match)); }
             catch (Exception e)

@@ -38,22 +38,36 @@ namespace Relay.Sim
         };
 
         /// <summary>Their orders for the next step. The list is a new one every time.</summary>
-        public IReadOnlyList<StampedCommand> Think(WorldState world)
+        /// <param name="world">The match between two steps.</param>
+        /// <param name="failed">Told of each bot that threw. It gives no order then, and the others go on. Null: it throws, as a tool or test wants it.</param>
+        public IReadOnlyList<StampedCommand> Think(WorldState world, Action<BotPlayer, Exception>? failed = null)
         {
             _orders.Clear();
             if (world.IsOver) return Array.Empty<StampedCommand>();
             TeamView? blue = null, red = null;
             foreach (var bot in _bots)
             {
-                var team = world.Heroes[bot.Seat].Team;
-                TeamView? view = null;
-                if (bot.Looks(world.Tick))
-                    view = team == Team.Blue ? blue ??= TeamView.Of(world, _map, team) : red ??= TeamView.Of(world, _map, team);
-                var hero = world.Heroes[bot.Seat];
-                if (bot.Think(world.Tick, view, hero.IsAlive, hero.RecallStartTick.HasValue) is BotWish wish && OrderFor(wish, team, bot.Seat, world) is Command order)
-                    _orders.Add(new StampedCommand(world.Tick, order));
+                try
+                {
+                    Think(world, bot, ref blue, ref red);
+                }
+                catch (Exception e) when (failed != null)
+                {
+                    failed(bot, e);
+                }
             }
             return _orders.ToArray();
+        }
+
+        private void Think(WorldState world, BotPlayer bot, ref TeamView? blue, ref TeamView? red)
+        {
+            var hero = world.Heroes[bot.Seat];
+            var team = hero.Team;
+            TeamView? view = null;
+            if (bot.Looks(world.Tick))
+                view = team == Team.Blue ? blue ??= TeamView.Of(world, _map, team) : red ??= TeamView.Of(world, _map, team);
+            if (bot.Think(world.Tick, view, hero.IsAlive, hero.RecallStartTick.HasValue) is BotWish wish && OrderFor(wish, team, bot.Seat, world) is Command order)
+                _orders.Add(new StampedCommand(world.Tick, order));
         }
 
         private static Command? OrderFor(BotWish wish, Team team, int seat, WorldState world)

@@ -27,16 +27,23 @@ namespace Relay.Server
         {
             int port;
             string? replayPath;
+            MatchSettings settings;
             MatchHost host;
             try
             {
-                host = new MatchHost(Read(args, out port, out replayPath), Say);
+                settings = Read(args, out port, out replayPath);
+                host = new MatchHost(settings, Say);
             }
             catch (Exception e) when (e is ArgumentException || e is FormatException || e is OverflowException)
             {
                 Console.Error.WriteLine($"relay-server: {e.Message}\n{Usage}");
                 return 2;
             }
+
+            // Before the port is open, so nobody waits in a match that stutters.
+            var watch = Stopwatch.StartNew();
+            int warm = WarmStart.Play(settings);
+            Say($"ready after {warm} ticks of trying out, {watch.ElapsedMilliseconds} ms");
 
             UdpDevListener listener;
             try

@@ -259,6 +259,71 @@ namespace Relay.Client.Tests
             Assert.InRange(Largest(server), 0, 2 * 370);
         }
 
+        /// <summary>A press in the windup of a basic comes at once here too, and the server agrees.</summary>
+        [Theory]
+        [InlineData(AbilitySlot.Q)]
+        [InlineData(AbilitySlot.E)]
+        [InlineData(AbilitySlot.R)]
+        public void A_press_in_the_windup_is_right_from_the_start(AbilitySlot slot)
+        {
+            foreach (int roundTripMs in new[] { 30, 80, 140 })
+            {
+                var server = Facing(1_900, roundTripMs);
+                server.Client.Attack(4);
+                Assert.True(server.RunUntil(() => server.Own.Windup.HasValue, 200));
+                server.Run(100);
+                Assert.True(server.Own.Windup.HasValue);
+                server.Client.Cast(slot, new Vec2(0, 1));
+                server.Run(OneTickMs);
+                Assert.Null(server.Own.Windup);
+                Assert.Equal(slot, server.Own.Cast!.Value.Slot);
+                server.Run(1_000);
+                Assert.Contains(server.Events, e => e.Kind == SimEventKind.AttackCancelled);
+                Assert.Contains(server.Events, e => e.Kind == SimEventKind.CastStarted && e.Amount == (int)slot);
+                Assert.False(server.Client.State.TryTakeRefusal(out _));
+                Assert.Empty(server.Corrections);
+                Assert.Equal(0, server.Own.Snaps);
+            }
+        }
+
+        /// <summary>
+        /// Pressed anywhere in his Q, the dash begins here on the tick on which Q ends, and the server agrees. A press in between that the server refuses
+        /// changes nothing.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_press_in_his_own_cast_waits_here_too(bool pressesAnotherInVain)
+        {
+            foreach (int roundTripMs in new[] { 30, 80, 140 })
+            foreach (int after in new[] { 1, 10, 30, 50 })
+            {
+                var server = Alone(roundTripMs);
+                server.Client.Cast(AbilitySlot.Q, new Vec2(1, 0));
+                Assert.True(server.RunUntil(() => server.Me.Cast.HasValue, 300));
+                int start = server.Me.Cast!.Value.StartTick;
+                Assert.True(server.RunUntil(() => server.Own.Tick > start + after, 3_000));
+                server.Client.Cast(AbilitySlot.E, new Vec2(0, 1));
+                if (pressesAnotherInVain)
+                {
+                    server.Run(OneTickMs);
+                    server.Client.Cast(AbilitySlot.Q, new Vec2(1, 0)); // not back for a long time
+                }
+                int? dashedAt = null;
+                Assert.True(server.RunUntil(() =>
+                {
+                    if (server.Own.Cast is OwnCast { Slot: AbilitySlot.E } dash) dashedAt ??= dash.StartTick;
+                    return dashedAt.HasValue;
+                }, 3_000));
+                server.Run(1_000);
+                Assert.Equal(start + 57, dashedAt);
+                Assert.Equal(new[] { (start, (int)AbilitySlot.Q), (start + 57, (int)AbilitySlot.E) },
+                    server.Events.Where(e => e.Kind == SimEventKind.CastStarted).Select(e => (e.Tick, e.Amount)));
+                Assert.Empty(server.Corrections);
+                Assert.Equal(0, server.Own.Snaps);
+            }
+        }
+
         [Fact]
         public void Someone_who_hides_is_walked_to_and_nothing_is_said_of_him()
         {

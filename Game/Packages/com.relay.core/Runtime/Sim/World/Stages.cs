@@ -150,19 +150,15 @@ namespace Relay.Sim
         /// past LastEffectTick (CastCancelled, no refund), and with it the guard that this cast opened (ruling R66). Stopped in the middle of a dash it comes down (ruling R69). A stun in the recovery changes nothing. A root sets DashStopped if the
         /// cast would move the hero on this tick (ruling R21).</para>
         /// <para>3. This hero's entries in <see cref="TickData.Commands"/>, in list order. A move or an attack order leaves
-        /// BufferedCast alone. Any other first clears it (ruling R38). Then a cast is tried. The first of these that holds decides:
-        /// nothing on that button: NoAbility. Before its UnlockTick: NotReady. Stunned, or rooted and it is E, for more than four more ticks:
-        /// Disabled. In those last four it becomes BufferedCast (ruling R73), unless it was kept before that stun or root came: then Disabled too.
-        /// Another cast runs, and it is not one whose guard has blocked (ruling R72): it becomes BufferedCast in the last four ticks before the first one on which it could start, which is
-        /// the control tick, the end of the stun or its own NextCastTick, whichever is latest (ruling R20). Earlier than that: Busy.
-        /// A cast was accepted on this tick, or a basic is winding up and this has no guard: Busy.
-        /// No charge, or more than four ticks before NextCastTick: NotReady. In those last four it becomes BufferedCast.
-        /// Otherwise it is accepted.</para>
-        /// <para>4. If BufferedCast is set and no cast holds the hero or it is stunned, it is taken out and tried in the same way. So it may be kept again:
-        /// a second E waits from tick 7, when the first gives control back, to tick 9.</para>
+        /// BufferedCast alone. Stop and hold clear it (ruling R38), and so does another cast, unless that one is refused. The first of these that holds decides about a cast:
+        /// nothing on that button: NoAbility. Before its UnlockTick: NotReady. Then <see cref="KeptCasts.WhyNot"/>: it is refused, or it is cast now if nothing is in
+        /// its way, or it becomes BufferedCast. It waits through all of his own running cast, but only through the last four ticks of a stun, a root or the time before
+        /// NextCastTick (rulings R20 and R73), and never for a charge that would not be back by then. The second of two casts on one tick waits for the next tick.</para>
+        /// <para>4. If BufferedCast is set it is tried again (<see cref="KeptCasts.WhyNoLonger"/>): it starts, goes on waiting, or is refused, for instance because a
+        /// stun came after the press.</para>
         /// <para>Accepting: a new cast id, one charge less, NextChargeTick and NextCastTick. The aim is the direction of the command's
-        /// aim, or the old Facing when that is zero, and becomes the new Facing. A guard cancels a windup (AttackCancelled) and
-        /// sets Guard to end at Tick plus WindowTicks. Cast is set only if ControlTick is above 0. Then the CastStarted event.</para>
+        /// aim, or the old Facing when that is zero, and becomes the new Facing. Any cast cancels a windup (AttackCancelled), which costs no
+        /// time: AttackReadyTick stays. A guard sets Guard to end at Tick plus WindowTicks. Cast is set only if ControlTick is above 0. Then the CastStarted event.</para>
         /// <para>May change: Abilities, Cast, BufferedCast, Guard, Windup, Facing, cast ids, <see cref="TickData.Landing"/>, <see cref="TickData.CastRefusals"/>,
         /// <see cref="TickData.Events"/> (CastStarted, CastCancelled, AttackCancelled).</para>
         /// </summary>

@@ -75,22 +75,88 @@ namespace Relay.Sim.Tests.Casting
             Assert.Empty(arena.Refusals);
         }
 
-        // Q gives control back on 157, so the last four ticks are 153 to 156.
-        [Theory]
-        [InlineData(152, false)]
-        [InlineData(153, true)]
-        [InlineData(156, true)]
-        public void Buffer_opens_four_ticks_before_control(int pressTick, bool kept)
+        /// <summary>
+        /// Every press in the hero's own running cast waits for its end and starts on the first tick it can. Q holds him from 100 to 156, R (24 ticks) and
+        /// E (7) in the same way. The newest press counts, and one that is refused takes nothing away.
+        /// </summary>
+        [Fact]
+        public void Kept_until_free()
         {
-            var arena = new CastingArena();
-            arena.Press(100, Verb.CastQ);
-            arena.Press(pressTick, Verb.CastE, 0, 1_000);
-            Assert.Equal(kept, arena.Hero.BufferedCast.HasValue);
-            arena.StepUntil(158);
-            Assert.Null(arena.Hero.BufferedCast);
-            Assert.Equal(kept ? new[] { 100, 157 } : new[] { 100 }, arena.TicksOf(SimEventKind.CastStarted));
-            Assert.Equal(kept ? new (int, CastRefusalReason)[0] : new[] { (152, Busy) }, arena.RefusedOn);
-            if (kept) Assert.Equal(new Vec2(0, 642), arena.Hero.Position); // the first dash step is on that same tick
+            foreach (var (first, free) in new[] { (Verb.CastQ, 157), (Verb.CastE, 107) })
+            foreach (var verb in new[] { Verb.CastQ, Verb.CastW, Verb.CastE, Verb.CastR })
+            {
+                if (verb == first) continue;
+                for (int press = 101; press < free; press++)
+                {
+                    var arena = new CastingArena();
+                    arena.Press(100, first);
+                    arena.Press(press, verb, 0, 1_000);
+                    Assert.Equal((AbilitySlots.Of(verb)!.Value, new Vec2(0, 1_000)), (arena.Hero.BufferedCast!.Value.Slot, arena.Hero.BufferedCast.Value.Aim));
+                    arena.StepUntil(free + 1);
+                    Assert.Equal(new[] { 100, free }, arena.TicksOf(SimEventKind.CastStarted));
+                    Assert.Equal(Direction.From(new Vec2(0, 1)), arena.Hero.Facing);
+                    Assert.Null(arena.Hero.BufferedCast);
+                    Assert.Empty(arena.Refusals);
+                }
+            }
+
+            // A newer press takes its place, and so do stop and hold.
+            var newer = new CastingArena();
+            newer.Press(100, Verb.CastQ);
+            newer.Press(101, Verb.CastR);
+            newer.Press(120, Verb.CastE, -1_000);
+            newer.StepUntil(158);
+            Assert.Equal(new[] { (100, 0), (157, 2) }, newer.Events.Where(e => e.Kind == SimEventKind.CastStarted).Select(e => (e.Tick, e.Amount)));
+            Assert.Equal(1, StateOf(newer.Hero, AbilitySlot.R).Charges);
+            foreach (var verb in new[] { Verb.Stop, Verb.Hold })
+            {
+                var stopped = new CastingArena();
+                stopped.Press(100, Verb.CastQ);
+                stopped.Press(101, Verb.CastR);
+                stopped.Press(110, verb);
+                stopped.StepUntil(170);
+                Assert.Equal(new[] { 100 }, stopped.TicksOf(SimEventKind.CastStarted));
+            }
+
+            // Q is not back when Q ends. He hears that at once, and R still comes.
+            var useless = new CastingArena();
+            useless.Press(100, Verb.CastQ);
+            useless.Press(101, Verb.CastR);
+            useless.Press(102, Verb.CastQ);
+            useless.StepUntil(158);
+            Assert.Equal(new[] { (102, NotReady) }, useless.RefusedOn);
+            Assert.Equal(new[] { 100, 157 }, useless.TicksOf(SimEventKind.CastStarted));
+
+            // A charge that comes back while he waits is there in time, one tick later it is not.
+            foreach (int back in new[] { 157, 158 })
+            {
+                var returning = new CastingArena();
+                returning.Press(100, Verb.CastQ);
+                returning.Hero.Abilities[(int)AbilitySlot.R] = new AbilityState(0, back, 0);
+                returning.Press(101, Verb.CastR);
+                returning.StepUntil(170);
+                Assert.Equal(back == 157 ? new[] { 100, 157 } : new[] { 100 }, returning.TicksOf(SimEventKind.CastStarted));
+                Assert.Equal(back == 157 ? new (int, CastRefusalReason)[0] : new[] { (101, NotReady) }, returning.RefusedOn);
+            }
+        }
+
+        /// <summary>A root that is over before his own cast is forgives an E, one that lasts longer does not, whichever came first.</summary>
+        [Theory]
+        [InlineData(157, true)]
+        [InlineData(158, false)]
+        public void A_root_during_his_own_cast(int until, bool starts)
+        {
+            foreach (bool rootFirst in new[] { true, false })
+            {
+                var arena = new CastingArena();
+                arena.Press(100, Verb.CastQ);
+                if (rootFirst) CastingArena.Give(arena.Hero, StatusKind.Root, until);
+                arena.Press(101, Verb.CastE);
+                if (!rootFirst) CastingArena.Give(arena.Hero, StatusKind.Root, until);
+                arena.StepUntil(170);
+                Assert.Equal(starts ? new[] { 100, 157 } : new[] { 100 }, arena.TicksOf(SimEventKind.CastStarted));
+                Assert.Equal(starts ? new (int, CastRefusalReason)[0] : new[] { (rootFirst ? 101 : 102, Disabled) }, arena.RefusedOn); // at once
+            }
         }
 
         [Fact]
@@ -98,8 +164,6 @@ namespace Relay.Sim.Tests.Casting
         {
             var arena = new CastingArena();
             arena.Press(100, Verb.CastQ);
-            arena.Press(152, Verb.CastR);
-            Assert.Null(arena.Hero.BufferedCast);
             arena.Press(153, Verb.CastR);
             arena.Press(155, Verb.CastE, -1_000);
             var kept = arena.Hero.BufferedCast!.Value;
@@ -107,9 +171,10 @@ namespace Relay.Sim.Tests.Casting
             arena.StepUntil(158);
             Assert.Equal(AbilitySlot.E, arena.Hero.Cast!.Value.Slot);
             Assert.Equal(157, arena.Hero.Cast.Value.StartTick);
+            Assert.Equal(new Vec2(-642, 0), arena.Hero.Position); // the first dash step is on that same tick
             Assert.Equal(Direction.From(new Vec2(-1, 0)), arena.Hero.Facing);
             Assert.Equal(1, StateOf(arena.Hero, AbilitySlot.R).Charges);
-            Assert.Equal(new[] { (152, Busy) }, arena.RefusedOn);
+            Assert.Empty(arena.RefusedOn);
         }
 
         [Theory]
@@ -158,7 +223,7 @@ namespace Relay.Sim.Tests.Casting
         }
 
         [Fact]
-        public void A_buffered_cast_that_cannot_start_is_refused_by_its_number()
+        public void A_cast_that_cannot_start_is_refused_at_once_by_its_number()
         {
             var arena = new CastingArena();
             arena.Press(100, Verb.CastQ);
@@ -166,7 +231,7 @@ namespace Relay.Sim.Tests.Casting
             int sequence = arena.Order(Verb.CastQ);
             arena.StepUntil(159);
             var (tick, refusal) = Assert.Single(arena.Refusals);
-            Assert.Equal((157, 0, sequence, NotReady), (tick, refusal.Seat, refusal.Sequence, refusal.Reason));
+            Assert.Equal((153, 0, sequence, NotReady), (tick, refusal.Seat, refusal.Sequence, refusal.Reason));
             Assert.Null(arena.Hero.BufferedCast);
         }
 
@@ -279,10 +344,10 @@ namespace Relay.Sim.Tests.Casting
             Assert.Equal((2, 0), (StateOf(arena.Hero, AbilitySlot.E).Charges, StateOf(arena.Hero, AbilitySlot.E).NextChargeTick));
         }
 
-        // Ruling R20: until the next E is allowed, on 109, counts as recovery. The last four ticks of that are 105 to 108.
+        // Ruling R20: until the next E is allowed, on 109, counts as recovery. The first dash holds him until 107.
         [Theory]
-        [InlineData(103, false)]
-        [InlineData(104, false)]
+        [InlineData(101, true)]
+        [InlineData(104, true)]
         [InlineData(105, true)]
         [InlineData(106, true)]
         [InlineData(107, true)]
@@ -349,9 +414,9 @@ namespace Relay.Sim.Tests.Casting
 
         // The second dash runs from 109 to 116, the third could come on 118 if there were a charge.
         [Theory]
-        [InlineData(113, 113, Busy)]
-        [InlineData(114, 116, NotReady)]
-        [InlineData(115, 116, NotReady)]
+        [InlineData(110, 110, NotReady)]
+        [InlineData(113, 113, NotReady)]
+        [InlineData(115, 115, NotReady)]
         [InlineData(116, 116, NotReady)]
         [InlineData(117, 117, NotReady)]
         [InlineData(118, 118, NotReady)]
@@ -411,7 +476,7 @@ namespace Relay.Sim.Tests.Casting
         }
 
         [Fact]
-        public void A_dash_pressed_during_a_windup_is_not_kept()
+        public void A_dash_kept_during_a_windup_takes_its_place_on_the_first_tick_it_can()
         {
             var arena = new CastingArena();
             arena.Press(100, Verb.CastE, 0, 1_000);
@@ -421,8 +486,12 @@ namespace Relay.Sim.Tests.Casting
             arena.Step();
             Assert.NotNull(arena.Hero.Windup);
             arena.Press(108, Verb.CastE);
-            Assert.Equal(new[] { (108, Busy) }, arena.RefusedOn);
-            Assert.Null(arena.Hero.BufferedCast);
+            Assert.NotNull(arena.Hero.Windup); // not before it can
+            arena.Step();
+            Assert.Null(arena.Hero.Windup);
+            Assert.Equal(new[] { 109 }, arena.TicksOf(SimEventKind.AttackCancelled));
+            Assert.Equal(new[] { 100, 109 }, arena.TicksOf(SimEventKind.CastStarted));
+            Assert.Empty(arena.Refusals);
         }
 
         [Fact]
@@ -446,7 +515,7 @@ namespace Relay.Sim.Tests.Casting
                     Assert.Equal(arena.Hero.Cast?.StartTick, arena.Enemy.Cast?.StartTick);
                     Assert.Equal(arena.Hero.BufferedCast.HasValue, arena.Enemy.BufferedCast.HasValue);
                 }
-                Assert.Equal(press >= 105 ? 4 : 2, arena.TicksOf(SimEventKind.CastStarted).Length);
+                Assert.Equal(4, arena.TicksOf(SimEventKind.CastStarted).Length);
             }
         }
 
@@ -464,25 +533,63 @@ namespace Relay.Sim.Tests.Casting
             Assert.Equal((0, 580), (StateOf(arena.Hero, AbilitySlot.E).Charges, StateOf(arena.Hero, AbilitySlot.E).NextChargeTick));
         }
 
-        [Fact]
-        public void Guard_cancels_basic_only()
+        /// <summary>As in League: the newer order takes the place of a blow that has not landed. The blow costs no time, so the next one may start at once.</summary>
+        [Theory]
+        [InlineData(Verb.CastQ)]
+        [InlineData(Verb.CastW)]
+        [InlineData(Verb.CastE)]
+        [InlineData(Verb.CastR)]
+        public void A_press_replaces_the_windup(Verb verb)
         {
-            var arena = new CastingArena();
-            arena.Order(Verb.AttackTarget, target: 4);
-            arena.Step();
-            int attack = arena.Hero.Windup!.Value.CastId;
-            foreach (var verb in new[] { Verb.CastQ, Verb.CastE, Verb.CastR }) arena.Press(arena.World.Tick, verb);
-            Assert.Equal(new[] { (101, Busy), (102, Busy), (103, Busy) }, arena.RefusedOn);
-            Assert.Equal(attack, arena.Hero.Windup!.Value.CastId);
+            // It starts on 100 and would land on 106. A press on that tick is still in time.
+            for (int press = 101; press <= 106; press++)
+            {
+                var arena = new CastingArena();
+                arena.Order(Verb.AttackTarget, target: 4);
+                arena.Step();
+                int attack = arena.Hero.Windup!.Value.CastId;
+                arena.StepUntil(press);
+                var tick = arena.Press(press, verb, 0, 1_000);
+                Assert.Equal(new[] { SimEventKind.AttackCancelled, SimEventKind.CastStarted }, tick.Events.Take(2).Select(e => e.Kind));
+                Assert.Equal((attack, 1, 4), (tick.Events[0].CastId, tick.Events[0].SourceId, tick.Events[0].TargetId));
+                Assert.Null(arena.Hero.Windup);
+                Assert.Equal(Direction.From(new Vec2(0, 1)), arena.Hero.Facing);
+                Assert.Equal(0, arena.Hero.AttackReadyTick);
+                Assert.Empty(arena.Refusals);
+                Assert.Empty(arena.Hits);
+                Assert.Equal((OrderKind.Attack, 4), (arena.Hero.Order, arena.Hero.OrderTargetId)); // he goes on afterwards
+            }
 
-            // The windup would release on 106. A guard on that tick is still in time.
-            var tick = arena.Press(106, Verb.CastW, 0, 1_000);
-            Assert.Equal(new[] { SimEventKind.AttackCancelled, SimEventKind.CastStarted }, tick.Events.Take(2).Select(e => e.Kind));
-            Assert.Equal((attack, 1, 4), (tick.Events[0].CastId, tick.Events[0].SourceId, tick.Events[0].TargetId));
-            Assert.Empty(arena.Hits);
-            Assert.Equal((112, Direction.From(new Vec2(0, 1))), (arena.Hero.Guard!.Value.EndTick, arena.Hero.Guard.Value.Facing));
-            Assert.Null(arena.Hero.Cast);
-            Assert.Equal(0, arena.Hero.AttackReadyTick);
+            // On 107 it has landed, and nothing is taken back.
+            var late = new CastingArena();
+            late.Order(Verb.AttackTarget, target: 4);
+            late.Step();
+            late.StepUntil(107);
+            int ready = late.Hero.AttackReadyTick;
+            Assert.True(ready > 107);
+            late.Press(107, verb, 0, 1_000);
+            Assert.Single(late.Hits, h => h.Tick == 106);
+            Assert.Equal(ready, late.Hero.AttackReadyTick);
+            Assert.Empty(late.TicksOf(SimEventKind.AttackCancelled));
+
+            // A button that does nothing takes nothing away.
+            var empty = new CastingArena();
+            empty.Hero.Abilities[(int)AbilitySlots.Of(verb)!.Value] = new AbilityState(0, 900, 0);
+            empty.Order(Verb.AttackTarget, target: 4);
+            empty.Step();
+            empty.Press(103, verb);
+            empty.StepUntil(108);
+            Assert.Equal(new[] { (103, NotReady) }, empty.RefusedOn);
+            Assert.Equal(106, Assert.Single(empty.Hits).Tick);
+        }
+
+        [Fact]
+        public void A_guard_waits_for_the_end_of_a_cast()
+        {
+            var guard = new CastingArena();
+            guard.Press(100, Verb.CastW, 0, 1_000);
+            Assert.Equal((106, Direction.From(new Vec2(0, 1))), (guard.Hero.Guard!.Value.EndTick, guard.Hero.Guard.Value.Facing));
+            Assert.Null(guard.Hero.Cast);
 
             foreach (var verb in new[] { Verb.CastQ, Verb.CastR })
             {
@@ -490,8 +597,8 @@ namespace Relay.Sim.Tests.Casting
                 busy.Press(100, verb);
                 var cast = busy.Hero.Cast;
                 busy.Press(103, Verb.CastW);
-                Assert.Equal(new[] { (103, Busy) }, busy.RefusedOn);
-                Assert.Equal(cast, busy.Hero.Cast);
+                Assert.Empty(busy.RefusedOn);
+                Assert.Equal(cast, busy.Hero.Cast); // it cancels no cast
                 Assert.Null(busy.Hero.Guard);
                 Assert.Equal(1, StateOf(busy.Hero, AbilitySlot.W).Charges);
             }
@@ -527,17 +634,20 @@ namespace Relay.Sim.Tests.Casting
         }
 
         [Theory]
-        [InlineData(Verb.CastW, Verb.CastQ, AbilitySlot.W)]
-        [InlineData(Verb.CastQ, Verb.CastW, AbilitySlot.Q)]
-        [InlineData(Verb.CastE, Verb.CastE, AbilitySlot.E)]
-        public void One_cast_per_tick_and_the_first_one_wins(Verb first, Verb second, AbilitySlot started)
+        [InlineData(Verb.CastW, Verb.CastQ, 101)] // an instant one leaves only its own tick
+        [InlineData(Verb.CastQ, Verb.CastW, 157)]
+        [InlineData(Verb.CastE, Verb.CastE, 109)]
+        public void One_cast_per_tick_and_the_first_one_wins(Verb first, Verb second, int next)
         {
             var arena = new CastingArena();
             arena.Order(first, 1_000);
-            int refused = arena.Order(second, 1_000);
+            arena.Order(second, 1_000);
             arena.Step();
-            Assert.Equal((int)started, Assert.Single(arena.Events, e => e.Kind == SimEventKind.CastStarted).Amount);
-            Assert.Equal((refused, Busy), (arena.Refusals.Single().Refusal.Sequence, arena.Refusals.Single().Refusal.Reason));
+            Assert.Equal((int)AbilitySlots.Of(first)!.Value, Assert.Single(arena.Events, e => e.Kind == SimEventKind.CastStarted).Amount);
+            Assert.Equal(AbilitySlots.Of(second), arena.Hero.BufferedCast!.Value.Slot);
+            arena.StepUntil(170);
+            Assert.Equal(new[] { 100, next }, arena.TicksOf(SimEventKind.CastStarted)); // the second one comes as soon as it can
+            Assert.Empty(arena.Refusals);
         }
 
         [Fact]
@@ -560,7 +670,7 @@ namespace Relay.Sim.Tests.Casting
             foreach (var verb in new[] { Verb.CastW, Verb.CastW, Verb.CastQ }) arena.Order(verb, 1_000);
             arena.Step();
             Assert.Equal((int)AbilitySlot.W, Assert.Single(arena.Events, e => e.Kind == SimEventKind.CastStarted).Amount);
-            Assert.Equal(new[] { (100, 2, Busy), (100, 3, Busy) }, arena.Refusals.Select(r => (r.Tick, r.Refusal.Sequence, r.Refusal.Reason)));
+            Assert.Equal(new[] { (100, 2, NotReady) }, arena.Refusals.Select(r => (r.Tick, r.Refusal.Sequence, r.Refusal.Reason)));
             Assert.Equal(1, StateOf(arena.Hero, AbilitySlot.Q).Charges);
         }
 

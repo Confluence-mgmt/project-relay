@@ -4,7 +4,7 @@ namespace Relay.Sim.Tests.Casting
 {
     /// <summary>
     /// What happens to a cast that waits in the buffer (ruling R38). Q is pressed on tick 100 and gives control back on 157, so a
-    /// cast pressed on 153 to 156 waits for it.
+    /// cast pressed before that waits for it.
     /// </summary>
     public class KeptCastTests
     {
@@ -161,7 +161,7 @@ namespace Relay.Sim.Tests.Casting
             recovers.Press(151, Verb.CastE);
             recovers.Press(153, Verb.CastE);
             recovers.StepUntil(170);
-            Assert.Equal(new[] { (151, CastRefusalReason.Busy) }, recovers.RefusedOn);
+            Assert.Empty(recovers.RefusedOn);
             Assert.Equal(new[] { 100, 157 }, recovers.TicksOf(SimEventKind.CastStarted));
         }
 

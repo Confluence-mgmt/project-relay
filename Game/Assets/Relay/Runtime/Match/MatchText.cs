@@ -76,6 +76,9 @@ namespace Relay.Game
             bool isMe = told.UnitId == ownHeroId;
             switch (told.Kind)
             {
+                // Who took him down is no secret (ruling R115). None when it was a gate, a camp or a minion.
+                case MatchEventKind.HeroFell when EntityIds.IsHero(told.OtherId):
+                    return $"{Start(NameOf(told.OtherId, ownHeroId, names))} took {NameOf(told.UnitId, ownHeroId, names)} down, back in {SecondsUntil(told.Amount, told.Tick)} s";
                 case MatchEventKind.HeroFell: return $"{who} {(isMe ? "have" : "has")} fallen, back in {SecondsUntil(told.Amount, told.Tick)} s";
                 case MatchEventKind.RankReached: return $"{who} {(isMe ? "are" : "is")} rank {told.Amount} now";
                 case MatchEventKind.Spawned: return EntityIds.IsMinion(told.UnitId) ? null : $"{who} {(isMe ? "are" : "is")} back";

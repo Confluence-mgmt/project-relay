@@ -53,7 +53,7 @@ namespace Relay.Game
         {
             Rect box = Place(view);
             float scale = pen.Scale, rim = 3f * scale;
-            pen.Fill(new Rect(box.x - rim, box.y - rim, box.width + 2f * rim, box.height + 2f * rim), new Color(0f, 0f, 0f, 0.75f));
+            pen.DrawPlate(new Rect(box.x - rim, box.y - rim, box.width + 2f * rim, box.height + 2f * rim), Look.Ink);
             pen.Picture(box, ground, Color.white);
             for (int i = 0; i < units.Count; i++)
             {

@@ -113,7 +113,7 @@ correct winner (T01 to T03, T13, T14).
 
 **Gates from `docs/VISION.md` (Michael):** no Smith in a real match and no balance pass before T-061. No skill tree is built before T-062. No hero is finished before his row in T-063 is clean.
 
-**Still ahead:** The Smith's body and moves; Skill trees in a match and on screen; Two trees each for Jinwoo, Braum and Kite; Accounts and sessions; A server in the region; Lobby, party and hero pick; Reconnect after a drop; Rematch; Two matches with six people.
+**Still ahead:** The Smith's body and moves; Skill trees in a match and on screen; Two trees each for Jinwoo, Braum and Kite; Accounts and sessions; The server rented in the region; Lobby, party and hero pick; Reconnect after a drop; Rematch; Two matches with six people.
 
 - Early starts: T-038, the Smith's rules, and T-043, the skill choices. New files only.
 - Whoever connects T-043 must call `Apply` in `CastingStage.StartCasts` after a finished cast is cleared and before a kept or new one is taken, also for dead heroes.

@@ -69,6 +69,18 @@ namespace Relay.Sim.Tests.Smith
             Assert.True(match.Smith.WaveIsOpen);
             Assert.Equal(0, match.Smith.BrokenSeals);
 
+            // Braum's shield stops one hit in full. If that was a minion's, his strike does half and pushes, and no seal breaks.
+            foreach (bool isUsedUp in new[] { false, true })
+            {
+                match = new SmithMatch(4_499, BraumKit.Hero).Put(1, 0, 5_000).Until(4_620).Send(1, Verb.CastW, x: 1);
+                int minion = match.World.SpawnMinion(UnitKind.MeleeMinion, Team.Red, SmithLane.Upper, new Vec2(3_000, 5_000), Direction.From(new Vec2(-1, 0)));
+                if (isUsedUp) match.Hit(4_625, minion, 1, 26);
+                match.Until(4_669);
+                Assert.Equal((isUsedUp ? BraumKit.Hero.MaxHp - 90 : BraumKit.Hero.MaxHp, isUsedUp ? 0 : 1), (match[1].Hp, match.Smith.BrokenSeals));
+                Assert.Equal(isUsedUp ? new Vec2(0, 6_500) : new Vec2(0, 5_000), match[1].Position);
+                Assert.Equal(isUsedUp ? minion : EntityIds.Smith, match.Events.Single(e => e.Kind == SimEventKind.Blocked).SourceId);
+            }
+
             // Two who both hold their arms up: the first one stops it, and the other one meets nothing.
             match = new SmithMatch(4_499).Put(1, 0, 5_000).Put(4, 0, 7_000).Until(4_620).Send(1, Verb.CastW, y: 1).Send(4, Verb.CastW, y: -1).Until(4_669);
             Assert.Equal(1, Assert.Single(match.Told, e => e.Kind == SealBroken).HeroId);
@@ -107,6 +119,17 @@ namespace Relay.Sim.Tests.Smith
             Assert.Equal((0, 1_020), (late.Smith.BrokenSeals, late[1].Hp));
         }
 
+        /// <summary>His waves are shots, so Braum's Rampart stops them (SPEC section 04). That is no block, and no seal breaks.</summary>
+        [Fact]
+        public void A_rampart_stops_his_wave()
+        {
+            var match = new SmithMatch(4_499).Put(1, 0, 5_000).Until(4_600);
+            match.World.SetRamparts(new[] { new Rampart(Team.Blue, 1, 0, new Vec2(0, 3_000), Direction.From(new Vec2(0, 1)), 5_000, 500, 4_600, 4_700) });
+            match.Until(4_700);
+            Assert.Equal((1_200, new Vec2(0, 5_000), 0), (match[1].Hp, match[1].Position, match.Smith.BrokenSeals));
+            Assert.Empty(match.World.Projectiles);
+        }
+
         [Fact]
         public void What_was_thrown_back()
         {
@@ -123,10 +146,13 @@ namespace Relay.Sim.Tests.Smith
             Assert.Equal(new[] { (1, 4), (1, 5) }, match.Events.Where(e => e.Kind == SimEventKind.Damage).Select(e => (e.SourceId, e.TargetId)).OrderBy(x => x));
             Assert.Empty(match.World.Projectiles);
 
-            // The very end of its way. Whoever braces himself takes less, as of every hit.
+            // The very end of its way. Behind a shield that has stopped its one hit already half of it goes through, as of every hit.
             Assert.Equal(1_056, Thrown(m => m.Put(6, 0, 21_500)).Until(4_720)[6].Hp);
-            int whole = BraumKit.Hero.MaxHp * 12 / 100, taken = BraumKit.Hero.W!.Guard!.Value.Brace!.Value.TakenBp;
-            var braced = Heroes(BraumKit.Hero).Put(1, 0, 5_000).Put(5, 0, 12_000).Until(4_640).Send(1, Verb.CastW, y: 1).Until(4_670).Send(5, Verb.CastW, y: -1).Until(4_720);
+            int whole = BraumKit.Hero.MaxHp * 12 / 100, taken = BraumKit.Hero.W!.Guard!.Value.LaterTakenBp;
+            var braced = Heroes(BraumKit.Hero).Put(1, 0, 5_000).Put(5, 0, 12_000).Until(4_640).Send(1, Verb.CastW, y: 1).Until(4_670).Send(5, Verb.CastW, y: -1).Until(4_671);
+            GuardWindow up = braced[5].Guard!.Value;
+            braced[5].Guard = new GuardWindow(up.EndTick, up.Facing, 0, hasBlocked: true);
+            braced.Until(4_720);
             Assert.InRange(taken, 1, 9_999);
             Assert.Equal(BraumKit.Hero.MaxHp - (int)Math.Round(whole * taken / 10_000m, MidpointRounding.AwayFromZero), braced[5].Hp);
 

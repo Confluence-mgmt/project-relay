@@ -82,8 +82,6 @@ namespace Relay.Tools
                 if (e.Kind == SimEventKind.CastCancelled && e.Amount == (int)AbilitySlot.W) _behindArms = null;
                 return;
             }
-            // After a block a brace lets him act at once (ruling R72).
-            if (e.Kind == SimEventKind.Blocked && e.TargetId == _client.HeroId) _lockedUntil = 0;
             _fromOthers.Add(e);
         }
 

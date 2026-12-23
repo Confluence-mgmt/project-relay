@@ -172,6 +172,9 @@ namespace Relay.Game.Tests
             waiting.Refused(new OrderRefusedMessage(6, OrderRefusal.Busy));
             Assert.IsNull(waiting.Slot);
             Press();
+            waiting.Refused(new OrderRefusedMessage(6, OrderRefusal.NoRoom));
+            Assert.IsNull(waiting.Slot, "A wall that has no room does not wait for any.");
+            Press();
             waiting.Update(new SnapshotMessage(10, 0, FakeServer.Six(), FakeServer.Own(me => me.Statuses = new[] { new Status(StatusKind.Stun, Foe, 0, 20) })), Me, 0);
             Assert.IsNull(waiting.Slot);
             Press();

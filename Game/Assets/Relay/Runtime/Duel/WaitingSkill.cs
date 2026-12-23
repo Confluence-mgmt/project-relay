@@ -89,8 +89,7 @@ namespace Relay.Game
             // When the server reads it.
             int tick = Math.Max(newest.Tick, own != null && own.IsPredicting ? (int)own.Tick : 0);
             AbilityState state = newest.Own.Abilities[(int)slot];
-            // Never used and still not there: it is locked, and that is not kept.
-            if (state.Charges > 0 && state.NextChargeTick == 0 && state.NextCastTick > tick) return false;
+            if (state.IsLocked) return false;
 
             int held = 0, disabled = EndOf(StatusKind.Stun, newest);
             if (slot == AbilitySlot.E) disabled = Math.Max(disabled, EndOf(StatusKind.Root, newest));

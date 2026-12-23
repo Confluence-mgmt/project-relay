@@ -130,6 +130,11 @@ namespace Relay.Sim
         /// <summary>Written by <see cref="ICombatStage.ResolveHits"/>: everyone a hit killed on this tick, in that order. Each one once.</summary>
         public List<UnitDeath> Deaths { get; } = new List<UnitDeath>();
 
+        /// <summary>Written by Settle: who killed or helped to kill which hero on this tick.</summary>
+        internal List<(int VictimId, int HeroId)> Takedowns { get; } = new List<(int, int)>();
+
+        internal bool HadPart(int victimId, int heroId) => Takedowns.Contains((victimId, heroId));
+
         /// <summary>What happened besides hits and casts. Add with <see cref="Announce"/>.</summary>
         public List<MatchEvent> Announcements { get; } = new List<MatchEvent>();
 
@@ -154,7 +159,7 @@ namespace Relay.Sim
     {
         public PendingHit(int castId, int sourceId, int targetId, int baseDamage, int attackerBp = DamageFormula.FullBp,
             Vec2 toSource = default, ImpactTime time = default, int executeBelowBp = 0, HitStatus? status = null, HitPush? push = null,
-            int attackerRank = 0, bool canBeBlocked = true, int campBp = DamageFormula.FullBp, WaveKind wave = WaveKind.None)
+            HitKind kind = HitKind.Physical, bool canBeBlocked = true, int campBp = DamageFormula.FullBp, WaveKind wave = WaveKind.None)
         {
             CastId = castId;
             SourceId = sourceId;
@@ -166,7 +171,7 @@ namespace Relay.Sim
             ExecuteBelowBp = executeBelowBp;
             Status = status;
             Push = push;
-            AttackerRank = attackerRank;
+            Kind = kind;
             CanBeBlocked = canBeBlocked;
             CampBp = campBp;
             Wave = wave;
@@ -176,14 +181,14 @@ namespace Relay.Sim
         public int SourceId { get; }
         public int TargetId { get; }
 
-        /// <summary>Before any multiplier. The damage formula runs once, in stage 3.</summary>
+        /// <summary>Before any multiplier and any defence, with the stats that the attacker had when it was released. The damage formula runs once, in stage 3.</summary>
         public int BaseDamage { get; }
 
         /// <summary><see cref="HeroState.AttackerBp"/> of the source when this was released.</summary>
         public int AttackerBp { get; }
 
-        /// <summary><see cref="HeroState.Rank"/> of the source when this was released. It counts against heroes and minions only. 0 for everyone else.</summary>
-        public int AttackerRank { get; }
+        /// <summary>Which defence of a hero it meets.</summary>
+        public HitKind Kind { get; }
 
         /// <summary>
         /// False for what no guard stops: gates, cores, fountains and most ground areas. Which blocks are rewarded does not have to be said:

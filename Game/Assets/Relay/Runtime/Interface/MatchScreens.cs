@@ -16,19 +16,19 @@ namespace Relay.Game
         private string title, ending;
 
         /// <summary>While Tab is held, and while everybody waits for the start.</summary>
-        public void DrawTable(HudPen pen, Camera view, DuelSession session, MatchPanel panel)
+        public void DrawTable(HudPen pen, Camera view, DuelSession session, MatchPanel panel, IHeroMarks marks = null)
         {
             if (!pen.Prepare(view)) return;
             Rect area = HudPen.Area(view);
             float wide = ScoreTable.Width(false) + 2f * Look.Wide, before = pen.Fit(wide, area), unit = pen.Scale;
             var window = new Rect(area.center.x - wide * unit / 2f, area.y + 150f * unit, wide * unit, (ScoreTable.Height + 2f * Look.Room) * unit);
             pen.DrawPlate(window, Look.Ink);
-            table.Draw(pen, area, window.y + Look.Room * unit, session.Who, panel, session.Client.HeroId, false);
+            table.Draw(pen, area, window.y + Look.Room * unit, session.Who, panel, session.Client.HeroId, false, marks);
             pen.Resize(before);
         }
 
         /// <summary>Who won, how, after how long, what everybody did, and one button.</summary>
-        public void DrawEnd(HudPen pen, Camera view, DuelSession session, MatchPanel panel, FinishMessage result, Vector2 mouse)
+        public void DrawEnd(HudPen pen, Camera view, DuelSession session, MatchPanel panel, FinishMessage result, Vector2 mouse, IHeroMarks marks = null)
         {
             if (!pen.Prepare(view)) return;
             Rect area = HudPen.Area(view);
@@ -48,7 +48,7 @@ namespace Relay.Game
             if (winner is Team first) pen.Put(line, DuelText.Winner(result), Look.Number, Look.Of(first));
             pen.Put(new Rect(area.x, top + 26f * unit, area.width, 130f * unit), title, Look.Title, winner == own ? Look.Brass : Look.Ash);
             pen.Put(new Rect(area.x, top + 162f * unit, area.width, 30f * unit), ending, Look.Body, Look.Parchment);
-            if (hasTable) table.Draw(pen, area, top + TitleHeight * unit, session.Who, panel, session.Client.HeroId, true);
+            if (hasTable) table.Draw(pen, area, top + TitleHeight * unit, session.Who, panel, session.Client.HeroId, true, marks);
 
             Rect button = ButtonPlace(area, unit, hasTable);
             pen.DrawButton(button, "Play again", button.Contains(new Vector2(mouse.x, Screen.height - mouse.y)));

@@ -7,6 +7,8 @@ import sheets
 T = tomllib.loads((HERE/"jinwoo.toml").read_text()); KIT = (HERE.parents[1]/"Game/Packages/com.relay.core/Runtime/Sim/Heroes/Jinwoo/JinwooKit.cs").read_text()
 GRACE = int(re.search(r"HeroReleaseGraceMm = ([\d_]+)", (HERE.parents[1]/"Game/Packages/com.relay.core/Runtime/Sim/Combat/CombatStage.cs").read_text()).group(1).replace("_", ""))
 def num(p): return int(re.search(p, KIT, re.S).group(1).replace("_", ""))
+# His basic and his speed are in the table of stats since T-110: mm a second, reach in mm, hundredths of a tick between two, windup in ticks.
+SPEED, REACH, _, WINDUP = (int(x.replace("_", "")) for x in re.search(r'new HeroStats\("Jinwoo", (?:Line\([^)]*\), ){4}[\d_]+, ([\d_]+), ([\d_]+), ([\d_]+), (\d+),', (HERE.parents[1]/"Game/Packages/com.relay.core/Runtime/Sim/Stats/StatTable.cs").read_text()).groups())
 def of(ability, p): return num(rf"\b{ability}: new AbilityDef\((?:(?!new AbilityDef).)*?{p}: ([\d_]+)")          # a number of one ability, never of the next one
 def row(move, sheet): return [r for r in T[move] if r.get("sheet") == sheet]
 def lands(r): return int(np.ceil(r["at"]))          # what goes with a tick starts a fraction before it
@@ -49,7 +51,7 @@ class Table(unittest.TestCase):
         P, F, C = dragon.build(dragon.Way([(0, 0, z) for z in np.linspace(-9, 2, 90)]), 11., 0.); self.assertEqual(C[P[:, 2] < 0][:, 3].max(), 0)
     def test_trails_are_gone_soon_after_the_hit(self): self.assertLessEqual(T["trail"]["after"], 3)
     def test_after_two_ticks_and_a_half_the_perfect_block_shows_him_again(self): self.assertLessEqual(next(r["life"] for r in T["w_parry"] if r.get("sheet") == "flash"), 2.5)
-    def test_the_step_is_as_long_as_he_can_walk_in_a_windup(self): self.assertEqual(T["step"]["near"]*1000, num(r"rangeMm: ([\d_]+), periodTicks")); self.assertAlmostEqual(T["step"]["walk"], num(r"speedMmPerSec: ([\d_]+)")/1000*num(r"windupTicks: (\d+)")/30, places=1)
+    def test_the_step_is_as_long_as_he_can_walk_in_a_windup(self): self.assertEqual(T["step"]["near"]*1000, REACH); self.assertAlmostEqual(T["step"]["walk"], SPEED/1000*WINDUP/30, places=1)
     def test_the_dragon_never_hides_a_hero(self): self.assertLessEqual(T["dragon"]["cover"], .3); self.assertLessEqual(T["dragon"]["fade"], 4)
     def test_the_guard_is_as_wide_as_what_it_stops(self):
         a = sheets.frames("guard")[2][..., 3] > .3; y, x = np.nonzero(a); h, w = a.shape; deg = np.degrees(np.arctan2(-(y-h/2), x-w/2)); self.assertLess(abs(deg.max() - num(r"windowTicks: \d+, halfAngleDegrees: (\d+)")), 4)

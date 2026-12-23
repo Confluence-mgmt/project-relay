@@ -61,6 +61,7 @@ namespace Relay.Game.Tests
             {
                 me.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, 27_050) };
                 me.Shields = new[] { new Shield(200, 27_100) };
+                me.Gain(18_450);
             });
             server.Show(26_998, FakeServer.Six(FakeServer.Hero(Me, 0, 0, hp: isDead ? 0 : 900, recall: isDead ? (int?)null : 26_900)));
             for (int i = 0; i < MatchPanel.MostNews; i++) server.Announce(26_998, MatchEventKind.HeroFell, 5, 2, 27_300);
@@ -88,18 +89,18 @@ namespace Relay.Game.Tests
             Fill(false);
             AssertOurLetters();
             string[] words = Words();
-            foreach (string expected in new[] { "15:00", "1234 gold", "+120", "Rank 0, next at 1600", "2 gates", "there", "900 / 1200   + 200 shield", "BLUE Braum Bot took RED Braum Bot down, back in 11 s", "Hundred Fists" })
+            foreach (string expected in new[] { "15:00", "1234 gold", "+120", "Level 1, 56 to go", "2 gates", "there", "900 / 1200   + 200 shield", "BLUE Braum Bot took RED Braum Bot down, back in 11 s", "Hundred Fists" })
                 CollectionAssert.Contains(words, expected, string.Join(" | ", words));
             Assert.IsTrue(words.Any(w => w.StartsWith("OVERTIME: RED holds the ring")) && words.Any(w => w.StartsWith("STUNNED")) && words.Any(w => w.StartsWith("RECALL")));
             Assert.AreEqual(1, words.Count(w => w == "15:00"), "one clock");
 
-            // 1234 of the way from 1050 to 1600. With the highest rank there is no way left.
-            Assert.AreEqual(184f / 550f, screen.Match.Panel.RankPart, 0.001f);
-            Assert.IsTrue(Engine.Writing.Any(w => w.Text == null && w.Color.Equals(Look.Brass) && w.Place.height == 8f && Mathf.Abs(w.Place.width - 496f * 184f / 550f) < 0.5f));
-            server.Match = FakeServer.Units(3_500);
+            // 44.5 of the way from 140 to 240. With the highest level there is no way left.
+            Assert.AreEqual(0.445f, screen.Match.Panel.LevelPart, 0.001f);
+            Assert.IsTrue(Engine.Writing.Any(w => w.Text == null && w.Color.Equals(Look.Brass) && w.Place.height == 8f && Mathf.Abs(w.Place.width - 496f * 0.445f) < 0.5f));
+            server.Mine = FakeServer.Own(me => me.RaiseTo(StatTable.MostLevel));
             server.Show(27_002, FakeServer.Six());
             Engine.Frame();
-            Assert.AreEqual((0, 1f), (screen.Match.Panel.NextRankGold, screen.Match.Panel.RankPart));
+            Assert.AreEqual((0, 1f), (screen.Match.Panel.LevelMissing, screen.Match.Panel.LevelPart));
         }
 
         /// <summary>By light first: ready is bright, on cooldown there is a number and a cover, and what cannot be used now is dark with a line through its letter.</summary>
@@ -416,7 +417,7 @@ namespace Relay.Game.Tests
             int bar = Engine.Writing.FindLastIndex(w => w.Text == null && w.Color.Equals(Look.Ink) && Mathf.Abs(w.Place.height - 52f * unit) < 0.5f);
             Assert.That(console, Is.InRange(0, bar - 1));
             Rect map = Minimap.Place(Camera.main), score = Engine.Writing[bar].Place;
-            CollectionAssert.Contains(Words(), unit < 0.66f ? "next at 1600" : "Rank 0, next at 1600");
+            CollectionAssert.Contains(Words(), unit < 0.66f ? "56 to go" : "Level 1, 56 to go");
             for (int i = console; i < bar; i++)
             {
                 DrawnBox box = Engine.Writing[i];
@@ -491,7 +492,9 @@ namespace Relay.Game.Tests
             {
                 server.Mine = isStunned ? FakeServer.Own(me => me.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, 30_000), new Status(StatusKind.Slow, 4, 2_000, 30_000) }) : FakeServer.Own();
                 server.Show((screen.Session.Client.State.Newest?.Tick ?? 98) + 2, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
-                for (int i = 0; i < 40; i++) Engine.Frame();
+                // The own hero is guessed ahead for so many ticks, two frames each, and a tick of the rules makes about 2 KB. With only as many frames the
+                // last of them sometimes fell into the measuring. Here only the screen is measured.
+                for (int i = 0; i < 3 * Relay.Client.OwnHero.MaxAheadTicks; i++) Engine.Frame();
                 Assert.AreEqual(isStunned ? 2 : 0, screen.Session.Own.Effects.Count);
                 long before = GC.GetAllocatedBytesForCurrentThread();
                 for (int i = 0; i < 40; i++) Engine.Frame();

@@ -14,13 +14,15 @@ namespace Relay.Client.Tests
         private readonly FakeChannel _channel = new();
         private readonly Simulation _simulation;
         private readonly List<(long At, Message Message)> _down = new();
-        private readonly int _oneWayMs;
+        private readonly int _frameMs;
+        private int _oneWayMs;
         private readonly SightMap _sight;
         private readonly List<Command> _others = new();
         private int _read, _ticks, _otherSequence;
 
-        public SmallServer(int roundTripMs = 0, HeroDef? hero = null, MatchMap? map = null, Action<WorldState>? setUp = null, int joinMs = 0, MatchField? field = null)
+        public SmallServer(int roundTripMs = 0, HeroDef? hero = null, MatchMap? map = null, Action<WorldState>? setUp = null, int joinMs = 0, MatchField? field = null, int frameMs = 5)
         {
+            _frameMs = frameMs;
             _oneWayMs = roundTripMs / 2;
             _sight = map?.Sight ?? new SightMap(Array.Empty<MapRect>(), Array.Empty<MapRect>());
             var heroes = Enumerable.Repeat(hero ?? JinwooKit.Practice, WorldState.SeatCount).ToArray();
@@ -31,7 +33,9 @@ namespace Relay.Client.Tests
             Client = new MatchClient(_channel, MatchId, 0, new OwnHeroRules(heroes, map));
             Client.Own!.Corrected += Corrections.Add;
             Client.Update(0);
-            _down.Add((2 * _oneWayMs + joinMs, new SeatMessage(0)));
+            // The real server reads a join on a tick, like everything else.
+            long readMs = (_oneWayMs * Simulation.TicksPerSecond + 999) / 1000 * 1000 / Simulation.TicksPerSecond;
+            _down.Add((Math.Max(_oneWayMs, readMs) + _oneWayMs + joinMs, new SeatMessage(0)));
         }
 
         public MatchClient Client { get; }
@@ -44,6 +48,12 @@ namespace Relay.Client.Tests
 
         /// <summary>By entity id. They are not in the snapshots.</summary>
         public HashSet<int> Hidden { get; } = new();
+
+        /// <summary>The line may change in the middle of a match.</summary>
+        public int RoundTripMs { set => _oneWayMs = value / 2; }
+
+        /// <summary>How many packets with orders the client has sent.</summary>
+        public int OrdersSent => _channel.Commands.Count();
 
         /// <summary>Nothing reaches the client while this is true.</summary>
         public bool IsSilent { get; set; }
@@ -80,6 +90,7 @@ namespace Relay.Client.Tests
                 while (Now * Simulation.TicksPerSecond / 1000 > _ticks) Tick();
                 foreach (var (_, message) in _down.Where(m => m.At <= Now).ToList()) _channel.FromServer(message);
                 _down.RemoveAll(m => m.At <= Now);
+                if (Now % _frameMs >= 5) continue;
                 Client.Update(Now);
                 everyFrame?.Invoke();
             }

@@ -1,0 +1,22 @@
+# The shield goes up. It stands before him on tick 3, whatever the rules say about how long it holds: they block from the first tick.
+name = "braum_w"
+use = "braum_stance"
+ticks = 9
+ends = "wall"
+legs = "stand"
+[[key]]
+at = 0
+pose = "guard"
+[[key]]
+at = 3
+pose = "wall"
+arrive = 0.8
+[[key]]            # his weight lands behind it
+at = 5
+pose = "wall"
+hips = [0.02, 0.03, -0.37]
+chest_rot = [-16, 21, 0]
+hand_l = [0.02, 0.62, 0.88]
+[[key]]
+at = 9
+pose = "wall"

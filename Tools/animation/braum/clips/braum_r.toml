@@ -1,0 +1,129 @@
+# Rampart: he slams the shield's foot into the ground, gets under it, and heaves the wall up out of the earth with his whole back. It stands on the tick
+# on which he is at full height. Drawn for 17.
+name = "braum_r"
+use = "braum_stance"
+ticks = 40
+legs = "stand"
+[marks]
+wall = { rule = "wall", drawn = 17 }
+[lead]
+hips = 1.0
+chest = 0.5
+
+[poses.lift]
+hips = [0.03, -0.06, -0.10]
+hips_rot = [-28, -4, 0]
+chest_rot = [-22, -8, 3]
+head_rot = [0, 2, 0]
+hand_l = [-0.14, 0.44, 1.46]
+elbow_l = 84
+shield = [2, 30, 0]
+hand_r = [0.70, 0.08, 1.16]
+elbow_r = 70
+axe = [-66, 56, 20]
+
+[poses.planted]   # the shield's foot is in the ground, he is folded behind it
+hips = [0.0, -0.06, -0.50]
+hips_rot = [-16, 26, 0]
+chest_rot = [-4, 38, 0]
+head_rot = [0, 14, 0]
+hand_l = [0.00, 0.62, 0.70]
+elbow_l = 60
+shield = [0, 8, 0]
+hand_r = [0.64, 0.14, 0.80]
+elbow_r = 60
+axe = [-60, 36, 20]
+
+[poses.heaved]    # full height, chest thrown back, the shield over him
+hips = [0.0, 0.02, -0.11]
+hips_rot = [-14, -8, 0]
+chest_rot = [-10, -22, 0]
+head_rot = [0, -14, 0]
+hand_l = [-0.10, 0.44, 1.66]
+elbow_l = 86
+shield = [0, 56, 0]
+hand_r = [0.76, 0.16, 1.32]
+elbow_r = 78
+axe = [-64, 58, 20]
+shrug_r = 14
+shrug_l = 14
+
+[[key]]
+at = 0
+pose = "guard"
+[[key]]
+at = 4.6
+pose = "lift"
+[[key]]
+at = 7.6
+pose = "planted"
+arrive = 1.4
+[[key]]            # gets under it
+at = 10
+pose = "planted"
+hips = [0.0, -0.02, -0.55]
+chest_rot = [-4, 44, 0]
+hand_l = [0.00, 0.66, 0.66]
+[[key]]            # it does not want to: legs and back begin, the arms hang behind
+at = 13
+pose = "planted"
+hips = [0.0, -0.08, -0.40]
+hips_rot = [-16, 20, 0]
+chest_rot = [-5, 32, 3]
+head_rot = [0, 20, 0]
+hand_l = [-0.02, 0.62, 0.76]
+shield = [0, 14, 3]
+leave = 0.5
+[[key]]            # and then it comes
+at = 17
+pose = "heaved"
+arrive = 0.9
+[[key]]            # holds it up, arms and knees give and take
+at = 20
+pose = "heaved"
+hips = [0.02, 0.03, -0.13]
+chest_rot = [-13, -18, 3]
+hand_l = [-0.12, 0.45, 1.60]
+shield = [-3, 52, 3]
+[[key]]
+at = 23.5
+pose = "heaved"
+hips = [-0.01, 0.02, -0.13]
+chest_rot = [-9, -20, -2]
+hand_l = [-0.10, 0.45, 1.62]
+shield = [2, 53, -2]
+[[key]]            # lets go, all the weight comes down
+at = 31
+pose = "guard"
+hips = [0.0, 0.02, -0.25]
+chest_rot = [-20, 15, 0]
+head_rot = [0, 8, 0]
+hand_l = [-0.46, 0.56, 0.98]
+hand_r = [0.57, 0.10, 1.00]
+axe = [-66, 34, 0]
+[[key]]
+at = 40
+pose = "guard"
+
+[[feet]]
+at = 0
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -56, 0]
+[[feet]]
+at = 7
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -44, 12]
+[[feet]]
+at = 10
+foot_r = [0.30, -0.32, 0, -30, 40]
+[[feet]]
+at = 13
+foot_r = [0.30, -0.32, 0, -30, 38]
+[[feet]]
+at = 17
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -48, 14]
+[[feet]]
+at = 40
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -56, 0]

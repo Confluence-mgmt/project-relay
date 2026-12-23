@@ -12,7 +12,7 @@ namespace Relay.Game
         /// <summary>What was pressed since the last frame. Nothing while another window has the focus.</summary>
         public static DuelButtons Read(Camera view)
         {
-            var pressed = new DuelButtons();
+            var pressed = new DuelButtons { HasKeys = true };
             Keyboard keys = Keyboard.current;
             Mouse mouse = Mouse.current;
             if (keys != null)

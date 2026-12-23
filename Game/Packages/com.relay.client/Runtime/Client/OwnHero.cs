@@ -31,7 +31,6 @@ namespace Relay.Client
         /// <summary>It waits when the server is silent for so long. Otherwise a lost connection would look like a good walk.</summary>
         public const int MaxAheadTicks = 20;
 
-        private const int SnapshotEveryTicks = 2;
         private const int SameStartTicks = 4;
 
         /// <summary>
@@ -156,7 +155,6 @@ namespace Relay.Client
         {
             order.Tick = _world.Tick;
             if (_newest != null) order.TargetPlace = PlaceOf(_newest, order.TargetId);
-            if (SendTick != null) order.Lead = _clock.Lead;
             _orders.Add(order);
         }
 
@@ -327,6 +325,7 @@ namespace Relay.Client
             {
                 if (order.IsDone || order.Tick > _world.Tick) continue;
                 order.IsDone = true;
+                if (order.Sequence == 0) order.SentAt = ClockOf(_nowMs);
                 // As the server: someone who is not seen is nobody.
                 int target = Math.Max(IdOf(order.TargetId), EntityIds.None);
                 _commands.Add(new StampedCommand(_world.Tick, new Command(_seat, ++_sequence, 0, order.Verb, target, order.Aim.X, order.Aim.Y)));
@@ -344,9 +343,8 @@ namespace Relay.Client
             {
                 if (order.Sequence == 0 || order.Sequence > snapshot.LastSequence) break;
                 answered++;
-                // The snapshot before did not know it yet, so it was carried out on one of the two ticks in between. Here too, or not?
-                if (order.Lead is double lead && earlier != null && snapshot.Tick - earlier.Tick == SnapshotEveryTicks)
-                    _clock.HeardAnswer(lead + Math.Max(earlier.Tick, Math.Min(snapshot.Tick - 1, order.Tick)) - order.Tick);
+                // The snapshot before did not know it yet, so it was carried out in between.
+                if (order.SentAt is double sentAt && earlier?.Tick > 0) _clock.HeardAnswer(sentAt, earlier.Tick, snapshot.Tick);
 
                 if (order.Verb == Verb.AttackTarget) (_targetId, _targetSeenAt) = (order.TargetId, order.TargetPlace);
                 else if (order.Verb != Verb.Move && order.Verb != Verb.AttackMove) Read(order, earlier?.Tick ?? 0, snapshot);
@@ -388,7 +386,7 @@ namespace Relay.Client
             var hero = _rules.Heroes[_seat];
             var slot = AbilitySlots.Of(kept.Order.Verb)!.Value;
             var own = snapshot.Own!;
-            if (!(hero.Ability(slot) is AbilityDef ability) || kept.ReadTo < ability.UnlockTick || HasStarted(kept, slot, snapshot)) return false;
+            if (!(hero.Ability(slot) is AbilityDef ability) || snapshot.Own!.Abilities[(int)slot].IsLocked || HasStarted(kept, slot, snapshot)) return false;
             var state = own.Abilities[(int)slot];
             int held = own.Cast is CastSnapshot cast ? KeptCasts.HeldUntil(hero, cast.Slot, cast.StartTick) : 0;
             int stunned = 0, disabled = 0;
@@ -418,6 +416,7 @@ namespace Relay.Client
             {
                 Clear(hero);
                 if (!(snapshot.Find(hero.EntityId) is HeroSnapshot seen)) continue;
+                hero.RaiseTo(seen.Level);
                 hero.Hp = seen.Hp;
                 hero.BrushRevealEndTick = int.MaxValue; // whoever is shown is seen, also in brush
                 hero.Position = seen.Position;

@@ -14,14 +14,14 @@ namespace Relay.Sim
             Seat = seat;
             Team = Crossroads.TeamOf(seat);
             Def = def;
-            Hp = def.MaxHp;
+            Hp = HighestMaxHp = MaxHp;
             Position = Crossroads.SpawnOf(seat);
             Facing = Crossroads.StartFacingOf(seat);
             Abilities = new AbilityState[AbilitySlots.Count];
             for (int slot = 0; slot < Abilities.Length; slot++)
             {
                 AbilityDef? ability = def.Ability((AbilitySlot)slot);
-                Abilities[slot] = new AbilityState(ability?.Charges ?? 0, 0, ability?.UnlockTick ?? 0);
+                Abilities[slot] = new AbilityState(ability?.FromLevel <= 1 ? ability.Charges : 0, 0, 0);
             }
         }
 
@@ -33,11 +33,64 @@ namespace Relay.Sim
         /// <summary>From 0 to <see cref="MaxHp"/>. 0 means dead.</summary>
         public int Hp { get; set; }
 
-        /// <summary>From 0 to <see cref="RankRules.MaxRank"/>. The economy stage raises it, together with <see cref="Hp"/> (<see cref="RankRules.HpAfterRankChange"/>).</summary>
-        public int Rank { get; set; }
+        /// <summary>All of it, also from before his death. Only <see cref="Gain"/> changes it.</summary>
+        public HeroLevel Experience { get; private set; }
 
-        /// <summary>What the hero has, and what its rank adds.</summary>
-        public int MaxHp => Def.MaxHp + (Rank == 0 ? 0 : RankRules.MaxHpBonus(Rank));
+        /// <summary>From 1 to <see cref="StatTable.MostLevel"/>.</summary>
+        public int Level => Experience.Level;
+
+        /// <summary>
+        /// All his stats now. Null for a hero of a test without any (<see cref="HeroDef.Stats"/>). It follows from the rest of this state, so nothing is
+        /// kept that could differ from it.
+        /// </summary>
+        public StatSheet? Sheet => Def.Stats?.At(Level);
+
+        public int MaxHp => Sheet?[StatKind.Health] ?? Def.MaxHp;
+
+        /// <summary>The largest <see cref="MaxHp"/> since he came to life. Only what is above it heals him (docs/design/STATS.md, "When max health changes").</summary>
+        public int HighestMaxHp { get; private set; }
+
+        /// <summary>More experience, at the end of a tick. He may be dead: then he goes up too, and stays dead.</summary>
+        /// <returns>How many levels he went up.</returns>
+        public int Gain(int hundredths)
+        {
+            int before = Level;
+            var (next, gained) = Experience.Add(hundredths);
+            Experience = next;
+            if (gained == 0) return 0;
+            for (int slot = 0; slot < Abilities.Length; slot++)
+                if (Def.Ability((AbilitySlot)slot) is AbilityDef ability && ability.FromLevel > before && ability.FromLevel <= Level) Abilities[slot] = new AbilityState(ability.Charges, 0, 0);
+            (Hp, HighestMaxHp) = StatFormulas.HealthAfterChange(Hp, HighestMaxHp, MaxHp);
+            return gained;
+        }
+
+        /// <summary>For tests, tools, and a client that only knows his level: as much experience as this level needs at least.</summary>
+        public void RaiseTo(int level)
+        {
+            if (level > Level) Gain(100 * StatTable.ExperienceForLevel[LevelRules.Checked(level) - 1] - Experience.Hundredths);
+        }
+
+        /// <summary>He comes back to life, with everything.</summary>
+        internal void Revive() => Hp = HighestMaxHp = MaxHp;
+
+        /// <summary>His armor or magic resist. 0 against true damage.</summary>
+        public int ResistTo(HitKind kind) => ResistOf(Sheet, kind);
+
+        internal static int ResistOf(StatSheet? sheet, HitKind kind) => sheet == null || kind == HitKind.True ? 0 : sheet[kind == HitKind.Physical ? StatKind.Armor : StatKind.MagicResist];
+
+        /// <summary>What his basic does before defence.</summary>
+        public int BasicDamage => Sheet?.Basic ?? Def.Basic.Damage;
+
+        /// <summary>What this part of a button does now, before defence, and which kind it is.</summary>
+        /// <param name="first">At level 1. It counts for a hero without stats.</param>
+        public (int Damage, HitKind Kind) DamageOf(AmountId id, int first) => DamageOf(Sheet, id, first);
+
+        internal static (int Damage, HitKind Kind) DamageOf(StatSheet? sheet, AmountId id, int first)
+        {
+            if (sheet == null) return (first, HitKind.Physical);
+            var amount = sheet.Hero.Ability(id);
+            return (sheet.AmountOf(amount), amount.Hit!.Value);
+        }
 
         /// <summary>
         /// False from the moment HP reaches 0, also for the rest of that tick (SPEC section 38):
@@ -198,8 +251,7 @@ namespace Relay.Sim
         public int ImmuneEndTick { get; set; }
 
         /// <summary>
-        /// What this hero's damage is multiplied by now, in basis points, without its <see cref="Rank"/>, which does not count against
-        /// everyone. Read both when a hit or shot is released.
+        /// What this hero's damage is multiplied by now, in basis points. Read it when a hit or shot is released.
         /// </summary>
         public int AttackerBp => DamageFormula.FullBp + (DamageBuff?.BonusBp ?? 0);
 
@@ -256,7 +308,8 @@ namespace Relay.Sim
             hasher.Add((int)Team);
             Def.WriteTo(hasher);
             hasher.Add(Hp);
-            hasher.Add(Rank);
+            Experience.WriteTo(hasher);
+            hasher.Add(HighestMaxHp);
             Add(hasher, Position);
             Add(hasher, MoveRemainder);
             hasher.Add(Facing.X);

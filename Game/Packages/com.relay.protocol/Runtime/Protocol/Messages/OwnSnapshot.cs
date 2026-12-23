@@ -17,7 +17,7 @@ namespace Relay.Protocol
         private const int MaxRemainder = 60;
 
         private OwnSnapshot(OrderKind order, int orderTargetId, Vec2? moveGoal, Vec2 moveRemainder, int attackReadyTick, AbilityState[] abilities,
-            Shield[] shields, StatusSnapshot[] statuses, int? guardEndTick, DamageBuff? damageBuff, CastSnapshot? cast, March? march)
+            Shield[] shields, StatusSnapshot[] statuses, int? guardEndTick, DamageBuff? damageBuff, CastSnapshot? cast, int experience, March? march)
         {
             Order = order;
             OrderTargetId = orderTargetId;
@@ -30,6 +30,7 @@ namespace Relay.Protocol
             GuardEndTick = guardEndTick;
             DamageBuff = damageBuff;
             Cast = cast;
+            Experience = experience;
             March = march;
         }
 
@@ -63,6 +64,9 @@ namespace Relay.Protocol
         /// <summary>The cast that locks the hero, null when there is none.</summary>
         public CastSnapshot? Cast { get; }
 
+        /// <summary>In hundredths, all of it since the start (<see cref="HeroState.Experience"/>). Nobody else is told: they see his level.</summary>
+        public int Experience { get; }
+
         /// <summary>The attack-move he is on, also while he fights on the way. It is what he clicked, and says nothing of anybody else.</summary>
         public March? March { get; }
 
@@ -77,7 +81,7 @@ namespace Relay.Protocol
             var cast = hero.Cast is ActiveCast c ? new CastSnapshot(castId, c.Slot, c.StartTick, new Vec2(c.Aim.X, c.Aim.Y), c.DashStopped) : (CastSnapshot?)null;
             return new OwnSnapshot(hero.Order, hero.Order == OrderKind.Move ? EntityIds.None : orderTargetId,
                 hero.Order == OrderKind.Move ? hero.MoveGoal : null, hero.MoveRemainder, hero.AttackReadyTick, (AbilityState[])hero.Abilities.Clone(),
-                shields, statuses, hero.Guard?.EndTick, hero.DamageBuff, cast, hero.March);
+                shields, statuses, hero.Guard?.EndTick, hero.DamageBuff, cast, hero.Experience.Hundredths, hero.March);
         }
 
         internal MessageRefusal Check(int tick)
@@ -100,6 +104,7 @@ namespace Relay.Protocol
                 if (status.AmountBp < 0 || status.EndTick < 0) return MessageRefusal.OutOfRange;
             }
             if (GuardEndTick < 0 || DamageBuff?.BonusBp < 0 || DamageBuff?.EndTick < 0) return MessageRefusal.OutOfRange;
+            if (Experience < 0 || Experience > LevelRules.MostHundredths) return MessageRefusal.OutOfRange;
             return Cast.HasValue ? Cast.Value.Check(tick) : MessageRefusal.None;
         }
 
@@ -150,6 +155,7 @@ namespace Relay.Protocol
             }
             writer.WriteBool(Cast.HasValue);
             if (Cast.HasValue) Cast.Value.Write(ref writer);
+            writer.WriteI32(Experience);
             writer.WriteBool(March.HasValue);
             if (March is March march)
             {
@@ -208,13 +214,14 @@ namespace Relay.Protocol
                 Vec2 aim = ReadVec2(ref reader);
                 cast = new CastSnapshot(castId, slot, start, aim, ReadFlag(ref reader, ref flagsAreGood));
             }
+            int experience = reader.ReadI32();
             March? march = null;
             if (ReadFlag(ref reader, ref flagsAreGood))
             {
                 Vec2 from = ReadVec2(ref reader);
                 march = new March(from, ReadVec2(ref reader));
             }
-            own = new OwnSnapshot(order, orderTargetId, goal, remainder, attackReadyTick, abilities, shields, statuses, guardEnd, buff, cast, march);
+            own = new OwnSnapshot(order, orderTargetId, goal, remainder, attackReadyTick, abilities, shields, statuses, guardEnd, buff, cast, experience, march);
             return flagsAreGood ? MessageRefusal.None : MessageRefusal.UnknownEnum;
         }
 

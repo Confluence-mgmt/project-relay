@@ -54,8 +54,8 @@ namespace Relay.Sim.Tests.Camps
         {
             // Who stands there is bitten once: the tell a period after the first hit, on 367, and the bite 15 ticks later. After 4 s it has forgotten him.
             var match = Poke(Fang).Until(428);
-            Assert.Equal(new[] { (382, Damage, 40) }, match.HitsOn(Fighter));
-            Assert.Equal(1_160, match[Fighter].Hp);
+            Assert.Equal(new[] { (382, Damage, 32) }, match.HitsOn(Fighter)); // 40 against 25 armor
+            Assert.Equal(848, match[Fighter].Hp);
             Assert.Equal(new Vec2(-27_000, 13_000), match.Of(Fang).Place);
             Assert.Equal((-Direction.Scale, 0), (match.Of(Fang).Facing.X, match.Of(Fang).Facing.Y));
             // The start of the attack for the screen, and the same id on the hit.
@@ -78,7 +78,7 @@ namespace Relay.Sim.Tests.Camps
             match = Poke(Fang).Until(370).SetHp(Fighter, 0).Until(390);
             Assert.Equal(new[] { AttackStarted, AttackCancelled }, match.Events.Where(e => e.SourceId == Fang).Select(e => e.Kind));
 
-            Guarding(Fang, lands: 382, damage: 40);
+            Guarding(Fang, lands: 382, damage: 40, hurt: 32);
 
             static SimEventKind[] WalkOut(int on) => Poke(Fang).Until(on).Walk(Fighter, -30_500, 13_000).Until(383)
                 .Events.Where(e => e.SourceId == Fang && e.Kind != AttackStarted).Select(e => e.Kind).ToArray();
@@ -94,17 +94,17 @@ namespace Relay.Sim.Tests.Camps
             int cast = Assert.Single(match.Events, e => e.SourceId == Shell).CastId;
             match.Until(419);
             Assert.Equal((418, new Vec2(-39_000, 0)), match.Announcements.Where(a => a.Kind == SlamLanded).Select(a => (a.Tick, a.Place)).Single());
-            Assert.Equal(new[] { (418, Damage, 60) }, match.HitsOn(Fighter));
-            Assert.Equal(new[] { (418, Damage, 60) }, match.HitsOn(Friend));
+            Assert.Equal(new[] { (418, Damage, 48) }, match.HitsOn(Fighter));
+            Assert.Equal(new[] { (418, Damage, 48) }, match.HitsOn(Friend));
             Assert.Empty(match.HitsOn(Third));
             Assert.Equal(new[] { cast, cast, cast }, match.Events.Where(e => e.SourceId == Shell).Select(e => e.CastId));
 
             // He walks out of it. From 2 m away the last tick for that is 413: half a second after the tell.
             Assert.Empty(WalkOut(on: 398));
             Assert.Empty(WalkOut(on: 413));
-            Assert.Equal(new[] { (418, Damage, 60) }, WalkOut(on: 414));
+            Assert.Equal(new[] { (418, Damage, 48) }, WalkOut(on: 414));
 
-            Guarding(Shell, lands: 418, damage: 60);
+            Guarding(Shell, lands: 418, damage: 60, hurt: 48);
 
             static (int, SimEventKind, int)[] WalkOut(int on) =>
                 Poke(Shell).Until(on).Walk(Fighter, -46_000, 0).Until(420).HitsOn(Fighter);
@@ -118,7 +118,7 @@ namespace Relay.Sim.Tests.Camps
             var bolt = Assert.Single(match.Until(398).World.Projectiles, p => p.OwnerId == Ember);
             Assert.Equal((new Vec2(-27_000, -13_000), 50, 12_000, 6_000, (Team?)null), (bolt.Origin, bolt.Shot.Damage, bolt.Shot.SpeedMmPerSec, bolt.Shot.RangeMm, bolt.TargetTeam));
             match.Until(420);
-            Assert.Equal(new[] { (400, Damage, 50) }, match.HitsOn(Fighter));
+            Assert.Equal(new[] { (400, Damage, 38) }, match.HitsOn(Fighter));
             Assert.Empty(match.World.Projectiles);
             var shot = match.Events.Where(e => e.SourceId == Ember).ToArray();
             Assert.Equal(new[] { (382, AttackStarted), (400, Damage) }, shot.Select(e => (e.Tick, e.Kind)));
@@ -133,7 +133,7 @@ namespace Relay.Sim.Tests.Camps
             // From the edge of the ring he can wait until it has left, and then step aside. During the tell it still aims.
             Assert.Empty(StepAside(on: 398));
             Assert.Empty(StepAside(on: 402));
-            Assert.Equal(new[] { (405, Damage, 50) }, StepAside(on: 404));
+            Assert.Equal(new[] { (405, Damage, 38) }, StepAside(on: 404));
 
             // It flies on, and hits whoever stands behind him. Then it is gone, and a third one behind is safe.
             match = Poke(Ember).Walk(Fighter, -30_900, -13_000).Until(380);
@@ -153,7 +153,7 @@ namespace Relay.Sim.Tests.Camps
             Assert.Equal(398, match.Events.Single(e => e.TargetId == Ember && e.Flags == SimEventFlags.Lethal).Tick);
             Assert.Equal(new[] { (400, Damage, 50) }, match.HitsOn(Fighter));
 
-            Guarding(Ember, lands: 400, damage: 50);
+            Guarding(Ember, lands: 400, damage: 50, hurt: 38);
 
             // He goes to 3.9 m after his hit and stands there.
             static (int, SimEventKind, int)[] StepAside(int on)
@@ -170,12 +170,12 @@ namespace Relay.Sim.Tests.Camps
         /// W stops the attack that lands on this tick if it is open and he looks at the camp. It gives no power (SPEC section 12), and nobody
         /// else is protected.
         /// </summary>
-        private static void Guarding(int id, int lands, int damage)
+        private static void Guarding(int id, int lands, int damage, int hurt)
         {
             Assert.Equal((Blocked, damage, true), Try(press: lands, aimX: 1_000)); // the arms stay up (ruling R101)
             Assert.Equal((Blocked, damage, true), Try(press: lands - 40, aimX: 1_000));
-            Assert.Equal((Damage, damage, false), Try(press: lands - 40, aimX: 1_000, down: lands)); // he takes them down on the very tick
-            Assert.Equal((Damage, damage, true), Try(press: lands - 2, aimX: -1_000)); // from behind
+            Assert.Equal((Damage, hurt, false), Try(press: lands - 40, aimX: 1_000, down: lands)); // he takes them down on the very tick
+            Assert.Equal((Damage, hurt, true), Try(press: lands - 2, aimX: -1_000)); // from behind
 
             (SimEventKind, int, bool IsStillOpen) Try(int press, int aimX, int down = 0)
             {
@@ -186,7 +186,7 @@ namespace Relay.Sim.Tests.Camps
                 Assert.Null(hero.DamageBuff);
                 var hit = Assert.Single(match.HitsOn(Fighter));
                 Assert.Equal(lands, hit.Tick);
-                Assert.Equal(hit.Kind == Blocked ? 1_200 : 1_200 - damage, hero.Hp);
+                Assert.Equal(hit.Kind == Blocked ? 880 : 880 - hurt, hero.Hp);
                 return (hit.Kind, hit.Amount, hero.Guard.HasValue);
             }
         }
@@ -549,16 +549,14 @@ namespace Relay.Sim.Tests.Camps
             var healed = Assert.Single(match.Announcements, a => a.Kind == Healed);
             Assert.Equal((309, 1, Fang, 144), (healed.Tick, healed.UnitId, healed.OtherId, healed.Amount));
 
-            // Never above the maximum, which grows with the rank, and it says how much it really was.
-            foreach (var (hp, rank, gain) in new[] { (1_100, 0, 100), (1_200, 0, 0), (1_200, 2, (int?)null) })
+            // Never above the maximum, and it says how much it really was.
+            foreach (var (hp, gain) in new[] { (1_100, 100), (1_200, 0) })
             {
                 match = new CampMatch(Punching(2_400)).SetHp(Fighter, hp).Place(Fighter, -29_000, 13_000);
-                match[Fighter].Rank = match[Fighter + 3].Rank = rank;
                 match.Until(301).Attack(Fighter, Fang).Until(310);
-                int max = match[Fighter].MaxHp, expected = gain ?? Math.Min(max - hp, max * 12 / 100);
-                Assert.Equal(hp + expected, match[Fighter].Hp);
-                Assert.Equal(expected, match.Announcements.Where(a => a.Kind == Healed).Sum(a => a.Amount));
-                Assert.Equal(expected > 0 ? 1 : 0, match.Announcements.Count(a => a.Kind == Healed));
+                Assert.Equal(hp + gain, match[Fighter].Hp);
+                Assert.Equal(gain, match.Announcements.Where(a => a.Kind == Healed).Sum(a => a.Amount));
+                Assert.Equal(gain > 0 ? 1 : 0, match.Announcements.Count(a => a.Kind == Healed));
             }
 
             // Hit by both teams at the same moment: they share, 6% each (ruling R41).

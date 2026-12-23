@@ -128,7 +128,7 @@ namespace Relay.Sim
             AbilityDef? ability = hero.Def.Ability(order.Slot);
             if (ability == null) return Refuse(tick, hero, order, CastRefusalReason.NoAbility);
             // Being locked is no recovery, so it is never kept, whatever else the hero is doing.
-            if (world.Tick < ability.UnlockTick) return Refuse(tick, hero, order, CastRefusalReason.NotReady);
+            if (hero.Abilities[(int)order.Slot].IsLocked) return Refuse(tick, hero, order, CastRefusalReason.NotReady);
             // The same button takes the arms down again. Not at once, or a nervous double press would.
             if (hero.IsBlocking && hero.Cast!.Value.Slot == order.Slot)
             {
@@ -206,6 +206,7 @@ namespace Relay.Sim
 
         private static void Strike(WorldState world, TickData tick, HeroState hero, ActiveCast cast, StrikeDef strike)
         {
+            var (damage, kind) = hero.DamageOf(strike.Amount, strike.Damage);
             // Everyone hostile, lowest id first. Abilities do nothing to structures (SPEC section 05).
             for (int i = 0; i < world.UnitCount; i++)
             {
@@ -214,8 +215,8 @@ namespace Relay.Sim
                 Vec2 toTarget = target.Place - hero.Position;
                 if (!Ranges.InRange(hero.Position, target.Place, strike.RangeMm)) continue;
                 if (!Angles.WithinHalfAngle(cast.Aim, toTarget, strike.HalfAngleDegrees)) continue;
-                tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, target.Id, strike.Damage, hero.AttackerBp, toSource: -toTarget,
-                    status: strike.Status, attackerRank: hero.Rank, campBp: strike.CampBp));
+                tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, target.Id, damage, hero.AttackerBp, toSource: -toTarget,
+                    status: strike.Status, kind: kind, campBp: strike.CampBp));
             }
             AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
         }

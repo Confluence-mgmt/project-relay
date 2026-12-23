@@ -1,0 +1,2 @@
+dotnet build Relay.slnx 2>&1 | grep -E "error|warn" | sort -u | head -30
+for p in Tests/Relay.Protocol.Tests Tests/Relay.Server.Tests Tests/Relay.Client.Tests Tests/Relay.Tools.Tests Tests/Unity/Relay.Game.CloudTests; do dotnet test $p --no-build --logger "console;verbosity=normal" > o.txt 2>&1; grep -E "^\s+Failed |^Failed!|^Passed!|Error Message|Expected|Actual|But was|Assert|\.cs:line|without the table|hits, |Total tests|     Passed: |     Failed: " o.txt | grep -v "^\s*Passed [A-Z]" | head -60; done

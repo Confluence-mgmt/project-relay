@@ -212,7 +212,7 @@ namespace Relay.Protocol.Tests.Messages
         {
             byte[] expected =
             {
-                12, 2, 30, 0,                                   // version, Command, payload length
+                13, 2, 30, 0,                                   // version, Command, payload length
                 0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE, // match
                 1,                                              // one command
                 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0,          // sequence, client tick, Move, no target
@@ -369,15 +369,16 @@ namespace Relay.Protocol.Tests.Messages
             AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 130, I32(601));
             AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 134, I32(1));
             foreach (int experience in new[] { -1, LevelRules.MostHundredths + 1 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 143, I32(experience));
-            // Then the match flag 147, and the number of ramparts 148.
-            Assert.Equal(HeaderBytes + own + 147 + 1 + 1, Encode(Snapshot()).Length);
+            AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 147, 100); // a whole tick is not left over
+            // Then the match flag 148, and the number of ramparts 149.
+            Assert.Equal(HeaderBytes + own + 148 + 1 + 1, Encode(Snapshot()).Length);
             // Each has team 0, place 1, aim 9, length 17, width 21, rise 25, end 29.
-            const int rampart = own + 149;
+            const int rampart = own + 150;
             var wall = new RampartSnapshot(Team.Red, new Vec2(4_000, -300), new Vec2(Direction.Scale, 0), 5_000, 500, 590, 665);
             var walled = new SnapshotMessage(600, 43, SixHeroes(), Own(), ramparts: new[] { wall });
             AssertRoundTrip(walled);
             Assert.Equal(HeaderBytes + rampart + 33, Encode(walled).Length);
-            AssertPatchRefused(MessageRefusal.BadCount, walled, own + 148, SnapshotMessage.MaxRamparts + 1);
+            AssertPatchRefused(MessageRefusal.BadCount, walled, own + 149, SnapshotMessage.MaxRamparts + 1);
             AssertNotSent(MessageRefusal.BadCount, new SnapshotMessage(600, 43, SixHeroes(), Own(), ramparts: Enumerable.Repeat(wall, SnapshotMessage.MaxRamparts + 1).ToArray()));
             AssertPatchRefused(MessageRefusal.UnknownEnum, walled, rampart, 2);
             foreach (var (place, value) in new[] { (1, 72_001), (5, -40_001), (9, 7), (17, 0), (17, 20_001), (21, 0), (21, 20_001), (25, -1), (25, 665), (29, 590), (29, 600) })
@@ -563,7 +564,7 @@ namespace Relay.Protocol.Tests.Messages
         [Fact]
         public void Own_things_name_nobody_else()
         {
-            Assert.Equal(new[] { "Abilities", "AttackReadyTick", "Cast", "DamageBuff", "Experience", "GuardEndTick", "MoveGoal", "MoveRemainder", "Order", "OrderTargetId", "Shields", "Statuses" },
+            Assert.Equal(new[] { "Abilities", "AttackReadyTick", "Cast", "DamageBuff", "Experience", "GuardEndTick", "MoveGoal", "MoveRemainder", "Order", "OrderTargetId", "PaceHundredths", "Shields", "Statuses" },
                 typeof(OwnSnapshot).GetProperties().Select(p => p.Name).Order());
             Assert.Equal(new[] { "AmountBp", "EndTick", "Kind" }, typeof(StatusSnapshot).GetProperties().Select(p => p.Name).Order());
             // What everybody who sees a hero gets. No cooldown, no order, no effect.

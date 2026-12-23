@@ -251,6 +251,35 @@ namespace Relay.Game.Tests
             Assert.AreEqual(asked, rig.Rooms.PassesAsked, "another try would not help");
         }
 
+        /// <summary>The map takes seconds. He can already be with his friends, and when it cannot be made he is told.</summary>
+        [Test]
+        public void Without_a_map()
+        {
+            var made = new System.Threading.ManualResetEventSlim();
+            var errors = new List<string>();
+            Application.LogCallback hear = (text, trace, kind) => errors.Add(text);
+            Application.logMessageReceived += hear;
+            rig.Duel.Load(() =>
+            {
+                made.Wait();
+                throw new InvalidOperationException("no ways");
+            });
+            rig.Click("Play with friends");
+            Assert.AreEqual(LobbyScreen.Friends, rig.Window.Screen, "while the map is made");
+            rig.Press(Key.Escape);
+            made.Set();
+            for (int i = 0; i < 500 && errors.Count == 0; i++)
+            {
+                rig.Frames(1);
+                System.Threading.Thread.Sleep(5);
+            }
+            rig.Frames();
+            Application.logMessageReceived -= hear;
+            AssertSeen(DuelScreenDoor.NoMap, "no map");
+            rig.Click("Quit");
+            Assert.IsTrue(rig.HasQuit);
+        }
+
         /// <summary>A line that breaks in the fight says so on the fight, and comes back by itself.</summary>
         [Test]
         public void Trouble_in_the_match()
@@ -311,7 +340,7 @@ namespace Relay.Game.Tests
                 string all = string.Join(" ", words), letters = string.Concat(words.Where(w => w.Length == 1));
                 foreach (MatchPass pass in rig.Rooms.Passes)
                 {
-                    foreach (string secret in new[] { BitConverter.ToString(pass.Token.ToArray()).Replace("-", ""), Convert.ToBase64String(pass.Token.ToArray()) })
+                    foreach (string secret in new[] { BitConverter.ToString(pass.Token.ToArray()).Replace("-", ""), BitConverter.ToString(pass.Token.ToArray()), string.Join(", ", pass.Token.ToArray()), Convert.ToBase64String(pass.Token.ToArray()) })
                         foreach (string where in new[] { all, string.Join(" ", log), $"{pass}" })
                             Assert.IsTrue(where.IndexOf(secret.Substring(0, 8), StringComparison.OrdinalIgnoreCase) < 0);
                     StringAssert.DoesNotContain($"{pass.Port}", all);

@@ -483,6 +483,26 @@ namespace Relay.Rooms.Tests
             Assert.Equal(2, table.Wait(1, "bc").See('b').LeaderSeat);
         }
 
+        /// <summary>He had loaded and is gone again. The room waits for him and no longer than for anybody else.</summary>
+        [Fact]
+        public void Whoever_drops_out_while_loading_is_missing_again()
+        {
+            var table = Table.With("ab");
+            table.Do('a', RoomAction.FillWithBots);
+            table.Do('a', RoomAction.StartCheck);
+            table.Do('b', RoomAction.Accept);
+            table.Wait(35_000, "ab");
+            ulong match = table.See('a').MatchId!.Value;
+            Assert.True(table.Book.Loaded(match, Table.Id('a'), table.Now));
+            Assert.True(table.Book.NotLoaded(match, Table.Id('a'), table.Now));
+            Assert.False(table.Book.NotLoaded(match, Table.Id('x'), table.Now));
+            Assert.True(table.Book.Loaded(match, Table.Id('b'), table.Now));
+            Assert.Equal(RoomPhase.Loading, table.Wait(59_999, "ab").See('b').Phase);
+            table.Wait(1, "ab");
+            Assert.Equal((RoomPhase.Open, RoomNote.NotAllLoaded, 0), (table.See('b').Phase, table.See('b').Note, Assert.Single(table.See('b').NoteSeats)));
+            Assert.False(table.Book.NotLoaded(match, Table.Id('b'), table.Now));
+        }
+
         [Fact]
         public void An_old_take_out_does_not_undo_let_back_in()
         {

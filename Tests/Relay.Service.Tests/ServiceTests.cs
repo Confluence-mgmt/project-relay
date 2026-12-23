@@ -155,6 +155,19 @@ namespace Relay.Service.Tests
             time.Pass(14);
             await VoidAsync(match, server);
 
+            // Everybody has a seat, and still it does not begin.
+            (match, server) = await AgainAsync();
+            server.Say(new MatchLine(MatchWord.Ready, Port: 1234));
+            server.Say(new MatchLine(MatchWord.Seated, Seat: 0));
+            time.Pass(29);
+            server.Say(new MatchLine(MatchWord.Beat));
+            time.Pass(29);
+            server.Say(new MatchLine(MatchWord.Beat));
+            place.Host.Lobby.Tick();
+            Assert.Null((await mia.ResultAsync(match)).Outcome);
+            time.Pass(2);
+            await VoidAsync(match, server);
+
             // Its result comes twice, and the second one is another. The first one stays.
             (match, server) = await AgainAsync();
             await RunAsync(server);
@@ -265,7 +278,9 @@ namespace Relay.Service.Tests
                 await tom.DoAsync(RoomAction.StartCheck);
                 await tom.DoAsync(RoomAction.LockHero, hero: "kite");
             }
-            Assert.Single(place.Log, l => l.Contains("not started"));
+            string line = Assert.Single(place.Log, l => l.Contains("not started"));
+            ulong never = Convert.ToUInt64(line.Split(' ', ':')[1], 16);
+            Assert.Equal(HttpStatusCode.NotFound, (await tom.SendAsync(HttpMethod.Get, $"/v1/matches/{never}/result")).StatusCode);
         }
 
         /// <summary>One address, and one person, only get a share. And a match that everybody has left makes room at once.</summary>
@@ -376,6 +391,14 @@ namespace Relay.Service.Tests
             mia.Enter(await mia.TokenAsync(match));
             await Friend.PlayAsync(friends, () => friends.All(f => f.Match!.State.Newest?.Tick > 0));
             await tom.UntilAsync(RoomPhase.Playing);
+            // And it goes on when the time for loading is over.
+            for (int i = 0; i < 4; i++)
+            {
+                time.Pass(20);
+                var until = DateTime.UtcNow.AddSeconds(1.5); // the heartbeat of the real server comes once a real second
+                await Friend.PlayAsync(friends, () => DateTime.UtcNow > until);
+            }
+            Assert.Equal(RoomPhase.Playing, (await tom.SeeAsync()).Phase);
         }
 
         /// <summary>He presses "leave" and thinks better of it, and his old connection is still there. The room has to know that he plays.</summary>
@@ -439,6 +462,46 @@ namespace Relay.Service.Tests
             Assert.Equal(SeatGate.MostWaiting, gate.WaitingCount);
             Assert.Empty(gate.LetIn(5_001));
             Assert.Equal(0, gate.WaitingCount);
+        }
+
+        /// <summary>Each connection that has had a seat is another one, or nobody would hear that he is back.</summary>
+        [Fact]
+        public void The_gate_tells_one_connection_from_the_next()
+        {
+            var gate = new SeatGate();
+            var buffer = new byte[MessageCodec.MaxMessageBytes];
+            Enter(1);
+            var first = Assert.Single(gate.LetIn(10));
+            int number = gate.NumberOf(4);
+            Assert.NotEqual(0, number);
+            Assert.Equal(0, gate.NumberOf(3));
+
+            // The second one is let in when the match has let go of the first, and not before.
+            Enter(2);
+            Assert.Empty(gate.LetIn(20));
+            Assert.Equal((ChannelState.Closed, 0), (first.State, gate.NumberOf(4)));
+            first.Dispose();
+            var second = Assert.Single(gate.LetIn(30));
+            Assert.NotEqual(number, gate.NumberOf(4));
+            Assert.NotEqual(0, gate.NumberOf(4));
+            Assert.True(second.TryReceive(out var message));
+            Assert.Equal(MessageRefusal.None, MessageCodec.Decode(message.Payload.Span, MessageSender.Client, out var join));
+            Assert.Equal((4, "Mia"), (((JoinMessage)join!).Token.Span[0], ((JoinMessage)join).Name));
+            second.Dispose();
+            Assert.Equal(0, gate.NumberOf(4));
+
+            void Enter(byte token)
+            {
+                gate.Expect(4, "Mia", Secrets.HashOf(new[] { token }), 1000, 0);
+                var (client, server) = MemoryChannel.CreatePair(LinkConditions.Perfect, token);
+                client.Poll(0);
+                server.Poll(0);
+                client.Poll(0);
+                Assert.Equal(MessageRefusal.None, MessageCodec.Encode(new JoinMessage(GameVersion.Build, GameVersion.RulesHash, 7, new[] { token }), buffer, out int length));
+                Assert.Equal(ChannelSendResult.Accepted, client.Send(ChannelLane.Reliable, buffer.AsSpan(0, length)));
+                client.Poll(1);
+                gate.Add(server, 1);
+            }
         }
 
         [Fact]
@@ -710,7 +773,7 @@ namespace Relay.Service.Tests
             var refused = new List<HttpStatusCode>();
             for (int i = 0; i < 2000 && !refused.Contains(HttpStatusCode.TooManyRequests); i++) refused.Add((await bad.SendAsync(HttpMethod.Get, "/v1/room")).StatusCode);
             Assert.Contains(HttpStatusCode.TooManyRequests, refused);
-            await mia.SignInAsync();
+            for (int i = 0; i < 8; i++) await (i % 2 == 0 ? mia : tom).SignInAsync();
             Assert.NotNull((await mia.LookAsync()).Room);
         }
 

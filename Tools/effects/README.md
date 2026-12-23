@@ -16,6 +16,12 @@ A few small sources, no picture files in the repo. Everything can be made again 
 
 ## What T-073 or its follower must hook up
 
+**Done in T-088**, but for 10 (shake), 11 (bloom) and 12 (light). They are the first to drop, and nobody can judge them without the PC. The game does it in its own
+way in four points. It has no particle systems, trails or blend trees: `Game/Assets/Relay/Runtime/Heroes` works out every pose and picture from the tick, so
+somebody who comes into sight late sees the right moment. All sheets lie in one picture. The table is C#. Both come from here:
+
+    python3 Tools/unity/bake.py effects        # after a change of jinwoo.toml or sheets.py. A test goes red when it was forgotten
+
 1. **One material.** Unlit, transparent, blend `One, OneMinusSrcAlpha`, no depth write. The sheets are premultiplied, so this one mode gives both
    the hot core and the dark edge. Import as sRGB, alpha is not transparency-from-grey, mipmaps on, no premultiply again. Steel and red effects share it.
    - **Use the sheets made with `--unity`.** Our project is in Linear colour space, and there [Unity decodes the colour on reading and blends

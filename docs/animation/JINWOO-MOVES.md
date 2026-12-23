@@ -31,9 +31,10 @@ damage, cooldowns, charges, the angle of Q's first four blows, and the metres of
 Two numbers are ahead of the rules file until T-092 is in: the block is drawn for 75 ticks (R101) and Dragon Kick strikes on 12 (R108). The rules file still
 says 6 and 27. The test of the kick against that file is skipped, with that reason, and starts by itself once the file changes.
 
-## In Unity (for T-073 and its follower)
+## In Unity (T-088)
 
-- Generic or Humanoid both work for him alone. Humanoid drops the cloth bones, so use **Generic** for Jinwoo, or play the cloth on its own layer.
+- The game does not import the FBX files. `python3 Tools/unity/bake.py moves` writes every pose of every clip into `moves.bytes`, and `body` writes his skin
+  into `body.bytes`. The game puts the bones where they belong itself. Run it after a change of a clip, a test goes red when it was forgotten.
 - Skirt and sash are now inside the clips (`relay_anim/cloth.py`). No spring bones needed. In a blend they simply blend.
 - W is whole body: `w`, then `w_hold` or `w_walk`, then `w_down`. He turns to the cursor on the first tick and stays turned until it ends (R109). `w_walk` is
   a 2D blend of its eight directions by where he walks, seen from the aim, like Q. `w_hit` is an additive layer for the arms and chest. Q uses the 2D blend of its eight directions. Everything else is whole body.

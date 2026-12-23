@@ -43,7 +43,7 @@ namespace Relay.Tools
 
         /// <summary>
         /// The tick on which the server carries out what he orders now. His own hero is drawn that far ahead of all others, so he sees it, like a
-        /// person who has got used to his ping. A guess from his own last buttons was 1 to 5 ticks too early, and his guards that much too late.
+        /// person who has got used to his ping. A guess from his own last buttons was 1 to 6 ticks too early, and his guards that much too late.
         /// </summary>
         private int Start => Math.Max(_now, (int)_client.Own!.Tick) + 1;
 

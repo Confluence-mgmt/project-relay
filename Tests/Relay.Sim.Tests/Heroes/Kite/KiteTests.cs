@@ -355,7 +355,7 @@ namespace Relay.Sim.Tests.Heroes.Kite
             var events = new List<SimEvent>();
             var original = new List<ulong>();
             int fast = 0, afterVault = 0;
-            foreach (var arrived in CommandScript.RandomWithCasts(5, ticks, AllSeats))
+            foreach (var arrived in CommandScript.RandomWithCasts(6, ticks, AllSeats))
             {
                 var waiting = simulation.World.Heroes.Select(h => h.NextBasic.HasValue).ToArray();
                 events.AddRange(recorder.Step(arrived).Events);
@@ -390,7 +390,7 @@ namespace Relay.Sim.Tests.Heroes.Kite
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("234b3eacb1137fc9", original[^1].ToString("x16"));
+            Assert.Equal("2983ef2761d496b7", original[^1].ToString("x16"));
         }
 
         [Fact]

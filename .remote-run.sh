@@ -1,0 +1,3 @@
+t() { dotnet test Tests/Relay.Sim.Tests -c Release --nologo --filter "FullyQualifiedName~Plays_any_kit|FullyQualifiedName~Beginner_can" --logger "console;verbosity=detailed" 2>&1 | grep -E "error|\[FAIL|won |alone|Assert|Expected|Actual|Collection|Passed|Failed|cs\(" | cut -c1-300 | sort -u; dotnet test Tests/Relay.Tools.Tests -c Release --nologo --filter "FullyQualifiedName~WholeMatchTests" 2>&1 | grep -E "error|Error:|Passed|Failed" | sort -u | cut -c1-250 | head -8; }
+echo "== mine"; t
+git fetch -q --depth 1 origin main; rm -rf Game Tests Tools; git checkout FETCH_HEAD -- Game Tests Tools; echo "== main"; t

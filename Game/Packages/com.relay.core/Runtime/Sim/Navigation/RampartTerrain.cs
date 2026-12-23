@@ -82,8 +82,8 @@ namespace Relay.Sim
         }
 
         /// <summary>
-        /// The way around the first rampart that bars the straight way to the next turn and that he knows of. The shorter end counts, or the only one with
-        /// room. Null when nothing is in the way. Empty when there is no way around, or none from here.
+        /// The shortest way around the ramparts that bar the straight way to the next turn, as far as he knows of them. Null when none does. Empty when there is
+        /// no way around, or none from here.
         /// </summary>
         /// <param name="way">The turns ahead. The last one is where he wants to go.</param>
         /// <param name="resume">After these he goes on to this turn.</param>
@@ -91,48 +91,65 @@ namespace Relay.Sim
         public List<Vec2>? WayAround(Team team, Vec2 from, IReadOnlyList<Vec2> way, int bodyRadiusMm, out int resume, Func<Vec2, bool>? allows = null)
         {
             resume = 0;
-            int first = -1;
+            var known = new List<Rampart>();
             for (int i = 0; i < _up.Length; i++)
-                if (_up[i].Overlaps(from, way[0], bodyRadiusMm) && Knows(i, team, from) && (first < 0 || IsBefore(_up[i], _up[first], from))) first = i;
-            if (first < 0) return null;
-
-            Rampart rampart = _up[first];
+                if (Knows(i, team, from)) known.Add(_up[i]);
+            if (!IsBarred(from, way[0])) return null;
             for (int i = 1; i < way.Count; i++)
-                if (rampart.Overlaps(way[i - 1], way[i], bodyRadiusMm)) resume = i;
+                if (IsBarred(way[i - 1], way[i])) resume = i;
+
             var around = new List<Vec2>();
             Vec2 to = way[resume];
-            // Someone who wants to go to where it stands goes to the side that he is on.
-            bool isUnder = rampart.Overlaps(to, to, bodyRadiusMm);
+            // Someone who wants to go to where one stands goes to the side that he is on.
+            bool isUnder = IsBarred(to, to);
             if (isUnder && !TryAside(to, from, bodyRadiusMm, out to)) return around;
 
-            var corners = CornersOf(rampart, bodyRadiusMm + SpareMm);
-            var isOpen = Array.ConvertAll(corners, c => allows == null || allows(c));
-            var fromHere = Array.ConvertAll(corners, c => IsClear(team, from, from, c, bodyRadiusMm));
-            var toThere = Array.ConvertAll(corners, c => IsClear(team, from, c, to, bodyRadiusMm));
-            long shortest = long.MaxValue;
-            int start = 0, count = 0, turn = 0;
-            if (isUnder && IsClear(team, from, from, to, bodyRadiusMm)) shortest = 0;
-            for (int s = 0; s < Corners && shortest > 0; s++)
+            // From here to the corners of the ramparts, from one corner to the next, and from there to the goal. A line is only looked at when it could be part of
+            // the shortest way: that is a handful for one rampart.
+            known.Sort((a, b) => IsBefore(a, b, from) ? -1 : IsBefore(b, a, from) ? 1 : 0);
+            var places = new List<Vec2> { from };
+            foreach (var rampart in known) AddCorners(places, rampart, bodyRadiusMm + SpareMm);
+            int goal = places.Count;
+            places.Add(to);
+            var lengths = new long[places.Count]; // of the shortest way there so far
+            var before = new int[places.Count];
+            var isDone = new bool[places.Count];
+            for (int i = 1; i < lengths.Length; i++) lengths[i] = long.MaxValue;
+            while (!isDone[goal])
             {
-                if (!fromHere[s] || !isOpen[s]) continue;
-                for (int direction = -1; direction <= 1; direction += 2)
+                int at = -1;
+                for (int i = 0; i < lengths.Length; i++) // the first of equal ones
+                    if (!isDone[i] && lengths[i] < long.MaxValue && (at < 0 || lengths[i] < lengths[at])) at = i;
+                if (at < 0) return around;
+                isDone[at] = true;
+                for (int next = 1; next < places.Count; next++)
                 {
-                    long length = (corners[s] - from).Length;
-                    for (int n = 1, at = s; n <= Corners; n++)
-                    {
-                        long whole = length + (to - corners[at]).Length;
-                        // Around both ends equally far: the first end, whichever side he comes from.
-                        if (toThere[at] && (whole < shortest || whole == shortest && IsAtFirstEnd(s) && !IsAtFirstEnd(start))) (shortest, start, count, turn) = (whole, s, n, direction);
-                        int next = (at + direction + Corners) % Corners;
-                        if (!isOpen[next] || !IsClear(team, from, corners[at], corners[next], bodyRadiusMm)) break;
-                        length += (corners[next] - corners[at]).Length;
-                        at = next;
-                    }
+                    if (isDone[next] || at > 0 && next < goal && IsOppositeCorner(at, next)) continue;
+                    long length = lengths[at] + (places[next] - places[at]).Length;
+                    if (length >= lengths[next] || next < goal && allows?.Invoke(places[next]) == false || IsBarred(places[at], places[next])
+                        || !Ground.FitsAlong(places[at], places[next], bodyRadiusMm)) continue;
+                    lengths[next] = length;
+                    before[next] = at;
                 }
             }
-            for (int n = 0, at = start; n < count; n++, at = (at + turn + Corners) % Corners) around.Add(corners[at]);
-            if (isUnder && shortest < long.MaxValue) around.Add(to);
+            for (int at = before[goal]; at > 0; at = before[at]) around.Insert(0, places[at]);
+            if (isUnder) around.Add(to);
             return around;
+
+            bool IsBarred(Vec2 a, Vec2 b)
+            {
+                foreach (var rampart in known)
+                    if (rampart.Overlaps(a, b, bodyRadiusMm)) return true;
+                return false;
+            }
+        }
+
+        /// <summary>Of the same rampart, and not next to each other: the way between them leads past a third one or through it.</summary>
+        private static bool IsOppositeCorner(int a, int b)
+        {
+            if ((a - 1) / Corners != (b - 1) / Corners) return false;
+            int apart = Math.Abs(Around[(a - 1) % Corners] - Around[(b - 1) % Corners]);
+            return apart != 1 && apart != Corners - 1;
         }
 
         /// <summary>
@@ -179,14 +196,7 @@ namespace Relay.Sim
         private bool Knows(int index, Team team, Vec2 from) =>
             (team == Team.Blue ? _blueSees : _redSees)[index] || _up[index].Overlaps(from, from, FeelsMm);
 
-        private bool IsClear(Team team, Vec2 walker, Vec2 from, Vec2 to, int bodyRadiusMm)
-        {
-            for (int i = 0; i < _up.Length; i++)
-                if (_up[i].Overlaps(from, to, bodyRadiusMm) && Knows(i, team, walker)) return false;
-            return Ground.FitsAlong(from, to, bodyRadiusMm);
-        }
-
-        /// <summary>Of several in his way the one whose middle is nearest. Two that cross are passed one after the other.</summary>
+        /// <summary>The nearer one, then the northern one, then the one nearer to the middle of the map: so it does not matter who raised his first.</summary>
         private static bool IsBefore(in Rampart a, in Rampart b, Vec2 from)
         {
             long far = (a.Place - from).LengthSquared, other = (b.Place - from).LengthSquared;
@@ -194,21 +204,21 @@ namespace Relay.Sim
             return a.Place.Y != b.Place.Y ? a.Place.Y > b.Place.Y : Math.Abs(a.Place.X) < Math.Abs(b.Place.X);
         }
 
-        private static bool IsAtFirstEnd(int corner) => corner < 2 || corner >= 6;
+        /// <summary>The place of each corner in the order all around. Those at the first end of the wall come first: around both ends equally far, that one counts.</summary>
+        private static readonly int[] Around = { 0, 1, 6, 7, 2, 3, 4, 5 };
 
-        /// <summary>Two for each corner of the wall, in order all around, so that the line between two neighbours just clears it.</summary>
-        private static Vec2[] CornersOf(in Rampart rampart, int distanceMm)
+        /// <summary>Two for each corner of the wall, so that the line between two neighbours just clears it.</summary>
+        private static void AddCorners(List<Vec2> places, in Rampart rampart, int distanceMm)
         {
             // The tangent of 22.5 degrees, rounded up.
             int length = rampart.LengthMm / 2, width = rampart.WidthMm / 2, near = distanceMm * 415 / 1_000 + 1;
-            var corners = new Vec2[Corners];
-            for (int i = 0; i < 4; i++)
+            foreach (int corner in Around)
             {
-                int x = i == 0 || i == 3 ? 1 : -1, y = i < 2 ? 1 : -1;
-                Vec2 end = rampart.At(x * (length + distanceMm), y * (width + near)), side = rampart.At(x * (length + near), y * (width + distanceMm));
-                (corners[2 * i], corners[2 * i + 1]) = i % 2 == 0 ? (end, side) : (side, end);
+                // From the first end in the middle of the far side, all around.
+                bool isAtEnd = corner is 0 or 3 or 4 or 7;
+                int x = corner is 0 or 1 or 6 or 7 ? 1 : -1, y = corner < 4 ? 1 : -1;
+                places.Add(rampart.At(x * (length + (isAtEnd ? distanceMm : near)), y * (width + (isAtEnd ? near : distanceMm))));
             }
-            return corners;
         }
     }
 }

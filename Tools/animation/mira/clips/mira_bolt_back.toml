@@ -1,0 +1,83 @@
+# The basic bolt, second kind: the ring sweeps low across her from her left and flings the bolt off at the end of the swing. A flat shape where the first kind is a tall one.
+name = "mira_bolt_back"
+use = "mira_stance"
+ticks = 26
+legs = "stand"
+turn = [[0, 0], [3.6, 30], [9, 250], [26, 360]]
+
+[marks]
+strike = { rule = "basic", drawn = 6 }
+
+[lead]
+hips = 0.8
+chest = 0.3
+
+[poses.load]
+hips = [-0.04, -0.04, -0.12]
+hips_rot = [22, 4, -3]
+chest_rot = [44, 8, -6]
+head_rot = [4, 3, 0]
+hand_r = [-0.02, 0.50, 1.20]
+elbow_r = 62
+staff = [78, 74, 0]
+hand_l = [-0.56, 0.12, 1.18]
+elbow_l = 74
+fist_l = 20
+centre = [-0.22, 0.56, 1.26]
+ring = [0.42, 60, -20]
+wind = 0.2
+
+[poses.strike]
+hips = [0.05, 0.06, -0.12]
+hips_rot = [-22, 5, 2]
+chest_rot = [-32, 6, 5]
+head_rot = [-4, 3, 0]
+hand_r = [0.48, 0.56, 1.24]
+elbow_r = 70
+staff = [-6, 78, 0]
+hand_l = [-0.50, 0.32, 1.40]
+elbow_l = 74
+fist_l = 20
+centre = [0.20, 0.78, 1.28]
+ring = [0.38, 72, 0]
+wind = 0.6
+
+[[key]]
+at = 0
+pose = "guard"
+[[key]]
+at = 1.8
+centre = [-0.06, 0.26, 1.50]
+ring = [0.80, 40, -6]
+[[key]]
+at = 3.4
+pose = "load"
+[[key]]
+at = 6
+pose = "strike"
+arrive = 1.2
+leave = 0.8
+[[key]]
+at = 9
+pose = "strike"
+hips_rot = [-28, 4, 2]
+chest_rot = [-46, 4, 7]
+hand_r = [0.62, 0.38, 1.24]
+staff = [-34, 74, 0]
+centre = [0.16, 0.80, 1.32]
+ring = [0.74, 62, 10]
+[[key]]
+at = 14
+pose = "strike"
+hips = [0.04, 0.02, -0.08]
+hips_rot = [-22, 2, 0]
+chest_rot = [-30, 1, 4]
+hand_r = [0.60, 0.28, 1.20]
+staff = [-26, 40, 6]
+hand_l = [-0.46, 0.36, 1.30]
+centre = [0.05, 0.36, 1.44]
+ring = [0.86, 40, 4]
+wind = 0.2
+[[key]]
+at = 26
+pose = "guard"

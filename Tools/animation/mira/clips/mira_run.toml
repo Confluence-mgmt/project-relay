@@ -1,0 +1,79 @@
+# Her run: tall and quick, the staff carried aslant at her right with the ring ahead of her, the coat full of wind. Two steps in 18 ticks, four times over, so that the beads go once round.
+# The right foot lands on tick 0.
+name = "mira_run"
+use = "mira_stance"
+ticks = 72
+legs = "run"
+loop = true
+speed = "rules"
+
+[style]
+cycle = 18
+duty = 0.24
+width = 0.08
+drop = -0.075
+bob = 0.045
+lean = 9
+kick = 0.85
+hip_yaw = 10
+hip_roll = 5
+open = 0.45
+
+[lead]
+chest = 0.4
+hands = -0.8
+
+[poses.a]
+chest_rot = [-12, 9, 4]
+head_rot = [-2, 3, -1]
+hand_r = [0.47, -0.02, 1.02]
+elbow_r = 40
+back_r = 0.8
+staff = [6, 42, 14]
+hand_l = [-0.32, 0.36, 1.16]
+elbow_l = 50
+back_l = 0.6
+fist_l = 20
+centre = [0, -0.10, 1.12]
+ring = [0.66, -10, 5]
+wind = 0.9
+
+[poses.b]
+chest_rot = [9, 11, -4]
+head_rot = [2, 3, 1]
+hand_r = [0.45, 0.13, 1.05]
+elbow_r = 40
+back_r = 0.8
+staff = [0, 36, 11]
+hand_l = [-0.42, 0.06, 1.06]
+elbow_l = 50
+back_l = 0.8
+fist_l = 20
+centre = [0, -0.10, 1.16]
+ring = [0.66, -10, -5]
+wind = 1.0
+
+[[key]]
+at = 0.5
+pose = "a"
+[[key]]
+at = 9.5
+pose = "b"
+[[key]]
+at = 18.5
+pose = "a"
+[[key]]
+at = 27.5
+pose = "b"
+[[key]]
+at = 36.5
+pose = "a"
+[[key]]
+at = 45.5
+pose = "b"
+[[key]]
+at = 54.5
+pose = "a"
+[[key]]
+at = 63.5
+pose = "b"

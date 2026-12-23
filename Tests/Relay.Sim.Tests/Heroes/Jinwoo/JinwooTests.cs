@@ -277,16 +277,16 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
         {
             // Exactly 2.8 m, exactly 3.2 m (4 to 3 to 5 is 36.9 degrees), and one millimetre more to the side. He stands until the cross is out.
             var match = new PracticeMatch(JinwooKit.Practice, Target, At(2_800, 0), At(2_560, 1_920), At(2_560, -1_921));
-            match.At(0, Verb.CastQ, 1_000).At(49, Verb.CastE, 0, -1_000).At(53, Verb.CastE, 0, -1_000).Until(57);
+            match.At(0, Verb.CastQ, 1_000).At(1, Verb.CastE, 0, 1_000).At(49, Verb.CastE, 0, -1_000).Until(57);
 
             Assert.Equal(new[] { (5, 55), (14, 55), (23, 55), (32, 55), (48, 200) }, match.LossesOf(match.World.Heroes[3]));
             Assert.Equal(new[] { (48, 200) }, match.LossesOf(match.World.Heroes[4]));
             Assert.Empty(match.LossesOf(match.World.Heroes[5]));
             Assert.Equal(new[] { 5, 14, 23, 32, 48 }, match.TicksOf(SimEventKind.CastReleased));
 
-            // Locked through 56. The dash kept in the last four ticks starts on 57.
+            // Locked through 56. The dash pressed meanwhile starts on 57, the newer of the two.
             Assert.Equal(At(0, 0), match.Hero.Position);
-            Assert.Equal(new[] { (49, CastRefusalReason.Busy) }, match.Refusals);
+            Assert.Empty(match.Refusals);
             Assert.Equal(At(0, -642), match.Until(58).Hero.Position);
             Assert.Equal((0, 210), (match[AbilitySlot.Q].Charges, match[AbilitySlot.Q].NextChargeTick));
         }

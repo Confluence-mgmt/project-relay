@@ -304,10 +304,11 @@ namespace Relay.Sim.Tests.Heroes.Braum
             slowed.Hero.Statuses = new[] { new Status(StatusKind.Slow, 4, 5_000, 999) };
             Assert.Equal(At(0, -2_500), slowed.At(0, Verb.Move, 0, -20_000).At(0, Verb.CastW, 1_000).Until(30).Hero.Position);
 
-            // No basic and no other ability until it is over. One pressed in the last four ticks comes right after it.
+            // No basic and no other ability until it is over. The newest one pressed meanwhile comes right after it.
             var busy = Match(At(1_500, 0)).At(0, Verb.CastW, 1_000).At(1, Verb.AttackTarget, target: 4).At(10, Verb.CastQ, 1_000).At(25, Verb.CastE, 1_000).At(26, Verb.CastQ, 1_000).Until(40);
-            Assert.Equal(new[] { (10, CastRefusalReason.Busy), (25, CastRefusalReason.Busy) }, busy.Refusals);
+            Assert.Empty(busy.Refusals);
             Assert.Equal(new[] { 0, 30 }, busy.TicksOf(SimEventKind.CastStarted));
+            Assert.Equal(AbilitySlot.Q, busy.Hero.Cast!.Value.Slot);
             Assert.Empty(busy.TicksOf(SimEventKind.AttackStarted));
 
             // It may cancel his own basic, as every guard does.

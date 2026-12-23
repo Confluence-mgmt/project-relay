@@ -111,7 +111,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-099 | The end of a match | serial | cloud | T-088, T-091 | review |
 | T-102 | Stats and levels, as plain rules | parallel | cloud | none | review |
 | T-103 | Every press counts | serial | cloud | T-092 | in flight |
-| T-104 | Attack-move, and heroes that hit back | serial | cloud | T-070, T-099, T-103 | todo |
+| T-104 | Attack-move, and heroes that hit back | serial | cloud | T-070, T-103, T-111 | todo |
 | T-105 | Kite's Turn without split-second timing | serial | cloud | T-086, T-110 | todo |
 | T-109 | Items and the shop, as plain rules | parallel | cloud | T-102 | in flight |
 | T-110 | Stats and levels alive in the match | serial | cloud | T-069, T-086, T-092, T-102, T-103 | todo |

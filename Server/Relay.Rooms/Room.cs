@@ -13,13 +13,20 @@ namespace Relay.Rooms
         public const int SeatCount = 6;
         private const int SideSeats = 3;
 
+        /// <summary>
+        /// After the picks the revision is this much higher than before them, however many there were. Otherwise it would tell how often the
+        /// other side has tried something. Nobody presses that often in 35 seconds, and who does is stopped before.
+        /// </summary>
+        private const long PickRevisions = 1_000_000;
+
         private sealed class Guest
         {
             public required PlayerId Id;
-            public required int Number;
-            public required long Since; // the revision with which he came
-            public long HeardAt;
+            public required int Number, Rank; // the lower the rank, the longer he has been here
+            public required long Since, SeatSince; // the revisions with which he came, last time, and to this seat
+            public long HeardAt, MovesAgainAt;
             public bool IsAway;
+            public readonly Dictionary<int, long> RefusedUntil = new(); // by the number of whom he asked
         }
 
         private sealed class Seat
@@ -27,9 +34,10 @@ namespace Relay.Rooms
             public Guest? Guest;
             public bool IsBot, HasSaidYes, HasLocked, IsLoaded;
             public string? Hero;
+            public long PreviewOrder = -1;
             public bool IsEmpty => Guest == null && !IsBot;
 
-            public void Forget() => (HasSaidYes, HasLocked, IsLoaded, Hero) = (false, false, false, null);
+            public void Forget() => (HasSaidYes, HasLocked, IsLoaded, Hero, PreviewOrder) = (false, false, false, null, -1);
         }
 
         private sealed record Swap(Guest From, Guest To, long EndsAt, long Revision);
@@ -42,10 +50,13 @@ namespace Relay.Rooms
 
         // What the west and the east have seen of changes. They differ only while heroes are picked: a side may not even notice that the other one is trying some.
         private readonly long[] _revision = { 0, 0 };
-        private long _seatsSince, _phaseSince; // the last revision with other people or seats, and the one with which the phase began
-        private long _now, _changedAt;
+        private long _peopleSince, _phaseSince, _doorSince; // the last revision with other people or bots, that with which the phase began, and that of the last change of who may come in
+        private long _now, _pressedAt, _leaderPressedAt;
+        private bool _isLeaderWarned;
         private long? _endsAt;
-        private int _guests;
+        private int _ranks;
+        private readonly Dictionary<PlayerId, int> _numbers = new();
+        private readonly HashSet<PlayerId> _takenOut = new();
         private Guest? _leader;
         private RoomNote _note;
         private int[] _noteSeats = Array.Empty<int>();
@@ -53,7 +64,7 @@ namespace Relay.Rooms
 
         public Room(string code, RoomSettings settings, IRoomChance chance, long nowMs, Action<PlayerId, RoomGoodbye> goodbye)
         {
-            (Code, _settings, _chance, _now, _changedAt, _goodbye) = (code, settings, chance, nowMs, nowMs, goodbye);
+            (Code, _settings, _chance, _now, _pressedAt, _leaderPressedAt, _goodbye) = (code, settings, chance, nowMs, nowMs, nowMs, goodbye);
         }
 
         public string Code { get; }
@@ -70,7 +81,11 @@ namespace Relay.Rooms
         {
             long next = _endsAt ?? long.MaxValue;
             foreach (var swap in _swaps) next = Math.Min(next, swap.EndsAt);
-            if (Phase == RoomPhase.Open) next = Math.Min(next, _changedAt + _settings.IdleMs);
+            if (Phase == RoomPhase.Open)
+            {
+                next = Math.Min(next, _pressedAt + _settings.IdleMs);
+                if (LeadsOthers) next = Math.Min(next, _leaderPressedAt + _settings.LeaderIdleMs - (_isLeaderWarned ? 0 : _settings.LeaderWarningMs));
+            }
             if (Phase is RoomPhase.Open or RoomPhase.Results)
                 foreach (var guest in Guests()) next = Math.Min(next, guest.HeardAt + _settings.SilenceMs);
             return next;
@@ -95,7 +110,16 @@ namespace Relay.Rooms
                 foreach (var guest in silent) GoodbyeTo(guest, RoomGoodbye.NotHeardOf);
                 if (silent.Length > 0) return;
             }
-            if (Phase == RoomPhase.Open && _changedAt + _settings.IdleMs <= _now)
+            if (Phase == RoomPhase.Open && LeadsOthers && _leaderPressedAt + _settings.LeaderIdleMs - _settings.LeaderWarningMs <= _now)
+            {
+                if (_leaderPressedAt + _settings.LeaderIdleMs <= _now) PassLeadership();
+                else if (!_isLeaderWarned)
+                {
+                    _isLeaderWarned = true;
+                    Changed();
+                }
+            }
+            if (Phase == RoomPhase.Open && _pressedAt + _settings.IdleMs <= _now)
             {
                 foreach (var guest in Guests().ToArray()) GoodbyeTo(guest, RoomGoodbye.RoomExpired);
                 return;
@@ -124,6 +148,24 @@ namespace Relay.Rooms
 
         // ---- people
 
+        private bool LeadsOthers => Guests().Skip(1).Any();
+
+        /// <summary>To the next one after him, and after the last to the first. So it comes round to whoever is really there.</summary>
+        private void PassLeadership()
+        {
+            _leader = Guests().Where(g => g != _leader).OrderBy(g => g.Rank < _leader!.Rank).ThenBy(g => g.Rank).First();
+            LeaderPressed();
+            Changed();
+        }
+
+        private void LeaderPressed()
+        {
+            _leaderPressedAt = _now;
+            if (!_isLeaderWarned) return;
+            _isLeaderWarned = false;
+            Changed();
+        }
+
         public bool IsMember(PlayerId player) => Find(player) != null;
 
         /// <summary>He is there and watching.</summary>
@@ -137,19 +179,34 @@ namespace Relay.Rooms
             if (Find(player) is Guest known)
             {
                 // Back into the match he has left.
-                if (known.IsAway) (known.IsAway, _) = (false, Changed());
+                if (known.IsAway) IsBack(known);
                 return RoomOutcome.Done;
             }
+            if (_takenOut.Contains(player)) return RoomOutcome.LeaderSaidNo;
             if (Phase is RoomPhase.Loading or RoomPhase.Playing) return RoomOutcome.MatchIsRunning;
-            if (Phase != RoomPhase.Open) return Array.Exists(_seats, s => s.Guest == null) ? RoomOutcome.NotNow : RoomOutcome.RoomIsFull;
+            if (!Array.Exists(_seats, s => s.Guest == null)) return RoomOutcome.RoomIsFull;
+            if (Phase is not (RoomPhase.Open or RoomPhase.ReadyCheck)) return RoomOutcome.NotNow;
+            // With bots in it a friend can still come during the check. The others have not said yes to him, so it is off.
+            if (Phase == RoomPhase.ReadyCheck) OpenAgain(RoomNote.SomeoneJoined);
             // A friend goes before a bot.
-            var seat = Array.Find(_seats, s => s.IsEmpty) ?? Array.Find(_seats, s => s.IsBot);
-            if (seat == null) return RoomOutcome.RoomIsFull;
+            var seat = Array.Find(_seats, s => s.IsEmpty) ?? Array.Find(_seats, s => s.IsBot)!;
+            var note = _note;
             seat.IsBot = false;
-            SeatsChanged();
-            seat.Guest = new Guest { Id = player, Number = ++_guests, Since = _revision[0], HeardAt = _now };
+            long since = PeopleChanged();
+            if (!_numbers.TryGetValue(player, out int number)) _numbers.Add(player, number = _numbers.Count + 1);
+            seat.Guest = new Guest { Id = player, Number = number, Rank = ++_ranks, Since = since, SeatSince = since, HeardAt = _now };
             _leader ??= seat.Guest;
+            if (note == RoomNote.SomeoneJoined) (_note, _noteSeats) = (note, new[] { Array.IndexOf(_seats, seat) });
+            if (Guests().Count() == 2) LeaderPressed(); // until now he had nobody to wait for him
+            _pressedAt = _now;
             return RoomOutcome.Done;
+        }
+
+        /// <summary>Into the match. What he pressed before he left it is over, or a late "leave" would send him away again.</summary>
+        private void IsBack(Guest guest)
+        {
+            guest.IsAway = false;
+            guest.Since = Changed();
         }
 
         private Guest? Find(PlayerId player) => Array.Find(_seats, s => s.Guest?.Id == player)?.Guest;
@@ -167,14 +224,15 @@ namespace Relay.Rooms
             seat.Guest = null;
             seat.Forget();
             _swaps.RemoveAll(s => s.From == guest || s.To == guest);
-            if (_leader == guest) _leader = Guests().MinBy(g => g.Number);
+            if (_leader == guest) (_leader, _leaderPressedAt, _isLeaderWarned) = (Guests().MinBy(g => g.Rank), _now, false);
             _goodbye(guest.Id, why);
             if (_leader == null)
             {
                 IsClosed = true;
                 return;
             }
-            SeatsChanged();
+            if (!LeadsOthers) _isLeaderWarned = false;
+            PeopleChanged();
             if (Phase is RoomPhase.ReadyCheck or RoomPhase.Picking or RoomPhase.Loading)
             {
                 OpenAgain(RoomNote.SomeoneLeft);
@@ -188,6 +246,16 @@ namespace Relay.Rooms
         public RoomOutcome Do(PlayerId player, RoomRequest request)
         {
             if (Find(player) is not Guest me) return RoomOutcome.NotInARoom;
+            if (!Enum.IsDefined(request.Action)) return RoomOutcome.NoSuchAction;
+            // Before the revision is compared: what he sees changes with this, but not what he meant.
+            if (me == _leader && Phase == RoomPhase.Open) LeaderPressed();
+            var outcome = Do(me, request);
+            if (outcome == RoomOutcome.Done) _pressedAt = _now;
+            return outcome;
+        }
+
+        private RoomOutcome Do(Guest me, RoomRequest request)
+        {
             int mine = IndexOf(me);
             long current = _revision[(int)SideOf(mine)];
             var asker = request.Action is RoomAction.AcceptSwap or RoomAction.RefuseSwap ? _swaps.Find(s => s.To == me && IndexOf(s.From) == request.Seat) : null;
@@ -197,8 +265,14 @@ namespace Relay.Rooms
             {
                 RoomAction.Leave => me.Since,
                 RoomAction.AcceptSwap or RoomAction.RefuseSwap => asker?.Revision ?? current,
-                RoomAction.Accept or RoomAction.Decline or RoomAction.PreviewHero or RoomAction.LockHero or RoomAction.PlayAgain => _phaseSince,
-                _ => Math.Max(_seatsSince, _phaseSince),
+                RoomAction.TakeSeat => Math.Max(me.SeatSince, _phaseSince),
+                RoomAction.AskSwap => Math.Max(Math.Max(me.SeatSince, GuestAt(request.Seat)?.SeatSince ?? 0), _phaseSince),
+                // Whoever hops from seat to seat may not keep the leader from starting. Who and how many they are is what he has seen.
+                RoomAction.AddBot or RoomAction.FillWithBots or RoomAction.ClearSeat or RoomAction.StartCheck => Math.Max(_peopleSince, _phaseSince),
+                // They name a person, and that stays right wherever he sits. Only who may come in has to be as he saw it.
+                RoomAction.TakeOut or RoomAction.LetBackIn => _doorSince,
+                RoomAction.StillHere => 0,
+                _ => _phaseSince,
             };
             if (request.Expects < since || request.Expects > current) return RoomOutcome.Outdated;
 
@@ -211,6 +285,7 @@ namespace Relay.Rooms
                     if (!isOpen) return RoomOutcome.NotNow;
                     if (other == null) return RoomOutcome.NobodyThere;
                     if (other.Guest != null) return other == seat ? RoomOutcome.Done : RoomOutcome.SeatIsTaken;
+                    if (!MayMove(me)) return RoomOutcome.TooSoon;
                     Exchange(seat, other);
                     return RoomOutcome.Done;
 
@@ -220,6 +295,7 @@ namespace Relay.Rooms
                     if (_swaps.Exists(s => s.From == them && s.To == me)) Exchange(seat, other);
                     else
                     {
+                        if (me.RefusedUntil.TryGetValue(them.Number, out long until) && _now < until || !MayMove(me)) return RoomOutcome.TooSoon;
                         _swaps.RemoveAll(s => s.From == me);
                         _swaps.Add(new Swap(me, them, _now + _settings.SwapMs, Changed()));
                     }
@@ -233,35 +309,47 @@ namespace Relay.Rooms
                 case RoomAction.RefuseSwap:
                     if (asker == null) return RoomOutcome.NobodyThere;
                     _swaps.Remove(asker);
+                    asker.From.RefusedUntil[me.Number] = _now + _settings.RefusedPauseMs;
                     Changed();
                     return RoomOutcome.Done;
 
-                case RoomAction.AddBot or RoomAction.FillWithBots or RoomAction.ClearSeat or RoomAction.StartCheck when me != _leader:
+                case >= RoomAction.AddBot and <= RoomAction.StillHere when me != _leader:
                     return RoomOutcome.OnlyTheLeader;
 
-                case RoomAction.AddBot or RoomAction.FillWithBots or RoomAction.ClearSeat or RoomAction.StartCheck when !isOpen:
+                case >= RoomAction.AddBot and <= RoomAction.StillHere when !isOpen:
                     return RoomOutcome.NotNow;
+
+                case RoomAction.StillHere:
+                    return RoomOutcome.Done;
 
                 case RoomAction.AddBot:
                     if (other == null) return RoomOutcome.NobodyThere;
                     if (!other.IsEmpty) return RoomOutcome.SeatIsTaken;
                     other.IsBot = true;
-                    SeatsChanged();
+                    PeopleChanged();
                     return RoomOutcome.Done;
 
                 case RoomAction.FillWithBots:
                     foreach (var empty in _seats.Where(s => s.IsEmpty)) empty.IsBot = true;
-                    SeatsChanged();
+                    PeopleChanged();
                     return RoomOutcome.Done;
 
                 case RoomAction.ClearSeat:
-                    if (other == null || other.IsEmpty || other == seat) return RoomOutcome.NobodyThere;
-                    if (other.Guest is Guest removed) GoodbyeTo(removed, RoomGoodbye.Removed);
-                    else
-                    {
-                        other.IsBot = false;
-                        SeatsChanged();
-                    }
+                    if (other == null || other.IsEmpty) return RoomOutcome.NobodyThere;
+                    if (!other.IsBot) return RoomOutcome.SeatIsTaken;
+                    other.IsBot = false;
+                    PeopleChanged();
+                    return RoomOutcome.Done;
+
+                case RoomAction.TakeOut:
+                    if (request.Guest == me.Number || PlayerWith(request.Guest) is not PlayerId gone) return RoomOutcome.NobodyThere;
+                    if (_takenOut.Add(gone)) _doorSince = Changed();
+                    if (Find(gone) is Guest there) GoodbyeTo(there, RoomGoodbye.Removed);
+                    return RoomOutcome.Done;
+
+                case RoomAction.LetBackIn:
+                    if (PlayerWith(request.Guest) is not PlayerId back || !_takenOut.Remove(back)) return RoomOutcome.NobodyThere;
+                    _doorSince = Changed();
                     return RoomOutcome.Done;
 
                 case RoomAction.StartCheck:
@@ -288,9 +376,16 @@ namespace Relay.Rooms
                     if (Phase != RoomPhase.Picking || seat.HasLocked) return RoomOutcome.NotNow;
                     if (request.Hero == null || !_settings.Heroes.Any(h => h.Id == request.Hero)) return RoomOutcome.NoSuchHero;
                     if (IsLockedBySide(mine, request.Hero)) return RoomOutcome.HeroIsTaken;
+                    if (request.Action == RoomAction.PreviewHero)
+                    {
+                        if (request.Order <= seat.PreviewOrder) return RoomOutcome.Outdated;
+                        if (current - _phaseSince > PickRevisions / 2) return RoomOutcome.TooSoon;
+                        (seat.Hero, seat.PreviewOrder) = (request.Hero, request.Order);
+                        ChangedFor(SideOf(mine));
+                        return RoomOutcome.Done;
+                    }
                     seat.Hero = request.Hero;
-                    if (request.Action == RoomAction.PreviewHero) ChangedFor(SideOf(mine));
-                    else Lock(mine);
+                    Lock(mine);
                     return RoomOutcome.Done;
 
                 case RoomAction.PlayAgain:
@@ -314,8 +409,27 @@ namespace Relay.Rooms
         private void Exchange(Seat a, Seat b)
         {
             (a.Guest, a.IsBot, b.Guest, b.IsBot) = (b.Guest, b.IsBot, a.Guest, a.IsBot);
-            _swaps.RemoveAll(s => new[] { a.Guest, b.Guest }.Any(g => g != null && (s.From == g || s.To == g)));
-            SeatsChanged();
+            var moved = new[] { a.Guest, b.Guest }.OfType<Guest>().ToArray();
+            _swaps.RemoveAll(s => moved.Contains(s.From) || moved.Contains(s.To));
+            (_note, _noteSeats) = (RoomNote.None, Array.Empty<int>());
+            long since = Changed();
+            foreach (var guest in moved) guest.SeatSince = since;
+        }
+
+        private bool MayMove(Guest guest)
+        {
+            if (_now < guest.MovesAgainAt) return false;
+            guest.MovesAgainAt = _now + _settings.MovePauseMs;
+            return true;
+        }
+
+        private Guest? GuestAt(int seat) => seat is >= 0 and < SeatCount ? _seats[seat].Guest : null;
+
+        private PlayerId? PlayerWith(int number)
+        {
+            foreach (var (player, known) in _numbers)
+                if (known == number) return player;
+            return null;
         }
 
         // ---- heroes
@@ -363,7 +477,12 @@ namespace Relay.Rooms
 
         public bool Loaded(PlayerId player)
         {
-            if (Phase == RoomPhase.Playing) return IsMember(player); // again, after he was gone
+            if (Phase == RoomPhase.Playing)
+            {
+                if (Find(player) is not Guest again) return false;
+                if (again.IsAway) IsBack(again); // he plays, whatever way he came
+                return true;
+            }
             if (Phase != RoomPhase.Loading || Find(player) is not Guest guest) return false;
             if (SeatOf(guest).IsLoaded) return true;
             SeatOf(guest).IsLoaded = true;
@@ -417,7 +536,9 @@ namespace Relay.Rooms
 
         private void Enter(RoomPhase phase, long? lastsMs)
         {
+            if (Phase == RoomPhase.Picking) _revision[0] = _revision[1] = _phaseSince + PickRevisions - 1;
             Phase = phase;
+            if (phase == RoomPhase.Open) (_pressedAt, _leaderPressedAt, _isLeaderWarned) = (_now, _now, false);
             _endsAt = _now + lastsMs;
             _swaps.Clear();
             (_note, _noteSeats) = (RoomNote.None, Array.Empty<int>());
@@ -434,21 +555,16 @@ namespace Relay.Rooms
                 _revision[0]++;
                 _revision[1]++;
             }
-            else _revision[0] = _revision[1] = Math.Max(_revision[0], _revision[1]) + 1;
-            _changedAt = _now;
+            else _revision[0] = _revision[1] = _revision[0] + 1;
             return _revision[0];
         }
 
-        private void ChangedFor(RoomSide side)
-        {
-            _revision[(int)side]++;
-            _changedAt = _now;
-        }
+        private void ChangedFor(RoomSide side) => _revision[(int)side]++;
 
-        private void SeatsChanged()
+        private long PeopleChanged()
         {
             (_note, _noteSeats) = (RoomNote.None, Array.Empty<int>());
-            _seatsSince = Changed();
+            return _peopleSince = Changed();
         }
 
         // ---- what one player may see
@@ -467,7 +583,8 @@ namespace Relay.Rooms
                     seat.Guest?.Number ?? 0, seat.HasSaidYes, seat.HasLocked, isHidden ? null : seat.Hero, seat.Guest?.IsAway == true);
             }
             var swaps = _swaps.Where(s => s.From == me || s.To == me).Select(s => new SwapView(IndexOf(s.From), IndexOf(s.To), s.EndsAt)).ToArray();
-            return new RoomView(Code, _revision[(int)side], Phase, _endsAt, mine, IndexOf(_leader!), seats, swaps, _note, _noteSeats, MatchId, _winner);
+            return new RoomView(Code, _revision[(int)side], Phase, _endsAt, mine, IndexOf(_leader!), seats, swaps, _note, _noteSeats, MatchId, _winner,
+                _isLeaderWarned ? _leaderPressedAt + _settings.LeaderIdleMs : null, me == _leader ? _takenOut.Select(p => _numbers[p]).Order().ToArray() : Array.Empty<int>());
         }
     }
 }

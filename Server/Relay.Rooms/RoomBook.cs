@@ -29,8 +29,22 @@ namespace Relay.Rooms
             public RoomGoodbye Goodbye;
             public long HeardAt, WrongSince;
             public int WrongCodes;
-            public readonly Dictionary<Guid, (object Request, RoomOutcome Outcome)> Requests = new();
-            public readonly Queue<Guid> Order = new();
+            public readonly Memory Presses = new Memory(), Previews = new Memory(); // apart, because there can be many previews and they are harmless
+        }
+
+        private sealed class Memory
+        {
+            private readonly Dictionary<Guid, (object Request, RoomOutcome Outcome)> _known = new();
+            private readonly Queue<Guid> _order = new();
+
+            public bool Knows(Guid id, out (object Request, RoomOutcome Outcome) known) => _known.TryGetValue(id, out known);
+
+            public void Keep(Guid id, object request, RoomOutcome outcome)
+            {
+                _known.Add(id, (request, outcome));
+                _order.Enqueue(id);
+                if (_order.Count > RememberedRequests) _known.Remove(_order.Dequeue());
+            }
         }
 
         // What comes in besides a press in a room, so that its ID can be compared too.
@@ -160,13 +174,11 @@ namespace Relay.Rooms
         private RoomAnswer Once(PlayerId player, Guid id, object request, long nowMs, Func<Visitor, RoomOutcome> what)
         {
             var visitor = Meet(player, nowMs);
-            if (visitor.Requests.TryGetValue(id, out var known)) return AnswerTo(player, visitor, known.Request.Equals(request) ? known.Outcome : RoomOutcome.IdUsedTwice);
+            if (visitor.Presses.Knows(id, out var known) || visitor.Previews.Knows(id, out known)) return AnswerTo(player, visitor, known.Request.Equals(request) ? known.Outcome : RoomOutcome.IdUsedTwice);
             var room = visitor.Room;
             var outcome = what(visitor);
             if (room != null) Bring(room);
-            visitor.Requests.Add(id, (request, outcome));
-            visitor.Order.Enqueue(id);
-            if (visitor.Order.Count > RememberedRequests) visitor.Requests.Remove(visitor.Order.Dequeue());
+            (request is RoomRequest { Action: RoomAction.PreviewHero } ? visitor.Previews : visitor.Presses).Keep(id, request, outcome);
             return AnswerTo(player, visitor, outcome);
         }
 

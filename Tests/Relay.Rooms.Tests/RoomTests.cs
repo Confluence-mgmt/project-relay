@@ -14,7 +14,7 @@ namespace Relay.Rooms.Tests
         [Fact]
         public void From_code_to_full()
         {
-            var table = new Table();
+            var table = new Table(new RoomSettings { MovePauseMs = 0, RefusedPauseMs = 0 });
             var opened = table.Open('a');
             var room = opened.Room!;
             Assert.Equal((RoomOutcome.Done, RoomPhase.Open, 0, 0, "1....."), (opened.Outcome, room.Phase, room.YourSeat, room.LeaderSeat, Seats(room)));
@@ -65,8 +65,9 @@ namespace Relay.Rooms.Tests
             foreach (char player in "cdef") Assert.Equal(RoomOutcome.Done, table.Join(player, room.Code).Outcome);
             Assert.Equal("134562", Seats(table.See('a')));
             Assert.Equal(RoomOutcome.RoomIsFull, table.Join('g', room.Code).Outcome);
-            Assert.Equal(RoomOutcome.Done, table.Do('a', RoomAction.ClearSeat, 1));
+            Assert.Equal(RoomOutcome.Done, table.Do('a', RoomAction.TakeOut, guest: 3));
             Assert.Equal((null, RoomGoodbye.Removed), (table.Look('c').Room, table.Look('c').Goodbye));
+            Assert.Equal(RoomOutcome.LeaderSaidNo, table.Join('c', room.Code).Outcome);
             Assert.Equal(RoomOutcome.NotInARoom, table.Send('c', new RoomRequest(table.NewId(), 1, RoomAction.TakeSeat, 1)).Outcome);
 
             // Without the leader whoever was here longest leads.
@@ -248,6 +249,7 @@ namespace Relay.Rooms.Tests
                 table.Do('b', RoomAction.Leave);
                 var left = table.See('a');
                 Assert.Equal((RoomPhase.Open, RoomNote.SomeoneLeft, "1.3456", null), (left.Phase, left.Note, Seats(left), left.MatchId));
+                Assert.Equal(1, Assert.Single(left.NoteSeats));
                 Assert.All(left.Seats, s => Assert.Null(s.Hero));
                 Assert.Empty(table.Book.Matches);
             }
@@ -278,6 +280,7 @@ namespace Relay.Rooms.Tests
             var table = Table.With("ab");
             var press = new RoomRequest(table.NewId(), table.See('b').Revision, RoomAction.TakeSeat, 3);
             Assert.Equal(RoomOutcome.Done, table.Send('b', press).Outcome);
+            table.Wait(1_000);
             table.Do('b', RoomAction.TakeSeat, 5);
             // The first one again, late. It is answered as before, and he stays where he is now.
             var twice = table.Send('b', press);
@@ -308,6 +311,7 @@ namespace Relay.Rooms.Tests
             table.Do('a', RoomAction.StartCheck);
             Assert.Equal(RoomOutcome.Outdated, table.Send('c', new RoomRequest(table.NewId(), seen, RoomAction.Accept)).Outcome);
             // A late "leave" of someone who has come back since does not throw him out.
+            table.Wait(1_000);
             var leave = new RoomRequest(table.NewId(), table.See('f').Revision, RoomAction.Leave);
             string back = table.See('a').Code;
             table.Do('f', RoomAction.Leave);
@@ -340,6 +344,203 @@ namespace Relay.Rooms.Tests
             private int _calls;
             public int Below(int limit) => _calls++ / 12 % limit;
             public ulong NewMatchId() => 1;
+        }
+
+        /// <summary>One who hops from seat to seat, asks without end and comes back after every goodbye cannot keep five others from playing.</summary>
+        [Fact]
+        public void Nobody_can_hold_up_the_others()
+        {
+            var table = Table.With("abcde");
+            string code = table.See('a').Code;
+            // Not more than one move in a second.
+            Assert.Equal(RoomOutcome.Done, table.Do('e', RoomAction.TakeSeat, 5));
+            Assert.Equal(RoomOutcome.TooSoon, table.Do('e', RoomAction.TakeSeat, 4));
+            Assert.Equal(RoomOutcome.Done, table.Wait(1_000).Do('e', RoomAction.TakeSeat, 4));
+
+            // Whoever said no is not asked again by the same one for half a minute. He may ask himself, and others may.
+            table.Wait(1_000).Do('e', RoomAction.AskSwap, 1);
+            table.Do('b', RoomAction.RefuseSwap, 4);
+            Assert.Equal(RoomOutcome.TooSoon, table.Wait(29_999, "abcde").Do('e', RoomAction.AskSwap, 1));
+            Assert.Equal(RoomOutcome.Done, table.Do('c', RoomAction.AskSwap, 1));
+            Assert.Equal(RoomOutcome.Done, table.Wait(1).Do('e', RoomAction.AskSwap, 1));
+
+            // The leader presses with what he saw before the last hop. To start, and to take him out, wherever he sits by now.
+            table.Do('a', RoomAction.FillWithBots);
+            long seen = table.See('a').Revision;
+            table.Wait(1_000).Do('e', RoomAction.TakeSeat, 5);
+            Assert.Equal(RoomOutcome.Done, table.Send('a', new RoomRequest(table.NewId(), seen, RoomAction.StartCheck)).Outcome);
+            table.Do('e', RoomAction.Decline);
+            seen = table.See('a').Revision;
+            table.Wait(1_000).Do('e', RoomAction.TakeSeat, 4);
+            Assert.Equal(RoomOutcome.SeatIsTaken, table.Do('a', RoomAction.ClearSeat, 4)); // that is for bots
+            Assert.Equal(RoomOutcome.NobodyThere, table.Do('a', RoomAction.TakeOut, guest: 1)); // not himself
+            Assert.Equal(RoomOutcome.NobodyThere, table.Do('a', RoomAction.TakeOut, guest: 9));
+            Assert.Equal(RoomOutcome.OnlyTheLeader, table.Do('b', RoomAction.TakeOut, guest: 5));
+            Assert.Equal(RoomOutcome.Done, table.Send('a', new RoomRequest(table.NewId(), seen, RoomAction.TakeOut, Guest: 5)).Outcome);
+            for (int i = 0; i < 100; i++) Assert.Equal((RoomOutcome.LeaderSaidNo, null), (table.Join('e', code).Outcome, table.Look('e').Room));
+
+            // Only the leader knows whom he took out, and only he can let him come back. He is the same number then.
+            Assert.Equal((5, 0), (Assert.Single(table.See('a').TakenOut), table.See('b').TakenOut.Count));
+            Assert.Equal(RoomOutcome.OnlyTheLeader, table.Do('b', RoomAction.LetBackIn, guest: 5));
+            Assert.Equal(RoomOutcome.NobodyThere, table.Do('a', RoomAction.LetBackIn, guest: 2));
+            Assert.Equal(RoomOutcome.Done, table.Do('a', RoomAction.LetBackIn, guest: 5));
+            Assert.Equal(RoomOutcome.Done, table.Join('e', code).Outcome);
+            Assert.Equal(5, table.See('e').Seats[table.See('e').YourSeat].Guest);
+            // Also in the moment in which he is out by himself.
+            table.Do('e', RoomAction.Leave);
+            Assert.Equal(RoomOutcome.Done, table.Do('a', RoomAction.TakeOut, guest: 5));
+            Assert.Equal(RoomOutcome.LeaderSaidNo, table.Join('e', code).Outcome);
+            Assert.Equal(RoomOutcome.NoSuchAction, table.Do('b', (RoomAction)99));
+            Assert.Equal(RoomOutcome.NoSuchAction, table.Do('b', (RoomAction)(-1)));
+        }
+
+        [Fact]
+        public void A_leader_who_is_asleep_leads_no_more()
+        {
+            var table = Table.With("abc");
+            Assert.Null(table.Wait(89_999, "abc").See('b').LeaderPassesAtMs);
+            Assert.Equal((0, table.Now + 30_001), (table.See('b').LeaderSeat, table.Wait(1, "abc").See('b').LeaderPassesAtMs));
+            // He is there: any press will do, also one for just that.
+            Assert.Equal(RoomOutcome.OnlyTheLeader, table.Do('b', RoomAction.StillHere));
+            Assert.Equal(RoomOutcome.Done, table.Do('a', RoomAction.StillHere));
+            Assert.Null(table.See('b').LeaderPassesAtMs);
+            Assert.Equal(0, table.Wait(119_999, "abc").See('b').LeaderSeat);
+            // To the next, and round again, so that it finds whoever is awake.
+            Assert.Equal((1, null), (table.Wait(1, "abc").See('b').LeaderSeat, table.See('b').LeaderPassesAtMs));
+            Assert.Equal(2, table.Wait(120_000, "abc").See('b').LeaderSeat);
+            Assert.Equal(0, table.Wait(120_000, "abc").See('b').LeaderSeat);
+            Assert.Equal(RoomOutcome.OnlyTheLeader, table.Do('c', RoomAction.FillWithBots));
+            // It keeps nobody's room alive: an hour without a press is an hour.
+            Assert.Equal(RoomGoodbye.RoomExpired, table.Wait(3_600_000, "abc").Look('a').Goodbye);
+
+            // Who waits alone for his friends is never asked, and has his full time when the first one comes.
+            table = Table.With("a");
+            string code = table.Wait(600_000, "a").See('a').Code;
+            table.Join('b', code);
+            Assert.Null(table.Wait(89_000, "ab").See('a').LeaderPassesAtMs);
+            Assert.NotNull(table.Wait(1_000, "ab").See('a').LeaderPassesAtMs);
+            table.Do('b', RoomAction.Leave);
+            Assert.Null(table.See('a').LeaderPassesAtMs);
+        }
+
+        [Fact]
+        public void A_friend_who_comes_during_the_ready_check_replaces_a_bot()
+        {
+            var table = Table.With("ab");
+            table.Do('a', RoomAction.FillWithBots);
+            table.Do('a', RoomAction.StartCheck);
+            Assert.Equal(RoomPhase.ReadyCheck, table.See('a').Phase);
+            Assert.Equal(RoomOutcome.Done, table.Join('c', table.See('a').Code).Outcome);
+            var view = table.See('a');
+            Assert.Equal((RoomPhase.Open, RoomNote.SomeoneJoined, "123BBB", 2), (view.Phase, view.Note, Seats(view), Assert.Single(view.NoteSeats)));
+            Assert.All(view.Seats, s => Assert.False(s.HasSaidYes));
+            // Without a bot there is no place, and while heroes are picked it is too late.
+            table.Do('a', RoomAction.StartCheck);
+            table.All("bc", RoomAction.Accept);
+            Assert.Equal((RoomPhase.Picking, RoomOutcome.NotNow), (table.See('a').Phase, table.Join('d', view.Code).Outcome));
+            table = Table.With(Six);
+            table.Do('a', RoomAction.StartCheck);
+            Assert.Equal((RoomOutcome.RoomIsFull, RoomPhase.ReadyCheck), (table.Join('g', table.See('a').Code).Outcome, table.See('a').Phase));
+        }
+
+        [Fact]
+        public void People_pick_before_bots_when_the_time_is_up()
+        {
+            // The bot has the first seat and would like braum, but the person in the third one was looking at him. The other one wants nobody and gets the one for the
+            // jungle, and only then the bot takes what is left for a solo.
+            var table = Table.With("abc", new RoomSettings { MovePauseMs = 0 });
+            table.Do('a', RoomAction.TakeSeat, 4);
+            table.Do('a', RoomAction.FillWithBots);
+            Assert.Equal("B23B1B", Seats(table.See('a')));
+            table.Do('a', RoomAction.StartCheck);
+            table.All("bc", RoomAction.Accept);
+            table.Do('c', RoomAction.PreviewHero, hero: "braum");
+            table.Wait(35_000, "abc");
+            Assert.Equal(new[] { "sable", "jinwoo", "braum" }, table.See('a').Seats.Take(3).Select(s => s.Hero));
+
+            // With three heroes for three seats the bots take what people leave, also from a seat before theirs.
+            var three = new RoomSettings { MovePauseMs = 0, Heroes = new[] { new RoomHero("one", RoomRole.Solo), new RoomHero("two", RoomRole.Solo), new RoomHero("three", RoomRole.Solo) } };
+            table = Table.With("ab", three);
+            table.Do('b', RoomAction.TakeSeat, 2);
+            table.Do('a', RoomAction.TakeSeat, 5);
+            table.Do('a', RoomAction.FillWithBots);
+            table.Do('a', RoomAction.StartCheck);
+            table.All("b", RoomAction.Accept);
+            table.Wait(35_000, "ab");
+            Assert.Equal(new[] { "two", "three", "one", "two", "three", "one" }, table.See('a').Seats.Select(s => s.Hero));
+        }
+
+        [Fact]
+        public void An_older_preview_never_wins()
+        {
+            var table = Table.With(Six);
+            table.Do('a', RoomAction.StartCheck);
+            table.All("bcdef", RoomAction.Accept);
+            long seen = table.See('a').Revision;
+            RoomOutcome Preview(string hero, long order) => table.Send('a', new RoomRequest(table.NewId(), seen, RoomAction.PreviewHero, Hero: hero, Order: order)).Outcome;
+            Assert.Equal(RoomOutcome.Done, Preview("vex", 2));
+            Assert.Equal((RoomOutcome.Outdated, RoomOutcome.Outdated), (Preview("kite", 1), Preview("mira", 2)));
+            Assert.Equal("vex", table.See('b').Seats[0].Hero);
+            Assert.Equal(RoomOutcome.Done, Preview("kite", 3));
+        }
+
+        /// <summary>Everything that a number could tell of what the other side does while heroes are picked.</summary>
+        [Fact]
+        public void The_revision_says_nothing_about_the_other_side()
+        {
+            (long During, long After) Play(int previews, bool isCancelled)
+            {
+                var table = Table.With(Six);
+                table.Do('a', RoomAction.StartCheck);
+                table.All("bcdef", RoomAction.Accept);
+                for (int i = 0; i < previews; i++) Assert.Equal(RoomOutcome.Done, table.Do('d', RoomAction.PreviewHero, hero: i % 2 == 0 ? "vex" : "kite"));
+                table.Do('e', RoomAction.LockHero, hero: "mira"); // this one everybody sees
+                long during = table.See('a').Revision;
+                // He cannot find it out by trying either: a number above his own is wrong, whatever the other side has.
+                foreach (int more in new[] { 1, 2, 5, 20 })
+                    Assert.Equal(RoomOutcome.Outdated, table.Send('a', new RoomRequest(table.NewId(), during + more, RoomAction.LockHero, Hero: "jinwoo")).Outcome);
+                Assert.Equal(during + previews, table.See('d').Revision);
+                if (isCancelled) table.Do('f', RoomAction.Leave);
+                else table.Wait(35_000, Six);
+                Assert.Equal(isCancelled ? RoomPhase.Open : RoomPhase.Loading, table.See('a').Phase);
+                Assert.Equal(table.See('a').Revision, table.See('d').Revision);
+                Assert.True(table.See('d').Revision > during + previews);
+                return (during, table.See('a').Revision);
+            }
+            foreach (bool isCancelled in new[] { true, false }) Assert.Equal(Play(0, isCancelled), Play(25, isCancelled));
+        }
+
+        [Fact]
+        public void Back_in_the_match_is_back()
+        {
+            var table = Table.With(Six);
+            table.Do('a', RoomAction.StartCheck);
+            table.All("bcdef", RoomAction.Accept);
+            table.Wait(35_000, Six);
+            ulong match = table.Book.Matches[0].MatchId;
+            foreach (char player in Six) table.Book.Loaded(match, Table.Id(player), table.Now);
+            Assert.False(table.Book.Loaded(match, Table.Id('x'), table.Now)); // a stranger, also while it runs
+
+            // By the code, and straight at the match server. A second "leave" from before does not send him away again.
+            foreach (bool byCode in new[] { true, false })
+            {
+                long seen = table.See('b').Revision;
+                table.Do('b', RoomAction.Leave);
+                Assert.True(table.See('a').Seats[1].IsAway);
+                if (byCode) table.Join('b', table.See('a').Code);
+                else Assert.True(table.Book.Loaded(match, Table.Id('b'), table.Now));
+                Assert.False(table.See('a').Seats[1].IsAway);
+                Assert.Equal(RoomOutcome.Outdated, table.Send('b', new RoomRequest(table.NewId(), seen, RoomAction.Leave)).Outcome);
+                Assert.False(table.See('a').Seats[1].IsAway);
+            }
+            table.Book.Ended(match, RoomSide.West, table.Now);
+            Assert.Equal("123456", Seats(table.See('b')));
+
+            // Everybody else wants to play again. When the last one goes, there is nobody to wait for.
+            table.All("abcde", RoomAction.PlayAgain);
+            Assert.Equal(RoomPhase.Results, table.See('a').Phase);
+            table.Do('f', RoomAction.Leave);
+            Assert.Equal((RoomPhase.Open, "12345."), (table.See('a').Phase, Seats(table.See('a'))));
         }
 
         /// <summary>It does not matter how often anyone asks: what is due happens at its own time.</summary>
@@ -388,10 +589,12 @@ namespace Relay.Rooms.Tests
                 var table = new Table(new RoomSettings { SilenceMs = 40_000 });
                 var heard = new List<string>(); // all that anyone in the west hears while heroes are picked
                 var views = players.ToDictionary(p => p, _ => new List<RoomView>());
+                var olds = players.ToDictionary(p => p, _ => new List<long>()); // revisions he has seen, but not those of the picks: there the two plays differ
                 var sent = players.ToDictionary(p => p, _ => new List<RoomRequest>());
                 var codes = new List<string> { "CCCCCC" };
                 string[] heroes = new RoomSettings().Heroes.Select(h => h.Id).ToArray();
                 int index = 0, actions = 0;
+                long order = 0;
                 foreach (var step in steps)
                 {
                     // One of them after the other is asleep for some minutes. The others keep asking, as clients do.
@@ -437,9 +640,13 @@ namespace Relay.Rooms.Tests
                     else
                     {
                         var action = Wanted(now, step);
-                        string hero = step.Other % 50 == 0 ? "nobody" : heroes[isOther && now.YourSeat > 2 ? (step.Hero + 1) % 6 : step.Hero];
-                        long expects = step.Other % 25 == 0 && views[player].Count > 5 ? views[player][^5].Revision : step.Other % 97 == 0 ? step.Other : now.Revision;
-                        var request = new RoomRequest(table.NewId(), expects, action, step.Seat, action is RoomAction.LockHero or RoomAction.PreviewHero ? hero : null);
+                        string hero = step.Other % 50 == 1 ? "nobody" : heroes[isOther && now.YourSeat > 2 ? (step.Hero + 1) % 6 : step.Hero];
+                        long expects = step.Other % 25 == 0 && olds[player].Count > 5 ? olds[player][^5] : step.Other % 23 == 0 ? now.Revision + 1 + step.Other % 7 : now.Revision;
+                        // The other time the east tries many more heroes.
+                        if (isOther && now.YourSeat > 2 && action == RoomAction.PreviewHero)
+                            for (int more = 0; more < 1 + step.Other % 5; more++)
+                                Note(player, table.Send(player, new RoomRequest(table.NewId(), table.Book.Glimpse(Table.Id(player))!.Revision, action, Hero: heroes[more], Order: ++order)), views);
+                        var request = new RoomRequest(table.NewId(), expects, action, step.Seat, action is RoomAction.LockHero or RoomAction.PreviewHero ? hero : null, step.Other % 9, ++order);
                         sent[player].Add(request);
                         Note(player, table.Send(player, request), views);
                     }
@@ -455,7 +662,11 @@ namespace Relay.Rooms.Tests
                     if (answer.Room is not RoomView view) return;
                     seen.Add(view.Phase);
                     notes.Add(view.Note);
-                    if (all[player].Count == 0 || all[player][^1].Code != view.Code || all[player][^1].Revision != view.Revision) all[player].Add(view);
+                    if (all[player].Count == 0 || all[player][^1].Code != view.Code || all[player][^1].Revision != view.Revision)
+                    {
+                        all[player].Add(view);
+                        if (view.Phase != RoomPhase.Picking) olds[player].Add(view.Revision);
+                    }
                     else Assert.Equal(Table.Text(all[player][^1]), Table.Text(view)); // the same revision is the same room
                     if (view.Phase == RoomPhase.Picking && view.YourSeat < 3) heard.Add($"{player} {Table.Text(answer)}");
                 }
@@ -464,7 +675,7 @@ namespace Relay.Rooms.Tests
             // Something that makes sense now, and sometimes anything.
             static RoomAction Wanted(RoomView now, Step step)
             {
-                if (step.Action < 8) return (RoomAction)(step.Other % 14);
+                if (step.Action < 8) return (RoomAction)(step.Other % 19);
                 if (now.Swaps.Any(s => s.ToSeat == now.YourSeat) && step.Action < 40) return RoomAction.AcceptSwap;
                 bool isFull = now.Seats.All(s => s.Kind != SeatKind.Empty);
                 return now.Phase switch
@@ -473,7 +684,7 @@ namespace Relay.Rooms.Tests
                     RoomPhase.Open when step.Action < 45 => RoomAction.AskSwap,
                     RoomPhase.Open when step.Action < 50 => RoomAction.AddBot,
                     RoomPhase.Open when step.Action < 55 => RoomAction.Leave,
-                    RoomPhase.Open => isFull ? RoomAction.StartCheck : step.Action < 90 ? RoomAction.FillWithBots : RoomAction.ClearSeat,
+                    RoomPhase.Open => isFull ? RoomAction.StartCheck : step.Action < 90 ? RoomAction.FillWithBots : step.Action < 93 ? RoomAction.ClearSeat : step.Action < 96 ? RoomAction.TakeOut : RoomAction.LetBackIn,
                     RoomPhase.ReadyCheck => step.Action < 12 ? RoomAction.Decline : RoomAction.Accept,
                     RoomPhase.Picking => step.Action < 50 ? RoomAction.PreviewHero : RoomAction.LockHero,
                     RoomPhase.Playing => step.Action < 30 ? RoomAction.Leave : RoomAction.PlayAgain,

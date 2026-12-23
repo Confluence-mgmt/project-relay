@@ -1,0 +1,34 @@
+event,files,volume_db,volume,pitch_low,pitch_high,priority,voices,start,at_tick,duck_db,duck_ms
+basic_swing,basic_swing_a.ogg basic_swing_b.ogg basic_swing_c.ogg,-13,0.224,0.955,1.047,5,3,cast,2.2,0,0
+basic_hit,basic_hit_a.ogg basic_hit_b.ogg basic_hit_c.ogg,-5,0.562,0.966,1.035,2,3,server,hit,-2,60
+basic_far,basic_far.ogg,-9,0.355,0.966,1.035,4,2,cast,4.6,0,0
+q_swing,q_swing_a.ogg q_swing_b.ogg q_swing_c.ogg,-15,0.178,0.972,1.029,5,2,cast,1.6 10.6 19.6 28.6,0,0
+q_hit_1,q_hit_1_a.ogg q_hit_1_b.ogg q_hit_1_c.ogg,-7,0.447,1.0,1.0,2,2,server,hit,0,0
+q_hit_2,q_hit_2_a.ogg q_hit_2_b.ogg q_hit_2_c.ogg,-6,0.501,1.0,1.0,2,2,server,hit,0,0
+q_hit_3,q_hit_3_a.ogg q_hit_3_b.ogg q_hit_3_c.ogg,-5,0.562,1.0,1.0,2,2,server,hit,0,0
+q_hit_4,q_hit_4_a.ogg q_hit_4_b.ogg q_hit_4_c.ogg,-4,0.631,1.0,1.0,2,2,server,hit,0,0
+q_load,q_load.ogg,-9,0.355,1.0,1.0,3,2,cast,35.6,0,0
+q_cross,q_cross_a.ogg q_cross_b.ogg q_cross_c.ogg,-1,0.891,0.983,1.017,1,2,server,hit,-8,160
+w_raise,w_raise.ogg,-14,0.2,0.977,1.023,3,2,cast,0,0,0
+w_miss,w_miss.ogg,-17,0.141,1.0,1.0,5,1,server,6,0,0
+perfect_block,perfect_block.ogg,0,1.0,1.0,1.0,1,2,server,hit,-12,450
+w_power,w_power.ogg,-9,0.355,1.0,1.0,3,1,server,6,0,0
+e_dash,e_dash_a.ogg e_dash_b.ogg e_dash_c.ogg,-8,0.398,0.972,1.029,3,3,cast,0,0,0
+e_stop,e_stop.ogg,-18,0.126,0.944,1.059,5,2,cast,7,0,0
+r_leap,r_leap.ogg,-7,0.447,1.0,1.0,3,2,cast,5.6,0,0
+r_spin,r_spin.ogg,-8,0.398,1.0,1.0,3,2,cast,6.6,0,0
+r_launch,r_launch.ogg,-2,0.794,1.0,1.0,1,2,server,27,-8,250
+r_fly,r_fly.ogg,-8,0.398,1.0,1.0,3,2,server,28,0,0
+r_hit,r_hit.ogg,0,1.0,1.0,1.0,1,2,server,hit,-10,300
+r_execute,r_execute.ogg,-3,0.708,1.0,1.0,1,1,server,hit,-10,500
+r_land,r_land.ogg,-11,0.282,0.977,1.023,5,1,cast,36,0,0
+stunned,stunned.ogg,-5,0.562,1.0,1.0,1,2,server,0,-6,250
+death,death.ogg,-3,0.708,1.0,1.0,1,2,server,0,-8,400
+death_knees,death_knees.ogg,-14,0.2,1.0,1.0,5,1,local,14,0,0
+death_fall,death_fall.ogg,-9,0.355,1.0,1.0,4,1,local,33,0,0
+hurt,hurt_a.ogg hurt_b.ogg hurt_c.ogg,-7,0.447,0.966,1.035,2,3,server,hit,0,0
+minion_hit,minion_hit_a.ogg minion_hit_b.ogg minion_hit_c.ogg,-13,0.224,0.944,1.059,4,4,server,hit,0,0
+gate_hit,gate_hit_a.ogg gate_hit_b.ogg gate_hit_c.ogg,-6,0.501,0.977,1.023,4,3,server,hit,0,0
+gold,gold_a.ogg gold_b.ogg gold_c.ogg,-14,0.2,1.0,1.0,5,2,server,hit,0,0
+step,step_a.ogg step_b.ogg step_c.ogg step_d.ogg,-23,0.071,0.955,1.047,5,4,local,hit,0,0
+clash,clash.ogg,-6,0.501,1.0,1.0,4,1,local,16,0,0

@@ -1,0 +1,290 @@
+# The table for Unity: which sound plays for which event. The files are made by make.py, and all of them are equally loud. How loud they are in the
+# game is only decided here, so the mix can be changed without making a file again.
+#   recipe      function in recipes.py. call = numbers it gets first      files   how many variations. Never play the same one twice in a row
+#   volume      dB under the loudest sound of the game (the hit of the dragon and the perfect block)
+#   pitch       spread in half tones, each time by chance. 0 = always the same, because the ear must learn it at once
+#   priority    1 lives and dies on it, 2 my own hits and defence, 3 what an enemy starts, 4 other hits, 5 movement and gold. Low ones go first
+#   voices      how many of this one may sound at the same time
+#   start       "cast" = with the server's start tick, may be predicted. "server" = only when the server says it happened. "local" = the picture alone
+#   at          tick of the move on which it starts. Hits have none: they start on the tick of the hit
+#   duck        dB by which everything with a higher number gets quieter for 'hold' ms, so this one is heard. ambience always gives 6 dB (SPEC 18)
+
+[mix]
+release = 180             # ms until the ducked sounds are back
+ambience = -6
+far = [6, 22]             # metres: full up to here, silent from there. Priority 1 is never below -9 dB while it is on the screen
+
+[basic_swing]
+files = 3
+volume = -13
+pitch = 0.8
+priority = 5
+voices = 3
+start = "cast"
+at = 2.2
+[basic_hit]
+files = 3
+volume = -5
+pitch = 0.6
+priority = 2
+voices = 3
+start = "server"
+duck = -2
+hold = 60
+[basic_far]               # with the spear of fire, when the foe is further than 2.3 metres
+files = 1
+volume = -9
+pitch = 0.6
+priority = 4
+voices = 2
+start = "cast"
+at = 4.6
+[q_swing]
+files = 3
+volume = -15
+pitch = 0.5
+priority = 5
+voices = 2
+start = "cast"
+at = [1.6, 10.6, 19.6, 28.6]
+[q_hit_1]
+recipe = "q_hit"
+call = [0]
+files = 3
+volume = -7
+pitch = 0
+priority = 2
+voices = 2
+start = "server"
+[q_hit_2]
+recipe = "q_hit"
+call = [1]
+files = 3
+volume = -6
+pitch = 0
+priority = 2
+voices = 2
+start = "server"
+[q_hit_3]
+recipe = "q_hit"
+call = [2]
+files = 3
+volume = -5
+pitch = 0
+priority = 2
+voices = 2
+start = "server"
+[q_hit_4]
+recipe = "q_hit"
+call = [3]
+files = 3
+volume = -4
+pitch = 0
+priority = 2
+voices = 2
+start = "server"
+[q_load]                  # the enemy hears it too: now is the moment to stun him
+files = 1
+volume = -9
+pitch = 0
+priority = 3
+voices = 2
+start = "cast"
+at = 35.6
+[q_cross]
+files = 3
+volume = -1
+pitch = 0.3
+priority = 1
+voices = 2
+start = "server"
+duck = -8
+hold = 160
+[w_raise]
+files = 1
+volume = -14
+pitch = 0.4
+priority = 3
+voices = 2
+start = "cast"
+at = 0
+[w_miss]                  # the opening has closed and nothing was blocked. Not played after a block
+files = 1
+volume = -17
+pitch = 0
+priority = 5
+voices = 1
+start = "server"
+at = 6
+[perfect_block]           # one file, no pitch: it must be the same every time
+files = 1
+volume = 0
+pitch = 0
+priority = 1
+voices = 2
+start = "server"
+duck = -12
+hold = 450
+[w_power]                 # tick 6 after the block
+files = 1
+volume = -9
+pitch = 0
+priority = 3
+voices = 1
+start = "server"
+at = 6
+[e_dash]
+files = 3
+volume = -8
+pitch = 0.5
+priority = 3
+voices = 3
+start = "cast"
+at = 0
+[e_stop]
+files = 1
+volume = -18
+pitch = 1.0
+priority = 5
+voices = 2
+start = "cast"
+at = 7
+[r_leap]
+files = 1
+volume = -7
+pitch = 0
+priority = 3
+voices = 2
+start = "cast"
+at = 5.6
+[r_spin]
+files = 1
+volume = -8
+pitch = 0
+priority = 3
+voices = 2
+start = "cast"
+at = 6.6
+[r_launch]
+files = 1
+volume = -2
+pitch = 0
+priority = 1
+voices = 2
+start = "server"
+at = 27
+duck = -8
+hold = 250
+[r_fly]                   # follows the dragon. Fades out within 40 ms when it hits
+files = 1
+volume = -8
+pitch = 0
+priority = 3
+voices = 2
+start = "server"
+at = 28
+[r_hit]
+files = 1
+volume = 0
+pitch = 0
+priority = 1
+voices = 2
+start = "server"
+duck = -10
+hold = 300
+[r_execute]               # over r_hit, only when the server says that it killed
+files = 1
+volume = -3
+pitch = 0
+priority = 1
+voices = 1
+start = "server"
+duck = -10
+hold = 500
+[r_land]
+files = 1
+volume = -11
+pitch = 0.4
+priority = 5
+voices = 1
+start = "cast"
+at = 36
+[stunned]
+files = 1
+volume = -5
+pitch = 0
+priority = 1
+voices = 2
+start = "server"
+at = 0
+duck = -6
+hold = 250
+[death]
+files = 1
+volume = -3
+pitch = 0
+priority = 1
+voices = 2
+start = "server"
+at = 0
+duck = -8
+hold = 400
+[death_knees]
+files = 1
+volume = -14
+pitch = 0
+priority = 5
+voices = 1
+start = "local"
+at = 14
+[death_fall]
+files = 1
+volume = -9
+pitch = 0
+priority = 4
+voices = 1
+start = "local"
+at = 33
+[hurt]                    # he is hit by somebody
+files = 3
+volume = -7
+pitch = 0.6
+priority = 2
+voices = 3
+start = "server"
+[minion_hit]
+files = 3
+volume = -13
+pitch = 1.0
+priority = 4
+voices = 4
+start = "server"
+[gate_hit]
+files = 3
+volume = -6
+pitch = 0.4
+priority = 4
+voices = 3
+start = "server"
+[gold]                    # only for the one who gets it
+files = 3
+volume = -14
+pitch = 0
+priority = 5
+voices = 2
+start = "server"
+[step]
+files = 4
+volume = -23
+pitch = 0.8
+priority = 5
+voices = 4
+start = "local"
+[clash]
+files = 1
+volume = -6
+pitch = 0
+priority = 4
+voices = 1
+start = "local"
+at = 16

@@ -1,0 +1,169 @@
+# Recordings we build from. All from the USC sound effects collection on the Internet Archive, each marked CC0 1.0 on its own page:
+# https://archive.org/details/<item>. The Archive got them from Craig Smith, who saved them at the USC film school.
+# fetch.py takes exactly these files and checks them. They stay outside the repo.
+licence = "CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/"
+
+[heavy_stone_falling_onto]
+item = "SSE_Library_ROCKS"
+file = "CRASH & DEBRIS/ROCKCrsh_Heavy stone falling onto stone_CS_USC.wav"
+sha1 = "097d4acbcbcbb18688ede145221015ffce0fd8b7"
+
+[fight_and_body_falls]
+item = "SSE_Library_FIGHT"
+file = "BODYFALL/FGHTBf_Fight and body falls on stone_CS_USC.wav"
+sha1 = "ec6ee872bf84dfea75ab386456d3d68bcc95fa02"
+
+[flare_whoosh]
+item = "SSE_Library_FIRE"
+file = "WHOOSH/FIREWhsh_Flare whoosh_CS_USC.wav"
+sha1 = "08e778bcd1dca20329b5bc31f6c8797cb153799c"
+
+[short_lion_roars]
+item = "SSE_Library_ANIMALS"
+file = "CAT WILD/ANMLWcat_Short lion roars_CS_USC.wav"
+sha1 = "877b96c5e0701a9d9eceb2f353ad46a6bcfcfdcb"
+
+[battering_ram_hits_castle]
+item = "SSE_Library_WOOD"
+file = "IMPACT/WOODImpt_Battering ram hits castle door; big wooden_CS_USC.wav"
+sha1 = "8ff97211f11ca994d5c1443b065ca017ebc73ecb"
+
+[wooden_barrel_drop_several]
+item = "SSE_Library_WOOD"
+file = "IMPACT/WOODImpt_Wooden barrel drop; several_CS_USC.wav"
+sha1 = "c3284bd20b8f34d09aa61afd4199e915ef16efb1"
+
+[blacksmith_hitting_anvil_with]
+item = "SSE_Library_METAL"
+file = "IMPACT/METLImpt_Blacksmith hitting anvil with hammer; two_CS_USC.wav"
+sha1 = "6233d27e7816e5fa7c9968494fb10f647beaf695"
+
+[metal_hits_against_metal]
+item = "SSE_Library_METAL"
+file = "IMPACT/METLImpt_Metal hits against metal; foley_CS_USC.wav"
+sha1 = "63736d1a0f939e76d59f54aaf85de909f81368d0"
+
+[dull_explosion]
+item = "SSE_Library_EXPLOSIONS"
+file = "REAL/EXPLReal_Dull explosion_CS_USC.wav"
+sha1 = "203f088a91fe10d6acc56cd8c096b77b0ca3d72d"
+
+[dragon_spits_flame]
+item = "SSE_Library_CREATURES"
+file = "DRAGON/CREADrgn_Dragon spits flame_CS_USC.wav"
+sha1 = "1dc771f4ad43ff7a1c9eb3893a1c8b01547e4e23"
+
+[sword_whooshes_2]
+item = "Red_Library_Weapons_Swords"
+file = "R26-28-Sword Whooshes.wav"
+sha1 = "890179b34e5180856b3edded1585064be7bed8e4"
+
+[large_sword_whooshes]
+item = "Red_Library_Weapons_Swords"
+file = "R26-31-Large Sword Whooshes.wav"
+sha1 = "513a896c9b35b7c209de0f81f1789aa2671cbf04"
+
+[single_sword_hits]
+item = "Red_Library_Weapons_Swords"
+file = "R26-32-Single Sword Hits.wav"
+sha1 = "afdbf93a71a07e630ec2b318921dde0edeb7a750"
+
+[single_large_sword_hits]
+item = "Red_Library_Weapons_Swords"
+file = "R26-33-Single Large Sword Hits.wav"
+sha1 = "37c5146e73720be569ce18943619fbd24ed5a6ba"
+
+[large_sword_rings]
+item = "Red_Library_Weapons_Swords"
+file = "R27-03-Large Sword Rings.wav"
+sha1 = "8c43b08d7948f44360f6915499393941f3672b10"
+
+[lighting_of_torch]
+item = "Red_Library_Fire"
+file = "R09-72-Lighting of Torch.wav"
+sha1 = "83fcf5f7588cc03992844915c16c3035bd2221f4"
+
+[torch_pulled_back_and]
+item = "Red_Library_Fire"
+file = "R27-33-Torch Pulled Back and Forth.wav"
+sha1 = "53445facc3179946e045c1e8fe5614669f209cc3"
+
+[metal_clank_and_ring]
+item = "Red_Library_Metal"
+file = "R16-31-Metal Clank and Ring.wav"
+sha1 = "1fa0002e39b627aff428c224d6f1aaa305aacac3"
+
+[big_crisp_explosions]
+item = "Red_Library_Explosions"
+file = "R30-06-Big Crisp Explosions.wav"
+sha1 = "e1bd666ffa24119d5e506278bdba5998ccd872c1"
+
+[metal_clanking_coins]
+item = "Red_Library_Foley_Props_1"
+file = "R15-81-Metal Clanking Coins.wav"
+sha1 = "d02ef705acb3acf49eb581b51fb2548dead0bc45"
+
+[thumps_on_large_hollow]
+item = "Red_Library_Impacts"
+file = "R28-55-Thumps on Large Hollow Wooden Surface.wav"
+sha1 = "0242b6c6f2dd38d22d639fa41b293b920e1bfcda"
+
+[gong_hit]
+item = "Red_Library_Music"
+file = "R05-02-Gong Hit.wav"
+sha1 = "74b9f13aaade57d520d6b0feca4b39422df6ccde"
+
+[tent_or_tarp_whoosh]
+item = "Red_Library_Foley_Props_3"
+file = "R24-18-Tent or Tarp Whoosh.wav"
+sha1 = "94f264f893c5781afc2ad4c24764b524fedc44be"
+
+[soft_punches]
+item = "Red_Library_Fights"
+file = "R15-14-Soft Punches.wav"
+sha1 = "20a4cefb346b57341bfb7faf94db385fc58c5d67"
+
+[padded_hits]
+item = "Red_Library_Fights"
+file = "R15-20-Padded Hits.wav"
+sha1 = "be7464e0fd90227c6c45653830fcf3944e175eb2"
+
+[short_quick_hits]
+item = "Red_Library_Fights"
+file = "R15-23-Short, Quick Hits.wav"
+sha1 = "5297400ccb36ef9e0f72c64e6b1f1ed37bdbf2b5"
+
+[padded_punches]
+item = "Red_Library_Fights"
+file = "R17-40-Padded Punches.wav"
+sha1 = "616f74cc2cdb14302225a896517678eb032eed6b"
+
+[big_fight_punches]
+item = "Red_Library_Fights"
+file = "R19-27-Big Fight Punches.wav"
+sha1 = "5beb6a662a6d093779621c4671d146a9670f359c"
+
+[whip_cracks]
+item = "Red_Library_Weapons_Misc"
+file = "R24-10-Whip Cracks.wav"
+sha1 = "107866df8c7289997ec1dc098b1f47d818c23095"
+
+[body_fall_on_dirt]
+item = "GOLD_TAPE_24_Body_Falls"
+file = "G24-02-Body Fall on Dirt.wav"
+sha1 = "97c1c02fd650ef3898ba1c45c317d3535b59a454"
+
+[small_rockslide]
+item = "GOLD_TAPE_43_Seismic_Effects"
+file = "G43-05-Small Rockslide.wav"
+sha1 = "aa2ea442a43813e85939cc7462fa139320641fc4"
+
+[quick_steps_on_gravel]
+item = "Red_Library_Footsteps_2"
+file = "R10-36-Quick Steps on Gravel and Concrete.wav"
+sha1 = "f612ca88ed4adf15d70f4cba862f0722a15837b7"
+
+[footsteps_on_hard_stone]
+item = "Red_Library_Footsteps_2"
+file = "R10-50-Footsteps On Hard Stone.wav"
+sha1 = "1220170f0211c3bb06cca12e0722c5a09f55d99a"

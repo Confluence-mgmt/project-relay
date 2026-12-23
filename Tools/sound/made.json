@@ -1,0 +1,374 @@
+{
+ "basic_far": {
+  "loudness": -18.1,
+  "peak": -7.4,
+  "ms": 405,
+  "sha256": "67a489b65d49b761"
+ },
+ "basic_hit_a": {
+  "loudness": -18.1,
+  "peak": -3.6,
+  "ms": 357,
+  "sha256": "8197931fb7d0f892"
+ },
+ "basic_hit_b": {
+  "loudness": -18.1,
+  "peak": -3.1,
+  "ms": 376,
+  "sha256": "1fc04278296aefdd"
+ },
+ "basic_hit_c": {
+  "loudness": -18.1,
+  "peak": -2.0,
+  "ms": 315,
+  "sha256": "83a1d7033fe278de"
+ },
+ "basic_swing_a": {
+  "loudness": -18.2,
+  "peak": -5.3,
+  "ms": 165,
+  "sha256": "a00ee1a1b350a979"
+ },
+ "basic_swing_b": {
+  "loudness": -18.1,
+  "peak": -5.3,
+  "ms": 167,
+  "sha256": "5ea3a68bc515dc82"
+ },
+ "basic_swing_c": {
+  "loudness": -18.2,
+  "peak": -5.0,
+  "ms": 162,
+  "sha256": "036246269743cc51"
+ },
+ "clash": {
+  "loudness": -18.3,
+  "peak": -6.8,
+  "ms": 785,
+  "sha256": "d7383d7310957871"
+ },
+ "death": {
+  "loudness": -18.1,
+  "peak": -4.5,
+  "ms": 1131,
+  "sha256": "561602392507361a"
+ },
+ "death_fall": {
+  "loudness": -18.0,
+  "peak": -8.5,
+  "ms": 640,
+  "sha256": "c83871d30406f16d"
+ },
+ "death_knees": {
+  "loudness": -18.1,
+  "peak": -6.7,
+  "ms": 288,
+  "sha256": "dc2ac3cf3722fd8b"
+ },
+ "e_dash_a": {
+  "loudness": -18.2,
+  "peak": -5.0,
+  "ms": 257,
+  "sha256": "347baa65320c15fb"
+ },
+ "e_dash_b": {
+  "loudness": -18.3,
+  "peak": -5.0,
+  "ms": 260,
+  "sha256": "8448e1498d82ea61"
+ },
+ "e_dash_c": {
+  "loudness": -18.2,
+  "peak": -6.6,
+  "ms": 257,
+  "sha256": "f0220b5964834d23"
+ },
+ "e_stop": {
+  "loudness": -18.6,
+  "peak": -1.8,
+  "ms": 148,
+  "sha256": "bbf77c6a62997bc8"
+ },
+ "gate_hit_a": {
+  "loudness": -18.1,
+  "peak": -5.1,
+  "ms": 783,
+  "sha256": "bd3e2286296b6024"
+ },
+ "gate_hit_b": {
+  "loudness": -18.1,
+  "peak": -6.7,
+  "ms": 835,
+  "sha256": "b1b28d8c3ad405c1"
+ },
+ "gate_hit_c": {
+  "loudness": -18.1,
+  "peak": -2.9,
+  "ms": 830,
+  "sha256": "b80fcfdb6f4d8f47"
+ },
+ "gold_a": {
+  "loudness": -18.1,
+  "peak": -7.3,
+  "ms": 409,
+  "sha256": "be7dd12549e3f6ee"
+ },
+ "gold_b": {
+  "loudness": -18.0,
+  "peak": -6.7,
+  "ms": 409,
+  "sha256": "8658a73ab9350c7d"
+ },
+ "gold_c": {
+  "loudness": -18.1,
+  "peak": -8.1,
+  "ms": 409,
+  "sha256": "f623d758d0d90131"
+ },
+ "hurt_a": {
+  "loudness": -18.0,
+  "peak": -3.3,
+  "ms": 187,
+  "sha256": "b9aabefe11a9c1e2"
+ },
+ "hurt_b": {
+  "loudness": -18.0,
+  "peak": -3.6,
+  "ms": 188,
+  "sha256": "1021df9f0a773b01"
+ },
+ "hurt_c": {
+  "loudness": -18.0,
+  "peak": -4.1,
+  "ms": 188,
+  "sha256": "32db33bc9b6e7cc8"
+ },
+ "minion_hit_a": {
+  "loudness": -18.0,
+  "peak": -1.7,
+  "ms": 109,
+  "sha256": "c4f62008d973743a"
+ },
+ "minion_hit_b": {
+  "loudness": -18.1,
+  "peak": -1.5,
+  "ms": 112,
+  "sha256": "61d0ee3d9650547d"
+ },
+ "minion_hit_c": {
+  "loudness": -18.1,
+  "peak": -1.6,
+  "ms": 112,
+  "sha256": "e19a4f19f739425b"
+ },
+ "perfect_block": {
+  "loudness": -18.0,
+  "peak": -9.1,
+  "ms": 1335,
+  "sha256": "b7f416ac43b44ca3"
+ },
+ "q_cross_a": {
+  "loudness": -18.3,
+  "peak": -4.9,
+  "ms": 746,
+  "sha256": "88cc9c7886087ce1"
+ },
+ "q_cross_b": {
+  "loudness": -18.2,
+  "peak": -5.2,
+  "ms": 754,
+  "sha256": "7d4e95462c87b0b0"
+ },
+ "q_cross_c": {
+  "loudness": -18.2,
+  "peak": -3.5,
+  "ms": 676,
+  "sha256": "db031bb040830121"
+ },
+ "q_hit_1_a": {
+  "loudness": -18.1,
+  "peak": -2.6,
+  "ms": 331,
+  "sha256": "73863a32a87e5f89"
+ },
+ "q_hit_1_b": {
+  "loudness": -18.1,
+  "peak": -1.9,
+  "ms": 335,
+  "sha256": "306c6cf41e3183f0"
+ },
+ "q_hit_1_c": {
+  "loudness": -18.1,
+  "peak": -2.8,
+  "ms": 329,
+  "sha256": "f5741fec8775bb44"
+ },
+ "q_hit_2_a": {
+  "loudness": -18.2,
+  "peak": -3.9,
+  "ms": 320,
+  "sha256": "a2f19b35fc3d0808"
+ },
+ "q_hit_2_b": {
+  "loudness": -18.0,
+  "peak": -2.6,
+  "ms": 286,
+  "sha256": "b7082571b3522675"
+ },
+ "q_hit_2_c": {
+  "loudness": -18.1,
+  "peak": -1.8,
+  "ms": 316,
+  "sha256": "2f55375717431185"
+ },
+ "q_hit_3_a": {
+  "loudness": -18.1,
+  "peak": -1.7,
+  "ms": 288,
+  "sha256": "3b40aa30caf599f6"
+ },
+ "q_hit_3_b": {
+  "loudness": -18.1,
+  "peak": -2.5,
+  "ms": 309,
+  "sha256": "6f30ff696c349055"
+ },
+ "q_hit_3_c": {
+  "loudness": -18.1,
+  "peak": -2.3,
+  "ms": 333,
+  "sha256": "55e52f3651fe4cc4"
+ },
+ "q_hit_4_a": {
+  "loudness": -18.1,
+  "peak": -1.6,
+  "ms": 312,
+  "sha256": "289eaa307bc8f858"
+ },
+ "q_hit_4_b": {
+  "loudness": -18.1,
+  "peak": -1.5,
+  "ms": 321,
+  "sha256": "2b4a0b822186fd5a"
+ },
+ "q_hit_4_c": {
+  "loudness": -18.2,
+  "peak": -1.9,
+  "ms": 348,
+  "sha256": "5d49f687a85a55de"
+ },
+ "q_load": {
+  "loudness": -18.0,
+  "peak": -7.0,
+  "ms": 369,
+  "sha256": "66f01037b8ed43c2"
+ },
+ "q_swing_a": {
+  "loudness": -18.2,
+  "peak": -5.1,
+  "ms": 138,
+  "sha256": "e1beb7701d680d2c"
+ },
+ "q_swing_b": {
+  "loudness": -18.2,
+  "peak": -5.1,
+  "ms": 140,
+  "sha256": "3c65f577a25f9bd0"
+ },
+ "q_swing_c": {
+  "loudness": -18.2,
+  "peak": -5.3,
+  "ms": 136,
+  "sha256": "bb49ba386b43d930"
+ },
+ "r_execute": {
+  "loudness": -18.0,
+  "peak": -9.1,
+  "ms": 1964,
+  "sha256": "47f5fb42989783aa"
+ },
+ "r_fly": {
+  "loudness": -18.2,
+  "peak": -6.9,
+  "ms": 939,
+  "sha256": "b8a710a9d0120f24"
+ },
+ "r_hit": {
+  "loudness": -18.2,
+  "peak": -7.8,
+  "ms": 1297,
+  "sha256": "13cca78c8440028b"
+ },
+ "r_land": {
+  "loudness": -18.1,
+  "peak": -5.0,
+  "ms": 532,
+  "sha256": "53550aa0a90cf577"
+ },
+ "r_launch": {
+  "loudness": -18.1,
+  "peak": -9.2,
+  "ms": 1175,
+  "sha256": "3abff5d586dbb376"
+ },
+ "r_leap": {
+  "loudness": -18.0,
+  "peak": -3.0,
+  "ms": 446,
+  "sha256": "0f6ef8906f283e6e"
+ },
+ "r_spin": {
+  "loudness": -18.1,
+  "peak": -6.8,
+  "ms": 608,
+  "sha256": "4ce5f56f07d6d8e8"
+ },
+ "step_a": {
+  "loudness": -18.7,
+  "peak": -1.7,
+  "ms": 83,
+  "sha256": "d488bf487a694ff9"
+ },
+ "step_b": {
+  "loudness": -18.8,
+  "peak": -1.6,
+  "ms": 83,
+  "sha256": "e469c61c09d56a88"
+ },
+ "step_c": {
+  "loudness": -18.5,
+  "peak": -1.6,
+  "ms": 84,
+  "sha256": "1848af178d3a9d3f"
+ },
+ "step_d": {
+  "loudness": -19.0,
+  "peak": -1.6,
+  "ms": 84,
+  "sha256": "bbd4421286a1525a"
+ },
+ "stunned": {
+  "loudness": -18.0,
+  "peak": -7.8,
+  "ms": 1311,
+  "sha256": "f47cdf793c8890ff"
+ },
+ "w_miss": {
+  "loudness": -18.0,
+  "peak": -6.5,
+  "ms": 243,
+  "sha256": "87355d50bc43aef2"
+ },
+ "w_power": {
+  "loudness": -18.2,
+  "peak": -6.5,
+  "ms": 657,
+  "sha256": "bf5b0792db5be887"
+ },
+ "w_raise": {
+  "loudness": -18.0,
+  "peak": -3.5,
+  "ms": 151,
+  "sha256": "97481a7f97c8cd36"
+ }
+}

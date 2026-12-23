@@ -342,11 +342,16 @@ namespace Relay.Sim.Tests.Heroes.Braum
             Assert.DoesNotContain(match.Events, e => e.Kind == SimEventKind.Blocked);
             Assert.Null(match.Hero.Guard);
 
-            // Jinwoo's guard comes at once and is no cast to cancel. It stays open, also when the stun ends his Q.
+            // Kite's guard comes at once and is no cast to cancel. It stays open, also when the stun ends her Q.
+            var kite = Play(KiteKit.Practice, shoulder);
+            Assert.Equal(new[] { (shoulder, 100) }, kite.LossesOf(kite.Hero));
+            Assert.Equal(9, Assert.Single(kite.Events, e => e.Kind == SimEventKind.Blocked).Tick);
+            Assert.Equal(shoulder == 4 ? 0 : 1, kite.TicksOf(SimEventKind.CastCancelled).Length);
+
+            // Jinwoo's arms come down with the stun like Braum's (ruling R101).
             var jinwoo = Play(JinwooKit.Practice, shoulder);
-            Assert.Equal(new[] { (shoulder, 100) }, jinwoo.LossesOf(jinwoo.Hero));
-            Assert.Equal(9, Assert.Single(jinwoo.Events, e => e.Kind == SimEventKind.Blocked).Tick);
-            Assert.Equal(shoulder == 4 ? 0 : 1, jinwoo.TicksOf(SimEventKind.CastCancelled).Length);
+            Assert.Equal(new[] { shoulder + 1 }, jinwoo.TicksOf(SimEventKind.CastCancelled));
+            Assert.Equal(new[] { (shoulder, 100), (9, 92) }, jinwoo.LossesOf(jinwoo.Hero));
 
             static PracticeMatch Play(HeroDef hero, int shoulder)
             {
@@ -354,7 +359,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
                 for (int tick = 1; tick < 10; tick++)
                 {
                     if (tick == 4) match.At(tick, Verb.CastW, 1_000);
-                    if (tick == 5 && hero == JinwooKit.Practice) match.At(tick, Verb.CastQ, 1_000);
+                    if (tick == 5 && hero == KiteKit.Practice) match.At(tick, Verb.CastQ, 1_000);
                     if (tick == shoulder - 3) match.At(tick, Verb.CastE, 0, -1_000, seat: 3);
                     match.Until(tick + 1);
                 }

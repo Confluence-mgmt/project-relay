@@ -61,7 +61,7 @@ namespace Relay.Client.Tests
                 server.RunUntil(() => server.World.Tick >= 30, 5_000);
                 server.Order(3, Verb.CastR, 0, new Vec2(-1_000, 0));
                 int furthest = 0;
-                server.Run(900, () => furthest = Math.Max(furthest, (int)server.Own.Position.Length)); // the slide is over on 24, the kick on 27
+                server.Run(900, () => furthest = Math.Max(furthest, (int)server.Own.Position.Length)); // the slide is over on 12, when the dragon leaves
                 Assert.InRange(server.World.Heroes[3].Position.X, 900, Math.Max(1_000, distance - 1_998));
                 Assert.True(furthest <= 20, $"{roundTripMs} ms, from {distance}: shown {furthest} mm away from where he stands");
             }
@@ -86,6 +86,46 @@ namespace Relay.Client.Tests
             Assert.Equal(4, contact.Tick - press.Tick);
             // At most one tick of the charge, when it began a tick sooner or later than expected. Eight ticks of walking would be 1.3 m.
             Assert.All(server.Corrections, c => Assert.True(c.SizeMm <= 4_000 / 9, $"{c.SizeMm} mm"));
+            Assert.Equal(0, server.Own.Snaps);
+        }
+
+        /// <summary>
+        /// Ruling R101. He walks east and presses W to the north: the picture turns on the next tick, long before the server can say anything, and it
+        /// stays turned while he walks on. When he attacks, his arms come down here too.
+        /// </summary>
+        [Theory]
+        [InlineData(30)]
+        [InlineData(80)]
+        [InlineData(140)]
+        public void A_block_faces_the_cursor_at_once(int roundTripMs)
+        {
+            var server = new SmallServer(roundTripMs, setUp: w =>
+            {
+                w.Heroes[0].Position = new Vec2(0, 0);
+                w.Heroes[3].Position = new Vec2(9_000, 0);
+            });
+            var north = new Vec2(0, Direction.Scale);
+            server.RunUntil(() => server.World.Tick >= 30, 5_000);
+            server.Client.Move(new Vec2(20_000, 0));
+            server.Run(400);
+            Assert.Equal(new Vec2(Direction.Scale, 0), server.Own.Facing);
+            server.Client.Cast(AbilitySlot.W, new Vec2(0, 1_000));
+            server.Run(35);
+            Assert.False(server.Me.IsBlocking && roundTripMs > 70, "The server knew before the picture.");
+            Assert.Equal((AbilitySlot.W, north, north), (server.Own.Cast!.Value.Slot, server.Own.Cast.Value.Aim, server.Own.Facing));
+            int corrections = server.Corrections.Count, x = server.Own.Position.X;
+            server.Run(1_500, () => Assert.Equal(north, server.Own.Facing));
+            Assert.InRange(server.Own.Position.X - x, 1_500 * 2_750 / 1_000 - 200, 1_500 * 2_750 / 1_000 + 200);
+            Assert.InRange(server.Corrections.Count - corrections, 0, 3);
+            Assert.True(server.Client.State.Newest!.Find(1)!.Value.IsBlocking);
+
+            // Someone who only sees the snapshots knows when it is over.
+            server.Client.Attack(4);
+            server.Run(35);
+            Assert.Null(server.Own.Cast);
+            server.Run(300);
+            Assert.False(server.Client.State.Newest!.Find(1)!.Value.IsBlocking);
+            Assert.False(server.Me.IsBlocking);
             Assert.Equal(0, server.Own.Snaps);
         }
     }

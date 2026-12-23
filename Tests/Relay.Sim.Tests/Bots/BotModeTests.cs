@@ -88,6 +88,71 @@ namespace Relay.Sim.Tests.Bots
             Assert.True(wish.Kind == BotWishKind.Walk && wish.Place.Y > 20_000 && wish.Place.X > 10_000, $"{wish.Kind} {wish.Place}");
         }
 
+        [Fact]
+        public void Arms_up_and_down() // ruling R101
+        {
+            // A foe beside him has begun his fists. As soon as the bot has noticed it, its arms go up.
+            var world = Two(out var bot);
+            world.Heroes[3].Cast = new ActiveCast(1, AbilitySlot.Q, world.Tick, Direction.From(new Vec2(-1, 0)));
+            var pressed = new List<BotWish>();
+            for (int i = 0; i < 30; i++, world.Tick++)
+                if (Think(world, bot) is BotWish wish) pressed.Add(wish);
+            Assert.Contains(pressed, w => w.Kind == BotWishKind.Cast && w.Slot == AbilitySlot.W && w.Aim.X > 0);
+
+            // They stay up while the fists come, and when nobody is there any more the bot hits, also the one it had the order to hit already.
+            Block(world, 0, 1);
+            for (int i = 0; i < 12; i++, world.Tick++) Assert.Null(Think(world, bot));
+            world.Heroes[3].Cast = null;
+            world.Tick += 30;
+            world.Heroes[0].Order = OrderKind.Attack;
+            world.Heroes[0].OrderTargetId = 4;
+            Assert.Contains(Enumerable.Range(0, 40).Select(_ => Next(world, bot)), w => w?.Kind == BotWishKind.Attack || w?.Kind == BotWishKind.Cast);
+        }
+
+        [Fact]
+        public void Nobody_hits_into_the_arms()
+        {
+            // From the front the bot goes around him and presses nothing. From behind it hits.
+            foreach (int looks in new[] { -1, 1 })
+            {
+                var world = Two(out var bot);
+                Block(world, 3, looks);
+                var wishes = Enumerable.Range(0, 40).Select(_ => Next(world, bot)).OfType<BotWish>().ToList();
+                Assert.NotEmpty(wishes);
+                if (looks < 0) Assert.All(wishes, w => Assert.True(w.Kind == BotWishKind.Walk && w.Place.X > world.Heroes[3].Position.X, $"{w.Kind} {w.Place}"));
+                else Assert.All(wishes, w => Assert.NotEqual(BotWishKind.Walk, w.Kind));
+            }
+        }
+
+        // Two alone in the middle of the upper road, 1.8 m apart. The bot knows its foe already.
+        private static WorldState Two(out BotPlayer bot)
+        {
+            var world = At(5 * 1_800);
+            Put(world, 0, 0, 26_000);
+            Put(world, 3, 1_800, 26_000);
+            world.Heroes[3].Hp = 700;
+            bot = new BotPlayer(0, BotRole.UpperLane, BotSkill.Strong, 3, "a");
+            for (int i = 0; i < 20; i++, world.Tick++) bot.Think(world.Tick, TeamView.Of(world, Map, Team.Blue));
+            return world;
+        }
+
+        private static void Block(WorldState world, int seat, int looks)
+        {
+            var hero = world.Heroes[seat];
+            var aim = Direction.From(new Vec2(looks, 0));
+            hero.Cast = new ActiveCast(9, AbilitySlot.W, world.Tick, aim);
+            hero.Facing = aim;
+        }
+
+        private static BotWish? Think(WorldState world, BotPlayer bot) => bot.Think(world.Tick, TeamView.Of(world, Map, Team.Blue));
+
+        private static BotWish? Next(WorldState world, BotPlayer bot)
+        {
+            var wish = Think(world, bot);
+            world.Tick++;
+            return wish;
+        }
+
         private static WorldState At(int tick)
         {
             var world = new WorldState(1, Enumerable.Repeat(JinwooKit.Hero, 6).ToArray());

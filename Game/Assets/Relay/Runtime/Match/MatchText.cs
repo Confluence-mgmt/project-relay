@@ -72,10 +72,27 @@ namespace Relay.Game
                 case MatchEventKind.CampGaveUp: return $"{who} goes home. Nothing hurts it on the way";
                 case MatchEventKind.OvertimeStarted: return "OVERTIME: hold the ring in the middle";
                 case MatchEventKind.RingChanged: return told.Team is Team team ? $"{DuelText.NameOf(team)} holds the ring" : "Nobody holds the ring";
+                // Whoever sees him vanish hears why. The own one is said big, and one that was stopped is seen by its bar.
+                case MatchEventKind.RecallEnded: return told.Amount == 1 && !isMe ? $"{who} has gone home" : null;
                 // Gold is beside the own gold. The end has a panel of its own, slams have a circle, and healing is in the bar.
                 default: return null;
             }
         }
+
+        /// <summary>What ended the own recall.</summary>
+        /// <param name="hurtBy">Whoever hit him, <see cref="EntityIds.None"/> for one he does not see. Null when nobody did.</param>
+        /// <param name="order">What the player did instead. Null when he did nothing.</param>
+        public static string RecallStopped(int? hurtBy, Verb? order, int ownHeroId)
+        {
+            string why = hurtBy is int id ? $"{Start(NameOf(id, ownHeroId))} hit you. "
+                : order == Verb.Move ? "You moved. "
+                : order == Verb.AttackTarget ? "You attacked. "
+                : order.HasValue && AbilitySlots.Of(order.Value).HasValue ? "You used a skill. "
+                : "";
+            return why + "Recall stopped.";
+        }
+
+        public const string Home = "You are home.";
 
         public static string Fallen(int structureId, int ownHeroId) => $"{Start(NameOf(structureId, ownHeroId))} has fallen";
 

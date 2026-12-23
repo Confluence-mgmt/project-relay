@@ -19,6 +19,7 @@ namespace Relay.Game
         public static readonly Color Pale = new Color(1f, 0.95f, 0.8f);
         public static readonly Color Gold = new Color(1f, 0.82f, 0.25f);
         public static readonly Color Fire = new Color(1f, 0.45f, 0.08f);
+        public static readonly Color Recall = new Color(0.35f, 0.65f, 1f);
 
         private const string GlowShader = "RelayGlow";
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");

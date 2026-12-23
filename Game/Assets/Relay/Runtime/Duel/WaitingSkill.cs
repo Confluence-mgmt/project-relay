@@ -33,7 +33,7 @@ namespace Relay.Game
         /// <param name="cursor">For a skill.</param>
         public void Order(Verb verb, SnapshotMessage newest, OwnHero own, double seconds, MapPoint cursor = default)
         {
-            if (verb == Verb.Move || verb == Verb.AttackTarget) return;
+            if (verb == Verb.Move || verb == Verb.AttackTarget || verb == Verb.Recall) return;
             Slot = AbilitySlots.Of(verb) is AbilitySlot slot && IsKept(slot, newest, own) ? slot : (AbilitySlot?)null;
             Cursor = cursor;
             readBefore = newest.LastSequence;

@@ -83,6 +83,8 @@ namespace Relay.Game.Tests
             StringAssert.Contains("'--kit', $kit,", script);
             StringAssert.Contains($"'{LaunchOptions.KitArgument}', $kit,", script);
             StringAssert.Contains("'--map', $map,", script);
+            StringAssert.Contains("if (Test-ServerKnows '--bots') { $botOptions = @('--bots', $Bots) }", script);
+            StringAssert.Contains("'--replay', $replay) + $botOptions)", script);
             StringAssert.Contains($"'{LaunchOptions.MapArgument}', $map,", script);
         }
 
@@ -102,6 +104,23 @@ namespace Relay.Game.Tests
             CollectionAssert.IsNotEmpty(scripts);
             string found = Problems(scripts.Select(s => Path.Combine(Root, "scripts", s)));
             if (found != null) Assert.AreEqual("", found);
+        }
+
+        /// <summary>The start script asks the server itself whether it has an option, so it gives none that would stop it.</summary>
+        [Test]
+        public void The_start_script_knows_what_the_server_knows()
+        {
+            const string ask = @"
+foreach ($file in $env:RELAY_PS_FILES.Split('|')) {
+    $tree = [Management.Automation.Language.Parser]::ParseFile($file, [ref]$null, [ref]$null)
+    foreach ($f in $tree.FindAll({ $args[0].GetType().Name -eq 'FunctionDefinitionAst' -and ('Format-Argument', 'Test-ServerKnows') -contains $args[0].Name }, $true)) { . ([scriptblock]::Create($f.Extent.Text)) }
+}
+$serverExe = 'dotnet'
+$serverStartsWith = @($env:RELAY_SERVER)
+foreach ($option in '--map', '--ma', '--no-such-thing', '--which-options') { ""$option $(Test-ServerKnows $option)"" }";
+            string server = typeof(Relay.Server.MatchHost).Assembly.Location;
+            string said = Run(ask, new[] { "unity-setup.ps1", "play-duel.ps1" }.Select(s => Path.Combine(Root, "scripts", s)), server);
+            if (said != null) CollectionAssert.AreEqual(new[] { "--map True", "--ma False", "--no-such-thing False", "--which-options True" }, said.Split('\n').Select(l => l.Trim()));
         }
 
         [TestCase("if ($true) {")]
@@ -136,9 +155,16 @@ foreach ($file in $env:RELAY_PS_FILES.Split('|')) {
     foreach ($t in $tokens) { if ($newer -contains [string]$t.Kind) { ""$($file):$($t.Extent.StartLineNumber): $($t.Text) is not in Windows PowerShell 5.1"" } }
     foreach ($n in $tree.FindAll({ $args[0].GetType().Name -eq 'TernaryExpressionAst' }, $true)) { ""$($file):$($n.Extent.StartLineNumber): ? : is not in Windows PowerShell 5.1"" }
 }";
+            return Run(look, files);
+        }
+
+        // What it prints. Null when there is no PowerShell here.
+        private static string Run(string script, IEnumerable<string> files, string server = "")
+        {
             var info = new ProcessStartInfo("pwsh") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
-            foreach (string argument in new[] { "-NoProfile", "-NonInteractive", "-Command", look }) info.ArgumentList.Add(argument);
+            foreach (string argument in new[] { "-NoProfile", "-NonInteractive", "-Command", script }) info.ArgumentList.Add(argument);
             info.Environment["RELAY_PS_FILES"] = string.Join("|", files);
+            info.Environment["RELAY_SERVER"] = server;
             Process process;
             try
             {

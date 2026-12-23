@@ -13,12 +13,12 @@ What gold is for (T-095, 23 December 2026). The stats are explained in `STATS.md
 - **One key.** V buys the next thing of the build we recommend for your hero and spec. You never have to open the shop. Whoever wants to think opens it with P.
 - You start with 500 gold, as in League: one part, or simple boots and a bit.
 
-**How fast it goes** (regular bots, 480 whole matches):
+**How fast it goes** (regular bots, 960 whole matches, the boots before the first full item):
 
 | | First full item | Second | Third |
 |---|---|---|---|
-| Half of those who get it have it by | 4:31 | 9:47 | 12:40 |
-| How many get that far | all | all | 67% |
+| Half of those who get it have it by | 5:34 | 9:41 | 12:32 |
+| How many get that far | all | all | 71% |
 
 So nobody fills all six slots. **Your first item says who you are, the second is your answer to them, the third finishes the match.**
 **Finishing an item is the moment you feel.** Parts alone are weak on purpose: whoever only collects parts loses.
@@ -34,9 +34,9 @@ So nobody fills all six slots. **Your first item says who you are, the second is
 | **Unfallen Sash** | Almost dead? A shield jumps up |
 
 **What your wish costs, plainly:**
-1. **A lead can snowball.** In our first version, among strong bots, the team ahead at 8:00 won 77 of 100. Now it is 62 to 64, and at 10:00 it is 70. That is about what we want. What holds it: gates that get armor
+1. **A lead can snowball.** In our first version, among strong bots, the team ahead at 8:00 won 77 of 100. Now it is 59 to 60, and at 10:00 it is 64 to 67. That is about what we want. What holds it: gates that get armor
    with time, your bounty (R88), and levels that come without last hits. People use a lead better than bots do, so we watch this one first.
-2. **The first full item takes four and a half minutes.** Until then there is something to buy on every trip: parts, then middle parts, then the item.
+2. **The first full item takes five and a half minutes.** Until then there is something to buy on every trip: a part, the boots at about 3:00, middle parts, then the item.
 3. **Shopping takes time:** about 20 seconds for a trip, most of a wave. That is a decision, and a good one: go home now, or stay and lose nothing.
 4. **Work:** it is the biggest new system since the lanes, eight tickets, two of them begun. The list is at the end.
 
@@ -92,12 +92,12 @@ The bounty (R88) works as before, with all its numbers times 2.5 over League's: 
 
 | Full item | League | Share there (28 minutes) | The same share of ours (14:30) | Ours, regular bots | Strong bots |
 |---|---|---:|---:|---:|---:|
-| First | 12 to 13 min [12] | 0.44 | 6:20 | **4:31** | 4:35 |
-| Second | 16 to 20 min [13] | 0.64 | 9:20 | **9:47** | 9:55 |
-| Third | no source, about 24 min | 0.86 | 12:30 | **12:40** | 12:44 |
+| First | 12 to 13 min [12] | 0.44 | 6:20 | **5:34** | 5:36 |
+| Second | 16 to 20 min [13] | 0.64 | 9:20 | **9:41** | 9:46 |
+| Third | no source, about 24 min | 0.86 | 12:30 | **12:32** | 12:35 |
 
-The second and the third are where League has them. **The first is almost two minutes early.** Bots buy its parts and nothing else and lose little time; also our first kills come at 1:24. We left it: a first item that comes later moves the
-other two out of the match. League's times are from two gaming sites and from professional play, so they are not exact.
+The second and the third are where League has them. **The first is still about 45 seconds early.** Before the boots came first (R137) it was almost two
+minutes, at 4:28. The boots cost the same earlier or later, so the other two did not move. We left the rest: our first kills come at 1:20, and less gold at the start would move the other two out of the match. League's times are from two gaming sites and from professional play, so they are not exact.
 
 **What a part gives.** League's list says what a point of each stat costs there [5]. Our fights are smaller in numbers, and health and armor are worth more in them, so our parts give less for the same price.
 
@@ -129,19 +129,19 @@ other two out of the match. League's times are from two gaming sites and from pr
 
 The prices of the middle parts are League's **from memory** (Pickaxe, Giant's Belt, Phage and their like). They have not been looked up.
 
-**Parts alone are worth a little less than items.** Wins in 100, three against three, 24,000 fights for each time, give or take 2:
+**At 10:00 parts alone are worth less than items, at 6:00 not always.** Wins in 100, three against three, 24,000 fights for each time, give or take 2, measured on 23 December 2026 with the boots first:
 
 | | 6:00, our build | 6:00, best of the parts | 10:00, our build | 10:00, best of the parts |
 |---|---:|---:|---:|---:|
-| Iron Body | **56** | 52 | **65** | 48 |
-| Killing Blow | 48 | **53** | **56** | 50 |
-| Warrior | **53** | 48 | **53** | 49 |
-| Vanguard | **59** | 49 | **62** | 47 |
-| Hunter | **60** | 60 | **66** | 51 |
-| Longbow | **54** | 46 | **66** | 43 |
+| Iron Body | 51 | **56** | **68** | 51 |
+| Killing Blow | 47 | **52** | **53** | 48 |
+| Warrior | **54** | 48 | **53** | 50 |
+| Vanguard | **58** | 47 | **61** | 46 |
+| Hunter | **61** | 60 | **65** | 50 |
+| Longbow | 49 | 49 | **68** | 44 |
 
-"Best of the parts" is the best of two or three bags of middle parts. **Not solved:** at 6:00 Killing Blow does better with nothing but Great Hearts than with his Knife, by 5. He has the least health, and these fights go on until one side is
-dead. At 10:00 it is over. Hunter with Twin Strings is even with her build at 6:00.
+"Best of the parts" is the best of two or three bags of middle parts. **Not solved:** at 6:00 both Jinwoos do better with nothing but Great Hearts than with their build, by 5. The
+first full item has just come then, and these fights go on until one side is dead, so health counts most. At 10:00 it is over. Hunter with Twin Strings and Longbow with Stone Mauls are even with their builds at 6:00.
 
 What the first test taught us: with League's stats for the price **health and armor were far too cheap** for our fights. One defensive item won 82 to 88 of 100 team fights for a Jinwoo, one damage
 item 54. So a defensive item gives about a third less than it would in League.
@@ -209,27 +209,29 @@ the two and two more items let one button kill a healthy Kite.
 
 ## What to buy: one key for each spec
 
-V buys the next step of this list. When the gold is not enough for the full item it buys the dearest step towards it that he can pay: a middle part, or a plain one. The first purchase, with the 500 of the start, is a plain part that the first items of **both** specs need.
+**The boots come before the first full item** (R137), for people and bots alike. So the first item comes nearly when it does in League, and nobody pays more or less for it.
+
+V buys the next step of this list. When the gold is not enough for the full item it buys the dearest step towards it that he can pay: a middle part, or a plain one. The first purchase, with the 500 of the start, is a plain part that the first full items of **both** specs need.
 
 | Hero, spec | 1 | 2 | 3 | 4 | 5 | 6 | Swap |
 |---|---|---|---|---|---|---|---|
-| Jinwoo, Iron Body | Unfallen Sash | Iron Soles | Nettle Mail | Grudgebearer | Hushcloak | Slowheart | They have a mage: Hushcloak third |
-| Jinwoo, Killing Blow | Ambusher's Knife | Clear Soles | Unfallen Sash | Nightstep Cloak | Giantfeller | Dead Eye | Two tanks: Giantfeller third |
-| Braum, Warrior | Unfallen Sash | Clear Soles | Grudgebearer | Rustfang | Counterweight | Nettle Mail | They heal: Rustfang third |
-| Braum, Vanguard | Nettle Mail | Iron Soles | Slowheart | Hushcloak | Oath Banner | Pactstone | They heal nothing and hit with abilities: Hushcloak first |
-| Kite, Hunter | Stormstring | Quick Soles | Dead Eye | Red Thread | Giantfeller | Unfallen Sash | Two tanks: Giantfeller third |
-| Kite, Longbow | Dead Eye | Quick Soles | Giantfeller | Stormstring | Red Thread | Unfallen Sash | Someone always jumps on her: Unfallen Sash third |
-| Sable, Flood | Cinderbook | Clear Soles | Frostglass | Ash Veil | Hollow Star | Kind Lantern | |
-| Sable, Lance | Ash Veil | Clear Soles | Hollow Star | Cinderbook | Frostglass | Unfallen Sash | |
-| Vex, Hit and Run | Nightstep Cloak | Clear Soles | Ambusher's Knife | Giantfeller | Rustfang | Dead Eye | |
-| Vex, Executioner | Ambusher's Knife | Clear Soles | Nightstep Cloak | Giantfeller | Unfallen Sash | Dead Eye | |
-| Mira, Battlemage | Cinderbook | Clear Soles | Ash Veil | Hollow Star | Frostglass | Unfallen Sash | |
-| Mira, Healer | Kind Lantern | Clear Soles | Oath Banner | Frostglass | Pactstone | Ash Veil | |
+| Jinwoo, Iron Body | Iron Soles | Unfallen Sash | Nettle Mail | Grudgebearer | Hushcloak | Slowheart | They have a mage: Hushcloak third |
+| Jinwoo, Killing Blow | Clear Soles | Ambusher's Knife | Unfallen Sash | Nightstep Cloak | Giantfeller | Dead Eye | Two tanks: Giantfeller third |
+| Braum, Warrior | Clear Soles | Unfallen Sash | Grudgebearer | Rustfang | Counterweight | Nettle Mail | They heal: Rustfang third |
+| Braum, Vanguard | Iron Soles | Nettle Mail | Slowheart | Hushcloak | Oath Banner | Pactstone | They heal nothing and hit with abilities: Hushcloak second, right after the boots |
+| Kite, Hunter | Quick Soles | Stormstring | Dead Eye | Red Thread | Giantfeller | Unfallen Sash | Two tanks: Giantfeller third |
+| Kite, Longbow | Quick Soles | Dead Eye | Giantfeller | Stormstring | Red Thread | Unfallen Sash | Someone always jumps on her: Unfallen Sash third |
+| Sable, Flood | Clear Soles | Cinderbook | Frostglass | Ash Veil | Hollow Star | Kind Lantern | |
+| Sable, Lance | Clear Soles | Ash Veil | Hollow Star | Cinderbook | Frostglass | Unfallen Sash | |
+| Vex, Hit and Run | Clear Soles | Nightstep Cloak | Ambusher's Knife | Giantfeller | Rustfang | Dead Eye | |
+| Vex, Executioner | Clear Soles | Ambusher's Knife | Nightstep Cloak | Giantfeller | Unfallen Sash | Dead Eye | |
+| Mira, Battlemage | Clear Soles | Cinderbook | Ash Veil | Hollow Star | Frostglass | Unfallen Sash | |
+| Mira, Healer | Clear Soles | Kind Lantern | Oath Banner | Frostglass | Pactstone | Ash Veil | |
 
-- **Killing Blow buys Unfallen Sash third, no longer Dead Eye.** His crit is a promise of the spec and not a roll of the dice, so crit chance gives him little. In fights at 10:00 that is worth 56 instead of 44, at 6:00 nothing.
+- **Killing Blow buys Unfallen Sash third, no longer Dead Eye.** His crit is a promise of the spec and not a roll of the dice, so crit chance gives him little. In fights at 10:00 that is worth 57 instead of 43, at 6:00 nothing.
 - **The swap is suggested, never done alone.** The key shows what it will buy before you press it, and a small arrow when the list has moved because of what they have. Rules for the swap are plain counts: two of them with
   40 or more armor from items, or one with a healing item or a healing spec.
-- Before 2:15 nobody has a spec. Until then the key buys only what is right for both: Jinwoo, Kite and Vex a **Spike**, Braum a **Heart**, Sable and Mira a **Shard**. Then Sandals.
+- Before 2:15 nobody has a spec. Until then the key buys only what is right for both: Jinwoo, Kite and Vex a **Spike**, Braum a **Heart**, Sable and Mira a **Shard**. Then Sandals. Both go into the build: the part into the first full item, the Sandals into the boots.
 - This matters more than it looks: Riot says about 68% of League players find their way through the shop with the recommended items [4]. So for most people **the recommended build is the item system.**
 
 ## Bots
@@ -253,24 +255,26 @@ V buys the next step of this list. When the gold is not enough for the full item
 
 ## What our simulation says
 
-**With League's prices and gold (T-127, relay-1.45), 480 whole matches each, gates with 12 armor a minute:**
+**Measured on 23 December 2026 after T-127,** with League's prices and gold, crits by chance and the boots before the first full item (R137). 960 whole matches each, give or take 3, with **gates that gain 12 armor a minute**
+(`GateArmorWithItems`). It replaces a table that had been played with old values of the specs:
 
-| | Regular bots | Strong bots |
+| Gates with 12 armor a minute | Regular bots | Strong bots |
 |---|---:|---:|
-| Half are over by | 15:00 | 14:53 |
-| End by the core, not by the clock | 49% | 53% |
-| Ahead in gold at 8:00 wins | 64% | 62% |
-| Ahead in gold at 10:00 wins | 70% | 69% |
-| Takedowns a match | 11.8 | 9.8 |
-| Killing Blow against Iron Body | 62 to 38 | 66 to 34 |
-| Warrior against Vanguard | 60 to 40 | 57 to 43 |
-| Hunter against Longbow | 53 to 47 | 49 to 51 |
+| Half are over by | 15:00 | 14:48 |
+| End by the core, not by the clock | 49% | 58% |
+| Ahead in gold at 8:00 wins | 59% | 60% |
+| Ahead in gold at 10:00 wins | 64% | 67% |
+| Takedowns a match | 11.8 | 10.1 |
+| Killing Blow against Iron Body | **58 to 42** | **57 to 43** |
+| Warrior against Vanguard | 52 to 48 | 55 to 45 |
+| Hunter against Longbow | 50 to 50 | 49 to 51 |
 
-- **Too many matches still reach the clock.** In League most end by the nexus. The armor of the gates decides it: with 6 a minute 70% end by the core and half are over by 14:01, with 3 it is 75% and 13:16, and a lead is worth no more than
-  before (65% and 60% at 8:00). `GateArmorWithItems` stays at 12 until attack speed, crits and passives are alive in the match, then it is measured again. **Our proposal is 6.**
-- **In fights to the end the picture of the specs is the other way round:** at 10:00 Iron Body 55 to 45, Vanguard 57 to 43, Hunter 48 to 52. Both benches are right about a part of the game, so no spec was touched.
-- **Q alone never kills a healthy hero:** in the bench it takes at most 81% of Kite, with the largest bonus for a block. `OneButtonTests` tries every set of four and five damage items. For that Red Thread has 21 AD and Giantfeller 20.
-  With 24 and 21 one set of five killed Kite.
+- **Killing Blow is over our limit of 55** in whole matches, by 2 or 3. In fights to the end it is the other way round, see below.
+- **Too many matches still reach the clock.** In League most end by the nexus. The armor of the gates decides it. Regular bots, 480 matches each: with 6 a minute 62% end by the core and half are over by 14:05, with 3 it is 75% and 13:19.
+  A lead at 8:00 is worth about the same in all three (59, 61 and 58%). `GateArmorWithItems` stays at 12 until attack speed, crits and passives are alive in the match, then it is measured again. **Our proposal is 6.**
+- **In fights to the end the picture is the other way round:** at 10:00 Iron Body 58 to 42, Vanguard 56 to 44, Longbow 54 to 46. Both benches are right about a part of the game, so no spec was touched.
+- **Q alone never kills a healthy hero:** with the recommended build and the largest bonus for a block it takes at most 74% of Kite at 6:00, 76% at 10:00 and 81% at 15:00. Without the bonus it is 63, 64 and 68%. `OneButtonTests` tries
+  every set of four and five damage items. For that Red Thread has 21 AD and Giantfeller 20. With 24 and 21 one set of five killed Kite.
 - These matches are of the bots before T-097. The new ones are more careful at gates.
 
 **Everything below was measured with the first prices (800 and 200),** so read it for the comparison of items and builds, not for times.

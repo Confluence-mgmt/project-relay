@@ -42,12 +42,12 @@ namespace Relay.Tools.Tests.Matches
             var b = new BotCrewSheet("b", BotSkill.Strong);
             var records = new[]
             {
-                Match(MatchStatus.BlueWins, 12 * 1_800, 300, a, b) with { CoreFell = true, Gates = new[] { (9_000, Team.Red), (9_100, Team.Blue) }, WorstBehind = new[] { 450, 9_000 } },
-                Match(MatchStatus.BlueWins, 27_000, -300, b, a) with { Gates = new[] { (12_600, Team.Blue) }, WorstBehind = new[] { 900, 9_000 } },
+                Match(MatchStatus.BlueWins, 12 * 1_800, 300, a, b) with { CoreFell = true, Gates = new[] { (9_000, Team.Red), (9_100, Team.Blue) }, WorstBehind = new[] { 3_500, 9_000 } },
+                Match(MatchStatus.BlueWins, 27_000, -300, b, a) with { Gates = new[] { (12_600, Team.Blue) }, WorstBehind = new[] { 6_500, 9_000 } },
                 Match(MatchStatus.BlueWins, 27_300, 300, a, b) with { HadOvertime = true, Gates = new[] { (9_000, Team.Red) }, WorstBehind = new[] { 100, 9_000 } },
                 Match(MatchStatus.Draw, 28_800, 0, b, a) with { HadOvertime = true, WorstBehind = new[] { 9_000, 9_000 } },
             };
-            Assert.Equal(new[] { 450, 900, 100, 0 }, records.Select(r => r.CameBackFrom));
+            Assert.Equal(new[] { 3_500, 6_500, 100, 0 }, records.Select(r => r.CameBackFrom));
             Assert.Equal(new[] { 300, -300, 300, 0 }, records.Select(r => r.Lead(8)));
             Assert.Equal(new[] { 3, -3, 3, 0 }, records.Select(r => r.LevelLead(8)));
             Assert.Equal(9_000, (Match(MatchStatus.RedWins, 27_000, 0, a, b) with { WorstBehind = new[] { 1, 9_000 } }).CameBackFrom);
@@ -60,7 +60,7 @@ namespace Relay.Tools.Tests.Matches
             Assert.Contains("won 25%", Line("crew b"));
             Assert.Contains("in 75%", Line("first gate"));
             Assert.Contains("who took it won 67%, gates per match 1.0", text);
-            Assert.Contains("behind by 200 gold 67%, 400 67%, 800 33%", text);
+            Assert.Contains("behind by 1,000 gold 67%, 3,000 67%, 6,000 33%", text);
             Assert.Contains("who has more gold at 8:00 wins 67% of 3", text);
             Assert.Contains("ahead by 1 level a hero or more at 8:00 wins 67% of 3", text);
             Assert.Contains("with more levels at 8:00, one in all is enough, wins 67% of 3", text);

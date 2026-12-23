@@ -21,7 +21,7 @@ namespace Relay.Sim.Tests.Bots
             var six = Six(BotSkill.Regular);
             var world = six.Match.World;
             while (world.Tick < 60) Step(six);
-            Assert.All(world.Heroes, h => Assert.Equal(new[] { ShopAdvice.BeforeTheSpec(h.Def.Stats!)[0] }, h.Bag.Slots.Where(i => i != ItemId.None)));
+            Assert.All(world.Heroes, h => Assert.Equal(new[] { ItemId.Sandals }, h.Bag.Slots.Where(i => i != ItemId.None)));
             while (world.Tick < 6 * 1_800) Assert.Empty(Step(six).ShopRefusals);
             int dearest = ItemTable.All.Max(i => i.Price);
             Assert.All(world.Heroes, h =>

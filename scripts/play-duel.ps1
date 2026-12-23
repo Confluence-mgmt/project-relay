@@ -11,6 +11,9 @@ param(
     [switch]$Bot,
     # A whole match in one window, with minions, gates and camps, instead of a duel. scripts\play-match.cmd uses it.
     [switch]$WholeMatch,
+    # Who plays the other five heroes of a whole match. With 'none', or a server that has no bots yet, they stand still.
+    [ValidateSet('regular', 'beginner', 'strong', 'none')]
+    [string]$Bots = 'regular',
     # Build the game again even if nothing seems to have changed.
     [switch]$Rebuild,
     # Build what is needed, see that the game starts, and stop.
@@ -210,6 +213,19 @@ function Start-Program([string]$Exe, [string[]]$Arguments, [switch]$Tied) {
     return $process
 }
 
+# Whether this server has an option. It is asked with one that no server has: then it names all of its own and stops.
+function Test-ServerKnows([string]$Option) {
+    $info = New-Object Diagnostics.ProcessStartInfo
+    $info.FileName = $serverExe
+    $info.Arguments = (@(@($serverStartsWith) + '--which-options' | ForEach-Object { Format-Argument $_ }) -join ' ')
+    $info.UseShellExecute = $false
+    $info.RedirectStandardError = $true
+    $process = [Diagnostics.Process]::Start($info)
+    $said = $process.StandardError.ReadToEnd()
+    $process.WaitForExit()
+    return $said -match ([regex]::Escape($Option) + '\b')
+}
+
 function Start-Window([int]$Seat, [string]$Name, [string]$Place, [int]$Width, [int]$Height) {
     return Start-Program $Game @('-relay-seat', "$Seat", '-relay-port', "$Port", '-relay-place', $Place, '-relay-kit', $kit, '-relay-map', $map,
         '-screen-fullscreen', '0', '-screen-width', "$Width", '-screen-height', "$Height",
@@ -292,10 +308,15 @@ try {
         # For the server and for the windows: both get this one, so they cannot play by different rules.
         $kit = 'practice'
         if ($RealKit) { $kit = 'real' }
-        # The same goes for the map. A match begins with one player: whoever has a seat to spare stands still until the bots come (T-081).
+        # The same goes for the map. A match begins with one player: the bots have the other seats.
         $map = 'duel'
         $players = '2'
         if ($WholeMatch) { $map = 'full'; $players = '1' }
+        $botOptions = @()
+        if ($WholeMatch -and $Bots -ne 'none') {
+            if (Test-ServerKnows '--bots') { $botOptions = @('--bots', $Bots) }
+            else { Write-Host '== this server has no bots yet, so the other five heroes stand still' }
+        }
         $replay = Join-Path $Artifacts 'duel-play.replay'
         $windows = @()
         $serverProcess = $null
@@ -303,7 +324,7 @@ try {
 
         Write-Host ''
         Write-Host '  Right click: move or attack     S: stop     H: hold     Q W E R: cast toward the cursor'
-        if ($WholeMatch) { Write-Host '  A click on the small map walks there. The first waves meet after about 15 seconds.' }
+        if ($WholeMatch) { Write-Host '  B: go home, five seconds without moving or being hit. A click on the small map walks there. The first waves meet after about 15 seconds.' }
         else { Write-Host '  Blue starts on the far left and red on the far right. Walk to the middle to meet.' }
         Write-Host '  Close a game window or this one to stop. All of it ends together.'
         Write-Host ''
@@ -322,7 +343,7 @@ try {
                 $botProcess = $null
                 $wasUp = $false
                 $seed = Get-Random -Minimum 1 -Maximum 1000000
-                $serverProcess = Start-Program $serverExe ($serverStartsWith + @('--port', "$Port", '--kit', $kit, '--map', $map, '--players', $players, '--seed', "$seed", '--replay', $replay)) -Tied
+                $serverProcess = Start-Program $serverExe ($serverStartsWith + @('--port', "$Port", '--kit', $kit, '--map', $map, '--players', $players, '--seed', "$seed", '--replay', $replay) + $botOptions) -Tied
             }
             if (-not $wasUp) { $wasUp = Test-PortTaken }
 

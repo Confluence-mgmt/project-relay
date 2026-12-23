@@ -71,6 +71,18 @@ namespace Relay.Game.Tests
             Assert.IsEmpty(Press(new DuelButtons { Cursor = new MapPoint(1f, 1f) }), "Nothing was pressed.");
         }
 
+        /// <summary>In a duel the button does nothing: there is no home.</summary>
+        [Test]
+        public void B_goes_home_in_a_whole_match()
+        {
+            Assert.IsEmpty(Press(new DuelButtons { Recall = true }));
+            Assert.IsEmpty(marks);
+            server.Match = FakeServer.Units();
+            Show(12, FakeServer.Six());
+            Assert.AreEqual(Verb.Recall, Press(new DuelButtons { Recall = true }).Single().Verb);
+            Assert.IsTrue(marks.Single().IsTaken);
+        }
+
         [Test]
         public void Abilities_become_casts()
         {

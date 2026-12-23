@@ -303,13 +303,45 @@ namespace Relay.Game.Tests
             float X(string text) => Engine.Writing.Last(w => w.Text == text).Place.center.x;
             Assert.AreEqual(X("ours"), X("1:10"), 1f);
             Assert.AreEqual(X("theirs"), X("0:40"), 1f);
+        }
 
-            Keyboard.current.bKey.wasPressedThisFrame = true;
-            Engine.Frame();
-            Assert.IsTrue(Words().Any(w => w.StartsWith("Recall")));
-            screen.Match.Channel = new ChannelShow("RECALL", 0.5f);
-            Engine.Frame();
-            CollectionAssert.Contains(Words(), "RECALL");
+        // The blue parts of the bars of a recall, big ones first.
+        private static float[] Ways() => Engine.Writing.Where(w => w.Text == null && w.Color.Equals(Palette.Recall)).Select(w => w.Place.width).OrderByDescending(w => w).ToArray();
+
+        /// <summary>A big bar for the own one, a small one over everybody who can be seen going home, and both fill with the server's time.</summary>
+        [Test]
+        public void Everybody_sees_who_goes_home()
+        {
+            Join();
+            server.Match = FakeServer.Units();
+            Go(100, null, null);
+            Assert.IsEmpty(Ways());
+            Go(130, 100, null);
+            float[] early = Ways();
+            Assert.AreEqual(2, early.Length, "the big one and the one over him");
+            Assert.AreEqual(30f / RecallStage.ChannelTicks, early[0] / Whole(early[0]), 0.03f);
+            Assert.IsTrue(Words().Any(w => w.StartsWith("RECALL")));
+            Go(175, 100, 170);
+            float[] later = Ways();
+            Assert.AreEqual(3, later.Length);
+            Assert.AreEqual(75f / RecallStage.ChannelTicks, later[0] / Whole(later[0]), 0.03f);
+            Assert.AreEqual(5f / 75f, later[2] / later[1], 0.03f, "the foe has just begun");
+            Go(177, null, 170);
+            Assert.AreEqual(1, Ways().Length);
+            Assert.IsFalse(Words().Any(w => w.StartsWith("RECALL")));
+
+            void Go(int tick, int? mine, int? his)
+            {
+                server.Show(tick, FakeServer.Six(FakeServer.Hero(Me, 0, 0, recall: mine), FakeServer.Hero(4, 5_000, 0, recall: his)));
+                Engine.Frame();
+            }
+
+            // Black, a little wider, and right before it.
+            float Whole(float part)
+            {
+                int at = Engine.Writing.FindIndex(w => w.Text == null && w.Color.Equals(Palette.Recall) && w.Place.width == part);
+                return Engine.Writing[at - 1].Place.width - 4f;
+            }
         }
 
         [Test]
@@ -389,6 +421,39 @@ namespace Relay.Game.Tests
             Assert.Greater(shots, 0);
             Assert.GreaterOrEqual(most, 6 + 15);
             Assert.AreEqual(0, own.Faults, DuelText.Corrections(screen.Session));
+
+            // B, and a click ends it. B again, and he is home at once.
+            host.World.Heroes[0].Position = new Vec2(-40_000, 0);
+            Play(60);
+            Press();
+            Play(60);
+            Assert.IsNotNull(screen.Match.Recall.Channel);
+            Assert.AreEqual(1f / 5, screen.Match.Recall.Channel.Value.Done, 0.07f);
+            Mouse.current.position.Value = On(Mine().X + 3f, Mine().Y);
+            Mouse.current.rightButton.wasPressedThisFrame = true;
+            Play(20);
+            Assert.IsNull(screen.Match.Recall.Channel);
+            CollectionAssert.Contains(Words(), "You moved. Recall stopped.");
+            Play(60);
+            MapPoint stands = Mine();
+            Assert.Greater(stands.X, -39f);
+            Press();
+            int snaps = own.Snaps;
+            for (int i = 0; i < 60 * 6 && Mine().X > -60f; i++)
+            {
+                Play(1);
+                Assert.IsTrue((Mine() - stands).Length < 0.4f || Mine().X < -67f, $"he glides: {Mine().X}");
+            }
+            Assert.AreEqual(-68f, Mine().X, 0.01f);
+            Play(10);
+            CollectionAssert.Contains(Words(), "You are home.");
+            Assert.AreEqual((0, snaps), (own.Faults, own.Snaps));
+
+            void Press()
+            {
+                Keyboard.current.bKey.wasPressedThisFrame = true;
+                Play(1);
+            }
             Assert.LessOrEqual(own.Snaps, 2, DuelText.Corrections(screen.Session));
 
             void Play(int frames)
@@ -432,6 +497,12 @@ namespace Relay.Game.Tests
             Measure(80);
             var none = Measure(0);
             var many = Measure(80);
+            server.Show(182, FakeServer.Six().Select(h => FakeServer.Hero(h.EntityId, 1_000 * h.EntityId, 0, recall: 100)).ToArray());
+            for (int i = 0; i < 40; i++) Engine.Frame();
+            Assert.AreEqual(7, Ways().Length);
+            long start = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 40; i++) Engine.Frame();
+            Assert.AreEqual(many.Bytes, (GC.GetAllocatedBytesForCurrentThread() - start) / 40, 64, "six who go home");
             string about = $"no minions: {none.Bytes} bytes, {none.Milliseconds:0.000} ms, {none.Shapes} shapes. 80 minions: {many.Bytes} bytes, {many.Milliseconds:0.000} ms, {many.Shapes} shapes";
             TestContext.Progress.WriteLine(about);
             Assert.AreEqual(none.Bytes, many.Bytes, 64, about);

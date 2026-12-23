@@ -10,7 +10,7 @@ namespace Relay.Game
     {
         public bool RightClick, Stop, Hold, Q, W, E, R;
 
-        /// <summary>B. Recall comes with ticket T-080.</summary>
+        /// <summary>B: go home. Only in a whole match.</summary>
         public bool Recall;
 
         /// <summary>A click on the small map: a place to walk to, whoever stands there.</summary>
@@ -89,6 +89,8 @@ namespace Relay.Game
                 }
             }
             if (pressed.WalkTo is MapPoint far) Walk(far);
+            // A duel has no home to go to.
+            if (pressed.Recall && newest?.Match != null) Mark(Verb.Recall, EntityIds.None, isRunning && client.Recall(), pressed.Cursor, marks);
 
             if (pressed.Q) Cast(AbilitySlot.Q, pressed.Cursor);
             if (pressed.W) Cast(AbilitySlot.W, pressed.Cursor);

@@ -567,6 +567,23 @@ namespace Relay.Client.Tests
             Assert.True(onTime >= 0.9 * presses, $"{onTime} of {presses}");
         }
 
+        /// <summary>A window that hangs for a moment does not make him believe that every picture takes that long. The next dash is on time.</summary>
+        [Fact]
+        public void On_time_right_after_the_window_hung()
+        {
+            int presses = 0, onTime = 0;
+            for (int roundTripMs = 30; roundTripMs <= 140; roundTripMs += 10)
+                for (int later = 0; later < 35; later += 5)
+                {
+                    var server = Known(Beside(roundTripMs, 5, later));
+                    server.Hang(1_000);
+                    server.Run(60);
+                    presses++;
+                    if (IsOnTime(server, AbilitySlot.E)) onTime++;
+                }
+            Assert.True(onTime >= 0.9 * presses, $"{onTime} of {presses}");
+        }
+
         /// <summary>It goes out when its tick begins here, like every later one, and not a moment earlier.</summary>
         [Fact]
         public void The_first_order_goes_out_with_its_tick()
@@ -1065,6 +1082,91 @@ namespace Relay.Client.Tests
                 Assert.Null(small.Heroes[0].BufferedCast);
                 Assert.Equal(Start, client.Own!.Position);
             }
+        }
+
+        /// <summary>In the middle of Q the server refuses a recall, and what waited before it still comes. Here too.</summary>
+        [Theory]
+        [InlineData(30)]
+        [InlineData(80)]
+        [InlineData(140)]
+        public void A_recall_that_is_refused_takes_nothing_away(int roundTripMs)
+        {
+            var server = Known(new SmallServer(roundTripMs, map: MatchMaps.FullCrossroads.Map, setUp: w => w.Heroes[0].Position = new Vec2(-50_000, 0)));
+            server.Client.Cast(AbilitySlot.Q, new Vec2(1, 0));
+            Assert.True(server.RunUntil(() => server.Me.Cast.HasValue, 400));
+            server.Run(300);
+            server.Client.Cast(AbilitySlot.E, new Vec2(0, 1));
+            server.Run(200);
+            server.Client.Recall();
+            server.Run(2_500);
+            Assert.Equal(new[] { (int)AbilitySlot.Q, (int)AbilitySlot.E }, server.Events.Where(e => e.Kind == SimEventKind.CastStarted).Select(e => e.Amount));
+            Assert.Null(server.Me.RecallStartTick);
+            Assert.Empty(server.Corrections);
+        }
+
+        /// <summary>One that begins takes away what waited, and one that was running already does not.</summary>
+        [Theory]
+        [InlineData(null, true)]
+        [InlineData(60, true)]
+        [InlineData(100, false)]
+        public void A_recall_takes_away_what_waited_only_when_it_begins(int? startTick, bool stillWaits)
+        {
+            var (client, channel, world) = ByHand(98);
+            var me = world.Heroes[0];
+            Assert.True(client.Cast(AbilitySlot.Q, new Vec2(1, 0)));
+            Assert.True(client.Recall());
+            client.Update(50);
+            void Hear(int tick, int sequence)
+            {
+                world.Tick = tick;
+                channel.FromServer(new SnapshotMessage(tick, sequence, world.Heroes.Select(h => HeroSnapshot.From(h, 1, 0)).ToArray(), OwnSnapshot.From(me, 1, 0)));
+            }
+            me.Abilities[(int)AbilitySlot.Q] = new AbilityState(0, 104, 0); // back in a moment, so the press waits
+            Hear(100, 1);
+            Assert.True(SmallOf(client).Heroes[0].BufferedCast.HasValue);
+            me.RecallStartTick = startTick;
+            Hear(102, 2);
+            Assert.Equal(stillWaits, SmallOf(client).Heroes[0].BufferedCast.HasValue);
+        }
+
+        /// <summary>
+        /// A perfect block frees him, and the server drops a button whose charge is not back within four ticks (ruling R72). The message about that comes late.
+        /// Until then nothing here may wait for the charge, or he would begin a cast that never comes.
+        /// </summary>
+        [Theory]
+        [InlineData(106, true)]
+        [InlineData(107, false)]
+        [InlineData(112, false)]
+        public void A_perfect_block_drops_a_button_that_is_not_back_soon(int backTick, bool stillComes)
+        {
+            var (client, channel, world) = ByHand(94, BraumKit.Hero);
+            var me = world.Heroes[0];
+            Assert.True(client.Cast(AbilitySlot.Q, new Vec2(1, 0)));
+            client.Update(50);
+            void Hear(int tick)
+            {
+                world.Tick = tick;
+                channel.FromServer(new SnapshotMessage(tick, 1, world.Heroes.Select(h => HeroSnapshot.From(h, 1, 0)).ToArray(), OwnSnapshot.From(me, 1, 0)));
+            }
+            // It waits behind the guard, which would hold him long enough for the charge.
+            me.Abilities[(int)AbilitySlot.Q] = new AbilityState(0, backTick, 0);
+            me.Cast = new ActiveCast(1, AbilitySlot.W, 97, Direction.From(new Vec2(1, 0)));
+            Hear(100);
+            Assert.True(SmallOf(client).Heroes[0].BufferedCast.HasValue);
+
+            me.Cast = new ActiveCast(1, AbilitySlot.W, 97, Direction.From(new Vec2(1, 0)), dashStopped: true);
+            bool began = false;
+            for (int tick = 102; tick <= 120; tick += 2)
+            {
+                if (stillComes && tick > backTick) break; // from here on the server would say that it runs
+                Hear(tick);
+                for (int i = 1; i <= 6; i++)
+                {
+                    client.Update(50 + ((tick - 102) * 1_000 / Simulation.TicksPerSecond) + i * 10);
+                    began |= client.Own!.Cast is OwnCast { Slot: AbilitySlot.Q };
+                }
+            }
+            Assert.Equal(stillComes, began);
         }
 
         /// <summary>The snapshot between two casts pressed on one tick shows only the first. The second still comes, but not for ever.</summary>

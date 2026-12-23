@@ -1,0 +1,115 @@
+# Braum falls like a gate: thrown back, down on both knees, holds himself on the shield once more, then lies over it. 56 ticks, the last pose stays.
+name = "braum_death"
+use = "braum_stance"
+ticks = 56
+ends = "fallen"
+legs = "stand"
+[poses.reel]
+hips = [0.02, -0.11, -0.12]
+hips_rot = [-22, -12, 0]
+chest_rot = [-28, -24, 6]
+head_rot = [0, -18, 8]
+hand_l = [-0.70, 0.16, 1.26]
+elbow_l = 90
+shield = [60, 24, 0]
+hand_r = [0.80, 0.02, 1.36]
+elbow_r = 92
+axe = [-80, 40, 0]
+[poses.knees]
+hips = [0, -0.10, -0.52]
+hips_rot = [-6, 8, 0]
+chest_rot = [-8, 26, 0]
+head_rot = [0, 30, 0]
+hand_l = [-0.20, 0.48, 0.76]
+elbow_l = 62
+shield = [0, 4, 0]
+hand_r = [0.58, 0.16, 0.60]
+elbow_r = 60
+axe = [-44, 2, 40]
+[poses.fallen]
+hips = [0.02, 0.18, -0.84]
+hips_rot = [-6, 78, 0]
+chest_rot = [-10, 80, 4]
+head_rot = [-34, 74, 0]
+hand_l = [-0.52, 0.86, 0.22]
+elbow_l = 88
+shield = [20, 84, 0]
+hand_r = [0.62, 0.62, 0.16]
+elbow_r = 88
+axe = [-24, 0, 88]
+[[key]]
+at = 0
+pose = "guard"
+[[key]]
+at = 3
+pose = "reel"
+arrive = 1
+[[key]]
+at = 6
+pose = "reel"
+hips = [0.02, -0.13, -0.16]
+[[key]]
+at = 14
+pose = "knees"
+[[key]]            # leans on the shield, looks over it one last time
+at = 25
+pose = "knees"
+chest_rot = [-10, 20, 2]
+head_rot = [-2, 2, 2]
+[[key]]
+at = 34
+pose = "knees"
+hips = [0.01, 0.02, -0.62]
+hips_rot = [-6, 32, 0]
+chest_rot = [-10, 48, 2]
+head_rot = [-10, 40, 0]
+hand_l = [-0.50, 0.66, 0.50]
+shield = [24, 40, 0]
+hand_r = [0.60, 0.36, 0.36]
+axe = [-38, 0, 80]
+[[key]]
+at = 38.5
+pose = "fallen"
+arrive = 0.6
+[[key]]
+at = 40.5
+pose = "fallen"
+chest_rot = [-10, 74, 4]
+hips = [0.02, 0.20, -0.79]
+[[key]]
+at = 44
+pose = "fallen"
+[[key]]
+at = 56
+pose = "fallen"
+[[feet]]
+at = 0
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -56, 0]
+[[feet]]
+at = 3.5
+foot_l = [-0.27, 0.34, 0, 8, 0]
+[[feet]]
+at = 5.5
+foot_l = [-0.25, 0.28, 0.07, 6, 4]
+foot_r = [0.30, -0.32, 0, -56, 0]
+[[feet]]
+at = 9
+foot_l = [-0.23, 0, 0.09, 4, 40]
+foot_r = [0.28, -0.36, 0.09, -40, 34]
+[[feet]]
+at = 14
+foot_l = [-0.22, -0.40, 0.05, 0, 78]
+foot_r = [0.24, -0.48, 0.05, -10, 80]
+[[feet]]
+at = 30
+foot_l = [-0.22, -0.40, 0.05, 0, 78]
+foot_r = [0.24, -0.48, 0.05, -10, 80]
+[[feet]]
+at = 38.5
+foot_l = [-0.24, -0.70, 0.05, 6, 84]
+foot_r = [0.26, -0.76, 0.05, -12, 84]
+[[feet]]
+at = 56
+foot_l = [-0.24, -0.70, 0.05, 6, 84]
+foot_r = [0.26, -0.76, 0.05, -12, 84]

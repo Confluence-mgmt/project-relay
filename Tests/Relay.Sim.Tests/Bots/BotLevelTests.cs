@@ -147,7 +147,9 @@ namespace Relay.Sim.Tests.Bots
                     bool isIdle = hero.IsAlive && hero.Position == before[s] && !hero.Windup.HasValue && !hero.Cast.HasValue && !hero.RecallStartTick.HasValue && !hero.Has(StatusKind.Stun)
                         && hero.Order != OrderKind.Attack && hero.Hp == hero.MaxHp | !AtHome(hero);
                     stands[s] = isIdle && world.Tick > 900 && world.Status == MatchStatus.Playing ? stands[s] + 1 : 0;
-                    stuck[s] = isIdle && hero.MoveGoal.HasValue ? stuck[s] + 1 : 0;
+                    // A Braum's wall falls by itself, and whoever has no shorter way waits for that (T-086). That is no corner of the map in which he hangs.
+                    bool isAtRampart = world.Ramparts.Any(r => r.IsUp(world.Tick) && r.Overlaps(hero.Position, hero.Position, hero.Def.RadiusMm + 200));
+                    stuck[s] = isIdle && hero.MoveGoal.HasValue && !isAtRampart ? stuck[s] + 1 : 0;
                     if (steady.Contains(s)) continue;
                     played.LongestStand = Math.Max(played.LongestStand, stands[s]);
                     played.LongestStuck = Math.Max(played.LongestStuck, stuck[s]);

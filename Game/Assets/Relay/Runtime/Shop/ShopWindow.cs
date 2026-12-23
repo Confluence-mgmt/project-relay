@@ -282,8 +282,14 @@ namespace Relay.Game
 
         private void BuyNext(IShop shop, float now)
         {
-            if (shop.Next is NextPurchase next) Buy(shop, next.Item, now);
-            else Say("You have everything", now);
+            if (IsWaiting(now)) return;
+            if (!(shop.Next is NextPurchase next)) Say("You have everything", now);
+            else if (shop.WhyNot(next.Item) == ShopRefusal.None)
+            {
+                waitsUntil = now + AnswerSeconds;
+                shop.BuyNext();
+            }
+            else Buy(shop, next.Item, now); // and that says why not
         }
 
         // One thing at a time. Until the answer is here the prices, the next step and the slots are the old ones: V twice would buy one part twice, and a slot

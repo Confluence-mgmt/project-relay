@@ -134,8 +134,9 @@ namespace Relay.Sim
         public const int GateArmorWithItems = 12;
 
         /// <summary>
-        /// What counts today. There is no shop yet, so nobody grows with the gates: with 12, 79 of 100 matches of bots ran to the clock, with 0 they are as long
-        /// as before (T-110). <b>The ticket that brings items to life puts <see cref="GateArmorWithItems"/> here</b>, and measures the length again.
+        /// What counts today. Items are alive since T-123, but only their plain numbers: with 12, 97 of 100 matches of regular bots run to the clock, with 0 half of
+        /// them end about as before (ITEMS.md, "Buying in a match"). <b>When attack speed, crits, passives and specs count too</b>, measure again, and
+        /// <see cref="GateArmorWithItems"/> may come here.
         /// </summary>
         public const int GateArmorPerMinute = 0;
 

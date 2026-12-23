@@ -1,5 +1,5 @@
 # Vex's body for the animation workshop: his skeleton, and how he holds what he holds. The files come from Tools/characters/vex.
-rig = "rig.json"                         # written by "moves.py body", with the blades' directions in it
+rig = "rig.json"                         # written by measure.py, with the blades' directions in it
 model = "assets/vex/hero.fbx"            # in $RELAY_ANIM_HOME, with its pictures and game.pkl beside it
 source = "Project Relay, Tools/characters/vex (T-141)"
 mesh = "hero"

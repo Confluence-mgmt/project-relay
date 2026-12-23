@@ -102,7 +102,7 @@ namespace Relay.Sim
             if (scene.HpPercent >= FullPercent) memory.IsGoingHome = false;
             else if (scene.HpPercent < scene.Skill.HomePercent) memory.IsGoingHome = true;
             // Who plans ahead does not wait for the last moment, but goes when nothing is lost by it.
-            else if (scene.Skill.Plans && scene.HpPercent < CalmPercent && !scene.NearestFoe(BotScene.FightMm).HasValue && memory.CampId == EntityIds.None)
+            else if (scene.HasPlan && scene.HpPercent < CalmPercent && !scene.NearestFoe(BotScene.FightMm).HasValue && memory.CampId == EntityIds.None)
                 memory.IsGoingHome = true;
             // In the last seconds of overtime there is no time to go home.
             if (scene.Tick >= MatchClock.OvertimeTick && scene.View.RingIsOurs == false) memory.IsGoingHome = false;
@@ -203,7 +203,7 @@ namespace Relay.Sim
         /// <summary>He runs, he is out of reach, and there is nothing left to catch him with. Following him across the map is for beginners.</summary>
         private static bool IsGone(BotScene scene, in SeenHero foe, int distance)
         {
-            if (!scene.Skill.Plans || distance <= scene.Me.Def.Basic.RangeMm + 1_200) return false;
+            if (!scene.HasPlan || distance <= scene.Me.Def.Basic.RangeMm + 1_200) return false;
             Vec2 later = scene.Memory.Ahead(foe.Index, Simulation.TicksPerSecond);
             if (scene.DistanceTo(later) < distance + scene.Me.Def.SpeedMmPerSec / 2) return false;
             for (int i = 0; i < AbilitySlots.Count; i++)
@@ -231,7 +231,7 @@ namespace Relay.Sim
 
         public int Desire(BotScene scene)
         {
-            if (!scene.Skill.Plans) return Wants.None;
+            if (!scene.HasPlan) return Wants.None;
             // Someone of theirs is dead: now is the time for a gate.
             if (scene.Role == BotRole.Jungle && scene.HpPercent >= 45 && TeamPlan.AliveLead(scene.View) > 0) return Wants.Press;
             if (!TeamPlan.IsGrouping(scene.View)) return Wants.None;
@@ -257,7 +257,7 @@ namespace Relay.Sim
         public int Desire(BotScene scene)
         {
             _targetId = EntityIds.None;
-            if (!scene.Skill.Plans || scene.HpPercent < 25) return Wants.None;
+            if (!scene.HasPlan || scene.HpPercent < 25) return Wants.None;
             bool isCoreOpen = TeamPlan.Count(scene.View, own: false) < 2;
             foreach (var structure in scene.View.Structures)
             {
@@ -315,7 +315,7 @@ namespace Relay.Sim
 
         public int Desire(BotScene scene)
         {
-            if (!scene.Skill.Plans || scene.Memory.IsGoingHome || scene.HpPercent < BotState.RetreatPercent) return Wants.None;
+            if (!scene.HasPlan || scene.Memory.IsGoingHome || scene.HpPercent < BotState.RetreatPercent) return Wants.None;
             if (scene.Tick < ChanceTick || scene.Tick >= TeamPlan.RingTick) return Wants.None;
             int lead = TeamPlan.AliveLead(scene.View);
             if (lead < 0 || IsNeededAtHome(scene)) return Wants.None;
@@ -375,7 +375,7 @@ namespace Relay.Sim
 
         public int Desire(BotScene scene)
         {
-            if (!scene.Skill.Plans) return Wants.None;
+            if (!scene.HasPlan) return Wants.None;
             if (!(Threatened(scene) is SeenStructure structure)) return Wants.None;
             if (structure.Kind == UnitKind.Core) return Wants.SaveCore;
             // One of them is enough against a wave alone. His own mode for his road does that.
@@ -428,7 +428,7 @@ namespace Relay.Sim
             }
             memory.CampId = camp.Id;
             // Later a wave that is already far forward comes first, unless the fight with the camp has begun.
-            if (scene.Skill.Plans && TeamPlan.IsGrouping(scene.View) && scene.DistanceTo(camp.Place) > CampNumbers.LeashMm)
+            if (scene.HasPlan && TeamPlan.IsGrouping(scene.View) && scene.DistanceTo(camp.Place) > CampNumbers.LeashMm)
             {
                 var lane = TeamPlan.Lane(scene.View);
                 if (Lanes.OwnFront(scene.View, lane) > Lanes.HalfWay(scene.Ground, lane) + 10_000) return Wants.Lane;
@@ -468,7 +468,7 @@ namespace Relay.Sim
                 if (camp.Hp == 0 && camp.Timer.Kind != CampTimerKind.Returns && scene.DistanceTo(camp.Home) < ArrivedMm) continue;
                 if (!camp.IsOwnHalf)
                 {
-                    if (!scene.Skill.Plans || scene.HpPercent < 60 || !IsSafe(scene, camp.Home)) continue;
+                    if (!scene.HasPlan || scene.HpPercent < 60 || !IsSafe(scene, camp.Home)) continue;
                     cost += InvadeTicks;
                 }
                 // The first round starts north or south, so that not every match begins the same.
@@ -499,7 +499,7 @@ namespace Relay.Sim
         public int Desire(BotScene scene)
         {
             var memory = scene.Memory;
-            if (scene.Role != BotRole.Jungle || !scene.Skill.Plans || scene.HpPercent < 55 || scene.Tick < memory.NextHelpTick) return Wants.None;
+            if (scene.Role != BotRole.Jungle || !scene.HasPlan || scene.HpPercent < 55 || scene.Tick < memory.NextHelpTick) return Wants.None;
             if (!Prey(scene).HasValue) return Wants.None;
             if (memory.HelpUntil <= scene.Tick)
             {

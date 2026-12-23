@@ -106,7 +106,7 @@ namespace Relay.Sim
                     nearNow = distance;
                     now = minion;
                 }
-                else if (scene.Skill.Plans && minion.Hp - perSecond * (ticks + SoonTicks) / Simulation.TicksPerSecond <= damage && distance < nearSoon)
+                else if (scene.HasPlan && minion.Hp - perSecond * (ticks + SoonTicks) / Simulation.TicksPerSecond <= damage && distance < nearSoon)
                 {
                     nearSoon = distance;
                     soon = minion;

@@ -40,6 +40,9 @@ namespace Relay.Sim
         public BotSkill Skill { get; }
         public BotMemory Memory { get; }
 
+        /// <summary>It thinks of the whole map now (<see cref="BotSkill.PlanPercent"/>).</summary>
+        public bool HasPlan => Memory.HasPlan;
+
         /// <summary>The foes it has had time to react to.</summary>
         public IReadOnlyList<SeenHero> Foes => _noticed;
 

@@ -328,7 +328,8 @@ namespace Relay.Sim
         /// without its Attack order when the target only got out of sight (ruling R64).
         /// With an Attack order and no windup: out of range sets MoveGoal to the target's position. In range clears it,
         /// and starts a windup if Tick has reached AttackReadyTick and no BufferedCast waits (ruling R20): that cast comes first,
-        /// and a windup would get it refused. While a windup runs, MoveGoal is null.
+        /// and a windup would get it refused. While a windup runs, MoveGoal is null. Only a hero with a blow steps after a hero who got out of
+        /// its reach, as straight as the walls allow and never into anyone or into the reach of a hostile gate. Out of sight to where he was last seen.
         /// During a Cast that lets the hero walk no windup starts, and the rest of the above goes on: it follows its target (ruling R33).
         /// A hero that is stunned or held by its Cast is left out of all of the above and keeps its order and goal.
         /// Only a windup it still has is cancelled.

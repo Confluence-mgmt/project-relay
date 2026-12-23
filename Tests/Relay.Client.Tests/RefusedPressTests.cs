@@ -22,13 +22,13 @@ namespace Relay.Client.Tests
         {
             int refused = 0, came = 0;
             for (int laterTicks = 0; laterTicks < 2; laterTicks++) // the snapshots come on even ticks only
-                for (int pressMs = 0; pressMs < 400; pressMs += 5)
+                for (int pressMs = 400; pressMs < 800; pressMs += 5)
                 {
                     var server = new SmallServer(roundTripMs, JinwooKit.Hero);
                     server.Run(1_000);
                     int back = server.World.Tick + 20 + laterTicks;
                     server.Me.Abilities[(int)AbilitySlot.E] = new AbilityState(0, back, 0);
-                    server.Run(300 + pressMs);
+                    server.Run(pressMs);
                     server.Client.Cast(AbilitySlot.E, East);
                     bool began = false;
                     server.Run(800, () => began |= server.Own.Cast.HasValue);
@@ -43,8 +43,45 @@ namespace Relay.Client.Tests
         }
 
         /// <summary>
+        /// 200 matches of a player who presses anything at any time, on a clean line, against somebody who stands there. The server and he never differ by half
+        /// a metre. Longer matches at 140 ms have a few, when he pushes the other one along: docs/design/PING.md.
+        /// </summary>
+        [Fact]
+        public void Two_hundred_random_matches_without_a_jump()
+        {
+            var heroes = new[] { JinwooKit.Hero, BraumKit.Hero, KiteKit.Hero };
+            var jumps = new List<string>();
+            int casts = 0, refusals = 0;
+            for (int match = 0; match < 200; match++)
+            {
+                var random = new Random(match);
+                int roundTripMs = new[] { 30, 80, 140 }[match / 3 % 3];
+                var server = new SmallServer(roundTripMs, heroes[match % 3], setUp: w => w.Heroes[3].Position = new Vec2(1_800, 0));
+                server.Me.RaiseTo(3); // R from the start: the client cannot know of a new level before he is told
+                server.Run(1_000 + match % 7 * 5);
+                for (int i = 0; i < 40; i++)
+                {
+                    server.World.Heroes[3].Hp = server.World.Heroes[3].MaxHp;
+                    var way = new Vec2(random.Next(8_000) - 4_000, random.Next(8_000) - 3_999);
+                    int what = random.Next(7);
+                    if (what < 2) server.Client.Move(way);
+                    else if (what == 2) server.Client.Attack(4);
+                    else server.Client.Cast((AbilitySlot)random.Next(4), way);
+                    int before = server.Corrections.Count;
+                    server.Run(155 + 5 * random.Next(80));
+                    foreach (var c in server.Corrections.Skip(before).Where(c => c.IsSnap))
+                        jumps.Add($"match {match}, {roundTripMs} ms, press {i}: {c.SizeMm} mm on tick {c.Tick}, {string.Join(" ", server.Events.Where(e => e.Tick > c.Tick - 25).Select(e => $"{e.Kind}/{e.SourceId}/{e.Amount}@{e.Tick}"))}");
+                }
+                casts += server.Events.Count(e => e.Kind == SimEventKind.CastStarted);
+                while (server.Client.State.TryTakeRefusal(out _)) refusals++;
+            }
+            Assert.True(jumps.Count == 0, string.Join("\n", jumps));
+            Assert.True(casts > 1_000 && refusals > 1_000, $"{casts} casts, {refusals} refusals");
+        }
+
+        /// <summary>
         /// The server read E on tick 100, one before the dash is back, and refused it. The snapshot of tick 102 leaves open whether that was on 100 or on 101.
-        /// The refusal is sent two ticks earlier, so it usually comes first. When it is lost on the way and comes later, it ends the guess.
+        /// The refusal is sent two ticks earlier, so it usually comes first. When it comes later, he begins a guess that is over with the next snapshot.
         /// </summary>
         [Theory]
         [InlineData(true)]

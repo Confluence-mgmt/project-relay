@@ -16,7 +16,7 @@ namespace Relay.Game.TestKit
 
         private readonly Queue<ChannelMessage> toClient = new Queue<ChannelMessage>();
         private readonly byte[] buffer = new byte[MessageCodec.MaxMessageBytes];
-        private int lastEvent, lastAnnouncement;
+        private int lastEvent, lastAnnouncement, lastSmithEvent;
         private SnapshotMessage lastFull;
 
         public ChannelState State { get; private set; } = ChannelState.Open;
@@ -54,11 +54,27 @@ namespace Relay.Game.TestKit
         /// <summary>The units, gold and all else of a whole match from now on. Null, as it is until a test sets it: a duel.</summary>
         public MatchSnapshot Match { get; set; }
 
+        /// <summary>The Smith, and the walls that this player sees, from now on.</summary>
+        public SmithSnapshot Smith { get; set; }
+
+        public RampartSnapshot[] Ramparts { get; set; } = Array.Empty<RampartSnapshot>();
+
+        /// <summary>Something the Smith did.</summary>
+        public void Smithed(int tick, SmithEventKind kind, int hero = EntityIds.None, Team? team = null, Vec2? place = null, Vec2? way = null, ClaimBreak why = ClaimBreak.None, SmithLane? lane = null) =>
+            Tell(new SmithEventMessage(tick, ++lastSmithEvent, kind, hero, team, place, way is Vec2 to ? Way(to) : (Vec2?)null, why, lane));
+
+        /// <summary>As the rules write a direction.</summary>
+        public static Vec2 Way(Vec2 to)
+        {
+            Direction way = Direction.From(to);
+            return new Vec2(way.X, way.Y);
+        }
+
         /// <summary>A full snapshot.</summary>
-        public void Show(int tick, params HeroSnapshot[] heroes) => Tell(lastFull = new SnapshotMessage(tick, Orders.Count, heroes, Mine, Match));
+        public void Show(int tick, params HeroSnapshot[] heroes) => Tell(lastFull = new SnapshotMessage(tick, Orders.Count, heroes, Mine, Match, Ramparts, Smith));
 
         /// <summary>The same as only what is different from the last full one, which is what the real server sends most of the time.</summary>
-        public void ShowChanges(int tick, params HeroSnapshot[] heroes) => Tell(new SnapshotMessage(tick, Orders.Count, heroes, Mine, Match).DeltaFrom(lastFull));
+        public void ShowChanges(int tick, params HeroSnapshot[] heroes) => Tell(new SnapshotMessage(tick, Orders.Count, heroes, Mine, Match, Ramparts, Smith).DeltaFrom(lastFull));
 
         public void RefuseOrder(int sequence, OrderRefusal why) => Tell(new OrderRefusedMessage(sequence, why));
 

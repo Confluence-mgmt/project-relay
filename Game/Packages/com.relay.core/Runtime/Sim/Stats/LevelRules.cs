@@ -32,23 +32,24 @@ namespace Relay.Sim
             level < 1 || level > StatTable.MostLevel ? throw new ArgumentOutOfRangeException(nameof(level)) : level;
     }
 
-    /// <summary>The experience of one hero. It only grows, also while he is dead.</summary>
-    public struct HeroLevel
+    /// <summary>The experience of one hero. It only grows, also while he is dead. It never changes itself: put <c>Next</c> in its place.</summary>
+    public readonly struct HeroLevel
     {
-        public int Hundredths { get; private set; }
+        private HeroLevel(int hundredths) => Hundredths = hundredths;
+
+        public int Hundredths { get; }
 
         /// <summary>1 at the start.</summary>
-        public readonly int Level => LevelRules.LevelOf(Hundredths);
+        public int Level => LevelRules.LevelOf(Hundredths);
 
-        /// <returns>How many levels he went up, more than one if he got much.</returns>
-        public int Add(int hundredths)
+        /// <summary>With so much more. Gained says how many levels he went up, more than one if it was much.</summary>
+        public (HeroLevel Next, int Gained) Add(int hundredths)
         {
             if (hundredths < 0) throw new ArgumentOutOfRangeException(nameof(hundredths));
-            int before = Level;
-            Hundredths = (int)Math.Min(LevelRules.MostHundredths, (long)Hundredths + hundredths);
-            return Level - before;
+            var next = new HeroLevel((int)Math.Min(LevelRules.MostHundredths, (long)Hundredths + hundredths));
+            return (next, next.Level - Level);
         }
 
-        internal readonly void WriteTo(StateHasher hasher) => hasher.Add(Hundredths);
+        public void WriteTo(StateHasher hasher) => hasher.Add(Hundredths);
     }
 }

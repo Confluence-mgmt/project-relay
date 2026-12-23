@@ -36,16 +36,51 @@ namespace Relay.Sim
         HealthFromItems = 3,
     }
 
+    /// <summary>Every amount of every ability, by name, so that a typo does not compile. Sable, Vex and Mira have no names for their buttons yet.</summary>
+    public enum AmountId
+    {
+        // Jinwoo: each of the four jabs of Hundred Fists, its last punch, Dragon Kick.
+        Jab = 1,
+        Cross = 2,
+        Dragon = 3,
+
+        // Braum.
+        Sweep = 4,
+        Shoulder = 5,
+        Rampart = 6,
+
+        // Kite: Thread on the first target and on all behind it.
+        Thread = 7,
+        ThreadLater = 8,
+        Rail = 9,
+
+        SableQ = 10,
+        SableShield = 11,
+        SableR = 12,
+
+        // Each of the two cuts.
+        VexQ = 13,
+        VexLeap = 14,
+        VexR = 15,
+
+        MiraBolt = 16,
+        MiraBoltHeal = 17,
+        MiraHeal = 18,
+
+        // Each second.
+        MiraField = 19,
+        MiraFieldHeal = 20,
+    }
+
     /// <summary>One amount of an ability, damage, heal or shield, at level 1. "Each jab 55 +25% AD".</summary>
     public readonly struct AbilityAmount
     {
-        internal AbilityAmount(AbilitySlot slot, string name, int first, HitKind? hit, ScalesWith with = ScalesWith.Nothing, int shareBp = 0) =>
-            (Slot, Name, First, Hit, With, ShareBp) = (slot, name, first, hit, with, shareBp);
+        internal AbilityAmount(AbilitySlot slot, AmountId id, int first, HitKind? hit, ScalesWith with = ScalesWith.Nothing, int shareBp = 0) =>
+            (Slot, Id, First, Hit, With, ShareBp) = (slot, id, first, hit, with, shareBp);
 
         public AbilitySlot Slot { get; }
 
-        /// <summary>For the code that looks it up, one word. Not for players.</summary>
-        public string Name { get; }
+        public AmountId Id { get; }
 
         public int First { get; }
 
@@ -64,7 +99,7 @@ namespace Relay.Sim
         /// <param name="basicTicks">Between two basics at level 1.</param>
         /// <param name="windupTicks">Of those, before the hit or the shot.</param>
         internal HeroStats(string name, StatGrowth health, StatGrowth armor, StatGrowth magicResist, StatGrowth attackDamage, int attackSpeedPerLevelBp,
-            int moveSpeedMm, int basicTicks, int windupTicks, params AbilityAmount[] abilities)
+            int moveSpeedMm, int rangeMm, int basicTicks, int windupTicks, params AbilityAmount[] abilities)
         {
             Name = name;
             _growth[(int)StatKind.Health] = health;
@@ -73,22 +108,28 @@ namespace Relay.Sim
             _growth[(int)StatKind.AttackDamage] = attackDamage;
             _growth[(int)StatKind.AttackSpeed] = new StatGrowth(0, 100 * attackSpeedPerLevelBp);
             _growth[(int)StatKind.MoveSpeed] = new StatGrowth(100 * moveSpeedMm, 0);
+            RangeMm = rangeMm;
             BasicTicks = basicTicks;
             WindupTicks = windupTicks;
             Abilities = abilities;
         }
 
         public string Name { get; }
+
+        /// <summary>Of a basic. No level and no item changes it.</summary>
+        public int RangeMm { get; }
+
         public int BasicTicks { get; }
         public int WindupTicks { get; }
         public IReadOnlyList<AbilityAmount> Abilities { get; }
 
         public StatGrowth Of(StatKind stat) => _growth[(int)stat];
 
-        public AbilityAmount Ability(string name)
+        /// <summary>Throws for an ability of another hero.</summary>
+        public AbilityAmount Ability(AmountId id)
         {
-            foreach (var amount in Abilities) if (amount.Name == name) return amount;
-            throw new ArgumentException($"{Name} has no {name}.", nameof(name));
+            foreach (var amount in Abilities) if (amount.Id == id) return amount;
+            throw new ArgumentException($"{Name} has no {id}.", nameof(id));
         }
     }
 }

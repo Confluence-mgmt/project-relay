@@ -4,47 +4,50 @@ namespace Relay.Sim
 {
     /// <summary>
     /// The hundredths of a tick that are left over from his last basics. Without them 3% attack speed would buy an archer nothing. It is the
-    /// trick of ruling R9.
+    /// trick of ruling R9. It never changes itself: put <c>Next</c> in its place.
     /// </summary>
-    public struct AttackPace
+    public readonly struct AttackPace
     {
-        /// <summary>0 to 99.</summary>
-        public int LeftHundredths { get; private set; }
+        private AttackPace(int leftHundredths) => LeftHundredths = leftHundredths;
 
-        /// <summary>Call it for each basic that is released. It says in how many ticks the next one may be.</summary>
+        /// <summary>0 to 99.</summary>
+        public int LeftHundredths { get; }
+
+        /// <summary>For each basic that is released: in how many ticks the next one may be.</summary>
         /// <param name="basicHundredths">From <see cref="StatFormulas.BasicHundredths"/>, with the attack speed he has now.</param>
         /// <param name="isUnbroken">He attacked as soon as he could. After a pause nothing is left over.</param>
-        public int Next(int basicHundredths, bool isUnbroken)
+        public (AttackPace Next, int Ticks) Attack(int basicHundredths, bool isUnbroken)
         {
             if (basicHundredths <= 0) throw new ArgumentOutOfRangeException(nameof(basicHundredths));
             long hundredths = (isUnbroken ? LeftHundredths : 0L) + basicHundredths;
-            LeftHundredths = (int)(hundredths % 100);
-            return (int)(hundredths / 100);
+            return (new AttackPace((int)(hundredths % 100)), (int)(hundredths / 100));
         }
 
-        internal readonly void WriteTo(StateHasher hasher) => hasher.Add(LeftHundredths);
+        public void WriteTo(StateHasher hasher) => hasher.Add(LeftHundredths);
     }
 
-    /// <summary>A crit that everybody can see coming. Each basic fills the meter by the crit chance, and the one that fills it is the crit.</summary>
-    public struct CritMeter
+    /// <summary>
+    /// A crit that everybody can see coming. Each basic fills the meter by the crit chance, and the one that fills it is the crit. It never
+    /// changes itself: put <c>Next</c> in its place.
+    /// </summary>
+    public readonly struct CritMeter
     {
+        private CritMeter(int filledBp) => FilledBp = filledBp;
+
         /// <summary>0 to 9,999.</summary>
-        public int FilledBp { get; private set; }
+        public int FilledBp { get; }
 
         /// <summary>Whether the next basic would be a crit. Then his fist or arrow glows, for both teams.</summary>
-        public readonly bool IsNext(int critChanceBp) => FilledBp + Chance(critChanceBp) >= StatTable.FullBp;
+        public bool IsNext(int critChanceBp) => FilledBp + Chance(critChanceBp) >= StatTable.FullBp;
 
-        /// <summary>Call it when a basic is released, on anything. A crit that is blocked or misses is spent too.</summary>
-        /// <returns>Whether this one is a crit.</returns>
-        public bool Release(int critChanceBp)
+        /// <summary>For each basic that is released, on anything. A crit that is blocked or misses is spent too.</summary>
+        public (CritMeter Next, bool IsCrit) Release(int critChanceBp)
         {
-            FilledBp += Chance(critChanceBp);
-            if (FilledBp < StatTable.FullBp) return false;
-            FilledBp -= StatTable.FullBp;
-            return true;
+            bool isCrit = IsNext(critChanceBp);
+            return (new CritMeter(FilledBp + Chance(critChanceBp) - (isCrit ? StatTable.FullBp : 0)), isCrit);
         }
 
-        internal readonly void WriteTo(StateHasher hasher) => hasher.Add(FilledBp);
+        public void WriteTo(StateHasher hasher) => hasher.Add(FilledBp);
 
         private static int Chance(int bp) => bp < 0 ? throw new ArgumentOutOfRangeException(nameof(bp)) : Math.Min(bp, StatTable.FullBp);
     }

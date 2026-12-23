@@ -93,8 +93,8 @@ namespace Relay.Sim
 
             public void Add(StatBonus bonus, bool isItem, int count)
             {
-                // Twice a whole number is a long at most, so only a list of billions of sources could be too much, and that one throws.
-                long amount = checked((long)bonus.Amount * count);
+                // At most a million times a million, so a sum has room for nine million sources. "Checked" is only for those who bring more.
+                long amount = (long)bonus.Amount * count;
                 switch (bonus.Kind)
                 {
                     case StatBonusKind.OfLevel: _ofLevelBp = checked(_ofLevelBp + amount); break;

@@ -120,7 +120,8 @@ namespace Relay.Sim.Tests.Stats
             var pace = new AttackPace();
             for (int i = 1; i <= 100; i++)
             {
-                int wait = pace.Next(each, isUnbroken: true);
+                int wait;
+                (pace, wait) = pace.Attack(each, isUnbroken: true);
                 Assert.InRange(wait, each / 100, each / 100 + 1);
                 Assert.True(wait >= 12);
                 sum += wait;
@@ -132,13 +133,13 @@ namespace Relay.Sim.Tests.Stats
         [Fact]
         public void A_pause_forgets_the_hundredths()
         {
-            var pace = new AttackPace();
-            Assert.Equal(25, pace.Next(2_560, true));
-            Assert.Equal(60, pace.LeftHundredths);
-            Assert.Equal(25, pace.Next(2_560, false)); // carried on it would be 26
-            Assert.Equal(60, pace.LeftHundredths);
-            Assert.Equal(26, pace.Next(2_560, true));
-            Assert.Throws<ArgumentOutOfRangeException>(() => pace.Next(0, true));
+            var first = new AttackPace().Attack(2_560, true);
+            Assert.Equal((60, 25), (first.Next.LeftHundredths, first.Ticks));
+            var paused = first.Next.Attack(2_560, false); // carried on it would be 26
+            Assert.Equal((60, 25), (paused.Next.LeftHundredths, paused.Ticks));
+            var unbroken = first.Next.Attack(2_560, true);
+            Assert.Equal((20, 26), (unbroken.Next.LeftHundredths, unbroken.Ticks));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new AttackPace().Attack(0, true));
         }
 
         /// <summary>25% is every fourth hit, 50% every second one, and nobody is ever surprised.</summary>
@@ -157,7 +158,9 @@ namespace Relay.Sim.Tests.Stats
             for (int i = 1; i <= 20; i++)
             {
                 bool glows = meter.IsNext(chance);
-                Assert.Equal(glows, meter.Release(chance));
+                bool isCrit;
+                (meter, isCrit) = meter.Release(chance);
+                Assert.Equal(glows, isCrit);
                 if (glows) seen.Add(i);
                 Assert.InRange(meter.FilledBp, 0, 9_999);
             }
@@ -168,11 +171,12 @@ namespace Relay.Sim.Tests.Stats
         public void The_meter_keeps_what_is_left_when_the_chance_changes()
         {
             var meter = new CritMeter();
-            for (int i = 0; i < 3; i++) Assert.False(meter.Release(2_500));
+            for (int i = 0; i < 3; i++) meter = meter.Release(2_500).Next;
             Assert.False(meter.IsNext(0)); // sold it
-            Assert.False(meter.Release(0));
-            Assert.True(meter.Release(3_000));
-            Assert.Equal(500, meter.FilledBp);
+            meter = meter.Release(0).Next;
+            Assert.Equal(7_500, meter.FilledBp);
+            var last = meter.Release(3_000);
+            Assert.Equal((500, true), (last.Next.FilledBp, last.IsCrit));
             Assert.Throws<ArgumentOutOfRangeException>(() => meter.Release(-1));
         }
 
@@ -244,7 +248,12 @@ namespace Relay.Sim.Tests.Stats
                         Assert.InRange(F.BasicHundredths(a, speed), 1_200, int.MaxValue);
                         Assert.InRange(F.WindupTicks(a, speed), 3, int.MaxValue);
                         var pace = new AttackPace();
-                        for (int i = 0; i < 3; i++) Assert.InRange(pace.Next(F.BasicHundredths(a, speed), true), 12, int.MaxValue);
+                        for (int i = 0; i < 3; i++)
+                        {
+                            int ticks;
+                            (pace, ticks) = pace.Attack(F.BasicHundredths(a, speed), true);
+                            Assert.InRange(ticks, 12, int.MaxValue);
+                        }
                     }
                     if (b >= 1) Assert.InRange(F.HealthAfterChange(a, a, b), b, b);
                 }

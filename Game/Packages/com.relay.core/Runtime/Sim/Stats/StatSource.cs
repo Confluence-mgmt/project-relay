@@ -22,10 +22,12 @@ namespace Relay.Sim
     /// <summary>One line of an item, a stack or a spec: "14 attack damage", "20% more armor from items".</summary>
     public readonly struct StatBonus
     {
+        /// <param name="amount">At most <see cref="StatTable.Most"/>, up or down.</param>
         public StatBonus(StatKind stat, int amount, StatBonusKind kind = StatBonusKind.Flat)
         {
             if (stat < 0 || (int)stat >= StatTable.StatCount) throw new ArgumentOutOfRangeException(nameof(stat));
             if (kind < StatBonusKind.Flat || kind > StatBonusKind.OfAll) throw new ArgumentOutOfRangeException(nameof(kind));
+            if (amount < -StatTable.Most || amount > StatTable.Most) throw new ArgumentOutOfRangeException(nameof(amount));
             Stat = stat;
             Amount = amount;
             Kind = kind;
@@ -56,9 +58,10 @@ namespace Relay.Sim
     /// <summary>A source and how often it counts: 1 for an item, the number of stacks for a passive.</summary>
     public readonly struct StatStack
     {
+        /// <param name="count">At most <see cref="StatTable.Most"/>.</param>
         public StatStack(StatSource source, int count = 1)
         {
-            if (count < 0) throw new ArgumentOutOfRangeException(nameof(count));
+            if (count < 0 || count > StatTable.Most) throw new ArgumentOutOfRangeException(nameof(count));
             Source = source ?? throw new ArgumentNullException(nameof(source));
             Count = count;
         }

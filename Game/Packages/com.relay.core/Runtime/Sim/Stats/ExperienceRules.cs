@@ -6,7 +6,8 @@ namespace Relay.Sim
     /// <summary>A hero as far as experience cares, at the moment something died.</summary>
     public readonly struct ExperienceTaker
     {
-        /// <param name="hasPart">Only asked when a hero died: he killed or helped (<see cref="TakedownRules"/>).</param>
+        /// <param name="hasPart">He gets his share from anywhere, dead or alive: when a hero died, whoever killed or helped (<see cref="TakedownRules"/>),
+        /// and when a minion died, whoever had the last hit (ruling R119).</param>
         public ExperienceTaker(int heroId, Team team, Vec2 place, bool isAlive, int level, bool hasPart = false)
         {
             if (heroId <= EntityIds.None) throw new ArgumentOutOfRangeException(nameof(heroId));
@@ -41,7 +42,10 @@ namespace Relay.Sim
     /// </summary>
     public static class ExperienceRules
     {
-        /// <summary>A minion or ram: every living enemy hero within 12 m, the edge included, whoever had the last hit.</summary>
+        /// <summary>
+        /// A minion or ram: every living enemy hero within 12 m, the edge included, and whoever had the last hit from wherever (ruling R119). Seen
+        /// or not (ruling R118). Gates, cores and the Smith give nobody anything. Heroes and camps have their own calls.
+        /// </summary>
         /// <param name="team">Whose minion it was.</param>
         public static ExperienceShare[] ForMinion(UnitKind kind, Team team, Vec2 place, IReadOnlyList<ExperienceTaker> heroes)
         {
@@ -50,9 +54,13 @@ namespace Relay.Sim
                 UnitKind.MeleeMinion => StatTable.MeleeExperience,
                 UnitKind.RangedMinion => StatTable.RangedExperience,
                 UnitKind.SiegeRam => StatTable.RamExperience,
+                UnitKind.Gate => 0,
+                UnitKind.Core => 0,
+                UnitKind.Boss => 0,
                 _ => throw new ArgumentOutOfRangeException(nameof(kind)),
             };
-            var takers = Takers(heroes, h => h.Team != team && IsNear(h, place));
+            if (worth == 0) return Array.Empty<ExperienceShare>();
+            var takers = Takers(heroes, h => h.Team != team && (h.HasPart || IsNear(h, place)));
             return Shares(takers, _ => worth * SharePercent(takers.Count));
         }
 

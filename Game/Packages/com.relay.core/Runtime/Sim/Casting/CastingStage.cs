@@ -25,7 +25,8 @@ namespace Relay.Sim
                     Command command = stamped.Command;
                     if (command.Seat != hero.Seat) continue;
                     // A click to walk or attack keeps the cast that waits. Everything else takes its place (ruling R38).
-                    if (command.Verb == Verb.Move || command.Verb == Verb.AttackTarget) continue;
+                    // A recall takes it away itself, if it starts.
+                    if (command.Verb == Verb.Move || command.Verb == Verb.AttackTarget || command.Verb == Verb.Recall) continue;
                     hero.BufferedCast = null;
                     if (AbilitySlots.Of(command.Verb) is AbilitySlot slot)
                         hasCast |= Try(world, tick, hero, new BufferedCast(command.Sequence, slot, new Vec2(command.AimXMm, command.AimYMm)), hasCast);
@@ -180,6 +181,7 @@ namespace Relay.Sim
                 }
                 hero.Guard = new GuardWindow(world.Tick + guard.WindowTicks, aim);
             }
+            if (ability.NextBasic is NextBasicDef next) hero.NextBasic = new NextBasicBuff(next.MoreRangeMm, world.Tick + next.Ticks);
             // Whatever he does ends the brace that a block has left him (ruling R72).
             hero.Cast = ability.ControlTick > 0 ? new ActiveCast(castId, order.Slot, world.Tick, aim) : (ActiveCast?)null;
             AddEvent(world, tick, SimEventKind.CastStarted, hero, castId, order.Slot);

@@ -7,9 +7,11 @@ namespace Relay.Sim
     //   1. Intake     ICommandIntake.Accept
     //      Expiry     the loop: HeroState.Expire for every hero. What ends on this tick is gone before anyone acts.
     //      Return *   IEconomyStage.ReturnHeroes      the dead whose time has come. They obey orders on this tick already
+    //      Recall *   IRecallStage.Arrive             whoever has stood long enough is home, before anyone acts
     //      Waves *    ILaneStage.SpawnWaves           the new ones act on this tick already
     //   2. Orders     IMovementStage.ApplyOrders
     //      Casts      ICastingStage.StartCasts        charges back, casts end or are cancelled, new casts begin, guards open
+    //      Recall *   IRecallStage.Start              begins, and ends for whoever has a new order or cast
     //      Attacks    ICombatStage.UpdateAttacks      start, cancel or chase
     //      Reveal     the loop: whoever started an attack or a cast in brush (ruling R14)
     //      Dashes     ICastingStage.MoveDashes
@@ -22,7 +24,8 @@ namespace Relay.Sim
     //   3. Shots      IProjectileStage.FlyShots       adds their hits. A shot flies its first step on the tick it leaves
     //      Fountain * IEconomyStage.RunFountains      heals, and adds its hits
     //      Hits       ICombatStage.ResolveHits        all hits of the tick, in one order. Deaths are in TickData.Deaths
-    //   4. Help *     ILaneStage.AfterHits            minions and structures see who hurt an ally
+    //   4. Recall *   IRecallStage.AfterHits          ends for whoever was hurt, held or pushed
+    //      Help *     ILaneStage.AfterHits            minions and structures see who hurt an ally
     //      Camps *    ICampStage.AfterHits            what a killed camp gives back. The Smith's Claim comes right after it
     //      Rewards *  IEconomyStage.Settle            gold, death times, then ranks
     //      End *      IEndingStage.Judge              has someone won
@@ -41,7 +44,9 @@ namespace Relay.Sim
     //                        wall or a hero, and StartTick when a charge hits), UpdateAttacks (an attack ends a freed brace), loop
     //   BufferedCast         StartCasts, loop
     //   Guard                StartCasts opens it, and closes it when a stun cancels its cast (ruling R66), ResolveHits uses it up, loop
-    //   DamageBuff           ResolveHits, loop
+    //   DamageBuff           ResolveHits, loop. ReturnHeroes too, as everything a hero had on it
+    //   SpeedBuff            ResolveHits (a block with a HasteDef), loop, ReturnHeroes
+    //   NextBasic            StartCasts gives it, ReleaseAttacks uses it up, loop (not during a windup), ReturnHeroes
     //   Shields, Statuses    ResolveHits, loop. New shields go in through HeroEffects.GiveShield, which keeps the
     //                        order, the limit of 30% of MaxHp and the ShieldGained event
     //   Projectiles          ReleaseCasts (FireShot), FlyShots (RememberHit, RemoveProjectile)
@@ -54,6 +59,7 @@ namespace Relay.Sim
     //   belongs to it
     //   Rank                 Settle. Hp goes up with it
     //   ImmuneEndTick        ReturnHeroes, Settle
+    //   RecallStartTick      Recall, which also moves the hero home and takes away its order and BufferedCast when it starts
     //
     // And the units. "Lanes", "Camps" and "Ending" are all calls of that stage.
     //
@@ -207,6 +213,31 @@ namespace Relay.Sim
         void FlyShots(WorldState world, TickData tick);
     }
 
+    /// <summary>The way home. The rules are in <see cref="RecallStage"/>. Built in T-080.</summary>
+    public interface IRecallStage
+    {
+        /// <summary>
+        /// Heroes whose time is up are at their own place in the fountain, by <see cref="TickData.Teleport"/>. They obey orders on this tick already.
+        /// <para>May change: RecallStartTick, Facing, what a teleport changes, <see cref="TickData.Announcements"/> (RecallEnded).</para>
+        /// </summary>
+        void Arrive(WorldState world, TickData tick);
+
+        /// <summary>
+        /// After orders and casts, so it knows which casts started. In list order: a recall starts, unless the hero is stunned or rooted (refused as
+        /// Disabled) or in a cast that holds it (Busy). While one runs, another press does nothing. Any other order that was accepted ends it, and so does a
+        /// cast that started on this tick.
+        /// <para>May change: RecallStartTick, Order, OrderTargetId, LostTargetId, MoveGoal, BufferedCast, Cast (the rest of a brace), <see cref="TickData.CastRefusals"/>,
+        /// <see cref="TickData.Announcements"/> (RecallStarted, RecallEnded).</para>
+        /// </summary>
+        void Start(WorldState world, TickData tick);
+
+        /// <summary>
+        /// Ends it for whoever died, lost HP or shield (as with every push), or is stunned or rooted now.
+        /// <para>May change: RecallStartTick, <see cref="TickData.Announcements"/> (RecallEnded).</para>
+        /// </summary>
+        void AfterHits(WorldState world, TickData tick);
+    }
+
     /// <summary>Everything on the roads. The rules are in Sim/Lanes. Built in T-051.</summary>
     public interface ILaneStage
     {
@@ -291,15 +322,18 @@ namespace Relay.Sim
     {
         /// <summary>
         /// Runs before movement, for living heroes in seat order. In this order:
-        /// an Attack order whose target is dead, missing, an ally or a camp on its way home becomes None, with no goal.
-        /// A windup whose hero no longer has an Attack order on that same target is cancelled: no hit, no timer.
+        /// an Attack order whose target is seen dead, leaving or going home becomes None, with no goal. One whose target the team does not see
+        /// any more becomes a Move to where it was last seen, and an Attack again when it is seen before the hero is there (ruling R63).
+        /// A windup on anyone else than the target, or the one that was just lost, is cancelled: no hit, no timer. So it goes on
+        /// without its Attack order when the target only got out of sight (ruling R64).
         /// With an Attack order and no windup: out of range sets MoveGoal to the target's position. In range clears it,
         /// and starts a windup if Tick has reached AttackReadyTick and no BufferedCast waits (ruling R20): that cast comes first,
         /// and a windup would get it refused. While a windup runs, MoveGoal is null.
         /// During a Cast that lets the hero walk no windup starts, and the rest of the above goes on: it follows its target (ruling R33).
         /// A hero that is stunned or held by its Cast is left out of all of the above and keeps its order and goal.
         /// Only a windup it still has is cancelled.
-        /// <para>May change: Windup, MoveGoal, Facing (toward the target when starting), Order and OrderTargetId (target gone),
+        /// <para>May change: Windup, MoveGoal, Facing (toward the target when starting), Order, OrderTargetId, LostTargetId
+        /// and TargetSeenAt (target gone, lost or seen again),
         /// cast ids, <see cref="TickData.Events"/> (AttackStarted, AttackCancelled). MoveGoal of a Move order is not touched.</para>
         /// </summary>
         void UpdateAttacks(WorldState world, TickData tick);
@@ -308,7 +342,8 @@ namespace Relay.Sim
         /// Runs after movement. A windup of a living hero that started WindupTicks ago is released: Windup becomes null and
         /// AttackReadyTick becomes start plus period. A ranged basic then sends its shot, wherever the target is by now.
         /// A blow adds a hit within range plus grace, otherwise a Miss event. The hit carries AttackerBp and ToSource.
-        /// <para>May change: Windup, AttackReadyTick, FollowingShots (new ones), <see cref="TickData.Hits"/>, <see cref="TickData.Events"/> (Miss).</para>
+        /// Before that it looks once more who is still seen, because everyone has moved.
+        /// <para>May change: Windup, AttackReadyTick, Order, OrderTargetId, LostTargetId, TargetSeenAt, MoveGoal, FollowingShots (new ones), <see cref="TickData.Hits"/>, <see cref="TickData.Events"/> (Miss).</para>
         /// </summary>
         void ReleaseAttacks(WorldState world, TickData tick);
 

@@ -131,13 +131,19 @@ namespace Relay.Client
             Math.Max(-CommandIntent.MaxAimYMm, Math.Min(CommandIntent.MaxAimYMm, to.Y))));
 
         /// <summary>
-        /// Attack a hero, and follow it when it is out of range. False also for one that does not exist or is not seen now.
+        /// Attack a hero, minion, gate or camp, and follow it when it is out of range. False also for one that does not exist or is not seen now.
         /// When the hero loses sight of it, it walks to the place where it was last seen, and the order is over.
         /// </summary>
         public bool Attack(int entityId) =>
-            State.Newest?.Find(entityId) != null && Give(Verb.AttackTarget, entityId, default);
+            State.Newest?.Shows(entityId) == true && Give(Verb.AttackTarget, entityId, default);
 
         public bool Stop() => Give(Verb.Stop, EntityIds.None, default);
+
+        /// <summary>
+        /// Home, after standing still for five seconds (<see cref="RecallStage"/>). Pressed again it does nothing. Only in a match with a field.
+        /// <see cref="HeroSnapshot.RecallStartTick"/> says how far it is.
+        /// </summary>
+        public bool Recall() => Give(Verb.Recall, EntityIds.None, default);
 
         public bool Hold() => Give(Verb.Hold, EntityIds.None, default);
 
@@ -187,6 +193,7 @@ namespace Relay.Client
                     if (State.Apply(snapshot) && State.Seat is int seat) Own?.Take(State.Newest!, seat);
                     break;
                 case CombatEventMessage combatEvent: State.Apply(combatEvent); break;
+                case AnnouncementMessage announcement: State.Apply(announcement); break;
                 case SeatMessage answer:
                     if (State.Apply(answer)) Own?.HeardJoinAnswer(OwnHero.ClockOf(_nowMs - _joinSentMs));
                     break;

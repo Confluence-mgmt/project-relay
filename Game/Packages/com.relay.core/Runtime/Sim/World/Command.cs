@@ -54,6 +54,9 @@ namespace Relay.Sim
         CastW = 6,
         CastE = 7,
         CastR = 8,
+
+        /// <summary>Home, after standing still for a while (<see cref="RecallStage"/>). Only in a match with a <see cref="MatchField"/>.</summary>
+        Recall = 9,
     }
 
     /// <summary>A command and the tick the server gave it when it arrived. Replays store these.</summary>

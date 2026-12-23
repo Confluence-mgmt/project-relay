@@ -81,6 +81,16 @@ namespace Relay.Tools.Matrix
                 Line($"| {r.Attacker.Id} {r.Press.Name} | {r.Guard.Id} | {Metres(r.DistanceMm)} | {(r.LatestTick < 0 ? "none" : r.LatestTick)} | {(!r.LandsAlone ? "it does not even hit someone who stands there" : r.CanReact ? "yes" : "no, a guess")} | {(r.LatestAny < 0 ? "none" : r.LatestAny)} | {r.Holes} |");
 
             Line();
+            Line("### Who can still hit someone who just walks away?");
+            Line();
+            Line("The foe walks straight away from the press on, and does nothing else. The furthest distance from which at least one hit lands.");
+            Line();
+            Line($"| Attack | {string.Join(" | ", heroes.Select(h => $"{h.Id} walks away"))} | Reach |");
+            Line($"|---|{string.Concat(heroes.Select(_ => "---:|"))}---:|");
+            foreach (var r in FrameData.Chases(heroes))
+                Line($"| {r.Hero.Id} {r.Press.Name} | {string.Join(" | ", r.FurthestMm.Select(f => f == 0 ? "**never**" : Metres(f)))} | {Metres(r.Press.ReachMm(r.Hero.Def))} |");
+
+            Line();
             Line("### Every flagged pair");
             Line();
             Line("| Pair | Flag | Times | Simplest scene | Verdict |");

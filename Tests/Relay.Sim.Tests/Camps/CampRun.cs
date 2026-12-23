@@ -22,6 +22,9 @@ namespace Relay.Sim.Tests.Camps
         public CampWalk? Walk { get; private set; }
         public bool BlueSees { get; set; }
         public bool RedSees { get; set; }
+
+        /// <summary>The same as for the camp unless a test says otherwise.</summary>
+        public bool? BlueSeesHome { get; set; }
         public SortedDictionary<int, CampHero> Heroes { get; } = new();
         public List<(int Tick, CampEvent Event)> Log { get; } = new();
 
@@ -40,7 +43,7 @@ namespace Relay.Sim.Tests.Camps
 
         public CampRun Step(params (int Hero, int Damage)[] hits)
         {
-            var turn = State.Act(Tick, Place, Heroes.Values.ToArray(), BlueSees, RedSees);
+            var turn = State.Act(Tick, Place, Heroes.Values.ToArray(), new CampSight(BlueSees, BlueSeesHome ?? BlueSees), new CampSight(RedSees, RedSees));
             Take(turn);
             Walk = turn.Walk;
             if (turn.Events.Any(e => e.Kind == CampEventKind.Spawned)) Place = State.Home;

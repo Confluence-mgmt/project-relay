@@ -10,8 +10,17 @@ namespace Relay.Sim
     /// </summary>
     public sealed class CombatStage : ICombatStage
     {
-        /// <summary>How far past its range an attack still lands at release (SPEC section 11).</summary>
+        /// <summary>
+        /// How far past its reach a blow still lands at its release (SPEC section 11): every blow of a minion, and that of a hero on a
+        /// minion or a camp. A gate does not walk.
+        /// </summary>
         public const int ReleaseGraceMm = 250;
+
+        /// <summary>
+        /// The same for a hero's blow on a hero. The slowest blow takes 10 steps of the victim and the fastest hero walks 183 mm in one, so nobody
+        /// just walks out of it. A dash does get away. League and Dota do the same: see docs/design/MATRIX.md.
+        /// </summary>
+        public const int HeroReleaseGraceMm = 2_000;
 
         public void UpdateAttacks(WorldState world, TickData tick)
         {
@@ -50,10 +59,12 @@ namespace Relay.Sim
                 if (!hero.IsAlive || !(hero.Windup is AttackWindup windup)) continue;
 
                 var basic = hero.Def.Basic;
+                int rangeMm = hero.BasicRangeMm(world.Tick);
                 if (world.Tick < windup.StartTick + basic.WindupTicks) continue;
 
-                // Hit or miss, the attack is spent.
+                // Hit or miss, the attack is spent, and so is what it had on top.
                 hero.Windup = null;
+                hero.NextBasic = null;
                 hero.AttackReadyTick = windup.StartTick + basic.PeriodTicks;
 
                 // Only a blow checks its reach again (SPEC section 11). A shot leaves, and follows.
@@ -64,7 +75,7 @@ namespace Relay.Sim
                 }
 
                 if (world.TryFind(windup.TargetId, out UnitInfo target)
-                    && Ranges.InRange(hero.Position, target.Place, basic.RangeMm + target.MoreReachMm + ReleaseGraceMm))
+                    && Ranges.InRange(hero.Position, target.Place, rangeMm + target.MoreReachMm + (target.IsHero ? HeroReleaseGraceMm : ReleaseGraceMm)))
                     tick.Hits.Add(new PendingHit(windup.CastId, hero.EntityId, windup.TargetId, basic.Damage,
                         hero.AttackerBp, toSource: hero.Position - target.Place, attackerRank: hero.Rank));
                 else
@@ -237,8 +248,8 @@ namespace Relay.Sim
 
         /// <summary>
         /// Uses up an open guard if the hit comes from its front, and turns the damage into a bonus if a hero dealt it. The new bonus
-        /// always takes the place of the old one, so a block too small for a step leaves none. Blocking a minion or a camp gives
-        /// nothing (SPEC section 12) and takes nothing away.
+        /// always takes the place of the old one, so a block too small for a step leaves none. The speed of a guard does not depend on
+        /// the damage. Blocking a minion or a camp gives nothing (SPEC section 12) and takes nothing away.
         /// </summary>
         private static bool TryBlock(WorldState world, HeroState target, in PendingHit hit, int damage)
         {
@@ -251,6 +262,7 @@ namespace Relay.Sim
             if (!EntityIds.IsHero(hit.SourceId)) return true;
             long bonusBp = Math.Min(guard.MaxBonusBp, (long)(damage / guard.DamagePerStep) * guard.BonusBpPerStep);
             target.DamageBuff = bonusBp > 0 ? new DamageBuff((int)bonusBp, world.Tick + guard.BuffTicks) : (DamageBuff?)null;
+            if (guard.Haste is HasteDef haste) target.SpeedBuff = new SpeedBuff(haste.BonusBp, world.Tick + haste.Ticks);
             return true;
         }
 
@@ -319,17 +331,17 @@ namespace Relay.Sim
             return false;
         }
 
-        /// <summary>A cast is none: afterwards the hero goes on with what it was doing.</summary>
+        /// <summary>A cast is none: afterwards the hero goes on with what it was doing. Neither is a recall: it takes away the old order itself.</summary>
         private static bool HasNewOrder(TickData tick, int seat)
         {
             foreach (var stamped in tick.Commands)
-                if (stamped.Command.Seat == seat && !AbilitySlots.Of(stamped.Command.Verb).HasValue) return true;
+                if (stamped.Command.Seat == seat && !AbilitySlots.Of(stamped.Command.Verb).HasValue && stamped.Command.Verb != Verb.Recall) return true;
             return false;
         }
 
         private static void Pursue(WorldState world, TickData tick, HeroState hero, in UnitInfo target)
         {
-            bool inRange = Ranges.InRange(hero.Position, target.Place, hero.Def.Basic.RangeMm + target.MoreReachMm);
+            bool inRange = Ranges.InRange(hero.Position, target.Place, hero.BasicRangeMm(world.Tick) + target.MoreReachMm);
             bool standStill = hero.Windup.HasValue || inRange;
             hero.MoveGoal = standStill ? (Vec2?)null : target.Place;
             // A cast that waits comes first. A basic started now would only make it impossible (ruling R20).

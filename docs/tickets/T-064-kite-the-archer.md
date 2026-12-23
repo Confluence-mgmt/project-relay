@@ -25,8 +25,8 @@
 
 **Must-hold:** 2
 
-**Before the merge** (approved at 70eb742b, waits for T-060, T-063 and T-065): whoever merges main in also adds
-- one test each: a shot never hits a gate or core, the share against camps counts on shots, a walking minion or camp is met by a shot, Turn during a basic keeps the longer reach (R75)
-- `EconomyStage.ReturnHeroes` clears `SpeedBuff` and `NextBasic` too
-- the comments at `Projectile.TargetTeam` and the who-writes-what table in `Stages.cs`
-- `OwnSnapshot` carries the speed bonus and the longer next basic once T-059 is in, or his own player sees him walk 1.3 m wrong after a block
+**Before the merge:** done, with relay-1.15 and replay file version 8.
+
+**Still open, waits for T-059:** `OwnSnapshot` has to carry two more things of the own hero, or his player sees him walk up to 1.3 m wrong after a block:
+- `HeroState.SpeedBuff` (bonus in basis points and end tick), and `OwnHero.LoadOwn` puts it back
+- `HeroState.NextBasic` (more reach in millimetres and end tick), the same way. Without it the client walks on for one more metre after a vault before it shoots

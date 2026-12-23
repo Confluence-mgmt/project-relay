@@ -32,6 +32,20 @@ namespace Relay.Client.Tests
             Assert.Equal(new Vec2(-60_000, 5_000), server.Own.Position);
         }
 
+        /// <summary>The client is some ticks ahead of the server, so it would be home first. But something can still end it there.</summary>
+        [Fact]
+        public void It_never_goes_home_by_itself()
+        {
+            var server = new SmallServer(140, map: MatchMaps.FullCrossroads.Map, setUp: w => w.Heroes[0].Position = new Vec2(-50_000, 0));
+            server.Run(1_000);
+            server.Client.Recall();
+            Assert.True(server.RunUntil(() => server.World.Tick == server.Me.RecallStartTick + RecallStage.ChannelTicks - 1, 6_000));
+            Assert.Equal(new Vec2(-50_000, 0), server.Own.Position);
+            server.Me.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, server.World.Tick + 10) };
+            server.Run(1_000, () => Assert.Equal(new Vec2(-50_000, 0), server.Own.Position));
+            Assert.Null(server.Me.RecallStartTick);
+        }
+
         [Fact]
         public void A_stopped_recall_is_forgotten()
         {

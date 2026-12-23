@@ -173,7 +173,10 @@ namespace Relay.Sim.Tests.Recall
                 Assert.Equal(new[] { (Home, 1) }, match.Told(MatchEventKind.RecallEnded));
             }
             // A hit on the tick he is home finds him there. It is a hit like any other, and no recall is left to end.
-            var late = new Match().Recall().Hit(Home, 4, 10).Until(Home + 1);
+            var late = new Match().Recall().Hit(Home, 4, 10).Until(Began + 60);
+            late.Me.Facing = Direction.From(new Vec2(-1, 3));
+            late.Until(Home + 1);
+            Assert.Equal(Direction.From(new Vec2(1, 0)), late.Me.Facing); // toward the middle, as after a return to life
             Assert.Equal((late.Fountain, 1_190), (late.Me.Position, late.Me.Hp));
             Assert.Equal(new[] { (Home, 1) }, late.Told(MatchEventKind.RecallEnded));
         }
@@ -226,6 +229,29 @@ namespace Relay.Sim.Tests.Recall
             Assert.Equal((OrderKind.None, 1), (match.Me.Order, match.Ticks[^1].Events.Count(e => e.Kind == SimEventKind.AttackCancelled)));
             Assert.Equal(new[] { (Began, 0) }, match.Told(MatchEventKind.RecallEnded));
             Assert.Equal(1_200, match.Foe.Hp);
+        }
+
+        /// <summary>A dash that waits for its moment, and an enemy who was lost from sight: neither may bring the hero out of it.</summary>
+        [Fact]
+        public void What_waited_before_is_forgotten()
+        {
+            var match = new Match().Until(Began - 1);
+            match.Me.Abilities[(int)AbilitySlot.E] = new AbilityState(1, 0, Began + 2);
+            match.Send(Verb.CastE).Until(Began);
+            Assert.NotNull(match.Me.BufferedCast);
+            match.Send(Verb.Recall).Until(Home + 1);
+            Assert.Equal(match.Fountain, match.Me.Position);
+
+            match = new Match();
+            match.Foe.Position = Spot + new Vec2(8_000, 0);
+            match.Until(Began - 5).Send(Verb.AttackTarget, 4).Until(Began - 2);
+            match.Foe.Position = new Vec2(60_000, 0);
+            match.Until(Began);
+            Assert.Equal(4, match.Me.LostTargetId);
+            match.Send(Verb.Recall).Until(Began + 5);
+            match.Foe.Position = Spot + new Vec2(8_000, 0);
+            Assert.Equal(match.Fountain, match.Until(Home + 1).Me.Position);
+            Assert.Equal(new[] { (Home, 1) }, match.Told(MatchEventKind.RecallEnded));
         }
 
         /// <summary>The last of several orders on one tick counts, as always.</summary>

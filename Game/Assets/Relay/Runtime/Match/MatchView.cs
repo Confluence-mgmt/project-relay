@@ -157,7 +157,7 @@ namespace Relay.Game
             minimap.Draw(pen, view, units, heroes, session.Client.HeroId, Smith);
             Rect area = HudPen.Area(view);
             bool isOvertime = Panel.Phase.Status == MatchStatus.Overtime;
-            smithBar.Draw(pen, area, area.y + (ScoreBar.Height + 4f + (isOvertime ? 36f : 0f)) * pen.Scale, Smith, session.Clock.Now, session.Who, session.Client.HeroId);
+            smithBar.Draw(pen, area, area.y + ((isOvertime ? ScoreBar.OvertimeHeight : ScoreBar.Height) + 4f) * pen.Scale, Smith, session.Clock.Now, session.Who, session.Client.HeroId);
             smithBar.DrawKey(pen, view, Smith, heroes, session.Client.HeroId, claimKey);
         }
 

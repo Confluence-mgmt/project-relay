@@ -99,7 +99,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-086 | Braum's Rampart | serial | cloud | T-068, T-092, T-103, T-126 | review |
 | T-087 | Verdicts by cause, before hero four | parallel | cloud | T-082 | merged |
 | T-088 | Jinwoo alive in the match | serial | pc | T-073, T-078 | merged |
-| T-089 | Sounds of the duel | parallel | cloud | T-078, T-093 | todo |
+| T-089 | Sounds of the duel | parallel | cloud | T-078, T-093 | in flight |
 | T-090 | The attacker steps after him | serial | cloud | T-068, T-082, T-087 | merged |
 | T-091 | The match says who is who | serial | cloud | T-073, T-081 | merged |
 | T-092 | Jinwoo's guard is a boxer's block | serial | cloud | T-081, T-083, T-090 | merged |
@@ -115,7 +115,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-105 | Kite's Turn without split-second timing | serial | cloud | T-086, T-110, T-112, T-123 | todo |
 | T-109 | Items and the shop, as plain rules | parallel | cloud | T-102 | merged |
 | T-110 | Stats and levels alive in the match | serial | cloud | T-069, T-086, T-092, T-102, T-103, T-095, T-097, T-098, T-109, T-116, T-118, T-119, T-122 | review |
-| T-112 | Attack speed and haste follow the sheet | serial | cloud | T-110 | todo |
+| T-112 | Attack speed and haste follow the sheet | serial | cloud | T-110, T-127 | todo |
 | T-111 | One look for the whole screen | serial | cloud | T-099 | merged |
 | T-113 | The shop on screen | parallel | cloud | T-099 | review |
 | T-116 | The dash starts on time | serial | cloud | T-103 | review |
@@ -129,6 +129,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-124 | Bots know the Smith | parallel | cloud | T-097, T-119, T-123 | in flight |
 | T-125 | From the start to a match and back | parallel | cloud | T-106, T-111, T-114 | in flight |
 | T-126 | The rehearsal for six costs less | parallel | cloud | none | in flight |
+| T-127 | Crits and prices as in League | serial | cloud | T-095, T-109, T-118, T-122, T-110 | in flight |
 
 ## Phase 4
 
@@ -136,7 +137,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 |---|---|---|---|---|---|
 | T-043 | Skill choices as plain rules | parallel | cloud | none | merged |
 | T-060 | Braum sweeps, braces and charges | parallel | cloud | T-050, T-055 | merged |
-| T-062 | Trees that give and take | parallel | cloud | T-095, T-122 | todo |
+| T-062 | Trees that give and take | parallel | cloud | T-095, T-122, T-127 | todo |
 | T-063 | Every ability against every ability | parallel | cloud | T-060 | merged |
 | T-064 | Kite the archer | parallel | cloud | T-056, T-060, T-065 | merged |
 | T-065 | What the first matrix found | serial | cloud | T-060, T-063 | merged |

@@ -469,6 +469,48 @@ namespace Relay.Sim.Tests.Smith
             }
         }
 
+        /// <summary>
+        /// F and a button that waits (rulings R121 and R122). F is an order like any other: it takes away what waited before it, and a button pressed after it
+        /// waits, comes, and ends the claim. Where F does nothing it takes nothing away, and letting go is no order at all.
+        /// </summary>
+        [Fact]
+        public void F_and_a_button_that_waits()
+        {
+            int start = SmithMatch.Kneeling().World.Tick;
+            // His second dash is possible again on the tick after next.
+            SmithMatch Ready()
+            {
+                var match = SmithMatch.Kneeling().Put(1, 0, 2_000);
+                match[1].Abilities[(int)AbilitySlot.E] = new AbilityState(1, 0, start + 3);
+                return match;
+            }
+            int[] Dashes(SmithMatch m) => m.Ticks.SelectMany(t => t.Events).Where(e => e.Kind == SimEventKind.CastStarted && e.SourceId == 1 && e.Amount == (int)AbilitySlot.E).Select(e => e.Tick).ToArray();
+
+            foreach (bool onOneTick in new[] { false, true })
+            {
+                var before = Ready().Send(1, Verb.CastE, x: 1_000);
+                if (!onOneTick) before.Step();
+                before.Send(1, SmithOrderKind.Claim).Until(start + 70);
+                Assert.Empty(Dashes(before));
+                Assert.Equal(Claimed, before.Kinds.Last().Kind);
+
+                var after = Ready().Send(1, SmithOrderKind.Claim);
+                if (!onOneTick) after.Step();
+                after.Send(1, Verb.CastE, x: 1_000).Until(start + 70);
+                Assert.Equal(new[] { start + 3 }, Dashes(after));
+                Assert.Equal(ClaimBreak.Cast, Assert.Single(after.Told, e => e.Kind == ClaimBroken).ClaimBreak);
+            }
+
+            var letGo = Ready().Send(1, SmithOrderKind.Claim).Step().Send(1, Verb.CastE, x: 1_000).Step().Send(1, SmithOrderKind.LetGo).Until(start + 70);
+            Assert.Equal(new[] { start + 3 }, Dashes(letGo));
+            Assert.Equal(ClaimBreak.LetGo, Assert.Single(letGo.Told, e => e.Kind == ClaimBroken).ClaimBreak);
+
+            // In the middle of his fists he cannot claim. The dash that waits for their end still comes.
+            var inCast = SmithMatch.Kneeling().Put(1, 0, 2_000).Send(1, Verb.CastQ, y: 1).Step().Send(1, Verb.CastE, x: 1_000).Step().Send(1, SmithOrderKind.Claim).Until(start + 80);
+            Assert.DoesNotContain(inCast.Told, e => e.Kind == ClaimBroken);
+            Assert.Equal(new[] { start + 57 }, Dashes(inCast));
+        }
+
         [Fact]
         public void Mirror_match()
         {

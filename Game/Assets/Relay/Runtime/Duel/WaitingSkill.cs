@@ -8,17 +8,17 @@ namespace Relay.Game
 {
     /// <summary>
     /// The skill that was pressed and has not been answered yet, or that was pressed a little too early and waits for its turn. The
-    /// server keeps it (rulings R20, R38 and R73) but does not say so, therefore this follows the same rules: only one that can start
-    /// within <see cref="CastingStage.BufferTicks"/> is kept, a click to walk or attack leaves it alone, and only another skill, stop,
+    /// server keeps it but does not say so, therefore this asks the same rules (<see cref="KeptCasts"/>): it waits through his own cast or
+    /// the end of a stun, a click to walk or attack leaves it alone, and so does a skill that is refused. Only another skill, stop,
     /// hold, a stun or death takes it away. It is only a sign on a button. Whether the skill is cast is up to the server.
     /// </summary>
     public sealed class WaitingSkill
     {
-        /// <summary>The server never keeps one for longer than four ticks. The rest is the way there and back.</summary>
-        public const double LongestSeconds = 1;
+        /// <summary>Longer than any cast of his own holds a hero (1.9 s) and the way there and back.</summary>
+        public const double LongestSeconds = 3;
 
         private readonly Func<HeroDef> kit;
-        private int readBefore, stunnedUntil;
+        private int readBefore, stunnedUntil, refusalsToCome;
         private double pressedAt;
 
         /// <param name="kit">Of the own hero. Null: Jinwoo's.</param>
@@ -39,7 +39,15 @@ namespace Relay.Game
         public void Order(Verb verb, SnapshotMessage newest, OwnHero own, double seconds, MapPoint cursor = default)
         {
             if (verb == Verb.Move || verb == Verb.AttackTarget || verb == Verb.Recall) return;
-            Slot = AbilitySlots.Of(verb) is AbilitySlot slot && IsKept(slot, newest, own) ? slot : (AbilitySlot?)null;
+            var pressed = AbilitySlots.Of(verb);
+            if (pressed.HasValue && !IsKept(pressed.Value, newest, own))
+            {
+                // The server will refuse it, and then what waited before goes on waiting.
+                if (Slot.HasValue) refusalsToCome++;
+                return;
+            }
+            Slot = pressed;
+            refusalsToCome = 0;
             Cursor = cursor;
             readBefore = newest.LastSequence;
             stunnedUntil = EndOf(StatusKind.Stun, newest);
@@ -58,7 +66,9 @@ namespace Relay.Game
             // One it had read before the button was pressed was about something else, and so are refused clicks.
             bool isSkill = refused.Reason == OrderRefusal.NoAbility || refused.Reason == OrderRefusal.NotReady
                 || refused.Reason == OrderRefusal.Busy || refused.Reason == OrderRefusal.Disabled || refused.Reason == OrderRefusal.TooMany;
-            if (isSkill && refused.Sequence > readBefore) Slot = null;
+            if (!isSkill || refused.Sequence <= readBefore) return;
+            if (refusalsToCome > 0) refusalsToCome--;
+            else Slot = null;
         }
 
         /// <summary>Call it every frame.</summary>
@@ -81,16 +91,12 @@ namespace Relay.Game
             // Never used and still not there: it is locked, and that is not kept.
             if (state.Charges > 0 && state.NextChargeTick == 0 && state.NextCastTick > tick) return false;
 
-            int free = Math.Max(state.NextCastTick, EndOf(StatusKind.Stun, newest));
-            if (slot == AbilitySlot.E) free = Math.Max(free, EndOf(StatusKind.Root, newest));
-            if (newest.Own.Cast is CastSnapshot told) free = Math.Max(free, EndOf(told.Slot, told.StartTick));
-            if (own?.Cast is OwnCast guessed) free = Math.Max(free, EndOf(guessed.Slot, guessed.StartTick));
-            // A charge that is not back when its turn comes is not waited for.
-            if (state.Charges == 0 && state.NextChargeTick > Math.Max(free, tick)) return false;
-            return tick >= free - CastingStage.BufferTicks;
+            int held = 0, disabled = EndOf(StatusKind.Stun, newest);
+            if (slot == AbilitySlot.E) disabled = Math.Max(disabled, EndOf(StatusKind.Root, newest));
+            if (newest.Own.Cast is CastSnapshot told) held = KeptCasts.HeldUntil(kit(), told.Slot, told.StartTick, told.DashStopped);
+            if (own?.Cast is OwnCast guessed) held = Math.Max(held, KeptCasts.HeldUntil(kit(), guessed.Slot, guessed.StartTick, false));
+            return KeptCasts.WhyNot(tick, held, disabled, state) == null;
         }
-
-        private int EndOf(AbilitySlot slot, int startTick) => startTick + (kit().Ability(slot)?.ControlTick ?? 0);
 
         private static int EndOf(StatusKind kind, SnapshotMessage newest)
         {

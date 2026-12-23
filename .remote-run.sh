@@ -1,0 +1,1 @@
+dotnet test Tests/Relay.Sim.Tests -c Release --nologo --filter "FullyQualifiedName~ReviewTests.More" --logger "console;verbosity=detailed" 2>&1 | grep -E "error|FAR|MORE|error|from|ASIDE|MATCH|SIX|LEAK|Passed|Failed|Message|Expected|Actual|   at Relay" | sort -u | cut -c1-400

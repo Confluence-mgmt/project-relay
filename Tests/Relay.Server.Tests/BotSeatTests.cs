@@ -108,6 +108,7 @@ namespace Relay.Server.Tests
             var known = new Dictionary<int, Relay.Sim.TeamView>();
             while (world.Tick < Ticks)
             {
+                Assert.True(rig.Now < 2_000 || rig.Host.State == HostState.Playing, string.Join("\n", rig.Log)); // or this would never end
                 if (world.Tick != thought)
                 {
                     thought = world.Tick;

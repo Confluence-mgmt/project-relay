@@ -109,6 +109,12 @@ namespace Relay.Tools
             }
 
             Line($"");
+            Line($"by spec and upgrade");
+            var played = records.SelectMany(r => Enumerable.Range(0, 6).Select(seat => (Spec: r.Specs[seat], Has: r.Winner is Team w && (int)w == seat / 3))).Where(s => s.Spec.Spec != SpecId.None).ToArray();
+            foreach (var spec in played.GroupBy(s => s.Spec.Spec).OrderBy(g => g.Key))
+                Line($"{spec.Key,-12} won {Percent(spec.Count(s => s.Has), spec.Count()),4} of {spec.Count(),5}: {string.Join(", ", spec.GroupBy(s => s.Spec.Upgrade).OrderBy(g => g.Key).Select(u => $"{(u.Key == UpgradeId.None ? "over before 6:15" : u.Key.ToString())} {Percent(u.Count(s => s.Has), u.Count())} of {u.Count()}"))}");
+
+            Line($"");
             Line($"what they did, share of the time");
             foreach (int role in new[] { 0, 1, 2 })
             {

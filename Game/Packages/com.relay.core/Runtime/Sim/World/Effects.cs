@@ -35,6 +35,9 @@ namespace Relay.Sim
 
         /// <summary>No walking, attacks or casts. Ends a windup, a dash and a cast that is not all out yet.</summary>
         Stun = 3,
+
+        /// <summary>He walks to the one who taunted him and hits him with basics. No orders and no casts, and it ends a cast and a dash as a stun does.</summary>
+        Taunt = 4,
     }
 
     /// <summary>One slow, root or stun from one source.</summary>

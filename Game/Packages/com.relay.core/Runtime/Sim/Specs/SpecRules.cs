@@ -199,6 +199,16 @@ namespace Relay.Sim
             }
         }
 
+        /// <summary>
+        /// A number that is another one whenever <see cref="AddStats"/> adds something else, so that a sheet is made anew only then.
+        /// </summary>
+        internal static int StackKey(HeroSpec spec, SpecMemory memory, int now)
+        {
+            int own = spec.Spec == SpecId.IronBody ? memory.Layers.CountBefore(now) : spec.Spec == SpecId.Warrior ? memory.Rage.CountBefore(now)
+                : spec.Spec == SpecId.Hunter ? 4 * memory.Hunt.Finished + memory.Hunt.Heads : 0;
+            return ((own * 8 + memory.PiercedStacks.CountBefore(now)) * 8 + memory.Blessings.CountBefore(now)) * 1_000 + (int)spec.Spec;
+        }
+
         /// <summary>How far the basic of this hero reaches.</summary>
         public static int ReachMm(HeroStats hero, HeroSpec spec) =>
             hero.RangeMm + (spec.Spec == SpecId.Hunter ? SpecTable.HunterReachMm : spec.Spec == SpecId.Longbow ? SpecTable.LongbowReachMm : 0);

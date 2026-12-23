@@ -13,16 +13,20 @@ namespace Relay.Sim
     {
         private const int SameGoalMm = 700, ThereMm = 400, SlipMm = 1_200, RestlessTicks = 2 * Simulation.TicksPerSecond, VainWalks = 2;
 
+        private const int MostHurried = Simulation.TicksPerSecond, MostThinking = 7 * Simulation.TicksPerSecond;
+
         private readonly BotRole _role;
         private readonly IReadOnlyList<IBotMode> _modes;
         private readonly BotReflex _reflex = new BotReflex();
         private int _lastOrderTick = int.MinValue / 2;
+        private readonly int _choosesAfter;
         private int _lastPrey, _waitsUntil, _vainWalks;
         private Vec2 _walkedFrom, _walkedTo;
 
         /// <param name="player">Who it is, whatever the seat: its random numbers follow this name and the seed.</param>
         /// <param name="modes">Null for the usual ones.</param>
-        public BotPlayer(int seat, BotRole role, BotSkill skill, ulong seed, string player, IReadOnlyList<IBotMode>? modes = null)
+        /// <param name="plan">The build it goes for: this spec and this upgrade. Null for one of its own.</param>
+        public BotPlayer(int seat, BotRole role, BotSkill skill, ulong seed, string player, IReadOnlyList<IBotMode>? modes = null, ChoiceNode? plan = null)
         {
             if (seat < 0 || seat >= WorldState.SeatCount) throw new ArgumentOutOfRangeException(nameof(seat));
             if (role < BotRole.UpperLane || role > BotRole.Jungle) throw new ArgumentOutOfRangeException(nameof(role));
@@ -31,11 +35,27 @@ namespace Relay.Sim
             Skill = skill ?? throw new ArgumentNullException(nameof(skill));
             Memory = new BotMemory(new RandomStream(seed, "bot-" + player), new RandomStream(seed, "bot-sense-" + player));
             _modes = modes ?? UsualModes();
+            // Its own stream, so that nothing else it does depends on what it chooses.
+            var chance = new RandomStream(seed, "bot-choice-" + player);
+            ChoiceSide spec = Either(), upgrade = Either();
+            Plan = plan ?? new ChoiceNode(spec, upgrade);
+            _choosesAfter = MostHurried + chance.Next(MostThinking);
+
+            ChoiceSide Either() => chance.Next(2) == 0 ? ChoiceSide.Left : ChoiceSide.Right;
         }
 
         public int Seat { get; }
         public BotSkill Skill { get; }
         public BotMemory Memory { get; }
+
+        /// <summary>The build it goes for: the spec of 2:00 and the upgrade of 6:00. What the shop recommends for it is <see cref="SpecTable.BuildOf"/>.</summary>
+        public ChoiceNode Plan { get; }
+
+        /// <summary>
+        /// Its choice, a few seconds after it can. Alive or dead. Null for none, or when it is made. Whoever takes over from a player goes on with the player's spec.
+        /// </summary>
+        public ChoiceSide? Choose(int tick, ChoiceTier? offer) => !(offer is ChoiceTier tier) || tick < ChoiceClock.OpenTick(tier) + _choosesAfter ? (ChoiceSide?)null
+            : tier == ChoiceTier.Branch ? Plan.Branch : Plan.Upgrade ?? ChoiceSide.Left;
 
         /// <summary>The mode that decided last, for tools. Null when it answered a blow or is dead.</summary>
         public IBotMode? Mode { get; private set; }

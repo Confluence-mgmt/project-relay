@@ -83,7 +83,7 @@ namespace Relay.Client
         {
             _world = new WorldState(0, heroes);
             var none = new NoOutcomes();
-            var stages = new StageSet { Combat = none, Casting = none, Projectiles = none, Recall = none, Lanes = none, Camps = none, Smith = none, Economy = none, Ending = none };
+            var stages = new StageSet { Combat = none, Casting = none, Projectiles = none, Recall = none, Lanes = none, Camps = none, Smith = none, Economy = none, Ending = none, Specs = none };
             // Only on tick 0 the structures and camps of the map would be put here. No snapshot has said anything of them.
             _world.Tick = 1;
             _units = new ShownUnits(_world, _rules.Map?.Field);
@@ -373,7 +373,7 @@ namespace Relay.Client
 
         private bool HasStarted(Kept kept, AbilitySlot slot, SnapshotMessage snapshot)
         {
-            if (!(_rules.Heroes[_seat].Ability(slot) is AbilityDef ability)) return false;
+            if (!(KitIn(snapshot).Ability(slot) is AbilityDef ability)) return false;
             int started = snapshot.Own!.Abilities[(int)slot].NextCastTick - ability.TicksBetweenCasts;
             return started >= kept.ReadFrom && started < snapshot.Tick;
         }
@@ -384,7 +384,7 @@ namespace Relay.Client
         /// </summary>
         private bool Waits(Kept kept, SnapshotMessage snapshot)
         {
-            var hero = _rules.Heroes[_seat];
+            var hero = KitIn(snapshot);
             var slot = AbilitySlots.Of(kept.Order.Verb)!.Value;
             var own = snapshot.Own!;
             if (!(hero.Ability(slot) is AbilityDef ability) || snapshot.Own!.Abilities[(int)slot].IsLocked || HasStarted(kept, slot, snapshot)) return false;
@@ -393,8 +393,8 @@ namespace Relay.Client
             int stunned = 0, disabled = 0;
             foreach (var status in own.Statuses)
             {
-                if (status.Kind == StatusKind.Stun) stunned = Math.Max(stunned, status.EndTick);
-                if (status.Kind == StatusKind.Stun || (status.Kind == StatusKind.Root && slot == AbilitySlot.E)) disabled = Math.Max(disabled, status.EndTick);
+                if (IsStun(status.Kind)) stunned = Math.Max(stunned, status.EndTick);
+                if (IsStun(status.Kind) || (status.Kind == StatusKind.Root && slot == AbilitySlot.E)) disabled = Math.Max(disabled, status.EndTick);
             }
             // Refused at the press, or later. The message about that can be later than the snapshot.
             var why = kept.Through is int through
@@ -407,6 +407,13 @@ namespace Relay.Client
         }
 
         private BagSnapshot _bag = BagSnapshot.Empty; // that he carries in the small world
+
+        /// <summary>What he plays with, as the server says. A spec changes how long his casts hold him, how far he dashes and how often he may.</summary>
+        internal static HeroSpec SpecOf(HeroDef kit, HeroSnapshot seen) => kit.Stats == null ? default : SpecChoice.Of(kit.Stats, seen.Node);
+
+        private HeroDef KitIn(SnapshotMessage snapshot) => SpecKits.Of(_rules.Heroes[_seat], SpecOf(_rules.Heroes[_seat], snapshot.Find(_seat + 1)!.Value));
+
+        private static bool IsStun(StatusKind kind) => kind == StatusKind.Stun || kind == StatusKind.Taunt;
 
         /// <summary>Makes the small world exactly what this snapshot says. Whoever is not in it is not in the way either.</summary>
         private void Load(SnapshotMessage snapshot)
@@ -425,6 +432,8 @@ namespace Relay.Client
                     _bag = bag;
                     hero.Carry(new HeroBag(bag.Slots, bag.SpentGold)); // his numbers follow from it
                 }
+                var spec = SpecOf(hero.Kit, seen);
+                if (hero.Spec.Spec != spec.Spec || hero.Spec.Upgrade != spec.Upgrade) hero.Take(spec, snapshot.Tick);
                 hero.Hp = seen.Hp;
                 hero.BrushRevealEndTick = int.MaxValue; // whoever is shown is seen, also in brush
                 hero.Position = seen.Position;

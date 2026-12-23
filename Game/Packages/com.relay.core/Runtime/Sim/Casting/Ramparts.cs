@@ -58,7 +58,7 @@ namespace Relay.Sim
                     Vec2 seen = rampart.Seen(target.Place);
                     Vec2 nearest = rampart.At(Math.Clamp(seen.X, -rampart.LengthMm / 2, rampart.LengthMm / 2), 0);
                     if (Ranges.InRange(nearest, target.Place, wall.HurtsWithinMm))
-                        tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, target.Id, damage, hero.AttackerBp, nearest - target.Place, kind: kind, canBeBlocked: false));
+                        tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, target.Id, damage, hero.AttackerBp, nearest - target.Place, kind: kind, canBeBlocked: false, amount: wall.Amount));
                 }
                 CastingStage.AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
             }

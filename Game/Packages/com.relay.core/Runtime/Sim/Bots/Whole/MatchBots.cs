@@ -66,6 +66,13 @@ namespace Relay.Sim
             bool looks = bot.Looks(world.Tick);
             // The one key of the shop comes first: he may be on his way out, and what else he wants he still wants at the next look.
             bool isBuying = looks && BotShopping.CanBuy(world, _map.Field, hero) && bot.TryPress(world.Tick);
+            // A choice is a press too. What else it wanted comes with the next look.
+            if (!isBuying && _map.Field != null && world.Choices.Offer(world.Tick, bot.Seat) is ChoiceTier tier && bot.Choose(world.Tick, tier) is ChoiceSide side)
+            {
+                int choice = (tier == ChoiceTier.Upgrade ? 2 : 0) + (int)side;
+                _orders.Add(new StampedCommand(world.Tick, new Command(bot.Seat, world.Seats[bot.Seat].LastSequence + 1, world.Tick, Verb.Choose, choice, 0, 0)));
+                return;
+            }
             TeamView? view = null;
             if (looks)
                 view = team == Team.Blue ? blue ??= TeamView.Of(world, _map, team) : red ??= TeamView.Of(world, _map, team);

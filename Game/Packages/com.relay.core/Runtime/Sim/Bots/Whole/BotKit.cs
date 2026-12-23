@@ -48,6 +48,7 @@ namespace Relay.Sim
             if (!MayPress(scene) || IsBehindArms(scene, foe)) return null;
             var me = scene.Me;
             int distance = scene.DistanceTo(foe.Place);
+            if (CanShout(scene, distance)) return Cast(scene, AbilitySlot.W, foe.Place - me.Place);
             for (int i = AbilitySlots.Count - 1; i >= 0; i--)
             {
                 var slot = (AbilitySlot)i;
@@ -84,6 +85,15 @@ namespace Relay.Sim
             }
             return null;
         }
+
+        /// <summary>A Vanguard makes everybody near him look at him. Not at the edge: until he shouts, they may take a step.</summary>
+        private static bool CanShout(BotScene scene, int distance) =>
+            scene.Me.Spec.Spec == SpecId.Vanguard && scene.CanPress(AbilitySlot.W)
+            && distance < (scene.Me.Spec.Upgrade == UpgradeId.WarCry ? SpecTable.WarCryRadiusMm : SpecTable.ShoutRadiusMm) - 500;
+
+        /// <summary>He is about to shout. If he took his arms down now, nobody would hear him.</summary>
+        internal static bool IsAboutToShout(BotScene scene) =>
+            scene.Me.Spec.Spec == SpecId.Vanguard && scene.Me.Cast is SeenCast cast && cast.Slot == AbilitySlot.W && scene.Tick - cast.StartTick <= SpecTable.ShoutTick;
 
         /// <summary>One of their minions stands in the way of a shot.</summary>
         private static bool IsCovered(BotScene scene, Vec2 target, int widthMm)

@@ -14,7 +14,7 @@ namespace Relay.Sim
             EntityId = seat + 1;
             Seat = seat;
             Team = Crossroads.TeamOf(seat);
-            Def = def;
+            Kit = Def = def;
             Hp = HighestMaxHp = MaxHp;
             Position = Crossroads.SpawnOf(seat);
             Facing = Crossroads.StartFacingOf(seat);
@@ -29,7 +29,52 @@ namespace Relay.Sim
         public int EntityId { get; }
         public int Seat { get; }
         public Team Team { get; }
-        public HeroDef Def { get; }
+
+        /// <summary>The plain hero, as he was when the match began.</summary>
+        public HeroDef Kit { get; }
+
+        /// <summary>What he plays with now: <see cref="Kit"/> with the numbers of his <see cref="Spec"/>.</summary>
+        public HeroDef Def { get; private set; }
+
+        /// <summary>Nothing before 2:15. Only <see cref="Take"/> changes it.</summary>
+        public HeroSpec Spec { get; private set; }
+
+        /// <summary>His stacks, his hunt and what the specs of others did to him. Only <see cref="SpecRules"/> writes in it.</summary>
+        public SpecMemory Memory { get; private set; } = new SpecMemory();
+
+        /// <summary>From here on he plays with this spec (docs/design/TREES.md). Nothing of an old cast may run any more. Cooldowns keep their share, and health changes by the usual rule.</summary>
+        public void Take(HeroSpec spec, int now)
+        {
+            HeroDef old = Def;
+            Def = SpecKits.Of(Kit, spec);
+            Spec = spec;
+            for (int slot = 0; slot < Abilities.Length; slot++)
+            {
+                if (!(old.Ability((AbilitySlot)slot) is AbilityDef before) || !(Def.Ability((AbilitySlot)slot) is AbilityDef after) || before.CooldownTicks == after.CooldownTicks) continue;
+                Abilities[slot] = CooldownCarry.Carry(Abilities[slot], now, before.CooldownTicks, after.CooldownTicks);
+            }
+            _sheet = null;
+            (Hp, HighestMaxHp) = StatFormulas.HealthAfterChange(Hp, HighestMaxHp, MaxHp);
+        }
+
+        /// <summary>For <see cref="SpecRules"/>. Null for a hero of a test without stats: he has no specs, and nobody's spec does anything to him.</summary>
+        public SpecHero? ForSpecs => Sheet is StatSheet sheet ? new SpecHero(EntityId, Spec, sheet, Memory) : (SpecHero?)null;
+
+        /// <summary>What his body shows of his stacks: the plates of Iron Body, the glow of a Warrior. 0 to 10, and 0 for everyone else.</summary>
+        public int ShownStacks => Spec.Spec == SpecId.IronBody ? Memory.IronLayers(SheetTick) : Spec.Spec == SpecId.Warrior ? Memory.RageStacks(SheetTick) : 0;
+
+        /// <summary>This button is ready at once.</summary>
+        internal void Refill(AbilitySlot slot)
+        {
+            if (Def.Ability(slot) is AbilityDef ability && !Abilities[(int)slot].IsLocked) Abilities[(int)slot] = new AbilityState(ability.Charges, 0, Abilities[(int)slot].NextCastTick);
+        }
+
+        /// <summary>The cooldown that runs on this button is so much shorter.</summary>
+        internal void Hasten(AbilitySlot slot, int ticks, int now)
+        {
+            AbilityState state = Abilities[(int)slot];
+            if (state.NextChargeTick > now) Abilities[(int)slot] = new AbilityState(state.Charges, Math.Max(now + 1, state.NextChargeTick - ticks), state.NextCastTick);
+        }
 
         /// <summary>From 0 to <see cref="MaxHp"/>. 0 means dead.</summary>
         public int Hp { get; set; }
@@ -41,21 +86,20 @@ namespace Relay.Sim
         public int Level => Experience.Level;
 
         /// <summary>
-        /// All his stats now, from his level and his items. Null for a hero of a test without any (<see cref="HeroDef.Stats"/>). It follows from the rest of
-        /// this state: it is only kept until one of the two changes, because it is asked for many times a tick.
+        /// All his stats now, from his level, his items, his spec and its stacks. Null for a hero of a test without any (<see cref="HeroDef.Stats"/>). It follows from the rest
+        /// of this state, and stays the same for a whole tick: what a hit sets off counts from the next one on.
         /// </summary>
         public StatSheet? Sheet
         {
             get
             {
-                if (Def.Stats == null || Bag.IsEmpty) return Def.Stats?.At(Level);
-                if (_sheet?.Level != Level || !ReferenceEquals(_sheetSlots, Bag.Slots))
-                {
-                    var sources = new List<StatStack>();
-                    Bag.AddStats(sources);
-                    (_sheet, _sheetSlots) = (new StatSheet(Def.Stats, Level, sources), Bag.Slots);
-                }
-                return _sheet;
+                if (Kit.Stats == null) return null;
+                if (_sheet?.Level == Level && ReferenceEquals(_sheetSlots, Bag.Slots)) return _sheet;
+                var sources = new List<StatStack>();
+                Bag.AddStats(sources);
+                SpecRules.AddStats(Spec, Memory, SheetTick, sources);
+                _sheetSlots = Bag.Slots;
+                return _sheet = sources.Count == 0 ? Kit.Stats.At(Level) : new StatSheet(Kit.Stats, Level, sources);
             }
         }
 
@@ -75,6 +119,23 @@ namespace Relay.Sim
 
         /// <summary>For a client, which has the bag from the server.</summary>
         public void Carry(HeroBag bag) => Bag = bag;
+
+
+        /// <summary>The tick that <see cref="Sheet"/> is for.</summary>
+        public int SheetTick { get; private set; }
+
+        /// <summary>A new tick begins. Stacks may have come or gone.</summary>
+        internal void Refresh(int now)
+        {
+            int before = SpecRules.StackKey(Spec, Memory, SheetTick);
+            SheetTick = now;
+            // Most of the time nothing has changed. The heads of a hunt change at the end of a tick, so they are asked for too.
+            int key = SpecRules.StackKey(Spec, Memory, now);
+            if (key != _sheetKey || key != before) _sheet = null;
+            _sheetKey = key;
+        }
+
+        private int _sheetKey;
 
         public int MaxHp => Sheet?[StatKind.Health] ?? Def.MaxHp;
 
@@ -126,13 +187,14 @@ namespace Relay.Sim
 
         /// <summary>What this part of a button does now, before defence, and which kind it is.</summary>
         /// <param name="first">At level 1. It counts for a hero without stats.</param>
-        public (int Damage, HitKind Kind) DamageOf(AmountId id, int first) => DamageOf(Sheet, id, first);
+        /// <param name="onHero">Some specs change what a button does to heroes, and not what it does to minions and camps.</param>
+        public (int Damage, HitKind Kind) DamageOf(AmountId id, int first, bool onHero = true) => DamageOf(Sheet, id, first, Spec, onHero);
 
-        internal static (int Damage, HitKind Kind) DamageOf(StatSheet? sheet, AmountId id, int first)
+        internal static (int Damage, HitKind Kind) DamageOf(StatSheet? sheet, AmountId id, int first, HeroSpec spec = default, bool onHero = true)
         {
             if (sheet == null) return (first, HitKind.Physical);
             var amount = sheet.Hero.Ability(id);
-            return (sheet.AmountOf(amount), amount.Hit!.Value);
+            return (SpecRules.AmountOf(spec, sheet, id, onHero), amount.Hit!.Value);
         }
 
         /// <summary>
@@ -285,6 +347,9 @@ namespace Relay.Sim
             return false;
         }
 
+        /// <summary>By a stun or a taunt: no orders of his own, and no casts.</summary>
+        public bool IsStunned => Has(StatusKind.Stun) || Has(StatusKind.Taunt);
+
         /// <summary>
         /// The share of its speed that a running cast leaves the hero (<see cref="AbilityDef.WalkingBp"/>). All of it without one, and 0 when
         /// the cast holds it.
@@ -317,6 +382,7 @@ namespace Relay.Sim
             clone.Shields = (Shield[])Shields.Clone();
             clone.Statuses = (Status[])Statuses.Clone();
             clone.Bag = Bag.Clone();
+            clone.Memory = Memory.Clone();
             (clone._sheet, clone._sheetSlots) = (null, null);
             return clone;
         }
@@ -327,7 +393,11 @@ namespace Relay.Sim
             hasher.Add(EntityId);
             hasher.Add(Seat);
             hasher.Add((int)Team);
-            Def.WriteTo(hasher);
+            Kit.WriteTo(hasher);
+            hasher.Add((int)Spec.Spec);
+            hasher.Add((int)Spec.Upgrade);
+            Memory.WriteTo(hasher);
+            hasher.Add(SheetTick);
             hasher.Add(Hp);
             Experience.WriteTo(hasher);
             hasher.Add(HighestMaxHp);

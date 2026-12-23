@@ -35,6 +35,7 @@ def tube(rows, caps=(1, 1)):
         for j in range(m): F.append([i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j]); U.append(np.array([(b[j], a[i]), (b[j + 1], a[i]), (b[j + 1], a[i + 1]), (b[j], a[i + 1])]))
     for on, i in zip(caps, (0, n - 1)):
         if not on: continue
+        if m % 2: f = [i * m + j for j in range(m)]; q = np.array([(b[j], a[i]) for j in range(m)]); F.append(f[::-1] if i == 0 else f); U.append(q[::-1] if i == 0 else q); continue
         h_ = m // 2          # the two halves of a ring face each other: close them with small quads
         for j in range(h_ - 1): f = [i * m + j, i * m + j + 1, i * m + m - 2 - j, i * m + m - 1 - j]; F.append(f[::-1] if i == 0 else f); L = b[j] + .03; e = b[-1] + .04 + (.04 if i else 0); q = np.array([(e, b[j]), (e, b[j + 1]), (e + .012, b[j + 1]), (e + .012, b[j])]); U.append(q[::-1] if i == 0 else q)
     if volume(P - P.mean(0), F) < 0: F = [f[::-1] for f in F]; U = [u[::-1] for u in U]
@@ -46,6 +47,19 @@ def sheet(G, fine, light, thick, out):
     def rows(n, m):
         u, v = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, m), indexing="ij"); R = G(u, v); N = np.cross(np.gradient(R, axis=0), np.gradient(R, axis=1)); N /= np.linalg.norm(N, axis=2, keepdims=True).clip(1e-9); N = N * (np.sign((N * np.asarray(out, float)).sum()) or 1); return np.concatenate([R, (R - N * thick)[:, ::-1]], 1), np.concatenate([u, u[:, ::-1]], 1), np.concatenate([v, v[:, ::-1]], 1), m
     R, u, v, m = rows(*fine); P, F, _ = tube(R); up = np.zeros(R.shape[:2]); up[:, :m] = 1; r, *_ = rows(*light); return P, F, u.ravel(), v.ravel(), up.ravel(), tube(r)
+
+def loops(F):
+    """The open borders of a mesh, each as an ordered ring of point numbers."""
+    nxt = dict(open_edges(F)); out = []
+    while nxt:
+        st = next(iter(nxt)); ring = [st]
+        while ring[-1] in nxt: ring.append(nxt.pop(ring[-1]))
+        out.append(ring)
+    return out
+
+def even(path, n):
+    """n points at even steps along a path of any columns."""
+    L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path[:, :3], axis=0), axis=1))]); return np.stack([np.interp(np.linspace(0, L[-1], n), L, path[:, k]) for k in range(path.shape[1])], 1)
 
 def cut(faces, fine=3):
     """Cut stone from flat faces (lists of points): every face its own, so that edges stay hard. Returns fine (points, faces) and the light version."""

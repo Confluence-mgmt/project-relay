@@ -26,7 +26,7 @@ def finish(g):
     a = np.degrees(np.arctan2(x[k], y[k] - .015)); zz = z[k]; r_ = np.hypot(x[k], y[k] - .015); arc = np.radians(a) * r_; silver, night, light = (.74, .72, .86), (.035, .018, .085), (.62, .17, .80)
     teeth = np.abs(((a / 12.) % 1) - .5) * 2; band = np.maximum(.345 - zz, 0); saw = zz - (.345 + .115 * (1 - teeth)); w = aa(saw, .003) * outer; lay(k, w * .94, night)                                           # night rises from the hem in long teeth
     lay(k, aa(np.abs(saw) - .0045, .002) * outer * .95, silver); saw2 = zz - (.375 + .30 * (1 - np.abs(((a / 24. + .5) % 1) - .5) * 2)); lay(k, aa(np.abs(saw2) - .0028, .002) * outer * .75, light)
-    X, Z = x[k], zz - 1.02; back = outer & (y[k] > 0) & (np.abs(a) < 60)                                                                            # the sign on her back: a prism, one ray in, three out
+    X, Z = np.radians(a) * .30, zz - 1.02; back = outer & (y[k] > 0) & (np.abs(a) < 70)                                                                            # the sign on her back: a prism, one ray in, three out
     tri_ = np.maximum(np.abs(X) * .866 + (Z - .16) * .5, -Z - .11) - .0; lay(k, aa(np.abs(tri_) - .0065, .002) * back * .95, night); lay(k, aa(tri_ + .0065, .002) * back * .55, (.30, .12, .55)); lay(k, aa(np.abs(tri_ + .020) - .0025, .002) * back * .9, silver)
     lay(k, aa(np.abs(X) - .0050, .002) * (Z > .17) * (Z < .40) * back * .9, (.95, .93, 1.))
     for s, cc in ((-.30, (.95, .16, .50)), (0., (.98, .68, .26)), (.30, (.20, .62, .95))): d = np.abs(X - s * (-.11 - Z)) - (.0045 + .012 * (-.11 - Z)); lay(k, aa(d, .002) * (Z < -.115) * (Z > -.36) * back * .9, cc)
@@ -37,7 +37,7 @@ def finish(g):
         bed = noise(at[k] * [9, 9, 4], 71, 3); vein = np.abs(noise(at[k] * 11 + 3, 72, 2)); facet = .60 + .55 * np.clip(N[k] @ np.array([-.45, -.55, .70]), -1, 1); e = 1 - step(far[k] + .0015 * bed, .0015, .0060); inner = step(far[k], .004, .050); base = np.array([.30, .10, .62]) * (1 - inner[:, None]) + np.array([.72, .22, .92]) * inner[:, None]
         v = base * (facet * (1 + .30 * bed))[:, None]; crack = np.clip(1 - vein / .05, 0, 1) * .8; v = v * (1 - crack[:, None]) + np.array([1., .62, .98]) * crack[:, None]; v = v * (1 - .92 * e[:, None]) + np.array([.98, .93, 1.]) * (.92 * e[:, None]); col[k] = v; rough[k] = .16 + .10 * np.abs(bed); metal[k] = 0; glow[k] = .16 + .40 * crack + .30 * e + .14 * inner
     k = kindof == "hair"
-    if k.any(): s = noise(at[k] * [210, 210, 10], 81, 2); g2 = noise(at[k] * [90, 90, 6], 82, 2); col[k] *= (1 + .26 * s + .12 * g2)[:, None] * (1 - .30 * step(-g2, .35, .95))[:, None]; hgt[k] = 1.3 * s; rough[k] = np.clip(.42 + .10 * s, .25, .9)
+    if k.any(): hang = 1 - step(z[k] - sk.face["hair"][2], -.05, .02); s = noise(at[k] * [210, 210, 10], 81, 2) * hang; g2 = noise(at[k] * [90, 90, 6], 82, 2) * hang; col[k] *= (1 + .26 * s + .12 * g2)[:, None] * (1 - .30 * step(-g2, .35, .95))[:, None]; hgt[k] = 1.3 * s; rough[k] = np.clip(.42 + .10 * s, .25, .9)
     k = np.isin(kindof, ("gold", "steel"))
     if k.any(): e = 1 - step(far[k], .0010, .0030); col[k] = col[k] * (1 - .7 * e[:, None]) + np.array([.95, .93, 1.]) * (.7 * e[:, None]) * np.where(z[k] < .7, .5, 1.)[:, None]
     H = np.zeros((SIZE, SIZE)); H[R, C] = hgt; own = np.zeros((SIZE, SIZE), bool); own[R, C] = True

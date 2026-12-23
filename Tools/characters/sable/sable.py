@@ -21,13 +21,13 @@ HS = HEAD * SIZE / 1.037                      # the head against the one the siz
 PALM = {2: (4, 14, 8), 3: (10, 18, 10), 4: (18, 26, 14), 5: (24, 32, 18), 1: (4, 10, 10)}          # left: open, the prism floats over it
 CLAW = {2: (2, 16, 12), 3: (14, 34, 22), 4: (26, 44, 28), 5: (32, 48, 30), 1: (10, 14, 14)}         # right: two fingers lead, the others follow
 PALE, LILAC, VIOLET, NIGHT, SILVER = (np.array(c) for c in ((.98, .96, 1.06), (.66, .52, .98), (.235, .085, .50), (.060, .030, .125), (.90, .90, 1.)))
-PRISM = np.array([.64, -.20, 1.46]); SPAN = (-.29, -.13, .10, .30); TOPS = (.045, -.04, .0)          # where it floats at rest, where its corners are, how unevenly it broke
+PRISM = np.array([.64, -.20, 1.46]); SPAN = (-.35, -.16, .13, .36); TOPS = (.055, -.05, .0)          # where it floats at rest, where its corners are, how unevenly it broke
 
 def mantle(sh, nk):
     """The mantle as a rule: height and side to a place. v runs from her left edge round the back to her right one, u from the shoulders to the ground."""
     def G(u, v):
         a = np.radians((v * 2 - 1) * -96); t = u ** 1.12; top = nk[2] - .055 - .055 * np.abs(np.sin(a)) ** 1.5; hem = .115 + .075 * np.abs(((v * 6) % 1) * 2 - 1) - .02 * np.cos(a)          # six points at the hem
-        x = (.235 + .455 * t) * np.sin(a); y = .015 + (.105 + .43 * t) * np.cos(a) - .02 * t * np.abs(np.sin(a)); fold = np.sin(v * 2 * np.pi * 9) * .034 * np.clip(t - .18, 0, 1) + np.sin(v * 2 * np.pi * 18 + 1) * .006 * np.clip(t - .3, 0, 1); k = 1 + fold / np.hypot(x, y - .015).clip(.05)
+        x = (.235 + .455 * t) * np.sin(a); y = .015 + (.105 + .43 * t) * np.cos(a) - .02 * t * np.abs(np.sin(a)); calm = step(np.abs(v - .5), .05, .13); fold = calm * np.sin(np.abs(v - .5) * 2 * np.pi * 9) * .036 * np.clip(t - .18, 0, 1) + np.sin(v * 2 * np.pi * 18 + 1) * .006 * np.clip(t - .3, 0, 1); k = 1 + fold / np.hypot(x, y - .015).clip(.05)
         return np.stack([x * k, .015 + (y - .015) * k, top + (hem - top) * t], -1)
     return G
 
@@ -63,6 +63,19 @@ def build():
         k = sorted({*range(0, len(path), every), len(path) - 1}); P, F, _ = tube(rows); add(name, p, np.column_stack([P, weights(len(P), bone) if bone else np.repeat(W_, 4, 0)]), F, tint, tube(rows[k]))
     def stone(name, faces, bone, p="crystal", tint=None): P, F, low = faces; add(name, p, np.column_stack([P, weights(len(P), bone)]), F, tint, low)
     def placed(shape, K, o): f = lambda P: o + P @ np.asarray(K).T; P, F, low = shape; return f(P), F, (f(low[0]), *low[1:])
+    def trim(name, X, F, r, bone_from=True, keep=lambda q: True, every=4, calm=6, p="gold", tint=None, lift=0., step_=.008):
+        """A silver bar laid on every open border of a cloth, calmed so that no triangle shows in it."""
+        N = normals(X, F)
+        for ring in loops(F):
+            q = X[ring]; ok_ = np.array([bool(keep(x)) for x in q[:, :3]]); q = np.column_stack([q, N[ring]]); closed = ring[0] == ring[-1]
+            if closed and not ok_.all() and ok_.any(): k = int(np.argmin(ok_)); q = np.concatenate([q[k:-1], q[:k + 1]]); ok_ = np.concatenate([ok_[k:-1], ok_[:k + 1]]); closed = False
+            for run in np.split(np.arange(len(q)), np.nonzero(np.diff(ok_.astype(int)))[0] + 1):
+                if not ok_[run[0]] or len(run) < 6: continue
+                a = q[run]; L = np.linalg.norm(np.diff(a[:, :3], axis=0), axis=1).sum()
+                if L < .08: continue
+                a = even(a, max(7, int(L / step_))); n = len(a); E = np.array([(i, (i + e) % (n - 1)) for i in range(n - 1) for e in (-1, 1)] if closed else [(i, i + e) for i in range(1, n - 1) for e in (-1, 1)]); b_ = a[:-1] if closed else a
+                for _ in range(calm): m_ = (b_[E[::2, 1]] + b_[E[1::2, 1]]) / 2; b_ = m_ * .5 + b_ * .5 if closed else np.concatenate([b_[:1], b_[1:-1] * .5 + m_ * .5, b_[-1:]])
+                a = np.concatenate([b_, b_[:1]]) if closed else b_; W_ = a[:, 3:3 + nb]; bar(name, a[:, :3] + a[:, -3:] * lift, r, W_=W_ / W_.sum(1, keepdims=True), side=a[:, -3:], every=every, p=p, tint=tint)
     seam = lambda q, a: np.exp(-(q / a) ** 2)
 
     # ---- skin: face, neck and hands ------------------------------------------------------------------------------------------------------------------
@@ -78,15 +91,16 @@ def build():
     X, F = subdivide(*select(B1, F1, (w(B1, "pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "neck_01", "upperarm_l", "upperarm_r") > .5) & (B1[:, 2] > zs - .11))[:2]); E_ = neighbours(len(X), F); k = step(X[:, 2], zs + .10, zs + .17)[:, None]; X[:, :3] = X[:, :3] * (.45 - .40 * k) + smooth(X[:, :3], E_, 14) * .55 * (1 - k) + smooth(X[:, :3], E_, 60) * .95 * k; hole = .036 + nk[2] + .55 * np.maximum(0, X[:, 1] - nk[1]) - X[:, 2]; X, F, _ = clip(X, F, np.where(w(X, "neck_01", "Head") > .3, hole, 1.)); P = xyz(X)
     ang = np.degrees(np.arctan2(P[:, 0], -(P[:, 1] - nk[1]))); X = grow(X, F, .006 + .0022 * ridge(34 * P[:, 2] + 22 * np.abs(P[:, 0]) + 2 * noise(P * 3, 3, 2)) * (1 - step(P[:, 2], zs + .06, zs + .24)) + .0022 * seam((np.abs(ang) % 30) - 15, 2.)); a, b = rim(X, F, .010); add("gi", "leather", a, b, 1.35)
     front = P[:, 1] < nk[1] + .01; lo = P[:, 2] - (zs - .075) - 1.05 * np.abs(P[:, 0]); hi = zs + .30 - .60 * np.abs(P[:, 0]) - P[:, 2]; belly = np.minimum(lo, hi); Y = np.column_stack([X, belly, lo, hi, P[:, 0]])          # the plate: a tall kite shape, its lower point on the belt
-    for n_, p_, f_, up, t_ in (("gi_plate", "wrap", np.where(front, belly, -1), .010, 1.2), ("gi_plate_edge", "gold", np.where(front, .0055 - np.abs(belly - .004), -1), .017, 1.), ("gi_plate_rib", "gold", np.where(front & (belly > .012), .0035 - np.abs(P[:, 0]), -1), .016, 1.), ("gi_plate_v", "gi", np.where(front & (belly > .018), .0065 - np.abs(((P[:, 2] - zs + 1.1 * np.abs(P[:, 0])) % .062) - .031), -1), .0135, LILAC)):
+    for n_, p_, f_, up, t_ in (("gi_plate", "wrap", np.where(front, belly, -1), .010, 1.2), ("gi_plate_rib", "gold", np.where(front & (belly > .012), .0035 - np.abs(P[:, 0]), -1), .016, 1.), ("gi_plate_v", "gi", np.where(front & (belly > .018), .0065 - np.abs(((P[:, 2] - zs + 1.1 * np.abs(P[:, 0])) % .062) - .031), -1), .0135, LILAC)):
         a, b, _ = clip(Y, F, f_); a[:, :3] += normals(a, b) * up; a, b = rim(a[:, :-4], b, .010); add(n_, p_, a, b, t_)
+    a, b, _ = clip(X, F, np.where(front, belly, -1)); a[:, :3] += normals(a, b) * .013; trim("gi_plate_edge", a, b, .0062, calm=3)
 
     # ---- sleeves: tight ink, long pale gloves with a point over the hand, a wide cuff like an opened leaf at the elbow ------------------------------------------
     for s, S in (("l", "L"), ("r", "R")):
         e_, r_ = J("lowerarm01", S), J("wrist", S); u_ = J("upperarm01", S); LA = np.linalg.norm(r_ - e_); ax_ = unit(r_ - e_); g = hands[S]; back = unit(-g["palm"] - ax_ * (-g["palm"] @ ax_)); K = np.stack([ax_, np.cross(back, ax_), back], 1)
         al = (B1[:, :3] - u_) @ unit(e_ - u_) / np.linalg.norm(e_ - u_); X, F = subdivide(*select(B1, F1, (w(B1, f"upperarm_{s}", f"lowerarm_{s}") > .5) & (al > .10))[:2]); X[:, :3] = smooth(X[:, :3], neighbours(len(X), F), 8); t = (X[:, :3] - e_) @ ax_ / LA; X, F, t = clip(X, F, .30 - t); X = grow(X, F, .006 + .0035 * ridge(42 * t + 2 * noise(X[:, :3] * 4, 14, 2)) * seam(t - .30, .25)); add(f"sleeve_{s}", "leather", *rim(X, F, .008), 1.35)
         X, F = subdivide(*select(B1, F1, w(B1, f"lowerarm_{s}", f"hand_{s}") > .5)[:2]); X[:, :3] += (smooth(X[:, :3], neighbours(len(X), F), 9) - X[:, :3]) * (1 - np.clip(w(X, f"hand_{s}") * 1.5 - .6, 0, 1))[:, None]; q = xyz(X) - e_; t = q @ ax_ / LA; th = np.degrees(np.arctan2(q @ K[:, 1], q @ K[:, 2])); f_ = np.minimum(t - .16, 1.10 + .42 * np.clip(1 - np.abs(th) / 60, 0, 1) - t)          # ends in a point over the back of the hand
-        X, F, f_ = clip(X, F, f_); q = xyz(X) - e_; t = q @ ax_ / LA; X = grow(X, F, .0062 + .0026 * ridge(30 * t + 1.6 * noise(X[:, :3] * 4, 15, 2)) * seam(t - .85, .25)); a, b = rim(X, F, .007); add(f"glove_{s}", "gi", a, b, PALE * .95); Y = np.column_stack([X, f_]); a, b, _ = clip(Y, F, .030 - np.abs(f_ - .034)); a[:, :3] += normals(a, b) * .003; add(f"glove_edge_{s}", "gold", *rim(a[:, :-1], b, .006))
+        X, F, f_ = clip(X, F, f_); q = xyz(X) - e_; t = q @ ax_ / LA; X = grow(X, F, .0062 + .0026 * ridge(30 * t + 1.6 * noise(X[:, :3] * 4, 15, 2)) * seam(t - .85, .25)); a, b = rim(X, F, .007); add(f"glove_{s}", "gi", a, b, PALE * .95); trim(f"glove_edge_{s}", X, F, .0048, keep=lambda q: (q - e_) @ ax_ / LA > .6, calm=4)
         def cuff(u, v): x = 1 - np.abs(2 * v - 1); a = (v - .5) * 2 * math.radians(158); r = .060 + .012 * u + .060 * u ** 1.4; long_ = .30 + .22 * (1 - np.abs(np.cos(a / 2))) ** .9 + .03 * np.cos(a); q = np.stack([(-.05 + u * long_) * LA / .27 * .8, -np.sin(a) * r, np.cos(a) * r * .95 - .015 * u], -1); return e_ + q @ K.T
         P, F, u, v, up, low = sheet(cuff, (22, 61), (5, 15), .006, back); band = step(u, .86, .88); rigid(f"cuff_{s}", "crimson", (P, F), [(f"lowerarm_{s}", 1.)], np.where(up[:, None] > .5, VIOLET * (1 + 1.6 * u[:, None]) * (1 - band[:, None]) + SILVER * band[:, None], NIGHT * 1.6), low)
 
@@ -94,7 +108,7 @@ def build():
     kn, an = J("lowerleg01", "L"), J("foot", "L"); X, F = subdivide(*select(B1, F1, (w(B1, "thigh_l", "thigh_r", "calf_l", "calf_r", "pelvis", "spine_01") > .5) & (B1[:, 2] > kn[2] - .06) & (B1[:, 2] < zs + .03))[:2]); X[:, :3] = smooth(X[:, :3], neighbours(len(X), F), 6); X = grow(X, F, .006); add("trousers", "leather", *rim(X, F, .008), .9)
     for s, S in (("l", "L"), ("r", "R")):
         k0, a0 = J("lowerleg01", S), J("foot", S); X, F = subdivide(*select(B1, F1, (w(B1, f"calf_{s}", f"foot_{s}", f"thigh_{s}") > .5) & (B1[:, 2] > .05) & (B1[:, 2] < k0[2] + .20))[:2]); X[:, :3] = smooth(X[:, :3], neighbours(len(X), F), 9); P = xyz(X); f_ = k0[2] + .045 + .115 * np.clip(1 - np.abs(np.degrees(np.arctan2(P[:, 0] - k0[0], -(P[:, 1] - k0[1])))) / 75, 0, 1) - P[:, 2]; X, F, f_ = clip(X, F, f_); P = xyz(X)
-        X = grow(X, F, .013 + .0035 * ridge(60 * P[:, 2] + 2 * noise(P * 3, 6, 2)) * (1 - step(P[:, 2], .10, .19)) + .004 * seam(np.degrees(np.arctan2(P[:, 0] - k0[0], -(P[:, 1] - k0[1]))), 7)); add(f"boot_{s}", "leather", *rim(X, F, .010), (1.0, .95, 1.05)); a, b, _ = clip(np.column_stack([X, f_]), F, .0075 - np.abs(f_ - .008)); a[:, :3] += normals(a, b) * .003; add(f"boot_edge_{s}", "gold", *rim(a[:, :-1], b, .006), .40)
+        X = grow(X, F, .013 + .0035 * ridge(60 * P[:, 2] + 2 * noise(P * 3, 6, 2)) * (1 - step(P[:, 2], .10, .19)) + .004 * seam(np.degrees(np.arctan2(P[:, 0] - k0[0], -(P[:, 1] - k0[1]))), 7)); add(f"boot_{s}", "leather", *rim(X, F, .010), (1.0, .95, 1.05)); trim(f"boot_edge_{s}", X, F, .0062, keep=lambda q: q[2] > .25, tint=.42)
         q = B1[(w(B1, f"foot_{s}", f"ball_{s}") > .3) & (B1[:, 2] < .12)][:, :3]; bl = J("toe2-1", S); x_ = unit((bl - a0) * [1, 1, 0]); y_ = np.array([-x_[1], x_[0], 0]); o0 = a0 * [1, 1, 0]; uu, vv = (q - a0) @ x_, (q - a0) @ y_; u0, u1 = uu.min() - .008, uu.max() + .055
         def shoe(n, m):
             R = []
@@ -125,12 +139,12 @@ def build():
                 for x in range(3):
                     for y in range(4): k = (ch == x) & (jj == y); W[r[k], c["spine_03"] if y == 0 else c[f"cape_{'lbr'[x]}{y}"]] += (s * q)[k]
         return W
-    n_out = np.sign((normals(P, F) * np.stack([P[:, 0], P[:, 1] - .015, 0 * P[:, 0]], 1)).sum(1)); outside = (up > .5) if n_out[up > .5].mean() > 0 else (up < .5); t = u[:, None]; shade = np.where(t < .42, PALE + (LILAC - PALE) * (t / .42), np.where(t < .78, LILAC + (VIOLET - LILAC) * ((t - .42) / .36).clip(0, 1), VIOLET + (NIGHT * 1.6 - VIOLET) * ((t - .78) / .22).clip(0, 1))); add("tail_mantle", "crimson", np.column_stack([P, hang(P, u, v)]), F, np.where(outside[:, None], shade, NIGHT * 1.7), low); sk.mantle = dict(neck=nk, inside=NIGHT)
+    n_out = np.sign((normals(P, F) * np.stack([P[:, 0], P[:, 1] - .015, 0 * P[:, 0]], 1)).sum(1)); outside = (up > .5) if n_out[up > .5].mean() > 0 else (up < .5); t = u[:, None]; shade = np.where(t < .42, PALE + (LILAC - PALE) * (t / .42), np.where(t < .78, LILAC + (VIOLET - LILAC) * ((t - .42) / .36).clip(0, 1), VIOLET + (NIGHT * 1.6 - VIOLET) * ((t - .78) / .22).clip(0, 1))); add("tail_mantle", "crimson", np.column_stack([P, hang(P, u, v)]), F, np.where(outside[:, None], shade, NIGHT * 1.5 * (1 - t) + VIOLET * 1.15 * t), low); sk.mantle = dict(neck=nk, inside=NIGHT)
     for q, vv_ in enumerate((0., 1.)): uu_ = np.linspace(0, 1, 41); path = G(uu_[None], np.full((1, 41), vv_))[0]; bar(f"mantle_edge{q}", path, .0085, W_=hang(path, uu_, np.full(41, vv_)), side=(0, 1, 0), every=5)
 
     # ---- yoke on the shoulders, two wings that end in points, the collar behind her head ------------------------------------------------------------------------------
-    ok = (w(B1, "spine_02", "spine_03", "clavicle_l", "clavicle_r", "neck_01", "upperarm_l", "upperarm_r") > .5) & (B1[:, 2] > nk[2] - .32); X, F = subdivide(*select(B1, F1, ok)[:2]); X[:, :3] = smooth(X[:, :3], neighbours(len(X), F), 45); P = xyz(X); fr = P[:, 1] < nk[1]; edge = np.where(fr, P[:, 2] - (nk[2] - .235) - .72 * np.abs(P[:, 0]), P[:, 2] - (nk[2] - .15)); out_ = .232 - np.abs(P[:, 0]); hole = nk[2] + .012 - .25 * np.maximum(0, nk[1] - P[:, 1]) - P[:, 2]; f_ = np.minimum(np.minimum(edge, out_), hole); X, F, f_ = clip(X, F, f_); X = grow(X, F, .024); a, b = rim(X, F, .014); add("gi_yoke", "gi", a, b, PALE); P = xyz(X); fr = P[:, 1] < nk[1]; f_ = np.where(P[:, 2] > nk[2] - .035, 1., np.minimum(np.where(fr, P[:, 2] - (nk[2] - .235) - .72 * np.abs(P[:, 0]), P[:, 2] - (nk[2] - .15)) - .012, .232 - np.abs(P[:, 0]) - .012))
-    for n_, p_, lo_, hi_, up, t_ in (("gi_yoke_edge", "gold", 0, .012, .004, 1.), ("gi_yoke_line", "wrap", .026, .040, .0025, 1.3)): a, b, _ = clip(np.column_stack([X, f_]), F, np.minimum(f_ - lo_, hi_ - f_)); a[:, :3] += normals(a, b) * up; add(n_, p_, *rim(a[:, :-1], b, .008), t_)
+    ok = (w(B1, "spine_02", "spine_03", "clavicle_l", "clavicle_r", "neck_01", "upperarm_l", "upperarm_r") > .5) & (B1[:, 2] > nk[2] - .32); X, F = subdivide(*select(B1, F1, ok)[:2]); X[:, :3] = smooth(X[:, :3], neighbours(len(X), F), 45); P = xyz(X); fr = P[:, 1] < nk[1]; edge = np.where(fr, P[:, 2] - (nk[2] - .235) - .72 * np.abs(P[:, 0]), P[:, 2] - (nk[2] - .15)); out_ = .232 - np.abs(P[:, 0]); hole = nk[2] + .012 - .25 * np.maximum(0, nk[1] - P[:, 1]) - P[:, 2]; f_ = np.minimum(np.minimum(edge, out_), hole); X, F, f_ = clip(X, F, f_); X = grow(X, F, .024); a, b = rim(X, F, .014); add("gi_yoke", "wrap", a, b, 1.0); trim("gi_yoke_edge", X, F, .0085, keep=lambda q: q[2] < nk[2] - .045, calm=8)
+    in_ = np.where(X[:, 1] < nk[1], X[:, 2] - (nk[2] - .235) - .72 * np.abs(X[:, 0]), X[:, 2] - (nk[2] - .15)) - .034; a, b, _ = clip(X, F, np.where(np.abs(X[:, 0]) < .19, in_, -1)); trim("gi_yoke_line", a, b, .0045, keep=lambda q: q[2] < nk[2] - .05 and abs(q[0]) < .185, calm=8, lift=.002)
     for s, sx in (("l", 1), ("r", -1)):
         for lay, (tipx, tipz, wide, drop, col) in enumerate(((.405, sh[2] + .010, .150, .060, VIOLET * 1.25), (.365, sh[2] + .085, .118, .040, PALE))):
             def wing(u, v): x = 2 * v - 1; o = np.stack([(.070 + (tipx - .070) * u) * sx + 0 * v, .012 + .010 * u + x * wide * np.sqrt(np.clip(np.sin(np.pi * np.clip(.22 + .78 * u, 0, 1)), 0, 1)) * (1 - .45 * u), nk[2] - .010 + (1 - lay) * -.012 + (tipz - nk[2] + .01) * u ** (1.25 if lay else 1.1) - (np.abs(x) ** 1.7) * drop * (1 - u) ** .7 * 1.7 + .010 * np.exp(-(x / .10) ** 2)], -1); return o
@@ -146,9 +160,9 @@ def build():
 
 def prism(sk, stone):
     """The broken prism: three long shards round a thread of light, and two splinters that never found their way back."""
-    for k in range(3): P, F, low = shard(k, .118, SPAN, TOPS[k], .012, seed=3); stone(f"prism_{'abc'[k]}", (P + PRISM, F, (low[0] + PRISM, *low[1:])), f"shard_{'abc'[k]}")
+    for k in range(3): P, F, low = shard(k, .150, SPAN, TOPS[k], .012, seed=3); stone(f"prism_{'abc'[k]}", (P + PRISM, F, (low[0] + PRISM, *low[1:])), f"shard_{'abc'[k]}")
     ringed = lambda z, r: [np.array([math.cos(a) * r, math.sin(a) * r, z]) for a in np.radians((30, 150, 270))]; a, b, d = ringed(-.22, .003), ringed(-.04, .024), ringed(.20, .003); P, F, low = cut([a[::-1], d] + [[p[i], p[(i + 1) % 3], q[(i + 1) % 3], q[i]] for p, q in ((a, b), (b, d)) for i in range(3)]); stone("prism_core", (P + PRISM, F, (low[0] + PRISM, *low[1:])), "prism", "ember")
-    for i, (o, s, b) in enumerate((((.145, .02, .17), .050, "a"), ((-.12, .05, -.15), .038, "b"))):
+    for i, (o, s, b) in enumerate((((.185, .02, .20), .060, "a"), ((-.15, .05, -.18), .045, "b"))):
         v = [np.array(x, float) * s for x in ((0, 0, 1.5), (.55, 0, 0), (-.3, .5, .1), (-.3, -.5, -.1), (0, 0, -1.2))]; P, F, low = cut([[v[0], v[i_], v[j]] for i_, j in ((1, 2), (2, 3), (3, 1))] + [[v[4], v[j], v[i_]] for i_, j in ((1, 2), (2, 3), (3, 1))], 2); stone(f"prism_chip{i}", (P + PRISM + o, F, (low[0] + PRISM + o, *low[1:])), "prism")
 
 def hairline(az): return HS * np.interp(np.abs(az), [0, 30, 55, 75, 95, 125, 180], [.064, .060, .044, .012, -.004, -.050, -.070])
@@ -158,24 +172,24 @@ def hair(sk, add, tree, ctr, B1, F1, w):
     combed fine, in two layers."""
     rng = np.random.default_rng(23); X, F, _ = select(B1, F1, w(B1, "Head") > .6); q = X[:, :3] - ctr; az = np.degrees(np.arctan2(q[:, 0], -q[:, 1])); a, b, u = clip(X, F, q[:, 2] - hairline(az)); a = grow(a, b, .001 + .010 * step(u, .004, .05)); add("scalp", "hair", a, b, (.50 * np.ones(3)) * [.8, .74, 1.])
     def skull(d, lift): r = tree.ray_cast(Vector(ctr), Vector(unit(d))); return np.array(r[0]) + unit(d) * lift
-    def strand(path, ups, wide, thick, tone, seed):
+    def strand(path, ups, wide, thick, tone, seed, lay):
         g = np.random.default_rng(seed); n0 = len(path); t0 = np.linspace(0, 1, n0); f1, f2 = g.uniform(0, 6, 2)
         def rows(n, xs, fine):
             t = np.linspace(0, 1, n); I = lambda q: np.stack([np.interp(t, t0, q[:, k]) for k in range(3)], 1); p, o = I(path), I(ups)
             if fine: p[1:-1] = smooth(p, np.array([(i, j) for i in range(n) for j in (i - 1, i + 1) if 0 <= j < n]), 3)[1:-1]
             T = np.gradient(p, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); s = np.cross(o, T); s /= np.linalg.norm(s, axis=1, keepdims=True); o = np.cross(T, s); w_, h_ = np.interp(t, t0, wide), np.interp(t, t0, thick); x = np.asarray(xs); comb = (.10 * np.cos(5 * np.pi * x + f1) + .07 * np.cos(11 * np.pi * x + f2)) * fine; up = np.sqrt(np.clip(1 - x ** 2, 0, 1)) * (1 + comb)
-            top = p[:, None] + s[:, None] * (x[None] * w_[:, None])[..., None] + o[:, None] * (up[None] * h_[:, None])[..., None]; k = [round(q) for q in np.linspace(len(x) - 1, 0, len(x) if fine else len(x))]; low = p[:, None] + s[:, None] * (x[None] * w_[:, None] * .98)[..., None] - o[:, None] * (.35 * h_[:, None, None]); return np.concatenate([top, low[:, k]], 1), t, x
-        R, t, x = rows(25, np.linspace(-1, 1, 21), 1.); P, F, _ = tube(R); xx = np.concatenate([x, x[::-1]]); c_ = .84 + .16 * np.cos(5 * np.pi * xx + f1) + .10 * np.cos(11 * np.pi * xx + f2) - .38 * (np.abs(xx) > .90); c_[21:] *= .45; sheen = .80 + .42 * np.exp(-((t - .34) / .13) ** 2) - .22 * step(t, .55, 1.); T_ = (tone * sheen[:, None] * c_[None]).reshape(-1, 1) * np.where(np.repeat(t, 42)[:, None] > .80, np.array([.62, .40, 1.05]), np.array([1.04, .98, 1.10])); r, *_ = rows(8, (-1, -.35, .35, 1), 0.); keep = tube(r); add("lock_wedge", "hair", np.column_stack([P, sk.rigid(len(P), "Head")]), F, T_, keep)
+            top = p[:, None] + s[:, None] * (x[None] * w_[:, None])[..., None] + o[:, None] * (up[None] * h_[:, None])[..., None]; low = p[:, None] + s[:, None] * (x[None] * w_[:, None] * .98)[..., None] - o[:, None] * (.35 * h_[:, None, None]); return np.concatenate([top, low[:, ::-1] if fine else low[:, [-1, 0]]], 1), t, x
+        R, t, x = rows(25, np.linspace(-1, 1, 21), 1.); P, F, _ = tube(R); xx = np.concatenate([x, x[::-1]]); c_ = .84 + .16 * np.cos(5 * np.pi * xx + f1) + .10 * np.cos(11 * np.pi * xx + f2) - .38 * (np.abs(xx) > .90); c_[21:] *= .45; sheen = .80 + .42 * np.exp(-((t - .34) / .13) ** 2) - .22 * step(t, .55, 1.); T_ = (tone * sheen[:, None] * c_[None]).reshape(-1, 1) * np.where(np.repeat(t, 42)[:, None] > .80, np.array([.62, .40, 1.05]), np.array([1.04, .98, 1.10])); r, *_ = rows(*((12, (-1, -.55, 0, .55, 1)) if lay else (8, (-1, 0, 1))), 0.); keep = tube(r); add("lock_wedge", "hair", np.column_stack([P, sk.rigid(len(P), "Head")]), F, T_, keep)
     def hem(az, sg): return HS * (np.interp(az, [48, 75, 110, 150, 180], [-.188, -.160, -.104, -.070, -.060]) - (.034 if sg < 0 else 0) * np.interp(az, [48, 120], [1, 0]))          # longest beside the jaw, short at the nape
     part_x = .030 * HS
-    for lay, (lift, count, wd) in enumerate(((.012, 9, .034), (.021, 11, .037))):
+    for lay, (lift, count, wd) in enumerate(((.010, 9, .042), (.018, 11, .046))):
         for sg in (1, -1):
             for i in range(count):
                 f = i / (count - 1); az = 50 + 130 * f ** .92 + rng.uniform(-3, 3); s_ = (1 - f) ** 1.1; start = unit((part_x, -.092 * HS * (s_ * 1.75 - .75), .088 * HS + .012 * HS * math.sin(math.pi * s_))) if i else unit((part_x, -.086 * HS, .066 * HS)); e = math.radians(az); side = unit((sg * math.sin(e), -math.cos(e), .10)); an = math.acos(np.clip(start @ side, -1, 1)); way, ups = [], []
                 for t in np.linspace(0, 1, 7): d = unit((start * math.sin((1 - t) * an) + side * math.sin(t * an)) / math.sin(an)); way.append(skull(d, HS * lift * (.35 + .65 * min(1, t * 2.5)))); ups.append(unit(d + (0, 0, .15)))
-                o = way[-1]; hz = ctr[2] + hem(az, sg) * (1 if lay else .92) + rng.uniform(-.004, .004); h_ = np.array([side[0], side[1], 0]) / math.hypot(side[0], side[1])
+                o = way[-1]; hz = ctr[2] + hem(az, sg) + (0 if lay else .012); h_ = np.array([side[0], side[1], 0]) / math.hypot(side[0], side[1])
                 for t in np.linspace(0, 1, 7)[1:]: tuck = -.020 * math.cos(e) * t if az < 90 else 0; way.append(np.array([*(o + h_ * HS * ((.050 + .030 * math.sin(e) ** 2) * t ** 1.25 + .012 * lay * t) + [0, -tuck * 0, 0])[:2], o[2] + (hz - o[2]) * t])); ups.append(unit(h_ + (0, 0, .12 * (1 - t))))
-                n = len(way); t = np.linspace(0, 1, n); strand(np.array(way), np.array(ups), wd * HS * np.interp(t, [0, .18, .5, .85, 1], [.42, .85, 1.05, 1.0, .78]) * rng.uniform(.92, 1.10), .0085 * HS * np.interp(t, [0, .3, .8, 1], [.6, 1., 1., .45]), rng.uniform(.88, 1.12) * (.80 if not lay else 1.), int(rng.integers(1e6)))
+                n = len(way); t = np.linspace(0, 1, n); strand(np.array(way), np.array(ups), wd * HS * np.interp(t, [0, .18, .5, .85, 1], [.46, .88, 1.05, 1.05, 1.02]) * rng.uniform(.96, 1.06), .0075 * HS * np.interp(t, [0, .3, .9, 1], [.7, 1., 1., .7]), rng.uniform(.88, 1.12) * (.80 if not lay else 1.), int(rng.integers(1e6)), lay)
 
 def circlet(sk, add, bar, stone, placed, tree, ctr):
     """A thin silver line that comes down to a point between the brows, with a small stone."""

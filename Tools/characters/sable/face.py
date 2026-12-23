@@ -38,5 +38,5 @@ def paint(P, C, m, seed=5):
     k = np.zeros(len(P)); k[near] = A; lay(k, (.014, .008, .014))
     X = x - e[0]; line = lambda x0, z0, x1, z1, w0, w1: (lambda t: np.clip(1.35 - np.abs((X - x0) * (z1 - z0) - (v - z0) * (x1 - x0)) / np.hypot(x1 - x0, z1 - z0) / (w0 + (w1 - w0) * t.clip(0, 1)), 0, 1) * (t > 0) * (t < 1))(((X - x0) * (x1 - x0) + (v - z0) * (z1 - z0)) / ((x1 - x0) ** 2 + (z1 - z0) ** 2))          # the mark, only on her left
     lay(line(-.0110, .066, -.0010, .0115, .0004, .0021) * front * .95, (.93, .92, .98))
-    for x1, col in ((-.0070, (.95, .10, .46)), (.0060, (.98, .66, .20)), (.0190, (.12, .62, .95))): lay(line(x1 * .10, -.0125, x1, -.0520 + abs(x1 - .006) * .35, .0021, .0008) * front * .95, col)
+    for x1, col in ((-.0085, (.95, .10, .46)), (.0055, (.98, .66, .20)), (.0195, (.12, .62, .95))): lay(line(x1 * .10, -.0125, x1, -.0600 + abs(x1 - .006) * .35, .0018, .0008) * front * .95, col)
     q = P - m["hair"]; az = np.degrees(np.arctan2(np.abs(q[:, 0]), -q[:, 1])); edge = np.interp(az, [0, 30, 55, 75, 95, 125, 180], [.064, .060, .044, .012, -.004, -.050, -.070]) - .006; k = q[:, 2] - edge; streak = .5 + .5 * np.sin(az * 5.1 + 2.2 * np.sin(az * .9)) * np.sin(az * 2.3 + 1.); lay(np.clip((k + .008 + .010 * streak) / .016, 0, 1) ** 1.4 * (z > c[2]) * .95, (.110, .095, .140)); return C

@@ -1,0 +1,159 @@
+# Shoulder: three ticks of a deep crouch, then he is a boulder behind his shield. Shield and stone shoulder lead, the axe drags. At the end he throws
+# himself back and skids to a stop. The clip runs on its own ground: the way he goes is in [walk], drawn for 4 metres in the ticks 3 to 12, free on 17.
+# When he meets a body sooner, the game cuts to the tick on which he stops.
+name = "braum_e"
+use = "braum_stance"
+ticks = 26
+legs = "stand"
+walk = [[0, 0], [3, 0], [12, 4.0], [26, 4.0]]
+skid = [9.75, 13.25]
+[marks]
+go = { rule = "go", drawn = 3 }
+stop = { rule = "stop", drawn = 12 }
+free = { rule = "go_free", drawn = 17 }
+[limits]
+foot = 60
+pelvis = 14
+Head = 20
+
+[poses.coil]      # sits back and down like a bull, the shield pulled in
+hips = [0.03, -0.20, -0.42]
+hips_rot = [-6, 22, 0]
+chest_rot = [8, 32, 6]
+head_rot = [0, 14, 0]
+hand_l = [-0.12, 0.56, 0.80]
+elbow_l = 62
+shield = [4, 12, 0]
+hand_r = [0.60, -0.10, 0.80]
+elbow_r = 50
+back_r = 0.2
+axe = [-80, 34, 0]
+
+[poses.boulder]   # shield up in front, the stone right behind its rim, the axe low behind
+hips = [0.0, 0.08, -0.30]
+hips_rot = [26, 24, 0]
+chest_rot = [46, 32, 10]
+head_rot = [4, 18, 0]
+hand_l = [-0.11, 0.74, 1.00]
+elbow_l = 58
+shield = [2, 16, 0]
+hand_r = [0.61, 0.25, 0.91]
+elbow_r = 19
+back_r = 0.4
+axe = [-126, 45, 11]
+
+[[key]]
+at = 0
+pose = "guard"
+[[key]]            # the shield comes before his head goes down
+at = 1
+hand_l = [-0.28, 0.58, 0.92]
+shield = [10, 20, 0]
+[[key]]
+at = 2
+pose = "coil"
+arrive = 0.6
+[[key]]
+at = 3
+pose = "coil"
+hips = [0.03, -0.18, -0.45]
+[[key]]
+at = 4.8
+pose = "boulder"
+arrive = 0.8
+[[key]]
+at = 9.6
+pose = "boulder"
+hips = [0.0, 0.14, -0.27]
+chest_rot = [48, 35, 12]
+hand_l = [-0.10, 0.80, 1.02]
+[[key]]            # the blow: the shield is rammed out, his weight goes back over his heels
+at = 12
+pose = "boulder"
+hips = [0.02, -0.14, -0.36]
+hips_rot = [2, 4, 0]
+chest_rot = [14, 8, 4]
+head_rot = [0, 8, 0]
+hand_l = [-0.16, 0.60, 1.06]
+shield = [4, 34, 0]
+hand_r = [0.63, 0.03, 0.93]
+axe = [-90, 42, 32]
+[[key]]
+at = 14.5
+pose = "guard"
+hips = [0.02, -0.12, -0.38]
+hips_rot = [-12, 4, 0]
+chest_rot = [-2, 10, 2]
+hand_l = [-0.26, 0.54, 0.98]
+shield = [10, 32, 0]
+hand_r = [0.65, 0.09, 0.96]
+elbow_r = 46
+axe = [-58, 39, 47]
+[[key]]
+at = 19
+pose = "guard"
+hips = [0.0, 0.03, -0.24]
+chest_rot = [-16, 17, 0]
+[[key]]
+at = 26
+pose = "guard"
+
+[[feet]]
+at = 0
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -56, 0]
+[[feet]]
+at = 3
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -50, 22]
+[[feet]]
+at = 3.6
+foot_r = [0.29, -0.26, 0.05, -40, 46]
+[[feet]]
+at = 4.4
+foot_r = [0.24, 0.55, 0.20, -24, 50]
+foot_l = [-0.27, 0.34, 0, 6, 30]
+[[feet]]
+at = 4.9
+foot_l = [-0.25, 0.44, 0.06, 6, 52]
+[[feet]]
+at = 5.7
+foot_r = [0.16, 1.633, 0.03, -14, -4]
+[[feet]]
+at = 6
+foot_r = [0.16, 1.64, 0, -14, -4]
+foot_l = [-0.18, 1.30, 0.24, 8, 60]
+[[feet]]
+at = 7.4
+foot_r = [0.16, 1.64, 0, -14, 34]
+[[feet]]
+at = 7.6
+foot_l = [-0.14, 2.60, 0.12, 8, 4]
+[[feet]]
+at = 8.0
+foot_l = [-0.16, 2.793, 0.03, 8, -4]
+[[feet]]
+at = 8.2
+foot_r = [0.17, 1.80, 0.12, -16, 56]
+foot_l = [-0.16, 2.80, 0, 8, -4]
+[[feet]]
+at = 9.2
+foot_l = [-0.17, 2.80, 0, 8, 26]
+[[feet]]           # both heels go down in front of him and scrape over the stones
+at = 9.6
+foot_l = [-0.19, 3.00, 0.07, 8, 20]
+[[feet]]
+at = 10.2
+foot_r = [0.28, 3.02, 0, -50, 0]
+foot_l = [-0.24, 3.72, 0.06, 8, -12]
+[[feet]]
+at = 10.7
+foot_l = [-0.27, 3.95, 0, 10, 0]
+[[feet]]
+at = 13
+foot_l = [-0.27, 4.34, 0, 8, 0]
+foot_r = [0.30, 3.68, 0, -56, 0]
+[[feet]]
+at = 26
+foot_l = [-0.27, 4.34, 0, 8, 0]
+foot_r = [0.30, 3.68, 0, -56, 0]

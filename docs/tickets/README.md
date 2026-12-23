@@ -117,7 +117,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-110 | Stats and levels alive in the match | serial | cloud | T-069, T-086, T-092, T-102, T-103, T-095, T-097, T-098, T-109, T-116, T-118, T-119, T-122 | review |
 | T-112 | Attack speed and haste follow the sheet | serial | cloud | T-110, T-127 | todo |
 | T-111 | One look for the whole screen | serial | cloud | T-099 | merged |
-| T-113 | The shop on screen | parallel | cloud | T-099 | review |
+| T-113 | The shop on screen | parallel | cloud | T-099 | merged |
 | T-116 | The dash starts on time | serial | cloud | T-103 | review |
 | T-117 | Choosing a spec on screen | parallel | cloud | T-099 | merged |
 | T-118 | Specs as plain rules | parallel | cloud | T-095, T-109 | merged |
@@ -142,6 +142,9 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-137 | Vex, the assassin | serial | cloud | T-110, T-105 | in flight |
 | T-138 | Mira, the battle mystic | serial | cloud | T-110, T-105 | in flight |
 | T-139 | The path test never goes red by chance | parallel | cloud | none | in flight |
+| T-140 | Sable's body and moves | parallel | cloud | none | in flight |
+| T-141 | Vex's body and moves | parallel | cloud | none | in flight |
+| T-142 | Mira's body and moves | parallel | cloud | none | in flight |
 
 ## Phase 4
 

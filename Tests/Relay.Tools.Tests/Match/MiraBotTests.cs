@@ -41,27 +41,39 @@ namespace Relay.Tools.Tests.Matches
             Assert.True(jumps >= 3 && friends >= 10 && self >= 3 && beats >= 5, $"{jumps} {friends} {self} {beats}");
         }
 
-        /// <summary>Whoever stands in her field walks out of it before most of its beats. One who has made up his mind to stay does so for the whole field.</summary>
+        /// <summary>Whoever stands in the field of the others is sent by the shortest way to a place just outside, and is out before the second beat. In his own he stays where he likes.</summary>
         [Fact]
         public void They_walk_out_of_a_field()
         {
-            int stayed = 0, left = 0;
-            for (ulong seed = 1; seed <= 20; seed++)
+            Vec2 middle = new(0, 26_000), place = new(800, 26_600);
+            foreach (var (team, sent) in new[] { (Team.Blue, true), (Team.Red, false) })
             {
-                var simulation = new Simulation(new WorldState(seed, Enumerable.Repeat(MiraKit.Hero, 6).ToArray()), Map);
-                var world = simulation.World;
-                var bots = new MatchBots(Map, Enumerable.Range(0, 6).Select(s => new BotPlayer(s, MatchBots.RoleOf(s), BotSkill.Exact, seed, $"p{s}")).ToArray());
-                for (int i = 0; i < 6; i++) world.Heroes[i].Position = new Vec2(i < 3 ? -60_000 : 60_000, 26_000);
-                world.Heroes[3].Position = new Vec2(0, 26_000);
-                world.Heroes[0].Position = new Vec2(-8_500, 26_000);
-                world.SetResonances(new[] { new Resonance(Team.Blue, 1, 1, new Vec2(0, 26_000), 0, 30, 3, 3_000, 10_000, (75, HitKind.Magic), 45) });
-                int hurt = 0;
-                while (world.Tick < 95) hurt += simulation.Step(bots.Think(world)).Events.Count(e => e.CastId == 1 && e.TargetId == 4 && e.Kind == SimEventKind.Damage);
-                if (hurt <= 1) left++;
-                else stayed++;
+                int went = 0;
+                for (ulong seed = 1; seed <= 20; seed++)
+                {
+                    var simulation = new Simulation(new WorldState(seed, Enumerable.Repeat(MiraKit.Hero, 6).ToArray()), Map);
+                    var world = simulation.World;
+                    var bots = new MatchBots(Map, Enumerable.Range(0, 6).Select(s => new BotPlayer(s, MatchBots.RoleOf(s), BotSkill.Exact, seed, $"p{s}")).ToArray());
+                    world.Heroes[3].Position = place;
+                    world.SetResonances(new[] { new Resonance(team, team == Team.Blue ? 1 : 4, 1, middle, 0, 30, 3, 3_000, 10_000, (75, HitKind.Magic), 45) });
+                    bool isSent = false;
+                    int hurt = 0;
+                    while (world.Tick < 95)
+                    {
+                        var orders = bots.Think(world);
+                        // 0.7 m outside, straight away from the middle.
+                        isSent |= orders.Any(o => o.Command.Seat == 3 && o.Command.Verb == Verb.Move
+                            && Ranges.InRange(new Vec2(o.Command.AimXMm, o.Command.AimYMm), middle + Direction.From(place - middle).Offset(3_700), 300));
+                        hurt += simulation.Step(orders).Events.Count(e => e.TargetId == 4 && e.Kind == SimEventKind.Damage);
+                    }
+                    if (!isSent) continue;
+                    went++;
+                    Assert.InRange(hurt, 0, 1);
+                }
+                _output.WriteLine($"{team}: {went} of 20 went");
+                // This one makes up his mind to go three times of four.
+                Assert.InRange(went, sent ? 10 : 0, sent ? 19 : 0);
             }
-            _output.WriteLine($"{left} left, {stayed} stayed");
-            Assert.True(left >= 10, $"{left} left, {stayed} stayed");
         }
     }
 }

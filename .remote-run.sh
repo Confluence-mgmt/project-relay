@@ -1,0 +1,2 @@
+export PATH=/opt/dotnet:$HOME/.dotnet:$PATH
+for x in "Tests/Relay.Sim.Tests RampartTests|Smith|LaneMarch|Random_play_replays|T19_same" "Tests/Relay.Server.Tests Visibility|MatchHost" "Tests/Relay.Protocol.Tests Message"; do set -- $x; dotnet test $1 --filter "$2" 2>&1 | grep -E "error|^  Failed|Assert|Expected|Actual|Failed!|Passed!|cs:line|Tick" | grep -v xUnit | cut -c1-300 | sort -u | head -60; done

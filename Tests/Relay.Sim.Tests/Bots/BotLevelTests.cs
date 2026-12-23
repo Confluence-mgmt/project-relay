@@ -148,6 +148,7 @@ namespace Relay.Sim.Tests.Bots
                         && hero.Order != OrderKind.Attack && hero.Hp == hero.MaxHp | !AtHome(hero);
                     stands[s] = isIdle && world.Tick > 900 && world.Status == MatchStatus.Playing ? stands[s] + 1 : 0;
                     stuck[s] = isIdle && hero.MoveGoal.HasValue ? stuck[s] + 1 : 0;
+                    if (stuck[s] == 58) Console.WriteLine($"STUCK seed {seed} tick {world.Tick} seat {s} {hero.Kit.Stats!.Name} {hero.Spec.Spec} at {hero.Position} goal {hero.MoveGoal} order {hero.Order} route {string.Join('/', hero.Route)} status {string.Join('/', hero.Statuses.Select(x => x.Kind))} near {string.Join('/', world.Heroes.Where(h => h != hero && h.IsAlive && Ranges.InRange(h.Position, hero.Position, 1_500)).Select(h => (h.Seat, h.Position)))} units {string.Join('/', Enumerable.Range(0, world.UnitCount).Select(world.UnitAt).Where(u => u.Id > 6 && u.IsAlive && Ranges.InRange(u.Place, hero.Position, 2_500)).Select(u => (u.Kind, u.Place)))} mode {bots.Bots.FirstOrDefault(b => b.Seat == s)?.Mode?.GetType().Name}");
                     if (steady.Contains(s)) continue;
                     played.LongestStand = Math.Max(played.LongestStand, stands[s]);
                     played.LongestStuck = Math.Max(played.LongestStuck, stuck[s]);

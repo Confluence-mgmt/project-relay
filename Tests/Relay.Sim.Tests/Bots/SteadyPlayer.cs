@@ -15,12 +15,16 @@ namespace Relay.Sim.Tests.Bots
         private readonly Queue<Command?> _orders = new();
         private bool _isGoingHome;
         private int _lastSequence;
+        private ChoiceSide Wanted => Environment.GetEnvironmentVariable("SIDE" + _seat) == "1" ? ChoiceSide.Left : ChoiceSide.Right;
 
         public SteadyPlayer(int seat) => (_seat, _side) = (seat, seat < 3 ? -1 : 1);
 
         /// <summary>What he decided a third of a second ago.</summary>
         public Command? Play(WorldState world)
         {
+            // He plays with his fists and arrows alone, so he takes the specs in which they hurt most.
+            if (world.Choices.Offer(world.Tick, _seat) is ChoiceTier tier && world.Tick == ChoiceClock.OpenTick(tier) + 60)
+                return new Command(_seat, _lastSequence = Math.Max(_lastSequence, world.Seats[_seat].LastSequence) + 1, 0, Verb.Choose, (tier == ChoiceTier.Upgrade ? 2 : 0) + (int)Wanted, 0, 0);
             _orders.Enqueue(world.Tick % OrderEvery == _seat ? Decide(world) : null);
             if (_orders.Count <= LateTicks || !(_orders.Dequeue() is Command order) || !world.Heroes[_seat].IsAlive) return null;
             _lastSequence = Math.Max(_lastSequence, world.Seats[_seat].LastSequence) + 1;

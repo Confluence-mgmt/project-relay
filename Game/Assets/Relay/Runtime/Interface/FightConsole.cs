@@ -13,8 +13,8 @@ namespace Relay.Game
     public sealed class FightConsole
     {
         private const float FlashSeconds = 0.35f;
-        private const float Button = 118f, ButtonTall = 76f, Life = 34f, Rank = 8f, Slot = 44f, GoldWidth = 160f, Edge = 8f, Below = 12f;
-        private const float Middle = 4f * Button + 3f * Look.Gap, Tall = Life + 6f + ButtonTall + 6f + Rank, Items = 3f * Slot + 2f * 6f;
+        private const float Button = 118f, ButtonTall = 76f, Life = 34f, Level = 8f, Slot = 44f, GoldWidth = 160f, Edge = 8f, Below = 12f;
+        private const float Middle = 4f * Button + 3f * Look.Gap, Tall = Life + 6f + ButtonTall + 6f + Level, Items = 3f * Slot + 2f * 6f;
 
         private const float Sign = 132f, SignTall = 24f;
 
@@ -30,8 +30,8 @@ namespace Relay.Game
 
         private readonly float[] pressedAt = { -10f, -10f, -10f, -10f }, castAt = { -10f, -10f, -10f, -10f }, readyAt = { -10f, -10f, -10f, -10f };
         private readonly bool[] wasWaiting = new bool[AbilitySlots.Count];
-        private readonly KeptText[] waits = KeptText.Many(2 * AbilitySlots.Count), charges = KeptText.Many(AbilitySlots.Count);
-        private readonly KeptText life = new KeptText(), rank = new KeptText(), nextRank = new KeptText(), gold = new KeptText(), gain = new KeptText();
+        private readonly KeptText[] waits = KeptText.Many(2 * AbilitySlots.Count), charges = KeptText.Many(AbilitySlots.Count), opens = KeptText.Many(AbilitySlots.Count);
+        private readonly KeptText life = new KeptText(), level = new KeptText(), nextLevel = new KeptText(), gold = new KeptText(), gain = new KeptText();
 
         /// <summary>For a new match.</summary>
         public void Forget()
@@ -49,7 +49,7 @@ namespace Relay.Game
         /// <summary>The server said that the own hero has cast.</summary>
         public void HasCast(AbilitySlot slot) => castAt[(int)slot] = Time.unscaledTime;
 
-        /// <param name="panel">Of a whole match. In a duel there is no gold, no rank and no item.</param>
+        /// <param name="panel">Of a whole match. In a duel there is no gold, no level and no item.</param>
         public void Draw(HudPen pen, Rect area, DuelSession session, IReadOnlyList<HeroBar> bars, MatchPanel panel)
         {
             float unit = pen.Scale;
@@ -68,9 +68,9 @@ namespace Relay.Game
             }
             if (!panel.IsMatch) return;
 
-            Rect way = pen.Place(middle, 0f, Tall - Rank, Middle, Rank);
+            Rect way = pen.Place(middle, 0f, Tall - Level, Middle, Level);
             pen.Fill(way, Look.Hollow);
-            pen.Fill(new Rect(way.x, way.y, way.width * panel.RankPart, way.height), Look.Brass);
+            pen.Fill(new Rect(way.x, way.y, way.width * panel.LevelPart, way.height), Look.Brass);
             DrawPortrait(pen, pen.Place(middle, -Look.Gap - Tall, 0f, Tall, Tall), session, id, panel);
             for (int i = 0; i < 6; i++) pen.DrawHollow(pen.Place(middle, Middle + Look.Gap + i % 3 * (Slot + 6f), (Tall - 2f * Slot - 6f) / 2f + i / 3 * (Slot + 6f), Slot, Slot));
             DrawGold(pen, pen.Place(middle, Middle + 2f * Look.Gap + Items, 0f, GoldWidth, Tall), panel);
@@ -112,7 +112,7 @@ namespace Relay.Game
             if (session.Who.IsKnown) pen.Put(where, HeroKit.LetterOf(session.Who.HeroOf(id - EntityIds.FirstHero)), Look.Title, isDead ? Look.Quiet : Look.Parchment);
             Rect badge = pen.Place(where, Tall - 34f, Tall - 34f, 34f, 34f);
             pen.DrawPlate(badge, Look.Hollow);
-            pen.Put(badge, rank.Of(panel.Rank, n => $"{n}"), Look.Number, Look.Brass);
+            pen.Put(badge, level.Of(panel.Level, n => $"{n}"), Look.Number, Look.Brass);
         }
 
         private void DrawGold(HudPen pen, Rect where, MatchPanel panel)
@@ -120,7 +120,7 @@ namespace Relay.Game
             pen.DrawPlate(where, Look.Plate);
             pen.Put(pen.Place(where, 10f, 10f, GoldWidth - 20f, 32f), gold.Of(panel.Gold, g => $"{g} gold"), Look.Number, Look.Brass, TextAnchor.MiddleLeft);
             // Both numbers in one, because the line depends on both.
-            pen.Put(pen.Place(where, 10f, 42f, GoldWidth - 12f, 24f), nextRank.Of((panel.Rank * 1_000_000L + panel.NextRankGold) * (pen.Scale < ShortBelow ? -1 : 1), n => RankLine(n)), Look.Small, Look.Quiet, TextAnchor.MiddleLeft);
+            pen.Put(pen.Place(where, 10f, 42f, GoldWidth - 12f, 24f), nextLevel.Of((panel.Level * 1_000_000L + panel.LevelMissing) * (pen.Scale < ShortBelow ? -1 : 1), n => LevelLine(n)), Look.Small, Look.Quiet, TextAnchor.MiddleLeft);
             // Until the shop is there, what was just earned stands here.
             if (panel.Gain > 0) pen.Put(pen.Place(where, 10f, 74f, GoldWidth - 20f, 36f), gain.Of(panel.Gain, g => $"+{g}"), Look.Number, Look.Parchment, TextAnchor.MiddleLeft);
         }
@@ -150,12 +150,12 @@ namespace Relay.Game
             else
             {
                 pen.Put(pen.Place(box, 6f, 3f, 20f, 22f), Keys[slot], Look.Small, Look.Quiet);
-                pen.Put(pen.Place(box, 0f, 6f, Button, 44f), Wait(waits[slot], button.WaitSeconds), Look.Key, button.IsLocked ? Look.Quiet : Look.Parchment);
+                pen.Put(pen.Place(box, 0f, 6f, Button, 44f), button.IsLocked ? opens[slot].Of(button.FromLevel, n => $"{n}") : Wait(waits[slot], button.WaitSeconds), Look.Key, button.IsLocked ? Look.Quiet : Look.Parchment);
             }
             // A stun, a root, death or another skill is in the way: a line through the letter, for those who see no difference in light.
             if (button.IsReady && button.IsHeld && !button.IsMissing) pen.Fill(new Rect(box.center.x - 22f * unit, box.y + 27f * unit, 44f * unit, 3f * unit), Look.Red);
 
-            string below = isNext ? "NEXT" : button.IsMissing ? "not made yet" : button.IsLocked ? "not open yet" : name;
+            string below = isNext ? "NEXT" : button.IsMissing ? "not made yet" : button.IsLocked ? "at level" : name;
             pen.Put(pen.Place(box, 0f, ButtonTall - 24f, Button, 20f), below, Look.Caption, isNext ? Look.Brass : isLit ? Look.Parchment : Look.Quiet);
 
             // How many are left, and when the next one is back. While it cannot be used the big number says all.
@@ -173,8 +173,8 @@ namespace Relay.Game
             return shield > 0 ? $"{both / 100_000} / {both % 100_000}   + {shield} shield" : $"{both / 100_000} / {both % 100_000}";
         }
 
-        // Less than nothing: in a small window, where the letters cannot shrink with the rest. His rank stands on the portrait too.
-        private static string RankLine(long both) => both < 0 ? both % 1_000_000 == 0 ? "highest rank" : $"next at {-both % 1_000_000}" : both % 1_000_000 == 0 ? $"Rank {both / 1_000_000}, the highest" : $"Rank {both / 1_000_000}, next at {both % 1_000_000}";
+        // Less than nothing: in a small window, where the letters cannot shrink with the rest. His level stands on the portrait too.
+        private static string LevelLine(long both) => both < 0 ? both % 1_000_000 == 0 ? "highest level" : $"{-both % 1_000_000} to go" : both % 1_000_000 == 0 ? $"Level {both / 1_000_000}, the highest" : $"Level {both / 1_000_000}, {both % 1_000_000} to go";
         private static string Wait(KeptText kept, double seconds) => kept.Of(DuelText.Tenths(seconds), n => DuelText.WaitOf(n));
     }
 }

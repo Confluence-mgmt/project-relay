@@ -15,14 +15,14 @@ namespace Relay.Tools.Tests.Matches
 
             // Worked out again from the records.
             Assert.Contains($"{records.Count} matches", text);
-            foreach (string part in new[] { "length", "ended by", "sides", "first gate", "takedowns", "comebacks", "half of the matches are over at", "reach 15:00", "ahead by 1 rank", "who has more gold at 8:00", "what they did" })
+            foreach (string part in new[] { "length", "ended by", "sides", "first gate", "takedowns", "comebacks", "half of the matches are over at", "reach 15:00", "ahead by 1 level", "who has more gold at 8:00", "what they did" })
                 Assert.Contains(part, text);
             string Number(double number, string format) => number.ToString(format, CultureInfo.InvariantCulture);
             string row = text.Split('\n').Single(l => l.StartsWith("     5 ", StringComparison.Ordinal));
             var cells = row.Split(new[] { ' ', '|' }, StringSplitOptions.RemoveEmptyEntries);
             var expected = new List<string> { "5", $"{records.Count(r => r.Gold.Count > 6)}" };
             for (int role = 0; role < 3; role++) expected.Add(Number(records.Average(r => (r.Gold[5][role] + r.Gold[5][role + 3]) / 2.0), "0"));
-            for (int role = 0; role < 3; role++) expected.Add(Number(records.Average(r => (r.Ranks[5][role] + r.Ranks[5][role + 3]) / 2.0), "0.0"));
+            for (int role = 0; role < 3; role++) expected.Add(Number(records.Average(r => (r.Levels[5][role] + r.Levels[5][role + 3]) / 2.0), "0.0"));
             expected.Add(Number(records.Average(r => Math.Abs(r.Gold[5].Take(3).Sum() - r.Gold[5].Skip(3).Sum())), "0"));
             Assert.All(records, r => Assert.True(r.Gold.Count > 6));
             Assert.Equal(expected, cells.Take(expected.Count));
@@ -49,7 +49,7 @@ namespace Relay.Tools.Tests.Matches
             };
             Assert.Equal(new[] { 450, 900, 100, 0 }, records.Select(r => r.CameBackFrom));
             Assert.Equal(new[] { 300, -300, 300, 0 }, records.Select(r => r.Lead(8)));
-            Assert.Equal(new[] { 3, -3, 3, 0 }, records.Select(r => r.RankLead(8)));
+            Assert.Equal(new[] { 3, -3, 3, 0 }, records.Select(r => r.LevelLead(8)));
             Assert.Equal(9_000, (Match(MatchStatus.RedWins, 27_000, 0, a, b) with { WorstBehind = new[] { 1, 9_000 } }).CameBackFrom);
 
             string text = Printed(records);
@@ -62,8 +62,8 @@ namespace Relay.Tools.Tests.Matches
             Assert.Contains("who took it won 67%, gates per match 1.0", text);
             Assert.Contains("behind by 200 gold 67%, 400 67%, 800 33%", text);
             Assert.Contains("who has more gold at 8:00 wins 67% of 3", text);
-            Assert.Contains("ahead by 1 rank a hero or more at 8:00 wins 67% of 3", text);
-            Assert.Contains("with more ranks at 8:00, one in all is enough, wins 67% of 3", text);
+            Assert.Contains("ahead by 1 level a hero or more at 8:00 wins 67% of 3", text);
+            Assert.Contains("with more levels at 8:00, one in all is enough, wins 67% of 3", text);
             Assert.Contains("over at 15:10, 75% reach 15:00", text);
 
             string Line(string start) => text.Split('\n').Single(l => l.StartsWith(start, StringComparison.Ordinal));
@@ -124,7 +124,7 @@ namespace Relay.Tools.Tests.Matches
             {
                 Status = status, Ticks = ticks, Crews = new[] { blue, red },
                 Gold = Enumerable.Repeat(new[] { 1_000 + lead, 1_000, 1_000, 1_000, 1_000, 1_000 }, minutes).ToArray(),
-                Ranks = Enumerable.Repeat(new[] { 2 + up, 2 + up, 2 + up, 2, 2, 2 }, minutes).ToArray(),
+                Levels = Enumerable.Repeat(new[] { 2 + up, 2 + up, 2 + up, 2, 2, 2 }, minutes).ToArray(),
             };
         }
 

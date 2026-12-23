@@ -100,12 +100,11 @@ namespace Relay.Sim.Tests.Ending
             return this;
         }
 
-        /// <summary>On this tick an enemy hero hits it for exactly this many HP. Without a wave next to it only 15% of a hit count.</summary>
+        /// <summary>On this tick it loses exactly this many HP to the other team, but to no hero: its armor would change the number. Without a wave next to it only 15% of a hit count.</summary>
         public EndingRun Hurt(int tick, int structure, int amount)
         {
             int baseDamage = (amount * 10_000 + LaneNumbers.UnescortedBp - 1) / LaneNumbers.UnescortedBp;
-            int attacker = structure < TestField.RedCore ? 4 : 1;
-            _units.At(tick, t => t.Hits.Add(new PendingHit(World.TakeCastId(), World.Heroes[TurnSeat(attacker)].EntityId, Turn(structure), baseDamage)));
+            _units.At(tick, t => t.Hits.Add(new PendingHit(World.TakeCastId(), Turn(structure < TestField.RedCore ? TestField.RedCore : TestField.BlueCore), Turn(structure), baseDamage)));
             return this;
         }
 

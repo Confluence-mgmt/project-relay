@@ -62,7 +62,7 @@ namespace Relay.Server.Tests
                         foreach (var kind in new[] { MatchEventKind.CampWoke, MatchEventKind.CampGaveUp, MatchEventKind.CampGotHome, MatchEventKind.SlamStarted, MatchEventKind.SlamLanded, MatchEventKind.Healed })
                             tick.Announce(world, kind, kind == MatchEventKind.Healed ? 5 : EastShell, amount: 5);
                         tick.Announce(world, MatchEventKind.GoldEarned, 5, EastShell, 80);
-                        tick.Announce(world, MatchEventKind.RankReached, 5, amount: 1);
+                        tick.Announce(world, MatchEventKind.LevelReached, 5, amount: 1);
                         tick.Announce(world, MatchEventKind.Spawned, 6, place: new Vec2(68_000, 0), team: Team.Red);
                         hiddenEvents += tick.Events.Count;
                     },
@@ -373,7 +373,7 @@ namespace Relay.Server.Tests
             Step(rig, 120);
 
             var fell = (MatchEventKind.HeroFell, 5, 1, 90 + RespawnRules.WaitTicks(90));
-            var ranked = (MatchEventKind.RankReached, 1, 0, 1);
+            var ranked = (MatchEventKind.LevelReached, 1, 0, 1);
             (MatchEventKind, int, int, int) Gold(int hero, int other, int amount) => (MatchEventKind.GoldEarned, hero, other, amount);
             (MatchEventKind, int, int, int)[] Heard(int client) => clients[client].Received.OfType<AnnouncementMessage>().Select(a => (a.Kind, a.UnitId, a.OtherId, a.Amount)).ToArray();
             // 120 for a hero without a bounty (BountyRules).
@@ -383,7 +383,7 @@ namespace Relay.Server.Tests
 
             Assert.Equal(new[] { 368, 60, 0 }, clients.Select(c => c.Views[^1].Match!.Gold));
             var hero = clients[1].Views[^1].Find(1)!.Value;
-            Assert.Equal((1, 1_240, 1_240), (hero.Rank, hero.Hp, hero.MaxHp));
+            Assert.Equal((1, 1_240, 1_240), (hero.Level, hero.Hp, hero.MaxHp));
             Assert.All(clients, c => Assert.Contains(c.Views, v => v.Match!.Find(15) is { Hp: 1_800, MaxHp: 2_400 }));
             Assert.All(clients, c => Assert.Equal(0, c.Views[^1].Match!.Find(15)!.Value.Hp));
         }

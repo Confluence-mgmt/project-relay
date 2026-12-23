@@ -549,16 +549,14 @@ namespace Relay.Sim.Tests.Camps
             var healed = Assert.Single(match.Announcements, a => a.Kind == Healed);
             Assert.Equal((309, 1, Fang, 144), (healed.Tick, healed.UnitId, healed.OtherId, healed.Amount));
 
-            // Never above the maximum, which grows with the rank, and it says how much it really was.
-            foreach (var (hp, rank, gain) in new[] { (1_100, 0, 100), (1_200, 0, 0), (1_200, 2, (int?)null) })
+            // Never above the maximum, and it says how much it really was.
+            foreach (var (hp, gain) in new[] { (1_100, 100), (1_200, 0) })
             {
                 match = new CampMatch(Punching(2_400)).SetHp(Fighter, hp).Place(Fighter, -29_000, 13_000);
-                match[Fighter].Rank = match[Fighter + 3].Rank = rank;
                 match.Until(301).Attack(Fighter, Fang).Until(310);
-                int max = match[Fighter].MaxHp, expected = gain ?? Math.Min(max - hp, max * 12 / 100);
-                Assert.Equal(hp + expected, match[Fighter].Hp);
-                Assert.Equal(expected, match.Announcements.Where(a => a.Kind == Healed).Sum(a => a.Amount));
-                Assert.Equal(expected > 0 ? 1 : 0, match.Announcements.Count(a => a.Kind == Healed));
+                Assert.Equal(hp + gain, match[Fighter].Hp);
+                Assert.Equal(gain, match.Announcements.Where(a => a.Kind == Healed).Sum(a => a.Amount));
+                Assert.Equal(gain > 0 ? 1 : 0, match.Announcements.Count(a => a.Kind == Healed));
             }
 
             // Hit by both teams at the same moment: they share, 6% each (ruling R41).

@@ -74,7 +74,7 @@ namespace Relay.Protocol.Tests.Messages
         }, isPractice);
 
         private static ScoresMessage Scores(bool isFinal) => new ScoresMessage(Enumerable.Range(0, 6)
-            .Select(i => new ScoreEntry(300 + i, 2 * i, 65_535 - i, isFinal || i < 3 ? 1_000 + i : null, isFinal ? new FinalScore(i % (RankRules.MaxRank + 1), 1_000_000 + i, 70_000 + i) : null)).ToArray(), isFinal);
+            .Select(i => new ScoreEntry(300 + i, 2 * i, 65_535 - i, isFinal || i < 3 ? 1_000 + i : null, isFinal ? new FinalScore(1 + i % StatTable.MostLevel, 1_000_000 + i, 70_000 + i) : null)).ToArray(), isFinal);
 
         private static SmithEventMessage Sealed() => new SmithEventMessage(601, 33, SmithEventKind.SealBroken, 5, place: new Vec2(-7_001, 19), direction: new Vec2(0, Direction.Scale));
 
@@ -455,10 +455,10 @@ namespace Relay.Protocol.Tests.Messages
 
             AssertPatchRefused(MessageRefusal.OutOfRange, new SnapshotAckMessage(0), 0, I32(-2));
 
-            // Scores: final or not, then three counts and whether there are last hits for each seat. In the final one the last hits follow on 8, rank on 10, damage on 11 and gold on 15.
+            // Scores: final or not, then three counts and whether there are last hits for each seat. In the final one the last hits follow on 8, level on 10, damage on 11 and gold on 15.
             AssertPatchRefused(MessageRefusal.BadLength, Scores(true), 0, 0);
             AssertPatchRefused(MessageRefusal.BadLength, Scores(true), 7, 2);
-            AssertPatchRefused(MessageRefusal.OutOfRange, Scores(true), 10, (byte)(RankRules.MaxRank + 1));
+            foreach (byte level in new byte[] { 0, 11 }) AssertPatchRefused(MessageRefusal.OutOfRange, Scores(true), 10, level);
             AssertPatchRefused(MessageRefusal.OutOfRange, Scores(true), 11, I32(-1));
             AssertPatchRefused(MessageRefusal.OutOfRange, Scores(true), 15, I32(-1));
             var full = new ScoreEntry(1, 1, 1, 1, new FinalScore(1, 1, 1));

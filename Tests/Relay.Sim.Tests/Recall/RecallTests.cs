@@ -248,8 +248,10 @@ namespace Relay.Sim.Tests.Recall
             match.Foe.Position = new Vec2(60_000, 0);
             match.Until(Began);
             Assert.Equal(4, match.Me.LostTargetId);
-            match.Send(Verb.Recall).Until(Began + 5);
+            // He is back in sight on the very tick of the press.
             match.Foe.Position = Spot + new Vec2(8_000, 0);
+            match.Send(Verb.Recall).Until(Began + 1);
+            Assert.Equal((OrderKind.None, Began), (match.Me.Order, match.Me.RecallStartTick));
             Assert.Equal(match.Fountain, match.Until(Home + 1).Me.Position);
             Assert.Equal(new[] { (Home, 1) }, match.Told(MatchEventKind.RecallEnded));
         }

@@ -43,6 +43,9 @@ namespace Relay.Sim
         /// <summary>It thinks of the whole map now (<see cref="BotSkill.PlanPercent"/>).</summary>
         public bool HasPlan => Memory.HasPlan;
 
+        /// <summary>It knows better in a fight now (<see cref="BotSkill.SensePercent"/>).</summary>
+        public bool HasSense => Memory.HasSense;
+
         /// <summary>The foes it has had time to react to.</summary>
         public IReadOnlyList<SeenHero> Foes => _noticed;
 
@@ -80,6 +83,30 @@ namespace Relay.Sim
                 if (!minionsHelp || CountMinions(true, structure.Place, structure.ReachMm) == 0) return structure;
             }
             return null;
+        }
+
+        /// <summary>
+        /// The way out past a gate or core of theirs would kill it if it stayed any longer. One shot is in the air, one comes before it has turned round, and one more
+        /// each second in reach, together with the blows of the foes near it. Whoever is behind a gate has to pass it. A wave takes the shots, unless a foe is near:
+        /// whoever hits him draws them.
+        /// </summary>
+        public bool IsLastMomentToLeave()
+        {
+            foreach (var structure in View.Structures)
+            {
+                int distance = DistanceTo(structure.Place), reach = structure.ReachMm;
+                if (structure.IsOwn) continue;
+                bool isBehind = structure.Kind == UnitKind.Gate && Me.Place.X > structure.Place.X;
+                if (distance > (isBehind ? 2 * reach : reach)) continue;
+                if (CountMinions(true, structure.Place, reach) >= 2 && !NearestFoe(FightMm).HasValue) continue;
+                var numbers = LaneNumbers.Of(structure.Kind);
+                int way = (isBehind ? reach + Math.Min(distance, reach) : reach - distance) * Simulation.TicksPerSecond / Me.Def.SpeedMmPerSec;
+                long damage = numbers.Damage * (2 + way / numbers.PeriodTicks);
+                foreach (var foe in _noticed)
+                    if (Ranges.InRange(foe.Place, Me.Place, FightMm)) damage += BotKit.DamageIn(foe, way + Skill.ThinkTicks, _ => false);
+                if (Me.Hp <= damage) return true;
+            }
+            return false;
         }
 
         public int CountMinions(bool own, Vec2 place, int rangeMm)

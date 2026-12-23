@@ -179,7 +179,7 @@ namespace Relay.Game.Tests
             Assert.IsTrue(window.IsSmall);
             CollectionAssert.DoesNotContain(Words(), "Get");
             CollectionAssert.Contains(Words(), "Killing Blow");
-            Assert.LessOrEqual(Engine.Writing.Last(w => w.Text == "Killing Blow").Place.yMax, 110f * height / 1080f);
+            Assert.LessOrEqual(Engine.Writing.Last(w => w.Text == "Killing Blow").Place.yMax, 113f * height / 1080f);
             AssertFree();
             Press(1);
             Assert.IsEmpty(specs.Asked, "they have just changed their places");
@@ -234,6 +234,55 @@ namespace Relay.Game.Tests
             private void OnGUI() => Pen.Prepare(Camera.main);
         }
 
+        // Every field, so that a button which comes later is not forgotten.
+        private static string Say(DuelButtons pressed) => string.Join(" ", typeof(DuelButtons).GetFields().Select(f => $"{f.Name}={f.GetValue(pressed)}"));
+
+        /// <summary>
+        /// While the cards are open, 1 and 2 are theirs alone: nothing of the press is left for anything below. During the own claim at the Smith they send the
+        /// rams, all of it is left, and only a click chooses.
+        /// </summary>
+        [TestCase(1)]
+        [TestCase(2)]
+        public void Who_gets_the_keys(int key)
+        {
+            Join();
+            GoTo(SpecOpen);
+            GoTo(SpecEnd);
+            GoTo(UpgradeOpen);
+            Wait();
+            string quiet = Say(DuelControls.Read(Camera.main));
+            DuelButtons Pressed()
+            {
+                (key == 1 ? Keyboard.current.digit1Key : Keyboard.current.digit2Key).wasPressedThisFrame = true;
+                return DuelControls.Read(Camera.main);
+            }
+
+            DuelButtons pressed = Pressed();
+            string whole = Say(pressed);
+            Assert.AreNotEqual(quiet, whole);
+            specs.AreKeysTaken = true;
+            window.Filter(ref pressed, Camera.main);
+            Assert.AreEqual(whole, Say(pressed), "all of it goes to the rams");
+            Assert.IsEmpty(specs.Asked);
+            Engine.Frame();
+            CollectionAssert.Contains(Words(), "Click one");
+            Mouse.current.position.Value = On("Reversal");
+            Mouse.current.leftButton.wasPressedThisFrame = true;
+            Engine.Frame();
+            Assert.AreEqual(ChoiceSide.Right, specs.Asked.Single(), "the mouse still chooses");
+
+            Join();
+            GoTo(SpecOpen);
+            Wait();
+            Mouse.current.position.Value = default;
+            Engine.Frame();
+            quiet = Say(DuelControls.Read(Camera.main));
+            pressed = Pressed();
+            window.Filter(ref pressed, Camera.main);
+            Assert.AreEqual(quiet, Say(pressed), "nothing is left of it");
+            Assert.AreEqual(key == 1 ? ChoiceSide.Left : ChoiceSide.Right, specs.Asked.Single());
+        }
+
         /// <summary>The own team's at once, the enemy's only from the deadline on, on the faces above, and in Tab with the upgrade.</summary>
         [Test]
         public void Known_to_all()
@@ -255,6 +304,14 @@ namespace Relay.Game.Tests
             GoTo(UpgradeEnd);
             Assert.AreEqual(1, Signs().Count(s => s == "KillingBlow, NoEscape"));
             Assert.AreEqual(6 + 6 + 6, Signs().Length, "above, and both in the table");
+
+            // They hang over the lower edge of the faces, half of each, and leave the letters whole.
+            Keyboard.current.tabKey.isPressed = false;
+            Engine.Frame();
+            DrawnBox letter = Engine.Writing.First(w => w.Text == "K"), sign = Engine.Writing.First(w => w.Picture == "Spec Hunter, None");
+            Assert.AreEqual(letter.Place.yMax, sign.Place.center.y, 1f);
+            Assert.AreEqual(letter.Place.center.x, sign.Place.center.x, 1f);
+            Assert.Greater(sign.Place.y - 2f, letter.Place.center.y + letter.Size * 0.4f);
         }
 
         /// <summary>What a card promises is what the rules do.</summary>
@@ -270,18 +327,16 @@ namespace Relay.Game.Tests
             }
 
             const double second = Simulation.TicksPerSecond;
-            Says(SpecId.IronBody, UpgradeId.None, 2, 2 * SpecTable.IronMostLayers, SpecTable.IronTicks / second, 80);
+            Says(SpecId.IronBody, UpgradeId.None, 2 * SpecTable.IronMostLayers, SpecTable.IronTicks / second, 20);
             Says(SpecId.KillingBlow, UpgradeId.None, SpecTable.ChainJabs, SpecTable.ChainCritBp / 100, 10);
             Says(SpecId.Warrior, UpgradeId.None, 3, 3 * SpecTable.RageMostStacks, SpecTable.RageTicks / second, 4);
             Says(SpecId.Vanguard, UpgradeId.None, SpecTable.ShoutRadiusMm / 1000.0, -SpecTable.VanguardDamageBp / 100);
-            Says(SpecId.Hunter, UpgradeId.None, 5, 20, (StatTable.Kite.RangeMm + SpecTable.HunterReachMm) / 1000.0);
+            Says(SpecId.Hunter, UpgradeId.None, 5, 20, SpecTable.HuntMost, StatTable.Kite.RangeMm / 1000.0, (StatTable.Kite.RangeMm + SpecTable.HunterReachMm) / 1000.0);
             Says(SpecId.Longbow, UpgradeId.None, (StatTable.Kite.RangeMm + SpecTable.LongbowReachMm) / 1000.0, SpecTable.LongbowArrowBp / 100, 10);
-            Says(SpecId.IronBody, UpgradeId.Mountain, SpecTable.IronMostLayers);
-            Says(SpecId.IronBody, UpgradeId.Reversal, SpecTable.IronMostLayers);
             Says(SpecId.KillingBlow, UpgradeId.NoEscape, SpecTable.NoEscapeReachMm / 1000.0);
             Says(SpecId.Warrior, UpgradeId.Shieldsplitter, SpecTable.ShieldsplitterBp / 100);
             Says(SpecId.Warrior, UpgradeId.Relentless, SpecTable.RelentlessTicks / second);
-            Says(SpecId.Vanguard, UpgradeId.WarCry, SpecTable.WarCryRadiusMm / 1000.0);
+            Says(SpecId.Vanguard, UpgradeId.WarCry, SpecTable.ShoutRadiusMm / 1000.0, SpecTable.WarCryRadiusMm / 1000.0);
             Says(SpecId.Vanguard, UpgradeId.Unbreakable, SpecTable.UnbreakableOfHealthBp / 100);
             Says(SpecId.Hunter, UpgradeId.TwinArrow, SpecTable.TwinArrowBp / 100);
             Says(SpecId.Hunter, UpgradeId.BloodTrail, SpecTable.BloodTrailSpeedBp / 100);
@@ -295,7 +350,7 @@ namespace Relay.Game.Tests
                 foreach (HeroSpec what in new[] { new HeroSpec(spec.Id), new HeroSpec(spec.Id, spec.LeftUpgrade), new HeroSpec(spec.Id, spec.RightUpgrade) })
                 {
                     SpecCard card = SpecCard.Of(what);
-                    foreach (string line in new[] { card.Get, card.Pay, card.Weak, card.Against }) Assert.LessOrEqual(line?.Length ?? 0, 42, line);
+                    foreach (string line in new[] { card.Get, card.Pay, card.Weak, card.Against }) Assert.LessOrEqual(line?.Length ?? 0, 48, line);
                     int inside = Enumerable.Range(0, 1_600).Count(i => SpecSign.Distance(what, (i % 40 + 0.5f) / 20f - 1f, (i / 40 + 0.5f) / 20f - 1f) < 0f);
                     Assert.That(inside, Is.InRange(100, 1_000), what.ToString());
                 }
@@ -311,6 +366,7 @@ namespace Relay.Game.Tests
             public SpecOffer? Offer { get; set; }
             public bool IsFighting { get; set; }
             public bool IsDead => false;
+            public bool AreKeysTaken => false;
             public HeroSpec Of(int seat) => Known;
             public void Pick(ChoiceSide side) { }
         }

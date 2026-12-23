@@ -11,7 +11,7 @@ namespace Relay.Game
     public sealed class ScoreBar
     {
         private const int Each = WorldState.SeatCount / 2;
-        private const float Tall = 52f, Clock = 116f, Score = 52f, Gate = 74f, Face = 44f;
+        private const float Tall = 52f, Clock = 116f, Score = 52f, Gate = 74f, Face = 44f, Mark = 22f; // it hangs over the lower edge, so that the face stays whole
         private const float Side = Score + Gate + Each * (Face + 4f) + 4f;
 
         /// <summary>From the upper edge, for 1080 lines.</summary>
@@ -50,7 +50,7 @@ namespace Relay.Game
                 if (id == ownHeroId) pen.Round(face, Look.Brass, Look.Corner, Look.Line);
                 if (back > 0) pen.Put(face, returns[seat].Of(back, n => $"{n}"), Look.Number, Look.Ash);
                 else if (who.IsKnown) pen.Put(face, HeroKit.LetterOf(who.HeroOf(seat)), Look.Name, Look.Parchment);
-                marks?.DrawMark(pen, pen.Place(face, Face - 20f, Face - 20f, 20f, 20f), seat, false);
+                marks?.DrawMark(pen, pen.Place(face, (Face - Mark) / 2f, Face - Mark / 2f, Mark, Mark), seat, false);
             }
         }
 
@@ -58,7 +58,7 @@ namespace Relay.Game
         {
             if (panel.Phase.Status != MatchStatus.Overtime) return;
             int held = panel.Phase.RingHolder.HasValue ? 100 * panel.Phase.RingTicks / RingProgress.CaptureTicks : 0;
-            var line = new Rect(whole.x, whole.yMax + 4f * pen.Scale, whole.width, 32f * pen.Scale);
+            var line = new Rect(whole.x, whole.yMax + 10f * pen.Scale, whole.width, 32f * pen.Scale);
             pen.DrawPlate(line, Look.Ink);
             if (panel.Phase.RingHolder is Team holder) pen.Fill(new Rect(line.x, line.yMax - 4f * pen.Scale, line.width * held / 100f, 4f * pen.Scale), Look.Of(holder));
             pen.Put(line, ring.Of(((int?)panel.Phase.RingHolder ?? 2) * 1_000L + held, n => RingLine(n)), Look.Body, panel.Phase.RingHolder is Team team ? Look.Of(team) : Look.Brass);

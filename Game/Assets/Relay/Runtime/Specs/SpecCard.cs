@@ -11,23 +11,23 @@ namespace Relay.Game
 
         static SpecCard()
         {
-            Spec(SpecId.IronBody, "Iron Body", "+2 armor and magic resist a hit, up to 20", "weaker fists, 80% of item damage", "whoever walks away for 4 s");
-            Spec(SpecId.KillingBlow, "Killing Blow", "4 jabs land: the last punch does 150%", "10% less health", "one block, one step aside");
-            Spec(SpecId.Warrior, "Warrior", "+3 attack damage a hit, up to 30", "4% less health, no cover after W", "hit, leave, come back after 5 s");
-            Spec(SpecId.Vanguard, "Vanguard", "W: all within 3.5 m must attack you", "25% less damage to heroes", "a dash out, abilities");
-            Spec(SpecId.Hunter, "Hunter", "+5 attack damage a head, all 3 give 20", "reach 6.5 m, dying costs a head", "your death, enemies who stay together");
-            Spec(SpecId.Longbow, "Longbow", "reach 7.75 m, 6% more attack damage", "10% slower shots, shorter leap", "whoever gets close");
+            Spec(SpecId.IronBody, "Iron Body", "each hit: tougher, up to +20 armor, magic resist", "weaker fists, items give you 20% less damage", "whoever walks away for 4 s");
+            Spec(SpecId.KillingBlow, "Killing Blow", "Q: if all 4 jabs hit, the last punch does 150%", "10% less health", "one block, one step aside");
+            Spec(SpecId.Warrior, "Warrior", "each hit given or taken: +3 damage, up to +30", "4% less health, no protection after the block", "hit, leave, come back after 5 s");
+            Spec(SpecId.Vanguard, "Vanguard", "W: all enemies within 3.5 m must attack you", "25% less damage to heroes", "a dash out in time, skills instead of blows");
+            Spec(SpecId.Hunter, "Hunter", "each enemy you help kill: +5 damage, all 3: +20", "reach 6.5 m instead of 7, dying costs one +5", "your death, enemies who stay together");
+            Spec(SpecId.Longbow, "Longbow", "reach 7.75 m instead of 7, 6% more damage", "10% slower shots, shorter leap", "whoever gets close");
 
-            Upgrade(UpgradeId.Mountain, "Mountain", "with all 10 layers nothing can hold you", "slows, stuns and pushes");
-            Upgrade(UpgradeId.Reversal, "Reversal", "one blocked hit gives all 10 layers", "burst");
-            Upgrade(UpgradeId.NoEscape, "No Escape", "the last punch reaches 4.7 m", "runners");
+            Upgrade(UpgradeId.Mountain, "Mountain", "at full toughness nothing slows or stuns you", "slows, stuns and pushes");
+            Upgrade(UpgradeId.Reversal, "Reversal", "one blocked hit makes you fully tough at once", "burst");
+            Upgrade(UpgradeId.NoEscape, "No Escape", "Q: the last punch reaches 4.7 m, not 3.2 m", "runners");
             Upgrade(UpgradeId.Next, "Next!", "help to kill a hero, and Q is ready", "groups");
-            Upgrade(UpgradeId.Shieldsplitter, "Shieldsplitter", "35% of Sweep goes through a guard", "blockers");
-            Upgrade(UpgradeId.Relentless, "Relentless", "each basic brings Shoulder 2 s sooner", "runners");
-            Upgrade(UpgradeId.WarCry, "War Cry", "your shout reaches 5 m", "archers and groups");
-            Upgrade(UpgradeId.Unbreakable, "Unbreakable", "a shield of 8% health for each one taunted", "burst");
-            Upgrade(UpgradeId.TwinArrow, "Twin Arrow", "after a leap a second arrow for 50%", "blockers");
-            Upgrade(UpgradeId.BloodTrail, "Blood Trail", "20% faster toward a missing head", "runners");
+            Upgrade(UpgradeId.Shieldsplitter, "Shieldsplitter", "35% of Sweep (Q) goes through a block", "blockers");
+            Upgrade(UpgradeId.Relentless, "Relentless", "each punch brings Shoulder (E) 2 s sooner", "runners");
+            Upgrade(UpgradeId.WarCry, "War Cry", "your shout (W) reaches 5 m, not 3.5 m", "archers and groups");
+            Upgrade(UpgradeId.Unbreakable, "Unbreakable", "a shield of 8% health for each one you taunt", "burst");
+            Upgrade(UpgradeId.TwinArrow, "Twin Arrow", "after a leap a second arrow with 50% damage", "blockers");
+            Upgrade(UpgradeId.BloodTrail, "Blood Trail", "20% faster toward enemies you still need", "runners");
             Upgrade(UpgradeId.Nail, "Nail", "Q slows heroes by 30% for 1 s", "whoever jumps on you");
             Upgrade(UpgradeId.EagleEye, "Eagle Eye", "from 7 m on you ignore 20% of the armor", "tanks");
         }

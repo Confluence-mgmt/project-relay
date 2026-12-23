@@ -17,6 +17,7 @@ namespace Relay.Game.Tests
         public int Tick { get; set; }
         public bool IsFighting { get; set; }
         public bool IsDead { get; set; }
+        public bool AreKeysTaken { get; set; }
         public List<ChoiceSide> Asked { get; } = new List<ChoiceSide>();
 
         public SpecOffer? Offer

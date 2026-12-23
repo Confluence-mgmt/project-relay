@@ -39,6 +39,12 @@ namespace Relay.Game
         /// <summary>Then the seconds until he is back stand in the middle, and the cards leave room for them.</summary>
         bool IsDead { get; }
 
+        /// <summary>
+        /// Whether 1 and 2 mean something else just now: during the own claim at the Smith they send the rams up or down. A choice is for the whole match, so
+        /// then only a click makes it. Whoever pressed 1 for the rams must not find himself with a spec.
+        /// </summary>
+        bool AreKeysTaken { get; }
+
         /// <summary>What this player may know of him (<see cref="SpecChoice.KnownTo"/>): the own team's at once, the enemy's from the deadline on. The plain hero for all else.
         /// Asked on every frame, so keep it: <see cref="SpecChoice.Of"/> and the constructor of <see cref="HeroSpec"/> make something new each time.</summary>
         HeroSpec Of(int seat);

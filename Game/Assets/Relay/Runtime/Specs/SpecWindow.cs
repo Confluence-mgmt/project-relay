@@ -13,8 +13,8 @@ namespace Relay.Game
         public const float DeafSeconds = 0.6f;
 
         private const float CalmSeconds = 1.5f; // before they get big again
-        private const float Top = ScoreBar.Height + 6f, Head = 28f;
-        private const float Wide = 370f, Tall = 162f, UpgradeTall = 135f, SmallWide = 212f, SmallTall = 44f, Between = 72f;
+        private const float Top = ScoreBar.Height + 10f, Head = 28f;
+        private const float Wide = 436f, Tall = 162f, UpgradeTall = 135f, SmallWide = 212f, SmallTall = 44f, Between = 72f;
         private const float DeadGap = 396f; // the seconds until he is back stand there
         private const int LateTicks = 5 * Simulation.TicksPerSecond;
 
@@ -63,8 +63,12 @@ namespace Relay.Game
         {
             Pointed = IsAsking && pressed.HasCursor ? CardAt(view, pressed.Mouse) : null;
             if (!IsAsking) return;
-            ChoiceSide? wanted = pressed.Seat is int key ? key == 0 ? ChoiceSide.Left : ChoiceSide.Right : pressed.LeftClick ? Pointed : null;
-            pressed.Seat = null;
+            ChoiceSide? wanted = pressed.LeftClick ? Pointed : null;
+            if (!specs.AreKeysTaken)
+            {
+                if (pressed.Seat is int key) wanted = key == 0 ? ChoiceSide.Left : ChoiceSide.Right;
+                pressed.Seat = null;
+            }
             if (Pointed != null) pressed.LeftClick = false;
             if (wanted is ChoiceSide side && now - changedAt >= DeafSeconds) specs.Pick(side);
         }
@@ -119,7 +123,7 @@ namespace Relay.Game
                 : new Rect(left.x, area.y + Top * pen.Scale, right.xMax - left.x, Head * pen.Scale);
             pen.DrawPlate(head, Look.Ink);
             float unit = pen.Scale, wide = head.width / unit;
-            pen.Put(pen.Place(head, 10f, 0f, wide / 2f, Head), "Press 1 or 2", Look.Small, Look.Parchment, TextAnchor.MiddleLeft);
+            pen.Put(pen.Place(head, 10f, 0f, wide / 2f, Head), specs.AreKeysTaken ? "Click one" : "Press 1 or 2", Look.Small, Look.Parchment, TextAnchor.MiddleLeft);
             pen.Put(pen.Place(head, wide / 2f - 10f, 0f, wide / 2f, Head), otherwise.Of(0, SpecCard.Of(offer.Left).Name, (_, name) => $"else {name}"), Look.Small, Look.Quiet, TextAnchor.MiddleRight);
             DrawTime(pen, head, offer.TicksLeft);
             DrawCard(pen, left, offer.Left, "1", ChoiceSide.Left);
@@ -184,10 +188,10 @@ namespace Relay.Game
             pen.Round(box, isPointed ? Look.Brass : Color.Lerp(Look.Lit, Look.Brass, 1f - Mathf.Clamp01(now - changedAt)), Look.Corner, Look.Line);
         }
 
-        private static void DrawKey(HudPen pen, Rect where, string key)
+        private void DrawKey(HudPen pen, Rect where, string key)
         {
-            pen.DrawPlate(where, Look.Brass);
-            pen.Put(where, key, Look.Number, Look.Hollow);
+            pen.DrawPlate(where, specs.AreKeysTaken ? Look.Plate : Look.Brass);
+            pen.Put(where, key, Look.Number, specs.AreKeysTaken ? Look.Dim : Look.Hollow);
         }
 
         private void DrawPicked(HudPen pen, Rect area, in SpecOffer offer, ChoiceSide side)

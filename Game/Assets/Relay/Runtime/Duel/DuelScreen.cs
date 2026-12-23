@@ -38,6 +38,8 @@ namespace Relay.Game
         private MatchView match;
         private Task<OwnHeroRules> loading; // while the map is made
         private bool hasFailed;
+        private HeroView bodies; // null while the map is made
+        private Func<HeroDef, bool> hasBody = HeroView.IsJinwoo;
 
         /// <summary>Null until a seat is chosen.</summary>
         public DuelSession Session { get; private set; }
@@ -50,6 +52,9 @@ namespace Relay.Game
 
         /// <summary>False while the map is made. Then nobody can join yet.</summary>
         public bool IsReady => rules != null;
+
+        /// <summary>The heroes with a body of their own. Null while the map is made.</summary>
+        public HeroView Bodies => bodies;
 
         /// <summary>The HP bars of the last frame.</summary>
         public IReadOnlyList<HeroBar> Bars => bars;
@@ -78,7 +83,16 @@ namespace Relay.Game
         private void Begin(OwnHeroRules made)
         {
             rules = made;
+            ShowBodiesOf(hasBody);
             if (options.Seat is int seat && MatchNetwork.ConnectLocal != null) Join(() => MatchNetwork.ConnectLocal(options.Port), seat);
+        }
+
+        /// <summary>Which heroes are shown with a body of their own. Usually all that have one. Everybody else keeps his stand-in.</summary>
+        public void ShowBodiesOf(Func<HeroDef, bool> which)
+        {
+            hasBody = which;
+            bodies?.Destroy();
+            bodies = rules == null ? null : new HeroView(transform, rules.Heroes, which);
         }
 
         /// <summary>Takes a seat in a match, over this connection or a new one of the same kind.</summary>
@@ -127,6 +141,7 @@ namespace Relay.Game
             marks.Clear();
             hud.Forget();
             match.Forget();
+            bodies.Forget();
         }
 
         private void GiveOrders()
@@ -156,6 +171,7 @@ namespace Relay.Game
             {
                 Session.Casts.Hear(happened, newest);
                 match.Hear(happened, newest, Session.Client.HeroId);
+                bodies.Hear(happened);
                 if (happened.Kind != SimEventKind.CastStarted || happened.SourceId != Session.Client.HeroId) continue;
                 hud.HasCast((AbilitySlot)happened.Amount);
                 Session.Waiting.Started((AbilitySlot)happened.Amount);
@@ -174,6 +190,7 @@ namespace Relay.Game
             DrawnHeroes.At(Session.Client, Session.Clock, poses);
             HeroBar.Read(newest, bars);
             match.Follow(Session, poses);
+            bodies.Follow(Session, poses, match.Units);
             if (match.Recall.TryTakeEnd(out string end)) hud.Say(end);
             if (Interpolation.TryFind(poses, Session.Client.HeroId, out var own)) view.LookAt(own.Position.ToMap());
 
@@ -186,8 +203,9 @@ namespace Relay.Game
 
             match.Point(Session, picture, poses);
             match.Draw(Session, poses);
-            painter.DrawHeroes(poses, Session.Casts, Session.Picture.Now, Session.Client.HeroId);
-            painter.DrawCasts(poses, Session.Casts, Session.Picture.Now, Session.Clock.Shown);
+            painter.DrawHeroes(poses, Session.Casts, Session.Picture.Now, Session.Client.HeroId, bodies.Stage);
+            painter.DrawCasts(poses, Session.Casts, Session.Picture.Now, Session.Clock.Shown, bodies.Stage);
+            bodies.Draw(Session.Casts);
             // Only when it can work at all. The answer takes it away.
             if (Session.Waiting.Slot == AbilitySlot.W && Session.Own.Buttons.Count > 0 && Session.Own.Buttons[(int)AbilitySlot.W].IsReady)
                 painter.DrawAskedGuard(own, Session.Waiting.Cursor);
@@ -211,6 +229,7 @@ namespace Relay.Game
         {
             Session?.Dispose();
             match?.Destroy();
+            bodies?.Destroy();
             palette?.Destroy();
         }
     }

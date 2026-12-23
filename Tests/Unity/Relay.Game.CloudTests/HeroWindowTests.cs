@@ -1,0 +1,281 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using NUnit.Framework;
+using Relay.Client;
+using Relay.Game.TestKit;
+using Relay.Protocol;
+using Relay.Sim;
+using UnityEngine;
+using UnityStandIns;
+
+namespace Relay.Game.Tests
+{
+    /// <summary>Only in the cloud, as <see cref="WindowTests"/>: the window with Jinwoo's own body in it, what it hands to Unity and what that costs.</summary>
+    public class HeroWindowTests
+    {
+        private const int Me = 1, Foe = 4;
+        private DuelScreen screen;
+        private FakeServer server;
+
+        [SetUp]
+        public void OpenGame()
+        {
+            Engine.Scenes["Boot"] = () =>
+            {
+                var camera = new GameObject("Main Camera");
+                camera.AddComponent<Camera>();
+                var boot = new GameObject("Boot").AddComponent<BootScene>();
+                boot.View = camera.AddComponent<RelayCamera>();
+                boot.Plain = new Material(new Shader());
+            };
+            UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Boot");
+            Engine.Frame();
+            screen = UnityEngine.Object.FindAnyObjectByType<DuelScreen>();
+        }
+
+        [TearDown]
+        public void CloseGame() => Engine.Clear();
+
+        private void Join()
+        {
+            server = new FakeServer();
+            screen.Join(() => server, 0);
+            Engine.Frame();
+            server.GiveSeat(0);
+        }
+
+        private static int Count(string mesh) => Engine.Shapes.Count(s => s.Mesh == mesh);
+
+        private HeroStage Stage => screen.Bodies.Stage;
+
+        [Test]
+        public void His_own_body_stands_where_the_stand_in_stood()
+        {
+            Join();
+            for (int tick = 100; tick < 110; tick += 2)
+            {
+                server.Show(tick, FakeServer.Six(FakeServer.Hero(Me, 1_000, 2_000, faceX: 1), FakeServer.Hero(Foe, 4_000, 2_000, hp: tick < 104 ? 900 : 0)));
+                for (int i = 0; i < 4; i++) Engine.Frame();
+            }
+            foreach (string part in new[] { "Body", "Fist", "Blue Hat", "Red Horns" }) Assert.AreEqual(0, Count(part), part);
+            // Friend or foe is told by the rings, whatever his fire looks like. A dead one has none.
+            Assert.AreEqual((3, 2, 1), (Count("Blue Ring"), Count("Red Ring"), Count("Own Ring")));
+            SkinnedMeshRenderer skin = screen.Bodies.Figure(Me).Skin;
+            Assert.AreEqual(1f, skin.transform.position.x, 0.001f);
+            Assert.AreEqual(2f, skin.transform.position.z, 0.001f);
+            Assert.AreEqual(1f, skin.transform.forward.x, 0.001f);
+            Assert.AreEqual(5, skin.sharedMaterials.Length);
+            Assert.AreEqual(skin.sharedMesh.subMeshCount, skin.sharedMaterials.Length, "Unity draws a part twice when there are more materials than parts.");
+            CollectionAssert.IsOrdered(new[] { HeroView.BelowQueue, HeroView.GhostQueue, HeroView.ShadeQueue, HeroView.AuraQueue, HeroView.SkinQueue, HeroView.HairQueue, HeroView.RimQueue });
+            Assert.LessOrEqual(HeroView.RimQueue, 2500, "Unity draws the rest after everything opaque, and then it hides the heroes.");
+
+            screen.ShowBodiesOf(_ => false);
+            server.Show(112, FakeServer.Six());
+            for (int i = 0; i < 4; i++) Engine.Frame();
+            Assert.AreEqual(6, Count("Body"));
+        }
+
+        /// <summary>The player's own blow swings at once. That it hit comes with the server's word.</summary>
+        [Test]
+        public void My_own_move_starts_before_the_server_says_so()
+        {
+            Join();
+            for (int tick = 100; tick < 110; tick += 2) Play(tick);
+            server.Mine = FakeServer.Own(h => h.Cast = new ActiveCast(1, AbilitySlot.Q, 110, h.Facing));
+            for (int tick = 110; tick < 136; tick += 2) Play(tick);
+            Act q = Stage.Actor(Me).Newest;
+            Assert.AreEqual(Move.Q, q?.Move, "No event has come, only his own rules know of it.");
+            Assert.AreEqual(1, Stage.CountOf(JinwooEffects.Q));
+            Assert.AreEqual(0, Stage.CountOf(JinwooEffects.QHit));
+            // The server's word for the same cast does not start it again.
+            server.Happen(135, 77, Me, 0, SimEventKind.CastStarted, (int)AbilitySlot.Q);
+            server.Happen(135, 77, Me, Foe, SimEventKind.Damage, 55);
+            Play(136);
+            Assert.AreEqual(1, Stage.CountOf(JinwooEffects.Q));
+            Assert.AreEqual(1, Stage.CountOf(JinwooEffects.QHit));
+            Assert.AreSame(q, Stage.Actor(Me).Newest);
+
+            void Play(int tick)
+            {
+                server.Show(tick, FakeServer.Six(FakeServer.Hero(Me, 0, 0), FakeServer.Hero(Foe, 2_000, 0)));
+                for (int i = 0; i < 4; i++) Engine.Frame();
+            }
+        }
+
+        [Test]
+        public void Images_stay_behind_a_dash_and_go()
+        {
+            Join();
+            int most = 0;
+            for (int tick = 100; tick < 140; tick += 2)
+            {
+                server.Show(tick, FakeServer.Six(FakeServer.Hero(Foe, 5_000 - (int)(4_500 * Math.Min(1, Math.Max(0, (tick - 104) / 7.0))), 0, faceX: -1)));
+                if (tick == 104) server.Happen(104, 5, Foe, 0, SimEventKind.CastStarted, (int)AbilitySlot.E);
+                for (int i = 0; i < 4; i++)
+                {
+                    Engine.Frame();
+                    most = Math.Max(most, screen.Bodies.GhostCount);
+                }
+            }
+            Assert.AreEqual(3, most);
+            Assert.AreEqual(0, screen.Bodies.GhostCount);
+            Assert.AreEqual(0, Count("Strip") - 6, "only the noses of the rings are left of the plain shapes");
+        }
+
+        [Test]
+        public void Another_match_begins_without_the_fire_of_the_last_one()
+        {
+            Join();
+            for (int tick = 100; tick < 110; tick += 2)
+            {
+                server.Show(tick, FakeServer.Six());
+                if (tick == 104) server.Happen(104, 5, Foe, 0, SimEventKind.CastStarted, (int)AbilitySlot.Q);
+                if (tick == 104) server.Happen(104, 6, Me, Foe, SimEventKind.StatusApplied, (int)StatusKind.Stun);
+                for (int i = 0; i < 4; i++) Engine.Frame();
+            }
+            Assert.IsNotNull(Stage.Actor(Foe).Newest);
+            Join();
+            server.Show(100, FakeServer.Six());
+            for (int i = 0; i < 4; i++) Engine.Frame();
+            Assert.IsNull(Stage.Actor(Foe).Newest);
+            Assert.IsFalse(Stage.IsStunned(Foe));
+            Assert.AreEqual(0, screen.Bodies.Fire.Below.Count + screen.Bodies.Fire.Above.Count);
+        }
+
+        /// <summary>
+        /// Six of them in one fight, everybody with stolen power, in Q, hit all the time. New memory in every frame would make the game stutter.
+        /// The time is that of this machine and without Unity's own work, so it only catches something foolish.
+        /// </summary>
+        [Test]
+        public void Six_of_them_make_nothing_new_on_a_frame()
+        {
+            Join();
+            int next = 100;
+            for (int tick = 100; tick < 190; tick += 2) Fight(tick);
+            foreach (int id in Enumerable.Range(1, 6))
+            {
+                Assert.AreEqual(Move.Q, Stage.Actor(id).Newest?.Move, $"{id} does not fight");
+                Assert.Greater(Stage.Actor(id).Flame(false), 0.1f, $"{id} has no power");
+            }
+
+            List<HeroPose> poses = screen.Poses.ToList();
+            CastBook casts = screen.Session.Casts;
+            double now = screen.Session.Picture.Now;
+            var pose = new BodyPose(43);
+            Draw();
+            Draw();
+            int quads = screen.Bodies.Fire.Below.Count + screen.Bodies.Fire.Above.Count;
+            Assert.Greater(quads, 60);
+            Assert.Less(screen.Bodies.Fire.Above.Count, EffectSheet.Most);
+            var watch = new Stopwatch();
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            watch.Start();
+            for (int i = 0; i < 100; i++) Draw();
+            watch.Stop();
+            long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+            string about = $"six Jinwoos: {bytes / 100} bytes and {watch.Elapsed.TotalMilliseconds / 100:0.000} ms a frame, {quads} pictures of fire";
+            TestContext.Progress.WriteLine(about);
+            Assert.AreEqual(0, bytes, about);
+            Assert.Less(watch.Elapsed.TotalMilliseconds / 100, 8, about);
+
+            // All that happens on a frame between two snapshots, but for Unity.
+            void Draw()
+            {
+                now += 0.02;
+                Stage.Follow(poses, Array.Empty<UnitPose>(), casts, now, now - 4);
+                screen.Bodies.Fire.Read(casts);
+                for (int id = 1; id <= 6; id++)
+                {
+                    HeroActor actor = Stage.Actor(id);
+                    actor.Bones(actor.Time, pose);
+                    actor.Aura();
+                    actor.Lean(out _);
+                }
+            }
+
+            void Fight(int tick)
+            {
+                if (tick == 140) server.Mine = FakeServer.Own(h => h.Cast = new ActiveCast(501, AbilitySlot.Q, 140, h.Facing));
+                server.Show(tick, Enumerable.Range(1, 6).Select(id => FakeServer.Hero(id, id * 900, (tick - 100) * 20, faceX: id % 2 == 0 ? 1 : -1)).ToArray());
+                for (int id = 1; id <= 6; id++)
+                {
+                    int foe = id <= 3 ? id + 3 : id - 3;
+                    if (tick == 104) server.Happen(tick, ++next, id, 0, SimEventKind.CastStarted, (int)AbilitySlot.W);
+                    if (tick == 106) server.Happen(tick, ++next, foe, id, SimEventKind.Blocked, 300);
+                    if (tick == 140) server.Happen(tick, 500 + id, id, 0, SimEventKind.CastStarted, (int)AbilitySlot.Q);
+                    if (tick == 188) server.Happen(tick, 500 + id, id, foe, SimEventKind.Damage, 10);
+                }
+                for (int i = 0; i < 4; i++) Engine.Frame();
+            }
+        }
+
+        // ---- the files, as text ----------------------------------------------------------------------------------------------------------
+
+        private static string Assets
+        {
+            get
+            {
+                string folder = AppContext.BaseDirectory;
+                while (!File.Exists(Path.Combine(folder, "Relay.slnx"))) folder = Path.GetDirectoryName(folder);
+                return Path.Combine(folder, "Game", "Assets", "Relay");
+            }
+        }
+
+        private static string Files => Path.Combine(Assets, "Resources", "Heroes", "Jinwoo");
+
+        /// <summary>Nobody has to click anything in Unity: the settings are in the .meta files. HeroImportTests ask Unity itself.</summary>
+        [Test]
+        public void Unity_is_told_how_to_read_the_pictures()
+        {
+            foreach (var (name, isColour, kind) in new[] { ("Colour", 1, 0), ("HairColour", 1, 0), ("Effects", 1, 0), ("Metal", 0, 0), ("Relief", 0, 1) })
+            {
+                string meta = File.ReadAllText(Path.Combine(Files, name + ".png.meta"));
+                foreach (string line in new[] { $"sRGBTexture: {isColour}", $"textureType: {kind}", "alphaIsTransparency: 0", "enableMipMap: 1" }) StringAssert.Contains(line + "\n", meta, name);
+                byte[] head = File.ReadAllBytes(Path.Combine(Files, name + ".png")).Take(24).ToArray();
+                int width = head[16] << 24 | head[17] << 16 | head[18] << 8 | head[19];
+                foreach (Match size in Regex.Matches(meta, @"maxTextureSize: (\d+)")) Assert.GreaterOrEqual(int.Parse(size.Groups[1].Value), width, name);
+            }
+        }
+
+        [Test]
+        public void Materials_name_files_that_are_there()
+        {
+            string[] known = Directory.GetFiles(Assets, "*.meta", SearchOption.AllDirectories).Select(f => Regex.Match(File.ReadAllText(f), "guid: ([0-9a-f]{32})").Groups[1].Value).ToArray();
+            CollectionAssert.AllItemsAreUnique(known);
+            foreach (string name in new[] { "Skin", "Hair" })
+            {
+                string material = File.ReadAllText(Path.Combine(Files, name + ".mat"));
+                string[] pictures = Regex.Matches(material, @"fileID: 2800000, guid: ([0-9a-f]{32})").Select(m => m.Groups[1].Value).Distinct().ToArray();
+                Assert.AreEqual(name == "Skin" ? 3 : 1, pictures.Length);
+                CollectionAssert.IsSubsetOf(pictures, known, name);
+                StringAssert.Contains($"m_CustomRenderQueue: {(name == "Skin" ? HeroView.SkinQueue : HeroView.HairQueue)}\n", material);
+                // URP's own Lit, the same as the ground's, so it is in every build.
+                string shader = Regex.Match(material, @"m_Shader: \{fileID: 4800000, guid: ([0-9a-f]{32})").Groups[1].Value;
+                StringAssert.Contains(shader, File.ReadAllText(Path.Combine(Assets, "Placeholder", "Ground.mat")));
+            }
+        }
+
+        [Test]
+        public void A_missing_or_broken_file_is_refused()
+        {
+            byte[] body = File.ReadAllBytes(Path.Combine(Files, "body.bytes")), moves = File.ReadAllBytes(Path.Combine(Files, "moves.bytes"));
+            Assert.Throws<ArgumentException>(() => new HeroBody(moves));
+            Assert.Throws<ArgumentException>(() => new HeroBody(body.Take(body.Length - 1).ToArray()));
+            Assert.Throws<ArgumentException>(() => new HeroBody(body.Append((byte)0).ToArray()));
+            Assert.Throws<ArgumentException>(() => new HeroMoves(moves.Take(5_000).ToArray(), new HeroBody(body)));
+        }
+
+        /// <summary>GitHub refuses a file of more than 100 MB, and everybody who gets the repo gets these.</summary>
+        [Test]
+        public void His_files_are_small()
+        {
+            long[] sizes = Directory.GetFiles(Files).Select(f => new FileInfo(f).Length).ToArray();
+            Assert.Less(sizes.Sum(), 20_000_000);
+            Assert.Less(sizes.Max(), 8_000_000);
+        }
+    }
+}

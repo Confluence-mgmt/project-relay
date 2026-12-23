@@ -52,21 +52,27 @@ namespace Relay.Game
             askedGuard = new ShapeMesh().Arc(1.42f, 1.5f, CastBook.Kit.W.Guard.Value.HalfAngleDegrees, 20).ToMesh("Asked Guard");
         }
 
-        public void DrawHeroes(IReadOnlyList<HeroPose> poses, CastBook casts, double now, int ownId)
+        /// <param name="bodies">Who has a body of his own. Of him only the rings are drawn here. Null: nobody has.</param>
+        public void DrawHeroes(IReadOnlyList<HeroPose> poses, CastBook casts, double now, int ownId, HeroStage bodies = null)
         {
-            for (int i = 0; i < poses.Count; i++) DrawHero(poses[i], casts, now, poses[i].EntityId == ownId);
+            for (int i = 0; i < poses.Count; i++)
+            {
+                if (bodies == null || !bodies.Has(poses[i].EntityId)) DrawHero(poses[i], casts, now);
+                if (poses[i].IsAlive) DrawRings(poses[i], poses[i].EntityId == ownId);
+            }
         }
 
         /// <param name="poses">Where everybody is drawn.</param>
         /// <param name="casts">What they do.</param>
         /// <param name="now">The tick of the casts.</param>
         /// <param name="shown">The tick of the poses of the others, a little before that.</param>
-        public void DrawCasts(IReadOnlyList<HeroPose> poses, CastBook casts, double now, double shown)
+        /// <param name="bodies">As in <see cref="DrawHeroes"/>. His moves and his fire show what he does, only the way of the dragon is still marked.</param>
+        public void DrawCasts(IReadOnlyList<HeroPose> poses, CastBook casts, double now, double shown, HeroStage bodies = null)
         {
             for (int i = 0; i < casts.Windups.Count; i++)
             {
                 var windup = casts.Windups[i];
-                if (!Interpolation.TryFind(poses, windup.SourceId, out var hero)) continue;
+                if (IsReal(windup.SourceId) || !Interpolation.TryFind(poses, windup.SourceId, out var hero)) continue;
                 float done = Mathf.Clamp01((float)(casts.TimeOf(windup.SourceId, now) - windup.StartTick) / Math.Max(1, windup.ReleaseTick - windup.StartTick));
                 float length = CastBook.Kit.Basic.RangeMm / 1000f * done;
                 Glow(strip, hero.Position, hero.Facing, 0.4f, length, Palette.Faint(Light(hero.Team), 0.55f));
@@ -74,7 +80,7 @@ namespace Relay.Game
             for (int i = 0; i < casts.Casts.Count; i++)
             {
                 var cast = casts.Casts[i];
-                if (!Interpolation.TryFind(poses, cast.SourceId, out var hero)) continue;
+                if (IsReal(cast.SourceId) && cast.Slot != AbilitySlot.R || !Interpolation.TryFind(poses, cast.SourceId, out var hero)) continue;
                 double time = casts.TimeOf(cast, now);
                 switch (cast.Slot)
                 {
@@ -85,8 +91,11 @@ namespace Relay.Game
                     case AbilitySlot.R: DrawKick(cast, hero, casts); break;
                 }
             }
-            for (int i = 0; i < casts.Shots.Count; i++) DrawDragon(casts.Shots[i], now);
+            for (int i = 0; i < casts.Shots.Count; i++)
+                if (!IsReal(casts.Shots[i].SourceId)) DrawDragon(casts.Shots[i], now);
             Forget(casts);
+
+            bool IsReal(int id) => bodies != null && bodies.Has(id);
         }
 
         /// <summary>
@@ -113,7 +122,7 @@ namespace Relay.Game
             Glow(thinRing, at, new MapPoint(0f, 1f), size, size, Palette.Faint(color, 0.3f + 0.7f * left));
         }
 
-        private void DrawHero(in HeroPose hero, CastBook casts, double now, bool isOwn)
+        private void DrawHero(in HeroPose hero, CastBook casts, double now)
         {
             Color color = hero.IsAlive ? Palette.Of(hero.Team) : Palette.Dead;
             double sinceHit = now - casts.LastHit(hero.EntityId);
@@ -135,6 +144,11 @@ namespace Relay.Game
 
             var reach = Matrix4x4.TRS(place, turn, new Vector3(1f, 1f, 1f + Reach(casts, hero.EntityId, now)));
             palette.DrawSolid(fist, reach, Palette.Pale);
+        }
+
+        // Friend or foe, who I am, and where he looks. His fire is red on both sides, so it never tells.
+        private void DrawRings(in HeroPose hero, bool isOwn)
+        {
             var north = new MapPoint(0f, 1f);
             Glow(hero.Team == Team.Blue ? roundRing : squareRing, hero.Position, north, 1f, 1f, Palette.Faint(Palette.Of(hero.Team), 0.9f));
             if (isOwn) Glow(ownRing, hero.Position, north, 1f, 1f, Palette.Faint(Color.white, 0.9f));

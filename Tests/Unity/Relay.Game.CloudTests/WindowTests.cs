@@ -38,6 +38,8 @@ namespace Relay.Game.Tests
             UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Boot");
             Engine.Frame();
             screen = UnityEngine.Object.FindAnyObjectByType<DuelScreen>();
+            // Here it is about the plain shapes, which every hero has who has no body of his own yet. For Jinwoo's see HeroWindowTests.
+            screen.ShowBodiesOf(_ => false);
         }
 
         [TearDown]

@@ -15,11 +15,18 @@ namespace Relay.Game
             var pressed = new DuelButtons();
             Keyboard keys = Keyboard.current;
             Mouse mouse = Mouse.current;
-            if (mouse == null) return pressed;
+            if (keys != null)
+            {
+                pressed.Again = keys.enterKey.wasPressedThisFrame | keys.numpadEnterKey.wasPressedThisFrame;
+                bool isRed = keys.digit2Key.wasPressedThisFrame;
+                pressed.Seat = keys.digit1Key.wasPressedThisFrame ? 0 : isRed ? 3 : (int?)null;
+            }
+            if (mouse == null) return Application.isFocused ? pressed : new DuelButtons();
 
             // Asked on every frame, also without the focus: the Input System only notices a press that is over within one frame when the button
             // has been asked before.
             pressed.RightClick = mouse.rightButton.wasPressedThisFrame;
+            pressed.LeftClick = mouse.leftButton.wasPressedThisFrame;
             if (keys != null)
             {
                 pressed.Stop = keys.sKey.wasPressedThisFrame;
@@ -45,30 +52,11 @@ namespace Relay.Game
             return pressed;
         }
 
-        /// <summary>The left button, which only the windows of the interface use.</summary>
-        public static bool IsClicked() => Mouse.current != null && Application.isFocused && Mouse.current.leftButton.wasPressedThisFrame;
-
         /// <summary>Where the mouse is, counted from the bottom of the window.</summary>
         public static Vector2 At() => Mouse.current == null ? default : Mouse.current.position.ReadValue();
 
-        public static bool IsAgainPressed()
-        {
-            Keyboard keys = Keyboard.current;
-            return keys != null && Application.isFocused && (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame);
-        }
-
         /// <summary>The table of all six is there as long as Tab is down.</summary>
         public static bool IsTableHeld() => Keyboard.current != null && Application.isFocused && Keyboard.current.tabKey.isPressed;
-
-        /// <summary>The first seat of the side the player picks, 1 for blue and 2 for red. Null while he has not.</summary>
-        public static int? ChosenSeat()
-        {
-            Keyboard keys = Keyboard.current;
-            if (keys == null || !Application.isFocused) return null;
-            if (keys.digit1Key.wasPressedThisFrame) return 0;
-            if (keys.digit2Key.wasPressedThisFrame) return 3;
-            return null;
-        }
 
         /// <summary>The point of the flat map under this point of the window (SPEC section 04).</summary>
         public static MapPoint GroundUnder(Camera view, Vector2 cursor)

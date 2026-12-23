@@ -31,6 +31,9 @@ namespace Relay.Game
         /// <summary>All the gold that the next rank takes. 0 when there is none above.</summary>
         public int NextRankGold { get; private set; }
 
+        /// <summary>How far it is to the next rank, from 0 to 1.</summary>
+        public float RankPart { get; private set; }
+
         public MatchPhase Phase => match.Phase;
 
         /// <summary>What is known of all six.</summary>
@@ -41,6 +44,14 @@ namespace Relay.Game
 
         /// <summary>Everybody who is dead, of both teams.</summary>
         public IReadOnlyList<HeroReturn> Returns => match.Returns;
+
+        /// <summary>The seconds until this hero is back. 0 while he lives.</summary>
+        public int BackIn(int heroId)
+        {
+            for (int i = 0; i < match.Returns.Count; i++)
+                if (match.Returns[i].HeroId == heroId) return SecondsUntil(match.Returns[i].Tick);
+            return 0;
+        }
 
         /// <summary>The seconds until the own hero is back. Null while it lives.</summary>
         public int? OwnReturn { get; private set; }
@@ -114,7 +125,13 @@ namespace Relay.Game
 
             Tick = newest.Tick;
             Rank = Interpolation.TryFind(newest, ownHeroId, out var own) ? own.Rank : Rank;
-            if (nextRankFor != match.Gold) NextRankGold = GoldAbove(nextRankFor = match.Gold);
+            if (nextRankFor != match.Gold)
+            {
+                nextRankFor = match.Gold;
+                int rank = RankRules.RankOf(match.Gold), from = GoldOf(rank);
+                NextRankGold = rank == RankRules.MaxRank ? 0 : GoldOf(rank + 1);
+                RankPart = NextRankGold == 0 ? 1f : (float)(match.Gold - from) / (NextRankGold - from);
+            }
             OwnReturn = null;
             for (int i = 0; i < match.Returns.Count; i++)
                 if (match.Returns[i].HeroId == ownHeroId) OwnReturn = SecondsUntil(match.Returns[i].Tick);
@@ -138,16 +155,14 @@ namespace Relay.Game
             news.Add((line, seconds));
         }
 
-        // The rules say the rank for an amount of gold, so the least amount for the next one is looked for.
-        private static int GoldAbove(int gold)
+        // The rules say the rank for an amount of gold, so the least amount for this one is looked for.
+        private static int GoldOf(int rank)
         {
-            int rank = RankRules.RankOf(gold);
-            if (rank == RankRules.MaxRank) return 0;
-            int low = gold, high = MatchSnapshot.MaxNumber;
+            int low = -1, high = MatchSnapshot.MaxNumber;
             while (high - low > 1)
             {
                 int middle = low + (high - low) / 2;
-                if (RankRules.RankOf(middle) > rank) high = middle;
+                if (RankRules.RankOf(middle) >= rank) high = middle;
                 else low = middle;
             }
             return high;

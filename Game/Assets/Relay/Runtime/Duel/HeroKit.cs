@@ -22,6 +22,9 @@ namespace Relay.Game
 
         public static HeroKind KindOf(HeroDef kit) => HeroKinds.Of(kit) ?? HeroKind.Jinwoo;
 
+        /// <summary>For the portrait, until there are pictures.</summary>
+        public static string LetterOf(string hero) => hero switch { "Jinwoo" => "J", "Braum" => "B", "Kite" => "K", _ => "?" };
+
         /// <summary>What is written on a button.</summary>
         public static string NameOf(HeroDef kit, AbilitySlot slot) => Names[KindOf(kit)][(int)slot];
     }

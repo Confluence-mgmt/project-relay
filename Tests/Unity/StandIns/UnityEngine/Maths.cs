@@ -98,6 +98,7 @@ namespace UnityEngine
         private Vector3 place, size;
         private Quaternion turn;
 
+        public static Matrix4x4 identity => new Matrix4x4 { size = Vector3.one };
         public static Matrix4x4 TRS(Vector3 pos, Quaternion q, Vector3 s) => new Matrix4x4 { place = pos, turn = q, size = s };
 
         public Vector3 MultiplyPoint3x4(Vector3 point) => place + turn * new Vector3(point.x * size.x, point.y * size.y, point.z * size.z);
@@ -160,6 +161,8 @@ namespace UnityEngine
         public static float Max(float a, float b) => a > b ? a : b;
         public static int Max(int a, int b) => a > b ? a : b;
         public static float Min(float a, float b) => a < b ? a : b;
+        public static int Min(int a, int b) => a < b ? a : b;
+        public static float Round(float f) => (float)Math.Round(f);
         public static float Clamp01(float value) => value < 0f ? 0f : value > 1f ? 1f : value;
         public static int RoundToInt(float f) => (int)Math.Round(f);
     }

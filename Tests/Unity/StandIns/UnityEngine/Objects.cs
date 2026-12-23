@@ -286,6 +286,32 @@ namespace UnityEngine
             if (count != vertexCount) throw new ArgumentException("As many as there are corners are needed.");
         }
 
+        /// <summary>For tests: what was last given for its corners, and how many of its indices are drawn.</summary>
+        public Array Corners { get; private set; }
+        public int Drawn { get; private set; }
+        private int cornerRoom, indexRoom;
+
+        public void SetVertexBufferParams(int vertexCount, params Rendering.VertexAttributeDescriptor[] attributes) => cornerRoom = vertexCount;
+
+        public void SetVertexBufferData<T>(T[] data, int dataStart, int meshBufferStart, int count, int stream = 0, Rendering.MeshUpdateFlags flags = 0) where T : struct
+        {
+            if (dataStart + count > data.Length || meshBufferStart + count > cornerRoom) throw new ArgumentOutOfRangeException(nameof(count));
+            Corners = data;
+        }
+
+        public void SetIndexBufferParams(int indexCount, Rendering.IndexFormat format) => indexRoom = indexCount;
+
+        public void SetIndexBufferData<T>(T[] data, int dataStart, int meshBufferStart, int count, Rendering.MeshUpdateFlags flags = 0) where T : struct
+        {
+            if (dataStart + count > data.Length || meshBufferStart + count > indexRoom) throw new ArgumentOutOfRangeException(nameof(count));
+        }
+
+        public void SetSubMesh(int index, Rendering.SubMeshDescriptor desc, Rendering.MeshUpdateFlags flags = 0)
+        {
+            if (desc.indexStart + desc.indexCount > indexRoom) throw new ArgumentOutOfRangeException(nameof(desc));
+            Drawn = desc.indexCount;
+        }
+
         public void SetNormals(List<Vector3> inNormals)
         {
             if (inNormals.Count != vertexCount) throw new ArgumentException("As many normals as corners are needed.");
@@ -320,6 +346,14 @@ namespace UnityEngine
         private readonly Dictionary<int, float> numbers = new Dictionary<int, float>();
         public void SetFloat(string name, float value) => SetFloat(Shader.PropertyToID(name), value);
         public void SetFloat(int nameID, float value) => numbers[nameID] = value;
+        public void SetTexture(string name, Texture value) => SetTexture(Shader.PropertyToID(name), value);
+        public Texture mainTexture => new Texture2D(256, 256) { name = name };
+        public bool SetPass(int pass)
+        {
+            Graphics.Current = this;
+            return true;
+        }
+
         public void SetTexture(int nameID, Texture value) { if (value == null) throw new ArgumentNullException(nameof(value)); }
         public int renderQueue { get; set; }
         public Texture GetTexture(string name) => null;
@@ -392,9 +426,69 @@ namespace UnityEngine
         public void Apply() { }
     }
 
+    public enum FontStyle { Normal, Bold, Italic, BoldAndItalic }
+
+    public struct CharacterInfo
+    {
+        public int advance { get; set; }
+        public int minX { get; set; }
+        public int maxX { get; set; }
+        public int minY { get; set; }
+        public int maxY { get; set; }
+        public Vector2 uvBottomLeft { get; set; }
+        public Vector2 uvBottomRight { get; set; }
+        public Vector2 uvTopLeft { get; set; }
+        public Vector2 uvTopRight { get; set; }
+    }
+
     public sealed class Font : Object
     {
+        private readonly HashSet<(char, int)> known = new HashSet<(char, int)>();
+        private Material letters;
+        private int turn;
         internal Font() { }
+        public static event Action<Font> textureRebuilt;
+
+        /// <summary>For tests: how many letters its picture holds before it has to be laid out anew.</summary>
+        public int Room { get; set; } = int.MaxValue;
+
+        public int fontSize => 16;
+        public int ascent => 15;
+        public int lineHeight => 19;
+        public Material material => letters ??= new Material { name = "Letters of " + name };
+
+        public void RequestCharactersInTexture(string characters, int size)
+        {
+            bool isFull = false;
+            foreach (char c in characters)
+            {
+                if (known.Contains((c, size))) continue;
+                if (known.Count >= Room)
+                {
+                    known.Clear();
+                    isFull = true;
+                }
+                known.Add((c, size));
+            }
+            if (!isFull) return;
+            turn++;
+            foreach (char c in characters) known.Add((c, size));
+            textureRebuilt?.Invoke(this);
+        }
+
+        /// <summary>About as wide as Inter, as GUIStyle.CalcSize has it. Its place in the picture tells which letter it is, and changes when they are laid out anew.</summary>
+        public bool GetCharacterInfo(char ch, out CharacterInfo info, int size)
+        {
+            info = default;
+            if (!known.Contains((ch, size))) return false;
+            int wide = (int)((ch == 'W' || ch == 'M' || ch > '\u2E80' ? 1.01f : 0.62f) * size + 0.5f);
+            info.advance = wide;
+            if (ch == ' ') return true;
+            (info.minX, info.maxX, info.minY, info.maxY) = (0, wide, 0, (int)(size * 0.73f));
+            float x = (ch % 64 + turn * 0.25f) / 65f, y = size % 64 / 65f;
+            (info.uvBottomLeft, info.uvBottomRight, info.uvTopLeft, info.uvTopRight) = (new Vector2(x, y), new Vector2(x + 0.01f, y), new Vector2(x, y + 0.01f), new Vector2(x + 0.01f, y + 0.01f));
+            return true;
+        }
     }
 
     public sealed class RenderTexture : Texture
@@ -416,8 +510,24 @@ namespace UnityEngine
         public bool receiveShadows { get; set; }
     }
 
+    public static class GL
+    {
+        public static void PushMatrix() { }
+        public static void PopMatrix() { }
+        public static void LoadPixelMatrix(float left, float right, float bottom, float top) { }
+    }
+
     public static class Graphics
     {
+        internal static Material Current;
+
+        public static void DrawMeshNow(Mesh mesh, Matrix4x4 matrix)
+        {
+            if (Event.current?.type != EventType.Repaint) throw new InvalidOperationException("Only while Unity repaints: at any other time nobody knows where it lands.");
+            if (Current == null) throw new InvalidOperationException("Which material? SetPass first.");
+            Engine.Meshes.Add(mesh);
+        }
+
         public static void RenderMesh(in RenderParams rparams, Mesh mesh, int submeshIndex, Matrix4x4 objectToWorld) =>
             Engine.Shapes.Add(new DrawnShape(mesh.name, objectToWorld, rparams.matProps?.Color ?? rparams.material.Color, rparams.material));
     }
@@ -482,6 +592,22 @@ namespace UnityEngine
 namespace UnityEngine.Rendering
 {
     public enum IndexFormat { UInt16, UInt32 }
+    public enum VertexAttribute { Position, Normal, Tangent, Color, TexCoord0, TexCoord1, TexCoord2 }
+    public enum VertexAttributeFormat { Float32, Float16, UNorm8 }
+    [Flags] public enum MeshUpdateFlags { Default = 0, DontValidateIndices = 1, DontResetBoneBounds = 2, DontNotifyMeshUsers = 4, DontRecalculateBounds = 8 }
+
+    public struct VertexAttributeDescriptor
+    {
+        public VertexAttributeDescriptor(VertexAttribute attribute = VertexAttribute.Position, VertexAttributeFormat format = VertexAttributeFormat.Float32, int dimension = 3, int stream = 0) { }
+    }
+
+    public struct SubMeshDescriptor
+    {
+        public SubMeshDescriptor(int indexStart, int indexCount) => (this.indexStart, this.indexCount) = (indexStart, indexCount);
+        public int indexStart { get; set; }
+        public int indexCount { get; set; }
+    }
+
     public enum ShadowCastingMode { Off, On }
     public enum CompareFunction { Disabled, Never, Less, Equal, LessEqual, Greater, NotEqual, GreaterEqual, Always }
     public enum StencilOp { Keep, Zero, Replace, IncrementSaturate, DecrementSaturate, Invert, IncrementWrap, DecrementWrap }

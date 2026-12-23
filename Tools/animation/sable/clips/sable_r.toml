@@ -1,0 +1,133 @@
+# Eclipse. Both arms carry the prism up over her head, where everyone sees it. There it turns faster while her hands close in from the sides, as the circle on the ground
+# closes. On the last tick she pulls it down.
+name = "sable_r"
+use = "sable_stance"
+ticks = 46
+legs = "stand"
+
+[marks]
+mark = { rule = "cast", drawn = 6 }
+strike = { rule = "eclipse", drawn = 27 }
+
+[lead]
+hips = 0.5
+chest = 0.25
+
+[limits]
+prism = 30
+
+[poses.wide]
+hips = [0, -0.02, -0.055]
+hips_rot = [-6, -4, 0]
+chest_rot = [-4, -13, 0]
+head_rot = [0, -12, 0]
+hand_l = [-0.62, 0.18, 1.80]
+elbow_l = 84
+fist_l = -40
+hand_r = [0.62, 0.18, 1.80]
+elbow_r = 84
+fist_r = -40
+prism = [0, 0.28, 2.40]
+spin = [0, 0, 0]
+open = 24
+wind = 1.0
+
+[poses.down]
+hips = [0, 0.05, -0.30]
+hips_rot = [-8, 14, 0]
+chest_rot = [-6, 30, 0]
+head_rot = [0, 16, 0]
+hand_l = [-0.28, 0.48, 0.80]
+elbow_l = 66
+fist_l = 0
+hand_r = [0.28, 0.48, 0.80]
+elbow_r = 66
+fist_r = 0
+prism = [0, 0.98, 1.14]
+spin = [560, 180, 0]
+open = 40
+wind = 1.2
+
+[[key]]
+at = 0
+pose = "guard"
+
+[[key]]
+at = 3
+pose = "guard"
+hips = [0, 0.01, -0.15]
+chest_rot = [-8, 8, 0]
+hand_l = [-0.34, 0.45, 1.16]
+hand_r = [0.36, 0.42, 1.06]
+prism = [-0.30, 0.74, 1.92]
+spin = [10, 0, 0]
+
+[[key]]          # the circle lies there
+at = 4.6
+pose = "wide"
+prism = [-0.14, 0.52, 2.24]
+arrive = 1
+leave = 1
+
+[[key]]
+at = 6
+pose = "wide"
+arrive = 0.8
+
+[[key]]
+at = 13
+pose = "wide"
+hand_l = [-0.60, 0.22, 1.86]
+hand_r = [0.60, 0.22, 1.86]
+spin = [90, 0, 0]
+open = 22
+
+[[key]]
+at = 20
+pose = "wide"
+hand_l = [-0.44, 0.28, 1.94]
+hand_r = [0.44, 0.28, 1.94]
+spin = [270, 0, 0]
+open = 14
+wind = 0.8
+
+[[key]]
+at = 24
+pose = "wide"
+hips = [0, -0.03, -0.04]
+hand_l = [-0.36, 0.28, 1.95]
+hand_r = [0.36, 0.28, 1.95]
+spin = [430, 0, 0]
+open = 0
+wind = 0.7
+
+[[key]]
+at = 25.6
+pose = "wide"
+hips = [0, 0, -0.12]
+chest_rot = [-4, 4, 0]
+hand_l = [-0.36, 0.44, 1.60]
+hand_r = [0.36, 0.44, 1.60]
+prism = [0, 0.86, 1.96]
+spin = [500, 100, 0]
+open = 0
+arrive = 1
+leave = 1
+
+[[key]]          # it strikes
+at = 27
+pose = "down"
+arrive = 1
+
+[[key]]
+at = 31
+pose = "down"
+hips = [0, 0.04, -0.27]
+spin = [600, 180, 0]
+open = 30
+wind = 0.8
+
+[[key]]
+at = 46
+pose = "guard"
+spin = [740, 6, -6]

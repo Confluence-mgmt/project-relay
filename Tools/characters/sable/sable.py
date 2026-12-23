@@ -151,7 +151,7 @@ def build():
             P, F, u, v, up, low = sheet(wing, (34, 41), (6, 7), .012, (0, 0, 1)); x = np.abs(2 * v - 1); e = (x > .80) | (u > .93); W_ = np.zeros((len(P), nb)); k = step(u, .0, .55) * .75; W_[:, c["spine_03"]] = 1 - k; W_[:, c[f"clavicle_{s}"]] = k; add(f"wing{lay}_{s}", "gi", np.column_stack([P, W_]), F, np.where(up[:, None] < .5, NIGHT * 1.5, np.where(e[:, None], SILVER if lay else VIOLET * .5, col * (1 - .25 * u[:, None]))), low)
     a_ = np.linspace(0, 2 * math.pi, 41); bar("neck_ring", np.stack([.070 * np.sin(a_), nk[1] - .004 - .076 * np.cos(a_), nk[2] + .004 + .014 * np.cos(a_ + math.pi)], 1), .0125, [("spine_03", .5), ("neck_01", .5)], side=(0, 0, 1), every=3, p="wrap", tint=1.6)
     def collar(u, v):
-        x = 2 * v - 1; a = x * math.radians(118); peak = 1 - np.abs(x); hgt = .155 + .235 * np.clip(peak, 0, 1) ** .85 - .045 * np.abs(np.sin(x * math.pi * 1.5)); r = .076 + .110 * u ** 1.15 + .035 * u ** 2; q = np.stack([-np.sin(a) * r * 1.04, .012 + np.cos(a) * r * 1.08 + .050 * u ** 1.5 * np.cos(a / 2), nk[2] - .030 + .010 * np.cos(a) + hgt * u], -1); return q
+        x = 2 * v - 1; a = x * math.radians(118); peak = 1 - np.abs(x); hgt = .155 + .235 * np.clip(peak, 0, 1) ** .85 - .045 * np.abs(np.sin(x * math.pi * 1.5)); r = .080 + (.122 + .016 * np.sin(np.abs(a)) ** 2) * u ** 1.15 + .035 * u ** 2; q = np.stack([-np.sin(a) * r * 1.04, .012 + np.cos(a) * r * 1.08 + .050 * u ** 1.5 * np.cos(a / 2), nk[2] - .030 + .010 * np.cos(a) + hgt * u], -1); return q
     P, F, u, v, up, low = sheet(collar, (40, 121), (7, 23), .009, (0, 1, 0)); x = 2 * v - 1; ray_ = (np.abs(((v * 12) % 1) - .5) < .035 + .03 * u) & (u > .16); e = (u > .955); inner = up < .5; W_ = np.zeros((len(P), nb)); W_[:, c["spine_03"]] = .8; W_[:, c["neck_01"]] = .2; add("collar", "crimson", np.column_stack([P, W_]), F, np.where(e[:, None], SILVER, np.where(inner[:, None], np.where(ray_[:, None], VIOLET * 2.2, NIGHT * (1.2 + 1.6 * u[:, None])), PALE * (1 - .3 * u[:, None]))), low)
     vv_ = np.linspace(0, 1, 67); path = collar(np.ones((1, 67)), vv_[None])[0]; bar("collar_edge", path, .0085, [("spine_03", .8), ("neck_01", .2)], side=(0, 0, 1), every=3)
     q, m = hit((0, -.6, nk[2] - .115), (0, 1, 0)); stone("yoke_gem", placed(gem((.040, .066, .030)), frame((1, 0, 0), (0, .30, 1))[:, [0, 2, 1]] * [1, -1, 1], q + [0, -.034, 0]), "spine_03")
@@ -165,12 +165,12 @@ def prism(sk, stone):
     for i, (o, s, b) in enumerate((((.185, .02, .20), .060, "a"), ((-.15, .05, -.18), .045, "b"))):
         v = [np.array(x, float) * s for x in ((0, 0, 1.5), (.55, 0, 0), (-.3, .5, .1), (-.3, -.5, -.1), (0, 0, -1.2))]; P, F, low = cut([[v[0], v[i_], v[j]] for i_, j in ((1, 2), (2, 3), (3, 1))] + [[v[4], v[j], v[i_]] for i_, j in ((1, 2), (2, 3), (3, 1))], 2); stone(f"prism_chip{i}", (P + PRISM + o, F, (low[0] + PRISM + o, *low[1:])), "prism")
 
+def unit_rows(q): return q / np.linalg.norm(q, axis=-1, keepdims=True).clip(1e-9)
 def hairline(az): return HS * np.interp(np.abs(az), [0, 30, 55, 75, 95, 125, 180], [.064, .060, .044, .012, -.004, -.050, -.070])
 
 def hair(sk, add, tree, ctr, B1, F1, w):
-    """A sharp wedge: parted on her left, combed smooth over the skull, cut on one slant from the nape to a point beside her jaw. Broad flat strands, each
-    combed fine, in two layers."""
-    rng = np.random.default_rng(23); X, F, _ = select(B1, F1, w(B1, "Head") > .6); q = X[:, :3] - ctr; az = np.degrees(np.arctan2(q[:, 0], -q[:, 1])); a, b, u = clip(X, F, q[:, 2] - hairline(az)); a = grow(a, b, .001 + .010 * step(u, .004, .05)); add("scalp", "hair", a, b, (.50 * np.ones(3)) * [.8, .74, 1.])
+    """A sharp wedge: parted on her left, combed smooth over the skull, cut on one slant from the nape to a point beside her jaw."""
+    rng = np.random.default_rng(23); X, F, _ = select(B1, F1, w(B1, "Head") > .6); q = X[:, :3] - ctr; az = np.degrees(np.arctan2(q[:, 0], -q[:, 1])); a, b, u = clip(X, F, q[:, 2] - hairline(az)); a = grow(a, b, .001 + .010 * step(u, .004, .05)); add("scalp", "hair", a, b, (.80 * np.ones(3)) * [.9, .84, 1.])
     def skull(d, lift): r = tree.ray_cast(Vector(ctr), Vector(unit(d))); return np.array(r[0]) + unit(d) * lift
     def strand(path, ups, wide, thick, tone, seed, lay):
         g = np.random.default_rng(seed); n0 = len(path); t0 = np.linspace(0, 1, n0); f1, f2 = g.uniform(0, 6, 2)
@@ -179,22 +179,30 @@ def hair(sk, add, tree, ctr, B1, F1, w):
             if fine: p[1:-1] = smooth(p, np.array([(i, j) for i in range(n) for j in (i - 1, i + 1) if 0 <= j < n]), 3)[1:-1]
             T = np.gradient(p, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); s = np.cross(o, T); s /= np.linalg.norm(s, axis=1, keepdims=True); o = np.cross(T, s); w_, h_ = np.interp(t, t0, wide), np.interp(t, t0, thick); x = np.asarray(xs); comb = (.10 * np.cos(5 * np.pi * x + f1) + .07 * np.cos(11 * np.pi * x + f2)) * fine; up = np.sqrt(np.clip(1 - x ** 2, 0, 1)) * (1 + comb)
             top = p[:, None] + s[:, None] * (x[None] * w_[:, None])[..., None] + o[:, None] * (up[None] * h_[:, None])[..., None]; low = p[:, None] + s[:, None] * (x[None] * w_[:, None] * .98)[..., None] - o[:, None] * (.35 * h_[:, None, None]); return np.concatenate([top, low[:, ::-1] if fine else low[:, [-1, 0]]], 1), t, x
-        R, t, x = rows(25, np.linspace(-1, 1, 21), 1.); P, F, _ = tube(R); xx = np.concatenate([x, x[::-1]]); c_ = .84 + .16 * np.cos(5 * np.pi * xx + f1) + .10 * np.cos(11 * np.pi * xx + f2) - .38 * (np.abs(xx) > .90); c_[21:] *= .45; sheen = .80 + .42 * np.exp(-((t - .34) / .13) ** 2) - .22 * step(t, .55, 1.); T_ = (tone * sheen[:, None] * c_[None]).reshape(-1, 1) * np.where(np.repeat(t, 42)[:, None] > .80, np.array([.62, .40, 1.05]), np.array([1.04, .98, 1.10])); r, *_ = rows(*((12, (-1, -.55, 0, .55, 1)) if lay else (8, (-1, 0, 1))), 0.); keep = tube(r); add("lock_wedge", "hair", np.column_stack([P, sk.rigid(len(P), "Head")]), F, T_, keep)
+        R, t, x = rows(25, np.linspace(-1, 1, 21), 1.); P, F, _ = tube(R); xx = np.concatenate([x, x[::-1]]); c_ = .84 + .16 * np.cos(5 * np.pi * xx + f1) + .10 * np.cos(11 * np.pi * xx + f2) - .38 * (np.abs(xx) > .90); c_[21:] *= .45; sheen = .80 + .42 * np.exp(-((t - .34) / .13) ** 2) - .22 * step(t, .55, 1.); T_ = (tone * sheen[:, None] * c_[None]).reshape(-1, 1) * np.where(np.repeat(t, 42)[:, None] > .80, np.array([.55, .30, 1.05]), np.array([1.04, .98, 1.10])); r, *_ = rows(*((12, (-1, -.55, 0, .55, 1)) if lay else (8, (-1, 0, 1))), 0.); keep = tube(r); add("lock_wedge", "hair", np.column_stack([P, sk.rigid(len(P), "Head")]), F, T_, keep)
     def hem(az, sg): return HS * (np.interp(az, [48, 75, 110, 150, 180], [-.188, -.160, -.104, -.070, -.060]) - (.034 if sg < 0 else 0) * np.interp(az, [48, 120], [1, 0]))          # longest beside the jaw, short at the nape
-    part_x = .030 * HS
-    for lay, (lift, count, wd) in enumerate(((.010, 9, .042), (.018, 11, .046))):
-        for sg in (1, -1):
-            for i in range(count):
-                f = i / (count - 1); az = 50 + 130 * f ** .92 + rng.uniform(-3, 3); s_ = (1 - f) ** 1.1; start = unit((part_x, -.092 * HS * (s_ * 1.75 - .75), .088 * HS + .012 * HS * math.sin(math.pi * s_))) if i else unit((part_x, -.086 * HS, .066 * HS)); e = math.radians(az); side = unit((sg * math.sin(e), -math.cos(e), .10)); an = math.acos(np.clip(start @ side, -1, 1)); way, ups = [], []
-                for t in np.linspace(0, 1, 7): d = unit((start * math.sin((1 - t) * an) + side * math.sin(t * an)) / math.sin(an)); way.append(skull(d, HS * lift * (.35 + .65 * min(1, t * 2.5)))); ups.append(unit(d + (0, 0, .15)))
-                o = way[-1]; hz = ctr[2] + hem(az, sg) + (0 if lay else .012); h_ = np.array([side[0], side[1], 0]) / math.hypot(side[0], side[1])
-                for t in np.linspace(0, 1, 7)[1:]: tuck = -.020 * math.cos(e) * t if az < 90 else 0; way.append(np.array([*(o + h_ * HS * ((.050 + .030 * math.sin(e) ** 2) * t ** 1.25 + .012 * lay * t) + [0, -tuck * 0, 0])[:2], o[2] + (hz - o[2]) * t])); ups.append(unit(h_ + (0, 0, .12 * (1 - t))))
-                n = len(way); t = np.linspace(0, 1, n); strand(np.array(way), np.array(ups), wd * HS * np.interp(t, [0, .18, .5, .85, 1], [.46, .88, 1.05, 1.05, 1.02]) * rng.uniform(.96, 1.06), .0075 * HS * np.interp(t, [0, .3, .9, 1], [.7, 1., 1., .7]), rng.uniform(.88, 1.12) * (.80 if not lay else 1.), int(rng.integers(1e6)), lay)
+    part_x = .030 * HS; nu, nv = 25, 61; locks = 8
+    for sg in (1, -1):          # one smooth sheet on each side of the parting, so that nothing overlaps on the crown
+        way = np.zeros((nu, nv, 3))
+        for i, f in enumerate(np.linspace(0, 1, nv)):
+            az = 50 + 134 * f ** .92; s_ = (1 - f) ** 1.1; start = unit((part_x - sg * .004, -.092 * HS * (s_ * 1.75 - .75), .088 * HS + .012 * HS * math.sin(math.pi * s_))); start = unit(start + np.array([0, -.05, -.10]) * max(0, 1 - f * 9)); e = math.radians(az); side = unit((sg * math.sin(e), -math.cos(e), .10)); an = math.acos(np.clip(start @ side, -1, 1)); out = np.array([side[0], side[1], 0]) / math.hypot(side[0], side[1]); o = None
+            for j, u in enumerate(np.linspace(0, 1, nu)):
+                if u <= .5: t = u * 2; d = unit((start * math.sin((1 - t) * an) + side * math.sin(t * an)) / math.sin(an)); o = way[j, i] = skull(d, HS * (.010 + .016 * math.sin(math.pi / 2 * min(1, t * 1.6))))
+                else: t = u * 2 - 1; hz = ctr[2] + hem(az, sg); way[j, i] = [*(o + out * HS * (.050 + .030 * math.sin(e) ** 2) * (1 - .62 * float(step(az, 72, 118))) * t ** 1.25)[:2], o[2] + (hz - o[2]) * t]
+        for _ in range(4): way[:, 1:-1] = way[:, 1:-1] * .5 + (way[:, 2:] + way[:, :-2]) * .25; way[1:-1] = way[1:-1] * .5 + (way[2:] + way[:-2]) * .25
+        def at(u, v): x, y = u * (nu - 1), v * (nv - 1); i, j = np.minimum(x.astype(int), nu - 2), np.minimum(y.astype(int), nv - 2); a, b = (x - i)[..., None], (y - j)[..., None]; return (way[i, j] * (1 - a) + way[i + 1, j] * a) * (1 - b) + (way[i, j + 1] * (1 - a) + way[i + 1, j + 1] * a) * b
+        cell = lambda v: np.abs(((v * locks) % 1) - .5) * 2          # 0 in the middle of a lock, 1 between two
+        def G(u, v): R = at(u, v); R = R + unit_rows(R - ctr) * (.010 * HS * np.sqrt(np.clip(1 - cell(v) ** 2, 0, 1)) * step(u, .10, .6))[..., None]; R[..., 2] += .022 * HS * cell(v) * np.clip((u - .72) / .28, 0, 1); return R
+        def fine(u, v): R = G(u, v); wob = v * locks + .06 * np.sin(5 * u + 3); return R + unit_rows(R - ctr) * (HS * (.0011 * np.cos(2 * np.pi * wob * 5) + .0007 * np.cos(2 * np.pi * wob * 13 + 1) - .0045 * np.exp(-((1 - cell(v)) / .10) ** 2) * step(u, .05, .3)))[..., None]
+        P, F, u, v, up, _ = sheet(fine, (70, 241), (3, 3), .011, (sg * .8, 0, .6)); *_, low = sheet(G, (3, 3), (16, 3 * locks + 1), .011, (sg * .8, 0, .6)); n = int(round(up.sum() / 70)); wob = v * locks + .06 * np.sin(5 * u + 3); tone = (.86 + .10 * np.cos(2 * np.pi * wob * 5) + .06 * np.cos(2 * np.pi * wob * 13 + 1) - .42 * np.exp(-((1 - cell(v)) / .10) ** 2)) * (.82 + .34 * np.exp(-((u - .36) / .13) ** 2) - .10 * step(u, .6, 1.)) * np.where(up > .5, 1, .40); tip = step(u - .10 * (1 - cell(v)), .70, .92)[:, None]
+        add("lock_wedge", "hair", np.column_stack([P, sk.rigid(len(P), "Head")]), F, tone[:, None] * (np.array([1.04, .98, 1.10]) * (1 - tip) + np.array([.55, .30, 1.05]) * tip), low)
+        for f, more, wd in ((.02, .022, .030), (.20, .012, .034), (.47, .010, .034)):          # three loose ones on top, so that it does not look like a helmet
+            t = np.linspace(.12, 1, 13); q = at(t, np.full(13, f)); q = q + unit_rows(q - ctr) * (HS * (-.010 + .024 * np.sin(math.pi / 2 * np.clip((t - .12) * 2.2, 0, 1))))[:, None]; q[:, 2] -= more * HS * step(t, .6, 1); strand(q, unit_rows(q - ctr + [0, 0, .02]), wd * HS * np.interp(t, [.12, .3, .6, .9, 1], [.10, .75, 1., .85, .25]), .0085 * HS * np.interp(t, [.12, .3, .9, 1], [.4, 1., 1., .5]), 1.05, int(100 * f) + sg, 1)
 
 def circlet(sk, add, bar, stone, placed, tree, ctr):
     """A thin silver line that comes down to a point between the brows, with a small stone."""
     pts = []
-    for az in np.linspace(-84, 84, 33): e = math.radians(az); z = np.interp(abs(az), [0, 9, 40, 84], [.036, .050, .060, .052]) * HS; d = unit((math.sin(e) * .09, -math.cos(e) * .09, z)); r = np.array(tree.ray_cast(Vector(ctr), Vector(d))[0]); pts.append(r + d * .005)
+    for az in np.linspace(-26, 26, 33): e = math.radians(az); z = np.interp(abs(az), [0, 9, 40, 84], [.034, .043, .050, .050]) * HS; d = unit((math.sin(e) * .09, -math.cos(e) * .09, z)); r = np.array(tree.ray_cast(Vector(ctr), Vector(d))[0]); pts.append(r + d * .003)
     bar("circlet", pts, .0052, "Head", side=(0, 0, 1), every=2); stone("circlet_gem", placed(gem((.0125, .021, .011)), np.eye(3), pts[16] + [0, -.002, -.004]), "Head")
 
 def paint_skin(P, C, sk): return face.paint(P / HS, C, {k: v / HS for k, v in sk.face.items()})          # its sizes are those of a head of true size

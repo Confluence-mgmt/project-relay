@@ -1,0 +1,17 @@
+# The same bolt while she walks: the upper body of sable_bolt on running legs, in eight directions.
+name = "sable_bolt_walk"
+upper = "sable_bolt"
+legs = "run"
+speed = "rules"
+
+[style]
+cycle = 19
+duty = 0.24
+width = 0.085
+drop = -0.115
+bob = 0.035
+lean = 8
+kick = 0.9
+hip_yaw = 9
+hip_roll = 4
+open = 0.5

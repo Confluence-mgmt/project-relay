@@ -1,0 +1,59 @@
+# The ward has caught a blow: it is driven back a hand's breadth, spins once by a third and gives her its light. She straightens up in it.
+name = "sable_w_hit"
+use = "sable_stance"
+ticks = 20
+legs = "stand"
+begins = "ward"
+
+[poses.ward]
+hips = [0, -0.05, -0.13]
+hips_rot = [-6, 0, 0]
+chest_rot = [-2, -2, 0]
+head_rot = [0, 6, 0]
+hand_l = [-0.26, 0.42, 1.44]
+elbow_l = 74
+fist_l = -60
+hand_r = [0.26, 0.42, 1.44]
+elbow_r = 74
+fist_r = -60
+prism = [0, 0.86, 1.36]
+spin = [0, 0, 0]
+open = 32
+wind = 0.7
+
+[[key]]
+at = 0
+pose = "ward"
+spin = [30, 0, 0]
+
+[[key]]
+at = 1.4
+pose = "ward"
+hips = [0, -0.11, -0.16]
+chest_rot = [-2, -9, 0]
+hand_l = [-0.29, 0.34, 1.42]
+hand_r = [0.29, 0.34, 1.42]
+prism = [0, 0.72, 1.40]
+spin = [56, -10, 0]
+open = 40
+arrive = 0.8
+
+[[key]]          # upright, arms open
+at = 6
+pose = "ward"
+hips = [0, -0.03, -0.04]
+chest_rot = [-4, -10, 0]
+head_rot = [0, -4, 0]
+hand_l = [-0.52, 0.32, 1.30]
+hand_r = [0.52, 0.32, 1.30]
+elbow_l = 62
+elbow_r = 62
+prism = [-0.20, 0.72, 1.72]
+spin = [120, 0, 0]
+open = 20
+wind = 1.1
+
+[[key]]
+at = 20
+pose = "guard"
+spin = [140, 6, -6]

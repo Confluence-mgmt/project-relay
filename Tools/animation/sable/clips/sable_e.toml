@@ -1,0 +1,81 @@
+# Glyph. She draws it up out of the ground and presses it down again: the prism turns over, its tip strikes down, and it opens flat like a flower.
+name = "sable_e"
+use = "sable_stance"
+ticks = 24
+legs = "stand"
+
+[marks]
+place = { rule = "cast", drawn = 6 }
+
+[lead]
+hips = 0.4
+chest = 0.2
+
+[limits]
+prism = 26
+
+[poses.lift]
+hips = [0, -0.02, -0.045]
+hips_rot = [-10, -4, 0]
+chest_rot = [-10, -12, 0]
+head_rot = [0, 0, 0]
+hand_l = [-0.36, 0.40, 1.74]
+elbow_l = 72
+fist_l = -20
+hand_r = [0.36, 0.40, 1.74]
+elbow_r = 72
+fist_r = -20
+prism = [0, 0.78, 1.98]
+spin = [0, 120, 0]
+open = 0
+wind = 0.4
+
+[poses.press]
+hips = [0, 0.06, -0.27]
+hips_rot = [-8, 14, 0]
+chest_rot = [-6, 28, 0]
+head_rot = [0, 14, 0]
+hand_l = [-0.36, 0.46, 0.86]
+elbow_l = 68
+fist_l = 10
+hand_r = [0.36, 0.46, 0.86]
+elbow_r = 68
+fist_r = 10
+prism = [0, 0.94, 0.96]
+spin = [0, 180, 0]
+open = 52
+wind = 1.0
+
+[[key]]
+at = 0
+pose = "guard"
+
+[[key]]
+at = 3
+pose = "lift"
+
+[[key]]          # it lies there
+at = 6
+pose = "press"
+arrive = 1
+
+[[key]]
+at = 9.5
+pose = "press"
+hips = [0, 0.05, -0.25]
+spin = [50, 180, 0]
+open = 44
+wind = 0.7
+
+[[key]]
+at = 15
+pose = "guard"
+hips = [0, 0.02, -0.14]
+chest_rot = [-8, 10, 0]
+prism = [-0.52, 0.82, 1.52]
+spin = [36, 96, 0]
+open = 16
+
+[[key]]
+at = 24
+pose = "guard"

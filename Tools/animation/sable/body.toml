@@ -1,0 +1,10 @@
+# Sable's body for the animation workshop: her skeleton with the prism that floats. Written by "moves.py body" from Tools/characters/sable.
+rig = "rig.json"
+model = "assets/sable/hero.fbx"           # in $RELAY_ANIM_HOME, with its pictures and game.pkl beside it
+source = "Project Relay, Tools/characters/sable (T-140)"
+mesh = "hero"
+costume = false
+knuckles = 0.10
+
+[textures]
+hero = { colour = "colour.png", normal = "normal.png", mask = "mask.png" }

@@ -1,0 +1,158 @@
+# Death: struck back, the prism bursts. Her knees give way, she reaches for it once, it falls out of the air, she sinks on her side and the mantle lies over her.
+name = "sable_death"
+use = "sable_stance"
+ticks = 56
+legs = "stand"
+ends = "fallen"
+down = 30
+
+[poses.struck]
+hips = [0, -0.12, -0.12]
+hips_rot = [-12, -10, 0]
+chest_rot = [-14, -20, 4]
+head_rot = [-4, -28, 4]
+hand_l = [-0.54, 0.16, 1.40]
+elbow_l = 78
+fist_l = -40
+hand_r = [0.58, 0.22, 1.40]
+elbow_r = 78
+fist_r = 0
+prism = [-0.68, 0.42, 1.78]
+spin = [40, -30, 30]
+open = 44
+wind = 1.2
+
+[poses.knees]
+hips = [0, 0.02, -0.56]
+hips_rot = [-6, 8, 0]
+chest_rot = [-4, 22, 2]
+head_rot = [2, 26, 0]
+hand_l = [-0.36, 0.38, 0.80]
+elbow_l = 62
+fist_l = -40
+hand_r = [0.32, 0.26, 0.72]
+elbow_r = 46
+fist_r = 0
+prism = [-0.52, 0.86, 1.20]
+spin = [120, 30, 40]
+open = 30
+wind = 0.4
+
+[poses.fallen]
+hips = [0.03, 0.12, -0.90]
+hips_rot = [-10, 78, 0]
+chest_rot = [-14, 84, 6]
+head_rot = [-40, 82, 0]
+hand_l = [-0.42, 0.80, 0.11]
+elbow_l = 66
+back_l = 0.5
+hand_r = [0.46, 0.62, 0.10]
+elbow_r = 90
+back_r = 0
+prism = [-0.72, 0.98, 0.17]
+spin = [30, 90, 0]
+open = 4
+wind = 0
+
+[[key]]
+at = 0
+pose = "guard"
+
+[[key]]
+at = 3.5
+pose = "struck"
+arrive = 0.6
+
+[[key]]
+at = 9
+pose = "struck"
+hips = [0.02, -0.16, -0.24]
+chest_rot = [-12, 0, 6]
+head_rot = [0, 0, 0]
+hand_l = [-0.50, 0.26, 1.24]
+hand_r = [0.48, 0.10, 1.14]
+prism = [-0.66, 0.52, 1.62]
+spin = [80, 0, 50]
+open = 36
+
+[[key]]
+at = 18
+pose = "knees"
+
+[[key]]          # reaches for it once
+at = 28
+pose = "knees"
+chest_rot = [10, 12, 0]
+head_rot = [16, -2, 0]
+hand_l = [-0.36, 0.50, 1.06]
+prism = [-0.50, 0.98, 1.10]
+spin = [150, 50, 20]
+open = 16
+
+[[key]]
+at = 36
+pose = "knees"
+hips = [0.01, 0.08, -0.72]
+hips_rot = [-8, 42, 0]
+chest_rot = [-10, 56, 4]
+head_rot = [-16, 48, 0]
+hand_l = [-0.40, 0.68, 0.50]
+back_l = 0.4
+hand_r = [0.40, 0.52, 0.42]
+elbow_r = 78
+prism = [-0.62, 1.00, 0.42]
+spin = [60, 80, 4]
+open = 8
+wind = 0.2
+
+[[key]]
+at = 42
+pose = "fallen"
+arrive = 0.8
+
+[[key]]
+at = 56
+pose = "fallen"
+
+[[feet]]
+at = 0
+foot_l = [-0.17, 0.17, 0, 8, 0]
+foot_r = [0.20, -0.17, 0, -42, 0]
+
+[[feet]]
+at = 0.8
+foot_l = [-0.17, 0.17, 0.03, 8, -6]
+
+[[feet]]
+at = 3
+foot_l = [-0.17, 0.12, 0.08, 8, -14]
+foot_r = [0.20, -0.17, 0, -42, 0]
+
+[[feet]]
+at = 5.6
+foot_l = [-0.17, 0.03, 0.03, 8, 0]
+
+[[feet]]
+at = 6.2
+foot_l = [-0.17, 0.02, 0, 8, 0]
+foot_r = [0.20, -0.17, 0, -42, 0]
+
+[[feet]]
+at = 9.5
+foot_l = [-0.17, 0.02, 0, 8, 0]
+foot_r = [0.20, -0.17, 0, -42, 0]
+
+[[feet]]
+at = 11
+foot_l = [-0.17, 0, 0.05, 8, 24]
+foot_r = [0.20, -0.20, 0.05, -34, 30]
+
+[[feet]]
+at = 18
+foot_l = [-0.16, -0.34, 0.05, 2, 72]
+foot_r = [0.17, -0.38, 0.05, -8, 72]
+
+[[feet]]
+at = 56
+foot_l = [-0.16, -0.34, 0.05, 2, 72]
+foot_r = [0.17, -0.38, 0.05, -8, 72]

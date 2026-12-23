@@ -1,0 +1,67 @@
+# Her run: long even steps under a mantle that streams out behind, the prism in tow over her left shoulder. Two steps in 19 ticks. The right foot lands on tick 0.
+name = "sable_run"
+use = "sable_stance"
+ticks = 19
+legs = "run"
+loop = true
+speed = "rules"
+
+[style]
+cycle = 19
+duty = 0.25
+width = 0.075
+drop = -0.085
+bob = 0.04
+lean = 12
+kick = 0.95
+hip_yaw = 11
+hip_roll = 5
+open = 0.45
+
+[lead]
+chest = 0.4
+hands = -0.8
+prism = -1.5
+
+[poses.a]
+hips = [0, 0, 0]
+hips_rot = [0, 0, 0]
+chest_rot = [8, 13, 3]
+head_rot = [0, 4, 0]
+hand_l = [-0.55, 0.02, 1.12]
+elbow_l = 62
+back_l = 0.4
+fist_l = -30
+hand_r = [0.38, 0.36, 1.18]
+elbow_r = 60
+fist_r = 10
+prism = [-0.58, -0.36, 1.84]
+spin = [0, 34, -8]
+open = 0
+wind = 1.05
+
+[poses.b]
+hips = [0, 0, 0]
+hips_rot = [0, 0, 0]
+chest_rot = [-10, 14, -3]
+head_rot = [0, 4, 0]
+hand_l = [-0.52, 0.14, 1.14]
+elbow_l = 62
+back_l = 0.4
+fist_l = -30
+hand_r = [0.44, 0.10, 1.10]
+elbow_r = 62
+back_r = 0.3
+fist_r = 10
+prism = [-0.60, -0.32, 1.90]
+spin = [14, 30, 6]
+open = 0
+wind = 1.15
+
+[[key]]
+at = 0.5
+pose = "a"
+
+[[key]]
+at = 10
+pose = "b"

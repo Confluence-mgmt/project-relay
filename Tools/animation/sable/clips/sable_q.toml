@@ -1,0 +1,111 @@
+# Fracture. Her hands meet at the prism and part along the strip, one ahead and one behind, as if they drew a bow: on the release the line lies on the ground.
+# She holds it apart until it breaks. Then both hands shut, and the prism bursts open with the ground.
+name = "sable_q"
+use = "sable_stance"
+ticks = 32
+legs = "stand"
+
+[marks]
+release = { rule = "cast", drawn = 6 }
+crack = { rule = "crack", drawn = 17 }
+
+[lead]
+hips = 0.5
+chest = 0.25
+
+[poses.gather]
+hips = [0.02, -0.05, -0.10]
+hips_rot = [-34, 2, 0]
+chest_rot = [-40, 6, 3]
+head_rot = [-4, 8, 0]
+hand_l = [-0.16, 0.38, 1.08]
+elbow_l = 66
+fist_l = -30
+hand_r = [0.20, 0.38, 1.10]
+elbow_r = 66
+fist_r = 20
+prism = [0.0, 0.78, 1.44]
+spin = [0, 40, 0]
+open = 0
+wind = 0.35
+
+[poses.part]
+hips = [-0.02, 0.05, -0.19]
+hips_rot = [-52, 6, 0]
+chest_rot = [-66, 8, 6]
+head_rot = [-4, 10, 0]
+hand_l = [-0.12, 0.60, 1.26]
+elbow_l = 60
+fist_l = -40
+hand_r = [0.44, -0.44, 1.34]
+elbow_r = 84
+back_r = 0.1
+fist_r = 20
+prism = [0.16, 0.84, 1.10]
+spin = [0, 92, 0]
+open = 0
+wind = 0.8
+
+[poses.burst]
+hips = [0, 0.05, -0.23]
+hips_rot = [-20, 14, 0]
+chest_rot = [-16, 24, 0]
+head_rot = [-2, 12, 0]
+hand_l = [-0.26, 0.46, 0.98]
+elbow_l = 66
+fist_l = 0
+hand_r = [0.26, 0.44, 0.96]
+elbow_r = 66
+fist_r = 0
+prism = [0, 0.98, 1.14]
+spin = [0, 96, 0]
+open = 46
+wind = 0.9
+
+[[key]]
+at = 0
+pose = "guard"
+
+[[key]]
+at = 2.8
+pose = "gather"
+
+[[key]]          # the strip lies there
+at = 6
+pose = "part"
+arrive = 0.9
+
+[[key]]
+at = 11
+pose = "part"
+hips = [-0.02, 0.05, -0.20]
+hand_r = [0.45, -0.46, 1.36]
+prism = [0.16, 0.85, 1.12]
+spin = [40, 91, 0]
+
+[[key]]          # shakes under the strain
+at = 14.6
+pose = "part"
+hips = [-0.02, 0.03, -0.18]
+hand_r = [0.47, -0.45, 1.40]
+prism = [0.20, 0.92, 1.10]
+spin = [100, 84, 0]
+open = 3
+
+[[key]]          # it breaks
+at = 17
+pose = "burst"
+arrive = 1
+
+[[key]]
+at = 20
+pose = "burst"
+hips = [0, 0.04, -0.21]
+prism = [-0.05, 0.92, 1.24]
+spin = [20, 90, 0]
+open = 38
+wind = 0.6
+
+[[key]]
+at = 32
+pose = "guard"

@@ -1,0 +1,87 @@
+# The basic attack, a bolt of split light. The prism tips over until it points at him, her right hand goes back and pushes it: the bolt leaves its tip. The recoil opens it.
+name = "sable_bolt"
+use = "sable_stance"
+ticks = 25
+legs = "stand"
+
+[marks]
+shot = { rule = "basic", drawn = 7 }
+
+[lead]
+hips = 0.6
+chest = 0.3
+
+[poses.load]
+hips = [0.03, -0.06, -0.10]
+hips_rot = [-30, -2, 0]
+chest_rot = [-36, -6, 3]
+head_rot = [-4, 3, 0]
+hand_l = [-0.30, 0.47, 1.30]
+elbow_l = 60
+fist_l = -60
+hand_r = [0.46, -0.10, 1.42]
+elbow_r = 88
+fist_r = 20
+prism = [-0.32, 0.52, 1.72]
+spin = [0, 62, 0]
+open = 0
+wind = 0.35
+
+[poses.push]
+hips = [-0.02, 0.09, -0.13]
+hips_rot = [8, 5, 0]
+chest_rot = [24, 7, -3]
+head_rot = [2, 3, 0]
+hand_l = [-0.52, 0.16, 1.22]
+elbow_l = 70
+fist_l = -40
+hand_r = [0.14, 0.53, 1.46]
+elbow_r = 74
+fist_r = 10
+prism = [-0.24, 0.98, 1.54]
+spin = [0, 90, 0]
+open = 4
+wind = 0.6
+
+[[key]]
+at = 0
+pose = "guard"
+
+[[key]]
+at = 3.6
+pose = "load"
+
+[[key]]
+at = 4.8
+pose = "load"
+hips = [0.035, -0.075, -0.11]
+hand_r = [0.47, -0.13, 1.43]
+spin = [0, 74, 0]
+
+[[key]]          # the bolt leaves
+at = 7
+pose = "push"
+arrive = 1
+
+[[key]]          # recoil
+at = 8.6
+pose = "push"
+prism = [-0.38, 0.80, 1.60]
+spin = [60, 80, 0]
+open = 24
+hand_r = [0.20, 0.48, 1.47]
+
+[[key]]
+at = 12
+pose = "push"
+hips = [-0.01, 0.07, -0.12]
+chest_rot = [18, 5, -2]
+prism = [-0.42, 0.76, 1.66]
+spin = [120, 66, 0]
+open = 12
+wind = 0.4
+
+[[key]]
+at = 25
+pose = "guard"
+spin = [140, 6, -6]

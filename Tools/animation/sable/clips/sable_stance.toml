@@ -1,0 +1,20 @@
+# Her ready stance, shared by every move: upright and still, the prism over her open left hand, two fingers of the right one low before her.
+[[stand]]
+foot_l = [-0.17, 0.17, 0, 8, 0]
+foot_r = [0.20, -0.17, 0, -42, 0]
+
+[poses.guard]
+hips = [0, -0.01, -0.06]
+hips_rot = [-12, 0, 0]
+chest_rot = [-10, -3, 0]
+head_rot = [-2, 4, 2]
+hand_l = [-0.50, 0.33, 1.36]
+elbow_l = 62
+fist_l = -70
+hand_r = [0.40, 0.33, 1.13]
+elbow_r = 58
+fist_r = 10
+prism = [-0.68, 0.36, 1.86]
+spin = [20, 6, -6]
+open = 0
+wind = 0.25

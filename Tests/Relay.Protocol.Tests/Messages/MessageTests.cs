@@ -206,7 +206,7 @@ namespace Relay.Protocol.Tests.Messages
         {
             byte[] expected =
             {
-                8, 2, 30, 0,                                    // version, Command, payload length
+                9, 2, 30, 0,                                    // version, Command, payload length
                 0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE, // match
                 1,                                              // one command
                 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0,          // sequence, client tick, Move, no target
@@ -249,7 +249,7 @@ namespace Relay.Protocol.Tests.Messages
                 var sender = SenderOf(message);
                 var other = sender == MessageSender.Client ? MessageSender.Server : MessageSender.Client;
 
-                foreach (byte version in new byte[] { 0, 1, 2, 3, 4, 5, 6, 7, 9, 255 })
+                foreach (byte version in new byte[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 255 })
                 {
                     AssertRefused(MessageRefusal.WrongVersion, good.Select((b, i) => i == 0 ? version : b).ToArray(), sender);
                     // Another version may be laid out differently, so nothing after its first byte counts.
@@ -515,7 +515,7 @@ namespace Relay.Protocol.Tests.Messages
             Assert.Equal(new[] { 2, 3, 5 }, after.DeltaFrom(Later()).Heroes.Select(h => h.EntityId));
             Assert.Equal(Dump(after), Dump(after.DeltaFrom(Later()).ApplyTo(Later())));
             // Nothing new costs next to nothing.
-            Assert.Equal(HeaderBytes + 16, Encode(after.DeltaFrom(before)).Length);
+            Assert.Equal(HeaderBytes + 17, Encode(after.DeltaFrom(before)).Length);
 
             // Any difference of the player's own things sends them again.
             var hero = Busy();

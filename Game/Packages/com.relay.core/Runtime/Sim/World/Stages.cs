@@ -49,6 +49,7 @@ namespace Relay.Sim
     //   NextBasic            StartCasts gives it, ReleaseAttacks uses it up, loop (not during a windup), ReturnHeroes
     //   Shields, Statuses    ResolveHits, loop. New shields go in through HeroEffects.GiveShield, which keeps the
     //                        order, the limit of 30% of MaxHp and the ShieldGained event
+    //   Ramparts             StartCasts (the seam), loop (those that fall)
     //   Projectiles          ReleaseCasts (FireShot), FlyShots (RememberHit, RemoveProjectile)
     //   FollowingShots       ReleaseAttacks (FireFollowingShot), FlyShots (moves and removes them)
     //   Windup               as before, and StartCasts when a guard cancels it
@@ -165,6 +166,8 @@ namespace Relay.Sim
         void StartCasts(WorldState world, TickData tick);
 
         /// <summary>
+        /// <para>First the walls of this tick rise (<see cref="Ramparts"/>): a CastReleased event, a hit for each enemy near the line, whoever stands there is put
+        /// aside, and <see cref="TickData.Terrain"/> has them from now on. Nobody else ever gets into one: walks, dashes and pushes stop at it.</para>
         /// Moves each living hero by <see cref="DashDef.StepOn"/> for its cast, unless DashStopped is set.
         /// <see cref="ITerrain.StopOf"/> says how far it gets. When that is not the whole step, DashStopped is set: the dash is over,
         /// even if someone pushes the hero clear of the wall. It goes through heroes. Where it comes down is up to Move, which comes next.

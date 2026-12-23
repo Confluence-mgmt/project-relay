@@ -64,9 +64,13 @@ namespace Relay.Sim
             if (world.Ramparts.Length == 0) return;
             tick.Terrain = RampartTerrain.On(tick.Terrain, world, tick.Sight, world.Tick + 1);
             if (!(tick.Terrain is RampartTerrain terrain)) return;
-            foreach (var hero in world.Heroes)
+            // Rather to a side where nobody stands. Those who have to move too do not count, or it would matter who is first.
+            var moved = Array.FindAll(world.Heroes, h => h.IsAlive && terrain.IsInside(h.Position, h.Def.RadiusMm));
+            var standing = Array.FindAll(world.Heroes, h => h.IsAlive && Array.IndexOf(moved, h) < 0);
+            foreach (var hero in moved)
             {
-                if (!hero.IsAlive || !IsMoved(hero.Position, hero.Def.RadiusMm, out Vec2 place)) continue;
+                bool IsTaken(Vec2 at) => Array.Exists(standing, h => Separation.Overlap(at, h.Position, h.Def.RadiusMm + hero.Def.RadiusMm));
+                if (!terrain.TryAside(hero.Position, hero.Position, hero.Def.RadiusMm, out Vec2 place, IsTaken) && !IsMoved(hero.Position, hero.Def.RadiusMm, out place)) continue;
                 hero.Position = place;
                 hero.MoveRemainder = default;
                 // As with every push, a dash ends here (SPEC section 38).

@@ -81,7 +81,7 @@ namespace Relay.Game.Tests
 
         /// <summary>The words on the buttons, where nothing is, and how far his own blow reaches.</summary>
         [TestCase(0, "Hundred Fists", "Perfect Counter", "Phantom Step", "Dragon Kick")]
-        [TestCase(1, "Sweep", "Brace", "Shoulder", "not made yet")]
+        [TestCase(1, "Sweep", "Brace", "Shoulder", "Rampart")]
         [TestCase(2, "Thread", "Turn", "Vault", "Rail")]
         public void The_buttons_are_his_own(int seat, params string[] names)
         {
@@ -175,7 +175,6 @@ namespace Relay.Game.Tests
             Assert.IsNull(Pressed(JinwooKit.Practice, Verb.CastQ, 100 + shoulder));
             Assert.AreEqual(AbilitySlot.Q, Pressed(BraumKit.Hero, Verb.CastQ, 100 + shoulder));
             Assert.IsNull(Pressed(BraumKit.Hero, Verb.CastQ, 100 + shoulder + 1));
-            Assert.IsNull(Pressed(BraumKit.Hero, Verb.CastR, 100 + shoulder), "he has none");
 
             // And the window asks with the kit of its own hero.
             Join(1, FakeServer.Three());

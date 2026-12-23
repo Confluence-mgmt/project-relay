@@ -47,7 +47,15 @@ namespace Relay.Sim
             }
         }
 
-        public void MoveDashes(WorldState world, TickData tick) => Dashes.Move(world, tick);
+        public void MoveDashes(WorldState world, TickData tick)
+        {
+            // A wall rises before anyone moves, so that whoever is put aside is pushed apart from the others on this same tick, and nobody walks into it.
+            foreach (var hero in world.Heroes)
+                if (hero.IsAlive && hero.Cast is ActiveCast cast && DefOf(hero, cast).Wall is WallDef wall && wall.RiseTick == world.Tick - cast.StartTick)
+                    Ramparts.Rise(world, tick, hero, cast, wall);
+            Ramparts.MakeRoom(world, tick);
+            Dashes.Move(world, tick);
+        }
 
         /// <summary>How far this hero's cast would move it on this tick. Zero when it does not.</summary>
         internal static Vec2 StepOf(WorldState world, HeroState hero) =>
@@ -70,9 +78,8 @@ namespace Relay.Sim
                     world.FireShot(hero, cast.CastId, shot);
                     AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
                 }
-                if (ability.Wall is WallDef wall && wall.RiseTick == castTick) Ramparts.Rise(world, tick, hero, cast, wall);
             }
-            Ramparts.MakeRoom(world, tick);
+            Ramparts.MakeRoom(world, tick); // for a minion or a camp that has just come to the map
         }
 
         private static void ReturnCharges(HeroState hero, int now)

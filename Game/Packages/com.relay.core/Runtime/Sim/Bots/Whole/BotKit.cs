@@ -24,7 +24,7 @@ namespace Relay.Sim
         /// <summary>Everything one cast can do to one target.</summary>
         public static int DamageOf(AbilityDef ability) =>
             (ability.Strikes is StrikeDef strikes ? strikes.Damage * strikes.Count : 0) + (ability.Finisher?.Damage ?? 0) + (ability.Shot?.Damage ?? 0)
-            + (ability.Dash?.Hit?.Damage ?? 0);
+            + (ability.Dash?.Hit?.Damage ?? 0) + (ability.Wall?.Damage ?? 0);
 
         /// <summary>A basic against a minion.</summary>
         public static int LastHitDamage(in SeenHero hero) =>
@@ -40,6 +40,7 @@ namespace Relay.Sim
             {
                 var slot = (AbilitySlot)i;
                 if (!scene.CanPress(slot) || !(me.Def.Ability(slot) is AbilityDef ability)) continue;
+                if (ability.Wall is WallDef wall && BotWalls.Behind(scene, foe, wall) is Vec2 shut) return Cast(scene, slot, shut);
                 if (ability.Shot is ShotDef shot)
                 {
                     bool finishes = foe.Hp <= DamageOf(ability) + foe.MaxHp * (long)shot.ExecuteBelowBp / DamageFormula.FullBp;
@@ -103,6 +104,10 @@ namespace Relay.Sim
             }
             return null;
         }
+
+        /// <summary>To get away from someone: a dash, or a wall in front of him.</summary>
+        internal static BotWish? GetAway(BotScene scene, Vec2 to, bool isStraight = false) =>
+            Escape(scene, to, isStraight) ?? (MayPress(scene) && BotWalls.Before(scene) is (AbilitySlot wall, Vec2 aim) ? Cast(scene, wall, aim) : null);
 
         /// <summary>A dash to get away, along the walk it is on when it goes there already.</summary>
         internal static BotWish? Escape(BotScene scene, Vec2 to, bool isStraight = false)

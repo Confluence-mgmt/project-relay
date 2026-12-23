@@ -58,9 +58,9 @@ namespace Relay.Tools.Tests.Matrix
 
             // At every offset at which the two can meet, both ways: from before the other's button is over until his own is.
             var pair = Plain.Value.Single(p => p.Name == "jinwoo Q x braum W");
-            Assert.Equal((-31, 58), Pairs.Offsets(pair));
+            Assert.Equal((-61, 58), Pairs.Offsets(pair));
             int plain = Scene.All(pair.A, pair.PressA, pair.B, pair.PressB).Count(s => s == new Scene(s.DistanceMm));
-            Assert.Equal((58 + 31 + 1) * plain, pair.Tally.Meetings);
+            Assert.Equal((58 + 61 + 1) * plain, pair.Tally.Meetings);
 
             // A Dragon Kick at the end of its range lands on 36, so its pairs go on until then.
             Assert.True(Pairs.Offsets(Plain.Value.Single(p => p.Name == "jinwoo R x braum W")).Last >= 36);
@@ -216,6 +216,13 @@ namespace Relay.Tools.Tests.Matrix
                 case FlagKind.WalksOutOfIt:
                     // His blow takes 20 ticks. The other one walks 3.5 m meanwhile, and he steps only 2 m after him.
                     return (SlowFist, "basic", plain, "basic", null);
+                case FlagKind.CaughtInAWall:
+                    // As if nobody had to make room: whoever stands where it rises is put back into it.
+                    return (Hero("mason", r: new AbilityDef(200, 12, wall: new WallDef(6, 30, 4_000, 500, 5_000))), "R", plain, "basic", PlantedStages.After((world, tick) =>
+                    {
+                        foreach (var wall in world.Ramparts)
+                            if (wall.IsUp(world.Tick) && world.Heroes[3].IsAlive) world.Heroes[3].Position = wall.Place;
+                    }));
                 case FlagKind.OrderEaten:
                     // As it was before ruling R73: any press in a stun is refused.
                     return (stunner, "Q", Hero("guard", w: Guard()), "W", PlantedStages.After((world, tick) =>
@@ -666,10 +673,10 @@ namespace Relay.Tools.Tests.Matrix
         public async Task Ready_for_six()
         {
             string said = await Command("rehearse");
-            var line = Regex.Match(said, @"6 heroes: 561 pairs, \d+ matches, (\d+) pairs with a flag, (\d+) verdicts to give, \d+ seconds, (\d+) on one core");
+            var line = Regex.Match(said, @"6 heroes: 595 pairs, \d+ matches, (\d+) pairs with a flag, (\d+) verdicts to give, \d+ seconds, (\d+) on one core");
             Assert.True(line.Success, said);
             int Number(int group) => int.Parse(line.Groups[group].Value, CultureInfo.InvariantCulture);
-            Assert.InRange(Number(1), 100, 561); // it is worth sorting
+            Assert.InRange(Number(1), 100, 595); // it is worth sorting
             Assert.True(Number(2) is > 0 and < 60, said);
             // 90 seconds on GitHub's machine, which has four cores. The other tests run at the same time, so the clock would measure them too.
             Assert.True(Number(3) < 90 * 4, said);
@@ -756,7 +763,7 @@ namespace Relay.Tools.Tests.Matrix
             // Sweep one tick later, and nothing else. All that Sweep takes part in plays differently, and nothing without it.
             HeroDef b = BraumKit.Hero;
             var later = new HeroDef(b.MaxHp, b.SpeedMmPerSec, b.RadiusMm, b.Basic,
-                new AbilityDef(180, 12, strikes: new StrikeDef(7, 1, 0, 155, 3_200, 55, new HitStatus(StatusKind.Slow, 2_500, 36), 14_000)), b.W, b.E);
+                new AbilityDef(180, 12, strikes: new StrikeDef(7, 1, 0, 155, 3_200, 55, new HitStatus(StatusKind.Slow, 2_500, 36), 14_000)), b.W, b.E, b.R);
             var before = Pairs.PlayAll(new[] { new MatrixHero("braum", b) }, only: IsNear);
             var after = Pairs.PlayAll(new[] { new MatrixHero("braum", later) }, only: IsNear);
             var changes = Known.Changes(Known.Lines(before), Known.Lines(after));

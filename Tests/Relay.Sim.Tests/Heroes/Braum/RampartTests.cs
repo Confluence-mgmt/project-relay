@@ -83,7 +83,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
                     return walk.At(start, Verb.Move, -9_000, 0, seat: seat).Until(start + 35);
                 }
                 Vec2 PlaceOf(PracticeMatch match) => match.World.Heroes[isFriend ? 1 : 3].Position;
-                Vec2 straight = At(8_000 - 35 * (isFriend ? 5_000 : 5_500) / 30, 0);
+                Vec2 straight = At(8_000 - (35 * (isFriend ? 5_000 : 5_500) + 15) / 30, 0); // to the nearest millimetre
                 Assert.InRange(PlaceOf(Walker(Rise + 1)).X, straight.X + 200, 8_000);
                 Assert.Equal(straight, PlaceOf(Walker(Falls)));
             }
@@ -116,8 +116,8 @@ namespace Relay.Sim.Tests.Heroes.Braum
         [Fact]
         public void Whoever_stands_there_goes_to_the_nearest_side()
         {
-            // 250 of the wall and 500 of the body. On its middle line he goes to the side of the one who raised it.
-            foreach (var (x, y, toX, toY) in new[] { (4_100, 0, 4_752, 0), (3_900, 700, 3_248, 700), (4_000, 0, 3_248, 0), (4_700, -2_000, 4_752, -2_000), (4_000, 2_900, 4_000, 3_002) })
+            // 250 of the wall and 500 of the body. On its middle line he goes away from the one who raised it.
+            foreach (var (x, y, toX, toY) in new[] { (4_100, 0, 4_752, 0), (3_900, 700, 3_248, 700), (4_000, 0, 4_752, 0), (4_700, -2_000, 4_752, -2_000), (4_000, 2_900, 4_000, 3_002) })
             {
                 var match = Match(At(x, y)).Until(Rise + 1);
                 Assert.Equal(At(toX, toY), match.Enemy.Position);

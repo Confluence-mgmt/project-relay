@@ -15,7 +15,7 @@ namespace Relay.Client
 
         public void StartCasts(WorldState world, TickData tick) => _casting.StartCasts(world, tick);
         public void MoveDashes(WorldState world, TickData tick) => _casting.MoveDashes(world, tick);
-        public void ReleaseCasts(WorldState world, TickData tick) => Ramparts.MakeRoom(world, tick);
+        public void ReleaseCasts(WorldState world, TickData tick) { }
 
         public void UpdateAttacks(WorldState world, TickData tick) => _combat.UpdateAttacks(world, tick);
         public void ReleaseAttacks(WorldState world, TickData tick) => _combat.ReleaseAttacks(world, tick);

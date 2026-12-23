@@ -52,8 +52,18 @@ namespace Relay.Sim
         /// <summary>It was up when this tick began.</summary>
         public bool IsUp(int tick) => RiseTick < tick;
 
-        /// <summary>Along the wall. For blue to the left of the aim and for red to the right, so whoever asks for the first of two ends gets mirrored ones.</summary>
-        public Direction Along => Direction.From(Team == Team.Blue ? new Vec2(-Aim.Y, Aim.X) : new Vec2(Aim.Y, -Aim.X));
+        /// <summary>
+        /// Along the wall to the north, or to the middle of the map if neither end is further north. So the first of two ends is the same whoever raised it, and on the
+        /// other half of the map it is the mirrored one.
+        /// </summary>
+        public Direction Along
+        {
+            get
+            {
+                bool isTurned = Aim.X < 0 || Aim.X == 0 && Aim.Y > 0 != Place.X > 0;
+                return Direction.From(isTurned ? new Vec2(Aim.Y, -Aim.X) : new Vec2(-Aim.Y, Aim.X));
+            }
+        }
 
         /// <summary>True when a body on this way comes closer than its radius.</summary>
         public bool Overlaps(Vec2 from, Vec2 to, int bodyRadiusMm) =>

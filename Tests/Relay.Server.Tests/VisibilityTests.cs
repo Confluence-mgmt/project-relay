@@ -68,8 +68,7 @@ namespace Relay.Server.Tests
         public void A_rampart_is_shown_to_who_sees_it()
         {
             var world = World(BraumKit.Practice);
-            for (int seat = 0; seat < 6; seat++) world.Heroes[seat].Position = new Vec2(seat < 3 ? -60_000 : 60_000, 1_000 * seat);
-            world.Heroes[0].Position = new Vec2(-9_000, 26_000);
+            world.Heroes[0].Position = new Vec2(-9_000, 26_000); // the others stay at their fountains
             var sight = MatchMaps.Crossroads.Map.Sight;
             var simulation = new Simulation(world, MatchMaps.Crossroads.Map);
             var views = new[] { new TeamView(Team.Blue, sight, new UnitAttacks()), new TeamView(Team.Red, sight, new UnitAttacks()) };

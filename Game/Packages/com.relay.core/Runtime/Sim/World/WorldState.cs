@@ -318,6 +318,7 @@ namespace Relay.Sim
             clone.Minions = Array.ConvertAll(Minions, m => m.Clone());
             clone.Structures = (Structure[])Structures.Clone();
             clone.Camps = Array.ConvertAll(Camps, c => c.Clone());
+            clone.Ramparts = (Rampart[])Ramparts.Clone();
             clone.LanesMemory = LanesMemory.Clone();
             clone.CampsMemory = CampsMemory.Clone();
             clone.EconomyMemory = EconomyMemory.Clone();

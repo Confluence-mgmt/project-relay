@@ -121,7 +121,8 @@ namespace Relay.Sim
                     for (int n = 1, at = s; n <= Corners; n++)
                     {
                         long whole = length + (to - corners[at]).Length;
-                        if (toThere[at] && whole < shortest) (shortest, start, count, turn) = (whole, s, n, direction);
+                        // Around both ends equally far: the first end, whichever side he comes from.
+                        if (toThere[at] && (whole < shortest || whole == shortest && IsAtFirstEnd(s) && !IsAtFirstEnd(start))) (shortest, start, count, turn) = (whole, s, n, direction);
                         int next = (at + direction + Corners) % Corners;
                         if (!isOpen[next] || !IsClear(team, from, corners[at], corners[next], bodyRadiusMm)) break;
                         length += (corners[next] - corners[at]).Length;
@@ -136,23 +137,24 @@ namespace Relay.Sim
 
         /// <summary>
         /// The nearest place where a body has room next to the ramparts that it stands in: on a side of one or past an end. Of two that are equally near the one
-        /// on the owner's side, then the northern one, then the one nearer to the middle of the map. Where all of them are taken, the nearest other place around.
+        /// away from its owner, so that it comes between the two, then the northern one, then the one nearer to the middle of the map. Where all of them are taken, the nearest other place around.
         /// False when there is none within a few metres. With room where it is, the place itself.
         /// </summary>
         /// <param name="near">What it should be near to. The place itself, or whoever wants to go there.</param>
-        public bool TryAside(Vec2 place, Vec2 near, int bodyRadiusMm, out Vec2 aside)
+        /// <param name="isTaken">Someone stands there already. Null: nobody does.</param>
+        public bool TryAside(Vec2 place, Vec2 near, int bodyRadiusMm, out Vec2 aside, Func<Vec2, bool>? isTaken = null)
         {
             const int off = 2, stepMm = 250, mostMm = 6_000;
             aside = place;
-            bool isInside = false, isFound = false, isOwners = false;
+            bool isInside = false, isFound = false, isAway = false;
             foreach (var rampart in _up)
             {
                 if (!rampart.Overlaps(place, place, bodyRadiusMm)) continue;
                 isInside = true;
                 Vec2 seen = rampart.Seen(place);
                 int across = rampart.WidthMm / 2 + bodyRadiusMm + off, along = rampart.LengthMm / 2 + bodyRadiusMm + off;
-                Try(rampart.At(seen.X, -across), true, ref aside);
-                Try(rampart.At(seen.X, across), false, ref aside);
+                Try(rampart.At(seen.X, across), true, ref aside);
+                Try(rampart.At(seen.X, -across), false, ref aside);
                 Try(rampart.At(along, seen.Y), false, ref aside);
                 Try(rampart.At(-along, seen.Y), false, ref aside);
             }
@@ -162,15 +164,17 @@ namespace Relay.Sim
                         if (Math.Max(Math.Abs(x), Math.Abs(y)) == 2) Try(place + new Vec2(x * far / 2, y * far / 2), false, ref aside);
             return isFound || !isInside;
 
-            void Try(Vec2 there, bool isOwnersSide, ref Vec2 best)
+            void Try(Vec2 there, bool isFarSide, ref Vec2 best)
             {
                 long distance = (there - near).LengthSquared, least = (best - near).LengthSquared;
-                bool isBetter = !isFound || (distance != least ? distance < least : isOwnersSide != isOwners ? isOwnersSide
+                bool isBetter = !isFound || (distance != least ? distance < least : isFarSide != isAway ? isFarSide
                     : there.Y != best.Y ? there.Y > best.Y : Math.Abs(there.X) < Math.Abs(best.X));
-                if (!isBetter || !FitsAlong(there, there, bodyRadiusMm)) return;
-                (best, isOwners, isFound) = (there, isOwnersSide, true);
+                if (!isBetter || isTaken?.Invoke(there) == true || !FitsAlong(there, there, bodyRadiusMm)) return;
+                (best, isAway, isFound) = (there, isFarSide, true);
             }
         }
+
+        public bool IsInside(Vec2 place, int bodyRadiusMm) => Array.Exists(_up, r => r.Overlaps(place, place, bodyRadiusMm));
 
         private bool Knows(int index, Team team, Vec2 from) =>
             (team == Team.Blue ? _blueSees : _redSees)[index] || _up[index].Overlaps(from, from, FeelsMm);
@@ -189,6 +193,8 @@ namespace Relay.Sim
             if (far != other) return far < other;
             return a.Place.Y != b.Place.Y ? a.Place.Y > b.Place.Y : Math.Abs(a.Place.X) < Math.Abs(b.Place.X);
         }
+
+        private static bool IsAtFirstEnd(int corner) => corner < 2 || corner >= 6;
 
         /// <summary>Two for each corner of the wall, in order all around, so that the line between two neighbours just clears it.</summary>
         private static Vec2[] CornersOf(in Rampart rampart, int distanceMm)

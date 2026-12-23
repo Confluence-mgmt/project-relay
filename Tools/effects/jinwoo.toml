@@ -11,7 +11,7 @@
 #   spin    degrees to turn it to the left. flip = true mirrors it, for the left hand
 #   grow, fade   start and end of size and strength over its life, as [at 0, at 1]
 #   layer   under = drawn before the heroes, over = after them
-# Blend: One, OneMinusSrcAlpha (the sheets are premultiplied). No row is wider or longer than what the move really hits, only dust and sparks are.
+# Blend: One, OneMinusSrcAlpha (the sheets are premultiplied), so fade multiplies colour and alpha, never alpha alone. No row is wider or longer than what the move really hits, only dust and sparks are.
 
 [look]                    # the picture only. No rule, cooldown, movement or hit ever waits for it
 pause_light = 1.0         # ticks his pose stays on a confirmed quick hit. Then he catches up within 3 ticks

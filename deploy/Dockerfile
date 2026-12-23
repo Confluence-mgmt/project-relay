@@ -17,8 +17,8 @@ RUN dotnet publish Server/Relay.Service -c "$CONFIGURATION" -p:Optimize=true -r 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 COPY --from=build /app /app
 COPY deploy/start.sh deploy/healthy.sh /box/
-# One core serves many matches here, so each of them gets the small cleaner of memory and no threads that it does not need.
-ENV DOTNET_gcServer=0 DOTNET_EnableDiagnostics=0 RELAY_PORT=47700
+# Many matches share a core here. With this each of them starts with less work and needs less memory, and is as fast (measured, docs/design/HOSTING.md).
+ENV DOTNET_gcServer=0 DOTNET_gcConcurrent=0 DOTNET_TieredPGO=0 DOTNET_EnableDiagnostics=0 RELAY_PORT=47700
 WORKDIR /app
 # The user that .NET's images bring along. He owns nothing in here.
 USER $APP_UID

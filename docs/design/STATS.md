@@ -271,7 +271,7 @@ So the carry has the ultimate just before 2:00 and the other two at about 2:30, 
 - In a duel without a map nobody earns experience, so the real kit has no ultimate there. The practice kit has it at once, as before.
 - The matrix (`MATRIX.md`) found nothing new. The bots on a bad line stay inside the limits of `PING.md`, thanks to T-116: without it Jinwoo had 1.57 errors a minute at 80 ms, because he lives long enough to dash more.
 
-**Vex joins (T-137, relay-1.43).** With 880 health as thought through he won 41 of 100 fights of three against three. Now he has 940, acts again on the very tick after Lunge, and is free as soon
+**Vex joins (T-137, relay-1.46).** With 880 health as thought through he won 41 of 100 fights of three against three. Now he has 940, acts again on the very tick after Lunge, and is free as soon
 as Afterimage strikes. The same bench as above, with Vex in it: 3,000 duels, 24,000 team fights a number, ±2.
 
 | | Level 1 | Level 3 | Level 6 | Level 10 |

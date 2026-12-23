@@ -1,0 +1,1 @@
+dotnet test Tests/Relay.Tools.Tests --filter "FullyQualifiedName~PingTests|FullyQualifiedName~DuelCommand" 2>&1 | grep -vE "^\s+at (System|Xunit)|->|warn" | cut -c1-200 | grep -A22 -E "^\s+Failed |Failed!|Passed!|error" | head -90

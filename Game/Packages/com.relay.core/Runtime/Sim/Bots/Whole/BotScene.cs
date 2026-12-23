@@ -129,13 +129,13 @@ namespace Relay.Sim
                 else theirDamage += damage;
             }
             long odds = 100 * ourDamage * ourHp / Math.Max(1, theirDamage * theirHp);
-            return (int)Math.Min(1_000, odds * (100 + Memory.MisjudgePercent) / 100);
+            return (int)Math.Min(1_000, odds * (100 + Memory.MisjudgePercent + Skill.BravePercent) / 100);
         }
 
         public bool CanPress(AbilitySlot slot)
         {
             var state = Own.Ability(slot);
-            return Me.Def.Ability(slot) is AbilityDef ability && state.Charges > 0 && Tick >= state.NextCastTick && !(Own.IsRooted && ability.Dash.HasValue);
+            return Me.Def.Ability(slot) is AbilityDef ability && state.Charges > 0 && Tick >= state.NextCastTick && Memory.HasNoticedReady(slot, Tick) && !(Own.IsRooted && ability.Dash.HasValue);
         }
 
         internal SeenHero? FindNoticed(int foe)

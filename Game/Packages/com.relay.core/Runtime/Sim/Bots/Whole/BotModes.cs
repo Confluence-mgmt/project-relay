@@ -100,7 +100,7 @@ namespace Relay.Sim
         {
             var memory = scene.Memory;
             if (scene.HpPercent >= FullPercent) memory.IsGoingHome = false;
-            else if (scene.HpPercent < BotState.RetreatPercent) memory.IsGoingHome = true;
+            else if (scene.HpPercent < scene.Skill.HomePercent) memory.IsGoingHome = true;
             // Who plans ahead does not wait for the last moment, but goes when nothing is lost by it.
             else if (scene.Skill.Plans && scene.HpPercent < CalmPercent && !scene.NearestFoe(BotScene.FightMm).HasValue && memory.CampId == EntityIds.None)
                 memory.IsGoingHome = true;
@@ -146,8 +146,13 @@ namespace Relay.Sim
         public int Desire(BotScene scene)
         {
             _isBackingOff = false;
-            if (!(Prey(scene, out bool canKill) is SeenHero foe)) return Wants.None;
+            if (!(Prey(scene, out bool canKill) is SeenHero foe))
+            {
+                scene.Memory.FoeSince = -1;
+                return Wants.None;
+            }
             int distance = scene.DistanceTo(foe.Place), odds = scene.Odds(foe.Place);
+            if (!scene.Memory.HasDecided(scene.Tick, distance <= foe.Def.Basic.RangeMm + 500, scene.Skill.HesitateTicks)) return Wants.None;
             if (canKill && odds >= BadOdds) return Wants.Kill;
             if (odds >= GoodOdds || distance <= BusyMm && odds >= StayOdds) return Wants.Fight;
             if (odds >= BadOdds || distance > BotScene.FightMm) return Wants.None;

@@ -13,6 +13,8 @@ namespace Relay.Sim
         private readonly Vec2[] _place = new Vec2[Foes];
         private readonly Vec2[] _step = new Vec2[Foes]; // the way it made in one second
         private readonly int[,] _castAt = new int[WorldState.SeatCount, AbilitySlots.Count];
+        private readonly int[] _noticedAt = new int[AbilitySlots.Count];
+        private readonly bool[] _wasReady = new bool[AbilitySlots.Count];
         private int _moodUntil;
 
         internal BotMemory(RandomStream random)
@@ -51,6 +53,22 @@ namespace Relay.Sim
         /// <summary>By how much it misreads the HP of a minion now. It changes with every last hit.</summary>
         public int LastHitErrorHp { get; internal set; }
 
+        /// <summary>It thinks of no other button before this tick.</summary>
+        internal int NextPressTick { get; set; }
+
+        /// <summary>Since when a foe is near enough to fight. Below zero for not at all.</summary>
+        internal int FoeSince { get; set; } = -1;
+
+        /// <summary>It has thought about the foe long enough. Someone beside it leaves no time to think.</summary>
+        internal bool HasDecided(int tick, bool isPressed, int hesitateTicks)
+        {
+            if (FoeSince < 0) FoeSince = tick;
+            return isPressed || tick - FoeSince >= hesitateTicks;
+        }
+
+        /// <summary>It has looked at the button since it is ready again.</summary>
+        internal bool HasNoticedReady(AbilitySlot slot, int tick) => tick >= _noticedAt[(int)slot];
+
         /// <summary>True when this foe could be seen long enough to have reacted to it.</summary>
         internal bool HasNoticed(int foe, int tick, int reactionTicks) => _seenSince[foe] >= 0 && tick - _seenSince[foe] >= reactionTicks;
 
@@ -81,6 +99,18 @@ namespace Relay.Sim
         /// <summary>The same of a friend. No player is told the cooldowns of the others in his team, so a bot has to watch them too.</summary>
         internal bool IsFriendReady(int friend, AbilitySlot slot, AbilityDef ability, int tick, int reactionTicks) =>
             IsReady(Foes + friend, slot, ability, tick, reactionTicks);
+
+        /// <summary>Looks at its own buttons.</summary>
+        internal void Look(OwnHero own, HeroDef def, int tick, BotSkill skill)
+        {
+            for (int slot = 0; slot < _noticedAt.Length; slot++)
+            {
+                var state = own.Ability((AbilitySlot)slot);
+                bool isReady = def.Ability((AbilitySlot)slot) != null && state.Charges > 0 && tick >= state.NextCastTick;
+                if (isReady && !_wasReady[slot]) _noticedAt[slot] = skill.NoticeTicks == 0 ? tick : tick + Random.Next(skill.NoticeTicks + 1);
+                _wasReady[slot] = isReady;
+            }
+        }
 
         internal void See(TeamView view, BotSkill skill)
         {

@@ -87,5 +87,5 @@ Clips in `Tools/animation/braum/clips`. How to look at them and change them: `To
 - **Feet:** measured on every quarter tick with the ground he covers: 1.2 cm at most. Only the braking skid of the charge slides, on purpose.
 - **Nothing goes through anything:** axe, shield and helm are measured against each other, inside each move and where one runs into the next.
 - **W** is drawn for any length: `w`, then `w_hold` or `w_walk`, then `w_down`. A held shield of 60 ticks needs no new clip.
-- **Film:** `film.py` draws him beside Jinwoo from the game camera. The last one is in `/home/claude/keep/braum-moves`, outside the repo.
+- **Film:** `film.py` draws him beside Jinwoo from the game camera, 60 pictures a second, with the name of each move. The last one: `/home/claude/keep/braum-moves/braum-beside-jinwoo-round-2.mp4`, outside the repo.
 - **Not done:** effects, the stepping version of the two blows (R98), and Unity.

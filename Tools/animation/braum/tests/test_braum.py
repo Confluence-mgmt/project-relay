@@ -57,7 +57,8 @@ class Rules(unittest.TestCase):
             c = load(n); T = np.arange(0, c.ticks+.1, 1.); P = np.array([c.pose(t)["info"]["blade"] for t in T])
             for i in range(0, len(T)-6): self.assertGreater(np.linalg.norm(P[i:i+7] - P[i], axis=1).max(), .012, f"{n} is dead at tick {T[i]:g}")
     def test_the_held_shield_and_the_wall_of_t086_are_understood(self):
-        kit = M.KIT.read_text(); w = kit.index("w: new AbilityDef("); e = kit.index("e: new AbilityDef("); new = kit[:w] + "w: new AbilityDef(cooldownTicks: 300, controlTick: 60, walkingBp: 5_000, guard: new GuardDef(windowTicks: 60, halfAngleDegrees: 60, isHeld: true)),\n" + kit[e:].rstrip().rstrip("}").rstrip().rstrip("}").rstrip()[:-2] + ", r: new AbilityDef(cooldownTicks: 1_650, controlTick: 22, wall: new WallDef(riseTick: 18, ticks: 75)));"
+        kit = M.KIT.read_text(); cut = lambda k: kit.index(k + ": new AbilityDef("); end = cut("r") if "r: new AbilityDef(" in kit else kit.rindex(";")
+        new = kit[:cut("w")] + "w: new AbilityDef(cooldownTicks: 300, controlTick: 60, walkingBp: 5_000, guard: new GuardDef(windowTicks: 60, halfAngleDegrees: 60, isHeld: true)),\n" + kit[cut("e"):end] + "\nr: new AbilityDef(cooldownTicks: 1_650, controlTick: 22, wall: new WallDef(riseTick: 18, ticks: 75)));"
         got = M.rules(new); self.assertEqual((got["guard"], got["wall"], got["go_ticks"]), (60, 18, M.RULES["go_ticks"]))
         with mock.patch.dict(M.RULES, got): self.assertEqual(load("braum_w").ticks, 9); self.assertEqual(load("braum_r").src["lands"]["wall"], 18)
     def test_a_change_of_the_rules_moves_the_blow(self):

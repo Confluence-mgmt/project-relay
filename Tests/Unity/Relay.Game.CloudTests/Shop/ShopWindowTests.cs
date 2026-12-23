@@ -531,6 +531,26 @@ namespace Relay.Game.Tests
             Assert.IsTrue(stage.Fight.LeftClick && stage.Fight.Again, "now it is nobody's");
         }
 
+        /// <summary>While the shop is aside for the table all keys are the game's again, also those that went into the search. After it nothing is lost.</summary>
+        [Test]
+        public void Aside_it_takes_nothing()
+        {
+            Press(Keys.pKey);
+            Click(Places.Search);
+            Engine.Frame();
+            Keys.Type("boots");
+            Engine.Frame();
+            Keys.tabKey.isPressed = true;
+            Engine.Frame();
+            Keys.qKey.wasPressedThisFrame = Keys.enterKey.wasPressedThisFrame = true;
+            Click(Places.Item(ItemId.DeadEye));
+            Assert.IsTrue(stage.Fight.Q && stage.Fight.Again && stage.Fight.LeftClick);
+            Keys.tabKey.isPressed = false;
+            Engine.Frame();
+            Assert.AreEqual((true, "boots", false, ItemId.None), (Window.IsShown, Window.Search, Window.IsTyping, Window.Picked));
+            Assert.IsEmpty(Shop.Asked);
+        }
+
         // ---- 4 -----------------------------------------------------------------------------------------------------------------------------
 
         [TestCase(1920, 1080)]

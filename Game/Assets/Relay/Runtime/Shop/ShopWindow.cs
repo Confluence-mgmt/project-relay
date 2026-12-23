@@ -118,6 +118,8 @@ namespace Relay.Game
             if (!IsShown) return;
             if (IsAside)
             {
+                // All keys are the game's again.
+                IsTyping = false;
                 Spot = ShopSpot.None;
                 return;
             }
@@ -169,7 +171,7 @@ namespace Relay.Game
 
         private void Close()
         {
-            IsShown = IsTyping = IsAside = false;
+            IsShown = IsTyping = false;
             Search = "";
             Chip = null;
             Picked = ItemId.None;

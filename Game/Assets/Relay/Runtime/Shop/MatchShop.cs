@@ -55,7 +55,8 @@ namespace Relay.Game
                 Advise();
             }
             if (scores != client.State.Scores) LookAtThem(seat);
-            if (own.Hp < lastHp) LastHurtTick = newest.Tick;
+            // Without an item that gave him health he has less at once. That is no hit.
+            if (own.Hp < Math.Min(lastHp, own.MaxHp)) LastHurtTick = newest.Tick;
             lastHp = own.Hp;
             IsOpen = HeroBag.IsOpen(own.Hp > 0, own.Position, field.Fountain(LineUp.TeamOf(seat)));
             IsWalking = own.Hp > 0 && newest.Own?.Order != OrderKind.None && newest.Own?.Order != OrderKind.Hold;

@@ -54,7 +54,7 @@ So nobody fills all six slots. **Your first item says who you are, the second is
 | Slots | 1 for boots, 5 for items. A part takes a slot until it is built in. Two boots are not possible, nor the same full item twice. Parts can be bought twice | League's six |
 | Building | An item costs its price minus everything of it that you own, at any depth: a Heart Stone counts for Slowheart alone or inside a Great Heart. These parts leave your slots, and none is counted twice. So the order is free | League. Three steps: part, middle part, item. What is left when all parts are there is the price of putting them together |
 | Selling | 70% of the price, rounded down | League [1] |
-| Undo | Takes back purchases and sales in reverse order, at full price, until you leave the fountain, return to life, are hurt or cast. Health never comes back twice (`STATS.md`, "When max health changes") | League [1] |
+| Undo | Takes back purchases and sales in reverse order, at full price, until you leave the fountain, return to life, are hurt, attack or cast. What you buy while a blow or a cast of yours runs counts for it and stays bought. Health never comes back twice (`STATS.md`, "When max health changes") | League [1] |
 | Buttons on items | **None.** Every item is passive | Four abilities, a recall and a claim are enough. Wild Rift allows one [2]. In League, items with buttons "warp" how a hero is played, and Riot took some out again [4] |
 | Potions, wards | None in the first version | We have no wards at all, and camps, levels and the fountain are the healing |
 | Mistakes | A purchase that does not work says why: not at home, too little gold, slots full, you have it already | |

@@ -71,19 +71,20 @@ namespace Relay.Sim
 
         // ---- parts, boots, items -----------------------------------------------------------------------------------------------------
 
+        // Parts alone are weak on purpose: about half of what they cost. Finishing an item is the jump.
         public static readonly IReadOnlyList<ItemDef> All = new[]
         {
-            Part(IronSpike, "Iron Spike", Plus(AttackDamage, 10)),
-            Part(GlowShard, "Glow Shard", Plus(AbilityPower, 18)),
-            Part(HeartStone, "Heart Stone", Plus(Health, 100)),
-            Part(PlateScrap, "Plate Scrap", Plus(Armor, 14)),
-            Part(WovenCharm, "Woven Charm", Plus(MagicResist, 14)),
+            Part(IronSpike, "Iron Spike", Plus(AttackDamage, 6)),
+            Part(GlowShard, "Glow Shard", Plus(AbilityPower, 11)),
+            Part(HeartStone, "Heart Stone", Plus(Health, 45)),
+            Part(PlateScrap, "Plate Scrap", Plus(Armor, 7)),
+            Part(WovenCharm, "Woven Charm", Plus(MagicResist, 7)),
             Part(Sandals, "Sandals", Plus(MoveSpeed, 200)),
-            Part(GlassBead, "Glass Bead", Plus(CritChance, 1_200)),
-            Part(SandGlass, "Sand Glass", Plus(Haste, 7)),
-            Part(LeechTooth, "Leech Tooth", Plus(Lifesteal, 600)),
-            Part(FineNeedle, "Fine Needle", Plus(Lethality, 12)),
-            Part(QuickString, "Quick String", Plus(AttackSpeed, 1_400)),
+            Part(GlassBead, "Glass Bead", Plus(CritChance, 800)),
+            Part(SandGlass, "Sand Glass", Plus(Haste, 5)),
+            Part(LeechTooth, "Leech Tooth", Plus(Lifesteal, 400)),
+            Part(FineNeedle, "Fine Needle", Plus(Lethality, 8)),
+            Part(QuickString, "Quick String", Plus(AttackSpeed, 800)),
 
             Boots(IronSoles, "Iron Soles", Plus(MoveSpeed, 400), Plus(Armor, 12)),
             Boots(StillSoles, "Still Soles", Plus(MoveSpeed, 400), Plus(MagicResist, 12), Plus(Tenacity, 2_000)),
@@ -126,18 +127,18 @@ namespace Relay.Sim
         /// <summary>Two for each hero, that of the left spec first.</summary>
         public static readonly IReadOnlyList<ItemBuild> Builds = new[]
         {
-            new ItemBuild(StatTable.Jinwoo, "Iron Body", SwapWhen.OneIsMage, Hushcloak, 3, Grudgebearer, IronSoles, NettleMail, UnfallenSash, Hushcloak, Slowheart),
+            new ItemBuild(StatTable.Jinwoo, "Iron Body", SwapWhen.OneIsMage, Hushcloak, 3, UnfallenSash, IronSoles, NettleMail, Grudgebearer, Hushcloak, Slowheart),
             new ItemBuild(StatTable.Jinwoo, "Killing Blow", SwapWhen.TwoWearArmor, Giantfeller, 3, AmbushersKnife, ClearSoles, DeadEye, NightstepCloak, Giantfeller, UnfallenSash),
+            new ItemBuild(StatTable.Braum, "Warrior", SwapWhen.OneHeals, Rustfang, 3, UnfallenSash, ClearSoles, Grudgebearer, Rustfang, Counterweight, NettleMail),
             new ItemBuild(StatTable.Braum, "Vanguard", SwapWhen.OneIsMageAndNoneHeals, Hushcloak, 1, NettleMail, IronSoles, Slowheart, Hushcloak, OathBanner, Pactstone),
-            new ItemBuild(StatTable.Braum, "Warrior", SwapWhen.OneHeals, Rustfang, 3, Grudgebearer, ClearSoles, UnfallenSash, Rustfang, Counterweight, NettleMail),
             new ItemBuild(StatTable.Kite, "Hunter", SwapWhen.TwoWearArmor, Giantfeller, 3, Stormstring, QuickSoles, DeadEye, RedThread, Giantfeller, UnfallenSash),
             new ItemBuild(StatTable.Kite, "Longbow", SwapWhen.OnlyHeKnows, UnfallenSash, 3, DeadEye, QuickSoles, Giantfeller, Stormstring, RedThread, UnfallenSash),
             new ItemBuild(StatTable.Sable, "Flood", SwapWhen.Never, None, 0, Cinderbook, ClearSoles, Frostglass, AshVeil, HollowStar, KindLantern),
             new ItemBuild(StatTable.Sable, "Lance", SwapWhen.Never, None, 0, AshVeil, ClearSoles, HollowStar, Cinderbook, Frostglass, UnfallenSash),
             new ItemBuild(StatTable.Vex, "Hit and Run", SwapWhen.Never, None, 0, NightstepCloak, ClearSoles, AmbushersKnife, Giantfeller, Rustfang, DeadEye),
             new ItemBuild(StatTable.Vex, "Executioner", SwapWhen.Never, None, 0, AmbushersKnife, ClearSoles, NightstepCloak, Giantfeller, UnfallenSash, DeadEye),
-            new ItemBuild(StatTable.Mira, "Healer", SwapWhen.Never, None, 0, KindLantern, ClearSoles, OathBanner, Frostglass, Pactstone, AshVeil),
             new ItemBuild(StatTable.Mira, "Battlemage", SwapWhen.Never, None, 0, Cinderbook, ClearSoles, AshVeil, HollowStar, Frostglass, UnfallenSash),
+            new ItemBuild(StatTable.Mira, "Healer", SwapWhen.Never, None, 0, KindLantern, ClearSoles, OathBanner, Frostglass, Pactstone, AshVeil),
         };
 
         // ------------------------------------------------------------------------------------------------------------------------------

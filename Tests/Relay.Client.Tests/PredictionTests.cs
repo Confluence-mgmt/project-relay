@@ -1267,7 +1267,7 @@ namespace Relay.Client.Tests
                 Assert.InRange(server.Own.Areas[0].EndTick, breaks - 2, breaks + 2);
                 Assert.True(server.Own.Tick < server.Own.Areas[0].EndTick);
             });
-            Assert.InRange(seen, 5, 60);
+            Assert.InRange(seen, 100, 125); // 17 ticks in frames of 5 ms
             Assert.Empty(server.Own.Areas);
             Assert.Equal(0, server.Own.Snaps);
         }

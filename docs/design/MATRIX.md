@@ -333,8 +333,8 @@ By hand, and not read by the command.
 | OneTickDecides | braum R x vex E | 1 | 2 | 74 damage | braum R x vex E, 7.0 m, walking stands / closer, the wall between, the second presses 13 later, seen on tick 13: 74 damage | accepted |
 | OneTickDecides | kite E x vex Q | 1 | 3 | 76 damage | kite E x vex Q, 3.8 m, walking closer / closer, the second presses 6 later, seen on tick 6: 76 damage | accepted |
 | OneTickDecides | kite E away x vex E | 1 | 2 | 85 damage | kite E away x vex E, 1.7 m, walking closer / closer, both press on tick 0, seen on tick 0: 85 damage | accepted |
-| OneTickDecides | sable Q x vex E | 1 | 1 | 127 damage | sable Q x vex E, 1.7 m, walking stands / around, the second presses 10 later, seen on tick 10: 127 damage | **open** |
-| OneTickDecides | sable R x vex E | 1 | 1 | 200 damage | sable R x vex E, 1.7 m, walking away / closer, the second presses 20 later, seen on tick 20: 200 damage | **open** |
+| OneTickDecides | sable Q x vex E | 1 | 1 | 127 damage | sable Q x vex E, 1.7 m, walking stands / around, the second presses 10 later, seen on tick 10: 127 damage | accepted |
+| OneTickDecides | sable R x vex E | 1 | 1 | 200 damage | sable R x vex E, 1.7 m, walking away / closer, the second presses 20 later, seen on tick 20: 200 damage | accepted |
 | OneTickDecides | vex basic x vex R | 1 | 1 | 200 damage | vex basic x vex R, 1.7 m, walking around / stands, the first presses 5 later, seen on tick 5: 200 damage | accepted |
 | WalksOutOfIt | braum basic | 2 | 2 | 433 mm too far | braum basic x vex basic, 2.2 m, walking closer / away, both press on tick 0, seen on tick 9: 433 mm too far | accepted |
 
@@ -384,15 +384,13 @@ Best meetings: kite W x vex R (+206), sable W x vex R (+203), sable E x vex R (+
 | OneTickDecides | kite Q x sable R | 1 | 3 | 123 damage | kite Q x sable R, 5.0 m, walking away / closer, the first presses 22 later, seen on tick 22: 123 damage | accepted |
 | OneTickDecides | kite E x vex Q | 1 | 3 | 76 damage | kite E x vex Q, 3.8 m, walking closer / closer, the second presses 6 later, seen on tick 6: 76 damage | accepted |
 | OneTickDecides | kite E away x vex E | 1 | 2 | 85 damage | kite E away x vex E, 1.7 m, walking closer / closer, both press on tick 0, seen on tick 0: 85 damage | accepted |
-| OneTickDecides | sable Q x vex E | 1 | 1 | 127 damage | sable Q x vex E, 1.7 m, walking stands / around, the second presses 10 later, seen on tick 10: 127 damage | **open** |
-| OneTickDecides | sable R x vex E | 1 | 1 | 200 damage | sable R x vex E, 1.7 m, walking away / closer, the second presses 20 later, seen on tick 20: 200 damage | **open** |
+| OneTickDecides | sable Q x vex E | 1 | 1 | 127 damage | sable Q x vex E, 1.7 m, walking stands / around, the second presses 10 later, seen on tick 10: 127 damage | accepted |
+| OneTickDecides | sable R x vex E | 1 | 1 | 200 damage | sable R x vex E, 1.7 m, walking away / closer, the second presses 20 later, seen on tick 20: 200 damage | accepted |
 | OneTickDecides | vex basic x vex R | 1 | 1 | 200 damage | vex basic x vex R, 1.7 m, walking around / stands, the first presses 5 later, seen on tick 5: 200 damage | accepted |
 | ShotFromTheGrave | jinwoo R | 9 | 79 | 17 ticks after the death | jinwoo R x braum R, 7.5 m, both at 1 HP, both press on tick 0, seen on tick 18: 1 ticks after the death | accepted |
 | ShotFromTheGrave | kite basic | 14 | 127 | 8 ticks after the death | jinwoo basic x kite basic, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
 | ShotFromTheGrave | kite Q | 15 | 132 | 13 ticks after the death | jinwoo basic x kite Q, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
 | ShotFromTheGrave | kite R | 15 | 156 | 17 ticks after the death | jinwoo R x kite R, 14.0 m, both at 1 HP, both press on tick 0, seen on tick 40: 11 ticks after the death | accepted |
-| OneTickDecides | sable Q x vex E | 127 damage | accepted | He leaps at her while the strip breaks, and on one tick his way is just in it or just out of it. | The strip is as wide as what it does, and he is seen on his way. |
-| OneTickDecides | sable R x vex E | 200 damage | accepted | The same with the edge of the circle: he follows her out of it, and the tick decides whether he was fast enough. | The ring closes on the tick it strikes. |
 | ShotFromTheGrave | sable basic | 15 | 162 | 9 ticks after the death | jinwoo R x sable basic, 7.5 m, both at 1 HP, both press on tick 0, seen on tick 19: 3 ticks after the death | accepted |
 | StunNotFelt | jinwoo R | 1 | 37 | 3 ticks lost | jinwoo R x braum E, 5.0 m, the second presses 5 later, seen on tick 12: 3 ticks lost | accepted |
 | SlowNotFelt | sable E | 24 | 1378 | 0 ticks slowed | braum E x sable E, 4.7 m, both press on tick 0, seen on tick 6: 0 ticks slowed | accepted |

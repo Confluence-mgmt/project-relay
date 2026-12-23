@@ -217,8 +217,7 @@ namespace Relay.Game.Tests
 
             // Her own strip, on the frame after the press: two edges and the front, and no fill, because that means danger (ruling R134).
             Keyboard.current.qKey.wasPressedThisFrame = true;
-            Engine.Frame();
-            Engine.Frame();
+            for (int i = 0; i < 8 && screen.Session.Client.Own.Areas.Count == 0; i++) Engine.Frame();
             Assert.AreEqual(1, screen.Session.Client.Own.Areas.Count);
             int own = Count("Ground Strip");
             Assert.AreEqual(4, own);

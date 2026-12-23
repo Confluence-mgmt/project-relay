@@ -1,0 +1,30 @@
+# How Braum stands. Low, wide and side on, shield in front, axe back and up: from above a blue square, tipped back 35 degrees so that its face shows, with a blade behind it. Every move starts and ends here.
+# x his right, y ahead, z up, metres. Rotations [turned left, leaning forward, leaning right]. axe and shield: [turned left, up, rolled].
+[poses.guard]
+hips = [0.0, -0.03, -0.17]
+hips_rot = [-32, 6, 0]
+chest_rot = [-24, 13, 0]
+head_rot = [0, 9, 0]
+hand_l = [-0.46, 0.46, 1.03]
+elbow_l = 60
+shield = [20, 35, 0]
+hand_r = [0.60, 0.04, 1.10]
+elbow_r = 58
+axe = [-52, 50, 45]
+
+[[stand]]
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -56, 0]
+
+# The held shield, W. He sinks behind it until only the helm looks over the rim. Rampart grows out of the same pose.
+[poses.wall]
+hips = [0.02, 0.0, -0.33]
+hips_rot = [-24, 10, 0]
+chest_rot = [-16, 17, 0]
+head_rot = [0, 12, 0]
+hand_l = [0.02, 0.60, 0.92]
+elbow_l = 62
+shield = [0, 20, 0]
+hand_r = [0.62, -0.10, 0.94]
+elbow_r = 62
+axe = [-74, 30, 30]

@@ -13,7 +13,7 @@ namespace Relay.Tools.Tests.Playtests
         public void A_button_that_never_answers_is_dead_and_one_that_always_does_is_not()
         {
             var basic = new BasicAttackDef(100, 2_000, 30, 6, 0);
-            var locked = new AbilityDef(200, 0, guard: new GuardDef(6, 60), unlockTick: 1_000_000);
+            var locked = new AbilityDef(200, 0, guard: new GuardDef(6, 60), fromLevel: 10);
             var open = new AbilityDef(200, 0, guard: new GuardDef(6, 60)); // a guard may always interrupt a blow
             var hero = new HeroDef(1_200, 5_500, 500, basic, q: locked, w: open);
             Assert.Equal(100, ButtonBench.DeadPresses(hero, AbilitySlot.Q, 1_700).Percent);
@@ -30,7 +30,7 @@ namespace Relay.Tools.Tests.Playtests
             Assert.True(ButtonBench.LooksAway(east, new Vec2(-5_000, 0)));
 
             // A button that is still locked turns nobody, so he goes on looking where he walks: wrong for seven of eight cursors.
-            var hero = new HeroDef(1_200, 5_500, 500, new BasicAttackDef(100, 2_000, 30, 6, 0), q: new AbilityDef(200, 0, guard: new GuardDef(6, 60), unlockTick: 1_000_000));
+            var hero = new HeroDef(1_200, 5_500, 500, new BasicAttackDef(100, 2_000, 30, 6, 0), q: new AbilityDef(200, 0, guard: new GuardDef(6, 60), fromLevel: 10));
             Assert.Equal(87.5, ButtonBench.BodyOff(hero, AbilitySlot.Q, hero.Q!).Percent, 1);
         }
 

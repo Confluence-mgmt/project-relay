@@ -182,7 +182,7 @@ namespace Relay.Tools
             if (_guarding == null && _now >= _nextIdea)
             {
                 _nextIdea = _now + IdeaTicks;
-                if (HasIdea(foe, way, distance)) return;
+                if (HasIdea(me, foe, way, distance)) return;
             }
             // The server ends a chase when the target is out of sight, also when he is back before the next snapshot.
             bool isOver = _now - _orderedAt > Start - _now + 4 && view.Own!.Order != OrderKind.Attack;
@@ -192,11 +192,11 @@ namespace Relay.Tools
             _orderedAt = _now;
         }
 
-        private bool HasIdea(HeroSnapshot foe, Vec2 way, long distance)
+        private bool HasIdea(HeroSnapshot me, HeroSnapshot foe, Vec2 way, long distance)
         {
             if (_mine.R?.Shot is ShotDef big && IsReady(AbilitySlot.R) && distance <= FarForUltimateMm)
             {
-                bool canFinish = foe.Hp < big.Damage + (long)foe.MaxHp * big.ExecuteBelowBp / 10_000;
+                bool canFinish = DragonMath.Finishes(big, _mine, me, _theirs, foe);
                 if ((canFinish || distance >= 3_000) && _random.Next(100) < (canFinish ? 70 : 20)) return Press(AbilitySlot.R, way);
             }
             if (IsReady(AbilitySlot.Q) && distance <= ReachOfQ && Wants(AbilitySlot.Q, 35)) return Press(AbilitySlot.Q, way);

@@ -177,7 +177,7 @@ namespace Relay.Sim.Tests.Recall
             late.Me.Facing = Direction.From(new Vec2(-1, 3));
             late.Until(Home + 1);
             Assert.Equal(Direction.From(new Vec2(1, 0)), late.Me.Facing); // toward the middle, as after a return to life
-            Assert.Equal((late.Fountain, 1_190), (late.Me.Position, late.Me.Hp));
+            Assert.Equal((late.Fountain, 872), (late.Me.Position, late.Me.Hp));
             Assert.Equal(new[] { (Home, 1) }, late.Told(MatchEventKind.RecallEnded));
         }
 
@@ -312,7 +312,7 @@ namespace Relay.Sim.Tests.Recall
             Assert.Null(match.Me.RecallStartTick);
             Assert.Equal((OrderKind.None, 1), (match.Me.Order, match.Ticks[^1].Events.Count(e => e.Kind == SimEventKind.AttackCancelled)));
             Assert.Equal(new[] { (Began, 0) }, match.Told(MatchEventKind.RecallEnded));
-            Assert.Equal(1_200, match.Foe.Hp);
+            Assert.Equal(880, match.Foe.Hp);
         }
 
         /// <summary>A dash that waits for its moment, and an enemy who was lost from sight: neither may bring the hero out of it.</summary>

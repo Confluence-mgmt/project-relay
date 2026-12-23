@@ -6,13 +6,17 @@ namespace Relay.Client
     /// <summary>
     /// How far ahead of what it hears the client must live, so that an order is carried out here on the same tick as on the server.
     /// It runs evenly: a wrong guess is caught up slowly, and only a big one at once.
-    /// <para>The server says no times, but every snapshot says which orders it has read. So each answered order tells on which
-    /// tick it was carried out. Until a few are answered, the time the join took is the guess.</para>
+    /// <para>The server says no times. But it carries out an order on the first tick after it arrives, and every snapshot says which orders it has read, so
+    /// each answer says between which two moments of the server the order came in. Several of them together leave little room.</para>
+    /// <para><b>The aim is the middle of a tick.</b> An order that comes in right when the server's tick begins is carried out a tick earlier or later
+    /// by the smallest accident, and then a dash is a whole step off (docs/design/PING.md).</para>
     /// </summary>
     internal sealed class LeadClock
     {
-        private const int Samples = 9;
-        private const int EnoughOrders = 3;
+        private const int Snapshots = 9, Orders = 24;
+
+        // On an uneven line one packet takes longer than another, and then no moment fits all answers. Up to this many ticks the middle between them is taken.
+        private const double UnevenTicks = 0.75;
 
         // The first guess is one packet each way. When that took longer than the first number, one was lost and sent again, and the
         // time says nothing. Then a usual one is the better guess, and a few orders later it is right anyway.
@@ -22,28 +26,48 @@ namespace Relay.Client
         // Shares of the speed of time, for every tick it is off, and at most. A few percent nobody sees in a walk.
         private const double CatchUp = 0.05, MostCatchUp = 0.25;
 
+        // How fast it learns how long a frame takes, and the longest that counts, in ticks.
+        private const double FrameShare = 0.05, LongestFrame = 0.8;
+
         private readonly Queue<double> _snapshots = new Queue<double>();
-        private readonly Queue<double> _orders = new Queue<double>();
-        private double _roundTrip;
+        private readonly Queue<(double From, double To)> _orders = new Queue<(double, double)>();
+        private double _roundTrip, _frame;
+        private bool _isRoundTripKnown;
         private double? _last;
 
         /// <summary>The moment that is drawn, in server ticks. In this time tick n is walked from n to n + 1.</summary>
         public double Now { get; private set; }
 
-        /// <summary>How far that is ahead of the client's own clock, which starts anywhere.</summary>
-        public double Lead => Now - (_last ?? 0);
+        public void HeardRoundTrip(double ticks)
+        {
+            _isRoundTripKnown = ticks <= BelievedRoundTrip;
+            _roundTrip = _isRoundTripKnown ? ticks : UsualRoundTrip;
+        }
 
-        public void HeardRoundTrip(double ticks) => _roundTrip = ticks > BelievedRoundTrip ? UsualRoundTrip : ticks;
+        public void HeardSnapshot(double clock, int tick)
+        {
+            if (_snapshots.Count == Snapshots) _snapshots.Dequeue();
+            _snapshots.Enqueue(tick - clock);
+        }
 
-        public void HeardSnapshot(double clock, int tick) => Add(_snapshots, tick - clock);
-
-        /// <param name="lead">The <see cref="Lead"/> with which this order would have been carried out on the same tick here and there.</param>
-        public void HeardAnswer(double lead) => Add(_orders, lead);
+        /// <summary>The server has carried out an order.</summary>
+        /// <param name="sentAt">On the client's own clock, in ticks.</param>
+        /// <param name="from">The first tick on which it can have done so.</param>
+        /// <param name="to">The first tick on which it cannot any more.</param>
+        public void HeardAnswer(double sentAt, int from, int to)
+        {
+            if (_orders.Count == Orders) _orders.Dequeue();
+            _orders.Enqueue((from - sentAt, to - sentAt));
+            // When they contradict each other by a little, it is only an uneven line. By much, the line has changed: then only those stay that agree with the newest.
+            if (Contradiction() <= UnevenTicks) return;
+            while (Contradiction() > 0) _orders.Dequeue();
+        }
 
         public void Run(double clock, double limit)
         {
             double passed = clock - (_last ?? clock);
             _last = clock;
+            if (passed > 0) _frame += (Math.Min(passed, LongestFrame) - _frame) * FrameShare;
             double next = Now + passed;
             double off = Wanted(clock) - next;
             double most = passed * Math.Min(MostCatchUp, Math.Max(CatchUp, Math.Abs(off) * CatchUp));
@@ -59,32 +83,43 @@ namespace Relay.Client
             if (isForced || Math.Abs(wanted - Now) > JumpTicks || Now < newestTick) Now = wanted;
         }
 
-        // Never behind the quickest snapshot, or a snapshot would be from later than what is drawn.
+        /// <summary>
+        /// An order goes out on the first frame after its tick has begun here, on average half a frame later. With this it comes in, on average, in the middle
+        /// of the same tick there.
+        /// </summary>
         private double Wanted(double clock)
         {
             // On every frame, so without Linq: that makes a new object each time.
-            double quickest = _snapshots.Count == 0 ? 0 : double.MinValue;
+            double quickest = double.NegativeInfinity;
             foreach (double sample in _snapshots) quickest = Math.Max(quickest, sample);
-            return clock + (_orders.Count >= EnoughOrders ? Math.Max(quickest, Usual(_orders)) : quickest + _roundTrip);
+            if (_snapshots.Count == 0) quickest = 0;
+            // Never behind the quickest snapshot, or a snapshot would be from later than what is drawn.
+            return clock + Math.Max(quickest, ArrivalOf(quickest) - 0.5 + _frame / 2);
         }
 
-        private static void Add(Queue<double> samples, double sample)
+        /// <summary>The moment of the server, minus the clock here, at which something that is sent now comes in there.</summary>
+        private double ArrivalOf(double quickest)
         {
-            if (samples.Count == Samples) samples.Dequeue();
-            samples.Enqueue(sample);
-        }
-
-        // The average without the highest and the lowest, because now and then a packet is lost and an order comes with the next one.
-        private static double Usual(Queue<double> samples)
-        {
-            double sum = 0, most = double.MinValue, least = double.MaxValue;
-            foreach (double sample in samples)
+            // The answer to the join waited there for the next tick, which is anything from nothing to a whole one, and here for the next frame.
+            double to = quickest + _roundTrip - 0.75 * _frame, from = to - 1;
+            if (_orders.Count > 0)
             {
-                sum += sample;
-                most = Math.Max(most, sample);
-                least = Math.Min(least, sample);
+                var (answeredFrom, answeredTo) = Answered();
+                // The join narrows it down, as long as the line is still the same.
+                bool fits = _isRoundTripKnown && Math.Max(from, answeredFrom) < Math.Min(to, answeredTo);
+                (from, to) = fits ? (Math.Max(from, answeredFrom), Math.Min(to, answeredTo)) : (answeredFrom, answeredTo);
             }
-            return (sum - most - least) / (samples.Count - 2);
+            return (from + to) / 2;
+        }
+
+        private double Contradiction() => Answered() is var (from, to) ? from - to : 0;
+
+        /// <summary>What all answers agree on. The first is larger than the second when they do not.</summary>
+        private (double From, double To) Answered()
+        {
+            double from = double.NegativeInfinity, to = double.PositiveInfinity;
+            foreach (var order in _orders) (from, to) = (Math.Max(from, order.From), Math.Min(to, order.To));
+            return (from, to);
         }
     }
 }

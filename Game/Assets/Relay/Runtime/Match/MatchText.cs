@@ -62,6 +62,7 @@ namespace Relay.Game
                 isOurs = id < EntityIds.FirstCamp + 3 == (TeamOfHero(ownHeroId) == Team.Blue);
                 return $"{(isOurs ? "our" : "their")} {(CampKind)((id - EntityIds.FirstCamp) % 3 + 1)}";
             }
+            if (id == EntityIds.Smith) return "the Smith";
             if (!EntityIds.IsStructure(id)) return "somebody";
             // A core, then the upper and the lower gate. Blue first.
             isOurs = id < EntityIds.FirstStructure + 3 == (TeamOfHero(ownHeroId) == Team.Blue);
@@ -80,7 +81,7 @@ namespace Relay.Game
                 case MatchEventKind.HeroFell when EntityIds.IsHero(told.OtherId):
                     return $"{Start(NameOf(told.OtherId, ownHeroId, names))} took {NameOf(told.UnitId, ownHeroId, names)} down, back in {SecondsUntil(told.Amount, told.Tick)} s";
                 case MatchEventKind.HeroFell: return $"{who} {(isMe ? "have" : "has")} fallen, back in {SecondsUntil(told.Amount, told.Tick)} s";
-                case MatchEventKind.RankReached: return $"{who} {(isMe ? "are" : "is")} rank {told.Amount} now";
+                case MatchEventKind.LevelReached: return $"{who} {(isMe ? "are" : "is")} level {told.Amount} now";
                 case MatchEventKind.Spawned: return EntityIds.IsMinion(told.UnitId) ? null : $"{who} {(isMe ? "are" : "is")} back";
                 case MatchEventKind.CampWoke: return EntityIds.IsHero(told.OtherId) ? $"{Start(NameOf(told.OtherId, ownHeroId, names))} woke {NameOf(told.UnitId, ownHeroId)}" : null;
                 case MatchEventKind.CampGaveUp: return $"{who} goes home. Nothing hurts it on the way";
@@ -92,6 +93,34 @@ namespace Relay.Game
                 default: return null;
             }
         }
+
+        /// <summary>The line for something that the Smith did or somebody did to him. Null for what one only sees.</summary>
+        public static string Of(SmithEventMessage said, int ownHeroId, WhoIsWho names = null)
+        {
+            string who = said.HeroId == EntityIds.None ? "" : Start(NameOf(said.HeroId, ownHeroId, names));
+            switch (said.Kind)
+            {
+                case SmithEventKind.Warned: return $"The Smith comes in {SmithClock.WarnTicks / Simulation.TicksPerSecond} s";
+                case SmithEventKind.Spawned: return "The Smith stands in the pit";
+                case SmithEventKind.SealBroken: return $"{who} broke a seal of the Smith";
+                case SmithEventKind.Kneeled: return "The Smith kneels. Hold F beside him";
+                case SmithEventKind.Claimed: return $"{who} claimed the Smith: rams on the {NameOf(said.Lane.Value)} road";
+                case SmithEventKind.Expired: return "The Smith has gone. Nobody claimed him";
+                default: return null;
+            }
+        }
+
+        public static string NameOf(SmithLane lane) => lane == SmithLane.Upper ? "upper" : "lower";
+
+        /// <summary>Why the own claim is over. Null when the player knows: he let go.</summary>
+        public static string ClaimStopped(ClaimBreak why) => why switch
+        {
+            ClaimBreak.EnemyHeroDamage => "You were hit. Claim stopped",
+            ClaimBreak.Displaced => "You were pushed. Claim stopped",
+            ClaimBreak.Moved => "You moved. Claim stopped",
+            ClaimBreak.Cast => "You used a skill. Claim stopped",
+            _ => null,
+        };
 
         /// <summary>What ended the own recall.</summary>
         /// <param name="hurtBy">Whoever hit him, <see cref="EntityIds.None"/> for one he does not see. Null when nobody did.</param>

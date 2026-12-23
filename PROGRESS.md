@@ -8,7 +8,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-081 (bots in empty seats), T-083 (crowded charge), T-088 (Jinwoo in the match, cloud part), T-089 (sounds), T-090 (the step). In review: T-049 and T-073 (approved, wait for Michael's PC), T-062 (waits for Michael's yes), T-084 (back for two fixes)
+- Look A chosen (R40), only the map is bought (R48). In flight: T-083 (crowded charge), T-088 (Jinwoo in the match, cloud part), T-089 (sounds), T-090 (the step), T-091 (who is who). In review: T-049 and T-073 (approved, wait for Michael's PC), T-062 (waits for Michael's yes), T-081, T-084 (back for two fixes)
 - T-049 is approved. Its newest commit f4ac5227 still needs `relay-check.cmd` and the hand tests on Michael's PC, when he is not using it
 - Rules versions are handed out: main 1.29, T-083 1.30, T-090 1.31, T-069 1.32
 - The new bots (T-066) break a core in 66 to 78% of equal matches. Compare rule sets with them, never read their minutes as what people do. Ideas to end matches: play the Smith's rams first, then gates that burn down from 11:00

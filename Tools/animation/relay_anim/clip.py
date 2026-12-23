@@ -104,10 +104,11 @@ class Clip:
         return join(self.body.at(t), self.legs.at(t) if self.legs else None, feet)
     def pose(self, t): return self.lift(RIG.solve(self.controls(t)), t)
     def lift(self, f, t):
-        """[[air]]: the whole body leaves the ground and turns."""
+        """[[air]]: the whole body leaves the ground, turns, flips and rolls. body = [metres up, degrees turned left, flipped forward, rolled right]. It turns
+        round the middle of the body, as a body in the air does. The root stays on the ground, where the game has him."""
         if self.air is None: return f
-        up, turn = self.air(t); W = ypr(turn, 0, 0); far = v(0, 0, up); roots = ("root",)
-        return dict(D={b: (m if b in roots else W @ m) for b, m in f["D"].items()}, P={b: (p if b in roots else W @ p + far) for b, p in f["P"].items()}, info={k: (W @ x + far if k.startswith("knuckles") else x) for k, x in f["info"].items()})
+        up, turn, flip, roll = (*self.air(t), 0., 0.)[:4]; W = ypr(turn, 0, 0) @ ypr(0, flip, 0) @ ypr(0, 0, roll); mid = v(0, 0, 1.05); far = mid + v(0, 0, up); roots = ("root",); go = lambda p: W @ (p - mid) + far
+        return dict(D={b: (m if b in roots else W @ m) for b, m in f["D"].items()}, P={b: (p if b in roots else go(p)) for b, p in f["P"].items()}, info={k: (go(x) if k.startswith("knuckles") else x) for k, x in f["info"].items()})
     def frames(self, per_tick=2):
         n = self.ticks*per_tick + 1          # both ends included. In a loop the last frame equals the first
         return cloth.bake(RIG, [self.pose(i/per_tick) for i in range(n)], 1/per_tick, self.loop, [self.go*i/per_tick for i in range(n)])

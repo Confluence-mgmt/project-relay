@@ -138,6 +138,16 @@ namespace Relay.Sim.Tests.Heroes.Braum
                 var match = new PracticeMatch(BraumKit.Practice, Tough).At(Press, Verb.CastR, aimX, aimY).Until(Press + 1);
                 Assert.Equal(At(x, y), Assert.Single(match.World.Ramparts).Place);
             }
+
+            // At the edge of the map: nearer to him, and from the very edge not at all. No message could say where it is.
+            foreach (var (from, place) in new[] { (Crossroads.HalfWidthMm - 3_000, Crossroads.HalfWidthMm), (Crossroads.HalfWidthMm, 0) })
+            {
+                var match = new PracticeMatch(BraumKit.Practice, Tough, At(from - 9_000, 0));
+                match.Hero.Position = At(from, 0);
+                match.At(Press, Verb.CastR, 9_000).Until(Press + 1);
+                Assert.Equal(place > 0 ? new[] { At(place, 0) } : new Vec2[0], match.World.Ramparts.Select(r => r.Place));
+                Assert.Equal(place > 0 ? 0 : 1, match.Refusals.Count(r => r.Item2 == CastRefusalReason.NoRoom));
+            }
         }
 
         [Fact]

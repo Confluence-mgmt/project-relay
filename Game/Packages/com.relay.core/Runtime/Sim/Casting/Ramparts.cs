@@ -15,8 +15,8 @@ namespace Relay.Sim
 
         /// <summary>
         /// The seam where he points, at most <see cref="WallDef.RangeMm"/> away. Its middle has to be on open ground: if it is not, it comes nearer to him until it is.
-        /// Its ends may reach into the forest, or no way through the jungle could ever be shut. False when it would touch a gate, a core or a fountain, or
-        /// stand on the middle of the pit.
+        /// Its ends may reach into the forest, or no way through the jungle could ever be shut. False when it would touch a gate, a core or a fountain,
+        /// stand on the middle of the pit, or off the map.
         /// </summary>
         internal static bool TryPlace(WorldState world, TickData tick, HeroState hero, int castId, Vec2 aim, WallDef wall, out Rampart rampart)
         {
@@ -25,6 +25,7 @@ namespace Relay.Sim
             while (far > NearestMm && tick.Terrain.StopsShot(hero.Position + way.Offset(far), hero.Position + way.Offset(far), out _)) far = Math.Max(far - BackMm, NearestMm);
             Rampart there = rampart = new Rampart(hero.Team, hero.EntityId, castId, hero.Position + way.Offset(far), way, wall.LengthMm, wall.WidthMm,
                 world.Tick + wall.RiseTick, world.Tick + wall.RiseTick + wall.Ticks);
+            if (!Crossroads.Contains(rampart.Place)) return false; // he stands on the very edge
 
             // The corners of the ground of a structure reach a little further than its radius.
             for (int i = 0; i < world.Structures.Length; i++)

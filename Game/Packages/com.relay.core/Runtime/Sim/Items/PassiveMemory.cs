@@ -19,13 +19,15 @@ namespace Relay.Sim
         public PassiveMemory()
         {
             for (int i = 0; i < _hitAt.Length; i++) _hitAt[i] = LongAgo;
+            Block = HealingCut = Moment.Never;
         }
 
         internal Stacks Grudge;
         internal Stacks Storm;
 
-        /// <summary>The first tick on which a block no longer strengthens a hit.</summary>
-        internal int AnswerEndTick;
+        /// <summary>The blocks that arm the answer, and the last tick on which it was given.</summary>
+        internal Moment Block;
+        internal int AnsweredTick = LongAgo;
 
         internal int UnfallenReadyTick;
 
@@ -38,7 +40,7 @@ namespace Relay.Sim
         /// <summary>When Hush last began, and the ability that it weakens since then: all of its hits.</summary>
         internal int HushTick = LongAgo, HushCastId;
 
-        internal int HealingCutEndTick;
+        internal Moment HealingCut;
         internal Burn Cinders;
 
         /// <summary>How many stacks of Grudge he has, for the number above his stat sheet.</summary>
@@ -46,11 +48,22 @@ namespace Relay.Sim
 
         public int StormStacks(int now) => Storm.CountAt(now);
 
-        /// <summary>His next physical hit on a hero is the answer to a block.</summary>
-        public bool HasAnswer(int now) => now < AnswerEndTick;
+        /// <summary>
+        /// His physical hit on a hero is the answer to a block, from the tick after the block on. On the tick on which he gives it he still has it:
+        /// <see cref="PassiveRules.MayAnswer"/> says which of his hits it is.
+        /// </summary>
+        public bool HasAnswer(int now)
+        {
+            int blocked = Block.Before(now);
+            bool isGiven = AnsweredTick > blocked && AnsweredTick < now;
+            return !isGiven && now - blocked < ItemTable.AnswerTicks;
+        }
 
-        /// <summary>Whatever heals him now does it under a healing cut.</summary>
-        public bool IsHealingCut(int now) => now < HealingCutEndTick;
+        /// <summary>
+        /// Whatever heals him now does it under a healing cut. It begins on the tick after the hit, or two who hit each other on the same tick would
+        /// heal differently, by who comes first.
+        /// </summary>
+        public bool IsHealingCut(int now) => now - HealingCut.Before(now) < ItemTable.HealingCutTicks;
 
         public bool IsBurning(int now) => Cinders.IsAt(now);
 
@@ -59,15 +72,14 @@ namespace Relay.Sim
 
         internal void NoteHitOn(int heroId, int now) => _hitAt[heroId - EntityIds.FirstHero] = now;
 
-        public void CutHealing(int now) => HealingCutEndTick = Math.Max(HealingCutEndTick, now + ItemTable.HealingCutTicks);
+        internal void CutHealing(int now) => HealingCut = HealingCut.At(now);
 
         /// <summary>He died. What was on him is gone, and what waits goes on waiting.</summary>
         public void Fall()
         {
             Grudge = default;
             Storm = default;
-            AnswerEndTick = 0;
-            HealingCutEndTick = 0;
+            Block = HealingCut = Moment.Never;
             Cinders = default;
         }
 
@@ -84,14 +96,39 @@ namespace Relay.Sim
             foreach (int tick in _hitAt) hasher.Add(tick);
             Grudge.WriteTo(hasher);
             Storm.WriteTo(hasher);
-            hasher.Add(AnswerEndTick);
+            Block.WriteTo(hasher);
+            hasher.Add(AnsweredTick);
             hasher.Add(UnfallenReadyTick);
             hasher.Add(LastFightTick);
             hasher.Add(LastAbilityTick);
             hasher.Add(HushTick);
             hasher.Add(HushCastId);
-            hasher.Add(HealingCutEndTick);
+            HealingCut.WriteTo(hasher);
             Cinders.WriteTo(hasher);
+        }
+
+        /// <summary>
+        /// When something last happened, and when it did before that tick. So whoever asks during a tick gets the same answer whether it has already
+        /// happened again on it or not. It never changes itself.
+        /// </summary>
+        internal readonly struct Moment
+        {
+            private readonly int _last, _earlier;
+
+            private Moment(int last, int earlier) => (_last, _earlier) = (last, earlier);
+
+            public static Moment Never => new Moment(LongAgo, LongAgo);
+
+            public Moment At(int now) => now == _last ? this : new Moment(now, _last);
+
+            /// <summary>The last time before this tick.</summary>
+            public int Before(int now) => _last < now ? _last : _earlier;
+
+            public void WriteTo(StateHasher hasher)
+            {
+                hasher.Add(_last);
+                hasher.Add(_earlier);
+            }
         }
 
         /// <summary>Hits that add up for a while. Each one starts the time anew, and at the end all of them go.</summary>

@@ -62,8 +62,9 @@ namespace Relay.Sim
                 Vec2 goal = scene.Me.Place + way.Offset(deep + OutMm);
                 if (!isInside)
                 {
-                    if (deep > -OutMm / 2) return BotWish.Stand();
-                    continue;
+                    // As far away as it could come back before it thinks again.
+                    if (deep < -OutMm - scene.Me.Def.SpeedMmPerSec * scene.Skill.ThinkTicks / Simulation.TicksPerSecond) continue;
+                    return scene.Own.Goal.HasValue ? BotWish.Walk(scene.Me.Place + way.Offset(InsideMm)) : default; // or it stands still
                 }
                 if ((long)deep * Simulation.TicksPerSecond > (long)left * scene.Me.Def.SpeedMmPerSec) return BotKit.Escape(scene, goal, isStraight: true);
                 return BotWish.Walk(goal);

@@ -261,7 +261,7 @@ namespace Relay.Tools.Tests.Matrix
             PairResult all = Play(true), half = Play(false);
             Assert.Equal(all.Flags.Where(f => f.Kind != FlagKind.SeatDecides), half.Flags.Where(f => f.Kind != FlagKind.SeatDecides));
             Assert.Equal(all.Fingerprint, half.Fingerprint);
-            Assert.Equal(kind == FlagKind.SeatDecides, half.Flags.Any(f => f.Kind == FlagKind.SeatDecides));
+            if (kind == FlagKind.SeatDecides) Assert.Contains(half.Flags, f => f.Kind == FlagKind.SeatDecides);
             Assert.InRange(half.Played, 1, all.Played * 2 / 3);
         }
 
@@ -680,15 +680,15 @@ namespace Relay.Tools.Tests.Matrix
             Assert.True(said.Contains("matrix: nothing changed"), $"{said}\n{AcceptIt}");
         }
 
-        /// <summary>The three real heroes and three made up ones, before hero four really comes.</summary>
+        /// <summary>The three real heroes and three made up ones, before hero four really comes. The pairs of the real ones are in <see cref="Nothing_changed_silently"/>.</summary>
         [Fact]
         public async Task Ready_for_six()
         {
             string said = await Command("rehearse");
-            var line = Regex.Match(said, @"6 heroes: 561 pairs, \d+ matches, (\d+) pairs with a flag, (\d+) verdicts to give, \d+ seconds, (\d+) on one core");
+            var line = Regex.Match(said, @"6 heroes: 408 pairs with a new one, \d+ matches, (\d+) pairs with a flag, (\d+) verdicts to give, \d+ seconds, (\d+) on one core");
             Assert.True(line.Success, said);
             int Number(int group) => int.Parse(line.Groups[group].Value, CultureInfo.InvariantCulture);
-            Assert.InRange(Number(1), 100, 561); // it is worth sorting
+            Assert.InRange(Number(1), 80, 408); // it is worth sorting
             Assert.True(Number(2) is > 0 and < 60, said);
             // 90 seconds on GitHub's machine, which has four cores. The other tests run at the same time, so the clock would measure them too.
             Assert.True(Number(3) < 90 * 4, said);

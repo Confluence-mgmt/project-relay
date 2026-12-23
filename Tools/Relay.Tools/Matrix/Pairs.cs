@@ -63,11 +63,10 @@ namespace Relay.Tools.Matrix
     {
         /// <summary>Every button of every hero against every one of every hero, himself included, each pair once.</summary>
         /// <param name="only">For tests that need no more than some of the scenes. The real table has them all.</param>
-        /// <param name="bothSeats">See <see cref="Play"/>.</param>
-        public static IReadOnlyList<PairResult> PlayAll(IReadOnlyList<MatrixHero> heroes, Func<StageSet>? stages = null, Predicate<Scene>? only = null, bool bothSeats = true)
+        public static IReadOnlyList<PairResult> PlayAll(IReadOnlyList<MatrixHero> heroes, Func<StageSet>? stages = null, Predicate<Scene>? only = null)
         {
             var pairs = List(heroes);
-            Parallel.ForEach(pairs, pair => Play(pair, stages, only, bothSeats));
+            Parallel.ForEach(pairs, pair => Play(pair, stages, only));
             return pairs;
         }
 

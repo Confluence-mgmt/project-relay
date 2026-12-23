@@ -329,9 +329,9 @@ namespace Relay.Client.Tests
             Tell(16, 210);
             Assert.InRange(client.Own!.Position.X, 100, 900); // still on its way
             me.Hp = me.MaxHp;
-            me.Position = new Vec2(-68_000, 0);
+            me.Position = new Vec2(-68_000, 2_000);
             Tell(18, 270);
-            Assert.Equal((new Vec2(-68_000, 0), 1, 0), (client.Own.Position, client.Own.Corrections, client.Own.Hops));
+            Assert.Equal((new Vec2(-68_000, 2_000), 1, 0), (client.Own.Position, client.Own.Corrections, client.Own.Hops));
         }
 
         [Fact]

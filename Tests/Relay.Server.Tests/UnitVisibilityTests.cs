@@ -297,7 +297,7 @@ namespace Relay.Server.Tests
 
         /// <summary>
         /// Pieces of a gate, its fall, half pay for a minion that no hero killed, and a rank (rulings R78 to R81), by the real economy. Each player hears of
-        /// his own gold only. Half pay for a minion he did not see comes without its number.
+        /// his own gold only. A minion that dies unseen pays nothing and is not heard of (ruling R94).
         /// </summary>
         [Fact]
         public void Gold_and_ranks_arrive()
@@ -327,10 +327,10 @@ namespace Relay.Server.Tests
             (MatchEventKind, int, int, int)[] Heard(int client) => clients[client].Received.OfType<AnnouncementMessage>().Select(a => (a.Kind, a.UnitId, a.OtherId, a.Amount)).ToArray();
             // 120 for the takedown, because the dead one had no bounty yet (ruling R88).
             Assert.Equal(new[] { Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 101, 8), Gold(1, 5, 120), fell, ranked }, Heard(0));
-            Assert.Equal(new[] { Gold(2, 15, 60), Gold(2, EntityIds.None, 8), fell, ranked }, Heard(1));
+            Assert.Equal(new[] { Gold(2, 15, 60), fell, ranked }, Heard(1));
             Assert.Equal(new[] { fell }, Heard(2));
 
-            Assert.Equal(new[] { 368, 68, 0 }, clients.Select(c => c.Views[^1].Match!.Gold));
+            Assert.Equal(new[] { 368, 60, 0 }, clients.Select(c => c.Views[^1].Match!.Gold));
             var hero = clients[1].Views[^1].Find(1)!.Value;
             Assert.Equal((1, 1_240, 1_240), (hero.Rank, hero.Hp, hero.MaxHp));
             Assert.All(clients, c => Assert.Contains(c.Views, v => v.Match!.Find(15) is { Hp: 1_800, MaxHp: 2_400 }));

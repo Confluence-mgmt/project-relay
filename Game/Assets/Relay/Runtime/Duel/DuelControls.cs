@@ -6,25 +6,42 @@ namespace Relay.Game
     /// <summary>Reads mouse and keyboard. The only file that knows the Input System.</summary>
     public static class DuelControls
     {
+        // The last frame with the focus, and the first one after it was gone.
+        private static int focusedIn = -2, cameBackIn = -2;
+
         /// <summary>What was pressed since the last frame. Nothing while another window has the focus.</summary>
         public static DuelButtons Read(Camera view)
         {
             var pressed = new DuelButtons();
             Keyboard keys = Keyboard.current;
             Mouse mouse = Mouse.current;
-            if (mouse == null || !Application.isFocused) return pressed;
+            if (mouse == null) return pressed;
+
+            // Asked on every frame, also without the focus: the Input System only notices a press that is over within one frame when the button
+            // has been asked before.
+            pressed.RightClick = mouse.rightButton.wasPressedThisFrame;
+            if (keys != null)
+            {
+                pressed.Stop = keys.sKey.wasPressedThisFrame;
+                pressed.Hold = keys.hKey.wasPressedThisFrame;
+                pressed.Q = keys.qKey.wasPressedThisFrame;
+                pressed.W = keys.wKey.wasPressedThisFrame;
+                pressed.E = keys.eKey.wasPressedThisFrame;
+                pressed.R = keys.rKey.wasPressedThisFrame;
+                pressed.Recall = keys.bKey.wasPressedThisFrame;
+            }
+            if (!Application.isFocused) return new DuelButtons();
+            if (Time.frameCount > focusedIn + 1) cameBackIn = Time.frameCount;
+            focusedIn = Time.frameCount;
+            // The click that brings the window to the front may go down a frame before it has the focus. It is an order all the same.
+            pressed.RightClick |= cameBackIn == Time.frameCount && mouse.rightButton.isPressed;
 
             Vector2 cursor = mouse.position.ReadValue();
             pressed.Cursor = GroundUnder(view, cursor);
+            pressed.Mouse = cursor;
+            pressed.HasCursor = view.pixelRect.Contains(cursor);
             // A click on the black bars is not a click on the map.
-            pressed.RightClick = mouse.rightButton.wasPressedThisFrame && view.pixelRect.Contains(cursor);
-            if (keys == null) return pressed;
-            pressed.Stop = keys.sKey.wasPressedThisFrame;
-            pressed.Hold = keys.hKey.wasPressedThisFrame;
-            pressed.Q = keys.qKey.wasPressedThisFrame;
-            pressed.W = keys.wKey.wasPressedThisFrame;
-            pressed.E = keys.eKey.wasPressedThisFrame;
-            pressed.R = keys.rKey.wasPressedThisFrame;
+            pressed.RightClick &= pressed.HasCursor;
             return pressed;
         }
 
@@ -33,6 +50,9 @@ namespace Relay.Game
             Keyboard keys = Keyboard.current;
             return keys != null && Application.isFocused && (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame);
         }
+
+        /// <summary>The list of who plays whom is there as long as Tab is down.</summary>
+        public static bool IsLineUpHeld() => Keyboard.current != null && Application.isFocused && Keyboard.current.tabKey.isPressed;
 
         /// <summary>The first seat of the side the player picks, 1 for blue and 2 for red. Null while he has not.</summary>
         public static int? ChosenSeat()

@@ -36,6 +36,7 @@ namespace Relay.Sim
                 bool isOver = ends[i] != starts[i] + step; // even if someone pushes the hero clear again
 
                 DashDef dash = CastingStage.DefOf(hero, cast).Dash!.Value;
+                bool isFirstStep = world.Tick - cast.StartTick == dash.FirstTick;
                 bool endsAtSomeone = dash.Hit.HasValue || dash.StopsAtBodies;
                 if (endsAtSomeone && FirstMet(heroes, starts, ends, isPassing, i, step, isCharge: dash.Hit.HasValue, out ImpactTime time) is int met)
                 {
@@ -54,8 +55,8 @@ namespace Relay.Sim
                     CastingStage.AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
                 }
                 if (isOver) hero.Cast = cast.WithoutDash();
-                // Who stood against a wall from the start has never left the ground, and does not come down.
-                bool hasLeft = hero.Position != starts[i] || world.Tick - hero.Cast!.Value.StartTick > dash.FirstTick;
+                // Who stood against a wall or a foe from the start has never left the ground, and does not come down.
+                bool hasLeft = !isFirstStep || hero.Position != starts[i];
                 if ((isOver || !isInTheAir[i]) && hasLeft) Land(tick, hero, cast.Aim, dash);
             }
 
@@ -78,6 +79,10 @@ namespace Relay.Sim
         public static bool IsInTheAir(HeroState hero, int now) =>
             hero.Cast is ActiveCast cast && CastingStage.DefOf(hero, cast).Dash is DashDef dash && !dash.StopsAtBodies && !cast.DashStopped
             && dash.MovesOn(now - cast.StartTick) && now - cast.StartTick < dash.LastTick;
+
+        /// <summary>In the middle of a dash that stops at the first foe.</summary>
+        public static bool IsCharging(HeroState hero, int now) =>
+            IsInTheAir(hero, now) && CastingStage.DefOf(hero, hero.Cast!.Value).Dash!.Value.Hit.HasValue;
 
         /// <summary>
         /// A stun or a root stops this dash on this tick, before its step. If he has left the ground already he comes down where he is.

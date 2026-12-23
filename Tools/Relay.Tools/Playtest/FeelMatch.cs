@@ -27,6 +27,9 @@ namespace Relay.Tools.Playtest
         public int[] OnTheWay = new int[WorldState.SeatCount], HiddenFoe = new int[WorldState.SeatCount], HiddenFoeTick = new int[WorldState.SeatCount];
 
         public int[] Weak = new int[WorldState.SeatCount], Presses = new int[WorldState.SeatCount], DeadPresses = new int[WorldState.SeatCount], Clicks = new int[WorldState.SeatCount], Misclicks = new int[WorldState.SeatCount];
+        /// <summary>Refused because another cast of his own still ran. <see cref="DeadPresses"/> are the ones refused during his own basic.</summary>
+        public int[] LockedPresses = new int[WorldState.SeatCount];
+
         public int[] FirstDeadPress = new int[WorldState.SeatCount], FirstRank = new int[WorldState.SeatCount];
 
         /// <summary>Damage of heroes to heroes, and how much of it began in brush.</summary>
@@ -84,6 +87,7 @@ namespace Relay.Tools.Playtest
             private readonly MatchMap _map;
             private readonly int[] _idle = new int[WorldState.SeatCount], _brush = new int[WorldState.SeatCount];
             private readonly int[] _open = new int[WorldState.SeatCount], _openHp = new int[WorldState.SeatCount], _lastBlow = new int[WorldState.SeatCount];
+            private readonly bool[] _wasHitting = new bool[WorldState.SeatCount];
             private readonly bool[] _isBack = new bool[WorldState.SeatCount]; // from the base, and has met nothing yet
             private readonly bool[] _openUnseen = new bool[WorldState.SeatCount], _wasSeen = new bool[WorldState.SeatCount];
             private readonly int[] _hpBefore = new int[WorldState.SeatCount];
@@ -105,6 +109,7 @@ namespace Relay.Tools.Playtest
                 foreach (var hero in world.Heroes)
                 {
                     _hpBefore[hero.Seat] = hero.Hp;
+                    _wasHitting[hero.Seat] = hero.Windup.HasValue;
                     _wasSeen[hero.Seat] = hero.IsAlive && TeamSight.Sees(world, _map.Sight, hero.Team == Team.Blue ? Team.Red : Team.Blue, world.UnitAt(hero.Seat));
                 }
                 foreach (var order in orders)
@@ -117,7 +122,8 @@ namespace Relay.Tools.Playtest
                 foreach (var refusal in tick.CastRefusals)
                 {
                     if (refusal.Reason != CastRefusalReason.Busy) continue;
-                    if (Record.DeadPresses[refusal.Seat]++ == 0) Record.FirstDeadPress[refusal.Seat] = now;
+                    if (!_wasHitting[refusal.Seat]) Record.LockedPresses[refusal.Seat]++;
+                    else if (Record.DeadPresses[refusal.Seat]++ == 0) Record.FirstDeadPress[refusal.Seat] = now;
                 }
                 foreach (var e in tick.Events) Read(world, e, now);
                 foreach (var death in tick.Deaths) Count(world, tick, death, now);

@@ -52,8 +52,8 @@ known | guard | LoL | Braum E, Unbreakable | press=0 lasts=3.0 | https://wiki.le
 # limit | what was measured | most or least | from there on it is suspicious | in words, {0} is the number | why there. "ours" marks a number that is our own choice.
 limit | controls.attack_move | least | 1 | There is no attack-move | League and Dota have it on A, and SPEC 04 promises it. Without it a click beside a minion is a step into the enemy
 limit | controls.fights_back | least | 1 | A hero without an order lets himself be hit and never hits back, also after his target has died | A champion of League without an order attacks who is near (wiki, Basic attack)
-limit | team.beginner.win_percent | least | 70 | Three average people win {0}% against three beginner bots | Ours, from R110: three average people should clearly beat the easy bots
-limit | team.regular.win_percent | least | 35 | Three average people win {0}% against three regular bots | Ours: BotSkill calls regular "about what most people who play now and then can do", so about 50
+limit | team.beginner.win_percent | least | 70 | Three average people win {0}% against three beginner bots. The same heads with a machine's hands win {machine.beginner.win_percent}% | Ours, from R110: three average people should clearly beat the easy bots
+limit | team.regular.win_percent | least | 35 | Three average people win {0}% against three regular bots. The same heads with a machine's hands win {machine.regular.win_percent}% | Ours: BotSkill calls regular "about what most people who play now and then can do", so about 50
 limit | alone.beginner.kills_per_death | least | 1.2 | One average player has {0} kills for each death against beginner bots | Ours, from R110: against the easy bots he should win his fights
 limit | alone.regular.kills_per_death | least | 0.7 | One average player has {0} kills for each death against regular bots | Ours: against his equals it would be about 1. League as a whole has as many kills as deaths (yearin.lol)
 limit | people.deaths_per_minute | most | 0.45 | An average player among his equals dies {0} times a minute | League: 8.3 deaths a player and game (yearin.lol, 2026) in about 28 minutes (Dot Esports, 2021), so 0.30. Half more is a lot
@@ -72,3 +72,4 @@ limit | brush.reveal_s | least | 2 | Whoever attacks from brush is seen for {0} 
 limit | match.lane_rank_gap.08 | most | 1.5 | At 8:00 two equal players in a lane are {0} ranks apart | Ours: equal people, so a bigger gap comes from the rules
 limit | match.leader_wins_percent.05 | most | 80 | The team with more gold at 5:00 wins {0}% | Ours: decided after a third of the match
 limit | people.misclick_percent | most | 20 | {0}% of the clicks miss what he wanted to hit | Ours: every fifth click hits the ground
+limit | controls.chase_hits | most | 2 | Whoever walks away from fists that are 1.5 m behind him is hit {0} times in five seconds, by basics alone | Ours: at the same speed the blow costs the hunter his place, so one hit, and a second for a faster one

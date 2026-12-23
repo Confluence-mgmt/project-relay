@@ -61,6 +61,8 @@ namespace Relay.Tools.Playtest
 
             to.Set("brush.reveal_s", Vision.RevealTicks / 30.0);
             to.Set("controls.attack_move", Enum.GetNames<Verb>().Any(n => n.Contains("AttackMove", StringComparison.Ordinal)) ? 1 : 0);
+            var chases = heroes.Where(h => h.Def.Basic.ProjectileSpeedMmPerSec == 0).SelectMany(h => heroes.Select(p => (Text: $"{h.Name} after {p.Name}", Hits: ChaseHits(h.Def, p.Def)))).OrderByDescending(c => c.Hits).ToArray();
+            if (chases.Length > 0) to.Set("controls.chase_hits", chases[0].Hits, string.Join(", ", chases.Select(c => $"{c.Text} {c.Hits}")));
             to.Set("controls.fights_back", FightsBack(heroes[0].Def) ? 1 : 0);
         }
 
@@ -145,6 +147,19 @@ namespace Relay.Tools.Playtest
                 if (!isAnswered) dead.Add(offset);
             }
             return (100.0 * dead.Count / period, dead.Count == 0 ? "" : $"ticks {dead[0]} to {dead[^1]} of the {period} of an attack");
+        }
+
+        private static int ChaseHits(HeroDef hunter, HeroDef prey)
+        {
+            var ring = new Ring(hunter, prey, 1.5);
+            ring.Order(0, Verb.AttackTarget, default, ring.Foe.EntityId);
+            int hits = 0;
+            for (int t = 0; t < 150; t++)
+            {
+                if (t % 15 == 0) ring.FoeWalks(1, 0);
+                hits += ring.Step().Events.Count(e => e.Kind == SimEventKind.Damage && e.TargetId == ring.Foe.EntityId);
+            }
+            return hits;
         }
 
         /// <summary>Someone stands beside him and hits him, and the player gives no order.</summary>

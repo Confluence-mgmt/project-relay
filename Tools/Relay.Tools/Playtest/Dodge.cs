@@ -20,6 +20,21 @@ namespace Relay.Tools.Playtest
         public double Lead { get; init; } = 0.7;
         public double LeadSpread { get; init; } = 0.4;
 
+        /// <summary>Up to this many seconds until he sees that a button is ready again.</summary>
+        public double NoticeSeconds { get; init; } = 2;
+
+        /// <summary>How often he misses a threat, and lets a chance to press go by.</summary>
+        public double Misses { get; init; } = 0.25;
+        public double Hesitates { get; init; } = 0.35;
+
+        /// <summary>How wrong he is about who would win.</summary>
+        public double Misjudges { get; init; } = 0.25;
+
+        /// <summary>
+        /// The same head with the hands of a machine. If he does badly too, the head is at fault and not the bots: that is what he is for.
+        /// </summary>
+        public static readonly PersonProfile Machine = new() { ReactionSeconds = 0.15, ReactionSpread = 0, MouseA = 0.03, MouseB = 0, Lead = 1, LeadSpread = 0, NoticeSeconds = 0.2, Misses = 0, Hesitates = 0, Misjudges = 0.05 };
+
         public double DrawReaction(Random random) => Math.Max(0.15, ReactionSeconds + ReactionSpread * Gauss(random));
 
         /// <summary>Around 0, with a spread of 1.</summary>

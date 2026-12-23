@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace Relay.Tools.Playtest
 {
@@ -76,7 +77,7 @@ namespace Relay.Tools.Playtest
                 var worst = dead.OrderByDescending(d => d.Percent).First();
                 var over = dead.Where(d => d.Percent > MostDeadPresses).ToArray();
                 Put(over.Length > 0, "Dead presses", over.Length == 0 ? "every button answers at any moment of his own attack"
-                        : F($"{over.Length} of {dead.Length} buttons do nothing when pressed during his own blow, up to {worst.Percent:0}% of the presses ({worst.Button}). In matches {sheet.Of("player.dead_press_percent"):0}% of all presses die"),
+                        : F($"{over.Length} of {dead.Length} buttons do nothing when pressed during his own blow, up to {worst.Percent:0}% of the presses ({worst.Button}). In matches that is {sheet.Of("player.dead_press_percent"):0}% of all presses, and {sheet.Of("player.locked_press_percent"):0}% more die in his own casts"),
                     "in League the new order takes the place of the windup (wiki, Basic attack), so 0%", Both(sheet.Where($"{worst.Button}.dead_press_percent"), sheet.Where("player.dead_press_percent")), worst.Percent / MostDeadPresses);
             }
 
@@ -86,10 +87,14 @@ namespace Relay.Tools.Playtest
                 double value = sheet.Of(limit.Name);
                 bool isBad = limit.IsMost ? value > limit.Value : value < limit.Value;
                 double weight = limit.IsMost ? value / limit.Value : limit.Value / Math.Max(value, limit.Value / 10);
-                Put(isBad, "", string.Format(CultureInfo.InvariantCulture, limit.Says, value.ToString("0.##", CultureInfo.InvariantCulture)), F($"{(limit.IsMost ? "at most" : "at least")} {limit.Value:0.##}. {limit.Why}"), sheet.Where(limit.Name), weight);
+                Put(isBad, "", InWords(limit.Says, value, sheet), F($"{(limit.IsMost ? "at most" : "at least")} {limit.Value:0.##}. {limit.Why}"), sheet.Where(limit.Name), weight);
             }
             return new Verdicts(bad.OrderByDescending(f => f.Weight).ThenBy(f => f.Says, StringComparer.Ordinal).ToArray(), fine);
         }
+
+        /// <summary>{0} is the number itself, and {another.name} any other of the sheet.</summary>
+        private static string InWords(string says, double value, Sheet sheet) => Regex.Replace(says, @"\{([\w.]+)\}",
+            m => (m.Groups[1].Value == "0" ? value : sheet.Of(m.Groups[1].Value)).ToString("0.##", CultureInfo.InvariantCulture));
 
         private static string Both(string a, string b) => a == "" || b == "" ? a + b : $"{a}; {b}";
         private static string Short(KnownAbility known) => known.Name.Split(',')[0];

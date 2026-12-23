@@ -41,6 +41,7 @@ namespace Relay.Tools.Playtest
         private static string Title(string who)
         {
             string[] part = who.Split('.');
+            if (part[0] == "machine") return $"The same three with a machine's hands against {part[1]} bots";
             return $"{(part[0] == "alone" ? "One" : "Three")}{(part.Length > 2 ? $", as {part[2]}," : "")} with and against {part[1]} bots".Replace("Three with and against", "Three against", StringComparison.Ordinal);
         }
     }

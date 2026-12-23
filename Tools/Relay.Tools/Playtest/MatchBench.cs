@@ -9,13 +9,13 @@ using Relay.Sim;
 namespace Relay.Tools.Playtest
 {
     /// <summary>Who plays against whom. The name is how a match is found again: name and seed are all it takes.</summary>
-    public sealed record Table(string Name, string Level, IReadOnlyList<int> People, IReadOnlyList<HeroSheet> Heroes)
+    public sealed record Table(string Name, string Level, IReadOnlyList<int> People, IReadOnlyList<HeroSheet> Heroes, bool HasMachineHands = false)
     {
         private static readonly string[] Levels = { "beginner", "regular", "strong" };
 
         /// <summary>
         /// "alone": one average player in the upper lane, two bots on his side, three against him, all bots of one level. "team": three people against three bots.
-        /// "people": six people, so that no bot has a say.
+        /// "machine": the same three with the hands of a machine, to know what is the fault of the hands. "people": six people, so that no bot has a say.
         /// </summary>
         public static IReadOnlyList<Table> All(IReadOnlyList<HeroSheet> roster)
         {
@@ -26,13 +26,14 @@ namespace Relay.Tools.Playtest
             {
                 foreach (var hero in roster) tables.Add(new Table($"alone-{level}-{hero.Name}", level, new[] { 0 }, new[] { hero, At(1), At(2) }.Concat(usual).ToArray()));
                 tables.Add(new Table($"team-{level}", level, new[] { 0, 1, 2 }, usual.Concat(usual).ToArray()));
+                tables.Add(new Table($"machine-{level}", level, new[] { 0, 1, 2 }, usual.Concat(usual).ToArray(), HasMachineHands: true));
             }
             tables.Add(new Table("people", "regular", new[] { 0, 1, 2, 3, 4, 5 }, usual.Concat(usual).ToArray()));
             return tables;
         }
 
         public FeelRecord Play(int seed, PersonProfile person, Action<ReplayRecorder>? save = null) =>
-            FeelMatch.Play(seed, Heroes, BotSkill.Find(Level) ?? throw new InvalidOperationException($"There is no bot level \"{Level}\"."), People, person, save);
+            FeelMatch.Play(seed, Heroes, BotSkill.Find(Level) ?? throw new InvalidOperationException($"There is no bot level \"{Level}\"."), People, HasMachineHands ? PersonProfile.Machine : person, save);
     }
 
     /// <summary>Plays the matches and turns them into numbers.</summary>
@@ -58,9 +59,12 @@ namespace Relay.Tools.Playtest
                 var alone = played.Where(p => p.Table.Level == level && p.Table.People.Count == 1).ToArray();
                 Against(to, $"alone.{level}", alone);
                 foreach (var hero in roster) Against(to, $"alone.{level}.{hero.Name}", alone.Where(p => p.Table.Heroes[0] == hero).ToArray());
-                Against(to, $"team.{level}", played.Where(p => p.Table.Level == level && p.Table.People.Count == 3).ToArray());
+                Against(to, $"team.{level}", played.Where(p => p.Table.Level == level && p.Table.People.Count == 3 && !p.Table.HasMachineHands).ToArray());
+                Against(to, $"machine.{level}", played.Where(p => p.Table.Level == level && p.Table.HasMachineHands).ToArray());
             }
 
+            var machines = played.Where(p => p.Table.HasMachineHands).ToArray();
+            played = played.Except(machines).ToArray();
             var all = played.SelectMany(p => p.Table.People.Select(seat => (p.Table, p.Record, Seat: seat))).ToArray();
             Lives(to, "player", all.Where(p => p.Table.Level == "regular").ToArray());
             Lives(to, "people", all.Where(p => p.Table.People.Count == 6).ToArray());
@@ -111,6 +115,7 @@ namespace Relay.Tools.Playtest
             var pressed = seats.Where(s => s.Record.DeadPresses[s.Seat] > 0).Select(s => At(s.Table, s.Record.Seed, s.Record.FirstDeadPress[s.Seat])).FirstOrDefault() ?? "";
             to.Set($"{name}.dead_press_percent", 100.0 * seats.Sum(s => s.Record.DeadPresses[s.Seat]) / Math.Max(1, seats.Sum(s => s.Record.Presses[s.Seat])), pressed);
 
+            to.Set($"{name}.locked_press_percent", 100.0 * seats.Sum(s => s.Record.LockedPresses[s.Seat]) / Math.Max(1, seats.Sum(s => s.Record.Presses[s.Seat])));
             var deaths = seats.SelectMany(s => s.Record.Deaths.Where(d => d.Seat == s.Seat).Select(d => (s.Table, s.Record, Death: d))).ToArray();
             var helpless = deaths.Where(d => d.Death.OpenTicks < AnswerTicks && d.Death.Started >= 40).ToArray();
             to.Set($"{name}.helpless_death_percent", 100.0 * helpless.Length / Math.Max(1, deaths.Length),

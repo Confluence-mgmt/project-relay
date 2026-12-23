@@ -8,13 +8,14 @@ The red kite, the bird she is named after.
 
 | Sign | Shows |
 |---|---|
-| Mantle of saffron feathers on the bow shoulder only | The asymmetrical short cape of SPEC 36. From above it says at once which side the bow is on |
-| Cape in rows of feathers that ends in a fork | A kite's tail. It opens in the vault |
+| Mantle of seven great saffron feathers on the bow shoulder only | The asymmetrical short cape of SPEC 36. From above it says at once which side the bow is on |
+| A wide cape that ends in a fork of feathers | A kite's tail. It is the one large shape behind her, and it opens when she moves |
 | Dark stroke under each amber eye | What falcons have against the glare |
 | Tall recurved bow of pale horn with a wing on each limb | Her weapon is the brightest and longest shape on her |
 
 - **Told from the others at once:** saffron and ivory over plum. Jinwoo is red on black, Braum blue on steel. Lean and upright with a long tail of hair, beside a man of fists and a square.
-- 1.81 m, Jinwoo has 1.92.
+- 1.81 m, Jinwoo has 1.92. Head, hands and boots are about a fifth larger than life and the bow twice as thick, because our camera looks from above.
+- Deep copper hair in carved locks, a determined face with heavy brows.
 
 **Her two trees, planned on the body:**
 
@@ -27,8 +28,9 @@ Bones `bow`, `bow_up1`, `bow_up2`, `bow_lo1`, `bow_lo2`, `string_up`, `string_lo
 `rig.py` works them out from one number, how far the string is pulled: the string keeps its length, so the limbs must give way until both halves reach her fingers. Both arms are solved
 from the bow: say where the bow hand is and where the arrow points, and the rest follows. The arrow lies on her hand and points past the bow.
 
-For the moves still to settle: the arrow is part of the body, so the game must be able to hide it after the shot. Her hair has bones for swinging (`hair_1` to `hair_3`), but the
-factory's FBX puts all hair on the head bone.
+Her hair is carved, not made of cards. So it is part of the one mesh and hangs on its own bones (`hair_1` to `hair_3`): it swings without any change to the exporter.
+
+For the moves: the game hides the arrow after the shot. All its corners hang on the bone `arrow` alone.
 
 ## Rights (R104)
 
@@ -51,7 +53,8 @@ No other source was used.
 
 ## Gates
 
-All 13 pass: 23,114 triangles, 2 materials, 2048 texture, 4 bones on a point, 82 pixels tall from the game camera, 93% of her differs clearly from the ground.
+All 13 pass: 22,858 triangles, 1 material, 2048 texture, 4 bones on a point, upper body 1.35 times lighter than the legs, 87 pixels tall from the game camera,
+95% of her differs clearly from the ground.
 Bend test: the vault, legs folded under her. No tears seen at shoulder, hip or knee.
 
 ## The rounds
@@ -62,8 +65,11 @@ Bend test: the vault, legs folded under her. No tears seen at shoulder, hip or k
 | 2 | String arm behind her back, tunic open at neck and side, feathers like sausages, violet boots, no arrow | New stance, tunic closed, flat feathers, greaves, a cowl, the arrow |
 | 3 | String arm through her body, cowl like a lifebuoy | Bow further out, folds in the cloth |
 | 4 | Two gates red: legs too bright and busy. The quietest of the three from above | Calm shins, brighter mantle, 6 cm taller |
+| Judge 1 | 5.5 close up, 4.5 at game size: "smallest and weakest of the three; head, scarf and shoulder merge into a brown lump" | |
+| 5 | The view from above | A full draw with the chest open. Head, hands, boots, bow larger. Seven great feathers instead of 27 small ones. Copper hair. The cape spreads |
+| 6 | Hair in the colour of the feathers, cloth broken over the belly, eyes that stare | Deeper copper, corset with thick edges, arm cut into planes, feathers with quill and barbs, heavy brows, bold paint |
+| 7 | The tan corset read as a bare belly. Bright straps on the shins | Plum leather. Shins calmer |
 
 ## Score
 
-**Verdicts: none yet.** The maker's own view against Jinwoo's table in [HOW.md](HOW.md): face 8, hair 7, clothing 7.5, bow 8, game size 7.5. Weak: feathers show flat facets very
-close up, and the shade under the cowl is blotchy on the shoulder.
+**The first blind judge: 5.5 close up, 4.5 at game size. The bar is 7.** The second verdict stands here when it is given.

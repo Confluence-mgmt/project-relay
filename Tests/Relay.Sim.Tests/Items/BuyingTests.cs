@@ -221,6 +221,68 @@ namespace Relay.Sim.Tests.Items
             Assert.Empty(Items(dead));
         }
 
+        /// <summary>
+        /// What he buys while a blow or a cast of his runs counts for it, so it is bought for good, also on the tick on which the blow lands. When it is
+        /// over, all is as before.
+        /// </summary>
+        [Fact]
+        public void No_undo_of_what_a_running_blow_or_cast_may_have_used()
+        {
+            EconomyMatch Attacks()
+            {
+                var match = Match().Place(4, Home.X + 1_000, Home.Y).Send(0, Verb.AttackTarget, 5).Step();
+                Assert.NotNull(match.Hero(0).Windup);
+                return match;
+            }
+            EconomyMatch CastsQ()
+            {
+                var match = Match().Send(0, Verb.CastQ, x: 1).Step();
+                Assert.NotNull(match.Hero(0).Cast);
+                return match;
+            }
+
+            int release = Attacks().Hero(0).Windup!.Value.StartTick + JinwooKit.Hero.Basic.WindupTicks;
+            foreach (int buyTick in new[] { release - 3, release }) StaysBought(Attacks().Until(buyTick), $"blow, {buyTick}");
+            var q = JinwooKit.Hero.Ability(AbilitySlot.Q)!;
+            foreach (int buyTick in new[] { 5, q.ControlTick - 1 }) StaysBought(CastsQ().Until(buyTick), $"Q, {buyTick}");
+
+            // The blow did more with it, although it had begun without.
+            int with = BlowOn(release, buys: true), without = BlowOn(release, buys: false);
+            Assert.True(with > without, $"{with} with it, {without} without");
+
+            var after = Buy(CastsQ().Until(q.ControlTick + 1), IronSpike).Send(0, Verb.UndoTrade).Step();
+            Assert.Empty(Items(after));
+            Assert.Empty(Refused(after));
+
+            void StaysBought(EconomyMatch match, string when)
+            {
+                Buy(match, IronSpike).Send(0, Verb.UndoTrade).Step();
+                Assert.True(Refused(match).SequenceEqual(new[] { (0, NothingToUndo) }), when);
+                Assert.Equal(new[] { IronSpike }, Items(match));
+            }
+
+            int BlowOn(int tick, bool buys)
+            {
+                var match = Attacks().Until(tick);
+                if (buys) match.Send(0, Verb.Buy, (int)IronSpike);
+                return match.Step().Last.Events.Single(e => e.Kind == SimEventKind.Damage && e.SourceId == 1).Amount;
+            }
+        }
+
+        /// <summary>What he bought while he lay dead is his for good when he stands again. Until then he may take it back.</summary>
+        [Fact]
+        public void No_undo_after_the_return_to_life()
+        {
+            var match = Match().Place(0, 0, 0).Hit(3, 4, 1).Until(4);
+            Buy(match, IronSpike);
+            Assert.Equal((false, 1), (match.Hero(0).IsAlive, match.Hero(0).Bag.UndoCount));
+            match.ReturnEarly(0, 10).Until(11);
+            Assert.True(match.Hero(0).IsAlive);
+            match.Send(0, Verb.UndoTrade).Step();
+            Assert.Equal(new[] { (0, NothingToUndo) }, Refused(match));
+            Assert.Equal(new[] { IronSpike }, Items(match));
+        }
+
         /// <summary>One key: the first gold goes into the part that both specs need, and then the build comes, the largest step that he can pay at a time.</summary>
         [Fact]
         public void The_one_key_buys_the_build()

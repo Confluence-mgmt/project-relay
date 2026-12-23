@@ -37,6 +37,15 @@ namespace Relay.Sim
             StartPositions = Array.ConvertAll(world.Heroes, h => h.Position);
         }
 
+        /// <summary>For one that is used again: more room than a tick needs, or its lists would grow one by one in the middle of the match.</summary>
+        internal void MakeRoom()
+        {
+            const int few = 16, many = 64;
+            Commands.Capacity = SmithOrders.Capacity = SmithCommands.Capacity = SmithEvents.Capacity = Rejections.Capacity = CastRefusals.Capacity = few;
+            Claiming.Capacity = Pushed.Capacity = PutAside.Capacity = Landing.Capacity = Takedowns.Capacity = Announcements.Capacity = few;
+            Hits.Capacity = Deaths.Capacity = Events.Capacity = many;
+        }
+
         /// <summary>The same object for another tick, as if it were new. See <see cref="Simulation.IsTickReused"/>.</summary>
         internal void Restart(WorldState world, ITerrain terrain)
         {

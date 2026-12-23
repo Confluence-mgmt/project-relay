@@ -17,7 +17,7 @@ namespace Relay.Sim
         private const int RatherAsideMm = 100;
 
         // Only working memory: nothing in it matters to the next call.
-        private readonly List<HeroState> _standing = new List<HeroState>(), _inTheWay = new List<HeroState>(), _friends = new List<HeroState>();
+        private readonly List<HeroState> _standing = new List<HeroState>(WorldState.SeatCount), _inTheWay = new List<HeroState>(WorldState.SeatCount), _friends = new List<HeroState>(WorldState.SeatCount);
 
         /// <param name="landing">Who comes down now, along which line.</param>
         /// <param name="bodies">Who may stand in the way. Also those who land, but two who land do not see each other, so it does not matter

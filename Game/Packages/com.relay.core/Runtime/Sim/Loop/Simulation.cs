@@ -85,6 +85,7 @@ namespace Relay.Sim
         public bool IsTickReused { get; set; }
 
         private TickData? _tick;
+        private readonly KeptArrays<Status> _statuses = new KeptArrays<Status>();
 
         private ITerrain Terrain => _sight == null ? _terrains[0] : _terrains[World.FallenGates];
 
@@ -96,7 +97,8 @@ namespace Relay.Sim
             if (arrived == null) throw new ArgumentNullException(nameof(arrived));
             TickData tick;
             if (IsTickReused && _tick != null) (tick = _tick).Restart(World, Terrain);
-            else tick = _tick = new TickData(World, Terrain, _sight, _field);
+            else tick = new TickData(World, Terrain, _sight, _field);
+            if (IsTickReused && _tick == null) (_tick = tick).MakeRoom();
             tick.Terrain = RampartTerrain.On(tick.Terrain, World, tick.Sight, World.Tick);
             if (World.IsOver)
             {
@@ -107,7 +109,7 @@ namespace Relay.Sim
 
             // 1. Intake
             _intake.Accept(World, arrived, tick);
-            foreach (var hero in World.Heroes) hero.Expire(World.Tick);
+            foreach (var hero in World.Heroes) hero.Expire(World.Tick, _statuses);
             if (_field != null)
             {
                 _economy.ReturnHeroes(World, tick);

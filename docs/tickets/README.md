@@ -120,6 +120,6 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-063 | Every ability against every ability | parallel | cloud | T-060 | merged |
 | T-064 | Kite the archer | parallel | cloud | T-056, T-060, T-065 | merged |
 | T-065 | What the first matrix found | serial | cloud | T-060, T-063 | merged |
-| T-094 | A room for six friends, as rules | parallel | cloud | none | review |
-| T-100 | Rooms over the network | serial | cloud | T-094 | todo |
+| T-094 | A room for six friends, as rules | parallel | cloud | none | merged |
+| T-100 | Rooms over the network | serial | cloud | T-094 | in flight |
 | T-101 | Braum's body and moves | parallel | cloud | T-075, T-078 | in flight |

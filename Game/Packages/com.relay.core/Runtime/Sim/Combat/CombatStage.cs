@@ -23,6 +23,11 @@ namespace Relay.Sim
         /// </summary>
         public const int HeroReleaseGraceMm = 350;
 
+        private readonly int _gateArmorPerMinute;
+
+        /// <param name="gateArmorPerMinute">Another one only to measure and to test.</param>
+        public CombatStage(int gateArmorPerMinute = StatTable.GateArmorPerMinute) => _gateArmorPerMinute = gateArmorPerMinute;
+
         public void UpdateAttacks(WorldState world, TickData tick)
         {
             foreach (var hero in world.Heroes)
@@ -208,7 +213,7 @@ namespace Relay.Sim
             int index = hit.TargetId - EntityIds.FirstStructure;
             if (index >= world.Structures.Length || !world.Structures[index].IsAlive) return;
             ref Structure target = ref world.Structures[index];
-            var done = target.State.Hit(world.Tick, hit.BaseDamage, hit.AttackerBp, UnitGrowth.GateArmorAgainst(hit.SourceId, world.Tick));
+            var done = target.State.Hit(world.Tick, hit.BaseDamage, hit.AttackerBp, UnitGrowth.GateArmorAgainst(hit.SourceId, world.Tick, _gateArmorPerMinute));
             target.State = done.Next;
             AddDamage(world, tick, hit, done.Taken, done.IsLast);
             if (done.IsLast) tick.Deaths.Add(new UnitDeath(target.Id, target.Kind, target.Team, target.Place, hit.CastId, hit.SourceId));

@@ -88,7 +88,7 @@ class Show:
         rng = np.random.default_rng(seed*31+5); rt = np.cross(fw, v(0, 0, 1))
         for _ in range(s["count"]):
             a, b = np.radians(rng.normal()*s["spread"]*.6), np.radians(rng.uniform(-10, 60)); sp = rng.uniform(*s["speed"]); life = rng.uniform(*s["life"]); q = t/life
-            if q >= 1: continue
+            if q >= 1 or t < .8: continue          # the white star first, then what flies off it
             d = (fw*np.cos(a)+rt*np.sin(a))*np.cos(b)+v(0, 0, np.sin(b)); x = t/30; k = 3.2; p = place+d*sp*(1-np.exp(-k*x))/k-v(0, 0, 4.9*1.6*x*x); vel = d*sp*np.exp(-k*x)-v(0, 0, 9.8*1.6*x)
             if p[2] < .02: continue
             vs = vel-EYE*(vel @ EYE); u = unit(vs); cv.quad(self.s.at("streak", 0), p, u*s["size"][0]*(.35+.65*(1-q))*min(1, np.linalg.norm(vs)/6+.25), np.cross(EYE, u)*s["size"][1]*(1-q*.7)*1.6)
@@ -113,9 +113,10 @@ class Show:
             for side in "rl" if st > .02 else "":
                 own = [h for h, s in hits if s == side]; gap = min((max((h-t)/4.5, (t-h)/5) for h in own), default=9); on = np.clip(1.6-gap*1.1, 1 if name in W["both"] else W["rest"], 1)*st
                 p = self.fist(side, t); vel = (p-self.fist(side, t-.25))*120; sp = np.linalg.norm(vel); behind = (p-self.root(t)) @ (EYE*v(1, 1, 0)) < -.25; flying = any(-2.4 < t-h < 1.2 for h in own)
-                if on < .03 or behind == (which == "over"): continue
+                near = min(own, key=lambda h: abs(t-h)) if own else 0; hook = flying and [side, round(near-t0)] not in W["ribbon"]          # a hook has its slash instead
+                if hook or on < .03 or behind == (which == "over"): continue
                 fast = np.clip((sp-T["speed"][0])/(T["speed"][1]-T["speed"][0]), 0, 1) if flying else 0.
-                if flying and any([side, round(h-t0)] in W['ribbon'] and -2.4 < t-h < 1.2 for h in own):
+                if flying:
                     ts = np.linspace(t-T["life"], t, 16); pts = [self.fist(side, x) for x in ts]; w = np.linspace(0, 1, 16); far = np.linalg.norm(pts[0]-pts[-1])
                     if far > .25: cv.ribbon(self.s.at("streak", 0), pts, T["width"]*w**.7*(.6+.4*min(st, 1.6)), w**.6*min(1, st)*min(1, far))
                 way = unit(vel)*fast-v(0, 0, 1.-.9*fast); u = unit(way-EYE*(way @ EYE)); L = W["size"][0]*(.55+.45*on)*(.72+.7*fast); H = W["size"][1]*(.6+.4*on)

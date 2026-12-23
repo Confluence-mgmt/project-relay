@@ -73,11 +73,11 @@ namespace Relay.Sim.Tests.Combat
             }
         }
 
-        /// <summary>Minute 10: a minion has 40% more health for a hero, a camp 50%, and a gate has 120 armor (12 a minute, since there are items). Among themselves nothing changes.</summary>
+        /// <summary>Minute 10: a minion has 40% more health for a hero, a camp 50%. Among themselves nothing changes, and gates have no armor before all that items do is alive.</summary>
         [Fact]
         public void Units_grow_against_heroes_only()
         {
-            foreach (var (tick, minion, camp, gate) in new[] { (301, 100, 100, 150), (1_799, 100, 100, 150), (1_800, 96, 95, 134), (18_000, 71, 67, 68) })
+            foreach (var (tick, minion, camp) in new[] { (301, 100, 100), (1_799, 100, 100), (1_800, 96, 95), (18_000, 71, 67) })
             {
                 var battle = new UnitBattle(hero: JinwooKit.Practice).Until(tick);
                 battle.World.TryFind(WestFang, out var fang);
@@ -91,7 +91,7 @@ namespace Relay.Sim.Tests.Combat
                     t.Hits.Add(new PendingHit(4, 1, RedUpperGate, 1_000)); // alone: 15%
                 });
                 battle.Until(tick + 1);
-                Assert.Equal(new[] { (red, minion), (red, 100), (WestFang, camp), (RedUpperGate, gate) }, battle.Hits.Select(h => (h.Target, h.Amount)));
+                Assert.Equal(new[] { (red, minion), (red, 100), (WestFang, camp), (RedUpperGate, 150) }, battle.Hits.Select(h => (h.Target, h.Amount)));
             }
         }
 
@@ -179,7 +179,7 @@ namespace Relay.Sim.Tests.Combat
         {
             const int late = 18_000; // 10:00, so 120 armor
             Assert.Equal((120, 0), (UnitGrowth.GateArmorAgainst(1, late, StatTable.GateArmorWithItems), UnitGrowth.GateArmorAgainst(101, late, StatTable.GateArmorWithItems)));
-            Assert.Equal(0, UnitGrowth.GateArmorAgainst(1, late)); // no items yet
+            Assert.Equal(0, UnitGrowth.GateArmorAgainst(1, late)); // not yet, see StatTable
 
             var wave = new[] { new LaneUnit(101, UnitKind.MeleeMinion, Team.Blue, new Vec2(1_000, 0)) };
             var gate = StructureState.AtStart(UnitKind.Gate).Act(0, new LaneUnit(RedUpperGate, UnitKind.Gate, Team.Red, default), wave).Next;

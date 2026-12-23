@@ -12,7 +12,7 @@ namespace Relay.Sim
     /// <summary>What a player can want from the Smith.</summary>
     public enum SmithOrderKind
     {
-        /// <summary>F went down. Next to the kneeling Smith the hero stands still and claims him.</summary>
+        /// <summary>F went down. Next to the kneeling Smith the hero stands still and claims him. In the last four ticks before he can be claimed it waits.</summary>
         Claim = 1,
 
         /// <summary>F came up. It ends the claim.</summary>
@@ -25,7 +25,8 @@ namespace Relay.Sim
     }
 
     /// <summary>
-    /// One of those, from one player. They are no <see cref="Verb"/>, because none of them takes the place of an order to walk, attack or cast.
+    /// One of those, from one player. It came as a <see cref="Verb"/>, but it takes the place of no order to walk, attack or cast, so it goes its own way
+    /// from the intake on.
     /// </summary>
     public readonly struct SmithOrder
     {
@@ -40,6 +41,28 @@ namespace Relay.Sim
         public int Seat { get; }
         public int Sequence { get; }
         public SmithOrderKind Kind { get; }
+    }
+
+    /// <summary>A press of F that waits for him to kneel.</summary>
+    public readonly struct ClaimPress
+    {
+        public ClaimPress(int sequence, int tick)
+        {
+            Sequence = sequence;
+            Tick = tick;
+        }
+
+        /// <summary>As <see cref="SmithOrder.Sequence"/>.</summary>
+        public int Sequence { get; }
+
+        /// <summary>On which it was read.</summary>
+        public int Tick { get; }
+
+        internal void WriteTo(StateHasher hasher)
+        {
+            hasher.Add(Sequence);
+            hasher.Add(Tick);
+        }
     }
 
     /// <summary>What ends a claim early (SPEC section 10). An enemy who only stands near does not.</summary>

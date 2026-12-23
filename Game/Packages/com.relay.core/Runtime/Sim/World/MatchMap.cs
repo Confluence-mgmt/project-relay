@@ -171,58 +171,9 @@ namespace Relay.Sim
             return _finder.Find(side, from, to, waypoints) != PathResult.NoRoute;
         }
 
-        public Vec2 StopOf(Vec2 from, Vec2 to, int bodyRadiusMm)
-        {
-            NavGrid grid = GridOf(bodyRadiusMm);
-            if (grid.FitsAlong(from, to)) return to;
-            // Halving, down to a millimetre. It always ends on a place that the body can get to in a clear line, or where it started.
-            Vec2 way = to - from;
-            int low = 0, high = Math.Max(Math.Abs(way.X), Math.Abs(way.Y));
-            int parts = high;
-            while (high - low > 1)
-            {
-                int middle = low + (high - low) / 2;
-                if (grid.FitsAlong(from, At(middle))) low = middle;
-                else high = middle;
-            }
-            return At(low);
+        public Vec2 StopOf(Vec2 from, Vec2 to, int bodyRadiusMm) => Steps.StopOf(this, from, to, bodyRadiusMm);
 
-            Vec2 At(int part) => from + new Vec2((int)IntMath.DivRound((long)way.X * part, parts), (int)IntMath.DivRound((long)way.Y * part, parts));
-        }
-
-        public Vec2 SlideTo(Vec2 from, Vec2 to, int bodyRadiusMm)
-        {
-            Vec2 stop = StopOf(from, to, bodyRadiusMm);
-            if (stop == to) return to;
-            // Off to the side in each of a few directions, as far as that goes the wanted way. Walls run along x and y, but
-            // around their corners a round body can need any angle.
-            Vec2 rest = to - stop, best = stop;
-            for (int x = -2; x <= 2; x++)
-            {
-                for (int y = -2; y <= 2; y++)
-                {
-                    var side = new Vec2(x, y);
-                    long along = Vec2.Dot(rest, side);
-                    if (Math.Max(Math.Abs(x), Math.Abs(y)) != 2 || along <= 0) continue;
-                    var end = stop + new Vec2((int)IntMath.DivRound(x * along, side.LengthSquared), (int)IntMath.DivRound(y * along, side.LengthSquared));
-                    if (!IsBetter(end, best, to)) continue; // then no place before it is better either
-                    Vec2 place = StopOf(stop, end, bodyRadiusMm);
-                    if (IsBetter(place, best, to)) best = place;
-                }
-            }
-            return best;
-        }
-
-        /// <summary>
-        /// Nearer to the wanted place. Of two that are equally near the northern one, then the one nearer to the middle of the map,
-        /// so the answer on the other side of the map is the mirrored one.
-        /// </summary>
-        private static bool IsBetter(Vec2 place, Vec2 best, Vec2 wanted)
-        {
-            long distance = (wanted - place).LengthSquared, bestDistance = (wanted - best).LengthSquared;
-            if (distance != bestDistance) return distance < bestDistance;
-            return place.Y != best.Y ? place.Y > best.Y : Math.Abs(place.X) < Math.Abs(best.X);
-        }
+        public Vec2 SlideTo(Vec2 from, Vec2 to, int bodyRadiusMm) => Steps.SlideTo(this, from, to, bodyRadiusMm, Array.Empty<Rampart>());
 
         public bool StopsShot(Vec2 from, Vec2 to, out ImpactTime time)
         {

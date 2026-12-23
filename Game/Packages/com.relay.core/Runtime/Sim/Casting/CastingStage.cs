@@ -47,7 +47,15 @@ namespace Relay.Sim
             }
         }
 
-        public void MoveDashes(WorldState world, TickData tick) => Dashes.Move(world, tick);
+        public void MoveDashes(WorldState world, TickData tick)
+        {
+            // A wall rises before anyone moves, so that whoever is put aside is pushed apart from the others on this same tick, and nobody walks into it.
+            foreach (var hero in world.Heroes)
+                if (hero.IsAlive && hero.Cast is ActiveCast cast && DefOf(hero, cast).Wall is WallDef wall && wall.RiseTick == world.Tick - cast.StartTick)
+                    Ramparts.Rise(world, tick, hero, cast, wall);
+            Ramparts.MakeRoom(world, tick);
+            Dashes.Move(world, tick);
+        }
 
         /// <summary>How far this hero's cast would move it on this tick. Zero when it does not.</summary>
         internal static Vec2 StepOf(WorldState world, HeroState hero) =>
@@ -130,11 +138,11 @@ namespace Relay.Sim
             }
 
             AbilityState state = hero.Abilities[(int)order.Slot];
-            int heldUntil = hero.Cast is ActiveCast cast ? KeptCasts.HeldUntil(hero.Def, cast.Slot, cast.StartTick, cast.DashStopped) : 0;
+            int heldUntil = hero.Cast is ActiveCast cast ? KeptCasts.HeldUntil(hero.Def, cast.Slot, cast.StartTick) : 0;
             int stunnedUntil = EndOf(hero, StatusKind.Stun);
             int disabledUntil = order.Slot == AbilitySlot.E ? Math.Max(stunnedUntil, EndOf(hero, StatusKind.Root)) : stunnedUntil;
             CastRefusalReason? why = isKept
-                ? KeptCasts.WhyNoLonger(world.Tick, order.DisabledUntil, heldUntil, stunnedUntil, disabledUntil, state)
+                ? KeptCasts.WhyNoLonger(order.DisabledUntil, heldUntil, stunnedUntil, disabledUntil)
                 : KeptCasts.WhyNot(world.Tick, heldUntil, disabledUntil, state);
             if (why.HasValue) return Refuse(tick, hero, order, why.Value);
 
@@ -145,7 +153,13 @@ namespace Relay.Sim
                 return false;
             }
 
-            Accept(world, tick, hero, order, ability);
+            int castId = world.TakeCastId();
+            if (ability.Wall is WallDef wall)
+            {
+                if (!Ramparts.TryPlace(world, tick, hero, castId, order.Aim, wall, out Rampart rampart)) return Refuse(tick, hero, order, CastRefusalReason.NoRoom);
+                world.Add(rampart);
+            }
+            Accept(world, tick, hero, order, ability, castId);
             return true;
         }
 
@@ -164,10 +178,9 @@ namespace Relay.Sim
             return false;
         }
 
-        private static void Accept(WorldState world, TickData tick, HeroState hero, BufferedCast order, AbilityDef ability)
+        private static void Accept(WorldState world, TickData tick, HeroState hero, BufferedCast order, AbilityDef ability, int castId)
         {
             if (hero.IsBlocking) Blocks.End(world, tick, hero);
-            int castId = world.TakeCastId();
             AbilityState state = hero.Abilities[(int)order.Slot];
             // Charges come back one after another, so a count that already runs goes on.
             int nextCharge = state.NextChargeTick != 0 ? state.NextChargeTick : world.Tick + ability.CooldownTicks;
@@ -187,7 +200,6 @@ namespace Relay.Sim
                 hero.Guard = new GuardWindow(world.Tick + guard.WindowTicks, aim);
             }
             if (ability.NextBasic is NextBasicDef next) hero.NextBasic = new NextBasicBuff(next.MoreRangeMm, world.Tick + next.Ticks);
-            // Whatever he does ends the brace that a block has left him (ruling R72).
             hero.Cast = ability.ControlTick > 0 ? new ActiveCast(castId, order.Slot, world.Tick, aim) : (ActiveCast?)null;
             AddEvent(world, tick, SimEventKind.CastStarted, hero, castId, order.Slot);
         }

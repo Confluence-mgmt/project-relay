@@ -238,7 +238,7 @@ namespace Relay.Sim.Tests.Match
             // 1:30, so two seconds more than at the start. It lies there until then and obeys nobody.
             match.Hit(2_700, 4, 1).Until(2_701);
             Assert.Equal((0, 3_000), (hero.Hp, match.ReturnTick(0)));
-            Assert.Equal(new[] { (2_700, 1, 0, 3_000) }, match.Announced(MatchEventKind.HeroFell));
+            Assert.Equal(new[] { (2_700, 1, 4, 3_000) }, match.Announced(MatchEventKind.HeroFell));
             Vec2 fell = match.PlaceOf(0);
             match.Send(0, Verb.Move, x: 5_000).Until(3_000);
             Assert.Equal((0, fell), (hero.Hp, match.PlaceOf(0)));

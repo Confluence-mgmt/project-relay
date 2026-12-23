@@ -221,7 +221,7 @@ namespace Relay.Sim
                 {
                     looked++;
                     int cell = row * Width + column;
-                    if (_ground[cell] || !Touches(CenterOf(cell), from, to, out ImpactTime touched)) continue;
+                    if (_ground[cell] || !Boxes.Touch(from - CenterOf(cell), to - CenterOf(cell), CellMm / 2, CellMm / 2, out ImpactTime touched)) continue;
                     if (!found || touched < time) time = touched;
                     found = true;
                     break; // the squares after it in this row are not touched earlier
@@ -231,31 +231,6 @@ namespace Relay.Sim
             return found;
 
             static int Index(long place, int origin, int count) => (int)Math.Clamp((place - origin) / CellMm, 0, count - 1);
-        }
-
-        /// <summary>When a point on its way first touches a square, rounded down.</summary>
-        private static bool Touches(Vec2 square, Vec2 from, Vec2 to, out ImpactTime time)
-        {
-            time = default;
-            // The part of the way that is inside, as two fractions. It gets shorter with each axis.
-            long enter = 0, enterOf = 1, leave = 1, leaveOf = 1;
-            for (int axis = 0; axis < 2; axis++)
-            {
-                long start = axis == 0 ? (long)from.X - square.X : (long)from.Y - square.Y;
-                long move = axis == 0 ? (long)to.X - from.X : (long)to.Y - from.Y;
-                if (move < 0) (start, move) = (-start, -move);
-                long first = -CellMm / 2 - start, last = CellMm / 2 - start;
-                if (move == 0)
-                {
-                    if (first > 0 || last < 0) return false;
-                    continue;
-                }
-                if (first * enterOf > enter * move) (enter, enterOf) = (first, move);
-                if (last * leaveOf < leave * move) (leave, leaveOf) = (last, move);
-            }
-            if (enter * leaveOf > leave * enterOf) return false;
-            time = new ImpactTime((int)(enter * ImpactTime.Denominator / enterOf));
-            return true;
         }
 
         /// <summary>
@@ -313,40 +288,7 @@ namespace Relay.Sim
         }
 
         /// <summary>True when the moving body gets closer to a solid square than its radius.</summary>
-        private bool Overlaps(Vec2 square, Vec2 from, Vec2 to)
-        {
-            // The square is now around zero. The closest approach is at an end of the move or at a corner of the square,
-            // unless the move goes through the square.
-            const int half = CellMm / 2;
-            Vec2 a = from - square, b = to - square;
-            long radiusSquared = (long)BodyRadiusMm * BodyRadiusMm;
-            if (ToSquare(a) < radiusSquared || ToSquare(b) < radiusSquared) return true;
-
-            Vec2 move = b - a;
-            long moveSquared = move.LengthSquared;
-            bool left = false, right = false;
-            for (int corner = 0; corner < 4; corner++)
-            {
-                Vec2 toCorner = new Vec2((corner & 1) == 0 ? -half : half, (corner & 2) == 0 ? -half : half) - a;
-                long along = Vec2.Dot(toCorner, move);
-                long cross = (long)move.X * toCorner.Y - (long)move.Y * toCorner.X;
-                if (cross > 0) left = true;
-                if (cross < 0) right = true;
-                // As in Sweep: |cross| < root of n, for whole numbers, is |cross| <= the root of n - 1 rounded down.
-                if (along > 0 && along < moveSquared && radiusSquared > 0
-                    && Math.Abs(cross) <= IntMath.Sqrt(radiusSquared * moveSquared - 1)) return true;
-            }
-            bool sameColumn = Math.Max(a.X, b.X) > -half && Math.Min(a.X, b.X) < half;
-            bool sameRow = Math.Max(a.Y, b.Y) > -half && Math.Min(a.Y, b.Y) < half;
-            return sameColumn && sameRow && ((left && right) || moveSquared == 0);
-        }
-
-        /// <summary>Squared distance from a point to a cell around zero.</summary>
-        private static long ToSquare(Vec2 point)
-        {
-            long x = Math.Max(Math.Abs(point.X) - CellMm / 2, 0), y = Math.Max(Math.Abs(point.Y) - CellMm / 2, 0);
-            return x * x + y * y;
-        }
+        private bool Overlaps(Vec2 square, Vec2 from, Vec2 to) => Boxes.Overlap(from - square, to - square, CellMm / 2, CellMm / 2, BodyRadiusMm);
 
         private bool IsAllGroundAround(int cell)
         {

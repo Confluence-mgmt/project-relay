@@ -18,12 +18,29 @@ namespace Relay.Tools.Matrix
         LastBlow,
     }
 
+    /// <summary>Where a button that raises a wall puts it.</summary>
+    public enum WallSpot
+    {
+        /// <summary>Right under the foe.</summary>
+        OnHim,
+
+        Between,
+
+        /// <summary>At his back, so that nothing can push him or let him walk away.</summary>
+        Behind,
+
+        /// <summary>With its end just beside him.</summary>
+        Beside,
+    }
+
     /// <summary>Everything about a meeting besides the two buttons and the ticks between them.</summary>
     /// <param name="DistanceMm">Center to center when the first of the two presses.</param>
     /// <param name="TurnDegrees">Where on the compass the second one stands, to see that no direction is special.</param>
     /// <param name="AimOff">Degrees by which the first one's cursor is beside the foe.</param>
+    /// <param name="Wall">For whoever raises one. It means nothing for the other buttons.</param>
+    /// <param name="Third">A friend of the first one stands halfway between the two and does nothing.</param>
     public sealed record Scene(int DistanceMm, int TurnDegrees = 0, int AimOff = 0, int OtherAimOff = 0, Walk Walk = Walk.Stands, Walk OtherWalk = Walk.Stands,
-        Health Health = Health.Full)
+        Health Health = Health.Full, WallSpot Wall = WallSpot.OnHim, bool Third = false)
     {
         /// <summary>For a button without an angle of its own: a shot or a dash that goes past.</summary>
         private const int BesideDegrees = 45;
@@ -48,6 +65,13 @@ namespace Relay.Tools.Matrix
                 foreach (int degrees in AimsBeside(b, pressB)) all.Add(new Scene(d, OtherAimOff: degrees));
                 foreach (var (walk, other) in new[] { (Walk.Closer, Walk.Closer), (Walk.Away, Walk.Closer), (Walk.Closer, Walk.Away), (Walk.Around, Walk.Stands), (Walk.Stands, Walk.Around) })
                     all.Add(new Scene(d, Walk: walk, OtherWalk: other));
+                if (pressA.AbilityOf(a.Def)?.Wall != null || pressB.AbilityOf(b.Def)?.Wall != null)
+                {
+                    foreach (var spot in new[] { WallSpot.Between, WallSpot.Behind, WallSpot.Beside }) all.Add(new Scene(d, Wall: spot));
+                    all.Add(new Scene(d, Wall: WallSpot.Between, Third: true));
+                    all.Add(new Scene(d, Wall: WallSpot.Between, OtherWalk: Walk.Closer));
+                    all.Add(new Scene(d, Wall: WallSpot.Behind, OtherWalk: Walk.Away));
+                }
                 all.Add(new Scene(d, Health: Health.Hurt));
                 all.Add(new Scene(d, Health: Health.LastBlow));
             }
@@ -65,6 +89,9 @@ namespace Relay.Tools.Matrix
         public void WriteTo(StateHasher hasher)
         {
             foreach (int part in new[] { DistanceMm, TurnDegrees, AimOff, OtherAimOff, (int)Walk, (int)OtherWalk, (int)Health }) hasher.Add(part);
+            if (Wall == WallSpot.OnHim && !Third) return; // so the scenes from before walls are what they were
+            hasher.Add((int)Wall);
+            hasher.Add(Third);
         }
 
         /// <summary>A shot reaches so far that there is time to do anything. So the other scenes use half of it.</summary>
@@ -99,6 +126,8 @@ namespace Relay.Tools.Matrix
             if (Walk != Walk.Stands || OtherWalk != Walk.Stands) text += $", walking {Walk} / {OtherWalk}".ToLowerInvariant();
             if (Health == Health.Hurt) text += ", both at 35% HP";
             if (Health == Health.LastBlow) text += ", both at 1 HP";
+            if (Wall != WallSpot.OnHim) text += $", the wall {Wall}".ToLowerInvariant();
+            if (Third) text += ", a friend in its place";
             return text;
         }
     }

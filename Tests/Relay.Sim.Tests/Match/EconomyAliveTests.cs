@@ -22,21 +22,21 @@ namespace Relay.Sim.Tests.Match
             match.Hit(301, 1, EastFang).Hit(302, 4, EastShell).Until(331);
             Assert.Equal(new[] { 36 + 80 + 2, 2, 34, 82, 2, 2 }, match.Golds);
 
-            // A hero: 120, because his team is behind, and 40 for the others who hurt or held him. A shield is hurt too. Whoever comes too late gets nothing.
+            // A hero: 120, and 60 for the others who hurt or held him. A shield is hurt too. Whoever comes too late gets nothing.
             HeroEffects.GiveShield(match.World, new TickData(), match.Hero(3), 1, 4, 50, 200);
             match.Hit(340, 2, 4, 30).Hit(350, 3, 4, 10, new HitStatus(StatusKind.Slow, 2_500, 30)).Hit(355, 1, 4).Hit(355, 2, 4).Until(356);
-            Assert.Equal(new[] { 118 + 120, 2 + 20, 34 + 20, 82, 2, 2 }, match.Golds);
+            Assert.Equal(new[] { 118 + 120, 2 + 30, 34 + 30, 82, 2, 2 }, match.Golds);
 
             // A core is worth nothing. Of a gate everyone has 60, and more is for those who are near. Nobody is.
             match.Minion(Team.Blue, UnitKind.MeleeMinion, 46_000, 26_000);
             match.Minion(Team.Blue, UnitKind.MeleeMinion, 62_000, 0);
             match.Hit(357, 1, RedUpperGate).Hit(358, 1, RedCore).Until(359);
             Assert.Equal((0, 0), (match.HpOf(RedUpperGate), match.HpOf(RedCore)));
-            Assert.Equal(new[] { 238 + 60, 22 + 60, 54 + 60, 82, 2, 2 }, match.Golds);
+            Assert.Equal(new[] { 238 + 60, 32 + 60, 64 + 60, 82, 2, 2 }, match.Golds);
 
             // What was announced is what was paid.
             match.Until(600);
-            Assert.Equal(new[] { (20, 1, melee, 16), (30, 1, ranged, 20), (40, 3, ram, 32), (301, 1, EastFang, 80), (302, 4, EastShell, 80), (355, 1, 4, 120), (355, 2, 4, 20), (355, 3, 4, 20),
+            Assert.Equal(new[] { (20, 1, melee, 16), (30, 1, ranged, 20), (40, 3, ram, 32), (301, 1, EastFang, 80), (302, 4, EastShell, 80), (355, 1, 4, 120), (355, 2, 4, 30), (355, 3, 4, 30),
                 (357, 1, RedUpperGate, 60), (357, 2, RedUpperGate, 60), (357, 3, RedUpperGate, 60) },
                 match.Paid);
             for (int seat = 0; seat < 6; seat++)
@@ -113,6 +113,32 @@ namespace Relay.Sim.Tests.Match
         });
 
         [Fact]
+        public void A_death_that_nobody_sees_pays_nothing()
+        {
+            // The brush at x = -15000 is from y = 17500 to 20500. Whoever stands outside sees into it from 2 m.
+            foreach (bool isSwapped in new[] { false, true })
+            {
+                var match = new EconomyMatch(isSwapped, onMap: true);
+                int own = match.Minion(Team.Blue, x: 60_000);
+                match.Place(0, -15_000, 23_500).Place(1, -15_000, 25_500).Kill(0, own, Team.Red, -15_000, 19_000, out _).Until(1);
+                Assert.Empty(match.Paid);
+
+                // The same distance on the road is in sight.
+                match.Kill(1, own, Team.Red, -10_500, 23_500, out int seen).Until(2);
+                Assert.Equal(new[] { (1, 1, seen, 8) }, match.Paid);
+
+                // A minion of theirs in the brush sees it for the whole team. The hero is paid, although he does not see it himself.
+                match.Minion(Team.Blue, x: -16_500, y: 19_000);
+                match.Until(3).Kill(3, own, Team.Red, -15_000, 19_000, out int shared).Until(4);
+                Assert.Equal((3, 1, shared, 8), match.Paid.Last());
+
+                // Whoever hits it last is paid, whatever anybody sees.
+                match.Until(5).Kill(5, 3, Team.Red, -15_000, 19_000, out int hit).Until(6);
+                Assert.Equal((5, 3, hit, 16), match.Paid.Last());
+            }
+        }
+
+        [Fact]
         public void A_real_attack_is_paid() => EconomyMatch.BothWays(match =>
         {
             int minion = match.Place(0, 0, 0).Minion(Team.Red, x: 1_000);
@@ -129,25 +155,25 @@ namespace Relay.Sim.Tests.Match
             match.Hit(10, 4, 1, 10).Hit(20, 5, 1, 10).Hit(259, minion, 1);
             match.Hit(30, 6, 2, 10).Hit(270, WestFang, 2); // one tick too late: 240 ticks are over
             match.Hit(40, 4, 3, 10).Hit(279, RedUpperGate, 3).Until(290);
-            Assert.Equal(new[] { (259, 5, 1, 120), (279, 4, 3, 110) }, match.Paid); // the 4 no longer helped with the 1: that was 249 ticks ago
+            Assert.Equal(new[] { (259, 5, 1, 120), (279, 4, 3, 120) }, match.Paid); // the 4 no longer helped with the 1: that was 249 ticks ago
 
             // Two on one tick: the later one in the order of the hits. The other one helped.
-            // He is worth 101: they have 263 now, on average 87, and he has 11. That is 76 less.
+            // He gave 120 with his first death, so he is worth 120 / 3.5 = 34.3 less: 85. The helper has half of that.
             match.Until(601);
             int[] before = match.Golds;
-            Assert.Equal(new[] { 11, 11, 11, 110 + 11, 120 + 11, 11 }, before);
+            Assert.Equal(new[] { 11, 11, 11, 120 + 11, 120 + 11, 11 }, before);
             match.Hit(610, 5, 1, 10).Hit(610, 6, 1, 10).Hit(611, minion, 1).Until(612);
-            Assert.Equal(new[] { before[3], before[4] + 40, before[5] + 101 }, match.Golds.Skip(3));
+            Assert.Equal(new[] { before[3], before[4] + 42, before[5] + 85 }, match.Golds.Skip(3));
 
             // Only one of his own has touched this one lately. That is no enemy, so nobody is paid.
             match.Hit(612, 3, 2, 10).Hit(613, minion, 2).Until(614);
             Assert.Equal(before.Take(3), match.Golds.Take(3));
-            Assert.Equal(new[] { before[3], before[4] + 40, before[5] + 101 }, match.Golds.Skip(3));
+            Assert.Equal(new[] { before[3], before[4] + 42, before[5] + 85 }, match.Golds.Skip(3));
 
             // One hit that hurts and slows is still damage, although the slow is noted after it.
-            // Now 407 are 135 on average, and he has 12.
+            // It is the second time for this one too.
             match.Hit(620, 4, 3, 10, new HitStatus(StatusKind.Slow, 2_500, 30)).Hit(640, minion, 3).Until(641);
-            Assert.Equal((640, 4, 3, 90), match.Paid.Last());
+            Assert.Equal((640, 4, 3, 85), match.Paid.Last());
         });
 
         [Fact]
@@ -159,7 +185,7 @@ namespace Relay.Sim.Tests.Match
             Assert.Equal(1_200, match.Hero(0).Hp);
             match.Until(240);
             Assert.Equal(0, match.Hero(0).Hp);
-            Assert.Equal(new[] { (11, 4, 1, 40), (11, 5, 1, 120) }, match.Paid);
+            Assert.Equal(new[] { (11, 4, 1, 60), (11, 5, 1, 120) }, match.Paid);
         });
 
         [Fact]
@@ -203,6 +229,8 @@ namespace Relay.Sim.Tests.Match
             var hero = match.Place(0, 0, 0).Hero(0);
             match.Until(2_600).Send(0, Verb.CastR, x: 1_000).Until(2_699).Send(0, Verb.CastE, x: 1_000).Hit(2_699, 4, 1, 10, new HitStatus(StatusKind.Slow, 2_500, 900)).Step();
             hero.DamageBuff = new DamageBuff(1_000, 5_000);
+            hero.SpeedBuff = new SpeedBuff(2_500, 5_000);
+            hero.NextBasic = new NextBasicBuff(1_000, 5_000);
             HeroEffects.GiveShield(match.World, new TickData(), hero, 1, 1, 100, 900);
             int dragonBack = hero.Abilities[(int)AbilitySlot.R].NextChargeTick, dashBack = hero.Abilities[(int)AbilitySlot.E].NextChargeTick;
             Assert.True(dragonBack > 3_100 && dashBack > 2_800 && dashBack < 3_000);
@@ -218,7 +246,7 @@ namespace Relay.Sim.Tests.Match
             // On its tick it is back at its own place, full, with nothing left on it but what it earned, and walks at once.
             match.Send(0, Verb.Move, x: 0, y: 2_000).Step();
             Assert.Equal((1_200, 0, new Vec2(-68_000 + 183, 2_000)), (hero.Hp, match.ReturnTick(0), match.PlaceOf(0)));
-            Assert.Equal((0, 0, null), (hero.Shields.Length, hero.Statuses.Length, hero.DamageBuff));
+            Assert.Equal((0, 0, null, null, null), (hero.Shields.Length, hero.Statuses.Length, hero.DamageBuff, hero.SpeedBuff, hero.NextBasic));
             // The clocks of the abilities went on as if nothing had happened: the dash is back, the dragon is not.
             Assert.Equal((2, 0), (hero.Abilities[(int)AbilitySlot.E].Charges, hero.Abilities[(int)AbilitySlot.E].NextChargeTick));
             Assert.Equal((0, dragonBack), (hero.Abilities[(int)AbilitySlot.R].Charges, hero.Abilities[(int)AbilitySlot.R].NextChargeTick));
@@ -459,7 +487,7 @@ namespace Relay.Sim.Tests.Match
                     AssertSame(one, two);
                     missed += one.Announced(MatchEventKind.GoldEarned, lastOnly: true).Count(e => EntityIds.IsMinion(e.Other) && e.Amount is 8 or 10);
                     pieces += one.Announced(MatchEventKind.GoldEarned, lastOnly: true).Count(e => EntityIds.IsStructure(e.Other) && one.HpOf(e.Other) > 0);
-                    prices += one.Announced(MatchEventKind.GoldEarned, lastOnly: true).Count(e => EntityIds.IsHero(e.Other) && e.Amount > 40 && e.Amount != 120);
+                    prices += one.Announced(MatchEventKind.GoldEarned, lastOnly: true).Count(e => EntityIds.IsHero(e.Other) && e.Amount > 60 && e.Amount != 120);
                     both += one.Last.Deaths.Select(d => d.Team).Where(t => t != null).Distinct().Count() == 2 ? 1 : 0;
                     shared += one.Last.Deaths.Count(d => d.RivalId != EntityIds.None);
                 }
@@ -473,8 +501,8 @@ namespace Relay.Sim.Tests.Match
                 for (int seat = 0; seat < 6; seat++)
                 {
                     HeroState a = one.Hero(seat), b = two.Hero(seat);
-                    Assert.Equal((a.Hp, a.Rank, one.PlaceOf(seat), a.ImmuneEndTick, one.Gold(seat), one.ReturnTick(seat)),
-                        (b.Hp, b.Rank, two.PlaceOf(seat), b.ImmuneEndTick, two.Gold(seat), two.ReturnTick(seat)));
+                    Assert.Equal((a.Hp, a.Rank, one.PlaceOf(seat), a.ImmuneEndTick, one.Gold(seat), one.ReturnTick(seat), one.Bounty(seat)),
+                        (b.Hp, b.Rank, two.PlaceOf(seat), b.ImmuneEndTick, two.Gold(seat), two.ReturnTick(seat), two.Bounty(seat)));
                 }
                 Assert.Equal(Said(one), Said(two));
 
@@ -495,7 +523,7 @@ namespace Relay.Sim.Tests.Match
             List<string> tried = new List<string>(), empty = new List<string>();
             Assert.Empty(StateFields.NotInChecksum(world.EconomyMemory, () => TestWorlds.Checksum(world), tried, empty));
             Assert.Equal(new[] { "EconomyState._contacts[3]" }, empty); // he is dead, and what led to it is paid
-            foreach (string field in new[] { "_gold[5]", "_returnTicks[3]", "_contacts[0][0].HeroId", "_contacts[0][0].Tick", "_contacts[0][0].IsDamage" })
+            foreach (string field in new[] { "_gold[5]", "_returnTicks[3]", "_bounties[5].Units", "_bounties[0].WaitingUnits", "_bounties[3].OutOfCombatTick", "_bounties[2].ShownGold", "_contacts[0][0].HeroId", "_contacts[0][0].Tick", "_contacts[0][0].IsDamage" })
                 Assert.Contains("EconomyState." + field, tried);
 
             // A copy shares nothing with it, and goes on the same, with contacts, gold and someone dead.

@@ -11,7 +11,7 @@ namespace Relay.Sim
     {
         public AbilityDef(int cooldownTicks, int controlTick, int charges = 1, int ticksBetweenCasts = 0,
             StrikeDef? strikes = null, StrikeDef? finisher = null, DashDef? dash = null, ShotDef? shot = null, GuardDef? guard = null,
-            int unlockTick = 0, int walkingBp = 0)
+            int unlockTick = 0, int walkingBp = 0, NextBasicDef? nextBasic = null)
         {
             if (cooldownTicks <= 0) throw new ArgumentOutOfRangeException(nameof(cooldownTicks));
             if (controlTick < 0) throw new ArgumentOutOfRangeException(nameof(controlTick));
@@ -40,6 +40,7 @@ namespace Relay.Sim
             Guard = guard;
             UnlockTick = unlockTick;
             WalkingBp = walkingBp;
+            NextBasic = nextBasic;
             bool isInstant = !strikes.HasValue && !dash.HasValue && !shot.HasValue && guard?.Brace == null;
             if (!isInstant && LastEffectTick >= controlTick)
                 throw new ArgumentException("Everything must be out before control returns.", nameof(controlTick));
@@ -83,6 +84,9 @@ namespace Relay.Sim
         /// </summary>
         public int WalkingBp { get; }
 
+        /// <summary>What the cast gives the hero's next basic attack, from the moment it is accepted. Null for nothing.</summary>
+        public NextBasicDef? NextBasic { get; }
+
         /// <summary>The last tick on which this does something. After it only recovery is left, and a stun has nothing to cancel.</summary>
         public int LastEffectTick => Math.Max(
             Math.Max(Strikes?.LastTick ?? 0, Finisher?.LastTick ?? 0),
@@ -106,6 +110,8 @@ namespace Relay.Sim
             Guard?.WriteTo(hasher);
             hasher.Add(UnlockTick);
             hasher.Add(WalkingBp);
+            hasher.Add(NextBasic.HasValue);
+            NextBasic?.WriteTo(hasher);
         }
 
         internal static void CheckStatus(HitStatus? status, string name)
@@ -291,7 +297,9 @@ namespace Relay.Sim
     /// <summary>A shot that flies straight. In the air it is a <see cref="Projectile"/>.</summary>
     public readonly struct ShotDef
     {
-        public ShotDef(int releaseTick, int damage, int widthMm, int rangeMm, int speedMmPerSec, bool pierces, int executeBelowBp)
+        /// <param name="laterDamage">Null for the same as the first. Only a piercing shot has later targets.</param>
+        public ShotDef(int releaseTick, int damage, int widthMm, int rangeMm, int speedMmPerSec, bool pierces, int executeBelowBp,
+            int? laterDamage = null, bool hitsMinionsAndCamps = false, int campBp = DamageFormula.FullBp)
         {
             if (releaseTick < 0) throw new ArgumentOutOfRangeException(nameof(releaseTick));
             if (damage <= 0) throw new ArgumentOutOfRangeException(nameof(damage));
@@ -299,6 +307,9 @@ namespace Relay.Sim
             if (rangeMm <= 0) throw new ArgumentOutOfRangeException(nameof(rangeMm));
             if (speedMmPerSec <= 0) throw new ArgumentOutOfRangeException(nameof(speedMmPerSec));
             if (executeBelowBp < 0 || executeBelowBp > DamageFormula.FullBp) throw new ArgumentOutOfRangeException(nameof(executeBelowBp));
+            if (laterDamage <= 0) throw new ArgumentOutOfRangeException(nameof(laterDamage));
+            if (!pierces && (laterDamage ?? damage) != damage) throw new ArgumentException("It ends at its first target.", nameof(laterDamage));
+            if (campBp <= 0 || campBp > StrikeDef.MostCampBp) throw new ArgumentOutOfRangeException(nameof(campBp));
             ReleaseTick = releaseTick;
             Damage = damage;
             WidthMm = widthMm;
@@ -306,12 +317,17 @@ namespace Relay.Sim
             SpeedMmPerSec = speedMmPerSec;
             Pierces = pierces;
             ExecuteBelowBp = executeBelowBp;
+            LaterDamage = laterDamage ?? damage;
+            HitsMinionsAndCamps = hitsMinionsAndCamps;
+            CampBp = campBp;
         }
 
         public int ReleaseTick { get; }
+
+        /// <summary>To the first target it touches, whether that one blocks it or not.</summary>
         public int Damage { get; }
 
-        /// <summary>The full width. It touches a hero when the centers are half of this plus the hero's radius apart.</summary>
+        /// <summary>The full width. It touches someone when the centers are half of this plus his radius apart.</summary>
         public int WidthMm { get; }
 
         /// <summary>How far its center flies.</summary>
@@ -319,11 +335,23 @@ namespace Relay.Sim
 
         public int SpeedMmPerSec { get; }
 
-        /// <summary>False: it ends at the first hero it may hit. True: it flies on and hits each of them once.</summary>
+        /// <summary>False: it ends at the first target it may hit. True: it flies on and hits each of them once.</summary>
         public bool Pierces { get; }
 
         /// <summary>See <see cref="PendingHit.ExecuteBelowBp"/>. 0 for none.</summary>
         public int ExecuteBelowBp { get; }
+
+        /// <summary>To every target after the first. The same as <see cref="Damage"/> when it makes no difference.</summary>
+        public int LaterDamage { get; }
+
+        /// <summary>
+        /// False: it is meant for heroes and passes through everyone else. True: hostile minions and camps are targets like heroes, so they
+        /// also stop it if it does not pierce. No shot of an ability hits a structure (SPEC section 05).
+        /// </summary>
+        public bool HitsMinionsAndCamps { get; }
+
+        /// <summary>As <see cref="StrikeDef.CampBp"/>.</summary>
+        public int CampBp { get; }
 
         internal void WriteTo(StateHasher hasher)
         {
@@ -334,17 +362,21 @@ namespace Relay.Sim
             hasher.Add(SpeedMmPerSec);
             hasher.Add(Pierces);
             hasher.Add(ExecuteBelowBp);
+            hasher.Add(LaterDamage);
+            hasher.Add(HitsMinionsAndCamps);
+            hasher.Add(CampBp);
         }
     }
 
     /// <summary>
-    /// A short time in which one hit from the front is blocked. It can give bonus damage for that, and it can go on as a <see cref="BraceDef"/>.
+    /// A short time in which one hit from the front is blocked. It can give bonus damage or speed for that, and it can go on as a
+    /// <see cref="BraceDef"/>.
     /// </summary>
     public readonly struct GuardDef
     {
         /// <summary>Without the numbers of the bonus there is none.</summary>
         public GuardDef(int windowTicks, int halfAngleDegrees, int damagePerStep = 1, int bonusBpPerStep = 0, int maxBonusBp = 0, int buffTicks = 1,
-            BraceDef? brace = null)
+            BraceDef? brace = null, HasteDef? haste = null)
         {
             if (windowTicks <= 0) throw new ArgumentOutOfRangeException(nameof(windowTicks));
             if (halfAngleDegrees < 1 || halfAngleDegrees > 180) throw new ArgumentOutOfRangeException(nameof(halfAngleDegrees));
@@ -359,6 +391,7 @@ namespace Relay.Sim
             MaxBonusBp = maxBonusBp;
             BuffTicks = buffTicks;
             Brace = brace;
+            Haste = haste;
         }
 
         /// <summary>6 on tick 100 blocks on ticks 100 to 105.</summary>
@@ -382,6 +415,9 @@ namespace Relay.Sim
         /// </summary>
         public BraceDef? Brace { get; }
 
+        /// <summary>The speed it gives for blocking the hit of a hero. Like the bonus damage, nothing for minions and camps. Null for none.</summary>
+        public HasteDef? Haste { get; }
+
         internal int LastBraceTick => Brace is BraceDef brace ? WindowTicks + brace.Ticks - 1 : 0;
 
         /// <summary>True when the brace is up on this tick of the cast.</summary>
@@ -397,6 +433,8 @@ namespace Relay.Sim
             hasher.Add(BuffTicks);
             hasher.Add(Brace.HasValue);
             Brace?.WriteTo(hasher);
+            hasher.Add(Haste.HasValue);
+            Haste?.WriteTo(hasher);
         }
     }
 
@@ -421,6 +459,53 @@ namespace Relay.Sim
         {
             hasher.Add(Ticks);
             hasher.Add(TakenBp);
+        }
+    }
+
+    /// <summary>More walking speed for a while.</summary>
+    public readonly struct HasteDef
+    {
+        public HasteDef(int bonusBp, int ticks)
+        {
+            if (bonusBp <= 0 || bonusBp > DamageFormula.FullBp) throw new ArgumentOutOfRangeException(nameof(bonusBp));
+            if (ticks <= 0) throw new ArgumentOutOfRangeException(nameof(ticks));
+            BonusBp = bonusBp;
+            Ticks = ticks;
+        }
+
+        /// <summary>2,500 is 25% more.</summary>
+        public int BonusBp { get; }
+
+        /// <summary>Counted from the tick that gave it. Everyone has moved by then, so 30 means 29 faster steps.</summary>
+        public int Ticks { get; }
+
+        internal void WriteTo(StateHasher hasher)
+        {
+            hasher.Add(BonusBp);
+            hasher.Add(Ticks);
+        }
+    }
+
+    /// <summary>What a cast adds to the one basic attack that is released next.</summary>
+    public readonly struct NextBasicDef
+    {
+        public NextBasicDef(int ticks, int moreRangeMm)
+        {
+            if (ticks <= 0) throw new ArgumentOutOfRangeException(nameof(ticks));
+            if (moreRangeMm <= 0) throw new ArgumentOutOfRangeException(nameof(moreRangeMm));
+            Ticks = ticks;
+            MoreRangeMm = moreRangeMm;
+        }
+
+        /// <summary>68 means that the attack has to start on one of the ticks 0 to 67 of the cast.</summary>
+        public int Ticks { get; }
+
+        public int MoreRangeMm { get; }
+
+        internal void WriteTo(StateHasher hasher)
+        {
+            hasher.Add(Ticks);
+            hasher.Add(MoreRangeMm);
         }
     }
 }

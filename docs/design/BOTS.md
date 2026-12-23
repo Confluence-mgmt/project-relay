@@ -98,3 +98,44 @@ people on 240 (140000 to 140239), bots against bots on 200 (140000 to 140199).
 - 240 matches leave about 6 points of chance either way: 46% to 58%.
 - He is nearer to the beginner than to the regular one. The levels are not evenly spaced for people: a little less forgetting of the map late in the match costs them more than a better hand.
 - It is said with `--skill casual` in the tools and `--bots casual` on the dev server. The message of the server about wrong names still lists three. That file is not a bot's.
+
+## The Smith (T-124)
+
+Bots used to walk past him: no claim in 1,200 matches. Now they fight for him.
+
+| | Beginner | Casual | Regular | Strong |
+|---|---|---|---|---|
+| Thinks of him, and is ready for a strike | 35% | 42% | 60% | 85% |
+| Sets out | 8 s after he came | 6 s after | when he comes | 8 s before |
+| His guard at the strike is off by up to | 8 ticks | 8 ticks | 6 ticks | 4 ticks |
+| Shows the rams a road | no | no | yes | yes |
+
+- **At most two go**, the nearest who are healthy, the one from the jungle first. Nobody below half his HP. Nobody when there is no time left for the seals. Who has sense counts: foes seen in the pit in full, missing ones half, dead ones
+  and those just seen elsewhere not at all.
+- **At his strikes** the one with a guard ready stands in front, and the others where the line does not go. He turns the guard toward a foe he sees, so the blow flies back at that one. With no guard he steps off the line.
+- **He kneels:** claim, but not under the eyes of a foe who can hit him. Who claims stands still, the other one stands between. A foe who claims is hit first, also by one against three: any hit ends it.
+- For visits 3 and 4 (three and four rams) he lets his lane and a siege go. For the first two a fight comes first.
+- What a bot is told of him is what everybody sees: seals and who claims, also in the fog. Where a hidden foe stands it does not know.
+
+Measured on relay-1.41, 200 matches each, seeds 150000 to 150199, never used before. Before is the same with the bots of T-097. Two line-ups: jinwoo, braum, kite / three Jinwoos.
+
+| | Beginner | Casual | Regular | Strong |
+|---|---:|---:|---:|---:|
+| Claims a match, of four visits | 0.2 / 0.4 | 0.5 / 0.7 | 1.5 / 1.8 | 3.0 / 3.1 |
+| Matches without a claim | 79% / 71% | 59% / 51% | 15% / 11% | 1% / 0% |
+| Claims broken a match | 0.1 / 0.1 | 0.1 / 0.1 | 0.4 / 0.5 | 1.4 / 1.7 |
+| Deaths in the pit a match | 0.0 / 0.0 | 0.0 / 0.1 | 0.2 / 0.4 | 0.5 / 0.8 |
+| Who claimed first won | 64% / 64% | 60% / 67% | 55% / 48% | 55% / 53% |
+| Half are over by, before | 15:00 / 15:00 | | 15:00 / 15:00 | 14:04 / 14:26 |
+| Half are over by, now | 15:00 / 15:00 | 15:00 / 15:00 | 15:00 / 15:00 | 13:11 / 13:44 |
+| Ended by a core, before | 0% / 2% | | 32% / 26% | 68% / 63% |
+| Ended by a core, now | 1% / 4% | 3% / 5% | 44% / 36% | 69% / 68% |
+
+- **The Smith does not decide a match.** The first claim is worth a few points at most among good bots. Among weak ones it is more likely the better team that gets there. That is no proof of what he is worth to people.
+- **Strong bots get him nearly every time**, three visits of four. People may find that too much. `smithPercent` is the number to turn.
+- **Both sides are equal.** Blue won 58% of the 400 beginner matches above. On 1,600 others (160000 to 160799) it was 49%, so that was chance.
+- **Against people:** three average people won 66% against beginners here and 73% in T-097, on other seeds. The average player of the playtest does not know the Smith and never goes there. With the Smith switched off for the bots
+  it was 59 of 80 and with him 55 of 80 on the same seeds, which is within chance.
+- The table for T-071 above is from before the Smith, so it has to be made again before it is used.
+
+**Found on the way.** A hero who was already walking when Braum's wall came up stood in front of it until it fell, for two seconds. Now a bot goes along it. For people the order behaves the same way: they have to click again.

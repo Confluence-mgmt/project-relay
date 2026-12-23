@@ -184,9 +184,9 @@ namespace Relay.Sim.Tests.Bots
         }
 
         [Fact]
-        public void Nobody_knows_of_a_foe_in_the_fog()
+        public void Knows_only_what_he_sees()
         {
-            // Behind the wall of the pit's far side: the same wish wherever he hides.
+            // A foe in the fog changes nothing, wherever he is, not even one just outside the pit.
             var wishes = new List<string>();
             foreach (var place in new[] { new Vec2(60_000, 0), new Vec2(40_000, -26_000), new Vec2(14_500, 0) })
             {

@@ -134,6 +134,17 @@ namespace Relay.Game.Tests
             CollectionAssert.Contains(sheet, "100", "his attack damage stays");
             Assert.AreEqual(2, sheet.Count(w => w.Contains("→")));
 
+            // Everywhere it costs only what is missing.
+            CollectionAssert.Contains(In(ShopPlaces.Item(ItemId.NettleMail)), "600");
+            CollectionAssert.Contains(In(ShopPlaces.Goal(2)), "600");
+            // His level and his spec count too.
+            (Shop.Level, Shop.Stack) = (3, new StatSource(isItem: false, new StatBonus(StatKind.AttackDamage, 5)));
+            Shop.Version++;
+            Engine.Frame();
+            sheet = In(ShopPlaces.Sheet);
+            CollectionAssert.Contains(sheet, "1056 → 1136");
+            CollectionAssert.Contains(sheet, "111", "100, two levels and the 5");
+
             // From a piece to the item it goes into, and back.
             Assert.AreEqual(ShopSpot.Item, Window.Spot);
             Click(ShopPlaces.Item(ItemId.SandGlass));

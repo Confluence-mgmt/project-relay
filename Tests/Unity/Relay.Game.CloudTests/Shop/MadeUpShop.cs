@@ -45,7 +45,14 @@ namespace Relay.Game.Tests
 
         public void Play(ItemBuild which) => (build, Goals, Spec, Version) = (which, which.Items, which.Spec, Version + 1);
 
-        public void AddOtherStats(List<StatStack> to) { }
+        public void AddOtherStats(List<StatStack> to)
+        {
+            if (Stack != null) to.Add(new StatStack(Stack));
+        }
+
+        /// <summary>What a spec or a passive gives him. Null for nothing.</summary>
+        public StatSource Stack { get; set; }
+
         public int PriceNow(ItemId item) => Bag.PriceNow(item);
         public ShopRefusal WhyNot(ItemId item) => Bag.Clone().Buy(item, Earned, IsOpen);
 

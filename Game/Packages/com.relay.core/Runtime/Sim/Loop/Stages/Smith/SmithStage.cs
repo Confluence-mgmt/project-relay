@@ -87,7 +87,7 @@ namespace Relay.Sim
             foreach (var done in tick.Events)
                 if (done.TargetId == hero.EntityId && (done.Kind == SimEventKind.Damage || done.Kind == SimEventKind.ShieldDamaged)
                     && world.FindHero(done.SourceId) is HeroState source && source.Team != hero.Team) return ClaimBreak.EnemyHeroDamage;
-            if (tick.Pushed.Contains(hero.EntityId)) return ClaimBreak.Displaced;
+            if (tick.Pushed.Contains(hero.EntityId) || tick.PutAside.Contains(hero.EntityId)) return ClaimBreak.Displaced;
             if (LastOf(tick, hero, SmithOrderKind.Claim, SmithOrderKind.LetGo)?.Kind == SmithOrderKind.LetGo) return ClaimBreak.LetGo;
             if (HasCast(tick, hero) || hero.RecallStartTick.HasValue) return ClaimBreak.Cast;
             // Whoever pressed F after it has not taken a step.

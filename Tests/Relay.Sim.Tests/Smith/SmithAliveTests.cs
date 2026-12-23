@@ -405,6 +405,16 @@ namespace Relay.Sim.Tests.Smith
             Assert.Equal(Claimed, both.Kinds.Last().Kind);
             Assert.Equal(new Vec2(0, 2_000), both[1].Position);
 
+            // Bodies that shove him aside do not break it, a wall that rises under him does (ruling R122).
+            var shoved = Begun().Put(2, 9_000, 0).Until(start + 30).Put(5, 100, 2_000).Until(start + 40);
+            Assert.NotEqual(new Vec2(0, 2_000), shoved[1].Position);
+            Assert.Equal(1, shoved.Until(start + 100).Told.Count(e => e.Kind == Claimed));
+            var lifted = Begun().Until(start + 30);
+            lifted.World.SetRamparts(new[] { new Rampart(Team.Red, 4, 0, new Vec2(0, 2_100), Direction.From(new Vec2(0, 1)), 5_000, 500, start + 29, start + 90) });
+            lifted.Until(start + 100);
+            Assert.NotEqual(new Vec2(0, 2_000), lifted[1].Position);
+            Assert.Equal(ClaimBreak.Displaced, Assert.Single(lifted.Told, e => e.Kind == ClaimBroken).ClaimBreak);
+
             // A return that takes no HP any more still throws him out of it.
             var hurt = Begun();
             hurt[1].Hp = 1;

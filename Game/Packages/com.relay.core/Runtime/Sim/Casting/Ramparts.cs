@@ -73,6 +73,7 @@ namespace Relay.Sim
                 bool IsTaken(Vec2 at) => Array.Exists(standing, h => Separation.Overlap(at, h.Position, h.Def.RadiusMm + hero.Def.RadiusMm));
                 if (!terrain.TryAside(hero.Position, hero.Position, hero.Def.RadiusMm, out Vec2 place, IsTaken) && !IsMoved(hero.Position, hero.Def.RadiusMm, out place)) continue;
                 hero.Position = place;
+                tick.PutAside.Add(hero.EntityId);
                 hero.MoveRemainder = default;
                 // As with every push, a dash ends here (SPEC section 38).
                 if (hero.Cast is ActiveCast cast && !cast.DashStopped && hero.Def.Ability(cast.Slot)?.Dash is DashDef dash && dash.MovesOn(world.Tick - cast.StartTick))

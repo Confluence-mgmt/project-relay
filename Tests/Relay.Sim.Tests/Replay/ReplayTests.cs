@@ -47,6 +47,56 @@ namespace Relay.Sim.Tests.Replay
             Assert.Equal(new[] { 3_000, 3_010 }, Enumerable.Range(101 - 1, 2).Select(replay.CheckpointTick));
         }
 
+        /// <summary>What players want from the Smith is in the file too, or the match would go another way when it is played again.</summary>
+        [Fact]
+        public void Claims_are_recorded()
+        {
+            var map = new NamedMap("test-map", TestField.Map);
+            var simulation = new Simulation(5, Enumerable.Repeat(TestWorlds.JinwooWithAbilities(), 6).ToArray(), map.Map);
+            var recorder = new ReplayRecorder(simulation, TestReplays.Rules, map: map);
+            var world = simulation.World;
+            var next = new List<StampedCommand>();
+            int sequence = 0;
+            void Send(Verb verb, int target = 0, int x = 0, int y = 0) => next.Add(new StampedCommand(world.Tick, new Command(0, ++sequence, 0, verb, target, x, y)));
+            var told = new List<SmithEvent>();
+            void Until(int tick)
+            {
+                while (world.Tick < tick)
+                {
+                    told.AddRange(recorder.Step(next.ToArray()).SmithEvents);
+                    next.Clear();
+                }
+            }
+
+            // Nobody is put anywhere by hand: a recording knows only orders. He walks to the pit, blocks two strikes, and claims.
+            Send(Verb.Move, y: 5_000);
+            foreach (int strike in new[] { 4_650, 4_890 })
+            {
+                Until(strike);
+                Send(Verb.CastW, x: 1_000);
+            }
+            Until(4_990);
+            Assert.True(world.SmithMemory.IsKneeling, string.Join(" ", told.Select(t => t.Kind)));
+            Send(Verb.Move, y: 2_000);
+            Until(5_050);
+            Send(Verb.Claim);
+            Send(Verb.PingLane, 3);
+            Until(5_060);
+            Send(Verb.LetGo);
+            Until(5_070);
+            Send(Verb.Claim);
+            Send(Verb.PingLane, (int)SmithLane.Lower);
+            Until(5_300);
+            var claimed = Assert.Single(told, t => t.Kind == SmithEventKind.Claimed);
+            Assert.Equal((1, (SmithLane?)SmithLane.Lower), (claimed.HeroId, claimed.Lane));
+
+            var replay = TestReplays.Read(recorder.ToReplay().ToBytes());
+            Assert.Equal(new[] { Verb.Claim, Verb.PingLane, Verb.LetGo, Verb.Claim, Verb.PingLane },
+                replay.Commands.Select(c => c.Stamped.Command).Where(c => c.Verb > Verb.Recall).OrderBy(c => c.Sequence).Select(c => c.Verb));
+            var verdict = ReplayVerifier.Verify(replay, TestReplays.Rules, map);
+            Assert.True(verdict.Outcome == ReplayOutcome.Match, verdict.Message);
+        }
+
         [Fact]
         public void Every_number_survives_the_file()
         {

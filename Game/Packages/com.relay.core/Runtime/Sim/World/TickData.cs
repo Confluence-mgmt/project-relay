@@ -106,6 +106,9 @@ namespace Relay.Sim
         /// <summary>Written by ResolveHits: whom a hit pushed on this tick. The one push that never hurts anybody with 1 HP is that of a return.</summary>
         internal List<int> Pushed { get; } = new List<int>();
 
+        /// <summary>Written by StartCasts: whom a wall that rose, or that he came to the map in, put aside. That breaks a claim (ruling R122), as a push does.</summary>
+        internal List<int> PutAside { get; } = new List<int>();
+
         /// <summary>Written by stage 1: the refused commands. Silent repeats are not in it.</summary>
         public List<CommandRejection> Rejections { get; } = new List<CommandRejection>();
 

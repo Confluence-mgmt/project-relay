@@ -317,8 +317,8 @@ const time = tick => {
 
 function doing(hero, k) {
   if (hero.hp[k] <= 0) return 'Dead';
-  if (hero.cast[k]) return 'Using ' + letters[hero.cast[k]];
   if (hero.guard[k]) return 'Guarding with W';
+  if (hero.cast[k]) return 'Using ' + letters[hero.cast[k]];
   if (hero.aim[k]) return 'Striking at ' + name(hero.aim[k]);
   if (hero.order[k] === 2) return 'Attacking ' + name(hero.orderTarget[k]);
   return ['Standing', 'Walking', '', 'Holding'][hero.order[k]];
@@ -331,7 +331,7 @@ function say([, source, target, amount, lethal, kind]) {
     [kinds.damage]: who + (lethal ? ' killed ' : ' hit ') + whom + ', −' + amount + ' HP',
     [kinds.miss]: who + ' missed ' + whom,
     [kinds.castStarted]: who + ' used ' + letters[amount + 1],
-    [kinds.castCancelled]: who + "'s " + letters[amount + 1] + ' was stopped',
+    [kinds.castCancelled]: who + "'s " + letters[amount + 1] + (amount === 1 ? ' ended early' : ' was stopped'),
     [kinds.blocked]: whom + ' blocked ' + who + ', ' + amount + ' damage',
     [kinds.shieldGained]: whom + ' got a shield of ' + amount,
     [kinds.shieldDamaged]: whom + "'s shield took " + amount + ' from ' + who,

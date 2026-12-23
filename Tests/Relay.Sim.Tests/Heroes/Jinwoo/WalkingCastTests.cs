@@ -172,15 +172,15 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.Equal(At(0, Walked(57)), busy.At(54, Verb.CastR, 1_000).Until(57).Hero.Position);
             Assert.Equal(new[] { 0, 57 }, busy.Until(58).TicksOf(SimEventKind.CastStarted));
 
-            // E and R move him themselves and hold him otherwise. W is instant and never did.
+            // E and R move him themselves and hold him otherwise. Behind his arms he walks half as fast (ruling R101).
             var kick = Match().At(0, Verb.CastR, 1_000).At(0, Verb.Move, 0, 20_000);
-            Assert.Equal(At(2_000, 0), kick.Until(45).Hero.Position);
-            Assert.Equal(At(2_000, 0), kick.At(45, Verb.Stop).Until(46).Hero.Position);
+            Assert.Equal(At(2_000, 0), kick.Until(24).Hero.Position);
+            Assert.Equal(At(2_000, 0), kick.At(24, Verb.Stop).Until(25).Hero.Position);
             var dash = Match().At(0, Verb.CastE, 1_000).At(0, Verb.Move, 4_500, 20_000);
             Assert.Equal(At(4_500, 0), dash.Until(7).Hero.Position);
             Assert.Equal(At(4_500, 183), dash.Until(8).Hero.Position);
             var guard = Match().At(0, Verb.CastW, 1_000).At(0, Verb.Move, 0, 20_000);
-            Assert.Equal(At(0, Walked(10)), guard.Until(10).Hero.Position);
+            Assert.Equal(At(0, (int)IntMath.DivRound(2_750L * 10, 30)), guard.Until(10).Hero.Position);
         }
 
         /// <summary>The setting belongs to the ability, so another hero can have a slower one, and keep it in a replay.</summary>
@@ -209,7 +209,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
                 return match.At(0, Verb.Move, 0, 20_000).At(0, Verb.CastQ, 1_000).Until(30);
             }
 
-            Assert.Equal(new[] { 10_000, 0, 0, 0 }, Enum.GetValues<AbilitySlot>().Select(s => JinwooKit.Hero.Ability(s)!.WalkingBp));
+            Assert.Equal(new[] { 10_000, 5_000, 0, 0 }, Enum.GetValues<AbilitySlot>().Select(s => JinwooKit.Hero.Ability(s)!.WalkingBp));
         }
 
         /// <summary>
@@ -264,15 +264,15 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
         [Fact]
         public void Q_from_brush_reveals_him_wherever_he_walks()
         {
-            // Rulings R14 and R39: from the start of the cast and again from each hit, for 45 ticks. The brush is 6 by 3 m around here,
-            // and only the hit on 5 comes before he has left it.
+            // Rulings R14 and R39: from the start of the cast and again from each hit, for 45 ticks after he was last in the brush. That is 6 by 3 m around
+            // here, and he walks out of it on tick 8.
             var match = new MapMatch().Place(0, -15_000, 19_000).Order(0, Verb.CastQ, 0, 1_000).Move(0, At(-15_000, 25_000));
-            for (int tick = 0; tick < 57; tick++) Assert.Equal(tick < 5 ? 45 : 50, Reveal(match.Step(), match));
+            for (int tick = 0; tick < 57; tick++) Assert.Equal(Math.Min(tick, 7) + 45, Reveal(match.Step(), match));
             Assert.True(match[0].Position.Y > 24_000);
 
             // Started in the open, he shows himself with the first hit from inside.
             var into = new MapMatch().Place(0, -15_000, 25_000).Order(0, Verb.CastQ, 0, 1_000).Move(0, At(-15_000, 19_000));
-            for (int tick = 0; tick < 57; tick++) Assert.Equal(tick < 32 ? 0 : tick < 48 ? 77 : 93, Reveal(into.Step(), into));
+            for (int tick = 0; tick < 57; tick++) Assert.Equal(tick < 32 ? 0 : tick + 45, Reveal(into.Step(), into));
 
             static int Reveal(TickData _, MapMatch match) => match[0].BrushRevealEndTick;
         }

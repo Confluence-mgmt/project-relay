@@ -26,22 +26,36 @@ namespace Relay.Sim.Tests.Loop
             for (int tick = 0; tick < 100; tick++)
             {
                 match.Step();
-                Assert.Equal((tick, tick < 32 ? 0 : tick < 48 ? 32 + 45 : 48 + 45), (tick, match[0].BrushRevealEndTick));
+                Assert.Equal((tick, tick < 32 ? 0 : tick + 45), (tick, match[0].BrushRevealEndTick)); // and as long as he stays
                 if (tick < 33) continue;
 
-                // Someone 4.5 m away in the open sees him while it lasts. Behind the wall nobody does.
+                // Someone 4.5 m away in the open sees him all the time. Behind the wall nobody does.
                 bool isRevealed = Vision.IsRevealed(match[0].BrushRevealEndTick, tick);
-                Assert.Equal((tick, tick < 93), (tick, isRevealed));
+                Assert.True(isRevealed);
                 Assert.Equal(isRevealed, Sight.CanSee(new Viewer(At(-15_000, 14_500), Vision.HeroRadiusMm), match[0].Position, isRevealed));
                 Assert.False(Sight.CanSee(new Viewer(At(-10_000, 19_000), Vision.HeroRadiusMm), match[0].Position, isRevealed));
             }
 
-            // The other way round: the start and the hits inside count, those outside do not.
+            // Out of it for 45 ticks, and he is hidden again when he comes back.
+            match.Move(0, At(-15_000, 24_000));
+            int left = 0;
+            for (int tick = 100; tick < 200; tick++)
+            {
+                match.Step();
+                bool isInside = match[0].Position.Y <= 20_500;
+                if (isInside && left == 0) Assert.Equal(tick + 45, match[0].BrushRevealEndTick);
+                else if (left == 0) left = tick;
+                if (left > 0) Assert.Equal(left - 1 + 45, match[0].BrushRevealEndTick);
+                if (left > 0 && tick == left + 50) match.Move(0, At(-15_000, 19_000));
+            }
+            Assert.True(match[0].Position.Y < 20_500 && !Vision.IsRevealed(match[0].BrushRevealEndTick, 199));
+
+            // The other way round: the start and the hits inside count, those outside do not. He is outside on 8.
             var leaves = Match().Place(0, -15_000, 19_000).Order(0, Verb.CastQ, 1_000).Move(0, At(-15_000, 25_000));
             for (int tick = 0; tick < 57; tick++)
             {
                 leaves.Step();
-                Assert.Equal((tick, tick < 5 ? 45 : 5 + 45), (tick, leaves[0].BrushRevealEndTick)); // at 20.1 m on 5, and 21.75 m on 14
+                Assert.Equal((tick, Math.Min(tick, 7) + 45), (tick, leaves[0].BrushRevealEndTick));
             }
         }
 
@@ -53,7 +67,7 @@ namespace Relay.Sim.Tests.Loop
             for (int tick = 0; tick < 45; tick++)
             {
                 match.Step();
-                Assert.Equal((tick, tick < 27 ? 0 : 27 + 45), (tick, match[0].BrushRevealEndTick));
+                Assert.Equal((tick, tick < 27 ? 0 : tick + 45), (tick, match[0].BrushRevealEndTick));
             }
 
             // An arrow, from an archer who is pushed into the brush while he draws. The other archer shoots from the open.
@@ -64,7 +78,7 @@ namespace Relay.Sim.Tests.Loop
             Assert.Equal((0, 0), (hunt[0].BrushRevealEndTick, hunt[3].BrushRevealEndTick));
             hunt.Step();
             Assert.Equal((6 + 45, 0), (hunt[0].BrushRevealEndTick, hunt[3].BrushRevealEndTick));
-            Assert.Equal(6 + 45, hunt.Steps(5)[0].BrushRevealEndTick); // only on the tick it leaves
+            Assert.Equal((11 + 45, 0), (hunt.Steps(5)[0].BrushRevealEndTick, hunt[3].BrushRevealEndTick)); // he stays in it
         }
 
         [Fact]
@@ -78,7 +92,7 @@ namespace Relay.Sim.Tests.Loop
                 new MatchMap(Sight, new[] { RealMap.Grid }));
             simulation.Step(new[] { new StampedCommand(0, new Command(0, 1, 0, Verb.CastR, 0, 0, -1_000)) });
             while (world.Tick < 30) simulation.Step(Array.Empty<StampedCommand>());
-            Assert.Equal(Enumerable.Repeat(0, 27).Concat(Enumerable.Repeat(72, 3)), spy.Seen);
+            Assert.Equal(Enumerable.Repeat(0, 27).Concat(new[] { 72, 73, 74 }), spy.Seen);
         }
 
         private sealed class Spy : IProjectileStage

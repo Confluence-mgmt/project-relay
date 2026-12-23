@@ -88,7 +88,7 @@ namespace Relay.Game
                 }
             }
             for (int i = 0; i < casts.Shots.Count; i++)
-                if (!IsReal(casts.Shots[i].SourceId)) DrawShot(casts.Shots[i], now);
+                if (bodies == null || !bodies.HasDragon(casts.Shots[i].SourceId)) DrawShot(casts.Shots[i], now);
             Forget(casts);
 
             bool IsReal(int id) => bodies != null && bodies.Has(id);

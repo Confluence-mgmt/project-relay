@@ -19,11 +19,15 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
         [Fact]
         public void Numbers_of_sections_11_and_12()
         {
-            // TestWorlds writes them out a second time.
-            HeroDef expected = TestWorlds.JinwooWithAbilities();
+            // TestWorlds writes the buttons out a second time, but for what stats changed: names for the amounts, and a dragon of 200.
+            HeroDef old = TestWorlds.JinwooWithAbilities();
+            var (q, r) = (old.Q!, old.R!);
+            var expected = new HeroDef(880, 5_500, 500, new BasicAttackDef(100, 2_000, 30, 6, 0),
+                new AbilityDef(q.CooldownTicks, q.ControlTick, strikes: new StrikeDef(5, 4, 9, 55, 2_800, 40, amount: AmountId.Jab), finisher: new StrikeDef(48, 1, 0, 200, 3_200, 40, amount: AmountId.Cross), walkingBp: q.WalkingBp),
+                old.W, old.E, new AbilityDef(r.CooldownTicks, r.ControlTick, dash: r.Dash, shot: new ShotDef(12, 200, 2_000, 15_000, 18_000, false, 1_500, amount: AmountId.Dragon)), StatTable.Jinwoo);
             Assert.Equal(StartOf(expected), StartOf(JinwooKit.Practice));
             Assert.NotEqual(StartOf(expected), StartOf(JinwooKit.Hero));
-            Assert.Equal(new[] { 0, 0, 0, 2_700 }, Enum.GetValues<AbilitySlot>().Select(s => JinwooKit.Hero.Ability(s)!.UnlockTick));
+            Assert.Equal(new[] { 1, 1, 1, 3 }, Enum.GetValues<AbilitySlot>().Select(s => JinwooKit.Hero.Ability(s)!.FromLevel));
 
             static ulong StartOf(HeroDef def) => TestWorlds.Checksum(new WorldState(1, Enumerable.Repeat(def, 6).ToArray()));
         }

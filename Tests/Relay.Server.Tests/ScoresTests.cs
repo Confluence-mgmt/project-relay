@@ -59,7 +59,7 @@ namespace Relay.Server.Tests
                 // His fountain gave him 120 back between the blows, so all three together took more than he has.
                 Assert.Equal(new[] { "0/0/1 1 300", "1/0/0 0 920", "0/1/1 0 100", "0/0/0 1 0", "0/1/0 0 0", "0/0/0 0 0" }, Lines(last));
                 Assert.Equal(Enumerable.Range(0, 6).Select(rig.Host.World.EconomyMemory.GoldOf), last.Seats.Select(s => s.Final!.Value.Gold));
-                Assert.Equal(rig.Host.World.Heroes.Select(h => h.Rank), last.Seats.Select(s => s.Final!.Value.Rank));
+                Assert.Equal(rig.Host.World.Heroes.Select(h => h.Level), last.Seats.Select(s => s.Final!.Value.Level));
                 // Before the result, so whoever knows that one has the table too. And nothing final before the end.
                 Assert.IsType<FinishMessage>(client.Received[^1]);
                 Assert.Same(last, client.Received[^2]);

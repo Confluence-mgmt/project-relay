@@ -50,7 +50,7 @@ namespace Relay.Sim
         Rampart = 6,
 
         // Kite: Thread on the first target and on all behind it.
-        Thread = 7,
+        ThreadFirst = 7,
         ThreadLater = 8,
         Rail = 9,
 

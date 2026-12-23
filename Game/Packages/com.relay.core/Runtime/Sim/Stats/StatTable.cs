@@ -57,7 +57,7 @@ namespace Relay.Sim
             new AbilityAmount(AbilitySlot.R, AmountId.Rampart, 170, HitKind.Magic, ScalesWith.HealthFromItems, 800));
 
         public static readonly HeroStats Kite = new HeroStats("Kite", Line(83_000, 3_300), Line(1_800, 125), Line(2_600, 100), Line(7_600, 250), 200, 5_400, 7_000, 26, 6,
-            new AbilityAmount(AbilitySlot.Q, AmountId.Thread, 145, HitKind.Physical, ScalesWith.BonusAttackDamage, 8_000),
+            new AbilityAmount(AbilitySlot.Q, AmountId.ThreadFirst, 145, HitKind.Physical, ScalesWith.BonusAttackDamage, 8_000),
             new AbilityAmount(AbilitySlot.Q, AmountId.ThreadLater, 95, HitKind.Physical, ScalesWith.BonusAttackDamage, 5_000),
             new AbilityAmount(AbilitySlot.R, AmountId.Rail, 310, HitKind.Physical, ScalesWith.BonusAttackDamage, 12_000));
 

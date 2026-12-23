@@ -32,7 +32,7 @@ namespace Relay.Sim.Tests.Stats
         [InlineData("Braum", AmountId.Sweep, "Q 155 Physical BonusAttackDamage 7000")]
         [InlineData("Braum", AmountId.Shoulder, "E 100 Magic HealthFromItems 800")]
         [InlineData("Braum", AmountId.Rampart, "R 170 Magic HealthFromItems 800")]
-        [InlineData("Kite", AmountId.Thread, "Q 145 Physical BonusAttackDamage 8000")]
+        [InlineData("Kite", AmountId.ThreadFirst, "Q 145 Physical BonusAttackDamage 8000")]
         [InlineData("Kite", AmountId.ThreadLater, "Q 95 Physical BonusAttackDamage 5000")]
         [InlineData("Kite", AmountId.Rail, "R 310 Physical BonusAttackDamage 12000")]
         [InlineData("Sable", AmountId.SableQ, "Q 165 Magic AbilityPower 7000")]

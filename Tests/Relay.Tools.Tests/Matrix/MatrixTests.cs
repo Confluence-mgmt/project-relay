@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Relay.Sim;
 using Relay.Tools.Matrix;
 
@@ -235,7 +237,7 @@ namespace Relay.Tools.Tests.Matrix
             var pair = Pairs.List(new[] { a, b }).First(p => p.Name == $"{a.Id} {pressA} x {b.Id} {pressB}");
             Pairs.Play(pair, stages);
             Assert.Contains(pair.Flags, f => f.Kind == kind);
-            Assert.NotEmpty(MatrixPage.Example(pair, kind));
+            Assert.NotEmpty(MatrixPage.Example(CauseGroup.Of(new[] { pair }).First(g => g.Kind == kind).All));
 
             // The real rules never do the first eight, whatever the numbers are.
             if (stages == null) Assert.Equal("", string.Join(", ", pair.Flags.Where(f => f.IsBroken).Take(3)));
@@ -456,16 +458,81 @@ namespace Relay.Tools.Tests.Matrix
             var verdicts = Verdict.Read(Page().Split('\n'));
             Assert.NotEmpty(verdicts);
             Assert.DoesNotContain("**open**", Page());
-            Assert.Throws<FormatException>(() => Verdict.Read(new[] { "| BothLost | * x * | perhaps | why | show |" }));
-            Assert.Throws<FormatException>(() => Verdict.Read(new[] { "| BothLost | * x * | bug | why | |" }));
+            Assert.Throws<FormatException>(() => Verdict.Read(new[] { "| BothLost | a Q x b Q | | perhaps | why | show |" }));
+            Assert.Throws<FormatException>(() => Verdict.Read(new[] { "| BothLost | a Q x b Q | | bug | why | |" }));
 
             // Without its row a flag is named, and a row about something that never happens is found.
-            var flagged = OfDragons.Value.SelectMany(p => p.Flags).Select(f => f.Kind).Distinct().ToList();
-            Assert.Contains(FlagKind.ShotFromTheGrave, flagged);
-            var all = flagged.Select(k => new Verdict(k, "dragon * x *", "accepted")).ToList();
+            var groups = CauseGroup.Of(OfDragons.Value);
+            Assert.Contains(groups, g => (g.Kind, g.Cause) == (FlagKind.ShotFromTheGrave, "dragon basic"));
+            var all = groups.Select(g => new Verdict(g.Kind, g.Cause, g.Worst, "accepted")).ToList();
             Assert.Empty(Known.Unjudged(all, OfDragons.Value));
-            foreach (var verdict in all) Assert.StartsWith($"no verdict yet: {verdict.Flag}", Assert.Single(Known.Unjudged(all.Where(v => v != verdict).ToList(), OfDragons.Value)));
-            Assert.Equal(new[] { "does not happen any more, take the row out: SeatDecides | * x *" }, Known.Unjudged(all.Append(new Verdict(FlagKind.SeatDecides, "* x *", "bug")).ToList(), OfDragons.Value));
+            foreach (var verdict in all) Assert.StartsWith($"no verdict yet: {verdict.Flag} | {verdict.Cause} | ", Assert.Single(Known.Unjudged(all.Where(v => v != verdict).ToList(), OfDragons.Value)));
+            Assert.Equal(new[] { "does not happen any more, take the row out: SeatDecides | a x b" }, Known.Unjudged(all.Append(new Verdict(FlagKind.SeatDecides, "a x b", 0, "bug")).ToList(), OfDragons.Value));
+        }
+
+        [Fact]
+        public void A_verdict_covers_its_cause_only()
+        {
+            // Two archers and a runner. One verdict for the arrow of the first holds against everyone.
+            MatrixHero near = Hero("near", new BasicAttackDef(100, 4_000, 30, 6, 8_000)), slow = Hero("slow", new BasicAttackDef(100, 4_000, 30, 6, 4_000)), other = Hero("other");
+            var pairs = Pairs.PlayAll(new[] { near, slow, other });
+            var groups = CauseGroup.Of(pairs).Where(g => g.Kind == FlagKind.ShotFromTheGrave).ToList();
+            Assert.Equal(new[] { "near basic", "slow basic" }, groups.Select(g => g.Cause).Order());
+            var ofNear = groups.Single(g => g.Cause == "near basic");
+            Assert.Equal(3, ofNear.Pairs.Count);
+            Verdict UpTo(int amount) => new Verdict(FlagKind.ShotFromTheGrave, "near basic", amount, "accepted");
+            Assert.Empty(ofNear.Open(new[] { UpTo(ofNear.Worst) }));
+
+            // It says nothing about another button, and nothing about another flag of the same one.
+            var ofSlow = groups.Single(g => g.Cause == "slow basic");
+            Assert.StartsWith("no verdict yet: ShotFromTheGrave | slow basic | ", Assert.Single(ofSlow.Open(new[] { UpTo(99) })));
+            Assert.False(UpTo(99).Covers(ofNear.All[0].Flag with { Kind = FlagKind.HitWithoutWarning }));
+
+            // One case that is worse than what was judged shows up alone, with its pair.
+            var worse = Pairs.List(new[] { near, other }).First(p => p.Name == "near basic x other basic");
+            worse.Flags.Add(ofNear.All[0].Flag with { Amount = ofNear.Worst + 1 });
+            var with = pairs.Where(p => p.Name != worse.Name).Append(worse).ToList();
+            var verdicts = CauseGroup.Of(pairs).Select(g => new Verdict(g.Kind, g.Cause, g.Worst, "accepted")).ToList();
+            string alone = Assert.Single(Known.Unjudged(verdicts, with));
+            Assert.StartsWith($"goes beyond its verdict: ShotFromTheGrave | near basic | judged up to {ofNear.Worst} ticks after the death | near basic x other basic, ", alone);
+            // Nor may a verdict promise more than what happens, or the next bad case would hide in it.
+            Assert.StartsWith($"goes further than anything does, say {ofNear.Worst} ticks", Assert.Single(Known.Unjudged(verdicts.Select(v => v.Flag == FlagKind.ShotFromTheGrave && v.Cause == "near basic" ? UpTo(ofNear.Worst + 1) : v).ToList(), pairs)));
+
+            // Where little is bad, less is beyond the verdict.
+            var stun = new Flag(FlagKind.StunNotFelt, 0, new Scene(1_000), 0, 5, 3, "a Q");
+            Assert.True(new Verdict(FlagKind.StunNotFelt, "a Q", 3, "accepted").Covers(stun));
+            Assert.False(new Verdict(FlagKind.StunNotFelt, "a Q", 4, "accepted").Covers(stun));
+            Assert.Throws<FormatException>(() => Verdict.Read(new[] { "| StunNotFelt | a Q | | bug | why | show |" }));
+            Assert.Throws<FormatException>(() => Verdict.Read(new[] { "| StunNotFelt | a Q | 3 | bug | why | show |", "| StunNotFelt | a Q | 2 | bug | why | show |" }));
+        }
+
+        [Fact]
+        public void Every_flag_knows_its_cause()
+        {
+            // A stun that is too short by itself, and a good one that meets someone who is busy for long anyway.
+            string[] CausesOf(MatrixHero a, string pressA, MatrixHero b, string pressB, FlagKind kind)
+            {
+                var pair = Pairs.List(new[] { a, b }).First(p => p.Name == $"{a.Id} {pressA} x {b.Id} {pressB}");
+                Pairs.Play(pair);
+                return pair.Flags.Where(f => f.Kind == kind).Select(f => f.Cause).Distinct().Order().ToArray();
+            }
+            MatrixHero Stunner(int ticks) => Hero("stunner", q: Strike(5, status: new HitStatus(StatusKind.Stun, 0, ticks)));
+            var busy = Hero("busy", q: Strike(5, control: 50));
+            Assert.Equal(new[] { "stunner Q" }, CausesOf(Stunner(4), "Q", busy, "Q", FlagKind.StunNotFelt));
+            Assert.Equal(new[] { "busy Q" }, CausesOf(Stunner(20), "Q", busy, "Q", FlagKind.StunNotFelt));
+            Assert.Equal(new[] { "slow fist basic" }, CausesOf(Hero("slow fist", new BasicAttackDef(100, 2_000, 40, 20, 0)), "basic", Hero(), "basic", FlagKind.WalksOutOfIt));
+
+            // Single ticks: a guard of one tick against a strike is the matter of these two buttons, while both only stand there.
+            Assert.Contains("heavy Q x needle W", CausesOf(Hero("heavy", q: Strike(12, damage: 300)), "Q", Hero("needle", w: Guard(window: 1)), "W", FlagKind.OneTickDecides));
+
+            // Up to three at an edge are one cause for all pairs, with a fourth the pair is a case of its own.
+            foreach (int count in new[] { 3, 4 })
+            {
+                var pair = Pairs.List(new[] { Hero() })[0];
+                for (int i = 0; i < count; i++) pair.Flags.Add(new Flag(FlagKind.OneTickDecides, -1, new Scene(1_800, Walk: Walk.Around), i, i, 100, Causes.Edge));
+                Causes.OwnUpToTooMany(pair);
+                Assert.All(pair.Flags, f => Assert.Equal(count == 3 ? Causes.Edge : pair.Name, f.Cause));
+            }
         }
 
         // 4.
@@ -477,7 +544,26 @@ namespace Relay.Tools.Tests.Matrix
         [Fact]
         public async Task Nothing_changed_silently()
         {
-            var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet", "run -c Release --project Tools/Relay.Tools -- matrix check")
+            string said = await Command("check");
+            Assert.True(said.Contains("matrix: nothing changed"), $"{said}\n{AcceptIt}");
+        }
+
+        /// <summary>The three real heroes and three made up ones, before hero four really comes.</summary>
+        [Fact]
+        public async Task Ready_for_six()
+        {
+            string said = await Command("rehearse");
+            var line = Regex.Match(said, @"6 heroes: 561 pairs, \d+ matches, (\d+) pairs with a flag, (\d+) verdicts to give, (\d+) seconds");
+            Assert.True(line.Success, said);
+            int Number(int group) => int.Parse(line.Groups[group].Value, CultureInfo.InvariantCulture);
+            Assert.InRange(Number(1), 100, 561); // it is worth sorting
+            Assert.True(Number(2) is > 0 and < 60, said);
+            Assert.True(Number(3) < 90, said);
+        }
+
+        private static async Task<string> Command(string what)
+        {
+            var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet", $"run -c Release --project Tools/Relay.Tools -- matrix {what}")
             {
                 WorkingDirectory = Known.Root(), RedirectStandardOutput = true, RedirectStandardError = true,
             };
@@ -488,14 +574,14 @@ namespace Relay.Tools.Tests.Matrix
             var errors = process.StandardError.ReadToEndAsync();
             string said = await process.StandardOutput.ReadToEndAsync();
             await process.WaitForExitAsync();
-            Assert.True(process.ExitCode == 0 && said.Contains("matrix: nothing changed"), $"{said}\n{await errors}\n{AcceptIt}");
+            return $"{said}\n{await errors}";
         }
 
         [Fact]
         public void The_check_sees_what_people_change_by_hand()
         {
             var pairs = OfDragons.Value;
-            string rows = string.Join('\n', pairs.SelectMany(p => p.Flags).Select(f => f.Kind).Distinct().Select(k => $"| {k} | dragon basic x dragon basic | accepted | why | show |"));
+            string rows = string.Join('\n', CauseGroup.Of(pairs).Select(g => $"| {g.Kind} | {g.Cause} | {g.Worst} | accepted | why | show |"));
             string empty = $"{rows}\n{MatrixPage.Begin}\n{MatrixPage.End}\nThe end.";
             string page = MatrixPage.Put(empty, MatrixPage.Write(Dragons, pairs, Verdict.Read(empty.Split('\n'))));
             string[] stored = Known.Lines(pairs);
@@ -505,7 +591,8 @@ namespace Relay.Tools.Tests.Matrix
             // One number of the tables, one row of the verdicts, one stored fingerprint.
             Assert.Contains("| dragon basic x dragon basic | 0 / 0 |", page);
             Assert.Contains("is not what was played", Assert.Single(Problems(stored, page.Replace("| dragon basic x dragon basic | 0 / 0 |", "| dragon basic x dragon basic | 1 / 0 |"))));
-            Assert.Contains(Problems(stored, page.Replace("| ShotFromTheGrave | dragon basic x dragon basic | accepted | why | show |\n", "")), p => p.StartsWith("no verdict yet: ShotFromTheGrave"));
+            int worst = CauseGroup.Of(pairs).Single(g => g.Kind == FlagKind.ShotFromTheGrave).Worst;
+            Assert.Contains(Problems(stored, page.Replace($"| ShotFromTheGrave | dragon basic | {worst} | accepted | why | show |\n", "")), p => p.StartsWith("no verdict yet: ShotFromTheGrave"));
             Assert.StartsWith("before:", Assert.Single(Problems(new[] { stored[0].Replace(" | damage", "0 | damage") }, page)));
             // Writing the tables again changes nothing, and the words of people stay as they are.
             Assert.Equal(page, MatrixPage.Put(page, MatrixPage.Write(Dragons, pairs, Verdict.Read(page.Split('\n')))));

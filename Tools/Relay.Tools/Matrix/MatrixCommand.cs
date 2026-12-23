@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using Relay.Sim;
@@ -18,7 +19,7 @@ namespace Relay.Tools.Matrix
         public MatrixCommand(TextWriter output, string? root = null) => (_out, _root) = (output, root);
 
         public string Name => "matrix";
-        public string Help => "[check | accept | show \"<pair>\" <distance mm> <offset>]  plays every ability against every other and writes docs/design/MATRIX.md";
+        public string Help => "[check | accept | rehearse | show \"<pair>\" <distance mm> <offset>]  plays every ability against every other and writes docs/design/MATRIX.md";
 
         public int Run(string[] args)
         {
@@ -27,6 +28,7 @@ namespace Relay.Tools.Matrix
                 case "" when args.Length == 0: return WritePage();
                 case "check" when args.Length == 1: return Check();
                 case "accept" when args.Length == 1: return WritePage(alsoKnown: true);
+                case "rehearse" when args.Length == 1: return Rehearse();
                 case "show" when args.Length == 4 && int.TryParse(args[2], out int distance) && int.TryParse(args[3], out int offset): return Show(args[1], distance, offset);
                 default:
                     _out.WriteLine($"usage: relay-tools {Name} {Help}");
@@ -59,6 +61,18 @@ namespace Relay.Tools.Matrix
             foreach (string problem in problems) _out.WriteLine(problem);
             _out.WriteLine(problems.Count == 0 ? "matrix: nothing changed" : $"matrix: {problems.Count} problems. If the changes are wanted: relay-tools matrix accept");
             return problems.Count == 0 ? Fine : NotFine;
+        }
+
+        /// <summary>Everything that a check does, for six heroes of whom three are made up. Writes nothing.</summary>
+        private int Rehearse()
+        {
+            var watch = Stopwatch.StartNew();
+            var pairs = Pairs.PlayAll(Rehearsal.Six);
+            MatrixPage.Write(Rehearsal.Six, pairs, Array.Empty<Verdict>());
+            var open = Known.Unjudged(Array.Empty<Verdict>(), pairs);
+            foreach (string line in open) _out.WriteLine(line);
+            _out.WriteLine($"{Rehearsal.Six.Count} heroes: {pairs.Count} pairs, {pairs.Sum(p => p.Played)} matches, {pairs.Count(p => p.Flags.Count > 0)} pairs with a flag, {open.Count} verdicts to give, {watch.Elapsed.TotalSeconds:0} seconds");
+            return Fine;
         }
 
         /// <summary>One plain meeting, tick by tick.</summary>

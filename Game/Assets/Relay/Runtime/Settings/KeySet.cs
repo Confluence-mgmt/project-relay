@@ -9,7 +9,7 @@ namespace Relay.Game
         Move, AttackMove, Stop, Hold, Q, W, E, R,
         Shop, BuyNext, TakeBack, Sell,
         Centre, Follow, LookUp, LookDown, LookLeft, LookRight,
-        Recall, Interact, Ping, Table,
+        Recall, Interact, Ping, Table, ChooseLeft, ChooseRight,
     }
 
     public enum ActionGroup { Fight, Shop, Camera, Match }
@@ -53,6 +53,8 @@ namespace Relay.Game
             new ActionInfo(GameAction.Interact, ActionGroup.Match, "interact", "Claim", "Beside the kneeling Smith"),
             new ActionInfo(GameAction.Ping, ActionGroup.Match, "ping", "Ping", "Show your team something"),
             new ActionInfo(GameAction.Table, ActionGroup.Match, "table", "Table", "All six heroes, as long as you hold it"),
+            new ActionInfo(GameAction.ChooseLeft, ActionGroup.Match, "choose-left", "Left choice", "The left one of two cards. While you claim the Smith: his rams go up"),
+            new ActionInfo(GameAction.ChooseRight, ActionGroup.Match, "choose-right", "Right choice", "The right one of two cards. While you claim the Smith: his rams go down"),
         };
 
         public static ActionInfo Of(GameAction action) => All[(int)action];
@@ -193,6 +195,7 @@ namespace Relay.Game
             (GameAction.LookUp, GameKey.UpArrow), (GameAction.LookDown, GameKey.DownArrow), (GameAction.LookLeft, GameKey.LeftArrow), (GameAction.LookRight, GameKey.RightArrow),
             (GameAction.Recall, GameKey.B), (GameAction.Interact, GameKey.F), (GameAction.Ping, GameKey.G),
             (GameAction.Table, GameKey.Tab), (GameAction.Table, GameKey.O), (GameAction.Shop, GameKey.P), (GameAction.BuyNext, GameKey.V),
+            (GameAction.ChooseLeft, GameKey.Digit1), (GameAction.ChooseRight, GameKey.Digit2),
             (GameAction.TakeBack, GameKey.Z), (GameAction.Sell, GameKey.X), (GameAction.Sell, GameKey.Delete));
 
         // What differs. Everything else is as in League.

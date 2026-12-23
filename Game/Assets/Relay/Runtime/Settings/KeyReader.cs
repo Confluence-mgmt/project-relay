@@ -37,6 +37,14 @@ namespace Relay.Game
             }
         }
 
+        /// <summary>Whether one of its keys is down now. For whoever asks between two <see cref="Read"/>.</summary>
+        public static bool IsDown(KeySet keys, GameAction action)
+        {
+            for (int place = 0; place < KeySet.Places; place++)
+                if (ButtonOf(keys.Of(action, place)) is ButtonControl button && button.isPressed) return Application.isFocused;
+            return false;
+        }
+
         /// <summary>Any key or button that went down in this frame. For the window that asks for one.</summary>
         internal static GameKey Caught()
         {

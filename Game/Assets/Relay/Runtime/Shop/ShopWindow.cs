@@ -166,6 +166,7 @@ namespace Relay.Game
             // Enter buys here, and the numbers belong to nobody outside. Escape and the like are for one window only.
             pressed.Again = pressed.HasKeys = false;
             pressed.Seat = null;
+            pressed.Choice = null;
             if (Covers(view, pressed.Mouse))
             {
                 pressed.RightClick = pressed.LeftClick = false;

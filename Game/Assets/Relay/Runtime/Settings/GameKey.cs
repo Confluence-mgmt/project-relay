@@ -33,6 +33,35 @@ namespace Relay.Game
         /// <summary>The name on an English keyboard, short enough for a small box.</summary>
         public static string Of(GameKey key) => Names[(int)key];
 
+        /// <summary>At most three letters, for a box in a fight.</summary>
+        public static string ShortOf(GameKey key)
+        {
+            if (key >= GameKey.Numpad0 && key <= GameKey.Numpad9) return "N" + key.ToString().Substring(6);
+            switch (key)
+            {
+                case GameKey.Space: return "Spc";
+                case GameKey.Backspace: return "Bks";
+                case GameKey.LeftShift: return "Shf";
+                case GameKey.RightShift: return "RSh";
+                case GameKey.LeftCtrl: return "Ctl";
+                case GameKey.RightCtrl: return "RCt";
+                case GameKey.RightAlt: return "RAl";
+                case GameKey.PageUp: return "PgU";
+                case GameKey.PageDown: return "PgD";
+                case GameKey.NumpadPlus: return "N+";
+                case GameKey.NumpadMinus: return "N-";
+                case GameKey.NumpadMultiply: return "N*";
+                case GameKey.NumpadDivide: return "N/";
+                case GameKey.NumpadPeriod: return "N.";
+                case GameKey.MouseRight: return "M2";
+                case GameKey.MouseMiddle: return "M3";
+                case GameKey.MouseBack: return "M4";
+                case GameKey.MouseForward: return "M5";
+            }
+            string name = Of(key);
+            return name.Length > 3 ? name.Substring(0, 3) : name;
+        }
+
         /// <summary>Whether another keyboard may have another letter there. Then the name comes from it.</summary>
         public static bool IsLetterOrSign(GameKey key) => key >= GameKey.A && key <= GameKey.Z || key >= GameKey.Backquote && key <= GameKey.Slash;
 

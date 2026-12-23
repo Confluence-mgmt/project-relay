@@ -11,6 +11,7 @@ namespace Relay.Game
     /// </summary>
     public sealed class SmithBar
     {
+        private readonly KeptText upper = new KeptText(), lower = new KeptText();
         private const float Tall = 34f, Wide = 480f, Near = 6f, Below = 4.5f;
 
         private readonly KeptText line = new KeptText(), claimer = new KeptText();
@@ -85,14 +86,14 @@ namespace Relay.Game
             at.y = Mathf.Min(at.y, HudPen.Area(view).yMax - (FightConsole.Height + 60f) * unit);
             if (smith.ClaimOf(ownHeroId) is SmithClaimSnapshot claim)
             {
-                Road(pen, new Rect(at.x - 128f * unit, at.y, 124f * unit, 36f * unit), "1  upper", claim.Ping == SmithLane.Upper);
-                Road(pen, new Rect(at.x + 4f * unit, at.y, 124f * unit, 36f * unit), "2  lower", claim.Ping == SmithLane.Lower);
+                Road(pen, new Rect(at.x - 128f * unit, at.y, 124f * unit, 36f * unit), upper.Of(KeyCaps.Round, _ => $"{KeyCaps.ShortOf(GameAction.ChooseLeft)}  upper"), claim.Ping == SmithLane.Upper);
+                Road(pen, new Rect(at.x + 4f * unit, at.y, 124f * unit, 36f * unit), lower.Of(KeyCaps.Round, _ => $"{KeyCaps.ShortOf(GameAction.ChooseRight)}  lower"), claim.Ping == SmithLane.Lower);
                 return;
             }
             bool isInReach = SmithShow.IsInReach(own.Position);
             var key = new Rect(at.x - 24f * unit, at.y, 48f * unit, 48f * unit);
             pen.DrawPlate(key, isInReach ? held.IsHeld && !held.IsTooOld ? Look.Parchment : Look.Brass : Look.Plate);
-            pen.Put(key, "F", Look.Key, isInReach ? Look.Hollow : Look.Quiet);
+            pen.Put(key, KeyCaps.ShortOf(GameAction.Interact), KeyCaps.ShortOf(GameAction.Interact).Length > 1 ? Look.Small : Look.Key, isInReach ? Look.Hollow : Look.Quiet);
             pen.Write(new Rect(key.x - 78f * unit, key.y + 12f * unit, 74f * unit, 24f * unit), !isInReach ? "Closer" : held.IsTooOld ? "Again" : "Hold", Look.Body, isInReach ? Look.Parchment : Look.Quiet);
         }
 

@@ -38,6 +38,8 @@ namespace Relay.Game
         private MatchClient shown;
         private bool isWelcomed;
         private MatchView match;
+        private SettingsScreen settings;
+        private bool hasKeys; // no window has taken them all in this frame
         private Task<OwnHeroRules> loading; // while the map is made
         private bool hasFailed;
         private HeroView bodies; // null while the map is made, and when it cannot be shown here
@@ -54,6 +56,9 @@ namespace Relay.Game
 
         /// <summary>What the player opens over the game, the lowest first. The shop and the settings go in here.</summary>
         public List<IGameWindow> Windows { get; } = new List<IGameWindow>();
+
+        /// <summary>What the player has set. Every change counts at once.</summary>
+        public GameSettings Settings { get; private set; } = new GameSettings();
 
         /// <summary>Draws the spec of each hero beside his face. Null as long as there are none.</summary>
         public IHeroMarks Marks { get; set; }
@@ -82,6 +87,12 @@ namespace Relay.Game
             painter = new DuelPainter(palette);
             MapView.Build(transform, shapes, palette);
             match = new MatchView(transform, shapes, palette);
+            var file = new SettingsFile(new SettingsDisk(Application.persistentDataPath));
+            Settings = file.Load();
+            settings = new SettingsScreen(new SettingsWindow(Settings, file));
+            // Whatever else there is goes in between.
+            Windows.Add(settings.Opener);
+            Windows.Add(settings);
             Application.targetFrameRate = FramesPerSecond;
             if (options.Place != null) StartCoroutine(WindowPlace.Move(options.Place));
             // The map of a duel takes a moment. All ways of a whole match take seconds, so the window goes on meanwhile.
@@ -146,9 +157,11 @@ namespace Relay.Game
             }
             for (int i = 0; i < Windows.Count; i++) Windows[i].Update(picture, Time.unscaledTime);
             if (hasFailed) return;
+            DuelControls.Keys = Settings.Keys;
             DuelButtons pressed = DuelControls.Read(picture);
             // The uppermost window is asked first, and before anything else: what is meant for it is no order, and begins no match either.
             for (int i = Windows.Count - 1; i >= 0; i--) Windows[i].Filter(ref pressed, picture);
+            hasKeys = pressed.HasKeys;
             if (Session == null)
             {
                 if (MatchNetwork.ConnectLocal != null && pressed.Seat is int seat) Join(() => MatchNetwork.ConnectLocal(options.Port), seat);
@@ -247,7 +260,7 @@ namespace Relay.Game
                 hud.Say(newest.Match != null ? DuelText.WelcomeToMatch(mine) : DuelText.Welcome(mine), WelcomeSeconds);
             }
 
-            match.Point(Session, picture, poses);
+            match.Point(Session, picture, poses, isFree: !settings.Window.TakesInput);
             match.Draw(Session, poses);
             painter.DrawHeroes(poses, Session.Casts, Session.Picture.Now, Session.Client.HeroId, bodies?.Stage);
             painter.DrawCasts(poses, Session.Casts, Session.Picture.Now, Session.Clock.Shown, bodies?.Stage);
@@ -288,7 +301,7 @@ namespace Relay.Game
                 return;
             }
             // Also while everybody waits for the start.
-            bool hasTable = match.Panel.IsMatch && Session.Who.IsKnown && (DuelControls.IsTableHeld() || state.Newest.Tick == 0);
+            bool hasTable = match.Panel.IsMatch && Session.Who.IsKnown && (hasKeys && DuelControls.IsTableHeld() || state.Newest.Tick == 0);
             match.DrawHud(hud.Pen, picture, Session, poses, hasTable);
             hud.Draw(picture, Session, poses, bars, match.Units, match.Panel, IsTesting);
             if (hud.Pen.PrepareFight(picture) && state.Newest != null) top.Draw(hud.Pen, HudPen.Area(picture), state.Newest.Tick, match.Panel, Session.Who, Session.Client.HeroId, Marks);
@@ -297,6 +310,7 @@ namespace Relay.Game
 
         private void OnDestroy()
         {
+            settings?.Window.SaveNow();
             Session?.Dispose();
             match?.Destroy();
             bodies?.Destroy();

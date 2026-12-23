@@ -22,7 +22,7 @@ namespace Relay.Game
         private const int LateTicks = 5 * Simulation.TicksPerSecond;
 
         private readonly ISpecs specs;
-        private readonly KeptText seconds = new KeptText(), otherwise = new KeptText(), secret = new KeptText();
+        private readonly KeptText seconds = new KeptText(), otherwise = new KeptText(), secret = new KeptText(), press = new KeptText();
         private bool wasOpen, wereKeysTaken;
         private HeroSpec shownFor;
         private float now, changedAt = -10f, foughtAt = -10f;
@@ -72,8 +72,8 @@ namespace Relay.Game
             ChoiceSide? wanted = pressed.LeftClick ? Pointed : null;
             if (!specs.AreKeysTaken)
             {
-                if (pressed.Seat is int key) wanted = key == 0 ? ChoiceSide.Left : ChoiceSide.Right;
-                pressed.Seat = null;
+                if (pressed.Choice is ChoiceSide key) wanted = key;
+                pressed.Choice = null;
                 pressed.Lane = null;
             }
             if (Pointed != null) pressed.LeftClick = false;
@@ -136,11 +136,11 @@ namespace Relay.Game
                 : new Rect(left.x, area.y + Top * pen.Scale, right.xMax - left.x, Head * pen.Scale);
             pen.DrawPlate(head, Look.Ink);
             float unit = pen.Scale, wide = head.width / unit;
-            pen.Put(pen.Place(head, 10f, 0f, wide / 2f, Head), specs.AreKeysTaken ? "Click one" : "Press 1 or 2", Look.Small, Look.Parchment, TextAnchor.MiddleLeft);
+            pen.Put(pen.Place(head, 10f, 0f, wide / 2f, Head), specs.AreKeysTaken ? "Click one" : press.Of(KeyCaps.Round, _ => $"Press {KeyCaps.ShortOf(GameAction.ChooseLeft)} or {KeyCaps.ShortOf(GameAction.ChooseRight)}"), Look.Small, Look.Parchment, TextAnchor.MiddleLeft);
             pen.Put(pen.Place(head, wide / 2f - 10f, 0f, wide / 2f, Head), otherwise.Of(0, SpecCard.Of(offer.Left).Name, (_, name) => $"else {name}"), Look.Small, Look.Quiet, TextAnchor.MiddleRight);
             DrawTime(pen, head, offer.TicksLeft);
-            DrawCard(pen, left, offer.Left, "1", ChoiceSide.Left);
-            DrawCard(pen, right, offer.Right, "2", ChoiceSide.Right);
+            DrawCard(pen, left, offer.Left, KeyCaps.ShortOf(GameAction.ChooseLeft), ChoiceSide.Left);
+            DrawCard(pen, right, offer.Right, KeyCaps.ShortOf(GameAction.ChooseRight), ChoiceSide.Right);
         }
 
         private void DrawTime(HudPen pen, Rect where, int ticksLeft)
@@ -181,8 +181,8 @@ namespace Relay.Game
             var middle = new Rect(left.xMax + 4f * pen.Scale, left.y, right.x - left.xMax - 8f * pen.Scale, left.height);
             pen.DrawPlate(middle, Look.Ink);
             DrawTime(pen, middle, offer.TicksLeft);
-            DrawChip(pen, left, offer.Left, "1", ChoiceSide.Left);
-            DrawChip(pen, right, offer.Right, "2", ChoiceSide.Right);
+            DrawChip(pen, left, offer.Left, KeyCaps.ShortOf(GameAction.ChooseLeft), ChoiceSide.Left);
+            DrawChip(pen, right, offer.Right, KeyCaps.ShortOf(GameAction.ChooseRight), ChoiceSide.Right);
         }
 
         private void DrawChip(HudPen pen, Rect box, HeroSpec what, string key, ChoiceSide side)
@@ -204,7 +204,7 @@ namespace Relay.Game
         private void DrawKey(HudPen pen, Rect where, string key)
         {
             pen.DrawPlate(where, specs.AreKeysTaken ? Look.Plate : Look.Brass);
-            pen.Put(where, key, Look.Number, specs.AreKeysTaken ? Look.Dim : Look.Hollow);
+            pen.Put(where, key, key.Length > 2 ? Look.Small : Look.Number, specs.AreKeysTaken ? Look.Dim : Look.Hollow);
         }
 
         private void DrawPicked(HudPen pen, Rect area, in SpecOffer offer, ChoiceSide side)

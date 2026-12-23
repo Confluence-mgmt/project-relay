@@ -1,0 +1,95 @@
+# Jinwoo's basic attack, left fist: a wide hook from the hip. Lands on tick 6. From above it is a sweep, the right one is a spear.
+name = "jinwoo_basic_l"
+use = "jinwoo_stance"
+ticks = 22
+hits = [6]
+hands = ["l"]
+legs = "stand"
+
+[lead]
+hips = 0.8
+chest = 0.2
+
+[poses.load]      # turned open to the left, lead fist out wide and behind
+hips = [-0.05, 0.03, -0.27]
+hips_rot = [14, 12, -4]
+chest_rot = [34, 18, -8]
+head_rot = [4, 9, 0]
+guard_l = [-0.56, -0.08, 0.00]
+guard_r = [0.30, 0.30, -0.06]
+elbow_l = 94
+elbow_r = 62
+fist_l = 10
+
+[poses.strike]    # the whole back turns behind the hook
+hips = [0.04, 0.16, -0.25]
+hips_rot = [-46, 13, 4]
+chest_rot = [-70, 20, 9]
+head_rot = [-4, 12, 0]
+hand_l = [0.10, 0.86, 1.22]
+guard_r = [0.31, 0.08, -0.17]
+back_r = 1.6
+elbow_l = 96
+elbow_r = 40
+fist_r = -40
+fist_l = 20
+
+[[key]]
+at = 0
+pose = "guard"
+[[key]]
+at = 3
+pose = "load"
+[[key]]
+at = 3.7
+pose = "load"
+chest_rot = [37, 18, -9]
+[[key]]            # still far out to the side: this makes it a hook
+at = 5.2
+guard_l = [-0.52, 0.32, 0.06]
+[[key]]
+at = 6
+pose = "strike"
+arrive = 1.4
+[[key]]
+at = 9.5
+pose = "strike"
+chest_rot = [-74, 21, 10]
+hand_l = [0.15, 0.86, 1.20]
+[[key]]
+at = 14
+pose = "guard"
+chest_rot = [-60, 19, 4]
+guard_l = [-0.10, 0.50, 0.02]
+[[key]]
+at = 22
+pose = "guard"
+
+[[feet]]
+at = 0
+foot_l = [-0.20, 0.37, 0, 6, 0]
+foot_r = [0.27, -0.36, 0, -58, 0]
+[[feet]]
+at = 3
+foot_l = [-0.20, 0.37, 0, 26, 0]
+foot_r = [0.27, -0.36, 0, -36, 14]
+[[feet]]
+at = 4.4
+foot_l = [-0.20, 0.37, 0, 24, 6]
+foot_r = [0.27, -0.36, 0, -44, 6]
+[[feet]]
+at = 6
+foot_l = [-0.20, 0.37, 0, -34, 34]
+foot_r = [0.27, -0.36, 0, -66, 0]
+[[feet]]
+at = 10
+foot_l = [-0.20, 0.37, 0, -34, 34]
+foot_r = [0.27, -0.36, 0, -66, 0]
+[[feet]]
+at = 16
+foot_l = [-0.20, 0.37, 0, 2, 4]
+foot_r = [0.27, -0.36, 0, -58, 0]
+[[feet]]
+at = 22
+foot_l = [-0.20, 0.37, 0, 6, 0]
+foot_r = [0.27, -0.36, 0, -58, 0]

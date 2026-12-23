@@ -229,6 +229,7 @@ namespace Relay.Client
                     Own?.HeardJoinAnswer(OwnHero.ClockOf(_nowMs - _joinSentMs));
                     break;
                 case LineUpMessage change: State.Apply(change); break;
+                case ScoresMessage scores: State.Apply(scores); break;
                 case JoinRefusedMessage refused: State.Apply(refused); break;
                 case OrderRefusedMessage refused:
                     State.Apply(refused);

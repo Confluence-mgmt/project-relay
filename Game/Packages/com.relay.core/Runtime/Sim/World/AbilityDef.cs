@@ -378,7 +378,7 @@ namespace Relay.Sim
     {
         /// <summary>Without the numbers of the bonus there is none.</summary>
         public GuardDef(int windowTicks, int halfAngleDegrees, int damagePerStep = 1, int bonusBpPerStep = 0, int maxBonusBp = 0, int buffTicks = 1,
-            BraceDef? brace = null, HasteDef? haste = null, bool isHeld = false, int turnDegrees = 0)
+            BraceDef? brace = null, HasteDef? haste = null, bool isHeld = false)
         {
             if (windowTicks <= 0) throw new ArgumentOutOfRangeException(nameof(windowTicks));
             if (halfAngleDegrees < 1 || halfAngleDegrees > 180) throw new ArgumentOutOfRangeException(nameof(halfAngleDegrees));
@@ -387,7 +387,6 @@ namespace Relay.Sim
             if (maxBonusBp < 0) throw new ArgumentOutOfRangeException(nameof(maxBonusBp));
             if (buffTicks <= 0) throw new ArgumentOutOfRangeException(nameof(buffTicks));
             if (isHeld && brace.HasValue) throw new ArgumentException("A block that is held has no brace after it.", nameof(brace));
-            if (turnDegrees < 0 || turnDegrees > 90 || (turnDegrees > 0 && !isHeld)) throw new ArgumentOutOfRangeException(nameof(turnDegrees));
             WindowTicks = windowTicks;
             HalfAngleDegrees = halfAngleDegrees;
             DamagePerStep = damagePerStep;
@@ -397,7 +396,6 @@ namespace Relay.Sim
             Brace = brace;
             Haste = haste;
             IsHeld = isHeld;
-            TurnDegrees = turnDegrees;
         }
 
         /// <summary>6 on tick 100 blocks on ticks 100 to 105.</summary>
@@ -426,12 +424,9 @@ namespace Relay.Sim
 
         /// <summary>
         /// A boxer's block (ruling R101): it stops every hit from the front as long as it is up, and its bonus counts all of them together. The hero
-        /// does nothing else meanwhile. An attack order, another ability or the same button again ends it, and so does a stun.
+        /// does nothing else meanwhile but walk, and his body and the block keep looking where he pressed. An attack order, another ability or the same button again ends it, and so does a stun.
         /// </summary>
         public bool IsHeld { get; }
-
-        /// <summary>How far the front of a block that is held follows him in one tick (<see cref="Blocks.Turn"/>). 0: it stays as it was aimed.</summary>
-        public int TurnDegrees { get; }
 
         internal int LastBraceTick => Brace is BraceDef brace ? WindowTicks + brace.Ticks - 1 : 0;
 
@@ -454,7 +449,6 @@ namespace Relay.Sim
             hasher.Add(Haste.HasValue);
             Haste?.WriteTo(hasher);
             hasher.Add(IsHeld);
-            hasher.Add(TurnDegrees);
         }
     }
 

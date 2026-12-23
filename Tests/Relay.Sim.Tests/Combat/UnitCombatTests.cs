@@ -401,7 +401,7 @@ namespace Relay.Sim.Tests.Combat
         [Fact]
         public void Units_hit_heroes()
         {
-            // Each: who hits, and whether the guard stops it and gives a bonus.
+            // Each: who hits, and whether the guard stops it, gives a bonus, or is still open afterwards.
             foreach (var (who, blocks, bonus) in new[] { ("minion", true, false), ("camp", true, false), ("bolt", true, false), ("gate", false, false), ("hero", true, true) })
             foreach (bool guards in new[] { false, true })
             {
@@ -429,7 +429,7 @@ namespace Relay.Sim.Tests.Combat
                 bool stopped = guards && blocks;
                 Assert.Equal((stopped ? SimEventKind.Blocked : SimEventKind.Damage, 1, 21, 80), Assert.Single(battle.Hits));
                 Assert.Equal(stopped ? 1_200 : 1_120, hero.Hp);
-                Assert.Equal(guards, hero.Guard.HasValue); // his arms stay up (ruling R101)
+                Assert.Equal(guards && !blocks, hero.Guard.HasValue);
                 Assert.Equal(stopped && bonus ? new DamageBuff(1_000, 21 + 210) : OldBonus, hero.DamageBuff);
             }
 

@@ -61,7 +61,7 @@ namespace Relay.Client.Tests
                 server.RunUntil(() => server.World.Tick >= 30, 5_000);
                 server.Order(3, Verb.CastR, 0, new Vec2(-1_000, 0));
                 int furthest = 0;
-                server.Run(900, () => furthest = Math.Max(furthest, (int)server.Own.Position.Length)); // the slide is over on 24, the kick on 27
+                server.Run(900, () => furthest = Math.Max(furthest, (int)server.Own.Position.Length)); // the slide is over on 12, when the dragon leaves
                 Assert.InRange(server.World.Heroes[3].Position.X, 900, Math.Max(1_000, distance - 1_998));
                 Assert.True(furthest <= 20, $"{roundTripMs} ms, from {distance}: shown {furthest} mm away from where he stands");
             }

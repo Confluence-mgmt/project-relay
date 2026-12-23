@@ -58,7 +58,7 @@ namespace Relay.Sim
         /// </summary>
         public int StartTick { get; }
 
-        /// <summary>Locked when the cast was accepted, except for a block that is held (<see cref="GuardDef.TurnDegrees"/>). Never the empty direction.</summary>
+        /// <summary>Locked when the cast was accepted. Never the empty direction.</summary>
         public Direction Aim { get; }
 
         /// <summary>The same cast, but it moves the hero no further.</summary>
@@ -66,8 +66,6 @@ namespace Relay.Sim
 
         /// <summary>The same cast, but its dash has made its last step on this tick.</summary>
         internal ActiveCast AtDashEnd(int now, DashDef dash) => new ActiveCast(CastId, Slot, now - dash.LastTick, Aim, dashStopped: true);
-
-        internal ActiveCast TurnedTo(Direction aim) => new ActiveCast(CastId, Slot, StartTick, aim, DashStopped);
 
         /// <summary>The same cast, but what its guard has just blocked sets its hero free.</summary>
         internal ActiveCast AfterBlock() => new ActiveCast(CastId, Slot, StartTick, Aim, dashStopped: true);

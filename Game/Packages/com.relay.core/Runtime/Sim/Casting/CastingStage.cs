@@ -39,7 +39,6 @@ namespace Relay.Sim
                     hero.BufferedCast = null;
                     Try(world, tick, hero, waiting, hasCast, isKept: true);
                 }
-                if (hero.IsBlocking) Blocks.Turn(world, hero);
             }
         }
 

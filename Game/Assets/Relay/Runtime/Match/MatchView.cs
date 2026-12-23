@@ -14,7 +14,11 @@ namespace Relay.Game
     {
         private readonly List<UnitPose> units = new List<UnitPose>();
         private readonly UnitPainter painter;
+        private readonly SmithPainter smithPainter;
+        private readonly RampartPainter ramparts;
         private readonly MatchHud hud = new MatchHud();
+        private readonly SmithBar smithBar = new SmithBar();
+        private readonly ClaimKey claimKey = new ClaimKey();
         private readonly Minimap minimap;
         private readonly MapShapes shapes;
         private readonly GameObject[] towers; // by structure, as the ids go
@@ -25,6 +29,9 @@ namespace Relay.Game
         {
             this.shapes = shapes;
             painter = new UnitPainter(palette);
+            smithPainter = new SmithPainter(palette);
+            ramparts = new RampartPainter(palette);
+            freeWay = FreeWay;
             minimap = new Minimap(shapes);
             towers = MapView.Structures(map, shapes);
         }
@@ -36,6 +43,23 @@ namespace Relay.Game
         public IReadOnlyList<UnitPose> Units => units;
 
         public RecallShow Recall { get; } = new RecallShow();
+        public SmithShow Smith { get; } = new SmithShow();
+
+        /// <summary>Whether F is down for the Smith.</summary>
+        public bool HoldsClaim => claimKey.IsHeld;
+
+        /// <summary>Why the own claim is over, once.</summary>
+        public bool TryTakeClaimEnd(out string why)
+        {
+            (why, claimEnd) = (claimEnd, null);
+            return why != null;
+        }
+
+        private string claimEnd;
+        private CastBook casts;
+        private readonly System.Func<MapPoint, MapPoint, int, float> freeWay; // kept, or every frame would make a new one
+
+        private float FreeWay(MapPoint from, MapPoint way, int rangeMm) => casts.FreeWay(from, way, rangeMm);
 
         /// <summary>Another match. All gates stand again.</summary>
         public void Forget()
@@ -44,6 +68,9 @@ namespace Relay.Game
             Fights = new UnitFights();
             Panel.Forget();
             Recall.Forget();
+            Smith.Forget();
+            claimKey.Forget();
+            claimEnd = null;
             PointedAt = EntityIds.None;
             gone = 0;
             shapes.StandAll();
@@ -54,6 +81,7 @@ namespace Relay.Game
         {
             Fights.Hear(happened, newest);
             Recall.Hear(happened, ownHeroId);
+            Smith.Hear(happened);
         }
 
         /// <summary>Call it every frame, after the events and when the heroes have their places.</summary>
@@ -66,6 +94,14 @@ namespace Relay.Game
                 Panel.Hear(told, client.HeroId, Time.realtimeSinceStartupAsDouble, session.Who);
                 Recall.Hear(told, client.HeroId, session.Who);
             }
+            casts = session.Casts;
+            while (client.State.TryTakeSmithEvent(out var said))
+            {
+                Smith.Hear(said, freeWay, said.HeroId == EntityIds.None ? (Team?)null : LineUp.TeamOf(said.HeroId - EntityIds.FirstHero));
+                if (MatchText.Of(said, client.HeroId, session.Who) is string line) Panel.Tell(line, Time.realtimeSinceStartupAsDouble);
+                if (said.Kind == SmithEventKind.ClaimBroken && said.HeroId == client.HeroId) claimEnd = MatchText.ClaimStopped(said.ClaimBreak);
+            }
+            Smith.Read(newest, session.Picture.Now);
             while (session.Who.TryTakeNews(out string change)) Panel.Tell(change, Time.realtimeSinceStartupAsDouble);
             Recall.Read(client.Status == ClientStatus.Playing ? newest : null, client.HeroId, session.Clock.Now);
             Panel.Read(newest, client.HeroId, session.Clock.Now, Time.realtimeSinceStartupAsDouble);
@@ -102,8 +138,12 @@ namespace Relay.Game
 
         public void Draw(DuelSession session, IReadOnlyList<HeroPose> heroes)
         {
-            if (!Panel.IsMatch) return;
             SnapshotMessage newest = session.Client.State.Newest;
+            Team mine = DuelInput.TeamOf(session.Client);
+            // A duel can have walls too.
+            if (newest != null) ramparts.Draw(newest.Ramparts, session.Picture.Now, mine);
+            if (!Panel.IsMatch) return;
+            smithPainter.Draw(Smith, heroes, session.Picture.Now, mine, freeWay);
             painter.Draw(newest, units, heroes, Fights, session.Picture.Now, session.Client.HeroId, PointedAt);
             for (int i = 0; i < heroes.Count; i++)
                 if (heroes[i].IsAlive && Interpolation.TryFind(newest, heroes[i].EntityId, out var hero) && hero.IsImmune) painter.DrawSafe(heroes[i]);
@@ -114,12 +154,20 @@ namespace Relay.Game
         {
             if (!Panel.IsMatch || !pen.PrepareFight(view)) return;
             hud.Draw(pen, view, Panel, session.Client.HeroId, Recall.Channel, !hasTable);
-            minimap.Draw(pen, view, units, heroes, session.Client.HeroId);
+            minimap.Draw(pen, view, units, heroes, session.Client.HeroId, Smith);
+            Rect area = HudPen.Area(view);
+            bool isOvertime = Panel.Phase.Status == MatchStatus.Overtime;
+            smithBar.Draw(pen, area, area.y + ((isOvertime ? ScoreBar.OvertimeHeight : ScoreBar.Height) + 4f) * pen.Scale, Smith, session.Clock.Now, session.Who, session.Client.HeroId);
+            smithBar.DrawKey(pen, view, Smith, heroes, session.Client.HeroId, claimKey);
         }
 
-        /// <summary>A right click on the small map is an order to walk there.</summary>
+        /// <summary>F, and where the rams go.</summary>
+        public void Claim(DuelSession session, in DuelButtons pressed) => claimKey.Follow(session.Client, pressed, Smith);
+
+        /// <summary>A right click on the small map is an order to walk there. A left one says which road the rams of a claim take.</summary>
         public void ReadMinimap(Camera view, ref DuelButtons pressed)
         {
+            if (Panel.IsMatch && pressed.LeftClick && Minimap.TryRead(view, pressed.Mouse, out MapPoint road)) pressed.Lane = road.Y >= 0f ? SmithLane.Upper : SmithLane.Lower;
             if (!Panel.IsMatch || !pressed.RightClick || !Minimap.TryRead(view, pressed.Mouse, out MapPoint place)) return;
             pressed.RightClick = false;
             pressed.WalkTo = place;

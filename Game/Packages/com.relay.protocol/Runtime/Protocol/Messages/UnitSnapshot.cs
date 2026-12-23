@@ -13,7 +13,7 @@ namespace Relay.Protocol
         public const int PlaceStepMm = 20;
 
         private const int PlaceBitsX = 13, PlaceBitsY = 12, FacingBits = 8, FacingSteps = 1 << FacingBits, MinionHpBits = 10, HpBits = 13;
-        private const int LandBits = 6, NearBits = 7, NearestOffset = -(1 << (NearBits - 1)), IdBits = 16;
+        private const int LandBits = 6, NearBits = 7, ModeBits = 3, NearestOffset = -(1 << (NearBits - 1)), IdBits = 16;
 
         private readonly byte _facing;
 
@@ -60,10 +60,10 @@ namespace Relay.Protocol
 
         public int MaxHp => Kind == UnitKind.Camp ? CampNumbers.Of(Camp!.Value).MaxHp : LaneNumbers.Of(Kind).MaxHp;
 
-        /// <summary>The attack that is winding up, or the slam a camp is about to do. Null when there is none.</summary>
+        /// <summary>The attack that is winding up, or what a camp is about to do. Null when there is none.</summary>
         public UnitAttack? Attack { get; }
 
-        /// <summary>What a camp is doing. <see cref="CampMode.Returning"/> cannot be hurt. Away for a dead one, and for everyone who is no camp.</summary>
+        /// <summary>What a camp is doing. <see cref="CampMode.Returning"/> cannot be hurt, and <see cref="CampMode.Kneeling"/> takes double damage. Away for a dead one, and for everyone who is no camp.</summary>
         public CampMode Mode { get; }
 
         /// <summary>The same one after its death.</summary>
@@ -107,7 +107,7 @@ namespace Relay.Protocol
             bool isCamp = !isMinion && !isStructure;
             if (isCamp != (Kind == UnitKind.Camp) || isCamp != Camp.HasValue || isCamp == Team.HasValue || !isCamp && Mode != CampMode.Away) return MessageRefusal.Contradiction;
             if (Team.HasValue && Team != Sim.Team.Blue && Team != Sim.Team.Red) return MessageRefusal.UnknownEnum;
-            if (Camp < CampKind.Fang || Camp > CampKind.Ember || Mode < CampMode.Away || Mode > CampMode.Returning) return MessageRefusal.UnknownEnum;
+            if (Camp < CampKind.Fang || Camp > CampKind.Ember || Mode < CampMode.Away || Mode > CampMode.Kneeling) return MessageRefusal.UnknownEnum;
             if (!Crossroads.Contains(Position) || Hp < 0 || Hp > MaxHp) return MessageRefusal.OutOfRange;
             return Attack?.Check(tick) ?? MessageRefusal.None;
         }
@@ -153,7 +153,7 @@ namespace Relay.Protocol
             if ((parts & UnitParts.Facing) != 0) bits.Write(ref writer, _facing, FacingBits);
             if ((parts & UnitParts.Hp) != 0) bits.Write(ref writer, Hp, EntityIds.IsMinion(Id) ? MinionHpBits : HpBits);
             if ((parts & UnitParts.Attack) != 0) WriteAttack(ref bits, ref writer);
-            if ((parts & UnitParts.Mode) != 0) bits.Write(ref writer, (int)Mode, 2);
+            if ((parts & UnitParts.Mode) != 0) bits.Write(ref writer, (int)Mode, ModeBits);
         }
 
         private void WriteAttack(ref BitWriter bits, ref WireWriter writer)
@@ -207,7 +207,7 @@ namespace Relay.Protocol
             byte facing = (parts & UnitParts.Facing) != 0 ? (byte)bits.Read(ref reader, FacingBits) : (byte)0;
             int hp = (parts & UnitParts.Hp) != 0 ? bits.Read(ref reader, EntityIds.IsMinion(id) ? MinionHpBits : HpBits) : 0;
             var attack = (parts & UnitParts.Attack) != 0 ? ReadAttack(ref bits, ref reader, id, tick) : null;
-            var mode = (parts & UnitParts.Mode) != 0 ? (CampMode)bits.Read(ref reader, 2) : CampMode.Away;
+            var mode = (parts & UnitParts.Mode) != 0 ? (CampMode)bits.Read(ref reader, ModeBits) : CampMode.Away;
             return new UnitSnapshot(id, kind, team, camp, place, facing, hp, attack, mode);
         }
 

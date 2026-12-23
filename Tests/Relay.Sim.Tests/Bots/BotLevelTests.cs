@@ -139,6 +139,7 @@ namespace Relay.Sim.Tests.Bots
                     stands[s] = isIdle && world.Tick > 900 && world.Status == MatchStatus.Playing ? stands[s] + 1 : 0;
                     stuck[s] = isIdle && hero.MoveGoal.HasValue ? stuck[s] + 1 : 0;
                     if (steady.Contains(s)) continue;
+                    if (stands[s] == 151) Console.WriteLine($"STAND seed {seed} seat {s} t{world.Tick} at {hero.Position} hp {hero.Hp}/{hero.MaxHp} order {hero.Order} goal {hero.MoveGoal} mode {bots.Bots[s].Mode} home {bots.Bots[s].Memory.IsGoingHome} camp {bots.Bots[s].Memory.CampId}");
                     played.LongestStand = Math.Max(played.LongestStand, stands[s]);
                     played.LongestStuck = Math.Max(played.LongestStuck, stuck[s]);
                 }

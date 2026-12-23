@@ -1,0 +1,1 @@
+RELAY_MATCHES=90 dotnet test Tests/Relay.Sim.Tests -p:Optimize=true --nologo --logger "console;verbosity=detailed" --filter "FullyQualifiedName~BotLevelTests.Mistakes" 2>&1 | grep -E "STAND" | sort -u | cut -c1-260 | head -40

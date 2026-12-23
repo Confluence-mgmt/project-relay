@@ -485,7 +485,7 @@ namespace Relay.Client.Tests
         // The server has answered a few orders, as in any match after its first seconds.
         private static SmallServer Known(SmallServer server)
         {
-            foreach (int pause in new[] { 210, 230, 250 })
+            foreach (int pause in new[] { 210, 230, 250, 170, 190 })
             {
                 server.Client.Stop();
                 server.Run(pause);
@@ -536,6 +536,29 @@ namespace Relay.Client.Tests
                     if (IsOnTime(Beside(roundTripMs, 5, later), AbilitySlot.E)) onTime++;
                 }
             Assert.True(onTime >= 0.8 * presses, $"{onTime} of {presses}");
+        }
+
+        /// <summary>The line gets longer or shorter in the middle of the match. A few seconds of clicking later the dash is on time again.</summary>
+        [Theory]
+        [InlineData(40, 120)]
+        [InlineData(120, 40)]
+        public void On_time_again_when_the_line_has_changed(int fromMs, int toMs)
+        {
+            int presses = 0, onTime = 0;
+            for (int later = 0; later < 35; later += 5)
+                for (int more = 0; more < 40; more += 10)
+                {
+                    var server = Beside(fromMs + more, 5, later);
+                    for (int i = 0; i < 24; i++)
+                    {
+                        server.Client.Stop();
+                        server.Run(150 + 5 * (i * 7 % 13));
+                        if (i == 8) server.RoundTripMs = toMs + more;
+                    }
+                    presses++;
+                    if (IsOnTime(server, AbilitySlot.E)) onTime++;
+                }
+            Assert.True(onTime >= 0.9 * presses, $"{onTime} of {presses}");
         }
 
         /// <summary>It goes out when its tick begins here, like every later one, and not a moment earlier.</summary>

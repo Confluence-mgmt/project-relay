@@ -14,7 +14,8 @@ namespace Relay.Client.Tests
         private readonly FakeChannel _channel = new();
         private readonly Simulation _simulation;
         private readonly List<(long At, Message Message)> _down = new();
-        private readonly int _oneWayMs, _frameMs;
+        private readonly int _frameMs;
+        private int _oneWayMs;
         private readonly List<Command> _others = new();
         private int _read, _ticks, _otherSequence;
 
@@ -45,6 +46,9 @@ namespace Relay.Client.Tests
 
         /// <summary>By entity id. They are not in the snapshots.</summary>
         public HashSet<int> Hidden { get; } = new();
+
+        /// <summary>The line may change in the middle of a match.</summary>
+        public int RoundTripMs { set => _oneWayMs = value / 2; }
 
         /// <summary>How many packets with orders the client has sent.</summary>
         public int OrdersSent => _channel.Commands.Count();

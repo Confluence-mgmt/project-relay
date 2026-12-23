@@ -11,7 +11,8 @@ Game/                        Unity project (client only)
   Assets/Relay/              scenes, input, camera, HUD, presentation (Unity, needs the PC)
 Core/<name>/<name>.csproj    compiles the package sources for the server and tests
 Server/Relay.Server          match host, .NET 10
-Services/                    accounts, rooms, results (Phase 4)
+Server/Relay.Rooms           rules of rooms, no clock and no network
+Server/Relay.Service         rooms over HTTP, starts the match servers (docs/design/SERVICE.md)
 Tools/Relay.Tools            developer commands
 Tests/                       one test project per part
 ```
@@ -23,6 +24,7 @@ Sim  <-  Content
 Sim  <-  Protocol  <-  DevNet (debug builds only)
 Sim, Protocol  <-  Client  <-  Unity, Tools
 Sim, Content, Protocol  <-  Server  <-  Tools
+Rooms, Server  <-  Service
 ```
 
 `Tests/Relay.Architecture.Tests` enforces this and bans floats, clocks, IO and Unity inside Sim.

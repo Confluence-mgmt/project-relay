@@ -38,8 +38,6 @@ namespace Relay.Service
     /// </summary>
     internal sealed class Lobby : IDisposable
     {
-        private const int MostResults = 1000;
-
         private sealed record Player(PlayerId Id, string Name);
 
         private sealed class Session
@@ -61,7 +59,8 @@ namespace Relay.Service
             public IMatchServer? Server;
             public long? KillAt;       // it has a result and says goodbye
             public bool HasStarted, IsGone, IsWarned;
-            public readonly HashSet<PlayerId> There = new(); // who has his seat and has not pressed "leave"
+            public readonly HashSet<PlayerId> Leavers = new(); // who have pressed "leave" and are not back
+            public required Dictionary<PlayerId, long> LostAt; // whoever has no seat at the moment, and since when
             public readonly Dictionary<int, (string Hash, TaskCompletionSource<bool> IsKnown)> Tickets = new(); // that it has not confirmed yet, by seat
             public bool IsReady => Port != 0 && Server != null && KillAt == null && !IsGone;
         }
@@ -116,14 +115,16 @@ namespace Relay.Service
             lock (_lock)
             {
                 long now = Now;
-                if (_sessionOf.TryGetValue(id, out var before)) End(before);
-                var here = _sessions.Values.Where(s => s.Address == address).ToArray();
+                _sessionOf.TryGetValue(id, out var before);
+                var here = _sessions.Values.Where(s => s.Address == address && s != before).ToArray();
                 if (here.Length >= _settings.SessionsPerAddress)
                 {
                     var unused = here.Where(s => s.UsedAt + _settings.UnusedSession.TotalMilliseconds <= now && !_book.IsInRoom(s.Player.Id)).MinBy(s => s.UsedAt);
                     if (unused == null) return null;
                     End(unused);
                 }
+                // Only now: whoever finds no place here keeps what he has.
+                if (before != null) End(before);
                 var session = new Session { Player = new Player(id, name.Length > 0 ? name : "Player"), Hash = Secrets.HashOf(secret), Address = address, Since = now, UsedAt = now };
                 _sessions.Add(session.Hash, session);
                 _sessionOf.Add(id, session);
@@ -193,16 +194,22 @@ namespace Relay.Service
 
         private RoomReply Act(PlayerId player, Func<long, RoomAnswer> what, bool isLeaving = false)
         {
-            string? before = _book.Look(player, Now).Room?.Code;
+            var before = _book.Look(player, Now).Room;
             var answer = what(Now);
-            bool hasLeft = isLeaving && answer.Outcome == RoomOutcome.Done;
-            if (hasLeft)
-                foreach (var match in _running.Values) match.There.Remove(player);
+            // A late copy of an old press is answered like the first one and does nothing.
+            bool hasLeft = isLeaving && IsThere(before) && !IsThere(answer.Room);
+            foreach (var match in _running.Values)
+            {
+                if (hasLeft) match.Leavers.Add(player);
+                else if (IsThere(answer.Room)) match.Leavers.Remove(player); // also when he came back with the code
+            }
             Settle(hasLeft ? player : null);
-            foreach (string? code in new[] { before, answer.Room?.Code }.Distinct())
+            foreach (string? code in new[] { before?.Code, answer.Room?.Code }.Distinct())
                 if (code != null) Tell(code);
             return Reply(player, answer);
         }
+
+        private static bool IsThere(RoomView? room) => room != null && !room.Seats[room.YourSeat].IsAway;
 
         private RoomReply Reply(PlayerId player, RoomAnswer answer)
         {
@@ -271,12 +278,13 @@ namespace Relay.Service
             {
                 // Someone left before it began, or it took far too long.
                 if (match.KillAt != null || wanted.Any(p => p.MatchId == id)) continue;
-                if (!match.HasStarted) Blame(match, leaver is PlayerId he ? new[] { he } : PeopleOf(match.Plan).Where(p => !match.There.Contains(p)).ToArray());
+                if (!match.HasStarted) Blame(match, leaver is PlayerId he ? new[] { he } : match.LostAt.Keys.ToArray());
                 End(match, MatchOutcome.Void, FinishReason.Abandoned, 0, "the room does not want it any more");
             }
-            foreach (var plan in wanted)
+            // Asked anew after each one, because making room for it can end another. And never twice: a number that has a result is over.
+            var tried = new HashSet<ulong>();
+            while (!_isClosed && _book.Matches.FirstOrDefault(p => !_running.ContainsKey(p.MatchId) && !_results.ContainsKey(p.MatchId) && tried.Add(p.MatchId)) is MatchPlan plan)
             {
-                if (_isClosed || _running.ContainsKey(plan.MatchId)) continue;
                 string address = _sessionOf.TryGetValue(plan.Leader, out var session) ? session.Address : "";
                 if (WhyNot(plan, address) is string why)
                 {
@@ -290,7 +298,7 @@ namespace Relay.Service
                     _book.Void(plan.MatchId, Now);
                     continue;
                 }
-                var match = new Running { Plan = plan, Leader = plan.Leader, Address = address, Since = Now, HeardAt = Now };
+                var match = new Running { Plan = plan, Leader = plan.Leader, Address = address, Since = Now, HeardAt = Now, LostAt = PeopleOf(plan).ToDictionary(p => p, _ => Now) };
                 _running.Add(plan.MatchId, match);
                 _starts.Add((plan.Leader, Now));
                 _ = Task.Run(() => Launch(match));
@@ -304,19 +312,21 @@ namespace Relay.Service
                 if (_starts.Count(s => s.Player == player && s.At + _settings.StartsWithin.TotalMilliseconds > Now) >= _settings.StartsPerPlayer) return "one of its players has broken off or started too many";
             foreach (var (most, mine, why) in new (int, Func<Running, bool>, string)[]
             {
-                (_settings.MatchesPerPlayer, m => m.KillAt == null && m.Leader == plan.Leader, "its leader has others that run"),
                 (_settings.MatchesPerAddress, m => m.KillAt == null && m.Address == address, "others run that were started from its address"),
                 (_settings.MostMatches, _ => true, "too many run already"),
             })
             {
                 if (_running.Values.Count(mine) < most) continue;
                 // It would end by itself after half a minute.
-                if (_running.Values.Where(m => mine(m) && m.HasStarted && m.There.Count == 0).MinBy(m => m.Since) is not Running empty) return why;
+                if (_running.Values.Where(m => mine(m) && IsEmpty(m)).MinBy(m => m.Since) is not Running empty) return why;
                 if (empty.KillAt == null) End(empty, MatchOutcome.Void, FinishReason.Abandoned, 0, "everybody has left it, and others need the place");
                 else Remove(empty);
             }
             return null;
         }
+
+        private bool IsEmpty(Running match) => match.HasStarted
+            && PeopleOf(match.Plan).All(p => match.Leavers.Contains(p) || match.LostAt.TryGetValue(p, out long at) && at + _settings.EmptyFor.TotalMilliseconds <= Now);
 
         private static IEnumerable<PlayerId> PeopleOf(MatchPlan plan) => plan.Seats.Select(s => s.Player).OfType<PlayerId>();
 
@@ -367,18 +377,20 @@ namespace Relay.Service
                         waiting.TrySetResult(true);
                         break;
                     case MatchWord.Seated when line.Seat is >= 0 and < Seats && match.Plan.Seats[line.Seat].Player is PlayerId player:
-                        match.There.Add(player);
+                        match.LostAt.Remove(player);
+                        match.Leavers.Remove(player);
                         _book.Loaded(match.Plan.MatchId, player, match.HeardAt);
                         TellAll();
                         break;
                     case MatchWord.Unseated when line.Seat is >= 0 and < Seats && match.Plan.Seats[line.Seat].Player is PlayerId gone:
-                        match.There.Remove(gone);
+                        match.LostAt[gone] = match.HeardAt;
                         // While it runs a bot plays for him, and the room does not mind. Before that everyone waits for him.
                         if (!match.HasStarted) _book.NotLoaded(match.Plan.MatchId, gone, match.HeardAt);
                         TellAll();
                         break;
                     case MatchWord.Started when !match.HasStarted:
                         match.HasStarted = true;
+                        foreach (var missing in match.LostAt.Keys.ToArray()) match.LostAt[missing] = match.HeardAt;
                         // They were all there at once. If somebody is gone again already, a bot plays for him.
                         foreach (var each in PeopleOf(match.Plan)) _book.Loaded(match.Plan.MatchId, each, match.HeardAt);
                         TellAll();
@@ -425,7 +437,7 @@ namespace Relay.Service
             }
             _results.Add(id, new Ended(match.Plan, outcome, reason, tick, Now));
             _oldResults.Enqueue(id);
-            while (_oldResults.Count > MostResults) _results.Remove(_oldResults.Dequeue());
+            while (_oldResults.Count > _settings.MostResults) _results.Remove(_oldResults.Dequeue());
             _log($"match {id:x}: {outcome} ({reason}) on tick {tick}, {why}");
             foreach (var ticket in match.Tickets.Values) ticket.IsKnown.TrySetResult(false);
             match.KillAt = Now + (long)_settings.GoodbyeTime.TotalMilliseconds;
@@ -436,7 +448,7 @@ namespace Relay.Service
         private void Remove(Running match)
         {
             match.IsGone = true;
-            _running.Remove(match.Plan.MatchId);
+            if (_running.TryGetValue(match.Plan.MatchId, out var known) && known == match) _running.Remove(match.Plan.MatchId);
             // Not here, because it may take a moment.
             if (match.Server is IMatchServer server) _ = Task.Run(server.Kill);
         }

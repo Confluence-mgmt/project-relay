@@ -262,7 +262,7 @@ namespace Relay.Service.Tests
         {
             var servers = new HandServers();
             await using var place = await Place.OpenAsync(new ServiceSettings { MostMatches = 1 }, servers);
-            Assert.True(new ServiceSettings().MostMatches > new ServiceSettings().MatchesPerAddress && new ServiceSettings().MatchesPerAddress > new ServiceSettings().MatchesPerPlayer);
+            Assert.True(new ServiceSettings().MostMatches > new ServiceSettings().MatchesPerAddress);
             var (mia, _, server) = await AloneAsync(place, servers);
             var tom = (await place.RoomAsync("Tom"))[0];
             await tom.DoAsync(RoomAction.FillWithBots);
@@ -320,6 +320,121 @@ namespace Relay.Service.Tests
                 var room = await friend.SeeAsync();
                 return (room.Phase, room.Note);
             }
+        }
+
+        /// <summary>A friend alone with bots in a match that runs.</summary>
+        private static async Task<(Friend Friend, ulong Match, HandServer Server)> RunningAsync(Place place, HandServers servers, string name, string from = "127.0.0.1")
+        {
+            var friend = new Friend(place, name, from);
+            await friend.SignInAsync();
+            await friend.OpenAsync();
+            await friend.DoAsync(RoomAction.FillWithBots);
+            int before = servers.All.Count;
+            ulong match = await PickAsync(new[] { friend });
+            var server = await servers.NumberAsync(before + 1);
+            server.Say(new MatchLine(MatchWord.Ready, Port: 1234));
+            server.SeatAll();
+            await friend.UntilAsync(RoomPhase.Playing);
+            return (friend, match, server);
+        }
+
+        /// <summary>A match that has made room stays over: it is not started again, and no process is forgotten.</summary>
+        [Fact]
+        public async Task What_has_made_room_does_not_come_back()
+        {
+            var servers = new HandServers();
+            await using var place = await Place.OpenAsync(new ServiceSettings { MatchesPerAddress = 2, MostMatches = 2 }, servers);
+            // Her room is older than theirs.
+            var mia = (await place.RoomAsync("Mia"))[0];
+            await mia.DoAsync(RoomAction.FillWithBots);
+            for (int i = 0; i < 2; i++) await (await RunningAsync(place, servers, $"Bad{i}")).Friend.DoAsync(RoomAction.Leave);
+            await PickAsync(new[] { mia });
+            await servers.NumberAsync(3);
+            await KilledAsync(servers.All.First());
+            for (int i = 0; i < 20; i++, await Task.Delay(20)) place.Host.Lobby.Tick();
+            Assert.Equal(3, servers.All.Count);
+            Assert.Equal((2, 2), (place.Host.Lobby.Counts.Matches, servers.All.Count(s => !s.IsKilled)));
+            Assert.Equal(RoomPhase.Loading, (await mia.SeeAsync()).Phase);
+        }
+
+        /// <summary>Her line is gone for some seconds, and just then somebody else wants to start. She does not lose her match for that.</summary>
+        [Fact]
+        public async Task A_lost_line_is_not_a_left_match()
+        {
+            var time = new HandTime();
+            var servers = new HandServers();
+            await using var place = await Place.OpenAsync(new ServiceSettings { MostMatches = 1, PlayerRate = (500, 500), StartsPerPlayer = 99 }, servers, time);
+            var (mia, match, server) = await RunningAsync(place, servers, "Mia");
+            server.Say(new MatchLine(MatchWord.Unseated, Seat: 0));
+            var tom = (await place.RoomAsync("Tom"))[0];
+            await tom.DoAsync(RoomAction.FillWithBots);
+            Assert.False(await StartsAsync());
+            time.Pass(19);
+            server.Say(new MatchLine(MatchWord.Beat));
+            Assert.False(await StartsAsync());
+            // Back, and gone again: the time begins anew.
+            server.Say(new MatchLine(MatchWord.Seated, Seat: 0));
+            time.Pass(19);
+            server.Say(new MatchLine(MatchWord.Unseated, Seat: 0));
+            Assert.False(await StartsAsync());
+            Assert.Equal(RoomPhase.Playing, (await mia.SeeAsync()).Phase);
+            time.Pass(20);
+            Assert.True(await StartsAsync());
+            Assert.Equal(MatchOutcome.Void, (await mia.ResultAsync(match)).Outcome);
+
+            async Task<bool> StartsAsync()
+            {
+                await tom.DoAsync(RoomAction.StartCheck);
+                await tom.DoAsync(RoomAction.LockHero, hero: "kite");
+                return (await tom.SeeAsync()).Phase == RoomPhase.Loading;
+            }
+        }
+
+        /// <summary>The answer got lost and her window sends "leave" again, but by then she is back.</summary>
+        [Fact]
+        public async Task A_late_copy_of_leave_does_nothing()
+        {
+            var servers = new HandServers();
+            await using var place = await Place.OpenAsync(new ServiceSettings { MostMatches = 1 }, servers);
+            foreach (bool isBackWithTheCode in new[] { false, true })
+            {
+                var (mia, _, server) = await RunningAsync(place, servers, $"Mia{isBackWithTheCode}");
+                var room = await mia.SeeAsync();
+                var leave = new RoomRequest(Guid.NewGuid(), room.Revision, RoomAction.Leave);
+                Assert.True((await Friend.ReadAsync<RoomReply>(await mia.SendAsync(HttpMethod.Post, "/v1/room/action", leave))).Room!.Seats[0].IsAway);
+                if (isBackWithTheCode) await mia.JoinAsync(room.Code);
+                else server.Say(new MatchLine(MatchWord.Seated, Seat: 0));
+                Assert.Equal(RoomOutcome.Done, (await Friend.ReadAsync<RoomReply>(await mia.SendAsync(HttpMethod.Post, "/v1/room/action", leave))).Outcome);
+                var tom = (await place.RoomAsync($"Tom{isBackWithTheCode}"))[0];
+                await tom.DoAsync(RoomAction.FillWithBots);
+                await tom.DoAsync(RoomAction.StartCheck);
+                await tom.DoAsync(RoomAction.LockHero, hero: "kite");
+                Assert.Equal((RoomPhase.Open, RoomPhase.Playing), ((await tom.SeeAsync()).Phase, (await mia.SeeAsync()).Phase));
+                server.End(MatchOutcome.Draw);
+                server.Die();
+            }
+        }
+
+        [Fact]
+        public async Task Old_results_go_when_there_are_too_many()
+        {
+            var servers = new HandServers();
+            await using var place = await Place.OpenAsync(new ServiceSettings { MostResults = 2, PlayerRate = (500, 500) }, servers);
+            var (mia, first, server) = await RunningAsync(place, servers, "Mia");
+            var all = new List<ulong> { first };
+            for (int i = 0; i < 2; i++)
+            {
+                server.End(MatchOutcome.BlueWins);
+                Assert.Equal(MatchOutcome.BlueWins, (await mia.ResultAsync(first)).Outcome);
+                await mia.DoAsync(RoomAction.PlayAgain);
+                all.Add(await PickAsync(new[] { mia }));
+                server = await servers.NumberAsync(i + 2);
+                server.Say(new MatchLine(MatchWord.Ready, Port: 1234));
+                server.SeatAll();
+            }
+            server.End(MatchOutcome.RedWins);
+            Assert.Equal(HttpStatusCode.NotFound, (await mia.SendAsync(HttpMethod.Get, $"/v1/matches/{first}/result")).StatusCode);
+            Assert.Equal((MatchOutcome.BlueWins, MatchOutcome.RedWins), ((await mia.ResultAsync(all[1])).Outcome!.Value, (await mia.ResultAsync(all[2])).Outcome!.Value));
         }
 
         /// <summary>He leaves each time while it loads. That is not the fault of the one who leads the room.</summary>
@@ -768,6 +883,11 @@ namespace Relay.Service.Tests
             }
             Assert.NotNull((await mia.LookAsync()).Room);
             Assert.Equal(4, place.Host.Lobby.Counts.Sessions);
+            // From somewhere else to a full address: there is no place, and so he keeps the session that he has.
+            using var ida = new Friend(place, "Ida", "127.0.0.2");
+            await ida.SignInAsync();
+            using (var moved = new Friend(place, "Ida")) Assert.Equal(HttpStatusCode.TooManyRequests, (await moved.SendAsync(HttpMethod.Post, "/v1/sessions", Friend.Hello("Ida"))).StatusCode);
+            await ida.LookAsync();
             // Whoever has a session can always have it anew. And nonsense from the same address does not keep anybody from signing in.
             await tom.SignInAsync();
             var refused = new List<HttpStatusCode>();

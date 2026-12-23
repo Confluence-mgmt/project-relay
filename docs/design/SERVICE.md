@@ -47,7 +47,7 @@ The service never waits for a match server: what it has to say goes into a queue
 | Someone leaves while it loads | The room is open again, the match server is killed |
 | 15 s after the result it is still there | Killed |
 | The service is gone | The match server sees its pipe close and ends |
-| No place: eight run already, or four from its address, or two of its leader | Not started, and the room is open again. A match that everybody has left ends at once if that makes the place |
+| No place: eight run already, or four from its address | Not started, and the room is open again. A match that everybody has left, or in which nobody has had his seat for 20 s, ends early if that makes the place |
 | One of its players has broken off or started eight within 5 minutes | Not started. A start counts for whoever broke it off, and if nobody did, for the leader |
 
 ## What keeps strangers out

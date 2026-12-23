@@ -210,8 +210,19 @@ namespace Relay.Service.Tests
         public bool IsKilled { get; private set; }
         public bool IsDeaf { get; set; }
         public void Say(MatchLine line) => said(line);
-        public void Die() => gone();
-        public void Kill() => IsKilled = true;
+        private int _isGone;
+
+        /// <summary>The service hears of it later, as of a real process.</summary>
+        public void Kill()
+        {
+            IsKilled = true;
+            if (Interlocked.Exchange(ref _isGone, 1) == 0) _ = Task.Run(gone);
+        }
+
+        public void Die()
+        {
+            if (Interlocked.Exchange(ref _isGone, 1) == 0) gone();
+        }
 
         public void Tell(MatchLine line)
         {

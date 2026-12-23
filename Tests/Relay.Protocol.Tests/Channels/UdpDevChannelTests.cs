@@ -52,6 +52,54 @@ namespace Relay.Protocol.Tests.Channels
             }
         }
 
+        /// <summary>Somebody sends faster than we read. Each call still ends, nothing piles up, and an honest client gets in.</summary>
+        [Fact]
+        public void A_flood_does_not_hold_up_the_listener()
+        {
+            using var listener = new UdpDevListener(AnyPort);
+            bool isOver = false;
+            var flood = new Thread(() =>
+            {
+                using var port = new UdpClient(AnyPort);
+                // 1 is "hello", and then a number that is new each time.
+                for (uint id = 1; !Volatile.Read(ref isOver); id++)
+                {
+                    try { port.Send(BitConverter.GetBytes(id).Prepend((byte)1).ToArray(), listener.LocalEndPoint); }
+                    catch (SocketException) { }
+                }
+            });
+            flood.Start();
+            var accepted = new List<UdpDevChannel>();
+            using var honest = UdpDevChannel.Connect(listener.LocalEndPoint);
+            try
+            {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                while (honest.State != ChannelState.Open)
+                {
+                    Assert.True(clock.ElapsedMilliseconds < 20_000, "He never got in.");
+                    int inARow = 0;
+                    while (listener.TryAccept(out var channel))
+                    {
+                        accepted.Add(channel);
+                        Assert.InRange(++inARow, 1, UdpDevListener.MostNew);
+                    }
+                    foreach (var channel in accepted) channel.Poll(clock.ElapsedMilliseconds);
+                    foreach (var gone in accepted.Where(c => c.State == ChannelState.Closed).ToArray())
+                    {
+                        gone.Dispose();
+                        accepted.Remove(gone);
+                    }
+                    honest.Poll(clock.ElapsedMilliseconds);
+                }
+            }
+            finally
+            {
+                Volatile.Write(ref isOver, true);
+                flood.Join();
+                foreach (var channel in accepted) channel.Dispose();
+            }
+        }
+
         [Fact]
         public void Same_port_new_connection()
         {

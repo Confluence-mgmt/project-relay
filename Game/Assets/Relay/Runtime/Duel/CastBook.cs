@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Relay.Client;
 using Relay.Protocol;
 using Relay.Sim;
+using OwnHero = Relay.Client.OwnHero; // the bots have one too
 
 namespace Relay.Game
 {

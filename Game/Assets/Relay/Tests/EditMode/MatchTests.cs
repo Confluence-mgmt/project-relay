@@ -162,11 +162,12 @@ namespace Relay.Game.Tests
                 return new SnapshotMessage(tick, 0, FakeServer.Six(FakeServer.Hero(Me, aim.X, aim.Y)), FakeServer.Own(), FakeServer.Units(others: camp));
             }
             const int shot = 101;
+            int started = shot - CampNumbers.Of(CampKind.Ember).TellTicks;
             var recent = new List<SnapshotMessage>();
-            for (int tick = 90; tick <= 108; tick += 2)
+            for (int tick = started / 2 * 2 - 6; tick <= 108; tick += 2)
             {
                 recent.Add(After(tick));
-                if (tick == shot + 1) fights.Hear(new CombatEventMessage(shot, 1, 1, Ember, Me, SimEventKind.AttackStarted, 0, SimEventFlags.None), recent[recent.Count - 2]);
+                if (tick == (started + 2) / 2 * 2) fights.Hear(new CombatEventMessage(started, 1, 1, Ember, Me, SimEventKind.AttackStarted, 0, SimEventFlags.None), recent[recent.Count - 2]);
                 var units = new List<UnitPose>();
                 DrawnUnits.At(recent, tick - ServerClock.DelayTicks, units);
                 // Nobody drawn near it, so that it flies on.

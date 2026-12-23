@@ -4,6 +4,7 @@ using Relay.Client;
 using Relay.Protocol;
 using Relay.Sim;
 using UnityEngine;
+using OwnHero = Relay.Client.OwnHero; // the bots have one too
 
 namespace Relay.Game
 {

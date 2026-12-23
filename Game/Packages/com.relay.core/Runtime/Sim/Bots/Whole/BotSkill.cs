@@ -24,8 +24,8 @@ namespace Relay.Sim
             slipPercent: 40, fidgetPercent: 30, noticeTicks: 90, hesitateTicks: 20, homePercent: 24, bravePercent: 20, restTicks: 120);
 
         /// <summary>Plays every evening. Still a person: misses a click in three or four, rests between two buttons, and sometimes forgets the map.</summary>
-        public static readonly BotSkill Strong = new BotSkill("strong", thinkTicks: 12, reactionTicks: 16, commandGapTicks: 10, lastHitErrorHp: 80,
-            aimErrorDegrees: 12, guardPercent: 30, guardErrorTicks: 4, pressPercent: 40, misjudgePercent: 35, planPercent: 15, latePlanPercent: 100,
+        public static readonly BotSkill Strong = new BotSkill("strong", thinkTicks: 12, reactionTicks: 12, commandGapTicks: 10, lastHitErrorHp: 80,
+            aimErrorDegrees: 12, guardPercent: 45, guardErrorTicks: 4, pressPercent: 40, misjudgePercent: 35, planPercent: 15, latePlanPercent: 100,
             slipPercent: 30, fidgetPercent: 20, noticeTicks: 60, hesitateTicks: 12, homePercent: 28, bravePercent: 10, restTicks: 75);
 
         /// <summary>

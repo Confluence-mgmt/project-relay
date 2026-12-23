@@ -46,7 +46,7 @@ namespace Relay.Tools.Tests
             Assert.Equal(HostState.Done, host.State);
             Assert.Equal(MatchOutcome.BlueWins, host.Result!.Outcome);
             var hp = host.World.Heroes.Select(h => h.Hp).ToArray();
-            Assert.Equal(new[] { 1200, 1200, 1200, 0, 1200, 1200 }, hp);
+            Assert.Equal(new[] { 880, 880, 880, 0, 880, 880 }, hp);
             foreach (var player in players)
             {
                 Assert.Equal(ClientStatus.Finished, player.Client.Status);
@@ -56,11 +56,11 @@ namespace Relay.Tools.Tests
                 Assert.Equal(isBlue ? new[] { 1, 2, 3, 4 } : new[] { 1, 4, 5, 6 }, player.Client.State.Newest.Heroes.Select(h => h.EntityId));
                 Assert.All(player.Client.State.Newest.Heroes, h => Assert.Equal(hp[h.EntityId - 1], h.Hp));
 
-                // Twelve hits of 100, each heard of exactly once.
+                // Eleven hits of 80 (100 against 25 armor), each heard of exactly once.
                 var hits = player.Events.Where(e => e.Kind == SimEventKind.Damage).ToList();
-                Assert.Equal(12, hits.Count);
-                Assert.Equal(12, hits.Select(e => e.CastId).Distinct().Count());
-                Assert.Equal(1200, hits.Sum(e => e.Amount));
+                Assert.Equal(11, hits.Count);
+                Assert.Equal(11, hits.Select(e => e.CastId).Distinct().Count());
+                Assert.Equal(880, hits.Sum(e => e.Amount));
                 Assert.Equal(player.Events.Count, player.Events.Select(e => e.Number).Distinct().Count());
             }
             Assert.Equal(ReplayOutcome.Match, ReplayVerifier.Verify(host.ToReplay(), RulesVersion.Current, MatchMaps.Crossroads).Outcome);
@@ -148,26 +148,40 @@ namespace Relay.Tools.Tests
             Assert.True(into >= 5 && away >= 5, $"{into} in, {away} out");
         }
 
-        /// <summary>The real kit has no Dragon Kick before 01:30, and after that the bots use it.</summary>
+        /// <summary>The real kit has no Dragon Kick below level 3, and as soon as the level is there the bots use it.</summary>
         [Fact]
-        public void The_real_kit_gets_its_last_button_at_one_thirty()
+        public void The_real_kit_gets_its_last_button_with_its_level()
         {
             // Two who are not touched until then: their HP is far above what a duel takes away.
             var real = JinwooKit.Hero;
             var tough = new HeroDef(12_000, real.SpeedMmPerSec, real.RadiusMm, real.Basic, real.Q, real.W, real.E, real.R);
-            var settings = new MatchSettings { MatchId = MatchId, Heroes = Enumerable.Repeat(tough, WorldState.SeatCount).ToArray(), TickLimit = 130 * Simulation.TicksPerSecond };
+            var settings = new MatchSettings { MatchId = MatchId, Heroes = Enumerable.Repeat(tough, WorldState.SeatCount).ToArray(), TickLimit = 100 * Simulation.TicksPerSecond };
+            static Simulation Rules(WorldState world) => new Simulation(world, new StageSet { Intake = new LevelThree() }, MatchMaps.Crossroads.Map);
             // Three matches, because a kick needs an opening and one bot may not get any in the time that is left.
             var kicks = new List<Relay.Protocol.CombatEventMessage>();
             for (ulong seed = 5; seed <= 7; seed++)
             {
-                var match = new BotMatch(settings, seed, LinkConditions.Perfect, 0, 3);
+                var match = new BotMatch(settings, seed, LinkConditions.Perfect, new[] { 0, 3 }, simulation: Rules(new WorldState(seed, settings.Heroes.ToArray())));
                 match.Play();
-                match.AssertAllAgree();
+                match.AssertAllAgree(Rules);
                 // Each side tells of its own.
                 kicks.AddRange(match.Bots.SelectMany(b => b.Events.Where(e => e.SourceId == b.Client.HeroId)).Where(e => e.Kind == SimEventKind.CastStarted && e.Amount == (int)AbilitySlot.R));
             }
             Assert.Equal(new[] { 1, 4 }, kicks.Select(k => k.SourceId).Distinct().Order());
-            Assert.All(kicks, k => Assert.True(k.Tick >= 90 * Simulation.TicksPerSecond));
+            Assert.All(kicks, k => Assert.True(k.Tick >= LevelThree.Tick));
+        }
+
+        /// <summary>There is nothing in a duel to learn from, so here the level comes by the clock.</summary>
+        private sealed class LevelThree : ICommandIntake
+        {
+            public const int Tick = 60 * Simulation.TicksPerSecond;
+            private readonly CommandIntake _real = new();
+
+            public void Accept(WorldState world, IReadOnlyList<StampedCommand> arrived, TickData tick)
+            {
+                if (world.Tick == Tick) foreach (var hero in world.Heroes) hero.RaiseTo(StatTable.UltimateLevel);
+                _real.Accept(world, arrived, tick);
+            }
         }
 
         /// <summary>
@@ -185,7 +199,6 @@ namespace Relay.Tools.Tests
                 var random = new RandomStream(seed, "random-duels");
                 int players = 2 + (int)(seed % 5);
                 var link = new LinkConditions(delayMs: random.Next(80), jitterMs: random.Next(20), lossPerThousand: random.Next(30), reorderPerThousand: random.Next(20));
-                // Long enough for the last button of the real kit.
                 var settings = new MatchSettings { MatchId = MatchId, Seed = seed, StartPlayers = players, PracticeKit = seed % 2 == 0, TickLimit = 120 * Simulation.TicksPerSecond };
                 var seats = Enumerable.Range(0, players).Select(i => i / 2 + i % 2 * 3).ToArray();
                 var match = new BotMatch(settings, seed, link, seats, mashes: i => (seed / 2 + (ulong)i) % 3 == 0 || seed % 4 == 1);
@@ -196,7 +209,9 @@ namespace Relay.Tools.Tests
                 foreach (var slot in Enum.GetValues<AbilitySlot>())
                     if (seats.Any(s => match.Host.Tally.Casts(s, slot) > 0)) used.Add((settings.PracticeKit, slot));
             }
-            Assert.Equal(2 * AbilitySlots.Count, used.Count); // every button of both kits
+            // Every button of both kits. Only the last one of the real kit needs level 3, and nobody rises in a duel.
+            Assert.Equal(2 * AbilitySlots.Count - 1, used.Count);
+            Assert.DoesNotContain((false, AbilitySlot.R), used);
             // Everything two Jinwoos can do to each other came through.
             Assert.Superset(new HashSet<SimEventKind>
             {

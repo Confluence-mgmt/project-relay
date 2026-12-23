@@ -27,6 +27,7 @@ namespace Relay.Sim.Tests.Smith
             var stages = new StageSet
             {
                 Lanes = waves ? new OnlySpawns() : idle, Camps = _script, Economy = idle, Ending = idle,
+                Specs = idle, // he comes after 2:15, and these tests are about him and the plain heroes
             };
             _simulation = new Simulation(world, stages, field: TestField.Crossroads);
             _waves = waves;

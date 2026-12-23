@@ -65,6 +65,10 @@ namespace Relay.Sim.Tests.World
             {
                 Try(StatTable.Heroes.First(h => h != value), value, checksum()); // it never changes, but it can be another one
             }
+            else if (path.Contains("._sheet"))
+            {
+                // It only follows from other fields: the level, the spec and its stacks (SpecMatchTests.The_sheet_always_follows).
+            }
             else if (type.IsPrimitive || type.IsEnum)
             {
                 Try(Changed(type, value!), value, checksum());

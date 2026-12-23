@@ -78,7 +78,7 @@ namespace Relay.Protocol
                 case SimEventKind.CastCancelled:
                     return Amount >= (int)AbilitySlot.Q && Amount <= (int)AbilitySlot.R ? MessageRefusal.None : MessageRefusal.UnknownEnum;
                 case SimEventKind.StatusApplied:
-                    return Amount >= (int)StatusKind.Slow && Amount <= (int)StatusKind.Stun ? MessageRefusal.None : MessageRefusal.UnknownEnum;
+                    return Amount >= (int)StatusKind.Slow && Amount <= (int)StatusKind.Taunt ? MessageRefusal.None : MessageRefusal.UnknownEnum;
                 case SimEventKind.Blocked:
                     // A hit too weak to do anything can be blocked too.
                     return Amount >= 0 ? MessageRefusal.None : MessageRefusal.OutOfRange;

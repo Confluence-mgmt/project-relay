@@ -41,6 +41,19 @@ namespace Relay.Sim
         OtherBranch = 5,
     }
 
+    /// <summary>A pick that changed nothing, for the player who made it.</summary>
+    public readonly struct ChoiceRefused
+    {
+        public ChoiceRefused(int seat, int sequence, ChoiceRefusal reason) => (Seat, Sequence, Reason) = (seat, sequence, reason);
+
+        public int Seat { get; }
+
+        /// <summary><see cref="Command.Sequence"/> of the pick.</summary>
+        public int Sequence { get; }
+
+        public ChoiceRefusal Reason { get; }
+    }
+
     /// <summary>Something that happened. Each kind says what it has.</summary>
     public readonly struct ChoiceEvent
     {

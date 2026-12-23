@@ -26,8 +26,10 @@ namespace Relay.Sim
     /// <summary>A living hero, a friend or a foe that the team sees now.</summary>
     public readonly struct SeenHero
     {
-        public SeenHero(int id, Vec2 place, int hp, int maxHp, int level, HeroDef def, SeenCast? cast)
+        public SeenHero(int id, Vec2 place, int hp, int maxHp, int level, HeroDef def, SeenCast? cast, HeroSpec spec = default, StatSheet? sheet = null)
         {
+            Spec = spec;
+            _sheet = sheet;
             Id = id;
             Place = place;
             Hp = hp;
@@ -48,14 +50,20 @@ namespace Relay.Sim
 
         public SeenCast? Cast { get; }
 
-        // Everybody can work these out from what he sees: the hero and his level.
-        private StatSheet? Sheet => Def.Stats?.At(Level);
+        /// <summary>What he plays with now. His body shows it.</summary>
+        public HeroSpec Spec { get; }
+
+        // Everybody can work these out from what he sees: the hero, his level, his spec and its stacks.
+        private readonly StatSheet? _sheet;
+        private StatSheet? Sheet => _sheet ?? Def.Stats?.At(Level);
+
+        internal StatSheet? SheetNow => _sheet;
 
         public int BasicDamage => Sheet?.Basic ?? Def.Basic.Damage;
 
         public int ResistTo(HitKind kind) => HeroState.ResistOf(Sheet, kind);
 
-        public (int Damage, HitKind Kind) DamageOf(AmountId id, int first) => HeroState.DamageOf(Sheet, id, first);
+        public (int Damage, HitKind Kind) DamageOf(AmountId id, int first) => HeroState.DamageOf(Sheet, id, first, Spec);
 
         /// <summary>0 solo, 1 jungle, 2 carry.</summary>
         public int Index => (Id - EntityIds.FirstHero) % 3;
@@ -261,7 +269,7 @@ namespace Relay.Sim
                 else foeIsDead[hero.Seat % own.Length] = !hero.IsAlive;
                 if (!hero.IsAlive || !isOwn && !Sees(world.UnitAt(hero.Seat))) continue;
                 SeenCast? cast = hero.Cast is ActiveCast c ? new SeenCast(c.Slot, c.StartTick, Turn(new Vec2(c.Aim.X, c.Aim.Y))) : (SeenCast?)null;
-                (isOwn ? friends : foes).Add(new SeenHero(hero.EntityId, Turn(hero.Position), hero.Hp, hero.MaxHp, hero.Level, hero.Def, cast));
+                (isOwn ? friends : foes).Add(new SeenHero(hero.EntityId, Turn(hero.Position), hero.Hp, hero.MaxHp, hero.Level, hero.Def, cast, hero.Spec, hero.Sheet));
             }
 
             var minions = new List<SeenMinion>();
@@ -303,6 +311,6 @@ namespace Relay.Sim
 
         private static OwnHero OwnOf(HeroState hero, Func<Vec2, Vec2> turn) => new OwnHero(hero.Seat, hero.IsAlive, hero.Order, hero.OrderTargetId,
             hero.MoveGoal.HasValue ? turn(hero.MoveGoal.Value) : (Vec2?)null, hero.Route.Length > 0 ? turn(hero.Route[0]) : (Vec2?)null,
-            hero.AttackReadyTick, hero.Windup.HasValue, hero.Cast.HasValue && !hero.IsBlocking || hero.Has(StatusKind.Stun), hero.Has(StatusKind.Root), hero.Abilities[0], hero.Abilities[1], hero.Abilities[2], hero.Abilities[3]);
+            hero.AttackReadyTick, hero.Windup.HasValue, hero.Cast.HasValue && !hero.IsBlocking || hero.IsStunned, hero.Has(StatusKind.Root), hero.Abilities[0], hero.Abilities[1], hero.Abilities[2], hero.Abilities[3]);
     }
 }

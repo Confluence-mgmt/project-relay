@@ -58,7 +58,7 @@ namespace Relay.Sim
         public int DistanceTo(Vec2 place) => (int)(place - Me.Place).Length;
 
         /// <summary>About how long the walk there takes. Ways through the forest are longer than straight ones.</summary>
-        public int WalkTicks(Vec2 place) => (int)(DistanceTo(place) * 120L / 100 * Simulation.TicksPerSecond / Me.Def.SpeedMmPerSec);
+        public int WalkTicks(Vec2 place) => (int)(DistanceTo(place) * 120L / 100 * Simulation.TicksPerSecond / Me.SpeedMmPerSec);
 
         public SeenHero? NearestFoe(int withinMm)
         {
@@ -138,7 +138,7 @@ namespace Relay.Sim
             foreach (var foe in them)
             {
                 theirHp += foe.Hp;
-                theirDamage += BotKit.DamageIn(foe, ours, FightTicks, slot => Memory.IsReady(foe.Index, foe.Level, slot, foe.Def.Ability(slot)!, Tick, Skill.ReactionTicks));
+                theirDamage += BotKit.DamageIn(foe, ours, FightTicks, slot => Memory.IsReady(foe.Index, foe, slot, foe.Def.Ability(slot)!, Tick, Skill.ReactionTicks));
             }
             if (theirHp == 0) return 1_000;
             foreach (var minion in View.Minions)

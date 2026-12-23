@@ -99,8 +99,8 @@ namespace Relay.Sim
                 if (minion.IsOwn || !Ranges.InRange(scene.Me.Place, minion.Place, LookMm + (scene.IsRanged ? basic.RangeMm - 2_000 : 0))) continue;
                 int distance = scene.DistanceTo(minion.Place);
                 int flight = basic.ProjectileSpeedMmPerSec == 0 ? 0 : (int)((long)distance * Simulation.TicksPerSecond / basic.ProjectileSpeedMmPerSec);
-                int walk = Math.Max(0, distance - basic.RangeMm) * Simulation.TicksPerSecond / scene.Me.Def.SpeedMmPerSec;
-                int ticks = Math.Max(walk, scene.Own.AttackReadyTick - scene.Tick) + basic.WindupTicks + flight;
+                int walk = Math.Max(0, distance - basic.RangeMm) * Simulation.TicksPerSecond / scene.Me.SpeedMmPerSec;
+                int ticks = Math.Max(walk, scene.Own.AttackReadyTick - scene.Tick) + scene.Me.WindupTicks + flight;
                 int perSecond = DamagePerSecond(scene, minion);
                 if (!IsSafe(scene, minion.Place)) continue;
                 if (minion.Hp - perSecond * ticks / Simulation.TicksPerSecond <= damage)

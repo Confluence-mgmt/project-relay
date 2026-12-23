@@ -112,6 +112,18 @@ namespace Relay.Sim
         /// <summary>What his basic does before defence.</summary>
         public int BasicDamage => Sheet?.Basic ?? Def.Basic.Damage;
 
+        /// <summary>From one basic to the next, in hundredths of a tick, as fast as he is now.</summary>
+        public int BasicHundredths => Def.BasicHundredthsWith(Sheet);
+
+        /// <summary>Of a basic that starts now. One that runs keeps its own (<see cref="AttackWindup.Ticks"/>).</summary>
+        public int WindupTicks => Def.WindupTicksWith(Sheet);
+
+        /// <summary>How fast he walks, without what helps or slows him at the moment (<see cref="HeroEffects.WalkingSpeed"/>).</summary>
+        public int SpeedMmPerSec => Def.SpeedWith(Sheet);
+
+        /// <summary>For a cooldown that begins now. One that runs stays as it is.</summary>
+        public int CooldownTicksOf(AbilityDef ability) => HeroDef.CooldownTicksWith(ability, Sheet);
+
         /// <summary>What this part of a button does now, before defence, and which kind it is.</summary>
         /// <param name="first">At level 1. It counts for a hero without stats.</param>
         public (int Damage, HitKind Kind) DamageOf(AmountId id, int first) => DamageOf(Sheet, id, first);
@@ -198,6 +210,9 @@ namespace Relay.Sim
 
         /// <summary>The first tick on which a new basic attack may start. Only a release moves it, to start plus period.</summary>
         public int AttackReadyTick { get; set; }
+
+        /// <summary>The hundredths of a tick that his basics have left over. Only a release writes it, together with <see cref="AttackReadyTick"/>.</summary>
+        public AttackPace Pace { get; set; }
 
         /// <summary>The cooldowns, by <see cref="AbilitySlot"/>. Always four.</summary>
         public AbilityState[] Abilities { get; private set; }
@@ -338,6 +353,7 @@ namespace Relay.Sim
             hasher.Add(Windup.HasValue);
             if (Windup.HasValue) Windup.Value.WriteTo(hasher);
             hasher.Add(AttackReadyTick);
+            Pace.WriteTo(hasher);
             hasher.AddLength(Abilities.Length);
             foreach (var ability in Abilities) ability.WriteTo(hasher);
             hasher.Add(Cast.HasValue);

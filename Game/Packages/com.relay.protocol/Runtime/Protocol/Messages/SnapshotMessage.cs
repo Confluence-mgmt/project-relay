@@ -293,7 +293,7 @@ namespace Relay.Protocol
         {
             WindupSnapshot? windup = null;
             if (hero.Windup is AttackWindup w)
-                windup = new WindupSnapshot(castId, targetId, w.StartTick, w.StartTick + hero.Def.Basic.WindupTicks);
+                windup = new WindupSnapshot(castId, targetId, w.StartTick, w.ReleaseTick);
             return new HeroSnapshot(hero.EntityId, hero.Team, hero.Position, hero.Facing, hero.Hp, hero.MaxHp, windup, hero.Level, isImmune, hero.RecallStartTick, hero.IsBlocking);
         }
 

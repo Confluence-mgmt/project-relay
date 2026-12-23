@@ -378,11 +378,11 @@ namespace Relay.Sim
         void UpdateAttacks(WorldState world, TickData tick);
 
         /// <summary>
-        /// Runs after movement. A windup of a living hero that started WindupTicks ago is released: Windup becomes null and
-        /// AttackReadyTick becomes start plus period. A ranged basic then sends its shot, wherever the target is by now.
+        /// Runs after movement. A windup of a living hero whose Ticks are over is released: Windup becomes null and
+        /// AttackReadyTick becomes start plus the period that he has now, and Pace what is left over of it. A ranged basic then sends its shot, wherever the target is by now.
         /// A blow adds a hit within range plus grace, otherwise a Miss event. The hit carries AttackerBp and ToSource.
         /// Before that it looks once more who is still seen, because everyone has moved.
-        /// <para>May change: Windup, AttackReadyTick, Order, OrderTargetId, LostTargetId, TargetSeenAt, MoveGoal, FollowingShots (new ones), <see cref="TickData.Hits"/>, <see cref="TickData.Events"/> (Miss).</para>
+        /// <para>May change: Windup, AttackReadyTick, Pace, Order, OrderTargetId, LostTargetId, TargetSeenAt, MoveGoal, FollowingShots (new ones), <see cref="TickData.Hits"/>, <see cref="TickData.Events"/> (Miss).</para>
         /// </summary>
         void ReleaseAttacks(WorldState world, TickData tick);
 

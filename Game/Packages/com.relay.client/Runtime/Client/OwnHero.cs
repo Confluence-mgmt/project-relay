@@ -106,7 +106,7 @@ namespace Relay.Client
         public double Tick => _clock.Now;
 
         /// <summary>The basic attack to draw winding up. Null when there is none.</summary>
-        public OwnWindup? Windup => !_isPaused && Me.Windup is AttackWindup w && _windupStart is int start ? new OwnWindup(NameOf(w.TargetId), start, start + Me.Def.Basic.WindupTicks) : (OwnWindup?)null;
+        public OwnWindup? Windup => !_isPaused && Me.Windup is AttackWindup w && _windupStart is int start ? new OwnWindup(NameOf(w.TargetId), start, start + w.Ticks) : (OwnWindup?)null;
 
         /// <summary>The cast to draw. Null when there is none.</summary>
         public OwnCast? Cast => !_isPaused && Me.Cast is ActiveCast c && _castStart is int start ? new OwnCast(c.Slot, start, new Vec2(c.Aim.X, c.Aim.Y)) : (OwnCast?)null;
@@ -485,16 +485,16 @@ namespace Relay.Client
                 if (now.IsBlocking) hero.Cast = new ActiveCast(0, AbilitySlot.W, snapshot.Tick, hero.Facing); // slow steps
                 long walked = way.Length * Simulation.TicksPerSecond / (snapshot.Tick - earlier.Tick);
                 // Slower is a push or somebody who has just stopped. Nothing is known about how that goes on.
-                if (walked < (long)hero.Def.SpeedMmPerSec * hero.CastWalkingBp / DamageFormula.FullBp / 2 || walked > FastestWalk(hero)) continue;
+                if (walked < (long)hero.SpeedMmPerSec * hero.CastWalkingBp / DamageFormula.FullBp / 2 || walked > FastestWalk(hero)) continue;
                 if (HasStoppedAtSomeone(hero, way, earlier)) continue;
-                Vec2 goal = hero.Position + Direction.From(way).Offset(hero.Def.SpeedMmPerSec);
+                Vec2 goal = hero.Position + Direction.From(way).Offset(hero.SpeedMmPerSec);
                 if (!Crossroads.Contains(goal)) continue;
                 hero.Order = OrderKind.Move;
                 hero.MoveGoal = goal;
             }
         }
 
-        private static long FastestWalk(HeroState hero) => (long)hero.Def.SpeedMmPerSec * FastestWalkPercent / 100;
+        private static long FastestWalk(HeroState hero) => (long)hero.SpeedMmPerSec * FastestWalkPercent / 100;
 
         /// <summary>
         /// Between two snapshots he came further along his facing than anyone walks, so he dashes. From how far it was follows when it began, and every
@@ -518,7 +518,7 @@ namespace Relay.Client
                 int step = dash.DistanceMm / dash.Ticks;
                 long ticks = Math.Min(Math.Min(dash.Ticks, to - from), (length + step / 2) / step);
                 // Slower than a walk is no sign of a dash, and a push is not as far as one step of it.
-                if (ticks < 1 || (long)step * Simulation.TicksPerSecond <= hero.Def.SpeedMmPerSec || length * 10 < step * 9L) continue;
+                if (ticks < 1 || (long)step * Simulation.TicksPerSecond <= hero.SpeedMmPerSec || length * 10 < step * 9L) continue;
                 return new Dash((AbilitySlot)slot, to - (int)ticks - dash.FirstTick, to - (int)ticks + dash.Ticks, step);
             }
             return null;
@@ -577,8 +577,9 @@ namespace Relay.Client
                 hero.MoveGoal = seen.Windup.HasValue ? (Vec2?)null : hero.TargetSeenAt;
             }
             if (seen.Windup is WindupSnapshot windup)
-                hero.Windup = new AttackWindup(windup.CastId, windup.TargetId == EntityIds.None ? hero.LostTargetId : IdOf(windup.TargetId), windup.StartTick);
+                hero.Windup = new AttackWindup(windup.CastId, windup.TargetId == EntityIds.None ? hero.LostTargetId : IdOf(windup.TargetId), windup.StartTick, windup.ReleaseTick - windup.StartTick);
             hero.AttackReadyTick = own.AttackReadyTick;
+            hero.Pace = AttackPace.Of(own.PaceHundredths);
             hero.RecallStartTick = seen.RecallStartTick;
             for (int slot = 0; slot < hero.Abilities.Length; slot++) hero.Abilities[slot] = own.Abilities[slot];
             if (own.Cast is CastSnapshot cast && Direction.TryFrom(cast.Aim, out var aim)) hero.Cast = new ActiveCast(cast.CastId, cast.Slot, cast.StartTick, aim, cast.DashStopped);
@@ -603,6 +604,7 @@ namespace Relay.Client
             hero.MoveGoal = null;
             hero.Windup = null;
             hero.AttackReadyTick = 0;
+            hero.Pace = default;
             hero.Cast = null;
             hero.RecallStartTick = null;
             hero.BufferedCast = null;

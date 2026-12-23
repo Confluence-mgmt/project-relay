@@ -42,7 +42,7 @@ namespace Relay.Sim
         }
 
         /// <summary>
-        /// How fast the hero walks now, in the unit of <see cref="HeroDef.SpeedMmPerSec"/>: with its bonus, then slowed by its strongest
+        /// How fast the hero walks now, in the unit of <see cref="HeroState.SpeedMmPerSec"/>: with its bonus, then slowed by its strongest
         /// slow only, never below half of its own speed, and 0 while <see cref="HeroState.CanWalk"/> is false. A cast that allows less than
         /// what is left then is a cap: the slow does not come on top (SPEC section 38). One that lets it walk as always leaves the bonus too.
         /// </summary>
@@ -54,7 +54,7 @@ namespace Relay.Sim
                 if (status.Kind == StatusKind.Slow) slowBp = Math.Max(slowBp, status.AmountBp);
 
             // What is taken away is rounded down, so half of an odd speed is not a little less than half.
-            int own = hero.Def.SpeedMmPerSec, speed = own + Share(own, hero.SpeedBuff?.BonusBp ?? 0);
+            int own = hero.SpeedMmPerSec, speed = own + Share(own, hero.SpeedBuff?.BonusBp ?? 0);
             speed = Math.Max(speed - Share(speed, slowBp), own - Share(own, DamageFormula.FullBp - MinSpeedBp));
             return hero.CastWalkingBp < DamageFormula.FullBp ? Math.Min(speed, Share(own, hero.CastWalkingBp)) : speed;
 

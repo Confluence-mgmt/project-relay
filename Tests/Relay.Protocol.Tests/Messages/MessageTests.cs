@@ -165,7 +165,7 @@ namespace Relay.Protocol.Tests.Messages
             var world = new WorldState(7, Enumerable.Repeat(HeroDef.Jinwoo, 6).ToArray()) { Tick = 50 };
             world.Seats[4].LastSequence = 12;
             world.Heroes[1].Hp = 0;
-            world.Heroes[4].Windup = new AttackWindup(world.TakeCastId(), 3, 48);
+            world.Heroes[4].Windup = new AttackWindup(world.TakeCastId(), 3, 48, 6);
             var snapshot = new SnapshotMessage(world.Tick, world.Seats[4].LastSequence,
                 world.Heroes.Select(h => HeroSnapshot.From(h, 1, h.Windup?.TargetId ?? 0)).ToArray(), OwnSnapshot.From(world.Heroes[4], 0, 0));
             AssertRoundTrip(snapshot);

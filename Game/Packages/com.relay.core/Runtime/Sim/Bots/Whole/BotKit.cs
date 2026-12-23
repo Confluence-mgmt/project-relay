@@ -14,8 +14,7 @@ namespace Relay.Sim
         /// <summary>About what this hero does in this time to someone with this defence. Not every basic lands.</summary>
         public static long DamageIn(in SeenHero hero, BotDefence against, int ticks, Func<AbilitySlot, bool> isReady)
         {
-            var basic = hero.Def.Basic;
-            long damage = against.Left((long)hero.BasicDamage * ticks / basic.PeriodTicks * 3 / 4, HitKind.Physical);
+            long damage = against.Left((long)hero.BasicDamage * ticks * 100 / hero.BasicHundredths * 3 / 4, HitKind.Physical);
             for (int slot = 0; slot < AbilitySlots.Count; slot++)
                 if (hero.Def.Ability((AbilitySlot)slot) is AbilityDef ability && isReady((AbilitySlot)slot)) damage += DamageOf(hero, ability, against) * 3 / 4;
             return damage;

@@ -67,7 +67,23 @@ namespace Relay.Sim
         /// </summary>
         public HeroStats? Stats { get; }
 
-        /// <summary>At 30 ticks a second this is also the speed in thirtieths of a millimetre per tick (ruling R9).</summary>
+        // What follows from a sheet, in one place: the rules, the bots, the client and the tools must all mean the same. Without stats it is what stands here.
+
+        /// <summary>From one basic to the next, in hundredths of a tick, with this much attack speed. <see cref="AttackPace"/> makes ticks of it.</summary>
+        public int BasicHundredthsWith(StatSheet? sheet) =>
+            sheet == null ? 100 * Basic.PeriodTicks : StatFormulas.BasicHundredths(sheet.Hero.BasicHundredths, sheet[StatKind.AttackSpeed]);
+
+        /// <summary>From the start of a basic to its release.</summary>
+        public int WindupTicksWith(StatSheet? sheet) =>
+            sheet == null ? Basic.WindupTicks : StatFormulas.WindupTicks(sheet.Hero.WindupTicks, sheet[StatKind.AttackSpeed]);
+
+        /// <summary>In the unit of <see cref="SpeedMmPerSec"/>, before every bonus and slow of the moment.</summary>
+        public int SpeedWith(StatSheet? sheet) => sheet?[StatKind.MoveSpeed] ?? SpeedMmPerSec;
+
+        /// <summary>How long a charge of this button takes to come back, when that begins now.</summary>
+        public static int CooldownTicksWith(AbilityDef ability, StatSheet? sheet) => StatFormulas.CooldownTicks(ability.CooldownTicks, sheet?[StatKind.Haste] ?? 0);
+
+        /// <summary>At level 1. At 30 ticks a second this is also the speed in thirtieths of a millimetre per tick (ruling R9).</summary>
         public int SpeedMmPerSec { get; }
 
         public int RadiusMm { get; }

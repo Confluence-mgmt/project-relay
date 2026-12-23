@@ -345,7 +345,7 @@ namespace Relay.Sim.Tests.Heroes.Kite
         public void Random_play_stays_mirrored()
         {
             int fast = 0, pierced = 0;
-            for (ulong seed = 1; seed <= 6; seed++)
+            for (ulong seed = 1; seed <= 12; seed++)
             {
                 const int ticks = 3_000;
                 var script = CommandScript.RandomWithCasts(seed, ticks, AllSeats);

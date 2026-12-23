@@ -127,7 +127,7 @@ namespace Relay.Sim.Tests.World
                     isHeld: true)),
             e: new AbilityDef(240, controlTick: 7, charges: 2, ticksBetweenCasts: 9, dash: new DashDef(firstTick: 0, ticks: 7, distanceMm: 4_500)),
             r: new AbilityDef(1_650, controlTick: 24, dash: new DashDef(firstTick: 3, ticks: 9, distanceMm: 2_000, stopsAtBodies: true),
-                shot: new ShotDef(releaseTick: 12, damage: 300, widthMm: 2_500, rangeMm: 15_000, speedMmPerSec: 18_000, pierces: false, executeBelowBp: 1_500)));
+                shot: new ShotDef(releaseTick: 12, damage: 300, widthMm: 2_000, rangeMm: 15_000, speedMmPerSec: 18_000, pierces: false, executeBelowBp: 1_500)));
 
         public static ulong Checksum(WorldState world)
         {

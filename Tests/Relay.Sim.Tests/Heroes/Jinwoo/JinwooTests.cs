@@ -76,7 +76,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.Empty(match.Refusals);
         }
 
-        // The dragon leaves on tick 12 from 2 m, flies 0.6 m a tick, and touches at 1.25 + 0.5 m. So it needs 1.25 m, and lands on 14.
+        // The dragon leaves on tick 12 from 2 m, flies 0.6 m a tick, and touches at 1 + 0.5 m. So it needs 1.5 m, and lands on 14.
         [Theory]
         [InlineData(540, false, 240)]
         [InlineData(539, false, 0)]
@@ -294,7 +294,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.Equal((At(0, 2_000), 12), (dragon.Origin, dragon.StartTick));
             Assert.Equal(new[] { 12 }, match.TicksOf(SimEventKind.CastReleased));
 
-            // It needs 6.25 m to touch, at 0.6 m a tick. The kick itself does no damage.
+            // It needs 6.5 m to touch, at 0.6 m a tick. The kick itself does no damage.
             Assert.Equal(At(0, 2_000), match.Until(24).Hero.Position);
             Assert.Equal(At(183, 2_000), match.Until(25).Hero.Position);
             Assert.Equal(new[] { (22, 300) }, match.LossesOf(match.World.Heroes[3]));

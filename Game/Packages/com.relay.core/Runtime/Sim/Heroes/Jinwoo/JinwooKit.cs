@@ -34,7 +34,7 @@ namespace Relay.Sim
             // Dragon Kick: a leap of 0.4 seconds, on the ticks 3 to 11 or up to the first body (ruling R70), and the dragon finishes off whoever is left with less than 15%.
             r: new AbilityDef(cooldownTicks: 1_650, controlTick: 24,
                 dash: new DashDef(firstTick: 3, ticks: 9, distanceMm: 2_000, stopsAtBodies: true),
-                shot: new ShotDef(releaseTick: 12, damage: 300, widthMm: 2_500, rangeMm: 15_000, speedMmPerSec: 18_000, pierces: false, executeBelowBp: 1_500),
+                shot: new ShotDef(releaseTick: 12, damage: 300, widthMm: 2_000, rangeMm: 15_000, speedMmPerSec: 18_000, pierces: false, executeBelowBp: 1_500),
                 unlockTick: unlockTick));
     }
 }

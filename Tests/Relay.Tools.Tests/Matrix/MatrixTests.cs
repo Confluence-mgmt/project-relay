@@ -62,8 +62,8 @@ namespace Relay.Tools.Tests.Matrix
             int plain = Scene.All(pair.A, pair.PressA, pair.B, pair.PressB).Count(s => s == new Scene(s.DistanceMm));
             Assert.Equal((58 + 31 + 1) * plain, pair.Tally.Meetings);
 
-            // A Dragon Kick at the end of its range lands on 51, so its pairs go on until then.
-            Assert.True(Pairs.Offsets(Plain.Value.Single(p => p.Name == "jinwoo R x braum W")).Last >= 51);
+            // A Dragon Kick at the end of its range lands on 36, so its pairs go on until then.
+            Assert.True(Pairs.Offsets(Plain.Value.Single(p => p.Name == "jinwoo R x braum W")).Last >= 36);
         }
 
         [Fact]

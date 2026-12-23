@@ -1,0 +1,30 @@
+# E again, seen from the place she leaves. The rules have already moved her: this is the picture that stays for a moment. She folds in, the beads close over her like a bud.
+name = "mira_swap_out"
+use = "mira_stance"
+ticks = 8
+legs = "stand"
+ends = "folded"
+turn = [[0, 0], [8, 260]]
+
+[poses.folded]
+hips = [0, 0, -0.30]
+hips_rot = [-4, 6, 0]
+chest_rot = [-4, 26, 0]
+head_rot = [0, 34, 0]
+hand_r = [0.24, 0.44, 1.02]
+elbow_r = 50
+staff = [0, 4, 6]
+hand_l = [-0.12, 0.44, 1.06]
+elbow_l = 52
+fist_l = 0
+centre = [0, 0.02, 1.62]
+ring = [0.40, 0, 0]
+wind = 0
+
+[[key]]
+at = 0
+pose = "guard"
+[[key]]
+at = 8
+pose = "folded"
+arrive = 1

@@ -1,0 +1,21 @@
+# How she waits, shared by every move: upright, weight on her right leg, the staff planted at her side, the left hand open for whoever comes. The beads go round her hips.
+
+[[stand]]
+foot_l = [-0.13, 0.17, 0, 10, 0]
+foot_r = [0.14, -0.09, 0, -38, 0]
+
+[poses.guard]
+hips = [0.035, -0.01, -0.035]
+hips_rot = [-12, 0, -2]
+chest_rot = [-5, -3, 1]
+head_rot = [2, 2, -2]
+hand_r = [0.48, 0.24, 1.135]
+elbow_r = 62
+staff = [0, -7, 10]
+hand_l = [-0.40, 0.37, 1.16]
+elbow_l = 60
+back_l = 0.2
+fist_l = 60
+centre = [0, 0, 1.07]
+ring = [0.66, 0, 0]
+wind = 0

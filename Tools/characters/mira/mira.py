@@ -17,14 +17,14 @@ M = "macrodetails/"; U = "female-young-averagemuscle-averageweight"
 BODY = {M + "african-female-young": .72, M + "caucasian-female-young": .10, M + "asian-female-young": .18, M + f"universal-{U}": 1., M + f"proportions/{U}-idealproportions": .9, M + f"height/{U}-maxheight": .5,
         "torso/torso-vshape-incr": .15, "measure/measure-waist-circ-decr": .25, "armslegs/upperlegs-height-incr": .30, "armslegs/lowerlegs-height-incr": .45, "armslegs/l-hand-scale-incr": .25, "neck/neck-scale-vert-incr": .45,
         "head/head-oval": .55, "head/head-fat-decr": .25, "chin/chin-width-decr": .40, "chin/chin-triangle": .30, "chin/chin-bones-decr": .5, "cheek/l-cheek-bones-incr": .75, "cheek/l-cheek-volume-decr": .25,
-        "eyes/l-eye-scale-incr": 1.6, "eyes/l-eye-height1-incr": .2, "eyes/l-eye-height2-incr": .5, "eyes/l-eye-height3-incr": .25, "eyes/l-eye-corner2-up": .45, "eyes/l-eye-bag-decr": .6,
+        "eyes/l-eye-scale-incr": 1.6, "eyes/l-eye-height2-incr": .30, "eyes/l-eye-height3-incr": .25, "eyes/l-eye-corner2-up": .45, "eyes/l-eye-bag-decr": .6,
         "nose/nose-width3-decr": .45, "nose/nose-width1-decr": .3, "nose/nose-width2-decr": .3, "nose/nose-volume-decr": .3, "mouth/mouth-lowerlip-volume-incr": .75, "mouth/mouth-upperlip-volume-incr": .75, "mouth/mouth-cupidsbow-incr": .3}
 TALL = 1.86
 HEAD, HAND, BOOT = 1.34, 1.20, 1.16          # larger than life where our camera looks from above
 GRIP = {2: (52, 72, 40), 3: (56, 74, 40), 4: (60, 72, 40), 5: (64, 70, 40), 1: (28, 30, 25)}          # round the staff
 OPEN = {2: (6, 14, 8), 3: (12, 18, 10), 4: (18, 22, 14), 5: (24, 24, 16), 1: (4, 8, 6)}          # the free hand, open
 JADE = (.045, .42, .33)                      # on pearl cloth this tint is jade: the inside of everything white
-RING, RING_R = .82, .275                     # the ring of the staff: how far over her fist, how wide
+RING, RING_R = .79, .275                     # the ring of the staff: how far over her fist, how wide
 
 
 def build():
@@ -49,7 +49,7 @@ def build():
     C = pel + [0, -.02, .10]; out = [np.array([math.sin(a), -math.cos(a), 0]) for a in np.radians(np.arange(BEADS) * 360 / BEADS + 12)]
     chains += [(f"bead_{i}{k}", "pelvis" if k == "a" else f"bead_{i}a", C + d * (0 if k == "a" else ARM[0])) for i, d in enumerate(out) for k in "ab"]
     ctr0 = neck + (h.joint("head____head") - neck) * HEAD; chains += [("hair_1", "Head", (0, .115, nk[2] + .115)), ("hair_2", "hair_1", (0, .205, nk[2] - .10)), ("hair_3", "hair_2", (0, .235, nk[2] - .33))]
-    sk = Rig(h, chains); sk.staffframe = K; gl = hands["L"]; sk.handframe = frame(gl["fwd"], gl["across"]); sk.hang = side | {"bell": -V}; sk.fist = {"l": J("finger3-1", "L"), "r": grip}; sk.held = dict(along=V, face=A, ring=RING, foot=1.17, bell=-V, beads=[C + d * sum(ARM) for d in out], **side); c = sk.col; W = sk.W
+    sk = Rig(h, chains); sk.staffframe = K; gl = hands["L"]; sk.handframe = frame(gl["fwd"], gl["across"]); sk.hang = side | {"bell": -V}; sk.fist = {"l": J("finger3-1", "L"), "r": grip}; sk.held = dict(along=V, face=A, ring=RING, foot=1.12, bell=-V, beads=[C + d * sum(ARM) for d in out], **side); c = sk.col; W = sk.W
     wh = W[:, c["Head"]].copy(); h.v = neck + (h.v - neck) * (1 + (HEAD - 1) * wh[:, None]); sk.head["Head"] = h.joint("head____head")
     for q in h.groups:
         if "eye" in q and "joint" not in q: i = h.verts(q); h.v[i] = neck + (h.v[i] - neck) * HEAD if wh[i].max() < .5 else h.v[i]; sk.W[i] = sk.rigid(len(i), "Head")
@@ -107,7 +107,7 @@ def build():
         for i in range(n):
             t = i / (n - 1); z = belt_z + (low_z - belt_z) * t; p, d = waist(a, max(z, hip[2] - .02), .030 + .030 * step(t, 0, .25)); r = max(np.hypot(p[0], p[1]) * (1 if z > hip[2] - .12 else 0), .170 + (wide - .170) * t ** .72); r += .020 * step(t, .12, .7) * math.sin(math.radians(a) * 9 + .6); S[i, j] = [d[0] * r, d[1] * r * .94 + .012, z]
     S = soft(S, 3, 1); S = soft(finer(S, 210, 440), 6, 6); t, a = np.meshgrid(np.linspace(0, 1, 210), np.linspace(24, 336, 440), indexing="ij"); L = np.linalg.norm(np.diff(S, axis=0), axis=2).cumsum(0); L = np.concatenate([np.zeros((1, 440)), L]); up = L[-1:] - L; ar = np.concatenate([np.zeros((210, 1)), np.linalg.norm(np.diff(S, axis=1), axis=2).cumsum(1)], 1); ed = np.minimum(ar, ar[:, -1:] - ar)
-    T = np.ones((210, 440, 3)) * (1.04 - .16 * t)[..., None]; band = (up > .035) & (up < .150); T[band] = np.array(JADE) * 1.15; x_ = (ar / .118) % 1 - .5; rr = np.hypot(x_ * .118, up - .0925); gold = band & ((np.abs(rr - .040) < .0050) | (rr < .013)); T[gold] = (1.05, .56, .17); T[(np.abs(up - .035) < .0042) | (np.abs(up - .150) < .0042) | (np.abs(ed - .026) < .0030) & (up > .150)] = (.92, .48, .15); T[(ed < .022) & (up > .155)] = np.array(JADE) * 1.1
+    T = np.ones((210, 440, 3)) * ((1.04 - .16 * t) * (1 + .15 * np.sin(np.radians(a) * 9 + .6) * step(t, .05, .5)))[..., None]; band = (up > .035) & (up < .150); T[band] = np.array(JADE) * 1.15; x_ = (ar / .118) % 1 - .5; rr = np.hypot(x_ * .118, up - .0925); gold = band & ((np.abs(rr - .040) < .0050) | (rr < .013)); T[gold] = (1.05, .56, .17); T[(np.abs(up - .035) < .0042) | (np.abs(up - .150) < .0042) | (np.abs(ed - .026) < .0030) & (up > .150)] = (.92, .48, .15); T[(ed < .022) & (up > .155)] = np.array(JADE) * 1.1
     rr = np.hypot((ar - ar[:, -1:] * .5), S[..., 2] - .56); T[(np.abs(rr - .135) < .0085) | (np.abs(rr - .055) < .0050)] = (.95, .50, .16); T[(np.abs(rr - .095) < .0200) | (rr < .028)] = np.array(JADE) * 1.15          # her sign on the back of the coat
     ang = np.array([SK[k] % 360 for k in ("fl", "sl", "b", "sr", "fr")]); W_ = np.zeros((210, 440, nb)); hz = sk.head["skirt_b1"][2]; f_ = np.clip((hz + .02 - S[..., 2]) / .05, 0, 1); k2 = step(S[..., 2], .74, .46); k2 = step(-S[..., 2], -.74, -.46)
     for i, k in enumerate(("fl", "sl", "b", "sr", "fr")): hat = np.interp(a, ang, np.eye(5)[i]); hat = hat * hat * (3 - 2 * hat); W_[..., c[f"skirt_{k}1"]] = hat * f_ * (1 - k2); W_[..., c[f"skirt_{k}2"]] = hat * f_ * k2
@@ -137,7 +137,7 @@ def build():
             for j in range(0, 480, 6):
                 q = ray(S[i, j] + [0, 0, .30], (0, 0, -1), under)
                 if q is not None and S[i, j, 2] < q[2] + .020: k = np.exp(-((np.arange(100) - i) / 4.) ** 2)[:, None] * np.exp(-((((np.arange(480) - j) + 240) % 480 - 240) / 8.) ** 2)[None]; S[..., 2] += k * (q[2] + .022 - S[i, j, 2])
-    S = soft(S, 4, 14, True); Wc = near(S[::6, ::16].reshape(-1, 3)).reshape(17, 30, nb); [Wc.__setitem__((..., c[f"upperarm_{s}"]), Wc[..., c[f"upperarm_{s}"]] + Wc[..., c[f"lowerarm_{s}"]]) or Wc.__setitem__((..., c[f"lowerarm_{s}"]), 0) for s in "lr"]; Wc = soft(finer(Wc, 100, 480, True), 40, 60, True); L = np.concatenate([np.zeros((1, 480)), np.linalg.norm(np.diff(S, axis=0), axis=2).cumsum(0)]); up = L[-1:] - L; T = np.ones((100, 480, 3)) * (1.02 + .05 * t)[..., None]
+    S = soft(S, 8, 220, True); Wc = near(S[::6, ::16].reshape(-1, 3)).reshape(17, 30, nb); [Wc.__setitem__((..., c[f"upperarm_{s}"]), Wc[..., c[f"upperarm_{s}"]] + Wc[..., c[f"lowerarm_{s}"]]) or Wc.__setitem__((..., c[f"lowerarm_{s}"]), 0) for s in "lr"]; Wc = soft(finer(Wc, 100, 480, True), 40, 60, True); L = np.concatenate([np.zeros((1, 480)), np.linalg.norm(np.diff(S, axis=0), axis=2).cumsum(0)]); up = L[-1:] - L; T = np.ones((100, 480, 3)) * ((1.0 + .06 * t) * (1 + .11 * np.sin(th * 11 + .4) * step(t, .2, .8)))[..., None]
     for d_, w_, col in ((.030, .020, np.array(JADE) * 1.2), (.066, .0034, (.95, .50, .16)), (.078, .0034, (.95, .50, .16))): T[np.abs(up - d_ - .004) < w_] = col
     x_ = ((th / (2 * math.pi) * 40) % 1 - .5) * (2 * math.pi * .30 / 40); T[np.hypot(x_ * np.ones((100, 1)), up - .034) < .0085] = (1.05, .56, .17); lay("cape", "gi", S, Wc, .009, 8, 33, True, away=np.array([[0, nk[1], z - .15] for z in S[..., 2].mean(1)]), tint=T, hem=("gold", .0095, .0075, None))
     # what of the coat lies well under the cape is not made at all: nothing can come through
@@ -172,9 +172,9 @@ def shoe(s, S, J, B1, w, own, solid, add):
 def staff(sk, solid, grip, K):
     """A long shaft, a great ring, and in the ring a bell. K: up the shaft, where the ring looks, across."""
     put = lambda name, p, made, bone="staff", tint=None, at=(0, 0, 0), K2=np.eye(3): solid(name, p, made, bone, tint, grip + K @ np.asarray(at, float), K @ np.asarray(K2)); foot = RING - RING_R
-    put("staff_shaft", "wood", turned([(-1.05, .014), (-.6, .0165), (-.13, .0165), (-.10, .0195), (.10, .0195), (.13, .0170), (.45, .0175), (foot - .03, .021)], 16, 6))
+    put("staff_shaft", "wood", turned([(-1.00, .014), (-.6, .0165), (-.13, .0165), (-.10, .0195), (.10, .0195), (.13, .0170), (.45, .0175), (foot - .03, .021)], 16, 6))
     for q in range(5): a = np.linspace(0, 2 * math.pi, 14, endpoint=False); z = -.085 + .0425 * q; put(f"staff_wrap{q}", "crimson", tube(np.stack([z + .010 * np.sin(a), np.cos(a) * .0195, np.sin(a) * .0195], 1), (1, 0, 0), .012, .0045, True, 7, 8, 4))
-    put("staff_foot", "gold", turned([(-1.17, .001), (-1.15, .012), (-1.06, .022), (-1.045, .027), (-1.02, .027), (-1.01, .018)], 18, 7)); put("staff_neck", "gold", turned([(foot - .165, .019), (foot - .155, .031), (foot - .135, .031), (foot - .125, .023), (foot - .06, .026), (foot - .030, .044), (foot - .005, .048), (foot + .012, .030)], 20, 8)); put("staff_knot", "gold", turned([(.300, .019), (.306, .029), (.326, .029), (.332, .019)], 18, 7))
+    put("staff_foot", "gold", turned([(-1.12, .001), (-1.10, .012), (-1.01, .022), (-.995, .027), (-.97, .027), (-.96, .018)], 18, 7)); put("staff_neck", "gold", turned([(foot - .165, .019), (foot - .155, .031), (foot - .135, .031), (foot - .125, .023), (foot - .06, .026), (foot - .030, .044), (foot - .005, .048), (foot + .012, .030)], 20, 8)); put("staff_knot", "gold", turned([(.300, .019), (.306, .029), (.326, .029), (.332, .019)], 18, 7))
     n = 160; a = np.linspace(0, 2 * math.pi, n, endpoint=False); path = np.stack([RING - np.cos(a) * RING_R, 0 * a, np.sin(a) * RING_R], 1); out = path - [RING, 0, 0]; fat = .026 + .017 * (1 + np.cos(a)) / 2; cut = lambda s, q: 1 - .16 * (np.abs((s / (2 * math.pi * RING_R) * 8) % 1 - .16) < .022) - .16 * (np.abs((s / (2 * math.pi * RING_R) * 8) % 1 - .84) < .022) + .05 * (np.abs(np.sin(q)) > .8)
     put("staff_ring", "gold", tube(path, out, fat, fat * .82, True, 30, 18, 6, cut))
     for i, q in enumerate((90, 180, 270)):                                                      # a boss on the ring at each quarter, with light in it

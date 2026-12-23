@@ -1,0 +1,62 @@
+# W, the blow is caught: it drives her back a hand's breadth and the staff rings. Then she opens and stands taller than before, the ring lifted, the beads thrown wide: she is mended.
+name = "mira_w_hit"
+use = "mira_stance"
+ticks = 24
+legs = "stand"
+turn = [[0, 0], [2, 20], [9, 220], [24, 360]]
+
+[poses.shut]
+hips = [0, -0.06, -0.12]
+hips_rot = [-8, 4, 0]
+chest_rot = [-10, 6, 0]
+head_rot = [0, 5, 0]
+hand_r = [0.36, 0.46, 1.16]
+elbow_r = 58
+staff = [0, 8, -52]
+hand_l = [-0.24, 0.50, 1.46]
+elbow_l = 60
+fist_l = -20
+centre = [0, 0.62, 1.22]
+ring = [0.60, 90, 0]
+wind = 0.3
+
+[poses.tall]
+hips = [0.02, 0.02, -0.01]
+hips_rot = [-6, -4, 0]
+chest_rot = [-4, -13, 0]
+head_rot = [0, -14, 0]
+hand_r = [0.56, 0.22, 1.52]
+elbow_r = 80
+staff = [-6, -10, 14]
+hand_l = [-0.60, 0.20, 1.46]
+elbow_l = 82
+fist_l = 70
+centre = [0, 0, 1.30]
+ring = [1.02, 0, 0]
+wind = 0.5
+
+[[key]]
+at = 0
+pose = "shut"
+[[key]]
+at = 1.6
+pose = "shut"
+hips = [0, -0.15, -0.17]
+chest_rot = [-14, -4, 0]
+hand_r = [0.37, 0.33, 1.14]
+hand_l = [-0.25, 0.37, 1.44]
+centre = [0, 0.50, 1.20]
+ring = [0.70, 90, 0]
+arrive = 0.7
+[[key]]
+at = 8
+pose = "tall"
+arrive = 0.6
+[[key]]
+at = 12
+pose = "tall"
+hand_r = [0.57, 0.20, 1.50]
+hand_l = [-0.61, 0.18, 1.43]
+[[key]]
+at = 24
+pose = "guard"

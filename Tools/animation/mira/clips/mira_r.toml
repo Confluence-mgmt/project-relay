@@ -1,0 +1,85 @@
+# R, Resonance: the staff goes straight up in both hands, the beads climb after it, and its foot comes down on the ground. That is the tick on which the field stands. She leans on it and holds, open arm, while the first sound runs out.
+name = "mira_r"
+use = "mira_stance"
+ticks = 38
+legs = "stand"
+turn = [[0, 0], [5, 90], [14, 300], [38, 720]]
+
+[marks]
+strike = { rule = "field", drawn = 6 }
+free = { rule = "field_free", drawn = 12 }
+
+[lead]
+hips = 0.5
+chest = 0.2
+
+[poses.high]
+hips = [0.02, 0.0, 0.0]
+hips_rot = [-6, -4, 0]
+chest_rot = [-8, -14, 0]
+head_rot = [0, -18, 0]
+hand_r = [0.30, 0.30, 1.86]
+elbow_r = 70
+staff = [0, -4, 0]
+hand_l = [-0.30, 0.32, 1.78]
+elbow_l = 74
+fist_l = 0
+centre = [0, 0.10, 1.95]
+ring = [0.52, 0, 0]
+wind = 0.2
+
+[poses.down]
+hips = [0, 0.05, -0.30]
+hips_rot = [-6, 12, 0]
+chest_rot = [-6, 22, 0]
+head_rot = [0, 10, 0]
+hand_r = [0.26, 0.50, 1.08]
+elbow_r = 66
+staff = [0, -3, 2]
+hand_l = [-0.66, 0.24, 1.00]
+elbow_l = 82
+fist_l = 20
+centre = [0, 0.05, 0.62]
+ring = [1.0, 0, 0]
+wind = 0.9
+
+[[key]]
+at = 0
+pose = "guard"
+[[key]]
+at = 3.4
+pose = "high"
+arrive = 0.6
+[[key]]
+at = 4
+pose = "high"
+hand_r = [0.30, 0.30, 1.88]
+[[key]]
+at = 6
+pose = "down"
+arrive = 1.4
+leave = 0
+[[key]]
+at = 14
+pose = "down"
+hips = [0, 0.04, -0.27]
+chest_rot = [-6, 16, 0]
+head_rot = [0, 2, 0]
+hand_l = [-0.66, 0.26, 1.16]
+centre = [0, 0.04, 0.90]
+ring = [1.10, 0, 0]
+wind = 0.4
+[[key]]
+at = 23
+pose = "guard"
+hips = [0.01, 0.02, -0.12]
+chest_rot = [-5, 5, 0]
+hand_r = [0.36, 0.42, 1.12]
+staff = [0, -4, 5]
+hand_l = [-0.58, 0.30, 1.28]
+centre = [0, 0, 1.10]
+ring = [0.92, 0, 0]
+wind = 0.15
+[[key]]
+at = 38
+pose = "guard"

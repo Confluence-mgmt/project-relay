@@ -326,7 +326,7 @@ namespace Relay.Client
                 if (order.Sequence == 0 || order.Sequence > snapshot.LastSequence) break;
                 answered++;
                 // The snapshot before did not know it yet, so it was carried out in between.
-                if (order.SentAt is double sentAt && earlier?.Tick > 0) _clock.HeardAnswer(sentAt, earlier.Tick, StartOf(order, earlier.Tick, snapshot) + 1 ?? snapshot.Tick);
+                if (order.SentAt is double sentAt && earlier?.Tick > 0) _clock.HeardAnswer(sentAt, earlier.Tick, snapshot.Tick);
 
                 if (order.Verb == Verb.AttackTarget) (_targetId, _targetSeenAt) = (order.TargetId, order.TargetPlace);
                 else if (order.Verb != Verb.Move) Read(order, earlier?.Tick ?? 0, snapshot);
@@ -334,14 +334,6 @@ namespace Relay.Client
             _orders.RemoveRange(0, answered);
             if (snapshot.Own!.OrderTargetId != EntityIds.None) _targetId = snapshot.Own.OrderTargetId;
             if (_kept != null && !Waits(_kept, snapshot)) _kept = null;
-        }
-
-        /// <summary>The tick on which this skill has started, if that was between the two snapshots. It was not read after that.</summary>
-        private int? StartOf(OwnOrder order, int from, SnapshotMessage snapshot)
-        {
-            if (!(AbilitySlots.Of(order.Verb) is AbilitySlot slot) || !(_rules.Heroes[_seat].Ability(slot) is AbilityDef ability)) return null;
-            int started = snapshot.Own!.Abilities[(int)slot].NextCastTick - ability.TicksBetweenCasts;
-            return started >= from && started < snapshot.Tick ? started : (int?)null;
         }
 
         /// <summary>The server has read this skill, stop, hold or recall. One it refuses leaves alone what waited before.</summary>

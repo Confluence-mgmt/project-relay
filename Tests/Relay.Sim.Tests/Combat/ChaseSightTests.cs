@@ -104,6 +104,36 @@ namespace Relay.Sim.Tests.Combat
         }
 
         [Fact]
+        public void The_place_where_a_camp_died_unseen_tells_nothing()
+        {
+            // He loses the camp and walks to where he last saw it, at y = 13000. Out of his sight it goes to y = 20000, and there he can see
+            // from y = 8000 on. If it died there before that, he must do exactly the same as when it is alive and far away.
+            string[] Trace(bool dies, bool isAskedAgain)
+            {
+                var battle = new UnitBattle().Place(0, -27_000, 1_100).Place(1, 0, -26_000).Place(2, 5_000, -26_000).Until(301).Send(0, Verb.AttackTarget, WestFang).Until(303);
+                battle.Units.At(303, _ => battle.World.Camps[0].Place = dies ? new Vec2(-27_000, 20_000) : FarEast);
+                if (dies) battle.Units.At(305, tick => tick.Hits.Add(new PendingHit(99, 5, WestFang, 9_000)));
+                battle.Until(306);
+                Assert.Equal((OrderKind.Move, WestFang), (battle.World.Heroes[0].Order, battle.World.Heroes[0].LostTargetId));
+                Assert.Equal(!dies, battle.World.Camps[0].State.IsHere);
+
+                var trace = new List<string>();
+                while (battle.World.Tick < 420)
+                {
+                    var hero = battle.World.Heroes[0];
+                    if (isAskedAgain && battle.World.Tick == 350) battle.Send(0, Verb.AttackTarget, WestFang);
+                    battle.Until(battle.World.Tick + 1);
+                    trace.Add($"{hero.Position} {hero.MoveRemainder} {hero.Facing.X} {hero.Facing.Y} {hero.Order} {hero.OrderTargetId} {hero.LostTargetId} {hero.MoveGoal} {hero.TargetSeenAt} {hero.Windup.HasValue} {hero.AttackReadyTick}");
+                }
+                Assert.Equal((OrderKind.None, new Vec2(-27_000, 13_000)), (battle.World.Heroes[0].Order, battle.World.Heroes[0].Position));
+                Assert.DoesNotContain(battle.Events, e => e.SourceId == 1);
+                return trace.ToArray();
+            }
+            Assert.Equal(Trace(false, false), Trace(true, false));
+            Assert.Equal(Trace(false, true), Trace(true, true));
+        }
+
+        [Fact]
         public void A_flicker_does_not_end_the_chase()
         {
             MapMatch Lost()

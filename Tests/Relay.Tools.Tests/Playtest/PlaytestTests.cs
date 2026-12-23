@@ -22,7 +22,7 @@ namespace Relay.Tools.Tests.Playtests
             Assert.Contains(found, f => f.Name == "Jinwoo W" && f.Says.Contains("body looks away from the cursor"));   // "it doesn't go off where I'm pointing"
             Assert.Contains(found, f => f.Says.StartsWith("Three average people win") && f.Says.Contains("regular"));  // "this bot is fucking OP"
             Assert.Contains(found, f => f.Says.StartsWith("One average player has") && f.Says.Contains("regular"));
-            Assert.Contains(found, f => f.Says.StartsWith("A bot stood in brush"));                                    // "hiding in bushes"
+            Assert.Contains(found, f => f.Says.Contains("a bot stands in brush"));                                     // "hiding in bushes"
             // And what he liked is not on the list.
             Assert.DoesNotContain(found, f => f.Name is "Jinwoo Q" or "Jinwoo E");
         }

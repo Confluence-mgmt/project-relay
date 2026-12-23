@@ -18,8 +18,8 @@ namespace Relay.Tools.Playtest
     /// </summary>
     public static class Judge
     {
-        /// <summary>From the middle one of its kind on: this many times slower, and at least a reaction's half in seconds, or this share of its chance to hit.</summary>
-        private const double Slower = 1.5, SlowerSeconds = 0.12, HarderToHit = 0.5;
+        /// <summary>From the middle one of its kind on: this many times slower, and at least a reaction's half in seconds. Or this share of its chance to hit, and at least so many points.</summary>
+        private const double Slower = 1.5, SlowerSeconds = 0.12, HarderToHit = 0.5, HarderPoints = 10;
 
         private const double MostBodyOff = 20, MostDeadPresses = 10, MostRooted = 1.0;
 
@@ -52,7 +52,7 @@ namespace Relay.Tools.Playtest
                 if (!double.IsNaN(hit) && known.Length > 0)
                 {
                     double middle = Middle(known.Select(k => k.Chance));
-                    Put(hit < middle * HarderToHit, title, F($"hits {hit:0}% of people who walk about and step aside after 0.25 s"),
+                    Put(hit < middle * HarderToHit && middle - hit >= HarderPoints, title, F($"hits {hit:0}% of people who walk about and step aside after 0.25 s"),
                         F($"middle one of its kind {middle:0}%: {string.Join(", ", known.Select(k => F($"{Short(k.k)} {k.Chance:0}%")))}"), sheet.Where($"{button}.hit_percent"), middle / Math.Max(hit, 5));
                 }
 

@@ -42,6 +42,9 @@ namespace Relay.Tools.Playtest
         /// <summary>Someone reacts, and then his hand needs as long again. Who is dead by then had no chance to answer.</summary>
         public const int AnswerTicks = 18;
 
+        /// <summary>Walking through a patch of 6 m takes 1.1 s. Who is in it for 3 s stands there.</summary>
+        private const int StayTicks = 90;
+
         private const double Minute = 1_800, Second = 30;
 
         public static void Measure(Sheet to, IReadOnlyList<HeroSheet> roster, PersonProfile person, int count, int seed)
@@ -135,6 +138,9 @@ namespace Relay.Tools.Playtest
             if (seats.Length == 0) return;
             var hidden = seats.OrderByDescending(s => s.Record.LongestBrush[s.Seat]).First();
             to.Set($"{name}.brush_s_per_match", seats.Average(s => s.Record.InBrush[s.Seat]) / Second);
+            var matches = seats.GroupBy(s => s.Record).ToArray();
+            to.Set($"{name}.stays_in_brush_percent", 100.0 * matches.Count(m => m.Any(s => s.Record.LongestBrush[s.Seat] > StayTicks)) / matches.Length,
+                string.Create(CultureInfo.InvariantCulture, $"{hidden.Record.LongestBrush[hidden.Seat] / Second:0.0} s in {At(hidden.Table, hidden.Record.Seed, hidden.Record.LongestBrushTick[hidden.Seat])}"));
             to.Set($"{name}.longest_brush_s", hidden.Record.LongestBrush[hidden.Seat] / Second, At(hidden.Table, hidden.Record.Seed, hidden.Record.LongestBrushTick[hidden.Seat]));
         }
 

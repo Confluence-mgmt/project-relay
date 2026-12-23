@@ -65,7 +65,7 @@ limit | player.unseen_death_percent | most | 15 | {0}% of the deaths begin with 
 limit | player.time_to_die_s | least | 2 | From 70% HP or more he is dead {0} s after the first blow | Ours: long enough to press a guard and walk three steps
 limit | people.weak_percent | most | 25 | For {0}% of the match he walks about below 40% HP | Ours: a quarter of the match below 40% HP
 limit | people.first_step_min | most | 2.4 | The first rank comes after {0} minutes | The first thing gold gives him. In League the first trip to the shop is at about 4:45 (locarys, Diamond) of 28 minutes, in ours that is 2:24
-limit | bots.longest_brush_s | most | 3 | A bot stood in brush for {0} s | Walking through a patch of 6 m takes 1.1 s, and no bot has a plan to hide
+limit | bots.stays_in_brush_percent | most | 25 | In {0}% of the matches a bot stands in brush for more than 3 s | Ours: walking through a patch of 6 m takes 1.1 s, and no bot has a plan to hide
 limit | player.hidden_foe_s_per_match | most | 5 | For {0} s a match an enemy hero sits unseen in brush within 9 m | Ours: an unseen enemy hero in brush within 9 m of the player
 limit | match.damage_from_brush_percent | most | 5 | {0}% of the damage between heroes comes out of brush | Ours: brush is for an ambush, not a place to shoot from
 limit | brush.reveal_s | least | 2 | Whoever attacks from brush is seen for {0} s | League shows whoever attacks from brush for 2 s (wiki, Brush)

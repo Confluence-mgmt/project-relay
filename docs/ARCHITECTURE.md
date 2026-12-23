@@ -8,6 +8,7 @@ Game/                        Unity project (client only)
   Packages/com.relay.protocol/  Runtime/Protocol            wire messages, channel interface
   Packages/com.relay.devnet/    Runtime/DevNet              local-only network, never released
   Packages/com.relay.client/    Runtime/Client              what a client knows, no engine
+                                Runtime/Rooms               talks to the room service, no engine
   Assets/Relay/              scenes, input, camera, HUD, presentation (Unity, needs the PC)
 Core/<name>/<name>.csproj    compiles the package sources for the server and tests
 Server/Relay.Server          match host, .NET 10
@@ -23,6 +24,7 @@ Tests/                       one test project per part
 Sim  <-  Content
 Sim  <-  Protocol  <-  DevNet (debug builds only)
 Sim, Protocol  <-  Client  <-  Unity, Tools
+Protocol  <-  Client.Rooms  <-  Unity
 Sim, Content, Protocol  <-  Server  <-  Tools
 Rooms, Server  <-  Service
 ```

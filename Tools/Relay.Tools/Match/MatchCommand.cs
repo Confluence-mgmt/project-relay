@@ -20,7 +20,7 @@ namespace Relay.Tools
         public MatchCommand(TextWriter output) => _out = output;
 
         public string Name => "match";
-        public string Help => "[--count <matches>] [--seed <number>] [--skill <beginner, regular or strong>] [--against <the same>] [--heroes <solo,jungle,carry>] [--other-heroes <the same>]  bots play whole matches: length, gold, ranks, gates, deaths, comebacks";
+        public string Help => "[--count <matches>] [--seed <number>] [--skill <beginner, regular or strong>] [--against <the same>] [--heroes <solo,jungle,carry>] [--other-heroes <the same>]  bots play whole matches: length, gold, levels, gates, deaths, comebacks";
 
         public int Run(string[] args)
         {

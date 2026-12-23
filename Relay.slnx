@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Core/">
     <Project Path="Core/Relay.Client/Relay.Client.csproj" />
+    <Project Path="Core/Relay.Client.Rooms/Relay.Client.Rooms.csproj" />
     <Project Path="Core/Relay.Content/Relay.Content.csproj" />
     <Project Path="Core/Relay.DevNet/Relay.DevNet.csproj" />
     <Project Path="Core/Relay.Protocol/Relay.Protocol.csproj" />

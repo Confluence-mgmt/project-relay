@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Relay.Sim
 {
     /// <summary>
-    /// Gold, ranks, fountains, death and return. When each part runs and what it may change is in Stages.cs. The numbers are in
+    /// Gold, experience, fountains, death and return. When each part runs and what it may change is in Stages.cs. The numbers are in
     /// Sim/Match and <see cref="FountainRules"/>.
     /// </summary>
     public sealed class EconomyStage : IEconomyStage
@@ -24,7 +24,7 @@ namespace Relay.Sim
                 if (hero.IsAlive || returnTick == 0 || world.Tick < returnTick) continue;
 
                 memory.SetReturnTick(hero.Seat, 0);
-                hero.Hp = hero.MaxHp;
+                hero.Revive();
                 hero.Shields = Array.Empty<Shield>();
                 hero.Statuses = Array.Empty<Status>();
                 hero.DamageBuff = null;
@@ -58,7 +58,7 @@ namespace Relay.Sim
                 if (pulse.Damage > 0)
                 {
                     if (castId == 0) castId = world.TakeCastId(); // one pulse is one attack, whoever stands in it
-                    tick.Hits.Add(new PendingHit(castId, CoreOf(world, owner), unit.Id, pulse.Damage, toSource: center - unit.Place, canBeBlocked: false));
+                    tick.Hits.Add(new PendingHit(castId, CoreOf(world, owner), unit.Id, pulse.Damage, toSource: center - unit.Place, kind: HitKind.True, canBeBlocked: false));
                 }
                 else if (pulse.Heal > 0 && world.FindHero(unit.Id) is HeroState hero)
                 {
@@ -80,6 +80,7 @@ namespace Relay.Sim
             NoteContacts(world, tick);
             PayForDeaths(world, tick);
             PayForPieces(world, tick);
+            int[] experience = ExperienceOf(world, tick);
 
             int passive = GoldRules.Passive(world.Tick);
             if (passive > 0)
@@ -89,7 +90,7 @@ namespace Relay.Sim
             // Only now, so that nothing on this tick depends on who was paid first.
             foreach (var hero in world.Heroes)
             {
-                RaiseRank(world, tick, hero);
+                Raise(world, tick, hero, experience[hero.Seat]);
                 EndImmunity(world, tick, hero);
             }
         }
@@ -210,9 +211,11 @@ namespace Relay.Sim
             {
                 int bounty = bountiesBefore[victim.Seat].Units, percent = ShutdownPercentOf(world, victim.Team, goldBefore);
                 int killGold = BountyRules.KillGold(bounty, percent), given = killGold;
+                tick.Takedowns.Add((victim.EntityId, taker));
                 PayForTakedown(taker, killGold, BountyRules.ShutdownGold(bounty, percent));
                 foreach (var share in TakedownRules.Assists(world.Tick, taker, contacts, BountyRules.AssistGold(killGold)))
                 {
+                    tick.Takedowns.Add((victim.EntityId, share.HeroId));
                     PayForTakedown(share.HeroId, share.Gold, 0);
                     given += share.Gold;
                 }
@@ -277,13 +280,38 @@ namespace Relay.Sim
             tick.Announce(world, MatchEventKind.GoldEarned, heroId, forId, gold);
         }
 
-        private static void RaiseRank(WorldState world, TickData tick, HeroState hero)
+        /// <summary>
+        /// What each seat gets for everything that died on this tick, in hundredths, from where all stand at its end and with the levels from before it. So
+        /// nothing depends on who died first.
+        /// </summary>
+        private static int[] ExperienceOf(WorldState world, TickData tick)
         {
-            int rank = RankRules.RankOf(world.EconomyMemory.GoldOf(hero.Seat));
-            if (rank <= hero.Rank) return;
-            hero.Hp = RankRules.HpAfterRankChange(hero.Hp, hero.Rank, rank);
-            hero.Rank = rank;
-            tick.Announce(world, MatchEventKind.RankReached, hero.EntityId, amount: rank);
+            var sums = new int[world.Heroes.Length];
+            foreach (var death in tick.Deaths)
+            {
+                if (death.Kind == UnitKind.Camp)
+                {
+                    bool isShared = death.RivalId != EntityIds.None;
+                    if (world.FindHero(death.KillerId) is HeroState killer) sums[killer.Seat] += ExperienceRules.ForCamp(isShared);
+                    if (isShared) sums[world.FindHero(death.RivalId)!.Seat] += ExperienceRules.ForCamp(isShared);
+                    continue;
+                }
+                var victim = world.FindHero(death.VictimId);
+                var takers = Array.ConvertAll(world.Heroes, h => new ExperienceTaker(h.EntityId, h.Team, h.Position, h.IsAlive, h.Level,
+                    hasPart: victim == null ? h.EntityId == death.KillerId : tick.HadPart(victim.EntityId, h.EntityId)));
+                foreach (var share in victim == null
+                    ? ExperienceRules.ForMinion(death.Kind, death.Team!.Value, death.Place, takers)
+                    : ExperienceRules.ForHero(victim.Level, victim.Team, death.Place, takers))
+                    sums[world.FindHero(share.HeroId)!.Seat] += share.Hundredths;
+            }
+            return sums;
+        }
+
+        /// <summary>The dead go up too, and stay dead. Whoever lives gets a little health back each second.</summary>
+        private static void Raise(WorldState world, TickData tick, HeroState hero, int experience)
+        {
+            if (hero.Gain(experience) > 0) tick.Announce(world, MatchEventKind.LevelReached, hero.EntityId, amount: hero.Level);
+            if (hero.IsAlive && world.Tick % Simulation.TicksPerSecond == 0) hero.Hp = Math.Min(hero.MaxHp, hero.Hp + StatTable.HealthPerSecond);
         }
 
         /// <summary>

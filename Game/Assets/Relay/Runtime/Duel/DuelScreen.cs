@@ -218,9 +218,9 @@ namespace Relay.Game
             }
             while (state.TryTakeRefusal(out var refused))
             {
-                ShopRefusal why = OrderRefusedMessage.ShopReasonOf(refused.Reason);
-                if (why == ShopRefusal.None) hud.Say(DuelText.Of(refused.Reason));
-                else shop.Refused(why);
+                ShopRefusal shopReason = OrderRefusedMessage.ShopReasonOf(refused.Reason);
+                if (shopReason == ShopRefusal.None) hud.Say(DuelText.Of(refused.Reason));
+                else shop.Refused(shopReason);
                 Session.Waiting.Refused(refused);
             }
 

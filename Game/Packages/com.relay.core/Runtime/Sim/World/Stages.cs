@@ -46,6 +46,7 @@ namespace Relay.Sim
     //   Cast                 StartCasts, ResolveHits (only DashStopped, by a push or a block), MoveDashes (only DashStopped, at a
     //                        wall or a hero, and StartTick when a charge hits), UpdateAttacks (an attack ends a freed brace), loop
     //   BufferedCast         StartCasts, loop
+    //   WaitingClaim         the Smith's Halt
     //   Guard                The Smith's Halt closes a held one. StartCasts opens it, and closes it when a stun cancels its cast (ruling R66), ResolveHits uses it up, loop
     //   DamageBuff           ResolveHits, loop. ReturnHeroes too, as everything a hero had on it
     //   SpeedBuff            ResolveHits (a block with a HasteDef), loop, ReturnHeroes
@@ -291,7 +292,8 @@ namespace Relay.Sim
         /// <summary>
         /// After orders, casts and recalls. Whoever presses F within reach while he kneels stands still, as with a stop order, so that nobody walks out of
         /// his own claim. Nothing happens to someone who is stunned, held by a cast, or has a later order on this tick.
-        /// <para>May change: Order, OrderTargetId, LostTargetId, MoveGoal, BufferedCast, Cast (the rest of a brace, or a block that is held) and with it Guard, RecallStartTick,
+        /// <para>A press in the last four ticks before he can be claimed waits for that (ruling R27).</para>
+        /// <para>May change: WaitingClaim, Order, OrderTargetId, LostTargetId, MoveGoal, BufferedCast, Cast (the rest of a brace, or a block that is held) and with it Guard, RecallStartTick,
         /// <see cref="TickData.Claiming"/>, <see cref="TickData.Events"/> (CastCancelled),
         /// <see cref="TickData.Announcements"/> (RecallEnded).</para>
         /// </summary>

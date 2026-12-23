@@ -19,7 +19,7 @@ go up toward the cursor, and there is time to use it. Kite still has a window of
 
 | | Before | Now |
 |---|---|---|
-| The shield | 6 ticks for one hit, then 24 ticks of a brace, facing locked | 60 ticks, turned to the cursor, half speed. The button takes it down again from tick 8 on |
+| The shield | 6 ticks for one hit, then 24 ticks of a brace, facing locked | 60 ticks, toward where the cursor is at the press, half speed. The button takes it down again from tick 8 on |
 | The first hit from the front | blocked in full when it lands in the 6 ticks | blocked in full. Its bonus and the haste as before |
 | Later ones, and what cannot be blocked | 65% in the brace | 50%, and stuns, slows and pushes go through whole |
 | After the first block | he may act at once, the brace goes on | the same: whatever he does takes the shield down |

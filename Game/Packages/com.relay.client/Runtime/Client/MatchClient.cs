@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Relay.Protocol;
 using Relay.Sim;
 
@@ -54,7 +53,6 @@ namespace Relay.Client
         private readonly OwnHeroRules? _rules;
         private bool _joinSent;
         private long _joinSentMs, _nowMs;
-        private bool _holdsF, _kneeled;
         private Verb? _late; // F went down or up while there was no room for it
 
         /// <param name="channel">Fresh, may still be connecting. The caller disposes it.</param>
@@ -165,13 +163,12 @@ namespace Relay.Client
 
         /// <summary>
         /// F went down. Next to the kneeling Smith the hero stands still and claims him for as long as F is held, see <see cref="SmithSnapshot.Claims"/>. Pressed
-        /// before he kneels it claims as soon as he does: then this client asks again by itself. A claim that something broke needs a new press.
+        /// up to four ticks too early it waits for him, earlier it does nothing (ruling R27): holding F is not enough, neither then nor after something broke the claim.
         /// The own hero is not predicted to do any of it: the server says.
         /// </summary>
         public bool Claim()
         {
             if (Status != ClientStatus.Playing) return false;
-            _holdsF = true;
             SayF(Verb.Claim);
             return true;
         }
@@ -179,7 +176,6 @@ namespace Relay.Client
         /// <summary>F came up. It ends the claim. Always call it, or the hero goes on claiming.</summary>
         public bool LetGo()
         {
-            _holdsF = false;
             if (Status != ClientStatus.Playing) return false;
             SayF(Verb.LetGo);
             return true;
@@ -218,14 +214,6 @@ namespace Relay.Client
         // What the button does may not get lost, or a hero would claim for ever. The newest counts.
         private void SayF(Verb verb) => _late = Give(verb, EntityIds.None, default) ? (Verb?)null : verb;
 
-        // The rules want a press while he kneels, and the player who holds F cannot give one.
-        private void WatchSmith(SmithSnapshot? smith)
-        {
-            bool kneels = smith != null && smith.IsKneeling;
-            if (kneels && !_kneeled && _holdsF && !smith!.Claims.Any(c => c.HeroId == HeroId)) SayF(Verb.Claim);
-            _kneeled = kneels;
-        }
-
         // Such a one takes the place of the order before it. A cast does not, nor does anything for the Smith.
         private static bool IsReplaceable(Verb verb) => AbilitySlots.Of(verb) == null && !IsForSmith(verb);
 
@@ -245,6 +233,7 @@ namespace Relay.Client
             var order = new OwnOrder(verb, target, aim);
             _orders.Add(order);
             if (!IsForSmith(verb)) Own?.Give(order);
+            else if (verb == Verb.Claim) Own?.PressF(order);
             return true;
         }
 
@@ -259,7 +248,6 @@ namespace Relay.Client
                 case SnapshotMessage snapshot:
                     if (!State.Apply(snapshot)) break;
                     if (State.Seat is int seat) Own?.Take(State.Newest!, seat);
-                    WatchSmith(State.Newest!.Smith);
                     break;
                 case CombatEventMessage combatEvent: State.Apply(combatEvent); break;
                 case AnnouncementMessage announcement: State.Apply(announcement); break;

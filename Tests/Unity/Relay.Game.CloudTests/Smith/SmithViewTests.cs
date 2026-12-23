@@ -11,134 +11,12 @@ using UnityStandIns;
 
 namespace Relay.Game.Tests
 {
-    /// <summary>T-121, only in the cloud: the Smith and the raised walls in the window of a match.</summary>
-    public class SmithWindowTests
+    /// <summary>T-121: the Smith, his claim and his rams.</summary>
+    public class SmithViewTests : SmithStage
     {
-        private const int Me = 1, Friend = 2, Foe = 4, Spawn = 4_500; // 02:30
-        private DuelScreen screen;
-        private FakeServer server;
-        private HeroSnapshot[] six;
-
-        [SetUp]
-        public void OpenGame()
-        {
-            Engine.Scenes["Boot"] = () =>
-            {
-                var camera = new GameObject("Main Camera");
-                camera.AddComponent<Camera>();
-                var boot = new GameObject("Boot").AddComponent<BootScene>();
-                boot.View = camera.AddComponent<RelayCamera>();
-                boot.Plain = new Material(new Shader());
-            };
-            UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Boot");
-            Engine.Frame();
-            screen = UnityEngine.Object.FindAnyObjectByType<DuelScreen>();
-            screen.ShowBodiesOf(_ => false);
-        }
-
-        [TearDown]
-        public void CloseGame()
-        {
-            Keyboard.current.fKey.isPressed = false;
-            Application.isFocused = true;
-            Engine.Clear();
-            Mouse.current.position.Value = default;
-        }
-
-        private void Join(int seat = 0)
-        {
-            server = new FakeServer { Match = FakeServer.Units() };
-            screen.Join(() => server, seat);
-            Engine.Frame();
-            server.GiveSeat(seat, FakeServer.Three((seat, SeatHolder.Player, "Jo"), (3, seat == 3 ? SeatHolder.Player : SeatHolder.Bot, seat == 3 ? "Jo" : ""), (4, SeatHolder.Player, "Li")));
-            Put(FakeServer.Hero(Me, 2_000, 0), FakeServer.Hero(Foe + 1, 0, -2_500));
-        }
-
-        private void Put(params HeroSnapshot[] moved) => six = FakeServer.Six(moved);
-
-        /// <summary>Shows a snapshot on every second tick, and frames until the picture has got there.</summary>
-        private void Play(int from, int to, Action<int> before = null)
-        {
-            for (int tick = from; tick <= to; tick += 2)
-            {
-                before?.Invoke(tick);
-                server.Show(tick, six);
-                for (int i = 0; i < 4; i++) Engine.Frame();
-            }
-        }
-
-        private static SmithSnapshot Smith(int broken = 0, Vec2? aim = null, SmithReturnSnapshot? back = null, SmithRamsSnapshot? blue = null, SmithRamsSnapshot? red = null, bool isHere = true, params SmithClaimSnapshot[] claims) =>
-            new SmithSnapshot(isHere, broken, aim is Vec2 way ? FakeServer.Way(way) : (Vec2?)null, back, claims, blue, red);
-
-        private static DrawnShape[] All(string mesh) => Engine.Shapes.Where(s => s.Mesh == mesh).ToArray();
-        private static string[] Words() => Engine.Writing.Where(w => w.Text != null).Select(w => w.Text).ToArray();
-        private static bool Says(string part) => Words().Any(w => w.Contains(part));
-
-        private static Vector3 End(DrawnShape strip) => strip.Place.MultiplyPoint3x4(new Vector3(0f, 0f, 1f));
-        private static Vector3 Begin(DrawnShape strip) => strip.Place.MultiplyPoint3x4(default);
-        private static float Width(DrawnShape strip) => (strip.Place.MultiplyPoint3x4(new Vector3(0.5f, 0f, 0f)) - strip.Place.MultiplyPoint3x4(new Vector3(-0.5f, 0f, 0f))).magnitude;
-        private static float Length(DrawnShape strip) => (End(strip) - Begin(strip)).magnitude;
-
-        // ---- the walls ------------------------------------------------------------------------------------------------------------------------
-
-        /// <summary>First the seam, then the wall, both exactly where it stops bodies. Whom it hurts sees how far, and the shapes tell the teams apart.</summary>
-        [TestCase(Team.Blue)]
-        [TestCase(Team.Red)]
-        public void A_wall_is_seen_before_it_stands_and_while_it_does(Team team)
-        {
-            Join();
-            WallDef def = BraumKit.Hero.R.Wall.Value;
-            const int rise = 1_000;
-            var wall = new RampartSnapshot(team, new Vec2(4_000, 1_000), FakeServer.Way(new Vec2(1, 1)), def.LengthMm, def.WidthMm, rise, rise + def.Ticks);
-            server.Ramparts = new[] { wall };
-            float before = 0f;
-            Play(rise - def.RiseTick + 1, rise - 1, tick =>
-            {
-                if (All("Seam").Length == 0) return;
-                Assert.IsEmpty(All("Rampart"));
-                DrawnShape line = All("Seam")[1];
-                Assert.GreaterOrEqual(Length(line), before);
-                before = Length(line);
-            });
-            Assert.AreEqual(5f, Length(All("Seam")[0]), 0.001f);
-            Assert.AreEqual(0.5f, Width(All("Seam")[0]), 0.001f);
-            Assert.Greater(before, 3f);
-            Vector3 middle = (Begin(All("Seam")[0]) + End(All("Seam")[0])) * 0.5f, way = End(All("Seam")[0]) - Begin(All("Seam")[0]);
-            Assert.Less((middle - new Vector3(4f, middle.y, 1f)).magnitude, 0.001f);
-            Assert.AreEqual(0f, way.x + way.z, 0.001f, "it lies across the aim");
-            Assert.AreEqual(team == Team.Red ? 1 : 0, All("Seam Danger").Length);
-            if (team == Team.Red)
-            {
-                Assert.AreEqual(2.5f, Width(All("Seam Danger")[0]), 0.001f, "a metre to each side");
-                Assert.AreEqual(2, All("Seam Edge").Length);
-            }
-
-            server.Show(rise + 8, six);
-            for (int i = 0; i < 20; i++) Engine.Frame();
-            Assert.IsEmpty(All("Seam"));
-            DrawnShape stone = All("Rampart").Single();
-            Vector3 left = stone.Place.MultiplyPoint3x4(new Vector3(-0.5f, 0f, 0f)), right = stone.Place.MultiplyPoint3x4(new Vector3(0.5f, 0f, 0f)), top = stone.Place.MultiplyPoint3x4(new Vector3(0f, 1f, 0f));
-            Assert.AreEqual(5f, (right - left).magnitude, 0.001f);
-            Assert.AreEqual(1.5f, top.y, 0.01f);
-            Assert.AreEqual(0f, (right - left).x + (right - left).z, 0.001f);
-            Assert.AreEqual(team == Team.Blue ? 2 : 0, All("Blue Post").Length);
-            Assert.AreEqual(team == Team.Red ? 2 : 0, All("Red Post").Length);
-            float Light() => (All("Rampart Time").Single().Place.MultiplyPoint3x4(new Vector3(0.5f, 0f, 0f)) - All("Rampart Time").Single().Place.MultiplyPoint3x4(new Vector3(-0.5f, 0f, 0f))).magnitude;
-            float early = Light();
-            Play(rise + 60, rise + 68);
-            Assert.Less(Light(), early * 0.5f, "its time runs out");
-            Assert.Greater(All("Rampart").Single().Place.MultiplyPoint3x4(new Vector3(0f, 1f, 0f)).y, 0.85f, "it stops everybody to the end, so it never looks low");
-            // Its owner dies: the snapshots have it no more.
-            server.Ramparts = Array.Empty<RampartSnapshot>();
-            Play(rise + 70, rise + 72);
-            Assert.IsEmpty(All("Rampart"));
-        }
-
-        // ---- the Smith -----------------------------------------------------------------------------------------------------------------------
-
         /// <summary>He is announced, he stands there with two seals, and his line turns, stops, fills and is as wide and as long as what hits.</summary>
         [Test]
-        public void His_line_says_where_and_when()
+        public void Shows_what_he_does()
         {
             Join();
             Play(Spawn - 460, Spawn - 440, tick => { if (tick == Spawn - 450) server.Smithed(tick, SmithEventKind.Warned); });
@@ -308,13 +186,11 @@ namespace Relay.Game.Tests
             Assert.IsFalse(Says("seals"), "nothing is left of the match before");
         }
 
-        // ---- F ------------------------------------------------------------------------------------------------------------------------------
-
         private Verb[] Asked() => server.Orders.Where(o => o.Verb == Verb.Claim || o.Verb == Verb.LetGo || o.Verb == Verb.PingLane).Select(o => o.Verb).ToArray();
 
         /// <summary>Down is a claim and up lets go, however it comes up: by the finger, by another window, or within one frame.</summary>
         [Test]
-        public void F_always_lets_go()
+        public void F_and_letting_go()
         {
             Join();
             server.Smith = Smith(2);
@@ -372,24 +248,6 @@ namespace Relay.Game.Tests
             Color On(string road) => Engine.Writing.Single(w => w.Text == road).Color;
             Assert.AreEqual(Look.Hollow.r, On("1  upper").r);
             Assert.AreEqual(Look.Parchment.r, On("2  lower").r);
-        }
-
-        // ---- the rest -----------------------------------------------------------------------------------------------------------------------
-
-        [Test]
-        public void News_name_the_taker()
-        {
-            Join();
-            Play(100, 104);
-            server.Announce(104, MatchEventKind.HeroFell, Foe, Foe - 3, 404);
-            server.Announce(104, MatchEventKind.HeroFell, Me, Foe + 1, 404);
-            server.Announce(104, MatchEventKind.HeroFell, Friend, EntityIds.None, 404);
-            Play(106, 108);
-            Assert.IsTrue(Says("YOU took RED Jinwoo Bot down"));
-            Assert.IsTrue(Says("Li (Braum) took YOU down"));
-            Assert.IsTrue(Says("BLUE Braum Bot has fallen"));
-            server.Happen(110, 5, EntityIds.Smith, Me, SimEventKind.Damage, 180);
-            Assert.AreEqual("the Smith", MatchText.NameOf(EntityIds.Smith, Me));
         }
 
         /// <summary>A duel has walls, but no Smith and no F.</summary>

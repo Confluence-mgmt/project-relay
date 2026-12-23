@@ -56,7 +56,7 @@ namespace Relay.Sim
 
         private static bool MayClaim(TickData tick, HeroState hero)
         {
-            if (hero.Has(StatusKind.Stun) || !(!hero.Cast.HasValue || hero.IsBlocking) || HasCast(tick, hero)) return false;
+            if (hero.IsStunned || !(!hero.Cast.HasValue || hero.IsBlocking) || HasCast(tick, hero)) return false;
             return Ranges.InRange(SmithState.Place, hero.Position, SmithState.ClaimReachMm);
         }
 
@@ -116,7 +116,7 @@ namespace Relay.Sim
             foreach (var done in tick.Events)
                 if (done.TargetId == hero.EntityId && (done.Kind == SimEventKind.Damage || done.Kind == SimEventKind.ShieldDamaged)
                     && world.FindHero(done.SourceId) is HeroState source && source.Team != hero.Team) return ClaimBreak.EnemyHeroDamage;
-            if (tick.Pushed.Contains(hero.EntityId) || tick.PutAside.Contains(hero.EntityId)) return ClaimBreak.Displaced;
+            if (tick.Pushed.Contains(hero.EntityId) || tick.PutAside.Contains(hero.EntityId) || hero.Has(StatusKind.Taunt)) return ClaimBreak.Displaced;
             if (LastOf(tick, hero, SmithOrderKind.Claim, SmithOrderKind.LetGo)?.Kind == SmithOrderKind.LetGo) return ClaimBreak.LetGo;
             if (HasCast(tick, hero) || hero.RecallStartTick.HasValue) return ClaimBreak.Cast;
             // Whoever pressed F after it has not taken a step.

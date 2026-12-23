@@ -83,7 +83,7 @@ namespace Relay.Client
         {
             _world = new WorldState(0, heroes);
             var none = new NoOutcomes();
-            var stages = new StageSet { Combat = none, Casting = none, Projectiles = none, Recall = none, Lanes = none, Camps = none, Smith = none, Economy = none, Ending = none };
+            var stages = new StageSet { Combat = none, Casting = none, Projectiles = none, Recall = none, Lanes = none, Camps = none, Smith = none, Economy = none, Ending = none, Specs = none };
             // Only on tick 0 the structures and camps of the map would be put here. No snapshot has said anything of them.
             _world.Tick = 1;
             _units = new ShownUnits(_world, _rules.Map?.Field);
@@ -392,8 +392,8 @@ namespace Relay.Client
             int stunned = 0, disabled = 0;
             foreach (var status in own.Statuses)
             {
-                if (status.Kind == StatusKind.Stun) stunned = Math.Max(stunned, status.EndTick);
-                if (status.Kind == StatusKind.Stun || (status.Kind == StatusKind.Root && slot == AbilitySlot.E)) disabled = Math.Max(disabled, status.EndTick);
+                if (IsStun(status.Kind)) stunned = Math.Max(stunned, status.EndTick);
+                if (IsStun(status.Kind) || (status.Kind == StatusKind.Root && slot == AbilitySlot.E)) disabled = Math.Max(disabled, status.EndTick);
             }
             // Refused at the press, or later. The message about that can be later than the snapshot.
             var why = kept.Through is int through
@@ -404,6 +404,8 @@ namespace Relay.Client
             // The second of two on one tick waits for the next one.
             return Math.Max(KeptCasts.FreeAt(held, disabled, state), kept.ReadTo + 1) >= snapshot.Tick;
         }
+
+        private static bool IsStun(StatusKind kind) => kind == StatusKind.Stun || kind == StatusKind.Taunt;
 
         /// <summary>Makes the small world exactly what this snapshot says. Whoever is not in it is not in the way either.</summary>
         private void Load(SnapshotMessage snapshot)

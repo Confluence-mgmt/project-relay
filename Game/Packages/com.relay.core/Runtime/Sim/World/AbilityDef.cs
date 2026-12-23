@@ -49,6 +49,12 @@ namespace Relay.Sim
                 throw new ArgumentException("Everything must be out before control returns.", nameof(controlTick));
         }
 
+        /// <summary>The same with other parts, for a spec. What is null stays.</summary>
+        internal AbilityDef With(int? cooldownTicks = null, int? controlTick = null, StrikeDef? strikes = null, StrikeDef? finisher = null, DashDef? dash = null, ShotDef? shot = null,
+            GuardDef? guard = null, int? walkingBp = null, bool keepsNextBasic = true) =>
+            new AbilityDef(cooldownTicks ?? CooldownTicks, controlTick ?? ControlTick, Charges, TicksBetweenCasts, strikes ?? Strikes, finisher ?? Finisher, dash ?? Dash, shot ?? Shot,
+                guard ?? Guard, FromLevel, walkingBp ?? WalkingBp, keepsNextBasic ? NextBasic : null, Wall);
+
         /// <summary>From an accepted cast until its charge is back. Charges come back one after another, not side by side.</summary>
         public int CooldownTicks { get; }
 
@@ -165,6 +171,9 @@ namespace Relay.Sim
             CampBp = campBp;
             Amount = amount;
         }
+
+        /// <summary>The same at other moments and with another reach.</summary>
+        internal StrikeDef With(int firstTick, int everyTicks, int rangeMm) => new StrikeDef(firstTick, Count, everyTicks, Damage, rangeMm, HalfAngleDegrees, Status, CampBp, Amount);
 
         public int FirstTick { get; }
         public int Count { get; }
@@ -340,6 +349,10 @@ namespace Relay.Sim
             Amount = amount;
             LaterAmount = laterAmount == default ? amount : laterAmount;
         }
+
+        /// <summary>The same with another reach.</summary>
+        internal ShotDef With(int rangeMm) =>
+            new ShotDef(ReleaseTick, Damage, WidthMm, rangeMm, SpeedMmPerSec, Pierces, ExecuteBelowBp, LaterDamage, HitsMinionsAndCamps, CampBp, Amount, LaterAmount);
 
         public int ReleaseTick { get; }
 

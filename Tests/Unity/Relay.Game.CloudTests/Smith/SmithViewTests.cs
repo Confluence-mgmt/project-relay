@@ -427,5 +427,20 @@ namespace Relay.Game.Tests
             Assert.LessOrEqual(line, without + 64);
             Assert.LessOrEqual(claims, without + 64);
         }
+
+        [Test]
+        public void ZShopAndClaim()
+        {
+            Join(); var made = new MadeUpShop(); var shop = new ShopScreen(() => made); screen.Windows.Add(shop);
+            server.Smith = Smith(2, claims: new SmithClaimSnapshot(Me, Spawn + 500, null)); Play(Spawn + 502, Spawn + 504);
+            Keyboard.current.pKey.wasPressedThisFrame = true; Engine.Frame(); Engine.Frame();
+            TestContext.Progress.WriteLine($"ZZ shop open {shop.Window.IsShown}");
+            Keyboard.current.fKey.isPressed = Keyboard.current.fKey.wasPressedThisFrame = true; Play(Spawn + 506, Spawn + 510);
+            Keyboard.current.digit1Key.wasPressedThisFrame = true; Play(Spawn + 512, Spawn + 514);
+            Rect map = Minimap.Place(Camera.main);
+            Mouse.current.position.Value = new Vector2(map.center.x, Screen.height - map.yMax + 3f); Mouse.current.leftButton.wasPressedThisFrame = true; Play(Spawn + 516, Spawn + 518);
+            Keyboard.current.fKey.isPressed = false; Play(Spawn + 520, Spawn + 524);
+            TestContext.Progress.WriteLine($"ZZ with the shop open: {string.Join(",", Asked())} bought {string.Join(",", made.Asked)}");
+        }
     }
 }

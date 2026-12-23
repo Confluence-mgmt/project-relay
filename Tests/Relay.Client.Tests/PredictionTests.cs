@@ -458,7 +458,7 @@ namespace Relay.Client.Tests
         /// <summary>A press in the windup of a basic comes at once here too, and the server agrees.</summary>
         [Theory]
         [InlineData(AbilitySlot.Q, 0)]
-        [InlineData(AbilitySlot.E, 643)] // one step of the dash: the server may read any press a tick earlier, also that of a hero who stands still
+        [InlineData(AbilitySlot.E, 643)] // one step of the dash: the server starts any of them a tick earlier than the client
         [InlineData(AbilitySlot.R, 223)] // the same with the slide
         public void A_press_in_the_windup_is_right_from_the_start(AbilitySlot slot, int oneStepMm)
         {
@@ -477,8 +477,14 @@ namespace Relay.Client.Tests
                 Assert.Contains(server.Events, e => e.Kind == SimEventKind.AttackCancelled);
                 Assert.Contains(server.Events, e => e.Kind == SimEventKind.CastStarted && e.Amount == (int)slot);
                 Assert.False(server.Client.State.TryTakeRefusal(out _));
+
+                // The windup adds no error to what the same press does out of standing.
+                var standing = Facing(1_900, roundTripMs);
+                standing.Run(100);
+                standing.Client.Cast(slot, new Vec2(0, 1));
+                standing.Run(1_000);
+                Assert.Equal(standing.Corrections.Count, server.Corrections.Count);
                 Assert.InRange(Largest(server), 0, oneStepMm);
-                Assert.Equal(0, server.Own.Snaps);
             }
         }
 

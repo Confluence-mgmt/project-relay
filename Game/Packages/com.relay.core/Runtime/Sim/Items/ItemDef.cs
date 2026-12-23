@@ -27,10 +27,21 @@ namespace Relay.Sim
         /// <summary>For someone who owns none of its parts.</summary>
         public int Price { get; }
 
+        /// <summary>What is left to pay when all of its parts are there. For a plain part all of it.</summary>
+        public int CombinePrice
+        {
+            get
+            {
+                int price = Price;
+                foreach (var part in _parts) price -= ItemTable.Of(part).Price;
+                return price;
+            }
+        }
+
         public ItemRole Role { get; }
         public ItemPassive Passive { get; }
 
-        /// <summary>What it is built from, none for a part. One can be in it twice.</summary>
+        /// <summary>What it is built from, none for a plain part. They may have parts themselves, and one can be in it twice.</summary>
         public IReadOnlyList<ItemId> Parts => _parts;
 
         /// <summary>For the sheet of its owner.</summary>

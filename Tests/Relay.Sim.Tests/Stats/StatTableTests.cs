@@ -92,7 +92,7 @@ namespace Relay.Sim.Tests.Stats
                 return hasher.Checksum;
             }
             Assert.Equal(3, new[] { new AttackPace(), new AttackPace().Attack(2_501, true).Next, new AttackPace().Attack(2_502, true).Next }.Select(p => Sum(p.WriteTo)).Distinct().Count());
-            Assert.Equal(3, new[] { new CritMeter(), new CritMeter().Release(1).Next, new CritMeter().Release(2_500).Next }.Select(m => Sum(m.WriteTo)).Distinct().Count());
+            Assert.Equal(3, new[] { new CritDice(), new CritDice().Release(1, 1, 1).Next, new CritDice().Release(1, 1, 2_500).Next }.Select(m => Sum(m.WriteTo)).Distinct().Count());
             Assert.Equal(3, new[] { new HeroLevel(), new HeroLevel().Add(1).Next, new HeroLevel().Add(6_000).Next }.Select(l => Sum(l.WriteTo)).Distinct().Count());
         }
     }

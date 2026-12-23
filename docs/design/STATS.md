@@ -25,8 +25,8 @@ You were right: we had no stat system. A hero had health, damage and speed, and 
 4. **Your ultimate comes at level 3** and gets stronger at 6 and 9.
 5. **Every hero is physical or magic with every button**, so you can read the other team and buy the right defence.
 
-**What we left out:** mana, and everything that is only there to be a number on a sheet. **What is ours:** a critical hit is not a roll of the dice. It fills up. With 25% crit, every
-fourth hit is a crit, and both players see it glowing before it comes. So you can block it. Luck does not decide a duel in a game about blocking.
+**What we left out:** mana, and everything that is only there to be a number on a sheet. **Critical hits** are luck, as in League (R123): crit chance on items, 200% damage, and
+nobody knows before the hit lands. As in League it is not pure luck: after misses the chance rises, after a crit it falls.
 
 **What it costs.** Gold that buys power makes a lead worth more. How much, and what holds it back, is measured in `ITEMS.md`.
 
@@ -41,7 +41,7 @@ fourth hit is a crit, and both players see it glowing before it comes. So you ca
 | Ability power (AP) | **Take** | Sable and Mira. One common "power" would be shorter, but then every damage item fits every hero, and the shop has no roles |
 | Attack speed | **Take**, same cap: 2.5 a second | |
 | Ability haste | **Take** in place of cooldown reduction | Each point is worth the same as the one before. That is why Riot made the change [1] |
-| Critical strike | **Take, without luck** | Chance fills a meter. See below |
+| Critical strike | **Take** | Luck, smoothed as in League. See below |
 | Lifesteal | **Take** | Basics only |
 | Omnivamp | **Leave out** | A second stat for healing from damage. If a spec heals from an ability, its text says so |
 | Lethality, armor penetration, magic penetration | **Take** three: flat armor, % armor, % magic resist | The answers to a tank. Armor *reduction* (the target loses armor for all) is left out |
@@ -87,14 +87,17 @@ Whole numbers only. Shares in basis points (bp), 10,000 is 100%. Every division 
   defence never makes a good block pay less. Shields take damage after armor. The execute
   of Dragon Kick looks at the share of health.
 
-### A crit you can see
+### Crits (R123)
 
-Each basic adds the hero's crit chance to his **crit meter** when it is released. At 100% that hit is a crit and the meter goes down by 100%. So 25% is every fourth hit, 50% every second one.
+Each basic that is released at somebody who can feel it is a throw of the dice with the crit chance of the sheet. A crit does 200%, with Dead Eye 230%.
 
-- **Shown:** before the crit, his fist or arrow glows, for everyone. A crit can be blocked like any basic, and a player who sees it coming will try.
-- The meter runs on minions too, so a good player arrives in a duel with a glowing arrow, and a good enemy knows.
-- League itself bends its dice: after hits without a crit the chance goes up [3]. We go the whole way, because our duels last seven seconds, not thirty, and because blocking is the heart of the game.
-- Abilities do not crit. One exception is written on the card of Jinwoo's Killing Blow.
+- **Not pure luck, as in League** [3]: the chance of the next basic is the one of the sheet plus a fifth of the luck he is owed. What he is owed grows by his chance with each basic and falls by a whole crit with each crit.
+  Never more than twice the chance of the sheet, which five misses in a row reach. With 25%: 25, 30, 35, 40, 45, 50, 50 ... and 10 after a first lucky one. In the long run it is exactly what the sheet says.
+- What that does with 25%: two crits in a row are rarer than with plain dice, and waiting more than ten hits happens in less than 3 of 100 cases instead of 6 (`CritTests`).
+- **Server only.** The dice come from the match's seed, the hero and the number of his basic. So a replay has the same crits, and what others do changes nothing. The seed never leaves the server. The client never predicts a crit: it shows one when it lands.
+- **Blocks:** a crit is blocked like any basic, and then it is spent.
+- **Abilities do not crit,** unless a card says so. One does: the last punch of Killing Blow, always, for 150%. So luck never decides whether a button kills, and "one button never kills a healthy hero" holds as before.
+- Gates, cores and ramparts are never hit by a crit, as in League [3].
 
 ## The heroes
 

@@ -14,8 +14,8 @@ namespace Relay.Sim
     {
         // ---- the shop ----------------------------------------------------------------------------------------------------------------
 
-        public const int StartGold = 200;
-        public const int PartPrice = 200, BootsPrice = 400, FullPrice = 800;
+        /// <summary>League's own. Every price in here is League's too, that of the item it is most like (ITEMS.md says which, and which of them we only remember).</summary>
+        public const int StartGold = 500;
 
         /// <summary>What a sale pays, of the price without parts, rounded down.</summary>
         public const int SaleBp = 7_000;
@@ -71,52 +71,62 @@ namespace Relay.Sim
 
         // ---- parts, boots, items -----------------------------------------------------------------------------------------------------
 
-        // Parts alone are weak on purpose: about half of what they cost. Finishing an item is the jump.
+        // The last number before the parts is the price of the whole. What is left of it without the parts is the cost of putting them together.
         public static readonly IReadOnlyList<ItemDef> All = new[]
         {
-            Part(IronSpike, "Iron Spike", Plus(AttackDamage, 6)),
-            Part(GlowShard, "Glow Shard", Plus(AbilityPower, 11)),
-            Part(HeartStone, "Heart Stone", Plus(Health, 45)),
-            Part(PlateScrap, "Plate Scrap", Plus(Armor, 7)),
-            Part(WovenCharm, "Woven Charm", Plus(MagicResist, 7)),
-            Part(Sandals, "Sandals", Plus(MoveSpeed, 200)),
-            Part(GlassBead, "Glass Bead", Plus(CritChance, 800)),
-            Part(SandGlass, "Sand Glass", Plus(Haste, 5)),
-            Part(LeechTooth, "Leech Tooth", Plus(Lifesteal, 400)),
-            Part(FineNeedle, "Fine Needle", Plus(Lethality, 8)),
-            Part(QuickString, "Quick String", Plus(AttackSpeed, 800)),
+            Part(IronSpike, "Iron Spike", 350, Plus(AttackDamage, 3)),
+            Part(GlowShard, "Glow Shard", 400, Plus(AbilityPower, 6)),
+            Part(HeartStone, "Heart Stone", 400, Plus(Health, 25)),
+            Part(PlateScrap, "Plate Scrap", 300, Plus(Armor, 3)),
+            Part(WovenCharm, "Woven Charm", 400, Plus(MagicResist, 4)),
+            Part(Sandals, "Sandals", 300, Plus(MoveSpeed, 200)),
+            Part(GlassBead, "Glass Bead", 600, Plus(CritChance, 1_000)),
+            Part(SandGlass, "Sand Glass", 250, Plus(Haste, 2)),
+            Middle(LeechTooth, "Leech Tooth", 900, From(IronSpike), Plus(Lifesteal, 400), Plus(AttackDamage, 5)),
+            Middle(FineNeedle, "Fine Needle", 1_000, From(IronSpike, IronSpike), Plus(Lethality, 5), Plus(AttackDamage, 7)),
+            Part(QuickString, "Quick String", 250, Plus(AttackSpeed, 400)),
 
-            Boots(IronSoles, "Iron Soles", Plus(MoveSpeed, 400), Plus(Armor, 12)),
-            Boots(StillSoles, "Still Soles", Plus(MoveSpeed, 400), Plus(MagicResist, 12), Plus(Tenacity, 2_000)),
-            Boots(QuickSoles, "Quick Soles", Plus(MoveSpeed, 400), Plus(AttackSpeed, 1_400)),
-            Boots(ClearSoles, "Clear Soles", Plus(MoveSpeed, 400), Plus(Haste, 8)),
+            Middle(StoneMaul, "Stone Maul", 875, From(IronSpike), Plus(AttackDamage, 8)),
+            Middle(GreatHeart, "Great Heart", 900, From(HeartStone), Plus(Health, 55)),
+            Middle(RingCoat, "Ring Coat", 800, From(PlateScrap), Plus(Armor, 8)),
+            Middle(WardedCloak, "Warded Cloak", 850, From(WovenCharm), Plus(MagicResist, 10)),
+            Middle(SwornHammer, "Sworn Hammer", 1_050, From(IronSpike, IronSpike, SandGlass), Plus(AttackDamage, 7), Plus(Haste, 3)),
+            Middle(RedAxe, "Red Axe", 1_100, From(IronSpike, HeartStone), Plus(AttackDamage, 6), Plus(Health, 35)),
+            Middle(TallCandle, "Tall Candle", 850, From(GlowShard), Plus(AbilityPower, 13)),
+            Middle(AshPage, "Ash Page", 850, From(GlowShard, SandGlass), Plus(AbilityPower, 9), Plus(Haste, 3)),
+            Middle(TwinString, "Twin String", 700, From(QuickString, QuickString), Plus(AttackSpeed, 1_200)),
 
-            Full(Grudgebearer, "Grudgebearer", ItemRole.Fighter, ItemPassive.Grudge, IronSpike, HeartStone, Plus(AttackDamage, 14), Plus(Health, 100)),
-            Full(Counterweight, "Counterweight", ItemRole.Fighter, ItemPassive.Answer, IronSpike, SandGlass, Plus(AttackDamage, 20), Plus(Haste, 8)),
-            Full(UnfallenSash, "Unfallen Sash", ItemRole.Fighter, ItemPassive.Unfallen, HeartStone, IronSpike, Plus(Health, 100), Plus(AttackDamage, 14)),
+            Boots(IronSoles, "Iron Soles", 1_200, From(Sandals, PlateScrap), Plus(MoveSpeed, 400), Plus(Armor, 12)),
+            Boots(StillSoles, "Still Soles", 1_250, From(Sandals, WovenCharm), Plus(MoveSpeed, 400), Plus(MagicResist, 12), Plus(Tenacity, 2_000)),
+            Boots(QuickSoles, "Quick Soles", 1_100, From(Sandals, QuickString, QuickString), Plus(MoveSpeed, 400), Plus(AttackSpeed, 1_400)),
+            Boots(ClearSoles, "Clear Soles", 900, From(Sandals, SandGlass), Plus(MoveSpeed, 400), Plus(Haste, 8)),
 
-            Full(NettleMail, "Nettle Mail", ItemRole.Tank, ItemPassive.Sting, PlateScrap, HeartStone, Plus(Armor, 20), Plus(Health, 80)),
-            Full(Hushcloak, "Hushcloak", ItemRole.Tank, ItemPassive.Hush, WovenCharm, HeartStone, Plus(MagicResist, 26), Plus(Health, 110)),
-            Full(Slowheart, "Slowheart", ItemRole.Tank, ItemPassive.SlowBlood, HeartStone, HeartStone, Plus(Health, 300)),
-            Full(OathBanner, "Oath Banner", ItemRole.Tank, ItemPassive.Oath, PlateScrap, WovenCharm, Plus(Armor, 16), Plus(MagicResist, 16), Plus(Haste, 8)),
+            Full(Grudgebearer, "Grudgebearer", 3_000, ItemRole.Fighter, ItemPassive.Grudge, From(RedAxe, IronSpike, IronSpike, HeartStone), Plus(AttackDamage, 14), Plus(Health, 100)),
+            Full(Counterweight, "Counterweight", 3_100, ItemRole.Fighter, ItemPassive.Answer, From(SwornHammer, StoneMaul, IronSpike), Plus(AttackDamage, 21), Plus(Haste, 8)),
+            Full(UnfallenSash, "Unfallen Sash", 3_200, ItemRole.Fighter, ItemPassive.Unfallen, From(RedAxe, StoneMaul, HeartStone), Plus(Health, 110), Plus(AttackDamage, 15)),
 
-            Full(Stormstring, "Stormstring", ItemRole.Marksman, ItemPassive.Storm, QuickString, IronSpike, Plus(AttackSpeed, 1_800), Plus(AttackDamage, 10)),
-            Full(DeadEye, "Dead Eye", ItemRole.Marksman, ItemPassive.DeadEye, GlassBead, IronSpike, Plus(CritChance, 2_500), Plus(AttackDamage, 12)),
-            Full(RedThread, "Red Thread", ItemRole.Marksman, ItemPassive.Overflow, LeechTooth, IronSpike, Plus(Lifesteal, 1_000), Plus(AttackDamage, 20)),
-            Full(Giantfeller, "Giantfeller", ItemRole.Marksman, ItemPassive.Giantfeller, IronSpike, FineNeedle, Plus(AttackDamage, 18), Plus(ArmorPenetration, 2_500)),
+            Full(NettleMail, "Nettle Mail", 2_450, ItemRole.Tank, ItemPassive.Sting, From(RingCoat, PlateScrap, HeartStone, HeartStone), Plus(Armor, 17), Plus(Health, 65)),
+            Full(Hushcloak, "Hushcloak", 2_900, ItemRole.Tank, ItemPassive.Hush, From(WardedCloak, WardedCloak, HeartStone), Plus(MagicResist, 25), Plus(Health, 105)),
+            Full(Slowheart, "Slowheart", 3_100, ItemRole.Tank, ItemPassive.SlowBlood, From(GreatHeart, GreatHeart, HeartStone), Plus(Health, 310)),
+            Full(OathBanner, "Oath Banner", 2_200, ItemRole.Tank, ItemPassive.Oath, From(RingCoat, WovenCharm, SandGlass), Plus(Armor, 12), Plus(MagicResist, 12), Plus(Haste, 6)),
 
-            Full(AmbushersKnife, "Ambusher's Knife", ItemRole.Assassin, ItemPassive.Ambush, FineNeedle, IronSpike, Plus(Lethality, 12), Plus(AttackDamage, 15)),
-            Full(NightstepCloak, "Nightstep Cloak", ItemRole.Assassin, ItemPassive.Nightstep, IronSpike, SandGlass, Plus(AttackDamage, 22), Plus(Haste, 10)),
-            Full(Rustfang, "Rustfang", ItemRole.Assassin, ItemPassive.Rust, IronSpike, HeartStone, Plus(AttackDamage, 18), Plus(Health, 100)),
+            Full(Stormstring, "Stormstring", 3_000, ItemRole.Marksman, ItemPassive.Storm, From(TwinString, StoneMaul, QuickString), Plus(AttackSpeed, 1_800), Plus(AttackDamage, 10)),
+            Full(DeadEye, "Dead Eye", 3_500, ItemRole.Marksman, ItemPassive.DeadEye, From(StoneMaul, StoneMaul, GlassBead), Plus(CritChance, 2_500), Plus(AttackDamage, 16)),
+            Full(RedThread, "Red Thread", 3_400, ItemRole.Marksman, ItemPassive.Overflow, From(LeechTooth, StoneMaul, StoneMaul), Plus(Lifesteal, 1_000), Plus(AttackDamage, 21)),
+            Full(Giantfeller, "Giantfeller", 3_300, ItemRole.Marksman, ItemPassive.Giantfeller, From(FineNeedle, StoneMaul, IronSpike), Plus(AttackDamage, 20), Plus(ArmorPenetration, 2_500)),
 
-            Full(Cinderbook, "Cinderbook", ItemRole.Mage, ItemPassive.Cinders, GlowShard, GlowShard, Plus(AbilityPower, 50)),
-            Full(HollowStar, "Hollow Star", ItemRole.Mage, ItemPassive.None, GlowShard, GlowShard, Plus(AbilityPower, 34), Plus(MagicPenetration, 3_000)),
-            Full(Frostglass, "Frostglass", ItemRole.Mage, ItemPassive.Frost, GlowShard, HeartStone, Plus(AbilityPower, 34), Plus(Health, 100)),
-            Full(AshVeil, "Ash Veil", ItemRole.Mage, ItemPassive.Ash, GlowShard, SandGlass, Plus(AbilityPower, 38), Plus(Haste, 10)),
+            Full(AmbushersKnife, "Ambusher's Knife", 2_800, ItemRole.Assassin, ItemPassive.Ambush, From(FineNeedle, IronSpike, IronSpike), Plus(Lethality, 11), Plus(AttackDamage, 14)),
+            Full(NightstepCloak, "Nightstep Cloak", 3_000, ItemRole.Assassin, ItemPassive.Nightstep, From(SwornHammer, StoneMaul, IronSpike), Plus(AttackDamage, 22), Plus(Haste, 10)),
+            Full(Rustfang, "Rustfang", 2_800, ItemRole.Assassin, ItemPassive.Rust, From(RedAxe, StoneMaul, HeartStone), Plus(AttackDamage, 17), Plus(Health, 95)),
+
+            Full(Cinderbook, "Cinderbook", 3_000, ItemRole.Mage, ItemPassive.Cinders, From(TallCandle, TallCandle, GlowShard), Plus(AbilityPower, 50)),
+            Full(HollowStar, "Hollow Star", 3_000, ItemRole.Mage, ItemPassive.None, From(TallCandle, GlowShard, GlowShard), Plus(AbilityPower, 34), Plus(MagicPenetration, 3_000)),
+            Full(Frostglass, "Frostglass", 2_600, ItemRole.Mage, ItemPassive.Frost, From(TallCandle, GlowShard, HeartStone), Plus(AbilityPower, 30), Plus(Health, 85)),
+            Full(AshVeil, "Ash Veil", 2_850, ItemRole.Mage, ItemPassive.Ash, From(AshPage, TallCandle, GlowShard), Plus(AbilityPower, 36), Plus(Haste, 10)),
 
             // The 20% stronger heals and shields of Kindness are a stat, so they stand here.
-            Full(KindLantern, "Kind Lantern", ItemRole.Support, ItemPassive.Kindness, GlowShard, SandGlass, Plus(AbilityPower, 34), Plus(Haste, 8), Plus(HealPower, 2_000)),
-            Full(Pactstone, "Pactstone", ItemRole.Support, ItemPassive.Pact, HeartStone, PlateScrap, Plus(Health, 100), Plus(Armor, 12), Plus(Haste, 8)),
+            Full(KindLantern, "Kind Lantern", 2_200, ItemRole.Support, ItemPassive.Kindness, From(AshPage, GlowShard, SandGlass), Plus(AbilityPower, 25), Plus(Haste, 6), Plus(HealPower, 2_000)),
+            Full(Pactstone, "Pactstone", 2_300, ItemRole.Support, ItemPassive.Pact, From(GreatHeart, PlateScrap, SandGlass), Plus(Health, 75), Plus(Armor, 9), Plus(Haste, 6)),
         };
 
         // ---- what to buy -------------------------------------------------------------------------------------------------------------
@@ -128,7 +138,7 @@ namespace Relay.Sim
         public static readonly IReadOnlyList<ItemBuild> Builds = new[]
         {
             new ItemBuild(StatTable.Jinwoo, "Iron Body", SwapWhen.OneIsMage, Hushcloak, 3, UnfallenSash, IronSoles, NettleMail, Grudgebearer, Hushcloak, Slowheart),
-            new ItemBuild(StatTable.Jinwoo, "Killing Blow", SwapWhen.TwoWearArmor, Giantfeller, 3, AmbushersKnife, ClearSoles, DeadEye, NightstepCloak, Giantfeller, UnfallenSash),
+            new ItemBuild(StatTable.Jinwoo, "Killing Blow", SwapWhen.TwoWearArmor, Giantfeller, 3, AmbushersKnife, ClearSoles, UnfallenSash, NightstepCloak, Giantfeller, DeadEye),
             new ItemBuild(StatTable.Braum, "Warrior", SwapWhen.OneHeals, Rustfang, 3, UnfallenSash, ClearSoles, Grudgebearer, Rustfang, Counterweight, NettleMail),
             new ItemBuild(StatTable.Braum, "Vanguard", SwapWhen.OneIsMageAndNoneHeals, Hushcloak, 1, NettleMail, IronSoles, Slowheart, Hushcloak, OathBanner, Pactstone),
             new ItemBuild(StatTable.Kite, "Hunter", SwapWhen.TwoWearArmor, Giantfeller, 3, Stormstring, QuickSoles, DeadEye, RedThread, Giantfeller, UnfallenSash),
@@ -164,13 +174,18 @@ namespace Relay.Sim
 
         private static StatBonus Plus(StatKind stat, int amount) => new StatBonus(stat, amount);
 
-        private static ItemDef Part(ItemId id, string name, params StatBonus[] stats) =>
-            new ItemDef(id, name, ItemKind.Part, PartPrice, ItemRole.None, ItemPassive.None, Array.Empty<ItemId>(), stats);
+        private static ItemId[] From(params ItemId[] parts) => parts;
 
-        private static ItemDef Boots(ItemId id, string name, params StatBonus[] stats) =>
-            new ItemDef(id, name, ItemKind.Boots, BootsPrice, ItemRole.None, ItemPassive.None, new[] { Sandals }, stats);
+        private static ItemDef Part(ItemId id, string name, int price, params StatBonus[] stats) =>
+            new ItemDef(id, name, ItemKind.Part, price, ItemRole.None, ItemPassive.None, Array.Empty<ItemId>(), stats);
 
-        private static ItemDef Full(ItemId id, string name, ItemRole role, ItemPassive passive, ItemId first, ItemId second, params StatBonus[] stats) =>
-            new ItemDef(id, name, ItemKind.Full, FullPrice, role, passive, new[] { first, second }, stats);
+        private static ItemDef Middle(ItemId id, string name, int price, ItemId[] parts, params StatBonus[] stats) =>
+            new ItemDef(id, name, ItemKind.Middle, price, ItemRole.None, ItemPassive.None, parts, stats);
+
+        private static ItemDef Boots(ItemId id, string name, int price, ItemId[] parts, params StatBonus[] stats) =>
+            new ItemDef(id, name, ItemKind.Boots, price, ItemRole.None, ItemPassive.None, parts, stats);
+
+        private static ItemDef Full(ItemId id, string name, int price, ItemRole role, ItemPassive passive, ItemId[] parts, params StatBonus[] stats) =>
+            new ItemDef(id, name, ItemKind.Full, price, role, passive, parts, stats);
     }
 }

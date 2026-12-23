@@ -63,7 +63,7 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R56 | 08 | A fountain is no killer. The kill goes to the last enemy hero who hurt him within 8 s, otherwise to nobody (follows R23) | Default |
 | R57 | 09 | Ember's bolt is 0.2 m wide. It leaves when the target is within 6 m, also behind a wall, and the wall takes it | Default |
 | R58 | 09, 32 | Camps walk through heroes and minions and stop only at walls, so nobody can block one from going home | Default |
-| R59 | 09 | Abilities get their own share of damage against camps: Jinwoo's Q 36% (measured on the first route, any value from 33 to 39 gives the written times), Braum's Q 140%. T-061 settles camps, shares and pace together | Default |
+| R59 | 09 | Abilities get their own share of damage against camps: Jinwoo's Q 36% (measured on the first route, any value from 33 to 39 gives the written times), Braum's Q 140%. **Fallen with T-068**, see R82 | Default |
 | R60 | 07 | A hero is in the overtime ring when his middle is within 5 m of the centre, edge included, judged after movement and deaths of the tick. The count belongs to the team. A hero still immune after a return counts too | Default |
 | R61 | 07, 32 | Both teams always see who holds the ring and how far they are, even when they do not see the heroes in it. Otherwise nobody can contest in time | Default |
 | R62 | 04, 06 | An attack order on someone the team does not see is answered like one on nobody. Structures are always seen | Default |
@@ -104,3 +104,4 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R97 | 09, 14 | The 10% around the first round of the jungle holds for the heroes meant for it, today Jinwoo and Braum. Everyone else must be able to finish it alive. Kite is slower and gets no share of his own | T-068, 23 December |
 | R98 | 05, 11 | A hero's blow on a hero lands up to 2.0 m past its reach, so nobody just walks out of it. A dash still does. On minions, camps and for minions it stays 0.25 m. T-090 replaces most of the 2.0 m by a step of the attacker. Changes R64 and the 0.25 m of section 11 when T-082 merges | T-082, 23 December |
 | R99 | 09 | An archer may clear a camp nearly unhurt by circling inside the ring and clicking well. It is slower than a jungler and it is what archers are for | Review of T-068, 23 December |
+| R100 | 22 | A bot of regular strength plays a leaver's hero fully, not only retreating and defending, so his friends keep a real match. He gets the seat back at once when he returns | T-081, 23 December |

@@ -9,8 +9,66 @@ namespace Relay.Tools.Matrix
     /// Whether everything in a meeting has a cause that can be seen. Each hit belongs to one press by its cast id, and the numbers of that
     /// button say on which ticks it may hit and how often. So a press that is long over explains nothing.
     /// </summary>
-    internal static class Causes
+    public static class Causes
     {
+        /// <summary>
+        /// Reasons for <see cref="FlagKind.OneTickDecides"/> that are the same for all buttons. Edge: one of them walks or aims beside, and a
+        /// few millimetres or degrees more change the result. Together: both fall on the very same tick, or stun each other on it for the same time and about the same damage.
+        /// </summary>
+        public const string Edge = "edge", Together = "together";
+
+        /// <summary>With more single ticks than this at an edge, a pair is a case of its own.</summary>
+        public const int MostEdges = 3;
+
+        /// <summary>The button of one side, or both when the side is below zero or pressed nothing.</summary>
+        public static string ButtonOf(Exchange e, int side) =>
+            side >= 0 && e.Press(side) is Press press ? $"{e.Id(side)} {press.Name}" : $"{e.Id(0)} {e.Press(0)?.Name} x {e.Id(1)} {e.Press(1)?.Name}";
+
+        /// <summary>An edge is one only when so little changes the result: a hand's width, or the least that a cursor moves.</summary>
+        public const int NudgeMm = 50, NudgeDegrees = 2;
+
+        /// <summary>The cause of a single tick.</summary>
+        /// <param name="swing">The damage that hangs on it.</param>
+        /// <param name="replay">Plays the same meeting, at the same offset, in another scene.</param>
+        public static string OfOneTick(Exchange here, int swing, Func<Scene, Exchange> replay)
+        {
+            string own = ButtonOf(here, -1);
+            if (here.DeathOf(0) == here.DeathOf(1) && here.DeathOf(0) < Exchange.Never) return Together;
+            var stuns = StunsOf(here, 0);
+            var back = StunsOf(here, 1);
+            // The same tick is not enough: it has to cost both the same.
+            if (stuns.Count > 0 && back.Count > 0 && stuns[0].Tick == back[0].Tick)
+                return stuns.SequenceEqual(back) && Math.Abs(here.Damage(0) - here.Damage(1)) < Flags.SwingHp ? Together : own;
+            // More than one whole button is no graze any more.
+            return swing <= Math.Max(All(here, 0), All(here, 1)) && Nudged(here.Scene).Any(s => Flags.Result(replay(s)) != Flags.Result(here)) ? Edge : own;
+
+            static int All(Exchange e, int side) => e.Press(side) is Press press ? (press with { Away = false }).Hits(e.Def(side)).Sum(h => h.Damage) : 0;
+            static List<(int Tick, int End)> StunsOf(Exchange e, int by) =>
+                e.Moments.Where(m => m.By == by && m.Kind == SimEventKind.StatusApplied && m.Amount == (int)StatusKind.Stun).Select(m => (m.Tick, e.Frames[1 - by][m.Tick].StunEnd)).ToList();
+        }
+
+        /// <summary>The scenes right beside this one. None when both stand and aim well: nothing is at an edge there by accident.</summary>
+        private static IEnumerable<Scene> Nudged(Scene s)
+        {
+            if (s.AimOff == 0 && s.OtherAimOff == 0 && s.Walk == Walk.Stands && s.OtherWalk == Walk.Stands) yield break;
+            foreach (int way in new[] { -1, 1 })
+            {
+                yield return s with { DistanceMm = s.DistanceMm + way * NudgeMm };
+                if (s.AimOff != 0) yield return s with { AimOff = s.AimOff + way * NudgeDegrees };
+                if (s.OtherAimOff != 0) yield return s with { OtherAimOff = s.OtherAimOff + way * NudgeDegrees };
+            }
+        }
+
+        /// <summary>A pair that is full of edges is no matter of a few millimetres any more.</summary>
+        public static void OwnUpToTooMany(PairResult pair)
+        {
+            if (pair.Flags.Count(IsEdge) <= MostEdges) return;
+            for (int i = 0; i < pair.Flags.Count; i++)
+                if (IsEdge(pair.Flags[i])) pair.Flags[i] = pair.Flags[i] with { Cause = pair.Name };
+
+            static bool IsEdge(Flag f) => f.Kind == FlagKind.OneTickDecides && f.Cause == Edge;
+        }
+
         private static bool IsHit(SimEventKind kind) => kind is SimEventKind.Damage or SimEventKind.Blocked or SimEventKind.ShieldDamaged;
 
         /// <summary>Who has a question, and on which tick.</summary>

@@ -78,9 +78,7 @@ namespace Relay.Sim.Tests.Loop
             int kind = random.Next(100);
             int reach = withCasts ? 3_000 : 8_000;
             if (kind < 35) return Move(random.Next(2 * reach + 1) - reach, random.Next(2 * reach + 1) - reach);
-            if (kind < 45) return Move(random.Next(2 * reach + 1) - reach, random.Next(2 * reach + 1) - reach, Verb.AttackMove);
-            if (kind < 87) return Of(Verb.AttackTarget, seat < 3 ? 4 + random.Next(3) : 1 + random.Next(3));
-            if (kind < 88) return Of(Verb.HitBack, random.Next(4) == 0 ? 0 : 1);
+            if (kind < 88) return Of(Verb.AttackTarget, seat < 3 ? 4 + random.Next(3) : 1 + random.Next(3));
             if (kind < 91) return Of(Verb.Stop);
             if (kind < 94) return Of(Verb.Hold);
             if (kind < 96) return Of(Verb.AttackTarget, seat < 3 ? 1 + random.Next(3) : 4 + random.Next(3)); // an ally
@@ -89,7 +87,7 @@ namespace Relay.Sim.Tests.Loop
             return Of((Verb)77);
 
             int Aim(int size) => size == 6_000 ? random.Next(12_001) - 6_000 : random.Next(2) == 0 ? size : -size;
-            Command Move(int x, int y, Verb verb = Verb.Move) => new Command(seat, sequence, tick, verb, EntityIds.None, x, y);
+            Command Move(int x, int y) => new Command(seat, sequence, tick, Verb.Move, EntityIds.None, x, y);
             Command Of(Verb verb, int target = EntityIds.None) => new Command(seat, sequence, tick, verb, target, 0, 0);
         }
     }

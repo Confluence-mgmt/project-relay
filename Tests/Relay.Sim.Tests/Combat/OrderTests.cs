@@ -1,4 +1,5 @@
 using Relay.Sim;
+using Relay.Sim.Tests.Loop;
 using Relay.Sim.Tests.Movement;
 using Relay.Sim.Tests.World;
 using static Relay.Sim.Tests.World.TestField;
@@ -280,6 +281,45 @@ namespace Relay.Sim.Tests.Combat
             Assert.Equal(12, replay.Commands.Count);
             var verdict = ReplayVerifier.Verify(replay, "rules");
             Assert.True(verdict.Outcome == ReplayOutcome.Match, verdict.Message);
+        }
+
+        /// <summary>
+        /// Random play in which one attack in three is an attack-move and everybody hits back: east and west swapped it is the same match, and played again too.
+        /// </summary>
+        [Fact]
+        public void Random_play_stays_mirrored()
+        {
+            int marches = 0, own = 0;
+            for (ulong seed = 1; seed <= 6; seed++)
+            {
+                const int ticks = 2_000;
+                var script = CommandScript.RandomWithCasts(seed, ticks, 0, 1, 2, 3, 4, 5).Select(arrived => (IReadOnlyList<StampedCommand>)arrived.Select(Changed).ToList()).ToList();
+                var swapped = CommandScript.Mirrored(script);
+                Simulation match = new(seed, Fighters()), mirror = new(seed, Fighters()), again = new(seed, Fighters());
+                for (int i = 0; i < ticks; i++)
+                {
+                    var tick = match.Step(script[i]);
+                    Assert.Equal(SimulationTests.Outcomes(tick, id => id), SimulationTests.Outcomes(mirror.Step(swapped[i]), CommandScript.MirroredId));
+                    SimulationTests.AssertMirrored(match.World, mirror.World);
+                    again.Step(script[i]);
+                    marches += match.World.Heroes.Count(h => h.Order == OrderKind.AttackMove && h.Windup.HasValue);
+                    own += match.World.Heroes.Count(h => h.Order == OrderKind.None && h.Windup.HasValue);
+                }
+                Assert.Equal(TestWorlds.Checksum(match.World), TestWorlds.Checksum(again.World));
+            }
+            Assert.True(marches > 100 && own > 100, $"{marches} {own}");
+
+            static HeroDef[] Fighters() => Enumerable.Range(0, 6).Select(_ => TestWorlds.Fighter()).ToArray();
+
+            static StampedCommand Changed(StampedCommand stamped)
+            {
+                Command c = stamped.Command;
+                if (c.Sequence == 1) return With(Verb.HitBack, 1, 0, 0);
+                if (c.Verb != Verb.AttackTarget || c.Sequence % 3 != 0) return stamped;
+                return With(Verb.AttackMove, EntityIds.None, c.Sequence * 577 % 6_000 - 3_000, c.Sequence * 811 % 6_000 - 3_000);
+
+                StampedCommand With(Verb verb, int target, int x, int y) => new StampedCommand(stamped.AcceptedTick, new Command(c.Seat, c.Sequence, c.ClientTick, verb, target, x, y));
+            }
         }
     }
 }

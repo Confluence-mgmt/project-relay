@@ -38,7 +38,7 @@ namespace Relay.Server.Tests
             var memory = busy.Rig.Host.World.EconomyMemory;
             Assert.True(memory.GoldOf(4) > quiet.Rig.Host.World.EconomyMemory.GoldOf(4) + 1_000);
             Assert.True(memory.BountyOf(4).ShownGold > quiet.Rig.Host.World.EconomyMemory.BountyOf(4).ShownGold, $"{memory.BountyOf(4).ShownGold}");
-            Assert.True(busy.Rig.Host.World.Heroes[4].Rank > 0);
+            Assert.True(busy.Rig.Host.World.Heroes[4].Level > 1);
 
             // He knows his own, and his team does not either.
             Assert.Equal(memory.GoldOf(4), busy.Rig.Clients[4].Views[^1].Match!.Gold);

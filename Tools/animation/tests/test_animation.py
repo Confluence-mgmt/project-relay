@@ -32,7 +32,8 @@ class Clips(unittest.TestCase):
         for n in MOVES: self.assertEqual(checks.run(C.Clip(n))[0], [], n)
     def test_moves_land_when_the_simulation_says(self):
         kit = (Path(__file__).resolve().parents[3] / "Game/Packages/com.relay.core/Runtime/Sim/Heroes/Jinwoo/JinwooKit.cs").read_text(); num = lambda pat: [int(x) for x in re.search(pat, kit, re.S).groups()]
-        windup, = num(r"windupTicks: (\d+)"); a, count, every, last = num(r"strikes: new StrikeDef\(firstTick: (\d+), count: (\d+), everyTicks: (\d+).*?finisher: new StrikeDef\(firstTick: (\d+)")
+        stats = (Path(__file__).resolve().parents[3] / "Game/Packages/com.relay.core/Runtime/Sim/Stats/StatTable.cs").read_text()  # his basic is in the table of stats since T-110
+        windup = int(re.search(r'new HeroStats\("Jinwoo", (?:Line\([^)]*\), ){4}(?:[\d_]+, ){4}(\d+),', stats).group(1)); a, count, every, last = num(r"strikes: new StrikeDef\(firstTick: (\d+), count: (\d+), everyTicks: (\d+).*?finisher: new StrikeDef\(firstTick: (\d+)")
         self.assertEqual([C.Clip("jinwoo_basic_r").hits, C.Clip("jinwoo_basic_l").hits], [[windup]]*2); self.assertEqual(C.Clip("jinwoo_q").hits, [a+i*every for i in range(count)] + [last])
         control, = num(r"q: new AbilityDef\(cooldownTicks: [\d_]+, controlTick: (\d+)"); self.assertEqual(C.Clip("jinwoo_q").ticks, control)
         start, ticks = num(r"e: new AbilityDef\(.*?dash: new DashDef\(firstTick: (\d+), ticks: (\d+)"); flying = [k["at"] for k in C.Clip("jinwoo_e").src["feet"] if k["at"] < 10 and k.get("foot_l", [0]*5)[2] > 0]; planted = min(k["at"] for k in C.Clip("jinwoo_e").src["feet"] if k["at"] > flying[-1])

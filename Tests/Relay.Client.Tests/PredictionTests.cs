@@ -62,6 +62,77 @@ namespace Relay.Client.Tests
             Assert.InRange(attack.Me.Windup!.Value.StartTick, expected - 1, expected + 1);
         }
 
+        /// <summary>He walks, stops at whoever is on the way, hits him, and goes on, all of it before the server has said so, and exactly as the server does it.</summary>
+        [Theory]
+        [InlineData(30)]
+        [InlineData(140)]
+        public void Attack_move(int roundTripMs)
+        {
+            var server = Facing(6_000, roundTripMs, w => w.Heroes[3].Hp = 200);
+            Assert.True(server.Client.AttackMove(new Vec2(12_000, 0)));
+            server.Run(OneTickMs);
+            Assert.InRange(server.Own.Position.X, 1, 400);
+            Assert.True(server.RunUntil(() => server.Own.Windup.HasValue, 3_000));
+            Assert.Equal((4, (AttackWindup?)null), (server.Own.Windup!.Value.TargetId, server.Me.Windup));
+            int expected = server.Own.Windup.Value.StartTick;
+            Assert.True(server.RunUntil(() => server.Me.Windup.HasValue, 400));
+            Assert.InRange(server.Me.Windup!.Value.StartTick, expected - 1, expected + 1);
+            Assert.Equal((OrderKind.AttackMove, 4, (Vec2?)new Vec2(12_000, 0)), (server.Me.Order, server.Me.OrderTargetId, server.Me.March?.Goal));
+
+            Assert.True(server.RunUntil(() => !server.World.Heroes[3].IsAlive, 5_000));
+            server.Run(5_000);
+            Assert.Equal((new Vec2(12_000, 0), new Vec2(12_000, 0)), (server.Me.Position, server.Own.Position));
+            // That he is dead only the server knows, so the first steps after it come late, and nothing else does.
+            Assert.InRange(server.Corrections.Count, 0, 4);
+            Assert.InRange(Largest(server), 0, 1_100);
+            Assert.Equal(0, server.Own.Faults);
+
+            // The click picks who is beside it, and passes another one.
+            server = Facing(6_000, roundTripMs, w => w.Heroes[4].Position = new Vec2(2_500, 1_000));
+            Assert.True(server.Client.AttackMove(new Vec2(7_000, 0)));
+            Assert.True(server.RunUntil(() => server.Own.Windup.HasValue, 3_000));
+            Assert.Equal(4, server.Own.Windup!.Value.TargetId);
+            server.Run(500);
+            Assert.Equal((OrderKind.Attack, (Vec2?)new Vec2(7_000, 0)), (server.Me.Order, server.Me.March?.Goal));
+            Assert.InRange(Largest(server), 0, 200); // a tick of walking
+
+            // He gets out of sight during the blow, which goes on here too, and then the walk does.
+            server.RunUntil(() => server.Own.Windup.HasValue && server.Me.Windup.HasValue, 2_000);
+            server.Hidden.Add(4);
+            server.Run(300);
+            Assert.Equal(0, server.Own.Faults);
+        }
+
+        /// <summary>Hold hits who comes into reach, at once here too. An idle blow only shows when the server says so, and moves nobody.</summary>
+        [Fact]
+        public void Hold_and_the_setting()
+        {
+            var server = Facing(1_500);
+            Assert.True(server.Client.Hold());
+            server.Run(2 * OneTickMs);
+            Assert.Equal(4, server.Own.Windup!.Value.TargetId);
+            Assert.Null(server.Me.Windup);
+            server.Run(1_000);
+            Assert.Equal(OrderKind.Hold, server.Me.Order);
+            Assert.Empty(server.Corrections);
+
+            server = Facing(1_500);
+            server.Run(1_000);
+            Assert.DoesNotContain(server.Events, e => e.Kind == SimEventKind.AttackStarted);
+            server.Client.HitsBack = true;
+            Assert.True(server.RunUntil(() => server.Me.Windup.HasValue, 500));
+            Assert.Null(server.Own.Windup);
+            Assert.True(server.RunUntil(() => server.Own.Windup.HasValue, 1_200)); // with this delay it is the second blow: from there on he knows
+            Assert.Equal((OrderKind.None, 4), (server.Me.Order, server.Own.Windup!.Value.TargetId));
+            int read = server.World.Seats[0].LastSequence;
+            server.Run(3_000);
+            Assert.Equal((1, read, true), (read, server.World.Seats[0].LastSequence, server.World.Seats[0].HitsBack));
+            Assert.Empty(server.Corrections);
+            server.Client.HitsBack = false;
+            server.Run(500);
+            Assert.False(server.World.Seats[0].HitsBack);
+        }
+
         /// <summary>He steps after someone who walks out of reach during the windup. The own game does the same, at once and without a jump.</summary>
         [Theory]
         [InlineData(30, false)]

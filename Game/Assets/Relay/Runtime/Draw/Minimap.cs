@@ -34,7 +34,7 @@ namespace Relay.Game
         public static Rect Place(Camera view)
         {
             Rect area = HudPen.Area(view);
-            float scale = Mathf.Max(0.62f, area.height / 1080f), width = WidthLines * scale, height = width * HalfHeight / HalfWidth;
+            float scale = HudPen.ScaleOf(view), width = WidthLines * scale, height = width * HalfHeight / HalfWidth;
             return new Rect(area.xMax - width - GapLines * scale, area.yMax - height - GapLines * scale, width, height);
         }
 

@@ -89,7 +89,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-076 | The bounty, as League does it | serial | cloud | T-061, T-067 | merged |
 | T-077 | What ping we build for | parallel | cloud | T-030 | review |
 | T-078 | Jinwoo moves and hits like a champion | parallel | cloud | T-048, T-058, T-075 | in flight |
-| T-079 | No minion stands still for good | parallel | cloud | T-067 | review |
+| T-079 | No minion stands still for good | parallel | cloud | T-067 | merged |
 | T-080 | Recall | parallel | cloud | T-059, T-065 | in flight |
 | T-081 | Bots fill the empty seats | serial | cloud | T-059, T-066, T-080 | todo |
 | T-082 | A punch reaches who walks away | serial | cloud | T-064 | in flight |

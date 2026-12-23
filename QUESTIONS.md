@@ -6,6 +6,8 @@
 |---|---|---|---|
 | 3 | Read and accept Valve's Steamworks SDK agreement, download SDK 1.65, and say whether cloud runs may use the files | The real Steam connection cannot be tested without it. Everything else carries on | When convenient. No fee |
 | 4 | Delete four branches on GitHub: `claude/T-089-sounds`, `claude/run-review-089-1`, `claude/run-T-093-1`, `claude/run-T-093-2` | They are public and hold sounds whose rights are not clean. Agents cannot delete branches here | Page "Branches" of the repo, the bin beside each name. Two minutes |
+| 5 | Which sound feels like Jinwoo: dry, chi or a mix? File `two-flavours.mp4` in the chat, 19 seconds | The rest of his sounds, then Braum's and Kite's | Dry for normal punches, chi for the end of Q and for R |
+| 6 | Look at `final.mp4` in the chat: new stance, block and Dragon Kick | Nothing waits, but it sets the bar for the others | Only say what bothers you |
 
 ## Worth your eye when you play
 

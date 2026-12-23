@@ -22,7 +22,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-013 | Watch a match in a web page | parallel | cloud | T-011 | merged |
 | T-014 | The Unity project | serial | pc | none | merged |
 | T-015 | Play the duel in Unity | serial | pc | T-012, T-014 | merged |
-| T-016 | Prove Phase 1 | serial | cloud | T-013, T-015 | in flight |
+| T-016 | Prove Phase 1 | serial | cloud | T-013, T-015 | review |
 | T-017 | Close a gap in the local test network | parallel | cloud | T-009 | merged |
 | T-018 | Catch missing Unity references in the cloud | parallel | cloud | none | merged |
 
@@ -79,12 +79,12 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-066 | Bots play a whole match to a winner | parallel | cloud | T-051 | merged |
 | T-067 | A death, a price and a rank that matter | parallel | cloud | T-051, T-053 | merged |
 | T-068 | Camps that bite and break | parallel | cloud | T-059, T-065, T-082 | merged |
-| T-069 | The Smith in a real match | serial | cloud | T-066, T-076, T-079, T-080, T-092 | todo |
+| T-069 | The Smith in a real match | serial | cloud | T-066, T-076, T-079, T-080, T-092 | in flight |
 | T-070 | The Forged Guard | serial | cloud | T-069 | todo |
 | T-071 | Measure the pace again | serial | cloud | T-066, T-068, T-070, T-076 | todo |
 | T-072 | Minions and camps answer at once | parallel | cloud | T-059 | merged |
 | T-073 | See the whole match in Unity | serial | pc | T-049, T-072, T-081 | merged |
-| T-074 | Tell the player what things are worth | serial | pc | T-070, T-088, T-091, T-099 | todo |
+| T-074 | Tell the player what things are worth | serial | pc | T-070, T-088, T-091, T-099, T-104 | todo |
 | T-075 | Jinwoo, a face worth a close-up | parallel | cloud | T-058 | merged |
 | T-076 | The bounty, as League does it | serial | cloud | T-061, T-067 | merged |
 | T-077 | What ping we build for | parallel | cloud | T-030 | merged |
@@ -95,21 +95,24 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-082 | A punch reaches who walks away | serial | cloud | T-064 | merged |
 | T-083 | Nobody jumps in a crowded charge | serial | cloud | T-064, T-068 | merged |
 | T-084 | Who gains from lag, checked by itself | parallel | cloud | T-077, T-065 | merged |
-| T-085 | Short corrections glide | serial | cloud | T-077, T-080, T-091 | review |
-| T-086 | Braum's Rampart | serial | cloud | T-068, T-092 | todo |
+| T-085 | Short corrections glide | serial | cloud | T-077, T-080, T-091 | merged |
+| T-086 | Braum's Rampart | serial | cloud | T-068, T-092, T-103 | todo |
 | T-087 | Verdicts by cause, before hero four | parallel | cloud | T-082 | merged |
 | T-088 | Jinwoo alive in the match | serial | pc | T-073, T-078 | merged |
 | T-089 | Sounds of the duel | parallel | cloud | T-078, T-093 | todo |
-| T-090 | The attacker steps after him | serial | cloud | T-068, T-082, T-087 | review |
+| T-090 | The attacker steps after him | serial | cloud | T-068, T-082, T-087 | merged |
 | T-091 | The match says who is who | serial | cloud | T-073, T-081 | merged |
-| T-092 | Jinwoo's guard is a boxer's block | serial | cloud | T-081, T-083, T-090 | in flight |
+| T-092 | Jinwoo's guard is a boxer's block | serial | cloud | T-081, T-083, T-090 | review |
 | T-093 | Jinwoo's stance, his block, and a real ultimate | parallel | cloud | T-078 | review |
 | T-095 | Stats, items and trees, as a design | parallel | cloud | T-061 | in flight |
 | T-096 | Brush that is fair | parallel | cloud | none | review |
-| T-097 | Bots a person can beat | serial | cloud | T-092 | todo |
-| T-098 | Our own playtest | parallel | cloud | none | in flight |
+| T-097 | Bots a person can beat | serial | cloud | T-092 | in flight |
+| T-098 | Our own playtest | parallel | cloud | none | review |
 | T-099 | The end of a match | serial | cloud | T-088, T-091 | in flight |
 | T-102 | Stats and levels, as plain rules | parallel | cloud | none | in flight |
+| T-103 | Every press counts | serial | cloud | T-092 | in flight |
+| T-104 | Attack-move, and heroes that hit back | serial | cloud | T-070, T-099, T-103 | todo |
+| T-105 | Kite's Turn without split-second timing | serial | cloud | T-086 | todo |
 
 ## Phase 4
 
@@ -122,5 +125,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-064 | Kite the archer | parallel | cloud | T-056, T-060, T-065 | merged |
 | T-065 | What the first matrix found | serial | cloud | T-060, T-063 | merged |
 | T-094 | A room for six friends, as rules | parallel | cloud | none | merged |
-| T-100 | Rooms over the network | serial | cloud | T-094 | in flight |
+| T-100 | Rooms over the network | serial | cloud | T-094 | review |
 | T-101 | Braum's body and moves | parallel | cloud | T-075, T-078 | in flight |
+| T-106 | The game client can join a room | serial | cloud | T-099, T-100 | todo |
+| T-107 | A bare machine can build it | parallel | cloud | T-016 | todo |

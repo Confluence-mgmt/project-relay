@@ -21,6 +21,7 @@ namespace Relay.Game
             shop = shopNow();
             if (shop != before) Window.Forget();
             ShopButtons pressed = controls.Read(Window.IsTyping);
+            Window.IsAside = DuelControls.IsTableHeld();
             if (shop != null) Window.Update(shop, pressed, view, now);
         }
 

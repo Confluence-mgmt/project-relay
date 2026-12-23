@@ -34,6 +34,7 @@ namespace Relay.Game.Tests
         [TearDown]
         public void CloseStage()
         {
+            Keys.tabKey.isPressed = false;
             stage?.Window.Forget();
             if (stage != null) Engine.Frame(); // it stops listening
             Engine.Clear();
@@ -482,10 +483,52 @@ namespace Relay.Game.Tests
             for (int i = 0; i < 6; i++) Engine.Frame();
             Assert.AreEqual(given + 1, server.Orders.Count, "the fight still hears its keys");
 
+            // While Tab is held the table of all six is there instead of the shop, and a click goes where it is seen to go. Then it is back as it was.
+            Click(places.Item(ItemId.DeadEye), places, window);
+            Keyboard.current.tabKey.isPressed = true;
+            for (int i = 0; i < 2; i++) Engine.Frame();
+            CollectionAssert.DoesNotContain(Words(), "Shop");
+            CollectionAssert.Contains(Words(), "K / D / A");
+            made.Asked.Clear();
+            given = server.Orders.Count;
+            Mouse.current.rightButton.wasPressedThisFrame = true;
+            for (int i = 0; i < 6; i++) Engine.Frame();
+            Assert.AreEqual((0, given + 1), (made.Asked.Count, server.Orders.Count));
+            Keyboard.current.tabKey.isPressed = false;
+            Engine.Frame();
+            CollectionAssert.Contains(Words(), "Shop");
+            CollectionAssert.DoesNotContain(Words(), "K / D / A");
+            Assert.AreEqual(ItemId.DeadEye, shop.Window.Picked);
+
             // The match is over and there is nothing to buy from any more.
             now = null;
             Engine.Frame();
             CollectionAssert.DoesNotContain(Words(), "Shop");
+
+            void Click(Rect place, ShopPlaces all, Rect whole)
+            {
+                Mouse.current.position.Value = new Vector2(whole.x + place.center.x * all.UnitOf(view), Screen.height - whole.y - place.center.y * all.UnitOf(view));
+                Mouse.current.leftButton.wasPressedThisFrame = true;
+                Engine.Frame();
+            }
+        }
+
+        /// <summary>What the shop has used is gone for everything behind it, also on the frame on which it closes.</summary>
+        [Test]
+        public void Nothing_goes_through()
+        {
+            Press(Keys.pKey);
+            Click(Places.Item(ItemId.DeadEye));
+            Assert.IsFalse(stage.Fight.LeftClick);
+            Keys.enterKey.wasPressedThisFrame = Keys.digit2Key.wasPressedThisFrame = true;
+            Engine.Frame();
+            Assert.IsFalse(stage.Fight.Again || stage.Fight.Seat.HasValue);
+            Click(Places.Close);
+            Assert.IsFalse(Window.IsShown);
+            Assert.IsFalse(stage.Fight.LeftClick, "that click was for the cross");
+            Keys.enterKey.wasPressedThisFrame = true;
+            Click(new Rect(0f, 0f, 10f, 10f));
+            Assert.IsTrue(stage.Fight.LeftClick && stage.Fight.Again, "now it is nobody's");
         }
 
         // ---- 4 -----------------------------------------------------------------------------------------------------------------------------

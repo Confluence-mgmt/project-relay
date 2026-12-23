@@ -26,6 +26,14 @@ namespace Relay.Game
 
         public bool IsShown { get; private set; }
 
+        /// <summary>
+        /// Set it while the table of all six is held up. Both at once cannot be read, and who shops wants to know what the others wear: so the shop goes
+        /// aside, takes no click, and is there again as it was when Tab comes up.
+        /// </summary>
+        public bool IsAside { get; set; }
+
+        private bool wasShown; // when this frame began. A click that closes it was still its own
+
         /// <summary>Whether letters go into the search. Then no key means anything else.</summary>
         public bool IsTyping { get; private set; }
 
@@ -90,6 +98,7 @@ namespace Relay.Game
         {
             if (Saying != null && now > saidAt + SayingSeconds) Saying = null;
             Hear(shop, now);
+            wasShown = IsShown && !IsAside;
             if (IsShown && IsInTheWay(shop)) Close();
             wasOpenHere = shop.IsOpen;
             hurtTick = shop.LastHurtTick;
@@ -107,6 +116,11 @@ namespace Relay.Game
                 if (pressed.BuyNext) BuyNext(shop, now);
             }
             if (!IsShown) return;
+            if (IsAside)
+            {
+                Spot = ShopSpot.None;
+                return;
+            }
 
             Point(view, pressed.Mouse);
             if (IsTyping) Type(pressed);
@@ -125,23 +139,27 @@ namespace Relay.Game
         private bool IsInTheWay(IShop shop) => wasOpenHere && !shop.IsOpen || shop.LastHurtTick != hurtTick;
 
         /// <summary>Whether this point of the picture belongs to the shop, so that a click there is no order.</summary>
-        public bool Covers(Camera view, Vector2 mouse) => IsShown && At(view, mouse, out _) != ShopSpot.None;
+        public bool Covers(Camera view, Vector2 mouse) => (wasShown || IsShown && !IsAside) && At(view, mouse, out _) != ShopSpot.None;
 
         /// <summary>Takes away from the fight what was meant for the shop.</summary>
         public void Filter(ref DuelButtons pressed, Camera view)
         {
-            if (!IsShown) return;
+            if (!wasShown && !IsShown || IsAside) return;
+            // Enter buys here, and the numbers belong to nobody outside.
+            pressed.Again = false;
+            pressed.Seat = null;
             if (Covers(view, pressed.Mouse))
             {
-                pressed.RightClick = false;
+                pressed.RightClick = pressed.LeftClick = false;
                 pressed.WalkTo = null;
             }
-            if (IsTyping) pressed.Stop = pressed.Hold = pressed.Q = pressed.W = pressed.E = pressed.R = pressed.Recall = false;
+            // While he types no key is left, also none that comes to the game later. The mouse beside the window goes on.
+            if (IsTyping) pressed = new DuelButtons { RightClick = pressed.RightClick, LeftClick = pressed.LeftClick, WalkTo = pressed.WalkTo, HasCursor = pressed.HasCursor, Mouse = pressed.Mouse, Cursor = pressed.Cursor };
         }
 
         public void Draw(HudPen pen, Camera view, IShop shop)
         {
-            if (IsShown || Saying != null) painter.Draw(pen, view, shop, this);
+            if (IsShown && !IsAside || Saying != null) painter.Draw(pen, view, shop, this);
         }
 
         /// <summary>The server did not do it.</summary>
@@ -151,7 +169,7 @@ namespace Relay.Game
 
         private void Close()
         {
-            IsShown = IsTyping = false;
+            IsShown = IsTyping = IsAside = false;
             Search = "";
             Chip = null;
             Picked = ItemId.None;

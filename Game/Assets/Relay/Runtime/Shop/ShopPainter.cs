@@ -88,7 +88,7 @@ namespace Relay.Game
             pen.Resize(unit);
             Rect window = at.Of(view);
             solid = state.Solid;
-            if (state.IsShown)
+            if (state.IsShown && !state.IsAside)
             {
                 Read(shop, state, unit);
                 Plate(pen, window, Look.Ink, 0.35f);

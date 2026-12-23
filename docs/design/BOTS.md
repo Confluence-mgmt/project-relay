@@ -5,7 +5,7 @@ T-097, 23 December 2026. After R110: "This bot is the greatest player of all tim
 ## What was wrong
 
 The bots were slow to think and quick with the hand. A bot names its target, so every click hit. An order to attack holds by itself, so every blow landed. It pressed a button as soon as it was back. No
-person does that. In the playtest (T-098) three average people won 2 of 40 against *beginner* bots. The same three with the hands of a machine won 31 of 40. So the hand was the difference, not the head.
+person does that. In the playtest (T-098) three average people won 2 of 40 against *beginner* bots. The same three with the hands of a machine won 31. So the hand was the difference, not the head.
 
 ## The three levels, as people
 
@@ -25,7 +25,7 @@ On relay-1.36. The average player is that of `docs/design/PLAYTEST.md`.
 | | Beginner | Regular | Strong |
 |---|---:|---:|---:|
 | Three average people win, of 40 (before: 2, 0, 0) | **36** | 2 | 0 |
-| Kills for each death of those three (before: about 0.4, 0.2, 0.1) | **1.3** | 0.9 | 0.4 |
+| Kills for each death of those three (before: 0.5, 0.2, 0.2) | **1.3** | 0.9 | 0.4 |
 | The same three with a machine's hands win, of 40 | 39 | 14 | 3 |
 | One average Jinwoo among bots, kills to deaths | 10.9 to 5.5 | 8.5 to 5.7 | 5.8 to 7.6 |
 | The same with Braum / Kite | 2.7 to 5.8 / 2.7 to 10.0 | 1.4 to 7.4 / 2.2 to 11.2 | 0.5 to 8.2 / 1.2 to 12.0 |

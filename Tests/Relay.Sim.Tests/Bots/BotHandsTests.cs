@@ -90,13 +90,13 @@ namespace Relay.Sim.Tests.Bots
         [Fact]
         public void A_beginner_thinks_he_is_stronger_than_he_is()
         {
-            // The same even fight, judged by many of them. Each is wrong in his own way, and together they are wrong in one.
+            // The same even fight, judged by many of them after 8 seconds, when all know that their buttons are ready. Each is wrong in his own way, and together they are wrong in one.
             double Mean(BotSkill skill)
             {
                 var asks = Enumerable.Range(1, 400).Select(seed =>
                 {
                     var mode = new Judges();
-                    Orders(Pair(4_000), skill, 60, mode, (ulong)seed);
+                    Orders(Pair(4_000), skill, 240, mode, (ulong)seed);
                     return mode.Odds;
                 }).ToArray();
                 return asks.Average();

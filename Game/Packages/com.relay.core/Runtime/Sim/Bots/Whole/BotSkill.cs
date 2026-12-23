@@ -20,7 +20,8 @@ namespace Relay.Sim
             aimErrorDegrees: 3, guardPercent: 75, guardErrorTicks: 1, pressPercent: 90, misjudgePercent: 8, plans: true);
 
         private BotSkill(string name, int thinkTicks, int reactionTicks, int commandGapTicks, int lastHitErrorHp, int aimErrorDegrees,
-            int guardPercent, int guardErrorTicks, int pressPercent, int misjudgePercent, bool plans)
+            int guardPercent, int guardErrorTicks, int pressPercent, int misjudgePercent, bool plans,
+            int slipPercent = 0, int fidgetPercent = 0, int noticeTicks = 0, int hesitateTicks = 0, int homePercent = BotState.RetreatPercent, int bravePercent = 0, int restTicks = 0)
         {
             Name = name;
             ThinkTicks = thinkTicks;
@@ -33,6 +34,13 @@ namespace Relay.Sim
             PressPercent = pressPercent;
             MisjudgePercent = misjudgePercent;
             Plans = plans;
+            SlipPercent = slipPercent;
+            FidgetPercent = fidgetPercent;
+            NoticeTicks = noticeTicks;
+            HesitateTicks = hesitateTicks;
+            HomePercent = homePercent;
+            BravePercent = bravePercent;
+            RestTicks = restTicks;
         }
 
         public string Name { get; }
@@ -65,6 +73,33 @@ namespace Relay.Sim
 
         /// <summary>Helps other lanes, moves together later in the match and saves gates and cores.</summary>
         public bool Plans { get; }
+
+        /// <summary>
+        /// How often a click on someone lands beside him, and the hero takes a step there instead. The hand of a person needs time and misses small things
+        /// (Fitts). A bot names its target, so without this it never misses.
+        /// </summary>
+        public int SlipPercent { get; }
+
+        /// <summary>How often it moves on a moment too early, and its own blow never lands.</summary>
+        public int FidgetPercent { get; }
+
+        /// <summary>Up to this long until it sees that a button is ready again.</summary>
+        public int NoticeTicks { get; }
+
+        /// <summary>From a foe in reach to the decision to fight. Being hit ends it.</summary>
+        public int HesitateTicks { get; }
+
+        /// <summary>Below this share of its HP it goes home. Who is greedy goes too late.</summary>
+        public int HomePercent { get; }
+
+        /// <summary>By how much it overrates itself in a fight, on top of <see cref="MisjudgePercent"/>.</summary>
+        public int BravePercent { get; }
+
+        /// <summary>
+        /// After a button it needs this long until it thinks of the next one. Dota's easy bots rest for 6 seconds, the medium ones for 3
+        /// (developer.valvesoftware.com, Dota Bot Scripting). Guards do not wait.
+        /// </summary>
+        public int RestTicks { get; }
 
         public static BotSkill? Find(string name)
         {

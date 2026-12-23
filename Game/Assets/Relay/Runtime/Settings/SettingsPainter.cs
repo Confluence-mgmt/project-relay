@@ -169,7 +169,7 @@ namespace Relay.Game
         {
             int noKey = state.Page == SettingPage.Keys ? state.Settings.Keys.WithoutKey : 0;
             string help = state.Message ?? (state.IsCatching ? "Press the new key. Escape leaves everything as it is" : HelpOf(state.IsByKeys ? state.Focus : state.Hover));
-            if (help.Length == 0 && noKey > 0) help = without.Of(noKey, n => n == 1 ? "One action has no key" : $"{n} actions have no key");
+            if (help.Length == 0) help = noKey == 0 ? "Point at something, and here stands what it does" : without.Of(noKey, n => n == 1 ? "One action has no key" : $"{n} actions have no key");
             pen.Put(At(SettingsPlaces.Help), help, Look.Body, state.Message != null ? Look.Brass : Look.Quiet, TextAnchor.MiddleLeft);
         }
 
@@ -203,7 +203,7 @@ namespace Relay.Game
             pen.Round(At(SettingsPlaces.Question), Look.Brass, Look.Corner, Look.Line);
             pen.Put(At(SettingsPlaces.QuestionTitle), question, Look.Name, Look.Parchment);
             pen.Put(At(SettingsPlaces.QuestionText), answer, Look.Body, Look.Parchment);
-            pen.DrawButton(At(SettingsPlaces.Swap), "Do it", state.Hover.Kind == SettingsSpotKind.Swap);
+            pen.DrawButton(At(SettingsPlaces.Swap), "Change it", state.Hover.Kind == SettingsSpotKind.Swap);
             DrawFocus(SettingsPlaces.Swap, state, new SettingsSpot(SettingsSpotKind.Swap));
             DrawFlat(SettingsPlaces.Leave, "Leave it", Look.Name, state, new SettingsSpot(SettingsSpotKind.Leave));
         }

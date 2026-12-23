@@ -135,7 +135,7 @@ namespace Relay.Game.Tests
         {
             Click(SettingsPlaces.Key(GameAction.W, 0));
             Press(GameKey.F);
-            CollectionAssert.IsSubsetOf(new[] { "F is already on Claim", "Claim would get W for it", "Do it", "Leave it" }, Words());
+            CollectionAssert.IsSubsetOf(new[] { "F is already on Claim", "Claim would get W for it", "Change it", "Leave it" }, Words());
             // Nothing behind the question can be pressed.
             Click(SettingsPlaces.Done);
             Click(SettingsPlaces.Page(3));
@@ -180,6 +180,10 @@ namespace Relay.Game.Tests
             Click(SettingsPlaces.Page(0));
             Click(SettingsPlaces.Reset);
             Assert.AreEqual(KeyPreset.Dota, Settings.Keys.Preset, "something else in between takes it back");
+            Click(SettingsPlaces.Key(GameAction.Q, 1));
+            Press(GameKey.Escape);
+            Click(SettingsPlaces.Reset);
+            Assert.AreEqual(KeyPreset.Dota, Settings.Keys.Preset, "also on the same page");
             Click(SettingsPlaces.Reset);
             Assert.AreEqual(KeyPreset.League, Settings.Keys.Preset);
 
@@ -458,6 +462,11 @@ namespace Relay.Game.Tests
         [Test]
         public void What_went_wrong_is_said_once()
         {
+            CollectionAssert.Contains(Words(), "Point at something, and here stands what it does");
+            Mouse.current.position.Value = On(SettingsPlaces.Key(GameAction.Recall, 0));
+            Engine.Frame();
+            CollectionAssert.Contains(Words(), ActionInfo.Of(GameAction.Recall).Help);
+
             disk.Files[SettingsFile.Name] = "key.q = B\nkey.b";
             Begin(new SettingsFile(disk).Load());
             StringAssert.StartsWith("Your settings were damaged", Window.Message);

@@ -159,7 +159,7 @@ namespace Relay.Game.Tests
         {
             Application.isFocused = true;
             foreach (GameKey key in new[] { GameKey.W, GameKey.MouseBack, GameKey.Tab }) KeyReader.ButtonOf(key).isPressed = false;
-            foreach (GameKey key in new[] { GameKey.Y, GameKey.Quote }) KeyReader.ButtonOf(key).displayName = "";
+            foreach (GameKey key in new[] { GameKey.Y, GameKey.Quote, GameKey.Tab, GameKey.Slash }) KeyReader.ButtonOf(key).displayName = "";
         }
 
         /// <summary>All but the few that no action can have are keys of the Input System too, by the same name.</summary>
@@ -225,6 +225,8 @@ namespace Relay.Game.Tests
             KeyReader.ButtonOf(GameKey.Y).displayName = "z";
             KeyReader.ButtonOf(GameKey.Quote).displayName = "Ä";
             KeyReader.ButtonOf(GameKey.Tab).displayName = "Tabulator";
+            KeyReader.ButtonOf(GameKey.Slash).displayName = "Bindestrich";
+            Assert.AreEqual("/", KeyReader.NameOn(GameKey.Slash));
             Assert.AreEqual(("Z", "Ä", "Tab", "Q"), (KeyReader.NameOn(GameKey.Y), KeyReader.NameOn(GameKey.Quote), KeyReader.NameOn(GameKey.Tab), KeyReader.NameOn(GameKey.Q)));
         }
     }

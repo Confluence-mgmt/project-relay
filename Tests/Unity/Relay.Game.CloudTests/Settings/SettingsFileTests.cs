@@ -132,6 +132,11 @@ namespace Relay.Game.Tests
             Assert.AreEqual((damaged, good), (disk.Files[SettingsFile.Broken], disk.Files[SettingsFile.Old]));
             Assert.AreEqual(All(Some(3)), All(file.Load()));
 
+            // A hole of zeros in the middle, with a good end behind it.
+            string whole = disk.Files[SettingsFile.Name];
+            disk.Files[SettingsFile.Name] = whole.Substring(0, 200) + new string('\0', 100) + whole.Substring(300);
+            Assert.AreEqual((All(Some(1)), 1), (All(file.Load()), file.Load().Notes.Count));
+
             // Nothing whole anywhere: what can be read is read.
             disk.Files.Clear();
             disk.Files[SettingsFile.Name] = "version 1\nshake = on\nsound.music = 15\nkey.q = X\nkey.w = MouseB";
@@ -265,6 +270,9 @@ namespace Relay.Game.Tests
                 File.WriteAllBytes(Path.Combine(folder, SettingsFile.Name), new byte[3_000_000]);
                 GameSettings read = file.Load();
                 Assert.AreEqual((All(Some(2)), 1), (All(read), read.Notes.Count));
+                // Far too large, even if it ends well: nobody waits for that.
+                File.WriteAllText(Path.Combine(folder, SettingsFile.Name), new string('#', 3_000_000) + "\nend");
+                Assert.AreEqual(All(Some(2)), All(file.Load()));
             }
             finally
             {

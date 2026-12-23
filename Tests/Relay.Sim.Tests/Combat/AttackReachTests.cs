@@ -1,12 +1,14 @@
 using Relay.Sim;
 using Relay.Sim.Tests.Heroes.Jinwoo;
+using Relay.Sim.Tests.Movement;
 using static Relay.Sim.Tests.World.TestField;
 
 namespace Relay.Sim.Tests.Combat
 {
     /// <summary>
     /// Who is caught in reach is hit, even if he walks on. As in League and Dota: only a target that gets much too far away escapes a blow
-    /// that has begun. For heroes that is 2 m past the reach. Everything else keeps the 250 mm of SPEC section 11.
+    /// that has begun. The attacker steps after him, and the blow of a hero on a hero lands up to 350 mm past the reach. Everything else keeps the 250 mm of SPEC section 11,
+    /// and stands still.
     /// </summary>
     public class AttackReachTests
     {
@@ -17,6 +19,7 @@ namespace Relay.Sim.Tests.Combat
         public void Nobody_walks_out_of_a_fist()
         {
             // From the very end of the reach, walking straight away from the tick of the press on.
+            int furthest = 0;
             foreach (var hero in Everyone)
                 foreach (var enemy in Everyone)
                 {
@@ -25,21 +28,107 @@ namespace Relay.Sim.Tests.Combat
                     Assert.Equal(new[] { 0 }, match.TicksOf(SimEventKind.AttackStarted));
                     Assert.Equal(hero.Basic.Damage, Assert.Single(match.LossesOf(match.Enemy)).Amount);
                     Assert.True(match.Enemy.Position.X > hero.Basic.RangeMm + 1_000);
+                    if (hero.Basic.ProjectileSpeedMmPerSec > 0) continue;
+
+                    // Where the two are on the tick of the blow: near enough that it looks like one.
+                    var blow = new PracticeMatch(hero, enemy, new Vec2(hero.Basic.RangeMm, 0));
+                    blow.At(0, Verb.AttackTarget, target: 4).At(0, Verb.Move, FarAway.X, seat: 3).Until(hero.Basic.WindupTicks + 1);
+                    furthest = Math.Max(furthest, blow.Enemy.Position.X - blow.Hero.Position.X - hero.Basic.RangeMm);
+                }
+            // Not more than is needed: a new hero who is faster or strikes later shows up here and as WalksOutOfIt in the matrix.
+            Assert.Equal(333, furthest);
+            Assert.InRange(CombatStage.HeroReleaseGraceMm, furthest, furthest + 49);
+        }
+
+        [Fact]
+        public void Just_past_the_reach_and_no_further()
+        {
+            // He is held by his feet, so there is no step in it.
+            foreach (var hero in new[] { JinwooKit.Practice, BraumKit.Hero })
+                foreach (var (past, lands) in new[] { (350, true), (351, false) })
+                {
+                    var match = new PracticeMatch(hero, KiteKit.Practice, new Vec2(1_500, 0)).At(0, Verb.AttackTarget, target: 4).Until(hero.Basic.WindupTicks);
+                    match.Hero.Statuses = new[] { new Status(StatusKind.Root, 4, 0, 100) };
+                    match.Enemy.Position = new Vec2(hero.Basic.RangeMm + past, 0);
+                    match.Until(hero.Basic.WindupTicks + 1);
+                    Assert.Equal(new Vec2(0, 0), match.Hero.Position);
+                    Assert.Equal(new[] { hero.Basic.WindupTicks }, match.TicksOf(lands ? SimEventKind.Damage : SimEventKind.Miss));
+                    Assert.Equal(hero.Basic.PeriodTicks, match.Hero.AttackReadyTick); // spent either way
                 }
         }
 
         [Fact]
-        public void Two_metres_past_the_reach_and_no_further()
+        public void He_steps_only_when_he_has_to()
         {
-            foreach (var hero in new[] { JinwooKit.Practice, BraumKit.Hero })
-                foreach (var (past, lands) in new[] { (2_000, true), (2_001, false) })
+            // In reach he stands, and so does an archer whose target walks away.
+            var near = new PracticeMatch(BraumKit.Hero, KiteKit.Practice, new Vec2(1_500, 0)).At(0, Verb.AttackTarget, target: 4).Until(10);
+            Assert.Equal(new Vec2(0, 0), near.Hero.Position);
+            var archer = new PracticeMatch(KiteKit.Practice, BraumKit.Hero, new Vec2(7_000, 0)).At(0, Verb.AttackTarget, target: 4).At(0, Verb.Move, FarAway.X, seat: 3).Until(6);
+            Assert.Equal(new Vec2(0, 0), archer.Hero.Position);
+
+            // Stop, Hold and a walk elsewhere end the blow and the step with it, on the tick on which they arrive.
+            foreach (var verb in new[] { Verb.Stop, Verb.Hold, Verb.Move })
+            {
+                var match = new PracticeMatch(BraumKit.Hero, KiteKit.Practice, new Vec2(2_200, 0)).At(0, Verb.AttackTarget, target: 4).At(0, Verb.Move, FarAway.X, seat: 3).Until(4);
+                Vec2 there = match.Hero.Position;
+                Assert.InRange(there.X, 300, 600);
+                match.At(4, verb, there.X, 9_000).Until(12);
+                Assert.Equal(there.X, match.Hero.Position.X, 40.0);
+                Assert.Equal(verb == Verb.Move, match.Hero.Position != there);
+                Assert.Equal(new[] { 4 }, match.TicksOf(SimEventKind.AttackCancelled));
+                Assert.Empty(match.LossesOf(match.Enemy));
+            }
+
+            // After a minion or a camp he does not step.
+            var lane = new UnitBattle().Place(0, 0, 0);
+            int minion = lane.Minion(Team.Red, 2_000, 0);
+            lane.Send(0, Verb.AttackTarget, minion).Until(3).World.Minions[0].Place = new Vec2(4_000, 0);
+            Assert.Equal(new Vec2(0, 0), lane.Until(7).World.Heroes[0].Position);
+        }
+
+        [Fact]
+        public void A_step_pushes_nobody()
+        {
+            // Someone stands in his way, a friend or a foe, and he can come no nearer. He stops in front of him, and nobody is moved.
+            foreach (int other in new[] { 1, 4 })
+                foreach (var place in new[] { new Vec2(1_000, 0), new Vec2(1_100, 0), new Vec2(1_200, 0), new Vec2(1_150, 400) })
                 {
-                    var match = new PracticeMatch(hero, KiteKit.Practice, new Vec2(1_500, 0)).At(0, Verb.AttackTarget, target: 4).Until(hero.Basic.WindupTicks);
-                    match.Enemy.Position = new Vec2(hero.Basic.RangeMm + past, 0);
-                    match.Until(hero.Basic.WindupTicks + 1);
-                    Assert.Equal(new[] { hero.Basic.WindupTicks }, match.TicksOf(lands ? SimEventKind.Damage : SimEventKind.Miss));
-                    Assert.Equal(hero.Basic.PeriodTicks, match.Hero.AttackReadyTick); // spent either way
+                    var match = new PracticeMatch(BraumKit.Hero, KiteKit.Practice, new Vec2(2_200, 0));
+                    match.World.Heroes[other].Position = place;
+                    match.At(0, Verb.AttackTarget, target: 4).At(0, Verb.Move, FarAway.X, seat: 3).Until(10);
+                    Assert.Equal(new[] { 0 }, match.TicksOf(SimEventKind.AttackStarted));
+                    Assert.Equal(place, match.World.Heroes[other].Position);
+                    Assert.True((match.Hero.Position - place).LengthSquared >= 1_000 * 1_000);
                 }
+        }
+
+        [Fact]
+        public void Not_around_a_corner()
+        {
+            // The wall begins at zero and goes south. He runs around its corner and is out of the straight way after a moment.
+            static bool Wall(Vec2 v) => v.X > 0 && v.X < 1_000 && v.Y < 0;
+            var match = MapMatch.InRoom(Wall).Place(0, -700, -1_200).Place(3, -700, 790);
+            match.Order(0, Verb.AttackTarget, target: 4).Move(3, new Vec2(2_500, 700));
+            Vec2 before = match[0].Position;
+            match.Steps(7);
+            Assert.Equal(new[] { 0 }, match.Events.Where(e => e.Kind == SimEventKind.AttackStarted).Select(e => e.Tick));
+            Assert.False(Ranges.InRange(match[0].Position, match[3].Position, 2_000));
+            Assert.InRange((match[0].Position - before).Length, 0, 3 * 184); // of six
+        }
+
+        [Fact]
+        public void Not_into_the_reach_of_a_hostile_gate()
+        {
+            foreach (var (gate, enters) in new[] { (RedUpperGate, false), (BlueUpperGate, true) })
+            {
+                // He stands 100 mm outside of the 9 m, and the other one runs in under the gate.
+                var battle = new UnitBattle(hero: BraumKit.Hero);
+                battle.Until(1);
+                Assert.True(battle.World.TryFind(gate, out var tower));
+                battle.Place(0, tower.Place.X, tower.Place.Y - 9_100).Place(3, tower.Place.X, tower.Place.Y - 6_950);
+                battle.Send(0, Verb.AttackTarget, 4).Send(3, Verb.Move, x: tower.Place.X, y: tower.Place.Y - 3_500).Until(11);
+                Assert.Equal(enters, Ranges.InRange(battle.World.Heroes[0].Position, tower.Place, 9_000));
+            }
         }
 
         [Fact]

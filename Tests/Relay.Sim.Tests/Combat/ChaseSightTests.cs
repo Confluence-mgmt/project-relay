@@ -186,14 +186,15 @@ namespace Relay.Sim.Tests.Combat
 
         /// <summary>
         /// The edge of brush is where a blow just reaches (2 m both). The attacker stands 2 m from someone right in front of it, who walks
-        /// in after some ticks, or is suddenly in it on the last one, just inside and just outside of the 2 m of grace. It has to come out exactly as on open ground: brush saves nobody from a blow that has begun, and costs
-        /// nobody the grace.
+        /// in after some ticks or right away, or is suddenly in it on the last one, just inside and just outside of the step of 183 mm and the grace of 350 mm. It has
+        /// to come out exactly as on open ground: brush saves nobody from a blow that has begun, and costs nobody the step or the grace.
         /// </summary>
         [Fact]
         public void A_blow_that_began_ends_as_on_open_ground()
         {
             var results = new List<SimEventKind>();
-            foreach (var (walks, jumpsTo) in new[] { (0, 0), (1, 0), (2, 0), (3, 0), (0, 2_000), (0, 2_001) })
+            var stepped = new List<int>();
+            foreach (var (walks, jumpsTo) in new[] { (0, 0), (1, 0), (2, 0), (3, 0), (6, 0), (0, 533), (0, 534) })
             {
                 SimEventKind[] Play(int y)
                 {
@@ -204,15 +205,18 @@ namespace Relay.Sim.Tests.Combat
                     match.Steps(1 + walks);
                     Assert.Null(match[0].Windup);
                     Assert.Equal(30, match[0].AttackReadyTick); // spent either way
+                    stepped.Add(match[0].Position.Y - (y - 2_000));
                     return match.Events.Where(e => e.SourceId == 1).Select(e => e.Kind).ToArray();
                 }
                 var inBrush = Play(17_400);
                 Assert.Equal(Play(10_000), inBrush);
+                Assert.Equal(stepped[^1], stepped[^2]);
                 Assert.Equal(2, inBrush.Length);
                 results.Add(inBrush[1]);
             }
-            // One step brings him to 2183 mm and into the brush, where nobody sees him, and the blow still lands. So it does up to 4 m.
-            Assert.Equal(Enumerable.Repeat(SimEventKind.Damage, 5).Append(SimEventKind.Miss), results);
+            // One step brings him to 2183 mm and into the brush, where nobody sees him, and the blow still lands.
+            Assert.Equal(6 * 183, stepped.Max(), 2.0);
+            Assert.Equal(Enumerable.Repeat(SimEventKind.Damage, 6).Append(SimEventKind.Miss), results);
         }
 
         [Fact]

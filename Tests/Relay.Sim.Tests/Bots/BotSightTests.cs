@@ -162,7 +162,7 @@ namespace Relay.Sim.Tests.Bots
                         if (orders.Count > 0) first = world.Tick;
                         simulation.Step(orders);
                     }
-                    Assert.InRange(first.Value, appears + skill.ReactionTicks, appears + skill.ReactionTicks + skill.HesitateTicks + (skill == BotSkill.Exact ? 2 : 4) * skill.ThinkTicks);
+                    Assert.InRange(first.Value, appears + skill.ReactionTicks + skill.HesitateTicks, appears + skill.ReactionTicks + skill.HesitateTicks + (skill == BotSkill.Exact ? 2 : 4) * skill.ThinkTicks);
                 }
             }
         }

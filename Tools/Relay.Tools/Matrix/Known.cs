@@ -47,10 +47,19 @@ namespace Relay.Tools.Matrix
             return changes;
         }
 
-        /// <summary>Flags without a verdict, and verdicts without a flag.</summary>
-        public static List<string> Unjudged(IReadOnlyList<Verdict> verdicts, IReadOnlyList<PairResult> pairs) =>
-            Verdict.Missing(verdicts, pairs).Select(l => $"no verdict yet: {l}")
-                .Concat(Verdict.Stale(verdicts, pairs).Select(l => $"does not happen any more, take the row out: {l}")).ToList();
+        /// <summary>Causes without a verdict, pairs that go beyond theirs, and verdicts that say more than what happens. Only the whole table can tell.</summary>
+        public static List<string> Unjudged(IReadOnlyList<Verdict> verdicts, IReadOnlyList<PairResult> pairs)
+        {
+            var groups = CauseGroup.Of(pairs);
+            var problems = groups.SelectMany(g => g.Open(verdicts)).ToList();
+            foreach (var verdict in verdicts)
+            {
+                var group = groups.FirstOrDefault(g => verdict.IsAbout(g.All[0].Flag));
+                if (group == null) problems.Add($"does not happen any more, take the row out: {verdict.Flag} | {verdict.Cause}");
+                else if (Flags.IsWorse(verdict.Flag, verdict.UpTo, group.Worst)) problems.Add($"goes further than anything does, say {group.Amount(group.Worst)}: {verdict.Flag} | {verdict.Cause}");
+            }
+            return problems;
+        }
 
         /// <summary>
         /// All that the check asks: every pair plays as it did, everything flagged is judged and nothing else is, and the page says what

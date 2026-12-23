@@ -109,7 +109,7 @@ namespace Relay.Tools.Matrix
                     e.WriteTo(hasher);
                     pair.Flags.AddRange(Flags.Of(e, aloneA, aloneB, offset));
                     if (isPlain) pair.Tally.Add(e, aloneA, aloneB);
-                    if (!e.IsSameAs(Meet(offset, swapped: true))) pair.Flags.Add(new Flag(FlagKind.SeatDecides, -1, scene, offset, 0, 0));
+                    if (!e.IsSameAs(Meet(offset, swapped: true))) pair.Flags.Add(new Flag(FlagKind.SeatDecides, -1, scene, offset, 0, 0, pair.Name));
                 }
                 pair.Flags.AddRange(Flags.OneTick(row, first));
 
@@ -128,6 +128,7 @@ namespace Relay.Tools.Matrix
                     return alone[side][key] = Exchange.Play(pair.A, side == 0 ? pair.PressA : null, pair.B, side == 1 ? pair.PressB : null, scene, side == 0 ? -key : key, stages: stages);
                 }
             }
+            Causes.OwnUpToTooMany(pair);
             pair.Fingerprint = hasher.Checksum;
         }
     }

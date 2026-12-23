@@ -115,9 +115,11 @@ strong against Jinwoo.
 | `matrix` | Plays everything and writes the tables below. Fails when a flag has no verdict, or a verdict has no flag any more |
 | `matrix check` | Plays everything too, and fails when a pair is not as in `Tools/Relay.Tools/Matrix/known.txt`, when a flag has no verdict or a verdict no flag, or when someone has typed a number into the tables. The tests do the same on every check |
 | `matrix accept` | The change was wanted: stores the new fingerprints and writes the tables |
+| `matrix rehearse` | Plays three real and three made up heroes, and says what six cost in verdicts and seconds. Writes nothing |
 | `matrix show "jinwoo E x braum W" 1000 0` | One meeting, tick by tick: distance in millimetres, and how many ticks later the second one presses |
 
-A new hero or tree joins with one line in `Roster.cs`. Nothing else knows any hero: distances, offsets and buttons follow from his numbers.
+A new hero or tree joins with one line at the end of `Roster.cs`. Nothing else knows any hero: distances, offsets and buttons follow from his numbers. `matrix` then prints each new cause in one
+line, and the tables below begin with what is new about him.
 
 **What is played.** Every pair of buttons, at every single tick between "the second is just done when the first presses" and the other way round.
 At each of these: both stand at every distance that matters to one of them (touching, in reach of both basics, the end of each reach). Near and at the end of
@@ -125,24 +127,43 @@ the reach also: placed at 37 degrees, each one aiming beside on the very edge of
 and one degree past it (45 degrees for shots and dashes), five ways of walking, both at 35% HP, both at 1 HP. All of it twice, with
 the seats swapped. It is the real tick loop, and everything goes in as commands.
 
-**Size.** Three heroes are 153 pairs and 392,000 short matches: 30 seconds on GitHub's machine. The check plays all of them. Six heroes will be about four
-times as many. By then the check should play only the pairs of heroes whose files changed, and all of them once a night.
+**Size.** Three heroes are 153 pairs and 392,000 short matches, 10 seconds on GitHub's machine when nothing else runs there. Six are 561 pairs and 1.5 million, 30 seconds.
 
-**What it does not see.** Walls, brush, other heroes, minions and camps. More than one button each, so no combos, no second charge, nothing kept in
+**What it leaves out.** Walls, brush, other heroes, minions and camps. More than one button each, so no combos, no second charge, nothing kept in
 the buffer behind another cast. Ranks and shields. Cooldowns after the meeting, and an open guard that takes nothing. Of the angles only straight, the two edges and
 what walking brings. The network: `relay-tools duel` measures that. "Lands for sure" looks at time only, not at reach.
 
-## Before hero four: verdicts by cause (a proposal, not built)
+## Verdicts by cause
 
-Six heroes as they are would give about 400 pairs with a flag. Nobody can judge those one by one, and nobody has to: almost every flag comes from one button, whoever stands on the other
-side. Shoulder gave 32 of the 79 in the first run, and Jinwoo's and Braum's fists all 33 of `WalksOutOfIt` under the old rule.
+Six heroes give about 180 pairs with a flag. Nobody can judge those one by one, and nobody has to: almost every flag comes from one button, whoever stands on the other side. So a verdict is
+given for a flag and its cause.
 
-1. **Every flag names its cause**: the button that brought it about. For most the rule knows it already: whose shot, whose stun, whose basic. `OneTickDecides` and `BothLost` have two causes.
-2. **What is open is printed by flag and cause**, one line each, with the number of pairs, the worst case and the simplest scene: `WalksOutOfIt | braum basic | 14 pairs | worst 1,600 mm`.
-3. **A verdict is written for a cause**, `* x braum E`, as it can be now. It says how far it goes, in the unit of the flag: "accepted up to 13 ticks". What gets worse than that is open again. Today a star also swallows what comes later.
-4. **Single ticks at an edge get no row each.** They are counted for each pair, and only a pair with more than 3 of them or with more than one blow of damage is open. Today that is 18 rows of 24 for things that are always accepted.
+| Flag | Its cause |
+|---|---|
+| A shot of the dead, too little warning, a stun that leads nowhere, a shove, a basic that is walked out of | The button that did it |
+| A block that costs more | The guard |
+| A stun or a slow that is not felt | The victim's button that holds him for so long. But a stun or slow under 0.4 s is to blame itself: any quick button hides most of it |
+| Exactly one tick decides, and one of them walks or aims beside | `edge`: a few millimetres decide. For all pairs together, as long as one pair has at most 3 such ticks and no more than one whole button hangs on it. Beyond that the pair is a case of its own |
+| Exactly one tick decides, and both fall or stun each other on it | `together`: the same tick, the same result for both. Fair |
+| Everything else | The two buttons together |
 
-So a new hero costs about as many verdicts as he has odd buttons, three to five, and not one for each pair. The work: `Flags.cs`, `Verdicts.cs` and the table on this page, no rule of the match.
+**A verdict goes only as far as it says.** "13 ticks after the death" was judged, 14 is open again and shows up alone with its pair. It may not say more than what happens either, or the next bad case would hide in it.
+
+**A dress rehearsal for six**, `matrix rehearse`: the three real heroes and three made up ones, one with a circle that strikes again and again around her, one with a blink, one with a long brace in place of a
+heal. @@SIX@@ `MatrixTests.Ready_for_six` plays it on every check: under 60 verdicts and under 90 seconds.
+
+## What it cannot see yet
+
+Braum's Rampart (T-086) and Sable come next. What the kit does not know, the matrix cannot play, and these parts need more than a line in `Roster.cs`:
+
+| Part | What is missing | What would go unnoticed today |
+|---|---|---|
+| **Walls** (Rampart) | Every meeting is on open ground, one against one, and nobody ever raises anything. Missing: scenes with a wall between the two, beside them and right behind the victim, and the wall going up under someone | A shot that goes through or stops too early. Someone pushed into the wall or shut in. A dash that ends inside of it. His own team standing in his way. A wall that decides by one tick whether an arrow passes. The way around for minions is not for this table at all |
+| **Zones** | The made up one is a circle around herself and ends with her. A real zone lies somewhere, stays when she walks away, is stunned or dies, and can hold two at once. Missing: a place to aim at that is not the foe, and hits that belong to a cast that is over | Damage after her death would be called "from the dead" (broken) instead of "from the grave" (a verdict). Standing inside for how long, and whether one can walk out: the flag for that only knows basics. Two zones on one another |
+| **Blinks** | Played as a dash of one tick, so it already works where nothing is in the way. Missing: over a wall, onto a spot that is taken by a third one, out of sight | Whether an attack in its windup loses the target or follows it (a fist reaches 2.0 m past its reach, an arrow follows any distance). A blink to a place that nobody may stand on |
+| **Heals** | There is none in the rules, and no event for one. "Who comes out ahead" counts damage only | A heal looks like doing nothing, and its pairs like lost ones. Missing are also: a heal on someone at full health, one on the same tick as the last blow (who wins?), and the friend: every meeting has two people, and a heal, a shield on others and Rampart are made for a third |
+
+So with Rampart come: the wall as a part that `Press`, `Causes` and `Exchange` know, about four scenes with a wall, and a third person in some of them. A flag of its own is worth it: "I stand in a wall or cannot get out".
 
 ## What we borrowed
 
@@ -159,34 +180,36 @@ So a new hero costs about as many verdicts as he has odd buttons, three to five,
 ## Verdicts
 
 A **bug** breaks a promise of the spec. A **change** works as written and feels wrong. Both need a ticket of their own, this one changes no rule. **Accepted** is fine
-as it is. A star stands for every button. The first column and the pair are read by the command, so keep them as they are.
+as it is, up to what stands in the third column. The first four columns are read by the command, so keep them as they are.
 
-| Flag | Pair | Verdict | Why | What the animation has to show |
-|---|---|---|---|---|
-| OneTickDecides | jinwoo basic x jinwoo R | accepted | A dragon that flies 45 degrees past him grazes a foe who walks in for his punch. Edge of a 2.5 m wide shot. | The dragon's body is as wide as what hurts, 2.5 m, from tick 27 on. |
-| OneTickDecides | jinwoo Q x jinwoo Q | accepted | Both at 35%: the crosses land together only when both pressed on the same tick, and then both fall. That is fair to both. | Cross on 48 for both. Both fall on 48, neither one first. |
-| OneTickDecides | jinwoo Q x jinwoo R | accepted | Cross and dragon land on the same tick, both fall. One tick apart the earlier one wins. A race. | Dragon leaves the heel on 27, cross lands on 48. No hit pause that would hide who was first. |
-| OneTickDecides | jinwoo R x jinwoo R | accepted | Two dragons released on the same tick finish both. One tick apart the first one wins, because a dead man does not kick. | Release on 27. The one who dies before it breaks off with no trace of a dragon. |
-| OneTickDecides | jinwoo W x braum Q | accepted | The guarding one circles out of Sweep's 3.2 m on that very tick. | Sweep's arc is drawn at its full 3.2 m on tick 6, so that a near miss looks like one. |
-| OneTickDecides | jinwoo E x braum Q | accepted | The dash carries him out of Sweep's reach on that very tick. | The dash ribbon ends where he really is on each of the ticks 0 to 6. |
-| OneTickDecides | braum Q x braum W | accepted | The sweeping one circles, and reach and guard end on the same tick. | Sweep on 6, shield up on 0 to 5, brace stance from 6 on looks different from the open shield. |
-| OneTickDecides | braum E x braum E | accepted | Face to face they stun each other only on the same tick, one tick apart the first one wins. Further apart both hit anyway. | Shields meet on the contact tick: one shared impact, both stagger the same way back. |
-| StunNotFelt | jinwoo R x braum E | accepted | The dragon left on 27 and he stands in his own recovery until 44. A stun that late takes almost nothing from him. Stun him before 27 and you save yourself: that is the point of a long windup. | 27 is a visible turning point: before it he winds up, after it he is spent. The stun stars still show, or it looks like a bug. |
-| SlowNotFelt | jinwoo R x braum Q | accepted | He is held by his own kick for longer than the slow of 36 ticks lasts. Sweep still does its 155. | The slow mark on his feet waits until he may walk, on 45, and is not shown if nothing is left of it. |
-| ShotFromTheGrave | jinwoo R x jinwoo R | accepted | SPEC section 38: what is released stays. The dragon was in the air 1 or 2 ticks before he died. | The dragon stays whole and bright after its master falls. It has left the body visibly on 27. |
-| OneTickDecides | jinwoo E x braum E away | accepted | He dashes at someone who charges away, and the walk around decides by a few millimetres whether the charge grazes him. | The impact is where the two bodies meet, in the run and not at the end of the dash. |
-| OneTickDecides | jinwoo basic x braum E away | accepted | He punches a Braum who charges away from him, and on that one tick the charge is still just inside of the 4 m in which a fist lands. The edge of a dash as an answer to a punch. | The charge is a long way off when the fist comes on 6: the fist has to travel with a lunge, see below. |
-| OneTickDecides | braum Q x braum E | accepted | He charges at someone who walks off, at the very end of the 4 m. Reach and charge end on the same tick. | The charge ends in a visible stop on tick 11, so that a miss by a hand looks like one. |
-| ShotFromTheGrave | * x kite basic | accepted | SPEC section 38: what is released stays. An arrow that has left the bow finds its target up to 8 ticks after Kite fell. League and Dota do the same with arrows in the air. | The arrow leaves the string on 6, before she falls. Her own body lets go of the bow at once. |
-| ShotFromTheGrave | * x kite Q | accepted | The same: Thread flies up to 10 ticks on. | The streak starts at the bow on 6 and shows its whole length, so everyone sees that it is already on its way. |
-| ShotFromTheGrave | * x kite R | accepted | The same: Rail flies up to 13 ticks on. Whoever kills her before tick 24 stops it, after that he has to step aside. | The aiming line goes out at once when she dies before 24. When it stays, the shot is out. |
-| OneTickDecides | jinwoo Q x kite E | accepted | She vaults right through him while he presses 40 degrees beside her, the exact edge of his fists. One millimetre decides then. | The fists' cone is drawn with a hard edge where it ends. |
-| OneTickDecides | braum Q x kite W | accepted | Braum circles, and reach and guard end on the same tick. | Sweep's arc at its full 3.2 m on 6, Turn's arc gone on 6. |
-| OneTickDecides | braum Q x kite E | accepted | She lands behind him and walks on. For one tick the arc's edge just misses her. | The landing is on tick 7, and the arc shows its true ends. |
-| OneTickDecides | braum E x kite R | accepted | The race between a charge and the Rail. On 23 or earlier the stun stops the shot, from 24 on it is out. At the end of the charge's reach only one tick is left for it. That is what a long aim is for. | Release on 24 with a clear snap of the string. A stun before it tears the line. |
-| OneTickDecides | braum E away x kite Q | accepted | Thread grazes him as he charges across its path. | The streak is 1 m wide, as wide as what hurts. |
-| OneTickDecides | braum E away x kite E | accepted | A charge and a vault cross, and a few millimetres decide whether they touch. | The impact is where the two bodies meet, in the run. |
-| OneTickDecides | kite Q x kite E away | accepted | She vaults out of Thread's last metre. | The streak ends visibly at 10 m. |
+| Flag | Cause | Up to | Verdict | Why | What the animation has to show |
+|---|---|---|---|---|---|
+| OneTickDecides | edge | 420 damage | accepted | Someone circles, walks off or aims beside, and on one tick the end of a reach, of a guard, of a dash or of a cone just touches him or just does not. Two edges meet, nothing is wrong. | Reach, cone and guard are drawn at their true size and on exactly their ticks. See the next table. |
+| OneTickDecides | together | 420 damage | accepted | Both fall, or both are stunned, on the very same tick. One tick apart the earlier one wins. A race, and fair to both. | Both fall on that tick, neither one first. No hit pause that would hide who was first. |
+| StunNotFelt | jinwoo R | 0 ticks lost | accepted | The dragon left on 27 and he stands in his own recovery until 44. A stun that late takes almost nothing from him. Stun him before 27 and you save yourself: that is the point of a long windup. | 27 is a visible turning point: before it he winds up, after it he is spent. The stun stars still show, or it looks like a bug. |
+| SlowNotFelt | jinwoo R | 0 ticks slowed | accepted | He is held by his own kick for longer than Sweep's slow of 36 ticks lasts. Sweep still does its 155. | The slow mark on his feet waits until he may walk, on 45, and is not shown if nothing is left of it. |
+| ShotFromTheGrave | jinwoo R | 1 ticks after the death | accepted | SPEC section 38: what is released stays. League and Dota do the same with what is in the air. | The dragon stays whole and bright after its master falls. It has left the body visibly on 27. |
+| ShotFromTheGrave | kite basic | 8 ticks after the death | accepted | The same: an arrow that has left the bow finds its target. | The arrow leaves the string on 6, before she falls. Her own body lets go of the bow at once. |
+| ShotFromTheGrave | kite Q | 10 ticks after the death | accepted | The same for Thread. | The streak starts at the bow on 6 and shows its whole length, so everyone sees that it is already on its way. |
+| ShotFromTheGrave | kite R | 13 ticks after the death | accepted | The same for Rail. Whoever kills her before tick 24 stops it, after that he has to step aside. | The aiming line goes out at once when she dies before 24. When it stays, the shot is out. |
+
+### What the single ticks ask of the animation
+
+By hand, and not read by the command.
+
+| Button | What has to be seen |
+|---|---|
+| jinwoo Q | The fists' cone has a hard edge where it ends. The cross lands on 48 |
+| jinwoo W | The guard arc is drawn on exactly the ticks 0 to 5 and is gone on 6 |
+| jinwoo E | The ribbon ends where he really is on each of the ticks 0 to 6 |
+| jinwoo R | The dragon leaves the heel on 27 and is as wide as what hurts, 2.5 m. Who dies before that breaks off with no trace of a dragon |
+| braum Q | The arc is drawn at its full 3.2 m on tick 6 with its true ends, so that a near miss looks like one |
+| braum W | Shield up on 0 to 5. The brace from 6 on looks different from the open shield |
+| braum E | The impact is where the two bodies meet, in the run and not at the end. Two charges share one impact and stagger the same way back. A charge that misses stops visibly on 11 |
+| kite Q | The streak is 1 m wide, as wide as what hurts, and ends visibly at 10 m |
+| kite W | The arc is there on 0 to 5 only |
+| kite E | She lands on tick 7 |
+| kite R | A clear snap of the string on 24. A stun before it tears the line |
 
 ## Played
 

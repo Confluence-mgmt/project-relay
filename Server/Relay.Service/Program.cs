@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Relay.Service
@@ -38,19 +39,22 @@ namespace Relay.Service
                 return 2;
             }
 
-            var stopped = new TaskCompletionSource();
+            // The first signal lets the matches come to their end, a second one does not.
+            var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var atOnce = new CancellationTokenSource();
             void OnSignal(PosixSignalContext context)
             {
                 context.Cancel = true;
-                stopped.TrySetResult();
+                if (!stopped.TrySetResult()) atOnce.Cancel();
             }
             using var interrupt = PosixSignalRegistration.Create(PosixSignal.SIGINT, OnSignal);
             using var terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, OnSignal);
             try
             {
                 await using var host = await ServiceHost.StartAsync(new ServiceSettings { Bots = bots }, check, Console.Out.WriteLine, port);
-                Console.Out.WriteLine($"listening on {host.Address}, this machine only. Ctrl+C stops it");
+                Console.Out.WriteLine($"listening on {host.Address}, this machine only. Ctrl+C lets the matches end and stops it, twice stops it at once");
                 await stopped.Task;
+                await host.EndAsync(atOnce.Token);
             }
             catch (System.IO.IOException e)
             {

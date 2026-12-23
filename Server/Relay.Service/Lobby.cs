@@ -11,7 +11,8 @@ namespace Relay.Service
     /// <summary>What a player gets back for everything about rooms.</summary>
     /// <param name="Names">What the players are called whose numbers are in the room.</param>
     /// <param name="NowMs">The clock that all times in the room are on.</param>
-    public sealed record RoomReply(RoomOutcome Outcome, RoomGoodbye Goodbye, RoomView? Room, IReadOnlyList<GuestName> Names, long NowMs);
+    /// <param name="IsEnding">The service will stop soon: what is being played goes on, and nothing new starts.</param>
+    public sealed record RoomReply(RoomOutcome Outcome, RoomGoodbye Goodbye, RoomView? Room, IReadOnlyList<GuestName> Names, long NowMs, bool IsEnding);
 
     public sealed record GuestName(int Guest, string Name);
 
@@ -92,7 +93,7 @@ namespace Relay.Service
         private readonly long _began;
         private long _refusedLogAt;
         private int _refused;
-        private bool _isClosed;
+        private bool _isEnding, _isClosed;
 
         public Lobby(ServiceSettings settings, IMatchServers servers, Action<string> log, TimeProvider? time = null)
         {
@@ -214,13 +215,13 @@ namespace Relay.Service
         private RoomReply Reply(PlayerId player, RoomAnswer answer)
         {
             long now = Now;
-            if (answer.Room is not RoomView room) return new RoomReply(answer.Outcome, answer.Goodbye, null, Array.Empty<GuestName>(), now);
+            if (answer.Room is not RoomView room) return new RoomReply(answer.Outcome, answer.Goodbye, null, Array.Empty<GuestName>(), now, _isEnding);
             if (!_names.TryGetValue(room.Code, out var names)) _names.Add(room.Code, names = new RoomNames());
             names.TouchedAt = now;
             // The room only has numbers. Everyone who is in it was answered when he came, and so his name is known.
             if (_sessionOf.TryGetValue(player, out var session)) names.ByGuest[room.Seats[room.YourSeat].Guest] = session.Player.Name;
             var guests = room.Seats.Select(s => s.Guest).Concat(room.TakenOut).Where(g => g != 0 && names.ByGuest.ContainsKey(g)).Distinct();
-            return new RoomReply(answer.Outcome, answer.Goodbye, room, guests.Select(g => new GuestName(g, names.ByGuest[g])).ToArray(), now);
+            return new RoomReply(answer.Outcome, answer.Goodbye, room, guests.Select(g => new GuestName(g, names.ByGuest[g])).ToArray(), now, _isEnding);
         }
 
         private void Tell(string code)
@@ -309,6 +310,7 @@ namespace Relay.Service
         /// <summary>Null when this match may start. If need be, one that everybody has left makes room for it.</summary>
         private string? WhyNot(MatchPlan plan, string address)
         {
+            if (_isEnding) return "the service is ending";
             foreach (var player in PeopleOf(plan))
                 if (_starts.Count(s => s.Player == player && s.At + _settings.StartsWithin.TotalMilliseconds > Now) >= _settings.StartsPerPlayer) return "one of its players has broken off or started too many";
             foreach (var (most, mine, why) in new (int, Func<Running, bool>, string)[]
@@ -500,6 +502,27 @@ namespace Relay.Service
         public (int Sessions, int Rooms, int Matches) Counts
         {
             get { lock (_lock) return (_sessions.Count, _book.RoomCount, _running.Count); }
+        }
+
+        /// <summary>From now on nothing new starts, not even for a room that is picking. What has started goes on to its end.</summary>
+        public void EndSoon()
+        {
+            lock (_lock)
+            {
+                _isEnding = true;
+                TellAll();
+            }
+        }
+
+        public bool IsEnding
+        {
+            get { lock (_lock) return _isEnding; }
+        }
+
+        /// <summary>Matches without a result.</summary>
+        public int Undecided
+        {
+            get { lock (_lock) return _running.Values.Count(m => m.KillAt == null); }
         }
 
         public void Dispose()

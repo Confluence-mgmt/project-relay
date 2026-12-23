@@ -692,21 +692,134 @@ namespace Relay.Service.Tests
             Assert.True(server.IsKilled);
         }
 
+        /// <summary>An update waits for what is played, and nothing new begins that would be lost.</summary>
+        [Fact]
+        public async Task Told_to_end_it_lets_matches_end_and_starts_nothing_new()
+        {
+            var servers = new HandServers();
+            await using var place = await Place.OpenAsync(new ServiceSettings { FetchTime = TimeSpan.FromSeconds(1), PlayerRate = (500, 500) }, servers);
+            var (mia, match, server) = await RunningAsync(place, servers, "Mia");
+            var (ben, _, benServer) = await AloneAsync(place, servers, "Ben"); // his still loads
+            var tom = (await place.RoomAsync("Tom"))[0];
+            await tom.DoAsync(RoomAction.FillWithBots);
+            await tom.DoAsync(RoomAction.StartCheck);
+            var ida = (await place.RoomAsync("Ida"))[0];
+            await ida.DoAsync(RoomAction.FillWithBots);
+            Assert.False((await ida.LookAsync()).IsEnding);
+            string tag = (await ida.SendAsync(HttpMethod.Get, "/v1/room")).Headers.ETag!.ToString();
+            var news = ida.SendAsync(HttpMethod.Get, "/v1/room", null, ("If-None-Match", tag), ("Prefer", "wait=20"));
+
+            var end = place.Host.EndAsync(default);
+            Assert.True((await Friend.ReadAsync<RoomReply>(await news.WaitAsync(TimeSpan.FromSeconds(5)))).IsEnding);
+            var uli = new Friend(place, "Uli");
+            await uli.SignInAsync();
+            await RefusedAsync(uli.SendAsync(HttpMethod.Post, "/v1/rooms", new OpenRequest(Guid.NewGuid())));
+            await RefusedAsync(ida.SendAsync(HttpMethod.Post, "/v1/room/action", new RoomRequest(Guid.NewGuid(), (await ida.SeeAsync()).Revision, RoomAction.StartCheck)));
+            await tom.DoAsync(RoomAction.LockHero, hero: "kite");
+            Assert.Equal((RoomPhase.Open, RoomNote.MatchWasVoid), ((await tom.SeeAsync()).Phase, (await tom.SeeAsync()).Note));
+            Assert.Equal(2, servers.All.Count);
+
+            // Mia can still leave and come back, and Ben's begins.
+            string code = (await mia.SeeAsync()).Code;
+            await mia.DoAsync(RoomAction.Leave);
+            Assert.Equal(RoomOutcome.Done, (await mia.JoinAsync(code)).Outcome);
+            server.End(MatchOutcome.BlueWins);
+            benServer.Say(new MatchLine(MatchWord.Ready, Port: 1234));
+            benServer.SeatAll();
+            await ben.UntilAsync(RoomPhase.Playing);
+            await Task.Delay(1500);
+            Assert.False(end.IsCompleted, "Ben still plays.");
+            Assert.Equal(MatchOutcome.BlueWins, (await mia.ResultAsync(match)).Outcome);
+            var clock = Stopwatch.StartNew();
+            benServer.End(MatchOutcome.RedWins);
+            await end.WaitAsync(TimeSpan.FromSeconds(20));
+            Assert.True(clock.ElapsedMilliseconds >= 900, "Nobody could fetch the result.");
+
+            static async Task RefusedAsync(Task<HttpResponseMessage> sent)
+            {
+                using var answer = await sent;
+                Assert.Equal((HttpStatusCode.ServiceUnavailable, "ServiceIsEnding"), (answer.StatusCode, (await Friend.ReadAsync<Refusal>(answer)).Why));
+            }
+        }
+
+        /// <summary>The real program with real signals.</summary>
+        [Fact]
+        public async Task One_signal_waits_for_the_match_and_two_do_not()
+        {
+            using (var idle = StartService(asOwnProgram: false))
+            {
+                await AddressOfAsync(idle);
+                Terminate(idle);
+                await idle.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(15));
+                Assert.Equal(0, idle.ExitCode);
+            }
+            using var service = StartService(asOwnProgram: false);
+            try
+            {
+                using var mia = await PlaysAsync(service);
+                var children = Children(service.Id);
+                Terminate(service);
+                await Task.Delay(2000);
+                Assert.False(service.HasExited);
+                Assert.True((await mia.LookAsync()).IsEnding);
+                Terminate(service);
+                await service.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(15));
+                Assert.Equal(0, service.ExitCode);
+                await NoneLeftAsync(children);
+            }
+            finally { service.Kill(entireProcessTree: true); }
+
+            static void Terminate(Process process) => Process.Start("kill", $"-TERM {process.Id}")!.WaitForExit();
+        }
+
+        /// <summary>A machine that only has the packed program may have no "dotnet" at all. This one cannot find it.</summary>
+        [Fact]
+        public async Task Its_own_program_starts_matches_without_dotnet()
+        {
+            using var service = StartService(asOwnProgram: true);
+            try
+            {
+                using var mia = await PlaysAsync(service);
+                Assert.EndsWith("/Relay.Service", Read(Assert.Single(Children(service.Id)), "cmdline").Split('\0')[0]);
+            }
+            finally { service.Kill(entireProcessTree: true); }
+        }
+
+        private static Process StartService(bool asOwnProgram)
+        {
+            string dll = typeof(ServiceHost).Assembly.Location, dotnet = Environment.ProcessPath!.EndsWith("dotnet") ? Environment.ProcessPath : "dotnet";
+            var start = new ProcessStartInfo(asOwnProgram ? dll[..^4] : dotnet) { RedirectStandardOutput = true };
+            if (asOwnProgram)
+            {
+                start.Environment["DOTNET_ROOT"] = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, "../../.."));
+                start.Environment["PATH"] = "/nowhere";
+            }
+            else foreach (string word in new[] { "exec", "--runtimeconfig", dll[..^4] + ".runtimeconfig.json", dll }) start.ArgumentList.Add(word);
+            foreach (string word in new[] { "--identity", "stand-in", "--port", "0" }) start.ArgumentList.Add(word);
+            return Process.Start(start)!;
+        }
+
+        private static async Task<Uri> AddressOfAsync(Process service) => new Uri((await service.StandardOutput.ReadLineAsync())!.Split(' ', ',')[2]);
+
+        /// <summary>Mia alone with bots, up to the moment when her match server is ready.</summary>
+        private static async Task<Friend> PlaysAsync(Process service)
+        {
+            var mia = new Friend(await AddressOfAsync(service), "Mia");
+            await mia.SignInAsync();
+            await mia.OpenAsync();
+            await mia.DoAsync(RoomAction.FillWithBots);
+            await mia.WhenReadyAsync(await PickAsync(new[] { mia }));
+            return mia;
+        }
+
         /// <summary>Nobody is left to end them then. They notice themselves.</summary>
         [Fact]
         public async Task When_the_service_is_killed_its_match_servers_end()
         {
-            string dll = typeof(ServiceHost).Assembly.Location;
-            using var service = Process.Start(new ProcessStartInfo("dotnet", new[] { "exec", "--runtimeconfig", dll[..^4] + ".runtimeconfig.json", dll, "--identity", "stand-in", "--port", "0" })
-                { RedirectStandardOutput = true, FileName = Environment.ProcessPath!.EndsWith("dotnet") ? Environment.ProcessPath : "dotnet" })!;
+            using var service = StartService(asOwnProgram: false);
             try
             {
-                string line = (await service.StandardOutput.ReadLineAsync())!;
-                using var mia = new Friend(new Uri(line.Split(' ', ',')[2]), "Mia");
-                await mia.SignInAsync();
-                await mia.OpenAsync();
-                await mia.DoAsync(RoomAction.FillWithBots);
-                await mia.WhenReadyAsync(await PickAsync(new[] { mia }));
+                using var mia = await PlaysAsync(service);
                 var children = Children(service.Id);
                 Assert.Single(children);
                 service.Kill();
@@ -719,7 +832,7 @@ namespace Relay.Service.Tests
         private static int[] Children(int? of = null)
         {
             string parent = (of ?? Environment.ProcessId).ToString();
-            return Directory.GetDirectories("/proc").Select(d => int.TryParse(Path.GetFileName(d), out int id) ? id : 0).Where(id => id != 0 && Read(id, "cmdline").Contains("Relay.Service.dll")
+            return Directory.GetDirectories("/proc").Select(d => int.TryParse(Path.GetFileName(d), out int id) ? id : 0).Where(id => id != 0 && Read(id, "cmdline").Split('\0').Any(w => Path.GetFileName(w) is "Relay.Service.dll" or "Relay.Service")
                 && Read(id, "stat") is var stat && stat.Length > 0 && stat[(stat.LastIndexOf(')') + 2)..].Split(' ')[1] == parent).ToArray();
         }
 

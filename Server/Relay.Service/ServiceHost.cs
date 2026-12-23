@@ -128,6 +128,25 @@ namespace Relay.Service
             catch (OperationCanceledException) { }
         }
 
+        /// <summary>
+        /// The kind end: refuses new rooms and matches, and is done when the last match has its result and there was time to fetch it. At once when none is played.
+        /// Dispose it afterwards. A match has an end of its own (<see cref="RoomSettings.LongestMatchMs"/>), so this has one too.
+        /// </summary>
+        /// <param name="atOnce">Does not wait any longer.</param>
+        public async Task EndAsync(CancellationToken atOnce)
+        {
+            _lobby.EndSoon();
+            int left = _lobby.Undecided;
+            _log($"ending: no new rooms and matches. Matches that are played: {left}");
+            if (left == 0) return;
+            try
+            {
+                while (_lobby.Undecided > 0) await Task.Delay(_settings.TickEvery, atOnce);
+                await Task.Delay(_settings.FetchTime, atOnce);
+            }
+            catch (OperationCanceledException) { _log($"ending at once. Matches that are void: {_lobby.Undecided}"); }
+        }
+
         public async ValueTask DisposeAsync()
         {
             if (_stop.IsCancellationRequested) return;
@@ -237,9 +256,10 @@ namespace Relay.Service
             var signedIn = v1.MapGroup("");
             signedIn.AddEndpointFilter(async (context, next) => PlayerOf(context.HttpContext) == null ? No(StatusCodes.Status401Unauthorized, "SignInFirst") : await next(context));
             signedIn.MapPost("/rooms", (OpenRequest request, HttpContext context) =>
-                _lobby.Open(Me(context), request.Id) is RoomReply reply ? Results.Ok(reply) : No(StatusCodes.Status503ServiceUnavailable, "TooManyRooms"));
+                _lobby.IsEnding ? Ending() : _lobby.Open(Me(context), request.Id) is RoomReply reply ? Results.Ok(reply) : No(StatusCodes.Status503ServiceUnavailable, "TooManyRooms"));
             signedIn.MapPost("/rooms/join", (JoinRequest request, HttpContext context) => Results.Ok(_lobby.Join(Me(context), request.Id, request.Code)));
-            signedIn.MapPost("/room/action", (RoomRequest request, HttpContext context) => Results.Ok(_lobby.Do(Me(context), request)));
+            signedIn.MapPost("/room/action", (RoomRequest request, HttpContext context) =>
+                request.Action == RoomAction.StartCheck && _lobby.IsEnding ? Ending() : Results.Ok(_lobby.Do(Me(context), request)));
             signedIn.MapGet("/room", (Delegate)Watch);
             signedIn.MapPost("/matches/{id}/connect", async (ulong id, HttpContext context) => Results.Ok(await _lobby.ConnectAsync(Me(context), id)));
             signedIn.MapGet("/matches/{id}/result", (ulong id, HttpContext context) =>
@@ -249,6 +269,8 @@ namespace Relay.Service
         internal static readonly string RulesText = GameVersion.RulesHash.ToString("x16");
 
         private static PlayerId Me(HttpContext context) => PlayerOf(context)!.Value;
+
+        private static IResult Ending() => No(StatusCodes.Status503ServiceUnavailable, "ServiceIsEnding");
 
         private static IResult No(int status, string why) => Results.Json(new Refusal(why), statusCode: status);
 

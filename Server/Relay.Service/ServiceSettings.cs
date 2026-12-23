@@ -27,6 +27,9 @@ namespace Relay.Service
         /// <summary>For the match server to say goodbye to its clients after the result.</summary>
         public TimeSpan GoodbyeTime { get; init; } = TimeSpan.FromSeconds(15);
 
+        /// <summary>When the service ends: so long after the last match everybody can still fetch its result.</summary>
+        public TimeSpan FetchTime { get; init; } = TimeSpan.FromSeconds(20);
+
         /// <summary>A session ends when nobody has used it for so long, and in any case after <see cref="LongestSession"/>.</summary>
         public TimeSpan IdleSession { get; init; } = TimeSpan.FromMinutes(30);
 

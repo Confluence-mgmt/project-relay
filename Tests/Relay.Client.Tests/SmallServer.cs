@@ -14,12 +14,13 @@ namespace Relay.Client.Tests
         private readonly FakeChannel _channel = new();
         private readonly Simulation _simulation;
         private readonly List<(long At, Message Message)> _down = new();
-        private readonly int _oneWayMs;
+        private readonly int _oneWayMs, _frameMs;
         private readonly List<Command> _others = new();
         private int _read, _ticks, _otherSequence;
 
-        public SmallServer(int roundTripMs = 0, HeroDef? hero = null, MatchMap? map = null, Action<WorldState>? setUp = null, int joinMs = 0)
+        public SmallServer(int roundTripMs = 0, HeroDef? hero = null, MatchMap? map = null, Action<WorldState>? setUp = null, int joinMs = 0, int frameMs = 5)
         {
+            _frameMs = frameMs;
             _oneWayMs = roundTripMs / 2;
             var heroes = Enumerable.Repeat(hero ?? JinwooKit.Practice, WorldState.SeatCount).ToArray();
             var world = new WorldState(1, heroes);
@@ -44,6 +45,9 @@ namespace Relay.Client.Tests
 
         /// <summary>By entity id. They are not in the snapshots.</summary>
         public HashSet<int> Hidden { get; } = new();
+
+        /// <summary>How many packets with orders the client has sent.</summary>
+        public int OrdersSent => _channel.Commands.Count();
 
         /// <summary>Nothing reaches the client while this is true.</summary>
         public bool IsSilent { get; set; }
@@ -80,6 +84,7 @@ namespace Relay.Client.Tests
                 while (Now * Simulation.TicksPerSecond / 1000 > _ticks) Tick();
                 foreach (var (_, message) in _down.Where(m => m.At <= Now).ToList()) _channel.FromServer(message);
                 _down.RemoveAll(m => m.At <= Now);
+                if (Now % _frameMs >= 5) continue;
                 Client.Update(Now);
                 everyFrame?.Invoke();
             }

@@ -189,6 +189,22 @@ namespace Relay.Sim.Tests.Heroes.Braum
         }
 
         [Fact]
+        public void Of_two_charges_on_one_tick_the_earlier_one_hits_first()
+        {
+            // Two Braums side by side, one 3 cm behind the other, and someone with too little HP for both. They touch him after 2,134 and 2,164 mm,
+            // on the same step. The one in front hits first and the other one ends it, whichever seat he has and whoever pressed first.
+            foreach (int near in new[] { 0, 1 })
+            {
+                var match = new PracticeMatch(BraumKit.Hero, Tough, At(0, 0));
+                match.World.Heroes[near].Position = At(3_000, 500);
+                match.World.Heroes[1 - near].Position = At(3_030, -500);
+                match.Enemy.Hp = 150;
+                match.At(0, Verb.CastE, -1_000, seat: 0).At(0, Verb.CastE, -1_000, seat: 1).Until(8);
+                Assert.Equal(new[] { (7, near + 1, 100), (7, 2 - near, 50) }, match.Events.Where(e => e.Kind == SimEventKind.Damage).Select(e => (e.Tick, e.SourceId, e.Amount)));
+            }
+        }
+
+        [Fact]
         public void A_charge_that_a_wall_has_stopped_lands_only_once()
         {
             // At the edge of the map, held until 17, and someone walks into him. He is pushed like one who only stands there.
@@ -227,6 +243,25 @@ namespace Relay.Sim.Tests.Heroes.Braum
                     match.Hero.Position = At(72_000, 0);
                     return match;
                 }
+            }
+        }
+
+        [Fact]
+        public void A_charge_against_a_wall_makes_no_room_for_a_friend_who_stands_in_him()
+        {
+            // As it can be in a place too tight for all: he is pushed like one who only stands there, because he goes nowhere.
+            PracticeMatch charges = Edge(true), stands = Edge(false);
+            Assert.Equal((stands.Hero.Position, stands.World.Heroes[1].Position), (charges.Hero.Position, charges.World.Heroes[1].Position));
+            Assert.NotEqual(At(72_000, 0), stands.Hero.Position);
+
+            static PracticeMatch Edge(bool charge)
+            {
+                var match = Match();
+                match.Hero.Position = At(72_000, 0);
+                if (charge) match.At(0, Verb.CastE, 1_000);
+                match.Until(3);
+                match.World.Heroes[1].Position = At(71_500, 500);
+                return match.Until(4);
             }
         }
 
@@ -635,7 +670,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("45e3854032b29deb", original[^1].ToString("x16"));
+            Assert.Equal("a9ec52f14ded1584", original[^1].ToString("x16"));
         }
 
         [Fact]

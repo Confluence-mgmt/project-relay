@@ -389,9 +389,9 @@ namespace Relay.Sim
             HealAmount = healAmount;
         }
 
-        /// <summary>The same with another reach.</summary>
-        internal ShotDef With(int rangeMm) =>
-            new ShotDef(ReleaseTick, Damage, WidthMm, rangeMm, SpeedMmPerSec, Pierces, ExecuteBelowBp, LaterDamage, HitsMinionsAndCamps, CampBp, Amount, LaterAmount, Heal, HealAmount);
+        /// <summary>The same with another reach, or without its heal.</summary>
+        internal ShotDef With(int rangeMm, bool heals = true) =>
+            new ShotDef(ReleaseTick, Damage, WidthMm, rangeMm, SpeedMmPerSec, Pierces, ExecuteBelowBp, LaterDamage, HitsMinionsAndCamps, CampBp, Amount, LaterAmount, heals ? Heal : 0, HealAmount);
 
         public int ReleaseTick { get; }
 

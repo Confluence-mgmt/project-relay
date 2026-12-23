@@ -11,8 +11,10 @@ namespace Relay.Sim
     /// </summary>
     public readonly struct LeapDef
     {
-        public LeapDef(int damage, int reachMm, int trailTicks, AmountId amount = default)
+        /// <param name="wayBackTicks">0 for none, and then <paramref name="isBackByPress"/> means nothing.</param>
+        public LeapDef(int damage, int reachMm, int trailTicks, AmountId amount = default, int wayBackTicks = 0, bool isBackByPress = false)
         {
+            if (wayBackTicks < 0) throw new ArgumentOutOfRangeException(nameof(wayBackTicks));
             if (damage <= 0) throw new ArgumentOutOfRangeException(nameof(damage));
             if (reachMm <= 0) throw new ArgumentOutOfRangeException(nameof(reachMm));
             if (trailTicks <= 0) throw new ArgumentOutOfRangeException(nameof(trailTicks));
@@ -20,6 +22,8 @@ namespace Relay.Sim
             ReachMm = reachMm;
             TrailTicks = trailTicks;
             Amount = amount;
+            WayBackTicks = wayBackTicks;
+            IsBackByPress = isBackByPress;
         }
 
         /// <summary>To the marked one, and to nobody else.</summary>
@@ -34,12 +38,22 @@ namespace Relay.Sim
         /// <summary>As <see cref="StrikeDef.Amount"/>.</summary>
         public AmountId Amount { get; }
 
+        /// <summary>So long after the arrival he is back where he began, by himself (<see cref="SpecId.HitAndRun"/>). A <see cref="Beacon"/> shows where. 0: he stays.</summary>
+        public int WayBackTicks { get; }
+
+        /// <summary>A second press of the button takes him back sooner.</summary>
+        public bool IsBackByPress { get; }
+
+        internal LeapDef WithWayBack(int ticks, bool isByPress) => new LeapDef(Damage, ReachMm, TrailTicks, Amount, ticks, isByPress);
+
         internal void WriteTo(StateHasher hasher)
         {
             hasher.Add(Damage);
             hasher.Add(ReachMm);
             hasher.Add(TrailTicks);
             hasher.Add((int)Amount);
+            hasher.Add(WayBackTicks);
+            hasher.Add(IsBackByPress);
         }
     }
 

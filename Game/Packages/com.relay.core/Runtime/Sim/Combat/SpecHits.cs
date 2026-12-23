@@ -13,6 +13,9 @@ namespace Relay.Sim
         private readonly int[] _heals = new int[WorldState.SeatCount];
         private readonly int[,] _stings = new int[WorldState.SeatCount, WorldState.SeatCount]; // on whom, by whom. Before defence
 
+        /// <summary>What the hits of this tick set off on the ground.</summary>
+        public SpecBursts Bursts { get; } = new SpecBursts();
+
         public SpecHits(WorldState world) => _health = Array.ConvertAll(world.Heroes, h => h.Hp);
 
         /// <param name="counts">False for a hit that no spec cares for.</param>
@@ -36,6 +39,8 @@ namespace Relay.Sim
             var done = SpecRules.After(made, attacker, victim);
             _stings[source.Seat, target.Seat] += done.StingDamage;
             if (done.LeapSoonerTicks > 0) source.Hasten(AbilitySlot.E, done.LeapSoonerTicks, world.Tick);
+            if (done.IsBurst) Bursts.Note(source, target, hit.CastId);
+            if (hit.Amount == AmountId.VexLeap && attacker.Has(UpgradeId.Arc)) SpecBursts.Arc(world, tick, source, target, hit.CastId);
             if (done.HealsWarrior) _heals[source.Seat] += SpecRules.SweepHeal(lost, attacker.Sheet, isCut: false);
             if (done.SlowBp > 0 && target.IsAlive && !SpecRules.IsSteady(victim, world.Tick))
             {

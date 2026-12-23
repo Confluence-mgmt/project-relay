@@ -17,7 +17,7 @@ namespace Relay.Sim
             {
                 UnitInfo target = world.UnitAt(i);
                 if (!target.IsAlive || target.IsStructure || !target.IsHostileTo(hero.Team) || !Touches(trail.From, trail.To, echo.WidthMm, target.Place, target.RadiusMm)) continue;
-                tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, target.Id, damage, hero.AttackerBp, trail.From - target.Place, kind: kind, canBeBlocked: false));
+                tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, target.Id, damage, hero.AttackerBp, trail.From - target.Place, kind: kind, canBeBlocked: false, amount: echo.Amount));
             }
             CastingStage.AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
         }

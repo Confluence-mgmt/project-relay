@@ -125,7 +125,7 @@ namespace Relay.Sim
             goal = AroundStructures(world, road, ref me, goal, turn.TargetId);
             if (tick.Terrain is RampartTerrain ramparts && ramparts.WayAround(me.Team, me.Place, new[] { goal }, MinionRadiusMm, out _,
                     p => LaneGround.Allows(field, road, p)) is List<Vec2> around && around.Count > 0)
-                goal = around[0] == me.Place && around.Count > 1 ? around[1] : around[0];
+                goal = around[0];
             if (!Direction.TryFrom(goal - me.Place, out Direction ahead)) return;
             if (!TryFindFree(world.Tick, tick, road, ref me, self, ahead, out Direction way)) return;
 

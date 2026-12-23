@@ -60,7 +60,7 @@ namespace Relay.Sim
         /// Whoever stands in one goes to its nearest clear side, friend or foe. That happens when it rises, and to whoever comes to the map in it. Nobody can walk
         /// or be pushed into one that stands.
         /// </summary>
-        public static void MakeRoom(WorldState world, TickData tick)
+        internal static void MakeRoom(WorldState world, TickData tick)
         {
             if (world.Ramparts.Length == 0) return;
             tick.Terrain = RampartTerrain.On(tick.Terrain, world, tick.Sight, world.Tick + 1);

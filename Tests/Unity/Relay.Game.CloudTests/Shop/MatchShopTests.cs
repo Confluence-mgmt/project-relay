@@ -83,5 +83,24 @@ namespace Relay.Game.Tests
             Assert.IsTrue(bag().IsEmpty);
             Assert.AreEqual(0, bag().SpentGold);
         }
+
+        [Test]
+        public void Probe_taking_back_health_leaves_the_window_open()
+        {
+            typeof(EconomyState).GetMethod("AddGold", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(host.World.EconomyMemory, new object[] { 0, 5000 });
+            Play(10);
+            var shop = (ShopScreen)typeof(DuelScreen).GetField("shop", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(screen)!;
+            Keyboard.current.pKey.wasPressedThisFrame = true;
+            Play(5);
+            Assert.IsTrue(shop.Window.IsShown);
+            screen.Session.Client.Buy(ItemId.HeartStone);
+            Play(60);
+            Assert.IsTrue(shop.Window.IsShown, "after buying");
+            Assert.IsFalse(host.World.Heroes[0].Bag.IsEmpty);
+            Keyboard.current.zKey.wasPressedThisFrame = true;
+            Play(60);
+            Assert.IsTrue(host.World.Heroes[0].Bag.IsEmpty);
+            Assert.IsTrue(shop.Window.IsShown, "PROBE closed by taking back");
+        }
     }
 }

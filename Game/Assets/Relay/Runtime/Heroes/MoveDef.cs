@@ -7,9 +7,6 @@ namespace Relay.Game
         BasicLeft,
         Q,
         W,
-
-        /// <summary>What a guard goes over into when it stops a blow, unless it is held on.</summary>
-        Block,
         E,
         R,
         Stun,
@@ -21,13 +18,14 @@ namespace Relay.Game
     public readonly struct FootTrail
     {
         public readonly string Bone;
-        public readonly float From, To;
+        public readonly float From, To, Width;
 
-        public FootTrail(string bone, float from, float to)
+        public FootTrail(string bone, float from, float to, float width)
         {
             Bone = bone;
             From = from;
             To = to;
+            Width = width;
         }
     }
 

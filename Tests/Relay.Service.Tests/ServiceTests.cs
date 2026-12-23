@@ -433,8 +433,9 @@ namespace Relay.Service.Tests
                 server.SeatAll();
             }
             server.End(MatchOutcome.RedWins);
+            Assert.Equal(MatchOutcome.RedWins, (await mia.ResultAsync(all[2])).Outcome);
             Assert.Equal(HttpStatusCode.NotFound, (await mia.SendAsync(HttpMethod.Get, $"/v1/matches/{first}/result")).StatusCode);
-            Assert.Equal((MatchOutcome.BlueWins, MatchOutcome.RedWins), ((await mia.ResultAsync(all[1])).Outcome!.Value, (await mia.ResultAsync(all[2])).Outcome!.Value));
+            Assert.Equal(MatchOutcome.BlueWins, (await mia.ResultAsync(all[1])).Outcome);
         }
 
         /// <summary>He leaves each time while it loads. That is not the fault of the one who leads the room.</summary>

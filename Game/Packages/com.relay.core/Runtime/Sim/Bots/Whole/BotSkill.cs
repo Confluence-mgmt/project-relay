@@ -8,17 +8,19 @@ namespace Relay.Sim
     public sealed class BotSkill
     {
         /// <summary>Slow, sees half of what happens, fights at the wrong moment, and never leaves its lane to help.</summary>
-        public static readonly BotSkill Beginner = new BotSkill("beginner", thinkTicks: 18, reactionTicks: 20, commandGapTicks: 12, lastHitErrorHp: 110,
+        public static readonly BotSkill Beginner = Env("BEGINNER") ?? new BotSkill("beginner", thinkTicks: 18, reactionTicks: 20, commandGapTicks: 12, lastHitErrorHp: 110,
             aimErrorDegrees: 16, guardPercent: 15, guardErrorTicks: 6, pressPercent: 30, misjudgePercent: 40, plans: false);
 
         /// <summary>Knows the game. About what most people who play now and then can do.</summary>
-        public static readonly BotSkill Regular = new BotSkill("regular", thinkTicks: 12, reactionTicks: 12, commandGapTicks: 8, lastHitErrorHp: 50,
+        public static readonly BotSkill Regular = Env("REGULAR") ?? new BotSkill("regular", thinkTicks: 12, reactionTicks: 12, commandGapTicks: 8, lastHitErrorHp: 50,
             aimErrorDegrees: 8, guardPercent: 40, guardErrorTicks: 3, pressPercent: 60, misjudgePercent: 20, plans: true);
 
         /// <summary>Quick and exact, but only as quick as a good player: a quarter of a second, and at most six orders a second.</summary>
-        public static readonly BotSkill Strong = new BotSkill("strong", thinkTicks: 6, reactionTicks: 8, commandGapTicks: 5, lastHitErrorHp: 10,
+        public static readonly BotSkill Strong = Env("STRONG") ?? new BotSkill("strong", thinkTicks: 6, reactionTicks: 8, commandGapTicks: 5, lastHitErrorHp: 10,
             aimErrorDegrees: 3, guardPercent: 75, guardErrorTicks: 1, pressPercent: 90, misjudgePercent: 8, plans: true);
 
+        private static BotSkill? Env(string who) { var t = System.Environment.GetEnvironmentVariable("SK_" + who); if (string.IsNullOrEmpty(t)) return null; var a = System.Array.ConvertAll(t.Split(','), int.Parse);
+            return new BotSkill(who.ToLowerInvariant(), a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9] != 0, a[10], a[11], a[12], a[13], a[14], a[15], a[16]); }
         private BotSkill(string name, int thinkTicks, int reactionTicks, int commandGapTicks, int lastHitErrorHp, int aimErrorDegrees,
             int guardPercent, int guardErrorTicks, int pressPercent, int misjudgePercent, bool plans,
             int slipPercent = 0, int fidgetPercent = 0, int noticeTicks = 0, int hesitateTicks = 0, int homePercent = BotState.RetreatPercent, int bravePercent = 0, int restTicks = 0)

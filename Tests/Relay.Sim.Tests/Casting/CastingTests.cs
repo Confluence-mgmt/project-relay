@@ -920,10 +920,38 @@ namespace Relay.Sim.Tests.Casting
             Assert.True(pushed > 100, $"Only {pushed} were pushed at all.");
         }
 
+        /// <summary>A friend fights the foe whom Braum runs into, so the charge ends in the friend. Braum comes down at his side and not behind him.</summary>
+        [Fact]
+        public void A_charge_to_the_side_of_a_friend()
+        {
+            var worst = new List<string>();
+            foreach (int foe in new[] { 2_500, 3_500 })
+                foreach (int before in new[] { 1_000, 1_500 })
+                    foreach (int aside in new[] { -800, -600, -400, -200, 0, 200, 400, 600, 800 })
+                    {
+                        var match = new PracticeMatch(BraumKit.Hero, JinwooKit.Practice, new Vec2(foe, 0));
+                        var friend = match.World.Heroes[1];
+                        Vec2 stands = friend.Position = new Vec2(foe - before, aside);
+                        match.At(0, Verb.CastE, 1_000);
+                        int back = 0;
+                        while (match.World.Tick < 17)
+                        {
+                            Vec2 from = match.Hero.Position;
+                            match.Until(match.World.Tick + 1);
+                            back = Math.Max(back, from.X - match.Hero.Position.X);
+                        }
+                        Assert.Single(match.LossesOf(match.Enemy));
+                        Assert.Equal(stands, friend.Position);
+                        if (back > 0) worst.Add($"foe {foe}, friend {before} before him and {aside} aside: {back} mm back");
+                    }
+            Assert.True(worst.Count == 0, string.Join("\n", worst));
+        }
+
         /// <summary>
         /// Three in a heap on the real ground, who walk into each other and use their dashes at random. Whoever does not dash on a tick goes no
         /// further than a walk and a push of 200 mm, and a charge that has only foes around it is not thrown back. A walk and a push together come to
         /// 250 mm at most, also when nobody dashes. On the way a foe can walk into the one who charges, and then up to 250 mm come back.
+        /// With a friend around it makes room for him, see the end.
         /// With other seeds about one scuffle in 2,500 still has a longer push, mostly up to 450 mm and
         /// when two foes charge at once.
         /// </summary>
@@ -933,7 +961,9 @@ namespace Relay.Sim.Tests.Casting
             var team = new[] { Lasting(BraumKit.Hero), Lasting(JinwooKit.Practice), Lasting(KiteKit.Practice) };
             var random = new RandomStream(83, "scuffles");
             int dashTicks = 0, charges = 0, crowded = 0;
+            int withFriend = 0;
             var jumps = new List<string>();
+            var backs = new List<int>(); // of a charge with a friend around
             for (int scuffle = 0; scuffle < 5_000; scuffle++)
             {
                 var kits = Enumerable.Range(0, 6).Select(_ => team[random.Next(3)]).ToArray();
@@ -993,14 +1023,24 @@ namespace Relay.Sim.Tests.Casting
                         dashTicks++;
                         if (!dash.Value.Hit.HasValue) continue;
                         charges++;
-                        if (seats.Any(seat => seat != seats[i] && match[seat].Team == hero.Team)) continue;
-                        crowded++;
                         Direction along = cast!.Value.Aim;
-                        if (((long)way.X * along.X + (long)way.Y * along.Y) / Direction.Scale < -250) jumps.Add("thrown back: " + what);
+                        int back = (int)(-((long)way.X * along.X + (long)way.Y * along.Y) / Direction.Scale);
+                        if (seats.Any(seat => seat != seats[i] && match[seat].Team == hero.Team))
+                        {
+                            withFriend++;
+                            if (back > 250) backs.Add(back);
+                            continue;
+                        }
+                        crowded++;
+                        if (back > 250) jumps.Add("thrown back: " + what);
                     }
                 }
             }
             Assert.True(jumps.Count == 0, $"{jumps.Count} jumps:\n{string.Join("\n", jumps.Take(20))}");
+            // With a friend in the heap the charge often ends in him, and somewhere it has to come down. That may be behind the place it came from, but
+            // not often and hardly ever by a metre.
+            int far = backs.Count(b => b > 1_000);
+            Assert.True(withFriend > 10_000 && backs.Count * 50 < withFriend && far <= 5 && backs.Max() < 1_500, $"{withFriend} ticks of charges with a friend, {backs.Count} thrown back, {far} of them over 1 m, {backs.Max()} at most");
             Assert.True(dashTicks > 10_000 && charges > 5_000 && crowded > 1_000, $"{dashTicks} ticks of dashes, {charges} of charges, {crowded} of them among foes");
 
             static HeroDef Lasting(HeroDef h) => new HeroDef(1_000_000, h.SpeedMmPerSec, h.RadiusMm, h.Basic, h.Q, h.W, h.E, h.R);

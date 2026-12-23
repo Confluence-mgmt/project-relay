@@ -131,11 +131,23 @@ namespace Relay.Tools.Tests.Playtests
         [Fact]
         public void He_does_not_know_who_sits_in_brush()
         {
-            // The same distance, once in the patch at (-15, 19) and once beside it.
+            // With a weak enemy hidden in the patch he does exactly what he does with nobody there. Beside the patch he goes for him.
             var brush = new Vec2(-15_000, 19_000);
             Assert.Contains(CrossroadsMap.Brush, b => b.Contains(brush));
-            Assert.Equal(int.MaxValue, FirstOrderOn(4, new PersonProfile(), (world, t) => world.Heroes[3].Position = brush));
-            Assert.InRange(FirstOrderOn(4, new PersonProfile(), (world, t) => world.Heroes[3].Position = new Vec2(-15_000, 23_000)), 5, 200);
+            Assert.Equal(Orders(new Vec2(60_000, 0)), Orders(brush));
+            Assert.NotEqual(Orders(new Vec2(60_000, 0)), Orders(new Vec2(-15_000, 23_000)));
+
+            static List<string> Orders(Vec2 foe)
+            {
+                var world = Placed();
+                (world.Heroes[3].Position, world.Heroes[3].Hp) = (foe, 400);
+                var person = new Person(0, 3);
+                var orders = new List<string>();
+                for (; world.Tick < 300; world.Tick++)
+                    if (person.Play(world, Map) is Command o) orders.Add($"{world.Tick} {o.Verb} {o.TargetId} {o.AimXMm} {o.AimYMm}");
+                Assert.True(orders.Count > 5);
+                return orders;
+            }
         }
 
         [Fact]

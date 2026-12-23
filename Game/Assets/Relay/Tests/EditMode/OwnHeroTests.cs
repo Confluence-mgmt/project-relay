@@ -167,7 +167,7 @@ namespace Relay.Game.Tests
 
         /// <summary>He has walked on since the server last said where he is, and the player points from where he sees him.</summary>
         [Test]
-        public void A_cast_aims_from_where_he_is_drawn()
+        public void A_cast_aims_from_where_he_has_got_to()
         {
             session.Client.Move(North);
             Wait(400);

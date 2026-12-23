@@ -24,13 +24,16 @@ namespace Relay.Sim
                 Vec2 place = before.IsHere ? camp.Place : before.Home;
                 var turn = before.Act(world.Tick, place, _workHeroes, SightOf(world, tick, Team.Blue, place, before.Home), SightOf(world, tick, Team.Red, place, before.Home));
                 camp.State = turn.Next;
-                for (int e = 0; e < turn.Events.Count; e++) Do(world, tick, ref camp, turn.Events[e], tick.Field!.Camps[i].Facing, before.Slam.HasValue);
+                for (int e = 0; e < turn.Events.Count; e++) Do(world, tick, ref camp, turn.Events[e], tick.Field!.Camps[i].Facing, before.Tell.HasValue);
 
                 if (turn.Walk is CampWalk walk) CampMarch.Walk(ref camp, walk, tick.Terrain, world.Tick, _workTurns);
-                else if (!turn.Next.Slam.HasValue && world.FindHero(turn.Next.TargetId) is HeroState target
+                else if (turn.Next.Mode == CampMode.Fighting && !IsSlamming(turn.Next) && world.FindHero(turn.Next.TargetId) is HeroState target
                     && Direction.TryFrom(target.Position - camp.Place, out Direction facing)) camp.Facing = facing;
             }
         }
+
+        /// <summary>A circle on the ground has no front, so it does not turn meanwhile.</summary>
+        private static bool IsSlamming(CampState camp) => camp.Kind == CampKind.Shell && camp.Tell.HasValue;
 
         private static CampSight SightOf(WorldState world, TickData tick, Team team, Vec2 place, Vec2 home)
         {
@@ -40,8 +43,8 @@ namespace Relay.Sim
 
         /// <summary>Turns what the rules say into events, hits and shots.</summary>
         /// <param name="calmFacing">Where it looks at home.</param>
-        /// <param name="wasSlamming">A tell was running before this tick.</param>
-        private static void Do(WorldState world, TickData tick, ref Camp camp, in CampEvent what, Direction calmFacing, bool wasSlamming)
+        /// <param name="wasTelling">A tell was running before this tick.</param>
+        private static void Do(WorldState world, TickData tick, ref Camp camp, in CampEvent what, Direction calmFacing, bool wasTelling)
         {
             switch (what.Kind)
             {
@@ -52,13 +55,22 @@ namespace Relay.Sim
                     camp.Path = default;
                     tick.Announce(world, MatchEventKind.Spawned, camp.Id, place: camp.Place);
                     break;
-                case CampEventKind.Bite:
+                case CampEventKind.BiteStarted:
+                case CampEventKind.BoltStarted:
                     StartAttack(world, tick, ref camp, what.HeroId);
+                    break;
+                case CampEventKind.BiteMissed:
+                    tick.AddEvent(world, SimEventKind.Miss, camp.CastId, camp.Id, what.HeroId);
+                    break;
+                case CampEventKind.TellStopped:
+                    StopTell(world, tick, camp, wasTelling);
+                    break;
+                case CampEventKind.Bite:
                     Hit(world, tick, camp, what, camp.Place);
                     break;
                 case CampEventKind.SlamStarted:
                     StartAttack(world, tick, ref camp, EntityIds.None);
-                    tick.Announce(world, MatchEventKind.SlamStarted, camp.Id, amount: camp.State.Slam!.Value.LandTick, place: what.Place);
+                    tick.Announce(world, MatchEventKind.SlamStarted, camp.Id, amount: camp.State.Tell!.Value.LandTick, place: what.Place);
                     break;
                 case CampEventKind.SlamLanded:
                     tick.Announce(world, MatchEventKind.SlamLanded, camp.Id, place: what.Place);
@@ -67,14 +79,13 @@ namespace Relay.Sim
                     Hit(world, tick, camp, what, what.Place);
                     break;
                 case CampEventKind.BoltLeft:
-                    StartAttack(world, tick, ref camp, what.HeroId);
                     var numbers = CampNumbers.Of(camp.State.Kind);
                     // It belongs to nobody, so it hits heroes of both teams.
                     world.FireShot(camp.Id, camp.CastId, null, new ShotDef(0, what.Damage, CampNumbers.BoltWidthMm, numbers.ReachMm, numbers.BoltMmPerSec,
                         pierces: false, executeBelowBp: 0), what.Place, what.Direction);
                     break;
                 case CampEventKind.GaveUp:
-                    StopSlam(world, tick, camp, wasSlamming);
+                    StopTell(world, tick, camp, wasTelling);
                     tick.Announce(world, MatchEventKind.CampGaveUp, camp.Id);
                     break;
                 case CampEventKind.GotHome:
@@ -83,7 +94,7 @@ namespace Relay.Sim
                     tick.Announce(world, MatchEventKind.CampGotHome, camp.Id);
                     break;
                 case CampEventKind.Removed:
-                    StopSlam(world, tick, camp, wasSlamming);
+                    StopTell(world, tick, camp, wasTelling);
                     tick.Announce(world, MatchEventKind.Removed, camp.Id);
                     break;
             }
@@ -95,9 +106,9 @@ namespace Relay.Sim
             tick.AddEvent(world, SimEventKind.AttackStarted, camp.CastId, camp.Id, targetId);
         }
 
-        private static void StopSlam(WorldState world, TickData tick, in Camp camp, bool wasSlamming)
+        private static void StopTell(WorldState world, TickData tick, in Camp camp, bool wasTelling)
         {
-            if (wasSlamming) tick.AddEvent(world, SimEventKind.AttackCancelled, camp.CastId, camp.Id, EntityIds.None);
+            if (wasTelling) tick.AddEvent(world, SimEventKind.AttackCancelled, camp.CastId, camp.Id, EntityIds.None);
         }
 
         /// <summary>A guard can block all of them, the slam too (SPEC section 38). It looks at where they come from.</summary>

@@ -4,7 +4,8 @@
 
 | # | Question | Why it matters | My suggestion |
 |---|---|---|---|
-| 1 | Read and accept Valve's Steamworks SDK agreement, download SDK 1.65, and say whether cloud runs may use the files | The real Steam connection cannot be tested without it. Everything else carries on | When convenient. No fee |
+| 3 | Read and accept Valve's Steamworks SDK agreement, download SDK 1.65, and say whether cloud runs may use the files | The real Steam connection cannot be tested without it. Everything else carries on | When convenient. No fee |
+| 4 | Delete four branches on GitHub: `claude/T-089-sounds`, `claude/run-review-089-1`, `claude/run-T-093-1`, `claude/run-T-093-2` | They are public and hold sounds whose rights are not clean. Agents cannot delete branches here | Page "Branches" of the repo, the bin beside each name. Two minutes |
 
 ## Worth your eye when you play
 
@@ -13,8 +14,6 @@ Nothing waits on these. The map points follow section 06's own numbers, so I cha
 - There is no short way from a lane to the pit: middle of the upper road to the pit is about 61 m, or 11 to 12 seconds.
   Middle of one road to the middle of the other is 91 m. Ganks and rotations may feel slow.
 - The pit has six ways in, not four, because the two camp 2 paths also open into it.
-- Dashing straight into an enemy shoves him along: with an enemy 1.5 m ahead, Jinwoo gets only 2.5 m of his 4.5 m.
-  The other choice is to slip through people while dashing. The spec does not say.
 - If one hero of each team finishes claiming the Smith on the very same tick, section 10's "lowest ID" rule gives it to
   blue every time. It takes two F presses in the same 1/30 s, and every such tie is logged. A fairer rule is possible.
 - After a dash away from an enemy you were attacking, Jinwoo runs straight back to attack, because the order still

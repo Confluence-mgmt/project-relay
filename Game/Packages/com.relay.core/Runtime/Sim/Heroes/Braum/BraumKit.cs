@@ -10,10 +10,10 @@ namespace Relay.Sim
             // The shield bash.
             new BasicAttackDef(damage: 92, rangeMm: 2_200, periodTicks: 33, windupTicks: 9, projectileSpeedMmPerSec: 0),
 
-            // Sweep: 110 degrees, and 25% slower for 1.2 seconds.
+            // Sweep: 110 degrees, and 25% slower for 1.2 seconds. Camps take 180%, or he would be far slower in the jungle than the others (ruling R82).
             q: new AbilityDef(cooldownTicks: 180, controlTick: 12,
                 strikes: new StrikeDef(firstTick: 6, count: 1, everyTicks: 0, damage: 155, rangeMm: 3_200, halfAngleDegrees: 55,
-                    status: new HitStatus(StatusKind.Slow, amountBp: 2_500, ticks: 36), campBp: 14_000)),
+                    status: new HitStatus(StatusKind.Slow, amountBp: 2_500, ticks: 36), campBp: 18_000)),
 
             // Brace: a block brings no bonus, but lets him act at once (ruling R72). Behind the shield he takes 35% less on the ticks 6 to 29.
             w: new AbilityDef(cooldownTicks: 300, controlTick: 30, walkingBp: 5_000,

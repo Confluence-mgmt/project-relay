@@ -50,9 +50,16 @@ namespace Relay.Sim
         /// <summary>Call it once per tick. Null for no order.</summary>
         /// <param name="view">Only read when <see cref="Looks"/>.</param>
         /// <param name="isAlive">Its own hero. Nobody has to look twice to know that.</param>
-        public BotWish? Think(int tick, TeamView? view, bool isAlive = true)
+        /// <param name="isRecalling">It stands still to go home. Every order would end that, so it gives none and only watches.</param>
+        public BotWish? Think(int tick, TeamView? view, bool isAlive = true, bool isRecalling = false)
         {
-            if (!isAlive) _reflex.Forget();
+            if (!isAlive || isRecalling) _reflex.Forget();
+            if (isRecalling)
+            {
+                Mode = null;
+                if (Looks(tick)) Memory.See(view ?? throw new ArgumentNullException(nameof(view)), Skill);
+                return null;
+            }
             BotWish? wish = _reflex.Due(tick);
             if (!wish.HasValue && Looks(tick)) wish = Decide(view ?? throw new ArgumentNullException(nameof(view)));
             if (!wish.HasValue || tick - _lastOrderTick < Skill.CommandGapTicks) return null;

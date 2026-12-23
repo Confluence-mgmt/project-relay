@@ -29,7 +29,7 @@ namespace Relay.Sim.Tests.World
                 "Minions[1].Id", "Minions[1].Team", "Minions[1].Lane", "Minions[1].Place.X", "Minions[1].StartPlace.Y", "Minions[1].MoveRemainder.X",
                 "Minions[1].Facing.X", "Minions[1].CastId", "Minions[1].State.Hp", "Minions[1].State._pursuitStart.X", "Minions[1].State._attackers._third.EndTick",
                 "Structures[1].Id", "Structures[1].Lane", "Structures[1].GateFlag", "Structures[1].CastId", "Structures[1].State.IsImmune",
-                "Camps[1].Id", "Camps[1].Place.X", "Camps[1].StartPlace.X", "Camps[1].CastId", "Camps[1].State.Slam.LandTick", "Camps[1].State._blueTimer.ReturnTick",
+                "Camps[1].Id", "Camps[1].Place.X", "Camps[1].StartPlace.X", "Camps[1].CastId", "Camps[1].State.Tell.LandTick", "Camps[1].State._blueTimer.ReturnTick",
                 "Heroes[0].Rank", "Heroes[0].ImmuneEndTick", "_nextMinionId", "Status", "Projectiles[0].TargetTeam", "FollowingShots[0].OwnerTeam",
             }) Assert.Contains("WorldState." + field, tried);
 

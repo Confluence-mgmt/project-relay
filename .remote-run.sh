@@ -1,0 +1,2 @@
+cd R/whole; dotnet build -c Release 2>&1 | grep -E " error " | sort -u | head; W="dotnet bin/Release/net10.0/whole.dll"
+for k in "kill.as=3000;long.as=1000" "kill.as=6000;long.as=500;long.ad=110" "kill.as=3000;long.as=1000;kill.fast=0" "kill.as=3000;long.as=1000;kill.ad=100;iron.ad=100" "kill.as=3000;long.as=1000;kill.hp=100"; do echo "[$k]"; K="short=1;$k" $W 240 B,J,K regular | grep -v "ranks\|rank a" | sed 's/heads [^)]*td/td/g;s/, dealt[^)]*//g'; echo; done

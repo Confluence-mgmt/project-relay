@@ -456,12 +456,12 @@ namespace Relay.Protocol.Tests.Messages
 
             AssertPatchRefused(MessageRefusal.OutOfRange, new SnapshotAckMessage(0), 0, I32(-2));
 
-            // Scores: final or not, then three counts and whether there are last hits for each seat. In the final one the last hits follow on 8, level on 10, damage on 11 and gold on 15.
+            // Scores: final or not, then three counts and whether there are last hits for each seat. In the final one the last hits follow on 8, six items on 10, level on 16, damage on 17 and gold on 21.
             AssertPatchRefused(MessageRefusal.BadLength, Scores(true), 0, 0);
             AssertPatchRefused(MessageRefusal.BadLength, Scores(true), 7, 2);
-            foreach (byte level in new byte[] { 0, 11 }) AssertPatchRefused(MessageRefusal.OutOfRange, Scores(true), 10, level);
-            AssertPatchRefused(MessageRefusal.OutOfRange, Scores(true), 11, I32(-1));
-            AssertPatchRefused(MessageRefusal.OutOfRange, Scores(true), 15, I32(-1));
+            foreach (byte level in new byte[] { 0, 11 }) AssertPatchRefused(MessageRefusal.OutOfRange, Scores(true), 16, level);
+            AssertPatchRefused(MessageRefusal.OutOfRange, Scores(true), 17, I32(-1));
+            AssertPatchRefused(MessageRefusal.OutOfRange, Scores(true), 21, I32(-1));
             var full = new ScoreEntry(1, 1, 1, 1, new FinalScore(1, 1, 1));
             foreach (int count in new[] { 0, 5, 7 }) AssertNotSent(MessageRefusal.BadCount, new ScoresMessage(new ScoreEntry[count], false));
             void Table(MessageRefusal why, ScoreEntry last, bool isFinal) => AssertNotSent(why, new ScoresMessage(Enumerable.Repeat(isFinal ? full : new ScoreEntry(1, 1, 1), 5).Append(last).ToArray(), isFinal));

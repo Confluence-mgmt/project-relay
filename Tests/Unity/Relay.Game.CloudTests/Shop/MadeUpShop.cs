@@ -35,7 +35,7 @@ namespace Relay.Game.Tests
                 // The advice makes a list, so it is only asked for when something has changed.
                 if (adviceFor == (Version, Earned)) return advice;
                 adviceFor = (Version, Earned);
-                return advice = ShopAdvice.BuildOf(build.Hero) == build ? ShopAdvice.NextFor(build.Hero, Bag, Earned, isSwapped) : ShopAdvice.Next(Bag, Earned, Goals);
+                return advice = ShopAdvice.Next(Bag, Earned, Goals);
             }
         }
 

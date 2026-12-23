@@ -35,6 +35,8 @@ namespace Relay.Game.Tests
             UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Boot");
             Engine.Frame();
             screen = UnityEngine.Object.FindAnyObjectByType<DuelScreen>();
+            // Here it is about the plain shapes and names. For Jinwoo's own body see HeroWindowTests.
+            screen.ShowBodiesOf(_ => false);
         }
 
         [TearDown]

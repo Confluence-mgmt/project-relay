@@ -42,11 +42,12 @@ namespace Relay.Sim.Tests.Bots
                 var match = new Simulation(new WorldState(4, kits), new StageSet { Lanes = new IdleStages(), Camps = new IdleStages(), Smith = new IdleStages() }, TestField.Map);
                 var world = match.World;
                 world.Heroes[2].Position = new Vec2(-20_000, -26_000);
-                if (isFoeNear) world.Heroes[5].Position = new Vec2(-13_000, -26_000);
-                typeof(EconomyState).GetMethod("AddGold", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(world.EconomyMemory, new object[] { 2, gold });
                 var bots = new MatchBots(TestField.Map, new[] { new BotPlayer(2, BotRole.LowerLane, skill, 4, "one") });
-                for (int tick = 0; tick < 60; tick++)
+                for (int tick = 0; tick < 100; tick++)
                 {
+                    // Now and not sooner: he needs a moment to notice who is there.
+                    if (tick == 40) typeof(EconomyState).GetMethod("AddGold", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(world.EconomyMemory, new object[] { 2, gold });
+                    if (isFoeNear) world.Heroes[5].Position = world.Heroes[2].Position + new Vec2(5_000, 0); // he does not let go
                     match.Step(bots.Think(world));
                     if (world.Heroes[2].RecallStartTick.HasValue) return true;
                 }

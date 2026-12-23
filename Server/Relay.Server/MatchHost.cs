@@ -386,7 +386,7 @@ namespace Relay.Server
                 _lastSequence[from.Seat] = sequence;
                 // The numbers of minions are his team's own. Whether he may attack who it is, the rules decide.
                 // A lane or an item is nobody, though it has the number of a hero.
-                int target = intent.Verb == Verb.PingLane || intent.IsForShop ? intent.TargetId : _views[(int)World.Heroes[from.Seat].Team].IdOf(intent.TargetId);
+                int target = intent.Verb == Verb.PingLane || ShopOrder.Is(intent.Verb) ? intent.TargetId : _views[(int)World.Heroes[from.Seat].Team].IdOf(intent.TargetId);
                 arrived.Add(new StampedCommand(World.Tick, new Command(from.Seat, sequence, intent.ClientTick, intent.Verb, target, intent.AimXMm, intent.AimYMm)));
             }
             return null;

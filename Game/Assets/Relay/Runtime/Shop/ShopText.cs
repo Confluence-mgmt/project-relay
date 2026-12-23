@@ -75,7 +75,7 @@ namespace Relay.Game
         private static string Amount(StatBonus bonus) => IsShare(bonus.Stat) ? Percent(bonus.Amount) : bonus.Stat == StatKind.MoveSpeed ? $"{Plain(bonus.Amount / 1000f)} m/s" : $"{bonus.Amount}";
 
         /// <summary>A number of his sheet. Attack speed as attacks a second, because that is what one sees.</summary>
-        public static string ValueOf(StatKind stat, StatSheet sheet) => stat == StatKind.AttackSpeed ? Fixed(30.0 * (Full + sheet[stat]) / Full / sheet.Hero.BasicTicks, 2)
+        public static string ValueOf(StatKind stat, StatSheet sheet) => stat == StatKind.AttackSpeed ? Fixed(3_000.0 * (Full + sheet[stat]) / Full / sheet.Hero.BasicHundredths, 2)
             : IsShare(stat) ? Percent(sheet[stat]) : stat == StatKind.MoveSpeed ? Fixed(sheet[stat] / 1000.0, 1) : $"{sheet[stat]}";
 
         private static string Percent(int bp) => $"{Plain(bp / 100f)}%";

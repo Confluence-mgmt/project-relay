@@ -105,13 +105,10 @@ namespace Relay.Protocol
         /// <summary>For the simulation, with the seat this connection holds.</summary>
         public Command ToCommand(int seat) => new Command(seat, Sequence, ClientTick, Verb, TargetId, AimXMm, AimYMm);
 
-        /// <summary>Its target is nobody.</summary>
-        public bool IsForShop => Verb >= Verb.Buy && Verb <= Verb.BuyNext;
-
         internal MessageRefusal Check()
         {
             if (Verb < Verb.Move || Verb > Verb.BuyNext) return MessageRefusal.UnknownEnum;
-            return Sequence >= 1 && ClientTick >= 0 && (IsForShop ? TargetId >= 0 && TargetId <= byte.MaxValue : WireLimits.IsEntityOrNone(TargetId))
+            return Sequence >= 1 && ClientTick >= 0 && (ShopOrder.Is(Verb) ? TargetId >= 0 && TargetId <= byte.MaxValue : WireLimits.IsEntityOrNone(TargetId))
                 && WireLimits.IsWithin(AimXMm, MaxAimXMm) && WireLimits.IsWithin(AimYMm, MaxAimYMm)
                 ? MessageRefusal.None
                 : MessageRefusal.OutOfRange;

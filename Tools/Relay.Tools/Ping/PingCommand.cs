@@ -49,14 +49,13 @@ namespace Relay.Tools
             _out.WriteLine($"{duels} duels for each row. The other one always has {PingReport.GoodMs} ms. Gain: how many more of 100 duels he wins than with an equal line.");
             foreach (var row in report.Fair.Concat(report.Lines).Concat(report.Switches)) _out.WriteLine(row);
             _out.WriteLine();
-            var sums = PingReport.Together(report.Lines.Concat(report.Switches));
-            foreach (var sum in sums) _out.WriteLine(sum);
+            var rows = report.Lines.Concat(report.Switches).ToArray();
+            foreach (var sum in PingReport.Together(rows)) _out.WriteLine(sum);
             _out.WriteLine();
             foreach (var band in report.Bands) _out.WriteLine(band);
-            // Beyond what chance explains, and by enough to matter.
-            var gains = sums.Where(s => s.Gain - s.GainError > 0 && s.Gain > 2).ToArray();
-            _out.WriteLine(gains.Length == 0 ? "Nobody gains." : $"SOMEBODY GAINS: {string.Join(", ", gains.Select(g => g.Name))}");
-            return gains.Length == 0 ? 0 : 1;
+            var gains = PingReport.WhoGains(rows);
+            _out.WriteLine(gains.Count == 0 ? "Nobody gains." : $"SOMEBODY GAINS: {string.Join(", ", gains)}");
+            return gains.Count == 0 ? 0 : 1;
 #else
             _out.WriteLine("This release build has no local network.");
             return 1;

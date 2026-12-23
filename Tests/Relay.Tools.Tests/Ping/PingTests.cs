@@ -10,7 +10,7 @@ namespace Relay.Tools.Tests
     public class PingTests
     {
         private const int Duels = 16;
-        private const int BandDuels = 32; // guards are rare, and with fewer duels chance moves their share by 10 points
+        private const int BandDuels = 16; // for each two heroes, so each hero plays 64 times. Guards are rare, and fewer say little about them
 
         // Three times the standard error instead of twice: with this many rows, one in twenty would be red after every change of a hero.
         private const double Sure = 3 / 1.96;
@@ -30,16 +30,25 @@ namespace Relay.Tools.Tests
             Assert.All(report.Lines.Concat(report.Switches), r => Assert.True(r.HpGain <= Sure * r.HpGainError, text));
         }
 
-        /// <summary>Whoever plays against a line that is shut most of the time must win more, and the count has to show it.</summary>
+        /// <summary>
+        /// Whoever plays against a line that is shut most of the time must win more, and the count has to show it. Also when other pairs lose
+        /// so much that the average of all of them is a loss.
+        /// </summary>
         [Fact]
         public void A_gain_is_seen()
         {
             var shut = new LagSwitch("shut", Held.Both, 2_500, 3_000);
             var hero = Roster.All[0];
-            PingRow Against(LagSwitch? trick, PingRow? fair) => new PingRow("", hero.Id, hero.Id,
-                Enumerable.Range(1, 40).Select(seed => PingDuel.Play(new PingSide(hero, PingReport.GoodMs), new PingSide(hero, PingReport.GoodMs, trick), (ulong)seed)).ToArray(), fair);
-            var row = Against(shut, Against(null, null));
-            Assert.True(Gains(new PingSum("", new[] { row })), row.ToString());
+            PingRow Play(string name, LagSwitch? mine, LagSwitch? his, PingRow? fair) => new PingRow(name, hero.Id, hero.Id,
+                Enumerable.Range(1, 40).Select(seed => PingDuel.Play(new PingSide(hero, PingReport.GoodMs, mine), new PingSide(hero, PingReport.GoodMs, his), (ulong)seed)).ToArray(), fair);
+            var fair = Play("fair", null, null, null);
+            var (gain, loss) = (Play("line", null, shut, fair), Play("line", shut, null, fair));
+            Assert.True(Gains(new PingSum("", new[] { gain })), gain.ToString());
+
+            Assert.Equal(2, PingReport.WhoGains(new[] { gain }).Count); // the average and the pair
+            Assert.True(PingReport.Together(new[] { gain, loss, loss }).Single().Gain < 0, $"{gain}\n{loss}");
+            Assert.Equal("line (jinwoo against jinwoo)", Assert.Single(PingReport.WhoGains(new[] { gain, loss, loss })));
+            Assert.Empty(PingReport.WhoGains(new[] { fair, loss }));
         }
 
         [Fact]
@@ -53,8 +62,7 @@ namespace Relay.Tools.Tests
                 // The limits of PING.md. Whether ticket T-085 lets an error glide or not, it counts.
                 var (errors, size, guards) = row.RoundTripMs <= 80 ? (1.5, 550, 80) : (4.5, 900, 75);
                 Assert.True(row.Corrections > 0 && row.BigErrors <= errors && row.Most <= size, text);
-                // Few hits of the others can be blocked by looking, so their guards say little.
-                if (row.Hero == "jinwoo") Assert.True(row.GuardPercent >= guards, text);
+                Assert.True(row.Guards >= 20 && row.GuardPercent >= guards, text);
             }
         }
 

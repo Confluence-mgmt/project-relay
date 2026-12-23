@@ -1,0 +1,7 @@
+{
+  "name": "Relay.Client.Rooms",
+  "rootNamespace": "Relay.Client.Rooms",
+  "references": ["Relay.Protocol"],
+  "noEngineReferences": true,
+  "autoReferenced": false
+}

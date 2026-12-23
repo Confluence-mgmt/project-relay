@@ -8,7 +8,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-077 (what ping we build for), T-078 (Jinwoo's moves and effects), T-080 (recall), T-082 (melee reach), T-073 (the whole match in Unity, cloud part). In review: T-066, T-049 (waits for one Unity run), T-059, T-062 (waits for Michael's yes), T-072, T-061, T-079
+- Look A chosen (R40), only the map is bought (R48). In flight: T-078 (Jinwoo's moves and effects), T-080 (recall), T-082 (melee reach), T-073 (the whole match in Unity, cloud part). In review: T-066, T-049 (waits for one Unity run), T-059, T-062 (waits for Michael's yes), T-072, T-061, T-077, T-079
 - T-049 is approved. Its newest commit f4ac5227 still needs `relay-check.cmd` and the hand tests on Michael's PC, when he is not using it
 - Rules versions are handed out: main 1.21, T-079 1.16, T-080 1.18, T-082 1.19, T-072 with T-059 1.20, T-068 1.22
 - Bots (T-066): equal teams never break a core, all go to 15:00. T-071 must answer how a match ends

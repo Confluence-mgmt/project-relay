@@ -483,6 +483,10 @@ namespace Relay.Game.Tests
             }
         }
 
+        /// <summary>Otherwise every test that counts bytes is red once in a while, also when nothing is made: see the project file.</summary>
+        [Test]
+        public void Nothing_collects_beside_a_test() => Assert.AreEqual(System.Runtime.GCLatencyMode.Batch, System.Runtime.GCSettings.LatencyMode);
+
         [Test]
         public void A_full_screen_makes_nothing_new()
         {

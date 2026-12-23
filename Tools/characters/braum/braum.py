@@ -104,7 +104,8 @@ def build():
     S_.fitted("gi", "gi", X, F, np.minimum(np.minimum(hole, arm), wr_), .009 + 0, thick=.010, relief=lambda P, f: .006 * np.minimum(np.abs(np.sin((P[:, 0] + P[:, 2]) * 52)), np.abs(np.sin((P[:, 0] - P[:, 2]) * 52))) ** .6)
 
     # ---- cuirass: breast over two belly lames, back plate ------------------------------------------------------------------------------------
-    X, F = cloth_of(torso, zs - .10, 9, 34); P = X[:, :3]; ax = np.abs(P[:, 0]); front = step(-(P[:, 1] - .02), -.03, .03)
+    X, F = cloth_of(torso, zs - .10, 9, 70); P = X[:, :3]; bow = (P[:, 1] < -.04) & (np.abs(np.abs(P[:, 0]) - .085) < .012); rows = np.arange(P[bow, 2].min(), P[bow, 2].max(), .012); at_z = [np.median(P[bow & (np.abs(P[:, 2] - z_) < .014), 1]) for z_ in rows]     # a breastplate has no cleft: it runs straight over the breastbone
+    P[:, 1] += np.where(P[:, 1] < 0, np.minimum(np.interp(P[:, 2], rows, at_z) - .006 - P[:, 1], 0), 0) * (1 - step(np.abs(P[:, 0]), .045, .100)); ax = np.abs(P[:, 0]); front = step(-(P[:, 1] - .02), -.03, .03)
     hole = np.hypot(P[:, 0], (P[:, 1] - nk[1] + .005) * .95) - .118; hole = np.where(P[:, 2] > nk[2] - .16, hole, 1.); arm = -.030 - (np.column_stack([ax, P[:, 1:]]) - sh) @ unit([.90, 0, .30]); body = np.minimum(hole, arm); zb = sh[2] - .235
     keel = lambda P: .012 * np.exp(-(P[:, 0] / .013) ** 2) * (P[:, 1] < 0)
     for k, (lo, hi, g) in enumerate(((zs - .055, zs + .070, .040), (zs + .030, zs + .150, .034), (zs + .110, zb + .06, .028))): S_.fitted(f"lame{k}", "steel", X, F, np.minimum(P[:, 2] - lo + .018 * np.exp(-(P[:, 0] / .07) ** 2) * front, hi - P[:, 2]), lambda q, g=g: g + keel(q), ("steel", .004, .016, .0035), tint=(.72, .74, .80))

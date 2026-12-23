@@ -17,7 +17,7 @@ paint.PAINTS |= {
     "hair":    ((.010, .0035, .0018), (.030, .0095, .0040), (.075, .0240, .0090), (.200, .078, .030), .62, 0, .30, .60, .20, 0),
     "ink":     ((.012, .005, .003),) * 3 + ((.03, .012, .006), .6, 0, 0, 0, 0, 0),
 }
-paint.MORE = {"helm": 4., "comb": 3., "helm_trim": 2., "nasal": 2., "shoe_l": .6, "shoe_r": .6, "shield_wood": .5, "dome_l": 1.5, "bull": 1.6}      # the eye goes to the head
+paint.MORE = {"helm": 4., "comb": 3., "helm_trim": 2., "nasal": 2., "bead": 5., "beardring": 5., "temple": 1.5, "shoe_l": .6, "shoe_r": .6, "shield_wood": .5, "dome_l": 1.5, "bull": 1.6}      # the eye goes to the head
 RUNE = (.10, .62, 1.)                                                                      # the light in his stone, as in the map's crystals
 paint.BUDGET = {"skin": 2700, "hair": 1000, "gi": 1200, "crimson": 1500, "metal": 10500, "other": 2800}      # triangles. More plate and less cloth than Jinwoo
 

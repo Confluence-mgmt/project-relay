@@ -34,3 +34,17 @@ Looked at and not used: Poly Haven's war hammer, mace and kite shield (thin and 
     $P $T/make.py game /tmp/braum-sculpt.pkl /tmp/braum               # game mesh, textures, FBX, 2 to 5 minutes
     POSE=guard $P $T/show.py /tmp/braum full /tmp/full.png 600 800 16  # guard, brace or axe. Views stand in the file
     BESIDE=<Jinwoo's folder> $P $T/show.py /tmp/braum game /tmp/game.png 480 300 32
+
+## Where he stands, 23 December 2026: body only, no moves yet
+
+| Gate | Result |
+|---|---|
+| Triangles, materials, texture | 24,548 of 25,000, 2, 2048 |
+| Game camera | 86 pixels tall in his stance, 81% of him differs from the ground |
+| Light upper body over dark legs | 1.27 times, at least 1.25 |
+| Blind judge, 7 of 10 at game size and close up | **Not asked yet** |
+
+- **Bones:** the same names as Jinwoo's, and two more: `shield` on `hand_l` and `axe` on `hand_r`. Both can turn on their own.
+- **Poses in `show.py`:** `guard` is the idle to be and shows Vanguard, `axe` leads with the stone shoulder and shows Warrior, `brace` is W.
+- **Known faults:** dark ragged shadow where the upper thigh plates cover the lower ones. Small round pieces such as the temple disc are
+  angular very close up. The bull reads as a pale animal at game size and could be darker. From the axe side little of the bare arm shows.

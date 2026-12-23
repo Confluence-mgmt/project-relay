@@ -27,7 +27,7 @@ namespace Relay.Game
         private static float Side(bool isOver) => Look.Gap + Portrait + Look.Room + NameWidth + Items / 2 * (Slot + 4f) + Look.Room + Score + Count * (isOver ? 3 : 1) + Look.Gap;
 
         /// <param name="top">Where it begins. It stands in the middle of the width.</param>
-        public void Draw(HudPen pen, Rect area, float top, WhoIsWho who, MatchPanel panel, int ownHeroId, bool isOver)
+        public void Draw(HudPen pen, Rect area, float top, WhoIsWho who, MatchPanel panel, int ownHeroId, bool isOver, IHeroMarks marks)
         {
             float unit = pen.Scale;
             var whole = new Rect(area.center.x - Width(isOver) * unit / 2f, top, Width(isOver) * unit, Height * unit);
@@ -37,8 +37,8 @@ namespace Relay.Game
             {
                 float y = Head + lane * (Row + Look.Gap);
                 pen.Put(pen.Place(whole, Side(isOver), y, Spine, Row), Lanes[lane], Look.Small, Look.Quiet);
-                DrawHero(pen, whole, lane, y, who, panel, ownHeroId, isOver);
-                DrawHero(pen, whole, lane + Each, y, who, panel, ownHeroId, isOver);
+                DrawHero(pen, whole, lane, y, who, panel, ownHeroId, isOver, marks);
+                DrawHero(pen, whole, lane + Each, y, who, panel, ownHeroId, isOver, marks);
             }
         }
 
@@ -64,7 +64,7 @@ namespace Relay.Game
             pen.Put(At(pen, whole, team, x + Score + 2f * Count, y, Count, height, isOver), "Gold", Look.Small, Look.Quiet);
         }
 
-        private void DrawHero(HudPen pen, Rect whole, int seat, float y, WhoIsWho who, MatchPanel panel, int ownHeroId, bool isOver)
+        private void DrawHero(HudPen pen, Rect whole, int seat, float y, WhoIsWho who, MatchPanel panel, int ownHeroId, bool isOver, IHeroMarks marks)
         {
             Team team = LineUp.TeamOf(seat);
             int id = seat + EntityIds.FirstHero;
@@ -93,6 +93,7 @@ namespace Relay.Game
             pen.Put(At(pen, whole, team, x, y + 14f, NameWidth, 32f, isOver), who.HeroOf(seat), Look.Name, ink, side);
             pen.Put(At(pen, whole, team, x, y + 46f, NameWidth, 24f, isOver), isOwn ? "You" : players[seat].Of(pen, who.PlayerOf(seat), Look.Body, NameWidth - Look.Gap), Look.Body, isOwn ? Look.Brass : Look.Quiet, side);
 
+            marks?.DrawMark(pen, At(pen, whole, team, x + NameWidth - 72f, y + 14f, 64f, 30f, isOver), seat, true);
             x += NameWidth;
             for (int i = 0; i < Items; i++)
                 pen.DrawHollow(At(pen, whole, team, x + i % 3 * (Slot + 4f), y + (Row - 2f * Slot - 4f) / 2f + i / 3 * (Slot + 4f), Slot, Slot, isOver));

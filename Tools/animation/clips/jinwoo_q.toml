@@ -54,9 +54,9 @@ fist_r = -20
 fist_l = 60
 
 [poses.cross]     # everything behind one fist: back heel, hip, shoulder and knuckles in one line
-hips = [-0.08, 0.27, -0.34]
+hips = [-0.08, 0.24, -0.34]
 hips_rot = [54, 28, -4]
-chest_rot = [66, 34, -11]
+chest_rot = [62, 32, -11]
 head_rot = [6, 24, 0]
 hand_r = [-0.02, 1.02, 1.10]
 guard_l = [-0.55, -0.02, -0.02]
@@ -117,6 +117,7 @@ chest_rot = [50, 34, -6]
 [[key]]
 at = 29
 pose = "wound"
+chest_rot = [46, 22, -4]
 hips = [-0.03, 0.02, -0.29]
 guard_l = [-0.55, -0.18, -0.10]
 [[key]]            # 4: rising
@@ -133,13 +134,13 @@ pose = "coil"
 [[key]]
 at = 44.8
 pose = "coil"
-chest_rot = [-78, 30, 14]
+chest_rot = [-74, 29, 14]
 hips = [0.08, -0.07, -0.40]
 guard_r = [0.55, -0.20, 0.06]
 [[key]]            # mid-launch: right fist still far out behind, left fist still out in front, body open between them
-at = 46.4
+at = 46.2
 guard_r = [0.58, -0.08, 0.04]
-hips = [0.03, 0.06, -0.38]
+hips = [0.02, 0.08, -0.38]
 guard_l = [-0.46, 0.44, 0.06]
 elbow_r = 88
 elbow_l = 70
@@ -150,12 +151,12 @@ elbow_l = 76
 [[key]]
 at = 48
 pose = "cross"
-arrive = 1.5
+arrive = 1.2
 [[key]]
 at = 52
 pose = "cross"
 chest_rot = [69, 35, -12]
-hips = [-0.08, 0.27, -0.36]
+hips = [-0.08, 0.25, -0.36]
 guard_l = [-0.50, -0.16, -0.03]
 hand_r = [-0.03, 1.03, 1.08]
 [[key]]
@@ -173,6 +174,9 @@ foot_r = [0.27, -0.36, 0, -58, 0]
 [[feet]]
 at = 2.5
 foot_r = [0.27, -0.36, 0, -56, 4]
+[[feet]]
+at = 4
+foot_r = [0.27, -0.36, 0, -40, 30]
 [[feet]]
 at = 5
 foot_r = [0.27, -0.36, 0, -18, 34]
@@ -193,7 +197,7 @@ at = 29
 foot_r = [0.27, -0.36, 0, -20, 30]
 [[feet]]
 at = 32
-foot_r = [0.27, -0.36, 0, -50, 6]
+foot_r = [0.27, -0.36, 0, -46, 12]
 [[feet]]
 at = 41
 foot_l = [-0.20, 0.37, 0, 6, 0]

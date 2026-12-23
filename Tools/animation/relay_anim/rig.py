@@ -90,7 +90,7 @@ class Rig:
             H = P["pelvis"] + D["pelvis"] @ (h[up] - h["pelvis"])
             F = ypr(f["yaw"], f["pitch"], f.get("roll", 0))
             B = v(f["x"], f["y"], f["z"] + h[ball][2]); A = B - F @ (h[ball] - h[end])
-            knee = ypr(f["knee"], 0, 0) @ v(sx*.12, 1, .15)
+            knee = ypr(f["knee"], 0, 0) @ v(sx*.12, 1, .15); flat = smooth(40, 75, c["hips_rot"][1]); knee = knee*(1-flat) + (D["pelvis"] @ v(sx*.12, 1, 0))*flat      # lying on his face, knees point down
             info["leg_"+s] = self._limb(D, P, up, low, end, H, A, knee, -FWD, k1, k2, None if f.get('down') else .97)
             A = P[end]; D[end] = F; P[ball] = A + F @ (h[ball] - h[end])
             D[ball] = ypr(f["yaw"], min(f["pitch"], 0) + max(f["pitch"], 0) * f.get("toe", 0.), 0)

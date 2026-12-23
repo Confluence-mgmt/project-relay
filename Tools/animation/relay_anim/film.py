@@ -1,0 +1,162 @@
+"""A film of whole fights: his moves joined as the game joins them, on his own body, with effects, seen from the game camera.
+  python3 Tools/animation/anim.py film <take> <folder> [draw|show] [fps] [part/parts]
+draw makes the pictures of him (slow: Blender). show lays the effects over them and writes the film (fast), so effects can be tuned without drawing again.
+A take is a list of moves with start ticks. Hits stay on the simulation's ticks: only the drawn pose waits on a hit, then it catches up."""
+import json, subprocess, sys, tomllib
+from functools import lru_cache
+from pathlib import Path
+import numpy as np
+from .m3 import *
+from . import body, gait, show as S
+from .clip import Clip, RIG
+FX = body.TOOL.parent / "effects"; sys.path.insert(0, str(FX))
+SIZE, SCALE = (1280, 720), 112           # 112 pixels a metre is twice the real size at 1920 wide
+PLATE = body.HOME / f"work/plate-{SIZE[0]}x{SIZE[1]}-{SCALE}/plate.png"      # the ground, drawn once and used by every film. Delete it to draw it again
+LOOK = tomllib.loads((FX / "jinwoo.toml").read_text())["look"]
+
+
+def mix(a, b, w):
+    """Between two moves, on the controls, so hands and feet travel and no bone is torn."""
+    if w >= 1: return b
+    out = {}
+    for k in b:
+        if k.startswith("foot_"):
+            p, q = a[k], b[k]; out[k] = {n: ((q if w > .5 else p).get(n) if n in ("down", "step") else p.get(n, 0) + (q.get(n, 0) - p.get(n, 0))*w) for n in set(p) | set(q)}
+            if out[k].get("step") is None: out[k].pop("step", None)
+        else: out[k] = a[k] + (b[k] - a[k])*w
+    return out
+
+
+class Take:
+    """moves: (start, clip, effect name or None, confirmed hits?). path: root(t). face(t) in degrees. post: what he hits."""
+    def __init__(self, ticks, moves, path, face, post=None, blends=None, extra=(), shots=(), bolts=(), blocks=()):
+        self.ticks, self.path, self.face, self.post, self.extra = ticks, path, face, post, extra; self.shots, self.bolts, self.blocks = list(shots), list(bolts), list(blocks); self.moves = []; self.hits = []; self.blend = blends or {}
+        for t0, name, fx, lands in moves:
+            c = Clip(name)
+            if c.src["legs"] == "run": c.legs = gait.Legs(lambda t: path(t), face, lambda t: 0., gait.Style(**c.src.get("style", {}))); c.shift = t0
+            self.moves.append((t0, c, fx))
+            if lands: self.hits += [(t0+h, s, fx, h == max(c.hits) and len(c.hits) > 1) for h, s in zip(c.hits, c.src.get("hands", "r"*9))]
+        for t0, start, f, stop in self.shots: self.hits.append((t0+(stop-1.)/18*30, None, "r", True))      # the dragon meets somebody
+        self.waits = [(h, LOOK["pause_heavy"] if big else LOOK["pause_light"]) for h, s, _, big in self.hits if s] + [(h, 1.5) for h in self.blocks]
+    def picture(self, t):
+        """The tick whose pose is drawn at tick t."""
+        for h, p in self.waits:
+            if h <= t < h+p: return h+(t-h)*.10
+            if h+p <= t < h+p+3: return h+p*.10+(t-h-p)/3*(3+p*.9)
+        return t
+    def controls(self, t):
+        i = max(k for k, m in enumerate(self.moves) if m[0] <= max(t, self.moves[0][0]))
+        def one(k):
+            t0, c, _ = self.moves[k]; q = t-t0
+            if c.src["legs"] == "run":
+                from .clip import join
+                return join(c.body.at((t) % c.ticks), c.legs.at(t))
+            return c.controls(q % c.ticks if c.loop else min(max(q, 0), c.ticks))
+        c = one(i); t0 = self.moves[i][0]; n = self.blend.get(i, 3)
+        return mix(one(i-1), c, 1-(1-min(1, (t-t0)/n))**2 if n else 1) if i and t-t0 < n else c
+    @lru_cache(4000)
+    def at(self, t):
+        q = self.picture(t); root = self.path(t); shake = v(0, 0, 0)
+        for h, p in self.waits:
+            if h <= t < h+p+1: shake = FWD_of(self.face(t))*.018*np.cos((t-h)*np.pi*2)*(1-(t-h)/(p+1))*(1.6 if p > 2 else 1)
+        return RIG.solve(self.controls(q)), root+shake, self.face(t)
+    def fist(self, side, t): pose, root, face = self.at(t); return root + ypr(face, 0, 0) @ pose["info"]["knuckles_"+side]
+    def bone(self, b, t): pose, root, face = self.at(t); return root + ypr(face, 0, 0) @ pose["P"][b]
+    def tilt(self, t):
+        if self.post is None: return [0., 0.]
+        fw = FWD_of(self.face(t)); a = 0.
+        for h, _, _, big in self.hits:
+            if t >= h: q = (t-h)/30; a += LOOK["flinch"][1 if big else 0]*np.exp(-q*(5 if big else 9))*np.cos(q*(19 if big else 30))*min(1, (t-h)/.4+.35)
+        return [-fw[1]*a, fw[0]*a]
+    def contact(self, h, side):
+        """Where the hit shows: on the near side of what he hits, at the height of his fist."""
+        if side is None: return v(*(self.post - FWD_of(self.face(h))[:2]*.30), 1.15)
+        p = self.fist(side, h-.01); return v(*(self.post - FWD_of(self.face(h))[:2]*.30), p[2]) if self.post is not None else p
+def FWD_of(face): a = np.radians(face); return v(-np.sin(a), np.cos(a), 0)
+
+
+def approach(start, stop, t1, speed=5.5/30, brake=4.):
+    """Runs in a straight line at full speed and stops within a few ticks at t1."""
+    start, stop = np.array(start, float), np.array(stop, float); d = unit(stop-start); far = np.linalg.norm(stop-start); t0 = t1 - brake/2 - far/speed + 0.
+    def path(t):
+        x = t-t0; full = far/speed-brake/2
+        s = x*speed if x < full else far-speed*brake/2*(1-min(1, (x-full)/brake))**2
+        return v(*(start+d*s), 0)
+    return path
+
+
+def takes(name):
+    if name == "one":        # runs in, stands, two basic attacks, Q
+        face = -108.; fw = FWD_of(face)[:2]; post = v(1.55, -.55); stop = post - fw*1.52; path = approach(stop - fw*6.6, stop, 34)
+        return Take(226, [(0, "jinwoo_run", None, False), (34, "jinwoo_idle", None, False), (76, "jinwoo_basic_r", "basic", True), (98, "jinwoo_idle", None, False), (106, "jinwoo_basic_l", "basic", True), (128, "jinwoo_idle", None, False),
+                          (134, "jinwoo_q", "q", True), (191, "jinwoo_idle", None, False)], path, lambda t: face, post, {1: 5, 3: 0, 5: 0, 7: 0})
+    if name == "two":        # blocks a shot, steps in and out, Dragon Kick, victory
+        A = v(-3.7, .55, 0); right = -100.; B = A + FWD_of(right)*4.5; back = right+180.; C = B + FWD_of(back)*4.5; aim = -97.; r0 = 88; land = C + FWD_of(aim)*2.0; post = (land + FWD_of(aim)*4.6)[:2]
+        def path(t):
+            if t < 56: return A+(B-A)*min(max((t-49)/7, 0), 1)
+            if t < 74: return B+(C-B)*min(max((t-67)/7, 0), 1)
+            return C+(land-C)*min(max((t-r0-6)/18, 0), 1)
+        def face(t):
+            f = right
+            for t0, a in ((66, back), (76, aim-360 if aim-back < -180 else aim)): f = f+(a-f)*smooth(t0-1, t0+1.5, t)
+            return f
+        kick = r0+27; start = land + FWD_of(aim)*.9; gone = float(np.linalg.norm(post-start[:2]))
+        return Take(222, [(0, "jinwoo_idle", None, False), (14, "jinwoo_w", "w", False), (17, "jinwoo_w_block", "w_block", False), (41, "jinwoo_idle", None, False), (49, "jinwoo_e", "e", False), (67, "jinwoo_e", "e", False), (80, "jinwoo_idle", None, False), (r0, "jinwoo_r", "r", False), (r0+45, "jinwoo_idle", None, False), (146, "jinwoo_victory", "victory", False)],
+                    path, face, post, {1: 0, 2: 1, 4: 1, 5: 2, 7: 2, 8: 0}, shots=[(kick, start, aim, gone)], bolts=[(9, 17, A + FWD_of(right)*7.5 + v(0, 0, 1.15), A + FWD_of(right)*.75 + v(0, 0, 1.15))], blocks=[17])
+    raise SystemExit(f"no take called {name}")
+
+
+def events(take, show):
+    """The moves and their hits, handed to the timing table."""
+    for t0, c, fx in take.moves:
+        if not fx: continue
+        show.play({"basic": f"basic_{c.src['hands'][0]}"}.get(fx, fx) if fx == "basic" else fx, t0, take.face(t0)); show.burn(fx, t0, [(h, s) for h, s, _, _ in take.hits if s and t0 <= h <= t0+c.ticks])
+    for h, s, fx, big in take.hits: show.play("r_hit" if fx == "r" else "q_heavy" if big else "basic_hit" if fx == "basic" else fx+"_hit", h, take.face(h), take.contact(h, s))
+    for f in take.extra: f(show)
+
+
+def fingerprint(take, times): import hashlib; return hashlib.sha256(repr([np.round(take.at(t)[0]["P"]["hand_r"], 3).tolist() for t in times[::7]]).encode()).hexdigest()[:10]
+
+
+def run(name, folder, step="all", fps=60, part="1/1", only=None, samples=8):
+    from stagecraft import Show, Canvas, bloom, grade
+    import cv2, sheets as sheetmaker
+    folder = Path(folder); (folder/"raw").mkdir(parents=True, exist_ok=True); take = takes(name); times = only or [k*30/fps for k in range(int(take.ticks*fps/30))]; pics = folder/"sheets"
+    if not (pics/"sheets.json").exists() or (pics/"sheets.json").stat().st_mtime < (FX/"sheets.py").stat().st_mtime: sheetmaker.make(pics)
+    show = Show(pics, take.fist, take.path, take.bone); events(take, show); W, H = SIZE
+    if step in ("all", "draw"):
+        k0, n = (int(x) for x in part.split("/")); m = S.simulate(take.at, times, [], lambda *a: v(0, 0, 0)); mine = list(range(len(times)))[k0-1::n]
+        Z = S.pack(m); np.savez(folder/"raw"/f"poses{k0}.npz", **Z, tilt=np.array([[take.tilt(t)] for t in times]), lamps=np.array([show.lamps(t) for t in times]))
+        job = body.job(poses=str(folder/"raw"/f"poses{k0}.npz"), out=str(folder/"raw"), size=[W, H], scale=SCALE, posts=[take.post.tolist()] if take.post is not None else [], lamps=2, samples=samples, only=mine, part="frames")
+        for p in (["plate"] if k0 == 1 and not PLATE.exists() else []) + ["frames"]:
+            f = folder/"raw"/f"job{k0}{p}.json"; f.write_text(json.dumps(dict(job, part=p, samples=28 if p == "plate" else samples, out=str(PLATE.parent if p == "plate" else folder/"raw"))))
+            r = subprocess.run(["nice", "-n", "5", str(body.HOME/"venv/bin/python"), str(body.TOOL/"blender/arena.py"), str(f)], capture_output=True, text=True); print("\n".join(x for x in r.stdout.splitlines() if x.startswith("ARENA")), flush=True)
+            if r.returncode: raise SystemExit(r.stderr[-2500:])
+    if step in ("all", "show", "join"):
+        raw = folder/"raw"; out = folder/"film"; out.mkdir(exist_ok=True); plate = cv2.imread(str(PLATE)).astype("f4")[..., ::-1]/255; plate = plate[..., :3]
+        grey = plate.mean(-1, keepdims=True); plate = (grey+(plate-grey)*.72)*v(1.03, 1., .97).astype("f4"); yy, xx = np.mgrid[0:H, 0:W]; plate *= (1-.30*np.clip(np.hypot((xx/W-.5)*1.5, (yy/H-.5)*1.5)-.35, 0, 1))[..., None].astype("f4")
+        soft = np.minimum(np.minimum(xx, W-1-xx), np.minimum(yy, H-1-yy)); names = []
+        a0, n0 = (int(x) for x in part.split("/"))
+        for k, t in enumerate(times):
+            if step == "join" or k % n0 != a0-1: continue
+            cv = Canvas(np.ascontiguousarray(plate.astype("f4").copy()), SCALE); show.layer(cv, t, "under"); show.aura(cv, t); show.fists(cv, t, "under")
+            show.ghosts(cv, t, raw, times)
+            x0, y0, x1, y1 = json.loads((raw/f"t_{k:04d}.json").read_text()); T = cv2.imread(str(raw/f"t_{k:04d}.png"), cv2.IMREAD_UNCHANGED).astype("f4")/255; h, w = T.shape[:2]; a = T[..., 3:]; r = np.arange(w)[None, :, None]; q = np.arange(h)[:, None, None]
+            solid = cv2.imread(str(raw/f"m_{k:04d}.png"), 0).astype("f4")[..., None]/255; edge = np.clip(np.minimum(np.minimum(r+1, w-r), np.minimum(q+1, h-q))/26, 0, 1); a = a*np.maximum(edge, solid); R = cv.a[y0:y0+h, x0:x0+w]; R *= 1-a; R += T[..., 2::-1]*a
+            show.fists(cv, t, "over"); [show.shot(cv, t, show.t["dragon"], *x) for x in take.shots]; [show.bolt(cv, t, *x) for x in take.bolts]; show.layer(cv, t, "over"); img = grade(bloom(cv.a, SCALE)); dx = dy = 0.
+            for hh, _, _, big in take.hits:
+                if hh <= t < hh+3: j = LOOK["shake_heavy" if big else "shake_light"]*SCALE*(1-(t-hh)/3)**2; f = FWD_of(take.face(t)); dx += j*f[0]*np.cos((t-hh)*3.2); dy -= j*f[1]*np.cos((t-hh)*3.2)
+            if abs(dx)+abs(dy) > .2: img = cv2.warpAffine(img.astype("f4"), np.array([[1, 0, dx], [0, 1, dy]], "f4"), (W, H), borderMode=cv2.BORDER_REPLICATE)
+            f = out/f"f_{k:05d}.png"; cv2.imwrite(str(f), (img[..., ::-1]*255+.5).astype("u1"), [cv2.IMWRITE_PNG_COMPRESSION, 1]); names.append(f)
+        if not only and (step == "join" or n0 == 1): S.video(out, "f_%05d.png", fps, folder/f"{name}.mp4", 18); print(folder/f"{name}.mp4")
+        return names, times, take
+
+
+def sheet(names, times, take, out, cols=5, crop=(560, 420)):
+    from PIL import Image, ImageDraw
+    w, h = crop; rows = -(-len(names)//cols); big = Image.new("RGB", (cols*w, rows*h)); d = ImageDraw.Draw(big)
+    for i, (f, t) in enumerate(zip(names, times)):
+        im = Image.open(f); r = take.path(t); x = SIZE[0]/2 + r[0]*SCALE + 90; y = SIZE[1]/2 - r[1]*SCALE*np.sin(np.radians(55)) - 40; x0 = int(np.clip(x-w/2, 0, SIZE[0]-w)); y0 = int(np.clip(y-h/2, 0, SIZE[1]-h))
+        big.paste(im.crop((x0, y0, x0+w, y0+h)), (i % cols*w, i//cols*h)); m = max((m for m in take.moves if m[0] <= t), key=lambda m: m[0]); hit = any(abs(t-q[0]) < .01 for q in take.hits)
+        d.text((i % cols*w+10, i//cols*h+8), f"{m[1].name.replace('jinwoo_', '')} {t-m[0]:g}"+(" HIT" if hit else ""), font=S.font(20), fill=(255, 220, 90) if hit else "white", stroke_width=2, stroke_fill="black")
+    big.save(out, quality=88)

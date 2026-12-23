@@ -1,0 +1,116 @@
+# Jinwoo falls. Thrown back, down on his knees, one last look up, then forward onto the stones. 48 ticks, the last pose stays.
+name = "jinwoo_death"
+use = "jinwoo_stance"
+ticks = 48
+ends = "fallen"
+hits = []
+legs = "stand"
+
+[poses.reel]
+hips = [0.02, -0.1, -0.12]
+hips_rot = [-20, -12, 0]
+chest_rot = [-24, -26, 6]
+head_rot = [0, -22, 8]
+guard_r = [0.58, 0.1, 0.1]
+guard_l = [-0.56, 0.24, 0.12]
+elbow_r = 95
+elbow_l = 95
+
+[poses.knees]
+hips = [0, -0.1, -0.5]
+hips_rot = [-4, 4, 0]
+chest_rot = [-6, 18, 0]
+head_rot = [0, 34, 0]
+guard_r = [0.32, 0.1, -0.42]
+guard_l = [-0.3, 0.12, -0.42]
+elbow_r = 70
+elbow_l = 70
+
+[poses.fallen]
+hips = [0.02, 0.22, -0.86]
+hips_rot = [-8, 80, 0]
+chest_rot = [-14, 84, 4]
+head_rot = [-40, 76, 0]
+guard_r = [0.46, -0.1, 0.3]
+guard_l = [-0.44, -0.06, 0.42]
+elbow_r = 95
+elbow_l = 95
+fist_r = 0
+fist_l = 0
+
+[[key]]
+at = 0
+pose = "guard"
+[[key]]            # thrown back, arms flung wide
+at = 3
+pose = "reel"
+arrive = 1
+[[key]]
+at = 6
+pose = "reel"
+hips = [0.02, -0.12, -0.16]
+[[key]]            # knees hit the ground
+at = 14
+pose = "knees"
+[[key]]
+at = 17
+pose = "knees"
+hips = [0, -0.1, -0.52]
+chest_rot = [-6, 24, 0]
+[[key]]            # looks up once more
+at = 24
+pose = "knees"
+chest_rot = [-8, 8, 3]
+head_rot = [-4, -6, 4]
+[[key]]            # falls
+at = 33.5
+pose = "fallen"
+arrive = 0.6
+[[key]]
+at = 35
+pose = "fallen"
+chest_rot = [-14, 78, 4]
+hips = [0.02, 0.24, -0.8]
+[[key]]
+at = 38
+pose = "fallen"
+[[key]]
+at = 48
+pose = "fallen"
+[[feet]]
+at = 0
+foot_l = [-0.20, 0.37, 0, 6, 0]
+foot_r = [0.27, -0.36, 0, -58, 0]
+[[feet]]
+at = 3.5
+foot_l = [-0.2, 0.37, 0, 6, 0]
+[[feet]]
+at = 5.5
+foot_l = [-0.19, 0.3, 0.07, 5, 4]
+foot_r = [0.27, -0.36, 0, -58, 0]
+[[feet]]
+at = 9
+foot_l = [-0.17, 0, 0.08, 4, 40]
+foot_r = [0.24, -0.38, 0.03, -36, 40]
+[[feet]]
+at = 6.6
+foot_r = [0.27, -0.36, 0, -56, 6]
+[[feet]]
+at = 8.4
+foot_r = [0.255, -0.37, 0.07, -46, 20]
+[[feet]]
+at = 14
+foot_l = [-0.17, -0.38, 0.05, 0, 78]
+foot_r = [0.2, -0.46, 0.05, -10, 80]
+[[feet]]
+at = 24
+foot_l = [-0.17, -0.38, 0.05, 0, 78]
+foot_r = [0.2, -0.46, 0.05, -10, 80]
+[[feet]]
+at = 33
+foot_l = [-0.2, -0.66, 0.05, 6, 84]
+foot_r = [0.22, -0.72, 0.05, -12, 84]
+[[feet]]
+at = 48
+foot_l = [-0.2, -0.66, 0.05, 6, 84]
+foot_r = [0.22, -0.72, 0.05, -12, 84]

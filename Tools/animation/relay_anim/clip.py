@@ -95,13 +95,19 @@ class Clip:
                 ks = [(k["at"], np.array(k["foot_"+s], float), k.get("arrive", "soft"), k.get("leave", "soft")) for k in self.src["feet"] if "foot_"+s in k]
                 self.feet.append(curve(ks, self.ticks if self.loop else None))
             self.go = v(0, 0, 0)
+        self.air = curve([(k["at"], np.array(k["body"], float), k.get("arrive", "soft"), k.get("leave", "soft")) for k in self.src["air"]]) if "air" in self.src else None
     def controls(self, t):
         feet = None
         if self.feet:
             feet = [dict(zip(("x", "y", "z", "yaw", "pitch"), f(t))) for f in self.feet]
             for f in feet: f["knee"] = f["yaw"]*.8; f["down"] = bool(f["z"] < .004)
         return join(self.body.at(t), self.legs.at(t) if self.legs else None, feet)
-    def pose(self, t): return RIG.solve(self.controls(t))
+    def pose(self, t): return self.lift(RIG.solve(self.controls(t)), t)
+    def lift(self, f, t):
+        """[[air]]: the whole body leaves the ground and turns."""
+        if self.air is None: return f
+        up, turn = self.air(t); W = ypr(turn, 0, 0); far = v(0, 0, up); roots = ("root",)
+        return dict(D={b: (m if b in roots else W @ m) for b, m in f["D"].items()}, P={b: (p if b in roots else W @ p + far) for b, p in f["P"].items()}, info={k: (W @ x + far if k.startswith("knuckles") else x) for k, x in f["info"].items()})
     def frames(self, per_tick=2):
         n = self.ticks*per_tick + 1          # both ends included. In a loop the last frame equals the first
         return cloth.bake(RIG, [self.pose(i/per_tick) for i in range(n)], 1/per_tick, self.loop, [self.go*i/per_tick for i in range(n)])

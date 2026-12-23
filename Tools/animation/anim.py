@@ -4,6 +4,8 @@
   anim.py sheet <clip> [out]    contact sheet and short video from the game camera and close up
   anim.py look <clip> <out.jpg> <tick> ...   the same for a few ticks only, quickly
   anim.py fbx [clip]            writes the FBX files, reads every frame back and notes what they were made from
+  anim.py film <take> <folder> [draw|show] [fps] [part/parts]      the film with effects from the game camera (relay_anim/film.py)
+  anim.py stills <take> <folder> all|draw|show <tick> ...          a contact sheet of single moments of a take
   anim.py body                  reads the skeleton of the body named in body.toml
   anim.py reel [out]            Jinwoo runs, throws Q while running, and runs on
 Clips: jinwoo_run, jinwoo_q, and jinwoo_q@0 @45 @90 @135 @180 @-135 @-90 @-45 for Q while running that way (degrees to his left)."""
@@ -12,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 DIRS = (0, 45, 90, 135, 180, -135, -90, -45)
-ALL = ["jinwoo_idle", "jinwoo_run", "jinwoo_basic_r", "jinwoo_basic_l", "jinwoo_q"] + [f"jinwoo_q@{d}" for d in DIRS]
+ALL = ["jinwoo_idle", "jinwoo_run", "jinwoo_basic_r", "jinwoo_basic_l", "jinwoo_w", "jinwoo_w_block", "jinwoo_e", "jinwoo_r", "jinwoo_stun", "jinwoo_death", "jinwoo_victory", "jinwoo_q"] + [f"jinwoo_q@{d}" for d in DIRS]
 def load(name):
     from relay_anim import clip as C
     base, _, d = name.partition("@"); return C.Clip(base, int(d) if d else None)
@@ -84,6 +86,11 @@ def main():
     if a[0] == "sheet": sheet(a[1], a[2] if len(a) > 2 else "/tmp/animation-rounds")
     if a[0] == "fbx":
         from relay_anim import deliver; deliver.run(a[1:] or ALL, load)
+    if a[0] == "film":
+        from relay_anim import film; film.run(a[1], a[2], a[3] if len(a) > 3 else "all", int(a[4]) if len(a) > 4 else 60, a[5] if len(a) > 5 else "1/1")
+    if a[0] == "stills":
+        from relay_anim import film; got = film.run(a[1], a[2], a[3], only=[float(x) for x in a[4:]], samples=5)
+        if got: film.sheet(*got, Path(a[2])/"sheet.jpg")
     if a[0] == "reel":
         from relay_anim import reel; reel.run(a[1] if len(a) > 1 else "/tmp/animation-rounds", int(a[2]) if len(a) > 2 else 60, int(a[3]) if len(a) > 3 else None)
     print(f"{time.time()-t:.0f} s")

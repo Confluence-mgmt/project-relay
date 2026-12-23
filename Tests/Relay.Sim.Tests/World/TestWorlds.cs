@@ -31,7 +31,7 @@ namespace Relay.Sim.Tests.World
                 hero.NextSearchTick = 121;
                 hero.WayLeftMm = 900;
                 hero.ProgressTick = 119;
-                hero.Windup = new AttackWindup(9, 3, 118);
+                hero.Windup = new AttackWindup(9, 3, 118, 6);
                 hero.AttackReadyTick = 148;
                 for (int slot = 0; slot < hero.Abilities.Length; slot++) hero.Abilities[slot] = new AbilityState(3 + slot, 300 + slot, 125 + slot);
                 hero.Cast = new ActiveCast(10, AbilitySlot.R, 117, Direction.From(new Vec2(3, 4)), dashStopped: true);

@@ -200,7 +200,7 @@ namespace Relay.Sim
         {
             if (!scene.Skill.Plans || distance <= scene.Me.Def.Basic.RangeMm + 1_200) return false;
             Vec2 later = scene.Memory.Ahead(foe.Index, Simulation.TicksPerSecond);
-            if (scene.DistanceTo(later) < distance + scene.Me.Def.SpeedMmPerSec / 2) return false;
+            if (scene.DistanceTo(later) < distance + scene.Me.SpeedMmPerSec / 2) return false;
             for (int i = 0; i < AbilitySlots.Count; i++)
                 if (scene.CanPress((AbilitySlot)i) && scene.Me.Def.Ability((AbilitySlot)i) is AbilityDef ability && (ability.Dash.HasValue || ability.Shot.HasValue)) return false;
             return true;
@@ -279,7 +279,7 @@ namespace Relay.Sim
             {
                 if (!Ranges.InRange(structure.Place, friend.Place, LookMm) || friend.Hp * 100L < friend.MaxHp * 25L) continue;
                 friends++;
-                perSecond += friend.BasicDamage * 100 / (100 + UnitGrowth.GateArmor(scene.Tick)) * Simulation.TicksPerSecond / friend.Def.Basic.PeriodTicks;
+                perSecond += friend.BasicDamage * 100 / (100 + UnitGrowth.GateArmor(scene.Tick)) * 100 * Simulation.TicksPerSecond / friend.BasicHundredths;
             }
             foreach (var minion in scene.View.Minions)
             {

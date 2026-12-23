@@ -102,7 +102,7 @@ namespace Relay.Tools.Tests.Playtests
         {
             var world = Placed();
             var watcher = new FeelWatcher(new FeelRecord(), Map);
-            world.Heroes[0].Windup = new AttackWindup(1, 4, 0);
+            world.Heroes[0].Windup = new AttackWindup(1, 4, 0, 6);
             watcher.Before(world, Array.Empty<StampedCommand>());
             var tick = new TickData();
             tick.CastRefusals.Add(new CastRefusal(0, 1, CastRefusalReason.Busy));

@@ -337,7 +337,7 @@ namespace Relay.Tools.Matrix
             if (hero.Windup is AttackWindup windup)
             {
                 frame.WindupId = windup.CastId;
-                free = Math.Max(free, windup.StartTick + hero.Def.Basic.WindupTicks + 1);
+                free = Math.Max(free, windup.ReleaseTick + 1);
                 isCancelled |= frame.StunEnd > next;
             }
             if (isCancelled) free = walks = next;

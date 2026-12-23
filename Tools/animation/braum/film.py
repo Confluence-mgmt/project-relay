@@ -34,22 +34,28 @@ def points(folder):
     np.savez(folder/"braum.npz", **{f"p{i}": np.array(p, "f4") for i, p in enumerate(pts)}); env = {k: x for k, x in os.environ.items() if k != "RELAY_ANIM_BODY"}
     subprocess.run([PY(), str(HERE/"film.py"), str(folder), "jinwoo", str(n)], check=True, env=env); (folder/"story.json").write_text(json.dumps(dict(moves=[[s, x] for s, x, _ in S], ticks=n, path=[place(q)[:2].tolist() for q in range(n)])))
 
-def join(folder, k, plate):
-    """One picture: the heroes and their shadows over the ground."""
+def join(folder, k, plate, loop):
+    """One picture: the ground, Jinwoo, and Braum, who always walks in front of him."""
     import cv2
-    a = cv2.imread(str(folder/"raw"/f"game_{k:04d}.png"), cv2.IMREAD_UNCHANGED).astype("f4")/255; return (plate*(1-a[..., 3:]) + a[..., :3]*a[..., 3:]).clip(0, 1)
+    out = plate.copy()
+    for who, f in (("jinwoo", k % loop), ("braum", k)):
+        n = folder/"raw"/who/f"game_{f:04d}"; a = cv2.imread(f"{n}.png", cv2.IMREAD_UNCHANGED).astype("f4")/255; x, y = json.loads(Path(f"{n}.json").read_text()); h, w = a.shape[:2]; r, q = np.arange(w)[None, :, None], np.arange(h)[:, None, None]; soft = np.where(a[..., :3].max(-1, keepdims=True) > .02, 1, np.clip(np.minimum(np.minimum(r+1, w-r), np.minimum(q+1, h-q))/12, 0, 1))     # a shadow cut by the edge fades out
+        t = a[..., 3:]*soft; R = out[y:y+h, x:x+w]; R[:] = R*(1-t) + a[..., :3]*t
+    return out.clip(0, 1)
 
 def main():
     folder = Path(sys.argv[1]); step = (sys.argv[2:] or ["all"])[0]; folder.mkdir(parents=True, exist_ok=True)
     if step == "jinwoo": return jinwoo(folder/"jinwoo.npz", int(sys.argv[3]), (1.95, .85), 118.)
     sys.path.insert(0, str(HERE)); import motion as M, cv2
     if step in ("all", "draw", "sheet"): points(folder)
-    st = json.loads((folder/"story.json").read_text()); want = [int(x) for x in sys.argv[3:]] or list(range(st["ticks"])); (folder/"raw").mkdir(exist_ok=True)
+    st = json.loads((folder/"story.json").read_text()); want = [int(x) for x in sys.argv[3:]] or list(range(st["ticks"])); loop = 66
     if step in ("all", "draw", "sheet"):
-        todo = [k for k in want if step == "sheet" or not (folder/"raw"/f"game_{k:04d}.png").exists()]; job = dict(actors=[dict(folder=str(M.body.HOME/"assets/braum"), points=str(folder/"braum.npz")), dict(folder=str(JINWOO), points=str(folder/"jinwoo.npz"))], cams=[dict(name="game", turn=0, down=55, width=W/K, look=[0, 0, 0])], size=[W, H], engine="cycles", samples=6, out=str(folder/"raw"), frames=todo)
-        (folder/"job.json").write_text(json.dumps(job)); r = subprocess.run([PY(), "-I", str(HERE/"draw.py"), str(folder/"job.json")], capture_output=True, text=True)
-        if "DRAWN" not in r.stdout: raise SystemExit(r.stdout[-1000:] + r.stderr[-3000:])
-    plate = cv2.imread(str(M.body.HOME/f"work/plate-{W}x{H}-{K}/plate.png")).astype("f4")[..., :3]/255; grey = plate.mean(-1, keepdims=True); plate = grey + (plate-grey)*.72; pic = lambda k: (join(folder, k, plate)*255+.5).astype("u1"); name = lambda k: max((m for m in st["moves"] if m[0] <= k), key=lambda m: m[0])
+        for who, look, frames in (("jinwoo", JINWOO, sorted({k % loop for k in want})), ("braum", M.body.HOME/"assets/braum", want)):
+            raw = folder/"raw"/who; todo = [k for k in frames if not (raw/f"game_{k:04d}.png").exists() or (step == "sheet" and who == "braum")]
+            if not todo: continue
+            job = dict(actors=[dict(folder=str(look), points=str(folder/f"{who}.npz"))], crop=True, cams=[dict(name="game", turn=0, down=55, width=W/K, look=[0, 0, 0])], size=[W, H], engine="cycles", samples=6, out=str(raw), frames=todo); (folder/"job.json").write_text(json.dumps(job)); r = subprocess.run([PY(), "-I", str(HERE/"draw.py"), str(folder/"job.json")], capture_output=True, text=True)
+            if "DRAWN" not in r.stdout: raise SystemExit(r.stdout[-1000:] + r.stderr[-3000:])
+    plate = cv2.imread(str(M.body.HOME/f"work/plate-{W}x{H}-{K}/plate.png")).astype("f4")[..., :3]/255; grey = plate.mean(-1, keepdims=True); plate = grey + (plate-grey)*.72; pic = lambda k: (join(folder, k, plate, loop)*255+.5).astype("u1"); name = lambda k: max((m for m in st["moves"] if m[0] <= k), key=lambda m: m[0])
     if step == "sheet":
         w, h = 420, 340; cols = 5; big = np.zeros((-(-len(want)//cols)*h, cols*w, 3), "u1")
         for i, k in enumerate(want):

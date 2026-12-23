@@ -1,5 +1,6 @@
 """Draws heroes from ready points. Blender only does the light.   python draw.py job.json
-job: actors [{folder, points.npz with one array p<part> of (frames, points, 3) in the world}], cams, size, engine clay or cycles, out, frames."""
+job: actors [{folder, points.npz with one array p<part> of (frames, points, 3) in the world}], cams, size, engine clay or cycles, out, frames.
+crop: draws only the piece round the actors and writes where it goes, x y, into a .json beside it."""
 import json, math, os, sys
 from pathlib import Path
 import bpy, numpy as np
@@ -26,5 +27,9 @@ for k in job["frames"]:
     for parts in actors:
         for o, p in parts: o.data.vertices.foreach_set("co", p[k if len(p) > 1 else 0].astype("f4").ravel()); o.data.update()
     for c, o in zip(job["cams"], cams):
-        look = np.array(c["look"][k] if np.ndim(c["look"]) == 2 else c["look"], float); a, e = math.radians(c["turn"]), math.radians(c["down"]); at = look + 40*np.array([math.sin(a)*math.cos(e), -math.cos(a)*math.cos(e), math.sin(e)]); o.location = at.tolist(); o.rotation_euler = (math.pi/2 - e, 0, a); s.camera = o; s.render.filepath = str(out / f"{c['name']}_{k:04d}.png"); bpy.ops.render.render(write_still=True)
+        look = np.array(c["look"][k] if np.ndim(c["look"]) == 2 else c["look"], float); a, e = math.radians(c["turn"]), math.radians(c["down"]); at = look + 40*np.array([math.sin(a)*math.cos(e), -math.cos(a)*math.cos(e), math.sin(e)]); o.location = at.tolist(); o.rotation_euler = (math.pi/2 - e, 0, a); s.camera = o
+        if job.get("crop"):
+            q = np.concatenate([p[k if len(p) > 1 else 0] for parts in actors for _, p in parts]) - look; f = W/c["width"]; px = np.column_stack([W/2 + (q @ [math.cos(a), math.sin(a), 0])*f, H/2 - (q @ [-math.sin(a)*math.sin(e), math.cos(a)*math.sin(e), math.cos(e)])*f]); lo, hi = np.maximum(px.min(0) - 14, 0).astype(int), np.minimum(px.max(0) + [70, 14], [W, H]).astype(int)      # his shadow falls to the right
+            r = s.render; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x = (lo[0]+.25)/W, (hi[0]+.25)/W; r.border_min_y, r.border_max_y = (H-hi[1]+.25)/H, (H-lo[1]+.25)/H; (out / f"{c['name']}_{k:04d}.json").write_text(json.dumps(lo.tolist()))
+        s.render.filepath = str(out / f"{c['name']}_{k:04d}.png"); bpy.ops.render.render(write_still=True)
 print("DRAWN", len(job["frames"]))

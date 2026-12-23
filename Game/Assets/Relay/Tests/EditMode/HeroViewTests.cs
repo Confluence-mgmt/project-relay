@@ -29,7 +29,7 @@ namespace Relay.Game.Tests
             public Func<int, OwnSnapshot> Own;
             public bool LooksNorth; // the first hero, who else looks east
             public readonly List<HeroCue> Heard = new List<HeroCue>();
-            public double Now;
+            public double Now, Behind; // how far in the past the others are drawn
 
             public Match(double now, JinwooMoves moves = null)
             {
@@ -66,8 +66,8 @@ namespace Relay.Game.Tests
                 }
                 Book.Update(newest, Now);
                 Interpolation.At(new[] { newest }, seen, poses);
+                Stage.Follow(poses, Array.Empty<UnitPose>(), Book, Now, Now - Behind);
                 if (Own != null) Stage.ReadOwn(newest, Me);
-                Stage.Follow(poses, Array.Empty<UnitPose>(), Book, Now, Now);
                 Heard.AddRange(Stage.Cues);
                 Fire.Read(Book);
             }
@@ -124,6 +124,7 @@ namespace Relay.Game.Tests
             Mesh mesh = Body.ToMesh();
             Assert.AreEqual(5, mesh.subMeshCount);
             Assert.AreEqual(Body.CornerCount, mesh.vertexCount);
+            for (int i = 0; i < Body.Joints.Length; i++) Assert.Less(mesh.bindposes[i].MultiplyPoint3x4(Body.Joints[i]).magnitude, 1e-5f, $"{Body.Names[i]} does not turn around its joint");
         }
 
         [Test]
@@ -599,6 +600,47 @@ namespace Relay.Game.Tests
             Assert.Greater(places[2], places[1] + 1f);
             // The streak ends at him, never before him.
             for (int i = 0; i < match.Fire.Below.Count * 4; i++) Assert.Less(match.Fire.Below.Corner(i).x, me.Pose.Position.X + 0.7f);
+        }
+
+        /// <summary>Somebody else is drawn a little in the past, and his dash with him. The player's own hero is not.</summary>
+        [Test]
+        public void His_dash_begins_when_he_is_seen_to_move()
+        {
+            var match = new Match(99) { Behind = 4 };
+            match.Tell(100, 7, Foe, 0, SimEventKind.CastStarted, (int)AbilitySlot.E);
+            match.Tell(100, 8, Me, 0, SimEventKind.CastStarted, (int)AbilitySlot.Q);
+            match.Until(102);
+            Assert.AreEqual(104, match.On(Foe).Newest.Start, 0.001);
+            Assert.AreEqual(100, match.On(Me).Newest.Start, 0.001);
+            Assert.AreEqual(0, match.Fire.Below.Count, "no dust before he goes");
+            match.Until(105);
+            Assert.Greater(match.Fire.Below.Count, 0);
+        }
+
+        /// <summary>He went home or came back to life: nobody saw a way, so there is none.</summary>
+        [Test]
+        public void He_never_was_between_two_places_that_he_jumped_from()
+        {
+            var match = new Match(99);
+            match.Until(103);
+            match.Heroes[Me] = (-30f, 0f, 1_000, null);
+            match.Until(105);
+            for (double time = 99; time <= 105; time += 0.1) Assert.AreEqual(-30f, match.On(Me).At(time).Place.X, 0.001f, $"tick {time}");
+            Assert.AreEqual(0f, match.On(Me).Walking);
+        }
+
+        /// <summary>He came back to a match that is running: no event tells of the block any more, only his own snapshot of the power.</summary>
+        [Test]
+        public void His_own_power_is_read_from_the_snapshot()
+        {
+            int lasts = JinwooKit.Hero.W.Guard.Value.BuffTicks;
+            var match = new Match(150) { Own = tick => FakeServer.Own(h => h.DamageBuff = tick < 100 + lasts ? new DamageBuff(1_000, 100 + lasts) : (DamageBuff?)null) };
+            match.Until(152);
+            Assert.AreEqual(100, match.On(Me).PowerFrom, 0.001);
+            Assert.Greater(match.On(Me).Flame(true), 0.5f);
+            Assert.AreEqual(0f, match.On(Foe).Flame(true));
+            match.Until(100 + lasts + 1);
+            Assert.AreEqual(0f, match.On(Me).Flame(true));
         }
 
         [Test]

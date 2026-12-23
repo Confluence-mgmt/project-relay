@@ -83,7 +83,7 @@ namespace Relay.Game
 
         internal Show[] Shows => shows;
 
-        /// <summary>What there is to hear of this frame. The next <see cref="Follow"/> makes it empty.</summary>
+        /// <summary>What there is to hear of this frame. Read it after <see cref="Follow"/> and <see cref="ReadOwn"/>. The next frame makes it empty.</summary>
         public IReadOnlyList<HeroCue> Cues => cues;
 
         /// <summary>Null when this hero has no body of his own.</summary>
@@ -405,7 +405,8 @@ namespace Relay.Game
             act.End = act.Start + move.Ticks;
         }
 
-        /// <summary>What the server tells the player alone about his own hero: how long he is stunned, and how long the stolen power lasts.</summary>
+        /// <summary>What the server tells the player alone about his own hero: how long he is stunned, and how long the stolen power lasts.
+        /// Call it after <see cref="Follow"/>: what is to be heard of it belongs to the same frame.</summary>
         public void ReadOwn(SnapshotMessage newest, int heroId)
         {
             HeroActor actor = Actor(heroId);

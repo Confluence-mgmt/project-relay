@@ -132,6 +132,9 @@ namespace Relay.Game
 
         public HeroFigure Figure(int entityId) => figures[entityId - EntityIds.FirstHero];
 
+        /// <summary>One of the images of this hero's last dash. Null without them.</summary>
+        public HeroFigure Ghost(int entityId, int number) => ghosts[(entityId - EntityIds.FirstHero) * GhostsEach + number];
+
         /// <summary>How many afterimages stand on the ground now.</summary>
         public int GhostCount
         {
@@ -162,8 +165,8 @@ namespace Relay.Game
         {
             ClientState state = session.Client.State;
             if (!ReferenceEquals(seated, session.Client.Heroes)) Seat(session.Client.Heroes);
-            Stage.ReadOwn(state.Newest, session.Client.HeroId);
             Stage.Follow(poses, units, session.Casts, session.Picture.Now, session.Clock.Shown);
+            Stage.ReadOwn(state.Newest, session.Client.HeroId);
             if (state.Result is FinishMessage result) Stage.Finish(result.Outcome == MatchOutcome.BlueWins ? Team.Blue : result.Outcome == MatchOutcome.RedWins ? Team.Red : (Team?)null);
         }
 

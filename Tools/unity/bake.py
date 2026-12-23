@@ -2,6 +2,7 @@
 """Makes Jinwoo's files for the game from his sources. Unity then has nothing to import but pictures.
   bake.py body <folder with hero.fbx and its pictures>     body.bytes and the three pictures of his skin. Needs Blender (Tools/animation/setup.sh)
   bake.py moves                                            moves.bytes: every pose of every clip, 60 a second, straight from the solver. Needs numpy
+  bake.py check <folder>                                   whether body.bytes and his pictures were made from what is in that folder
   bake.py effects                                          effects.png, one sheet with all sheets of Tools/effects, and JinwooEffects.cs, the timing table
 Run it again after a change of a clip, of jinwoo.toml or of sheets.py. Tools/effects/tests/test_unity.py says when that was forgotten.
 
@@ -22,6 +23,7 @@ def text(s): b = s.encode(); return struct.pack("B", len(b))+b
 def swap(a): return np.asarray(a)[..., [0, 2, 1]]
 
 
+SOURCES = ("hero.fbx", "colour.png", "normal.png", "mask.png", "hair.png"); SKIN = ("Colour", "Relief", "Metal", "HairColour")
 # ---- his body --------------------------------------------------------------------------------------------------------------------
 def body(folder):
     from PIL import Image
@@ -47,7 +49,7 @@ def body(folder):
     (OUT/"body.bytes").write_bytes(f.getvalue())
     for a, b in (("colour", "Colour"), ("normal", "Relief"), ("hair", "HairColour")): Image.open(folder/f"{a}.png").save(OUT/f"{b}.png", compress_level=9)
     q = np.asarray(Image.open(folder/"mask.png").convert("RGB")); metal = np.zeros((*q.shape[:2], 4), "u1"); metal[..., 0] = q[..., 0]; metal[..., 3] = 255-q[..., 1]; Image.fromarray(metal, "RGBA").save(OUT/"Metal.png", compress_level=9)
-    note(body=digest(OUT/"body.bytes"), source=digest(folder/"hero.fbx")); print(len(V), "corners", [t.size//3 for t in parts], "triangles", len(f.getvalue()), "bytes")
+    note(body=digest(OUT/"body.bytes"), source={f: digest(folder/f) for f in SOURCES}, pictures={f: digest(OUT/f"{f}.png") for f in SKIN}); print(len(V), "corners", [t.size//3 for t in parts], "triangles", len(f.getvalue()), "bytes")
 
 
 # ---- his moves -------------------------------------------------------------------------------------------------------------------
@@ -156,6 +158,8 @@ def effects():
 if __name__ == "__main__":
     a = sys.argv[1:] or [""]
     if a[0] == "body": body(a[1])
+    elif a[0] == "check":
+        old = [f for f in SOURCES if digest(Path(a[1])/f) != json.loads(NOTE.read_text())["source"][f]]; print("changed since the game's files were made: "+", ".join(old) if old else "the game has this body"); sys.exit(bool(old))
     elif a[0] == "moves": moves()
     elif a[0] == "effects": effects()
     else: raise SystemExit(__doc__)

@@ -133,6 +133,83 @@ namespace Relay.Game.Tests
             Assert.AreEqual(6, Count("Body"));
         }
 
+        [Test]
+        public void A_fault_before_he_is_drawn_does_the_same()
+        {
+            screen.ShowBodiesOf(_ => throw new InvalidOperationException("a planted fault"));
+            Join();
+            Stand(100);
+            Assert.IsNull(screen.Bodies);
+            Assert.AreEqual(6, Count("Body"));
+        }
+
+        /// <summary>The event and the snapshot come in the same frame, or one after the other. It is heard once.</summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void My_own_stun_is_heard(bool isEventFirst)
+        {
+            Join();
+            var heard = new List<HeroCue>();
+            for (int tick = 100; tick < 140; tick += 2)
+            {
+                if (tick == 110) server.Mine = FakeServer.Own(h => h.Statuses = new[] { new Status(StatusKind.Stun, Foe, 0, 130) });
+                if (tick == 130) server.Mine = FakeServer.Own();
+                if (tick == 110) server.Happen(109, 9, Foe, Me, SimEventKind.StatusApplied, (int)StatusKind.Stun);
+                if (tick == 110 && isEventFirst) Frame();
+                server.Show(tick, FakeServer.Six(FakeServer.Hero(Me, 0, 0), FakeServer.Hero(Foe, 2_000, 0)));
+                for (int i = 0; i < 4; i++) Frame();
+            }
+            Assert.AreEqual(1, heard.Count(c => c.Kind == CueKind.Stunned && c.HeroId == Me));
+
+            void Frame()
+            {
+                Engine.Frame();
+                heard.AddRange(Stage.Cues);
+            }
+        }
+
+        [Test]
+        public void The_light_around_him_burns_in_his_colours()
+        {
+            Join();
+            for (int tick = 100; tick < 146; tick += 2)
+            {
+                if (tick == 104) server.Happen(104, 5, Foe, 0, SimEventKind.CastStarted, (int)AbilitySlot.Q);
+                Stand(tick);
+            }
+            SkinnedMeshRenderer his = screen.Bodies.Figure(Foe).Skin, mine = screen.Bodies.Figure(Me).Skin;
+            for (int part = 2; part < 5; part++)
+            {
+                Assert.AreEqual(Stage.Actor(Foe).Aura(), his.NumberOf(part, "_Strength"), 0.001f);
+                Assert.Greater(his.NumberOf(part, "_Strength"), 0.5f);
+                Assert.AreEqual(0f, mine.NumberOf(part, "_Strength"));
+            }
+            // First it darkens the ground, then it glows. The other way round there would be nothing but a dark edge.
+            Assert.AreEqual((float)UnityEngine.Rendering.BlendOp.Min, his.sharedMaterials[2].GetFloat("_Op"));
+            Assert.AreEqual((float)UnityEngine.Rendering.BlendOp.Max, his.sharedMaterials[3].GetFloat("_Op"));
+        }
+
+        [Test]
+        public void A_hit_throws_him_back_and_not_forward()
+        {
+            Join();
+            float most = 0f;
+            for (int tick = 100; tick < 112; tick += 2)
+            {
+                if (tick == 104) server.Happen(104, 5, Me, Foe, SimEventKind.Damage, 50);
+                server.Show(tick, FakeServer.Six(FakeServer.Hero(Me, 0, 0), FakeServer.Hero(Foe, 2_000, 0)));
+                for (int i = 0; i < 4; i++)
+                {
+                    Engine.Frame();
+                    Vector3 up = screen.Bodies.Figure(Foe).Skin.transform.rotation * new Vector3(0f, 1f, 0f);
+                    // He swings back and forth after it, but the first and furthest is away from the fist.
+                    if (Mathf.Abs(up.x) > Mathf.Abs(most)) most = up.x;
+                }
+            }
+            // I stand west of him.
+            Assert.Greater(most, 0.02f);
+        }
+
         private static int Count(string mesh) => Engine.Shapes.Count(s => s.Mesh == mesh);
 
         private HeroStage Stage => screen.Bodies.Stage;
@@ -197,6 +274,7 @@ namespace Relay.Game.Tests
         {
             Join();
             int most = 0;
+            var places = new float[3];
             for (int tick = 100; tick < 140; tick += 2)
             {
                 server.Show(tick, FakeServer.Six(FakeServer.Hero(Foe, 5_000 - (int)(4_500 * Math.Min(1, Math.Max(0, (tick - 104) / 7.0))), 0, faceX: -1)));
@@ -205,9 +283,14 @@ namespace Relay.Game.Tests
                 {
                     Engine.Frame();
                     most = Math.Max(most, screen.Bodies.GhostCount);
+                    if (screen.Bodies.GhostCount == 3)
+                        for (int image = 0; image < 3; image++) places[image] = screen.Bodies.Ghost(Foe, image).Skin.transform.position.x;
                 }
             }
             Assert.AreEqual(3, most);
+            Assert.AreEqual(5f, places[0], 0.3f, "the first one stands where he left");
+            Assert.Less(places[1], places[0] - 1f);
+            Assert.Less(places[2], places[1] - 1f);
             Assert.AreEqual(0, screen.Bodies.GhostCount);
             Assert.AreEqual(0, Count("Strip") - 6, "only the noses of the rings are left of the plain shapes");
         }

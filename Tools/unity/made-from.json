@@ -28,6 +28,18 @@
  },
  "effects": "44fd3bcc72bd2cd5",
  "moves": "3cfeceed1215e906",
+ "pictures": {
+  "Colour": "defa84edc8931f52",
+  "HairColour": "55126e649217ad07",
+  "Metal": "9cebcd1deab9e3ff",
+  "Relief": "c29e881192e32dcf"
+ },
  "sheets": "2ee0b39ab32ab220",
- "source": "216622f6a471facf"
+ "source": {
+  "colour.png": "e014e2143db9f691",
+  "hair.png": "bea305c6776b1e15",
+  "hero.fbx": "216622f6a471facf",
+  "mask.png": "ff2bb8a6d2809cc6",
+  "normal.png": "641ab571ca111602"
+ }
 }

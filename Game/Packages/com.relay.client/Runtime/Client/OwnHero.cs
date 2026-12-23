@@ -45,6 +45,7 @@ namespace Relay.Client
         private const int WaysKept = 64; // more than it can ever be ahead
 
         private readonly OwnHeroRules _rules;
+        private readonly Action _goOn; // made once: it runs on every frame
         private WorldState _world = null!; // these three by Play
         private ShownUnits _units = null!;
         private Simulation _simulation = null!;
@@ -68,6 +69,11 @@ namespace Relay.Client
         internal OwnHero(OwnHeroRules rules)
         {
             _rules = rules;
+            _goOn = () =>
+            {
+                _clock.Run(ClockOf(_nowMs), _newest!.Tick + MaxAheadTicks);
+                CatchUp();
+            };
             Play(rules.Heroes);
         }
 
@@ -181,11 +187,7 @@ namespace Relay.Client
             _nowMs = nowMs;
             DropFinishedSlides();
             if (_isOver || _isPaused || _newest == null || _newest.Tick == 0) return;
-            Safely(() =>
-            {
-                _clock.Run(ClockOf(nowMs), _newest.Tick + MaxAheadTicks);
-                CatchUp();
-            });
+            Safely(_goOn);
         }
 
         /// <summary>A guess is never worth the match. Whatever goes wrong in one ends here.</summary>

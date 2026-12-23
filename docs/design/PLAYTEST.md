@@ -59,7 +59,7 @@ It does not complain about Q and E, which he liked, except that every button die
 ## Benchmarks that were looked for and not found
 
 - **Time to the first item in League:** no measured number. The first trip to the shop is at about 4:45, with 1,400 to 1,650 gold ([locarys](https://medium.com/@locarys/back-timers-and-power-spikes-df9cf7a75bd1),
-  Diamond and up, worked out from purchases). We compare our first rank with that until there is a shop.
+  Diamond and up, worked out from purchases). We compare our first level with that until there is a shop.
 - **How often people beat League's bots:** Riot's two articles on them give no number.
 - **How long someone in League has nothing to do**, and how often a skill shot hits: nothing usable. These limits are our own choice and say so.
 - **Deaths a match:** 83 in all, 8.3 a player, over 1.1 billion games of 2026 ([yearin.lol](https://yearin.lol/statistics), a fan page on Riot's data, may include short modes). Length about 28 minutes,
@@ -73,60 +73,60 @@ Nothing yet.
 
 <!-- playtest: from here on scripts/playtest.sh writes -->
 
-**relay-1.36: 15 things are suspicious, 51 are fine.** 640 matches, 40 of each kind, seeds 9800 to 9839.
+**relay-1.42: 14 things are suspicious, 55 are fine.** 640 matches, 40 of each kind, seeds 9800 to 9839.
 
 | Suspicious, worst first | Compared with | Look at |
 |---|---|---|
 | A hero without an order lets himself be hit and never hits back, also after his target has died | at least 1. A champion of League without an order attacks who is near (wiki, Basic attack) |  |
 | On Hold a hero does not hit back either | at least 1. SPEC 04: H holds the place and attacks who is in range |  |
 | There is no attack-move | at least 1. League and Dota have it on A, and SPEC 04 promises it. Without it a click beside a minion is a step into the enemy |  |
+| Three average people win 0% against three beginner bots. The same heads with a machine's hands win 62.5% | at least 70. Ours, from R110: three average people should clearly beat the easy bots | 40 matches |
 | Three average people win 0% against three regular bots. The same heads with a machine's hands win 0%. If that is little too, the head is too simple and this line says little | at least 35. Ours: BotSkill calls regular "about what most people who play now and then can do", so about 50 | 40 matches |
-| Three average people win 5% against three beginner bots. The same heads with a machine's hands win 77.5% | at least 70. Ours, from R110: three average people should clearly beat the easy bots | 40 matches |
+| One average player has 0.16 kills for each death against regular bots | at least 0.7. Ours: against his equals it would be about 1. League as a whole has as many kills as deaths (yearin.lol) |  |
 | **Kite W** for 88% of its time the body looks away from the cursor | 0% for Braum E and Fiora W of League, which are set in a direction | walks 0 degrees, cursor at 45, from tick 0 of 6 |
+| One average player has 0.3 kills for each death against beginner bots | at least 1.2. Ours, from R110: against the easy bots he should win his fights |  |
 | **Kite W** guards for 0.20 s, so it asks for split-second timing | Fiora W 0.75 s, Riven E 1.50 s, Jax E 2.00 s, Braum E 3.00 s |  |
-| One average player has 0.19 kills for each death against regular bots | at least 0.7. Ours: against his equals it would be about 1. League as a whole has as many kills as deaths (yearin.lol) |  |
-| One average player has 0.34 kills for each death against beginner bots | at least 1.2. Ours, from R110: against the easy bots he should win his fights |  |
-| **Dead presses** 8 of 11 buttons do nothing when pressed during his own blow, up to 27% of the presses (braum.E). In matches that is 14% of all presses, and 5% more die in his own casts | in League the new order takes the place of the windup (wiki, Basic attack), so 0% | ticks 1 to 9 of the 33 of an attack; alone-regular-jinwoo, seed 9800, tick 1495 |
 | Whoever walks away from fists that are 1.5 m behind him is hit 5 times in five seconds, by basics alone | at most 2. Ours: at the same speed the blow costs the hunter his place, so one hit, and a second for a faster one | jinwoo after braum 5, jinwoo after kite 3, jinwoo after jinwoo 1, braum after jinwoo 1, braum after braum 1, braum after kite 1 |
+| **Braum R** takes 0.57 s from the press until it is out | middle one of 3 of its kind 0.25 s: Anivia W 0.25, Trundle E 0.25, Earthshaker Fissure 0.69 | tick 17 of the cast |
 | Whoever attacks from brush is seen for 1.5 s | at least 2. League shows whoever attacks from brush for 2 s (wiki, Brush) |  |
-| For 16.93% of the match he is alive, on the map, and nothing is there | at most 15. Ours: alive, out of the base, and nothing there |  |
-| For 27.93% of the match he is alive with nothing near, on the way or waiting. Dead he is for another 11.97% | at most 25. Ours: a quarter of a match without an enemy, a camp or a gate in 12 m. Riot shortens dead time on purpose (PACE.md, source 10) |  |
-| The longest time with nothing to do is 32.09 s in a usual match | at most 30. Ours: longer than the longest wait after a death | people, seed 9836, tick 24576 |
+| For 16.27% of the match he is alive, on the map, and nothing is there | at most 15. Ours: alive, out of the base, and nothing there |  |
+| For 26.05% of the match he is alive with nothing near, on the way or waiting. Dead he is for another 9.92% | at most 25. Ours: a quarter of a match without an enemy, a camp or a gate in 12 m. Riot shortens dead time on purpose (PACE.md, source 10) |  |
 
 To see a tick of a match: `relay-tools playtest watch <kind> <seed> m.replay`, then `relay-tools replay-page m.replay m.html`.
 
 | Average player | Wins | Kills | Deaths | Matches without a kill of his |
 |---|---:|---:|---:|---:|
-| One, as braum, with and against beginner bots | 10% of 40 matches | 0.5 | 8.7 | 63% |
-| One, as jinwoo, with and against beginner bots | 38% of 40 matches | 7.4 | 6.5 | 0% |
-| One, as kite, with and against beginner bots | 3% of 40 matches | 1.6 | 12.7 | 18% |
-| One with and against beginner bots | 17% of 120 matches | 3.2 | 9.3 | 27% |
-| One, as braum, with and against regular bots | 10% of 40 matches | 0.6 | 10.0 | 50% |
-| One, as jinwoo, with and against regular bots | 20% of 40 matches | 4.5 | 9.1 | 3% |
-| One, as kite, with and against regular bots | 0% of 40 matches | 1.1 | 12.9 | 35% |
-| One with and against regular bots | 10% of 120 matches | 2.0 | 10.6 | 29% |
-| One, as braum, with and against strong bots | 20% of 40 matches | 0.5 | 10.3 | 55% |
-| One, as jinwoo, with and against strong bots | 5% of 40 matches | 3.5 | 10.7 | 0% |
-| One, as kite, with and against strong bots | 3% of 40 matches | 1.1 | 12.4 | 33% |
-| One with and against strong bots | 9% of 120 matches | 1.7 | 11.1 | 29% |
-| The same three with a machine's hands against beginner bots | 78% of 40 matches | 3.1 | 3.0 | 0% |
-| The same three with a machine's hands against regular bots | 0% of 40 matches | 2.1 | 4.6 | 0% |
-| The same three with a machine's hands against strong bots | 0% of 40 matches | 1.4 | 4.7 | 0% |
-| Three against beginner bots | 5% of 40 matches | 2.5 | 4.6 | 0% |
-| Three against regular bots | 0% of 40 matches | 1.2 | 5.3 | 5% |
-| Three against strong bots | 0% of 40 matches | 0.8 | 4.8 | 8% |
+| One, as braum, with and against beginner bots | 18% of 40 matches | 0.6 | 6.9 | 55% |
+| One, as jinwoo, with and against beginner bots | 30% of 40 matches | 5.5 | 6.2 | 0% |
+| One, as kite, with and against beginner bots | 15% of 40 matches | 1.1 | 10.9 | 28% |
+| One with and against beginner bots | 21% of 120 matches | 2.4 | 8.0 | 28% |
+| One, as braum, with and against regular bots | 23% of 40 matches | 0.8 | 8.6 | 50% |
+| One, as jinwoo, with and against regular bots | 3% of 40 matches | 3.2 | 10.1 | 0% |
+| One, as kite, with and against regular bots | 10% of 40 matches | 0.9 | 11.5 | 40% |
+| One with and against regular bots | 12% of 120 matches | 1.6 | 10.1 | 30% |
+| One, as braum, with and against strong bots | 5% of 40 matches | 0.7 | 9.4 | 48% |
+| One, as jinwoo, with and against strong bots | 0% of 40 matches | 2.0 | 10.2 | 15% |
+| One, as kite, with and against strong bots | 0% of 40 matches | 0.8 | 11.7 | 50% |
+| One with and against strong bots | 2% of 120 matches | 1.2 | 10.4 | 38% |
+| The same three with a machine's hands against beginner bots | 63% of 40 matches | 2.9 | 2.8 | 0% |
+| The same three with a machine's hands against regular bots | 0% of 40 matches | 2.0 | 4.2 | 0% |
+| The same three with a machine's hands against strong bots | 0% of 40 matches | 1.2 | 4.3 | 0% |
+| Three against beginner bots | 0% of 40 matches | 2.0 | 4.9 | 0% |
+| Three against regular bots | 0% of 40 matches | 0.8 | 4.6 | 10% |
+| Three against strong bots | 0% of 40 matches | 0.4 | 4.3 | 25% |
 
 | Two equal teams of average people | 3:00 | 5:00 | 8:00 | 11:00 |
 |---|---:|---:|---:|---:|
-| Gold between the teams, in % of what a team has | 12.7 | 7.8 | 6.7 | 5.5 |
-| Ranks between the two in a lane | 0.6 | 0.6 | 0.6 | 0.6 |
-| Who has more gold wins, in % | 55.0 | 50.0 | 67.5 | 53.8 |
+| Gold between the teams, in % of what a team has | 14.2 | 10.1 | 6.5 | 4.6 |
+| Levels between the two in a lane | 0.8 | 0.9 | 1.1 | 0.8 |
+| Who has more gold wins, in % | 70.0 | 50.0 | 50.0 | 65.0 |
 
 Fine:
 
 - **Braum E** takes 0.10 s from the press until it is out, holds him on the spot for 0.27 s, for 0% of its time the body looks away from the cursor
 - **Braum Q** takes 0.20 s from the press until it is out, hits 68% of people who walk about and step aside after 0.25 s, holds him on the spot for 0.40 s, for 0% of its time the body looks away from the cursor
-- **Braum W** takes 0.00 s from the press until it is out, holds him on the spot for 0.00 s, for 0% of its time the body looks away from the cursor, guards for 1.00 s
+- **Braum R** holds him on the spot for 0.73 s, for 0% of its time the body looks away from the cursor
+- **Braum W** takes 0.00 s from the press until it is out, holds him on the spot for 0.00 s, for 0% of its time the body looks away from the cursor, guards for 2.00 s
 - **Jinwoo E** takes 0.00 s from the press until it is out, holds him on the spot for 0.00 s, for 0% of its time the body looks away from the cursor
 - **Jinwoo Q** takes 0.17 s from the press until it is out, hits 61% of people who walk about and step aside after 0.25 s, holds him on the spot for 0.00 s, for 0% of its time the body looks away from the cursor
 - **Jinwoo R** takes 0.40 s from the press until it is out, hits 5% of people who walk about and step aside after 0.25 s, holds him on the spot for 0.80 s, for 0% of its time the body looks away from the cursor
@@ -135,6 +135,7 @@ Fine:
 - **Kite Q** takes 0.20 s from the press until it is out, hits 10% of people who walk about and step aside after 0.25 s, holds him on the spot for 0.40 s, for 0% of its time the body looks away from the cursor
 - **Kite R** takes 0.80 s from the press until it is out, hits 0% of people who walk about and step aside after 0.25 s, holds him on the spot for 1.00 s, for 0% of its time the body looks away from the cursor
 - **Kite W** takes 0.00 s from the press until it is out, holds him on the spot for 0.00 s
-- An average player among his equals dies 0.41 times a minute, 0.18% of the deaths leave no chance to answer, 0% of the deaths begin with a blow from nowhere, From 70% HP or more he is dead 6.53 s after the first blow, For 10.04% of the match he walks about below 40% HP, The first rank comes after 1.56 minutes, In 3.13% of the matches a bot stands in brush for more than 3 s, For 0.03 s a match an enemy hero sits unseen in brush within 9 m, 0.04% of the damage between heroes comes out of brush, At 8:00 two equal players in a lane are 0.56 ranks apart, The team with more gold at 5:00 wins 50%, 9.12% of the clicks miss what he wanted to hit
+- **Dead presses** every button answers at any moment of his own attack
+- An average player among his equals dies 0.36 times a minute, The longest time with nothing to do is 26.15 s in a usual match, 0% of the deaths leave no chance to answer, 0.03% of the deaths begin with a blow from nowhere, From 70% HP or more he is dead 6.93 s after the first blow, For 10.25% of the match he walks about below 40% HP, The first level comes after 0.98 minutes, In 1.88% of the matches a bot stands in brush for more than 3 s, For 0.04 s a match an enemy hero sits unseen in brush within 9 m, 0.03% of the damage between heroes comes out of brush, At 8:00 two equal players in a lane are 1.11 levels apart, The team with more gold at 5:00 wins 50%, 8.65% of the clicks miss what he wanted to hit
 
 <!-- playtest: to here -->

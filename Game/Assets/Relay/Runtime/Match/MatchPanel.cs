@@ -5,8 +5,8 @@ using Relay.Sim;
 namespace Relay.Game
 {
     /// <summary>
-    /// What the server told this player about the match, ready to write down: the clock, the own gold and rank, what the team knows of the camps,
-    /// who is back when, and the news in the order they came. Gold and ranks come from snapshots and never from adding up the news.
+    /// What the server told this player about the match, ready to write down: the clock, the own gold and level, what the team knows of the camps,
+    /// who is back when, and the news in the order they came. Gold and levels come from snapshots and never from adding up the news.
     /// </summary>
     public sealed class MatchPanel
     {

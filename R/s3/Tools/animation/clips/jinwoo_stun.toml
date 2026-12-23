@@ -1,0 +1,51 @@
+# Jinwoo stunned: out on his feet. Head and arms hang, the body rolls in a slow circle. The guard is gone, so an enemy sees at once that he may hit.
+# Loops as long as the stun lasts. Goes in within two ticks, comes out within three.
+name = "jinwoo_stun"
+use = "jinwoo_stance"
+ticks = 40
+loop = true
+legs = "stand"
+
+[poses.slump]
+hips = [0, -0.02, -0.17]
+hips_rot = [-10, 4, 0]
+chest_rot = [-12, 30, 4]
+head_rot = [4, 46, 10]
+guard_r = [0.26, 0.14, -0.36]
+guard_l = [-0.24, 0.18, -0.36]
+elbow_r = 60
+elbow_l = 60
+fist_r = 30
+fist_l = 30
+
+[[key]]
+at = 0
+pose = "slump"
+[[key]]
+at = 10
+pose = "slump"
+hips = [0.05, -0.01, -0.19]
+chest_rot = [-16, 26, 12]
+head_rot = [-10, 42, 24]
+guard_r = [0.3, 0.1, -0.36]
+guard_l = [-0.18, 0.22, -0.37]
+[[key]]
+at = 20
+pose = "slump"
+hips = [0.01, 0.04, -0.21]
+chest_rot = [-12, 38, 2]
+head_rot = [0, 56, 0]
+guard_r = [0.26, 0.2, -0.35]
+guard_l = [-0.24, 0.24, -0.35]
+[[key]]
+at = 30
+pose = "slump"
+hips = [-0.05, 0, -0.18]
+chest_rot = [-6, 28, -9]
+head_rot = [16, 44, -20]
+guard_r = [0.2, 0.2, -0.37]
+guard_l = [-0.3, 0.14, -0.36]
+[[feet]]
+at = 0
+foot_l = [-0.19, 0.2, 0, 16, 0]
+foot_r = [0.21, -0.18, 0, -34, 0]

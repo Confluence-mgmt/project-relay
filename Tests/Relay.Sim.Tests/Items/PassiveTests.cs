@@ -204,11 +204,9 @@ namespace Relay.Sim.Tests.Items
         }
 
         [Fact]
-        public void Dead_eye_never_helps_against_structures()
+        public void Dead_eye_makes_crits_larger()
         {
-            var owned = Jinwoo(ItemId.DeadEye).Bag.Passives;
-            Assert.Equal((23_000, 20_000), (PassiveRules.CritBp(owned, false), PassiveRules.CritBp(owned, true)));
-            Assert.Equal(20_000, PassiveRules.CritBp(Jinwoo(Stormstring).Bag.Passives, false));
+            Assert.Equal((23_000, 20_000), (PassiveRules.CritBp(Jinwoo(ItemId.DeadEye).Bag.Passives), PassiveRules.CritBp(Jinwoo(Stormstring).Bag.Passives)));
         }
 
         // ---- less damage ----

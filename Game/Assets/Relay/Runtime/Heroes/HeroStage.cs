@@ -402,11 +402,7 @@ namespace Relay.Game
             int end = -1;
             for (int i = 0; i < newest.Own.Statuses.Count; i++)
                 if (newest.Own.Statuses[i].Kind == StatusKind.Stun) end = Math.Max(end, newest.Own.Statuses[i].EndTick);
-            if (end > newest.Tick)
-            {
-                stunnedUntil[heroId - EntityIds.FirstHero] = end;
-                Stun(heroId, newest.Tick, end);
-            }
+            if (end > newest.Tick) Stun(heroId, newest.Tick, end);
             // It may also end early, or the event's shortest stun was too long.
             else if (stunnedUntil[heroId - EntityIds.FirstHero] < newest.Tick + ShortestStun - 2) stunnedUntil[heroId - EntityIds.FirstHero] = -1;
 

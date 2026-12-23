@@ -1,15 +1,20 @@
-# Phase 1, proven
+# Phase 1, what is proven and what is open
 
 23 December 2026, ticket T-016. The words are those of SPEC section 24: **passed**, **failed**, **blocked**, **not run**, and **reported** for what a person told us and no
 file here can show.
 
 ## For Michael, in plain words
 
-The core of the game does what Phase 1 promised. A fresh copy of the project builds and passes all its tests on a Windows and on a Linux machine. Two players in one match were
-shown the same HP every single time. A whole 15 minute match, played by the server on Windows, plays back on Linux to exactly the same state on every one of its 27,001 ticks.
+**Proven:** the core of the game does what Phase 1 promised. A fresh copy of the project builds and passes all its tests on a Windows and on a Linux machine. Two players in one
+match were shown the same HP every single time. A whole 15 minute match, played by the server on Windows, plays back on Linux to exactly the same state on every one of its 27,001 ticks.
 
-Three things are open. The game with its graphics was built on your PC, but not from a brand new copy. A brand new machine needs two programs that our setup does not
-install, and on Windows also .NET itself. And how many of your hours and how much of your Claude usage this took, nobody wrote down.
+**How that was tested:** the two players were bots, on one machine and without any delay on the line. And every match used the debug server, because the release server has no network until Steam is in.
+
+**Open:**
+- The game with its graphics was built on your PC, but not from a brand new copy.
+- One test of the picture (PlayMode) failed on your PC. It is fixed since (`999a65e`), but the fix has not run there yet.
+- A brand new machine needs two programs that our setup does not install, and on Windows also .NET itself. Ticket T-107 deals with that.
+- How many of your hours and how much of your Claude usage this took, nobody wrote down.
 
 ## What was asked and what was seen
 
@@ -101,7 +106,7 @@ GitHub's machines have .NET already, so setup was also tried on empty ones.
 
 On the Debian machine the check was not told that it runs at GitHub. One test insists on PowerShell 7 at GitHub, and elsewhere only says that nobody has read the `.ps1` files.
 
-Neither program is named in `README.md` or installed or checked by `scripts/setup.sh`. **This should become a ticket:** `setup.sh` looks for `libicu`, `python3` and Node 20 and says what is missing,
+Neither program is named in `README.md` or installed or checked by `scripts/setup.sh`. **Ticket T-107:** `setup.sh` looks for `libicu`, `python3` and Node 20 and says what is missing,
 and on Windows it uses Microsoft's `dotnet-install.ps1`, or says that .NET must be installed first.
 
 ## On Michael's PC
@@ -113,7 +118,7 @@ Reported by the orchestrator on 23 December, from the run of T-091. No log of it
 | Build | commit `0848f320`, on the branch of T-091 before it was merged. Rules relay-1.29 |
 | Editor | Unity 6000.3.31f1 |
 | EditMode | 111 of 111 passed |
-| PlayMode | 7 of 8 passed. One **failed**, a test about a tuple. Fixed later in `c65ae710`. No PlayMode run after the fix was reported |
+| PlayMode | 7 of 8 passed. One **failed**, a test about a tuple. Fixed in `999a65e`, which has not run there yet |
 | Duel and release build | passed, 137 MB |
 | Played | The duel on 22 December, a whole match against bots on 23 December |
 
@@ -129,7 +134,7 @@ Section 27 asks for the first two weeks. The project is one day old: the first c
 | Elapsed time | 24.3 hours. The Unity duel (T-015), the last part of the week 2 line, was merged after 10.6 hours |
 | Michael's hours | **Not known.** Nobody wrote them down, and commits do not show them |
 | Waiting time | From opening a pull request to its merge, for the 73 merged ones: half within 40 minutes, 59 minutes on average, 242 at most. This holds review, checks and repairs. What waited on Michael is not known |
-| Machine time at GitHub | 1,146 finished or running runs, about 82 hours from start to end, waiting in line included. Free while the repo is public |
+| Machine time at GitHub | 1,146 finished or running runs, about 84 hours from start to end, waiting in line included. Free while the repo is public |
 | Claude usage | **Not known.** An agent cannot see it. It stands in Michael's account |
 | Money spent | **Not known** from the repo |
 | Could a second person install and play it alone? | Not tried |

@@ -18,7 +18,7 @@ namespace Relay.Sim
         /// <summary>The camps follow in the order of <see cref="MatchField.Camps"/>, west before east.</summary>
         public const int FirstCamp = 21;
 
-        /// <summary>Kept free for him. There is only one.</summary>
+        /// <summary>The source of his strikes. He is no unit: nobody can aim at him or hurt him (SPEC section 38).</summary>
         public const int Smith = 31;
 
         /// <summary>Minions count up from here through the whole match.</summary>

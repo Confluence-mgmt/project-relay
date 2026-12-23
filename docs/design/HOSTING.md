@@ -45,7 +45,7 @@ five times a second, use every button, fight, run and die. All servers share **o
 | `--matches 16 --apart 12` | 11 min | 0 of 434,623 | 0 | 6 ms | 29% | smooth |
 | **`--matches 32 --apart 12`** | 7 min | **0 of 866,130** | **0** | 6 ms | 68% | **smooth** |
 | the same on another machine | 7.5 min | 6 of 865,124 | 0 | 15 ms | 58% | smooth |
-| `--matches 48 --apart 12` | 3.5 min | 62 of 1,303,306 | 1 | 35 ms | 75% | just not |
+| `--matches 48 --apart 12` | 3.5 min | 62 of 1,303,306 | 1 | 35 ms | 75% | all but one tick |
 
 The load is what all matches need together while all are played.
 
@@ -62,7 +62,7 @@ The load is what all matches need together while all are played.
 Runs: [as in the box](https://github.com/Confluence-mgmt/project-relay/actions/runs/51394310321), [plain](https://github.com/Confluence-mgmt/project-relay/actions/runs/51294981129) and
 [plain with 64](https://github.com/Confluence-mgmt/project-relay/actions/runs/51297348224). Each line is one run on one of GitHub's machines, and those are not all the same.
 
-- **So 32 matches fit on one core of GitHub's machines** when they do not all begin at once, and 48 are just too many. A rented core is often shared with strangers, so plan with **half of that: 16 on a core**. The
+- **So 32 matches fit on one core of GitHub's machines** when they do not all begin at once. With 48 one single tick of 1.3 million was too late, so there is little room left. A rented core is often shared with strangers, so plan with **half of that: 16 on a core**. The
   service allows 8 on the whole machine.
 - **The start is what hurts, not the playing.** A tick takes 0.2 to 0.6 ms of its 33. But .NET has to make a new match server ready first, and in the plain build that cost 3 to 5 s of a core. Many that begin at the same
   moment hold each other up in their first minute. Two things in the box shorten it to 1.3 to 2.1 s: the code is compiled ahead, and two helpers of .NET for long-running programs are off
@@ -133,4 +133,5 @@ If the machine itself goes down, all matches are void and all rooms are gone. Th
 | The city | The pings of the real testers |
 | Steam, for identities and for a network that leaves the machine | Michael accepts Valve's agreement, then its ticket. Everything here has to be measured again with it |
 | Certificates, a name on the internet, a database for results | When it leaves this machine ([SERVICE.md](SERVICE.md)) |
+| The restart rule, again before we rent | With `on-failure:5` the box does not come back by itself after the host restarts. `unless-stopped` would, but it would also try for ever when a box refuses to start |
 | Load on the real machine | `relay-load` there, before the first evening |

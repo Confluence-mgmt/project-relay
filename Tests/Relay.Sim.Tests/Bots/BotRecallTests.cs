@@ -42,7 +42,8 @@ namespace Relay.Sim.Tests.Bots
         {
             var (simulation, bots) = Hurt(new Vec2(24_000, 26_000), BotSkill.Strong);
             var world = simulation.World;
-            while (!world.Heroes[0].RecallStartTick.HasValue) Step(simulation, bots);
+            for (int i = 0; i < 60 && !world.Heroes[0].RecallStartTick.HasValue; i++) Step(simulation, bots);
+            Assert.True(world.Heroes[0].RecallStartTick.HasValue);
             int began = world.Tick;
             for (int i = 0; i < 30; i++) Assert.Empty(Step(simulation, bots));
             // Pushed out of it by something it never saw.

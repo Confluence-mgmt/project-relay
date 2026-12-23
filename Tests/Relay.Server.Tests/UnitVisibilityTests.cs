@@ -132,6 +132,19 @@ namespace Relay.Server.Tests
             Assert.All(tells, t => Assert.Equal(1, t.TargetId));
             Assert.All(red.Views, v => Assert.Null(v.Match?.Find(WestFang)));
             Assert.DoesNotContain(red.Received.OfType<CombatEventMessage>(), e => e.SourceId == WestFang || e.TargetId == WestFang);
+
+            // Blue sees it from 11 m in the west, and a thief of red stands 2 m east of it, too far to be seen. Its tell is for somebody, and that is all.
+            units = new ScriptedUnits { EachTick = (world, tick) => { if (world.Tick % 30 == 0 && world.Camps[0].IsAlive) ScriptedUnits.Hit(world, tick, 4, WestFang, 10); } };
+            rig = ScriptedUnits.Rig(units, players: 2);
+            blue = rig.Seated(0, acknowledges: true);
+            red = rig.Seated(3, acknowledges: true);
+            rig.Host.World.Heroes[0].Position = CrossroadsMap.Camps[0].Home + new Vec2(-11_000, 0);
+            rig.Host.World.Heroes[3].Position = CrossroadsMap.Camps[0].Home + new Vec2(2_000, 0);
+            Step(rig, CampNumbers.FirstSpawnTick + 150);
+            tells = blue.Views.Select(v => v.Match?.Find(WestFang)?.Attack).OfType<UnitAttack>().ToArray();
+            Assert.NotEmpty(tells);
+            Assert.All(tells, t => Assert.Equal((EntityIds.None, true), (t.TargetId, t.LandTick > CampNumbers.FirstSpawnTick)));
+            Assert.All(red.Views.Select(v => v.Match?.Find(WestFang)?.Attack).OfType<UnitAttack>(), t => Assert.Equal(4, t.TargetId));
         }
 
         /// <summary>Everything a snapshot says about units, against the truth and the rules of sight, for both teams on every snapshot.</summary>
@@ -335,7 +348,7 @@ namespace Relay.Server.Tests
 
         /// <summary>
         /// Pieces of a gate, its fall, half pay for a minion that no hero killed, and a rank (rulings R78 to R81), by the real economy. Each player hears of
-        /// his own gold only. A minion that dies unseen pays nothing and is not heard of (ruling R94).
+        /// his own gold only. A minion that dies out of sight pays nothing and is not mentioned (ruling R94).
         /// </summary>
         [Fact]
         public void Gold_and_ranks_arrive()
@@ -363,7 +376,7 @@ namespace Relay.Server.Tests
             var ranked = (MatchEventKind.RankReached, 1, 0, 1);
             (MatchEventKind, int, int, int) Gold(int hero, int other, int amount) => (MatchEventKind.GoldEarned, hero, other, amount);
             (MatchEventKind, int, int, int)[] Heard(int client) => clients[client].Received.OfType<AnnouncementMessage>().Select(a => (a.Kind, a.UnitId, a.OtherId, a.Amount)).ToArray();
-            // 120 for the takedown, because the dead one had no bounty yet (ruling R88).
+            // 120 for a hero without a bounty (BountyRules).
             Assert.Equal(new[] { Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 101, 8), Gold(1, 5, 120), fell, ranked }, Heard(0));
             Assert.Equal(new[] { Gold(2, 15, 60), fell, ranked }, Heard(1));
             Assert.Equal(new[] { fell }, Heard(2));

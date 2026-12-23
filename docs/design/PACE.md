@@ -61,12 +61,16 @@ Throwaway bots on the real rules (T-051 to T-054 and T-060): last hits, fights w
 | Braum: stands / steps out / blocks / both | 64 s, 100% | 79 s, 61% / 81 s, 85% / 77 s, 90% / 78 s, 95% |
 | The same from the real code (T-068), stands / moves / blocks / both. Jinwoo | - | 71 s, 54% / 73 s, 78% / 64 s, 90% / 66 s, 96% |
 | Braum | - | 77 s, 64% / 79 s, 80% / 68 s, 94% / 68 s, 98% |
-| Kite, with his Q | - | dead in the third camp / 85 s, 66% / 82 s, 39% / 83 s, 66% |
+| Kite, with his Q | - | dead in the third camp / 84 s, 96% / 82 s, 39% / 85 s, 91% |
+| Kite circles its home at 3.8 m between shots, no W: HP left after Fang / Shell / Ember | - | A click every tick: 100 / 100 / 96%, 84.2 s. Every 6 ticks: 100 / 100 / 81%, 94.0 s |
 | Jinwoo steps in and out of the ring | - | never kills a camp, it resets 21 to 31 times in 90 s |
-| Kite, basics only, always in the ring: Fang / Shell / Ember | - | 27 / 30 / 34 s. Standing still costs 53 / 55 / 66% HP, circling Fang 11% |
+| Kite, basics only, always in the ring: Fang / Shell / Ember | - | 27 / 30 / 34 s. Standing still costs 53 / 55 / 66% HP. The same circling: 100 / 100 / 91% left after 108 s, every 6 ticks 100 / 100 / 76% after 122 s |
 | Two equal Jinwoos trade blows, one is 3 ranks ahead | wins with 7% HP left | wins with 14% left |
 
 **Why Kite loses more when he only blocks than when he moves:** his guard comes back after 11 s and stops one attack, a camp attacks every 2 to 3 s, and one who stands still takes all the others.
+
+**An archer who circles well clears the jungle nearly unhurt.** That is accepted (R99): it takes him 11 to 21 s longer than Jinwoo, and constant clicking. Fang may get
+one bite in, and the rest of what he loses goes to Ember's bolts.
 
 **What stepping out costs:** done perfectly, almost no time: Jinwoo 0 s at Fang and 0.5 s at Shell, Braum 0.8 and 2.0 s, because it fits between two punches. The price is attention:
 0.8 m in the 0.5 s of the tell, every 2 s, and one miss is 40 HP. Blocking is faster, because of the break.
@@ -155,13 +159,13 @@ Each rank: **+40 HP and +3%** damage (was 25 and 2%), with the same exceptions a
 
 | Camp | HP | Damage | Attack |
 |---|---:|---:|---|
-| Fang | 2,400 (was 1,800) | 40 (16) | Bite every 2 s. Starts at **2.2 m** (was 1.8), **new tell of 15 ticks** in which it stands still, lands on its target within **2.8 m** |
+| Fang | 2,400 (was 1,800) | 40 (16) | Bite every 2 s. Starts at **2.2 m** (was 1.8), **new tell of 15 ticks** in which it stands still and keeps its eyes on its target, lands on its target within **2.8 m** |
 | Shell | 2,700 (2,000) | 60 (24) | Slam every 3 s, tell of 21 ticks as today |
 | Ember | 3,000 (2,200) | 50 (20) | Bolt every 2.5 s, **new tell of 15 ticks**, aim locks when it leaves |
 
 - **Abilities hit camps in full.** Jinwoo's Q goes from 36% to 100%, so it feels as good as in a fight. Braum's Q alone keeps a share: **180%** (was 140%). He is then about 10% slower than Jinwoo. Every new hero is measured on the first round, target within 10% of Jinwoo.
 - Kill: 80 gold and 12% healing, back after 90 s. All as today. The healing no longer covers the damage unless you block or step aside.
-- **Break (ours).** A perfect block of any camp attack brings it to its knees for **60 ticks**: it does nothing, a running tell stops, and it takes **double damage from everyone**, a thief too. Its next attack starts 15 ticks after it stands up at the earliest. The guard is spent and pays no other bonus (R42).
+- **Break (ours).** A perfect block of any camp attack brings it to its knees for **60 ticks**: it does nothing, does not even turn, a running tell stops, and it takes **double damage from everyone**, a thief too. Its next attack starts 15 ticks after it stands up at the earliest. The guard is spent and pays no other bonus (R42).
   - *You feel:* the crack, two seconds of free punches, health saved. *He answers:* W is gone for 10 s, now is the time to raid.
 - **The leash, as League means it (R89).** Theirs: a ring of 650 units, 450 for Gromp, about twice a punch. Patience runs out outside it, then the camp walks home and heals [33]. Dota's give up 5 s after they leave 400 units [34]. Ours:
   - **Ring of 4.0 m** around its home (was 7), to the middle of the hero, edge included. Only a living hero inside who has hurt it in the last 4 s can be its target. A shot still in the air when its hero dies counts from the place where he fell.

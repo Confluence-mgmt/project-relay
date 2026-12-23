@@ -40,7 +40,7 @@ namespace Relay.Sim
         /// <summary>From one decision to the next. A multiple of <see cref="BotCrew.PeriodTicks"/>.</summary>
         public int ThinkTicks { get; }
 
-        /// <summary>A foe, a cast or a shot is only noticed after it could be seen for this long.</summary>
+        /// <summary>A foe or a cast is only noticed after it could be seen for this long. The shot belongs to the cast.</summary>
         public int ReactionTicks { get; }
 
         /// <summary>Never two orders closer together than this.</summary>

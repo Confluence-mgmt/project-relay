@@ -19,7 +19,7 @@ namespace Relay.Sim.Tests.Bots
         {
             var (simulation, bots) = Six(BotSkill.Strong);
             var world = simulation.World;
-            int hiddenHeroes = 0, seenHeroes = 0, hiddenMinions = 0, hiddenCamps = 0;
+            int hiddenHeroes = 0, seenHeroes = 0, hiddenMinions = 0, hiddenCamps = 0, differentTimers = 0;
             while (world.Tick < 3_600)
             {
                 if (world.Tick % 90 == 0)
@@ -42,6 +42,10 @@ namespace Relay.Sim.Tests.Bots
                             bool isSeen = unit.IsAlive && Sees(world, team, unit);
                             Assert.Equal(isSeen ? unit.Hp : 0, camp.Hp);
                             if (!isSeen && unit.IsAlive) hiddenCamps++;
+                            // Each team has its own timers. Those of the other one would tell where it has been.
+                            var state = world.Camps[camp.Id - EntityIds.FirstCamp].State;
+                            Assert.Equal(state.TimerFor(team), camp.Timer);
+                            if (!state.TimerFor(Team.Blue).Equals(state.TimerFor(Team.Red))) differentTimers++;
                         }
                     }
                 }
@@ -49,7 +53,7 @@ namespace Relay.Sim.Tests.Bots
                 // Nobody ever attacks someone the team does not see: the rules would answer "nobody there".
                 Assert.Empty(tick.Rejections);
             }
-            Assert.True(hiddenHeroes > 20 && seenHeroes > 20 && hiddenMinions > 20 && hiddenCamps > 20, $"{hiddenHeroes} {seenHeroes} {hiddenMinions} {hiddenCamps}");
+            Assert.True(hiddenHeroes > 20 && seenHeroes > 20 && hiddenMinions > 20 && hiddenCamps > 20 && differentTimers > 20, $"{hiddenHeroes} {seenHeroes} {hiddenMinions} {hiddenCamps} {differentTimers}");
         }
 
         [Fact]
@@ -129,6 +133,73 @@ namespace Relay.Sim.Tests.Bots
                 }
                 Assert.InRange(answers, 5, 30);
                 Assert.True(blocks >= (skill == BotSkill.Strong ? 8 : 2), $"{skill} blocked {blocks} of 20");
+            }
+        }
+
+        [Fact]
+        public void Needs_time_to_notice_someone()
+        {
+            // A foe he could kill comes out of nowhere, 4 m from him. He goes for him, but not before he can have seen him.
+            foreach (var skill in new[] { BotSkill.Beginner, BotSkill.Regular, BotSkill.Strong })
+            {
+                for (int appears = 60; appears < 78; appears += 5)
+                {
+                    var (simulation, _) = Six(skill);
+                    var world = simulation.World;
+                    world.Heroes[0].Position = new Vec2(-2_000, 26_000);
+                    var fight = BotPlayer.UsualModes().Where(m => m.GetType().Name == "FightMode").ToArray();
+                    var bots = new MatchBots(Map, new[] { new BotPlayer(0, BotRole.UpperLane, skill, 1, "a", fight) });
+                    int? first = null;
+                    while (first == null)
+                    {
+                        Assert.True(world.Tick < appears + 90, $"{skill} never does anything.");
+                        if (world.Tick == appears)
+                        {
+                            world.Heroes[3].Position = new Vec2(2_000, 26_000);
+                            world.Heroes[3].Hp = 100;
+                        }
+                        var orders = bots.Think(world);
+                        if (orders.Count > 0) first = world.Tick;
+                        simulation.Step(orders);
+                    }
+                    Assert.InRange(first.Value, appears + skill.ReactionTicks, appears + skill.ReactionTicks + 2 * skill.ThinkTicks);
+                }
+            }
+        }
+
+        [Fact]
+        public void Knows_when_it_can_do_nothing()
+        {
+            // Dead: the guard it was about to press is forgotten.
+            for (ulong seed = 0; seed < 20; seed++)
+            {
+                var (simulation, _) = Six(BotSkill.Strong, practice: true);
+                var world = simulation.World;
+                world.Heroes[0].Position = new Vec2(-4_500, 26_000);
+                world.Heroes[3].Position = new Vec2(4_500, 26_000);
+                var bots = new MatchBots(Map, new[] { new BotPlayer(0, BotRole.UpperLane, BotSkill.Strong, seed, "a", new[] { new Statue() }) });
+                for (int tick = 0; tick < 80; tick++)
+                {
+                    if (tick == 12 + 20) world.Heroes[0].Hp = 0;
+                    var orders = bots.Think(world).ToList();
+                    if (tick >= 32) Assert.Empty(orders);
+                    if (tick == 12) orders.Add(new StampedCommand(tick, new Command(3, 1, 0, Verb.CastR, 0, -1, 0)));
+                    simulation.Step(orders);
+                }
+            }
+
+            // Stunned or rooted: it knows, so it does not press what would be refused.
+            var still = Six(BotSkill.Strong).Item1.World;
+            Assert.Equal((false, false), Hands());
+            still.Heroes[0].Statuses = new[] { new Status(StatusKind.Stun, 4, 0, 30) };
+            Assert.Equal((true, false), Hands());
+            still.Heroes[0].Statuses = new[] { new Status(StatusKind.Root, 4, 0, 30) };
+            Assert.Equal((false, true), Hands());
+
+            (bool, bool) Hands()
+            {
+                var own = TeamView.Of(still, Map, Team.Blue).Own[0];
+                return (own.IsBusy, own.IsRooted);
             }
         }
 

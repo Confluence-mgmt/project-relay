@@ -94,6 +94,6 @@ namespace Relay.Sim
 
         /// <summary>Its own cast is over by then.</summary>
         private static bool CanActAt(BotScene scene, int tick) =>
-            !scene.Own.IsBusy || !(scene.Me.Cast is SeenCast cast) || cast.StartTick + scene.Me.Def.Ability(cast.Slot)!.ControlTick < tick - 3;
+            !scene.Own.IsBusy || scene.Me.Cast is SeenCast cast && cast.StartTick + scene.Me.Def.Ability(cast.Slot)!.ControlTick < tick - 3;
     }
 }

@@ -9,7 +9,8 @@ namespace Relay.Sim
     /// </summary>
     public sealed class Projectile
     {
-        internal Projectile(int id, int ownerId, int castId, Team? targetTeam, ShotDef shot, Vec2 origin, Direction direction, int startTick, int attackerBp, int attackerRank, bool canBeBlocked, WaveKind wave)
+        internal Projectile(int id, int ownerId, int castId, Team? targetTeam, ShotDef shot, Vec2 origin, Direction direction, int startTick, int attackerBp, bool canBeBlocked, WaveKind wave,
+            (int Damage, HitKind Kind) first, (int Damage, HitKind Kind) later)
         {
             Id = id;
             OwnerId = ownerId;
@@ -20,7 +21,8 @@ namespace Relay.Sim
             Direction = direction;
             StartTick = startTick;
             AttackerBp = attackerBp;
-            AttackerRank = attackerRank;
+            First = first;
+            Later = later;
             CanBeBlocked = canBeBlocked;
             Wave = wave;
         }
@@ -40,7 +42,7 @@ namespace Relay.Sim
         /// </summary>
         public Team? TargetTeam { get; }
 
-        /// <summary>Its width, speed, range, damage, and whether it ends at the first hit.</summary>
+        /// <summary>Its width, speed, range, and whether it ends at the first hit. Its damage is in <see cref="First"/> and <see cref="Later"/>.</summary>
         public ShotDef Shot { get; }
 
         /// <summary>The owner's center when it was fired.</summary>
@@ -54,8 +56,11 @@ namespace Relay.Sim
         /// <summary>What the owner's buffs added when it was fired, for <see cref="PendingHit.AttackerBp"/>.</summary>
         public int AttackerBp { get; }
 
-        /// <summary>The owner's rank when it was fired, for <see cref="PendingHit.AttackerRank"/>.</summary>
-        public int AttackerRank { get; }
+        /// <summary>What it does to the first target, before any defence, with the stats that the owner had when it was fired.</summary>
+        public (int Damage, HitKind Kind) First { get; }
+
+        /// <summary>To every target after the first.</summary>
+        public (int Damage, HitKind Kind) Later { get; }
 
         public bool CanBeBlocked { get; }
 
@@ -104,7 +109,10 @@ namespace Relay.Sim
             hasher.Add(Direction.Y);
             hasher.Add(StartTick);
             hasher.Add(AttackerBp);
-            hasher.Add(AttackerRank);
+            hasher.Add(First.Damage);
+            hasher.Add((int)First.Kind);
+            hasher.Add(Later.Damage);
+            hasher.Add((int)Later.Kind);
             hasher.Add(CanBeBlocked);
             hasher.Add((int)Wave);
             hasher.AddLength(HitIds.Length);

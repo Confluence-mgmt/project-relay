@@ -56,10 +56,10 @@ namespace Relay.Server.Tests
             {
                 var last = Tables(client)[^1];
                 Assert.True(last.IsFinal);
-                // His fountain gave him 120 back between the blows, so all three together took more than he has.
-                Assert.Equal(new[] { "0/0/1 1 300", "1/0/0 0 920", "0/1/1 0 100", "0/0/0 1 0", "0/1/0 0 0", "0/0/0 0 0" }, Lines(last));
+                // 300 against 25 armor is 240, and 100 is 80. His fountain gave him 88 back between the blows and he himself 1, so the last one took 880 - 320 + 89.
+                Assert.Equal(new[] { "0/0/1 1 240", "1/0/0 0 649", "0/1/1 0 80", "0/0/0 1 0", "0/1/0 0 0", "0/0/0 0 0" }, Lines(last));
                 Assert.Equal(Enumerable.Range(0, 6).Select(rig.Host.World.EconomyMemory.GoldOf), last.Seats.Select(s => s.Final!.Value.Gold));
-                Assert.Equal(rig.Host.World.Heroes.Select(h => h.Rank), last.Seats.Select(s => s.Final!.Value.Rank));
+                Assert.Equal(rig.Host.World.Heroes.Select(h => h.Level), last.Seats.Select(s => s.Final!.Value.Level));
                 // Before the result, so whoever knows that one has the table too. And nothing final before the end.
                 Assert.IsType<FinishMessage>(client.Received[^1]);
                 Assert.Same(last, client.Received[^2]);

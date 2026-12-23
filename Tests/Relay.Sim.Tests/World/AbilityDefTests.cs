@@ -60,7 +60,8 @@ namespace Relay.Sim.Tests.World
             Refused(() => new AbilityDef(210, -1, guard: Guard));
             Refused(() => new AbilityDef(210, 57, charges: 0, strikes: Jabs));
             Refused(() => new AbilityDef(210, 57, ticksBetweenCasts: -1, strikes: Jabs));
-            Refused(() => new AbilityDef(210, 57, strikes: Jabs, unlockTick: -1));
+            Refused(() => new AbilityDef(210, 57, strikes: Jabs, fromLevel: 0));
+            Refused(() => new AbilityDef(210, 57, strikes: Jabs, fromLevel: 11));
             Refused(() => new AbilityDef(210, 57, strikes: Jabs, walkingBp: -1));
             Refused(() => new AbilityDef(210, 57, strikes: Jabs, walkingBp: 10_001));
             Refused(() => new AbilityDef(300, 0, guard: Guard, walkingBp: 10_000));
@@ -133,16 +134,16 @@ namespace Relay.Sim.Tests.World
         public void Abilities_survive_the_replay_file()
         {
             // Every number is different, so a mixed-up field cannot hide. The slots differ in which parts they have.
-            var full = new AbilityDef(301, 90, 3, 11, new StrikeDef(5, 4, 9, 55, 2_800, 40, new HitStatus(StatusKind.Slow, 2_501, 36), 14_001),
+            var full = new AbilityDef(301, 90, 3, 11, new StrikeDef(5, 4, 9, 55, 2_800, 40, new HitStatus(StatusKind.Slow, 2_501, 36), 14_001, AmountId.Jab),
                 new StrikeDef(48, 2, 7, 200, 3_200, 41, campBp: 5_002),
-                new DashDef(33, 13, 2_000, new DashHitDef(103, new HitStatus(StatusKind.Stun, 4, 15))), new ShotDef(27, 302, 2_500, 15_000, 18_000, true, 1_500),
-                new GuardDef(8, 60, 75, 1_000, 4_000, 210), unlockTick: 2_701);
+                new DashDef(33, 13, 2_000, new DashHitDef(103, new HitStatus(StatusKind.Stun, 4, 15), AmountId.Shoulder)), new ShotDef(27, 302, 2_500, 15_000, 18_000, true, 1_500),
+                new GuardDef(8, 60, 75, 1_000, 4_000, 210), fromLevel: 8);
             var plain = new BasicAttackDef(100, 2_000, 30, 6, 0);
             var heroes = Enumerable.Repeat(TestWorlds.Fighter(), 6).ToArray();
             heroes[1] = new HeroDef(1_000, 5_000, 500, plain, w: full);
             heroes[2] = new HeroDef(1_000, 5_000, 500, plain, q: full, r: full);
             heroes[3] = HeroDef.Jinwoo;
-            heroes[4] = new HeroDef(1_000, 5_000, 500, plain, q: new AbilityDef(302, 91, 2, 12, new StrikeDef(6, 1, 0, 56, 2_900, 42), unlockTick: 2_702, walkingBp: 7_003),
+            heroes[4] = new HeroDef(1_000, 5_000, 500, plain, q: new AbilityDef(302, 91, 2, 12, new StrikeDef(6, 1, 0, 56, 2_900, 42), fromLevel: 9, walkingBp: 7_003),
                 e: new AbilityDef(303, 92, dash: new DashDef(1, 2, 3, new DashHitDef(104))));
             var replay = new MatchReplay("r", 1, heroes, 0, Array.Empty<ReplayCommand>(), new[] { 1UL });
 

@@ -1,0 +1,10 @@
+# Kite's body for the animation workshop: her skeleton, and what of it is bow, string and arrow. Both are written by "moves.py body" from Tools/characters/kite.
+rig = "rig.json"
+model = "assets/kite/hero.fbx"           # in $RELAY_ANIM_HOME, with its pictures and game.pkl beside it
+source = "Project Relay, Tools/characters/kite (T-108)"
+mesh = "hero"
+costume = false
+knuckles = 0.10
+
+[textures]
+hero = { colour = "colour.png", normal = "normal.png", mask = "mask.png" }

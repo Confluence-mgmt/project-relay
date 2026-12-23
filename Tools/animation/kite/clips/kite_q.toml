@@ -1,0 +1,225 @@
+# Q, Thread: she drops into a long low stance, the bow lies almost flat, a shape twice as wide as the basic shot's. Let go on 6, thrown open by it, and held there until she is free on 12.
+name = "kite_q"
+use = "kite_stance"
+ticks = 25
+legs = "stand"
+arrow = [6, 16.4]
+
+[marks]
+shot = { rule = "thread", drawn = 6 }
+free = { rule = "thread_free", drawn = 12 }
+
+[lead]
+hips = 0.4
+chest = 0.2
+
+[poses.flat]
+hips = [0.05, -0.13, -0.36]
+hips_rot = [-36, 8, -4]
+chest_rot = [-38, 3, -6]
+head_rot = [-5, 4, 4]
+hand_l = [0.18, 0.55, 1.18]
+elbow_l = 51
+elbow_r = 100
+back_r = -0.28
+bow = [0, 1, -71]
+draw = 0.355
+hold = 1
+snap = 0
+wind = 0.85
+hand_r = [0.08, -0.1, 1.08]
+
+[poses.open]
+hips = [0.05, -0.07, -0.33]
+hips_rot = [-42, 4, -6]
+chest_rot = [-56, -3, -9]
+head_rot = [-5, 4, 4]
+hand_l = [0.12, 0.6, 1.18]
+elbow_l = 51
+elbow_r = 94
+back_r = -0.1
+bow = [0, 4, -60]
+draw = 0.355
+hold = 0
+snap = 1
+wind = 1.2
+hand_r = [0.52, -0.44, 1.32]
+
+[[key]]
+at = 0
+pose = "guard"
+
+[[key]]
+at = 1.8
+pose = "flat"
+hips = [0.03, -0.05, -0.27]
+hips_rot = [-34, 6, -2]
+chest_rot = [-35, 7, -2]
+hand_l = [-0.08, 0.635, 1.11]
+bow = [8, -3, -61]
+draw = 0.21
+elbow_r = 98
+back_r = -0.45
+
+[[key]]
+at = 3
+pose = "flat"
+hips = [0.04, -0.09, -0.31]
+hand_l = [0.08, 0.605, 1.185]
+draw = 0.34
+elbow_r = 100
+back_r = -0.38
+bow = [4, -1, -66]
+
+[[key]]
+at = 4
+pose = "flat"
+arrive = 0.5
+
+[[key]]          # let go
+at = 6
+pose = "flat"
+draw = 0.36
+hips = [0.05, -0.14, -0.365]
+leave = "line"
+
+[[key]]
+at = 6.3
+snap = 1
+draw = 0.36
+hold = 0.94
+arrive = "line"
+leave = "line"
+
+[[key]]
+at = 7.05
+pose = "flat"
+snap = 1
+hold = 0.12
+hand_r = [0.46, -0.12, 1.16]
+elbow_r = 96
+back_r = -0.2
+arrive = 1
+leave = 1
+
+[[key]]
+at = 7.8
+pose = "open"
+arrive = 0.7
+
+[[key]]
+at = 12
+pose = "open"
+hips = [0.05, -0.09, -0.34]
+chest_rot = [-53, 0, -8]
+hand_r = [0.55, -0.38, 1.22]
+bow = [-2, 1, -56]
+
+[[key]]
+at = 16
+pose = "quiver"
+hips = [0.02, -0.05, -0.22]
+
+[[key]]
+at = 17
+pose = "quiver"
+hand_r = [0.31, -0.16, 1.07]
+hips = [0.02, -0.04, -0.2]
+
+[[key]]
+at = 18.8
+pose = "guard"
+hold = 0.25
+snap = 1
+draw = 0
+chest_rot = [-24, 4, 3]
+hand_l = [-0.18, 0.54, 1.12]
+bow = [18, -10, -37]
+hand_r = [0.27, 0.2, 1.06]
+elbow_r = 96
+
+[[key]]
+at = 21
+pose = "guard"
+hold = 1
+snap = 1
+draw = 0
+hand_r = [0.1, 0.3, 1.08]
+
+[[key]]
+at = 21.8
+snap = 0
+hold = 1
+draw = 0.03
+
+[[key]]
+at = 25
+pose = "guard"
+
+[[feet]]
+at = 0
+foot_l = [-0.2, 0.29, 0, 4, 0]
+foot_r = [0.27, -0.31, 0, -60, 0]
+
+[[feet]]
+at = 0.5
+foot_l = [-0.2, 0.29, 0.03, 4, -3]
+foot_r = [0.27, -0.31, 0.03, -60, 4]
+
+[[feet]]
+at = 1.9
+foot_l = [-0.21, 0.39, 0.08, 4, -8]
+foot_r = [0.3, -0.39, 0.07, -62, 10]
+
+[[feet]]
+at = 3
+foot_l = [-0.22, 0.46, 0.025, 4, -2]
+foot_r = [0.34, -0.47, 0.025, -66, 2]
+
+[[feet]]
+at = 3.4
+foot_l = [-0.22, 0.46, 0, 4, 0]
+foot_r = [0.34, -0.47, 0, -66, 0]
+
+[[feet]]
+at = 14.5
+foot_l = [-0.22, 0.46, 0, 4, 0]
+foot_r = [0.34, -0.47, 0, -66, 0]
+
+[[feet]]
+at = 15.2
+foot_l = [-0.22, 0.45, 0.03, 4, 2]
+
+[[feet]]
+at = 17
+foot_l = [-0.21, 0.37, 0.07, 4, 4]
+
+[[feet]]
+at = 18.1
+foot_l = [-0.2, 0.295, 0.025, 4, 1]
+
+[[feet]]
+at = 18.6
+foot_l = [-0.2, 0.29, 0, 4, 0]
+foot_r = [0.34, -0.47, 0, -66, 0]
+
+[[feet]]
+at = 19.2
+foot_r = [0.33, -0.455, 0.03, -65, 3]
+
+[[feet]]
+at = 20.6
+foot_r = [0.3, -0.38, 0.07, -62, 8]
+
+[[feet]]
+at = 21.7
+foot_r = [0.27, -0.315, 0.025, -60, 2]
+
+[[feet]]
+at = 22.2
+foot_r = [0.27, -0.31, 0, -60, 0]
+
+[[feet]]
+at = 25
+foot_l = [-0.2, 0.29, 0, 4, 0]
+foot_r = [0.27, -0.31, 0, -60, 0]

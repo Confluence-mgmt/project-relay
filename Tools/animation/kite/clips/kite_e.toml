@@ -1,0 +1,175 @@
+# E, Vault: off at once, for the dash begins on its first tick. The legs fold under her, the cape opens like the bird's tail, she comes down low on the left foot with the arrow already up. The game carries her. The feet are written as places on the ground.
+name = "kite_e"
+use = "kite_stance"
+ticks = 22
+legs = "stand"
+walk = [[0, 0], [8, 3.8], [22, 3.8]]
+
+[marks]
+land = { rule = "land", drawn = 8 }
+free = { rule = "vault_free", drawn = 13 }
+
+[poses.fly]
+hips = [0, 0.02, -0.06]
+hips_rot = [-16, 26, -4]
+chest_rot = [-20, 34, -4]
+head_rot = [-4, 8, 2]
+hand_l = [-0.32, 0.66, 1.26]
+elbow_l = 62
+elbow_r = 75
+back_r = -0.8
+bow = [36, 8, -50]
+draw = 0.05
+hold = 1
+snap = 0
+wind = 1.5
+hand_r = [-0.05, 0.3, 1.2]
+
+[poses.down]
+hips = [0, -0.03, -0.34]
+hips_rot = [-22, 12, 0]
+chest_rot = [-26, 17, -2]
+head_rot = [-4, 2, 2]
+hand_l = [-0.17, 0.64, 1.03]
+elbow_l = 62
+elbow_r = 75
+back_r = -0.8
+bow = [14, 0, -49]
+draw = 0.14
+hold = 1
+snap = 0
+wind = 1.3
+hand_r = [0, 0.24, 1.08]
+
+[[key]]
+at = 0
+pose = "guard"
+
+[[key]]
+at = 1.4
+pose = "fly"
+hips_rot = [-16, 24, -4]
+chest_rot = [-22, 30, -4]
+
+[[key]]
+at = 4.2
+pose = "fly"
+
+[[key]]
+at = 8
+pose = "down"
+arrive = 0.8
+hips = [0, -0.03, -0.25]
+
+[[key]]
+at = 10.5
+pose = "down"
+hips = [0, -0.05, -0.36]
+
+[[key]]
+at = 13
+pose = "guard"
+hips = [0, -0.03, -0.24]
+chest_rot = [-26, 8, 0]
+hand_l = [-0.16, 0.6, 1.1]
+bow = [14, -4, -42]
+draw = 0.14
+
+[[key]]
+at = 22
+pose = "guard"
+
+[[feet]]
+at = 0
+foot_l = [-0.2, 0.29, 0, 4, 0]
+foot_r = [0.27, -0.31, 0, -60, 0]
+
+[[feet]]
+at = 0.2
+foot_l = [-0.2, 0.335, 0.05, 4, 8]
+foot_r = [0.27, -0.265, 0.05, -60, 12]
+
+[[feet]]
+at = 1.6
+foot_l = [-0.15, 0.78, 0.24, 4, 34]
+foot_r = [0.2, 0.3, 0.2, -30, 60]
+
+[[feet]]
+at = 4.2
+foot_l = [-0.15, 2.195, 0.42, 2, 46]
+foot_r = [0.17, 1.795, 0.4, -20, 74]
+
+[[feet]]
+at = 6.6
+foot_l = [-0.18, 3.565, 0.06, 4, -2]
+foot_r = [0.24, 2.835, 0.24, -46, 40]
+
+[[feet]]
+at = 7.4
+foot_l = [-0.195, 3.965, 0.018, 4, 0]
+foot_r = [0.28, 3.115, 0.11, -54, 26]
+
+[[feet]]
+at = 8
+foot_l = [-0.2, 4.24, 0, 4, 0]
+foot_r = [0.3, 3.36, 0.03, -60, 16]
+
+[[feet]]
+at = 8.6
+foot_r = [0.3, 3.34, 0, -60, 0]
+
+[[feet]]
+at = 12.6
+foot_l = [-0.2, 4.24, 0, 4, 0]
+foot_r = [0.3, 3.34, 0, -60, 0]
+
+[[feet]]
+at = 13.2
+foot_l = [-0.2, 4.23, 0.03, 4, 0]
+
+[[feet]]
+at = 14.6
+foot_l = [-0.2, 4.16, 0.05, 4, 0]
+
+[[feet]]
+at = 16.2
+foot_l = [-0.2, 4.09, 0, 4, 0]
+foot_r = [0.3, 3.34, 0, -60, 0]
+
+[[feet]]
+at = 18.4
+foot_r = [0.28, 3.42, 0.05, -60, 6]
+
+[[feet]]
+at = 20
+foot_r = [0.27, 3.49, 0, -60, 0]
+
+[[feet]]
+at = 22
+foot_l = [-0.2, 4.09, 0, 4, 0]
+foot_r = [0.27, 3.49, 0, -60, 0]
+
+[[air]]
+at = 0
+body = [0, 0]
+
+[[air]]
+at = 1.4
+body = [0.24, 0]
+
+[[air]]
+at = 4.2
+body = [0.52, 0]
+
+[[air]]
+at = 6.6
+body = [0.2, 0]
+
+[[air]]
+at = 8
+body = [0, 0]
+arrive = 1
+
+[[air]]
+at = 22
+body = [0, 0]

@@ -1,0 +1,63 @@
+# Her run: quick, long steps, the body thrown forward, the bow carried low at her left with the arrow still on it. Two steps in 18 ticks. The right foot lands on tick 0.
+name = "kite_run"
+use = "kite_stance"
+ticks = 18
+legs = "run"
+loop = true
+speed = "rules"
+
+[style]
+cycle = 18
+duty = 0.24
+width = 0.075
+drop = -0.105
+bob = 0.05
+lean = 15
+kick = 1
+hip_yaw = 12
+hip_roll = 7
+open = 0.45
+
+[lead]
+chest = 0.4
+hands = -0.9
+
+[poses.a]
+hips = [0, 0, 0]
+hips_rot = [0, 0, 0]
+chest_rot = [-19, 19, 6]
+head_rot = [-3, 6, -2]
+hand_l = [-0.27, 0.52, 1.02]
+elbow_l = 50
+elbow_r = 75
+back_r = -0.8
+bow = [30, -26, -52]
+draw = 0.07
+hold = 1
+snap = 0
+wind = 1.05
+hand_r = [-0.05, 0.22, 1.02]
+
+[poses.b]
+hips = [0, 0, 0]
+hips_rot = [0, 0, 0]
+chest_rot = [-6, 21, -7]
+head_rot = [2, 6, 2]
+hand_l = [-0.31, 0.52, 1.04]
+elbow_l = 57
+elbow_r = 75
+back_r = -0.8
+bow = [34, -20, -52]
+draw = 0.06
+hold = 1
+snap = 0
+wind = 1.05
+hand_r = [-0.05, 0.22, 1.02]
+
+[[key]]
+at = 0.5
+pose = "a"
+
+[[key]]
+at = 9.5
+pose = "b"

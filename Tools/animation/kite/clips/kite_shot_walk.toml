@@ -1,0 +1,19 @@
+# The same shot on running legs, to every side: @0 ahead, @90 to her left, @180 backwards. The rules let her walk from the tick after the shot, so the game shows these legs from then on.
+name = "kite_shot_walk"
+ticks = 23
+legs = "run"
+upper = "kite_shot"
+speed = "rules"
+arrow = [6, 16.4]
+
+[style]
+cycle = 18
+duty = 0.27
+width = 0.12
+behind = 0.03
+drop = -0.1
+bob = 0.035
+lean = 7
+kick = 0.8
+hip_yaw = 9
+open = 0.62

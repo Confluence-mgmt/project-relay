@@ -1,0 +1,59 @@
+# Stunned: everything hangs, the bow too. She sways in a slow circle and only just stays on her feet.
+name = "kite_stun"
+use = "kite_stance"
+ticks = 44
+legs = "stand"
+loop = true
+arrow = [-9, 999]
+
+[poses.limp]
+hips = [0, -0.03, -0.2]
+hips_rot = [-10, 10, 0]
+chest_rot = [-8, 26, 0]
+head_rot = [6, 32, 8]
+hand_l = [-0.4, 0.2, 0.92]
+elbow_l = 30
+elbow_r = 30
+bow = [30, -28, -70]
+draw = 0
+hold = 0
+snap = 1
+wind = 0.12
+hand_r = [0.34, 0.1, 0.9]
+shrug_r = -10
+shrug_l = -10
+
+[[key]]
+at = 0
+pose = "limp"
+hips = [-0.07, -0.03, -0.21]
+chest_rot = [-12, 25, -10]
+head_rot = [10, 30, -14]
+
+[[key]]
+at = 11
+pose = "limp"
+hips = [0, 0.04, -0.24]
+chest_rot = [-6, 34, 0]
+head_rot = [4, 40, 2]
+hand_r = [0.3, 0.24, 0.88]
+
+[[key]]
+at = 22
+pose = "limp"
+hips = [0.07, -0.03, -0.2]
+chest_rot = [-2, 24, 10]
+head_rot = [0, 30, 16]
+
+[[key]]
+at = 33
+pose = "limp"
+hips = [0, -0.08, -0.17]
+chest_rot = [-8, 15, 1]
+head_rot = [6, 18, 4]
+hand_r = [0.36, 0.02, 0.92]
+
+[[feet]]
+at = 0
+foot_l = [-0.2, 0.29, 0, 4, 0]
+foot_r = [0.24, -0.24, 0, -46, 0]

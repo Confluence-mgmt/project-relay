@@ -1,0 +1,150 @@
+# Death: struck backwards, the knees give way, she catches herself on the bow, looks up once and sinks on her side.
+name = "kite_death"
+use = "kite_stance"
+ticks = 54
+legs = "stand"
+ends = "fallen"
+arrow = [2, 999]
+down = true
+
+[poses.struck]
+hips = [0, -0.12, -0.16]
+hips_rot = [-20, -12, 0]
+chest_rot = [-28, -22, 4]
+head_rot = [-10, -30, 4]
+hand_l = [-0.42, 0.28, 1.28]
+elbow_l = 70
+elbow_r = 74
+back_r = 0
+bow = [50, 18, -40]
+draw = 0.1
+hold = 0
+snap = 1
+wind = 1.2
+hand_r = [0.46, 0.16, 1.3]
+
+[poses.knees]
+hips = [0, 0.02, -0.56]
+hips_rot = [-6, 8, 0]
+chest_rot = [-8, 26, 2]
+head_rot = [4, 34, 0]
+hand_l = [-0.32, 0.36, 0.78]
+elbow_l = 70
+elbow_r = 40
+bow = [40, 8, -50]
+draw = 0
+hold = 0
+snap = 1
+wind = 0.3
+back_r = 0.1
+hand_r = [0.24, 0.24, 0.72]
+
+[poses.fallen]
+hips = [0.03, 0.12, -0.85]
+hips_rot = [-10, 78, 0]
+chest_rot = [-14, 84, 6]
+head_rot = [-40, 82, 0]
+hand_l = [-0.5, 0.7, 0.11]
+elbow_l = 66
+back_l = 0.5
+elbow_r = 90
+back_r = 0
+bow = [96, 0, -80]
+draw = 0
+hold = 0
+snap = 1
+wind = 0.05
+hand_r = [0.46, 0.62, 0.09]
+
+[[key]]
+at = 0
+pose = "guard"
+
+[[key]]
+at = 3.5
+pose = "struck"
+arrive = 0.6
+
+[[key]]
+at = 9
+pose = "struck"
+hips = [0.02, -0.17, -0.26]
+chest_rot = [-24, 2, 6]
+hand_r = [0.42, 0, 1.16]
+
+[[key]]
+at = 18
+pose = "knees"
+
+[[key]]          # looks up once
+at = 28
+pose = "knees"
+head_rot = [4, -6, 0]
+chest_rot = [-8, 14, 0]
+
+[[key]]
+at = 35
+pose = "knees"
+hips = [0.01, 0.08, -0.7]
+hips_rot = [-8, 42, 0]
+chest_rot = [-12, 58, 4]
+head_rot = [-20, 50, 0]
+hand_l = [-0.46, 0.62, 0.44]
+back_l = 0.4
+bow = [76, 4, -70]
+hand_r = [0.4, 0.52, 0.4]
+elbow_r = 80
+elbow_l = 68
+wind = 0.2
+
+[[key]]
+at = 41
+pose = "fallen"
+arrive = 0.8
+
+[[key]]
+at = 54
+pose = "fallen"
+
+[[feet]]
+at = 0
+foot_l = [-0.2, 0.29, 0, 4, 0]
+foot_r = [0.27, -0.31, 0, -60, 0]
+
+[[feet]]
+at = 0.8
+foot_l = [-0.2, 0.29, 0.03, 4, -6]
+
+[[feet]]
+at = 3
+foot_l = [-0.2, 0.24, 0.08, 4, -14]
+foot_r = [0.27, -0.31, 0, -60, 0]
+
+[[feet]]
+at = 5.6
+foot_l = [-0.2, 0.085, 0.03, 4, 0]
+
+[[feet]]
+at = 6.2
+foot_l = [-0.2, 0.08, 0, 4, 0]
+foot_r = [0.27, -0.31, 0, -60, 0]
+
+[[feet]]
+at = 9.5
+foot_l = [-0.2, 0.08, 0, 4, 0]
+foot_r = [0.27, -0.31, 0, -60, 0]
+
+[[feet]]
+at = 11
+foot_l = [-0.19, 0.03, 0.05, 4, 24]
+foot_r = [0.26, -0.32, 0.05, -46, 30]
+
+[[feet]]
+at = 18
+foot_l = [-0.17, -0.34, 0.05, 2, 72]
+foot_r = [0.18, -0.4, 0.05, -8, 72]
+
+[[feet]]
+at = 54
+foot_l = [-0.17, -0.34, 0.05, 2, 72]
+foot_r = [0.18, -0.4, 0.05, -8, 72]

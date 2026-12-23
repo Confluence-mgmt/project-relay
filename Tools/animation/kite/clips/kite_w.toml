@@ -1,0 +1,112 @@
+# W, Turn: one full spin on the ball of the foot, and what comes slides off the cape that flies round her. The spin lasts exactly as long as the rules block: drawn for 15 ticks (docs/design/GUARD.md, a proposal), today they say 6.
+name = "kite_w"
+use = "kite_stance"
+ticks = 22
+legs = "stand"
+
+[marks]
+end = { rule = "turn", drawn = 15 }
+
+[poses.tuck]
+hips = [0, -0.01, -0.17]
+hips_rot = [-10, 2, 0]
+chest_rot = [-21, 5, 1]
+head_rot = [18, 4, 0]
+hand_l = [-0.24, 0.5, 1.16]
+elbow_l = 58
+elbow_r = 75
+back_r = -0.8
+bow = [34, 8, -24]
+draw = 0.06
+hold = 1
+snap = 0
+wind = 1.5
+hand_r = [0, 0.2, 1.15]
+
+[[key]]
+at = 0
+pose = "guard"
+
+[[key]]
+at = 2
+pose = "tuck"
+hips = [0, -0.01, -0.21]
+chest_rot = [-23, 8, 0]
+head_rot = [24, 4, 0]
+hand_l = [-0.24, 0.52, 1.13]
+draw = 0.06
+
+[[key]]
+at = 8
+pose = "tuck"
+
+[[key]]
+at = 13
+pose = "tuck"
+head_rot = [8, 3, 0]
+chest_rot = [-12, 4, 0]
+
+[[key]]
+at = 15
+pose = "guard"
+hips = [0, -0.01, -0.2]
+chest_rot = [-10, 4, 2]
+wind = 1.2
+
+[[key]]
+at = 22
+pose = "guard"
+
+[[feet]]
+at = 0
+foot_l = [-0.2, 0.29, 0, 4, 0]
+foot_r = [0.27, -0.31, 0, -60, 0]
+
+[[feet]]
+at = 1.2
+foot_l = [-0.15, 0.18, 0.05, 4, 10]
+foot_r = [0.2, -0.18, 0.05, -50, 14]
+
+[[feet]]
+at = 8
+foot_l = [-0.1, 0.1, 0.05, 0, 22]
+foot_r = [0.16, -0.05, 0.2, -30, 40]
+
+[[feet]]
+at = 13.8
+foot_l = [-0.18, 0.24, 0.05, 4, 6]
+foot_r = [0.25, -0.27, 0.05, -58, 8]
+
+[[feet]]
+at = 15
+foot_l = [-0.2, 0.29, 0, 4, 0]
+foot_r = [0.27, -0.31, 0, -60, 0]
+
+[[feet]]
+at = 22
+foot_l = [-0.2, 0.29, 0, 4, 0]
+foot_r = [0.27, -0.31, 0, -60, 0]
+
+[[air]]
+at = 0
+body = [0, 0]
+
+[[air]]
+at = 1.2
+body = [0, 14]
+
+[[air]]
+at = 8
+body = [0.07, 196]
+
+[[air]]
+at = 13.8
+body = [0, 350]
+
+[[air]]
+at = 15
+body = [0, 360]
+
+[[air]]
+at = 22
+body = [0, 360]

@@ -1,0 +1,49 @@
+# Ready: the arrow lies on the string, the chest is open, the cape moves. Her weight goes from foot to foot, the point of the arrow draws a small circle, she looks left and right.
+name = "kite_idle"
+use = "kite_stance"
+ticks = 88
+legs = "stand"
+loop = true
+
+[[key]]
+at = 0
+pose = "guard"
+
+[[key]]
+at = 16
+pose = "guard"
+hips = [-0.075, 0.02, -0.18]
+hips_rot = [-15, 5, 2]
+chest_rot = [-18, 4, 3]
+bow = [28, -16, -45]
+hand_l = [-0.255, 0.5, 1.02]
+
+[[key]]
+at = 30
+pose = "guard"
+hips = [-0.02, 0, -0.125]
+chest_rot = [-23, 0, 0]
+head_rot = [16, 3, -3]
+bow = [25, -10, -41]
+hand_l = [-0.23, 0.5, 1.07]
+draw = 0.12
+
+[[key]]
+at = 48
+pose = "guard"
+hips = [0.075, -0.05, -0.175]
+hips_rot = [-21, 4, -3]
+chest_rot = [-27, 2, -3]
+head_rot = [-24, 3, 0]
+bow = [19, -14, -38]
+hand_l = [-0.21, 0.5, 1.035]
+
+[[key]]
+at = 66
+pose = "guard"
+hips = [0.02, -0.02, -0.122]
+chest_rot = [-24, -1, 0]
+head_rot = [-8, 2, -2]
+bow = [22, -9, -40]
+hand_l = [-0.225, 0.5, 1.075]
+draw = 0.115

@@ -135,12 +135,9 @@ namespace Relay.Sim.Tests.Bots
         [Fact]
         public void Plays_any_kit_by_its_numbers()
         {
-            // An archer nobody has told the bots about: 7 m, shots, a dash and a guard. She stays away from a fighter and kills minions from afar.
-            var archer = new HeroDef(980, 5_400, 500, new BasicAttackDef(76, 7_000, 26, 6, 22_000),
-                q: new AbilityDef(180, 12, shot: new ShotDef(6, 145, 1_000, 10_000, 20_000, true, 0)),
-                w: new AbilityDef(330, 0, guard: new GuardDef(6, 60, 75, 0, 0, 30)),
-                e: new AbilityDef(300, 13, dash: new DashDef(0, 8, 3_800)));
-            var world = new WorldState(5, new[] { archer, archer, archer, JinwooKit.Hero, JinwooKit.Hero, JinwooKit.Hero });
+            // Kite, who is nothing but numbers to them: 7 m, shots, a dash and a guard. She stays away from fighters and kills minions from afar.
+            HeroDef kite = KiteKit.Hero;
+            var world = new WorldState(5, new[] { kite, kite, kite, JinwooKit.Hero, JinwooKit.Hero, JinwooKit.Hero });
             var simulation = new Simulation(world, Map);
             var bots = new MatchBots(Map, Enumerable.Range(0, 6).Select(s => new BotPlayer(s, MatchBots.RoleOf(s), BotSkill.Strong, 5, $"p{s}")).ToArray());
             int farHits = 0, hits = 0, shots = 0, camps = 0;

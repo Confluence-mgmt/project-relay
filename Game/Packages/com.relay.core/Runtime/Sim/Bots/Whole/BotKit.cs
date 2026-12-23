@@ -9,7 +9,7 @@ namespace Relay.Sim
     /// </summary>
     public static class BotKit
     {
-        private const int ClosestShotMm = 2_500;
+        private const int ClosestShotMm = 2_500, OftenTicks = 15 * Simulation.TicksPerSecond;
 
         /// <summary>About what this hero does to another one in this time. Not every basic lands.</summary>
         public static long DamageIn(in SeenHero hero, int ticks, Func<AbilitySlot, bool> isReady)
@@ -43,7 +43,10 @@ namespace Relay.Sim
                 if (ability.Shot is ShotDef shot)
                 {
                     bool finishes = foe.Hp <= DamageOf(ability) + foe.MaxHp * (long)shot.ExecuteBelowBp / DamageFormula.FullBp;
-                    if (distance > shot.RangeMm * 2 / 3 || !finishes && (distance < ClosestShotMm || foe.Hp * 100L > foe.MaxHp * 65L)) continue;
+                    if (distance > shot.RangeMm * 2 / 3) continue;
+                    // One that comes back soon is for every occasion. The big one waits until it can decide something.
+                    if (ability.CooldownTicks > OftenTicks && !finishes && (distance < ClosestShotMm || foe.Hp * 100L > foe.MaxHp * 65L)) continue;
+                    if (shot.HitsMinionsAndCamps && !shot.Pierces && IsCovered(scene, foe.Place, shot.WidthMm)) continue;
                     int flight = shot.ReleaseTick + (int)((long)distance * Simulation.TicksPerSecond / shot.SpeedMmPerSec);
                     return Cast(scene, slot, scene.Memory.Ahead(foe.Index, flight) - me.Place);
                 }
@@ -69,29 +72,47 @@ namespace Relay.Sim
             return null;
         }
 
-        /// <summary>A strike against minions or a camp, when it reaches at least this many.</summary>
+        /// <summary>One of their minions stands in the way of a shot.</summary>
+        private static bool IsCovered(BotScene scene, Vec2 target, int widthMm)
+        {
+            Vec2 way = target - scene.Me.Place;
+            long length = Math.Max(1, way.Length);
+            foreach (var minion in scene.View.Minions)
+            {
+                if (minion.IsOwn) continue;
+                Vec2 there = minion.Place - scene.Me.Place;
+                long along = Vec2.Dot(there, way) / length, aside = Math.Abs((long)way.X * there.Y - (long)way.Y * there.X) / length;
+                if (along > 0 && along < length && aside < widthMm / 2 + LaneNumbers.Of(minion.Kind).RadiusMm) return true;
+            }
+            return false;
+        }
+
+        /// <summary>A strike or a piercing shot against minions or a camp, when it reaches at least this many.</summary>
         internal static BotWish? AgainstUnits(BotScene scene, Vec2 target, Func<Vec2, int, int> countWithin, int least)
         {
             if (!MayPress(scene)) return null;
             for (int i = 0; i < AbilitySlots.Count; i++)
             {
                 var slot = (AbilitySlot)i;
-                if (!scene.CanPress(slot) || !(scene.Me.Def.Ability(slot)?.Strikes is StrikeDef strikes)) continue;
-                if (scene.DistanceTo(target) > strikes.RangeMm - 300 || countWithin(target, 2_000) < least) continue;
+                if (!scene.CanPress(slot) || !(scene.Me.Def.Ability(slot) is AbilityDef ability)) continue;
+                // A shot that goes through them does the same as a strike. A big one is too good for them.
+                int range = ability.Strikes?.RangeMm - 300
+                    ?? (ability.Shot is ShotDef shot && shot.HitsMinionsAndCamps && ability.CooldownTicks <= OftenTicks ? shot.RangeMm * 2 / 3 : 0);
+                if (scene.DistanceTo(target) > range || countWithin(target, 2_000) < least) continue;
                 return Cast(scene, slot, target - scene.Me.Place);
             }
             return null;
         }
 
-        /// <summary>A dash along the way it is going, to get away.</summary>
-        internal static BotWish? Escape(BotScene scene, Vec2 to)
+        /// <summary>A dash to get away, along the walk it is on when it goes there already.</summary>
+        internal static BotWish? Escape(BotScene scene, Vec2 to, bool isStraight = false)
         {
             if (!MayPress(scene)) return null;
             for (int i = 0; i < AbilitySlots.Count; i++)
             {
                 var slot = (AbilitySlot)i;
                 if (!scene.CanPress(slot) || !(scene.Me.Def.Ability(slot) is AbilityDef ability) || !ability.Dash.HasValue || ability.Shot.HasValue) continue;
-                return Cast(scene, slot, (scene.Own.NextTurn ?? to) - scene.Me.Place);
+                return Cast(scene, slot, (isStraight ? to : scene.Own.NextTurn ?? to) - scene.Me.Place);
             }
             return null;
         }

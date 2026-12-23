@@ -38,10 +38,10 @@ namespace Relay.Tools.Tests.Matches
         public void Chooses_heroes()
         {
             var writer = new StringWriter();
-            Assert.Equal(0, new MatchCommand(writer).Run(new[] { "--count", "1", "--heroes", "braum,jinwoo,jinwoo", "--other-heroes", "jinwoo,braum,braum" }));
+            Assert.Equal(0, new MatchCommand(writer).Run(new[] { "--count", "1", "--heroes", "braum,jinwoo,kite", "--other-heroes", "jinwoo,braum,braum" }));
             string text = writer.ToString();
-            foreach (string row in new[] { "braum   solo", "jinwoo  solo", "braum   jungle", "jinwoo  jungle", "braum   carry", "jinwoo  carry" }) Assert.Contains(row, text);
-            Assert.Contains("braum, jinwoo, jinwoo", text);
+            foreach (string row in new[] { "braum   solo", "jinwoo  solo", "braum   jungle", "jinwoo  jungle", "braum   carry", "kite    carry" }) Assert.Contains(row, text);
+            Assert.Contains("braum, jinwoo, kite", text);
         }
 
         [Fact]

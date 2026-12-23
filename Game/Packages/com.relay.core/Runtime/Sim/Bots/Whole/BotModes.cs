@@ -115,7 +115,7 @@ namespace Relay.Sim
     /// <summary>Fights a foe when that looks good, and keeps away when it looks bad.</summary>
     internal sealed class FightMode : IBotMode
     {
-        private const int SeekMm = 8_500, BusyMm = 4_000, KillTicks = 3 * Simulation.TicksPerSecond;
+        private const int SeekMm = 8_500, BusyMm = 4_000, CloseMm = 2_800, KillTicks = 3 * Simulation.TicksPerSecond;
         private const int GoodOdds = 118, StayOdds = 85, BadOdds = 65;
 
         private bool _isBackingOff;
@@ -144,7 +144,10 @@ namespace Relay.Sim
             // An archer steps back between two arrows when someone comes near.
             int reach = scene.Me.Def.Basic.RangeMm, distance = scene.DistanceTo(foe.Place);
             if (scene.IsRanged && distance < reach / 2 && scene.Own.AttackReadyTick > scene.Tick + 6 && Direction.TryFrom(scene.Me.Place - foe.Place, out var away))
-                return BotWish.Walk(scene.Me.Place + away.Offset(2_000));
+            {
+                Vec2 back = scene.Me.Place + away.Offset(2_000);
+                return (distance < CloseMm ? BotKit.Escape(scene, back, isStraight: true) : null) ?? BotWish.Walk(back);
+            }
             return BotWish.Attack(foe.Id);
         }
 

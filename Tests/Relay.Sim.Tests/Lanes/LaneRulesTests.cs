@@ -181,6 +181,79 @@ namespace Relay.Sim.Tests.Lanes
         }
 
         [Theory]
+        [InlineData(-47_804, 23_920, -47_251, 23_488)]
+        [InlineData(-48_158, 24_278, -47_673, 23_771)]
+        [InlineData(-47_841, 23_929, -47_263, 23_532)]
+        public void Two_face_to_face_get_past_each_other(int x, int y, int otherX, int otherY)
+        {
+            // Places from sieges. One wants to go around the gate in the south and the other in the north, and each is in the other's way.
+            foreach (var team in new[] { Team.Blue, Team.Red })
+            {
+                int east = team == Team.Blue ? 1 : -1;
+                var match = new LaneMatch(waves: false);
+                for (int seat = 0; seat < 6; seat++) match.Hero(seat, 0, 1_500 * seat - 4_000);
+                match.Minion(team, x * east, y);
+                match.Minion(team, otherX * east, otherY);
+                match.World.Minions[0].Path = new MinionPath { Side = -1 };
+                match.World.Minions[1].Path = new MinionPath { Side = 1 };
+                match.Until(300);
+                Assert.All(match.World.Minions, m => Assert.True(m.Place.X * east > -41_000, $"{m.Id} is still at {m.Place}."));
+            }
+        }
+
+        [Fact]
+        public void Nobody_stands_still_for_good()
+        {
+            // 600 sieges. Up to three enemies and two friends stand, walk and drop in at a gate until tick 2,500, all of them out of reach of
+            // any harm. Everyone they held must be past the gate 2,500 ticks after they have left. Most are within 800.
+            var held = new System.Collections.Concurrent.ConcurrentBag<string>();
+            System.Threading.Tasks.Parallel.For(0, 600, number =>
+            {
+                var random = new Random(790_000 + number / 2);
+                var team = number % 2 == 0 ? Team.Blue : Team.Red;
+                int east = team == Team.Blue ? 1 : -1, enemy = team == Team.Blue ? 3 : 0, enemies = 0, mostFriends = number / 2 % 3;
+                var match = new LaneMatch(onlyWavesOf: team);
+                for (int seat = 0; seat < 6; seat++) match.Hero(seat, 0, 1_500 * seat - 4_000);
+                while (match.World.Tick < 2_500)
+                {
+                    int now = match.World.Tick;
+                    if (now % 250 == 0)
+                    {
+                        enemies = random.Next(4);
+                        int friends = random.Next(mostFriends + 1);
+                        for (int i = 0; i < 6; i++)
+                        {
+                            int seat = (enemy + i) % 6;
+                            Vec2 there = i < 3 ? i < enemies ? Near() : new Vec2(0, 1_500 * seat - 4_000) : i - 3 < friends ? Near() : new Vec2(0, 1_500 * seat - 4_000);
+                            if (random.Next(2) == 0) match.Hero(seat, there.X, there.Y);
+                            else match.Send(seat, Verb.Move, x: there.X, y: there.Y);
+                        }
+                    }
+                    else if (now % 70 == 0 && enemies > 0)
+                    {
+                        Vec2 there = Near();
+                        match.Send(enemy + random.Next(enemies), Verb.Move, x: there.X, y: there.Y);
+                    }
+                    match.StepOnly();
+                }
+                for (int seat = 0; seat < 6; seat++) match.Hero(seat, 0, 1_500 * seat - 4_000).Send(seat, Verb.Stop);
+                int last = match.World.Minions.Max(m => m.Id);
+                Minion[] Behind() => Array.FindAll(match.World.Minions, m => m.Id <= last && m.Place.X * east < -41_000);
+                while (match.World.Tick < 5_000 && Behind().Length > 0) match.StepOnly();
+                foreach (var m in Behind()) held.Add($"match {number}: {m.Id} at {m.Place}, side {m.Path.Side}");
+
+                Vec2 Near()
+                {
+                    Vec2 there;
+                    do there = new Vec2(-random.Next(41_000, 52_000) * east, 26_000 + random.Next(-3_400, 3_400));
+                    while (!TestField.Map.GridOf(500, 0).Fits(there));
+                    return there;
+                }
+            });
+            Assert.True(held.IsEmpty, string.Join("\n", held.Take(20)));
+        }
+
+        [Theory]
         [InlineData(1, -1)]
         [InlineData(-1, 1)]
         [InlineData(1, 1)]

@@ -131,6 +131,17 @@ namespace Relay.Sim.Tests.Heroes.Braum
             Assert.Equal(new[] { 14 }, bash.TicksOf(SimEventKind.AttackStarted));
             Assert.Equal((23, 92), Assert.Single(bash.LossesOf(bash.Enemy)));
 
+            // A button whose charge is four ticks off comes as soon as it is back, and the shield stays up until then. A later one is refused at once.
+            foreach (var (back, starts) in new[] { (18, new[] { 10, 18 }), (19, new[] { 10 }) })
+            {
+                var early = Up();
+                early.Hero.Abilities[(int)AbilitySlot.Q] = new AbilityState(0, back, 0);
+                early.At(14, Verb.CastQ, 1_000).Until(18);
+                Assert.True(early.Hero.IsBlocking);
+                Assert.Equal(starts, early.Until(40).TicksOf(SimEventKind.CastStarted));
+                Assert.Equal(starts.Length == 2 ? new (int, CastRefusalReason)[0] : new[] { (14, CastRefusalReason.NotReady) }, early.Refusals);
+            }
+
             // The button again takes it down, but not a nervous double press (8 ticks).
             Assert.True(Up().At(17, Verb.CastW, 1_000).Until(18).Hero.IsBlocking);
             Assert.False(Up().At(18, Verb.CastW, 1_000).Until(19).Hero.IsBlocking);

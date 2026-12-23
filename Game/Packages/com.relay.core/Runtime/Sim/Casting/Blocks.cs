@@ -12,9 +12,13 @@ namespace Relay.Sim
         /// </summary>
         public static int TakenBp(HeroState hero, in PendingHit hit) =>
             hero.Guard is GuardWindow open && (open.HasBlocked || !hit.CanBeBlocked) && hero.Def.W?.Guard is GuardDef guard && guard.LaterTakenBp > 0
-            && Angles.WithinHalfAngle(open.Facing, hit.ToSource, guard.HalfAngleDegrees)
+            && IsInFront(open, guard, hit)
                 ? guard.LaterTakenBp
                 : DamageFormula.FullBp;
+
+        /// <summary>Against the Smith every way is the front: with the aim the hero says where the wave goes back to (SPEC section 10).</summary>
+        public static bool IsInFront(in GuardWindow open, in GuardDef guard, in PendingHit hit) =>
+            hit.Wave == WaveKind.Strike || Angles.WithinHalfAngle(open.Facing, hit.ToSource, guard.HalfAngleDegrees);
 
         /// <summary>He takes his arms down before the time is over, or a stun does.</summary>
         public static void End(WorldState world, TickData tick, HeroState hero)

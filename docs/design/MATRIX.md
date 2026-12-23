@@ -279,14 +279,14 @@ By hand, and not read by the command.
 
 | Flag | Cause | Pairs | Times | The worst | Simplest scene | Verdict |
 |---|---|---:|---:|---|---|---|
-| BothLost | braum R x kite basic | 1 | 9 | 0 | braum R x kite basic, 7.0 m, walking stands / closer, the wall between, the second presses 5 later, seen on tick 5 | **open** |
-| BothLost | braum R x kite Q | 1 | 6 | 0 | braum R x kite Q, 7.0 m, walking stands / closer, the wall between, the second presses 8 later, seen on tick 8 | **open** |
-| BothLost | braum R x kite R | 1 | 26 | 0 | braum R x kite R, 7.0 m, walking stands / closer, the wall between, both press on tick 0, seen on tick 0 | **open** |
+| BothLost | braum R x kite basic | 1 | 9 | 0 | braum R x kite basic, 7.0 m, walking stands / closer, the wall between, the second presses 5 later, seen on tick 5 | accepted |
+| BothLost | braum R x kite Q | 1 | 6 | 0 | braum R x kite Q, 7.0 m, walking stands / closer, the wall between, the second presses 8 later, seen on tick 8 | accepted |
+| BothLost | braum R x kite R | 1 | 26 | 0 | braum R x kite R, 7.0 m, walking stands / closer, the wall between, both press on tick 0, seen on tick 0 | accepted |
 | OneTickDecides | jinwoo basic x kite E | 1 | 1 | 100 damage | jinwoo basic x kite E, 1.8 m, the second aims 45 degrees beside, the first presses 1 later, seen on tick 1: 100 damage | accepted |
-| OneTickDecides | braum R x kite Q | 1 | 1 | 145 damage | braum R x kite Q, 7.0 m, the wall beside, the second presses 10 later, seen on tick 10: 145 damage | **open** |
-| OneTickDecides | braum R x kite E | 1 | 2 | 170 damage | braum R x kite E, 2.0 m, walking stands / away, the wall behind, the first presses 5 later, seen on tick 5: 170 damage | **open** |
-| OneTickDecides | braum R x kite E away | 1 | 1 | 170 damage | braum R x kite E away, 2.0 m, the wall beside, the first presses 7 later, seen on tick 7: 170 damage | **open** |
-| OneTickDecides | braum R x kite R | 1 | 1 | 310 damage | braum R x kite R, 7.0 m, the wall beside, the first presses 8 later, seen on tick 8: 310 damage | **open** |
+| OneTickDecides | braum R x kite Q | 1 | 1 | 145 damage | braum R x kite Q, 7.0 m, the wall beside, the second presses 10 later, seen on tick 10: 145 damage | accepted |
+| OneTickDecides | braum R x kite E | 1 | 2 | 170 damage | braum R x kite E, 2.0 m, walking stands / away, the wall behind, the first presses 5 later, seen on tick 5: 170 damage | accepted |
+| OneTickDecides | braum R x kite E away | 1 | 1 | 170 damage | braum R x kite E away, 2.0 m, the wall beside, the first presses 7 later, seen on tick 7: 170 damage | accepted |
+| OneTickDecides | braum R x kite R | 1 | 1 | 310 damage | braum R x kite R, 7.0 m, the wall beside, the first presses 8 later, seen on tick 8: 310 damage | accepted |
 | OneTickDecides | kite Q x kite E away | 1 | 1 | 145 damage | kite Q x kite E away, 5.0 m, walking closer / away, the second presses 13 later, seen on tick 13: 145 damage | accepted |
 | ShotFromTheGrave | kite basic | 8 | 81 | 8 ticks after the death | jinwoo basic x kite basic, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
 | ShotFromTheGrave | kite Q | 9 | 88 | 13 ticks after the death | jinwoo basic x kite Q, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
@@ -300,23 +300,23 @@ Best meetings: braum E away x kite R (+239), jinwoo E away x kite R (+236), brau
 
 | Flag | Cause | Pairs | Times | The worst | Simplest scene | Verdict |
 |---|---|---:|---:|---|---|---|
-| BothLost | braum R x kite basic | 1 | 9 | 0 | braum R x kite basic, 7.0 m, walking stands / closer, the wall between, the second presses 5 later, seen on tick 5 | **open** |
-| BothLost | braum R x kite Q | 1 | 6 | 0 | braum R x kite Q, 7.0 m, walking stands / closer, the wall between, the second presses 8 later, seen on tick 8 | **open** |
-| BothLost | braum R x kite R | 1 | 26 | 0 | braum R x kite R, 7.0 m, walking stands / closer, the wall between, both press on tick 0, seen on tick 0 | **open** |
+| BothLost | braum R x kite basic | 1 | 9 | 0 | braum R x kite basic, 7.0 m, walking stands / closer, the wall between, the second presses 5 later, seen on tick 5 | accepted |
+| BothLost | braum R x kite Q | 1 | 6 | 0 | braum R x kite Q, 7.0 m, walking stands / closer, the wall between, the second presses 8 later, seen on tick 8 | accepted |
+| BothLost | braum R x kite R | 1 | 26 | 0 | braum R x kite R, 7.0 m, walking stands / closer, the wall between, both press on tick 0, seen on tick 0 | accepted |
 | OneTickDecides | jinwoo basic x jinwoo E | 1 | 11 | 100 damage | jinwoo basic x jinwoo E, 1.8 m, both press on tick 0, seen on tick 0: 100 damage | accepted |
 | OneTickDecides | together | 4 | 4 | 420 damage | braum E x braum E, 1.0 m, both press on tick 0, seen on tick 0: 100 damage | accepted |
-| OneTickDecides | jinwoo basic x braum R | 1 | 1 | 100 damage | jinwoo basic x braum R, 7.0 m, walking closer / closer, the first presses 40 later, seen on tick 40: 100 damage | **open** |
+| OneTickDecides | jinwoo basic x braum R | 1 | 1 | 100 damage | jinwoo basic x braum R, 7.0 m, walking closer / closer, the first presses 40 later, seen on tick 40: 100 damage | accepted |
 | OneTickDecides | edge | 14 | 19 | 420 damage | jinwoo E x braum Q, 4.5 m, walking closer / away, both press on tick 0, seen on tick 0: 155 damage | accepted |
-| OneTickDecides | jinwoo E x braum R | 1 | 2 | 170 damage | jinwoo E x braum R, 1.8 m, the first aims 45 degrees beside, the second presses 2 later, seen on tick 2: 170 damage | **open** |
+| OneTickDecides | jinwoo E x braum R | 1 | 2 | 170 damage | jinwoo E x braum R, 1.8 m, the first aims 45 degrees beside, the second presses 2 later, seen on tick 2: 170 damage | accepted |
 | OneTickDecides | jinwoo R x braum Q | 1 | 1 | 155 damage | jinwoo R x braum Q, 1.8 m, walking stands / around, the second presses 6 later, seen on tick 6: 155 damage | accepted |
 | OneTickDecides | jinwoo basic x kite E | 1 | 1 | 100 damage | jinwoo basic x kite E, 1.8 m, the second aims 45 degrees beside, the first presses 1 later, seen on tick 1: 100 damage | accepted |
-| OneTickDecides | braum W x braum E | 1 | 2 | 100 damage | braum W x braum E, 2.0 m, walking away / closer, the second presses 49 later, seen on tick 49: 100 damage | **open** |
-| OneTickDecides | braum E x braum R | 1 | 9 | 100 damage | braum E x braum R, 2.0 m, the first presses 12 later, seen on tick 12: 100 damage | **open** |
-| OneTickDecides | braum R x braum R | 1 | 4 | 170 damage | braum R x braum R, 7.0 m, walking closer / closer, the first presses 12 later, seen on tick 12: 170 damage | **open** |
-| OneTickDecides | braum R x kite Q | 1 | 1 | 145 damage | braum R x kite Q, 7.0 m, the wall beside, the second presses 10 later, seen on tick 10: 145 damage | **open** |
-| OneTickDecides | braum R x kite E | 1 | 2 | 170 damage | braum R x kite E, 2.0 m, walking stands / away, the wall behind, the first presses 5 later, seen on tick 5: 170 damage | **open** |
-| OneTickDecides | braum R x kite E away | 1 | 1 | 170 damage | braum R x kite E away, 2.0 m, the wall beside, the first presses 7 later, seen on tick 7: 170 damage | **open** |
-| OneTickDecides | braum R x kite R | 1 | 1 | 310 damage | braum R x kite R, 7.0 m, the wall beside, the first presses 8 later, seen on tick 8: 310 damage | **open** |
+| OneTickDecides | braum W x braum E | 1 | 2 | 100 damage | braum W x braum E, 2.0 m, walking away / closer, the second presses 49 later, seen on tick 49: 100 damage | accepted |
+| OneTickDecides | braum E x braum R | 1 | 9 | 100 damage | braum E x braum R, 2.0 m, the first presses 12 later, seen on tick 12: 100 damage | accepted |
+| OneTickDecides | braum R x braum R | 1 | 4 | 170 damage | braum R x braum R, 7.0 m, walking closer / closer, the first presses 12 later, seen on tick 12: 170 damage | accepted |
+| OneTickDecides | braum R x kite Q | 1 | 1 | 145 damage | braum R x kite Q, 7.0 m, the wall beside, the second presses 10 later, seen on tick 10: 145 damage | accepted |
+| OneTickDecides | braum R x kite E | 1 | 2 | 170 damage | braum R x kite E, 2.0 m, walking stands / away, the wall behind, the first presses 5 later, seen on tick 5: 170 damage | accepted |
+| OneTickDecides | braum R x kite E away | 1 | 1 | 170 damage | braum R x kite E away, 2.0 m, the wall beside, the first presses 7 later, seen on tick 7: 170 damage | accepted |
+| OneTickDecides | braum R x kite R | 1 | 1 | 310 damage | braum R x kite R, 7.0 m, the wall beside, the first presses 8 later, seen on tick 8: 310 damage | accepted |
 | OneTickDecides | kite Q x kite E away | 1 | 1 | 145 damage | kite Q x kite E away, 5.0 m, walking closer / away, the second presses 13 later, seen on tick 13: 145 damage | accepted |
 | ShotFromTheGrave | jinwoo R | 5 | 59 | 17 ticks after the death | jinwoo R x braum R, 7.5 m, both at 1 HP, both press on tick 0, seen on tick 18: 1 ticks after the death | accepted |
 | ShotFromTheGrave | kite basic | 8 | 81 | 8 ticks after the death | jinwoo basic x kite basic, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |

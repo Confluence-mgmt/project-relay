@@ -89,6 +89,12 @@ namespace Relay.Sim
         public EconomyState EconomyMemory { get; private set; } = new EconomyState();
         public EndingState EndingMemory { get; private set; } = new EndingState();
 
+        /// <summary>
+        /// The Smith. His stage writes him, and ResolveHits when a hero blocks him. Everybody may know all of it (SPEC section 10). It never changes in
+        /// place, so a clone can share it.
+        /// </summary>
+        public SmithState SmithMemory { get; set; }
+
         /// <summary>How many there are for <see cref="UnitAt"/>.</summary>
         public int UnitCount => Heroes.Length + Structures.Length + Camps.Length + Minions.Length;
 
@@ -252,9 +258,9 @@ namespace Relay.Sim
         /// <param name="targetTeam">Whose heroes it may hit, and whose minions if the shot is one for them. Null for both: a camp's bolt.</param>
         /// <param name="canBeBlocked">See <see cref="PendingHit.CanBeBlocked"/>.</param>
         public Projectile FireShot(int ownerId, int castId, Team? targetTeam, ShotDef shot, Vec2 origin, Direction direction,
-            int attackerBp = DamageFormula.FullBp, int attackerRank = 0, bool canBeBlocked = true)
+            int attackerBp = DamageFormula.FullBp, int attackerRank = 0, bool canBeBlocked = true, WaveKind wave = WaveKind.None)
         {
-            var fired = new Projectile(_nextProjectileId++, ownerId, castId, targetTeam, shot, origin, direction, Tick, attackerBp, attackerRank, canBeBlocked);
+            var fired = new Projectile(_nextProjectileId++, ownerId, castId, targetTeam, shot, origin, direction, Tick, attackerBp, attackerRank, canBeBlocked, wave);
             Projectiles = With(Projectiles, fired);
             return fired;
         }
@@ -360,6 +366,7 @@ namespace Relay.Sim
             CampsMemory.WriteTo(hasher);
             EconomyMemory.WriteTo(hasher);
             EndingMemory.WriteTo(hasher);
+            SmithMemory.WriteTo(hasher);
         }
     }
 }

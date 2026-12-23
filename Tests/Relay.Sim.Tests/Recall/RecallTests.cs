@@ -181,6 +181,24 @@ namespace Relay.Sim.Tests.Recall
             Assert.Equal(new[] { (Home, 1) }, late.Told(MatchEventKind.RecallEnded));
         }
 
+        /// <summary>The newest press counts (ruling R121): a button that waits is taken away by a recall after it, and not by one before it.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_button_that_waits(bool isPressedAfter)
+        {
+            var match = new Match().Until(Began);
+            match.Me.Abilities[(int)AbilitySlot.E] = new AbilityState(1, 0, Began + 3);
+            if (!isPressedAfter) match.Send(Verb.CastE, aim: new Vec2(1_000, 0));
+            match.Send(Verb.Recall);
+            if (isPressedAfter) match.Send(Verb.CastE, aim: new Vec2(1_000, 0));
+            match.Until(Began + 3);
+            Assert.Equal(Began, match.Me.RecallStartTick);
+            match.Until(Began + 5);
+            Assert.Equal(isPressedAfter ? (int?)null : Began, match.Me.RecallStartTick);
+            Assert.Equal(isPressedAfter, match.Me.Cast.HasValue);
+        }
+
         [Fact]
         public void When_it_cannot_begin()
         {

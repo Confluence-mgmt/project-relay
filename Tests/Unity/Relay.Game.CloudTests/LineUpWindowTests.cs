@@ -202,6 +202,42 @@ namespace Relay.Game.Tests
             Assert.AreEqual(KiteKit.Practice.Q.Shot.Value.RangeMm / 1000f, (screen.Session.Casts.Shots[0].PositionAt(screen.Session.Casts.Shots[0].EndTick) - screen.Session.Casts.Shots[0].Origin).Length, 0.05f);
         }
 
+        /// <summary>
+        /// Sable's mantle and prism, the words on her buttons, and the three outlines on the ground. One of the enemy has a second edge, and a blast that is over flashes.
+        /// </summary>
+        [Test]
+        public void Sable_draws_on_the_ground()
+        {
+            var seats = Enumerable.Range(0, 6).Select(i => new SeatEntry(i % 3 == 0 ? HeroKind.Sable : i % 3 == 1 ? HeroKind.Braum : HeroKind.Kite, i == 0 ? SeatHolder.Player : SeatHolder.Bot)).ToArray();
+            Join(0, new LineUp(seats, true));
+            Show(100);
+            Assert.AreEqual((2, 2), (Count("Sable Mantle"), Count("Sable Prism")));
+            Assert.AreEqual("Glyph", HeroKit.NameOf(screen.Session.Own.Kit, AbilitySlot.E));
+            Assert.AreEqual(0, Count("Ground Strip") + Count("Ground Disc") + Count("Ground Ring"));
+
+            // Her own strip, on the frame after the press. Two edges, the fill, the front and what runs along.
+            Keyboard.current.qKey.wasPressedThisFrame = true;
+            Engine.Frame();
+            Engine.Frame();
+            Assert.AreEqual(1, screen.Session.Client.Own.Areas.Count);
+            int own = Count("Ground Strip");
+            Assert.Greater(own, 0);
+            Assert.AreEqual(0, Count("Ground Disc"));
+
+            var at = new Vec2(0, 25_000);
+            AreaSnapshot Of(Team team, HeroDef kit, AbilitySlot slot) =>
+                AreaSnapshot.From(new GroundArea(team, 1, 1, kit.Ability(slot).Area.Value, at, Direction.From(new Vec2(1, 0)), 102));
+            foreach (var (team, edges) in new[] { (Team.Blue, 1), (Team.Red, 2) })
+            {
+                server.Areas = new[] { Of(team, SableKit.Hero, AbilitySlot.R) };
+                Show(team == Team.Blue ? 104 : 108);
+                Assert.AreEqual((1, edges, 1), (Count("Ground Disc"), Count("Ground Ring"), Count("Ground Closing")), $"Eclipse of {team}");
+                server.Areas = new[] { Of(team, SableKit.Hero, AbilitySlot.E) };
+                Show(team == Team.Blue ? 106 : 110);
+                Assert.AreEqual((1, edges, 0), (Count("Ground Disc"), Count("Ground Ring"), Count("Ground Closing")), $"Glyph of {team}");
+            }
+        }
+
         /// <summary>Everybody at once while Tab is down and before the start, and what changes is said in the news.</summary>
         [Test]
         public void The_list_and_the_news()

@@ -200,11 +200,11 @@ heal. They give 171 pairs with a flag and **30 verdicts**, 12 of them single tic
 ## What it cannot see yet
 
 Braum's Rampart is in since T-086: a wall under the foe, between the two, behind him and with its end beside him, twice with a third person between them, and the flag `CaughtInAWall`. It found five mistakes on its
-first runs, among them two people pushed into each other and one who stood still between two walls. It still plays one wall for each hero, on open ground: walls against map walls are the job of `RampartTests`. Sable comes next. What the kit does not know, the matrix cannot play, and these parts need more than a line in `Roster.cs`:
+first runs, among them two people pushed into each other and one who stood still between two walls. It still plays one wall for each hero, on open ground: walls against map walls are the job of `RampartTests`. Sable is in since T-136: her areas lie at the foe and are over before a meeting ends, and her death takes them away (SPEC section 11). What the kit does not know, the matrix cannot play, and these parts need more than a line in `Roster.cs`:
 
 | Part | What is missing | What would go unnoticed today |
 |---|---|---|
-| **Zones** | The made up one is a circle around herself and ends with her. A real zone lies somewhere, stays when she walks away, is stunned or dies, and can hold two at once. Missing: a place to aim at that is not the foe, and hits that belong to a cast that is over | Damage after her death would be called "from the dead" (broken) instead of "from the grave" (a verdict). Standing inside for how long, and whether one can walk out: the flag for that only knows basics. Two zones on one another |
+| **Zones** | Since T-136 an area lies on the ground, stays when she walks away or is stunned, and goes when she dies. Still missing: a place to aim at that is not the foe | Two areas on one another. Standing inside for how long, and whether one can walk out: the flag for that only knows basics |
 | **Blinks** | Played as a dash of one tick, so it already works where nothing is in the way. Missing: over a wall, onto a spot that is taken by a third one, out of sight | Whether an attack in its windup loses the target or follows it (a fist reaches 2.0 m past its reach, an arrow follows for up to 2 seconds). A blink to a place that nobody may stand on |
 | **Heals** | There is none in the rules, and no event for one. "Who comes out ahead" counts damage only | A heal looks like doing nothing, and its pairs like lost ones. Missing are also: a heal on someone at full health, one on the same tick as the last blow (who wins?), and the friend: every meeting has two people, and a heal, a shield on others and Rampart are made for a third |
 

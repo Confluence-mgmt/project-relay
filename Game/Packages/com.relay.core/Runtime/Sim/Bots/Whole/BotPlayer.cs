@@ -11,13 +11,14 @@ namespace Relay.Sim
     /// </summary>
     public sealed class BotPlayer
     {
-        private const int SameGoalMm = 700, ThereMm = 400;
+        private const int SameGoalMm = 700, ThereMm = 400, SlipMm = 1_200, RestlessTicks = 2 * Simulation.TicksPerSecond, VainWalks = 2;
 
         private readonly BotRole _role;
         private readonly IReadOnlyList<IBotMode> _modes;
         private readonly BotReflex _reflex = new BotReflex();
         private int _lastOrderTick = int.MinValue / 2;
-        private int _lastPrey;
+        private int _lastPrey, _waitsUntil, _vainWalks;
+        private Vec2 _walkedFrom, _walkedTo;
 
         /// <param name="player">Who it is, whatever the seat: its random numbers follow this name and the seed.</param>
         /// <param name="modes">Null for the usual ones.</param>
@@ -28,7 +29,7 @@ namespace Relay.Sim
             Seat = seat;
             _role = role;
             Skill = skill ?? throw new ArgumentNullException(nameof(skill));
-            Memory = new BotMemory(new RandomStream(seed, "bot-" + player));
+            Memory = new BotMemory(new RandomStream(seed, "bot-" + player), new RandomStream(seed, "bot-sense-" + player));
             _modes = modes ?? UsualModes();
         }
 
@@ -81,6 +82,7 @@ namespace Relay.Sim
             SeenHero me = default;
             foreach (var friend in view.Friends)
                 if (friend.Id == Seat + EntityIds.FirstHero) me = friend;
+            Memory.Look(own, me.Def, view.Tick, Skill);
             var scene = new BotScene(view, me, _role, Skill, Memory);
 
             if (_reflex.Answer(scene) is BotWish step) return step;
@@ -104,6 +106,9 @@ namespace Relay.Sim
                 _lastPrey = wish.TargetId;
                 Memory.LastHitErrorHp = Memory.Error(Skill.LastHitErrorHp);
             }
+            // Hands: a step too early, and the blow is gone.
+            if (own.IsWindingUp && most < Wants.Careful && wish.Kind != BotWishKind.Cast && Skill.FidgetPercent > 0 && Memory.Happens(Skill.FidgetPercent))
+                return BotWish.Walk(me.Place + Beside());
             // A blow that has begun is only given up to get away.
             if (own.IsWindingUp && wish.Kind != BotWishKind.Cast && most < Wants.Careful) return null;
             if (isBlocking)
@@ -112,7 +117,39 @@ namespace Relay.Sim
                 if (wish.Kind == BotWishKind.Walk || wish.Kind == BotWishKind.Recall) return BotWish.Cast(new BotAttack(me.Cast!.Value.Slot, me.Cast.Value.Aim));
                 return wish.Kind == BotWishKind.Stand ? (BotWish?)null : wish;
             }
-            return IsNews(own, me, wish) ? wish : (BotWish?)null;
+            // It cannot get any nearer: the place is inside a wall or a gate, and every order to go there ends where it stands. That is waiting too.
+            bool isStuck = wish.Kind == BotWishKind.Walk && own.Order == OrderKind.None && !own.IsBusy && !own.IsRooted
+                && me.Place == _walkedFrom && Ranges.InRange(_walkedTo, wish.Place, SameGoalMm);
+            _vainWalks = isStuck ? _vainWalks + 1 : 0;
+            if (wish.Kind == BotWishKind.Walk) (_walkedFrom, _walkedTo) = (me.Place, wish.Place);
+            if (_vainWalks >= VainWalks && Skill.FidgetPercent > 0 || !IsNews(own, me, wish))
+            {
+                // Nobody waits for a wave like a post. A person takes a step now and then.
+                bool isWaiting = wish.Kind == BotWishKind.Walk && own.Order != OrderKind.Move && own.Order != OrderKind.Attack && Skill.FidgetPercent > 0;
+                if (!isWaiting) _waitsUntil = view.Tick + Memory.Random.Next(RestlessTicks) + RestlessTicks / 2;
+                else if (view.Tick >= _waitsUntil) return BotWish.Walk(wish.Place + Beside());
+                return null;
+            }
+            if (_vainWalks == 0) _waitsUntil = view.Tick + RestlessTicks;
+            // Hands: the click lands beside the target, and is a step.
+            if (wish.Kind == BotWishKind.Attack && Skill.SlipPercent > 0 && Memory.Happens(Skill.SlipPercent) && PlaceOf(view, wish.TargetId) is Vec2 place)
+                return BotWish.Walk(place + Beside());
+            return wish;
+        }
+
+        /// <summary>About a metre, in any direction.</summary>
+        private Vec2 Beside() => new Vec2(Memory.Error(SlipMm), Memory.Error(SlipMm));
+
+        /// <summary>Of a hero, minion or camp. Nobody clicks beside a gate.</summary>
+        private static Vec2? PlaceOf(TeamView view, int id)
+        {
+            foreach (var foe in view.Foes)
+                if (foe.Id == id) return foe.Place;
+            foreach (var minion in view.Minions)
+                if (minion.Id == id) return minion.Place;
+            foreach (var camp in view.Camps)
+                if (camp.Id == id) return camp.Place;
+            return null;
         }
 
         /// <summary>False when the hero is doing exactly that already.</summary>

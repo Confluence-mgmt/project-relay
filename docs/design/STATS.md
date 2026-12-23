@@ -215,7 +215,8 @@ Heroes grow, so the world must grow, or a carry would one-shot a wave at 8:00.
 
 - **Measured:** level 1 of Jinwoo, Braum and Kite against today's rules, the times of the levels, everything about items and specs in the other two documents. All with bots. The bench is throwaway code on
   a copy of T-092, the block and the kick included.
-- **Only thought through:** Sable, Vex and Mira. The Smith. Ember's magic (it was physical in the test).
+- **Only thought through:** Sable and Vex. The Smith. Ember's magic (it was physical in the test).
+- **Mira** is measured in the game itself, see the end.
 - **The bots are not people.** T-092 taught them to hold the block and to walk around one, but nobody has played against it with stats. The ticket "Balance again" in `ITEMS.md` repeats all of it.
 
 ## Alive since T-110
@@ -282,3 +283,24 @@ Read on 23 December 2026, on the League wiki if nothing else is said. Formulas a
 5. https://wiki.leagueoflegends.com/en-us/Armor_penetration and https://wiki.leagueoflegends.com/en-us/Armor
 6. https://wiki.leagueoflegends.com/en-us/Champion_statistic
 7. https://wiki.leagueoflegends.com/en-us/Experience_(champion)
+
+## Mira, measured (T-138)
+
+Her kit is that of `SPEC.md` 13, 15 and 38. Every damage and heal of her buttons is as it was thought. Two numbers of her body were too high: **900 health (was 950) and 72 attack damage (was 79)**.
+4,500 duels or 24,000 team fights a number, ±2, on open ground with the bench of T-110. In the team fights each seat gets one of the four heroes by chance.
+
+| | As thought, level 1 | Now, level 1 | Level 3 | Level 6 |
+|---|---:|---:|---:|---:|
+| Jinwoo beats Mira | 67 | **84** | 89 | 89 |
+| Braum beats Mira | 32 | **56** | 60 | 56 |
+| Kite beats Mira | 53 | **66** | 67 | 68 |
+| 3v3, a seat with Jinwoo / Braum / Kite / Mira wins | 42 / 44 / 53 / 61 | **44 / 45 / 55 / 56** | 45 / 45 / 54 / 55 | 46 / 45 / 54 / 55 |
+| Jinwoo, Braum and Mira beat Jinwoo, Braum and Kite | 72 | **65** | 62 | 65 |
+
+- **Whole matches say the opposite:** in the lower lane in Kite's place her team wins 45 of 100 (regular bots) and 40 (strong), 150 matches each, ±8. On open ground everybody stands together, where her field and her bolt
+  reach all, and in a match she stands alone in a lane for half of the time. Both are inside 40 to 60 for a seat. So nothing more was tuned.
+- **She is a friend, not a duellist.** Alone she loses to all three. That is meant: health and damage went down, the heals did not.
+- **No fight without an end because of heals.** Of 40,000 duels and team fights with one, two or six of her, none was undecided after 90 seconds. Three against three of her last 16 seconds, the usual three 19.
+  Matches with her on both sides are as long as with Kite: the core falls in 20 and 26 of 100.
+- **In the jungle** she clears the first three camps in 97 s and keeps 63% of her health when she keeps moving, Kite in 87 s with 62%. Whoever stands still dies, as with Kite.
+- The matrix has her five causes, all of them like Kite's. It knows no second press of a button, so the jump to the beacon is only in `MiraTests`.

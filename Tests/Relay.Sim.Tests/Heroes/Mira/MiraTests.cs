@@ -92,10 +92,11 @@ namespace Relay.Sim.Tests.Heroes.Mira
             Assert.Equal(new[] { (10, 2, 45) }, HealsOf(pair));
 
             // A wall between them stops the bolt before it heals.
-            foreach (var (wall, heals) in new[] { (0, 0), (9_999, 1) })
+            // Right behind it he would be touched on the very tick on which it ends.
+            foreach (var (wall, friend, heals) in new[] { (0, 3_000, 0), (0, 1_000, 0), (9_999, 3_000, 1), (9_999, 1_000, 1) })
             {
                 var room = Room(wall, At(-3_000, 0));
-                room.World.Heroes[1].Position = At(3_000, 0);
+                room.World.Heroes[1].Position = At(friend, 0);
                 room.World.Heroes[1].Hp = 500;
                 int healed = 0;
                 for (int i = 0; i < 30; i++) healed += Step(room, i == 0 ? Verb.CastQ : null, 1_000).Events.Count(e => e.Kind == SimEventKind.HealthGained);

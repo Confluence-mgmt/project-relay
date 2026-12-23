@@ -23,6 +23,7 @@ namespace Relay.Server
         private readonly SightMap _sight;
         private readonly UnitAttacks _attacks;
         private readonly HashSet<int> _seen = new HashSet<int>(); // the real ids
+        private readonly HashSet<int> _seenBefore = new HashSet<int>(); // the same when the last tick began
         private readonly List<Viewer> _fallenViewers = new List<Viewer>();
         private readonly UnitNames _names = new UnitNames();
         private readonly List<(UnitSnapshot Unit, int GoneTick)> _corpses = new List<(UnitSnapshot, int)>();
@@ -52,9 +53,14 @@ namespace Relay.Server
         /// <summary>Works out who is seen now. Call it between steps.</summary>
         /// <param name="world">The match.</param>
         /// <param name="wasAlive">By seat, who lived when the last tick began. Whoever died on it still saw what happened on it.</param>
-        /// <param name="deaths">Of the tick that was just played. Those units are not in the world any more.</param>
+        /// <param name="deaths">Of the tick that was just played, null when none was. Those units are not in the world any more.</param>
         public void Look(WorldState world, IReadOnlyList<bool> wasAlive, IReadOnlyList<UnitDeath>? deaths = null)
         {
+            if (deaths != null)
+            {
+                _seenBefore.Clear();
+                _seenBefore.UnionWith(_seen);
+            }
             deaths ??= Array.Empty<UnitDeath>();
             _fallenViewers.Clear();
             foreach (var hero in world.Heroes)
@@ -186,8 +192,10 @@ namespace Relay.Server
             if (!IsTold(e, seat)) return null;
             // Everybody hears of the death of a hero, so its name is no secret.
             int other = EntityIds.IsHero(e.OtherId) && (e.Kind == MatchEventKind.GoldEarned || e.Kind == MatchEventKind.HeroFell) ? e.OtherId : Name(e.OtherId);
-            int unit = e.Kind == MatchEventKind.HeroFell ? e.UnitId : Name(e.UnitId);
-            bool hasPlace = e.Kind == MatchEventKind.Spawned || e.Kind == MatchEventKind.SlamStarted || e.Kind == MatchEventKind.SlamLanded;
+            // Whoever is told that he went home has seen him, but does not any more.
+            int unit = e.Kind == MatchEventKind.HeroFell || e.Kind == MatchEventKind.RecallEnded ? e.UnitId : Name(e.UnitId);
+            bool hasPlace = e.Kind == MatchEventKind.Spawned || e.Kind == MatchEventKind.SlamStarted || e.Kind == MatchEventKind.SlamLanded
+                || e.Kind == MatchEventKind.RecallEnded;
             return new AnnouncementMessage(e.Tick, ++_lastAnnouncement[seat], e.Kind, unit, other, e.Team, hasPlace ? e.Place : (Vec2?)null, e.Amount);
         }
 
@@ -210,6 +218,9 @@ namespace Relay.Server
                 case MatchEventKind.Healed: return EntityIds.IsCamp(e.OtherId) && Sees(e.UnitId) && (IsOwnHero(e.UnitId) || Sees(e.OtherId));
                 // What nothing died for comes every second and is in the snapshots.
                 case MatchEventKind.GoldEarned: return e.UnitId == seat + EntityIds.FirstHero && e.OtherId != EntityIds.None;
+                case MatchEventKind.RecallStarted: return Sees(e.UnitId);
+                // He is home by now. Those saw it who saw him when the tick began, and whoever sees only the fountain may not learn where he was.
+                case MatchEventKind.RecallEnded: return e.Amount == 1 ? _seenBefore.Contains(e.UnitId) : Sees(e.UnitId);
                 case MatchEventKind.HeroFell:
                 case MatchEventKind.OvertimeStarted:
                 case MatchEventKind.RingChanged:

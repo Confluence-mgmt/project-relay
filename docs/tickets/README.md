@@ -128,7 +128,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-123 | Buying in a match | serial | cloud | T-109, T-110, T-112, T-113 | in flight |
 | T-124 | Bots know the Smith | parallel | cloud | T-097, T-119, T-123 | in flight |
 | T-125 | From the start to a match and back | parallel | cloud | T-106, T-111, T-114 | in flight |
-| T-126 | The rehearsal for six costs less | parallel | cloud | none | in flight |
+| T-126 | The rehearsal for six costs less | parallel | cloud | none | merged |
 | T-127 | Crits and prices as in League | serial | cloud | T-095, T-109, T-118, T-122, T-110 | in flight |
 | T-128 | A quiet frame stays quiet | parallel | cloud | T-111 | in flight |
 | T-129 | The screen of a real MOBA | parallel | cloud | none | in flight |
@@ -157,6 +157,6 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-101 | Braum's body and moves | parallel | cloud | T-075, T-078 | in flight |
 | T-106 | The game client can join a room | serial | cloud | T-099, T-100 | review |
 | T-114 | Keys and settings | parallel | cloud | T-099 | merged |
-| T-115 | A server in a box | parallel | cloud | none | review |
+| T-115 | A server in a box | parallel | cloud | none | merged |
 | T-107 | A bare machine can build it | parallel | cloud | T-016 | merged |
 | T-108 | Kite's body and moves | parallel | cloud | T-075, T-078 | in flight |

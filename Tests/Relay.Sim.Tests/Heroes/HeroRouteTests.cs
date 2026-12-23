@@ -110,7 +110,13 @@ namespace Relay.Sim.Tests.Heroes
             bool isArcher = hero.Def.Basic.ProjectileSpeedMmPerSec > 0;
             CampTell? tell = state.Tell;
 
-            // Blocks what lands now. A bolt needs a few ticks more to arrive, and the guard is open for six.
+            // Who has his arms up hits back as soon as it is on its knees. Until then he waits for the hit.
+            if (hero.IsBlocking)
+            {
+                if (state.Mode == CampMode.Kneeling) match.Attack(Jungler, id);
+                return;
+            }
+            // Blocks what lands now. A bolt needs a few ticks more to arrive, and a guard is open for six at least.
             if (play.HasFlag(Play.Blocks) && tell is CampTell coming && coming.LandTick == match.Tick && IsReady(AbilitySlot.W) && hero.Cast == null && IsHit(coming))
             {
                 match.Order(Jungler, Verb.CastW, x: toCamp.X, y: toCamp.Y);

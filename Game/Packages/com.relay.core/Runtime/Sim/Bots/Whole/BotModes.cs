@@ -163,6 +163,7 @@ namespace Relay.Sim
                 if (scene.DistanceTo(foe.Place) < BusyMm && scene.HpPercent < 60 && BotKit.Escape(scene, scene.Ground.Fountain) is BotWish dash) return dash;
                 return BotWish.Walk(Lanes.Shelter(scene));
             }
+            if (BotKit.IsBehindArms(scene, foe)) return BotKit.AroundArms(scene, foe);
             if (BotKit.Against(scene, foe, canKill || scene.Odds(foe.Place) >= GoodOdds) is BotWish cast) return cast;
             // An archer steps back between two arrows when someone comes near.
             int reach = scene.Me.Def.Basic.RangeMm, distance = scene.DistanceTo(foe.Place);

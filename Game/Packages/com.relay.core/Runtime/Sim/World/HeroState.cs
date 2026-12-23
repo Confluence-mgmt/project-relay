@@ -133,8 +133,11 @@ namespace Relay.Sim
         /// <summary>In the order they were applied. No rule may depend on that order.</summary>
         public Status[] Statuses { get; set; } = Array.Empty<Status>();
 
-        /// <summary>Open for the next hit from the front, null when there is none.</summary>
+        /// <summary>Open for the next hit from the front, or for all while a block is held. Null when there is none.</summary>
         public GuardWindow? Guard { get; set; }
+
+        /// <summary>He holds up a block (<see cref="GuardDef.IsHeld"/>). His <see cref="Facing"/> is its front. The cast says so, so a client knows it too.</summary>
+        public bool IsBlocking => Cast is ActiveCast cast && Def.Ability(cast.Slot)?.Guard?.IsHeld == true;
 
         public DamageBuff? DamageBuff { get; set; }
 

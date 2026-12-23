@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-23T04:41Z | run-20261222T1508-chat | Bots in empty seats merged, 75 tickets
+Heartbeat: 2026-12-23T08:56Z | run-20261222T1508-chat | 88 tickets merged, Michael away
 
 # Progress
 
@@ -7,12 +7,12 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 
 ## Now
 
-- Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-088 (Jinwoo in the match, cloud part), T-091 (who is who), T-092 (boxer's block), T-093 (stance, block, ultimate), T-094 (rooms as rules). In review: T-049 and T-073 (approved, wait for Michael's PC), T-062 (waits for Michael's yes), T-083 (back for one fix), T-090, T-084 (back for two fixes)
-- T-049 is approved. Its newest commit f4ac5227 still needs `relay-check.cmd` and the hand tests on Michael's PC, when he is not using it
-- Rules versions are handed out: main 1.29, T-083 1.30, T-090 1.31, T-092 1.33, T-069 1.34
+- Phases: 1 is done but for its written proof (T-016). 2 and 3 are about half done and run side by side. 4 has begun with rules only. Every phase is approved
+- Look A chosen (R40), only the map is bought (R48). In flight: T-095 (items and trees), T-097 (bots a person can beat), T-069 (the Smith alive), T-103 (every press counts), T-101 and T-108 (Braum's and Kite's bodies), T-111 (one look for the screen), T-113 (the shop on screen), T-114 (keys and settings), T-100 (rooms over the network, after an attack review), T-115 (a server in a box). In review: T-107, T-098, T-099, T-109. T-016 waits only for a fresh build on Michael's PC
+- Michael played his first whole match on 23 December: `docs/VISION.md` point 6, R108 to R110. **He plays only big milestones from now on (R111)**: `docs/ROADMAP.md`, "The next big test"
+- Rules versions are handed out: main 1.36 (protocol 8, T-099 takes 9), T-069 1.37, T-103 1.38, T-086 1.39, T-110 1.40
 - The new bots (T-066) break a core in 66 to 78% of equal matches. Compare rule sets with them, never read their minutes as what people do. Ideas to end matches: play the Smith's rams first, then gates that burn down from 11:00
-- Next up: T-092 (Michael's boxer's block) after T-083 and T-090, T-093 (stance and ultimate) after T-089, then the whole match on the PC. T-016 closes Phase 1 when T-049 is merged
+- Next up: T-086 and T-069 after T-092, then stats and items
 - Michael's design direction is in `docs/VISION.md`. Pace is answered: `docs/design/PACE.md`, tickets T-067 to T-071
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
@@ -35,6 +35,19 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-092 | Jinwoo's guard is a boxer's block, a fast Dragon Kick | 23 Dec |
+| T-093 | Jinwoo's stance, his block, and a real ultimate | 23 Dec |
+| T-102 | Stats and levels, as plain rules | 23 Dec |
+| T-096 | Brush that is fair | 23 Dec |
+| T-085 | Short corrections glide | 23 Dec |
+| T-090 | The attacker steps after him | 23 Dec |
+| T-088 | Jinwoo alive in the match | 23 Dec |
+| T-084 | Who gains from lag, checked by itself | 23 Dec |
+| T-094 | A room for six friends, as rules | 23 Dec |
+| T-091 | The match says who is who | 23 Dec |
+| T-073 | See the whole match in Unity | 23 Dec |
+| T-049 | The game window keeps up | 23 Dec |
+| T-083 | Charging into a crowd without jumps | 23 Dec |
 | T-081 | Bots fill the empty seats | 23 Dec |
 | T-068 | Camps that bite and break | 23 Dec |
 | T-087 | Verdicts by cause, before hero four | 23 Dec |
@@ -42,19 +55,6 @@ Acceptance cases passed: 0 of the spec's 44.
 | T-077 | What ping we build for | 23 Dec |
 | T-066 | Bots play a whole match to a winner | 23 Dec |
 | T-080 | Recall | 23 Dec |
-| T-082 | A punch reaches who walks away | 23 Dec |
-| T-072 | Minions and camps answer at once | 23 Dec |
-| T-059 | A whole match over the network | 23 Dec |
-| T-061 | Pace, gold, death, jungle and boss, researched | 23 Dec |
-| T-079 | No minion stands still for good | 22 Dec |
-| T-064 | Kite the archer | 22 Dec |
-| T-076 | The bounty, as League does it | 22 Dec |
-| T-075 | Jinwoo, a face worth a close-up | 22 Dec |
-| T-058 | The character factory | 22 Dec |
-| T-065 | What the first matrix found | 22 Dec |
-| T-063 | Every ability against every ability | 22 Dec |
-| T-067 | A death, a price and a rank that matter | 22 Dec |
-| T-060 | Braum sweeps, braces and charges | 22 Dec |
 
 Earlier ones: `docs/archive/merged-2026-12.md`.
 
@@ -68,6 +68,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 75 | 2 | 27 | 1 |
+| 88 | 6 | 62 | 1 |
 
-Both check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.
+The first two check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.

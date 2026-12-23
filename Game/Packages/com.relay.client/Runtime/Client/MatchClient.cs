@@ -21,7 +21,7 @@ namespace Relay.Client
 
         /// <summary>
         /// The server gave no seat. <see cref="ClientState.JoinRefusal"/> says why. It is null when the server closed
-        /// the connection without a word.
+        /// the connection without a word, and when this client left by itself: then there is a <see cref="ClientState.UnknownHero"/>.
         /// </summary>
         Refused = 4,
 
@@ -49,6 +49,8 @@ namespace Relay.Client
         private long _nextPacket;
         private int? _sentTick;
         private readonly int _wantedSeat;
+        private readonly string _playerName;
+        private readonly OwnHeroRules? _rules;
         private bool _joinSent;
         private long _joinSentMs, _nowMs;
 
@@ -56,13 +58,17 @@ namespace Relay.Client
         /// <param name="matchId">The match the server runs.</param>
         /// <param name="seat">The wanted seat, 0 to 5. The server decides.</param>
         /// <param name="rules">What the match is played with. Without it there is no <see cref="Own"/>.</param>
-        public MatchClient(IChannel channel, ulong matchId, int seat, OwnHeroRules? rules = null)
+        /// <param name="playerName">What the others see. What is not allowed in a name is left out, see <see cref="PlayerName"/>.</param>
+        public MatchClient(IChannel channel, ulong matchId, int seat, OwnHeroRules? rules = null, string playerName = "")
         {
             if (seat < 0 || seat >= WorldState.SeatCount) throw new ArgumentOutOfRangeException(nameof(seat));
             _channel = channel ?? throw new ArgumentNullException(nameof(channel));
             _matchId = matchId;
             _history = new CommandHistory(matchId);
             _wantedSeat = seat;
+            _playerName = PlayerName.Clean(playerName);
+            _rules = rules;
+            Heroes = rules?.Heroes;
             State = new ClientState(matchId);
             Own = rules == null ? null : new OwnHero(rules);
         }
@@ -76,6 +82,12 @@ namespace Relay.Client
         public ClientState State { get; }
 
         /// <summary>
+        /// The kit of every seat. With <see cref="OwnHeroRules.IsNamedByServer"/> those of the server from its answer on. Null for a client without rules
+        /// that has no answer yet, or one with a hero that it does not know.
+        /// </summary>
+        public IReadOnlyList<HeroDef>? Heroes { get; private set; }
+
+        /// <summary>
         /// Where to draw the player's own hero. It answers to orders at once. Null when this client was made without the rules.
         /// Orders only start to count when the match runs, so before tick 1 the hero stands still.
         /// </summary>
@@ -86,7 +98,7 @@ namespace Relay.Client
             get
             {
                 if (State.Result != null) return ClientStatus.Finished;
-                if (State.JoinRefusal != null) return ClientStatus.Refused;
+                if (State.JoinRefusal != null || State.UnknownHero != null) return ClientStatus.Refused;
                 if (_channel.State == ChannelState.Closing || _channel.State == ChannelState.Closed)
                     return State.Newest == null && _channel.CloseReason == ChannelCloseReason.Remote ? ClientStatus.Refused : ClientStatus.Disconnected;
                 if (State.Newest != null && State.Seat != null) return ClientStatus.Playing;
@@ -109,10 +121,10 @@ namespace Relay.Client
                 return;
             }
 
-            if (_channel.State != ChannelState.Open || State.JoinRefusal != null) return;
+            if (_channel.State != ChannelState.Open || State.JoinRefusal != null || State.UnknownHero != null) return;
             if (!_joinSent)
             {
-                Send(ChannelLane.Reliable, new JoinMessage(GameVersion.Build, GameVersion.RulesHash, _matchId, SeatToken.For(_wantedSeat)));
+                Send(ChannelLane.Reliable, new JoinMessage(GameVersion.Build, GameVersion.RulesHash, _matchId, SeatToken.For(_wantedSeat), _playerName));
                 _joinSent = true;
                 _joinSentMs = nowMs;
             }
@@ -161,6 +173,16 @@ namespace Relay.Client
             return Give(Verb.CastQ + (int)slot, EntityIds.None, aim);
         }
 
+        /// <summary>
+        /// The same toward a point of the map, usually the cursor. It is aimed from where the own hero is when the server reads it, which is a little ahead of
+        /// the snapshots, and not from where he is drawn while a correction glides. Whoever has a cursor should use this one.
+        /// </summary>
+        public bool CastAt(AbilitySlot slot, Vec2 cursor)
+        {
+            Vec2? from = Own != null && Own.IsKnown ? Own.TruePlace : State.Newest?.Find(HeroId)?.Position;
+            return from is Vec2 place && Cast(slot, cursor - place);
+        }
+
         /// <summary>Leaves. Keep calling <see cref="Update"/> until the channel is closed, then dispose the channel.</summary>
         public void Close() => _channel.Close();
 
@@ -195,8 +217,18 @@ namespace Relay.Client
                 case CombatEventMessage combatEvent: State.Apply(combatEvent); break;
                 case AnnouncementMessage announcement: State.Apply(announcement); break;
                 case SeatMessage answer:
-                    if (State.Apply(answer)) Own?.HeardJoinAnswer(OwnHero.ClockOf(_nowMs - _joinSentMs));
+                    if (!State.Apply(answer)) break;
+                    int unknown = 0;
+                    if (_rules == null || _rules.IsNamedByServer) Heroes = answer.LineUp.Kits(out unknown);
+                    if (_rules != null && Heroes == null)
+                    {
+                        State.GiveUpSeat(unknown);
+                        return false;
+                    }
+                    if (_rules != null && _rules.IsNamedByServer) Own!.Play(Heroes!);
+                    Own?.HeardJoinAnswer(OwnHero.ClockOf(_nowMs - _joinSentMs));
                     break;
+                case LineUpMessage change: State.Apply(change); break;
                 case JoinRefusedMessage refused: State.Apply(refused); break;
                 case OrderRefusedMessage refused:
                     State.Apply(refused);

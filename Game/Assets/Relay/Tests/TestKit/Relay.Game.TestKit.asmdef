@@ -2,6 +2,7 @@
     "name": "Relay.Game.TestKit",
     "rootNamespace": "Relay.Game.TestKit",
     "references": [
+        "Relay.Content",
         "Relay.Protocol",
         "Relay.Sim"
     ],

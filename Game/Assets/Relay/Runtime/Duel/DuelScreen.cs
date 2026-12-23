@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Relay.Client;
 using Relay.Protocol;
 using Relay.Sim;
@@ -8,13 +9,14 @@ using UnityEngine;
 namespace Relay.Game
 {
     /// <summary>
-    /// The duel on the screen: it joins the match, hands the player's orders to the server and draws what the server says.
+    /// The duel or the whole match on the screen: it joins the match, hands the player's orders to the server and draws what the server says.
     /// The decisions are in the plain classes beside it, so they can be tested without a scene.
     /// </summary>
     public sealed class DuelScreen : MonoBehaviour
     {
         private const string NoNetwork = "This build has no network yet.\nFor a duel on this PC run scripts\\play-duel.cmd";
         private const string Choose = "Press 1 to play BLUE, 2 to play RED";
+        private const string Loading = "Making the map ...", NoMap = "The map could not be made. The log says why.\nClose this window and start again.";
         private const int FramesPerSecond = 120;
         private const float WelcomeSeconds = 6f;
 
@@ -28,15 +30,31 @@ namespace Relay.Game
         private Camera picture;
         private LaunchOptions options;
         private MapShapes shapes;
+        private OwnHeroRules rules;
         private Palette palette;
         private DuelPainter painter;
-        private MatchClient welcomed;
+        private MatchClient shown;
+        private bool isWelcomed;
+        private MatchView match;
+        private Task<OwnHeroRules> loading; // while the map is made
+        private bool hasFailed;
+        private HeroView bodies; // null while the map is made, and when it cannot be shown here
+        private Func<HeroDef, bool> hasBody = HeroView.IsJinwoo;
 
         /// <summary>Null until a seat is chosen.</summary>
         public DuelSession Session { get; private set; }
 
         /// <summary>The heroes drawn in the last frame.</summary>
         public IReadOnlyList<HeroPose> Poses => poses;
+
+        /// <summary>What only a whole match has.</summary>
+        public MatchView Match => match;
+
+        /// <summary>False while the map is made. Then nobody can join yet.</summary>
+        public bool IsReady => rules != null;
+
+        /// <summary>The heroes with a body of their own. Null while the map is made, and when they cannot be shown here: then everybody has a stand-in.</summary>
+        public HeroView Bodies => bodies;
 
         /// <summary>The HP bars of the last frame.</summary>
         public IReadOnlyList<HeroBar> Bars => bars;
@@ -51,43 +69,113 @@ namespace Relay.Game
             palette = new Palette(plain);
             painter = new DuelPainter(palette);
             MapView.Build(transform, shapes, palette);
+            match = new MatchView(transform, shapes, palette);
             Application.targetFrameRate = FramesPerSecond;
             if (options.Place != null) StartCoroutine(WindowPlace.Move(options.Place));
+            // The map of a duel takes a moment. All ways of a whole match take seconds, so the window goes on meanwhile.
+            if (options.IsMatch) Load(() => DuelRules.Of(options.IsPractice, isMatch: true));
+            else Begin(DuelRules.Of(options.IsPractice));
+        }
+
+        /// <summary>Makes the rules beside the window. Nobody can join before they are there.</summary>
+        public void Load(Func<OwnHeroRules> make) => loading = Task.Run(make);
+
+        private void Begin(OwnHeroRules made)
+        {
+            rules = made;
+            ShowBodiesOf(hasBody);
             if (options.Seat is int seat && MatchNetwork.ConnectLocal != null) Join(() => MatchNetwork.ConnectLocal(options.Port), seat);
+        }
+
+        /// <summary>Which heroes are shown with a body of their own. Usually all that have one. Everybody else keeps his stand-in.</summary>
+        public void ShowBodiesOf(Func<HeroDef, bool> which)
+        {
+            hasBody = which;
+            bodies?.Destroy();
+            bodies = null;
+            if (rules == null) return;
+            try
+            {
+                bodies = new HeroView(transform, which);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
+        }
+
+        // A body is only a picture. Whatever goes wrong with it, the match goes on with the plain shapes.
+        private void DropBodies(Exception why)
+        {
+            Debug.LogException(why);
+            HeroView broken = bodies;
+            bodies = null;
+            broken.Destroy();
         }
 
         /// <summary>Takes a seat in a match, over this connection or a new one of the same kind.</summary>
         public void Join(Func<IChannel> connect, int seat)
         {
             Session?.Dispose();
-            Session = new DuelSession(connect, options.MatchId, seat, shapes.IsOpen);
+            Session = new DuelSession(connect, options.MatchId, seat, shapes.IsOpen, rules, options.Name);
         }
 
         private void Update()
         {
             if (view == null) return;
+            if (loading != null)
+            {
+                if (!loading.IsCompleted) return;
+                Task<OwnHeroRules> done = loading;
+                loading = null;
+                hasFailed = done.IsFaulted;
+                if (hasFailed) Debug.LogException(done.Exception.InnerException);
+                else Begin(done.Result);
+            }
+            if (hasFailed) return;
             if (Session == null)
             {
                 if (MatchNetwork.ConnectLocal != null && DuelControls.ChosenSeat() is int seat) Join(() => MatchNetwork.ConnectLocal(options.Port), seat);
                 return;
             }
 
+            if (shown != Session.Client) Forget();
             // First the orders, on the picture the player saw when he pressed. They leave in this very frame.
-            if (DuelControls.IsAgainPressed()) Session.PlayAgain();
+            if (DuelControls.IsAgainPressed() && Session.PlayAgain()) Forget();
             GiveOrders();
             Session.Update((long)(Time.realtimeSinceStartupAsDouble * 1000));
+            // The session may have made a new connection just now.
+            if (shown != Session.Client) Forget();
             Follow();
+        }
+
+        // Another match, or the same one after the connection broke. Nothing on the screen may come from the one before.
+        private void Forget()
+        {
+            shown = Session.Client;
+            isWelcomed = false;
+            poses.Clear();
+            bars.Clear();
+            marks.Clear();
+            hud.Forget();
+            match.Forget();
+            bodies?.Forget();
         }
 
         private void GiveOrders()
         {
             given.Clear();
-            DuelInput.Apply(Session.Client, DuelControls.Read(picture), poses, given);
+            DuelButtons pressed = DuelControls.Read(picture);
+            match.ReadMinimap(picture, ref pressed);
+            DuelInput.Apply(Session.Client, pressed, poses, given, match.Units);
             foreach (var mark in given)
             {
                 marks.Add((mark, Time.unscaledTime));
                 if (AbilitySlots.Of(mark.Verb) is AbilitySlot slot) hud.Pressed(slot);
-                if (!mark.IsTaken && Session.Client.State.Result == null) hud.Say(DuelText.NotTaken(Session.Client));
+                if (mark.IsTaken) match.Recall.Ordered(mark.Verb);
+                if (mark.IsTaken) Session.Waiting.Order(mark.Verb, Session.Client.State.Newest, Session.Client.Own, Time.realtimeSinceStartupAsDouble, mark.At);
+                if (mark.IsTaken && match.IsOnClosedCore(mark, Session.Client.State.Newest)) hud.Say(DuelText.CoreIsClosed);
+                if (!mark.IsTaken && Session.Client.State.Result == null) hud.Say(DuelText.NotTaken(Session.Client, mark));
             }
         }
 
@@ -96,41 +184,84 @@ namespace Relay.Game
         {
             ClientState state = Session.Client.State;
             SnapshotMessage newest = state.Newest;
+            Session.Casts.FollowOwn(Session.Client.HeroId, Session.Client.Own, Time.unscaledDeltaTime);
             while (state.TryTakeEvent(out var happened))
             {
                 Session.Casts.Hear(happened, newest);
-                if (happened.Kind == SimEventKind.CastStarted && happened.SourceId == Session.Client.HeroId) hud.HasCast((AbilitySlot)happened.Amount);
+                match.Hear(happened, newest, Session.Client.HeroId);
+                bodies?.Hear(happened);
+                if (happened.Kind != SimEventKind.CastStarted || happened.SourceId != Session.Client.HeroId) continue;
+                hud.HasCast((AbilitySlot)happened.Amount);
+                Session.Waiting.Started((AbilitySlot)happened.Amount);
             }
-            while (state.TryTakeRefusal(out var refused)) hud.Say(DuelText.Of(refused.Reason));
+            while (state.TryTakeRefusal(out var refused))
+            {
+                hud.Say(DuelText.Of(refused.Reason));
+                Session.Waiting.Refused(refused);
+            }
 
             if (newest != null) Session.Clock.Advance(Time.unscaledDeltaTime, newest.Tick);
-            Session.Casts.Update(newest, Session.Clock.Now);
-            Interpolation.At(state.Recent, Session.Clock.Shown, poses);
+            Session.Picture.Follow(Session.Clock.Now, Time.unscaledDeltaTime);
+            Session.Casts.Update(newest, Session.Picture.Now);
+            Session.Own.Read(newest, Session.Client.HeroId, Session.Clock.Now);
+            Session.Waiting.Update(newest, Session.Client.HeroId, Time.realtimeSinceStartupAsDouble);
+            DrawnHeroes.At(Session.Client, Session.Clock, poses);
             HeroBar.Read(newest, bars);
+            match.Follow(Session, poses);
+            try
+            {
+                bodies?.Follow(Session, poses, match.Units);
+            }
+            catch (Exception e)
+            {
+                DropBodies(e);
+            }
+            if (match.Recall.TryTakeEnd(out string end)) hud.Say(end);
             if (Interpolation.TryFind(poses, Session.Client.HeroId, out var own)) view.LookAt(own.Position.ToMap());
 
-            if (newest != null && newest.Tick > 0 && welcomed != Session.Client)
+            if (newest != null && newest.Tick > 0 && !isWelcomed)
             {
-                welcomed = Session.Client;
-                hud.Say(DuelText.Welcome(DuelInput.TeamOf(welcomed)), WelcomeSeconds);
+                isWelcomed = true;
+                Team mine = DuelInput.TeamOf(Session.Client);
+                hud.Say(newest.Match != null ? DuelText.WelcomeToMatch(mine) : DuelText.Welcome(mine), WelcomeSeconds);
             }
 
-            painter.DrawHeroes(poses, Session.Casts, Session.Clock.Now, Session.Client.HeroId);
-            painter.DrawCasts(poses, Session.Casts, Session.Clock);
+            match.Point(Session, picture, poses);
+            match.Draw(Session, poses);
+            painter.DrawHeroes(poses, Session.Casts, Session.Picture.Now, Session.Client.HeroId, bodies?.Stage);
+            painter.DrawCasts(poses, Session.Casts, Session.Picture.Now, Session.Clock.Shown, bodies?.Stage);
+            try
+            {
+                bodies?.Draw(Session.Casts);
+            }
+            catch (Exception e)
+            {
+                DropBodies(e);
+            }
+            // Only when it can work at all. The answer takes it away.
+            if (Session.Next == AbilitySlot.W && Session.Own.Buttons.Count > 0 && Session.Own.Buttons[(int)AbilitySlot.W].IsReady)
+                painter.DrawAskedGuard(own, Session.Own.Kit, Session.Waiting.Cursor);
             marks.RemoveAll(m => Time.unscaledTime - m.At > DuelPainter.MarkSeconds);
-            foreach (var (mark, at) in marks) painter.DrawMark(mark, Time.unscaledTime - at, poses);
+            foreach (var (mark, at) in marks) painter.DrawMark(match.Follow(mark), Time.unscaledTime - at, poses);
         }
 
         private void OnGUI()
         {
             if (view == null) return;
-            if (Session != null) hud.Draw(picture, Session, poses, bars);
-            else hud.DrawTitle(picture, "PROJECT RELAY", MatchNetwork.ConnectLocal == null ? NoNetwork : Choose);
+            if (Session == null)
+            {
+                hud.DrawTitle(picture, "PROJECT RELAY", hasFailed ? NoMap : loading != null ? Loading : MatchNetwork.ConnectLocal == null ? NoNetwork : Choose);
+                return;
+            }
+            match.DrawHud(hud.Pen, picture, Session, poses);
+            hud.Draw(picture, Session, poses, bars, match.Units);
         }
 
         private void OnDestroy()
         {
             Session?.Dispose();
+            match?.Destroy();
+            bodies?.Destroy();
             palette?.Destroy();
         }
     }

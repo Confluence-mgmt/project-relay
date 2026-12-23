@@ -86,7 +86,7 @@ namespace Relay.Sim
         public int AttackReadyTick { get; }
         public bool IsWindingUp { get; }
 
-        /// <summary>A cast or a stun holds it, so it can start nothing. Not after a block that has set it free (ruling R72).</summary>
+        /// <summary>A cast or a stun holds it, so it can start nothing. Not after a block that has set it free (ruling R72), and not while it holds its arms up, because anything it starts takes them down.</summary>
         public bool IsBusy { get; }
 
         /// <summary>It cannot walk or dash.</summary>
@@ -294,6 +294,6 @@ namespace Relay.Sim
 
         private static OwnHero OwnOf(HeroState hero, Func<Vec2, Vec2> turn) => new OwnHero(hero.Seat, hero.IsAlive, hero.Order, hero.OrderTargetId,
             hero.MoveGoal.HasValue ? turn(hero.MoveGoal.Value) : (Vec2?)null, hero.Route.Length > 0 ? turn(hero.Route[0]) : (Vec2?)null,
-            hero.AttackReadyTick, hero.Windup.HasValue, !Braces.MayAct(hero) || hero.Has(StatusKind.Stun), hero.Has(StatusKind.Root), hero.Abilities[0], hero.Abilities[1], hero.Abilities[2], hero.Abilities[3]);
+            hero.AttackReadyTick, hero.Windup.HasValue, !Braces.MayAct(hero) && !hero.IsBlocking || hero.Has(StatusKind.Stun), hero.Has(StatusKind.Root), hero.Abilities[0], hero.Abilities[1], hero.Abilities[2], hero.Abilities[3]);
     }
 }

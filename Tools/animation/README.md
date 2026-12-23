@@ -15,7 +15,7 @@ Needs Python 3.11 or newer with `numpy`, and `Pillow` for pictures (`pip install
     python3 Tools/animation/anim.py body                  # reads the skeleton of a new body
     python3 -m unittest discover Tools/animation/tests    # the tests. No Blender
 
-`jinwoo_q@90` is Q while he runs to his left. 0 is ahead, -90 his right, 180 backwards. `RELAY_ANIM_HOME` moves the big folder.
+`jinwoo_q@90` is Q while he runs to his left, `jinwoo_w_walk@90` his block. 0 is ahead, -90 his right, 180 backwards. `RELAY_ANIM_HOME` moves the big folder.
 The .NET check never touches this folder's tools.
 
 ## Change a move
@@ -39,7 +39,8 @@ sockets, and bone names if they differ from ours.
 
 The body in use is Jinwoo's own: put `hero.fbx` and its four pictures (`Tools/characters`) in `$RELAY_ANIM_HOME/assets/jinwoo`.
 A move that shares his stance says `use = "jinwoo_stance"`. `[[air]]` lifts and turns the whole body.
-`between = [a, b]` with `share` makes a clip half way between two others, for blends by one number.
+`upper = "clip"` takes chest, arms and head from another clip and leaves only the legs to this one. `walk` = metres the match moves him: the feet are then places on the ground.
+`rise`, `strike` and `free` are marks for `clip.fit`, which plays a clip on other ticks. `[limits]` lets one clip be faster than the checks allow, and says so.
 
 To try a body without touching the file, point `RELAY_ANIM_BODY` at a copy. FBX models are read but not yet tried.
 

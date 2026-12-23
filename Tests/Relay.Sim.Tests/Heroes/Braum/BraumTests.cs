@@ -189,6 +189,22 @@ namespace Relay.Sim.Tests.Heroes.Braum
         }
 
         [Fact]
+        public void Of_two_charges_on_one_tick_the_earlier_one_hits_first()
+        {
+            // Two Braums side by side, one 3 cm behind the other, and someone with too little HP for both. They touch him after 2,134 and 2,164 mm,
+            // on the same step. The one in front hits first and the other one ends it, whichever seat he has and whoever pressed first.
+            foreach (int near in new[] { 0, 1 })
+            {
+                var match = new PracticeMatch(BraumKit.Hero, Tough, At(0, 0));
+                match.World.Heroes[near].Position = At(3_000, 500);
+                match.World.Heroes[1 - near].Position = At(3_030, -500);
+                match.Enemy.Hp = 150;
+                match.At(0, Verb.CastE, -1_000, seat: 0).At(0, Verb.CastE, -1_000, seat: 1).Until(8);
+                Assert.Equal(new[] { (7, near + 1, 100), (7, 2 - near, 50) }, match.Events.Where(e => e.Kind == SimEventKind.Damage).Select(e => (e.Tick, e.SourceId, e.Amount)));
+            }
+        }
+
+        [Fact]
         public void A_charge_that_a_wall_has_stopped_lands_only_once()
         {
             // At the edge of the map, held until 17, and someone walks into him. He is pushed like one who only stands there.
@@ -227,6 +243,25 @@ namespace Relay.Sim.Tests.Heroes.Braum
                     match.Hero.Position = At(72_000, 0);
                     return match;
                 }
+            }
+        }
+
+        [Fact]
+        public void A_charge_against_a_wall_makes_no_room_for_a_friend_who_stands_in_him()
+        {
+            // As it can be in a place too tight for all: he is pushed like one who only stands there, because he goes nowhere.
+            PracticeMatch charges = Edge(true), stands = Edge(false);
+            Assert.Equal((stands.Hero.Position, stands.World.Heroes[1].Position), (charges.Hero.Position, charges.World.Heroes[1].Position));
+            Assert.NotEqual(At(72_000, 0), stands.Hero.Position);
+
+            static PracticeMatch Edge(bool charge)
+            {
+                var match = Match();
+                match.Hero.Position = At(72_000, 0);
+                if (charge) match.At(0, Verb.CastE, 1_000);
+                match.Until(3);
+                match.World.Heroes[1].Position = At(71_500, 500);
+                return match.Until(4);
             }
         }
 
@@ -307,11 +342,16 @@ namespace Relay.Sim.Tests.Heroes.Braum
             Assert.DoesNotContain(match.Events, e => e.Kind == SimEventKind.Blocked);
             Assert.Null(match.Hero.Guard);
 
-            // Jinwoo's guard comes at once and is no cast to cancel. It stays open, also when the stun ends his Q.
+            // Kite's guard comes at once and is no cast to cancel. It stays open, also when the stun ends her Q.
+            var kite = Play(KiteKit.Practice, shoulder);
+            Assert.Equal(new[] { (shoulder, 100) }, kite.LossesOf(kite.Hero));
+            Assert.Equal(9, Assert.Single(kite.Events, e => e.Kind == SimEventKind.Blocked).Tick);
+            Assert.Equal(shoulder == 4 ? 0 : 1, kite.TicksOf(SimEventKind.CastCancelled).Length);
+
+            // Jinwoo's arms come down with the stun like Braum's (ruling R101).
             var jinwoo = Play(JinwooKit.Practice, shoulder);
-            Assert.Equal(new[] { (shoulder, 100) }, jinwoo.LossesOf(jinwoo.Hero));
-            Assert.Equal(9, Assert.Single(jinwoo.Events, e => e.Kind == SimEventKind.Blocked).Tick);
-            Assert.Equal(shoulder == 4 ? 0 : 1, jinwoo.TicksOf(SimEventKind.CastCancelled).Length);
+            Assert.Equal(new[] { shoulder + 1 }, jinwoo.TicksOf(SimEventKind.CastCancelled));
+            Assert.Equal(new[] { (shoulder, 100), (9, 92) }, jinwoo.LossesOf(jinwoo.Hero));
 
             static PracticeMatch Play(HeroDef hero, int shoulder)
             {
@@ -319,7 +359,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
                 for (int tick = 1; tick < 10; tick++)
                 {
                     if (tick == 4) match.At(tick, Verb.CastW, 1_000);
-                    if (tick == 5 && hero == JinwooKit.Practice) match.At(tick, Verb.CastQ, 1_000);
+                    if (tick == 5 && hero == KiteKit.Practice) match.At(tick, Verb.CastQ, 1_000);
                     if (tick == shoulder - 3) match.At(tick, Verb.CastE, 0, -1_000, seat: 3);
                     match.Until(tick + 1);
                 }
@@ -472,9 +512,9 @@ namespace Relay.Sim.Tests.Heroes.Braum
         {
             // On the upper road, with 3 m of brush from the middle to the east. He touches the enemy after 3 m, on the seventh step, tick 9.
             Assert.Equal(new[] { 0, 9 + 45 }, Play(from: -1_500, enemy: 2_500)); // from the open into the brush
-            Assert.Equal(new[] { 0 + 45, 9 + 45 }, Play(from: 0, enemy: 4_000)); // the edge is still in it
-            Assert.Equal(new[] { 0 + 45, 0 + 45 }, Play(from: 0, enemy: 20_000)); // without a hit there is only the start
-            Assert.Equal(new[] { 0 + 45, 0 + 45 }, Play(from: 500, enemy: 4_500)); // the hit is outside
+            Assert.Equal(new[] { 8 + 45, 9 + 45 }, Play(from: 0, enemy: 4_000)); // the edge is still in it
+            Assert.Equal(new[] { 8 + 45, 8 + 45 }, Play(from: 0, enemy: 20_000)); // without a hit until he runs out of it, on 9
+            Assert.Equal(new[] { 7 + 45, 7 + 45 }, Play(from: 500, enemy: 4_500)); // the hit is outside
 
             // When he stops being revealed, as of tick 8 and as of tick 9.
             static int[] Play(int from, int enemy)
@@ -605,7 +645,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
             var recorder = new ReplayRecorder(simulation, RulesVersion.Current);
             var events = new List<SimEvent>();
             var original = new List<ulong>();
-            foreach (var arrived in CommandScript.RandomWithCasts(13, ticks, AllSeats))
+            foreach (var arrived in CommandScript.RandomWithCasts(14, ticks, AllSeats))
             {
                 events.AddRange(recorder.Step(arrived).Events);
                 original.Add(TestWorlds.Checksum(simulation.World));
@@ -635,7 +675,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("45e3854032b29deb", original[^1].ToString("x16"));
+            Assert.Equal("a6c7977869067f9b", original[^1].ToString("x16"));
         }
 
         [Fact]

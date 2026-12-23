@@ -17,6 +17,8 @@ namespace Relay.Server
     {
         private readonly int[] _casts = new int[WorldState.SeatCount * AbilitySlots.Count];
         private readonly int[] _blocks = new int[WorldState.SeatCount];
+        private readonly int[] _paidGuards = new int[WorldState.SeatCount];
+        private readonly bool[] _isGuardFresh = new bool[WorldState.SeatCount];
         private readonly int[] _damage = new int[WorldState.SeatCount];
 
         /// <summary>Leaves out what is not the doing of a hero, or for a block, did not hit one.</summary>
@@ -24,8 +26,15 @@ namespace Relay.Server
         {
             switch (e.Kind)
             {
-                case SimEventKind.CastStarted when IsHero(e.SourceId): _casts[(e.SourceId - 1) * AbilitySlots.Count + e.Amount]++; break;
-                case SimEventKind.Blocked when IsHero(e.TargetId): _blocks[e.TargetId - 1]++; break;
+                case SimEventKind.CastStarted when IsHero(e.SourceId):
+                    _casts[(e.SourceId - 1) * AbilitySlots.Count + e.Amount]++;
+                    if (e.Amount == (int)AbilitySlot.W) _isGuardFresh[e.SourceId - 1] = true;
+                    break;
+                case SimEventKind.Blocked when IsHero(e.TargetId):
+                    _blocks[e.TargetId - 1]++;
+                    if (_isGuardFresh[e.TargetId - 1]) _paidGuards[e.TargetId - 1]++;
+                    _isGuardFresh[e.TargetId - 1] = false;
+                    break;
                 case SimEventKind.Damage when IsHero(e.SourceId):
                 case SimEventKind.Executed when IsHero(e.SourceId): _damage[e.SourceId - 1] += e.Amount; break;
             }
@@ -38,6 +47,9 @@ namespace Relay.Server
 
         /// <summary>How many hits this seat blocked.</summary>
         public int Blocks(int seat) => _blocks[seat];
+
+        /// <summary>How many of its guards blocked anything. One that is held can block many hits.</summary>
+        public int PaidGuards(int seat) => _paidGuards[seat];
 
         /// <summary>HP this seat took from others, an execute included.</summary>
         public int Damage(int seat) => _damage[seat];

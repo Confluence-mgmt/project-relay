@@ -127,7 +127,7 @@ namespace Relay.Sim
         /// Walks each living hero toward its MoveGoal, around walls, then separates heroes that overlap. Nobody ends in a wall.
         /// <para>Who is in the middle of a dash has no body: it neither pushes nor is pushed (ruling R69). On the tick of its last step, or when it is
         /// stopped (<see cref="TickData.Landing"/>), it takes the nearest free place on the line of its dash, further on if both ways are equally far, and those who stand
-        /// there do not move. Only when that line has no free place, or two land in each other, they are separated as always, and so is everyone from the next tick on.</para>
+        /// there do not move. That comes before anyone walks. With no free place on that line, up against a wall, he takes the nearest one to a side. Only when there is none either, or two land in each other, they are separated as always, and so is everyone from the next tick on.</para>
         /// A goal nobody can stand on leads to the nearest place. On arrival the goal becomes null, and a Move order becomes None.
         /// An Attack order stays. A Move order also ends when the hero gets no nearer because of heroes who stand in a row up to
         /// where its way ends, or when it made no progress for 30 ticks on which it could walk.
@@ -328,7 +328,8 @@ namespace Relay.Sim
         /// without its Attack order when the target only got out of sight (ruling R64).
         /// With an Attack order and no windup: out of range sets MoveGoal to the target's position. In range clears it,
         /// and starts a windup if Tick has reached AttackReadyTick and no BufferedCast waits (ruling R20): that cast comes first,
-        /// and a windup would get it refused. While a windup runs, MoveGoal is null.
+        /// and a windup would get it refused. While a windup runs, MoveGoal is null. Only a hero with a blow steps after a hero who got out of
+        /// its reach, as straight as the walls allow and never into anyone or into the reach of a hostile gate. Out of sight to where he was last seen.
         /// During a Cast that lets the hero walk no windup starts, and the rest of the above goes on: it follows its target (ruling R33).
         /// A hero that is stunned or held by its Cast is left out of all of the above and keeps its order and goal.
         /// Only a windup it still has is cancelled.

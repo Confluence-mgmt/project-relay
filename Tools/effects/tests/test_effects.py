@@ -28,21 +28,28 @@ class Table(unittest.TestCase):
     def test_q_comes_on_its_ticks_and_is_over_when_he_is_free(self):
         last = num(r"finisher: new StrikeDef\(firstTick: (\d+)"); every = {of("q", "firstTick")+i*of("q", "everyTicks") for i in range(of("q", "count"))}
         self.assertTrue({lands(r) for r in row("q", "thrust")} <= every); self.assertEqual({lands(r) for n in ("thrust_big", "fan", "crack") for r in row("q", n)}, {last}); self.assertEqual(T["aura"]["q"][-1], [of("q", "controlTick"), 0.0])
-    def test_the_crescent_stands_as_long_as_the_guard_is_open(self):
-        """Clear on every tick that blocks, and gone within one tick after the last."""
-        self.assertEqual(row("w", "guard")[0]["life"], of("w", "windowTicks")+1)
+    def test_the_arc_stands_as_long_as_the_block_may_last(self):
+        """As long as the rules let him hold it (R101). The game ends the row with the block."""
+        held = next(r for r in T["w"] if r.get("hold")); self.assertEqual(held["at"]+held["life"], of("w", "windowTicks")); self.assertGreater(row("w", "guard")[0]["life"], held["at"])
     def test_the_fists_burn_as_long_as_the_stolen_power_lasts(self):
-        for what in ("flames", "aura"): self.assertEqual(T[what]["w_block"][-1], [of("w", "buffTicks"), 0.0], what)
+        for what in ("flames", "aura"): self.assertEqual(T[what]["w_parry"][-1], [of("w", "buffTicks"), 0.0], what)
     def test_the_step_kicks_up_dust_where_it_ends(self):
         end = of("e", "firstTick")+of("e", "ticks"); self.assertEqual(row("e", "dust")[-1]["at"], end); self.assertLess(max(T["ghosts"]["at"]), end); self.assertEqual(row("e", "streak")[0]["size"][0]*1000, of("e", "distanceMm"))
-    def test_the_dragon_kick_leaves_the_ground_when_the_slide_starts(self):
-        self.assertEqual({lands(r) for r in T["r"] if r["at"] < 20}, {of("r", "firstTick")}); self.assertEqual(lands(row("r", "burst_big")[0]), of("r", "releaseTick"))
+    def test_the_ground_breaks_when_the_heel_strikes(self):
+        """The table is written on the marks of the clip: off the ground on `rise`, the heel down on `strike`. If the rules move, clip.fit() moves both."""
+        c = tomllib.loads((HERE.parent / "animation/clips/jinwoo_r.toml").read_text()); self.assertEqual({lands(r) for r in T["r"] if r["at"] < 8}, {c["rise"]}); self.assertEqual(lands(row("r", "burst_big")[0]), c["strike"]); self.assertEqual(T["dragon"]["free"], c["strike"])
+        self.assertLessEqual(abs(c["strike"] - of("r", "releaseTick")), 2)
     def test_the_dragon_is_as_fast_and_as_wide_as_the_shot(self):
-        self.assertEqual(T["dragon"]["speed"]*1000, num(r"speedMmPerSec: ([\d_]+), pierces")); a = np.max([f[..., 3] for f in sheets.frames("drake")], 0) > .3; wide = np.ptp(np.nonzero(a)[0])/a.shape[0]*T["dragon"]["head"][1]; self.assertLessEqual(wide*1000, num(r"widthMm: ([\d_]+)")); self.assertGreater(wide, 1.7)
+        """Its head and mane fill most of the metres that hit, and never more, as large as the game draws it. The body behind it hits nobody, so it may be longer but not wider."""
+        import dragon
+        D = T["dragon"]; shot = of("r", "widthMm")/1000; self.assertEqual(D["speed"]*1000, of("r", "speedMmPerSec")); P, F, C = dragon.build(dragon.Way([(x, 0, 2.) for x in np.linspace(0, 14, 140)]), 14., 0., shot/D["wide"], wave=0.); seen = P[C[:, 3] > .3]; wide = np.ptp(seen[:, 1])
+        self.assertLessEqual(wide, shot); self.assertGreater(wide, .8*shot); self.assertGreater(np.ptp(seen[:, 0]), 6.); self.assertTrue(np.isfinite(P).all() and np.isfinite(C).all())
+    def test_what_is_under_the_ground_is_not_seen(self):
+        import dragon
+        P, F, C = dragon.build(dragon.Way([(0, 0, z) for z in np.linspace(-9, 2, 90)]), 11., 0.); self.assertEqual(C[P[:, 2] < 0][:, 3].max(), 0)
     def test_trails_are_gone_soon_after_the_hit(self): self.assertLessEqual(T["trail"]["after"], 3)
-    def test_after_two_ticks_and_a_half_the_perfect_block_shows_him_again(self): self.assertLessEqual(next(r["life"] for r in T["w_block"] if r.get("sheet") == "flash"), 2.5)
-    def test_the_lunge_reaches_as_far_as_a_blow_can_land(self):
-        self.assertEqual(T["lunge"]["far"]*1000, num(r"rangeMm: ([\d_]+), periodTicks")+GRACE); self.assertEqual(T["lunge"]["near"]*1000, num(r"rangeMm: ([\d_]+), periodTicks"))
+    def test_after_two_ticks_and_a_half_the_perfect_block_shows_him_again(self): self.assertLessEqual(next(r["life"] for r in T["w_parry"] if r.get("sheet") == "flash"), 2.5)
+    def test_the_step_is_as_long_as_he_can_walk_in_a_windup(self): self.assertEqual(T["step"]["near"]*1000, num(r"rangeMm: ([\d_]+), periodTicks")); self.assertAlmostEqual(T["step"]["walk"], num(r"speedMmPerSec: ([\d_]+)")/1000*num(r"windupTicks: (\d+)")/30, places=1)
     def test_the_dragon_never_hides_a_hero(self): self.assertLessEqual(T["dragon"]["cover"], .3); self.assertLessEqual(T["dragon"]["fade"], 4)
     def test_the_guard_is_as_wide_as_what_it_stops(self):
         a = sheets.frames("guard")[2][..., 3] > .3; y, x = np.nonzero(a); h, w = a.shape; deg = np.degrees(np.arctan2(-(y-h/2), x-w/2)); self.assertLess(abs(deg.max() - num(r"windowTicks: \d+, halfAngleDegrees: (\d+)")), 4)
@@ -53,7 +60,7 @@ class Sheets(unittest.TestCase):
     def test_sheets_are_premultiplied_and_end_empty(self):
         for n, (_, _, _, loop) in sheets.SHEETS.items():
             F = sheets.frames(n); self.assertTrue(all(np.isfinite(f).all() for f in F), n)
-            if not loop and n not in ("guard", "streak", "glint", "trail", "star"): self.assertLess(F[-1][..., 3].mean(), .10, n)
+            if not loop and n not in ("guard", "streak", "glint", "trail", "star", "rock"): self.assertLess(F[-1][..., 3].mean(), .10, n)
 
 
 GROUNDS = (.35, .5, .65)           # dark, middle and light stone, as the screen shows them

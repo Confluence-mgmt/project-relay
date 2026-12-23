@@ -1,6 +1,7 @@
 using System;
 using Relay.Client;
 using Relay.Protocol;
+using Relay.Sim;
 
 namespace Relay.Game
 {
@@ -16,6 +17,8 @@ namespace Relay.Game
         private readonly ulong matchId;
         private readonly int seat;
         private readonly Func<MapPoint, bool> isOpen;
+        private readonly OwnHeroRules rules;
+        private readonly string playerName;
         private IChannel channel;
         private long? retryAt;
         private bool isDisposed;
@@ -24,20 +27,39 @@ namespace Relay.Game
         /// <param name="matchId">The match the server runs.</param>
         /// <param name="seat">0 to 2 is blue, 3 to 5 is red.</param>
         /// <param name="isOpen">See <see cref="CastBook"/>.</param>
-        public DuelSession(Func<IChannel> connect, ulong matchId, int seat, Func<MapPoint, bool> isOpen)
+        /// <param name="playerName">What the others see. Null: the server finds a name.</param>
+        /// <param name="rules">What the server plays with, see <see cref="DuelRules"/>. Null: the own hero waits for the server.</param>
+        public DuelSession(Func<IChannel> connect, ulong matchId, int seat, Func<MapPoint, bool> isOpen, OwnHeroRules rules, string playerName = null)
         {
             this.connect = connect ?? throw new ArgumentNullException(nameof(connect));
             this.matchId = matchId;
             this.seat = seat;
             this.isOpen = isOpen;
+            this.rules = rules;
+            this.playerName = playerName;
             Begin();
         }
 
-        /// <summary>A new one for every connection, and so are the two below.</summary>
+        /// <summary>A new one for every connection, and so is everything below: nothing of a match is left in the next one.</summary>
         public MatchClient Client { get; private set; }
 
         public ServerClock Clock { get; private set; }
+
+        /// <summary>The same time, for casts and what flies. It goes on when <see cref="Clock"/> has to stop.</summary>
+        public PictureClock Picture { get; private set; }
+
         public CastBook Casts { get; private set; }
+        public OwnPanel Own { get; private set; }
+        public WaitingSkill Waiting { get; private set; }
+
+        /// <summary>Who plays whom.</summary>
+        public WhoIsWho Who { get; private set; }
+
+        /// <summary>The last time the server put the own hero elsewhere. Null when it never did in this match.</summary>
+        public OwnCorrection? LastCorrection { get; private set; }
+
+        /// <summary>The skill that waits for its turn. Not one that runs already on this screen while the server still has to say so.</summary>
+        public AbilitySlot? Next => Client.Own?.Cast?.Slot == Waiting.Slot ? null : Waiting.Slot;
 
         /// <summary>Why there is no match at the moment. Null when nothing went wrong since the last match.</summary>
         public string Problem { get; private set; }
@@ -51,6 +73,7 @@ namespace Relay.Game
         {
             if (isDisposed) return;
             Client.Update(nowMs);
+            Who.Read(Client.State.LineUp, Client.HeroId);
             switch (Client.Status)
             {
                 case ClientStatus.Playing:
@@ -66,8 +89,8 @@ namespace Relay.Game
 
             if (IsHopeless) return;
             JoinRefusal? why = Client.State.JoinRefusal;
-            Problem = Client.Status == ClientStatus.Disconnected && Client.State.Seat != null ? "The connection was lost." : DuelText.Of(why);
-            IsHopeless = why == JoinRefusal.WrongVersion || why == JoinRefusal.WrongRules || why == JoinRefusal.WrongMatch || why == JoinRefusal.BadToken;
+            Problem = Client.State.UnknownHero is int hero ? DuelText.UnknownHero(hero) : Client.Status == ClientStatus.Disconnected && Client.State.Seat != null ? "The connection was lost." : DuelText.Of(why);
+            IsHopeless = Client.State.UnknownHero != null || why == JoinRefusal.WrongVersion || why == JoinRefusal.WrongRules || why == JoinRefusal.WrongMatch || why == JoinRefusal.BadToken;
             if (IsHopeless) return;
             retryAt ??= nowMs + RetryMs;
             if (nowMs >= retryAt) Begin();
@@ -94,9 +117,16 @@ namespace Relay.Game
             channel?.Dispose();
             retryAt = null;
             channel = connect();
-            Client = new MatchClient(channel, matchId, seat);
+            Client = new MatchClient(channel, matchId, seat, rules, playerName);
+            LastCorrection = null;
+            if (Client.Own != null) Client.Own.Corrected += correction => LastCorrection = correction;
             Clock = new ServerClock();
-            Casts = new CastBook(isOpen);
+            Picture = new PictureClock();
+            Who = new WhoIsWho();
+            MatchClient client = Client;
+            Casts = new CastBook(isOpen, id => HeroKit.Of(client, id));
+            Own = new OwnPanel(() => HeroKit.Of(client, client.HeroId));
+            Waiting = new WaitingSkill(() => HeroKit.Of(client, client.HeroId));
         }
     }
 }

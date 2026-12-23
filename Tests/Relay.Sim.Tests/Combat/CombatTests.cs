@@ -73,7 +73,7 @@ namespace Relay.Sim.Tests.Combat
             }
         }
 
-        /// <summary>Minute 10: a minion has 40% more health for a hero, a camp 50%. Among themselves nothing changes, and gates have no armor before there are items.</summary>
+        /// <summary>Minute 10: a minion has 40% more health for a hero, a camp 50%. Among themselves nothing changes, and gates have no armor before all that items do is alive.</summary>
         [Fact]
         public void Units_grow_against_heroes_only()
         {
@@ -173,13 +173,30 @@ namespace Relay.Sim.Tests.Combat
             Assert.Equal(new[] { (4, 153), (5, 100) }, hits); // 197 and 129
         }
 
+        /// <summary>A real blow in a running match, with the armor that waits for the rest of the items: it reaches the hit, and only later.</summary>
+        [Fact]
+        public void A_gate_with_armor_loses_less_at_ten_minutes()
+        {
+            Assert.Equal((150, 68), (Blow(301, StatTable.GateArmorWithItems), Blow(18_000, StatTable.GateArmorWithItems))); // 1,000 alone is 150, and 100 of 220 of it
+            Assert.Equal(150, Blow(18_000, 0));
+
+            static int Blow(int tick, int armorPerMinute)
+            {
+                var strong = new HeroDef(5_000, 5_500, 500, new BasicAttackDef(1_000, 2_000, 30, 6, 0));
+                var battle = new UnitBattle(hero: strong, combat: new CombatStage(armorPerMinute)).Until(tick);
+                battle.World.TryFind(RedUpperGate, out var gate);
+                battle.Place(0, gate.Place.X - 2_600, gate.Place.Y).Send(0, Verb.AttackTarget, RedUpperGate).Until(tick + 90);
+                return battle.Hits.First(h => h.Target == RedUpperGate).Amount;
+            }
+        }
+
         /// <summary>A gate takes less from a hero with every minute, once there are items. Never from a minion.</summary>
         [Fact]
         public void The_armor_of_a_gate_is_for_heroes()
         {
             const int late = 18_000; // 10:00, so 120 armor
             Assert.Equal((120, 0), (UnitGrowth.GateArmorAgainst(1, late, StatTable.GateArmorWithItems), UnitGrowth.GateArmorAgainst(101, late, StatTable.GateArmorWithItems)));
-            Assert.Equal(0, UnitGrowth.GateArmorAgainst(1, late)); // no items yet
+            Assert.Equal(0, UnitGrowth.GateArmorAgainst(1, late)); // not yet, see StatTable
 
             var wave = new[] { new LaneUnit(101, UnitKind.MeleeMinion, Team.Blue, new Vec2(1_000, 0)) };
             var gate = StructureState.AtStart(UnitKind.Gate).Act(0, new LaneUnit(RedUpperGate, UnitKind.Gate, Team.Red, default), wave).Next;

@@ -310,7 +310,7 @@ namespace Relay.Server
                 var timer = c.State.TimerFor(Team);
                 return new CampTimerSnapshot(c.Id, timer.Kind, timer.ReturnTick);
             });
-            return new MatchSnapshot(MatchBooks.GoldOf(world, seat), MatchBooks.PhaseOf(world), timers, MatchBooks.ReturnsOf(world), units);
+            return new MatchSnapshot(MatchBooks.GoldOf(world, seat), MatchBooks.PhaseOf(world), timers, MatchBooks.ReturnsOf(world), units, BagSnapshot.From(world.Heroes[seat].Bag));
         }
 
         private int Name(int entityId) => Sees(entityId) ? _names.NameOf(entityId) : EntityIds.None;

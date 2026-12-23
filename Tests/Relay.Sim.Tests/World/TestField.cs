@@ -60,6 +60,7 @@ namespace Relay.Sim.Tests.World
         void ISmithStage.Strike(WorldState world, TickData tick) { }
         void ISmithStage.Claim(WorldState world, TickData tick) { }
         void IEconomyStage.ReturnHeroes(WorldState world, TickData tick) { }
+        void IEconomyStage.Trade(WorldState world, TickData tick) { }
         void IEconomyStage.RunFountains(WorldState world, TickData tick) { }
         void IEconomyStage.Settle(WorldState world, TickData tick) { }
         void IEndingStage.Judge(WorldState world, TickData tick) { }

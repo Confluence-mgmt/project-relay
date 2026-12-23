@@ -19,7 +19,12 @@ namespace Relay.Server
                 if (isDamage && world.FindHero(e.SourceId) is HeroState source && world.FindHero(e.TargetId) is HeroState target && source.Team != target.Team) _damage[source.Seat] += e.Amount;
             }
             foreach (var death in tick.Deaths)
-                if (EntityIds.IsHero(death.KillerId) && (death.Kind == UnitKind.Camp || LaneNumbers.IsMinion(death.Kind))) _lastHits[SeatOf(death.KillerId)]++;
+            {
+                if (death.Kind != UnitKind.Camp && !LaneNumbers.IsMinion(death.Kind)) continue;
+                if (EntityIds.IsHero(death.KillerId)) _lastHits[SeatOf(death.KillerId)]++;
+                // Both teams brought it down on the same tick. They share the pay, and it is a last hit of either.
+                if (EntityIds.IsHero(death.RivalId)) _lastHits[SeatOf(death.RivalId)]++;
+            }
 
             int paidFor = EntityIds.None;
             foreach (var said in tick.Announcements)

@@ -210,7 +210,7 @@ namespace Relay.Protocol.Tests.Messages
         {
             byte[] expected =
             {
-                8, 2, 30, 0,                                    // version, Command, payload length
+                9, 2, 30, 0,                                    // version, Command, payload length
                 0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE, // match
                 1,                                              // one command
                 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0,          // sequence, client tick, Move, no target
@@ -253,7 +253,7 @@ namespace Relay.Protocol.Tests.Messages
                 var sender = SenderOf(message);
                 var other = sender == MessageSender.Client ? MessageSender.Server : MessageSender.Client;
 
-                foreach (byte version in new byte[] { 0, 1, 2, 3, 4, 5, 6, 7, 9, 255 })
+                foreach (byte version in new byte[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 255 })
                 {
                     AssertRefused(MessageRefusal.WrongVersion, good.Select((b, i) => i == 0 ? version : b).ToArray(), sender);
                     // Another version may be laid out differently, so nothing after its first byte counts.
@@ -280,7 +280,7 @@ namespace Relay.Protocol.Tests.Messages
                 Assert.Equal(MessageRefusal.BufferTooSmall, MessageCodec.Encode(message, new byte[good.Length - 1], out int none));
                 Assert.Equal(0, none);
             }
-            AssertRefused(MessageRefusal.BadLength, new byte[] { 8, 1, 0xFF, 0xFF }, MessageSender.Client);
+            AssertRefused(MessageRefusal.BadLength, new byte[] { 9, 1, 0xFF, 0xFF }, MessageSender.Client);
             var oversized = new byte[MessageCodec.MaxMessageBytes + 1];
             Encode(Join()).CopyTo(oversized, 0);
             AssertRefused(MessageRefusal.BadLength, oversized, MessageSender.Client);
@@ -299,7 +299,7 @@ namespace Relay.Protocol.Tests.Messages
             AssertPatchRefused(MessageRefusal.BadCount, Commands(), 8, 255);
             AssertPatchRefused(MessageRefusal.BadLength, Commands(), 8, 2);
             AssertNotSent(MessageRefusal.BadCount, new CommandMessage(Match, Array.Empty<CommandIntent>()));
-            AssertRefused(MessageRefusal.BadCount, new byte[] { 8, 2, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, MessageSender.Client);
+            AssertRefused(MessageRefusal.BadCount, new byte[] { 9, 2, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, MessageSender.Client);
             for (int first = 9; first < 9 + 3 * 21; first += 21)
             {
                 AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first, I32(0));

@@ -218,7 +218,6 @@ namespace Relay.Sim
                     writer.Signed(haste.Ticks);
                 }
                 writer.Flag(guard.IsHeld);
-                writer.Signed(guard.TurnDegrees);
             }
             writer.Signed(ability.UnlockTick);
             writer.Signed(ability.WalkingBp);
@@ -260,7 +259,7 @@ namespace Relay.Sim
                 reader.Flag() ? new ShotDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Flag(), reader.Int(),
                     reader.Int(), reader.Flag(), reader.Int()) : (ShotDef?)null,
                 reader.Flag() ? new GuardDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), ReadBrace(reader), ReadHaste(reader),
-                    reader.Flag(), reader.Int()) : (GuardDef?)null,
+                    reader.Flag()) : (GuardDef?)null,
                 reader.Int(), reader.Int(), reader.Flag() ? new NextBasicDef(reader.Int(), reader.Int()) : (NextBasicDef?)null)
             : null;
 

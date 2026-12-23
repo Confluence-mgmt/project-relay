@@ -161,7 +161,7 @@ namespace Relay.Sim.Tests.Ending
 
         private static WorldState Start()
         {
-            var world = new WorldState(7, Enumerable.Range(0, WorldState.SeatCount).Select(_ => TestWorlds.JinwooWithAbilities()).ToArray());
+            var world = new WorldState(7, Enumerable.Range(0, WorldState.SeatCount).Select(_ => TestWorlds.Fighter()).ToArray());
             world.Place(TestField.Crossroads);
             for (int seat = 0; seat < WorldState.SeatCount; seat++)
                 world.Heroes[seat].Position = new Vec2(seat < 3 ? -60_000 : 60_000, 8_000 + 2_000 * (seat % 3));

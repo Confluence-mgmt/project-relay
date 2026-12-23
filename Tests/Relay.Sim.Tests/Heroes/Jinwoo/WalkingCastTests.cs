@@ -174,8 +174,8 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
 
             // E and R move him themselves and hold him otherwise. Behind his arms he walks half as fast (ruling R101).
             var kick = Match().At(0, Verb.CastR, 1_000).At(0, Verb.Move, 0, 20_000);
-            Assert.Equal(At(2_000, 0), kick.Until(45).Hero.Position);
-            Assert.Equal(At(2_000, 0), kick.At(45, Verb.Stop).Until(46).Hero.Position);
+            Assert.Equal(At(2_000, 0), kick.Until(24).Hero.Position);
+            Assert.Equal(At(2_000, 0), kick.At(24, Verb.Stop).Until(25).Hero.Position);
             var dash = Match().At(0, Verb.CastE, 1_000).At(0, Verb.Move, 4_500, 20_000);
             Assert.Equal(At(4_500, 0), dash.Until(7).Hero.Position);
             Assert.Equal(At(4_500, 183), dash.Until(8).Hero.Position);

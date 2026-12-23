@@ -319,10 +319,10 @@ namespace Relay.Sim.Tests.Loop
 
             // The run was worth comparing: everything that can happen did, someone died, and both teams fought to the end.
             _output.WriteLine($"{events.Count} events, HP at the end: {string.Join(" ", match.World.Heroes.Select(h => h.Hp))}");
-            // These heroes have no abilities. JinwooTests.Random_play_replays does the same with them.
+            // These heroes have no abilities, and without a dash nobody gets out of a blow. JinwooTests.Random_play_replays does the same with them.
             var needsAbilities = new[]
             {
-                SimEventKind.CastStarted, SimEventKind.CastReleased, SimEventKind.CastCancelled, SimEventKind.Blocked,
+                SimEventKind.Miss, SimEventKind.CastStarted, SimEventKind.CastReleased, SimEventKind.CastCancelled, SimEventKind.Blocked,
                 SimEventKind.ShieldGained, SimEventKind.ShieldDamaged, SimEventKind.StatusApplied, SimEventKind.Executed,
             };
             Assert.DoesNotContain(events, e => needsAbilities.Contains(e.Kind));

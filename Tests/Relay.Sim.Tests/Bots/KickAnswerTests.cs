@@ -39,7 +39,7 @@ namespace Relay.Sim.Tests.Bots
         public void Who_walks_aside_in_time_is_not_hit()
         {
             // The last tick after the press on which a step straight to the side still helps, for the slowest hero. A person needs 8 ticks and his ping.
-            Assert.Equal(new[] { (5, 6), (8, 11), (12, 17), (14, 21) }, new[] { 5, 8, 12, 14 }.Select(metres => (metres, LastTick(metres * 1_000))));
+            Assert.Equal(new[] { (5, 7), (8, 12), (12, 19), (14, 22) }, new[] { 5, 8, 12, 14 }.Select(metres => (metres, LastTick(metres * 1_000))));
 
             static int LastTick(int distanceMm)
             {

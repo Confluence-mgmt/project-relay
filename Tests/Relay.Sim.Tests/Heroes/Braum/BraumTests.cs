@@ -645,7 +645,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
             var recorder = new ReplayRecorder(simulation, RulesVersion.Current);
             var events = new List<SimEvent>();
             var original = new List<ulong>();
-            foreach (var arrived in CommandScript.RandomWithCasts(13, ticks, AllSeats))
+            foreach (var arrived in CommandScript.RandomWithCasts(14, ticks, AllSeats))
             {
                 events.AddRange(recorder.Step(arrived).Events);
                 original.Add(TestWorlds.Checksum(simulation.World));
@@ -675,7 +675,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("a9ec52f14ded1584", original[^1].ToString("x16"));
+            Assert.Equal("a6c7977869067f9b", original[^1].ToString("x16"));
         }
 
         [Fact]

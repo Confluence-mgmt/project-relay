@@ -141,8 +141,10 @@ namespace Relay.Tools.Tests
                 duel.Play();
                 var played = duel.Host.ToReplay();
                 var seen = new HashSet<SimEventKind>();
-                for (var look = new ReplayPlayer(played, MatchMaps.Crossroads); !look.IsAtEnd;) seen.UnionWith(look.Step().Events.Select(e => e.Kind));
-                if (seen.IsSupersetOf(new[] { SimEventKind.CastStarted, SimEventKind.Blocked, SimEventKind.Executed })) replay = played;
+                bool flew = false; // a dragon from so near that it lands at once cannot be looked at
+                for (var look = new ReplayPlayer(played, MatchMaps.Crossroads); !look.IsAtEnd; flew |= look.World.Projectiles.Length > 0)
+                    seen.UnionWith(look.Step().Events.Select(e => e.Kind));
+                if (flew && seen.IsSupersetOf(new[] { SimEventKind.CastStarted, SimEventKind.Blocked, SimEventKind.Executed })) replay = played;
             }
             string page = ReplayPage.Render(replay);
             var read = new PageReader(page);

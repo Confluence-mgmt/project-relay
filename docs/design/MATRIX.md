@@ -217,9 +217,9 @@ as it is, up to what stands in the third column. The first four columns are read
 | OneTickDecides | jinwoo basic x jinwoo E | 100 damage | accepted | He dashes at the puncher and right through him. That brings him only 2.5 to 2.7 m behind, so only on the very tick of the punch does it get him out of it. Nobody aims for that: dashing away is the answer to a punch, and it has room. It costs one punch. | The puncher turns after him, and the fist lands where the ribbon ends. |
 | OneTickDecides | jinwoo basic x kite E | 100 damage | accepted | The same with a vault that goes 45 degrees past him. | She lands on tick 7, and the fist meets her there. |
 | OneTickDecides | kite Q x kite E away | 145 damage | accepted | She vaults out of Thread's end. The streak ends at 10 m and still touches her at 11 m from the bow. Pressed on tick 13 she is at 11.1 m when it ends, on 12 at 10.96 m, because she started nearer, and on 14 at 10.8 m, because she is still in the air. So there is one best tick, 14 cm wide, and she has to find it by herself. | The streak ends visibly at 10 m, with its full width of 1 m at the end. She is drawn in the air where she really is. |
-| StunNotFelt | jinwoo R | 0 ticks lost | accepted | The dragon left on 27 and he stands in his own recovery until 44. A stun that late takes almost nothing from him. Stun him before 27 and you save yourself: that is the point of a long windup. | 27 is a visible turning point: before it he winds up, after it he is spent. The stun stars still show, or it looks like a bug. |
-| SlowNotFelt | jinwoo R | 0 ticks slowed | accepted | He is held by his own kick for longer than Sweep's slow of 36 ticks lasts. Sweep still does its 155. | The slow mark on his feet waits until he may walk, on 45, and is not shown if nothing is left of it. |
-| ShotFromTheGrave | jinwoo R | 17 ticks after the death | accepted | SPEC section 38: what is released stays. League and Dota do the same with what is in the air. | The dragon stays whole and bright after its master falls. It has left the body visibly on 27. |
+| StunNotFelt | jinwoo R | 3 ticks lost | accepted | The dragon left on 12 and he stands in his own recovery until 23. A stun that late takes little from him. Stun him before 12 and you save yourself. | 12 is a visible turning point: before it he leaps, after it he is spent. The stun stars still show, or it looks like a bug. |
+| OneTickDecides | jinwoo R x braum Q | 155 damage | accepted | Braum circles, and Jinwoo leaps past him at arm's length. Pressed on the one tick on which he passes, Sweep strikes where he was, and he lands behind it. A tick sooner or later it hits. That is the leap getting him out of a blow, as a dash does, and nobody can aim for it. | He passes at Braum's side in the air. The arc closes behind him. |
+| ShotFromTheGrave | jinwoo R | 17 ticks after the death | accepted | SPEC section 38: what is released stays. League and Dota do the same with what is in the air. | The dragon stays whole and bright after its master falls. It has left the body visibly on 12. |
 | ShotFromTheGrave | kite basic | 8 ticks after the death | accepted | The same: an arrow that has left the bow finds its target. | The arrow leaves the string on 6, before she falls. Her own body lets go of the bow at once. |
 | ShotFromTheGrave | kite Q | 13 ticks after the death | accepted | The same for Thread. | The streak starts at the bow on 6 and shows its whole length, so everyone sees that it is already on its way. |
 | ShotFromTheGrave | kite R | 16 ticks after the death | accepted | The same for Rail. Whoever kills her before tick 24 stops it, after that he has to step aside. | The aiming line goes out at once when she dies before 24. When it stays, the shot is out. |
@@ -231,9 +231,9 @@ By hand, and not read by the command.
 | Button | What has to be seen |
 |---|---|
 | jinwoo Q | The fists' cone has a hard edge where it ends. The cross lands on 48 |
-| jinwoo W | The guard arc is drawn on exactly the ticks 0 to 5 and is gone on 6 |
+| jinwoo W | Both arms go up on the press, and the arc of 60 degrees to either side stands in front of him from tick 0 to 74, turned to where he pressed, whichever way he steps. It is gone on the very tick on which he does something else |
 | jinwoo E | The ribbon ends where he really is on each of the ticks 0 to 6 |
-| jinwoo R | The dragon leaves the heel on 27 and is as wide as what hurts, 2.5 m. Who dies before that breaks off with no trace of a dragon |
+| jinwoo R | The dragon leaves the heel on 12 and is as wide as what hurts, 2.0 m. Who dies before that breaks off with no trace of a dragon |
 | braum Q | The arc is drawn at its full 3.2 m on tick 6 with its true ends, so that a near miss looks like one |
 | braum W | Shield up on 0 to 5. The brace from 6 on looks different from the open shield |
 | braum E | The impact is where the two bodies meet, in the run and not at the end. Two charges share one impact and stagger the same way back. A charge that misses stops visibly on 11 |
@@ -277,8 +277,8 @@ Best meetings: jinwoo W x kite R (+275), braum W x kite R (+252), braum E away x
 | ShotFromTheGrave | kite basic | 8 | 81 | 8 ticks after the death | jinwoo basic x kite basic, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
 | ShotFromTheGrave | kite Q | 8 | 82 | 13 ticks after the death | jinwoo basic x kite Q, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
 | ShotFromTheGrave | kite R | 8 | 103 | 16 ticks after the death | kite R x kite R, 6.8 m, both at 1 HP, the first presses 1 later, seen on tick 33: 1 ticks after the death | accepted |
-| StunNotFelt | jinwoo R | 1 | 123 | 0 ticks lost | jinwoo R x braum E, 5.0 m, the second presses 20 later, seen on tick 27: 0 ticks lost | accepted |
-| SlowNotFelt | jinwoo R | 1 | 180 | 0 ticks slowed | jinwoo R x braum Q, 1.0 m, both press on tick 0, seen on tick 6: 0 ticks slowed | accepted |
+| StunNotFelt | jinwoo R | 3 ticks lost | accepted | The dragon left on 12 and he stands in his own recovery until 23. A stun that late takes little from him. Stun him before 12 and you save yourself. | 12 is a visible turning point: before it he leaps, after it he is spent. The stun stars still show, or it looks like a bug. |
+| OneTickDecides | jinwoo R x braum Q | 155 damage | accepted | Braum circles, and Jinwoo leaps past him at arm's length. Pressed on the one tick on which he passes, Sweep strikes where he was, and he lands behind it. A tick sooner or later it hits. That is the leap getting him out of a blow, as a dash does, and nobody can aim for it. | He passes at Braum's side in the air. The arc closes behind him. |
 
 ### The rules for a flag
 

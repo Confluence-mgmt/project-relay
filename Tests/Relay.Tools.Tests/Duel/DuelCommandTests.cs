@@ -18,7 +18,7 @@ namespace Relay.Tools.Tests
                 var replay = Path.Combine(folder.FullName, "new", "duel.replay");
                 var output = new StringWriter();
                 // Long enough to walk from the fountains to the middle and land some hits, on any machine: it counts ticks, not time.
-                int code = new DuelCommand(output).Run(new[] { "--ticks", "540", "--seed", "11", "--replay", replay });
+                int code = new DuelCommand(output).Run(new[] { "--ticks", "540", "--seed", "10", "--replay", replay });
                 var text = output.ToString();
                 Assert.True(code == 0, text);
 

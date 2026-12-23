@@ -1,0 +1,12 @@
+{
+    "name": "Relay.Game",
+    "rootNamespace": "Relay.Game",
+    "references": [
+        "Relay.Client",
+        "Relay.Content",
+        "Relay.Protocol",
+        "Relay.Sim",
+        "Unity.InputSystem"
+    ],
+    "autoReferenced": false
+}

@@ -1,0 +1,465 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using NUnit.Framework;
+using Relay.Sim;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityStandIns;
+
+namespace Relay.Game.Tests
+{
+    /// <summary>T-113, only in the cloud: the shop on screen on made-up gold.</summary>
+    public class ShopWindowTests
+    {
+        private ShopStage stage;
+
+        private static Keyboard Keys => Keyboard.current;
+        private MadeUpShop Shop => stage.Shop;
+        private ShopWindow Window => stage.Window;
+
+        [SetUp]
+        public void OpenStage()
+        {
+            var camera = new GameObject("Main Camera").AddComponent<Camera>();
+            stage = new GameObject("Shop").AddComponent<ShopStage>();
+            stage.View = camera;
+            Mouse.current.position.Value = default;
+            Engine.Frame();
+        }
+
+        [TearDown]
+        public void CloseStage()
+        {
+            stage.Stop();
+            Engine.Clear();
+            Mouse.current.position.Value = default;
+            Screen.SetResolution(1920, 1080, FullScreenMode.Windowed);
+        }
+
+        private static string[] Words() => Engine.Writing.Where(w => w.Text != null).Select(w => w.Text).ToArray();
+
+        private static void Press(UnityEngine.InputSystem.Controls.KeyControl key)
+        {
+            key.wasPressedThisFrame = true;
+            Engine.Frame();
+        }
+
+        /// <summary>Puts the mouse on the middle of a place of the window. The mouse counts from the bottom.</summary>
+        private void PointAt(Rect place)
+        {
+            float unit = ShopPlaces.UnitOf(stage.View);
+            Rect window = ShopPlaces.Of(HudPen.Area(stage.View), unit);
+            Mouse.current.position.Value = new Vector2(window.x + place.center.x * unit, Screen.height - window.y - place.center.y * unit);
+        }
+
+        private void Click(Rect place, bool isRight = false)
+        {
+            PointAt(place);
+            (isRight ? Mouse.current.rightButton : Mouse.current.leftButton).wasPressedThisFrame = true;
+            Engine.Frame();
+        }
+
+        private static void Wait(float seconds)
+        {
+            for (double end = Engine.Seconds + seconds; Engine.Seconds < end;) Engine.Frame();
+        }
+
+        /// <summary>The writing inside a place of the window, from top to bottom and left to right.</summary>
+        private string[] In(Rect place)
+        {
+            float unit = ShopPlaces.UnitOf(stage.View);
+            Rect window = ShopPlaces.Of(HudPen.Area(stage.View), unit), where = new Rect(window.x + place.x * unit - 1f, window.y + place.y * unit - 1f, place.width * unit + 2f, place.height * unit + 2f);
+            return Engine.Writing.Where(w => w.Text != null && w.Text.Length > 0 && where.Contains(w.Place.center)).OrderBy(w => Mathf.RoundToInt(w.Place.y)).ThenBy(w => w.Place.x).Select(w => w.Text).ToArray();
+        }
+
+        private float LightOf(ItemId item) => Engine.Writing.First(w => w.Text == ItemTable.Of(item).Name && w.Place.width < 140f && Inside(w.Place, ShopPlaces.Item(item))).Color.a;
+
+        private bool Inside(Rect what, Rect place)
+        {
+            float unit = ShopPlaces.UnitOf(stage.View);
+            Rect window = ShopPlaces.Of(HudPen.Area(stage.View), unit);
+            return what.center.x > window.x + place.x * unit && what.center.x < window.x + place.xMax * unit && what.center.y > window.y + place.y * unit && what.center.y < window.y + place.yMax * unit;
+        }
+
+        private static bool Overlap(Rect a, Rect b) => a.x < b.xMax && b.x < a.xMax && a.y < b.yMax && b.y < a.yMax;
+
+        private ItemId[] Bright() => ItemTable.All.Where(i => LightOf(i.Id) > 0.9f).Select(i => i.Id).ToArray();
+
+        // ---- 1 -----------------------------------------------------------------------------------------------------------------------------
+
+        [Test]
+        public void Shows()
+        {
+            Assert.IsEmpty(Engine.Writing);
+            Press(Keys.pKey);
+            // All of them on one page: by role, the boots and the parts.
+            foreach (ItemDef item in ItemTable.All) CollectionAssert.Contains(In(ShopPlaces.Item(item.Id)), item.Name);
+            foreach (ItemDef item in ItemTable.All.Where(i => i.Kind == ItemKind.Full))
+            {
+                Rect role = ShopPlaces.Role((int)item.Role - 1);
+                CollectionAssert.Contains(In(role), $"{item.Role}");
+                Assert.AreEqual(role.x, ShopPlaces.Item(item.Id).x);
+            }
+            // And none on another one.
+            foreach (ItemDef a in ItemTable.All)
+                foreach (ItemDef b in ItemTable.All.Where(b => b.Id > a.Id)) Assert.IsFalse(Overlap(ShopPlaces.Item(a.Id), ShopPlaces.Item(b.Id)), $"{a.Name} and {b.Name}");
+
+            // By stat: the others go dark, and nothing moves.
+            Click(ShopPlaces.Chip(Array.IndexOf(ShopText.Chips, StatKind.Armor)));
+            CollectionAssert.AreEquivalent(new[] { ItemId.PlateScrap, ItemId.IronSoles, ItemId.NettleMail, ItemId.OathBanner, ItemId.Pactstone }, Bright());
+            Click(ShopPlaces.Chip(Array.IndexOf(ShopText.Chips, StatKind.Armor)));
+            Assert.AreEqual(ItemTable.All.Count, Bright().Length);
+
+            // The recommended build, the next step marked, with the part that comes first.
+            for (int i = 0; i < 6; i++) CollectionAssert.Contains(In(ShopPlaces.Goal(i)), ItemTable.Of(Shop.Goals[i]).Name);
+            CollectionAssert.Contains(In(ShopPlaces.Goal(0)), "next: Iron Spike");
+            Assert.AreEqual(1, Words().Count(w => w.StartsWith("next")));
+            CollectionAssert.AreEquivalent(new[] { "V", "Iron Spike", "200 gold" }, In(ShopPlaces.Next));
+
+            // An item: what it gives, what it does, what it is made of, what it costs, and what it changes on him.
+            Shop.Earned = 1_000;
+            Shop.Buy(ItemId.PlateScrap);
+            PointAt(ShopPlaces.Item(ItemId.NettleMail));
+            Engine.Frame();
+            string[] details = In(ShopPlaces.Details);
+            CollectionAssert.IsSubsetOf(new[] { "Nettle Mail", "Tank  ·  800 gold", "20 armor", "80 health", "Made of" }, details);
+            StringAssert.Contains("heals 40% less for 3 s. Good when they live from basics or lifesteal", string.Join(" ", details));
+            CollectionAssert.AreEqual(new[] { "Buy for 600" }, In(ShopPlaces.Buy));
+            string[] sheet = In(ShopPlaces.Sheet);
+            CollectionAssert.Contains(sheet, "You with Nettle Mail");
+            CollectionAssert.Contains(sheet, "980 → 1060");
+            CollectionAssert.Contains(sheet, "39 → 45", "without the 14 of the part that goes into it");
+            CollectionAssert.Contains(sheet, "100", "his attack damage stays");
+            Assert.AreEqual(2, sheet.Count(w => w.Contains("→")));
+
+            // From a piece to the item it goes into, and back.
+            Assert.AreEqual(ShopSpot.Item, Window.Spot);
+            Click(ShopPlaces.Item(ItemId.SandGlass));
+            CollectionAssert.Contains(In(ShopPlaces.Details), "Goes into");
+            PointAt(new Rect(0f, 0f, 10f, 10f));
+            Engine.Frame();
+            Click(ShopPlaces.Piece(0, PiecesTop()));
+            CollectionAssert.Contains(In(ShopPlaces.Details), "Counterweight");
+        }
+
+        private float PiecesTop()
+        {
+            // The line above the small signs is 24 above them.
+            float unit = ShopPlaces.UnitOf(stage.View);
+            DrawnBox line = Engine.Writing.Single(w => w.Text == "Goes into" || w.Text == "Made of");
+            return (line.Place.y - ShopPlaces.Of(HudPen.Area(stage.View), unit).y) / unit + 24f;
+        }
+
+        /// <summary>By name, by stat, by what players of other games call it, and by what it does. Every word has to fit.</summary>
+        [TestCase("dead", ItemId.DeadEye)]
+        [TestCase("ir", ItemId.IronSpike, ItemId.IronSoles)]
+        [TestCase("ad haste", ItemId.Counterweight, ItemId.NightstepCloak)]
+        [TestCase("boots mr", ItemId.StillSoles)]
+        [TestCase("heal cut", ItemId.NettleMail, ItemId.Rustfang, ItemId.AshVeil)]
+        [TestCase("heal", ItemId.NettleMail, ItemId.Slowheart, ItemId.RedThread, ItemId.Rustfang, ItemId.AshVeil, ItemId.KindLantern)]
+        [TestCase("SUPPORT  armor", ItemId.Pactstone)]
+        [TestCase("nothing like it")]
+        public void Finds(string search, params ItemId[] found)
+        {
+            Press(Keys.pKey);
+            Click(ShopPlaces.Search);
+            Assert.IsTrue(Window.IsTyping);
+            Engine.Frame();
+            Keys.Type(search);
+            Engine.Frame();
+            CollectionAssert.AreEquivalent(found, Bright());
+            Press(Keys.enterKey);
+            Assert.AreEqual(found.FirstOrDefault(), Window.Picked);
+            Assert.IsEmpty(Shop.Asked, "that only picks it");
+            Shop.Earned = 5_000;
+            Press(Keys.enterKey);
+            Assert.AreEqual(1, Shop.Asked.Count);
+        }
+
+        [Test]
+        public void Letters_of_a_search_are_no_orders()
+        {
+            Press(Keys.pKey);
+            Click(ShopPlaces.Search);
+            Engine.Frame();
+            Keys.qKey.wasPressedThisFrame = Keys.pKey.wasPressedThisFrame = Keys.vKey.wasPressedThisFrame = Keys.bKey.wasPressedThisFrame = true;
+            Keys.Type("pvqb");
+            Engine.Frame();
+            Assert.IsTrue(Window.IsShown);
+            Assert.AreEqual("pvqb", Window.Search);
+            Assert.IsEmpty(Shop.Asked);
+            Assert.IsFalse(stage.Fight.Q || stage.Fight.Recall);
+            Press(Keys.backspaceKey);
+            Assert.AreEqual("pvq", Window.Search);
+            // Escape goes back step by step, and then nobody listens any more.
+            Press(Keys.escapeKey);
+            Assert.AreEqual((true, "", false), (Window.IsShown, Window.Search, Window.IsTyping));
+            Engine.Frame();
+            Assert.IsFalse(Keys.IsHeard);
+            Press(Keys.qKey);
+            Assert.IsTrue(stage.Fight.Q);
+            Press(Keys.escapeKey);
+            Assert.IsFalse(Window.IsShown);
+        }
+
+        /// <summary>The numbers in the words are those of the rules, also the two that the rules keep to themselves.</summary>
+        [Test]
+        public void Words_say_what_the_rules_do()
+        {
+            StatSource Hidden(string name) => (StatSource)typeof(ItemTable).GetField(name, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+            Assert.AreEqual(ShopText.GrudgeDamage, Hidden("Grudge").Bonuses.Single().Amount);
+            Assert.AreEqual(ShopText.StormBp, Hidden("Storm").Bonuses.Single().Amount);
+            foreach (ItemPassive passive in Enum.GetValues(typeof(ItemPassive))) Assert.AreEqual(passive == ItemPassive.None, ShopText.Of(passive).Length == 0, $"{passive}");
+            StringAssert.Contains("230% damage instead of 200%", ShopText.Of(ItemPassive.DeadEye));
+            StringAssert.Contains("cut their healing by 40% for 3 s", ShopText.Of(ItemPassive.Rust));
+            foreach (ItemDef item in ItemTable.All) Assert.AreEqual(item.Kind == ItemKind.Part, ShopText.WhenToBuy(item.Id).Length == 0, item.Name);
+            foreach (StatKind stat in ShopText.Stats) Assert.Less(Enumerable.Range(0, StatSign.Side * StatSign.Side).Min(i => StatSign.Distance(stat, i % StatSign.Side / 32f - 1f, i / StatSign.Side / 32f - 1f)), -0.05f, $"{stat} has no sign");
+        }
+
+        // ---- 2 -----------------------------------------------------------------------------------------------------------------------------
+
+        [Test]
+        public void Asks()
+        {
+            // The one key, without the window.
+            Press(Keys.vKey);
+            CollectionAssert.AreEqual(new[] { "buy IronSpike" }, Shop.Asked);
+            Engine.Frame();
+            CollectionAssert.Contains(Words(), "Iron Spike is yours");
+            Press(Keys.vKey);
+            Assert.AreEqual(1, Shop.Asked.Count);
+            CollectionAssert.Contains(Words(), "Heart Stone: 200 more gold");
+            Wait(2f);
+            Assert.IsEmpty(Engine.Writing);
+
+            // Double click, right click, the button and Enter.
+            Shop.Earned = 5_000;
+            Press(Keys.pKey);
+            Click(ShopPlaces.Item(ItemId.HeartStone));
+            Assert.AreEqual(1, Shop.Asked.Count, "a single click only looks");
+            Click(ShopPlaces.Item(ItemId.HeartStone));
+            Assert.AreEqual("buy HeartStone", Shop.Asked.Last());
+            Click(ShopPlaces.Item(ItemId.HeartStone));
+            Wait(0.5f);
+            Click(ShopPlaces.Item(ItemId.HeartStone));
+            Assert.AreEqual(2, Shop.Asked.Count, "two slow ones are not a double click");
+            Click(ShopPlaces.Item(ItemId.Grudgebearer), isRight: true);
+            Assert.AreEqual("buy Grudgebearer", Shop.Asked.Last());
+            Click(ShopPlaces.Item(ItemId.NettleMail));
+            // On the way to the button the mouse goes over others. The picked one stays.
+            PointAt(ShopPlaces.Item(ItemId.Frostglass));
+            Engine.Frame();
+            Click(ShopPlaces.Buy);
+            Assert.AreEqual("buy NettleMail", Shop.Asked.Last());
+            Click(ShopPlaces.Item(ItemId.IronSoles));
+            Press(Keys.enterKey);
+            Assert.AreEqual("buy IronSoles", Shop.Asked.Last());
+            CollectionAssert.AreEqual(new[] { ItemId.IronSoles, ItemId.Grudgebearer, ItemId.NettleMail, ItemId.None, ItemId.None, ItemId.None }, Shop.Slots);
+
+            // Sell: right click, the button, the key. Take back: click and key.
+            int gold = Shop.Gold;
+            Click(ShopPlaces.Slot(1), isRight: true);
+            Assert.AreEqual(("sell 1", gold + 560), (Shop.Asked.Last(), Shop.Gold));
+            Click(ShopPlaces.Undo);
+            Assert.AreEqual(("undo", gold), (Shop.Asked.Last(), Shop.Gold));
+            Click(ShopPlaces.Slot(2));
+            PointAt(ShopPlaces.Buy);
+            Engine.Frame();
+            CollectionAssert.AreEqual(new[] { "Sell for 560" }, In(ShopPlaces.Buy));
+            CollectionAssert.Contains(In(ShopPlaces.Sheet), "You without Nettle Mail");
+            Click(ShopPlaces.Buy);
+            Assert.AreEqual("sell 2", Shop.Asked.Last());
+            Press(Keys.zKey);
+            Assert.AreEqual("undo", Shop.Asked.Last());
+            PointAt(ShopPlaces.Slot(0));
+            Engine.Frame();
+            Press(Keys.xKey);
+            Assert.AreEqual("sell 0", Shop.Asked.Last());
+            int asked = Shop.Asked.Count;
+            Click(ShopPlaces.Slot(4), isRight: true);
+            Assert.AreEqual(asked, Shop.Asked.Count, "nothing in there");
+        }
+
+        /// <summary>Why it cannot be bought stands on the button, and is said when he tries. Then nothing is asked for.</summary>
+        [Test]
+        public void Says_why_not()
+        {
+            Press(Keys.pKey);
+            Refuse(ItemId.DeadEye, "600 more gold");
+            Shop.Earned = 10_000;
+            foreach (ItemId item in new[] { ItemId.IronSoles, ItemId.DeadEye }) Shop.Buy(item);
+            Refuse(ItemId.DeadEye, "You have it");
+            Refuse(ItemId.QuickSoles, "Sell your boots first");
+            foreach (ItemId item in new[] { ItemId.RedThread, ItemId.Slowheart, ItemId.Cinderbook, ItemId.Hushcloak }) Shop.Buy(item);
+            Refuse(ItemId.Rustfang, "No free slot. Sell something");
+            Shop.IsOpen = false;
+            Engine.Frame();
+            Press(Keys.pKey);
+            Refuse(ItemId.Rustfang, "Only at home. B takes you there");
+            CollectionAssert.Contains(In(ShopPlaces.Where), "Only looking");
+            // Also from far away he sees what he has the gold for.
+            Shop.Earned = 4_300; // 100 are left
+            PointAt(new Rect(0f, 0f, 4f, 4f));
+            Engine.Frame();
+            Assert.AreEqual(Look.Ash, PriceColor());
+            Shop.Earned = 10_000;
+            Engine.Frame();
+            Assert.AreEqual(Look.Brass, PriceColor());
+            int asked = Shop.Asked.Count;
+            Press(Keys.zKey);
+            Click(ShopPlaces.Slot(1), isRight: true);
+            Press(Keys.vKey);
+            Assert.AreEqual(asked, Shop.Asked.Count);
+
+            Color PriceColor() => Engine.Writing.Single(w => w.Text == "800" && Inside(w.Place, ShopPlaces.Item(ItemId.Rustfang))).Color;
+
+            void Refuse(ItemId item, string why)
+            {
+                int before = Shop.Asked.Count;
+                Click(ShopPlaces.Item(item), isRight: true);
+                Assert.AreEqual(before, Shop.Asked.Count);
+                CollectionAssert.AreEqual(new[] { why }, In(ShopPlaces.Buy));
+                CollectionAssert.Contains(Words(), $"{ItemTable.Of(item).Name}: {why}");
+            }
+        }
+
+        /// <summary>Another order is only suggested. He takes it with a click, and it never happens alone.</summary>
+        [Test]
+        public void A_swap_is_only_suggested()
+        {
+            Press(Keys.pKey);
+            Click(ShopPlaces.Swap);
+            Assert.IsEmpty(Shop.Asked);
+            Shop.IsSwapSuggested = true;
+            Shop.Version++;
+            PointAt(new Rect(0f, 0f, 4f, 4f));
+            Engine.Frame();
+            CollectionAssert.AreEqual(new[] { "They have a mage", "Hushcloak earlier?" }, In(ShopPlaces.Swap));
+            CollectionAssert.Contains(In(ShopPlaces.Goal(4)), "Hushcloak");
+            Click(ShopPlaces.Swap);
+            CollectionAssert.AreEqual(new[] { "swap" }, Shop.Asked);
+            CollectionAssert.Contains(In(ShopPlaces.Goal(2)), "Hushcloak");
+            Assert.IsEmpty(In(ShopPlaces.Swap));
+        }
+
+        // ---- 3 -----------------------------------------------------------------------------------------------------------------------------
+
+        [Test]
+        public void Never_in_the_way()
+        {
+            // Anywhere to look.
+            Shop.IsOpen = false;
+            Engine.Frame();
+            Press(Keys.pKey);
+            Assert.IsTrue(Window.IsShown);
+            // He comes home, then he walks away.
+            Shop.IsOpen = true;
+            Engine.Frame();
+            Assert.IsTrue(Window.IsShown);
+            Shop.IsOpen = false;
+            Engine.Frame();
+            Assert.IsFalse(Window.IsShown);
+            Assert.IsEmpty(Engine.Writing);
+
+            // Hurt, wherever he is. And it opens again when he wants it.
+            foreach (bool isHome in new[] { true, false })
+            {
+                Shop.IsOpen = isHome;
+                Engine.Frame();
+                Press(Keys.pKey);
+                Assert.IsTrue(Window.IsShown);
+                Shop.LastHurtTick += 7;
+                Engine.Frame();
+                Assert.IsFalse(Window.IsShown);
+                Press(Keys.pKey);
+                Assert.IsTrue(Window.IsShown);
+                Press(Keys.pKey);
+                Assert.IsFalse(Window.IsShown);
+            }
+
+            // A right click beside it still sends him somewhere, one on it does not. Skills go on.
+            Press(Keys.pKey);
+            Mouse.current.position.Value = new Vector2(60f, 60f);
+            Mouse.current.rightButton.wasPressedThisFrame = true;
+            Keys.eKey.wasPressedThisFrame = true;
+            Engine.Frame();
+            Assert.IsTrue(stage.Fight.RightClick && stage.Fight.E);
+            Assert.IsTrue(Window.IsShown);
+            Click(ShopPlaces.Item(ItemId.DeadEye), isRight: true);
+            Assert.IsFalse(stage.Fight.RightClick);
+            Click(ShopPlaces.Close);
+            Assert.IsFalse(Window.IsShown);
+
+            // Nothing is remembered from a match to the next one.
+            Press(Keys.pKey);
+            Window.Forget();
+            Assert.IsFalse(Window.IsShown);
+        }
+
+        // ---- 4 -----------------------------------------------------------------------------------------------------------------------------
+
+        [TestCase(1920, 1080)]
+        [TestCase(1280, 720)]
+        [TestCase(960, 1040)] // half of a screen
+        [TestCase(3440, 1440)]
+        public void Sizes(int width, int height)
+        {
+            Screen.SetResolution(width, height, FullScreenMode.Windowed);
+            Engine.Frame();
+            Frames(400); // until .NET has made fast code of it
+            long closed = Measure();
+            Assert.AreEqual(0, closed, "closed");
+
+            Press(Keys.pKey);
+            Shop.Earned = 1_700;
+            Shop.IsSwapSuggested = true;
+            foreach (ItemId item in new[] { ItemId.IronSoles, ItemId.Grudgebearer, ItemId.PlateScrap }) Shop.Buy(item);
+            Wait(2f);
+            float unit = ShopPlaces.UnitOf(stage.View);
+            Rect window = ShopPlaces.Of(HudPen.Area(stage.View), unit);
+            foreach (ItemDef item in ItemTable.All)
+            {
+                PointAt(ShopPlaces.Item(item.Id));
+                Engine.Frame();
+                AssertFits(window, item.Name);
+                // The words end above the small signs.
+                float last = Engine.Writing.Where(w => w.Text != null && w.Text.Length > 0 && Inside(w.Place, ShopPlaces.Details) && w.Text != "Made of" && w.Text != "Goes into" && w.Text.Length > 1 && !Inside(w.Place, ShopPlaces.Buy)).Max(w => w.Place.yMax);
+                Assert.LessOrEqual(last, Engine.Writing.Single(w => w.Text == "Made of" || w.Text == "Goes into").Place.y + 0.5f, item.Name);
+            }
+            // The mouse finds everything at every size.
+            Click(ShopPlaces.Item(ItemId.Cinderbook));
+            Assert.AreEqual(ItemId.Cinderbook, Window.Picked);
+            Frames(400);
+            Assert.LessOrEqual(Measure(), 64, "open, and nothing changes");
+
+            void Frames(int count)
+            {
+                for (int i = 0; i < count; i++) Engine.Frame();
+            }
+
+            long Measure()
+            {
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                Frames(20);
+                long all = GC.GetAllocatedBytesForCurrentThread() - before;
+                stage.IsOff = true;
+                before = GC.GetAllocatedBytesForCurrentThread();
+                Frames(20);
+                stage.IsOff = false;
+                return (all - (GC.GetAllocatedBytesForCurrentThread() - before)) / 20;
+            }
+        }
+
+        // Everything lies in the window, and no word is wider than its place.
+        private static void AssertFits(Rect window, string what)
+        {
+            foreach (DrawnBox box in Engine.Writing)
+            {
+                Assert.IsTrue(box.Place.x >= window.x - 0.5f && box.Place.xMax <= window.xMax + 0.5f && box.Place.y >= window.y - 0.5f && box.Place.yMax <= window.yMax + 0.5f, $"{what}: {box.Text} at {box.Place}");
+                Assert.IsTrue(box.Place.x >= -0.5f && box.Place.y >= -0.5f && box.Place.xMax <= Screen.width + 0.5f && box.Place.yMax <= Screen.height + 0.5f);
+            }
+        }
+    }
+}

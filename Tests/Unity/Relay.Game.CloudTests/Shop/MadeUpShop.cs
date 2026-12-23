@@ -1,0 +1,100 @@
+using System;
+using System.Collections.Generic;
+using Relay.Sim;
+using UnityEngine;
+
+namespace Relay.Game.Tests
+{
+    /// <summary>A shop on made-up gold with the real rules behind it, which does what is asked at once.</summary>
+    internal sealed class MadeUpShop : IShop
+    {
+        private ItemBuild build = ItemTable.Builds[0];
+        private bool isSwapped;
+
+        public HeroBag Bag { get; private set; } = new HeroBag();
+        public int Earned { get; set; }
+        public List<string> Asked { get; } = new List<string>();
+
+        public int Version { get; set; } = 1;
+        public HeroStats Hero => build.Hero;
+        public int Level { get; set; } = 1;
+        public int Gold => Bag.PocketGold(Earned);
+        public IReadOnlyList<ItemId> Slots => Bag.Slots;
+        public bool IsOpen { get; set; } = true;
+        public int LastHurtTick { get; set; }
+        public string Spec { get; set; } = "Iron Body";
+        public IReadOnlyList<ItemId> Goals { get; private set; } = ItemTable.Builds[0].Items;
+        public NextPurchase? Next
+        {
+            get
+            {
+                // The advice makes a list, so it is only asked for when something has changed.
+                if (adviceFor == (Version, Earned)) return advice;
+                adviceFor = (Version, Earned);
+                return advice = ShopAdvice.Next(Bag, Earned, Goals);
+            }
+        }
+
+        private (int, int) adviceFor;
+        private NextPurchase? advice;
+
+        public ItemId SwapItem => IsSwapSuggested && !isSwapped ? build.SwapItem : ItemId.None;
+        public SwapWhen SwapWhy => build.SwapWhen;
+        public bool IsSwapSuggested { get; set; }
+        public int UndoCount => Bag.UndoCount;
+
+        public void Play(ItemBuild which) => (build, Goals, Spec, Version) = (which, which.Items, which.Spec, Version + 1);
+
+        public void AddOtherStats(List<StatStack> to) { }
+        public int PriceNow(ItemId item) => Bag.PriceNow(item);
+        public ShopRefusal WhyNot(ItemId item) => Bag.Clone().Buy(item, Earned, IsOpen);
+
+        public void Buy(ItemId item) => Do($"buy {item}", () => Bag.Buy(item, Earned, IsOpen));
+        public void Sell(int slot) => Do($"sell {slot}", () => Bag.Sell(slot, IsOpen));
+        public void Undo() => Do("undo", () => Bag.Undo(IsOpen));
+
+        public void TakeSwap()
+        {
+            Asked.Add("swap");
+            (Goals, isSwapped, Version) = (build.Swapped(), true, Version + 1);
+        }
+
+        private void Do(string what, Func<ShopRefusal> how)
+        {
+            Asked.Add(what);
+            if (how() == ShopRefusal.None) Version++;
+        }
+    }
+
+    /// <summary>What will put the shop on the screen, with nothing else on it.</summary>
+    internal sealed class ShopStage : MonoBehaviour
+    {
+        private readonly ShopControls controls = new ShopControls();
+        private readonly HudPen pen = new HudPen();
+
+        public ShopWindow Window { get; } = new ShopWindow();
+        public MadeUpShop Shop { get; set; } = new MadeUpShop();
+        public Camera View { get; set; }
+
+        /// <summary>What is left for the fight.</summary>
+        public DuelButtons Fight;
+
+        /// <summary>To measure what everything else costs.</summary>
+        public bool IsOff { get; set; }
+
+        private void Update()
+        {
+            if (IsOff) return;
+            Window.Update(Shop, controls.Read(Window.IsTyping), View, Time.unscaledTime);
+            Fight = DuelControls.Read(View);
+            Window.Filter(ref Fight, View);
+        }
+
+        private void OnGUI()
+        {
+            if (!IsOff) Window.Draw(pen, View, Shop);
+        }
+
+        public void Stop() => controls.Stop();
+    }
+}

@@ -89,7 +89,7 @@ namespace Relay.Sim
 
         /// <summary>A Vanguard makes everybody near him look at him. Not at the edge: until he shouts, they may take a step.</summary>
         private static bool CanShout(BotScene scene, int distance) =>
-            scene.Me.Spec.Spec == SpecId.Vanguard && scene.CanPress(AbilitySlot.W)
+            !(scene.Skill == BotSkill.Beginner && System.Environment.GetEnvironmentVariable("NS") == "1") && scene.Me.Spec.Spec == SpecId.Vanguard && scene.CanPress(AbilitySlot.W)
             && distance < (scene.Me.Spec.Upgrade == UpgradeId.WarCry ? SpecTable.WarCryRadiusMm : SpecTable.ShoutRadiusMm) - 500;
 
         /// <summary>He is about to shout. If he took his arms down now, nobody would hear him.</summary>

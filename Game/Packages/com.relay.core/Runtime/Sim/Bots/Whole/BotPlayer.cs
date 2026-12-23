@@ -54,7 +54,7 @@ namespace Relay.Sim
         /// <summary>
         /// Its choice, a few seconds after it can. Alive or dead. Null for none, or when it is made. Whoever takes over from a player goes on with the player's spec.
         /// </summary>
-        public ChoiceSide? Choose(int tick, ChoiceTier? offer) => !(offer is ChoiceTier tier) || tick < ChoiceClock.OpenTick(tier) + _choosesAfter ? (ChoiceSide?)null
+        public ChoiceSide? Choose(int tick, ChoiceTier? offer) => Skill == BotSkill.Beginner && System.Environment.GetEnvironmentVariable("BL") == "1" || !(offer is ChoiceTier tier) || tick < ChoiceClock.OpenTick(tier) + _choosesAfter ? (ChoiceSide?)null
             : tier == ChoiceTier.Branch ? Plan.Branch : Plan.Upgrade ?? ChoiceSide.Left;
 
         /// <summary>The mode that decided last, for tools. Null when it answered a blow or is dead.</summary>

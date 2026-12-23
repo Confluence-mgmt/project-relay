@@ -325,10 +325,14 @@ namespace Relay.Sim
 
         // ---- health ------------------------------------------------------------------------------------------------------------------
 
-        /// <summary>He has just lost health, to anything. Ask after each loss, while he lives.</summary>
+        /// <summary>
+        /// He has just lost health, to anything: a camp and a minion too. Ask after each loss, while he lives, whatever he owns: it also ends his
+        /// calm for Slow Blood.
+        /// </summary>
         /// <returns>A shield, heal power included.</returns>
         public static PassiveGift Hurt(int now, in ItemHero hero, int health)
         {
+            hero.Memory.LastFightTick = now;
             if (health <= 0 || !hero.Owned.Has(ItemPassive.Unfallen) || now < hero.Memory.UnfallenReadyTick) return default;
             if ((long)health * StatTable.FullBp >= (long)hero.MaxHealth * ItemTable.UnfallenBelowBp) return default;
             hero.Memory.UnfallenReadyTick = now + ItemTable.UnfallenAgainTicks;

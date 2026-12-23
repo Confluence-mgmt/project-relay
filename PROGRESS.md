@@ -35,6 +35,11 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-118 | Specs as plain rules | 23 Dec |
+| T-095 | Stats, items and two specs for each hero, designed and measured | 23 Dec |
+| T-114 | Keys and settings, with colours for the colour-blind | 23 Dec |
+| T-100 | Rooms over the network: open, join, pick, play, fetch the result | 23 Dec |
+| T-111 | One look for the whole screen | 23 Dec |
 | T-099 | The end of a match and the table on Tab | 23 Dec |
 | T-107 | A bare machine can build the project | 23 Dec |
 | T-109 | Items and the shop as plain rules | 23 Dec |
@@ -50,11 +55,6 @@ Acceptance cases passed: 0 of the spec's 44.
 | T-084 | Who gains from lag, checked by itself | 23 Dec |
 | T-094 | A room for six friends, as rules | 23 Dec |
 | T-091 | The match says who is who | 23 Dec |
-| T-073 | See the whole match in Unity | 23 Dec |
-| T-049 | The game window keeps up | 23 Dec |
-| T-083 | Charging into a crowd without jumps | 23 Dec |
-| T-081 | Bots fill the empty seats | 23 Dec |
-| T-068 | Camps that bite and break | 23 Dec |
 
 Earlier ones: `docs/archive/merged-2026-12.md`.
 
@@ -68,6 +68,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 93 | 6 | 67 | 1 |
+| 98 | 6 | 86 | 1 |
 
 The first two check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.

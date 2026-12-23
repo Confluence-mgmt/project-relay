@@ -14,20 +14,19 @@ namespace Relay.Sim.Tests.Stats
 
         /// <summary>The table for Michael in STATS.md, level 1, and level 10 worked out by hand from its growth.</summary>
         [Theory]
-        [InlineData("Jinwoo", 980, 25, 30, 100, "1.00", 5500, 1322, 38, 39, 127, 1350)]
+        [InlineData("Jinwoo", 880, 25, 30, 100, "1.00", 5500, 1222, 38, 39, 127, 1350)]
         [InlineData("Braum", 1100, 35, 32, 92, "0.91", 5000, 1505, 53, 43, 114, 1080)]
         [InlineData("Kite", 830, 18, 26, 76, "1.15", 5400, 1127, 29, 35, 98, 1800)]
-        [InlineData("Sable", 865, 18, 28, 68, "0.94", 5100, 1171, 29, 37, 86, 900)]
+        [InlineData("Sable", 865, 18, 28, 68, "0.95", 5100, 1171, 29, 37, 86, 900)]
         [InlineData("Vex", 880, 23, 30, 86, "1.11", 5800, 1204, 36, 39, 113, 1350)]
-        [InlineData("Mira", 950, 20, 30, 79, "1.03", 5200, 1274, 31, 39, 97, 900)]
+        [InlineData("Mira", 950, 20, 30, 79, "1.05", 5200, 1274, 31, 39, 97, 900)]
         public void The_six_heroes(string name, int health, int armor, int magicResist, int damage, string perSecond, int speed,
             int health10, int armor10, int magicResist10, int damage10, int attackSpeed10)
         {
             var hero = StatTable.Heroes.Single(h => h.Name == name);
             var first = Sheet(hero, 1);
             Assert.Equal(new[] { health, armor, magicResist, damage, speed, 0 }, new[] { Health, Armor, MagicResist, AttackDamage, MoveSpeed, AttackSpeed }.Select(s => first[s]));
-            // Whole ticks: 0.95 and 1.05 a second are not possible with them, 32 ticks are 0.94 and 29 are 1.03.
-            Assert.Equal(perSecond, (30.0 / hero.BasicTicks).ToString("0.00", CultureInfo.InvariantCulture));
+            Assert.Equal(perSecond, (3_000.0 / hero.BasicHundredths).ToString("0.00", CultureInfo.InvariantCulture));
             var last = Sheet(hero, 10);
             Assert.Equal(new[] { health10, armor10, magicResist10, damage10, speed, attackSpeed10 }, new[] { Health, Armor, MagicResist, AttackDamage, MoveSpeed, AttackSpeed }.Select(s => last[s]));
             Assert.All(Enumerable.Range(0, StatTable.StatCount), i => Assert.Equal((0, 0), (last.Bonus((StatKind)i), last.FromItems((StatKind)i))));
@@ -72,13 +71,13 @@ namespace Relay.Sim.Tests.Stats
             var plain = Sheet(StatTable.Jinwoo, 1, new(spike), new(mail), new(grudge, 5));
             Assert.Equal((120, 20, 10), (plain[AttackDamage], plain.Bonus(AttackDamage), plain.FromItems(AttackDamage)));
             Assert.Equal((45, 20, 20), (plain[Armor], plain.Bonus(Armor), plain.FromItems(Armor)));
-            Assert.Equal((1060, 80, 80), (plain[Health], plain.Bonus(Health), plain.FromItems(Health)));
+            Assert.Equal((960, 80, 80), (plain[Health], plain.Bonus(Health), plain.FromItems(Health)));
 
-            // 120% of what items give, but not of stacks, and 6% less of the health of the level: 980 * 0.94 = 921.2, with 80 more 1,001.
+            // 120% of what items give, but not of stacks, and 6% less of the health of the level: 880 * 0.94 = 827.2, with 80 more 907.
             var glassCannon = Other(new(AttackDamage, 2_000, StatBonusKind.OfItems), new(Health, -600, StatBonusKind.OfLevel));
             var spec = Sheet(StatTable.Jinwoo, 1, new(spike, 2), new(mail), new(grudge, 5), new(glassCannon));
             Assert.Equal((134, 34, 24), (spec[AttackDamage], spec.Bonus(AttackDamage), spec.FromItems(AttackDamage)));
-            Assert.Equal((1001, 21, 80), (spec[Health], spec.Bonus(Health), spec.FromItems(Health)));
+            Assert.Equal((907, 27, 80), (spec[Health], spec.Bonus(Health), spec.FromItems(Health)));
 
             // Everything: (76 + 10) * 1.16 = 99.76. The archer who shoots 15% slower.
             var longbow = Sheet(StatTable.Kite, 1, new(spike), new(Other(new(AttackDamage, 1_600, StatBonusKind.OfAll), new(AttackSpeed, -1_500))));
@@ -97,11 +96,11 @@ namespace Relay.Sim.Tests.Stats
             StatSheet Jinwoo(int level) => Sheet(StatTable.Jinwoo, level, new StatStack(Item(Flat(AttackDamage, 30))));
             int Of(StatSheet sheet, AmountId id) => sheet.AmountOf(sheet.Hero.Ability(id));
 
-            // Each jab 55 +25% AD, the cross 200 +90%, the dragon 300 +120%. The AD of the level is not in it.
-            Assert.Equal(new[] { 62, 227, 336 }, new[] { AmountId.Jab, AmountId.Cross, AmountId.Dragon }.Select(n => Of(Jinwoo(1), n)));
-            // Level 5: 116%, so 63.8 + 7.5, 232 + 27, 348 + 36. Rounded once: 71.3 and not 63 + 7.
-            Assert.Equal(new[] { 71, 259, 384 }, new[] { AmountId.Jab, AmountId.Cross, AmountId.Dragon }.Select(n => Of(Jinwoo(5), n)));
-            Assert.Equal(new[] { 300, 312, 324, 336, 348, 396, 408, 420, 471, 483 }, Enumerable.Range(1, 10).Select(level => Of(Sheet(StatTable.Jinwoo, level), AmountId.Dragon)));
+            // Each jab 55 +25% AD, the cross 200 +90%, the dragon 200 +120%. The AD of the level is not in it.
+            Assert.Equal(new[] { 62, 227, 236 }, new[] { AmountId.Jab, AmountId.Cross, AmountId.Dragon }.Select(n => Of(Jinwoo(1), n)));
+            // Level 5: 116%, so 63.8 + 7.5, 232 + 27, 232 + 36. Rounded once: 71.3 and not 63 + 7.
+            Assert.Equal(new[] { 71, 259, 268 }, new[] { AmountId.Jab, AmountId.Cross, AmountId.Dragon }.Select(n => Of(Jinwoo(5), n)));
+            Assert.Equal(new[] { 200, 208, 216, 224, 232, 264, 272, 280, 314, 322 }, Enumerable.Range(1, 10).Select(level => Of(Sheet(StatTable.Jinwoo, level), AmountId.Dragon)));
             // The steps at 6 and 9 are for R alone. The cross of Q goes on with 4% a level.
             Assert.Equal(new[] { 200, 208, 216, 224, 232, 240, 248, 256, 264, 272 }, Enumerable.Range(1, 10).Select(level => Of(Sheet(StatTable.Jinwoo, level), AmountId.Cross)));
             Assert.Equal(new[] { 100, 116, 120, 136 }, new[] { 1, 5, 6, 10 }.Select(level => Of(Sheet(StatTable.Braum, level), AmountId.Shoulder)));

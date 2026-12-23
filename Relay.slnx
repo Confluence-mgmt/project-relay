@@ -9,6 +9,7 @@
   <Folder Name="/Server/">
     <Project Path="Server/Relay.Rooms/Relay.Rooms.csproj" />
     <Project Path="Server/Relay.Server/Relay.Server.csproj" />
+    <Project Path="Server/Relay.Service/Relay.Service.csproj" />
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="Tests/Relay.Architecture.Tests/Relay.Architecture.Tests.csproj" />
@@ -17,6 +18,7 @@
     <Project Path="Tests/Relay.Protocol.Tests/Relay.Protocol.Tests.csproj" />
     <Project Path="Tests/Relay.Rooms.Tests/Relay.Rooms.Tests.csproj" />
     <Project Path="Tests/Relay.Server.Tests/Relay.Server.Tests.csproj" />
+    <Project Path="Tests/Relay.Service.Tests/Relay.Service.Tests.csproj" />
     <Project Path="Tests/Relay.Sim.Tests/Relay.Sim.Tests.csproj" />
     <Project Path="Tests/Relay.Tools.Tests/Relay.Tools.Tests.csproj" />
   </Folder>

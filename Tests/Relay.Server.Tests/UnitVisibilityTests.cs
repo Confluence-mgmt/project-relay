@@ -325,12 +325,12 @@ namespace Relay.Server.Tests
             var ranked = (MatchEventKind.RankReached, 1, 0, 1);
             (MatchEventKind, int, int, int) Gold(int hero, int other, int amount) => (MatchEventKind.GoldEarned, hero, other, amount);
             (MatchEventKind, int, int, int)[] Heard(int client) => clients[client].Received.OfType<AnnouncementMessage>().Select(a => (a.Kind, a.UnitId, a.OtherId, a.Amount)).ToArray();
-            // 120 for the takedown, less a quarter of what the dead one was behind the average of blue: 376 / 3.
-            Assert.Equal(new[] { Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 101, 8), Gold(1, 5, 89), fell, ranked }, Heard(0));
+            // 120 for the takedown, because the dead one had no bounty yet (ruling R88).
+            Assert.Equal(new[] { Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 101, 8), Gold(1, 5, 120), fell, ranked }, Heard(0));
             Assert.Equal(new[] { Gold(2, 15, 60), Gold(2, EntityIds.None, 8), fell, ranked }, Heard(1));
             Assert.Equal(new[] { fell }, Heard(2));
 
-            Assert.Equal(new[] { 337, 68, 0 }, clients.Select(c => c.Views[^1].Match!.Gold));
+            Assert.Equal(new[] { 368, 68, 0 }, clients.Select(c => c.Views[^1].Match!.Gold));
             var hero = clients[1].Views[^1].Find(1)!.Value;
             Assert.Equal((1, 1_240, 1_240), (hero.Rank, hero.Hp, hero.MaxHp));
             Assert.All(clients, c => Assert.Contains(c.Views, v => v.Match!.Find(15) is { Hp: 1_800, MaxHp: 2_400 }));

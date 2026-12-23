@@ -134,7 +134,7 @@ namespace Relay.Game.Tests
             yield return null;
             yield return null;
             MatchPanel panel = screen.Match.Panel;
-            Assert.AreEqual((900, 280, 120, 7), (panel.Tick, panel.Gold, panel.Gain, panel.OwnReturn));
+            Assert.AreEqual((900, 280, 120, (int?)7), (panel.Tick, panel.Gold, panel.Gain, panel.OwnReturn));
             CollectionAssert.AreEqual(new[] { "RED 1 has fallen, back in 5 s", "YOU have fallen, back in 8 s" }, panel.News.Select(n => n.Text));
             CollectionAssert.AreEqual(new[] { CampTimerKind.Standing, CampTimerKind.Returns, CampTimerKind.Unknown, CampTimerKind.Over }, panel.Timers.Select(t => t.Kind));
 

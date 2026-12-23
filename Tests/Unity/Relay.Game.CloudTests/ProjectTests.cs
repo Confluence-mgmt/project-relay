@@ -91,7 +91,22 @@ namespace Relay.Game.Tests
             StringAssert.Contains($"'{LaunchOptions.NameArgument}', $Name", script);
             StringAssert.Contains("if (Test-ServerKnows '--bots') { $botOptions = @('--bots', $Bots) }", script);
             StringAssert.Contains("'--replay', $replay) + $botOptions)", script);
+            // Whoever just double-clicks plays against beginners, in both files.
+            string match = File.ReadAllText(Path.Combine(Root, "scripts", "play-match.ps1"));
+            foreach (string file in new[] { script, match }) StringAssert.Contains("[string]$Bots = 'beginner'", file);
             StringAssert.Contains($"'{LaunchOptions.MapArgument}', $map,", script);
+        }
+
+        /// <summary>
+        /// Unity brings NUnit 3.5, where tuples are equal only when their types are too: (1, 7) is not (1, (int?)7). A newer one here would let
+        /// tests pass that fail on the PC, as on 23 December 2026.
+        /// </summary>
+        [Test]
+        public void Tests_here_are_as_strict_as_in_Unity()
+        {
+            Assert.IsFalse(Is.EqualTo((1, 7)).ApplyTo((1, (int?)7)).IsSuccess);
+            Assert.IsFalse(Is.EqualTo((1, 7)).ApplyTo((1, 7L)).IsSuccess);
+            Assert.IsTrue(Is.EqualTo((1, 7)).ApplyTo((1, 7)).IsSuccess);
         }
 
         /// <summary>Windows PowerShell 5.1 reads a file without a mark in the old Windows alphabet, so anything but plain letters breaks it.</summary>

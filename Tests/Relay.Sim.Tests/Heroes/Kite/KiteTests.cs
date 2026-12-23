@@ -138,16 +138,20 @@ namespace Relay.Sim.Tests.Heroes.Kite
         public void A_walking_minion_or_camp_is_met_on_its_way()
         {
             // On the tick 4 after the release the arrow flies from 2,667 to 3,333 mm. Its edge would then be 50 mm short of the target. If that one
-            // steps 100 mm nearer on this tick it is hit on it, otherwise one tick later. The same for one who steps into the line from the side.
+            // steps 100 mm nearer on this tick it is hit on it, otherwise one tick later.
             foreach (bool isCamp in new[] { false, true })
-                foreach (var (step, isHitOn) in new[] { (At(0, 0), 5), (At(-100, 0), 4), (At(100, 0), 5) })
+                foreach (var (step, isHitOn, isBeside) in new[] { (At(0, 0), 5, false), (At(-100, 0), 4, false), (At(100, 0), 5, false), (At(0, 100), 4, true) })
                 {
                     var battle = new UnitBattle(hero: KiteKit.Practice);
                     int id = isCamp ? CampMatch.Fang : battle.Minion(Team.Red, 0, 0);
                     battle.Until(301);
                     if (isCamp) battle.World.Camps[0].Place += At(500, 0); // so that he shoots from inside its ring
                     Assert.True(battle.World.TryFind(id, out var unit));
-                    battle.Place(0, unit.Place.X - (3_333 + 500 + unit.RadiusMm + 50), unit.Place.Y);
+                    int touch = 500 + unit.RadiusMm;
+                    if (!isBeside) battle.Place(0, unit.Place.X - (3_333 + touch + 50), unit.Place.Y);
+                    // 200 mm ahead of the arrow and 2 mm clear of its edge, on its way out of the line: for a minion that is 828 mm beside it. The arrow
+                    // touches it early in the tick, and where it ends the arrow would have missed.
+                    else battle.Place(0, unit.Place.X - (2_667 + 200), unit.Place.Y - ((int)Math.Sqrt(touch * touch - 200 * 200) + 2));
                     const int release = 301 + 6;
                     battle.Units.At(release + 4, _ => Move(step));
                     battle.Send(0, Verb.CastQ, x: 1_000).Until(330);
@@ -334,7 +338,7 @@ namespace Relay.Sim.Tests.Heroes.Kite
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("1d3c147bcf67bd9f", original[^1].ToString("x16"));
+            Assert.Equal("b849d413ba60afed", original[^1].ToString("x16"));
         }
 
         [Fact]

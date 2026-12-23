@@ -7,6 +7,7 @@ namespace UnityEngine
     {
         public static double realtimeSinceStartupAsDouble => Engine.Seconds;
         public static float unscaledTime => (float)Engine.Seconds;
+        public static int frameCount => Engine.FrameNumber;
         public static float unscaledDeltaTime => (float)Engine.FrameSeconds;
     }
 
@@ -18,7 +19,7 @@ namespace UnityEngine
         public static event LogCallback logMessageReceived;
         public static bool isEditor => true;
         public static string unityVersion => "";
-        public static bool isFocused => true;
+        public static bool isFocused { get; set; } = true; // a test may take it away
         public static int targetFrameRate { get; set; }
         public static void Quit(int exitCode) { }
         internal static void Hear(string text, LogType type = LogType.Log) => logMessageReceived?.Invoke(text, "", type);

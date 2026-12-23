@@ -7,14 +7,28 @@ namespace UnityEngine.InputSystem
     {
         public class ButtonControl
         {
-            private int pressedIn = -1;
+            private int pressedIn = -1, firstAskedIn = -1;
+            private bool isTap;
 
-            /// <summary>A test sets it before a frame, and it is over with that frame.</summary>
+            /// <summary>
+            /// A test sets it before a frame, and it is over with that frame. As in the Input System 1.20: one that goes up again in the same frame
+            /// counts too, but not on the frame on which somebody asks for the very first time.
+            /// </summary>
             public bool wasPressedThisFrame
             {
-                get => pressedIn == Engine.FrameNumber;
-                set => pressedIn = value ? Engine.FrameNumber : -1;
+                get
+                {
+                    if (firstAskedIn < 0) firstAskedIn = Engine.FrameNumber;
+                    return pressedIn == Engine.FrameNumber && !(isTap && firstAskedIn == Engine.FrameNumber);
+                }
+                set => (pressedIn, isTap) = (value ? Engine.FrameNumber : -1, false);
             }
+
+            /// <summary>Down and up again before the next frame.</summary>
+            public void Tap() => (pressedIn, isTap) = (Engine.FrameNumber, true);
+
+            /// <summary>As a device that has just been plugged in: nobody has asked it anything.</summary>
+            public void BeNew() => firstAskedIn = -1;
 
             /// <summary>A test sets it, and takes it back.</summary>
             public bool isPressed { get; set; }

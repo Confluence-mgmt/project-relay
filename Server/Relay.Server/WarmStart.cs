@@ -17,8 +17,8 @@ namespace Relay.Server
         private const int FrameMs = 17;
 
         /// <param name="like">The match that will be played. Nothing of it is touched, not even its seed.</param>
-        /// <returns>How many ticks were played. Fewer than <see cref="Ticks"/> when something was wrong, which the real match will say.</returns>
-        public static int Play(MatchSettings like)
+        /// <returns>The match, after <see cref="Ticks"/> ticks, or fewer when something was wrong, which the real match will say.</returns>
+        public static MatchHost Play(MatchSettings like)
         {
             var host = new MatchHost(new MatchSettings { StartPlayers = 1, Seed = like.Seed ^ 1, Map = like.Map, Heroes = like.Heroes, Bots = like.Bots });
             var (client, server) = MemoryChannel.CreatePair(LinkConditions.Perfect, 1);
@@ -44,7 +44,7 @@ namespace Relay.Server
                 host.Advance(now);
             }
             client.Dispose();
-            return host.World.Tick;
+            return host;
 
             void Send(Message message)
             {

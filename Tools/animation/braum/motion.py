@@ -40,9 +40,18 @@ if RIG:
 C.CLIPS = HERE / "clips"; deliver.OUT = HERE / "fbx"; deliver.NOTE = deliver.OUT / "made-from.json"
 
 # ---- the rules -------------------------------------------------------------------------------------------------------------------
-KIT = REPO / "Game/Packages/com.relay.core/Runtime/Sim/Heroes/Braum/BraumKit.cs"; SPEC = REPO / "SPEC.md"
-def rules(kit=None):
-    """Every number a move of his depends on, read from the simulation's own file. Rampart comes from the spec only while the kit has none (T-086)."""
+KIT = REPO / "Game/Packages/com.relay.core/Runtime/Sim/Heroes/Braum/BraumKit.cs"; SPEC = REPO / "SPEC.md"; TABLE = REPO / "Game/Packages/com.relay.core/Runtime/Sim/Stats/StatTable.cs"
+def stats(table=None, maker=None):
+    """His row in the table of stats (T-110): speed, range, period, windup. Each number goes by the name HeroStats gives it, so a new column shifts nothing."""
+    row = re.search(r'new HeroStats\("Braum",(.*)', table or TABLE.read_text()); names = re.search(r"HeroStats\(string name, ([^)]*)\)", maker or TABLE.with_name("HeroStats.cs").read_text())
+    if not row or not names: raise ValueError(f"no {'row for Braum in ' + TABLE.name if not row else 'constructor in HeroStats.cs'}: did the table of stats change its shape?")
+    got = dict(zip((p.split()[-1] for p in names.group(1).split(",")), re.findall(r"Line\([^)]*\)|[\d_]+", row.group(1)))); out = {}
+    for ours, theirs in dict(speed="moveSpeedMm", reach="rangeMm", period="basicHundredths", basic="windupTicks").items():
+        if not re.fullmatch(r"[\d_]+", got.get(theirs, "")): raise ValueError(f"no number '{theirs}' for Braum in {TABLE.name}")
+        out[ours] = int(got[theirs].replace("_", ""))
+    return dict(basic=out["basic"], period=out["period"]//100, reach=out["reach"]/1000, speed=out["speed"]/1000)
+def rules(kit=None, table=None):
+    """Every number a move of his depends on, read from the simulation's own files. Rampart comes from the spec only while the kit has none (T-086)."""
     kit = re.sub(r"//.*", "", kit or KIT.read_text()); num = lambda x: int(x.replace("_", ""))
     def part(k):
         m = re.search(rf"\b{k}: new AbilityDef\(", kit)
@@ -51,8 +60,12 @@ def rules(kit=None):
         while deep: deep += {"(": 1, ")": -1}.get(kit[i], 0); i += 1
         return kit[m.end():i]
     def get(text, name): m = re.search(rf"\b{name}: ([\d_]+)", text); return num(m.group(1)) if m else None
-    basic = kit[kit.index("new BasicAttackDef("):]; q, w, e, r = (part(k) for k in "qwer"); out = dict(basic=get(basic, "windupTicks"), period=get(basic, "periodTicks"), reach=get(basic, "rangeMm")/1000, sweep=get(q, "firstTick"), sweep_free=get(q, "controlTick"), sweep_half=get(q, "halfAngleDegrees"), sweep_reach=get(q, "rangeMm")/1000,
-        guard=get(w, "windowTicks"), guard_free=get(w, "controlTick"), guard_half=get(w, "halfAngleDegrees"), go=get(e, "firstTick"), go_ticks=get(e, "ticks"), go_free=get(e, "controlTick"), go_far=get(e, "distanceMm")/1000)
+    def must(k, name):
+        x = get(part(k), name)
+        if x is None: raise ValueError(f"no '{name}' for his {k.upper()} in {KIT.name}")
+        return x
+    r = part("r"); out = dict(stats(table), sweep=must("q", "firstTick"), sweep_free=must("q", "controlTick"), sweep_half=must("q", "halfAngleDegrees"), sweep_reach=must("q", "rangeMm")/1000,
+        guard=must("w", "windowTicks"), guard_free=must("w", "controlTick"), guard_half=must("w", "halfAngleDegrees"), go=must("e", "firstTick"), go_ticks=must("e", "ticks"), go_free=must("e", "controlTick"), go_far=must("e", "distanceMm")/1000)
     out["stop"] = out["go"] + out["go_ticks"]; wall = next((get(r, n) for n in ("riseTick", "releaseTick", "firstTick") if get(r, n)), None) if r else None
     spec = SPEC.read_text(); built = re.search(r"wall: new WallDef\(", r or ""); say = re.search(r"R Rampart,.*?After ([\d.]+) s create a ([\d.]+) m by ([\d.]+) m wall.*?within ([\d.]+) m for ([\d.]+) s\. Deal \d+ within ([\d.]+) m", spec).groups()
     out.update(dict(wall_ticks=get(r[built.end():], "ticks"), wall_long=get(r, "lengthMm"), wall_wide=get(r, "widthMm"), wall_reach=get(r, "rangeMm"), wall_hurts=get(r, "hurtsWithinMm")) if built else {}); [out.__setitem__(k, x/1000) for k, x in list(out.items()) if k in ("wall_long", "wall_wide", "wall_reach", "wall_hurts") and x]

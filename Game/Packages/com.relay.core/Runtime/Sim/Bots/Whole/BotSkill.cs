@@ -14,9 +14,9 @@ namespace Relay.Sim
         /// Somebody in his first ten matches. Knows what the buttons do, but presses one, looks what it did, and thinks of the next one much later. Clicks beside
         /// people, moves on before the blow has landed, thinks he is stronger than he is, goes home too late, and forgets the map. He never just stands there.
         /// </summary>
-        public static readonly BotSkill Beginner = new BotSkill("beginner", thinkTicks: 24, reactionTicks: 24, commandGapTicks: 15, lastHitErrorHp: 130,
+        public static readonly BotSkill Beginner = new BotSkill("beginner", thinkTicks: 24, reactionTicks: 24, commandGapTicks: 15, lastHitErrorHp: 150,
             aimErrorDegrees: 20, guardPercent: 10, guardErrorTicks: 8, pressPercent: 25, misjudgePercent: 40, planPercent: 5, latePlanPercent: 30, sensePercent: 5,
-            slipPercent: 50, fidgetPercent: 45, noticeTicks: 150, hesitateTicks: 30, homePercent: 20, bravePercent: 20, restTicks: 180, smithPercent: 35, smithFromTicks: 240);
+            slipPercent: 56, fidgetPercent: 52, noticeTicks: 150, hesitateTicks: 30, homePercent: 20, bravePercent: 20, restTicks: 180, smithPercent: 35, smithFromTicks: 240);
 
         /// <summary>Plays now and then and knows the game. Does the same wrong things less often, and late in the match goes with the others to end it.</summary>
         public static readonly BotSkill Regular = new BotSkill("regular", thinkTicks: 18, reactionTicks: 20, commandGapTicks: 12, lastHitErrorHp: 110,

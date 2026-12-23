@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -68,11 +69,14 @@ namespace Relay.Game
             return new Rect(name.x + KeyName + place * (KeyBox + Look.Gap), name.y, KeyBox, name.height);
         }
 
-        /// <summary>The fight on the left, everything else on the right.</summary>
-        public static bool IsRight(ActionGroup group) => group != ActionGroup.Fight;
+        /// <summary>The fight and the shop on the left, the camera and the match on the right.</summary>
+        public static bool IsRight(ActionGroup group) => group >= ActionGroup.Camera;
 
         private static float ColumnOf(ActionGroup group) => IsRight(group) ? Content + KeyColumn + Right : Content;
-        private static float TopOf(ActionGroup group) => group == ActionGroup.Match ? KeysTop + KeyHead + CountOf(ActionGroup.Camera) * KeyRow + 12f : KeysTop;
+        private static float TopOf(ActionGroup group) => group == ActionGroup.Shop || group == ActionGroup.Match ? SecondTop : KeysTop;
+
+        // Both columns have their second title on the same line, below the longer of the two first ones.
+        private static readonly float SecondTop = KeysTop + KeyHead + Math.Max(CountOf(ActionGroup.Fight), CountOf(ActionGroup.Camera)) * KeyRow + 12f;
 
         private static float RowOf(GameAction action)
         {
@@ -137,7 +141,7 @@ namespace Relay.Game
 
         private static IReadOnlyList<SettingId>[] Sorted()
         {
-            var pages = new List<SettingId>[System.Enum.GetValues(typeof(SettingPage)).Length];
+            var pages = new List<SettingId>[Enum.GetValues(typeof(SettingPage)).Length];
             for (int i = 0; i < pages.Length; i++) pages[i] = new List<SettingId>();
             foreach (SettingInfo info in SettingInfo.All) pages[(int)info.Page].Add(info.Id);
             return pages;

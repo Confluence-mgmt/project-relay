@@ -8,7 +8,7 @@ namespace Relay.Game
     {
         private static readonly string[] Pages = { "Keys", "Fight", "Camera", "Screen", "Sound" };
         private static readonly string[] Presets = { "League", "Dota", "Heroes of the Storm" };
-        private static readonly string[] Groups = { "Fight", "Camera", "Match" };
+        private static readonly string[] Groups = { "Fight", "Shop", "Camera", "Match" };
 
         private readonly string[] keyNames = new string[Enum.GetValues(typeof(GameKey)).Length];
         private readonly KeptText[] numbers = KeptText.Many(SettingInfo.All.Count);
@@ -54,7 +54,7 @@ namespace Relay.Game
             }
 
             DrawHelp(state);
-            DrawFlat(SettingsPlaces.Reset, state.IsResetArmed ? "Really? Press again" : "Back to the start", Look.Body, state, new SettingsSpot(SettingsSpotKind.Reset), state.IsResetArmed ? Look.Red : Look.Parchment);
+            DrawFlat(SettingsPlaces.Reset, state.IsResetArmed ? "Really? Press again" : "Reset all", Look.Body, state, new SettingsSpot(SettingsSpotKind.Reset), state.IsResetArmed ? Look.Red : Look.Parchment);
             pen.DrawButton(At(SettingsPlaces.Done), "Done", state.Hover.Kind == SettingsSpotKind.Done);
             DrawFocus(SettingsPlaces.Done, state, new SettingsSpot(SettingsSpotKind.Done));
             if (state.Question != null) DrawQuestion(state);
@@ -89,7 +89,7 @@ namespace Relay.Game
         {
             KeySet keys = state.Settings.Keys;
             KeyPreset preset = keys.Preset;
-            pen.Put(At(SettingsPlaces.PresetName), "As in", Look.Body, Look.Parchment, TextAnchor.MiddleLeft);
+            pen.Put(At(SettingsPlaces.PresetName), "Keys like", Look.Body, Look.Parchment, TextAnchor.MiddleLeft);
             for (int i = 0; i < Presets.Length; i++)
                 DrawFlat(SettingsPlaces.Preset(i), Presets[i], Look.Small, state, new SettingsSpot(SettingsSpotKind.Preset, i), isChosen: i == (int)preset);
             if (preset == KeyPreset.Own) pen.Put(At(SettingsPlaces.Preset(Presets.Length)), "Your own keys", Look.Small, Look.Brass);
@@ -109,7 +109,7 @@ namespace Relay.Game
                     bool isWaiting = state.Catching is (GameAction waiting, int at) && waiting == action.Action && at == place;
                     pen.DrawPlate(At(box), isWaiting ? Look.Brass : state.Hover.Is(spot.Kind, spot.Row, spot.Part) ? Look.Lit : key == GameKey.None ? Look.Hollow : Look.Plate);
                     string name = isWaiting ? "Press a key" : keyNames[(int)key];
-                    pen.Put(At(box), name, isWaiting || name.Length > 3 ? Look.Small : Look.Body, isWaiting ? Look.Hollow : key == GameKey.None ? Look.Quiet : Look.Parchment);
+                    pen.Put(At(box), name, isWaiting || name.Length > 3 ? Look.Small : Look.Body, isWaiting ? Look.Hollow : key == GameKey.None ? Look.Lit : Look.Parchment);
                     DrawFocus(box, state, spot);
                 }
             }
@@ -169,7 +169,7 @@ namespace Relay.Game
         {
             int noKey = state.Page == SettingPage.Keys ? state.Settings.Keys.WithoutKey : 0;
             string help = state.Message ?? (state.IsCatching ? "Press the new key. Escape leaves everything as it is" : HelpOf(state.IsByKeys ? state.Focus : state.Hover));
-            if (help.Length == 0 && noKey > 0) help = without.Of(noKey, n => n == 1 ? "One action has no key" : $"{n} actions have no key");
+            if (help.Length == 0) help = noKey == 0 ? state.Page == SettingPage.Keys ? "Left click, Enter and Escape always choose, confirm and close" : "Point at something, and here stands what it does" : without.Of(noKey, n => n == 1 ? "One action has no key" : $"{n} actions have no key");
             pen.Put(At(SettingsPlaces.Help), help, Look.Body, state.Message != null ? Look.Brass : Look.Quiet, TextAnchor.MiddleLeft);
         }
 
@@ -203,7 +203,7 @@ namespace Relay.Game
             pen.Round(At(SettingsPlaces.Question), Look.Brass, Look.Corner, Look.Line);
             pen.Put(At(SettingsPlaces.QuestionTitle), question, Look.Name, Look.Parchment);
             pen.Put(At(SettingsPlaces.QuestionText), answer, Look.Body, Look.Parchment);
-            pen.DrawButton(At(SettingsPlaces.Swap), "Do it", state.Hover.Kind == SettingsSpotKind.Swap);
+            pen.DrawButton(At(SettingsPlaces.Swap), "Change it", state.Hover.Kind == SettingsSpotKind.Swap);
             DrawFocus(SettingsPlaces.Swap, state, new SettingsSpot(SettingsSpotKind.Swap));
             DrawFlat(SettingsPlaces.Leave, "Leave it", Look.Name, state, new SettingsSpot(SettingsSpotKind.Leave));
         }

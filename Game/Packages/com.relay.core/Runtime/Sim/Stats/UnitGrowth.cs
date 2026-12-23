@@ -25,6 +25,9 @@ namespace Relay.Sim
         /// <summary>Of a gate or core. Real armor: penetration and lethality count.</summary>
         public static int GateArmor(int tick, int perMinute = StatTable.GateArmorPerMinute) => Minutes(tick) * perMinute;
 
+        /// <summary>What counts of it against this one: only heroes meet it, and minions hit a gate as hard as ever.</summary>
+        public static int GateArmorAgainst(int sourceId, int tick, int perMinute = StatTable.GateArmorPerMinute) => EntityIds.IsHero(sourceId) ? GateArmor(tick, perMinute) : 0;
+
         /// <summary>What a unit does to a hero before the hero's defence. Rounded down.</summary>
         public static int DamageToHero(UnitKind kind, int firstDamage, int tick)
         {

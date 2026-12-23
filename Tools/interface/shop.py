@@ -4,7 +4,7 @@ NAMES = dict(iron_spike="Iron Spike", glow_shard="Glow Shard", heart_stone="Hear
     grudgebearer="Grudgebearer", counterweight="Counterweight", unfallen_sash="Unfallen Sash", nettle_mail="Nettle Mail", hushcloak="Hushcloak", slowheart="Slowheart", oath_banner="Oath Banner", stormstring="Stormstring", dead_eye="Dead Eye", red_thread="Red Thread", giantfeller="Giantfeller", ambushers_knife="Ambusher's Knife", nightstep_cloak="Nightstep Cloak", rustfang="Rustfang", cinderbook="Cinderbook", hollow_star="Hollow Star", frostglass="Frostglass", ash_veil="Ash Veil", kind_lantern="Kind Lantern", pactstone="Pactstone")
 KINDS = [("Fighter", "grudgebearer counterweight unfallen_sash"), ("Tank", "nettle_mail hushcloak slowheart oath_banner"), ("Marksman", "stormstring dead_eye red_thread giantfeller"), ("Assassin", "ambushers_knife nightstep_cloak rustfang"), ("Mage", "cinderbook hollow_star frostglass ash_veil"), ("Support", "kind_lantern pactstone")]
 def heading(im, x, y, s, w): e = write(im, (x, y), s, "show", 20, (240, 206, 140), "lm", 1); g = np.zeros((2, max(1, int(x+w-e-12)), 4), "u1"); g[..., :3] = (176, 126, 62); g[..., 3] = np.linspace(170, 0, g.shape[1]); lay(im, Image.fromarray(g, "RGBA"), (e+10, y+1))
-def price(im, x, y, n, can=True, size=15, anchor="mm"): write(im, (x, y), f"{n:,}", "strong", size, (255, 216, 108) if can else (196, 112, 92), anchor, 1)
+def price(im, x, y, n, can=True, size=15, anchor="mm"): write(im, (x, y), f"{n:,}", "strong", size, (255, 216, 108) if can else (142, 140, 134), anchor, 1)
 def draw(im, I, s):
     X, Y, W, H = 150, 34, 1352, 806; v = Image.new("RGBA", im.size, (4, 5, 8, 120)); im.alpha_composite(v); P = s["prices"]; gold = s["gold"]
     place(im, panel(W, H, "dark", cut=16, corner=78, lift=9, inlay=5, seed=51), X, Y)
@@ -17,8 +17,8 @@ def draw(im, I, s):
     lay(im, button(32, 32, "steel"), (X+W-50-14, Y+18-14)); lay(im, sign("cross", 14), (X+W-45, Y+23)); write(im, (X+W-66, Y+34), s["where"], "strong", 14, (148, 226, 122), "rm", 1)
     # left: what next
     lx, ly, lw = X+18, Y+64, 292; bed(lx, ly, lw, 650); portrait(im, I["jin"], lx+34, ly+36, 46, "brass", 4); write(im, (lx+68, ly+26), s["spec"], "show", 22, (255, 230, 184), "lm", 1); write(im, (lx+68, ly+48), "Recommended for you", "text", 13, QUIET, "lm", 1)
-    y = ly+74; n = s["next"]; bx = Image.new("RGBA", (lw-16, 152)); g = np.linspace(1, 0, 152)[:, None]; a = np.zeros((152, lw-16, 4), "u1"); a[..., :3] = (150, 62, 18); a[..., 3] = (30+72*g); lay(im, Image.fromarray(a, "RGBA"), (lx+8, y)); write(im, (lx+20, y+17), "NEXT", "strong", 12, (255, 190, 110), "lm", 1); icon(im, I[n[0]], lx+22, y+32, 64, "brass", glow=(255, 132, 36), cut=7); write(im, (lx+100, y+42), NAMES[n[0]], "show", 23, PARCH, "lm", 1); write(im, (lx+100, y+64), "for " + NAMES[n[1]], "text", 13, QUIET, "lm", 1); lay(im, coin(18), (lx+96, y+74)); price(im, lx+122, y+87, s["pay"].get(n[0], P[n[0]]), True, 18, "lm")
-    lay(im, button(lw-44, 34), (lx+22-14, y+108-14)); write(im, (lx+lw/2, y+125.5), "Quick buy", "show", 20, (255, 244, 222), "mm", 2); key(im, lx+lw-52, y+114, "V", 22)
+    y = ly+74; n = s["next"]; bx = Image.new("RGBA", (lw-16, 152)); g = np.linspace(1, 0, 152)[:, None]; a = np.zeros((152, lw-16, 4), "u1"); a[..., :3] = (150, 62, 18); a[..., 3] = (14+34*g); lay(im, Image.fromarray(a, "RGBA"), (lx+8, y)); write(im, (lx+20, y+17), "NEXT", "strong", 12, (255, 190, 110), "lm", 1); icon(im, I[n[0]], lx+22, y+32, 64, "brass", glow=(255, 132, 36), cut=7); write(im, (lx+100, y+42), NAMES[n[0]], "show", 23, PARCH, "lm", 1); write(im, (lx+100, y+64), "for " + NAMES[n[1]], "text", 13, QUIET, "lm", 1); lay(im, coin(18), (lx+96, y+74)); price(im, lx+122, y+87, s["pay"].get(n[0], P[n[0]]), True, 18, "lm")
+    lay(im, outline(lw-44, 34), (lx+22-14, y+108-14)); write(im, (lx+lw/2, y+125.5), "Quick buy", "show", 20, (232, 196, 128), "mm", 1); key(im, lx+lw-52, y+114, "V", 22)
     y += 166; heading(im, lx+14, y+8, "Your build", lw-28); y += 24
     for i, (k, st) in enumerate(s["build"]):
         yy = y+62*i
@@ -44,7 +44,7 @@ def draw(im, I, s):
     cw = 56
     for i, k in enumerate(q): xx = mx+16+cw*i-1; can = gold >= P[k]; icon(im, I[k], xx+7, y+22, 42, "brass" if can else "steel", "ready" if can else "poor", wide=3); price(im, xx+28, y+80, P[k], can, 13); k in own and lay(im, tick(), (xx+36, y+14))
     # right: one thing, whole
-    rx, ry, rw = X+968, Y+64, 366; bed(rx, ry, rw, 650); k = s["sel"]; icon(im, I[k], rx+20, ry+20, 72, "brass", cut=8); write(im, (rx+108, ry+32), NAMES[k], "show", 29, (255, 236, 200), "lm", 2); write(im, (rx+108, ry+58), s["role"], "text", 14, QUIET, "lm", 1); lay(im, coin(18), (rx+104, ry+72)); price(im, rx+130, ry+85, P[k], True, 17, "lm"); y = ry+120
+    rx, ry, rw = X+968, Y+64, 366; bed(rx, ry, rw, 650); k = s["sel"]; icon(im, I[k], rx+20, ry+20, 72, "brass", cut=8); write(im, (rx+108, ry+32), NAMES[k], "show", 29, (255, 236, 200), "lm", 2); write(im, (rx+108, ry+58), s["role"], "text", 14, QUIET, "lm", 1); lay(im, coin(18), (rx+104, ry+72)); e = write(im, (rx+130, ry+85), f"{P[k]:,} total", "strong", 16, QUIET, "lm", 1); write(im, (e+14, ry+85), f"{s['left']:,} left", "strong", 18, (255, 216, 108), "lm", 1); y = ry+120
     for i, (g, t, now) in enumerate(s["stats"]): yy = y+25*i; lay(im, sign(g, 16), (rx+18, yy-12)); e = write(im, (rx+46, yy), t, "strong", 16, PARCH, "lm", 1); write(im, (rx+rw-20, yy), now, "strong", 14, (150, 226, 122), "rm", 1)
     y += 25*len(s["stats"])+4; write(im, (rx+20, y+4), s["passive"][0], "show", 20, (255, 190, 104), "lm", 1)
     for i, t in enumerate(s["passive"][1]): write(im, (rx+20, y+27+20*i), t, "text", 14.5 if False else 15, (212, 206, 190), "lm", 1)
@@ -52,12 +52,21 @@ def draw(im, I, s):
     def link(x0, y0, kids, y1):
         ym = (y0+y1)/2; L = lambda q: (d.line(q, fill=(16, 12, 9, 255), width=5), d.line(q, fill=(186, 134, 66, 255), width=2)); L([(x0, y0), (x0, ym)]); L([(min(kids), ym), (max(kids), ym)]) if len(kids) > 1 else None; [L([(x, ym), (x, y1)]) for x in kids]
     def node(k, x, y, z, have, pay): icon(im, I[k], int(x-z/2), int(y), z, "brass" if have else "steel", "ready", glow=(96, 210, 90) if have else None, wide=3); (lay(im, tick(), (x+z/2-13, y-7)), write(im, (x, y+z+13), "have", "strong", 13, (150, 226, 122), "mm", 1)) if have else price(im, x, y+z+13, pay, gold >= pay, 14)
-    a, b = cx-72, cx+92; link(cx, ty+76, [a, b], ty+96); link(a, ty+96+66, [a-48, a+48], ty+182); node(k, cx, ty, 54, False, s["left"]); node("riveted_vest", a, ty+96, 44, False, s["pay"]["riveted_vest"]); node("heart_stone", b, ty+96, 44, True, 0); node("plate_scrap", a-48, ty+182, 40, True, 0); node("plate_scrap", a+48, ty+182, 40, False, P["plate_scrap"])
-    y = ty+262; heading(im, rx+20, y, "Heart Stone also builds", rw-40); [icon(im, I[q], rx+20+48*i, y+18, 38, "steel", wide=3) for i, q in enumerate("grudgebearer unfallen_sash hushcloak slowheart rustfang frostglass pactstone".split())]
+    a, b = cx-72, cx+98; y1, y2 = ty+122, ty+232; link(cx, ty+88, [a, b], y1-4); link(a, y1+78, [a-54, a+54], y2-4); node(k, cx, ty+4, 60, False, s["left"]); node("riveted_vest", a, y1, 52, False, s["pay"]["riveted_vest"]); node("heart_stone", b, y1, 52, True, 0); node("plate_scrap", a-54, y2, 48, True, 0); node("plate_scrap", a+54, y2, 48, False, P["plate_scrap"])
     # the foot: what he owns, take back, sell, pay
     fy = Y+H-78; write(im, (X+30, fy+18), "Your items", "show", 19, (240, 206, 140), "lm", 1); write(im, (X+30, fy+40), "right click sells", "text", 13, QUIET, "lm", 1)
     for i, q in enumerate(s["bag"]): x = X+160+58*i; icon(im, I.get(q), x, fy+4, 48, "steel", wide=3); write(im, (x+2, fy+5), str(i+1), "strong", 12, (255, 222, 160) if q else (104, 102, 98), "la", 2)
     x = X+524; lay(im, button(126, 40, "steel"), (x-14, fy+8-14)); lay(im, coin(18), (x+10, fy+15)); write(im, (x+76, fy+28.5), "Sell", "show", 20, PARCH, "mm", 1); x += 140; lay(im, button(126, 40, "steel"), (x-14, fy+8-14)); lay(im, sign("undo", 18), (x+10, fy+14)); write(im, (x+74, fy+28.5), "Undo", "show", 20, PARCH, "mm", 1); key(im, x+100, fy+17, "Z", 20)
     lay(im, coin(34), (X+W-560+30, fy+7)); write(im, (X+W-486, fy+28), f"{gold:,}", "strong", 30, (255, 224, 120), "lm", 2); lay(im, button(366, 54), (rx-14, fy+1-14)); write(im, (rx+142, fy+27), "Buy what is left", "show", 26, (255, 246, 226), "mm", 2); lay(im, coin(26), (rx+256, fy+10)); write(im, (rx+290, fy+28), f"{s['left']:,}", "strong", 24, (255, 232, 140), "lm", 2)
+WORDS = dict(all="Everything", ad="Attack damage", ap="Ability power", health="Health", armor="Armor", mr="Magic resist", **{"as": "Attack speed"}, crit="Crit chance", life="Lifesteal", haste="Haste", move="Move speed")
+def pointer(im, x, y):
+    """Our own mouse: a brass arrowhead."""
+    k = 4; g = Image.new("RGBA", (34*k, 40*k)); d = ImageDraw.Draw(g); q = [(3, 3), (27, 17), (16, 20), (11, 31)]; d.polygon([(a*k, b*k) for a, b in q], fill=(20, 14, 8, 255)); d.polygon([(a*k, b*k) for a, b in ((5.5, 6), (23, 16.4), (14.6, 18.6), (10.6, 27))], fill=(238, 190, 104, 255)); d.polygon([(a*k, b*k) for a, b in ((5.5, 6), (14.6, 18.6), (10.6, 27))], fill=(176, 120, 52, 255)); lay(im, g.resize((34, 40), Image.LANCZOS), (x-4, y-4))
+def tip(im, I, k, x, y, s, stat, into):
+    """What stands under the mouse: the part, what it gives, and what it goes into."""
+    w, h = 336, 142; place(im, panel(w, h, "dark", cut=7, lift=5, seed=77), x, y); write(im, (x+18, y+22), NAMES[k], "show", 21, (255, 236, 200), "lm", 1); write(im, (x+w-18, y+23), f"{s['prices'][k]:,}", "strong", 16, (255, 216, 108), "rm", 1); lay(im, sign(stat[0], 15), (x+14, y+34)); write(im, (x+40, y+46), stat[1], "strong", 14, PARCH, "lm", 1); write(im, (x+18, y+72), "Builds into", "text", 13, QUIET, "lm", 1); [icon(im, I[q], x+18+43*i, y+88, 36, "steel", wide=2) for i, q in enumerate(into)]
+def word(im, i, X=150, Y=34):
+    """The word for a filter sign, under the mouse."""
+    k = list(WORDS)[i]; x = X+326+226+35*i+15; w = int(font("strong", 14).getlength(WORDS[k]))+24; place(im, panel(w, 28, "dark", cut=5, lift=4, seed=78), x-w//2, Y+56); write(im, (x, Y+70.5), WORDS[k], "strong", 14, PARCH, "mm", 1); pointer(im, x+2, Y+36)
 @lru_cache(4)
 def tick(): n = 20; g = Image.new("RGBA", (n*4, n*4)); d = ImageDraw.Draw(g); d.ellipse([4, 4, 75, 75], fill=(24, 58, 24, 255), outline=(150, 226, 110, 255), width=6); d.line([(22, 42), (36, 56), (60, 26)], fill=(210, 255, 180, 255), width=9, joint="curve"); return g.resize((n, n), Image.LANCZOS)

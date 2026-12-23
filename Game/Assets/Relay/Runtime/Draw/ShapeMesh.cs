@@ -66,6 +66,14 @@ namespace Relay.Game
         public ShapeMesh Strip() => Quad(
             new Vector3(-0.5f, 0f, 0f), new Vector3(0.5f, 0f, 0f), new Vector3(0.5f, 0f, 1f), new Vector3(-0.5f, 0f, 1f), new Vector3(0f, 1f, 0f));
 
+        /// <summary>A flat bar on the ground from one place to another.</summary>
+        public ShapeMesh Bar(Vector3 from, Vector3 to, float thick)
+        {
+            float x = to.x - from.x, z = to.z - from.z, half = thick / 2f / (float)Math.Sqrt(x * x + z * z);
+            var side = new Vector3(z * half, 0f, -x * half);
+            return Quad(from - side, from + side, to + side, to - side, new Vector3(0f, 1f, 0f));
+        }
+
         /// <summary>A flat square of 1 m on the ground, with one corner on the origin, toward +X and +Z. For bars, which grow to one side.</summary>
         public ShapeMesh Patch() => Quad(new Vector3(0f, 0f, 0f), new Vector3(1f, 0f, 0f), new Vector3(1f, 0f, 1f), new Vector3(0f, 0f, 1f), new Vector3(0f, 1f, 0f));
 

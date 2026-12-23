@@ -9,6 +9,7 @@ The repo is public, so every model, picture and clip in it is listed here before
 | `Effects.png`, same folder | All his fire | Ours, drawn by `Tools/effects/sheets.py` |
 | `dragon.bytes`, same folder | The dragon of his kick | Ours, sculpted from numbers by `Tools/effects/dragon.py` |
 | `moves.bytes`, same folder, and `Tools/animation/fbx/` | His moves | Ours, posed in `Tools/animation/clips` |
+| `Tools/sound/made/`, 55 `.wav` files, listed below | The sounds of the duel | Ours, made by `Tools/sound/recipes.py` from numbers and from 20 recordings by Versilian Studios, CC0, see below |
 | `Game/Assets/Relay/Resources/Interface/Grenze-SemiBold.ttf` | Letters for titles and names | The Grenze Project Authors, SIL Open Font License 1.1, see below |
 | `Inter-Medium.otf`, `Inter-SemiBold.otf`, same folder | Letters for text and numbers | The Inter Project Authors, SIL Open Font License 1.1, see below |
 
@@ -24,6 +25,17 @@ Both makers say the same in the licence file of their project, and each font fil
 > This Font Software is licensed under the SIL Open Font License, Version 1.1.
 
 It lets us use, bundle and sell them with the game. The copyright line and the licence go along, and the fonts are not sold by themselves. We did not change them.
+
+## Sounds
+
+The 55 files: `swing_1` to `_4`, `basic_hit_1` to `_5`, `jab_1` to `_4`, `q_last_1` to `_3`, `guard_up_1` to `_3`, `perfect_1` to `_3`, `guard_hit_1` to `_4`, `dash_1` to `_3`, `r_leap_1` to `_2`, `r_flip_1` to `_2`, `r_kick_1` to `_2`, `r_dragon_1` to `_2`, `r_hit_1` to `_2`, `r_kill_1`, `stun_1` to `_2`, `death_1` to `_2`, `minion_hit_1` to `_5`, `gate_hit_1` to `_3`, `gold_1` to `_3`.
+
+Maker of the 20 recordings: Versilian Studios LLC (Sam Gossner), [Versilian Community Sample Library](https://github.com/sgossner/VCSL). The maker says it himself in the README:
+
+> This collection is under a Creative Commons 0 license.
+
+Each recording with its place, its fingerprint and the maker's other sentences: `Tools/sound/sources.toml`. Which ones are in which file: `Tools/sound/made/sources.json`.
+The recordings themselves are not in the repo. `swing`, `r_flip` and `gold` have none in them. CC0 asks for no credit. We name them all the same.
 
 ## MakeHuman
 

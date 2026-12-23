@@ -49,7 +49,7 @@ namespace Relay.Game
             return box.Contains(at);
         }
 
-        public void Draw(HudPen pen, Camera view, IReadOnlyList<UnitPose> units, IReadOnlyList<HeroPose> heroes, int ownHeroId)
+        public void Draw(HudPen pen, Camera view, IReadOnlyList<UnitPose> units, IReadOnlyList<HeroPose> heroes, int ownHeroId, SmithShow smith)
         {
             Rect box = Place(view);
             float scale = pen.Scale, rim = 3f * scale;
@@ -62,6 +62,12 @@ namespace Relay.Game
                 bool isStructure = EntityIds.IsStructure(unit.Id);
                 float size = isStructure ? (unit.Kind == UnitKind.Core ? 17f : 12f) : unit.Kind == UnitKind.Camp ? 9f : 5f;
                 Dot(pen, box, unit.Position, size * scale, unit.Team is Team team ? Palette.Of(team) : Palette.Gold);
+            }
+            // The Smith is a ring, and full when he can be claimed. Nobody else on it is hollow.
+            if (smith.IsHere)
+            {
+                Dot(pen, box, default, 22f * scale, Look.Brass);
+                if (!smith.IsKneeling) Dot(pen, box, default, 14f * scale, Look.Hollow);
             }
             for (int i = 0; i < heroes.Count; i++)
             {

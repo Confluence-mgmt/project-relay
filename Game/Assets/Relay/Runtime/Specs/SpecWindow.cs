@@ -14,9 +14,9 @@ namespace Relay.Game
 
         private const float CalmSeconds = 1.5f; // before they get big again
         private const float Top = ScoreBar.Height + 10f, Head = 28f;
-        private const float Wide = 436f, Tall = 162f, UpgradeTall = 135f, SmallWide = 212f, SmallTall = 44f, Between = 72f;
+        private const float Wide = 436f, Tall = 162f, UpgradeTall = 135f, SmallWide = 236f, SmallTall = 44f, Between = 72f;
         private const float DeadGap = 396f; // the seconds until he is back stand there
-        private const float NameWide = 130f;
+        private const float NameWide = 154f; // the longest is Shieldsplitter, 137 in Grenze
         private const float SmallestPixels = 10f; // letters do not get smaller than that, but their places do
         private const float ReadableFrom = 0.65f; // from 1280x720 on; below that the lines of the cards are longer than their places
         private const int LateTicks = 5 * Simulation.TicksPerSecond;
@@ -209,7 +209,7 @@ namespace Relay.Game
         private void DrawPicked(HudPen pen, Rect area, in SpecOffer offer, ChoiceSide side)
         {
             HeroSpec what = offer.Of(side);
-            float name = Room(140f, Look.Name, pen.Scale), when = Room(150f, Look.Small, pen.Scale), wide = 50f + name + when;
+            float name = Room(NameWide, Look.Name, pen.Scale), when = Room(150f, Look.Small, pen.Scale), wide = 50f + name + when;
             Rect box = pen.Place(area, (area.width / pen.Scale - wide) / 2f, Top, wide, SmallTall);
             pen.DrawPlate(box, Look.Ink);
             DrawSign(pen, pen.Place(box, 4f, 4f, 36f, 36f), SpecSign.Of(what), Look.Brass);

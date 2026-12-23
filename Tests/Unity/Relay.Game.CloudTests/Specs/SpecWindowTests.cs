@@ -232,15 +232,16 @@ namespace Relay.Game.Tests
             Screen.SetResolution(width, height, FullScreenMode.Windowed);
             Engine.Frame();
             foreach (int seat in new[] { 0, 1, 2 })
-                foreach (bool isUpgrade in new[] { false, true })
+                foreach (ChoiceSide? branch in new ChoiceSide?[] { null, ChoiceSide.Left, ChoiceSide.Right })
                     foreach (string how in new[] { "alive", "dead", "fighting" })
                     {
-                        string what = $"seat {seat}, {how}, {(isUpgrade ? "upgrade" : "spec")}";
+                        bool isUpgrade = branch != null;
+                        string what = $"seat {seat}, {how}, upgrades of {branch}";
                         Join(seat);
                         if (isUpgrade)
                         {
                             GoTo(SpecOpen);
-                            specs.PickFor(seat, ChoiceSide.Right);
+                            specs.PickFor(seat, branch.Value);
                             GoTo(SpecEnd);
                         }
                         specs.IsFighting = how == "fighting";
@@ -280,10 +281,13 @@ namespace Relay.Game.Tests
                     Assert.IsFalse(box.Place.x < high.x && box.Place.xMax > low.x && box.Place.y < low.y && box.Place.yMax > high.y, $"{which}, on the hero");
                     foreach (DrawnBox other in others) Assert.IsFalse(IsOn(box, other), $"{which}, on {other.Text}");
                 }
-                // As wide as Inter and Grenze really are, about. In the small ones no writing runs into the next.
+                // In the small ones no writing runs into the next.
                 if (isSmall || specs.IsFighting)
-                    foreach (DrawnBox text in ours.Where(w => w.Text != null && w.Text.Length > 2)) Assert.LessOrEqual(text.Text.Length * text.Size * 0.5f, text.Place.width + 0.5f, $"{what}: {text.Text}");
+                    foreach (DrawnBox text in ours.Where(w => w.Text != null && w.Text.Length > 2)) Assert.LessOrEqual(WidthOf(text), text.Place.width + 0.5f, $"{what}: {text.Text}");
             }
+
+            // About as wide as the letters in the files of Grenze and Inter: "Shieldsplitter" is 5.1 times its size there, and "Killing Blow" 4.6.
+            static float WidthOf(DrawnBox text) => text.Size * text.Text.Sum(c => !text.Font.Contains("Grenze") ? 0.5f : "ilrtf ".Contains(c) ? 0.28f : "wWmM".Contains(c) ? 0.65f : 0.5f);
 
             static bool IsOn(DrawnBox a, DrawnBox b) =>
                 a.Place.x < b.Place.xMax - 0.5f && b.Place.x < a.Place.xMax - 0.5f && a.Place.y < b.Place.yMax - 0.5f && b.Place.y < a.Place.yMax - 0.5f;
@@ -305,7 +309,7 @@ namespace Relay.Game.Tests
                 Engine.Frame();
                 Assert.IsTrue(window.IsSmall);
                 CollectionAssert.DoesNotContain(Words(), "Get");
-                DrawnBox name = Engine.Writing.Last(w => w.Text == "Killing Blow"), table = Engine.Writing.First(w => w.Text == "Gold" || w.Text == "Takedowns" || w.Text == "Top");
+                DrawnBox name = Engine.Writing.Last(w => w.Text == "Killing Blow"), table = Engine.Writing.First(w => w.Text == "Upper");
                 Assert.Less(name.Place.yMax, table.Place.y);
                 Press(1);
                 Assert.IsEmpty(specs.Asked, "it has just changed its place");
@@ -472,6 +476,7 @@ namespace Relay.Game.Tests
             Assert.IsEmpty(specs.Asked);
             Engine.Frame();
             CollectionAssert.Contains(Words(), "Click one");
+            Wait(); // they are deaf when the keys go to somebody else
             Mouse.current.position.Value = On("Reversal");
             Mouse.current.leftButton.wasPressedThisFrame = true;
             Engine.Frame();

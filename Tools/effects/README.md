@@ -28,7 +28,7 @@ A few small sources, no picture files in the repo. Everything can be made again 
 2. **Read the table.** One row is one particle system with one particle: sheet animation over the life, size, and strength (`fade`) by the rule in point 1. `plane` tells the kind:
    ground and flat = horizontal billboard turned to the aim. aim = stretched along the aim. cam = turned to the aim as seen on screen. up = vertical billboard.
 3. **Two starts.** Rows named after a move (`basic_r`, `basic_l`, `q`, `w`, `e`, `r`) start with the cast's own start tick and may be predicted.
-   Rows with `_hit`, `q_heavy`, `w_block`, `r_hit` start only on the server's event. Never show a hit the server has not confirmed.
+   Rows with `_hit`, `q_heavy`, `w_parry`, `r_hit` start only on the server's event. Never show a hit the server has not confirmed.
 4. **Join late.** The start is the server's cast tick, so a row whose tick has passed starts part way through or not at all.
 5. **Trails.** `trail.png` as a ribbon from the knuckles (`middle_01_l`, `middle_01_r`) along the way the fist really came: Trail Renderer, on 2.6 ticks
    before a hit, its tail runs up to the fist and is gone 2.5 ticks after it. `[trail] foot` does the same for the heel of Dragon Kick.

@@ -14,10 +14,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 DIRS = (0, 45, 90, 135, 180, -135, -90, -45)
-ALL = ["jinwoo_idle", "jinwoo_run", "jinwoo_basic_r", "jinwoo_basic_l", *(f"jinwoo_basic_{s}_{x}" for s in "rl" for x in ("mid", "far")), "jinwoo_w", "jinwoo_w_block", "jinwoo_e", "jinwoo_r", "jinwoo_stun", "jinwoo_death", "jinwoo_victory", "jinwoo_q"] + [f"jinwoo_q@{d}" for d in DIRS]
+ALL = ["jinwoo_idle", "jinwoo_run", "jinwoo_basic_r", "jinwoo_basic_l", "jinwoo_basic_r_step", "jinwoo_basic_l_step", "jinwoo_w", "jinwoo_w_hold", "jinwoo_w_hit", "jinwoo_w_walk", "jinwoo_w_down", "jinwoo_e", "jinwoo_r", "jinwoo_stun", "jinwoo_death", "jinwoo_victory", "jinwoo_q"] + [f"jinwoo_q@{d}" for d in DIRS]
 def load(name):
     from relay_anim import clip as C
-    base, _, d = name.partition("@"); return C.load(base, int(d) if d else None)
+    base, _, d = name.partition("@"); return C.Clip(base, int(d) if d else None)
 
 def sheet(name, out):
     import numpy as np
@@ -26,7 +26,7 @@ def sheet(name, out):
     from relay_anim.m3 import ypr, v
     c = load(name); out = Path(out); out.mkdir(parents=True, exist_ok=True); tmp = S.HOME / "work" / name.replace("@", "_"); label = name.replace("@", "_")
     face = -60. if not c.loop else -90.
-    n = c.ticks; at = lambda t: (c.pose(t % n if c.loop else min(max(t, 0), n)), ypr(face, 0, 0) @ c.go * t, face)
+    n = c.ticks; at = lambda t: (c.pose(t % n if c.loop else min(max(t, 0), n)), ypr(face, 0, 0) @ c.where(t), face)
     game = dict(S.GAME, width=288*34/1920, size=[288, 256]); close = dict(name="close", down=16, turn=face + 128, width=2.9, size=[288, 256])
     look = lambda t, root, cam: root + ypr(face, 0, 0) @ v(0, .25, 0) + v(0, 0, .82)
     if c.loop: ticks = [round(n*i/6)/2 for i in range(12)]
@@ -53,7 +53,7 @@ def look(name, ticks, out):
     from relay_anim import show as S
     from relay_anim.m3 import ypr, v
     c = load(name); face = -112.; W, H = 300, 300; game = dict(S.GAME, width=W/88, size=[W, H]); close = dict(name="close", down=14, turn=face + 150, width=3.4, size=[W, H])
-    n = c.ticks; at = lambda t: (c.pose(t % n if c.loop else min(max(t, 0), n)), ypr(face, 0, 0) @ c.go*t, face); m = S.simulate(at, sorted(ticks), [game, close], lambda t, r, cam: r + ypr(face, 0, 0) @ v(0, .35, 0) + v(0, 0, .85))
+    n = c.ticks; at = lambda t: (c.pose(t % n if c.loop else min(max(t, 0), n)), ypr(face, 0, 0) @ c.where(t), face); m = S.simulate(at, sorted(ticks), [game, close], lambda t, r, cam: r + ypr(face, 0, 0) @ v(0, .35, 0) + v(0, 0, .85))
     tmp = S.HOME / "work" / ("look_" + name.replace("@", "_")); S.draw(m, [game, close], tmp); cols = min(6, len(ticks)); rows = -(-len(ticks)//cols); big = Image.new("RGB", (cols*W, rows*2*H)); d = ImageDraw.Draw(big)
     for k, mo in enumerate(m):
         for j in (0, 1): big.paste(Image.open(tmp / f"{('game', 'close')[j]}_{k:04d}.png").convert("RGB"), (k % cols*W, (k//cols*2 + j)*H))

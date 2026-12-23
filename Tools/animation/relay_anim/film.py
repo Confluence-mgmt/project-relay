@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from .m3 import *
 from . import body, gait, show as S
-from .clip import Clip, Reach, RIG, mix, NEAR, FAR
+from .clip import Clip, Stepped, RIG, mix
 FX = body.TOOL.parent / "effects"; sys.path.insert(0, str(FX))
 SIZE, SCALE = (1280, 720), 112           # 112 pixels a metre is twice the real size at 1920 wide
 PLATE = body.HOME / f"work/plate-{SIZE[0]}x{SIZE[1]}-{SCALE}/plate.png"      # the ground, drawn once and used by every film. Delete it to draw it again
@@ -17,10 +17,10 @@ LOOK = tomllib.loads((FX / "jinwoo.toml").read_text())["look"]
 
 class Take:
     """moves: (start, clip, effect name or None, confirmed hits?). path: root(t). face(t) in degrees. post: what he hits."""
-    def __init__(self, ticks, moves, path, face, post=None, blends=None, extra=(), shots=(), bolts=(), blocks=(), crowd=None, foe=None, metres=None, beast=None):
-        self.ticks, self.path, self.face, self.post, self.extra = ticks, path, face, post, extra; self.crowd = crowd; self.beast = beast; self.foe, self.metres = foe, metres or {}; self.shots, self.bolts, self.blocks = list(shots), list(bolts), list(blocks); self.moves = []; self.hits = []; self.blend = blends or {}
+    def __init__(self, ticks, moves, path, face, post=None, blends=None, extra=(), shots=(), bolts=(), blocks=(), crowd=None, foe=None, metres=None, beast=None, shakes=()):
+        self.ticks, self.path, self.face, self.post, self.extra = ticks, path, face, post, extra; self.crowd = crowd; self.beast = beast; self.shakes = shakes; self.shake = Clip("jinwoo_w_hit") if shakes else None; self.foe, self.metres = foe, metres or {}; self.shots, self.bolts, self.blocks = list(shots), list(bolts), list(blocks); self.moves = []; self.hits = []; self.blend = blends or {}
         for t0, name, fx, lands in moves:
-            base, _, d = name.partition("@"); c = Reach(base, (self.metres[t0][1]-NEAR)/(FAR-NEAR), self.metres[t0][0]) if t0 in self.metres else Clip(base, int(d) if d else None)
+            base, _, d = name.partition("@"); c = Stepped(base, self.metres[t0][0]) if t0 in self.metres else Clip(base, int(d) if d else None)
             if d: c.legs = gait.Legs(path, face, lambda t, d=float(d): d, gait.Style(**c.src.get("style", {})))
             if c.src["legs"] == "run": c.legs = gait.Legs(lambda t: path(t), face, lambda t: 0., gait.Style(**c.src.get("style", {}))); c.shift = t0
             self.moves.append((t0, c, fx))
@@ -44,8 +44,10 @@ class Take:
                 from .clip import join
                 return join(c.body.at(min(max(q, 0), c.ticks)), c.legs.at(t))
             return c.controls(q % c.ticks if c.loop else min(max(q, 0), c.ticks))
-        c = one(i); t0 = self.moves[i][0]; n = self.blend.get(i, 3)
-        return mix(one(i-1), c, 1-(1-min(1, (t-t0)/n))**2 if n else 1) if i and t-t0 < n else c
+        c = one(i); t0 = self.moves[i][0]; n = self.blend.get(i, 3); c = mix(one(i-1), c, 1-(1-min(1, (t-t0)/n))**2 if n else 1) if i and t-t0 < n else c
+        for h in self.shakes:          # a parried blow, laid on top of whatever he does (Unity: an additive layer)
+            if 0 < t-h < self.shake.ticks: a, b = self.shake.controls(0), self.shake.controls(t-h); c = {k: (x if k.startswith("foot") else x+b[k]-a[k]) for k, x in c.items()}
+        return c
     @lru_cache(4000)
     def at(self, t):
         q = self.picture(t); root = self.path(t); shake = v(0, 0, 0)
@@ -107,8 +109,8 @@ def takes(name):
             for t0, a in ((66, back), (76, aim-360 if aim-back < -180 else aim)): f = f+(a-f)*smooth(t0-1, t0+1.5, t)
             return f
         kick = r0+27; start = land + FWD_of(aim)*.9; gone = float(np.linalg.norm(post-start[:2]))
-        return Take(222, [(0, "jinwoo_idle", None, False), (14, "jinwoo_w", "w", False), (17, "jinwoo_w_block", "w_block", False), (41, "jinwoo_idle", None, False), (49, "jinwoo_e", "e", False), (67, "jinwoo_e", "e", False), (80, "jinwoo_idle", None, False), (r0, "jinwoo_r", "r", False), (r0+45, "jinwoo_idle", None, False), (146, "jinwoo_victory", "victory", False)],
-                    path, face, post, {1: 0, 2: 1, 4: 1, 5: 2, 7: 2, 8: 0}, shots=[(kick, start, aim, gone)], bolts=[(9, 17, A + FWD_of(right)*7.5 + v(0, 0, 1.15), A + FWD_of(right)*.75 + v(0, 0, 1.15))], blocks=[17])
+        return Take(222, [(0, "jinwoo_idle", None, False), (9, "jinwoo_w", "w", False), (17, "jinwoo_w_hold", None, False), (34, "jinwoo_w_down", None, False), (42, "jinwoo_idle", None, False), (49, "jinwoo_e", "e", False), (67, "jinwoo_e", "e", False), (80, "jinwoo_idle", None, False), (r0, "jinwoo_r", "r", False), (r0+45, "jinwoo_idle", None, False), (146, "jinwoo_victory", "victory", False)],
+                    path, face, post, {1: 1, 2: 0, 3: 0, 4: 4, 5: 1, 6: 2, 8: 2, 9: 0}, shots=[(kick, start, aim, gone)], bolts=[(9, 17, A + FWD_of(right)*7.5 + v(0, 0, 1.15), A + FWD_of(right)*.75 + v(0, 0, 1.15))], shakes=[17])
     if name == "crowd":      # not a film but a test of reading: the end of Q with a second hero and three minions close by
         base = takes("one"); fw = FWD_of(-108.); return Take(226, [(0, "jinwoo_idle", None, False), (134, "jinwoo_q", "q", True), (191, "jinwoo_idle", None, False)], lambda t: base.path(200), base.face, base.post, crowd=dict(hero=([float(x) for x in base.post], 60.), minions=[[1.25, .95], [2.75, -1.5], [.1, -1.9]]))
     if name == "three":      # stunned, then falls
@@ -126,16 +128,17 @@ def takes(name):
                 q = t-r0; a = 2*np.pi*(q-8)/9.5+np.pi; r = 1.15-.25*smooth(18, 24, q); coil = path(t)+v(0, 0, .5+2.2*smooth(8, 19, q)-1.0*smooth(20, 26, q))+(fw*np.cos(a)+sd*np.sin(a))*r; w = smooth(22.5, 27, q); return coil*(1-w)+(sim(t)+v(0, 0, 1.3))*w
             beast = Beast(nose, r0+8, end, lambda t: .42+.58*smooth(16, 28, t-r0))
         k = Clip("jinwoo_idle"); return Take(72, [(0, "jinwoo_idle", None, False), (r0, "jinwoo_"+name, name, False), (r0+45, "jinwoo_idle", None, False)], path, lambda t: aim, None, {1: 2, 2: 0}, foe=lambda t: (k.pose(t % 72), stand, aim+180), beast=beast, extra=[lambda show: show.play("r_hit", end, aim, stand-fw*.35+v(0, 0, 1.15))])
-    if name == "lunge":      # the same punch at 2, 3 and 4 metres, right and left. Five short scenes, each starts afresh
-        aim = -100.; fw = FWD_of(aim); p = v(-2.6, .35, 0); run, idle, dash = Clip("jinwoo_run"), Clip("jinwoo_idle"), Clip("jinwoo_e"); long = 36; hit = 10
-        kinds = [("r", "stands", 2.0), ("r", "runs", 3.1), ("l", "runs", 3.1), ("r", "dashes", 4.0), ("l", "dashes", 4.0)]; moves, metres = [], {}
-        for i, (side, how, far) in enumerate(kinds): t0 = i*long; moves += [(t0, "jinwoo_idle", None, False), (t0+hit-6, f"jinwoo_basic_{side}", "basic", True), (t0+hit+16, "jinwoo_idle", None, False)]; metres[t0+hit-6] = (2.9 if how == "dashes" else 0., far)
-        def foe(t):
-            i = min(int(t//long), len(kinds)-1); q = t-i*long; how = kinds[i][1]; go = hit-6 if how == "runs" else hit-6+2.9
-            if how == "stands": return idle.pose(q % 72), p+fw*2.0, aim+180
-            if q < go: return idle.pose(q % 72), p+fw*2.0, aim
-            s = q-go; return (run.pose(s % 19), p+fw*(2.0+s*5.5/30), aim) if how == "runs" else (dash.pose(min(s, 18)), p+fw*(2.0+min(s, 7)*4.5/7), aim)
-        return Take(long*len(kinds), moves, lambda t: p, lambda t: aim, None, {k: 0 for k in range(len(moves))}, foe=foe, metres=metres)
+    if name == "guard":      # stands ready and sways, puts the block up, parries three, walks with it, parries one more, arms down, stands ready
+        aim = -98.; fw = FWD_of(aim); A = v(-3.4, .3, 0); go = 102; stop = 146; path = lambda t: A+fw*min(max(t-go, 0), stop-go)*.10; hits = [82, 91, 97, 126]; hit = lambda h: (h-7, h, path(h)+fw*7+v(0, 0, 1.25), path(h)+fw*.9+v(0, 0, 1.25))
+        return Take(226, [(0, "jinwoo_idle", None, False), (66, "jinwoo_w", "w", False), (74, "jinwoo_w_hold", None, False), (go, "jinwoo_w_walk", None, False), (stop, "jinwoo_w_hold", None, False), (152, "jinwoo_w_down", None, False), (160, "jinwoo_idle", None, False)], path, lambda t: aim, None, {1: 1, 2: 0, 3: 4, 4: 4, 5: 0, 6: 4}, shakes=hits, bolts=[hit(h) for h in hits], blocks=[])
+    if name == "step":       # the same punches at a foe who stands and at one who walks off: then the match moves him, and he steps into the blow
+        aim = -100.; fw = FWD_of(aim); p = v(-2.6, .35, 0); run, idle = Clip("jinwoo_run"), Clip("jinwoo_idle"); long, hit = 40, 14
+        kinds = [("r", 0.), ("r", 5.0), ("l", 5.0), ("r", 5.5), ("l", 5.5)]; moves, metres = [], {}          # right or left, and how fast the foe runs, metres a second
+        gone = lambda sp: 2.35-2.0 if sp else 0.; mine = lambda sp: max(0., 2.0+sp*6/30-2.35) if sp else 0.
+        for i, (side, sp) in enumerate(kinds): t0 = i*long; moves += [(t0, "jinwoo_idle", None, False), (t0+hit-6, f"jinwoo_basic_{side}", "basic", True), (t0+hit+16, "jinwoo_idle", None, False)]; metres[t0+hit-6] = (mine(sp), 2.0+gone(sp))
+        def foe(t): i = min(int(t//long), len(kinds)-1); q = t-i*long-(hit-6); sp = kinds[i][1]; return (idle.pose(max(0, q+hit) % 66), p+fw*2.0, aim+(0 if sp else 180)) if q < 0 or not sp else (run.pose(q % 19), p+fw*(2.0+q*sp/30), aim)
+        def path(t): i = min(int(t//long), len(kinds)-1); q = t-i*long-(hit-6); return p+fw*mine(kinds[i][1])*min(max(q/6, 0), 1)
+        return Take(long*len(kinds), moves, path, lambda t: aim, None, {k: (0 if k % 3 == 0 else 2 if k % 3 == 1 else 4) for k in range(len(moves))}, foe=foe, metres=metres)
     raise SystemExit(f"no take called {name}")
 
 
@@ -143,9 +146,10 @@ def events(take, show):
     """The moves and their hits, handed to the timing table."""
     for t0, c, fx in take.moves:
         if not fx: continue
-        show.play(f"basic_{c.src['hands'][0]}" if fx == "basic" else fx, t0, take.face(t0), metres=take.metres.get(t0, (0, None))[1]); show.burn(fx, t0, [(h, s) for h, s, _, _ in take.hits if s and t0 <= h <= t0+c.ticks])
+        show.play(f"basic_{c.src['hands'][0]}" if fx == "basic" else fx, t0, take.face(t0), metres=take.metres.get(t0, (0, None))[1], until=next((m[0] for m in take.moves if m[1].name == "jinwoo_w_down" and m[0] > t0), None)); show.burn(fx, t0, [(h, s) for h, s, _, _ in take.hits if s and t0 <= h <= t0+c.ticks])
     for h, s, fx, big in take.hits: show.play("r_hit" if fx == "r" else "q_heavy" if big else "basic_hit" if fx == "basic" else fx+"_hit", h, take.face(h), take.contact(h, s))
     ends = [m[0] for m in take.moves[1:]] + [take.ticks]; show.dazes = [(t0, t1) for (t0, c, _), t1 in zip(take.moves, ends) if c.name == "jinwoo_stun"]
+    for h in take.shakes: show.play("w_parry", h, take.face(h)); show.burn("w_parry", h, [])
     for f in take.extra: f(show)
 
 

@@ -20,7 +20,7 @@ def bend(P, a, b, c): return 180 - np.degrees(np.arccos(np.clip(unit(P[a]-P[b]) 
 
 def run(clip):
     n = clip.ticks*RATE; T = [i/RATE for i in range(n+1)]; ctl = [clip.controls(t) for t in T]; F = [clip.lift(RIG.solve(c), t) for c, t in zip(ctl, T)]; bad = []
-    root = [clip.go*t for t in T]; worst = dict(slide=0., stretch=0., speed=0., twist=0.)
+    root = [clip.where(t) for t in T]; worst = dict(slide=0., stretch=0., speed=0., twist=0.)
     # feet: while a foot is down, the ball stays put on the ground and nothing goes under it
     for s in "rl":
         start = None

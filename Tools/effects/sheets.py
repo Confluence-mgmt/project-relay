@@ -96,6 +96,10 @@ def guard(t, n=320):
     X, Y, R, A = grid(n); deg = np.degrees(A); on = ss(61, 57, np.abs(deg)); g = out(t*4, 3); r = .60+.18*g; prof = 1-(np.abs(deg)/64)**2; d = R-r; w = (.115*prof+.012)*(1-.35*t); h = np.where(d > 0, np.clip(1-d/(w*.35), 0, 1), np.clip(1+d/w, 0, 1))
     plates = (np.abs(((deg+60) % 24)-12) > 1.2)*(.75+.25*N2(A*.3, R)); h = h*on*plates*(1-ss(.72, 1, t)); return fire(h*(.88+.12*np.sin(t*18)), .08, STEEL)
 
+def shield(t, n=320):
+    """The block while it is held: a thin steel arc, 120 degrees, with a glint that runs along it. Loops."""
+    X, Y, R, A = grid(n); deg = np.degrees(A); on = ss(61, 57, np.abs(deg)); d = np.abs(R-.80); run = np.exp(-(((deg+60)/120-t*1.6+.3) % 1.6-.3)**2*60); return fire(np.clip(1.15-d/(.018+.016*run), 0, 1)*on*(.52+.45*run)+np.clip(1-(.80-R)/.16, 0, 1)*(R < .80)*on*.10, .10, STEEL)
+
 def flash(t, n=384):
     """The perfect block. A hard four-pointed star, white and gold, unlike any red hit of his. Shown for two ticks and a half only."""
     X, Y, R, A = grid(n); s = out(t*2.2, 4)*(1-ss(.45, 1, t)); h = np.zeros_like(R)
@@ -141,7 +145,7 @@ def bolt(t, n=(256, 96)):
     return fire(np.clip(1.2-d, 0, 1.2)*(.4+.7*q), .08, np.array([[.01, .02, .10], [.03, .10, .40], [.08, .35, .85], [.30, .70, 1.], [.75, .95, 1.], [1, 1, 1]]))
 
 SHEETS = dict(bolt=(bolt, 6, 2, True), burst=(burst, 12, 4, False), burst_big=(lambda t: burst(t, True, 9, 320), 12, 4, False), thrust=(thrust, 12, 3, False), thrust_big=(lambda t: thrust(t, (448, 256), 4, True), 12, 3, False), trail=(trail, 1, 1, False), ring=(ring, 12, 4, False), fan=(fan, 12, 4, False),
-              dust=(dust, 12, 4, False), flame=(flame, 8, 2, True), crack=(crack, 8, 4, False), guard=(guard, 8, 4, False), flash=(flash, 6, 3, False), halo=(halo, 12, 4, False), star=(star, 1, 1, False), drake=(drake, 8, 4, True), glint=(lambda t: streak(t, ramp=STEEL), 6, 2, False), streak=(streak, 6, 2, False))
+              dust=(dust, 12, 4, False), flame=(flame, 8, 2, True), crack=(crack, 8, 4, False), guard=(guard, 8, 4, False), shield=(shield, 12, 4, True), flash=(flash, 6, 3, False), halo=(halo, 12, 4, False), star=(star, 1, 1, False), drake=(drake, 8, 4, True), glint=(lambda t: streak(t, ramp=STEEL), 6, 2, False), streak=(streak, 6, 2, False))
 def frames(name): f, n, cols, loop = SHEETS[name]; return [np.clip(f(i/n if loop else (i+.35)/n), 0, 1) for i in range(n)]
 def linear(c): return np.where(c <= .04045, c/12.92, ((np.maximum(c, .04045)+.055)/1.055)**2.4)
 def srgb(c): return np.where(c <= .0031308, c*12.92, 1.055*np.maximum(c, .0031308)**(1/2.4)-.055)

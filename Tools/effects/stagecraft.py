@@ -56,11 +56,12 @@ class Canvas:
 class Show:
     """events: list of dict(name, t0, root(t), face, hits: [(tick after t0, place, heavy)])  fist(side, t) gives the world place of a fist as drawn."""
     def __init__(self, sheets, fist, root, bone, table="jinwoo.toml"): self.s, self.fist, self.root, self.bone = Sheets(sheets), fist, root, bone; self.t = tomllib.loads((HERE/table).read_text()); self.rows = []; self.flames = []; self.dazes = []
-    def play(self, name, t0, face, place=None, turn=0., metres=None):
+    def play(self, name, t0, face, place=None, turn=0., metres=None, until=None):
         """place: a fixed spot instead of the hero, for hits. metres: how far away the foe is when the blow lands."""
         for i, r in enumerate(self.t.get(name, [])):
             if metres and metres < r.get("beyond", 0) or r.get("beyond") and not metres: continue
-            if r.get("bridge") and metres: G = self.t["lunge"]; q = float(np.clip((metres-G["near"])/(G["far"]-G["near"]), 0, 1)); x, y, z = r["place"]; y += G["fist"]*q; r = dict(r, place=[x, y, z-.18*q], size=[max(r["size"][0], (metres-.3-y)/.62), r["size"][1]*(1+.25*q)])
+            if r.get("hold") and until: r = dict(r, life=until-t0-r["at"])
+            if r.get("bridge") and metres: r = dict(r, size=[max(r["size"][0], (metres-.3-r["place"][1])/.62), r["size"][1]])
             self.rows.append((t0+r["at"], r, face+turn, place, i+int(t0*7)))
     def burn(self, name, t0, hits): self.flames.append((name, t0, hits))
     def lamps(self, t, count=2):
@@ -130,6 +131,7 @@ class Show:
                 if h-T["life"] < t < h+T["after"]: ribbon(lambda x, s=side: self.fist(s, x), h, T["width"]*(T["heavy"] if name == "q" and h-t0 > 40 else 1))
             for move, bone, on, off, wide in T["foot"]:
                 if move == name and t0+on < t < t0+off+T["after"]: ribbon(lambda x, b=bone: self.bone(b, x), t0+off, wide)
+            if name in W["both"] and any(f[0] == name and t0 < f[1] <= t for f in self.flames): continue          # only the last parry counts
             st = key(W[name], t-t0) if name in W and t0 <= t <= t0+W[name][-1][0] else 0
             for side in ("rl" if name in W["both"] else hits[-1][1] if hits else "") if st > .02 else "":
                 p = self.fist(side, t); vel = (p-self.fist(side, t-.5))*60; way = unit(v(0, 0, -1.)+vel*.06); u = unit(way-EYE*(way @ EYE)); L, H = W["size"][0]*(.5+.5*st), W["size"][1]*(.5+.5*st)

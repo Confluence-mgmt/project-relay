@@ -25,3 +25,4 @@ RestrictedAssets/
 
 # Written by the Unity editor in an unreadable form. Kept out of the public repo until we know what it holds.
 Game/ProjectSettings/PackageManager.policy
+__pycache__/

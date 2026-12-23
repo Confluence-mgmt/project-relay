@@ -16,20 +16,21 @@ namespace Relay.Server
 
         private readonly MatchMap _map;
         private readonly BotSkill _skill;
-        private readonly ulong _seed;
         private readonly Action<string> _log;
         private readonly BotPlayer?[] _bots = new BotPlayer?[WorldState.SeatCount];
         private readonly bool[] _wasHeld = new bool[WorldState.SeatCount];
         private readonly int[] _goneTicks = new int[WorldState.SeatCount], _turns = new int[WorldState.SeatCount];
         private MatchBots _playing;
-        private bool _isFaultLogged;
+        private readonly bool[] _isFaultLogged = new bool[WorldState.SeatCount];
+        private readonly Func<int, int, BotPlayer> _make;
 
-        public BotSeats(MatchMap map, BotSkill skill, ulong seed, Action<string> log)
+        /// <param name="make">Only for tests: another bot than <see cref="NewBot"/>, for a seat and a turn.</param>
+        public BotSeats(MatchMap map, BotSkill skill, ulong seed, Action<string> log, Func<int, int, BotPlayer>? make = null)
         {
             _map = map;
             _skill = skill;
-            _seed = seed;
             _log = log;
+            _make = make ?? ((seat, turn) => NewBot(seat, skill, seed, turn));
             _playing = new MatchBots(map, Array.Empty<BotPlayer>());
         }
 
@@ -58,25 +59,20 @@ namespace Relay.Server
                 }
                 else if (!hadBot && (!_wasHeld[seat] || ++_goneTicks[seat] > TakeOverTicks))
                 {
-                    _bots[seat] = NewBot(seat, _skill, _seed, _turns[seat]++);
+                    _bots[seat] = _make(seat, _turns[seat]++);
                 }
                 if (hadBot == (_bots[seat] != null)) continue;
                 isNew = true;
-                _log(hadBot ? $"The bot leaves seat {seat}" : $"A {_skill} bot plays {Lineup.NameOf(world.Heroes[seat].Def)} in seat {seat}");
+                _log(hadBot ? $"The bot leaves seat {seat}" : $"A {_skill} bot plays {HeroPicks.NameOf(world.Heroes[seat].Def)} in seat {seat}");
             }
             if (isNew) _playing = new MatchBots(_map, _bots.OfType<BotPlayer>().ToArray());
 
-            try
+            // A mistake in a bot is no reason to take the match from the players, or their orders from the other bots.
+            return _playing.Think(world, (bot, e) =>
             {
-                return _playing.Think(world);
-            }
-            catch (Exception e)
-            {
-                // A mistake in a bot is no reason to take the match from the players.
-                if (!_isFaultLogged) _log($"The bots failed on tick {world.Tick}, and maybe later too: {e}");
-                _isFaultLogged = true;
-                return Array.Empty<StampedCommand>();
-            }
+                if (!_isFaultLogged[bot.Seat]) _log($"The bot in seat {bot.Seat} failed on tick {world.Tick}, and maybe later too: {e}");
+                _isFaultLogged[bot.Seat] = true;
+            });
         }
     }
 }

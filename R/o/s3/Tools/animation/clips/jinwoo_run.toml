@@ -1,0 +1,32 @@
+# Jinwoo's run at his full 5.5 metres a second. One loop is two steps, 19 ticks. His right foot lands on tick 0.
+name = "jinwoo_run"
+ticks = 19
+loop = true
+legs = "run"
+speed = 5.5
+
+[style]
+lean = 17
+
+[lead]
+chest = 0.5
+
+[poses.right_step]     # right foot landing, left arm swings forward
+hips = [0, 0, 0]
+hips_rot = [0, 0, 0]
+chest_rot = [-30, 33, 4]
+head_rot = [-4, 14, 0]
+guard_l = [-0.12, 0.36, 0.02]
+guard_r = [0.36, -0.26, -0.14]
+elbow_l = 55
+elbow_r = 72
+fist_l = 20
+fist_r = 0
+
+[[key]]
+at = 0.5
+pose = "right_step"
+[[key]]
+at = 10
+pose = "right_step"
+side = "l"

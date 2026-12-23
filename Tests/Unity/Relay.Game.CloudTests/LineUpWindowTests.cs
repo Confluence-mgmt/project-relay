@@ -208,7 +208,7 @@ namespace Relay.Game.Tests
         [Test]
         public void Sable_draws_on_the_ground()
         {
-            var seats = Enumerable.Range(0, 6).Select(i => new SeatEntry(i % 3 == 0 ? HeroKind.Sable : i % 3 == 1 ? HeroKind.Braum : HeroKind.Kite, i == 0 ? SeatHolder.Player : SeatHolder.Bot)).ToArray();
+            var seats = Enumerable.Range(0, 6).Select(i => new SeatEntry(i % 3 == 0 ? HeroKind.Sable : i % 3 == 1 ? HeroKind.Braum : HeroKind.Kite, i == 0 ? SeatHolder.Player : SeatHolder.Bot, i == 0 ? "Jo" : "")).ToArray();
             Join(0, new LineUp(seats, true));
             Show(100);
             Assert.AreEqual((2, 2), (Count("Sable Mantle"), Count("Sable Prism")));

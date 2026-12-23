@@ -1290,7 +1290,8 @@ namespace Relay.Client.Tests
             server.Run(3_500, () => wasSlow |= server.Me.Has(StatusKind.Slow));
             Assert.True(wasSlow);
             Assert.Equal(new Vec2(12_000, 0), server.Own.Position);
-            Assert.InRange(Largest(server), 0, 60);
+            Assert.InRange(Largest(server), 0, 200); // the order itself may arrive a tick sooner or later
+            Assert.InRange(server.Corrections.Count, 0, 5); // and not one with every snapshot for all the time that he is in it
         }
 
         [Fact]

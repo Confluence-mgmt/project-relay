@@ -108,12 +108,10 @@ namespace Relay.Sim
             bool isUnder = IsBarred(known, to, to, bodyRadiusMm);
             if (isUnder && !TryAside(to, from, bodyRadiusMm, out to)) return null;
 
-            // From here to the corners of the ramparts and the turns before that one, from one of these to the next, and from there to the goal. A line is only looked
-            // at when it could be part of the shortest way: that is a handful for one rampart.
+            // From here to the corners of the ramparts, from one corner to the next, and from there to the goal. A line is only looked at when it could be part of
+            // the shortest way: that is a handful for one rampart.
             var places = new List<Vec2> { from };
             foreach (var rampart in known) AddCorners(places, rampart, bodyRadiusMm + SpareMm);
-            int turns = places.Count;
-            for (int i = 0; i < turn; i++) places.Add(way[i]);
             int goal = places.Count;
             places.Add(to);
             var lengths = new long[places.Count]; // of the shortest way there so far
@@ -129,7 +127,7 @@ namespace Relay.Sim
                 isDone[at] = true;
                 for (int next = 1; next < places.Count; next++)
                 {
-                    if (isDone[next] || at > 0 && at < turns && next < turns && IsOppositeCorner(at, next)) continue;
+                    if (isDone[next] || at > 0 && next < goal && IsOppositeCorner(at, next)) continue;
                     long length = lengths[at] + (places[next] - places[at]).Length;
                     if (length >= lengths[next] || next < goal && allows?.Invoke(places[next]) == false || IsBarred(known, places[at], places[next], bodyRadiusMm)
                         || !Ground.FitsAlong(places[at], places[next], bodyRadiusMm)) continue;

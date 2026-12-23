@@ -119,6 +119,10 @@ namespace Relay.Sim.Tests.Specs
                 Assert.False(match[4].IsAlive);
                 Assert.Equal(isReady, match[1].Abilities[(int)AbilitySlot.Q].Charges == 1);
             }
+            // Who falls with him gets nothing.
+            var both = new SpecMatch().Put(1, 0).Put(4, 2_000).Take(1, SpecId.KillingBlow, UpgradeId.Next).Send(1, Verb.CastQ, x: 1).Hit(2, 1, 4, 100_000).Hit(2, 5, 1, 100_000).Until(10);
+            Assert.False(both[1].IsAlive || both[4].IsAlive);
+            Assert.Equal(0, both[1].Abilities[(int)AbilitySlot.Q].Charges);
         }
 
         // ---- Braum
@@ -317,6 +321,15 @@ namespace Relay.Sim.Tests.Specs
             int usual = Walked(UpgradeId.TwinArrow, 20_000);
             Assert.InRange(Walked(UpgradeId.BloodTrail, 20_000), usual * 119 / 100, usual * 121 / 100);
             Assert.Equal(usual, Walked(UpgradeId.BloodTrail, -20_000));
+
+            // It is over as soon as she turns round, and something stronger that she has stays.
+            var match = new SpecMatch(KiteKit.Practice).Put(1, 0).Put(4, 9_000).Take(1, SpecId.Hunter, UpgradeId.BloodTrail).Send(1, Verb.Move, x: 20_000).Until(5);
+            Assert.Equal((2_000, 5), (match[1].SpeedBuff!.Value.BonusBp, match[1].SpeedBuff!.Value.EndTick));
+            int from = match.Send(1, Verb.Move, x: -20_000).Step()[1].Position.X, back = from - match.Step()[1].Position.X;
+            Assert.InRange(back, usual / 10 - 1, usual / 10 + 1);
+            match[1].SpeedBuff = new SpeedBuff(5_000, 100);
+            match.Send(1, Verb.Move, x: 20_000).Step().Step();
+            Assert.Equal(5_000, match[1].SpeedBuff!.Value.BonusBp);
         }
 
         [Fact]
@@ -343,6 +356,12 @@ namespace Relay.Sim.Tests.Specs
                 var match = new SpecMatch(KiteKit.Practice).Put(1, 0).Put(4, 12_800).Take(1, SpecId.Longbow, upgrade).Send(1, Verb.CastQ, x: 1).Until(30);
                 Assert.Single(match.Damage(1, 4));
                 Assert.Equal(upgrade == UpgradeId.Nail, match[4].Statuses.Any(s => s.Kind == StatusKind.Slow && s.AmountBp == 3_000));
+                // Nothing slows a mountain.
+                var steady = new SpecMatch(KiteKit.Practice).Put(1, 0).Put(4, 5_000).Take(1, SpecId.Longbow, upgrade).Take(4, SpecId.IronBody, UpgradeId.Mountain);
+                for (int i = 0; i < 10; i++) steady.Hit(i, 4, 2, 1);
+                steady.Until(12).Send(1, Verb.CastQ, x: 1).Until(40);
+                Assert.Single(steady.Damage(1, 4));
+                Assert.False(steady[4].Has(StatusKind.Slow));
                 match.Send(1, Verb.CastE, y: 1).Until(50);
                 Assert.InRange(match[1].Position.Y, 2_990, 3_010);
             }

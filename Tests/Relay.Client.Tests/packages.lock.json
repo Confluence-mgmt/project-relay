@@ -106,9 +106,24 @@
           "Relay.Sim": "[1.0.0, )"
         }
       },
+      "relay.devnet": {
+        "type": "Project",
+        "dependencies": {
+          "Relay.Protocol": "[1.0.0, )"
+        }
+      },
       "relay.protocol": {
         "type": "Project",
         "dependencies": {
+          "Relay.Sim": "[1.0.0, )"
+        }
+      },
+      "relay.server": {
+        "type": "Project",
+        "dependencies": {
+          "Relay.Content": "[1.0.0, )",
+          "Relay.DevNet": "[1.0.0, )",
+          "Relay.Protocol": "[1.0.0, )",
           "Relay.Sim": "[1.0.0, )"
         }
       },

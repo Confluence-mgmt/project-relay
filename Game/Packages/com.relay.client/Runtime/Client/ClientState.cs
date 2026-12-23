@@ -18,6 +18,9 @@ namespace Relay.Client
         /// <summary>Refusals that wait to be taken. After that the oldest are dropped.</summary>
         public const int MaxWaitingRefusals = 32;
 
+        /// <summary>Announcements that wait to be taken. After that the oldest are dropped.</summary>
+        public const int MaxWaitingAnnouncements = 256;
+
         // Full snapshots that a delta may build on. The server goes on to a newer one as soon as it knows that this client has it.
         private const int MaxBaselines = 64;
 
@@ -27,7 +30,8 @@ namespace Relay.Client
         private readonly List<SnapshotMessage> _recent = new List<SnapshotMessage>();
         private readonly Queue<CombatEventMessage> _events = new Queue<CombatEventMessage>();
         private readonly Queue<OrderRefusedMessage> _refusals = new Queue<OrderRefusedMessage>();
-        private int _lastEventNumber;
+        private readonly Queue<AnnouncementMessage> _announcements = new Queue<AnnouncementMessage>();
+        private int _lastEventNumber, _lastAnnouncementNumber;
 
         public ClientState(ulong matchId) => _matchId = matchId;
 
@@ -130,6 +134,16 @@ namespace Relay.Client
             return true;
         }
 
+        /// <summary>False for a copy, as for the combat events.</summary>
+        public bool Apply(AnnouncementMessage announcement)
+        {
+            if (announcement.Number <= _lastAnnouncementNumber) return false;
+            _lastAnnouncementNumber = announcement.Number;
+            if (_announcements.Count == MaxWaitingAnnouncements) _announcements.Dequeue();
+            _announcements.Enqueue(announcement);
+            return true;
+        }
+
         /// <summary>False for another match, or when the result is already known.</summary>
         public bool Apply(FinishMessage finish)
         {
@@ -140,6 +154,12 @@ namespace Relay.Client
 
         /// <summary>Takes the next thing to show or to play a sound for. Each one comes out once.</summary>
         public bool TryTakeEvent(out CombatEventMessage? combatEvent) => _events.TryDequeue(out combatEvent);
+
+        /// <summary>
+        /// Takes the next thing to announce: a fallen hero, gold for a kill, a camp that wakes. Each one comes out once, in order.
+        /// Never count gold or ranks from these: <see cref="Newest"/> has them.
+        /// </summary>
+        public bool TryTakeAnnouncement(out AnnouncementMessage? announcement) => _announcements.TryDequeue(out announcement);
 
         /// <summary>
         /// Takes the next order the server did not carry out, for a sound or a message. Each one comes out once.

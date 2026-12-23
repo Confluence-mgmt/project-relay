@@ -93,9 +93,9 @@ namespace Relay.Sim
         /// </summary>
         /// <param name="place">Where it stands now. Not read while it is away.</param>
         /// <param name="heroes">With their places after this tick's movement. Lowest id first, the dead ones too.</param>
-        /// <param name="blueSees">Blue sees the camp, or its home while it is away.</param>
-        /// <param name="redSees">Red sees the camp, or its home while it is away.</param>
-        public CampTurn Act(int tick, Vec2 place, IReadOnlyList<CampHero> heroes, bool blueSees, bool redSees)
+        /// <param name="blue">What blue sees of it.</param>
+        /// <param name="red">What red sees of it.</param>
+        public CampTurn Act(int tick, Vec2 place, IReadOnlyList<CampHero> heroes, CampSight blue, CampSight red)
         {
             if (tick != NextTick) throw new ArgumentOutOfRangeException(nameof(tick), $"Tick {NextTick} comes next, not {tick}.");
             if (heroes == null) throw new ArgumentNullException(nameof(heroes));
@@ -106,8 +106,8 @@ namespace Relay.Sim
             next.NextTick = tick + 1;
             var events = new List<CampEvent>();
             var walk = next.Play(tick, place, heroes, events);
-            next._blueTimer = next.Look(_blueTimer, tick, blueSees);
-            next._redTimer = next.Look(_redTimer, tick, redSees);
+            next._blueTimer = next.Look(_blueTimer, tick, blue);
+            next._redTimer = next.Look(_redTimer, tick, red);
             return new CampTurn(next, events, walk);
         }
 
@@ -278,14 +278,16 @@ namespace Relay.Sim
             _damage = Array.Empty<CampDamage>();
         }
 
-        /// <summary>What a team knows after this tick's look.</summary>
-        private CampTimer Look(CampTimer known, int tick, bool sees)
+        /// <summary>
+        /// What a team knows after this tick's look. Whoever finds the home empty learns only that: a camp that fights somewhere out of sight
+        /// has to look the same as a dead one, or the map would tell of a fight that nobody has seen.
+        /// </summary>
+        private CampTimer Look(CampTimer known, int tick, CampSight sight)
         {
             if (tick >= MatchClock.OvertimeTick) return new CampTimer(CampTimerKind.Over);
             if (known.Kind == CampTimerKind.Returns && tick >= known.ReturnTick) known = new CampTimer(CampTimerKind.Standing);
-            if (!sees) return known;
-            if (IsHere) return new CampTimer(CampTimerKind.Standing);
-            return known.Kind == CampTimerKind.Standing ? new CampTimer(CampTimerKind.Unknown) : known;
+            if (IsHere && sight.SeesCamp) return new CampTimer(CampTimerKind.Standing);
+            return sight.SeesHome && known.Kind == CampTimerKind.Standing ? new CampTimer(CampTimerKind.Unknown) : known;
         }
 
         /// <summary>

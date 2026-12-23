@@ -18,6 +18,21 @@ namespace Relay.Sim
         public bool IsAlive { get; }
     }
 
+    /// <summary>What one team sees of a camp on one tick.</summary>
+    public readonly struct CampSight
+    {
+        /// <param name="seesCamp">The place where it stands now. Not read while it is away.</param>
+        /// <param name="seesHome">Its home, whether it is there or not. While it is at home this is the same.</param>
+        public CampSight(bool seesCamp, bool seesHome)
+        {
+            SeesCamp = seesCamp;
+            SeesHome = seesHome;
+        }
+
+        public bool SeesCamp { get; }
+        public bool SeesHome { get; }
+    }
+
     /// <summary>One hit a camp took.</summary>
     public readonly struct CampDamage
     {
@@ -68,7 +83,7 @@ namespace Relay.Sim
         /// <summary>It comes back on <see cref="CampTimer.ReturnTick"/>.</summary>
         Returns = 2,
 
-        /// <summary>The team found the place empty and has not seen it die.</summary>
+        /// <summary>The team found its home empty and has not seen it die. It may still live and fight somewhere near.</summary>
         Unknown = 3,
 
         /// <summary>It does not come back before 15:00, or 15:00 is over.</summary>

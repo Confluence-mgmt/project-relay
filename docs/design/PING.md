@@ -224,19 +224,19 @@ A dash that the client begins one tick later than the server is one step off, 64
 2. **The client aimed at the edge of a tick.** An order that comes in right when a tick of the server begins is carried out a tick earlier or later by the smallest accident. Now the client aims at the middle, and it learns better where that is: every answer
    says between which two ticks the order came in, and up to 24 answers together leave little room.
 
-Equal lines, 500 duels for each two heroes, for each player and minute, "before" is T-103:
+Equal lines, 500 duels for each two heroes, for each player and minute, "before" is T-103. Both were played before Braum got his held block and his Rampart (T-086):
 
 | Ping | Hero | Corrections | 95% up to | Errors of 0.5 m and more | Guards that block |
 |---|---|---|---|---|---|
-| 30 ms | Jinwoo | 20.0, now **16.0** | 416, now **276 mm** | 0.29, now **0.06** | 93, now 93% |
-| 30 ms | Braum | 15.7, now 12.7 | 333, now 278 mm | 0.07, now 0.03 | 94, now 93% |
-| 30 ms | Kite | 17.1, now 13.4 | 359, now 228 mm | 0.01, now 0.00 | 86, now 86% |
-| 80 ms | Jinwoo | 26.7, now **22.0** | 522, now **472 mm** | 1.44, now **1.00** | 90, now 92% |
-| 80 ms | Braum | 23.0, now 19.8 | 477, now 472 mm | 1.02, now 0.87 | 87, now 87% |
-| 80 ms | Kite | 22.5, now 19.6 | 459, now 412 mm | 0.77, now 0.71 | 83, now 84% |
-| 140 ms | Jinwoo | 32.3, now 28.5 | 811, now 799 mm | 3.76, now 3.44 | 85, now 87% |
-| 140 ms | Braum | 32.7, now 29.1 | 711, now 712 mm | 2.96, now 2.92 | 87, now 86% |
-| 140 ms | Kite | 24.0, now 21.4 | 746, now 742 mm | 1.76, now 1.77 | 81, now 82% |
+| 30 ms | Jinwoo | 20.0, now **16.0** | 416, now **275 mm** | 0.29, now **0.05** | 93, now 93% |
+| 30 ms | Braum | 15.7, now 12.7 | 333, now 275 mm | 0.07, now 0.03 | 94, now 93% |
+| 30 ms | Kite | 17.1, now 13.4 | 359, now 227 mm | 0.01, now 0.00 | 86, now 86% |
+| 80 ms | Jinwoo | 26.7, now **22.0** | 522, now **471 mm** | 1.44, now **0.98** | 90, now 92% |
+| 80 ms | Braum | 23.0, now 19.8 | 477, now 469 mm | 1.02, now 0.86 | 87, now 87% |
+| 80 ms | Kite | 22.5, now 19.6 | 459, now 417 mm | 0.77, now 0.71 | 83, now 84% |
+| 140 ms | Jinwoo | 32.3, now 28.2 | 811, now 803 mm | 3.76, now 3.46 | 85, now 87% |
+| 140 ms | Braum | 32.7, now 29.1 | 711, now 713 mm | 2.96, now 2.89 | 87, now 86% |
+| 140 ms | Kite | 24.0, now 21.6 | 746, now 750 mm | 1.76, now 1.79 | 81, now 82% |
 
 - **On a steady line** E and R begin on the server's tick in 95 to 100 of 100 presses, out of standing, walking and a windup, once the server has answered a few orders. At 40 pictures a second it takes about ten orders, and at 30 only 73 to 88 of 100 are right. The very first order of a match: 92 of 100 with 200 pictures a second, 78 to 87 with 60, because
   all that is known by then is how long the join took, and that waited at the server for up to a tick.

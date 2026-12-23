@@ -1217,44 +1217,34 @@ namespace Relay.Client.Tests
         }
 
         /// <summary>
-        /// A perfect block frees him, and the server drops a button whose charge is not back within four ticks (ruling R72). The message about that comes late.
-        /// Until then nothing here may wait for the charge, or he would begin a cast that never comes.
+        /// He may leave a held block at any time (ruling R101), so a button pressed in it waits as outside of any cast: only through the last four ticks.
+        /// The server's message about a refused one comes late. Until then nothing here may wait, or he would begin a cast that never comes.
         /// </summary>
         [Theory]
-        [InlineData(106, true)]
-        [InlineData(107, false)]
+        [InlineData(103, true)]
+        [InlineData(104, false)]
         [InlineData(112, false)]
-        public void A_perfect_block_drops_a_button_that_is_not_back_soon(int backTick, bool stillComes)
+        public void In_a_held_block_a_button_waits_four_ticks_at_most(int backTick, bool comes)
         {
             var (client, channel, world) = ByHand(94, BraumKit.Hero);
             var me = world.Heroes[0];
             Assert.True(client.Cast(AbilitySlot.Q, new Vec2(1, 0)));
             client.Update(50);
-            void Hear(int tick)
+            me.Abilities[(int)AbilitySlot.Q] = new AbilityState(1, 0, backTick);
+            me.Cast = new ActiveCast(1, AbilitySlot.W, 80, Direction.From(new Vec2(1, 0)));
+            bool began = false;
+            // It is read on 99 at the latest. When it comes, the server would say so after its tick.
+            for (int tick = 100; tick <= (comes ? backTick : 120); tick += 2)
             {
                 world.Tick = tick;
                 channel.FromServer(new SnapshotMessage(tick, 1, world.Heroes.Select(h => HeroSnapshot.From(h, 1, 0)).ToArray(), OwnSnapshot.From(me, 1, 0)));
-                client.Update(60 + (tick - 100) * 1_000 / Simulation.TicksPerSecond);
-            }
-            // It waits behind the guard, which would hold him long enough for the charge.
-            me.Abilities[(int)AbilitySlot.Q] = new AbilityState(0, backTick, 0);
-            me.Cast = new ActiveCast(1, AbilitySlot.W, 97, Direction.From(new Vec2(1, 0)));
-            Hear(100);
-            Assert.True(SmallOf(client).Heroes[0].BufferedCast.HasValue);
-
-            me.Cast = new ActiveCast(1, AbilitySlot.W, 97, Direction.From(new Vec2(1, 0)), dashStopped: true);
-            bool began = false;
-            for (int tick = 102; tick <= 120; tick += 2)
-            {
-                if (stillComes && tick > backTick) break; // from here on the server would say that it runs
-                Hear(tick);
                 for (int ms = 0; ms < 60; ms += 10)
                 {
                     client.Update(60 + (tick - 100) * 1_000 / Simulation.TicksPerSecond + ms);
                     began |= client.Own!.Cast is OwnCast { Slot: AbilitySlot.Q };
                 }
             }
-            Assert.Equal(stillComes, began);
+            Assert.Equal(comes, began);
         }
 
         /// <summary>The snapshot between two casts pressed on one tick shows only the first. The second still comes, but not for ever.</summary>

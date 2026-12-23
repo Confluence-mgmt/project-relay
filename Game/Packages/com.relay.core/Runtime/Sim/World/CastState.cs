@@ -20,9 +20,11 @@ namespace Relay.Sim
         /// </summary>
         public int NextChargeTick { get; }
 
-        /// <summary>The first tick on which a cast is allowed, because of <see cref="AbilityDef.TicksBetweenCasts"/>, or
-        /// before the first cast because of <see cref="AbilityDef.UnlockTick"/>.</summary>
+        /// <summary>The first tick on which a cast is allowed, because of <see cref="AbilityDef.TicksBetweenCasts"/>.</summary>
         public int NextCastTick { get; }
+
+        /// <summary>The hero does not have it yet (<see cref="AbilityDef.FromLevel"/>), or has nothing here: no charge, and none on its way.</summary>
+        public bool IsLocked => Charges == 0 && NextChargeTick == 0;
 
         internal void WriteTo(StateHasher hasher)
         {

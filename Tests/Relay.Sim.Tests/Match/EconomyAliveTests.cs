@@ -198,32 +198,6 @@ namespace Relay.Sim.Tests.Match
         });
 
         [Fact]
-        public void Ranks_count() => EconomyMatch.BothWays(match =>
-        {
-            // Five camps on one tick are 400 gold. The attack that lands on it is still one of rank 0.
-            match.Place(0, 0, 0).Place(3, 1_000, 0);
-            match.Until(301).Send(0, Verb.AttackTarget, 4);
-            for (int camp = 0; camp < 5; camp++) match.Hit(307, 1, WestFang + camp);
-            for (int camp = 0; camp < 5; camp++) match.Minion(Team.Blue, UnitKind.SiegeRam);
-            match.Hero(0).Hp = 500;
-            match.Until(307);
-            Assert.Equal((0, 500, 1_200), (match.Hero(0).Rank, match.Hero(0).Hp, match.Hero(3).Hp));
-            match.Until(308);
-            Assert.Equal((1, 540, 1_240, 1_100), (match.Hero(0).Rank, match.Hero(0).Hp, match.Hero(0).MaxHp, match.Hero(3).Hp));
-            match.Until(338);
-            Assert.Equal(1_100 - 103, match.Hero(3).Hp);
-
-            // A dead one rises too, stays dead, and comes back with all of it. After six it only earns.
-            for (int i = 0; i < 88; i++) match.Hit(341, 1, match.Minion(Team.Red, UnitKind.SiegeRam));
-            match.Hit(340, 4, 1).Until(342);
-            Assert.Equal((6, 0, 1_440), (match.Hero(0).Rank, match.Hero(0).Hp, match.Hero(0).MaxHp));
-            Assert.Equal(400 + 88 * 32 + 2, match.Gold(0));
-            match.Until(match.ReturnTick(0) + 1);
-            Assert.Equal((6, 1_440), (match.Hero(0).Rank, match.Hero(0).Hp));
-            Assert.Equal(new[] { (307, 1, 0, 1), (341, 1, 0, 6) }, match.Announced(MatchEventKind.RankReached));
-        });
-
-        [Fact]
         public void Death_and_return() => EconomyMatch.BothWays(match =>
         {
             var hero = match.Place(0, 0, 0).Hero(0);
@@ -385,7 +359,7 @@ namespace Relay.Sim.Tests.Match
             Assert.Equal(27_010 + 750, match.ReturnTick(3));
             int before = match.Gold(1);
             match.Until(27_761);
-            Assert.Equal((1_200, before + 25), (match.Hero(3).Hp - match.Hero(3).Rank * 40, match.Gold(1)));
+            Assert.Equal((1_200, before + 25), (match.Hero(3).Hp, match.Gold(1)));
         });
 
         private sealed class EndsOn : IEndingStage
@@ -421,7 +395,7 @@ namespace Relay.Sim.Tests.Match
             // Whole fights with random hits by everyone on everyone, played both ways.
             var random = new Random(53);
             var more = new Random(67);
-            int shared = 0, both = 0, returns = 0, ranks = 0, missed = 0, pieces = 0, prices = 0;
+            int shared = 0, both = 0, returns = 0, levels = 0, missed = 0, pieces = 0, prices = 0;
             for (int round = 0; round < 16; round++)
             {
                 var one = new EconomyMatch();
@@ -492,21 +466,21 @@ namespace Relay.Sim.Tests.Match
                     shared += one.Last.Deaths.Count(d => d.RivalId != EntityIds.None);
                 }
                 returns += one.Announced(MatchEventKind.Spawned).Length;
-                ranks += one.Announced(MatchEventKind.RankReached).Length;
+                levels += one.Announced(MatchEventKind.LevelReached).Length;
             }
-            Assert.True(shared > 5 && both > 5 && returns > 50 && ranks > 5 && missed > 5 && pieces > 5 && prices > 50, $"Too little happened: {shared} shared, {both} ticks on which both lost someone, {returns} returns, {ranks} ranks, {missed} half payments, {pieces} shares of a gate, {prices} other prices than 120.");
+            Assert.True(shared > 5 && both > 5 && returns > 50 && levels > 5 && missed > 5 && pieces > 5 && prices > 50, $"Too little happened: {shared} shared, {both} ticks on which both lost someone, {returns} returns, {levels} levels, {missed} half payments, {pieces} shares of a gate, {prices} other prices than 120.");
 
             static void AssertSame(EconomyMatch one, EconomyMatch two)
             {
                 for (int seat = 0; seat < 6; seat++)
                 {
                     HeroState a = one.Hero(seat), b = two.Hero(seat);
-                    Assert.Equal((a.Hp, a.Rank, one.PlaceOf(seat), a.ImmuneEndTick, one.Gold(seat), one.ReturnTick(seat), one.Bounty(seat)),
-                        (b.Hp, b.Rank, two.PlaceOf(seat), b.ImmuneEndTick, two.Gold(seat), two.ReturnTick(seat), two.Bounty(seat)));
+                    Assert.Equal((a.Hp, a.Experience.Hundredths, one.PlaceOf(seat), a.ImmuneEndTick, one.Gold(seat), one.ReturnTick(seat), one.Bounty(seat)),
+                        (b.Hp, b.Experience.Hundredths, two.PlaceOf(seat), b.ImmuneEndTick, two.Gold(seat), two.ReturnTick(seat), two.Bounty(seat)));
                 }
                 Assert.Equal(Said(one), Said(two));
 
-                static object[] Said(EconomyMatch match) => new[] { MatchEventKind.GoldEarned, MatchEventKind.HeroFell, MatchEventKind.Spawned, MatchEventKind.RankReached, MatchEventKind.Healed }
+                static object[] Said(EconomyMatch match) => new[] { MatchEventKind.GoldEarned, MatchEventKind.HeroFell, MatchEventKind.Spawned, MatchEventKind.LevelReached, MatchEventKind.Healed }
                     .SelectMany(kind => match.Announced(kind, lastOnly: true).Select(e => (object)(kind, e))).ToArray();
             }
         }

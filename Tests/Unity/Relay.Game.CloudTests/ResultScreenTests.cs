@@ -78,7 +78,7 @@ namespace Relay.Game.Tests
             // The table comes last, on top of everything else.
             var cells = Engine.Writing.Skip(Engine.Writing.FindIndex(w => w.Text == "Blue")).Where(w => w.Text != null && w.Text.Length > 0 && !w.Text.Equals(lane.Text) && w.Font != null && w.Place.center.y > lane.Place.y && w.Place.center.y < lane.Place.yMax && w.Place.center.x < lane.Place.x == isLeft)
                 .Select(w => (w.Text, Out: isLeft ? w.Place.x : -w.Place.xMax, w.Place.y)).OrderBy(w => Mathf.RoundToInt(w.Out)).ThenBy(w => w.y).ToArray();
-            // Before the name stand the portrait and the rank on it.
+            // Before the name stand the portrait and the level on it.
             return string.Join(" ", cells.SkipWhile(c => c.Text != "Jinwoo" && c.Text != "Braum" && c.Text != "Kite").Take(count).Select(c => c.Text));
         }
 
@@ -131,7 +131,7 @@ namespace Relay.Game.Tests
             for (int i = 0; i < 6; i++)
             {
                 Assert.AreEqual($"{heroes[i]} {(i == seat ? "You" : players[i])} {10 + i} / {i} / {20 + i} {100 + i} {(i == 3 ? "12.3k" : $"{900 + i}")} {8_000 + i}", RowOf(i, 9));
-                Assert.AreEqual((int?)(i % 3 + 1), screen.Match.Panel.Scores.Of(i).Rank);
+                Assert.AreEqual((int?)(i % 3 + 1), screen.Match.Panel.Scores.Of(i).Level);
             }
 
             AssertAllInTheWindow();
@@ -188,7 +188,7 @@ namespace Relay.Game.Tests
         {
             Join();
             Server.Show(100, FakeServer.Six());
-            Server.Announce(100, MatchEventKind.RankReached, 1, amount: 2);
+            Server.Announce(100, MatchEventKind.LevelReached, 1, amount: 2);
             Engine.Frame();
             string news = screen.Match.Panel.News.Single().Text;
             CollectionAssert.Contains(Words(), news);

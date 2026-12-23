@@ -77,8 +77,8 @@ namespace Relay.Sim
 
                 if (world.TryFind(windup.TargetId, out UnitInfo target)
                     && Ranges.InRange(hero.Position, target.Place, rangeMm + target.MoreReachMm + (target.IsHero ? HeroReleaseGraceMm : ReleaseGraceMm)))
-                    tick.Hits.Add(new PendingHit(windup.CastId, hero.EntityId, windup.TargetId, basic.Damage,
-                        hero.AttackerBp, toSource: hero.Position - target.Place, attackerRank: hero.Rank));
+                    tick.Hits.Add(new PendingHit(windup.CastId, hero.EntityId, windup.TargetId, hero.BasicDamage,
+                        hero.AttackerBp, toSource: hero.Position - target.Place));
                 else
                     tick.AddEvent(world, SimEventKind.Miss, windup.CastId, hero.EntityId, windup.TargetId);
             }
@@ -148,14 +148,15 @@ namespace Relay.Sim
         private static void Resolve(WorldState world, TickData tick, in PendingHit hit, HeroState target)
         {
             int takenBp = Blocks.TakenBp(target, hit);
-            int damage = hit.Wave == WaveKind.Return
-                ? DamageFormula.Compute((int)((long)target.MaxHp * SmithWaves.ReturnBp / DamageFormula.FullBp), DamageFormula.FullBp, takenBp)
-                : DamageOn(UnitKind.Hero, hit, takenBp);
-            if (hit.CanBeBlocked && TryBlock(world, tick, target, hit, damage))
+            int before = hit.Wave == WaveKind.None ? hit.BaseDamage : StatFormulas.OfHealth(target.MaxHp, hit.Wave == WaveKind.Strike ? SmithWaves.StrikeBp : SmithWaves.ReturnBp);
+            // What he stops counts before his armor, or buying armor would make a good block pay less (ruling R117).
+            int stopped = StatFormulas.Damage(before, hit.AttackerBp, takenBp, 0);
+            if (hit.CanBeBlocked && TryBlock(world, tick, target, hit, stopped))
             {
-                tick.AddEvent(world, SimEventKind.Blocked, hit.CastId, hit.SourceId, hit.TargetId, damage);
+                tick.AddEvent(world, SimEventKind.Blocked, hit.CastId, hit.SourceId, hit.TargetId, stopped);
                 return;
             }
+            int damage = StatFormulas.Damage(before, hit.AttackerBp, takenBp, target.ResistTo(hit.Kind));
 
             int shielded = HeroEffects.TakeFromShields(target, damage);
             if (shielded > 0) tick.AddEvent(world, SimEventKind.ShieldDamaged, hit.CastId, hit.SourceId, hit.TargetId, shielded);
@@ -195,19 +196,19 @@ namespace Relay.Sim
             int index = world.IndexOfMinion(hit.TargetId);
             if (index < 0 || !world.Minions[index].IsAlive) return;
             ref Minion target = ref world.Minions[index];
-            var done = target.State.Hit(world.Tick, DamageOn(target.Kind, hit));
+            var done = target.State.Hit(world.Tick, StatFormulas.Damage(hit.BaseDamage, hit.AttackerBp, DamageFormula.FullBp, ExtraHealth(world, hit, target.Kind)));
             target.State = done.Next;
             AddDamage(world, tick, hit, done.Taken, done.IsLast);
             if (done.IsLast) tick.Deaths.Add(new UnitDeath(target.Id, target.Kind, target.Team, target.Place, hit.CastId, hit.SourceId));
         }
 
-        /// <summary>Only basics get here: strikes and straight shots leave structures out (SPEC section 05). The rank does not count (ruling R25).</summary>
+        /// <summary>Only basics get here: strikes and straight shots leave structures out (SPEC section 05). Its armor is for heroes: minions hit it as hard as ever.</summary>
         private static void HitStructure(WorldState world, TickData tick, in PendingHit hit)
         {
             int index = hit.TargetId - EntityIds.FirstStructure;
             if (index >= world.Structures.Length || !world.Structures[index].IsAlive) return;
             ref Structure target = ref world.Structures[index];
-            var done = target.State.Hit(world.Tick, hit.BaseDamage, hit.AttackerBp);
+            var done = target.State.Hit(world.Tick, hit.BaseDamage, hit.AttackerBp, EntityIds.IsHero(hit.SourceId) ? UnitGrowth.GateArmor(world.Tick) : 0);
             target.State = done.Next;
             AddDamage(world, tick, hit, done.Taken, done.IsLast);
             if (done.IsLast) tick.Deaths.Add(new UnitDeath(target.Id, target.Kind, target.Team, target.Place, hit.CastId, hit.SourceId));
@@ -236,7 +237,8 @@ namespace Relay.Sim
             int index = hit.TargetId - EntityIds.FirstCamp;
             if (index >= world.Camps.Length || !world.Camps[index].IsAlive || !HurtsCamp(world, world.Camps[index].State, hit)) return;
             ref Camp target = ref world.Camps[index];
-            int damage = DamageOn(UnitKind.Camp, hit, (int)((long)hit.CampBp * target.State.TakenBp / DamageFormula.FullBp)), hp = target.State.Hp;
+            int damage = StatFormulas.Damage(hit.BaseDamage, hit.AttackerBp, (int)((long)hit.CampBp * target.State.TakenBp / DamageFormula.FullBp), ExtraHealth(world, hit, UnitKind.Camp));
+            int hp = target.State.Hp;
             bool wasCalm = target.State.Mode == CampMode.Calm;
             target.State = target.State.Hit(world.Tick, hit.SourceId, damage, (blueSees & 1 << index) != 0, (redSees & 1 << index) != 0).Next;
             AddDamage(world, tick, hit, Math.Min(damage, hp), !target.State.IsHere);
@@ -266,12 +268,9 @@ namespace Relay.Sim
                 : new UnitDeath(dead.Id, UnitKind.Camp, null, dead.Place, last.CastId, last.SourceId);
         }
 
-        /// <summary>The bonus of the attacker's rank is added to the others before anything is multiplied (SPEC section 08).</summary>
-        private static int DamageOn(UnitKind target, in PendingHit hit, int targetBp = DamageFormula.FullBp)
-        {
-            int rankBp = hit.AttackerRank == 0 ? 0 : RankRules.AttackerBp(hit.AttackerRank, 0, target) - DamageFormula.FullBp;
-            return DamageFormula.Compute(hit.BaseDamage, hit.AttackerBp + rankBp, targetBp);
-        }
+        /// <summary>Units grow with the match, and only the hits of heroes meet that: waves push each other as ever (<see cref="UnitGrowth"/>).</summary>
+        private static int ExtraHealth(WorldState world, in PendingHit hit, UnitKind target) =>
+            EntityIds.IsHero(hit.SourceId) ? UnitGrowth.ExtraHealthPercent(target, world.Tick) : 0;
 
         private static void AddDamage(WorldState world, TickData tick, in PendingHit hit, int taken, bool isLast)
         {

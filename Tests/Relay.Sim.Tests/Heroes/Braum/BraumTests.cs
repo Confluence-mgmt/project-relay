@@ -64,12 +64,12 @@ namespace Relay.Sim.Tests.Heroes.Braum
         [Fact]
         public void Sweep_hurts_camps_more()
         {
-            // 155 times 1.4. A camp has no statuses, so nothing else happens to it.
+            // 155 times 1.8 (ruling R82). A camp has no statuses, so nothing else happens to it.
             var match = new CampMatch(BraumKit.Hero);
             var home = match.Of(CampMatch.Fang).State.Home;
             match.Place(1, home.X - 3_000, home.Y).Until(301).Order(1, Verb.CastQ, x: 1_000).Until(320);
             var hit = Assert.Single(match.Events, e => e.TargetId == CampMatch.Fang);
-            Assert.Equal((307, SimEventKind.Damage, 217), (hit.Tick, hit.Kind, hit.Amount));
+            Assert.Equal((307, SimEventKind.Damage, 279), (hit.Tick, hit.Kind, hit.Amount));
         }
 
         // The press is on tick 20, and the enemy strikes for 100 on the given tick of the brace. From 60 degrees is still the front.
@@ -327,9 +327,9 @@ namespace Relay.Sim.Tests.Heroes.Braum
             }
         }
 
-        // SPEC sections 07 and 09: a bite of 16, a blow of 26, and a gate's 145, which no guard stops. The brace weakens all three (ruling R66).
+        // SPEC sections 07 and 09: a bite of 40, a blow of 26, and a gate's 145, which no guard stops. The brace weakens all three (ruling R66).
         [Theory]
-        [InlineData(UnitKind.Camp, 16, 10)]
+        [InlineData(UnitKind.Camp, 40, 26)]
         [InlineData(UnitKind.MeleeMinion, 26, 16)]
         [InlineData(UnitKind.Gate, 145, 94)]
         public void Brace_weakens_units_too(UnitKind kind, int damage, int braced)
@@ -635,7 +635,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("caf537ef30494ebb", original[^1].ToString("x16"));
+            Assert.Equal("45e3854032b29deb", original[^1].ToString("x16"));
         }
 
         [Fact]

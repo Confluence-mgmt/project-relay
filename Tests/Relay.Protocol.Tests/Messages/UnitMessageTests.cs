@@ -121,6 +121,7 @@ namespace Relay.Protocol.Tests.Messages
             Check(Match(With(3, Minion(101, -72_000, 40_000, 1, new UnitAttack(5, 604)))), 6);         // attack
             Check(Match(With(3, Minion(101, -72_000, 40_000, 1))), 3);
             Check(Match(With(2, new UnitSnapshot(22, UnitKind.Camp, null, new Vec2(-39_000, 0), Direction.From(new Vec2(0, 1)), 2_000, new UnitAttack(0, 663), CampKind.Shell, CampMode.Returning))), 3);
+            Check(Match(With(2, new UnitSnapshot(22, UnitKind.Camp, null, new Vec2(-39_000, 0), Direction.From(new Vec2(0, 1)), 2_000, new UnitAttack(0, 663), CampKind.Shell, CampMode.Kneeling))), 3);
             Check(Match(units.Skip(1).SkipLast(1).ToArray()), 6);                                          // two gone
             Check(Match(units.Append(Minion(120)).Append(Minion(118)).OrderBy(u => u.Id).ToArray()), 18);  // two new
             Check(Match(), 16);
@@ -179,7 +180,7 @@ namespace Relay.Protocol.Tests.Messages
             AssertNotSent(MessageRefusal.Contradiction, Match(Camp(kind: null)));
             AssertNotSent(MessageRefusal.Contradiction, Match(Camp(team: Team.Blue)));
             AssertNotSent(MessageRefusal.UnknownEnum, Match(Camp(kind: (CampKind)4)));
-            AssertNotSent(MessageRefusal.UnknownEnum, Match(Camp(mode: (CampMode)4)));
+            AssertNotSent(MessageRefusal.UnknownEnum, Match(Camp(mode: (CampMode)5)));
             AssertNotSent(MessageRefusal.OutOfRange, Match(Minion(101, hp: 361)));
             AssertNotSent(MessageRefusal.OutOfRange, Match(Minion(101, hp: -1)));
             AssertNotSent(MessageRefusal.OutOfRange, Match(Minion(101, x: 72_020)));

@@ -99,8 +99,9 @@ namespace Relay.Client.Tests
             // He gets out of sight during the blow, which goes on here too, and then the walk does.
             server.RunUntil(() => server.Own.Windup.HasValue && server.Me.Windup.HasValue, 2_000);
             server.Hidden.Add(4);
-            server.Run(300);
+            server.Run(700);
             Assert.Equal(0, server.Own.Faults);
+            Assert.Equal((OrderKind.AttackMove, (Vec2?)new Vec2(7_000, 0)), (server.Small.Heroes[0].Order, server.Small.Heroes[0].March?.Goal));
         }
 
         /// <summary>Hold hits who comes into reach, at once here too. An idle blow only shows when the server says so, and moves nobody.</summary>
@@ -128,9 +129,13 @@ namespace Relay.Client.Tests
             server.Run(3_000);
             Assert.Equal((1, read, true), (read, server.World.Seats[0].LastSequence, server.World.Seats[0].HitsBack));
             Assert.Empty(server.Corrections);
+            // It takes the place of no order that has just been given.
+            Assert.True(server.Client.Move(new Vec2(0, 3_000)));
             server.Client.HitsBack = false;
             server.Run(500);
             Assert.False(server.World.Seats[0].HitsBack);
+            server.Run(1_000);
+            Assert.Equal(new Vec2(0, 3_000), server.Me.Position);
         }
 
         /// <summary>He steps after someone who walks out of reach during the windup. The own game does the same, at once and without a jump.</summary>
@@ -772,6 +777,28 @@ namespace Relay.Client.Tests
                 Assert.Empty(server.Corrections);
                 Assert.Equal(0, server.Own.Snaps);
             }
+        }
+
+        /// <summary>A click to walk or to attack-move takes no skill away that waits (ruling R38), neither at the server nor here.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_click_leaves_the_waiting_skill_alone(bool isAttackMove)
+        {
+            var server = Alone(80);
+            server.Client.Cast(AbilitySlot.Q, new Vec2(1, 0));
+            Assert.True(server.RunUntil(() => server.Me.Cast.HasValue, 300));
+            int start = server.Me.Cast!.Value.StartTick;
+            Assert.True(server.RunUntil(() => server.Own.Tick > start + 30, 3_000));
+            server.Client.Cast(AbilitySlot.E, new Vec2(0, 1));
+            server.Run(OneTickMs);
+            Vec2 to = new(0, 200);
+            Assert.True(isAttackMove ? server.Client.AttackMove(to) : server.Client.Move(to));
+            Assert.True(server.RunUntil(() => server.Own.Cast is OwnCast { Slot: AbilitySlot.E }, 3_000));
+            Assert.InRange(server.Own.Cast!.Value.StartTick, start + 56, start + 58);
+            server.Run(500);
+            Assert.Contains(server.Events, e => e.Kind == SimEventKind.CastStarted && e.Tick == start + 57 && e.Amount == (int)AbilitySlot.E);
+            Assert.Empty(server.Corrections);
         }
 
         [Fact]

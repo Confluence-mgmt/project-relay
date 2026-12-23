@@ -143,6 +143,17 @@ namespace Relay.Sim.Tests.Combat
             Assert.DoesNotContain(battle.Events, e => e.Kind == SimEventKind.AttackCancelled);
             Assert.Equal(new[] { 6, 36, 66 }, battle.Hits.Where(h => h.Target == 4).Select(h => h.Tick));
 
+            // Also when somebody else has come nearer meanwhile.
+            battle = Battle().Place(3, 1_500, 0);
+            March(battle, End).Until(3).Place(4, -1_100, 0);
+            Assert.Equal(4, March(battle, End).Until(4).World.Heroes[0].OrderTargetId);
+            Assert.DoesNotContain(battle.Events, e => e.Kind == SimEventKind.AttackCancelled);
+
+            // Hold ends it as every other order does, and begins anew.
+            battle = Battle().Place(3, 1_500, 0);
+            Assert.Null(March(battle, End).Until(3).Send(0, Verb.Hold).Until(4).World.Heroes[0].Windup);
+            Assert.Equal(4, battle.Until(5).World.Heroes[0].Windup!.Value.TargetId);
+
             // A click on somebody else does.
             battle = Battle().Place(3, 1_500, 0).Place(4, 0, 6_000);
             March(battle, End).Until(3);

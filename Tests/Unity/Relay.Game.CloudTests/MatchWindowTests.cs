@@ -230,7 +230,8 @@ namespace Relay.Game.Tests
                 Assert.IsFalse(screen.AttackKey.IsArmed);
                 for (int i = 0; i < 90; i++) Engine.Frame();
             }
-            Assert.Greater(Mathf.Abs(server.Orders[1].AimXMm - server.Orders[0].AimXMm) + Mathf.Abs(server.Orders[1].AimYMm - server.Orders[0].AimYMm), 1_000);
+            Assert.IsTrue(Minimap.TryRead(Camera.main, onMap, out MapPoint far));
+            Assert.AreEqual(far.ToMap(), new Vec2(server.Orders[1].AimXMm, server.Orders[1].AimYMm));
 
             Keyboard.current.leftShiftKey.isPressed = true;
             Mouse.current.position.Value = On(4f, 2f);

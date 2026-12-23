@@ -19,7 +19,7 @@ def bend(P, a, b, c): return 180 - np.degrees(np.arccos(np.clip(unit(P[a]-P[b]) 
 
 
 def run(clip):
-    n = clip.ticks*RATE; T = [i/RATE for i in range(n+1)]; ctl = [clip.controls(t) for t in T]; F = [RIG.solve(c) for c in ctl]; bad = []
+    n = clip.ticks*RATE; T = [i/RATE for i in range(n+1)]; ctl = [clip.controls(t) for t in T]; F = [clip.lift(RIG.solve(c), t) for c, t in zip(ctl, T)]; bad = []
     root = [clip.go*t for t in T]; worst = dict(slide=0., stretch=0., speed=0., twist=0.)
     # feet: while a foot is down, the ball stays put on the ground and nothing goes under it
     for s in "rl":
@@ -86,10 +86,16 @@ def run(clip):
         if at < .75: bad.append(f"hit {h}: reaches only {at:.2f} m")
         other = F[int(h*RATE)]["info"]["knuckles_"+("l" if s == "r" else "r")][1]
         if at - other < .55: bad.append(f"hit {h}: the other fist is not pulled back")
-    # the end: Q must hand over in its guard pose, or the next move starts with a twitch
-    if not clip.loop and "guard" in clip.src["poses"]:
-        end, want = clip.body.at(clip.ticks), clip.src["poses"]["guard"]
+    # a kick: the heel is out in front on its tick and still there when the shot leaves
+    if "kick" in clip.src:
+        k = clip.src["kick"]; heel = [f["P"]["foot_r"][1] for f in F]
+        if heel[int(k*RATE)] < max(heel) - .06: bad.append(f"kick {k}: the heel is not out yet")
+    # the end: a move must hand over in its guard pose, or the next move starts with a twitch. Death and victory end in their own
+    last = clip.src.get("ends", "guard")
+    if not clip.loop and last in clip.src["poses"]:
+        end, want = clip.body.at(clip.ticks), clip.src["poses"][last]
         for k in ("hips", "hips_rot", "chest_rot", "head_rot", "guard_r", "guard_l", "elbow_r", "elbow_l"):
+            if k not in want and k.startswith("guard"): continue
             off = float(np.max(np.abs(np.asarray(end[k.replace("guard", "hand")]) - np.asarray(want.get(k, 0), float)))); near = 2. if "rot" in k or "elbow" in k else .01
             if off > near: bad.append(f"the last pose is not guard: {k} is off by {off:.2f}")
     seen, first = set(), []             # say each fault once, with its first moment

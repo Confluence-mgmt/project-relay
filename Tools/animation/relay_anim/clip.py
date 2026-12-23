@@ -5,11 +5,11 @@ import numpy as np
 from .m3 import *
 from .rig import Rig, BODY
 from .tracks import curve
-from . import gait
+from . import gait, cloth
 
 CLIPS = Path(__file__).parent.parent / "clips"; RIG = Rig()
 GROUP = dict(hips="hips", hips_rot="hips", chest_rot="chest", head_rot="head", elbow_r="hands", elbow_l="hands", fist_r="hands",
-             fist_l="hands", shrug_r="chest", shrug_l="chest", hand_r="hands", hand_l="hands")
+             fist_l="hands", shrug_r="chest", shrug_l="chest", back_r="hands", back_l="hands", hand_r="hands", hand_l="hands")
 FLIP = dict(hips=(-1, 1, 1), hips_rot=(-1, 1, -1), chest_rot=(-1, 1, -1), head_rot=(-1, 1, -1), hand=(-1, 1, 1), guard=(-1, 1, 1))
 
 
@@ -70,9 +70,18 @@ def join(body, legs=None, feet=None, hips=1.):
     return c
 
 
+def read(name):
+    """One clip file. "use" brings in the poses of another file, so every move shares one stance. Without [[feet]] he stands as it says."""
+    src = tomllib.loads((CLIPS / f"{name}.toml").read_text())
+    if "use" in src:
+        base = tomllib.loads((CLIPS / f"{src['use']}.toml").read_text()); src["poses"] = {**base.get("poses", {}), **src.get("poses", {})}
+        if "feet" not in src: src["feet"] = [dict(at=0, **base["stand"][0])]
+    return src
+
+
 class Clip:
     def __init__(self, name, direction=None):
-        path = CLIPS / f"{name}.toml"; self.src = tomllib.loads(path.read_text()); self.name = self.src["name"]
+        self.src = read(name); self.name = self.src["name"]
         self.ticks, self.loop, self.hits = self.src["ticks"], self.src.get("loop", False), self.src.get("hits", [])
         self.body = Body(self.src); self.legs = self.feet = None; self.speed = 0.; self.direction = direction
         if direction is None and self.src["legs"] == "run": direction = 0
@@ -86,16 +95,50 @@ class Clip:
                 ks = [(k["at"], np.array(k["foot_"+s], float), k.get("arrive", "soft"), k.get("leave", "soft")) for k in self.src["feet"] if "foot_"+s in k]
                 self.feet.append(curve(ks, self.ticks if self.loop else None))
             self.go = v(0, 0, 0)
+        self.air = curve([(k["at"], np.array(k["body"], float), k.get("arrive", "soft"), k.get("leave", "soft")) for k in self.src["air"]]) if "air" in self.src else None
     def controls(self, t):
         feet = None
         if self.feet:
             feet = [dict(zip(("x", "y", "z", "yaw", "pitch"), f(t))) for f in self.feet]
             for f in feet: f["knee"] = f["yaw"]*.8; f["down"] = bool(f["z"] < .004)
         return join(self.body.at(t), self.legs.at(t) if self.legs else None, feet)
-    def pose(self, t): return RIG.solve(self.controls(t))
+    def pose(self, t): return self.lift(RIG.solve(self.controls(t)), t)
+    def lift(self, f, t):
+        """[[air]]: the whole body leaves the ground and turns."""
+        if self.air is None: return f
+        up, turn = self.air(t); W = ypr(turn, 0, 0); far = v(0, 0, up); roots = ("root",)
+        return dict(D={b: (m if b in roots else W @ m) for b, m in f["D"].items()}, P={b: (p if b in roots else W @ p + far) for b, p in f["P"].items()}, info={k: (W @ x + far if k.startswith("knuckles") else x) for k, x in f["info"].items()})
     def frames(self, per_tick=2):
         n = self.ticks*per_tick + 1          # both ends included. In a loop the last frame equals the first
-        return [self.pose(i/per_tick) for i in range(n)]
+        return cloth.bake(RIG, [self.pose(i/per_tick) for i in range(n)], 1/per_tick, self.loop, [self.go*i/per_tick for i in range(n)])
+
+
+NEAR, FAR = 2., 4.          # metres to the foe at which the near and the far punch are right
+
+
+class Reach:
+    """One punch at any distance: between the near and the far clip. This is the blend by one number that the engine makes."""
+    def __init__(self, name, share, known=0.):
+        """known: the tick on which the distance is known. Until then he throws the near punch, then goes over within a tick and a half."""
+        self.known = known; a, b = (Clip(f"{name}{x}") for x in ("", "_far")); self.near, self.far, self.share = a, b, share
+        self.name, self.src, self.ticks, self.loop, self.hits, self.body = f"{name}_mid", a.src, a.ticks, False, a.hits, a.body; self.direction, self.speed, self.go, self.air = None, 0., v(0, 0, 0), None
+    def controls(self, t): return mix(self.near.controls(t), self.far.controls(t), self.share*(smooth(self.known, self.known+1.5, t) if self.known else 1.))
+    pose, lift, frames = Clip.pose, Clip.lift, Clip.frames
+
+
+def at_distance(name, metres): return Reach(name, float(np.clip((metres-NEAR)/(FAR-NEAR), 0, 1)))
+
+
+def mix(a, b, w):
+    """Between two moves, on the controls, so hands and feet travel and no bone is torn."""
+    if w >= 1: return b
+    out = {}
+    for k in b:
+        if k.startswith("foot_"):
+            p, q = a[k], b[k]; out[k] = {n: ((q if w > .5 else p).get(n) if n in ("down", "step") else p.get(n, 0) + (q.get(n, 0) - p.get(n, 0))*w) for n in set(p) | set(q)}
+            if out[k].get("step") is None: out[k].pop("step", None)
+        else: out[k] = a[k] + (b[k] - a[k])*w
+    return out
 
 
 def fingerprint(frames):
@@ -105,3 +148,8 @@ def fingerprint(frames):
         for b in RIG.names: h.update((np.round(f["D"][b], 4) + 0.).astype("<f4").tobytes())
         h.update((np.round(f["P"]["pelvis"], 4) + 0.).astype("<f4").tobytes())
     return h.hexdigest()[:16]
+
+
+def load(name, direction=None):
+    src = tomllib.loads((CLIPS / f"{name}.toml").read_text())
+    return Reach(src["between"][0], src["share"]) if "between" in src else Clip(name, direction)

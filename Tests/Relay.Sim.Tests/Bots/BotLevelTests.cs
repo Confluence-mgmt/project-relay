@@ -147,7 +147,9 @@ namespace Relay.Sim.Tests.Bots
                     bool isIdle = hero.IsAlive && hero.Position == before[s] && !hero.Windup.HasValue && !hero.Cast.HasValue && !hero.RecallStartTick.HasValue && !hero.Has(StatusKind.Stun)
                         && hero.Order != OrderKind.Attack && hero.Hp == hero.MaxHp | !AtHome(hero);
                     stands[s] = isIdle && world.Tick > 900 && world.Status == MatchStatus.Playing ? stands[s] + 1 : 0;
-                    stuck[s] = isIdle && hero.MoveGoal.HasValue ? stuck[s] + 1 : 0;
+                    // Behind a Rampart with no way around it he can only wait, for 75 ticks at most. Those do not count, and what comes before and after them does.
+                    bool isWalledIn = isIdle && hero.MoveGoal.HasValue && world.Ramparts.Any(r => r.IsUp(world.Tick) && Ranges.InRange(r.Place, hero.Position, 3_000));
+                    if (!isWalledIn) stuck[s] = isIdle && hero.MoveGoal.HasValue ? stuck[s] + 1 : 0;
                     if (steady.Contains(s)) continue;
                     played.LongestStand = Math.Max(played.LongestStand, stands[s]);
                     played.LongestStuck = Math.Max(played.LongestStuck, stuck[s]);

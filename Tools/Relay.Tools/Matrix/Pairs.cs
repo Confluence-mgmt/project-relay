@@ -90,10 +90,13 @@ namespace Relay.Tools.Matrix
         /// </summary>
         public static (int First, int Last) Offsets(PairResult pair) => (-pair.PressB.LengthTicks(pair.B.Def), pair.PressA.LengthTicks(pair.A.Def));
 
-        public static void Play(PairResult pair, Func<StageSet>? stages = null, Predicate<Scene>? only = null)
+        /// <param name="bothSeats">False: every meeting is played once, and only those of the first scene also from the other seats. So it costs half, and all that can be
+        /// missing is a <see cref="FlagKind.SeatDecides"/>, which may never happen anyway.</param>
+        public static void Play(PairResult pair, Func<StageSet>? stages = null, Predicate<Scene>? only = null, bool bothSeats = true)
         {
             var hasher = new StateHasher();
             var (first, last) = Offsets(pair);
+            bool swaps = true;
             foreach (Scene scene in Scene.All(pair.A, pair.PressA, pair.B, pair.PressB))
             {
                 if (only?.Invoke(scene) == false) continue;
@@ -109,8 +112,9 @@ namespace Relay.Tools.Matrix
                     e.WriteTo(hasher);
                     pair.Flags.AddRange(Flags.Of(e, aloneA, aloneB, offset));
                     if (isPlain) pair.Tally.Add(e, aloneA, aloneB);
-                    if (!e.IsSameAs(Meet(offset, swapped: true))) pair.Flags.Add(new Flag(FlagKind.SeatDecides, -1, scene, offset, 0, 0, pair.Name));
+                    if (swaps && !e.IsSameAs(Meet(offset, swapped: true))) pair.Flags.Add(new Flag(FlagKind.SeatDecides, -1, scene, offset, 0, 0, pair.Name));
                 }
+                swaps = bothSeats;
                 pair.Flags.AddRange(Flags.OneTick(row, first, (s, offset) => Meet(offset, swapped: false, s)));
 
                 Exchange Meet(int offset, bool swapped, Scene? other = null)

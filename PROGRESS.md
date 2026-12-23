@@ -35,6 +35,9 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-103 | Every press counts: dead presses 17.7% to 0.9% | 23 Dec |
+| T-122 | Two item passives on one hit: only the larger pays | 23 Dec |
+| T-097 | Bots a person can beat: beginners lose about 7 of 10 against average people | 23 Dec |
 | T-118 | Specs as plain rules | 23 Dec |
 | T-095 | Stats, items and two specs for each hero, designed and measured | 23 Dec |
 | T-114 | Keys and settings, with colours for the colour-blind | 23 Dec |
@@ -52,9 +55,6 @@ Acceptance cases passed: 0 of the spec's 44.
 | T-085 | Short corrections glide | 23 Dec |
 | T-090 | The attacker steps after him | 23 Dec |
 | T-088 | Jinwoo alive in the match | 23 Dec |
-| T-084 | Who gains from lag, checked by itself | 23 Dec |
-| T-094 | A room for six friends, as rules | 23 Dec |
-| T-091 | The match says who is who | 23 Dec |
 
 Earlier ones: `docs/archive/merged-2026-12.md`.
 
@@ -68,6 +68,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 98 | 6 | 86 | 1 |
+| 101 | 6 | 91 | 1 |
 
 The first two check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.

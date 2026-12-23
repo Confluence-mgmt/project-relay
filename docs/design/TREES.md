@@ -10,11 +10,11 @@ Every hero has **two specs now**, and the name says what each one is. Each has a
 | Hero | Spec | In one line | Its passive | It pays |
 |---|---|---|---|---|
 | **Jinwoo** | **Iron Body** | The tank: "Every punch makes me harder to kill." | Each hit on a hero gives **+2 armor and +2 magic resist, up to 10 times (+20)** | Weaker fists, and only 80% of the attack damage from items |
-| | **Killing Blow** | The glass cannon: "If all my fists land, you are dead." | Land all four jabs and the last punch is a **crit for 250%**. 120% of the attack damage from items | 6% less health. One block, one step aside, and the big punch is gone |
-| **Braum** | **Vanguard** | The wall: "You have to hit me." | His W **shouts: everyone within 3.5 m must attack him** for 0.8 s. Whoever punches him is **stung**. 20% more armor and magic resist from items | **25% less damage** with everything |
+| | **Killing Blow** | The glass cannon: "If all my fists land, you are dead." | Land all four jabs and the last punch is a **crit for 150%**. 120% of the attack damage from items | 10% less health. One block, one step aside, and the big punch is gone |
+| **Braum** | **Vanguard** | The wall: "You have to hit me." | His W **shouts: everyone within 3.5 m must attack him** for 0.7 s. Whoever punches him is **stung**. 10% more armor and magic resist from items | **25% less damage** to heroes, with everything |
 | | **Warrior** | The bruiser: "The longer this goes, the worse for you." | **Rage:** each hit he gives or takes gives **+3 attack damage, up to 10 times (+30)**. At full Rage his Sweep heals him | A little less health, and no cover behind the shield |
 | **Kite** | **Hunter** | The snowballer: "Three heads. Then three more." | **The hunt:** each different enemy she helps to bring down gives a head, **+5 attack damage**. All three: **+20 for good**, and a new hunt begins | Shorter reach. When she dies, she loses her last head |
-| | **Longbow** | The safe one: "You will not even get near." | Reaches **8.5 m** instead of 7 and has 6% more attack damage | Shoots 15% slower, leaps shorter, weak up close |
+| | **Longbow** | The safe one: "You will not even get near." | Reaches **7.75 m** instead of 7 and has 6% more attack damage | Shoots 10% slower, leaps shorter, weak up close |
 | **Sable** | **Flood** | "This whole place is mine." | Everything is wide. Each enemy she hits brings her buttons back sooner | Each hit does less |
 | | **Lance** | "You. Only you." | One hard, thin shot. Hits on the same enemy eat his magic resist | It can be blocked, and does nothing to minions |
 | **Vex** | **Hit and Run** | "In, hit, gone." | A second after the leap Vex is back where it began | The leap hits much weaker |
@@ -30,8 +30,11 @@ Every hero has **two specs now**, and the name says what each one is. Each has a
   would do nothing for nearly everybody.
 - The same enemy does not count twice in one hunt. So nobody farms the weakest player. She has to go for the strongest too.
 
-**Is one of them simply better?** Not in our tests. In team fights Iron Body, Vanguard and Longbow are ahead, in whole matches Killing Blow and Warrior. Over both together all six lie between 48 and 52
-wins of 100. Sable, Vex and Mira are not in the game yet: **theirs are only thought through.**
+**Can Killing Blow kill you with one button? No.** Hundred Fists alone never kills a healthy hero of about his level, whatever he has bought. Four jabs, the punch **and** the dragon do, from about 6:00 on. You can block one jab, and then he
+does not.
+
+**Is one of them simply better?** We measured two things, and they do not agree, so here are both. In **whole matches** every spec wins between 44 and 56 of 100. In **fights to the last man** the ones who last are ahead: Iron
+Body wins about 60 against Killing Blow, Vanguard 56 against Warrior. That is their job. Killing Blow and Warrior make up for it between the fights. Sable, Vex and Mira are not in the game yet: **theirs are only thought through.**
 
 ---
 
@@ -44,7 +47,8 @@ wins of 100. Sable, Vex and Mira are not in the game yet: **theirs are only thou
 3. **It pays, and you feel the price** in the first fight after 2:15.
 4. **One of the two works alone.** Vanguard and Longbow are made for friends, so Warrior and Hunter are the other choice. The one that works alone stands **left**, and left is taken when the time is up.
 5. **An upgrade answers something:** runners, blockers, stuns, groups. It is never only "more damage".
-6. **Hits on heroes only** fill layers, Rage, the chain and the hunt. A spec never pays in farm.
+6. **Hits on heroes only** fill layers, Rage, the chain and the hunt. A spec neither pays nor costs in farm: against minions, camps and gates Hundred Fists does 4 x 55 and 200 in both specs, and Vanguard does full damage. We
+   learned this the hard way, see "Why Killing Blow won too much".
 7. The enemy sees the spec on the body and in Tab, and knows from it what to do.
 
 ### When
@@ -64,9 +68,10 @@ Base for comparison: Q does 4 x 55 and a cross of 200, on the ticks 5, 14, 23, 3
 
 | | **Iron Body** (left) | **Killing Blow** (right) |
 |---|---|---|
-| Stats | AD from items counts **80%** | Health of his level **-6%**. AD from items counts **120%** |
-| Passive | **Iron layers:** each basic and each punch of Q that hurts a hero gives a layer, a blocked hit of a hero gives one too. **+2 armor, +2 magic resist** each, at most **10**. All fall off 4 s (120) after the last one | **The chain:** counted for each hero and each Q. If all four jabs hurt him, the cross is a crit of **250%**, or what his crits do if that is more. A blocked or missed jab breaks it, a shield does not |
-| Q | 4 x **42**, cross **125 + 40% of his armor and magic resist from items**. Timing as base | 4 x **52**, cross 200, on **4, 11, 18, 25 and 37**, free on **45**. With the chain the cross does **500** |
+| Stats | AD from items counts **80%** | Health of his level **-10%**. AD from items counts **120%** |
+| Passive | **Iron layers:** each basic and each punch of Q that hurts a hero gives a layer, a blocked hit of a hero gives one too. **+2 armor, +2 magic resist** each, at most **10**. All fall off 4 s (120) after the last one | **The chain:** counted for each hero and each Q. If all four jabs hurt him, the cross is a crit of **150%**, always: Dead Eye does not raise it, and the bonus for a good block (R117) does not multiply it. A blocked or missed jab breaks it, a shield does not |
+| Q on heroes | 4 x **46**, cross **150 + 40% of his armor and magic resist from items**. Timing as base | 4 x **52**, cross 200, on **4, 11, 18, 25 and 37**, free on **45**. With the chain the cross does **300** |
+| Q on everything else | 4 x 55, cross 200 and the same share | 4 x 55, cross 200 |
 | W, E, R | base | base |
 | Upgrade 1 | **Mountain:** with all 10 layers, slows, stuns, taunts and pushes do nothing to him. *Against control* | **No Escape:** the cross reaches **4.7 m** (3.2). *Against runners* |
 | Upgrade 2 | **Reversal:** a blocked hit of a hero gives all 10 layers at once. *Against burst* | **Next!:** a part in a kill makes Q ready at once. *Against groups* |
@@ -76,15 +81,26 @@ Base for comparison: Q does 4 x 55 and a cross of 200, on the ticks 5, 14, 23, 3
 
 With the held block (T-092) Reversal rewards the first parried hit, and the ones after it only keep the layers alive.
 
+**How hard one button hits.** All five punches on a healthy Kite, share of her health. In brackets with the largest bonus that a held block gives (+40% on the jabs):
+
+| Killing Blow at | Hundred Fists alone | with Dragon Kick |
+|---|---:|---|
+| 6:00, recommended build | 63% (74%) | dead |
+| 10:00 | 65% (77%) | dead |
+| 15:00 | 73% (87%) | dead |
+| The worst we could build: five full damage items, both level 10 | 80% (94%) | dead |
+
+In the worst case 57 health are left. She would have to be about three levels behind such a Jinwoo to die from it. With 175% instead of 150% the worst case killed, so 150% is as far as it goes.
+
 ### Braum
 
 Base: Q 155 in 110 degrees with a slow, W a block and then 35% less from the front for 0.8 s, E 4 m, 100 and a stun of 15 ticks.
 
 | | **Vanguard** (right) | **Warrior** (left) |
 |---|---|---|
-| Stats | **-25% damage** with basics and abilities, also on gates. Armor and magic resist from items count **120%** | Health of his level **-4%**. Q gets **90%** of the AD from items (70) |
+| Stats | **-25% damage to heroes** with basics and abilities. Full damage to everything else. Armor and magic resist from items count **110%** | Health of his level **-4%**. Q gets **90%** of the AD from items (70) |
 | Passive | **Sting:** whoever hits him with a basic takes **10 + 10% of all his armor** as magic damage. It never kills | **Rage:** each hit on a hero and each hit from a hero gives **+3 AD**, at most **10** (+30), for 5 s (150). With 10, Sweep heals him for **60%** of the damage it does to heroes |
-| W | **"Come here!":** as base, and on tick **12** a shout: every enemy hero within **3.5 m** is **taunted** for **24** ticks. Cooldown **360** (300) | Only the block. **No cover** after it, and no slow walk |
+| W | **"Come here!":** as base, and on tick **12** a shout: every enemy hero within **3.5 m** is **taunted** for **20** ticks. Cooldown **360** (300) | Only the block. **No cover** after it, and no slow walk |
 | Q, E, R | base | base |
 | Upgrade 1 | **War Cry:** the shout reaches **5.0 m**. *Against archers and groups* | **Shieldsplitter:** Sweep goes through a guard with **35%** of its damage. *Against blockers* |
 | Upgrade 2 | **Unbreakable:** for each hero he taunts he gets a shield of **8% of his max health** for 3 s (90). *Against burst* | **Relentless:** each basic that hurts a hero brings Shoulder back **2 s (60)** sooner. *Against runners* |
@@ -101,8 +117,8 @@ Base: arrow 76 at 7 m, Q 145 at 10 m, E 3.8 m and then one arrow with 1 m more.
 
 | | **Hunter** (left) | **Longbow** (right) |
 |---|---|---|
-| Stats | Attack range **6.5 m** (-0.5) | Attack range **8.5 m** (+1.5), **+6% of all AD** for arrows, **-15% attack speed**, windup **9** (6). To targets within **3.5 m** arrows do **80%** |
-| Passive | **The hunt**, below | The range is the passive |
+| Stats | Attack range **6.5 m** (-0.5) | Attack range **7.75 m** (+0.75), **+6% of all AD** for arrows, **-10% attack speed**, windup **9** (6). To targets within **3.5 m** arrows do **80%** |
+| Passive | **The hunt**, below | The range is the passive. It ends short of the lane: the brush is 8 m from the road (R114), so nobody shoots minions from inside it |
 | Q | base | reaches **13 m** |
 | E | After the leap the next arrow is ready at once, no longer reach. Each arrow that hurts a hero brings the leap back **2 s (60)** sooner | **3.0 m**, no longer reach |
 | Upgrade 1 | **Twin Arrow:** the arrow after a leap brings a second one for **50%**. A guard stops only one. *Against blockers* | **Nail:** Q slows the heroes it hits by **30%** for 1 s (30). *Against who jumps on her* |
@@ -132,7 +148,7 @@ a small bow beside his own portrait. He knows what she wants.
 **How the enemies answer.** Kill her: she loses a head, and her bounty (R88) is high by then. Do not walk alone when yours is the last one. Let the tank go first: to finish the hunt she must bring him down too. And use
 the first minutes, in which she has the shorter bow and no heads yet.
 
-**What it is worth.** In fights of three against three at 10:00 with the same items, her team wins 44 of 100 with no hunt finished, 54 with one, 62 with two and 67 with three. With the bots she takes 1.7 heads in a match. People probably kill more than our bots do, so watch the cap first.
+**What it is worth.** In fights of three against three at 10:00 with the same items, her team wins 48 of 100 with no hunt finished, 56 with one, 64 with two and 67 with three. With the bots she takes 1.8 heads in a match. People probably kill more than our bots do, so watch the cap first.
 
 **What we learned from.** Rengar's necklace in League: a trophy for each takedown, one lost on death [20]. League's hunter runes: stacks for each *different* enemy champion [21]. Mejai's Soulstealer: power for kills, and ten
 stacks gone with a death [22]. **Ours** is that the set has to be full, that a new one then begins, and that the enemies see whom she still needs.
@@ -156,35 +172,60 @@ No kit exists, and nothing here was played. The ticket that builds the hero meas
 
 The two benches are explained in `ITEMS.md`. Builds are the recommended ones. Jinwoo's held block and quick dragon (T-092) are in it.
 
-### Over both benches
+### Whole matches
 
-Wins in 100. **Fights:** three against three with Jinwoo, Braum and Kite on both sides, average of 6:00, 10:00 and 15:00, 8,000 each. **Whole matches:** 240 of regular bots, each hero in one spec against the other one.
+Wins in 100, each hero in one spec against the same hero in the other one. 960 matches of each kind of bot, give or take 3.
 
-| | Fights | Whole matches | Average | Strong bots, whole matches |
-|---|---:|---:|---:|---:|
-| Iron Body | 56 | 41 | **48** | 37 |
-| Killing Blow | 44 | 59 | **52** | 63 |
-| Vanguard | 58 | 44 | **51** | 44 |
-| Warrior | 42 | 56 | **49** | 57 |
-| Hunter | 46 | 50 | **48** | 50 |
-| Longbow | 54 | 50 | **52** | 51 |
+| | Regular bots | Strong bots |
+|---|---:|---:|
+| Iron Body : Killing Blow | 49.5 : **50.5** | 44.5 : **55.5** |
+| Vanguard : Warrior | 47 : **53** | 47.5 : **52.5** |
+| Hunter : Longbow | 47.5 : **52.5** | 49 : **51** |
 
-Give or take 1 for the fights, 6 for the matches.
+**Our limit is 55. Killing Blow is right on it with strong bots**, everything else is inside.
+
+### Fights to the end
+
+Three against three with Jinwoo, Braum and Kite on both sides, wins in 100. 12,000 fights for each time, give or take 2.
+
+| | 6:00 | 10:00 | 15:00 |
+|---|---:|---:|---:|
+| Iron Body : Killing Blow | **58** : 42 | **64** : 36 | **64** : 36 |
+| Vanguard : Warrior | **55** : 45 | **56** : 44 | **58** : 42 |
+| Hunter : Longbow | 49 : **51** | 48 : **52** | 48 : **52** |
+
+**These two tables are not one number.** We do not average them any more: a spec that wins every match and loses every fight would look fair. A fight to the end asks who is left standing, and Killing Blow is made to kill one and
+leave. A match also asks who is quick between the fights. The limit of 55 is for whole matches.
+
+### Why Killing Blow won too much
+
+In the last version he won 58 to 68 of 100 whole matches. We took it apart, one change at a time, 480 matches each:
+
+| What we changed | Killing Blow after it |
+|---|---:|
+| Nothing, the version with 250% | 58 to 68 |
+| The big punch down to 150% | 57 to 59 |
+| Tempo of his Q, shares of attack damage, builds, upgrades | no difference we could see |
+| **Q on minions and camps the same in both specs** | 56 |
+| Iron Body's fists up a little (42 to 46, 125 to 150), Killing Blow's health from -6% to -10% | **50 to 55** |
+
+The rest after the big punch was **farm, not fighting**: his Q cleared camps faster, and he had 2,470 gold where Iron Body had 2,150.
 
 ### One against one, with items, wins in 100 of the row
 
-1,200 fights a cell, give or take 3. First number at 6:00, second at 15:00.
+1,800 fights a cell, give or take 3. First number at 6:00, second at 15:00.
 
 | | Iron Body | Killing Blow | Vanguard | Warrior | Hunter | Longbow |
 |---|---:|---:|---:|---:|---:|---:|
-| **Iron Body** | - | 25 / 40 | 51 / 95 | 30 / 48 | 72 / 64 | 99 / 95 |
-| **Killing Blow** | 75 / 60 | - | 94 / 97 | 30 / 37 | 64 / 53 | 94 / 85 |
-| **Vanguard** | 49 / 6 | 6 / 3 | - | 4 / 0 | 69 / 5 | 99 / 55 |
-| **Warrior** | 70 / 52 | 70 / 63 | 96 / 100 | - | 39 / 7 | 96 / 63 |
-| **Hunter** | 28 / 36 | 36 / 47 | 31 / 95 | 61 / 93 | - | 20 / 23 |
-| **Longbow** | 1 / 5 | 6 / 15 | 1 / 45 | 4 / 37 | 80 / 78 | - |
+| **Iron Body** | - | 77 / 81 | 78 / 99 | 36 / 53 | 89 / 68 | 100 / 96 |
+| **Killing Blow** | 23 / 19 | - | 70 / 91 | 7 / 24 | 60 / 40 | 91 / 80 |
+| **Vanguard** | 22 / 1 | 30 / 9 | - | 1 / 0 | 66 / 2 | 98 / 45 |
+| **Warrior** | 65 / 47 | 93 / 76 | 99 / 100 | - | 50 / 10 | 99 / 59 |
+| **Hunter** | 11 / 32 | 40 / 60 | 34 / 98 | 50 / 90 | - | 25 / 29 |
+| **Longbow** | 0 / 4 | 9 / 20 | 2 / 55 | 1 / 41 | 75 / 71 | - |
 
-- **Nobody beats everybody.** Warrior is the best duelist against fighters and gets shot by Hunter. Hunter loses to Longbow. Longbow loses to whoever reaches her.
+- **Nobody beats everybody.** Warrior is the best duelist against fighters, and late he gets shot by Hunter. Hunter loses to Longbow. Longbow loses to whoever reaches her.
+- **Killing Blow is no duelist.** He loses to a fighter who stands there and blocks. He is for the one who does not look.
 - **Alone, Vanguard wins nearly nothing late.** That is what "really gives up damage" means. In a team he is one of the two best. In a lane of his own he holds the gate, he does not win it.
 - **Longbow alone in the open is easy prey.** With friends in front she is the better archer. That is her price.
 
@@ -192,18 +233,18 @@ Give or take 1 for the fights, 6 for the matches.
 
 | | | | |
 |---|---:|---|---:|
-| Mountain | 56 | Reversal | 59 |
-| No Escape | 43 | Next! | 43 |
-| War Cry | 57 | Unbreakable | 59 |
-| Shieldsplitter | 42 | Relentless | 41 |
-| Twin Arrow | 43 | Blood Trail | 46 |
-| Nail | 53 | Eagle Eye | 58 |
+| Mountain | 63 | Reversal | 66 |
+| No Escape | 36 | Next! | 35 |
+| War Cry | 56 | Unbreakable | 58 |
+| Shieldsplitter | 43 | Relentless | 43 |
+| Twin Arrow | 47 | Blood Trail | 49 |
+| Nail | 51 | Eagle Eye | 54 |
 
-12,000 fights, give or take 2. Within a pair nothing is far ahead. Eagle Eye is good here because two of the three enemies buy armor.
+12,000 fights, give or take 2. Compare within a pair: nothing is far ahead. How the two pairs of a hero compare is the table of the fights above.
 
 ### What is not proven
 
-- **The two benches disagree about the direction**, and we know only partly why. In fights to the end, whoever lasts is favoured. In whole matches the bots fight briefly, farm a lot, People are neither.
+- **Iron Body is far ahead in fights to the end** (64 at 10:00) and level in whole matches. People fight more than our bots. If he feels unbeatable, his fists go down again first.
 - **Vanguard's bots shout whenever two enemies are near.** People will wait for the right moment. He could be stronger than here.
 - **Some upgrades are nearly equal.** Our bots may not use them well enough to show a difference.
 - Twin Arrow was measured as one arrow with 150%, not as two. Braum's Rampart does not exist. Mountain did not stop taunts in the test.

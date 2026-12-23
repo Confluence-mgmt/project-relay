@@ -21,7 +21,7 @@ You were right: we had no stat system. A hero had health, damage and speed, and 
 **How it works, in five lines:**
 1. **Armor** cuts physical damage, **magic resist** cuts magic damage. Each point is worth 1% more health against that kind. 25 armor: you take 80%. 100 armor: you take half.
 2. **Gold buys items, items give stats.** Gold no longer turns into power by itself.
-3. **Levels come from XP**, as in League: be near a minion when it dies. Ten levels, because our match is half as long. You reach 3 at about 1:40, 6 at about 5:30, 10 at about 11:30.
+3. **Levels come from XP**, as in League: be near a minion when it dies. Ten levels, because our match is half as long. You reach 3 at about 1:40 and 6 at about 5:25. The tenth is a reward: six of ten players get it, at about 11:40.
 4. **Your ultimate comes at level 3** and gets stronger at 6 and 9.
 5. **Every hero is physical or magic with every button**, so you can read the other team and buy the right defence.
 
@@ -54,7 +54,7 @@ fourth hit is a crit, and both players see it glowing before it comes. So you ca
 | Adaptive force | **Leave out** | It exists so that one rune fits both kinds of damage. We have no runes |
 | Critical damage, slow resist, physical vamp, spell vamp, gold generation | **Leave out** as stats | Too rare to be read on a sheet. Crits do 200%, as in League [3]; one item changes that |
 
-That is 13 numbers on a hero, of which most players watch six.
+That is 15 numbers on a hero, of which most players watch six.
 
 **Why not Dota's way.** There one attribute feeds several stats at once: a point of agility is armor and attack speed, and for some heroes damage too [4]. That is rich, but you cannot say in one
 line what an item does for you. League's items say it. You said it yourself.
@@ -113,8 +113,8 @@ speed are the old ones. Jinwoo is the exception, see below.
 were. He keeps the punches, the block and the 0.4 seconds as Michael wants them.
 
 **Can he kill Kite from full health from afar? No.** The dragon alone takes about a fifth of her at level 3 and finishes only below 15%. The rest of his damage needs four fists in a row at arm's length, for over a second. She can
-block one of them (her W), leave the cone (her E), or be out of reach. That is the answer, and it holds with items: with two of them
-Killing Blow can take all of her health in one go, but only if all five punches of Q land **and** the dragon hits.
+block one of them (her W), leave the cone (her E), or be out of reach. That is the answer, and it holds with items: **the
+fists alone never kill a healthy hero**, not even all five of Killing Blow with five full items. All five **and** the dragon can (`TREES.md`).
 
 **One warning for whoever tunes this:** 10 health decided a match-up. In an earlier round Jinwoo won 45 of 100 against Braum with 980 health and 65 with 990, because Braum then needed one more hit. Never change health without
 measuring again.
@@ -157,7 +157,8 @@ Gold is spent now, so it cannot also be the level. The ranks of R81 go, and with
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | XP for this one | 60 | 80 | 100 | 120 | 140 | 160 | 180 | 200 | 220 |
 | All together | 60 | 140 | 240 | 360 | 500 | 660 | 840 | 1,040 | 1,260 |
-| **Reached at, in our bot matches** | 0:50 | **1:40** | 2:45 | 4:00 | **5:30** | 7:10 | 8:40 | **10:10** | 11:30 |
+| **Reached at, in our bot matches** | 0:50 | **1:40** | 2:45 | 4:00 | **5:25** | 7:00 | 8:45 | **10:25** | 11:40 |
+| By how many heroes | all | all | all | all | all | all | 98% | 86% | **59%** |
 
 | Source | XP | Who |
 |---|---:|---|
@@ -168,6 +169,7 @@ Gold is spent now, so it cannot also be the level. The ranks of R81 go, and with
 
 - A wave is 52 XP. **You get XP without the last hit**, so a beginner who misses falls behind in items, not in levels. That is the softer half of a lead.
 - **Death costs XP** without a rule for it: the waves you miss.
+- The times are of those who get there. The others are still a level behind when the match ends.
 - **No skill points.** In League a level is also a choice of which button grows. We leave it out: two choices in a match, the spec at 2:00 and the upgrade at 6:00, are the ones that matter, and all
   buttons grow together.
 - **The ultimate:** level 3 instead of the clock at 1:30. It comes at about the same time, but now a player who was driven out of lane gets it later. League's level 6 moment, earlier, because our

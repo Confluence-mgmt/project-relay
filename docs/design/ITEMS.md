@@ -12,12 +12,12 @@ What gold is for (T-095, 23 December 2026). The stats are explained in `STATS.md
 - **One key.** V buys the next thing of the build we recommend for your hero and spec. You never have to open the shop. Whoever wants to think opens it with P.
 - You start with 200 gold: one part or simple boots.
 
-**How fast it goes** (bots, 240 whole matches; half of them are over by 13:58):
+**How fast it goes** (bots, 480 whole matches; half of them are over by 13:21):
 
 | | First full item | Second | Third | Fourth |
 |---|---|---|---|---|
-| Half of those who get it have it by | 5:06 | 9:49 | 11:50 | 13:41 |
-| How many get that far | all | 96% | 50% | 11% |
+| Half of those who get it have it by | 4:48 | 9:39 | 11:55 | 13:54 |
+| How many get that far | all | 97% | 49% | 10% |
 
 | What you own at | 6:00 | 10:00 | 14:00 |
 |---|---|---|---|
@@ -26,6 +26,7 @@ What gold is for (T-095, 23 December 2026). The stats are explained in `STATS.md
 | Carry | 1.0, half have boots | 2.0 and boots | 3.3 and boots |
 
 So nobody fills all six slots. **Your first item says who you are, the second is your answer to them, the third finishes the match.**
+**Finishing an item is the moment you feel.** Parts alone are weak on purpose: whoever only collects parts loses with every spec.
 
 **20 items and 4 boots.** The ones with a passive you will talk about:
 
@@ -38,9 +39,9 @@ So nobody fills all six slots. **Your first item says who you are, the second is
 | **Unfallen Sash** | Almost dead? A shield jumps up |
 
 **What your wish costs, plainly:**
-1. **A lead can snowball.** In our first version, among strong bots, the team ahead at 8:00 won 77 of 100. Now it is 56, and today it is 60. What holds it: gates that get armor with time, your bounty (R88), and levels that come
-   without last hits. People use a lead better than bots do, so we watch this one first.
-2. **The first full item takes 5 minutes** of a match of 14. It is League's share of a match, but it is a wait. That is why parts cost only 200: the first one is there at 0:00, the next ones with every trip.
+1. **A lead can snowball.** In our first version, among strong bots, the team ahead at 8:00 won 77 of 100. Now it is 60, and at 10:00 it is 63. That is about what we want, and close to today. What holds it: gates that get armor
+   with time, your bounty (R88), and levels that come without last hits. People use a lead better than bots do, so we watch this one first.
+2. **The first full item takes 5 minutes** of a match of 14. It is League's share of a match, but it is a wait. That is why parts cost only 200: the first one is there at 0:00, and there is something to buy on every trip.
 3. **Shopping takes time:** about 20 seconds for a trip, most of a wave. That is a decision, and a good one: go home now, or stay and lose nothing.
 4. **Work:** it is the biggest new system since the lanes, eight tickets, two of them begun. The list is at the end.
 
@@ -77,9 +78,9 @@ League. So a purchase betrays nothing, and nobody has to guess for long.
 
 | Gold earned by | 3:00 | 6:00 | 10:00 | 14:00 | A minute |
 |---|---:|---:|---:|---:|---:|
-| Solo lane (Braum) | 490 | 1,030 | 1,760 | 2,510 | 180 |
-| Jungle (Jinwoo) | 530 | 1,100 | 1,900 | 2,680 | 190 |
-| Carry (Kite) | 640 | 1,360 | 2,380 | 3,380 | 240 |
+| Solo lane (Braum) | 500 | 1,050 | 1,790 | 2,520 | 180 |
+| Jungle (Jinwoo) | 520 | 1,100 | 1,910 | 2,700 | 190 |
+| Carry (Kite) | 640 | 1,340 | 2,350 | 3,360 | 240 |
 | A player who gets every last hit, on paper | 780 | 1,590 | 2,670 | 3,750 | 270 |
 
 **How we found the price.** In League a first full item of about 3,000 gold comes when roughly a third of the match is over. We want the same moment. At about 200 gold a minute that is 800. League's price
@@ -87,14 +88,26 @@ list then says what a point of each stat should cost [5]; ours is that list time
 
 | Part, 200 gold | Gives | | Part, 200 gold | Gives |
 |---|---|---|---|---|
-| Iron Spike | 10 AD | | Glass Bead | 12% crit |
-| Glow Shard | 18 AP | | Sand Glass | 7 haste |
-| Heart Stone | 100 health | | Leech Tooth | 6% lifesteal |
-| Plate Scrap | 14 armor | | Fine Needle | 12 lethality |
-| Woven Charm | 14 magic resist | | Quick String | 14% attack speed |
+| Iron Spike | 6 AD | | Glass Bead | 8% crit |
+| Glow Shard | 11 AP | | Sand Glass | 5 haste |
+| Heart Stone | 45 health | | Leech Tooth | 4% lifesteal |
+| Plate Scrap | 7 armor | | Fine Needle | 8 lethality |
+| Woven Charm | 7 magic resist | | Quick String | 8% attack speed |
 | Sandals | 0.2 m/s | | | |
 
-**A full item is worth about 550 to 650 gold in stats, and the passive is the rest.** Two parts alone are only 400 gold of stats. So finishing an item is a jump you can feel.
+**A full item is worth about 550 to 650 gold in stats, and the passive is the rest. Two parts together are worth only 190 to 270.** So finishing an item is the jump, and a bag full of parts is a mistake. In the first version parts
+paid their full price in stats, and then five of them beat a real item at 6:00. Now everybody who only buys parts loses, with every spec. Three against three, wins in 100, 24,000 fights for each time, give or take 2:
+
+| | 6:00, our build | 6:00, best of the parts | 10:00, our build | 10:00, best of the parts |
+|---|---:|---:|---:|---:|
+| Iron Body | **62** | 55 | **72** | 52 |
+| Killing Blow | **46** | 40 | **47** | 40 |
+| Warrior | **55** | 50 | **59** | 47 |
+| Vanguard | **61** | 47 | **65** | 47 |
+| Hunter | **56** | 49 | **73** | 40 |
+| Longbow | **58** | 46 | **73** | 38 |
+
+"Best of the parts" is the best of two or three bags for that spec: only hearts, only spikes, or the parts that suit it. The Warrior with nothing but hearts comes nearest. Health is the stat that is always right, so its part is the weakest.
 
 What the first test taught us: with League's prices as they are, **health and armor were far too cheap** for our fights. One defensive item won 82 to 88 of 100 team fights for a Jinwoo, one damage
 item 54. So a defensive item now gives about a third less than it would in League.
@@ -123,7 +136,7 @@ All cost 800. "Health of his" means the target's. Times in brackets are ticks at
 | **Tank** | | | | | |
 | **Nettle Mail** | Plate, Heart | 20 armor, 80 health | *Sting:* whoever hits you with a basic takes **8 + 10% of your armor from items** magic damage and **heals 40% less** for 3 s (90). It never kills | They live from basics or lifesteal | Abilities. Giantfeller |
 | **Hushcloak** | Charm, Heart | 26 magic resist, 110 health | *Hush:* the first ability of a hero that hits you does **40% less**. Again after 10 s (300) without one | One big ability kills you | Hit him with a small one first |
-| **Slowheart** | Heart, Heart | 300 health | *Slow blood:* 5 s (150) without a hero's hit, given or taken, and you heal **2% max health a second** | You go in first, get out and go in again | Follow him. Rustfang |
+| **Slowheart** | Heart, Heart | 300 health | *Slow blood:* 5 s (150) without hitting a hero and without being hurt **by anything, camps and minions too** (R82), and you heal **2% max health a second** | You go in first, get out and go in again | Follow him. One arrow every five seconds is enough |
 | **Oath Banner** | Plate, Charm | 16 armor, 16 magic resist, 8 haste | *Oath:* you and friends within 6 m take **6% less** damage. Two banners do not add up | Your team fights together | Fight him alone |
 | **Marksman** | | | | | |
 | **Stormstring** | String, Spike | 18% attack speed, 10 AD | *Storm:* each basic on a hero gives **+4% attack speed, up to 5 times (+20%)**, for 3 s (90) | You can shoot for long | Jump on her. Nettle Mail |
@@ -159,13 +172,13 @@ All cost 800. "Health of his" means the target's. Times in brackets are ticks at
 
 ## What to buy: one key for each spec
 
-V buys the next step of this list. When the gold is not enough for the full item it buys its parts. The first purchase is always the first part of the first item: 200 gold at the start.
+V buys the next step of this list. When the gold is not enough for the full item it buys its parts. The first purchase, 200 gold at the start, is a part that the first items of **both** specs need.
 
 | Hero, spec | 1 | 2 | 3 | 4 | 5 | 6 | Swap |
 |---|---|---|---|---|---|---|---|
-| Jinwoo, Iron Body | Grudgebearer | Iron Soles | Nettle Mail | Unfallen Sash | Hushcloak | Slowheart | They have a mage: Hushcloak third |
+| Jinwoo, Iron Body | Unfallen Sash | Iron Soles | Nettle Mail | Grudgebearer | Hushcloak | Slowheart | They have a mage: Hushcloak third |
 | Jinwoo, Killing Blow | Ambusher's Knife | Clear Soles | Dead Eye | Nightstep Cloak | Giantfeller | Unfallen Sash | Two tanks: Giantfeller third |
-| Braum, Warrior | Grudgebearer | Clear Soles | Unfallen Sash | Rustfang | Counterweight | Nettle Mail | They heal: Rustfang third |
+| Braum, Warrior | Unfallen Sash | Clear Soles | Grudgebearer | Rustfang | Counterweight | Nettle Mail | They heal: Rustfang third |
 | Braum, Vanguard | Nettle Mail | Iron Soles | Slowheart | Hushcloak | Oath Banner | Pactstone | They heal nothing and hit with abilities: Hushcloak first |
 | Kite, Hunter | Stormstring | Quick Soles | Dead Eye | Red Thread | Giantfeller | Unfallen Sash | Two tanks: Giantfeller third |
 | Kite, Longbow | Dead Eye | Quick Soles | Giantfeller | Stormstring | Red Thread | Unfallen Sash | Someone always jumps on her: Unfallen Sash third |
@@ -178,7 +191,7 @@ V buys the next step of this list. When the gold is not enough for the full item
 
 - **The swap is suggested, never done alone.** The key shows what it will buy before you press it, and a small arrow when the list has moved because of what they have. Rules for the swap are plain counts: two of them with
   40 or more armor from items, or one with a healing item or a healing spec.
-- Before 2:15 nobody has a spec. Until then the key buys the first part of the **left** spec (in the list the upper one) and Sandals, which both specs use.
+- Before 2:15 nobody has a spec. Until then the key buys only what is right for both: Jinwoo, Kite and Vex a **Spike**, Braum a **Heart**, Sable and Mira a **Shard**. Then Sandals.
 - This matters more than it looks: Riot says about 68% of League players find their way through the shop with the recommended items [4]. So for most people **the recommended build is the item system.**
 
 ## Bots
@@ -196,7 +209,7 @@ V buys the next step of this list. When the gold is not enough for the full item
    without scrolling. Right: the item you point at, with **stats, passive, price now, and what it changes on you**: "attack damage 124, then 138".
 3. Items that answer what they have carry a small mark and say why in five words: "two of them wear armor".
 4. Buy with a double click, right click or by dragging to a slot. Sell from the slot. Undo is one big button while it works.
-5. **A stat sheet** under the portrait: the 13 numbers. Point at one and it says what it does in one line. Stacks of an item or spec stand as small numbers above it.
+5. **A stat sheet** under the portrait: the 15 numbers. Point at one and it says what it does in one line. Stacks of an item or spec stand as small numbers above it.
 6. **On the body:** crit glow on fist or arrow. Boots and items are not drawn on the hero in the first version.
 7. **Tab:** six slots for each hero. An enemy's with the time of the last look.
 
@@ -214,16 +227,17 @@ Two benches, both throwaway code on a copy of T-092, Jinwoo's held block and qui
 | | Half are over by | Reach 15:00 | The team with more gold at 8:00 wins |
 |---|---:|---:|---:|
 | Regular bots, today (300 matches) | 14:00 | 34% | 57% |
-| **Regular bots, with stats, items and specs** (240) | **13:58** | **33%** | **58%** |
-| The same without items, only levels and specs (160) | 15:00 | 68% | 54% |
+| **Regular bots, with stats, items and specs** (960) | **13:19** | **31%** | **60%** |
+| The same without items, only levels and specs (160, an earlier round) | 15:00 | 68% | 54% |
 | Strong bots, today (160) | 13:13 | not noted | 60% |
-| **Strong bots, with all of it** (200) | **13:18** | **26%** | **56%** |
+| **Strong bots, with all of it** (960) | **13:15** | **27%** | **60%** |
 
-Give or take 6 for a share of wins.
+Give or take 3 for a share of wins with 960 matches, 6 to 8 with fewer.
 - **Items end matches.** Without them two of three would run to the clock, because the gates get armor and nobody grows with them.
-- **A lead is not worth more than today, for bots.** An earlier version with softer gates gave the team ahead 77% among strong bots. More armor on the gates (12 instead of 8 a minute) and T-092 brought it down; we did not
-  test which of the two did more. Bots waste leads (T-061 saw it too), people waste fewer. So this is the first number to watch when you and your friends play.
-- The target of `PACE.md`, 12:30 to 14:00, is just met. If matches are too long, gates get less armor first.
+- **A lead is worth something, and not everything.** Regular bots who are ahead at 8:00 win 60%, today it is 57. At 10:00 it is 64%, and 63% among strong bots. The target is 60 to 75% at 8:00, so we are at its lower end. An
+  earlier version with softer gates gave the team ahead 77% among strong bots. More armor on the gates (12 instead of 8 a minute) and T-092 brought it down; we did not test which of the two did more. Bots waste leads (T-061 saw it
+  too), people waste fewer. So this is the first number to watch when you and your friends play.
+- The target of `PACE.md`, 12:30 to 14:00, is met. If matches are too long, gates get less armor first.
 
 ### One item at a time
 
@@ -243,28 +257,31 @@ Level 6, everybody has boots, one hero has one full item more. How often his tea
 - **Not yet right:** for Jinwoo and Braum a damage item is worth clearly less than a defensive one. These fights go on until everyone is dead and most of their damage is physical, and both help armor. We already cut the
   defensive items by a third and left the rest for real matches.
 - Hushcloak is weak while there is no mage. That is meant so.
+- **Never tested: the six items for mages and supports** (Cinderbook, Hollow Star, Frostglass, Ash Veil, Kind Lantern, Pactstone). Their heroes do not exist yet. Their numbers are League's prices and nothing more.
 
 ### Build against build, three against three at 10:00
 
-How often a team wins that has this build. 9,000 fights, give or take 3.
+How often a team wins that has this build. 12,000 fights, give or take 3.
 
 | Jinwoo | | Braum | | Kite | |
 |---|---:|---|---:|---|---:|
-| Iron Body, recommended | 60 | Vanguard, recommended | 58 | Hunter, recommended | 54 |
-| Iron Body, all tank | 61 | Vanguard, bruiser items | 54 | Hunter, lifesteal first | 49 |
-| Iron Body, all damage | 42 | Warrior, recommended | 47 | Hunter, defence first | 42 |
-| Killing Blow, recommended | 47 | Warrior, all tank | 52 | Longbow, recommended | 63 |
-| Killing Blow, crit first | 41 | Warrior, all damage | 40 | Longbow, attack speed first | 58 |
-| Killing Blow, against tanks | 48 | | | Longbow, against tanks | 35 |
+| Iron Body, recommended | 68 | Vanguard, recommended | 54 | Hunter, recommended | 57 |
+| Iron Body, all tank | 65 | Vanguard, bruiser items | 58 | Hunter, lifesteal first | 47 |
+| Iron Body, all damage | 44 | Warrior, recommended | 46 | Hunter, defence first | 43 |
+| Killing Blow, recommended | 42 | Warrior, all tank | 52 | Longbow, recommended | 61 |
+| Killing Blow, crit first | 36 | Warrior, all damage | 41 | Longbow, attack speed first | 57 |
+| Killing Blow, against tanks | 45 | | | Longbow, against tanks | 35 |
+
+In fights to the end more defence is nearly always a little better: see Vanguard and Warrior. We recommend the builds that make the spec what it says it is, and look again when people have played.
 
 **Which build is right depends on who stands there.** Kite alone at 10:00, wins in 100 (900 fights, give or take 3):
 
 | Kite buys | against Jinwoo's bruiser build | against Jinwoo's burst build | against another Kite with attack speed |
 |---|---:|---:|---:|
-| Attack speed | 23 | 46 | 50 |
-| Defence first | 11 | **54** | **63** |
-| Dead Eye and Giantfeller | **31** | **58** | 53 |
-| All against tanks | 5 | 33 | 31 |
+| Attack speed | 11 | 47 | 50 |
+| Defence first | 6 | **55** | **62** |
+| Dead Eye and Giantfeller | **24** | **56** | 49 |
+| All against tanks | 4 | 33 | 31 |
 
 Buying *only* against armor is a mistake here, one Giantfeller is right. That is how it should be. In this table and in the one with single items nobody has a spec.
 
@@ -331,7 +348,7 @@ In this order. "Owns" names files that exist today, or folders the ticket makes.
 - **User:** No build is always right.
 - **Lane:** serial, after E and G. Takes the place of T-071. **Machine:** cloud. **Spec:** all three documents, `PACE.md`
 - **Owns:** `docs/design/MATRIX.md`, `Tools/Relay.Tools/**`, numbers in `Sim/Heroes/**`, `Content/Items/**`
-- **Done when:** the two benches of this page are commands of our own · half of the matches over between 12:30 and 14:00 · the team ahead at 8:00 wins 60 to 75% · no spec above 55% over both benches · no item in more than 75% of the builds that win
+- **Done when:** the two benches of this page are commands of our own · half of the matches over between 12:30 and 14:00 · the team ahead at 8:00 wins 60 to 75% · no spec above 55% in whole matches, regular and strong bots · no item in more than 75% of the builds that win
 
 T-102 and T-109 already build the plain rules of A and C, T-110 brings A to life. What they finish falls out of these tickets.
 

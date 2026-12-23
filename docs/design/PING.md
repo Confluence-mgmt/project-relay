@@ -2,8 +2,8 @@
 
 ## For Michael, in plain words
 
-**What we build for.** Your numbers hold up. Riot wants 15 to 60 ms for League and VALORANT on the PC. Battlerite, the game closest to ours, liked
-50 ms best but had to work up to 150, and Riot's phone game allows 180. So the game is tuned for **10 to 80 ms**. Your own hero must feel instant there. Up to 140 ms it stays playable, but we no longer tune for it.
+**What we build for.** Your numbers hold up. Riot wants 15 to 60 ms for League and VALORANT on the PC. Battlerite, the game closest to ours,
+would have liked under 50 ms for everyone but had to work up to 150, and Riot's phone game allows 180. So the game is tuned for **10 to 80 ms**. Your own hero must feel instant there. Up to 140 ms it stays playable, but we no longer tune for it.
 
 **Who wins when one player lags?** We let two equal bots fight thousands of duels, one on a good line (20 ms) and one on a worse line.
 With human-like hands, the player at 80 ms wins 45 of 100 fights, at 120 ms 43 and at 200 ms 41. So lag costs a little and is no advantage.
@@ -16,7 +16,7 @@ ten kinds of switch. None won more fights, eight of the ten lost clearly more, a
 
 **What changes.**
 1. Your hero still hops about once a minute of fighting at 80 ms. Most hops are short: a dash that began one step earlier or later on the
-   server. We will let the short ones glide instead. The mistake behind them stays, so we go on counting it. That is the "jump" that got worse at 140 ms.
+   server. We will let the short ones glide instead. That is the "jump" that got worse at 140 ms. The mistake behind them stays, so we go on counting it.
 2. Everything a player should be able to block by looking gets 0.4 seconds of warning as a minimum. For quick hands that is just enough at 80 ms.
    Most attacks should give more.
 3. You see your ping. Above 100 ms you get a small sign, above 140 ms a warning before you queue. Nobody is thrown out of a match for ping.

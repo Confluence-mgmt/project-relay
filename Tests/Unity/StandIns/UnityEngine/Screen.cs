@@ -28,6 +28,7 @@ namespace UnityEngine
     public static class Debug
     {
         public static void Log(object message) => Application.Hear($"{message}");
+        public static void LogError(object message) => Application.Hear($"{message}", LogType.Error);
         public static void LogException(Exception exception) => Application.Hear($"{exception}", LogType.Exception);
     }
 

@@ -10,10 +10,11 @@ namespace UnityStandIns
     /// <summary>A shape that was drawn in the last frame.</summary>
     public readonly struct DrawnShape
     {
-        internal DrawnShape(string mesh, Matrix4x4 place, Color color) { Mesh = mesh; Place = place; Color = color; }
+        internal DrawnShape(string mesh, Matrix4x4 place, Color color, Material material = null) { Mesh = mesh; Place = place; Color = color; Material = material; }
         public string Mesh { get; }
         public Matrix4x4 Place { get; }
         public Color Color { get; }
+        public Material Material { get; }
     }
 
     /// <summary>A box or, with a text, some writing on top of the picture of the last frame.</summary>
@@ -33,6 +34,7 @@ namespace UnityStandIns
     public static class Engine
     {
         internal static readonly List<GameObject> Objects = new List<GameObject>();
+        private static readonly List<MonoBehaviour> Found = new List<MonoBehaviour>();
         private static readonly List<UnityEngine.Object> Buried = new List<UnityEngine.Object>();
         private static List<Stack<IEnumerator>> routines = new List<Stack<IEnumerator>>();
 
@@ -113,7 +115,15 @@ namespace UnityStandIns
 
         private static MethodInfo Find(Type type, string name) => type.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
 
-        private static MonoBehaviour[] Scripts() => Objects.SelectMany(o => o.Parts).OfType<MonoBehaviour>().ToArray();
+        // Every bone of a hero is an object, so this must not make something new for each of them.
+        private static MonoBehaviour[] Scripts()
+        {
+            Found.Clear();
+            for (int i = 0; i < Objects.Count; i++)
+                for (int part = 0; part < Objects[i].Parts.Count; part++)
+                    if (Objects[i].Parts[part] is MonoBehaviour script) Found.Add(script);
+            return Found.ToArray();
+        }
 
         private static void Clean()
         {

@@ -342,11 +342,16 @@ namespace Relay.Sim.Tests.Heroes.Braum
             Assert.DoesNotContain(match.Events, e => e.Kind == SimEventKind.Blocked);
             Assert.Null(match.Hero.Guard);
 
-            // Jinwoo's guard comes at once and is no cast to cancel. It stays open, also when the stun ends his Q.
+            // Kite's guard comes at once and is no cast to cancel. It stays open, also when the stun ends her Q.
+            var kite = Play(KiteKit.Practice, shoulder);
+            Assert.Equal(new[] { (shoulder, 100) }, kite.LossesOf(kite.Hero));
+            Assert.Equal(9, Assert.Single(kite.Events, e => e.Kind == SimEventKind.Blocked).Tick);
+            Assert.Equal(shoulder == 4 ? 0 : 1, kite.TicksOf(SimEventKind.CastCancelled).Length);
+
+            // Jinwoo's arms come down with the stun like Braum's (ruling R101).
             var jinwoo = Play(JinwooKit.Practice, shoulder);
-            Assert.Equal(new[] { (shoulder, 100) }, jinwoo.LossesOf(jinwoo.Hero));
-            Assert.Equal(9, Assert.Single(jinwoo.Events, e => e.Kind == SimEventKind.Blocked).Tick);
-            Assert.Equal(shoulder == 4 ? 0 : 1, jinwoo.TicksOf(SimEventKind.CastCancelled).Length);
+            Assert.Equal(new[] { shoulder + 1 }, jinwoo.TicksOf(SimEventKind.CastCancelled));
+            Assert.Equal(new[] { (shoulder, 100), (9, 92) }, jinwoo.LossesOf(jinwoo.Hero));
 
             static PracticeMatch Play(HeroDef hero, int shoulder)
             {
@@ -354,7 +359,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
                 for (int tick = 1; tick < 10; tick++)
                 {
                     if (tick == 4) match.At(tick, Verb.CastW, 1_000);
-                    if (tick == 5 && hero == JinwooKit.Practice) match.At(tick, Verb.CastQ, 1_000);
+                    if (tick == 5 && hero == KiteKit.Practice) match.At(tick, Verb.CastQ, 1_000);
                     if (tick == shoulder - 3) match.At(tick, Verb.CastE, 0, -1_000, seat: 3);
                     match.Until(tick + 1);
                 }
@@ -507,9 +512,9 @@ namespace Relay.Sim.Tests.Heroes.Braum
         {
             // On the upper road, with 3 m of brush from the middle to the east. He touches the enemy after 3 m, on the seventh step, tick 9.
             Assert.Equal(new[] { 0, 9 + 45 }, Play(from: -1_500, enemy: 2_500)); // from the open into the brush
-            Assert.Equal(new[] { 0 + 45, 9 + 45 }, Play(from: 0, enemy: 4_000)); // the edge is still in it
-            Assert.Equal(new[] { 0 + 45, 0 + 45 }, Play(from: 0, enemy: 20_000)); // without a hit there is only the start
-            Assert.Equal(new[] { 0 + 45, 0 + 45 }, Play(from: 500, enemy: 4_500)); // the hit is outside
+            Assert.Equal(new[] { 8 + 45, 9 + 45 }, Play(from: 0, enemy: 4_000)); // the edge is still in it
+            Assert.Equal(new[] { 8 + 45, 8 + 45 }, Play(from: 0, enemy: 20_000)); // without a hit until he runs out of it, on 9
+            Assert.Equal(new[] { 7 + 45, 7 + 45 }, Play(from: 500, enemy: 4_500)); // the hit is outside
 
             // When he stops being revealed, as of tick 8 and as of tick 9.
             static int[] Play(int from, int enemy)
@@ -640,7 +645,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
             var recorder = new ReplayRecorder(simulation, RulesVersion.Current);
             var events = new List<SimEvent>();
             var original = new List<ulong>();
-            foreach (var arrived in CommandScript.RandomWithCasts(13, ticks, AllSeats))
+            foreach (var arrived in CommandScript.RandomWithCasts(14, ticks, AllSeats))
             {
                 events.AddRange(recorder.Step(arrived).Events);
                 original.Add(TestWorlds.Checksum(simulation.World));
@@ -670,7 +675,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("a9ec52f14ded1584", original[^1].ToString("x16"));
+            Assert.Equal("a6c7977869067f9b", original[^1].ToString("x16"));
         }
 
         [Fact]

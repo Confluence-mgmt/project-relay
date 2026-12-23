@@ -36,6 +36,25 @@ namespace UnityEngine
         public static Vector3 operator *(Vector3 a, float times) => new Vector3(a.x * times, a.y * times, a.z * times);
     }
 
+    public struct Vector4
+    {
+        public float x, y, z, w;
+        public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; }
+    }
+
+    public struct Bounds
+    {
+        public Bounds(Vector3 center, Vector3 size) { this.center = center; this.size = size; }
+        public Vector3 center { get; set; }
+        public Vector3 size { get; set; }
+    }
+
+    public struct Color32
+    {
+        public byte r, g, b, a;
+        public Color32(byte r, byte g, byte b, byte a) { this.r = r; this.g = g; this.b = b; this.a = a; }
+    }
+
     public struct Quaternion
     {
         public float x, y, z, w;
@@ -136,6 +155,7 @@ namespace UnityEngine
     {
         public const float Deg2Rad = (float)(Math.PI / 180);
         public static float Abs(float f) => Math.Abs(f);
+        public static float Cos(float f) => (float)Math.Cos(f);
         public static float Sin(float f) => (float)Math.Sin(f);
         public static float Max(float a, float b) => a > b ? a : b;
         public static int Max(int a, int b) => a > b ? a : b;

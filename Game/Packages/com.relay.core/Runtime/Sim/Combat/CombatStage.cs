@@ -17,10 +17,11 @@ namespace Relay.Sim
         public const int ReleaseGraceMm = 250;
 
         /// <summary>
-        /// The same for a hero's blow on a hero. The slowest blow takes 10 steps of the victim and the fastest hero walks 183 mm in one, so nobody
-        /// just walks out of it. A dash does get away. League and Dota do the same: see docs/design/MATRIX.md.
+        /// The same for a hero's blow on a hero. He steps after him (<see cref="StepAfter"/>), so this only has to cover what the step cannot: it begins one tick
+        /// later than the victim's walk, and the victim may be a little faster. The most is 333 mm, a Jinwoo who walks away from a Braum. So nobody just walks
+        /// out of a blow. With a dash, a run with a bonus or a slow on the attacker he does. See docs/design/MATRIX.md.
         /// </summary>
-        public const int HeroReleaseGraceMm = 2_000;
+        public const int HeroReleaseGraceMm = 350;
 
         public void UpdateAttacks(WorldState world, TickData tick)
         {
@@ -146,8 +147,11 @@ namespace Relay.Sim
 
         private static void Resolve(WorldState world, TickData tick, in PendingHit hit, HeroState target)
         {
-            int damage = DamageOn(UnitKind.Hero, hit, Braces.TakenBp(target, hit.ToSource, world.Tick));
-            if (hit.CanBeBlocked && TryBlock(world, target, hit, damage))
+            int takenBp = Braces.TakenBp(target, hit.ToSource, world.Tick);
+            int damage = hit.Wave == WaveKind.Return
+                ? DamageFormula.Compute((int)((long)target.MaxHp * SmithWaves.ReturnBp / DamageFormula.FullBp), DamageFormula.FullBp, takenBp)
+                : DamageOn(UnitKind.Hero, hit, takenBp);
+            if (hit.CanBeBlocked && TryBlock(world, tick, target, hit, damage))
             {
                 tick.AddEvent(world, SimEventKind.Blocked, hit.CastId, hit.SourceId, hit.TargetId, damage);
                 return;
@@ -156,7 +160,7 @@ namespace Relay.Sim
             int shielded = HeroEffects.TakeFromShields(target, damage);
             if (shielded > 0) tick.AddEvent(world, SimEventKind.ShieldDamaged, hit.CastId, hit.SourceId, hit.TargetId, shielded);
 
-            int removed = Math.Min(damage - shielded, target.Hp);
+            int removed = Math.Min(damage - shielded, hit.Wave == WaveKind.Return ? target.Hp - 1 : target.Hp);
             if (removed > 0)
             {
                 target.Hp -= removed;
@@ -177,7 +181,10 @@ namespace Relay.Sim
                 HeroEffects.AddStatus(target, new Status(status.Kind, hit.SourceId, status.AmountBp, world.Tick + status.Ticks));
                 tick.AddEvent(world, SimEventKind.StatusApplied, hit.CastId, hit.SourceId, hit.TargetId, (int)status.Kind);
             }
-            if (hit.Push is HitPush push) HeroEffects.Push(target, push, tick.Terrain, world.Tick);
+            HitPush? pushed = hit.Wave == WaveKind.None ? hit.Push : new HitPush(Direction.From(-hit.ToSource), SmithWaves.PushMm);
+            if (!(pushed is HitPush push)) return;
+            HeroEffects.Push(target, push, tick.Terrain, world.Tick);
+            tick.Pushed.Add(target.EntityId);
         }
 
         // For minions, structures and camps their own rules say what a hit does. They have no guard, no shields and no statuses, and
@@ -272,20 +279,25 @@ namespace Relay.Sim
         }
 
         /// <summary>
-        /// Uses up an open guard if the hit comes from its front, and turns the damage into a bonus if a hero dealt it. The new bonus
-        /// always takes the place of the old one, so a block too small for a step leaves none. The speed of a guard does not depend on
-        /// the damage. Blocking a minion or a camp gives nothing (SPEC section 12) and takes nothing away.
+        /// Uses up an open guard if the hit comes from its front, and turns the damage into a bonus if a hero dealt it. One that is held stays
+        /// open, and its bonus counts all that it has blocked (ruling R101). The new bonus always takes the place of the old one, so a block too small for a step leaves none. The speed of a guard does not depend on
+        /// the damage. Blocking a minion, a camp or a wave that was thrown back gives nothing (SPEC sections 10 and 12) and takes nothing away.
         /// </summary>
-        private static bool TryBlock(WorldState world, HeroState target, in PendingHit hit, int damage)
+        private static bool TryBlock(WorldState world, TickData tick, HeroState target, in PendingHit hit, int damage)
         {
             if (!(target.Guard is GuardWindow open) || !(target.Def.W?.Guard is GuardDef guard)) return false;
-            if (!Angles.WithinHalfAngle(open.Facing, hit.ToSource, guard.HalfAngleDegrees)) return false;
+            // Against the Smith every way is the front: with the aim the hero says where the wave goes back to (SPEC section 10).
+            if (hit.Wave != WaveKind.Strike && !Angles.WithinHalfAngle(open.Facing, hit.ToSource, guard.HalfAngleDegrees)) return false;
 
-            target.Guard = null;
+            // Of the Smith's waves the first is worth a bonus. What a block has thrown back is worth nothing any more.
+            bool isRewarded = hit.Wave == WaveKind.None ? EntityIds.IsHero(hit.SourceId) : hit.Wave == WaveKind.Strike;
+            long blocked = open.Absorbed + (isRewarded ? damage : 0);
+            target.Guard = guard.IsHeld ? new GuardWindow(open.EndTick, open.Facing, blocked) : (GuardWindow?)null;
             // He may act from the next tick on (ruling R72), whoever hit him: his guard is gone, so nothing is left to hold him for.
             if (target.Cast is ActiveCast cast && cast.Slot == AbilitySlot.W && Braces.LetsGo(target.Def.W)) target.Cast = cast.AfterBlock();
-            if (!EntityIds.IsHero(hit.SourceId)) return true;
-            long bonusBp = Math.Min(guard.MaxBonusBp, (long)(damage / guard.DamagePerStep) * guard.BonusBpPerStep);
+            if (hit.Wave == WaveKind.Strike) SmithStage.Keep(world, tick, world.SmithMemory.Block(world.Tick, target.EntityId, target.Position, open.Facing));
+            if (!isRewarded) return true;
+            long bonusBp = Math.Min(guard.MaxBonusBp, blocked / guard.DamagePerStep * guard.BonusBpPerStep);
             target.DamageBuff = bonusBp > 0 ? new DamageBuff((int)bonusBp, world.Tick + guard.BuffTicks) : (DamageBuff?)null;
             if (guard.Haste is HasteDef haste) target.SpeedBuff = new SpeedBuff(haste.BonusBp, world.Tick + haste.Ticks);
             return true;
@@ -333,11 +345,16 @@ namespace Relay.Sim
             }
             else if (hero.Order != OrderKind.Move)
             {
-                // Movement ended the walk: he has arrived, or cannot get there.
-                hero.LostTargetId = EntityIds.None;
-                return false;
+                // Movement ended the walk: he has arrived, or cannot get there. A step ends nothing, or it would tell of someone unseen in his way.
+                if (!hero.Windup.HasValue)
+                {
+                    hero.LostTargetId = EntityIds.None;
+                    return false;
+                }
+                hero.Order = OrderKind.Move;
             }
-            hero.MoveGoal = hero.Windup.HasValue ? (Vec2?)null : hero.TargetSeenAt;
+            // Brush costs nobody the step: on open ground he would go the same way.
+            hero.MoveGoal = hero.Windup.HasValue ? StepAfter(world, tick, hero, id, hero.TargetSeenAt) : hero.TargetSeenAt;
             return false;
         }
 
@@ -364,13 +381,45 @@ namespace Relay.Sim
             return false;
         }
 
+        /// <summary>
+        /// Where to walk during a windup: after a hero who has got out of reach of a blow. Null to stand still, as with every other attack. Nobody asked
+        /// for this walk, so it never leads away from him, not into anyone, and not into the reach of a hostile gate or core.
+        /// </summary>
+        /// <param name="place">Where the target is, or was last seen.</param>
+        private static Vec2? StepAfter(WorldState world, TickData tick, HeroState hero, int targetId, Vec2 place)
+        {
+            if (hero.Def.Basic.ProjectileSpeedMmPerSec > 0 || EntityIds.IsMinion(targetId) || EntityIds.IsCamp(targetId) || EntityIds.IsStructure(targetId)) return null;
+            if (!Direction.TryFrom(place - hero.Position, out Direction way)) return null;
+
+            Vec2 now = hero.Position, next = now + way.Offset(HeroEffects.WalkingSpeed(hero) / Simulation.TicksPerSecond + 1);
+            if (!tick.Terrain.FitsAlong(now, place, hero.Def.RadiusMm))
+            {
+                // Behind a corner: only this one step, along the wall as far as it brings him nearer. A search would find a way around the wall, away from him.
+                place = next = tick.Terrain.SlideTo(now, next, hero.Def.RadiusMm);
+                if (next == now) return null;
+            }
+            // Also into someone unseen. That he bumps into him on any other walk tells as much.
+            foreach (var other in world.Heroes)
+                if (other != hero && other.IsAlive && !Dashes.IsInTheAir(other, world.Tick) && WouldTouch(now, next, other.Position, hero.Def.RadiusMm + other.Def.RadiusMm)) return null;
+            foreach (var structure in world.Structures)
+            {
+                if (!structure.IsAlive || structure.Team == hero.Team) continue;
+                int reach = LaneNumbers.Of(structure.Kind).ReachMm;
+                if (!Ranges.InRange(now, structure.Place, reach) && Ranges.InRange(next, structure.Place, reach)) return null;
+            }
+            return place;
+        }
+
+        /// <summary>A step into someone. One away from him is none, even when the two already touch.</summary>
+        private static bool WouldTouch(Vec2 now, Vec2 next, Vec2 body, int reachMm) =>
+            Separation.Overlap(next, body, reachMm) && (next - body).LengthSquared < (now - body).LengthSquared;
+
         private static void Pursue(WorldState world, TickData tick, HeroState hero, in UnitInfo target)
         {
             bool inRange = Ranges.InRange(hero.Position, target.Place, hero.BasicRangeMm(world.Tick) + target.MoreReachMm);
             // An archer walks into the ring of a camp too. From outside he would shoot for nothing (ruling R89).
             if (target.Kind == UnitKind.Camp && !world.Camps[target.Id - EntityIds.FirstCamp].State.IsInRing(hero.Position)) inRange = false;
-            bool standStill = hero.Windup.HasValue || inRange;
-            hero.MoveGoal = standStill ? (Vec2?)null : target.Place;
+            hero.MoveGoal = inRange ? (Vec2?)null : hero.Windup.HasValue ? StepAfter(world, tick, hero, target.Id, target.Place) : target.Place;
             // A cast that waits comes first. A basic started now would only make it impossible (ruling R20).
             if (hero.Windup.HasValue || !Braces.MayAct(hero) || hero.BufferedCast.HasValue || !inRange || world.Tick < hero.AttackReadyTick) return;
 

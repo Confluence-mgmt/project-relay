@@ -16,6 +16,8 @@ namespace UnityEngine
             if (obj != null) Engine.Bury(obj);
         }
 
+        public static void DestroyImmediate(Object obj) => Destroy(obj);
+
         public static T FindAnyObjectByType<T>() where T : Object => Engine.Objects.SelectMany(o => o.Parts).OfType<T>().FirstOrDefault();
 
         // As in Unity: one that was destroyed is equal to null.
@@ -92,6 +94,22 @@ namespace UnityEngine
         public Quaternion rotation { get; set; } = new Quaternion(0f, 0f, 0f, 1f);
         public Vector3 forward => rotation * new Vector3(0f, 0f, 1f);
         public void SetParent(Transform parent, bool worldPositionStays) => parent.children.Add(this);
+        public Vector3 localPosition { get; private set; }
+        public Quaternion localRotation { get; private set; } = new Quaternion(0f, 0f, 0f, 1f);
+
+        public void SetPositionAndRotation(Vector3 position, Quaternion rotation)
+        {
+            this.position = position;
+            this.rotation = rotation;
+        }
+
+        /// <summary>Here the world place does not follow.</summary>
+        public void SetLocalPositionAndRotation(Vector3 localPosition, Quaternion localRotation)
+        {
+            this.localPosition = localPosition;
+            this.localRotation = localRotation;
+        }
+
         public Transform Find(string n) => children.FirstOrDefault(c => c.gameObject.name == n);
     }
 
@@ -152,7 +170,55 @@ namespace UnityEngine
 
     public sealed class MeshFilter : Component { public Mesh sharedMesh { get; set; } }
 
-    public class Renderer : Component { public Material sharedMaterial { get; set; } }
+    public class Renderer : Component
+    {
+        internal readonly Dictionary<int, MaterialPropertyBlock> Blocks = new Dictionary<int, MaterialPropertyBlock>();
+        public Material sharedMaterial { get; set; }
+        public Material[] sharedMaterials { get; set; }
+        public Rendering.ShadowCastingMode shadowCastingMode { get; set; }
+        public Bounds localBounds { get; set; }
+
+        public void SetPropertyBlock(MaterialPropertyBlock properties, int materialIndex)
+        {
+            if (materialIndex < 0 || materialIndex >= sharedMaterials.Length) throw new ArgumentOutOfRangeException(nameof(materialIndex));
+            if (!Blocks.TryGetValue(materialIndex, out MaterialPropertyBlock own)) Blocks.Add(materialIndex, own = new MaterialPropertyBlock());
+            own.Copy(properties);
+        }
+
+        /// <summary>For tests: a number that was given to one of its materials.</summary>
+        public float NumberOf(int materialIndex, string name) => Blocks.TryGetValue(materialIndex, out var block) && block.Numbers.TryGetValue(Shader.PropertyToID(name), out float value) ? value : 0f;
+    }
+
+    public enum SkinQuality { Auto, Bone1 = 1, Bone2 = 2, Bone4 = 4 }
+
+    public sealed class SkinnedMeshRenderer : Renderer
+    {
+        public Mesh sharedMesh { get; set; }
+        public Transform[] bones { get; set; }
+        public Transform rootBone { get; set; }
+        public SkinQuality quality { get; set; }
+
+        /// <summary>Not here: nothing is bent without Unity.</summary>
+        public void BakeMesh(Mesh mesh) => throw new NotSupportedException();
+    }
+
+    public struct BoneWeight
+    {
+        public int boneIndex0 { get; set; }
+        public int boneIndex1 { get; set; }
+        public int boneIndex2 { get; set; }
+        public int boneIndex3 { get; set; }
+        public float weight0 { get; set; }
+        public float weight1 { get; set; }
+        public float weight2 { get; set; }
+        public float weight3 { get; set; }
+    }
+
+    /// <summary>A file of the project's Resources folder that ends in .bytes. Here it is read from where it lies.</summary>
+    public sealed class TextAsset : Object
+    {
+        public byte[] bytes => System.IO.File.ReadAllBytes(System.IO.Path.Combine(Resources.Folder(), name + ".bytes"));
+    }
 
     public sealed class MeshRenderer : Renderer { }
 
@@ -162,7 +228,58 @@ namespace UnityEngine
         public Rendering.IndexFormat indexFormat { get; set; }
         public int vertexCount { get; private set; }
 
+        public int subMeshCount { get; set; } = 1;
+        public Vector3[] vertices => throw new NotSupportedException();
+        public Matrix4x4[] bindposes { get; set; }
+
+        public BoneWeight[] boneWeights
+        {
+            set
+            {
+                Same(value.Length);
+                if (value.Any(w => Math.Abs(w.weight0 + w.weight1 + w.weight2 + w.weight3 - 1f) > 0.01f)) throw new ArgumentException("The weights of a corner are not 1 together.");
+            }
+        }
+
+        public Bounds bounds { get; set; }
+        public void MarkDynamic() { }
+
+        public void Clear(bool keepVertexLayout)
+        {
+            vertexCount = 0;
+            corners = 0;
+        }
+
         public void SetVertices(List<Vector3> inVertices) => vertexCount = inVertices.Count;
+        public void SetVertices(Vector3[] inVertices) => vertexCount = inVertices.Length;
+
+        public void SetVertices(Vector3[] inVertices, int start, int length)
+        {
+            if (start < 0 || start + length > inVertices.Length) throw new ArgumentOutOfRangeException(nameof(length));
+            vertexCount = length;
+        }
+
+        public void SetNormals(Vector3[] inNormals) => Same(inNormals.Length);
+        public void SetTangents(Vector4[] inTangents) => Same(inTangents.Length);
+        public void SetUVs(int channel, Vector2[] uvs) => Same(uvs.Length);
+        public void SetUVs(int channel, Vector2[] uvs, int start, int length) => Same(length);
+        public void SetColors(Color32[] inColors, int start, int length) => Same(length);
+
+        public void SetTriangles(int[] triangles, int submesh) => SetTriangles(triangles, 0, triangles.Length, submesh);
+
+        public void SetTriangles(int[] triangles, int trianglesStart, int trianglesLength, int submesh, bool calculateBounds = true)
+        {
+            if (submesh >= subMeshCount) throw new ArgumentOutOfRangeException(nameof(submesh));
+            corners = trianglesLength;
+            if (corners % 3 != 0) throw new ArgumentException("A triangle has three corners.");
+            for (int i = trianglesStart; i < trianglesStart + trianglesLength; i++)
+                if (triangles[i] < 0 || triangles[i] >= vertexCount) throw new ArgumentException("A triangle has a corner that is not there.");
+        }
+
+        private void Same(int count)
+        {
+            if (count != vertexCount) throw new ArgumentException("As many as there are corners are needed.");
+        }
 
         public void SetNormals(List<Vector3> inNormals)
         {
@@ -180,18 +297,29 @@ namespace UnityEngine
 
     public sealed class Shader : Object
     {
-        public bool isSupported => true;
+        /// <summary>For tests: the names of shaders that do not work.</summary>
+        public static readonly HashSet<string> Broken = new HashSet<string>();
+        public bool isSupported => !Broken.Contains(name);
         public static int PropertyToID(string name) => name.GetHashCode();
     }
 
     public sealed class Material : Object
     {
+        internal Material() { }
+        public Shader shader => new Shader { name = "Shader of " + name };
         public Material(Shader shader) { if (shader == null) throw new ArgumentNullException(nameof(shader)); }
         public Material(Material source) { if (source == null) throw new ArgumentNullException(nameof(source)); }
         internal Color Color;
         public void SetColor(int nameID, Color value) => Color = value;
         public void SetColor(string name, Color value) => Color = value;
-        public void SetFloat(string name, float value) { }
+        private readonly Dictionary<int, float> numbers = new Dictionary<int, float>();
+        public void SetFloat(string name, float value) => SetFloat(Shader.PropertyToID(name), value);
+        public void SetFloat(int nameID, float value) => numbers[nameID] = value;
+        public void SetTexture(int nameID, Texture value) { if (value == null) throw new ArgumentNullException(nameof(value)); }
+        public int renderQueue { get; set; }
+        public Texture GetTexture(string name) => null;
+        public float GetFloat(string name) => numbers.TryGetValue(Shader.PropertyToID(name), out float value) ? value : 0f;
+        public bool IsKeywordEnabled(string keyword) => false;
     }
 
     public class ScriptableObject : Object
@@ -222,7 +350,21 @@ namespace UnityEngine
     public sealed class MaterialPropertyBlock
     {
         internal Color Color;
+        internal readonly Dictionary<int, float> Numbers = new Dictionary<int, float>();
         public void SetColor(int nameID, Color value) => Color = value;
+        public void SetFloat(int nameID, float value) => Numbers[nameID] = value;
+        public void SetVector(int nameID, Vector4 value) { }
+
+        public void SetVectorArray(int nameID, Vector4[] values)
+        {
+            if (values.Length == 0) throw new ArgumentException("Unity takes no empty list.");
+        }
+
+        internal void Copy(MaterialPropertyBlock other)
+        {
+            Color = other.Color;
+            foreach (var number in other.Numbers) Numbers[number.Key] = number.Value;
+        }
     }
 
     public class Texture : Object
@@ -233,6 +375,7 @@ namespace UnityEngine
 
     public sealed class Texture2D : Texture
     {
+        internal Texture2D() { }
         public Texture2D(int width, int height) { this.width = width; this.height = height; }
         public static Texture2D whiteTexture { get; } = new Texture2D(4, 4);
 
@@ -266,14 +409,34 @@ namespace UnityEngine
     public static class Graphics
     {
         public static void RenderMesh(in RenderParams rparams, Mesh mesh, int submeshIndex, Matrix4x4 objectToWorld) =>
-            Engine.Shapes.Add(new DrawnShape(mesh.name, objectToWorld, rparams.matProps?.Color ?? rparams.material.Color));
+            Engine.Shapes.Add(new DrawnShape(mesh.name, objectToWorld, rparams.matProps?.Color ?? rparams.material.Color, rparams.material));
     }
 
     public static class Resources
     {
-        /// <summary>Any file in the Resources folder may be asked for. Whether it is there is only known in Unity.</summary>
         public static T[] FindObjectsOfTypeAll<T>() => new T[0];
-        public static T Load<T>(string path) where T : Object, new() => new T { name = path };
+
+        /// <summary>Null when the project has no such file, as in Unity. What is in it only a <see cref="TextAsset"/> knows here.</summary>
+        public static T Load<T>(string path) where T : Object
+        {
+            string end = typeof(T) == typeof(TextAsset) ? ".bytes" : typeof(T) == typeof(Shader) ? ".shader" : typeof(T) == typeof(Material) ? ".mat" : ".png";
+            return System.IO.File.Exists(System.IO.Path.Combine(Folder(), path + end)) ? Made<T>(path) : null;
+        }
+
+        // Not every kind of thing can be made with new in Unity, so nothing here may ask for that.
+        private static T Made<T>(string path) where T : Object
+        {
+            var made = (T)Activator.CreateInstance(typeof(T), true);
+            made.name = path;
+            return made;
+        }
+
+        internal static string Folder()
+        {
+            string folder = AppContext.BaseDirectory;
+            while (!System.IO.File.Exists(System.IO.Path.Combine(folder, "Relay.slnx"))) folder = System.IO.Path.GetDirectoryName(folder);
+            return System.IO.Path.Combine(folder, "Game", "Assets", "Relay", "Resources");
+        }
     }
 
     [AttributeUsage(AttributeTargets.Field)]
@@ -309,6 +472,9 @@ namespace UnityEngine.Rendering
 {
     public enum IndexFormat { UInt16, UInt32 }
     public enum ShadowCastingMode { Off, On }
+    public enum CompareFunction { Disabled, Never, Less, Equal, LessEqual, Greater, NotEqual, GreaterEqual, Always }
+    public enum StencilOp { Keep, Zero, Replace, IncrementSaturate, DecrementSaturate, Invert, IncrementWrap, DecrementWrap }
+    public enum BlendOp { Add, Subtract, ReverseSubtract, Min, Max }
     public enum AmbientMode { Skybox, Trilight, Flat = 3 }
     public abstract class RenderPipelineAsset : ScriptableObject { }
     public static class GraphicsSettings { public static RenderPipelineAsset defaultRenderPipeline { get; set; } }

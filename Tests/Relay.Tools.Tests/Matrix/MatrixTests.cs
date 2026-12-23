@@ -28,6 +28,8 @@ namespace Relay.Tools.Tests.Matrix
         private static MatrixHero Hero(string id = "plain", BasicAttackDef? basic = null, AbilityDef? q = null, AbilityDef? w = null, AbilityDef? e = null, AbilityDef? r = null, int hp = 1_000) =>
             new MatrixHero(id, new HeroDef(hp, 5_000, 500, basic ?? Jab, q, w, e, r));
 
+        private static readonly MatrixHero SlowFist = new MatrixHero("slow fist", new HeroDef(1_000, 3_000, 500, new BasicAttackDef(100, 2_000, 40, 20, 0)));
+
         private static AbilityDef Strike(int tick, int damage = 100, int control = 0, int range = 2_500, HitStatus? status = null, DashDef? dash = null) =>
             new AbilityDef(200, control == 0 ? tick + 6 : control, strikes: new StrikeDef(tick, 1, 0, damage, range, 40, status), dash: dash);
 
@@ -60,8 +62,8 @@ namespace Relay.Tools.Tests.Matrix
             int plain = Scene.All(pair.A, pair.PressA, pair.B, pair.PressB).Count(s => s == new Scene(s.DistanceMm));
             Assert.Equal((58 + 31 + 1) * plain, pair.Tally.Meetings);
 
-            // A Dragon Kick at the end of its range lands on 51, so its pairs go on until then.
-            Assert.True(Pairs.Offsets(Plain.Value.Single(p => p.Name == "jinwoo R x braum W")).Last >= 51);
+            // A Dragon Kick at the end of its range lands on 36, so its pairs go on until then.
+            Assert.True(Pairs.Offsets(Plain.Value.Single(p => p.Name == "jinwoo R x braum W")).Last >= 36);
         }
 
         [Fact]
@@ -124,10 +126,10 @@ namespace Relay.Tools.Tests.Matrix
         [Fact]
         public void Who_can_still_hit_someone_who_walks_away()
         {
-            // His blow comes on 16, and he may be 2 m out of reach then. Someone at 3.5 m a second is 17 steps, 1,983 mm, further away by that time.
+            // His blow comes on 16, and he may be 350 mm out of reach then. Someone as fast as he is stays only the one step ahead that he began with.
             var fist = new BasicAttackDef(100, 2_000, 30, 16, 0);
             var slow = new MatrixHero("slow", new HeroDef(1_000, 3_500, 500, fist));
-            var fast = new MatrixHero("fast", new HeroDef(1_000, 6_000, 500, fist)); // 3,400 mm in the same time
+            var fast = new MatrixHero("fast", new HeroDef(1_000, 6_000, 500, fist)); // 3,400 mm in that time, and he steps 1,867 after him
             var rows = FrameData.Chases(new[] { slow, fast });
             Assert.Equal(new[] { 2_000, 0 }, rows[0].FurthestMm);
 
@@ -141,7 +143,7 @@ namespace Relay.Tools.Tests.Matrix
             var found = Of(slow, fast);
             Assert.NotEmpty(found);
             Assert.All(found, f => Assert.Equal((0, 0, 16), (f.Side, f.Offset, f.Tick)));
-            Assert.Contains(found, f => f.Scene.DistanceMm == 2_000 && f.Amount == 3_400);
+            Assert.Contains(found, f => f.Scene.DistanceMm == 2_000 && f.Amount is > 1_500 and < 1_570);
             Assert.All(Of(fast, slow), f => Assert.Equal(1, f.Side));
             Assert.Equal(found.Length, Of(fast, slow).Length);
             Assert.Empty(Of(slow, new MatrixHero("other", slow.Def)));
@@ -212,8 +214,8 @@ namespace Relay.Tools.Tests.Matrix
                 case FlagKind.BlockCostsMore:
                     return (Hero("quick", new BasicAttackDef(20, 2_000, 10, 3, 0), q: Strike(6)), "basic", Hero("statue", w: Guard(control: 40)), "W", null);
                 case FlagKind.WalksOutOfIt:
-                    // He stands 20 ticks for his blow, and the other one walks 3.5 m meanwhile.
-                    return (Hero("slow fist", new BasicAttackDef(100, 2_000, 40, 20, 0)), "basic", plain, "basic", null);
+                    // His blow takes 20 ticks. The other one walks 3.5 m meanwhile, and he steps only 2 m after him.
+                    return (SlowFist, "basic", plain, "basic", null);
                 case FlagKind.OrderEaten:
                     // As it was before ruling R73: any press in a stun is refused.
                     return (stunner, "Q", Hero("guard", w: Guard()), "W", PlantedStages.After((world, tick) =>
@@ -525,7 +527,7 @@ namespace Relay.Tools.Tests.Matrix
             var busy = Hero("busy", q: Strike(5, control: 50));
             Assert.Equal(new[] { "stunner Q" }, CausesOf(Stunner(4), "Q", busy, "Q", FlagKind.StunNotFelt));
             Assert.Equal(new[] { "busy Q" }, CausesOf(Stunner(20), "Q", busy, "Q", FlagKind.StunNotFelt));
-            Assert.Equal(new[] { "slow fist basic" }, CausesOf(Hero("slow fist", new BasicAttackDef(100, 2_000, 40, 20, 0)), "basic", Hero(), "basic", FlagKind.WalksOutOfIt));
+            Assert.Equal(new[] { "slow fist basic" }, CausesOf(SlowFist, "basic", Hero(), "basic", FlagKind.WalksOutOfIt));
 
             // 400 ms of stun leave 11 ticks after the hit, one less than two times what is felt: too short by itself. One tick more is not.
             Assert.Equal(new[] { "stunner Q" }, CausesOf(Stunner(12), "Q", busy, "Q", FlagKind.StunNotFelt));
@@ -626,7 +628,7 @@ namespace Relay.Tools.Tests.Matrix
             var planted = Single("jinwoo basic x braum Q", swallows);
             Assert.Contains(planted, f => f.Scene.DistanceMm == 1_800);
             Assert.All(planted, f => Assert.Equal("jinwoo basic x braum Q", f.Cause));
-            Assert.Equal(new[] { Causes.Edge }, Single("jinwoo W x braum Q", null).Select(f => f.Cause)); // walks out of the 3.2 m, a real one
+            Assert.Equal(new[] { Causes.Edge }, Single("braum Q x kite W", null).Select(f => f.Cause)); // walks out of the 3.2 m, a real one
         }
 
         [Fact]
@@ -730,10 +732,12 @@ namespace Relay.Tools.Tests.Matrix
         public void Can_a_guard_still_answer()
         {
             var answers = FrameData.Answers(Roster.All);
-            AnswerRow Of(string press, string attacker = "jinwoo") => answers.First(a => a.Attacker.Id == attacker && a.Press.Name == press && a.Guard.Id == "jinwoo" && a.DistanceMm == 1_800);
+            AnswerRow Of(string press, string attacker = "jinwoo", string guard = "kite") => answers.First(a => a.Attacker.Id == attacker && a.Press.Name == press && a.Guard.Id == guard && a.DistanceMm == 1_800);
             // The fist lands on 5 and the cross on 48: a guard pressed on that very tick still takes it, one tick later nothing. Between the
             // fists, which come every 9 ticks, a guard of 6 has three presses that take nothing, and before the cross ten.
             Assert.Equal((5, 48, 3 * 3 + 10), (Of("Q").LatestTick, Of("Q").LatestAny, Of("Q").Holes));
+            // Arms that stay up have no such holes (ruling R101).
+            Assert.Equal((5, 48, 0), (Of("Q", guard: "jinwoo").LatestTick, Of("Q", guard: "jinwoo").LatestAny, Of("Q", guard: "jinwoo").Holes));
             Assert.Equal((6, false), (Of("basic").LatestTick, Of("basic").CanReact));
             // 200 ms and 80 ms are 8.4 ticks, so 9 is the first that a person can do. A hit on 8 is a guess.
             Assert.Equal((9, true), (Of("basic", "braum").LatestTick, Of("basic", "braum").CanReact));

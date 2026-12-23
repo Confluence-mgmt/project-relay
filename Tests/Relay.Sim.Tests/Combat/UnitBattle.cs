@@ -15,7 +15,7 @@ namespace Relay.Sim.Tests.Combat
 
         public UnitBattle(MatchMap? map = null, HeroDef? hero = null)
         {
-            var world = new WorldState(7, Enumerable.Repeat(hero ?? TestWorlds.JinwooWithAbilities(), 6).ToArray());
+            var world = new WorldState(7, Enumerable.Repeat(hero ?? TestWorlds.Fighter(), 6).ToArray());
             var idle = new IdleStages(); // no gold, ranks or end gets in the way
             _simulation = new Simulation(world, new StageSet { Lanes = Units, Camps = Units, Economy = idle, Ending = idle }, map, TestField.Crossroads);
         }

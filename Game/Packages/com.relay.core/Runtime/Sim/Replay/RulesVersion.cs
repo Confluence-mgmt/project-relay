@@ -9,6 +9,6 @@ namespace Relay.Sim
         /// and the tests of the heroes change at the same moments.
         /// If it is forgotten, old replays are reported as different instead of incompatible.
         /// </summary>
-        public const string Current = "relay-1.30";
+        public const string Current = "relay-1.37";
     }
 }

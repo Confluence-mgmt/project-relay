@@ -457,6 +457,79 @@ namespace Relay.Game.Tests
             Assert.AreEqual(KeyPreset.Heroes, Settings.Keys.Preset);
         }
 
+
+        [Test]
+        public void ZReview_clicks_hit_the_picture()
+        {
+            var measure = new GUIStyleProbe();
+            var bad = new List<string>(); int seen = 0;
+            foreach (Vector2Int size in Sizes)
+                foreach (int percent in new[] { 80, 100, 130 })
+                {
+                    Screen.SetResolution(size.x, size.y, FullScreenMode.Windowed);
+                    foreach (SettingPage page in Enum.GetValues(typeof(SettingPage)))
+                    {
+                        var g = new GameSettings(); g.Set(SettingId.InterfaceSize, percent);
+                        Begin(g); Window.Open(page); Engine.Frame();
+                        string where = $"{size.x}x{size.y} {percent} {page}";
+                        var boxes = Engine.Writing.Where(w => !string.IsNullOrEmpty(w.Text)).ToArray();
+                        void Hit(DrawnBox b, Func<SettingsSpot, bool> right)
+                        {
+                            foreach (float x in new[] { 0.03f, 0.5f, 0.97f }) foreach (float y in new[] { 0.05f, 0.5f, 0.95f })
+                            {
+                                seen++;
+                                Mouse.current.position.Value = new Vector2(b.Place.x + b.Place.width * x, Screen.height - (b.Place.y + b.Place.height * y));
+                                Engine.Frame();
+                                if (!right(Window.Hover)) bad.Add($"{where}: {b.Text} {x} {y} -> {Window.Hover.Kind} {Window.Hover.Row} {Window.Hover.Part}");
+                            }
+                        }
+                        Hit(boxes.Single(b => b.Text == "Done"), h => h.Is(SettingsSpotKind.Done));
+                        Hit(boxes.Single(b => b.Text == "Reset all"), h => h.Is(SettingsSpotKind.Reset));
+                        Hit(boxes.Single(b => b.Text == "×"), h => h.Is(SettingsSpotKind.Close));
+                        if (page == SettingPage.Keys)
+                        {
+                            var names = new[] { "League", "Dota", "Heroes of the Storm" };
+                            for (int i = 0; i < 3; i++) { int n = i; Hit(boxes.Single(b => b.Text == names[n]), h => h.Is(SettingsSpotKind.Preset, n)); }
+                        }
+                        foreach (SettingId id in SettingsPlaces.OnPage[(int)page])
+                        {
+                            var info = SettingInfo.Of(id);
+                            if (info.Kind == SettingKind.Slider) continue;
+                            DrawnBox title = boxes.First(b => b.Text == info.Name);
+                            for (int i = 0; i < info.Options.Count; i++)
+                            {
+                                int n = i;
+                                Hit(boxes.First(b => b.Text == info.Options[n] && Math.Abs(b.Place.center.y - title.Place.center.y) < 1f), h => h.Is(SettingsSpotKind.Option, (int)id, n));
+                            }
+                        }
+                        // the texts themselves, as long as they are measured, on no other text
+                        for (int a = 0; a < boxes.Length; a++) for (int b = a + 1; b < boxes.Length; b++)
+                            if (boxes[a].Place.Overlaps(boxes[b].Place)) bad.Add($"{where}: {boxes[a].Text} on {boxes[b].Text}");
+                    }
+                }
+            Console.WriteLine($"ZR {seen} looks, {bad.Count} bad\n" + string.Join("\n", bad.Take(25)));
+            Assert.IsEmpty(bad);
+        }
+
+        [Test]
+        public void ZReview_every_key_name_fits()
+        {
+            var measure = new GUIStyleProbe(); var bad = new HashSet<string>();
+            foreach (Vector2Int size in Sizes) foreach (int percent in new[] { 80, 100, 130 })
+            {
+                Screen.SetResolution(size.x, size.y, FullScreenMode.Windowed);
+                var g = new GameSettings(); g.Set(SettingId.InterfaceSize, percent); Begin(g); Engine.Frame();
+                float unit = SettingsPlaces.UnitOf(stage.View, percent);
+                foreach (GameKey key in Enum.GetValues(typeof(GameKey)))
+                {
+                    string n = KeyReader.NameOn(key);
+                    float px = Mathf.Max(10, Mathf.RoundToInt((n.Length > 3 ? 15 : 19) * unit)), w = n.Length * px * 0.62f, room = SettingsPlaces.Key(GameAction.W, 0).width * unit;
+                    if (w > room + 1f) bad.Add($"{size.x}x{size.y} {percent}: {key} '{n}' {w:0} in {room:0}");
+                }
+            }
+            Console.WriteLine("ZR names\n" + string.Join("\n", bad));
+        }
+
         private sealed class GUIStyleProbe
         {
             /// <summary>As the stand-in measures: wider than Inter really is. Grenze is narrower still.</summary>

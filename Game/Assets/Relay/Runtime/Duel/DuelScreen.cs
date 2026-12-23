@@ -186,6 +186,7 @@ namespace Relay.Game
         {
             given.Clear();
             match.ReadMinimap(picture, ref pressed);
+            match.Claim(Session, pressed);
             DuelInput.Apply(Session.Client, pressed, poses, given, match.Units);
             foreach (var mark in given)
             {
@@ -236,6 +237,7 @@ namespace Relay.Game
                 DropBodies(e);
             }
             if (match.Recall.TryTakeEnd(out string end)) hud.Say(end);
+            if (match.TryTakeClaimEnd(out string why)) hud.Say(why);
             if (Interpolation.TryFind(poses, Session.Client.HeroId, out var own)) view.LookAt(own.Position.ToMap());
 
             if (newest != null && newest.Tick > 0 && !isWelcomed)

@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Relay.Sim;
 
 namespace Relay.Tools.Matrix
@@ -63,17 +64,20 @@ namespace Relay.Tools.Matrix
             return problems.Count == 0 ? Fine : NotFine;
         }
 
-        /// <summary>Everything that a check does, for six heroes of whom three are made up. Writes nothing.</summary>
+        /// <summary>
+        /// What three more heroes cost, before they are there. Writes nothing. It leaves out what the check does anyway: the pairs of two real heroes, and the same meeting from
+        /// the other seats, which is played for the first scene only. No verdict ever comes from that one. So a real check for six costs about three times as much.
+        /// </summary>
         private int Rehearse()
         {
             var watch = Stopwatch.StartNew();
             using var self = Process.GetCurrentProcess();
-            var pairs = Pairs.PlayAll(Rehearsal.Six);
-            MatrixPage.Write(Rehearsal.Six, pairs, Array.Empty<Verdict>());
+            var pairs = Pairs.List(Rehearsal.Six).Where(p => !Roster.All.Contains(p.A) || !Roster.All.Contains(p.B)).ToList();
+            Parallel.ForEach(pairs, pair => Pairs.Play(pair, bothSeats: false));
             var open = Known.Unjudged(Array.Empty<Verdict>(), pairs);
             foreach (string line in open) _out.WriteLine(line);
             self.Refresh();
-            _out.WriteLine($"{Rehearsal.Six.Count} heroes: {pairs.Count} pairs, {pairs.Sum(p => p.Played)} matches, {pairs.Count(p => p.Flags.Count > 0)} pairs with a flag, {open.Count} verdicts to give, {watch.Elapsed.TotalSeconds:0} seconds, {self.TotalProcessorTime.TotalSeconds:0} on one core");
+            _out.WriteLine($"{Rehearsal.Six.Count} heroes: {pairs.Count} pairs with a new one, {pairs.Sum(p => p.Played)} matches, {pairs.Count(p => p.Flags.Count > 0)} pairs with a flag, {open.Count} verdicts to give, {watch.Elapsed.TotalSeconds:0} seconds, {self.TotalProcessorTime.TotalSeconds:0} on one core");
             return Fine;
         }
 

@@ -96,7 +96,7 @@ GitHub's machines have .NET already, so setup was also tried on empty ones.
 |---|---|---|
 | Debian 12 with Node 24 and libicu, without .NET | passed, 9 s, .NET downloaded | passed, 191 s, the same 1,440 tests |
 | Bare Ubuntu 24.04 with git, curl, python3 | **failed**: .NET stops without the program library `libicu` | failed for the same reason |
-| The same with `libicu74` | passed, 6 s | **failed**: 4 of the tests for the replay page need Node 20 or newer |
+| The same with `libicu74` | passed, 6 s | **failed**: 4 tests of the tools. The two that the log shows need Node 20 or newer, and with Node all four pass |
 | Windows without .NET on the path | **failed**: Microsoft's `dotnet-install.sh` does not know Windows | not run |
 
 On the Debian machine the check was not told that it runs at GitHub. One test insists on PowerShell 7 at GitHub, and elsewhere only says that nobody has read the `.ps1` files.

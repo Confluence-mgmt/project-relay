@@ -139,6 +139,31 @@ namespace Relay.Game.Tests
             CollectionAssert.DoesNotContain(Words(), "NEXT");
         }
 
+        /// <summary>The server puts him 1.2 m aside, he slides there, and in the middle of it the player presses Q: it goes from where he is to the cursor.</summary>
+        [Test]
+        public void A_skill_in_the_middle_of_a_glide_goes_to_the_cursor()
+        {
+            Join();
+            for (int tick = 100; tick < 110; tick += 2)
+            {
+                Server.Show(tick, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
+                for (int i = 0; i < 4; i++) Engine.Frame();
+            }
+            Server.Show(110, FakeServer.Six(FakeServer.Hero(Me, 0, 1_200)));
+            for (int i = 0; i < 6; i++) Engine.Frame();
+            OwnHero own = screen.Session.Client.Own;
+            Assert.AreEqual((1, 0), (own.Corrections, own.Hops));
+            Assert.That(own.Position.Y, Is.InRange(200, 1_000), "in the middle of it");
+
+            Mouse.current.position.Value = new Vector2(1_400f, 700f);
+            MapPoint cursor = DuelControls.GroundUnder(Camera.main, Mouse.current.position.Value);
+            Keyboard.current.qKey.wasPressedThisFrame = true;
+            for (int i = 0; i < 6; i++) Engine.Frame();
+            CommandIntent order = Server.Orders.Single(o => o.Verb == Verb.CastQ);
+            Assert.AreEqual(cursor.X * 1_000f, order.AimXMm, 2f);
+            Assert.AreEqual(cursor.Y * 1_000f - 1_200f, order.AimYMm, 2f);
+        }
+
         /// <summary>BLUE WINS stands there, or the server is gone, and he does not hang in the air behind it.</summary>
         [TestCase(true)]
         [TestCase(false)]

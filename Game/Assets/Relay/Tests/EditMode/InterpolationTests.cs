@@ -124,6 +124,60 @@ namespace Relay.Game.Tests
             }
         }
 
+        /// <summary>A teammate goes home while snapshots are lost: he stands where he was and then he is there. Nobody sees him slide over the map.</summary>
+        [TestCase(148, 150, -64_000, null, 0, TestName = "home is near, no snapshot lost")]
+        [TestCase(140, 156, -53_000, null, 0, TestName = "some lost")]
+        [TestCase(140, 156, -64_000, 152, 0, TestName = "he presses it again at home")]
+        [TestCase(20, 220, -20_000, null, 0, TestName = "many lost")]
+        [TestCase(-1, 220, -20_000, null, 0, TestName = "the whole recall was lost, or a death and a return")]
+        public void Whoever_goes_home_jumps(int before, int after, int from, int? again, int began)
+        {
+            const int friend = 2;
+            bool isKnown = before >= 0;
+            int first = isKnown ? before : 10;
+            var recent = new[]
+            {
+                FakeServer.View(first, FakeServer.Hero(friend, from, 0, recall: isKnown ? began : (int?)null)),
+                FakeServer.View(after, FakeServer.Hero(friend, -65_000, 0, recall: again)),
+            };
+            for (double tick = first; tick <= after; tick += 0.25)
+            {
+                Interpolation.At(recent, tick, poses);
+                Assert.AreEqual(tick < after ? from / 1000f : -65f, poses.Single().Position.X, 0.0001f, $"tick {tick}");
+            }
+        }
+
+        /// <summary>Also when he died beside the fountain, where the way back is short.</summary>
+        [Test]
+        public void Whoever_comes_back_to_life_jumps()
+        {
+            var recent = new[] { FakeServer.View(10, FakeServer.Hero(2, -64_000, 0, hp: 0)), FakeServer.View(18, FakeServer.Hero(2, -68_000, 0)) };
+            Interpolation.At(recent, 17.5, poses);
+            Assert.AreEqual((-64f, false), (poses.Single().Position.X, poses.Single().IsAlive));
+            Interpolation.At(recent, 18, poses);
+            Assert.AreEqual((-68f, true), (poses.Single().Position.X, poses.Single().IsAlive));
+        }
+
+        /// <summary>One whose recall was stopped before its time walks on as everybody does, and so does one who begins one.</summary>
+        [TestCase(100, null)]
+        [TestCase(null, 102)]
+        [TestCase(100, 102)]
+        public void Whoever_stops_a_recall_walks_on(int? before, int? after)
+        {
+            var recent = new[] { FakeServer.View(102, FakeServer.Hero(2, 0, 0, recall: before)), FakeServer.View(104, FakeServer.Hero(2, 360, 0, recall: after)) };
+            Interpolation.At(recent, 103, poses);
+            Assert.AreEqual(0.18f, poses.Single().Position.X, 0.0001f);
+        }
+
+        /// <summary>The fastest dash there is with snapshots lost is no jump.</summary>
+        [Test]
+        public void A_dash_is_no_jump()
+        {
+            var recent = new[] { FakeServer.View(10, FakeServer.Hero(Foe, 0, 0)), FakeServer.View(18, FakeServer.Hero(Foe, 4_680, 0)) };
+            Interpolation.At(recent, 14, poses);
+            Assert.AreEqual(2.34f, poses.Single().Position.X, 0.001f);
+        }
+
         /// <summary>The same place for body, camera and casts. T-030 puts the predicted one in here.</summary>
         [Test]
         public void The_own_hero_is_drawn_once()

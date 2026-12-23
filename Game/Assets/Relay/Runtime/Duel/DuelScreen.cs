@@ -16,7 +16,7 @@ namespace Relay.Game
     {
         private const string NoNetwork = "This build has no network yet.\nFor a duel on this PC run scripts\\play-duel.cmd";
         private const string Choose = "Press 1 to play BLUE, 2 to play RED";
-        private const string Loading = "Making the map ...", NoMap = "The map could not be made. The log says why.\nClose this window and start again.", NoRecall = "Recall is not in the game yet.";
+        private const string Loading = "Making the map ...", NoMap = "The map could not be made. The log says why.\nClose this window and start again.";
         private const int FramesPerSecond = 120;
         private const float WelcomeSeconds = 6f;
 
@@ -134,12 +134,12 @@ namespace Relay.Game
             given.Clear();
             DuelButtons pressed = DuelControls.Read(picture);
             match.ReadMinimap(picture, ref pressed);
-            if (pressed.Recall && match.Panel.IsMatch) hud.Say(NoRecall);
             DuelInput.Apply(Session.Client, pressed, poses, given, match.Units);
             foreach (var mark in given)
             {
                 marks.Add((mark, Time.unscaledTime));
                 if (AbilitySlots.Of(mark.Verb) is AbilitySlot slot) hud.Pressed(slot);
+                if (mark.IsTaken) match.Recall.Ordered(mark.Verb);
                 if (mark.IsTaken) Session.Waiting.Order(mark.Verb, Session.Client.State.Newest, Session.Client.Own, Time.realtimeSinceStartupAsDouble, mark.At);
                 if (mark.IsTaken && match.IsOnClosedCore(mark, Session.Client.State.Newest)) hud.Say(DuelText.CoreIsClosed);
                 if (!mark.IsTaken && Session.Client.State.Result == null) hud.Say(DuelText.NotTaken(Session.Client, mark));
@@ -155,7 +155,7 @@ namespace Relay.Game
             while (state.TryTakeEvent(out var happened))
             {
                 Session.Casts.Hear(happened, newest);
-                match.Hear(happened, newest);
+                match.Hear(happened, newest, Session.Client.HeroId);
                 if (happened.Kind != SimEventKind.CastStarted || happened.SourceId != Session.Client.HeroId) continue;
                 hud.HasCast((AbilitySlot)happened.Amount);
                 Session.Waiting.Started((AbilitySlot)happened.Amount);
@@ -174,6 +174,7 @@ namespace Relay.Game
             DrawnHeroes.At(Session.Client, Session.Clock, poses);
             HeroBar.Read(newest, bars);
             match.Follow(Session, poses);
+            if (match.Recall.TryTakeEnd(out string end)) hud.Say(end);
             if (Interpolation.TryFind(poses, Session.Client.HeroId, out var own)) view.LookAt(own.Position.ToMap());
 
             if (newest != null && newest.Tick > 0 && !isWelcomed)

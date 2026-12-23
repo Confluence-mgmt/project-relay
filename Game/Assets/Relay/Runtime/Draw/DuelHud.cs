@@ -16,6 +16,8 @@ namespace Relay.Game
         private const float MessageSeconds = 1.8f, FlashSeconds = 0.35f;
         private const float BarAboveMetres = 2.75f;
 
+        private const string DuelKeys = "Right click: move or attack    S: stop    H: hold    Q W E R: cast toward the cursor", MatchKeys = DuelKeys + "    B: go home";
+
         private static readonly string[] Keys = { "Q", "W", "E", "R" };
         private static readonly string[] Names = { "Hundred Fists", "Perfect Counter", "Phantom Step", "Dragon Kick" };
 
@@ -71,7 +73,7 @@ namespace Relay.Game
 
             for (int i = 0; i < poses.Count; i++)
                 if (HeroBar.TryFind(bars, poses[i].EntityId, out var bar) && bar.Hp > 0)
-                    DrawWorldBar(view, poses[i], bar, bar.EntityId == client.HeroId, bar.EntityId == client.HeroId ? session.Own.Shield : 0);
+                    DrawWorldBar(view, poses[i], bar, bar.EntityId == client.HeroId, bar.EntityId == client.HeroId ? session.Own.Shield : 0, session.Clock.Now);
             for (int i = 0; i < session.Casts.Notes.Count; i++) DrawNote(view, session.Casts.Notes[i], poses, units, session.Picture.Now);
 
             var line1 = new Rect(area.center.x - 330 * scale, area.y + 8 * scale, 660 * scale, 34 * scale);
@@ -95,7 +97,7 @@ namespace Relay.Game
             }
         }
 
-        private void DrawWorldBar(Camera view, in HeroPose hero, in HeroBar bar, bool isOwn, int shield)
+        private void DrawWorldBar(Camera view, in HeroPose hero, in HeroBar bar, bool isOwn, int shield, double now)
         {
             Vector2 at = OnScreen(view, hero.Position, BarAboveMetres);
             float width = 96 * scale, height = 13 * scale;
@@ -103,6 +105,12 @@ namespace Relay.Game
             Fill(new Rect(frame.x - 2, frame.y - 2, frame.width + 4, frame.height + 4), isOwn ? Color.white : Color.black);
             Fill(frame, new Color(0.12f, 0.12f, 0.12f));
             FillLife(frame, bar, shield, Color.Lerp(Palette.Of(bar.Team), Color.white, 0.2f));
+            if (bar.RecallStartTick is int start)
+            {
+                var way = new Rect(frame.x, frame.yMax + 5 * scale, frame.width, 7 * scale);
+                Fill(new Rect(way.x - 2, way.y - 2, way.width + 4, way.height + 4), Color.black);
+                Fill(new Rect(way.x, way.y, way.width * RecallShow.PartOf(start, now), way.height), Palette.Recall);
+            }
             Write(new Rect(at.x - width, frame.y - 24 * scale, 2 * width, 22 * scale), names[bar.EntityId - EntityIds.FirstHero].Of(bar.Hp * 100L + bar.EntityId * 10 + (isOwn ? 1 : 0), n => NameLine(n)), 17, Color.white);
         }
 
@@ -154,7 +162,7 @@ namespace Relay.Game
             if (session.Own.Effects.Count > 0)
                 Write(new Rect(area.x, hp.y - 32 * scale, area.width, 28 * scale), string.Join("     ", session.Own.Effects), 22, Palette.Gold);
             Write(new Rect(area.x, area.yMax - 32 * scale, area.width, 26 * scale),
-                "Right click: move or attack    S: stop    H: hold    Q W E R: cast toward the cursor", 16, Color.white);
+                session.Client.State.Newest?.Match == null ? DuelKeys : MatchKeys, 16, Color.white);
         }
 
         // Ready is bright. On cooldown it is dark, with a big number and a cover that sinks. A gold frame means: waits for its turn.

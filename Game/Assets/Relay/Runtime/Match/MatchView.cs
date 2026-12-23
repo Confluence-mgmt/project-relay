@@ -35,8 +35,7 @@ namespace Relay.Game
         /// <summary>The units drawn in the last frame.</summary>
         public IReadOnlyList<UnitPose> Units => units;
 
-        /// <summary>What the own hero is in the middle of. Nothing sets it yet: recall comes with ticket T-080.</summary>
-        public ChannelShow? Channel { get; set; }
+        public RecallShow Recall { get; } = new RecallShow();
 
         /// <summary>Another match. All gates stand again.</summary>
         public void Forget()
@@ -44,21 +43,30 @@ namespace Relay.Game
             units.Clear();
             Fights = new UnitFights();
             Panel.Forget();
-            Channel = null;
+            Recall.Forget();
             PointedAt = EntityIds.None;
             gone = 0;
             shapes.StandAll();
             foreach (GameObject tower in towers) tower.SetActive(true);
         }
 
-        public void Hear(CombatEventMessage happened, SnapshotMessage newest) => Fights.Hear(happened, newest);
+        public void Hear(CombatEventMessage happened, SnapshotMessage newest, int ownHeroId)
+        {
+            Fights.Hear(happened, newest);
+            Recall.Hear(happened, ownHeroId);
+        }
 
         /// <summary>Call it every frame, after the events and when the heroes have their places.</summary>
         public void Follow(DuelSession session, IReadOnlyList<HeroPose> heroes)
         {
             MatchClient client = session.Client;
             SnapshotMessage newest = client.State.Newest;
-            while (client.State.TryTakeAnnouncement(out var told)) Panel.Hear(told, client.HeroId, Time.realtimeSinceStartupAsDouble);
+            while (client.State.TryTakeAnnouncement(out var told))
+            {
+                Panel.Hear(told, client.HeroId, Time.realtimeSinceStartupAsDouble);
+                Recall.Hear(told, client.HeroId);
+            }
+            Recall.Read(client.Status == ClientStatus.Playing ? newest : null, client.HeroId, session.Clock.Now);
             Panel.Read(newest, client.HeroId, session.Clock.Now, Time.realtimeSinceStartupAsDouble);
             DrawnUnits.At(client.State.Recent, session.Clock.Shown, units);
             Fights.Update(newest, units, heroes, session.Picture.Now);
@@ -101,7 +109,7 @@ namespace Relay.Game
         public void DrawHud(HudPen pen, Camera view, DuelSession session, IReadOnlyList<HeroPose> heroes)
         {
             if (!Panel.IsMatch || !pen.Prepare(view)) return;
-            hud.Draw(pen, view, Panel, session.Client.HeroId, Channel);
+            hud.Draw(pen, view, Panel, session.Client.HeroId, Recall.Channel);
             minimap.Draw(pen, view, units, heroes, session.Client.HeroId);
         }
 

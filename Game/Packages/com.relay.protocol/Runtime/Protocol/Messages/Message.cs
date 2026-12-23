@@ -33,6 +33,7 @@ namespace Relay.Protocol
         Announcement = 10,
         LineUp = 11,
         Scores = 12,
+        SmithEvent = 13,
     }
 
     /// <summary>Which side a message came from. The receiver knows this from the connection.</summary>

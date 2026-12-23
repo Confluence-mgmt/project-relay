@@ -32,7 +32,7 @@ namespace Relay.Server
         // The numbers of the match go up with everything anyone does. A gap in them would tell a player that someone he does not
         // see is attacking. So each team gets numbers of its own, handed out when it first hears of something.
         private readonly Dictionary<(int CastId, bool IsNameless), int> _castNames = new Dictionary<(int, bool), int>();
-        private int _lastEventNumber;
+        private int _lastEventNumber, _lastSmithEvent;
         private readonly int[] _lastAnnouncement = new int[WorldState.SeatCount]; // each player has his own, because gold is his alone
 
         /// <param name="team">Whose view.</param>
@@ -150,8 +150,8 @@ namespace Relay.Server
         private UnitAttack? AttackOf(int unitId, bool isAlive) =>
             isAlive && _attacks.Of(unitId) is UnitAttack attack ? new UnitAttack(Name(attack.TargetId), attack.LandTick) : (UnitAttack?)null;
 
-        /// <summary>True for the own team, for structures, and for others in sight. By the real id.</summary>
-        public bool Sees(int entityId) => _seen.Contains(entityId);
+        /// <summary>True for the own team, for structures, for the Smith, whom everybody sees, and for others in sight. By the real id.</summary>
+        public bool Sees(int entityId) => entityId == EntityIds.Smith || _seen.Contains(entityId);
 
         /// <summary>
         /// The real id of someone a player names in an order. <see cref="EntityIds.None"/> for anyone who is not seen now, so the player gets the same
@@ -190,6 +190,30 @@ namespace Relay.Server
 
         private static bool IsLaneUnit(int id) => EntityIds.IsMinion(id) || EntityIds.IsStructure(id);
 
+        /// <summary>What this team is told of the Smith. Null when that is nothing.</summary>
+        public SmithEventMessage? Tell(SmithEvent said, int tick)
+        {
+            switch (said.Kind)
+            {
+                // SPEC sections 10 and 38: the line, the seals, the return and the claim are for both sides, also when they name someone in the fog.
+                case SmithEventKind.Warned:
+                case SmithEventKind.Spawned:
+                case SmithEventKind.WindupStarted:
+                case SmithEventKind.WindupSkipped:
+                case SmithEventKind.AimLocked:
+                case SmithEventKind.WaveLeft:
+                case SmithEventKind.SealBroken:
+                case SmithEventKind.Kneeled:
+                case SmithEventKind.ReturnLeft:
+                case SmithEventKind.ClaimStarted:
+                case SmithEventKind.ClaimBroken:
+                case SmithEventKind.Claimed:
+                case SmithEventKind.Expired: return SmithEventMessage.From(tick, ++_lastSmithEvent, said);
+                // A new kind is told to nobody until someone has thought about who may know.
+                default: return null;
+            }
+        }
+
         /// <summary>What one player of this team is told of an announcement. Null when that is nothing.</summary>
         public AnnouncementMessage? Tell(MatchEvent e, int seat)
         {
@@ -217,7 +241,7 @@ namespace Relay.Server
                 case MatchEventKind.CampGotHome:
                 case MatchEventKind.SlamStarted:
                 case MatchEventKind.SlamLanded:
-                case MatchEventKind.RankReached: return Sees(e.UnitId);
+                case MatchEventKind.LevelReached: return Sees(e.UnitId);
                 // A fountain heals twice a second. The HP bar shows that. An enemy who comes out of his jungle healed gives no reason for it.
                 case MatchEventKind.Healed: return EntityIds.IsCamp(e.OtherId) && Sees(e.UnitId) && (IsOwnHero(e.UnitId) || Sees(e.OtherId));
                 // What nothing died for comes every second and is in the snapshots.
@@ -256,7 +280,8 @@ namespace Relay.Server
             var ramparts = world.Ramparts.Where(r => Sees(world, r)).Take(SnapshotMessage.MaxRamparts).Select(r => RampartSnapshot.From(r)).ToArray();
             if (!hasUnits) return new SnapshotMessage(world.Tick, lastSequence, heroes, mine, ramparts: ramparts);
 
-            SnapshotMessage With(IReadOnlyList<UnitSnapshot> units) => new SnapshotMessage(world.Tick, lastSequence, heroes, mine, MatchOf(world, seat, units), ramparts);
+            var smith = SmithSnapshot.From(world.SmithMemory, world.Tick);
+            SnapshotMessage With(IReadOnlyList<UnitSnapshot> units) => new SnapshotMessage(world.Tick, lastSequence, heroes, mine, MatchOf(world, seat, units), ramparts, smith);
             var all = With(_units);
             return _units.Count <= MatchSnapshot.MaxUnits && MessageCodec.Fits(all) ? all : With(Nearest(own.Position, count => MessageCodec.Fits(With(NearestOf(own.Position, count)))));
         }

@@ -110,12 +110,12 @@ namespace Relay.Server.Tests
             while (rig.Host.State == HostState.Playing && world.Tick <= MatchClock.DrawTick) rig.Run(1_000);
             rig.Run(2_000);
             foreach (var player in players) player.Read();
-            _output.WriteLine($"tick {world.Tick}, {rig.Host.Result?.Outcome} {rig.Host.Result?.Reason}, ranks {string.Join(' ', world.Heroes.Select(h => h.Rank))}, "
+            _output.WriteLine($"tick {world.Tick}, {rig.Host.Result?.Outcome} {rig.Host.Result?.Reason}, levels {string.Join(' ', world.Heroes.Select(h => h.Level))}, "
                 + $"most bytes {players.Max(p => p.MaxBytes)}, {players.Max(p => p.Bytes) * 30 / world.Tick} B/s");
             Assert.True(rig.Host.Result != null && rig.Host.Result.Outcome != MatchOutcome.Void && world.IsOver, string.Join("\n", rig.Log));
             Assert.All(players, p => Assert.Equal((rig.Host.Result.Outcome, rig.Host.Result.Reason), (p.Finish!.Outcome, p.Finish.Reason)));
             Assert.All(players, p => Assert.InRange(p.MaxBytes, 200, ChannelLimits.MaxUnreliableBytes));
-            Assert.Contains(world.Heroes, h => h.Rank > 0);
+            Assert.Contains(world.Heroes, h => h.Level > 3);
             AssertTables(players, world);
             _output.WriteLine(string.Join(" | ", players[0].Scores!.Seats.Select(s => $"{s.Takedowns}/{s.Deaths}/{s.Assists} {s.LastHits} hits, {s.Final!.Value.Damage} damage, {s.Final.Value.Gold} gold")));
             var verdict = ReplayVerifier.Verify(rig.Host.ToReplay(), RulesVersion.Current, MatchMaps.FullCrossroads);
@@ -154,7 +154,7 @@ namespace Relay.Server.Tests
                 // Whoever knows the result also knows how it came to it.
                 Assert.Equal((world.Tick, MatchStatus.BlueWins, 0), (player.Last.Tick, last.Phase.Status, last.Find(14)!.Value.Hp));
                 Assert.Equal(world.EconomyMemory.GoldOf(seat), last.Gold);
-                Assert.Equal((world.Heroes[seat].Rank, world.Heroes[seat].MaxHp), (player.Last.Find(seat + 1)!.Value.Rank, player.Last.Find(seat + 1)!.Value.MaxHp));
+                Assert.Equal((world.Heroes[seat].Level, world.Heroes[seat].MaxHp), (player.Last.Find(seat + 1)!.Value.Level, player.Last.Find(seat + 1)!.Value.MaxHp));
                 Assert.InRange(player.MaxBytes, 200, ChannelLimits.MaxUnreliableBytes);
                 // A match, and not only a race for the core.
                 Assert.Superset(new HashSet<UnitKind> { UnitKind.MeleeMinion, UnitKind.RangedMinion, UnitKind.Gate, UnitKind.Core }, player.Kinds);

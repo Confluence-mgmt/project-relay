@@ -1,0 +1,124 @@
+# The heavy blow, first kind: up over his shoulder, a big step into it, straight down. Then the axe drags him on. Drawn to land on tick 9.
+name = "braum_basic_chop"
+use = "braum_stance"
+ticks = 27
+legs = "stand"
+[marks]
+strike = { rule = "basic", drawn = 9 }
+[lead]
+hips = 0.9
+chest = 0.35
+
+[poses.load]      # tall, open, the axe behind his head: the biggest shape before the blow
+hips = [0.06, -0.12, -0.10]
+hips_rot = [-48, -5, 4]
+chest_rot = [-56, -9, 8]
+head_rot = [-4, 6, 0]
+hand_l = [-0.40, 0.44, 1.12]
+shield = [6, 26, 0]
+hand_r = [0.56, -0.04, 1.78]
+elbow_r = 95
+axe = [-52, 122, 0]
+shrug_r = 10
+
+[poses.strike]    # the whole back goes into it
+hips = [-0.02, 0.24, -0.30]
+hips_rot = [16, 20, 0]
+chest_rot = [26, 36, -5]
+head_rot = [2, 16, 0]
+hand_l = [-0.68, 0.48, 0.99]
+shield = [38, 14, -2]
+hand_r = [0.20, 0.80, 1.06]
+elbow_r = 42
+axe = [2, 2, 0]
+
+[[key]]
+at = 0
+pose = "guard"
+[[key]]
+at = 4.6
+pose = "load"
+[[key]]
+at = 6
+pose = "load"
+hips = [0.05, -0.08, -0.08]
+hand_r = [0.56, -0.08, 1.81]
+axe = [-54, 130, 0]
+[[key]]
+at = 9
+pose = "strike"
+arrive = 1.5
+leave = 0.8
+[[key]]            # it bites, and the axe goes on down with him behind it
+at = 11.5
+pose = "strike"
+hips = [-0.02, 0.28, -0.36]
+chest_rot = [31, 42, -5]
+hand_l = [-0.66, 0.40, 0.98]
+shield = [44, 24, -6]
+hand_r = [0.15, 0.82, 0.88]
+axe = [6, -20, 0]
+[[key]]            # never quite still: the weight rolls on, the blade sinks and turns
+at = 15.5
+pose = "strike"
+hips = [-0.05, 0.25, -0.38]
+chest_rot = [36, 41, -8]
+hand_l = [-0.68, 0.36, 0.95]
+shield = [50, 22, -8]
+hand_r = [0.08, 0.80, 0.80]
+axe = [16, -31, 10]
+[[key]]
+at = 20.5
+pose = "guard"
+hips = [0.01, 0.06, -0.22]
+hips_rot = [-24, 9, 0]
+chest_rot = [-8, 16, 0]
+hand_l = [-0.58, 0.52, 1.00]
+shield = [28, 28, 0]
+hand_r = [0.52, 0.34, 0.98]
+axe = [-36, 16, 0]
+[[key]]
+at = 27
+pose = "guard"
+
+[[feet]]
+at = 0
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -56, 0]
+[[feet]]
+at = 3.4
+foot_l = [-0.27, 0.34, 0, 8, 0]
+[[feet]]
+at = 5.6
+foot_l = [-0.27, 0.50, 0.17, 8, -14]
+[[feet]]
+at = 7.7
+foot_l = [-0.27, 0.693, 0.035, 8, 0]
+[[feet]]
+at = 8.2
+foot_l = [-0.27, 0.70, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -44, 20]
+[[feet]]
+at = 9.4
+foot_r = [0.30, -0.32, 0, -24, 42]
+[[feet]]
+at = 15.5
+foot_l = [-0.27, 0.70, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -24, 42]
+[[feet]]
+at = 16.4
+foot_l = [-0.27, 0.685, 0.035, 8, 0]
+[[feet]]
+at = 18.4
+foot_l = [-0.27, 0.50, 0.10, 8, 0]
+[[feet]]
+at = 20.6
+foot_l = [-0.27, 0.347, 0.03, 8, 0]
+[[feet]]
+at = 21.4
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -54, 4]
+[[feet]]
+at = 27
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -56, 0]

@@ -103,6 +103,6 @@ namespace UnityEngine
         public static GUISkin skin => Event.current != null ? OnlySkin : throw new ArgumentException("You can only call GUI functions from inside OnGUI.");
 
         public static void DrawTexture(Rect position, Texture image, ScaleMode scaleMode, bool alphaBlend, float imageAspect, Color color, float borderWidth, float borderRadius) =>
-            Engine.Writing.Add(new DrawnBox(position, null, 0, color, null, borderWidth, borderRadius));
+            Engine.Writing.Add(new DrawnBox(position, null, 0, color, null, borderWidth, borderRadius, picture: string.IsNullOrEmpty(image.name) ? null : image.name));
     }
 }

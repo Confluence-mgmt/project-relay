@@ -64,8 +64,8 @@ namespace Relay.Sim
         /// <summary>A hero gets gold. Has how much, and what died for it, if anything.</summary>
         GoldEarned = 9,
 
-        /// <summary>A hero goes up. The amount is the new rank.</summary>
-        RankReached = 10,
+        /// <summary>A hero goes up. The amount is the new level.</summary>
+        LevelReached = 10,
 
         /// <summary>Tied at 15:00.</summary>
         OvertimeStarted = 11,
@@ -76,7 +76,7 @@ namespace Relay.Sim
         /// <summary>The amount is the <see cref="MatchStatus"/>, and there is a team if one has won.</summary>
         MatchEnded = 13,
 
-        /// <summary>A hero died. The amount is the tick on which it is back.</summary>
+        /// <summary>A hero died. Has who took it down, if anyone, and as amount the tick on which it is back.</summary>
         HeroFell = 14,
 
         /// <summary>A hero stands still to go home. The amount is the tick on which it is there.</summary>

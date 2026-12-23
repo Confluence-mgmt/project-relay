@@ -153,7 +153,7 @@ namespace Relay.Tools.Playtest
     /// <summary>Two heroes on open ground, played with commands. The other four are dead.</summary>
     internal sealed class Ring
     {
-        private const int Later = 9_000; // everything is unlocked by then
+        private const int Later = 9_000; // every first charge is there by then
 
         private readonly Simulation _simulation;
         private readonly List<StampedCommand> _orders = new();
@@ -164,7 +164,10 @@ namespace Relay.Tools.Playtest
             var world = new WorldState(1, new[] { me, me, me, foe, foe, foe }) { Tick = Later };
             _simulation = new Simulation(world);
             foreach (var hero in world.Heroes)
+            {
+                hero.RaiseTo(StatTable.UltimateLevel);
                 if (hero.Seat != 0 && hero.Seat != 3) hero.Hp = 0;
+            }
             Me.Position = default;
             Foe.Position = new Vec2((int)Math.Round(distance * 1000), 0);
             Me.Facing = Direction.From(new Vec2(1, 0));

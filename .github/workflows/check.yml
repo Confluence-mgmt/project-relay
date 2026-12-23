@@ -1,8 +1,9 @@
-# Runs scripts/check.sh on every pull request, on main, and on every claude/ branch, so agents need not run it on our small machine.
-# scripts/ci.sh pushes a branch and waits for this.
+# Runs scripts/check.sh on main and on every commit of every claude/ branch, so agents need not run it on our small machine.
+# scripts/ci.sh pushes a branch and waits for this. scripts/merge-pr.sh joins main into the branch first, so the merged state is what is
+# checked. Our own pull requests are not checked a second time: 23 December, 24 runs at once and more in line. Pull requests from
+# strangers' copies of the repo are checked by check-strangers.yml.
 name: check
 on:
-  pull_request:
   push:
     branches: [main, 'claude/**', '!claude/run-**']
 permissions:
@@ -37,6 +38,10 @@ jobs:
         run: python3 Tools/animation/anim.py check
       - name: Test the checks
         run: python3 -m unittest discover Tools/animation/tests
+      - name: Test Braum's moves against the rules
+        run: python3 -m unittest discover Tools/animation/braum/tests
+      - name: Test Braum's effects against the rules
+        run: python3 -m unittest discover Tools/effects/braum/tests
       - name: Test the character factory
         run: python3 -m unittest discover Tools/characters/tests
       - name: Test the effects

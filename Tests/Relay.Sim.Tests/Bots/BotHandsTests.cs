@@ -1,4 +1,5 @@
 using Relay.Sim.Tests.World;
+using Xunit.Abstractions;
 
 namespace Relay.Sim.Tests.Bots
 {
@@ -6,6 +7,10 @@ namespace Relay.Sim.Tests.Bots
     public class BotHandsTests
     {
         private static MatchMap Map => TestField.Map;
+
+        private readonly ITestOutputHelper _output;
+
+        public BotHandsTests(ITestOutputHelper output) => _output = output;
 
         [Fact]
         public void A_click_on_someone_lands_beside_him_now_and_then()
@@ -143,6 +148,8 @@ namespace Relay.Sim.Tests.Bots
             Assert.InRange(Share(BotSkill.Beginner, 3_600), 1, 12);
             Assert.InRange(Share(BotSkill.Beginner, BotSkill.LateTick), 20, 40);
             Assert.InRange(Share(BotSkill.Regular, BotSkill.LateTick), 75, 95);
+            Assert.InRange(Share(BotSkill.Strong, 3_600), 8, 24); // seldom, and not never
+            Assert.Equal(100, Share(BotSkill.Strong, BotSkill.LateTick));
             Assert.Equal(100, Share(BotSkill.Exact, 3_600));
         }
 
@@ -164,12 +171,215 @@ namespace Relay.Sim.Tests.Bots
             }
         }
 
+        [Fact]
+        public void A_plan_lasts_half_a_minute_and_good_sense_ten_seconds()
+        {
+            // Thrown anew at every look he would turn round all the time.
+            IEnumerable<int> Lasts(BotSkill skill, Func<BotMemory, bool> what)
+            {
+                for (ulong seed = 1; seed <= 10; seed++)
+                {
+                    var world = Pair(30_000);
+                    world.Tick = BotSkill.LateTick;
+                    var bot = new BotPlayer(0, BotRole.UpperLane, skill, seed, "a");
+                    int since = world.Tick;
+                    bool was = false;
+                    for (int i = 0; i < 9_000; i++, world.Tick++)
+                    {
+                        if (!bot.Looks(world.Tick)) continue;
+                        bot.Think(world.Tick, TeamView.Of(world, Map, Team.Blue));
+                        if (i > 0 && what(bot.Memory) != was) yield return world.Tick - since;
+                        if (what(bot.Memory) != was) since = world.Tick;
+                        was = what(bot.Memory);
+                    }
+                }
+            }
+            Assert.InRange(Lasts(BotSkill.Beginner, m => m.HasPlan).Min(), 900, 930);
+            Assert.InRange(Lasts(BotSkill.Regular, m => m.HasSense).Min(), 300, 330);
+        }
+
+        [Fact]
+        public void Sense_comes_with_the_level_and_not_with_the_plan()
+        {
+            // Of 100 looks at someone behind his arms, how many a bot answers with going around him. At 5:00 nobody but Exact has much of a plan.
+            foreach (var (skill, least, most) in new[] { (BotSkill.Beginner, 0, 15), (BotSkill.Regular, 25, 55), (BotSkill.Strong, 80, 100), (BotSkill.Exact, 100, 100) })
+            {
+                int around = 0, chases = 0;
+                for (ulong seed = 1; seed <= 100; seed++)
+                {
+                    var world = Pair(1_800);
+                    world.Heroes[3].Hp /= 2;
+                    world.Heroes[3].Cast = new ActiveCast(9, AbilitySlot.W, world.Tick + 60, Direction.From(new Vec2(-1, 0)));
+                    var mode = Mode("FightMode");
+                    var asks = new Asks(mode);
+                    Orders(world, skill, 90, asks, seed);
+                    if (asks.Last.Kind == BotWishKind.Walk) around++;
+
+                    // He runs, as fast as the bot and further away than any button without a dash or a shot reaches.
+                    world = Pair(4_500);
+                    world.Heroes[3].Hp /= 2;
+                    for (int slot = 0; slot < 4; slot++) world.Heroes[0].Abilities[slot] = new AbilityState(0, 90_000, 90_000);
+                    asks = new Asks(mode);
+                    Orders(world, skill, 90, asks, seed, () => world.Heroes[3].Position += new Vec2(world.Tick % 2 == 0 ? 180 : 0, 0));
+                    if (asks.Desire > 0) chases++;
+                }
+                _output.WriteLine($"{skill}: around a block {around}, still behind him {chases} of 100");
+                Assert.InRange(around, least, most);
+                Assert.InRange(100 - chases, least, most);
+            }
+        }
+
+        [Fact]
+        public void Strong_leaves_a_gate_while_he_can()
+        {
+            // 40% HP, 5 m from their gate, no wave: two or three more shots and he is dead. Far from the gate 40% is enough for everybody.
+            int Leaves(BotSkill skill, int x, int percent)
+            {
+                int leaves = 0;
+                for (ulong seed = 1; seed <= 50; seed++)
+                {
+                    var world = OnTheMap();
+                    world.Heroes[0].Position = new Vec2(x, 26_000);
+                    world.Heroes[0].Hp = world.Heroes[0].MaxHp * percent / 100;
+                    var bot = new BotPlayer(0, BotRole.UpperLane, skill, seed, "a");
+                    for (int i = 0; i < 30; i++, world.Tick++) bot.Think(world.Tick, TeamView.Of(world, Map, Team.Blue));
+                    if (bot.Memory.IsGoingHome) leaves++;
+                }
+                return leaves;
+            }
+            Assert.InRange(Leaves(BotSkill.Strong, 41_000, 40), 40, 50);
+            Assert.InRange(Leaves(BotSkill.Beginner, 41_000, 40), 0, 8);
+            Assert.Equal(0, Leaves(BotSkill.Strong, 41_000, 90));
+            Assert.Equal(0, Leaves(BotSkill.Strong, 20_000, 40));
+        }
+
+        [Fact]
+        public void Every_foe_who_comes_is_a_surprise_again()
+        {
+            // Two seconds in reach, two seconds gone, and back. He is seen after 24 ticks, and 30 more pass until a beginner has made up his mind.
+            for (ulong seed = 1; seed <= 30; seed++)
+            {
+                var world = Pair(5_000);
+                world.Heroes[3].Hp /= 3;
+                Vec2 near = world.Heroes[3].Position;
+                int start = world.Tick, back = start + 192;
+                var asks = new Asks(Mode("FightMode"));
+                int first = -1, again = -1;
+                Orders(world, BotSkill.Beginner, 340, asks, seed, () =>
+                {
+                    if (asks.Desire > 0 && world.Tick <= start + 96 && first < 0) first = world.Tick - 1 - start;
+                    if (asks.Desire > 0 && world.Tick > back + 1 && again < 0) again = world.Tick - 1 - back;
+                    world.Heroes[3].Position = world.Tick >= start + 96 && world.Tick < back ? new Vec2(60_000, -26_000) : near;
+                });
+                Assert.InRange(first, 54, 95);
+                Assert.InRange(again, 54, 95);
+            }
+        }
+
+        [Fact]
+        public void A_guard_does_not_wait_for_the_rest_after_a_button()
+        {
+            // Half a second after his own button, long before he thinks of the next one, the fists of the other one come.
+            int guards = 0;
+            for (ulong seed = 1; seed <= 60; seed++)
+            {
+                var world = Pair(1_800);
+                var bot = new BotPlayer(0, BotRole.UpperLane, BotSkill.Strong, seed, "a", new[] { Mode("FightMode") });
+                int pressed = int.MaxValue / 2;
+                for (int i = 0; i < 900 && world.Tick < pressed + 15 + 45; i++, world.Tick++)
+                {
+                    if (world.Tick == pressed + 15) world.Heroes[3].Cast = new ActiveCast(1, AbilitySlot.Q, world.Tick, Direction.From(new Vec2(-1, 0)));
+                    if (!(bot.Think(world.Tick, TeamView.Of(world, Map, Team.Blue)) is BotWish wish) || wish.Kind != BotWishKind.Cast) continue;
+                    if (wish.Slot == AbilitySlot.W) guards++;
+                    else pressed = Math.Min(pressed, world.Tick);
+                }
+                Assert.True(pressed < world.Tick);
+            }
+            _output.WriteLine($"{guards} of 60 guarded");
+            Assert.InRange(guards, 12, 45);
+        }
+
+        [Fact]
+        public void Who_waits_takes_a_small_step_now_and_then()
+        {
+            foreach (var skill in new[] { BotSkill.Beginner, BotSkill.Regular, BotSkill.Strong })
+            {
+                // On open road, and at a place inside his own gate, which nobody can reach.
+                foreach (var post in new[] { new Vec2(-20_000, 26_000), new Vec2(-46_000, 26_000) })
+                {
+                    bool isOpen = post.X == -20_000;
+                    var world = OnTheMap();
+                    world.Heroes[0].Position = post + new Vec2(-4_000, 0);
+                    var simulation = new Simulation(world, new StageSet(), Map);
+                    var bots = new MatchBots(Map, new[] { new BotPlayer(0, BotRole.UpperLane, skill, 3, "a", new[] { new Waits(post) }) });
+                    int steps = 0, still = 0, longest = 0;
+                    long furthest = 0;
+                    for (int i = 0; i < 120 + 5 * 1_800; i++)
+                    {
+                        Vec2 before = world.Heroes[0].Position;
+                        var orders = bots.Think(world).ToList();
+                        simulation.Step(orders);
+                        if (i < 120) continue;
+                        steps += orders.Count(o => (new Vec2(o.Command.AimXMm, o.Command.AimYMm) - post).Length > 50);
+                        still = world.Heroes[0].Position == before ? still + 1 : 0;
+                        longest = Math.Max(longest, still);
+                        furthest = Math.Max(furthest, (world.Heroes[0].Position - post).Length);
+                    }
+                    _output.WriteLine($"{skill} at {post}: {steps / 5.0} steps a minute, {furthest} mm away at most, stood {longest} ticks at most");
+                    Assert.InRange(steps / 5, 8, 35);
+                    Assert.InRange(furthest, 300, isOpen ? 1_750 : 4_500);
+                    Assert.InRange(longest, 20, 5 * 30);
+                }
+            }
+        }
+
+        [Fact]
+        public void The_same_seed_has_the_same_hands()
+        {
+            foreach (var skill in new[] { BotSkill.Beginner, BotSkill.Strong })
+                Assert.Equal(Orders(Pair(1_800), skill, 2_400, Mode("FightMode"), 7), Orders(Pair(1_800), skill, 2_400, Mode("FightMode"), 7));
+        }
+
+        /// <summary>Wants one place and nothing else.</summary>
+        private sealed class Waits : IBotMode
+        {
+            private readonly Vec2 _place;
+
+            public Waits(Vec2 place) => _place = place;
+
+            public int Desire(BotScene scene) => 40;
+            public BotWish Act(BotScene scene) => BotWish.Walk(_place);
+        }
+
+        /// <summary>Asks a mode and remembers what it said last.</summary>
+        private sealed class Asks : IBotMode
+        {
+            private readonly IBotMode _mode;
+
+            public Asks(IBotMode mode) => _mode = mode;
+
+            public int Desire { get; private set; }
+            public BotWish Last { get; private set; }
+
+            int IBotMode.Desire(BotScene scene) => Desire = _mode.Desire(scene);
+            BotWish IBotMode.Act(BotScene scene) => Last = _mode.Act(scene);
+        }
+
         /// <summary>Two on open road, at 5:00.</summary>
         private static WorldState Pair(int apartMm)
         {
             var world = new WorldState(1, Enumerable.Repeat(JinwooKit.Hero, 6).ToArray()) { Tick = 9_000 };
             world.Heroes[0].Position = new Vec2(-10_000, 26_000);
             world.Heroes[3].Position = new Vec2(-10_000 + apartMm, 26_000);
+            return world;
+        }
+
+        /// <summary>With gates and cores, at 5:00, and everybody else at home.</summary>
+        private static WorldState OnTheMap()
+        {
+            var world = new WorldState(1, Enumerable.Repeat(JinwooKit.Hero, 6).ToArray());
+            world.Place(TestField.Crossroads);
+            world.Tick = 9_000;
             return world;
         }
 

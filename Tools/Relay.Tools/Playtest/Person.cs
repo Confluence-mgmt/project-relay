@@ -45,6 +45,7 @@ namespace Relay.Tools.Playtest
         private readonly HashSet<int> _answered = new();
         private readonly int[] _noticed = new int[AbilitySlots.Count]; // the tick on which he notices that the button is ready
 
+        private readonly int[] _pressedUntil = new int[AbilitySlots.Count];
         private Intent? _intent;
         private int _doneTick, _nextThought, _nerveUntil, _nextWalkClick, _reactionTicks;
         private Vec2 _cursor; // from the hero, because the camera follows him
@@ -194,6 +195,7 @@ namespace Relay.Tools.Playtest
             if (intent.Slot is AbilitySlot slot)
             {
                 Presses++;
+                _pressedUntil[(int)slot] = now + 9;
                 _line.Enqueue((now + LagTicks, Verb.CastQ + (int)slot, EntityIds.None, _cursor));
             }
             else if (intent.Verb == Verb.Recall) _line.Enqueue((now + LagTicks, Verb.Recall, EntityIds.None, default));
@@ -247,6 +249,7 @@ namespace Relay.Tools.Playtest
         private bool IsReady(HeroState me, AbilitySlot slot, int now)
         {
             int i = (int)slot;
+            if (now < _pressedUntil[i]) return false;
             if (me.Def.Ability(slot) == null) return false;
             var state = me.Abilities[i];
             if (state.Charges == 0 || state.NextCastTick > now)

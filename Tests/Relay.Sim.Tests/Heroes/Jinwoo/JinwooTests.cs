@@ -2,7 +2,6 @@ using Relay.Sim;
 using Relay.Sim.Tests.Camps;
 using Relay.Sim.Tests.Loop;
 using Relay.Sim.Tests.World;
-using Xunit.Abstractions;
 
 namespace Relay.Sim.Tests.Heroes.Jinwoo
 {
@@ -10,10 +9,6 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
     public class JinwooTests
     {
         private static readonly int[] AllSeats = { 0, 1, 2, 3, 4, 5 };
-
-        private readonly ITestOutputHelper _output;
-
-        public JinwooTests(ITestOutputHelper output) => _output = output;
 
         /// <summary>The training target of section 13: 1600 HP, and a recorded attack of 300. It can guard, but only when told to.</summary>
         private static readonly HeroDef Target = new HeroDef(1_600, 5_500, 500, new BasicAttackDef(300, 2_000, 30, 6, 0), w: JinwooKit.Hero.W);

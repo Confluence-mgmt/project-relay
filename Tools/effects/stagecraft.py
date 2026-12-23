@@ -161,7 +161,7 @@ class Show:
         for i, d in enumerate(np.arange(.2, max(.2, body), .30)):
             s = np.array(tip-1.4*high-d); p = way.at(s); A, L, U = way.frame(s); 
             if p[2] < .15: continue
-            sd = -1 if i % 2 else 1; u = unit(A*1.0-L*sd*.55-v(0, 0, .30)); u = unit(u-EYE*(u @ EYE)); q = d/6.4; long = 1.35*high*(1-q*.45); cv.quad(self.s.at("flame", (t/30*2.2+i*.29) % 1, True), p+L*sd*.22*high-u*long*.38, u*long, np.cross(EYE, u)*.50*high*(1-q*.4)*sd, .80*strength*fade)
+            sd = -1 if i % 2 else 1; u = unit(A*1.0-L*sd*.55-v(0, 0, .30)); u = unit(u-EYE*(u @ EYE)); q = d/6.4; long = 1.15*high*(1-q*.5); cv.quad(self.s.at("flame", (t/30*2.2+i*.29) % 1, True), p+L*sd*.10*high-u*long*.24, u*long, np.cross(EYE, u)*.46*high*(1-q*.4)*sd, .75*strength*fade*max(0., 1-q*1.25))
         cv.a *= 1-a[..., 3:]; cv.a += a[..., :3]
     def shot(self, cv, t, r, t0, start, face, stop, strength=1.):
         """The fire dragon, nothing but flame. Drawn before the heroes, and once more, faintly, over them. Its middle is where the simulation has the shot."""

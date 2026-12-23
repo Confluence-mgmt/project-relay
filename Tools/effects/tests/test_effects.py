@@ -52,7 +52,7 @@ class Sheets(unittest.TestCase):
     def test_sheets_are_premultiplied_and_end_empty(self):
         for n, (_, _, _, loop) in sheets.SHEETS.items():
             F = sheets.frames(n); self.assertTrue(all(np.isfinite(f).all() for f in F), n)
-            if not loop and n not in ("guard", "streak", "glint", "trail", "star"): self.assertLess(F[-1][..., 3].mean(), .10, n)
+            if not loop and n not in ("guard", "streak", "glint", "trail", "star", "rock"): self.assertLess(F[-1][..., 3].mean(), .10, n)
 
 
 GROUNDS = (.35, .5, .65)           # dark, middle and light stone, as the screen shows them

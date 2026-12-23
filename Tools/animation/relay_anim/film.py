@@ -73,10 +73,11 @@ def FWD_of(face): a = np.radians(face); return v(-np.sin(a), np.cos(a), 0)
 
 class Beast:
     """The dragon of a take. nose(t): where its nose is at tick t, from t0 on. grow(t): its size. It ends at t1 and burns out in `fade` ticks."""
-    def __init__(self, nose, t0, t1, grow, fade=5.):
-        import dragon; from scipy.ndimage import gaussian_filter1d; self.d, self.t0, self.t1, self.grow, self.fade = dragon, t0, t1, grow, fade; self.T = np.arange(t0, t1+.01, .125); P = gaussian_filter1d(np.array([nose(t) for t in self.T]), 5, axis=0, mode="nearest"); self.way = dragon.Way(P)
+    def __init__(self, nose, t0, t1, grow, fade=3.5, free=0.):
+        import dragon; from scipy.ndimage import gaussian_filter1d; self.d, self.t0, self.t1, self.grow, self.fade, self.free = dragon, t0, t1, grow, fade, free; self.T = np.arange(t0, t1+.01, .125); P = gaussian_filter1d(np.array([nose(t) for t in self.T]), 5, axis=0, mode="nearest"); self.way = dragon.Way(P)
     def on(self, t): return self.t0 <= t <= self.t1+self.fade
     def tip(self, t): return float(np.interp(min(t, self.t1), self.T, self.way.s))
+    def out(self, t): return t-self.free          # ticks since the simulation let it go
     def left(self, t): return 1-max(0., t-self.t1)/self.fade
     def build(self, t): return self.d.build(self.way, self.tip(t), t, self.grow(t))
 
@@ -117,17 +118,24 @@ def takes(name):
         p = v(-.3, .1, 0); return Take(160, [(0, "jinwoo_idle", None, False), (24, "jinwoo_stun", None, False), (78, "jinwoo_death", None, False)], lambda t: p, lambda t: -125., None, {1: 2, 2: 2})
     if name == "four":       # Q while he runs: ahead, then again to the side
         aim = -90.; go = FWD_of(aim)*5.5/30; return Take(71, [(0, "jinwoo_run", None, False), (8, "jinwoo_q@0", "q", False), (65, "jinwoo_run", None, False)], lambda t: v(-6.6, .3, 0)+go*t, lambda t: aim, None, {1: 2, 2: 4})
-    if name in ("r_a", "r_b"):      # Dragon Kick at a foe who stands: two directions
+    if name in ("r_a", "r_b", "r_c"):      # Dragon Kick at a foe who stands: three directions
         aim = -96.; fw = FWD_of(aim); sd = v(fw[1], -fw[0], 0); start = v(-3.9, -.75, 0); r0 = 12; land = start+fw*2.; stand = land+fw*4.7; shot = land+fw*.9; far = 4.7-.9-.3; end = r0+27+far/18*30-1.2
         path = lambda t: start+(land-start)*min(max((t-r0-6)/18, 0), 1); sim = lambda t: shot+fw*max(0., t-r0-27)*.6+fw*.8
         if name == "r_a":       # out of the ground where the heel struck
             def nose(t): q = t-r0-27; up = min(1., max(0., q)/4.); return land+fw*1.05+v(0, 0, 3.*q/2) if q < 0 else (land+fw*1.05)*(1-smooth(0, 1, up))+sim(t)*smooth(0, 1, up)+v(0, 0, 1.75*np.sin(min(1, q/3.2)*np.pi/2)-.35*smooth(3, 6, q))
-            beast = Beast(nose, r0+19, end, lambda t: 1.)
+            beast = Beast(nose, r0+19, end, lambda t: 1., free=r0+27)
+        elif name == "r_c":     # wakes with the leap, coils round him, dives into the ground under his heel, and bursts out of it along the aim
+            crack = land+fw*1.05
+            def nose(t):
+                q = t-r0; a = 2*np.pi*(q-8)/8.5+np.pi; r = 1.20-.15*smooth(16, 22, q); coil = path(t)+v(0, 0, .5+2.6*smooth(8, 18, q))+(fw*np.cos(a)+sd*np.sin(a))*r
+                if q < 27: w = smooth(20.5, 24.5, q); return coil*(1-w)+(crack+v(0, 0, 1.9-3.2*smooth(22.5, 26.4, q)+.9*smooth(26.4, 27, q)))*w
+                up = min(1., (q-27)/4.); return crack*(1-smooth(0, 1, up))+sim(t)*smooth(0, 1, up)+v(0, 0, -.2+1.95*np.sin(min(1, (q-27)/3.2)*np.pi/2)-.35*smooth(30, 33, q))
+            beast = Beast(nose, r0+8, end, lambda t: .42+.58*smooth(14, 26, t-r0), free=r0+27)
         else:                   # wakes with the leap, coils round him, and leaves along his leg
             def nose(t):
                 q = t-r0; a = 2*np.pi*(q-8)/9.5+np.pi; r = 1.15-.25*smooth(18, 24, q); coil = path(t)+v(0, 0, .5+2.2*smooth(8, 19, q)-1.0*smooth(20, 26, q))+(fw*np.cos(a)+sd*np.sin(a))*r; w = smooth(22.5, 27, q); return coil*(1-w)+(sim(t)+v(0, 0, 1.3))*w
-            beast = Beast(nose, r0+8, end, lambda t: .42+.58*smooth(16, 28, t-r0))
-        k = Clip("jinwoo_idle"); return Take(72, [(0, "jinwoo_idle", None, False), (r0, "jinwoo_"+name, name, False), (r0+45, "jinwoo_idle", None, False)], path, lambda t: aim, None, {1: 2, 2: 0}, foe=lambda t: (k.pose(t % 72), stand, aim+180), beast=beast, extra=[lambda show: show.play("r_hit", end, aim, stand-fw*.35+v(0, 0, 1.15))])
+            beast = Beast(nose, r0+8, end, lambda t: .42+.58*smooth(16, 28, t-r0), free=r0+27)
+        k = Clip("jinwoo_idle"); return Take(78, [(0, "jinwoo_idle", None, False), (r0, "jinwoo_r_a" if name == "r_c" else "jinwoo_"+name, "r_a" if name == "r_c" else name, False), (r0+45, "jinwoo_idle", None, False)], path, lambda t: aim, None, {1: 2, 2: 0}, foe=lambda t: (k.pose(t % 66), stand, aim+180), beast=beast, extra=[lambda show: show.play("r_hit", end, aim, stand-fw*.35+v(0, 0, 1.15))])
     if name == "guard":      # stands ready and sways, puts the block up, parries three, walks with it, parries one more, arms down, stands ready
         aim = -98.; fw = FWD_of(aim); A = v(-3.4, .3, 0); go = 102; stop = 146; path = lambda t: A+fw*min(max(t-go, 0), stop-go)*.10; hits = [82, 91, 97, 126]; hit = lambda h: (h-7, h, path(h)+fw*7+v(0, 0, 1.25), path(h)+fw*.9+v(0, 0, 1.25))
         return Take(226, [(0, "jinwoo_idle", None, False), (66, "jinwoo_w", "w", False), (74, "jinwoo_w_hold", None, False), (go, "jinwoo_w_walk", None, False), (stop, "jinwoo_w_hold", None, False), (152, "jinwoo_w_down", None, False), (160, "jinwoo_idle", None, False)], path, lambda t: aim, None, {1: 1, 2: 0, 3: 4, 4: 4, 5: 0, 6: 4}, shakes=hits, bolts=[hit(h) for h in hits], blocks=[])
@@ -188,7 +196,7 @@ def run(name, folder, step="all", fps=60, part="1/1", only=None, samples=8):
             show.ghosts(cv, t, raw, times)
             x0, y0, x1, y1 = json.loads((raw/f"t_{k:04d}.json").read_text()); T = cv2.imread(str(raw/f"t_{k:04d}.png"), cv2.IMREAD_UNCHANGED).astype("f4")/255; h, w = T.shape[:2]; a = T[..., 3:]; r = np.arange(w)[None, :, None]; q = np.arange(h)[:, None, None]
             solid = cv2.imread(str(raw/f"m_{k:04d}.png"), 0).astype("f4")[..., None]/255; assert solid.shape[:2] == (h, w), f"frame {k}: piece and outline differ in size"; edge = np.clip(np.minimum(np.minimum(r+1, w-r), np.minimum(q+1, h-q))/26, 0, 1); a = a*np.maximum(edge, solid); show.aura(cv, t, solid, x0, y0, False); R = cv.a[y0:y0+h, x0:x0+w]; R *= 1-a; R += T[..., 2::-1]*a; show.aura(cv, t, solid, x0, y0, True)
-            show.fists(cv, t, "over"); [show.shot(cv, t, show.t["dragon"], *x, strength=show.t["dragon"]["cover"]) for x in take.shots]; [show.bolt(cv, t, *x) for x in take.bolts]; cv.a = cv.a if g is None else cv.a*(1-g[..., 3:]*.24*take.beast.left(t))+g[..., :3]*.24*take.beast.left(t); show.layer(cv, t, "over"); show.daze(cv, t); img = grade(bloom(cv.a, SCALE)); dx = dy = 0.
+            show.fists(cv, t, "over"); [show.shot(cv, t, show.t["dragon"], *x, strength=show.t["dragon"]["cover"]) for x in take.shots]; [show.bolt(cv, t, *x) for x in take.bolts]; veil = 0 if g is None else (.08+.16*smooth(0, 3, take.beast.out(t)))*take.beast.left(t); cv.a = cv.a if g is None else cv.a*(1-g[..., 3:]*veil)+g[..., :3]*veil; show.layer(cv, t, "over"); show.daze(cv, t); img = grade(bloom(cv.a, SCALE)); dx = dy = 0.
             for hh, _, _, big in take.hits:
                 if hh <= t < hh+3: j = LOOK["shake_heavy" if big else "shake_light"]*SCALE*(1-(t-hh)/3)**2; f = FWD_of(take.face(t)); dx += j*f[0]*np.cos((t-hh)*3.2); dy -= j*f[1]*np.cos((t-hh)*3.2)
             if abs(dx)+abs(dy) > .2: img = cv2.warpAffine(img.astype("f4"), np.array([[1, 0, dx], [0, 1, dy]], "f4"), (W, H), borderMode=cv2.BORDER_REPLICATE)

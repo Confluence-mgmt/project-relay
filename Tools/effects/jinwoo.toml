@@ -327,7 +327,7 @@ layer = "under"
 [[r_a]]
 at = 27
 sheet = "burst_big"
-life = 7
+life = 4
 plane = "cam"
 place = [0.0, 1.05, 0.25]
 size = [3.4, 3.4]
@@ -344,6 +344,10 @@ layer = "under"
 at = 27
 place = [0, 1.05, 0.2]
 sparks = { count = 34, speed = [6, 17], spread = 110, life = [7, 16], size = [0.46, 0.06] }
+[[r_a]]                   # paving that flies
+at = 26.8
+place = [0, 1.05, 0.2]
+sparks = { sheet = "rock", count = 22, speed = [4, 11], spread = 180, life = [12, 20], size = [0.30, 0.17] }
 [[r_a]]
 at = 27.5
 sheet = "dust"

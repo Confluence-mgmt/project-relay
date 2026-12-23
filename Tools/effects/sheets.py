@@ -135,6 +135,10 @@ def drake(t, n=384):
     for s in (1, -1): u, w = (X-.17)*np.cos(.50)+(Yw-.165*s)*np.sin(.50)*-s, (X-.17)*np.sin(.50)*s+(Yw-.165*s)*np.cos(.50); e = (u/.105)**2+(w/.030)**2; dark = np.maximum(dark, np.clip(1.5-e/2.6, 0, 1)); eye = np.maximum(eye, np.clip(1.5-e, 0, 1))
     c = fire(h, .10, eat=ss(.50, .90, N1(X*.35+t, Y*.35))*back*.8); c[..., :3] *= (1-.88*dark)[..., None]; return np.dstack([c[..., :3]*(1-eye[..., None])+eye[..., None]*np.array([1., 1., .90]), np.maximum(c[..., 3], eye)])
 
+def rock(t, n=96):
+    """A piece of broken paving, lit from the upper left. For the sparks: they throw it."""
+    X, Y, R, A = grid(n); r = .62+.20*np.sign(np.sin(A*2.5+.6))*np.abs(np.sin(A*2.5+.6))**.5*.5+.12*np.cos(A*3+1); a = ss(0, .10, r-R); side = np.floor((A+np.pi)/(2*np.pi)*5)/5; light = np.clip(.62-.30*np.cos((side-.35)*2*np.pi)+.25*(R < .30), 0, 1); c = np.stack([np.interp(light, [0, .35, .65, 1], STONE[:, i]) for i in range(3)], -1); return np.dstack([c*a[..., None], a])
+
 def streak(t, n=(256, 64), ramp=RAMP):
     """Speed line for the dash and the slide, and the look of a spark. +x is the head."""
     w, hh = n; x = (np.arange(w)+.5)/w; y = 1-(np.arange(hh)+.5)/hh*2; X, Y = np.meshgrid(x, y); q = np.clip((X-ss(.2, 1, t)*.9)/(1-ss(.2, 1, t)*.9), 0, 1); return fire(np.clip(1.2-np.abs(Y)/np.maximum(.75*q**.8*np.sqrt(1-q**10), 1e-3), 0, 1.2)*q**.8*(1.1-.5*t), .06, ramp)
@@ -145,7 +149,7 @@ def bolt(t, n=(256, 96)):
     return fire(np.clip(1.2-d, 0, 1.2)*(.4+.7*q), .08, np.array([[.01, .02, .10], [.03, .10, .40], [.08, .35, .85], [.30, .70, 1.], [.75, .95, 1.], [1, 1, 1]]))
 
 SHEETS = dict(bolt=(bolt, 6, 2, True), burst=(burst, 12, 4, False), burst_big=(lambda t: burst(t, True, 9, 320), 12, 4, False), thrust=(thrust, 12, 3, False), thrust_big=(lambda t: thrust(t, (448, 256), 4, True), 12, 3, False), trail=(trail, 1, 1, False), ring=(ring, 12, 4, False), fan=(fan, 12, 4, False),
-              dust=(dust, 12, 4, False), flame=(flame, 8, 2, True), crack=(crack, 8, 4, False), guard=(guard, 8, 4, False), shield=(shield, 12, 4, True), flash=(flash, 6, 3, False), halo=(halo, 12, 4, False), star=(star, 1, 1, False), drake=(drake, 8, 4, True), glint=(lambda t: streak(t, ramp=STEEL), 6, 2, False), streak=(streak, 6, 2, False))
+              dust=(dust, 12, 4, False), flame=(flame, 8, 2, True), crack=(crack, 8, 4, False), guard=(guard, 8, 4, False), shield=(shield, 12, 4, True), flash=(flash, 6, 3, False), halo=(halo, 12, 4, False), star=(star, 1, 1, False), rock=(rock, 1, 1, False), drake=(drake, 8, 4, True), glint=(lambda t: streak(t, ramp=STEEL), 6, 2, False), streak=(streak, 6, 2, False))
 def frames(name): f, n, cols, loop = SHEETS[name]; return [np.clip(f(i/n if loop else (i+.35)/n), 0, 1) for i in range(n)]
 def linear(c): return np.where(c <= .04045, c/12.92, ((np.maximum(c, .04045)+.055)/1.055)**2.4)
 def srgb(c): return np.where(c <= .0031308, c*12.92, 1.055*np.maximum(c, .0031308)**(1/2.4)-.055)

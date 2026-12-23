@@ -1,0 +1,6 @@
+cd R/whole; W="dotnet bin/Release/net10.0/whole.dll"; b(){ dotnet build -c Release 2>&1 | grep -E " error " | sort -u | head -5; }; show(){ cut -c1-170 | grep -E "^length|ended by|more gold at (8|10):00 wins|full item [1-3]|wins against|takedowns  |boots|^ +[0-9]+ |Unhandled"; }
+b; echo "== A right specs, gate 12, regular"; K="gate.ar=12" $W 480 B,J,K regular 2>&1 | show
+cp Program.cs /tmp/P; sed -i -E 's/"p\.ms,([a-z]+),(b\.[a-z]+),/"p.ms,\2,\1,/g' Program.cs; grep -o 'Plan=new.\{0,200\}' Program.cs; b; echo "== B boots first"; K="gate.ar=12" $W 480 B,J,K regular 2>&1 | show
+cp /tmp/P Program.cs; G=../s3/Game/Packages/com.relay.core/Runtime/Sim/Match/GoldRules.cs; sed -i 's/FirstPassiveTick = 10 \*/FirstPassiveTick = 33 */' $G; b; echo "== C passive gold from 0:33"; K="gate.ar=12" $W 480 B,J,K regular 2>&1 | show
+sed -i 's/FirstPassiveTick = 33 \*/FirstPassiveTick = 10 */' $G; b; echo "== D nothing at the start"; K="gate.ar=12;start=0" $W 480 B,J,K regular 2>&1 | show
+sed -i -E 's/"p\.ms,([a-z]+),(b\.[a-z]+),/"p.ms,\2,\1,/g' Program.cs; sed -i 's/FirstPassiveTick = 10 \*/FirstPassiveTick = 33 */' $G; b; echo "== E boots first and passive from 0:33"; K="gate.ar=12" $W 480 B,J,K regular 2>&1 | show

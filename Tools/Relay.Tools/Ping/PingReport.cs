@@ -36,7 +36,7 @@ namespace Relay.Tools
         /// <summary>The first one has a lag switch.</summary>
         public IReadOnlyList<PingRow> Switches { get; }
 
-        /// <summary>Each hero against himself on equal lines.</summary>
+        /// <summary>Each hero on equal lines, against every hero, himself included.</summary>
         public IReadOnlyList<BandRow> Bands { get; }
 
         /// <param name="duels">For each row.</param>
@@ -55,7 +55,10 @@ namespace Relay.Tools
             foreach (var (a, b) in pairs) scenes.Add(("equal lines", Good(a), Good(b)));
             foreach (int ms in longerMs) foreach (var (a, b) in pairs) scenes.Add(($"{ms} ms", new PingSide(a, ms), Good(b)));
             foreach (var trick in tricks) foreach (var (a, b) in pairs) scenes.Add((trick.Name, new PingSide(a, GoodMs, trick), Good(b)));
-            foreach (int ms in bandMs) foreach (var hero in Roster.All) scenes.Add(($"{ms} ms", new PingSide(hero, ms), new PingSide(hero, ms)));
+            // Both lines are the same here, so who is a and who is b makes no difference: once is enough.
+            foreach (int ms in bandMs)
+                for (int a = 0; a < Roster.All.Count; a++)
+                    for (int b = a; b < Roster.All.Count; b++) scenes.Add(($"{ms} ms", new PingSide(Roster.All[a], ms), new PingSide(Roster.All[b], ms)));
 
             _ = Relay.Content.MatchMaps.Crossroads; // before the threads start, or all of them wait for it
             var played = scenes.Select(_ => new PingDuel[duels]).ToArray();
@@ -69,11 +72,33 @@ namespace Relay.Tools
             PingRow Row(int i) => new PingRow(scenes[i].Name, scenes[i].A.Hero.Id, scenes[i].B.Hero.Id, played[i], fair[i % pairs.Length]);
             int lines = pairs.Length * longerMs.Count, switches = pairs.Length * tricks.Count, bands = pairs.Length + lines + switches;
             return new PingReport(fair, Enumerable.Range(pairs.Length, lines).Select(Row).ToArray(), Enumerable.Range(pairs.Length + lines, switches).Select(Row).ToArray(),
-                Enumerable.Range(bands, scenes.Count - bands).Select(i => new BandRow(scenes[i].A.Hero.Id, scenes[i].A.RoundTripMs, played[i])).ToArray());
+                (from ms in bandMs from hero in Roster.All select new BandRow(hero.Id, ms, PlayersOf(hero, ms, onlyMirror: true), PlayersOf(hero, ms, onlyMirror: false))).ToArray());
+
+            IReadOnlyList<(int Ticks, PingOutcome Player)> PlayersOf(MatrixHero hero, int ms, bool onlyMirror)
+            {
+                var players = new List<(int, PingOutcome)>();
+                for (int i = bands; i < scenes.Count; i++)
+                {
+                    if (scenes[i].A.RoundTripMs != ms || (onlyMirror && scenes[i].A.Hero != scenes[i].B.Hero)) continue;
+                    if (scenes[i].A.Hero == hero) players.AddRange(played[i].Select(d => (d.Ticks, d.A)));
+                    if (scenes[i].B.Hero == hero) players.AddRange(played[i].Select(d => (d.Ticks, d.B)));
+                }
+                return players;
+            }
         }
 
         /// <summary>All pairs of heroes with the same line or switch together: they say more than each pair alone.</summary>
         public static IReadOnlyList<PingSum> Together(IEnumerable<PingRow> rows) => rows.GroupBy(r => r.Name).Select(g => new PingSum(g.Key, g.ToArray())).ToArray();
+
+        /// <summary>
+        /// Whoever is helped by more than 2 of 100 duels, and by more than chance explains. The average of all pairs is not enough: one pair
+        /// may gain a lot while the others lose. There are many pairs, so one alone has to be off by three standard errors, not two.
+        /// </summary>
+        public static IReadOnlyList<string> WhoGains(IReadOnlyList<PingRow> rows) =>
+            Together(rows).Where(s => IsGain(s.Gain, s.GainError)).Select(s => s.Name)
+                .Concat(rows.Where(r => IsGain(r.Gain, r.GainError * 3 / 1.96)).Select(r => $"{r.Name} ({r.A} against {r.B})")).ToArray();
+
+        private static bool IsGain(double gain, double error) => gain > 2 && gain > error;
     }
 
     /// <summary>One line or switch with one pair of heroes. The gain is in points of a hundred, positive when it helps whoever has it.</summary>
@@ -143,23 +168,29 @@ namespace Relay.Tools
             "{0,-45} all pairs: gain {1,6:+0.0;-0.0;0.0} +-{2:0.0}, HP gain {3,6:+0.0;-0.0;0.0} +-{4:0.0}", Name, Gain, GainError, HpGain, HpGainError);
     }
 
-    /// <summary>What one hero sees of his own mistakes in a mirror duel on equal lines, both players together.</summary>
+    /// <summary>
+    /// One hero on equal lines. His own mistakes are counted against himself, as the limits of PING.md are meant. His guards are counted against
+    /// all heroes together, because some have nothing at 80 ms that he could block by looking: Braum against Braum guards almost never.
+    /// </summary>
     public sealed class BandRow
     {
         /// <summary>Half a metre. It stays what it is when the client learns to hide larger errors.</summary>
         public const int BigErrorMm = 500;
 
-        internal BandRow(string hero, int roundTripMs, IReadOnlyList<PingDuel> duels)
+        internal BandRow(string hero, int roundTripMs, IReadOnlyList<(int Ticks, PingOutcome Player)> mirror, IReadOnlyList<(int Ticks, PingOutcome Player)> all)
         {
             (Hero, RoundTripMs) = (hero, roundTripMs);
-            var players = duels.SelectMany(d => new[] { d.A, d.B }).ToArray();
-            double minutes = 2.0 * duels.Sum(d => d.Ticks) / Simulation.TicksPerSecond / 60;
-            var sizes = players.SelectMany(p => p.Corrections).Select(c => c.SizeMm).OrderBy(s => s).ToArray();
-            Corrections = sizes.Length / minutes;
-            BigErrors = sizes.Count(s => s >= BigErrorMm) / minutes;
+            var sizes = SizesOf(mirror);
+            Corrections = sizes.Length / MinutesOf(mirror);
+            BigErrors = sizes.Count(s => s >= BigErrorMm) / MinutesOf(mirror);
+            BigErrorsAgainstAll = SizesOf(all).Count(s => s >= BigErrorMm) / MinutesOf(all);
             Most = sizes.Length == 0 ? 0 : sizes[Math.Min(sizes.Length - 1, sizes.Length * 95 / 100)];
-            int guards = players.Sum(p => p.Guards);
-            GuardPercent = guards == 0 ? 0 : 100.0 * players.Sum(p => p.Blocks) / guards;
+            var players = all.Select(d => d.Player).ToArray();
+            Guards = players.Sum(p => p.Guards);
+            GuardPercent = Guards == 0 ? 0 : 100.0 * players.Sum(p => p.Blocks) / Guards;
+
+            static int[] SizesOf(IEnumerable<(int Ticks, PingOutcome Player)> duels) => duels.SelectMany(d => d.Player.Corrections).Select(c => c.SizeMm).OrderBy(s => s).ToArray();
+            static double MinutesOf(IEnumerable<(int Ticks, PingOutcome Player)> duels) => 1.0 * duels.Sum(d => d.Ticks) / Simulation.TicksPerSecond / 60;
         }
 
         public string Hero { get; }
@@ -171,14 +202,20 @@ namespace Relay.Tools
         /// <summary>Those of <see cref="BigErrorMm"/> and more, for each player and minute, however they are then drawn.</summary>
         public double BigErrors { get; }
 
+        /// <summary>The same against all heroes together, himself included.</summary>
+        public double BigErrorsAgainstAll { get; }
+
         /// <summary>95% of the corrections are no larger than this, in millimetres.</summary>
         public int Most { get; }
+
+        /// <summary>Against all heroes together.</summary>
+        public int Guards { get; }
 
         /// <summary>How many of the guards blocked something.</summary>
         public double GuardPercent { get; }
 
         public override string ToString() => string.Format(CultureInfo.InvariantCulture,
-            "{0,3} ms {1,-6} a minute: {2,4:0.0} corrections, 95% up to {3} mm, {4:0.00} of half a metre and more. Guards that block: {5:0}%", RoundTripMs, Hero, Corrections, Most, BigErrors, GuardPercent);
+            "{0,3} ms {1,-6} a minute: {2,4:0.0} corrections, 95% up to {3} mm, {4:0.00} of half a metre and more ({5:0.00} against all heroes). Of {6} guards {7:0}% block", RoundTripMs, Hero, Corrections, Most, BigErrors, BigErrorsAgainstAll, Guards, GuardPercent);
     }
 }
 #endif

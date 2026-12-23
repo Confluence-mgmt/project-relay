@@ -8,7 +8,7 @@ Films and sheets are outside the repo: `/home/claude/keep/jinwoo-moves/` (T-078)
 | Clip | Ticks | Lands | What you see |
 |---|---:|---|---|
 | `jinwoo_idle` | 66, loops | | Both hands up in front of his face, weight from foot to foot, the hips travel far enough to be seen from the game camera |
-| `jinwoo_r` | 24 | off the ground 3, heel down and dragon off 12, free 24 | Two frames of coil, a high leap with a forward flip, one leg straight up like an axe on 8 to 10, the heel splits the ground |
+| `jinwoo_run` | 19, loops | | Leans in, gauntlets swing wide |
 | `jinwoo_basic_r` | 22 | 6 | A spear: coil, step in, straight right |
 | `jinwoo_basic_l` | 22 | 6 | A sweep: opens to the left, wide hook |
 | `jinwoo_basic_r_step`, `jinwoo_basic_l_step` | 22 | 6 | The same punches with two quick steps under them, 1.1 m in 6 ticks (T-090). Arms and chest are exactly those of the punch on the spot |
@@ -19,7 +19,7 @@ Films and sheets are outside the repo: `/home/claude/keep/jinwoo-moves/` (T-078)
 | `jinwoo_w_hit` | 9 | on each confirmed parry | A short shake, the block stays shut |
 | `jinwoo_w_down` | 8 | | Arms down into the guard |
 | `jinwoo_e` | 18 | moves 0 to 6 | A low arrow, fists behind, brakes into a loaded stance |
-| `jinwoo_r` | 45 | kick out 24, dragon 27, lands 36 | Spring, leap, one tight turn, heel, hangs in the air, low landing |
+| `jinwoo_r` | 24 | off the ground 3, heel down and dragon off 12, free 24 | Two frames of coil, a high leap with a forward flip, one leg straight up like an axe on 8 to 10, the heel splits the ground |
 | `jinwoo_stun` | 40, loops | | Head and arms hang, no guard |
 | `jinwoo_death` | 48, holds the end | | Thrown back, knees, one look up, falls |
 | `jinwoo_victory` | 70, holds the end | | Gauntlets together once, then one fist to the sky |
@@ -37,7 +37,8 @@ says 6 and 27. The test of the kick against that file is skipped, with that reas
   into `body.bytes`. The game puts the bones where they belong itself. Run it after a change of a clip, a test goes red when it was forgotten.
 - Skirt and sash are now inside the clips (`relay_anim/cloth.py`). No spring bones needed. In a blend they simply blend.
 - W is whole body: `w`, then `w_hold` or `w_walk`, then `w_down`. He turns to the cursor on the first tick and stays turned until it ends (R109). `w_walk` is
-  a 2D blend of its eight directions by where he walks, seen from the aim, like Q. `w_hit` is an additive layer for the arms and chest. Q uses the 2D blend of its eight directions. Everything else is whole body.
+  a 2D blend of its eight directions by where he walks, seen from the aim, like Q. `w_hit` is an additive layer for the arms and chest.
+- Q uses the 2D blend of its eight directions. Everything else is whole body.
 - E and R stay in place, the simulation moves him. R's height and turn are on the pelvis in the clip.
 - R carries three marks: `rise` 3, `strike` 12, `free` 24. If the rules put one of them a tick or two elsewhere, change the clip's play speed between the marks
   (`clip.fit` has the sum) and move the table's rows from the strike on. More than two ticks: draw it again.

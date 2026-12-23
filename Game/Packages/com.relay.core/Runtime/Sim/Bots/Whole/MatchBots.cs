@@ -49,7 +49,7 @@ namespace Relay.Sim
                 TeamView? view = null;
                 if (bot.Looks(world.Tick))
                     view = team == Team.Blue ? blue ??= TeamView.Of(world, _map, team) : red ??= TeamView.Of(world, _map, team);
-                if (bot.Think(world.Tick, view) is BotWish wish && OrderFor(wish, team, bot.Seat, world) is Command order)
+                if (bot.Think(world.Tick, view, world.Heroes[bot.Seat].IsAlive) is BotWish wish && OrderFor(wish, team, bot.Seat, world) is Command order)
                     _orders.Add(new StampedCommand(world.Tick, order));
             }
             return _orders.ToArray();

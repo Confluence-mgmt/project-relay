@@ -55,7 +55,7 @@ namespace Relay.Sim
     /// <summary>What only the player of a hero knows about it.</summary>
     public readonly struct OwnHero
     {
-        public OwnHero(int seat, bool isAlive, OrderKind order, int orderTargetId, Vec2? goal, Vec2? nextTurn, int attackReadyTick, bool isWindingUp, bool isBusy,
+        public OwnHero(int seat, bool isAlive, OrderKind order, int orderTargetId, Vec2? goal, Vec2? nextTurn, int attackReadyTick, bool isWindingUp, bool isBusy, bool isRooted,
             AbilityState q, AbilityState w, AbilityState e, AbilityState r)
         {
             Seat = seat;
@@ -67,6 +67,7 @@ namespace Relay.Sim
             AttackReadyTick = attackReadyTick;
             IsWindingUp = isWindingUp;
             IsBusy = isBusy;
+            IsRooted = isRooted;
             Q = q;
             W = w;
             E = e;
@@ -85,8 +86,11 @@ namespace Relay.Sim
         public int AttackReadyTick { get; }
         public bool IsWindingUp { get; }
 
-        /// <summary>A cast holds it, so it can start nothing else. Not after a block that has set it free (ruling R72).</summary>
+        /// <summary>A cast or a stun holds it, so it can start nothing. Not after a block that has set it free (ruling R72).</summary>
         public bool IsBusy { get; }
+
+        /// <summary>It cannot walk or dash.</summary>
+        public bool IsRooted { get; }
 
         public AbilityState Q { get; }
         public AbilityState W { get; }
@@ -170,30 +174,6 @@ namespace Relay.Sim
         public int Hp { get; }
     }
 
-    /// <summary>A straight shot in the air that the team sees and that can hit one of its heroes.</summary>
-    public readonly struct SeenShot
-    {
-        public SeenShot(int ownerId, Vec2 place, Vec2 aim, int leftMm, ShotDef shot)
-        {
-            OwnerId = ownerId;
-            Place = place;
-            Aim = aim;
-            LeftMm = leftMm;
-            Shot = shot;
-        }
-
-        public int OwnerId { get; }
-        public Vec2 Place { get; }
-
-        /// <summary>As long as <see cref="Direction.Scale"/>.</summary>
-        public Vec2 Aim { get; }
-
-        /// <summary>How far it still flies.</summary>
-        public int LeftMm { get; }
-
-        public ShotDef Shot { get; }
-    }
-
     /// <summary>
     /// Everything one team knows at one moment, for its bots. What the team does not see is not in here, and there is no way to ask for it:
     /// a bot is given this and never the match. <see cref="TeamSight"/> decides what is seen, as for players.
@@ -201,7 +181,7 @@ namespace Relay.Sim
     public sealed class TeamView
     {
         private TeamView(int tick, Team team, SeenHero[] friends, SeenHero[] foes, OwnHero[] own, bool[] foeIsDead, SeenMinion[] minions,
-            SeenStructure[] structures, SeenCamp[] camps, SeenShot[] shots, BotGround ground, bool? ringIsOurs, int ringTicks)
+            SeenStructure[] structures, SeenCamp[] camps, BotGround ground, bool? ringIsOurs, int ringTicks)
         {
             Tick = tick;
             Team = team;
@@ -212,7 +192,6 @@ namespace Relay.Sim
             Minions = minions;
             Structures = structures;
             Camps = camps;
-            Shots = shots;
             Ground = ground;
             RingIsOurs = ringIsOurs;
             RingTicks = ringTicks;
@@ -243,7 +222,6 @@ namespace Relay.Sim
         /// <summary>The own half first: 1, 2, 3.</summary>
         public IReadOnlyList<SeenCamp> Camps { get; }
 
-        public IReadOnlyList<SeenShot> Shots { get; }
         public BotGround Ground { get; }
 
         /// <summary>Who holds the ring of overtime, null for nobody. Both teams are always told (ruling R61).</summary>
@@ -300,19 +278,10 @@ namespace Relay.Sim
                 }
             }
 
-            var shots = new List<SeenShot>();
-            foreach (var shot in world.Projectiles)
-            {
-                if (shot.TargetTeam == Other(team)) continue;
-                Vec2 place = shot.PositionAt(world.Tick);
-                if (!TeamSight.Sees(world, sight, team, place)) continue;
-                shots.Add(new SeenShot(shot.OwnerId, Turn(place), Turn(new Vec2(shot.Direction.X, shot.Direction.Y)), shot.Shot.RangeMm - shot.DistanceAt(world.Tick), shot.Shot));
-            }
-
             var ring = world.EndingMemory.Ring;
             bool? ringIsOurs = ring.Holder.HasValue ? ring.Holder == team : (bool?)null;
             return new TeamView(world.Tick, team, friends.ToArray(), foes.ToArray(), own, foeIsDead, minions.ToArray(), structures.ToArray(), camps.ToArray(),
-                shots.ToArray(), BotGround.Of(field, team), ringIsOurs, ring.Ticks);
+                BotGround.Of(field, team), ringIsOurs, ring.Ticks);
         }
 
         /// <summary>From the map to the view of this team and back, which is the same sum.</summary>
@@ -322,6 +291,6 @@ namespace Relay.Sim
 
         private static OwnHero OwnOf(HeroState hero, Func<Vec2, Vec2> turn) => new OwnHero(hero.Seat, hero.IsAlive, hero.Order, hero.OrderTargetId,
             hero.MoveGoal.HasValue ? turn(hero.MoveGoal.Value) : (Vec2?)null, hero.Route.Length > 0 ? turn(hero.Route[0]) : (Vec2?)null,
-            hero.AttackReadyTick, hero.Windup.HasValue, !Braces.MayAct(hero), hero.Abilities[0], hero.Abilities[1], hero.Abilities[2], hero.Abilities[3]);
+            hero.AttackReadyTick, hero.Windup.HasValue, !Braces.MayAct(hero) || hero.Has(StatusKind.Stun), hero.Has(StatusKind.Root), hero.Abilities[0], hero.Abilities[1], hero.Abilities[2], hero.Abilities[3]);
     }
 }

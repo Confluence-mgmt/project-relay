@@ -17,7 +17,8 @@ echo "== 1/4 project rules (tickets, secrets)"
 python3 -I scripts/lint_project.py
 
 echo "== 2/4 build"
-dotnet build Relay.slnx --nologo -v quiet
+# Optimised, because whole matches are played in the tests: 22 s instead of nearly two minutes. It is still the debug build with the local network.
+dotnet build Relay.slnx --nologo -v quiet -p:Optimize=true
 
 echo "== 3/4 tests"
 log=$(mktemp); trap 'rm -f "$log"' EXIT

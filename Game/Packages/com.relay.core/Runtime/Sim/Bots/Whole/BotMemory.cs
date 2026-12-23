@@ -62,9 +62,12 @@ namespace Relay.Sim
         internal Vec2 Ahead(int foe, int ticks) => _place[foe] + new Vec2(
             _step[foe].X * ticks / Simulation.TicksPerSecond, _step[foe].Y * ticks / Simulation.TicksPerSecond);
 
-        /// <summary>As far as it knows. What it did not see it takes for ready.</summary>
-        internal bool IsReady(int foe, AbilitySlot slot, AbilityDef ability, int tick) =>
-            tick >= ability.UnlockTick && (_castAt[foe, (int)slot] < 0 || tick >= _castAt[foe, (int)slot] + ability.CooldownTicks);
+        /// <summary>As far as it knows. What it did not see, or has not had time to notice, it takes for ready.</summary>
+        internal bool IsReady(int foe, AbilitySlot slot, AbilityDef ability, int tick, int reactionTicks)
+        {
+            int cast = _castAt[foe, (int)slot];
+            return tick >= ability.UnlockTick && (cast < 0 || tick < cast + reactionTicks || tick >= cast + ability.CooldownTicks);
+        }
 
         internal void See(TeamView view, BotSkill skill)
         {

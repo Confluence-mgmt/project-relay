@@ -103,7 +103,7 @@ namespace Relay.Sim
                 {
                     if (!Ranges.InRange(place, seen.Place, FightMm)) continue;
                     theirHp += seen.Hp;
-                    theirDamage += BotKit.DamageIn(seen, FightTicks, slot => Memory.IsReady(foe, slot, seen.Def.Ability(slot)!, Tick));
+                    theirDamage += BotKit.DamageIn(seen, FightTicks, slot => Memory.IsReady(foe, slot, seen.Def.Ability(slot)!, Tick, Skill.ReactionTicks));
                 }
             }
             if (theirHp == 0) return 1_000;
@@ -140,7 +140,7 @@ namespace Relay.Sim
         private bool IsReady(SeenHero hero, OwnHero own, AbilitySlot slot)
         {
             var state = own.Ability(slot);
-            return hero.Def.Ability(slot) != null && state.Charges > 0 && Tick >= state.NextCastTick;
+            return hero.Def.Ability(slot) is AbilityDef ability && state.Charges > 0 && Tick >= state.NextCastTick && !(own.IsRooted && ability.Dash.HasValue);
         }
     }
 }

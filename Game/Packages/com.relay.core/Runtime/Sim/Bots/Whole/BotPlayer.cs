@@ -41,7 +41,7 @@ namespace Relay.Sim
 
         public static IReadOnlyList<IBotMode> UsualModes() => new IBotMode[]
         {
-            new RetreatMode(), new RingMode(), new FightMode(), new SiegeMode(), new DefendMode(), new HelpMode(), new JungleMode(), new GroupMode(), new LaneMode(),
+            new RetreatMode(), new AssaultMode(), new RingMode(), new FightMode(), new SiegeMode(), new DefendMode(), new HelpMode(), new JungleMode(), new GroupMode(), new LaneMode(),
         };
 
         /// <summary>It looks at the match on this tick. On others it only finishes what it has already decided.</summary>
@@ -49,8 +49,10 @@ namespace Relay.Sim
 
         /// <summary>Call it once per tick. Null for no order.</summary>
         /// <param name="view">Only read when <see cref="Looks"/>.</param>
-        public BotWish? Think(int tick, TeamView? view)
+        /// <param name="isAlive">Its own hero. Nobody has to look twice to know that.</param>
+        public BotWish? Think(int tick, TeamView? view, bool isAlive = true)
         {
+            if (!isAlive) _reflex.Forget();
             BotWish? wish = _reflex.Due(tick);
             if (!wish.HasValue && Looks(tick)) wish = Decide(view ?? throw new ArgumentNullException(nameof(view)));
             if (!wish.HasValue || tick - _lastOrderTick < Skill.CommandGapTicks) return null;
@@ -67,7 +69,6 @@ namespace Relay.Sim
             {
                 Memory.IsGoingHome = false;
                 Memory.CampId = EntityIds.None;
-                _reflex.Forget();
                 return null;
             }
             SeenHero me = default;

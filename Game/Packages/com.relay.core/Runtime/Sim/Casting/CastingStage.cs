@@ -78,7 +78,13 @@ namespace Relay.Sim
                     world.FireShot(hero, cast.CastId, shot);
                     AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
                 }
+                if (ability.Area is AreaDef area && area.ReleaseTick == castTick)
+                {
+                    GroundAreas.Release(world, hero, cast.CastId);
+                    AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
+                }
             }
+            GroundAreas.Work(world, tick);
         }
 
         private static void ReturnCharges(HeroState hero, int now)
@@ -159,6 +165,7 @@ namespace Relay.Sim
                 if (!Ramparts.TryPlace(world, tick, hero, castId, order.Aim, wall, out Rampart rampart)) return Refuse(tick, hero, order, CastRefusalReason.NoRoom);
                 world.Add(rampart);
             }
+            if (ability.Area is AreaDef area) world.Add(GroundAreas.Place(world, hero, castId, order.Aim, area));
             Accept(world, tick, hero, order, ability, castId);
             return true;
         }

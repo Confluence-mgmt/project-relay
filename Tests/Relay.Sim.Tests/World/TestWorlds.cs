@@ -54,6 +54,8 @@ namespace Relay.Sim.Tests.World
             world.FireFollowingShot(world.Heroes[4], 14, 1);
             var aim = Direction.From(new Vec2(-2, 1));
             world.SetRamparts(new[] { new Rampart(Team.Red, 5, 15, new Vec2(900, 700), aim, 5_000, 500, 110, 185), new Rampart(Team.Red, 6, 16, new Vec2(-900, 700), aim, 4_000, 400, 130, 205) });
+            var strip = new AreaDef(6, 17, 2, 3, 8_000, 800, 0, 165, new HitStatus(StatusKind.Slow, 3_000, 2), 9_000, AmountId.SableQ);
+            world.SetGroundAreas(new[] { new GroundArea(Team.Red, 5, 17, strip, new Vec2(100, 200), aim, 110), new GroundArea(Team.Red, 6, 18, strip, new Vec2(300, 400), aim, 111) });
             foreach (var hero in world.Heroes)
             {
                 hero.Gain(24_007);
@@ -111,7 +113,7 @@ namespace Relay.Sim.Tests.World
                 finisher: new StrikeDef(firstTick: 48, count: 1, everyTicks: 0, damage: 200, rangeMm: 3_200, halfAngleDegrees: 40),
                 walkingBp: 10_000),
             w: new AbilityDef(300, controlTick: 0,
-                guard: new GuardDef(windowTicks: 6, halfAngleDegrees: 60, damagePerStep: 75, bonusBpPerStep: 1_000, maxBonusBp: 4_000, buffTicks: 210)),
+                guard: new GuardDef(windowTicks: 6, halfAngleDegrees: 60, damagePerStep: 75, bonusBpPerStep: 1_000, maxBonusBp: 4_000, buffTicks: 210, shield: new ShieldDef(90, 60, AmountId.SableShield))),
             e: new AbilityDef(240, controlTick: 7, charges: 2, ticksBetweenCasts: 9, dash: new DashDef(firstTick: 0, ticks: 7, distanceMm: 4_500)),
             r: new AbilityDef(1_650, controlTick: 45, dash: new DashDef(firstTick: 6, ticks: 18, distanceMm: 2_000, stopsAtBodies: true),
                 shot: new ShotDef(releaseTick: 27, damage: 300, widthMm: 2_500, rangeMm: 15_000, speedMmPerSec: 18_000, pierces: false, executeBelowBp: 1_500)));

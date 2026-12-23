@@ -296,6 +296,8 @@ namespace Relay.Sim
             long bonusBp = Math.Min(guard.MaxBonusBp, blocked / guard.DamagePerStep * guard.BonusBpPerStep);
             target.DamageBuff = bonusBp > 0 ? new DamageBuff((int)bonusBp, world.Tick + guard.BuffTicks) : (DamageBuff?)null;
             if (guard.Haste is HasteDef haste) target.SpeedBuff = new SpeedBuff(haste.BonusBp, world.Tick + haste.Ticks);
+            // Against the next hit on this same tick it counts already. It has the number of the hit that it is for.
+            if (guard.Shield is ShieldDef shield) HeroEffects.GiveShield(world, tick, target, hit.CastId, target.EntityId, target.AmountOf(shield.AmountId, shield.Amount), shield.Ticks);
             return true;
         }
 

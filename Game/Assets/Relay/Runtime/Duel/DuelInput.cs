@@ -31,6 +31,12 @@ namespace Relay.Game
         /// <summary>The first seat of the side the player picks on the title, with 1 for blue and 2 for red. Null while he has not.</summary>
         public int? Seat;
 
+        /// <summary>F went down in this frame, and F is down. Only for the Smith.</summary>
+        public bool Claim, HoldsClaim;
+
+        /// <summary>Where the rams of a claim should go: 1 or 2, or a click on the upper or lower half of the small map.</summary>
+        public Relay.Sim.SmithLane? Lane;
+
         /// <summary>
         /// Whether the keys that are not in here are anybody's any more, such as P, Escape and the letters of a search. A window reads its own ones itself, but
         /// uses them only in its Filter and only when this is still true. Whoever takes everything leaves an empty one of these, and then it is false.

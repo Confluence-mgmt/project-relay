@@ -13,13 +13,14 @@ namespace Relay.Game
         public static DuelButtons Read(Camera view)
         {
             var pressed = new DuelButtons { HasKeys = true };
+            bool isLower = false;
             Keyboard keys = Keyboard.current;
             Mouse mouse = Mouse.current;
             if (keys != null)
             {
                 pressed.Again = keys.enterKey.wasPressedThisFrame | keys.numpadEnterKey.wasPressedThisFrame;
-                bool isRed = keys.digit2Key.wasPressedThisFrame;
-                pressed.Seat = keys.digit1Key.wasPressedThisFrame ? 0 : isRed ? 3 : (int?)null;
+                isLower = keys.digit2Key.wasPressedThisFrame;
+                pressed.Seat = keys.digit1Key.wasPressedThisFrame ? 0 : isLower ? 3 : (int?)null;
             }
             if (mouse == null) return Application.isFocused ? pressed : new DuelButtons();
 
@@ -37,6 +38,9 @@ namespace Relay.Game
                 pressed.E = keys.eKey.wasPressedThisFrame;
                 pressed.R = keys.rKey.wasPressedThisFrame;
                 pressed.Recall = keys.bKey.wasPressedThisFrame;
+                pressed.Claim = keys.fKey.wasPressedThisFrame;
+                pressed.HoldsClaim = keys.fKey.isPressed;
+                pressed.Lane = keys.digit1Key.wasPressedThisFrame ? Relay.Sim.SmithLane.Upper : isLower ? Relay.Sim.SmithLane.Lower : (Relay.Sim.SmithLane?)null;
             }
             if (!Application.isFocused) return new DuelButtons();
             if (Time.frameCount > focusedIn + 1) cameBackIn = Time.frameCount;

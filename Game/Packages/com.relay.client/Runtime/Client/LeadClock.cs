@@ -15,6 +15,9 @@ namespace Relay.Client
     {
         private const int Snapshots = 9, Orders = 24;
 
+        // On an uneven line one packet takes longer than another, and then no moment fits all answers. Up to this many ticks the middle between them is taken.
+        private const double UnevenTicks = 0.75;
+
         // The first guess is one packet each way. When that took longer than the first number, one was lost and sent again, and the
         // time says nothing. Then a usual one is the better guess, and a few orders later it is right anyway.
         private const double BelievedRoundTrip = 8, UsualRoundTrip = 3;
@@ -55,8 +58,9 @@ namespace Relay.Client
         {
             if (_orders.Count == Orders) _orders.Dequeue();
             _orders.Enqueue((from - sentAt, to - sentAt));
-            // When they contradict each other the line has changed, or this packet was held up. Either way the newest one counts.
-            while (Answered() is var (least, most) && least > most) _orders.Dequeue();
+            // When they contradict each other by a little, it is only an uneven line. By much, the line has changed: then only those stay that agree with the newest.
+            if (Contradiction() <= UnevenTicks) return;
+            while (Contradiction() > 0) _orders.Dequeue();
         }
 
         public void Run(double clock, double limit)
@@ -85,6 +89,7 @@ namespace Relay.Client
         /// </summary>
         private double Wanted(double clock)
         {
+            // On every frame, so without Linq: that makes a new object each time.
             double quickest = double.NegativeInfinity;
             foreach (double sample in _snapshots) quickest = Math.Max(quickest, sample);
             if (_snapshots.Count == 0) quickest = 0;
@@ -106,6 +111,8 @@ namespace Relay.Client
             }
             return (from + to) / 2;
         }
+
+        private double Contradiction() => Answered() is var (from, to) ? from - to : 0;
 
         /// <summary>What all answers agree on. The first is larger than the second when they do not.</summary>
         private (double From, double To) Answered()

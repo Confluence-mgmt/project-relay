@@ -1,0 +1,1 @@
+dotnet test Tests/Relay.Sim.Tests -c Release --nologo --filter "FullyQualifiedName~Bots" --logger "console;verbosity=detailed" 2>&1 | grep -vE "^\s+at (System|Xunit|Relay)|^\s*$|Passed Relay" | tail -150

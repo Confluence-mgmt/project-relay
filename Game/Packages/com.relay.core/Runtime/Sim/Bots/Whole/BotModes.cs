@@ -194,8 +194,7 @@ namespace Relay.Sim
 
     /// <summary>
     /// Moves with others: a jungle bot joins the better wave when someone of theirs is dead, and later in the match, and when a gate of
-    /// theirs is down all go through that hole together. Until then two waves that push are worth more than one: a team that went to one
-    /// gate with everybody as soon as it was ahead by two ranks lost 6 of 10 matches it led at 8:00 (22 December, 400 matches).
+    /// theirs is down all go through that hole together. Until then two waves that push are worth more than one.
     /// </summary>
     internal sealed class GroupMode : IBotMode
     {
@@ -271,8 +270,8 @@ namespace Relay.Sim
     /// <summary>
     /// Ends the match: goes in with the wave and hits the gate or core as soon as one own minion is in its reach, whatever the foes do.
     /// A push that turns round before the gate is worth nothing. It begins in three cases: a wave is about to arrive where the bot is, more
-    /// of the own team are alive, or it is late and the own team would not win at 15:00. Whoever would win may wait: teams of these bots beat
-    /// both those that always and those that never went in together (22 December, 200 matches each).
+    /// of the own team are alive, or it is late and the own team would not win at 15:00. Whoever would win may wait. Against bots that never
+    /// go in together late these win 68 of 100, against bots that always do 42 (22 December, 200 matches each, regular strength).
     /// </summary>
     internal sealed class AssaultMode : IBotMode
     {

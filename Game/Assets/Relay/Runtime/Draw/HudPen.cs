@@ -5,6 +5,8 @@ namespace Relay.Game
     /// <summary>Writes and fills on top of the picture. All sizes are for 1080 lines, times <see cref="Scale"/>.</summary>
     public sealed class HudPen
     {
+        private const int SmallestPixels = 10; // still to be read
+
         private GUIStyle text;
 
         public float Scale { get; private set; } = 1f;
@@ -18,20 +20,33 @@ namespace Relay.Game
             return true;
         }
 
-        /// <summary>A half-screen window gets smaller ones, but not so small that they cannot be read.</summary>
-        public static float ScaleOf(Camera view) => Mathf.Max(0.62f, view.pixelRect.height / 1080f);
-
-        public void Write(Rect where, string what, int size, Color color, TextAnchor side = TextAnchor.MiddleCenter)
+        /// <summary>The same for what lies on the fight itself, see <see cref="FightScaleOf"/>.</summary>
+        public bool PrepareFight(Camera view)
         {
-            text.alignment = side;
-            text.fontSize = Mathf.Max(11, Mathf.RoundToInt(size * Scale));
-            text.normal.textColor = new Color(0f, 0f, 0f, color.a * 0.8f);
-            text.Draw(new Rect(where.x + 1, where.y + 1, where.width, where.height), what, false, false, false, false);
-            text.normal.textColor = color;
-            text.Draw(where, what, false, false, false, false);
+            if (!Prepare(view)) return false;
+            Scale = FightScaleOf(view);
+            return true;
         }
 
-        /// <summary>For the windows of the interface: one of the ways to write that <see cref="Look"/> has, on a ground that is dark enough.</summary>
+        /// <summary>For a window of the interface, which has the picture to itself. In a small one it is not so small that it cannot be read.</summary>
+        public static float ScaleOf(Camera view) => Mathf.Max(0.62f, view.pixelRect.height / 1080f);
+
+        /// <summary>
+        /// For all that lies side by side on the fight. The picture is always 16 to 9, so with this scale everything keeps its place, and what does not
+        /// meet at 1920 never does. Only the letters stop getting smaller, at <see cref="SmallestPixels"/>.
+        /// </summary>
+        public static float FightScaleOf(Camera view) => view.pixelRect.height / 1080f;
+
+        /// <summary>On the picture itself, where the ground may be anything: with a shadow.</summary>
+        /// <param name="how">One of the ways to write that <see cref="Look"/> has.</param>
+        public void Write(Rect where, string what, Lettering how, Color color, TextAnchor side = TextAnchor.MiddleCenter)
+        {
+            var below = new Rect(where.x + 1f, where.y + 1f, where.width, where.height);
+            Put(below, what, how, new Color(0f, 0f, 0f, color.a * 0.8f), side);
+            Put(where, what, how, color, side);
+        }
+
+        /// <summary>On a ground of our own.</summary>
         public void Put(Rect where, string what, Lettering how, Color color, TextAnchor side = TextAnchor.MiddleCenter)
         {
             text.font = Look.FontOf(how.Face);
@@ -39,7 +54,6 @@ namespace Relay.Game
             text.fontSize = PixelsOf(how);
             text.normal.textColor = color;
             text.Draw(where, what, false, false, false, false);
-            text.font = null;
         }
 
         /// <summary>The text, or as much of its beginning as fits in this width, with an ellipsis. It makes new ones, so keep the answer.</summary>
@@ -50,11 +64,10 @@ namespace Relay.Game
             text.fontSize = PixelsOf(how);
             string shown = what;
             for (int length = what.Length - 1; length > 0 && text.CalcSize(new GUIContent(shown)).x > wide * Scale; length--) shown = what.Substring(0, length).TrimEnd() + "…";
-            text.font = null;
             return shown;
         }
 
-        private int PixelsOf(Lettering how) => Mathf.Max(9, Mathf.RoundToInt(how.Size * Scale));
+        private int PixelsOf(Lettering how) => Mathf.Max(SmallestPixels, Mathf.RoundToInt(how.Size * Scale));
 
         /// <summary>Makes everything smaller until so much fits in the width. Give the answer to <see cref="Resize"/> afterwards.</summary>
         /// <param name="wide">For 1080 lines.</param>

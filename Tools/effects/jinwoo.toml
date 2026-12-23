@@ -32,6 +32,84 @@ near = 2.0                # metres to the foe: the clip jinwoo_basic_r or _l
 far = 4.0                 # the clip _far. At 3 metres the clip _mid
 fist = 0.50               # metres his fist gets further out from near to far. The fire goes the rest of the way
 
+# ---- the moves: which clips each one is made of (Tools/animation/clips, without "jinwoo_") and what goes with it. The game knows none of this by itself ----
+#   clips   one, or one for each distance from lunge.near to lunge.far       blend   ticks until it has taken over from what he did before
+#   ways    the same move while he walks, ahead and then every 45 degrees to his left       legs = true: his legs run on under it while he walks
+#   free    from this tick on a step ends it. Without it he cannot walk, or walks in it     stays = true: he holds the end until something else comes
+#   turns = true: he looks where he walks to, not where the move is aimed                   ghosts = true: leaves the images of [ghosts]
+#   rows, hit, last   the effects of the move, of each blow that hit, and of its last blow. heavy = true: every hit is a heavy one
+#   aura, flames      the curves of that name under [aura] and [flames]. The flames are on the fist of the last blow
+#   For a move that is held: clips = arms up, hold = a loop while it lasts, walk = one or eight loops with the arms up, shake = for each blow it stops,
+#   lower = arms down, parry = the effects of each blow it stops. A row with held = true plays round and round until the arms go down.
+[moves]
+idle = "idle"
+run = "run"
+[moves.basic_right]
+clips = ["basic_r", "basic_r_mid", "basic_r_far"]
+rows = "basic_r"
+hit = "basic_hit"
+blend = 3
+free = 7
+legs = true
+[moves.basic_left]
+clips = ["basic_l", "basic_l_mid", "basic_l_far"]
+rows = "basic_l"
+hit = "basic_hit"
+blend = 3
+free = 7
+legs = true
+[moves.q]
+clips = ["q"]
+ways = ["q_forward", "q_left45", "q_left90", "q_left135", "q_back", "q_right135", "q_right90", "q_right45"]
+rows = "q"
+hit = "q_hit"
+last = "q_heavy"
+aura = "q"
+flames = "q"
+blend = 3
+[moves.w]
+clips = ["w"]
+rows = "w"
+blend = 0
+legs = true
+turns = true
+[moves.block]             # a guard without shake goes over into this one when it stops a blow
+clips = ["w_block"]
+rows = "w_block"
+blend = 1
+legs = true
+turns = true
+[moves.e]
+clips = ["e"]
+rows = "e"
+blend = 1
+free = 8
+ghosts = true
+[moves.r]
+clips = ["r"]
+rows = "r"
+hit = "r_hit"
+heavy = true
+aura = "r"
+blend = 3
+[moves.stun]
+clips = ["stun"]
+blend = 2
+stays = true
+[moves.death]
+clips = ["death"]
+blend = 2
+stays = true
+[moves.victory]
+clips = ["victory"]
+rows = "victory"
+aura = "victory"
+blend = 3
+stays = true
+[power]                   # what he stole with a block, from the tick of the block on
+aura = "w_block"
+flames = "w_block"        # on both fists
+
 # ---- basic attack -------------------------------------------------------------------------------------------------------------
 [[basic_r]]
 at = 5.4

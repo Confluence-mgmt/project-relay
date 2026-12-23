@@ -1,0 +1,75 @@
+# Victory: he beats the axe on the shield twice, then holds it up to the sky. 78 ticks, the last pose stays.
+name = "braum_victory"
+use = "braum_stance"
+ticks = 78
+ends = "sky"
+legs = "stand"
+[poses.open]
+hips = [0, -0.02, -0.12]
+hips_rot = [-18, 2, 0]
+chest_rot = [-26, 2, 4]
+head_rot = [0, 4, 0]
+hand_l = [-0.24, 0.52, 1.06]
+elbow_l = 62
+shield = [-6, 10, 0]
+hand_r = [0.72, 0.36, 1.34]
+elbow_r = 80
+axe = [-24, 74, 60]
+[poses.beat]
+hips = [0, 0.02, -0.16]
+hips_rot = [-10, 6, 0]
+chest_rot = [2, 12, -2]
+head_rot = [0, 8, 0]
+hand_l = [-0.28, 0.48, 1.04]
+elbow_l = 62
+shield = [-14, 8, 0]
+hand_r = [0.44, 0.74, 1.10]
+elbow_r = 66
+axe = [30, 48, 80]
+[poses.sky]
+hips = [0, -0.02, -0.12]
+hips_rot = [-10, -4, 0]
+chest_rot = [-16, -12, -6]
+head_rot = [-6, -16, 0]
+hand_l = [-0.58, 0.18, 0.98]
+elbow_l = 62
+shield = [48, 6, 0]
+hand_r = [0.40, 0.14, 1.98]
+elbow_r = 70
+axe = [0, 84, 0]
+[[key]]
+at = 0
+pose = "guard"
+[[key]]
+at = 10
+pose = "open"
+[[key]]
+at = 14
+pose = "beat"
+arrive = 1.4
+[[key]]
+at = 20
+pose = "open"
+[[key]]
+at = 24
+pose = "beat"
+arrive = 1.4
+[[key]]
+at = 30
+pose = "beat"
+hips = [0, -0.02, -0.20]
+chest_rot = [-4, 20, 0]
+hand_r = [0.54, 0.40, 0.96]
+axe = [-10, 40, 40]
+[[key]]
+at = 42
+pose = "sky"
+arrive = 0.4
+[[key]]
+at = 48
+pose = "sky"
+hand_r = [0.40, 0.13, 2.01]
+chest_rot = [-16, -15, -6]
+[[key]]
+at = 78
+pose = "sky"

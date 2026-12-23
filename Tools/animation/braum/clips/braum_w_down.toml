@@ -1,0 +1,11 @@
+# The shield comes down, he is ready again.
+name = "braum_w_down"
+use = "braum_stance"
+ticks = 9
+legs = "stand"
+[[key]]
+at = 0
+pose = "wall"
+[[key]]
+at = 9
+pose = "guard"

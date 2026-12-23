@@ -1,0 +1,46 @@
+# Stunned: the shield hangs, the axe drags, the head rolls. No guard at all, so everyone sees that he may be hit. Loops.
+name = "braum_stun"
+use = "braum_stance"
+ticks = 44
+loop = true
+legs = "stand"
+[poses.slump]
+hips = [0, 0.0, -0.20]
+hips_rot = [-10, 6, 0]
+chest_rot = [-10, 32, 4]
+head_rot = [4, 44, 10]
+hand_l = [-0.52, 0.30, 0.78]
+elbow_l = 70
+shield = [64, -18, 14]
+hand_r = [0.48, 0.30, 0.78]
+elbow_r = 60
+axe = [-30, -34, 0]
+[[key]]
+at = 0
+pose = "slump"
+[[key]]
+at = 11
+pose = "slump"
+hips = [0.06, -0.01, -0.22]
+chest_rot = [-15, 28, 13]
+head_rot = [-10, 40, 24]
+hand_r = [0.54, 0.26, 0.76]
+[[key]]
+at = 22
+pose = "slump"
+hips = [0.01, 0.04, -0.24]
+chest_rot = [-10, 40, 2]
+head_rot = [0, 54, 0]
+hand_l = [-0.50, 0.36, 0.72]
+hand_r = [0.46, 0.38, 0.74]
+[[key]]
+at = 33
+pose = "slump"
+hips = [-0.06, 0, -0.21]
+chest_rot = [-4, 30, -10]
+head_rot = [16, 42, -20]
+hand_l = [-0.58, 0.24, 0.76]
+[[feet]]
+at = 0
+foot_l = [-0.24, 0.22, 0, 16, 0]
+foot_r = [0.26, -0.20, 0, -34, 0]

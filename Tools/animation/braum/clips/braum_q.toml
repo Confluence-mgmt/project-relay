@@ -1,0 +1,111 @@
+# Sweep: one flat stroke from far behind his right to far past his left, everything in front of him. The blade is dead ahead on the tick it lands,
+# and the rules' whole arc is cut within a tick and a half round it. Drawn to land on 6, free on 12.
+name = "braum_q"
+use = "braum_stance"
+ticks = 24
+legs = "stand"
+[marks]
+strike = { rule = "sweep", drawn = 6 }
+free = { rule = "sweep_free", drawn = 12 }
+[lead]
+hips = 0.8
+chest = 0.4
+
+[poses.load]      # wound up like a spring, low, the axe out behind him
+hips = [0.06, -0.10, -0.30]
+hips_rot = [-56, 8, 4]
+chest_rot = [-80, 12, 6]
+head_rot = [-10, 9, 0]
+hand_l = [-0.28, 0.54, 1.02]
+shield = [-10, 6, 0]
+hand_r = [0.62, -0.40, 1.02]
+elbow_r = 80
+axe = [-150, 6, 84]
+
+[poses.strike]
+hips = [-0.02, 0.08, -0.32]
+hips_rot = [6, 14, 0]
+chest_rot = [18, 26, -2]
+head_rot = [0, 13, 0]
+hand_l = [-0.64, 0.04, 1.00]
+shield = [82, 6, 0]
+hand_r = [0.16, 0.74, 0.98]
+elbow_r = 70
+axe = [0, 0, 88]
+
+[poses.through]
+hips = [-0.06, 0.06, -0.30]
+hips_rot = [40, 10, -4]
+chest_rot = [64, 20, -8]
+head_rot = [14, 11, 0]
+hand_l = [-0.62, -0.26, 1.04]
+shield = [140, 8, 0]
+hand_r = [-0.40, 0.58, 1.10]
+elbow_r = 84
+axe = [112, 10, 84]
+
+[[key]]
+at = 0
+pose = "guard"
+[[key]]
+at = 2.6
+pose = "load"
+[[key]]
+at = 3.4
+pose = "load"
+chest_rot = [-83, 12, 6]
+axe = [-156, 6, 84]
+[[key]]
+at = 6
+pose = "strike"
+arrive = 1.2
+leave = 1.0
+[[key]]
+at = 8.2
+pose = "through"
+[[key]]
+at = 11
+pose = "through"
+chest_rot = [68, 18, -8]
+axe = [122, 12, 80]
+[[key]]            # brings it home over his head, in no hurry
+at = 16.5
+pose = "guard"
+hips = [0, 0, -0.22]
+hips_rot = [-6, 8, 0]
+chest_rot = [4, 14, 0]
+hand_l = [-0.56, 0.20, 1.04]
+shield = [58, 8, 0]
+hand_r = [0.36, 0.30, 1.42]
+axe = [30, 62, 30]
+[[key]]
+at = 24
+pose = "guard"
+
+[[feet]]
+at = 0
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -56, 0]
+[[feet]]
+at = 3.4
+foot_l = [-0.27, 0.34, 0, 4, 0]
+foot_r = [0.30, -0.32, 0, -64, 0]
+[[feet]]
+at = 6
+foot_r = [0.30, -0.32, 0, -30, 30]
+[[feet]]
+at = 8.2
+foot_r = [0.30, -0.32, 0, -4, 46]
+foot_l = [-0.27, 0.34, 0, 20, 0]
+[[feet]]
+at = 12
+foot_r = [0.30, -0.32, 0, -4, 46]
+foot_l = [-0.27, 0.34, 0, 20, 0]
+[[feet]]
+at = 18
+foot_r = [0.30, -0.32, 0, -44, 12]
+foot_l = [-0.27, 0.34, 0, 10, 0]
+[[feet]]
+at = 24
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -56, 0]

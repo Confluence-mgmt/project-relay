@@ -1,0 +1,29 @@
+# A blow on the shield: it is driven back a hand's breadth and pushed out again. The game lays it over whatever he does behind the shield.
+name = "braum_w_hit"
+use = "braum_stance"
+ticks = 10
+ends = "wall"
+legs = "stand"
+[[key]]
+at = 0
+pose = "wall"
+leave = 2
+[[key]]
+at = 1.2
+pose = "wall"
+hips = [0.02, -0.06, -0.35]
+chest_rot = [-24, 9, 3]
+head_rot = [-3, 6, 0]
+hand_l = [-0.13, 0.40, 0.92]
+shield = [-7, 14, -5]
+axe = [-82, 24, 0]
+[[key]]
+at = 4
+pose = "wall"
+hips = [0.02, 0.03, -0.36]
+chest_rot = [-13, 20, 0]
+hand_l = [-0.09, 0.53, 0.88]
+shield = [2, 2, 2]
+[[key]]
+at = 10
+pose = "wall"

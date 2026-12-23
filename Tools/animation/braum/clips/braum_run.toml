@@ -1,0 +1,52 @@
+# Braum's run, 5 metres a second. Two heavy steps in 20 ticks. The shield rides in front, the axe trails low and wide. His right foot lands on tick 0.
+name = "braum_run"
+use = "braum_stance"
+ticks = 20
+loop = true
+legs = "run"
+speed = 5.0
+
+[style]
+cycle = 20
+duty = 0.28
+width = 0.13
+drop = -0.13
+bob = 0.055
+lean = 13
+kick = 0.8
+hip_roll = 7
+sway = 0.035
+
+[lead]
+chest = 0.5
+
+[poses.right_step]
+hips = [0, 0, 0]
+hips_rot = [0, 0, 0]
+chest_rot = [-26, 26, 6]
+head_rot = [-2, 11, 0]
+hand_l = [-0.36, 0.46, 1.00]
+elbow_l = 60
+shield = [14, 4, 5]
+hand_r = [0.66, -0.16, 0.98]
+elbow_r = 66
+axe = [-122, 14, 0]
+
+[poses.left_step]
+hips = [0, 0, 0]
+hips_rot = [0, 0, 0]
+chest_rot = [-10, 28, -6]
+head_rot = [2, 11, 0]
+hand_l = [-0.42, 0.36, 1.03]
+elbow_l = 60
+shield = [22, 8, -4]
+hand_r = [0.64, 0.02, 0.96]
+elbow_r = 62
+axe = [-104, 8, 0]
+
+[[key]]
+at = 0.5
+pose = "right_step"
+[[key]]
+at = 10.5
+pose = "left_step"

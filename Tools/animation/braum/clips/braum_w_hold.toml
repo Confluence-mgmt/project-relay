@@ -1,0 +1,24 @@
+# Behind the shield, held. He breathes and leans on it. Loops as long as the rules let him stand.
+name = "braum_w_hold"
+use = "braum_stance"
+ticks = 44
+loop = true
+legs = "stand"
+[[key]]
+at = 0
+pose = "wall"
+[[key]]
+at = 15
+pose = "wall"
+hips = [0.04, -0.02, -0.31]
+chest_rot = [-18, 14, 1]
+hand_l = [-0.10, 0.49, 0.93]
+hand_r = [0.63, -0.12, 0.97]
+axe = [-70, 35, 0]
+[[key]]
+at = 30
+pose = "wall"
+hips = [0.0, 0.03, -0.355]
+chest_rot = [-14, 20, -1]
+hand_l = [-0.10, 0.52, 0.875]
+axe = [-78, 26, 0]

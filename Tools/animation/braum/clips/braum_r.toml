@@ -1,0 +1,76 @@
+# Rampart: from behind the held shield he heaves it over his head and drives its foot into the ground. The wall stands on that tick. Drawn for 17.
+name = "braum_r"
+use = "braum_stance"
+ticks = 36
+legs = "stand"
+[marks]
+wall = { rule = "wall", drawn = 17 }
+[lead]
+hips = 0.8
+[poses.heave]
+hips = [0.03, -0.09, -0.07]
+hips_rot = [-26, -8, 0]
+chest_rot = [-24, -16, 4]
+head_rot = [0, -6, 0]
+hand_l = [-0.20, 0.34, 1.66]
+elbow_l = 95
+shield = [0, 38, 0]
+hand_r = [0.72, 0.02, 1.24]
+elbow_r = 84
+axe = [-70, 62, 0]
+[poses.planted]
+hips = [0.0, 0.10, -0.44]
+hips_rot = [-18, 22, 0]
+chest_rot = [-6, 38, 0]
+head_rot = [0, 14, 0]
+hand_l = [-0.10, 0.62, 0.70]
+elbow_l = 60
+shield = [0, -3, 0]
+hand_r = [0.70, 0.02, 0.86]
+elbow_r = 74
+axe = [-62, 38, 0]
+[[key]]
+at = 0
+pose = "guard"
+[[key]]
+at = 4
+pose = "wall"
+[[key]]
+at = 11
+pose = "heave"
+[[key]]
+at = 13.5
+pose = "heave"
+hand_l = [-0.20, 0.32, 1.70]
+shield = [0, 42, 0]
+[[key]]
+at = 17
+pose = "planted"
+arrive = 1.5
+[[key]]
+at = 19
+pose = "planted"
+hips = [0.0, 0.12, -0.47]
+chest_rot = [-6, 42, 0]
+[[key]]
+at = 25
+pose = "planted"
+[[key]]
+at = 36
+pose = "guard"
+[[feet]]
+at = 0
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -56, 0]
+[[feet]]
+at = 17
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -30, 36]
+[[feet]]
+at = 25
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -30, 36]
+[[feet]]
+at = 36
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -56, 0]

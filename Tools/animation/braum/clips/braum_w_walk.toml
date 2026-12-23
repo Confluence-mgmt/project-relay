@@ -1,0 +1,45 @@
+# Walking behind the shield, half his speed. The shield stays on the aim, the legs go to any side: @0 ahead, @90 to his left, @180 backwards.
+name = "braum_w_walk"
+use = "braum_stance"
+ticks = 24
+loop = true
+legs = "run"
+speed = 2.5
+[style]
+behind = 0.03
+cycle = 24
+duty = 0.385
+width = 0.17
+drop = -0.24
+bob = 0.020
+lean = 4
+kick = 0.40
+hip_yaw = 6
+open = 0.5
+[poses.walk]
+hips = [0, 0, 0]
+hips_rot = [0, 4, 0]
+chest_rot = [-14, 18, 0]
+head_rot = [0, 13, 0]
+guard_l = [-0.22, 0.46, -0.24]
+elbow_l = 62
+shield = [0, 5, 0]
+guard_r = [0.58, 0.04, -0.20]
+elbow_r = 62
+axe = [-74, 30, 0]
+[[key]]
+at = 0
+pose = "walk"
+[[key]]
+at = 6
+pose = "walk"
+chest_rot = [-16, 19, 2]
+shield = [-2, 6, 2]
+[[key]]
+at = 12
+pose = "walk"
+[[key]]
+at = 18
+pose = "walk"
+chest_rot = [-12, 19, -2]
+shield = [2, 6, -2]

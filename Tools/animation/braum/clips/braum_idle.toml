@@ -1,0 +1,40 @@
+# Braum ready. Slow and heavy: he breathes, the shield sinks and comes up, once he rolls the axe in his fist. 80 ticks.
+name = "braum_idle"
+use = "braum_stance"
+ticks = 80
+loop = true
+legs = "stand"
+
+[[key]]
+at = 0
+pose = "guard"
+[[key]]            # breathes in: rises, the shield comes up with the chest
+at = 20
+pose = "guard"
+hips = [0.03, -0.05, -0.14]
+chest_rot = [-29, 8, 2]
+head_rot = [2, 5, 0]
+hand_l = [-0.43, 0.40, 1.13]
+shield = [21, 13, 2]
+hand_r = [0.61, 0.01, 1.15]
+axe = [-46, 57, 0]
+shrug_r = 5
+shrug_l = 5
+[[key]]            # sinks over the front leg, looks over the rim
+at = 44
+pose = "guard"
+hips = [-0.03, 0.02, -0.21]
+hips_rot = [-29, 8, 0]
+chest_rot = [-22, 18, -1]
+head_rot = [-2, 12, 0]
+hand_l = [-0.40, 0.45, 1.03]
+shield = [13, 7, -2]
+hand_r = [0.59, 0.07, 1.05]
+axe = [-58, 42, 0]
+[[key]]            # the axe turns once in his fist
+at = 60
+pose = "guard"
+hips = [0.02, -0.03, -0.18]
+chest_rot = [-28, 11, 1]
+hand_r = [0.61, 0.03, 1.12]
+axe = [-44, 60, 40]

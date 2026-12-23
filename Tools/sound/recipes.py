@@ -160,3 +160,25 @@ def victory(k):
 def defeat(k):
     """Two that fall, and it goes out."""
     return room(layers((hit(DRUM[0], .5, -7, 42, 500), 0, 0), (steel(.8, 294, 870), -7, 0), (glow(.8, 73.4, 0, .003), -7, 0), (hit(DRUM[1], .6, -9, 42, 450), 0, 480), (hit(CAJON[1], .3, -12, None, 1800), -6, 480), (steel(1.3, 220, 871), -8, 480), (glow(1.7, 55*1.5, -1, .003, .45), -3, 480)), .16, .5)
+
+
+# ---- signs and the clock of the match
+def reed(f, long, up=.004, shake=0., bright=.62):
+    """A blown reed: only odd multiples, with a hard edge when it warns and a soft one when it is a horn."""
+    t = np.arange(n(long))/RATE; p = 2*np.pi*f*np.cumsum(1+shake*np.sin(2*np.pi*5.2*t))/RATE; x = sum(bright**((m-1)/2)/m**.5*np.sin(m*p+m) for m in range(1, 14, 2) if m*f < 9000); return fade(x/np.abs(x).max(), up, min(.05, long*.4))
+def danger_deadly(k): return room(bite(layers((reed(622, .085), -2, 0), (reed(740, .085), -1, 105), (reed(932, .17), 0, 210), (crack(900, .008), -10, 0), (crack(901, .008), -10, 105), (crack(902, .008), -9, 210), (hit(DRUM[0], .16, 0, 60, 600), -4, 0), (hit(DRUM[1], .20, -2, 60, 600), -3, 210)), 2, 2), .05, .2)
+def danger_aimed(k): return room(layers((reed(622, .08), -1, 0), (reed(740, .13), 0, 110), (crack(904, .008), -11, 0), (crack(905, .008), -11, 110)), .05, .2)
+def danger_gate(k):
+    creak = noise(.22, 906, 500, 2600)*(.5+.5*np.sign(np.sin(2*np.pi*np.cumsum(np.linspace(22, 46, n(.22)))/RATE))); return room(layers((reed(311, .20), 0, 0), (reed(415, .10), -9, 0), (fade(band(creak, 500, 2600), .001, .05), -9, 20), (hit(CAJON[0], .10, -5, 90), -5, 0)), .05, .2)
+def low_health(k): beat = lambda i, tune: hit(DRUM[i], .16, tune, 62, 420); return room(bite(layers((beat(0, 2), 0, 0), (beat(1, -1), -2, 170), (reed(233, .34, .03, .004), -8, 30)), 5, 3), .06, .2)
+def crit(k): u = UP[k]; return room(layers((crack(910+k, .012, 2200, 12000), 0, 0), (hit(SLAP[k], .06, 5+u, 1500, 11000), -1, 0), (hit(ANVIL[k], .13, 5+u, 2600, 12000, .1), -9, 1), (drop(420, 220, .05), -14, 0)), .04, .14)
+def item_sign(k): f = 988*2**(UP[k]/12); return room(layers((ring([(f, 1, .07), (f*2.76, .35, .03)], .22, 915+k), 0, 0), (ring([(f*.75, 1, .08), (f*2.07, .3, .03)], .22, 918+k), -3, 55), (crack(921+k, .005, 2500, 9000), -14, 0)), .06, .2)
+def horn(f, long, at, loud=0): """Far away: soft in, dull, and the hill gives it back."""; return (band(reed(f, long, .09, .003, .5), 90, 1500), loud, at)
+def horn_wave(k): return room(layers(horn(147, 1.05, 0), horn(220, .95, 25, -7), horn(294, .8, 40, -14)), .35, .5, high=1800)
+def horn_rams(k): return room(layers(horn(110, .62, 0), horn(165, .6, 15, -7), horn(147, .95, 560), horn(220, .9, 580, -7), (hit(DRUM[0], .35, -6, 55, 380), -6, 40), (hit(DRUM[1], .35, -8, 55, 380), -5, 580)), .35, .5, high=1800)
+def overtime(k): return room(layers((great(1.5, -19), -1, 0), (hit(DRUM[0], .45, -5, 55, 500), -2, 0), horn(147, 1.3, 120, -5), horn(175, 1.2, 420, -6), horn(220, 1.1, 720, -6), (great(1.1, -19, 1), -5, 720), (glow(1.8, 73.4, 0, .003, .45), -9, 5)), .22, .5)
+def recall(k):
+    long = 1.0; t = np.arange(n(long))/RATE; tone = sum(a*np.sin(2*np.pi*np.cumsum(f*2**(5*(t/long)**1.5/12))/RATE+p) for f, a, p in ((294, 1, 0), (296, .7, 1), (441, .6, 2), (588, .3, .5)))*(.35+.65*t/long); return room(layers((hit(CAJON[2], .05, 6, 250), -12, 0), (fade(tone/np.abs(tone).max(), .002, .45), -1, 0), (flame(long, 925, 700, 3600, .002), -19, 0)), .1, .3)
+def recall_home(k): return room(layers(*[(steel(.9, f, 927+i), -4-i, at) for i, (f, at) in enumerate(((440, 0), (587, 70), (880, 140)))], (glow(.9, 147, 0, .002, .4), -6, 0), (hit(DRUM[1], .2, -1, 62, 500), -8, 0)), .14, .4)
+def recall_broken(k): return room(layers((hit(MUTED[0], .10, 0, 100, 1500), -1, 0), (ring([(440, 1, .05), (443, .8, .05)], .16, 930), -3, 0), (ring([(330, 1, .07), (332, .8, .07)], .2, 931), -3, 80)), .05, .2)
+def ping(k): u = 2**((0, -2)[k]/12); bar = lambda f, s: ring([(f, 1, .06), (f*2.76, .4, .025), (f*5.4, .15, .01)], .2, s); return room(layers((bar(1175*u, 935), -2, 0), (bar(1568*u, 936), 0, 85), (crack(937, .004, 3000, 9000), -15, 0)), .05, .2)

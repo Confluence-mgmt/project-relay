@@ -66,4 +66,11 @@ T-133. `Game/Assets/Relay/Runtime/Sound`, tested in `SoundTests` with a stand-in
 - A gate, a wave, a camp, the Smith, a takedown, victory and defeat have sounds of their own. The shop says itself what it did (`ShopWindow.Heard`), `Sound.Choose` waits for the choice of a spec.
 - Loudness hangs on the sliders of the settings: everything, fights, interface. They are read from the player's file at the start.
 - Unity's sound buffer is 512 samples instead of 1024, or each blow would come up to 20 ms late. If it crackles on a weak PC, that is the number.
+- **Signs, before it happens** (`SoundSigns`, T-148). A reed, because nothing else in a fight sounds like one. Two pulses: an enemy's ultimate comes at me, or his wall
+  rises under my feet. Three that climb: the same, or a gate, and it may kill me. That one is the loudest sound of the game, nothing takes its voice and nothing pushes it down.
+  One low pulse: a gate has turned on me. Two beats of a heart: less than a quarter of my health, once until I have a third again.
+- "May kill me" is a careful guess: half as much again as the kit's own damage, plus what finishes off, against health and shields. The game does not know the enemy's items or level here.
+- A sign is made only from a hero, a shot, a seam or a gate that the server shows this player. Tests put the enemy into the fog and hear nothing.
+- The clock is public: one horn for the first wave, two and a drum for each wave with rams, a great bell at 15:00. Recall has a beginning, an end and a break, a hint for the rams' road sounds for our side.
+- `SoundBook.IsCrit` and `SoundBook.Worked` wait for the server: no message tells of a crit or of a passive yet. Whoever puts them on the wire writes one line each.
 - Braum is plain on purpose, he gets a new kit. Kite has a short string, thin air and a dry tick.

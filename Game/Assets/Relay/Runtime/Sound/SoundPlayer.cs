@@ -165,7 +165,7 @@ namespace Relay.Game
                 if (!voice.IsUsed) continue;
                 SoundDef def = SoundTable.Sounds[(int)voice.Sound];
                 float fade = now < voice.Fades ? 1f : (float)Math.Max(0, 1 - (now - voice.Fades) / FadeSeconds);
-                voice.Source.volume = voice.Gain * fade * (def.Ducks || def.Group != SoundGroup.Fight ? 1f : left) * Loudness(def.Group);
+                voice.Source.volume = voice.Gain * fade * (def.Ducks || def.Rank == 0 || def.Group != SoundGroup.Fight ? 1f : left) * Loudness(def.Group);
             }
         }
 

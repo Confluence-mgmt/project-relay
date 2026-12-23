@@ -87,7 +87,7 @@ class Timing(unittest.TestCase):
         falls = next(k["at"] for k in clip("death")["key"] if k["pose"] == "fallen")
         for k in (1, 2): self.assertLess(abs(dsp.onset(dsp.wav(make.MADE/f"death_{k}.wav"), falls/30*1000)-falls/30*1000), 8)
     def test_every_sound_is_used_and_exists(self):
-        used = {r[k] for m in MOVES.values() for r in m for k in ("sound", "again", "also", "minion", "gate") if k in r}
+        used = {r[k] for m in MOVES.values() for r in m for k in ("sound", "again", "also", "minion", "gate", "crit") if k in r}
         # The rest is no move of a hero. The game names those itself: a sound that nobody plays is a file too many.
         code = "".join(p.read_text() for p in make.GAME.glob("Runtime/**/*.cs") if p.name != "SoundTable.cs"); rest = {s for s in SOUNDS if s not in used and not re.search(rf"\bSound\.{make.pascal(s)}\b", code)}; self.assertEqual(rest - set(LATER), set())
 
@@ -109,6 +109,9 @@ class Mix(unittest.TestCase):
     def test_big_blows_are_louder_than_small_ones(self):
         h = {s: t["level"]+t["volume"] for s, t in SOUNDS.items()}
         for a, b in (("r_kick", "q_last"), ("q_last", "basic_hit"), ("basic_hit", "jab"), ("jab", "minion_hit"), ("minion_hit", "gold"), ("gold", "swing"), ("perfect", "guard_hit")): self.assertGreater(h[a], h[b], (a, b))
+    def test_the_strongest_sign_is_for_what_can_kill(self):
+        h = {s: t["level"]+t["volume"] for s, t in SOUNDS.items()}; self.assertEqual(max(h, key=h.get), "danger_deadly"); self.assertGreater(h["danger_aimed"], h["danger_gate"]); self.assertEqual({s for s, t in SOUNDS.items() if t["first"] == 0}, {"danger_deadly", "danger_aimed", "danger_gate", "low_health"})
+        self.assertLess(h["horn_rams"], h["basic_hit"]); self.assertLess(h["horn_wave"], h["basic_hit"])
     def test_far_and_foreign_is_quieter(self):
         self.assertLess(TABLE["mix"]["other_hero"], -3); self.assertLess(TABLE["mix"]["minion"], TABLE["mix"]["other_hero"])
         self.assertEqual(mix.volume(0, True), 0); self.assertEqual(mix.volume(0, False), TABLE["mix"]["other_hero"]); self.assertAlmostEqual(mix.volume(TABLE["mix"]["half"], True), -6, delta=.01)

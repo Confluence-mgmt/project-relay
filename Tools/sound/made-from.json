@@ -243,6 +243,44 @@
    "gong_fff"
   ]
  },
+ "crit_1.wav": {
+  "sha256": "d9a308485fcbecd0983c21a8a2946441c223b22c4066ca487417c02733a9d68b",
+  "recordings": [
+   "Anvil_Hit1_v3_rr1_Mid",
+   "slapstick_rr2"
+  ]
+ },
+ "crit_2.wav": {
+  "sha256": "54f2c98a532cdd10103eee2c4a6a5c176628d6b0c071cc9807ccdeba357c4965",
+  "recordings": [
+   "Anvil_Hit2_v3_rr1_Mid",
+   "slapstick_rr3"
+  ]
+ },
+ "crit_3.wav": {
+  "sha256": "d9d720e812583db42b6741fadef6e10a60950a8c39feebc9429eee1e3b1a751d",
+  "recordings": [
+   "Anvil_Hit3_v3_rr1_Mid",
+   "slapstick_rr1"
+  ]
+ },
+ "danger_aimed_1.wav": {
+  "sha256": "a23148ddd008635e8677ab9cfd57e67e036df71e67e2ee69410fd238eda991d0",
+  "recordings": []
+ },
+ "danger_deadly_1.wav": {
+  "sha256": "57b8cab212d397cb68c7c678125c5479400c386231cf8425f344e5d478f0545b",
+  "recordings": [
+   "BDrumNew_hit_v7_rr1_Sum",
+   "BDrumNew_hit_v7_rr2_Sum"
+  ]
+ },
+ "danger_gate_1.wav": {
+  "sha256": "e0f45d70adfbf0aa67463f1676e86942df948d19b1ba55cfca8523fdb64d2373",
+  "recordings": [
+   "Cajon_hit1_fff_rr1"
+  ]
+ },
  "dash_1.wav": {
   "sha256": "0af6c97ea26260a496b41a00693f8bbcfa364c4efbda5673249173554650771a",
   "recordings": [
@@ -431,6 +469,29 @@
   "sha256": "fe9e9c36cdd417c0dbd0f1446c72cb930c8a0a751119f23720c3d051b0644914",
   "recordings": []
  },
+ "horn_rams_1.wav": {
+  "sha256": "ca42a042598b8b1afd5195ecabc966824d85e606ee199dad521bef315f8c6651",
+  "recordings": [
+   "BDrumNew_hit_v7_rr1_Sum",
+   "BDrumNew_hit_v7_rr2_Sum"
+  ]
+ },
+ "horn_wave_1.wav": {
+  "sha256": "87dc0cba2236c3c990afce88d1724c2dc284190b9bef0cdd66c743162a08174b",
+  "recordings": []
+ },
+ "item_sign_1.wav": {
+  "sha256": "d8c8699edcaeb4d3d5f33e1255420d94a6d1a1344e2325f94f29437f80f19a33",
+  "recordings": []
+ },
+ "item_sign_2.wav": {
+  "sha256": "a8be96e12d718b97b98acda541f85609fceacbb8070c4f6ddd2c985e944b4a20",
+  "recordings": []
+ },
+ "item_sign_3.wav": {
+  "sha256": "3f7659560d5876df8b87f057bb995cc9aedc41c6c9ef4f7bf7d0e7910dd8f28b",
+  "recordings": []
+ },
  "jab_1.wav": {
   "sha256": "51494a7eac9877e4454e33582cb9d49ab8857f4d58d4cf94e5fe7a66e4b8c111",
   "recordings": [
@@ -461,6 +522,13 @@
    "BDrumNew_hit_v7_rr1_Sum",
    "Cajon_hit1_fff_rr2",
    "slapstick_rr3"
+  ]
+ },
+ "low_health_1.wav": {
+  "sha256": "c891870e48a5903f16c5f2f760c29122b27e45c9e53cd08b26f52078ca1b1102",
+  "recordings": [
+   "BDrumNew_hit_v7_rr1_Sum",
+   "BDrumNew_hit_v7_rr2_Sum"
   ]
  },
  "minion_clash_1.wav": {
@@ -550,6 +618,15 @@
   "sha256": "cc065f42e0af3f542d15a88c7891e045c567ca48e4ce0c67c5f4d405fff3824e",
   "recordings": []
  },
+ "overtime_1.wav": {
+  "sha256": "d97122934c860d060bab57552bee94ef926aa7e6c4cc0676bc9bf909c4a81a77",
+  "recordings": [
+   "Anvil_Hit1_v3_rr1_Mid",
+   "Anvil_Hit2_v3_rr1_Mid",
+   "BDrumNew_hit_v7_rr1_Sum",
+   "gong_fff"
+  ]
+ },
  "perfect_1.wav": {
   "sha256": "b05d7e70144540107ecb4a9815b7eef399b1a5bc87a62538dbd5269e9835b8a9",
   "recordings": [
@@ -576,6 +653,14 @@
    "Darbuka_1_hit_vl2_rr1",
    "gong_fff"
   ]
+ },
+ "ping_1.wav": {
+  "sha256": "9569af0ccc027d0c413cea60261985e980e098eec3b691f0b39ae7abe4ec79d2",
+  "recordings": []
+ },
+ "ping_2.wav": {
+  "sha256": "c2d228c0cec09c3e4b1139574d950a9409fa0c73954dc3905111a49009a70c5a",
+  "recordings": []
  },
  "q_last_1.wav": {
   "sha256": "34ab046f070321af81fa613120fb6971382021bc305f2a3c1f43676694723af1",
@@ -737,6 +822,25 @@
    "BDrumNew_hit_v7_rr2_Sum",
    "Cajon_hit1_fff_rr2",
    "HDrumL_Hit_v3_rr1_Sum"
+  ]
+ },
+ "recall_1.wav": {
+  "sha256": "bb991584393ee32e22aa1a70665fbe7b5c717c979850496298b07f13d6b21116",
+  "recordings": [
+   "Cajon_hit3_f_rr1"
+  ]
+ },
+ "recall_broken_1.wav": {
+  "sha256": "352d60f7a2705577119081fbe0e70ee6b9ea64739ce435021dd961764d1bf56f",
+  "recordings": [
+   "HDrumL_HitMuted_v3_rr1_Sum"
+  ]
+ },
+ "recall_home_1.wav": {
+  "sha256": "89320508029ab67ab517b16c00e38aacc1a3bb058ffb3324a48723d7d646e9d3",
+  "recordings": [
+   "BDrumNew_hit_v7_rr2_Sum",
+   "gong_fff"
   ]
  },
  "refused_1.wav": {

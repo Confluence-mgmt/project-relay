@@ -12,7 +12,7 @@ namespace Relay.Game
     /// </summary>
     public sealed class SoundBook
     {
-        private const int MostActs = 64, MostNotes = 64, MostHits = 32, OwnersEach = 4;
+        private const int MostActs = 64, MostNotes = 64, MostHits = 32, MostCrits = 16, OwnersEach = 4;
 
         // A later blow on the same block. None is held for longer.
         private const int SameBlockTicks = 90;
@@ -41,13 +41,15 @@ namespace Relay.Game
         }
 
         private readonly SoundPlayer player;
+        private readonly SoundSigns signs;
         private readonly List<CombatEventMessage> heard = new List<CombatEventMessage>(64);
         private readonly Act[] acts = new Act[MostActs];
         private readonly Note[] notes = new Note[MostNotes];
         private readonly Hit[] hits = new Hit[MostHits];
         private readonly bool[] isFlying = new bool[WorldState.SeatCount], wasAlive = new bool[WorldState.SeatCount];
         private readonly int[] lastBlocked = new int[WorldState.SeatCount], lastStunned = new int[WorldState.SeatCount];
-        private int hitCount, nextNote, frame, fallen, me, lastCoin;
+        private readonly (int HeroId, int Tick)[] crits = new (int, int)[MostCrits];
+        private int critCount, hitCount, nextNote, frame, fallen, me, lastCoin;
         private bool isKnown, isOver;
         private MapPoint ear;
         private DuelSession session;
@@ -58,6 +60,7 @@ namespace Relay.Game
         public SoundBook(SoundPlayer player)
         {
             this.player = player ?? throw new ArgumentNullException(nameof(player));
+            signs = new SoundSigns(player);
             Forget();
         }
 
@@ -65,13 +68,14 @@ namespace Relay.Game
         public void Forget()
         {
             player.Silence();
+            signs.Forget();
             heard.Clear();
             Array.Clear(acts, 0, acts.Length);
             Array.Clear(notes, 0, notes.Length);
             Array.Clear(isFlying, 0, isFlying.Length);
             Array.Clear(wasAlive, 0, wasAlive.Length);
             for (int seat = 0; seat < WorldState.SeatCount; seat++) lastBlocked[seat] = lastStunned[seat] = -1000;
-            hitCount = fallen = 0;
+            hitCount = critCount = fallen = 0;
             lastCoin = -1000;
             isKnown = isOver = false;
             ear = default;
@@ -79,6 +83,18 @@ namespace Relay.Game
 
         /// <summary>Tell it every event once, in order, before <see cref="Follow"/>.</summary>
         public void Hear(CombatEventMessage e) => heard.Add(e);
+
+        /// <summary>
+        /// Whether a blow was a critical one. No message says so yet: whoever puts it on the wire says here which flag it is, and the bite is heard. Only
+        /// ever from the server's word, because nobody may know of a crit before it lands (ruling R123).
+        /// </summary>
+        public Func<CombatEventMessage, bool> IsCrit { get; set; } = _ => false;
+
+        /// <summary>The passive of an item of this hero has worked, says the server. Nothing is heard of a hero who is not in sight.</summary>
+        public void Worked(int heroId)
+        {
+            if (heroes != null && Interpolation.TryFind(heroes, heroId, out HeroPose hero)) Play(Sound.ItemSign, hero.Position, heroId == me, SoundTable.OtherHero);
+        }
 
         /// <summary>Something of the interface: a window, a purchase, a choice.</summary>
         public void Click(Sound sound) => player.Play(sound);
@@ -103,10 +119,11 @@ namespace Relay.Game
             for (int i = 0; i < heard.Count; i++) Tell(heard[i]);
             heard.Clear();
             for (int i = 0; i < hitCount; i++) Strike(hits[i]);
-            hitCount = 0;
+            hitCount = critCount = 0;
             FollowDragons();
             FollowDeaths();
             FollowField(match);
+            signs.Follow(session, poses, match, ear);
             FollowEnd();
             player.Update(seconds, passed);
         }
@@ -244,6 +261,7 @@ namespace Relay.Game
 
         private void Tell(CombatEventMessage e)
         {
+            if (critCount < crits.Length && IsCrit(e)) crits[critCount++] = (e.SourceId, e.Tick);
             switch (e.Kind)
             {
                 case SimEventKind.AttackStarted:
@@ -325,8 +343,16 @@ namespace Relay.Game
                 if (row.Hit != hit.Blow + 1) continue;
                 Sound sound = EntityIds.IsMinion(hit.TargetId) ? row.Minion : EntityIds.IsStructure(hit.TargetId) ? row.Gate : row.Sound;
                 Play(sound, hit.Place, isMine, SoundTable.OtherHero, take: hit.Blow);
+                if (row.Crit is Sound crit && WasCrit(hit)) Play(crit, hit.Place, isMine, SoundTable.OtherHero);
                 if (hit.IsLast && row.Also is Sound also) Play(also, hit.Place, isMine, SoundTable.OtherHero);
             }
+        }
+
+        private bool WasCrit(in Hit hit)
+        {
+            for (int i = 0; i < critCount; i++)
+                if (crits[i].HeroId == hit.HeroId && Math.Abs(crits[i].Tick - hit.Tick) <= 1) return true;
+            return false;
         }
 
         private void Block(int heroId, int byId, bool isAgain, MapPoint place)

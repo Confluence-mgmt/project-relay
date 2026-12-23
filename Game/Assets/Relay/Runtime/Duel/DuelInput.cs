@@ -13,7 +13,10 @@ namespace Relay.Game
         /// <summary>A: the next left click is an attack-move, see <see cref="AttackMoveKey"/>.</summary>
         public bool AttackKey;
 
-        /// <summary>Walk to the cursor and attack whoever is on the way: shift and a right click, or a left click after A.</summary>
+        /// <summary>With it a right click is an attack-move.</summary>
+        public bool HasShift;
+
+        /// <summary>Walk to the cursor and attack whoever is on the way. <see cref="AttackMoveKey"/> makes it out of shift and a right click, or of A.</summary>
         public bool AttackMove;
 
         /// <summary>B: go home. Only in a whole match.</summary>
@@ -74,7 +77,7 @@ namespace Relay.Game
     }
 
     /// <summary>
-    /// A, and then a left click where he should go, as in League. Any other order in between takes it back. Read it after the windows, so that a click on
+    /// A, and then a left click where he should go, or shift and a right click, as in League. Any other order in between takes it back. Read it after the windows, so that a click on
     /// one of them stays theirs.
     /// </summary>
     public sealed class AttackMoveKey
@@ -92,6 +95,7 @@ namespace Relay.Game
                 pressed.AttackMove = true;
                 pressed.LeftClick = false;
             }
+            if (pressed.RightClick && pressed.HasShift) (pressed.AttackMove, pressed.RightClick) = (true, false);
             bool isQuick = IsQuick && pressed.HasCursor;
             if (pressed.AttackKey && isQuick) pressed.AttackMove = true;
             if (pressed.AttackKey) IsArmed = !isQuick;

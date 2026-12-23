@@ -50,7 +50,7 @@ namespace Relay.Game
             pressed.HasCursor = view.pixelRect.Contains(cursor);
             // A click on the black bars is not a click on the map.
             pressed.RightClick &= pressed.HasCursor;
-            if (pressed.RightClick && keys != null && (keys.leftShiftKey.isPressed || keys.rightShiftKey.isPressed)) (pressed.AttackMove, pressed.RightClick) = (true, false);
+            pressed.HasShift = keys != null && (keys.leftShiftKey.isPressed || keys.rightShiftKey.isPressed);
             return pressed;
         }
 

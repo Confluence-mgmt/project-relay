@@ -13,17 +13,32 @@ namespace Relay.Sim
         public static bool Sees(WorldState world, SightMap sight, Team team, Vec2 place, bool isRevealed = false, int fallenHeroId = EntityIds.None) =>
             Sees(world, sight, team, place, isRevealed, fallenHeroId, world.Ramparts);
 
-        /// <summary>The same about a rampart or its seam: a team sees it with its middle or one of its ends. It hides itself no more than others hide it.</summary>
+        /// <summary>The same about a rampart or its seam: a team sees it with its middle or one of its ends. Others hide it as they hide a hero, itself it does not.</summary>
         public static bool Sees(WorldState world, SightMap sight, Team team, Rampart rampart)
         {
             if (rampart.Team == team) return true;
-            foreach (int along in new[] { 0, rampart.LengthMm / 2, -rampart.LengthMm / 2 })
-                if (Sees(world, sight, team, rampart.At(along, 0), true, EntityIds.None, System.Array.Empty<Rampart>())) return true;
+            var others = OthersThan(world, rampart);
+            foreach (int along in PointsOf(rampart))
+                if (Sees(world, sight, team, rampart.At(along, 0), true, EntityIds.None, others)) return true;
             return false;
         }
 
         /// <summary>What one viewer sees, with the ramparts that are up in his way (ruling R13).</summary>
         public static bool CanSee(WorldState world, SightMap sight, Viewer viewer, Vec2 place, bool isRevealed) => CanSee(world, sight, viewer, place, isRevealed, world.Ramparts);
+
+        /// <summary>The same about a rampart or its seam.</summary>
+        public static bool CanSee(WorldState world, SightMap sight, Viewer viewer, Rampart rampart)
+        {
+            var others = OthersThan(world, rampart);
+            foreach (int along in PointsOf(rampart))
+                if (CanSee(world, sight, viewer, rampart.At(along, 0), true, others)) return true;
+            return false;
+        }
+
+        private static int[] PointsOf(in Rampart rampart) => new[] { 0, rampart.LengthMm / 2, -rampart.LengthMm / 2 };
+
+        private static Rampart[] OthersThan(WorldState world, Rampart rampart) => world.Ramparts.Length == 1 ? System.Array.Empty<Rampart>()
+            : System.Array.FindAll(world.Ramparts, r => r.CastId != rampart.CastId || r.Place != rampart.Place);
 
         private static bool CanSee(WorldState world, SightMap sight, Viewer viewer, Vec2 place, bool isRevealed, Rampart[] ramparts)
         {

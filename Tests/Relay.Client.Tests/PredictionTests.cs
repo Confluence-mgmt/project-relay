@@ -541,6 +541,62 @@ namespace Relay.Client.Tests
             }
         }
 
+        /// <summary>
+        /// T-112: faster fists, haste and boots, and hundredths of a tick in all of them. The own game works with the same sheet, so every basic starts on the
+        /// server's tick, winds up as long as there, and nothing is ever taken back.
+        /// </summary>
+        [Theory]
+        [InlineData(30)]
+        [InlineData(140)]
+        public void Knows_his_own_pace(int roundTripMs)
+        {
+            var server = Ready(new SmallServer(roundTripMs, hero: Quick(), setUp: w =>
+            {
+                w.Heroes[0].Position = Start;
+                w.Heroes[3].Position = new Vec2(1_900, 0);
+                while (w.Heroes[0].Level < 3) w.Heroes[0].Gain(100);
+            }));
+            var starts = new SortedSet<(int Start, int Release)>();
+            var theirs = new SortedSet<(int Start, int Release)>();
+            void Look()
+            {
+                server.World.Heroes[3].Hp = server.World.Heroes[3].MaxHp;
+                if (server.Own.Windup is OwnWindup mine) starts.Add((mine.StartTick, mine.ReleaseTick));
+                if (server.Me.Windup is AttackWindup w) theirs.Add((w.StartTick, w.ReleaseTick));
+            }
+            Assert.True(server.Client.Attack(4));
+            server.Run(6_000, Look);
+            Assert.True(server.Client.Stop());
+            server.Run(1_000, Look);
+
+            // The first click may come a tick later than it was drawn. After it both are the same, 21.8 ticks apart.
+            Assert.InRange(theirs.Count, 8, 9);
+            Assert.All(theirs, w => Assert.Equal(4, w.Release - w.Start));
+            Assert.Equal(theirs.Skip(1), starts.Skip(starts.Count - theirs.Count + 1));
+            Assert.Equal(new[] { 21, 22 }, theirs.Zip(theirs.Skip(1), (a, b) => b.Start - a.Start).Distinct().Order());
+            Assert.Empty(server.Corrections);
+
+            // The same for a button and for his walk.
+            Assert.True(server.Client.CastAt(AbilitySlot.Q, new Vec2(0, 5_000)));
+            server.Run(1_500);
+            Assert.Equal(server.Me.Abilities[0].NextChargeTick, server.Small.Heroes[0].Abilities[0].NextChargeTick);
+            Assert.True(server.Client.Move(new Vec2(-9_000, 0)));
+            server.Run(3_000);
+            Assert.Equal(server.Me.Position, server.Own.Position);
+            Assert.Empty(server.Corrections);
+        }
+
+        // Jinwoo with 35% attack speed, 25 haste and boots at every level but the first. No item is worn in a match yet, so they stand on his sheets.
+        private static HeroDef Quick()
+        {
+            const BindingFlags inside = BindingFlags.NonPublic | BindingFlags.Instance;
+            var kit = JinwooKit.Hero;
+            var stats = (HeroStats)typeof(object).GetMethod("MemberwiseClone", inside)!.Invoke(kit.Stats, null)!;
+            var more = new[] { new StatStack(new StatSource(true, new StatBonus(StatKind.AttackSpeed, 3_450), new StatBonus(StatKind.Haste, 25), new StatBonus(StatKind.MoveSpeed, 400))) };
+            typeof(HeroStats).GetField("_sheets", inside)!.SetValue(stats, Enumerable.Range(1, StatTable.MostLevel).Select(level => level == 1 ? null : new StatSheet(stats, level, more)).ToArray());
+            return new HeroDef(kit.MaxHp, kit.SpeedMmPerSec, kit.RadiusMm, kit.Basic, kit.Q, kit.W, kit.E, kit.R, stats);
+        }
+
         // As people click: never twice at the same moment of a tick or of a picture.
         private static int Pause(int click) => 150 + 5 * (click * 7 % 13);
 

@@ -80,7 +80,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-067 | A death, a price and a rank that matter | parallel | cloud | T-051, T-053 | merged |
 | T-068 | Camps that bite and break | parallel | cloud | T-059, T-065, T-082 | merged |
 | T-069 | The Smith in a real match | serial | cloud | T-066, T-076, T-079, T-080, T-092 | in flight |
-| T-070 | The Forged Guard | serial | cloud | T-069 | todo |
+| T-070 | The Forged Guard | serial | cloud | T-069, T-110 | todo |
 | T-071 | Measure the pace again | serial | cloud | T-066, T-068, T-070, T-076 | todo |
 | T-072 | Minions and camps answer at once | parallel | cloud | T-059 | merged |
 | T-073 | See the whole match in Unity | serial | pc | T-049, T-072, T-081 | merged |
@@ -109,10 +109,12 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-097 | Bots a person can beat | serial | cloud | T-092 | in flight |
 | T-098 | Our own playtest | parallel | cloud | none | review |
 | T-099 | The end of a match | serial | cloud | T-088, T-091 | in flight |
-| T-102 | Stats and levels, as plain rules | parallel | cloud | none | in flight |
+| T-102 | Stats and levels, as plain rules | parallel | cloud | none | review |
 | T-103 | Every press counts | serial | cloud | T-092 | in flight |
 | T-104 | Attack-move, and heroes that hit back | serial | cloud | T-070, T-099, T-103 | todo |
-| T-105 | Kite's Turn without split-second timing | serial | cloud | T-086 | todo |
+| T-105 | Kite's Turn without split-second timing | serial | cloud | T-086, T-110 | todo |
+| T-109 | Items and the shop, as plain rules | parallel | cloud | T-102 | in flight |
+| T-110 | Stats and levels alive in the match | serial | cloud | T-069, T-086, T-092, T-102, T-103 | todo |
 
 ## Phase 4
 

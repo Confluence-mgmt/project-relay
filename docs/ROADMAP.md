@@ -85,7 +85,7 @@ readable. Results are recorded at 30, 80 and 140 ms delay (T04 to T10, T19, T23,
 **Finish line:** a full match runs against bots with both lanes, six camps, gates, core and overtime, and ends with one
 correct winner (T01 to T03, T13, T14).
 
-**Still ahead:** Stats, levels and items in the rules; The shop on screen; Bots that buy items; Minion and camp models and animations; Gate, core and base art; The whole map dressed.
+**Still ahead:** Items alive in the match; The shop on screen; Bots that buy items; Minion and camp models and animations; Gate, core and base art; The whole map dressed.
 
 - Order: T-050 first and alone, because it is the contract. Then T-051, T-052, T-053 and T-054 side by side, each with its own folder and stage.
 - When T-050 is merged, `MatchMaps.Crossroads.Map.MakeAll()` must run once at server start (T-045).

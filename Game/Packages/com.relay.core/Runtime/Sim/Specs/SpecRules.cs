@@ -382,7 +382,7 @@ namespace Relay.Sim
 
         /// <summary>
         /// An arrow leaves. True when a second one goes with it, for <see cref="SpecTable.TwinArrowBp"/> of its damage, as a basic of its own that a guard stops alone.
-        /// It uses that up. The second one does not fill the crit meter.
+        /// It uses that up. The second one never crits.
         /// </summary>
         /// <param name="startTick">Of its windup: an arrow that was begun in time still has it.</param>
         public static bool TakesTwin(in SpecHero hero, int startTick)

@@ -55,7 +55,10 @@ namespace Relay.Game
         /// <summary>What the player opens over the game, the lowest first. The shop and the settings go in here.</summary>
         public List<IGameWindow> Windows { get; } = new List<IGameWindow>();
 
-        /// <summary>A, and what the player has set for it.</summary>
+        /// <summary>What the player has set. A change counts from the next frame on. As at the start until somebody loads them (<see cref="SettingsFile"/>).</summary>
+        public GameSettings Settings { get; set; } = new GameSettings();
+
+        /// <summary>A, and how it works for this player.</summary>
         public AttackMoveKey AttackKey { get; } = new AttackMoveKey();
 
         /// <summary>Draws the spec of each hero beside his face. Null as long as there are none.</summary>
@@ -158,6 +161,8 @@ namespace Relay.Game
                 return;
             }
 
+            AttackKey.IsQuick = Settings.AttackMoveMode == AttackMoveMode.Quick;
+            Session.HitsBack = Settings.IsOn(SettingId.HitsBack);
             if (shown != Session.Client) Forget();
             // First the orders, on the picture the player saw when he pressed. They leave in this very frame.
             if (IsAgainAsked(pressed) && Session.PlayAgain()) Forget();

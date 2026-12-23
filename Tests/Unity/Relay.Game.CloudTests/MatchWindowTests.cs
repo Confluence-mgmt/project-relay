@@ -212,7 +212,7 @@ namespace Relay.Game.Tests
             Join();
             Show(100);
             for (int i = 0; i < 6; i++) Engine.Frame();
-            Assert.AreEqual(true, server.HitsBack);
+            screen.Settings.Set(SettingId.AttackMoveMode, (int)AttackMoveMode.Click);
             Rect map = Minimap.Place(Camera.main);
             var onMap = new Vector2(map.center.x, Screen.height - map.center.y);
             foreach (Vector2 at in new[] { On(4f, 2f), onMap })
@@ -239,10 +239,50 @@ namespace Relay.Game.Tests
             for (int i = 0; i < 6; i++) Engine.Frame();
             Keyboard.current.leftShiftKey.isPressed = false;
             Assert.AreEqual((3, Verb.AttackMove), (server.Orders.Count, server.Orders.Last().Verb));
+        }
 
-            screen.Session.HitsBack = false;
+        /// <summary>The setting for A: at once towards the mouse, or only after a click. A change counts at once, also in the middle of a match.</summary>
+        [Test]
+        public void The_setting_for_attack_move()
+        {
+            Join();
+            Show(100);
+            Mouse.current.position.Value = On(4f, 2f);
+            int Press()
+            {
+                int before = server.Orders.Count;
+                Keyboard.current.aKey.wasPressedThisFrame = true;
+                for (int i = 0; i < 6; i++) Engine.Frame();
+                return server.Orders.Count - before;
+            }
+
+            screen.Settings.Set(SettingId.AttackMoveMode, (int)AttackMoveMode.Quick);
+            Assert.AreEqual(1, Press());
+            Assert.AreEqual(Verb.AttackMove, server.Orders.Single().Verb);
+            Assert.IsFalse(screen.AttackKey.IsArmed);
+            screen.Settings.Set(SettingId.AttackMoveMode, (int)AttackMoveMode.Click);
+            Assert.AreEqual(0, Press());
+            Assert.IsTrue(screen.AttackKey.IsArmed);
+        }
+
+        /// <summary>The setting for hitting back goes to the server: at the start of each match, and when it changes. It is no order.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void The_setting_for_hitting_back(bool isOn)
+        {
+            screen.Settings.Set(SettingId.HitsBack, isOn ? 1 : 0);
+            for (int match = 0; match < 2; match++)
+            {
+                Join();
+                Assert.IsNull(server.HitsBack);
+                Show(100);
+                for (int i = 0; i < 6; i++) Engine.Frame();
+                Assert.AreEqual(isOn, server.HitsBack.Value);
+            }
+            screen.Settings.Set(SettingId.HitsBack, isOn ? 0 : 1);
             for (int i = 0; i < 6; i++) Engine.Frame();
-            Assert.AreEqual((false, 3), (server.HitsBack.Value, server.Orders.Count));
+            Assert.AreEqual(!isOn, server.HitsBack.Value);
+            Assert.IsEmpty(server.Orders);
         }
 
         /// <summary>Down and up within one frame, on the small map and in the world, also when it is the very first click of all.</summary>

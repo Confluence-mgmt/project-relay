@@ -40,7 +40,8 @@ namespace Relay.Sim.Tests.Heroes.Vex
         [Fact]
         public void They_walk_out_of_an_afterimage()
         {
-            // He stands on the strip. Good eyes leave it most of the time, and it is not enough time for the others.
+            // He stands on the strip, 0.8 m beside its middle, half a metre from its edge. Good eyes leave it often. For a beginner it is over before he has seen it.
+            // Whoever made it is far away, so that nothing else keeps the bot busy.
             WorldState settled = Settled();
             int[] left = new[] { BotSkill.Exact, BotSkill.Beginner }.Select(skill =>
             {
@@ -52,8 +53,7 @@ namespace Relay.Sim.Tests.Heroes.Vex
                     var bots = new MatchBots(TestField.Map, new[] { new BotPlayer(3, BotRole.UpperLane, skill, seed, "a") });
                     while (world.Tick < 480) match.Step(bots.Think(world));
                     Vec2 there = world.Heroes[3].Position;
-                    world.Heroes[0].Position = there + new Vec2(-1_500, 0);
-                    world.Heroes[0].Trail = new LeapTrail(4, there + new Vec2(-1_500, 0), there + new Vec2(1_500, 0), there, world.Tick + 100);
+                    world.Heroes[0].Trail = new LeapTrail(4, there + new Vec2(-1_500, -800), there + new Vec2(1_500, -800), there, world.Tick + 100);
                     bool isHit = false;
                     for (int i = 0; i < 18; i++)
                     {

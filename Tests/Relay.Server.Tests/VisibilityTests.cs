@@ -104,8 +104,9 @@ namespace Relay.Server.Tests
             foreach (bool isNear in new[] { false, true })
             {
                 var world = World(VexKit.Practice);
-                world.Heroes[0].Position = new Vec2(-9_000, 26_000);
-                world.Heroes[3].Position = isNear ? new Vec2(3_000, 26_000) : new Vec2(10_000, 26_000);
+                // Who made it knows of it wherever he is by now, here at his fountain. The other one sees its nearer end or nothing.
+                if (isNear) world.Heroes[0].Position = new Vec2(-9_000, 26_000);
+                world.Heroes[3].Position = isNear ? new Vec2(6_000, 26_000) : new Vec2(10_000, 26_000);
                 Vec2 from = new Vec2(-8_517, 26_000), to = new Vec2(-4_123, 26_000);
                 var sight = MatchMaps.Crossroads.Map.Sight;
                 var simulation = new Simulation(world, MatchMaps.Crossroads.Map);

@@ -248,7 +248,7 @@ namespace Relay.Sim
 
         public BotWish Act(BotScene scene) => BotWish.Attack(_targetId);
 
-        private static int TicksToFall(BotScene scene, SeenStructure structure, out int friends)
+        internal static int TicksToFall(BotScene scene, SeenStructure structure, out int friends)
         {
             int perSecond = 0;
             friends = 0;
@@ -265,6 +265,108 @@ namespace Relay.Sim
                     perSecond += numbers.Damage * numbers.StructureFactor * Simulation.TicksPerSecond / numbers.PeriodTicks;
             }
             return perSecond == 0 ? int.MaxValue : (int)((long)structure.Hp * Simulation.TicksPerSecond / perSecond);
+        }
+    }
+
+    /// <summary>
+    /// Ends the match: everyone who is healthy goes with the best wave, clears what holds it up, and hits the gate or core as soon as one own
+    /// minion is in its reach, whatever the foes do. It begins when more of the own team are alive, or late in the match.
+    /// </summary>
+    internal sealed class AssaultMode : IBotMode
+    {
+        private const int LookMm = 14_000, CloseMm = 3_500, WaveMm = 7_000, SoonMm = 25_000;
+
+        private readonly int _from, _want, _chance, _flags;
+
+        public AssaultMode() : this(9 * 60 * Simulation.TicksPerSecond, 80, 2 * 60 * Simulation.TicksPerSecond) { }
+
+        /// <param name="from">From this tick on it does not wait for a chance any more.</param>
+        /// <param name="want">Its desire.</param>
+        /// <param name="chance">From this tick on it uses a won fight.</param>
+        public AssaultMode(int from, int want, int chance, int flags = 0)
+        {
+            _flags = flags;
+            _from = from;
+            _want = want;
+            _chance = chance;
+        }
+
+        public int Desire(BotScene scene)
+        {
+            if (!scene.Skill.Plans || scene.Memory.IsGoingHome || scene.HpPercent < BotState.RetreatPercent) return Wants.None;
+            if (scene.Tick >= TeamPlan.RingTick) return Wants.None;
+            int alive = 0, foesAlive = 0;
+            foreach (var hero in scene.View.Own) if (hero.IsAlive) alive++;
+            foreach (bool dead in scene.View.FoeIsDead) if (!dead) foesAlive++;
+            if ((_flags & 2) != 0 && alive < foesAlive) return Wants.None;
+            Vec2 end = scene.Ground.FoeCore;
+            foreach (var structure in scene.View.Structures)
+                if (!structure.IsOwn && structure.Lane == Goal(scene)) end = structure.Place;
+            if ((_flags & 8) != 0 && TeamPlan.Count(scene.View, own: true) < 2 && scene.DistanceTo(scene.Ground.Core) < scene.DistanceTo(end))
+                foreach (var foe in scene.View.Foes)
+                    if (Ranges.InRange(foe.Place, scene.Ground.Core, LookMm)) return Wants.None;
+            if ((_flags & 16) != 0 && scene.HpPercent < 65 && scene.DistanceTo(end) > 25_000 && scene.Tick >= _from)
+            {
+                scene.Memory.IsGoingHome = true;
+                return Wants.None;
+            }
+            if ((_flags & 64) != 0)
+            {
+                // Whoever is there with a wave, on whatever road.
+                foreach (var structure in scene.View.Structures)
+                    if (!structure.IsOwn && scene.Tick >= _chance && scene.DistanceTo(structure.Place) < 18_000 && (structure.Kind != UnitKind.Core || TeamPlan.Count(scene.View, own: false) < 2)
+                        && scene.CountMinions(true, structure.Place, structure.ReachMm + 4_000) >= 3 && foesAlive <= alive) return _want;
+            }
+            if (scene.Tick >= _from) return _want;
+            if (scene.Tick < _chance || scene.HpPercent < 45 || !TeamPlan.HasMore(scene.View)) return Wants.None;
+            // Only where a wave is on its way to the gate already, and not too far off for this one.
+            var lane = Goal(scene);
+            var ground = scene.Ground;
+            return Lanes.OwnFront(scene.View, lane) > Lanes.HalfWay(ground, lane) + 10_000
+                && scene.DistanceTo(ground.PointAt(lane, Lanes.OwnFront(scene.View, lane))) < SoonMm ? _want : Wants.None;
+        }
+
+        public BotWish Act(BotScene scene)
+        {
+            var lane = Goal(scene);
+            bool isCoreOpen = TeamPlan.Count(scene.View, own: false) < 2;
+            if ((_flags & 4) != 0 && scene.NearestFoe(7_000) is SeenHero near && scene.Odds(near.Place) >= 90 && !IsFalling(scene, lane, isCoreOpen))
+                return BotKit.Against(scene, near, true) ?? BotWish.Attack(near.Id);
+            if ((_flags & 1) != 0 && !TeamPlan.HasMore(scene.View))
+            {
+                // Not one by one.
+                Vec2 end = scene.Ground.FoeCore;
+                foreach (var structure in scene.View.Structures)
+                    if (!structure.IsOwn && structure.Lane == lane) end = structure.Place;
+                bool late = false;
+                foreach (var friend in scene.View.Friends) late |= scene.DistanceTo(friend.Place) > 14_000;
+                if (late && scene.DistanceTo(end) < 26_000)
+                    return scene.NearestFoe(CloseMm + 1_000) is SeenHero f ? BotWish.Attack(f.Id) : BotWish.Walk(scene.Ground.PointAt(lane, scene.Ground.AlongMm(lane, end) - 24_000));
+            }
+            foreach (var structure in scene.View.Structures)
+            {
+                if (structure.IsOwn || (structure.Kind == UnitKind.Core ? !isCoreOpen : structure.Lane != lane)) continue;
+                if (scene.DistanceTo(structure.Place) < LookMm && scene.CountMinions(true, structure.Place, structure.ReachMm) > 0) return BotWish.Attack(structure.Id);
+            }
+            if (scene.NearestFoe(CloseMm) is SeenHero foe) return BotKit.Against(scene, foe, true) ?? BotWish.Attack(foe.Id);
+            if (Lanes.NearestMinion(scene, WaveMm) is SeenMinion minion) return Lanes.Strike(scene, minion, 1) ?? BotWish.Attack(minion.Id);
+            return Lanes.Play(scene, lane);
+        }
+
+        private static bool IsFalling(BotScene scene, SmithLane lane, bool isCoreOpen)
+        {
+            foreach (var structure in scene.View.Structures)
+                if (!structure.IsOwn && (structure.Kind == UnitKind.Core ? isCoreOpen : structure.Lane == lane) && scene.DistanceTo(structure.Place) < LookMm
+                    && scene.CountMinions(true, structure.Place, structure.ReachMm) > 0 && SiegeMode.TicksToFall(scene, structure, out _) < 180) return true;
+            return false;
+        }
+
+        private SmithLane Goal(BotScene scene)
+        {
+            if ((_flags & 64) != 0)
+                foreach (var structure in scene.View.Structures)
+                    if (!structure.IsOwn && structure.Lane is SmithLane lane && scene.DistanceTo(structure.Place) < 18_000) return lane;
+            return TeamPlan.Lane(scene.View);
         }
     }
 

@@ -325,7 +325,7 @@ namespace Relay.Server.Tests
             Assert.Equal(Settings().Heroes, new MatchSettings { Bots = BotSkill.Regular }.Heroes);
             Assert.Equal(new[] { kite, kite, jinwoo, kite, kite, jinwoo }, Settings("--heroes", "kite,kite,jinwoo").Heroes);
             Assert.Equal(new[] { braum, jinwoo, kite, kite, braum, jinwoo }, Settings("--heroes", "braum,jinwoo,kite,kite,braum,jinwoo").Heroes);
-            Assert.Equal(new[] { JinwooKit.Practice, braum, KiteKit.Practice }, Settings("--kit", "practice").Heroes.Take(3));
+            Assert.Equal(new[] { JinwooKit.Practice, BraumKit.Practice, KiteKit.Practice }, Settings("--kit", "practice").Heroes.Take(3));
             // Without bots all is as it was.
             var duel = DevServer.Read(Array.Empty<string>(), out int port, out _);
             Assert.Equal((47600, 2, null), (port, duel.StartPlayers, duel.Bots));

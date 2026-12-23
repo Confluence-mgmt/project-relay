@@ -71,6 +71,9 @@ namespace Relay.Sim
         public void Move(WorldState world, TickData tick)
         {
             ITerrain terrain = tick.Terrain;
+            // A way leads through ramparts as if they were not there, and whoever comes to one walks around it.
+            var ramparts = terrain as RampartTerrain;
+            ITerrain ground = ramparts?.Ground ?? terrain;
             // The dead neither walk nor stand in the way. Who is in the middle of a dash is no obstacle either (ruling R69).
             var living = new List<HeroState>(world.Heroes.Length);
             foreach (var hero in world.Heroes)
@@ -97,9 +100,15 @@ namespace Relay.Sim
                 }
                 else
                 {
-                    FindWay(hero, Crossroads.OntoMap(goal), terrain, world.Tick);
+                    FindWay(hero, Crossroads.OntoMap(goal), ground, world.Tick);
                     before[i] = WayLeft(hero);
-                    if (hero.Route.Length > 0) Walk(hero, terrain);
+                    if (hero.Route.Length == 0) continue;
+                    if (ramparts?.WayAround(hero.Team, hero.Position, hero.Route, hero.Def.RadiusMm, out int resume) is List<Vec2> around)
+                    {
+                        WalkAround(hero, terrain, ground, around, resume);
+                        RestartPatience(hero, world.Tick); // it will fall soon
+                    }
+                    else Walk(hero, terrain);
                 }
             }
 
@@ -119,7 +128,7 @@ namespace Relay.Sim
             for (int i = 0; i < living.Count; i++)
             {
                 HeroState hero = living[i];
-                if (!hero.CanWalk || !(hero.MoveGoal is Vec2 goal) || !IsOver(living, stands, i, Crossroads.OntoMap(goal), terrain, world.Tick)) continue;
+                if (!hero.CanWalk || !(hero.MoveGoal is Vec2 goal) || !IsOver(living, stands, i, Crossroads.OntoMap(goal), ground, world.Tick)) continue;
                 hero.MoveGoal = null;
                 hero.ForgetRoute();
                 if (hero.Order == OrderKind.Move) hero.Order = OrderKind.None;
@@ -157,6 +166,21 @@ namespace Relay.Sim
             }
             hero.RouteGoal = goal;
             hero.RoutePlace = place;
+        }
+
+        /// <summary>One tick on the way around a rampart. After it the hero has the route that he had again, from where it goes on behind that.</summary>
+        private static void WalkAround(HeroState hero, ITerrain terrain, ITerrain ground, List<Vec2> around, int resume)
+        {
+            Vec2[] route = hero.Route;
+            if (around.Count > 0)
+            {
+                around.AddRange(Rest(route, resume));
+                hero.Route = around.ToArray();
+            }
+            Walk(hero, terrain);
+            // What is left of the way around is not kept: from the next place it may be another one. But he keeps it where the map hides from him how it goes on.
+            if (around.Count > 0 && hero.Route.Length > route.Length - resume && ground.FitsAlong(hero.Position, route[resume], hero.Def.RadiusMm))
+                hero.Route = Rest(route, resume);
         }
 
         /// <summary>One tick along the route, at full speed also around its turns.</summary>

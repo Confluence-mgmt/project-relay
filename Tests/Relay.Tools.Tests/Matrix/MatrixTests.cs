@@ -33,7 +33,7 @@ namespace Relay.Tools.Tests.Matrix
         private static AbilityDef Strike(int tick, int damage = 100, int control = 0, int range = 2_500, HitStatus? status = null, DashDef? dash = null) =>
             new AbilityDef(200, control == 0 ? tick + 6 : control, strikes: new StrikeDef(tick, 1, 0, damage, range, 40, status), dash: dash);
 
-        private static AbilityDef Guard(int window = 6, BraceDef? brace = null, int control = 0) => new AbilityDef(200, control, guard: new GuardDef(window, 60, brace: brace));
+        private static AbilityDef Guard(int window = 6, int control = 0) => new AbilityDef(200, control, guard: new GuardDef(window, 60));
 
         // 1.
 
@@ -58,9 +58,9 @@ namespace Relay.Tools.Tests.Matrix
 
             // At every offset at which the two can meet, both ways: from before the other's button is over until his own is.
             var pair = Plain.Value.Single(p => p.Name == "jinwoo Q x braum W");
-            Assert.Equal((-31, 58), Pairs.Offsets(pair));
+            Assert.Equal((-61, 58), Pairs.Offsets(pair));
             int plain = Scene.All(pair.A, pair.PressA, pair.B, pair.PressB).Count(s => s == new Scene(s.DistanceMm));
-            Assert.Equal((58 + 31 + 1) * plain, pair.Tally.Meetings);
+            Assert.Equal((58 + 61 + 1) * plain, pair.Tally.Meetings);
 
             // A Dragon Kick at the end of its range lands on 36, so its pairs go on until then.
             Assert.True(Pairs.Offsets(Plain.Value.Single(p => p.Name == "jinwoo R x braum W")).Last >= 36);
@@ -119,7 +119,7 @@ namespace Relay.Tools.Tests.Matrix
             Assert.Equal((5, 5), (Of("jinwoo", "Q").FirstTick, Of("jinwoo", "Q").LastTick));
             // Shoulder moves on its ticks 3 to 11. The stun holds for 14 ticks after that of the hit, and Braum's recovery for 5 (ruling R71).
             Assert.Equal((3, 11, 9, 9), (Of("braum", "E").FirstTick, Of("braum", "E").LastTick, Of("braum", "E").LeastAhead, Of("braum", "E").MostAhead));
-            // Perfect Counter never holds Jinwoo, and Brace no longer holds Braum once it has blocked (ruling R72).
+            // No guard holds its hero: he may leave a held one at any time.
             Assert.Equal(new[] { ("jinwoo", (0, 0)), ("braum", (0, 0)), ("kite", (0, 0)) }, Of("jinwoo", "basic").Blocked.Select(b => (b.Hero, b.Ahead!.Value)));
         }
 
@@ -216,6 +216,13 @@ namespace Relay.Tools.Tests.Matrix
                 case FlagKind.WalksOutOfIt:
                     // His blow takes 20 ticks. The other one walks 3.5 m meanwhile, and he steps only 2 m after him.
                     return (SlowFist, "basic", plain, "basic", null);
+                case FlagKind.CaughtInAWall:
+                    // As if nobody had to make room: whoever stands where it rises is put back into it.
+                    return (Hero("mason", r: new AbilityDef(200, 12, wall: new WallDef(6, 30, 4_000, 500, 5_000))), "R", plain, "basic", PlantedStages.After((world, tick) =>
+                    {
+                        foreach (var wall in world.Ramparts)
+                            if (wall.IsUp(world.Tick) && world.Heroes[3].IsAlive) world.Heroes[3].Position = wall.Place;
+                    }));
                 case FlagKind.OrderEaten:
                     // As it was before ruling R73: any press in a stun is refused.
                     return (stunner, "Q", Hero("guard", w: Guard()), "W", PlantedStages.After((world, tick) =>
@@ -775,7 +782,7 @@ namespace Relay.Tools.Tests.Matrix
             // Sweep one tick later, and nothing else. All that Sweep takes part in plays differently, and nothing without it.
             HeroDef b = BraumKit.Hero;
             var later = new HeroDef(b.MaxHp, b.SpeedMmPerSec, b.RadiusMm, b.Basic,
-                new AbilityDef(180, 12, strikes: new StrikeDef(7, 1, 0, 155, 3_200, 55, new HitStatus(StatusKind.Slow, 2_500, 36), 14_000)), b.W, b.E);
+                new AbilityDef(180, 12, strikes: new StrikeDef(7, 1, 0, 155, 3_200, 55, new HitStatus(StatusKind.Slow, 2_500, 36), 14_000)), b.W, b.E, b.R);
             var before = Pairs.PlayAll(new[] { new MatrixHero("braum", b) }, only: IsNear);
             var after = Pairs.PlayAll(new[] { new MatrixHero("braum", later) }, only: IsNear);
             var changes = Known.Changes(Known.Lines(before), Known.Lines(after));

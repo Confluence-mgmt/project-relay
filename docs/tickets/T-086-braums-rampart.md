@@ -12,7 +12,7 @@
 
 **Stays out of:** Camps, gold, Unity
 
-**Blocked by:** T-068, T-092, T-103
+**Blocked by:** T-068, T-092, T-103, T-126
 
 **Good to know:** his W changes with it, as lines 2 to 5 of `docs/design/GUARD.md` say: the shield goes up, stays up toward the cursor, the first hit is blocked in full, later ones half. The first thing in the game that changes the ground for a while. 0.55 s to raise, 5 m by 0.5 m, across the aim, within 6 m, stands 2.5 s, 170 damage within 1 m of its line, whoever stands in it goes to the nearest clear side. Refused over a core, gate or spawn. Minions find a way around, shots stop. Six long route searches on one tick were slow (T-028): measure. The matrix cannot see walls yet (list in MATRIX.md): it needs scenes with a wall, a third person and the flag "I stand in a wall or cannot get out". A wall nobody sees must not betray itself by how enemies walk.
 

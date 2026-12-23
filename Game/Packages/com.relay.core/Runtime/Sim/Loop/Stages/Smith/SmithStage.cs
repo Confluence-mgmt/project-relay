@@ -22,9 +22,8 @@ namespace Relay.Sim
                 hero.OrderTargetId = EntityIds.None;
                 hero.LostTargetId = EntityIds.None;
                 hero.MoveGoal = null;
-                hero.BufferedCast = null;
+                if (!(hero.BufferedCast?.Sequence > pressed.Sequence)) hero.BufferedCast = null; // the newest press counts (ruling R121)
                 if (hero.IsBlocking) Blocks.End(world, tick, hero); // F takes the arms down, like any other deed (ruling R116)
-                hero.Cast = null; // only the rest of a brace after a block (ruling R72)
                 RecallStage.Stop(world, tick, hero);
                 tick.Claiming.Add(hero.EntityId);
             }
@@ -32,7 +31,7 @@ namespace Relay.Sim
 
         private static bool MayClaim(TickData tick, HeroState hero, int sequence)
         {
-            if (!hero.IsAlive || hero.Has(StatusKind.Stun) || !(Braces.MayAct(hero) || hero.IsBlocking) || HasCast(tick, hero)) return false;
+            if (!hero.IsAlive || hero.Has(StatusKind.Stun) || !(!hero.Cast.HasValue || hero.IsBlocking) || HasCast(tick, hero)) return false;
             if (!Ranges.InRange(SmithState.Place, hero.Position, SmithState.ClaimReachMm)) return false;
             // The last order of a tick wins, as always.
             foreach (var stamped in tick.Commands)

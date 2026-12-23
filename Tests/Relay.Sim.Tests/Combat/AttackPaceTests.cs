@@ -126,6 +126,19 @@ namespace Relay.Sim.Tests.Combat
             Assert.Equal(start + cooldown * 100 / 125, hero.Abilities[0].NextChargeTick);
         }
 
+        /// <summary>His dash has two charges. They come back one after another, each by the haste he has when it begins to.</summary>
+        [Fact]
+        public void Haste_is_for_every_charge()
+        {
+            var arena = new CastingArena(World(With(Plus(StatKind.Haste, 25))));
+            var hero = arena.Hero;
+            while (hero.Level < 2) hero.Gain(100);
+            int one = hero.Def.E!.CooldownTicks * 100 / 125, first = arena.World.Tick + 5;
+            hero.Abilities[2] = new AbilityState(0, first, 0);
+            while (arena.World.Tick <= first) arena.Step();
+            Assert.Equal((1, first + one), (hero.Abilities[2].Charges, hero.Abilities[2].NextChargeTick));
+        }
+
         [Fact]
         public void Boots_make_him_walk_faster()
         {

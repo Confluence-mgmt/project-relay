@@ -118,6 +118,7 @@ namespace Relay.Service.Tests
             var (match, server) = await AgainAsync();
             Assert.Equal(ConnectOutcome.Starting, (await mia.TokenAsync(match)).Outcome);
             time.Pass(29);
+            server.Say(new MatchLine(MatchWord.Note, Text: "still making the map")); // that it talks does not make it ready
             place.Host.Lobby.Tick();
             Assert.Equal(RoomPhase.Loading, (await mia.SeeAsync()).Phase);
             time.Pass(1);

@@ -78,7 +78,7 @@ namespace Relay.Service
 
         public (int Burst, int PerSecond) StrangerRate { get; init; } = (30, 5);
 
-        /// <summary>Of the bots in empty seats, as for <c>--bots</c> of the match server.</summary>
+        /// <summary>How strong the bots of a new room are, until its leader chooses. One of <see cref="RoomSettings.BotLevels"/>.</summary>
         public string Bots { get; init; } = "regular";
 
         /// <summary>Null for a whole match. Tests want a short one.</summary>

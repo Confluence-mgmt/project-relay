@@ -117,6 +117,12 @@ namespace Relay.Sim
                 int index = blocked.SourceId - EntityIds.FirstCamp;
                 if (blocked.Kind != SimEventKind.Blocked || !EntityIds.IsCamp(blocked.SourceId) || index >= world.Camps.Length) continue;
                 ref Camp camp = ref world.Camps[index];
+                // One block brings it down once, or it would never get up in front of one that is held (ruling R101).
+                if (world.FindHero(blocked.TargetId) is HeroState hero && hero.Guard is GuardWindow open)
+                {
+                    if (open.HasBrokenCamp) continue;
+                    hero.Guard = new GuardWindow(open.EndTick, open.Facing, open.Absorbed, hasBrokenCamp: true);
+                }
                 // No tell runs here that a screen would have to forget: each of its attacks has landed before it starts the next one.
                 camp.State = camp.State.Break(world.Tick);
             }
@@ -272,8 +278,8 @@ namespace Relay.Sim
         }
 
         /// <summary>
-        /// Uses up an open guard if the hit comes from its front, and turns the damage into a bonus if a hero dealt it. The new bonus
-        /// always takes the place of the old one, so a block too small for a step leaves none. The speed of a guard does not depend on
+        /// Uses up an open guard if the hit comes from its front, and turns the damage into a bonus if a hero dealt it. One that is held stays
+        /// open, and its bonus counts all that it has blocked (ruling R101). The new bonus always takes the place of the old one, so a block too small for a step leaves none. The speed of a guard does not depend on
         /// the damage. Blocking a minion or a camp gives nothing (SPEC section 12) and takes nothing away.
         /// </summary>
         private static bool TryBlock(WorldState world, HeroState target, in PendingHit hit, int damage)
@@ -281,11 +287,12 @@ namespace Relay.Sim
             if (!(target.Guard is GuardWindow open) || !(target.Def.W?.Guard is GuardDef guard)) return false;
             if (!Angles.WithinHalfAngle(open.Facing, hit.ToSource, guard.HalfAngleDegrees)) return false;
 
-            target.Guard = null;
+            long blocked = open.Absorbed + (EntityIds.IsHero(hit.SourceId) ? damage : 0);
+            target.Guard = guard.IsHeld ? new GuardWindow(open.EndTick, open.Facing, blocked, open.HasBrokenCamp) : (GuardWindow?)null;
             // He may act from the next tick on (ruling R72), whoever hit him: his guard is gone, so nothing is left to hold him for.
             if (target.Cast is ActiveCast cast && cast.Slot == AbilitySlot.W && Braces.LetsGo(target.Def.W)) target.Cast = cast.AfterBlock();
             if (!EntityIds.IsHero(hit.SourceId)) return true;
-            long bonusBp = Math.Min(guard.MaxBonusBp, (long)(damage / guard.DamagePerStep) * guard.BonusBpPerStep);
+            long bonusBp = Math.Min(guard.MaxBonusBp, blocked / guard.DamagePerStep * guard.BonusBpPerStep);
             target.DamageBuff = bonusBp > 0 ? new DamageBuff((int)bonusBp, world.Tick + guard.BuffTicks) : (DamageBuff?)null;
             if (guard.Haste is HasteDef haste) target.SpeedBuff = new SpeedBuff(haste.BonusBp, world.Tick + haste.Ticks);
             return true;

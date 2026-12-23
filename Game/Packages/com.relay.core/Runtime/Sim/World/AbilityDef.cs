@@ -41,7 +41,9 @@ namespace Relay.Sim
             UnlockTick = unlockTick;
             WalkingBp = walkingBp;
             NextBasic = nextBasic;
-            bool isInstant = !strikes.HasValue && !dash.HasValue && !shot.HasValue && guard?.Brace == null;
+            if (guard?.IsHeld == true && (controlTick != guard.Value.WindowTicks || strikes.HasValue || dash.HasValue || shot.HasValue))
+                throw new ArgumentException("A block that is held is a whole cast by itself, as long as its window.", nameof(guard));
+            bool isInstant = !strikes.HasValue && !dash.HasValue && !shot.HasValue && guard?.Brace == null && guard?.IsHeld != true;
             if (!isInstant && LastEffectTick >= controlTick)
                 throw new ArgumentException("Everything must be out before control returns.", nameof(controlTick));
         }
@@ -90,7 +92,7 @@ namespace Relay.Sim
         /// <summary>The last tick on which this does something. After it only recovery is left, and a stun has nothing to cancel.</summary>
         public int LastEffectTick => Math.Max(
             Math.Max(Strikes?.LastTick ?? 0, Finisher?.LastTick ?? 0),
-            Math.Max(Math.Max(Dash?.LastTick ?? 0, Shot?.ReleaseTick ?? 0), Guard?.LastBraceTick ?? 0));
+            Math.Max(Math.Max(Dash?.LastTick ?? 0, Shot?.ReleaseTick ?? 0), Guard?.LastCastTick ?? 0));
 
         internal void WriteTo(StateHasher hasher)
         {
@@ -369,14 +371,14 @@ namespace Relay.Sim
     }
 
     /// <summary>
-    /// A short time in which one hit from the front is blocked. It can give bonus damage or speed for that, and it can go on as a
-    /// <see cref="BraceDef"/>.
+    /// A time in which hits from the front are blocked: one, or with <see cref="IsHeld"/> all of them. It can give bonus damage or speed for
+    /// that, and it can go on as a <see cref="BraceDef"/>.
     /// </summary>
     public readonly struct GuardDef
     {
         /// <summary>Without the numbers of the bonus there is none.</summary>
         public GuardDef(int windowTicks, int halfAngleDegrees, int damagePerStep = 1, int bonusBpPerStep = 0, int maxBonusBp = 0, int buffTicks = 1,
-            BraceDef? brace = null, HasteDef? haste = null)
+            BraceDef? brace = null, HasteDef? haste = null, bool isHeld = false, int turnDegrees = 0)
         {
             if (windowTicks <= 0) throw new ArgumentOutOfRangeException(nameof(windowTicks));
             if (halfAngleDegrees < 1 || halfAngleDegrees > 180) throw new ArgumentOutOfRangeException(nameof(halfAngleDegrees));
@@ -384,6 +386,8 @@ namespace Relay.Sim
             if (bonusBpPerStep < 0) throw new ArgumentOutOfRangeException(nameof(bonusBpPerStep));
             if (maxBonusBp < 0) throw new ArgumentOutOfRangeException(nameof(maxBonusBp));
             if (buffTicks <= 0) throw new ArgumentOutOfRangeException(nameof(buffTicks));
+            if (isHeld && brace.HasValue) throw new ArgumentException("A block that is held has no brace after it.", nameof(brace));
+            if (turnDegrees < 0 || turnDegrees > 90 || (turnDegrees > 0 && !isHeld)) throw new ArgumentOutOfRangeException(nameof(turnDegrees));
             WindowTicks = windowTicks;
             HalfAngleDegrees = halfAngleDegrees;
             DamagePerStep = damagePerStep;
@@ -392,6 +396,8 @@ namespace Relay.Sim
             BuffTicks = buffTicks;
             Brace = brace;
             Haste = haste;
+            IsHeld = isHeld;
+            TurnDegrees = turnDegrees;
         }
 
         /// <summary>6 on tick 100 blocks on ticks 100 to 105.</summary>
@@ -418,7 +424,19 @@ namespace Relay.Sim
         /// <summary>The speed it gives for blocking the hit of a hero. Like the bonus damage, nothing for minions and camps. Null for none.</summary>
         public HasteDef? Haste { get; }
 
+        /// <summary>
+        /// A boxer's block (ruling R101): it stops every hit from the front as long as it is up, and its bonus counts all of them together. The hero
+        /// does nothing else meanwhile. An attack order, another ability or the same button again ends it, and so does a stun.
+        /// </summary>
+        public bool IsHeld { get; }
+
+        /// <summary>How far the front of a block that is held follows him in one tick (<see cref="Blocks.Turn"/>). 0: it stays as it was aimed.</summary>
+        public int TurnDegrees { get; }
+
         internal int LastBraceTick => Brace is BraceDef brace ? WindowTicks + brace.Ticks - 1 : 0;
+
+        /// <summary>The last tick on which it holds its hero. 0 for one that is instant.</summary>
+        internal int LastCastTick => IsHeld ? WindowTicks - 1 : LastBraceTick;
 
         /// <summary>True when the brace is up on this tick of the cast.</summary>
         public bool BracesOn(int castTick) => Brace.HasValue && castTick >= WindowTicks && castTick <= LastBraceTick;
@@ -435,6 +453,8 @@ namespace Relay.Sim
             Brace?.WriteTo(hasher);
             hasher.Add(Haste.HasValue);
             Haste?.WriteTo(hasher);
+            hasher.Add(IsHeld);
+            hasher.Add(TurnDegrees);
         }
     }
 

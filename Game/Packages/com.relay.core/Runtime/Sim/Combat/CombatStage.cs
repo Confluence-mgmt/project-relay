@@ -8,7 +8,7 @@ namespace Relay.Sim
     /// The rules for shields, statuses and pushes are in <see cref="HeroEffects"/>.
     /// The shot of a ranged basic then flies in <see cref="ProjectileStage"/>.
     /// </summary>
-    public sealed class CombatStage : ICombatStage
+    public class CombatStage : ICombatStage
     {
         /// <summary>
         /// How far past its reach a blow still lands at its release (SPEC section 11): every blow of a minion, and that of a hero on a
@@ -23,10 +23,8 @@ namespace Relay.Sim
         /// </summary>
         public const int HeroReleaseGraceMm = 350;
 
-        private readonly int _gateArmorPerMinute;
-
-        /// <param name="gateArmorPerMinute">Another one only to measure and to test.</param>
-        public CombatStage(int gateArmorPerMinute = StatTable.GateArmorPerMinute) => _gateArmorPerMinute = gateArmorPerMinute;
+        /// <summary>Another one only to test.</summary>
+        protected virtual int GateArmorPerMinute => StatTable.GateArmorPerMinute;
 
         public void UpdateAttacks(WorldState world, TickData tick)
         {
@@ -213,7 +211,7 @@ namespace Relay.Sim
             int index = hit.TargetId - EntityIds.FirstStructure;
             if (index >= world.Structures.Length || !world.Structures[index].IsAlive) return;
             ref Structure target = ref world.Structures[index];
-            var done = target.State.Hit(world.Tick, hit.BaseDamage, hit.AttackerBp, UnitGrowth.GateArmorAgainst(hit.SourceId, world.Tick, _gateArmorPerMinute));
+            var done = target.State.Hit(world.Tick, hit.BaseDamage, hit.AttackerBp, UnitGrowth.GateArmorAgainst(hit.SourceId, world.Tick, GateArmorPerMinute));
             target.State = done.Next;
             AddDamage(world, tick, hit, done.Taken, done.IsLast);
             if (done.IsLast) tick.Deaths.Add(new UnitDeath(target.Id, target.Kind, target.Team, target.Place, hit.CastId, hit.SourceId));

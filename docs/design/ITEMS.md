@@ -245,31 +245,35 @@ Give or take 3 for a share of wins with 960 matches, 6 to 8 with fewer.
 
 ### Buying in a match (T-123)
 
-The real thing, no throwaway code: the shop, the lists and the prices of T-127 in whole matches of bots, 240 for each line. Braum solo, Jinwoo jungle, Kite carry on both sides. Of the items only attack damage, health,
-armor, magic resist and ability power count so far. **Attack speed, haste, move speed (T-112), crits, passives and specs (T-130) do not, so this is measured again when they do.**
+The real thing, no throwaway code: whole matches of bots with the shop, 240 for each line. Braum solo, Jinwoo jungle, Kite carry on both sides. Of the items only attack damage, health, armor, magic resist and
+ability power count so far. **Attack speed, haste, move speed (T-112), crits, passives and specs (T-130) do not, so this is measured again when they do.**
 
-| Armor of a gate, a minute | Bots | Half are over by | Reach 15:00 | Ended by the core | More gold at 8:00 wins | At 10:00 |
-|---:|---|---:|---:|---:|---:|---:|
-| 12 | regular | 15:00 | 90% | 10% | 58% | 64% |
-| 12 | strong | 15:00 | 68% | 32% | 58% | 60% |
-| 6 | regular | 15:00 | 85% | 15% | 56% | 57% |
-| 6 | strong | 14:58 | 48% | 53% | 53% | 63% |
-| 3 | regular | 15:00 | 66% | 34% | 61% | 58% |
-| 3 | strong | 13:42 | 32% | 68% | 55% | 62% |
-| **0, what we play now** | regular | 14:53 | 47% | 53% | 50% | 53% |
-| **0, what we play now** | strong | 13:10 | 20% | 80% | 45% | 55% |
+| Prices | Armor of a gate, a minute | Bots | Half are over by | Reach 15:00 | Ended by the core | More gold at 8:00 wins | At 10:00 |
+|---|---:|---|---:|---:|---:|---:|---:|
+| Ours, 200 and 800 | 12 | regular | 15:00 | 92% | 8% | 56% | 59% |
+| | 12 | strong | 15:00 | 79% | 21% | 50% | 58% |
+| **Now** | **0** | regular | 15:00 | 53% | 47% | 51% | 55% |
+| **Now** | **0** | strong | 13:20 | 25% | 75% | 54% | 53% |
+| League's (T-127, not in yet) | 12 | regular | 15:00 | 90% | 10% | 58% | 64% |
+| | 12 | strong | 15:00 | 68% | 32% | 58% | 60% |
+| | 6 | regular | 15:00 | 85% | 15% | 56% | 57% |
+| | 6 | strong | 14:58 | 48% | 53% | 53% | 63% |
+| | 3 | regular | 15:00 | 66% | 34% | 61% | 58% |
+| | 3 | strong | 13:42 | 32% | 68% | 55% | 62% |
+| | 0 | regular | 14:53 | 47% | 53% | 50% | 53% |
+| | 0 | strong | 13:10 | 20% | 80% | 45% | 55% |
 
-Without items it was 13:59 and 13:17 (T-110). So 12 is too much for what items can do today, and a match should end by the core and not by the clock: the gates stay at 0, and 12 waits beside it (`StatTable.GateArmorWithItems`).
-Whether bots go home for gold is not the reason: without any such trip 90% and 70% reach 15:00 with 12 armor.
+A match should end by the core and not by the clock. So 12 is too much for what items can do today: the gates stay at 0, and 12 waits beside it (`StatTable.GateArmorWithItems`).
+Trips home for gold are not the reason: without any, 90% and 70% reach 15:00 with 12 armor and League's prices.
 
-| With 0 armor | First full item | Second | Third | Fourth |
-|---|---:|---:|---:|---:|
-| Regular: half of those who get it have it by | 5:10 | 10:55 | 13:24 | 14:18 |
-| Regular: how many get that far | 100% | 94% | 32% | 2% |
-| Strong: half of those who get it have it by | 5:03 | 10:26 | 12:57 | 14:30 |
-| Strong: how many get that far | 100% | 84% | 20% | 1% |
+| Half of those who get it have it by, with 0 armor | First full item | Second | Third |
+|---|---:|---:|---:|
+| Now, regular | 4:25, all | 11:06, 93% | 13:48, 26% |
+| Now, strong | 4:05, all | 10:25, 91% | 13:30, 22% |
+| League's prices, regular | 5:10, all | 10:55, 94% | 13:24, 32% |
+| League's prices, strong | 5:03, all | 10:26, 84% | 12:57, 20% |
 
-Boots are not counted. At the end 600 to 950 gold are left in a pocket.
+Boots are not counted. Now about 230 to 300 gold are left in a pocket at the end.
 
 ### One item at a time
 

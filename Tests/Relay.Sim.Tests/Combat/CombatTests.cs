@@ -173,17 +173,22 @@ namespace Relay.Sim.Tests.Combat
             Assert.Equal(new[] { (4, 153), (5, 100) }, hits); // 197 and 129
         }
 
+        private sealed class ArmoredGates : CombatStage
+        {
+            protected override int GateArmorPerMinute => StatTable.GateArmorWithItems;
+        }
+
         /// <summary>A real blow in a running match, with the armor that waits for the rest of the items: it reaches the hit, and only later.</summary>
         [Fact]
         public void A_gate_with_armor_loses_less_at_ten_minutes()
         {
-            Assert.Equal((150, 68), (Blow(301, StatTable.GateArmorWithItems), Blow(18_000, StatTable.GateArmorWithItems))); // 1,000 alone is 150, and 100 of 220 of it
-            Assert.Equal(150, Blow(18_000, 0));
+            Assert.Equal((150, 68), (Blow(301, new ArmoredGates()), Blow(18_000, new ArmoredGates()))); // 1,000 alone is 150, and 100 of 220 of it
+            Assert.Equal(150, Blow(18_000, new CombatStage()));
 
-            static int Blow(int tick, int armorPerMinute)
+            static int Blow(int tick, CombatStage combat)
             {
                 var strong = new HeroDef(5_000, 5_500, 500, new BasicAttackDef(1_000, 2_000, 30, 6, 0));
-                var battle = new UnitBattle(hero: strong, combat: new CombatStage(armorPerMinute)).Until(tick);
+                var battle = new UnitBattle(hero: strong, combat: combat).Until(tick);
                 battle.World.TryFind(RedUpperGate, out var gate);
                 battle.Place(0, gate.Place.X - 2_600, gate.Place.Y).Send(0, Verb.AttackTarget, RedUpperGate).Until(tick + 90);
                 return battle.Hits.First(h => h.Target == RedUpperGate).Amount;

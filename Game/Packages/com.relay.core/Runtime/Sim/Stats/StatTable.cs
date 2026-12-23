@@ -134,7 +134,7 @@ namespace Relay.Sim
         public const int GateArmorWithItems = 12;
 
         /// <summary>
-        /// What counts today. Items are alive since T-123, but only their plain numbers: with 12, 90 of 100 matches of regular bots run to the clock, with 0 half of
+        /// What counts today. Items are alive since T-123, but only their plain numbers: with 12, 92 of 100 matches of regular bots run to the clock, with 0 half of
         /// them end about as before (ITEMS.md, "Buying in a match"). <b>When attack speed, crits, passives and specs count too</b>, measure again, and
         /// <see cref="GateArmorWithItems"/> may come here.
         /// </summary>

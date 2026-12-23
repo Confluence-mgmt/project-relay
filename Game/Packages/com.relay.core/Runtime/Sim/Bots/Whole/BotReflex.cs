@@ -1,0 +1,99 @@
+using System;
+
+namespace Relay.Sim
+{
+    /// <summary>
+    /// The answer to a blow that is coming: a guard in the right moment, a dash or a step out of the way, or nothing. It is thrown for
+    /// once for each cast it notices, so a bot does not guard everything.
+    /// </summary>
+    internal sealed class BotReflex
+    {
+        private const int StepMm = 3_000, LongestTicks = 45;
+
+        private int _tick = -1; // of the press it waits for
+        private BotWish _press;
+
+        public void Forget() => _tick = -1;
+
+        public bool IsWaiting(int until) => _tick >= 0 && _tick <= until;
+
+        /// <summary>The press whose moment is now.</summary>
+        public BotWish? Due(int tick)
+        {
+            if (_tick < 0 || tick < _tick) return null;
+            _tick = -1;
+            return _press;
+        }
+
+        public BotWish? Answer(BotScene scene)
+        {
+            var memory = scene.Memory;
+            foreach (var foe in scene.Foes)
+            {
+                if (!(Blow(scene, foe) is int landTick) || memory.AnsweredUntil[foe.Index] > scene.Tick) continue;
+                memory.AnsweredUntil[foe.Index] = Math.Max(landTick, scene.Tick) + 1;
+                if (!memory.Happens(scene.Skill.GuardPercent)) continue;
+                if (BotKit.Guard(scene) is AbilitySlot guard && CanActAt(scene, landTick))
+                {
+                    int window = scene.Me.Def.Ability(guard)!.Guard!.Value.WindowTicks;
+                    _tick = Math.Max(scene.Tick, landTick - window / 2 + memory.Error(scene.Skill.GuardErrorTicks));
+                    _press = BotWish.Cast(new BotAttack(guard, foe.Place - scene.Me.Place));
+                    return null;
+                }
+                if (!Direction.TryFrom(scene.Me.Place - foe.Place, out var away) || !(foe.Cast is SeenCast cast)) continue;
+                // To the side the hero is already on, across the line of the shot. Away from fists.
+                bool isShot = foe.Def.Ability(cast.Slot)!.Shot.HasValue;
+                long side = (long)cast.Aim.X * (scene.Me.Place.Y - foe.Place.Y) - (long)cast.Aim.Y * (scene.Me.Place.X - foe.Place.X);
+                Vec2 across = side >= 0 ? new Vec2(-away.Y, away.X) : new Vec2(away.Y, -away.X);
+                Vec2 way = Direction.From(isShot ? across : new Vec2(away.X, away.Y)).Offset(StepMm);
+                return BotKit.Escape(scene, scene.Me.Place + way) is BotWish ? Dash(scene, way) : BotWish.Walk(scene.Me.Place + way);
+            }
+            return null;
+        }
+
+        private static BotWish Dash(BotScene scene, Vec2 way)
+        {
+            for (int i = 0; i < AbilitySlots.Count; i++)
+                if (scene.CanPress((AbilitySlot)i) && scene.Me.Def.Ability((AbilitySlot)i) is AbilityDef ability && ability.Dash.HasValue && !ability.Shot.HasValue)
+                    return BotWish.Cast(new BotAttack((AbilitySlot)i, way));
+            return BotWish.Walk(scene.Me.Place + way);
+        }
+
+        /// <summary>The tick on which the heaviest part of this foe's cast hits the bot where it stands. Null when nothing does.</summary>
+        private static int? Blow(BotScene scene, in SeenHero foe)
+        {
+            if (!(foe.Cast is SeenCast cast) || !(foe.Def.Ability(cast.Slot) is AbilityDef ability)) return null;
+            if (scene.Tick - cast.StartTick < scene.Skill.ReactionTicks || !Direction.TryFrom(cast.Aim, out var aim)) return null;
+            Vec2 way = scene.Me.Place - foe.Place;
+            int distance = (int)way.Length, land;
+            if (ability.Shot is ShotDef shot)
+            {
+                if (distance > shot.RangeMm || !Angles.WithinHalfAngle(aim, way, 90)) return null;
+                long aside = Math.Abs((long)aim.X * way.Y - (long)aim.Y * way.X) / Direction.Scale;
+                if (aside > shot.WidthMm / 2 + scene.Me.Def.RadiusMm + 500) return null;
+                int slide = scene.Tick >= cast.StartTick + shot.ReleaseTick ? 0 : ability.Dash?.DistanceMm / 2 ?? 0;
+                int gap = Math.Max(0, distance - slide - shot.WidthMm / 2 - scene.Me.Def.RadiusMm);
+                land = cast.StartTick + shot.ReleaseTick + gap * Simulation.TicksPerSecond / shot.SpeedMmPerSec;
+            }
+            else if ((ability.Finisher ?? ability.Strikes) is StrikeDef strike)
+            {
+                if (distance > strike.RangeMm + 500 || !Angles.WithinHalfAngle(aim, way, Math.Min(180, strike.HalfAngleDegrees + 20))) return null;
+                land = cast.StartTick + strike.FirstTick;
+            }
+            else if (ability.Dash is DashDef dash && dash.Hit.HasValue)
+            {
+                if (distance > dash.DistanceMm + 1_000 || !Angles.WithinHalfAngle(aim, way, 40)) return null;
+                land = cast.StartTick + dash.FirstTick + Math.Min(distance, dash.DistanceMm) * dash.Ticks / dash.DistanceMm;
+            }
+            else
+            {
+                return null;
+            }
+            return land > scene.Tick && land - scene.Tick <= LongestTicks ? land : (int?)null;
+        }
+
+        /// <summary>Its own cast is over by then.</summary>
+        private static bool CanActAt(BotScene scene, int tick) =>
+            !scene.Own.IsBusy || scene.Me.Cast is SeenCast cast && cast.StartTick + scene.Me.Def.Ability(cast.Slot)!.ControlTick < tick - 3;
+    }
+}

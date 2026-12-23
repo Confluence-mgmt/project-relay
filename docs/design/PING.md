@@ -1,0 +1,245 @@
+# What ping we build for
+
+## For Michael, in plain words
+
+**What we build for.** Your numbers hold up. Riot wants 15 to 60 ms for League and VALORANT on the PC. Battlerite, the game closest to ours,
+would have liked under 50 ms for everyone but had to work up to 150, and Riot's phone game allows 180. So the game is tuned for **10 to 80 ms**. Your own hero must feel instant there. Up to 140 ms it stays playable, but we no longer tune for it.
+
+**Who wins when one player lags?** We let two equal bots fight thousands of duels, one on a good line (20 ms) and one on a worse line.
+With human-like hands, the player at 80 ms wins 45 of 100 fights, at 120 ms 43 and at 200 ms 41. So lag costs a little and is no advantage.
+One exception: two robots with perfect reflexes, both on the same fixed beat, did better at 50 ms than at 20. With human hands that is gone.
+Your friend at 60 ms loses almost nothing.
+
+**What about lag cheats?** A "lag switch" is a button that cuts your own line for a moment. In shooters it can pay, because the server
+goes back in time to be fair to the laggy player. Ours never goes back in time: what reaches the server late, happens late. We tried
+ten kinds of switch. None won more fights, eight of the ten lost clearly more, and the hero of the other player did not jump any more than usual.
+
+**What changes.**
+1. Your hero still hops about once a minute of fighting at 80 ms. Most hops are short: a dash that began one step earlier or later on the
+   server. We will let the short ones glide instead. That is the "jump" that got worse at 140 ms. The mistake behind them stays, so we go on counting it.
+2. Everything a player should be able to block by looking gets 0.4 seconds of warning as a minimum. For quick hands that is just enough at 80 ms.
+   Most attacks should give more.
+3. You see your ping. Above 100 ms you get a small sign, above 140 ms a warning before you queue. Nobody is thrown out of a match for ping.
+4. Servers go where the players are. That does more than any trick in the code.
+
+Nothing is slowed down for the others because somebody lags.
+
+## What the studios do
+
+Everything was read on 22 December 2026. "Second hand" means a report about the makers, not their own page.
+
+### Which ping they design for
+
+| Game | What they say | Source |
+|---|---|---|
+| VALORANT | 35 ms for 70% of players was the goal, with most others at 60 ms or less | [Riot](https://www.riotgames.com/en/news/peeking-valorants-netcode), [interview](https://pcgamer.com/valorant-peekers-advantage-interview) |
+| League | Best below 15 ms, and still good around 60 ms on average | [Riot](https://www.riotgames.com/en/news/leveling-networking-multi-game-future) |
+| League, professionals in different cities | Everyone was brought to the same 35 ms. From about 40 ms they notice it | [Riot](https://lolesports.com/en-US/news/riot-games-tech-blog-artificial-latency-for-remote-competitors) |
+| League, North America | The server moved to Chicago so that most would be under 80 ms | second hand, [Kotaku](https://kotaku.com/league-of-legends-new-ping-times-are-amazing-1727282458) |
+| Wild Rift (phones) | 180 ms or less | [Riot](https://support.riotgames.com/de-de/wild-rift/performance/maximum-recommended-latency) |
+| Battlerite, the closest to us | Must work up to 150 ms. Under 50 ms would be ideal | [Stunlock](https://blog.stunlock.com/dev-blog-008/) |
+| Dota 2 | A steadier delay for players under 100 ms, July 2021 | second hand, [win.gg](https://win.gg/news/valve-asks-fans-for-help-in-fixing-dota-2s-lag-problems/) |
+
+**How many players have which ping:** for League, Dota 2 and Deadlock, not found. The VALORANT number above is a goal, not a count. The only measured
+one is from [one network in Sydney, 2021](https://www2.ee.unsw.edu.au/~hhabibi/pubs/conf/22pam.pdf), over ten games: about 82% of sessions stayed in the country, at 20 ms or
+less, and most of the rest were at 100 to 200 ms. That fits "10 to 80 for most, 100 and more now and then", but it is one place.
+
+### What is shown before the server answers
+
+- **Battlerite:** only your own movement. The server decides movement, casts and what a shot hits ([Stunlock](https://blog.stunlock.com/dev-blog-008/)).
+- **Overwatch:** movement, abilities and shots, but never damage ([translated notes of the makers' talk](https://juejin.cn/post/6844903635864780813), second hand).
+- **Rocket League:** the ball and all cars. Inputs wait in a short queue on the server, and each one waiting costs about 8 ms
+  ([a Psyonix developer](https://devtrackers.gg/rocket-league/p/bb42f194-rocket-league-netcode-question-is-your-local-client-constantly-extrapolating-the-ball-other-players)).
+- **Fighting games:** 2XKO holds every input for three frames, online and offline, and hides the rest by rolling back ([Riot](https://2xko.riotgames.com/en-us/news/dev/how-2xko-handles-online-play/)).
+- **The principle:** the client may guess, the server is right, and the client replays its inputs on top of the correction ([Gaffer on Games](https://gafferongames.com/post/what_every_programmer_needs_to_know_about_game_networking/)).
+- **League and Dota 2:** whether your own champion's steps are predicted, not found from Riot or Valve. For League only that some
+  [spell effects are](https://technology.riotgames.com/node/135).
+
+We do what Battlerite does, plus the start of a windup or cast.
+
+### Going back in time for the laggy player
+
+- Shooters do it. Source keeps [one second](https://developer.valvesoftware.com/wiki/Lag_compensation) of past places. Valve's paper on it calls it a trade: the laggy player can aim normally, and the other one is
+  sometimes [hit behind a corner](https://developer.valvesoftware.com/wiki/Latency_Compensating_Methods_in_Client/Server_In-game_Protocol_Design_and_Optimization). Even there, flying shots are left out.
+- They limit it more and more. VALORANT cut its limit [from 200 to 140 ms](https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-6-02/) in February 2023, for the good of those who play against high ping.
+- **A MOBA that does it: not found.** A statement by Riot or Valve that League and Dota 2 do not: also not found. Battlerite's page describes a server that
+  alone decides hits, and the visible misses that this brings.
+
+### Dashes, stuns and blocks
+
+- **Overwatch:** the attacker is usually right, except when the victim used a defensive ability. Above about 220 ms hits are no longer shown in advance
+  (the same notes, and [Edgegap's summary](https://edgegap.com/blog/game-backend-deep-dive-overwatch-2016-netcode-architecture-rollback), both second hand).
+- **For Honor:** [33 ms of extra delay on attacks and none on parries](https://www.ubisoft.com/en-us/game/for-honor/news-updates/4qgcoZf3m61lpWD8GlN4JO/input-delay-in-for-honor), so that the defender sees more of the attack. They dropped a system whose delay changed
+  from time to time, because players could not learn it.
+- **Rematch:** moved every tackle to the server, so that one player's line does not decide for the others, and rejected a delay that depends on ping
+  ([report on the makers' blog](https://mixed-news.com/en/rematch-netcode-2-0-server-initiated-hits-50ms-input-delay/), second hand).
+- **Deadlock:** players complain about parries, and an answer from Valve was not found.
+
+The lesson for us: help the defender with a **longer warning for everybody**, not with a different rule for each ping. SPEC section 21 already says so.
+
+### Lag switches and what happens above the limit
+
+- A server that repeats the last input instead of waiting takes most of the point away. 2XKO is [trying that](https://2xko.riotgames.com/en-us/news/dev/how-2xko-handles-online-play/) against lag switches.
+- VALORANT names lag switches as [one cause](https://playvalorant.com/en-us/news/game-updates/04-on-peeker-s-advantage-ranked) of unfair peeks, and warns and penalises players who often lose the connection. A block on queueing for
+  high ping was [discussed](https://www.sportskeeda.com/valorant/valorant-devs-planning-restrict-players-connection-issues-queue-matchmaking), without a promise (second hand). A fixed ping at which a big studio throws players out: not found.
+- With unequal lines and no help, the player with the shorter line has the edge ([WPI, 2026](https://web.cs.wpi.edu/~claypool/papers/adaptive-fdg-26/paper.pdf)). The paper evens it out by delaying the better line. We do not (R90).
+
+### Regions
+
+Riot runs its own network and listed League servers in [nine cities](https://www.riotgames.com/en/news/leveling-networking-multi-game-future). We cannot, but Steam's relay network can tell each client its
+[ping to every data centre](https://partner.steamgames.com/doc/features/multiplayer/steamdatagramrelay), and our matchmaker may choose by that.
+
+## What we measured in our own game
+
+The real server, two real clients, a pretend line, Jinwoo against Jinwoo with all buttons, main at `aa8ab41` (with T-065). More than 500,000 duels of about 20 s, with
+Dragon Kick from the start.
+Each player is blue in half of them.
+
+**What the bot sees.** It hears of attacks and skills 190 to 310 ms late, like a person. Places and HP it sees without that delay, which a person does not.
+
+**Two kinds of bot.** The even one acts on the first possible tick, always. The uneven one lets 0 to 300 ms pass between its own ideas,
+except in the 2 s after it notices a skill of the other one, when it times its answer. People are uneven, so those numbers lead here. **How exact:** ±1.3 points on a win rate, but equal lines came out between 48.1 and 51.8, so less than 2 points means nothing.
+
+### Unequal lines: who gains?
+
+Wins of the player with the longer line, in percent of decided duels. 50 is fair. HP is what he has left minus what the other has left.
+
+| Longer line | Against | Uneven bot | HP | Even bot |
+|---|---|---|---|---|
+| 50 ms | 20 ms | 48.2 | -0.8% | 40.1 |
+| 80 ms | 20 ms | 45.2 | -3.0% | 35.7 |
+| 100 ms | 20 ms | 43.9 | -4.2% | 37.7 |
+| 120 ms | 20 ms | 43.4 | -4.6% | 34.9 |
+| 140 ms | 20 ms | 43.2 | -4.8% | 33.3 |
+| 200 ms | 20 ms | 40.5 | -6.8% | 43.2 |
+| 80 ms | 10 ms | 44.8 | -3.1% | 35.9 |
+| 120 ms | 60 ms | 46.5 | -2.6% | 41.0 |
+
+Against 30 ms the uneven bot gives a smooth line: 40 ms 49.6, 50 ms 48.8, 60 ms 48.0, 70 ms 46.9, 80 ms 45.7, 90 ms 45.1, 100 ms 43.7, 150 ms 43.8.
+
+All of these lines lost no packets. The review played it again with new seeds: 43.8 at 120 ms. With a worse line against a clean one of 20 ms it is a little lower still:
+42.8 at 120 ms with 2% loss, and 39.7 with 5% loss and up to 60 ms of extra delay.
+
+- **Why he loses:** he lands the first punch less often (at 120 ms against 20 ms in 36% of the fights), and whoever lands it wins about 64%. His guards work as well as the other's.
+- **The other one notices nothing.** At 20 ms his hero snaps 0.14 to 0.18 times a minute, whether the foe is at 20 or at 200 ms.
+- **The exceptions.** With even bots that react in 0 ms, 50 ms beat 20 ms with 57 to 43, twice with other seeds. An even bot with 150 ms of reaction won 53.5 at 80 ms.
+  Both are gone as soon as the bot is uneven (48.7 and 47.6). It hangs on the fixed beat of two equal robots: a guard breaks off the own punch, and each robot
+  guards exactly 3 ticks before the hit. Without guards it is 50.1, with a guard 1 tick before the hit 43.4, and with up to 100 ms of wobble 47.6. T-084 traces it.
+
+### Lag switches
+
+Both at 30 ms, one of them has the switch. Uneven bot. Without a switch: 50.2.
+
+| The switch holds back | What he sends | What he receives | Both |
+|---|---|---|---|
+| 300 ms, every 2 s | 41.9 | 46.1 | 44.2 |
+| 800 ms, every 4 s | 34.7 | 38.5 | 36.5 |
+| 400 ms, when he starts Q or R | 50.2 | not tried | 50.5 |
+| 400 ms, when the other starts Q or R | 34.1 | not tried | 41.3 |
+
+Bots with 0 ms of reaction give the same picture: 34 to 50, never more. The other player's snaps stay at 0.2 a minute in every row.
+A line that loses everything for 60, 100, 150, 250 or 500 ms every 2 s wins 46.0, 45.6, 43.5, 41.8 and 35.0 (even bot, 48 to 49 without). Even then at most 0.2% of the
+orders never arrive, because the client repeats the last ones until there are new ones.
+
+### Corrections, snaps and guards
+
+Both players on the same line, extra delay up to a tenth of the ping each way, loss 0% up to 30 ms, 1% up to 80 ms and 2% above. Uneven bot, for each minute of fighting.
+
+| Ping | Corrections | Half up to | 95% up to | Snaps (0.5 m and more) | of these over 1.3 m | Guards that block |
+|---|---|---|---|---|---|---|
+| 10 ms | 16 | 18 mm | 458 mm | 0.2 | 0.08 | 87% |
+| 30 ms | 18 | 11 mm | 398 mm | 0.2 | 0.05 | 90% |
+| 50 ms | 22 | 12 mm | 459 mm | 0.6 | 0.08 | 90% |
+| 80 ms | 27 | 12 mm | 460 mm | 1.1 | 0.15 | 90% |
+| 100 ms | 31 | 18 mm | 593 mm | 2.2 | 0.18 | 91% |
+| 140 ms | 36 | 25 mm | 761 mm | 3.6 | 0.20 | 87% |
+| 200 ms | 40 | 33 mm | 1,083 mm | 5.4 | 0.86 | 82% |
+
+- **The snap line is too low for our dashes.** Phantom Step covers 643 mm in one tick. If the server starts it one tick earlier or later than the client,
+  the error is 643 mm, and we snap from 500 mm. At 80 to 140 ms 85 to 95% of all snaps are smaller than two such steps (1.3 m).
+- **T-065 helped.** Even bot, before and after: at 80 ms 44 and 26 corrections and 0.7 and 0.5 snaps a minute, at 140 ms 56 and 35 corrections and 3.5 and 2.7 snaps.
+- **Loss changes the corrections little.** From 0 to 3%, the same for both players, the snaps a minute go from 0.07 to 0.32 at 30 ms, from 0.5 to 0.7 at 80 ms and from 2.5 to 2.8 at 140 ms. This says nothing about
+  who wins when only one of them loses packets: that is under the first table.
+- **Guards pass the gate of SPEC section 21.** Players far away do not systematically lose their perfect guards.
+
+### What can still be blocked by looking
+
+Calculated, not played: warning minus 250 ms for the person (our assumption, see the rules below), minus the ping, minus 33 ms, because a press waits for the next tick here and there (67 ms at worst).
+
+| Attack | Warning | Left at 20 ms | at 80 ms | at 120 ms | at 200 ms |
+|---|---|---|---|---|---|
+| Jinwoo's punch, Braum's Sweep | 200 ms | no | no | no | no |
+| Braum's bash | 300 ms | no | no | no | no |
+| Braum's Shoulder from its full 4 m | 400 ms | 97 ms | 37 ms | no | no |
+| Bite and bolt of a camp (R82) | 500 ms | 197 ms | 137 ms | 97 ms | 17 ms |
+| Kite's Rail, without the flight | 800 ms | 497 ms | 437 ms | 397 ms | 317 ms |
+| Jinwoo's dragon, without the flight | 900 ms | 597 ms | 537 ms | 497 ms | 417 ms |
+| Jinwoo's cross | 1,600 ms | 1,297 ms | 1,237 ms | 1,197 ms | 1,117 ms |
+
+## What we decide
+
+### Rules
+
+1. **No going back in time.** An order counts on the first tick after it arrives, for everyone. Never for guards either.
+2. **No waiting for anyone, and no delay added to the better line.**
+3. **12 ticks (400 ms) of warning is the minimum for anything answerable.** 250 ms for the person, 80 ms of ping and 67 ms of waiting at worst make 397 ms, so nothing
+   is left over. The 250 ms are our assumption. Measured are about [200 ms](https://www.blurbusters.com/human-reflex-part1-input-lag-and-the-limits-of-human-reaction-time) for a simple reaction and
+   [325 to 350 ms](https://web.cs.wpi.edu/~claypool/papers/reaction-time/paper.pdf) for players in general; choosing between two answers adds about half again. So 12 ticks suit quick hands only, 15 an average player who knows what is coming, and about 20 whoever still has to choose. Big hits should give 15 to 20.
+   Anything shorter than 12 is meant to be guessed, and its ticket says so.
+4. **What is predicted stays as it is:** own steps, dash, windup and the start of a cast. Never a hit, a block, HP, a stun or a kill.
+
+### Limits for each band
+
+Measured as in the table above, with the uneven bot. An error is every correction of 0.5 m or more, **whether it is then shown as a hop or as a glide**. So ticket B cannot
+make these numbers better by giving hops another name. Limits leave room over what we measured, so that a red test means something.
+
+| Band | Promise | Errors of 0.5 m and more, a minute | Of these hops that are seen, after ticket B | 95% of corrections | Guards that block |
+|---|---|---|---|---|---|
+| 10 to 80 ms | Tuned. A failure blocks the merge | 1.5 | 0.25 | 550 mm | 80% |
+| 81 to 140 ms | Playable. A failure blocks the merge | 4.5 | 0.4 | 900 mm | 75% |
+| 141 to 200 ms | Works. Printed, never tuned for | no limit | no limit | no limit | no limit |
+
+And two rules on fairness, also tests, both with the uneven bot (250 ms of reaction, up to 300 ms between ideas): the longer line never wins more than 52 of 100, and no lag
+switch does either.
+
+### Above the band
+
+| Ping | Before the match | In the match |
+|---|---|---|
+| up to 100 ms | Nothing | Number in the corner |
+| 101 to 140 ms | Other regions are offered if one is better | Yellow sign |
+| above 140 ms | A warning that has to be accepted, and no ranked matches once there are any | Red sign. Nobody is removed for ping |
+
+- 140 ms is our choice. It is close to what Battlerite had to support and to VALORANT's limit. No studio publishes a rule like ours.
+- **Suspected switches are written down, not punished.** For each seat the server notes the usual ping, its swings and every silence over 200 ms. Bad Wi-Fi looks the
+  same, and a switch brings nothing, so an automatic penalty would hit mostly honest players.
+- Leaving is another matter: SPEC section 22 covers it.
+
+### Regions
+
+1. The first tests use one region, chosen from the measured ping of the invited players (SPEC section 22).
+2. The matchmaker puts six players where the worst ping is lowest: under 80 ms at first, up to 100 ms after a while, up to 140 ms only for those who accepted the warning.
+3. Goal: 9 of 10 seats under 80 ms and 7 of 10 under 50 ms. When a group large enough for its own queue stays above 80 ms, it gets the next region.
+   Central North America and western Europe are the likely first two. A guess, until we have players. Every region costs money, so Michael decides.
+
+## Proposed tickets
+
+| | What | Files | Proof |
+|---|---|---|---|
+| A | **`relay-tools ping`.** Two lines, uneven hands, lag switches, as measured here. `duel` prints 30, 80 and 140 ms as before | `Tools/Relay.Tools/Duel/**`, `Tests/Relay.Tools.Tests/Duel/**` | `PingTests.The_longer_line_never_gains`, `PingTests.No_switch_gains`, `PingTests.Limits_for_each_band`. They replace the three limits in `DuelReportTests.Three_delays`, which stay until this is merged |
+| B | **Small hops glide.** Errors under 0.5 m stay at 100 ms. From 0.5 to 1.3 m they glide for 200 ms, larger ones snap. A new error is added to what is still left of the last one, so the **sum** may never be over 1.3 m either: beyond that it snaps. Every error of 0.5 m and more is still counted. Changes `OwnHero.SnapMm` and SPEC section 21 | `Game/Packages/com.relay.client/Runtime/Client/OwnHero.cs`, `Tests/Relay.Client.Tests/**` | `PredictionTests.One_step_of_a_dash_glides`, `PredictionTests.Never_drawn_further_off_than`, then the limits above. Michael looks at a short film of both |
+| C | **Twelve ticks at least.** Each ability says whether it can be answered by looking, and the matrix fails if the warning is shorter. Shoulder counts from its full reach only | `Tools/Relay.Tools/Matrix/**`, `Tests/Relay.Tools.Tests/Matrix/**` | `MatrixTests.Answerable_means_twelve_ticks` |
+| D | **Show and note the line.** Number and sign in the corner, notes for each seat on the server | `Server/Relay.Server/**`, the match screen in Unity | `LineNotesTests.Swings_and_silences`, `MatchScreenTests.Ping_and_sign` |
+| E | **Match by ping.** The table above and Steam's ping to each data centre. With the matchmaking tickets | later | `MatchmakerTests.Lowest_worst_ping` |
+
+A first, then B. SPEC case T17 (six players at 140 ms and 2% loss) stays: it proves that nothing breaks, not how it feels.
+
+## What is not proven
+
+- **Bots are not people.** They never misjudge, never panic and do not learn to use a foe's lag. How it feels at 80 ms only people can say.
+- **Only Jinwoo against Jinwoo, one against one.** Not Braum or Kite, not 3v3, no minions or camps. An archer may gain or lose more.
+- **Only these switches.** Somebody who tries for weeks may find another one. Ticket A keeps the known ones shut.
+- **A pretend line.** Real ones have rushes of delay and loss that ours only copies roughly, and on ours no packet ever overtakes another.
+- **That gliding up to 1.3 m looks better than a hop.** We counted the hops, nobody has seen the glide.
+
+The measuring program is not in the game. It is kept on the branch `claude/run-T-077-1`, commit `d546f233`, folder `Tools/PingProbe`. Ticket A starts from there.

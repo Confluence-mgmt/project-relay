@@ -1,0 +1,63 @@
+# Jinwoo W, Perfect Counter. Up on the first tick, because the opening is the ticks 0 to 5. He has control all the time, so this is an upper body
+# move: play it over the legs. The wrists stay a hand apart and under his chin, or the gauntlets hide his face.
+name = "jinwoo_w"
+use = "jinwoo_stance"
+ticks = 18
+hits = []
+legs = "stand"
+
+[poses.cross]
+hips = [0, -0.02, -0.26]
+hips_rot = [-10, 12, 0]
+chest_rot = [-8, 22, 0]
+head_rot = [0, 12, 0]
+hand_r = [-0.1, 0.5, 1.24]
+hand_l = [0.12, 0.42, 1.1]
+elbow_r = 62
+elbow_l = 62
+fist_r = -10
+fist_l = -10
+shrug_r = 6
+shrug_l = 6
+
+[[key]]
+at = 0
+pose = "guard"
+[[key]]            # crossed at once
+at = 1.5
+pose = "cross"
+arrive = 1.2
+[[key]]            # locks
+at = 2.6
+hips = [0, 0.03, -0.29]
+hand_r = [-0.11, 0.53, 1.24]
+hand_l = [0.13, 0.45, 1.1]
+[[key]]
+at = 7
+pose = "cross"
+hips = [0, 0, -0.28]
+[[key]]            # the arms come apart low
+at = 11
+pose = "guard"
+chest_rot = [-24, 17, 0]
+guard_r = [0.36, 0.26, -0.12]
+guard_l = [-0.3, 0.44, -0.02]
+[[key]]
+at = 18
+pose = "guard"
+[[feet]]
+at = 0
+foot_l = [-0.20, 0.37, 0, 6, 0]
+foot_r = [0.27, -0.36, 0, -58, 0]
+[[feet]]
+at = 1.5
+foot_l = [-0.2, 0.37, 0, 6, 0]
+foot_r = [0.27, -0.36, 0, -50, 6]
+[[feet]]
+at = 7
+foot_l = [-0.2, 0.37, 0, 6, 0]
+foot_r = [0.27, -0.36, 0, -50, 6]
+[[feet]]
+at = 18
+foot_l = [-0.20, 0.37, 0, 6, 0]
+foot_r = [0.27, -0.36, 0, -58, 0]

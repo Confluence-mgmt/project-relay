@@ -48,7 +48,7 @@ namespace Relay.Sim.Tests.Stats
             for (int round = 0; round < 300; round++)
             {
                 // Items, stacks and specs with odd numbers, some beyond every limit.
-                int size = round % 10 == 0 ? int.MaxValue / 2 : 400;
+                int size = round % 10 == 0 ? int.MaxValue / 2 : round % 10 == 1 ? 900_000 : 400;
                 var stacks = Enumerable.Range(0, 1 + random.Next(9)).Select(_ => new StatStack(new StatSource(random.Next(2) == 0, Enumerable.Range(0, 1 + random.Next(5))
                     .Select(_ => new StatBonus((StatKind)random.Next(StatTable.StatCount), random.Next(-size, size), (StatBonusKind)random.Next(4))).ToArray()), random.Next(12))).ToArray();
                 var hero = StatTable.Heroes[random.Next(6)];
@@ -103,6 +103,9 @@ namespace Relay.Sim.Tests.Stats
             Assert.Equal(new[] { 71, 259, 384 }, new[] { "jab", "cross", "dragon" }.Select(n => Of(Jinwoo(5), n)));
             Assert.Equal(new[] { 300, 312, 324, 336, 348, 396, 408, 420, 471, 483 }, Enumerable.Range(1, 10).Select(level => Of(Sheet(StatTable.Jinwoo, level), "dragon")));
 
+            // Stacks and specs count for AD too, not only items: 55 + 25% of 40 is 65.
+            Assert.Equal(65, Of(Sheet(StatTable.Jinwoo, 1, new(Item(Flat(AttackDamage, 30))), new(Other(Flat(AttackDamage, 2)), 5)), "jab"));
+
             // Braum's magic counts health from items: not from the level and not from stacks. 8% of 180 is 14.4.
             var braum = Sheet(StatTable.Braum, 1, new(Item(Flat(Health, 180))), new(Other(Flat(Health, 500))));
             Assert.Equal(new[] { 114, 184, 155 }, new[] { "shoulder", "rampart", "sweep" }.Select(n => Of(braum, n)));
@@ -123,6 +126,11 @@ namespace Relay.Sim.Tests.Stats
             var worst = Extreme(int.MinValue);
             Assert.All(Enumerable.Range(0, StatTable.StatCount), i => Assert.Equal(i switch { (int)Health => 1, _ => 0 }, worst[(StatKind)i]));
             Assert.Equal(1, worst.Basic);
+            // Down is down below zero too: 1% slower and that a third more is 1.33%, so 1.34.
+            Assert.Equal(-134, Sheet(StatTable.Kite, 1, new(Other(Flat(AttackSpeed, -100))), new(Other(new StatBonus(AttackSpeed, 3_333, StatBonusKind.OfAll))))[AttackSpeed]);
+            // More than all, and then less again: the limit is only for the sum, or the order would matter.
+            int[] much = { 900_000, 900_000, -900_000 };
+            Assert.All(new[] { much, much.Reverse() }, order => Assert.Equal(900_000, Sheet(StatTable.Kite, 1, order.Select(a => new StatStack(Item(Flat(AbilityPower, a)))).ToArray())[AbilityPower]));
             // Without a share that takes everything away, the slowest is a tenth of his attacks.
             Assert.Equal(-9_000, Sheet(StatTable.Kite, 1, new StatStack(Item(Flat(AttackSpeed, -50_000))))[AttackSpeed]);
         }

@@ -134,7 +134,7 @@ namespace Relay.Sim
             int stunnedUntil = EndOf(hero, StatusKind.Stun);
             int disabledUntil = order.Slot == AbilitySlot.E ? Math.Max(stunnedUntil, EndOf(hero, StatusKind.Root)) : stunnedUntil;
             CastRefusalReason? why = isKept
-                ? KeptCasts.WhyNoLonger(order.DisabledUntil, heldUntil, stunnedUntil, disabledUntil, state)
+                ? KeptCasts.WhyNoLonger(order.DisabledUntil, heldUntil, stunnedUntil, disabledUntil)
                 : KeptCasts.WhyNot(world.Tick, heldUntil, disabledUntil, state);
             if (why.HasValue) return Refuse(tick, hero, order, why.Value);
 

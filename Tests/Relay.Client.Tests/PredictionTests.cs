@@ -949,6 +949,59 @@ namespace Relay.Client.Tests
             }
         }
 
+        /// <summary>The snapshot between two casts pressed on one tick shows only the first. The second still comes, but not for ever.</summary>
+        [Fact]
+        public void The_second_of_two_on_one_tick_is_expected_on_the_next()
+        {
+            var (client, channel, world) = ByHand(10);
+            var me = world.Heroes[0];
+            Assert.True(client.Cast(AbilitySlot.W, new Vec2(1, 0)));
+            Assert.True(client.Cast(AbilitySlot.E, new Vec2(0, 1)));
+            client.Update(50);
+            void Hear(int tick)
+            {
+                world.Tick = tick;
+                channel.FromServer(new SnapshotMessage(tick, 2, world.Heroes.Select(h => HeroSnapshot.From(h, 1, 0)).ToArray(), OwnSnapshot.From(me, 1, 0)));
+            }
+            var guard = me.Def.W!;
+            me.Cast = new ActiveCast(1, AbilitySlot.W, 99, Direction.From(new Vec2(1, 0)));
+            me.Abilities[(int)AbilitySlot.W] = new AbilityState(0, 99 + guard.CooldownTicks, 99 + guard.TicksBetweenCasts);
+            Hear(100);
+            client.Update(60);
+            Assert.True(Kept(client));
+
+            // It did not come, for a reason nobody told: nothing waits any more.
+            Hear(102);
+            client.Update(70);
+            Assert.False(Kept(client));
+
+            static bool Kept(MatchClient of) => typeof(OwnHero).GetField("_kept", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(of.Own) != null;
+        }
+
+        /// <summary>The second dash waits for its turn, and Q comes first and takes its place. No dash is expected after that Q.</summary>
+        [Fact]
+        public void A_newer_cast_that_starts_takes_away_what_waited()
+        {
+            foreach (int roundTripMs in new[] { 30, 80, 140 })
+            {
+                var server = Alone(roundTripMs);
+                server.Client.Cast(AbilitySlot.E, new Vec2(0, 1));
+                Assert.True(server.RunUntil(() => server.Own.Cast.HasValue, 200));
+                server.Run(130);
+                server.Client.Cast(AbilitySlot.E, new Vec2(0, 1));
+                server.Run(35);
+                server.Client.Cast(AbilitySlot.Q, new Vec2(1, 0));
+                bool hasPunched = false, dashedAgain = false;
+                server.Run(3_000, () =>
+                {
+                    hasPunched |= server.Own.Cast?.Slot == AbilitySlot.Q;
+                    dashedAgain |= hasPunched && server.Own.Cast?.Slot == AbilitySlot.E;
+                });
+                Assert.Equal(new[] { (int)AbilitySlot.E, (int)AbilitySlot.Q }, server.Events.Where(e => e.Kind == SimEventKind.CastStarted).Select(e => e.Amount));
+                Assert.True(hasPunched && !dashedAgain);
+            }
+        }
+
         [Fact]
         public void After_a_long_pause_the_clock_jumps_and_all_is_right_again()
         {

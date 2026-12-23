@@ -18,8 +18,9 @@ namespace Relay.Sim
             return startTick + ability.ControlTick;
         }
 
-        /// <summary>The first tick on which nothing but a missing charge forbids this button.</summary>
-        public static int FreeAt(int heldUntil, int disabledUntil, AbilityState state) => Math.Max(Math.Max(heldUntil, disabledUntil), state.NextCastTick);
+        /// <summary>The first tick on which this button works.</summary>
+        public static int FreeAt(int heldUntil, int disabledUntil, AbilityState state) =>
+            Math.Max(BarringCharges(heldUntil, disabledUntil, state), state.Charges > 0 ? 0 : state.NextChargeTick);
 
         /// <summary>
         /// Null when a press on this tick is cast at once or waits. It waits through all of his own running cast, but only through the last
@@ -32,9 +33,10 @@ namespace Relay.Sim
         public static CastRefusalReason? WhyNot(int now, int heldUntil, int disabledUntil, AbilityState state)
         {
             if (disabledUntil > Math.Max(now + CastingStage.BufferTicks, heldUntil)) return CastRefusalReason.Disabled;
-            int free = FreeAt(heldUntil, disabledUntil, state);
+            int free = BarringCharges(heldUntil, disabledUntil, state);
             if (heldUntil <= now && now < free - CastingStage.BufferTicks) return CastRefusalReason.NotReady;
-            return HasCharge(Math.Max(now, free), state) ? (CastRefusalReason?)null : CastRefusalReason.NotReady;
+            bool isCharged = state.Charges > 0 || (state.NextChargeTick != 0 && state.NextChargeTick <= Math.Max(now, free));
+            return isCharged ? (CastRefusalReason?)null : CastRefusalReason.NotReady;
         }
 
         /// <summary>Why something that waits already waits no longer. Null when it still does, or when its turn has come.</summary>
@@ -42,13 +44,9 @@ namespace Relay.Sim
         /// <param name="stunnedUntil">As <paramref name="disabledUntil"/>, without roots. A new stun ends the waiting even when it is over in time (ruling R73).</param>
         /// <param name="heldUntil">As in <see cref="WhyNot"/>.</param>
         /// <param name="disabledUntil">As in <see cref="WhyNot"/>.</param>
-        /// <param name="state">As in <see cref="WhyNot"/>.</param>
-        public static CastRefusalReason? WhyNoLonger(int keptThrough, int heldUntil, int stunnedUntil, int disabledUntil, AbilityState state)
-        {
-            if (stunnedUntil > keptThrough || disabledUntil > Math.Max(keptThrough, heldUntil)) return CastRefusalReason.Disabled;
-            return HasCharge(FreeAt(heldUntil, disabledUntil, state), state) ? (CastRefusalReason?)null : CastRefusalReason.NotReady;
-        }
+        public static CastRefusalReason? WhyNoLonger(int keptThrough, int heldUntil, int stunnedUntil, int disabledUntil) =>
+            stunnedUntil > keptThrough || disabledUntil > Math.Max(keptThrough, heldUntil) ? CastRefusalReason.Disabled : (CastRefusalReason?)null;
 
-        private static bool HasCharge(int free, AbilityState state) => state.Charges > 0 || (state.NextChargeTick != 0 && state.NextChargeTick <= free);
+        private static int BarringCharges(int heldUntil, int disabledUntil, AbilityState state) => Math.Max(Math.Max(heldUntil, disabledUntil), state.NextCastTick);
     }
 }

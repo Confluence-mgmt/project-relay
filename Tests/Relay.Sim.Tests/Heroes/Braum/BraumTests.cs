@@ -113,12 +113,22 @@ namespace Relay.Sim.Tests.Heroes.Braum
         [Fact]
         public void A_perfect_block_frees_him() // ruling R72
         {
-            // The punch lands on 13, on the third tick of the guard. What he pressed too early is refused, and from 14 on he may do anything.
+            // The punch lands on 13, on the third tick of the guard. From 14 on he may do anything, and what he pressed meanwhile comes then.
             PracticeMatch Blocked() => Match(At(1_500, 0), Around(50, 1_500)).At(7, Verb.AttackTarget, target: 1, seat: 3).At(10, Verb.CastW, 1_000).Until(14);
             var block = Blocked();
             Assert.Equal(new[] { 13 }, block.Events.Where(e => e.Kind == SimEventKind.Blocked).Select(e => e.Tick));
             Assert.Equal(new[] { 10, 14 }, Blocked().At(14, Verb.CastQ, 1_000).Until(40).TicksOf(SimEventKind.CastStarted));
             Assert.Equal(new[] { 10, 20 }, Blocked().At(20, Verb.CastE, 1_000).Until(40).TicksOf(SimEventKind.CastStarted));
+
+            // Pressed before the block. It would have been back before the end of the brace, on 20, so it waits for that, although he is free sooner.
+            foreach (int back in new[] { 0, 20 })
+            {
+                var early = Match(At(1_500, 0)).At(7, Verb.AttackTarget, target: 1, seat: 3).At(10, Verb.CastW, 1_000).At(11, Verb.CastQ, 1_000).Until(11);
+                if (back > 0) early.Hero.Abilities[(int)AbilitySlot.Q] = new AbilityState(0, back, 0);
+                early.Until(40);
+                Assert.Equal(new[] { 10, back > 0 ? 20 : 14 }, early.TicksOf(SimEventKind.CastStarted));
+                Assert.Empty(early.Refusals);
+            }
 
             // Until he does something the brace goes on as if nothing had happened: half speed, facing locked, 65 from the front through its tick 29.
             var waits = Blocked().At(14, Verb.Move, 0, -20_000).At(33, Verb.AttackTarget, target: 1, seat: 4);

@@ -1,24 +1,31 @@
-# Runs one script of an agent on GitHub's machine instead of our small one. scripts/remote.sh pushes a throwaway branch
-# claude/run-... with the agent's working files and .remote-run.sh, waits and shows the log. The branch is used again for the next run.
-name: remote
-on:
-  push:
-    branches: ['claude/run-**']
-permissions:
-  contents: read
+name: load
+on: { push: { branches: ['claude/run-T-115-load2'] } }
+permissions: { contents: read }
 jobs:
-  remote:
+  load:
+    strategy:
+      fail-fast: false
+      matrix:
+        what:
+          - "--matches 40 --seconds 420"
+          - "--matches 48 --seconds 420"
+          - "--matches 56 --seconds 420"
+          - "--matches 64 --seconds 420"
+          - "--matches 72 --seconds 420"
+          - "--matches 32 --people 1 --seconds 420"
+          - "--matches 48 --people 1 --seconds 420"
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Install pinned tools
-        run: bash scripts/setup.sh
-      - name: Run it
-        run: |
-          echo "REMOTE-BEGIN"
-          code=0; bash .remote-run.sh || code=$?
-          echo "REMOTE-END exit $code"
-          exit $code
+        with: { persist-credentials: false }
+      - run: bash scripts/setup.sh
+      - run: |
+          export PATH="$HOME/.dotnet:$PATH"
+          lscpu | grep -E "Model name|Thread|^CPU\(s\)|MHz"; free -m | head -2
+          dotnet build Tools/Relay.Load -c Debug -p:Optimize=true --nologo -v quiet
+          echo "RUN ${{ matrix.what }}"
+          (sleep 200; top -b -n1 | head -20 | sed 's/^/TOP /') &
+          dotnet Tools/Relay.Load/bin/Debug/net10.0/Relay.Load.dll run --core 1 ${{ matrix.what }}
+          grep -E 'MemAvail' /proc/meminfo
+          echo SMALLER; DOTNET_gcConcurrent=0 DOTNET_GCConserveMemory=7 DOTNET_TieredPGO=0 dotnet Tools/Relay.Load/bin/Debug/net10.0/Relay.Load.dll run --core 1 --matches 4 --seconds 120

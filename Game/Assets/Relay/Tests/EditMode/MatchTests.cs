@@ -201,6 +201,16 @@ namespace Relay.Game.Tests
             CollectionAssert.AreEqual(new[] { RedUpperGate }, late.Fallen);
         }
 
+        [Test]
+        public void A_line_is_only_written_when_its_number_changes()
+        {
+            var kept = new KeptText();
+            string first = kept.Of(12, n => $"{n} gold");
+            Assert.AreEqual("12 gold", first);
+            Assert.AreSame(first, kept.Of(12, n => $"{n} gold"));
+            Assert.AreEqual("13 gold", kept.Of(13, n => $"{n} gold"));
+        }
+
         /// <summary>The names have to fit the ids, for both sides.</summary>
         [Test]
         public void Everybody_is_called_by_the_right_name()

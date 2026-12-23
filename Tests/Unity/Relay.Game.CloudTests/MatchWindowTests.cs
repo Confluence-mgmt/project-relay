@@ -163,7 +163,7 @@ namespace Relay.Game.Tests
         public void The_words_of_a_match_are_on_the_screen()
         {
             Join();
-            var timers = new[] { new CampTimerSnapshot(21, CampTimerKind.Standing, 0), new CampTimerSnapshot(22, CampTimerKind.Returns, 3_000), new CampTimerSnapshot(23, CampTimerKind.Unknown, 0) };
+            var timers = new[] { new CampTimerSnapshot(21, CampTimerKind.Standing, 0), new CampTimerSnapshot(22, CampTimerKind.Returns, 3_000), new CampTimerSnapshot(23, CampTimerKind.Unknown, 0), new CampTimerSnapshot(24, CampTimerKind.Returns, 2_100) };
             server.Match = FakeServer.Units(200, timers, new[] { new HeroReturn(Me, 990), new HeroReturn(5, 930) });
             server.Show(900, FakeServer.Six(FakeServer.Hero(Me, 0, 0, hp: 0)));
             server.Announce(899, MatchEventKind.GoldEarned, Me, 5, 60);
@@ -171,6 +171,11 @@ namespace Relay.Game.Tests
             string[] words = Words();
             foreach (string expected in new[] { "00:30", "2 gates", "200 gold", "+60", "Rank 0, next at 250", "there", "1:10", "?", "You are back in 3", "RED 2 back in 1", DuelText.WelcomeToMatch(Team.Blue) })
                 CollectionAssert.Contains(words, expected, string.Join(" | ", words));
+
+            // Each time under its own side.
+            float X(string text) => Engine.Writing.Last(w => w.Text == text).Place.center.x;
+            Assert.AreEqual(X("ours"), X("1:10"), 1f);
+            Assert.AreEqual(X("theirs"), X("0:40"), 1f);
 
             Keyboard.current.bKey.wasPressedThisFrame = true;
             Engine.Frame();
@@ -188,10 +193,14 @@ namespace Relay.Game.Tests
             GameObject tower = screen.transform.Find("Gate RedUpper").gameObject;
             Assert.IsFalse(tower.activeSelf);
             Assert.AreEqual(1, Count("Rubble"));
+            // The dragon flies through where it stood.
+            float Way() => screen.Session.Casts.FreeWay(new MapPoint(40f, 26f), new MapPoint(1f, 0f));
+            Assert.Greater(Way(), 7.5f);
             CollectionAssert.Contains(Words(), "1 gate");
             Join();
             Engine.Frame();
             Assert.IsTrue(tower.activeSelf);
+            Assert.Less(Way(), 4.5f);
             Assert.IsEmpty(screen.Match.Units);
         }
 

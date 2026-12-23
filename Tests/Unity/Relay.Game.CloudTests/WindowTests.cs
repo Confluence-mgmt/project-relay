@@ -10,6 +10,7 @@ using Relay.Sim;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityStandIns;
+using OwnHero = Relay.Client.OwnHero; // the bots have one too
 
 namespace Relay.Game.Tests
 {

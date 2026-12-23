@@ -43,6 +43,9 @@ namespace Relay.Sim
         /// <summary>It thinks of the whole map now (<see cref="BotSkill.PlanPercent"/>).</summary>
         public bool HasPlan => Memory.HasPlan;
 
+        /// <summary>It knows better in a fight now (<see cref="BotSkill.SensePercent"/>).</summary>
+        public bool HasSense => Memory.HasSense;
+
         /// <summary>The foes it has had time to react to.</summary>
         public IReadOnlyList<SeenHero> Foes => _noticed;
 
@@ -80,6 +83,24 @@ namespace Relay.Sim
                 if (!minionsHelp || CountMinions(true, structure.Place, structure.ReachMm) == 0) return structure;
             }
             return null;
+        }
+
+        /// <summary>
+        /// A structure of theirs shoots at it and would kill it on the way out if it stayed any longer. One shot is in the air, one comes before it has turned round,
+        /// and one more each second until it is out of reach. A wave takes them, unless a foe is near: whoever hits him draws them.
+        /// </summary>
+        public bool IsLastMomentToLeave()
+        {
+            foreach (var structure in View.Structures)
+            {
+                int distance = DistanceTo(structure.Place);
+                if (structure.IsOwn || distance > structure.ReachMm) continue;
+                if (CountMinions(true, structure.Place, structure.ReachMm) >= 2 && !NearestFoe(FightMm).HasValue) continue;
+                var numbers = LaneNumbers.Of(structure.Kind);
+                int way = (structure.ReachMm - distance) * Simulation.TicksPerSecond / Me.Def.SpeedMmPerSec;
+                if (Me.Hp <= numbers.Damage * (2 + way / numbers.PeriodTicks)) return true;
+            }
+            return false;
         }
 
         public int CountMinions(bool own, Vec2 place, int rangeMm)

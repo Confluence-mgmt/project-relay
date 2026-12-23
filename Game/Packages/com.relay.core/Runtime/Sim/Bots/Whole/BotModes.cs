@@ -101,6 +101,7 @@ namespace Relay.Sim
             var memory = scene.Memory;
             if (scene.HpPercent >= FullPercent) memory.IsGoingHome = false;
             else if (scene.HpPercent < scene.Skill.HomePercent) memory.IsGoingHome = true;
+            else if (scene.HasSense && scene.IsLastMomentToLeave()) memory.IsGoingHome = true;
             // Who plans ahead does not wait for the last moment, but goes when nothing is lost by it.
             else if (scene.HasPlan && scene.HpPercent < CalmPercent && !scene.NearestFoe(BotScene.FightMm).HasValue && memory.CampId == EntityIds.None)
                 memory.IsGoingHome = true;
@@ -203,7 +204,7 @@ namespace Relay.Sim
         /// <summary>He runs, he is out of reach, and there is nothing left to catch him with. Following him across the map is for beginners.</summary>
         private static bool IsGone(BotScene scene, in SeenHero foe, int distance)
         {
-            if (!scene.HasPlan || distance <= scene.Me.Def.Basic.RangeMm + 1_200) return false;
+            if (!scene.HasSense || distance <= scene.Me.Def.Basic.RangeMm + 1_200) return false;
             Vec2 later = scene.Memory.Ahead(foe.Index, Simulation.TicksPerSecond);
             if (scene.DistanceTo(later) < distance + scene.Me.Def.SpeedMmPerSec / 2) return false;
             for (int i = 0; i < AbilitySlots.Count; i++)

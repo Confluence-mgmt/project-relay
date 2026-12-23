@@ -8,9 +8,9 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-081 (bots in empty seats), T-084 (who gains from lag). In review: T-049 and T-073 (approved, wait for Michael's PC), T-062 (waits for Michael's yes), T-066, T-068, T-077 (PR 75), T-078, T-087
+- Look A chosen (R40), only the map is bought (R48). In flight: T-081 (bots in empty seats), T-083 (crowded charge), T-088 (Jinwoo in the match, cloud part), T-089 (sounds), T-090 (the step). In review: T-049 and T-073 (approved, wait for Michael's PC), T-062 (waits for Michael's yes), T-084 (back for two fixes)
 - T-049 is approved. Its newest commit f4ac5227 still needs `relay-check.cmd` and the hand tests on Michael's PC, when he is not using it
-- Rules versions are handed out: main 1.27, T-066 none, T-068 1.29, T-083 1.30, T-090 1.31
+- Rules versions are handed out: main 1.29, T-083 1.30, T-090 1.31, T-069 1.32
 - The new bots (T-066) break a core in 66 to 78% of equal matches. Compare rule sets with them, never read their minutes as what people do. Ideas to end matches: play the Smith's rams first, then gates that burn down from 11:00
 - Next up: T-081 after T-066 and T-080, then the whole match on the PC. T-016 closes Phase 1 when T-049 is merged
 - Michael's design direction is in `docs/VISION.md`. Pace is answered: `docs/design/PACE.md`, tickets T-067 to T-071
@@ -35,6 +35,11 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-068 | Camps that bite and break | 23 Dec |
+| T-087 | Verdicts by cause, before hero four | 23 Dec |
+| T-078 | Jinwoo moves and hits like a champion | 23 Dec |
+| T-077 | What ping we build for | 23 Dec |
+| T-066 | Bots play a whole match to a winner | 23 Dec |
 | T-080 | Recall | 23 Dec |
 | T-082 | A punch reaches who walks away | 23 Dec |
 | T-072 | Minions and camps answer at once | 23 Dec |
@@ -49,10 +54,6 @@ Acceptance cases passed: 0 of the spec's 44.
 | T-063 | Every ability against every ability | 22 Dec |
 | T-067 | A death, a price and a rank that matter | 22 Dec |
 | T-060 | Braum sweeps, braces and charges | 22 Dec |
-| T-051 | The lanes come alive | 22 Dec |
-| T-030 | Your own hero answers at once | 22 Dec |
-| T-056 | No attack orders on what you cannot see | 22 Dec |
-| T-053 | Gold, ranks, death and return | 22 Dec |
 
 Earlier ones: `docs/archive/merged-2026-12.md`.
 
@@ -66,6 +67,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 69 | 2 | 25 | 1 |
+| 74 | 2 | 25 | 1 |
 
 Both check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.

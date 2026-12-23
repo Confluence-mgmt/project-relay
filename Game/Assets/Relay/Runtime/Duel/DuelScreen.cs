@@ -25,6 +25,7 @@ namespace Relay.Game
         private readonly List<OrderMark> given = new List<OrderMark>();
         private readonly List<(OrderMark Mark, float At)> marks = new List<(OrderMark, float)>();
         private readonly DuelHud hud = new DuelHud();
+        private readonly MatchScreens screens = new MatchScreens();
 
         private RelayCamera view;
         private Camera picture;
@@ -141,13 +142,16 @@ namespace Relay.Game
 
             if (shown != Session.Client) Forget();
             // First the orders, on the picture the player saw when he pressed. They leave in this very frame.
-            if (DuelControls.IsAgainPressed() && Session.PlayAgain()) Forget();
+            if (IsAgainAsked() && Session.PlayAgain()) Forget();
             GiveOrders();
             Session.Update((long)(Time.realtimeSinceStartupAsDouble * 1000));
             // The session may have made a new connection just now.
             if (shown != Session.Client) Forget();
             Follow();
         }
+
+        private bool IsAgainAsked() => DuelControls.IsAgainPressed()
+            || Session.Client.State.Result != null && DuelControls.IsClicked() && MatchScreens.IsOnButton(picture, match.Panel.IsMatch && Session.Who.IsKnown, DuelControls.At());
 
         // Another match, or the same one after the connection broke. Nothing on the screen may come from the one before.
         private void Forget()
@@ -253,8 +257,16 @@ namespace Relay.Game
                 hud.DrawTitle(picture, "PROJECT RELAY", hasFailed ? NoMap : loading != null ? Loading : MatchNetwork.ConnectLocal == null ? NoNetwork : Choose);
                 return;
             }
+            ClientState state = Session.Client.State;
+            if (state.Result != null)
+            {
+                screens.DrawEnd(hud.Pen, picture, Session, match.Panel, state.Result, DuelControls.At());
+                return;
+            }
             match.DrawHud(hud.Pen, picture, Session, poses);
             hud.Draw(picture, Session, poses, bars, match.Units);
+            // Also while everybody waits for the start.
+            if (match.Panel.IsMatch && (DuelControls.IsTableHeld() || state.Newest.Tick == 0)) screens.DrawTable(hud.Pen, picture, Session, match.Panel);
         }
 
         private void OnDestroy()

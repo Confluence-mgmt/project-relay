@@ -113,8 +113,6 @@ namespace Relay.Game
             if (!Panel.IsMatch || !pen.Prepare(view)) return;
             hud.Draw(pen, view, Panel, session.Client.HeroId, Recall.Channel, session.Who);
             minimap.Draw(pen, view, units, heroes, session.Client.HeroId);
-            // Also while everybody waits for the start.
-            if (DuelControls.IsLineUpHeld() || session.Client.State.Newest.Tick == 0) hud.DrawLineUp(pen, view, session.Who);
         }
 
         /// <summary>A right click on the small map is an order to walk there.</summary>

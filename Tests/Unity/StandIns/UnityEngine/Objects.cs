@@ -380,6 +380,11 @@ namespace UnityEngine
         public void Apply() { }
     }
 
+    public sealed class Font : Object
+    {
+        internal Font() { }
+    }
+
     public sealed class RenderTexture : Texture
     {
         public RenderTexture(int width, int height, int depth) { this.width = width; this.height = height; }
@@ -413,6 +418,7 @@ namespace UnityEngine
         public static T Load<T>(string path) where T : Object
         {
             string end = typeof(T) == typeof(TextAsset) ? ".bytes" : typeof(T) == typeof(Shader) ? ".shader" : typeof(T) == typeof(Material) ? ".mat" : ".png";
+            if (typeof(T) == typeof(Font)) end = System.IO.File.Exists(System.IO.Path.Combine(Folder(), path + ".ttf")) ? ".ttf" : ".otf";
             return System.IO.File.Exists(System.IO.Path.Combine(Folder(), path + end)) ? Made<T>(path) : null;
         }
 

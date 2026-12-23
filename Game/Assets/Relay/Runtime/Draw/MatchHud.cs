@@ -55,22 +55,6 @@ namespace Relay.Game
             if (channel is ChannelShow running) DrawChannel(pen, area, running);
         }
 
-        /// <summary>Blue on the left and red on the right, by lane: above, jungle, below. A bot is called one.</summary>
-        public void DrawLineUp(HudPen pen, Camera view, WhoIsWho who)
-        {
-            Rect area = HudPen.Area(view);
-            float scale = pen.Scale;
-            int each = WorldState.SeatCount / 2;
-            var box = new Rect(area.center.x - 330f * scale, area.y + 150f * scale, 660f * scale, (each * 34f + 20f) * scale);
-            pen.Fill(box, new Color(0f, 0f, 0f, 0.8f));
-            for (int seat = 0; seat < who.Lines.Count; seat++)
-            {
-                Team team = LineUp.TeamOf(seat);
-                var line = new Rect(box.x + ((team == Team.Blue ? 14f : 344f) * scale), box.y + (10f + 34f * (seat % each)) * scale, 306f * scale, 34f * scale);
-                pen.Write(line, who.Lines[seat], 20, Light(team), TextAnchor.MiddleLeft);
-            }
-        }
-
         private void DrawOwn(HudPen pen, MatchPanel panel, Rect area)
         {
             float scale = pen.Scale;

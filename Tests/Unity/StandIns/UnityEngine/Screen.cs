@@ -74,10 +74,11 @@ namespace UnityEngine
         public TextClipping clipping { get; set; }
         public bool richText { get; set; }
         public int fontSize { get; set; }
+        public Font font { get; set; }
         public GUIStyleState normal { get; } = new GUIStyleState();
 
         public void Draw(Rect position, string text, bool isHover, bool isActive, bool on, bool hasKeyboardFocus) =>
-            Engine.Writing.Add(new DrawnBox(position, text, fontSize, normal.textColor));
+            Engine.Writing.Add(new DrawnBox(position, text, fontSize, normal.textColor, font?.name, side: alignment));
     }
 
     public sealed class GUISkin { public GUIStyle label { get; } = new GUIStyle(); }
@@ -88,6 +89,6 @@ namespace UnityEngine
         public static GUISkin skin => Event.current != null ? OnlySkin : throw new ArgumentException("You can only call GUI functions from inside OnGUI.");
 
         public static void DrawTexture(Rect position, Texture image, ScaleMode scaleMode, bool alphaBlend, float imageAspect, Color color, float borderWidth, float borderRadius) =>
-            Engine.Writing.Add(new DrawnBox(position, null, 0, color));
+            Engine.Writing.Add(new DrawnBox(position, null, 0, color, null, borderWidth, borderRadius));
     }
 }

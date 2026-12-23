@@ -19,11 +19,29 @@ namespace UnityStandIns
     /// <summary>A box or, with a text, some writing on top of the picture of the last frame.</summary>
     public readonly struct DrawnBox
     {
-        internal DrawnBox(Rect place, string text, int size, Color color) { Place = place; Text = text; Size = size; Color = color; }
+        internal DrawnBox(Rect place, string text, int size, Color color, string font, float line = 0f, float corner = 0f, TextAnchor side = TextAnchor.MiddleCenter)
+        {
+            Place = place;
+            Text = text;
+            Size = size;
+            Color = color;
+            Font = font;
+            Line = line;
+            Corner = corner;
+            Side = side;
+        }
+
+
         public Rect Place { get; }
         public string Text { get; }
         public int Size { get; }
         public Color Color { get; }
+
+        /// <summary>The file of the letters. Null for Unity's own.</summary>
+        public string Font { get; }
+        public float Line { get; }
+        public float Corner { get; }
+        public TextAnchor Side { get; }
     }
 
     /// <summary>

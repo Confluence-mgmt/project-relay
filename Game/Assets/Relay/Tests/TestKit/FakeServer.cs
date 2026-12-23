@@ -87,7 +87,7 @@ namespace Relay.Game.TestKit
             return new UnitSnapshot(id, UnitKind.Camp, null, new Vec2(x, y), Direction.From(new Vec2(faceX, 0)), hp ?? CampNumbers.Of(kind).MaxHp, attack, kind, mode);
         }
 
-        public void Finish(MatchOutcome outcome, int tick) => Tell(new FinishMessage(MatchId, outcome, FinishReason.HeroDefeated, tick, 1));
+        public void Finish(MatchOutcome outcome, int tick, FinishReason why = FinishReason.HeroDefeated) => Tell(new FinishMessage(MatchId, outcome, why, tick, 1));
 
         /// <summary>The server closes the connection.</summary>
         public void Hang()

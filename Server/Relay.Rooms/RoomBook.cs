@@ -62,6 +62,7 @@ namespace Relay.Rooms
         {
             if (settings.Heroes.Count < 3 || settings.Heroes.Select(h => h.Id).Distinct().Count() < settings.Heroes.Count)
                 throw new ArgumentException("A side needs three different heroes.", nameof(settings));
+            if (!settings.BotLevels.Contains(settings.BotLevel)) throw new ArgumentException($"Bots are {string.Join(", ", settings.BotLevels)}.", nameof(settings));
             (_settings, _chance) = (settings, chance);
         }
 

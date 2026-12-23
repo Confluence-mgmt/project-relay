@@ -1,0 +1,19 @@
+# How Jinwoo stands. Every move starts here and comes home to here, so they all join.
+# x = his right, y = forward, z = up, metres. Rotations are [turn left, lean forward, lean right] in degrees.
+# A buff kung-fu fighter from above: wide and low, side on, lead fist far out, rear fist drawn back at the ribs. The gauntlets are huge, so the
+# fists stay low and a hand apart, or they hide his face.
+[poses.guard]
+hips = [0.02, -0.03, -0.20]
+hips_rot = [-34, 9, 0]
+chest_rot = [-42, 14, 2]
+head_rot = [2, 7, 0]
+guard_r = [0.40, 0.06, -0.10]
+guard_l = [-0.20, 0.50, 0.09]
+elbow_r = 72
+elbow_l = 48
+fist_r = 10
+fist_l = 35
+
+[[stand]]
+foot_l = [-0.20, 0.37, 0, 6, 0]
+foot_r = [0.27, -0.36, 0, -58, 0]

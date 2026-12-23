@@ -1,0 +1,2 @@
+# Native libraries are fetched or built here and never committed.
+.native/

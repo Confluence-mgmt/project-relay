@@ -17,12 +17,19 @@ namespace Relay.Sim
         /// </summary>
         public int CommandLoad { get; set; }
 
+        /// <summary>
+        /// Whether the hero attacks by himself while he stands idle (<see cref="Targets"/>). The player's setting, sent with <see cref="Verb.HitBack"/>. False
+        /// until he does: a bot decides about every blow itself.
+        /// </summary>
+        public bool HitsBack { get; set; }
+
         internal SeatState Clone() => (SeatState)MemberwiseClone();
 
         internal void WriteTo(StateHasher hasher)
         {
             hasher.Add(LastSequence);
             hasher.Add(CommandLoad);
+            hasher.Add(HitsBack);
         }
     }
 }

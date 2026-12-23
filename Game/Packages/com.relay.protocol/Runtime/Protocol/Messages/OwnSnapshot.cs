@@ -34,10 +34,10 @@ namespace Relay.Protocol
 
         public OrderKind Order { get; }
 
-        /// <summary><see cref="EntityIds.None"/> without an attack order, and when the player does not see the target.</summary>
+        /// <summary>Whom he attacks, ordered or by himself. <see cref="EntityIds.None"/> without anybody, and when the player does not see him.</summary>
         public int OrderTargetId { get; }
 
-        /// <summary>Where a move order leads. Always null for an attack order.</summary>
+        /// <summary>Where the click of a move order or an attack-move leads, for the latter also while he fights on the way. Never where a target is.</summary>
         public Vec2? MoveGoal { get; }
 
         /// <summary>As <see cref="HeroState.MoveRemainder"/>, so that a client can go on from exactly this place.</summary>
@@ -71,16 +71,16 @@ namespace Relay.Protocol
             var statuses = new StatusSnapshot[Math.Min(MaxStatuses, hero.Statuses.Length)];
             for (int i = 0; i < statuses.Length; i++) statuses[i] = new StatusSnapshot(hero.Statuses[i].Kind, hero.Statuses[i].AmountBp, hero.Statuses[i].EndTick);
             var cast = hero.Cast is ActiveCast c ? new CastSnapshot(castId, c.Slot, c.StartTick, new Vec2(c.Aim.X, c.Aim.Y), c.DashStopped) : (CastSnapshot?)null;
-            return new OwnSnapshot(hero.Order, hero.Order == OrderKind.Attack ? orderTargetId : EntityIds.None,
-                hero.Order == OrderKind.Move ? hero.MoveGoal : null, hero.MoveRemainder, hero.AttackReadyTick, (AbilityState[])hero.Abilities.Clone(),
+            return new OwnSnapshot(hero.Order, hero.Order == OrderKind.Move ? EntityIds.None : orderTargetId,
+                hero.Order == OrderKind.Move ? hero.MoveGoal : hero.MarchGoal, hero.MoveRemainder, hero.AttackReadyTick, (AbilityState[])hero.Abilities.Clone(),
                 shields, statuses, hero.Guard?.EndTick, hero.DamageBuff, cast);
         }
 
         internal MessageRefusal Check(int tick)
         {
-            if (Order < OrderKind.None || Order > OrderKind.Hold) return MessageRefusal.UnknownEnum;
+            if (Order < OrderKind.None || Order > OrderKind.AttackMove) return MessageRefusal.UnknownEnum;
             if (!WireLimits.IsEntityOrNone(OrderTargetId)) return MessageRefusal.OutOfRange;
-            if (OrderTargetId != EntityIds.None && Order != OrderKind.Attack || MoveGoal.HasValue && Order != OrderKind.Move) return MessageRefusal.Contradiction;
+            if (OrderTargetId != EntityIds.None && Order == OrderKind.Move || MoveGoal.HasValue && (Order == OrderKind.None || Order == OrderKind.Hold) || Order == OrderKind.AttackMove && !MoveGoal.HasValue) return MessageRefusal.Contradiction;
             if (MoveGoal is Vec2 goal && !Crossroads.Contains(goal)) return MessageRefusal.OutOfRange;
             if (!WireLimits.IsWithin(MoveRemainder.X, MaxRemainder) || !WireLimits.IsWithin(MoveRemainder.Y, MaxRemainder) || AttackReadyTick < 0) return MessageRefusal.OutOfRange;
             if (Abilities.Count != AbilitySlots.Count || Shields.Count > MaxShields || Statuses.Count > MaxStatuses) return MessageRefusal.BadCount;

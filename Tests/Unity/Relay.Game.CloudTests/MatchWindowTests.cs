@@ -205,6 +205,45 @@ namespace Relay.Game.Tests
             Assert.AreEqual(Verb.Move, server.Orders.Single().Verb);
         }
 
+        /// <summary>A, a ring under the cursor, and the click: in the world and on the small map. Every new connection hears that he hits back.</summary>
+        [Test]
+        public void Attack_move_by_key_and_on_the_small_map()
+        {
+            Join();
+            Show(100);
+            for (int i = 0; i < 6; i++) Engine.Frame();
+            Assert.AreEqual(true, server.HitsBack);
+            Rect map = Minimap.Place(Camera.main);
+            var onMap = new Vector2(map.center.x, Screen.height - map.center.y);
+            foreach (Vector2 at in new[] { On(4f, 2f), onMap })
+            {
+                int before = server.Orders.Count;
+                Mouse.current.position.Value = at;
+                Keyboard.current.aKey.wasPressedThisFrame = true;
+                Engine.Frame();
+                Assert.IsTrue(screen.AttackKey.IsArmed);
+                Assert.AreEqual(1, Count("Mark"), "the ring");
+                Mouse.current.leftButton.wasPressedThisFrame = true;
+                for (int i = 0; i < 6; i++) Engine.Frame();
+                Assert.AreEqual(before + 1, server.Orders.Count);
+                Assert.AreEqual(Verb.AttackMove, server.Orders.Last().Verb);
+                Assert.IsFalse(screen.AttackKey.IsArmed);
+                for (int i = 0; i < 90; i++) Engine.Frame();
+            }
+            Assert.Greater(Mathf.Abs(server.Orders[1].AimXMm - server.Orders[0].AimXMm) + Mathf.Abs(server.Orders[1].AimYMm - server.Orders[0].AimYMm), 1_000);
+
+            Keyboard.current.leftShiftKey.isPressed = true;
+            Mouse.current.position.Value = On(4f, 2f);
+            Mouse.current.rightButton.wasPressedThisFrame = true;
+            for (int i = 0; i < 6; i++) Engine.Frame();
+            Keyboard.current.leftShiftKey.isPressed = false;
+            Assert.AreEqual((3, Verb.AttackMove), (server.Orders.Count, server.Orders.Last().Verb));
+
+            screen.Session.HitsBack = false;
+            for (int i = 0; i < 6; i++) Engine.Frame();
+            Assert.AreEqual((false, 3), (server.HitsBack.Value, server.Orders.Count));
+        }
+
         /// <summary>Down and up within one frame, on the small map and in the world, also when it is the very first click of all.</summary>
         [TestCase(true)]
         [TestCase(false)]

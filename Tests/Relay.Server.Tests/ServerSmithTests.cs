@@ -21,6 +21,14 @@ namespace Relay.Server.Tests
                 Rig = ScriptedUnits.Rig(Units, players: 2);
                 Blue = Rig.Seated(0, acknowledges: true);
                 Red = Rig.Seated(3, acknowledges: true);
+                foreach (var client in new[] { Blue, Red })
+                {
+                    int updates = 0;
+                    client.EachUpdate = c =>
+                    {
+                        if (++updates % 6 == 0 && c.LastOrder != null) c.Send(c.LastOrder);
+                    };
+                }
             }
 
             public ScriptedUnits Units { get; }

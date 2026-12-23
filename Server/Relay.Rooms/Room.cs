@@ -62,10 +62,12 @@ namespace Relay.Rooms
         private RoomNote _note;
         private int[] _noteSeats = Array.Empty<int>();
         private RoomSide? _winner;
+        private string _botLevel;
 
         public Room(string code, RoomSettings settings, IRoomChance chance, long nowMs, Action<PlayerId, RoomGoodbye> goodbye)
         {
             (Code, _settings, _chance, _now, _pressedAt, _leaderPressedAt, _goodbye) = (code, settings, chance, nowMs, nowMs, nowMs, goodbye);
+            _botLevel = settings.BotLevel;
         }
 
         public string Code { get; }
@@ -354,6 +356,13 @@ namespace Relay.Rooms
                     PeopleChanged();
                     return RoomOutcome.Done;
 
+                case RoomAction.SetBotLevel:
+                    if (request.BotLevel == null || !_settings.BotLevels.Contains(request.BotLevel)) return RoomOutcome.NoSuchBotLevel;
+                    if (_botLevel == request.BotLevel) return RoomOutcome.Done;
+                    _botLevel = request.BotLevel;
+                    Changed();
+                    return RoomOutcome.Done;
+
                 case RoomAction.TakeOut:
                     if (request.Guest == me.Number || PlayerWith(request.Guest) is not PlayerId gone) return RoomOutcome.NobodyThere;
                     if (_sleeper?.Id == gone) return RoomOutcome.NotNow; // it is his room
@@ -484,7 +493,7 @@ namespace Relay.Rooms
         }
 
         public MatchPlan? Plan => Phase is RoomPhase.Loading or RoomPhase.Playing
-            ? new MatchPlan(MatchId!.Value, _seats.Select((s, i) => new PlannedSeat(i, s.Guest?.Id, s.Hero!)).ToArray(), _leader!.Id)
+            ? new MatchPlan(MatchId!.Value, _seats.Select((s, i) => new PlannedSeat(i, s.Guest?.Id, s.Hero!)).ToArray(), _leader!.Id, _botLevel)
             : null;
 
         // ---- what the match server says
@@ -608,7 +617,7 @@ namespace Relay.Rooms
             }
             var swaps = _swaps.Where(s => s.From == me || s.To == me).Select(s => new SwapView(IndexOf(s.From), IndexOf(s.To), s.EndsAt)).ToArray();
             return new RoomView(Code, _revision[(int)side], Phase, _endsAt, mine, IndexOf(_leader!), seats, swaps, _note, _noteSeats, MatchId, _winner,
-                _isLeaderWarned ? _leaderPressedAt + _settings.LeaderIdleMs : null, me == _leader ? _takenOut.Select(p => _numbers[p]).Order().ToArray() : Array.Empty<int>());
+                _isLeaderWarned ? _leaderPressedAt + _settings.LeaderIdleMs : null, me == _leader ? _takenOut.Select(p => _numbers[p]).Order().ToArray() : Array.Empty<int>(), _botLevel);
         }
     }
 }

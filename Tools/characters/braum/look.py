@@ -10,15 +10,16 @@ paint.PAINTS |= {
     "crimson": ((.0035, .006, .030), (.0085, .022, .100), (.022, .075, .300), (.130, .290, .660), .80, 0, .50, .60, .22, 0),       # his cloth is blue. The name is the factory's
     "gi":      ((.009, .006, .005), (.026, .018, .014), (.070, .048, .036), (.200, .150, .115), .90, 0, .55, .55, .24, 0),
     "leather": ((.014, .006, .004), (.046, .021, .012), (.125, .060, .034), (.330, .185, .110), .55, 0, .70, .55, .26, 0),
-    "steel":   ((.050, .056, .072), (.080, .089, .112), (.165, .182, .220), (.470, .505, .560), .32, .55, 1.00, .34, .22, 1),
+    "steel":   ((.050, .056, .072), (.080, .089, .112), (.165, .182, .220), (.470, .505, .560), .32, .55, 1.05, .15, .22, 1),
     "gold":    ((.060, .020, .007), (.170, .062, .016), (.390, .172, .038), (.780, .500, .185), .32, .55, .80, .40, .20, 1),
     "granite": ((.030, .029, .031), (.100, .098, .100), (.235, .228, .218), (.500, .480, .440), .88, 0, .95, .75, .40, 0),
     "fur":     ((.020, .016, .014), (.055, .045, .037), (.120, .102, .085), (.280, .250, .215), .92, 0, .30, .55, .30, 0),
     "hair":    ((.010, .0035, .0018), (.030, .0095, .0040), (.075, .0240, .0090), (.200, .078, .030), .62, 0, .30, .60, .20, 0),
     "ink":     ((.012, .005, .003),) * 3 + ((.03, .012, .006), .6, 0, 0, 0, 0, 0),
 }
+paint.MORE = {"helm": 4., "comb": 3., "helm_trim": 2., "nasal": 2., "shoe_l": .6, "shoe_r": .6, "shield_wood": .5, "dome_l": 1.5, "bull": 1.6}      # the eye goes to the head
 RUNE = (.10, .62, 1.)                                                                      # the light in his stone, as in the map's crystals
-paint.BUDGET = {"skin": 2800, "hair": 500, "gi": 1200, "crimson": 1500, "metal": 10700, "other": 3000}      # triangles. More plate and less cloth than Jinwoo
+paint.BUDGET = {"skin": 2700, "hair": 1000, "gi": 1200, "crimson": 1500, "metal": 10500, "other": 2800}      # triangles. More plate and less cloth than Jinwoo
 
 _material, _sheet = paint.material, paint.hair_sheet
 def material(name, *a, **k):
@@ -39,7 +40,7 @@ def fur_sheet(size, seed):
 
 def hair_sheet(path, size=1024, **_):
     """Two cards of copper beard on the left, two of pale fur on the right."""
-    _sheet(path, size, seed=5, tint=(.400, .205, .115)); q = np.array(Image.open(path)); q[:, size // 2:] = fur_sheet(size, 8); Image.fromarray(q).save(path)
+    _sheet(path, size, seed=5, tint=(.300, .160, .098)); q = np.array(Image.open(path)); q[:, size // 2:] = fur_sheet(size, 8); Image.fromarray(q).save(path)
 
 paint.material, paint.hair_sheet
 def material(name, *a, **k):

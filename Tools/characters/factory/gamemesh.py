@@ -69,7 +69,7 @@ for o in high: n = len(o.data.vertices); o.data.attributes["painted"].data.forea
 def image(n, non_colour=False): i = bpy.data.images.new(n, SIZE, SIZE, float_buffer=False); i.colorspace_settings.name = "Non-Color" if non_colour else "sRGB"; return i
 def emit(attr):
     m = bpy.data.materials.new(attr); m.use_nodes = True; n = m.node_tree; n.nodes.clear(); a = n.nodes.new("ShaderNodeAttribute"); a.attribute_name = attr; e = n.nodes.new("ShaderNodeEmission"); n.links.new(a.outputs["Color"], e.inputs[0]); n.links.new(e.outputs[0], n.nodes.new("ShaderNodeOutputMaterial").inputs[0]); return m
-area = [sum(f.area for f in o.data.polygons) for o in high]; kinds = [kind(p[0], p[1]) for p in parts]; share = {}
+area = [sum(f.area for f in o.data.polygons) * getattr(paint, "MORE", {}).get(o.name.split(".")[0], 1) for o in high]; kinds = [kind(p[0], p[1]) for p in parts]; share = {}
 for k in BUDGET: a = [(x ** .62) if q == k else 0 for x, q in zip(area, kinds)]; share[k] = sum(a)
 low = []
 cover = [BVHTree.FromPolygons([Vector(v) for v in Y[:, :3]], G) for n2, p2, Y, G, *_ in parts if n2 in ("gi", "trousers") or n2.startswith("sash_")]

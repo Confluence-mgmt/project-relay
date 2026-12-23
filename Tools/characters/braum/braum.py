@@ -131,7 +131,7 @@ def build():
     sr = sh * [-1, 1, 1]; ur = unit(J("lowerarm01", "R") - sr); K = frame((-.90, -.10, .46), (.4, 0, 1)); at = sr + [-.0, .0, .025]; two = ("clavicle_r", "upperarm_r")
     S_.shell("socket", "steel", [(.098, .002), (.095, .045), (.080, .090), (.050, .126), (.010, .150), (-.045, .164)], at, K, two, n=36, squash=(1.06, 1), power=2.2, t=.016, tint=(.62, .64, .70), edge=("gold", .0085))
     for k, (t0, r0, r1) in enumerate(((.060, .130, .138),)): S_.shell(f"rere_r{k}", "leather", [(t0, r0), (t0 + .020, (r0 + r1) / 2 + .003), (t0 + .040, r1)], sr + ur * .02, frame(ur, (-.75, 0, .65)), "upperarm_r", 112, 26, t=.010, edge=("gold", .005))
-    X, F = bull(); H = X - [0, .02, .30]; Kb = np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1.]]) @ rot("x", 0); Kb = rot("z", -44) @ rot("x", -24) @ rot("y", 8); big = 1.62; P = at + np.array([-.085, -.045, .085]) + (H * big) @ Kb.T
+    X, F = bull(); X = exaggerate(X, F, np.full(len(X), .9), 10); X = X + normals(X, F) * (.0016 * noise(X * 34, 21, 3) - .0030 * step(noise(X * 13, 22, 2), .62, .80))[:, None]; H = X - [0, .02, .30]; Kb = np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1.]]) @ rot("x", 0); Kb = rot("z", -44) @ rot("x", -24) @ rot("y", 8); big = 1.62; P = at + np.array([-.085, -.045, .085]) + (H * big) @ Kb.T
     horn = step(np.abs(X[:, 0]), .070, .078) * step(X[:, 2], .335, .345) * step(-X[:, 1], -.05, -.03); fore = (F, horn)
     hp, F_ = clip(np.column_stack([P, self_w := S_.on(len(P), *two), horn]), F, .5 - horn)[:2]; S_.add("bull", "granite", hp[:, :-1], F_); hp, F_, _ = clip(np.column_stack([P, self_w, horn]), F, horn - .5)
     if len(F_): S_.add("bullhorn", "gold", hp[:, :-1], F_, (1.25, 1.2, 1.1))
@@ -176,7 +176,7 @@ def build():
     # ---- beard: a solid mass, then strands, gathered in a bronze ring ------------------------------------------------------------------------------
     X, F, _ = select(B1, F1, w(B1, "Head", "neck_01") > .6); X, F = subdivide(X, F); P = X[:, :3]; ax = np.abs(P[:, 0]); mouth = np.hypot(ax / .029, (P[:, 2] - lip[2] + .001) / .0095) - 1
     f = np.minimum(np.minimum(lip[2] + .013 + .55 * np.maximum(ax - .022, 0) - P[:, 2], mouth * .012), np.minimum(eye[1] + .080 - P[:, 1], P[:, 2] - chin[2] + .040)); a, b, f = clip(X, F, f); g = .003 + .016 * step(f, 0, .020) * step(lip[2] + .012 - a[:, 2], .0, .03) + .0035 * np.sin(a[:, 0] * 330 + 3 * noise(a[:, :3] * 12, 4, 2)); S_.add("beard", "hair", *rim(grow(a, b, g), b, .006))
-    root = np.array([0, chin[1] + .028, chin[2] - .004]); path = np.array([root + [0, .004, .020], root + [0, -.014, -.022], root + [0, -.030, -.066], root + [0, -.036, -.108], root + [0, -.032, -.145]]); tt = np.linspace(0, 4, 17); path = np.stack([np.interp(tt, range(5), path[:, k]) for k in range(3)], 1); path[1:-1] = smooth(path, np.array([(i, j) for i in range(17) for j in (i - 1, i + 1) if 0 <= j < 17]), 5)[1:-1]; t = np.linspace(0, 1, 17)
+    root = np.array([0, chin[1] + .028, chin[2] - .004]); path = np.array([root + [0, .004, .020], root + [0, -.020, -.022], root + [0, -.044, -.062], root + [0, -.062, -.100], root + [0, -.070, -.132]]); tt = np.linspace(0, 4, 17); path = np.stack([np.interp(tt, range(5), path[:, k]) for k in range(3)], 1); path[1:-1] = smooth(path, np.array([(i, j) for i in range(17) for j in (i - 1, i + 1) if 0 <= j < 17]), 5)[1:-1]; t = np.linspace(0, 1, 17)
     P, F = sweep(path, (1, 0, 0), .058 * (1 - .66 * t ** 1.1), .036 * (1 - .45 * t), ellipse(28)); P, F = subdivide(P, F); q = np.degrees(np.arctan2(P[:, 1] - np.interp(P[:, 2], path[::-1, 2], path[::-1, 1]), P[:, 0])); P = P + normals(P, F) * (.0035 * np.sin(np.radians(q) * 13 + 2 * noise(P * 8, 6, 2)))[:, None]; S_.rigid("beard2", "hair", P, F, "Head")
     tip = path[-1]; P, F = lathe([(-.013, .021), (-.012, .026), (-.004, .0275), (.0, .0245), (.004, .0275), (.012, .025), (.013, .020), (-.013, .020)], n=22); S_.put("beardring", "gold", (P, F), tip, frame(unit(path[-1] - path[-3]), (0, -1, 0)), "Head", cuts=1)
     def strand(p, flow, L, wd, lift, fall=.8, n=5):
@@ -189,6 +189,10 @@ def build():
     for s in (-1, 1):
         for k in range(8): z_ = lip[2] + .022 - .009 * k; x = s * (.050 + .006 * math.sin(k)); p = at_face(x, z_); strand(p + [s * .008, -.004, 0], (s * .12, -.50, -1), rng.uniform(.075, .105), .014, .008)
         for k in range(5): x = s * (.004 + .0062 * k); p = at_face(x, lip[2] + .0165 - .001 * k); strand(p + [0, -.007, 0], (s * 1.0, -.42 + .1 * k, -.62 - .08 * k), rng.uniform(.060, .078), .0095, .010, 1.5)                                    # moustache
+    for s in (-1, 1):                                                                                                              # a braid each side, three strands wound round each other, a bead at the end
+        p0 = at_face(s * .040, lip[2] - .022) + [0, -.010, 0]; way = np.array([p0, p0 + [s * .004, -.022, -.030], p0 + [s * .004, -.044, -.075], p0 + [0, -.058, -.120], p0 + [-s * .002, -.062, -.155]]); tt = np.linspace(0, 4, 33); way = np.stack([np.interp(tt, range(5), way[:, k]) for k in range(3)], 1); way[1:-1] = smooth(way, np.array([(i, j) for i in range(33) for j in (i - 1, i + 1) if 0 <= j < 33]), 6)[1:-1]
+        for k in range(3): q = np.linspace(0, 4.2 * math.pi, 33) + k * 2 * math.pi / 3; thin = 1 - .35 * np.linspace(0, 1, 33); P, F = sweep(way + np.stack([np.cos(q) * .0072 * thin, np.sin(2 * q) * .0040 * thin, 0 * q], 1), (1, 0, 0), .0082 * thin, .0070 * thin, ellipse(8)); S_.rigid("braid", "hair", P, F, "Head", 1.2)
+        S_.put("bead", "gold", lathe([(-.012, .004), (-.011, .012), (0, .0145), (.011, .012), (.012, .004)], n=10), way[-1], frame((0, -.1, -1), (0, -1, 0)), "Head"); [strand(way[-1] + [x, 0, -.008], (x * 20, -.1, -1), .034, .010, .002, .2, 4) for x in (-.004, .004)]
     for x in np.linspace(-.024, .024, 5): strand(tip + [x * .5, 0, .004], (x * 12, -.1, -1), rng.uniform(.045, .06), .012, .003, .2, 4)
 
     # ---- arms: couter and vambrace on the shield side, bare arm with straps and a heavy bracer on the axe side ------------------------------------------------
@@ -289,8 +293,8 @@ def shield(S_, wr, K):
     Kz = np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0.]]).T; Kz = np.stack([[0, 0, 1], [1, 0, 0], [0, 1, 0]], 1).astype(float); o = np.array([0, .02, 0]); spin = rot("x", 22.5)
     def boss(name, paint, prof, n_=8, tint=None, cuts=2): P, F_ = lathe(prof, n=n_); P = (P @ spin.T if n_ == 8 else P) @ Kz.T + o; pt(name, paint, P, F_, tint, cuts)
     boss("ring", "gold", [(.0, .100), (.0, .148), (.030, .150), (.044, .138), (.044, .126), (.030, .112), (.0, .100)]); boss("stone", "granite", [(.0, .001), (.0, .118), (.040, .116), (.066, .092), (.074, .050), (.076, .001)], tint=(1.05, 1.03, 1.))
-    for i, (x_, L) in enumerate(((-.036, .066), (0, .104), (.036, .066))): P, F_ = block((.0125, L, .012), (x_, .02, .0735 - .10 * x_ * x_ * 40), edge=.3, cuts=1); pt(f"rune{i}", "ember", P, F_)
-    a = np.linspace(-1.25, 1.25, 15); path = np.array([[math.sin(q) * .066, .052 + math.cos(q) * .022, .066] for q in a]); P, F_ = sweep(path, (0, 0, 1), [.010] * 15, [.0055] * 15, ellipse(6)); pt("runearch", "ember", P, F_)
+    for i, (x_, L) in enumerate(((-.033, .062), (0, .078), (.033, .062))): P, F_ = block((.0125, L, .012), (x_, .008 - (.008 if i == 1 else 0), .0755 - 2.2 * x_ * x_), edge=.3, cuts=1); pt(f"rune{i}", "ember", P, F_)
+    a = np.linspace(-1.25, 1.25, 15); path = np.array([[math.sin(q) * .064, .012 + math.cos(q) * .064, .0705] for q in a]); P, F_ = sweep(path, (0, 0, 1), [.010] * 15, [.0055] * 15, ellipse(6)); pt("runearch", "ember", P, F_)
     for sx in (-1, 1):
         for cy in (T - .075, .02, -D + .135):
             sx_ = sx * (W2 - (.055 if cy > .1 else .030 if cy > 0 else .085)); P, F_ = block((.105 if cy != .02 else .085, .125 if cy != .02 else .150, .040), (sx_, cy, .022), (1, 1), .30, cuts=2); P[:, 2] += .012 * np.exp(-((P[:, 0] - sx_) / .03) ** 2 - ((P[:, 1] - cy) / .04) ** 2); pt("cap", "steel", P, F_, (.70, .72, .78))

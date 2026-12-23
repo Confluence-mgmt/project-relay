@@ -1,6 +1,7 @@
 """Braum's face: weathered, forty-odd winters, a broken nose and an old scar through the left brow. The helm and the beard frame it, so
 the eyes, the nose and the cheekbones have to carry it. Same method as Jinwoo's face, his own planes and his own marks."""
 import numpy as np
+from factory.shapes import noise
 from heroes.jinwoo_face import marks                                                      # only finds eyes, nose, lips and chin on a head
 
 def sculpt(h):
@@ -30,6 +31,7 @@ def paint(P, C, m, seed=4):
     for dx in (-.0052, .0044): tone(g((x - dx) / .0013, (z - e[2] - .017) / .0085) * .6, (.60, .46, .42))                                                       # frown
     for k, q in enumerate((.028, .037)): tone(np.exp(-((v - q - .0018 * np.cos(ax * 60 + k)) / .0011) ** 2) * (ax < .036) * .4, (.70, .56, .52))                     # brow lines
     for a in (-.5, -.1, .3): d = v + .001 - np.tan(a) * (u - .021); tone(np.exp(-(d / .0008) ** 2) * (u > .021) * (u < .032) * .5, (.66, .52, .48))                   # crow's feet
+    q = noise(P * 60, 31, 3); tone(np.clip(q, 0, 1) * .55, (.82, .68, .62)); tone(np.clip(-q, 0, 1) * .4, (1.14, 1.12, 1.08)); tone(np.clip(noise(P * 380, 32, 2), 0, 1) * .45, (.80, .70, .66))                 # blotches and pores
     lid = .0086 - .0075 * (u / .0195) ** 2 + .0004 * (u / .0195); ins = np.abs(u) < .022
     tone(np.exp(-((v - lid - .0036) / .0013) ** 2) * ins * .8, (.48, .32, .28)); tone(np.exp(-((v - lid - .0004) / .0018) ** 2) * ins * .9, (.26, .16, .14)); tone(np.exp(-((v + .0078 - .0055 * (u / .0195) ** 2) / .0014) ** 2) * ins * .55, (.52, .34, .30)); tone(g(u / .019, (v + .0145) / .0042) * .45, (.72, .56, .56))
     w = np.clip(1 - (ax / .0245) ** 2, 0, 1); mouth = (z < l[2] + .0100 * w ** .75) * (z > l[2] - .0125 * w ** .6) * (ax < .0245); tone(mouth * .8, (.84, .52, .48)); tone(np.exp(-((z - l[2]) / .0010) ** 2) * (ax < .0260) * .95, (.22, .11, .10))

@@ -1,0 +1,2 @@
+dotnet build Tests/Relay.Sim.Tests -p:Optimize=true 2>&1 | grep -E "error|Warn|Elapsed" | head -3
+for h in Jinwoo Kite; do n=0; for s in $(seq 1 120); do o=$(ZSEED=$s dotnet test Tests/Relay.Sim.Tests --no-build --filter "FullyQualifiedName~${h}Tests.Random_play_replays" 2>&1); a=$(echo "$o" | grep -A1 'Expected: "' | tail -1); echo "$o" | grep -q "Strings differ" && { echo "$h seed $s $a"; n=$((n+1)); }; [ $n -ge 2 ] && break; done; done

@@ -1,6 +1,7 @@
 using Relay.Sim;
 using Relay.Sim.Tests.Heroes.Jinwoo;
 using Relay.Sim.Tests.Movement;
+using Relay.Sim.Tests.World;
 using static Relay.Sim.Tests.World.TestField;
 
 namespace Relay.Sim.Tests.Combat
@@ -103,6 +104,61 @@ namespace Relay.Sim.Tests.Combat
         }
 
         [Fact]
+        public void Away_from_someone_he_touches()
+        {
+            // A friend is pressed against his back. That holds nobody.
+            var match = new PracticeMatch(BraumKit.Hero, KiteKit.Practice, new Vec2(2_200, 0)).At(0, Verb.AttackTarget, target: 4).At(0, Verb.Move, FarAway.X, seat: 3).Until(4);
+            Vec2 before = match.Hero.Position;
+            match.World.Heroes[1].Position = before - new Vec2(800, 0);
+            Assert.True(match.Until(5).Hero.Position.X - before.X >= 166, $"from {before} to {match.Hero.Position}");
+        }
+
+        /// <summary>
+        /// He steps after a foe while a friend charges into that foe or comes down from a dash right beside him, on every tick of the windup and from all sides. Whoever
+        /// comes down has his place first (ruling R69), then the step is a walk like any other. Nobody jumps, nobody stays in anyone, and the blow lands.
+        /// </summary>
+        [Fact]
+        public void A_step_and_a_landing_at_the_same_foe()
+        {
+            int together = 0, blows = 0;
+            foreach (var friend in new[] { BraumKit.Hero, JinwooKit.Practice })
+                foreach (int beside in new[] { -1_500, -1_100, -600, 0, 600, 1_100, 1_500 })
+                    foreach (int behind in new[] { -1_000, 0, 1_200, 2_400 })
+                        foreach (int presses in Enumerable.Range(0, 14))
+                        {
+                            var match = new MapMatch(world: new WorldState(1, new[] { BraumKit.Hero, friend, friend, KiteKit.Practice, KiteKit.Practice, KiteKit.Practice }));
+                            match.Place(0, 0, 0).Place(1, behind - 1_500, beside).Place(3, 2_200, 0).Steps(1);
+                            match.Place(0, 0, 0).Place(3, 2_200, 0);
+                            string what = $"{friend.MaxHp} HP, {behind} behind and {beside} beside, dashes on {presses}";
+                            long nearest = long.MaxValue;
+                            bool IsDashing() => match[1].Cast is ActiveCast cast && !cast.DashStopped && friend.E!.Dash!.Value.MovesOn(match.World.Tick - cast.StartTick);
+                            for (int tick = 0; tick < 22; tick++)
+                            {
+                                if (tick == presses) match.Order(1, Verb.CastE, match[3].Position.X - match[1].Position.X, match[3].Position.Y - match[1].Position.Y);
+                                if (tick == 8) match.Order(0, Verb.AttackTarget, target: 4).Move(3, FarAway);
+                                var before = new[] { 0, 1, 3 }.Select(seat => match[seat].Position).ToArray();
+                                bool flew = IsDashing();
+                                match.Step();
+                                bool lands = flew && !IsDashing();
+                                int[] seats = { 0, 1, 3 };
+                                for (int i = 0; i < 3; i++)
+                                {
+                                    int moved = (int)(match[seats[i]].Position - before[i]).Length;
+                                    Assert.True(seats[i] == 1 || moved <= 200, $"{what}: seat {seats[i]} moved {moved} mm on {tick}"); // no more than a walk and a touch
+                                    for (int j = 0; lands && j < i; j++)
+                                        Assert.True((match[seats[i]].Position - match[seats[j]].Position).Length >= 999, $"{what}: {seats[i]} is in {seats[j]} on {tick}");
+                                }
+                                if (match[0].Windup.HasValue) nearest = Math.Min(nearest, (match[1].Position - match[0].Position).Length);
+                                if (lands && match[0].Windup.HasValue && match[0].MoveGoal.HasValue && match[0].Position != before[0]) together++;
+                            }
+                            // Only a friend right in front of him keeps him from it: he does not push that one.
+                            if (match.Events.Any(e => e.Kind == SimEventKind.Damage && e.SourceId == 1 && e.TargetId == 4)) blows++;
+                            else Assert.True(nearest < 1_200, $"{what}: no blow, and the friend was never nearer than {nearest} mm");
+                        }
+            Assert.True(together > 200 && blows > 300, $"{together} steps on the tick of a landing, {blows} blows");
+        }
+
+        [Fact]
         public void Around_a_corner_and_never_away_from_him()
         {
             // The wall begins at zero and goes south. Running around its corner is no way out: he comes along, and every step brings him nearer.
@@ -141,6 +197,44 @@ namespace Relay.Sim.Tests.Combat
                 battle.Send(0, Verb.AttackTarget, 4).Send(3, Verb.Move, x: tower.Place.X, y: tower.Place.Y - 3_500).Until(11);
                 Assert.Equal(enters, Ranges.InRange(battle.World.Heroes[0].Position, tower.Place, 9_000));
             }
+        }
+
+        [Fact]
+        public void Under_a_gate_already_or_after_its_fall_he_steps()
+        {
+            // Inside of the 9 m it is too late to be careful, and a gate that has fallen shoots nobody.
+            foreach (var (outside, falls, steps) in new[] { (100, false, false), (100, true, true), (-50, false, true) })
+            {
+                var battle = new UnitBattle(hero: BraumKit.Hero);
+                battle.Until(1);
+                Assert.True(battle.World.TryFind(RedUpperGate, out var tower));
+                if (falls)
+                {
+                    ref Structure gate = ref battle.World.Structures[RedUpperGate - EntityIds.FirstStructure];
+                    gate.State = gate.State.Hit(gate.State.NextTick - 1, 1_000_000, 10_000).Next;
+                    Assert.False(gate.IsAlive);
+                }
+                battle.Place(0, tower.Place.X, tower.Place.Y - 9_000 - outside).Place(3, tower.Place.X, tower.Place.Y - 6_850 - outside);
+                battle.Send(0, Verb.AttackTarget, 4).Send(3, Verb.Move, x: tower.Place.X, y: tower.Place.Y - 3_500).Until(9);
+                Assert.Equal(steps, battle.World.Heroes[0].Position.Y > tower.Place.Y - 9_000 - outside + 500);
+            }
+        }
+
+        [Fact]
+        public void A_step_ends_nothing_when_the_target_is_lost()
+        {
+            // The foe is suddenly behind a wall and then in brush. The step ends at the wall, but not the way to where he was last seen.
+            var ground = Enumerable.Range(0, 160 * 120).Select(cell => new Vec2(cell % 160 * 250 - 29_875, cell / 160 * 250 + 125))
+                .Select(v => !(v.X > -15_000 && v.X < -14_000 && v.Y < 14_000)).ToArray();
+            var grid = new NavGrid(new Vec2(-30_000, 0), 160, 120, ground, Grids.HeroRadius);
+            var world = TestWorlds.New();
+            foreach (var hero in world.Heroes) hero.Position = new Vec2(-29_000 + 1_100 * hero.Seat, 1_000);
+            var match = new MapMatch(new MatchMap(RealMap.Sight, new[] { grid }), grid, world).Place(0, -15_700, 11_000).Place(3, -15_700, 12_900);
+            var lastSeen = new Vec2(-12_500, 11_000);
+            match.Order(0, Verb.AttackTarget, target: 4).Steps(1).Place(3, lastSeen.X, lastSeen.Y).Steps(1).Place(3, -15_000, 19_000).Steps(4);
+            Assert.NotNull(match[0].Windup);
+            Assert.InRange(match[0].Position.X, -15_600, -15_400);
+            Assert.Equal((lastSeen, OrderKind.None), (match.Steps(100)[0].Position, match[0].Order));
         }
 
         [Fact]

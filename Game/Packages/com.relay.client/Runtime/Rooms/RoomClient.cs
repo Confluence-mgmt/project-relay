@@ -311,7 +311,7 @@ namespace Relay.Client.Rooms
                     try
                     {
                         // Without a tag the next question is answered at once, with what is true then.
-                        _tag = Show(JsonNode.Parse(answer.Body)) ? answer.Tag : null;
+                        _tag = Show(JsonNode.Parse(answer.Body), isPress: false) ? answer.Tag : null;
                         IsBack();
                     }
                     catch (FormatException)
@@ -338,7 +338,7 @@ namespace Relay.Client.Rooms
                     try
                     {
                         var node = JsonNode.Parse(answer.Body);
-                        if (request is RoomPress) Show(node);
+                        if (request is RoomPress) Show(node, isPress: true);
                         if (!request.Read(node))
                         {
                             request.NotBefore = _nowMs + StartingPauseMs;
@@ -368,11 +368,7 @@ namespace Relay.Client.Rooms
                 default:
                     // Is the line gone? A question that is held open would tell only after half a minute, a short one does at once.
                     Note(answer);
-                    if (Status == RoomClientStatus.Online)
-                    {
-                        Abandon(ref _poll);
-                        (_tag, _pollAt) = (null, _nowMs);
-                    }
+                    if (Status == RoomClientStatus.Online) AskAnew();
                     request.NotBefore = _nowMs + Math.Min(LongestPauseMs, FirstPauseMs << Math.Min(request.Tries++, 10));
                     break;
             }
@@ -380,10 +376,11 @@ namespace Relay.Client.Rooms
 
         /// <summary>
         /// Two requests are under way at the same time, so an older picture can come after a newer one. The clock of the service says which is which. In the same
-        /// millisecond the revision does, and if not even that, nothing changes until the next news.
+        /// millisecond the revision does, and if not even that, his own press counts: most likely the news are from just before it.
+        /// Then the next question goes out at once and without a tag, so that a wrong guess does not last.
         /// </summary>
         /// <returns>False when it was not shown.</returns>
-        private bool Show(JsonNode answer)
+        private bool Show(JsonNode answer, bool isPress)
         {
             long at = answer.Long("nowMs");
             var room = answer.ObjectOrNull("room") is JsonNode node ? ReadRoom(node) : null;
@@ -392,7 +389,16 @@ namespace Relay.Client.Rooms
             var names = new Dictionary<int, string>();
             foreach (var (guest, name) in answer.List("names", n => (n.Whole("guest", 0, int.MaxValue), n.Text("name")))) names[guest] = name;
 
-            if (at < _shownMs || at == _shownMs && !(room != null && Room != null && room.Code == Room.Code && room.Revision >= Room.Revision)) return false;
+            if (at < _shownMs) return false;
+            if (at == _shownMs)
+            {
+                if (room != null && Room != null && room.Code == Room.Code)
+                {
+                    if (room.Revision < Room.Revision) return false;
+                }
+                else if (!isPress) return false;
+                else AskAnew();
+            }
             // Only a service that does not know him says nothing about why he is out.
             IsForgotten = room == null && (IsForgotten || Room != null) && goodbye == RoomGoodbye.None;
             (_shownMs, _serviceMs, _heardAt) = (at, at, _nowMs);
@@ -420,6 +426,12 @@ namespace Relay.Client.Rooms
             _failures++;
             Problem = why;
             if (Status == RoomClientStatus.Online) Status = RoomClientStatus.LineLost;
+        }
+
+        private void AskAnew()
+        {
+            Abandon(ref _poll);
+            (_tag, _pollAt) = (null, _nowMs);
         }
 
         private void Note(Answer answer) => LastFault = answer.Fault;

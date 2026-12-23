@@ -181,6 +181,29 @@ namespace Relay.Client.Tests.Rooms
             int Questions() => mia.Wire.Sent.Count(s => s.StartsWith("GET"));
         }
 
+        /// <summary>His press and a question for news, answered in one millisecond: what he has just done is what he sees.</summary>
+        [Fact]
+        public async Task In_the_same_millisecond()
+        {
+            await using var place = await Place.OpenAsync();
+            using var mia = new Friend(place.Address, "Mia");
+            mia.Wire.Fault = async (_, real) =>
+            {
+                var answer = await real();
+                string text = System.Text.RegularExpressions.Regex.Replace(await answer.Content.ReadAsStringAsync(), "\"nowMs\":\\d+", "\"nowMs\":5");
+                answer.Content = new StringContent(text, Encoding.UTF8, "application/json");
+                return answer;
+            };
+            await mia.UntilAsync(() => mia.Client.Status == RoomClientStatus.Online, "online");
+            Assert.Null(mia.Client.Room);
+            Assert.Equal(RoomOutcome.Done, (await mia.DoneAsync(mia.Client.Open())).Outcome);
+            Assert.NotNull(mia.Client.Room);
+            Assert.Equal(RoomOutcome.Done, await mia.DoAsync(RoomAction.FillWithBots));
+            Assert.Equal(SeatKind.Bot, mia.Room.Seats[5].Kind);
+            Assert.Equal(RoomOutcome.Done, await mia.DoAsync(RoomAction.Leave));
+            Assert.Equal((null, RoomGoodbye.Left), (mia.Client.Room, mia.Client.Goodbye));
+        }
+
         /// <summary>Everything that it can answer instead of a room, and nonsense.</summary>
         [Fact]
         public async Task Refusals()
@@ -225,6 +248,38 @@ namespace Relay.Client.Tests.Rooms
                 Assert.Equal((problem, (RoomOutcome?)null), Of(await mia.DoneAsync(mia.Client.Open())));
                 Assert.Null(mia.Client.Room);
             }
+            // Almost right is not right.
+            foreach (var (from, to) in new[]
+            {
+                ("\"outcome\":\"Done\"", "\"outcome\":\"0\""), ("\"outcome\":\"Done\"", "\"outcome\":\"77\""), ("\"outcome\":\"Done\"", "\"outcome\":\"Party\""), ("\"yourSeat\":0", "\"yourSeat\":6"),
+                ("\"seat\":5", "\"seat\":4"), ("\"phase\":\"Open\"", "\"phase\":null"), ("\"nowMs\":", "\"now\":"),
+            })
+            {
+                using var ali = new Friend(place.Address, "Ali");
+                await ali.UntilAsync(() => ali.Client.Status == RoomClientStatus.Online, "online");
+                bool isChanged = false;
+                ali.Wire.Fault = async (request, real) =>
+                {
+                    var answer = await real();
+                    string text = await answer.Content.ReadAsStringAsync();
+                    if (request.Method != HttpMethod.Post || request.RequestUri!.AbsolutePath != "/v1/rooms") return answer;
+                    isChanged = text.Contains(from);
+                    return await Say(HttpStatusCode.OK, text.Replace(from, to));
+                };
+                Assert.Equal((RoomProblem.Misunderstood, (RoomOutcome?)null), Of(await ali.DoneAsync(ali.Client.Open())));
+                Assert.True(isChanged, from);
+                ali.Wire.Fault = null;
+                await ali.UntilAsync(() => ali.Client.Room != null, "the room");
+                await ali.DoAsync(RoomAction.Leave);
+            }
+            foreach (string matchId in new[] { "8", "-7", "7.0", "" })
+            {
+                mia.Wire.Fault = (request, real) => request.Method == HttpMethod.Post
+                    ? Say(HttpStatusCode.OK, $"{{\"outcome\":\"Done\",\"host\":\"127.0.0.1\",\"port\":1,\"matchId\":\"{matchId}\",\"seat\":0,\"token\":\"{new string('a', 64)}\",\"lifeMs\":1}}") : real();
+                var way = await mia.DoneAsync(mia.Client.AskForSeat(7));
+                Assert.Equal((RoomProblem.Misunderstood, null), (way.Problem, way.Seat));
+            }
+
             // Busy, or broken for a moment: it comes back by itself.
             int times = 0;
             mia.Wire.Fault = (request, real) => request.Method == HttpMethod.Post && times++ < 2 ? Say(times == 1 ? HttpStatusCode.TooManyRequests : HttpStatusCode.InternalServerError, "") : real();

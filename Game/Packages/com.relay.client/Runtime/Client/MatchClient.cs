@@ -50,7 +50,7 @@ namespace Relay.Client
         private int? _sentTick;
         private readonly int _wantedSeat;
         private readonly string _playerName;
-        private ReadOnlyMemory<byte> _token;
+        private readonly ReadOnlyMemory<byte> _token;
         private readonly OwnHeroRules? _rules;
         private bool _joinSent;
         private long _joinSentMs, _nowMs;
@@ -140,7 +140,6 @@ namespace Relay.Client
             if (!_joinSent)
             {
                 Send(ChannelLane.Reliable, new JoinMessage(GameVersion.Build, GameVersion.RulesHash, _matchId, _token, _playerName));
-                _token = default; // good for one time only
                 _joinSent = true;
                 _joinSentMs = nowMs;
             }

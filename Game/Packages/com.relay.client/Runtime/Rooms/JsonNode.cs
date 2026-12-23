@@ -72,7 +72,7 @@ namespace Relay.Client.Rooms
         public T? EnumOrNull<T>(string name) where T : struct, Enum
         {
             if (TextOrNull(name) is not string text) return null;
-            return System.Enum.TryParse(text, out T value) && value.ToString() == text ? value : throw new FormatException();
+            return System.Enum.IsDefined(typeof(T), text) ? System.Enum.Parse<T>(text) : throw new FormatException();
         }
 
         /// <summary>A match number. It is text, because it has 20 digits.</summary>

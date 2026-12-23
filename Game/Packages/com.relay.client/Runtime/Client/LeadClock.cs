@@ -13,7 +13,13 @@ namespace Relay.Client
     /// </summary>
     internal sealed class LeadClock
     {
-        private const int Samples = 12;
+        private const int Snapshots = 9, Orders = 24;
+
+        // Of so many answers one may be wrong: now and then a packet is lost, and an order comes with the next one.
+        private const int AnswersForOneWrong = 9;
+
+        // The answers that are kept in any case when they no longer fit together.
+        private const int FewestOrders = 3;
 
         // The first guess is one packet each way. When that took longer than the first number, one was lost and sent again, and the
         // time says nothing. Then a usual one is the better guess, and a few orders later it is right anyway.
@@ -44,7 +50,7 @@ namespace Relay.Client
 
         public void HeardSnapshot(double clock, int tick)
         {
-            if (_snapshots.Count == Samples) _snapshots.Dequeue();
+            if (_snapshots.Count == Snapshots) _snapshots.Dequeue();
             _snapshots.Enqueue(tick - clock);
         }
 
@@ -54,8 +60,14 @@ namespace Relay.Client
         /// <param name="to">The first tick on which it cannot any more.</param>
         public void HeardAnswer(double sentAt, int from, int to)
         {
-            if (_orders.Count == Samples) _orders.Dequeue();
+            if (_orders.Count == Orders) _orders.Dequeue();
             _orders.Enqueue((from - sentAt, to - sentAt));
+            // When they contradict each other the line has changed, and the old ones are about another one.
+            while (_orders.Count > FewestOrders && Answered() is var (least, most) && least > most)
+            {
+                _orders.Dequeue();
+                _isRoundTripKnown = false;
+            }
         }
 
         public void Run(double clock, double limit)
@@ -98,14 +110,19 @@ namespace Relay.Client
             double to = quickest + _roundTrip - 0.75 * _frame, from = to - 1;
             if (_orders.Count > 0)
             {
-                // Now and then a packet is lost, and an order comes with the next one. So the most extreme answers do not count.
-                int skipped = _orders.Count / 5;
-                double answeredFrom = At(_orders.Count - 1 - skipped, isFrom: true), answeredTo = At(skipped, isFrom: false);
-                // The join narrows it down as long as it fits. A line that has changed since then does not.
+                var (answeredFrom, answeredTo) = Answered();
+                // The join narrows it down, as long as the line is still the same.
                 bool fits = _isRoundTripKnown && Math.Max(from, answeredFrom) < Math.Min(to, answeredTo);
                 (from, to) = fits ? (Math.Max(from, answeredFrom), Math.Min(to, answeredTo)) : (answeredFrom, answeredTo);
             }
             return (from + to) / 2;
+        }
+
+        /// <summary>What nearly all answers agree on. The first is larger than the second when they do not.</summary>
+        private (double From, double To) Answered()
+        {
+            int skipped = _orders.Count / AnswersForOneWrong;
+            return (At(_orders.Count - 1 - skipped, isFrom: true), At(skipped, isFrom: false));
         }
 
         /// <summary>One of the two ends of the answers, by its place in order.</summary>

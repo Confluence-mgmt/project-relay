@@ -36,6 +36,9 @@ namespace Relay.Tools.Playtest
                 _out.WriteLine($"written to {args[3]}. To see it: relay-tools replay-page {args[3]} match.html");
                 return Fine;
             }
+            if (args.Length == 3 && args[0] == "dbg") { int n = int.Parse(args[2]); foreach (var t0 in Table.All(HeroSheet.All).Where(t => t.Name.StartsWith(args[1]))) foreach (var pr in new[] { new PersonProfile(), PersonProfile.Machine }) { var rs = new FeelRecord[n]; System.Threading.Tasks.Parallel.For(0, n, k => rs[k] = t0.Play(9800 + k, pr));
+                double S(Func<FeelRecord, int, double> f) => rs.Average(r => t0.People.Average(s => f(r, s))); double B(Func<FeelRecord, int, double> f) => rs.Average(r => Enumerable.Range(3, 3).Average(s => f(r, s)));
+                _out.WriteLine($"{t0.Name,-24} {(pr.MouseB == 0 ? "machine" : "person")} win {rs.Count(r => r.Winner == Team.Blue)}/{n} | K {S((r, s) => r.Kills[s]):0.0} D {S((r, s) => r.DeathsOf(s)):0.0} foes K {B((r, s) => r.Kills[s]):0.0} D {B((r, s) => r.DeathsOf(s)):0.0} | lh/min {S((r, s) => r.LastHits[s] * 1800.0 / r.Ticks):0.0} foes {B((r, s) => r.LastHits[s] * 1800.0 / r.Ticks):0.0} | gold5 {S((r, s) => r.Gold[5][s]):0} foes {B((r, s) => r.Gold[5][s]):0} | len {rs.Average(r => r.Ticks / 1800.0):0.0} press {S((r, s) => r.Presses[s]):0} dead {S((r, s) => r.DeadPresses[s]):0} foes {B((r, s) => r.Presses[s]):0}/{B((r, s) => r.DeadPresses[s]):0}"); } return 0; }
             _out.WriteLine($"usage: relay-tools {Name} {Help}");
             _out.WriteLine($"kinds of match: {string.Join(", ", Table.All(HeroSheet.All).Select(t => t.Name))}");
             return WrongUse;

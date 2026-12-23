@@ -1,0 +1,1 @@
+cd /dev/null 2>/dev/null; dotnet build Tools/Relay.Tools -c Release --nologo -v quiet | grep -E "error" ; D="dotnet Tools/Relay.Tools/bin/Release/net10.0/Relay.Tools.dll playtest dbg"; $D alone-beginner 24; $D team-beginner 24; $D alone-regular-jinwoo 24; $D team-regular 24

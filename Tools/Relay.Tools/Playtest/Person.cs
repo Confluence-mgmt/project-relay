@@ -253,7 +253,7 @@ namespace Relay.Tools.Playtest
                 _noticed[i] = 0;
                 return false;
             }
-            if (_noticed[i] == 0) _noticed[i] = now + Ticks(0.2 + 1.8 * _random.NextDouble());
+            if (_noticed[i] == 0) _noticed[i] = now + Ticks(0.1 + _profile.NoticeSeconds * _random.NextDouble());
             return now >= _noticed[i];
         }
 
@@ -265,7 +265,7 @@ namespace Relay.Tools.Playtest
                 if (!(foe.Cast is ActiveCast cast) || foe.Def?.Ability(cast.Slot) is not AbilityDef ability) continue;
                 int reach = Dodge.ReachOf(ability);
                 if (reach == 0 || Far(foe.Place, look.Me.Place) * 1000 > reach + 1_500 || !Angles.WithinHalfAngle(cast.Aim, look.Me.Place - foe.Place, 45)) continue;
-                if (!_answered.Add(cast.CastId) || _random.NextDouble() < 0.25) continue;
+                if (!_answered.Add(cast.CastId) || _random.NextDouble() < _profile.Misses) continue;
                 if (me.Def.W?.Guard != null && IsReady(me, AbilitySlot.W, now) && _random.NextDouble() < 0.7) return Cast(AbilitySlot.W, () => Ahead(foe.Id, 0), 3);
                 Vec2 aim = new Vec2(cast.Aim.X / 1000, cast.Aim.Y / 1000), off = look.Me.Place - foe.Place;
                 long side = (long)aim.X * off.Y - (long)aim.Y * off.X;
@@ -277,7 +277,7 @@ namespace Relay.Tools.Playtest
 
         private Intent? Decide(Look look, HeroState me, WorldState world, MatchMap map, int now)
         {
-            if (now >= _nerveUntil) (_nerve, _nerveUntil) = (1 + 0.25 * PersonProfile.Gauss(_random), now + 300);
+            if (now >= _nerveUntil) (_nerve, _nerveUntil) = (1 + _profile.Misjudges * PersonProfile.Gauss(_random), now + 300);
             var field = map.Field!;
             var foeTeam = me.Team == Team.Blue ? Team.Red : Team.Blue;
             Vec2 place = me.Position, fountain = field.Fountain(me.Team);
@@ -324,7 +324,7 @@ namespace Relay.Tools.Playtest
             bool isBusy = look.Me.Cast.HasValue;
             foreach (var slot in new[] { AbilitySlot.R, AbilitySlot.Q, AbilitySlot.E })
             {
-                if (isBusy || !IsReady(me, slot, now) || _random.NextDouble() < 0.35) continue;
+                if (isBusy || !IsReady(me, slot, now) || _random.NextDouble() < _profile.Hesitates) continue;
                 var ability = me.Def.Ability(slot)!;
                 double reach = Dodge.ReachOf(ability) / 1000.0;
                 if (slot == AbilitySlot.R && prey.Share > 0.65) continue;

@@ -155,6 +155,7 @@ namespace Relay.Game.Tests
             Assert.AreEqual(1f, skin.transform.forward.x, 0.001f);
             Assert.AreEqual(5, skin.sharedMaterials.Length);
             Assert.AreEqual(skin.sharedMesh.subMeshCount, skin.sharedMaterials.Length, "Unity draws a part twice when there are more materials than parts.");
+            CollectionAssert.AreEqual(new[] { HeroView.SkinQueue, HeroView.HairQueue, HeroView.ShadeQueue, HeroView.AuraQueue, HeroView.RimQueue }, skin.sharedMaterials.Select(m => m.renderQueue));
             CollectionAssert.IsOrdered(new[] { HeroView.BelowQueue, HeroView.GhostQueue, HeroView.ShadeQueue, HeroView.AuraQueue, HeroView.SkinQueue, HeroView.HairQueue, HeroView.RimQueue });
             Assert.LessOrEqual(HeroView.RimQueue, 2500, "Unity draws the rest after everything opaque, and then it hides the heroes.");
 
@@ -360,7 +361,9 @@ namespace Relay.Game.Tests
                 string[] pictures = Regex.Matches(material, @"fileID: 2800000, guid: ([0-9a-f]{32})").Select(m => m.Groups[1].Value).Distinct().ToArray();
                 Assert.AreEqual(name == "Skin" ? 3 : 1, pictures.Length);
                 CollectionAssert.IsSubsetOf(pictures, known, name);
-                StringAssert.Contains($"m_CustomRenderQueue: {(name == "Skin" ? HeroView.SkinQueue : HeroView.HairQueue)}\n", material);
+                // What Unity's editor makes of them, so that it does not change the files. The game itself draws with HeroView.Materials.
+                StringAssert.Contains($"m_CustomRenderQueue: {(name == "Skin" ? 2000 : HeroView.HairQueue)}\n", material);
+                if (name == "Hair") StringAssert.Contains("  - _ALPHATEST_ON\n", material);
                 // URP's own Lit, the same as the ground's, so it is in every build.
                 string shader = Regex.Match(material, @"m_Shader: \{fileID: 4800000, guid: ([0-9a-f]{32})").Groups[1].Value;
                 StringAssert.Contains(shader, File.ReadAllText(Path.Combine(Assets, "Placeholder", "Ground.mat")));

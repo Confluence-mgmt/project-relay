@@ -35,8 +35,28 @@ namespace Relay.Game.Tests
             foreach (string word in new[] { "_NORMALMAP", "_METALLICSPECGLOSSMAP", "_EMISSION" }) Assert.IsTrue(skin.IsKeywordEnabled(word), word);
             Assert.IsNotNull(hair.GetTexture("_BaseMap"));
             Assert.IsTrue(hair.IsKeywordEnabled("_ALPHATEST_ON"));
-            Assert.AreEqual(HeroView.SkinQueue, skin.renderQueue);
+            // Hair is cut out of its picture. Without both of these it would be solid sheets.
+            Assert.AreEqual(1f, hair.GetFloat("_AlphaClip"));
             Assert.AreEqual(HeroView.HairQueue, hair.renderQueue);
+        }
+
+        /// <summary>The order in which Unity draws him, on the materials that the game really uses: ground, fire below, light around him, he, light on him.</summary>
+        [Test]
+        public void He_is_drawn_over_his_own_fire()
+        {
+            var parent = new GameObject("Test");
+            var view = new HeroView(parent.transform, HeroView.IsJinwoo);
+            try
+            {
+                CollectionAssert.AreEqual(new[] { HeroView.SkinQueue, HeroView.HairQueue, HeroView.ShadeQueue, HeroView.AuraQueue, HeroView.RimQueue }, view.Materials.Select(m => m.renderQueue));
+                Assert.IsTrue(view.Materials[0].IsKeywordEnabled("_NORMALMAP"), "a copy keeps the words of its material");
+                Assert.IsTrue(view.Materials[1].IsKeywordEnabled("_ALPHATEST_ON"));
+            }
+            finally
+            {
+                view.Destroy();
+                Object.DestroyImmediate(parent);
+            }
         }
 
         [Test]

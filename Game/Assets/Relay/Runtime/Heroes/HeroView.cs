@@ -65,6 +65,10 @@ namespace Relay.Game
             above.SetTexture(Picture, pictures);
             bool hasLight = light != null && edge != null;
             mesh = body.ToMesh(hasLight);
+            // Unity's editor puts every solid material of URP back to 2000, whatever its file says. Then his own fire would lie over him. So the game
+            // draws with copies of its own.
+            skin = new Material(skin) { renderQueue = SkinQueue };
+            hair = new Material(hair) { renderQueue = HairQueue };
             own = new[] { skin, hair };
             if (hasLight)
             {
@@ -138,6 +142,9 @@ namespace Relay.Game
                 return count;
             }
         }
+
+        /// <summary>What he is drawn with: skin, hair, and the light around him and on him.</summary>
+        public IReadOnlyList<Material> Materials => own;
 
         /// <summary>Another match.</summary>
         public void Forget()
@@ -213,8 +220,7 @@ namespace Relay.Game
             foreach (HeroFigure ghost in ghosts) ghost?.Destroy();
             UnityEngine.Object.Destroy(below);
             UnityEngine.Object.Destroy(above);
-            // The first ones are files of the project and stay.
-            for (int i = OwnParts; i < own.Length; i++) UnityEngine.Object.Destroy(own[i]);
+            foreach (Material material in own) UnityEngine.Object.Destroy(material);
             for (int i = 0; ghostSkins != null && i < GhostsEach; i++) UnityEngine.Object.Destroy(ghostSkins[i]);
             UnityEngine.Object.Destroy(mesh);
             if (ghostMesh != null) UnityEngine.Object.Destroy(ghostMesh);

@@ -316,6 +316,7 @@ namespace UnityEngine
         public void SetTexture(int nameID, Texture value) { if (value == null) throw new ArgumentNullException(nameof(value)); }
         public int renderQueue { get; set; }
         public Texture GetTexture(string name) => null;
+        public float GetFloat(string name) => 0f;
         public bool IsKeywordEnabled(string keyword) => false;
     }
 

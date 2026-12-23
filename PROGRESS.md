@@ -8,7 +8,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is done but for its written proof (T-016). 2 and 3 are about half done and run side by side. 4 has begun with rules only. Every phase is approved
-- Look A chosen (R40), only the map is bought (R48). In flight: T-092 (boxer's block, fast R), T-095 (stats, items, trees), T-096 (fair brush), T-100 (rooms over the network), T-098 (our own playtest), T-099 (end of a match), T-016 (proof), T-101 (Braum's body). In review: T-085, T-090 (approved, one lag test to settle), T-093
+- Look A chosen (R40), only the map is bought (R48). In flight: T-092 (boxer's block, fast R), T-095 (stats, items, trees), T-102 (stats as plain rules), T-100 (rooms over the network), T-098 (our own playtest), T-099 (end of a match), T-016 (proof), T-101 (Braum's body). In review: T-085, T-096, T-090 (approved, one lag test to settle), T-093
 - Michael played his first whole match on 23 December: `docs/VISION.md` point 6, R108 to R110. **He plays only big milestones from now on (R111)**: `docs/ROADMAP.md`, "The next big test"
 - Rules versions are handed out: main 1.30, T-090 1.31, T-092 1.33, T-069 1.34, T-096 1.35
 - The new bots (T-066) break a core in 66 to 78% of equal matches. Compare rule sets with them, never read their minutes as what people do. Ideas to end matches: play the Smith's rams first, then gates that burn down from 11:00

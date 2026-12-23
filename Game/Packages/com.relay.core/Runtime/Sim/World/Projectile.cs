@@ -34,7 +34,8 @@ namespace Relay.Sim
 
         /// <summary>
         /// It may hit living heroes of this team, or of both when it is null, as from a camp. It passes through everyone else, also through
-        /// minions and camps. Dragon Kick is meant for heroes only (SPEC section 38), and no hero has another kind yet.
+        /// minions and camps, unless <see cref="ShotDef.HitsMinionsAndCamps"/> is set: then the minions of this team and every camp are targets
+        /// too. Dragon Kick is meant for heroes only (SPEC section 38). Structures are never hit.
         /// </summary>
         public Team? TargetTeam { get; }
 

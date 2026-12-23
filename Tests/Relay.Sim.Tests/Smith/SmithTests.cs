@@ -6,7 +6,7 @@ using static Relay.Sim.SmithEventKind;
 namespace Relay.Sim.Tests.Smith
 {
     // Ticks are written out: 30 per second. The first Smith comes at 02:30 = 4500, the last at 11:30 = 20700.
-    // From a spawn: windups at 120, 480 and 840, locked 16 later, waves at 150, 510 and 870, gone at 1080.
+    // From a spawn: windups at 120, 360, 600, 840 and 1080, locked 16 later, waves 30 later, gone at 1320.
     public class SmithTests
     {
         private static readonly Direction North = Direction.From(new Vec2(0, 1));
@@ -20,14 +20,14 @@ namespace Relay.Sim.Tests.Smith
 
         /// <summary>
         /// A Smith who has just kneeled: spawned at that tick, blocked 5 ticks after each of his first two waves.
-        /// The next tick to play is 516 after the spawn.
+        /// The next tick to play is 396 after the spawn.
         /// </summary>
         private static SmithRun Kneeling(int spawn = 4500)
         {
             var run = new SmithRun(spawn);
             var hero = Hero(1, -5000, 0);
             run.Until(spawn + 155, hero).Step((1, hero.Place, North), hero);
-            run.Until(spawn + 515, hero).Step((1, hero.Place, North), hero);
+            run.Until(spawn + 395, hero).Step((1, hero.Place, North), hero);
             Assert.True(run.State.IsKneeling);
             run.Log.Clear();
             return run;
@@ -36,14 +36,14 @@ namespace Relay.Sim.Tests.Smith
         [Fact]
         public void Every_tick_of_a_match()
         {
-            // Nobody comes. By hand, 15 s before each spawn, the spawn, +4, +16, +28 and +36 s.
+            // Nobody comes. By hand, 15 s before each spawn, the spawn, +4, +12, +20, +28, +36 and +44 s.
             var empty = new SmithRun().Until(16 * 60 * 30 + 1000);
             Assert.Equal(new[]
             {
-                (4050, Warned), (4500, Spawned), (4620, WindupSkipped), (4980, WindupSkipped), (5340, WindupSkipped), (5580, Expired),
-                (9450, Warned), (9900, Spawned), (10020, WindupSkipped), (10380, WindupSkipped), (10740, WindupSkipped), (10980, Expired),
-                (14850, Warned), (15300, Spawned), (15420, WindupSkipped), (15780, WindupSkipped), (16140, WindupSkipped), (16380, Expired),
-                (20250, Warned), (20700, Spawned), (20820, WindupSkipped), (21180, WindupSkipped), (21540, WindupSkipped), (21780, Expired),
+                (4050, Warned), (4500, Spawned), (4620, WindupSkipped), (4860, WindupSkipped), (5100, WindupSkipped), (5340, WindupSkipped), (5580, WindupSkipped), (5820, Expired),
+                (9450, Warned), (9900, Spawned), (10020, WindupSkipped), (10260, WindupSkipped), (10500, WindupSkipped), (10740, WindupSkipped), (10980, WindupSkipped), (11220, Expired),
+                (14850, Warned), (15300, Spawned), (15420, WindupSkipped), (15660, WindupSkipped), (15900, WindupSkipped), (16140, WindupSkipped), (16380, WindupSkipped), (16620, Expired),
+                (20250, Warned), (20700, Spawned), (20820, WindupSkipped), (21060, WindupSkipped), (21300, WindupSkipped), (21540, WindupSkipped), (21780, WindupSkipped), (22020, Expired),
             }, empty.Kinds);
 
             // Someone stands there all the time and never blocks: every strike locks 14 ticks before it leaves, 1 s after its start.
@@ -52,17 +52,19 @@ namespace Relay.Sim.Tests.Smith
             {
                 (4050, Warned), (4500, Spawned),
                 (4620, WindupStarted), (4636, AimLocked), (4650, WaveLeft),
-                (4980, WindupStarted), (4996, AimLocked), (5010, WaveLeft),
-                (5340, WindupStarted), (5356, AimLocked), (5370, WaveLeft), (5580, Expired),
-            }, busy.Kinds.Take(12));
-            Assert.Equal(48, busy.Kinds.Length);
-            Assert.Equal((21570, WaveLeft), busy.Kinds[46]);
+                (4860, WindupStarted), (4876, AimLocked), (4890, WaveLeft),
+                (5100, WindupStarted), (5116, AimLocked), (5130, WaveLeft),
+                (5340, WindupStarted), (5356, AimLocked), (5370, WaveLeft),
+                (5580, WindupStarted), (5596, AimLocked), (5610, WaveLeft), (5820, Expired),
+            }, busy.Kinds.Take(18));
+            Assert.Equal(72, busy.Kinds.Length);
+            Assert.Equal((21810, WaveLeft), busy.Kinds[70]);
 
-            // Here from 11:30 up to the tick before 12:06, with both seals.
+            // Here from 11:30 up to the tick before 12:14, with both seals.
             var last = new SmithRun(20700).Step();
             Assert.True(last.State.IsHere);
             Assert.Equal(0, last.State.BrokenSeals);
-            Assert.True(last.Until(21780).State.IsHere);
+            Assert.True(last.Until(22020).State.IsHere);
             Assert.False(last.Step().State.IsHere);
 
             Assert.Throws<ArgumentOutOfRangeException>(() => default(SmithState).Strike(-1, Array.Empty<SmithHero>()));
@@ -96,13 +98,14 @@ namespace Relay.Sim.Tests.Smith
             Assert.Empty(new SmithRun(4500).Until(4700, Hero(1, 0, 9001), Hero(2, 0, 1000, alive: false)).Of(WaveLeft));
 
             // Skipped is spent: whoever comes one tick later is safe until the next one.
-            var late = new SmithRun(4500).Until(4621).Until(4980, Hero(1, 0, 5000));
+            var late = new SmithRun(4500).Until(4621).Until(4860, Hero(1, 0, 5000));
             Assert.Equal(new[] { (4500, Spawned), (4620, WindupSkipped) }, late.Kinds);
-            Assert.Equal((4980, WindupStarted), late.Step(Hero(1, 0, 5000)).Kinds.Last());
+            Assert.Equal((4860, WindupStarted), late.Step(Hero(1, 0, 5000)).Kinds.Last());
 
-            // Equally far: the lowest id, wherever it stands.
-            Assert.Equal(West, new SmithRun(4500).Until(4621, Hero(2, -5000, 0), Hero(5, 5000, 0)).State.Aim);
-            Assert.Equal(East, new SmithRun(4500).Until(4621, Hero(2, 5000, 0), Hero(5, -5000, 0)).State.Aim);
+            // Equally far: between them, so that it is not always blue whom he picks. North when that says nothing.
+            Assert.Equal(North, new SmithRun(4500).Until(4621, Hero(2, -5000, 0), Hero(5, 5000, 0)).State.Aim);
+            Assert.Equal(North, new SmithRun(4500).Until(4621, Hero(2, -3000, 4000), Hero(5, 3000, 4000), Hero(6, 0, -5001)).State.Aim);
+            Assert.Equal(East, new SmithRun(4500).Until(4621, Hero(1, 7000, 0), Hero(2, 4000, -3000), Hero(5, 4000, 3000)).State.Aim);
 
             // Exactly on top of him there is no direction. North favours neither side. Later the last line stays.
             var onTop = new SmithRun(4500).Until(4621, Hero(1, 0, 0));
@@ -149,7 +152,7 @@ namespace Relay.Sim.Tests.Smith
 
             // Blocking the return does nothing to him, and starts no other one.
             after.Step((2, blue.Place, East), blue);
-            after.Until(4979, blue);
+            after.Until(4859, blue);
             Assert.Single(after.Log);
             Assert.Equal(1, after.State.BrokenSeals);
 
@@ -163,35 +166,35 @@ namespace Relay.Sim.Tests.Smith
             var hero = Hero(1, 0, -5000);
             var run = new SmithRun(4500).Until(4655, hero).Step((1, hero.Place, North), hero);
             Assert.False(run.State.IsKneeling);
-            run.Until(5015, hero).Step((1, hero.Place, West), hero);
+            run.Until(4895, hero).Step((1, hero.Place, West), hero);
             Assert.True(run.State.IsKneeling);
             Assert.Equal(2, run.State.BrokenSeals);
 
-            run.Until(5580, hero);
+            run.Until(5820, hero);
             Assert.Equal(new[]
             {
                 (4500, Spawned),
                 (4620, WindupStarted), (4636, AimLocked), (4650, WaveLeft), (4655, SealBroken), (4669, ReturnLeft),
-                (4980, WindupStarted), (4996, AimLocked), (5010, WaveLeft), (5015, SealBroken), (5015, Kneeled), (5029, ReturnLeft),
+                (4860, WindupStarted), (4876, AimLocked), (4890, WaveLeft), (4895, SealBroken), (4895, Kneeled), (4909, ReturnLeft),
             }, run.Kinds);
             Assert.Equal(West, run.Log.Last().Event.Direction);
 
             // Blocks of the first and the third wave: he kneels only then. The next Smith has both seals again.
             run = new SmithRun(4500).Until(4655, hero).Step((1, hero.Place, North), hero);
-            run.Until(5375, hero).Step((1, hero.Place, North), hero);
+            run.Until(5135, hero).Step((1, hero.Place, North), hero);
             Assert.True(run.State.IsKneeling);
             run.Until(9901, hero);
             Assert.True(run.State.IsHere);
             Assert.Equal(0, run.State.BrokenSeals);
 
-            // A second block while the third windup already runs, if a wave could ever be that slow: the strike is cancelled.
+            // A second block while the next windup already runs, if a wave could ever be that slow: the strike is cancelled.
             run = new SmithRun(4500).Until(4655, hero).Step((1, hero.Place, North), hero);
-            run.Until(5345, hero);
+            run.Until(5105, hero);
             Assert.NotNull(run.State.Aim);
             run.Step((1, hero.Place, North), hero);
             Assert.Null(run.State.Aim);
-            run.Until(5580, hero);
-            Assert.Equal((5359, ReturnLeft), run.Kinds.Last());
+            run.Until(5820, hero);
+            Assert.Equal((5119, ReturnLeft), run.Kinds.Last());
         }
 
         [Fact]
@@ -250,28 +253,26 @@ namespace Relay.Sim.Tests.Smith
         [Fact]
         public void T24_last_tick()
         {
-            // Done on 12:05 and 29 ticks: 725 * 30 + 29 = 21779.
-            var run = Kneeling(20700).Until(21719, Hero(1, 0, 1000)).Step(Hero(1, 0, 1000, f: true)).Until(21800, Hero(1, 0, 1000));
-            Assert.Equal((21779, Claimed), run.Kinds.Last());
-            Assert.NotNull(run.State.Ram);
+            // Done on 12:13 and 29 ticks: 733 * 30 + 29 = 22019.
+            var run = Kneeling(20700).Until(21959, Hero(1, 0, 1000)).Step(Hero(1, 0, 1000, f: true)).Until(22040, Hero(1, 0, 1000));
+            Assert.Equal((22019, Claimed), run.Kinds.Last());
+            Assert.NotNull(run.State.BlueRam);
 
-            // Done on 12:06: too late, no reward.
-            run = Kneeling(20700).Until(21720, Hero(1, 0, 1000)).Step(Hero(1, 0, 1000, f: true)).Until(21800, Hero(1, 0, 1000));
-            Assert.Equal(new[] { (20700 + 529, ReturnLeft), (21720, ClaimStarted), (21780, Expired) }, run.Kinds);
-            Assert.Null(run.State.Ram);
+            // Done on 12:14: too late, no reward.
+            run = Kneeling(20700).Until(21960, Hero(1, 0, 1000)).Step(Hero(1, 0, 1000, f: true)).Until(22040, Hero(1, 0, 1000));
+            Assert.Equal(new[] { (20700 + 409, ReturnLeft), (21960, ClaimStarted), (22020, Expired) }, run.Kinds);
+            Assert.Null(run.State.BlueRam);
             Assert.Empty(run.State.Claims);
         }
 
         [Fact]
         public void Ties_are_reported()
         {
-            // Started together, done together: the lowest id has it, the others are named with their teams.
+            // Started together, done together: each team has it once, by its lowest id.
             SmithHero[] At(bool f) => new[] { Hero(2, 0, 1000, f: f), Hero(3, 0, 2000, f: f), Hero(5, 1000, 0, f: f) };
             var run = Kneeling().Until(5100, At(false)).Step(At(true)).Until(5200, At(false));
-            Assert.Equal(new[] { (5160, 2, (Team?)Team.Blue) }, run.Of(Claimed).Select(x => (x.Tick, x.Event.HeroId, x.Event.Team)));
-            Assert.Equal(new[] { (5160, 3, (Team?)Team.Blue), (5160, 5, Team.Red) },
-                run.Of(ClaimTied).Select(x => (x.Tick, x.Event.HeroId, x.Event.Team)));
-            Assert.Equal(1, run.State.ExtraRams(run.State.Ram!.Value.WaveTick, Team.Blue, SmithLane.Upper));
+            Assert.Equal(new[] { (5160, 2, (Team?)Team.Blue), (5160, 5, Team.Red) }, run.Of(Claimed).Select(x => (x.Tick, x.Event.HeroId, x.Event.Team)));
+            Assert.All(new[] { Team.Blue, Team.Red }, team => Assert.Equal(1, run.State.ExtraRams(5250, team, SmithLane.Upper)));
 
             // One tick earlier wins alone, whatever the ids. That is no tie.
             run = Kneeling().Until(5100, Hero(1, 0, 1000), Hero(6, 1000, 0))
@@ -279,14 +280,14 @@ namespace Relay.Sim.Tests.Smith
                 .Step(Hero(1, 0, 1000, f: true), Hero(6, 1000, 0))
                 .Until(5200, Hero(1, 0, 1000), Hero(6, 1000, 0));
             Assert.Equal((5160, 6), (Assert.Single(run.Of(Claimed)).Tick, run.Of(Claimed)[0].Event.HeroId));
-            Assert.Empty(run.Of(ClaimTied));
+            Assert.Null(run.State.BlueRam);
 
-            // If the lowest id is stopped on the way, the other wins, and that is no tie either.
+            // If one is stopped on the way, the other wins alone.
             run = Kneeling().Until(5100, At(false)).Step(At(true))
                 .Step(Hero(2, 0, 1000, stops: ClaimBreak.LetGo), Hero(3, 0, 2000, stops: ClaimBreak.LetGo), Hero(5, 1000, 0))
                 .Until(5200, At(false));
             Assert.Equal(5, Assert.Single(run.Of(Claimed)).Event.HeroId);
-            Assert.Empty(run.Of(ClaimTied));
+            Assert.Null(run.State.BlueRam);
 
             // The order of the heroes is part of the deal, so that a tie cannot depend on the caller.
             Assert.Throws<ArgumentException>(() => run.State.Claim(1, new[] { Hero(2, 0, 0), Hero(1, 0, 0) }, default, default));
@@ -308,10 +309,10 @@ namespace Relay.Sim.Tests.Smith
                     foreach (var p in pings) if (p.Tick == run.Tick) ping = p.Lane;
                     run.Step(Hero(1, 0, 1000, f: run.Tick == doneOn - 60, ping: ping));
                 }
-                Assert.Equal(Assert.Single(run.Of(Claimed)).Event.Lane, run.State.Ram!.Value.Lane);
+                Assert.Equal(Assert.Single(run.Of(Claimed)).Event.Lane, run.State.BlueRam!.Value.Lane);
                 return run;
             }
-            SmithLane Lane(SmithRun run) => run.State.Ram!.Value.Lane;
+            SmithLane Lane(SmithRun run) => run.State.BlueRam!.Value.Lane;
 
             // Waves come every 750 ticks: 5250 is one. Done on 5249 it comes with that one, on 5250 only with the next, 6000.
             foreach (var (doneOn, wave) in new[] { (5249, 5250), (5250, 6000) })
@@ -360,6 +361,7 @@ namespace Relay.Sim.Tests.Smith
             // Matches full of nonsense, and the same ones with the teams and the sides of the map swapped.
             var states = new Dictionary<string, ulong>();
             var winners = new int[2];
+            int shared = 0;
             for (int seed = 1; seed <= 6; seed++)
             {
                 var random = new Random(seed);
@@ -370,12 +372,12 @@ namespace Relay.Sim.Tests.Smith
                 {
                     if (tick % 45 == 0)
                         for (int i = 0; i < 6; i++) places[i] = new Vec2(random.Next(-2400, 2401), random.Next(-2400, 2401));
-                    // Never two on one tick, because then the lowest id decides. That case is below.
-                    int presses = random.Next(20) == 0 ? random.Next(6) : -1;
+                    // Often several on one tick, and then of both teams.
+                    int presses = random.Next(20) == 0 ? random.Next(1, 64) : 0;
                     var heroes = new SmithHero[6];
                     for (int i = 0; i < 6; i++)
                     {
-                        heroes[i] = Hero(i + 1, places[i].X, places[i].Y, random.Next(500) > 0, i == presses,
+                        heroes[i] = Hero(i + 1, places[i].X, places[i].Y, random.Next(500) > 0, (presses & 1 << i) != 0,
                             random.Next(200) == 0 ? (ClaimBreak)random.Next(1, 6) : ClaimBreak.None,
                             random.Next(40) == 0 ? (SmithLane)random.Next(1, 3) : (SmithLane?)null);
                     }
@@ -401,10 +403,12 @@ namespace Relay.Sim.Tests.Smith
                     var saved = state;
                     ulong before = Checksum(saved);
                     SmithTurn turn = play(state), other = playSwapped(mirrored);
+                    // Of one moment the lowest id comes first, on both sides of the mirror.
                     if (turn.Events.Count + other.Events.Count > 0)
-                        Assert.Equal(turn.Events.Select(e => Numbers(e, true)), other.Events.Select(e => Numbers(e, false)));
+                        Assert.Equal(turn.Events.Select(e => Numbers(e, true)).OrderBy(n => (n.Item1, n.Item2)), other.Events.Select(e => Numbers(e, false)).OrderBy(n => (n.Item1, n.Item2)));
                     foreach (var e in turn.Events)
                         if (e.Kind == Claimed) winners[(int)e.Team!.Value]++;
+                    if (turn.Events.Count(e => e.Kind == Claimed) == 2) shared++;
 
                     // A save is not touched by what comes after it, and goes on in the same way.
                     Assert.Equal(before, Checksum(saved));
@@ -414,7 +418,7 @@ namespace Relay.Sim.Tests.Smith
                     if (turn.Events.Count > 0) states[Dump(state)] = Checksum(state); // slow, so not for every tick
                 }
             }
-            Assert.True(winners[0] >= 5 && winners[1] >= 5, $"Too few claims: {winners[0]} and {winners[1]}.");
+            Assert.True(winners[0] >= 5 && winners[1] >= 5 && shared > 0, $"Too few claims: {winners[0]} and {winners[1]}, {shared} shared.");
 
             // States that differ in one thing only.
             foreach (var ping in new[] { (SmithLane?)null, SmithLane.Upper, SmithLane.Lower })
@@ -444,10 +448,6 @@ namespace Relay.Sim.Tests.Smith
             Assert.True(states.Count > 200, $"Only {states.Count} states.");
             Assert.Equal(states.Count, states.Values.Distinct().Count());
 
-            // Where the lowest id decides, blue has it on both sides of the mirror.
-            var tie = Kneeling().Step(Hero(1, -1000, 0, f: true), Hero(4, 2000, 0, f: true)).Until(5100, Hero(1, -1000, 0), Hero(4, 2000, 0));
-            var tieSwapped = Kneeling().Step(Hero(1, -2000, 0, f: true), Hero(4, 1000, 0, f: true)).Until(5100, Hero(1, -2000, 0), Hero(4, 1000, 0));
-            Assert.Equal((1, 1), (tie.Of(Claimed).Single().Event.HeroId, tieSwapped.Of(Claimed).Single().Event.HeroId));
         }
 
         private static ulong Checksum(SmithState state)

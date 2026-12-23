@@ -120,14 +120,23 @@ namespace Relay.Sim.Tests.Heroes.Braum
             Assert.Equal(new[] { 10, 14 }, Blocked().At(14, Verb.CastQ, 1_000).Until(40).TicksOf(SimEventKind.CastStarted));
             Assert.Equal(new[] { 10, 20 }, Blocked().At(20, Verb.CastE, 1_000).Until(40).TicksOf(SimEventKind.CastStarted));
 
-            // Pressed before the block. It would have been back before the end of the brace, on 20, so it waits for that, although he is free sooner.
-            foreach (int back in new[] { 0, 20 })
+            // Pressed before the block. The block frees him on 14. A charge that is back in four ticks or less is still waited for, a later one is not:
+            // the block pays, and he hits back at once (ruling R72).
+            foreach (var (back, startsOn) in new[] { (0, 14), (18, 18), (19, 0), (30, 0) })
             {
                 var early = Match(At(1_500, 0)).At(7, Verb.AttackTarget, target: 1, seat: 3).At(10, Verb.CastW, 1_000).At(11, Verb.CastQ, 1_000).Until(11);
                 if (back > 0) early.Hero.Abilities[(int)AbilitySlot.Q] = new AbilityState(0, back, 0);
                 early.Until(40);
-                Assert.Equal(new[] { 10, back > 0 ? 20 : 14 }, early.TicksOf(SimEventKind.CastStarted));
-                Assert.Empty(early.Refusals);
+                Assert.Equal(startsOn > 0 ? new[] { 10, startsOn } : new[] { 10 }, early.TicksOf(SimEventKind.CastStarted));
+                Assert.Equal(startsOn > 0 ? new CastRefusalReason[0] : new[] { CastRefusalReason.NotReady }, early.Refusals);
+            }
+            foreach (var (back, hitsFrom) in new[] { (18, 18), (19, 14) })
+            {
+                var hitting = Match(At(1_500, 0)).At(7, Verb.AttackTarget, target: 1, seat: 3).At(10, Verb.CastW, 1_000).At(11, Verb.CastQ, 1_000).At(11, Verb.AttackTarget, target: 4).Until(12);
+                hitting.Hero.Abilities[(int)AbilitySlot.Q] = new AbilityState(0, back, 0);
+                hitting.Until(40);
+                var first = hitting.Events.First(e => e.SourceId == 1 && e.Tick > 13 && (e.Kind == SimEventKind.AttackStarted || e.Kind == SimEventKind.CastStarted));
+                Assert.Equal((hitsFrom, back == 18 ? SimEventKind.CastStarted : SimEventKind.AttackStarted), (first.Tick, first.Kind));
             }
 
             // Until he does something the brace goes on as if nothing had happened: half speed, facing locked, 65 from the front through its tick 29.

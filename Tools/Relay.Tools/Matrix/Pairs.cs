@@ -111,12 +111,12 @@ namespace Relay.Tools.Matrix
                     if (isPlain) pair.Tally.Add(e, aloneA, aloneB);
                     if (!e.IsSameAs(Meet(offset, swapped: true))) pair.Flags.Add(new Flag(FlagKind.SeatDecides, -1, scene, offset, 0, 0, pair.Name));
                 }
-                pair.Flags.AddRange(Flags.OneTick(row, first));
+                pair.Flags.AddRange(Flags.OneTick(row, first, (s, offset) => Meet(offset, swapped: false, s)));
 
-                Exchange Meet(int offset, bool swapped)
+                Exchange Meet(int offset, bool swapped, Scene? other = null)
                 {
                     pair.Played++;
-                    return Exchange.Play(pair.A, pair.PressA, pair.B, pair.PressB, scene, offset, swapped, stages);
+                    return Exchange.Play(pair.A, pair.PressA, pair.B, pair.PressB, other ?? scene, offset, swapped, stages);
                 }
 
                 // Who stands does not care when the button is pressed. Who walks is somewhere else by then.

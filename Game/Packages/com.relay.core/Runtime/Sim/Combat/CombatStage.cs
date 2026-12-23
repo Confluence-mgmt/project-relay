@@ -331,11 +331,11 @@ namespace Relay.Sim
             return false;
         }
 
-        /// <summary>A cast is none: afterwards the hero goes on with what it was doing.</summary>
+        /// <summary>A cast is none: afterwards the hero goes on with what it was doing. Neither is a recall: it takes away the old order itself.</summary>
         private static bool HasNewOrder(TickData tick, int seat)
         {
             foreach (var stamped in tick.Commands)
-                if (stamped.Command.Seat == seat && !AbilitySlots.Of(stamped.Command.Verb).HasValue) return true;
+                if (stamped.Command.Seat == seat && !AbilitySlots.Of(stamped.Command.Verb).HasValue && stamped.Command.Verb != Verb.Recall) return true;
             return false;
         }
 

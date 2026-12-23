@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-23T00:57Z | run-20261222T1508-chat | Whole match over the network merged
+Heartbeat: 2026-12-23T02:54Z | run-20261222T1508-chat | Recall merged, next round of builders
 
 # Progress
 
@@ -8,10 +8,10 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-066 (bots, second round: they must learn to finish), T-068 (camps), T-078 (Jinwoo's moves and effects), T-084 (who gains from lag), T-087 (verdicts by cause). In review: T-049 (waits for one Unity run), T-062 (waits for Michael's yes), T-073 (cloud part), T-077, T-080, T-082
+- Look A chosen (R40), only the map is bought (R48). In flight: T-081 (bots in empty seats), T-084 (who gains from lag). In review: T-049 and T-073 (approved, wait for Michael's PC), T-062 (waits for Michael's yes), T-066, T-068, T-077 (PR 75), T-078, T-087
 - T-049 is approved. Its newest commit f4ac5227 still needs `relay-check.cmd` and the hand tests on Michael's PC, when he is not using it
-- Rules versions are handed out: main 1.25, T-082 1.26, T-080 1.27, T-066 1.28, T-068 1.29
-- Do not read the bots of T-066 as proof that matches cannot end: a crude siege mode breaks a core in 8 of 10 matches
+- Rules versions are handed out: main 1.27, T-066 none, T-068 1.29, T-083 1.30, T-090 1.31
+- The new bots (T-066) break a core in 66 to 78% of equal matches. Compare rule sets with them, never read their minutes as what people do. Ideas to end matches: play the Smith's rams first, then gates that burn down from 11:00
 - Next up: T-081 after T-066 and T-080, then the whole match on the PC. T-016 closes Phase 1 when T-049 is merged
 - Michael's design direction is in `docs/VISION.md`. Pace is answered: `docs/design/PACE.md`, tickets T-067 to T-071
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
@@ -35,6 +35,8 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-080 | Recall | 23 Dec |
+| T-082 | A punch reaches who walks away | 23 Dec |
 | T-072 | Minions and camps answer at once | 23 Dec |
 | T-059 | A whole match over the network | 23 Dec |
 | T-061 | Pace, gold, death, jungle and boss, researched | 23 Dec |
@@ -64,6 +66,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 67 | 2 | 25 | 1 |
+| 69 | 2 | 25 | 1 |
 
 Both check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.

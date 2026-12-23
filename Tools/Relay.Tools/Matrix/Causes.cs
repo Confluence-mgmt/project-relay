@@ -13,7 +13,7 @@ namespace Relay.Tools.Matrix
     {
         /// <summary>
         /// Reasons for <see cref="FlagKind.OneTickDecides"/> that are the same for all buttons. Edge: one of them walks or aims beside, and a
-        /// few millimetres decide. Together: both land the same on each other on the very same tick, which is fair to both.
+        /// few millimetres or degrees more change the result. Together: both fall on the very same tick, or stun each other on it for the same time and about the same damage.
         /// </summary>
         public const string Edge = "edge", Together = "together";
 
@@ -24,17 +24,39 @@ namespace Relay.Tools.Matrix
         public static string ButtonOf(Exchange e, int side) =>
             side >= 0 && e.Press(side) is Press press ? $"{e.Id(side)} {press.Name}" : $"{e.Id(0)} {e.Press(0)?.Name} x {e.Id(1)} {e.Press(1)?.Name}";
 
-        internal static string OfOneTick(Exchange here, int swing)
+        /// <summary>An edge is one only when so little changes the result: a hand's width, or the least that a cursor moves.</summary>
+        public const int NudgeMm = 50, NudgeDegrees = 2;
+
+        /// <summary>The cause of a single tick.</summary>
+        /// <param name="swing">The damage that hangs on it.</param>
+        /// <param name="replay">Plays the same meeting, at the same offset, in another scene.</param>
+        public static string OfOneTick(Exchange here, int swing, Func<Scene, Exchange> replay)
         {
-            Scene s = here.Scene;
-            if (here.DeathOf(0) == here.DeathOf(1) && here.DeathOf(0) < Exchange.Never || StunOf(here, 0) == StunOf(here, 1) && StunOf(here, 0) < Exchange.Never) return Together;
-            bool isBeside = s.AimOff != 0 || s.OtherAimOff != 0 || s.Walk != Walk.Stands || s.OtherWalk != Walk.Stands;
+            string own = ButtonOf(here, -1);
+            if (here.DeathOf(0) == here.DeathOf(1) && here.DeathOf(0) < Exchange.Never) return Together;
+            var stuns = StunsOf(here, 0);
+            var back = StunsOf(here, 1);
+            // The same tick is not enough: it has to cost both the same.
+            if (stuns.Count > 0 && back.Count > 0 && stuns[0].Tick == back[0].Tick)
+                return stuns.SequenceEqual(back) && Math.Abs(here.Damage(0) - here.Damage(1)) < Flags.SwingHp ? Together : own;
             // More than one whole button is no graze any more.
-            return isBeside && swing <= Math.Max(All(here, 0), All(here, 1)) ? Edge : ButtonOf(here, -1);
+            return swing <= Math.Max(All(here, 0), All(here, 1)) && Nudged(here.Scene).Any(s => Flags.Result(replay(s)) != Flags.Result(here)) ? Edge : own;
 
             static int All(Exchange e, int side) => e.Press(side) is Press press ? (press with { Away = false }).Hits(e.Def(side)).Sum(h => h.Damage) : 0;
-            static int StunOf(Exchange e, int by) =>
-                e.Moments.Where(m => m.By == by && m.Kind == SimEventKind.StatusApplied && m.Amount == (int)StatusKind.Stun).Select(m => m.Tick).DefaultIfEmpty(Exchange.Never).First();
+            static List<(int Tick, int End)> StunsOf(Exchange e, int by) =>
+                e.Moments.Where(m => m.By == by && m.Kind == SimEventKind.StatusApplied && m.Amount == (int)StatusKind.Stun).Select(m => (m.Tick, e.Frames[1 - by][m.Tick].StunEnd)).ToList();
+        }
+
+        /// <summary>The scenes right beside this one. None when both stand and aim well: nothing is at an edge there by accident.</summary>
+        private static IEnumerable<Scene> Nudged(Scene s)
+        {
+            if (s.AimOff == 0 && s.OtherAimOff == 0 && s.Walk == Walk.Stands && s.OtherWalk == Walk.Stands) yield break;
+            foreach (int way in new[] { -1, 1 })
+            {
+                yield return s with { DistanceMm = s.DistanceMm + way * NudgeMm };
+                if (s.AimOff != 0) yield return s with { AimOff = s.AimOff + way * NudgeDegrees };
+                if (s.OtherAimOff != 0) yield return s with { OtherAimOff = s.OtherAimOff + way * NudgeDegrees };
+            }
         }
 
         /// <summary>A pair that is full of edges is no matter of a few millimetres any more.</summary>

@@ -35,7 +35,7 @@ namespace Relay.Sim
                 if (command.Sequence <= seat.LastSequence) continue;
                 seat.LastSequence = command.Sequence;
 
-                var reason = Refuse(world, seat, command, tick.Sight);
+                var reason = Refuse(world, seat, command, tick);
                 if (reason.HasValue) tick.Rejections.Add(new CommandRejection(command.Seat, command.Sequence, reason.Value));
                 else tick.Commands.Add(sorted[i]);
             }
@@ -43,7 +43,7 @@ namespace Relay.Sim
 
         // Null when the command may be obeyed. Counts it against the rate limit, unless it is over it:
         // if dropped commands counted too, a seat that keeps sending too fast would be locked out completely.
-        private static RejectReason? Refuse(WorldState world, SeatState seat, Command command, SightMap sight)
+        private static RejectReason? Refuse(WorldState world, SeatState seat, Command command, TickData tick)
         {
             if (seat.CommandLoad >= BurstCapacity) return RejectReason.RateLimited;
             seat.CommandLoad++;
@@ -57,7 +57,9 @@ namespace Relay.Sim
                     Team team = world.Heroes[command.Seat].Team;
                     if (target.Team == team) return RejectReason.TargetIsAlly;
                     // The same answer as for nobody, or the answer itself would say that he is there.
-                    return TeamSight.Sees(world, sight, team, target) ? (RejectReason?)null : RejectReason.MissingTarget;
+                    return TeamSight.Sees(world, tick.Sight, team, target) ? (RejectReason?)null : RejectReason.MissingTarget;
+                case Verb.Recall:
+                    return tick.Field == null ? RejectReason.UnknownVerb : (RejectReason?)null; // a duel has no home to go to
                 case Verb.Stop:
                 case Verb.Hold:
                 case Verb.CastQ:

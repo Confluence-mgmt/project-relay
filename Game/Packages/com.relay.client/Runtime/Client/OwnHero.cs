@@ -349,7 +349,7 @@ namespace Relay.Client
                     _clock.HeardAnswer(lead + Math.Max(earlier.Tick, Math.Min(snapshot.Tick - 1, order.Tick)) - order.Tick);
 
                 if (order.Verb == Verb.AttackTarget) (_targetId, _targetSeenAt) = (order.TargetId, order.TargetPlace);
-                else if (order.Verb != Verb.Move) Read(order, earlier?.Tick ?? 0, snapshot);
+                else if (order.Verb != Verb.Move && order.Verb != Verb.AttackMove) Read(order, earlier?.Tick ?? 0, snapshot);
             }
             _orders.RemoveRange(0, answered);
             if (snapshot.Own!.OrderTargetId != EntityIds.None) _targetId = snapshot.Own.OrderTargetId;
@@ -560,7 +560,16 @@ namespace Relay.Client
             hero.Order = own.Order;
             hero.OrderTargetId = IdOf(own.OrderTargetId);
             hero.MoveGoal = own.MoveGoal;
-            if (own.Order == OrderKind.Attack && own.OrderTargetId == EntityIds.None || own.Order == OrderKind.Move && (own.MoveGoal == null || seen.Windup.HasValue))
+            bool isOwnChoice = own.Order != OrderKind.Move && (own.MoveGoal.HasValue || own.Order != OrderKind.Attack);
+            if (isOwnChoice)
+            {
+                // Nobody ordered this attack, or a click of an attack-move picked him. He goes nowhere for one whom he does not see, but a blow goes on.
+                hero.MarchGoal = own.MoveGoal;
+                if (seen.Windup.HasValue && own.OrderTargetId == EntityIds.None) hero.OrderTargetId = ShownUnits.GoneUnit;
+                if (hero.OrderTargetId != EntityIds.None) hero.MoveGoal = null;
+                else if (own.Order == OrderKind.Attack) hero.Order = OrderKind.AttackMove; // the one it picked has just got out of sight
+            }
+            else if (own.Order == OrderKind.Attack && own.OrderTargetId == EntityIds.None || own.Order == OrderKind.Move && (own.MoveGoal == null || seen.Windup.HasValue))
             {
                 // The target is out of sight. The hero goes to where it was seen last (SPEC section 04), also in steps during the
                 // blow that has begun. Nobody else has a windup without an order to attack (ruling R64).
@@ -570,7 +579,7 @@ namespace Relay.Client
                 hero.MoveGoal = seen.Windup.HasValue ? (Vec2?)null : hero.TargetSeenAt;
             }
             if (seen.Windup is WindupSnapshot windup)
-                hero.Windup = new AttackWindup(windup.CastId, windup.TargetId == EntityIds.None ? hero.LostTargetId : IdOf(windup.TargetId), windup.StartTick);
+                hero.Windup = new AttackWindup(windup.CastId, windup.TargetId == EntityIds.None ? isOwnChoice ? hero.OrderTargetId : hero.LostTargetId : IdOf(windup.TargetId), windup.StartTick);
             hero.AttackReadyTick = own.AttackReadyTick;
             hero.RecallStartTick = seen.RecallStartTick;
             for (int slot = 0; slot < hero.Abilities.Length; slot++) hero.Abilities[slot] = own.Abilities[slot];
@@ -594,6 +603,7 @@ namespace Relay.Client
             hero.OrderTargetId = EntityIds.None;
             hero.LostTargetId = EntityIds.None;
             hero.MoveGoal = null;
+            hero.MarchGoal = null;
             hero.Windup = null;
             hero.AttackReadyTick = 0;
             hero.Cast = null;

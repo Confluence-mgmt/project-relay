@@ -36,6 +36,7 @@ namespace Relay.Sim
 
                 // Also for a hero that cannot act now, so that it never knows more than its team.
                 bool hasTarget = Watch(world, tick, hero, out UnitInfo target);
+                if (!hasTarget && hero.OrderTargetId == EntityIds.None && !IsHeld(hero)) hasTarget = Choose(world, tick, hero, out target);
                 // Who may walk during a cast may also follow a target (ruling R33).
                 if (IsHeld(hero))
                 {
@@ -44,7 +45,7 @@ namespace Relay.Sim
                 }
 
                 // A windup on someone who got out of sight goes on (ruling R34). One that his death cut short would tell of it.
-                if (hero.Windup is AttackWindup windup && windup.TargetId != (hasTarget ? target.Id : hero.LostTargetId)) CancelWindup(world, tick, hero);
+                if (hero.Windup is AttackWindup windup && windup.TargetId != (hasTarget ? target.Id : hero.OrderTargetId != EntityIds.None ? hero.OrderTargetId : hero.LostTargetId)) CancelWindup(world, tick, hero);
                 if (hasTarget) Pursue(world, tick, hero, target);
             }
         }
@@ -147,6 +148,7 @@ namespace Relay.Sim
 
         private static void Resolve(WorldState world, TickData tick, in PendingHit hit, HeroState target)
         {
+            if (world.TryFind(hit.SourceId, out UnitInfo source) && source.IsHostileTo(target.Team)) (target.HurtById, target.HurtTick) = (hit.SourceId, world.Tick);
             int takenBp = Blocks.TakenBp(target, hit);
             int damage = hit.Wave == WaveKind.Return
                 ? DamageFormula.Compute((int)((long)target.MaxHp * SmithWaves.ReturnBp / DamageFormula.FullBp), DamageFormula.FullBp, takenBp)
@@ -317,6 +319,7 @@ namespace Relay.Sim
         private static bool Watch(WorldState world, TickData tick, HeroState hero, out UnitInfo target)
         {
             target = default;
+            if (hero.MarchGoal.HasValue || hero.OrderTargetId != EntityIds.None && hero.Order != OrderKind.Attack) return WatchOwnChoice(world, tick, hero, out target);
             bool isLost = hero.LostTargetId != EntityIds.None;
             if (hero.Order != OrderKind.Attack && !isLost) return false;
 
@@ -353,6 +356,40 @@ namespace Relay.Sim
             // Brush costs nobody the step: on open ground he would go the same way.
             hero.MoveGoal = hero.Windup.HasValue ? StepAfter(world, tick, hero, id, hero.TargetSeenAt) : hero.TargetSeenAt;
             return false;
+        }
+
+        /// <summary>
+        /// The same for one whom nobody ordered him to attack, or whom an attack-move picked. Nobody runs after such a one to where he was last seen: he lets
+        /// him go, and an attack-move goes on. Only a blow that has begun goes on (ruling R34), and tells nothing of what happens out there.
+        /// </summary>
+        private static bool WatchOwnChoice(WorldState world, TickData tick, HeroState hero, out UnitInfo target)
+        {
+            int id = hero.OrderTargetId;
+            target = default;
+            if (id == EntityIds.None) return false;
+            bool isWinding = hero.Windup?.TargetId == id;
+            bool isSeen = world.TryFind(id, out target) && TeamSight.Sees(world, tick.Sight, hero.Team, target);
+            if (isSeen ? target.IsAlive && target.IsHostileTo(hero.Team) && (isWinding || Targets.Keeps(world, hero, target)) : isWinding)
+            {
+                if (!isSeen) hero.MoveGoal = null;
+                return isSeen;
+            }
+            hero.OrderTargetId = EntityIds.None;
+            if (hero.MarchGoal.HasValue) hero.Order = OrderKind.AttackMove;
+            hero.MoveGoal = hero.MarchGoal;
+            return false;
+        }
+
+        /// <summary>Whom he attacks from now on without being told, see <see cref="Targets"/>. The click of an attack-move may pick one first.</summary>
+        private static bool Choose(WorldState world, TickData tick, HeroState hero, out UnitInfo target)
+        {
+            target = default;
+            bool isNew = HasNewOrder(tick, hero.Seat);
+            if (hero.Order == OrderKind.AttackMove && isNew && Targets.TryPick(world, tick, hero, hero.MarchGoal!.Value, out target)) hero.Order = OrderKind.Attack;
+            // Stop and hold end a blow that has begun, also on the one whom he would attack next.
+            else if (isNew && hero.Order != OrderKind.AttackMove || !Targets.TryChoose(world, tick, hero, out target)) return false;
+            hero.OrderTargetId = target.Id;
+            return true;
         }
 
         /// <summary>True while a stun or its cast leaves this hero no choice.</summary>
@@ -416,7 +453,7 @@ namespace Relay.Sim
             bool inRange = Ranges.InRange(hero.Position, target.Place, hero.BasicRangeMm(world.Tick) + target.MoreReachMm);
             // An archer walks into the ring of a camp too. From outside he would shoot for nothing (ruling R89).
             if (target.Kind == UnitKind.Camp && !world.Camps[target.Id - EntityIds.FirstCamp].State.IsInRing(hero.Position)) inRange = false;
-            hero.MoveGoal = inRange ? (Vec2?)null : hero.Windup.HasValue ? StepAfter(world, tick, hero, target.Id, target.Place) : target.Place;
+            hero.MoveGoal = inRange || hero.Order == OrderKind.Hold || hero.Order == OrderKind.None ? (Vec2?)null : hero.Windup.HasValue ? StepAfter(world, tick, hero, target.Id, target.Place) : target.Place;
             // A cast that waits comes first. A basic started now would only make it impossible (ruling R20).
             if (hero.Windup.HasValue || hero.Cast.HasValue || hero.BufferedCast.HasValue || !inRange || world.Tick < hero.AttackReadyTick) return;
 

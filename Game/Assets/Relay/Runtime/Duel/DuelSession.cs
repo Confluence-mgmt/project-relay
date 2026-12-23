@@ -21,7 +21,7 @@ namespace Relay.Game
         private readonly string playerName;
         private IChannel channel;
         private long? retryAt;
-        private bool isDisposed;
+        private bool isDisposed, hitsBack = true;
 
         /// <param name="connect">Makes a fresh channel to the server.</param>
         /// <param name="matchId">The match the server runs.</param>
@@ -60,6 +60,13 @@ namespace Relay.Game
 
         /// <summary>The skill that waits for its turn. Not one that runs already on this screen while the server still has to say so.</summary>
         public AbilitySlot? Next => Client.Own?.Cast?.Slot == Waiting.Slot ? null : Waiting.Slot;
+
+        /// <summary>A setting: whether the hero defends himself while he stands idle. As in League he does, unless the player turns it off.</summary>
+        public bool HitsBack
+        {
+            get => hitsBack;
+            set => Client.HitsBack = hitsBack = value;
+        }
 
         /// <summary>Why there is no match at the moment. Null when nothing went wrong since the last match.</summary>
         public string Problem { get; private set; }
@@ -117,7 +124,7 @@ namespace Relay.Game
             channel?.Dispose();
             retryAt = null;
             channel = connect();
-            Client = new MatchClient(channel, matchId, seat, rules, playerName);
+            Client = new MatchClient(channel, matchId, seat, rules, playerName) { HitsBack = hitsBack };
             LastCorrection = null;
             if (Client.Own != null) Client.Own.Corrected += correction => LastCorrection = correction;
             Clock = new ServerClock();

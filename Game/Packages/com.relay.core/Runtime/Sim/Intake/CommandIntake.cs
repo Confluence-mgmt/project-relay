@@ -42,6 +42,11 @@ namespace Relay.Sim
                     tick.SmithOrders.Add(new SmithOrder(command.Seat, command.Sequence, kind));
                     tick.SmithCommands.Add(sorted[i]);
                 }
+                else if (command.Verb == Verb.HitBack)
+                {
+                    seat.HitsBack = command.TargetId != 0;
+                    tick.SettingCommands.Add(sorted[i]);
+                }
                 else tick.Commands.Add(sorted[i]);
             }
         }
@@ -65,6 +70,7 @@ namespace Relay.Sim
             switch (command.Verb)
             {
                 case Verb.Move:
+                case Verb.AttackMove:
                     return Crossroads.Contains(new Vec2(command.AimXMm, command.AimYMm)) ? (RejectReason?)null : RejectReason.AimOutsideMap;
                 case Verb.AttackTarget:
                     if (!world.TryFind(command.TargetId, out UnitInfo target)) return RejectReason.MissingTarget;
@@ -79,6 +85,7 @@ namespace Relay.Sim
                 case Verb.PingLane:
                     if (tick.Field == null) return RejectReason.UnknownVerb;
                     return command.TargetId == (int)SmithLane.Upper || command.TargetId == (int)SmithLane.Lower ? (RejectReason?)null : RejectReason.UnknownLane;
+                case Verb.HitBack:
                 case Verb.Stop:
                 case Verb.Hold:
                 case Verb.CastQ:

@@ -94,6 +94,9 @@ namespace Relay.Sim
         /// <summary>Written by stage 1: the commands that <see cref="SmithOrders"/> came from, for the recording.</summary>
         internal List<StampedCommand> SmithCommands { get; } = new List<StampedCommand>();
 
+        /// <summary>Written by stage 1: accepted commands that only changed a setting (<see cref="Verb.HitBack"/>), for the recording.</summary>
+        internal List<StampedCommand> SettingCommands { get; } = new List<StampedCommand>();
+
         /// <summary>Written by <see cref="ISmithStage.Halt"/>: who stands still for him from this tick on, for the end of the tick.</summary>
         internal List<int> Claiming { get; } = new List<int>();
 

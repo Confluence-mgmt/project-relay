@@ -224,14 +224,15 @@ namespace Relay.Protocol
     /// <summary>One hero, as much as everyone who sees it may know.</summary>
     public readonly struct HeroSnapshot
     {
+        private const int MostStacks = 10, StackBits = 4; // in the byte of the spec
         private const int ImmuneBit = 0x80, RecallBit = 0x40, BlockBit = 0x20; // in the same byte as the level
 
         public HeroSnapshot(int entityId, Team team, Vec2 position, Direction facing, int hp, int maxHp, WindupSnapshot? windup, int level = 1, bool isImmune = false,
-            int? recallStartTick = null, bool isBlocking = false)
-            : this(entityId, team, position, new Vec2(facing.X, facing.Y), hp, maxHp, windup, level, isImmune, recallStartTick, isBlocking) { }
+            int? recallStartTick = null, bool isBlocking = false, ChoiceNode? node = null, int stacks = 0)
+            : this(entityId, team, position, new Vec2(facing.X, facing.Y), hp, maxHp, windup, level, isImmune, recallStartTick, isBlocking, node, stacks) { }
 
         private HeroSnapshot(int entityId, Team team, Vec2 position, Vec2 facing, int hp, int maxHp, WindupSnapshot? windup, int level, bool isImmune, int? recallStartTick,
-            bool isBlocking)
+            bool isBlocking, ChoiceNode? node, int stacks)
         {
             EntityId = entityId;
             Team = team;
@@ -244,6 +245,8 @@ namespace Relay.Protocol
             IsImmune = isImmune;
             RecallStartTick = recallStartTick;
             IsBlocking = isBlocking;
+            Node = node;
+            Stacks = stacks;
         }
 
         public int EntityId { get; }
@@ -282,6 +285,12 @@ namespace Relay.Protocol
         /// </summary>
         public bool IsBlocking { get; }
 
+        /// <summary>The spec he plays with now, and so what his buttons do (<see cref="SpecKits"/>). His body shows it, so whoever sees him knows it. Null for the plain hero.</summary>
+        public ChoiceNode? Node { get; }
+
+        /// <summary>0 to 10: the layers of Iron Body or the Rage of a Warrior (<see cref="HeroState.ShownStacks"/>).</summary>
+        public int Stacks { get; }
+
         /// <summary>The basic attack that is winding up, null when there is none.</summary>
         public WindupSnapshot? Windup { get; }
 
@@ -294,7 +303,8 @@ namespace Relay.Protocol
             WindupSnapshot? windup = null;
             if (hero.Windup is AttackWindup w)
                 windup = new WindupSnapshot(castId, targetId, w.StartTick, w.StartTick + hero.Def.Basic.WindupTicks);
-            return new HeroSnapshot(hero.EntityId, hero.Team, hero.Position, hero.Facing, hero.Hp, hero.MaxHp, windup, hero.Level, isImmune, hero.RecallStartTick, hero.IsBlocking);
+            return new HeroSnapshot(hero.EntityId, hero.Team, hero.Position, hero.Facing, hero.Hp, hero.MaxHp, windup, hero.Level, isImmune, hero.RecallStartTick, hero.IsBlocking,
+                SpecChoice.NodeOf(hero.Spec), hero.ShownStacks);
         }
 
         /// <summary>The entity id is checked by the snapshot, which knows the order.</summary>
@@ -303,6 +313,8 @@ namespace Relay.Protocol
             if (Team != Team.Blue && Team != Team.Red) return MessageRefusal.UnknownEnum;
             if (!Crossroads.Contains(Position) || !WireLimits.IsDirection(Facing) || MaxHp < 1 || Hp < 0 || Hp > MaxHp || Level < 1 || Level > StatTable.MostLevel) return MessageRefusal.OutOfRange;
             if (RecallStartTick < 0 || RecallStartTick > tick) return MessageRefusal.OutOfRange;
+            if (Node is ChoiceNode node && !node.IsKnown) return MessageRefusal.UnknownEnum;
+            if (Stacks < 0 || Stacks > MostStacks) return MessageRefusal.OutOfRange;
             return Windup.HasValue ? Windup.Value.Check(tick) : MessageRefusal.None;
         }
 
@@ -328,6 +340,7 @@ namespace Relay.Protocol
             writer.WriteI32(MaxHp);
             writer.WriteU8((byte)(Level | (IsImmune ? ImmuneBit : 0) | (RecallStartTick.HasValue ? RecallBit : 0) | (IsBlocking ? BlockBit : 0)));
             if (RecallStartTick.HasValue) writer.WriteI32(RecallStartTick.Value);
+            writer.WriteU8((byte)(SpecSnapshot.ToByte(Node) << StackBits | Stacks));
             writer.WriteBool(Windup.HasValue);
             if (Windup.HasValue) Windup.Value.Write(ref writer);
         }
@@ -342,12 +355,13 @@ namespace Relay.Protocol
             int maxHp = reader.ReadI32();
             byte level = reader.ReadU8();
             int? recall = (level & RecallBit) != 0 ? reader.ReadI32() : (int?)null;
+            byte spec = reader.ReadU8();
             // Not ReadBool: that would call a bad flag a bad length.
             byte hasWindup = reader.ReadU8();
             var windup = hasWindup == 1 ? WindupSnapshot.Read(ref reader) : (WindupSnapshot?)null;
             hero = new HeroSnapshot(entityId, team, new Vec2(x, y), new Vec2(facingX, facingY), hp, maxHp, windup, level & ~(ImmuneBit | RecallBit | BlockBit), (level & ImmuneBit) != 0, recall,
-                (level & BlockBit) != 0);
-            return hasWindup > 1 ? MessageRefusal.UnknownEnum : MessageRefusal.None;
+                (level & BlockBit) != 0, spec >> StackBits > SpecSnapshot.MostNode ? null : SpecSnapshot.ToNode(spec >> StackBits), spec & (1 << StackBits) - 1);
+            return hasWindup > 1 || spec >> StackBits > SpecSnapshot.MostNode ? MessageRefusal.UnknownEnum : MessageRefusal.None;
         }
     }
 

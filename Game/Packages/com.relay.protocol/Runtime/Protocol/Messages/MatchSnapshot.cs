@@ -19,13 +19,15 @@ namespace Relay.Protocol
         /// <summary>No gold and no tick is higher than this. That is many times the longest match.</summary>
         public const int MaxNumber = (1 << 20) - 1;
 
-        public MatchSnapshot(int gold, MatchPhase phase, IReadOnlyList<CampTimerSnapshot> timers, IReadOnlyList<HeroReturn> returns, IReadOnlyList<UnitSnapshot> units)
+        public MatchSnapshot(int gold, MatchPhase phase, IReadOnlyList<CampTimerSnapshot> timers, IReadOnlyList<HeroReturn> returns, IReadOnlyList<UnitSnapshot> units,
+            IReadOnlyList<SpecSnapshot>? specs = null)
         {
             Gold = gold;
             Phase = phase;
             Timers = timers.ToArray();
             Returns = returns.ToArray();
             Units = units.ToArray();
+            Specs = specs?.ToArray() ?? new SpecSnapshot[WorldState.SeatCount];
         }
 
         /// <summary>What the player of this hero has earned. Nobody else is told, teammates included.</summary>
@@ -41,6 +43,9 @@ namespace Relay.Protocol
 
         /// <summary>Everyone who is no hero and whom the team sees, in order of <see cref="UnitSnapshot.Id"/>. The structures are always all here.</summary>
         public IReadOnlyList<UnitSnapshot> Units { get; }
+
+        /// <summary>By seat, always six: what this player may know of the choices, also of heroes whom he does not see.</summary>
+        public IReadOnlyList<SpecSnapshot> Specs { get; }
 
         /// <summary>Null when it is not seen now.</summary>
         public UnitSnapshot? Find(int id)
@@ -58,7 +63,7 @@ namespace Relay.Protocol
 
         internal MessageRefusal Check(int tick)
         {
-            var refusal = CheckParts(Gold, Phase, Timers, Returns);
+            var refusal = CheckParts(Gold, Phase, Timers, Returns, Specs);
             if (refusal != MessageRefusal.None) return refusal;
             if (Units.Count > MaxUnits) return MessageRefusal.BadCount;
             for (int i = 0; i < Units.Count; i++)
@@ -70,7 +75,8 @@ namespace Relay.Protocol
             return MessageRefusal.None;
         }
 
-        internal static MessageRefusal CheckParts(int? gold, MatchPhase? phase, IReadOnlyList<CampTimerSnapshot>? timers, IReadOnlyList<HeroReturn>? returns)
+        internal static MessageRefusal CheckParts(int? gold, MatchPhase? phase, IReadOnlyList<CampTimerSnapshot>? timers, IReadOnlyList<HeroReturn>? returns,
+            IReadOnlyList<SpecSnapshot>? specs)
         {
             if (gold < 0 || gold > MaxNumber) return MessageRefusal.OutOfRange;
             var refusal = phase?.Check() ?? MessageRefusal.None;
@@ -86,6 +92,12 @@ namespace Relay.Protocol
             {
                 if (!EntityIds.IsHero(returns![i].HeroId) || returns[i].Tick < 0 || returns[i].Tick > MaxNumber) return MessageRefusal.OutOfRange;
                 if (i > 0 && returns[i].HeroId <= returns[i - 1].HeroId) return MessageRefusal.BadOrder;
+            }
+            if (specs != null && specs.Count != WorldState.SeatCount) return MessageRefusal.BadCount;
+            for (int i = 0; i < (specs?.Count ?? 0); i++)
+            {
+                refusal = specs![i].Check();
+                if (refusal != MessageRefusal.None) return refusal;
             }
             return MessageRefusal.None;
         }

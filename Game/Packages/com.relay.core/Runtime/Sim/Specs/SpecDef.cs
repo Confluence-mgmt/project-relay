@@ -59,6 +59,14 @@ namespace Relay.Sim
             return new HeroSpec(spec.Id, node.Upgrade == null ? UpgradeId.None : node.Upgrade == ChoiceSide.Left ? spec.LeftUpgrade : spec.RightUpgrade);
         }
 
+        /// <summary>The way back: which node of the tree this is. Null for the plain hero.</summary>
+        public static ChoiceNode? NodeOf(HeroSpec spec)
+        {
+            if (spec.Spec == SpecId.None) return null;
+            var def = SpecTable.Of(spec.Spec);
+            return new ChoiceNode(def.Side, spec.Upgrade == UpgradeId.None ? (ChoiceSide?)null : spec.Upgrade == def.LeftUpgrade ? ChoiceSide.Left : ChoiceSide.Right);
+        }
+
         /// <summary>
         /// In place of <see cref="ChoiceState.Apply"/>: nothing begins before 2:15 and 6:15, so all six change at one moment. Otherwise it would
         /// pay to wait and see.

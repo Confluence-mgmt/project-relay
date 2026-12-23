@@ -93,6 +93,15 @@ namespace Relay.Tools
             }
 
             Line($"");
+            Line($"by spec and upgrade");
+            // Only against the same hero with the other spec, in the same role: then nothing else is different between the two sides.
+            var met = records.Where(r => r.Winner != null).SelectMany(r => Enumerable.Range(0, 6).Where(seat => r.Specs[(seat + 3) % 6].Spec is var other
+                    && r.Specs[seat].Spec != SpecId.None && other != SpecId.None && other != r.Specs[seat].Spec && SpecTable.Of(other).Hero == SpecTable.Of(r.Specs[seat].Spec).Hero)
+                .Select(seat => (Spec: r.Specs[seat], Has: (int)r.Winner!.Value == seat / 3, Hits: r.LastHits[seat]))).ToArray();
+            foreach (var spec in met.GroupBy(s => s.Spec.Spec).OrderBy(g => g.Key))
+                Line($"{spec.Key,-12} won {Percent(spec.Count(s => s.Has), spec.Count()),4} of {spec.Count(),5} against the other one, {spec.Average(s => s.Hits):0} last hits: {string.Join(", ", spec.GroupBy(s => s.Spec.Upgrade).OrderBy(g => g.Key).Select(u => $"{(u.Key == UpgradeId.None ? "over before 6:15" : u.Key.ToString())} {Percent(u.Count(s => s.Has), u.Count())} of {u.Count()}"))}");
+
+            Line($"");
             Line($"what they did, share of the time");
             foreach (int role in new[] { 0, 1, 2 })
             {

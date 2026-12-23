@@ -78,6 +78,7 @@ namespace Relay.Sim
                     world.FireShot(hero, cast.CastId, shot);
                     AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
                 }
+                if (hero.Spec.Spec == SpecId.Vanguard && cast.Slot == AbilitySlot.W && castTick == SpecTable.ShoutTick) SpecStage.Shout(world, tick, hero, cast);
             }
         }
 
@@ -107,7 +108,7 @@ namespace Relay.Sim
             {
                 hero.Cast = null;
             }
-            else if (hero.Has(StatusKind.Stun) && castTick <= ability.LastEffectTick)
+            else if (hero.IsStunned && castTick <= ability.LastEffectTick)
             {
                 hero.Cast = null;
                 Dashes.StopInTheAir(tick, hero, cast, ability, castTick);
@@ -139,7 +140,7 @@ namespace Relay.Sim
 
             AbilityState state = hero.Abilities[(int)order.Slot];
             int heldUntil = hero.Cast is ActiveCast cast ? KeptCasts.HeldUntil(hero.Def, cast.Slot, cast.StartTick) : 0;
-            int stunnedUntil = EndOf(hero, StatusKind.Stun);
+            int stunnedUntil = Math.Max(EndOf(hero, StatusKind.Stun), EndOf(hero, StatusKind.Taunt));
             int disabledUntil = order.Slot == AbilitySlot.E ? Math.Max(stunnedUntil, EndOf(hero, StatusKind.Root)) : stunnedUntil;
             CastRefusalReason? why = isKept
                 ? KeptCasts.WhyNoLonger(order.DisabledUntil, heldUntil, stunnedUntil, disabledUntil)
@@ -200,6 +201,8 @@ namespace Relay.Sim
                 hero.Guard = new GuardWindow(world.Tick + guard.WindowTicks, aim);
             }
             if (ability.NextBasic is NextBasicDef next) hero.NextBasic = new NextBasicBuff(next.MoreRangeMm, world.Tick + next.Ticks);
+            // Hunter: the next arrow is ready at once.
+            if (order.Slot == AbilitySlot.E && hero.ForSpecs is SpecHero leaping && SpecRules.Leapt(leaping, world.Tick)) hero.AttackReadyTick = Math.Min(hero.AttackReadyTick, world.Tick);
             hero.Cast = ability.ControlTick > 0 ? new ActiveCast(castId, order.Slot, world.Tick, aim) : (ActiveCast?)null;
             AddEvent(world, tick, SimEventKind.CastStarted, hero, castId, order.Slot);
         }
@@ -207,6 +210,7 @@ namespace Relay.Sim
         private static void Strike(WorldState world, TickData tick, HeroState hero, ActiveCast cast, StrikeDef strike)
         {
             var (damage, kind) = hero.DamageOf(strike.Amount, strike.Damage);
+            int onOthers = hero.DamageOf(strike.Amount, strike.Damage, onHero: false).Damage;
             // Everyone hostile, lowest id first. Abilities do nothing to structures (SPEC section 05).
             for (int i = 0; i < world.UnitCount; i++)
             {
@@ -215,8 +219,8 @@ namespace Relay.Sim
                 Vec2 toTarget = target.Place - hero.Position;
                 if (!Ranges.InRange(hero.Position, target.Place, strike.RangeMm)) continue;
                 if (!Angles.WithinHalfAngle(cast.Aim, toTarget, strike.HalfAngleDegrees)) continue;
-                tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, target.Id, damage, hero.AttackerBp, toSource: -toTarget,
-                    status: strike.Status, kind: kind, campBp: strike.CampBp));
+                tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, target.Id, target.IsHero ? damage : onOthers, hero.AttackerBp, toSource: -toTarget,
+                    status: strike.Status, kind: kind, campBp: strike.CampBp, amount: strike.Amount));
             }
             AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
         }

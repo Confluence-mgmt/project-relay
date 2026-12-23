@@ -389,8 +389,8 @@ namespace Relay.Server
                 if (World.Heroes[from.Seat].IsAlive) _played[from.Seat] = true;
                 _lastSequence[from.Seat] = sequence;
                 // The numbers of minions are his team's own. Whether he may attack who it is, the rules decide.
-                // A lane is nobody, though it has the number of a hero.
-                int target = intent.Verb == Verb.PingLane ? intent.TargetId : _views[(int)World.Heroes[from.Seat].Team].IdOf(intent.TargetId);
+                // A lane and a choice are nobody, though they have the numbers of heroes.
+                int target = intent.Verb == Verb.PingLane || intent.Verb == Verb.Choose ? intent.TargetId : _views[(int)World.Heroes[from.Seat].Team].IdOf(intent.TargetId);
                 arrived.Add(new StampedCommand(World.Tick, new Command(from.Seat, sequence, intent.ClientTick, intent.Verb, target, intent.AimXMm, intent.AimYMm)));
             }
             return null;
@@ -453,6 +453,7 @@ namespace Relay.Server
             }
             Look(tick.Deaths);
             foreach (var rejection in tick.Rejections) TellRefused(rejection.Seat, rejection.Sequence, OrderRefusedMessage.ReasonOf(rejection.Reason));
+            foreach (var refusal in tick.ChoiceRefusals) TellRefused(refusal.Seat, refusal.Sequence, OrderRefusal.CannotChoose);
             foreach (var refusal in tick.CastRefusals) TellRefused(refusal.Seat, refusal.Sequence, OrderRefusedMessage.ReasonOf(refusal.Reason));
             foreach (var simEvent in tick.Events)
             {

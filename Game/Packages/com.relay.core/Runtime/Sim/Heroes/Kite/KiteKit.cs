@@ -19,9 +19,10 @@ namespace Relay.Sim
                 shot: new ShotDef(releaseTick: 6, damage: 145, widthMm: 1_000, rangeMm: 10_000, speedMmPerSec: 20_000, pierces: true, executeBelowBp: 0,
                     laterDamage: 95, hitsMinionsAndCamps: true, amount: AmountId.ThreadFirst, laterAmount: AmountId.ThreadLater)),
 
-            // Turn: a block brings no damage, but 25% more speed for a second.
-            w: new AbilityDef(cooldownTicks: 330, controlTick: 0,
-                guard: new GuardDef(windowTicks: 6, halfAngleDegrees: 60, haste: new HasteDef(bonusBp: 2_500, ticks: 30))),
+            // Turn: half a second of spinning, in which the first hit from any side slides off her, and only one (docs/design/GUARD.md, lines 6 to 8). If a hero
+            // dealt it she is 25% faster for a second. She walks as always and shoots nobody, and her body looks where she pointed until it is over.
+            w: new AbilityDef(cooldownTicks: 330, controlTick: 15, walkingBp: 10_000,
+                guard: new GuardDef(windowTicks: 15, halfAngleDegrees: 180, haste: new HasteDef(bonusBp: 2_500, ticks: 30))),
 
             // Vault: then the usual recovery of 5 ticks. The next basic may start up to 2 s after the landing with 1 m more.
             e: new AbilityDef(cooldownTicks: 300, controlTick: 13,

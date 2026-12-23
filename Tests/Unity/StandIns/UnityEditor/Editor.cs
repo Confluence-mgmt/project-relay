@@ -15,6 +15,20 @@ namespace UnityEditor
         public static string CreateFolder(string parentFolder, string newFolderName) => "";
     }
 
+    public class AssetImporter : Object { public static AssetImporter GetAtPath(string path) => null; }
+    public enum TextureImporterType { Default, NormalMap }
+
+    public sealed class TextureImporter : AssetImporter
+    {
+        public TextureImporterType textureType { get; set; }
+        public bool sRGBTexture { get; set; }
+        public bool mipmapEnabled { get; set; }
+        public bool alphaIsTransparency { get; set; }
+        public int maxTextureSize { get; set; }
+    }
+
+    public static class ShaderUtil { public static bool ShaderHasError(Shader s) => false; }
+
     public enum SerializationMode { Mixed, ForceBinary, ForceText }
     public enum LineEndingsMode { OSNative, Unix, Windows }
 

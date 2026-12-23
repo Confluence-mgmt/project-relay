@@ -124,7 +124,92 @@ All of these lines lost no packets. The review played it again with new seeds: 4
 - **The other one notices nothing.** At 20 ms his hero snaps 0.14 to 0.18 times a minute, whether the foe is at 20 or at 200 ms.
 - **The exceptions.** With even bots that react in 0 ms, 50 ms beat 20 ms with 57 to 43, twice with other seeds. An even bot with 150 ms of reaction won 53.5 at 80 ms.
   Both are gone as soon as the bot is uneven (48.7 and 47.6). It hangs on the fixed beat of two equal robots: a guard breaks off the own punch, and each robot
-  guards exactly 3 ticks before the hit. Without guards it is 50.1, with a guard 1 tick before the hit 43.4, and with up to 100 ms of wobble 47.6. T-084 traces it.
+  guards exactly 3 ticks before the hit. Without guards it is 50.1, with a guard 1 tick before the hit 43.4, and with up to 100 ms of wobble 47.6. Traced below.
+
+### Why two robots did better at 50 ms (T-084)
+
+It is not the lag but being **one tick later** than an identical robot, and a robot that simply waits gets the same on an equal line. The clearest piece is a rule of the
+guard. Tick by tick, from one duel with punches and guards only (near 20 ms, far 50 ms):
+
+| Tick | What happens |
+|---|---|
+| 370 | Both start a punch, as robots on one beat do |
+| 372 | The near one has seen it first and guards, on the ticks 372 to 377. That breaks off his own punch, and he starts a new one at once |
+| 373 | The far one does the same one tick later. His guard is open on the ticks 373 to 378 |
+| 378 | The near one's new punch lands on the last tick of the far one's guard: **blocked**, and it gives the far one 10% more damage |
+| 379 | The far one's new punch lands two ticks after the near one's guard has closed: **hit** |
+
+A guard is open for 6 ticks and a punch takes 6 ticks, so when both guard, **the later one wins**, by 1 to 5 ticks. Seeing a little later is one way to be later.
+
+- **Waiting does the same without lag.** With punches and guards only, the longer line wins 73 of 100. With both at 20 ms, the robot that guards one tick later wins 71, two ticks 64,
+  and three ticks 27, because then he is often too late.
+- **In the whole game it is the skills.** Guarding a tick later alone brings nothing there (48), holding every skill back by one tick does: 55.5, against 57 for the longer line.
+  Of two Hundred Fists that start within 10 ticks, starting second ends about 50 HP better than starting first, for either player. We did not reduce that part to a single rule.
+- **It needs two robots on the same beat.** With a new idea every 3 ticks 54, every 4 ticks 57, but every 1, 2, 5, 6 or 7 ticks 47 to 51, and at random times 47 to 49.
+- **It needs guards.** Without them 50. With only punches and guards, 6 ticks of wobble on the guard turn 73 into 42.
+- **It is not** who is worked out first (blue wins 49 in both cases), nor the kept presses (54 without the buffer), nor how packets fall between two ticks (the edge
+  rises and falls smoothly from 30 to 80 ms, highest at 55), nor one direction of the line (30 ms more on the way up or on the way down: 55 each).
+
+**Can a script use it? Not by lagging.** A punch shows itself for 200 ms, so only another machine guards it on sight. Against the bot with human hands the robot does best on
+the good line: 40.9 at 20 ms, 39.7 at 55 ms, 37.1 at 80 ms, 33.9 at 120 ms, and waiting 1 to 3 ticks brings him nothing either. So no rule changes and there is no ticket.
+That a machine can guard every punch is a matter for cheat detection, whatever its ping.
+
+### Every pair of heroes (T-084)
+
+`relay-tools ping` with Jinwoo, Braum and Kite, all nine pairs, 1,000 duels for each pair and row, uneven bot, the other one always at 20 ms, with the longer reach of the
+punches (T-082). The bot is a new one that can play any hero. Heroes are not equally strong, so this is how many more of 100 duels he wins than the same pair on equal lines (±1.2).
+
+| Longer line | Gain | Switch holds | Gain |
+|---|---|---|---|
+| 50 ms | -2.4 | what he sends, 0.3 s of 2 / 0.8 s of 4 | -3.6 / -8.4 |
+| 80 ms | -4.9 | what he receives, the same | -2.2 / -4.5 |
+| 120 ms | -6.6 | both, the same | -4.6 / -8.1 |
+| 200 ms | -8.6 | what he sends / both, at his own skill | -0.3 / -0.3 |
+| | | what he sends / both, at a skill of the other | -1.5 / -2.1 |
+
+The nine pairs, the one with the longer line first:
+
+| Pair | 50 ms | 80 ms | 120 ms | 200 ms |
+|---|---|---|---|---|
+| Jinwoo against Jinwoo | -0.6 | -3.7 | -5.3 | -9.5 |
+| Jinwoo against Braum | -11.3 | -15.3 | -18.8 | -20.8 |
+| Jinwoo against Kite | -0.7 | -1.6 | -5.5 | -4.8 |
+| Braum against Jinwoo | +0.8 | +0.1 | +0.4 | +0.1 |
+| Braum against Braum | -10.3 | -22.4 | -26.2 | -31.9 |
+| Braum against Kite | -1.5 | -0.8 | +0.1 | +1.9 |
+| Kite against Jinwoo | -0.7 | -1.3 | -1.9 | -0.6 |
+| Kite against Braum | +1.2 | -1.2 | -2.0 | -2.6 |
+| Kite against Kite | +1.8 | +2.5 | -0.4 | -9.5 |
+
+- **No single pair gains** more than chance explains (±1.2 to ±4.3 for a single pair). The command now fails for one pair too: more than 2 points and more than three standard errors.
+- **The highest were switches that hold when Jinwoo starts Q or R:** +5.3 ±3.8 for Braum and +4.8 ±4.3 for Jinwoo with both directions held. Played again with new seeds and 8,000
+  duels: +1.2 ±1.4 and +0.9 ±1.5. The highest of those six rows was then Braum with only what he sends held, +1.8 ±1.4. Under our 2 points, but the one to watch.
+- **Against Braum lag costs the most.** His bash shows itself for 300 ms. With a line of 20 or 30 ms the quickest reactions of the bot still block it, at 80 ms they do not: in 80 duels
+  of Braum against Braum there were 102 guards at 30 ms, nearly all against the bash, 3 at 80 ms and none at 140. That is no fault of the line, but a warning too short to look at
+  (see below).
+
+**Errors and guards on equal lines.** Errors and corrections are counted against the same hero, as in the limits below. Guards are counted against all three heroes,
+because Braum against Braum has nothing at 80 ms that can be blocked by looking.
+
+| Ping | Hero | Errors of 0.5 m and more, a minute | the same against all three | 95% of corrections | Guards that block |
+|---|---|---|---|---|---|
+| 30 ms | Jinwoo / Braum / Kite | 0.22 / 0.10 / 0.06 | 0.27 / 0.07 / 0.10 | 421 / 333 / 359 mm | 91 / 94 / 92% |
+| 80 ms | Jinwoo / Braum / Kite | 1.08 / 1.15 / 0.84 | 1.33 / 1.00 / 0.55 | 460 / 513 / 474 mm | 89 / 91 / 92% |
+| 140 ms | Jinwoo / Braum / Kite | 3.74 / 2.61 / 2.04 | 3.68 / 2.53 / 1.51 | 778 / 708 / 780 mm | 85 / 92 / 90% |
+| 200 ms | Jinwoo / Braum / Kite | 5.49 / 2.59 / 3.22 | 5.10 / 3.60 / 2.38 | 1,097 / 717 / 1,097 mm | 84 / 92 / 92% |
+
+- **All three heroes are within the limits, for errors and for guards,** and the check holds all three to both.
+- **An earlier version of this page had guards of 63, 11 and 38% for Braum** at 30, 80 and 140 ms, against himself. That was the bot, not the game. Traced guard by guard: the server opened
+  each guard on the tick the order arrived, but the bot believed his orders take 2 or 3 ticks when at 80 ms they take 4. He tried to block a bash that he could
+  no longer reach, and was 1 or 2 ticks late in 28 of 29 guards at 80 ms. Now he goes by the tick his own hero is drawn at, as a person does without thinking, and that is the true tick
+  in about 85 of 100 guards and one off in nearly all others. He also follows the distance until a shot leaves: before, he guarded against arrows and dragons up to 3 ticks late when both walked
+  toward each other. No rule and nothing in the client had to change.
+
+**The check** plays a short version every time, 25 to 45 s on GitHub: `PingTests`. It sees only large edges, about 8 points of HP and more. After a change to guards, casts, the
+client or the server, run the long one, 1,000 duels for each row and about 35 minutes on GitHub's machine:
+`dotnet run --project Tools/Relay.Tools -c Debug -p:Optimize=true -- ping --long`
+
+It finds a gain of 3 points on average, or about 10 for one pair. Repeat an alarm with another seed before believing it.
 
 ### Lag switches
 
@@ -190,7 +275,7 @@ Calculated, not played: warning minus 250 ms for the person (our assumption, see
 
 ### Limits for each band
 
-Measured as in the table above, with the uneven bot. An error is every correction of 0.5 m or more, **whether it is then shown as a hop or as a glide**. So ticket B cannot
+Measured as in the table above, with the uneven bot. They hold for each hero: errors and corrections against himself, guards against all heroes together. An error is every correction of 0.5 m or more, **whether it is then shown as a hop or as a glide**. So ticket B cannot
 make these numbers better by giving hops another name. Limits leave room over what we measured, so that a red test means something.
 
 | Band | Promise | Errors of 0.5 m and more, a minute | Of these hops that are seen, after ticket B | 95% of corrections | Guards that block |
@@ -226,20 +311,21 @@ switch does either.
 
 | | What | Files | Proof |
 |---|---|---|---|
-| A | **`relay-tools ping`.** Two lines, uneven hands, lag switches, as measured here. `duel` prints 30, 80 and 140 ms as before | `Tools/Relay.Tools/Duel/**`, `Tests/Relay.Tools.Tests/Duel/**` | `PingTests.The_longer_line_never_gains`, `PingTests.No_switch_gains`, `PingTests.Limits_for_each_band`. They replace the three limits in `DuelReportTests.Three_delays`, which stay until this is merged |
+| A | **`relay-tools ping`.** Done with T-084 | `Tools/Relay.Tools/Ping/**`, `Tests/Relay.Tools.Tests/Ping/**` | `PingTests` |
 | B | **Small hops glide.** Errors under 0.5 m stay at 100 ms. From 0.5 to 1.3 m they glide for 200 ms, larger ones snap. A new error is added to what is still left of the last one, so the **sum** may never be over 1.3 m either: beyond that it snaps. Every error of 0.5 m and more is still counted. Changes `OwnHero.SnapMm` and SPEC section 21 | `Game/Packages/com.relay.client/Runtime/Client/OwnHero.cs`, `Tests/Relay.Client.Tests/**` | `PredictionTests.One_step_of_a_dash_glides`, `PredictionTests.Never_drawn_further_off_than`, then the limits above. Michael looks at a short film of both |
 | C | **Twelve ticks at least.** Each ability says whether it can be answered by looking, and the matrix fails if the warning is shorter. Shoulder counts from its full reach only | `Tools/Relay.Tools/Matrix/**`, `Tests/Relay.Tools.Tests/Matrix/**` | `MatrixTests.Answerable_means_twelve_ticks` |
 | D | **Show and note the line.** Number and sign in the corner, notes for each seat on the server | `Server/Relay.Server/**`, the match screen in Unity | `LineNotesTests.Swings_and_silences`, `MatchScreenTests.Ping_and_sign` |
 | E | **Match by ping.** The table above and Steam's ping to each data centre. With the matchmaking tickets | later | `MatchmakerTests.Lowest_worst_ping` |
 
-A first, then B. SPEC case T17 (six players at 140 ms and 2% loss) stays: it proves that nothing breaks, not how it feels.
+A is done, B is next. SPEC case T17 (six players at 140 ms and 2% loss) stays: it proves that nothing breaks, not how it feels.
 
 ## What is not proven
 
 - **Bots are not people.** They never misjudge, never panic and do not learn to use a foe's lag. How it feels at 80 ms only people can say.
-- **Only Jinwoo against Jinwoo, one against one.** Not Braum or Kite, not 3v3, no minions or camps. An archer may gain or lose more.
-- **Only these switches.** Somebody who tries for weeks may find another one. Ticket A keeps the known ones shut.
+- **Only one against one.** Not 3v3, no minions or camps.
+- **Only these switches.** Somebody who tries for weeks may find another one. `PingTests` and the long run watch the known ones.
 - **A pretend line.** Real ones have rushes of delay and loss that ours only copies roughly, and on ours no packet ever overtakes another.
 - **That gliding up to 1.3 m looks better than a hop.** We counted the hops, nobody has seen the glide.
 
-The measuring program is not in the game. It is kept on the branch `claude/run-T-077-1`, commit `d546f233`, folder `Tools/PingProbe`. Ticket A starts from there.
+The measuring program is not in the game. It is kept on the branch `claude/run-T-077-1`, commit `d546f233`, folder `Tools/PingProbe`. The traces of T-084
+come from the same program with a few more switches, on `claude/run-T-084-lab-1`.

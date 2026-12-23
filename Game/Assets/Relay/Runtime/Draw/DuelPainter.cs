@@ -45,12 +45,13 @@ namespace Relay.Game
             for (int kind = 1; kind < standIns.Length; kind++) standIns[kind] = new StandIn(palette, (HeroKind)kind);
         }
 
-        public void DrawHeroes(IReadOnlyList<HeroPose> poses, CastBook casts, double now, int ownId)
+        /// <param name="bodies">Who has a body of his own. Of him only the rings are drawn here. Null: nobody has.</param>
+        public void DrawHeroes(IReadOnlyList<HeroPose> poses, CastBook casts, double now, int ownId, HeroStage bodies = null)
         {
             for (int i = 0; i < poses.Count; i++)
             {
-                // Whoever has a body of his own is left out here. The rings are for everybody.
-                DrawHero(poses[i], casts, now);
+                // The rings are for everybody.
+                if (bodies == null || !bodies.Has(poses[i].EntityId)) DrawHero(poses[i], casts, now);
                 if (poses[i].IsAlive) DrawRings(poses[i], poses[i].EntityId == ownId);
             }
         }
@@ -59,12 +60,13 @@ namespace Relay.Game
         /// <param name="casts">What they do.</param>
         /// <param name="now">The tick of the casts.</param>
         /// <param name="shown">The tick of the poses of the others, a little before that.</param>
-        public void DrawCasts(IReadOnlyList<HeroPose> poses, CastBook casts, double now, double shown)
+        /// <param name="bodies">As in <see cref="DrawHeroes"/>. His moves and his fire show what he does, only the way of the dragon is still marked.</param>
+        public void DrawCasts(IReadOnlyList<HeroPose> poses, CastBook casts, double now, double shown, HeroStage bodies = null)
         {
             for (int i = 0; i < casts.Windups.Count; i++)
             {
                 var windup = casts.Windups[i];
-                if (!Interpolation.TryFind(poses, windup.SourceId, out var hero)) continue;
+                if (IsReal(windup.SourceId) || !Interpolation.TryFind(poses, windup.SourceId, out var hero)) continue;
                 float done = Mathf.Clamp01((float)(casts.TimeOf(windup.SourceId, now) - windup.StartTick) / Math.Max(1, windup.ReleaseTick - windup.StartTick));
                 float length = casts.KitOf(windup.SourceId).Basic.RangeMm / 1000f * done;
                 Glow(strip, hero.Position, hero.Facing, 0.4f, length, Palette.Faint(Light(hero.Team), 0.55f));
@@ -72,7 +74,7 @@ namespace Relay.Game
             for (int i = 0; i < casts.Casts.Count; i++)
             {
                 var cast = casts.Casts[i];
-                if (!Interpolation.TryFind(poses, cast.SourceId, out var hero)) continue;
+                if (IsReal(cast.SourceId) && cast.Slot != AbilitySlot.R || !Interpolation.TryFind(poses, cast.SourceId, out var hero)) continue;
                 double time = casts.TimeOf(cast, now);
                 AbilityDef ability = casts.KitOf(cast.SourceId).Ability(cast.Slot);
                 if (ability == null) continue;
@@ -85,8 +87,11 @@ namespace Relay.Game
                     default: DrawAim(cast, ability, hero, casts); break;
                 }
             }
-            for (int i = 0; i < casts.Shots.Count; i++) DrawShot(casts.Shots[i], now);
+            for (int i = 0; i < casts.Shots.Count; i++)
+                if (!IsReal(casts.Shots[i].SourceId)) DrawShot(casts.Shots[i], now);
             Forget(casts);
+
+            bool IsReal(int id) => bodies != null && bodies.Has(id);
         }
 
         /// <summary>
@@ -123,7 +128,7 @@ namespace Relay.Game
             standIns[(int)HeroKit.KindOf(casts.KitOf(hero.EntityId))].Draw(hero, casts, now, color);
         }
 
-        // Friend or foe, who I am, and where he looks.
+        // Friend or foe, who I am, and where he looks. His fire is red on both sides, so it never tells.
         private void DrawRings(in HeroPose hero, bool isOwn)
         {
             var north = new MapPoint(0f, 1f);

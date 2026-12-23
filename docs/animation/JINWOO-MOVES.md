@@ -26,9 +26,10 @@ range of Q and the angle of its cross, W's window, angle and buff, E's dash, R's
 `HeroReleaseGraceMm` from `CombatStage.cs`. The dragon's width may grow, not shrink. Not checked: damage, cooldowns, charges, the angle of Q's first four
 blows, and the metres of R's slide and flight.
 
-## In Unity (for T-073 and its follower)
+## In Unity (T-088)
 
-- Generic or Humanoid both work for him alone. Humanoid drops the cloth bones, so use **Generic** for Jinwoo, or play the cloth on its own layer.
+- The game does not import the FBX files. `python3 Tools/unity/bake.py moves` writes every pose of every clip into `moves.bytes`, and `body` writes his skin
+  into `body.bytes`. The game puts the bones where they belong itself. Run it after a change of a clip, a test goes red when it was forgotten.
 - Skirt and sash are now inside the clips (`relay_anim/cloth.py`). No spring bones needed. In a blend they simply blend.
 - W is an upper-body layer over run and idle. Q uses the 2D blend of its eight directions. Everything else is whole body.
 - E and R stay in place, the simulation moves him. R's height and turn are on the pelvis in the clip.

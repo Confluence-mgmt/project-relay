@@ -67,7 +67,7 @@ def read(name):
         src = {k: x for k, x in src.items() if x is not None}; src["ticks"] = int(math.ceil(to(src["ticks"])))
         if "walk" in src: src["walk"] = [[to(t), y] for t, y in src["walk"]]
     if "walk" in src:                    # the way he is moved: as far as the rules say, and his steps with it
-        drawn = src["walk"][-1][1]; more = RULES["go_far"] - drawn; reach = lambda y: y + more*min(max(y/drawn, 0), 1); src["walk"] = [[t, reach(y)] for t, y in src["walk"]]
+        drawn = src["walk"][-1][1]; more = RULES["go_far"] - drawn; reach = lambda y: y + more*min(max(y/(drawn*.85), 0), 1); src["walk"] = [[t, y*RULES["go_far"]/drawn] for t, y in src["walk"]]
         src["feet"] = [{k: ([x[0], reach(x[1]), *x[2:]] if k.startswith("foot") else x) for k, x in f.items()} for f in src["feet"]]
     src["lands"] = {n: RULES[m["rule"]] for n, m in marks.items()}; return src
 C.read = read

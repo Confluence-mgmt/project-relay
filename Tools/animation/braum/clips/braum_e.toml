@@ -21,9 +21,10 @@ chest_rot = [14, 24, 6]
 head_rot = [0, 12, 0]
 hand_l = [-0.60, 0.14, 0.98]
 shield = [58, 4, 0]
-hand_r = [0.62, -0.08, 1.00]
-elbow_r = 70
-axe = [-84, 34, 50]
+hand_r = [0.62, 0.10, 1.02]
+elbow_r = 32
+back_r = 0.2
+axe = [-62, 55, -6]
 
 [poses.boulder]   # turned sideways behind the stone, head down, axe and shield streaming behind
 hips = [0.0, 0.10, -0.26]
@@ -33,9 +34,10 @@ head_rot = [14, 20, 0]
 hand_l = [-0.60, -0.20, 0.96]
 elbow_l = 70
 shield = [118, 2, 0]
-hand_r = [0.50, 0.14, 0.90]
-elbow_r = 74
-axe = [-116, 30, 50]
+hand_r = [0.58, 0.34, 0.94]
+elbow_r = 32
+back_r = 0.4
+axe = [-89, 46, -6]
 
 [[key]]
 at = 0
@@ -56,7 +58,8 @@ chest_rot = [66, 26, 18]
 at = 12.4
 pose = "boulder"
 hips = [0.0, 0.22, -0.30]
-chest_rot = [74, 30, 20]
+chest_rot = [72, 30, 20]
+hand_r = [0.52, 0.42, 0.94]
 hand_l = [-0.62, -0.10, 1.02]
 shield = [104, 6, 0]
 arrive = 1
@@ -68,8 +71,10 @@ hips_rot = [2, 10, 0]
 chest_rot = [16, 20, 4]
 hand_l = [-0.56, 0.18, 1.00]
 shield = [60, 6, 0]
-hand_r = [0.60, -0.04, 0.96]
-axe = [-80, 34, 40]
+hand_r = [0.60, 0.13, 0.99]
+elbow_r = 32
+back_r = 0.2
+axe = [-78, 28, -44]
 [[key]]
 at = 26
 pose = "guard"

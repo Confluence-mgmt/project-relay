@@ -8,12 +8,12 @@ speed = 2.5
 [style]
 behind = 0.03
 cycle = 24
-duty = 0.42
+duty = 0.47
 width = 0.17
 drop = -0.24
 bob = 0.020
 lean = 4
-kick = 0.52
+kick = 0.56
 hip_yaw = 6
 open = 0.5
 [poses.walk]

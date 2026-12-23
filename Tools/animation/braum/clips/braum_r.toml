@@ -26,9 +26,9 @@ head_rot = [0, 14, 0]
 hand_l = [0.02, 0.66, 0.70]
 elbow_l = 60
 shield = [0, -3, 0]
-hand_r = [0.70, 0.02, 0.86]
+hand_r = [0.66, 0.26, 0.94]
 elbow_r = 74
-axe = [-62, 38, 30]
+axe = [-62, 42, 20]
 [[key]]
 at = 0
 pose = "guard"

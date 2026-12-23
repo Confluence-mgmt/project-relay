@@ -75,7 +75,8 @@ namespace Relay.Game.Tests
             DrawnBox lane = Engine.Writing.FirstOrDefault(w => w.Text == lanes[seat % 3]);
             if (lane.Text == null) return "";
             bool isLeft = seat < 3;
-            var cells = Engine.Writing.Where(w => w.Text != null && w.Text.Length > 0 && !w.Text.Equals(lane.Text) && w.Font != null && w.Place.center.y > lane.Place.y && w.Place.center.y < lane.Place.yMax && w.Place.center.x < lane.Place.x == isLeft)
+            // The table comes last, on top of everything else.
+            var cells = Engine.Writing.Skip(Engine.Writing.FindIndex(w => w.Text == "Blue")).Where(w => w.Text != null && w.Text.Length > 0 && !w.Text.Equals(lane.Text) && w.Font != null && w.Place.center.y > lane.Place.y && w.Place.center.y < lane.Place.yMax && w.Place.center.x < lane.Place.x == isLeft)
                 .Select(w => (w.Text, Out: isLeft ? w.Place.x : -w.Place.xMax, w.Place.y)).OrderBy(w => Mathf.RoundToInt(w.Out)).ThenBy(w => w.y).ToArray();
             // Before the name stand the portrait and the rank on it.
             return string.Join(" ", cells.SkipWhile(c => c.Text != "Jinwoo" && c.Text != "Braum" && c.Text != "Kite").Take(count).Select(c => c.Text));

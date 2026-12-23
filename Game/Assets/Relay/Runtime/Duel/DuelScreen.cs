@@ -26,6 +26,7 @@ namespace Relay.Game
         private readonly List<(OrderMark Mark, float At)> marks = new List<(OrderMark, float)>();
         private readonly DuelHud hud = new DuelHud();
         private readonly MatchScreens screens = new MatchScreens();
+        private readonly ScoreBar top = new ScoreBar();
 
         private RelayCamera view;
         private Camera picture;
@@ -51,6 +52,9 @@ namespace Relay.Game
         /// <summary>What only a whole match has.</summary>
         public MatchView Match => match;
 
+        /// <summary>Shows also what is only for us who build it. The start script says so, see <see cref="LaunchOptions.TestArgument"/>.</summary>
+        public bool IsTesting { get; set; }
+
         /// <summary>False while the map is made. Then nobody can join yet.</summary>
         public bool IsReady => rules != null;
 
@@ -66,6 +70,7 @@ namespace Relay.Game
             view = camera;
             picture = camera.GetComponent<Camera>();
             options = launch;
+            IsTesting = launch.IsTesting;
             shapes = new MapShapes();
             palette = new Palette(plain);
             painter = new DuelPainter(palette);
@@ -175,7 +180,7 @@ namespace Relay.Game
             foreach (var mark in given)
             {
                 marks.Add((mark, Time.unscaledTime));
-                if (AbilitySlots.Of(mark.Verb) is AbilitySlot slot) hud.Pressed(slot);
+                if (AbilitySlots.Of(mark.Verb) is AbilitySlot slot) hud.Console.Pressed(slot);
                 if (mark.IsTaken) match.Recall.Ordered(mark.Verb);
                 if (mark.IsTaken) Session.Waiting.Order(mark.Verb, Session.Client.State.Newest, Session.Client.Own, Time.realtimeSinceStartupAsDouble, mark.At);
                 if (mark.IsTaken && match.IsOnClosedCore(mark, Session.Client.State.Newest)) hud.Say(DuelText.CoreIsClosed);
@@ -195,7 +200,7 @@ namespace Relay.Game
                 match.Hear(happened, newest, Session.Client.HeroId);
                 bodies?.Hear(happened);
                 if (happened.Kind != SimEventKind.CastStarted || happened.SourceId != Session.Client.HeroId) continue;
-                hud.HasCast((AbilitySlot)happened.Amount);
+                hud.Console.HasCast((AbilitySlot)happened.Amount);
                 Session.Waiting.Started((AbilitySlot)happened.Amount);
             }
             while (state.TryTakeRefusal(out var refused))
@@ -254,7 +259,7 @@ namespace Relay.Game
             if (view == null) return;
             if (Session == null)
             {
-                hud.DrawTitle(picture, "PROJECT RELAY", hasFailed ? NoMap : loading != null ? Loading : MatchNetwork.ConnectLocal == null ? NoNetwork : Choose);
+                hud.DrawTitle(picture, "Project Relay", hasFailed ? NoMap : loading != null ? Loading : MatchNetwork.ConnectLocal == null ? NoNetwork : Choose);
                 return;
             }
             ClientState state = Session.Client.State;
@@ -266,7 +271,8 @@ namespace Relay.Game
             // Also while everybody waits for the start.
             bool hasTable = match.Panel.IsMatch && Session.Who.IsKnown && (DuelControls.IsTableHeld() || state.Newest.Tick == 0);
             match.DrawHud(hud.Pen, picture, Session, poses, hasTable);
-            hud.Draw(picture, Session, poses, bars, match.Units);
+            hud.Draw(picture, Session, poses, bars, match.Units, match.Panel, IsTesting);
+            if (hud.Pen.Prepare(picture) && state.Newest != null) top.Draw(hud.Pen, HudPen.Area(picture), state.Newest.Tick, match.Panel, Session.Who, Session.Client.HeroId);
             if (hasTable) screens.DrawTable(hud.Pen, picture, Session, match.Panel);
         }
 

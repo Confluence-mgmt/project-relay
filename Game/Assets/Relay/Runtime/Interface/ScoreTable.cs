@@ -68,7 +68,7 @@ namespace Relay.Game
             int id = seat + EntityIds.FirstHero;
             bool isOwn = id == ownHeroId;
             ScoreLine line = panel.Scores.Of(seat);
-            int back = isOver ? 0 : BackIn(panel, id);
+            int back = isOver ? 0 : panel.BackIn(id);
             Color ink = back > 0 ? Look.Quiet : Look.Parchment;
 
             pen.DrawPlate(At(pen, whole, team, 0f, y, Side(isOver), Row, isOver), isOwn ? Look.Lit : Look.Plate);
@@ -78,7 +78,7 @@ namespace Relay.Game
             float x = Look.Gap + 4f, inside = (Row - Portrait) / 2f;
             Rect face = At(pen, whole, team, x, y + inside, Portrait, Portrait, isOver);
             pen.DrawPlate(face, back > 0 ? Look.Hollow : Color.Lerp(Look.Hollow, Look.Of(team), 0.35f));
-            pen.Put(face, back > 0 ? returns[seat].Of(back, n => $"{n}") : Letter(who.HeroOf(seat)), Look.Heading, back > 0 ? Look.Ash : Look.Parchment);
+            pen.Put(face, back > 0 ? returns[seat].Of(back, n => $"{n}") : HeroKit.LetterOf(who.HeroOf(seat)), Look.Heading, back > 0 ? Look.Ash : Look.Parchment);
             if (line.Rank is int rank)
             {
                 Rect badge = At(pen, whole, team, x + Portrait - 20f, y + inside + Portrait - 20f, 24f, 24f, isOver);
@@ -112,14 +112,5 @@ namespace Relay.Game
         private static string Part(long n) => n == Unknown ? "–" : $"{n}";
 
         private static string Number(KeptText kept, int? number) => kept.Of(number ?? -1, n => n < 0 ? "–" : n < 10_000 ? $"{n}" : $"{n / 1_000}.{n % 1_000 / 100}k");
-
-        private static string Letter(string hero) => hero switch { "Jinwoo" => "J", "Braum" => "B", "Kite" => "K", _ => "?" };
-
-        private static int BackIn(MatchPanel panel, int heroId)
-        {
-            for (int i = 0; i < panel.Returns.Count; i++)
-                if (panel.Returns[i].HeroId == heroId) return panel.SecondsUntil(panel.Returns[i].Tick);
-            return 0;
-        }
     }
 }

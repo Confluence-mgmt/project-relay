@@ -1,0 +1,191 @@
+using System;
+using System.Linq;
+using NUnit.Framework;
+using Relay.Game.TestKit;
+using Relay.Protocol;
+using Relay.Sim;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityStandIns;
+
+namespace Relay.Game.Tests
+{
+    /// <summary>T-111, only in the cloud: the whole screen has one look, and the fight in the middle stays free.</summary>
+    public class ScreenLookTests
+    {
+        private const int Me = 1;
+        private DuelScreen screen;
+        private FakeServer server;
+
+        [SetUp]
+        public void OpenGame()
+        {
+            Engine.Scenes["Boot"] = () =>
+            {
+                var camera = new GameObject("Main Camera");
+                camera.AddComponent<Camera>();
+                var boot = new GameObject("Boot").AddComponent<BootScene>();
+                boot.View = camera.AddComponent<RelayCamera>();
+                boot.Plain = new Material(new Shader());
+            };
+            UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Boot");
+            Engine.Frame();
+            screen = UnityEngine.Object.FindAnyObjectByType<DuelScreen>();
+            screen.ShowBodiesOf(_ => false);
+        }
+
+        [TearDown]
+        public void CloseGame()
+        {
+            Engine.Clear();
+            Keyboard.current.tabKey.isPressed = false;
+            Mouse.current.position.Value = default;
+            Screen.SetResolution(1920, 1080, FullScreenMode.Windowed);
+        }
+
+        private void Join(MatchSnapshot match)
+        {
+            server = new FakeServer { Match = match };
+            screen.Join(() => server, 0);
+            Engine.Frame();
+            server.GiveSeat(0, FakeServer.Three());
+        }
+
+        // Everything at once: overtime, dead ones, all timers, six news, a recall, a stun and a word to the player.
+        private void Fill(bool isDead)
+        {
+            var timers = Enumerable.Range(21, 6).Select(id => new CampTimerSnapshot(id, id % 2 == 0 ? CampTimerKind.Standing : CampTimerKind.Returns, id % 2 == 0 ? 0 : 30_000)).ToArray();
+            MatchSnapshot plain = FakeServer.Units();
+            Join(new MatchSnapshot(1_234, new MatchPhase(MatchStatus.Overtime, Team.Red, 30), timers, isDead ? new[] { new HeroReturn(Me, 27_600), new HeroReturn(5, 27_300) } : new[] { new HeroReturn(5, 27_300) }, plain.Units));
+            server.Mine = FakeServer.Own(me =>
+            {
+                me.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, 27_050) };
+                me.Shields = new[] { new Shield(200, 27_100) };
+            });
+            server.Show(26_998, FakeServer.Six(FakeServer.Hero(Me, 0, 0, hp: isDead ? 0 : 900, recall: isDead ? (int?)null : 26_900)));
+            for (int i = 0; i < MatchPanel.MostNews; i++) server.Announce(26_998, MatchEventKind.HeroFell, 5, 2, 27_300);
+            server.Announce(26_998, MatchEventKind.GoldEarned, Me, 5, 120);
+            server.Show(27_000, FakeServer.Six(FakeServer.Hero(Me, 0, 0, hp: isDead ? 0 : 900, recall: isDead ? (int?)null : 26_900)));
+            Engine.Frame();
+        }
+
+        private static string[] Words() => Engine.Writing.Where(w => !string.IsNullOrEmpty(w.Text)).Select(w => w.Text).ToArray();
+
+        private static void AssertOurLetters()
+        {
+            foreach (DrawnBox box in Engine.Writing.Where(w => !string.IsNullOrEmpty(w.Text)))
+            {
+                Assert.IsTrue(box.Font != null && box.Font.StartsWith("Interface/"), $"{box.Text} is written with {box.Font ?? "Unity's own letters"}");
+                Assert.GreaterOrEqual(box.Size, 10, box.Text);
+            }
+        }
+
+        [Test]
+        public void Everything_is_there_once_and_in_our_letters()
+        {
+            AssertOurLetters();
+            CollectionAssert.Contains(Words(), "Project Relay");
+            Fill(false);
+            AssertOurLetters();
+            string[] words = Words();
+            foreach (string expected in new[] { "15:00", "1234 gold", "+120", "Rank 0, next at 1600", "2 gates", "there", "900 / 1200   + 200 shield", "BLUE Braum Bot took RED Braum Bot down, back in 11 s", "Hundred Fists" })
+                CollectionAssert.Contains(words, expected, string.Join(" | ", words));
+            Assert.IsTrue(words.Any(w => w.StartsWith("OVERTIME: RED holds the ring")) && words.Any(w => w.StartsWith("STUNNED")) && words.Any(w => w.StartsWith("RECALL")));
+            Assert.AreEqual(1, words.Count(w => w == "15:00"), "one clock");
+        }
+
+        /// <summary>By light first: ready is bright, on cooldown there is a number and a cover, and what cannot be used now is dark with a line through its letter.</summary>
+        [Test]
+        public void A_button_says_whether_it_can_be_pressed()
+        {
+            Join(FakeServer.Units());
+            Color Key(string key) => Engine.Writing.First(w => w.Text == key && w.Place.y > Screen.height / 2f).Color;
+            void Show(int tick, Action<HeroState> change)
+            {
+                server.Mine = FakeServer.Own(change);
+                server.Show(tick, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
+                Engine.Frame();
+            }
+            Show(100, null);
+            Assert.AreEqual(Look.Parchment, Key("Q"));
+            Assert.IsFalse(Engine.Writing.Any(w => w.Text == null && w.Color.Equals(Look.Cover)));
+
+            Show(102, me => me.Abilities[0] = new AbilityState(0, 102 + 60, 102 + 60));
+            CollectionAssert.Contains(Words(), "2");
+            DrawnBox cover = Engine.Writing.Single(w => w.Text == null && w.Color.Equals(Look.Cover));
+            Assert.AreEqual(screen.Session.Own.Buttons[0].WaitPart * 76f, cover.Place.height, 0.5f);
+
+            Show(104, me => me.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, 200) });
+            foreach (string key in new[] { "Q", "W", "E", "R" }) Assert.AreEqual(Look.Dim, Key(key), key);
+            Assert.AreEqual(4, Engine.Writing.Count(w => w.Text == null && w.Color.Equals(Look.Red) && w.Place.height == 3f));
+
+            Show(106, null);
+            Assert.AreEqual(Look.Parchment, Key("Q"));
+        }
+
+        /// <summary>He and 6 m of ground around him. Bars and numbers over the heroes themselves belong to the picture, and Tab is asked for.</summary>
+        [TestCase(1920, 1080, false)]
+        [TestCase(1280, 720, false)]
+        [TestCase(3440, 1440, false)]
+        [TestCase(1920, 1080, true)]
+        [TestCase(1280, 720, true)]
+        [TestCase(3440, 1440, true)]
+        public void The_middle_is_free(int width, int height, bool isDead)
+        {
+            Screen.SetResolution(width, height, FullScreenMode.Windowed);
+            Engine.Frame();
+            Fill(isDead);
+            Vector2 low = HudPen.OnScreen(Camera.main, new MapPoint(-6f, -6f), 0f), high = HudPen.OnScreen(Camera.main, new MapPoint(6f, 6f), 0f);
+            Vector2 head = HudPen.OnScreen(Camera.main, new MapPoint(0f, 0f), 2.75f);
+            float unit = height / 1080f;
+            int looked = 0;
+            foreach (DrawnBox box in Engine.Writing)
+            {
+                if (box.Text == "" || box.Color.a == 0f) continue;
+                Rect at = box.Place;
+                bool isOverHisHead = Mathf.Abs(at.center.x - head.x) < 100f * unit && at.yMax < head.y + 20f * unit && at.y > head.y - 50f * unit;
+                // Heroes who are far away have their bars out there too.
+                if (at.xMax < 0f || at.x > width || at.yMax < 0f || at.y > height) continue;
+                looked++;
+                if (isOverHisHead) continue;
+                Assert.IsFalse(at.x < high.x && at.xMax > low.x && at.y < low.y && at.yMax > high.y, $"{box.Text ?? "a plate"} at {at}, free is {low} to {high}");
+                Assert.IsTrue(at.x >= -0.5f && at.y >= -0.5f && at.xMax <= width + 0.5f && at.yMax <= height + 0.5f, $"{box.Text ?? "a plate"} at {at} leaves the window");
+            }
+            Assert.Greater(looked, 70);
+        }
+
+        /// <summary>How well the own hero was guessed is only for us, and one has to ask for it.</summary>
+        [Test]
+        public void Nothing_for_builders()
+        {
+            Assert.IsFalse(LaunchOptions.Read(new[] { LaunchOptions.SeatArgument, "0" }).IsTesting);
+            Assert.IsTrue(LaunchOptions.Read(new[] { LaunchOptions.TestArgument }).IsTesting);
+            foreach (bool isTesting in new[] { false, true })
+            {
+                screen.IsTesting = isTesting;
+                Fill(false);
+                Assert.AreEqual(isTesting, Words().Any(w => w.StartsWith("own hero:")));
+                Assert.IsFalse(Words().Any(w => w.Contains("Connected")));
+            }
+        }
+
+        [Test]
+        public void A_full_screen_makes_nothing_new()
+        {
+            Join(FakeServer.Units());
+            long Measure(bool isStunned)
+            {
+                server.Mine = isStunned ? FakeServer.Own(me => me.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, 30_000), new Status(StatusKind.Slow, 4, 2_000, 30_000) }) : FakeServer.Own();
+                server.Show((screen.Session.Client.State.Newest?.Tick ?? 98) + 2, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
+                for (int i = 0; i < 40; i++) Engine.Frame();
+                Assert.AreEqual(isStunned ? 2 : 0, screen.Session.Own.Effects.Count);
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 40; i++) Engine.Frame();
+                return (GC.GetAllocatedBytesForCurrentThread() - before) / 40;
+            }
+            Measure(true);
+            long quiet = Measure(false), busy = Measure(true);
+            Assert.LessOrEqual(busy, quiet + 64, $"{quiet} bytes, and {busy} with two effects");
+        }
+    }
+}

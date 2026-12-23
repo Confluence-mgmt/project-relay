@@ -5,6 +5,8 @@ namespace Relay.Game
     /// <summary>Writes and fills on top of the picture. All sizes are for 1080 lines, times <see cref="Scale"/>.</summary>
     public sealed class HudPen
     {
+        private const int SmallestPixels = 10; // still to be read at 1280 x 720
+
         private GUIStyle text;
 
         public float Scale { get; private set; } = 1f;
@@ -21,25 +23,23 @@ namespace Relay.Game
         /// <summary>A half-screen window gets smaller ones, but not so small that they cannot be read.</summary>
         public static float ScaleOf(Camera view) => Mathf.Max(0.62f, view.pixelRect.height / 1080f);
 
-        public void Write(Rect where, string what, int size, Color color, TextAnchor side = TextAnchor.MiddleCenter)
+        /// <summary>On the picture itself, where the ground may be anything: with a shadow.</summary>
+        /// <param name="how">One of the ways to write that <see cref="Look"/> has.</param>
+        public void Write(Rect where, string what, Lettering how, Color color, TextAnchor side = TextAnchor.MiddleCenter)
         {
-            text.alignment = side;
-            text.fontSize = Mathf.Max(11, Mathf.RoundToInt(size * Scale));
-            text.normal.textColor = new Color(0f, 0f, 0f, color.a * 0.8f);
-            text.Draw(new Rect(where.x + 1, where.y + 1, where.width, where.height), what, false, false, false, false);
-            text.normal.textColor = color;
-            text.Draw(where, what, false, false, false, false);
+            var below = new Rect(where.x + 1f, where.y + 1f, where.width, where.height);
+            Put(below, what, how, new Color(0f, 0f, 0f, color.a * 0.8f), side);
+            Put(where, what, how, color, side);
         }
 
-        /// <summary>For the windows of the interface: one of the ways to write that <see cref="Look"/> has, on a ground that is dark enough.</summary>
+        /// <summary>On a ground of our own.</summary>
         public void Put(Rect where, string what, Lettering how, Color color, TextAnchor side = TextAnchor.MiddleCenter)
         {
             text.font = Look.FontOf(how.Face);
             text.alignment = side;
-            text.fontSize = Mathf.Max(9, Mathf.RoundToInt(how.Size * Scale));
+            text.fontSize = Mathf.Max(SmallestPixels, Mathf.RoundToInt(how.Size * Scale));
             text.normal.textColor = color;
             text.Draw(where, what, false, false, false, false);
-            text.font = null;
         }
 
         /// <summary>Makes everything smaller until so much fits in the width. Give the answer to <see cref="Resize"/> afterwards.</summary>

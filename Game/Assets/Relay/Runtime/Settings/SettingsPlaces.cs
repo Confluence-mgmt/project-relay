@@ -31,18 +31,24 @@ namespace Relay.Game
         public const float Width = 1180f, Height = 872f, Margin = 24f;
         public const float Head = 88f, Foot = 76f, Side = 212f;
 
-        private const float KeyRow = 40f, KeyHead = 34f, KeyName = 184f, KeyBox = 112f, PresetTop = Head + 8f, KeysTop = PresetTop + 72f, Right = 40f;
+        private const float KeyRow = 40f, KeyHead = 34f, KeyName = 184f, KeyBox = 116f, KeysLike = 104f, PresetTop = Head + 8f, KeysTop = PresetTop + 72f, Right = 40f;
         private const float Row = 76f, Name = 280f;
 
         public const float Content = Side + Look.Room, ContentWidth = Width - Content - Look.Wide;
         private const float KeyColumn = KeyName + 2f * (KeyBox + Look.Gap);
 
-        /// <summary>How large it is drawn. Never larger than the window of the game, whatever size the player wants.</summary>
+        // Letters never get smaller than 10 pixels (HudPen), but their places would. From here on the smallest ones in here, Look.Small, are that large.
+        private const float LeastUnit = 10f / 15f;
+
+        /// <summary>
+        /// How large it is drawn. Never larger than the window of the game, whatever size the player wants, and as long as there is room never so small that
+        /// the letters are too large for their places.
+        /// </summary>
         /// <param name="percent">Of <see cref="SettingId.InterfaceSize"/>.</param>
         public static float UnitOf(Camera view, int percent)
         {
             Rect area = HudPen.Area(view);
-            return Mathf.Min(HudPen.ScaleOf(view) * percent / 100f, Mathf.Min(area.width / (Width + 2f * Margin), area.height / (Height + 2f * Margin)));
+            return Mathf.Min(Mathf.Max(LeastUnit, HudPen.ScaleOf(view) * percent / 100f), Mathf.Min(area.width / (Width + 2f * Margin), area.height / (Height + 2f * Margin)));
         }
 
         public static Rect Of(Rect area, float unit) =>
@@ -56,8 +62,8 @@ namespace Relay.Game
 
         // ---- the page of the keys --------------------------------------------------------------------------------------------------------
 
-        public static Rect Preset(int preset) => new Rect(Content + KeyName + preset * 184f, PresetTop, 180f, 44f);
-        public static Rect PresetName => new Rect(Content, PresetTop, KeyName, 44f);
+        public static Rect Preset(int preset) => new Rect(Content + KeysLike + preset * 204f, PresetTop, 200f, 44f);
+        public static Rect PresetName => new Rect(Content, PresetTop, KeysLike, 44f);
 
         public static Rect GroupHead(ActionGroup group) => new Rect(ColumnOf(group), TopOf(group), KeyColumn, KeyHead);
 

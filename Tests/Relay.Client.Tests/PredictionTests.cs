@@ -312,6 +312,29 @@ namespace Relay.Client.Tests
         }
 
         [Fact]
+        public void Whoever_is_back_at_the_fountain_brings_no_glide_along()
+        {
+            var (client, channel, world) = ByHand(10);
+            var me = world.Heroes[0];
+            void Tell(int tick, int ms)
+            {
+                world.Tick = tick;
+                channel.FromServer(Told(world));
+                client.Update(ms);
+            }
+            Tell(12, 77);
+            me.Position += new Vec2(1_200, 0);
+            Tell(14, 143);
+            me.Hp = 0;
+            Tell(16, 210);
+            Assert.InRange(client.Own!.Position.X, 100, 900); // still on its way
+            me.Hp = me.MaxHp;
+            me.Position = new Vec2(-68_000, 0);
+            Tell(18, 270);
+            Assert.Equal((new Vec2(-68_000, 0), 1, 0), (client.Own.Position, client.Own.Corrections, client.Own.Hops));
+        }
+
+        [Fact]
         public void Never_invents_an_outcome()
         {
             // The client is told of one enemy with almost no HP, and then nothing any more. It hits him with everything it has.

@@ -1,0 +1,30 @@
+export DOTNET_NOLOGO=1
+dotnet test Tests/Relay.Sim.Tests -p:Optimize=true --filter FullyQualifiedName~ZzProbe 2>&1 | grep -E "error|^ *Failed|want|Passed!|Failed!|Exception" | cut -c1-250 | head -20; cat /tmp/look.txt; rm Tests/Relay.Sim.Tests/Stats/ZzProbe.cs
+S=Game/Packages/com.relay.core/Runtime/Sim/Stats; cp -r $S /tmp/S
+t(){ sed -i -E "$3" $S/$2; if cmp -s $S/$2 /tmp/S/$2; then echo "NOTAPPLIED $1"; return; fi
+ o=$(dotnet test Tests/Relay.Sim.Tests --filter "FullyQualifiedName~Tests.Stats" 2>&1); echo "$(echo "$o" | grep -qE '^Passed!' && echo SURVIVED || echo caught) $1 $(echo "$o" | grep -oE 'error CS.{60}' | head -1)"; cp /tmp/S/$2 $S/$2; }
+t "damage not to nearest but down" StatFormulas.cs 's/\(2 \* damage \+ divisor\) \/ \(2 \* divisor\)/damage \/ divisor/'
+t "lethality first" StatFormulas.cs 's/Math.Max\(0, resist\)\) \* \(long\)Math.Max/Math.Max(0, resist - lethality)) * (long)Math.Max/; s/left - Math.Max\(0, lethality\)/left/'
+t "resist share up" StatFormulas.cs 's/- penetrationBp\) \/ StatTable.FullBp/- penetrationBp) \/ StatTable.FullBp + (penetrationBp > 0 ? 1 : 0)/'
+t "magic kind gets lethality" StatFormulas.cs 's/MagicPenetration\], 0\)/MagicPenetration], attacker[StatKind.Lethality])/'
+t "held up" StatFormulas.cs 's/tenacityBp\) \/ StatTable.FullBp/tenacityBp) + 9999) \/ StatTable.FullBp/; s/\(int\)\(\(long\)ticks/(int)(((long)ticks/'
+t "meter resets" AttackPace.cs 's/FilledBp -= StatTable.FullBp;/FilledBp = 0;/'
+t "pause keeps" AttackPace.cs 's/isUnbroken \? LeftHundredths : 0L/LeftHundredths/'
+t "level AD in bonus" StatSheet.cs 's/Limited\(stat, level100 \/ Hundred\)/0/'
+t "spec multiplies stacks too" StatSheet.cs 's/Amount\(_others\) \* StatTable.FullBp/Amount(_others) * Share(_ofItemsBp)/'
+t "health from items uses all" StatSheet.cs 's/=> FromItems\(StatKind.Health\)/=> Bonus(StatKind.Health)/'
+t "ultimate step on Q too" StatSheet.cs 's/ability.Slot == AbilitySlot.R/ability.Slot != AbilitySlot.E/'
+t "dead near get" ExperienceRules.cs 's/hero.IsAlive \&\& //'
+t "own team gets hero" ExperienceRules.cs 's/h.Team != team \&\& \(h.HasPart/(h.HasPart/'
+t "level apart counts from one" ExperienceRules.cs 's/apart > 1 \? apart - 1/apart > 0 ? apart/'
+t "sort off" ExperienceRules.cs 's/takers.Sort.*//'
+t "level hash" LevelRules.cs 's/hasher.Add\(Hundredths\)/hasher.Add(Level)/'
+t "pace hash" AttackPace.cs 's/hasher.Add\(LeftHundredths\)/hasher.Add(0)/'
+t "meter hash" AttackPace.cs 's/hasher.Add\(FilledBp\)/hasher.Add(0)/'
+t "core no armor/damage" UnitGrowth.cs 's/UnitKind.Core => StatTable.GateDamagePerMinute/UnitKind.Core => 0/'
+t "vex ability" StatTable.cs 's/ScalesWith.BonusAttackDamage, 6_000/ScalesWith.BonusAttackDamage, 5_000/'
+t "mira heal" StatTable.cs 's/"heal", 70, null, ScalesWith.AbilityPower, 3_000/"heal", 60, null, ScalesWith.AbilityPower, 3_000/'
+t "dragon physical" StatTable.cs 's/"dragon", 300, HitKind.Magic/"dragon", 300, HitKind.Physical/'
+t "rail share" StatTable.cs 's/"rail", 310, HitKind.Physical, ScalesWith.BonusAttackDamage, 12_000/"rail", 300, HitKind.Physical, ScalesWith.BonusAttackDamage, 11_000/'
+t "braum windup" StatTable.cs 's/120, 5_000, 33, 9/120, 5_000, 33, 6/'
+t "regen" StatTable.cs 's/HealthPerSecond = 1;/HealthPerSecond = 5;/'

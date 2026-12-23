@@ -43,7 +43,9 @@ namespace Relay.Service.Tests
         private readonly HttpClient _http;
         private long _previews;
 
-        public Friend(Place place, string name, string from = "127.0.0.1")
+        public Friend(Place place, string name, string from = "127.0.0.1") : this(place.Host.Address, name, from) { }
+
+        public Friend(Uri address, string name, string from = "127.0.0.1")
         {
             Name = name;
             _http = new HttpClient(new SocketsHttpHandler
@@ -56,7 +58,7 @@ namespace Relay.Service.Tests
                     await socket.ConnectAsync(IPAddress.Loopback, context.DnsEndPoint.Port, stop);
                     return new System.Net.Sockets.NetworkStream(socket, ownsSocket: true);
                 },
-            }) { BaseAddress = place.Host.Address, Timeout = TimeSpan.FromSeconds(60) };
+            }) { BaseAddress = address, Timeout = TimeSpan.FromSeconds(60) };
         }
 
         public string Name { get; }
@@ -220,6 +222,7 @@ namespace Relay.Service.Tests
         public void SeatAll()
         {
             for (int seat = 0; seat < 6; seat++) Say(new MatchLine(MatchWord.Seated, Seat: seat));
+            Say(new MatchLine(MatchWord.Started));
         }
 
         public void End(MatchOutcome outcome, int tick = 100) => Say(new MatchLine(MatchWord.Ended, Outcome: outcome.ToString(), Reason: nameof(FinishReason.CoreDestroyed), Tick: tick));

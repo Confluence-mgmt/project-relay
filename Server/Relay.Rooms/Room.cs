@@ -484,7 +484,7 @@ namespace Relay.Rooms
         }
 
         public MatchPlan? Plan => Phase is RoomPhase.Loading or RoomPhase.Playing
-            ? new MatchPlan(MatchId!.Value, _seats.Select((s, i) => new PlannedSeat(i, s.Guest?.Id, s.Hero!)).ToArray())
+            ? new MatchPlan(MatchId!.Value, _seats.Select((s, i) => new PlannedSeat(i, s.Guest?.Id, s.Hero!)).ToArray(), _leader!.Id)
             : null;
 
         // ---- what the match server says
@@ -502,6 +502,16 @@ namespace Relay.Rooms
             SeatOf(guest).IsLoaded = true;
             Changed();
             if (Array.TrueForAll(_seats, s => s.IsBot || s.IsLoaded)) Enter(RoomPhase.Playing, _settings.LongestMatchMs);
+            return true;
+        }
+
+        /// <summary>He has lost his seat again before it began. So he is one of those for whom the others wait.</summary>
+        public bool NotLoaded(PlayerId player)
+        {
+            if (Phase != RoomPhase.Loading || Find(player) is not Guest guest) return false;
+            if (!SeatOf(guest).IsLoaded) return true;
+            SeatOf(guest).IsLoaded = false;
+            Changed();
             return true;
         }
 

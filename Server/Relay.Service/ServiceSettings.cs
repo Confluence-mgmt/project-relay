@@ -42,17 +42,28 @@ namespace Relay.Service
         public int MostMatches { get; init; } = 8;
 
         /// <summary>
-        /// Of one player within <see cref="StartsWithin"/>. Whoever starts a match alone with bots and leaves at once, again and again, would keep the machine busy with
-        /// starting processes.
+        /// Within <see cref="StartsWithin"/>. Whoever starts a match alone with bots and leaves at once, again and again, would keep the machine busy with starting
+        /// processes. A start counts for whoever broke it off, and if nobody did, for the leader of the room.
         /// </summary>
         public int StartsPerPlayer { get; init; } = 8;
 
         public TimeSpan StartsWithin { get; init; } = TimeSpan.FromMinutes(5);
 
+        /// <summary>Of those, the ones that one player leads, and those that were started from one address. Else one person could take all of them.</summary>
+        public int MatchesPerPlayer { get; init; } = 2;
+
+        public int MatchesPerAddress { get; init; } = 4;
+
         public int MostRooms { get; init; } = 500;
 
-        /// <summary>From one address. One more, and its oldest is over. So nobody can use up the room of others.</summary>
+        /// <summary>
+        /// From one address. One more only takes the place of one that nobody uses, see <see cref="UnusedSession"/>. If there is none, the new one is refused: many
+        /// people can be behind one address, and none of them may be thrown out by another.
+        /// </summary>
         public int SessionsPerAddress { get; init; } = 32;
+
+        /// <summary>A session outside of any room that nobody has used for so long can go when others need the place. A window asks more often than that.</summary>
+        public TimeSpan UnusedSession { get; init; } = TimeSpan.FromSeconds(40);
 
         public int ConnectionsPerAddress { get; init; } = 64;
 

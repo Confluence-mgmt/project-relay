@@ -41,7 +41,7 @@ namespace Relay.Service
     public sealed class ServiceHost : IAsyncDisposable
     {
         private const int MostBodyBytes = 2048, MostHeaderBytes = 8192, MostConnections = 2000;
-        private const string PlayerKey = "relay.player";
+        private const string PlayerKey = "relay.player", SignInPath = "/v1/sessions";
         private static readonly string[] OwnNames = { "127.0.0.1", "localhost" };
 
         /// <summary>Strict: what is not in the contract is refused, and so is a number where a name belongs.</summary>
@@ -69,6 +69,7 @@ namespace Relay.Service
                 kestrel.Limits.MaxRequestBodySize = MostBodyBytes;
                 kestrel.Limits.MaxRequestHeadersTotalSize = MostHeaderBytes;
                 kestrel.Limits.MaxConcurrentConnections = MostConnections;
+                kestrel.Limits.KeepAliveTimeout = TimeSpan.FromSeconds(30); // between two requests
                 kestrel.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(5);
                 kestrel.Limits.MinRequestBodyDataRate = new MinDataRate(100, TimeSpan.FromSeconds(5));
                 kestrel.Listen(IPAddress.Loopback, port, listen =>
@@ -84,7 +85,7 @@ namespace Relay.Service
             {
                 o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
                 o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context => PlayerOf(context) is PlayerId player
-                    ? Bucket($"player {player.Value}", settings.PlayerRate) : Bucket($"address {AddressOf(context)}", settings.StrangerRate));
+                    ? Bucket($"player {player.Value}", settings.PlayerRate) : Bucket($"{(context.Request.Path == SignInPath ? "sign-in" : "address")} {AddressOf(context)}", settings.StrangerRate)); // apart, so that no flood of nonsense keeps others from signing in
             });
 
             _app = builder.Build();
@@ -223,11 +224,13 @@ namespace Relay.Service
         private void Map(IEndpointRouteBuilder routes, IIdentityCheck identity)
         {
             var v1 = routes.MapGroup("/v1");
-            v1.MapPost("/sessions", async (SignInRequest request, HttpContext context) =>
+            routes.MapPost(SignInPath, async (SignInRequest request, HttpContext context) =>
             {
                 if (request.Protocol != MessageCodec.ProtocolVersion || request.Build != GameVersion.Build || request.Rules != RulesText) return No(StatusCodes.Status409Conflict, "WrongVersion");
                 return await identity.CheckAsync(request.Proof, context.RequestAborted) is Identity who
-                    ? Results.Ok(new SignInReply(_lobby.SignIn(who, AddressOf(context)), (long)_settings.IdleSession.TotalMilliseconds, (long)_settings.LongestSession.TotalMilliseconds))
+                    ? _lobby.SignIn(who, AddressOf(context)) is string session
+                        ? Results.Ok(new SignInReply(session, (long)_settings.IdleSession.TotalMilliseconds, (long)_settings.LongestSession.TotalMilliseconds))
+                        : No(StatusCodes.Status429TooManyRequests, "TooManyFromHere")
                     : No(StatusCodes.Status401Unauthorized, "WrongProof");
             });
 

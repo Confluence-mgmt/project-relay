@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 
 namespace Relay.Service
@@ -8,7 +9,7 @@ namespace Relay.Service
     /// <summary>One match server that runs.</summary>
     internal interface IMatchServer
     {
-        /// <summary>Never throws. To one that is gone it says nothing.</summary>
+        /// <summary>Never throws and never waits, also when the other side does not listen. To one that is gone it says nothing.</summary>
         void Tell(MatchLine line);
 
         void Kill();
@@ -29,6 +30,7 @@ namespace Relay.Service
     internal sealed class ProcessServers : IMatchServers
     {
         private const string DllEnding = ".dll";
+        private const int MostLines = 256;
 
         public IMatchServer Start(MatchOrder order, Action<MatchLine> said, Action gone)
         {
@@ -64,25 +66,34 @@ namespace Relay.Service
         private sealed class Child : IMatchServer
         {
             private readonly Process _process;
-            private readonly object _lock = new();
 
-            public Child(Process process) => _process = process;
+            // A pipe is full after some thousand letters, and then writing waits until the other side reads. A process that stands still never does.
+            private readonly Channel<MatchLine> _lines = Channel.CreateBounded<MatchLine>(new BoundedChannelOptions(MostLines) { SingleReader = true, FullMode = BoundedChannelFullMode.DropWrite });
 
-            public void Tell(MatchLine line)
+            public Child(Process process)
             {
-                lock (_lock)
+                _process = process;
+                _ = Task.Factory.StartNew(Write, TaskCreationOptions.LongRunning);
+            }
+
+            public void Tell(MatchLine line) => _lines.Writer.TryWrite(line);
+
+            private void Write()
+            {
+                try
                 {
-                    try
+                    while (_lines.Reader.WaitToReadAsync().AsTask().GetAwaiter().GetResult())
                     {
-                        _process.StandardInput.WriteLine(line);
+                        while (_lines.Reader.TryRead(out var line)) _process.StandardInput.WriteLine(line);
                         _process.StandardInput.Flush();
                     }
-                    catch (Exception e) when (e is IOException or InvalidOperationException or ObjectDisposedException) { }
                 }
+                catch (Exception e) when (e is IOException or InvalidOperationException or ObjectDisposedException) { }
             }
 
             public void Kill()
             {
+                _lines.Writer.TryComplete();
                 try { _process.Kill(entireProcessTree: true); }
                 catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { }
             }

@@ -199,7 +199,7 @@ namespace Relay.Service.Tests
             async Task RunAsync(HandServer it)
             {
                 it.Say(new MatchLine(MatchWord.Ready, Port: 1234));
-                it.Say(new MatchLine(MatchWord.Seated, Seat: 0));
+                it.SeatAll();
                 await mia.UntilAsync(RoomPhase.Playing);
             }
 
@@ -223,26 +223,14 @@ namespace Relay.Service.Tests
         public async Task A_real_match_server_that_is_killed()
         {
             await using var place = await Place.OpenAsync();
-            var before = Process.GetProcessesByName("dotnet").Select(p => p.Id).ToHashSet();
             var mia = (await place.RoomAsync("Mia"))[0];
             await mia.DoAsync(RoomAction.FillWithBots);
             ulong match = await PickAsync(new[] { mia });
             mia.Enter(await mia.WhenReadyAsync(match));
             await Friend.PlayAsync(new[] { mia }, () => mia.Match!.State.Newest?.Tick > 5);
             Assert.Equal(RoomPhase.Playing, (await mia.UntilAsync(RoomPhase.Playing)).Phase);
-            // Only our own child: the one that speaks as this match.
-            foreach (var child in Process.GetProcessesByName("dotnet").Where(p => !before.Contains(p.Id) && IsMatchServer(p))) child.Kill();
+            foreach (int child in Children()) Process.GetProcessById(child).Kill();
             Assert.Equal(RoomNote.MatchWasVoid, (await mia.UntilAsync(RoomPhase.Open, 20)).Note);
-
-            static bool IsMatchServer(Process process)
-            {
-                try
-                {
-                    string line = File.ReadAllText($"/proc/{process.Id}/cmdline");
-                    return line.Contains("Relay.Service.dll") && File.ReadAllText($"/proc/{process.Id}/stat").Split(' ')[3] == Environment.ProcessId.ToString();
-                }
-                catch (IOException) { return false; }
-            }
         }
 
         [Fact]
@@ -261,6 +249,7 @@ namespace Relay.Service.Tests
         {
             var servers = new HandServers();
             await using var place = await Place.OpenAsync(new ServiceSettings { MostMatches = 1 }, servers);
+            Assert.True(new ServiceSettings().MostMatches > new ServiceSettings().MatchesPerAddress && new ServiceSettings().MatchesPerAddress > new ServiceSettings().MatchesPerPlayer);
             var (mia, _, server) = await AloneAsync(place, servers);
             var tom = (await place.RoomAsync("Tom"))[0];
             await tom.DoAsync(RoomAction.FillWithBots);
@@ -269,6 +258,298 @@ namespace Relay.Service.Tests
             Assert.Equal(RoomNote.MatchWasVoid, (await tom.UntilAsync(RoomPhase.Open)).Note);
             Assert.Equal(RoomPhase.Loading, (await mia.SeeAsync()).Phase);
             Assert.False(server.IsKilled);
+            // It has never been a match, so there is nothing to keep. And whoever tries again and again does not fill the log.
+            Assert.Null((await tom.SeeAsync()).MatchId);
+            for (int i = 0; i < 5; i++)
+            {
+                await tom.DoAsync(RoomAction.StartCheck);
+                await tom.DoAsync(RoomAction.LockHero, hero: "kite");
+            }
+            Assert.Single(place.Log, l => l.Contains("not started"));
+        }
+
+        /// <summary>One address, and one person, only get a share. And a match that everybody has left makes room at once.</summary>
+        [Fact]
+        public async Task Nobody_takes_all_the_places_for_matches()
+        {
+            var servers = new HandServers();
+            await using var place = await Place.OpenAsync(new ServiceSettings { MatchesPerAddress = 2 }, servers);
+            var bad = new List<Friend>();
+            for (int i = 0; i < 2; i++)
+            {
+                var (one, _, server) = await AloneAsync(place, servers, $"Bad{i}");
+                server.Say(new MatchLine(MatchWord.Ready, Port: 1234));
+                server.SeatAll();
+                await one.UntilAsync(RoomPhase.Playing);
+                bad.Add(one);
+            }
+            using var third = new Friend(place, "Bad2");
+            await third.SignInAsync();
+            Assert.Equal((RoomPhase.Open, RoomNote.MatchWasVoid), await StartAsync(third));
+            // From somewhere else there is a place.
+            using var mia = new Friend(place, "Mia", "127.0.0.2");
+            await mia.SignInAsync();
+            Assert.Equal((RoomPhase.Loading, RoomNote.None), await StartAsync(mia));
+            // One of them leaves his match to itself.
+            await bad[0].DoAsync(RoomAction.Leave);
+            Assert.Equal((RoomPhase.Loading, RoomNote.None), await StartAsync(third));
+            await KilledAsync(servers.All.First());
+            Assert.False(servers.All.ElementAt(1).IsKilled);
+
+            static async Task<(RoomPhase, RoomNote)> StartAsync(Friend friend)
+            {
+                if ((await friend.LookAsync()).Room == null) await friend.OpenAsync();
+                await friend.DoAsync(RoomAction.FillWithBots);
+                await friend.DoAsync(RoomAction.StartCheck);
+                await friend.DoAsync(RoomAction.LockHero, hero: "kite");
+                var room = await friend.SeeAsync();
+                return (room.Phase, room.Note);
+            }
+        }
+
+        /// <summary>He leaves each time while it loads. That is not the fault of the one who leads the room.</summary>
+        [Fact]
+        public async Task Whoever_breaks_off_the_start_pays_for_it()
+        {
+            var servers = new HandServers();
+            await using var place = await Place.OpenAsync(new ServiceSettings { PlayerRate = (500, 500), StartsPerPlayer = 3 }, servers);
+            var friends = await place.RoomAsync("Mia", "Bad");
+            var (mia, bad) = (friends[0], friends[1]);
+            string code = (await mia.SeeAsync()).Code;
+            await mia.DoAsync(RoomAction.FillWithBots);
+            for (int i = 0; i < 3; i++)
+            {
+                await PickAsync(friends);
+                await bad.DoAsync(RoomAction.Leave);
+                await bad.JoinAsync(code);
+                await mia.DoAsync(RoomAction.FillWithBots);
+            }
+            // With him in the room nothing starts any more, wherever he goes. Without him it does.
+            Assert.Equal((RoomPhase.Open, RoomNote.MatchWasVoid), await TryAsync(true));
+            await mia.DoAsync(RoomAction.TakeOut, guest: 2);
+            await mia.DoAsync(RoomAction.FillWithBots);
+            Assert.Equal((RoomPhase.Loading, RoomNote.None), await TryAsync(false));
+
+            async Task<(RoomPhase, RoomNote)> TryAsync(bool isWithBad)
+            {
+                await mia.DoAsync(RoomAction.StartCheck);
+                if (isWithBad) await bad.DoAsync(RoomAction.Accept);
+                await mia.DoAsync(RoomAction.LockHero, hero: "kite");
+                if (isWithBad) await bad.DoAsync(RoomAction.LockHero, hero: "braum");
+                var room = await mia.SeeAsync();
+                return (room.Phase, room.Note);
+            }
+        }
+
+        /// <summary>With the real match server: it only begins when all are there at the same moment.</summary>
+        [Fact]
+        public async Task Whoever_loses_his_seat_before_it_begins_keeps_nobody_waiting()
+        {
+            var time = new HandTime();
+            await using var place = await Place.OpenAsync(new ServiceSettings { Bots = "beginner", PlayerRate = (500, 500) }, null, time);
+            var friends = await place.RoomAsync("Mia", "Tom");
+            var (mia, tom) = (friends[0], friends[1]);
+            await mia.DoAsync(RoomAction.FillWithBots);
+            ulong match = await PickAsync(friends);
+            mia.Enter(await mia.WhenReadyAsync(match));
+            await Friend.PlayAsync(friends, () => mia.Match!.State.Seat != null);
+            mia.Match!.Close();
+            await Friend.PlayAsync(friends, () => mia.Match!.Status == ClientStatus.Disconnected);
+            await Task.Delay(500);
+            tom.Enter(await tom.TokenAsync(match));
+            await Friend.PlayAsync(friends, () => tom.Match!.State.Seat != null);
+            await Task.Delay(500);
+            Assert.Equal(RoomPhase.Loading, (await tom.SeeAsync()).Phase);
+            time.Pass(60);
+            place.Host.Lobby.Tick();
+            var room = await tom.SeeAsync();
+            Assert.Equal((RoomPhase.Open, RoomNote.NotAllLoaded, 0), (room.Phase, room.Note, Assert.Single(room.NoteSeats)));
+            Assert.Equal(0, place.Host.Lobby.Counts.Matches);
+
+            // The next time she comes back before it is too late.
+            match = await PickAsync(friends);
+            mia.Enter(await mia.WhenReadyAsync(match));
+            await Friend.PlayAsync(friends, () => mia.Match!.State.Seat != null);
+            mia.Match!.Close();
+            await Friend.PlayAsync(friends, () => mia.Match!.Status == ClientStatus.Disconnected);
+            tom.Enter(await tom.TokenAsync(match));
+            mia.Enter(await mia.TokenAsync(match));
+            await Friend.PlayAsync(friends, () => friends.All(f => f.Match!.State.Newest?.Tick > 0));
+            await tom.UntilAsync(RoomPhase.Playing);
+        }
+
+        /// <summary>He presses "leave" and thinks better of it, and his old connection is still there. The room has to know that he plays.</summary>
+        [Fact]
+        public async Task Leaves_and_comes_back_while_the_old_connection_lives()
+        {
+            await using var place = await Place.OpenAsync(new ServiceSettings { Bots = "beginner", TickLimit = 240 });
+            var friends = await place.RoomAsync("Mia", "Tom");
+            await friends[0].DoAsync(RoomAction.FillWithBots);
+            ulong match = await PickAsync(friends);
+            foreach (var friend in friends) friend.Enter(await friend.WhenReadyAsync(match));
+            await Friend.PlayAsync(friends, () => friends.All(f => f.Match!.State.Newest?.Tick > 5));
+            var old = friends[1].Match!;
+            await friends[1].DoAsync(RoomAction.Leave);
+            Assert.True((await friends[0].SeeAsync()).Seats[1].IsAway);
+            friends[1].Enter(await friends[1].TokenAsync(match));
+            await Friend.PlayAsync(friends, () =>
+            {
+                old.Update(Friend.Clock.ElapsedMilliseconds);
+                return friends[1].Match!.Status == ClientStatus.Playing;
+            });
+            await friends[0].UntilAsync(r => !r.Seats[1].IsAway, 5);
+            await Friend.PlayAsync(friends, () => friends.All(f => f.Match!.Status == ClientStatus.Finished));
+            await friends[1].UntilAsync(RoomPhase.Results);
+        }
+
+        /// <summary>Somebody opens many connections to the match and says nothing, or shows tokens that he has made up.</summary>
+        [Fact]
+        public async Task A_crowd_at_the_door_of_a_match()
+        {
+            await using var place = await Place.OpenAsync(new ServiceSettings { Bots = "beginner" });
+            var mia = (await place.RoomAsync("Mia"))[0];
+            await mia.DoAsync(RoomAction.FillWithBots);
+            ulong match = await PickAsync(new[] { mia });
+            var at = await mia.WhenReadyAsync(match);
+            var idle = Enumerable.Range(0, 60).Select(_ => UdpDevChannel.Connect(new IPEndPoint(IPAddress.Loopback, at.Port))).ToArray();
+            var liars = Enumerable.Range(0, 100).Select(i => new Friend(place, $"Liar{i}")).ToArray();
+            foreach (var liar in liars) liar.Enter(at with { Token = new string('0', 64) });
+            int lines = place.Log.Count;
+            for (int i = 0; i < 20; i++, await Task.Delay(5))
+                foreach (var channel in idle) channel.Poll(Friend.Clock.ElapsedMilliseconds);
+            mia.Enter(at);
+            await Friend.PlayAsync(liars.Append(mia), () =>
+            {
+                foreach (var channel in idle) channel.Poll(Friend.Clock.ElapsedMilliseconds);
+                return mia.Match!.Status is ClientStatus.Playing or ClientStatus.Refused && liars.All(l => l.Match!.Status == ClientStatus.Refused);
+            });
+            Assert.Equal(ClientStatus.Playing, mia.Match!.Status);
+            Assert.True(place.Log.Count < lines + 10, place.AllLog);
+            foreach (var channel in idle) channel.Dispose();
+            foreach (var liar in liars) liar.Dispose();
+        }
+
+        [Fact]
+        public void The_gate_keeps_the_newest_and_not_for_ever()
+        {
+            var gate = new SeatGate();
+            for (int i = 0; i < SeatGate.MostWaiting + 50; i++) gate.Add(MemoryChannel.CreatePair(LinkConditions.Perfect, 1).Item2, 0);
+            Assert.Equal(SeatGate.MostWaiting, gate.WaitingCount);
+            Assert.Empty(gate.LetIn(5_000));
+            Assert.Equal(SeatGate.MostWaiting, gate.WaitingCount);
+            Assert.Empty(gate.LetIn(5_001));
+            Assert.Equal(0, gate.WaitingCount);
+        }
+
+        [Fact]
+        public void A_match_that_talks_too_much_does_not_fill_the_log()
+        {
+            var said = new List<string>();
+            var notes = new MatchServer.NoteLimit(said.Add);
+            for (int i = 0; i < 10_000; i++) notes.Say("x");
+            Assert.InRange(said.Count, 10, 100);
+            int before = said.Count;
+            notes.Pass(1_000);
+            Assert.Equal($"{10_000 - before} more lines are left out", said[^1]);
+            notes.Say("x");
+            Assert.Equal(before + 1, said.Count);
+        }
+
+        /// <summary>A process that stands still reads nothing. Whoever talks to it may not stand still with it, because that is the whole service.</summary>
+        [Fact]
+        public async Task A_frozen_match_server_freezes_nobody_else()
+        {
+            using var isReady = new ManualResetEventSlim();
+            var server = new ProcessServers().Start(new MatchOrder(1, 1, new[] { "kite", "braum", "jinwoo", "kite", "braum", "jinwoo" }, 1, "beginner", null),
+                line => { if (line.Word == MatchWord.Ready) isReady.Set(); }, () => { });
+            try
+            {
+                Assert.True(isReady.Wait(60_000));
+                var child = Assert.Single(Children());
+                Process.Start("kill", $"-STOP {child}")!.WaitForExit();
+                var clock = Stopwatch.StartNew();
+                await Task.Run(() =>
+                {
+                    for (int i = 0; i < 20_000; i++) server.Tell(new MatchLine(MatchWord.Ticket, Name: "Mia", Hash: new string('a', 64), LifeMs: 1));
+                }).WaitAsync(TimeSpan.FromSeconds(10));
+                server.Kill();
+                await NoneLeftAsync(new[] { child });
+            }
+            finally { server.Kill(); }
+        }
+
+        /// <summary>A match server that hangs gets one ticket for each seat and no pile of them.</summary>
+        [Fact]
+        public async Task A_player_gets_his_token_when_the_match_server_knows_of_it()
+        {
+            Assert.Equal(TimeSpan.FromSeconds(60), new ServiceSettings().TicketLife);
+            var servers = new HandServers();
+            await using var place = await Place.OpenAsync(null, servers);
+            var (mia, match, server) = await AloneAsync(place, servers);
+            server.IsDeaf = true;
+            server.Say(new MatchLine(MatchWord.Ready, Port: 1234));
+            var asked = mia.TokenAsync(match);
+            await Task.Delay(700);
+            Assert.False(asked.IsCompleted, "The player could be at the door before the ticket.");
+            Assert.Equal(ConnectOutcome.Starting, (await mia.TokenAsync(match)).Outcome);
+            var ticket = Assert.Single(server.Heard, l => l.Word == MatchWord.Ticket);
+            Assert.Equal(60_000, ticket.LifeMs);
+            server.Say(new MatchLine(MatchWord.Ticketed, Hash: ticket.Hash));
+            var reply = await asked;
+            Assert.Equal((ConnectOutcome.Done, 60_000L), (reply.Outcome, reply.LifeMs));
+            Assert.Equal(ticket.Hash, Secrets.HashOf(Convert.FromHexString(reply.Token!)));
+        }
+
+        [Fact]
+        public async Task When_the_service_stops_it_ends_its_match_servers()
+        {
+            var servers = new HandServers();
+            HandServer server;
+            await using (var place = await Place.OpenAsync(null, servers)) (_, _, server) = await AloneAsync(place, servers);
+            Assert.True(server.IsKilled);
+        }
+
+        /// <summary>Nobody is left to end them then. They notice themselves.</summary>
+        [Fact]
+        public async Task When_the_service_is_killed_its_match_servers_end()
+        {
+            string dll = typeof(ServiceHost).Assembly.Location;
+            using var service = Process.Start(new ProcessStartInfo("dotnet", new[] { "exec", "--runtimeconfig", dll[..^4] + ".runtimeconfig.json", dll, "--identity", "stand-in", "--port", "0" })
+                { RedirectStandardOutput = true, FileName = Environment.ProcessPath!.EndsWith("dotnet") ? Environment.ProcessPath : "dotnet" })!;
+            try
+            {
+                string line = (await service.StandardOutput.ReadLineAsync())!;
+                using var mia = new Friend(new Uri(line.Split(' ', ',')[2]), "Mia");
+                await mia.SignInAsync();
+                await mia.OpenAsync();
+                await mia.DoAsync(RoomAction.FillWithBots);
+                await mia.WhenReadyAsync(await PickAsync(new[] { mia }));
+                var children = Children(service.Id);
+                Assert.Single(children);
+                service.Kill();
+                await NoneLeftAsync(children);
+            }
+            finally { service.Kill(entireProcessTree: true); }
+        }
+
+        /// <summary>The processes that this one, or that one, has started and that are match servers.</summary>
+        private static int[] Children(int? of = null)
+        {
+            string parent = (of ?? Environment.ProcessId).ToString();
+            return Directory.GetDirectories("/proc").Select(d => int.TryParse(Path.GetFileName(d), out int id) ? id : 0).Where(id => id != 0 && Read(id, "cmdline").Contains("Relay.Service.dll")
+                && Read(id, "stat") is var stat && stat.Length > 0 && stat[(stat.LastIndexOf(')') + 2)..].Split(' ')[1] == parent).ToArray();
+        }
+
+        private static string Read(int process, string what)
+        {
+            try { return File.ReadAllText($"/proc/{process}/{what}"); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return ""; }
+        }
+
+        private static async Task NoneLeftAsync(int[] processes)
+        {
+            for (int i = 0; i < 100 && processes.Any(p => Read(p, "cmdline").Length > 0); i++) await Task.Delay(100);
+            Assert.All(processes, p => Assert.Equal("", Read(p, "cmdline")));
         }
 
         /// <summary>Starting and leaving at once, again and again: soon no process is started for him any more, and for others it is.</summary>
@@ -399,9 +680,37 @@ namespace Relay.Service.Tests
             // Whoever makes too many throws out his own, never those of another address.
             await mia.SignInAsync();
             using var many = new Friend(place, "Many", "127.0.0.2");
-            for (int i = 0; i < 10; i++) Assert.Equal(HttpStatusCode.OK, (await many.SendAsync(HttpMethod.Post, "/v1/sessions", Friend.Hello($"Many{i}"))).StatusCode);
+            for (int i = 0; i < 10; i++)
+                Assert.Equal(i < 3 ? HttpStatusCode.OK : HttpStatusCode.TooManyRequests, (await many.SendAsync(HttpMethod.Post, "/v1/sessions", Friend.Hello($"Many{i}"))).StatusCode);
             Assert.Equal(4, place.Host.Lobby.Counts.Sessions);
             await mia.LookAsync();
+        }
+
+        /// <summary>Many people can be behind one address. Someone among them who signs in again and again throws none of the others out.</summary>
+        [Fact]
+        public async Task A_flood_from_the_same_address()
+        {
+            var time = new HandTime();
+            await using var place = await Place.OpenAsync(new ServiceSettings { SessionsPerAddress = 4, PlayerRate = (500, 500) }, new HandServers(), time);
+            var mia = (await place.RoomAsync("Mia"))[0]; // she is in a room and does nothing
+            using var tom = new Friend(place, "Tom");    // he is in none and has his window open
+            await tom.SignInAsync();
+            using var bad = new Friend(place, "Bad");
+            for (int i = 0; i < 12; i++)
+            {
+                time.Pass(25);
+                Assert.Null((await tom.LookAsync()).Room);
+                await bad.SendAsync(HttpMethod.Post, "/v1/sessions", Friend.Hello($"Bad{i}"));
+            }
+            Assert.NotNull((await mia.LookAsync()).Room);
+            Assert.Equal(4, place.Host.Lobby.Counts.Sessions);
+            // Whoever has a session can always have it anew. And nonsense from the same address does not keep anybody from signing in.
+            await tom.SignInAsync();
+            var refused = new List<HttpStatusCode>();
+            for (int i = 0; i < 2000 && !refused.Contains(HttpStatusCode.TooManyRequests); i++) refused.Add((await bad.SendAsync(HttpMethod.Get, "/v1/room")).StatusCode);
+            Assert.Contains(HttpStatusCode.TooManyRequests, refused);
+            await mia.SignInAsync();
+            Assert.NotNull((await mia.LookAsync()).Room);
         }
 
         /// <summary>Nothing that somebody sends keeps the others from playing, and nothing makes the service fall over.</summary>

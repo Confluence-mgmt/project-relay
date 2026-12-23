@@ -22,8 +22,14 @@ namespace Relay.Service
         /// <summary>The match server, every second.</summary>
         Beat,
 
-        /// <summary>The match server: a player has taken his seat, also when he comes back.</summary>
+        /// <summary>The match server: a player has taken his seat. Once for each connection, so also when he comes back while the one before still lives.</summary>
         Seated,
+
+        /// <summary>The match server: nobody is in this seat any more.</summary>
+        Unseated,
+
+        /// <summary>The match server: everyone was there at the same moment, and the first tick is played.</summary>
+        Started,
 
         /// <summary>The match server: the one result.</summary>
         Ended,

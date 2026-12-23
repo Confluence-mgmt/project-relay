@@ -48,9 +48,9 @@ namespace Relay.Sim.Tests.Casting
         [Fact]
         public void A_blow_keeps_its_longer_reach_until_it_lands()
         {
-            // The dash is over on 5, and the longer reach on 8. 2 m and 1 m more, and the 2 m that every blow on a hero has at its release.
+            // The dash is over on 5, and the longer reach on 8. 2 m and 1 m more, the 350 mm that every blow on a hero has at its release, and the two steps of 183 and 184 mm that he makes after him.
             var hero = new HeroDef(1_200, 5_500, 500, Punch, e: new AbilityDef(300, 5, dash: new DashDef(0, 5, 500), nextBasic: new NextBasicDef(8, 1_000)));
-            foreach (var (away, lands) in new[] { (5_000, true), (5_001, false) })
+            foreach (var (away, lands) in new[] { (3_717, true), (3_718, false) })
             {
                 var match = new PracticeMatch(hero, Tough, At(3_500, 0)).At(0, Verb.CastE, 1_000).At(7, Verb.AttackTarget, target: 4).Until(12);
                 Assert.Equal(new[] { 7 }, match.TicksOf(SimEventKind.AttackStarted));

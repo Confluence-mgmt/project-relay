@@ -43,7 +43,7 @@ class Clips(unittest.TestCase):
         start, ticks = num(r"r: new AbilityDef\(.*?dash: new DashDef\(firstTick: (\d+), ticks: (\d+)"); up = max(k["at"] for k in c.src["feet"] if k["at"] < 20 and k["foot_l"][2] == k["foot_r"][2] == 0)
         self.assertEqual((np.ceil(up), c.src["kick"]), (start, start + ticks))
     def test_a_punch_that_must_reach_far_leaves_his_back_foot_where_he_stands(self):
-        """In the rules he stands still while he hits (T-082), so the lunge may not move the place he stands on. He is home before the next blow."""
+        """The match moves him, never the clip: in the rules he walks after his target (T-090), so the lunge may not move the place he stands on. He is home before the next blow."""
         for s in "rl":
             near, far = C.load(f"jinwoo_basic_{s}"), C.load(f"jinwoo_basic_{s}_far"); home = far.pose(0)["P"]["ball_r"]
             for t in np.arange(0, 22.1, .5): self.assertLess(np.linalg.norm((far.pose(t)["P"]["ball_r"] - home)[:2]), .02, f"{s} tick {t}")

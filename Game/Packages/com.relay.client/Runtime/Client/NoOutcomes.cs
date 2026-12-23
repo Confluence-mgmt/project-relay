@@ -7,7 +7,7 @@ namespace Relay.Client
     /// flies, nobody loses HP or blocks, no wave or camp comes, nobody earns anything or comes back to life, and the match never
     /// ends. A client that runs these cannot make up a result, whatever it guesses.
     /// </summary>
-    internal sealed class NoOutcomes : ICastingStage, ICombatStage, IProjectileStage, IRecallStage, ILaneStage, ICampStage, IEconomyStage, IEndingStage
+    internal sealed class NoOutcomes : ICastingStage, ICombatStage, IProjectileStage, IRecallStage, ILaneStage, ICampStage, ISmithStage, IEconomyStage, IEndingStage
     {
         private readonly CastingStage _casting = new CastingStage();
         private readonly CombatStage _combat = new CombatStage();
@@ -38,6 +38,9 @@ namespace Relay.Client
         void ILaneStage.AfterHits(WorldState world, TickData tick) { }
         void ICampStage.Act(WorldState world, TickData tick) { }
         void ICampStage.AfterHits(WorldState world, TickData tick) { }
+        public void Halt(WorldState world, TickData tick) { }
+        void ISmithStage.Strike(WorldState world, TickData tick) { }
+        void ISmithStage.Claim(WorldState world, TickData tick) { }
         public void ReturnHeroes(WorldState world, TickData tick) { }
         public void RunFountains(WorldState world, TickData tick) { }
         public void Settle(WorldState world, TickData tick) { }

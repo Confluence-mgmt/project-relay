@@ -86,14 +86,14 @@ namespace Relay.Sim
             foreach (var hero in world.Heroes)
             {
                 if (!hero.RecallStartTick.HasValue) continue;
-                if (!hero.IsAlive || hero.Has(StatusKind.Stun) || hero.Has(StatusKind.Root) || IsHurt(tick.Events, hero.EntityId))
+                if (!hero.IsAlive || hero.Has(StatusKind.Stun) || hero.Has(StatusKind.Root) || IsHurt(tick.Events, hero.EntityId) || tick.Pushed.Contains(hero.EntityId))
                     Stop(world, tick, hero);
             }
         }
 
         /// <summary>
-        /// HP or a shield. What a guard takes does not count: nothing got through. Whoever is pushed is always hurt too, because every hit does at least
-        /// 1 damage.
+        /// HP or a shield. What a guard takes does not count: nothing got through. Only a return pushes
+        /// without hurting, when there is 1 HP left.
         /// </summary>
         private static bool IsHurt(List<SimEvent> events, int heroId)
         {
@@ -109,7 +109,8 @@ namespace Relay.Sim
             return false;
         }
 
-        private static void Stop(WorldState world, TickData tick, HeroState hero)
+        /// <summary>Also for the Smith, when a claim takes its place.</summary>
+        internal static void Stop(WorldState world, TickData tick, HeroState hero)
         {
             if (hero.RecallStartTick.HasValue) End(world, tick, hero, hero.Position, isHome: false);
         }

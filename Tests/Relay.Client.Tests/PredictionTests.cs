@@ -586,6 +586,42 @@ namespace Relay.Client.Tests
             Assert.Empty(server.Corrections);
         }
 
+        /// <summary>T-131: stacks that hits bring make his basics faster, and Nightstep his walk. The snapshots say both.</summary>
+        [Fact]
+        public void Knows_what_his_items_do_to_him()
+        {
+            var bag = new[] { ItemId.None, ItemId.Stormstring, ItemId.None, ItemId.None, ItemId.None, ItemId.None };
+            var server = Ready(new SmallServer(100, setUp: w =>
+            {
+                w.Heroes[0].Position = Start;
+                w.Heroes[3].Position = new Vec2(1_900, 0);
+                w.Heroes[0].Carry(new HeroBag(bag, 0));
+            }));
+            server.Small.Heroes[0].Carry(new HeroBag(bag, 0)); // the snapshot of a match has it
+            var starts = new SortedSet<(int Start, int Release)>();
+            var theirs = new SortedSet<(int Start, int Release)>();
+            void Look()
+            {
+                server.World.Heroes[3].Hp = server.World.Heroes[3].MaxHp;
+                if (server.Own.Windup is OwnWindup mine) starts.Add((mine.StartTick, mine.ReleaseTick));
+                if (server.Me.Windup is AttackWindup w) theirs.Add((w.StartTick, w.ReleaseTick));
+            }
+            Assert.True(server.Client.Attack(4));
+            server.Run(6_000, Look);
+            Assert.Equal(5, server.Me.Passives.StormStacks(server.World.Tick));
+            Assert.Equal(server.Me.Sheet![StatKind.AttackSpeed], server.Small.Heroes[0].Sheet![StatKind.AttackSpeed]);
+            Assert.True(server.Client.Stop());
+            server.Run(1_000, Look);
+            Assert.Equal(theirs.Skip(1), starts.Skip(starts.Count - theirs.Count + 1));
+
+            server.Me.SpeedBuff = new SpeedBuff(2_500, server.World.Tick + 60);
+            server.Run(300);
+            Assert.True(server.Client.Move(new Vec2(-9_000, 0)));
+            server.Run(3_500);
+            Assert.Equal(server.Me.Position, server.Own.Position);
+            Assert.Empty(server.Corrections);
+        }
+
         // Jinwoo with 35% attack speed, 25 haste and boots at every level but the first. No item is worn in a match yet, so they stand on his sheets.
         private static HeroDef Quick()
         {

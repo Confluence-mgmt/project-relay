@@ -43,6 +43,9 @@ namespace Relay.Protocol.Tests.Messages
             hero.Statuses = new[] { new Status(StatusKind.Slow, 5, 2_500, 630), new Status(StatusKind.Root, 6, 0, 631) };
             hero.Guard = new GuardWindow(603, Direction.From(new Vec2(1, 2)));
             hero.DamageBuff = new DamageBuff(4_000, 640);
+            hero.SpeedBuff = new SpeedBuff(2_500, 645);
+            hero.Carry(new HeroBag(new[] { ItemId.None, ItemId.Grudgebearer, ItemId.Stormstring, ItemId.None, ItemId.None, ItemId.None }, 0));
+            hero.Passives.Show(3, 5, 1);
             hero.Cast = new ActiveCast(99, AbilitySlot.E, 598, Direction.From(new Vec2(3, 4)), dashStopped: true);
             return hero;
         }
@@ -372,15 +375,19 @@ namespace Relay.Protocol.Tests.Messages
             AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 134, I32(1));
             foreach (int experience in new[] { -1, LevelRules.MostHundredths + 1 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 143, I32(experience));
             AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 147, 100); // a whole tick is not left over
-            // Then the match flag 148, and the number of ramparts 149.
-            Assert.Equal(HeaderBytes + own + 148 + 1 + 1, Encode(Snapshot()).Length);
+            // Speed buff 148, bonus 149, end 153. Stacks of Grudge and Storm share 157, five at most.
+            AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), own + 148, 2);
+            foreach (int place in new[] { 149, 153 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + place, I32(-1));
+            foreach (byte stacks in new byte[] { 0x60, 0x06, 0xFF }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 157, stacks);
+            // Then the match flag 158, and the number of ramparts 159.
+            Assert.Equal(HeaderBytes + own + 158 + 1 + 1, Encode(Snapshot()).Length);
             // Each has team 0, place 1, aim 9, length 17, width 21, rise 25, end 29.
-            const int rampart = own + 150;
+            const int rampart = own + 160;
             var wall = new RampartSnapshot(Team.Red, new Vec2(4_000, -300), new Vec2(Direction.Scale, 0), 5_000, 500, 590, 665);
             var walled = new SnapshotMessage(600, 43, SixHeroes(), Own(), ramparts: new[] { wall });
             AssertRoundTrip(walled);
             Assert.Equal(HeaderBytes + rampart + 33, Encode(walled).Length);
-            AssertPatchRefused(MessageRefusal.BadCount, walled, own + 149, SnapshotMessage.MaxRamparts + 1);
+            AssertPatchRefused(MessageRefusal.BadCount, walled, own + 159, SnapshotMessage.MaxRamparts + 1);
             AssertNotSent(MessageRefusal.BadCount, new SnapshotMessage(600, 43, SixHeroes(), Own(), ramparts: Enumerable.Repeat(wall, SnapshotMessage.MaxRamparts + 1).ToArray()));
             AssertPatchRefused(MessageRefusal.UnknownEnum, walled, rampart, 2);
             foreach (var (place, value) in new[] { (1, 72_001), (5, -40_001), (9, 7), (17, 0), (17, 20_001), (21, 0), (21, 20_001), (25, -1), (25, 665), (29, 590), (29, 600) })
@@ -405,7 +412,15 @@ namespace Relay.Protocol.Tests.Messages
             foreach (byte kind in new byte[] { 0, 13, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, CombatEvent(), 20, kind);
             AssertPatchRefused(MessageRefusal.Contradiction, CombatEvent(), 20, (byte)SimEventKind.Miss);
             foreach (int amount in new[] { 0, -1 }) AssertPatchRefused(MessageRefusal.OutOfRange, CombatEvent(), 21, I32(amount));
-            AssertPatchRefused(MessageRefusal.UnknownEnum, CombatEvent(), 25, 2);
+            AssertPatchRefused(MessageRefusal.UnknownEnum, CombatEvent(), 25, 8);
+            // A hit is a crit or comes from a passive, and nothing but damage is either.
+            AssertPatchRefused(MessageRefusal.Contradiction, CombatEvent(), 25, 7);
+            foreach (var how in new[] { SimEventFlags.Crit, SimEventFlags.Passive })
+            {
+                foreach (var kind in new[] { SimEventKind.Damage, SimEventKind.ShieldDamaged }) AssertRoundTrip(new CombatEventMessage(1, 1, 1, 1, 4, kind, 5, how));
+                foreach (var kind in new[] { SimEventKind.Blocked, SimEventKind.ShieldGained, SimEventKind.Executed })
+                    AssertNotSent(MessageRefusal.Contradiction, new CombatEventMessage(1, 1, 1, 1, 4, kind, 5, how | (kind == SimEventKind.Executed ? SimEventFlags.Lethal : 0)));
+            }
             AssertNotSent(MessageRefusal.Contradiction, new CombatEventMessage(1, 1, 1, 1, 4, SimEventKind.AttackStarted, 0, SimEventFlags.Lethal));
 
             // The kinds for abilities: a cast names one of four buttons and nobody else, the rest always have a target.
@@ -566,7 +581,7 @@ namespace Relay.Protocol.Tests.Messages
         [Fact]
         public void Own_things_name_nobody_else()
         {
-            Assert.Equal(new[] { "Abilities", "AttackReadyTick", "Cast", "DamageBuff", "Experience", "GuardEndTick", "MoveGoal", "MoveRemainder", "Order", "OrderTargetId", "PaceHundredths", "Shields", "Statuses" },
+            Assert.Equal(new[] { "Abilities", "AttackReadyTick", "Cast", "DamageBuff", "Experience", "GrudgeStacks", "GuardEndTick", "MoveGoal", "MoveRemainder", "Order", "OrderTargetId", "PaceHundredths", "Shields", "SpeedBuff", "Statuses", "StormStacks" },
                 typeof(OwnSnapshot).GetProperties().Select(p => p.Name).Order());
             Assert.Equal(new[] { "AmountBp", "EndTick", "Kind" }, typeof(StatusSnapshot).GetProperties().Select(p => p.Name).Order());
             // What everybody who sees a hero gets. No cooldown, no order, no effect.

@@ -8,8 +8,11 @@ MADE = json.loads(make.BOOK.read_text()); FROM = tomllib.loads((HERE/"sources.to
 LATER = ("choose",)          # for the window of T-117
 KIT = (ROOT/"Game/Packages/com.relay.core/Runtime/Sim/Heroes/Jinwoo/JinwooKit.cs").read_text()
 def number(pattern): return int(re.search(pattern, KIT, re.S).group(1))
-STATS = (ROOT/"Game/Packages/com.relay.core/Runtime/Sim/Stats/StatTable.cs").read_text()
-def windup(hero): return int(re.search(rf'new HeroStats\("{hero}",.*, (\d+),\n', STATS).group(1))          # the last number of his line
+def stat(name, hero="Jinwoo"):
+    """One number of his row in the table of stats, by the name the constructor of HeroStats gives it: a new column shifts nothing."""
+    stats = ROOT/"Game/Packages/com.relay.core/Runtime/Sim/Stats"
+    names = re.search(r"HeroStats\(string name, ([^)]*)\)", (stats/"HeroStats.cs").read_text()).group(1); row = re.search(rf'new HeroStats\("{hero}",(.*)', (stats/"StatTable.cs").read_text()).group(1)
+    return int(dict(zip((p.split()[-1] for p in names.split(",")), re.findall(r"Line\([^)]*\)|[\d_]+", row)))[name].replace("_", ""))
 def clip(name): return tomllib.loads((ROOT/f"Tools/animation/clips/jinwoo_{name}.toml").read_text())
 def files(): return [(s, k, make.MADE/f"{s}_{k+1}.wav") for s, t in SOUNDS.items() for k in range(t["takes"])]
 
@@ -73,7 +76,7 @@ class Timing(unittest.TestCase):
     def hits(self, move): return [r["at"] for r in MOVES[move] if r.get("hit") and "at" in r]
     def test_blows_are_on_the_ticks_of_the_rules(self):
         first, count, every = (number(rf"strikes: new StrikeDef\(.*?{w}: (\d+)") for w in ("firstTick", "count", "everyTicks"))
-        self.assertEqual(self.hits("basic"), [windup("Jinwoo")])
+        self.assertEqual(self.hits("basic"), [stat("windupTicks")])
         self.assertEqual(self.hits("q"), [first+every*k for k in range(count)]+[number(r"finisher: new StrikeDef\(firstTick: (\d+)")])
         release = number(r"releaseTick: (\d+)"); self.assertEqual({r["at"] for r in MOVES["r"] if r["sound"] in ("r_kick", "r_dragon")}, {release})
     def test_and_on_the_ticks_of_the_clips(self):
@@ -97,7 +100,7 @@ class Game(unittest.TestCase):
     def test_the_blows_of_kite_and_braum_are_on_the_ticks_of_the_rules_too(self):
         for name, rows in (("Kite", {"q": "releaseTick", "r": "releaseTick"}), ("Braum", {"q": "firstTick", "r": "riseTick"})):
             kit = (ROOT/f"Game/Packages/com.relay.core/Runtime/Sim/Heroes/{name}/{name}Kit.cs").read_text()
-            self.assertIn(windup(name), [r["at"] for r in MOVES[f"{name.lower()}_basic"] if "at" in r])
+            self.assertIn(stat("windupTicks", name), [r["at"] for r in MOVES[f"{name.lower()}_basic"] if "at" in r])
             for move, word in rows.items():
                 part = kit[kit.index(f"            {move}: new AbilityDef"):]; tick = int(re.search(rf"{word}: (\d+)", part).group(1)); self.assertIn(tick, [r["at"] for r in MOVES[f"{name.lower()}_{move}"] if "at" in r], (name, move))
 

@@ -1,0 +1,7 @@
+{
+  "name": "Relay.Sim",
+  "rootNamespace": "Relay.Sim",
+  "references": [],
+  "noEngineReferences": true,
+  "autoReferenced": false
+}

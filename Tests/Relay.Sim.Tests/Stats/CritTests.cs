@@ -90,7 +90,7 @@ namespace Relay.Sim.Tests.Stats
             Assert.NotEqual(Throw(7, 3, 2_500, 500), Throw(7, 4, 2_500, 500));
 
             // Pinned, so that a server and a replay on another computer mean the same.
-            Assert.Equal("PINNED", string.Join(' ', Throw(20_261_223, 1, 2_500, 60).Select((c, i) => (c, i)).Where(x => x.c).Select(x => x.i)));
+            Assert.Equal("0 5 12 15 18 25 26 27 35 36 40 46 48 54 55", string.Join(' ', Throw(20_261_223, 1, 2_500, 60).Select((c, i) => (c, i)).Where(x => x.c).Select(x => x.i)));
         }
     }
 }

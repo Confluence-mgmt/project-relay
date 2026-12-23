@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>netstandard2.1</TargetFramework></PropertyGroup>
+  <ItemGroup><Compile Include="$(Assets)Runtime/**/*.cs" LinkBase="Relay.Game" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Core/Relay.Client/Relay.Client.csproj" />
+    <ProjectReference Include="../../../Core/Relay.Content/Relay.Content.csproj" />
+    <ProjectReference Include="../../../Core/Relay.Protocol/Relay.Protocol.csproj" />
+    <ProjectReference Include="../../../Core/Relay.Sim/Relay.Sim.csproj" />
+    <ProjectReference Include="../StandIns/Unity.InputSystem/Unity.InputSystem.csproj" />
+    <ProjectReference Include="../StandIns/UnityEngine/UnityStandIns.csproj" />
+  </ItemGroup>
+</Project>

@@ -22,6 +22,12 @@ namespace Relay.Game
         /// <summary>The first seat of the side the player picks on the title, with 1 for blue and 2 for red. Null while he has not.</summary>
         public int? Seat;
 
+        /// <summary>F went down in this frame, and F is down. Only for the Smith.</summary>
+        public bool Claim, HoldsClaim;
+
+        /// <summary>Where the rams of a claim should go: 1 or 2, or a click on the upper or lower half of the small map.</summary>
+        public Relay.Sim.SmithLane? Lane;
+
         /// <summary>A click on the small map: a place to walk to, whoever stands there.</summary>
         public MapPoint? WalkTo;
 

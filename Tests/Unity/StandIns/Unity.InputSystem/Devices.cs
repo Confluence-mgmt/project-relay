@@ -58,6 +58,7 @@ namespace UnityEngine.InputSystem
         public KeyControl tabKey { get; } = new KeyControl();
         public KeyControl enterKey { get; } = new KeyControl();
         public KeyControl numpadEnterKey { get; } = new KeyControl();
+        public KeyControl fKey { get; } = new KeyControl();
         public KeyControl digit1Key { get; } = new KeyControl();
         public KeyControl digit2Key { get; } = new KeyControl();
         public KeyControl pKey { get; } = new KeyControl();

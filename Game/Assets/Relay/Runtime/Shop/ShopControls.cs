@@ -57,6 +57,17 @@ namespace Relay.Game
             return Application.isFocused ? pressed : new ShopButtons { Mouse = pressed.Mouse };
         }
 
+        /// <summary>What the windows above the shop have left of it.</summary>
+        public static ShopButtons Left(ShopButtons read, in DuelButtons left)
+        {
+            if (!left.HasKeys) read = new ShopButtons { Click = read.Click, RightClick = read.RightClick };
+            read.Enter &= left.Again;
+            read.Click &= left.LeftClick;
+            read.RightClick &= left.RightClick;
+            read.Mouse = left.Mouse;
+            return read;
+        }
+
         /// <summary>Letters come by an event and not by asking, so that they are the ones on the keys of this keyboard. OnGUI gets none (activeInputHandler 1).</summary>
         private void Listen(Keyboard to)
         {

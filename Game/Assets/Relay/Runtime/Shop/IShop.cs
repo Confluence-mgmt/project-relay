@@ -6,6 +6,10 @@ namespace Relay.Game
     /// <summary>
     /// All that the shop on screen knows, and all that it can ask for. Everything in here is what the server said, never a guess. The window decides
     /// nothing: whether something can be bought, what it costs and what comes next are answered here.
+    /// <para>What it promises: slots, prices, <see cref="Next"/>, <see cref="WhyNot"/> and <see cref="UndoCount"/> are all of one and the same snapshot.
+    /// Every purchase, sale and undo that was done changes <see cref="Slots"/>, and with them <see cref="Version"/>. Every one that was not done calls
+    /// <see cref="ShopWindow.Refused"/> once. Until one of the two the window asks for nothing else, at most for a second. It is one object for a whole match,
+    /// and none after the match. Most of it is read on every frame, so reading must make nothing new.</para>
     /// </summary>
     public interface IShop
     {

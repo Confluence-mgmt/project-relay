@@ -13,6 +13,13 @@ namespace Relay.Game
     public sealed class ShopWindow
     {
         private const float DoubleClickSeconds = 0.35f, SayingSeconds = 1.8f, FadeSeconds = 0.15f;
+
+        /// <summary>
+        /// So long nothing else is asked for when no answer comes. At 140 ms of ping it is there after 240 ms: the way there and back, a tick, and two until the
+        /// next snapshot. An order that gets lost goes again after 200 ms and then after 400, so even two lost ones are in time.
+        /// </summary>
+        private const float AnswerSeconds = 1f;
+
         private const int LongestSearch = 18;
 
         private readonly ShopPainter painter = new ShopPainter();
@@ -20,7 +27,7 @@ namespace Relay.Game
         private bool wasOpenHere, hasSeen;
         private int hurtTick;
         private ItemId clicked;
-        private float last, clickedAt = -10f, saidAt = -10f;
+        private float last, clickedAt = -10f, saidAt = -10f, waitsUntil = -10f;
         private readonly ItemId[] before = new ItemId[ItemTable.SlotCount]; // what he had when the last version was read
         private int seenVersion;
 
@@ -88,7 +95,8 @@ namespace Relay.Game
         public void Forget()
         {
             Close();
-            hasSeen = false;
+            wasShown = hasSeen = false;
+            waitsUntil = -10f;
             Saying = null;
         }
 
@@ -147,8 +155,8 @@ namespace Relay.Game
         public void Filter(ref DuelButtons pressed, Camera view)
         {
             if (!wasShown && !IsShown || IsAside) return;
-            // Enter buys here, and the numbers belong to nobody outside.
-            pressed.Again = false;
+            // Enter buys here, and the numbers belong to nobody outside. Escape and the like are for one window only.
+            pressed.Again = pressed.HasKeys = false;
             pressed.Seat = null;
             if (Covers(view, pressed.Mouse))
             {
@@ -165,7 +173,11 @@ namespace Relay.Game
         }
 
         /// <summary>The server did not do it.</summary>
-        public void Refused(IShop shop, ShopRefusal why, float now) => Say(ShopText.Of(why, 0), now);
+        public void Refused(IShop shop, ShopRefusal why, float now)
+        {
+            waitsUntil = -10f;
+            Say(ShopText.Of(why, 0), now);
+        }
 
         // ---- what he does ----------------------------------------------------------------------------------------------------------------
 
@@ -263,26 +275,43 @@ namespace Relay.Game
             else Say("You have everything", now);
         }
 
+        // One thing at a time. Until the answer is here the prices, the next step and the slots are the old ones: V twice would buy one part twice, and a slot
+        // may hold something else by the time it is sold.
+        private bool IsWaiting(float now) => now < waitsUntil;
+
         private void Buy(IShop shop, ItemId item, float now)
         {
-            if (item == ItemId.None) return;
+            if (item == ItemId.None || IsWaiting(now)) return;
             ShopRefusal why = shop.WhyNot(item);
-            if (why == ShopRefusal.None) shop.Buy(item);
+            if (why == ShopRefusal.None)
+            {
+                waitsUntil = now + AnswerSeconds;
+                shop.Buy(item);
+            }
             else Say($"{ItemTable.Of(item).Name}: {ShopText.Of(why, shop.PriceNow(item) - shop.Gold)}", now);
         }
 
         private void Sell(IShop shop, int slot, float now)
         {
-            if (slot < 0) return;
+            if (slot < 0 || IsWaiting(now)) return;
             if (!shop.IsOpen) Say(ShopText.Of(ShopRefusal.NotAtHome, 0), now);
-            else shop.Sell(slot);
+            else
+            {
+                waitsUntil = now + AnswerSeconds;
+                shop.Sell(slot);
+            }
         }
 
         private void TakeBack(IShop shop, float now)
         {
+            if (IsWaiting(now)) return;
             if (!shop.IsOpen) Say(ShopText.Of(ShopRefusal.NotAtHome, 0), now);
             else if (shop.UndoCount == 0) Say(ShopText.Of(ShopRefusal.NothingToUndo, 0), now);
-            else shop.Undo();
+            else
+            {
+                waitsUntil = now + AnswerSeconds;
+                shop.Undo();
+            }
         }
 
         // Said only when it is true, not when it is asked for.
@@ -293,6 +322,8 @@ namespace Relay.Game
             for (int slot = 0; slot < slots.Count; slot++)
             {
                 if (hasSeen && slots[slot] != before[slot] && slots[slot] != ItemId.None) Say($"{ItemTable.Of(slots[slot]).Name} is yours", now);
+                // The answer. Another version alone is none: he may only have a new level.
+                if (slots[slot] != before[slot]) waitsUntil = -10f;
                 before[slot] = slots[slot];
             }
             if (PickedSlot >= 0 && slots[PickedSlot] == ItemId.None) PickedSlot = -1;

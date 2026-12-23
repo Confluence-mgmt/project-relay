@@ -67,10 +67,21 @@ namespace Relay.Game.Tests
             (Goals, isSwapped, Version) = (build.Swapped(), true, Version + 1);
         }
 
+        /// <summary>The server is far away: nothing is done before <see cref="Answer"/>.</summary>
+        public bool IsFar { get; set; }
+
+        private readonly Queue<Func<ShopRefusal>> open = new Queue<Func<ShopRefusal>>();
+
+        public void Answer()
+        {
+            while (open.Count > 0) if (open.Dequeue()() == ShopRefusal.None) Version++;
+        }
+
         private void Do(string what, Func<ShopRefusal> how)
         {
             Asked.Add(what);
-            if (how() == ShopRefusal.None) Version++;
+            open.Enqueue(how);
+            if (!IsFar) Answer();
         }
     }
 
@@ -87,6 +98,9 @@ namespace Relay.Game.Tests
         /// <summary>What is left for the fight.</summary>
         public DuelButtons Fight;
 
+        /// <summary>A window over the shop. Null for none.</summary>
+        public IGameWindow Above { get; set; }
+
         /// <summary>To measure what everything else costs.</summary>
         public bool IsOff { get; set; }
 
@@ -97,6 +111,7 @@ namespace Relay.Game.Tests
             if (IsOff) return;
             Screen.Update(View, Time.unscaledTime);
             Fight = DuelControls.Read(View);
+            Above?.Filter(ref Fight, View);
             Screen.Filter(ref Fight, View);
         }
 

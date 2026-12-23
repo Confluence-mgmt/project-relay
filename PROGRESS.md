@@ -10,7 +10,7 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 - Phases: 1 is done but for its written proof (T-016). 2 and 3 are about half done and run side by side. 4 has begun with rules only. Every phase is approved
 - Look A chosen (R40), only the map is bought (R48). The tickets' states are in `docs/tickets/README.md`. Six jobs stand on T-110 (#114), so it merges the moment it is approved. T-016 waits only for a fresh build on Michael's PC
 - Michael played his first whole match on 23 December: `docs/VISION.md` point 6, R108 to R110. **He plays only big milestones from now on (R111)**: `docs/ROADMAP.md`, "The next big test"
-- Rules versions are handed out: main 1.42 (protocol 12), T-112 1.43, T-123 1.44, then the next free number
+- Rules versions are handed out: main 1.42 (protocol 12), T-137 Vex 1.43 (13), T-136 Sable 1.44, T-138 Mira 1.45; T-127, T-112, T-123, T-130, T-131 take the next free number when they merge. Rulings: R135 is Vex, next is R136
 - The new bots (T-066) break a core in 66 to 78% of equal matches. Compare rule sets with them, never read their minutes as what people do. Ideas to end matches: play the Smith's rams first, then gates that burn down from 11:00
 - Next up: stats, buying and trees alive in the match, then T-131, T-134, T-070. Bodies of Sable, Vex and Mira are made beside it
 - Michael's design direction is in `docs/VISION.md`. Pace is answered: `docs/design/PACE.md`, tickets T-067 to T-071

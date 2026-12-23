@@ -474,7 +474,7 @@ namespace Relay.Server.Tests
         [Fact]
         public void A_crash_shows_nobody_who_is_hidden()
         {
-            var hidingPlace = new Vec2(-14_321, 19_123);
+            var hidingPlace = new Vec2(-19_321, 13_123);
             var world = World(JinwooKit.Practice);
             var crash = new CrashAfterAStep(60, w => w.Heroes[3].Position = hidingPlace);
             var rig = new HostRig(Settings(2), new Simulation(world, crash, new MovementStage(), new CombatStage(), MatchMaps.Crossroads.Map));
@@ -596,7 +596,7 @@ namespace Relay.Server.Tests
             var rig = new HostRig(Settings(3), new Simulation(world, MatchMaps.Crossroads.Map));
             world.Heroes[0].Position = new Vec2(-26_000, 13_250); // 6 m from the brush
             world.Heroes[3].Position = InBrush;
-            world.Heroes[4].Position = new Vec2(-18_000, 17_000); // on the path, in plain sight
+            world.Heroes[4].Position = new Vec2(-22_000, 16_000); // on the path, in plain sight
             var old = rig.Seated(0, acknowledges: true);
             var hiding = rig.Seat(3);
             rig.Seat(4);
@@ -647,11 +647,11 @@ namespace Relay.Server.Tests
             Assert.Equal((SimEventKind.CastStarted, 4), (cast.Kind, cast.SourceId));
 
             // A shot into the brush can hit him. Whoever fired it is not told (SPEC section 38).
-            world.Heroes[0].Position = new Vec2(-21_000, 16_000);
+            world.Heroes[0].Position = new Vec2(-26_000, 13_250);
             int hp = world.Heroes[3].Hp;
             Vec2 way = world.Heroes[3].Position - world.Heroes[0].Position;
             back.Order(1, Verb.CastR, x: way.X, y: way.Y);
-            world.Heroes[4].Position = new Vec2(-27_000, 13_000); // out of the way
+            world.Heroes[4].Position = new Vec2(-27_000, 17_000); // out of the way
             rig.Run(1200);
             Assert.Equal(hp - 300, world.Heroes[3].Hp);
             Assert.Contains(hiding.Received.OfType<CombatEventMessage>(), e => e.Kind == SimEventKind.Damage && e.TargetId == 4);

@@ -1,0 +1,115 @@
+# The left blade: from across his right hip a rising backhand, out to his far left. It is the first cut in reverse, so the two can alternate for ever. Drawn to land on 6.
+name = "vex_cut_l"
+use = "vex_stance"
+ticks = 22
+legs = "stand"
+[marks]
+strike = { rule = "basic", drawn = 6 }
+[lead]
+hips = 0.8
+chest = 0.4
+
+[poses.load]      # both hands on his right, the left blade under the right arm
+hips = [0.08, -0.06, -0.42]
+hips_rot = [-40, 24, 2]
+chest_rot = [-62, 42, 6]
+head_rot = [-6, 14, 0]
+hand_l = [0.22, 0.46, 0.82]
+hand_r = [0.62, 0.02, 1.14]
+elbow_l = 70
+elbow_r = 92
+blade_l = [-74, -6, -84]
+blade_r = [-70, 22, 84]
+
+[poses.strike]      # up through the middle
+hips = [-0.02, 0.14, -0.34]
+hips_rot = [-10, 20, 0]
+chest_rot = [-12, 32, -4]
+head_rot = [2, 12, 0]
+hand_l = [-0.18, 0.84, 1.12]
+hand_r = [0.62, -0.02, 0.98]
+elbow_l = 80
+elbow_r = 88
+blade_l = [-4, 8, -92]
+blade_r = [-96, 0, 84]
+
+[poses.through]      # open: the chest looks left, arms wide
+hips = [-0.08, 0.1, -0.3]
+hips_rot = [10, 16, -4]
+chest_rot = [34, 26, -10]
+head_rot = [8, 12, 0]
+hand_l = [-0.7, 0.44, 1.3]
+hand_r = [0.52, -0.22, 0.92]
+elbow_l = 92
+elbow_r = 88
+blade_l = [76, 22, -84]
+blade_r = [-128, -8, 82]
+
+[[key]]
+at = 0
+pose = "guard"
+
+[[key]]
+at = 3
+pose = "load"
+
+[[key]]
+at = 3.8
+pose = "load"
+chest_rot = [-66, 43, 7]
+
+[[key]]
+at = 6
+pose = "strike"
+arrive = 1.3
+leave = 1
+
+[[key]]
+at = 7.8
+pose = "through"
+leave = 0.5
+
+[[key]]
+at = 10.5
+pose = "through"
+chest_rot = [38, 25, -11]
+
+[[key]]
+at = 16
+pose = "guard"
+chest_rot = [-12, 34, -2]
+hand_l = [-0.5, 0.52, 1.06]
+
+[[key]]
+at = 22
+pose = "guard"
+
+[[feet]]
+at = 0
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -56, 0]
+
+[[feet]]
+at = 3.4
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -60, 4]
+
+[[feet]]
+at = 6
+foot_l = [-0.24, 0.4, 0, 12, 0]
+foot_r = [0.3, -0.34, 0, -36, 26]
+
+[[feet]]
+at = 10.5
+foot_l = [-0.24, 0.4, 0, 20, 0]
+foot_r = [0.3, -0.34, 0, -26, 32]
+
+[[feet]]
+at = 17
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -50, 6]
+
+[[feet]]
+at = 22
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -56, 0]

@@ -1,0 +1,438 @@
+{
+"source": "Project Relay, Tools/characters/vex (T-141)",
+"blades": {
+"l": {
+"point": [
+0.29281,
+0.89887,
+0.32602
+],
+"edge": [
+-0.41599,
+0.72565,
+-0.54808
+],
+"long": 0.693
+},
+"r": {
+"point": [
+-0.29281,
+0.89887,
+0.32602
+],
+"edge": [
+0.41599,
+0.72565,
+-0.54808
+],
+"long": 0.693
+}
+},
+"bones": [
+{
+"name": "root",
+"parent": null,
+"head": [
+-0.0,
+-0.0,
+0.0
+]
+},
+{
+"name": "pelvis",
+"parent": "root",
+"head": [
+-0.0,
+-0.05422,
+1.01509
+]
+},
+{
+"name": "spine_01",
+"parent": "pelvis",
+"head": [
+-0.0,
+-0.02365,
+1.10119
+]
+},
+{
+"name": "spine_02",
+"parent": "spine_01",
+"head": [
+-0.0,
+-0.01497,
+1.15836
+]
+},
+{
+"name": "spine_03",
+"parent": "spine_02",
+"head": [
+-0.0,
+-0.02363,
+1.21629
+]
+},
+{
+"name": "neck_01",
+"parent": "spine_03",
+"head": [
+-0.0,
+0.01194,
+1.56848
+]
+},
+{
+"name": "Head",
+"parent": "neck_01",
+"head": [
+-0.0,
+0.04314,
+1.67684
+]
+},
+{
+"name": "clavicle_l",
+"parent": "spine_03",
+"head": [
+-0.02222,
+0.02536,
+1.4963
+]
+},
+{
+"name": "upperarm_l",
+"parent": "clavicle_l",
+"head": [
+-0.20773,
+0.01826,
+1.46922
+]
+},
+{
+"name": "lowerarm_l",
+"parent": "upperarm_l",
+"head": [
+-0.3842,
+0.01987,
+1.27193
+]
+},
+{
+"name": "hand_l",
+"parent": "lowerarm_l",
+"head": [
+-0.5153,
+0.20611,
+1.14726
+]
+},
+{
+"name": "thigh_l",
+"parent": "pelvis",
+"head": [
+-0.10316,
+-0.00321,
+1.01646
+]
+},
+{
+"name": "calf_l",
+"parent": "thigh_l",
+"head": [
+-0.14708,
+0.02726,
+0.54243
+]
+},
+{
+"name": "foot_l",
+"parent": "calf_l",
+"head": [
+-0.19878,
+0.01037,
+0.07203
+]
+},
+{
+"name": "ball_l",
+"parent": "foot_l",
+"head": [
+-0.19493,
+0.15507,
+0.02827
+]
+},
+{
+"name": "clavicle_r",
+"parent": "spine_03",
+"head": [
+0.02222,
+0.02536,
+1.4963
+]
+},
+{
+"name": "upperarm_r",
+"parent": "clavicle_r",
+"head": [
+0.20773,
+0.01826,
+1.46922
+]
+},
+{
+"name": "lowerarm_r",
+"parent": "upperarm_r",
+"head": [
+0.3842,
+0.01987,
+1.27193
+]
+},
+{
+"name": "hand_r",
+"parent": "lowerarm_r",
+"head": [
+0.5153,
+0.20611,
+1.14726
+]
+},
+{
+"name": "thigh_r",
+"parent": "pelvis",
+"head": [
+0.10316,
+-0.00321,
+1.01646
+]
+},
+{
+"name": "calf_r",
+"parent": "thigh_r",
+"head": [
+0.14708,
+0.02726,
+0.54243
+]
+},
+{
+"name": "foot_r",
+"parent": "calf_r",
+"head": [
+0.19878,
+0.01037,
+0.07203
+]
+},
+{
+"name": "ball_r",
+"parent": "foot_r",
+"head": [
+0.19493,
+0.15507,
+0.02827
+]
+},
+{
+"name": "tail_l1",
+"parent": "spine_03",
+"head": [
+-0.0405,
+-0.10056,
+1.57298
+]
+},
+{
+"name": "tail_l2",
+"parent": "tail_l1",
+"head": [
+-0.072,
+-0.12756,
+1.33448
+]
+},
+{
+"name": "tail_l3",
+"parent": "tail_l2",
+"head": [
+-0.1035,
+-0.15456,
+1.09598
+]
+},
+{
+"name": "tail_l4",
+"parent": "tail_l3",
+"head": [
+-0.135,
+-0.18156,
+0.85748
+]
+},
+{
+"name": "tail_r1",
+"parent": "spine_03",
+"head": [
+0.0405,
+-0.10056,
+1.57298
+]
+},
+{
+"name": "tail_r2",
+"parent": "tail_r1",
+"head": [
+0.072,
+-0.12756,
+1.37048
+]
+},
+{
+"name": "tail_r3",
+"parent": "tail_r2",
+"head": [
+0.1035,
+-0.15456,
+1.16798
+]
+},
+{
+"name": "tail_r4",
+"parent": "tail_r3",
+"head": [
+0.135,
+-0.18156,
+0.96548
+]
+},
+{
+"name": "skirt_fl1",
+"parent": "pelvis",
+"head": [
+-0.10367,
+0.09033,
+1.03819
+]
+},
+{
+"name": "skirt_fl2",
+"parent": "skirt_fl1",
+"head": [
+-0.10367,
+0.09033,
+0.90319
+]
+},
+{
+"name": "skirt_fr1",
+"parent": "pelvis",
+"head": [
+0.10367,
+0.09033,
+1.03819
+]
+},
+{
+"name": "skirt_fr2",
+"parent": "skirt_fr1",
+"head": [
+0.10367,
+0.09033,
+0.90319
+]
+},
+{
+"name": "skirt_sl1",
+"parent": "pelvis",
+"head": [
+-0.11565,
+-0.07549,
+1.03819
+]
+},
+{
+"name": "skirt_sl2",
+"parent": "skirt_sl1",
+"head": [
+-0.11565,
+-0.07549,
+0.90319
+]
+},
+{
+"name": "skirt_sr1",
+"parent": "pelvis",
+"head": [
+0.11565,
+-0.07549,
+1.03819
+]
+},
+{
+"name": "skirt_sr2",
+"parent": "skirt_sr1",
+"head": [
+0.11565,
+-0.07549,
+0.90319
+]
+},
+{
+"name": "blade_l",
+"parent": "hand_l",
+"head": [
+-0.55722,
+0.32201,
+1.0523
+]
+},
+{
+"name": "blade_r",
+"parent": "hand_r",
+"head": [
+0.55722,
+0.32201,
+1.0523
+]
+},
+{
+"name": "chest",
+"parent": "spine_03",
+"head": [
+-0.0,
+0.09637,
+1.31629
+]
+},
+{
+"name": "fx_origin",
+"parent": "spine_03",
+"head": [
+-0.0,
+0.42638,
+1.31629
+]
+},
+{
+"name": "middle_01_l",
+"parent": "hand_l",
+"head": [
+-0.55722,
+0.32201,
+1.0523
+]
+},
+{
+"name": "middle_01_r",
+"parent": "hand_r",
+"head": [
+0.55722,
+0.32201,
+1.0523
+]
+}
+]
+}

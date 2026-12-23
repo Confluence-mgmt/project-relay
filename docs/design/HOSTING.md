@@ -135,3 +135,9 @@ If the machine itself goes down, all matches are void and all rooms are gone. Th
 | Certificates, a name on the internet, a database for results | When it leaves this machine ([SERVICE.md](SERVICE.md)) |
 | The restart rule, again before we rent | With `on-failure:5` the box does not come back by itself after the host restarts. `unless-stopped` would, but it would also try for ever when a box refuses to start |
 | Load on the real machine | `relay-load` there, before the first evening |
+
+## Order of an update (review of T-143)
+
+1. Update the service first, then the game. An older game on a newer service works, because unknown fields are ignored. A newer game on an older
+   service does not: it says "line lost" where the truth is "wrong version".
+2. Raise `GameVersion.Build` only when an older game must no longer play.

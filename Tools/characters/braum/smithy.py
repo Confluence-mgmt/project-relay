@@ -139,5 +139,5 @@ class Smithy:
                     u = (k + t) / parts; q = math.radians(a0 + (a1 - a0) * (u + (.05 / parts if t == 1 else 0))); wd = width * (1.04 - .08 * t) * (1 - .10 * u); rr = r + thick * (.16 * (parts - 1 - k)) + thick * .30 * (1 - t); o = np.array([math.cos(q), 0, math.sin(q)])
                     rows.append([bar_ + o * (rr + thick * b) + np.array([0, y + slant * u + wd * a, 0]) for a, b in sec])
             return np.array(rows)
-        hi = made(9, [(-.5, 0), (-.5, .45), (-.36, .86), (-.14, 1), (.14, 1), (.36, .86), (.5, .45), (.5, 0)]); lo = made(2, [(-.5, 0), (-.46, .62), (0, 1.), (.46, .62), (.5, 0)]); P, F = hi.reshape(-1, 3), grid(len(hi), 8, True) + [list(range(8)), list(range((len(hi) - 1) * 8, len(hi) * 8))[::-1]]
+        hi = made(9, [(-.5, 0), (-.5, .45), (-.36, .86), (-.14, 1), (.14, 1), (.36, .86), (.5, .45), (.5, 0)]); lo = made(4, [(-.5, 0), (-.46, .66), (0, 1.06), (.46, .66), (.5, 0)]); P, F = hi.reshape(-1, 3), grid(len(hi), 8, True) + [list(range(8)), list(range((len(hi) - 1) * 8, len(hi) * 8))[::-1]]
         self.put(name, paint, (P, F), at, K, bones, tint, 0, sheet(lo, False, (1, 1)))

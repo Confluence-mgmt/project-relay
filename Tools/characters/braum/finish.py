@@ -49,7 +49,7 @@ def finish(g):
         if not k.any(): continue
         bend = at[k] + .010 * np.stack([noise(at[k] * [9, 9, 14], seed, 1), noise(at[k] * [9, 9, 14], seed + 1, 1), 0 * at[k][:, 0]], 1); a1, a2 = noise(bend * [230, 230, 9], seed + 2, 2), noise(bend * [120, 120, 5], seed + 3, 2); gap = step(-a2, .35, .95); col[k] *= (1 + tone * a1 + .18 * a2)[:, None] * (1 - deep * gap)[:, None]; rough[k] = np.clip(.62 + .12 * a1, .4, .95); hgt[k] = 1.5 * a1 - 1.6 * gap
     k = kindof == "enamel"
-    if k.any(): e = worn(.0050, .5)[k]; chip = step(noise(at[k] * 30, 91, 2), .78, .86); w_ = np.maximum(e, chip) * .8; col[k] = col[k] * (.72 + .36 * step(h[k], -.1, .8) + .28 * step(h[k], .90, .925))[:, None] * (1 - w_)[:, None] + np.array([.30, .34, .40]) * w_[:, None]; rough[k] = .60; hgt[k] = -1.6 * chip
+    if k.any(): e = worn(.0050, .5)[k]; chip = step(noise(at[k] * 24, 91, 3), .98, 1.03); w_ = np.maximum(e, chip) * .8; col[k] = col[k] * (.72 + .36 * step(h[k], -.1, .8) + .28 * step(h[k], .90, .925))[:, None] * (1 - w_)[:, None] + np.array([.30, .34, .40]) * w_[:, None]; rough[k] = .60; hgt[k] = -1.6 * chip
     H = np.zeros((SIZE, SIZE)); H[R, C] = hgt; own = np.zeros((SIZE, SIZE), bool); own[R, C] = True
     for ax_, s in ((0, 1), (0, -1), (1, 1), (1, -1)): own &= np.roll(own, s, ax_)
     nm[..., 0] -= np.where(own, np.gradient(H, axis=1), 0) * .055; nm[..., 1] += np.where(own, np.gradient(H, axis=0), 0) * .055; col = col.clip(0, 1); q[R, C] = np.where(col < .0031308, col * 12.92, 1.055 * col ** (1 / 2.4) - .055); mk[R, C, 1] = rough; mk[R, C, 0] = metal

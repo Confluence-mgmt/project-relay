@@ -150,6 +150,7 @@ namespace Relay.Game.Tests
             Press();
             waiting.Order(Verb.Move, later, null, 0.1);
             waiting.Order(Verb.AttackTarget, later, null, 0.1);
+            waiting.Order(Verb.Recall, later, null, 0.1);
             waiting.Refused(new OrderRefusedMessage(7, OrderRefusal.NoSuchTarget));
             waiting.Refused(new OrderRefusedMessage(5, OrderRefusal.Busy)); // about something from before
             waiting.Started(AbilitySlot.Q);

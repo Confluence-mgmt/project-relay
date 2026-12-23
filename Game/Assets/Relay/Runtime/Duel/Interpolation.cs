@@ -36,6 +36,9 @@ namespace Relay.Game
         // Faster than any hero moves, also in a dash. Whoever is further away was out of sight, dead or put there in between.
         private const float LongestStepMetres = 1f;
 
+        // And after a second without news a hero may have died and come back, or gone home. A dash and some steps are less than this.
+        private const float LongestWayMetres = 6f;
+
         /// <param name="recent">Oldest first. Some may be missing in between.</param>
         /// <param name="tick">Usually <see cref="ServerClock.Shown"/>.</param>
         /// <param name="poses">Emptied first.</param>
@@ -53,9 +56,7 @@ namespace Relay.Game
                 var hero = before.Heroes[i];
                 MapPoint position = MapPoint.From(hero.Position), facing = Unit(hero.Facing);
                 bool isAlive = hero.Hp > 0;
-                // One who comes back to life does not glide home over the map.
-                if (after != null && TryFind(after, hero.EntityId, out var next) && isAlive == next.Hp > 0
-                    && (MapPoint.From(next.Position) - position).Length <= LongestStepMetres * (after.Tick - before.Tick))
+                if (after != null && TryFind(after, hero.EntityId, out var next) && HasWalked(hero, next, before.Tick, after.Tick))
                 {
                     position = MapPoint.Lerp(position, MapPoint.From(next.Position), part);
                     MapPoint turned = MapPoint.Lerp(facing, Unit(next.Facing), part);
@@ -64,6 +65,15 @@ namespace Relay.Game
                 }
                 poses.Add(new HeroPose(hero.EntityId, hero.Team, position, facing, isAlive));
             }
+        }
+
+        /// <summary>False for a jump: back to life at the fountain, home by a recall, or further than anybody gets by himself. That is never a way to glide.</summary>
+        private static bool HasWalked(in HeroSnapshot hero, in HeroSnapshot next, int from, int to)
+        {
+            if (hero.Hp > 0 != next.Hp > 0) return false;
+            // His recall is over and its time was up. Also when he pressed the button again at home, and when home is only a few steps away.
+            if (hero.RecallStartTick is int start && next.RecallStartTick != start && to >= start + RecallStage.ChannelTicks) return false;
+            return (MapPoint.From(next.Position) - MapPoint.From(hero.Position)).Length <= System.Math.Min(LongestWayMetres, LongestStepMetres * (to - from));
         }
 
         /// <summary>By id, never by place in the list: the server may leave heroes out.</summary>

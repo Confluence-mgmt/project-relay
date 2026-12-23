@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Relay.Game
 {
-    /// <summary>Something the own hero does for a while and that a blow can stop. For recall, which comes with ticket T-080.</summary>
+    /// <summary>Something the own hero does for a while and that a blow can stop. A recall, see <see cref="RecallShow"/>.</summary>
     public readonly struct ChannelShow
     {
         public ChannelShow(string name, float done)
@@ -116,7 +116,7 @@ namespace Relay.Game
             float scale = pen.Scale;
             var box = new Rect(area.center.x - 160f * scale, area.yMax - 270f * scale, 320f * scale, 26f * scale);
             pen.Fill(new Rect(box.x - 2f, box.y - 2f, box.width + 4f, box.height + 4f), Color.black);
-            pen.Fill(new Rect(box.x, box.y, box.width * Mathf.Clamp01(channel.Done), box.height), new Color(0.35f, 0.65f, 1f));
+            pen.Fill(new Rect(box.x, box.y, box.width * Mathf.Clamp01(channel.Done), box.height), Palette.Recall);
             pen.Write(box, channel.Name, 18, Color.white);
         }
 

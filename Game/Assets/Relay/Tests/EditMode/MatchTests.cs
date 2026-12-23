@@ -245,6 +245,55 @@ namespace Relay.Game.Tests
         }
 
         [Test]
+        public void What_ended_the_recall()
+        {
+            var show = new RecallShow();
+            int number = 0;
+            string End(int tick, int amount = 0, int hero = Me)
+            {
+                show.Hear(new AnnouncementMessage(tick, ++number, MatchEventKind.RecallEnded, hero, EntityIds.None, null, new Vec2(0, 0), amount), Me);
+                bool isSaid = show.TryTakeEnd(out string line);
+                Assert.AreEqual(line != null, isSaid);
+                Assert.IsFalse(show.TryTakeEnd(out _), "once");
+                return line;
+            }
+            void Happen(int tick, SimEventKind kind, int source, int target, int amount = 10) =>
+                show.Hear(new CombatEventMessage(tick, ++number, 1, source, target, kind, amount, SimEventFlags.None), Me);
+
+            Assert.AreEqual("You are home.", End(250, 1));
+            Assert.IsNull(End(250, 0, hero: 2), "a friend's");
+            Assert.AreEqual("Recall stopped.", End(260));
+
+            Happen(300, SimEventKind.Damage, Foe, Me);
+            Assert.AreEqual("RED 1 hit you. Recall stopped.", End(300));
+            Happen(310, SimEventKind.ShieldDamaged, EntityIds.None, Me);
+            Assert.AreEqual("Somebody hit you. Recall stopped.", End(310));
+            Happen(320, SimEventKind.Damage, 101, Me);
+            show.Ordered(Verb.Move);
+            Assert.AreEqual("You moved. Recall stopped.", End(321), "the blow was before");
+            Happen(330, SimEventKind.Blocked, Foe, Me);
+            Happen(330, SimEventKind.Damage, Me, Foe);
+            show.Ordered(Verb.AttackTarget);
+            Assert.AreEqual("You attacked. Recall stopped.", End(330), "nothing got through to him");
+
+            // A skill that is refused ends nothing.
+            show.Ordered(Verb.CastQ);
+            Assert.AreEqual("You attacked. Recall stopped.", End(340));
+            Happen(350, SimEventKind.CastStarted, Me, EntityIds.None, (int)AbilitySlot.E);
+            Assert.AreEqual("You used a skill. Recall stopped.", End(350));
+            show.Ordered(Verb.Recall);
+            Assert.AreEqual("Recall stopped.", End(360));
+            show.Ordered(Verb.Stop);
+            Assert.AreEqual("Recall stopped.", End(370));
+
+            // Whoever watches somebody vanish hears that he is no longer there. One that was stopped is still in sight.
+            Assert.AreEqual("RED 1 has gone home", Line(Foe, 1));
+            Assert.IsNull(Line(Foe, 0));
+            Assert.IsNull(Line(Me, 1));
+            string Line(int hero, int amount) => MatchText.Of(new AnnouncementMessage(400, 1, MatchEventKind.RecallEnded, hero, EntityIds.None, null, new Vec2(0, 0), amount), Me);
+        }
+
+        [Test]
         public void A_line_is_only_written_when_its_number_changes()
         {
             var kept = new KeptText();

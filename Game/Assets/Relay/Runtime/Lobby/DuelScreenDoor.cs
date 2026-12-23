@@ -11,6 +11,7 @@ namespace Relay.Game
         public static readonly Trouble NoWay = new Trouble("This version of the game cannot reach the match server.", "Leave the room, close the game and update it.");
         public static readonly Trouble NoMap = new Trouble("The map could not be made.", "Close the game and start it again.");
         public static readonly Trouble Broken = new Trouble("Your game and the match server do not fit together.", "Leave the room, close the game and update it.");
+        public static readonly Trouble NotLetIn = new Trouble("The match does not let you in.", "Leave it and try again. If that does not help, close the game and start it again.");
 
         private readonly DuelScreen screen;
         private readonly Func<string, int, IChannel> connect;

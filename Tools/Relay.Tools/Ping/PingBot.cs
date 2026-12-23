@@ -33,7 +33,6 @@ namespace Relay.Tools
         private readonly int[] _notBefore = new int[AbilitySlots.Count];
 
         private int _now;                       // the newest tick he was told about
-        private int _lag = 2;                   // how many ticks later than that an order starts. Measured with every button
         private int _lockedUntil, _nextIdea, _awayUntil;
         private AbilitySlot? _asked;            // pressed, and no answer yet
         private int _askedAt;
@@ -41,6 +40,12 @@ namespace Relay.Tools
         private Vec2? _firstGoal, _lastSeen;
         private bool _hasRun, _hasMet;
         private int _attacking, _orderedAt = -RepeatTicks;
+
+        /// <summary>
+        /// The tick on which the server carries out what he orders now. His own hero is drawn that far ahead of all others, so he sees it, like a
+        /// person who has got used to his ping. A guess from his own last buttons was 1 to 6 ticks too early, and his guards that much too late.
+        /// </summary>
+        private int Start => Math.Max(_now, (int)_client.Own!.Tick) + 1;
 
         /// <summary>One hit that is on its way.</summary>
         private sealed class Threat
@@ -103,7 +108,7 @@ namespace Relay.Tools
             if (_asked != null && _now - _askedAt > AnswerTicks) _asked = null;
             if (_asked != null) return;
 
-            int start = _now + _lag;
+            int start = Start;
             if (_guarding != null && start > _guarding.HitTick) _guarding = null;
             if (_dodging != null && start > _dodging.HitTick) _dodging = null;
             if (start < _lockedUntil) return;
@@ -165,7 +170,7 @@ namespace Relay.Tools
                 if (HasIdea(foe, way, distance)) return;
             }
             // The server ends a chase when the target is out of sight, also when he is back before the next snapshot.
-            bool isOver = _now - _orderedAt > _lag + 4 && view.Own!.Order != OrderKind.Attack;
+            bool isOver = _now - _orderedAt > Start - _now + 4 && view.Own!.Order != OrderKind.Attack;
             if (_attacking == foe.EntityId && !isOver && _now - _orderedAt < RepeatTicks) return;
             if (!_client.Attack(foe.EntityId)) return;
             _attacking = foe.EntityId;
@@ -203,7 +208,7 @@ namespace Relay.Tools
                 hit.HitTick = e.Tick + _theirs.Basic.WindupTicks + (speed == 0 ? 0 : TicksFor(distance - _mine.RadiusMm, speed));
                 if (CanGuard(hit) && Wants(AbilitySlot.W, 35)) _guarding = hit;
             }
-            if (e.Kind == SimEventKind.CastStarted && _theirs.Ability((AbilitySlot)e.Amount) is AbilityDef ability && SeeHit(ability, e.Tick, distance, hit))
+            if (e.Kind == SimEventKind.CastStarted && _theirs.Ability((AbilitySlot)e.Amount) is AbilityDef ability && SeeHit(ability, e.Tick, view.Tick, distance, hit))
             {
                 if (CanGuard(hit) && Wants(AbilitySlot.W, 55)) _guarding = hit;
                 else if (CanStepAway && IsReady(AbilitySlot.E) && Wants(AbilitySlot.E, 60)) _dodging = hit;
@@ -217,7 +222,7 @@ namespace Relay.Tools
         }
 
         /// <summary>When the hit of this ability that is most worth an answer comes. False when none can reach him.</summary>
-        private bool SeeHit(AbilityDef ability, int start, long distance, Threat hit)
+        private bool SeeHit(AbilityDef ability, int start, int seen, long distance, Threat hit)
         {
             if ((ability.Finisher ?? ability.Strikes) is StrikeDef strike)
             {
@@ -233,7 +238,8 @@ namespace Relay.Tools
             if (!(ability.Dash is DashDef dash) || !dash.Hit.HasValue) return false;
             long gap = Math.Max(0, distance - _mine.RadiusMm - _theirs.RadiusMm);
             hit.IsStraight = true;
-            hit.HitTick = start + dash.FirstTick + (int)(gap * dash.Ticks / dash.DistanceMm);
+            // By the time he notices, the other one is often on his way already, and only the rest of it is still to come.
+            hit.HitTick = Math.Max(start + dash.FirstTick, seen) + (int)(gap * dash.Ticks / dash.DistanceMm);
             return gap <= dash.DistanceMm;
         }
 
@@ -245,11 +251,11 @@ namespace Relay.Tools
         private bool Wants(AbilitySlot slot, int percent) => _random.Next(100) < (_back[(int)slot].Count == 0 ? 2 * percent : percent);
 
         private bool CanGuard(Threat hit) =>
-            _guarding == null && _asked == null && IsReady(AbilitySlot.W) && _lockedUntil < hit.HitTick - 1 && _now + _lag <= hit.HitTick;
+            _guarding == null && _asked == null && IsReady(AbilitySlot.W) && _lockedUntil < hit.HitTick - 1 && Start <= hit.HitTick;
 
         private bool IsReady(AbilitySlot slot)
         {
-            int start = _now + _lag;
+            int start = Start;
             return _mine.Ability(slot) is AbilityDef ability && start >= _notBefore[(int)slot] && _back[(int)slot].Count(b => b > start) < ability.Charges;
         }
 
@@ -260,9 +266,7 @@ namespace Relay.Tools
             back.Add(Math.Max(tick, back.Count == 0 ? 0 : back[^1]) + ability.CooldownTicks);
             _notBefore[(int)slot] = tick + ability.TicksBetweenCasts;
             _lockedUntil = tick + ability.ControlTick;
-            if (_asked != slot) return;
-            _asked = null;
-            _lag = Math.Clamp(tick - _askedAt, 0, 15);
+            if (_asked == slot) _asked = null;
         }
 
         private bool Press(AbilitySlot slot, Vec2 aim)

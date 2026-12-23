@@ -28,7 +28,7 @@ namespace Relay.Game
     {
         // What one writes with.
         public static readonly Lettering Title = new Lettering(Face.Display, 120), Heading = new Lettering(Face.Display, 40), Name = new Lettering(Face.Display, 27);
-        public static readonly Lettering Number = new Lettering(Face.Strong, 23), Body = new Lettering(Face.Text, 18), Small = new Lettering(Face.Text, 15);
+        public static readonly Lettering Number = new Lettering(Face.Strong, 23), Clock = new Lettering(Face.Strong, 30), Key = new Lettering(Face.Strong, 34), Body = new Lettering(Face.Text, 18), Small = new Lettering(Face.Text, 15), Caption = new Lettering(Face.Text, 14);
 
         // Grounds, from the one that lies on the game up to the one that is nearest.
         public static readonly Color Veil = new Color(0.03f, 0.05f, 0.07f, 0.80f);
@@ -37,13 +37,19 @@ namespace Relay.Game
         public static readonly Color Lit = new Color(0.18f, 0.24f, 0.28f);
         public static readonly Color Hollow = new Color(0.05f, 0.07f, 0.10f); // where something will lie
 
+        public static readonly Color Cover = new Color(0.02f, 0.03f, 0.05f, 0.75f); // what is not ready yet
+
         // Writing and marks.
         public static readonly Color Parchment = new Color(0.95f, 0.91f, 0.81f);
         public static readonly Color Quiet = new Color(0.62f, 0.65f, 0.64f);
+        public static readonly Color Dim = new Color(0.38f, 0.41f, 0.42f); // what cannot be used
         public static readonly Color Brass = new Color(0.91f, 0.68f, 0.28f);
         public static readonly Color Ash = new Color(0.66f, 0.70f, 0.75f);
         public static readonly Color Blue = new Color(0.42f, 0.67f, 1f);
         public static readonly Color Red = new Color(1f, 0.47f, 0.38f);
+
+        // Bars.
+        public static readonly Color Life = new Color(0.25f, 0.62f, 0.29f), Shield = new Color(0.52f, 0.64f, 0.80f);
 
         /// <summary>Distances, for 1080 lines. Everything is a multiple of the small one.</summary>
         public const float Gap = 8f, Room = 16f, Wide = 32f;

@@ -124,7 +124,7 @@ namespace Relay.Steam.Server
                 // Steam also tells later that a ticket was cancelled. By then it has done its work.
                 if (!_asked.Remove(steamId, out var request)) continue;
                 _tickets.End(steamId);
-                request.Answer.TrySetResult(isGood ? new Identity($"steam:{steamId}", request.Name) : null);
+                request.Answer.TrySetResult(isGood ? new Identity($"steam:{steamId}", request.Name, steamId) : null);
             }
             foreach (var late in _asked.Values.Where(r => r.GiveUpAt <= now).ToArray())
             {

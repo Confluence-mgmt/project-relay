@@ -32,7 +32,7 @@ namespace Relay.Steam.Tests
             var (server, mia, tom) = (steam.Open(9), steam.Open(Mia, "Mia"), steam.Open(Tom, "Tom"));
             using var identity = new SteamIdentity(server);
             string first = Proof(mia);
-            Assert.Equal(new Identity($"steam:{Mia}", "Mia"), await Ask(identity, first));
+            Assert.Equal(new Identity($"steam:{Mia}", "Mia", Mia), await Ask(identity, first));
             Assert.Null(await Ask(identity, first)); // somebody has listened
             Assert.Equal($"steam:{Mia}", (await Ask(identity, Proof(mia)))!.Subject);
 
@@ -131,15 +131,17 @@ namespace Relay.Steam.Tests
         public async Task The_trial()
         {
             var steam = new PretendSteam { Lost = 3, Late = 5 };
-            var (server, mia) = (steam.Open(0x0140000100000009), steam.Open(Mia, "Mia"));
+            var (server, mia) = (steam.Open(SteamRooms.ServerId(0)), steam.Open(Mia, "Mia"));
+            var servers = new ThreadServers(() => new SteamDoor(steam.Open(SteamRooms.ServerId(1))));
             var log = new ConcurrentQueue<string>();
-            var ready = new TaskCompletionSource<Trial.Way>();
+            var ready = new TaskCompletionSource<Uri>();
+            var done = new TaskCompletionSource();
             using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(3));
-            var host = Trial.HostAsync(server, server, ready.SetResult, log.Enqueue, 150, stop.Token);
-            var way = await ready.Task.WaitAsync(TimeSpan.FromSeconds(60));
-            bool isFine = await Trial.PlayAsync(mia, mia, way, log.Enqueue, null, stop.Token);
+            var host = Trial.HostAsync(server, (settings, identity) => ServiceHost.StartAsync(settings, identity, servers, log.Enqueue, 0, null), ready.SetResult, 150, () => done.Task, stop.Token);
+            bool isFine = await Trial.PlayAsync(mia, mia, await ready.Task.WaitAsync(TimeSpan.FromSeconds(60)), log.Enqueue, null, stop.Token);
+            done.SetResult();
+            await host;
             Assert.True(isFine, string.Join('\n', log));
-            Assert.True(await host, string.Join('\n', log));
             // Neither the ticket nor the proof is in what was said.
             Assert.All(server.Begun, t => Assert.DoesNotContain(t[..40], string.Join('\n', log), StringComparison.OrdinalIgnoreCase));
             Assert.DoesNotContain("steam1.", string.Join('\n', log));

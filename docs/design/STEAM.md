@@ -9,8 +9,10 @@ T-132. Friends join through Steam, without addresses and open ports. [Decision 0
 | `SteamChannel`, `SteamListener` | An `IChannel` over Steam's network, so match and client notice no difference | `Game/Packages/com.relay.steam` |
 | `SteamProof` | Gets a ticket from the Steam program of the player and makes the proof for `RoomClient` of it | the same |
 | `SteamIdentity` | An `IIdentityCheck` for the room service: is the ticket real, for our game, new, and his? | `Server/Relay.Steam` |
-| `SteamServerApi`, `SteamUserApi` | The only two files that know the wrapper Steamworks.NET. Everything above talks to three small interfaces | `Server/Relay.Steam` |
-| `relay-steam try` | On Michael's PC: identity, and a match between two processes, with Valve's test game 480 | `Server/Relay.Steam` |
+| `SteamApi`, `SteamServerApi`, `SteamUserApi` | The only files that know the wrapper Steamworks.NET. Everything above talks to three small interfaces | `Server/Relay.Steam` |
+| `SteamDoor` | An `IMatchDoor`: the players come to the match server over Steam (T-146) | `Server/Relay.Steam` |
+| `relay-steam serve` | The room service with Steam. Without Steam there is `Relay.Service`, as before | `Server/Relay.Steam` |
+| `relay-steam try` | On Michael's PC: identity, a room, a match over Steam between processes, the result, with Valve's test game 480 | `Server/Relay.Steam` |
 
 **How it goes.** The match server logs on to Steam without an account and gets a Steam number of its own. It listens there, under no address. The service tells the client that number with the seat token. The client connects to the number,
 and Steam finds the way, through its relays if need be. Both sides are known to each other by certificate: the client reaches exactly this server, and the server knows the Steam number of the player before his first message.
@@ -28,7 +30,34 @@ The key then lives in the safe of the host, never in the repo, a log or a chat. 
   build takes [Steamworks.NET.AnyCPU](https://www.nuget.org/packages/Steamworks.NET.AnyCPU/2026.165.3) 2026.165.3, also MIT, for 1.65. That package does carry Valve's library. So it is never fetched here, only on the PC on which the agreement was accepted.
 - `steam_api64.dll` comes from the SDK in Michael's Downloads. The script takes this one file out of it and puts it outside the repo. A build without it works, and starts with a clear sentence and no Steam.
 
-## What is still missing for friends to play
+## How friends meet (T-146)
 
-A ticket of its own, because it changes the service: `Ready` has to carry the Steam number, `connect` has to hand it out, the match process has to listen with `SteamListener` when it has Steam, and the gate has to compare the Steam number
-with the seat. Unity needs the wrapper as a package on the PC. And our own app number, which costs $100 (decision 0003).
+1. The game signs in with a Steam ticket. The service remembers the Steam number of the session.
+2. Room, picks and loading as always. For each match the service starts its own program with the word `match`. That one logs on to Steam by itself, gets a number of its own, and only then says `Ready` with it.
+3. `connect` answers with `steam:<number>` as the host. In the game that is `MatchSeat.SteamId`, and the way in is `SteamHub.Connect(seat.SteamId, seat.Port)`.
+4. The match server lets only accounts near that have a seat here. Then the gate compares: a token opens its seat only for the account that it was made for. Somebody else's token opens nothing and is not used up by it.
+5. Lost line: ask for a new token and connect again, as without Steam.
+
+Steam numbers go to the match server and into no log of the service. No player is told the number of another one.
+
+**What still keeps friends apart:** the rooms are plain HTTP and answer on their own machine only. For the match nobody needs an address, but the game has to find the *service*. That is the rented server of [HOSTING.md](HOSTING.md) with a
+certificate, and its fixed address built into the game. Nobody types it.
+
+## What Unity needs on the PC
+
+Nothing of this is done yet. It is one ticket for the PC.
+
+1. **The wrapper as a package.** In `Game/Packages/manifest.json`:
+   `"com.rlabrecque.steamworks.net": "https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#ea51b029"`. This is version 2025.165.0 for SDK 1.65 (decision 0003). It brings Valve's libraries along, and Unity puts them
+   into `Game/Library`, which git ignores. Never copy the package into `Game/Packages`, that folder is public.
+2. **An assembly of its own**, for example `Game/Assets/Relay/Steam/Relay.Game.Steam.asmdef`. References: `Relay.Steam`, `Relay.Client`, `Relay.Client.Rooms`, `Relay.Protocol`, `com.rlabrecque.steamworks.net`. "Allow unsafe code" on.
+   Only for Windows, Linux and the editor.
+3. **Two files into it:** `SteamApi.cs` and `SteamUserApi.cs` from `Server/Relay.Steam`. They are written for it: they compile as C# 9 for .NET Standard 2.1 (tried here, with the wrapper but without Unity). Better than a copy: move them into
+   this assembly and let `Relay.Steam.Server` compile them from there.
+4. **The app number.** While developing a file `steam_appid.txt` with `480` in the folder of the project and beside the built game, not in the repo. In a build that Steam starts it is not needed.
+5. **Once at the start:** make one `SteamUserApi`, one `SteamProof` and one `SteamHub` of it. If that throws `SteamMissingException`, say "Start Steam first" and stop there. Every frame `SteamProof.Update`, also in the menu. At the end `Dispose`, or the
+   editor keeps Steam open.
+6. **Into the room:** `new RoomClient(address, proof.GetAsync)`. **Into the match:** `new MatchClient(hub.Connect(seat.SteamId, seat.Port), seat.MatchId, seat.Seat, seat.Token, rules)`. When `seat.SteamId` is 0 it is a match on this machine, as today.
+7. **To check there:** the trial script first, because it needs no Unity. Then two PCs with two accounts. With one account only one player can be in a match.
+
+Later: our own app number ($100, decision 0003), and "Join" in Steam's friends list. With it nobody even types the code.

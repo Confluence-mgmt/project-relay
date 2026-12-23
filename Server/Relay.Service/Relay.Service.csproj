@@ -7,5 +7,5 @@
     <ProjectReference Include="../Relay.Rooms/Relay.Rooms.csproj" />
     <ProjectReference Include="../Relay.Server/Relay.Server.csproj" />
   </ItemGroup>
-  <ItemGroup><InternalsVisibleTo Include="Relay.Service.Tests" /></ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="Relay.Service.Tests" /><InternalsVisibleTo Include="Relay.Steam.Server" /><InternalsVisibleTo Include="Relay.Steam.Tests" /></ItemGroup>
 </Project>

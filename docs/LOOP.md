@@ -45,8 +45,8 @@ once, but 10 minutes and more on our two cores with six agents running. So:
 - Every test run, build or render here goes through `scripts/turn.sh <command>`, which lets two run at a time. Anything longer than a minute runs on GitHub's
   machines instead, four cores and no waiting: `scripts/remote.sh <script>`. Only Blender stays here, with `turn.sh --long`.
   Reviewers read first, then make their deliberate breaks in one batch script. At most four reviewers at once.
-- Six builders since the test queue (22 December, 14:10): at most four on game code, only when their files do not overlap,
-  at most one on art or animation (Michael: systems first, R68) and one on research. Back to four if the queue makes them wait.
+- Nine builders since 23 December (R112): at most five on game code, only when their files do not overlap, at most two on
+  art or animation, one on design and one on playtests. Back to six if the queue makes them wait or bugs reach main.
 - Finish before starting: no new code ticket while three pull requests wait for review.
 - Look at the numbers in `PROGRESS.md` after every ten merges. More bugs found after a merge, or pull requests waiting
   over an hour, means one builder less.

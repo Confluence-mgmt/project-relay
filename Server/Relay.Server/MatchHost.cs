@@ -105,6 +105,9 @@ namespace Relay.Server
         private readonly TeamView[] _views; // by team
         private readonly UnitAttacks _attacks = new UnitAttacks();
         private readonly BotSeats? _bots;
+        private readonly string[] _names = new string[WorldState.SeatCount]; // of whoever holds the seat
+        private readonly HeroKind[] _heroes;
+        private readonly bool _isPractice;
         private readonly bool _hasUnits; // and with them gold and an end of its own
         private readonly byte[] _buffer = new byte[MessageCodec.MaxMessageBytes];
         private long? _startMs;
@@ -131,6 +134,9 @@ namespace Relay.Server
             _recorder = new ReplayRecorder(_simulation, RulesVersion.Current, map: Map);
             _views = new[] { new TeamView(Team.Blue, Map?.Map.Sight, _attacks), new TeamView(Team.Red, Map?.Map.Sight, _attacks) };
             _hasUnits = World.Structures.Length > 0;
+            // 0 for a kit that only a test has. Games leave a server that says that.
+            _heroes = Array.ConvertAll(World.Heroes, h => HeroKinds.Of(h.Def) ?? 0);
+            _isPractice = Array.Exists(World.Heroes, h => HeroKinds.Of(h.Def) is HeroKind kind && HeroKinds.DefOf(kind, false) != h.Def);
             if (settings.Bots != null) _bots = new BotSeats(Map!.Map, settings.Bots, settings.Seed, _log);
             NoteWhoLives();
             Look();
@@ -235,6 +241,7 @@ namespace Relay.Server
                 _log("The match starts.");
             }
             if (State == HostState.Playing) Step(arrived);
+            if (State == HostState.Waiting || State == HostState.Playing) TellWhoIsWho();
             if ((State == HostState.Waiting || State == HostState.Playing) && _beat % TicksPerSnapshot == 0) SendSnapshots(isLast: false);
             if (State != HostState.Ending) return;
             // Whoever keeps coming cannot keep the server from ending.
@@ -306,9 +313,31 @@ namespace Relay.Server
             from.Seat = seat;
             from.Since = _beat;
             from.FirstSequence = _lastSequence[seat];
+            _names[seat] = join.Name.Length > 0 ? join.Name : $"Player {seat + 1}";
             _log($"{from.Name} takes seat {seat}");
-            if (TryEncode(new SeatMessage(seat), out int length)) Send(from, ChannelLane.Reliable, length);
+            from.Told = WhoIsWho();
+            if (TryEncode(new SeatMessage(seat, from.Told), out int length)) Send(from, ChannelLane.Reliable, length);
             return null;
+        }
+
+        private LineUp WhoIsWho()
+        {
+            var bots = BotSeats;
+            return new LineUp(Enumerable.Range(0, WorldState.SeatCount).Select(seat => _seats[seat] != null ? new SeatEntry(_heroes[seat], SeatHolder.Player, _names[seat])
+                : new SeatEntry(_heroes[seat], bots[seat] ? SeatHolder.Bot : SeatHolder.Nobody)).ToArray(), _isPractice);
+        }
+
+        // Whoever was told something else, or nothing of what changed on this beat.
+        private void TellWhoIsWho()
+        {
+            var now = WhoIsWho();
+            foreach (var to in _seats)
+            {
+                if (to == null || to.Told!.IsSame(now)) continue;
+                to.Told = now;
+                if (!TryEncode(new LineUpMessage(now), out int length)) return;
+                Send(to, ChannelLane.Reliable, length);
+            }
         }
 
         private static RefuseReason? Take(Connection from, SnapshotAckMessage ack)
@@ -623,6 +652,9 @@ namespace Relay.Server
 
             /// <summary>The beat on which it arrived, then of its join, then of its close.</summary>
             public long Since { get; set; }
+
+            /// <summary>Who is who, as it was told last. Null before the join.</summary>
+            public LineUp? Told { get; set; }
 
             /// <summary>What the seat had counted to before this connection.</summary>
             public int FirstSequence { get; set; }

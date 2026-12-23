@@ -46,6 +46,7 @@ A few small sources, no picture files in the repo. Everything can be made again 
     - Never move him or his shadow, ring or health bar. His back foot stays on his true place, and he is back in the stance on tick 22.
     - Rows with `bridge = true` start at the fist and are made as long as they must be to touch the foe (`Show.play` has the sum). Rows with `beyond` play
       only when the foe is further away than that.
+    - `basic_hit` rides on the foe, not on the place of the hit. In our film it stays behind when he dashes on, and that looks like a miss.
     - If the server says the blow missed, nothing of `basic_hit` plays.
 15. **Stunned.** Three `star.png` that circle over the head, numbers under `[daze]`. The same for every hero. Start and end come from the server's status.
 

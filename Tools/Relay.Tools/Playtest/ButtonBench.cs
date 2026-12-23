@@ -28,6 +28,8 @@ namespace Relay.Tools.Playtest
             if (a.Shot is ShotDef shot) ticks.Add(shot.ReleaseTick);
             if (a.Guard.HasValue) ticks.Add(0);
             if (a.Wall is WallDef wall) ticks.Add(wall.RiseTick);
+            if (a.Beacon is BeaconDef beacon) ticks.Add(beacon.RiseTick);
+            if (a.Resonance is ResonanceDef field) ticks.Add(field.StartTick);
             // The slide of a kick is not what the kick is for.
             if (a.Dash is DashDef dash && ticks.Count == 0) ticks.Add(dash.FirstTick);
             return ticks.Min();
@@ -81,7 +83,7 @@ namespace Relay.Tools.Playtest
                 Vec2 before = ring.Me.Position;
                 var tick = ring.Step();
                 bool isDone = ability.Guard.HasValue ? ring.Me.Guard.HasValue
-                    : ability.Shot.HasValue || ability.Wall.HasValue ? tick.Events.Any(e => e.Kind == SimEventKind.CastReleased)
+                    : ability.Shot.HasValue || ability.Wall.HasValue || ability.Beacon.HasValue || ability.Resonance.HasValue ? tick.Events.Any(e => e.Kind == SimEventKind.CastReleased)
                     : ability.Strikes.HasValue ? tick.Events.Any(e => e.Kind == SimEventKind.Damage)
                     : ring.Me.Position != before || tick.Events.Any(e => e.Kind == SimEventKind.Damage);
                 if (isDone) return t;

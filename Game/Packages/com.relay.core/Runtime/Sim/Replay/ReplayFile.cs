@@ -199,6 +199,8 @@ namespace Relay.Sim
                 writer.Signed(shot.CampBp);
                 writer.Signed((int)shot.Amount);
                 writer.Signed((int)shot.LaterAmount);
+                writer.Signed(shot.Heal);
+                writer.Signed((int)shot.HealAmount);
             }
             writer.Flag(ability.Guard.HasValue);
             if (ability.Guard is GuardDef guard)
@@ -217,6 +219,8 @@ namespace Relay.Sim
                 }
                 writer.Flag(guard.IsHeld);
                 writer.Signed(guard.LaterTakenBp);
+                writer.Signed(guard.Heal);
+                writer.Signed((int)guard.HealAmount);
             }
             writer.Signed(ability.FromLevel);
             writer.Signed(ability.WalkingBp);
@@ -237,6 +241,26 @@ namespace Relay.Sim
                 writer.Signed(wall.Damage);
                 writer.Signed(wall.HurtsWithinMm);
                 writer.Signed((int)wall.Amount);
+            }
+            writer.Flag(ability.Beacon.HasValue);
+            if (ability.Beacon is BeaconDef beacon)
+            {
+                writer.Signed(beacon.RiseTick);
+                writer.Signed(beacon.Ticks);
+                writer.Signed(beacon.RangeMm);
+            }
+            writer.Flag(ability.Resonance.HasValue);
+            if (ability.Resonance is ResonanceDef field)
+            {
+                writer.Signed(field.StartTick);
+                writer.Signed(field.EveryTicks);
+                writer.Signed(field.Pulses);
+                writer.Signed(field.RadiusMm);
+                writer.Signed(field.RangeMm);
+                writer.Signed(field.Damage);
+                writer.Signed(field.Heal);
+                writer.Signed((int)field.Amount);
+                writer.Signed((int)field.HealAmount);
             }
         }
 
@@ -269,11 +293,14 @@ namespace Relay.Sim
             ? new AbilityDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), ReadStrike(reader), ReadStrike(reader),
                 reader.Flag() ? new DashDef(reader.Int(), reader.Int(), reader.Int(), ReadDashHit(reader), reader.Flag()) : (DashDef?)null,
                 reader.Flag() ? new ShotDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Flag(), reader.Int(),
-                    reader.Int(), reader.Flag(), reader.Int(), (AmountId)reader.Int(), (AmountId)reader.Int()) : (ShotDef?)null,
+                    reader.Int(), reader.Flag(), reader.Int(), (AmountId)reader.Int(), (AmountId)reader.Int(), reader.Int(), (AmountId)reader.Int()) : (ShotDef?)null,
                 reader.Flag() ? new GuardDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), ReadHaste(reader),
-                    reader.Flag(), reader.Int()) : (GuardDef?)null,
+                    reader.Flag(), reader.Int(), reader.Int(), (AmountId)reader.Int()) : (GuardDef?)null,
                 reader.Int(), reader.Int(), reader.Flag() ? new NextBasicDef(reader.Int(), reader.Int()) : (NextBasicDef?)null,
-                reader.Flag() ? new WallDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), (AmountId)reader.Int()) : (WallDef?)null)
+                reader.Flag() ? new WallDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), (AmountId)reader.Int()) : (WallDef?)null,
+                reader.Flag() ? new BeaconDef(reader.Int(), reader.Int(), reader.Int()) : (BeaconDef?)null,
+                reader.Flag() ? new ResonanceDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), (AmountId)reader.Int(), (AmountId)reader.Int())
+                    : (ResonanceDef?)null)
             : null;
 
         private static StrikeDef? ReadStrike(Reader reader) => reader.Flag()

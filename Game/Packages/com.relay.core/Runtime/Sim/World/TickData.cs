@@ -124,6 +124,9 @@ namespace Relay.Sim
         /// <summary>Written at the end of stage 2 by attacks and strikes and in stage 3 by shots, then resolved.</summary>
         public List<PendingHit> Hits { get; } = new List<PendingHit>();
 
+        /// <summary>Written by strikes of fields, shots and blocks, and resolved after all hits (<see cref="PendingHeal"/>).</summary>
+        public List<PendingHeal> Heals { get; } = new List<PendingHeal>();
+
         /// <summary>Written by <see cref="ICombatStage.ResolveHits"/>: everyone a hit killed on this tick, in that order. Each one once.</summary>
         public List<UnitDeath> Deaths { get; } = new List<UnitDeath>();
 

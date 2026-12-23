@@ -14,7 +14,7 @@ from mathutils.bvhtree import BVHTree
 from factory import blender, paint, scene
 from factory.shapes import join, noise, normals
 
-BUDGET = {"skin": 4900, "hair": 350, "gi": 3600, "crimson": 2300, "metal": 4600, "other": 1200}                       # plus the hair cards. Limit 25,000
+BUDGET = {"skin": 4900, "hair": 350, "gi": 3600, "crimson": 2300, "metal": 4600, "other": 1200} | getattr(paint, "BUDGET", {})                       # plus the hair cards. Limit 25,000
 def kind(name, p):
     if p in ("steel", "gold", "ember") and not name.startswith(("gi_", "tail", "skirt")): return "metal"
     return p if p in ("skin", "hair", "gi", "crimson") else "crimson" if name.startswith("tail") else "gi" if name.startswith(("gi_", "skirt")) else "other"

@@ -22,8 +22,8 @@ namespace Relay.Sim
             Block = HealingCut = Moment.Never;
         }
 
-        internal Stacks Grudge;
-        internal Stacks Storm;
+        internal SpecMemory.TickStacks Grudge;
+        internal SpecMemory.TickStacks Storm;
 
         /// <summary>The blocks that arm the answer, and the last tick on which it was given.</summary>
         internal Moment Block;
@@ -47,6 +47,14 @@ namespace Relay.Sim
         public int GrudgeStacks(int now) => Grudge.CountAt(now);
 
         public int StormStacks(int now) => Storm.CountAt(now);
+
+        /// <summary>For a client, which is told how many he has and nothing else.</summary>
+        public void Show(int grudge, int storm, int now)
+        {
+            (Grudge, Storm) = (default, default);
+            if (grudge > 0) Grudge.Add(now - 1, grudge, ItemTable.GrudgeMostStacks, ItemTable.GrudgeTicks);
+            if (storm > 0) Storm.Add(now - 1, storm, ItemTable.StormMostStacks, ItemTable.StormTicks);
+        }
 
         /// <summary>
         /// His physical hit on a hero is the answer to a block, from the tick after the block on. On the tick on which he gives it he still has it:
@@ -128,26 +136,6 @@ namespace Relay.Sim
             {
                 hasher.Add(_last);
                 hasher.Add(_earlier);
-            }
-        }
-
-        /// <summary>Hits that add up for a while. Each one starts the time anew, and at the end all of them go.</summary>
-        internal struct Stacks
-        {
-            private int _count, _endTick;
-
-            public readonly int CountAt(int now) => now < _endTick ? _count : 0;
-
-            public void Add(int now, int most, int ticks)
-            {
-                _count = Math.Min(most, CountAt(now) + 1);
-                _endTick = now + ticks;
-            }
-
-            public readonly void WriteTo(StateHasher hasher)
-            {
-                hasher.Add(_count);
-                hasher.Add(_endTick);
             }
         }
 

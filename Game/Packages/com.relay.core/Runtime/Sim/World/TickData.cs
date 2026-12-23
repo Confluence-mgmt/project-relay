@@ -172,7 +172,7 @@ namespace Relay.Sim
         public PendingHit(int castId, int sourceId, int targetId, int baseDamage, int attackerBp = DamageFormula.FullBp,
             Vec2 toSource = default, ImpactTime time = default, int executeBelowBp = 0, HitStatus? status = null, HitPush? push = null,
             HitKind kind = HitKind.Physical, bool canBeBlocked = true, int campBp = DamageFormula.FullBp, WaveKind wave = WaveKind.None,
-            HitWay way = HitWay.Ability, AmountId amount = default, long distanceSquared = 0, bool isSecond = false)
+            HitWay way = HitWay.Ability, AmountId amount = default, long distanceSquared = 0, bool isSecond = false, int critBp = 0)
         {
             CastId = castId;
             SourceId = sourceId;
@@ -192,6 +192,7 @@ namespace Relay.Sim
             Amount = amount;
             DistanceSquared = distanceSquared;
             IsSecond = isSecond;
+            CritBp = critBp;
         }
 
         /// <summary>A basic or a button. Only told of what heroes do.</summary>
@@ -205,6 +206,9 @@ namespace Relay.Sim
 
         /// <summary>The second arrow of <see cref="UpgradeId.TwinArrow"/>.</summary>
         public bool IsSecond { get; }
+
+        /// <summary>For a basic that is a crit: what it does, from <see cref="PassiveRules.CritBp"/>. 0 for no crit.</summary>
+        public int CritBp { get; }
 
         public int CastId { get; }
         public int SourceId { get; }

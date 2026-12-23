@@ -17,7 +17,8 @@ namespace Relay.Protocol
         private const int MaxRemainder = 60;
 
         private OwnSnapshot(OrderKind order, int orderTargetId, Vec2? moveGoal, Vec2 moveRemainder, int attackReadyTick, AbilityState[] abilities,
-            Shield[] shields, StatusSnapshot[] statuses, int? guardEndTick, DamageBuff? damageBuff, CastSnapshot? cast, int experience, int paceHundredths)
+            Shield[] shields, StatusSnapshot[] statuses, int? guardEndTick, DamageBuff? damageBuff, CastSnapshot? cast, int experience, int paceHundredths, SpeedBuff? speedBuff,
+            int grudgeStacks, int stormStacks)
         {
             Order = order;
             OrderTargetId = orderTargetId;
@@ -32,6 +33,9 @@ namespace Relay.Protocol
             Cast = cast;
             Experience = experience;
             PaceHundredths = paceHundredths;
+            SpeedBuff = speedBuff;
+            GrudgeStacks = grudgeStacks;
+            StormStacks = stormStacks;
         }
 
         public OrderKind Order { get; }
@@ -70,6 +74,14 @@ namespace Relay.Protocol
         /// <summary>What his basics have left over (<see cref="HeroState.Pace"/>), 0 to 99. Without it a client would be a tick off now and then.</summary>
         public int PaceHundredths { get; }
 
+        /// <summary>He walks faster until then.</summary>
+        public SpeedBuff? SpeedBuff { get; }
+
+        /// <summary>Of <see cref="ItemPassive.Grudge"/> and <see cref="ItemPassive.Storm"/>. His attack damage and speed follow from them.</summary>
+        public int GrudgeStacks { get; }
+
+        public int StormStacks { get; }
+
         /// <param name="hero">The hero of the player who will get it, and of no one else.</param>
         /// <param name="castId">What this player knows the running cast by. Not used when there is none.</param>
         /// <param name="orderTargetId"><see cref="EntityIds.None"/> when the player does not see the target.</param>
@@ -81,7 +93,8 @@ namespace Relay.Protocol
             var cast = hero.Cast is ActiveCast c ? new CastSnapshot(castId, c.Slot, c.StartTick, new Vec2(c.Aim.X, c.Aim.Y), c.DashStopped) : (CastSnapshot?)null;
             return new OwnSnapshot(hero.Order, hero.Order == OrderKind.Attack ? orderTargetId : EntityIds.None,
                 hero.Order == OrderKind.Move ? hero.MoveGoal : null, hero.MoveRemainder, hero.AttackReadyTick, (AbilityState[])hero.Abilities.Clone(),
-                shields, statuses, hero.Guard?.EndTick, hero.DamageBuff, cast, hero.Experience.Hundredths, hero.Pace.LeftHundredths);
+                shields, statuses, hero.Guard?.EndTick, hero.DamageBuff, cast, hero.Experience.Hundredths, hero.Pace.LeftHundredths,
+                hero.SpeedBuff, hero.Owned.Has(ItemPassive.Grudge) ? hero.Passives.GrudgeStacks(hero.SheetTick + 1) : 0, hero.Owned.Has(ItemPassive.Storm) ? hero.Passives.StormStacks(hero.SheetTick + 1) : 0);
         }
 
         internal MessageRefusal Check(int tick)
@@ -103,6 +116,7 @@ namespace Relay.Protocol
             }
             if (GuardEndTick < 0 || DamageBuff?.BonusBp < 0 || DamageBuff?.EndTick < 0) return MessageRefusal.OutOfRange;
             if (Experience < 0 || Experience > LevelRules.MostHundredths || PaceHundredths > 99) return MessageRefusal.OutOfRange;
+            if (SpeedBuff?.BonusBp < 0 || SpeedBuff?.EndTick < 0 || GrudgeStacks > ItemTable.GrudgeMostStacks || StormStacks > ItemTable.StormMostStacks) return MessageRefusal.OutOfRange;
             return Cast.HasValue ? Cast.Value.Check(tick) : MessageRefusal.None;
         }
 
@@ -155,6 +169,13 @@ namespace Relay.Protocol
             if (Cast.HasValue) Cast.Value.Write(ref writer);
             writer.WriteI32(Experience);
             writer.WriteU8((byte)PaceHundredths);
+            writer.WriteBool(SpeedBuff.HasValue);
+            if (SpeedBuff is SpeedBuff speed)
+            {
+                writer.WriteI32(speed.BonusBp);
+                writer.WriteI32(speed.EndTick);
+            }
+            writer.WriteU8((byte)(GrudgeStacks << 4 | StormStacks));
         }
 
         internal static MessageRefusal Read(ref WireReader reader, out OwnSnapshot? own)
@@ -207,7 +228,15 @@ namespace Relay.Protocol
                 Vec2 aim = ReadVec2(ref reader);
                 cast = new CastSnapshot(castId, slot, start, aim, ReadFlag(ref reader, ref flagsAreGood));
             }
-            own = new OwnSnapshot(order, orderTargetId, goal, remainder, attackReadyTick, abilities, shields, statuses, guardEnd, buff, cast, reader.ReadI32(), reader.ReadU8());
+            int experience = reader.ReadI32(), pace = reader.ReadU8();
+            SpeedBuff? speed = null;
+            if (ReadFlag(ref reader, ref flagsAreGood))
+            {
+                int bonus = reader.ReadI32(), end = reader.ReadI32();
+                speed = new SpeedBuff(bonus, end);
+            }
+            int stacks = reader.ReadU8();
+            own = new OwnSnapshot(order, orderTargetId, goal, remainder, attackReadyTick, abilities, shields, statuses, guardEnd, buff, cast, experience, pace, speed, stacks >> 4, stacks & 15);
             return flagsAreGood ? MessageRefusal.None : MessageRefusal.UnknownEnum;
         }
 

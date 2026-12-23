@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Relay.Sim
 {
     /// <summary>
-    /// The choices of the match, and what specs do besides hits. The rules are in <see cref="ChoiceState"/>, <see cref="SpecChoice"/> and <see cref="SpecRules"/>.
+    /// The choices of the match, and what specs and items do besides hits. The rules are in <see cref="ChoiceState"/>, <see cref="SpecChoice"/> and <see cref="SpecRules"/>.
     /// What they do to a hit is in <see cref="CombatStage"/>.
     /// </summary>
     public sealed class SpecStage : ISpecStage
@@ -105,6 +105,7 @@ namespace Relay.Sim
                 tick.AddEvent(world, SimEventKind.StatusApplied, cast.CastId, braum.EntityId, id, (int)StatusKind.Taunt);
             }
             if (done.Shield > 0) HeroEffects.GiveShield(world, tick, braum, cast.CastId, braum.EntityId, done.Shield, done.ShieldTicks);
+            if (done.Shield > 0) HeroEffects.Help(world, braum, braum);
         }
 
         public void Settle(WorldState world, TickData tick)
@@ -125,6 +126,12 @@ namespace Relay.Sim
                         var gift = SpecRules.Takedown(me, id, world.Tick);
                         if (gift.ResetsQ) hero.Refill(AbilitySlot.Q);
                         if (gift.ResetsE) hero.Refill(AbilitySlot.E);
+                    }
+                    if (fallen.Count > 0)
+                    {
+                        var night = PassiveRules.Takedown(hero.Owned);
+                        if (night.ResetsE) hero.Refill(AbilitySlot.E);
+                        if (night.Speed.Amount > 0) HeroEffects.Hurry(hero, night.Speed.Amount, world.Tick + night.Speed.Ticks);
                     }
                 }
                 SpecRules.EndTick(me, fallen, hasDied);

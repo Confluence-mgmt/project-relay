@@ -51,7 +51,7 @@ namespace Relay.Tools.Tests.Matches
             // The same match with the sides swapped goes the same way, down to the last coin and HP. So neither side can have an edge.
             for (int i = 0; i < Math.Max(2, Count / 10); i++)
             {
-                MatchRecord one = Records.Value[i], two = WholeMatch.Play(one.Seed, one.Crews[1], one.Crews[0]);
+                MatchRecord one = Records.Value[i], two = WholeMatch.Play(one.Seed, one.Crews[1], one.Crews[0], isSwapped: true);
                 Assert.Equal(one.Ticks, two.Ticks);
                 Assert.Equal(one.Winner is Team w ? 1 - w : null, two.Winner);
                 Assert.Equal(one.Gold.Select(Swapped), two.Gold);

@@ -93,5 +93,11 @@ namespace Relay.Sim
 
         /// <summary>This took the target to 0 HP. A death has exactly one such event, and its source is the killer.</summary>
         Lethal = 1,
+
+        /// <summary>For Damage and ShieldDamaged: this hit was a crit. Nobody learns of it before (ruling R123).</summary>
+        Crit = 2,
+
+        /// <summary>For Damage and ShieldDamaged: a passive did it, of an item or a spec, and no hit. Nobody's minions and gates come to help for it.</summary>
+        Passive = 4,
     }
 }

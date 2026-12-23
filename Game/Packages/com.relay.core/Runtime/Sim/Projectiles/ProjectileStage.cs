@@ -32,7 +32,7 @@ namespace Relay.Sim
             if (hits)
             {
                 tick.Hits.Add(new PendingHit(shot.CastId, shot.OwnerId, target.Id, shot.Damage, shot.AttackerBp, from - start, time,
-                    canBeBlocked: shot.CanBeBlocked, way: HitWay.Basic, distanceSquared: shot.DistanceSquared, isSecond: shot.IsSecond));
+                    canBeBlocked: shot.CanBeBlocked, way: HitWay.Basic, distanceSquared: shot.DistanceSquared, isSecond: shot.IsSecond, critBp: shot.CritBp));
                 world.RemoveFollowingShot(shot.Id);
             }
             else if (isStopped || world.Tick + 1 >= shot.StartTick + FollowingShot.LifeTicks) GiveUp(world, tick, shot);

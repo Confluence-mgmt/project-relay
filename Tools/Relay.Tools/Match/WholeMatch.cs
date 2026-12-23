@@ -60,11 +60,13 @@ namespace Relay.Tools
     {
         public const int Minute = 60 * Simulation.TicksPerSecond;
 
-        public static MatchRecord Play(ulong seed, BotCrewSheet blue, BotCrewSheet red, Action<Simulation, TickData>? watch = null)
+        /// <param name="isSwapped">The same match with the sides swapped: each hero has the luck that his twin had on the other side.</param>
+        public static MatchRecord Play(ulong seed, BotCrewSheet blue, BotCrewSheet red, Action<Simulation, TickData>? watch = null, bool isSwapped = false)
         {
             var map = MatchMaps.FullCrossroads.Map;
             var crews = new[] { blue, red };
-            var simulation = new Simulation(seed, crews.SelectMany(c => c.Heroes).Select(h => h.Def).ToArray(), map);
+            var stages = isSwapped ? new StageSet { Combat = new SwappedLuck() } : new StageSet();
+            var simulation = new Simulation(new WorldState(seed, crews.SelectMany(c => c.Heroes).Select(h => h.Def).ToArray()), stages, map);
             var bots = new MatchBots(map, Enumerable.Range(0, WorldState.SeatCount).Select(seat =>
                 new BotPlayer(seat, MatchBots.RoleOf(seat), crews[seat / 3].Skill, seed, $"{crews[seat / 3].Name}-{seat % 3}", plan: crews[seat / 3].Specs[seat % 3])).ToArray());
             var counter = new MatchCounter();
@@ -80,6 +82,11 @@ namespace Relay.Tools
                 watch?.Invoke(simulation, tick);
             }
             return counter.Close(world, seed, crews);
+        }
+
+        private sealed class SwappedLuck : CombatStage
+        {
+            protected override int DiceOf(HeroState hero) => EntityIds.FirstHero + (hero.Seat + 3) % WorldState.SeatCount;
         }
     }
 }

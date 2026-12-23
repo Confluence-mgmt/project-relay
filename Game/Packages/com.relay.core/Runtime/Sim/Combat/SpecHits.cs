@@ -4,16 +4,15 @@ using System.Collections.Generic;
 namespace Relay.Sim
 {
     /// <summary>
-    /// All hits of heroes on heroes on one tick, as <see cref="SpecRules"/> wants to know them, and what is left to do after the last of them: stings and
-    /// what a Sweep gives back. Made anew for every tick.
+    /// All hits of heroes on heroes on one tick, as <see cref="SpecRules"/> wants to know them. What is left to do after the last of them goes into the
+    /// <see cref="HitLedger"/>: stings and what a Sweep gives back. Made anew for every tick.
     /// </summary>
     internal sealed class SpecHits
     {
         private readonly int[] _health; // before the first hit, by seat
-        private readonly int[] _heals = new int[WorldState.SeatCount];
-        private readonly int[,] _stings = new int[WorldState.SeatCount, WorldState.SeatCount]; // on whom, by whom. Before defence
+        private readonly HitLedger _ledger;
 
-        public SpecHits(WorldState world) => _health = Array.ConvertAll(world.Heroes, h => h.Hp);
+        public SpecHits(WorldState world, HitLedger ledger) => (_health, _ledger) = (Array.ConvertAll(world.Heroes, h => h.Hp), ledger);
 
         /// <param name="counts">False for a hit that no spec cares for.</param>
         public SpecChange Before(WorldState world, in PendingHit hit, HeroState target, out bool counts)
@@ -34,39 +33,13 @@ namespace Relay.Sim
             if (!TryMake(world, hit, target, before, out var made, out var attacker, out var victim)) return;
             var source = world.FindHero(hit.SourceId)!;
             var done = SpecRules.After(made, attacker, victim);
-            _stings[source.Seat, target.Seat] += done.StingDamage;
+            _ledger.Sting(source.Seat, target.Seat, done.StingDamage);
             if (done.LeapSoonerTicks > 0) source.Hasten(AbilitySlot.E, done.LeapSoonerTicks, world.Tick);
-            if (done.HealsWarrior) _heals[source.Seat] += SpecRules.SweepHeal(lost, attacker.Sheet, isCut: false);
+            if (done.HealsWarrior) _ledger.HealByAbility(source.Seat, SpecRules.SweepHeal(lost, attacker.Sheet, source.Passives.IsHealingCut(world.Tick)), source.EntityId);
             if (done.SlowBp > 0 && target.IsAlive && !SpecRules.IsSteady(victim, world.Tick))
             {
                 HeroEffects.AddStatus(target, new Status(StatusKind.Slow, hit.SourceId, done.SlowBp, world.Tick + done.SlowTicks));
                 tick.AddEvent(world, SimEventKind.StatusApplied, hit.CastId, hit.SourceId, hit.TargetId, (int)StatusKind.Slow);
-            }
-        }
-
-        /// <summary>After all hits, or it would depend on their order who lives.</summary>
-        public void Close(WorldState world, TickData tick)
-        {
-            foreach (var hero in world.Heroes)
-            {
-                if (hero.IsAlive && _heals[hero.Seat] > 0) hero.Hp = Math.Min(hero.MaxHp, hero.Hp + _heals[hero.Seat]);
-            }
-            foreach (var hero in world.Heroes)
-            {
-                for (int by = 0; by < WorldState.SeatCount; by++)
-                {
-                    if (_stings[hero.Seat, by] == 0 || !hero.IsAlive || world.Tick < hero.ImmuneEndTick) continue;
-                    int health = hero.Hp;
-                    foreach (var shield in hero.Shields) health += shield.Amount;
-                    int damage = PassiveRules.WithoutKilling(StatFormulas.Damage(_stings[hero.Seat, by], DamageFormula.FullBp, DamageFormula.FullBp, hero.ResistTo(HitKind.Magic)), health);
-                    if (damage == 0) continue;
-                    int castId = world.TakeCastId(), source = by + EntityIds.FirstHero;
-                    int shielded = HeroEffects.TakeFromShields(hero, damage);
-                    if (shielded > 0) tick.AddEvent(world, SimEventKind.ShieldDamaged, castId, source, hero.EntityId, shielded);
-                    if (damage == shielded) continue;
-                    hero.Hp -= damage - shielded;
-                    tick.AddEvent(world, SimEventKind.Damage, castId, source, hero.EntityId, damage - shielded);
-                }
             }
         }
 

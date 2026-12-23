@@ -42,6 +42,28 @@ namespace Relay.Sim
         /// <summary>His stacks, his hunt and what the specs of others did to him. Only <see cref="SpecRules"/> writes in it.</summary>
         public SpecMemory Memory { get; private set; } = new SpecMemory();
 
+        /// <summary>His stacks and waits, and what the items of others did to him. Only <see cref="PassiveRules"/> writes in it.</summary>
+        public PassiveMemory Passives { get; private set; } = new PassiveMemory();
+
+        /// <summary>Whether his next basic is a crit (ruling R123). Only a release writes it. No player may be told, not even himself.</summary>
+        public CritDice Crits { get; set; }
+
+        /// <summary>What his items do besides stats.</summary>
+        public PassiveSet Owned
+        {
+            get
+            {
+                if (!ReferenceEquals(_ownedSlots, Bag.Slots)) (_owned, _ownedSlots) = (Bag.Passives, Bag.Slots);
+                return _owned;
+            }
+        }
+
+        private PassiveSet _owned;
+        private IReadOnlyList<ItemId>? _ownedSlots;
+
+        /// <summary>For <see cref="PassiveRules"/>. Null for a hero of a test without stats: he has no items, and nobody's item does anything to him.</summary>
+        public ItemHero? ForItems => Sheet is StatSheet sheet ? new ItemHero(EntityId, Owned, sheet, Passives) : (ItemHero?)null;
+
         /// <summary>From here on he plays with this spec (docs/design/TREES.md). Nothing of an old cast may run any more. Cooldowns keep their share, and health changes by the usual rule.</summary>
         public void Take(HeroSpec spec, int now)
         {
@@ -86,7 +108,7 @@ namespace Relay.Sim
         public int Level => Experience.Level;
 
         /// <summary>
-        /// All his stats now, from his level, his items, his spec and its stacks. Null for a hero of a test without any (<see cref="HeroDef.Stats"/>). It follows from the rest
+        /// All his stats now, from his level, his items, his spec and the stacks of both. Null for a hero of a test without any (<see cref="HeroDef.Stats"/>). It follows from the rest
         /// of this state, and stays the same for a whole tick: what a hit sets off counts from the next one on.
         /// </summary>
         public StatSheet? Sheet
@@ -98,6 +120,7 @@ namespace Relay.Sim
                 var sources = new List<StatStack>();
                 Bag.AddStats(sources);
                 SpecRules.AddStats(Spec, Memory, SheetTick, sources);
+                PassiveRules.AddStacks(SheetTick, Owned, Passives, sources);
                 _sheetSlots = Bag.Slots;
                 return _sheet = sources.Count == 0 ? Kit.Stats.At(Level) : new StatSheet(Kit.Stats, Level, sources);
             }
@@ -127,15 +150,17 @@ namespace Relay.Sim
         /// <summary>A new tick begins. Stacks may have come or gone.</summary>
         internal void Refresh(int now)
         {
-            int before = SpecRules.StackKey(Spec, Memory, SheetTick);
+            var before = KeyAt(SheetTick);
             SheetTick = now;
             // Most of the time nothing has changed. The heads of a hunt change at the end of a tick, so they are asked for too.
-            int key = SpecRules.StackKey(Spec, Memory, now);
+            var key = KeyAt(now);
             if (key != _sheetKey || key != before) _sheet = null;
             _sheetKey = key;
         }
 
-        private int _sheetKey;
+        private (int Spec, int Items) KeyAt(int tick) => (SpecRules.StackKey(Spec, Memory, tick), PassiveRules.StackKey(tick, Passives));
+
+        private (int Spec, int Items) _sheetKey;
 
         public int MaxHp => Sheet?[StatKind.Health] ?? Def.MaxHp;
 
@@ -383,7 +408,8 @@ namespace Relay.Sim
             clone.Statuses = (Status[])Statuses.Clone();
             clone.Bag = Bag.Clone();
             clone.Memory = Memory.Clone();
-            (clone._sheet, clone._sheetSlots) = (null, null);
+            clone.Passives = Passives.Clone();
+            (clone._sheet, clone._sheetSlots, clone._ownedSlots) = (null, null, null);
             return clone;
         }
 
@@ -397,6 +423,8 @@ namespace Relay.Sim
             hasher.Add((int)Spec.Spec);
             hasher.Add((int)Spec.Upgrade);
             Memory.WriteTo(hasher);
+            Passives.WriteTo(hasher);
+            Crits.WriteTo(hasher);
             hasher.Add(SheetTick);
             hasher.Add(Hp);
             Experience.WriteTo(hasher);

@@ -53,7 +53,7 @@ namespace Relay.Protocol
         internal override MessageRefusal Check()
         {
             if (Kind < SimEventKind.AttackStarted || Kind > SimEventKind.Executed) return MessageRefusal.UnknownEnum;
-            if ((Flags & ~SimEventFlags.Lethal) != 0) return MessageRefusal.UnknownEnum;
+            if ((Flags & ~(SimEventFlags.Lethal | SimEventFlags.Crit | SimEventFlags.Passive)) != 0) return MessageRefusal.UnknownEnum;
             if (Tick < 0 || Number < 1 || CastId < 1 || !WireLimits.IsEntityOrNone(SourceId) || !WireLimits.IsEntityOrNone(TargetId)) return MessageRefusal.OutOfRange;
 
             bool isCast = Kind == SimEventKind.CastStarted || Kind == SimEventKind.CastReleased || Kind == SimEventKind.CastCancelled;
@@ -64,7 +64,10 @@ namespace Relay.Protocol
             if ((isCast || isAttack || Kind == SimEventKind.Miss) && SourceId == EntityIds.None) return MessageRefusal.OutOfRange;
 
             // Damage may be lethal, an execute always is, and nothing else can kill.
-            bool isLethal = Flags == SimEventFlags.Lethal;
+            bool isLethal = (Flags & SimEventFlags.Lethal) != 0;
+            // How it was done is told of damage only, and no passive is a crit.
+            var how = Flags & ~SimEventFlags.Lethal;
+            if (how != 0 && Kind != SimEventKind.Damage && Kind != SimEventKind.ShieldDamaged || how == (SimEventFlags.Crit | SimEventFlags.Passive)) return MessageRefusal.Contradiction;
             if (Kind == SimEventKind.Executed ? !isLethal : isLethal && Kind != SimEventKind.Damage) return MessageRefusal.Contradiction;
             return CheckAmount();
         }

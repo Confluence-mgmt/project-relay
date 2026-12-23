@@ -6,8 +6,9 @@ namespace Relay.Sim
     /// <summary>Takes damage before HP does.</summary>
     public readonly struct Shield
     {
-        public Shield(int amount, int endTick)
+        public Shield(int amount, int endTick, bool isOverflow = false)
         {
+            IsOverflow = isOverflow;
             Amount = amount;
             EndTick = endTick;
         }
@@ -17,10 +18,14 @@ namespace Relay.Sim
 
         public int EndTick { get; }
 
+        /// <summary>The one from <see cref="ItemPassive.Overflow"/>. There is never more than one.</summary>
+        public bool IsOverflow { get; }
+
         internal void WriteTo(StateHasher hasher)
         {
             hasher.Add(Amount);
             hasher.Add(EndTick);
+            hasher.Add(IsOverflow);
         }
     }
 

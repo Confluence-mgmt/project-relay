@@ -24,21 +24,63 @@ namespace Relay.Sim
             if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount));
             if (ticks <= 0) throw new ArgumentOutOfRangeException(nameof(ticks));
             if (!hero.IsAlive) return;
+            int gained = AddShield(hero, amount, world.Tick + ticks, isOverflow: false);
+            if (gained > 0) tick.AddEvent(world, SimEventKind.ShieldGained, castId, sourceId, hero.EntityId, gained);
+        }
 
+        /// <returns>How much of it fits under the limit.</returns>
+        private static int AddShield(HeroState hero, int amount, int endTick, bool isOverflow)
+        {
             int room = (int)((long)hero.MaxHp * MaxShieldBp / DamageFormula.FullBp);
             foreach (var shield in hero.Shields) room -= shield.Amount;
             int gained = Math.Min(amount, room);
-            if (gained <= 0) return;
+            if (gained <= 0) return 0;
 
-            int endTick = world.Tick + ticks;
             int place = 0;
             while (place < hero.Shields.Length && hero.Shields[place].EndTick <= endTick) place++;
             var all = new Shield[hero.Shields.Length + 1];
             Array.Copy(hero.Shields, all, place);
-            all[place] = new Shield(gained, endTick);
+            all[place] = new Shield(gained, endTick, isOverflow);
             Array.Copy(hero.Shields, place, all, place + 1, hero.Shields.Length - place);
             hero.Shields = all;
-            tick.AddEvent(world, SimEventKind.ShieldGained, castId, sourceId, hero.EntityId, gained);
+            return gained;
+        }
+
+        /// <summary>
+        /// He is healed by an ability, an item or lifesteal: the only way that can become a shield (<see cref="PassiveRules.Healed"/>). The fountain, camps and the point a
+        /// second for everybody do not come through here.
+        /// </summary>
+        /// <param name="amount">With heal power and healing cut.</param>
+        internal static void Heal(WorldState world, TickData tick, HeroState hero, int amount)
+        {
+            if (!hero.IsAlive || amount <= 0) return;
+            if (!(hero.ForItems is ItemHero me))
+            {
+                hero.Hp = Math.Min(hero.MaxHp, hero.Hp + amount);
+                return;
+            }
+            int old = Array.FindIndex(hero.Shields, s => s.IsOverflow), left = old < 0 ? 0 : hero.Shields[old].Amount;
+            var done = PassiveRules.Healed(me, hero.Hp, amount, left);
+            hero.Hp += done.Health;
+            if (done.Shield.Amount == 0) return;
+            // The new one takes the place of the old one. Only what is more is told.
+            if (old >= 0) hero.Shields = Array.FindAll(hero.Shields, s => !s.IsOverflow);
+            int gained = AddShield(hero, done.Shield.Amount, world.Tick + done.Shield.Ticks, isOverflow: true);
+            if (gained > left) tick.AddEvent(world, SimEventKind.ShieldGained, world.TakeCastId(), hero.EntityId, hero.EntityId, gained - left);
+        }
+
+        /// <summary>An ability of the first has healed or shielded the second, who may be himself. Not for what a passive gives.</summary>
+        internal static void Help(WorldState world, HeroState helper, HeroState helped)
+        {
+            var gift = PassiveRules.Helped(helper.Owned);
+            if (gift.Amount > 0 && helped.IsAlive) Hurry(helped, gift.Amount, world.Tick + gift.Ticks);
+        }
+
+        /// <summary>He walks faster until then. The strongest counts, and of two alike the longer one.</summary>
+        internal static void Hurry(HeroState hero, int bonusBp, int endTick)
+        {
+            if (hero.SpeedBuff is SpeedBuff now && (now.BonusBp > bonusBp || now.BonusBp == bonusBp && now.EndTick >= endTick)) return;
+            hero.SpeedBuff = new SpeedBuff(bonusBp, endTick);
         }
 
         /// <summary>
@@ -72,7 +114,7 @@ namespace Relay.Sim
             Array.Copy(hero.Shields, broken, rest, 0, rest.Length);
             if (rest.Length > 0)
             {
-                rest[0] = new Shield(rest[0].Amount - left, rest[0].EndTick);
+                rest[0] = new Shield(rest[0].Amount - left, rest[0].EndTick, rest[0].IsOverflow);
                 left = 0;
             }
             hero.Shields = rest;

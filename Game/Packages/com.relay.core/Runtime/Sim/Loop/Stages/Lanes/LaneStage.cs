@@ -134,7 +134,7 @@ namespace Relay.Sim
             for (int e = 0; e < tick.Events.Count; e++)
             {
                 SimEvent hurt = tick.Events[e];
-                if (hurt.Kind != SimEventKind.Damage && hurt.Kind != SimEventKind.ShieldDamaged) continue;
+                if (hurt.Kind != SimEventKind.Damage && hurt.Kind != SimEventKind.ShieldDamaged || (hurt.Flags & SimEventFlags.Passive) != 0) continue;
                 if (!(world.FindHero(hurt.SourceId) is HeroState attacker) || !(world.FindHero(hurt.TargetId) is HeroState victim) || attacker.Team == victim.Team) continue;
                 for (int i = 0; i < world.Structures.Length; i++)
                 {

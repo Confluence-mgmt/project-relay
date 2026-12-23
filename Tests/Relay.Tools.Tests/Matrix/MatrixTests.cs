@@ -246,6 +246,25 @@ namespace Relay.Tools.Tests.Matrix
             else Assert.True(Flags.IsBroken(kind));
         }
 
+        /// <summary>What the rehearsal leaves out: with half of the matches it finds every flag but those of the seats, and these still in the first scene.</summary>
+        [Theory]
+        [MemberData(nameof(Kinds))]
+        public void One_seat_is_enough_for_everything_else(FlagKind kind)
+        {
+            var (a, pressA, b, pressB, stages) = Planted(kind);
+            PairResult Play(bool bothSeats)
+            {
+                var pair = Pairs.List(new[] { a, b }).First(p => p.Name == $"{a.Id} {pressA} x {b.Id} {pressB}");
+                Pairs.Play(pair, stages, bothSeats: bothSeats);
+                return pair;
+            }
+            PairResult all = Play(true), half = Play(false);
+            Assert.Equal(all.Flags.Where(f => f.Kind != FlagKind.SeatDecides), half.Flags.Where(f => f.Kind != FlagKind.SeatDecides));
+            Assert.Equal(all.Fingerprint, half.Fingerprint);
+            Assert.Equal(kind == FlagKind.SeatDecides, half.Flags.Any(f => f.Kind == FlagKind.SeatDecides));
+            Assert.InRange(half.Played, 1, all.Played * 2 / 3);
+        }
+
         [Fact]
         public void Says_nothing_about_what_is_fine()
         {

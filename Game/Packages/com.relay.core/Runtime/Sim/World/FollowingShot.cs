@@ -17,7 +17,7 @@ namespace Relay.Sim
         public const int MaxSpeedMmPerSec = 600_000;
 
         internal FollowingShot(int id, int ownerId, Team ownerTeam, int castId, int targetId, int damage, int speedMmPerSec, Vec2 origin, int startTick,
-            int attackerBp, int attackerRank, bool canBeBlocked)
+            int attackerBp, bool canBeBlocked)
         {
             Id = id;
             OwnerId = ownerId;
@@ -29,7 +29,6 @@ namespace Relay.Sim
             Place = Fine(origin);
             StartTick = startTick;
             AttackerBp = attackerBp;
-            AttackerRank = attackerRank;
             CanBeBlocked = canBeBlocked;
         }
 
@@ -47,7 +46,7 @@ namespace Relay.Sim
         /// <summary>The only unit it can hit. It never picks another, and passes through everyone else.</summary>
         public int TargetId { get; }
 
-        /// <summary>Before any multiplier.</summary>
+        /// <summary>Before any multiplier and any defence. It is always physical.</summary>
         public int Damage { get; }
 
         public int SpeedMmPerSec { get; }
@@ -57,9 +56,6 @@ namespace Relay.Sim
 
         /// <summary>What the owner's buffs added when it was released, for <see cref="PendingHit.AttackerBp"/>.</summary>
         public int AttackerBp { get; }
-
-        /// <summary>The owner's rank when it was released, for <see cref="PendingHit.AttackerRank"/>.</summary>
-        public int AttackerRank { get; }
 
         /// <summary>False for the shots of gates and cores.</summary>
         public bool CanBeBlocked { get; }
@@ -101,7 +97,6 @@ namespace Relay.Sim
             hasher.Add(SpeedMmPerSec);
             hasher.Add(StartTick);
             hasher.Add(AttackerBp);
-            hasher.Add(AttackerRank);
             hasher.Add(CanBeBlocked);
             hasher.Add(Place.X);
             hasher.Add(Place.Y);

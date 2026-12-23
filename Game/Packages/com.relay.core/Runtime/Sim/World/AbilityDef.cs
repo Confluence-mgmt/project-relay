@@ -11,13 +11,13 @@ namespace Relay.Sim
     {
         public AbilityDef(int cooldownTicks, int controlTick, int charges = 1, int ticksBetweenCasts = 0,
             StrikeDef? strikes = null, StrikeDef? finisher = null, DashDef? dash = null, ShotDef? shot = null, GuardDef? guard = null,
-            int unlockTick = 0, int walkingBp = 0, NextBasicDef? nextBasic = null, WallDef? wall = null)
+            int fromLevel = 1, int walkingBp = 0, NextBasicDef? nextBasic = null, WallDef? wall = null)
         {
             if (cooldownTicks <= 0) throw new ArgumentOutOfRangeException(nameof(cooldownTicks));
             if (controlTick < 0) throw new ArgumentOutOfRangeException(nameof(controlTick));
             if (charges <= 0) throw new ArgumentOutOfRangeException(nameof(charges));
             if (ticksBetweenCasts < 0) throw new ArgumentOutOfRangeException(nameof(ticksBetweenCasts));
-            if (unlockTick < 0) throw new ArgumentOutOfRangeException(nameof(unlockTick));
+            if (fromLevel < 1 || fromLevel > StatTable.MostLevel) throw new ArgumentOutOfRangeException(nameof(fromLevel));
             if (walkingBp < 0 || walkingBp > DamageFormula.FullBp) throw new ArgumentOutOfRangeException(nameof(walkingBp));
             if (walkingBp > 0 && (controlTick == 0 || dash.HasValue))
                 throw new ArgumentException("An instant cast never holds the hero, and a dash is already a way to move.", nameof(walkingBp));
@@ -38,7 +38,7 @@ namespace Relay.Sim
             Dash = dash;
             Shot = shot;
             Guard = guard;
-            UnlockTick = unlockTick;
+            FromLevel = fromLevel;
             WalkingBp = walkingBp;
             NextBasic = nextBasic;
             Wall = wall;
@@ -76,9 +76,9 @@ namespace Relay.Sim
         public GuardDef? Guard { get; }
 
         /// <summary>
-        /// The first tick of the match on which it can be cast. The only number here that does not count from the cast. 0 for the start.
+        /// The level from which on the hero has it (<see cref="HeroState.Level"/>). 1 for the start.
         /// </summary>
-        public int UnlockTick { get; }
+        public int FromLevel { get; }
 
         /// <summary>
         /// The fastest the hero may walk before <see cref="ControlTick"/>, as a share of its own speed. A slow that leaves it less still
@@ -113,7 +113,7 @@ namespace Relay.Sim
             Shot?.WriteTo(hasher);
             hasher.Add(Guard.HasValue);
             Guard?.WriteTo(hasher);
-            hasher.Add(UnlockTick);
+            hasher.Add(FromLevel);
             hasher.Add(WalkingBp);
             hasher.Add(NextBasic.HasValue);
             NextBasic?.WriteTo(hasher);
@@ -145,7 +145,7 @@ namespace Relay.Sim
         public const int MostCampBp = 100_000;
 
         public StrikeDef(int firstTick, int count, int everyTicks, int damage, int rangeMm, int halfAngleDegrees,
-            HitStatus? status = null, int campBp = DamageFormula.FullBp)
+            HitStatus? status = null, int campBp = DamageFormula.FullBp, AmountId amount = default)
         {
             if (firstTick < 0) throw new ArgumentOutOfRangeException(nameof(firstTick));
             if (count <= 0) throw new ArgumentOutOfRangeException(nameof(count));
@@ -163,6 +163,7 @@ namespace Relay.Sim
             HalfAngleDegrees = halfAngleDegrees;
             Status = status;
             CampBp = campBp;
+            Amount = amount;
         }
 
         public int FirstTick { get; }
@@ -171,8 +172,11 @@ namespace Relay.Sim
         /// <summary>From one hit to the next. Not used when <see cref="Count"/> is 1.</summary>
         public int EveryTicks { get; }
 
-        /// <summary>Of each hit.</summary>
+        /// <summary>Of each hit, at level 1.</summary>
         public int Damage { get; }
+
+        /// <summary>What it is called in the stats of the hero, where its kind and its growth are. The default for a hero without stats.</summary>
+        public AmountId Amount { get; }
 
         /// <summary>Center to center.</summary>
         public int RangeMm { get; }
@@ -211,6 +215,7 @@ namespace Relay.Sim
             hasher.Add(HalfAngleDegrees);
             AbilityDef.Write(hasher, Status);
             hasher.Add(CampBp);
+            hasher.Add((int)Amount);
         }
     }
 
@@ -281,15 +286,19 @@ namespace Relay.Sim
     /// <summary>What a dash does to the enemy hero who ends it. One hit, which a guard can block.</summary>
     public readonly struct DashHitDef
     {
-        public DashHitDef(int damage, HitStatus? status = null)
+        public DashHitDef(int damage, HitStatus? status = null, AmountId amount = default)
         {
             if (damage <= 0) throw new ArgumentOutOfRangeException(nameof(damage));
             AbilityDef.CheckStatus(status, nameof(status));
             Damage = damage;
             Status = status;
+            Amount = amount;
         }
 
         public int Damage { get; }
+
+        /// <summary>As <see cref="StrikeDef.Amount"/>.</summary>
+        public AmountId Amount { get; }
 
         /// <summary>Null for nothing.</summary>
         public HitStatus? Status { get; }
@@ -298,6 +307,7 @@ namespace Relay.Sim
         {
             hasher.Add(Damage);
             AbilityDef.Write(hasher, Status);
+            hasher.Add((int)Amount);
         }
     }
 
@@ -306,7 +316,7 @@ namespace Relay.Sim
     {
         /// <param name="laterDamage">Null for the same as the first. Only a piercing shot has later targets.</param>
         public ShotDef(int releaseTick, int damage, int widthMm, int rangeMm, int speedMmPerSec, bool pierces, int executeBelowBp,
-            int? laterDamage = null, bool hitsMinionsAndCamps = false, int campBp = DamageFormula.FullBp)
+            int? laterDamage = null, bool hitsMinionsAndCamps = false, int campBp = DamageFormula.FullBp, AmountId amount = default, AmountId laterAmount = default)
         {
             if (releaseTick < 0) throw new ArgumentOutOfRangeException(nameof(releaseTick));
             if (damage <= 0) throw new ArgumentOutOfRangeException(nameof(damage));
@@ -327,6 +337,8 @@ namespace Relay.Sim
             LaterDamage = laterDamage ?? damage;
             HitsMinionsAndCamps = hitsMinionsAndCamps;
             CampBp = campBp;
+            Amount = amount;
+            LaterAmount = laterAmount == default ? amount : laterAmount;
         }
 
         public int ReleaseTick { get; }
@@ -360,6 +372,12 @@ namespace Relay.Sim
         /// <summary>As <see cref="StrikeDef.CampBp"/>.</summary>
         public int CampBp { get; }
 
+        /// <summary>As <see cref="StrikeDef.Amount"/>, for the first target.</summary>
+        public AmountId Amount { get; }
+
+        /// <summary>For every target after the first.</summary>
+        public AmountId LaterAmount { get; }
+
         internal void WriteTo(StateHasher hasher)
         {
             hasher.Add(ReleaseTick);
@@ -372,6 +390,8 @@ namespace Relay.Sim
             hasher.Add(LaterDamage);
             hasher.Add(HitsMinionsAndCamps);
             hasher.Add(CampBp);
+            hasher.Add((int)Amount);
+            hasher.Add((int)LaterAmount);
         }
     }
 
@@ -456,7 +476,7 @@ namespace Relay.Sim
     public readonly struct WallDef
     {
         /// <param name="damage">0 for a wall that hurts nobody.</param>
-        public WallDef(int riseTick, int ticks, int lengthMm, int widthMm, int rangeMm, int damage = 0, int hurtsWithinMm = 0)
+        public WallDef(int riseTick, int ticks, int lengthMm, int widthMm, int rangeMm, int damage = 0, int hurtsWithinMm = 0, AmountId amount = default)
         {
             if (riseTick < 1) throw new ArgumentOutOfRangeException(nameof(riseTick));
             if (ticks < 1) throw new ArgumentOutOfRangeException(nameof(ticks));
@@ -472,6 +492,7 @@ namespace Relay.Sim
             RangeMm = rangeMm;
             Damage = damage;
             HurtsWithinMm = hurtsWithinMm;
+            Amount = amount;
         }
 
         public const int MostMm = 20_000;
@@ -496,6 +517,9 @@ namespace Relay.Sim
         /// <summary>From his middle to the line of the wall.</summary>
         public int HurtsWithinMm { get; }
 
+        /// <summary>As <see cref="StrikeDef.Amount"/>.</summary>
+        public AmountId Amount { get; }
+
         internal void WriteTo(StateHasher hasher)
         {
             hasher.Add(RiseTick);
@@ -505,6 +529,7 @@ namespace Relay.Sim
             hasher.Add(RangeMm);
             hasher.Add(Damage);
             hasher.Add(HurtsWithinMm);
+            hasher.Add((int)Amount);
         }
     }
 

@@ -566,7 +566,7 @@ namespace Relay.Tools.Tests.Matrix
         public void A_trade_is_fair_only_when_it_is_equal(int damage, int stun, bool isFair)
         {
             var bull = Hero("bull", e: new AbilityDef(360, 17, dash: new DashDef(3, 9, 4_000, new DashHitDef(damage, new HitStatus(StatusKind.Stun, 0, stun)))), hp: 2_000);
-            var pair = Pairs.List(new[] { Roster.All.Single(h => h.Id == "braum"), bull }).Single(p => p.Name == "braum E x bull E");
+            var pair = Pairs.List(new[] { new MatrixHero("braum", WithoutStats(BraumKit.Hero)), bull }).Single(p => p.Name == "braum E x bull E");
             Pairs.Play(pair, only: s => s == new Scene(s.DistanceMm));
             var causes = pair.Flags.Where(f => f.Kind == FlagKind.OneTickDecides).Select(f => f.Cause).Distinct();
             Assert.Equal(new[] { isFair ? Causes.Together : pair.Name }, causes);
@@ -757,11 +757,14 @@ namespace Relay.Tools.Tests.Matrix
             Assert.Contains("it does not even hit someone who stands there", MatrixPage.Write(new[] { past }, Pairs.PlayAll(new[] { past }, only: s => s == new Scene(1_800)), Array.Empty<Verdict>()));
         }
 
+        // The same buttons with the plain numbers of level 1, which no armor changes.
+        private static HeroDef WithoutStats(HeroDef h) => new HeroDef(h.MaxHp, h.SpeedMmPerSec, h.RadiusMm, h.Basic, h.Q, h.W, h.E, h.R);
+
         [Fact]
         public void A_small_change_is_noticed_where_it_is()
         {
             // Sweep one tick later, and nothing else. All that Sweep takes part in plays differently, and nothing without it.
-            HeroDef b = BraumKit.Hero;
+            HeroDef b = WithoutStats(BraumKit.Hero);
             var later = new HeroDef(b.MaxHp, b.SpeedMmPerSec, b.RadiusMm, b.Basic,
                 new AbilityDef(180, 12, strikes: new StrikeDef(7, 1, 0, 155, 3_200, 55, new HitStatus(StatusKind.Slow, 2_500, 36), 14_000)), b.W, b.E, b.R);
             var before = Pairs.PlayAll(new[] { new MatrixHero("braum", b) }, only: IsNear);

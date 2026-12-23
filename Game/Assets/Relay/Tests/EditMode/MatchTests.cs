@@ -209,10 +209,10 @@ namespace Relay.Game.Tests
         {
             var panel = new MatchPanel();
             SnapshotMessage At(int tick, int gold, params UnitSnapshot[] others) => new SnapshotMessage(tick, 0,
-                FakeServer.Six().Select(h => h.EntityId == Me ? new HeroSnapshot(Me, Team.Blue, default, East, 1_240, 1_240, null, rank: 1) : h).ToArray(), FakeServer.Own(),
+                FakeServer.Six().Select(h => h.EntityId == Me ? new HeroSnapshot(Me, Team.Blue, default, East, 1_240, 1_240, null, level: 2) : h).ToArray(), FakeServer.Own(me => me.Gain(10_050)),
                 FakeServer.Units(gold, new[] { new CampTimerSnapshot(Fang, CampTimerKind.Standing, 0) }, new[] { new HeroReturn(Me, 400), new HeroReturn(Foe, 340) }, others));
             panel.Read(At(300, 260), Me, 301, 10);
-            Assert.AreEqual((260, 1, 600), (panel.Gold, panel.Rank, panel.NextRankGold));
+            Assert.AreEqual((260, 2, 40), (panel.Gold, panel.Level, panel.LevelMissing));
             Assert.AreEqual(4, panel.OwnReturn);
             Assert.AreEqual((2, 2), (panel.GatesOf(Team.Blue), panel.GatesOf(Team.Red)));
             Assert.IsEmpty(panel.News);
@@ -222,11 +222,11 @@ namespace Relay.Game.Tests
             Tell(MatchEventKind.HeroFell, Foe, amount: 540);
             Tell(MatchEventKind.GoldEarned, Me, Foe, 120);
             Tell(MatchEventKind.GoldEarned, Me, 101, 20);
-            Tell(MatchEventKind.RankReached, Me, amount: 2);
+            Tell(MatchEventKind.LevelReached, Me, amount: 2);
             Tell(MatchEventKind.SlamStarted, Shell);
             SnapshotMessage broken = At(302, 260, new UnitSnapshot(RedUpperGate, UnitKind.Gate, Team.Red, new Vec2(46_000, 26_000), East, 0));
             panel.Read(broken, Me, 303, 10);
-            CollectionAssert.AreEqual(new[] { "RED 1 has fallen, back in 8 s", "YOU are rank 2 now", "Their upper gate has fallen" }, panel.News.Select(n => n.Text));
+            CollectionAssert.AreEqual(new[] { "RED 1 has fallen, back in 8 s", "YOU are level 2 now", "Their upper gate has fallen" }, panel.News.Select(n => n.Text));
             Assert.AreEqual(140, panel.Gain);
             Assert.AreEqual(260, panel.Gold, "never added up here");
             CollectionAssert.AreEqual(new[] { RedUpperGate }, panel.Fallen);

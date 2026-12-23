@@ -75,8 +75,17 @@ namespace Relay.Sim.Tests.Lanes
             return this;
         }
 
-        /// <summary>The same without the checks, for the clock.</summary>
-        public void StepOnly() => _simulation.Step(Array.Empty<StampedCommand>());
+        /// <summary>The same without the checks and the lists, for the clock and for very many ticks.</summary>
+        public void StepOnly()
+        {
+            if (_next.Count == 0)
+            {
+                _simulation.Step(Array.Empty<StampedCommand>());
+                return;
+            }
+            _simulation.Step(_next.ToArray());
+            _next.Clear();
+        }
 
         private void Check()
         {

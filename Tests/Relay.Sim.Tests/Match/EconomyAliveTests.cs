@@ -229,6 +229,8 @@ namespace Relay.Sim.Tests.Match
             var hero = match.Place(0, 0, 0).Hero(0);
             match.Until(2_600).Send(0, Verb.CastR, x: 1_000).Until(2_699).Send(0, Verb.CastE, x: 1_000).Hit(2_699, 4, 1, 10, new HitStatus(StatusKind.Slow, 2_500, 900)).Step();
             hero.DamageBuff = new DamageBuff(1_000, 5_000);
+            hero.SpeedBuff = new SpeedBuff(2_500, 5_000);
+            hero.NextBasic = new NextBasicBuff(1_000, 5_000);
             HeroEffects.GiveShield(match.World, new TickData(), hero, 1, 1, 100, 900);
             int dragonBack = hero.Abilities[(int)AbilitySlot.R].NextChargeTick, dashBack = hero.Abilities[(int)AbilitySlot.E].NextChargeTick;
             Assert.True(dragonBack > 3_100 && dashBack > 2_800 && dashBack < 3_000);
@@ -244,7 +246,7 @@ namespace Relay.Sim.Tests.Match
             // On its tick it is back at its own place, full, with nothing left on it but what it earned, and walks at once.
             match.Send(0, Verb.Move, x: 0, y: 2_000).Step();
             Assert.Equal((1_200, 0, new Vec2(-68_000 + 183, 2_000)), (hero.Hp, match.ReturnTick(0), match.PlaceOf(0)));
-            Assert.Equal((0, 0, null), (hero.Shields.Length, hero.Statuses.Length, hero.DamageBuff));
+            Assert.Equal((0, 0, null, null, null), (hero.Shields.Length, hero.Statuses.Length, hero.DamageBuff, hero.SpeedBuff, hero.NextBasic));
             // The clocks of the abilities went on as if nothing had happened: the dash is back, the dragon is not.
             Assert.Equal((2, 0), (hero.Abilities[(int)AbilitySlot.E].Charges, hero.Abilities[(int)AbilitySlot.E].NextChargeTick));
             Assert.Equal((0, dragonBack), (hero.Abilities[(int)AbilitySlot.R].Charges, hero.Abilities[(int)AbilitySlot.R].NextChargeTick));

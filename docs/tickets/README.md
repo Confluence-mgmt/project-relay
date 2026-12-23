@@ -83,16 +83,19 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-070 | The Forged Guard | serial | cloud | T-069 | todo |
 | T-071 | Measure the pace again | serial | cloud | T-066, T-068, T-070, T-076 | todo |
 | T-072 | Minions and camps answer at once | parallel | cloud | T-059 | review |
-| T-073 | See the whole match in Unity | serial | pc | T-049, T-072, T-081 | todo |
+| T-073 | See the whole match in Unity | serial | pc | T-049, T-072, T-081 | in flight |
 | T-074 | Tell the player what things are worth | serial | pc | T-068, T-070, T-073, T-076 | todo |
 | T-075 | Jinwoo, a face worth a close-up | parallel | cloud | T-058 | merged |
 | T-076 | The bounty, as League does it | serial | cloud | T-061, T-067 | merged |
-| T-077 | What ping we build for | parallel | cloud | T-030 | in flight |
+| T-077 | What ping we build for | parallel | cloud | T-030 | review |
 | T-078 | Jinwoo moves and hits like a champion | parallel | cloud | T-048, T-058, T-075 | in flight |
-| T-079 | No minion stands still for good | parallel | cloud | T-067 | in flight |
+| T-079 | No minion stands still for good | parallel | cloud | T-067 | review |
 | T-080 | Recall | parallel | cloud | T-059, T-065 | in flight |
 | T-081 | Bots fill the empty seats | serial | cloud | T-059, T-066, T-080 | todo |
 | T-082 | A punch reaches who walks away | serial | cloud | T-064 | in flight |
+| T-083 | Nobody jumps in a crowded charge | serial | cloud | T-064, T-068 | todo |
+| T-084 | Who gains from lag, checked by itself | parallel | cloud | T-077, T-065 | todo |
+| T-085 | Short corrections glide | serial | cloud | T-072, T-077, T-080 | todo |
 
 ## Phase 4
 
@@ -102,5 +105,5 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-060 | Braum sweeps, braces and charges | parallel | cloud | T-050, T-055 | merged |
 | T-062 | Trees that give and take | parallel | cloud | T-061 | review |
 | T-063 | Every ability against every ability | parallel | cloud | T-060 | merged |
-| T-064 | Kite the archer | parallel | cloud | T-056, T-060, T-065 | review |
+| T-064 | Kite the archer | parallel | cloud | T-056, T-060, T-065 | merged |
 | T-065 | What the first matrix found | serial | cloud | T-060, T-063 | merged |

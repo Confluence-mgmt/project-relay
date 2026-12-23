@@ -39,6 +39,15 @@ namespace Relay.Sim
         /// <summary>Whoever finds no room next to its friends waits this long before it tries the other side.</summary>
         private const int WaitTicks = 20;
 
+        /// <summary>
+        /// Whoever wants to walk and gets no further than <see cref="StallMm"/> in this time counts as standing. Otherwise two who walk into each other
+        /// push each other back for ever, because nobody looks for a way around someone who will have moved on (T-079).
+        /// </summary>
+        private const int StallTicks = 15;
+
+        /// <summary>Two steps of 133 mm are more.</summary>
+        private const int StallMm = 200;
+
         // The angles it tries: 0, 22.5, 45, 67.5 and 90 degrees, in millionths.
         private static readonly int[] Cos = { 1_000_000, 923_880, 707_107, 382_683, 0 };
         private static readonly int[] Sin = { 0, 382_683, 707_107, 923_880, 1_000_000 };
@@ -66,7 +75,11 @@ namespace Relay.Sim
                 if (hero.IsAlive) Add(hero.Position, hero.Def.RadiusMm, hero.Team, false);
             _heroes = _bodies.Count;
             for (int i = 0; i < world.Minions.Length; i++)
-                Add(world.Minions[i].Place, LaneNumbers.Of(world.Minions[i].Kind).RadiusMm, world.Minions[i].Team, turns[i].Walk != MinionWalk.Stay && world.Tick >= world.Minions[i].Path.WaitEndTick);
+            {
+                ref Minion minion = ref world.Minions[i];
+                bool walks = turns[i].Walk != MinionWalk.Stay && world.Tick >= minion.Path.WaitEndTick && minion.Path.StalledTicks < StallTicks;
+                Add(minion.Place, LaneNumbers.Of(minion.Kind).RadiusMm, minion.Team, walks);
+            }
 
             void Add(Vec2 place, int radius, Team team, bool walks) =>
                 _bodies.Add(new Body { From = place, Stepped = place, Place = place, RadiusMm = radius, Team = team, Walks = walks });
@@ -78,7 +91,20 @@ namespace Relay.Sim
             for (int i = 0; i < turns.Count; i++)
                 if (turns[i].Walk != MinionWalk.Stay) Step(world, tick, ref world.Minions[i], turns[i], _heroes + i);
             PushApart();
-            for (int i = 0; i < turns.Count; i++) Settle(tick, ref world.Minions[i], _heroes + i);
+            for (int i = 0; i < turns.Count; i++)
+            {
+                Settle(tick, ref world.Minions[i], _heroes + i);
+                NoteWay(ref world.Minions[i], turns[i].Walk != MinionWalk.Stay);
+            }
+        }
+
+        private static void NoteWay(ref Minion me, bool wantsToWalk)
+        {
+            var path = me.Path;
+            bool isStalled = wantsToWalk && Ranges.InRange(path.Anchor, me.Place, StallMm);
+            path.StalledTicks = isStalled ? path.StalledTicks + 1 : 0;
+            if (!isStalled) path.Anchor = me.Place;
+            me.Path = path;
         }
 
         private void Step(WorldState world, TickData tick, ref Minion me, MinionTurn turn, int self)

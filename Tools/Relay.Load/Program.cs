@@ -6,11 +6,12 @@ namespace Relay.Load
 {
     /// <summary>
     /// How many matches fit on a machine (docs/design/HOSTING.md). "run" starts match servers and players as processes of their own and prints what it cost.
+    /// "friends" plays one match through a room service.
     /// Exit code 0: every match was played to its end. 1: one was not. 2: wrong options.
     /// </summary>
     internal static class Program
     {
-        private const string Usage = "run [--matches 1] [--seconds <0 for a whole match>] [--people <1 to 6, bots take the rest>] [--core <server matches share this one>] [--apart <seconds between two starts, 0 begins all at once>]";
+        private const string Usage = "run [--matches 1] [--seconds <0 for a whole match>] [--people <1 to 6, bots take the rest>] [--core <server matches share this one>] [--apart <seconds between two starts, 0 begins all at once>]\n       friends <address of a room service on this machine> <1 to 6 people>";
 
         private static int Main(string[] args)
         {
@@ -18,6 +19,7 @@ namespace Relay.Load
             string word = args.Length == 0 ? "" : args[0];
             if (word == LoadServer.Word) return LoadServer.Run(args.Skip(1).ToArray());
             if (word == LoadPlayers.Word) return LoadPlayers.Run(args.Skip(1).ToArray());
+            if (word == RoomPlayers.Word && args.Length == 3) return RoomPlayers.RunAsync(args.Skip(1).ToArray()).GetAwaiter().GetResult();
             if (word != "run" || LoadPlan.Read(args.Skip(1).ToArray()) is not LoadPlan plan)
             {
                 Console.Error.WriteLine($"relay-load: {Usage}");

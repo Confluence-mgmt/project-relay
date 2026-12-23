@@ -1,0 +1,21 @@
+# On the host, beside the image:   docker compose -f compose.yml up -d
+# An update:                       docker compose -f compose.yml pull && docker compose -f compose.yml up -d
+# The second waits until the matches that are played have ended. See "What an update does" in docs/design/HOSTING.md.
+services:
+  relay:
+    image: ${RELAY_IMAGE:?which image}
+    restart: unless-stopped
+    # Longer than RELAY_LAST_MINUTES, or Docker ends the box before it is done.
+    stop_grace_period: 22m
+    environment:
+      RELAY_LAST_MINUTES: "20"
+    # Nothing in the box writes to its disk, needs a right of root or gets one.
+    read_only: true
+    tmpfs: ["/tmp:size=64m,noexec,nosuid"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 1000
+    logging:
+      driver: json-file
+      options: { max-size: 20m, max-file: "5" }
+    # No ports: until Steam is in, the service answers only inside of the box.

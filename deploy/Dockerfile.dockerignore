@@ -1,0 +1,9 @@
+*
+!global.json
+!Directory.Build.props
+!Core
+!Game/Packages
+!Server
+!deploy/*.sh
+**/bin
+**/obj

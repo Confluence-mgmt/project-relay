@@ -56,7 +56,7 @@ def slash(t, n=320, seed=2):
 
 def ring(t, n=320):
     """A shock wave along the ground."""
-    X, Y, R, A = grid(n); r = .16+.76*out(t, 3); stroke = N1(A/np.pi*.5, .8); w = .15*(1-t)**1.2*(.25+1.1*stroke); d = R-r; h = np.where(d < 0, np.clip(1+d/(w*1.5+1e-3), 0, 1), np.clip(1-d/(w*.30+.004), 0, 1))*(1.05-.45*t)
+    X, Y, R, A = grid(n); r = .16+.76*out(t, 3); stroke = N3(A/np.pi*.5, .8); w = .15*(1-t)**1.2*(.25+1.1*stroke); d = R-r; h = np.where(d < 0, np.clip(1+d/(w*1.5+1e-3), 0, 1), np.clip(1-d/(w*.30+.004), 0, 1))*(1.05-.45*t)
     return fire(h, .10, eat=ss(.15, 1, t)*(1-stroke)*.9+ss(.6, 1, t)*.5)
 
 def fan(t, n=384, reach=1., half=40):
@@ -83,7 +83,7 @@ def aura(t, n=(256, 320), seed=0):
 def flame(t, n=(256, 128)):
     """The burning fist. The round end (+x) sits on the knuckles, the tail streams away behind. Loops."""
     w, hh = n; x = (np.arange(w)+.5)/w; y = 1-(np.arange(hh)+.5)/hh*2; X, Y = np.meshgrid(x, y); q = X; warp = (N3(X*.5+t, Y*.2)-.5)*1.1*(1-q)**1.1; body = .62*q**.75*np.sqrt(np.clip(1-((q-.72)/.28).clip(0)**2, 0, 1)); d = np.abs(Y+warp)/np.maximum(body, 1e-3)
-    return fire(np.clip(1.15-d, 0, 1.15)*(.35+.75*q**1.3)-ss(.45, .8, N1(X*.6+t, Y*.45))*(1-q)*.9, .08)
+    return fire(np.clip(1.15-d, 0, 1.15)*(.50+.62*q**1.3), .08, eat=ss(.45, .8, N1(X*.6+t, Y*.45))*(1-q)*.9)
 
 def crack(t, n=320, seed=8):
     """Broken ground under the last blow: dark lines, glowing at first, then only dark."""
@@ -107,7 +107,7 @@ def flash(t, n=384):
     X, Y, R, A = grid(n); s = out(t*2.2, 4)*(1-ss(.45, 1, t)); h = np.zeros_like(R)
     for ang, L, wd in ((0, .98, .085), (np.pi/2, .98, .085), (np.pi/4, .56, .05), (-np.pi/4, .56, .05)):
         u, v = np.abs(X*np.cos(ang)+Y*np.sin(ang)), np.abs(-X*np.sin(ang)+Y*np.cos(ang)); L *= .3+.7*s; h = np.maximum(h, np.where(u < L, np.clip(1.4-v/np.maximum(wd*np.clip(1-u/L, 0, 1)**1.7*(1-.7*t), 1e-4), 0, 1.4), 0)*(1.1-.5*t))
-    r = .20+.60*out(t*1.4, 3); shard = ss(.35, .62, N2(A/np.pi*.9, .37)); w = (.10*(1-t)**1.3+.004)*(.3+shard); h = np.maximum(h, np.clip(1-np.abs(R-r)/w, 0, 1)*shard*(1-.6*t))          # the ring breaks into plates
+    r = .18+.62*out(t*1.4, 3); stroke = N3(A/np.pi*.5, .4); w = (.13*(1-t)**1.4)*(.15+1.2*stroke)+.002; d = R-r; h = np.maximum(h, np.where(d < 0, np.clip(1+d/w, 0, 1), np.clip(1-d/(w*.3), 0, 1))*(.62-.5*t))
     h = np.maximum(h, np.clip(1.6-R/(.24*(1-ss(.1, .6, t))+1e-3), 0, 1.6)*(t < .6)); return fire(h, .07, STEEL, eat=ss(.5, 1, t)*N2(X*.4, Y*.4)*.7)
 
 def streak(t, n=(256, 64)):

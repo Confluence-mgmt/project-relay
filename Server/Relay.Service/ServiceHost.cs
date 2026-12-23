@@ -40,7 +40,7 @@ namespace Relay.Service
     /// </summary>
     public sealed class ServiceHost : IAsyncDisposable
     {
-        private const int MostBodyBytes = 2048, MostHeaderBytes = 8192, MostConnections = 2000, TickMs = 250;
+        private const int MostBodyBytes = 2048, MostHeaderBytes = 8192, MostConnections = 2000;
         private const string PlayerKey = "relay.player";
         private static readonly string[] OwnNames = { "127.0.0.1", "localhost" };
 
@@ -114,7 +114,7 @@ namespace Relay.Service
 
         private async Task TickAsync()
         {
-            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(TickMs));
+            using var timer = new PeriodicTimer(_settings.TickEvery);
             try
             {
                 while (await timer.WaitForNextTickAsync(_stop.Token))

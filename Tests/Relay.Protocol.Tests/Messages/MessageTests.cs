@@ -14,7 +14,7 @@ namespace Relay.Protocol.Tests.Messages
         private const ulong Match = 0xFEDCBA9876543210;
 
         // Every field has its own value, so two swapped fields show up.
-        private static JoinMessage Join() => new JoinMessage(0xF0000001, 0xA1A2A3A4A5A6A7A8, Match, new byte[] { 9, 8, 7 }, "Jo");
+        private static JoinMessage Join() => new JoinMessage(0xF0000001, 0xA1A2A3A4A5A6A7A8, Match, new byte[] { MessageCodec.ProtocolVersion, 8, 7 }, "Jo");
 
         private static CommandMessage Commands() => new CommandMessage(Match, new[]
         {
@@ -301,7 +301,7 @@ namespace Relay.Protocol.Tests.Messages
             AssertPatchRefused(MessageRefusal.BadCount, Commands(), 8, 255);
             AssertPatchRefused(MessageRefusal.BadLength, Commands(), 8, 2);
             AssertNotSent(MessageRefusal.BadCount, new CommandMessage(Match, Array.Empty<CommandIntent>()));
-            AssertRefused(MessageRefusal.BadCount, new byte[] { 9, 2, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, MessageSender.Client);
+            AssertRefused(MessageRefusal.BadCount, new byte[] { MessageCodec.ProtocolVersion, 2, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, MessageSender.Client);
             for (int first = 9; first < 9 + 3 * 21; first += 21)
             {
                 AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first, I32(0));

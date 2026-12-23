@@ -1002,6 +1002,46 @@ namespace Relay.Client.Tests
             }
         }
 
+        /// <summary>A rampart that stands is walked around here as at the server, and one that rises in front of him stops him in both games.</summary>
+        [Theory]
+        [InlineData(30)]
+        [InlineData(140)]
+        public void A_rampart_is_walked_around_without_a_correction(int roundTripMs)
+        {
+            var server = Alone(roundTripMs);
+            var wall = new Rampart(Team.Red, 0, 0, new Vec2(4_000, 300), Direction.From(new Vec2(-1, 0)), 5_000, 500, server.World.Tick + 20, server.World.Tick + 95);
+            server.World.SetRamparts(new[] { wall });
+            server.Run(300);
+            server.Client.Move(new Vec2(12_000, 0));
+            int furthest = 0;
+            server.Run(3_000, () => furthest = Math.Min(furthest, server.Own.Position.Y));
+            Assert.InRange(furthest, -2_800, -2_600);
+            Assert.InRange(server.Own.Position.X, 11_900, 12_000);
+            Assert.Equal(0, server.Own.Snaps);
+            Assert.InRange(Largest(server), 0, 200); // the server told of the seam before it rose
+            Assert.Empty(server.World.Ramparts);
+        }
+
+        /// <summary>The own rampart: the press shows the seam at once, and it stands and falls here as there.</summary>
+        [Fact]
+        public void The_own_rampart_is_there_from_the_press_on()
+        {
+            var server = Ready(new SmallServer(140, BraumKit.Practice, setUp: w => w.Heroes[0].Position = Start));
+            server.Client.Cast(AbilitySlot.R, new Vec2(4_000, 0));
+            server.Run(OneTickMs);
+            var seam = Assert.Single(server.Small.Ramparts);
+            Assert.Empty(server.World.Ramparts);
+            Assert.Equal(new Vec2(4_000, 0), seam.Place);
+            server.Run(800);
+            server.Client.Move(new Vec2(9_000, 0));
+            server.Run(400);
+            Assert.NotEqual(0, server.Own.Position.Y); // around it
+            server.Run(2_500);
+            Assert.Empty(server.Small.Ramparts);
+            Assert.Equal(new Vec2(9_000, 0), server.Own.Position);
+            Assert.Empty(server.Corrections);
+        }
+
         [Fact]
         public void After_a_long_pause_the_clock_jumps_and_all_is_right_again()
         {

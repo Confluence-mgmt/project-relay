@@ -10,13 +10,10 @@ namespace Relay.Sim
     {
         /// <summary>
         /// The first tick on which the running cast lets this hero start another one. 0 when it does not hold him: he may leave a held block
-        /// (ruling R101) and the brace after a block (ruling R72) at any time.
+        /// (ruling R101) at any time.
         /// </summary>
-        public static int HeldUntil(HeroDef hero, AbilitySlot slot, int startTick, bool dashStopped)
-        {
-            if (!(hero.Ability(slot) is AbilityDef ability) || ability.Guard?.IsHeld == true || (dashStopped && Braces.LetsGo(ability))) return 0;
-            return startTick + ability.ControlTick;
-        }
+        public static int HeldUntil(HeroDef hero, AbilitySlot slot, int startTick) =>
+            hero.Ability(slot) is AbilityDef ability && ability.Guard?.IsHeld != true ? startTick + ability.ControlTick : 0;
 
         /// <summary>The first tick on which this button works.</summary>
         public static int FreeAt(int heldUntil, int disabledUntil, AbilityState state) =>

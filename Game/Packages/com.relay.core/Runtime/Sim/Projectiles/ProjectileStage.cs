@@ -42,7 +42,9 @@ namespace Relay.Sim
         /// <summary>True when a shot on this way touches the target, who moves too, before terrain stops it or at that very moment.</summary>
         private static bool Touches(TickData tick, in UnitInfo target, Vec2 start, Vec2 from, Vec2 to, bool isLeaving, out ImpactTime time, out bool isStopped)
         {
-            isStopped = tick.Terrain.StopsShot(from, to, out ImpactTime wall) && !isLeaving;
+            // On its way out of a gate only a rampart right in front of it can stop a shot.
+            ImpactTime wall = default;
+            isStopped = isLeaving ? tick.Terrain is RampartTerrain ramparts && ramparts.StopsAtRampart(from, to, out wall) : tick.Terrain.StopsShot(from, to, out wall);
             // What a standing gate or core is made of is terrain too, but whoever aims at it has arrived there.
             if (isStopped && target.IsStructure && IsAt(target, Along(from, to, wall))) isStopped = false;
             return Sweep.TryHit(from, to - (target.Place - start), start, target.RadiusMm, out time) && !(isStopped && time > wall);

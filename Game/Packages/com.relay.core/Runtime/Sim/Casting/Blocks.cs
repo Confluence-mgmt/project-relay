@@ -6,6 +6,16 @@ namespace Relay.Sim
     /// </summary>
     internal static class Blocks
     {
+        /// <summary>
+        /// The share of this hit that the hero takes, in basis points: less behind a block that has stopped its one hit already, and less of what no
+        /// guard stops (<see cref="GuardDef.LaterTakenBp"/>).
+        /// </summary>
+        public static int TakenBp(HeroState hero, in PendingHit hit) =>
+            hero.Guard is GuardWindow open && (open.HasBlocked || !hit.CanBeBlocked) && hero.Def.W?.Guard is GuardDef guard && guard.LaterTakenBp > 0
+            && Angles.WithinHalfAngle(open.Facing, hit.ToSource, guard.HalfAngleDegrees)
+                ? guard.LaterTakenBp
+                : DamageFormula.FullBp;
+
         /// <summary>He takes his arms down before the time is over, or a stun does.</summary>
         public static void End(WorldState world, TickData tick, HeroState hero)
         {

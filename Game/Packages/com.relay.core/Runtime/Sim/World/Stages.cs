@@ -348,11 +348,11 @@ namespace Relay.Sim
         /// Takes the hits in order of time, then cast id, then target id, and removes HP, never below 0. A target already at 0 is
         /// skipped, and so is a hero before its ImmuneEndTick. A source at 0 is not: its hit was released, so two heroes can kill each other on one tick.
         /// <para>For each hit on a hero: work out the damage once. If it can be blocked, the target has a Guard and ToSource is within its
-        /// angle, the guard is used up, the damage becomes a DamageBuff if a hero dealt it (it replaces an old one, and less than one step
+        /// angle, the guard is used up unless it is held, the damage becomes a DamageBuff if a hero dealt it (it replaces an old one, and less than one step
         /// gives none), there is a Blocked event, and nothing else of the hit happens. Otherwise shields take it in list order, then HP.
         /// Then, if the target lives: the execute, and if it still lives the status and the push.</para>
-        /// <para>While the target's cast is in the <see cref="BraceDef"/> of its guard, any hit from its front does less, also one that no
-        /// guard stops.</para>
+        /// <para>Behind a guard with a <see cref="GuardDef.LaterTakenBp"/>, only the first hit is stopped. Later ones from its front do less, and so does from the
+        /// start whatever no guard stops.</para>
         /// <para>A status with the same kind, source and amount as one the target has only moves its end, never earlier.
         /// Any other is added. A push moves the target up to <see cref="ITerrain.StopOf"/> and sets DashStopped if its Cast moves it on this tick (ruling R21).</para>
         /// <para>Minions, structures and camps take their hits by their own rules: <see cref="MinionState.Hit"/>, <see cref="StructureState.Hit"/>

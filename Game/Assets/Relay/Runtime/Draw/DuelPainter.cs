@@ -153,8 +153,8 @@ namespace Relay.Game
             double tick = now - cast.StartTick;
             GuardDef guard = ability.Guard.Value;
             Mesh shield = Arc(guards, guard.HalfAngleDegrees, 0.95f, 1.5f, "Guard");
-            // Bright for exactly as long as it blocks, pale while it still weakens blows (Braum), then almost gone.
-            Glow(shield, hero.Position, cast.Facing, 1f, 1f, Palette.Faint(Palette.Gold, tick < guard.WindowTicks ? 0.95f : guard.BracesOn((int)tick) ? 0.45f : 0.2f));
+            // Bright for exactly as long as it is up, then almost gone.
+            Glow(shield, hero.Position, cast.Facing, 1f, 1f, Palette.Faint(Palette.Gold, tick < guard.WindowTicks ? 0.95f : 0.2f));
         }
 
         private void DrawDash(CastShow cast, AbilityDef ability, in HeroPose hero, double shown, double now)

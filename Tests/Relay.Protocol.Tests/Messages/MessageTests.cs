@@ -362,7 +362,19 @@ namespace Relay.Protocol.Tests.Messages
             AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), own + 129, 4);
             AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 130, I32(601));
             AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 134, I32(1));
-            Assert.Equal(HeaderBytes + own + 143 + 1, Encode(Snapshot()).Length);
+            // Then the match flag 143, and the number of ramparts 144.
+            Assert.Equal(HeaderBytes + own + 143 + 1 + 1, Encode(Snapshot()).Length);
+            // Each has team 0, place 1, aim 9, length 17, width 21, rise 25, end 29.
+            const int rampart = own + 145;
+            var wall = new RampartSnapshot(Team.Red, new Vec2(4_000, -300), new Vec2(Direction.Scale, 0), 5_000, 500, 590, 665);
+            var walled = new SnapshotMessage(600, 43, SixHeroes(), Own(), ramparts: new[] { wall });
+            AssertRoundTrip(walled);
+            Assert.Equal(HeaderBytes + rampart + 33, Encode(walled).Length);
+            AssertPatchRefused(MessageRefusal.BadCount, walled, own + 144, SnapshotMessage.MaxRamparts + 1);
+            AssertNotSent(MessageRefusal.BadCount, new SnapshotMessage(600, 43, SixHeroes(), Own(), ramparts: Enumerable.Repeat(wall, SnapshotMessage.MaxRamparts + 1).ToArray()));
+            AssertPatchRefused(MessageRefusal.UnknownEnum, walled, rampart, 2);
+            foreach (var (place, value) in new[] { (1, 72_001), (5, -40_001), (9, 7), (17, 0), (17, 20_001), (21, 0), (21, 20_001), (25, -1), (25, 665), (29, 590), (29, 600) })
+                AssertPatchRefused(MessageRefusal.OutOfRange, walled, rampart + place, I32(value));
             // Only a delta says that somebody is gone. Here heroes 3 and 5, after one hero of 31.
             var delta = Later().DeltaFrom(Snapshot());
             const int goneFirst = hero + 31 + 1;
@@ -432,7 +444,7 @@ namespace Relay.Protocol.Tests.Messages
                 Assert.True(PlayerName.IsFine(PlayerName.Clean(bad)));
             }
             foreach (byte reason in new byte[] { 0, 9, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, new JoinRefusedMessage(JoinRefusal.MatchOver), 0, reason);
-            foreach (byte reason in new byte[] { 0, 10, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, new OrderRefusedMessage(1, OrderRefusal.Busy), 4, reason);
+            foreach (byte reason in new byte[] { 0, 11, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, new OrderRefusedMessage(1, OrderRefusal.Busy), 4, reason);
             foreach (int sequence in new[] { 0, -1 }) AssertPatchRefused(MessageRefusal.OutOfRange, new OrderRefusedMessage(1, OrderRefusal.Busy), 0, I32(sequence));
 
             AssertPatchRefused(MessageRefusal.OutOfRange, new SnapshotAckMessage(0), 0, I32(-2));
@@ -492,6 +504,10 @@ namespace Relay.Protocol.Tests.Messages
             Assert.Equal(new[] { 3, 5 }, delta.Gone);
             Assert.Null(delta.Own);
             AssertRoundTrip(delta);
+            // Walls are in every delta, all of them.
+            var risen = new SnapshotMessage(604, 44, SixHeroes(), Own(), ramparts: new[] { new RampartSnapshot(Team.Blue, new Vec2(1, 2), new Vec2(0, Direction.Scale), 5_000, 500, 603, 678) });
+            Assert.Single(risen.DeltaFrom(before).ApplyTo(before).Ramparts);
+            Assert.Empty(new SnapshotMessage(606, 44, SixHeroes(), Own()).DeltaFrom(risen).ApplyTo(risen).Ramparts);
             Assert.Equal(Dump(Later()), Dump(delta.ApplyTo(before)));
 
             // Back in sight, and the other way round: everybody who was hidden is in it in full.

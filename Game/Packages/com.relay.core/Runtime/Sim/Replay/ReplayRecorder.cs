@@ -133,7 +133,7 @@ namespace Relay.Sim
             }
 
             var tick = Play(arrived);
-            bool isOnMap = !(tick.Terrain is OpenTerrain);
+            bool isOnMap = !((tick.Terrain is RampartTerrain ramparts ? ramparts.Ground : tick.Terrain) is OpenTerrain);
             if (_map != null && !isOnMap) throw new InvalidOperationException($"The simulation was made without the map {_map.Name}, so the replay would be wrong.");
             if (_map == null && isOnMap) _mapName = NamedMap.Unnamed;
             foreach (var accepted in tick.Commands) _commands.Add(new ReplayCommand(_tick, accepted));

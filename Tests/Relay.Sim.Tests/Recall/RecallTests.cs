@@ -243,9 +243,9 @@ namespace Relay.Sim.Tests.Recall
             Assert.Equal((OrderKind.Attack, 4), (match.Me.Order, match.Me.OrderTargetId));
         }
 
-        /// <summary>After a perfect block Braum may start anything at once (ruling R72), so also this. It ends his brace. Before the block it is refused.</summary>
+        /// <summary>Behind Braum's shield too, whether it has stopped something or not (ruling R120).</summary>
         [Fact]
-        public void After_a_perfect_block()
+        public void Behind_a_shield()
         {
             foreach (bool blocks in new[] { false, true })
             {
@@ -255,11 +255,7 @@ namespace Relay.Sim.Tests.Recall
                 Assert.NotNull(match.Me.Cast);
                 Assert.Equal(blocks ? 1 : 0, match.Ticks.SelectMany(t => t.Events).Count(e => e.Kind == SimEventKind.Blocked));
                 match.Send(Verb.Recall).Until(Began + 1);
-                if (!blocks)
-                {
-                    Assert.Equal(new[] { CastRefusalReason.Busy }, match.Refused);
-                    continue;
-                }
+                Assert.Empty(match.Refused);
                 Assert.Equal((Began, null), (match.Me.RecallStartTick, match.Me.Cast));
                 Assert.Equal(match.Fountain, match.Until(Home + 1).Me.Position);
             }

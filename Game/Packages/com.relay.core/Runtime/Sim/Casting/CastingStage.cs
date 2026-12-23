@@ -70,7 +70,9 @@ namespace Relay.Sim
                     world.FireShot(hero, cast.CastId, shot);
                     AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
                 }
+                if (ability.Wall is WallDef wall && wall.RiseTick == castTick) Ramparts.Rise(world, tick, hero, cast, wall);
             }
+            Ramparts.MakeRoom(world, tick);
         }
 
         private static void ReturnCharges(HeroState hero, int now)
@@ -130,7 +132,7 @@ namespace Relay.Sim
             }
 
             AbilityState state = hero.Abilities[(int)order.Slot];
-            int heldUntil = hero.Cast is ActiveCast cast ? KeptCasts.HeldUntil(hero.Def, cast.Slot, cast.StartTick, cast.DashStopped) : 0;
+            int heldUntil = hero.Cast is ActiveCast cast ? KeptCasts.HeldUntil(hero.Def, cast.Slot, cast.StartTick) : 0;
             int stunnedUntil = EndOf(hero, StatusKind.Stun);
             int disabledUntil = order.Slot == AbilitySlot.E ? Math.Max(stunnedUntil, EndOf(hero, StatusKind.Root)) : stunnedUntil;
             CastRefusalReason? why = isKept
@@ -145,7 +147,13 @@ namespace Relay.Sim
                 return false;
             }
 
-            Accept(world, tick, hero, order, ability);
+            int castId = world.TakeCastId();
+            if (ability.Wall is WallDef wall)
+            {
+                if (!Ramparts.TryPlace(world, tick, hero, castId, order.Aim, wall, out Rampart rampart)) return Refuse(tick, hero, order, CastRefusalReason.NoRoom);
+                world.Add(rampart);
+            }
+            Accept(world, tick, hero, order, ability, castId);
             return true;
         }
 
@@ -164,10 +172,9 @@ namespace Relay.Sim
             return false;
         }
 
-        private static void Accept(WorldState world, TickData tick, HeroState hero, BufferedCast order, AbilityDef ability)
+        private static void Accept(WorldState world, TickData tick, HeroState hero, BufferedCast order, AbilityDef ability, int castId)
         {
             if (hero.IsBlocking) Blocks.End(world, tick, hero);
-            int castId = world.TakeCastId();
             AbilityState state = hero.Abilities[(int)order.Slot];
             // Charges come back one after another, so a count that already runs goes on.
             int nextCharge = state.NextChargeTick != 0 ? state.NextChargeTick : world.Tick + ability.CooldownTicks;

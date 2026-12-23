@@ -132,7 +132,7 @@ namespace Relay.Game.Tests
             Assert.AreEqual(1, arrows, "only hers flies");
         }
 
-        /// <summary>Braum's shield is up for as long as it weakens blows, long after the window of a perfect block.</summary>
+        /// <summary>Braum's shield is seen for as long as it is up.</summary>
         [Test]
         public void A_brace_is_seen_to_its_end()
         {
@@ -144,10 +144,10 @@ namespace Relay.Game.Tests
                 Show(tick);
                 for (int i = 0; i < 3; i++) Engine.Frame();
             }
-            // One of the two is Jinwoo, whose arms block everything for 75 ticks (ruling R101). The brace is dimmer than an open guard.
+            // The other one is Jinwoo, with his arms up for 75 ticks (ruling R101).
             var shields = Engine.Shapes.Where(s => s.Mesh == "Guard").Select(s => s.Color.a).OrderBy(a => a).ToArray();
             Assert.AreEqual(2, shields.Length);
-            Assert.AreEqual(0.45f, shields[0], 0.01f);
+            Assert.AreEqual(0.95f, shields[0], 0.01f);
             Assert.AreEqual(0.95f, shields[1], 0.01f);
         }
 
@@ -302,7 +302,7 @@ namespace Relay.Game.Tests
             foreach (var key in new[] { Keyboard.current.qKey, Keyboard.current.wKey, Keyboard.current.eKey, Keyboard.current.rKey })
             {
                 key.wasPressedThisFrame = true;
-                Play(80); // Braum's brace holds him for a second
+                Play(80);
             }
             Assert.AreEqual((0, snaps), (own.Faults, own.Snaps), DuelText.Corrections(screen.Session));
             // The server has done the same three or four things.

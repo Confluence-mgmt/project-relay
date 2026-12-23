@@ -93,8 +93,8 @@ namespace Relay.Game
 
             int held = 0, disabled = EndOf(StatusKind.Stun, newest);
             if (slot == AbilitySlot.E) disabled = Math.Max(disabled, EndOf(StatusKind.Root, newest));
-            if (newest.Own.Cast is CastSnapshot told) held = KeptCasts.HeldUntil(kit(), told.Slot, told.StartTick, told.DashStopped);
-            if (own?.Cast is OwnCast guessed) held = Math.Max(held, KeptCasts.HeldUntil(kit(), guessed.Slot, guessed.StartTick, false));
+            if (newest.Own.Cast is CastSnapshot told) held = KeptCasts.HeldUntil(kit(), told.Slot, told.StartTick);
+            if (own?.Cast is OwnCast guessed) held = Math.Max(held, KeptCasts.HeldUntil(kit(), guessed.Slot, guessed.StartTick));
             return KeptCasts.WhyNot(tick, held, disabled, state) == null;
         }
 

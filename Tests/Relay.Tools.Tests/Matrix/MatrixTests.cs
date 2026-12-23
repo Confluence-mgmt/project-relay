@@ -33,7 +33,7 @@ namespace Relay.Tools.Tests.Matrix
         private static AbilityDef Strike(int tick, int damage = 100, int control = 0, int range = 2_500, HitStatus? status = null, DashDef? dash = null) =>
             new AbilityDef(200, control == 0 ? tick + 6 : control, strikes: new StrikeDef(tick, 1, 0, damage, range, 40, status), dash: dash);
 
-        private static AbilityDef Guard(int window = 6, BraceDef? brace = null, int control = 0) => new AbilityDef(200, control, guard: new GuardDef(window, 60, brace: brace));
+        private static AbilityDef Guard(int window = 6, int control = 0) => new AbilityDef(200, control, guard: new GuardDef(window, 60));
 
         // 1.
 
@@ -119,7 +119,7 @@ namespace Relay.Tools.Tests.Matrix
             Assert.Equal((5, 5), (Of("jinwoo", "Q").FirstTick, Of("jinwoo", "Q").LastTick));
             // Shoulder moves on its ticks 3 to 11. The stun holds for 14 ticks after that of the hit, and Braum's recovery for 5 (ruling R71).
             Assert.Equal((3, 11, 9, 9), (Of("braum", "E").FirstTick, Of("braum", "E").LastTick, Of("braum", "E").LeastAhead, Of("braum", "E").MostAhead));
-            // Perfect Counter never holds Jinwoo, and Brace no longer holds Braum once it has blocked (ruling R72).
+            // No guard holds its hero: he may leave a held one at any time.
             Assert.Equal(new[] { ("jinwoo", (0, 0)), ("braum", (0, 0)), ("kite", (0, 0)) }, Of("jinwoo", "basic").Blocked.Select(b => (b.Hero, b.Ahead!.Value)));
         }
 

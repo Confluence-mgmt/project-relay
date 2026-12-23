@@ -63,6 +63,47 @@ namespace Relay.Server.Tests
             public bool Knows(Team team, int entityId) => entityId != EntityIds.None && SeenBy(team)[entityId - 1];
         }
 
+        /// <summary>A rampart and its seam are shown to the team that raised it and to whoever sees them, and to nobody else, not even as bytes. It hides who stands behind it.</summary>
+        [Fact]
+        public void A_rampart_is_shown_to_who_sees_it()
+        {
+            var world = World(BraumKit.Practice);
+            for (int seat = 0; seat < 6; seat++) world.Heroes[seat].Position = new Vec2(seat < 3 ? -60_000 : 60_000, 1_000 * seat);
+            world.Heroes[0].Position = new Vec2(-9_000, 26_000);
+            var sight = MatchMaps.Crossroads.Map.Sight;
+            var simulation = new Simulation(world, MatchMaps.Crossroads.Map);
+            var views = new[] { new TeamView(Team.Blue, sight, new UnitAttacks()), new TeamView(Team.Red, sight, new UnitAttacks()) };
+            var place = new Vec2(-4_123, 26_000);
+            foreach (bool isNear in new[] { false, true })
+            {
+                world.Heroes[0].Abilities[3] = new AbilityState(1, 0, 0);
+                world.Heroes[3].Position = isNear ? new Vec2(3_000, 26_000) : new Vec2(10_000, 26_000);
+                int start = world.Tick, hidden = 0;
+                for (int i = 0; i < 100; i++)
+                {
+                    var orders = i == 0 ? new[] { new StampedCommand(start, new Command(0, start + 1, 0, Verb.CastR, EntityIds.None, place.X + 9_000, 0)) } : Array.Empty<StampedCommand>();
+                    var alive = world.Heroes.Select(h => h.IsAlive).ToArray();
+                    simulation.Step(orders);
+                    foreach (var view in views) view.Look(world, alive);
+                    var blue = views[0].Show(world, 1, 0, false);
+                    var red = views[1].Show(world, 4, 0, false);
+                    Assert.Equal(i < 91 ? 1 : 0, blue.Ramparts.Count);
+                    Assert.Equal(isNear && i < 91 ? 1 : 0, red.Ramparts.Count);
+                    if (!isNear) Assert.False(HasBytes(BytesOf(red), place));
+                    // He stands 6 m from it on the one side and Braum 5 m on the other. While it is up neither sees the other one.
+                    if (isNear && red.Find(1) == null) hidden++;
+                }
+                Assert.Equal(isNear ? 74 : 100, isNear ? hidden : 100);
+            }
+        }
+
+        private static byte[] BytesOf(Message message)
+        {
+            var buffer = new byte[MessageCodec.MaxMessageBytes];
+            Assert.Equal(MessageRefusal.None, MessageCodec.Encode(message, buffer, out int length));
+            return buffer.AsSpan(0, length).ToArray();
+        }
+
         /// <summary>The real rules, and it notes the truth of every tick for the test. The host shows it to nobody.</summary>
         private sealed class Witness : ICombatStage
         {

@@ -1,0 +1,424 @@
+using Relay.Sim.Tests.Heroes.Jinwoo;
+using Relay.Sim.Tests.Lanes;
+using Relay.Sim.Tests.Loop;
+using Relay.Sim.Tests.Movement;
+using Relay.Sim.Tests.World;
+
+namespace Relay.Sim.Tests.Heroes.Braum
+{
+    /// <summary>
+    /// SPEC sections 14 and 38: 0.55 s after the press a wall of 5 m by 0.5 m stands across the aim, within 6 m, for 2.5 s. It hurts enemies within 1 m of its line
+    /// for 170, and whoever stands in it goes to the nearest clear side. The press is on tick 10 here, so it rises on 27 and is gone on 102.
+    /// </summary>
+    public class RampartTests
+    {
+        private const int Press = 10, Rise = 27, Falls = 102;
+
+        private static readonly HeroDef Tough = new HeroDef(100_000, 5_500, 500, new BasicAttackDef(100, 2_000, 30, 6, 0));
+        private static readonly HeroDef Archer = new HeroDef(100_000, 5_500, 500, new BasicAttackDef(100, 9_000, 30, 6, 20_000), q: KiteKit.Practice.Q);
+
+        private static Vec2 At(int x, int y) => new Vec2(x, y);
+
+        /// <summary>The hero stands at zero and raises it 4 m to the east, from north to south.</summary>
+        private static PracticeMatch Match(params Vec2[] enemies) => Match(Tough, enemies);
+        private static PracticeMatch Match(HeroDef enemy, params Vec2[] enemies) => new PracticeMatch(BraumKit.Practice, enemy, enemies).At(Press, Verb.CastR, 4_000);
+
+        [Fact]
+        public void Numbers_of_section_14()
+        {
+            AbilityDef r = BraumKit.Hero.R!;
+            Assert.Equal((1_650, 22, 2_700, 0), (r.CooldownTicks, r.ControlTick, r.UnlockTick, BraumKit.Practice.R!.UnlockTick));
+            var wall = r.Wall!.Value;
+            Assert.Equal((17, 75, 5_000, 500, 6_000, 170, 1_000), (wall.RiseTick, wall.Ticks, wall.LengthMm, wall.WidthMm, wall.RangeMm, wall.Damage, wall.HurtsWithinMm));
+        }
+
+        [Fact]
+        public void Stands_and_falls()
+        {
+            // The seam is there from the press on and stops nobody. Then the wall stands, and then nothing is left.
+            var match = Match();
+            Assert.Empty(match.Until(Press).World.Ramparts);
+            var seam = Assert.Single(match.Until(Press + 1).World.Ramparts);
+            Assert.Equal((At(4_000, 0), Direction.From(At(1, 0)), Rise, Falls, 1), (seam.Place, seam.Aim, seam.RiseTick, seam.EndTick, seam.OwnerId));
+            Assert.False(seam.IsUp(Rise));
+            Assert.True(seam.IsUp(Rise + 1));
+            Assert.Equal(new[] { Rise }, match.Until(Falls - 1).TicksOf(SimEventKind.CastReleased));
+            Assert.Single(match.World.Ramparts);
+            Assert.Empty(match.Until(Falls).World.Ramparts);
+            Assert.Equal((0, Press + 1_650), (match[AbilitySlot.R].Charges, match[AbilitySlot.R].NextChargeTick));
+
+            // A straight shot of either team ends at it, and before and after it none does. He stands behind it with a friend.
+            foreach (bool isFriend in new[] { false, true })
+            {
+                int Hurt(int tick)
+                {
+                    var arrow = new Simulation(1, new[] { BraumKit.Practice, Archer, Tough, Archer, Tough, Tough });
+                    var heroes = arrow.World.Heroes;
+                    (heroes[0].Position, heroes[1].Position, heroes[3].Position) = (At(0, 0), At(-1_500, 0), At(8_000, 0));
+                    var (from, to) = isFriend ? (heroes[1], heroes[3]) : (heroes[3], heroes[0]);
+                    int full = to.Hp, sequence = 0;
+                    while (arrow.World.Tick < tick + 40)
+                    {
+                        var orders = new List<StampedCommand>();
+                        if (arrow.World.Tick == Press) orders.Add(new StampedCommand(Press, new Command(0, ++sequence, 0, Verb.CastR, EntityIds.None, 4_000, 0)));
+                        if (arrow.World.Tick == tick) orders.Add(new StampedCommand(tick, new Command(from.Seat, ++sequence, 0, Verb.CastQ, EntityIds.None, isFriend ? 1_000 : -1_000, 0)));
+                        arrow.Step(orders);
+                    }
+                    return full - to.Hp;
+                }
+                Assert.Equal(145, Hurt(5));
+                Assert.Equal(0, Hurt(Rise));
+                Assert.Equal(0, Hurt(Falls - 20));
+                Assert.Equal(145, Hurt(Falls));
+            }
+
+            // Both teams walk around it, and right through the place once it is gone.
+            foreach (bool isFriend in new[] { false, true })
+            {
+                PracticeMatch Walker(int start)
+                {
+                    var walk = Match(At(9_000, 0));
+                    int seat = isFriend ? 1 : 3;
+                    walk.World.Heroes[seat].Position = At(8_000, 0);
+                    return walk.At(start, Verb.Move, -9_000, 0, seat: seat).Until(start + 35);
+                }
+                Vec2 PlaceOf(PracticeMatch match) => match.World.Heroes[isFriend ? 1 : 3].Position;
+                Vec2 straight = At(8_000 - 35 * (isFriend ? 5_000 : 5_500) / 30, 0);
+                Assert.InRange(PlaceOf(Walker(Rise + 1)).X, straight.X + 200, 8_000);
+                Assert.Equal(straight, PlaceOf(Walker(Falls)));
+            }
+        }
+
+        [Fact]
+        public void It_hurts_enemies_near_its_line_and_no_friends()
+        {
+            // By their middle: 1,000 mm from the line, 1,001, past its end within reach, and in the middle of it.
+            var match = new PracticeMatch(BraumKit.Practice, Tough, At(5_000, 0), At(5_001, -1_500), At(4_000, 3_400));
+            match.World.Heroes[1].Position = At(3_300, 500);
+            match.At(Press, Verb.CastR, 4_000).Until(Rise + 2);
+            Assert.Equal(new[] { (Rise, 170) }, match.LossesOf(match.World.Heroes[3]));
+            Assert.Empty(match.LossesOf(match.World.Heroes[4]));
+            Assert.Equal(new[] { (Rise, 170) }, match.LossesOf(match.World.Heroes[5]));
+            Assert.Empty(match.LossesOf(match.World.Heroes[1]));
+
+            // No guard stops it.
+            var guarded = new PracticeMatch(BraumKit.Practice, JinwooKit.Practice, At(4_900, 0)).At(Press, Verb.CastR, 4_000).At(Press + 1, Verb.CastW, -1_000, seat: 3).Until(Rise + 1);
+            Assert.Equal(new[] { (Rise, 170) }, guarded.LossesOf(guarded.Enemy));
+
+            // Minions and camps too, and nobody's structures.
+            var battle = new Combat.UnitBattle(hero: BraumKit.Practice).Place(0, 0, 0);
+            int minion = battle.Minion(Team.Red, 4_500, 0), own = battle.Minion(Team.Blue, 4_500, 1_000);
+            battle.Until(Press).Send(0, Verb.CastR, x: 4_000).Until(Rise + 1);
+            Assert.Equal(new[] { minion }, battle.Events.Where(e => e.Kind == SimEventKind.Damage).Select(e => e.TargetId));
+            Assert.DoesNotContain(battle.Events, e => e.TargetId == own);
+        }
+
+        [Fact]
+        public void Whoever_stands_there_goes_to_the_nearest_side()
+        {
+            // 250 of the wall and 500 of the body. On its middle line he goes to the side of the one who raised it.
+            foreach (var (x, y, toX, toY) in new[] { (4_100, 0, 4_752, 0), (3_900, 700, 3_248, 700), (4_000, 0, 3_248, 0), (4_700, -2_000, 4_752, -2_000), (4_000, 2_900, 4_000, 3_002) })
+            {
+                var match = Match(At(x, y)).Until(Rise + 1);
+                Assert.Equal(At(toX, toY), match.Enemy.Position);
+                match.World.Heroes[1].Position = At(-20_000, 0);
+                Assert.Equal(At(toX, toY), match.Until(Falls + 1).Enemy.Position); // and nothing moves him again
+            }
+
+            // A dash ends in it like with a push.
+            var dash = Match(JinwooKit.Practice, At(4_000, -2_000)).At(Rise - 3, Verb.CastE, 0, 1_000, seat: 3).Until(Rise + 1);
+            Assert.True(dash.Enemy.Cast!.Value.DashStopped);
+        }
+
+        [Fact]
+        public void Where_he_points_and_at_most_six_metres_away()
+        {
+            foreach (var (aimX, aimY, x, y) in new[] { (3_000, 4_000, 3_000, 4_000), (0, 50_000, 0, 6_000), (-300, 0, -1_000, 0), (int.MaxValue, 0, 6_000, 0), (0, 0, 1_000, 0) })
+            {
+                var match = new PracticeMatch(BraumKit.Practice, Tough).At(Press, Verb.CastR, aimX, aimY).Until(Press + 1);
+                Assert.Equal(At(x, y), Assert.Single(match.World.Ramparts).Place);
+            }
+        }
+
+        [Fact]
+        public void What_ends_it_early()
+        {
+            // A stun before it rises takes the seam away, and the cooldown stays. After that nothing does, but his death.
+            var stunned = Match().Until(Rise);
+            stunned.Hero.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, Rise + 20) };
+            Assert.Empty(stunned.Until(Rise + 1).World.Ramparts);
+            Assert.Equal(new[] { Rise }, stunned.TicksOf(SimEventKind.CastCancelled));
+            Assert.Equal(0, stunned[AbilitySlot.R].Charges);
+
+            var late = Match().Until(Rise + 1);
+            late.Hero.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, Falls) };
+            Assert.Single(late.Until(Falls - 1).World.Ramparts);
+
+            foreach (int tick in new[] { Press + 5, Rise + 5 })
+            {
+                var dead = Match().Until(tick);
+                dead.Hero.Hp = 0;
+                Assert.Empty(dead.Until(tick + 1).World.Ramparts);
+            }
+        }
+
+        /// <summary>As the walls of the map (ruling R13): who loses sight of his target loses the attack, and a flying arrow gives up.</summary>
+        [Fact]
+        public void Nobody_sees_through_it()
+        {
+            var match = Match(Archer, At(8_000, 0)).Until(Rise + 1);
+            bool Sees(Team team, HeroState who) => TeamSight.Sees(match.World, new SightMap(Array.Empty<MapRect>(), Array.Empty<MapRect>()), team, match.World.UnitAt(who.Seat));
+            Assert.False(Sees(Team.Blue, match.Enemy));
+            Assert.False(Sees(Team.Red, match.Hero));
+            match.World.Heroes[1].Position = At(8_000, 4_000); // a friend who sees him from the side
+            Assert.True(Sees(Team.Blue, match.Enemy));
+            match.World.Heroes[1].Position = At(-60_000, 0);
+            Assert.True(Sees(Team.Blue, match.Until(Falls).Enemy));
+
+            var shot = Match(Archer, At(8_500, 0)).At(Rise - 8, Verb.AttackTarget, target: 1, seat: 3).Until(Rise + 20);
+            Assert.Empty(shot.LossesOf(shot.Hero));
+        }
+
+        [Fact]
+        public void It_cannot_stand_on_a_gate_a_core_a_fountain_or_in_the_middle_of_the_pit()
+        {
+            foreach (var (from, aim, isRefused) in new[]
+            {
+                (At(40_000, 26_000), At(5_000, 0), true), // the gate at 46,000
+                (At(40_000, 26_000), At(2_000, 0), false),
+                (At(56_000, 0), At(5_000, 0), true), (At(-60_000, 4_000), At(-6_000, -2_000), true), (At(-3_000, 0), At(3_000, 0), true), (At(-6_000, 0), At(3_000, 0), false),
+            })
+            {
+                var idle = new IdleStages();
+                var world = new WorldState(1, Enumerable.Repeat(BraumKit.Practice, 6).ToArray());
+                var match = new Simulation(world, new StageSet { Lanes = idle, Camps = idle, Economy = idle, Ending = idle }, field: TestField.Crossroads);
+                world.Heroes[0].Position = from;
+                var tick = match.Step(new[] { new StampedCommand(0, new Command(0, 1, 0, Verb.CastR, EntityIds.None, aim.X, aim.Y)) });
+                Assert.Equal(isRefused ? new[] { CastRefusalReason.NoRoom } : Array.Empty<CastRefusalReason>(), tick.CastRefusals.Select(r => r.Reason));
+                Assert.Equal((isRefused ? 0 : 1, isRefused ? 1 : 0), (world.Ramparts.Length, world.Heroes[0].Abilities[3].Charges)); // a refused one costs nothing
+            }
+        }
+
+        [Fact]
+        public void In_the_forest_it_comes_nearer()
+        {
+            // North of the lower road he points into the trees: the wall comes back to open ground.
+            var simulation = new Simulation(new WorldState(1, Enumerable.Repeat(BraumKit.Practice, 6).ToArray()), RealMap.Map);
+            var braum = simulation.World.Heroes[0];
+            braum.Position = At(-20_000, 11_000);
+            Vec2 aim = At(0, 0);
+            for (int degrees = 0; degrees < 360 && aim == default; degrees += 5)
+            {
+                var way = At((int)(Math.Cos(degrees * Math.PI / 180) * 6_000), (int)(Math.Sin(degrees * Math.PI / 180) * 6_000));
+                if (!IsGround(braum.Position + way)) aim = way;
+            }
+            Assert.NotEqual(default, aim);
+            simulation.Step(new[] { new StampedCommand(0, new Command(0, 1, 0, Verb.CastR, EntityIds.None, aim.X, aim.Y)) });
+            Assert.True(IsGround(Assert.Single(simulation.World.Ramparts).Place));
+
+            static bool IsGround(Vec2 place) => RealMap.Grid.CellAt(place, MapSide.West) is int cell && cell >= 0 && RealMap.Grid.IsGround(cell);
+        }
+
+        /// <summary>
+        /// Four hundred seconds of six Braums who raise walls into each other, with dashes, blows and slides, in the open and in the jungle. After every tick
+        /// everybody fits where he stands, for the walls of the map and for the ones that were raised. And the same match with the sides swapped goes the same way.
+        /// </summary>
+        [Theory]
+        [InlineData(1, false)]
+        [InlineData(2, true)]
+        public void Never_inside(ulong seed, bool isJungle)
+        {
+            HeroDef Quick(HeroDef of) => new HeroDef(100_000, of.SpeedMmPerSec, of.RadiusMm, of.Basic, of.Q, of.W, of.E,
+                new AbilityDef(120, 22, wall: BraumKit.Practice.R!.Wall));
+            var kits = new[] { Quick(BraumKit.Practice), Quick(JinwooKit.Practice), Quick(KiteKit.Practice) };
+            const int ticks = 6_000;
+            var script = CommandScript.RandomWithCasts(seed, ticks, 0, 1, 2);
+            var mirrored = CommandScript.Mirrored(script);
+            var match = new Simulation(1, kits.Concat(kits).ToArray(), isJungle ? RealMap.Map : null);
+            for (int seat = 0; seat < 6; seat++) match.World.Heroes[seat].Position = At((seat < 3 ? -1 : 1) * (2_000 + 1_500 * (seat % 3)), isJungle ? 26_000 : 1_000 * (seat % 3));
+            int raised = 0, moved = 0;
+            for (int tick = 0; tick < ticks; tick++)
+            {
+                var done = match.Step(script[tick].Concat(mirrored[tick]).Select(c => InPlace(c)).ToArray());
+                raised += done.Events.Count(e => e.Kind == SimEventKind.CastReleased && e.Amount == (int)AbilitySlot.R);
+                foreach (var hero in match.World.Heroes)
+                {
+                    foreach (var wall in match.World.Ramparts.Where(r => r.IsUp(match.World.Tick)))
+                        Assert.False(wall.Overlaps(hero.Position, hero.Position, 500), $"Tick {tick}: seat {hero.Seat} is in a rampart at {hero.Position}");
+                    Assert.True(done.Terrain.FitsAlong(hero.Position, hero.Position, 500), $"Tick {tick}: seat {hero.Seat} does not fit at {hero.Position}");
+                    if (hero.Seat < 3 && done.StartPositions[hero.Seat] != hero.Position) moved++;
+                }
+                SimulationTests.AssertMirrored(match.World, match.World);
+                Assert.Equal(0, match.World.Ramparts.Length % 2);
+            }
+            Assert.True(raised > 60 && moved > ticks / 2, $"{raised} walls, {moved} steps");
+
+            // Moves are meant for the middle of the map. In the forest there is nobody.
+            StampedCommand InPlace(StampedCommand stamped)
+            {
+                var c = stamped.Command;
+                return !isJungle || c.Verb != Verb.Move || Math.Abs((long)c.AimXMm) > 8_000 ? stamped
+                    : new StampedCommand(stamped.AcceptedTick, new Command(c.Seat, c.Sequence, c.ClientTick, c.Verb, c.TargetId, c.AimXMm, 26_000 + c.AimYMm));
+            }
+        }
+
+        /// <summary>A click behind it is walked around the shorter end, on the way of a taut string and without a stop. No route is searched for that.</summary>
+        [Fact]
+        public void The_shorter_way_around()
+        {
+            foreach (var (startY, isNorth) in new[] { (400, true), (-400, false), (2_000, true) })
+            {
+                var match = Match(At(8_000, startY)).At(Rise + 1, Verb.Move, 0, startY, seat: 3);
+                int ticks = 0, furthest = 0;
+                Vec2 before = match.Until(Rise + 1).Enemy.Position;
+                while (match.Enemy.Position.X > 1_000)
+                {
+                    match.Until(match.World.Tick + 1);
+                    ticks++;
+                    Assert.InRange((match.Enemy.Position - before).Length, 180, 185); // he never slows down
+                    before = match.Enemy.Position;
+                    furthest = Math.Abs(before.Y) > Math.Abs(furthest) ? before.Y : furthest;
+                }
+                Assert.Equal(isNorth, furthest > 0);
+                Assert.InRange(Math.Abs(furthest), 2_990, 3_080);
+                // From here to the corner and from there to the goal.
+                double corner = 2_980 - Math.Abs(startY), way = Math.Sqrt(3_400 * 3_400 + corner * corner) + Math.Sqrt(2_400 * 2_400 + corner * corner) + 1_200;
+                Assert.InRange(ticks * 183.3, way - 700, way + 700);
+            }
+        }
+
+        /// <summary>Whoever is shut in or wants to go to where it stands waits right at it, and goes on when it is gone. His order is not forgotten.</summary>
+        [Fact]
+        public void Where_there_is_no_way_around_he_waits()
+        {
+            var under = Match(At(8_000, 0)).At(Rise + 1, Verb.Move, 4_000, 0, seat: 3).Until(Falls - 1);
+            Assert.InRange(under.Enemy.Position.X, 4_750, 4_760);
+            Assert.Equal(At(4_000, 0), under.Until(Falls + 10).Enemy.Position);
+
+            // A room of 16 by 12 m with a corridor of 4 m.
+            var world = new WorldState(1, Enumerable.Repeat(BraumKit.Practice, 6).ToArray());
+            const int width = 64, height = 48;
+            var ground = new bool[width * height];
+            for (int cell = 0; cell < ground.Length; cell++) ground[cell] = Math.Abs(cell / width * 250 - 5_875) < 2_000 || cell % width * 250 - 7_875 < -5_000;
+            for (int seat = 1; seat < 6; seat++) world.Heroes[seat].Position = At(-7_000, -5_200 + 1_500 * seat);
+            world.Heroes[0].Position = At(-1_000, 0);
+            world.Heroes[3].Position = At(6_000, 500);
+            var match = new Simulation(world, new MatchMap(RealMap.Sight, new[] { new NavGrid(At(-8_000, -6_000), width, height, ground, 500) }));
+            var enemy = world.Heroes[3];
+            for (int tick = 0; tick < 110; tick++)
+            {
+                var orders = new List<StampedCommand>();
+                if (tick == 0) orders.Add(new StampedCommand(0, new Command(0, 1, 0, Verb.CastR, EntityIds.None, 3_000, 0)));
+                if (tick == 18) orders.Add(new StampedCommand(18, new Command(3, 1, 0, Verb.Move, EntityIds.None, 0, 1_400)));
+                match.Step(orders);
+                if (tick is > 45 and < 91) Assert.InRange(enemy.Position.X, 2_750, 2_760);
+            }
+            Assert.InRange(enemy.Position.X, 0, 2_000);
+        }
+
+        /// <summary>
+        /// A wall that a team does not see must not show in how its heroes walk. He heads for it from far away behind a wall of sight, exactly as if there were none,
+        /// until he is near enough to see it.
+        /// </summary>
+        [Fact]
+        public void Nobody_walks_around_what_he_does_not_know_of()
+        {
+            Vec2[] Walk(bool isWalled, bool isSeen)
+            {
+                var sight = new SightMap(isSeen ? Array.Empty<MapRect>() : new[] { new MapRect(At(7_000, -30_000), At(7_100, 30_000)) }, Array.Empty<MapRect>());
+                var grid = new NavGrid(At(-72_000, -40_000), 576, 320, Enumerable.Repeat(true, 576 * 320).ToArray(), 500);
+                var world = new WorldState(1, new[] { BraumKit.Practice, Tough, Tough, Tough, Tough, Tough });
+                (world.Heroes[0].Position, world.Heroes[3].Position) = (At(0, 0), At(12_000, 300));
+                var match = new Simulation(world, new MatchMap(sight, new[] { grid }));
+                var places = new List<Vec2>();
+                for (int tick = 0; tick < 60; tick++)
+                {
+                    var orders = new List<StampedCommand>();
+                    if (tick == 0 && isWalled) orders.Add(new StampedCommand(0, new Command(0, 1, 0, Verb.CastR, EntityIds.None, 4_000, 0)));
+                    if (tick == 20) orders.Add(new StampedCommand(20, new Command(3, 1, 0, Verb.Move, EntityIds.None, -9_000, 300)));
+                    match.Step(orders);
+                    places.Add(world.Heroes[3].Position);
+                }
+                return places.ToArray();
+            }
+            var free = Walk(false, false);
+            var blind = Walk(true, false);
+            int until = Array.FindIndex(free, p => p.X < 7_250) + 1; // three metres from the wall
+            Assert.True(until > 30);
+            Assert.Equal(free.Take(until), blind.Take(until));
+            Assert.NotEqual(free[^1], blind[^1]); // then he walks around it like everyone
+            Assert.NotEqual(free[25], Walk(true, true)[25]); // whoever sees it turns off at once
+        }
+
+        /// <summary>
+        /// A wall right across the road, 5 of its 8 metres, in front of both waves. Every minion gets past it, none ever leaves the road or stands in it (LaneMatch
+        /// checks the road), and the two teams do it in the same way.
+        /// </summary>
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1_200)]
+        [InlineData(-1_200)]
+        public void The_wave_goes_around(int aside)
+        {
+            int Arrives(bool isWalled)
+            {
+                var match = new LaneMatch(waves: false);
+                foreach (int side in new[] { -1, 1 })
+                    for (int i = 0; i < 6; i++)
+                        match.Minion(side < 0 ? Team.Blue : Team.Red, side * (12_000 + 1_500 * (i / 2)), 26_000 + (i % 2 == 0 ? 700 : -700), i < 4 ? UnitKind.MeleeMinion : UnitKind.RangedMinion,
+                            SmithLane.Upper);
+                // Two walls of nobody, each 6 m in front of its wave: the waves are 8 m apart when they are past them.
+                if (isWalled)
+                    match.World.SetRamparts(new[]
+                    {
+                        new Rampart(Team.Blue, 0, 0, At(-7_000, 26_000 + aside), Direction.From(At(-1, 0)), 5_000, 500, 0, 5_000),
+                        new Rampart(Team.Red, 0, 0, At(7_000, 26_000 + aside), Direction.From(At(1, 0)), 5_000, 500, 0, 5_000),
+                    });
+                while (match.World.Minions.Any(m => Math.Abs(m.Place.X) > 6_000))
+                {
+                    match.Step();
+                    Assert.True(match.World.Tick < 200, "Someone is stuck.");
+                    foreach (var minion in match.World.Minions)
+                    {
+                        Assert.DoesNotContain(match.World.Ramparts, r => r.Overlaps(minion.Place, minion.Place, 350));
+                        var twin = match.World.Minions.Single(m => m.Id != minion.Id && (m.Id - minion.Id) % 6 == 0);
+                        Assert.Equal(At(-minion.Place.X, minion.Place.Y), twin.Place);
+                    }
+                }
+                return match.World.Tick;
+            }
+            int free = Arrives(false), walled = Arrives(true);
+            Assert.InRange(walled - free, 1, 30); // one second for a wall that stands for two and a half
+        }
+
+        /// <summary>No search for a route when one rises, stands or falls: six heroes who all have to go around cost what they always cost.</summary>
+        [Fact]
+        public void Nobody_searches_because_of_it()
+        {
+            int Searches(bool isWalled)
+            {
+                var match = new Simulation(1, Enumerable.Repeat(BraumKit.Practice, 6).ToArray(), RealMap.Map);
+                var heroes = match.World.Heroes;
+                for (int seat = 0; seat < 6; seat++) heroes[seat].Position = At((seat < 3 ? 1 : -1) * (1_000 + 1_500 * (seat % 3)), 26_000);
+                match.Step(Enumerable.Range(0, 6).Select(seat => new StampedCommand(0, new Command(seat, 1, 0, Verb.Move, EntityIds.None, seat < 3 ? 60_000 : -60_000, 0))).ToArray());
+                if (isWalled)
+                    match.World.SetRamparts(new[]
+                    {
+                        new Rampart(Team.Blue, 0, 0, At(12_000, 26_000), Direction.From(At(1, 0)), 5_000, 500, 0, 60),
+                        new Rampart(Team.Red, 0, 0, At(-12_000, 26_000), Direction.From(At(-1, 0)), 5_000, 500, 0, 60),
+                    });
+                int searches = 0;
+                for (int tick = 0; tick < 120; tick++)
+                {
+                    var before = heroes.Select(h => h.NextSearchTick).ToArray();
+                    match.Step(Array.Empty<StampedCommand>());
+                    searches += heroes.Count(h => h.NextSearchTick != before[h.Seat]);
+                }
+                Assert.All(heroes, h => Assert.True(Math.Abs(h.Position.X) > 14_000));
+                return searches;
+            }
+            int free = Searches(false);
+            Assert.InRange(Searches(true), 0, free + 6); // one each, when he is past it
+        }
+    }
+}

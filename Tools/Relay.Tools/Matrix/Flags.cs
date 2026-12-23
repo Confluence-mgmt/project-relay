@@ -244,7 +244,7 @@ namespace Relay.Tools.Matrix
             Frame self = e.Frames[blocker][m.Tick], foe = e.Frames[m.By][m.Tick];
             if (self.Hp == 0 || foe.Hp == 0) return;
             int worst = FollowUps(e, m.By, foe, self.FreeAt)
-                .Select(f => f.Hits.Sum(h => TakenAt(e, blocker, h.Tick, h.Damage))).DefaultIfEmpty().Max();
+                .Select(f => f.Hits.Sum(h => h.Damage)).DefaultIfEmpty().Max();
             if (worst > m.Amount) add(FlagKind.BlockCostsMore, blocker, m.Tick, worst, blocker);
         }
 
@@ -261,14 +261,6 @@ namespace Relay.Tools.Matrix
                 var hits = press.Hits(e.Def(side)).Select(h => (Tick: start + h.Tick, h.Damage)).Where(h => h.Tick < foeFreeAt).ToList();
                 if (hits.Count > 0) yield return (press, hits);
             }
-        }
-
-        /// <summary>What of it comes through his brace on that tick.</summary>
-        private static int TakenAt(Exchange e, int side, int tick, int damage)
-        {
-            int start = e.PressTicks[side];
-            bool isBraced = e.Press(side)?.AbilityOf(e.Def(side))?.Guard is GuardDef guard && guard.BracesOn(tick - start);
-            return isBraced ? DamageFormula.Compute(damage, DamageFormula.FullBp, e.Press(side)!.AbilityOf(e.Def(side))!.Guard!.Value.Brace!.Value.TakenBp) : damage;
         }
     }
 }

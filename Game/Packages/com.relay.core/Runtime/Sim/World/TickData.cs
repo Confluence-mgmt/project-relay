@@ -37,8 +37,8 @@ namespace Relay.Sim
             StartPositions = Array.ConvertAll(world.Heroes, h => h.Position);
         }
 
-        /// <summary>What stops dashes, pushes and shots on this tick.</summary>
-        public ITerrain Terrain { get; }
+        /// <summary>What stops walks, dashes, pushes and shots on this tick. A rampart that rises changes it for the rest of the tick.</summary>
+        public ITerrain Terrain { get; internal set; }
 
         /// <summary>What hides heroes from each other on this tick.</summary>
         public SightMap Sight { get; }

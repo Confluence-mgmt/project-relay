@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Relay.Protocol;
 using Relay.Sim;
 
@@ -368,7 +369,7 @@ namespace Relay.Client
             var own = snapshot.Own!;
             if (!(hero.Ability(slot) is AbilityDef ability) || kept.ReadTo < ability.UnlockTick || HasStarted(kept, slot, snapshot)) return false;
             var state = own.Abilities[(int)slot];
-            int held = own.Cast is CastSnapshot cast ? KeptCasts.HeldUntil(hero, cast.Slot, cast.StartTick, cast.DashStopped) : 0;
+            int held = own.Cast is CastSnapshot cast ? KeptCasts.HeldUntil(hero, cast.Slot, cast.StartTick) : 0;
             int stunned = 0, disabled = 0;
             foreach (var status in own.Statuses)
             {
@@ -390,6 +391,8 @@ namespace Relay.Client
         {
             _world.Tick = snapshot.Tick;
             _units.Load(snapshot.Match);
+            // Whose they are does not matter here, and nothing but the next snapshot says that one is gone too early.
+            _world.SetRamparts(snapshot.Ramparts.Select(r => new Rampart(r.Team, EntityIds.None, 0, r.Place, Direction.From(r.Aim), r.LengthMm, r.WidthMm, r.RiseTick, r.EndTick)).ToArray());
             foreach (var hero in _world.Heroes)
             {
                 Clear(hero);

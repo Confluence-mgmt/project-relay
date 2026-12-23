@@ -10,24 +10,47 @@ namespace Relay.Sim
         /// <param name="sight">The walls and brush, <see cref="TickData.Sight"/>.</param>
         /// <param name="isRevealed">He attacked from brush lately, see <see cref="Vision.IsRevealed"/>.</param>
         /// <param name="fallenHeroId">This hero of the team sees even when he is dead (ruling R35).</param>
-        public static bool Sees(WorldState world, SightMap sight, Team team, Vec2 place, bool isRevealed = false, int fallenHeroId = EntityIds.None)
+        public static bool Sees(WorldState world, SightMap sight, Team team, Vec2 place, bool isRevealed = false, int fallenHeroId = EntityIds.None) =>
+            Sees(world, sight, team, place, isRevealed, fallenHeroId, world.Ramparts);
+
+        /// <summary>The same about a rampart or its seam: a team sees it with its middle or one of its ends. It hides itself no more than others hide it.</summary>
+        public static bool Sees(WorldState world, SightMap sight, Team team, Rampart rampart)
+        {
+            if (rampart.Team == team) return true;
+            foreach (int along in new[] { 0, rampart.LengthMm / 2, -rampart.LengthMm / 2 })
+                if (Sees(world, sight, team, rampart.At(along, 0), true, EntityIds.None, System.Array.Empty<Rampart>())) return true;
+            return false;
+        }
+
+        /// <summary>What one viewer sees, with the ramparts that are up in his way (ruling R13).</summary>
+        public static bool CanSee(WorldState world, SightMap sight, Viewer viewer, Vec2 place, bool isRevealed) => CanSee(world, sight, viewer, place, isRevealed, world.Ramparts);
+
+        private static bool CanSee(WorldState world, SightMap sight, Viewer viewer, Vec2 place, bool isRevealed, Rampart[] ramparts)
+        {
+            if (!sight.CanSee(viewer, place, isRevealed)) return false;
+            foreach (var rampart in ramparts)
+                if (rampart.IsUp(world.Tick) && rampart.Touches(viewer.Position, place, out _)) return false;
+            return true;
+        }
+
+        private static bool Sees(WorldState world, SightMap sight, Team team, Vec2 place, bool isRevealed, int fallenHeroId, Rampart[] ramparts)
         {
             foreach (var hero in world.Heroes)
             {
                 if (hero.Team != team || (!hero.IsAlive && hero.EntityId != fallenHeroId)) continue;
-                if (sight.CanSee(new Viewer(hero.Position, Vision.HeroRadiusMm), place, isRevealed)) return true;
+                if (CanSee(world, sight, new Viewer(hero.Position, Vision.HeroRadiusMm), place, isRevealed, ramparts)) return true;
             }
             var structures = world.Structures;
             for (int i = 0; i < structures.Length; i++)
             {
                 if (structures[i].Team != team || !structures[i].IsAlive) continue;
-                if (sight.CanSee(new Viewer(structures[i].Place, Vision.StructureRadiusMm), place, isRevealed)) return true;
+                if (CanSee(world, sight, new Viewer(structures[i].Place, Vision.StructureRadiusMm), place, isRevealed, ramparts)) return true;
             }
             var minions = world.Minions;
             for (int i = 0; i < minions.Length; i++)
             {
                 if (minions[i].Team != team || !minions[i].IsAlive) continue;
-                if (sight.CanSee(new Viewer(minions[i].Place, Vision.MinionRadiusMm), place, isRevealed)) return true;
+                if (CanSee(world, sight, new Viewer(minions[i].Place, Vision.MinionRadiusMm), place, isRevealed, ramparts)) return true;
             }
             return false;
         }

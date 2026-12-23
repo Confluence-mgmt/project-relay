@@ -62,7 +62,9 @@ somebody who comes into sight late sees the right moment. All sheets lie in one 
 14. **The step (T-090).** In the windup of a blow the match walks him after his foe, up to 1.1 m in 6 ticks. The clips `jinwoo_basic_r_step` and `_l_step` put the legs under that.
     - One 1D blend tree for each fist: `jinwoo_basic_r` at 0 metres, `_r_step` at 1.1. The number is how far he will have walked by the blow. The arms are the same in both, so
       only the legs blend. A test mixes them bone by bone, as Unity does.
-    - The clips are in place. The match moves him. A foot stays still on the ground if the way he goes in ticks 0 to 6 is the one from the simulation.
+    - Before tick 6 the number is a guess: the way to the foe now + the foe's speed away from him x the ticks left to 6, less the 2.0 m he reaches standing. Smooth it over about
+      1.5 ticks. From tick 6 on it stays as it is until the clip ends.
+    - The clips are in place. The match moves him, with his shadow, ring and health bar. A foot stays still on the ground if the way he goes in ticks 0 to 6 is the one from the simulation.
     - Rows with `bridge = true` start at the fist and are made as long as they must be to touch the foe (`Show.play` has the sum), at most to 2.35 m (`[step] far`).
     - `basic_hit` rides on the foe, not on the place of the hit. If the server says the blow missed, nothing of `basic_hit` plays.
 15. **Stunned.** Three `star.png` that circle over the head, numbers under `[daze]`. The same for every hero. Start and end come from the server's status.

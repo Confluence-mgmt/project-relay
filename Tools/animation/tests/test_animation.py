@@ -53,7 +53,7 @@ class Clips(unittest.TestCase):
             for t in range(0, 22, 2):
                 P = c.pose(t)["P"]; mid = (P["hand_r"]+P["hand_l"])/2; self.assertLess(abs(np.degrees(np.arctan2(mid[0], mid[1]))), 25, f"{d}: the guard leaves the aim at {t}"); self.assertLess(abs(mid[2]-(still["P"]["hand_r"]+still["P"]["hand_l"])[2]/2), .16)
     def test_he_steps_under_the_punch_and_the_punch_stays_the_same(self):
-        """In the windup the match moves him up to 1.1 m (T-090). His legs take two steps, arms and chest are those of the punch Michael likes."""
+        """The match moves him, never the clip: in the rules he walks after his target in the windup, up to 1.1 m (T-090). His legs take two steps, arms and chest are those of the punch Michael likes."""
         for s in "rl":
             stand, step = C.Clip(f"jinwoo_basic_{s}"), C.Clip(f"jinwoo_basic_{s}_step"); self.assertEqual((step.hits, step.ticks, step.where(0)[1]), (stand.hits, stand.ticks, 0)); self.assertAlmostEqual(step.where(6)[1], C.STEP); self.assertAlmostEqual(step.where(22)[1], C.STEP)
             for t in np.arange(0, 22.1, .5):

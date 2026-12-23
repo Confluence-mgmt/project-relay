@@ -12,7 +12,7 @@
 
 **Stays out of:** Rules, model
 
-**Blocked by:** T-078, T-089
+**Blocked by:** T-078
 
 **Good to know:** Michael saw the film on 23 December. Fine as they are: punches, attacking while moving, Q (snappy, the big hit at the end), E (very clean), death. Not good: the idle "does not look cool, it should look like Lee Sin, hands up like a real fighter, swaying back and forth in a fighter's stance". W is now a boxer's block, both arms together in front of the face, held up to 2.5 s (T-092). R "looks horrible", the windup, the flip and the dragon. He wants: he flies up into the air, does a flip, then boom, the leg comes striking down and shoots the dragon. Learn from the feeling, never copy a move or a picture of a champion.
 

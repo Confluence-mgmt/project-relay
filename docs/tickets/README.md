@@ -99,11 +99,11 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-086 | Braum's Rampart | serial | cloud | T-068, T-092 | todo |
 | T-087 | Verdicts by cause, before hero four | parallel | cloud | T-082 | merged |
 | T-088 | Jinwoo alive in the match | serial | pc | T-073, T-078 | in flight |
-| T-089 | Sounds of the duel | parallel | cloud | T-078 | review |
+| T-089 | Sounds of the duel | parallel | cloud | T-078, T-093 | todo |
 | T-090 | The attacker steps after him | serial | cloud | T-068, T-082, T-087 | review |
-| T-091 | The match says who is who | serial | cloud | T-073, T-081 | in flight |
+| T-091 | The match says who is who | serial | cloud | T-073, T-081 | review |
 | T-092 | Jinwoo's guard is a boxer's block | serial | cloud | T-081, T-083, T-090 | in flight |
-| T-093 | Jinwoo's stance, his block, and a real ultimate | parallel | cloud | T-078, T-089 | in flight |
+| T-093 | Jinwoo's stance, his block, and a real ultimate | parallel | cloud | T-078 | in flight |
 
 ## Phase 4
 

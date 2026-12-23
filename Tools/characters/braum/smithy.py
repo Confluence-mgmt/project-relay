@@ -105,12 +105,12 @@ class Smithy:
         q, R = made((fine or 4) * (m - 1) + 1, [(-1, -1), (1, -1), (1, .55), (.72, 1), (-.72, 1), (-1, .55)]); _, r = made(m, [(-1, -1), (1, -1), (.93, .9), (-.93, .9)]); n = len(R); P = R.reshape(-1, 3); F = grid(n, 6, True) + ([] if closed else [list(range(6)), list(range((n - 1) * 6, n * 6))[::-1]]); W = np.repeat(q[:, 3:k], 6, 0) if bones is None else self.on(len(P), bones)
         P, F = outward(P, F); low = sheet(r, True, (0, 0) if closed else (1, 1)); lp, lf = outward(low[0], low[1]); low = (lp, lf, low[2] if lf is low[1] else [u[::-1] for u in low[2]]); self.add(name, paint, np.column_stack([P, W]), F, tint, low, None if up is None else P @ np.asarray(up, float))
     def trim(self, name, paint, Y, F, width, thick, every=.035, keep=lambda q: True, calm=3, tint=None):
-        """A bar along the open borders of a plate."""
+        """A flat bevelled band seated on a plate, just inside its open borders."""
         N = normals(Y, F)
         for i, loop in enumerate(loops(F)):
             q = np.column_stack([Y[loop], N[loop]]); closed = loop[0] == loop[-1]; L = np.linalg.norm(np.diff(q[:, :3], axis=0), axis=1).sum()
             if L < .10 or not keep(q[:, :3]): continue
-            q = even(q, int(L / .008) + 2); q = soften(q[:-1], calm, True) if closed else soften(q, calm); q = np.concatenate([q, q[:1]]) if closed else q; T = np.gradient(q[:, :3], axis=0); side = np.cross(T, q[:, -3:]); side /= np.linalg.norm(side, axis=1, keepdims=True); self.bar(f"{name}{i}", paint, q[:, :-3], side, width, thick, None, closed, every, tint)
+            q = even(q, int(L / .008) + 2); q = soften(q[:-1], calm, True) if closed else soften(q, calm); q = np.concatenate([q, q[:1]]) if closed else q; T = np.gradient(q[:, :3], axis=0); side = np.cross(q[:, -3:], T); side /= np.linalg.norm(side, axis=1, keepdims=True); q[:, :3] += side * width * .82; self.bar(f"{name}{i}", paint, q[:, :-3], side, width, thick, None, closed, every, tint)
     def shell(self, name, paint, prof, at, K, bones, span=180, n=20, squash=(1, 1), power=2., t=.010, tint=None, warp=None, edge=None, relief=None):
         """A lathed plate. prof: (x, r) from one end to the other. edge: paint, half width, thickness of the band round its last point. n: sides of the light version."""
         warp = warp or (lambda P: P); full = span >= 180; fine = even([(x, r, 0) for x, r in prof], len(prof) * 4)[:, :2].tolist(); m = 3 * n + (0 if full else 1)
@@ -122,10 +122,22 @@ class Smithy:
         self.put(name, paint, (P, F), at, K, bones, tint, 0, low)
         if edge:
             q, _ = lathe([prof[-1]], -span, span, m, squash, power); q = warp(q); back = q - warp(lathe([prof[-2]], -span, span, m, squash, power)[0]); q = np.concatenate([q, q[:1]]) if full else q; back = np.concatenate([back, back[:1]]) if full else back; K = np.asarray(K); self.bar(name + "_rim", edge[0], np.asarray(at) + q @ K.T, back @ K.T, edge[1], edge[2], bones, full, 2 * math.pi * prof[-1][1] * span / 180 / n * 1.35, fine=3)
-    def lock(self, name, paint, way, out_, width, depth, bones, seed=0, dark=.42, bright=1.45, grooves=4, blunt=.10, root=.62):
+    def lock(self, name, paint, way, out_, width, depth, bones, seed=0, dark=.42, bright=1.45, grooves=4, blunt=.10, root=.62, small=False):
         """One carved lock of hair or fur: broad, pointed, hollow beneath, with strands cut along it. Dark at the root, bright at the tip."""
-        g = np.random.default_rng(seed); n, m = 41, 36; q = soften(even(np.column_stack([way, np.broadcast_to(np.asarray(out_, float), (len(way), 3))]), n), 14); way, o = q[:, :3], q[:, 3:]; T = np.gradient(way, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); s = np.cross(T, o); s /= np.linalg.norm(s, axis=1, keepdims=True); u = np.cross(s, T); t = np.linspace(0, 1, n)
+        g = np.random.default_rng(seed); n, m = 41, 36 if small else 72; q = soften(even(np.column_stack([way, np.broadcast_to(np.asarray(out_, float), (len(way), 3))]), n), 14); way, o = q[:, :3], q[:, 3:]; T = np.gradient(way, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); s = np.cross(T, o); s /= np.linalg.norm(s, axis=1, keepdims=True); u = np.cross(s, T); t = np.linspace(0, 1, n)
         full = (root + (1 - root) * np.sin(np.minimum(t / .35, 1) * math.pi / 2)) * np.maximum(1 - t ** 2.1, 0) ** .75 + blunt * .3 * (1 - t) * (root > .5); th = np.linspace(0, 2 * math.pi, m, endpoint=False); f1 = g.uniform(0, 6); top = np.maximum(np.sin(th), 0)
         cut = np.abs(np.sin(np.cos(th)[None] * grooves * 1.15 + f1 + .9 * np.sin(3 * t + f1)[:, None])) ** .55 * top[None]; high = np.sin(th) * np.where(np.sin(th) < 0, .35, 1); r = 1 - (.20 if grooves < 6 else .34) * (1 - cut) * (top[None] > .02); R = way[:, None] + s[:, None] * (np.cos(th)[None] * full[:, None] * width)[..., None] + u[:, None] * (high[None] * r * full[:, None] * depth)[..., None]
         P, F = outward(R.reshape(-1, 3), grid(n, m, True) + [list(range(m)), list(range((n - 1) * m, n * m))[::-1]]); shade = (dark + (bright - dark) * step(t, .02, .95))[:, None] * (.42 + .60 * cut + .30 * (np.sin(th) <= 0)); T_ = np.repeat(shade.reshape(-1, 1), 3, 1); T_[:, 1:] *= 1 + .16 * (np.repeat(t, m)[:, None] - .5)
-        a = R[[0, 8, 17, 26, 34, 40]][:, [0, 4, 9, 14, 18, 27]]; low = sheet(a, True, (0, 0)); lp, lf = outward(low[0], low[1]); self.add(name, paint, np.column_stack([P, self.on(len(P), bones)]), F, T_, (lp, lf, low[2] if lf is low[1] else [x[::-1] for x in low[2]]))
+        a = R[[0, 13, 28, 40]][:, [0, 9, 18, 27]] if small else R[[0, 6, 12, 18, 24, 30, 36, 40]][:, [0, 6, 12, 18, 24, 30, 36, 54]]; low = sheet(a, True, (0, 0)); lp, lf = outward(low[0], low[1]); self.add(name, paint, np.column_stack([P, self.on(len(P), bones)]), F, T_, (lp, lf, low[2] if lf is low[1] else [x[::-1] for x in low[2]]))
+
+    def finger(self, name, paint, bar_, K, at, r, y, width, thick, a0, a1, bones, parts=3, tint=None, slant=0.):
+        """One finger of plate: overlapping, tapering lames laid round a bar. Angles in degrees, 0 to the knuckles, 90 out of the back of the hand."""
+        def made(per, sec):
+            rows = []
+            for k in range(parts):
+                for t in np.linspace(0, 1, per):
+                    u = (k + t) / parts; q = math.radians(a0 + (a1 - a0) * (u + (.05 / parts if t == 1 else 0))); wd = width * (1.04 - .08 * t) * (1 - .10 * u); rr = r + thick * (.16 * (parts - 1 - k)) + thick * .30 * (1 - t); o = np.array([math.cos(q), 0, math.sin(q)])
+                    rows.append([bar_ + o * (rr + thick * b) + np.array([0, y + slant * u + wd * a, 0]) for a, b in sec])
+            return np.array(rows)
+        hi = made(9, [(-.5, 0), (-.5, .45), (-.36, .86), (-.14, 1), (.14, 1), (.36, .86), (.5, .45), (.5, 0)]); lo = made(2, [(-.5, 0), (-.46, .62), (0, 1.), (.46, .62), (.5, 0)]); P, F = hi.reshape(-1, 3), grid(len(hi), 8, True) + [list(range(8)), list(range((len(hi) - 1) * 8, len(hi) * 8))[::-1]]
+        self.put(name, paint, (P, F), at, K, bones, tint, 0, sheet(lo, False, (1, 1)))

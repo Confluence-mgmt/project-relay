@@ -1,7 +1,7 @@
 # Where our matches run
 
-T-115, 23 December 2026. Nothing is rented, hosted or registered. The load was measured on GitHub's machines. **Prices and pings are still open** and marked `OPEN`, with the
-page to look at: they could not be read in this ticket, and nothing here is filled in from memory.
+T-115, 23 December 2026. Nothing is rented, hosted or registered. The load was measured on GitHub's machines. Prices and pings
+were looked up on 23 December 2026 and carry their source. What is still marked `OPEN` nobody has read yet.
 
 ## For Michael
 
@@ -13,15 +13,15 @@ that we allow today, which is 48 people, and is mostly idle. So we do not pay fo
 | | A. A small rented server in South America | B. A big cloud, by the hour | C. The PC of one of you |
 |---|---|---|---|
 | What it is | One Linux machine with a fixed monthly price | The same machine at a company like Amazon, switched on for test evenings | The server runs beside the game, the friends come in through Steam |
-| Price a month | `OPEN` ([Vultr](https://www.vultr.com/pricing/), [Akamai in São Paulo](https://www.akamai.com/cloud/pricing/sao-paulo), [Hostinger](https://www.hostinger.com/blog/?p=4211)) | `OPEN`, and data costs extra ([machines in São Paulo](https://aws-pricing.com/sa-east-1.html), [data](https://cloud-credits.org/prices/data-transfer/sa-east-1)) | Nothing |
-| Ping from La Paz | `OPEN` ([measured pings from La Paz](https://wondernetwork.com/pings/La%20Paz)) | The same city, about the same ping | Very good for whoever is near, bad for the others. And whoever hosts has none at all, which is unfair |
+| Price a month | **About $20 in Santiago**, $30 in São Paulo, 3 TB of data included ([Santiago](https://easypanel.io/server-finder/plans/vultr/vc2-2c-4gb), [São Paulo](https://space-node.net/blog/vultr-vps-review-2026); Vultr's price list as others read it, before tax). A core of its own is about twice that | `OPEN`, and data costs extra ([machines in São Paulo](https://aws-pricing.com/sa-east-1.html), [data](https://cloud-credits.org/prices/data-transfer/sa-east-1)) | Nothing |
+| Ping from La Paz | **Santiago 46 ms**, São Paulo 62 ms (measured between data centres, [19 November](https://wondernetwork.com/pings/Santiago) and [1 December](https://wondernetwork.com/pings/Sao%20Paulo); a home line adds to it) | The same city, about the same ping | Very good for whoever is near, bad for the others. And whoever hosts has none at all, which is unfair |
 | Always there | Yes | Only when switched on | Only when that PC is on. When it stutters, six people stutter |
 | What you must do | Open an account, add a card, say which city. 15 minutes. The rest is ours | The same, and set a limit for the bill. That is the part where people get surprised | Leave the PC on |
 
 **My recommendation: A.** One small server with a fixed price, by the month, cancelled any time. No surprise on the bill, and it is there when somebody wants to play at midnight.
 B only if A has no city with a good ping. C is right for a first evening with friends, not for a fair test.
 
-**Which city?** São Paulo and Santiago are the two to compare for La Paz. Do not guess: the cables do not follow the map. Before we rent, each of your testers runs one test page that measures the ping to both, and the
+**Which city?** For La Paz it is Santiago so far: nearer in time and a third cheaper than São Paulo. But the other testers count too. Before we rent, each of your testers runs one test page that measures the ping to both, and the
 city wins in which the *worst* ping of the group is lowest ([PING.md](PING.md): up to 80 ms is tuned, up to 140 playable). If some of them are in North America or Europe, no single city is good for all, and then we
 play in the one of the bigger group.
 
@@ -106,7 +106,7 @@ If the machine itself goes down, all matches are void and all rooms are gone. Re
 
 | | Who or what |
 |---|---|
-| Prices and pings, all `OPEN` above | Whoever may open the pages. Write the date beside each |
+| The price of B, and all prices once more on the day we rent | Whoever may open the pages. Write the date beside each |
 | The city | The pings of the real testers |
 | Steam, for identities and for a network that leaves the machine | Michael accepts Valve's agreement, then its ticket. Everything here has to be measured again with it |
 | Certificates, a name on the internet, a database for results | When it leaves this machine ([SERVICE.md](SERVICE.md)) |

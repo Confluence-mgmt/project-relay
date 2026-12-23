@@ -18,11 +18,6 @@ namespace Relay.Sim
             aimErrorDegrees: 20, guardPercent: 10, guardErrorTicks: 8, pressPercent: 25, misjudgePercent: 40, planPercent: 5, latePlanPercent: 30, sensePercent: 5,
             slipPercent: 50, fidgetPercent: 45, noticeTicks: 150, hesitateTicks: 30, homePercent: 20, bravePercent: 20, restTicks: 180, smithPercent: 35, smithFromTicks: 240);
 
-        /// <summary>Has played some twenty matches. Nearer to the beginner than to the regular one, and a fair fight for three average people (T-120).</summary>
-        public static readonly BotSkill Casual = new BotSkill("casual", thinkTicks: 24, reactionTicks: 23, commandGapTicks: 14, lastHitErrorHp: 125,
-            aimErrorDegrees: 19, guardPercent: 12, guardErrorTicks: 8, pressPercent: 26, misjudgePercent: 40, planPercent: 6, latePlanPercent: 43, sensePercent: 13,
-            slipPercent: 48, fidgetPercent: 42, noticeTicks: 135, hesitateTicks: 28, homePercent: 21, bravePercent: 20, restTicks: 165, smithPercent: 42, smithFromTicks: 190);
-
         /// <summary>Plays now and then and knows the game. Does the same wrong things less often, and late in the match goes with the others to end it.</summary>
         public static readonly BotSkill Regular = new BotSkill("regular", thinkTicks: 18, reactionTicks: 20, commandGapTicks: 12, lastHitErrorHp: 110,
             aimErrorDegrees: 16, guardPercent: 20, guardErrorTicks: 6, pressPercent: 30, misjudgePercent: 40, planPercent: 10, latePlanPercent: 85, sensePercent: 40,
@@ -151,7 +146,7 @@ namespace Relay.Sim
 
         public static BotSkill? Find(string name)
         {
-            foreach (var skill in new[] { Beginner, Casual, Regular, Strong, Exact })
+            foreach (var skill in new[] { Beginner, Regular, Strong, Exact })
                 if (skill.Name == name) return skill;
             return null;
         }

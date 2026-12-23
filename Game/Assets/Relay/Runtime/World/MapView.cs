@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Relay.Content;
 using Relay.Sim;
 using UnityEngine;
 
@@ -8,7 +9,7 @@ namespace Relay.Game
     /// <summary>Builds the picture of the map from <see cref="MapShapes"/>, one object for each colour.</summary>
     public static class MapView
     {
-        private const float ForestHeight = 1.2f, WallHeight = 1.8f, GateHeight = 3f, CoreHeight = 2.2f, LeafHeight = 0.7f;
+        private const float ForestHeight = 1.2f, WallHeight = 1.8f, LeafHeight = 0.7f;
         private const float LeafEvery = 0.6f, LeafWidth = 0.12f;
         private const int RoundSides = 40;
 
@@ -27,11 +28,11 @@ namespace Relay.Game
             for (int team = 0; team < shapes.Cores.Count; team++)
             {
                 Color color = Palette.Of((Team)team);
-                Add($"Core {team}", Round(shapes.Cores[team].RadiusMm, CoreHeight), Dim(color, 0.7f), shapes.Cores[team].Center);
+                Add(CoreName(team), Core(shapes.Cores[team].RadiusMm / 1000f), Dim(color, 0.7f), shapes.Cores[team].Center);
                 Add($"Fountain {team}", Round(shapes.Fountains[team].RadiusMm, 0.01f), Color.Lerp(Palette.Ground, color, 0.35f), shapes.Fountains[team].Center);
             }
             foreach (var gate in shapes.Gates)
-                Add($"Gate {gate.Flag}", Round(gate.Footprint.RadiusMm, GateHeight), Dim(Palette.Of(gate.Team), 0.7f), gate.Footprint.Center);
+                Add(GateName(gate), Tower(gate.Footprint.RadiusMm / 1000f), Dim(Palette.Of(gate.Team), 0.7f), gate.Footprint.Center);
 
             void Add(string name, ShapeMesh shape, Color color, Vec2 at = default)
             {
@@ -42,6 +43,30 @@ namespace Relay.Game
                 part.AddComponent<MeshRenderer>().sharedMaterial = palette.Solid(color);
             }
         }
+
+        /// <summary>The gates and cores on this map, in the order of <see cref="MapShapes.Structures"/>.</summary>
+        public static GameObject[] Structures(Transform parent, MapShapes shapes)
+        {
+            var found = new List<GameObject>();
+            for (int team = 0; team < shapes.Cores.Count; team++)
+            {
+                found.Add(parent.Find(CoreName(team)).gameObject);
+                foreach (var gate in shapes.Gates)
+                    if ((int)gate.Team == team) found.Add(parent.Find(GateName(gate)).gameObject);
+            }
+            return found.ToArray();
+        }
+
+        private static string CoreName(int team) => $"Core {team}";
+        private static string GateName(MapGate gate) => $"Gate {gate.Flag}";
+
+        // On the ground they are exactly as wide as what one cannot walk through.
+        private static ShapeMesh Tower(float radius) => new ShapeMesh()
+            .Turned(RoundSides, (radius, 0f), (radius, 0.4f), (0.5f * radius, 0.7f), (0.38f * radius, 3.2f), (0.55f * radius, 3.5f), (0.55f * radius, 3.9f), (0.25f * radius, 3.9f), (0f, 4.4f));
+
+        private static ShapeMesh Core(float radius) => new ShapeMesh()
+            .Turned(RoundSides, (radius, 0f), (radius, 0.35f), (0.7f * radius, 0.7f), (0.35f * radius, 0.8f))
+            .Turned(6, (0.12f * radius, 0.8f), (0.48f * radius, 2.3f), (0f, 4.4f));
 
         private static ShapeMesh Blocks(IReadOnlyList<MapRect> rects, float low, float high)
         {

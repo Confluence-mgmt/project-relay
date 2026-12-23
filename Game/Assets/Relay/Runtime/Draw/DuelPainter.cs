@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Relay.Protocol;
 using Relay.Sim;
 using UnityEngine;
 
@@ -15,16 +16,10 @@ namespace Relay.Game
         public const float MarkSeconds = 0.45f;
 
         private const float GlowHeight = 0.05f;
-        private const int HitFlashTicks = 4, PunchTicks = 5;
+        private const int HitFlashTicks = 4, PunchTicks = StandIn.PunchTicks;
 
         private readonly Palette palette;
 
-        private readonly Mesh body = new ShapeMesh().Turned(20, (0f, 0f), (0.35f, 0.06f), (0.5f, 0.35f), (0.5f, 1.5f), (0.42f, 1.78f), (0.24f, 1.95f), (0f, 2f)).ToMesh("Body");
-        private readonly Mesh fist = new ShapeMesh().Box(new Vector3(-0.16f, 1f, 0.3f), new Vector3(0.16f, 1.32f, 0.95f)).ToMesh("Fist");
-        private readonly Mesh hat = new ShapeMesh().Turned(20, (0.75f, 1.6f), (0.75f, 1.68f), (0.2f, 2.15f), (0f, 2.15f)).ToMesh("Blue Hat");
-        private readonly Mesh horns = new ShapeMesh()
-            .Box(new Vector3(-0.62f, 1.55f, -0.1f), new Vector3(-0.4f, 2.45f, 0.12f))
-            .Box(new Vector3(0.4f, 1.55f, -0.1f), new Vector3(0.62f, 2.45f, 0.12f)).ToMesh("Red Horns");
         private readonly Mesh ball = Ball();
         private readonly Mesh roundRing = new ShapeMesh().Arc(0.72f, 0.92f, 180f, 32).ToMesh("Blue Ring");
         private readonly Mesh squareRing = new ShapeMesh().Arc(0.8f, 1.1f, 180f, 4).ToMesh("Red Ring");
@@ -32,8 +27,10 @@ namespace Relay.Game
         private readonly Mesh thinRing = new ShapeMesh().Arc(0.8f, 1f, 180f, 32).ToMesh("Mark");
         private readonly Mesh disc = new ShapeMesh().Arc(0f, 1f, 180f, 32).ToMesh("Disc");
         private readonly Mesh strip = new ShapeMesh().Strip().ToMesh("Strip");
-        private readonly Mesh cone;
-        private readonly Mesh guard;
+        // By half their angle in degrees, which is not the same for every hero.
+        private readonly Dictionary<int, Mesh> cones = new Dictionary<int, Mesh>(), guards = new Dictionary<int, Mesh>(), askedGuards = new Dictionary<int, Mesh>();
+
+        private readonly StandIn[] standIns = new StandIn[Enum.GetValues(typeof(HeroKind)).Length + 1]; // by the number of the hero
 
         private readonly Dictionary<int, Trail> trails = new Dictionary<int, Trail>();
 
@@ -45,39 +42,61 @@ namespace Relay.Game
         public DuelPainter(Palette palette)
         {
             this.palette = palette;
-            // The shapes are as wide as the rules say. The length comes from the size they are drawn at.
-            cone = new ShapeMesh().Arc(0f, 1f, CastBook.Kit.Q.Strikes.Value.HalfAngleDegrees, 16).ToMesh("Cone");
-            guard = new ShapeMesh().Arc(0.95f, 1.5f, CastBook.Kit.W.Guard.Value.HalfAngleDegrees, 20).ToMesh("Guard");
+            for (int kind = 1; kind < standIns.Length; kind++) standIns[kind] = new StandIn(palette, (HeroKind)kind);
         }
 
         public void DrawHeroes(IReadOnlyList<HeroPose> poses, CastBook casts, double now, int ownId)
         {
-            for (int i = 0; i < poses.Count; i++) DrawHero(poses[i], casts, now, poses[i].EntityId == ownId);
+            for (int i = 0; i < poses.Count; i++)
+            {
+                // Whoever has a body of his own is left out here. The rings are for everybody.
+                DrawHero(poses[i], casts, now);
+                if (poses[i].IsAlive) DrawRings(poses[i], poses[i].EntityId == ownId);
+            }
         }
 
-        public void DrawCasts(IReadOnlyList<HeroPose> poses, CastBook casts, ServerClock clock)
+        /// <param name="poses">Where everybody is drawn.</param>
+        /// <param name="casts">What they do.</param>
+        /// <param name="now">The tick of the casts.</param>
+        /// <param name="shown">The tick of the poses of the others, a little before that.</param>
+        public void DrawCasts(IReadOnlyList<HeroPose> poses, CastBook casts, double now, double shown)
         {
-            double now = clock.Now;
-            foreach (var windup in casts.Windups)
+            for (int i = 0; i < casts.Windups.Count; i++)
             {
+                var windup = casts.Windups[i];
                 if (!Interpolation.TryFind(poses, windup.SourceId, out var hero)) continue;
-                float done = Mathf.Clamp01((float)(now - windup.StartTick) / Math.Max(1, windup.ReleaseTick - windup.StartTick));
-                float length = CastBook.Kit.Basic.RangeMm / 1000f * done;
+                float done = Mathf.Clamp01((float)(casts.TimeOf(windup.SourceId, now) - windup.StartTick) / Math.Max(1, windup.ReleaseTick - windup.StartTick));
+                float length = casts.KitOf(windup.SourceId).Basic.RangeMm / 1000f * done;
                 Glow(strip, hero.Position, hero.Facing, 0.4f, length, Palette.Faint(Light(hero.Team), 0.55f));
             }
-            foreach (var cast in casts.Casts)
+            for (int i = 0; i < casts.Casts.Count; i++)
             {
+                var cast = casts.Casts[i];
                 if (!Interpolation.TryFind(poses, cast.SourceId, out var hero)) continue;
+                double time = casts.TimeOf(cast, now);
+                AbilityDef ability = casts.KitOf(cast.SourceId).Ability(cast.Slot);
+                if (ability == null) continue;
                 switch (cast.Slot)
                 {
-                    case AbilitySlot.Q: DrawFists(cast, hero, now); break;
-                    case AbilitySlot.W: DrawGuard(cast, hero, now); break;
-                    case AbilitySlot.E: DrawDash(cast, hero, clock.Shown, now); break;
-                    case AbilitySlot.R: DrawKick(cast, hero, casts); break;
+                    case AbilitySlot.Q when ability.Strikes.HasValue: DrawFists(cast, ability, hero, time); break;
+                    case AbilitySlot.W: DrawGuard(cast, ability, hero, time); break;
+                    // The own hero is not drawn in the past.
+                    case AbilitySlot.E: DrawDash(cast, ability, hero, cast.IsOwn ? time : shown, time); break;
+                    default: DrawAim(cast, ability, hero, casts); break;
                 }
             }
-            foreach (var shot in casts.Shots) DrawDragon(shot, now);
+            for (int i = 0; i < casts.Shots.Count; i++) DrawShot(casts.Shots[i], now);
             Forget(casts);
+        }
+
+        /// <summary>
+        /// A guard that was asked for. Thin and pale, nothing like a real one, which is gold and comes only when the server says so.
+        /// </summary>
+        public void DrawAskedGuard(in HeroPose hero, HeroDef kit, MapPoint cursor)
+        {
+            MapPoint way = cursor - hero.Position;
+            Mesh askedGuard = Arc(askedGuards, kit.W.Guard.Value.HalfAngleDegrees, 1.42f, 1.5f, "Asked Guard");
+            Glow(askedGuard, hero.Position, way.Length > 0.01f ? way.Normalized() : hero.Facing, 1f, 1f, Palette.Faint(Palette.Pale, 0.45f));
         }
 
         /// <param name="mark">The order.</param>
@@ -95,100 +114,84 @@ namespace Relay.Game
             Glow(thinRing, at, new MapPoint(0f, 1f), size, size, Palette.Faint(color, 0.3f + 0.7f * left));
         }
 
-        private void DrawHero(in HeroPose hero, CastBook casts, double now, bool isOwn)
+        private void DrawHero(in HeroPose hero, CastBook casts, double now)
         {
             Color color = hero.IsAlive ? Palette.Of(hero.Team) : Palette.Dead;
             double sinceHit = now - casts.LastHit(hero.EntityId);
             if (sinceHit >= 0 && sinceHit < HitFlashTicks) color = Color.white;
 
-            var (height, spin) = Kick(casts, hero.EntityId, now);
-            Vector3 place = At(hero.Position, height);
-            Quaternion turn = Turn(hero.Facing) * Quaternion.Euler(0f, spin, 0f);
-            if (!hero.IsAlive)
-            {
-                // On its back.
-                place.y = 0.5f;
-                turn = Turn(hero.Facing) * Quaternion.Euler(-90f, 0f, 0f);
-            }
-            var where = Matrix4x4.TRS(place, turn, Vector3.one);
-            palette.DrawSolid(body, where, color);
-            palette.DrawSolid(hero.Team == Team.Blue ? hat : horns, where, color);
-            if (!hero.IsAlive) return;
+            standIns[(int)HeroKit.KindOf(casts.KitOf(hero.EntityId))].Draw(hero, casts, now, color);
+        }
 
-            var reach = Matrix4x4.TRS(place, turn, new Vector3(1f, 1f, 1f + Reach(casts, hero.EntityId, now)));
-            palette.DrawSolid(fist, reach, Palette.Pale);
+        // Friend or foe, who I am, and where he looks.
+        private void DrawRings(in HeroPose hero, bool isOwn)
+        {
             var north = new MapPoint(0f, 1f);
             Glow(hero.Team == Team.Blue ? roundRing : squareRing, hero.Position, north, 1f, 1f, Palette.Faint(Palette.Of(hero.Team), 0.9f));
             if (isOwn) Glow(ownRing, hero.Position, north, 1f, 1f, Palette.Faint(Color.white, 0.9f));
             Glow(strip, hero.Position + hero.Facing * 1f, hero.Facing, 0.18f, 0.7f, Palette.Faint(Palette.Pale, 0.9f));
         }
 
-        // How far the fist is out: back during a windup, forward right after a blow.
-        private static float Reach(CastBook casts, int entityId, double now)
+        private void DrawFists(CastShow cast, AbilityDef ability, in HeroPose hero, double now)
         {
-            double since = now - casts.LastPunch(entityId);
-            if (since >= 0 && since < PunchTicks) return (float)(1.3 * (1 - since / PunchTicks));
-            foreach (var windup in casts.Windups)
-                if (windup.SourceId == entityId) return -0.45f;
-            return 0f;
-        }
-
-        // SPEC section 36: up on tick 6, once around until 24, down on 36. Height is only a picture.
-        private static (float Height, float Spin) Kick(CastBook casts, int entityId, double now)
-        {
-            const double up = 6, around = 24, down = 36;
-            foreach (var cast in casts.Casts)
-            {
-                if (cast.SourceId != entityId || cast.Slot != AbilitySlot.R) continue;
-                double tick = now - cast.StartTick;
-                if (tick < up || tick > down) return (0f, 0f);
-                float height = 1.4f * Mathf.Sin((float)((tick - up) / (down - up) * Math.PI));
-                return (height, 360f * Mathf.Clamp01((float)((tick - up) / (around - up))));
-            }
-            return (0f, 0f);
-        }
-
-        private void DrawFists(CastShow cast, in HeroPose hero, double now)
-        {
-            StrikeDef first = CastBook.Kit.Q.Strikes.Value, last = CastBook.Kit.Q.Finisher.Value;
+            StrikeDef first = ability.Strikes.Value, last = ability.Finisher ?? first;
             bool isLast = cast.Releases >= first.Count;
             // The longer cross is announced as soon as the blows before it are out.
             float reach = (isLast ? last.RangeMm : first.RangeMm) / 1000f;
             float flash = cast.Releases == 0 ? 0f : 1f - Mathf.Clamp01((float)(now - cast.LastReleaseTick) / PunchTicks);
+            Mesh cone = Arc(cones, first.HalfAngleDegrees, 0f, 1f, "Cone");
             Glow(cone, hero.Position, cast.Facing, reach, reach, Palette.Faint(Light(hero.Team), 0.25f + 0.5f * flash));
         }
 
-        private void DrawGuard(CastShow cast, in HeroPose hero, double now)
+        private void DrawGuard(CastShow cast, AbilityDef ability, in HeroPose hero, double now)
         {
             double tick = now - cast.StartTick;
-            int window = CastBook.Kit.W.Guard.Value.WindowTicks;
-            // Bright for exactly as long as it blocks, then almost gone.
-            Glow(guard, hero.Position, cast.Facing, 1f, 1f, Palette.Faint(Palette.Gold, tick < window ? 0.95f : 0.2f));
+            GuardDef guard = ability.Guard.Value;
+            Mesh shield = Arc(guards, guard.HalfAngleDegrees, 0.95f, 1.5f, "Guard");
+            // Bright for exactly as long as it blocks, pale while it still weakens blows (Braum), then almost gone.
+            Glow(shield, hero.Position, cast.Facing, 1f, 1f, Palette.Faint(Palette.Gold, tick < guard.WindowTicks ? 0.95f : guard.BracesOn((int)tick) ? 0.45f : 0.2f));
         }
 
-        private void DrawDash(CastShow cast, in HeroPose hero, double shown, double now)
+        private void DrawDash(CastShow cast, AbilityDef ability, in HeroPose hero, double shown, double now)
         {
             if (shown < cast.StartTick) return;
             if (!trails.TryGetValue(cast.CastId, out Trail trail)) trails.Add(cast.CastId, trail = new Trail { From = hero.Position, To = hero.Position });
             // Only the way it really went: a wall may have stopped it.
-            if (shown <= cast.StartTick + CastBook.Kit.E.Dash.Value.Ticks) trail.To = hero.Position;
+            if (shown <= cast.StartTick + ability.Dash.Value.FirstTick + ability.Dash.Value.Ticks) trail.To = hero.Position;
             MapPoint way = trail.To - trail.From;
-            float left = (float)((cast.EndTick - now) / CastBook.ShownTicks(AbilitySlot.E));
+            float left = (float)((cast.EndTick - now) / (cast.EndTick - cast.StartTick));
             if (way.Length > 0.05f) Glow(strip, trail.From, way.Normalized(), 0.8f, way.Length, Palette.Faint(Light(hero.Team), 0.3f + 0.5f * left));
         }
 
-        private void DrawKick(CastShow cast, in HeroPose hero, CastBook casts)
+        private void DrawAim(CastShow cast, AbilityDef ability, in HeroPose hero, CastBook casts)
         {
-            if (cast.Releases > 0) return;
-            float width = CastBook.Kit.R.Shot.Value.WidthMm / 1000f;
-            Glow(strip, hero.Position, cast.Facing, width, casts.FreeWay(hero.Position, cast.Facing), Palette.Faint(Palette.Fire, 0.3f));
+            // Everybody sees where a shot will go.
+            if (cast.Releases > 0 || !(ability.Shot is ShotDef shot)) return;
+            float width = shot.WidthMm / 1000f;
+            Glow(strip, hero.Position, cast.Facing, width, casts.FreeWay(hero.Position, cast.Facing, shot.RangeMm), Palette.Faint(Palette.Fire, 0.3f));
+        }
+
+        private void DrawShot(ShotShow shot, double now)
+        {
+            if (shot.Hero == HeroKind.Jinwoo)
+            {
+                DrawDragon(shot, now);
+                return;
+            }
+            // An arrow of light, exactly as wide as what can hit.
+            const float tail = 2.2f;
+            float width = shot.Def.WidthMm / 1000f;
+            MapPoint head = shot.PositionAt(Math.Min(now, shot.EndTick));
+            float length = Mathf.Min(tail, (head - shot.Origin).Length);
+            Glow(strip, head - shot.Facing * length, shot.Facing, width * 0.45f, length, Palette.Faint(Palette.Gold, 0.7f));
+            Glow(disc, head, shot.Facing, width / 2f, width / 2f, Palette.Faint(Palette.Gold, 0.85f));
         }
 
         private void DrawDragon(ShotShow shot, double now)
         {
             const int parts = 7;
             const float gap = 0.75f;
-            float radius = CastBook.Kit.R.Shot.Value.WidthMm / 2000f;
+            float radius = shot.Def.WidthMm / 2000f;
             MapPoint head = shot.PositionAt(Math.Min(now, shot.EndTick));
             float flown = (head - shot.Origin).Length;
             var side = new MapPoint(-shot.Facing.Y, shot.Facing.X);
@@ -210,9 +213,15 @@ namespace Relay.Game
             foreach (int id in new List<int>(trails.Keys))
             {
                 bool isAlive = false;
-                foreach (var cast in casts.Casts) isAlive |= cast.CastId == id;
+                for (int i = 0; i < casts.Casts.Count; i++) isAlive |= casts.Casts[i].CastId == id;
                 if (!isAlive) trails.Remove(id);
             }
+        }
+
+        private static Mesh Arc(Dictionary<int, Mesh> made, int halfAngle, float inner, float outer, string name)
+        {
+            if (!made.TryGetValue(halfAngle, out Mesh mesh)) made.Add(halfAngle, mesh = new ShapeMesh().Arc(inner, outer, halfAngle, name == "Cone" ? 16 : 20).ToMesh(name));
+            return mesh;
         }
 
         private void Glow(Mesh mesh, MapPoint at, MapPoint facing, float width, float length, Color color) =>

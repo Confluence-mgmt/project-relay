@@ -66,6 +66,9 @@ namespace Relay.Game
         public ShapeMesh Strip() => Quad(
             new Vector3(-0.5f, 0f, 0f), new Vector3(0.5f, 0f, 0f), new Vector3(0.5f, 0f, 1f), new Vector3(-0.5f, 0f, 1f), new Vector3(0f, 1f, 0f));
 
+        /// <summary>A flat square of 1 m on the ground, with one corner on the origin, toward +X and +Z. For bars, which grow to one side.</summary>
+        public ShapeMesh Patch() => Quad(new Vector3(0f, 0f, 0f), new Vector3(1f, 0f, 0f), new Vector3(1f, 0f, 1f), new Vector3(0f, 0f, 1f), new Vector3(0f, 1f, 0f));
+
         public Mesh ToMesh(string name)
         {
             // The format first: the map has more corners than 16 bits can count.

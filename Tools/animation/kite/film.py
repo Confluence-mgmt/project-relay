@@ -43,9 +43,13 @@ class Scene:
     def arrow(self, q): i = self.now(q); return self.S[i][2].arrow(self.local(i, q))
     def world(self, q, p): from relay_anim.m3 import ypr; return self.place(q) + ypr(self.face, 0, 0) @ p
 
+class Painter:
+    """shots.py, loaded only when something is painted: the tests ask for the story and have no opencv."""
+    def __getattr__(self, name): return lambda *a: getattr(__import__("shots"), name)(*a)
+
 def story():
     """The film. Every shot leaves on the tick of the rules, at their speed, as far as they say."""
-    import motion as M, shots as X; from relay_anim.m3 import v; R = M.RULES; E = -90.; fw = v(1, 0, 0); chest = v(0, 0, 1.15); out = []
+    import motion as M; from relay_anim.m3 import v; X = Painter(); R = M.RULES; E = -90.; fw = v(1, 0, 0); chest = v(0, 0, 1.15); out = []
     def take(*a): s = Scene(M, *a); out.append(s); return s
     def let_go(s, nr_t, kind, on=None):
         t = nr_t + dict(basic=R["basic"], thread=R["thread"], rail=R["rail"])[kind]; a = s.world(t, s.solved(float(t))["info"]["tip"]); speed = dict(basic=R["arrow"], thread=R["thread_speed"], rail=R["rail_speed"])[kind]

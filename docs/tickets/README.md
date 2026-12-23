@@ -78,7 +78,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-061 | Pace learned from the best | parallel | cloud | none | review |
 | T-066 | Bots play a whole match to a winner | parallel | cloud | T-051 | review |
 | T-067 | A death, a price and a rank that matter | parallel | cloud | T-051, T-053 | merged |
-| T-068 | Camps that bite and break | parallel | cloud | T-059, T-064, T-065 | todo |
+| T-068 | Camps that bite and break | parallel | cloud | T-059, T-065, T-082 | todo |
 | T-069 | The Smith in a real match | serial | cloud | T-066, T-068, T-076, T-079, T-080, T-081 | todo |
 | T-070 | The Forged Guard | serial | cloud | T-069 | todo |
 | T-071 | Measure the pace again | serial | cloud | T-066, T-068, T-070, T-076 | todo |
@@ -86,12 +86,13 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-073 | See the whole match in Unity | serial | pc | T-049, T-072, T-081 | todo |
 | T-074 | Tell the player what things are worth | serial | pc | T-068, T-070, T-073, T-076 | todo |
 | T-075 | Jinwoo, a face worth a close-up | parallel | cloud | T-058 | merged |
-| T-076 | The bounty, as League does it | serial | cloud | T-061, T-067 | review |
+| T-076 | The bounty, as League does it | serial | cloud | T-061, T-067 | merged |
 | T-077 | What ping we build for | parallel | cloud | T-030 | in flight |
 | T-078 | Jinwoo moves and hits like a champion | parallel | cloud | T-048, T-058, T-075 | in flight |
 | T-079 | No minion stands still for good | parallel | cloud | T-067 | in flight |
 | T-080 | Recall | parallel | cloud | T-059, T-065 | in flight |
 | T-081 | Bots fill the empty seats | serial | cloud | T-059, T-066, T-080 | todo |
+| T-082 | A punch reaches who walks away | serial | cloud | T-064 | in flight |
 
 ## Phase 4
 

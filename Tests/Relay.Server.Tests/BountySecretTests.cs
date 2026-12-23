@@ -24,7 +24,7 @@ namespace Relay.Server.Tests
                 };
                 var rig = ScriptedUnits.Rig(units, economy: new EconomyStage());
                 var clients = Enumerable.Range(0, 6).Select(seat => rig.Seated(seat, acknowledges: seat != 1)).ToList();
-                while (rig.Host.World.Tick < 1_500) rig.Run(5);
+                while (rig.Host.World.Tick < 2_800) rig.Run(5); // farming alone makes a bounty slowly
                 Assert.All(clients, c => Assert.False(c.IsClosed));
                 return (clients.Take(3).SelectMany(c => c.Packets).Select(Convert.ToHexString).ToArray(), rig);
             }

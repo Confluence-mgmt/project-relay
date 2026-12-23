@@ -93,7 +93,7 @@ namespace Relay.Server.Tests
             var client = Connect(RawClient.JoinFor(seat));
             client.Acknowledges = acknowledges;
             Run(300);
-            Assert.False(client.IsClosed);
+            Assert.False(client.IsClosed, string.Join("\n", Log));
             Assert.NotEmpty(client.Snapshots);
             return client;
         }

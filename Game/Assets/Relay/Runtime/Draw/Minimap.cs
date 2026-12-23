@@ -34,7 +34,7 @@ namespace Relay.Game
         public static Rect Place(Camera view)
         {
             Rect area = HudPen.Area(view);
-            float scale = Mathf.Max(0.62f, area.height / 1080f), width = WidthLines * scale, height = width * HalfHeight / HalfWidth;
+            float scale = HudPen.FightScaleOf(view), width = WidthLines * scale, height = width * HalfHeight / HalfWidth;
             return new Rect(area.xMax - width - GapLines * scale, area.yMax - height - GapLines * scale, width, height);
         }
 
@@ -53,7 +53,7 @@ namespace Relay.Game
         {
             Rect box = Place(view);
             float scale = pen.Scale, rim = 3f * scale;
-            pen.Fill(new Rect(box.x - rim, box.y - rim, box.width + 2f * rim, box.height + 2f * rim), new Color(0f, 0f, 0f, 0.75f));
+            pen.DrawPlate(new Rect(box.x - rim, box.y - rim, box.width + 2f * rim, box.height + 2f * rim), Look.Ink);
             pen.Picture(box, ground, Color.white);
             for (int i = 0; i < units.Count; i++)
             {

@@ -84,7 +84,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-071 | Measure the pace again | serial | cloud | T-066, T-068, T-070, T-076 | todo |
 | T-072 | Minions and camps answer at once | parallel | cloud | T-059 | merged |
 | T-073 | See the whole match in Unity | serial | pc | T-049, T-072, T-081 | merged |
-| T-074 | Tell the player what things are worth | serial | pc | T-070, T-088, T-091, T-099, T-104, T-112, T-113 | todo |
+| T-074 | Tell the player what things are worth | serial | pc | T-070, T-088, T-091, T-099, T-104, T-112, T-113, T-114 | todo |
 | T-075 | Jinwoo, a face worth a close-up | parallel | cloud | T-058 | merged |
 | T-076 | The bounty, as League does it | serial | cloud | T-061, T-067 | merged |
 | T-077 | What ping we build for | parallel | cloud | T-030 | merged |
@@ -133,5 +133,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-100 | Rooms over the network | serial | cloud | T-094 | review |
 | T-101 | Braum's body and moves | parallel | cloud | T-075, T-078 | in flight |
 | T-106 | The game client can join a room | serial | cloud | T-099, T-100 | todo |
+| T-114 | Keys and settings | parallel | cloud | T-099 | in flight |
+| T-115 | A server in a box | parallel | cloud | none | in flight |
 | T-107 | A bare machine can build it | parallel | cloud | T-016 | review |
 | T-108 | Kite's body and moves | parallel | cloud | T-075, T-078 | in flight |

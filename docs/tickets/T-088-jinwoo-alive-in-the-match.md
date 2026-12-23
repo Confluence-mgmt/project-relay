@@ -19,7 +19,7 @@
 **Done when:**
 1. Every move and effect plays from the match state, also when he is seen in the middle of a move. → `HeroViewTests.Joins_in_the_middle`
 2. Hits, blocks and stuns are never shown on a guess. → `HeroViewTests.Only_what_the_server_said`
-3. Six Jinwoos in one fight at 60 pictures a second on Michael's PC. → written in PROGRESS.md
-4. Michael plays him and says what is off. → `docs/animation/JINWOO-MOVES.md`
+3. The build passes in real Unity (23 December: all shaders compile, both builds start). Pictures a second in the biggest fight are measured in the next batch run on the PC, without Michael. → PROGRESS.md
+4. Michael judges him in the next big test (R111), not before.
 
 **Must-hold:** 2

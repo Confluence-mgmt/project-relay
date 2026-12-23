@@ -64,12 +64,12 @@ namespace Relay.Sim.Tests.Heroes.Braum
         [Fact]
         public void Sweep_hurts_camps_more()
         {
-            // 155 times 1.4. A camp has no statuses, so nothing else happens to it.
+            // 155 times 1.8 (ruling R82). A camp has no statuses, so nothing else happens to it.
             var match = new CampMatch(BraumKit.Hero);
             var home = match.Of(CampMatch.Fang).State.Home;
             match.Place(1, home.X - 3_000, home.Y).Until(301).Order(1, Verb.CastQ, x: 1_000).Until(320);
             var hit = Assert.Single(match.Events, e => e.TargetId == CampMatch.Fang);
-            Assert.Equal((307, SimEventKind.Damage, 217), (hit.Tick, hit.Kind, hit.Amount));
+            Assert.Equal((307, SimEventKind.Damage, 279), (hit.Tick, hit.Kind, hit.Amount));
         }
 
         // The press is on tick 20, and the enemy strikes for 100 on the given tick of the brace. From 60 degrees is still the front.
@@ -189,6 +189,22 @@ namespace Relay.Sim.Tests.Heroes.Braum
         }
 
         [Fact]
+        public void Of_two_charges_on_one_tick_the_earlier_one_hits_first()
+        {
+            // Two Braums side by side, one 3 cm behind the other, and someone with too little HP for both. They touch him after 2,134 and 2,164 mm,
+            // on the same step. The one in front hits first and the other one ends it, whichever seat he has and whoever pressed first.
+            foreach (int near in new[] { 0, 1 })
+            {
+                var match = new PracticeMatch(BraumKit.Hero, Tough, At(0, 0));
+                match.World.Heroes[near].Position = At(3_000, 500);
+                match.World.Heroes[1 - near].Position = At(3_030, -500);
+                match.Enemy.Hp = 150;
+                match.At(0, Verb.CastE, -1_000, seat: 0).At(0, Verb.CastE, -1_000, seat: 1).Until(8);
+                Assert.Equal(new[] { (7, near + 1, 100), (7, 2 - near, 50) }, match.Events.Where(e => e.Kind == SimEventKind.Damage).Select(e => (e.Tick, e.SourceId, e.Amount)));
+            }
+        }
+
+        [Fact]
         public void A_charge_that_a_wall_has_stopped_lands_only_once()
         {
             // At the edge of the map, held until 17, and someone walks into him. He is pushed like one who only stands there.
@@ -227,6 +243,25 @@ namespace Relay.Sim.Tests.Heroes.Braum
                     match.Hero.Position = At(72_000, 0);
                     return match;
                 }
+            }
+        }
+
+        [Fact]
+        public void A_charge_against_a_wall_makes_no_room_for_a_friend_who_stands_in_him()
+        {
+            // As it can be in a place too tight for all: he is pushed like one who only stands there, because he goes nowhere.
+            PracticeMatch charges = Edge(true), stands = Edge(false);
+            Assert.Equal((stands.Hero.Position, stands.World.Heroes[1].Position), (charges.Hero.Position, charges.World.Heroes[1].Position));
+            Assert.NotEqual(At(72_000, 0), stands.Hero.Position);
+
+            static PracticeMatch Edge(bool charge)
+            {
+                var match = Match();
+                match.Hero.Position = At(72_000, 0);
+                if (charge) match.At(0, Verb.CastE, 1_000);
+                match.Until(3);
+                match.World.Heroes[1].Position = At(71_500, 500);
+                return match.Until(4);
             }
         }
 
@@ -327,9 +362,9 @@ namespace Relay.Sim.Tests.Heroes.Braum
             }
         }
 
-        // SPEC sections 07 and 09: a bite of 16, a blow of 26, and a gate's 145, which no guard stops. The brace weakens all three (ruling R66).
+        // SPEC sections 07 and 09: a bite of 40, a blow of 26, and a gate's 145, which no guard stops. The brace weakens all three (ruling R66).
         [Theory]
-        [InlineData(UnitKind.Camp, 16, 10)]
+        [InlineData(UnitKind.Camp, 40, 26)]
         [InlineData(UnitKind.MeleeMinion, 26, 16)]
         [InlineData(UnitKind.Gate, 145, 94)]
         public void Brace_weakens_units_too(UnitKind kind, int damage, int braced)
@@ -635,7 +670,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("caf537ef30494ebb", original[^1].ToString("x16"));
+            Assert.Equal("a9ec52f14ded1584", original[^1].ToString("x16"));
         }
 
         [Fact]

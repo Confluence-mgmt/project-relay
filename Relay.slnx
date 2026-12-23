@@ -18,6 +18,21 @@
     <Project Path="Tests/Relay.Sim.Tests/Relay.Sim.Tests.csproj" />
     <Project Path="Tests/Relay.Tools.Tests/Relay.Tools.Tests.csproj" />
   </Folder>
+  <Folder Name="/Tests/Unity/">
+    <Project Path="Tests/Unity/Relay.Game.CloudTests/Relay.Game.CloudTests.csproj" />
+    <Project Path="Tests/Unity/Relay.Game.EditModeTests/Relay.Game.EditModeTests.csproj" />
+    <Project Path="Tests/Unity/Relay.Game.Editor/Relay.Game.Editor.csproj" />
+    <Project Path="Tests/Unity/Relay.Game.LocalNet/Relay.Game.LocalNet.csproj" />
+    <Project Path="Tests/Unity/Relay.Game.PlayModeTests/Relay.Game.PlayModeTests.csproj" />
+    <Project Path="Tests/Unity/Relay.Game.TestKit/Relay.Game.TestKit.csproj" />
+    <Project Path="Tests/Unity/Relay.Game/Relay.Game.csproj" />
+    <Project Path="Tests/Unity/StandIns/Unity.InputSystem/Unity.InputSystem.csproj" />
+    <Project Path="Tests/Unity/StandIns/Unity.RenderPipelines.Core.Runtime/Unity.RenderPipelines.Core.Runtime.csproj" />
+    <Project Path="Tests/Unity/StandIns/Unity.RenderPipelines.Universal.Runtime/Unity.RenderPipelines.Universal.Runtime.csproj" />
+    <Project Path="Tests/Unity/StandIns/UnityEditor/UnityEditor.csproj" />
+    <Project Path="Tests/Unity/StandIns/UnityEngine.TestRunner/UnityEngine.TestRunner.csproj" />
+    <Project Path="Tests/Unity/StandIns/UnityEngine/UnityStandIns.csproj" />
+  </Folder>
   <Folder Name="/Tools/">
     <Project Path="Tools/Relay.Tools/Relay.Tools.csproj" />
   </Folder>

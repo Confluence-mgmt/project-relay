@@ -111,8 +111,9 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 |---|---|---|---|---|---|
 | T-043 | Skill choices as plain rules | parallel | cloud | none | merged |
 | T-060 | Braum sweeps, braces and charges | parallel | cloud | T-050, T-055 | merged |
-| T-062 | Trees that give and take | parallel | cloud | T-061 | review |
+| T-062 | Trees that give and take | parallel | cloud | T-095 | todo |
 | T-063 | Every ability against every ability | parallel | cloud | T-060 | merged |
 | T-064 | Kite the archer | parallel | cloud | T-056, T-060, T-065 | merged |
 | T-065 | What the first matrix found | serial | cloud | T-060, T-063 | merged |
-| T-094 | A room for six friends, as rules | parallel | cloud | none | in flight |
+| T-094 | A room for six friends, as rules | parallel | cloud | none | review |
+| T-095 | Stats, items and trees, as a design | parallel | cloud | T-061 | in flight |

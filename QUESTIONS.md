@@ -4,8 +4,6 @@
 
 | # | Question | Why it matters | My suggestion |
 |---|---|---|---|
-| 1 | Do you approve the skill trees, or is there a line you want changed? The table is in the chat, the long version on branch `claude/T-062-trees`, `docs/design/TREES.md` | Nothing of the trees is built before your yes | Yes, with the names as they are |
-| 2 | About 20 minutes on your PC while you are away from it | The new duel and the whole-match window have never run in Unity. After that you can play a whole match | Busy on 23 December, 00:08. He says when |
 | 3 | Read and accept Valve's Steamworks SDK agreement, download SDK 1.65, and say whether cloud runs may use the files | The real Steam connection cannot be tested without it. Everything else carries on | When convenient. No fee |
 | 4 | Delete four branches on GitHub: `claude/T-089-sounds`, `claude/run-review-089-1`, `claude/run-T-093-1`, `claude/run-T-093-2` | They are public and hold sounds whose rights are not clean. Agents cannot delete branches here | Page "Branches" of the repo, the bin beside each name. Two minutes |
 

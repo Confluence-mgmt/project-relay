@@ -59,3 +59,15 @@ Said on 22 December, 16:27, after the first look at our own Jinwoo.
   2.5 s, never a split-second press** (T-092). **R is a skill shot: a leap, a flip, the leg strikes down and shoots the dragon** (T-093).
 
 - Tickets: **T-058** for the look. Each hero's animation ticket names the Striker and Breaker moves it learned from.
+
+## 5. Stats and items: the heart of it
+
+Said on 23 December, 00:45. "Stats are the most important thing in MOBAs. Gold is just a means of getting items, and items just a means
+of increasing your stats", and most items have a passive too. "Tougher is not a stat." Use **League's system**, it is the straightforward one.
+
+- Trees must scale with items and be written in stats, like "+2 defense, stacking up to 10".
+- Names must say what a tree does. "Asura" says nothing.
+- Kite the Hunter collects heads: all three enemies, then again, for stacking stats with a cap. Braum has Vanguard (super tanky, may taunt
+  or have thorns) and Warrior (bruiser). His own examples are "just spitballing": be more creative than them.
+- Sounds, first round: "horrible, literally like troll". Jinwoo should sound like Lee Sin, Braum like a World of Warcraft warrior, Kite like Ashe.
+- Ticket: **T-095**. Gate: no tree and no balance pass before stats and items are settled.

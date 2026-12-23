@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-23T04:41Z | run-20261222T1508-chat | Bots in empty seats merged, 75 tickets
+Heartbeat: 2026-12-23T05:07Z | run-20261222T1508-chat | The whole match runs in real Unity on Michael's PC, he is playing it
 
 # Progress
 

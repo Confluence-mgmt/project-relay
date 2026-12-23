@@ -12,7 +12,7 @@ namespace Relay.Server.Tests
     /// </summary>
     public class HackerProbeTests
     {
-        private static readonly Vec2 InBrush = new(-20_000, 13_250);
+        private static readonly Vec2 InBrush = new(-21_000, 13_750);
 
         private static readonly Vec2[] Spots =
         {
@@ -157,7 +157,7 @@ namespace Relay.Server.Tests
             while (start.Tick < CampNumbers.FirstSpawnTick + 5) opening.Step(Array.Empty<StampedCommand>());
 
             int[] probes = new int[3];
-            int chased = 0, wentHome = 0, ticks = 0, told = 0;
+            int chased = 0, heroesChased = 0, wentHome = 0, ticks = 0, told = 0;
             for (ulong seed = 1; seed <= 16; seed++)
             {
                 var random = new RandomStream(seed, "probe");
@@ -176,20 +176,22 @@ namespace Relay.Server.Tests
                     var orders = new List<StampedCommand>();
                     for (int seat = 0; seat < 6; seat++)
                     {
-                        if (random.Next(12) != 0) continue;
-                        var (verb, target, aim) = Draw(random, seat < 3);
+                        // Whoever is attacked soon runs into the brush, so that he is hunted without being seen.
+                        bool flees = seat >= 3 && random.Next(8) == 0 && world.Heroes.Take(3).Any(h => h.Order == OrderKind.Attack && h.OrderTargetId == seat + 1);
+                        if (!flees && random.Next(12) != 0) continue;
+                        var (verb, target, aim) = flees ? (Verb.Move, 0, InBrush) : Draw(random, seat < 3);
                         orders.Add(new StampedCommand(world.Tick, new Command(seat, ++sequences[seat], 0, verb, target, aim.X, aim.Y)));
                     }
                     var done = match.Step(orders);
-                    int kind = random.Next(24);
+                    // Those who are hunted while they hide are the ones that matter most.
+                    var hunted = world.Heroes.Take(3).Select(h => h.LostTargetId).FirstOrDefault(id => id != EntityIds.None && world.TryFind(id, out var lost) && lost.IsAlive);
+                    int kind = random.Next(EntityIds.IsHero(hunted) ? 10 : 24);
                     if (kind > 7) continue;
 
                     var all = Enumerable.Range(0, world.UnitCount).Select(world.UnitAt).Where(u => u.Team != Team.Blue && u.IsAlive
                         && (kind == 0 ? u.Kind == UnitKind.Camp : kind == 1 ? LaneNumbers.IsMinion(u.Kind) : u.IsHero)).ToArray();
                     if (all.Length == 0) continue;
                     var unit = all[random.Next(all.Length)];
-                    // Those who are hunted while they hide are the ones that matter most.
-                    var hunted = world.Heroes.Take(3).Select(h => h.LostTargetId).FirstOrDefault(id => id != EntityIds.None && world.TryFind(id, out var lost) && lost.IsAlive);
                     if (hunted != EntityIds.None) world.TryFind(hunted, out unit);
                     if (TeamSight.Sees(world, done.Sight, Team.Blue, unit)) continue;
 
@@ -216,10 +218,11 @@ namespace Relay.Server.Tests
                     if (!isCompared) continue;
                     probes[unit.IsHero ? 0 : unit.Kind == UnitKind.Camp ? 1 : 2]++;
                     if (hunted != EntityIds.None) chased++;
+                    if (EntityIds.IsHero(hunted)) heroesChased++;
                     if (how == 3 && two.World.Heroes[unit.Id - 1].RecallStartTick == null) wentHome++;
                 }
             }
-            _output.WriteLine($"{probes[0]} hidden heroes, {probes[1]} camps, {probes[2]} minions, {chased} of them hunted, {wentHome} went home, {ticks} ticks, {told} messages besides snapshots");
+            _output.WriteLine($"{probes[0]} hidden heroes, {probes[1]} camps, {probes[2]} minions, {chased} of them hunted ({heroesChased} heroes), {wentHome} went home, {ticks} ticks, {told} messages besides snapshots");
             Assert.True(probes.All(p => p > 25) && chased > 10 && wentHome > 15 && ticks > 5_000 && told > 1_000, $"{string.Join(' ', probes)}, {chased}, {wentHome}, {ticks}, {told}");
         }
 

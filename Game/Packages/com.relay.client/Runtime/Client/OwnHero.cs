@@ -509,6 +509,7 @@ namespace Relay.Client
             hero.BufferedCast = null;
             hero.Statuses = Array.Empty<Status>();
             hero.Guard = null;
+            hero.BrushRevealEndTick = 0;
             hero.NextSearchTick = 0;
             default(Way).GiveTo(hero);
         }

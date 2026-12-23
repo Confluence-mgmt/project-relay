@@ -361,7 +361,7 @@ namespace Relay.Server.Tests
                     if (world.Tick == 60) ScriptedUnits.Hit(world, tick, 1, 15, 4_000);
                     if (world.Tick == 70) ScriptedUnits.Hit(world, tick, 1, 15, 100_000);
                     if (world.Tick == 75) ScriptedUnits.Spawn(world, Team.Red, 31_000, 26_000);
-                    if (world.Tick == 75) ScriptedUnits.Spawn(world, Team.Red, -20_000, 13_250); // in the brush
+                    if (world.Tick == 75) ScriptedUnits.Spawn(world, Team.Red, -21_000, 13_750); // in the brush
                     if (world.Tick == 80) foreach (int minion in new[] { 101, 102 }) ScriptedUnits.Hit(world, tick, 12, minion, 10_000);
                     if (world.Tick == 90) ScriptedUnits.Hit(world, tick, 1, 5, 100_000);
                 },

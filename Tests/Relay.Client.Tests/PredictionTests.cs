@@ -586,6 +586,34 @@ namespace Relay.Client.Tests
             Assert.Empty(server.Corrections);
         }
 
+        /// <summary>He comes back into a match in which his hero is in the middle of a fight. The server says when his next basic may start.
+        /// What the last one had left over it does not say, and even on a very bad line nobody can tell.</summary>
+        [Theory]
+        [InlineData(80)]
+        [InlineData(700)]
+        public void Knows_his_pace_when_he_comes_back(int roundTripMs)
+        {
+            var server = new SmallServer(roundTripMs, hero: Quick(), joinMs: 3_000, setUp: w =>
+            {
+                w.Heroes[0].Position = Start;
+                w.Heroes[3].Position = new Vec2(1_900, 0);
+                while (w.Heroes[0].Level < 3) w.Heroes[0].Gain(100);
+                w.Heroes[0].Order = OrderKind.Attack;
+                w.Heroes[0].OrderTargetId = 4;
+            });
+            Assert.True(server.RunUntil(() => server.Client.Status == ClientStatus.Playing, 5_000));
+            var mine = new SortedSet<int>();
+            var theirs = new SortedSet<int>();
+            server.Run(6_000, () =>
+            {
+                server.World.Heroes[3].Hp = server.World.Heroes[3].MaxHp;
+                if (server.Own.Windup is OwnWindup drawn) mine.Add(drawn.StartTick);
+                if (server.Me.Windup is AttackWindup w) theirs.Add(w.StartTick);
+            });
+            Assert.InRange(mine.Intersect(theirs).Count(), 7, 9);
+            Assert.Empty(mine.Where(start => start <= theirs.Max).Except(theirs));
+        }
+
         // Jinwoo with 35% attack speed, 25 haste and boots at every level but the first. No item is worn in a match yet, so they stand on his sheets.
         private static HeroDef Quick()
         {

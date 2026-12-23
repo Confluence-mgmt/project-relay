@@ -571,7 +571,6 @@ namespace Relay.Client
             if (seen.Windup is WindupSnapshot windup)
                 hero.Windup = new AttackWindup(windup.CastId, windup.TargetId == EntityIds.None ? hero.LostTargetId : IdOf(windup.TargetId), windup.StartTick, windup.ReleaseTick - windup.StartTick);
             hero.AttackReadyTick = own.AttackReadyTick;
-            hero.Pace = AttackPace.Of(own.PaceHundredths);
             hero.RecallStartTick = seen.RecallStartTick;
             for (int slot = 0; slot < hero.Abilities.Length; slot++) hero.Abilities[slot] = own.Abilities[slot];
             if (own.Cast is CastSnapshot cast && Direction.TryFrom(cast.Aim, out var aim)) hero.Cast = new ActiveCast(cast.CastId, cast.Slot, cast.StartTick, aim, cast.DashStopped);

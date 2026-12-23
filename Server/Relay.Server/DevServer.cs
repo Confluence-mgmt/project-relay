@@ -48,6 +48,7 @@ namespace Relay.Server
                 Console.Error.WriteLine($"relay-server: port {port} on this machine cannot be opened: {e.Message}");
                 return 1;
             }
+            Warm();
             using (listener) Play(host, listener);
 
             Say(host.Tally.FinalLine(host.World.Tick, host.World.Heroes.Select(h => h.Hp), host.Result!));
@@ -97,6 +98,48 @@ namespace Relay.Server
                 Heroes = Lineup.Of(heroes ?? (bots == null ? "jinwoo,jinwoo,jinwoo" : Lineup.Usual), isPractice) };
         }
 
+        private static long _jit; private static double _jitMs; private static int _gc;
+        private static readonly System.Collections.Generic.List<string> Slow = new();
+        private static int _over8, _over33;
+        private static void Rev(int tick, int ticks, double ms)
+        {
+            long n = System.Runtime.JitInfo.GetCompiledMethodCount(true); double t = System.Runtime.JitInfo.GetCompilationTime(true).TotalMilliseconds; int g = GC.CollectionCount(0);
+            if (ms > 8) _over8++; if (ms > 33) _over33++;
+            if (ms > 15) Slow.Add($"tick {tick} ({ticks}): {ms:0} ms, {n - _jit} methods compiled on this thread in {t - _jitMs:0} ms, gc {g - _gc}");
+            _jit = n; _jitMs = t; _gc = g;
+        }
+
+        private static void Warm()
+        {
+            string how = Environment.GetEnvironmentVariable("REV_WARM") ?? "", clean = "";
+            var watch = Stopwatch.StartNew();
+            int.TryParse(Environment.GetEnvironmentVariable("REV_TICKS") ?? "900", out int n);
+            var settings = Read(new[] { "--map", "full", "--bots", "strong", "--seed", "99" }, out _, out _);
+            if (how == "sim")
+            {
+                var sim = new Simulation(99, settings.Heroes, settings.Map!.Map);
+                var bots = new BotSeats(settings.Map.Map, BotSkill.Strong, 99, _ => { });
+                for (int i = 0; i < n; i++) sim.Step(bots.Think(sim.World, new bool[6]));
+            }
+            if (how == "host")
+            {
+                var host = new MatchHost(settings);
+                var (client, server) = MemoryChannel.CreatePair(LinkConditions.Perfect, 1);
+                host.Add(server);
+                var buffer = new byte[MessageCodec.MaxMessageBytes];
+                bool joined = false; int q = 0;
+                void Send(Message m) { MessageCodec.Encode(m, buffer, out int l); client.Send(ChannelLane.Reliable, buffer.AsSpan(0, l)); }
+                for (long now = 0; host.World.Tick < n; now += 17)
+                {
+                    client.Poll(now);
+                    if (!joined && client.State == ChannelState.Open) { Send(new JoinMessage(GameVersion.Build, GameVersion.RulesHash, 1, SeatToken.For(0))); joined = true; }
+                    while (client.TryReceive(out var m)) if (MessageCodec.Decode(m.Payload.Span, MessageSender.Server, out var r) == MessageRefusal.None && r is SnapshotMessage { IsFull: true } s) { Send(new SnapshotAckMessage(s.Tick)); Send(new CommandMessage(1, new[] { new CommandIntent(++q, 0, Verb.Move, 0, 0, 26_000) })); }
+                    host.Advance(now);
+                }
+            }
+            Say($"warm-up {how} {n}: {watch.ElapsedMilliseconds} ms{clean}");
+        }
+
         private static void Play(MatchHost host, UdpDevListener listener)
         {
             bool stop = false;
@@ -117,10 +160,11 @@ namespace Relay.Server
                 long start = clock.ElapsedTicks;
                 while (listener.TryAccept(out var channel)) host.Add(channel);
                 int ticks = host.Advance(clock.ElapsedMilliseconds);
+                if (ticks > 0 && host.State == HostState.Playing) Rev(host.World.Tick, ticks, (clock.ElapsedTicks - start) * 1000.0 / Stopwatch.Frequency);
                 if (ticks > 0) timing.Add(start, clock.ElapsedTicks, ticks, host.State == HostState.Playing);
                 Thread.Sleep(1);
             }
-            Say(timing.ToString());
+            Say(timing.ToString()); foreach (var l in Slow) Say(l); Say($"over 8 ms: {_over8}, over 33 ms: {_over33}");
         }
 
         private static bool Save(MatchHost host, string path)

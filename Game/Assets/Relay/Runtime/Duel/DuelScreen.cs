@@ -286,7 +286,7 @@ namespace Relay.Game
             bool hasTable = match.Panel.IsMatch && Session.Who.IsKnown && (DuelControls.IsTableHeld() || state.Newest.Tick == 0);
             match.DrawHud(hud.Pen, picture, Session, poses, hasTable);
             hud.Draw(picture, Session, poses, bars, match.Units, match.Panel, IsTesting);
-            if (hud.Pen.Prepare(picture) && state.Newest != null) top.Draw(hud.Pen, HudPen.Area(picture), state.Newest.Tick, match.Panel, Session.Who, Session.Client.HeroId);
+            if (hud.Pen.PrepareFight(picture) && state.Newest != null) top.Draw(hud.Pen, HudPen.Area(picture), state.Newest.Tick, match.Panel, Session.Who, Session.Client.HeroId);
             if (hasTable) screens.DrawTable(hud.Pen, picture, Session, match.Panel);
         }
 

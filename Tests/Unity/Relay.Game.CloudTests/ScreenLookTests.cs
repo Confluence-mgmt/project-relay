@@ -426,8 +426,9 @@ namespace Relay.Game.Tests
             Assert.GreaterOrEqual(news.Length, MatchPanel.MostNews);
             foreach (DrawnBox line in news) Assert.LessOrEqual(End(line), score.x, line.Text);
 
-            // As wide as Unity's letters are on average, a little less than the stand-in counts.
-            float End(DrawnBox box) => box.Text == null || box.Side != TextAnchor.MiddleLeft ? box.Place.xMax : box.Place.x + 0.56f * box.Size * box.Text.Length;
+            // What is written may be wider than its place. In Inter a letter of these lines takes at most 0.51 of its size on average.
+            float End(DrawnBox box) => box.Text == null ? box.Place.xMax : box.Side == TextAnchor.MiddleLeft ? box.Place.x + Wide(box) : box.Place.center.x + Wide(box) / 2f;
+            float Wide(DrawnBox box) => 0.52f * box.Size * box.Text.Length;
         }
 
         /// <summary>He and 6 m of ground around him. Bars and numbers over the heroes themselves belong to the picture, and Tab is asked for.</summary>

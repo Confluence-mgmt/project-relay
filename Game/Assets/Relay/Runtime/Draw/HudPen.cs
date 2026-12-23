@@ -20,11 +20,22 @@ namespace Relay.Game
             return true;
         }
 
+        /// <summary>The same for what lies on the fight itself, see <see cref="FightScaleOf"/>.</summary>
+        public bool PrepareFight(Camera view)
+        {
+            if (!Prepare(view)) return false;
+            Scale = FightScaleOf(view);
+            return true;
+        }
+
+        /// <summary>For a window of the interface, which has the picture to itself. In a small one it is not so small that it cannot be read.</summary>
+        public static float ScaleOf(Camera view) => Mathf.Max(0.62f, view.pixelRect.height / 1080f);
+
         /// <summary>
-        /// The picture is always 16 to 9, so with nothing but this scale everything on it keeps its place in a window of any size, and what lies side by
-        /// side at 1920 never meets. Only the letters stop getting smaller, at <see cref="SmallestPixels"/>.
+        /// For all that lies side by side on the fight. The picture is always 16 to 9, so with this scale everything keeps its place, and what does not
+        /// meet at 1920 never does. Only the letters stop getting smaller, at <see cref="SmallestPixels"/>.
         /// </summary>
-        public static float ScaleOf(Camera view) => view.pixelRect.height / 1080f;
+        public static float FightScaleOf(Camera view) => view.pixelRect.height / 1080f;
 
         /// <summary>On the picture itself, where the ground may be anything: with a shadow.</summary>
         /// <param name="how">One of the ways to write that <see cref="Look"/> has.</param>

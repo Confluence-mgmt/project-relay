@@ -37,6 +37,8 @@ namespace Relay.Tools
         private readonly List<int>[] _back = Enumerable.Range(0, AbilitySlots.Count).Select(_ => new List<int>()).ToArray();
         private readonly int[] _notBefore = new int[AbilitySlots.Count];
 
+        public int Mode;
+        public int[] Stat = new int[8];
         private int _now;                       // the newest tick it was told about
         private int _lag = 2;                   // how many ticks later than that an order starts. Measured with every button
         private int _lockedUntil, _nextIdea;
@@ -128,7 +130,7 @@ namespace Relay.Tools
             if (_guarding is Threat hit)
             {
                 // The window is six ticks. Aiming for its middle leaves room for a packet that is late.
-                if (start >= hit.HitTick - 3)
+                if (start >= hit.HitTick - ((Mode & 256) != 0 ? (Mode >> 9 & 7) : 3))
                 {
                     _guarding = null;
                     // Without a direction it guards where it looks.
@@ -136,7 +138,7 @@ namespace Relay.Tools
                     return;
                 }
             }
-            else if (_dodging is Threat dodged)
+            else if ((Mode & 64) == 0 && _dodging is Threat dodged)
             {
                 _dodging = null;
                 Vec2 toSource = view.Find(dodged.SourceId) is HeroSnapshot source ? WayTo(view, source) : new Vec2(me.Facing.X, me.Facing.Y);
@@ -162,7 +164,7 @@ namespace Relay.Tools
                 return;
             }
 
-            if (!_hasRun && me.Hp * 10 < me.MaxHp * 3 && me.Hp < foe.Hp)
+            if ((Mode & 32) == 0 && !_hasRun && me.Hp * 10 < me.MaxHp * 3 && me.Hp < foe.Hp)
             {
                 _hasRun = true;
                 _awayUntil = _now + 45;
@@ -208,8 +210,9 @@ namespace Relay.Tools
 
         private void SeeAttack(CombatEventMessage e)
         {
+            if ((Mode & 1) != 0) return;
             var hit = new Threat { CastId = e.CastId, SourceId = e.SourceId, HitTick = e.Tick + Kit.Basic.WindupTicks };
-            if (CanGuard(hit) && Wants(AbilitySlot.W, 35)) _guarding = hit;
+            Stat[0]++; if (CanGuard(hit) && Wants(AbilitySlot.W, 35)) { _guarding = hit; Stat[1]++; }
         }
 
         private void SeeFists(Vec2 way, CombatEventMessage e)
@@ -249,6 +252,7 @@ namespace Relay.Tools
 
         private bool IsReady(AbilitySlot slot)
         {
+            if ((Mode & (2 << (int)slot)) != 0) return false;
             int start = _now + _lag;
             return start >= _notBefore[(int)slot] && _back[(int)slot].Count(b => b > start) < Kit.Ability(slot)!.Charges;
         }

@@ -244,6 +244,9 @@ Before is relay-1.41 with everything else that was open then. 4,500 duels or 24,
 | Ahead in gold at 10:00 wins | 57% | 59% | 60% | 59% |
 | Takedowns a match | 13.0 | 11.2 | 11.1 | 9.5 |
 
+These are the bots of before T-097. The new ones stay out of a gate's reach and end fewer matches, before the stats too: with relay-1.37 70% of the regular and 40% of the strong matches reach 15:00,
+with relay-1.42 76% and 50%. Items are what shall end them, so nothing was tuned for that here.
+
 **Levels by the minute, regular bots, on average:**
 
 | | 2:00 | 3:00 | 4:00 | 6:00 | 8:00 | 10:00 | 12:00 | 14:00 |

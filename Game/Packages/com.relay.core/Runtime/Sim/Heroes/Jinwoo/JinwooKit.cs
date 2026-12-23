@@ -6,7 +6,7 @@ namespace Relay.Sim
     /// </summary>
     public static class JinwooKit
     {
-        /// <summary>For a real match: Dragon Kick unlocks at 01:30.</summary>
+        /// <summary>For a real match: Dragon Kick comes with level 3.</summary>
         public static readonly HeroDef Hero = WithUltimateFrom(StatTable.UltimateLevel);
 
         /// <summary>For tests and practice: the same hero with Dragon Kick from the start.</summary>

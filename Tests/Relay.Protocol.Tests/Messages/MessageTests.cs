@@ -574,6 +574,12 @@ namespace Relay.Protocol.Tests.Messages
             hero.OrderTargetId = 5;
             var own = OwnSnapshot.From(hero, 1, EntityIds.None);
             Assert.Equal((OrderKind.Attack, EntityIds.None, null), (own.Order, own.OrderTargetId, own.MoveGoal));
+
+            // All of his experience, not only where his level begins. Level 3 begins at 140.
+            hero.Gain(15_037);
+            var sent = new SnapshotMessage(600, 0, new[] { HeroSnapshot.From(hero, 1, 0) }, OwnSnapshot.From(hero, 1, 0));
+            Assert.Equal(MessageRefusal.None, MessageCodec.Decode(Encode(sent), MessageSender.Server, out var read));
+            Assert.Equal((15_037, 3), (((SnapshotMessage)read!).Own!.Experience, ((SnapshotMessage)read).Heroes[0].Level));
         }
 
         [Fact]

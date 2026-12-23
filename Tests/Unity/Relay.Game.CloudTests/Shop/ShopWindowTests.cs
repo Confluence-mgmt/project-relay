@@ -136,7 +136,7 @@ namespace Relay.Game.Tests
             CollectionAssert.Contains(sheet, "You with Nettle Mail");
             int health = AtLevel(1, StatKind.Health), armor = AtLevel(1, StatKind.Armor);
             CollectionAssert.Contains(sheet, $"{health} → {health + 80}");
-            CollectionAssert.Contains(sheet, $"{armor + 14} → {armor + 20}", "without the 14 of the part that goes into it");
+            CollectionAssert.Contains(sheet, $"{armor + ItemTable.Of(ItemId.PlateScrap).Stats.Bonuses[0].Amount} → {armor + 20}", "without that of the part that goes into it");
             CollectionAssert.Contains(sheet, $"{AtLevel(1, StatKind.AttackDamage)}", "his attack damage stays");
             Assert.AreEqual(2, sheet.Count(w => w.Contains("→")));
 
@@ -160,6 +160,21 @@ namespace Relay.Game.Tests
             Engine.Frame();
             Click(Places.Piece(0, 4));
             CollectionAssert.Contains(In(Places.Details), "Counterweight");
+        }
+
+        /// <summary>Attacks a second as the match does them: never more than the cap.</summary>
+        [Test]
+        public void Attacks_a_second()
+        {
+            Assert.AreEqual("1.00", Speed(StatTable.Jinwoo, 1, 0));
+            Assert.AreEqual("0.91", Speed(StatTable.Braum, 1, 0));
+            Assert.AreEqual("1.15", Speed(StatTable.Kite, 1, 0));
+            Assert.AreEqual("1.05", Speed(StatTable.Mira, 1, 0), "28.5 ticks");
+            Assert.AreEqual("1.50", Speed(StatTable.Jinwoo, 1, 5_000));
+            Assert.AreEqual("2.50", Speed(StatTable.Kite, 10, 20_000), "no faster than this");
+
+            string Speed(HeroStats hero, int level, int more) =>
+                ShopText.ValueOf(StatKind.AttackSpeed, new StatSheet(hero, level, new[] { new StatStack(new StatSource(isItem: true, new StatBonus(StatKind.AttackSpeed, more))) }));
         }
 
         private static int AtLevel(int level, StatKind stat) => StatTable.Jinwoo.Of(stat).HundredthsAt(level) / 100;
@@ -675,6 +690,41 @@ namespace Relay.Game.Tests
             Window.Forget();
             Press(Keys.vKey);
             Assert.AreEqual(4, Shop.Asked.Count);
+        }
+
+        /// <summary>Hurt in the middle of a word: the shop is gone at once, and the letters still on their way cast nothing and open nothing. The mouse is free.</summary>
+        [Test]
+        public void Hurt_while_typing()
+        {
+            Press(Keys.pKey);
+            Click(Places.Search);
+            Engine.Frame();
+            Shop.LastHurtTick++;
+            Shop.Earned = 9_000;
+            Letters();
+            Assert.IsFalse(Window.IsShown);
+            Wait(0.4f);
+            Letters();
+            Assert.IsFalse(Window.IsShown);
+            Assert.IsEmpty(Shop.Asked);
+            Click(new Rect(0f, 0f, 10f, 10f), true);
+            Assert.IsTrue(stage.Fight.RightClick);
+            Wait(0.1f);
+            Press(Keys.qKey);
+            Assert.IsTrue(stage.Fight.Q);
+            // Who was not typing has his keys at once.
+            Press(Keys.pKey);
+            Assert.IsTrue(Window.IsShown);
+            Shop.LastHurtTick++;
+            Press(Keys.qKey);
+            Assert.IsTrue(!Window.IsShown && stage.Fight.Q);
+
+            void Letters()
+            {
+                Keys.qKey.wasPressedThisFrame = Keys.pKey.wasPressedThisFrame = Keys.vKey.wasPressedThisFrame = true;
+                Engine.Frame();
+                Assert.IsFalse(stage.Fight.Q);
+            }
         }
 
         // ---- 4 -----------------------------------------------------------------------------------------------------------------------------

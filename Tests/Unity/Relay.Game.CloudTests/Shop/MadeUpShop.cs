@@ -24,7 +24,10 @@ namespace Relay.Game.Tests
         public int LastHurtTick { get; set; }
         public bool IsWalking { get; set; }
         public string Spec { get; set; } = "Iron Body";
-        public IReadOnlyList<ItemId> Goals { get; private set; } = ItemTable.Builds[0].Items;
+
+        // An order of its own, so that the tests do not have to change with every number that is weighed again.
+        public IReadOnlyList<ItemId> Goals { get; private set; } = new[] { ItemId.Grudgebearer, ItemId.IronSoles, ItemId.NettleMail, ItemId.UnfallenSash, ItemId.Hushcloak, ItemId.Slowheart };
+
         public NextPurchase? Next
         {
             get

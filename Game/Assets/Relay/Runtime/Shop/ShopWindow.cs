@@ -20,6 +20,9 @@ namespace Relay.Game
         /// </summary>
         private const float AnswerSeconds = 1f;
 
+        /// <summary>The search closed under his fingers because he was hurt. The letters that are on their way are no orders.</summary>
+        private const float DeafSeconds = 0.5f;
+
         private const int LongestSearch = 18;
 
         private readonly ShopPainter painter = new ShopPainter();
@@ -27,7 +30,7 @@ namespace Relay.Game
         private bool wasOpenHere, hasSeen;
         private int hurtTick;
         private ItemId clicked;
-        private float last, clickedAt = -10f, saidAt = -10f, waitsUntil = -10f;
+        private float last, clickedAt = -10f, saidAt = -10f, waitsUntil = -10f, deafUntil = -10f;
         private readonly ItemId[] before = new ItemId[ItemTable.SlotCount]; // what he had when the last version was read
         private int seenVersion;
 
@@ -96,7 +99,7 @@ namespace Relay.Game
         {
             Close();
             wasShown = hasSeen = false;
-            waitsUntil = -10f;
+            waitsUntil = deafUntil = -10f;
             Saying = null;
         }
 
@@ -107,14 +110,18 @@ namespace Relay.Game
             if (Saying != null && now > saidAt + SayingSeconds) Saying = null;
             Hear(shop, now);
             wasShown = IsShown && !IsAside;
-            if (IsShown && IsInTheWay(shop)) Close();
+            if (IsShown && IsInTheWay(shop))
+            {
+                if (IsTyping) deafUntil = now + DeafSeconds;
+                Close();
+            }
             wasOpenHere = shop.IsOpen;
             hurtTick = shop.LastHurtTick;
             float passed = Mathf.Clamp01((now - last) / FadeSeconds);
             last = now;
             Solid = !IsShown ? shop.IsWalking ? 0f : 1f : Mathf.Clamp01(Solid + (shop.IsWalking ? -passed : passed));
 
-            if (!IsTyping)
+            if (!IsTyping && now >= deafUntil)
             {
                 if (pressed.Toggle)
                 {
@@ -154,6 +161,7 @@ namespace Relay.Game
         /// <summary>Takes away from the fight what was meant for the shop.</summary>
         public void Filter(ref DuelButtons pressed, Camera view)
         {
+            if (last < deafUntil) pressed = MouseOf(pressed);
             if (!wasShown && !IsShown || IsAside) return;
             // Enter buys here, and the numbers belong to nobody outside. Escape and the like are for one window only.
             pressed.Again = pressed.HasKeys = false;
@@ -164,8 +172,11 @@ namespace Relay.Game
                 pressed.WalkTo = null;
             }
             // While he types no key is left, also none that comes to the game later. The mouse beside the window goes on.
-            if (IsTyping) pressed = new DuelButtons { RightClick = pressed.RightClick, LeftClick = pressed.LeftClick, WalkTo = pressed.WalkTo, HasCursor = pressed.HasCursor, Mouse = pressed.Mouse, Cursor = pressed.Cursor };
+            if (IsTyping) pressed = MouseOf(pressed);
         }
+
+        private static DuelButtons MouseOf(in DuelButtons all) =>
+            new DuelButtons { RightClick = all.RightClick, LeftClick = all.LeftClick, WalkTo = all.WalkTo, HasCursor = all.HasCursor, Mouse = all.Mouse, Cursor = all.Cursor };
 
         public void Draw(HudPen pen, Camera view, IShop shop)
         {

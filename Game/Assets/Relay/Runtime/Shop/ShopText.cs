@@ -9,7 +9,6 @@ namespace Relay.Game
     /// <summary>The words of the shop. Every number in them comes from the rules, so they cannot say something else than what happens.</summary>
     public static class ShopText
     {
-        private const float Full = StatTable.FullBp;
         private const int CutBp = StatTable.FullBp - StatTable.HealingCutBp; // the table has what is left
 
         // One stack. The rules keep these two to themselves, so a test compares them.
@@ -75,7 +74,7 @@ namespace Relay.Game
         private static string Amount(StatBonus bonus) => IsShare(bonus.Stat) ? Percent(bonus.Amount) : bonus.Stat == StatKind.MoveSpeed ? $"{Plain(bonus.Amount / 1000f)} m/s" : $"{bonus.Amount}";
 
         /// <summary>A number of his sheet. Attack speed as attacks a second, because that is what one sees.</summary>
-        public static string ValueOf(StatKind stat, StatSheet sheet) => stat == StatKind.AttackSpeed ? Fixed(30.0 * (Full + sheet[stat]) / Full / sheet.Hero.BasicTicks, 2)
+        public static string ValueOf(StatKind stat, StatSheet sheet) => stat == StatKind.AttackSpeed ? Fixed(100.0 * Simulation.TicksPerSecond / StatFormulas.BasicHundredths(sheet.Hero.BasicHundredths, sheet[stat]), 2)
             : IsShare(stat) ? Percent(sheet[stat]) : stat == StatKind.MoveSpeed ? Fixed(sheet[stat] / 1000.0, 1) : $"{sheet[stat]}";
 
         private static string Percent(int bp) => $"{Plain(bp / 100f)}%";
@@ -95,7 +94,7 @@ namespace Relay.Game
             ItemPassive.Unfallen => $"Hurt below {Percent(UnfallenBelowBp)} health, you get a shield of {Percent(UnfallenOfHealthBp)} of your health for {Seconds(UnfallenTicks)}. Once in {Seconds(UnfallenAgainTicks)}.",
             ItemPassive.Sting => $"Whoever hits you with a basic takes {StingDamage} damage and {Percent(StingOfArmorBp)} of your armor from items, and heals {Percent(CutBp)} less for {Seconds(HealingCutTicks)}.",
             ItemPassive.Hush => $"The first ability of a hero that hits you does {Percent(HushBp)} less. Again after {Seconds(HushAgainTicks)} without one.",
-            ItemPassive.SlowBlood => $"After {Seconds(SlowBloodAfterTicks)} without a hero's hit you heal {Percent(SlowBloodOfHealthBp)} of your health a second.",
+            ItemPassive.SlowBlood => $"After {Seconds(SlowBloodAfterTicks)} in which you hit no hero and nothing hurts you, you heal {Percent(SlowBloodOfHealthBp)} of your health a second.",
             ItemPassive.Oath => $"You and friends within {OathRangeMm / 1000} m take {Percent(OathBp)} less damage. Two banners do not add up.",
             ItemPassive.Storm => $"Each basic on a hero gives {Percent(StormBp)} attack speed, up to {StormMostStacks} times, for {Seconds(StormTicks)}.",
             ItemPassive.DeadEye => $"Your crits do {Percent(DeadEyeCritBp)} damage instead of {Percent(StatTable.CritBp)}.",

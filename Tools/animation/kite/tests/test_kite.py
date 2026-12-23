@@ -1,5 +1,6 @@
 """python3 -m unittest discover Tools/animation/kite/tests      Numpy only, no Blender. What the rules say, the moves must do."""
 import math, sys, unittest
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from unittest import mock
 import numpy as np
@@ -9,6 +10,7 @@ from motion import load, v
 
 R = M.RULES; turn = lambda p: math.degrees(math.atan2(-p[0], p[1])); SHOTS = (("kite_shot", "basic"), ("kite_q", "thread"), ("kite_r", "rail"))
 def aimed(f): return f["info"]["tip"] - f["info"]["nock"]
+def faults(name): return judge.run(load(name))[0]
 def altered(name, change):
     c = load(name); old = c.controls
     def new(t): x = old(t); change(t, x); return x
@@ -16,7 +18,7 @@ def altered(name, change):
 
 class Clips(unittest.TestCase):
     def test_every_move_passes_every_check(self):
-        for n in M.ALL: self.assertEqual(judge.run(load(n))[0], [], n)
+        with ProcessPoolExecutor() as pool: [self.assertEqual(bad, [], n) for n, bad in zip(M.ALL, pool.map(faults, M.ALL))]
     def test_the_judge_sees_a_bow_in_the_ground_a_wild_bow_and_an_arm_in_the_head(self):
         c = load("kite_death"); c.src = {k: x for k, x in c.src.items() if k != "down"}; self.assertIn("in the ground", " ".join(judge.run(c)[0])); self.assertIn("bow jumps", altered("kite_idle", lambda t, x: x.update(bow=np.array([24. + (120 if t > 40 else 0), -13, -42]))))
         self.assertIn("goes through the head", altered("kite_stun", lambda t, x: x.update(hand_r=np.array([.0, .05, 1.45]))))

@@ -143,7 +143,7 @@ def build():
         for f_ in range(2, 6):                                                                  # creases over the finger joints, a seam down the back of each finger
             for k_ in (1, 2, 3): cr = np.maximum(cr, np.exp(-(np.linalg.norm(P - h.joint(f"finger{f_}-{k_}.{S}____head"), axis=1) / (.013 * HAND)) ** 2) * (.5 + .5 * np.sin(260 * ((P - r_) @ hands[S]["fwd"]) + 90 * (P @ hands[S]["palm"]))))
         X = grow(X, F, .0040 + .0032 * (1 - hw) + .0060 * cuff + .0022 * ridge(34 * t + 1.6 * np.sin(th * 2) + 2 * noise(P * 4, 14, 2)) * np.exp(-((t - .93) / .10) ** 2) + .0022 * seam_ - .0022 * cr * hw - .0015 * wr); T = np.ones((len(X), 3)) * (1 - .30 * seam_ - .42 * cr * hw - .18 * wr + .16 * cuff)[:, None]
-        T = T * ((1.75, 1.50, 1.50) if s == "l" else (1.50, 1.42, 1.30)); a, b = rim(X, F, .006); add(f"glove_{s}", "leather" if s == "l" else "wrap", a, b, np.concatenate([T, np.ones((len(a) - len(X), 3))])); Y = np.column_stack([X, u])
+        T = T * ((1.75, 1.50, 1.50) if s == "l" else (1.06, .94, .84)); a, b = rim(X, F, .006); add(f"glove_{s}", "leather" if s == "l" else "wrap", a, b, np.concatenate([T, np.ones((len(a) - len(X), 3))])); Y = np.column_stack([X, u])
         for n_, p_, lo, hi, up_ in (("band", "gold" if s == "r" else "crimson", -.001, .009, .0035), ("cuff", "leather", .026, .036, .0030)): a, b, _ = clip(Y, F, np.minimum(u - lo, hi - u)); a[:, :3] += normals(a, b) * up_; add(f"glove_{n_}_{s}", p_, *rim(a[:, :-1], b, .006))
         if s == "r":
             for t_ in (.42, .80): a, b, _ = clip(np.column_stack([X, t]), F, .036 - np.abs(t - t_)); a[:, :3] += normals(a, b) * .0040; add(f"glove_strap{t_}", "leather", *rim(a[:, :-1], b, .006), tone(rim(a, b, .006)[0], 1.3))

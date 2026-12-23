@@ -14,16 +14,16 @@ def glow(a, colour, core=0., body=.35):
 def grid(w, h): return np.meshgrid(np.linspace(0, 1, w), np.linspace(-1, 1, h))
 @lru_cache(None)
 def art(name):
-    if name == "tail": x, y = grid(512, 64); return glow(x**1.6*np.exp(-(y/(.10+.22*x))**2) + .35*x**3*np.exp(-(y/.5)**2), JADE)
+    if name == "tail": x, y = grid(512, 64); w = np.interp(x, [0, .82, 1], [.05, .30, .02]); return glow((x**1.6*np.exp(-(y/w)**2) + .30*x**3*np.exp(-(y/(w*1.9))**2))*np.minimum(1, (1-x)*14), JADE)
     if name == "feathers":                 # three barbs of saffron light beside the shaft
         x, y = grid(256, 96); a = sum(np.exp(-((np.abs(y) - .75*(1-(x-o)*3.2).clip(0, 1))/.10)**2)*((x > o) & (x < o+.30))*(.5+x*.5) for o in (.05, .32, .60)); return glow(a, SAFFRON, 1.)
     if name == "head": x, y = grid(128, 64); d = np.abs(y) - .55*np.interp(x, [0, .35, 1], [0, 1, 0]); a = 1/(1+np.exp(d*26)); return np.concatenate([(PALE*a[..., None])*1.2, a[..., None]], -1).astype("f4")
     if name == "thread": x, y = grid(1024, 64); a = sum(np.exp(-((y - .55*np.sin(x*44+p))/.10)**2)*.7 for p in (0, np.pi)) + np.exp(-(y/.09)**2); return glow(a*np.minimum(1, (1-x)*30), JADE)
     if name == "lane": x, y = grid(512, 96); edge = np.exp(-((np.abs(y)-.90)/.055)**2); fine = np.exp(-(y/.04)**2)*.7; return glow((edge + fine + .10*(np.abs(y) < .9))*np.interp(x, [0, .03, .85, 1], [0, 1, 1, 0]), JADE, .6, .25)
-    if name == "wing":                     # Rail: a hawk folded for the dive, seen from above
-        x, y = grid(512, 192); a = np.zeros_like(x)
-        for i in range(6): back = .10*i; f = np.abs(y) - (.10 + .13*i)*np.interp(x, [back*.4, .35+back*.3, .93-.06*i], [0, 1, .05]); a += np.exp(-(f/.045)**2)*np.interp(x, [0, .4, .9], [.1, .7, 1])*(x < .97-.05*i)
-        return glow(a + np.exp(-(y/.10)**2)*x**2, JADE)
+    if name == "wing":                     # Rail: a hawk in its dive, seen from above. Two swept wings of five feathers, the longest in front
+        x, y = grid(512, 256); a = np.exp(-(y/(.05+.10*x))**2)*np.minimum(x*1.4, (1-x)*9).clip(0, 1)
+        for i in range(5): long = .92-.13*i; u = np.abs(y)/long; line = .93-.075*i - .62*u**1.35; a += np.exp(-((x-line)/(.020+.018*(1-u).clip(0)))**2)*np.sqrt((1-u).clip(0))*(.95-.10*i)*np.minimum(1, u*8)
+        return glow(a, JADE)
     if name == "star": x, y = np.meshgrid(np.linspace(-1, 1, 160), np.linspace(-1, 1, 160)); r = np.hypot(x, y); t = np.arctan2(y, x); return glow(np.exp(-(r/.16)**2) + np.exp(-(np.abs(np.sin(t*3))*r/.035)**2)*(1-r).clip(0)**1.5, JADE)
     if name == "ring":                     # Turn: feathers of light running round her
         x, y = np.meshgrid(np.linspace(-1, 1, 384), np.linspace(-1, 1, 384)); r = np.hypot(x, y); t = np.arctan2(y, x)/(2*np.pi) % 1; a = sum(np.exp(-((r - R - .10*((t*3+o) % 1))/.035)**2)*((t*3+o) % 1)**1.5 for R, o in ((.68, 0), (.55, .4))); return glow(a*(r < .98), SAFFRON, .6)
@@ -41,10 +41,15 @@ def shot(cv, t, kind, t0, a, b, speed):
     if t0 <= t < t0+3: cv.quad(art("star"), a, f*(.7 if kind != "rail" else 1.7), side*(.7 if kind != "rail" else 1.7), 1-(t-t0)/3)
     if kind == "thread" and t0 < t < t1+9: L = np.linalg.norm(q-a); cv.quad(art("thread"), (a+q)/2, f*L, side*(.26*(1-max(0, t-t1)/16)), .75*(1-max(0, t-t1)/9))
     if t0 <= t <= t1:
-        tail = min(long, np.linalg.norm(q-a)+.3); cv.quad(art("tail"), q-f*tail/2, f*tail, side*thick*2, 1.1)
-        if kind == "rail": cv.quad(art("wing"), q-f*1.1, f*2.6, side*1.25, 1.15); cv.quad(art("feathers"), q-f*2.6, f*2.2, side*.8, .8)
+        gone = np.linalg.norm(q-a); tail = min(long, gone+.3); grown = min(1, (gone+.2)/1.8)          # nothing of it is ever behind the bow
+        cv.quad(art("tail"), q-f*tail/2, f*tail, side*thick*2, 1.1)
+        if kind == "rail": cv.quad(art("wing"), q-f*.75*grown, f*1.9*grown, side*2.0*grown, 1.1); [cv.quad(art("feathers"), q-f*2.6, f*1.6, side*.7, .8) for _ in [0] if gone > 3.4]
         elif kind == "basic": cv.quad(art("feathers"), q-f*.42, f*.55, side*.26, .9)
         cv.quad(art("head"), q-f*.10, f*(.36 if kind != "rail" else .7), side*(.15 if kind != "rail" else .34), 1)
+def light(cv, t, t0, a, b, speed):
+    """What Rail throws on the ground below it, so that shot and lane belong together."""
+    way = b-a; f = unit(way); u = (t-t0)*speed/30
+    if t0 <= t and u <= np.linalg.norm(way): cv.quad(art("tail"), a+f*(u-min(u+.3, 3.2)/2)+v(0, 0, .02), f*min(u+.3, 3.2), np.cross(v(0, 0, 1), f)*1.3, .7)
 def spark(cv, t, t0, p, f, big=1.):
     if t0 <= t < t0+5: u = (t-t0)/5; f, side = flat(f); s = big*(.6+.7*u); cv.quad(art("star"), p, f*s, side*s, (1-u)**1.5*1.2); [cv.quad(art("tail"), p+(f*np.cos(w)+side*np.sin(w))*(.15+.7*u)*big, (f*np.cos(w)+side*np.sin(w))*.35*big, (side*np.cos(w)-f*np.sin(w))*.10*big, 1-u) for w in (-1.1, -.5, .1, .6, 1.2)]
 def turn(cv, t, t0, t1, root):

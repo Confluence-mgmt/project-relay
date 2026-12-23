@@ -2,7 +2,7 @@ using System;
 
 namespace Relay.Sim
 {
-    /// <summary>What a camp needs to know about one hero on one tick. It does not care about teams.</summary>
+    /// <summary>What a camp needs to know about one hero on one tick.</summary>
     public readonly struct CampHero
     {
         public CampHero(int id, Vec2 place, bool isAlive)
@@ -55,20 +55,28 @@ namespace Relay.Sim
         }
     }
 
-    /// <summary>A slam between its tell and its landing.</summary>
-    public readonly struct CampSlam
+    /// <summary>An attack that everyone can see coming.</summary>
+    public readonly struct CampTell
     {
-        internal CampSlam(Vec2 place, int landTick)
+        internal CampTell(int heroId, Vec2 place, int landTick)
         {
+            HeroId = heroId;
             Place = place;
             LandTick = landTick;
         }
 
+        /// <summary>Who will be bitten or shot at. <see cref="EntityIds.None"/> for a slam, which hits everyone in its circle.</summary>
+        public int HeroId { get; }
+
+        /// <summary>Where the camp stood when it began. For a slam the middle of the circle.</summary>
         public Vec2 Place { get; }
+
+        /// <summary>When it lands, or when the shot leaves.</summary>
         public int LandTick { get; }
 
         internal void WriteTo(StateHasher hasher)
         {
+            hasher.Add(HeroId);
             hasher.Add(Place.X);
             hasher.Add(Place.Y);
             hasher.Add(LandTick);

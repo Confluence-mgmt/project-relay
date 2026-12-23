@@ -63,7 +63,7 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R56 | 08 | A fountain is no killer. The kill goes to the last enemy hero who hurt him within 8 s, otherwise to nobody (follows R23) | Default |
 | R57 | 09 | Ember's bolt is 0.2 m wide. It leaves when the target is within 6 m, also behind a wall, and the wall takes it | Default |
 | R58 | 09, 32 | Camps walk through heroes and minions and stop only at walls, so nobody can block one from going home | Default |
-| R59 | 09 | Abilities get their own share of damage against camps: Jinwoo's Q 36% (measured on the first route, any value from 33 to 39 gives the written times), Braum's Q 140%. T-061 settles camps, shares and pace together | Default |
+| R59 | 09 | Abilities get their own share of damage against camps: Jinwoo's Q 36% (measured on the first route, any value from 33 to 39 gives the written times), Braum's Q 140%. **Fallen with T-068**, see R82 | Default |
 | R60 | 07 | A hero is in the overtime ring when his middle is within 5 m of the centre, edge included, judged after movement and deaths of the tick. The count belongs to the team. A hero still immune after a return counts too | Default |
 | R61 | 07, 32 | Both teams always see who holds the ring and how far they are, even when they do not see the heroes in it. Otherwise nobody can contest in time | Default |
 | R62 | 04, 06 | An attack order on someone the team does not see is answered like one on nobody. Structures are always seen | Default |

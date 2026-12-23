@@ -10,7 +10,7 @@ namespace Relay.Protocol
     public static class MessageCodec
     {
         /// <summary>Raise it for every change to any message's bytes or their meaning.</summary>
-        public const byte ProtocolVersion = 8;
+        public const byte ProtocolVersion = 9;
 
         /// <summary>No message is longer, so each one fits either lane of a channel.</summary>
         public const int MaxMessageBytes = ChannelLimits.MaxUnreliableBytes;
@@ -59,7 +59,7 @@ namespace Relay.Protocol
 
             var type = (MessageType)reader.ReadU8();
             if (reader.Failed) return MessageRefusal.BadLength;
-            if (type < MessageType.Join || type > MessageType.LineUp) return MessageRefusal.UnknownType;
+            if (type < MessageType.Join || type > MessageType.Scores) return MessageRefusal.UnknownType;
             bool isFromClient = type == MessageType.Join || type == MessageType.Command || type == MessageType.SnapshotAck;
             if (isFromClient != (sender == MessageSender.Client)) return MessageRefusal.WrongSender;
 
@@ -79,6 +79,7 @@ namespace Relay.Protocol
                 case MessageType.SnapshotAck: refusal = SnapshotAckMessage.Read(ref reader, out read); break;
                 case MessageType.Announcement: refusal = AnnouncementMessage.Read(ref reader, out read); break;
                 case MessageType.LineUp: refusal = LineUpMessage.Read(ref reader, out read); break;
+                case MessageType.Scores: refusal = ScoresMessage.Read(ref reader, out read); break;
                 case MessageType.JoinRefused: refusal = JoinRefusedMessage.Read(ref reader, out read); break;
                 default: refusal = OrderRefusedMessage.Read(ref reader, out read); break;
             }

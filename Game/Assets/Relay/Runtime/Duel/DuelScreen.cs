@@ -25,6 +25,8 @@ namespace Relay.Game
         private readonly List<OrderMark> given = new List<OrderMark>();
         private readonly List<(OrderMark Mark, float At)> marks = new List<(OrderMark, float)>();
         private readonly DuelHud hud = new DuelHud();
+        private readonly MatchScreens screens = new MatchScreens();
+        private readonly ScoreBar top = new ScoreBar();
 
         private RelayCamera view;
         private Camera picture;
@@ -50,6 +52,12 @@ namespace Relay.Game
         /// <summary>What only a whole match has.</summary>
         public MatchView Match => match;
 
+        /// <summary>What the player opens over the game, the lowest first. The shop and the settings go in here.</summary>
+        public List<IGameWindow> Windows { get; } = new List<IGameWindow>();
+
+        /// <summary>Shows also what is only for us who build it. The start script says so, see <see cref="LaunchOptions.TestArgument"/>.</summary>
+        public bool IsTesting { get; set; }
+
         /// <summary>False while the map is made. Then nobody can join yet.</summary>
         public bool IsReady => rules != null;
 
@@ -65,6 +73,7 @@ namespace Relay.Game
             view = camera;
             picture = camera.GetComponent<Camera>();
             options = launch;
+            IsTesting = launch.IsTesting;
             shapes = new MapShapes();
             palette = new Palette(plain);
             painter = new DuelPainter(palette);
@@ -132,22 +141,29 @@ namespace Relay.Game
                 if (hasFailed) Debug.LogException(done.Exception.InnerException);
                 else Begin(done.Result);
             }
+            for (int i = 0; i < Windows.Count; i++) Windows[i].Update(picture, Time.unscaledTime);
             if (hasFailed) return;
+            DuelButtons pressed = DuelControls.Read(picture);
+            // The uppermost window is asked first, and before anything else: what is meant for it is no order, and begins no match either.
+            for (int i = Windows.Count - 1; i >= 0; i--) Windows[i].Filter(ref pressed, picture);
             if (Session == null)
             {
-                if (MatchNetwork.ConnectLocal != null && DuelControls.ChosenSeat() is int seat) Join(() => MatchNetwork.ConnectLocal(options.Port), seat);
+                if (MatchNetwork.ConnectLocal != null && pressed.Seat is int seat) Join(() => MatchNetwork.ConnectLocal(options.Port), seat);
                 return;
             }
 
             if (shown != Session.Client) Forget();
             // First the orders, on the picture the player saw when he pressed. They leave in this very frame.
-            if (DuelControls.IsAgainPressed() && Session.PlayAgain()) Forget();
-            GiveOrders();
+            if (IsAgainAsked(pressed) && Session.PlayAgain()) Forget();
+            GiveOrders(pressed);
             Session.Update((long)(Time.realtimeSinceStartupAsDouble * 1000));
             // The session may have made a new connection just now.
             if (shown != Session.Client) Forget();
             Follow();
         }
+
+        private bool IsAgainAsked(in DuelButtons pressed) => pressed.Again
+            || Session.Client.State.Result != null && pressed.LeftClick && MatchScreens.IsOnButton(picture, match.Panel.IsMatch && Session.Who.IsKnown, DuelControls.At());
 
         // Another match, or the same one after the connection broke. Nothing on the screen may come from the one before.
         private void Forget()
@@ -160,18 +176,18 @@ namespace Relay.Game
             hud.Forget();
             match.Forget();
             bodies?.Forget();
+            for (int i = 0; i < Windows.Count; i++) Windows[i].Forget();
         }
 
-        private void GiveOrders()
+        private void GiveOrders(DuelButtons pressed)
         {
             given.Clear();
-            DuelButtons pressed = DuelControls.Read(picture);
             match.ReadMinimap(picture, ref pressed);
             DuelInput.Apply(Session.Client, pressed, poses, given, match.Units);
             foreach (var mark in given)
             {
                 marks.Add((mark, Time.unscaledTime));
-                if (AbilitySlots.Of(mark.Verb) is AbilitySlot slot) hud.Pressed(slot);
+                if (AbilitySlots.Of(mark.Verb) is AbilitySlot slot) hud.Console.Pressed(slot);
                 if (mark.IsTaken) match.Recall.Ordered(mark.Verb);
                 if (mark.IsTaken) Session.Waiting.Order(mark.Verb, Session.Client.State.Newest, Session.Client.Own, Time.realtimeSinceStartupAsDouble, mark.At);
                 if (mark.IsTaken && match.IsOnClosedCore(mark, Session.Client.State.Newest)) hud.Say(DuelText.CoreIsClosed);
@@ -191,7 +207,7 @@ namespace Relay.Game
                 match.Hear(happened, newest, Session.Client.HeroId);
                 bodies?.Hear(happened);
                 if (happened.Kind != SimEventKind.CastStarted || happened.SourceId != Session.Client.HeroId) continue;
-                hud.HasCast((AbilitySlot)happened.Amount);
+                hud.Console.HasCast((AbilitySlot)happened.Amount);
                 Session.Waiting.Started((AbilitySlot)happened.Amount);
             }
             while (state.TryTakeRefusal(out var refused))
@@ -248,13 +264,30 @@ namespace Relay.Game
         private void OnGUI()
         {
             if (view == null) return;
+            DrawGame();
+            if (!hud.Pen.Prepare(picture)) return;
+            for (int i = 0; i < Windows.Count; i++) Windows[i].Draw(hud.Pen, picture);
+        }
+
+        private void DrawGame()
+        {
             if (Session == null)
             {
-                hud.DrawTitle(picture, "PROJECT RELAY", hasFailed ? NoMap : loading != null ? Loading : MatchNetwork.ConnectLocal == null ? NoNetwork : Choose);
+                hud.DrawTitle(picture, "Project Relay", hasFailed ? NoMap : loading != null ? Loading : MatchNetwork.ConnectLocal == null ? NoNetwork : Choose);
                 return;
             }
-            match.DrawHud(hud.Pen, picture, Session, poses);
-            hud.Draw(picture, Session, poses, bars, match.Units);
+            ClientState state = Session.Client.State;
+            if (state.Result != null)
+            {
+                screens.DrawEnd(hud.Pen, picture, Session, match.Panel, state.Result, DuelControls.At());
+                return;
+            }
+            // Also while everybody waits for the start.
+            bool hasTable = match.Panel.IsMatch && Session.Who.IsKnown && (DuelControls.IsTableHeld() || state.Newest.Tick == 0);
+            match.DrawHud(hud.Pen, picture, Session, poses, hasTable);
+            hud.Draw(picture, Session, poses, bars, match.Units, match.Panel, IsTesting);
+            if (hud.Pen.PrepareFight(picture) && state.Newest != null) top.Draw(hud.Pen, HudPen.Area(picture), state.Newest.Tick, match.Panel, Session.Who, Session.Client.HeroId);
+            if (hasTable) screens.DrawTable(hud.Pen, picture, Session, match.Panel);
         }
 
         private void OnDestroy()

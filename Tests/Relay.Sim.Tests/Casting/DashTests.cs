@@ -77,6 +77,51 @@ namespace Relay.Sim.Tests.Casting
         }
 
         [Fact]
+        public void Lands_to_the_side_when_a_wall_and_a_crowd_leave_no_place_on_his_line()
+        {
+            // He starts at the edge of the map and goes nowhere: someone stands in him, and the whole way back is taken. Up and down are equally far,
+            // and he takes the way up, on both sides of the map. Nobody else is moved.
+            foreach (int east in new[] { -1, 1 })
+            {
+                var arena = new CastingArena();
+                int seat = east > 0 ? 0 : 3, wall = east * Crossroads.HalfWidthMm;
+                HeroState hero = arena.World.Heroes[seat];
+                hero.Position = At(wall - east * 100, 0);
+                var others = arena.World.Heroes.Where(h => h != hero).ToArray();
+                for (int i = 0; i < others.Length; i++) others[i].Position = At(wall - east * (100 + 1_050 * i), 0);
+                var before = others.Select(h => h.Position).ToArray();
+                arena.Order(Verb.CastE, east * 1_000, seat: seat);
+                arena.Step();
+                Assert.Equal(before, others.Select(h => h.Position));
+                Assert.Equal(At(wall, 996), hero.Position);
+            }
+        }
+
+        [Fact]
+        public void No_foe_comes_down_in_the_middle_of_a_charge()
+        {
+            // Braum charges east, and Jinwoo's dash ends in his back. He comes down beside him, and the charge goes on. A friend
+            // of Braum's lands where he wants, because a charge goes through friends.
+            foreach (bool isFoe in new[] { true, false })
+            {
+                var kits = Enumerable.Repeat(JinwooKit.Practice, 6).ToArray();
+                kits[0] = BraumKit.Hero;
+                var arena = new CastingArena(new WorldState(1, kits) { Tick = 100 });
+                for (int i = 0; i < 6; i++) arena.World.Heroes[i].Position = At(-60_000, -39_000 + 2_000 * i);
+                HeroState braum = arena.Hero, other = arena.World.Heroes[isFoe ? 3 : 1];
+                braum.Position = At(0, 0);
+                other.Position = At(100, 4_500);
+                arena.Order(Verb.CastE, 0, -1_000, seat: other.Seat);
+                arena.StepUntil(102);
+                arena.Press(102, Verb.CastE); // on 106, the last step of the other one, he has made two
+                arena.StepUntil(107);
+                Assert.Equal(At(888, 0), braum.Position);
+                Assert.Equal(isFoe, !Separation(braum.Position, other.Position));
+                if (!isFoe) Assert.Equal(At(100, 0), other.Position);
+            }
+        }
+
+        [Fact]
         public void Two_teams_mirrored()
         {
             // Both dash at once: through each other, into each other, and to the same place. Whoever they are, one is the mirror of the other.

@@ -16,21 +16,25 @@ namespace Relay.Sim
         /// <param name="landing">Who comes down now, along which line.</param>
         /// <param name="bodies">Who may stand in the way. Also those who land, but two who land do not see each other, so it does not matter
         /// who is first. Only a charge counts for the others: it has caught them (ruling R71), so they make room and not the one who charged.</param>
-        public static void Resolve(List<(HeroState Hero, Direction Aim, DashDef Dash)> landing, List<HeroState> bodies, ITerrain terrain)
+        /// <param name="charging">Who is in the middle of a charge. He is no body for his friends, but no foe comes down in him: the charge would
+        /// stop there on the next tick with both of them in one place.</param>
+        public static void Resolve(List<(HeroState Hero, Direction Aim, DashDef Dash)> landing, List<HeroState> bodies, List<HeroState> charging, ITerrain terrain)
         {
             if (landing.Count == 0) return;
             var standing = bodies.FindAll(h => !landing.Exists(l => l.Hero == h));
-            Land(landing.FindAll(l => l.Dash.Hit.HasValue), standing, terrain);
+            Land(landing.FindAll(l => l.Dash.Hit.HasValue), standing, new List<HeroState>(), terrain);
             foreach (var (hero, _, dash) in landing)
                 if (dash.Hit.HasValue) standing.Add(hero);
-            Land(landing.FindAll(l => !l.Dash.Hit.HasValue), standing, terrain);
+            Land(landing.FindAll(l => !l.Dash.Hit.HasValue), standing, charging, terrain);
         }
 
-        private static void Land(List<(HeroState Hero, Direction Aim, DashDef Dash)> landing, List<HeroState> standing, ITerrain terrain)
+        private static void Land(List<(HeroState Hero, Direction Aim, DashDef Dash)> landing, List<HeroState> standing, List<HeroState> charging, ITerrain terrain)
         {
             foreach (var (hero, aim, dash) in landing)
             {
-                Vec2 place = PlaceFor(hero, aim, dash, standing, terrain);
+                var inTheWay = charging.FindAll(h => h.Team != hero.Team);
+                inTheWay.AddRange(standing);
+                Vec2 place = PlaceFor(hero, aim, dash, inTheWay, terrain);
                 if (place == hero.Position) continue;
                 hero.Position = place;
                 hero.MoveRemainder = default;
@@ -40,30 +44,45 @@ namespace Relay.Sim
         private static Vec2 PlaceFor(HeroState hero, Direction aim, DashDef dash, List<HeroState> standing, ITerrain terrain)
         {
             Vec2 end = hero.Position;
-            if (IsFree(end, hero, standing)) return end;
+            // A charge stops at the first foe in front of it, so it only ever carries him into friends. A foe who is in him has come into him
+            // himself, and those two are separated as always: he was thrown back by up to 1.8 m here.
+            if (IsFree(end, hero, dash.Hit.HasValue ? standing.FindAll(h => h.Team == hero.Team) : standing)) return end;
 
-            int best = 0;
-            foreach (var other in standing)
-            {
-                // The two points of the line where he just does not touch this one any more.
-                Vec2 toOther = other.Position - end;
-                long along = IntMath.DivRound((long)toOther.X * aim.X + (long)toOther.Y * aim.Y, Direction.Scale);
-                long aside = (long)toOther.X * aim.Y - (long)toOther.Y * aim.X;
-                aside = IntMath.DivRound(aside, Direction.Scale);
-                long reach = hero.Def.RadiusMm + other.Def.RadiusMm, half = reach * reach - aside * aside;
-                if (half < 0) continue;
-                half = IntMath.Sqrt(half) + SpareMm;
-                Consider(along + half);
-                Consider(along - half);
-            }
-            return end + aim.Offset(best);
+            Vec2 place = Nearest(aim, out _);
+            if (place != end) return place;
+            // Up against a wall, with the way back taken as well: then the nearest one to a side, so that he still does not push the others. Ahead
+            // is where the foes start and up, which is the same for both teams.
+            Vec2 across = Nearest(Direction.From(new Vec2(hero.Team == Team.Blue ? 1 : -1, 0)), out int wayAcross);
+            Vec2 upright = Nearest(Direction.From(new Vec2(0, 1)), out int wayUpright);
+            return upright == end || (across != end && wayAcross <= wayUpright) ? across : upright;
 
-            void Consider(long way)
+            // On the line through his end in this direction, ahead if both ways are equally far. The end itself if there is none.
+            Vec2 Nearest(Direction line, out int shortest)
             {
-                long distance = System.Math.Abs(way), shortest = System.Math.Abs(best);
-                if (distance > dash.DistanceMm || (best != 0 && (distance > shortest || (distance == shortest && way < best)))) return;
-                Vec2 place = end + aim.Offset((int)way);
-                if (IsFree(place, hero, standing) && terrain.FitsAlong(end, place, hero.Def.RadiusMm)) best = (int)way;
+                int best = 0;
+                foreach (var other in standing)
+                {
+                    // The two points of the line where he just does not touch this one any more.
+                    Vec2 toOther = other.Position - end;
+                    long along = IntMath.DivRound((long)toOther.X * line.X + (long)toOther.Y * line.Y, Direction.Scale);
+                    long aside = (long)toOther.X * line.Y - (long)toOther.Y * line.X;
+                    aside = IntMath.DivRound(aside, Direction.Scale);
+                    long reach = hero.Def.RadiusMm + other.Def.RadiusMm, half = reach * reach - aside * aside;
+                    if (half < 0) continue;
+                    half = IntMath.Sqrt(half) + SpareMm;
+                    Consider(along + half);
+                    Consider(along - half);
+                }
+                shortest = System.Math.Abs(best);
+                return end + line.Offset(best);
+
+                void Consider(long way)
+                {
+                    long distance = System.Math.Abs(way), nearest = System.Math.Abs(best);
+                    if (distance > dash.DistanceMm || (best != 0 && (distance > nearest || (distance == nearest && way < best)))) return;
+                    Vec2 at = end + line.Offset((int)way);
+                    if (IsFree(at, hero, standing) && terrain.FitsAlong(end, at, hero.Def.RadiusMm)) best = (int)way;
+                }
             }
         }
 

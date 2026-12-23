@@ -1,4 +1,6 @@
 using Relay.Sim;
+using Relay.Sim.Tests.Heroes.Jinwoo;
+using Relay.Sim.Tests.Movement;
 using Relay.Sim.Tests.World;
 
 namespace Relay.Sim.Tests.Casting
@@ -874,6 +876,132 @@ namespace Relay.Sim.Tests.Casting
                     if (hero.BufferedCast is BufferedCast kept) hero.BufferedCast = new BufferedCast(0, kept.Slot, kept.Aim);
                 Assert.Equal(TestWorlds.Checksum(a), TestWorlds.Checksum(b));
             }
+        }
+
+        /// <summary>
+        /// Braum touches a foe, or almost, and presses Shoulder while someone else walks into him from the side. He goes to the one in front of
+        /// him, and the rest is what happens to one who only stands there. He was once thrown back by up to 1.1 m.
+        /// </summary>
+        [Fact]
+        public void A_charge_in_contact_does_not_jump()
+        {
+            int pushed = 0;
+            foreach (int gap in new[] { 0, 1, 100 })
+                foreach (int side in new[] { -1, 1 })
+                    foreach (int away in new[] { 1_100, 1_300, 1_500 })
+                        foreach (int x in new[] { -300, 0, 300 })
+                            foreach (int walksOn in new[] { 0, 1, 2, 3 })
+                                foreach (int east in new[] { -1, 1 })
+                                {
+                                    int[] charges = Play(true), stands = Play(false);
+                                    for (int i = 0; i < 3; i++)
+                                        Assert.True(charges[i] <= stands[i] + gap + 2, $"gap {gap}, from ({x}, {side * away}) on {walksOn}, east {east}: hero {i} moved {charges[i]} mm in a tick, and {stands[i]} without the charge");
+                                    if (stands[0] > 0) pushed++;
+
+                                    // The longest way of each of the three in one tick.
+                                    int[] Play(bool charge)
+                                    {
+                                        var match = new PracticeMatch(BraumKit.Hero, JinwooKit.Practice, new Vec2(east * (1_000 + gap), 0), new Vec2(east * x, side * away));
+                                        if (charge) match.At(0, Verb.CastE, east * 1_000);
+                                        match.At(walksOn, Verb.Move, east * x, side * -9_000, seat: 4);
+                                        var three = new[] { match.Hero, match.Enemy, match.World.Heroes[4] };
+                                        var longest = new int[3];
+                                        while (match.World.Tick < 17)
+                                        {
+                                            var before = three.Select(h => h.Position).ToArray();
+                                            match.Until(match.World.Tick + 1);
+                                            for (int i = 0; i < 3; i++) longest[i] = Math.Max(longest[i], (int)(three[i].Position - before[i]).Length);
+                                        }
+                                        // The one in front of him, or the other one if he is there first.
+                                        Assert.Equal(charge ? 1 : 0, match.LossesOf(three[1]).Length + match.LossesOf(three[2]).Length);
+                                        return longest;
+                                    }
+                                }
+            Assert.True(pushed > 100, $"Only {pushed} were pushed at all.");
+        }
+
+        /// <summary>
+        /// Three in a heap on the real ground, who walk into each other and use their dashes at random. Whoever does not dash on a tick goes no
+        /// further than a walk and a push of 200 mm, and a charge that has only foes around it is not thrown back. A walk and a push together come to
+        /// 230 mm at most, also when nobody dashes. On the way a foe can walk into the one who charges, and then up to 250 mm come back.
+        /// </summary>
+        [Fact]
+        public void Nobody_jumps_in_a_scuffle_of_three()
+        {
+            var team = new[] { Lasting(BraumKit.Hero), Lasting(JinwooKit.Practice), Lasting(KiteKit.Practice) };
+            var random = new RandomStream(83, "scuffles");
+            int dashTicks = 0, charges = 0, crowded = 0;
+            var jumps = new List<string>();
+            for (int scuffle = 0; scuffle < 5_000; scuffle++)
+            {
+                var kits = Enumerable.Range(0, 6).Select(_ => team[random.Next(3)]).ToArray();
+                kits[0] = team[0];
+                var match = new MapMatch(world: new WorldState(1, kits));
+                Vec2 middle;
+                do middle = new Vec2(random.Next(140_000) - 70_000, random.Next(76_000) - 38_000);
+                while (!RealMap.Grid.Fits(middle));
+                bool onlyFoes = random.Next(2) == 0;
+                int[] seats = { 0, onlyFoes ? 4 : 1, 3 };
+                for (int seat = 0; seat < 6; seat++)
+                    if (!seats.Contains(seat)) match[seat].Hp = 0;
+                foreach (int seat in seats)
+                {
+                    Vec2 place = middle;
+                    for (int tries = 0; seat != 0 && tries < 50; tries++)
+                    {
+                        place = middle + new Vec2(random.Next(5_000) - 2_500, random.Next(5_000) - 2_500);
+                        if (RealMap.Grid.Fits(place)) break;
+                        place = middle;
+                    }
+                    match.Place(seat, place.X, place.Y);
+                }
+                match.Steps(2); // who stands in another one is apart now
+
+                for (int step = 0; step < 40; step++)
+                {
+                    foreach (int seat in seats)
+                    {
+                        if (random.Next(6) != 0) continue;
+                        Vec2 to = match[seats[random.Next(3)]].Position, aim = to - match[seat].Position;
+                        if (random.Next(2) == 0) match.Move(seat, to);
+                        else if (aim != default) match.Order(seat, random.Next(3) == 0 ? Verb.CastR : Verb.CastE, aim.X, aim.Y);
+                    }
+                    int now = match.World.Tick;
+                    var before = seats.Select(seat => (match[seat].Position, match[seat].Cast)).ToArray();
+                    match.Step();
+                    for (int i = 0; i < 3; i++)
+                    {
+                        HeroState hero = match[seats[i]];
+                        Vec2 way = hero.Position - before[i].Position;
+                        ActiveCast? cast = before[i].Cast;
+                        DashDef? dash = DashOf(cast);
+                        // One that began on this tick may have been stopped on it already.
+                        if (!dash.HasValue && hero.Cast is ActiveCast begun && begun.CastId != cast?.CastId)
+                            dash = DashOf(cast = new ActiveCast(begun.CastId, begun.Slot, now, begun.Aim));
+
+                        DashDef? DashOf(ActiveCast? of) =>
+                            of is ActiveCast c && !c.DashStopped && hero.Def.Ability(c.Slot)?.Dash is DashDef d && d.MovesOn(now - c.StartTick) ? d : (DashDef?)null;
+                        string what = $"scuffle {scuffle}, tick {now}, seat {seats[i]} from {before[i].Position} to {hero.Position}, {way.Length} mm";
+                        if (!dash.HasValue)
+                        {
+                            int walk = hero.CanWalk && hero.MoveGoal.HasValue ? hero.Def.SpeedMmPerSec / Simulation.TicksPerSecond : 0;
+                            if (way.Length > 200 + walk) jumps.Add(what);
+                            continue;
+                        }
+                        dashTicks++;
+                        if (!dash.Value.Hit.HasValue) continue;
+                        charges++;
+                        if (seats.Any(seat => seat != seats[i] && match[seat].Team == hero.Team)) continue;
+                        crowded++;
+                        Direction along = cast!.Value.Aim;
+                        if (((long)way.X * along.X + (long)way.Y * along.Y) / Direction.Scale < -250) jumps.Add("thrown back: " + what);
+                    }
+                }
+            }
+            Assert.True(jumps.Count == 0, $"{jumps.Count} jumps:\n{string.Join("\n", jumps.Take(20))}");
+            Assert.True(dashTicks > 10_000 && charges > 5_000 && crowded > 1_000, $"{dashTicks} ticks of dashes, {charges} of charges, {crowded} of them among foes");
+
+            static HeroDef Lasting(HeroDef h) => new HeroDef(1_000_000, h.SpeedMmPerSec, h.RadiusMm, h.Basic, h.Q, h.W, h.E, h.R);
         }
     }
 }

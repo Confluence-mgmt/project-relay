@@ -189,6 +189,22 @@ namespace Relay.Sim.Tests.Heroes.Braum
         }
 
         [Fact]
+        public void Of_two_charges_on_one_tick_the_earlier_one_hits_first()
+        {
+            // Two Braums side by side, one 3 cm behind the other, and someone with too little HP for both. They touch him after 2,134 and 2,164 mm,
+            // on the same step. The one in front hits first and the other one ends it, whichever seat he has and whoever pressed first.
+            foreach (int near in new[] { 0, 1 })
+            {
+                var match = new PracticeMatch(BraumKit.Hero, Tough, At(0, 0));
+                match.World.Heroes[near].Position = At(3_000, 500);
+                match.World.Heroes[1 - near].Position = At(3_030, -500);
+                match.Enemy.Hp = 150;
+                match.At(0, Verb.CastE, -1_000, seat: 0).At(0, Verb.CastE, -1_000, seat: 1).Until(8);
+                Assert.Equal(new[] { (7, near + 1, 100), (7, 2 - near, 50) }, match.Events.Where(e => e.Kind == SimEventKind.Damage).Select(e => (e.Tick, e.SourceId, e.Amount)));
+            }
+        }
+
+        [Fact]
         public void A_charge_that_a_wall_has_stopped_lands_only_once()
         {
             // At the edge of the map, held until 17, and someone walks into him. He is pushed like one who only stands there.

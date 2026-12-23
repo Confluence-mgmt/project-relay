@@ -53,6 +53,13 @@ namespace Relay.Sim
             return currentEnd;
         }
 
+        /// <summary>
+        /// Call this once in every tick for everyone, and keep the result as their new reveal end. Who has shown himself hides again only outside: as long
+        /// as he stays in brush his reveal does not run out, and it lasts <see cref="Vision.RevealTicks"/> from the last tick in it. Otherwise he could
+        /// shoot out of it all match long and be gone after every shot. Without a reveal, or on open ground, it is the old value.
+        /// </summary>
+        public int Linger(Vec2 place, int tick, int currentEnd) => Vision.IsRevealed(currentEnd, tick) ? RevealEnd(place, tick, currentEnd) : currentEnd;
+
         // Where patches overlap, sharing any one of them is enough to see each other.
         private bool BrushHides(Vec2 viewer, Vec2 target)
         {

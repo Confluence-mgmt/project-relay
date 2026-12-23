@@ -209,7 +209,7 @@ because Braum against Braum has nothing at 80 ms that can be blocked by looking.
   in about 85 of 100 guards and one off in nearly all others. He also follows the distance until a shot leaves: before, he guarded against arrows and dragons up to 3 ticks late when both walked
   toward each other. No rule and nothing in the client had to change.
 
-**The check** plays a short version every time, 25 to 45 s on GitHub: `PingTests`. It sees only large edges, about 8 points of HP and more. After a change to guards, casts, the
+**The check** plays a short version every time, 30 to 50 s on GitHub: `PingTests`. It sees only large edges, about 8 points of HP and more. After a change to guards, casts, the
 client or the server, run the long one, 1,000 duels for each row and about 35 minutes on GitHub's machine:
 `dotnet run --project Tools/Relay.Tools -c Debug -p:Optimize=true -- ping --long`
 

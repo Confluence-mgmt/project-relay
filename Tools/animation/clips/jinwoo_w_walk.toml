@@ -1,4 +1,5 @@
-# Walking with the block up. Slow, low, flat feet, the arms stay shut. The speed is a first guess (3 metres a second) until T-092 settles it.
+# Walking with the block up. Slow, low, flat feet, the arms stay shut. Drawn for 3 metres a second. The rules let him walk 2.75 (T-092): the
+# game plays it by the metres he really goes, so his feet never slide.
 # His chest stays on the aim, the legs walk to any side: @0 ahead, @90 to his left, @180 backwards, @-90 to his right, and the four between them.
 name = "jinwoo_w_walk"
 use = "jinwoo_stance"

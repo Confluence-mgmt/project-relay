@@ -265,6 +265,26 @@ namespace Relay.Sim.Tests.Recall
             }
         }
 
+        /// <summary>The recall takes a held block down and begins on that same tick (ruling R120). What waited behind the arms is forgotten.</summary>
+        [Fact]
+        public void Behind_his_arms()
+        {
+            foreach (bool dashWaits in new[] { false, true })
+            {
+                var match = new Match().Until(Began - 8);
+                if (dashWaits) match.Send(Verb.CastE, aim: new Vec2(0, 1_000)); // the next one may come on Began + 1
+                match.Until(Began - 1).Send(Verb.CastW, aim: new Vec2(1_000, 0));
+                if (dashWaits) match.Until(Began).Send(Verb.CastE, aim: new Vec2(0, 1_000));
+                match.Until(Began);
+                Assert.True(match.Me.IsBlocking);
+                match.Send(Verb.Recall).Until(Began + 1);
+                Assert.Empty(match.Refused);
+                Assert.Equal((Began, null, null), (match.Me.RecallStartTick, match.Me.Cast, match.Me.Guard));
+                Assert.Single(match.Ticks[^1].Events, e => e.Kind == SimEventKind.CastCancelled && e.Amount == (int)AbilitySlot.W);
+                Assert.Equal(match.Fountain, match.Until(Home + 1).Me.Position);
+            }
+        }
+
         /// <summary>In a fight it begins like anywhere else, and the first hit ends it. A swing that has begun is over.</summary>
         [Fact]
         public void In_a_fight()

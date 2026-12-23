@@ -1,5 +1,5 @@
 """python3 -m unittest discover Tools/animation/tests. Needs numpy, not Blender. Each check must also catch its own fault."""
-import copy, json, re, sys, tempfile, unittest
+import copy, json, re, sys, tempfile, tomllib, unittest
 from pathlib import Path
 from unittest import mock
 import numpy as np
@@ -43,7 +43,6 @@ class Clips(unittest.TestCase):
         for rise_, shot_, free_ in ((rise, shot, free), (3, 12, 24), (3, 13, 26), (4, 14, 27)):          # the rules file as it is, R108, and R108 moved a little: always up before, down on the tick, in guard at the end
             at = lambda t: c.pose(C.fit(c, t, rise=rise_, strike=shot_, free=free_)); heel = lambda t: at(t)["P"]["foot_r"][2] - C.RIG.head["foot_r"][2]; self.assertLess(at(rise_*.8)["P"]["ball_r"][2] - C.RIG.head["ball_r"][2], .02); self.assertLess(heel(shot_), .12); self.assertGreater(max(heel(t) for t in np.arange(rise_, shot_, .25)), 2.5); self.assertGreater(at(shot_)["P"]["foot_r"][1], .6)
             for b in ("hand_r", "hand_l", "Head", "foot_r"): self.assertLess(np.linalg.norm(at(free_)["P"][b] - c.pose(c.ticks)["P"][b]), .001)
-        if shot == 27: self.skipTest("the rules still have the old release on 27, R108 comes with T-092")
         self.assertLessEqual(abs(c.src["strike"] - shot), 2, "too far to stretch: draw it again"); self.assertLessEqual(abs(c.src["free"] - free), 4)
     def test_he_walks_to_every_side_behind_his_block(self):
         """R109: the body stays on the aim, only the legs follow the walk."""
@@ -78,6 +77,14 @@ class Clips(unittest.TestCase):
         for h in ("hand_r", "hand_l"):
             self.assertLess(np.linalg.norm(up.pose(3)["P"][h]-want[h]), .05); self.assertLess(want["Head"][2]-.25, want[h][2]); self.assertLess(abs(want[h][0]), .20)
             for a, b in ((up.pose(up.ticks), want), (hit.pose(0)["P"], want), (hit.pose(hit.ticks)["P"], want), (down.pose(0)["P"], want)): a = a.get("P", a); self.assertLess(np.linalg.norm(a[h]-b[h]), .02)
+    def test_his_fists_go_straight_from_ready_to_his_face(self):
+        """From any moment of the idle, with the blend the game makes (HeroActor.Share). They sank from 1.30 to 1.04 m first when the clip still began in the low stance."""
+        idle, up = C.Clip("jinwoo_idle"), C.Clip("jinwoo_w"); blend = tomllib.loads((Path(__file__).resolve().parents[2]/"effects/jinwoo.toml").read_text())["moves"]["w"]["blend"]; self.assertLessEqual(blend, 3)
+        for t0 in range(0, idle.ticks, 3):
+            old, end = idle.controls(t0), up.pose(3)["P"]
+            for h in ("hand_r", "hand_l"):
+                way = [C.RIG.solve(C.mix(old, up.controls(t), 1-(1-min(1, t/blend))**2))["P"][h] for t in np.arange(0, 3.01, .25)]; low = min(way[0][2], end[h][2]); self.assertGreater(min(p[2] for p in way), low-.03, f"{h} from {t0}")
+                self.assertLess(sum(np.linalg.norm(b-a) for a, b in zip(way, way[1:])), np.linalg.norm(way[-1]-way[0])+.2, f"{h} from {t0} makes a detour")
     def test_ready_means_hands_up(self):
         c = C.Clip("jinwoo_idle"); self.assertTrue(60 <= c.ticks <= 90); sway = [c.pose(t)["P"]["pelvis"][:2] for t in range(c.ticks)]; self.assertGreater(np.ptp(np.array(sway), 0).max(), .20)
         for t in range(0, c.ticks, 6): p = c.pose(t); self.assertGreater(min(p["info"]["knuckles_r"][2], p["info"]["knuckles_l"][2]), p["P"]["Head"][2]-.30, t)

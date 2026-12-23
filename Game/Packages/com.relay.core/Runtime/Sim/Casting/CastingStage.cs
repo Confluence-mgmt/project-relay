@@ -101,11 +101,6 @@ namespace Relay.Sim
             }
             else if (hero.Has(StatusKind.Stun) && castTick <= ability.LastEffectTick)
             {
-                if (hero.IsBlocking)
-                {
-                    Blocks.End(world, tick, hero);
-                    return;
-                }
                 hero.Cast = null;
                 Dashes.StopInTheAir(tick, hero, cast, ability, castTick);
                 if (ability.Guard.HasValue) hero.Guard = null; // ruling R66. A guard that came at once is no part of this cast and stays

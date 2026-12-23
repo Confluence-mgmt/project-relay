@@ -64,7 +64,7 @@ namespace Relay.Sim
                 tick.CastRefusals.Add(new CastRefusal(hero.Seat, sequence, CastRefusalReason.Disabled));
                 return;
             }
-            if (!Braces.MayAct(hero) || HasCast(tick, hero))
+            if ((!Braces.MayAct(hero) && !hero.IsBlocking) || HasCast(tick, hero))
             {
                 tick.CastRefusals.Add(new CastRefusal(hero.Seat, sequence, CastRefusalReason.Busy));
                 return;
@@ -76,6 +76,7 @@ namespace Relay.Sim
             hero.LostTargetId = EntityIds.None;
             hero.MoveGoal = null;
             hero.BufferedCast = null;
+            if (hero.IsBlocking) Blocks.End(world, tick, hero); // ruling R120
             hero.Cast = null; // only the rest of a brace after a block, which ends when he starts something (ruling R72)
             hero.RecallStartTick = world.Tick;
             tick.Announce(world, MatchEventKind.RecallStarted, hero.EntityId, amount: world.Tick + ChannelTicks);

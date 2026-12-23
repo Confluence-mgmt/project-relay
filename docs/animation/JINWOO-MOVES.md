@@ -13,7 +13,7 @@ Films and sheets are outside the repo: `/home/claude/keep/jinwoo-moves/` (T-078)
 | `jinwoo_basic_l` | 22 | 6 | A sweep: opens to the left, wide hook |
 | `jinwoo_basic_r_step`, `jinwoo_basic_l_step` | 22 | 6 | The same punches with two quick steps under them, 1.1 m in 6 ticks (T-090). Arms and chest are exactly those of the punch on the spot |
 | `jinwoo_q` and 8 directions | 57 | 5, 14, 23, 32, 48 | Straight, hook, body, rising, long load, cross |
-| `jinwoo_w` | 8 | block closed by 3 | Both forearms up and shut in front of his face, like a boxer |
+| `jinwoo_w` | 8 | block closed by 3 | Both forearms go straight from ready to shut in front of his face, like a boxer, never down first |
 | `jinwoo_w_hold` | 40, loops | | Behind the block, breathing |
 | `jinwoo_w_walk` in 8 directions | 22, loops | | The block stays shut and on the aim, the legs walk ahead, sideways or backwards |
 | `jinwoo_w_hit` | 9 | on each confirmed parry | A short shake, the block stays shut |
@@ -25,11 +25,8 @@ Films and sheets are outside the repo: `/home/claude/keep/jinwoo-moves/` (T-078)
 | `jinwoo_victory` | 70, holds the end | | Gauntlets together once, then one fist to the sky |
 
 All files pass the checks. The tests read these numbers from `JinwooKit.cs`, so changing one turns them red: the basic's range and windup, every tick and range
-of Q and the angle of its cross, W's angle and buff, E's dash, the dragon's speed. The dragon's width may grow, not shrink. Not checked:
+of Q and the angle of its cross, W's angle and buff, E's dash, the dragon's speed. The dragon is drawn as wide as the shot is. Not checked:
 damage, cooldowns, charges, the angle of Q's first four blows, and the metres of R's slide and flight.
-
-Two numbers are ahead of the rules file until T-092 is in: the block is drawn for 75 ticks (R101) and Dragon Kick strikes on 12 (R108). The rules file still
-says 6 and 27. The test of the kick against that file is skipped, with that reason, and starts by itself once the file changes.
 
 ## In Unity (T-088)
 
@@ -38,10 +35,14 @@ says 6 and 27. The test of the kick against that file is skipped, with that reas
 - Skirt and sash are now inside the clips (`relay_anim/cloth.py`). No spring bones needed. In a blend they simply blend.
 - W is whole body: `w`, then `w_hold` or `w_walk`, then `w_down`. He turns to the cursor on the first tick and stays turned until it ends (R109). `w_walk` is
   a 2D blend of its eight directions by where he walks, seen from the aim, like Q. `w_hit` is an additive layer for the arms and chest.
+- Every snapshot says whose arms are up (`IsBlocking`). Who comes into sight behind them is seen so at once, and they come down when the bit is gone.
 - Q uses the 2D blend of its eight directions. Everything else is whole body.
 - E and R stay in place, the simulation moves him. R's height and turn are on the pelvis in the clip.
-- R carries three marks: `rise` 3, `strike` 12, `free` 24. If the rules put one of them a tick or two elsewhere, change the clip's play speed between the marks
-  (`clip.fit` has the sum) and move the table's rows from the strike on. More than two ticks: draw it again.
+- R carries three marks: `rise` 3, `strike` 12, `free` 24. The game reads the ticks of the kit and plays the clip, its fire and its dragon slower or faster
+  between the marks (`MoveClips.ToClip`, the sum of `clip.fit`). So he strikes when the rules strike, on 12 now. More than two ticks off
+  looks slow: draw it again.
+- The dragon is modelled for a shot 2.5 m wide (`wide` in `jinwoo.toml`) and drawn as large as the shot of the kit is, 2 m now.
+- `w_walk` is drawn for 3 m/s. The game plays it by the metres he really walks, 2.75 m/s now.
 - He may walk from tick 24. Blend out of R over 4 ticks.
 - After its last hit a basic attack may be cut at once by a walk order: blend over 3 ticks.
 - Stun and death interrupt everything, blend in over 2 ticks.

@@ -138,6 +138,24 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.Equal(new DamageBuff(4_000, 246), strong.Until(37).Hero.DamageBuff);
         }
 
+        /// <summary>The second dash may come 9 ticks after the first (ruling R20). Behind his arms he waits for that, blocks until then, and leaves the block on that tick.</summary>
+        [Theory]
+        [InlineData(7)]
+        [InlineData(8)]
+        [InlineData(9)]
+        public void A_dash_between_two_charges_waits_behind_his_arms(int press)
+        {
+            var match = new PracticeMatch(JinwooKit.Practice, Target, At(20_000, 0)).At(0, Verb.CastE, 0, 1_000).At(7, Verb.CastW, 1_000).At(press, Verb.CastE, 0, -1_000).Until(9);
+            Assert.Equal(press < 9, match.Hero.BufferedCast.HasValue);
+            Assert.True(match.Hero.IsBlocking);
+            match.Until(10);
+            Assert.Equal((AbilitySlot.E, 9), (match.Hero.Cast!.Value.Slot, match.Hero.Cast.Value.StartTick));
+            Assert.Null(match.Hero.Guard);
+            Assert.Equal(new[] { 0, 7, 9 }, match.TicksOf(SimEventKind.CastStarted));
+            Assert.Equal(new[] { 9 }, match.TicksOf(SimEventKind.CastCancelled));
+            Assert.Empty(match.Refusals);
+        }
+
         [Fact]
         public void Only_heroes_feed_the_bonus() // SPEC section 12, also inside one block
         {

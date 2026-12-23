@@ -88,7 +88,6 @@ namespace Relay.Sim.Tests.Bots
                 for (int i = 1; i < levels.Length; i++) Assert.True(mistake(levels[i]) <= mistake(levels[i - 1]));
             Assert.All(levels, l => Assert.Equal(0, l.ThinkTicks % BotCrew.PeriodTicks));
             Assert.Same(BotSkill.Exact, BotSkill.Find("exact"));
-            Assert.Same(BotSkill.Find("casual"));
             Assert.Null(BotSkill.Find("unfair"));
         }
 

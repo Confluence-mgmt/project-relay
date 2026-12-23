@@ -423,7 +423,7 @@ namespace Relay.Protocol.Tests.Messages
             }
             NotSent(MessageRefusal.OutOfRange, SimEventKind.Blocked, 4, -1);
             foreach (var kind in new[] { SimEventKind.ShieldGained, SimEventKind.ShieldDamaged }) NotSent(MessageRefusal.OutOfRange, kind, 4, 0);
-            foreach (int status in new[] { 0, 4, -1 }) NotSent(MessageRefusal.UnknownEnum, SimEventKind.StatusApplied, 4, status);
+            foreach (int status in new[] { 0, 5, -1 }) NotSent(MessageRefusal.UnknownEnum, SimEventKind.StatusApplied, 4, status);
             NotSent(MessageRefusal.OutOfRange, SimEventKind.Executed, 0, 1, SimEventFlags.Lethal);
             NotSent(MessageRefusal.OutOfRange, SimEventKind.Executed, 4, 0, SimEventFlags.Lethal);
             NotSent(MessageRefusal.Contradiction, SimEventKind.Executed, 4, 1);

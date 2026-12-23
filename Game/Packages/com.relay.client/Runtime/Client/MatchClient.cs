@@ -194,6 +194,7 @@ namespace Relay.Client
             {
                 if (Status != ClientStatus.Playing || !(State.Newest is SnapshotMessage newest)) return false;
                 if (newest.Smith?.Claims.Any(c => c.HeroId == HeroId) == true) return true;
+                if (_late == Verb.Claim) return true; // pressed, and not on its way yet
                 if (_claim == null) return false;
                 // A press a moment before he kneels waits at the server (ruling R27).
                 return _claimReadTick == 0 || newest.Smith != null && newest.Smith.IsHere && newest.Tick <= _claimReadTick + CastingStage.BufferTicks;
@@ -207,12 +208,26 @@ namespace Relay.Client
         public bool Choose(ChoiceTier tier, ChoiceSide side) =>
             (side == ChoiceSide.Left || side == ChoiceSide.Right) && Give(Verb.Choose, (tier == ChoiceTier.Upgrade ? 2 : 0) + (int)side, default);
 
+        private IReadOnlyList<HeroDef>? _kitsOf;
+        private HeroDef[] _kits = Array.Empty<HeroDef>();
+        private SnapshotMessage? _kitsAt;
+
         /// <summary>The kit of this hero with the spec he was last seen with. As <see cref="Heroes"/>, it is null as long as nobody knows who he is.</summary>
         public HeroDef? KitOf(int heroId)
         {
             if (Heroes == null || !EntityIds.IsHero(heroId)) return null;
-            var kit = Heroes[heroId - EntityIds.FirstHero];
-            return State.Newest?.Find(heroId) is HeroSnapshot seen ? SpecKits.Of(kit, OwnHero.SpecOf(kit, seen)) : kit;
+            // Asked many times a frame, and it changes twice in a match.
+            if (_kitsOf != Heroes) (_kitsOf, _kits, _kitsAt) = (Heroes, Heroes.ToArray(), null);
+            if (_kitsAt != State.Newest && State.Newest is SnapshotMessage newest)
+            {
+                _kitsAt = newest;
+                foreach (var seen in newest.Heroes)
+                {
+                    int seat = seen.EntityId - EntityIds.FirstHero;
+                    _kits[seat] = SpecKits.Of(Heroes[seat], OwnHero.SpecOf(Heroes[seat], seen));
+                }
+            }
+            return _kits[heroId - EntityIds.FirstHero];
         }
 
         /// <summary>The rams of the claim should go this way. It only counts during a claim, and the last one does. Everybody sees it.</summary>

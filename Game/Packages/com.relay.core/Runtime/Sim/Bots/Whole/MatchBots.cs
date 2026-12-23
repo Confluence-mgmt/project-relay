@@ -63,6 +63,13 @@ namespace Relay.Sim
         {
             var hero = world.Heroes[bot.Seat];
             var team = hero.Team;
+            // A choice is a press too. What else it wanted comes with the next look.
+            if (_map.Field != null && world.Choices.Offer(world.Tick, bot.Seat) is ChoiceTier tier && bot.Choose(world.Tick, tier) is ChoiceSide side)
+            {
+                int choice = (tier == ChoiceTier.Upgrade ? 2 : 0) + (int)side;
+                _orders.Add(new StampedCommand(world.Tick, new Command(bot.Seat, world.Seats[bot.Seat].LastSequence + 1, world.Tick, Verb.Choose, choice, 0, 0)));
+                return;
+            }
             TeamView? view = null;
             if (bot.Looks(world.Tick))
                 view = team == Team.Blue ? blue ??= TeamView.Of(world, _map, team) : red ??= TeamView.Of(world, _map, team);

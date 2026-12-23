@@ -15,14 +15,21 @@ namespace Relay.Sim
 
         private static readonly ConcurrentDictionary<(HeroDef, SpecId, UpgradeId), HeroDef> Made = new ConcurrentDictionary<(HeroDef, SpecId, UpgradeId), HeroDef>();
 
+        private static readonly ConcurrentDictionary<HeroDef, HeroDef> Plain = new ConcurrentDictionary<HeroDef, HeroDef>();
+
         /// <param name="kit">The plain hero. One without stats has no specs and stays as he is.</param>
         public static HeroDef Of(HeroDef kit, HeroSpec spec)
         {
             if (kit == null) throw new ArgumentNullException(nameof(kit));
             if (spec.Spec == SpecId.None || kit.Stats == null) return kit;
             if (SpecTable.Of(spec.Spec).Hero != kit.Stats) throw new ArgumentException($"{spec.Spec} is no spec of {kit.Stats.Name}.", nameof(spec));
-            return Made.GetOrAdd((kit, spec.Spec, spec.Upgrade), _ => Make(kit, spec));
+            var made = Made.GetOrAdd((kit, spec.Spec, spec.Upgrade), _ => Make(kit, spec));
+            Plain.TryAdd(made, kit);
+            return made;
         }
+
+        /// <summary>The way back: the same hero as he was picked, for whoever wants to know who he is.</summary>
+        public static HeroDef PlainOf(HeroDef kit) => Plain.TryGetValue(kit ?? throw new ArgumentNullException(nameof(kit)), out var plain) ? plain : kit;
 
         private static HeroDef Make(HeroDef kit, HeroSpec spec)
         {

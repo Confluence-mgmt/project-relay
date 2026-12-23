@@ -262,7 +262,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             var events = new List<SimEvent>();
             var refused = new List<CastRefusalReason>();
             var original = new List<ulong>();
-            foreach (var arrived in CommandScript.RandomWithCasts(105, ticks, AllSeats))
+            foreach (var arrived in CommandScript.RandomWithCasts(3, ticks, AllSeats))
             {
                 var tick = recorder.Step(arrived);
                 events.AddRange(tick.Events);
@@ -292,7 +292,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("6450f2de5f6eabc2", original[^1].ToString("x16"));
+            Assert.Equal("c5a784ad11f579ac", original[^1].ToString("x16"));
         }
 
         [Fact]

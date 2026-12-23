@@ -1,7 +1,7 @@
 # Braum's moves
 
 His own layer over the workshop in `Tools/animation`. Nothing shared is changed: `motion.py` chooses his body, adds the axe and the shield as two
-controls, and reads every tick from `BraumKit.cs`.
+controls, and reads every tick from `BraumKit.cs` and his row in `StatTable.cs`.
 
     python3 Tools/animation/braum/moves.py check                          # every move against the checks. Numpy only
     python3 -m unittest discover Tools/animation/braum/tests              # what the rules say, the moves must do

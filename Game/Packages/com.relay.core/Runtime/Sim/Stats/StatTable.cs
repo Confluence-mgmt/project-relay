@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Relay.Sim
@@ -80,6 +81,16 @@ namespace Relay.Sim
             new AbilityAmount(AbilitySlot.R, AmountId.MiraFieldHeal, 45, null, ScalesWith.AbilityPower, 1_500));
 
         public static readonly IReadOnlyList<HeroStats> Heroes = new[] { Jinwoo, Braum, Kite, Sable, Vex, Mira };
+
+        /// <summary>For files and checksums: his place in <see cref="Heroes"/> from 1 on. 0 for none.</summary>
+        public static int NumberOf(HeroStats? stats)
+        {
+            if (stats == null) return 0;
+            for (int i = 0; i < Heroes.Count; i++) if (Heroes[i] == stats) return i + 1;
+            throw new ArgumentException("Not one of the heroes.", nameof(stats));
+        }
+
+        public static HeroStats? ByNumber(int number) => number == 0 ? null : number > 0 && number <= Heroes.Count ? Heroes[number - 1] : throw new ArgumentOutOfRangeException(nameof(number));
 
         // ---- levels ------------------------------------------------------------------------------------------------------------------
 

@@ -483,13 +483,13 @@ namespace Relay.Sim.Tests.Heroes.Braum
         }
 
         [Fact]
-        public void Shoulder_hits_harder_with_a_bonus_and_a_rank()
+        public void Shoulder_hits_harder_with_a_bonus_and_a_level()
         {
-            // 100% + 40% + 6 x 3%.
-            foreach (var (rank, bonusBp, amount) in new[] { (0, 0, 100), (6, 0, 118), (0, 4_000, 140), (6, 4_000, 158) })
+            // 4% of the first value for each level, and the bonus on all of it.
+            foreach (var (level, bonusBp, amount) in new[] { (1, 0, 100), (6, 0, 120), (1, 4_000, 140), (6, 4_000, 168) })
             {
                 var match = Match(At(3_000, 0));
-                match.Hero.Rank = rank;
+                match.Hero.RaiseTo(level);
                 if (bonusBp > 0) match.Hero.DamageBuff = new DamageBuff(bonusBp, 300);
                 match.At(0, Verb.CastE, 1_000).Until(17);
                 Assert.Equal(new[] { (7, amount) }, match.LossesOf(match.Enemy));

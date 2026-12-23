@@ -62,23 +62,23 @@ namespace Relay.Tools
             Line($"");
             Line($"for docs/design/PACE.md");
             Line($"            half of the matches are over at {Clock(At(lengths, 50))}, {Share(r => r.Ticks >= MatchClock.OvertimeTick)} reach 15:00, half of the first gates fall by {(firstGates.Length == 0 ? "never" : Clock(At(firstGates, 50)))}");
-            foreach (int ranks in new[] { 1, 2 })
+            foreach (int levels in new[] { 1, 2 })
             {
-                var ahead = behind.Where(r => r.Ranks.Count > 9 && Math.Abs(r.RankLead(8)) >= 3 * ranks).ToArray();
-                Line($"            the team ahead by {ranks} rank{(ranks == 1 ? "" : "s")} a hero or more at 8:00 wins {Percent(ahead.Count(r => r.RankLead(8) > 0 == (r.Winner == Team.Blue)), ahead.Length)} of {ahead.Length} such matches");
+                var ahead = behind.Where(r => r.Levels.Count > 9 && Math.Abs(r.LevelLead(8)) >= 3 * levels).ToArray();
+                Line($"            the team ahead by {levels} level{(levels == 1 ? "" : "s")} a hero or more at 8:00 wins {Percent(ahead.Count(r => r.LevelLead(8) > 0 == (r.Winner == Team.Blue)), ahead.Length)} of {ahead.Length} such matches");
             }
-            var some = behind.Where(r => r.Ranks.Count > 9 && r.RankLead(8) != 0).ToArray();
-            Line($"            the team with more ranks at 8:00, one in all is enough, wins {Percent(some.Count(r => r.RankLead(8) > 0 == (r.Winner == Team.Blue)), some.Length)} of {some.Length}");
+            var some = behind.Where(r => r.Levels.Count > 9 && r.LevelLead(8) != 0).ToArray();
+            Line($"            the team with more levels at 8:00, one in all is enough, wins {Percent(some.Count(r => r.LevelLead(8) > 0 == (r.Winner == Team.Blue)), some.Length)} of {some.Length}");
 
             Line($"");
             Line($"by minute, per hero. Only matches that are still going on");
-            Line($"minute  matches  gold solo  jungle  carry | rank solo  jungle  carry | gap of the teams | takedowns in it");
+            Line($"minute  matches  gold solo  jungle  carry | level solo  jungle  carry | gap of the teams | takedowns in it");
             for (int minute = 0; minute <= 15; minute++)
             {
                 var alive = records.Where(r => r.Gold.Count > minute + 1).ToArray();
                 if (alive.Length == 0) break;
                 double Of(Func<MatchRecord, IReadOnlyList<int[]>> curve, int role) => alive.Average(r => (curve(r)[minute][role] + curve(r)[minute][role + 3]) / 2.0);
-                Line($"{minute,6}  {alive.Length,7}  {Of(r => r.Gold, 0),9:0}  {Of(r => r.Gold, 1),6:0}  {Of(r => r.Gold, 2),5:0} | {Of(r => r.Ranks, 0),9:0.0}  {Of(r => r.Ranks, 1),6:0.0}  {Of(r => r.Ranks, 2),5:0.0} | {alive.Average(r => Math.Abs(r.Lead(minute))),16:0} | {alive.Average(r => r.TakedownTicks.Count(t => t / WholeMatch.Minute == minute)),15:0.0}");
+                Line($"{minute,6}  {alive.Length,7}  {Of(r => r.Gold, 0),9:0}  {Of(r => r.Gold, 1),6:0}  {Of(r => r.Gold, 2),5:0} | {Of(r => r.Levels, 0),9:0.0}  {Of(r => r.Levels, 1),6:0.0}  {Of(r => r.Levels, 2),5:0.0} | {alive.Average(r => Math.Abs(r.Lead(minute))),16:0} | {alive.Average(r => r.TakedownTicks.Count(t => t / WholeMatch.Minute == minute)),15:0.0}");
             }
 
             Line($"");

@@ -27,7 +27,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
         public void Numbers_of_section_14()
         {
             AbilityDef r = BraumKit.Hero.R!;
-            Assert.Equal((1_650, 22, 2_700, 0), (r.CooldownTicks, r.ControlTick, r.UnlockTick, BraumKit.Practice.R!.UnlockTick));
+            Assert.Equal((1_650, 22, 3, 1), (r.CooldownTicks, r.ControlTick, r.FromLevel, BraumKit.Practice.R!.FromLevel));
             var wall = r.Wall!.Value;
             Assert.Equal((17, 75, 5_000, 500, 6_000, 170, 1_000), (wall.RiseTick, wall.Ticks, wall.LengthMm, wall.WidthMm, wall.RangeMm, wall.Damage, wall.HurtsWithinMm));
         }

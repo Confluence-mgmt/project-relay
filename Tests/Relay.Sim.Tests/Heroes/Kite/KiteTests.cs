@@ -25,15 +25,15 @@ namespace Relay.Sim.Tests.Heroes.Kite
         public void Numbers_of_sections_11_and_14()
         {
             HeroDef kite = KiteKit.Hero;
-            Assert.Equal((980, 5_400, 500), (kite.MaxHp, kite.SpeedMmPerSec, kite.RadiusMm));
+            Assert.Equal((830, 5_400, 500), (kite.MaxHp, kite.SpeedMmPerSec, kite.RadiusMm));
             // 0.85 s and 0.20 s, rounded up to ticks.
             Assert.Equal((76, 7_000, 26, 6, 22_000), (kite.Basic.Damage, kite.Basic.RangeMm, kite.Basic.PeriodTicks, kite.Basic.WindupTicks, kite.Basic.ProjectileSpeedMmPerSec));
             Assert.Equal(new[] { 180, 330, 300, 1_500 }, new[] { kite.Q!, kite.W!, kite.E!, kite.R! }.Select(a => a.CooldownTicks));
-            Assert.Equal(new[] { 0, 0, 0, 2_700 }, new[] { kite.Q!, kite.W!, kite.E!, kite.R! }.Select(a => a.UnlockTick));
+            Assert.Equal(new[] { 1, 1, 1, 3 }, new[] { kite.Q!, kite.W!, kite.E!, kite.R! }.Select(a => a.FromLevel));
 
             // A practice match only has the ultimate earlier.
             HeroDef practice = KiteKit.Practice;
-            Assert.Equal(0, practice.R!.UnlockTick);
+            Assert.Equal(1, practice.R!.FromLevel);
             Assert.Equal((kite.Basic.Damage, kite.Q!.Shot, kite.R!.Shot), (practice.Basic.Damage, practice.Q!.Shot, practice.R.Shot));
         }
 

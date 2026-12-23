@@ -10,7 +10,7 @@ namespace Relay.Sim.Tests.Match
         private static HeroContact Control(int hero, int tick) => new HeroContact(hero, tick, false);
 
         private static (int, int)[] Assists(int taker, params HeroContact[] contacts) =>
-            TakedownRules.Assists(Death, taker, contacts).Select(s => (s.HeroId, s.Gold)).ToArray();
+            TakedownRules.Assists(Death, taker, contacts, 40).Select(s => (s.HeroId, s.Gold)).ToArray();
 
         [Fact]
         public void Every_source_pays_its_number()
@@ -19,11 +19,14 @@ namespace Relay.Sim.Tests.Match
             Assert.Equal(20, GoldRules.LastHit(UnitKind.RangedMinion));
             Assert.Equal(32, GoldRules.LastHit(UnitKind.SiegeRam));
             Assert.Equal(80, GoldRules.LastHit(UnitKind.Camp));
-            Assert.Equal(120, GoldRules.LastHit(UnitKind.Hero));
+            Assert.Throws<ArgumentOutOfRangeException>(() => GoldRules.LastHit(UnitKind.Hero)); // see BountyTests
             Assert.Equal(0, GoldRules.LastHit(UnitKind.Gate));
             Assert.Equal(0, GoldRules.LastHit(UnitKind.Boss));
             Assert.Equal(0, GoldRules.LastHit(UnitKind.Core));
             Assert.Equal(8, Enum.GetValues<UnitKind>().Length); // a new kind needs a price above
+
+            // Half when nobody hit it last. Only minions can die like that and pay.
+            Assert.Equal(new[] { 0, 8, 10, 16, 0, 0, 0, 0 }, Enum.GetValues<UnitKind>().Order().Select(GoldRules.MissedLastHit));
 
             // Nobody else helped, one did, two did, and more than a team has: 40 / 3 is 13, and 1 is left.
             Assert.Empty(Assists(1, Damage(1, Death)));
@@ -38,6 +41,19 @@ namespace Relay.Sim.Tests.Match
             // 8 s are 240 ticks, half-open: a hit on 8761 still counts on 9000, one on 8760 does not.
             Assert.Equal(new[] { (2, 40) }, Assists(1, Damage(2, 8761), Damage(3, 8760)));
             Assert.Equal(new[] { (2, 40) }, Assists(1, Damage(2, Death)));
+        }
+
+        [Fact]
+        public void Gate_marks()
+        {
+            // 2,400 HP: at 1,800, 1,200 and 600, exactly on the mark too, and each one once.
+            Assert.Equal(new[] { 0, 1, 0, 1, 0, 1, 0, 0 }, new[] { (2400, 1801), (1801, 1800), (1800, 1201), (1201, 1200), (1200, 601), (601, 600), (600, 1), (1, 0) }
+                .Select(hp => GoldRules.GatePieces(hp.Item1, hp.Item2)));
+            Assert.Equal((0, 2, 3, 3, 2), (GoldRules.GatePieces(2400, 2400), GoldRules.GatePieces(2400, 1200), GoldRules.GatePieces(2400, 600),
+                GoldRules.GatePieces(2400, 0), GoldRules.GatePieces(1800, 0)));
+            Assert.Throws<ArgumentOutOfRangeException>(() => GoldRules.GatePieces(2401, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => GoldRules.GatePieces(100, 101));
+            Assert.Throws<ArgumentOutOfRangeException>(() => GoldRules.GatePieces(100, -1));
         }
 
         [Fact]
@@ -96,7 +112,7 @@ namespace Relay.Sim.Tests.Match
             Assert.Throws<ArgumentOutOfRangeException>(() => GoldRules.LastHit((UnitKind)99));
             Assert.Throws<ArgumentOutOfRangeException>(() => new HeroContact(EntityIds.None, 1, true));
             Assert.Throws<ArgumentException>(() => TakedownRules.TakerOf(Death, EntityIds.None, late));
-            Assert.Throws<ArgumentException>(() => TakedownRules.Assists(Death, 5, late));
+            Assert.Throws<ArgumentException>(() => TakedownRules.Assists(Death, 5, late, 40));
         }
     }
 }

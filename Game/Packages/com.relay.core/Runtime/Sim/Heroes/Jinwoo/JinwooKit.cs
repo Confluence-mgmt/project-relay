@@ -29,9 +29,9 @@ namespace Relay.Sim
             e: new AbilityDef(cooldownTicks: 240, controlTick: 7, charges: 2, ticksBetweenCasts: 9,
                 dash: new DashDef(firstTick: 0, ticks: 7, distanceMm: 4_500)),
 
-            // Dragon Kick: slides on the ticks 6 to 23, and finishes off whoever is left with less than 15%.
+            // Dragon Kick: slides on the ticks 6 to 23 or up to the first body (ruling R70), and finishes off whoever is left with less than 15%.
             r: new AbilityDef(cooldownTicks: 1_650, controlTick: 45,
-                dash: new DashDef(firstTick: 6, ticks: 18, distanceMm: 2_000),
+                dash: new DashDef(firstTick: 6, ticks: 18, distanceMm: 2_000, stopsAtBodies: true),
                 shot: new ShotDef(releaseTick: 27, damage: 300, widthMm: 2_500, rangeMm: 15_000, speedMmPerSec: 18_000, pierces: false, executeBelowBp: 1_500),
                 unlockTick: unlockTick));
     }

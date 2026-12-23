@@ -75,11 +75,12 @@ namespace Relay.Sim
         }
 
         /// <summary>
-        /// Splits <see cref="GoldRules.AssistTotal"/> between everyone else who helped, lowest id first.
+        /// Splits the gold of the assist (<see cref="BountyRules.AssistGold"/>) between everyone else who helped, lowest id first.
         /// What does not divide goes to the lowest id. Without a takedown there is no assist either.
         /// </summary>
         /// <param name="takerId">What <see cref="TakerOf"/> said.</param>
-        public static GoldShare[] Assists(int deathTick, int takerId, IReadOnlyList<HeroContact> contacts)
+        /// <param name="gold">For all of them together.</param>
+        public static GoldShare[] Assists(int deathTick, int takerId, IReadOnlyList<HeroContact> contacts, int gold)
         {
             if (contacts == null) throw new ArgumentNullException(nameof(contacts));
 
@@ -92,14 +93,7 @@ namespace Relay.Sim
             if (takerId == EntityIds.None || helpers.Count == 0) return Array.Empty<GoldShare>();
 
             helpers.Sort();
-            var shares = new GoldShare[helpers.Count];
-            for (int i = 0; i < shares.Length; i++)
-            {
-                int gold = GoldRules.AssistTotal / shares.Length;
-                if (i == 0) gold += GoldRules.AssistTotal % shares.Length;
-                shares[i] = new GoldShare(helpers[i], gold);
-            }
-            return shares;
+            return GoldRules.Split(gold, helpers);
         }
 
         private static bool Counts(HeroContact contact, int deathTick)

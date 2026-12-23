@@ -16,13 +16,17 @@ namespace Relay.Sim
 
         /// <summary>On its way home. Nothing hurts it.</summary>
         Returning = 3,
+
+        /// <summary>A hero blocked its attack. For a moment it does nothing and takes double damage.</summary>
+        Kneeling = 4,
     }
 
     /// <summary>
     /// One camp during a match (SPEC section 09). Nothing in it can be changed from outside, so keeping the reference is a
     /// save: every call gives back the next state.
     /// <para>From tick 0 on, call <see cref="Act"/> once on every tick, after the heroes have moved and before shots fly.
-    /// Then let the camp walk as the answer says. Then call <see cref="Hit"/> for each hit, in the order they land.</para>
+    /// Then let the camp walk as the answer says. Then call <see cref="Hit"/> for each hit, in the order they land, and <see cref="Break"/>
+    /// if a hero blocked it.</para>
     /// </summary>
     public sealed class CampState
     {
@@ -64,10 +68,17 @@ namespace Relay.Sim
         /// <summary>The earliest start of its next attack. Zero unless it fights.</summary>
         public int ReadyTick { get; private set; }
 
-        /// <summary>The first tick in a row without a valid target, null while it has one.</summary>
-        public int? LostTick { get; private set; }
+        /// <summary>How many more ticks without a valid target it stays. <see cref="CampNumbers.PatienceTicks"/> unless it fights.</summary>
+        public int Patience { get; private set; } = CampNumbers.PatienceTicks;
 
-        public CampSlam? Slam { get; private set; }
+        /// <summary>The ticks in a row with a valid target, up to <see cref="CampNumbers.CalmDownTicks"/>.</summary>
+        public int HeldTicks { get; private set; }
+
+        /// <summary>The first tick on which it stands again. Null unless it kneels.</summary>
+        public int? UpTick { get; private set; }
+
+        /// <summary>The attack that is on its way. It stands still until it lands.</summary>
+        public CampTell? Tell { get; private set; }
 
         /// <summary>The damage it still remembers, oldest first.</summary>
         public IReadOnlyList<CampDamage> Damage => _damage;
@@ -75,7 +86,13 @@ namespace Relay.Sim
         public bool IsHere => Mode != CampMode.Away;
 
         /// <summary>Attacks and shots can hurt it.</summary>
-        public bool CanBeHurt => Mode == CampMode.Calm || Mode == CampMode.Fighting;
+        public bool CanBeHurt => Mode == CampMode.Calm || Mode == CampMode.Fighting || Mode == CampMode.Kneeling;
+
+        /// <summary>What share of every hit it takes now, in basis points.</summary>
+        public int TakenBp => Mode == CampMode.Kneeling ? CampNumbers.KneelingTakenBp : DamageFormula.FullBp;
+
+        /// <summary>From here a hero can hurt and hold it. From anywhere else his hits do nothing.</summary>
+        public bool IsInRing(Vec2 hero) => Ranges.InRange(Home, hero, CampNumbers.LeashMm);
 
         /// <summary>What this team may be told. It never gives away a death the team has not seen.</summary>
         public CampTimer TimerFor(Team team)
@@ -93,9 +110,9 @@ namespace Relay.Sim
         /// </summary>
         /// <param name="place">Where it stands now. Not read while it is away.</param>
         /// <param name="heroes">With their places after this tick's movement. Lowest id first, the dead ones too.</param>
-        /// <param name="blueSees">Blue sees the camp, or its home while it is away.</param>
-        /// <param name="redSees">Red sees the camp, or its home while it is away.</param>
-        public CampTurn Act(int tick, Vec2 place, IReadOnlyList<CampHero> heroes, bool blueSees, bool redSees)
+        /// <param name="blue">What blue sees of it.</param>
+        /// <param name="red">What red sees of it.</param>
+        public CampTurn Act(int tick, Vec2 place, IReadOnlyList<CampHero> heroes, CampSight blue, CampSight red)
         {
             if (tick != NextTick) throw new ArgumentOutOfRangeException(nameof(tick), $"Tick {NextTick} comes next, not {tick}.");
             if (heroes == null) throw new ArgumentNullException(nameof(heroes));
@@ -106,16 +123,16 @@ namespace Relay.Sim
             next.NextTick = tick + 1;
             var events = new List<CampEvent>();
             var walk = next.Play(tick, place, heroes, events);
-            next._blueTimer = next.Look(_blueTimer, tick, blueSees);
-            next._redTimer = next.Look(_redTimer, tick, redSees);
+            next._blueTimer = next.Look(_blueTimer, tick, blue);
+            next._redTimer = next.Look(_redTimer, tick, red);
             return new CampTurn(next, events, walk);
         }
 
         /// <summary>
-        /// A hero hit it, on the tick of the last <see cref="Act"/>. While it returns, and later on the tick of its death,
+        /// A hero in the ring hit it, on the tick of the last <see cref="Act"/>. Leave out who is not (<see cref="IsInRing"/>). While it returns, and later on the tick of its death,
         /// this changes nothing.
         /// </summary>
-        /// <param name="damage">After every multiplier.</param>
+        /// <param name="damage">After every multiplier, <see cref="TakenBp"/> too.</param>
         /// <param name="blueSees">Blue sees the camp, so blue would see it die.</param>
         /// <param name="redSees">Red sees the camp, so red would see it die.</param>
         public CampTurn Hit(int tick, int heroId, int damage, bool blueSees, bool redSees)
@@ -153,6 +170,22 @@ namespace Relay.Sim
             return new CampTurn(next, events);
         }
 
+        /// <summary>
+        /// A perfect block stopped one of its attacks, on the tick of the last <see cref="Act"/> and after all hits of that tick, so that nobody's
+        /// hit depends on who came first. It changes nothing unless the camp fights: one that kneels already gets up when it would have.
+        /// </summary>
+        public CampState Break(int tick)
+        {
+            if (tick < 0 || tick != NextTick - 1) throw new ArgumentOutOfRangeException(nameof(tick), $"Blocks belong to tick {NextTick - 1}, not {tick}.");
+            if (Mode != CampMode.Fighting) return this;
+            var next = (CampState)MemberwiseClone();
+            next.Mode = CampMode.Kneeling;
+            next.Tell = null;
+            next.UpTick = tick + 1 + CampNumbers.KneelTicks;
+            next.ReadyTick = Math.Max(ReadyTick, next.UpTick.Value + CampNumbers.RecoverTicks);
+            return next;
+        }
+
         /// <summary>Field order is fixed. An optional field is a bool, then the value if there is one.</summary>
         public void WriteTo(StateHasher hasher)
         {
@@ -166,9 +199,11 @@ namespace Relay.Sim
             WriteTo(hasher, _deathTick);
             hasher.Add(TargetId);
             hasher.Add(ReadyTick);
-            WriteTo(hasher, LostTick);
-            hasher.Add(Slam.HasValue);
-            Slam?.WriteTo(hasher);
+            hasher.Add(Patience);
+            hasher.Add(HeldTicks);
+            WriteTo(hasher, UpTick);
+            hasher.Add(Tell.HasValue);
+            Tell?.WriteTo(hasher);
             hasher.AddLength(_damage.Length);
             foreach (var damage in _damage) damage.WriteTo(hasher);
             _blueTimer.WriteTo(hasher);
@@ -203,16 +238,24 @@ namespace Relay.Sim
                 return null;
             }
 
+            if (Mode == CampMode.Kneeling)
+            {
+                // Its patience stands still. What it remembers of its attackers does not.
+                Forget(tick);
+                if (tick < UpTick) return null;
+                Mode = CampMode.Fighting;
+                UpTick = null;
+            }
+
             CampHero? target = null;
             if (Mode == CampMode.Fighting)
             {
                 Forget(tick);
                 target = PickTarget(place, heroes);
                 TargetId = target?.Id ?? EntityIds.None;
-                LostTick = target.HasValue ? null : LostTick ?? tick;
+                Wait(target.HasValue);
             }
-            if (Mode != CampMode.Returning
-                && (tick - LostTick >= CampNumbers.PatienceTicks || !Ranges.InRange(Home, place, CampNumbers.LeashMm)))
+            if (Mode != CampMode.Returning && (Patience == 0 || !IsInRing(place)))
             {
                 Settle(CampMode.Returning, Hp);
                 events.Add(new CampEvent(CampEventKind.GaveUp));
@@ -227,8 +270,8 @@ namespace Relay.Sim
             if (Mode == CampMode.Calm)
                 return place == Home ? (CampWalk?)null : new CampWalk(Home, CampNumbers.ChaseMmPerSec);
 
-            if (Slam is CampSlam slam && slam.LandTick == tick) Land(slam, numbers, heroes, events);
-            if (Slam.HasValue || !(target is CampHero prey)) return null;
+            if (Tell is CampTell tell && tell.LandTick == tick) Land(tell, place, numbers, heroes, events);
+            if (Tell.HasValue || !(target is CampHero prey)) return null;
             if (!Ranges.InRange(place, prey.Place, numbers.ReachMm)) return new CampWalk(prey.Place, CampNumbers.ChaseMmPerSec);
             if (tick >= ReadyTick) Attack(tick, place, prey, numbers, events);
             return null;
@@ -237,33 +280,53 @@ namespace Relay.Sim
         private void Attack(int tick, Vec2 place, CampHero prey, CampNumbers numbers, List<CampEvent> events)
         {
             ReadyTick = tick + numbers.PeriodTicks;
-            switch (Kind)
-            {
-                case CampKind.Fang:
-                    events.Add(new CampEvent(CampEventKind.Bite, prey.Id, numbers.Damage));
-                    break;
-                case CampKind.Shell:
-                    Slam = new CampSlam(place, tick + numbers.TellTicks);
-                    events.Add(new CampEvent(CampEventKind.SlamStarted, place: place));
-                    break;
-                case CampKind.Ember:
-                    var aim = Direction.TryFrom(prey.Place - place, out var direction) ? direction : NoAim;
-                    events.Add(new CampEvent(CampEventKind.BoltLeft, prey.Id, numbers.Damage, place, aim));
-                    break;
-                default:
-                    throw new InvalidOperationException($"No attack for {Kind}.");
-            }
+            int heroId = Kind == CampKind.Shell ? EntityIds.None : prey.Id;
+            Tell = new CampTell(heroId, place, tick + numbers.TellTicks);
+            var started = Kind == CampKind.Fang ? CampEventKind.BiteStarted : Kind == CampKind.Shell ? CampEventKind.SlamStarted : CampEventKind.BoltStarted;
+            events.Add(new CampEvent(started, heroId, place: place));
         }
 
-        private void Land(CampSlam slam, CampNumbers numbers, IReadOnlyList<CampHero> heroes, List<CampEvent> events)
+        /// <summary>A bite and a bolt are for the hero of the tell, wherever he is by now and whoever else has hurt it since.</summary>
+        private void Land(CampTell tell, Vec2 place, CampNumbers numbers, IReadOnlyList<CampHero> heroes, List<CampEvent> events)
         {
-            Slam = null;
-            events.Add(new CampEvent(CampEventKind.SlamLanded, place: slam.Place));
+            Tell = null;
+            if (Kind == CampKind.Shell)
+            {
+                events.Add(new CampEvent(CampEventKind.SlamLanded, place: tell.Place));
+                for (int i = 0; i < heroes.Count; i++)
+                {
+                    if (heroes[i].IsAlive && Ranges.InRange(tell.Place, heroes[i].Place, numbers.LandMm))
+                        events.Add(new CampEvent(CampEventKind.SlamHit, heroes[i].Id, numbers.Damage, tell.Place));
+                }
+                return;
+            }
+
             for (int i = 0; i < heroes.Count; i++)
             {
-                if (heroes[i].IsAlive && Ranges.InRange(slam.Place, heroes[i].Place, numbers.ReachMm))
-                    events.Add(new CampEvent(CampEventKind.SlamHit, heroes[i].Id, numbers.Damage, slam.Place));
+                var prey = heroes[i];
+                if (prey.Id != tell.HeroId || !prey.IsAlive) continue;
+                if (Kind == CampKind.Ember)
+                {
+                    var aim = Direction.TryFrom(prey.Place - place, out var direction) ? direction : NoAim;
+                    events.Add(new CampEvent(CampEventKind.BoltLeft, prey.Id, numbers.Damage, place, aim));
+                }
+                else if (Ranges.InRange(place, prey.Place, numbers.LandMm)) events.Add(new CampEvent(CampEventKind.Bite, prey.Id, numbers.Damage));
+                else events.Add(new CampEvent(CampEventKind.BiteMissed, prey.Id));
+                return;
             }
+            events.Add(new CampEvent(CampEventKind.TellStopped, tell.HeroId));
+        }
+
+        private void Wait(bool hasTarget)
+        {
+            if (!hasTarget)
+            {
+                HeldTicks = 0;
+                Patience--;
+                return;
+            }
+            if (HeldTicks < CampNumbers.CalmDownTicks) HeldTicks++;
+            if (HeldTicks == CampNumbers.CalmDownTicks) Patience = CampNumbers.PatienceTicks;
         }
 
         /// <summary>Another mode, with nothing left of the fight.</summary>
@@ -273,24 +336,29 @@ namespace Relay.Sim
             Hp = hp;
             TargetId = EntityIds.None;
             ReadyTick = 0;
-            LostTick = null;
-            Slam = null;
+            Patience = CampNumbers.PatienceTicks;
+            HeldTicks = 0;
+            UpTick = null;
+            Tell = null;
             _damage = Array.Empty<CampDamage>();
         }
 
-        /// <summary>What a team knows after this tick's look.</summary>
-        private CampTimer Look(CampTimer known, int tick, bool sees)
+        /// <summary>
+        /// What a team knows after this tick's look. Whoever finds the home empty learns only that: a camp that fights somewhere out of sight
+        /// has to look the same as a dead one, or the map would tell of a fight that nobody has seen.
+        /// </summary>
+        private CampTimer Look(CampTimer known, int tick, CampSight sight)
         {
             if (tick >= MatchClock.OvertimeTick) return new CampTimer(CampTimerKind.Over);
             if (known.Kind == CampTimerKind.Returns && tick >= known.ReturnTick) known = new CampTimer(CampTimerKind.Standing);
-            if (!sees) return known;
-            if (IsHere) return new CampTimer(CampTimerKind.Standing);
-            return known.Kind == CampTimerKind.Standing ? new CampTimer(CampTimerKind.Unknown) : known;
+            if (IsHere && sight.SeesCamp) return new CampTimer(CampTimerKind.Standing);
+            return sight.SeesHome && known.Kind == CampTimerKind.Standing ? new CampTimer(CampTimerKind.Unknown) : known;
         }
 
         /// <summary>
-        /// The most damage in memory, then the nearest, then the lowest id. Only living heroes inside the leash who have
-        /// done damage count.
+        /// The most damage in memory, then the nearest. If that is equal too, it keeps the one it has, and without one it takes the intruder: the hero
+        /// of the team whose half it does not stand on. So its owner has the small advantage and no color does. Last comes the lowest seat.
+        /// Only living heroes inside the ring who have done damage count.
         /// </summary>
         private CampHero? PickTarget(Vec2 place, IReadOnlyList<CampHero> heroes)
         {
@@ -299,21 +367,27 @@ namespace Relay.Sim
 
             CampHero? best = null;
             long bestDamage = 0, bestDistance = 0;
+            int bestRight = 0;
             for (int i = 0; i < heroes.Count; i++)
             {
                 var hero = heroes[i];
-                if (!hero.IsAlive || !Ranges.InRange(Home, hero.Place, CampNumbers.LeashMm)) continue;
+                if (!hero.IsAlive || !IsInRing(hero.Place)) continue;
                 long done = 0;
                 foreach (var damage in _damage)
                     if (damage.HeroId == hero.Id) done += damage.Damage;
                 long distance = (hero.Place - place).LengthSquared;
-                if (done == 0 || done < bestDamage || done == bestDamage && distance >= bestDistance) continue;
+                int right = hero.Id == TargetId ? 2 : IsIntruder(hero.Id) ? 1 : 0;
+                if (done == 0) continue;
+                if (best.HasValue && (done, -distance, right).CompareTo((bestDamage, -bestDistance, bestRight)) <= 0) continue;
                 best = hero;
                 bestDamage = done;
                 bestDistance = distance;
+                bestRight = right;
             }
             return best;
         }
+
+        private bool IsIntruder(int heroId) => Crossroads.TeamOf(heroId - EntityIds.FirstHero) == Team.Blue != Home.X < 0;
 
         private static bool Contains(IReadOnlyList<CampHero> heroes, int id)
         {

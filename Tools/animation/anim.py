@@ -2,7 +2,10 @@
 """The animation workshop. See README.md.
   anim.py check [clip]          feet, pops, loops, limbs, hit ticks. Needs only numpy
   anim.py sheet <clip> [out]    contact sheet and short video from the game camera and close up
+  anim.py look <clip> <out.jpg> <tick> ...   the same for a few ticks only, quickly
   anim.py fbx [clip]            writes the FBX files, reads every frame back and notes what they were made from
+  anim.py film <take> <folder> [draw|show] [fps] [part/parts]      the film with effects from the game camera (relay_anim/film.py)
+  anim.py stills <take> <folder> all|draw|show <tick> ...          a contact sheet of single moments of a take
   anim.py body                  reads the skeleton of the body named in body.toml
   anim.py reel [out]            Jinwoo runs, throws Q while running, and runs on
 Clips: jinwoo_run, jinwoo_q, and jinwoo_q@0 @45 @90 @135 @180 @-135 @-90 @-45 for Q while running that way (degrees to his left)."""
@@ -11,10 +14,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 DIRS = (0, 45, 90, 135, 180, -135, -90, -45)
-ALL = ["jinwoo_run", "jinwoo_q"] + [f"jinwoo_q@{d}" for d in DIRS]
+ALL = ["jinwoo_idle", "jinwoo_run", "jinwoo_basic_r", "jinwoo_basic_l", *(f"jinwoo_basic_{s}_{x}" for s in "rl" for x in ("mid", "far")), "jinwoo_w", "jinwoo_w_block", "jinwoo_e", "jinwoo_r", "jinwoo_stun", "jinwoo_death", "jinwoo_victory", "jinwoo_q"] + [f"jinwoo_q@{d}" for d in DIRS]
 def load(name):
     from relay_anim import clip as C
-    base, _, d = name.partition("@"); return C.Clip(base, int(d) if d else None)
+    base, _, d = name.partition("@"); return C.load(base, int(d) if d else None)
 
 def sheet(name, out):
     import numpy as np
@@ -44,6 +47,19 @@ def sheet(name, out):
         for again in range(4 if c.loop else 1): both.save(film / f"f_{k + again*len(m):04d}.png")
     S.video(film, "f_%04d.png", 60, out / f"{label}.mp4"); big.save(out / f"{label}.jpg", quality=86); print(out / f"{label}.jpg")
 
+def look(name, ticks, out):
+    """A quick look at a few ticks: game camera at twice its real size, and close up from the front. For working on poses."""
+    from PIL import Image, ImageDraw
+    from relay_anim import show as S
+    from relay_anim.m3 import ypr, v
+    c = load(name); face = -112.; W, H = 300, 300; game = dict(S.GAME, width=W/88, size=[W, H]); close = dict(name="close", down=14, turn=face + 150, width=3.4, size=[W, H])
+    n = c.ticks; at = lambda t: (c.pose(t % n if c.loop else min(max(t, 0), n)), ypr(face, 0, 0) @ c.go*t, face); m = S.simulate(at, sorted(ticks), [game, close], lambda t, r, cam: r + ypr(face, 0, 0) @ v(0, .35, 0) + v(0, 0, .85))
+    tmp = S.HOME / "work" / ("look_" + name.replace("@", "_")); S.draw(m, [game, close], tmp); cols = min(6, len(ticks)); rows = -(-len(ticks)//cols); big = Image.new("RGB", (cols*W, rows*2*H)); d = ImageDraw.Draw(big)
+    for k, mo in enumerate(m):
+        for j in (0, 1): big.paste(Image.open(tmp / f"{('game', 'close')[j]}_{k:04d}.png").convert("RGB"), (k % cols*W, (k//cols*2 + j)*H))
+        d.text((k % cols*W + 8, k//cols*2*H + 6), f"{mo['t']:g}" + (" HIT" if mo["t"] in c.hits else ""), font=S.font(18), fill=(255, 220, 90), stroke_width=2, stroke_fill="black")
+    big.save(out, quality=88)
+
 def read_body():
     """The new body's skeleton, from the model named in body.toml to its rig file."""
     import json, subprocess
@@ -66,9 +82,15 @@ def main():
             bad += len(p); print(f"{n:16} {'ok  ' if not p else 'FAIL'} {mark}  {notes}"); [print("   -", x) for x in p[:12]]
         print(f"animation check: {'PASSED' if not bad else 'FAILED'}"); sys.exit(bool(bad))
     if a[0] == "body": read_body()
+    if a[0] == "look": look(a[1], [float(x) for x in a[3:]], a[2])
     if a[0] == "sheet": sheet(a[1], a[2] if len(a) > 2 else "/tmp/animation-rounds")
     if a[0] == "fbx":
         from relay_anim import deliver; deliver.run(a[1:] or ALL, load)
+    if a[0] == "film":
+        from relay_anim import film; film.run(a[1], a[2], a[3] if len(a) > 3 else "all", int(a[4]) if len(a) > 4 else 60, a[5] if len(a) > 5 else "1/1")
+    if a[0] == "stills":
+        from relay_anim import film; got = film.run(a[1], a[2], a[3], only=[float(x) for x in a[4:]], samples=5)
+        if got: film.sheet(*got, Path(a[2])/"sheet.jpg")
     if a[0] == "reel":
         from relay_anim import reel; reel.run(a[1] if len(a) > 1 else "/tmp/animation-rounds", int(a[2]) if len(a) > 2 else 60, int(a[3]) if len(a) > 3 else None)
     print(f"{time.time()-t:.0f} s")

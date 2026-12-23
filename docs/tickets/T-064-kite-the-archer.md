@@ -24,3 +24,9 @@
 5. Random play with Kite, Braum and Jinwoo on both sides replays and stays mirrored. → `KiteTests.Random_play_replays`
 
 **Must-hold:** 2
+
+**Before the merge:** done, with relay-1.15 and replay file version 8.
+
+**Still open, waits for T-059:** `OwnSnapshot` has to carry two more things of the own hero, or his player sees him walk up to 1.3 m wrong after a block:
+- `HeroState.SpeedBuff` (bonus in basis points and end tick), and `OwnHero.LoadOwn` puts it back
+- `HeroState.NextBasic` (more reach in millimetres and end tick), the same way. Without it the client walks on for one more metre after a vault before it shoots

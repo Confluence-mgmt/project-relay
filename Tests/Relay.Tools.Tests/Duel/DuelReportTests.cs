@@ -11,7 +11,9 @@ namespace Relay.Tools.Tests
         [Fact]
         public void Three_delays()
         {
-            var results = DuelReport.Play(duels: 10, seed: 1, isPractice: true);
+            // Ten times as many as at first, because the largest 5% of a few duels are a matter of luck. At 140 ms they start at 752 mm with 30
+            // duels, 744 with 60 and 733 with 100, although the rules are the same.
+            var results = DuelReport.Play(duels: 100, seed: 1, isPractice: true);
             var output = new StringWriter();
             DuelReport.Print(output, results);
             string text = output.ToString();

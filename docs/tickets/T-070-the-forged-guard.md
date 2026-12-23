@@ -6,9 +6,9 @@
 
 **Machine:** cloud
 
-**Spec:** 10, `docs/design/PACE.md` (Forged Guard), RULINGS R42, R84
+**Spec:** 10, `docs/design/PACE.md` (Forged Guard), RULINGS R42, R84, R86
 
-**Owns:** `Game/Packages/com.relay.core/Runtime/Sim/Combat/**`, `Game/Packages/com.relay.core/Runtime/Sim/World/**`, `Tests/Relay.Sim.Tests/Combat/**`
+**Owns:** `Game/Packages/com.relay.core/Runtime/Sim/Combat/**`, `Game/Packages/com.relay.core/Runtime/Sim/World/**`, `Game/Packages/com.relay.core/Runtime/Sim/Loop/**`, `Tests/Relay.Sim.Tests/Combat/**`
 
 **Stays out of:** Smith rules, protocol, Unity
 

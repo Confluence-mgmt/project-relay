@@ -8,6 +8,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Threading;
+using Relay.Content;
 using Relay.DevNet;
 using Relay.Protocol;
 using Relay.Sim;
@@ -20,38 +21,16 @@ namespace Relay.Server
     /// </summary>
     internal static class DevServer
     {
-        private const string Usage = "options: --port <0 to 65535, 0 picks one> --players <1 to 6> --ticks <limit> --match <id> --seed <number> --kit <real or practice> --replay <file>";
+        private const string Usage = "options: --port <0 to 65535, 0 picks one> --players <1 to 6> --ticks <limit> --match <id> --seed <number> --kit <real or practice> --map <duel or full> --bots beginner|regular|strong --heroes <3 names for both teams, or 6: jinwoo, braum, kite> --replay <file>";
 
         public static int Run(string[] args)
         {
-            int port = 47600;
-            string? replayPath = null;
+            int port;
+            string? replayPath;
             MatchHost host;
             try
             {
-                ulong match = 1, seed = 1;
-                int players = 2, ticks = MatchReplay.MaxTicks;
-                bool isPractice = false;
-                for (int i = 0; i < args.Length; i++)
-                {
-                    string Value() => ++i < args.Length ? args[i] : throw new ArgumentException($"{args[^1]} needs a value.");
-                    switch (args[i])
-                    {
-                        case "--port": port = Number(Value()); break;
-                        case "--players": players = Number(Value()); break;
-                        case "--ticks": ticks = Number(Value()); break;
-                        case "--match": match = ulong.Parse(Value(), NumberStyles.None, CultureInfo.InvariantCulture); break;
-                        case "--seed": seed = ulong.Parse(Value(), NumberStyles.None, CultureInfo.InvariantCulture); break;
-                        case "--kit":
-                            isPractice = Value() switch { "real" => false, "practice" => true, _ => throw new ArgumentException("A kit is real or practice.") };
-                            break;
-                        case "--replay": replayPath = Value(); break;
-                        case ParentWatch.Option: ParentWatch.Start(); break;
-                        default: throw new ArgumentException($"Unknown option {args[i]}.");
-                    }
-                }
-                if (port > IPEndPoint.MaxPort) throw new ArgumentException("A port is 0 to 65535.");
-                host = new MatchHost(new MatchSettings { MatchId = match, Seed = seed, StartPlayers = players, TickLimit = ticks, PracticeKit = isPractice }, Say);
+                host = new MatchHost(Read(args, out port, out replayPath), Say);
             }
             catch (Exception e) when (e is ArgumentException || e is FormatException || e is OverflowException)
             {
@@ -75,6 +54,47 @@ namespace Relay.Server
             foreach (var team in new[] { Team.Blue, Team.Red }) Say($"{KnownBy(team)}{host.FinalLineOf(team)}");
             if (replayPath != null && !Save(host, replayPath)) return 1;
             return host.Result!.Outcome == MatchOutcome.Void ? 1 : 0;
+        }
+
+        /// <summary>The match these options ask for.</summary>
+        internal static MatchSettings Read(string[] args, out int port, out string? replayPath)
+        {
+            port = 47600;
+            replayPath = null;
+            ulong match = 1, seed = 1;
+            int? players = null;
+            int ticks = MatchReplay.MaxTicks;
+            bool isPractice = false, isFull = false;
+            BotSkill? bots = null;
+            string? heroes = null;
+            for (int i = 0; i < args.Length; i++)
+            {
+                string Value() => ++i < args.Length ? args[i] : throw new ArgumentException($"{args[^1]} needs a value.");
+                switch (args[i])
+                {
+                    case "--port": port = Number(Value()); break;
+                    case "--players": players = Number(Value()); break;
+                    case "--ticks": ticks = Number(Value()); break;
+                    case "--match": match = ulong.Parse(Value(), NumberStyles.None, CultureInfo.InvariantCulture); break;
+                    case "--seed": seed = ulong.Parse(Value(), NumberStyles.None, CultureInfo.InvariantCulture); break;
+                    case "--kit":
+                        isPractice = Value() switch { "real" => false, "practice" => true, _ => throw new ArgumentException("A kit is real or practice.") };
+                        break;
+                    case "--map":
+                        isFull = Value() switch { "duel" => false, "full" => true, _ => throw new ArgumentException("A map is duel or full.") };
+                        break;
+                    case "--bots": bots = BotSkill.Find(Value()) ?? throw new ArgumentException("Bots are beginner, regular or strong."); break;
+                    case "--heroes": heroes = Value(); break;
+                    case "--replay": replayPath = Value(); break;
+                    case ParentWatch.Option: ParentWatch.Start(); break;
+                    default: throw new ArgumentException($"Unknown option {args[i]}.");
+                }
+            }
+            if (port > IPEndPoint.MaxPort) throw new ArgumentException("A port is 0 to 65535.");
+            // With bots nobody has to wait for a second player.
+            return new MatchSettings { MatchId = match, Seed = seed, StartPlayers = players ?? (bots == null ? 2 : 1), TickLimit = ticks, Bots = bots,
+                Map = isFull ? MatchMaps.FullCrossroads : MatchMaps.Crossroads,
+                Heroes = Lineup.Of(heroes ?? (bots == null ? "jinwoo,jinwoo,jinwoo" : Lineup.Usual), isPractice) };
         }
 
         private static void Play(MatchHost host, UdpDevListener listener)

@@ -91,6 +91,12 @@ namespace Relay.Sim
         /// <summary>Written when casts start: accepted commands the hero could not carry out, and buffered ones that came to nothing.</summary>
         public List<CastRefusal> CastRefusals { get; } = new List<CastRefusal>();
 
+        /// <summary>
+        /// Written by StartCasts and MoveDashes: whose dash through people ends on this tick, by itself or because something stopped it, and along
+        /// which line. Move then puts them down (ruling R69).
+        /// </summary>
+        internal List<(HeroState Hero, Direction Aim, DashDef Dash)> Landing { get; } = new List<(HeroState, Direction, DashDef)>();
+
         /// <summary>Written at the end of stage 2 by attacks and strikes and in stage 3 by shots, then resolved.</summary>
         public List<PendingHit> Hits { get; } = new List<PendingHit>();
 
@@ -121,7 +127,7 @@ namespace Relay.Sim
     {
         public PendingHit(int castId, int sourceId, int targetId, int baseDamage, int attackerBp = DamageFormula.FullBp,
             Vec2 toSource = default, ImpactTime time = default, int executeBelowBp = 0, HitStatus? status = null, HitPush? push = null,
-            int attackerRank = 0, bool canBeBlocked = true)
+            int attackerRank = 0, bool canBeBlocked = true, int campBp = DamageFormula.FullBp)
         {
             CastId = castId;
             SourceId = sourceId;
@@ -135,6 +141,7 @@ namespace Relay.Sim
             Push = push;
             AttackerRank = attackerRank;
             CanBeBlocked = canBeBlocked;
+            CampBp = campBp;
         }
 
         public int CastId { get; }
@@ -155,6 +162,9 @@ namespace Relay.Sim
         /// only those of a hero's hit are (SPEC section 12).
         /// </summary>
         public bool CanBeBlocked { get; }
+
+        /// <summary>The share of the damage that a camp takes (ruling R59). It means nothing for anyone else.</summary>
+        public int CampBp { get; }
 
         /// <summary>
         /// From the target back to where the hit comes from. For contact, source position minus target position.

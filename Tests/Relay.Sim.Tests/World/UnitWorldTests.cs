@@ -29,7 +29,7 @@ namespace Relay.Sim.Tests.World
                 "Minions[1].Id", "Minions[1].Team", "Minions[1].Lane", "Minions[1].Place.X", "Minions[1].StartPlace.Y", "Minions[1].MoveRemainder.X",
                 "Minions[1].Facing.X", "Minions[1].CastId", "Minions[1].State.Hp", "Minions[1].State._pursuitStart.X", "Minions[1].State._attackers._third.EndTick",
                 "Structures[1].Id", "Structures[1].Lane", "Structures[1].GateFlag", "Structures[1].CastId", "Structures[1].State.IsImmune",
-                "Camps[1].Id", "Camps[1].Place.X", "Camps[1].StartPlace.X", "Camps[1].CastId", "Camps[1].State.Slam.LandTick", "Camps[1].State._blueTimer.ReturnTick",
+                "Camps[1].Id", "Camps[1].Place.X", "Camps[1].StartPlace.X", "Camps[1].CastId", "Camps[1].State.Tell.LandTick", "Camps[1].State._blueTimer.ReturnTick",
                 "Heroes[0].Rank", "Heroes[0].ImmuneEndTick", "_nextMinionId", "Status", "Projectiles[0].TargetTeam", "FollowingShots[0].OwnerTeam",
             }) Assert.Contains("WorldState." + field, tried);
 
@@ -47,7 +47,9 @@ namespace Relay.Sim.Tests.World
         [Fact]
         public void Ids_say_who_it_is_and_only_go_up()
         {
-            var world = new Simulation(TestWorlds.New(), new StageSet(), field: TestField.Crossroads).World;
+            var units = new StandingUnits();
+            var simulation = new Simulation(TestWorlds.New(), new StageSet { Lanes = units, Camps = units }, field: TestField.Crossroads);
+            var world = simulation.World;
             Assert.Equal(new[] { 11, 12, 13, 14, 15, 16 }, world.Structures.Select(s => s.Id));
             Assert.Equal(new[] { (Team.Blue, UnitKind.Core), (Team.Blue, UnitKind.Gate), (Team.Blue, UnitKind.Gate), (Team.Red, UnitKind.Core), (Team.Red, UnitKind.Gate), (Team.Red, UnitKind.Gate) },
                 world.Structures.Select(s => (s.Team, s.Kind)));
@@ -56,6 +58,9 @@ namespace Relay.Sim.Tests.World
             var ids = Enumerable.Range(0, world.UnitCount).Select(i => world.UnitAt(i).Id).ToArray();
             Assert.Equal(ids.Order(), ids);
             Assert.Equal(6 + 6 + 6 + 5, ids.Distinct().Count());
+            // The camps have not come yet: they are in the list, and nobody finds them.
+            foreach (int id in ids) Assert.Equal(!EntityIds.IsCamp(id), world.TryFind(id, out _));
+            while (world.Tick < 301) simulation.Step(Array.Empty<StampedCommand>());
             foreach (int id in ids)
             {
                 Assert.True(world.TryFind(id, out var unit));

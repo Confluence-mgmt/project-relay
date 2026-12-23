@@ -64,10 +64,13 @@ namespace Relay.Protocol.Tests.Messages
 
         private static FinishMessage Finish() => new FinishMessage(Match, MatchOutcome.RedWins, FinishReason.HeroDefeated, 900, 3);
 
+        private static AnnouncementMessage Announcement() =>
+            new AnnouncementMessage(601, 32, MatchEventKind.SlamStarted, 25, 5, Team.Red, new Vec2(-39_001, 17), 622);
+
         private static Message[] One_of_each() => new Message[]
         {
             Join(), Commands(), Snapshot(), CombatEvent(), Finish(),
-            new SeatMessage(4), new JoinRefusedMessage(JoinRefusal.SeatTaken), new OrderRefusedMessage(43, OrderRefusal.NotReady), new SnapshotAckMessage(600),
+            new SeatMessage(4), new JoinRefusedMessage(JoinRefusal.SeatTaken), new OrderRefusedMessage(43, OrderRefusal.NotReady), new SnapshotAckMessage(600), Announcement(),
         };
 
         private static MessageSender SenderOf(Message message) =>
@@ -131,11 +134,17 @@ namespace Relay.Protocol.Tests.Messages
             foreach (var reason in Enum.GetValues<JoinRefusal>()) AssertRoundTrip(new JoinRefusedMessage(reason));
             foreach (var reason in Enum.GetValues<OrderRefusal>()) AssertRoundTrip(new OrderRefusedMessage(int.MaxValue, reason));
 
+            // Someone on his way home, from this tick and from long ago.
+            foreach (int start in new[] { 0, 600 })
+                AssertRoundTrip(new SnapshotMessage(600, 0, new[] { new HeroSnapshot(1, Team.Blue, default, Direction.From(new Vec2(1, 0)), 1, 1, null, 3, true, start) }, Own()));
+            foreach (int start in new[] { -1, 601 })
+                AssertNotSent(MessageRefusal.OutOfRange, new SnapshotMessage(600, 0, new[] { new HeroSnapshot(1, Team.Blue, default, Direction.From(new Vec2(1, 0)), 1, 1, null, 3, true, start) }, Own()));
+
             // Every verb, the four casts with an aim that is a way and not a place.
             foreach (var verb in Enum.GetValues<Verb>())
                 AssertRoundTrip(new CommandMessage(Match, new[] { new CommandIntent(1, 0, verb, 0, -CommandIntent.MaxAimXMm, CommandIntent.MaxAimYMm) }));
             Assert.Equal(new AbilitySlot?[] { AbilitySlot.Q, AbilitySlot.W, AbilitySlot.E, AbilitySlot.R },
-                Enum.GetValues<Verb>().Where(v => v >= Verb.CastQ).Select(AbilitySlots.Of));
+                Enum.GetValues<Verb>().Where(v => v >= Verb.CastQ && v <= Verb.CastR).Select(AbilitySlots.Of));
 
             // Straight from the simulation, which is where the server gets them.
             var world = new WorldState(7, Enumerable.Repeat(HeroDef.Jinwoo, 6).ToArray()) { Tick = 50 };
@@ -188,7 +197,7 @@ namespace Relay.Protocol.Tests.Messages
         {
             byte[] expected =
             {
-                3, 2, 30, 0,                                    // version, Command, payload length
+                6, 2, 30, 0,                                    // version, Command, payload length
                 0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE, // match
                 1,                                              // one command
                 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0,          // sequence, client tick, Move, no target
@@ -231,13 +240,13 @@ namespace Relay.Protocol.Tests.Messages
                 var sender = SenderOf(message);
                 var other = sender == MessageSender.Client ? MessageSender.Server : MessageSender.Client;
 
-                foreach (byte version in new byte[] { 0, 1, 2, 4, 255 })
+                foreach (byte version in new byte[] { 0, 1, 2, 3, 4, 5, 7, 255 })
                 {
                     AssertRefused(MessageRefusal.WrongVersion, good.Select((b, i) => i == 0 ? version : b).ToArray(), sender);
                     // Another version may be laid out differently, so nothing after its first byte counts.
                     AssertRefused(MessageRefusal.WrongVersion, new[] { version }, sender);
                 }
-                foreach (byte type in new byte[] { 0, 10, 255 })
+                foreach (byte type in new byte[] { 0, 11, 255 })
                     AssertRefused(MessageRefusal.UnknownType, good.Select((b, i) => i == 1 ? type : b).ToArray(), sender);
                 AssertRefused(MessageRefusal.WrongSender, good, other);
 
@@ -258,7 +267,7 @@ namespace Relay.Protocol.Tests.Messages
                 Assert.Equal(MessageRefusal.BufferTooSmall, MessageCodec.Encode(message, new byte[good.Length - 1], out int none));
                 Assert.Equal(0, none);
             }
-            AssertRefused(MessageRefusal.BadLength, new byte[] { 3, 1, 0xFF, 0xFF }, MessageSender.Client);
+            AssertRefused(MessageRefusal.BadLength, new byte[] { 6, 1, 0xFF, 0xFF }, MessageSender.Client);
             var oversized = new byte[MessageCodec.MaxMessageBytes + 1];
             Encode(Join()).CopyTo(oversized, 0);
             AssertRefused(MessageRefusal.BadLength, oversized, MessageSender.Client);
@@ -277,13 +286,13 @@ namespace Relay.Protocol.Tests.Messages
             AssertPatchRefused(MessageRefusal.BadCount, Commands(), 8, 255);
             AssertPatchRefused(MessageRefusal.BadLength, Commands(), 8, 2);
             AssertNotSent(MessageRefusal.BadCount, new CommandMessage(Match, Array.Empty<CommandIntent>()));
-            AssertRefused(MessageRefusal.BadCount, new byte[] { 3, 2, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, MessageSender.Client);
+            AssertRefused(MessageRefusal.BadCount, new byte[] { 6, 2, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, MessageSender.Client);
             for (int first = 9; first < 9 + 3 * 21; first += 21)
             {
                 AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first, I32(0));
                 AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first, I32(-1));
                 AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first + 4, I32(-1));
-                foreach (byte verb in new byte[] { 0, 9, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Commands(), first + 8, verb);
+                foreach (byte verb in new byte[] { 0, 10, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Commands(), first + 8, verb);
                 foreach (int target in new[] { -1, 7, int.MinValue, int.MaxValue })
                     AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first + 9, I32(target));
                 foreach (int aim in new[] { CommandIntent.MaxAimXMm + 1, -CommandIntent.MaxAimXMm - 1, int.MinValue, int.MaxValue })
@@ -295,7 +304,7 @@ namespace Relay.Protocol.Tests.Messages
                 AssertPatchRefused(MessageRefusal.BadOrder, Commands(), 9 + 21, I32(second));
 
             // Snapshot: tick 0, base tick 4, last sequence 8, count 12, then hero 1 at 13: id 0, team 4, position 5, facing 13,
-            // HP 21, max HP 25, windup flag 29, cast 30, target 34, start 38, release 42.
+            // HP 21, max HP 25, rank 29, windup flag 30, cast 31, target 35, start 39, release 43.
             AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), 0, I32(-1));
             foreach (int baseTick in new[] { -1, 601 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), 4, I32(baseTick));
             AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), 8, I32(-1));
@@ -317,15 +326,16 @@ namespace Relay.Protocol.Tests.Messages
                 AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 13, I32(x).Concat(I32(y)).ToArray());
             foreach (int hp in new[] { -1, 1202, int.MaxValue }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 21, I32(hp));
             foreach (int max in new[] { 99, 0, -1 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 25, I32(max));
-            AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), hero + 29, 2);
-            AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 30, I32(0));
-            foreach (int target in new[] { 7, -1 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 34, I32(target));
-            foreach (int start in new[] { -1, 601 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 38, I32(start));
-            foreach (int release in new[] { -1, 590 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 42, I32(release));
+            AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), hero + 30, 2);
+            AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 31, I32(0));
+            foreach (byte rank in new byte[] { 7, 0x87, 0x08 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 29, rank);
+            foreach (int target in new[] { 7, -1 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 35, I32(target));
+            foreach (int start in new[] { -1, 601 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 39, I32(start));
+            foreach (int release in new[] { -1, 590 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 43, I32(release));
 
             // After five heroes with a windup and one without: gone count 0, own flag 1, then own at 2: order 0, target 1, goal flag 5,
             // goal 6, remainder 14, ready 22, abilities 26, shields 74 with two of 8, statuses 91 with two of 9, guard 110, buff 115, cast 124.
-            const int gone = hero + 5 * 46 + 30, own = gone + 2;
+            const int gone = hero + 5 * 47 + 31, own = gone + 2;
             AssertPatchRefused(MessageRefusal.BadCount, Snapshot(), gone, 7);
             AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), gone + 1, 2);
             AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), own, 4);
@@ -343,10 +353,10 @@ namespace Relay.Protocol.Tests.Messages
             AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), own + 129, 4);
             AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 130, I32(601));
             AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 134, I32(1));
-            Assert.Equal(HeaderBytes + own + 143, Encode(Snapshot()).Length);
-            // Only a delta says that somebody is gone. Here heroes 3 and 5, after one hero of 30.
+            Assert.Equal(HeaderBytes + own + 143 + 1, Encode(Snapshot()).Length);
+            // Only a delta says that somebody is gone. Here heroes 3 and 5, after one hero of 31.
             var delta = Later().DeltaFrom(Snapshot());
-            const int goneFirst = hero + 30 + 1;
+            const int goneFirst = hero + 31 + 1;
             foreach (int id in new[] { 0, 5, 7 }) AssertPatchRefused(MessageRefusal.BadOrder, delta, goneFirst, I32(id));
             AssertPatchRefused(MessageRefusal.Contradiction, delta, goneFirst, I32(2));
             AssertPatchRefused(MessageRefusal.Contradiction, delta, 4, I32(602));
@@ -399,11 +409,8 @@ namespace Relay.Protocol.Tests.Messages
             AssertPatchRefused(MessageRefusal.OutOfRange, new SnapshotAckMessage(0), 0, I32(-2));
 
             // Finish: match 0, outcome 8, reason 9, tick 10, results version 14.
-            foreach (byte value in new byte[] { 0, 5, 255 })
-            {
-                AssertPatchRefused(MessageRefusal.UnknownEnum, Finish(), 8, value);
-                AssertPatchRefused(MessageRefusal.UnknownEnum, Finish(), 9, value);
-            }
+            foreach (byte value in new byte[] { 0, 5, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Finish(), 8, value);
+            foreach (byte value in new byte[] { 0, 9, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Finish(), 9, value);
             AssertPatchRefused(MessageRefusal.OutOfRange, Finish(), 10, I32(-1));
             AssertPatchRefused(MessageRefusal.OutOfRange, Finish(), 14, I32(0));
             AssertPatchRefused(MessageRefusal.Contradiction, Finish(), 8, (byte)MatchOutcome.Void);
@@ -463,7 +470,7 @@ namespace Relay.Protocol.Tests.Messages
             Assert.Equal(new[] { 2, 3, 5 }, after.DeltaFrom(Later()).Heroes.Select(h => h.EntityId));
             Assert.Equal(Dump(after), Dump(after.DeltaFrom(Later()).ApplyTo(Later())));
             // Nothing new costs next to nothing.
-            Assert.Equal(HeaderBytes + 15, Encode(after.DeltaFrom(before)).Length);
+            Assert.Equal(HeaderBytes + 16, Encode(after.DeltaFrom(before)).Length);
 
             // Any difference of the player's own things sends them again.
             var hero = Busy();
@@ -486,7 +493,7 @@ namespace Relay.Protocol.Tests.Messages
                 typeof(OwnSnapshot).GetProperties().Select(p => p.Name).Order());
             Assert.Equal(new[] { "AmountBp", "EndTick", "Kind" }, typeof(StatusSnapshot).GetProperties().Select(p => p.Name).Order());
             // What everybody who sees a hero gets. No cooldown, no order, no effect.
-            Assert.Equal(new[] { "EntityId", "Facing", "Hp", "MaxHp", "Position", "Team", "Windup" }, typeof(HeroSnapshot).GetProperties().Select(p => p.Name).Order());
+            Assert.Equal(new[] { "EntityId", "Facing", "Hp", "IsImmune", "MaxHp", "Position", "Rank", "RecallStartTick", "Team", "Windup" }, typeof(HeroSnapshot).GetProperties().Select(p => p.Name).Order());
 
             var hero = Busy();
             hero.Order = OrderKind.Attack;

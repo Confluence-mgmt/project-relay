@@ -10,7 +10,7 @@ namespace Relay.Protocol
     public static class MessageCodec
     {
         /// <summary>Raise it for every change to any message's bytes or their meaning.</summary>
-        public const byte ProtocolVersion = 3;
+        public const byte ProtocolVersion = 6;
 
         /// <summary>No message is longer, so each one fits either lane of a channel.</summary>
         public const int MaxMessageBytes = ChannelLimits.MaxUnreliableBytes;
@@ -39,6 +39,9 @@ namespace Relay.Protocol
             return MessageRefusal.None;
         }
 
+        /// <summary>False when it is too long for one message. Any other fault is for <see cref="Encode"/> to name.</summary>
+        public static bool Fits(Message message) => Encode(message, stackalloc byte[MaxMessageBytes], out _) != MessageRefusal.BufferTooSmall;
+
         /// <summary>
         /// Reads one whole message from untrusted bytes. The message is null exactly when there is a refusal.
         /// It keeps no reference to the bytes.
@@ -56,7 +59,7 @@ namespace Relay.Protocol
 
             var type = (MessageType)reader.ReadU8();
             if (reader.Failed) return MessageRefusal.BadLength;
-            if (type < MessageType.Join || type > MessageType.SnapshotAck) return MessageRefusal.UnknownType;
+            if (type < MessageType.Join || type > MessageType.Announcement) return MessageRefusal.UnknownType;
             bool isFromClient = type == MessageType.Join || type == MessageType.Command || type == MessageType.SnapshotAck;
             if (isFromClient != (sender == MessageSender.Client)) return MessageRefusal.WrongSender;
 
@@ -74,6 +77,7 @@ namespace Relay.Protocol
                 case MessageType.Finish: refusal = FinishMessage.Read(ref reader, out read); break;
                 case MessageType.Seat: refusal = SeatMessage.Read(ref reader, out read); break;
                 case MessageType.SnapshotAck: refusal = SnapshotAckMessage.Read(ref reader, out read); break;
+                case MessageType.Announcement: refusal = AnnouncementMessage.Read(ref reader, out read); break;
                 case MessageType.JoinRefused: refusal = JoinRefusedMessage.Read(ref reader, out read); break;
                 default: refusal = OrderRefusedMessage.Read(ref reader, out read); break;
             }

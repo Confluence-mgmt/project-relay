@@ -137,12 +137,23 @@ namespace Relay.Server.Tests
         [Fact]
         public void Hidden_heroes_are_not_sent()
         {
+            // Match after match, all of them checked, until everything has really come up. Otherwise this would prove nothing.
+            int hidden = 0, withheld = 0, nameless = 0, gone = 0, deltas = 0;
+            for (ulong seed = 36; !(hidden > 10_000 && withheld > 200 && nameless > 10 && gone > 1_000 && deltas > 5_000); seed++)
+            {
+                Assert.True(seed < 46, $"After ten matches: hidden {hidden}, withheld {withheld}, nameless {nameless}, gone {gone}, deltas {deltas}");
+                CheckWhatIsSent(seed, ref hidden, ref withheld, ref nameless, ref gone, ref deltas);
+            }
+        }
+
+        private static void CheckWhatIsSent(ulong seed, ref int hidden, ref int withheld, ref int nameless, ref int gone, ref int deltas)
+        {
             const int ticks = 20_000; // Long, because since R39 an unseen attacker is rare.
             var world = World(Tough());
             var witness = new Witness();
             var rig = new HostRig(Settings(6), new Simulation(world, new CommandIntake(), new MovementStage(), witness, MatchMaps.Crossroads.Map));
             for (int seat = 0; seat < 6; seat++) world.Heroes[seat].Position = Places[seat];
-            var random = new RandomStream(36, "visibility");
+            var random = new RandomStream(seed, "visibility");
             var clients = Enumerable.Range(0, 6).Select(seat => rig.Seated(seat, acknowledges: seat % 3 != 0)).ToList();
             for (int seat = 0; seat < 6; seat++)
             {
@@ -165,11 +176,15 @@ namespace Relay.Server.Tests
                     }
                 };
             }
-            while (world.Tick < ticks) rig.Run(1000);
+            while (world.Tick < ticks)
+            {
+                // A match that has ended would never get there.
+                Assert.True(rig.Host.State == HostState.Playing, string.Join("\n", rig.Log));
+                rig.Run(1000);
+            }
             foreach (var client in clients) client.EachUpdate = null;
             rig.Run(100);
 
-            int hidden = 0, withheld = 0, nameless = 0, gone = 0, deltas = 0;
             for (int seat = 0; seat < 6; seat++)
             {
                 var client = clients[seat];
@@ -241,10 +256,6 @@ namespace Relay.Server.Tests
                 Assert.Empty(told);
                 Assert.Equal(casts.Count, casts.Values.Distinct().Count());
             }
-
-            // All of it really came up, or this proves nothing.
-            string about = $"hidden {hidden}, withheld {withheld}, nameless {nameless}, gone {gone}, deltas {deltas}";
-            Assert.True(hidden > 10_000 && withheld > 200 && nameless > 10 && gone > 1_000 && deltas > 5_000, about);
         }
 
         /// <summary>

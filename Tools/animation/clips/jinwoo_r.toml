@@ -1,0 +1,231 @@
+# Jinwoo R, Dragon Kick. Off the ground on 6, one full turn, the kick is out on 24, the dragon leaves the heel on 27, he lands on 36, free on 45.
+# He slides 2 metres on the ticks 6 to 23 and stops at a body (R70). The game does that, so the clip stays in place. His height is only drawn.
+name = "jinwoo_r"
+use = "jinwoo_stance"
+ticks = 45
+hits = []
+kick = 24
+legs = "stand"
+
+[poses.coil]
+hips = [0.05, -0.04, -0.42]
+hips_rot = [-44, 24, 4]
+chest_rot = [-66, 36, 8]
+head_rot = [-4, 16, 0]
+guard_r = [0.48, -0.12, -0.18]
+guard_l = [-0.1, 0.46, -0.16]
+elbow_r = 86
+elbow_l = 60
+fist_r = 0
+fist_l = 0
+
+[poses.leap]
+hips = [0, 0, -0.1]
+hips_rot = [-20, 2, 0]
+chest_rot = [-14, -6, 0]
+head_rot = [0, 4, 0]
+guard_r = [0.4, 0.22, 0.34]
+guard_l = [-0.4, 0.24, 0.34]
+elbow_r = 95
+elbow_l = 95
+
+[poses.tuck]
+hips = [0, 0, -0.16]
+hips_rot = [-10, 14, 0]
+chest_rot = [-14, 20, 0]
+head_rot = [0, 10, 0]
+guard_r = [0.2, 0.38, 0.02]
+guard_l = [-0.22, 0.4, -0.02]
+elbow_r = 60
+elbow_l = 60
+
+[poses.chamber]
+hips = [0, -0.06, -0.1]
+hips_rot = [-34, -8, 4]
+chest_rot = [-40, -4, 6]
+head_rot = [0, 8, 0]
+guard_r = [0.46, 0.1, 0.06]
+guard_l = [-0.34, 0.38, 0.08]
+elbow_r = 85
+elbow_l = 80
+
+[poses.kick]
+hips = [0.02, 0.04, -0.04]
+hips_rot = [-46, -26, 8]
+chest_rot = [-54, -34, 10]
+head_rot = [-6, 2, 0]
+guard_r = [0.6, -0.12, 0.06]
+guard_l = [-0.48, 0.36, 0.12]
+elbow_r = 95
+elbow_l = 90
+fist_r = 0
+fist_l = 0
+
+[poses.fall]
+hips = [0, 0, -0.12]
+hips_rot = [-26, 8, 0]
+chest_rot = [-28, 14, 0]
+head_rot = [0, 10, 0]
+guard_r = [0.56, 0.06, 0.16]
+guard_l = [-0.5, 0.3, 0.16]
+elbow_r = 95
+elbow_l = 95
+
+[poses.land]
+hips = [0.02, 0, -0.46]
+hips_rot = [-36, 22, 0]
+chest_rot = [-40, 42, 0]
+head_rot = [0, 4, 0]
+guard_r = [0.62, -0.1, 0.1]
+guard_l = [-0.16, 0.44, -0.24]
+elbow_r = 100
+elbow_l = 50
+fist_r = 0
+fist_l = 40
+
+[[key]]
+at = 0
+pose = "guard"
+[[key]]            # winds down like a spring, turned away
+at = 4
+pose = "coil"
+[[key]]
+at = 5
+pose = "coil"
+hips = [0.05, -0.02, -0.45]
+[[key]]            # leaps: fists thrown up
+at = 9
+pose = "leap"
+[[key]]            # spins tight
+at = 14
+pose = "tuck"
+[[key]]
+at = 20
+pose = "tuck"
+chest_rot = [-24, 16, 0]
+[[key]]            # knee chambered
+at = 22
+pose = "chamber"
+[[key]]            # the whole body behind one heel
+at = 24
+pose = "kick"
+arrive = 1.2
+[[key]]            # hangs in the air
+at = 31
+pose = "kick"
+chest_rot = [-52, -36, 10]
+guard_l = [-0.44, 0.4, 0.1]
+[[key]]
+at = 35
+pose = "fall"
+[[key]]            # lands low, lead hand near the ground
+at = 37
+pose = "land"
+arrive = 0.8
+[[key]]
+at = 39.5
+pose = "land"
+hips = [0.02, 0, -0.42]
+[[key]]
+at = 45
+pose = "guard"
+[[feet]]
+at = 0
+foot_l = [-0.20, 0.37, 0, 6, 0]
+foot_r = [0.27, -0.36, 0, -58, 0]
+[[feet]]
+at = 5
+foot_l = [-0.2, 0.37, 0, 6, 0]
+foot_r = [0.27, -0.36, 0, -58, 0]
+[[feet]]
+at = 5.6
+foot_l = [-0.2, 0.37, 0, 6, 20]
+foot_r = [0.27, -0.36, 0, -58, 20]
+[[feet]]
+at = 6.4
+foot_l = [-0.18, 0.32, 0.08, 4, 40]
+foot_r = [0.24, -0.35, 0.08, -46, 44]
+[[feet]]
+at = 9
+foot_l = [-0.12, 0.06, 0.12, 0, 50]
+foot_r = [0.14, -0.34, 0.1, -10, 72]
+[[feet]]
+at = 14
+foot_l = [-0.1, 0.1, 0.34, 0, 30]
+foot_r = [0.12, -0.16, 0.36, -6, 50]
+[[feet]]
+at = 20
+foot_l = [-0.12, 0.04, 0.26, 0, 40]
+foot_r = [0.12, 0, 0.44, -4, 30]
+[[feet]]
+at = 22
+foot_l = [-0.12, -0.1, 0.14, 0, 54]
+foot_r = [0.1, 0.34, 0.7, 0, -20]
+[[feet]]
+at = 24
+foot_l = [-0.12, -0.22, 0.2, -6, 60]
+foot_r = [0.04, 0.98, 0.94, 4, -74]
+[[feet]]
+at = 31
+foot_l = [-0.12, -0.24, 0.24, -6, 62]
+foot_r = [0.03, 0.99, 0.92, 4, -76]
+[[feet]]
+at = 34
+foot_l = [-0.18, -0.02, 0.08, 0, 24]
+foot_r = [0.24, 0.1, 0.2, -30, 10]
+[[feet]]
+at = 36
+foot_l = [-0.24, 0.4, 0, 10, 0]
+foot_r = [0.32, -0.4, 0, -60, 0]
+[[feet]]
+at = 39.5
+foot_l = [-0.24, 0.4, 0, 10, 0]
+foot_r = [0.32, -0.4, 0, -60, 0]
+[[feet]]
+at = 41.2
+foot_l = [-0.22, 0.385, 0.04, 8, 0]
+foot_r = [0.32, -0.4, 0, -60, 0]
+[[feet]]
+at = 42.6
+foot_l = [-0.2, 0.37, 0, 6, 0]
+foot_r = [0.32, -0.4, 0, -60, 0]
+[[feet]]
+at = 43.8
+foot_r = [0.295, -0.38, 0.04, -59, 4]
+[[feet]]
+at = 45
+foot_l = [-0.20, 0.37, 0, 6, 0]
+foot_r = [0.27, -0.36, 0, -58, 0]
+
+# the whole body off the ground: [metres up, degrees turned to the left]
+[[air]]
+at = 0
+body = [0, 0]
+[[air]]
+at = 5.4
+body = [0, 0]
+arrive = 0
+[[air]]
+at = 8
+body = [0.42, 34]
+[[air]]
+at = 14
+body = [0.95, 168]
+[[air]]
+at = 20
+body = [1.02, 312]
+[[air]]
+at = 24
+body = [0.92, 360]
+arrive = 0.3
+[[air]]
+at = 31
+body = [0.62, 360]
+[[air]]
+at = 36
+body = [0, 360]
+arrive = 1
+[[air]]
+at = 45
+body = [0, 360]
+arrive = 0

@@ -14,6 +14,7 @@ namespace Relay.Sim
     /// six heroes: MaxHp SpeedMmPerSec RadiusMm Damage RangeMm PeriodTicks WindupTicks ProjectileSpeedMmPerSec,
     ///   then Q, W, E and R, each: 0, or 1 and CooldownTicks ControlTick Charges TicksBetweenCasts, then Strikes, Finisher,
     ///   Dash, Shot and Guard, each: 0, or 1 and its numbers in the order of its constructor, then UnlockTick WalkingBp
+    ///   and NextBasic. What a part may have or not (Status, Hit, Brace, Haste) is again 0, or 1 and its numbers
     /// final tick, then a checksum (8 bytes) for each checkpoint. Their number follows from the final tick.
     /// number of commands, then for each:
     ///   ticks since the read tick of the previous command, seat (1 byte), ticks from accepted to read,
@@ -25,7 +26,7 @@ namespace Relay.Sim
     /// </summary>
     internal static class ReplayFile
     {
-        private const byte FormatVersion = 5;
+        private const byte FormatVersion = 8;
         private const int ChecksumBytes = 8;
         private const int SmallestCommandBytes = 9;
         private static readonly byte[] Magic = { (byte)'R', (byte)'L', (byte)'Y', (byte)'R' };
@@ -173,6 +174,13 @@ namespace Relay.Sim
                 writer.Signed(dash.FirstTick);
                 writer.Signed(dash.Ticks);
                 writer.Signed(dash.DistanceMm);
+                writer.Flag(dash.Hit.HasValue);
+                if (dash.Hit is DashHitDef hit)
+                {
+                    writer.Signed(hit.Damage);
+                    WriteStatus(writer, hit.Status);
+                }
+                writer.Flag(dash.StopsAtBodies);
             }
             writer.Flag(ability.Shot.HasValue);
             if (ability.Shot is ShotDef shot)
@@ -184,6 +192,9 @@ namespace Relay.Sim
                 writer.Signed(shot.SpeedMmPerSec);
                 writer.Flag(shot.Pierces);
                 writer.Signed(shot.ExecuteBelowBp);
+                writer.Signed(shot.LaterDamage);
+                writer.Flag(shot.HitsMinionsAndCamps);
+                writer.Signed(shot.CampBp);
             }
             writer.Flag(ability.Guard.HasValue);
             if (ability.Guard is GuardDef guard)
@@ -194,9 +205,27 @@ namespace Relay.Sim
                 writer.Signed(guard.BonusBpPerStep);
                 writer.Signed(guard.MaxBonusBp);
                 writer.Signed(guard.BuffTicks);
+                writer.Flag(guard.Brace.HasValue);
+                if (guard.Brace is BraceDef brace)
+                {
+                    writer.Signed(brace.Ticks);
+                    writer.Signed(brace.TakenBp);
+                }
+                writer.Flag(guard.Haste.HasValue);
+                if (guard.Haste is HasteDef haste)
+                {
+                    writer.Signed(haste.BonusBp);
+                    writer.Signed(haste.Ticks);
+                }
             }
             writer.Signed(ability.UnlockTick);
             writer.Signed(ability.WalkingBp);
+            writer.Flag(ability.NextBasic.HasValue);
+            if (ability.NextBasic is NextBasicDef next)
+            {
+                writer.Signed(next.Ticks);
+                writer.Signed(next.MoreRangeMm);
+            }
         }
 
         private static void WriteStrike(Writer writer, StrikeDef? strike)
@@ -209,20 +238,42 @@ namespace Relay.Sim
             writer.Signed(s.Damage);
             writer.Signed(s.RangeMm);
             writer.Signed(s.HalfAngleDegrees);
+            WriteStatus(writer, s.Status);
+            writer.Signed(s.CampBp);
+        }
+
+        private static void WriteStatus(Writer writer, HitStatus? status)
+        {
+            writer.Flag(status.HasValue);
+            if (!(status is HitStatus s)) return;
+            writer.Signed((int)s.Kind);
+            writer.Signed(s.AmountBp);
+            writer.Signed(s.Ticks);
         }
 
         // Arguments are worked out from left to right, so the calls below read in the order of the constructors.
         private static AbilityDef? ReadAbility(Reader reader) => reader.Flag()
             ? new AbilityDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), ReadStrike(reader), ReadStrike(reader),
-                reader.Flag() ? new DashDef(reader.Int(), reader.Int(), reader.Int()) : (DashDef?)null,
-                reader.Flag() ? new ShotDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Flag(), reader.Int()) : (ShotDef?)null,
-                reader.Flag() ? new GuardDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int()) : (GuardDef?)null,
-                reader.Int(), reader.Int())
+                reader.Flag() ? new DashDef(reader.Int(), reader.Int(), reader.Int(), ReadDashHit(reader), reader.Flag()) : (DashDef?)null,
+                reader.Flag() ? new ShotDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Flag(), reader.Int(),
+                    reader.Int(), reader.Flag(), reader.Int()) : (ShotDef?)null,
+                reader.Flag() ? new GuardDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), ReadBrace(reader), ReadHaste(reader)) : (GuardDef?)null,
+                reader.Int(), reader.Int(), reader.Flag() ? new NextBasicDef(reader.Int(), reader.Int()) : (NextBasicDef?)null)
             : null;
 
         private static StrikeDef? ReadStrike(Reader reader) => reader.Flag()
-            ? new StrikeDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int())
+            ? new StrikeDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), ReadStatus(reader), reader.Int())
             : (StrikeDef?)null;
+
+        private static HitStatus? ReadStatus(Reader reader) => reader.Flag()
+            ? new HitStatus((StatusKind)reader.Int(), reader.Int(), reader.Int())
+            : (HitStatus?)null;
+
+        private static DashHitDef? ReadDashHit(Reader reader) => reader.Flag() ? new DashHitDef(reader.Int(), ReadStatus(reader)) : (DashHitDef?)null;
+
+        private static BraceDef? ReadBrace(Reader reader) => reader.Flag() ? new BraceDef(reader.Int(), reader.Int()) : (BraceDef?)null;
+
+        private static HasteDef? ReadHaste(Reader reader) => reader.Flag() ? new HasteDef(reader.Int(), reader.Int()) : (HasteDef?)null;
 
         private static ulong ChecksumOf(byte[] bytes, int count)
         {

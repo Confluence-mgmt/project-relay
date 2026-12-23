@@ -8,9 +8,9 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is done but for its written proof (T-016). 2 and 3 are about half done and run side by side. 4 has begun with rules only. Every phase is approved
-- Look A chosen (R40), only the map is bought (R48). In flight: T-088/T-093 joined (Jinwoo's new moves, goes in together with T-092), T-095 (items and trees), T-097 (bots a person can beat), T-069 (the Smith alive), T-099 (end of a match), T-101 and T-108 (Braum's and Kite's bodies), T-109 (items as plain rules), T-103 (every press counts). In review: T-092, T-096, T-102, T-098, T-100, T-016
+- Look A chosen (R40), only the map is bought (R48). In flight: T-088/T-093 joined (Jinwoo's new moves, goes in together with T-092), T-095 (items and trees), T-097 (bots a person can beat), T-069 (the Smith alive), T-099 (end of a match), T-101 and T-108 (Braum's and Kite's bodies), T-109 (items as plain rules), T-103 (every press counts). In review: T-092, T-102, T-098, T-100, T-016
 - Michael played his first whole match on 23 December: `docs/VISION.md` point 6, R108 to R110. **He plays only big milestones from now on (R111)**: `docs/ROADMAP.md`, "The next big test"
-- Rules versions are handed out: main 1.31, T-092 1.33, T-069 1.34, T-096 1.35, T-103 1.36, T-086 1.37, T-097 none
+- Rules versions are handed out: main 1.35, T-092 1.36, T-069 1.37, T-103 1.38, T-086 1.39, T-110 1.40
 - The new bots (T-066) break a core in 66 to 78% of equal matches. Compare rule sets with them, never read their minutes as what people do. Ideas to end matches: play the Smith's rams first, then gates that burn down from 11:00
 - Next up: T-086 and T-069 after T-092, then stats and items
 - Michael's design direction is in `docs/VISION.md`. Pace is answered: `docs/design/PACE.md`, tickets T-067 to T-071
@@ -35,6 +35,7 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-096 | Brush that is fair | 23 Dec |
 | T-085 | Short corrections glide | 23 Dec |
 | T-090 | The attacker steps after him | 23 Dec |
 | T-088 | Jinwoo alive in the match | 23 Dec |
@@ -54,7 +55,6 @@ Acceptance cases passed: 0 of the spec's 44.
 | T-082 | A punch reaches who walks away | 23 Dec |
 | T-072 | Minions and camps answer at once | 23 Dec |
 | T-059 | A whole match over the network | 23 Dec |
-| T-061 | Pace, gold, death, jungle and boss, researched | 23 Dec |
 
 Earlier ones: `docs/archive/merged-2026-12.md`.
 
@@ -68,6 +68,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 84 | 6 | 50 | 1 |
+| 85 | 6 | 53 | 1 |
 
 The first two check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.

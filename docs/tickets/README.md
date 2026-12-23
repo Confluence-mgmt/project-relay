@@ -105,7 +105,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-092 | Jinwoo's guard is a boxer's block | serial | cloud | T-081, T-083, T-090 | review |
 | T-093 | Jinwoo's stance, his block, and a real ultimate | parallel | cloud | T-078 | review |
 | T-095 | Stats, items and trees, as a design | parallel | cloud | T-061 | in flight |
-| T-096 | Brush that is fair | parallel | cloud | none | review |
+| T-096 | Brush that is fair | parallel | cloud | none | merged |
 | T-097 | Bots a person can beat | serial | cloud | T-092 | in flight |
 | T-098 | Our own playtest | parallel | cloud | none | review |
 | T-099 | The end of a match | serial | cloud | T-088, T-091 | in flight |

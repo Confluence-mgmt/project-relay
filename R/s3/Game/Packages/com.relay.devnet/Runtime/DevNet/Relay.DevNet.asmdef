@@ -1,0 +1,8 @@
+{
+  "name": "Relay.DevNet",
+  "rootNamespace": "Relay.DevNet",
+  "references": ["Relay.Protocol"],
+  "noEngineReferences": true,
+  "autoReferenced": false,
+  "defineConstraints": ["RELAY_DEV"]
+}

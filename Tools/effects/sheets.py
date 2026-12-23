@@ -72,12 +72,6 @@ def dust(t, seed=3, n=192):
     gy, gx = np.gradient(gaussian_filter(np.maximum(z, 0), 1.6)*n/9); light = np.clip(.52+(-gx*.55+gy*.75)*.42, 0, 1); a = ss(0, .16, z-ss(.35, 1, t)*(.25+N1(X*.5, Y*.5))*1.15); a *= .72*(1-ss(.55, 1, t)*.6)
     c = np.stack([np.interp(light, [0, .35, .65, 1], STONE[:, i]) for i in range(3)], -1); return np.dstack([c*a[..., None], a])
 
-def aura(t, n=(256, 320), seed=0):
-    """Fighting spirit: tongues of fire that rise round him. Hollow in the middle, because he stands there. Loops."""
-    w, hh = n; x = (np.arange(w)+.5)/w*2-1; y = 1-(np.arange(hh)+.5)/hh; X, Y = np.meshgrid(x, y); warp = (N3(X*.35+.5, Y*.55-t)-.5)*.75*(Y**.8); x2 = X+warp; body = .60*np.sqrt(np.clip(1-((Y-.26)/.74)**2, 0, 1))**.8*(Y > -.1)*(1-.45*Y)
-    tongues = N1(x2*.55+seed, Y*.42-t)*.9+N2(x2*.6, Y*.5-t*2 % 1)*.35; edge = 1-np.abs(x2)/np.maximum(body, 1e-3); shell = np.clip(edge*2.4, 0, 1)*(1-.62*ss(.28, .62, edge)*(1-ss(.5, .9, Y))); h = shell*(tongues*1.25-.18-.65*Y**1.5)*ss(0, .10, Y)
-    h *= 1.05; return fire(np.where(edge > 0, h, 0), .10)
-
 def flame(t, n=(256, 128)):
     """The burning fist. The round end (+x) sits on the knuckles, the tail streams away behind. Loops."""
     w, hh = n; x = (np.arange(w)+.5)/w; y = 1-(np.arange(hh)+.5)/hh*2; X, Y = np.meshgrid(x, y); q = X; warp = (N3(X*.5+t, Y*.2)-.5)*1.1*(1-q)**1.1; body = .62*q**.75*np.sqrt(np.clip(1-((q-.72)/.28).clip(0)**2, 0, 1)); d = np.abs(Y+warp)/np.maximum(body, 1e-3)
@@ -118,7 +112,7 @@ def bolt(t, n=(256, 96)):
     return fire(np.clip(1.2-d, 0, 1.2)*(.4+.7*q), .08, np.array([[.01, .02, .10], [.03, .10, .40], [.08, .35, .85], [.30, .70, 1.], [.75, .95, 1.], [1, 1, 1]]))
 
 SHEETS = dict(bolt=(bolt, 6, 2, True), burst=(burst, 12, 4, False), burst_big=(lambda t: burst(t, True, 9, 320), 12, 4, False), thrust=(thrust, 12, 3, False), thrust_big=(lambda t: thrust(t, (448, 256), 4, True), 12, 3, False), trail=(trail, 1, 1, False), ring=(ring, 12, 4, False), fan=(fan, 12, 4, False),
-              dust=(dust, 12, 4, False), aura=(aura, 16, 4, True), flame=(flame, 8, 2, True), crack=(crack, 8, 4, False), guard=(guard, 8, 4, False), flash=(flash, 12, 4, False), streak=(streak, 6, 2, False))
+              dust=(dust, 12, 4, False), flame=(flame, 8, 2, True), crack=(crack, 8, 4, False), guard=(guard, 8, 4, False), flash=(flash, 12, 4, False), streak=(streak, 6, 2, False))
 def frames(name): f, n, cols, loop = SHEETS[name]; return [np.clip(f(i/n if loop else (i+.35)/n), 0, 1) for i in range(n)]
 def make(folder, names=None):
     from PIL import Image

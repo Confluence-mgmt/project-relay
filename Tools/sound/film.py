@@ -63,8 +63,8 @@ def compare(film, sound, heard):
 
 
 def run(film, out):
-    probe = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", film], capture_output=True, text=True, check=True).stdout); total = 60.
-    desk = Desk(total); fight(desk); lines, end = board(desk, probe); x = desk.out()[:n(end)]; out = Path(out); dsp.save(x, out.with_suffix(".wav"))
+    probe = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", film], capture_output=True, text=True, check=True).stdout)
+    desk = Desk(probe+60); fight(desk); lines, end = board(desk, probe); x = desk.out()[:n(end)]; out = Path(out); dsp.save(x, out.with_suffix(".wav"))
     font = subprocess.run(["fc-match", "-f", "%{file}", "DejaVu Sans:bold"], capture_output=True, text=True, check=True).stdout
     text = ",".join(f"drawtext=fontfile={font}:fontsize=34:fontcolor=white:borderw=3:bordercolor=black@0.7:x=(w-tw)/2:y=h/2-20:text='{s}':enable='between(t,{a:.3f},{b-.05:.3f})'" for s, a, b in lines)
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", film, "-i", str(out.with_suffix(".wav")), "-filter_complex", f"[0:v]tpad=stop_mode=clone:stop_duration={end-probe:.3f},drawbox=enable='gte(t,{probe:.3f})':color=black@0.8:t=fill,{text},format=yuv420p[v]", "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-t", f"{end:.3f}", str(out)], check=True)

@@ -89,6 +89,7 @@ class Mix(unittest.TestCase):
         h = {s: t["level"]+t["volume"] for s, t in SOUNDS.items()}
         for a, b in (("r_kick", "q_last"), ("q_last", "basic_hit"), ("basic_hit", "jab"), ("jab", "minion_hit"), ("minion_hit", "gold"), ("gold", "swing"), ("perfect", "guard_hit")): self.assertGreater(h[a], h[b], (a, b))
     def test_far_and_foreign_is_quieter(self):
+        self.assertLess(TABLE["mix"]["other_hero"], -3); self.assertLess(TABLE["mix"]["minion"], TABLE["mix"]["other_hero"])
         self.assertEqual(mix.volume(0, True), 0); self.assertEqual(mix.volume(0, False), TABLE["mix"]["other_hero"]); self.assertAlmostEqual(mix.volume(TABLE["mix"]["half"], True), -6, delta=.01)
         steps = [mix.volume(d, True) for d in range(6, 27)]; self.assertEqual(steps, sorted(steps, reverse=True)); self.assertLess(mix.volume(26, True), -60)
         self.assertEqual([mix.dull(0), mix.dull(26)], TABLE["mix"]["dull"])

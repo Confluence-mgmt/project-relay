@@ -36,6 +36,12 @@ Their words: "This collection is under a Creative Commons 0 license" (README) an
 We read both, and the full text of the licence in their repository. Each file is byte for byte the one they put there themselves in March 2018. Everything else is made from numbers in `recipes.py`.
 Nothing of round one is in here, neither a file nor its history.
 
+## Sound against picture
+
+Measured in the finished film of 61 seconds, decoded again. All 20 blows of Jinwoo's moves: the sound is up 1 to 3 ms after the frame it belongs to begins.
+In 17 the flash of the picture is on that same frame. In 3 small ones it needs one more frame to grow, there we looked at the pictures: it begins on the frame of the sound.
+The film shows no minion, gate, gold or kill. They stand at its end with a line of text each, and after them the same Q as mine, as another hero's, and from 17 m away.
+
 ## What we could not do
 
 The builder is a program and hears nothing. It measured: loudness, spectrum, the moment of each blow against the picture, and looked at spectrograms.

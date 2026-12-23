@@ -54,11 +54,11 @@ def board(desk, t0):
 
 
 def compare(film, sound, heard):
-    """For each blow: the first frame with its flash, white dots that were dark before, and the moment at which the sound is up."""
+    """For each blow: the first frame that shows its flash (most of the dots that are white one frame after the tick and were dark before), and the moment at which the sound is up."""
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", film, "-vf", "crop=1280:640:0:0,scale=640:320,format=gray", "-f", "rawvideo", "-"], capture_output=True, check=True).stdout; A = np.frombuffer(raw, "u1").reshape(-1, 320, 640); rows = []
     x = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", sound, "-ac", "1", "-ar", str(RATE), "-f", "f32le", "-"], capture_output=True, check=True).stdout, "f4").astype(float)
     for name, t in heard:
-        f = int(round(t*FPS)); jump = np.array([int(((A[q] > 200) & (A[q].astype("i2")-A[q-1] > 45)).sum()) for q in range(f-3, f+4)]); seen = f-3+int(np.argmax(jump > jump.max()*.5)); rows.append((name, t*1000, seen/FPS*1000, dsp.onset(x, t*1000, 30), max(jump)))
+        f = int(round(t*FPS)); flash = (A[f+1] > 215) & (A[f-4:f-1].max(0) < 170); jump = [int((A[q][flash] > 215).sum()) for q in range(f-3, f+4)]; seen = f-3+int(np.argmax(np.array(jump) > flash.sum()*.5)); rows.append((name, t*1000, seen/FPS*1000, dsp.onset(x, t*1000, 30), max(jump)))
     return rows
 
 

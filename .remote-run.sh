@@ -1,0 +1,2 @@
+dotnet test Tests/Relay.Sim.Tests -c Release --nologo --filter "FullyQualifiedName~Bots" 2>&1 | grep -E "error|  Failed |Passed!|Failed!|Assert|Actual|won"|sort -u
+RELAY_MATCHES=200 RELAY_FROM=87000 dotnet test Tests/Relay.Sim.Tests -c Release --nologo --filter "FullyQualifiedName~Beginner_can|FullyQualifiedName~Steps" --logger "console;verbosity=detailed" 2>&1 | grep -E "error|foes died|alone:|beats|  Failed|  Passed" | sort -u | cut -c1-200

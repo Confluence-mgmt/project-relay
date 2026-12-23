@@ -26,7 +26,8 @@ namespace Relay.Server
         public int AbandonTicks { get; init; } = 30 * Simulation.TicksPerSecond;
 
         /// <summary>
-        /// Crossroads unless it is set. Null is open ground without walls and brush, for tests. All matches share one map, and
+        /// Crossroads unless it is set, which is a duel of heroes and nothing else. <see cref="MatchMaps.FullCrossroads"/> is the whole
+        /// match, with minions, gates, camps, gold and an end. Null is open ground without walls and brush, for tests. All matches share one map, and
         /// the first settings that are asked for it wait until it is made.
         /// </summary>
         public NamedMap? Map

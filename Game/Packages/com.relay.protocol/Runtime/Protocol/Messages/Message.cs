@@ -30,6 +30,7 @@ namespace Relay.Protocol
         JoinRefused = 7,
         OrderRefused = 8,
         SnapshotAck = 9,
+        Announcement = 10,
     }
 
     /// <summary>Which side a message came from. The receiver knows this from the connection.</summary>
@@ -65,7 +66,7 @@ namespace Relay.Protocol
         /// <summary>A number that can never be right: an id, a tick, a place or an amount.</summary>
         OutOfRange,
 
-        /// <summary>Command sequences or hero ids that do not follow one after the other.</summary>
+        /// <summary>Command sequences or entity ids that do not follow one after the other.</summary>
         BadOrder,
 
         /// <summary>Fields that cannot be true together, such as a void match with a normal ending.</summary>

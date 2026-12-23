@@ -99,13 +99,17 @@ namespace Relay.Sim
             return index < Camps.Length ? InfoOf(Camps[index]) : InfoOf(Minions[index - Camps.Length]);
         }
 
-        /// <summary>Whoever has this id, dead or alive. False when nobody does, so untrusted ids are safe to pass.</summary>
+        /// <summary>
+        /// Whoever has this id, dead or alive. False when nobody does, so untrusted ids are safe to pass. A camp that is away is nobody: it only
+        /// keeps the place where it died, and whoever looked there would learn of a death that nobody saw.
+        /// </summary>
         public bool TryFind(int entityId, out UnitInfo unit)
         {
             unit = default;
             if (FindHero(entityId) is HeroState hero) unit = InfoOf(hero);
             else if (EntityIds.IsStructure(entityId) && entityId - EntityIds.FirstStructure < Structures.Length) unit = InfoOf(Structures[entityId - EntityIds.FirstStructure]);
-            else if (EntityIds.IsCamp(entityId) && entityId - EntityIds.FirstCamp < Camps.Length) unit = InfoOf(Camps[entityId - EntityIds.FirstCamp]);
+            else if (EntityIds.IsCamp(entityId) && entityId - EntityIds.FirstCamp < Camps.Length && Camps[entityId - EntityIds.FirstCamp].State.IsHere)
+                unit = InfoOf(Camps[entityId - EntityIds.FirstCamp]);
             else if (EntityIds.IsMinion(entityId) && IndexOfMinion(entityId) is int index && index >= 0) unit = InfoOf(Minions[index]);
             return unit.Id != EntityIds.None;
         }

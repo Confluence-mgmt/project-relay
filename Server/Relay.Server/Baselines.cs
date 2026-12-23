@@ -28,7 +28,12 @@ namespace Relay.Server
         {
             isUrgent = false;
             // Before the start the tick stands still, and so does everything else.
-            if (_held != null && _held.Tick < now.Tick && now.Tick - _lastFullTick < FullEveryTicks) return now.DeltaFrom(_held);
+            if (_held != null && _held.Tick < now.Tick && now.Tick - _lastFullTick < FullEveryTicks)
+            {
+                var delta = now.DeltaFrom(_held);
+                // In the biggest fights nearly everything has changed, and saying so on top can make it longer than a full one.
+                if (MessageCodec.Fits(delta)) return delta;
+            }
 
             if (_held == null && (_lastReliableTick == null || now.Tick - _lastReliableTick >= ReliableEveryTicks))
             {

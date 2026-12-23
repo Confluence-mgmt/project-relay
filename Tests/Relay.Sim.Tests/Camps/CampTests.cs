@@ -387,6 +387,38 @@ namespace Relay.Sim.Tests.Camps
             return (camps.SelectMany(c => c.TicksOf(Died)).ToArray(), camps);
         }
 
+        /// <summary>
+        /// Whoever sees the empty home learns that it is empty, and not whether the camp is dead or fights someone out of sight nearby. Otherwise the
+        /// map would tell of a fight that nobody has seen.
+        /// </summary>
+        [Fact]
+        public void An_empty_home_does_not_tell_of_a_fight()
+        {
+            CampTimer[] Look(bool dies)
+            {
+                var run = new CampRun(CampKind.Fang) { BlueSeesHome = false }.Put(1, 3_000, 0).Until(400).Step((1, dies ? 1_800 : 10));
+                run.Place += new Vec2(2_500, 0);
+                run.Until(410);
+                Assert.Equal(!dies, run.State.IsHere);
+                Assert.NotEqual(run.State.Home, run.Place);
+                var before = run.State.TimerFor(Team.Blue);
+                run.BlueSeesHome = true;
+                run.Step();
+                var found = run.State.TimerFor(Team.Blue);
+                run.BlueSeesHome = false;
+                run.Step();
+                var after = run.State.TimerFor(Team.Blue);
+                if (dies) return new[] { before, found, after };
+                // Whoever sees it knows more again, wherever it is.
+                run.BlueSees = true;
+                run.Step();
+                Assert.Equal(CampTimerKind.Standing, run.State.TimerFor(Team.Blue).Kind);
+                return new[] { before, found, after };
+            }
+            Assert.Equal(new[] { CampTimerKind.Standing, CampTimerKind.Unknown, CampTimerKind.Unknown }, Look(dies: false).Select(t => t.Kind));
+            Assert.Equal(Look(dies: true), Look(dies: false));
+        }
+
         [Fact]
         public void Mirror_and_state()
         {
@@ -412,9 +444,10 @@ namespace Relay.Sim.Tests.Camps
                     var heroes = Enumerable.Range(0, 6).Select(i => new CampHero(i + 1, places[i], random.Next(300) > 0)).ToArray();
                     var swapped = heroes.Select(h => new CampHero(SwapId(h.Id), Swap(h.Place), h.IsAlive)).OrderBy(h => h.Id).ToArray();
                     bool blueSees = random.Next(3) == 0, redSees = random.Next(3) == 0;
+                    CampSight blue = new(blueSees, blueSees || tick % 7 == 0), red = new(redSees, redSees || tick % 11 == 0);
 
-                    var turn = Both(s => s.Act(tick, place, heroes, blueSees, redSees),
-                        s => s.Act(tick, Swap(place), swapped, redSees, blueSees));
+                    var turn = Both(s => s.Act(tick, place, heroes, blue, red),
+                        s => s.Act(tick, Swap(place), swapped, red, blue));
                     if (turn.Events.Any(e => e.Kind == Spawned)) place = home;
                     if (turn.Walk is CampWalk walk)
                     {
@@ -522,10 +555,10 @@ namespace Relay.Sim.Tests.Camps
             var run = new CampRun(CampKind.Fang).Put(1, 0, 0).Put(2, 0, 0).Until(301);
             var state = run.State;
             foreach (int tick in new[] { -1, 0, 300, 302 }) // repeated and skipped ones
-                Assert.Throws<ArgumentOutOfRangeException>(() => state.Act(tick, default, none, false, false));
-            Assert.Throws<ArgumentNullException>(() => state.Act(301, default, null!, false, false));
-            Assert.Throws<ArgumentException>(() => state.Act(301, default, new[] { two, one }, false, false));
-            Assert.Throws<ArgumentException>(() => state.Act(301, default, new[] { one, one }, false, false));
+                Assert.Throws<ArgumentOutOfRangeException>(() => state.Act(tick, default, none, default, default));
+            Assert.Throws<ArgumentNullException>(() => state.Act(301, default, null!, default, default));
+            Assert.Throws<ArgumentException>(() => state.Act(301, default, new[] { two, one }, default, default));
+            Assert.Throws<ArgumentException>(() => state.Act(301, default, new[] { one, one }, default, default));
             Assert.Throws<ArgumentOutOfRangeException>(() => state.TimerFor((Team)2));
             foreach (int tick in new[] { -1, 299, 301 })
                 Assert.Throws<ArgumentOutOfRangeException>(() => state.Hit(tick, 1, 1, false, false));
@@ -534,14 +567,14 @@ namespace Relay.Sim.Tests.Camps
 
             // An attacker who is missing from the list. A hit on a camp that is not there.
             var hit = state.Hit(300, 1, 1, false, false).Next;
-            Assert.Throws<ArgumentException>(() => hit.Act(301, default, new[] { two }, false, false));
+            Assert.Throws<ArgumentException>(() => hit.Act(301, default, new[] { two }, default, default));
             var early = new CampState(CampKind.Fang, default);
             Assert.Throws<ArgumentOutOfRangeException>(() => early.Hit(-1, 1, 1, false, false));
-            early = early.Act(0, default, none, false, false).Next;
+            early = early.Act(0, default, none, default, default).Next;
             Assert.Throws<InvalidOperationException>(() => early.Hit(0, 1, 1, false, false));
             var dead = state.Hit(300, 1, 1800, false, false).Next;
             Assert.Same(dead, dead.Hit(300, 1, 1, false, false).Next); // on the tick of the death it is only too late
-            dead = dead.Act(301, default, none, false, false).Next;
+            dead = dead.Act(301, default, none, default, default).Next;
             Assert.Throws<InvalidOperationException>(() => dead.Hit(301, 1, 1, false, false));
         }
 

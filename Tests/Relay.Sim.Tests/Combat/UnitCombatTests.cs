@@ -336,18 +336,24 @@ namespace Relay.Sim.Tests.Combat
         [Fact]
         public void Which_units_may_be_attacked()
         {
-            var battle = new UnitBattle().Place(0, -27_000, 5_000); // sees the camp, and the minion sees the other one
+            // He sees the western camp, which is there from tick 300. The minion in the middle sees nothing of the eastern one.
+            var battle = new UnitBattle().Place(0, -27_000, 5_000).Until(301);
             int own = battle.Minion(Team.Blue, 0, 0), enemy = battle.Minion(Team.Red, 0, 0);
             foreach (var (target, reason) in new (int, RejectReason?)[]
             {
-                (own, RejectReason.TargetIsAlly), (BlueUpperGate, RejectReason.TargetIsAlly), (enemy, null), (RedUpperGate, null), (WestFang, null),
+                (own, RejectReason.TargetIsAlly), (BlueUpperGate, RejectReason.TargetIsAlly), (enemy, null), (RedUpperGate, null), (WestFang, null), (EastFang, RejectReason.MissingTarget),
                 (enemy + 1, RejectReason.MissingTarget), (EntityIds.Smith, RejectReason.MissingTarget),
             })
             {
                 var tick = new TickData();
-                new CommandIntake().Accept(battle.World.Clone(), new[] { new StampedCommand(0, new Command(0, 1, 0, Verb.AttackTarget, target, 0, 0)) }, tick);
+                new CommandIntake().Accept(battle.World.Clone(), new[] { new StampedCommand(301, new Command(0, 1, 0, Verb.AttackTarget, target, 0, 0)) }, tick);
                 Assert.Equal(reason, tick.Rejections.Count == 0 ? null : tick.Rejections.Single().Reason);
             }
+
+            // Before it comes, a camp is nobody, although he sees its home.
+            var early = new TickData();
+            new CommandIntake().Accept(new UnitBattle().Place(0, -27_000, 5_000).World, new[] { new StampedCommand(0, new Command(0, 1, 0, Verb.AttackTarget, WestFang, 0, 0)) }, early);
+            Assert.Equal(RejectReason.MissingTarget, early.Rejections.Single().Reason);
         }
 
         [Fact]

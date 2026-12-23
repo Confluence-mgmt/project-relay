@@ -1,0 +1,22 @@
+{
+    "name": "Relay.Game.PlayModeTests",
+    "rootNamespace": "Relay.Game.Tests",
+    "references": [
+        "Relay.Game",
+        "Relay.Game.TestKit",
+        "Relay.Client",
+        "Relay.Protocol",
+        "Relay.Sim",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

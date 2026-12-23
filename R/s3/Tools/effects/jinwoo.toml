@@ -1,0 +1,467 @@
+# What plays when. Everything Unity needs to rebuild Jinwoo's effects, next to the sheets that sheets.py draws.
+#   at      tick after the move starts (30 a second). "hit" rows play only once the server has confirmed the hit
+#   life    ticks it lives. The sheet's frames are spread over the life, unless fps is given: then it loops
+#   plane   ground  flat on the ground, +x of the picture along the aim
+#           flat    the same, but level at the height in place
+#           aim     stands on the aim line and faces the camera (Unity: stretched billboard)
+#           cam     faces the camera, +x turned to the aim as the screen shows it
+#           up      faces the camera, +y straight up (fire, dust)
+#   place   [right, forward, up] in metres from him. With on = "hand_r" or "hand_l": from the point of that fist
+#   size    metres, width and height of one frame. origin = "left" puts the picture's left edge at the place instead of its middle
+#   spin    degrees to turn it to the left. flip = true mirrors it, for the left hand
+#   grow, fade   start and end of size and strength over its life, as [at 0, at 1]
+#   layer   under = drawn before the heroes, over = after them
+# Blend: One, OneMinusSrcAlpha (the sheets are premultiplied), so fade multiplies colour and alpha, never alpha alone. No row is wider or longer than what the move really hits, only dust and sparks are.
+
+[look]                    # the picture only. No rule, cooldown, movement or hit ever waits for it
+pause_light = 1.0         # ticks his pose stays on a confirmed quick hit. Then he catches up within 3 ticks
+pause_heavy = 2.5
+shake_light = 0.0         # metres the camera moves. Off by default in the options (SPEC 18), at most 0.1 s
+shake_heavy = 0.07
+flinch = [3, 9]           # how far what he hits is thrown back, in degrees of lean: light, heavy
+
+[trail]                   # a ribbon from the knuckles back along the way the fist really came (Unity: TrailRenderer on middle_01_l and _r, trail.png)
+life = 2.6                # ticks of the way that are shown while it flies. The tail then runs up to the fist and is gone 'after' ticks after the hit
+after = 2.5
+width = 0.25              # at the knuckles, thin behind
+heavy = 1.35               # the last blow of Q is this much wider
+foot = [["r", "foot_r", 9.9, 12.0, 0.75], ["r", "ball_r", 9.9, 12.0, 0.45]]      # move, bone, from, to, width: the heel of Dragon Kick draws one too
+
+[step]                    # a blow on a hero lands up to 2.35 metres away, and the match walks him after his foe during the windup, up to 1.1 metres (T-090)
+near = 2.0                # metres his blow reaches while he stands
+far = 2.35                # metres at which it still lands after a step. The fire makes up what the fist lacks
+walk = 1.1                # metres he steps at most: the clips jinwoo_basic_r_step and _l_step
+
+# ---- the moves: which clips each one is made of (Tools/animation/clips, without "jinwoo_") and what goes with it. The game knows none of this by itself ----
+#   clips   one, or one for each distance he walks in it, from 0 to step.walk    blend   ticks until it has taken over from what he did before
+#   ways    the same move while he walks, ahead and then every 45 degrees to his left       legs = true: his legs run on under it while he walks
+#   free    from this tick on a step ends it. Without it he cannot walk, or walks in it     stays = true: he holds the end until something else comes
+#   turns = true: he looks where he walks to, not where the move is aimed                   ghosts = true: leaves the images of [ghosts]
+#   rows, hit, last   the effects of the move, of each blow that hit, and of its last blow. heavy = true: every hit is a heavy one
+#   aura, flames      the curves of that name under [aura] and [flames]. The flames are on the fist of the last blow
+#   For a move that is held: clips = arms up, hold = a loop while it lasts, walk = one or eight loops with the arms up, shake = for each blow it stops, laid over
+#   arms and chest, lower = arms down, parry = the effects of each blow it stops. A row with hold = true plays round and round until the arms go down.
+[moves]
+idle = "idle"
+run = "run"
+[moves.basic_right]
+clips = ["basic_r", "basic_r_step"]
+rows = "basic_r"
+hit = "basic_hit"
+blend = 3
+free = 7
+[moves.basic_left]
+clips = ["basic_l", "basic_l_step"]
+rows = "basic_l"
+hit = "basic_hit"
+blend = 3
+free = 7
+[moves.q]
+clips = ["q"]
+ways = ["q_forward", "q_left45", "q_left90", "q_left135", "q_back", "q_right135", "q_right90", "q_right45"]
+rows = "q"
+hit = "q_hit"
+last = "q_heavy"
+aura = "q"
+flames = "q"
+blend = 3
+[moves.w]
+clips = ["w"]
+hold = "w_hold"
+walk = ["w_walk_forward", "w_walk_left45", "w_walk_left90", "w_walk_left135", "w_walk_back", "w_walk_right135", "w_walk_right90", "w_walk_right45"]
+shake = "w_hit"
+lower = "w_down"
+rows = "w"
+parry = "w_parry"
+blend = 1
+[moves.e]
+clips = ["e"]
+rows = "e"
+blend = 1
+free = 8
+ghosts = true
+[moves.r]
+clips = ["r"]
+rows = "r"
+hit = "r_hit"
+heavy = true
+aura = "r"
+blend = 1
+[moves.stun]
+clips = ["stun"]
+blend = 2
+stays = true
+[moves.death]
+clips = ["death"]
+blend = 2
+stays = true
+[moves.victory]
+clips = ["victory"]
+rows = "victory"
+aura = "victory"
+blend = 3
+stays = true
+[power]                   # what he stole with a block, from the tick of the block on
+aura = "w_parry"
+flames = "w_parry"        # on both fists
+
+# ---- basic attack -------------------------------------------------------------------------------------------------------------
+[[basic_r]]
+at = 5.4
+sheet = "thrust"
+life = 4.5
+plane = "aim"
+place = [0.0, 0.85, 1.25]
+size = [1.55, 0.80]
+origin = "left"
+bridge = true             # starts at the fist and is made as long as it must be to touch him
+[[basic_r]]
+at = 5.0
+sheet = "dust"
+life = 13
+plane = "up"
+place = [-0.20, 0.62, 0.12]
+size = [0.85, 0.85]
+grow = [0.7, 1.0]
+layer = "under"
+[[basic_l]]               # only when the foe is further than his arm: the hook alone would not reach him
+at = 5.4
+sheet = "thrust"
+life = 4.5
+plane = "aim"
+place = [0.0, 0.85, 1.20]
+size = [1.55, 0.80]
+origin = "left"
+bridge = true
+beyond = 2.1
+[[basic_hit]]
+at = 0
+sheet = "burst"
+life = 6
+plane = "cam"
+size = [1.35, 1.35]
+grow = [0.75, 1.1]
+light = [1.0, 0.45, 0.15, 130]
+[[basic_hit]]
+at = 0
+sparks = { count = 9, speed = [5, 11], spread = 55, life = [4, 8], size = [0.34, 0.045] }
+
+# ---- Q, Hundred Fists: 5 straight, 14 hook, 23 body, 32 rising, 48 cross -----------------------------------------------------------
+[[q]]
+at = 4.6
+sheet = "thrust"
+life = 5
+plane = "aim"
+place = [0.0, 0.90, 1.30]
+size = [1.75, 0.85]
+origin = "left"
+[[q]]
+at = 31.5
+sheet = "thrust"
+life = 5.5
+plane = "aim"
+place = [0.0, 0.88, 1.45]
+size = [1.85, 1.05]
+origin = "left"
+rise = 0.35               # climbs, because the blow does
+[[q]]                     # the load: dust is pressed out from under him
+at = 38.5
+sheet = "ring"
+life = 9
+plane = "ground"
+place = [0, 0, 0.02]
+size = [2.1, 2.1]
+fade = [0.6, 0.6]
+layer = "under"
+[[q]]
+at = 46.2
+sheet = "dust"
+life = 15
+plane = "up"
+place = [-0.18, 0.80, 0.15]
+size = [1.15, 1.15]
+layer = "under"
+[[q]]                     # the cross: the fan on the ground is exactly what it hits, 80 degrees and 3.2 metres
+at = 47.7
+sheet = "fan"
+life = 6
+plane = "ground"
+place = [0, 0, 0.03]
+size = [3.36, 4.70]
+origin = "left"
+fade = [0.95, 0.7]
+layer = "under"
+[[q]]
+at = 47.5
+sheet = "thrust_big"
+life = 4.5
+plane = "aim"
+place = [0.0, 0.80, 0.95]
+size = [2.45, 1.15]
+origin = "left"
+[[q]]
+at = 48
+sheet = "crack"
+life = 40
+plane = "ground"
+place = [0.0, 1.45, 0.015]
+size = [1.9, 1.9]
+layer = "under"
+[[q_hit]]
+at = 0
+sheet = "burst"
+life = 6
+plane = "cam"
+size = [1.25, 1.25]
+grow = [0.75, 1.1]
+light = [1.0, 0.42, 0.12, 130]
+[[q_hit]]
+at = 0
+sparks = { count = 8, speed = [5, 11], spread = 55, life = [4, 8], size = [0.32, 0.045] }
+[[q_heavy]]
+at = 0
+sheet = "burst_big"
+life = 8
+plane = "cam"
+place = [0.0, 0.30, 0.0]  # past the fist, so the fist and the arm behind it stay in sight
+size = [1.8, 1.8]
+light = [1.0, 0.50, 0.16, 170]
+[[q_heavy]]
+at = 0.3
+sheet = "ring"
+life = 9
+plane = "ground"
+place = [0, 0, 0.03]
+size = [2.9, 2.9]
+layer = "under"
+[[q_heavy]]
+at = 0
+sparks = { count = 26, speed = [6, 17], spread = 62, life = [6, 13], size = [0.50, 0.06] }
+[[q_heavy]]
+at = 0.5
+sheet = "dust"
+life = 18
+plane = "up"
+place = [0.35, 0.3, 0.2]
+size = [1.5, 1.5]
+layer = "under"
+[[q_heavy]]
+at = 1
+sheet = "dust"
+life = 17
+plane = "up"
+place = [-0.45, 0.35, 0.2]
+size = [1.3, 1.3]
+flip = true
+layer = "under"
+
+# ---- W, the block: steel and gold, so nobody takes it for a hit. The arc is as wide as what it stops, 60 degrees to either side --------------------
+[[w]]                     # it snaps up with his arms
+at = 0
+sheet = "guard"
+life = 5
+plane = "flat"
+place = [0.0, 0.05, 1.05]
+size = [2.5, 2.5]
+follow = true
+[[w]]                     # and stays as a thin arc for as long as he holds it. The enemy must see at a glance: not from the front
+at = 3
+sheet = "shield"
+hold = true               # until the server says that the block is over, 75 ticks at most
+life = 72
+fps = 12
+plane = "flat"
+place = [0.0, 0.05, 1.05]
+size = [2.5, 2.5]
+fade = [0.75, 0.75]
+follow = true
+[[w_parry]]               # for every blow he parries. It may come several times in one block, so it is short and he is always seen
+at = 0
+sheet = "flash"
+life = 2.2
+plane = "cam"
+place = [0.0, 0.92, 1.22]
+size = [1.8, 1.8]
+again = 0.5               # from the second blow of the same block on, so that his arms stay in sight
+light = [1.0, 0.90, 0.65, 220]
+[[w_parry]]
+at = 0.6
+sheet = "halo"
+life = 7
+plane = "cam"
+place = [0.0, 0.92, 1.22]
+size = [1.9, 1.9]
+again = 0.75
+[[w_parry]]
+at = 0
+place = [0.0, 0.92, 1.22]
+sparks = { sheet = "glint", count = 16, speed = [5, 13], spread = 85, life = [4, 10], size = [0.36, 0.05] }
+
+# ---- E, Phantom Step: a streak over the way he really went, three images of himself, dust where he leaves and where he stops ------------------
+[ghosts]                  # copies of himself, left standing on the way: his own shape with its light and shade, in crimson, with a bright edge
+at = [0.0, 2.4, 4.8]      # ticks: the stance he leaves, the low arrow, the arrow again. The first fades first
+life = 7.5
+fill = 0.72
+edge = 1.0
+[[e]]
+at = 0
+sheet = "dust"
+life = 14
+plane = "up"
+place = [0.0, -0.25, 0.18]
+size = [1.25, 1.25]
+layer = "under"
+[[e]]
+at = 0.5
+sheet = "streak"
+life = 9
+plane = "aim"
+place = [0.0, -0.2, 0.75]
+span = true               # as long as the way he has really gone
+size = [4.5, 0.55]
+origin = "left"
+fade = [0.35, 0.1]
+layer = "under"
+[[e]]
+at = 7
+sheet = "dust"
+life = 13
+plane = "up"
+place = [-0.1, 0.45, 0.12]
+size = [1.0, 1.0]
+follow = true
+layer = "under"
+
+# ---- R, Dragon Kick: leaves the ground on 6, spins, the kick is out on 24, the dragon leaves the heel on 27, lands on 36 -------------------------
+[[r]]
+at = 2.4
+sheet = "ring"
+life = 9
+plane = "ground"
+place = [0, 0, 0.02]
+size = [3.0, 3.0]
+layer = "under"
+[[r]]
+at = 2.4
+sheet = "dust"
+life = 18
+plane = "up"
+place = [0.0, 0.0, 0.2]
+size = [2.0, 2.0]
+layer = "under"
+[[r]]                   # the heel comes down: stone breaks, and the dragon comes out of the break. If the rules move the strike, all rows from here on move with it
+at = 12
+sheet = "crack"
+life = 46
+plane = "ground"
+place = [0.0, 0.9, 0.015]
+size = [3.8, 3.8]
+layer = "under"
+[[r]]
+at = 12
+sheet = "burst_big"
+life = 4
+plane = "cam"
+place = [0.0, 0.9, 0.25]
+size = [3.4, 3.4]
+light = [1.0, 0.45, 0.12, 700]
+[[r]]
+at = 12
+sheet = "ring"
+life = 10
+plane = "ground"
+place = [0, 0.9, 0.03]
+size = [5.0, 5.0]
+layer = "under"
+[[r]]
+at = 12
+place = [0, 0.9, 0.2]
+sparks = { count = 34, speed = [6, 17], spread = 110, life = [7, 16], size = [0.46, 0.06] }
+[[r]]                   # paving that flies
+at = 11.9
+place = [0, 0.9, 0.2]
+sparks = { sheet = "rock", count = 22, speed = [4, 11], spread = 180, life = [12, 20], size = [0.30, 0.17] }
+[[r]]
+at = 12.4
+sheet = "dust"
+life = 22
+plane = "up"
+place = [0.9, 0.9, 0.3]
+size = [2.1, 2.1]
+layer = "under"
+[[r]]
+at = 12.8
+sheet = "dust"
+life = 22
+plane = "up"
+place = [-0.9, 0.9, 0.3]
+size = [2.1, 2.1]
+flip = true
+layer = "under"
+
+[dragon]                  # one animal from the leap to the hit. Its body: dragon.py. It always lies on the way its head has flown
+wake = 0                  # it wakes on the press, 0.35 of its size, and is full grown on the strike
+coil = 1.2                # metres round him while he flips, one turn in 8 ticks. On 9 it dives into the ground 0.9 m ahead, under his heel
+free = 12                 # it bursts out of the broken ground along the aim. From 3 ticks later its head is where the simulation has the shot. Its tail
+                          # still unwinds from him while the head flies
+speed = 18.0              # metres a second, the simulation's
+ahead = 0.8               # metres its nose is in front of the middle of the shot
+height = 1.4
+cover = 0.24              # how much of it is drawn over a hero. Never more, or it hides who is inside. While it coils round Jinwoo only 0.08
+fade = 3.5                # ticks to burn out after it hits or has flown its 15 metres
+[[r_hit]]
+at = 0
+sheet = "burst_big"
+life = 11
+plane = "cam"
+size = [2.9, 2.9]
+light = [1.0, 0.45, 0.12, 400]
+[[r_hit]]
+at = 0
+sheet = "ring"
+life = 10
+plane = "ground"
+place = [0, 0, -1.1]
+size = [3.6, 3.6]
+layer = "under"
+[[r_hit]]
+at = 0
+sparks = { count = 34, speed = [7, 19], spread = 75, life = [7, 15], size = [0.55, 0.065] }
+
+# ---- victory: steel on steel, then one burning fist ----------------------------------------------------------------------------------
+[[victory]]
+at = 16
+sheet = "flash"
+life = 3
+plane = "cam"
+place = [0.0, 0.62, 1.15]
+size = [1.9, 1.9]
+[[victory]]
+at = 16
+place = [0, 0, 0]
+sparks = { sheet = "glint", count = 12, speed = [4, 9], spread = 110, life = [5, 9], size = [0.30, 0.04] }
+
+# ---- the burning fists: only while the last blow of Q is loaded, and for as long as the power stolen with W lasts. In flight the ribbon takes over ----
+[flames]
+both = ["w_parry"]
+q = [[0, 0.0], [36, 0.0], [40, 0.7], [45.5, 1.2], [46.5, 0.0]]
+w_parry = [[0, 0.0], [2, 1.0], [9, 0.7], [205, 0.7], [210, 0.0]]      # from the last parry on: the strength he took
+size = [0.62, 0.34]       # metres at strength 1
+
+# ---- the aura: one skin of light round him, closest at the hips, widest at shoulders and forearms. It grows with every blow of Q ---------------
+# Unity: a second pass on his own mesh, pushed out along the normals by reach x noise that climbs, back faces only, plus a rim light on him
+[aura]
+reach = 0.21              # metres it stands off him at strength 1
+glow = 0.42               # the soft light round it
+rim = 0.55                # light on his own outline
+r = [[0, 0.3], [1.5, 1.0], [3, 1.3], [5, 0.9], [8, 1.2], [12, 1.7], [16, 0.7], [22, 0.0]]
+w_parry = [[0, 0.0], [2, 1.0], [10, 0.5], [205, 0.35], [210, 0.0]]
+victory = [[0, 0.0], [15.5, 0.0], [17, 0.9], [24, 0.3], [34, 0.4], [37, 1.2], [60, 0.7], [70, 0.6]]
+q = [[0, 0.0], [4, 0.25], [6, 0.40], [13, 0.36], [15, 0.58], [22, 0.54], [24, 0.76], [31, 0.72], [33, 0.94], [44, 1.2], [48, 1.4], [52, 0.9], [57, 0.0]]
+
+# ---- stunned: three small stars that circle over his head for as long as it lasts. The same sign for every hero ----------------------------------
+[daze]
+above = 0.40              # metres over the head
+radius = 0.30
+size = 0.27
+turn = 9.0                # degrees a tick

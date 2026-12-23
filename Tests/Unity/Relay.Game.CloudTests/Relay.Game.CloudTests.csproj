@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
   <ItemGroup>
-    <!-- What Unity runs in edit mode runs here too, all but these three: they test the editor itself, and there is none here.
+    <!-- What Unity runs in edit mode runs here too, all but these four: they test the editor itself, and there is none here.
          That all of it compiles with what its .asmdef lists is the work of Relay.Game.EditModeTests beside this. -->
-    <Compile Include="$(Assets)Tests/EditMode/**/*.cs" Exclude="$(Assets)Tests/EditMode/BuildTests.cs;$(Assets)Tests/EditMode/ProjectSetupTests.cs;$(Assets)Tests/EditMode/HeroImportTests.cs" LinkBase="EditMode" />
-    <Compile Include="*.cs;Shop/**/*.cs" />
+    <Compile Include="$(Assets)Tests/EditMode/**/*.cs" Exclude="$(Assets)Tests/EditMode/BuildTests.cs;$(Assets)Tests/EditMode/ProjectSetupTests.cs;$(Assets)Tests/EditMode/HeroImportTests.cs;$(Assets)Tests/EditMode/SoundImportTests.cs" LinkBase="EditMode" />
+    <Compile Include="*.cs;Shop/**/*.cs;Sound/**/*.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />

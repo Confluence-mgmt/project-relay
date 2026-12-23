@@ -41,6 +41,10 @@ namespace UnityEngine
         private string file;
         internal AudioClip() { }
 
+        /// <summary>Only Unity knows these.</summary>
+        public int channels => throw new NotSupportedException();
+        public int frequency => throw new NotSupportedException();
+
         internal string File => file ??= name.Substring(name.LastIndexOf('/') + 1);
 
         public float length

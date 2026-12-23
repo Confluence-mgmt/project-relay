@@ -16,7 +16,7 @@ namespace Relay.Game.TestKit
 
         private readonly Queue<ChannelMessage> toClient = new Queue<ChannelMessage>();
         private readonly byte[] buffer = new byte[MessageCodec.MaxMessageBytes];
-        private int lastEvent, lastAnnouncement;
+        private int lastEvent, lastAnnouncement, lastSmithEvent;
         private SnapshotMessage lastFull;
 
         public ChannelState State { get; private set; } = ChannelState.Open;
@@ -67,6 +67,17 @@ namespace Relay.Game.TestKit
 
         public void Announce(int tick, MatchEventKind kind, int unit, int other = 0, int amount = 0, Team? team = null) =>
             Tell(new AnnouncementMessage(tick, ++lastAnnouncement, kind, unit, other, team, null, amount));
+
+        /// <summary>Something the Smith did.</summary>
+        public void Smithed(int tick, SmithEventKind kind, int hero = EntityIds.None, Team? team = null, Vec2? place = null, Vec2? way = null, ClaimBreak why = ClaimBreak.None, SmithLane? lane = null) =>
+            Tell(new SmithEventMessage(tick, ++lastSmithEvent, kind, hero, team, place, way is Vec2 to ? Way(to) : (Vec2?)null, why, lane));
+
+        /// <summary>As the rules write a direction.</summary>
+        public static Vec2 Way(Vec2 to)
+        {
+            Direction way = Direction.From(to);
+            return new Vec2(way.X, way.Y);
+        }
 
         /// <summary>What a match tells: all gates and cores, which are always shown, and whoever else a test puts there.</summary>
         /// <param name="others">Lowest id first. One with the id of a structure takes its place.</param>

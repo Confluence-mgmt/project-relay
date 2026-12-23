@@ -12,7 +12,7 @@ namespace Relay.Game
         /// <summary>Why an order was not even sent.</summary>
         public static string NotTaken(MatchClient client, OrderMark order) =>
             client.Status != ClientStatus.Playing || client.State.Newest.Tick == 0 ? "The match has not started yet."
-            : order.TargetId != EntityIds.None && !Interpolation.TryFind(client.State.Newest, order.TargetId, out _) ? "You do not see him any more."
+            : order.TargetId != EntityIds.None && !client.State.Newest.Shows(order.TargetId) ? "You do not see that one any more."
             : Interpolation.TryFind(client.State.Newest, client.HeroId, out _) ? "Too much at once. Press it again."
             : "Your hero is not there.";
 
@@ -76,6 +76,10 @@ namespace Relay.Game
         public static string Welcome(Team own) =>
             $"Go! {NameOf(own == Team.Blue ? Team.Red : Team.Blue)} comes from the {(own == Team.Blue ? "right" : "left")}. Walk to the middle of the map.";
 
+        /// <summary>For a whole match, where nobody has to look for anybody.</summary>
+        public static string WelcomeToMatch(Team own) =>
+            $"You are {NameOf(own)}. Break the two gates in the {(own == Team.Blue ? "east" : "west")}, and then the core.";
+
         /// <summary>Who won, as the server said it.</summary>
         public static string Winner(FinishMessage result) => result.Outcome switch
         {
@@ -98,6 +102,10 @@ namespace Relay.Game
             string why = result.Reason switch
             {
                 FinishReason.HeroDefeated => "",
+                FinishReason.CoreDestroyed => ", the core is broken",
+                FinishReason.RingCaptured => ", the ring is taken",
+                FinishReason.TimeScore => ", by what was left at 15:00",
+                FinishReason.OvertimeDraw => ", nobody took the ring in time",
                 FinishReason.TimeLimit => ", time is up",
                 FinishReason.Abandoned => ", everyone left",
                 FinishReason.ServerFault => ", the server stopped",

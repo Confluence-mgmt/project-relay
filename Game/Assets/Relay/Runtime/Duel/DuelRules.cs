@@ -11,8 +11,15 @@ namespace Relay.Game
     /// </summary>
     public static class DuelRules
     {
-        /// <summary>Makes the map the first time, which takes a moment. So ask before a match, never during one.</summary>
-        public static OwnHeroRules Of(bool isPractice) =>
-            new OwnHeroRules(Enumerable.Repeat(isPractice ? JinwooKit.Practice : JinwooKit.Hero, WorldState.SeatCount).ToArray(), MatchMaps.Crossroads.Map);
+        /// <summary>Makes the map the first time, which takes a moment. So ask before a match, never during one. Any thread may ask.</summary>
+        /// <param name="isPractice">See <see cref="LaunchOptions.IsPractice"/>.</param>
+        /// <param name="isMatch">With minions, gates and camps, see <see cref="LaunchOptions.IsMatch"/>. That takes some seconds.</param>
+        public static OwnHeroRules Of(bool isPractice, bool isMatch = false)
+        {
+            MatchMap map = isMatch ? MatchMaps.FullCrossroads.Map : MatchMaps.Crossroads.Map;
+            // Otherwise the picture would stand still when a gate falls, and new ways are made.
+            if (isMatch) map.MakeAll();
+            return new OwnHeroRules(Enumerable.Repeat(isPractice ? JinwooKit.Practice : JinwooKit.Hero, WorldState.SeatCount).ToArray(), map);
+        }
     }
 }

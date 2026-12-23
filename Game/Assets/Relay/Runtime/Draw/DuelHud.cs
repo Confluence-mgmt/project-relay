@@ -22,8 +22,10 @@ namespace Relay.Game
         private readonly float[] castAt = { -10f, -10f, -10f, -10f };
         private string message = "";
         private float messageUntil = -10f;
-        private GUIStyle text;
         private float scale = 1f;
+
+        /// <summary>For whatever else is written on this picture.</summary>
+        public HudPen Pen { get; } = new HudPen();
 
         /// <summary>For a new match: nothing that was said or pressed before is shown any more.</summary>
         public void Forget()
@@ -52,7 +54,7 @@ namespace Relay.Game
             Panel(view, title, Color.white, line);
         }
 
-        public void Draw(Camera view, DuelSession session, IReadOnlyList<HeroPose> poses, IReadOnlyList<HeroBar> bars)
+        public void Draw(Camera view, DuelSession session, IReadOnlyList<HeroPose> poses, IReadOnlyList<HeroBar> bars, IReadOnlyList<UnitPose> units)
         {
             if (!Prepare(view)) return;
             MatchClient client = session.Client;
@@ -62,7 +64,7 @@ namespace Relay.Game
             for (int i = 0; i < poses.Count; i++)
                 if (HeroBar.TryFind(bars, poses[i].EntityId, out var bar) && bar.Hp > 0)
                     DrawWorldBar(view, poses[i], bar, bar.EntityId == client.HeroId, bar.EntityId == client.HeroId ? session.Own.Shield : 0);
-            foreach (var note in session.Casts.Notes) DrawNote(view, note, poses, session.Picture.Now);
+            foreach (var note in session.Casts.Notes) DrawNote(view, note, poses, units, session.Picture.Now);
 
             var top = new Rect(area.center.x - 330 * scale, area.y + 8 * scale, 660 * scale, 34 * scale);
             Fill(top, new Color(0f, 0f, 0f, 0.55f));
@@ -96,18 +98,22 @@ namespace Relay.Game
         }
 
         // The shield comes after the HP, in white. When both are more than the bar can hold, the whole bar stands for more.
-        private static void FillLife(Rect frame, in HeroBar bar, int shield, Color color)
+        private void FillLife(Rect frame, in HeroBar bar, int shield, Color color)
         {
             float whole = Mathf.Max(bar.MaxHp, bar.Hp + shield), life = frame.width * bar.Hp / whole;
             Fill(new Rect(frame.x, frame.y, life, frame.height), color);
             if (shield > 0) Fill(new Rect(frame.x + life, frame.y, frame.width * shield / whole, frame.height), new Color(0.88f, 0.92f, 1f));
         }
 
-        private void DrawNote(Camera view, in NoteShow note, IReadOnlyList<HeroPose> poses, double now)
+        private void DrawNote(Camera view, in NoteShow note, IReadOnlyList<HeroPose> poses, IReadOnlyList<UnitPose> units, double now)
         {
-            if (!Interpolation.TryFind(poses, note.TargetId, out var hero)) return;
+            MapPoint place;
+            float above = BarAboveMetres;
+            if (Interpolation.TryFind(poses, note.TargetId, out var hero)) place = hero.Position;
+            else if (DrawnUnits.TryFind(units, note.TargetId, out var unit)) (place, above) = (unit.Position, unit.Height + 0.4f);
+            else return;
             float age = Mathf.Clamp01((float)(now - note.Tick) / CastBook.NoteTicks);
-            Vector2 at = OnScreen(view, hero.Position, BarAboveMetres + 0.9f + 1.4f * age);
+            Vector2 at = OnScreen(view, place, above + 0.9f + 1.4f * age);
             Color color = note.Kind == NoteKind.Blocked ? Palette.Gold : note.Kind == NoteKind.Damage || note.Kind == NoteKind.Executed ? Color.white : Palette.Pale;
             // Beside each other, so a blocked hit and a status can both be read.
             float aside = note.Kind == NoteKind.Status ? 70 * scale : note.Kind == NoteKind.Shield ? -70 * scale : 0f;
@@ -185,39 +191,19 @@ namespace Relay.Game
             Write(new Rect(panel.x, panel.y + 95 * scale, panel.width, 85 * scale), lines, 24, Color.white);
         }
 
-        // Unity calls OnGUI for more than drawing. False for all the rest.
         private bool Prepare(Camera view)
         {
-            if (Event.current.type != EventType.Repaint) return false;
-            text ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow, richText = false };
-            // Sizes are for 1080 lines. A half-screen window gets smaller ones, but not so small that they cannot be read.
-            scale = Mathf.Max(0.62f, view.pixelRect.height / 1080f);
+            if (!Pen.Prepare(view)) return false;
+            scale = Pen.Scale;
             return true;
         }
 
-        private void Write(Rect where, string what, int size, Color color)
-        {
-            text.fontSize = Mathf.Max(11, Mathf.RoundToInt(size * scale));
-            text.normal.textColor = new Color(0f, 0f, 0f, color.a * 0.8f);
-            text.Draw(new Rect(where.x + 1, where.y + 1, where.width, where.height), what, false, false, false, false);
-            text.normal.textColor = color;
-            text.Draw(where, what, false, false, false, false);
-        }
+        private void Write(Rect where, string what, int size, Color color) => Pen.Write(where, what, size, color);
 
-        private static void Fill(Rect where, Color color) =>
-            GUI.DrawTexture(where, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, color, 0f, 0f);
+        private void Fill(Rect where, Color color) => Pen.Fill(where, color);
 
-        // GUI counts from the top of the window, the camera from the bottom.
-        private static Rect Area(Camera view)
-        {
-            Rect area = view.pixelRect;
-            return new Rect(area.x, Screen.height - area.yMax, area.width, area.height);
-        }
+        private static Rect Area(Camera view) => HudPen.Area(view);
 
-        private static Vector2 OnScreen(Camera view, MapPoint map, float height)
-        {
-            Vector3 at = view.WorldToScreenPoint(new Vector3(map.X, height, map.Y));
-            return new Vector2(at.x, Screen.height - at.y);
-        }
+        private static Vector2 OnScreen(Camera view, MapPoint map, float height) => HudPen.OnScreen(view, map, height);
     }
 }

@@ -82,6 +82,8 @@ namespace Relay.Game.Tests
             string script = File.ReadAllText(Path.Combine(Root, "scripts", "play-duel.ps1"));
             StringAssert.Contains("'--kit', $kit,", script);
             StringAssert.Contains($"'{LaunchOptions.KitArgument}', $kit,", script);
+            StringAssert.Contains("'--map', $map,", script);
+            StringAssert.Contains($"'{LaunchOptions.MapArgument}', $map,", script);
         }
 
         /// <summary>Windows PowerShell 5.1 reads a file without a mark in the old Windows alphabet, so anything but plain letters breaks it.</summary>

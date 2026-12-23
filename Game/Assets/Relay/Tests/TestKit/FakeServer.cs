@@ -16,7 +16,7 @@ namespace Relay.Game.TestKit
 
         private readonly Queue<ChannelMessage> toClient = new Queue<ChannelMessage>();
         private readonly byte[] buffer = new byte[MessageCodec.MaxMessageBytes];
-        private int lastEvent;
+        private int lastEvent, lastAnnouncement;
         private SnapshotMessage lastFull;
 
         public ChannelState State { get; private set; } = ChannelState.Open;
@@ -36,16 +36,41 @@ namespace Relay.Game.TestKit
         /// <summary>What the player is told about his own hero from now on. As it is at the start, until a test sets it.</summary>
         public OwnSnapshot Mine { get; set; } = Own();
 
+        /// <summary>The units, gold and all else of a whole match from now on. Null, as it is until a test sets it: a duel.</summary>
+        public MatchSnapshot Match { get; set; }
+
         /// <summary>A full snapshot.</summary>
-        public void Show(int tick, params HeroSnapshot[] heroes) => Tell(lastFull = new SnapshotMessage(tick, Orders.Count, heroes, Mine));
+        public void Show(int tick, params HeroSnapshot[] heroes) => Tell(lastFull = new SnapshotMessage(tick, Orders.Count, heroes, Mine, Match));
 
         /// <summary>The same as only what is different from the last full one, which is what the real server sends most of the time.</summary>
-        public void ShowChanges(int tick, params HeroSnapshot[] heroes) => Tell(new SnapshotMessage(tick, Orders.Count, heroes, Mine).DeltaFrom(lastFull));
+        public void ShowChanges(int tick, params HeroSnapshot[] heroes) => Tell(new SnapshotMessage(tick, Orders.Count, heroes, Mine, Match).DeltaFrom(lastFull));
 
         public void RefuseOrder(int sequence, OrderRefusal why) => Tell(new OrderRefusedMessage(sequence, why));
 
         public void Happen(int tick, int castId, int source, int target, SimEventKind kind, int amount = 0, bool isLethal = false) =>
             Tell(new CombatEventMessage(tick, ++lastEvent, castId, source, target, kind, amount, isLethal ? SimEventFlags.Lethal : SimEventFlags.None));
+
+        public void Announce(int tick, MatchEventKind kind, int unit, int other = 0, int amount = 0, Team? team = null) =>
+            Tell(new AnnouncementMessage(tick, ++lastAnnouncement, kind, unit, other, team, null, amount));
+
+        /// <summary>What a match tells: all gates and cores, which are always shown, and whoever else a test puts there.</summary>
+        /// <param name="others">Lowest id first. One with the id of a structure takes its place.</param>
+        public static MatchSnapshot Units(int gold = 0, IReadOnlyList<CampTimerSnapshot> timers = null, IReadOnlyList<HeroReturn> returns = null, params UnitSnapshot[] others)
+        {
+            var units = Relay.Content.MatchMaps.FullCrossroads.Map.Field.Structures
+                .Select((s, i) => new UnitSnapshot(EntityIds.FirstStructure + i, s.Kind, s.Team, s.Place, Direction.From(new Vec2(1, 0)), LaneNumbers.Of(s.Kind).MaxHp))
+                .Where(s => others.All(o => o.Id != s.Id)).Concat(others).OrderBy(u => u.Id).ToArray();
+            return new MatchSnapshot(gold, new MatchPhase(MatchStatus.Playing), timers ?? Array.Empty<CampTimerSnapshot>(), returns ?? Array.Empty<HeroReturn>(), units);
+        }
+
+        public static UnitSnapshot Minion(int id, Team team, int x, int y, UnitKind kind = UnitKind.MeleeMinion, int? hp = null, UnitAttack? attack = null) =>
+            new UnitSnapshot(id, kind, team, new Vec2(x, y), Direction.From(new Vec2(team == Team.Blue ? 1 : -1, 0)), hp ?? LaneNumbers.Of(kind).MaxHp, attack);
+
+        public static UnitSnapshot Camp(int id, int x, int y, CampMode mode = CampMode.Calm, int? hp = null, UnitAttack? attack = null, int faceX = 1)
+        {
+            var kind = (CampKind)((id - EntityIds.FirstCamp) % 3 + 1);
+            return new UnitSnapshot(id, UnitKind.Camp, null, new Vec2(x, y), Direction.From(new Vec2(faceX, 0)), hp ?? CampNumbers.Of(kind).MaxHp, attack, kind, mode);
+        }
 
         public void Finish(MatchOutcome outcome, int tick) => Tell(new FinishMessage(MatchId, outcome, FinishReason.HeroDefeated, tick, 1));
 

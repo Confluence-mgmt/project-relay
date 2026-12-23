@@ -10,6 +10,15 @@ namespace Relay.Game
     {
         public bool RightClick, Stop, Hold, Q, W, E, R;
 
+        /// <summary>B. Recall comes with ticket T-080.</summary>
+        public bool Recall;
+
+        /// <summary>A click on the small map: a place to walk to, whoever stands there.</summary>
+        public MapPoint? WalkTo;
+
+        /// <summary>The cursor in the window, from its lower left corner.</summary>
+        public UnityEngine.Vector2 Mouse;
+
         /// <summary>The point of the ground under the cursor. It may be outside the map.</summary>
         public MapPoint Cursor;
     }
@@ -47,13 +56,16 @@ namespace Relay.Game
         private const float ClickSlack = 0.25f;
 
         /// <summary>A body rises straight up, and the camera looks down at an angle. So its head covers ground this far north of its feet.</summary>
-        private static readonly float HeadNorth = (BodyHeight - BodyRadius) / (float)Math.Tan(CameraFraming.PitchDegrees * Math.PI / 180.0);
+        private static readonly float TanPitch = (float)Math.Tan(CameraFraming.PitchDegrees * Math.PI / 180.0);
+        private static readonly float HeadNorth = (BodyHeight - BodyRadius) / TanPitch;
+        private const float SmallestTarget = 0.45f;
 
         /// <param name="client">Gets the orders. They leave with its next packet.</param>
         /// <param name="pressed">In this frame.</param>
         /// <param name="shown">The heroes as the player saw them when he pressed.</param>
         /// <param name="marks">One is added for each order.</param>
-        public static void Apply(MatchClient client, in DuelButtons pressed, IReadOnlyList<HeroPose> shown, List<OrderMark> marks)
+        /// <param name="units">The same for minions, gates, cores and camps. Null for none.</param>
+        public static void Apply(MatchClient client, in DuelButtons pressed, IReadOnlyList<HeroPose> shown, List<OrderMark> marks, IReadOnlyList<UnitPose> units = null)
         {
             // Orders from before the first tick would mostly be thrown away, so none are given.
             var newest = client.State.Newest;
@@ -63,22 +75,28 @@ namespace Relay.Game
             if (pressed.Hold) Mark(Verb.Hold, EntityIds.None, isRunning && client.Hold(), pressed.Cursor, marks);
             if (pressed.RightClick)
             {
-                int enemy = EnemyAt(shown, TeamOf(client), pressed.Cursor);
+                int enemy = EnemyAt(shown, TeamOf(client), pressed.Cursor, units);
                 if (enemy != EntityIds.None)
                 {
                     Mark(Verb.AttackTarget, enemy, isRunning && client.Attack(enemy), pressed.Cursor, marks);
                 }
                 else
                 {
-                    Vec2 to = pressed.Cursor.ToMap();
-                    Mark(Verb.Move, EntityIds.None, isRunning && client.Move(to), MapPoint.From(to), marks);
+                    Walk(pressed.Cursor);
                 }
             }
+            if (pressed.WalkTo is MapPoint far) Walk(far);
 
             if (pressed.Q) Cast(AbilitySlot.Q, pressed.Cursor);
             if (pressed.W) Cast(AbilitySlot.W, pressed.Cursor);
             if (pressed.E) Cast(AbilitySlot.E, pressed.Cursor);
             if (pressed.R) Cast(AbilitySlot.R, pressed.Cursor);
+
+            void Walk(MapPoint place)
+            {
+                Vec2 to = place.ToMap();
+                Mark(Verb.Move, EntityIds.None, isRunning && client.Move(to), MapPoint.From(to), marks);
+            }
 
             void Cast(AbilitySlot slot, MapPoint cursor)
             {
@@ -94,7 +112,8 @@ namespace Relay.Game
         /// The living enemy under this point of the ground, as the player sees it: also when he points at the head.
         /// The nearest to the cursor wins, then the lowest id (SPEC section 04). <see cref="EntityIds.None"/> for nobody.
         /// </summary>
-        public static int EnemyAt(IReadOnlyList<HeroPose> shown, Team own, MapPoint cursor)
+        /// <param name="units">Of these too, but not a camp that goes home: nothing hurts it. Null for none.</param>
+        public static int EnemyAt(IReadOnlyList<HeroPose> shown, Team own, MapPoint cursor, IReadOnlyList<UnitPose> units = null)
         {
             int best = EntityIds.None;
             float bestDistance = BodyRadius + ClickSlack;
@@ -102,14 +121,34 @@ namespace Relay.Game
             {
                 HeroPose hero = shown[i];
                 if (hero.Team == own || !hero.IsAlive) continue;
-                MapPoint offset = cursor - hero.Position;
-                float north = Math.Max(0f, Math.Min(HeadNorth, offset.Y));
-                float distance = new MapPoint(offset.X, offset.Y - north).Length;
+                float distance = Beside(cursor, hero.Position, HeadNorth);
                 if (distance > bestDistance || (distance == bestDistance && best != EntityIds.None && hero.EntityId > best)) continue;
                 best = hero.EntityId;
                 bestDistance = distance;
             }
+            if (units == null) return best;
+            if (best == EntityIds.None) bestDistance = float.MaxValue;
+            for (int i = 0; i < units.Count; i++)
+            {
+                UnitPose unit = units[i];
+                if (!unit.CanBeAttackedBy(own)) continue;
+                // Its picture is a little wider than its body in the rules when it is small.
+                float reach = Math.Max(unit.Radius, SmallestTarget) + ClickSlack;
+                float distance = Beside(cursor, unit.Position, Math.Max(0f, unit.Height - unit.Radius) / TanPitch);
+                // The lowest id wins a tie, and those of heroes are lower than all of these.
+                if (distance > reach || distance >= bestDistance) continue;
+                best = unit.Id;
+                bestDistance = distance;
+            }
             return best;
+        }
+
+        // How far the cursor is from the ground that a body covers, from its feet to where its head hides the ground.
+        private static float Beside(MapPoint cursor, MapPoint feet, float headNorth)
+        {
+            MapPoint offset = cursor - feet;
+            float north = Math.Max(0f, Math.Min(headNorth, offset.Y));
+            return new MapPoint(offset.X, offset.Y - north).Length;
         }
 
         /// <summary>Blue has the seats 0 to 2, red 3 to 5.</summary>

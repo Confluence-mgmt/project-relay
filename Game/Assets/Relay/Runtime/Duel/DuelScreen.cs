@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Relay.Client;
 using Relay.Protocol;
 using Relay.Sim;
@@ -8,13 +9,14 @@ using UnityEngine;
 namespace Relay.Game
 {
     /// <summary>
-    /// The duel on the screen: it joins the match, hands the player's orders to the server and draws what the server says.
+    /// The duel or the whole match on the screen: it joins the match, hands the player's orders to the server and draws what the server says.
     /// The decisions are in the plain classes beside it, so they can be tested without a scene.
     /// </summary>
     public sealed class DuelScreen : MonoBehaviour
     {
         private const string NoNetwork = "This build has no network yet.\nFor a duel on this PC run scripts\\play-duel.cmd";
         private const string Choose = "Press 1 to play BLUE, 2 to play RED";
+        private const string Loading = "Making the map ...", NoRecall = "Recall is not in the game yet.";
         private const int FramesPerSecond = 120;
         private const float WelcomeSeconds = 6f;
 
@@ -33,12 +35,20 @@ namespace Relay.Game
         private DuelPainter painter;
         private MatchClient shown;
         private bool isWelcomed;
+        private MatchView match;
+        private Task<OwnHeroRules> loading; // while the map is made
 
         /// <summary>Null until a seat is chosen.</summary>
         public DuelSession Session { get; private set; }
 
         /// <summary>The heroes drawn in the last frame.</summary>
         public IReadOnlyList<HeroPose> Poses => poses;
+
+        /// <summary>What only a whole match has.</summary>
+        public MatchView Match => match;
+
+        /// <summary>False while the map is made. Then nobody can join yet.</summary>
+        public bool IsReady => rules != null;
 
         /// <summary>The HP bars of the last frame.</summary>
         public IReadOnlyList<HeroBar> Bars => bars;
@@ -50,12 +60,20 @@ namespace Relay.Game
             picture = camera.GetComponent<Camera>();
             options = launch;
             shapes = new MapShapes();
-            rules = DuelRules.Of(options.IsPractice); // now, because it takes a moment
             palette = new Palette(plain);
             painter = new DuelPainter(palette);
             MapView.Build(transform, shapes, palette);
+            match = new MatchView(transform, shapes, palette);
             Application.targetFrameRate = FramesPerSecond;
             if (options.Place != null) StartCoroutine(WindowPlace.Move(options.Place));
+            // The map of a duel takes a moment. All ways of a whole match take seconds, so the window goes on meanwhile.
+            if (options.IsMatch) loading = Task.Run(() => DuelRules.Of(options.IsPractice, isMatch: true));
+            else Begin(DuelRules.Of(options.IsPractice));
+        }
+
+        private void Begin(OwnHeroRules made)
+        {
+            rules = made;
             if (options.Seat is int seat && MatchNetwork.ConnectLocal != null) Join(() => MatchNetwork.ConnectLocal(options.Port), seat);
         }
 
@@ -69,6 +87,13 @@ namespace Relay.Game
         private void Update()
         {
             if (view == null) return;
+            if (loading != null)
+            {
+                if (!loading.IsCompleted) return;
+                OwnHeroRules made = loading.GetAwaiter().GetResult(); // throws here what went wrong there, so that the log has it
+                loading = null;
+                Begin(made);
+            }
             if (Session == null)
             {
                 if (MatchNetwork.ConnectLocal != null && DuelControls.ChosenSeat() is int seat) Join(() => MatchNetwork.ConnectLocal(options.Port), seat);
@@ -94,12 +119,16 @@ namespace Relay.Game
             bars.Clear();
             marks.Clear();
             hud.Forget();
+            match.Forget();
         }
 
         private void GiveOrders()
         {
             given.Clear();
-            DuelInput.Apply(Session.Client, DuelControls.Read(picture), poses, given);
+            DuelButtons pressed = DuelControls.Read(picture);
+            match.ReadMinimap(picture, ref pressed);
+            if (pressed.Recall && match.Panel.IsMatch) hud.Say(NoRecall);
+            DuelInput.Apply(Session.Client, pressed, poses, given, match.Units);
             foreach (var mark in given)
             {
                 marks.Add((mark, Time.unscaledTime));
@@ -118,6 +147,7 @@ namespace Relay.Game
             while (state.TryTakeEvent(out var happened))
             {
                 Session.Casts.Hear(happened, newest);
+                match.Hear(happened, newest);
                 if (happened.Kind != SimEventKind.CastStarted || happened.SourceId != Session.Client.HeroId) continue;
                 hud.HasCast((AbilitySlot)happened.Amount);
                 Session.Waiting.Started((AbilitySlot)happened.Amount);
@@ -135,33 +165,42 @@ namespace Relay.Game
             Session.Waiting.Update(newest, Session.Client.HeroId, Time.realtimeSinceStartupAsDouble);
             DrawnHeroes.At(Session.Client, Session.Clock, poses);
             HeroBar.Read(newest, bars);
+            match.Follow(Session, poses);
             if (Interpolation.TryFind(poses, Session.Client.HeroId, out var own)) view.LookAt(own.Position.ToMap());
 
             if (newest != null && newest.Tick > 0 && !isWelcomed)
             {
                 isWelcomed = true;
-                hud.Say(DuelText.Welcome(DuelInput.TeamOf(Session.Client)), WelcomeSeconds);
+                Team mine = DuelInput.TeamOf(Session.Client);
+                hud.Say(newest.Match != null ? DuelText.WelcomeToMatch(mine) : DuelText.Welcome(mine), WelcomeSeconds);
             }
 
+            match.Draw(Session, poses);
             painter.DrawHeroes(poses, Session.Casts, Session.Picture.Now, Session.Client.HeroId);
             painter.DrawCasts(poses, Session.Casts, Session.Picture.Now, Session.Clock.Shown);
             // Only when it can work at all. The answer takes it away.
             if (Session.Waiting.Slot == AbilitySlot.W && Session.Own.Buttons.Count > 0 && Session.Own.Buttons[(int)AbilitySlot.W].IsReady)
                 painter.DrawAskedGuard(own, Session.Waiting.Cursor);
             marks.RemoveAll(m => Time.unscaledTime - m.At > DuelPainter.MarkSeconds);
-            foreach (var (mark, at) in marks) painter.DrawMark(mark, Time.unscaledTime - at, poses);
+            foreach (var (mark, at) in marks) painter.DrawMark(match.Follow(mark), Time.unscaledTime - at, poses);
         }
 
         private void OnGUI()
         {
             if (view == null) return;
-            if (Session != null) hud.Draw(picture, Session, poses, bars);
-            else hud.DrawTitle(picture, "PROJECT RELAY", MatchNetwork.ConnectLocal == null ? NoNetwork : Choose);
+            if (Session == null)
+            {
+                hud.DrawTitle(picture, "PROJECT RELAY", loading != null ? Loading : MatchNetwork.ConnectLocal == null ? NoNetwork : Choose);
+                return;
+            }
+            match.DrawHud(hud.Pen, picture, Session, poses);
+            hud.Draw(picture, Session, poses, bars, match.Units);
         }
 
         private void OnDestroy()
         {
             Session?.Dispose();
+            match?.Destroy();
             palette?.Destroy();
         }
     }

@@ -39,6 +39,10 @@ namespace UnityEngine
         }
 
         public Transform transform { get; }
+        public bool activeSelf { get; private set; } = true;
+
+        /// <summary>Here only for things without a script: those would have to stop.</summary>
+        public void SetActive(bool value) => activeSelf = value;
 
         public T AddComponent<T>() where T : Component
         {
@@ -227,7 +231,18 @@ namespace UnityEngine
         public int height { get; protected set; }
     }
 
-    public sealed class Texture2D : Texture { public static Texture2D whiteTexture { get; } = new Texture2D(); }
+    public sealed class Texture2D : Texture
+    {
+        public Texture2D(int width, int height) { this.width = width; this.height = height; }
+        public static Texture2D whiteTexture { get; } = new Texture2D(4, 4);
+
+        public void SetPixels(Color[] colors)
+        {
+            if (colors.Length != width * height) throw new ArgumentException("One colour for each pixel is needed.");
+        }
+
+        public void Apply() { }
+    }
 
     public sealed class RenderTexture : Texture
     {

@@ -51,6 +51,7 @@
       "relay.game.testkit": {
         "type": "Project",
         "dependencies": {
+          "Relay.Content": "[1.0.0, )",
           "Relay.Protocol": "[1.0.0, )",
           "Relay.Sim": "[1.0.0, )"
         }

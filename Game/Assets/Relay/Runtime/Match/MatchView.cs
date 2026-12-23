@@ -1,0 +1,103 @@
+using System.Collections.Generic;
+using Relay.Client;
+using Relay.Protocol;
+using Relay.Sim;
+using UnityEngine;
+
+namespace Relay.Game
+{
+    /// <summary>
+    /// Everything on the screen that a duel does not have: units, what they do, the small map and the numbers of the match. In a duel the snapshots have
+    /// no units, and then all of this stays empty.
+    /// </summary>
+    public sealed class MatchView
+    {
+        private readonly List<UnitPose> units = new List<UnitPose>();
+        private readonly UnitPainter painter;
+        private readonly MatchHud hud = new MatchHud();
+        private readonly Minimap minimap;
+        private readonly MapShapes shapes;
+        private readonly GameObject[] towers; // by structure, as the ids go
+        private int gone; // how many structures are taken off the map
+
+        /// <param name="map">The object that <see cref="MapView"/> built the map under.</param>
+        public MatchView(Transform map, MapShapes shapes, Palette palette)
+        {
+            this.shapes = shapes;
+            painter = new UnitPainter(palette);
+            minimap = new Minimap(shapes);
+            towers = MapView.Structures(map, shapes);
+        }
+
+        public UnitFights Fights { get; private set; } = new UnitFights();
+        public MatchPanel Panel { get; } = new MatchPanel();
+
+        /// <summary>The units drawn in the last frame.</summary>
+        public IReadOnlyList<UnitPose> Units => units;
+
+        /// <summary>What the own hero is in the middle of. Nothing sets it yet: recall comes with ticket T-080.</summary>
+        public ChannelShow? Channel { get; set; }
+
+        /// <summary>Another match. All gates stand again.</summary>
+        public void Forget()
+        {
+            units.Clear();
+            Fights = new UnitFights();
+            Panel.Forget();
+            Channel = null;
+            gone = 0;
+            shapes.StandAll();
+            foreach (GameObject tower in towers) tower.SetActive(true);
+        }
+
+        public void Hear(CombatEventMessage happened, SnapshotMessage newest) => Fights.Hear(happened, newest);
+
+        /// <summary>Call it every frame, after the events and when the heroes have their places.</summary>
+        public void Follow(DuelSession session, IReadOnlyList<HeroPose> heroes)
+        {
+            MatchClient client = session.Client;
+            SnapshotMessage newest = client.State.Newest;
+            while (client.State.TryTakeAnnouncement(out var told)) Panel.Hear(told, client.HeroId, Time.realtimeSinceStartupAsDouble);
+            Panel.Read(newest, client.HeroId, session.Clock.Now, Time.realtimeSinceStartupAsDouble);
+            DrawnUnits.At(client.State.Recent, session.Clock.Shown, units);
+            Fights.Update(newest, units, heroes, session.Picture.Now);
+            for (; gone < Panel.Fallen.Count; gone++)
+            {
+                int structure = Panel.Fallen[gone] - EntityIds.FirstStructure;
+                if (structure >= towers.Length) continue;
+                towers[structure].SetActive(false);
+                shapes.Fall(structure);
+            }
+        }
+
+        public void Draw(DuelSession session, IReadOnlyList<HeroPose> heroes)
+        {
+            if (!Panel.IsMatch) return;
+            SnapshotMessage newest = session.Client.State.Newest;
+            painter.Draw(newest, units, heroes, Fights, session.Picture.Now, session.Client.HeroId);
+            for (int i = 0; i < heroes.Count; i++)
+                if (heroes[i].IsAlive && Interpolation.TryFind(newest, heroes[i].EntityId, out var hero) && hero.IsImmune) painter.DrawSafe(heroes[i]);
+        }
+
+        public void DrawHud(HudPen pen, Camera view, DuelSession session, IReadOnlyList<HeroPose> heroes)
+        {
+            if (!Panel.IsMatch || !pen.Prepare(view)) return;
+            hud.Draw(pen, view, Panel, session.Client.HeroId, Channel);
+            minimap.Draw(pen, view, units, heroes, session.Client.HeroId);
+        }
+
+        /// <summary>A right click on the small map is an order to walk there.</summary>
+        public void ReadMinimap(Camera view, ref DuelButtons pressed)
+        {
+            if (!Panel.IsMatch || !pressed.RightClick || !Minimap.TryRead(view, pressed.Mouse, out MapPoint place)) return;
+            pressed.RightClick = false;
+            pressed.WalkTo = place;
+        }
+
+        /// <summary>The mark of an order on a unit goes where the unit is now.</summary>
+        public OrderMark Follow(in OrderMark mark) => mark.TargetId != EntityIds.None && DrawnUnits.TryFind(units, mark.TargetId, out UnitPose unit)
+            ? new OrderMark(mark.Verb, unit.Position, mark.TargetId, mark.IsTaken) : mark;
+
+        public void Destroy() => minimap.Destroy();
+    }
+}

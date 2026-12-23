@@ -37,6 +37,7 @@ namespace UnityEngine.InputSystem
         public KeyControl rKey { get; } = new KeyControl();
         public KeyControl sKey { get; } = new KeyControl();
         public KeyControl hKey { get; } = new KeyControl();
+        public KeyControl bKey { get; } = new KeyControl();
         public KeyControl enterKey { get; } = new KeyControl();
         public KeyControl numpadEnterKey { get; } = new KeyControl();
         public KeyControl digit1Key { get; } = new KeyControl();

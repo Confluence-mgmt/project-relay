@@ -1,0 +1,297 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading;
+using NUnit.Framework;
+using Relay.Client;
+using Relay.Content;
+using Relay.DevNet;
+using Relay.Game.TestKit;
+using Relay.Protocol;
+using Relay.Server;
+using Relay.Sim;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityStandIns;
+
+namespace Relay.Game.Tests
+{
+    /// <summary>Only in the cloud, as <see cref="WindowTests"/>: what the window of a whole match draws, writes and costs.</summary>
+    public class MatchWindowTests
+    {
+        private const int Me = 1, Fang = 21, Shell = 22, RedUpperGate = 15;
+        private DuelScreen screen;
+        private FakeServer server;
+
+        [SetUp]
+        public void OpenGame()
+        {
+            Engine.Scenes["Boot"] = () =>
+            {
+                var camera = new GameObject("Main Camera");
+                camera.AddComponent<Camera>();
+                var boot = new GameObject("Boot").AddComponent<BootScene>();
+                boot.View = camera.AddComponent<RelayCamera>();
+                boot.Plain = new Material(new Shader());
+            };
+            UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Boot");
+            Engine.Frame();
+            screen = UnityEngine.Object.FindAnyObjectByType<DuelScreen>();
+        }
+
+        [TearDown]
+        public void CloseGame() => Engine.Clear();
+
+        private void Join()
+        {
+            server = new FakeServer();
+            screen.Join(() => server, 0);
+            Engine.Frame();
+            server.GiveSeat(0);
+        }
+
+        private void Show(int tick, params UnitSnapshot[] others)
+        {
+            server.Match = FakeServer.Units(others: others);
+            server.Show(tick, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
+            Engine.Frame();
+        }
+
+        private static string[] Words() => Engine.Writing.Where(w => w.Text != null).Select(w => w.Text).ToArray();
+
+        private static int Count(string mesh) => Engine.Shapes.Count(s => s.Mesh == mesh);
+
+        private static float Width(DrawnShape s) => (s.Place.MultiplyPoint3x4(new Vector3(1f, 0f, 0f)) - s.Place.MultiplyPoint3x4(default)).magnitude;
+
+        // The place in the window where this point of the ground is.
+        private static Vector2 On(float x, float y)
+        {
+            Vector3 at = Camera.main.WorldToScreenPoint(new Vector3(x, 0f, y));
+            return new Vector2(at.x, at.y);
+        }
+
+        private static void RightClick(Vector2 at)
+        {
+            Mouse.current.position.Value = at;
+            Mouse.current.rightButton.wasPressedThisFrame = true;
+            Engine.Frame();
+        }
+
+        [Test]
+        public void Units_and_attacks() => Engine.Run(new MatchScreenTests().Units_and_attacks());
+
+        [Test]
+        public void What_the_match_says() => Engine.Run(new MatchScreenTests().What_the_match_says());
+
+        [Test]
+        public void A_slam_circle_is_as_wide_as_it_hits_and_goes_with_the_attack()
+        {
+            Join();
+            Show(100, FakeServer.Camp(Shell, 5_000, 0, CampMode.Fighting, hp: 1_000, attack: new UnitAttack(EntityIds.None, 118)));
+            DrawnShape edge = Engine.Shapes.Single(s => s.Mesh == "Slam Edge");
+            Assert.AreEqual(CampNumbers.Of(CampKind.Shell).ReachMm / 1000f, Width(edge), 0.001f);
+            Assert.AreEqual(5f, edge.Place.MultiplyPoint3x4(default).x, 0.001f);
+            Assert.AreEqual(7, Count("Bar"));
+            Assert.Less(Engine.Shapes.Single(s => s.Mesh == "Shell").Color.a, 1.01f);
+
+            // It gives up: no circle, no bar, and one can see through it.
+            Show(102, FakeServer.Camp(Shell, 5_000, 0, CampMode.Returning, hp: 1_000));
+            Assert.AreEqual(0, Count("Slam Edge") + Count("Slam"));
+            Assert.AreEqual(6, Count("Bar"));
+            Assert.Less(Engine.Shapes.Single(s => s.Mesh == "Shell").Color.a, 0.5f);
+
+            Show(104);
+            Assert.AreEqual(6, Count("Bar"));
+            for (int i = 0; i < 20; i++) Engine.Frame();
+            Assert.AreEqual(0, Count("Shell"));
+        }
+
+        [Test]
+        public void Bars_say_the_newest_hp()
+        {
+            Join();
+            Show(100, FakeServer.Minion(101, Team.Red, 3_000, 0, hp: 90));
+            float whole = Engine.Shapes.Where(s => s.Mesh == "Bar Back").Min(Width), life = Engine.Shapes.Where(s => s.Mesh == "Bar").Min(Width);
+            Assert.AreEqual(90f / LaneNumbers.Of(UnitKind.MeleeMinion).MaxHp, life / (whole - 0.08f), 0.01f);
+            Assert.AreEqual(1, Count("Melee Minion"));
+            Assert.AreEqual(1, Count("Red Unit"));
+        }
+
+        [Test]
+        public void A_gate_that_aims_at_me_shows_it()
+        {
+            Join();
+            UnitSnapshot Gate(UnitAttack? attack) => new UnitSnapshot(RedUpperGate, UnitKind.Gate, Team.Red, new Vec2(46_000, 26_000), Direction.From(new Vec2(-1, 0)), 3_000 * 8 / 10, attack);
+            server.Match = FakeServer.Units(others: Gate(new UnitAttack(Me, 104)));
+            server.Show(100, FakeServer.Six(FakeServer.Hero(Me, 40_000, 26_000)));
+            Engine.Frame();
+            Assert.AreEqual(6f, (Engine.Shapes.Single(s => s.Mesh == "Aim").Place.MultiplyPoint3x4(new Vector3(0f, 0f, 1f)) - new Vector3(46f, 0.04f, 26f)).magnitude, 0.01f);
+            server.Match = FakeServer.Units(others: Gate(null));
+            server.Show(106, FakeServer.Six(FakeServer.Hero(Me, 40_000, 26_000)));
+            int frames = 0;
+            while (Count("Bolt") == 0 && frames++ < 30) Engine.Frame();
+            Assert.AreEqual(1, Count("Bolt"));
+            Assert.AreEqual(0, Count("Aim"));
+            for (int i = 0; i < 40; i++) Engine.Frame();
+            Assert.AreEqual(0, Count("Bolt"));
+        }
+
+        [Test]
+        public void The_right_click_attacks_units_and_the_small_map_only_walks()
+        {
+            Join();
+            Show(100, FakeServer.Minion(101, Team.Red, 5_000, 2_000), FakeServer.Minion(102, Team.Blue, -5_000, 2_000));
+            RightClick(On(5f, 2f));
+            for (int i = 0; i < 4; i++) Engine.Frame();
+            Assert.AreEqual((Verb.AttackTarget, 101), (server.Orders.Last().Verb, server.Orders.Last().TargetId));
+            Assert.IsTrue(Engine.Shapes.Any(s => s.Mesh == "Mark" && Mathf.Abs(s.Place.MultiplyPoint3x4(default).x - 5f) < 0.01f));
+            RightClick(On(-5f, 2f));
+            for (int i = 0; i < 4; i++) Engine.Frame();
+            Assert.AreEqual(Verb.Move, server.Orders.Last().Verb);
+
+            // The red upper gate on the small map: a way to go and nothing to attack.
+            Rect map = Minimap.Place(Camera.main);
+            RightClick(new Vector2(map.x + map.width * (46f + 72f) / 144f, Screen.height - (map.y + map.height * (40f - 26f) / 80f)));
+            for (int i = 0; i < 4; i++) Engine.Frame();
+            CommandIntent far = server.Orders.Last();
+            Assert.AreEqual(Verb.Move, far.Verb);
+            Assert.AreEqual(46_000, far.AimXMm, 300);
+            Assert.AreEqual(26_000, far.AimYMm, 300);
+        }
+
+        [Test]
+        public void The_words_of_a_match_are_on_the_screen()
+        {
+            Join();
+            var timers = new[] { new CampTimerSnapshot(21, CampTimerKind.Standing, 0), new CampTimerSnapshot(22, CampTimerKind.Returns, 3_000), new CampTimerSnapshot(23, CampTimerKind.Unknown, 0) };
+            server.Match = FakeServer.Units(700, timers, new[] { new HeroReturn(Me, 990), new HeroReturn(5, 930) });
+            server.Show(900, FakeServer.Six(FakeServer.Hero(Me, 0, 0, hp: 0)));
+            server.Announce(899, MatchEventKind.GoldEarned, Me, 5, 60);
+            Engine.Frame();
+            string[] words = Words();
+            foreach (string expected in new[] { "00:30", "2 gates", "700 gold", "+60", "Rank 0, next at 250", "there", "1:10", "?", "You are back in 3", "RED 2 back in 1", DuelText.WelcomeToMatch(Team.Blue) })
+                CollectionAssert.Contains(words, expected, string.Join(" | ", words));
+
+            Keyboard.current.bKey.wasPressedThisFrame = true;
+            Engine.Frame();
+            Assert.IsTrue(Words().Any(w => w.StartsWith("Recall")));
+            screen.Match.Channel = new ChannelShow("RECALL", 0.5f);
+            Engine.Frame();
+            CollectionAssert.Contains(Words(), "RECALL");
+        }
+
+        [Test]
+        public void The_next_match_has_its_gates_again()
+        {
+            Join();
+            Show(100, new UnitSnapshot(RedUpperGate, UnitKind.Gate, Team.Red, new Vec2(46_000, 26_000), Direction.From(new Vec2(-1, 0)), 0));
+            GameObject tower = screen.transform.Find("Gate RedUpper").gameObject;
+            Assert.IsFalse(tower.activeSelf);
+            Assert.AreEqual(1, Count("Rubble"));
+            CollectionAssert.Contains(Words(), "1 gate");
+            Join();
+            Engine.Frame();
+            Assert.IsTrue(tower.activeSelf);
+            Assert.IsEmpty(screen.Match.Units);
+        }
+
+        /// <summary>The options of scripts/play-match.ps1: the map is made while the window goes on, and then a real match runs.</summary>
+        [Test]
+        public void Against_the_real_server()
+        {
+            screen = new GameObject("Another").AddComponent<DuelScreen>();
+            screen.Open(UnityEngine.Object.FindAnyObjectByType<RelayCamera>(), new Material(new Shader()), LaunchOptions.Read(new[] { LaunchOptions.MapArgument, "full" }));
+            var wait = Stopwatch.StartNew();
+            while (!screen.IsReady && wait.Elapsed.TotalSeconds < 60)
+            {
+                Engine.Frame();
+                Thread.Sleep(5);
+            }
+            Assert.IsTrue(screen.IsReady);
+            Assert.AreSame(MatchMaps.FullCrossroads.Map, DuelRules.Of(false, true).Map);
+
+            var host = new MatchHost(new MatchSettings { StartPlayers = 1, Map = MatchMaps.FullCrossroads });
+            screen.Join(() =>
+            {
+                var (near, far) = MemoryChannel.CreatePair(new LinkConditions(delayMs: 40, jitterMs: 5), 3);
+                host.Add(far);
+                return near;
+            }, 0);
+            Play(60);
+            Assert.AreEqual(6, screen.Match.Units.Count);
+            host.World.Heroes[0].Position = new Vec2(-4_000, 26_000); // the test does not walk for a minute
+            Play(60);
+            // The first waves meet here after about 15 seconds.
+            int target = EntityIds.None, shots = 0, most = 0;
+            for (int i = 0; i < 60 * 40; i++)
+            {
+                host.World.Heroes[0].Hp = host.World.Heroes[0].MaxHp;
+                if (i % 20 == 0)
+                {
+                    UnitPose foe = screen.Match.Units.Where(u => u.CanBeAttackedBy(Team.Blue) && EntityIds.IsMinion(u.Id)).OrderBy(u => (u.Position - Mine()).Length).FirstOrDefault();
+                    if (foe.Id != EntityIds.None && foe.Id != target && (foe.Position - Mine()).Length < 8f)
+                    {
+                        target = foe.Id;
+                        Mouse.current.position.Value = On(foe.Position.X, foe.Position.Y);
+                        Mouse.current.rightButton.wasPressedThisFrame = true;
+                    }
+                }
+                Play(1);
+                shots = Math.Max(shots, screen.Match.Fights.Shots.Count);
+                most = Math.Max(most, screen.Match.Units.Count);
+            }
+            OwnHero own = screen.Session.Client.Own;
+            Assert.AreNotEqual(EntityIds.None, target);
+            Assert.Greater(host.World.EconomyMemory.GoldOf(0), 20, "he got a last hit");
+            Assert.AreEqual(host.World.EconomyMemory.GoldOf(0), screen.Match.Panel.Gold, 1);
+            Assert.Greater(shots, 0);
+            Assert.GreaterOrEqual(most, 6 + 15);
+            Assert.AreEqual(0, own.Faults, DuelText.Corrections(screen.Session));
+            Assert.LessOrEqual(own.Snaps, 2, DuelText.Corrections(screen.Session));
+
+            void Play(int frames)
+            {
+                for (; frames > 0; frames--)
+                {
+                    Engine.Frame();
+                    host.Advance((long)(Engine.Seconds * 1000));
+                }
+            }
+
+            MapPoint Mine() => Interpolation.TryFind(screen.Poses, Me, out HeroPose me) ? me.Position : default;
+        }
+
+        /// <summary>
+        /// What our part of a frame costs with 80 minions who fight, against the same frame without them. The numbers here are not those of
+        /// the PC: that has a graphics card, and Unity's own work comes on top.
+        /// </summary>
+        [Test]
+        public void Eighty_minions_make_nothing_new_on_a_frame()
+        {
+            (long Bytes, double Milliseconds, int Shapes) Measure(int minions)
+            {
+                Join();
+                var units = Enumerable.Range(0, minions).Select(i => FakeServer.Minion(101 + i, i % 2 == 0 ? Team.Red : Team.Blue, 800 * (i % 10) - 4_000, 700 * (i / 10) - 2_500,
+                    i % 3 == 0 ? UnitKind.RangedMinion : UnitKind.MeleeMinion, attack: new UnitAttack(101 + (i + 1) % minions, 104))).ToArray();
+                for (int round = 0; round < 40; round++) Show(100 + 2 * round, units.Select(u => new UnitSnapshot(u.Id, u.Kind, u.Team, u.Position, u.Facing, u.Hp, new UnitAttack(u.Attack.Value.TargetId, 104 + 2 * round))).ToArray());
+                // Between two snapshots, when everything has been there before.
+                for (int i = 0; i < 5; i++) Engine.Frame();
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                var watch = Stopwatch.StartNew();
+                const int frames = 5;
+                for (int i = 0; i < frames; i++) Engine.Frame();
+                watch.Stop();
+                return ((GC.GetAllocatedBytesForCurrentThread() - before) / frames, watch.Elapsed.TotalMilliseconds / frames, Engine.Shapes.Count);
+            }
+
+            Measure(80);
+            var none = Measure(0);
+            var many = Measure(80);
+            string about = $"no minions: {none.Bytes} bytes, {none.Milliseconds:0.000} ms, {none.Shapes} shapes. 80 minions: {many.Bytes} bytes, {many.Milliseconds:0.000} ms, {many.Shapes} shapes";
+            TestContext.Progress.WriteLine(about);
+            Assert.AreEqual(none.Bytes, many.Bytes, 64, about);
+            Assert.Less(many.Milliseconds, 8, about);
+        }
+    }
+}

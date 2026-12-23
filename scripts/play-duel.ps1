@@ -9,6 +9,8 @@
 param(
     # Play against the bot.
     [switch]$Bot,
+    # A whole match in one window, with minions, gates and camps, instead of a duel. scripts\play-match.cmd uses it.
+    [switch]$WholeMatch,
     # Build the game again even if nothing seems to have changed.
     [switch]$Rebuild,
     # Build what is needed, see that the game starts, and stop.
@@ -209,7 +211,7 @@ function Start-Program([string]$Exe, [string[]]$Arguments, [switch]$Tied) {
 }
 
 function Start-Window([int]$Seat, [string]$Name, [string]$Place, [int]$Width, [int]$Height) {
-    return Start-Program $Game @('-relay-seat', "$Seat", '-relay-port', "$Port", '-relay-place', $Place, '-relay-kit', $kit,
+    return Start-Program $Game @('-relay-seat', "$Seat", '-relay-port', "$Port", '-relay-place', $Place, '-relay-kit', $kit, '-relay-map', $map,
         '-screen-fullscreen', '0', '-screen-width', "$Width", '-screen-height', "$Height",
         '-logFile', (Join-Path $Artifacts "duel-$Name.log"))
 }
@@ -232,6 +234,7 @@ function Select-Port([bool]$IsAskedFor) {
 
 $failed = $false
 try {
+    if ($Bot -and $WholeMatch) { throw 'The bot of -Bot only knows the duel.' }
     [void](New-Item -ItemType Directory -Force -Path $Artifacts)
     Stop-EarlierRuns
     try {
@@ -289,6 +292,10 @@ try {
         # For the server and for the windows: both get this one, so they cannot play by different rules.
         $kit = 'practice'
         if ($RealKit) { $kit = 'real' }
+        # The same goes for the map. A match begins with one player: whoever has a seat to spare stands still until the bots come (T-081).
+        $map = 'duel'
+        $players = '2'
+        if ($WholeMatch) { $map = 'full'; $players = '1' }
         $replay = Join-Path $Artifacts 'duel-play.replay'
         $windows = @()
         $serverProcess = $null
@@ -296,7 +303,8 @@ try {
 
         Write-Host ''
         Write-Host '  Right click: move or attack     S: stop     H: hold     Q W E R: cast toward the cursor'
-        Write-Host '  Blue starts on the far left and red on the far right. Walk to the middle to meet.'
+        if ($WholeMatch) { Write-Host '  A click on the small map walks there. The first waves meet after about 15 seconds.' }
+        else { Write-Host '  Blue starts on the far left and red on the far right. Walk to the middle to meet.' }
         Write-Host '  Close a game window or this one to stop. All of it ends together.'
         Write-Host ''
 
@@ -314,7 +322,7 @@ try {
                 $botProcess = $null
                 $wasUp = $false
                 $seed = Get-Random -Minimum 1 -Maximum 1000000
-                $serverProcess = Start-Program $serverExe ($serverStartsWith + @('--port', "$Port", '--kit', $kit, '--seed', "$seed", '--replay', $replay)) -Tied
+                $serverProcess = Start-Program $serverExe ($serverStartsWith + @('--port', "$Port", '--kit', $kit, '--map', $map, '--players', $players, '--seed', "$seed", '--replay', $replay)) -Tied
             }
             if (-not $wasUp) { $wasUp = Test-PortTaken }
 
@@ -328,7 +336,7 @@ try {
 
             # The windows keep asking until a server answers.
             if ($windows.Count -eq 0) {
-                if ($Bot) { $windows += Start-Window 0 'blue' 'middle' 1280 720 }
+                if ($Bot -or $WholeMatch) { $windows += Start-Window 0 'blue' 'middle' $(if ($WholeMatch) { 1600 } else { 1280 }) $(if ($WholeMatch) { 900 } else { 720 }) }
                 else {
                     $windows += Start-Window 0 'blue' 'left' 944 531
                     $windows += Start-Window 3 'red' 'right' 944 531

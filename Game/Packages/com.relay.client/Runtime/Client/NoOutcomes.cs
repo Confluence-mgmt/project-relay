@@ -10,7 +10,7 @@ namespace Relay.Client
     internal sealed class NoOutcomes : ICastingStage, ICombatStage, IProjectileStage, IRecallStage, ILaneStage, ICampStage, ISmithStage, IEconomyStage, IEndingStage
     {
         private readonly CastingStage _casting = new CastingStage();
-        private readonly CombatStage _combat = new CombatStage(areShotsReal: false);
+        private readonly CombatStage _combat = new CombatStage();
         private readonly RecallStage _recall = new RecallStage();
 
         public void StartCasts(WorldState world, TickData tick) => _casting.StartCasts(world, tick);
@@ -18,7 +18,7 @@ namespace Relay.Client
         public void ReleaseCasts(WorldState world, TickData tick) { }
 
         public void UpdateAttacks(WorldState world, TickData tick) => _combat.UpdateAttacks(world, tick);
-        public void ReleaseAttacks(WorldState world, TickData tick) => _combat.ReleaseAttacks(world, tick);
+        public void ReleaseAttacks(WorldState world, TickData tick) => _combat.ReleaseAttacks(world, tick, areShotsReal: false);
         public void ResolveHits(WorldState world, TickData tick) { }
 
         public void FlyShots(WorldState world, TickData tick) { }

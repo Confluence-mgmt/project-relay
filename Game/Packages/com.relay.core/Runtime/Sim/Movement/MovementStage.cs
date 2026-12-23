@@ -34,14 +34,14 @@ namespace Relay.Sim
         private const int TouchingMm = 20;
 
         // Only working memory, so that a tick makes nothing new: nothing in it matters to the next one.
-        private readonly List<HeroState> _living = new List<HeroState>(WorldState.SeatCount), _bodies = new List<HeroState>(WorldState.SeatCount), _charging = new List<HeroState>(WorldState.SeatCount);
-        private readonly int[] _before = new int[WorldState.SeatCount];
-        private readonly bool[] _stands = new bool[WorldState.SeatCount];
-        private readonly List<int> _chain = new List<int>(WorldState.SeatCount);
-        private readonly List<Vec2> _turns = new List<Vec2>();
-        private readonly Separation _separation = new Separation();
-        private readonly Landings _landings = new Landings();
-        private readonly KeptArrays<Vec2> _routes = new KeptArrays<Vec2>();
+        private readonly List<HeroState> _workLiving = new List<HeroState>(WorldState.SeatCount), _workBodies = new List<HeroState>(WorldState.SeatCount), _workCharging = new List<HeroState>(WorldState.SeatCount);
+        private readonly int[] _workBefore = new int[WorldState.SeatCount];
+        private readonly bool[] _workStands = new bool[WorldState.SeatCount];
+        private readonly List<int> _workChain = new List<int>(WorldState.SeatCount);
+        private readonly List<Vec2> _workTurns = new List<Vec2>();
+        private readonly Separation _workSeparation = new Separation();
+        private readonly Landings _workLandings = new Landings();
+        private readonly KeptArrays<Vec2> _workRoutes = new KeptArrays<Vec2>();
 
         public void ApplyOrders(WorldState world, TickData tick)
         {
@@ -85,7 +85,7 @@ namespace Relay.Sim
             var ramparts = terrain as RampartTerrain;
             ITerrain ground = ramparts?.Ground ?? terrain;
             // The dead neither walk nor stand in the way. Who is in the middle of a dash is no obstacle either (ruling R69).
-            var living = _living;
+            var living = _workLiving;
             living.Clear();
             foreach (var hero in world.Heroes)
             {
@@ -94,17 +94,17 @@ namespace Relay.Sim
 
             // First they come down among those who stand there, and only then does anyone walk. Whoever walks into them on this tick pushes them like
             // everyone else, and does not take their place away: that threw a charge back by up to 1.8 m.
-            var bodies = _bodies;
+            var bodies = _workBodies;
             bodies.Clear();
-            _charging.Clear();
+            _workCharging.Clear();
             foreach (var hero in living)
             {
                 if (!Dashes.IsInTheAir(hero, world.Tick)) bodies.Add(hero);
-                if (Dashes.IsCharging(hero, world.Tick)) _charging.Add(hero);
+                if (Dashes.IsCharging(hero, world.Tick)) _workCharging.Add(hero);
             }
-            _landings.Resolve(tick.Landing, bodies, _charging, terrain);
+            _workLandings.Resolve(tick.Landing, bodies, _workCharging, terrain);
 
-            int[] before = _before; // what was left of the way
+            int[] before = _workBefore; // what was left of the way
             Array.Clear(before, 0, before.Length);
             for (int i = 0; i < living.Count; i++)
             {
@@ -131,7 +131,7 @@ namespace Relay.Sim
                 }
             }
 
-            var places = _separation.Resolve(bodies, terrain);
+            var places = _workSeparation.Resolve(bodies, terrain);
             for (int i = 0; i < bodies.Count; i++)
             {
                 if (places[i] == bodies[i].Position) continue;
@@ -141,7 +141,7 @@ namespace Relay.Sim
             }
 
             // First who got nowhere, for all, and then whose walk is over. Otherwise it would matter who comes first.
-            bool[] stands = _stands;
+            bool[] stands = _workStands;
             for (int i = 0; i < living.Count; i++)
                 stands[i] = !IsDashing(living[i], world.Tick) && (!living[i].CanWalk || !living[i].MoveGoal.HasValue || WayLeft(living[i]) >= before[i]);
             for (int i = 0; i < living.Count; i++)
@@ -178,10 +178,10 @@ namespace Relay.Sim
                 bool isAtItsEnd = hero.Route.Length == 1 && place == hero.Route[0];
                 bool canGoOn = hero.Route.Length > 0 && !isAtItsEnd && place == hero.RoutePlace;
                 if (now < hero.NextSearchTick + (hero.Order == OrderKind.Attack && canGoOn ? MoreTicksForAChase : 0)) return;
-                var turns = _turns;
+                var turns = _workTurns;
                 turns.Clear();
                 terrain.FindRoute(MapSides.Of(hero.Team), place, goal, radius, turns);
-                hero.Route = _routes.For(hero, turns.Count);
+                hero.Route = _workRoutes.For(hero, turns.Count);
                 turns.CopyTo(hero.Route);
                 hero.NextSearchTick = now + TicksBetweenSearches;
             }
@@ -304,7 +304,7 @@ namespace Relay.Sim
         /// <summary>True when a chain of heroes who get nowhere leads from this one to someone who covers the end of its way.</summary>
         private bool IsHeldUp(List<HeroState> living, bool[] stands, int self, Vec2 end)
         {
-            var chain = _chain;
+            var chain = _workChain;
             chain.Clear();
             chain.Add(self);
             for (int link = 0; link < chain.Count; link++)
@@ -346,7 +346,7 @@ namespace Relay.Sim
 
         private Vec2[] StraightTo(HeroState hero, Vec2 goal)
         {
-            var route = _routes.For(hero, 1);
+            var route = _workRoutes.For(hero, 1);
             route[0] = goal;
             return route;
         }
@@ -354,7 +354,7 @@ namespace Relay.Sim
         /// <summary>His route without its first turns.</summary>
         private Vec2[] Rest(HeroState hero, int from)
         {
-            var rest = _routes.For(hero, hero.Route.Length - from);
+            var rest = _workRoutes.For(hero, hero.Route.Length - from);
             Array.Copy(hero.Route, from, rest, 0, rest.Length);
             return rest;
         }

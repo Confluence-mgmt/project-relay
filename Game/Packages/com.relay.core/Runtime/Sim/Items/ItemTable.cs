@@ -87,7 +87,7 @@ namespace Relay.Sim
             Part(QuickString, "Quick String", 250, Plus(AttackSpeed, 400)),
 
             Middle(StoneMaul, "Stone Maul", 875, From(IronSpike), Plus(AttackDamage, 8)),
-            Middle(GreatHeart, "Great Heart", 900, From(HeartStone), Plus(Health, 60)),
+            Middle(GreatHeart, "Great Heart", 900, From(HeartStone), Plus(Health, 55)),
             Middle(RingCoat, "Ring Coat", 800, From(PlateScrap), Plus(Armor, 8)),
             Middle(WardedCloak, "Warded Cloak", 850, From(WovenCharm), Plus(MagicResist, 10)),
             Middle(SwornHammer, "Sworn Hammer", 1_050, From(IronSpike, IronSpike, SandGlass), Plus(AttackDamage, 7), Plus(Haste, 3)),
@@ -138,7 +138,7 @@ namespace Relay.Sim
         public static readonly IReadOnlyList<ItemBuild> Builds = new[]
         {
             new ItemBuild(StatTable.Jinwoo, "Iron Body", SwapWhen.OneIsMage, Hushcloak, 3, UnfallenSash, IronSoles, NettleMail, Grudgebearer, Hushcloak, Slowheart),
-            new ItemBuild(StatTable.Jinwoo, "Killing Blow", SwapWhen.TwoWearArmor, Giantfeller, 3, AmbushersKnife, ClearSoles, DeadEye, NightstepCloak, Giantfeller, UnfallenSash),
+            new ItemBuild(StatTable.Jinwoo, "Killing Blow", SwapWhen.TwoWearArmor, Giantfeller, 3, AmbushersKnife, ClearSoles, UnfallenSash, NightstepCloak, Giantfeller, DeadEye),
             new ItemBuild(StatTable.Braum, "Warrior", SwapWhen.OneHeals, Rustfang, 3, UnfallenSash, ClearSoles, Grudgebearer, Rustfang, Counterweight, NettleMail),
             new ItemBuild(StatTable.Braum, "Vanguard", SwapWhen.OneIsMageAndNoneHeals, Hushcloak, 1, NettleMail, IronSoles, Slowheart, Hushcloak, OathBanner, Pactstone),
             new ItemBuild(StatTable.Kite, "Hunter", SwapWhen.TwoWearArmor, Giantfeller, 3, Stormstring, QuickSoles, DeadEye, RedThread, Giantfeller, UnfallenSash),

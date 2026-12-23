@@ -1,0 +1,102 @@
+# Jinwoo has won. He brings the gauntlets together once, hard, on tick 16, then one fist goes up and stays there. 70 ticks, hold the end.
+name = "jinwoo_victory"
+use = "jinwoo_stance"
+ticks = 70
+ends = "proud"
+hits = []
+legs = "stand"
+
+[poses.clash]
+hips = [0, 0.03, -0.19]
+hips_rot = [-6, 10, 0]
+chest_rot = [-4, 18, 0]
+head_rot = [0, 10, 0]
+hand_r = [0.2, 0.46, 1.16]
+hand_l = [-0.2, 0.46, 1.16]
+elbow_r = 80
+elbow_l = 80
+fist_r = 20
+fist_l = 20
+
+[poses.proud]
+hips = [-0.02, 0.04, -0.05]
+hips_rot = [4, -2, 0]
+chest_rot = [10, -8, -6]
+head_rot = [2, -14, 0]
+hand_r = [0.26, 0.2, 2.02]
+guard_l = [-0.4, 0.06, -0.28]
+elbow_r = 80
+elbow_l = 80
+fist_r = 20
+fist_l = 0
+shrug_r = 14
+
+[[key]]
+at = 0
+pose = "guard"
+[[key]]            # gathers, fists wide
+at = 9
+pose = "guard"
+hips = [0, 0, -0.12]
+hips_rot = [-10, 4, 0]
+chest_rot = [-8, 2, 0]
+guard_r = [0.6, 0.18, 0.06]
+guard_l = [-0.6, 0.2, 0.06]
+elbow_r = 95
+elbow_l = 95
+[[key]]            # steel on steel
+at = 16
+pose = "clash"
+arrive = 1.3
+[[key]]
+at = 22
+pose = "clash"
+hips = [0, 0.02, -0.17]
+[[key]]
+at = 29
+pose = "guard"
+hips = [0.02, 0, -0.08]
+hips_rot = [-16, 4, 0]
+chest_rot = [-30, 8, 4]
+head_rot = [0, 6, 0]
+guard_r = [0.44, 0, -0.16]
+guard_l = [-0.36, 0.1, -0.3]
+[[key]]            # one fist to the sky
+at = 35
+pose = "proud"
+arrive = 1.2
+[[key]]
+at = 39
+pose = "proud"
+chest_rot = [12, -10, -7]
+[[key]]
+at = 52
+pose = "proud"
+chest_rot = [9, -7, -6]
+[[key]]
+at = 70
+pose = "proud"
+[[feet]]
+at = 0
+foot_l = [-0.20, 0.37, 0, 6, 0]
+foot_r = [0.27, -0.36, 0, -58, 0]
+[[feet]]
+at = 4
+foot_l = [-0.2, 0.37, 0, 6, 0]
+foot_r = [0.27, -0.36, 0, -58, 0]
+[[feet]]
+at = 5
+foot_l = [-0.2, 0.37, 0, 6, 0]
+foot_r = [0.27, -0.35, 0.05, -56, 4]
+[[feet]]
+at = 7
+foot_l = [-0.2, 0.37, 0, 6, 0]
+foot_r = [0.26, -0.24, 0.1, -48, 4]
+[[feet]]
+at = 9.6
+foot_l = [-0.2, 0.37, 0, 6, 0]
+foot_r = [0.25, -0.14, 0, -40, 0]
+[[feet]]
+at = 70
+foot_l = [-0.2, 0.37, 0, 6, 0]
+foot_r = [0.25, -0.14, 0, -40, 0]

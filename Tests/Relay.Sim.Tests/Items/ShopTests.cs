@@ -52,11 +52,11 @@ namespace Relay.Sim.Tests.Items
             foreach (var item in ItemTable.All.Where(i => i.Kind != ItemKind.Part))
             {
                 var parts = item.Parts;
-                Assert.Equal(item.CombinePrice, With(parts.ToArray()).PriceNow(item.Id));
                 foreach (var order in new[] { parts.ToArray(), parts.Reverse().ToArray(), new[] { parts[0] }, new[] { parts[^1] }, Array.Empty<ItemId>(), parts.SelectMany(PartsOf).Take(5).ToArray() })
                 {
                     var bag = With(order);
                     Assert.Equal(item.Price - order.Sum(PriceOf), bag.PriceNow(item.Id));
+                    if (order.SequenceEqual(parts)) Assert.Equal(item.CombinePrice, bag.PriceNow(item.Id));
                     Assert.Equal(ShopRefusal.None, bag.Buy(item.Id, Rich, true));
                     Assert.Equal(item.Price, bag.SpentGold);
                     Assert.Equal(item.Id, Assert.Single(bag.Slots, s => s != None));
@@ -503,7 +503,7 @@ namespace Relay.Sim.Tests.Items
             Assert.Equal((true, true, false), (thread.Heals, healer.Heals, plain.Heals));
             Assert.Equal(new[] { false, false, false, true, false, true }, StatTable.Heroes.Select(h => new EnemyLook(h, new ItemId[6]).IsMage));
 
-            Check("Killing Blow", new[] { AmbushersKnife, ClearSoles, Giantfeller, DeadEye, NightstepCloak, UnfallenSash }, (false, new[] { armored, almost, mage }), (true, new[] { armored, plain, armored }));
+            Check("Killing Blow", new[] { AmbushersKnife, ClearSoles, Giantfeller, UnfallenSash, NightstepCloak, DeadEye }, (false, new[] { armored, almost, mage }), (true, new[] { armored, plain, armored }));
             Check("Hunter", new[] { Stormstring, QuickSoles, Giantfeller, DeadEye, RedThread, UnfallenSash }, (false, new[] { armored }), (true, new[] { armored, armored }));
             Check("Iron Body", new[] { UnfallenSash, IronSoles, Hushcloak, NettleMail, Grudgebearer, Slowheart }, (false, new[] { armored, thread }), (true, new[] { plain, mage }));
             Check("Vanguard", new[] { Hushcloak, NettleMail, IronSoles, Slowheart, OathBanner, Pactstone }, (false, new[] { mage, thread }), (true, new[] { plain, mage }));

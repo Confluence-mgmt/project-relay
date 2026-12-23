@@ -113,7 +113,7 @@ namespace Relay.Game.Tests
 
             // By stat: the others go dark, and nothing moves.
             Click(Places.Chip(Array.IndexOf(ShopText.Chips, StatKind.Armor)));
-            CollectionAssert.AreEquivalent(new[] { ItemId.PlateScrap, ItemId.IronSoles, ItemId.NettleMail, ItemId.OathBanner, ItemId.Pactstone }, Bright());
+            CollectionAssert.AreEquivalent(new[] { ItemId.PlateScrap, ItemId.RingCoat, ItemId.IronSoles, ItemId.NettleMail, ItemId.OathBanner, ItemId.Pactstone }, Bright());
             Click(Places.Chip(Array.IndexOf(ShopText.Chips, StatKind.Armor)));
             Assert.AreEqual(ItemTable.All.Count, Bright().Length);
 
@@ -121,35 +121,38 @@ namespace Relay.Game.Tests
             for (int i = 0; i < 6; i++) CollectionAssert.Contains(In(Places.Goal(i)), ItemTable.Of(Shop.Goals[i]).Name);
             CollectionAssert.Contains(In(Places.Goal(0)), "next: Iron Spike");
             Assert.AreEqual(1, Words().Count(w => w.StartsWith("next")));
-            CollectionAssert.AreEquivalent(new[] { "V", "Iron Spike", "200 gold" }, In(Places.Next));
+            CollectionAssert.AreEquivalent(new[] { "V", "Iron Spike", $"{Price(ItemId.IronSpike)} gold" }, In(Places.Next));
 
             // An item: what it gives, what it does, what it is made of, what it costs, and what it changes on him.
-            Shop.Earned = 1_000;
+            Shop.Earned = 20_000;
             Shop.Buy(ItemId.PlateScrap);
+            ItemDef mail = ItemTable.Of(ItemId.NettleMail);
+            int moreArmor = mail.Of(StatKind.Armor), moreHealth = mail.Of(StatKind.Health);
+            string left = $"{mail.Price - Price(ItemId.PlateScrap)}";
             PointAt(Places.Item(ItemId.NettleMail));
             Engine.Frame();
             string[] details = In(Places.Details);
-            CollectionAssert.IsSubsetOf(new[] { "Nettle Mail", "Tank  ·  800 gold", "20 armor", "80 health", "Made of" }, details);
+            CollectionAssert.IsSubsetOf(new[] { "Nettle Mail", $"Tank  ·  {mail.Price} gold", $"{moreArmor} armor", $"{moreHealth} health", "Made of" }, details);
             StringAssert.Contains("heals 40% less for 3 s. Good when they live from basics or lifesteal", string.Join(" ", details));
-            CollectionAssert.AreEqual(new[] { "Buy for 600" }, In(Places.Buy));
+            CollectionAssert.AreEqual(new[] { $"Buy for {left}" }, In(Places.Buy));
             string[] sheet = In(Places.Sheet);
             CollectionAssert.Contains(sheet, "You with Nettle Mail");
             int health = AtLevel(1, StatKind.Health), armor = AtLevel(1, StatKind.Armor);
-            CollectionAssert.Contains(sheet, $"{health} → {health + 80}");
-            CollectionAssert.Contains(sheet, $"{armor + ItemTable.Of(ItemId.PlateScrap).Stats.Bonuses[0].Amount} → {armor + 20}", "without that of the part that goes into it");
+            CollectionAssert.Contains(sheet, $"{health} → {health + moreHealth}");
+            CollectionAssert.Contains(sheet, $"{armor + ItemTable.Of(ItemId.PlateScrap).Stats.Bonuses[0].Amount} → {armor + moreArmor}", "without that of the part that goes into it");
             CollectionAssert.Contains(sheet, $"{AtLevel(1, StatKind.AttackDamage)}", "his attack damage stays");
             Assert.AreEqual(2, sheet.Count(w => w.Contains("→")));
 
             // Everywhere it costs only what is missing.
-            CollectionAssert.Contains(In(Places.Item(ItemId.NettleMail)), "600");
-            CollectionAssert.Contains(In(Places.Goal(2)), "600");
+            CollectionAssert.Contains(In(Places.Item(ItemId.NettleMail)), left);
+            CollectionAssert.Contains(In(Places.Goal(2)), left);
             // His level and his spec count too.
             (Shop.Level, Shop.Stack) = (3, new StatSource(isItem: false, new StatBonus(StatKind.AttackDamage, 5)));
             Shop.Version++;
             Engine.Frame();
             sheet = In(Places.Sheet);
             health = AtLevel(3, StatKind.Health);
-            CollectionAssert.Contains(sheet, $"{health} → {health + 80}");
+            CollectionAssert.Contains(sheet, $"{health} → {health + moreHealth}");
             CollectionAssert.Contains(sheet, $"{AtLevel(3, StatKind.AttackDamage) + 5}");
 
             // From a piece to the item it goes into, and back.
@@ -158,8 +161,17 @@ namespace Relay.Game.Tests
             CollectionAssert.Contains(In(Places.Details), "Goes into");
             PointAt(new Rect(0f, 0f, 10f, 10f));
             Engine.Frame();
-            Click(Places.Piece(0, 4));
-            CollectionAssert.Contains(In(Places.Details), "Counterweight");
+            int into = ItemTable.All.Count(i => i.Parts.Contains(ItemId.SandGlass));
+            Click(Places.Piece(0, into));
+            CollectionAssert.Contains(In(Places.Details), ItemTable.All.First(i => i.Parts.Contains(ItemId.SandGlass)).Name);
+            // An item of parts of parts: what he has of them changes the price and his numbers, at any depth.
+            Click(Places.Item(ItemId.Hushcloak));
+            Shop.Buy(ItemId.WovenCharm);
+            PointAt(new Rect(0f, 0f, 10f, 10f));
+            Engine.Frame();
+            CollectionAssert.AreEqual(new[] { $"Buy for {Price(ItemId.Hushcloak) - Price(ItemId.WovenCharm)}" }, In(Places.Buy));
+            int resist = AtLevel(3, StatKind.MagicResist);
+            CollectionAssert.Contains(In(Places.Sheet), $"{resist + ItemTable.Of(ItemId.WovenCharm).Of(StatKind.MagicResist)} → {resist + ItemTable.Of(ItemId.Hushcloak).Of(StatKind.MagicResist)}");
         }
 
         /// <summary>Attacks a second as the match does them: never more than the cap.</summary>
@@ -177,12 +189,14 @@ namespace Relay.Game.Tests
                 ShopText.ValueOf(StatKind.AttackSpeed, new StatSheet(hero, level, new[] { new StatStack(new StatSource(isItem: true, new StatBonus(StatKind.AttackSpeed, more))) }));
         }
 
+        private static int Price(ItemId item) => ItemTable.Of(item).Price;
+
         private static int AtLevel(int level, StatKind stat) => StatTable.Jinwoo.Of(stat).HundredthsAt(level) / 100;
 
         /// <summary>By name, by stat, by what players of other games call it, and by what it does. Every word has to fit.</summary>
         [TestCase("dead", ItemId.DeadEye)]
         [TestCase("ir", ItemId.IronSpike, ItemId.IronSoles)]
-        [TestCase("ad haste", ItemId.Counterweight, ItemId.NightstepCloak)]
+        [TestCase("ad haste", ItemId.SwornHammer, ItemId.Counterweight, ItemId.NightstepCloak)]
         [TestCase("boots mr", ItemId.StillSoles)]
         [TestCase("heal cut", ItemId.NettleMail, ItemId.Rustfang, ItemId.AshVeil)]
         [TestCase("heal", ItemId.NettleMail, ItemId.Slowheart, ItemId.RedThread, ItemId.Rustfang, ItemId.AshVeil, ItemId.KindLantern)]
@@ -200,7 +214,7 @@ namespace Relay.Game.Tests
             Press(Keys.enterKey);
             Assert.AreEqual(found.FirstOrDefault(), Window.Picked);
             Assert.IsEmpty(Shop.Asked, "that only picks it");
-            Shop.Earned = 5_000;
+            Shop.Earned = 20_000;
             Press(Keys.enterKey);
             Assert.AreEqual(1, Shop.Asked.Count);
         }
@@ -241,7 +255,7 @@ namespace Relay.Game.Tests
             foreach (ItemPassive passive in Enum.GetValues(typeof(ItemPassive))) Assert.AreEqual(passive == ItemPassive.None, ShopText.Of(passive).Length == 0, $"{passive}");
             StringAssert.Contains("230% damage instead of 200%", ShopText.Of(ItemPassive.DeadEye));
             StringAssert.Contains("cut their healing by 40% for 3 s", ShopText.Of(ItemPassive.Rust));
-            foreach (ItemDef item in ItemTable.All) Assert.AreEqual(item.Kind == ItemKind.Part, ShopText.WhenToBuy(item.Id).Length == 0, item.Name);
+            foreach (ItemDef item in ItemTable.All) Assert.AreEqual(item.Kind == ItemKind.Part || item.Kind == ItemKind.Middle, ShopText.WhenToBuy(item.Id).Length == 0, item.Name);
             foreach (StatKind stat in ShopText.Stats) Assert.Less(Enumerable.Range(0, StatSign.Side * StatSign.Side).Min(i => StatSign.Distance(stat, i % StatSign.Side / 32f - 1f, i / StatSign.Side / 32f - 1f)), -0.05f, $"{stat} has no sign");
         }
 
@@ -257,12 +271,12 @@ namespace Relay.Game.Tests
             CollectionAssert.Contains(Words(), "Iron Spike is yours");
             Press(Keys.vKey);
             Assert.AreEqual(1, Shop.Asked.Count);
-            CollectionAssert.Contains(Words(), "Heart Stone: 200 more gold");
+            CollectionAssert.Contains(Words(), $"Heart Stone: {Price(ItemId.HeartStone) - Shop.Gold} more gold");
             Wait(2f);
             Assert.IsEmpty(Engine.Writing);
 
             // Double click, right click, the button and Enter.
-            Shop.Earned = 5_000;
+            Shop.Earned = 20_000;
             Press(Keys.pKey);
             Click(Places.Item(ItemId.HeartStone));
             Assert.AreEqual(1, Shop.Asked.Count, "a single click only looks");
@@ -288,13 +302,13 @@ namespace Relay.Game.Tests
             // Sell: right click, the button, the key. Take back: click and key.
             int gold = Shop.Gold;
             Click(Places.Slot(1), isRight: true);
-            Assert.AreEqual(("sell 1", gold + 560), (Shop.Asked.Last(), Shop.Gold));
+            Assert.AreEqual(("sell 1", gold + HeroBag.SalePrice(ItemId.Grudgebearer)), (Shop.Asked.Last(), Shop.Gold));
             Click(Places.Undo);
             Assert.AreEqual(("undo", gold), (Shop.Asked.Last(), Shop.Gold));
             Click(Places.Slot(2));
             PointAt(Places.Buy);
             Engine.Frame();
-            CollectionAssert.AreEqual(new[] { "Sell for 560" }, In(Places.Buy));
+            CollectionAssert.AreEqual(new[] { $"Sell for {HeroBag.SalePrice(ItemId.NettleMail)}" }, In(Places.Buy));
             CollectionAssert.Contains(In(Places.Sheet), "You without Nettle Mail");
             Click(Places.Buy);
             Assert.AreEqual("sell 2", Shop.Asked.Last());
@@ -314,9 +328,9 @@ namespace Relay.Game.Tests
         public void Says_why_not()
         {
             Press(Keys.pKey);
-            Refuse(ItemId.DeadEye, "600 more gold");
-            Assert.AreEqual(Look.Ash, Engine.Writing.First(w => w.Text == "800" && Inside(w.Place, Places.Goal(0))).Color, "nor in the list");
-            Shop.Earned = 10_000;
+            Refuse(ItemId.DeadEye, $"{Price(ItemId.DeadEye) - Shop.Gold} more gold");
+            Assert.AreEqual(Look.Ash, Engine.Writing.First(w => w.Text == $"{Price(Shop.Goals[0])}" && Inside(w.Place, Places.Goal(0))).Color, "nor in the list");
+            Shop.Earned = 50_000;
             foreach (ItemId item in new[] { ItemId.IronSoles, ItemId.DeadEye }) Shop.Buy(item);
             Refuse(ItemId.DeadEye, "You have it");
             Refuse(ItemId.QuickSoles, "Sell your boots first");
@@ -328,11 +342,11 @@ namespace Relay.Game.Tests
             Refuse(ItemId.Rustfang, "Only at home. B takes you there");
             CollectionAssert.Contains(In(Places.Where), "Only looking");
             // Also from far away he sees what he has the gold for.
-            Shop.Earned = 4_300; // 100 are left
+            Shop.Earned = Shop.Bag.SpentGold - ItemTable.StartGold + 100;
             PointAt(new Rect(0f, 0f, 4f, 4f));
             Engine.Frame();
             Assert.AreEqual(Look.Ash, PriceColor());
-            Shop.Earned = 10_000;
+            Shop.Earned = 50_000;
             Engine.Frame();
             Assert.AreEqual(Look.Brass, PriceColor());
             int asked = Shop.Asked.Count;
@@ -341,7 +355,7 @@ namespace Relay.Game.Tests
             Press(Keys.vKey);
             Assert.AreEqual(asked, Shop.Asked.Count);
 
-            Color PriceColor() => Engine.Writing.Single(w => w.Text == "800" && Inside(w.Place, Places.Item(ItemId.Rustfang))).Color;
+            Color PriceColor() => Engine.Writing.Single(w => w.Text == $"{Price(ItemId.Rustfang)}" && Inside(w.Place, Places.Item(ItemId.Rustfang))).Color;
 
             void Refuse(ItemId item, string why)
             {
@@ -749,9 +763,10 @@ namespace Relay.Game.Tests
             Assert.AreEqual(0, closed, "closed");
 
             Press(Keys.pKey);
-            Shop.Earned = 1_700;
             Shop.IsSwapSuggested = true;
-            foreach (ItemId item in new[] { ItemId.IronSoles, ItemId.Grudgebearer, ItemId.PlateScrap }) Shop.Buy(item);
+            var bought = new[] { ItemId.IronSoles, ItemId.Grudgebearer, ItemId.PlateScrap };
+            Shop.Earned = bought.Sum(Price) - ItemTable.StartGold + 100;
+            foreach (ItemId item in bought) Shop.Buy(item);
             Wait(2f);
             float unit = Places.UnitOf(stage.View);
             Rect window = Places.Of(stage.View);

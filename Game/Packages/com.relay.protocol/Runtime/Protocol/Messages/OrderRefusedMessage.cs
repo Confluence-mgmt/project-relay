@@ -47,9 +47,19 @@ namespace Relay.Protocol
             _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "This reason has no number on the wire."),
         };
 
+        /// <summary>They stand in the same order.</summary>
+        public static OrderRefusal ReasonOf(ShopRefusal reason) => reason >= ShopRefusal.NotAtHome && reason <= ShopRefusal.NothingToUndo
+            ? OrderRefusal.NotAtHome + (reason - ShopRefusal.NotAtHome)
+            : throw new ArgumentOutOfRangeException(nameof(reason), reason, "This reason has no number on the wire.");
+
+        /// <summary>For the shop window. <see cref="ShopRefusal.None"/> when it was about something else.</summary>
+        public static ShopRefusal ShopReasonOf(OrderRefusal reason) => reason >= OrderRefusal.NotAtHome && reason <= OrderRefusal.NothingToUndo
+            ? ShopRefusal.NotAtHome + (reason - OrderRefusal.NotAtHome)
+            : ShopRefusal.None;
+
         internal override MessageRefusal Check()
         {
-            if (Reason < OrderRefusal.UnknownVerb || Reason > OrderRefusal.NoSuchLane) return MessageRefusal.UnknownEnum;
+            if (Reason < OrderRefusal.UnknownVerb || Reason > OrderRefusal.NothingToUndo) return MessageRefusal.UnknownEnum;
             return Sequence >= 1 ? MessageRefusal.None : MessageRefusal.OutOfRange;
         }
 
@@ -103,5 +113,14 @@ namespace Relay.Protocol
 
         /// <summary>A ping of a lane that does not exist.</summary>
         NoSuchLane = 11,
+
+        // Of the shop, each as its ShopRefusal.
+        NotAtHome = 12,
+        TooLittleGold = 13,
+        SlotsFull = 14,
+        AlreadyOwned = 15,
+        HasBoots = 16,
+        NothingThere = 17,
+        NothingToUndo = 18,
     }
 }

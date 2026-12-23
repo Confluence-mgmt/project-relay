@@ -156,6 +156,7 @@ namespace Relay.Sim.Tests.Ending
 
         // No gold in here. It only notes when the economy ran, to see when that stops.
         void IEconomyStage.ReturnHeroes(WorldState world, TickData tick) { }
+        void IEconomyStage.Trade(WorldState world, TickData tick) { }
         void IEconomyStage.RunFountains(WorldState world, TickData tick) { }
         void IEconomyStage.Settle(WorldState world, TickData tick) => LastPayTick = world.Tick;
 

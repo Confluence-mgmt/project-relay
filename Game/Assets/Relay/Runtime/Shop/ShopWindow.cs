@@ -259,8 +259,9 @@ namespace Relay.Game
 
         private void BuyNext(IShop shop, float now)
         {
-            if (shop.Next is NextPurchase next) Buy(shop, next.Item, now);
-            else Say("You have everything", now);
+            if (!(shop.Next is NextPurchase next)) Say("You have everything", now);
+            else if (shop.WhyNot(next.Item) == ShopRefusal.None) shop.BuyNext();
+            else Buy(shop, next.Item, now); // and that says why not
         }
 
         private void Buy(IShop shop, ItemId item, float now)

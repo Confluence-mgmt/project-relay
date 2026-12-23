@@ -35,7 +35,7 @@ namespace Relay.Sim
         private ItemId[] _slots = new ItemId[ItemTable.SlotCount];
 
         // Everything as it was before each purchase and sale that can still be taken back, the latest last.
-        private List<Before> _undo = new List<Before>();
+        private Before[] _undo = Array.Empty<Before>();
 
         /// <summary>Purchases minus sales, at the prices of that moment.</summary>
         public int SpentGold { get; private set; }
@@ -43,7 +43,7 @@ namespace Relay.Sim
         /// <summary>By slot. The first is for the feet (<see cref="ItemTable.BootsSlot"/>). Selling leaves a hole, so nothing moves under a click.</summary>
         public IReadOnlyList<ItemId> Slots => _slots;
 
-        public int UndoCount => _undo.Count;
+        public int UndoCount => _undo.Length;
 
         /// <summary>What he can spend.</summary>
         /// <param name="earnedGold">Everything he was ever paid, without the gold he starts with.</param>
@@ -133,9 +133,9 @@ namespace Relay.Sim
         public ShopRefusal Undo(bool isOpen)
         {
             if (!isOpen) return ShopRefusal.NotAtHome;
-            if (_undo.Count == 0) return ShopRefusal.NothingToUndo;
-            Before last = _undo[_undo.Count - 1];
-            _undo.RemoveAt(_undo.Count - 1);
+            if (_undo.Length == 0) return ShopRefusal.NothingToUndo;
+            Before last = _undo[_undo.Length - 1];
+            _undo = _undo.AsSpan(0, _undo.Length - 1).ToArray();
             _slots = last.Slots;
             SpentGold = last.SpentGold;
             return ShopRefusal.None;
@@ -145,7 +145,7 @@ namespace Relay.Sim
         /// Everything is bought for good. When he leaves the fountain, returns to life, is hurt, casts or attacks: from then on he may have had
         /// something of it.
         /// </summary>
-        public void EndUndo() => _undo.Clear();
+        public void EndUndo() => _undo = Array.Empty<Before>();
 
         /// <param name="place">Where it goes: the slot of its first part, or the first free one.</param>
         private ShopRefusal Fits(ItemDef def, out int place)
@@ -183,22 +183,20 @@ namespace Relay.Sim
         /// <returns>A copy of the slots to change. The old ones belong to the memory now.</returns>
         private ItemId[] Remember()
         {
-            _undo.Add(new Before(_slots, SpentGold));
+            var undo = new Before[_undo.Length + 1];
+            _undo.CopyTo(undo, 0);
+            undo[_undo.Length] = new Before(_slots, SpentGold);
+            _undo = undo;
             return (ItemId[])_slots.Clone();
         }
 
-        public HeroBag Clone()
-        {
-            // No array of slots is ever written again once it is in here, so the copies may share them.
-            var clone = (HeroBag)MemberwiseClone();
-            clone._undo = new List<Before>(_undo);
-            return clone;
-        }
+        /// <summary>No array in here is ever written again, each change makes a new one. So the copies may share them.</summary>
+        public HeroBag Clone() => (HeroBag)MemberwiseClone();
 
         public void WriteTo(StateHasher hasher)
         {
             Write(hasher, _slots, SpentGold);
-            hasher.AddLength(_undo.Count);
+            hasher.AddLength(_undo.Length);
             foreach (var before in _undo) Write(hasher, before.Slots, before.SpentGold);
         }
 

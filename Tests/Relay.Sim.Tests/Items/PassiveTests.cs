@@ -1,4 +1,5 @@
 using Relay.Sim;
+using Relay.Sim.Tests.World;
 using static Relay.Sim.ItemId;
 
 namespace Relay.Sim.Tests.Items
@@ -110,13 +111,15 @@ namespace Relay.Sim.Tests.Items
             var blocked = new HeroHit(100, 7, Basic, HitKind.Physical);
             Assert.Equal((0, 0, 0), Of(Hit(99, him, foe, Basic).Change));
             PassiveRules.Blocked(blocked, him.At(100));
-            Assert.Equal((false, true, true, false), (him.Memory.HasAnswer(100 + 120), him.Memory.HasAnswer(100), him.Memory.HasAnswer(219), him.Memory.HasAnswer(220)));
+            // From the next tick on.
+            Assert.Equal((false, true, true, false), (him.Memory.HasAnswer(100), him.Memory.HasAnswer(101), him.Memory.HasAnswer(219), him.Memory.HasAnswer(220)));
 
             // The dragon is magic: it neither gets it nor uses it up. The next fist does both, 8% of 1,100.
             Assert.Equal((0, 0, 0), Of(Hit(150, him, foe, Ability, HitKind.Magic).Change));
             Assert.Equal((88, 0, 0), Of(Hit(219, him, foe, Ability).Change));
-            Assert.Equal((0, 0, 0), Of(Hit(219, him, foe, Basic).Change));
+            Assert.False(him.Memory.HasAnswer(220));
 
+            him = Jinwoo(Counterweight);
             PassiveRules.Blocked(blocked, him.At(100));
             Assert.Equal((0, 0, 0), Of(Hit(220, him, foe, Basic).Change));
             // A sting that a guard stops is no hit of a hero.
@@ -274,7 +277,7 @@ namespace Relay.Sim.Tests.Items
             Assert.False(him.Memory.IsHealingCut(11));
             // 8 + 10% of 32 from items, not of all his 67.
             Assert.Equal((0, 0, 11), Of(Hit(20, him, foe, Basic).Left));
-            Assert.Equal((true, true, false), (him.Memory.IsHealingCut(20), him.Memory.IsHealingCut(109), him.Memory.IsHealingCut(110)));
+            Assert.Equal((true, true, false), (him.Memory.IsHealingCut(21), him.Memory.IsHealingCut(109), him.Memory.IsHealingCut(110)));
             Assert.False(foe.Memory.IsHealingCut(21));
             // The sting itself meets another mail. Nothing comes back, and nobody is noted.
             ulong before = foe.Hash() ^ him.Hash();
@@ -294,7 +297,7 @@ namespace Relay.Sim.Tests.Items
             {
                 var foe = Braum();
                 Hit(50, Jinwoo(item), foe, way);
-                Assert.Equal((expected, expected, false), (foe.Memory.IsHealingCut(50), foe.Memory.IsHealingCut(139), foe.Memory.IsHealingCut(140)));
+                Assert.Equal((expected, expected, false), (foe.Memory.IsHealingCut(51), foe.Memory.IsHealingCut(139), foe.Memory.IsHealingCut(140)));
                 // Two do not add up, and the later one makes it last.
                 Hit(100, Jinwoo(item), foe, way);
                 Assert.Equal((expected, false), (foe.Memory.IsHealingCut(189), foe.Memory.IsHealingCut(190)));
@@ -409,7 +412,10 @@ namespace Relay.Sim.Tests.Items
         public void Slow_blood_meets_a_healing_cut()
         {
             var him = Braum(Slowheart);
-            him.Memory.CutHealing(0);
+            Hit(-150, Jinwoo(Rustfang), him, Basic);
+            him.Memory.Fall(); // the cut is gone, the calm is not
+            Assert.Equal(28, PassiveRules.Pulse(0, him.At(0)).Heal);
+            CutOnly(him, 0);
             Assert.Equal((16, 28), (PassiveRules.Pulse(60, him.At(60)).Heal, PassiveRules.Pulse(90, him.At(90)).Heal));
         }
 
@@ -535,12 +541,189 @@ namespace Relay.Sim.Tests.Items
                     }
                 }
             Assert.True(changed.All(c => c > 20), string.Join(" ", changed));
+        }
 
-            static ulong Hash(PassiveMemory memory)
+        private static ulong Hash(PassiveMemory memory)
+        {
+            var hasher = new StateHasher();
+            memory.WriteTo(hasher);
+            return hasher.Checksum;
+        }
+
+        /// <summary>A cut without a fight, which no item does today.</summary>
+        private static void CutOnly(Fighter target, int now)
+        {
+            var field = typeof(PassiveMemory).GetField("HealingCut", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+            object moment = field.GetValue(target.Memory)!;
+            field.SetValue(target.Memory, moment.GetType().GetMethod("At")!.Invoke(moment, new object[] { now }));
+        }
+
+        /// <summary>Two archers with lifesteal and a healing cut hit each other on the same tick. Both heal in full, whoever comes first, and both are cut after it.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_healing_cut_begins_on_the_next_tick(bool isRedFirst)
+        {
+            Fighter blue = Jinwoo(RedThread, Rustfang), red = new(4, StatTable.Jinwoo, 1, RedThread, Rustfang);
+            Assert.Equal((10, 10), Trade(100));
+            Assert.Equal((6, 6), Trade(101));
+            Assert.Equal((6, 6), Trade(190)); // the 89 ticks after the last one
+            Assert.Equal((10, 10), Trade(190 + 90));
+
+            (int Blue, int Red) Trade(int now)
             {
-                var hasher = new StateHasher();
-                memory.WriteTo(hasher);
-                return hasher.Checksum;
+                int Steal(Fighter from, Fighter to)
+                {
+                    Hit(now, from, to, Basic);
+                    return StatFormulas.Healing(StatFormulas.Lifesteal(100, from.At(now).Sheet[StatKind.Lifesteal]), 0, from.Memory.IsHealingCut(now));
+                }
+                if (!isRedFirst) return (Steal(blue, red), Steal(red, blue));
+                int second = Steal(red, blue);
+                return (Steal(blue, red), second);
+            }
+        }
+
+        /// <summary>He blocks and hits on the same tick: an older answer is still good, and the new one waits for the next tick, in either order.</summary>
+        [Fact]
+        public void A_block_and_a_hit_on_one_tick()
+        {
+            foreach (bool hasOlder in new[] { false, true })
+            {
+                var hashes = new HashSet<ulong>();
+                foreach (bool isBlockFirst in new[] { false, true })
+                {
+                    Fighter her = Jinwoo(Counterweight), foe = Braum();
+                    void Block(int now) => PassiveRules.Blocked(new HeroHit(now, 7, Basic, HitKind.Physical), her.At(now));
+                    if (hasOlder) Block(50);
+                    if (isBlockFirst) Block(100);
+                    Assert.Equal((hasOlder ? 88 : 0, 0, 0), Of(Hit(100, her, foe, Basic).Change));
+                    if (!isBlockFirst) Block(100);
+                    hashes.Add(her.Hash());
+                    Assert.Equal((88, 0, 0), Of(Hit(219, her, foe, Basic).Change));
+                    Assert.Equal((0, 0, 0), Of(Hit(219 + 1, her, foe, Basic).Change));
+                }
+                Assert.Single(hashes);
+            }
+        }
+
+        /// <summary>One sweep on two: never by seat, and never by the order of the list.</summary>
+        [Fact]
+        public void The_answer_goes_to_the_nearest()
+        {
+            Check(new[] { false, true }, new(9, 4, 5_000, 100, 1_000), new(9, 5, 4_999, 1_000, 1_000));
+            Check(new[] { true, false }, new(9, 4, 5_000, 330, 1_000), new(9, 5, 5_000, 400, 1_200)); // 33.0% and 33.3%
+            Check(new[] { false, true }, new(9, 4, 5_000, 330, 1_000), new(9, 5, 5_000, 390, 1_200)); // and 32.5%
+            Check(new[] { true, true }, new(9, 4, 5_000, 500, 1_000), new(9, 5, 5_000, 600, 1_200)); // alike
+            Check(new[] { false, true, false }, new(9, 4, 5_000, 500, 1_000), new(8, 4, 5_000, 500, 1_000), new(3, 5, 6_000, 1, 1_000)); // two casts on one, the older
+            Check(new[] { true }, new AnswerChoice(9, 4, 0, 1, 1));
+
+            // What the others do not get is still there for the one who does, whoever comes first.
+            Fighter him = Jinwoo(Counterweight), one = Braum(), two = new(5, StatTable.Braum, 1);
+            PassiveRules.Blocked(new HeroHit(5, 1, Basic, HitKind.Physical), him.At(5));
+            int More(Fighter foe, bool mayAnswer)
+            {
+                var hit = new HeroHit(10, 9, Ability, HitKind.Physical, mayAnswer);
+                int more = PassiveRules.Before(hit, him.At(10), foe.At(10)).MoreDamage;
+                PassiveRules.After(hit, him.At(10), foe.At(10));
+                return more;
+            }
+            Assert.Equal((0, 88, 0, false), (More(one, false), More(two, true), More(one, false), him.Memory.HasAnswer(11)));
+            // Two that are alike in everything both get it, and not only the first.
+            him = Jinwoo(Counterweight);
+            PassiveRules.Blocked(new HeroHit(5, 1, Basic, HitKind.Physical), him.At(5));
+            Assert.Equal((88, 88, false), (More(one, true), More(two, true), him.Memory.HasAnswer(11)));
+
+            static void Check(bool[] expected, params AnswerChoice[] all)
+            {
+                Assert.Equal(expected, all.Select(c => PassiveRules.MayAnswer(c, all)));
+                Assert.Equal(expected.Reverse(), all.Reverse().Select(c => PassiveRules.MayAnswer(c, all.Reverse().ToArray())));
+            }
+        }
+
+        /// <summary>
+        /// Six heroes with all kinds of items, and on each tick several hits and blocks among them, in the order of the casts and in any other one.
+        /// Every hit does the same and everybody remembers the same. Only the hits of one hero on one other keep their own order.
+        /// </summary>
+        [Fact]
+        public void The_order_within_a_tick_does_not_matter()
+        {
+            var items = ItemTable.All.Where(i => i.Passive != ItemPassive.None).Select(i => i.Passive).ToArray();
+            int answers = 0, blocks = 0, cuts = 0, both = 0;
+            for (int match = 0; match < 3_000; match++)
+            {
+                var random = new Random(match);
+                var owned = Enumerable.Range(0, 6).Select(_ =>
+                {
+                    var set = random.Next(2) == 0 ? new PassiveSet().With(ItemPassive.Answer) : new PassiveSet();
+                    foreach (var item in items.OrderBy(_ => random.Next()).Take(4)) set = set.With(item);
+                    return set;
+                }).ToArray();
+                var straight = Enumerable.Range(0, 6).Select(_ => new PassiveMemory()).ToArray();
+                int now = 0, cast = 1;
+                for (int tick = 0; tick < 12; tick++)
+                {
+                    now += random.Next(3) == 0 ? random.Next(300) : random.Next(1, 20);
+                    var acts = Enumerable.Range(0, random.Next(1, 8)).Select(_ =>
+                    {
+                        int from = random.Next(6);
+                        return (From: from, To: (from < 3 ? 3 : 0) + random.Next(3), Way: random.Next(2) == 0 ? Basic : Ability,
+                            Kind: random.Next(3) == 0 ? HitKind.Magic : HitKind.Physical, IsBlocked: random.Next(4) == 0, Cast: cast++);
+                    }).GroupBy(a => (a.From, a.To)).Select(g => g.First()).ToArray();
+                    // No distance is the same, so exactly one of his hits carries his answer.
+                    var choices = acts.Select(a => new AnswerChoice(a.Cast, a.To + 1, 1_000 + (a.Cast * 7919L) % 1_000, 1, 2)).ToArray();
+                    var shuffled = straight.Select(m => m.Clone()).ToArray();
+                    var order = Enumerable.Range(0, acts.Length).OrderBy(_ => random.Next()).ToArray();
+                    var one = Play(straight, Enumerable.Range(0, acts.Length));
+                    var two = Play(shuffled, order);
+                    Assert.Equal(one, two);
+                    Assert.Equal(straight.Select(Hash), shuffled.Select(Hash));
+
+                    string[] Play(PassiveMemory[] memories, IEnumerable<int> inOrder)
+                    {
+                        var results = new string[acts.Length];
+                        foreach (int i in inOrder)
+                        {
+                            var a = acts[i];
+                            // His stacks count from his next hit on, so among several of his own on one tick they are not compared here.
+                            ItemHero Hero(int seat) => new(seat + 1, owned[seat], new StatSheet(StatTable.Heroes[seat], 1, Array.Empty<StatStack>()), memories[seat]);
+                            var his = choices.Where((_, n) => acts[n].From == a.From && acts[n].Kind == HitKind.Physical).ToArray();
+                            var hit = new HeroHit(now, a.Cast, a.Way, a.Kind, a.Kind == HitKind.Physical && PassiveRules.MayAnswer(choices[i], his));
+                            if (a.IsBlocked)
+                            {
+                                PassiveRules.Blocked(hit, Hero(a.To));
+                                results[i] = "blocked";
+                                blocks++;
+                                continue;
+                            }
+                            var change = PassiveRules.Before(hit, Hero(a.From), Hero(a.To));
+                            bool isAnswer = hit.MayAnswer && owned[a.From].Has(ItemPassive.Answer) && memories[a.From].HasAnswer(now);
+                            var left = PassiveRules.After(hit, Hero(a.From), Hero(a.To));
+                            bool isCut = memories[a.From].IsHealingCut(now);
+                            results[i] = $"{Of(change)} {Of(left)} {isCut} {isAnswer}";
+                            if (isAnswer) answers++;
+                            if (isAnswer && acts.Any(o => o.IsBlocked && o.To == a.From)) both++;
+                            if (isCut) cuts++;
+                        }
+                        return results;
+                    }
+                }
+            }
+            Assert.True(answers > 2_000 && blocks > 20_000 && cuts > 5_000 && both > 300, $"{answers} {blocks} {cuts} {both}");
+        }
+
+        /// <summary>By reflection, so that a field somebody adds later is covered too.</summary>
+        [Fact]
+        public void Every_field_is_in_the_checksum()
+        {
+            Fighter him = Jinwoo(Grudgebearer, Stormstring, Counterweight, Rustfang), foe = new(4, StatTable.Sable, 1, Cinderbook, AshVeil, Hushcloak);
+            Hit(10, him, foe, Basic);
+            Hit(10, foe, him, Ability, HitKind.Magic);
+            PassiveRules.Blocked(new HeroHit(10, 9, Basic, HitKind.Physical), him.At(10));
+            foreach (var who in new[] { him, foe })
+            {
+                var tried = new List<string>();
+                Assert.Empty(StateFields.NotInChecksum(who.Memory, who.Hash, tried));
+                Assert.Equal(6 + 2 * 2 + 2 + 1 + 1 + 1 + 1 + 2 + 2 + 3, tried.Count);
             }
         }
 

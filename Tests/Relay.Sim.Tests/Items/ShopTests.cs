@@ -1,4 +1,5 @@
 using Relay.Sim;
+using Relay.Sim.Tests.World;
 using static Relay.Sim.ItemId;
 
 namespace Relay.Sim.Tests.Items
@@ -338,6 +339,16 @@ namespace Relay.Sim.Tests.Items
             Assert.NotEqual(Hash(one), Hash(other));
         }
 
+        /// <summary>The gold and the slots of every step that can be taken back too.</summary>
+        [Fact]
+        public void Every_field_is_in_the_checksum()
+        {
+            var bag = With(HeartStone, PlateScrap, NettleMail);
+            var tried = new List<string>();
+            Assert.Empty(StateFields.NotInChecksum(bag, () => Hash(bag), tried));
+            Assert.Equal(4 * (6 + 1), tried.Count);
+        }
+
         // ---- the one key ----
 
         /// <summary>The gold comes in bit by bit and he presses at once: parts first, never a detour, and at the end he has the whole build.</summary>
@@ -405,6 +416,27 @@ namespace Relay.Sim.Tests.Items
                 }
                 Assert.Null(ShopAdvice.Next(bag, Rich, goals));
             }
+        }
+
+        /// <summary>The table of ITEMS.md, line by line and in order.</summary>
+        [Fact]
+        public void The_builds()
+        {
+            Assert.Equal(new[]
+            {
+                "Jinwoo, Iron Body: Grudgebearer, Iron Soles, Nettle Mail, Unfallen Sash, Hushcloak, Slowheart",
+                "Jinwoo, Killing Blow: Ambusher's Knife, Clear Soles, Dead Eye, Nightstep Cloak, Giantfeller, Unfallen Sash",
+                "Braum, Vanguard: Nettle Mail, Iron Soles, Slowheart, Hushcloak, Oath Banner, Pactstone",
+                "Braum, Warrior: Grudgebearer, Clear Soles, Unfallen Sash, Rustfang, Counterweight, Nettle Mail",
+                "Kite, Hunter: Stormstring, Quick Soles, Dead Eye, Red Thread, Giantfeller, Unfallen Sash",
+                "Kite, Longbow: Dead Eye, Quick Soles, Giantfeller, Stormstring, Red Thread, Unfallen Sash",
+                "Sable, Flood: Cinderbook, Clear Soles, Frostglass, Ash Veil, Hollow Star, Kind Lantern",
+                "Sable, Lance: Ash Veil, Clear Soles, Hollow Star, Cinderbook, Frostglass, Unfallen Sash",
+                "Vex, Hit and Run: Nightstep Cloak, Clear Soles, Ambusher's Knife, Giantfeller, Rustfang, Dead Eye",
+                "Vex, Executioner: Ambusher's Knife, Clear Soles, Nightstep Cloak, Giantfeller, Unfallen Sash, Dead Eye",
+                "Mira, Healer: Kind Lantern, Clear Soles, Oath Banner, Frostglass, Pactstone, Ash Veil",
+                "Mira, Battlemage: Cinderbook, Clear Soles, Ash Veil, Hollow Star, Frostglass, Unfallen Sash",
+            }, ItemTable.Builds.Select(b => $"{b.Hero.Name}, {b.Spec}: {string.Join(", ", b.Items.Select(i => ItemTable.Of(i).Name))}"));
         }
 
         [Fact]

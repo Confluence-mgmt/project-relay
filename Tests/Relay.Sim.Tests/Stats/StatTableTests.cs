@@ -78,7 +78,7 @@ namespace Relay.Sim.Tests.Stats
             const int minute = 1_800;
             foreach (var (kind, health, damage) in new[] { (UnitKind.MeleeMinion, 4, 104), (UnitKind.RangedMinion, 4, 104), (UnitKind.SiegeRam, 4, 104), (UnitKind.Camp, 5, 104), (UnitKind.Gate, 0, 104), (UnitKind.Core, 0, 104) })
                 Assert.Equal((health, damage), (UnitGrowth.ExtraHealthPercent(kind, minute), UnitGrowth.DamageToHero(kind, 100, minute)));
-            Assert.Equal((12, 0), (UnitGrowth.GateArmor(minute, StatTable.GateArmorWithItems), UnitGrowth.GateArmor(minute))); // none until all that items do is alive (T-123)
+            Assert.Equal((12, 3), (UnitGrowth.GateArmor(minute, 12), UnitGrowth.GateArmor(minute)));
         }
 
         /// <summary>What a match remembers goes into its checksum: another value, another checksum.</summary>

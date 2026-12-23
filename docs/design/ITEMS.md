@@ -266,12 +266,56 @@ V buys the next step of this list. When the gold is not enough for the full item
 | Warrior against Vanguard | 60 to 40 | 57 to 43 |
 | Hunter against Longbow | 53 to 47 | 49 to 51 |
 
-- **Too many matches still reach the clock.** In League most end by the nexus. The armor of the gates decides it: with 6 a minute 70% end by the core and half are over by 14:01, with 3 it is 75% and 13:16, and a lead is worth no more than
-  before (65% and 60% at 8:00). `GateArmorWithItems` stays at 12 until attack speed, crits and passives are alive in the match, then it is measured again. **Our proposal is 6.**
+- These matches knew only the plain numbers of items. With 12 armor a minute too many of them reached the clock. Measured again with everything alive, it is 3 now: see the next part.
 - **In fights to the end the picture of the specs is the other way round:** at 10:00 Iron Body 55 to 45, Vanguard 57 to 43, Hunter 48 to 52. Both benches are right about a part of the game, so no spec was touched.
 - **Q alone never kills a healthy hero:** in the bench it takes at most 81% of Kite, with the largest bonus for a block. `OneButtonTests` tries every set of four and five damage items. For that Red Thread has 21 AD and Giantfeller 20.
   With 24 and 21 one set of five killed Kite.
 - These matches are of the bots before T-097. The new ones are more careful at gates.
+
+### Everything alive: crits, passives, specs and pace (T-131)
+
+The first measurement in which items do all they say, in the real match and with no throwaway code: relay-1.46, League's prices, 480 whole matches a column, Braum solo, Jinwoo jungle, Kite carry on both sides, specs and
+upgrades by chance. Give or take 2 to 4.
+
+| Armor of a gate, a minute | Bots | Half are over by | Reach 15:00 | Ended by the core | Ahead in gold at 8:00 wins | At 10:00 | Takedowns |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 0 | regular | 12:42 | 18% | 82% | 66% | 66% | 12.4 |
+| | strong | 11:50 | 18% | 83% | 63% | 64% | 7.9 |
+| **3, now** | **regular** | **13:44** | **30%** | **70%** | **64%** | **64%** | **13.4** |
+| | **strong** | **12:27** | **22%** | **78%** | **64%** | **63%** | **8.5** |
+| 6 | regular | 14:48 | 44% | 56% | 62% | 63% | 14.0 |
+| | strong | 13:13 | 23% | 77% | 61% | 62% | 8.7 |
+| 12 | regular | 15:00 | 66% | 34% | 63% | 64% | 14.7 |
+| | strong | 14:04 | 35% | 65% | 59% | 64% | 9.2 |
+
+- **Gates get 3 armor a minute** (`StatTable.GateArmorPerMinute`). The target is that half are over between 12:30 and 14:00 and at most 30% reach the clock (`PACE.md`). Only 3 does that, but for 3 seconds of the strong bots.
+  Before the measurement we proposed 6: attack speed, crits and passives end matches faster than we thought, but not that fast.
+- **A lead is worth 64%** at 8:00, inside of the 60 to 75% that we want.
+
+| Wins of 100, with 3 | Regular | Strong |
+|---|---:|---:|
+| Killing Blow against Iron Body | 53 to 47 | 53 to 47 |
+| Warrior against Vanguard | 50 to 50 | 53 to 47 |
+| Hunter against Longbow | 47 to 53 | **57 to 43** |
+
+- **The specs are close now.** Before (T-127) Killing Blow won 62 and 66, Warrior 60 and 57. Only Hunter in the hands of strong bots is above our limit of 55. We left her: no fine tuning before the polish.
+
+| Half of those who get it have it by, with 3 | First full item | Second | Third |
+|---|---:|---:|---:|
+| Regular | 5:03, all | 10:12, 92% | 12:38, 41% |
+| Strong | 4:54, all | 10:03, 85% | 12:31, 26% |
+
+**How a hit is worked out,** when a hero hits a hero. Always in this order, and every passive at most once:
+1. Before the damage: first his spec, then his items. A crit multiplies the basic or the punch. What Ambush or Answer add comes after the crit.
+2. A guard. If it stops the hit, a crit is spent, Answer is armed, and no other passive hears of the hit.
+3. Pact takes its 12% away for the friend. Everything the attacker multiplies with counts for both parts, and then each meets the armor of whoever takes it.
+4. One damage formula, with the armor that is left after the penetration of items **and** spec, less Hush and Oath. Shields first, then health. Unfallen helps at once, against the next hit of the same tick too.
+5. After the hit: spec, items, then lifesteal and statuses.
+6. After **all** hits of the tick, so that no order decides who lives: heals, then what Pact and Cinders do (they may kill), then stings (they never do).
+
+What a passive does is no hit: it sets off nothing, is told to the screens as a passive (`SimEventFlags.Passive`), and neither gates nor minions come to help for it. Otherwise whoever stands under a gate in Nettle Mail and is hit
+would have the gate on him.
+Stacks count from the next tick on. Lifesteal works on heroes, minions, camps and gates, with the healing cut and without heal power. Pact and all other passives need heroes on both sides, but Oath helps against everybody, and crits hurt minions and camps.
 
 **Everything below was measured with the first prices (800 and 200),** so read it for the comparison of items and builds, not for times.
 
@@ -302,14 +346,14 @@ Give or take 3 for a share of wins with 960 matches, 6 to 8 with fewer.
 ### Buying in a match (T-123)
 
 The real thing, no throwaway code: whole matches of bots with the shop, 240 for each line. Braum solo, Jinwoo jungle, Kite carry on both sides. Of the items only attack damage, health, armor, magic resist and
-ability power count so far. **Attack speed, haste, move speed (T-112), crits, passives and specs (T-130) do not, so this is measured again when they do.**
+ability power count so far. Attack speed, haste, move speed, crits, passives and specs did not yet. **Measured again in "Everything alive" above.**
 
 | Prices | Armor of a gate, a minute | Bots | Half are over by | Reach 15:00 | Ended by the core | More gold at 8:00 wins | At 10:00 |
 |---|---:|---|---:|---:|---:|---:|---:|
 | Ours, 200 and 800 | 12 | regular | 15:00 | 97% | 3% | 60% | 60% |
 | | 12 | strong | 15:00 | 75% | 25% | 56% | 56% |
-| **Now** | **0** | regular | 14:59 | 50% | 50% | 58% | 60% |
-| **Now** | **0** | strong | 13:18 | 27% | 73% | 53% | 53% |
+| Then | 0 | regular | 14:59 | 50% | 50% | 58% | 60% |
+| Then | 0 | strong | 13:18 | 27% | 73% | 53% | 53% |
 | League's (T-127, not in yet) | 12 | regular | 15:00 | 90% | 10% | 58% | 64% |
 | | 12 | strong | 15:00 | 68% | 32% | 58% | 60% |
 | | 6 | regular | 15:00 | 85% | 15% | 56% | 57% |
@@ -319,7 +363,7 @@ ability power count so far. **Attack speed, haste, move speed (T-112), crits, pa
 | | 0 | regular | 14:53 | 47% | 53% | 50% | 53% |
 | | 0 | strong | 13:10 | 20% | 80% | 45% | 55% |
 
-A match should end by the core and not by the clock. So 12 is too much for what items can do today: the gates stay at 0, and 12 waits beside it (`StatTable.GateArmorWithItems`).
+A match should end by the core and not by the clock. So 12 was too much for what items could do then, and the gates had none until T-131.
 Trips home for gold are not the reason: without any, 90% and 70% reach 15:00 with 12 armor and League's prices.
 
 | Half of those who get it have it by, with 0 armor | First full item | Second | Third |

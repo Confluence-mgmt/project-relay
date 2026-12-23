@@ -261,8 +261,8 @@ with relay-1.42 76% and 50%. Items are what shall end them, so nothing was tuned
 So the carry has the ultimate just before 2:00 and the other two at about 2:30, a minute later than the clock of 1:30 gave it.
 
 **What to know**
-- **The gates have no armor yet.** With 12 a minute and nothing to buy, 79 of 100 matches ran into the clock. With 3 half of them lasted 14:52. With items in the shop (T-123) it is still 97 of
-  100 with 12, and with 0 half of them end before the clock (ITEMS.md, "Buying in a match"). So `StatTable.GateArmorPerMinute` stays 0 until attack speed, crits, passives and specs count too.
+- **The gates had no armor then.** Since T-131 it is 3 a minute (ITEMS.md, "Everything alive"). With 12 a minute and nothing to buy, 79 of 100 matches ran into the clock. With 3 half of them lasted 14:52. With items in the shop (T-123) it is still 97 of
+  100 with 12, and with 0 half of them end before the clock (ITEMS.md, "Buying in a match").
 - **Gold buys items since T-123.** Before that a lead in gold was only a number.
 - **From level 3 on Jinwoo beats Kite 94 to 96 times in 100, one against one**, against 97 before. In teams she is ahead of him. Whoever balances again should look at this first.
 - **A lead of a level is no lead in the match:** ahead at 8:00 wins 45% (regular) and 53% (strong).
@@ -271,7 +271,7 @@ So the carry has the ultimate just before 2:00 and the other two at about 2:30, 
 - In a duel without a map nobody earns experience, so the real kit has no ultimate there. The practice kit has it at once, as before.
 - The matrix (`MATRIX.md`) found nothing new. The bots on a bad line stay inside the limits of `PING.md`, thanks to T-116: without it Jinwoo had 1.57 errors a minute at 80 ms, because he lives long enough to dash more.
 
-**Left for T-112:** attack speed of the levels, the windup, haste on cooldowns, move speed from the sheet. **Left for the items:** a sheet with more than levels in it, penetration, crits, lifesteal, healing, tenacity,
+Done since, by T-112 and T-131. **Left for T-112:** attack speed of the levels, the windup, haste on cooldowns, move speed from the sheet. **Left for the items:** a sheet with more than levels in it, penetration, crits, lifesteal, healing, tenacity,
 the armor of the gates.
 
 ## Sources

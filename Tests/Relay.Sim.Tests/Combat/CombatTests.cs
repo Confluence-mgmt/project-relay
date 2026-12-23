@@ -175,15 +175,15 @@ namespace Relay.Sim.Tests.Combat
 
         private sealed class ArmoredGates : CombatStage
         {
-            protected override int GateArmorPerMinute => StatTable.GateArmorWithItems;
+            protected override int GateArmorPerMinute => 12;
         }
 
-        /// <summary>A real blow in a running match, with the armor that waits for the rest of the items: it reaches the hit, and only later.</summary>
+        /// <summary>A real blow in a running match, with 12 a minute and with ours: it reaches the hit, and only later.</summary>
         [Fact]
         public void A_gate_with_armor_loses_less_at_ten_minutes()
         {
             Assert.Equal((150, 68), (Blow(301, new ArmoredGates()), Blow(18_000, new ArmoredGates()))); // 1,000 alone is 150, and 100 of 220 of it
-            Assert.Equal(150, Blow(18_000, new CombatStage()));
+            Assert.Equal(115, Blow(18_000, new CombatStage())); // 100 of 130
 
             static int Blow(int tick, CombatStage combat)
             {
@@ -200,8 +200,8 @@ namespace Relay.Sim.Tests.Combat
         public void The_armor_of_a_gate_is_for_heroes()
         {
             const int late = 18_000; // 10:00, so 120 armor
-            Assert.Equal((120, 0), (UnitGrowth.GateArmorAgainst(1, late, StatTable.GateArmorWithItems), UnitGrowth.GateArmorAgainst(101, late, StatTable.GateArmorWithItems)));
-            Assert.Equal(0, UnitGrowth.GateArmorAgainst(1, late)); // not yet, see StatTable
+            Assert.Equal((120, 0), (UnitGrowth.GateArmorAgainst(1, late, 12), UnitGrowth.GateArmorAgainst(101, late, 12)));
+            Assert.Equal(30, UnitGrowth.GateArmorAgainst(1, late)); // 3 a minute, see StatTable
 
             var wave = new[] { new LaneUnit(101, UnitKind.MeleeMinion, Team.Blue, new Vec2(1_000, 0)) };
             var gate = StructureState.AtStart(UnitKind.Gate).Act(0, new LaneUnit(RedUpperGate, UnitKind.Gate, Team.Red, default), wave).Next;

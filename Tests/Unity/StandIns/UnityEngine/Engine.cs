@@ -20,7 +20,7 @@ namespace UnityStandIns
     /// <summary>A box or, with a text, some writing on top of the picture of the last frame.</summary>
     public readonly struct DrawnBox
     {
-        internal DrawnBox(Rect place, string text, int size, Color color, string font, float line = 0f, float corner = 0f, TextAnchor side = TextAnchor.MiddleCenter)
+        internal DrawnBox(Rect place, string text, int size, Color color, string font, float line = 0f, float corner = 0f, TextAnchor side = TextAnchor.MiddleCenter, string picture = null)
         {
             Place = place;
             Text = text;
@@ -30,6 +30,7 @@ namespace UnityStandIns
             Line = line;
             Corner = corner;
             Side = side;
+            Picture = picture;
         }
 
 
@@ -43,6 +44,9 @@ namespace UnityStandIns
         public float Line { get; }
         public float Corner { get; }
         public TextAnchor Side { get; }
+
+        /// <summary>The name of what is drawn there. Null for plain colour.</summary>
+        public string Picture { get; }
     }
 
     /// <summary>

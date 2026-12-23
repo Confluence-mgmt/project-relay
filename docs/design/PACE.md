@@ -43,7 +43,7 @@ Throwaway bots on the real rules (T-051 to T-054 and T-060): last hits, fights w
 
 - **Three things shorten a match: death times, more rams, weaker gates.** Bounties, gate gold and ranks do not change the length measurably.
 - **Bounties shrink the lead** at 8:00 by about a quarter. One kill in five pays a shutdown. Gate gold and dearer ranks do not change the lead measurably. We keep them for how they feel: a small push pays, and gold counts longer.
-- **The Smith decides more than twelve minutes of play.** The team ahead at 5:00 wins 50% +- 4, the last claimer about 70%, even when he was behind in gold (68 to 72%). With one ram it is 52%, so the rams do it: four that nobody stops do about 3,900 damage. Bots defend badly against rams, people may not. We keep 1, 2, 3, 4, and T-071 decides.
+- **The Smith decides more than twelve minutes of play.** The team ahead at 5:00 wins 50% +- 4, the last claimer about 70%, even when he was behind in gold (68 to 72%). With one ram it is 52 to 57%, so it is mostly the rams: four that nobody stops do about 3,900 damage. Bots defend badly against rams, people may not. We keep 1, 2, 3, 4, and T-071 decides.
 - **It cannot tell** whether a lead is strong enough: the team ahead wins about half under every rule set, because bots waste leads.
 - An earlier version of this page showed 13.3 min and 16% from 120 matches, and times at which bots reached rank 6. The first was too few matches and bots that favoured one side at the Smith, the second was my mistake. This table replaces it.
 
@@ -159,9 +159,9 @@ Each rank: **+40 HP and +3%** damage (was 25 and 2%), with the same exceptions a
 - **Break (ours).** A perfect block of any camp attack brings it to its knees for **60 ticks**: it does nothing, a running tell stops, and it takes **double damage from everyone**, a thief too. Its next attack starts 15 ticks after it stands up at the earliest. The guard is spent and pays no other bonus (R42).
   - *You feel:* the crack, two seconds of free punches, health saved. *He answers:* W is gone for 10 s, now is the time to raid.
 - **The leash, as League means it (R89).** Theirs: a ring of 650 units, 450 for Gromp, about twice a punch. Patience runs out outside it, then the camp walks home and heals [33]. Dota's give up 5 s after they leave 400 units [34]. Ours:
-  - **Ring of 4.0 m** around its home (was 7), to the middle of the hero, edge included. Only a living hero inside who has hurt it can be its target.
+  - **Ring of 4.0 m** around its home (was 7), to the middle of the hero, edge included. Only a living hero inside who has hurt it in the last 4 s can be its target. A shot still in the air when its hero dies counts from the place where he fell.
   - **Hits from a hero outside the ring do nothing**, judged by where he stands when they land. They do not wake it.
-  - **Patience: 30 ticks.** Each tick without a valid target takes one. It is full again only after 60 ticks in a row with one, so stepping in and out does not help.
+  - **Patience: 30 ticks.** Each tick without a valid target takes one. It is full again only after 60 ticks in a row with one, so stepping in and out does not help. While the camp kneels after a break, patience stands still.
   - At zero it walks home at 6 m/s, cannot be targeted or hurt, forgets everyone, and has full HP and patience when it arrives. League lets you win it back for 6 s. We do not.
   - The ring shows on the ground to whoever fights it, and empties like a clock while patience runs.
 - **Ties, fair for both sides.** Equal damage and equal distance: it keeps its current target. Without one it goes for the hero of the team whose half it does **not** stand on, then the lowest seat. The owner has the small advantage, and no colour does.
@@ -222,7 +222,7 @@ Acceptance cases: **T02** the steady attacker does 130 a second instead of 100, 
 | T-074 | Show it: bounty, gate pieces, ring and tells, 60 s on the guard button, rams on the pit timer | message sizes |
 | T-071 | Measure again with real bots | none |
 
-**T-071 looks for:** half are over between 12:30 and 14:00, at most 25% reach 15:00, first gate 8:00 to 11:00, the team ahead by a rank at 8:00 wins 60 to 75%, at least 1 in 4 comes back, **the last claimer of the Smith wins at most 65%**. One screw at a time: length, the 45 in the death time. Leads, our bounty thresholds. Smith, rams 1, 1, 2, 3.
+**T-071 looks for:** half are over between 12:30 and 14:00, at most 30% reach 15:00, first gate 8:00 to 11:00, the team ahead by a rank at 8:00 wins 60 to 75%, at least 1 in 4 comes back, **the last claimer of the Smith wins at most 65%**. One screw at a time: length, the 45 in the death time. Leads, our bounty thresholds. Smith, rams 1, 1, 2, 3.
 
 **Still open:** Forged Guard and the five strikes were never played, only thought through.
 

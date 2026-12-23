@@ -110,7 +110,8 @@ namespace Relay.Game
             if (!Application.isFocused) return read;
             read.Click = caught == GameKey.MouseLeft;
             read.IsMouseHeld = KeyReader.ButtonOf(GameKey.MouseLeft)?.isPressed ?? false;
-            read.Escape = caught == GameKey.Escape;
+            // By itself: in a fight another key often goes down in the same frame, and only one is caught.
+            read.Escape = KeyReader.ButtonOf(GameKey.Escape)?.wasPressedThisFrame ?? false;
             if (isCatching)
             {
                 read.Caught = caught;

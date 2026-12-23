@@ -81,4 +81,5 @@ Clips in `Tools/animation/braum/clips`. How to look at them and change them: `To
 - **No hit tick is typed as a fact.** A clip says for which tick it was drawn, the rules say where it goes. Tests move the rules and the blows follow.
 - **Rampart** is not in the kit yet (T-086): its 0.55 seconds come from the spec. When T-086 adds it, `motion.py` looks for `releaseTick` or `firstTick` in `r:`.
 - **W** is drawn for any length: `w`, then `w_hold` or `w_walk`, then `w_down`. A held shield of 60 ticks needs no new clip.
+- **Film:** `film.py` draws him beside Jinwoo from the game camera. The last one is in `/home/claude/keep/braum-moves`, outside the repo.
 - **Not done:** effects, the stepping version of the two blows (R98), and Unity.

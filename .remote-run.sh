@@ -1,0 +1,1 @@
+timeout 600 dotnet test Tests/Relay.Service.Tests --nologo --logger "console;verbosity=normal" 2>&1 | grep -E "error|  Passed|  Failed|Message|^   [A-Z]|Expected|Actual|ServiceTests.cs|Friends.cs|Total|Exception" | grep -v "xUnit" | cut -c1-260

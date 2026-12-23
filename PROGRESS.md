@@ -35,6 +35,8 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-106 | The game client can join a room | 23 Dec |
+| T-117 | Choosing a skill tree on screen | 23 Dec |
 | T-126 | The rehearsal for six costs less | 23 Dec |
 | T-115 | A server in a box | 23 Dec |
 | T-119 | The Smith over the network | 23 Dec |
@@ -53,8 +55,6 @@ Acceptance cases passed: 0 of the spec's 44.
 | T-069 | The Smith is in the match: he kneels, is claimed, strikes and returns | 23 Dec |
 | T-098 | Our own playtest | 23 Dec |
 | T-092 | Jinwoo's guard is a boxer's block, a fast Dragon Kick | 23 Dec |
-| T-093 | Jinwoo's stance, his block, and a real ultimate | 23 Dec |
-| T-102 | Stats and levels, as plain rules | 23 Dec |
 
 Earlier ones: `docs/archive/merged-2026-12.md`.
 
@@ -68,6 +68,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 105 | 6 | 95 | 1 |
+| 107 | 6 | 103 | 1 |
 
 The first two check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.

@@ -4,6 +4,9 @@
 # The orchestrator runs it after a reviewer approves. It brings the branch up to date with main first.
 set -euo pipefail
 n=${1:?pull request number}; R=repos/Confluence-mgmt/project-relay
+# A pull request aimed at another branch would "merge" and never reach main (#99, 23 December).
+base=$(gh api "$R/pulls/$n" --jq .base.ref)
+[ "$base" = main ] || { echo "#$n is aimed at $base, not at main. Set its target to main, look at its files again, then merge."; exit 2; }
 gh api -X PUT "$R/pulls/$n/update-branch" >/dev/null 2>&1 || true
 sleep 6
 sha=$(gh api "$R/pulls/$n" --jq .head.sha); s=none

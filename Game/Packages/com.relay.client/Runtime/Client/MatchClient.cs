@@ -50,6 +50,7 @@ namespace Relay.Client
         private int? _sentTick;
         private readonly int _wantedSeat;
         private readonly string _playerName;
+        private readonly ReadOnlyMemory<byte> _token;
         private readonly OwnHeroRules? _rules;
         private bool _joinSent;
         private long _joinSentMs, _nowMs;
@@ -60,8 +61,22 @@ namespace Relay.Client
         /// <param name="seat">The wanted seat, 0 to 5. The server decides.</param>
         /// <param name="rules">What the match is played with. Without it there is no <see cref="Own"/>.</param>
         /// <param name="playerName">What the others see. What is not allowed in a name is left out, see <see cref="PlayerName"/>.</param>
-        public MatchClient(IChannel channel, ulong matchId, int seat, OwnHeroRules? rules = null, string playerName = "")
+        public MatchClient(IChannel channel, ulong matchId, int seat, OwnHeroRules? rules = null, string playerName = "") : this(channel, matchId, seat, SeatToken.For(seat), rules, playerName) { }
+
+        /// <summary>
+        /// For a match of the room service. Its token gives the seat and the name, once. To come back after a lost connection it takes a new token, a new channel and a new client.
+        /// </summary>
+        /// <param name="channel">Fresh, may still be connecting. The caller disposes it.</param>
+        /// <param name="matchId">The match the server runs.</param>
+        /// <param name="seat">The seat that the service has named with the token.</param>
+        /// <param name="token">What the service has handed out. It is sent once and never shown.</param>
+        /// <param name="rules">What the match is played with. Without it there is no <see cref="Own"/>.</param>
+        public MatchClient(IChannel channel, ulong matchId, int seat, ReadOnlyMemory<byte> token, OwnHeroRules? rules) : this(channel, matchId, seat, token, rules, "") { }
+
+        private MatchClient(IChannel channel, ulong matchId, int seat, ReadOnlyMemory<byte> token, OwnHeroRules? rules, string playerName)
         {
+            if (token.Length < 1 || token.Length > JoinMessage.MaxTokenBytes) throw new ArgumentException($"A token has 1 to {JoinMessage.MaxTokenBytes} bytes.", nameof(token));
+            _token = token.ToArray();
             if (seat < 0 || seat >= WorldState.SeatCount) throw new ArgumentOutOfRangeException(nameof(seat));
             _channel = channel ?? throw new ArgumentNullException(nameof(channel));
             _matchId = matchId;
@@ -125,7 +140,7 @@ namespace Relay.Client
             if (_channel.State != ChannelState.Open || State.JoinRefusal != null || State.UnknownHero != null) return;
             if (!_joinSent)
             {
-                Send(ChannelLane.Reliable, new JoinMessage(GameVersion.Build, GameVersion.RulesHash, _matchId, SeatToken.For(_wantedSeat), _playerName));
+                Send(ChannelLane.Reliable, new JoinMessage(GameVersion.Build, GameVersion.RulesHash, _matchId, _token, _playerName));
                 _joinSent = true;
                 _joinSentMs = nowMs;
             }
@@ -298,10 +313,11 @@ namespace Relay.Client
                 order.Sequence = _packet.Commands[_packet.Commands.Count - 1].Sequence;
             }
             _orders.RemoveRange(0, _newInPacket);
-            // Without a new order the same packet goes out again: that is the second send of the last orders.
-            if (_packet == null) return;
-            Send(ChannelLane.Unreliable, _packet);
+            // Also while there was never anything to send. Otherwise the first order of a match would be overdue: it would go out at once and not when its
+            // tick begins here, so the server would carry it out a tick before this client does.
             _nextPacket = now - _nextPacket < ThirdsPerPacket ? _nextPacket + ThirdsPerPacket : now + ThirdsPerPacket;
+            // Without a new order the same packet goes out again: that is the second send of the last orders.
+            if (_packet != null) Send(ChannelLane.Unreliable, _packet);
         }
 
         private void Send(ChannelLane lane, Message message)

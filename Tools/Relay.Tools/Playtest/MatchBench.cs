@@ -117,7 +117,7 @@ namespace Relay.Tools.Playtest
             var bored = seats.OrderByDescending(s => s.Record.LongestIdle[s.Seat]).First();
             to.Set($"{name}.longest_nothing_s", seats.Average(s => s.Record.LongestIdle[s.Seat]) / Second, At(bored.Table, bored.Record.Seed, bored.Record.LongestIdleTick[bored.Seat]));
             to.Set($"{name}.weak_percent", Share(seats, r => r.Weak));
-            to.Set($"{name}.first_step_min", seats.Average(s => s.Record.FirstRank[s.Seat] == 0 ? s.Record.Ticks : s.Record.FirstRank[s.Seat]) / Minute);
+            to.Set($"{name}.first_step_min", seats.Average(s => s.Record.FirstLevel[s.Seat] == 0 ? s.Record.Ticks : s.Record.FirstLevel[s.Seat]) / Minute);
             to.Set($"{name}.last_hits_per_minute", seats.Sum(s => s.Record.LastHits[s.Seat]) / minutes);
             to.Set($"{name}.clicks_per_minute", seats.Sum(s => s.Record.Clicks[s.Seat]) / minutes);
             to.Set($"{name}.misclick_percent", 100.0 * seats.Sum(s => s.Record.Misclicks[s.Seat]) / Math.Max(1, seats.Sum(s => s.Record.Clicks[s.Seat])));
@@ -166,7 +166,7 @@ namespace Relay.Tools.Playtest
                 if (going.Length == 0) continue;
                 static double Lead(int[] bySeat) => bySeat[0] + bySeat[1] + bySeat[2] - bySeat[3] - bySeat[4] - bySeat[5];
                 to.Set($"match.gold_gap_percent.{minute:00}", going.Average(r => 100 * Math.Abs(Lead(r.Gold[minute])) / Math.Max(1, r.Gold[minute].Sum() / 2.0)));
-                to.Set($"match.lane_rank_gap.{minute:00}", going.Average(r => (Math.Abs(r.Ranks[minute][0] - r.Ranks[minute][3]) + Math.Abs(r.Ranks[minute][2] - r.Ranks[minute][5])) / 2.0));
+                to.Set($"match.lane_level_gap.{minute:00}", going.Average(r => (Math.Abs(r.Levels[minute][0] - r.Levels[minute][3]) + Math.Abs(r.Levels[minute][2] - r.Levels[minute][5])) / 2.0));
                 var ahead = going.Where(r => r.Winner != null && Lead(r.Gold[minute]) != 0).ToArray();
                 if (ahead.Length > 0) to.Set($"match.leader_wins_percent.{minute:00}", 100.0 * ahead.Count(r => Lead(r.Gold[minute]) > 0 == (r.Winner == Team.Blue)) / ahead.Length);
             }

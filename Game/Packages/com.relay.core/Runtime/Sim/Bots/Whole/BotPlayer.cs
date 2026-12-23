@@ -11,7 +11,7 @@ namespace Relay.Sim
     /// </summary>
     public sealed class BotPlayer
     {
-        private const int SameGoalMm = 700, ThereMm = 400, SlipMm = 1_200, RestlessTicks = 2 * Simulation.TicksPerSecond, VainWalks = 2, AlongMm = 3_000;
+        private const int SameGoalMm = 700, ThereMm = 400, SlipMm = 1_200, RestlessTicks = 2 * Simulation.TicksPerSecond, VainWalks = 2, AlongMm = 3_000, HeldTicks = 24, AlongTicks = 18;
 
         private readonly BotRole _role;
         private readonly IReadOnlyList<IBotMode> _modes;
@@ -19,7 +19,8 @@ namespace Relay.Sim
         private int _lastOrderTick = int.MinValue / 2;
         private int _lastPrey, _waitsUntil, _vainWalks;
         private Vec2 _walkedFrom, _walkedTo, _lookedFrom;
-        private int _heldLooks, _side = 1;
+        private int _heldSince, _alongUntil, _side = 1;
+        private Vec2? _steppedFrom;
 
         /// <param name="player">Who it is, whatever the seat: its random numbers follow this name and the seed.</param>
         /// <param name="modes">Null for the usual ones.</param>
@@ -120,11 +121,13 @@ namespace Relay.Sim
             }
             // It walks and does not move: Braum's wall has come up in its way. So it goes along it, and to the other side when there is no way on this one.
             bool isHeld = wish.Kind == BotWishKind.Walk && own.Order == OrderKind.Move && !own.IsBusy && !own.IsRooted && me.Place == _lookedFrom;
-            _heldLooks = isHeld ? _heldLooks + 1 : 0;
+            if (!isHeld) _heldSince = view.Tick;
             _lookedFrom = me.Place;
-            if (_heldLooks >= VainWalks && Direction.TryFrom(wish.Place - me.Place, out var ahead))
+            if (!isHeld && view.Tick < _alongUntil && wish.Kind == BotWishKind.Walk) return null; // still on its way along it
+            if (view.Tick - _heldSince >= HeldTicks && Direction.TryFrom(wish.Place - me.Place, out var ahead))
             {
-                if (_heldLooks > VainWalks) _side = -_side;
+                if (_steppedFrom == me.Place) _side = -_side;
+                (_steppedFrom, _heldSince, _alongUntil) = (me.Place, view.Tick, view.Tick + AlongTicks);
                 return BotWish.Walk(me.Place + Direction.From(new Vec2(-ahead.Y * _side, ahead.X * _side)).Offset(AlongMm));
             }
             // It cannot get any nearer: the place is inside a wall or a gate, and every order to go there ends where it stands. That is waiting too.

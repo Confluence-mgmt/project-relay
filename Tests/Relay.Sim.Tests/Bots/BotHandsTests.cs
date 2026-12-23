@@ -335,7 +335,7 @@ namespace Relay.Sim.Tests.Bots
             world.Heroes[0].Position = new Vec2(-30_000, 0);
             var bot = new BotPlayer(0, BotRole.UpperLane, BotSkill.Exact, 3, "a", new[] { new Waits(new Vec2(-60_000, 0)) });
             var steps = new List<Vec2>();
-            for (int i = 0; i < 60; i++, world.Tick++)
+            for (int i = 0; i < 90; i++, world.Tick++)
             {
                 if (!(bot.Think(world.Tick, TeamView.Of(world, Map, Team.Blue)) is BotWish wish)) continue;
                 Assert.Equal(BotWishKind.Walk, wish.Kind);

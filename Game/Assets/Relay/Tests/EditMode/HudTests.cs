@@ -74,13 +74,13 @@ namespace Relay.Game.Tests
             Look(101);
             Assert.IsTrue(panel.Buttons[(int)AbilitySlot.Q].IsReady);
 
-            // Q runs, one Phantom Step is used, R is new to this match, and there are two shields, one of them over.
+            // Q runs, one Phantom Step is used, R waits for its level, and there are two shields, one of them over.
             server.Mine = FakeServer.Own(me =>
             {
                 me.Cast = new ActiveCast(7, AbilitySlot.Q, 101, me.Facing);
                 me.Abilities[(int)AbilitySlot.Q] = new AbilityState(0, 311, 101);
                 me.Abilities[(int)AbilitySlot.E] = new AbilityState(1, 220, 99);
-                me.Abilities[(int)AbilitySlot.R] = new AbilityState(1, 0, 2_700);
+                me.Abilities[(int)AbilitySlot.R] = default;
                 me.Shields = new[] { new Shield(70, 102), new Shield(150, 200) };
                 me.DamageBuff = new DamageBuff(3_000, 252);
             });
@@ -95,7 +95,7 @@ namespace Relay.Game.Tests
             Assert.AreEqual((1, 2, true), (e.Charges, e.MaxCharges, e.IsReady));
             Assert.AreEqual(118 / 30.0, e.ChargeSeconds, 0.001);
             Assert.IsTrue(r.IsLocked && !r.IsReady);
-            Assert.AreEqual("1:27", DuelText.Wait(r.WaitSeconds));
+            Assert.AreEqual((0, 0d), (r.Charges, r.WaitSeconds), "No clock opens it.");
             Assert.AreEqual(150, panel.Shield);
             Assert.AreEqual("+30% DAMAGE 5", panel.Effects.Single());
 
@@ -212,8 +212,9 @@ namespace Relay.Game.Tests
             // Between two Phantom Steps (ruling R20).
             Assert.IsFalse(Waits(Verb.CastE, h => h.Abilities[2] = new AbilityState(1, 300, 105)));
             Assert.IsTrue(Waits(Verb.CastE, h => h.Abilities[2] = new AbilityState(1, 300, 104)));
-            // Not open yet is no waiting, however close it is.
-            Assert.IsFalse(Waits(Verb.CastR, h => h.Abilities[3] = new AbilityState(1, 0, 102)));
+            // Not open yet is no waiting, also behind a cast.
+            Assert.IsFalse(Waits(Verb.CastR, h => h.Abilities[3] = default));
+            Assert.IsFalse(Waits(Verb.CastR, h => { h.Cast = new ActiveCast(1, AbilitySlot.Q, 47, h.Facing); h.Abilities[3] = default; }));
             // The end of a stun or a root (ruling R73).
             Assert.IsFalse(Waits(Verb.CastW, h => h.Statuses = new[] { new Status(StatusKind.Stun, Foe, 0, 105) }));
             Assert.IsTrue(Waits(Verb.CastW, h => h.Statuses = new[] { new Status(StatusKind.Stun, Foe, 0, 104) }));

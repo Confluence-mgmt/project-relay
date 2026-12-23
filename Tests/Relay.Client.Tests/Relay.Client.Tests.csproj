@@ -6,7 +6,9 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
     <Using Include="Xunit" />
     <ProjectReference Include="../../Core/Relay.Client/Relay.Client.csproj" />
+    <ProjectReference Include="../../Core/Relay.Client.Rooms/Relay.Client.Rooms.csproj" />
     <ProjectReference Include="../../Core/Relay.Content/Relay.Content.csproj" />
     <ProjectReference Include="../../Server/Relay.Server/Relay.Server.csproj" />
+    <ProjectReference Include="../../Server/Relay.Service/Relay.Service.csproj" />
   </ItemGroup>
 </Project>

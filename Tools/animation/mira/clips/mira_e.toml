@@ -1,0 +1,119 @@
+# E, Beacon: the ring goes up over her head, falls forward and is set down on the ground before her, as one sets down a lantern. On the tick of the rules the beacon stands where she aimed.
+name = "mira_e"
+use = "mira_stance"
+ticks = 28
+legs = "stand"
+turn = [[0, 0], [5, 60], [12, 200], [28, 360]]
+
+[marks]
+strike = { rule = "beacon", drawn = 6 }
+free = { rule = "beacon_free", drawn = 12 }
+
+[lead]
+hips = 0.6
+chest = 0.3
+
+[poses.high]
+hips = [0.04, -0.06, -0.02]
+hips_rot = [-20, -6, 2]
+chest_rot = [-26, -12, 4]
+head_rot = [-2, -8, 0]
+hand_r = [0.50, 0.20, 1.60]
+elbow_r = 74
+staff = [0, -10, 6]
+hand_l = [-0.50, 0.26, 1.34]
+elbow_l = 74
+fist_l = 60
+centre = [0.10, 0.05, 1.50]
+ring = [0.72, 0, 0]
+wind = 0.2
+
+[poses.down]
+hips = [-0.01, 0.12, -0.36]
+hips_rot = [4, 24, 0]
+chest_rot = [14, 46, 0]
+head_rot = [2, 30, 0]
+hand_r = [0.36, 0.66, 0.90]
+elbow_r = 62
+staff = [4, 118, 0]
+hand_l = [-0.46, 0.44, 0.96]
+elbow_l = 66
+fist_l = 20
+centre = [0.05, 0.20, 0.72]
+ring = [0.92, 0, 0]
+wind = 0.5
+
+[[key]]
+at = 0
+pose = "guard"
+[[key]]
+at = 2.6
+pose = "high"
+[[key]]
+at = 6
+pose = "down"
+arrive = 1.2
+leave = 0.3
+[[key]]
+at = 11
+pose = "down"
+hips = [-0.01, 0.13, -0.37]
+hand_l = [-0.48, 0.46, 1.00]
+ring = [0.95, 0, 0]
+centre = [0.03, 0.18, 0.80]
+[[key]]
+at = 18
+pose = "guard"
+hips = [0.02, 0.04, -0.12]
+chest_rot = [0, 14, 0]
+hips_rot = [-6, 8, 0]
+head_rot = [2, 8, 0]
+hand_r = [0.47, 0.42, 1.10]
+staff = [2, 30, 6]
+hand_l = [-0.42, 0.40, 1.10]
+centre = [0, 0.10, 1.00]
+ring = [0.80, 0, 0]
+[[key]]
+at = 28
+pose = "guard"
+
+[[feet]]
+at = 0
+foot_l = [-0.13, 0.17, 0, 10, 0]
+foot_r = [0.14, -0.09, 0, -38, 0]
+[[feet]]
+at = 2.2
+foot_l = [-0.13, 0.17, 0, 10, 0]
+[[feet]]
+at = 3.8
+foot_l = [-0.14, 0.32, 0.08, 9, -6]
+foot_r = [0.14, -0.09, 0, -38, 4]
+[[feet]]
+at = 5.0
+foot_l = [-0.15, 0.455, 0.022, 8, -1]
+[[feet]]
+at = 5.6
+foot_l = [-0.15, 0.46, 0, 8, 0]
+foot_r = [0.14, -0.09, 0, -38, 20]
+[[feet]]
+at = 13
+foot_l = [-0.15, 0.46, 0, 8, 0]
+foot_r = [0.14, -0.09, 0, -38, 18]
+[[feet]]
+at = 14
+foot_l = [-0.15, 0.45, 0.03, 8, 3]
+[[feet]]
+at = 17
+foot_l = [-0.14, 0.30, 0.06, 9, 4]
+foot_r = [0.14, -0.09, 0, -38, 2]
+[[feet]]
+at = 19.4
+foot_l = [-0.13, 0.18, 0.025, 10, 1]
+foot_r = [0.14, -0.09, 0, -38, 0]
+[[feet]]
+at = 20.2
+foot_l = [-0.13, 0.17, 0, 10, 0]
+[[feet]]
+at = 28
+foot_l = [-0.13, 0.17, 0, 10, 0]
+foot_r = [0.14, -0.09, 0, -38, 0]

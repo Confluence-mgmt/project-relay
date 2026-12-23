@@ -1,0 +1,124 @@
+# Death: struck back, she slides down her own staff to her knees, the beads fall out of the air one ring at a time, she looks up once at the bell and lies down on her side.
+name = "mira_death"
+use = "mira_stance"
+ticks = 62
+legs = "stand"
+ends = "fallen"
+lets_go = 30
+turn = [[0, 0], [14, 60], [62, 90]]
+
+[poses.struck]
+hips = [0.02, -0.12, -0.10]
+hips_rot = [-10, -10, 0]
+chest_rot = [-14, -20, -4]
+head_rot = [-6, -26, -4]
+hand_r = [0.50, 0.24, 1.26]
+elbow_r = 70
+staff = [0, -8, 10]
+hand_l = [-0.56, 0.10, 1.38]
+elbow_l = 80
+fist_l = 20
+centre = [0, -0.05, 1.20]
+ring = [1.0, 10, 0]
+wind = 0.4
+
+[poses.knees]
+hips = [0.02, -0.02, -0.56]
+hips_rot = [-6, 6, 0]
+chest_rot = [-10, 20, 8]
+head_rot = [-10, 30, 6]
+hand_r = [0.40, 0.42, 1.13]
+elbow_r = 74
+staff = [0, 4, 4]
+hand_l = [-0.30, 0.36, 0.62]
+elbow_l = 40
+fist_l = 0
+centre = [0, 0.10, 0.50]
+ring = [0.80, 0, 0]
+wind = 0
+
+[poses.fallen]
+hips = [0.06, 0.02, -0.86]
+hips_rot = [-30, 74, 0]
+chest_rot = [-34, 80, 4]
+head_rot = [-50, 78, 0]
+hand_r = [0.52, 0.66, 0.10]
+elbow_r = 90
+staff = [-40, 90, 0]
+hand_l = [-0.34, 0.68, 0.16]
+elbow_l = 74
+fist_l = 0
+centre = [0, 0.20, 0.10]
+ring = [1.08, 0, 0]
+wind = 0
+
+[[key]]
+at = 0
+pose = "guard"
+[[key]]
+at = 3.5
+pose = "struck"
+arrive = 0.6
+[[key]]
+at = 8
+pose = "struck"
+hips = [0.02, -0.11, -0.14]
+[[key]]
+at = 19
+pose = "knees"
+arrive = 0.6
+[[key]]
+at = 27
+pose = "knees"
+chest_rot = [-10, 12, 8]
+head_rot = [-12, -8, 10]
+hips = [0.02, -0.03, -0.57]
+centre = [0, 0.12, 0.30]
+ring = [0.92, 0, 0]
+[[key]]
+at = 33
+pose = "knees"
+chest_rot = [-16, 26, 14]
+head_rot = [-20, 34, 14]
+centre = [0, 0.14, 0.14]
+ring = [1.0, 0, 0]
+[[key]]
+at = 48
+pose = "fallen"
+arrive = 0.5
+[[key]]
+at = 62
+pose = "fallen"
+
+[[feet]]
+at = 0
+foot_l = [-0.13, 0.17, 0, 10, 0]
+foot_r = [0.14, -0.09, 0, -38, 0]
+[[feet]]
+at = 8
+foot_l = [-0.13, 0.17, 0, 10, 0]
+foot_r = [0.14, -0.09, 0, -38, 0]
+[[feet]]
+at = 9.2
+foot_l = [-0.13, 0.165, 0.03, 10, 6]
+foot_r = [0.14, -0.093, 0.03, -36, 8]
+[[feet]]
+at = 14
+foot_l = [-0.13, 0.00, 0.07, 10, 30]
+foot_r = [0.14, -0.14, 0.04, -20, 40]
+[[feet]]
+at = 19
+foot_l = [-0.13, -0.24, 0.02, 10, 66]
+foot_r = [0.14, -0.30, 0.02, -14, 66]
+[[feet]]
+at = 34
+foot_l = [-0.13, -0.24, 0.02, 10, 66]
+foot_r = [0.14, -0.30, 0.02, -14, 66]
+[[feet]]
+at = 48
+foot_l = [-0.16, -0.62, 0.03, 10, 74]
+foot_r = [0.16, -0.66, 0.03, -14, 74]
+[[feet]]
+at = 62
+foot_l = [-0.16, -0.62, 0.03, 10, 74]
+foot_r = [0.16, -0.66, 0.03, -14, 74]

@@ -1,0 +1,50 @@
+# W, Mend: the staff snaps across her, the beads stand before her as a wheel. It is up on tick 2, for the ticks in which the rules let her block. If nothing came, it sinks again: this is also the block that missed.
+name = "mira_w"
+use = "mira_stance"
+ticks = 18
+legs = "stand"
+turn = [[0, 0], [2, 60], [7, 200], [18, 360]]
+
+[limits]
+bead = 75
+
+[marks]
+shut = { rule = "guard", drawn = 6 }
+
+[poses.shut]
+hips = [0, -0.06, -0.12]
+hips_rot = [-8, 4, 0]
+chest_rot = [-10, 6, 0]
+head_rot = [0, 5, 0]
+hand_r = [0.36, 0.46, 1.16]
+elbow_r = 58
+staff = [0, 8, -52]
+hand_l = [-0.24, 0.50, 1.46]
+elbow_l = 60
+fist_l = -20
+centre = [0, 0.62, 1.22]
+ring = [0.60, 90, 0]
+wind = 0.3
+
+[[key]]
+at = 0
+pose = "guard"
+[[key]]
+at = 0.8
+centre = [0, 0.26, 1.50]
+ring = [0.82, 42, 0]
+[[key]]
+at = 1.8
+pose = "shut"
+arrive = 0.6
+[[key]]
+at = 6
+pose = "shut"
+hips = [0, -0.07, -0.13]
+[[key]]
+at = 11
+centre = [0, 0.26, 1.48]
+ring = [0.84, 42, 0]
+[[key]]
+at = 18
+pose = "guard"

@@ -1,0 +1,18 @@
+# The same bolt on running legs, to every side: @0 ahead, @90 to her left, @180 backwards. The rules let her walk from the tick after the release, so the game shows these legs from then on.
+name = "mira_bolt_walk"
+ticks = 26
+legs = "run"
+upper = "mira_bolt"
+speed = "rules"
+
+[style]
+cycle = 18
+duty = 0.27
+width = 0.13
+behind = 0.03
+drop = -0.105
+bob = 0.035
+lean = 6
+kick = 0.8
+hip_yaw = 9
+open = 0.62

@@ -1,0 +1,48 @@
+# Stunned: she hangs on her staff, the only thing that still stands. The knees give, the head rolls, the beads have lost their circle and stagger round her low. Loops.
+name = "mira_stun"
+use = "mira_stance"
+ticks = 44
+legs = "stand"
+loop = true
+
+[lead]
+hips = 1.5
+head = -2
+
+[poses.hang]
+hips = [0.10, 0.02, -0.22]
+hips_rot = [-6, 8, 4]
+chest_rot = [-14, 30, 10]
+head_rot = [-6, 46, 8]
+hand_r = [0.52, 0.40, 1.22]
+elbow_r = 70
+staff = [0, 6, 4]
+hand_l = [-0.24, 0.36, 0.76]
+elbow_l = 24
+fist_l = 0
+centre = [0, 0, 0.72]
+ring = [0.62, 12, 10]
+wind = 0
+
+[[key]]
+at = 0
+pose = "hang"
+[[key]]
+at = 12
+pose = "hang"
+hips = [0.13, 0.05, -0.26]
+chest_rot = [-20, 36, 18]
+head_rot = [-16, 50, 26]
+hand_l = [-0.12, 0.42, 0.74]
+staff = [0, 9, 8]
+ring = [0.58, 16, -14]
+[[key]]
+at = 26
+pose = "hang"
+hips = [0.02, -0.01, -0.20]
+chest_rot = [-6, 26, 0]
+head_rot = [8, 40, -18]
+hand_l = [-0.36, 0.28, 0.80]
+staff = [0, 4, 1]
+centre = [0, 0, 0.78]
+ring = [0.66, -12, -10]

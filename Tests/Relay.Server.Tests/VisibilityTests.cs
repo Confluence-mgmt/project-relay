@@ -14,10 +14,10 @@ namespace Relay.Server.Tests
         // Two sides of a wall, brush, the way past both, and further off in both directions.
         private static readonly Vec2[] Places =
         {
-            new(-21_000, 10_000), new(-21_000, 1_000), new(-20_000, 13_250), new(-18_500, 14_000), new(-9_000, 26_000), new(-27_000, 13_000), new(-7_000, 6_000), new(0, 0), new(-39_000, 0), new(20_000, 13_250), new(27_000, 13_000),
+            new(-21_000, 10_000), new(-21_000, 1_000), new(-21_000, 13_750), new(-18_500, 14_000), new(-9_000, 26_000), new(-27_000, 13_000), new(-7_000, 6_000), new(0, 0), new(-39_000, 0), new(21_000, 13_750), new(27_000, 13_000),
         };
 
-        private static readonly Vec2 InBrush = new(-20_000, 13_250);
+        private static readonly Vec2 InBrush = new(-21_000, 13_750);
 
         private static MatchSettings Settings(int startPlayers = 1) => new() { MatchId = 7, StartPlayers = startPlayers };
 

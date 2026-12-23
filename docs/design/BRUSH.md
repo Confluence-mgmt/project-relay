@@ -59,6 +59,7 @@ Both have an answer that we do not have: wards, and cutting trees. Without one, 
 - **A jungler who just walks in** from the camp or the pit is seen 1.2 seconds before, and was 1.0. That comes from the 12 m of sight, not from brush.
 - **In the jungle** the patch lies between two ways, 7 m from the camp. There it can surprise.
 - **Running into a bush** still shakes off whoever does not follow. Only an attack from inside costs the cover.
+- **Shooting from just outside and then stepping in** still hides him at once. We accept that: nobody can reach the lane from there, and whoever shoots again from inside is seen.
 - **The ground is the same.** Every way, every wall and every length of a walk stays as it was.
 
 ## Before and after

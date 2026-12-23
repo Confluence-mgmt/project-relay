@@ -14,4 +14,4 @@ for _ in $(seq 1 68); do
 done
 echo "#$n ${sha:0:7} check: $s"
 [ "$s" = "completed success" ] || exit 1
-gh api -X PUT "$R/pulls/$n/merge" -f merge_method=squash -f "sha=$sha" --jq '"#'"$n"' merged: \(.merged)"'
+gh api -X PUT "$R/pulls/$n/merge" -f merge_method=merge -f "sha=$sha" --jq '"#'"$n"' merged: \(.merged)"'

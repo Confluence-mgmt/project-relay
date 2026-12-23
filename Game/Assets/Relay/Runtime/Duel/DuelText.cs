@@ -1,3 +1,5 @@
+using System;
+using System.Globalization;
 using Relay.Client;
 using Relay.Protocol;
 using Relay.Sim;
@@ -8,8 +10,9 @@ namespace Relay.Game
     public static class DuelText
     {
         /// <summary>Why an order was not even sent.</summary>
-        public static string NotTaken(MatchClient client) =>
+        public static string NotTaken(MatchClient client, OrderMark order) =>
             client.Status != ClientStatus.Playing || client.State.Newest.Tick == 0 ? "The match has not started yet."
+            : order.TargetId != EntityIds.None && !Interpolation.TryFind(client.State.Newest, order.TargetId, out _) ? "You do not see him any more."
             : Interpolation.TryFind(client.State.Newest, client.HeroId, out _) ? "Too much at once. Press it again."
             : "Your hero is not there.";
 
@@ -59,6 +62,16 @@ namespace Relay.Game
             }
         }
 
+        /// <summary>For us while we test: how well the own hero was guessed. Null when nothing is guessed.</summary>
+        public static string Corrections(DuelSession session)
+        {
+            OwnHero own = session.Client.Own;
+            if (own == null || !own.IsKnown) return null;
+            string last = session.LastCorrection is OwnCorrection c ? $", last {c.SizeMm} mm{(c.IsSnap ? " (snap)" : "")}" : "";
+            string faults = own.Faults > 0 ? $"   FAULTS {own.Faults}: {own.LastFault.GetType().Name}: {own.LastFault.Message}" : "";
+            return $"own hero: {own.Corrections} corrected, {own.Snaps} snapped{last}{faults}";
+        }
+
         /// <summary>The two start at opposite ends of the map, out of each other's sight.</summary>
         public static string Welcome(Team own) =>
             $"Go! {NameOf(own == Team.Blue ? Team.Red : Team.Blue)} comes from the {(own == Team.Blue ? "right" : "left")}. Walk to the middle of the map.";
@@ -92,6 +105,17 @@ namespace Relay.Game
             };
             return $"{forMe}{why}   {Clock(result.Tick)}";
         }
+
+        /// <summary>The seconds of a cooldown: whole ones rounded up, and tenths in the last one, when they matter.</summary>
+        public static string Wait(double seconds)
+        {
+            if (seconds <= 1) return (Math.Ceiling(Math.Max(0, seconds) * 10 - 1e-6) / 10).ToString("0.0", CultureInfo.InvariantCulture);
+            int whole = (int)Math.Ceiling(seconds - 1e-6);
+            return whole < 60 ? $"{whole}" : $"{whole / 60}:{whole % 60:00}";
+        }
+
+        /// <summary>What is written over a hero, so that nobody has to go by colour alone.</summary>
+        public static string NameOf(int entityId, Team team, bool isOwn) => isOwn ? "YOU" : $"{NameOf(team)} {(entityId - EntityIds.FirstHero) % (WorldState.SeatCount / 2) + 1}";
 
         public static string NameOf(Team team) => team == Team.Blue ? "BLUE" : "RED";
 

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>netstandard2.1</TargetFramework></PropertyGroup>
+  <ItemGroup><Compile Include="$(Assets)Tests/EditMode/**/*.cs" LinkBase="Relay.Game.EditModeTests" /></ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <ProjectReference Include="../Relay.Game/Relay.Game.csproj" />
+    <ProjectReference Include="../Relay.Game.Editor/Relay.Game.Editor.csproj" />
+    <ProjectReference Include="../Relay.Game.TestKit/Relay.Game.TestKit.csproj" />
+    <ProjectReference Include="../../../Core/Relay.Client/Relay.Client.csproj" />
+    <ProjectReference Include="../../../Core/Relay.Content/Relay.Content.csproj" />
+    <ProjectReference Include="../../../Core/Relay.Protocol/Relay.Protocol.csproj" />
+    <ProjectReference Include="../../../Core/Relay.Sim/Relay.Sim.csproj" />
+    <ProjectReference Include="../StandIns/Unity.RenderPipelines.Core.Runtime/Unity.RenderPipelines.Core.Runtime.csproj" />
+    <ProjectReference Include="../StandIns/Unity.RenderPipelines.Universal.Runtime/Unity.RenderPipelines.Universal.Runtime.csproj" />
+    <ProjectReference Include="../StandIns/UnityEngine.TestRunner/UnityEngine.TestRunner.csproj" />
+    <ProjectReference Include="../StandIns/UnityEditor/UnityEditor.csproj" />
+    <ProjectReference Include="../StandIns/UnityEngine/UnityStandIns.csproj" />
+  </ItemGroup>
+</Project>

@@ -120,6 +120,18 @@ namespace Relay.Game.Tests
             Assert.AreEqual(EntityIds.None, DuelInput.EnemyAt(shown, Team.Blue, new MapPoint(6f, 2f)), "a dead one");
         }
 
+        /// <summary>He is drawn a little in the past, so he can be clicked when the newest snapshot no longer has him.</summary>
+        [Test]
+        public void A_click_on_someone_who_has_just_gone_says_so()
+        {
+            server.ShowChanges(12, FakeServer.Six().Where(h => h.EntityId != Foe).ToArray());
+            client.Update(now);
+            Assert.IsEmpty(Press(new DuelButtons { RightClick = true, Cursor = new MapPoint(6f, 2f) }));
+            OrderMark mark = marks.Single();
+            Assert.IsFalse(mark.IsTaken);
+            StringAssert.Contains("not see him", DuelText.NotTaken(client, mark));
+        }
+
         [Test]
         public void Nothing_is_sent_before_the_match_runs()
         {
@@ -131,7 +143,7 @@ namespace Relay.Game.Tests
             Show(0);
             Assert.IsEmpty(Press(click), "Tick 0 waits for the other player.");
             Assert.IsTrue(marks.All(m => !m.IsTaken));
-            Assert.IsNotEmpty(DuelText.NotTaken(client));
+            StringAssert.Contains("not started", DuelText.NotTaken(client, marks[0]));
         }
     }
 }

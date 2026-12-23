@@ -28,9 +28,11 @@ namespace Relay.Game
         private Camera picture;
         private LaunchOptions options;
         private MapShapes shapes;
+        private OwnHeroRules rules;
         private Palette palette;
         private DuelPainter painter;
-        private MatchClient welcomed;
+        private MatchClient shown;
+        private bool isWelcomed;
 
         /// <summary>Null until a seat is chosen.</summary>
         public DuelSession Session { get; private set; }
@@ -48,6 +50,7 @@ namespace Relay.Game
             picture = camera.GetComponent<Camera>();
             options = launch;
             shapes = new MapShapes();
+            rules = DuelRules.Of(options.IsPractice); // now, because it takes a moment
             palette = new Palette(plain);
             painter = new DuelPainter(palette);
             MapView.Build(transform, shapes, palette);
@@ -60,7 +63,7 @@ namespace Relay.Game
         public void Join(Func<IChannel> connect, int seat)
         {
             Session?.Dispose();
-            Session = new DuelSession(connect, options.MatchId, seat, shapes.IsOpen);
+            Session = new DuelSession(connect, options.MatchId, seat, shapes.IsOpen, rules);
         }
 
         private void Update()
@@ -72,11 +75,25 @@ namespace Relay.Game
                 return;
             }
 
+            if (shown != Session.Client) Forget();
             // First the orders, on the picture the player saw when he pressed. They leave in this very frame.
-            if (DuelControls.IsAgainPressed()) Session.PlayAgain();
+            if (DuelControls.IsAgainPressed() && Session.PlayAgain()) Forget();
             GiveOrders();
             Session.Update((long)(Time.realtimeSinceStartupAsDouble * 1000));
+            // The session may have made a new connection just now.
+            if (shown != Session.Client) Forget();
             Follow();
+        }
+
+        // Another match, or the same one after the connection broke. Nothing on the screen may come from the one before.
+        private void Forget()
+        {
+            shown = Session.Client;
+            isWelcomed = false;
+            poses.Clear();
+            bars.Clear();
+            marks.Clear();
+            hud.Forget();
         }
 
         private void GiveOrders()
@@ -87,7 +104,8 @@ namespace Relay.Game
             {
                 marks.Add((mark, Time.unscaledTime));
                 if (AbilitySlots.Of(mark.Verb) is AbilitySlot slot) hud.Pressed(slot);
-                if (!mark.IsTaken && Session.Client.State.Result == null) hud.Say(DuelText.NotTaken(Session.Client));
+                if (mark.IsTaken) Session.Waiting.Order(mark.Verb, Session.Client.State.Newest, Session.Client.Own, Time.realtimeSinceStartupAsDouble, mark.At);
+                else if (Session.Client.State.Result == null) hud.Say(DuelText.NotTaken(Session.Client, mark));
             }
         }
 
@@ -96,27 +114,40 @@ namespace Relay.Game
         {
             ClientState state = Session.Client.State;
             SnapshotMessage newest = state.Newest;
+            Session.Casts.FollowOwn(Session.Client.HeroId, Session.Client.Own, Time.unscaledDeltaTime);
             while (state.TryTakeEvent(out var happened))
             {
                 Session.Casts.Hear(happened, newest);
-                if (happened.Kind == SimEventKind.CastStarted && happened.SourceId == Session.Client.HeroId) hud.HasCast((AbilitySlot)happened.Amount);
+                if (happened.Kind != SimEventKind.CastStarted || happened.SourceId != Session.Client.HeroId) continue;
+                hud.HasCast((AbilitySlot)happened.Amount);
+                Session.Waiting.Started((AbilitySlot)happened.Amount);
             }
-            while (state.TryTakeRefusal(out var refused)) hud.Say(DuelText.Of(refused.Reason));
+            while (state.TryTakeRefusal(out var refused))
+            {
+                hud.Say(DuelText.Of(refused.Reason));
+                Session.Waiting.Refused(refused);
+            }
 
             if (newest != null) Session.Clock.Advance(Time.unscaledDeltaTime, newest.Tick);
-            Session.Casts.Update(newest, Session.Clock.Now);
-            Interpolation.At(state.Recent, Session.Clock.Shown, poses);
+            Session.Picture.Follow(Session.Clock.Now, Time.unscaledDeltaTime);
+            Session.Casts.Update(newest, Session.Picture.Now);
+            Session.Own.Read(newest, Session.Client.HeroId, Session.Clock.Now);
+            Session.Waiting.Update(newest, Session.Client.HeroId, Time.realtimeSinceStartupAsDouble);
+            DrawnHeroes.At(Session.Client, Session.Clock, poses);
             HeroBar.Read(newest, bars);
             if (Interpolation.TryFind(poses, Session.Client.HeroId, out var own)) view.LookAt(own.Position.ToMap());
 
-            if (newest != null && newest.Tick > 0 && welcomed != Session.Client)
+            if (newest != null && newest.Tick > 0 && !isWelcomed)
             {
-                welcomed = Session.Client;
-                hud.Say(DuelText.Welcome(DuelInput.TeamOf(welcomed)), WelcomeSeconds);
+                isWelcomed = true;
+                hud.Say(DuelText.Welcome(DuelInput.TeamOf(Session.Client)), WelcomeSeconds);
             }
 
-            painter.DrawHeroes(poses, Session.Casts, Session.Clock.Now, Session.Client.HeroId);
-            painter.DrawCasts(poses, Session.Casts, Session.Clock);
+            painter.DrawHeroes(poses, Session.Casts, Session.Picture.Now, Session.Client.HeroId);
+            painter.DrawCasts(poses, Session.Casts, Session.Picture.Now, Session.Clock.Shown);
+            // Only when it can work at all. The answer takes it away.
+            if (Session.Waiting.Slot == AbilitySlot.W && Session.Own.Buttons.Count > 0 && Session.Own.Buttons[(int)AbilitySlot.W].IsReady)
+                painter.DrawAskedGuard(own, Session.Waiting.Cursor);
             marks.RemoveAll(m => Time.unscaledTime - m.At > DuelPainter.MarkSeconds);
             foreach (var (mark, at) in marks) painter.DrawMark(mark, Time.unscaledTime - at, poses);
         }

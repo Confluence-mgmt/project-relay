@@ -7,7 +7,7 @@ namespace Relay.Game
     /// <summary>What scripts/play-duel.ps1 tells the game when it starts it. Anything missing or wrong is left at its default.</summary>
     public sealed class LaunchOptions
     {
-        public const string SeatArgument = "-relay-seat", PortArgument = "-relay-port", MatchArgument = "-relay-match", PlaceArgument = "-relay-place";
+        public const string SeatArgument = "-relay-seat", PortArgument = "-relay-port", MatchArgument = "-relay-match", PlaceArgument = "-relay-place", KitArgument = "-relay-kit";
 
         private LaunchOptions() { }
 
@@ -21,6 +21,12 @@ namespace Relay.Game
         /// <summary>Where on the screen the window goes: "left", "right" or "middle". Null leaves it alone.</summary>
         public string Place { get; private set; }
 
+        /// <summary>
+        /// The kit the server plays with: "practice" has Dragon Kick from the start, "real" from 01:30. As for the server, it is the
+        /// real one unless something else is said.
+        /// </summary>
+        public bool IsPractice { get; private set; }
+
         public static LaunchOptions Read(string[] arguments)
         {
             var options = new LaunchOptions();
@@ -29,6 +35,7 @@ namespace Relay.Game
             if (ulong.TryParse(After(MatchArgument), NumberStyles.None, CultureInfo.InvariantCulture, out ulong match)) options.MatchId = match;
             string place = After(PlaceArgument);
             if (place == "left" || place == "right" || place == "middle") options.Place = place;
+            options.IsPractice = After(KitArgument) == "practice";
             return options;
 
             string After(string name)

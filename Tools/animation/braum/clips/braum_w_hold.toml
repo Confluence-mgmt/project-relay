@@ -4,6 +4,8 @@ use = "braum_stance"
 ticks = 44
 loop = true
 legs = "stand"
+[lead]
+hands = -3.0
 [[key]]
 at = 0
 pose = "wall"

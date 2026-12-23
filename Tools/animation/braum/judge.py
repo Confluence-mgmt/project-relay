@@ -19,10 +19,13 @@ def slides(clip):
 
 # the axe as points: along the haft and out to the edge, metres from the grip. The shield as a bent plate, the helm as a ball
 AXE = np.array([(t, 0.) for t in np.arange(-.40, 1.0, .10)] + [(.60, .36), (.40, .30), (.80, .30), (.28, .20), (.92, .20), (.60, .20), (.60, -.18)])
+HELM = np.array([(0, .19, 0), (0, .17, .09), (0, .10, .16), (0, -.10, .17), (.16, .02, 0), (-.16, .02, 0)]) + [0, .02, .13]
 def crossing(f):
-    """How deep the axe is in the shield and in the helm, in metres. Nothing below zero."""
-    hold = {k: unit(np.array(M.HOLD[k])) for k in ("haft", "edge", "out", "up")}; A = f["P"]["axe"] + (AXE[:, :1]*hold["haft"] + AXE[:, 1:]*hold["edge"]) @ f["D"]["axe"].T; q = (A - f["P"]["shield"]) @ f["D"]["shield"]; o, u = q @ hold["out"] - .058, q @ hold["up"]; x = q @ np.cross(hold["up"], hold["out"])
-    inside = (np.abs(x) < .38) & (np.abs(u) < .58); plate = np.where(inside, .045 - np.abs(o + .58*x*x), -1).max(); return plate, .19 - np.linalg.norm(A - f["P"]["Head"] - f["D"]["Head"] @ v(0, .02, .13), axis=1).min()
+    """How deep the axe is in the shield, the axe in the helm, and how far the helm comes through the front of the shield, in metres. Nothing below zero."""
+    hold = {k: unit(np.array(M.HOLD[k])) for k in ("haft", "edge", "out", "up")}; D, P = f["D"], f["P"]
+    def on_shield(X): q = (X - P["shield"]) @ D["shield"]; x, u, o = q @ np.cross(hold["up"], hold["out"]), q @ hold["up"], q @ hold["out"] - .058; return (np.abs(x) < .38) & (np.abs(u) < .58), o + .58*x*x          # inside its outline, and how far in front of its bent face
+    A = P["axe"] + (AXE[:, :1]*hold["haft"] + AXE[:, 1:]*hold["edge"]) @ D["axe"].T; H = P["Head"] + HELM @ D["Head"].T; (ia, oa), (ih, oh) = on_shield(A), on_shield(H)
+    return np.where(ia, .045 - np.abs(oa), -1).max(), .19 - np.linalg.norm(A - P["Head"] - D["Head"] @ v(0, .02, .13), axis=1).min(), np.where(ih & (oh < .40), oh + .02, -1).max()
 
 def run(clip):
     bad, notes = checks.run(clip); far, when = slides(clip); bad = [x for x in bad if "slides" not in x or "skid" not in clip.src]
@@ -34,8 +37,8 @@ def run(clip):
     low = p[:, 2].min()
     if low < -.12: bad.append(f"the blade is {-low:.2f} m in the ground at tick {T[int(p[:, 2].argmin())]:g}")
     X = np.array([crossing(f) for f in F])
-    for k, thing in enumerate(("shield", "helm")):
-        if X[:, k].max() > 0: bad.append(f"the axe is {X[:, k].max()*100:.0f} cm inside the {thing} at tick {T[int(X[:, k].argmax())]:g}")
+    for k, what in enumerate(("the axe is {} cm inside the shield", "the axe is {} cm inside the helm", "the helm is {} cm through the shield")):
+        if X[:, k].max() > 0: bad.append(what.format(round(X[:, k].max()*100)) + f" at tick {T[int(X[:, k].argmax())]:g}")
     for t, f in zip(T, F):
         for b, name in (("Head", "his head"), ("pelvis", "his hips")):           # nothing he holds goes through him
             q = f["P"][b] + (f["D"]["Head"] @ v(0, 0, .12) if b == "Head" else 0); far = np.linalg.norm(f["info"]["blade"] - q)

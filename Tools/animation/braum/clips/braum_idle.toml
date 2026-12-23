@@ -22,7 +22,7 @@ head_rot = [3, 3, 0]
 hand_l = [-0.49, 0.42, 1.14]
 shield = [25, 40, 3]
 hand_r = [0.63, 0.00, 1.20]
-axe = [-42, 60, 0]
+axe = [-42, 60, 40]
 shrug_r = 13
 shrug_l = 13
 [[key]]            # and out: sinks over the front leg, looks over the rim
@@ -35,7 +35,7 @@ head_rot = [-3, 13, 0]
 hand_l = [-0.43, 0.50, 0.94]
 shield = [14, 30, -3]
 hand_r = [0.57, 0.09, 1.02]
-axe = [-62, 38, 0]
+axe = [-62, 38, 50]
 shrug_r = -2
 shrug_l = -2
 [[key]]            # the axe turns once in his fist while the back foot stamps
@@ -46,14 +46,14 @@ hips_rot = [-34, 6, 1]
 chest_rot = [-27, 11, 3]
 hand_l = [-0.47, 0.45, 1.05]
 hand_r = [0.62, 0.02, 1.13]
-axe = [-42, 62, 40]
+axe = [-38, 64, 85]
 shrug_r = 5
 [[key]]
 at = 72
 pose = "guard"
 hips = [-0.01, -0.02, -0.21]
 chest_rot = [-23, 15, -1]
-axe = [-54, 46, 8]
+axe = [-54, 46, 55]
 
 [[feet]]
 at = 0

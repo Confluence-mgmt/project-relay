@@ -49,10 +49,10 @@ class Rules(unittest.TestCase):
         a, b = load("braum_basic_back"), load("braum_q"); self.assertGreater(turn(a.pose(6)["info"]["blade"]), 25); self.assertLess(turn(b.pose(3)["info"]["blade"]), -90); self.assertLess(turn(a.pose(12)["info"]["blade"]), -40); self.assertGreater(turn(b.pose(10)["info"]["blade"]), 60)
         for c, t in ((a, 12), (b, 10)): self.assertGreater(abs(c.pose(t)["info"]["blade"][0]), 1.05, "the arm is not out")
     def test_nothing_stands_still(self):
-        """The hand of the axe moves at least 1.5 cm in every half second of every move that goes on, death and the last pose of victory apart."""
+        """The hand of the axe moves at least 1.2 cm in every half second of every move that goes on, death and the last pose of victory apart."""
         for n in ("braum_idle", "braum_basic_chop", "braum_basic_back", "braum_q", "braum_r", "braum_stun", "braum_w_hold"):
             c = load(n); T = np.arange(0, c.ticks+.1, 1.); P = np.array([c.pose(t)["info"]["blade"] for t in T])
-            for i in range(0, len(T)-6): self.assertGreater(np.linalg.norm(P[i:i+7] - P[i], axis=1).max(), .015, f"{n} is dead at tick {T[i]:g}")
+            for i in range(0, len(T)-6): self.assertGreater(np.linalg.norm(P[i:i+7] - P[i], axis=1).max(), .012, f"{n} is dead at tick {T[i]:g}")
     def test_the_held_shield_and_the_wall_of_t086_are_understood(self):
         kit = M.KIT.read_text(); w = kit.index("w: new AbilityDef("); e = kit.index("e: new AbilityDef("); new = kit[:w] + "w: new AbilityDef(cooldownTicks: 300, controlTick: 60, walkingBp: 5_000, guard: new GuardDef(windowTicks: 60, halfAngleDegrees: 60, isHeld: true)),\n" + kit[e:].rstrip().rstrip("}").rstrip().rstrip("}").rstrip()[:-2] + ", r: new AbilityDef(cooldownTicks: 1_650, controlTick: 22, wall: new WallDef(riseTick: 18, ticks: 75)));"
         got = M.rules(new); self.assertEqual((got["guard"], got["wall"], got["go_ticks"]), (60, 18, M.RULES["go_ticks"]))

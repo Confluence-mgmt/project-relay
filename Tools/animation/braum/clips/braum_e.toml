@@ -19,11 +19,11 @@ Head = 20
 [poses.coil]      # sits back and down like a bull, the shield pulled in
 hips = [0.03, -0.20, -0.42]
 hips_rot = [-6, 22, 0]
-chest_rot = [8, 38, 6]
+chest_rot = [8, 32, 6]
 head_rot = [0, 14, 0]
-hand_l = [-0.16, 0.30, 0.84]
+hand_l = [-0.12, 0.56, 0.80]
 elbow_l = 62
-shield = [6, 26, 0]
+shield = [4, 12, 0]
 hand_r = [0.60, -0.10, 0.80]
 elbow_r = 50
 back_r = 0.2
@@ -31,12 +31,12 @@ axe = [-80, 34, 0]
 
 [poses.boulder]   # shield up in front, the stone right behind its rim, the axe low behind
 hips = [0.0, 0.08, -0.30]
-hips_rot = [18, 26, 0]
-chest_rot = [34, 36, 10]
+hips_rot = [26, 24, 0]
+chest_rot = [46, 32, 10]
 head_rot = [4, 18, 0]
-hand_l = [-0.10, 0.70, 1.02]
+hand_l = [-0.11, 0.74, 1.00]
 elbow_l = 58
-shield = [2, 24, 0]
+shield = [2, 16, 0]
 hand_r = [0.61, 0.25, 0.91]
 elbow_r = 19
 back_r = 0.4
@@ -45,6 +45,10 @@ axe = [-126, 45, 11]
 [[key]]
 at = 0
 pose = "guard"
+[[key]]            # the shield comes before his head goes down
+at = 1
+hand_l = [-0.28, 0.58, 0.92]
+shield = [10, 20, 0]
 [[key]]
 at = 2
 pose = "coil"
@@ -61,8 +65,8 @@ arrive = 0.8
 at = 9.6
 pose = "boulder"
 hips = [0.0, 0.14, -0.27]
-chest_rot = [37, 40, 12]
-hand_l = [-0.09, 0.76, 1.04]
+chest_rot = [48, 35, 12]
+hand_l = [-0.10, 0.80, 1.02]
 [[key]]            # the blow: the shield is rammed out, his weight goes back over his heels
 at = 12
 pose = "boulder"

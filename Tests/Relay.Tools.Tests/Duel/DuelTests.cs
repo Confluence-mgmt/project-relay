@@ -68,7 +68,7 @@ namespace Relay.Tools.Tests
 
         /// <summary>The practice kit, so that Dragon Kick is there from the start.</summary>
         [Theory]
-        [InlineData(5UL)]
+        [InlineData(3UL)]
         [InlineData(7UL)]
         [InlineData(22UL)]
         public void A_duel_with_every_button(ulong seed)
@@ -89,7 +89,7 @@ namespace Relay.Tools.Tests
 
         /// <summary>From the fountains through the jungle into the pit, where they meet, with walls and forest on the way.</summary>
         [Theory]
-        [InlineData(5UL)]
+        [InlineData(3UL)]
         [InlineData(7UL)]
         public void A_duel_on_the_real_map(ulong seed)
         {

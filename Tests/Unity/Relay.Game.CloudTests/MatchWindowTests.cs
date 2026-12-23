@@ -355,17 +355,17 @@ namespace Relay.Game.Tests
         {
             Join();
             var timers = new[] { new CampTimerSnapshot(21, CampTimerKind.Standing, 0), new CampTimerSnapshot(22, CampTimerKind.Returns, 3_000), new CampTimerSnapshot(23, CampTimerKind.Unknown, 0), new CampTimerSnapshot(24, CampTimerKind.Returns, 2_100) };
-            server.Match = FakeServer.Units(200, timers, new[] { new HeroReturn(Me, 990), new HeroReturn(5, 930) });
+            server.Match = FakeServer.Units(200, timers, new[] { new HeroReturn(Me, 1_020), new HeroReturn(5, 960) });
             server.Show(900, FakeServer.Six(FakeServer.Hero(Me, 0, 0, hp: 0)));
             server.Announce(899, MatchEventKind.GoldEarned, Me, 5, 60);
             Engine.Frame();
             string[] words = Words();
-            foreach (string expected in new[] { "00:30", "2 gates", "200 gold", "+60", "Level 1, 60 to go", "there", "1:10", "?", "You are back in 3", "3", "1", DuelText.WelcomeToMatch(Team.Blue) })
+            foreach (string expected in new[] { "00:30", "2 gates", "200 gold", "+60", "Level 1, 60 to go", "there", "1:10", "?", "You are back in 4", "4", "2", DuelText.WelcomeToMatch(Team.Blue) })
                 CollectionAssert.Contains(words, expected, string.Join(" | ", words));
 
             // Both of the dead in the row of the six, each at his own place: blue's first and red's second.
             float clock = Engine.Writing.Single(w => w.Text == "00:30").Place.center.x;
-            Assert.AreEqual(clock - Engine.Writing.Single(w => w.Text == "3").Place.center.x + 48f, Engine.Writing.Single(w => w.Text == "1").Place.center.x - clock, 1f);
+            Assert.AreEqual(clock - Engine.Writing.Single(w => w.Text == "4").Place.center.x + 48f, Engine.Writing.Single(w => w.Text == "2").Place.center.x - clock, 1f);
 
             // Each time under its own side.
             float X(string text) => Engine.Writing.Last(w => w.Text == text).Place.center.x;

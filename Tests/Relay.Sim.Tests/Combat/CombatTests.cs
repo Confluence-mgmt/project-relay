@@ -109,15 +109,15 @@ namespace Relay.Sim.Tests.Combat
         {
             var world = new WorldState(1, Enumerable.Repeat(JinwooKit.Hero, 6).ToArray());
             var idle = new IdleStages();
-            var match = new Simulation(world, new StageSet { Economy = idle, Ending = idle }, field: Crossroads);
+            var match = new Simulation(world, new StageSet { Economy = idle, Ending = idle }, field: TestField.Crossroads);
             while (world.Tick < from) match.Step(Array.Empty<StampedCommand>());
             var hero = world.Heroes[0];
             var orders = new List<StampedCommand>();
             if (source == RedUpperGate) hero.Position = new Vec2(38_000, 26_000);
             else if (source == EntityIds.None)
             {
-                hero.Position = new Vec2(0, 0);
-                source = world.SpawnMinion(UnitKind.MeleeMinion, Team.Red, SmithLane.Upper, new Vec2(1_200, 0), Direction.From(new Vec2(-1, 0)));
+                hero.Position = new Vec2(20_000, 26_000); // on its road
+                source = world.SpawnMinion(UnitKind.MeleeMinion, Team.Red, SmithLane.Upper, new Vec2(20_000 + 1_200, 26_000), Direction.From(new Vec2(-1, 0)));
             }
             else
             {

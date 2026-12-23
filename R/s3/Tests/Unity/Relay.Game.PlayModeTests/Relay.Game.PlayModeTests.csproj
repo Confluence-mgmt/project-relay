@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>netstandard2.1</TargetFramework></PropertyGroup>
+  <ItemGroup><Compile Include="$(Assets)Tests/PlayMode/**/*.cs" LinkBase="Relay.Game.PlayModeTests" /></ItemGroup>
+  <ItemGroup>
+    <!-- Not newer: Unity has 3.5, and this is the nearest one that runs here. Later ones call more things equal than the PC does. -->
+    <PackageReference Include="NUnit" Version="3.6.1" />
+    <ProjectReference Include="../Relay.Game/Relay.Game.csproj" />
+    <ProjectReference Include="../Relay.Game.TestKit/Relay.Game.TestKit.csproj" />
+    <ProjectReference Include="../../../Core/Relay.Client/Relay.Client.csproj" />
+    <ProjectReference Include="../../../Core/Relay.Protocol/Relay.Protocol.csproj" />
+    <ProjectReference Include="../../../Core/Relay.Sim/Relay.Sim.csproj" />
+    <ProjectReference Include="../StandIns/UnityEngine.TestRunner/UnityEngine.TestRunner.csproj" />
+    <ProjectReference Include="../StandIns/UnityEngine/UnityStandIns.csproj" />
+  </ItemGroup>
+</Project>

@@ -15,14 +15,14 @@ After the sign-in every request has `Authorization: Bearer <session>`.
 | Request | Body | Answer |
 |---|---|---|
 | `POST /v1/sessions` | `proof`, `protocol`, `build`, `rules` | `session`, `idleMs`, `longestMs`. 401 `WrongProof`, 409 `WrongVersion`, 429 `TooManyFromHere` |
-| `POST /v1/rooms` | `id` | A room with me as its leader. 503 `TooManyRooms` |
+| `POST /v1/rooms` | `id` | A room with me as its leader. 503 `TooManyRooms` or `ServiceIsEnding` |
 | `POST /v1/rooms/join` | `id`, `code` | The room, also to come back into a match |
-| `POST /v1/room/action` | `id`, `expects`, `action`, and `seat`, `hero`, `guest` or `order` | The room afterwards |
+| `POST /v1/room/action` | `id`, `expects`, `action`, and `seat`, `hero`, `guest` or `order` | The room afterwards. 503 `ServiceIsEnding` for `StartCheck` |
 | `GET /v1/room` | | The room now |
 | `POST /v1/matches/{id}/connect` | | `outcome` `Done`: `host`, `port`, `seat`, `token`, `lifeMs`. `Starting`: ask again in half a second. `NoSuchMatch` |
 | `GET /v1/matches/{id}/result` | | `outcome` `BlueWins`, `RedWins`, `Draw` or `Void`, or null while it runs. 404 for whoever did not play in it, and for one that was never started |
 
-- **Everything about rooms has the same answer:** `outcome`, `room`, `goodbye`, `names`, `nowMs`. Times in the room are on the clock of `nowMs`.
+- **Everything about rooms has the same answer:** `outcome`, `room`, `goodbye`, `names`, `nowMs`, `isEnding`. Times in the room are on the clock of `nowMs`.
 - **`id`** is a new GUID for each press. No answer came? Send the same again. It is one press.
 - **News:** send the `ETag` of the last answer as `If-None-Match`, and `Prefer: wait=20`. The answer comes when something has changed, or 304 after 20 seconds. Then ask again at once. This is also how the service
   knows that somebody is there. One question at a time for each player: a second one ends the first.
@@ -46,8 +46,9 @@ The service never waits for a match server: what it has to say goes into a queue
 | Anything after void | Not heard |
 | Someone leaves while it loads | The room is open again, the match server is killed |
 | 15 s after the result it is still there | Killed |
+| The service is told to end (`SIGTERM`, Ctrl+C) | No new rooms and matches. Who picks is back in the open room, and `isEnding` says why. What is played or loads goes on. 20 s after the last result the service ends, or at once when nothing is played and nothing has ended just before. Match servers do not listen to these signals themselves, because a terminal sends them to all at once. A second signal: at once, and what is played is void |
 | The service is gone | The match server sees its pipe close and ends |
-| No place: eight run already, or four from its address, or two of its leader | Not started, and the room is open again. A match that everybody has left ends at once if that makes the place |
+| No place: eight run already, or four from its address | Not started, and the room is open again. A match that everybody has left, or in which nobody has had his seat for 20 s, ends early if that makes the place |
 | One of its players has broken off or started eight within 5 minutes | Not started. A start counts for whoever broke it off, and if nobody did, for the leader |
 
 ## What keeps strangers out

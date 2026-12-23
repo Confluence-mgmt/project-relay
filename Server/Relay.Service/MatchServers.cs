@@ -34,10 +34,11 @@ namespace Relay.Service
 
         public IMatchServer Start(MatchOrder order, Action<MatchLine> said, Action gone)
         {
-            // The same program with another word. Under "dotnet x.dll", and in a test, the program is dotnet.
-            string dll = typeof(ProcessServers).Assembly.Location;
+            // The same program with another word. Under "dotnet x.dll", and in a test, the program is dotnet. Its own program is "Relay.Service" on Linux, where
+            // ".Service" is no ending, and "Relay.Service.exe" on Windows.
+            string dll = typeof(ProcessServers).Assembly.Location, own = typeof(ProcessServers).Assembly.GetName().Name!;
             string program = Environment.ProcessPath ?? "dotnet";
-            bool isDotnet = !Path.GetFileNameWithoutExtension(program).Equals(Path.GetFileNameWithoutExtension(dll), StringComparison.OrdinalIgnoreCase);
+            bool isDotnet = Path.GetFileName(program) is var file && !file.Equals(own, StringComparison.OrdinalIgnoreCase) && !file.Equals(own + ".exe", StringComparison.OrdinalIgnoreCase);
             var start = new ProcessStartInfo(isDotnet ? "dotnet" : program) { RedirectStandardInput = true, RedirectStandardOutput = true, UseShellExecute = false };
             if (isDotnet && Path.GetFileNameWithoutExtension(program) == "dotnet") start.FileName = program;
             if (isDotnet) foreach (string word in new[] { "exec", "--runtimeconfig", dll[..^DllEnding.Length] + ".runtimeconfig.json", dll }) start.ArgumentList.Add(word);

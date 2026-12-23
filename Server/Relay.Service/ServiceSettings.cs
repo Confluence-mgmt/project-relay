@@ -27,6 +27,9 @@ namespace Relay.Service
         /// <summary>For the match server to say goodbye to its clients after the result.</summary>
         public TimeSpan GoodbyeTime { get; init; } = TimeSpan.FromSeconds(15);
 
+        /// <summary>When the service ends: so long after the last match everybody can still fetch its result.</summary>
+        public TimeSpan FetchTime { get; init; } = TimeSpan.FromSeconds(20);
+
         /// <summary>A session ends when nobody has used it for so long, and in any case after <see cref="LongestSession"/>.</summary>
         public TimeSpan IdleSession { get; init; } = TimeSpan.FromMinutes(30);
 
@@ -37,6 +40,8 @@ namespace Relay.Service
 
         /// <summary>Results are only in memory until T-101 stores them.</summary>
         public TimeSpan ResultLife { get; init; } = TimeSpan.FromHours(1);
+
+        public int MostResults { get; init; } = 1000;
 
         /// <summary>Each is a process of its own that needs about a core while it starts.</summary>
         public int MostMatches { get; init; } = 8;
@@ -49,10 +54,11 @@ namespace Relay.Service
 
         public TimeSpan StartsWithin { get; init; } = TimeSpan.FromMinutes(5);
 
-        /// <summary>Of those, the ones that one player leads, and those that were started from one address. Else one person could take all of them.</summary>
-        public int MatchesPerPlayer { get; init; } = 2;
-
+        /// <summary>Of those, the ones that were started from one address. Else one person could take all of them.</summary>
         public int MatchesPerAddress { get; init; } = 4;
+
+        /// <summary>A match in which nobody has had his seat for so long can go when others need its place. One in which all have pressed "leave" can go at once.</summary>
+        public TimeSpan EmptyFor { get; init; } = TimeSpan.FromSeconds(20);
 
         public int MostRooms { get; init; } = 500;
 

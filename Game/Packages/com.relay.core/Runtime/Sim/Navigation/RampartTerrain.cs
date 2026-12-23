@@ -9,9 +9,6 @@ namespace Relay.Sim
     /// </summary>
     internal sealed class RampartTerrain : ITerrain
     {
-        /// <summary>Whoever is this near to one knows of it, whatever his team sees.</summary>
-        private const int FeelsMm = 3_000;
-
         /// <summary>The way around keeps this much more distance than it must.</summary>
         private const int SpareMm = 20;
 
@@ -62,16 +59,6 @@ namespace Relay.Sim
         public bool StopsShot(Vec2 from, Vec2 to, out ImpactTime time)
         {
             bool stops = Ground.StopsShot(from, to, out time);
-            if (!StopsAtRampart(from, to, out ImpactTime touched)) return stops;
-            if (!stops || touched < time) time = touched;
-            return true;
-        }
-
-        /// <summary>The same for the ramparts alone.</summary>
-        public bool StopsAtRampart(Vec2 from, Vec2 to, out ImpactTime time)
-        {
-            bool stops = false;
-            time = default;
             foreach (var rampart in _up)
             {
                 if (!rampart.Touches(from, to, out ImpactTime touched)) continue;
@@ -93,7 +80,7 @@ namespace Relay.Sim
             resume = 0;
             var known = new List<Rampart>();
             for (int i = 0; i < _up.Length; i++)
-                if (Knows(i, team, from)) known.Add(_up[i]);
+                if ((team == Team.Blue ? _blueSees : _redSees)[i]) known.Add(_up[i]);
             if (!IsBarred(from, way[0])) return null;
             for (int i = 1; i < way.Count; i++)
                 if (IsBarred(way[i - 1], way[i])) resume = i;
@@ -192,9 +179,6 @@ namespace Relay.Sim
         }
 
         public bool IsInside(Vec2 place, int bodyRadiusMm) => Array.Exists(_up, r => r.Overlaps(place, place, bodyRadiusMm));
-
-        private bool Knows(int index, Team team, Vec2 from) =>
-            (team == Team.Blue ? _blueSees : _redSees)[index] || _up[index].Overlaps(from, from, FeelsMm);
 
         /// <summary>The nearer one, then the northern one, then the one nearer to the middle of the map: so it does not matter who raised his first.</summary>
         private static bool IsBefore(in Rampart a, in Rampart b, Vec2 from)

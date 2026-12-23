@@ -552,8 +552,17 @@ namespace Relay.Sim.Tests.Casting
                 var tick = arena.Press(press, verb, 0, 1_000);
                 Assert.Equal(new[] { SimEventKind.AttackCancelled, SimEventKind.CastStarted }, tick.Events.Take(2).Select(e => e.Kind));
                 Assert.Equal((attack, 1, 4), (tick.Events[0].CastId, tick.Events[0].SourceId, tick.Events[0].TargetId));
-                Assert.Null(arena.Hero.Windup);
-                Assert.Equal(Direction.From(new Vec2(0, 1)), arena.Hero.Facing);
+                if (verb == Verb.CastW)
+                {
+                    // It is over at once, so the next blow begins on the same tick.
+                    Assert.Equal(press, arena.Hero.Windup!.Value.StartTick);
+                    Assert.Equal(Direction.From(new Vec2(0, 1)), arena.Hero.Guard!.Value.Facing);
+                }
+                else
+                {
+                    Assert.Null(arena.Hero.Windup);
+                    Assert.Equal(Direction.From(new Vec2(0, 1)), arena.Hero.Facing);
+                }
                 Assert.Equal(0, arena.Hero.AttackReadyTick);
                 Assert.Empty(arena.Refusals);
                 Assert.Empty(arena.Hits);

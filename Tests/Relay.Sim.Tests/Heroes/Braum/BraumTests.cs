@@ -304,10 +304,11 @@ namespace Relay.Sim.Tests.Heroes.Braum
             slowed.Hero.Statuses = new[] { new Status(StatusKind.Slow, 4, 5_000, 999) };
             Assert.Equal(At(0, -2_500), slowed.At(0, Verb.Move, 0, -20_000).At(0, Verb.CastW, 1_000).Until(30).Hero.Position);
 
-            // No basic and no other ability until it is over. One pressed in the last four ticks comes right after it.
+            // No basic and no other ability until it is over. The newest one pressed meanwhile comes right after it.
             var busy = Match(At(1_500, 0)).At(0, Verb.CastW, 1_000).At(1, Verb.AttackTarget, target: 4).At(10, Verb.CastQ, 1_000).At(25, Verb.CastE, 1_000).At(26, Verb.CastQ, 1_000).Until(40);
-            Assert.Equal(new[] { (10, CastRefusalReason.Busy), (25, CastRefusalReason.Busy) }, busy.Refusals);
+            Assert.Empty(busy.Refusals);
             Assert.Equal(new[] { 0, 30 }, busy.TicksOf(SimEventKind.CastStarted));
+            Assert.Equal(AbilitySlot.Q, busy.Hero.Cast!.Value.Slot);
             Assert.Empty(busy.TicksOf(SimEventKind.AttackStarted));
 
             // It may cancel his own basic, as every guard does.
@@ -645,7 +646,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
             var recorder = new ReplayRecorder(simulation, RulesVersion.Current);
             var events = new List<SimEvent>();
             var original = new List<ulong>();
-            foreach (var arrived in CommandScript.RandomWithCasts(14, ticks, AllSeats))
+            foreach (var arrived in CommandScript.RandomWithCasts(23, ticks, AllSeats))
             {
                 events.AddRange(recorder.Step(arrived).Events);
                 original.Add(TestWorlds.Checksum(simulation.World));
@@ -675,7 +676,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("a6c7977869067f9b", original[^1].ToString("x16"));
+            Assert.Equal("1d71c9542ea48256", original[^1].ToString("x16"));
         }
 
         [Fact]

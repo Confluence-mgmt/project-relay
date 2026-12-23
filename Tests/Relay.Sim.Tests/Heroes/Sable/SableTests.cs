@@ -143,6 +143,19 @@ namespace Relay.Sim.Tests.Heroes.Sable
                 Assert.Empty(match.TicksOf(SimEventKind.Blocked));
                 Assert.Equal(new[] { (Press + tick, damage) }, match.LossesOf(match.Enemy));
             }
+
+            // Braum's shield takes half of it, when it looks at Sable: she stands in the west, wherever the middle of her circle is.
+            int Taken(int look)
+            {
+                var braum = new PracticeMatch(SableKit.Practice, BraumKit.Practice, At(4_000, 0)).At(Press, Verb.CastR, 6_000);
+                if (look != 0) braum.At(Press + 5, Verb.CastW, look, seat: 3);
+                braum.Until(60);
+                return Assert.Single(braum.LossesOf(braum.Enemy)).Amount;
+            }
+            int whole = Taken(0);
+            Assert.InRange(whole, 150, 259); // less his magic resist
+            Assert.Equal(whole, Taken(1_000));
+            Assert.InRange(Taken(-1_000), whole / 2 - 1, whole / 2 + 1);
         }
 
         [Fact]

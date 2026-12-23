@@ -199,6 +199,8 @@ namespace Relay.Tools
                 bool canFinish = DragonMath.Finishes(big, _mine, me, _theirs, foe);
                 if ((canFinish || distance >= 3_000) && _random.Next(100) < (canFinish ? 70 : 20)) return Press(AbilitySlot.R, way);
             }
+            foreach (var (slot, percent) in new[] { (AbilitySlot.R, 20), (AbilitySlot.E, 45) })
+                if (_mine.Ability(slot)?.Area is AreaDef area && IsReady(slot) && distance <= area.RangeMm && Wants(slot, percent)) return Press(slot, way);
             if (IsReady(AbilitySlot.Q) && distance <= ReachOfQ && Wants(AbilitySlot.Q, 35)) return Press(AbilitySlot.Q, way);
             if (!(_mine.E?.Dash is DashDef dash) || !IsReady(AbilitySlot.E)) return false;
             // Three kinds of dash: into him, up to him when he is far, and away from him for those who shoot.
@@ -211,7 +213,8 @@ namespace Relay.Tools
         private bool HoldsArms => _mine.W?.Guard?.IsHeld == true;
         private bool IsShooter => _mine.Basic.ProjectileSpeedMmPerSec > 0;
         private bool CanStepAway => _mine.E?.Dash is DashDef dash && !dash.Hit.HasValue;
-        private long ReachOfQ => _mine.Q?.Strikes is StrikeDef strikes ? strikes.RangeMm - 400 : Math.Min(_mine.Q?.Shot?.RangeMm ?? 0, 8_000);
+        private long ReachOfQ => _mine.Q?.Strikes is StrikeDef strikes ? strikes.RangeMm - 400
+            : _mine.Q?.Area is AreaDef area ? area.LengthMm + area.RangeMm - 1_000 : Math.Min(_mine.Q?.Shot?.RangeMm ?? 0, 8_000);
 
         private void See(SnapshotMessage view, HeroSnapshot me, CombatEventMessage e)
         {

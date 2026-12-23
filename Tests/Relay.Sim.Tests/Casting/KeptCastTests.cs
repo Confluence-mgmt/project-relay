@@ -4,7 +4,7 @@ namespace Relay.Sim.Tests.Casting
 {
     /// <summary>
     /// What happens to a cast that waits in the buffer (ruling R38). Q is pressed on tick 100 and gives control back on 157, so a
-    /// cast pressed on 153 to 156 waits for it.
+    /// cast pressed before that waits for it.
     /// </summary>
     public class KeptCastTests
     {
@@ -161,7 +161,7 @@ namespace Relay.Sim.Tests.Casting
             recovers.Press(151, Verb.CastE);
             recovers.Press(153, Verb.CastE);
             recovers.StepUntil(170);
-            Assert.Equal(new[] { (151, CastRefusalReason.Busy) }, recovers.RefusedOn);
+            Assert.Empty(recovers.RefusedOn);
             Assert.Equal(new[] { 100, 157 }, recovers.TicksOf(SimEventKind.CastStarted));
         }
 
@@ -210,6 +210,43 @@ namespace Relay.Sim.Tests.Casting
             Assert.Null(dead.Hero.BufferedCast);
             dead.StepUntil(170);
             Assert.Equal(new[] { 100 }, dead.TicksOf(SimEventKind.CastStarted));
+        }
+
+        /// <summary>Between two charges, with no cast running: four ticks early waits, five is refused at once (ruling R20).</summary>
+        [Theory]
+        [InlineData(105, false)]
+        [InlineData(106, true)]
+        public void Between_two_charges_only_the_last_four_ticks_count(int press, bool starts)
+        {
+            var arena = new CastingArena();
+            arena.Hero.Abilities[(int)AbilitySlot.E] = new AbilityState(1, 0, 110);
+            arena.Press(press, Verb.CastE, 1_000);
+            arena.StepUntil(130);
+            Assert.Equal(starts ? new[] { 110 } : new int[0], arena.TicksOf(SimEventKind.CastStarted));
+            Assert.Equal(starts ? new (int, CastRefusalReason)[0] : new[] { (press, CastRefusalReason.NotReady) }, arena.RefusedOn);
+            // The client and the sign on the button ask the same question before the server has answered.
+            Assert.Equal(starts ? (CastRefusalReason?)null : CastRefusalReason.NotReady, KeptCasts.WhyNot(press, 0, 0, new AbilityState(1, 0, 110)));
+        }
+
+        /// <summary>
+        /// E waits in Q. A root that ends before Q does not matter, but a new stun takes the press away, also one that ends before the root: what counts is
+        /// what he was in when he pressed, not what came later (ruling R73).
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_stun_after_a_root_takes_it_away(bool isStunned)
+        {
+            var arena = new CastingArena();
+            arena.Press(100, Verb.CastQ);
+            arena.Press(110, Verb.CastE, 0, 1_000);
+            arena.StepUntil(150);
+            arena.Step(() => CastingArena.Give(arena.Hero, StatusKind.Root, 156));
+            arena.StepUntil(152);
+            if (isStunned) arena.Step(() => CastingArena.Give(arena.Hero, StatusKind.Stun, 155));
+            arena.StepUntil(180);
+            Assert.Equal(isStunned ? new[] { 100 } : new[] { 100, 157 }, arena.TicksOf(SimEventKind.CastStarted));
+            Assert.Equal(isStunned ? new[] { (153, CastRefusalReason.Disabled) } : new (int, CastRefusalReason)[0], arena.RefusedOn);
         }
     }
 }

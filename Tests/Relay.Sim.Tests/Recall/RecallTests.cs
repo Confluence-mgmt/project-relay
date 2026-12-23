@@ -181,6 +181,24 @@ namespace Relay.Sim.Tests.Recall
             Assert.Equal(new[] { (Home, 1) }, late.Told(MatchEventKind.RecallEnded));
         }
 
+        /// <summary>The newest press counts (ruling R121): a button that waits is taken away by a recall after it, and not by one before it.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_button_that_waits(bool isPressedAfter)
+        {
+            var match = new Match().Until(Began);
+            match.Me.Abilities[(int)AbilitySlot.E] = new AbilityState(1, 0, Began + 3);
+            if (!isPressedAfter) match.Send(Verb.CastE, aim: new Vec2(1_000, 0));
+            match.Send(Verb.Recall);
+            if (isPressedAfter) match.Send(Verb.CastE, aim: new Vec2(1_000, 0));
+            match.Until(Began + 3);
+            Assert.Equal(Began, match.Me.RecallStartTick);
+            match.Until(Began + 5);
+            Assert.Equal(isPressedAfter ? (int?)null : Began, match.Me.RecallStartTick);
+            Assert.Equal(isPressedAfter, match.Me.Cast.HasValue);
+        }
+
         [Fact]
         public void When_it_cannot_begin()
         {
@@ -261,6 +279,26 @@ namespace Relay.Sim.Tests.Recall
                     continue;
                 }
                 Assert.Equal((Began, null), (match.Me.RecallStartTick, match.Me.Cast));
+                Assert.Equal(match.Fountain, match.Until(Home + 1).Me.Position);
+            }
+        }
+
+        /// <summary>The recall takes a held block down and begins on that same tick (ruling R120). What waited behind the arms is forgotten.</summary>
+        [Fact]
+        public void Behind_his_arms()
+        {
+            foreach (bool dashWaits in new[] { false, true })
+            {
+                var match = new Match().Until(Began - 8);
+                if (dashWaits) match.Send(Verb.CastE, aim: new Vec2(0, 1_000)); // the next one may come on Began + 1
+                match.Until(Began - 1).Send(Verb.CastW, aim: new Vec2(1_000, 0));
+                if (dashWaits) match.Until(Began).Send(Verb.CastE, aim: new Vec2(0, 1_000));
+                match.Until(Began);
+                Assert.True(match.Me.IsBlocking);
+                match.Send(Verb.Recall).Until(Began + 1);
+                Assert.Empty(match.Refused);
+                Assert.Equal((Began, null, null), (match.Me.RecallStartTick, match.Me.Cast, match.Me.Guard));
+                Assert.Single(match.Ticks[^1].Events, e => e.Kind == SimEventKind.CastCancelled && e.Amount == (int)AbilitySlot.W);
                 Assert.Equal(match.Fountain, match.Until(Home + 1).Me.Position);
             }
         }

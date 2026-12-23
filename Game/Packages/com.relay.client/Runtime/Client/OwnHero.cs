@@ -344,35 +344,59 @@ namespace Relay.Client
                     _clock.HeardAnswer(lead + Math.Max(earlier.Tick, Math.Min(snapshot.Tick - 1, order.Tick)) - order.Tick);
 
                 if (order.Verb == Verb.AttackTarget) (_targetId, _targetSeenAt) = (order.TargetId, order.TargetPlace);
-                else if (order.Verb != Verb.Move) _kept = AbilitySlots.Of(order.Verb).HasValue ? new Kept(order, earlier?.Tick ?? 0, snapshot.Tick - 1) : null;
+                else if (order.Verb != Verb.Move) Read(order, earlier?.Tick ?? 0, snapshot);
             }
             _orders.RemoveRange(0, answered);
             if (snapshot.Own!.OrderTargetId != EntityIds.None) _targetId = snapshot.Own.OrderTargetId;
-            if (_kept != null && !IsStillKept(_kept, snapshot)) _kept = null;
+            if (_kept != null && !Waits(_kept, snapshot)) _kept = null;
+        }
+
+        /// <summary>The server has read this skill, stop, hold or recall. One it refuses leaves alone what waited before.</summary>
+        private void Read(OwnOrder order, int readFrom, SnapshotMessage snapshot)
+        {
+            if (!(AbilitySlots.Of(order.Verb) is AbilitySlot slot))
+            {
+                _kept = null;
+                return;
+            }
+            var kept = new Kept(order, readFrom, snapshot.Tick - 1);
+            if (HasStarted(kept, slot, snapshot) || Waits(kept, snapshot)) _kept = kept;
+        }
+
+        private bool HasStarted(Kept kept, AbilitySlot slot, SnapshotMessage snapshot)
+        {
+            if (!(_rules.Heroes[_seat].Ability(slot) is AbilityDef ability)) return false;
+            int started = snapshot.Own!.Abilities[(int)slot].NextCastTick - ability.TicksBetweenCasts;
+            return started >= kept.ReadFrom && started < snapshot.Tick;
         }
 
         /// <summary>
-        /// A cast can wait at the server for the end of another one or of a stun (rulings R20, R38 and R73). The snapshot does not say so, but it
+        /// A cast can wait at the server for the end of another one or of a stun (<see cref="KeptCasts"/>). The snapshot does not say so, but it
         /// follows from the rest: the server has read it, it has not started, and what it waits for is not over.
         /// </summary>
-        private bool IsStillKept(Kept kept, SnapshotMessage snapshot)
+        private bool Waits(Kept kept, SnapshotMessage snapshot)
         {
             var hero = _rules.Heroes[_seat];
             var slot = AbilitySlots.Of(kept.Order.Verb)!.Value;
             var own = snapshot.Own!;
-            if (!(hero.Ability(slot) is AbilityDef ability)) return false;
-            int next = own.Abilities[(int)slot].NextCastTick;
-            int started = next - ability.TicksBetweenCasts;
-            if (started >= kept.ReadFrom && started < snapshot.Tick) return false;
-            int free = own.Cast is CastSnapshot cast ? Math.Max(next, cast.StartTick + hero.Ability(cast.Slot)!.ControlTick) : next;
-            // A stun or root that he pressed in the end of keeps it too (ruling R73). One that came later has cleared it.
+            if (!(hero.Ability(slot) is AbilityDef ability) || kept.ReadTo < ability.UnlockTick || HasStarted(kept, slot, snapshot)) return false;
+            var state = own.Abilities[(int)slot];
+            int held = own.Cast is CastSnapshot cast ? KeptCasts.HeldUntil(hero, cast.Slot, cast.StartTick, cast.DashStopped) : 0;
+            int stunned = 0, disabled = 0;
             foreach (var status in own.Statuses)
-                if (Forbids(status.Kind, slot)) free = Math.Max(free, status.EndTick);
-            // Pressed too early it was refused. The message about that can be later than the snapshot.
-            return free >= snapshot.Tick && kept.ReadTo >= ability.UnlockTick && kept.ReadTo >= free - CastingStage.BufferTicks;
+            {
+                if (status.Kind == StatusKind.Stun) stunned = Math.Max(stunned, status.EndTick);
+                if (status.Kind == StatusKind.Stun || (status.Kind == StatusKind.Root && slot == AbilitySlot.E)) disabled = Math.Max(disabled, status.EndTick);
+            }
+            // Refused at the press, or later. The message about that can be later than the snapshot.
+            var why = kept.Through is int through
+                ? KeptCasts.WhyNoLonger(snapshot.Tick, through, held, stunned, disabled, state)
+                : KeptCasts.WhyNot(kept.ReadTo, held, disabled, state);
+            if (why.HasValue) return false;
+            kept.Through ??= disabled;
+            // The second of two on one tick waits for the next one.
+            return Math.Max(KeptCasts.FreeAt(held, disabled, state), kept.ReadTo + 1) >= snapshot.Tick;
         }
-
-        private static bool Forbids(StatusKind status, AbilitySlot slot) => status == StatusKind.Stun || (status == StatusKind.Root && slot == AbilitySlot.E);
 
         /// <summary>Makes the small world exactly what this snapshot says. Whoever is not in it is not in the way either.</summary>
         private void Load(SnapshotMessage snapshot)
@@ -546,10 +570,7 @@ namespace Relay.Client
             if (_kept is Kept kept)
             {
                 var slot = AbilitySlots.Of(kept.Order.Verb)!.Value;
-                int disabledUntil = 0;
-                foreach (var status in statuses)
-                    if (Forbids(status.Kind, slot)) disabledUntil = Math.Max(disabledUntil, status.EndTick);
-                hero.BufferedCast = new BufferedCast(0, slot, kept.Order.Aim, disabledUntil);
+                hero.BufferedCast = new BufferedCast(0, slot, kept.Order.Aim, kept.Through ?? 0);
             }
         }
 
@@ -631,6 +652,9 @@ namespace Relay.Client
             public OwnOrder Order { get; }
             public int ReadFrom { get; }
             public int ReadTo { get; }
+
+            /// <summary>The end of the stun or root through which it waits, 0 without one. Null until it is known that it waits.</summary>
+            public int? Through { get; set; }
         }
 
         /// <summary>What a hero remembers about its way around walls, as it was when a tick began.</summary>

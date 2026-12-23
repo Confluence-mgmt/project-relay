@@ -16,6 +16,9 @@ namespace Relay.Client
         /// <summary>For someone who was there and is not any more. Nobody has this number, so the rules find nobody.</summary>
         public const int Gone = -1;
 
+        /// <summary>The same for a lost target that was no hero. To the rules it is a minion that nobody finds.</summary>
+        public const int GoneUnit = int.MaxValue;
+
         private static readonly LaneUnit[] BothGatesDown = { new LaneUnit(2, UnitKind.Gate, Team.Blue, default, false), new LaneUnit(3, UnitKind.Gate, Team.Blue, default, false) };
 
         private readonly WorldState _world;
@@ -58,8 +61,8 @@ namespace Relay.Client
             return EntityIds.IsStructure(shownId) && shownId - EntityIds.FirstStructure < _world.Structures.Length ? shownId : Gone;
         }
 
-        /// <summary>The other way round. <see cref="EntityIds.None"/> for <see cref="Gone"/>.</summary>
-        public int NameOf(int id) => EntityIds.IsMinion(id) ? _minionNames[id - EntityIds.FirstMinion] : Math.Max(id, EntityIds.None);
+        /// <summary>The other way round. <see cref="EntityIds.None"/> for <see cref="Gone"/> and <see cref="GoneUnit"/>.</summary>
+        public int NameOf(int id) => id == GoneUnit ? EntityIds.None : EntityIds.IsMinion(id) ? _minionNames[id - EntityIds.FirstMinion] : Math.Max(id, EntityIds.None);
 
         private void LoadMinions(MatchSnapshot match)
         {

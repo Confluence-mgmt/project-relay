@@ -290,5 +290,60 @@ namespace Relay.Game.Tests
             long quiet = Measure(false), busy = Measure(true);
             Assert.LessOrEqual(busy, quiet + 64, $"{quiet} bytes, and {busy} with two effects");
         }
+
+        [Test]
+        public void ZBlockButtons()
+        {
+            Join(FakeServer.Units());
+            server.Mine = FakeServer.Own(me => { me.Cast = new ActiveCast(1, AbilitySlot.W, 90, Direction.From(new Vec2(1, 0))); me.Abilities[1] = new AbilityState(0, 390, 98); });
+            server.Show(110, FakeServer.Six(FakeServer.Hero(Me, 0, 0, isBlocking: true)));
+            Engine.Frame();
+            var b = screen.Session.Own.Buttons;
+            TestContext.Progress.WriteLine($"ZZ block: crossed {Engine.Writing.Count(w => w.Text == null && w.Color.Equals(Look.Red) && w.Place.width == 44f)} held {string.Join(",", b.Select(x => x.IsHeld))}");
+        }
+
+        private sealed class Greedy : IGameWindow
+        {
+            public void Update(Camera view, float now) { }
+            public void Filter(ref DuelButtons pressed, Camera view) => pressed = default;
+            public void Draw(HudPen pen, Camera view) => pen.Fill(HudPen.Area(view), Look.Ink);
+            public void Forget() { }
+        }
+
+        [Test]
+        public void ZClickThroughWindow()
+        {
+            foreach (bool key in new[] { false, true })
+            {
+                int joined = 0;
+                screen.Join(() => { joined++; return server = new FakeServer { Match = FakeServer.Units() }; }, 0);
+                Engine.Frame(); server.GiveSeat(0, FakeServer.Three());
+                server.Show(100, FakeServer.Six()); Engine.Frame();
+                server.Finish(MatchOutcome.BlueWins, 102); Engine.Frame();
+                Rect at = Engine.Writing.Single(w => w.Text == "Play again").Place;
+                screen.Windows.Clear(); screen.Windows.Add(new Greedy()); Engine.Frame();
+                Mouse.current.position.Value = new Vector2(at.center.x, Screen.height - at.center.y);
+                if (key) Keyboard.current.enterKey.wasPressedThisFrame = true; else Mouse.current.leftButton.wasPressedThisFrame = true;
+                Engine.Frame(); Engine.Frame();
+                TestContext.Progress.WriteLine($"ZZ through a window that covers all, {(key ? "enter" : "click")}: matches begun {joined}");
+            }
+        }
+
+        [Test]
+        public void ZSizes()
+        {
+            foreach (var (w, h) in new[] { (1920, 1080), (1280, 720), (1024, 768), (1067, 600), (960, 540), (800, 600), (5120, 1440), (1080, 1920) })
+            {
+                Screen.SetResolution(w, h, FullScreenMode.Windowed); Engine.Frame(); Fill(false);
+                Rect map = Minimap.Place(Camera.main);
+                var ink = Engine.Writing.Where(b => b.Text == null && b.Color.Equals(Look.Ink)).Select(b => b.Place).ToArray();
+                Rect console = ink.OrderByDescending(r => r.yMax).ThenByDescending(r => r.width).First(r => r.width > map.width * 1.3f && r.y > h / 2f);
+                Rect bar = ink.Where(r => r.y < h / 2f && r.width > 200).OrderBy(r => r.y).First();
+                float news = Engine.Writing.Where(b => b.Text != null && b.Text.Contains("took")).Select(b => b.Place.xMax).DefaultIfEmpty(0).Max();
+                Vector2 low = HudPen.OnScreen(Camera.main, new MapPoint(-6f, -6f), 0f);
+                float top = Engine.Writing.Where(b => b.Place.y > h / 2f && b.Place.center.x > console.x && b.Place.center.x < console.xMax && b.Place.width > 100).Select(b => b.Place.y).Min();
+                TestContext.Progress.WriteLine($"ZZ {w}x{h}: console right {console.xMax:0} map left {map.x:0} gap {map.x - console.xMax:0}; news to {news:0} bar from {bar.x:0}; free until {low.y:0}, lines from {top:0}");
+            }
+        }
     }
 }

@@ -6,13 +6,12 @@ namespace Relay.Sim
     /// <summary>The afterimage of a leap (<see cref="EchoDef"/>).</summary>
     public static class Echoes
     {
-        /// <summary>The leap is his to repeat until the afterimage strikes, however little of its time was left.</summary>
+        /// <summary>The leap is his until the afterimage strikes, however little or much of its time was left. After that it is used up.</summary>
         internal static void Start(HeroState hero, EchoDef echo, int now) => hero.Trail = hero.Trail!.Value.Until(now + echo.LandTick + 1);
 
         internal static void Land(WorldState world, TickData tick, HeroState hero, ActiveCast cast, EchoDef echo)
         {
             if (!(hero.Trail is LeapTrail trail)) return;
-            hero.Trail = null; // once
             var (damage, kind) = hero.DamageOf(echo.Amount, echo.Damage);
             for (int i = 0; i < world.UnitCount; i++)
             {

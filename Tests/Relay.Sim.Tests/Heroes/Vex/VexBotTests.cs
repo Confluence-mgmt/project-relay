@@ -40,32 +40,33 @@ namespace Relay.Sim.Tests.Heroes.Vex
         [Fact]
         public void They_walk_out_of_an_afterimage()
         {
-            // He stands on the strip. Good eyes leave it most of the time, and it is not enough time for the others.
+            // It stands 0.8 m beside the middle of the strip, half a metre from its edge, and has nothing else to do. Whoever leaps is far away. Good eyes leave it more often than
+            // not, and without an afterimage it stays where it is.
             WorldState settled = Settled();
-            int[] left = new[] { BotSkill.Exact, BotSkill.Beginner }.Select(skill =>
+            int[] left = new[] { true, false }.Select(isStruck =>
             {
                 int away = 0;
                 for (ulong seed = 1; seed <= 40; seed++)
                 {
                     var world = settled.Clone();
                     var match = new Simulation(world, new StageSet(), TestField.Map);
-                    var bots = new MatchBots(TestField.Map, new[] { new BotPlayer(3, BotRole.UpperLane, skill, seed, "a") });
-                    while (world.Tick < 480) match.Step(bots.Think(world));
-                    Vec2 there = world.Heroes[3].Position;
-                    world.Heroes[0].Position = there + new Vec2(-1_500, 0);
-                    world.Heroes[0].Trail = new LeapTrail(4, there + new Vec2(-1_500, 0), there + new Vec2(1_500, 0), there, world.Tick + 100);
-                    bool isHit = false;
+                    var bots = new MatchBots(TestField.Map, new[] { new BotPlayer(3, BotRole.UpperLane, BotSkill.Exact, seed, "a") });
+                    HeroState kite = world.Heroes[3];
+                    kite.Abilities[(int)AbilitySlot.Q] = new AbilityState(0, 10_000, 0);
+                    while (world.Tick < 510) match.Step(bots.Think(world));
+                    Vec2 from = kite.Position + new Vec2(-1_500, -800), to = kite.Position + new Vec2(1_500, -800);
+                    world.Heroes[0].Trail = new LeapTrail(4, from, to, to, world.Tick + 100);
                     for (int i = 0; i < 18; i++)
                     {
                         var orders = new List<StampedCommand>(bots.Think(world));
-                        if (i == 0) orders.Add(new StampedCommand(world.Tick, new Command(0, 1, 0, Verb.CastR, 0, 1_000, 0)));
-                        isHit |= match.Step(orders).Events.Any(e => e.Kind == SimEventKind.Damage && e.TargetId == 4 && e.Amount > 100);
+                        if (i == 0 && isStruck) orders.Add(new StampedCommand(world.Tick, new Command(0, 1, 0, Verb.CastR, 0, 1_000, 0)));
+                        match.Step(orders);
                     }
-                    if (!isHit) away++;
+                    if (!Echoes.Touches(from, to, 1_500, kite.Position, kite.Def.RadiusMm)) away++;
                 }
                 return away;
             }).ToArray();
-            Assert.True(left[0] >= 12 && left[1] <= left[0] / 2, $"{left[0]} and {left[1]} of 40");
+            Assert.True(left[0] >= 20 && left[1] <= 4, $"{left[0]} and {left[1]} of 40");
 
             // In its lane, and the other one is far away.
             static WorldState Settled()

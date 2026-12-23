@@ -51,7 +51,7 @@ namespace Relay.Tools.Playtest
             return Fine;
         }
 
-        public static Sheet Measure(PlaytestData data, int count, int seed = 9_800)
+        public static Sheet Measure(PlaytestData data, int count, int seed = 75_000)
         {
             var sheet = new Sheet { Rules = RulesVersion.Current };
             var person = new PersonProfile();

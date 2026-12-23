@@ -116,7 +116,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-109 | Items and the shop, as plain rules | parallel | cloud | T-102 | merged |
 | T-110 | Stats and levels alive in the match | serial | cloud | T-069, T-086, T-092, T-102, T-103, T-095, T-097, T-098, T-109, T-116, T-118, T-119 | todo |
 | T-112 | Attack speed and haste follow the sheet | serial | cloud | T-110 | todo |
-| T-111 | One look for the whole screen | serial | cloud | T-099 | in flight |
+| T-111 | One look for the whole screen | serial | cloud | T-099 | merged |
 | T-113 | The shop on screen | parallel | cloud | T-099 | in flight |
 | T-116 | The dash starts on time | serial | cloud | T-103 | in flight |
 | T-117 | Choosing a spec on screen | parallel | cloud | T-099 | todo |
@@ -136,7 +136,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-064 | Kite the archer | parallel | cloud | T-056, T-060, T-065 | merged |
 | T-065 | What the first matrix found | serial | cloud | T-060, T-063 | merged |
 | T-094 | A room for six friends, as rules | parallel | cloud | none | merged |
-| T-100 | Rooms over the network | serial | cloud | T-094 | review |
+| T-100 | Rooms over the network | serial | cloud | T-094 | merged |
 | T-101 | Braum's body and moves | parallel | cloud | T-075, T-078 | in flight |
 | T-106 | The game client can join a room | serial | cloud | T-099, T-100 | todo |
 | T-114 | Keys and settings | parallel | cloud | T-099 | review |

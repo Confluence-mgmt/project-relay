@@ -90,7 +90,7 @@ namespace Relay.Sim.Tests.World
             {
                 var camp = new CampState(CampKind.Shell, home);
                 var heroes = new[] { new CampHero(1, home + new Vec2(1_000, 0), true) };
-                for (int tick = 0; !camp.Slam.HasValue; tick++)
+                for (int tick = 0; !camp.Tell.HasValue; tick++)
                 {
                     camp = camp.Act(tick, home, heroes, new CampSight(true, true), default).Next;
                     if (camp.CanBeHurt && tick % 60 == 0) camp = camp.Hit(tick, 1, 10, true, false).Next;

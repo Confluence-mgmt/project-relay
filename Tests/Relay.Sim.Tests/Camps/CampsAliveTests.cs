@@ -26,66 +26,7 @@ namespace Relay.Sim.Tests.Camps
         private static HeroDef Punching(int damage, int maxHp = 1_200) => new HeroDef(maxHp, 5_500, 500, new BasicAttackDef(damage, 2_000, 30, 6, 0),
             JinwooKit.Hero.Q, JinwooKit.Hero.W, JinwooKit.Hero.E, JinwooKit.Hero.R);
 
-        // ---- 1. The first route
-
-        public enum Play
-        {
-            BasicsOnly,
-            WithQ,
-            WithQAndGuard,
-        }
-
-        [Fact]
-        public void First_route()
-        {
-            foreach (var play in Enum.GetValues<Play>())
-            {
-                var match = new CampMatch(); // from the spawn on, all the way
-                match.Place(0, -68_000, 2_000).Place(1, -68_000, 0).Place(2, -68_000, -2_000);
-                var hero = match[Fighter];
-                int last = 0;
-                foreach (var (id, seconds, killedBy) in new[] { (Fang, 18, 28), (Shell, 20, 53), (Ember, 22, 80) })
-                {
-                    int hpBefore = hero.Hp, start = match.Tick, seen = match.Events.Count, lowest = hero.Hp;
-                    var home = match.Of(id).State.Home;
-                    match.Walk(Fighter, home.X - 1_500, home.Y);
-                    while (match.Deaths.All(d => d.VictimId != id))
-                    {
-                        Assert.True(match.Tick < start + 2_000, $"Camp {id} is still alive: {match.Of(id).State.Hp} HP.");
-                        Fight(match, id, play);
-                        match.Step();
-                        lowest = Math.Min(lowest, hero.Hp);
-                    }
-                    var hits = match.Events.Skip(seen).Where(e => e.TargetId == id && e.Kind == Damage).ToArray();
-                    int first = hits[0].Tick, killed = hits[^1].Tick;
-                    int lost = match.Events.Skip(seen).Where(e => e.TargetId == hero.EntityId && e.Kind == Damage).Sum(e => e.Amount);
-                    _output.WriteLine($"{play}, camp {id}: first hit {first / 30.0:0.0} s, dead {killed / 30.0:0.0} s, that is {(killed - first) / 30.0:0.0} s of {seconds}. "
-                        + $"HP {hpBefore} -> {lowest} at the lowest, {hero.Hp} after. Lost {lost}");
-
-                    Assert.True(killed - first <= seconds * 30, $"{play}: camp {id} took {(killed - first) / 30.0:0.0} s instead of {seconds}.");
-                    Assert.True(killed <= killedBy * 30, $"{play}: camp {id} was dead at {killed / 30.0:0.0} s, not by {killedBy}.");
-                    Assert.True(first - Math.Max(last, 300) <= 5 * 30, $"{play}: the way to camp {id} took more than 5 s.");
-                    Assert.True(lost > 0, "It did not fight back.");
-                    Assert.True(hero.Hp > 1_000, $"{play}: only {hero.Hp} HP are left.");
-                    last = killed;
-                }
-            }
-
-            static void Fight(CampMatch match, int id, Play play)
-            {
-                var hero = match[Fighter];
-                var camp = match.Of(id);
-                if (!camp.IsAlive) return;
-                if (hero.OrderTargetId != id) match.Attack(Fighter, id);
-                if (hero.Windup.HasValue || hero.Cast.HasValue || hero.Order != OrderKind.Attack) return;
-                Vec2 aim = camp.Place - hero.Position;
-                bool Ready(AbilitySlot slot) => hero.Abilities[(int)slot].Charges > 0 || hero.Abilities[(int)slot].NextChargeTick <= match.Tick;
-                bool isAbout = camp.State.TargetId == hero.EntityId
-                    && (camp.State.Slam?.LandTick ?? (camp.State.Kind == CampKind.Shell ? int.MaxValue : camp.State.ReadyTick)) - match.Tick is >= 0 and <= 2;
-                if (play == Play.WithQAndGuard && isAbout && Ready(AbilitySlot.W)) match.Order(Fighter, Verb.CastW, x: aim.X, y: aim.Y);
-                else if (play != Play.BasicsOnly && Ready(AbilitySlot.Q) && Ranges.InRange(hero.Position, camp.Place, 2_800)) match.Order(Fighter, Verb.CastQ, x: aim.X, y: aim.Y);
-            }
-        }
+        // ---- 1. The first round is in HeroRouteTests, for all heroes
 
         // ---- 2. The attacks
 
@@ -110,25 +51,36 @@ namespace Relay.Sim.Tests.Camps
 
         private static void Bites_can_be_avoided()
         {
-            // Who stands there is bitten once: a period after the first hit. After 4 s it has forgotten him. It came nearer first.
+            // Who stands there is bitten once: the tell a period after the first hit, on 367, and the bite 15 ticks later. After 4 s it has forgotten him.
             var match = Poke(Fang).Until(428);
-            Assert.Equal(new[] { (367, Damage, 16) }, match.HitsOn(Fighter));
-            Assert.Equal(1_184, match[Fighter].Hp);
-            Assert.Equal(new Vec2(-27_200, 13_000), match.Of(Fang).Place);
+            Assert.Equal(new[] { (382, Damage, 40) }, match.HitsOn(Fighter));
+            Assert.Equal(1_160, match[Fighter].Hp);
+            Assert.Equal(new Vec2(-27_000, 13_000), match.Of(Fang).Place);
             Assert.Equal((-Direction.Scale, 0), (match.Of(Fang).Facing.X, match.Of(Fang).Facing.Y));
             // The start of the attack for the screen, and the same id on the hit.
             var bite = match.Events.Where(e => e.SourceId == Fang).ToArray();
-            Assert.Equal(new[] { AttackStarted, Damage }, bite.Select(e => e.Kind));
+            Assert.Equal(new[] { (367, AttackStarted), (382, Damage) }, bite.Select(e => (e.Tick, e.Kind)));
             Assert.Single(bite.Select(e => e.CastId).Distinct());
-            Assert.Equal(1, match.Events.Count(e => e.CastId == bite[0].CastId && e.Kind == Damage));
 
-            // Who circles around it is not, although it is ready from 367 on and he never leaves the clearing.
+            // He walks out of it. 0.8 m from where he stands are five steps, so 378 is the last tick for that. It bites the air.
+            Assert.Equal(new[] { Miss }, WalkOut(on: 367));
+            Assert.Equal(new[] { Miss }, WalkOut(on: 378));
+            Assert.Equal(new[] { Damage }, WalkOut(on: 379));
+
+            // Who circles around it near the edge of the ring is not bitten, although it is ready from 367 on.
             match = Poke(Fang);
-            Circle(match, Fang, 3_000, until: 428);
+            Circle(match, Fang, 3_700, until: 428);
             Assert.Empty(match.HitsOn(Fighter));
             Assert.Equal(CampMode.Fighting, match.Of(Fang).State.Mode);
 
-            Guarding(Fang, lands: 367, damage: 16);
+            // Dead before it lands: nothing comes of it.
+            match = Poke(Fang).Until(370).SetHp(Fighter, 0).Until(390);
+            Assert.Equal(new[] { AttackStarted, AttackCancelled }, match.Events.Where(e => e.SourceId == Fang).Select(e => e.Kind));
+
+            Guarding(Fang, lands: 382, damage: 40);
+
+            static SimEventKind[] WalkOut(int on) => Poke(Fang).Until(on).Walk(Fighter, -30_500, 13_000).Until(383)
+                .Events.Where(e => e.SourceId == Fang && e.Kind != AttackStarted).Select(e => e.Kind).ToArray();
         }
 
         private static void Slams_can_be_avoided()
@@ -141,17 +93,17 @@ namespace Relay.Sim.Tests.Camps
             int cast = Assert.Single(match.Events, e => e.SourceId == Shell).CastId;
             match.Until(419);
             Assert.Equal((418, new Vec2(-39_000, 0)), match.Announcements.Where(a => a.Kind == SlamLanded).Select(a => (a.Tick, a.Place)).Single());
-            Assert.Equal(new[] { (418, Damage, 24) }, match.HitsOn(Fighter));
-            Assert.Equal(new[] { (418, Damage, 24) }, match.HitsOn(Friend));
+            Assert.Equal(new[] { (418, Damage, 60) }, match.HitsOn(Fighter));
+            Assert.Equal(new[] { (418, Damage, 60) }, match.HitsOn(Friend));
             Assert.Empty(match.HitsOn(Third));
             Assert.Equal(new[] { cast, cast, cast }, match.Events.Where(e => e.SourceId == Shell).Select(e => e.CastId));
 
             // He walks out of it. From 2 m away the last tick for that is 413: half a second after the tell.
             Assert.Empty(WalkOut(on: 398));
             Assert.Empty(WalkOut(on: 413));
-            Assert.Equal(new[] { (418, Damage, 24) }, WalkOut(on: 414));
+            Assert.Equal(new[] { (418, Damage, 60) }, WalkOut(on: 414));
 
-            Guarding(Shell, lands: 418, damage: 24);
+            Guarding(Shell, lands: 418, damage: 60);
 
             static (int, SimEventKind, int)[] WalkOut(int on) =>
                 Poke(Shell).Until(on).Walk(Fighter, -46_000, 0).Until(420).HitsOn(Fighter);
@@ -159,13 +111,17 @@ namespace Relay.Sim.Tests.Camps
 
         private static void Bolts_can_be_avoided()
         {
-            // It leaves on 307 + 75 = 382. From 2 m it arrives three ticks later.
-            var match = Poke(Ember).Until(383);
-            var bolt = Assert.Single(match.World.Projectiles, p => p.OwnerId == Ember);
-            Assert.Equal((new Vec2(-27_000, -13_000), 20, 12_000, 6_000, (Team?)null), (bolt.Origin, bolt.Shot.Damage, bolt.Shot.SpeedMmPerSec, bolt.Shot.RangeMm, bolt.TargetTeam));
-            match.Until(420);
-            Assert.Equal(new[] { (385, Damage, 20) }, match.HitsOn(Fighter));
+            // The tell on 307 + 75 = 382, and it leaves on 397. From 2 m it arrives three ticks later.
+            var match = Poke(Ember).Until(397);
             Assert.Empty(match.World.Projectiles);
+            var bolt = Assert.Single(match.Until(398).World.Projectiles, p => p.OwnerId == Ember);
+            Assert.Equal((new Vec2(-27_000, -13_000), 50, 12_000, 6_000, (Team?)null), (bolt.Origin, bolt.Shot.Damage, bolt.Shot.SpeedMmPerSec, bolt.Shot.RangeMm, bolt.TargetTeam));
+            match.Until(420);
+            Assert.Equal(new[] { (400, Damage, 50) }, match.HitsOn(Fighter));
+            Assert.Empty(match.World.Projectiles);
+            var shot = match.Events.Where(e => e.SourceId == Ember).ToArray();
+            Assert.Equal(new[] { (382, AttackStarted), (400, Damage) }, shot.Select(e => (e.Tick, e.Kind)));
+            Assert.Single(shot.Select(e => e.CastId).Distinct());
 
             // Close to it he has to keep moving: who circles is never hit, all the 4 s that it remembers him.
             match = Poke(Ember);
@@ -173,13 +129,14 @@ namespace Relay.Sim.Tests.Camps
             Assert.Single(match.Events, e => e.SourceId == Ember && e.Kind == AttackStarted);
             Assert.Empty(match.HitsOn(Fighter));
 
-            // From further away he sees it leave, waits 8 ticks, which is how fast people react, and steps aside.
-            Assert.Empty(StepAside(after: 8));
-            Assert.Equal(new[] { (395, Damage, 20) }, StepAside(after: 12));
+            // From the edge of the ring he can wait until it has left, and then step aside. During the tell it still aims.
+            Assert.Empty(StepAside(on: 398));
+            Assert.Empty(StepAside(on: 402));
+            Assert.Equal(new[] { (405, Damage, 50) }, StepAside(on: 404));
 
             // It flies on, and hits whoever stands behind him. Then it is gone, and a third one behind is safe.
-            match = Poke(Ember);
-            match.Place(Friend, -31_000, -13_100).Place(Third, -32_100, -13_000).Until(382).Walk(Fighter, -29_000, -16_000).Until(420);
+            match = Poke(Ember).Walk(Fighter, -30_900, -13_000).Until(380);
+            match.Place(Friend, -32_000, -13_100).Place(Third, -33_100, -13_000).Until(398).Walk(Fighter, -30_900, -16_000).Until(420);
             Assert.Empty(match.HitsOn(Fighter));
             Assert.Single(match.HitsOn(Friend));
             Assert.Empty(match.HitsOn(Third));
@@ -190,22 +147,21 @@ namespace Relay.Sim.Tests.Camps
             Assert.Empty(match.HitsOn(Fighter));
             Assert.Single(match.HitsOn(3));
 
-            // A shot that has left still arrives when the camp is dead. This one leaves on 382, the camp dies on 383.
-            match = Poke(Ember, new CampMatch(Punching(1_100))).Until(377).Attack(Fighter, Ember).Until(420);
-            Assert.Equal(383, match.Events.Single(e => e.TargetId == Ember && e.Flags == SimEventFlags.Lethal).Tick);
-            Assert.Equal(new[] { (385, Damage, 20) }, match.HitsOn(Fighter));
+            // A shot that has left still arrives when the camp is dead. This one leaves on 397, the camp dies on 398.
+            match = Poke(Ember, new CampMatch(Punching(1_600))).Until(392).Attack(Fighter, Ember).Until(420);
+            Assert.Equal(398, match.Events.Single(e => e.TargetId == Ember && e.Flags == SimEventFlags.Lethal).Tick);
+            Assert.Equal(new[] { (400, Damage, 50) }, match.HitsOn(Fighter));
 
-            Guarding(Ember, lands: 385, damage: 20);
+            Guarding(Ember, lands: 400, damage: 50);
 
-            // He runs to 5.8 m after his hit and stands there. The way back to 2 m is not his plan.
-            static (int, SimEventKind, int)[] StepAside(int after)
+            // He goes to 3.9 m after his hit and stands there.
+            static (int, SimEventKind, int)[] StepAside(int on)
             {
                 const int ember = 21; // the only camp on this side of the room
-                var match = Poke(ember, OpenRoom(CampKind.Ember)).Walk(Fighter, -15_800, -4_000).Until(382);
-                Assert.Equal((new Vec2(-15_800, -4_000), RoomHome), (match[Fighter].Position, match.Of(ember).Place));
-                match.Until(383);
+                var match = Poke(ember, OpenRoom(CampKind.Ember)).Walk(Fighter, -13_900, -4_000).Until(398);
+                Assert.Equal((new Vec2(-13_900, -4_000), RoomHome), (match[Fighter].Position, match.Of(ember).Place));
                 Assert.Single(match.World.Projectiles, p => p.OwnerId == ember);
-                return match.Until(382 + after).Walk(Fighter, -15_800, -6_000).Until(420).HitsOn(Fighter);
+                return match.Until(on).Walk(Fighter, -13_900, -7_000).Until(420).HitsOn(Fighter);
             }
         }
 
@@ -232,6 +188,110 @@ namespace Relay.Sim.Tests.Camps
             }
         }
 
+        [Fact]
+        public void A_perfect_block_breaks_it()
+        {
+            foreach (var (id, blocked, damage) in new[] { (Fang, 382, 40), (Shell, 418, 60), (Ember, 400, 50) })
+            {
+                // The one who blocks, a friend, and a thief of the other team: all of them hit it for 100, and for 200 on the 60 ticks after the block.
+                var match = Poke(id);
+                Vec2 home = match.Of(id).State.Home;
+                match.Until(blocked - 1).Order(Fighter, Verb.CastW, x: 1_000).Until(blocked);
+                match.Place(Friend, home.X, home.Y - 2_000).Until(blocked + 1);
+                Assert.Equal(new[] { (blocked, Blocked, damage) }, match.HitsOn(Fighter));
+                Assert.Equal((CampMode.Kneeling, blocked + 61), (match.Of(id).State.Mode, match.Of(id).State.UpTick));
+                Assert.False(match[Fighter].Guard.HasValue);
+                Assert.Null(match[Fighter].DamageBuff); // no other bonus (ruling R42)
+
+                match.Place(Third, -home.X, home.Y + 2_000); // so red's seat 5 is at the western camp
+                match.Attack(Fighter, id).Attack(Friend, id).Attack(5, id).Until(blocked + 61);
+                Assert.Equal(CampMode.Fighting, match.Step() is null ? default : match.Of(id).State.Mode);
+                match.Until(blocked + 75);
+                foreach (int hero in new[] { 1, 2, 6 })
+                {
+                    var hits = match.Events.Where(e => e.TargetId == id && e.SourceId == hero && e.Kind == Damage && e.Tick > blocked).ToArray();
+                    Assert.Equal(new[] { 7, 37, 67 }.Select(t => (blocked + t, t < 60 ? 200 : 100)), hits.Select(e => (e.Tick, e.Amount)));
+                }
+                // It does nothing before 15 ticks after it stands again.
+                Assert.DoesNotContain(match.Events, e => e.SourceId == id && e.Kind == AttackStarted && e.Tick > blocked);
+                match.Until(blocked + 120);
+                Assert.InRange(match.Events.First(e => e.SourceId == id && e.Kind == AttackStarted && e.Tick > blocked).Tick, blocked + 76, blocked + 95);
+            }
+
+            // A hit on the very tick of the block counts once, whoever comes first. Jinwoo's Q counts in full, and doubled too.
+            var same = Poke(Fang).Until(376);
+            same.Place(Friend, -27_000, 11_000).Place(Third, 27_000, 11_100).Attack(Friend, Fang).Attack(5, Fang).Until(381).Order(Fighter, Verb.CastW, x: 1_000).Until(383);
+            Assert.Equal(new[] { 100, 100 }, same.Events.Where(e => e.TargetId == Fang && e.Kind == Damage && e.Tick == 382).Select(e => e.Amount));
+            same.Order(Friend, Verb.CastQ, y: 1_000).Until(445);
+            Assert.Equal(new[] { 110, 110, 110, 110, 400 }, same.Events.Where(e => e.TargetId == Fang && e.SourceId == 1 && e.Kind == Damage && e.Tick > 385).Select(e => e.Amount));
+        }
+
+        [Fact]
+        public void The_edge_and_its_patience()
+        {
+            // An archer 4.0 m away hurts it, and wakes it. From 1 mm further nothing happens, and he does not even shoot: he goes into the ring first.
+            var archer = new HeroDef(1_200, 5_500, 500, new BasicAttackDef(100, 7_000, 30, 6, 22_000));
+            foreach (int distance in new[] { 4_000, 4_001, 6_500 })
+            {
+                var match = CampMatch.InRoom(RoomHome, _ => false, archer, CampKind.Ember).Place(Fighter, -10_000, -4_000 + distance).Until(301).Attack(Fighter, Fang).Until(330);
+                Assert.Equal(CampMode.Fighting, match.Of(Fang).State.Mode);
+                int started = match.Events.First(e => e.SourceId == Fighter + 1 && e.Kind == AttackStarted).Tick;
+                Assert.Equal(301 + (distance - 4_000 + 182) / 183, started);
+                Assert.InRange((match[Fighter].Position - RoomHome).Length, 3_800, 4_000);
+            }
+
+            // What counts is where he stands when it lands. He shoots from the edge and steps back, or stays.
+            foreach (bool stepsOut in new[] { false, true })
+            {
+                var match = CampMatch.InRoom(RoomHome, _ => false, archer, CampKind.Ember).Place(Fighter, -10_000, 0).Until(301).Attack(Fighter, Fang).Until(308);
+                if (stepsOut) match.Walk(Fighter, -10_000, 2_000);
+                match.Until(320);
+                Assert.Equal(stepsOut ? CampMode.Calm : CampMode.Fighting, match.Of(Fang).State.Mode);
+                Assert.Equal(stepsOut ? 3_000 : 2_900, match.Of(Fang).State.Hp);
+                Assert.Equal(stepsOut, match.Events.All(e => e.TargetId != Fang || e.Kind != Damage));
+            }
+            // If he dies meanwhile it is where he fell. The camp has nobody then, and goes home.
+            var last = CampMatch.InRoom(RoomHome, _ => false, archer, CampKind.Ember).Place(Fighter, -10_000, 0).Until(301).Attack(Fighter, Fang).Until(308).SetHp(Fighter, 0).Until(312);
+            Assert.Equal((CampMode.Fighting, 2_900), (last.Of(Fang).State.Mode, last.Of(Fang).State.Hp));
+            int woke = last.Told(Fang).Last().Tick;
+            Assert.Equal(new[] { (woke, CampWoke), (woke + 30, CampGaveUp), (woke + 30, CampGotHome) }, last.Until(400).Told(Fang).Skip(1));
+
+            // Jinwoo steps out for a moment, in for less than 2 s, and out again, now for less than 1 s: it goes home, cannot be hurt on the way, and is full there. The ring is about
+            // its home, not about itself.
+            var steps = Poke(Fang).Walk(Fighter, -33_000, 13_000);
+            GoOn(steps, () => steps.Of(Fang).State.Patience == 30);
+            Assert.True((steps[Fighter].Position - new Vec2(-27_000, 13_000)).Length > 4_000);
+            GoOn(steps, () => steps.Of(Fang).State.Patience > 23);
+            steps.Attack(Fighter, Fang);
+            GoOn(steps, () => steps.Of(Fang).State.HeldTicks < 45);
+            int patience = steps.Of(Fang).State.Patience;
+            Assert.InRange(patience, 5, 22);
+            steps.Walk(Fighter, -33_000, 13_000);
+            GoOn(steps, () => steps.Of(Fang).State.HeldTicks > 0);
+            int left = steps.Tick - 1;
+            GoOn(steps, () => steps.Of(Fang).State.Mode == CampMode.Fighting);
+            Assert.InRange(steps.Of(Fang).State.Hp, 1, 2_300);
+            int gaveUp = steps.Told(Fang).Last().Tick;
+            Assert.Equal(left + patience - 1, gaveUp);
+            Assert.Equal(CampGaveUp, steps.Told(Fang).Last().Kind);
+            steps.Attack(Fighter, Fang).Until(gaveUp + 60);
+            Assert.Equal((gaveUp, CampGaveUp), steps.Told(Fang)[^2]);
+            Assert.Equal((CampMode.Calm, 2_400, new Vec2(-27_000, 13_000)), (steps.Of(Fang).State.Mode, steps.Of(Fang).State.Hp, steps.Of(Fang).Place));
+
+            // One who stays outside hits a thief's camp for nothing, and gets no share of the kill.
+            var thief = new CampMatch(Punching(1_200)).Place(Fighter, -29_000, 13_000).Until(301).Attack(Fighter, Fang).Until(330);
+            for (int i = 0; i < 2; i++) thief.World.Camps[i * 3].Place = new Vec2(i == 0 ? -29_800 : 29_800, 13_000); // it stands 2.8 m from its home
+            thief.Place(Fighter, -29_700, 11_000).Place(Friend, 31_600, 13_000).Attack(Fighter, Fang).Attack(3, Fang).Until(345);
+            var death = Assert.Single(thief.Deaths);
+            Assert.Equal((2, 0), (death.KillerId, death.RivalId));
+        }
+
+        /// <summary>As long as this is true.</summary>
+        private static void GoOn(CampMatch match, Func<bool> isTrue)
+        {
+            for (int end = match.Tick + 300; isTrue(); match.Step()) Assert.True(match.Tick < end, $"Tick {match.Tick}: nothing changes.");
+        }
+
         /// <summary>Walks around the home of a camp, with a click five times a second.</summary>
         private static void Circle(CampMatch match, int id, int radius, int until)
         {
@@ -253,41 +313,41 @@ namespace Relay.Sim.Tests.Camps
         /// <summary>Four metres wide and one thick, right between the home and the north.</summary>
         private static bool Wall(Vec2 p) => p.X > -12_000 && p.X < -8_000 && p.Y > -1_000 && p.Y < 0;
 
-        private static readonly Vec2 RoomHome = new Vec2(-10_000, -4_000);
+        private static readonly Vec2 RoomHome = new Vec2(-10_000, -4_000), NearWall = new Vec2(-10_000, -2_500);
 
         private static CampMatch OpenRoom(CampKind kind) => CampMatch.InRoom(RoomHome, _ => false, null, kind);
 
         [Fact]
         public void Goes_home()
         {
-            // He hits it, runs, and stops 6.9 m from its home. It follows up to its reach and bites.
-            var match = Poke(Fang, OpenRoom(CampKind.Fang)).Walk(Fighter, -16_900, -4_000).Until(420);
-            Assert.Equal(new Vec2(-16_900, -4_000), match[Fighter].Position);
+            // He hits it, runs, and stops 3.9 m from its home. It follows up to its reach and bites.
+            var match = Poke(Fang, OpenRoom(CampKind.Fang)).Walk(Fighter, -13_900, -4_000).Until(420);
+            Assert.Equal(new Vec2(-13_900, -4_000), match[Fighter].Position);
             Assert.NotEmpty(match.HitsOn(Fighter));
             var there = match.Of(Fang).Place;
-            Assert.InRange(match[Fighter].Position.X - there.X, -1_800, -1_700);
+            Assert.InRange(match[Fighter].Position.X - there.X, -2_200, -2_100);
 
-            // On 427 it has forgotten the hit of 307, and 2 s later it gives up. He has walked around it and stands on its home.
-            match.Walk(Fighter, -10_000, -4_000).Until(487);
-            Assert.Equal((CampMode.Fighting, 1_700), (match.Of(Fang).State.Mode, match.Of(Fang).State.Hp));
+            // On 427 it has forgotten the hit of 307, and on the thirtieth tick from then it gives up. He has walked around it and stands on its home.
+            match.Walk(Fighter, -10_000, -4_000).Until(456);
+            Assert.Equal((CampMode.Fighting, 2_300), (match.Of(Fang).State.Mode, match.Of(Fang).State.Hp));
             Assert.Equal(match.Of(Fang).State.Home, match[Fighter].Position);
             match.Step();
-            Assert.Equal((487, CampGaveUp), match.Told(Fang).Last());
+            Assert.Equal((456, CampGaveUp), match.Told(Fang).Last());
             var from = match.Of(Fang).Place + new Vec2(-200, 0); // 6 m/s are 200 mm a tick
-            Assert.InRange(from.X, -16_000, -13_000);
+            Assert.InRange(from.X, -11_800, -11_600);
 
             // Nobody can hurt it on the way. An attack order on it is dropped (ruling R43), and Q goes through it.
             match.Attack(Fighter, Fang).Order(Fighter, Verb.CastQ, x: -1_000).Step();
             Assert.Equal(OrderKind.None, match[Fighter].Order);
-            int way = RoomHome.X - from.X, arrives = 487 + (way + 199) / 200;
+            int way = RoomHome.X - from.X, arrives = 456 + (way + 199) / 200;
             for (; match.Tick < arrives; match.Step())
             {
-                Assert.Equal((CampMode.Returning, 1_700), (match.Of(Fang).State.Mode, match.Of(Fang).State.Hp));
-                Assert.Equal(from.X + 200 * (match.Tick - 487), match.Of(Fang).Place.X);
+                Assert.Equal((CampMode.Returning, 2_300), (match.Of(Fang).State.Mode, match.Of(Fang).State.Hp));
+                Assert.Equal(from.X + 200 * (match.Tick - 456), match.Of(Fang).Place.X);
                 Assert.Equal(Direction.Scale, match.Of(Fang).Facing.X);
             }
             match.Step();
-            Assert.Contains(match.Events, e => e.Kind == CastReleased && e.Tick > 487 && e.Tick < arrives);
+            Assert.Contains(match.Events, e => e.Kind == CastReleased && e.Tick > 456 && e.Tick < arrives);
 
             // Nobody stands in its way either. It is home, full, and looks where it always did.
             Assert.Equal((arrives, CampGotHome), match.Told(Fang).Last());
@@ -301,11 +361,11 @@ namespace Relay.Sim.Tests.Camps
         {
             foreach (var kind in Enum.GetValues<CampKind>())
             {
-                // He hits it from the north, walks around the wall and stands right behind it, 6 m from the home.
-                var match = CampMatch.InRoom(RoomHome, Wall, null, kind);
-                match.Place(Fighter, -10_000, -2_000).Until(301).Attack(Fighter, Fang).Until(308).Walk(Fighter, -10_000, 1_900);
+                // He hits it from the west, walks around the wall and stands right behind it, 3.8 m from the home.
+                var match = CampMatch.InRoom(NearWall, Wall, null, kind);
+                match.Place(Fighter, -12_000, -2_500).Until(301).Attack(Fighter, Fang).Until(308).Walk(Fighter, -10_000, 1_300);
                 match.Until(427);
-                Assert.Equal(new Vec2(-10_000, 1_900), match[Fighter].Position);
+                Assert.Equal(new Vec2(-10_000, 1_300), match[Fighter].Position);
                 if (kind == CampKind.Fang)
                 {
                     // It came around the wall and bit him there. In a straight line it would never have got past.
@@ -318,16 +378,16 @@ namespace Relay.Sim.Tests.Camps
                     Assert.Contains(match.Events, e => e.SourceId == Fang && e.Kind == AttackStarted);
                     Assert.Empty(match.HitsOn(Fighter));
                 }
-                match.Until(487);
+                match.Until(456);
                 var there = match.Of(Fang).Place;
-                match.Until(560);
+                match.Until(530);
                 var told = match.Told(Fang).Where(t => t.Kind is not (SlamStarted or SlamLanded)).ToArray();
-                Assert.Equal((487, CampGaveUp), told[2]);
+                Assert.Equal((456, CampGaveUp), told[2]);
                 Assert.Equal(CampGotHome, told[3].Kind);
-                Assert.Equal((RoomHome, CampMode.Calm, CampNumbers.Of(kind).MaxHp), (match.Of(Fang).Place, match.Of(Fang).State.Mode, match.Of(Fang).State.Hp));
+                Assert.Equal((NearWall, CampMode.Calm, CampNumbers.Of(kind).MaxHp), (match.Of(Fang).Place, match.Of(Fang).State.Mode, match.Of(Fang).State.Hp));
                 // At 200 mm a tick, and not further than twice the straight way.
-                int ticks = told[3].Tick - 487;
-                Assert.InRange(ticks, (there - RoomHome).Length / 200, 2 * (there - RoomHome).Length / 200 + 2);
+                int ticks = told[3].Tick - 456;
+                Assert.InRange(ticks, (there - NearWall).Length / 200, 2 * (there - NearWall).Length / 200 + 2);
             }
         }
 
@@ -365,7 +425,7 @@ namespace Relay.Sim.Tests.Camps
         {
             // The mirror of red's seat 3 is blue's seat 0. So a blue one sent to the east means that a red one comes to the west.
             const int redScout = 3;
-            var match = new CampMatch(Punching(1_000));
+            var match = new CampMatch(Punching(1_400));
             match.Place(Fighter, -41_000, 0).Until(301).Attack(Fighter, Shell);
             Assert.Equal((CampTimerKind.Standing, 0), Timer(match, Shell, Team.Red));
 
@@ -392,7 +452,7 @@ namespace Relay.Sim.Tests.Camps
             Assert.False(match.Of(Shell).State.IsHere);
             match.Step();
             Assert.Equal((3_037, Spawned), match.Told(Shell).Last());
-            Assert.Equal((new Vec2(-39_000, 0), 2_000), (match.Of(Shell).Place, match.Of(Shell).State.Hp));
+            Assert.Equal((new Vec2(-39_000, 0), 2_700), (match.Of(Shell).Place, match.Of(Shell).State.Hp));
             Assert.Equal((CampTimerKind.Standing, 0), Timer(match, Shell, Team.Blue));
             Assert.Equal((CampTimerKind.Unknown, 0), Timer(match, Shell, Team.Red));
 
@@ -420,7 +480,7 @@ namespace Relay.Sim.Tests.Camps
         public void A_kill_heals()
         {
             // 12% of 1,200 are 144. Whoever takes the last HP gets it, not who hits it too.
-            var match = new CampMatch(Punching(900)).SetHp(Fighter, 500).SetHp(Friend, 500);
+            var match = new CampMatch(Punching(1_200)).SetHp(Fighter, 500).SetHp(Friend, 500);
             match.Place(Fighter, -29_000, 13_000).Place(Friend, -27_000, 15_000).Until(301).Attack(Fighter, Fang).Until(303).Attack(Friend, Fang).Until(330);
             Assert.Equal((500, 644), (match[Fighter].Hp, match[Friend].Hp));
             var healed = Assert.Single(match.Announcements, a => a.Kind == Healed);
@@ -429,7 +489,7 @@ namespace Relay.Sim.Tests.Camps
             // Never above the maximum, which grows with the rank, and it says how much it really was.
             foreach (var (hp, rank, gain) in new[] { (1_100, 0, 100), (1_200, 0, 0), (1_200, 2, (int?)null) })
             {
-                match = new CampMatch(Punching(1_800)).SetHp(Fighter, hp).Place(Fighter, -29_000, 13_000);
+                match = new CampMatch(Punching(2_400)).SetHp(Fighter, hp).Place(Fighter, -29_000, 13_000);
                 match[Fighter].Rank = match[Fighter + 3].Rank = rank;
                 match.Until(301).Attack(Fighter, Fang).Until(310);
                 int max = match[Fighter].MaxHp, expected = gain ?? Math.Min(max - hp, max * 12 / 100);
@@ -439,16 +499,16 @@ namespace Relay.Sim.Tests.Camps
             }
 
             // Hit by both teams at the same moment: they share, 6% each (ruling R41).
-            match = new CampMatch(Punching(450)) { ComparesEvents = false }.SetHp(Fighter, 500).SetHp(Friend, 500);
+            match = new CampMatch(Punching(600)) { ComparesEvents = false }.SetHp(Fighter, 500).SetHp(Friend, 500);
             match.Place(Fighter, -29_000, 13_000).Place(Friend, 25_500, 13_000).Until(301).Attack(Fighter, Fang).Until(391).Attack(3, Fang).Until(400);
             var death = Assert.Single(match.Deaths);
             Assert.Equal((2, 4), (death.KillerId, death.RivalId));
             Assert.Equal(500 + 72, match[3].Hp);
-            Assert.Equal(500 + 72 - 16, match[Fighter].Hp); // bitten once
+            Assert.Equal(500 + 72 - 40, match[Fighter].Hp); // bitten once
             Assert.Equal(new[] { 72, 72 }, match.Announcements.Where(a => a.Kind == Healed).Select(a => a.Amount));
 
             // Its last bite on the same tick kills him. The dead stay dead.
-            match = new CampMatch(Punching(600)).Place(Fighter, -29_000, 13_000).Until(301).Attack(Fighter, Fang).Until(340).SetHp(Fighter, 10).Until(370);
+            match = Poke(Fang, new CampMatch(Punching(1_200))).Until(376).Attack(Fighter, Fang).SetHp(Fighter, 10).Until(385);
             Assert.False(match.Of(Fang).State.IsHere);
             Assert.Equal(0, match[Fighter].Hp);
             Assert.DoesNotContain(match.Announcements, a => a.Kind == Healed);
@@ -460,7 +520,7 @@ namespace Relay.Sim.Tests.Camps
             // Two just stand there, and one is in the middle of its tell.
             var match = new CampMatch(Punching(1));
             match.Place(Fighter, -41_000, 0).Until(26_899).Attack(Fighter, Shell).Until(26_906).Order(Fighter, Verb.Hold).Until(27_000);
-            Assert.True(match.Of(Shell).State.Slam.HasValue);
+            Assert.True(match.Of(Shell).State.Tell.HasValue);
             int cast = match.Of(Shell).CastId;
             match.Step();
             foreach (int id in new[] { Fang, Shell, Ember })
@@ -484,7 +544,7 @@ namespace Relay.Sim.Tests.Camps
             {
                 var random = new Random(seed);
                 bool inRoom = seed % 2 == 1;
-                var match = inRoom ? CampMatch.InRoom(RoomHome, Wall, Punching(40, 9_000), Enum.GetValues<CampKind>()) : new CampMatch(Punching(40, 9_000));
+                var match = inRoom ? CampMatch.InRoom(NearWall, Wall, Punching(40, 9_000), Enum.GetValues<CampKind>()) : new CampMatch(Punching(40, 9_000));
                 int[] camps = { Fang, Shell, Ember };
                 if (!inRoom) match.Place(0, -29_000, 13_000).Place(1, -41_000, 0).Place(2, -29_000, -13_000);
                 var log = new List<ulong>();
@@ -497,9 +557,16 @@ namespace Relay.Sim.Tests.Camps
                         Vec2 home = match.Of(camps[seat]).State.Home;
                         int what = random.Next(10);
                         if (what < 5) match.Attack(seat, camps[inRoom ? random.Next(3) : seat]);
-                        else if (what < 9) match.Walk(seat, home.X + random.Next(-7_500, 7_500), home.Y + random.Next(-7_500, 7_500));
+                        else if (what < 9) match.Walk(seat, home.X + random.Next(-4_500, 4_500), home.Y + random.Next(-4_500, 4_500));
                         else match.Order(seat, Verb.CastQ, x: random.Next(-9, 9), y: 5);
                     }
+                    // Now and then someone blocks what comes at him.
+                    foreach (int camp in camps)
+                        if (match.Of(camp).State.Tell is CampTell tell && tell.LandTick == match.Tick + 1 && tell.HeroId is >= 1 and <= 3)
+                        {
+                            Vec2 aim = match.Of(camp).Place - match[tell.HeroId - 1].Position;
+                            match.Order(tell.HeroId - 1, Verb.CastW, x: aim.X, y: aim.Y);
+                        }
                     if (random.Next(80) == 0)
                     {
                         copies.Add(match.World.Clone());
@@ -515,7 +582,7 @@ namespace Relay.Sim.Tests.Camps
                     ChecksumLog.AssertSame(log.GetRange(tick, ahead), ChecksumLog.Run(match.Continue(copy), match.Script.GetRange(tick, ahead)), tick);
                 }
             }
-            Assert.Equal(4, seen.Count);
+            Assert.Equal(5, seen.Count);
             Assert.True(withRoute > 3, $"Only {withRoute} of the copied camps were on their way around a wall.");
         }
 
@@ -541,7 +608,7 @@ namespace Relay.Sim.Tests.Camps
         public void Six_awake_camps_are_cheap()
         {
             // The worst that can happen: all six chase someone around a wall, with 60 minions looking on. And the same on the real map.
-            var room = CampMatch.InRoom(RoomHome, Wall, Punching(1, 1_000_000), Enum.GetValues<CampKind>());
+            var room = CampMatch.InRoom(NearWall, Wall, Punching(1, 1_000_000), Enum.GetValues<CampKind>());
             var map = new CampMatch(Punching(1, 1_000_000));
             map.Place(0, -29_000, 13_000).Place(1, -41_000, 0).Place(2, -29_000, -13_000);
             foreach (var (name, match) in new[] { ("around a wall", room), ("on the map", map) })
@@ -552,7 +619,7 @@ namespace Relay.Sim.Tests.Camps
                     match.World.SpawnMinion(UnitKind.MeleeMinion, (Team)(i % 2), SmithLane.Upper, place, Direction.From(new Vec2(1, 0)));
                 }
                 int[] camps = { Fang, Shell, Ember };
-                Vec2[] around = { new Vec2(-12_700, 700), new Vec2(-7_300, 700), new Vec2(-7_300, -1_700), new Vec2(-12_700, -1_700) };
+                Vec2[] around = { new Vec2(-12_600, 500), new Vec2(-7_400, 500), new Vec2(-7_400, -1_700), new Vec2(-12_600, -1_700) };
                 // The best of some rounds: a busy machine only ever makes it slower.
                 double best = double.MaxValue, bestWorst = double.MaxValue;
                 int routes = 0, awake = 0;

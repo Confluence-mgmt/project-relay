@@ -122,8 +122,8 @@ namespace Relay.Server
             {
                 ref readonly Camp camp = ref world.Camps[i];
                 if (!camp.State.IsHere || !_seen.Contains(camp.Id)) continue;
-                var slam = camp.State.Slam is CampSlam s ? new UnitAttack(EntityIds.None, s.LandTick) : (UnitAttack?)null;
-                units.Add(new UnitSnapshot(camp.Id, UnitKind.Camp, null, camp.Place, camp.Facing, camp.State.Hp, slam, camp.State.Kind, camp.State.Mode));
+                var attack = camp.State.Tell is CampTell tell ? new UnitAttack(Name(tell.HeroId), tell.LandTick) : (UnitAttack?)null;
+                units.Add(new UnitSnapshot(camp.Id, UnitKind.Camp, null, camp.Place, camp.Facing, camp.State.Hp, attack, camp.State.Kind, camp.State.Mode));
             }
             for (int i = 0; i < world.Minions.Length; i++)
             {

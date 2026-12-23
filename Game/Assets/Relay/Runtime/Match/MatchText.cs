@@ -103,7 +103,7 @@ namespace Relay.Game
                 case SmithEventKind.Warned: return $"The Smith comes in {SmithClock.WarnTicks / Simulation.TicksPerSecond} s";
                 case SmithEventKind.Spawned: return "The Smith stands in the pit";
                 case SmithEventKind.SealBroken: return $"{who} broke a seal of the Smith";
-                case SmithEventKind.Kneeled: return "The Smith kneels. Hold F beside him";
+                case SmithEventKind.Kneeled: return $"The Smith kneels. Hold {KeyCaps.Of(GameAction.Interact)} beside him";
                 case SmithEventKind.Claimed: return $"{who} claimed the Smith: rams on the {NameOf(said.Lane.Value)} road";
                 case SmithEventKind.Expired: return "The Smith has gone. Nobody claimed him";
                 default: return null;

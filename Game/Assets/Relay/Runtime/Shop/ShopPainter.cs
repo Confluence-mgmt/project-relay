@@ -13,6 +13,7 @@ namespace Relay.Game
     {
         private const float Dim = 0.28f;
 
+        private readonly KeptText takeBack = new KeptText();
         private readonly string[] about = new string[Highest() + 1], names = new string[Highest() + 1], prices = new string[Highest() + 1];
         private readonly ShopRefusal[] whyNot = new ShopRefusal[Highest() + 1];
         private readonly bool[] isLit = new bool[Highest() + 1], isDear = new bool[Highest() + 1]; // more than he has, wherever he is
@@ -175,7 +176,7 @@ namespace Relay.Game
             Rect undo = In(pen, window, at.Undo);
             bool canUndo = shop.IsOpen && shop.UndoCount > 0;
             Plate(pen, undo, canUndo && state.Spot == ShopSpot.Undo ? Look.Lit : Look.Plate);
-            pen.Put(undo, "Take back   Z", Look.Body, canUndo ? Look.Parchment : Palette.Faint(Look.Quiet, 0.45f));
+            pen.Put(undo, takeBack.Of(KeyCaps.Round, _ => $"Take back   {KeyCaps.ShortOf(GameAction.TakeBack)}"), Look.Body, canUndo ? Look.Parchment : Palette.Faint(Look.Quiet, 0.45f));
 
             // It fills like a glass while the gold comes in. Full and at home, it is the one thing to press.
             Rect next = In(pen, window, at.Next);
@@ -183,7 +184,7 @@ namespace Relay.Game
             if (nextPart >= 1f && shop.IsOpen) pen.DrawPlate(next, state.Spot == ShopSpot.Next ? Look.Parchment : Look.Brass);
             else pen.Fill(new Rect(next.x, next.y, next.width * nextPart, next.height), Palette.Faint(Look.Lit, 0.4f + 0.6f * solid));
             Color ink = nextPart >= 1f && shop.IsOpen ? Look.Hollow : Look.Parchment;
-            pen.Put(pen.Place(next, 14f, 0f, 36f, next.height / pen.Scale), "V", Look.Heading, ink);
+            pen.Put(pen.Place(next, 14f, 0f, 36f, next.height / pen.Scale), KeyCaps.ShortOf(GameAction.BuyNext), KeyCaps.ShortOf(GameAction.BuyNext).Length > 1 ? Look.Body : Look.Heading, ink);
             pen.Put(pen.Place(next, 62f, next.height / pen.Scale / 2f - 28f, 200f, 30f), nextText, Look.Name, ink, TextAnchor.MiddleLeft);
             pen.Put(pen.Place(next, 62f, next.height / pen.Scale / 2f + 4f, 200f, 22f), nextPrice, Look.Body, ink, TextAnchor.MiddleLeft);
         }

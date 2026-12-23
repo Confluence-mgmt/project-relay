@@ -26,7 +26,6 @@ namespace Relay.Game
         /// <summary>The place for the stats, left of the portrait. Nothing is drawn there until there are any.</summary>
         public const float StatsWidth = GoldWidth;
 
-        private static readonly string[] Keys = { "Q", "W", "E", "R" };
 
         private readonly float[] pressedAt = { -10f, -10f, -10f, -10f }, castAt = { -10f, -10f, -10f, -10f }, readyAt = { -10f, -10f, -10f, -10f };
         private readonly bool[] wasWaiting = new bool[AbilitySlots.Count];
@@ -60,7 +59,7 @@ namespace Relay.Game
             int id = session.Client.HeroId;
             DrawLife(pen, pen.Place(middle, 0f, 0f, Middle, Life), bars, id, session.Own.Shield);
             DrawSigns(pen, middle, session.Own.Effects);
-            for (int i = 0; i < Keys.Length; i++)
+            for (int i = 0; i < AbilitySlots.Count; i++)
             {
                 Rect box = pen.Place(middle, i * (Button + Look.Gap), Life + 6f, Button, ButtonTall);
                 if (i < session.Own.Buttons.Count) DrawButton(pen, box, session.Own.Buttons[i], HeroKit.NameOf(session.Own.Kit, (AbilitySlot)i), session.Next == (AbilitySlot)i);
@@ -145,11 +144,11 @@ namespace Relay.Game
             bool hasCount = button.IsReady && button.MaxCharges > 1;
             if (!isWaiting)
             {
-                pen.Put(pen.Place(box, 0f, 8f, hasCount ? Button * 0.5f : Button, 40f), Keys[slot], Look.Key, ink);
+                pen.Put(pen.Place(box, 0f, 8f, hasCount ? Button * 0.5f : Button, 40f), KeyCaps.ShortOf(GameAction.Q + slot), Look.Key, ink);
             }
             else
             {
-                pen.Put(pen.Place(box, 6f, 3f, 20f, 22f), Keys[slot], Look.Small, Look.Quiet);
+                pen.Put(pen.Place(box, 6f, 3f, 20f, 22f), KeyCaps.ShortOf(GameAction.Q + slot), Look.Small, Look.Quiet);
                 pen.Put(pen.Place(box, 0f, 6f, Button, 44f), button.IsLocked ? opens[slot].Of(button.FromLevel, n => $"{n}") : Wait(waits[slot], button.WaitSeconds), Look.Key, button.IsLocked ? Look.Quiet : Look.Parchment);
             }
             // A stun, a root, death or another skill is in the way: a line through the letter, for those who see no difference in light.

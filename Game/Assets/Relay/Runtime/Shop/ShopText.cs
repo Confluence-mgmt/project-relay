@@ -157,7 +157,7 @@ namespace Relay.Game
         public static string Of(ShopRefusal why, int missing) => why switch
         {
             ShopRefusal.None => "",
-            ShopRefusal.NotAtHome => "Only at home. B takes you there",
+            ShopRefusal.NotAtHome => $"Only at home. {KeyCaps.Of(GameAction.Recall)} takes you there",
             ShopRefusal.TooLittleGold => $"{missing} more gold",
             ShopRefusal.SlotsFull => "No free slot. Sell something",
             ShopRefusal.AlreadyOwned => "You have it",

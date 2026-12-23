@@ -31,14 +31,14 @@ namespace Relay.Game
             Keyboard keys = Keyboard.current;
             Mouse mouse = Mouse.current;
             Listen(isTyping ? keys : null);
-            var pressed = new ShopButtons();
+            var pressed = new ShopButtons
+            {
+                Toggle = DuelControls.IsPressed(GameAction.Shop), BuyNext = DuelControls.IsPressed(GameAction.BuyNext), Undo = DuelControls.IsPressed(GameAction.TakeBack),
+                Sell = DuelControls.IsPressed(GameAction.Sell),
+            };
             // Asked on every frame, also without the focus: see DuelControls.
             if (keys != null)
             {
-                pressed.Toggle = keys.pKey.wasPressedThisFrame;
-                pressed.BuyNext = keys.vKey.wasPressedThisFrame;
-                pressed.Undo = keys.zKey.wasPressedThisFrame;
-                pressed.Sell = keys.xKey.wasPressedThisFrame | keys.deleteKey.wasPressedThisFrame;
                 pressed.Enter = keys.enterKey.wasPressedThisFrame | keys.numpadEnterKey.wasPressedThisFrame;
                 pressed.Escape = keys.escapeKey.wasPressedThisFrame;
                 pressed.Backspace = keys.backspaceKey.wasPressedThisFrame;
@@ -63,7 +63,8 @@ namespace Relay.Game
             if (!left.HasKeys) read = new ShopButtons { Click = read.Click, RightClick = read.RightClick };
             read.Enter &= left.Again;
             read.Click &= left.LeftClick;
-            read.RightClick &= left.RightClick;
+            // Walking may be on another key. Then nobody but the shop wants this button.
+            read.RightClick &= left.RightClick || left.HasKeys && DuelControls.Keys.ActionOf(GameKey.MouseRight) != GameAction.Move;
             read.Mouse = left.Mouse;
             return read;
         }

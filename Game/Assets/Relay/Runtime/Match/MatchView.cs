@@ -122,9 +122,11 @@ namespace Relay.Game
         public int PointedAt { get; private set; }
 
         /// <summary>Call it when the camera and everybody have their places. Also in a duel.</summary>
-        public void Point(DuelSession session, Camera view, IReadOnlyList<HeroPose> heroes)
+        /// <param name="isFree">False while a window has the mouse: then a click would attack nobody.</param>
+        public void Point(DuelSession session, Camera view, IReadOnlyList<HeroPose> heroes, bool isFree)
         {
             PointedAt = EntityIds.None;
+            if (!isFree) return;
             DuelButtons mouse = DuelControls.Read(view);
             if (!mouse.HasCursor || session.Client.Status != ClientStatus.Playing || Panel.IsMatch && Minimap.TryRead(view, mouse.Mouse, out _)) return;
             PointedAt = DuelInput.EnemyAt(heroes, DuelInput.TeamOf(session.Client), mouse.Cursor, units);

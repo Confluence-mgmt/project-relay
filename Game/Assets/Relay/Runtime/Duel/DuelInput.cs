@@ -22,6 +22,9 @@ namespace Relay.Game
         /// <summary>The first seat of the side the player picks on the title, with 1 for blue and 2 for red. Null while he has not.</summary>
         public int? Seat;
 
+        /// <summary>One of the two cards of a choice. The same keys as <see cref="Lane"/>: whoever takes the one takes the other.</summary>
+        public ChoiceSide? Choice;
+
         /// <summary>F went down in this frame, and F is down. Only for the Smith.</summary>
         public bool Claim, HoldsClaim;
 

@@ -98,6 +98,27 @@ namespace Relay.Sim.Tests.Bots
             Assert.InRange(longest, 0, 45);
         }
 
+        /// <summary>The foe has stepped behind him. The shield is no use against him now, but the shout is.</summary>
+        [Theory]
+        [InlineData(SpecId.Vanguard, true)]
+        [InlineData(SpecId.Warrior, false)]
+        public void He_holds_the_shield_until_he_has_shouted(SpecId spec, bool holds)
+        {
+            var simulation = new Simulation(3, Enumerable.Repeat(BraumKit.Hero, 6).ToArray(), TestField.Map);
+            var world = simulation.World;
+            simulation.Step(Array.Empty<StampedCommand>());
+            world.Heroes[0].Take(new HeroSpec(spec), world.Tick);
+            var bots = new MatchBots(TestField.Map, new[] { new BotPlayer(0, BotRole.UpperLane, BotSkill.Exact, 1, "a") });
+            void Stand() => (world.Heroes[0].Position, world.Heroes[3].Position) = (new Vec2(0, 26_000), new Vec2(2_000, 26_000));
+            Stand();
+            for (int i = 0; i < 20; i++, Stand()) { bots.Think(world); simulation.Step(Array.Empty<StampedCommand>()); } // he has noticed the foe
+            simulation.Step(new[] { new StampedCommand(world.Tick, new Command(0, 1, 0, Verb.CastW, 0, -1_000, 0)) });
+            Assert.True(world.Heroes[0].IsBlocking);
+            int up = 0;
+            for (; up < 11 && world.Heroes[0].IsBlocking; up++, Stand()) simulation.Step(bots.Think(world));
+            Assert.Equal(holds, up == 11);
+        }
+
         /// <summary>A Vanguard shouts at who is near, and holds his shield until he has. A Warrior does not raise it for that.</summary>
         [Theory]
         [InlineData(SpecId.Vanguard, 2_000, true)]

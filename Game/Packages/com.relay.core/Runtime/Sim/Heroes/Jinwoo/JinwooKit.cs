@@ -21,9 +21,11 @@ namespace Relay.Sim
                 finisher: new StrikeDef(firstTick: 48, count: 1, everyTicks: 0, damage: 200, rangeMm: 3_200, halfAngleDegrees: 40),
                 walkingBp: 10_000),
 
-            // Perfect Counter: +10% for each 75 blocked, up to +40%, for 7 seconds.
-            w: new AbilityDef(cooldownTicks: 300, controlTick: 0,
-                guard: new GuardDef(windowTicks: 6, halfAngleDegrees: 60, damagePerStep: 75, bonusBpPerStep: 1_000, maxBonusBp: 4_000, buffTicks: 210)),
+            // Perfect Counter, a boxer's block (ruling R101): both arms up for 2.5 seconds, all from the front is blocked. +10% for each 75 blocked, up to
+            // +40%, for 7 seconds after the last one. He steps slowly and turns 90 degrees in a second. The button again takes them down.
+            w: new AbilityDef(cooldownTicks: 300, controlTick: 75, ticksBetweenCasts: 8, walkingBp: 5_000,
+                guard: new GuardDef(windowTicks: 75, halfAngleDegrees: 60, damagePerStep: 75, bonusBpPerStep: 1_000, maxBonusBp: 4_000, buffTicks: 210,
+                    isHeld: true, turnDegrees: 3)),
 
             // Phantom Step: control comes back right after the dash (ruling R17).
             e: new AbilityDef(cooldownTicks: 240, controlTick: 7, charges: 2, ticksBetweenCasts: 9,

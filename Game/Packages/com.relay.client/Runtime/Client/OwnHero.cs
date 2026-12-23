@@ -322,7 +322,10 @@ namespace Relay.Client
             int next = own.Abilities[(int)slot].NextCastTick;
             int started = next - ability.TicksBetweenCasts;
             if (started >= kept.ReadFrom && started < snapshot.Tick) return false;
-            int free = own.Cast is CastSnapshot cast ? Math.Max(next, cast.StartTick + hero.Ability(cast.Slot)!.ControlTick) : next;
+            // A block that is held makes nothing wait, and its own button ends it or is refused (ruling R101).
+            bool isBlocking = own.Cast is CastSnapshot block && hero.Ability(block.Slot)!.Guard?.IsHeld == true;
+            if (isBlocking && own.Cast!.Value.Slot == slot) return false;
+            int free = !isBlocking && own.Cast is CastSnapshot cast ? Math.Max(next, cast.StartTick + hero.Ability(cast.Slot)!.ControlTick) : next;
             // A stun or root that he pressed in the end of keeps it too (ruling R73). One that came later has cleared it.
             foreach (var status in own.Statuses)
                 if (Forbids(status.Kind, slot)) free = Math.Max(free, status.EndTick);
@@ -397,9 +400,10 @@ namespace Relay.Client
                     hero.Cast = new ActiveCast(0, dash.Slot, dash.StartTick, hero.Facing);
                     continue;
                 }
+                if (now.IsBlocking) hero.Cast = new ActiveCast(0, AbilitySlot.W, snapshot.Tick, hero.Facing); // slow steps
                 long walked = way.Length * Simulation.TicksPerSecond / (snapshot.Tick - earlier.Tick);
                 // Slower is a push or somebody who has just stopped. Nothing is known about how that goes on.
-                if (walked < hero.Def.SpeedMmPerSec / 2 || walked > FastestWalk(hero)) continue;
+                if (walked < (long)hero.Def.SpeedMmPerSec * hero.CastWalkingBp / DamageFormula.FullBp / 2 || walked > FastestWalk(hero)) continue;
                 Vec2 goal = hero.Position + Direction.From(way).Offset(hero.Def.SpeedMmPerSec);
                 if (!Crossroads.Contains(goal)) continue;
                 hero.Order = OrderKind.Move;

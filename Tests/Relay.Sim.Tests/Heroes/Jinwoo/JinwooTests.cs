@@ -105,6 +105,168 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.Empty(match.World.Projectiles);
         }
 
+        /// <summary>Hits anyone within 20 m all around for 30 on the ticks 1, 11, 21 and so on, up to 91.</summary>
+        private static readonly HeroDef Storm = new HeroDef(5_000, 5_500, 500, new BasicAttackDef(100, 2_000, 30, 6, 0),
+            q: new AbilityDef(600, 95, strikes: new StrikeDef(1, 10, 10, damage: 30, rangeMm: 20_000, halfAngleDegrees: 180)));
+
+        [Fact]
+        public void Hands_up() // ruling R101
+        {
+            // Up from 5 to 79. Everything from the front in between is parried, and the first hit after it lands.
+            var match = new PracticeMatch(JinwooKit.Practice, Storm, At(5_000, 0));
+            match.At(0, Verb.CastQ, -1_000, seat: 3).At(5, Verb.CastW, 1_000);
+            Assert.True(match.Until(80).Hero.IsBlocking);
+            Assert.NotNull(match.Hero.Guard);
+            Assert.False(match.Until(81).Hero.IsBlocking);
+            Assert.Null(match.Hero.Guard);
+            match.Until(100);
+            Assert.Equal(new[] { 11, 21, 31, 41, 51, 61, 71 }, match.Events.Where(e => e.Kind == SimEventKind.Blocked).Select(e => e.Tick));
+            Assert.Equal(new[] { (1, 30), (81, 30), (91, 30) }, match.LossesOf(match.Hero));
+
+            // The bonus counts all of it together: 7 x 30 are two times 75. It lasts from the last parry on.
+            Assert.Equal(new DamageBuff(2_000, 71 + 210), match.Hero.DamageBuff);
+
+            // It ran out by itself, so nobody is told that it was ended. The cooldown counts from the press.
+            Assert.Empty(match.TicksOf(SimEventKind.CastCancelled));
+            Assert.Equal(new[] { 5 }, match.TicksOf(SimEventKind.CastStarted));
+            Assert.Equal((0, 5 + 300), (match[AbilitySlot.W].Charges, match[AbilitySlot.W].NextChargeTick));
+
+            // The bonus grows with each parry, up to 40% at 300.
+            var strong = new PracticeMatch(JinwooKit.Practice, Target, At(1_500, 0)).At(0, Verb.CastW, 1_000).At(0, Verb.AttackTarget, target: 1, seat: 3);
+            Assert.Equal(new DamageBuff(4_000, 216), strong.Until(7).Hero.DamageBuff);
+            Assert.Equal(new DamageBuff(4_000, 246), strong.Until(37).Hero.DamageBuff);
+        }
+
+        [Theory]
+        [InlineData(0, true)]
+        [InlineData(59, true)]
+        [InlineData(60, true)]
+        [InlineData(61, false)]
+        [InlineData(180, false)]
+        public void Hands_up_covers_the_front_only(int degrees, bool isParried)
+        {
+            foreach (int side in new[] { -1, 1 })
+            {
+                var from = At((int)IntMath.DivRound(5_000L * Angles.Cos(degrees), Direction.Scale), side * (int)IntMath.DivRound(5_000L * Angles.Sin(degrees), Direction.Scale));
+                var match = new PracticeMatch(JinwooKit.Practice, Storm, from).At(0, Verb.CastW, 1_000).At(1, Verb.CastQ, 1_000, seat: 3).Until(60);
+                Assert.Equal(isParried ? 6 : 0, match.Events.Count(e => e.Kind == SimEventKind.Blocked));
+                Assert.Equal(isParried ? 0 : 6, match.LossesOf(match.Hero).Length);
+            }
+        }
+
+        [Fact]
+        public void With_hands_up_he_steps_slowly_and_does_not_punch()
+        {
+            // He was fighting. The order stays, so he goes after him at half his speed, looks at him, and punches again when his arms are down.
+            var match = new PracticeMatch(JinwooKit.Practice, Target, At(6_000, 0)).At(0, Verb.AttackTarget, target: 4).At(1, Verb.CastW, 1_000).Until(1);
+            int x = match.Hero.Position.X;
+            Assert.InRange(match.Until(31).Hero.Position.X - x, 2_749, 2_751);
+            match.Until(90);
+            Assert.Equal(new[] { 76 }, match.TicksOf(SimEventKind.AttackStarted));
+
+            // A blow that has begun is given up for the block.
+            var windup = new PracticeMatch(JinwooKit.Practice, Target, At(1_500, 0)).At(0, Verb.AttackTarget, target: 4).At(3, Verb.CastW, 1_000).Until(10);
+            Assert.Equal(new[] { 3 }, windup.TicksOf(SimEventKind.AttackCancelled));
+            Assert.Empty(windup.LossesOf(windup.Enemy));
+        }
+
+        [Fact]
+        public void What_takes_the_hands_down()
+        {
+            // The same button, an attack order, another ability. From that tick on he does the new thing and is open.
+            foreach (var (verb, target, starts) in new[]
+            {
+                (Verb.CastW, 0, (SimEventKind?)null), (Verb.AttackTarget, 4, SimEventKind.AttackStarted), (Verb.CastQ, 0, SimEventKind.CastStarted),
+                (Verb.CastE, 0, SimEventKind.CastStarted), (Verb.CastR, 0, SimEventKind.CastStarted),
+            })
+            {
+                var match = Up().At(20, verb, target == 0 ? 1_000 : 0, target: target).Until(21);
+                Assert.False(match.Hero.IsBlocking);
+                Assert.Null(match.Hero.Guard);
+                Assert.Equal(new[] { 20 }, match.TicksOf(SimEventKind.CastCancelled));
+                Assert.Empty(match.Refusals);
+                if (starts is SimEventKind kind) Assert.Equal(20, match.TicksOf(kind).Last());
+                Assert.Equal(300, match[AbilitySlot.W].NextChargeTick);
+            }
+
+            // Walking, standing and holding do not. Nor does a button that cannot be pressed now.
+            foreach (var verb in new[] { Verb.Move, Verb.Stop, Verb.Hold }) Assert.True(Up().At(20, verb, 1_000).Until(21).Hero.IsBlocking);
+            var spent = new PracticeMatch(JinwooKit.Practice, Target, At(1_500, 0)).At(0, Verb.CastQ, 1_000).At(60, Verb.CastW, 1_000).At(80, Verb.CastQ, 1_000).Until(81);
+            Assert.True(spent.Hero.IsBlocking);
+            Assert.Equal(new[] { (80, CastRefusalReason.NotReady) }, spent.Refusals);
+
+            // Nor a second press right after the first.
+            Assert.True(Up().At(7, Verb.CastW, 1_000).Until(8).Hero.IsBlocking);
+            Assert.False(Up().At(8, Verb.CastW, 1_000).Until(9).Hero.IsBlocking);
+
+            static PracticeMatch Up() => new PracticeMatch(JinwooKit.Practice, Target, At(1_500, 0)).At(0, Verb.CastW, 1_000);
+        }
+
+        [Fact]
+        public void A_stun_or_a_shoulder_against_the_hands()
+        {
+            // From behind the stun ends the block, and what he does next to him from the front lands. From the front both are parried.
+            foreach (int side in new[] { -1, 1 })
+            {
+                var match = new PracticeMatch(JinwooKit.Practice, BraumKit.Hero, At(side * 3_000, 0)).At(0, Verb.CastW, 1_000).At(10, Verb.CastE, -side * 1_000, seat: 3).Until(30);
+                Assert.Equal(side > 0, match.Hero.IsBlocking);
+                Assert.Equal(side > 0 ? 0 : 1, match.LossesOf(match.Hero).Length);
+                Assert.Equal(side > 0 ? Array.Empty<int>() : new[] { 18 }, match.TicksOf(SimEventKind.CastCancelled));
+                Assert.Equal(side > 0 ? 1 : 0, match.Events.Count(e => e.Kind == SimEventKind.Blocked));
+            }
+        }
+
+        [Fact]
+        public void A_hit_that_cannot_be_blocked_goes_through()
+        {
+            var match = new PracticeMatch(JinwooKit.Practice, Target, At(9_000, 0)).At(0, Verb.CastW, 1_000).Until(5);
+            match.World.FireFollowingShot(4, Team.Red, 777, 1, 40, 22_000, At(3_000, 0), canBeBlocked: false);
+            match.Until(20);
+            Assert.Equal(40, Assert.Single(match.LossesOf(match.Hero)).Amount);
+            Assert.True(match.Hero.IsBlocking);
+            Assert.Null(match.Hero.DamageBuff);
+        }
+
+        [Fact]
+        public void The_front_follows_slowly()
+        {
+            // 3 degrees a tick, to whom he has the order to attack. The one there is to his left, so after 30 ticks he faces him.
+            foreach (int side in new[] { -1, 1 })
+            {
+                var match = new PracticeMatch(JinwooKit.Practice, Target, At(0, side * 1_500)).At(0, Verb.AttackTarget, target: 4).At(1, Verb.CastW, 1_000).Until(11);
+                Assert.InRange(Degrees(match.Hero.Facing), side * 30 - 0.01, side * 30 + 0.01);
+                Assert.Equal((match.Hero.Facing, match.Hero.Facing), (match.Hero.Guard!.Value.Facing, match.Hero.Cast!.Value.Aim));
+                Assert.InRange(Degrees(match.Until(40).Hero.Facing), side * 90 - 0.01, side * 90 + 0.01);
+            }
+
+            // Without that order to where he walks. A click behind him is a step back with the hands to the front.
+            var walks = new PracticeMatch(JinwooKit.Practice, Target).At(0, Verb.CastW, 1_000).At(1, Verb.Move, 30_000, 30_000).Until(30);
+            Assert.InRange(Degrees(walks.Hero.Facing), 44, 46);
+            var back = new PracticeMatch(JinwooKit.Practice, Target).At(0, Verb.CastW, 1_000).At(1, Verb.Move, -30_000, 5_000).Until(30);
+            Assert.Equal(0, Degrees(back.Hero.Facing));
+            Assert.True(back.Hero.Position.X < -2_000);
+
+            // Exactly behind him: each team turns another way, like a mirror.
+            var twins = new PracticeMatch(JinwooKit.Practice, JinwooKit.Practice, At(1_500, 0));
+            twins.At(0, Verb.AttackTarget, target: 4).At(0, Verb.AttackTarget, target: 1, seat: 3).At(1, Verb.CastW, -1_000).At(1, Verb.CastW, 1_000, seat: 3);
+            for (int tick = 2; tick < 70; tick++)
+            {
+                twins.Until(tick);
+                Assert.Equal((-twins.Enemy.Facing.X, twins.Enemy.Facing.Y), (twins.Hero.Facing.X, twins.Hero.Facing.Y));
+                Assert.NotEqual(twins.Enemy.Facing, twins.Hero.Facing);
+            }
+            Assert.Equal(0, Degrees(twins.Hero.Facing));
+
+            static double Degrees(Direction d) => Math.Atan2(d.Y, d.X) * 180 / Math.PI;
+        }
+
+        [Fact]
+        public void One_block_brings_a_camp_down_once() // rulings R83 and R101
+        {
+            // Parried on the very first tick of a block, a camp cannot strike again before that block is over. If these numbers change, a rule must say it.
+            Assert.True(CampNumbers.KneelTicks + CampNumbers.RecoverTicks >= JinwooKit.Hero.W!.Guard!.Value.WindowTicks);
+        }
+
         [Fact]
         public void Hundred_fists_timing()
         {

@@ -91,8 +91,8 @@ A match has units, gold and an end only with a `MatchField`: roads, gates, cores
 - **T-053:** the fountains are all yours (`FountainRules`). Their hits have the core of that team as source.
 - **T-054:** you write `world.Status` and `EndingMemory`, nothing else.
 - **The Smith:** what he does is in `tick.SmithEvents`, what he is in `world.SmithMemory`, and both teams may know all of it. F, letting go of F and
-  the ping of a road are `Verb.Claim`, `LetGo` and `PingLane`. Intake refuses them until the wire has them. Then it puts them into `tick.SmithOrders`, not into
-  `tick.Commands`, and refuses a ping whose `TargetId` is no `SmithLane`.
+  the ping of a road are a `SmithOrder` in `tick.SmithOrders`. The wire has no verbs for them yet: whoever adds them lets intake write them there, not into
+  `tick.Commands`, and refuse a ping of any other road.
 
 ## Tests
 

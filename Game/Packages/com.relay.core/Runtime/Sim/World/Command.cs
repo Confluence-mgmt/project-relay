@@ -28,7 +28,7 @@ namespace Relay.Sim
 
         public Verb Verb { get; }
 
-        /// <summary>Entity id for <see cref="Verb.AttackTarget"/>, the road for <see cref="Verb.PingLane"/>, otherwise <see cref="EntityIds.None"/>.</summary>
+        /// <summary>Entity id for <see cref="Verb.AttackTarget"/>, otherwise <see cref="EntityIds.None"/>.</summary>
         public int TargetId { get; }
 
         /// <summary>
@@ -57,17 +57,6 @@ namespace Relay.Sim
 
         /// <summary>Home, after standing still for a while (<see cref="RecallStage"/>). Only in a match with a <see cref="MatchField"/>.</summary>
         Recall = 9,
-
-        // For the Smith. Nobody walks or casts because of these, so they do not go to the other stages: see TickData.SmithOrders.
-
-        /// <summary>F went down. Next to the kneeling Smith the hero stands still and claims him.</summary>
-        Claim = 10,
-
-        /// <summary>F came up. It ends the claim.</summary>
-        LetGo = 11,
-
-        /// <summary>Says where the rams of a claim should go. The road is in <see cref="Command.TargetId"/>, as a <see cref="SmithLane"/>.</summary>
-        PingLane = 12,
     }
 
     /// <summary>A command and the tick the server gave it when it arrived. Replays store these.</summary>

@@ -9,6 +9,39 @@ namespace Relay.Sim
         Lower = 2,
     }
 
+    /// <summary>What a player can want from the Smith.</summary>
+    public enum SmithOrderKind
+    {
+        /// <summary>F went down. Next to the kneeling Smith the hero stands still and claims him.</summary>
+        Claim = 1,
+
+        /// <summary>F came up. It ends the claim.</summary>
+        LetGo = 2,
+
+        /// <summary>The rams of the claim should go this way.</summary>
+        PingUpper = 3,
+
+        PingLower = 4,
+    }
+
+    /// <summary>
+    /// One of those, from one player. They are no <see cref="Verb"/>, because none of them takes the place of an order to walk, attack or cast.
+    /// </summary>
+    public readonly struct SmithOrder
+    {
+        /// <param name="sequence">From the same count as <see cref="Command.Sequence"/>: of an order to walk and F on one tick the later one wins.</param>
+        public SmithOrder(int seat, int sequence, SmithOrderKind kind)
+        {
+            Seat = seat;
+            Sequence = sequence;
+            Kind = kind;
+        }
+
+        public int Seat { get; }
+        public int Sequence { get; }
+        public SmithOrderKind Kind { get; }
+    }
+
     /// <summary>What ends a claim early (SPEC section 10). An enemy who only stands near does not.</summary>
     public enum ClaimBreak
     {
@@ -23,7 +56,7 @@ namespace Relay.Sim
         /// <summary>Walked, or is out of reach for whatever reason.</summary>
         Moved = 3,
 
-        /// <summary>Let go of F (<see cref="Verb.LetGo"/>).</summary>
+        /// <summary>Let go of F (<see cref="SmithOrderKind.LetGo"/>).</summary>
         LetGo = 4,
 
         /// <summary>Began an ability, or the way home.</summary>

@@ -13,6 +13,8 @@ namespace Relay.Sim.Tests.Smith
     {
         private static readonly int[] Strikes = { 4_650, 4_890, 5_130, 5_370, 5_610 };
 
+        private static SmithOrderKind Ping(SmithLane lane) => lane == SmithLane.Upper ? SmithOrderKind.PingUpper : SmithOrderKind.PingLower;
+
         [Fact]
         public void Five_strikes_two_blocks()
         {
@@ -37,7 +39,7 @@ namespace Relay.Sim.Tests.Smith
             // One block: one seal, and F does nothing. He goes on striking.
             match = new SmithMatch(4_499).Put(1, 0, 5_000).Until(4_640).Send(1, Verb.CastW, y: 1).Until(4_700);
             Assert.Equal((1, false, 1_200), (match.Smith.BrokenSeals, match.Smith.IsKneeling, match[1].Hp));
-            match.Put(1, 0, 2_000).Send(1, Verb.Claim).Until(4_880).Put(1, 0, 20_000).Send(1, Verb.LetGo).Until(5_100);
+            match.Put(1, 0, 2_000).Send(1, SmithOrderKind.Claim).Until(4_880).Put(1, 0, 20_000).Send(1, SmithOrderKind.LetGo).Until(5_100);
             Assert.DoesNotContain(match.Told, e => e.Kind is ClaimStarted or Claimed or Kneeled);
 
             // The second one of any other strike brings him down, and he strikes no more.
@@ -180,7 +182,7 @@ namespace Relay.Sim.Tests.Smith
             foreach (var lane in new[] { SmithLane.Upper, SmithLane.Lower })
             {
                 var match = SmithMatch.Kneeling(spawn, waves: true).Put(hero, 0, 2_000);
-                match.Send(hero, Verb.Claim).Until(match.World.Tick + 30).Send(hero, Verb.PingLane, (int)lane);
+                match.Send(hero, SmithOrderKind.Claim).Until(match.World.Tick + 30).Send(hero, Ping(lane));
                 int first = Enumerable.Range(match.World.Tick + 31, 750).First(t => t % 750 == 0);
                 Assert.True(first == wave || spawn == 15_300, $"{spawn}: {first}");
                 match.Until(first + 751);
@@ -208,11 +210,13 @@ namespace Relay.Sim.Tests.Smith
         public void The_road_nobody_pinged()
         {
             // The road on which his own foremost minion has the least left to the next gate, or to the core once that gate is gone.
-            SmithLane? Lane(Action<WorldState> prepare, int hero = 1, int ping = 0)
+            SmithLane? Lane(Action<WorldState> prepare, int hero = 1, SmithLane? ping = null)
             {
                 var match = SmithMatch.Kneeling().Put(hero, 0, 2_000);
                 prepare(match.World);
-                match.Send(hero, Verb.Claim).Step().Send(hero, Verb.PingLane, ping).Until(match.World.Tick + 70);
+                match.Send(hero, SmithOrderKind.Claim).Step();
+                if (ping is SmithLane road) match.Send(hero, Ping(road));
+                match.Until(match.World.Tick + 70);
                 return Assert.Single(match.Told, e => e.Kind == Claimed).Lane;
             }
             static void Minion(WorldState world, Team team, SmithLane lane, int x) =>
@@ -231,9 +235,9 @@ namespace Relay.Sim.Tests.Smith
                 Minion(w, Team.Blue, SmithLane.Upper, 30_000);
                 w.Structures[5].State = Fallen(w.Structures[5]);
             }));
-            // A ping comes first, and one that names no road is none.
-            Assert.Equal(SmithLane.Upper, Lane(w => Minion(w, Team.Blue, SmithLane.Lower, 0), ping: 1));
-            Assert.All(new[] { -1, 0, 3, int.MaxValue }, ping => Assert.Equal(SmithLane.Lower, Lane(w => Minion(w, Team.Blue, SmithLane.Lower, 0), ping: ping)));
+            // A ping comes first.
+            Assert.Equal(SmithLane.Upper, Lane(w => Minion(w, Team.Blue, SmithLane.Lower, 0), ping: SmithLane.Upper));
+            Assert.Equal(SmithLane.Lower, Lane(w => Minion(w, Team.Blue, SmithLane.Upper, 0), ping: SmithLane.Lower));
 
             static StructureState Fallen(Structure gate)
             {
@@ -274,13 +278,13 @@ namespace Relay.Sim.Tests.Smith
             Assert.Contains(match.Ticks.Last().SmithEvents, e => e.Kind == Kneeled);
 
             // And who claims him, since when, why it ended and who has it.
-            match.Until(5_200).Put(1, 0, 2_000).Send(1, Verb.Claim).Step();
+            match.Until(5_200).Put(1, 0, 2_000).Send(1, SmithOrderKind.Claim).Step();
             Assert.Equal((1, (Team?)Team.Blue), Who(ClaimStarted));
             Assert.Equal((1, 5_200), (Assert.Single(match.Smith.Claims).HeroId, match.Smith.Claims[0].StartTick));
-            match.Send(1, Verb.LetGo).Step();
+            match.Send(1, SmithOrderKind.LetGo).Step();
             Assert.Equal((1, (Team?)Team.Blue), Who(ClaimBroken));
             Assert.Empty(match.Smith.Claims);
-            match.Send(1, Verb.Claim).Until(5_263);
+            match.Send(1, SmithOrderKind.Claim).Until(5_263);
             Assert.Equal((1, (Team?)Team.Blue), Who(Claimed));
             Assert.Equal(1, match.Smith.BlueRam!.Value.Count);
 
@@ -300,7 +304,7 @@ namespace Relay.Sim.Tests.Smith
             {
                 var match = SmithMatch.Kneeling(9_900, waves: true).Put(order[0], side * 2_000, 0).Put(order[1], side * -1_000, 0);
                 int start = match.World.Tick;
-                foreach (int id in order) match.Send(id, Verb.Claim).Send(id, Verb.PingLane, id < 4 ? 1 : 2);
+                foreach (int id in order) match.Send(id, SmithOrderKind.Claim).Send(id, id < 4 ? SmithOrderKind.PingUpper : SmithOrderKind.PingLower);
                 match.Until(start + 60);
                 Assert.True(match.Smith.IsHere);
                 match.Step();
@@ -314,7 +318,7 @@ namespace Relay.Sim.Tests.Smith
             // One tick earlier has it alone, whatever the ids.
             foreach (var (first, second) in new[] { (1, 4), (4, 1) })
             {
-                var match = SmithMatch.Kneeling().Put(first, 2_000, 0).Put(second, -1_000, 0).Send(first, Verb.Claim).Step().Send(second, Verb.Claim);
+                var match = SmithMatch.Kneeling().Put(first, 2_000, 0).Put(second, -1_000, 0).Send(first, SmithOrderKind.Claim).Step().Send(second, SmithOrderKind.Claim);
                 match.Until(match.World.Tick + 100);
                 Assert.Equal(first, Assert.Single(match.Told, e => e.Kind == Claimed).HeroId);
             }
@@ -325,7 +329,7 @@ namespace Relay.Sim.Tests.Smith
         {
             // Done on the 60th tick after the press, when nothing happens to him.
             int start = SmithMatch.Kneeling().World.Tick;
-            SmithMatch Begun() => SmithMatch.Kneeling().Put(1, 0, 2_000).Put(2, 0, 1_000).Put(4, 9_000, 9_000).Send(1, Verb.Claim);
+            SmithMatch Begun() => SmithMatch.Kneeling().Put(1, 0, 2_000).Put(2, 0, 1_000).Put(4, 9_000, 9_000).Send(1, SmithOrderKind.Claim);
             void Ends(ClaimBreak? why, Action<SmithMatch> what, int at = 30)
             {
                 var match = Begun().Until(start + at);
@@ -338,9 +342,9 @@ namespace Relay.Sim.Tests.Smith
             var push = new HitPush(Direction.From(new Vec2(1, 0)), 100);
 
             Ends(null, _ => { });
-            Ends(null, m => m.Send(1, Verb.Claim)); // again
+            Ends(null, m => m.Send(1, SmithOrderKind.Claim)); // again
             Ends(null, m => m.Send(1, Verb.Stop));
-            Ends(null, m => m.Send(1, Verb.LetGo), at: 60); // done on that tick, so too late
+            Ends(null, m => m.Send(1, SmithOrderKind.LetGo), at: 60); // done on that tick, so too late
             Ends(null, m => m.Hit(start + 60, 4, 1, 50), at: 60);
             Ends(null, m => m.Hit(start + 60, 4, 1, 5_000), at: 60);
             Ends(ClaimBreak.EnemyHeroDamage, m => m.Hit(start + 59, 4, 1, 50), at: 59);
@@ -352,7 +356,7 @@ namespace Relay.Sim.Tests.Smith
             Ends(null, m => m.Hit(start + 30, 4, 2, 50));
             Ends(null, m => m.Put(4, 0, 3_100)); // and neither is one who only stands there
             Ends(ClaimBreak.Displaced, m => m.Hit(start + 30, TestField.WestEmber, 1, 50, push));
-            Ends(ClaimBreak.LetGo, m => m.Send(1, Verb.LetGo));
+            Ends(ClaimBreak.LetGo, m => m.Send(1, SmithOrderKind.LetGo));
             Ends(ClaimBreak.Moved, m => m.Send(1, Verb.Move, x: 5, y: 2_000));
             Ends(ClaimBreak.Moved, m => m.Send(1, Verb.AttackTarget, 4));
             Ends(ClaimBreak.Cast, m => m.Send(1, Verb.CastW, y: 1));
@@ -360,7 +364,7 @@ namespace Relay.Sim.Tests.Smith
             Ends(ClaimBreak.Cast, m => m.Send(1, Verb.Recall));
 
             // The last order of a tick wins.
-            var both = Begun().Until(start + 30).Send(1, Verb.LetGo).Send(1, Verb.Move, y: 1_000).Send(1, Verb.Claim).Until(start + 100);
+            var both = Begun().Until(start + 30).Send(1, SmithOrderKind.LetGo).Send(1, Verb.Move, y: 1_000).Send(1, SmithOrderKind.Claim).Until(start + 100);
             Assert.Equal(Claimed, both.Kinds.Last().Kind);
             Assert.Equal(new Vec2(0, 2_000), both[1].Position);
 
@@ -377,17 +381,17 @@ namespace Relay.Sim.Tests.Smith
         {
             int start = SmithMatch.Kneeling().World.Tick;
             // On his way past the Smith. Without a stop he would walk out of his own claim.
-            var match = SmithMatch.Kneeling().Put(1, -2_500, 0).Send(1, Verb.Move, x: 20_000).Until(start + 5).Send(1, Verb.Claim).Step();
+            var match = SmithMatch.Kneeling().Put(1, -2_500, 0).Send(1, Verb.Move, x: 20_000).Until(start + 5).Send(1, SmithOrderKind.Claim).Step();
             Vec2 place = match[1].Position;
             Assert.Equal((OrderKind.None, (Vec2?)null, 1), (match[1].Order, match[1].MoveGoal, match.Smith.Claims.Count));
             Assert.Equal(place, match.Until(start + 60)[1].Position);
             Assert.Equal((start + 65, Claimed), match.Until(start + 80).Kinds.Last());
 
             // His blow ends too, a way home as well, and an ability that waits.
-            match = SmithMatch.Kneeling().Put(1, 0, 2_000).Put(4, 0, 3_500).Send(1, Verb.AttackTarget, 4).Until(start + 3).Send(1, Verb.Claim).Until(start + 30);
+            match = SmithMatch.Kneeling().Put(1, 0, 2_000).Put(4, 0, 3_500).Send(1, Verb.AttackTarget, 4).Until(start + 3).Send(1, SmithOrderKind.Claim).Until(start + 30);
             Assert.Equal(1_200, match[4].Hp);
             Assert.Single(match.Smith.Claims);
-            match = SmithMatch.Kneeling().Put(1, 0, 2_000).Send(1, Verb.Recall).Until(start + 3).Send(1, Verb.Claim).Step();
+            match = SmithMatch.Kneeling().Put(1, 0, 2_000).Send(1, Verb.Recall).Until(start + 3).Send(1, SmithOrderKind.Claim).Step();
             Assert.Null(match[1].RecallStartTick);
             Assert.Single(match.Smith.Claims);
 
@@ -396,7 +400,7 @@ namespace Relay.Sim.Tests.Smith
             match[1].Abilities[1] = new AbilityState(1, 0, 0);
             match.Put(1, 0, 3_000).Send(1, Verb.CastW, y: 1).Until(4_900);
             Assert.True(match.Smith.IsKneeling && match[1].IsBlocking);
-            match.Send(1, Verb.Claim).Until(4_960);
+            match.Send(1, SmithOrderKind.Claim).Until(4_960);
             Assert.Equal((false, 1), (match[1].IsBlocking, match.Smith.Claims.Count));
             Assert.Equal((4_960, Claimed), match.Until(4_970).Kinds.Last());
 
@@ -413,7 +417,7 @@ namespace Relay.Sim.Tests.Smith
                 var other = SmithMatch.Kneeling().Put(1, 0, 2_000);
                 before(other);
                 if (!moveAfter) other.Send(1, Verb.Move, x: 0, y: 30_000);
-                other.Send(1, Verb.Claim);
+                other.Send(1, SmithOrderKind.Claim);
                 if (moveAfter) other.Send(1, Verb.Move, x: 0, y: 30_000);
                 other.Step();
                 Assert.Empty(other.Smith.Claims);
@@ -429,7 +433,7 @@ namespace Relay.Sim.Tests.Smith
                 {
                     match[4].ImmuneEndTick = 9_999;
                     if (match.World.Tick == 4_880) match.Send(1, Verb.CastW, y: 1);
-                    if (match.World.Tick == press) match.Send(4, Verb.Claim);
+                    if (match.World.Tick == press) match.Send(4, SmithOrderKind.Claim);
                     match.Step();
                 }
                 Assert.Equal((4_890, press == 4_891), (match.Kinds.Single(k => k.Kind == Kneeled).Tick, match.Told.Any(e => e.Kind == Claimed)));
@@ -469,8 +473,8 @@ namespace Relay.Sim.Tests.Smith
                     }
                     if (one.Smith.IsKneeling && random.Next(25) == 0)
                         for (int id = 1; id <= 6; id++)
-                            if (random.Next(2) == 0) Both(id, Verb.Claim, 0, 0, 0);
-                    if (random.Next(40) == 0) Both(random.Next(1, 7), Verb.PingLane, random.Next(0, 4), 0, 0);
+                            if (random.Next(2) == 0) BothAsk(id, SmithOrderKind.Claim);
+                    if (random.Next(40) == 0) BothAsk(random.Next(1, 7), Ping((SmithLane)random.Next(1, 3)));
                     one.Step();
                     other.Step();
                     Assert.Equal(one.World.Heroes.Select(h => (h.EntityId, h.Position, h.Hp)), other.World.Heroes.Select(h => (Swap(h.EntityId), new Vec2(-h.Position.X, h.Position.Y), h.Hp)).OrderBy(h => h.Item1));
@@ -482,6 +486,12 @@ namespace Relay.Sim.Tests.Smith
                 {
                     foreach (var e in tick.SmithEvents.Where(e => e.Kind == Claimed)) claims[(int)e.Team!.Value]++;
                     if (tick.SmithEvents.Count(e => e.Kind == Claimed) == 2) shared++;
+                }
+
+                void BothAsk(int id, SmithOrderKind kind)
+                {
+                    one.Send(id, kind);
+                    other.Send(Swap(id), kind);
                 }
 
                 void Both(int id, Verb verb, int target, int x, int y)
@@ -500,7 +510,7 @@ namespace Relay.Sim.Tests.Smith
         public void The_checksum_has_all_of_him()
         {
             // Mid claim, with a ping, and with a return on its way.
-            var match = SmithMatch.Kneeling().Put(1, 0, 2_000).Send(1, Verb.Claim).Send(1, Verb.PingLane, 2).Step();
+            var match = SmithMatch.Kneeling().Put(1, 0, 2_000).Send(1, SmithOrderKind.Claim).Send(1, SmithOrderKind.PingLower).Step();
             match.World.FireShot(1, 9, Team.Red, SmithWaves.Return, default, Direction.From(new Vec2(1, 0)), wave: WaveKind.Return);
             var tried = new List<string>();
             Assert.Empty(StateFields.NotInChecksum(match.World, () => TestWorlds.Checksum(match.World), tried, new List<string>()));
@@ -524,7 +534,7 @@ namespace Relay.Sim.Tests.Smith
                     if (one.World.Tick == 4_880) one[1].Abilities[1] = new AbilityState(1, 0, 0);
                     if (one.World.Tick is 4_640 or 4_880) one.Send(1, Verb.CastW, x: 1, y: 9);
                     if (one.World.Tick == 4_900) one.Put(1, 0, 2_000);
-                    if (one.World.Tick == 4_920) one.Send(1, Verb.Claim).Send(1, Verb.PingLane, 2);
+                    if (one.World.Tick == 4_920) one.Send(1, SmithOrderKind.Claim).Send(1, SmithOrderKind.PingLower);
                     one.Step();
                 }
                 Assert.All(copies, c => Assert.Equal(TestWorlds.Checksum(match.World), TestWorlds.Checksum(c.World)));

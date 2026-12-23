@@ -299,7 +299,7 @@ namespace Relay.Sim
         void Halt(WorldState world, TickData tick);
 
         /// <summary>
-        /// After everyone has moved and before shots fly. <see cref="SmithState.Strike"/> on every tick, also while he is away.
+        /// After everyone has moved and before shots fly. <see cref="SmithState.Strike"/> on every tick on which he is here, warns or comes.
         /// <para>May change: SmithMemory, Projectiles (new ones), cast ids, <see cref="TickData.SmithEvents"/>.</para>
         /// </summary>
         void Strike(WorldState world, TickData tick);

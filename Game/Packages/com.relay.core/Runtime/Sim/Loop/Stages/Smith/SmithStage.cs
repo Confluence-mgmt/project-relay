@@ -16,7 +16,7 @@ namespace Relay.Sim
             if (!world.SmithMemory.IsKneeling) return;
             foreach (var hero in world.Heroes)
             {
-                if (!(LastOf(tick.SmithOrders, hero.Seat, Verb.Claim, Verb.LetGo) is Command pressed) || pressed.Verb != Verb.Claim || !MayClaim(tick, hero, pressed.Sequence)) continue;
+                if (!(LastOf(tick, hero, SmithOrderKind.Claim, SmithOrderKind.LetGo) is SmithOrder pressed) || pressed.Kind != SmithOrderKind.Claim || !MayClaim(tick, hero, pressed.Sequence)) continue;
                 // As a stop order. The attack that winds up ends right after this, because nobody orders it any more.
                 hero.Order = OrderKind.None;
                 hero.OrderTargetId = EntityIds.None;
@@ -42,6 +42,8 @@ namespace Relay.Sim
 
         public void Strike(WorldState world, TickData tick)
         {
+            // Most of the match he is not here, and then nothing has to be made.
+            if (!world.SmithMemory.IsHere && !SmithClock.IsWarning(world.Tick) && !SmithClock.IsSpawn(world.Tick)) return;
             _workHeroes.Clear();
             foreach (var hero in world.Heroes) _workHeroes.Add(new SmithHero(hero.EntityId, hero.Team, hero.Position, hero.IsAlive));
             var turn = world.SmithMemory.Strike(world.Tick, _workHeroes);
@@ -87,10 +89,10 @@ namespace Relay.Sim
                 if (done.TargetId == hero.EntityId && (done.Kind == SimEventKind.Damage || done.Kind == SimEventKind.ShieldDamaged)
                     && world.FindHero(done.SourceId) is HeroState source && source.Team != hero.Team) return ClaimBreak.EnemyHeroDamage;
             if (tick.Pushed.Contains(hero.EntityId)) return ClaimBreak.Displaced;
-            if (LastOf(tick.SmithOrders, hero.Seat, Verb.Claim, Verb.LetGo) is Command last && last.Verb == Verb.LetGo) return ClaimBreak.LetGo;
+            if (LastOf(tick, hero, SmithOrderKind.Claim, SmithOrderKind.LetGo)?.Kind == SmithOrderKind.LetGo) return ClaimBreak.LetGo;
             if (HasCast(tick, hero) || hero.RecallStartTick.HasValue) return ClaimBreak.Cast;
             // Whoever pressed F after it has not taken a step.
-            return !tick.Claiming.Contains(hero.EntityId) && LastOf(tick.Commands, hero.Seat, Verb.Move, Verb.AttackTarget).HasValue ? ClaimBreak.Moved : ClaimBreak.None;
+            return !tick.Claiming.Contains(hero.EntityId) && HasToWalk(tick, hero) ? ClaimBreak.Moved : ClaimBreak.None;
         }
 
         private static bool HasCast(TickData tick, HeroState hero)
@@ -100,16 +102,29 @@ namespace Relay.Sim
             return false;
         }
 
-        private static SmithLane? PingOf(TickData tick, HeroState hero) =>
-            LastOf(tick.SmithOrders, hero.Seat, Verb.PingLane, Verb.PingLane) is Command ping && (ping.TargetId == (int)SmithLane.Upper || ping.TargetId == (int)SmithLane.Lower)
-                ? (SmithLane)ping.TargetId
-                : (SmithLane?)null;
-
-        /// <summary>The last command of this seat with one of these two verbs, null without one.</summary>
-        private static Command? LastOf(List<StampedCommand> commands, int seat, Verb one, Verb other)
+        /// <summary>He was sent somewhere or at someone on this tick, however short the way is.</summary>
+        private static bool HasToWalk(TickData tick, HeroState hero)
         {
-            for (int i = commands.Count - 1; i >= 0; i--)
-                if (commands[i].Command.Seat == seat && (commands[i].Command.Verb == one || commands[i].Command.Verb == other)) return commands[i].Command;
+            foreach (var stamped in tick.Commands)
+                if (stamped.Command.Seat == hero.Seat && (stamped.Command.Verb == Verb.Move || stamped.Command.Verb == Verb.AttackTarget)) return true;
+            return false;
+        }
+
+        private static SmithLane? PingOf(TickData tick, HeroState hero) => LastOf(tick, hero, SmithOrderKind.PingUpper, SmithOrderKind.PingLower)?.Kind switch
+        {
+            SmithOrderKind.PingUpper => SmithLane.Upper,
+            SmithOrderKind.PingLower => SmithLane.Lower,
+            _ => (SmithLane?)null,
+        };
+
+        /// <summary>The last order of this hero of one of these two kinds, null without one.</summary>
+        private static SmithOrder? LastOf(TickData tick, HeroState hero, SmithOrderKind one, SmithOrderKind other)
+        {
+            for (int i = tick.SmithOrders.Count - 1; i >= 0; i--)
+            {
+                SmithOrder order = tick.SmithOrders[i];
+                if (order.Seat == hero.Seat && (order.Kind == one || order.Kind == other)) return order;
+            }
             return null;
         }
 

@@ -86,10 +86,10 @@ namespace Relay.Sim
         public List<StampedCommand> Commands { get; } = new List<StampedCommand>();
 
         /// <summary>
-        /// Written by stage 1: the accepted <see cref="Verb.Claim"/>, <see cref="Verb.LetGo"/> and <see cref="Verb.PingLane"/>, in the same order. They are
-        /// not among <see cref="Commands"/>, where every order replaces the one before. Only the Smith's stage reads them.
+        /// Written by stage 1: the accepted orders for the Smith, those of each seat in the order of their numbers. Only his stage reads them. The wire
+        /// does not have them yet, so the real intake never writes any.
         /// </summary>
-        public List<StampedCommand> SmithOrders { get; } = new List<StampedCommand>();
+        public List<SmithOrder> SmithOrders { get; } = new List<SmithOrder>();
 
         /// <summary>Written by <see cref="ISmithStage.Halt"/>: who stands still for him from this tick on, for the end of the tick.</summary>
         internal List<int> Claiming { get; } = new List<int>();

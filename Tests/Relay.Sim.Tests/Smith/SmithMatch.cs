@@ -11,6 +11,7 @@ namespace Relay.Sim.Tests.Smith
     {
         private readonly Simulation _simulation;
         private readonly Script _script = new();
+        private readonly OpenDoor _door = new();
         private readonly List<StampedCommand> _next = new();
         private readonly bool _waves;
         private int _sequence;
@@ -26,7 +27,7 @@ namespace Relay.Sim.Tests.Smith
             var idle = new IdleStages();
             var stages = new StageSet
             {
-                Intake = new OpenDoor(), Lanes = waves ? new OnlySpawns() : idle, Camps = _script, Economy = idle, Ending = idle,
+                Intake = _door, Lanes = waves ? new OnlySpawns() : idle, Camps = _script, Economy = idle, Ending = idle,
             };
             _simulation = new Simulation(world, stages, field: TestField.Crossroads);
             _waves = waves;
@@ -51,6 +52,12 @@ namespace Relay.Sim.Tests.Smith
         {
             this[id].Position = new Vec2(x, y);
             this[id].MoveGoal = null;
+            return this;
+        }
+
+        public SmithMatch Send(int id, SmithOrderKind kind)
+        {
+            _door.Orders.Add(new SmithOrder(id - 1, ++_sequence, kind));
             return this;
         }
 
@@ -102,8 +109,8 @@ namespace Relay.Sim.Tests.Smith
         /// <summary>The real waves, but the minions stand where they came, because units cannot begin in the middle of a match.</summary>
         private sealed class OnlySpawns : ILaneStage
         {
-            private readonly LaneStage _workReal = new();
-            public void SpawnWaves(WorldState world, TickData tick) => _workReal.SpawnWaves(world, tick);
+            private readonly LaneStage _real = new();
+            public void SpawnWaves(WorldState world, TickData tick) => _real.SpawnWaves(world, tick);
             public void Act(WorldState world, TickData tick) { }
             public void AfterHits(WorldState world, TickData tick) { }
         }
@@ -123,17 +130,18 @@ namespace Relay.Sim.Tests.Smith
         }
 
         /// <summary>
-        /// The real intake refuses the three orders for the Smith until the wire has them too. This one lets them through as it will: to
-        /// <see cref="TickData.SmithOrders"/>, in the order in which they came.
+        /// The real intake, and the orders for the Smith, which the wire does not have yet.
         /// </summary>
         private sealed class OpenDoor : ICommandIntake
         {
-            private readonly CommandIntake _workReal = new();
+            private readonly CommandIntake _real = new();
+            public List<SmithOrder> Orders { get; } = new();
 
             public void Accept(WorldState world, IReadOnlyList<StampedCommand> arrived, TickData tick)
             {
-                tick.SmithOrders.AddRange(arrived.Where(c => c.Command.Verb >= Verb.Claim).OrderBy(c => c.Command.Sequence));
-                _workReal.Accept(world, arrived.Where(c => c.Command.Verb < Verb.Claim).ToArray(), tick);
+                tick.SmithOrders.AddRange(Orders);
+                Orders.Clear();
+                _real.Accept(world, arrived, tick);
             }
         }
     }

@@ -90,9 +90,9 @@ With the held block (T-092) Reversal rewards the first parried hit, and the ones
 | 15:00 | 73% (87%) | dead |
 | The whole recommended build, both level 10 | 80% (94%) | dead |
 
-In the last line 57 health are left. With 175% instead of 150% it killed, so 150% is as far as it goes. T-118 has this as a test on the real formulas: the recommended build at every level, one level ahead, and also **any** five damage
-items. **There is one hole:** Counterweight and Ambusher's Knife together, with three more full items and right after a perfect block, do kill Kite or Sable. We recommend the two together to nobody, and hardly anyone ever owns five. If
-people find it, the two bonuses must not meet on one hit.
+In the last line 57 health are left. With 175% instead of 150% it killed, so 150% is as far as it goes. T-118 has this as a test on the real formulas: the recommended build at every level, one level ahead, and also **any** four or
+five damage items, right after a perfect block, against every hero with and without a spec. For that, Counterweight and Ambusher's Knife do not add up on one hit (`ITEMS.md`, T-122). Vex as Executioner is not in the test: Vex is
+not built, and the health of that spec was never measured. Whoever builds Vex has to close it.
 
 ### Braum
 

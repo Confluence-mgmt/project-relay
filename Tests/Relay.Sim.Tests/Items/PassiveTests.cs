@@ -143,6 +143,35 @@ namespace Relay.Sim.Tests.Items
             Assert.Equal((53, 0, 0), Of(Hit(478 + 240, him, foe, Basic).Change));
         }
 
+        /// <summary>T-122: both are used up and only the larger pays, and the bonus for a block does not multiply it.</summary>
+        [Fact]
+        public void The_answer_and_the_ambush_never_add_up()
+        {
+            Fighter him = Jinwoo(Counterweight, AmbushersKnife), wall = Braum(), small = new(5, StatTable.Kite, 1);
+            void Block(int now) => PassiveRules.Blocked(new HeroHit(now, 7, Basic, HitKind.Physical), him.At(now));
+
+            // The answer to 1,100 health is 88. The ambush is 30 and 20% of 135: 57.
+            Block(100);
+            var change = Hit(110, him, wall, Basic).Change;
+            Assert.Equal((88, true), (change.MoreDamage, change.IsMoreApart));
+            change = Hit(111, him, wall, Basic).Change;
+            Assert.Equal((0, false, false), (change.MoreDamage, change.IsMoreApart, him.Memory.HasAnswer(111)));
+
+            // Alone each of them is as it was.
+            change = Hit(112, him, small, Basic).Change;
+            Assert.Equal((57, false), (change.MoreDamage, change.IsMoreApart));
+            Block(120);
+            change = Hit(130, him, wall, Basic).Change;
+            Assert.Equal((88, false), (change.MoreDamage, change.IsMoreApart));
+
+            // With 185 attack damage from items the ambush on Kite is the larger one: 87 against 66.
+            var strong = new StatSheet(StatTable.Jinwoo, 1, new StatStack[] { new(new StatSource(true, new StatBonus(StatKind.AttackDamage, 185))) });
+            Block(500);
+            var hit = new HeroHit(510, 9, Ability, HitKind.Physical);
+            change = PassiveRules.Before(hit, new ItemHero(1, him.Bag.Passives, strong, him.Memory), small.At(510));
+            Assert.Equal((87, true), (change.MoreDamage, change.IsMoreApart));
+        }
+
         /// <summary>The knife is bought in the middle of a fight. It counts the hits from before.</summary>
         [Fact]
         public void A_new_item_knows_what_happened_before()
@@ -510,7 +539,7 @@ namespace Relay.Sim.Tests.Items
 
         /// <summary>
         /// All pairs of items on both sides, in a fight of random hits, blocks and calm: bought in either order everything is the same, and together they
-        /// do just what each one does alone, added up.
+        /// do just what each one does alone, added up. The one exception: of the answer and the ambush on one hit only the larger pays (T-122).
         /// </summary>
         [Fact]
         public void Two_passives_in_one_moment()
@@ -560,7 +589,10 @@ namespace Relay.Sim.Tests.Items
                         Assert.Equal(Hash(worlds[0].Him), Hash(worlds[1].Him));
                         Assert.Equal(Hash(worlds[0].Foe), Hash(worlds[1].Foe));
                         // Only a healing cut reaches into another passive, by lowering what Slow blood heals.
-                        for (int n = 1; n < done[0].Length; n++) Assert.Equal(done[2][n] + done[3][n] - done[4][n], done[0][n]);
+                        bool isPair = passives[x] == ItemPassive.Answer && passives[y] == ItemPassive.Ambush;
+                        Assert.False(passives[x] == ItemPassive.Ambush && passives[y] == ItemPassive.Answer); // or it would not be seen
+                        for (int n = 1; n < done[0].Length; n++)
+                            Assert.Equal(isPair && n == 2 ? Math.Max(done[2][n], done[3][n]) : done[2][n] + done[3][n] - done[4][n], done[0][n]);
                         Assert.InRange(done[0][0], 0, done[2][0] + done[3][0]);
                         for (int n = 0; n < changed.Length; n++) if (done[0][n] != 0) changed[n]++;
                     }

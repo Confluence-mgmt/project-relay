@@ -200,10 +200,10 @@ namespace Relay.Sim.Tests.Specs
         public void Vanguard_stings_whoever_punches_him()
         {
             Fighter wall = Braum(Vanguard, UpgradeId.None, new StatBonus(Armor, 50)), foe = Jinwoo();
-            // 35 armor and 120% of 50 are 95: 10 and a tenth of it.
+            // 35 armor and 110% of 50 are 90: 10 and a tenth of it.
             Assert.Equal((19, 0), (Land(On(1), foe, wall).StingDamage, Land(On(1, AmountId.Jab), foe, wall).StingDamage));
             Assert.Equal((13, 0), (Land(On(1), foe, Braum(Vanguard)).StingDamage, Land(On(1), foe, Braum(Warrior)).StingDamage));
-            // A quarter less with everything, on everything.
+            // A quarter less to heroes, with everything.
             Assert.Equal((-2_500, -2_500, 0), (SpecRules.AttackerBp(wall.Spec, HitWay.Basic, 0, true), Ask(On(1, AmountId.Sweep), wall, foe).AttackerBp, SpecRules.AttackerBp(wall.Spec, HitWay.Passive, 0, true)));
             // On minions, camps and gates he hits as hard as anybody.
             Assert.Equal((0, 0), (SpecRules.AttackerBp(wall.Spec, HitWay.Basic, 0, false), SpecRules.AttackerBp(wall.Spec, HitWay.Ability, 0, false)));
@@ -493,6 +493,18 @@ namespace Relay.Sim.Tests.Specs
             Shout(10, wall, her);
             SpecRules.EndTick(her.At(10), Array.Empty<int>(), true);
             Assert.Equal((1, 0, 0, 26, false), (her.Memory.Hunt.Heads, her.Memory.TauntedBy(11), SpecRules.Pulse(her.Memory, 40).Damage, her.Of(MagicResist, 11), SpecRules.TakesTwin(her.At(12), 12)));
+
+            // Mira blessed herself twice and has two charges, Sable has touched somebody with the lance.
+            Fighter healer = new(1, StatTable.Mira, Healer), mage = new(2, StatTable.Mira, Battlemage), lance = new(3, StatTable.Sable, Lance, SecondLance), foe = Braum();
+            SpecRules.Healed(healer.At(9), healer.Memory, 9);
+            SpecRules.Healed(healer.At(10), healer.Memory, 10);
+            foreach (int cast in new[] { 71, 72 }) Assert.False(Land(On(10, AmountId.MiraBolt, cast, kind: HitKind.Magic), mage, foe).IsBurst);
+            Land(On(10, AmountId.SableQ, 73, kind: HitKind.Magic), lance, foe);
+            Assert.Equal((36, true), (healer.Of(Armor, 11), SpecRules.HasSecondLance(lance.At(11), 11)));
+            foreach (var who in new[] { healer, mage, lance }) SpecRules.EndTick(who.At(10), Array.Empty<int>(), true);
+            Assert.Equal((20, false), (healer.Of(Armor, 11), SpecRules.HasSecondLance(lance.At(11), 11)));
+            // The next bolt is the first again, not the third.
+            Assert.Equal(new[] { false, false, true }, new[] { 81, 82, 83 }.Select(cast => Land(On(cast, AmountId.MiraBolt, cast, kind: HitKind.Magic), mage, foe).IsBurst));
 
             Fighter iron = Jinwoo(IronBody), rage = Braum(Warrior);
             Land(On(10), iron, rage);

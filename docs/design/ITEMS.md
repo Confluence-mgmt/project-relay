@@ -26,7 +26,7 @@ What gold is for (T-095, 23 December 2026). The stats are explained in `STATS.md
 | Carry | 1.0, half have boots | 2.0 and boots | 3.3 and boots |
 
 So nobody fills all six slots. **Your first item says who you are, the second is your answer to them, the third finishes the match.**
-**Finishing an item is the moment you feel.** Parts alone are weak on purpose: whoever only collects parts loses with every spec.
+**Finishing an item is the moment you feel.** Parts alone are weak on purpose: whoever only collects parts loses.
 
 **20 items and 4 boots.** The ones with a passive you will talk about:
 
@@ -96,18 +96,19 @@ list then says what a point of each stat should cost [5]; ours is that list time
 | Sandals | 0.2 m/s | | | |
 
 **A full item is worth about 550 to 650 gold in stats, and the passive is the rest. Two parts together are worth only 190 to 270.** So finishing an item is the jump, and a bag full of parts is a mistake. In the first version parts
-paid their full price in stats, and then five of them beat a real item at 6:00. Now everybody who only buys parts loses, with every spec. Three against three, wins in 100, 24,000 fights for each time, give or take 2:
+paid their full price in stats, and then five of them beat a real item at 6:00. Now parts alone lose with every spec, clearly with five of the six. Three against three, wins in 100, 24,000 fights for each time, give or take 2:
 
 | | 6:00, our build | 6:00, best of the parts | 10:00, our build | 10:00, best of the parts |
 |---|---:|---:|---:|---:|
 | Iron Body | **62** | 55 | **72** | 52 |
-| Killing Blow | **46** | 40 | **47** | 40 |
+| Killing Blow | **46** | 44 | **47** | 45 |
 | Warrior | **55** | 50 | **59** | 47 |
 | Vanguard | **61** | 47 | **65** | 47 |
 | Hunter | **56** | 49 | **73** | 40 |
 | Longbow | **58** | 46 | **73** | 38 |
 
-"Best of the parts" is the best of two or three bags for that spec: only hearts, only spikes, or the parts that suit it. The Warrior with nothing but hearts comes nearest. Health is the stat that is always right, so its part is the weakest.
+"Best of the parts" is the best of two or three bags for that spec: only hearts, only spikes, or the parts that suit it. **Killing Blow is close:** with nothing but hearts he is only 1 to 3 points behind our build, about as
+much as the error of the test. He has the least health, so a heart helps him most. The Warrior with nothing but hearts is next. Health is the stat that is always right, so its part is the weakest.
 
 What the first test taught us: with League's prices as they are, **health and armor were far too cheap** for our fights. One defensive item won 82 to 88 of 100 team fights for a Jinwoo, one damage
 item 54. So a defensive item now gives about a third less than it would in League.
@@ -155,6 +156,9 @@ All cost 800. "Health of his" means the target's. Times in brackets are ticks at
 | **Support** | | | | | |
 | **Kind Lantern** | Shard, Sand | 34 AP, 8 haste | *Kindness:* your heals and shields are **20% stronger**, and whoever gets one runs 15% faster for 1.5 s (45) | You heal | Healing cut |
 | **Pactstone** | Heart, Plate | 100 health, 12 armor, 8 haste | *Pact:* **12% of the damage** your nearest friend within 8 m takes goes to you instead, before your own armor | One friend carries the match | Hit the one with the stone, he is softer than he looks |
+
+**Two passives on one hit:** when the same hit has the answer of Counterweight **and** the ambush of Ambusher's Knife, both are used up and only the larger one pays, and the bonus of a good block (R117) does not multiply it. Otherwise
+the two and two more items let one button kill a healthy Kite.
 
 **What stacks:** the stats of all items. A passive counts once, whoever carries it twice in a team. Healing cuts do not add up.
 

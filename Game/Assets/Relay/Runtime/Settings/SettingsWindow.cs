@@ -97,7 +97,7 @@ namespace Relay.Game
             {
                 Message = null;
                 if (!(pressed.Click && Hover.Kind == SettingsSpotKind.Reset) && !(pressed.Enter && Focus.Kind == SettingsSpotKind.Reset)) isResetArmed = false;
-                IsByKeys = !pressed.Click;
+                if (pressed.Caught == GameKey.None) IsByKeys = !pressed.Click;
             }
 
             if (Question != null) Answer(pressed);
@@ -224,7 +224,7 @@ namespace Relay.Game
             }
             if (from.Kind == SettingsSpotKind.Preset)
             {
-                if (x != 0) return new SettingsSpot(SettingsSpotKind.Preset, Mathf.Clamp(from.Row + x, 0, (int)KeyPreset.Own - 1));
+                if (x != 0) return new SettingsSpot(SettingsSpotKind.Preset, Math.Min((int)KeyPreset.Own - 1, Math.Max(0, from.Row + x)));
                 return y < 0 ? done : new SettingsSpot(SettingsSpotKind.Key, (int)(from.Row < 2 ? GameAction.Move : GameAction.Centre));
             }
 

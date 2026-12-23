@@ -55,7 +55,7 @@ namespace Relay.Game
         }
 
         /// <summary>Null if this PC has no such button.</summary>
-        internal static ButtonControl ButtonOf(GameKey key)
+        public static ButtonControl ButtonOf(GameKey key)
         {
             Mouse mouse = Mouse.current;
             switch (key)

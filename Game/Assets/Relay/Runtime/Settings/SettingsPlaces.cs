@@ -45,7 +45,7 @@ namespace Relay.Game
         }
 
         public static Rect Of(Rect area, float unit) =>
-            new Rect(Mathf.Round(area.center.x - Width * unit / 2f), Mathf.Round(area.center.y - Height * unit / 2f), Width * unit, Height * unit);
+            new Rect(Mathf.RoundToInt(area.center.x - Width * unit / 2f), Mathf.RoundToInt(area.center.y - Height * unit / 2f), Width * unit, Height * unit);
 
         public static Rect Close => new Rect(Width - 24f - 44f, 22f, 44f, 44f);
         public static Rect Page(int page) => new Rect(Look.Gap, Head + page * 60f, Side - 2f * Look.Gap, 52f);
@@ -119,7 +119,7 @@ namespace Relay.Game
         {
             SettingInfo info = SettingInfo.Of(setting);
             Rect track = Track(setting);
-            return info.Allowed(Mathf.RoundToInt(Mathf.Lerp(info.Least, info.Most, (x - track.x) / track.width)));
+            return info.Allowed(Mathf.RoundToInt(info.Least + (info.Most - info.Least) * Mathf.Clamp01((x - track.x) / track.width)));
         }
 
         private static int RowOf(SettingId setting)

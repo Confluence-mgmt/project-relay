@@ -189,7 +189,7 @@ namespace Relay.Game
         internal int FileVersion { get; set; } = SettingsText.Version;
 
         /// <summary>Entries that this version does not know, as they stood there. A newer one may have written them, and wants them back.</summary>
-        internal List<string> Unknown { get; } = new List<string>();
+        public List<string> Unknown { get; } = new List<string>();
 
         /// <summary>Entries that it knows, with a value that it does not. They go back into the file until he changes them.</summary>
         internal Dictionary<string, string> Unread { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

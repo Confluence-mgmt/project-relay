@@ -8,13 +8,13 @@
 
 **Spec:** 10, 17, 21, RULINGS R84, R115, R122
 
-**Owns:** `Game/Packages/com.relay.protocol/**`, `Game/Packages/com.relay.sim/Runtime/Sim/Intake/**`, `Server/Relay.Server/**`, `Game/Packages/com.relay.client/Runtime/Client/**`, `Tests/Relay.Protocol.Tests/**`, `Tests/Relay.Server.Tests/**`, `Tests/Relay.Client.Tests/**`
+**Owns:** `Game/Packages/com.relay.protocol/**`, `Game/Packages/com.relay.core/Runtime/Sim/Intake/**`, `Game/Packages/com.relay.core/Runtime/Sim/Replay/**`, `Game/Packages/com.relay.core/Runtime/Sim/World/Command.cs`, `Server/Relay.Server/**`, `Game/Packages/com.relay.client/Runtime/Client/**`, `Tests/Relay.Protocol.Tests/**`, `Tests/Relay.Server.Tests/**`, `Tests/Relay.Client.Tests/**`, `Tests/Relay.Sim.Tests/Smith/**`, `Tests/Relay.Sim.Tests/Replay/**`
 
 **Stays out of:** `OwnHero.cs`, `OwnActions.cs`, Unity, the Smith's own rules
 
 **Blocked by:** T-069, T-099, T-103, T-115, T-116, T-106
 
-**Good to know:** `SmithOrders` are not in the replay yet: once people claim, replays would differ. F pressed before he kneels does nothing today.
+**Good to know:** The three orders are verbs on the wire and in the recording (`Claim`, `LetGo`, `PingLane`), and the intake turns them into `SmithOrders`. The rules want a press while he kneels, so the client of whoever holds F asks again. Besides what it owns it changes a line or two in `CommandRejection.cs`, `TickData.cs`, `Ramparts.cs`, `SmithStage.cs`, `SmithInputs.cs` and `EconomyStage.cs`, and the tests that pin those.
 
 **Done when:**
 1. Claim, let go and the lane ping go from a client to `SmithOrders`; a lane that does not exist is refused. → `ServerSmithTests.Claims_travel`

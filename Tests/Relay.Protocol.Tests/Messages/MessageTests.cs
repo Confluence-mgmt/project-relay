@@ -282,7 +282,7 @@ namespace Relay.Protocol.Tests.Messages
                 Assert.Equal(MessageRefusal.BufferTooSmall, MessageCodec.Encode(message, new byte[good.Length - 1], out int none));
                 Assert.Equal(0, none);
             }
-            AssertRefused(MessageRefusal.BadLength, new byte[] { 9, 1, 0xFF, 0xFF }, MessageSender.Client);
+            AssertRefused(MessageRefusal.BadLength, new byte[] { MessageCodec.ProtocolVersion, 1, 0xFF, 0xFF }, MessageSender.Client);
             var oversized = new byte[MessageCodec.MaxMessageBytes + 1];
             Encode(Join()).CopyTo(oversized, 0);
             AssertRefused(MessageRefusal.BadLength, oversized, MessageSender.Client);

@@ -154,7 +154,7 @@ namespace Relay.Server.Tests
             Assert.Equal(Enum.GetValues<SmithEventKind>().Except(new[] { SmithEventKind.WindupSkipped, SmithEventKind.Expired }), told.Select(t => t.Kind).Distinct().Order());
 
             // The line, the seals, the return and the claim, on every snapshot.
-            var blue = visit.Blue.Views.ToDictionary(v => v.Tick);
+            var blue = visit.Blue.Views.Where(v => v.Tick > 0).ToDictionary(v => v.Tick);
             int compared = 0;
             foreach (var view in visit.Red.Views)
             {
@@ -162,7 +162,7 @@ namespace Relay.Server.Tests
                 Assert.Equal(Say(other.Smith), Say(view.Smith));
                 compared++;
             }
-            Assert.True(compared > 2_000, $"{compared}");
+            Assert.True(compared > 2_800, $"{compared}");
             var seen = visit.Red.Views.Select(v => v.Smith).OfType<SmithSnapshot>().ToArray();
             Assert.Contains(seen, s => s.Aim.HasValue);
             Assert.Contains(seen, s => s.BrokenSeals == 1 && s.Return is { HeroId: 1 });

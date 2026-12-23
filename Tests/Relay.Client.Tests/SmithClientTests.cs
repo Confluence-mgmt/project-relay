@@ -102,17 +102,25 @@ namespace Relay.Client.Tests
         [Fact]
         public void The_client_predicts_nothing_of_him()
         {
-            var server = new SmallServer(100);
-            server.Run(500);
-            server.Client.Move(new Vec2(9_000, 0));
-            server.Run(300);
-            var with = server.Own.Position;
-            server.Client.Claim();
-            server.Client.PingLane(SmithLane.Upper);
-            server.Run(300);
-            Assert.NotEqual(with, server.Own.Position);
-            Assert.Empty(server.Corrections);
-            Assert.False(server.Small.SmithMemory.IsHere);
+            List<Vec2> Walk(bool presses)
+            {
+                var server = new SmallServer(100);
+                server.Run(500);
+                server.Client.Move(new Vec2(9_000, 0));
+                server.Run(300);
+                if (presses)
+                {
+                    server.Client.Claim();
+                    server.Client.PingLane(SmithLane.Upper);
+                }
+                var way = new List<Vec2>();
+                server.Run(600, () => way.Add(server.Own.Position));
+                Assert.False(server.Small.SmithMemory.IsHere);
+                return way;
+            }
+            var plain = Walk(false);
+            Assert.NotEqual(plain[0], plain[^1]);
+            Assert.Equal(plain, Walk(true));
         }
 
         [Fact]

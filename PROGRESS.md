@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-23T06:22Z | run-20261222T1508-chat | 81 tickets merged
+Heartbeat: 2026-12-23T06:37Z | run-20261222T1508-chat | 82 tickets merged
 
 # Progress
 
@@ -8,11 +8,11 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is done but for its written proof (T-016). 2 and 3 are about half done and run side by side. 4 has begun with rules only. Every phase is approved
-- Look A chosen (R40), only the map is bought (R48). In flight: T-092 (boxer's block, fast R), T-095 (stats, items, trees), T-096 (fair brush), T-100 (rooms over the network), T-098 (our own playtest), T-085 (glide), T-016 (proof), T-101 (Braum's body). In review: T-088, T-090, T-093
+- Look A chosen (R40), only the map is bought (R48). In flight: T-092 (boxer's block, fast R), T-095 (stats, items, trees), T-102 (stats as plain rules), T-100 (rooms over the network), T-098 (our own playtest), T-099 (end of a match), T-016 (proof), T-101 (Braum's body). In review: T-085, T-096, T-090 (approved, one lag test to settle), T-093
 - Michael played his first whole match on 23 December: `docs/VISION.md` point 6, R108 to R110. **He plays only big milestones from now on (R111)**: `docs/ROADMAP.md`, "The next big test"
 - Rules versions are handed out: main 1.30, T-090 1.31, T-092 1.33, T-069 1.34, T-096 1.35
 - The new bots (T-066) break a core in 66 to 78% of equal matches. Compare rule sets with them, never read their minutes as what people do. Ideas to end matches: play the Smith's rams first, then gates that burn down from 11:00
-- Next up: T-099 (end of a match) after T-088, T-086 and T-069 after T-092, then stats and items
+- Next up: T-086 and T-069 after T-092, then stats and items
 - Michael's design direction is in `docs/VISION.md`. Pace is answered: `docs/design/PACE.md`, tickets T-067 to T-071
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
@@ -35,6 +35,7 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-088 | Jinwoo alive in the match | 23 Dec |
 | T-084 | Who gains from lag, checked by itself | 23 Dec |
 | T-094 | A room for six friends, as rules | 23 Dec |
 | T-091 | The match says who is who | 23 Dec |
@@ -54,7 +55,6 @@ Acceptance cases passed: 0 of the spec's 44.
 | T-061 | Pace, gold, death, jungle and boss, researched | 23 Dec |
 | T-079 | No minion stands still for good | 22 Dec |
 | T-064 | Kite the archer | 22 Dec |
-| T-076 | The bounty, as League does it | 22 Dec |
 
 Earlier ones: `docs/archive/merged-2026-12.md`.
 
@@ -68,6 +68,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 81 | 4 | 40 | 1 |
+| 82 | 6 | 43 | 1 |
 
 The first two check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.

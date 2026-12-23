@@ -15,7 +15,7 @@ namespace Relay.Game
         private static readonly string[] Lanes = { "Upper", "Jungle", "Lower" };
 
         private readonly KeptText[] scores = KeptText.Many(WorldState.SeatCount), hits = KeptText.Many(WorldState.SeatCount), damage = KeptText.Many(WorldState.SeatCount),
-            gold = KeptText.Many(WorldState.SeatCount), ranks = KeptText.Many(WorldState.SeatCount), returns = KeptText.Many(WorldState.SeatCount), totals = KeptText.Many(2);
+            gold = KeptText.Many(WorldState.SeatCount), levels = KeptText.Many(WorldState.SeatCount), returns = KeptText.Many(WorldState.SeatCount), totals = KeptText.Many(2);
 
         private readonly ShortText[] players = ShortText.Many(WorldState.SeatCount);
 
@@ -81,11 +81,11 @@ namespace Relay.Game
             Rect face = At(pen, whole, team, x, y + inside, Portrait, Portrait, isOver);
             pen.DrawPlate(face, back > 0 ? Look.Hollow : Color.Lerp(Look.Hollow, Look.Of(team), 0.35f));
             pen.Put(face, back > 0 ? returns[seat].Of(back, n => $"{n}") : HeroKit.LetterOf(who.HeroOf(seat)), Look.Heading, back > 0 ? Look.Ash : Look.Parchment);
-            if (line.Rank is int rank)
+            if (line.Level is int level)
             {
                 Rect badge = At(pen, whole, team, x + Portrait - 20f, y + inside + Portrait - 20f, 24f, 24f, isOver);
                 pen.DrawPlate(badge, Look.Hollow);
-                pen.Put(badge, ranks[seat].Of(rank, n => $"{n}"), Look.Small, Look.Brass);
+                pen.Put(badge, levels[seat].Of(level, n => $"{n}"), Look.Small, Look.Brass);
             }
 
             x += Portrait + Look.Room;

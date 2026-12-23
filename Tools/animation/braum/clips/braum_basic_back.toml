@@ -1,0 +1,129 @@
+# The heavy blow, second kind: the shield opens like a door, the axe is wound up through it far on his left, and comes out in a flat backhand with the
+# hammer side, until the arm is straight out in front of him. Drawn to land on tick 9.
+name = "braum_basic_back"
+use = "braum_stance"
+ticks = 27
+legs = "stand"
+[marks]
+strike = { rule = "basic", drawn = 9 }
+[lead]
+hips = 0.9
+chest = 0.35
+
+[poses.load]      # his right shoulder to the enemy, the axe wide of the shield and high
+hips = [-0.06, -0.03, -0.20]
+hips_rot = [20, 6, -4]
+chest_rot = [42, 8, -6]
+head_rot = [4, 9, 0]
+hand_l = [-0.70, -0.18, 0.92]
+elbow_l = 66
+shield = [104, 18, 0]
+hand_r = [-0.12, 0.60, 1.36]
+elbow_r = 84
+axe = [70, 40, 30]
+
+[poses.strike]
+hips = [0.03, 0.14, -0.26]
+hips_rot = [-22, 12, 2]
+chest_rot = [-18, 20, 6]
+head_rot = [0, 12, 0]
+hand_l = [-0.54, 0.42, 1.06]
+elbow_l = 66
+shield = [80, 20, 0]
+hand_r = [0.30, 0.78, 1.20]
+elbow_r = 40
+axe = [-8, 4, 103]
+
+[[key]]
+at = 0
+pose = "guard"
+[[key]]
+at = 2.6
+pose = "load"
+hips = [0.0, -0.04, -0.20]
+hips_rot = [-4, 8, 0]
+chest_rot = [10, 13, -2]
+hand_l = [-0.70, 0.08, 0.98]
+shield = [70, 24, 0]
+hand_r = [0.26, 0.56, 1.24]
+axe = [4, 52, 10]
+[[key]]
+at = 5.2
+pose = "load"
+[[key]]
+at = 6.4
+pose = "load"
+chest_rot = [46, 8, -6]
+axe = [76, 42, 30]
+[[key]]
+at = 9
+pose = "strike"
+arrive = 1.3
+leave = 1.0
+[[key]]            # and stops there, the arm a full length out in front of him: the hips lock, the axe only drifts on
+at = 11
+pose = "strike"
+hips = [0.04, 0.19, -0.28]
+hips_rot = [-32, 13, 3]
+chest_rot = [-36, 19, 8]
+hand_l = [-0.44, 0.54, 0.99]
+hand_r = [0.42, 0.86, 1.22]
+axe = [-22, 6, 98]
+[[key]]
+at = 15
+pose = "strike"
+hips = [0.05, 0.17, -0.31]
+hips_rot = [-35, 12, 4]
+chest_rot = [-42, 18, 10]
+hand_l = [-0.42, 0.55, 0.96]
+hand_r = [0.48, 0.80, 1.16]
+axe = [-31, 2, 92]
+[[key]]
+at = 20.5
+pose = "guard"
+hips = [0.02, 0.05, -0.23]
+chest_rot = [-28, 16, 2]
+hand_l = [-0.48, 0.48, 1.00]
+shield = [50, 30, 0]
+hand_r = [0.58, 0.42, 1.10]
+axe = [-44, 28, 70]
+[[key]]
+at = 27
+pose = "guard"
+
+[[feet]]
+at = 0
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -56, 0]
+[[feet]]
+at = 3
+foot_r = [0.30, -0.32, 0, -44, 14]
+[[feet]]
+at = 6
+foot_r = [0.30, -0.32, 0, -26, 28]
+foot_l = [-0.27, 0.34, 0, 12, 0]
+[[feet]]
+at = 7.2
+foot_l = [-0.27, 0.45, 0.11, 10, -8]
+[[feet]]
+at = 8.2
+foot_l = [-0.27, 0.553, 0.035, 8, 0]
+[[feet]]
+at = 8.7
+foot_l = [-0.27, 0.56, 0, 8, 0]
+[[feet]]
+at = 11.5
+foot_r = [0.30, -0.32, 0, -58, 6]
+[[feet]]
+at = 16
+foot_l = [-0.27, 0.56, 0, 8, 0]
+[[feet]]
+at = 18.4
+foot_l = [-0.27, 0.45, 0.11, 8, 0]
+[[feet]]
+at = 21
+foot_l = [-0.27, 0.34, 0, 8, 0]
+[[feet]]
+at = 27
+foot_l = [-0.27, 0.34, 0, 8, 0]
+foot_r = [0.30, -0.32, 0, -56, 0]

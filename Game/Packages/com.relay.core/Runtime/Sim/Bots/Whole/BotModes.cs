@@ -191,7 +191,7 @@ namespace Relay.Sim
             {
                 int distance = scene.DistanceTo(foe.Place);
                 if (distance > SeekMm || IsGone(scene, foe, distance)) continue;
-                bool isKill = foe.Hp <= BotKit.DamageIn(scene.Me, KillTicks, scene.CanPress) && !scene.DangerAt(foe.Place, minionsHelp: false).HasValue;
+                bool isKill = foe.Hp <= BotKit.DamageIn(scene.Me, new BotDefence(foe), KillTicks, scene.CanPress) && !scene.DangerAt(foe.Place, minionsHelp: false).HasValue;
                 // He stands under his gate, and nobody else is there to take its shots.
                 if (!isKill && scene.HasSense && scene.DangerAt(foe.Place).HasValue) continue;
                 long score = (long)foe.Hp + distance / 10;
@@ -287,7 +287,7 @@ namespace Relay.Sim
             {
                 if (!Ranges.InRange(structure.Place, friend.Place, LookMm) || friend.Hp * 100L < friend.MaxHp * 25L) continue;
                 friends++;
-                perSecond += friend.Def.Basic.Damage * Simulation.TicksPerSecond / friend.Def.Basic.PeriodTicks;
+                perSecond += friend.BasicDamage * 100 / (100 + UnitGrowth.GateArmor(scene.Tick)) * Simulation.TicksPerSecond / friend.Def.Basic.PeriodTicks;
             }
             foreach (var minion in scene.View.Minions)
             {

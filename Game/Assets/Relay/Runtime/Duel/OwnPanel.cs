@@ -8,7 +8,7 @@ namespace Relay.Game
     /// <summary>One of the four buttons, as the server last told about it.</summary>
     public readonly struct SkillButton
     {
-        private SkillButton(AbilitySlot slot, int charges, int maxCharges, bool isReady, bool isLocked, bool isRunning, bool isHeld, double waitSeconds, float waitPart, double chargeSeconds)
+        private SkillButton(AbilitySlot slot, int charges, int maxCharges, bool isReady, bool isLocked, bool isRunning, bool isHeld, double waitSeconds, float waitPart, double chargeSeconds, int fromLevel = 1)
         {
             Slot = slot;
             Charges = charges;
@@ -20,6 +20,7 @@ namespace Relay.Game
             WaitSeconds = waitSeconds;
             WaitPart = waitPart;
             ChargeSeconds = chargeSeconds;
+            FromLevel = fromLevel;
         }
 
         public AbilitySlot Slot { get; }
@@ -32,8 +33,11 @@ namespace Relay.Game
         /// <summary>No cooldown is in the way. Only the server's own tick decides that, never the clock of this machine.</summary>
         public bool IsReady { get; }
 
-        /// <summary>It was never there yet: Dragon Kick before 01:30.</summary>
+        /// <summary>The hero does not have it yet: Dragon Kick below level 3.</summary>
         public bool IsLocked { get; }
+
+        /// <summary>The level that opens it.</summary>
+        public int FromLevel { get; }
 
         /// <summary>This very skill is being cast.</summary>
         public bool IsRunning { get; }
@@ -41,7 +45,7 @@ namespace Relay.Game
         /// <summary>Something else is in the way: another cast, a stun, a root for E, or death.</summary>
         public bool IsHeld { get; }
 
-        /// <summary>Until <see cref="IsReady"/>. Above zero as long as it is not ready, unless there is nothing at all.</summary>
+        /// <summary>Until <see cref="IsReady"/>. Above zero as long as it is not ready, unless there is nothing at all or it waits for a level.</summary>
         public double WaitSeconds { get; }
 
         /// <summary>The same from 1, just used, to 0.</summary>
@@ -55,15 +59,14 @@ namespace Relay.Game
             AbilityState state = own.Abilities[(int)slot];
             AbilityDef ability = kit.Ability(slot);
             if (ability == null) return new SkillButton(slot, 0, 0, false, false, false, true, 0, 0f, 0);
+            if (state.IsLocked) return new SkillButton(slot, 0, ability.Charges, false, true, false, false, 0, 0f, 0, ability.FromLevel);
             int until = state.Charges > 0 ? state.NextCastTick : Math.Max(state.NextCastTick, state.NextChargeTick);
             bool isReady = tick >= until;
-            // A first cast that has to wait although nothing was used up.
-            bool isLocked = !isReady && state.Charges > 0 && state.NextChargeTick == 0;
-            int whole = isLocked ? Math.Max(1, ability.UnlockTick) : state.Charges > 0 ? Math.Max(1, ability.TicksBetweenCasts) : ability.CooldownTicks;
+            int whole = state.Charges > 0 ? Math.Max(1, ability.TicksBetweenCasts) : ability.CooldownTicks;
             double wait = isReady ? 0 : Seconds(until);
             bool isRunning = own.Cast is CastSnapshot cast && cast.Slot == slot;
             bool isHeld = !isAlive || isStunned || (isRooted && slot == AbilitySlot.E) || (!isRunning && IsHolding(kit, own.Cast));
-            return new SkillButton(slot, state.Charges, ability.Charges, isReady, isLocked, isRunning, isHeld, wait,
+            return new SkillButton(slot, state.Charges, ability.Charges, isReady, false, isRunning, isHeld, wait,
                 (float)Math.Min(1, wait * Simulation.TicksPerSecond / whole), state.NextChargeTick > tick ? Seconds(state.NextChargeTick) : 0);
 
             // The clock only makes the number run evenly between two snapshots. It never brings it to zero.

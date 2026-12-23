@@ -22,6 +22,12 @@ namespace Relay.Game
         /// <summary>The first seat of the side the player picks on the title, with 1 for blue and 2 for red. Null while he has not.</summary>
         public int? Seat;
 
+        /// <summary>
+        /// Whether the keys that are not in here are anybody's any more, such as P, Escape and the letters of a search. A window reads its own ones itself, but
+        /// uses them only in its Filter and only when this is still true. Whoever takes everything leaves an empty one of these, and then it is false.
+        /// </summary>
+        public bool HasKeys;
+
         /// <summary>A click on the small map: a place to walk to, whoever stands there.</summary>
         public MapPoint? WalkTo;
 

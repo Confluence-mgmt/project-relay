@@ -213,7 +213,7 @@ namespace Relay.Client
 
         /// <summary>
         /// Takes the next thing to announce: a fallen hero, gold for a kill, a camp that wakes. Each one comes out once, in order.
-        /// Never count gold or ranks from these: <see cref="Newest"/> has them.
+        /// Never count gold or levels from these: <see cref="Newest"/> has them.
         /// </summary>
         public bool TryTakeAnnouncement(out AnnouncementMessage? announcement) => _announcements.TryDequeue(out announcement);
 

@@ -76,13 +76,14 @@ namespace Relay.Sim
         /// structures, so never call it for one.
         /// </summary>
         /// <param name="attackerBp">
-        /// As in <see cref="DamageFormula"/>. It must come in here, because damage is rounded only once. The rank bonus does
-        /// not count (ruling R25).
+        /// What the attacker multiplies with. It must come in here, because damage is rounded only once.
         /// </param>
-        public readonly LaneHit<StructureState> Hit(int tick, int baseDamage, int attackerBp)
+        /// <param name="armor">What of its armor counts against this attacker.</param>
+        public readonly LaneHit<StructureState> Hit(int tick, int baseDamage, int attackerBp, int armor = 0)
         {
             CheckPlayed(tick);
-            int damage = DamageFormula.Compute(baseDamage, attackerBp, IsEscorted ? DamageFormula.FullBp : LaneNumbers.UnescortedBp);
+            if (baseDamage <= 0) throw new ArgumentOutOfRangeException(nameof(baseDamage));
+            int damage = StatFormulas.Damage(baseDamage, attackerBp, IsEscorted ? DamageFormula.FullBp : LaneNumbers.UnescortedBp, armor);
             int taken = IsImmune ? 0 : Math.Min(damage, Hp);
             var next = this;
             next.Hp -= taken;

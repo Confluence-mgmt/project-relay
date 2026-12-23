@@ -56,7 +56,7 @@ namespace Relay.Sim.Tests.World
             world.SetRamparts(new[] { new Rampart(Team.Red, 5, 15, new Vec2(900, 700), aim, 5_000, 500, 110, 185), new Rampart(Team.Red, 6, 16, new Vec2(-900, 700), aim, 4_000, 400, 130, 205) });
             foreach (var hero in world.Heroes)
             {
-                hero.Rank = 3;
+                hero.Gain(24_007);
                 hero.ImmuneEndTick = 119;
             }
             world.Status = MatchStatus.Overtime;

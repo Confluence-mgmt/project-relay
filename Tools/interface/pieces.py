@@ -11,15 +11,16 @@ F = Path(__file__).resolve().parents[2]/"Game/Assets/Relay/Resources/Interface"
 FILES = dict(show="Grenze-SemiBold.ttf", strong="Inter-SemiBold.otf", text="Inter-Medium.otf")
 PARCH, QUIET, BRASS, GOLD, EMBER = (242, 232, 207), (160, 158, 150), (222, 170, 84), (255, 206, 92), (255, 122, 40)
 BLUE, RED, GREEN = (84, 156, 255), (255, 84, 66), (92, 196, 78)
+SMALLEST = [0]      # in a small window the letters stop getting smaller: 10 pixels
 @lru_cache(200)
 def font(face, size): return ImageFont.truetype(str(F/FILES[face]), size)
 def write(im, at, s, face="strong", size=16, fill=PARCH, anchor="la", edge=2, shade=.85, gradient=None):
     """Letters with a dark edge and a soft shadow, so that they stand on any ground."""
-    f = font(face, size); x, y = at; b = ImageDraw.Draw(im).textbbox((x, y), s, font=f, anchor=anchor); p = 8; x0, y0, x1, y1 = b[0]-p, b[1]-p, b[2]+p, b[3]+p; w, h = int(x1-x0), int(y1-y0); m = Image.new("L", (w, h), 0); ImageDraw.Draw(m).text((x-x0, y-y0), s, font=f, anchor=anchor, fill=255); full = m.filter(ImageFilter.MaxFilter(3)) if edge else m; soft = full.filter(ImageFilter.GaussianBlur(edge or 1)) if edge else None
-    if edge: k = Image.new("RGBA", (w, h), (4, 4, 6, 0)); k.putalpha(ImageChops.lighter(full.point(lambda v: int(v*shade)), soft.point(lambda v: min(255, int(v*1.5*shade))))); im.alpha_composite(k, (max(0, int(x0)), max(0, int(y0+1)))) if x0 >= 0 and y0 >= 0 else im.paste(k, (int(x0), int(y0+1)), k)
+    f = font(face, max(size, SMALLEST[0])); x, y = at; b = ImageDraw.Draw(im).textbbox((x, y), s, font=f, anchor=anchor); p = 8; x0, y0, x1, y1 = b[0]-p, b[1]-p, b[2]+p, b[3]+p; w, h = int(x1-x0), int(y1-y0); m = Image.new("L", (w, h), 0); ImageDraw.Draw(m).text((x-x0, y-y0), s, font=f, anchor=anchor, fill=255); full = m.filter(ImageFilter.MaxFilter(3)) if edge else m; soft = full.filter(ImageFilter.GaussianBlur(edge or 1)) if edge else None
+    if edge: k = Image.new("RGBA", (w, h), (4, 4, 6, 0)); k.putalpha(ImageChops.lighter(full.point(lambda v: int(v*shade)), soft.point(lambda v: min(255, int(v*1.5*shade))))); lay(im, k, (int(x0), int(y0+1)))
     c = Image.new("RGBA", (w, h), (*fill, 255))
     if gradient: g = np.linspace(0, 1, h)[:, None, None]; a = np.clip(np.array(fill)*(1-g)+np.array(gradient)*g, 0, 255); c = Image.fromarray(np.broadcast_to(np.dstack([a, np.full((h, 1, 1), 255)]), (h, w, 4)).astype("u1"), "RGBA")
-    c.putalpha(m); im.paste(c, (int(x0), int(y0)), m); return x1-p
+    c.putalpha(m); lay(im, c, (int(x0), int(y0))); return x1-p
 def lay(im, p, at, alpha=1.):
     if alpha < 1: p = p.copy(); p.putalpha(p.getchannel("A").point(lambda v: int(v*alpha)))
     x, y = int(round(at[0])), int(round(at[1])); q = p.crop((max(0, -x), max(0, -y), min(p.width, im.width-x), min(p.height, im.height-y))); im.alpha_composite(q, (max(0, x), max(0, y)))
@@ -40,8 +41,8 @@ def icon(im, pic, x, y, size, rim="brass", state="ready", cool=None, glow=None, 
     q = Image.new("RGBA", (size, size), (10, 11, 15, 255))
     if pic is not None: q = pic.convert("RGBA").resize((size, size), Image.LANCZOS)
     a = np.asarray(q, "f4").copy()
-    if state in ("locked", "poor", "cool"): g = a[..., :3].mean(-1, keepdims=True); s, l = dict(locked=(.05, .34), poor=(.72, .80), cool=(.50, .86))[state]; a[..., :3] = (g+(a[..., :3]-g)*s)*l*(1, 1, 1.06)
-    if state == "cool" and cool: yy, xx = np.mgrid[0:size, 0:size]-size/2+.5; t = (np.arctan2(xx, -yy)/(2*math.pi)) % 1; left = t > 1-cool; soft = np.clip((t-(1-cool))*size*1.6+.5, 0, 1); a[..., :3] *= (1-.42*soft)[..., None]; e = np.exp(-((t-(1-cool))*size*1.1)**2)*(np.hypot(xx, yy) > 1); a[..., :3] += e[..., None]*np.array([255, 190, 90])*.55
+    if state in ("locked", "poor", "cool"): g = a[..., :3].mean(-1, keepdims=True); s, l = dict(locked=(.05, .34), poor=(.80, .86), cool=(.70, 1.0))[state]; a[..., :3] = (g+(a[..., :3]-g)*s)*l*(1, 1, 1.06)
+    if state == "cool" and cool: yy, xx = np.mgrid[0:size, 0:size]-size/2+.5; t = (np.arctan2(xx, -yy)/(2*math.pi)) % 1; left = t > 1-cool; soft = np.clip((t-(1-cool))*size*1.6+.5, 0, 1); a[..., :3] *= (1-.46*soft)[..., None]; e = np.exp(-((t-(1-cool))*size*1.1)**2)*(np.hypot(xx, yy) > 1); a[..., :3] += e[..., None]*np.array([255, 190, 90])*.55
     e = np.minimum.reduce([*np.mgrid[0:size, 0:size], *(size-1-np.mgrid[0:size, 0:size])]); a[..., :3] *= (1-.55*np.clip(1-e/4, 0, 1))[..., None]; top = np.clip(1-np.mgrid[0:size, 0:size][0]/(size*.5), 0, 1)*(e > 1); a[..., :3] += top[..., None]*(16 if pic is not None else 3)
     q = Image.fromarray(np.clip(a, 0, 255).astype("u1"), "RGBA"); q.putalpha(mask_shape(size, size, lambda d, k: cutbox(d, k, size, size, cut))); lay(im, q, (x, y)); lay(im, slot(size, rim, glow, wide, cut), (x-10, y-10))
     if text: write(im, (x+size/2, y+size/2), text, "strong", int(size*.42), (255, 246, 226), "mm", 3)
@@ -81,12 +82,11 @@ def pie_ring(im, x, y, r1, r0, share, colour):
 # ---- a plate of forged metal with a trim, for every window -----------------------------------------------------------------------
 @lru_cache(60)
 def panel(w, h, mat="dark", cut=10, trim=True, lift=6, inlay=5., rivets=True, seed=3, pad=14, corner=0):
-    r = Relief(w+2*pad, h+2*pad, seed=seed); a, b = pad, pad; m = r.box(a, b, a+w, b+h, cut=cut); r.slab(m, "steel", lift, 5, base=0); inner = r.box(a+5, b+5, a+w-5, b+h-5, cut=cut*.8); r.carve(inner, 2.5, 2, mat)
+    r = Relief(w+2*pad, h+2*pad, seed=seed); a, b = pad, pad; m = r.box(a, b, a+w, b+h, cut=cut); r.slab(m, "steel", lift, 5, base=0, dent=.45); inner = r.box(a+5, b+5, a+w-5, b+h-5, cut=cut*.8); r.carve(inner, 2.5, 2, mat)
     if trim: r.slab(r.rim(m, inlay, inlay+1.8), "brass", 1.6, 1., dent=.1)
-    if corner:
+    if corner:      # a gusset in each corner: part of the frame, never wider than it
         for sx, x in ((1, a), (-1, a+w)):
-            for sy, y in ((1, b), (-1, b+h)):
-                q = r.poly([(x-sx*3, y-sy*3+sy*cut), (x-sx*3+sx*cut, y-sy*3), (x+sx*corner, y-sy*3), (x+sx*(corner-7), y+sy*8), (x+sx*(cut+7), y+sy*8), (x+sx*8, y+sy*(cut+7)), (x+sx*8, y+sy*(corner-7)), (x-sx*3, y+sy*corner)]); r.slab(q, "steel", 5, 3.5, dent=1); r.slab(r.rim(q, 2.6, 3.9), "brass", 1.2, .8, dent=0); r.rivet(x+sx*(cut*.5+4), y+sy*(cut*.5+4), 2.6)
+            for sy, y in ((1, b), (-1, b+h)): q = np.minimum(r.poly([(x, y), (x+sx*corner, y), (x+sx*(corner-9), y+sy*9), (x+sx*9, y+sy*(corner-9)), (x, y+sy*corner)]), m); r.slab(q, "steel", 3, 3, base=lift, dent=.4); r.slab(r.rim(q, 2.4, 4.0), "brass", 1.2, .8, dent=0); r.rivet(x+sx*(cut*.5+6), y+sy*(cut*.5+6), 2.4)
     return r.picture(shadow=12)
 def place(im, p, x, y, pad=14): lay(im, p, (x-pad, y-pad))
 @lru_cache(20)
@@ -94,6 +94,9 @@ def button(w, h, kind="ember", pad=14):
     r = Relief(w+2*pad, h+2*pad, seed=w); m = r.box(pad, pad, pad+w, pad+h, cut=7); r.slab(m, "brass" if kind != "off" else "steel", 5, 4, base=0, dent=.5); q = r.box(pad+3.5, pad+3.5, pad+w-3.5, pad+h-3.5, cut=5); r.slab(q, {"ember": "ember", "off": "dark", "steel": "dark"}[kind], 2.4, 3, base=2., dent=.7)
     if kind == "ember": y = np.linspace(0, 1, r.H.shape[0], dtype="f4")[:, None]; r.G += (q*np.clip((y-.35)*1.5, 0, 1))[..., None]*np.array([.62, .20, .03], "f4")*.62
     return r.picture(shadow=10)
+@lru_cache(8)
+def outline(w, h, pad=14):
+    r = Relief(w+2*pad, h+2*pad, seed=w); m = r.box(pad, pad, pad+w, pad+h, cut=7); q = np.clip(m-r.box(pad+2, pad+2, pad+w-2, pad+h-2, cut=6), 0, 1); r.slab(q, "brass", 2, 1, base=0, dent=0); r.A = q; return r.picture(shadow=2)
 def coin(d):
     r = Relief(d+8, d+8, seed=2); c = (d+8)/2; r.slab(r.disc(c, c, d/2), "brass", 3, 2.2, base=0, dent=.2); r.carve(r.disc(c, c, d/2-2.6), 1.6, 1.2, "brass"); r.slab(np.clip(r.line([(c-d*.17, c-d*.17), (c+d*.17, c+d*.17)], d*.12)+r.line([(c+d*.17, c-d*.17), (c-d*.17, c+d*.17)], d*.12), 0, 1), "brass", 1.8, 1, dent=0); im = r.picture(shadow=3); a = np.asarray(im, "f4").copy(); a[..., :3] = np.clip(a[..., :3]*(1.5, 1.42, 1.1), 0, 255); return Image.fromarray(a.astype("u1"))
 # ---- small signs, cut from the same metal --------------------------------------------------------------------------------------------

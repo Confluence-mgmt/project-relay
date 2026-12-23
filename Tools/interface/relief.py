@@ -34,7 +34,7 @@ class Relief:
     def rim(s, m, a, b): d = s.inside(m); return np.clip((d-a)*K+.5, 0, 1)*np.clip((b-d)*K+.5, 0, 1)
     # work on the metal
     def slab(s, m, mat, lift=5., bevel=5., kind="round", base=None, dent=1.):
-        d = s.inside(m); on = m > .5; under = s.H if base is None else base; h = under+lift*curve(d/bevel, kind)+dent*(s.dents*.9+s.fine*.05)*curve(d/3, "flat"); s.H = np.where(on, h, s.H); s.M[on] = NAMES.index(mat); s.A = np.maximum(s.A, m); return s
+        d = s.inside(m); on = m > .5; under = s.H if base is None else base; h = under+lift*curve(d/bevel, kind)+dent*(s.dents*.55+s.fine*.02)*curve(d/3, "flat"); s.H = np.where(on, h, s.H); s.M[on] = NAMES.index(mat); s.A = np.maximum(s.A, m); return s
     def carve(s, m, depth=5., bevel=3., mat="hollow", kind="soft"): d = s.inside(m); on = m > .5; s.H = np.where(on, s.H-depth*curve(d/bevel, kind), s.H); s.M[on] = NAMES.index(mat) if mat else s.M[on]; return s
     def glow(s, m, colour=(255, 110, 30), power=1., spread=6):
         c = np.array(colour, "f4")/255; s.G += (np.clip(m, 0, 1)[..., None]*c*power); q = cv2.GaussianBlur(np.clip(m, 0, 1), (0, 0), spread*K); s.G += q[..., None]*c*power*1.1; return s
@@ -44,8 +44,8 @@ class Relief:
         base = np.array([MATS[k][0] for k in NAMES], "f4")[s.M]/255; mirror, power, wear = (np.array([MATS[k][i] for k in NAMES], "f4")[s.M] for i in (1, 2, 3))
         L = np.array([-.46, -.62, .64]); L /= np.linalg.norm(L); dif = np.clip(nx*L[0]+ny*L[1]+nz*L[2], 0, 1); hv = L+np.array([0, 0, 1]); hv /= np.linalg.norm(hv); sp = np.clip(nx*hv[0]+ny*hv[1]+nz*hv[2], 0, 1)**power
         yy = np.linspace(0, 1, H.shape[0], dtype="f4")[:, None]; sky = np.clip(-ny*1.4+.18, 0, 1); below = np.clip(ny*1.3, 0, 1)*np.clip(1.1-nz, 0, 1)*2
-        wide = cv2.GaussianBlur(H, (0, 0), 9*K); near = cv2.GaussianBlur(H, (0, 0), 1.6*K); hollow = np.clip((wide-H)/11, 0, 1); edge = np.clip((H-near)*1.1, 0, 1)*np.clip(.55+.45*s.soft+.25*s.fine, 0, 1.3)*wear; crack = np.clip((near-H)*.8, 0, 1)
-        tone = np.clip(1+.13*s.soft+.05*s.fine, .5, 1.5)*(1.12-.30*yy); c = base*(tone*(.34+.80*dif))[..., None]; c += (mirror*sky*.17)[..., None]*np.array([.80, .92, 1.15], "f4")*(.4+base*1.6); c += (mirror*sp*.36)[..., None]*(base*1.7+np.array([.16, .14, .11], "f4")); c += (below*ember*mirror)[..., None]*np.array([.62, .22, .06], "f4")*.9
+        wide = cv2.GaussianBlur(H, (0, 0), 9*K); near = cv2.GaussianBlur(H, (0, 0), 1.6*K); hollow = np.clip((wide-H)/11, 0, 1); edge = np.clip((H-near)*1.0, 0, 1)*np.clip(.62+.16*s.soft+.05*s.fine, .3, 1)*wear; crack = np.clip((near-H)*.8, 0, 1)
+        tone = np.clip(1+.07*s.soft+.02*s.fine, .6, 1.4)*(1.12-.30*yy); c = base*(tone*(.34+.80*dif))[..., None]; c += (mirror*sky*.17)[..., None]*np.array([.80, .92, 1.15], "f4")*(.4+base*1.6); c += (mirror*sp*.36)[..., None]*(base*1.7+np.array([.16, .14, .11], "f4")); c += (below*ember*mirror)[..., None]*np.array([.62, .22, .06], "f4")*.9
         c += edge[..., None]*(base*1.5+np.array([.13, .12, .11], "f4")); c *= (1-.62*hollow)[..., None]*(1-.55*crack)[..., None]*dark; c += s.G; c = c/(1+np.clip(c-.75, 0, None)*.9); return np.clip(c, 0, 1)
     def picture(s, shadow=8, **k):
         c = s.light(**k); a = s.A[..., None]; q = cv2.GaussianBlur(cv2.copyMakeBorder(s.A, 40, 40, 40, 40, cv2.BORDER_REPLICATE if False else cv2.BORDER_CONSTANT), (0, 0), shadow*K/2)[40:-40, 40:-40][..., None]*.75 if shadow else a*0; g = np.clip(s.G.max(-1, keepdims=True), 0, 1)*(1-a)*.0

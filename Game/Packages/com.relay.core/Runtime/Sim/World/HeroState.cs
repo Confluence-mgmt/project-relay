@@ -138,6 +138,15 @@ namespace Relay.Sim
 
         public DamageBuff? DamageBuff { get; set; }
 
+        /// <summary>From a block with a <see cref="HasteDef"/>. Hits write it, and a new one takes the place of the old one.</summary>
+        public SpeedBuff? SpeedBuff { get; set; }
+
+        /// <summary>
+        /// What the next basic attack has on top. The cast that gives it writes it, a release uses it up. It never runs out during a windup:
+        /// an attack that has begun with it also ends with it. Ask <see cref="BasicRangeMm"/>, which knows.
+        /// </summary>
+        public NextBasicBuff? NextBasic { get; set; }
+
         /// <summary>
         /// When it began to recall, null when it does not. It stands still meanwhile. <see cref="RecallStage"/> alone writes it.
         /// </summary>
@@ -160,6 +169,10 @@ namespace Relay.Sim
         /// everyone. Read both when a hit or shot is released.
         /// </summary>
         public int AttackerBp => DamageFormula.FullBp + (DamageBuff?.BonusBp ?? 0);
+
+        /// <summary>How far the basic attack reaches that is winding up, or would start on this tick.</summary>
+        public int BasicRangeMm(int tick) =>
+            Def.Basic.RangeMm + (NextBasic is NextBasicBuff next && (Windup.HasValue || next.EndTick > tick) ? next.MoreRangeMm : 0);
 
         public bool Has(StatusKind kind)
         {
@@ -187,6 +200,8 @@ namespace Relay.Sim
             if (Statuses.Length > 0) Statuses = Array.FindAll(Statuses, s => s.EndTick > tick);
             if (Guard?.EndTick <= tick) Guard = null;
             if (DamageBuff?.EndTick <= tick) DamageBuff = null;
+            if (SpeedBuff?.EndTick <= tick) SpeedBuff = null;
+            if (NextBasic?.EndTick <= tick && !Windup.HasValue) NextBasic = null;
         }
 
         /// <summary>A full copy. The definition is shared, because it never changes.</summary>
@@ -244,6 +259,10 @@ namespace Relay.Sim
             Guard?.WriteTo(hasher);
             hasher.Add(DamageBuff.HasValue);
             DamageBuff?.WriteTo(hasher);
+            hasher.Add(SpeedBuff.HasValue);
+            SpeedBuff?.WriteTo(hasher);
+            hasher.Add(NextBasic.HasValue);
+            NextBasic?.WriteTo(hasher);
             hasher.Add(BrushRevealEndTick);
             hasher.Add(ImmuneEndTick);
             hasher.Add(RecallStartTick.HasValue);
@@ -254,6 +273,48 @@ namespace Relay.Sim
         {
             hasher.Add(value.X);
             hasher.Add(value.Y);
+        }
+    }
+
+    /// <summary>Walks faster for a while. Like everything in Effects.cs, it is over when EndTick begins.</summary>
+    public readonly struct SpeedBuff
+    {
+        public SpeedBuff(int bonusBp, int endTick)
+        {
+            BonusBp = bonusBp;
+            EndTick = endTick;
+        }
+
+        /// <summary>2,500 is 25% more.</summary>
+        public int BonusBp { get; }
+
+        public int EndTick { get; }
+
+        internal void WriteTo(StateHasher hasher)
+        {
+            hasher.Add(BonusBp);
+            hasher.Add(EndTick);
+        }
+    }
+
+    /// <summary>A stronger basic attack that waits for its release.</summary>
+    public readonly struct NextBasicBuff
+    {
+        public NextBasicBuff(int moreRangeMm, int endTick)
+        {
+            MoreRangeMm = moreRangeMm;
+            EndTick = endTick;
+        }
+
+        public int MoreRangeMm { get; }
+
+        /// <summary>The first tick on which it is too late to start the attack.</summary>
+        public int EndTick { get; }
+
+        internal void WriteTo(StateHasher hasher)
+        {
+            hasher.Add(MoreRangeMm);
+            hasher.Add(EndTick);
         }
     }
 }

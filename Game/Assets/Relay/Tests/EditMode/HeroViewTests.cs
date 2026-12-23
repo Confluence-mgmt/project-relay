@@ -446,9 +446,60 @@ namespace Relay.Game.Tests
             Assert.Less(Apart(match.On(Me), clips.Far[0], clips.ToClip(strikes + 0.5)), 0.001f);
             Assert.Less(match.On(Me).Bones(match.On(Me).Time, new BodyPose(Body.Names.Length)).Places[Body.Bone("foot_r")].y, 0.5f, "the heel is down");
             Assert.IsTrue(Shows(match.Fire.Below, JinwooEffects.Sheet.Crack));
+            Assert.Greater(match.On(Me).Aura(), 1.4f, "he burns brightest now");
             match.Until(100 + strikes + 4);
             Assert.Greater(match.Fire.DragonOf(0).HeadPlace.x, 1.5f);
             Assert.AreEqual(100 + kick.ControlTick, match.On(Me).Newest.End, 0.001);
+            EffectRow crack = JinwooEffects.R.Last(row => row.Sheet == JinwooEffects.Sheet.Crack);
+            match.Until(99 + strikes + crack.At - marks[1] + crack.Life);
+            Assert.IsTrue(Shows(match.Fire.Below, JinwooEffects.Sheet.Crack), "the broken stone stays as long as it should");
+
+            // Who comes into sight with the shot in the air is seen where he is by then.
+            var late = new Match(100 + strikes + 3, moves);
+            late.Heroes[Foe] = (90f, 0f, 1_000, null);
+            late.Tell(100 + strikes, 7, Me, 0, SimEventKind.CastReleased, (int)AbilitySlot.R);
+            late.Frame();
+            Assert.Less(Apart(late.On(Me), clips.Far[0], clips.ToClip(late.On(Me).Time - 100)), 0.001f);
+        }
+
+        /// <summary>Slow or fast, the dragon winds round him as he slides, and the fire of his heel is there while the leg comes down.</summary>
+        [Test]
+        public void The_dragon_and_the_fire_keep_time_with_him()
+        {
+            var seen = new List<(Vector3 Head, float Grown, bool Burns)>[] { Watch(Moves), Watch(OldMoves) };
+            for (int i = 0; i < seen[0].Count; i++)
+            {
+                Assert.Less((seen[0][i].Head - seen[1][i].Head).magnitude, 0.35f, $"look {i}");
+                Assert.AreEqual(seen[0][i].Grown, seen[1][i].Grown, 0.03f, $"look {i}");
+                Assert.AreEqual(i == 3, seen[0][i].Burns, $"look {i}");
+                Assert.AreEqual(i == 3, seen[1][i].Burns, $"look {i}");
+            }
+
+            List<(Vector3, float, bool)> Watch(JinwooMoves moves)
+            {
+                AbilityDef kick = moves.Kit.R;
+                DashDef slide = kick.Dash.Value;
+                int strikes = kick.Shot.Value.ReleaseTick;
+                var match = new Match(99, moves);
+                match.Heroes[Foe] = (90f, 0f, 1_000, null);
+                match.Tell(100, 7, Me, 0, SimEventKind.CastStarted, (int)AbilitySlot.R);
+                match.Tell(100 + strikes, 7, Me, 0, SimEventKind.CastReleased, (int)AbilitySlot.R);
+                var looks = new List<(Vector3, float, bool)>();
+                foreach (double clipTick in new[] { 4, 6, 8.5, 11.5, 18 })
+                {
+                    double when = Math.Round((100 + moves.Of(Move.R).ToRule(clipTick)) * 4) / 4;
+                    while (match.Now < when)
+                    {
+                        match.Heroes[Me] = (2f * Mathf.Clamp01((float)(match.Now + 0.25 - 100 - slide.FirstTick) / slide.Ticks), 0f, 1_000, null);
+                        match.Until(match.Now + 0.25);
+                    }
+                    DragonShape dragon = match.Fire.DragonOf(0);
+                    Vector3 he = new Vector3(match.On(Me).Pose.Position.X, 0f, 0f);
+                    // Once it is out it flies as fast as the shot, however long he took.
+                    looks.Add((clipTick > 12 ? default : dragon.HeadPlace - he, clipTick > 12 ? 1f : dragon.Grown / moves.Kit.R.Shot.Value.WidthMm * 2_500f, Shows(match.Fire.Above, JinwooEffects.Sheet.Trail) || Shows(match.Fire.Below, JinwooEffects.Sheet.Trail)));
+                }
+                return looks;
+            }
         }
 
         /// <summary>With the short window of the old rules his arms go up and come down again, and a blow in it is stopped all the same.</summary>
@@ -507,17 +558,18 @@ namespace Relay.Game.Tests
 
         /// <summary>He is slow behind his arms, and his feet go exactly as slowly as the rules let him. The clip was drawn for another speed.</summary>
         [Test]
-        public void His_feet_stand_still_when_he_walks_behind_his_arms()
+        public void His_feet_stand_still_when_he_walks_behind_his_arms([Values(1f, 0.6f)] float slowed)
         {
             AbilityDef rules = JinwooKit.Hero.W.WalkingBp > 0 ? JinwooKit.Hero.W : New.W;
             float metres = New.SpeedMmPerSec / 1000f * rules.WalkingBp / 10_000f / Simulation.TicksPerSecond;
             Assert.AreEqual(2.75f, metres * Simulation.TicksPerSecond, 0.5f, "for another speed draw another walk");
+            metres *= slowed;
             var match = new Match(99);
             match.Tell(100, 7, Me, 0, SimEventKind.CastStarted, (int)AbilitySlot.W);
             BodyPose pose = new BodyPose(Body.Names.Length);
             var last = new Vector3[2];
             float slid = 0f, stood = 0f;
-            for (float x = 0; match.Now < 160; x += metres / 4)
+            for (float x = 0; match.Now < 180; x += metres / 4)
             {
                 match.Heroes[Me] = (x, 0f, 1_000, null);
                 match.Until(match.Now + 0.25);
@@ -538,7 +590,7 @@ namespace Relay.Game.Tests
                 if (feet > 0) stood += metres / 4;
             }
             Assert.Greater(stood, 1f);
-            Assert.Less(slid, stood * 0.15f);
+            Assert.Less(slid, stood * 0.12f, $"slides {slid} of {stood} metres");
         }
 
         // ---- how moves begin and end ------------------------------------------------------------------------------------------------------

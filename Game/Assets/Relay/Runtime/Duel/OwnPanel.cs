@@ -127,7 +127,7 @@ namespace Relay.Game
             if (own.DamageBuff is DamageBuff buff && buff.EndTick > newest.Tick) effects.Add(bonus.Of(buff.BonusBp / 100 * 1_000_000L + Left(buff.EndTick), n => $"+{n / 1_000_000}% DAMAGE {DuelText.WaitOf(n % 1_000_000)}"));
             Kit = kit();
             for (int slot = 0; slot < AbilitySlots.Count; slot++)
-                buttons.Add(SkillButton.Of(Kit, own, (AbilitySlot)slot, newest.Tick, now, IsAlive, isStunned, isRooted, Kit.Ability((AbilitySlot)slot)?.Beacon != null && newest.Mystic.Mine(newest.Tick).HasValue));
+                buttons.Add(SkillButton.Of(Kit, own, (AbilitySlot)slot, newest.Tick, now, IsAlive, isStunned, isRooted, Beacons.HasSecondPress(Kit.Ability((AbilitySlot)slot)) && newest.Mystic.Mine(newest.Tick).HasValue));
 
             bool Tell(StatusKind kind, string word, KeptText kept)
             {

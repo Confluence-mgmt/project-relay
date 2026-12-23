@@ -272,6 +272,7 @@ namespace Relay.Sim
             }
             if (attacker.Has(UpgradeId.EagleEye) && hit.IsBasic && !IsCloser(hit.DistanceSquared, SpecTable.EagleEyeFromMm)) penetration = SpecTable.EagleEyePenetrationBp;
             if (attacker.Has(UpgradeId.Shieldsplitter) && hit.Amount == AmountId.Sweep) through = SpecTable.ShieldsplitterBp;
+            if (attacker.Has(UpgradeId.Overload) && hit.Amount == AmountId.MiraBolt && memory.OverloadCastId == hit.Hit.CastId) through = SpecTable.OverloadBp;
             return new SpecChange(bp, crit, penetration, through);
         }
 
@@ -426,6 +427,20 @@ namespace Relay.Sim
         }
 
         public static void ThrewSecondLance(in SpecHero hero) => hero.Memory.LanceTouch = PassiveMemory.Moment.Never;
+
+        /// <summary>Mira has jumped to her beacon. Her next bolt may go through a guard.</summary>
+        public static void Swapped(in SpecHero hero, int now)
+        {
+            if (hero.Has(UpgradeId.Overload)) hero.Memory.SwapTick = now;
+        }
+
+        /// <summary>A bolt of hers begins. The first one soon enough after a jump is the one.</summary>
+        public static void BeganBolt(in SpecHero hero, int castId, int now)
+        {
+            if (!hero.Has(UpgradeId.Overload) || (long)now - hero.Memory.SwapTick > SpecTable.OverloadTicks) return;
+            hero.Memory.OverloadCastId = castId;
+            hero.Memory.SwapTick = SpecMemory.LongAgo;
+        }
 
         /// <summary>
         /// A heal of Mira's abilities reached this hero, herself too. Healer's gives armor and magic resist from the next tick on. Several on one tick count one by one.

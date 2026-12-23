@@ -79,6 +79,8 @@ namespace Relay.Sim
             return damage - left;
         }
 
+        internal static void FreeFromSlows(HeroState hero) => hero.Statuses = Array.FindAll(hero.Statuses, s => s.Kind != StatusKind.Slow);
+
         /// <summary>The same kind, source and amount again only moves the end, and never earlier.</summary>
         internal static void AddStatus(HeroState hero, Status added)
         {

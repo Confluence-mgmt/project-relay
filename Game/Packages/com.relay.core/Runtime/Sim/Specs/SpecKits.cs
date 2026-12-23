@@ -54,6 +54,21 @@ namespace Relay.Sim
                     if (q?.Shot is ShotDef thread) q = q.With(shot: thread.With(SpecTable.LongbowThreadMm));
                     if (e?.Dash is DashDef vault) e = e.With(dash: new DashDef(vault.FirstTick, vault.Ticks, SpecTable.LongbowVaultMm, vault.Hit, vault.StopsAtBodies), keepsNextBasic: false);
                     break;
+                case SpecId.HitAndRun when e?.Leap is LeapDef hit:
+                    bool isPatient = spec.Upgrade == UpgradeId.Patience;
+                    e = e.With(leap: hit.WithWayBack(isPatient ? SpecTable.PatienceMostTicks : SpecTable.WayBackTicks, isPatient));
+                    break;
+                case SpecId.Executioner when w?.Guard is GuardDef shed:
+                    w = w.With(guard: new GuardDef(shed.WindowTicks, shed.HalfAngleDegrees));
+                    break;
+                case SpecId.Healer when e?.Beacon is BeaconDef beacon:
+                    e = e.With(beacon: new BeaconDef(beacon.RiseTick, beacon.Ticks, beacon.RangeMm, spec.Upgrade == UpgradeId.FarSong ? SpecTable.FarSongMm : SpecTable.SongMm));
+                    break;
+                case SpecId.Battlemage:
+                    // Its field heals nobody either: SpecRules.AmountOf says so.
+                    if (q?.Shot is ShotDef bolt) q = q.With(shot: bolt.With(bolt.RangeMm, heals: false));
+                    if (w?.Guard is GuardDef mend) w = w.With(guard: new GuardDef(mend.WindowTicks, mend.HalfAngleDegrees));
+                    break;
             }
             return new HeroDef(kit.MaxHp, kit.SpeedMmPerSec, kit.RadiusMm, BasicOf(kit, spec), q, w, e, kit.R, kit.Stats);
         }

@@ -97,6 +97,88 @@ namespace Relay.Sim.Tests.Specs
                     }
         }
 
+        // ---- Vex the Executioner (T-149)
+
+        private static readonly HeroSpec Executioner = new(SpecId.Executioner, UpgradeId.Bleed);
+
+        /// <summary>Each of his buttons as the parts that hit one hero, with their ticks.</summary>
+        private static readonly (AbilitySlot Slot, (AmountId Part, int Tick)[] Hits)[] Buttons =
+        {
+            (AbilitySlot.Q, new[] { (AmountId.VexQ, 5), (AmountId.VexQ, 14) }), (AbilitySlot.E, new[] { (AmountId.VexLeap, 7) }), (AbilitySlot.R, new[] { (AmountId.VexR, 17) }),
+        };
+
+        /// <summary>All that one button does to a healthy hero, whose wounds make the later hits harder, and the bleeding after a leap.</summary>
+        private static int OfVex(IReadOnlyList<ItemId> items, int level, StatSheet theirs, (AmountId Part, int Tick)[] hits)
+        {
+            var bag = new HeroBag();
+            foreach (var item in items) Assert.Equal(ShopRefusal.None, bag.Buy(item, 100_000, isOpen: true));
+            var stats = new List<StatStack>();
+            bag.AddStats(stats);
+            if (bag.Has(ItemId.Grudgebearer)) stats.Add(new(new StatSource(false, new StatBonus(StatKind.AttackDamage, 10))));
+            SpecMemory memory = new(), foeMemory = new();
+            SpecRules.AddStats(Executioner, memory, 0, stats);
+            StatSheet his = new(StatTable.Vex, level, stats);
+            SpecHero vex = new(1, Executioner, his, memory), target = new(4, default, theirs, foeMemory);
+            ItemHero buyer = new(1, bag.Passives, his, new()), plain = new(4, default, theirs, new());
+            PassiveRules.Blocked(new HeroHit(50, 1, HitWay.Basic, HitKind.Physical), buyer);
+            int all = 0;
+            foreach (var (part, tick) in hits)
+            {
+                var kind = StatTable.Vex.Ability(part).Hit!.Value;
+                var hit = new HeroHit(100 + tick, 9, HitWay.Ability, kind);
+                int amount = SpecRules.AmountOf(Executioner, his, part);
+                var spec = new SpecHit(hit, part, 1_000_000, Math.Max(0, theirs[StatKind.Health] - all), amount);
+                var (change, more) = (SpecRules.Before(spec, vex, target), PassiveRules.Before(hit, buyer, plain));
+                all += StatFormulas.Damage(amount + more.MoreDamage, kind, his, theirs, StatTable.FullBp + change.AttackerBp + more.AttackerBp);
+                SpecRules.After(spec, vex, target);
+                PassiveRules.After(hit, buyer, plain);
+            }
+            for (int now = 101; now <= 250; now++) all += StatFormulas.Damage(SpecRules.Pulse(foeMemory, now).Damage, HitKind.Physical, his, theirs, StatTable.FullBp);
+            return all;
+        }
+
+        /// <summary>Any five items with attack damage, on level 10, against every hero with every spec and no items at all.</summary>
+        [Fact]
+        public void No_button_of_the_Executioner_kills_a_healthy_hero()
+        {
+            var damage = ItemTable.All.Where(i => i.Kind == ItemKind.Full && i.Of(StatKind.AttackDamage) > 0).Select(i => i.Id).ToArray();
+            int most = 0;
+            foreach (var (slot, hits) in Buttons)
+            {
+                int least = int.MaxValue;
+                string worst = "";
+                foreach (var (hero, spec) in Foes)
+                {
+                    var foe = Bare(hero, spec, Level);
+                    foreach (int count in new[] { 0, 5 })
+                        foreach (var items in Choose(damage, count))
+                        {
+                            int done = OfVex(items, Level, foe, hits), left = foe[StatKind.Health] - done;
+                            most = Math.Max(most, done);
+                            if (left < least) (least, worst) = (left, $"{slot} on {hero.Name} {spec}, {string.Join(", ", items)}");
+                        }
+                }
+                Assert.True(least > 0, $"{worst}: {least} left");
+            }
+            Assert.True(most > 400, $"{most}"); // it did count something
+        }
+
+        /// <summary>At every level, one level ahead and with what we recommend.</summary>
+        [Fact]
+        public void Nor_with_his_own_build_on_any_level()
+        {
+            var build = SpecTable.BuildOf(SpecId.Executioner);
+            foreach (var list in new[] { build.Items, build.Swapped() })
+                for (int level = 2; level <= Level; level++)
+                    foreach (var (hero, spec) in Foes)
+                        for (int count = 0; count <= Math.Min(list.Count, level / 2 + 1); count++)
+                            foreach (var (_, hits) in Buttons)
+                            {
+                                var foe = Bare(hero, spec, level - 1);
+                                Assert.InRange(OfVex(list.Take(count).ToArray(), level, foe, hits), 1, foe[StatKind.Health] - 1);
+                            }
+        }
+
         private static StatSheet Bare(HeroStats hero, SpecId spec, int level) =>
             new(hero, level, spec == SpecId.None ? Array.Empty<StatStack>() : new StatStack[] { new(SpecTable.Of(spec).Stats) });
 

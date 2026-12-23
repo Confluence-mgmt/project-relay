@@ -1,37 +1,118 @@
-# Jinwoo ready to fight. Two breaths. The weight rolls from the back leg to the front one and back, the fists never stop. 72 ticks.
+# How Jinwoo stands ready: hands up like a fighter, on the balls of his feet, swaying from the front foot to the back one. 66 ticks, 2.2 seconds.
+# Every other move starts and ends in the lower stance (jinwoo_stance.toml). Blend over 4 ticks: his hands come up by themselves.
 name = "jinwoo_idle"
 use = "jinwoo_stance"
-ticks = 72
+ticks = 66
 loop = true
 legs = "stand"
 
-[[key]]
+[poses.ready]
+hips = [0, 0, -0.17]
+hips_rot = [-32, 8, 0]
+chest_rot = [-38, 14, 0]
+head_rot = [2, 10, 0]
+guard_r = [0.25, 0.28, 0.3]
+guard_l = [-0.22, 0.46, 0.38]
+elbow_r = 26
+elbow_l = 22
+back_r = -0.2
+back_l = -0.2
+fist_r = 30
+fist_l = 40
+shrug_r = 6
+shrug_l = 6
+
+[[key]]            # weight on the front foot, low
 at = 0
-pose = "guard"
-[[key]]            # breathes in: rises, chest opens, lead fist floats up
+pose = "ready"
+hips = [-0.13, 0.12, -0.24]
+hips_rot = [-28, 11, -3]
+chest_rot = [-32, 19, -8]
+guard_l = [-0.22, 0.52, 0.33]
+guard_r = [0.26, 0.29, 0.29]
+[[key]]            # up on the balls of the feet
+at = 7.5
+pose = "ready"
+hips = [-0.03, 0.04, -0.12]
+chest_rot = [-38, 11, -1]
+guard_l = [-0.28, 0.56, 0.42]
+guard_r = [0.24, 0.31, 0.34]
+[[key]]            # rolls back, shoulder and head slip away
 at = 16
-pose = "guard"
-hips = [0.03, -0.05, -0.17]
-chest_rot = [-45, 9, 3]
-head_rot = [3, 4, 0]
-guard_l = [-0.21, 0.49, 0.13]
-guard_r = [0.42, 0.04, -0.07]
-shrug_r = 4
-shrug_l = 4
-[[key]]            # sinks into the front leg, fists tighten
-at = 36
-pose = "guard"
-hips = [-0.01, 0.02, -0.23]
-hips_rot = [-31, 11, 0]
-chest_rot = [-38, 18, 0]
-head_rot = [0, 9, 0]
-guard_l = [-0.18, 0.52, 0.05]
-guard_r = [0.38, 0.09, -0.13]
-[[key]]            # the lead fist draws a small circle: come on
-at = 52
-pose = "guard"
-hips = [0.03, -0.04, -0.19]
-chest_rot = [-46, 11, 3]
-guard_l = [-0.28, 0.46, 0.12]
-guard_r = [0.43, 0.02, -0.10]
-shrug_r = 3
+pose = "ready"
+hips = [0.16, -0.14, -0.24]
+hips_rot = [-38, 7, 4]
+chest_rot = [-48, 12, 10]
+head_rot = [4, 9, 6]
+guard_l = [-0.29, 0.57, 0.37]
+guard_r = [0.24, 0.28, 0.34]
+[[key]]
+at = 24
+pose = "ready"
+hips = [0.12, -0.06, -0.13]
+chest_rot = [-44, 10, 4]
+guard_l = [-0.21, 0.6, 0.42]
+guard_r = [0.27, 0.25, 0.32]
+[[key]]            # feints with the lead hand
+at = 32
+pose = "ready"
+hips = [0.09, -0.06, -0.23]
+hips_rot = [-36, 8, 3]
+chest_rot = [-42, 15, 6]
+guard_l = [-0.18, 0.66, 0.32]
+guard_r = [0.25, 0.28, 0.36]
+[[key]]
+at = 40
+pose = "ready"
+hips = [0, 0.03, -0.12]
+chest_rot = [-40, 11, 0]
+guard_l = [-0.29, 0.54, 0.42]
+guard_r = [0.24, 0.3, 0.3]
+[[key]]            # back to the front foot
+at = 49
+pose = "ready"
+hips = [-0.14, 0.11, -0.24]
+hips_rot = [-26, 11, -3]
+chest_rot = [-28, 18, -9]
+head_rot = [0, 11, -5]
+guard_l = [-0.25, 0.51, 0.35]
+guard_r = [0.23, 0.34, 0.35]
+[[key]]
+at = 57
+pose = "ready"
+hips = [-0.07, 0.06, -0.13]
+chest_rot = [-34, 12, -3]
+guard_l = [-0.29, 0.55, 0.42]
+guard_r = [0.26, 0.28, 0.31]
+[[feet]]
+at = 0
+foot_l = [-0.2, 0.34, 0, 4, 0]
+foot_r = [0.24, -0.32, 0, -52, 20]
+[[feet]]
+at = 5
+foot_l = [-0.2, 0.34, 0, 4, 0]
+foot_r = [0.24, -0.32, 0, -52, 24]
+[[feet]]
+at = 12
+foot_l = [-0.2, 0.34, 0, 4, 8]
+foot_r = [0.24, -0.32, 0, -54, 4]
+[[feet]]
+at = 16
+foot_l = [-0.2, 0.34, 0, 4, 16]
+foot_r = [0.24, -0.32, 0, -54, 0]
+[[feet]]
+at = 32
+foot_l = [-0.2, 0.34, 0, 4, 12]
+foot_r = [0.24, -0.32, 0, -54, 2]
+[[feet]]
+at = 44
+foot_l = [-0.2, 0.34, 0, 4, 2]
+foot_r = [0.24, -0.32, 0, -52, 14]
+[[feet]]
+at = 49
+foot_l = [-0.2, 0.34, 0, 4, 0]
+foot_r = [0.24, -0.32, 0, -52, 22]
+[[feet]]
+at = 60
+foot_l = [-0.2, 0.34, 0, 4, 3]
+foot_r = [0.24, -0.32, 0, -52, 16]

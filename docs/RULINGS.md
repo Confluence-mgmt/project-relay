@@ -101,3 +101,4 @@ Where `SPEC.md` was unclear, disagreed with itself, or was changed by Michael. T
 | R94 | 08, 21 | Half pay (R78) is paid only when the team sees the minion die, or it would betray an unseen death. That a kill's pay lets you estimate the other team's gold is accepted | T-059, 22 December |
 | R95 | 21 | The server never goes back in time for a laggy player, and no delay is added for the better line. What arrives late happens late | `docs/design/PING.md`, 22 December |
 | R96 | 05, 18, 21 | Whatever is meant to be blocked by looking gives at least 12 ticks of warning. A ping sign from 100 ms, a warning before the queue from 140 ms, and nobody is removed for his ping | `docs/design/PING.md`, 22 December |
+| R97 | 09, 14 | The 10% around the first round of the jungle holds for the heroes meant for it, today Jinwoo and Braum. Everyone else must be able to finish it alive. Kite is slower and gets no share of his own | T-068, 23 December |

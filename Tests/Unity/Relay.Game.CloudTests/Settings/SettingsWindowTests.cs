@@ -442,6 +442,21 @@ namespace Relay.Game.Tests
             }
         }
 
+        /// <summary>A small choice in a small window: it stops getting smaller while everything in it can still be read, and a click hits what one sees.</summary>
+        [TestCase(1280, 720, 80, 10f / 15f)]
+        [TestCase(1920, 1080, 80, 0.8f)]
+        [TestCase(960, 540, 80, 540f / 920f)]
+        public void Never_too_small_to_read(int width, int height, int percent, float unit)
+        {
+            Screen.SetResolution(width, height, FullScreenMode.Windowed);
+            var small = new GameSettings();
+            small.Set(SettingId.InterfaceSize, percent);
+            Begin(small);
+            Assert.AreEqual(unit, SettingsPlaces.UnitOf(stage.View, Window.Size), 0.001f);
+            Click(SettingsPlaces.Preset(2), 0.02f);
+            Assert.AreEqual(KeyPreset.Heroes, Settings.Keys.Preset);
+        }
+
         private sealed class GUIStyleProbe
         {
             /// <summary>As the stand-in measures: wider than Inter really is. Grenze is narrower still.</summary>

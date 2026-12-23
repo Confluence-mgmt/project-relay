@@ -84,11 +84,11 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-071 | Measure the pace again | serial | cloud | T-066, T-068, T-070, T-076 | todo |
 | T-072 | Minions and camps answer at once | parallel | cloud | T-059 | merged |
 | T-073 | See the whole match in Unity | serial | pc | T-049, T-072, T-081 | review |
-| T-074 | Tell the player what things are worth | serial | pc | T-068, T-070, T-073, T-076 | todo |
+| T-074 | Tell the player what things are worth | serial | pc | T-068, T-070, T-076, T-088 | todo |
 | T-075 | Jinwoo, a face worth a close-up | parallel | cloud | T-058 | merged |
 | T-076 | The bounty, as League does it | serial | cloud | T-061, T-067 | merged |
 | T-077 | What ping we build for | parallel | cloud | T-030 | review |
-| T-078 | Jinwoo moves and hits like a champion | parallel | cloud | T-048, T-058, T-075 | in flight |
+| T-078 | Jinwoo moves and hits like a champion | parallel | cloud | T-048, T-058, T-075 | review |
 | T-079 | No minion stands still for good | parallel | cloud | T-067 | merged |
 | T-080 | Recall | parallel | cloud | T-059, T-065 | review |
 | T-081 | Bots fill the empty seats | serial | cloud | T-059, T-066, T-080 | todo |
@@ -98,6 +98,8 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-085 | Short corrections glide | serial | cloud | T-072, T-077, T-080 | todo |
 | T-086 | Braum's Rampart | serial | cloud | T-068, T-083 | todo |
 | T-087 | Verdicts by cause, before hero four | parallel | cloud | T-082 | in flight |
+| T-088 | Jinwoo alive in the match | serial | pc | T-073, T-078 | todo |
+| T-089 | Sounds of the duel | parallel | cloud | T-078 | todo |
 
 ## Phase 4
 

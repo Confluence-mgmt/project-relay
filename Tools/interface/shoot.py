@@ -21,8 +21,9 @@ hide = job.get("hide", [])
 f = 2.2
 LIGHT = {  # name: (kind of lamp, place, power, size, colour)
     "game": [((-2.6*f, -3.6*f, 5.2*f), 520*f*f*1.25, 1.5*f, (1, .90, .74)), ((2.6*f, 3.2*f, 3.6*f), 330*f*f, f, (.42, .72, 1)), ((3.6*f, -3*f, 1.6*f), 70*f*f, 3*f, (.55, .75, 1))],
-    # a face: one large soft key, hardly any fill, one rim. Three clear values and nothing burnt
-    "portrait": [((-1.9, -3.0, 2.2), 62, 2.2, (1, .93, .86)), ((2.0, 1.9, 2.0), 120, .5, (1, .72, .42)), ((1.6, -3.0, .4), 9, 3, (.62, .74, 1))],
+    # a face: one hard key from high on one side, so that the other cheek falls into shadow, and a cold rim that draws the hair
+    "portrait": [((-2.0, -2.6, 2.6), 105, .7, (1, .90, .78)), ((1.9, 2.0, 2.2), 210, .5, (.50, .72, 1)), ((-1.6, 2.2, 2.6), 120, .5, (1, .66, .36)), ((1.6, -3.0, .4), 5, 3, (.62, .74, 1))],
+    "full": [((-2.4, -3.8, 3.0), 170, 1.6, (1, .92, .82)), ((2.2, 2.0, 2.2), 260, .7, (1, .55, .22)), ((-2.0, 2.4, 2.4), 200, .7, (.40, .64, 1)), ((2.4, -3.4, .4), 24, 3, (.62, .74, 1))],      # a whole hero
     # a thing: the light of items.py, so that abilities and items come from one hand. Made for a thing 2.45 wide, scaled to the shot
     "item": [((-2.6, -3.6, 4.0), 210, 1.0, (1, .90, .76)), ((.3, -5, .8), 95, 3.0, (.92, .96, 1)), ((2.8, -1.6, -2.2), 120, 1.2, (1, .42, .14)), ((2.2, 3.0, 3.0), 260, .8, (.45, .72, 1)), ((-3.0, 2.6, .5), 110, .8, (.7, .8, 1))]}
 def light(kind, at, k=1.):
@@ -42,6 +43,12 @@ blender.cycles(); c = s.cycles; c.use_denoising = True; c.max_bounces = 4; c.tra
 s.view_settings.view_transform = "Khronos PBR Neutral"; s.view_settings.exposure = .35; s.render.film_transparent = True; s.render.image_settings.color_mode = "RGBA"; s.render.image_settings.compression = 15
 bpy.ops.mesh.primitive_plane_add(size=60); floor = bpy.context.object; floor.is_shadow_catcher = True
 d = bpy.data.cameras.new("c"); cam = bpy.data.objects.new("c", d); s.collection.objects.link(cam); s.camera = cam; d.clip_end = 200; d.sensor_width = 36; d.sensor_fit = "HORIZONTAL"
+def lift(gain):
+    """Black hair is a hole in a small picture: here it may be a dark colour instead."""
+    for m in bpy.data.materials:
+        if not m.use_nodes or not m.name.startswith("hair"): continue
+        n = m.node_tree; b_ = n.nodes["Principled BSDF"]; t = next(x for x in n.nodes if x.type == "TEX_IMAGE"); v = n.nodes.new("ShaderNodeVectorMath"); v.operation = "MULTIPLY"; v.inputs[1].default_value = gain; n.links.new(t.outputs["Color"], v.inputs[0]); [n.links.new(v.outputs[0], b_.inputs[k]) for k in ("Base Color", "Emission Color")]
+if "hair" in job: lift(job["hair"])
 for q in job["shots"]:
     put(q.get("frame", 0)); look = q["look"]; a, e = math.radians(q.get("turn", 0)), math.radians(q.get("down", 5)); lens = q.get("lens"); W, H = q.get("size", [512, 512]); floor.hide_render = not q.get("ground", False)
     if lens: d.type = "PERSP"; d.lens = lens; far = q["width"]*lens/36

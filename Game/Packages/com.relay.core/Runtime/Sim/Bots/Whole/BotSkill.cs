@@ -7,21 +7,30 @@ namespace Relay.Sim
     /// </summary>
     public sealed class BotSkill
     {
-        /// <summary>Slow, sees half of what happens, fights at the wrong moment, and never leaves its lane to help.</summary>
-        public static readonly BotSkill Beginner = new BotSkill("beginner", thinkTicks: 18, reactionTicks: 20, commandGapTicks: 12, lastHitErrorHp: 110,
-            aimErrorDegrees: 16, guardPercent: 15, guardErrorTicks: 6, pressPercent: 30, misjudgePercent: 40, planPercent: 0, latePlanPercent: 0);
+        // Who they stand for, and how they were set, is in docs/design/BOTS.md. A bot names its target and holds an order perfectly, so quick eyes alone
+        // made even the slowest one better than people: three average ones of the playtest won 2 of 40. What makes the levels now is the hand.
 
-        /// <summary>Knows the game. About what most people who play now and then can do.</summary>
-        public static readonly BotSkill Regular = new BotSkill("regular", thinkTicks: 12, reactionTicks: 12, commandGapTicks: 8, lastHitErrorHp: 50,
-            aimErrorDegrees: 8, guardPercent: 40, guardErrorTicks: 3, pressPercent: 60, misjudgePercent: 20, planPercent: 100);
+        /// <summary>
+        /// Somebody in his first ten matches. Knows what the buttons do, but presses one, looks what it did, and thinks of the next one much later. Clicks beside
+        /// people, moves on before the blow has landed, thinks he is stronger than he is, goes home too late, and forgets the map. He never just stands there.
+        /// </summary>
+        public static readonly BotSkill Beginner = new BotSkill("beginner", thinkTicks: 24, reactionTicks: 24, commandGapTicks: 15, lastHitErrorHp: 130,
+            aimErrorDegrees: 20, guardPercent: 10, guardErrorTicks: 8, pressPercent: 25, misjudgePercent: 40, planPercent: 5, latePlanPercent: 30,
+            slipPercent: 50, fidgetPercent: 45, noticeTicks: 150, hesitateTicks: 30, homePercent: 20, bravePercent: 20, restTicks: 180);
 
-        /// <summary>Quick and exact, but only as quick as a good player: a quarter of a second, and at most six orders a second.</summary>
-        public static readonly BotSkill Strong = new BotSkill("strong", thinkTicks: 6, reactionTicks: 8, commandGapTicks: 5, lastHitErrorHp: 10,
-            aimErrorDegrees: 3, guardPercent: 75, guardErrorTicks: 1, pressPercent: 90, misjudgePercent: 8, planPercent: 100);
+        /// <summary>Plays now and then and knows the game. Does the same wrong things less often, and late in the match goes with the others to end it.</summary>
+        public static readonly BotSkill Regular = new BotSkill("regular", thinkTicks: 18, reactionTicks: 20, commandGapTicks: 12, lastHitErrorHp: 110,
+            aimErrorDegrees: 16, guardPercent: 20, guardErrorTicks: 6, pressPercent: 30, misjudgePercent: 40, planPercent: 10, latePlanPercent: 85,
+            slipPercent: 40, fidgetPercent: 30, noticeTicks: 90, hesitateTicks: 20, homePercent: 24, bravePercent: 20, restTicks: 120);
+
+        /// <summary>Plays every evening. Still a person: misses a click in three or four, rests between two buttons, and sometimes forgets the map.</summary>
+        public static readonly BotSkill Strong = new BotSkill("strong", thinkTicks: 12, reactionTicks: 16, commandGapTicks: 10, lastHitErrorHp: 80,
+            aimErrorDegrees: 12, guardPercent: 30, guardErrorTicks: 4, pressPercent: 40, misjudgePercent: 35, planPercent: 15, latePlanPercent: 100,
+            slipPercent: 30, fidgetPercent: 20, noticeTicks: 60, hesitateTicks: 12, homePercent: 28, bravePercent: 10, restTicks: 75);
 
         private BotSkill(string name, int thinkTicks, int reactionTicks, int commandGapTicks, int lastHitErrorHp, int aimErrorDegrees,
-            int guardPercent, int guardErrorTicks, int pressPercent, int misjudgePercent, int planPercent,
-            int slipPercent = 0, int fidgetPercent = 0, int noticeTicks = 0, int hesitateTicks = 0, int homePercent = BotState.RetreatPercent, int bravePercent = 0, int restTicks = 0, int latePlanPercent = 100)
+            int guardPercent, int guardErrorTicks, int pressPercent, int misjudgePercent, int planPercent, int latePlanPercent,
+            int slipPercent, int fidgetPercent, int noticeTicks, int hesitateTicks, int homePercent, int bravePercent, int restTicks)
         {
             Name = name;
             ThinkTicks = thinkTicks;

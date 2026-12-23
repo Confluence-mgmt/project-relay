@@ -88,10 +88,17 @@ namespace Relay.Game.Tests
             Engine.Frame();
         }
 
-        private static Vector2 Button()
+        // The lower right corner of what is drawn, so much further in. The mouse counts from the bottom.
+        private static Vector2 Button(float inside)
         {
-            Vector2 at = Engine.Writing.Single(w => w.Text == "Play again").Place.center;
-            return new Vector2(at.x, Screen.height - at.y);
+            Rect at = Engine.Writing.Single(w => w.Text == "Play again").Place;
+            return new Vector2(at.xMax - inside, Screen.height - at.yMax + inside);
+        }
+
+        private static void AssertAllInTheWindow()
+        {
+            foreach (DrawnBox box in Engine.Writing)
+                Assert.IsTrue(box.Place.x >= -0.5f && box.Place.y >= -0.5f && box.Place.xMax <= Screen.width + 0.5f && box.Place.yMax <= Screen.height + 0.5f, $"{box.Text} at {box.Place}");
         }
 
         private static ScoreEntry[] Table(bool isFinal, Team? own = null) => Enumerable.Range(0, 6).Select(i => new ScoreEntry(10 + i, i, 20 + i,
@@ -126,8 +133,7 @@ namespace Relay.Game.Tests
                 Assert.AreEqual((int?)(i % 3 + 1), screen.Match.Panel.Scores.Of(i).Rank);
             }
 
-            foreach (DrawnBox box in Engine.Writing)
-                Assert.IsTrue(box.Place.x >= -0.5f && box.Place.y >= -0.5f && box.Place.xMax <= Screen.width + 0.5f && box.Place.yMax <= Screen.height + 0.5f, $"{box.Text} at {box.Place}");
+            AssertAllInTheWindow();
         }
 
         /// <summary>Whatever the server does not say stands there as unknown: all of it before the first table, and what is not for this player afterwards.</summary>
@@ -227,8 +233,9 @@ namespace Relay.Game.Tests
 
             Server.Finish(MatchOutcome.RedWins, 2_100, FinishReason.CoreDestroyed);
             Engine.Frame();
-            Vector2 button = Button();
-            Click(new Vector2(button.x, button.y + 300f));
+            AssertAllInTheWindow();
+            Vector2 button = Button(3f);
+            Click(Button(-3f));
             Assert.AreEqual(1, servers.Count, "beside it");
             if (byKey) Keyboard.current.enterKey.wasPressedThisFrame = true;
             else Click(button);
@@ -261,7 +268,7 @@ namespace Relay.Game.Tests
             Engine.Frame();
             CollectionAssert.Contains(Words(), "VICTORY");
             CollectionAssert.DoesNotContain(Words(), "Upper");
-            Click(Button());
+            Click(Button(3f));
             Engine.Frame();
             Assert.AreEqual(2, servers.Count);
         }

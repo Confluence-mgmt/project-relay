@@ -100,7 +100,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-087 | Verdicts by cause, before hero four | parallel | cloud | T-082 | merged |
 | T-088 | Jinwoo alive in the match | serial | pc | T-073, T-078 | in flight |
 | T-089 | Sounds of the duel | parallel | cloud | T-078 | review |
-| T-090 | The attacker steps after him | serial | cloud | T-068, T-082, T-087 | in flight |
+| T-090 | The attacker steps after him | serial | cloud | T-068, T-082, T-087 | review |
 | T-091 | The match says who is who | serial | cloud | T-073, T-081 | in flight |
 | T-092 | Jinwoo's guard is a boxer's block | serial | cloud | T-081, T-083, T-090 | in flight |
 | T-093 | Jinwoo's stance, his block, and a real ultimate | parallel | cloud | T-078, T-089 | in flight |
@@ -115,3 +115,4 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-063 | Every ability against every ability | parallel | cloud | T-060 | merged |
 | T-064 | Kite the archer | parallel | cloud | T-056, T-060, T-065 | merged |
 | T-065 | What the first matrix found | serial | cloud | T-060, T-063 | merged |
+| T-094 | A room for six friends, as rules | parallel | cloud | none | in flight |

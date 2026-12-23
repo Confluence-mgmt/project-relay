@@ -6,21 +6,11 @@ using UnityEngine;
 
 namespace Relay.Game
 {
-    /// <summary>The body of one kind of hero. <see cref="DuelPainter.Bodies"/> has one for each, and asks it once a frame for every hero of that kind.</summary>
-    public interface IHeroBody
-    {
-        /// <param name="hero">Where he is drawn, and whether he lives.</param>
-        /// <param name="casts">What he does, with <see cref="CastBook.TimeOf(CastShow, double)"/> for the time to draw it by.</param>
-        /// <param name="now">The tick of the casts.</param>
-        /// <param name="color">Of his team, white for a moment when he is hit, grey when he is dead.</param>
-        void Draw(in HeroPose hero, CastBook casts, double now, Color color);
-    }
-
     /// <summary>
     /// A hero of plain shapes until he has a body of his own (ruling R49: never shown as progress on looks). Nobody can take one for the other: Jinwoo
     /// has fists, Braum is broad and carries a shield as wide as himself, Kite is thin with a cape and a bow. The hat is blue and the horns are red.
     /// </summary>
-    public sealed class StandIn : IHeroBody
+    public sealed class StandIn
     {
         internal const int PunchTicks = 5;
 
@@ -55,6 +45,10 @@ namespace Relay.Game
                 .Box(new Vector3(0.4f, 1.55f, -0.1f), new Vector3(0.62f, 2.45f, 0.12f)).ToMesh("Red Horns");
         }
 
+        /// <param name="hero">Where he is drawn, and whether he lives.</param>
+        /// <param name="casts">What he does.</param>
+        /// <param name="now">The tick of the casts.</param>
+        /// <param name="color">Of his team, white for a moment when he is hit, grey when he is dead.</param>
         public void Draw(in HeroPose hero, CastBook casts, double now, Color color)
         {
             var (height, spin) = kind == HeroKind.Jinwoo ? Kick(casts, hero.EntityId, now) : (0f, 0f);

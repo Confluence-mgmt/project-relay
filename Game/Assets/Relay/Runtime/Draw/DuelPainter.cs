@@ -30,6 +30,8 @@ namespace Relay.Game
         // By half their angle in degrees, which is not the same for every hero.
         private readonly Dictionary<int, Mesh> cones = new Dictionary<int, Mesh>(), guards = new Dictionary<int, Mesh>(), askedGuards = new Dictionary<int, Mesh>();
 
+        private readonly StandIn[] standIns = new StandIn[Enum.GetValues(typeof(HeroKind)).Length + 1]; // by the number of the hero
+
         private readonly Dictionary<int, Trail> trails = new Dictionary<int, Trail>();
 
         private sealed class Trail
@@ -40,23 +42,17 @@ namespace Relay.Game
         public DuelPainter(Palette palette)
         {
             this.palette = palette;
-            Bodies = new Dictionary<HeroKind, IHeroBody>
-            {
-                [HeroKind.Jinwoo] = new StandIn(palette, HeroKind.Jinwoo),
-                [HeroKind.Braum] = new StandIn(palette, HeroKind.Braum),
-                [HeroKind.Kite] = new StandIn(palette, HeroKind.Kite),
-            };
+            for (int kind = 1; kind < standIns.Length; kind++) standIns[kind] = new StandIn(palette, (HeroKind)kind);
         }
-
-        /// <summary>
-        /// Who draws the body of a hero. All begin with a <see cref="StandIn"/>. A hero with a body of his own takes his place here, and nothing else
-        /// changes: rings, casts and shots are drawn around him as before.
-        /// </summary>
-        public Dictionary<HeroKind, IHeroBody> Bodies { get; }
 
         public void DrawHeroes(IReadOnlyList<HeroPose> poses, CastBook casts, double now, int ownId)
         {
-            for (int i = 0; i < poses.Count; i++) DrawHero(poses[i], casts, now, poses[i].EntityId == ownId);
+            for (int i = 0; i < poses.Count; i++)
+            {
+                // Whoever has a body of his own is left out here. The rings are for everybody.
+                DrawHero(poses[i], casts, now);
+                if (poses[i].IsAlive) DrawRings(poses[i], poses[i].EntityId == ownId);
+            }
         }
 
         /// <param name="poses">Where everybody is drawn.</param>
@@ -118,14 +114,18 @@ namespace Relay.Game
             Glow(thinRing, at, new MapPoint(0f, 1f), size, size, Palette.Faint(color, 0.3f + 0.7f * left));
         }
 
-        private void DrawHero(in HeroPose hero, CastBook casts, double now, bool isOwn)
+        private void DrawHero(in HeroPose hero, CastBook casts, double now)
         {
             Color color = hero.IsAlive ? Palette.Of(hero.Team) : Palette.Dead;
             double sinceHit = now - casts.LastHit(hero.EntityId);
             if (sinceHit >= 0 && sinceHit < HitFlashTicks) color = Color.white;
 
-            Bodies[HeroKit.KindOf(casts.KitOf(hero.EntityId))].Draw(hero, casts, now, color);
-            if (!hero.IsAlive) return;
+            standIns[(int)HeroKit.KindOf(casts.KitOf(hero.EntityId))].Draw(hero, casts, now, color);
+        }
+
+        // Friend or foe, who I am, and where he looks.
+        private void DrawRings(in HeroPose hero, bool isOwn)
+        {
             var north = new MapPoint(0f, 1f);
             Glow(hero.Team == Team.Blue ? roundRing : squareRing, hero.Position, north, 1f, 1f, Palette.Faint(Palette.Of(hero.Team), 0.9f));
             if (isOwn) Glow(ownRing, hero.Position, north, 1f, 1f, Palette.Faint(Color.white, 0.9f));

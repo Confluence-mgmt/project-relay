@@ -5,7 +5,7 @@ using Relay.Sim;
 
 namespace Relay.Game
 {
-    /// <summary>What belongs to a hero in the window: his kit and the words on his buttons. His body is an <see cref="IHeroBody"/>.</summary>
+    /// <summary>What belongs to a hero in the window: his kit and the words on his buttons.</summary>
     public static class HeroKit
     {
         /// <summary>Before the server has said who is who, and for a hero who has not.</summary>

@@ -290,6 +290,7 @@ namespace Relay.Game.Tests
             Assert.AreEqual(me.Def, screen.Session.Own.Kit);
             me.Position = new Vec2(-20_000, 0);
             Play(60);
+            var said = new System.Collections.Generic.List<string>();
             OwnHero own = screen.Session.Client.Own;
             int snaps = own.Snaps;
             Mouse.current.position.Value = On(Mine().X + 12f, Mine().Y);
@@ -301,12 +302,12 @@ namespace Relay.Game.Tests
             foreach (var key in new[] { Keyboard.current.qKey, Keyboard.current.wKey, Keyboard.current.eKey, Keyboard.current.rKey })
             {
                 key.wasPressedThisFrame = true;
-                Play(80);
+                Play(80); said.Add($"{me.Position} tick {host.World.Tick} cast {me.Cast?.Slot} hp {me.Hp} words {string.Join('|', Words())}");
             }
             Assert.AreEqual((0, snaps), (own.Faults, own.Snaps), DuelText.Corrections(screen.Session));
             // The server has done the same three or four things.
             for (int slot = 0; slot < AbilitySlots.Count; slot++)
-                if (me.Def.Ability((AbilitySlot)slot) != null) Assert.Greater(me.Abilities[slot].NextChargeTick, 0, $"{(AbilitySlot)slot}");
+                if (me.Def.Ability((AbilitySlot)slot) != null) Assert.Greater(me.Abilities[slot].NextChargeTick, 0, $"{(AbilitySlot)slot} at {me.Position} said {string.Join("; ", said)} structs {string.Join(" ", host.World.Structures.Where(x=>x.IsAlive).Select(x=>x.Place))}");
             Play(300);
             Assert.AreEqual(0, own.Faults);
 

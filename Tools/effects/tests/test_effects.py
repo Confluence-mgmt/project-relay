@@ -38,7 +38,13 @@ class Table(unittest.TestCase):
     def test_the_dragon_kick_leaves_the_ground_when_the_slide_starts(self):
         self.assertEqual({lands(r) for r in T["r"] if r["at"] < 20}, {of("r", "firstTick")}); self.assertEqual(lands(row("r", "burst_big")[0]), of("r", "releaseTick"))
     def test_the_dragon_is_as_fast_and_as_wide_as_the_shot(self):
-        self.assertEqual(T["dragon"]["speed"]*1000, num(r"speedMmPerSec: ([\d_]+), pierces")); a = np.max([f[..., 3] for f in sheets.frames("drake")], 0) > .3; wide = np.ptp(np.nonzero(a)[0])/a.shape[0]*T["dragon"]["head"][1]; self.assertLessEqual(wide*1000, num(r"widthMm: ([\d_]+)")); self.assertGreater(wide, 1.7)
+        """Its head and mane fill most of the 2.5 metres that hit, and never more. The body behind it hits nobody, so it may be longer but not wider."""
+        import dragon
+        D = T["dragon"]; self.assertEqual(D["speed"]*1000, of("r", "speedMmPerSec")); self.assertEqual(D["free"], of("r", "releaseTick")); P, F, C = dragon.build(dragon.Way([(x, 0, 2.) for x in np.linspace(0, 14, 140)]), 14., 0., wave=0.); seen = P[C[:, 3] > .3]; wide = np.ptp(seen[:, 1])
+        self.assertLessEqual(wide*1000, of("r", "widthMm")); self.assertGreater(wide, 1.7); self.assertGreater(np.ptp(seen[:, 0]), 7.); self.assertTrue(np.isfinite(P).all() and np.isfinite(C).all())
+    def test_what_is_under_the_ground_is_not_seen(self):
+        import dragon
+        P, F, C = dragon.build(dragon.Way([(0, 0, z) for z in np.linspace(-9, 2, 90)]), 11., 0.); self.assertEqual(C[P[:, 2] < 0][:, 3].max(), 0)
     def test_trails_are_gone_soon_after_the_hit(self): self.assertLessEqual(T["trail"]["after"], 3)
     def test_after_two_ticks_and_a_half_the_perfect_block_shows_him_again(self): self.assertLessEqual(next(r["life"] for r in T["w_parry"] if r.get("sheet") == "flash"), 2.5)
     def test_the_step_is_as_long_as_he_can_walk_in_a_windup(self): self.assertEqual(T["step"]["near"]*1000, num(r"rangeMm: ([\d_]+), periodTicks")); self.assertAlmostEqual(T["step"]["walk"], num(r"speedMmPerSec: ([\d_]+)")/1000*num(r"windupTicks: (\d+)")/30, places=1)

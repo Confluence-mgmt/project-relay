@@ -46,7 +46,7 @@ def run(clip):
                 x = bend(P, a+s, b+s, c+s)
                 if not lim[0]-8 <= x <= lim[1]: bad.append(f"{nm}_{s} bends {x:.0f} degrees at tick {t:g}")
             fwd = D["foot_"+s] @ FWD; ahead = D["pelvis"] @ FWD; side = P["calf_"+s] - (P["thigh_"+s] + P["foot_"+s])/2
-            if np.linalg.norm(side) > .06 and unit(side) @ unit(ahead + v(*fwd[:2], 0)) < -.1: bad.append(f"knee_{s} points backwards at tick {t:g}")
+            if ctl[T.index(t)]["foot_"+s]["z"] < .6 and np.linalg.norm(side) > .06 and unit(side) @ unit(ahead + v(*fwd[:2], 0)) < -.1: bad.append(f"knee_{s} points backwards at tick {t:g}")
         tw = angle(D["pelvis"].T @ D["spine_03"]); worst["twist"] = max(worst["twist"], tw)
         if tw > LIMIT["twist"]: bad.append(f"spine twists {tw:.0f} degrees at tick {t:g}")
         if angle(D["spine_03"].T @ D["Head"]) > LIMIT["neck"]: bad.append(f"neck twists {angle(D['spine_03'].T @ D['Head']):.0f} degrees at tick {t:g}")

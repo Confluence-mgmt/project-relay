@@ -8,16 +8,31 @@ from pathlib import Path
 import numpy as np
 import sheets
 
-LENGTH, RADIUS = 6.4, .33          # metres of body behind the head, and its thickness
+LENGTH, RADIUS = 8.6, .34          # metres of body behind the head, and its thickness
 E = np.array([0, -np.cos(np.radians(55)), np.sin(np.radians(55))]); LIGHT = np.array([-.52, -.30, .80])
 def unit(a): return a/np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-9)
 def smin(a, b, k): h = np.clip(.5+.5*(b-a)/k, 0, 1); return b*(1-h)+a*h-k*h*(1-h)
 
 
+def skin(s):
+    """The surface where s is 0, as points and triangles: one point in every cell the surface goes through, in the middle of where it cuts the cell's edges."""
+    inside = s < 0; C = tuple(np.array(s.shape)-1); at = np.zeros((*C, 3)); cuts = np.zeros(C); I = np.stack(np.meshgrid(*[np.arange(c) for c in C], indexing="ij"), -1)
+    cell = lambda a, o: a[o[0]:o[0]+C[0], o[1]:o[1]+C[1], o[2]:o[2]+C[2]]
+    for ax in range(3):
+        for i in (0, 1):
+            for j in (0, 1):
+                o = np.insert([i, j], ax, 0); e = o.copy(); e[ax] = 1; a, b = cell(s, o), cell(s, e); c = (a < 0) != (b < 0); q = np.where(c, a/np.where(c, a-b, 1), 0); spot = np.broadcast_to(o.astype(float), (*C, 3)).copy(); spot[..., ax] += q; at += spot*c[..., None]; cuts += c
+    on = cuts > 0; P = (I+at/np.maximum(cuts, 1)[..., None])[on]; name = np.full(C, -1); name[on] = np.arange(len(P)); F = []
+    for ax in range(3):
+        u, w = (ax+1) % 3, (ax+2) % 3; lo = [slice(None)]*3; hi = [slice(None)]*3; lo[ax], hi[ax] = slice(0, -1), slice(1, None); G = np.argwhere(inside[tuple(lo)] != inside[tuple(hi)]); G = G[(G[:, u] > 0) & (G[:, w] > 0) & (G[:, u] < C[u]) & (G[:, w] < C[w])]
+        def n(du, dw): H = G.copy(); H[:, u] -= du; H[:, w] -= dw; return name[H[:, 0], H[:, 1], H[:, 2]]
+        a, b, c, d = n(1, 1), n(0, 1), n(0, 0), n(1, 0); out = inside[G[:, 0], G[:, 1], G[:, 2]][:, None]; F += [np.where(out, np.stack(x, -1), np.stack(x[::-1], -1)) for x in ((a, b, c), (a, c, d))]
+    return P, np.concatenate(F)
+
+
 @lru_cache(None)
 def head(step=.016):
     """The sculpt: round shapes melted together, hollows cut out. Points, faces, how much each point sticks out."""
-    from skimage.measure import marching_cubes
     lo, hi = np.array([-1.45, -.92, -.66]), np.array([1.16, .92, 1.06]); g = [np.arange(a, b, step) for a, b in zip(lo, hi)]; X, Y, Z = np.meshgrid(*g, indexing="ij"); Y = np.abs(Y)          # left and right alike
     def ball(c, r): return (np.sqrt(((X-c[0])/r[0])**2+((Y-c[1])/r[1])**2+((Z-c[2])/r[2])**2)-1)*min(r)
     def rod(a, b, ra, rb):
@@ -30,7 +45,7 @@ def head(step=.016):
     for a, b, r in (((.72, .10, -.06), (.735, .098, -.23), .030), ((.58, .115, -.06), (.585, .112, -.155), .020), ((.45, .125, -.06), (.452, .12, -.145), .019), ((.32, .135, -.06), (.32, .13, -.135), .018), ((.66, .068, -.42), (.69, .075, -.26), .026), ((.52, .09, -.38), (.53, .095, -.29), .018), ((.40, .11, -.35), (.41, .115, -.27), .017)): s = np.minimum(s, rod(a, b, r, .003))
     horn = [((-.10, .15, .27), (-.40, .30, .52), .070, .056), ((-.40, .30, .52), (-.82, .44, .66), .056, .042), ((-.82, .44, .66), (-1.30, .46, .62), .042, .006), ((-.44, .32, .54), (-.40, .52, .84), .042, .005), ((-.80, .43, .655), (-.92, .66, .90), .036, .005)]; k = np.minimum.reduce([rod(*h) for h in horn]); s = smin(s, k, .025)
     s = smin(s, rod((-.28, .28, .16), (-.62, .60, .22), .075, .008), .04)          # ear
-    P, F, N, _ = marching_cubes(s, 0, spacing=(step,)*3); P = P+lo; nb = np.zeros_like(P); c = np.zeros(len(P))
+    P, F = skin(s); P = P*step+lo; nb = np.zeros_like(P); c = np.zeros(len(P))
     Q = P.copy()
     for _ in range(9):          # what sticks out of its smoothed self is a ridge
         nb[:] = 0; c[:] = 0
@@ -66,7 +81,7 @@ def build(way, tip, t, grow=1., wave=1.):
     for s in (1, -1):          # eyes: white hot
         th, ph = np.meshgrid(np.linspace(0, np.pi, 9), np.linspace(0, 2*np.pi, 14, endpoint=False), indexing="ij"); e = np.stack([.215+.078*np.sin(th)*np.cos(ph), s*(.205+.040*np.sin(th)*np.sin(ph)), .150+.040*np.cos(th)], -1).reshape(-1, 3); parts.append(((e*grow*BIG)@R+c, grid(9, 14), np.tile([1., 1., .93, 1.], (len(e), 1))))
     # body: a tube with scales, a pale belly
-    m, n = 360, 44; q = np.linspace(0, 1, m); s = neck+.18*grow-q*L; C, A, Lf, U = place(s); r = RADIUS*grow*np.interp(q, [0, .06, .30, .62, .86, 1], [.80, .92, 1.06, .74, .34, .03]); th = np.arange(n)/n*2*np.pi; S, T = np.meshgrid(q*L, th, indexing="ij"); belly = np.clip(-np.sin(T)*1.6-.55, 0, 1)
+    m, n = 460, 44; q = np.linspace(0, 1, m); s = neck+.18*grow-q*L; C, A, Lf, U = place(s); r = RADIUS*grow*np.interp(q, [0, .06, .30, .62, .86, 1], [.80, .92, 1.06, .74, .34, .03]); th = np.arange(n)/n*2*np.pi; S, T = np.meshgrid(q*L, th, indexing="ij"); belly = np.clip(-np.sin(T)*1.6-.55, 0, 1)
     row = S/(.120*grow); odd = np.floor(row) % 2; ang = (T/(2*np.pi)*13+odd*.5) % 1-.5; along = row % 1; scale = np.clip(1.15-np.sqrt((ang*1.9)**2+(1-along)**2*.95), 0, 1)*(1-belly)+belly*(np.abs((S/(.10*grow)) % 1-.5)*1.4); bump = scale*.16; Rr = r[:, None]*(1+bump*np.interp(q, [0, .9, 1], [1, 1, 0])[:, None])
     W = C[:, None]+Lf[:, None]*(np.cos(T)*Rr*1.04)[..., None]+U[:, None]*(np.sin(T)*Rr*.96)[..., None]; W = W.reshape(-1, 3); F = grid(m, n)[:, ::-1]; N = normals(W, F); N = N*np.sign((N*(W-np.repeat(C, n, 0))).sum(1))[:, None]
     flow = sheets.N2(S/3.2+t*.045, T/(2*np.pi))-.5; h = heat(N, ((scale-.42)*1.7).ravel(), (flow*.34).ravel()+(belly*.16).ravel()-.10*np.repeat(q, n)); al = np.repeat(np.interp(q, [0, .80, 1], [1, 1, .0]), n)*(1 if L > .15 else 0); parts.append((W, F, np.column_stack([colour(h), al])))
@@ -74,8 +89,8 @@ def build(way, tip, t, grow=1., wave=1.):
     def blade(root, d, side, long, wide, seed, hot):
         k = 9; f = np.linspace(0, 1, k)[:, None]; lick = np.sin(t*.9+seed*2.4+f*4)*.16*f; mid = root+d*long*f+side*(lick*long); w = wide*(1-f)**.75*np.sqrt(np.minimum(1, f*6+.35)); b = np.cross(d, E); b = unit(b+1e-9); W = np.concatenate([mid-b*w, mid, mid+b*w]); i = np.arange(k-1); F = np.concatenate([np.stack([i+a*k, i+1+a*k, i+1+(a+1)*k], -1) for a in (0, 1)]+[np.stack([i+a*k, i+1+(a+1)*k, i+(a+1)*k], -1) for a in (0, 1)])
         c = np.concatenate([hot*.50-.30*f, hot-.40*f, hot*.50-.30*f])[:, 0]; al = np.clip(1.15-np.tile(f[:, 0], 3)**2.2*1.2, 0, 1); parts.append((W, F, np.column_stack([colour(c), al*(1 if L > .15 else 0)])))
-    for i in range(38):
-        q0 = (i+.5)/38; s0 = np.array(neck-q0*L); C0, A0, L0, U0 = place(s0); r0 = RADIUS*grow*np.interp(q0, [0, .3, .62, .86, 1], [.9, 1.06, .74, .34, .03]); blade(C0+U0*r0*.80, unit(U0*.85-A0*.95+L0*.18*(-1)**i), L0, (.40+.20*np.sin(i*1.7+t*.5))*grow*np.interp(q0, [0, .3, 1], [1.2, 1.1, .45]), .085*grow*np.interp(q0, [0, 1], [1.2, .5]), i, .82)
+    for i in range(50):
+        q0 = (i+.5)/50; s0 = np.array(neck-q0*L); C0, A0, L0, U0 = place(s0); r0 = RADIUS*grow*np.interp(q0, [0, .3, .62, .86, 1], [.9, 1.06, .74, .34, .03]); blade(C0+U0*r0*.80, unit(U0*.85-A0*.95+L0*.18*(-1)**i), L0, (.40+.20*np.sin(i*1.7+t*.5))*grow*np.interp(q0, [0, .3, 1], [1.2, 1.1, .45]), .085*grow*np.interp(q0, [0, 1], [1.2, .5]), i, .82)
     ring = np.random.default_rng(3)
     for i in range(66):
         g = ring.uniform(-.35, np.pi+.35); back = ring.uniform(.0, .55); L0, U0 = l*np.cos(g), u*np.sin(g); o = c-a*(.22+back)*grow+(L0+U0)*(.33+.06*ring.random())*grow; blade(o, unit(-a*1.15+(L0*.95+U0*.65)), l*(1 if i % 2 else -1), ring.uniform(.70, 1.35)*grow, ring.uniform(.07, .12)*grow, i*1.3, ring.uniform(.62, 1.0))

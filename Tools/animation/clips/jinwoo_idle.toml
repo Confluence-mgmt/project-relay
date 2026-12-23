@@ -25,63 +25,63 @@ shrug_l = 6
 [[key]]            # weight on the front foot, low
 at = 0
 pose = "ready"
-hips = [-0.13, 0.12, -0.24]
+hips = [-0.16, 0.16, -0.24]
 hips_rot = [-28, 11, -3]
-chest_rot = [-32, 19, -8]
+chest_rot = [-32, 19, -14]
 guard_l = [-0.22, 0.52, 0.33]
 guard_r = [0.26, 0.29, 0.29]
 [[key]]            # up on the balls of the feet
 at = 7.5
 pose = "ready"
-hips = [-0.03, 0.04, -0.12]
-chest_rot = [-38, 11, -1]
+hips = [-0.04, 0.05, -0.12]
+chest_rot = [-38, 11, -2]
 guard_l = [-0.28, 0.56, 0.42]
 guard_r = [0.24, 0.31, 0.34]
 [[key]]            # rolls back, shoulder and head slip away
 at = 16
 pose = "ready"
-hips = [0.16, -0.14, -0.24]
+hips = [0.19, -0.19, -0.24]
 hips_rot = [-38, 7, 4]
-chest_rot = [-48, 12, 10]
+chest_rot = [-48, 12, 17]
 head_rot = [4, 9, 6]
 guard_l = [-0.29, 0.57, 0.37]
 guard_r = [0.24, 0.28, 0.34]
 [[key]]
 at = 24
 pose = "ready"
-hips = [0.12, -0.06, -0.13]
-chest_rot = [-44, 10, 4]
+hips = [0.14, -0.08, -0.13]
+chest_rot = [-44, 10, 7]
 guard_l = [-0.21, 0.6, 0.42]
 guard_r = [0.27, 0.25, 0.32]
 [[key]]            # feints with the lead hand
 at = 32
 pose = "ready"
-hips = [0.09, -0.06, -0.23]
+hips = [0.11, -0.08, -0.23]
 hips_rot = [-36, 8, 3]
-chest_rot = [-42, 15, 6]
+chest_rot = [-42, 15, 10]
 guard_l = [-0.18, 0.66, 0.32]
 guard_r = [0.25, 0.28, 0.36]
 [[key]]
 at = 40
 pose = "ready"
-hips = [0, 0.03, -0.12]
+hips = [0, 0.04, -0.12]
 chest_rot = [-40, 11, 0]
 guard_l = [-0.29, 0.54, 0.42]
 guard_r = [0.24, 0.3, 0.3]
 [[key]]            # back to the front foot
 at = 49
 pose = "ready"
-hips = [-0.14, 0.11, -0.24]
+hips = [-0.17, 0.15, -0.24]
 hips_rot = [-26, 11, -3]
-chest_rot = [-28, 18, -9]
+chest_rot = [-28, 18, -15]
 head_rot = [0, 11, -5]
 guard_l = [-0.25, 0.51, 0.35]
 guard_r = [0.23, 0.34, 0.35]
 [[key]]
 at = 57
 pose = "ready"
-hips = [-0.07, 0.06, -0.13]
-chest_rot = [-34, 12, -3]
+hips = [-0.08, 0.08, -0.13]
+chest_rot = [-34, 12, -5]
 guard_l = [-0.29, 0.55, 0.42]
 guard_r = [0.26, 0.28, 0.31]
 [[feet]]

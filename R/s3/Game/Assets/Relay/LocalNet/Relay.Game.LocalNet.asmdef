@@ -1,0 +1,13 @@
+{
+    "name": "Relay.Game.LocalNet",
+    "rootNamespace": "Relay.Game.LocalNet",
+    "references": [
+        "Relay.Game",
+        "Relay.Protocol",
+        "Relay.DevNet"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "RELAY_DEV"
+    ]
+}

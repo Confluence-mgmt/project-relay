@@ -1278,12 +1278,12 @@ namespace Relay.Client.Tests
         [InlineData(140)]
         public void A_glyph_slows_him_here_too(int roundTripMs)
         {
-            var server = Alone(roundTripMs);
+            var server = Ready(new SmallServer(roundTripMs, SableKit.Practice, setUp: w => w.Heroes[0].Position = Start));
+            // The red Sable has just pressed the button.
             var red = server.World.Heroes[3];
-            (red.Hp, red.Position) = (red.MaxHp, new Vec2(0, 30_000));
-            var glyph = new AreaDef(0, 1, 200, 1, 0, 2_500, 0, status: new HitStatus(StatusKind.Slow, 3_000, 2));
-            server.World.SetGroundAreas(new[] { new GroundArea(Team.Red, 4, 0, glyph, new Vec2(5_000, 0), Direction.From(new Vec2(1, 0)), server.World.Tick) });
-            GroundAreas.PlayAhead(server.World, new TickData());
+            Assert.True(red.IsAlive);
+            red.Cast = new ActiveCast(999, AbilitySlot.E, server.World.Tick, red.Facing);
+            server.World.SetGroundAreas(new[] { new GroundArea(Team.Red, red.EntityId, 999, SableKit.Practice.E!.Area!.Value, new Vec2(5_000, 0), red.Facing, server.World.Tick) });
             server.Run(200);
             server.Client.Move(new Vec2(12_000, 0));
             bool wasSlow = false;

@@ -386,7 +386,7 @@ namespace Relay.Protocol.Tests.Messages
             // first 29, count 33, every 37, slow 41.
             const int area = own + 150;
             var strip = new AreaSnapshot(Team.Red, new Vec2(4_000, -300), new Vec2(Direction.Scale, 0), 8_000, 800, 590, 607, 1, 0, 0);
-            var glyph = new AreaSnapshot(Team.Blue, new Vec2(1, 2), new Vec2(0, Direction.Scale), 0, 2_500, 540, 546, 90, 1, 3_000);
+            var glyph = new AreaSnapshot(Team.Blue, new Vec2(1, 2), new Vec2(Direction.Scale, 0), 0, 2_500, 540, 546, 90, 1, 3_000);
             var drawn = new SnapshotMessage(600, 43, SixHeroes(), Own(), areas: new[] { glyph, strip });
             AssertRoundTrip(drawn);
             AssertRoundTrip(new SnapshotMessage(600, 43, SixHeroes(), Own(), ramparts: new[] { wall }, areas: new[] { strip }));

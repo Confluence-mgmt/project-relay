@@ -100,15 +100,18 @@ namespace Relay.Sim.Tests.Heroes.Sable
 
             // In and out again: it slows only inside.
             var runner = Match(At(5_000, 6_000)).At(0, Verb.CastE, 5_000).At(1, Verb.Move, 5_000, -8_000, seat: 3);
-            var slowed = new List<bool>();
+            bool wasInside = false;
+            int slowed = 0;
             while (runner.Enemy.Position.Y > -5_000)
             {
-                bool wasInside = Math.Abs(runner.Enemy.Position.Y) <= 2_500 && runner.World.GroundAreas.Length > 0;
-                Assert.Equal(wasInside, runner.Enemy.Has(StatusKind.Slow));
                 runner.Until(runner.World.Tick + 1);
-                slowed.Add(wasInside);
+                bool isInside = Math.Abs(runner.Enemy.Position.Y) <= 2_500 && runner.World.Tick > 6 && runner.World.Tick <= 6 + 90;
+                // The step out of it is still a slow one.
+                Assert.Equal(isInside || wasInside, runner.Enemy.Has(StatusKind.Slow));
+                wasInside = isInside;
+                if (isInside) slowed++;
             }
-            Assert.Contains(true, slowed);
+            Assert.InRange(slowed, 35, 45); // 5 m at 3.85 m/s
 
             static Vec2 PlaceFor(int x, int y) => Assert.Single(Match().At(Press, Verb.CastE, x, y).Until(Press + 1).World.GroundAreas).Place;
         }
@@ -143,6 +146,19 @@ namespace Relay.Sim.Tests.Heroes.Sable
                 Assert.Empty(match.TicksOf(SimEventKind.Blocked));
                 Assert.Equal(new[] { (Press + tick, damage) }, match.LossesOf(match.Enemy));
             }
+
+            // Braum's shield takes half of it, when it looks at Sable: she stands in the west, wherever the middle of her circle is.
+            int Taken(int look)
+            {
+                var braum = new PracticeMatch(SableKit.Practice, BraumKit.Practice, At(4_000, 0)).At(Press, Verb.CastR, 6_000);
+                if (look != 0) braum.At(Press + 5, Verb.CastW, look, seat: 3);
+                braum.Until(60);
+                return Assert.Single(braum.LossesOf(braum.Enemy)).Amount;
+            }
+            int whole = Taken(0);
+            Assert.InRange(whole, 150, 259); // less his magic resist
+            Assert.Equal(whole, Taken(1_000));
+            Assert.InRange(Taken(-1_000), whole / 2 - 1, whole / 2 + 1);
         }
 
         [Fact]
@@ -204,10 +220,10 @@ namespace Relay.Sim.Tests.Heroes.Sable
             Assert.Empty(turned.Hero.Shields);
             Assert.Equal((0, 3 + 360), (turned[AbilitySlot.W].Charges, turned[AbilitySlot.W].NextChargeTick));
 
-            // What it holds goes first: his blow does 84 against her armor.
+            // What it holds goes first: his blow does 85 against her armor.
             var hit = Match(At(1_500, 0), At(0, 1_500)).At(0, Verb.AttackTarget, target: 1, seat: 3).At(1, Verb.CastW, 1_000).At(10, Verb.AttackTarget, target: 1, seat: 4).Until(20);
-            Assert.Equal(new[] { 6 }, hit.Hero.Shields.Select(s => s.Amount));
-            Assert.Equal(84, Assert.Single(hit.Events, e => e.Kind == SimEventKind.ShieldDamaged).Amount);
+            Assert.Equal(new[] { 5 }, hit.Hero.Shields.Select(s => s.Amount));
+            Assert.Equal(85, Assert.Single(hit.Events, e => e.Kind == SimEventKind.ShieldDamaged).Amount);
             Assert.Equal(hit.Hero.MaxHp, hit.Hero.Hp);
         }
 
@@ -316,7 +332,7 @@ namespace Relay.Sim.Tests.Heroes.Sable
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("0000000000000000", original[^1].ToString("x16"));
+            Assert.Equal("e9ee41e9f700668c", original[^1].ToString("x16"));
         }
 
         [Fact]

@@ -40,8 +40,8 @@ namespace Relay.Sim
         }
 
         /// <summary>
-        /// Off the ground that is about to hurt it, the shortest way. It is thrown for once for each of them. Who could not get out in time does not try,
-        /// unless a dash can.
+        /// Off the ground that is about to hurt it, the shortest way, and not back onto it before it has. It is thrown for once for each of them. Who could not get out in
+        /// time does not try, unless a dash can.
         /// </summary>
         public static BotWish? Leave(BotScene scene)
         {
@@ -49,8 +49,9 @@ namespace Relay.Sim
             foreach (var area in scene.View.Areas)
             {
                 int left = area.StartTick + area.Def.LastTick - scene.Tick;
-                if (area.Team == scene.View.Team || area.Def.Damage == 0 || left <= 0 || scene.Tick - area.StartTick < scene.Skill.ReactionTicks || !area.Contains(scene.Me.Place)) continue;
-                if (area.CastId > memory.AnsweredAreaId)
+                if (area.Team == scene.View.Team || area.Def.Damage == 0 || left <= 0 || scene.Tick - area.StartTick < scene.Skill.ReactionTicks) continue;
+                bool isInside = area.Contains(scene.Me.Place);
+                if (isInside && area.CastId > memory.AnsweredAreaId)
                 {
                     memory.AnsweredAreaId = area.CastId;
                     memory.LeavesArea = memory.Happens(scene.Skill.GuardPercent);
@@ -59,17 +60,22 @@ namespace Relay.Sim
 
                 var (way, deep) = WayOut(area, scene.Me.Place);
                 Vec2 goal = scene.Me.Place + way.Offset(deep + OutMm);
+                if (!isInside)
+                {
+                    if (deep > -OutMm / 2) return BotWish.Stand();
+                    continue;
+                }
                 if ((long)deep * Simulation.TicksPerSecond > (long)left * scene.Me.Def.SpeedMmPerSec) return BotKit.Escape(scene, goal, isStraight: true);
                 return BotWish.Walk(goal);
             }
             return null;
         }
 
+        /// <summary>How deep he is in it: below zero for outside.</summary>
         private static (Direction Way, int DeepMm) WayOut(in GroundArea area, Vec2 place)
         {
             Vec2 off = place - area.Place;
-            if (!area.Def.IsStrip)
-                return Direction.TryFrom(off, out var away) ? (away, Math.Max(0, area.Def.RadiusMm - (int)off.Length)) : (area.Aim, area.Def.RadiusMm);
+            if (!area.Def.IsStrip) return Direction.TryFrom(off, out var away) ? (away, area.Def.RadiusMm - (int)off.Length) : (area.Aim, area.Def.RadiusMm);
             long aside = ((long)area.Aim.X * off.Y - (long)area.Aim.Y * off.X) / Direction.Scale;
             var side = Direction.From(aside >= 0 ? new Vec2(-area.Aim.Y, area.Aim.X) : new Vec2(area.Aim.Y, -area.Aim.X));
             return (side, area.Def.RadiusMm - (int)Math.Abs(aside));

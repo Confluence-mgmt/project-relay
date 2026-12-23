@@ -105,6 +105,25 @@ namespace Relay.Sim.Tests.Bots
         }
 
         [Fact]
+        public void Only_who_stands_in_the_line_blocks_and_sends_it_to_a_foe()
+        {
+            for (ulong seed = 1; seed <= 10; seed++)
+            {
+                var match = new Match(FirstStrike - 90, Usual);
+                match.Come(Team.Blue, BotSkill.Exact, seed, new Stays());
+                match.World.Heroes[0].Position = new Vec2(-5_000, 0);
+                match.World.Heroes[1].Position = new Vec2(-7_000, 4_000);
+                match.World.Heroes[2].Position = new Vec2(-7_000, -4_000);
+                match.World.Heroes[3].Position = new Vec2(-5_000, 12_000);
+                int full = match.World.Heroes[3].Hp;
+                match.Until(FirstStrike + 60);
+                Assert.Equal(new[] { 0 }, match.Orders.Where(o => o.Command.Verb is Verb.CastW).Select(o => o.Command.Seat).Distinct());
+                Assert.Single(match.Told(SmithEventKind.SealBroken));
+                Assert.Equal(full - match.World.Heroes[3].MaxHp * SmithWaves.ReturnBp / 10_000, match.World.Heroes[3].Hp);
+            }
+        }
+
+        [Fact]
         public void Claims_only_when_nobody_disturbs()
         {
             Assert.Equal(BotWishKind.Claim, Ask(Kneeling((0, -2_000, 0))).Kind);
@@ -250,6 +269,12 @@ namespace Relay.Sim.Tests.Bots
         {
             public int Last;
             public int Desire(BotScene scene) => Last = Smith.Desire(scene);
+            public BotWish Act(BotScene scene) => default;
+        }
+
+        private sealed class Stays : IBotMode
+        {
+            public int Desire(BotScene scene) => 1;
             public BotWish Act(BotScene scene) => default;
         }
 

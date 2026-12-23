@@ -56,6 +56,14 @@ namespace Relay.Game
             text.Draw(where, what, false, false, false, false);
         }
 
+        /// <summary>How wide this text is, for 1080 lines.</summary>
+        public float Wide(string what, Lettering how)
+        {
+            text.font = Look.FontOf(how.Face);
+            text.fontSize = PixelsOf(how);
+            return text.CalcSize(new GUIContent(what)).x / Scale;
+        }
+
         /// <summary>The text, or as much of its beginning as fits in this width, with an ellipsis. It makes new ones, so keep the answer.</summary>
         /// <param name="wide">For 1080 lines.</param>
         public string Shorten(string what, Lettering how, float wide)

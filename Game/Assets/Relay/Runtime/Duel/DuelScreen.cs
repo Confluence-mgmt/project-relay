@@ -60,11 +60,19 @@ namespace Relay.Game
         /// <summary>What the player has set. Every change counts at once.</summary>
         public GameSettings Settings { get; private set; } = new GameSettings();
 
+        /// <summary>Where he sets it. There is one, whoever opens it, or two of them would write over each other's file.</summary>
+        public SettingsWindow SettingsWindow => settings.Window;
+
         /// <summary>Draws the spec of each hero beside his face. Null as long as there are none.</summary>
         public IHeroMarks Marks { get; set; }
 
         /// <summary>Shows also what is only for us who build it. The start script says so, see <see cref="LaunchOptions.TestArgument"/>.</summary>
         public bool IsTesting { get; set; }
+
+        /// <summary>
+        /// Other screens lie around the match, see <see cref="LobbyWindow"/>. They choose the seat and play again, so nothing here offers it.
+        /// </summary>
+        public bool IsLed { get; set; }
 
         /// <summary>False while the map is made. Then nobody can join yet.</summary>
         public bool IsReady => rules != null;
@@ -100,8 +108,33 @@ namespace Relay.Game
             else Begin(DuelRules.Of(options.IsPractice));
         }
 
+        /// <summary>
+        /// Other screens lie around the match, see <see cref="LobbyWindow"/>. From then on Escape is theirs when no window of the match wants it, and they open the settings.
+        /// </summary>
+        /// <param name="below">Asked last, after the shop and whatever else a match has.</param>
+        /// <param name="above">Asked first.</param>
+        public void PutAround(IGameWindow below, IGameWindow above)
+        {
+            Windows.Remove(settings.Opener);
+            Windows.Remove(settings);
+            Windows.Insert(0, below);
+            Windows.Add(above);
+        }
+
         /// <summary>Makes the rules beside the window. Nobody can join before they are there.</summary>
         public void Load(Func<OwnHeroRules> make) => loading = Task.Run(make);
+
+        /// <summary>The map could not be made, and there will be no match in this window.</summary>
+        public bool HasFailed => hasFailed;
+
+        private void EndLoading()
+        {
+            Task<OwnHeroRules> done = loading;
+            loading = null;
+            hasFailed = done.IsFaulted;
+            if (hasFailed) Debug.LogException(done.Exception.InnerException);
+            else Begin(done.Result);
+        }
 
         private void Begin(OwnHeroRules made)
         {
@@ -143,20 +176,33 @@ namespace Relay.Game
             Session = new DuelSession(connect, options.MatchId, seat, shapes.IsOpen, rules, options.Name);
         }
 
+        /// <summary>Takes a seat that a token opens. When the line is lost, it takes another token and another channel.</summary>
+        public void Join(IChannel channel, ulong matchId, int seat, ReadOnlyMemory<byte> token)
+        {
+            Session?.Dispose();
+            Session = new DuelSession(() => channel, matchId, seat, shapes.IsOpen, rules, null, token);
+        }
+
+        /// <summary>Out of the match, and nothing of it stays on the screen.</summary>
+        public void Leave()
+        {
+            if (Session == null) return;
+            Session.Dispose();
+            Session = null;
+            Forget();
+        }
+
         private void Update()
         {
             if (view == null) return;
             if (loading != null)
             {
-                if (!loading.IsCompleted) return;
-                Task<OwnHeroRules> done = loading;
-                loading = null;
-                hasFailed = done.IsFaulted;
-                if (hasFailed) Debug.LogException(done.Exception.InnerException);
-                else Begin(done.Result);
+                // Other screens do not have to wait for the map. Nobody can join before it is there.
+                if (!loading.IsCompleted && !IsLed) return;
+                if (loading.IsCompleted) EndLoading();
             }
             for (int i = 0; i < Windows.Count; i++) Windows[i].Update(picture, Time.unscaledTime);
-            if (hasFailed) return;
+            if (hasFailed && !IsLed) return;
             DuelControls.Keys = Settings.Keys;
             DuelButtons pressed = DuelControls.Read(picture);
             // The uppermost window is asked first, and before anything else: what is meant for it is no order, and begins no match either.
@@ -164,7 +210,7 @@ namespace Relay.Game
             hasKeys = pressed.HasKeys;
             if (Session == null)
             {
-                if (MatchNetwork.ConnectLocal != null && pressed.Seat is int seat) Join(() => MatchNetwork.ConnectLocal(options.Port), seat);
+                if (!IsLed && MatchNetwork.ConnectLocal != null && pressed.Seat is int seat) Join(() => MatchNetwork.ConnectLocal(options.Port), seat);
                 return;
             }
 
@@ -178,13 +224,13 @@ namespace Relay.Game
             Follow();
         }
 
-        private bool IsAgainAsked(in DuelButtons pressed) => pressed.Again
-            || Session.Client.State.Result != null && pressed.LeftClick && MatchScreens.IsOnButton(picture, match.Panel.IsMatch && Session.Who.IsKnown, DuelControls.At());
+        private bool IsAgainAsked(in DuelButtons pressed) => !IsLed && (pressed.Again
+            || Session.Client.State.Result != null && pressed.LeftClick && MatchScreens.IsOnButton(picture, match.Panel.IsMatch && Session.Who.IsKnown, DuelControls.At()));
 
         // Another match, or the same one after the connection broke. Nothing on the screen may come from the one before.
         private void Forget()
         {
-            shown = Session.Client;
+            shown = Session?.Client;
             isWelcomed = false;
             poses.Clear();
             bars.Clear();
@@ -291,13 +337,13 @@ namespace Relay.Game
         {
             if (Session == null)
             {
-                hud.DrawTitle(picture, "Project Relay", hasFailed ? NoMap : loading != null ? Loading : MatchNetwork.ConnectLocal == null ? NoNetwork : Choose);
+                if (!IsLed) hud.DrawTitle(picture, "Project Relay", hasFailed ? NoMap : loading != null ? Loading : MatchNetwork.ConnectLocal == null ? NoNetwork : Choose);
                 return;
             }
             ClientState state = Session.Client.State;
             if (state.Result != null)
             {
-                screens.DrawEnd(hud.Pen, picture, Session, match.Panel, state.Result, DuelControls.At(), Marks);
+                screens.DrawEnd(hud.Pen, picture, Session, match.Panel, state.Result, DuelControls.At(), Marks, !IsLed);
                 return;
             }
             // Also while everybody waits for the start.

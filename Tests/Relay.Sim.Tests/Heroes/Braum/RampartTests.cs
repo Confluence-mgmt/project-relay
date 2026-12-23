@@ -125,6 +125,17 @@ namespace Relay.Sim.Tests.Heroes.Braum
                 Assert.Equal(At(toX, toY), match.Until(Falls + 1).Enemy.Position); // and nothing moves him again
             }
 
+            // Between two friends of Braum there is no room on either side, and the ends are three metres away: to the nearer side all the same, and they make room.
+            foreach (var (y, toX) in new[] { (0, 4_750), (1_000, 4_750) })
+            {
+                var held = Match(At(4_000, y));
+                (held.World.Heroes[1].Position, held.World.Heroes[2].Position) = (At(2_950, y), At(5_050, y));
+                held.Until(Rise + 1);
+                Assert.InRange(held.Enemy.Position.X, toX, toX + 100);
+                Assert.InRange(Math.Abs(held.Enemy.Position.Y - y), 0, 100);
+                Assert.True((held.Enemy.Position - held.World.Heroes[2].Position).Length >= 1_000);
+            }
+
             // Minions, a camp, and a minion that comes to the map while it stands.
             var battle = new Combat.UnitBattle(hero: BraumKit.Practice).Place(0, 0, 0);
             int early = battle.Minion(Team.Red, 4_100, 0), late = 0;
@@ -202,6 +213,26 @@ namespace Relay.Sim.Tests.Heroes.Braum
 
             var shot = Match(Archer, At(8_500, 0)).At(Rise - 8, Verb.AttackTarget, target: 1, seat: 3).Until(Rise + 20);
             Assert.Empty(shot.LossesOf(shot.Hero));
+        }
+
+        /// <summary>A wall and a seam behind another one are as hidden as a hero there. The own ones never are, and none hides itself.</summary>
+        [Fact]
+        public void Nobody_sees_a_wall_behind_a_wall()
+        {
+            var open = new SightMap(Array.Empty<MapRect>(), Array.Empty<MapRect>());
+            var world = new WorldState(1, Enumerable.Repeat(BraumKit.Practice, 6).ToArray()) { Tick = 10 };
+            foreach (var hero in world.Heroes) hero.Position = At(hero.Team == Team.Blue ? 0 : 6_000, 0);
+            Rampart Wall(Team team, int x, int length, int rise) => new Rampart(team, 0, 0, At(x, 0), Direction.From(At(1, 0)), length, 500, rise, 500);
+            foreach (int rise in new[] { 0, 20 }) // a wall, a seam
+            foreach (var (length, isSeen) in new[] { (5_000, false), (12_000, true) }) // the ends of the long one look out on both sides
+            {
+                world.SetRamparts(new[] { Wall(Team.Blue, 3_000, 5_000, 0), Wall(Team.Red, 4_500, length, rise) });
+                Assert.Equal(isSeen, TeamSight.Sees(world, open, Team.Blue, world.Ramparts[1]));
+                Assert.True(TeamSight.Sees(world, open, Team.Red, world.Ramparts[1]));
+                Assert.Equal(isSeen, TeamSight.CanSee(world, open, new Viewer(At(0, 0), Vision.HeroRadiusMm), world.Ramparts[1]));
+            }
+            world.SetRamparts(new[] { Wall(Team.Blue, 3_000, 5_000, 20), Wall(Team.Red, 4_500, 5_000, 0) });
+            Assert.True(TeamSight.Sees(world, open, Team.Blue, world.Ramparts[1])); // a seam hides nothing
         }
 
         [Fact]
@@ -345,6 +376,69 @@ namespace Relay.Sim.Tests.Heroes.Braum
                 if (tick is > 45 and < 91) Assert.InRange(enemy.Position.X, 2_750, 2_760);
             }
             Assert.InRange(enemy.Position.X, 0, 2_000);
+        }
+
+        /// <summary>
+        /// He goes past the walls that follow on from the next one, and no further ahead: one that stands behind a free stretch, or that nobody can get past,
+        /// does not make him stand at the first.
+        /// </summary>
+        [Fact]
+        public void A_wall_further_on_does_not_stop_him_at_the_near_one()
+        {
+            Vec2 from = At(-5_722, 26_395), to = At(40_091, -8_294);
+            var way = new List<Vec2>();
+            new PathFinder(RealMap.Grid).Find(MapSide.West, from, to, way);
+            Assert.True(way.Count >= 4);
+            Rampart Over(Vec2 a, Vec2 b, int far)
+            {
+                var ahead = Direction.From(b - a);
+                return new Rampart(Team.Blue, 0, 0, a + ahead.Offset(far), ahead, 5_000, 500, 0, 5_000);
+            }
+            Vec2[] Walk(params Rampart[] walls)
+            {
+                var idle = new IdleStages();
+                var world = new WorldState(1, Enumerable.Repeat(BraumKit.Practice, 6).ToArray());
+                for (int seat = 1; seat < 6; seat++) world.Heroes[seat].Position = At(-40_000 + seat * 1_200, -26_000);
+                world.Heroes[0].Position = from;
+                var match = new Simulation(world, new StageSet { Lanes = idle, Camps = idle, Economy = idle, Smith = idle, Ending = idle }, TestField.Map, field: TestField.Crossroads);
+                world.SetRamparts(walls);
+                return Enumerable.Range(0, 60).Select(tick =>
+                {
+                    match.Step(tick == 0 ? new[] { new StampedCommand(0, new Command(0, 1, 0, Verb.Move, EntityIds.None, to.X, to.Y)) } : Array.Empty<StampedCommand>());
+                    return world.Heroes[0].Position;
+                }).ToArray();
+            }
+            var near = Over(from, way[0], 4_000);
+            var alone = Walk(near);
+            Assert.True((alone[^1] - from).Length > 7_000); // past it
+            Assert.Equal(alone, Walk(near, Over(way[^2], way[^1], 3_000)));
+
+            // On every stretch in turn, and on all of them: he may walk another way, but he never stands still at the first.
+            var further = Enumerable.Range(1, way.Count - 1).Select(i => Over(way[i - 1], way[i], (int)(way[i] - way[i - 1]).Length / 2)).ToArray();
+            foreach (var walls in further.Select(w => new[] { near, w }).Append(further.Prepend(near).ToArray()))
+            {
+                var places = Walk(walls);
+                Assert.True((places[^1] - from).Length > 7_000, $"{places[^1]} with another at {walls[^1].Place}");
+            }
+        }
+
+        /// <summary>His own press must not tell him of a wall that his team does not see: it only comes nearer for one that it sees.</summary>
+        [Fact]
+        public void A_press_says_nothing_of_a_hidden_wall()
+        {
+            foreach (var (isHidden, place) in new[] { (true, At(5_000, 0)), (false, At(4_500, 0)) })
+            {
+                var sight = new SightMap(isHidden ? new[] { new MapRect(At(2_000, -30_000), At(2_100, 30_000)) } : Array.Empty<MapRect>(), Array.Empty<MapRect>());
+                var grid = new NavGrid(At(-72_000, -40_000), 576, 320, Enumerable.Repeat(true, 576 * 320).ToArray(), 500);
+                var world = new WorldState(1, Enumerable.Repeat(BraumKit.Practice, 6).ToArray());
+                for (int seat = 1; seat < 6; seat++) world.Heroes[seat].Position = At(60_000, seat * 1_300);
+                world.Heroes[0].Position = At(0, 0);
+                var match = new Simulation(world, new MatchMap(sight, new[] { grid }));
+                world.SetRamparts(new[] { new Rampart(Team.Red, 0, 0, At(5_000, 0), Direction.From(At(1, 0)), 5_000, 500, -1, 500) });
+                Assert.Equal(isHidden, !TeamSight.Sees(world, sight, Team.Blue, world.Ramparts[0]));
+                match.Step(new[] { new StampedCommand(0, new Command(0, 1, 0, Verb.CastR, EntityIds.None, 5_000, 0)) });
+                Assert.Equal(place, world.Ramparts[^1].Place);
+            }
         }
 
         /// <summary>

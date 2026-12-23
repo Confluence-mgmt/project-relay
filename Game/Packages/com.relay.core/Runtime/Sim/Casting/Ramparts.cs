@@ -13,16 +13,19 @@ namespace Relay.Sim
 
         private const int BackMm = 250;
 
+        /// <summary>From one side of a wall to the other. Nobody is thrown further only because others stand in the way.</summary>
+        private const int AcrossMm = 1_600;
+
         /// <summary>
         /// The seam where he points, at most <see cref="WallDef.RangeMm"/> away. Its middle has to be on open ground: if it is not, it comes nearer to him until it is.
-        /// Its ends may reach into the forest, or no way through the jungle could ever be shut. False when it would touch a gate, a core or a fountain,
+        /// A wall counts for that only when his team sees it, or his own press would tell him of it. Its ends may reach into the forest, or no way through the jungle could ever be shut. False when it would touch a gate, a core or a fountain,
         /// stand on the middle of the pit, or off the map.
         /// </summary>
         internal static bool TryPlace(WorldState world, TickData tick, HeroState hero, int castId, Vec2 aim, WallDef wall, out Rampart rampart)
         {
             if (!Direction.TryFrom(aim, out Direction way)) way = hero.Facing;
             int far = (int)Math.Clamp(aim.Length, NearestMm, wall.RangeMm);
-            while (far > NearestMm && tick.Terrain.StopsShot(hero.Position + way.Offset(far), hero.Position + way.Offset(far), out _)) far = Math.Max(far - BackMm, NearestMm);
+            while (far > NearestMm && IsTaken(hero.Position + way.Offset(far))) far = Math.Max(far - BackMm, NearestMm);
             Rampart there = rampart = new Rampart(hero.Team, hero.EntityId, castId, hero.Position + way.Offset(far), way, wall.LengthMm, wall.WidthMm,
                 world.Tick + wall.RiseTick, world.Tick + wall.RiseTick + wall.Ticks);
             if (!Crossroads.Contains(rampart.Place)) return false; // he stands on the very edge
@@ -32,6 +35,10 @@ namespace Relay.Sim
                 if (world.Structures[i].IsAlive && Covers(world.Structures[i].Place, LaneNumbers.Of(world.Structures[i].Kind).RadiusMm + NavGrid.CellMm)) return false;
             return !(tick.Field is MatchField field && (Covers(field.Fountain(Team.Blue), FountainRules.RadiusMm) || Covers(field.Fountain(Team.Red), FountainRules.RadiusMm)
                 || Covers(SmithState.Place, NearestMm)));
+
+            bool IsTaken(Vec2 at) => tick.Terrain is RampartTerrain ramparts
+                ? ramparts.Ground.StopsShot(at, at, out _) || ramparts.IsSeenAt(hero.Team, at)
+                : tick.Terrain.StopsShot(at, at, out _);
 
             bool Covers(Vec2 middle, int radius) => there.Overlaps(middle, middle, radius);
         }
@@ -65,13 +72,14 @@ namespace Relay.Sim
             if (world.Ramparts.Length == 0) return;
             tick.Terrain = RampartTerrain.On(tick.Terrain, world, tick.Sight, world.Tick + 1);
             if (!(tick.Terrain is RampartTerrain terrain)) return;
-            // Rather to a side where nobody stands. Those who have to move too do not count, or it would matter who is first.
+            // Rather to a side where nobody stands, if it is not far. Otherwise to the nearest one, and the bodies push apart. Those who have to move too do not count, or it would matter who is first.
             var moved = Array.FindAll(world.Heroes, h => h.IsAlive && terrain.IsInside(h.Position, h.Def.RadiusMm));
             var standing = Array.FindAll(world.Heroes, h => h.IsAlive && Array.IndexOf(moved, h) < 0);
             foreach (var hero in moved)
             {
                 bool IsTaken(Vec2 at) => Array.Exists(standing, h => Separation.Overlap(at, h.Position, h.Def.RadiusMm + hero.Def.RadiusMm));
-                if (!terrain.TryAside(hero.Position, hero.Position, hero.Def.RadiusMm, out Vec2 place, IsTaken) && !IsMoved(hero.Position, hero.Def.RadiusMm, out place)) continue;
+                bool isFree = terrain.TryAside(hero.Position, hero.Position, hero.Def.RadiusMm, out Vec2 place, IsTaken) && Ranges.InRange(hero.Position, place, AcrossMm);
+                if (!isFree && !IsMoved(hero.Position, hero.Def.RadiusMm, out place)) continue;
                 hero.Position = place;
                 hero.MoveRemainder = default;
                 // As with every push, a dash ends here (SPEC section 38).

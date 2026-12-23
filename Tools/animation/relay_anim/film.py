@@ -32,7 +32,8 @@ class Take:
     def __init__(self, ticks, moves, path, face, post=None, blends=None, extra=(), shots=(), bolts=(), blocks=()):
         self.ticks, self.path, self.face, self.post, self.extra = ticks, path, face, post, extra; self.shots, self.bolts, self.blocks = list(shots), list(bolts), list(blocks); self.moves = []; self.hits = []; self.blend = blends or {}
         for t0, name, fx, lands in moves:
-            c = Clip(name)
+            base, _, d = name.partition("@"); c = Clip(base, int(d) if d else None)
+            if d: c.legs = gait.Legs(path, face, lambda t, d=float(d): d, gait.Style(**c.src.get("style", {})))
             if c.src["legs"] == "run": c.legs = gait.Legs(lambda t: path(t), face, lambda t: 0., gait.Style(**c.src.get("style", {}))); c.shift = t0
             self.moves.append((t0, c, fx))
             if lands: self.hits += [(t0+h, s, fx, h == max(c.hits) and len(c.hits) > 1) for h, s in zip(c.hits, c.src.get("hands", "r"*9))]
@@ -51,6 +52,9 @@ class Take:
             if c.src["legs"] == "run":
                 from .clip import join
                 return join(c.body.at((t) % c.ticks), c.legs.at(t))
+            if c.direction is not None:
+                from .clip import join
+                return join(c.body.at(min(max(q, 0), c.ticks)), c.legs.at(t))
             return c.controls(q % c.ticks if c.loop else min(max(q, 0), c.ticks))
         c = one(i); t0 = self.moves[i][0]; n = self.blend.get(i, 3)
         return mix(one(i-1), c, 1-(1-min(1, (t-t0)/n))**2 if n else 1) if i and t-t0 < n else c
@@ -103,6 +107,10 @@ def takes(name):
         kick = r0+27; start = land + FWD_of(aim)*.9; gone = float(np.linalg.norm(post-start[:2]))
         return Take(222, [(0, "jinwoo_idle", None, False), (14, "jinwoo_w", "w", False), (17, "jinwoo_w_block", "w_block", False), (41, "jinwoo_idle", None, False), (49, "jinwoo_e", "e", False), (67, "jinwoo_e", "e", False), (80, "jinwoo_idle", None, False), (r0, "jinwoo_r", "r", False), (r0+45, "jinwoo_idle", None, False), (146, "jinwoo_victory", "victory", False)],
                     path, face, post, {1: 0, 2: 1, 4: 1, 5: 2, 7: 2, 8: 0}, shots=[(kick, start, aim, gone)], bolts=[(9, 17, A + FWD_of(right)*7.5 + v(0, 0, 1.15), A + FWD_of(right)*.75 + v(0, 0, 1.15))], blocks=[17])
+    if name == "three":      # stunned, then falls
+        p = v(-.3, .1, 0); return Take(160, [(0, "jinwoo_idle", None, False), (24, "jinwoo_stun", None, False), (78, "jinwoo_death", None, False)], lambda t: p, lambda t: -125., None, {1: 2, 2: 2})
+    if name == "four":       # Q while he runs: ahead, then again to the side
+        aim = -90.; go = FWD_of(aim)*5.5/30; return Take(76, [(0, "jinwoo_run", None, False), (8, "jinwoo_q@0", "q", False), (65, "jinwoo_run", None, False)], lambda t: v(-6.6, .3, 0)+go*t, lambda t: aim, None, {1: 2, 2: 4})
     raise SystemExit(f"no take called {name}")
 
 

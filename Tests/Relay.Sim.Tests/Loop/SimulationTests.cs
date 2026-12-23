@@ -334,7 +334,7 @@ namespace Relay.Sim.Tests.Loop
 
             // Two runs in one program can agree and still differ from another computer. This value must be the same everywhere.
             // It changes only when the rules or the state change on purpose. Then old replays are incompatible.
-            Assert.Equal("c0ff605322d728b2", first[^1].ToString("x16"));
+            Assert.Equal("8b820663da59deda", first[^1].ToString("x16"));
         }
 
         [Fact]
@@ -382,12 +382,12 @@ namespace Relay.Sim.Tests.Loop
         {
             const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
             foreach (var stage in new[] { typeof(CommandIntake), typeof(MovementStage), typeof(CombatStage), typeof(CastingStage), typeof(ProjectileStage),
-                typeof(LaneStage), typeof(CampStage), typeof(EconomyStage), typeof(EndingStage) })
+                typeof(LaneStage), typeof(CampStage), typeof(EconomyStage), typeof(EndingStage), typeof(RecallStage) })
                 // Except working memory, see Stages.cs. That a match can go on from a copy is what A_copy_... tests.
                 Assert.Empty(stage.GetFields(all).Where(f => !f.IsLiteral && !(f.IsInitOnly && !f.IsStatic && f.Name.StartsWith("_work"))).Select(f => $"{stage.Name}.{f.Name}"));
 
             var kept = new[] { typeof(WorldState), typeof(ICommandIntake), typeof(IMovementStage), typeof(ICombatStage), typeof(ICastingStage), typeof(IProjectileStage), typeof(ITerrain[]), typeof(SightMap),
-                typeof(ILaneStage), typeof(ICampStage), typeof(IEconomyStage), typeof(IEndingStage), typeof(MatchField) };
+                typeof(ILaneStage), typeof(ICampStage), typeof(IEconomyStage), typeof(IEndingStage), typeof(IRecallStage), typeof(MatchField) };
             Assert.All(typeof(Simulation).GetFields(all).Where(f => !f.IsLiteral), f =>
             {
                 Assert.True(f.IsInitOnly, f.Name);

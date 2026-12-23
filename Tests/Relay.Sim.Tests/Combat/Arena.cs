@@ -17,13 +17,14 @@ namespace Relay.Sim.Tests.Combat
         /// <summary>Red, one metre east of <see cref="Hero"/>.</summary>
         public HeroState Enemy => World.Heroes[3];
 
-        public WorldState World { get; } = TestWorlds.New();
+        public WorldState World { get; }
 
         /// <summary>Every event of every tick so far.</summary>
         public List<SimEvent> Events { get; } = new List<SimEvent>();
 
-        public Arena()
+        public Arena(WorldState? world = null)
         {
+            World = world ?? TestWorlds.New();
             World.Tick = 100;
             Hero.Position = new Vec2(0, 0);
             Enemy.Position = new Vec2(1000, 0);

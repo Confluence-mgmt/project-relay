@@ -359,7 +359,8 @@ namespace Relay.Sim
         /// <para>A status with the same kind, source and amount as one the target has only moves its end, never earlier.
         /// Any other is added. A push moves the target up to <see cref="ITerrain.StopOf"/> and sets DashStopped if its Cast moves it on this tick (ruling R21).</para>
         /// <para>Minions, structures and camps take their hits by their own rules: <see cref="MinionState.Hit"/>, <see cref="StructureState.Hit"/>
-        /// (escort, immunity) and <see cref="CampState.Hit"/>, which only heroes hurt. There is a Damage event if any HP was lost, and nothing for
+        /// (escort, immunity) and <see cref="CampState.Hit"/>, which only heroes in its ring hurt. After all hits, a camp whose attack was
+        /// blocked kneels (<see cref="CampState.Break"/>). There is a Damage event if any HP was lost, and nothing for
         /// statuses, pushes and executes. A camp that wakes is announced here (CampWoke). What a team sees of a camp is looked up before the
         /// first hit, so nobody loses it by dying on this tick.</para>
         /// <para>Everyone who dies is added to <see cref="TickData.Deaths"/>.</para>

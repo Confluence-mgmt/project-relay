@@ -20,7 +20,7 @@ namespace Relay.Sim.Tests.Bots
             var (simulation, bots) = Six(BotSkill.Strong);
             var world = simulation.World;
             int hiddenHeroes = 0, seenHeroes = 0, hiddenMinions = 0, hiddenCamps = 0, differentTimers = 0;
-            while (world.Tick < 3_600)
+            while (world.Tick < 5_400)
             {
                 if (world.Tick % 90 == 0)
                 {

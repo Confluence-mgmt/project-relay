@@ -158,7 +158,7 @@ namespace Relay.Game
             Rect area = HudPen.Area(view);
             bool isOvertime = Panel.Phase.Status == MatchStatus.Overtime;
             smithBar.Draw(pen, area, area.y + (ScoreBar.Height + 4f + (isOvertime ? 36f : 0f)) * pen.Scale, Smith, session.Clock.Now, session.Who, session.Client.HeroId);
-            smithBar.DrawKey(pen, view, Smith, heroes, session.Client.HeroId, claimKey.IsHeld);
+            smithBar.DrawKey(pen, view, Smith, heroes, session.Client.HeroId, claimKey);
         }
 
         /// <summary>F, and where the rams go.</summary>

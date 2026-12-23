@@ -74,7 +74,7 @@ namespace Relay.Game
         }
 
         /// <summary>The key, only for whoever could use it: he kneels, and the own hero lives and is near. While he claims, the two roads.</summary>
-        public void DrawKey(HudPen pen, Camera view, SmithShow smith, IReadOnlyList<HeroPose> heroes, int ownHeroId, bool isHeld)
+        public void DrawKey(HudPen pen, Camera view, SmithShow smith, IReadOnlyList<HeroPose> heroes, int ownHeroId, ClaimKey held)
         {
             if (!smith.IsKneeling || !Interpolation.TryFind(heroes, ownHeroId, out HeroPose own) || !own.IsAlive || own.Position.Length > Near) return;
             float unit = pen.Scale;
@@ -89,9 +89,9 @@ namespace Relay.Game
             }
             bool isInReach = SmithShow.IsInReach(own.Position);
             var key = new Rect(at.x - 24f * unit, at.y, 48f * unit, 48f * unit);
-            pen.DrawPlate(key, isInReach ? isHeld ? Look.Parchment : Look.Brass : Look.Plate);
+            pen.DrawPlate(key, isInReach ? held.IsHeld && !held.IsTooOld ? Look.Parchment : Look.Brass : Look.Plate);
             pen.Put(key, "F", Look.Key, isInReach ? Look.Hollow : Look.Quiet);
-            pen.Write(new Rect(key.x - 78f * unit, key.y + 12f * unit, 74f * unit, 24f * unit), isInReach ? "Hold" : "Closer", Look.Body, isInReach ? Look.Parchment : Look.Quiet);
+            pen.Write(new Rect(key.x - 78f * unit, key.y + 12f * unit, 74f * unit, 24f * unit), !isInReach ? "Closer" : held.IsTooOld ? "Again" : "Hold", Look.Body, isInReach ? Look.Parchment : Look.Quiet);
         }
 
         private static void Road(HudPen pen, Rect where, string name, bool isChosen)

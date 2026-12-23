@@ -1,6 +1,7 @@
 using Relay.Client;
 using Relay.Protocol;
 using Relay.Sim;
+using UnityEngine;
 
 namespace Relay.Game
 {
@@ -13,10 +14,20 @@ namespace Relay.Game
         /// <summary>F is down, as far as this match knows.</summary>
         public bool IsHeld { get; private set; }
 
+        /// <summary>He holds it, and for so long that no claim will come of it any more: it must be pressed while the Smith kneels (ruling R27).</summary>
+        public bool IsTooOld => IsHeld && Time.realtimeSinceStartupAsDouble > pressedAt + AnswerSeconds;
+
+        private const double AnswerSeconds = 0.5; // there and back on a bad line
+        private double pressedAt;
+
         public void Follow(MatchClient client, in DuelButtons pressed, SmithShow smith)
         {
             if (client.State.Newest?.Match == null) return;
-            if (pressed.Claim) IsHeld = client.Claim();
+            if (pressed.Claim)
+            {
+                IsHeld = client.Claim();
+                pressedAt = Time.realtimeSinceStartupAsDouble;
+            }
             else if (IsHeld && !pressed.HoldsClaim)
             {
                 client.LetGo();

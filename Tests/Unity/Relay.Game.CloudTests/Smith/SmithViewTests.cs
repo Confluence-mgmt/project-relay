@@ -224,6 +224,26 @@ namespace Relay.Game.Tests
             Assert.IsTrue(Says("You were hit. Claim stopped"));
         }
 
+        /// <summary>Who has held F since before the Smith knelt gets no claim (ruling R27), so he is told to press again.</summary>
+        [Test]
+        public void An_old_press_is_told()
+        {
+            Join();
+            server.Smith = Smith(1);
+            Play(Spawn + 500, Spawn + 502);
+            Keyboard.current.fKey.isPressed = Keyboard.current.fKey.wasPressedThisFrame = true;
+            Engine.Frame();
+            server.Smith = Smith(2);
+            Play(Spawn + 504, Spawn + 508);
+            Assert.IsTrue(Words().Contains("Hold") && !Words().Contains("Again"), "the answer may still come");
+            Play(Spawn + 510, Spawn + 540);
+            Assert.IsTrue(Words().Contains("Again") && !Words().Contains("Hold"));
+            Keyboard.current.fKey.isPressed = false;
+            Engine.Frame();
+            Engine.Frame();
+            Assert.IsTrue(Words().Contains("Hold"));
+        }
+
         /// <summary>1 and 2, or a click on the small map, only while he claims. Outside of it they mean nothing.</summary>
         [Test]
         public void Where_the_rams_should_go()

@@ -40,12 +40,15 @@ namespace Relay.Rooms
         AcceptSwap,
         RefuseSwap,
 
-        /// <summary>Leader only, like the seven after it. On one free seat.</summary>
+        /// <summary>Leader only, like the eight after it. On one free seat.</summary>
         AddBot,
         FillWithBots,
 
         /// <summary>Takes a bot away.</summary>
         ClearSeat,
+
+        /// <summary>How strong all bots of the room are, with <see cref="RoomRequest.BotLevel"/>. It stays for the next match.</summary>
+        SetBotLevel,
 
         /// <summary>
         /// The player with this <see cref="RoomRequest.Guest"/> number, wherever he sits by now, and also when he has just gone out by himself. The code does not
@@ -81,7 +84,9 @@ namespace Relay.Rooms
     /// <param name="Seat">0 to 5, for the actions that name one. For an answer to a swap: who asked.</param>
     /// <param name="Guest">The number of a player, for <see cref="RoomAction.TakeOut"/> and <see cref="RoomAction.LetBackIn"/>.</param>
     /// <param name="Order">For <see cref="RoomAction.PreviewHero"/>: larger with each one, so that an older one that arrives late never wins.</param>
-    public sealed record RoomRequest(Guid Id, long Expects, RoomAction Action, int Seat = -1, string? Hero = null, int Guest = 0, long Order = 0);
+    /// <param name="BotLevel">For <see cref="RoomAction.SetBotLevel"/>, one of <see cref="RoomSettings.BotLevels"/>.</param>
+    public sealed record RoomRequest(Guid Id, long Expects, RoomAction Action, int Seat = -1, string? Hero = null, int Guest = 0, long Order = 0,
+        string? BotLevel = null);
 
     public enum RoomOutcome
     {
@@ -120,6 +125,7 @@ namespace Relay.Rooms
 
         /// <summary>A number that is no action, from another version or from someone who tries things.</summary>
         NoSuchAction,
+        NoSuchBotLevel,
     }
 
     /// <summary>What a player gets back for anything he sends.</summary>
@@ -141,9 +147,10 @@ namespace Relay.Rooms
     /// <param name="Winner">Of the last match. Null for a draw, or before the first one.</param>
     /// <param name="LeaderPassesAtMs">The leader has done nothing for long, and at this moment somebody else leads. Null as long as nobody has to be warned.</param>
     /// <param name="TakenOut">The numbers of those who may not come back. Only the leader is told.</param>
+    /// <param name="BotLevel">How strong the bots are, here and in the match.</param>
     public sealed record RoomView(string Code, long Revision, RoomPhase Phase, long? EndsAtMs, int YourSeat, int LeaderSeat,
         IReadOnlyList<SeatView> Seats, IReadOnlyList<SwapView> Swaps, RoomNote Note, IReadOnlyList<int> NoteSeats, ulong? MatchId, RoomSide? Winner,
-        long? LeaderPassesAtMs, IReadOnlyList<int> TakenOut);
+        long? LeaderPassesAtMs, IReadOnlyList<int> TakenOut, string BotLevel);
 
     /// <param name="Guest">A number in this room, to tell people apart. The same when he comes back. 0 for a bot or nobody. The service puts a name to it.</param>
     /// <param name="HasSaidYes">To the ready check, or to playing again.</param>
@@ -155,7 +162,7 @@ namespace Relay.Rooms
 
     /// <summary>What a match server has to start. For the service only: here are the real IDs.</summary>
     /// <param name="Leader">Of the room, now.</param>
-    public sealed record MatchPlan(ulong MatchId, IReadOnlyList<PlannedSeat> Seats, PlayerId Leader);
+    public sealed record MatchPlan(ulong MatchId, IReadOnlyList<PlannedSeat> Seats, PlayerId Leader, string BotLevel);
 
     /// <param name="Player">Null for a bot.</param>
     public sealed record PlannedSeat(int Seat, PlayerId? Player, string Hero);
@@ -173,7 +180,7 @@ namespace Relay.Rooms
         ulong NewMatchId();
     }
 
-    public sealed class RoomSettings
+    public sealed record RoomSettings
     {
         /// <summary>SPEC section 37. A match can only be played with heroes that exist, so the service hands in fewer until then. At least three.</summary>
         public IReadOnlyList<RoomHero> Heroes { get; init; } = new[]
@@ -181,6 +188,12 @@ namespace Relay.Rooms
             new RoomHero("jinwoo", RoomRole.Jungle), new RoomHero("braum", RoomRole.Solo), new RoomHero("kite", RoomRole.Carry),
             new RoomHero("sable", RoomRole.Solo), new RoomHero("vex", RoomRole.Jungle), new RoomHero("mira", RoomRole.Carry),
         };
+
+        /// <summary>What a leader can choose from, by the names that the match server knows. A new level is one more name here.</summary>
+        public IReadOnlyList<string> BotLevels { get; init; } = new[] { "beginner", "regular", "strong" };
+
+        /// <summary>Of a new room, one of <see cref="BotLevels"/>.</summary>
+        public string BotLevel { get; init; } = "regular";
 
         public long ReadyCheckMs { get; init; } = 20_000;
         public long PickMs { get; init; } = 35_000;

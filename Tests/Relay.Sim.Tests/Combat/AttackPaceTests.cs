@@ -146,5 +146,22 @@ namespace Relay.Sim.Tests.Combat
             Assert.Equal((5_900, 5_900), (arena.Hero.SpeedMmPerSec, HeroEffects.WalkingSpeed(arena.Hero)));
             Assert.Equal(5_500, At(1, With(Plus(StatKind.MoveSpeed, 400))).Hero.SpeedMmPerSec);
         }
+
+        /// <summary>The real items, as he buys them: Kite in Quick Soles walks and shoots faster at once, in Clear Soles her buttons come back sooner.</summary>
+        [Fact]
+        public void Items_count_from_the_moment_he_has_them()
+        {
+            var hero = World(KiteKit.Hero).Heroes[0];
+            int q = hero.Def.Q!.CooldownTicks;
+            Assert.Equal((5_400, 2_600, q), (hero.SpeedMmPerSec, hero.BasicHundredths, hero.CooldownTicksOf(hero.Def.Q)));
+            Buy(ItemId.QuickSoles);
+            Assert.Equal((5_800, 2_600 * 100 / 114, q), (hero.SpeedMmPerSec, hero.BasicHundredths, hero.CooldownTicksOf(hero.Def.Q)));
+            hero.Trade(bag => bag.Sell(ItemTable.BootsSlot, isOpen: true));
+            Assert.Equal((5_400, 2_600), (hero.SpeedMmPerSec, hero.BasicHundredths));
+            Buy(ItemId.ClearSoles);
+            Assert.Equal((5_800, 2_600, (q * 100 + 107) / 108), (hero.SpeedMmPerSec, hero.BasicHundredths, hero.CooldownTicksOf(hero.Def.Q)));
+
+            void Buy(ItemId item) => Assert.Equal(ShopRefusal.None, hero.Trade(bag => bag.Buy(item, 100_000, isOpen: true)));
+        }
     }
 }

@@ -11,7 +11,7 @@ namespace Relay.Sim.Tests.Stats
         [InlineData("Braum", "1100+45 35+2 32+1.25 92+2.5 120 5000 2200 3300 9")]
         [InlineData("Kite", "830+33 18+1.25 26+1 76+2.5 200 5400 7000 2600 6")]
         [InlineData("Sable", "865+34 18+1.25 28+1 68+2 100 5100 6000 3150 7")]
-        [InlineData("Vex", "880+36 23+1.5 30+1 86+3 150 5800 1900 2700 6")]
+        [InlineData("Vex", "940+36 23+1.5 30+1 86+3 150 5800 1900 2700 6")]
         [InlineData("Mira", "950+36 20+1.25 30+1 79+2 100 5200 5500 2850 6")]
         public void Heroes(string name, string expected)
         {
@@ -78,7 +78,7 @@ namespace Relay.Sim.Tests.Stats
             const int minute = 1_800;
             foreach (var (kind, health, damage) in new[] { (UnitKind.MeleeMinion, 4, 104), (UnitKind.RangedMinion, 4, 104), (UnitKind.SiegeRam, 4, 104), (UnitKind.Camp, 5, 104), (UnitKind.Gate, 0, 104), (UnitKind.Core, 0, 104) })
                 Assert.Equal((health, damage), (UnitGrowth.ExtraHealthPercent(kind, minute), UnitGrowth.DamageToHero(kind, 100, minute)));
-            Assert.Equal((12, 0), (UnitGrowth.GateArmor(minute, StatTable.GateArmorWithItems), UnitGrowth.GateArmor(minute))); // none until there is a shop (T-110)
+            Assert.Equal((12, 0), (UnitGrowth.GateArmor(minute, StatTable.GateArmorWithItems), UnitGrowth.GateArmor(minute))); // none until all that items do is alive (T-123)
         }
 
         /// <summary>What a match remembers goes into its checksum: another value, another checksum.</summary>

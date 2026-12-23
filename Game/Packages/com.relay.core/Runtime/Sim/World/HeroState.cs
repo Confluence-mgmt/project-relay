@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Relay.Sim
 {
@@ -40,10 +41,40 @@ namespace Relay.Sim
         public int Level => Experience.Level;
 
         /// <summary>
-        /// All his stats now. Null for a hero of a test without any (<see cref="HeroDef.Stats"/>). It follows from the rest of this state, so nothing is
-        /// kept that could differ from it.
+        /// All his stats now, from his level and his items. Null for a hero of a test without any (<see cref="HeroDef.Stats"/>). It follows from the rest of
+        /// this state: it is only kept until one of the two changes, because it is asked for many times a tick.
         /// </summary>
-        public StatSheet? Sheet => Def.Stats?.At(Level);
+        public StatSheet? Sheet
+        {
+            get
+            {
+                if (Def.Stats == null || Bag.IsEmpty) return Def.Stats?.At(Level);
+                if (_sheet?.Level != Level || !ReferenceEquals(_sheetSlots, Bag.Slots))
+                {
+                    var sources = new List<StatStack>();
+                    Bag.AddStats(sources);
+                    (_sheet, _sheetSlots) = (new StatSheet(Def.Stats, Level, sources), Bag.Slots);
+                }
+                return _sheet;
+            }
+        }
+
+        private StatSheet? _sheet;
+        private IReadOnlyList<ItemId>? _sheetSlots; // each change of a bag makes new ones
+
+        /// <summary>His items and what he has spent. Change it only through <see cref="Trade"/>, which keeps his health right.</summary>
+        public HeroBag Bag { get; private set; } = new HeroBag();
+
+        /// <summary>He buys, sells or takes back. More health heals by what is above the most he ever had in this life, less only cuts off.</summary>
+        public ShopRefusal Trade(Func<HeroBag, ShopRefusal> what)
+        {
+            var refusal = what(Bag);
+            if (refusal == ShopRefusal.None) (Hp, HighestMaxHp) = StatFormulas.HealthAfterChange(Hp, HighestMaxHp, MaxHp);
+            return refusal;
+        }
+
+        /// <summary>For a client, which has the bag from the server.</summary>
+        public void Carry(HeroBag bag) => Bag = bag;
 
         public int MaxHp => Sheet?[StatKind.Health] ?? Def.MaxHp;
 
@@ -221,6 +252,12 @@ namespace Relay.Sim
         /// </summary>
         public NextBasicBuff? NextBasic { get; set; }
 
+        /// <summary>Whom he has marked. Hits write it, and it is gone when its time is over or one of the two dies.</summary>
+        public HeroMark? Mark { get; set; }
+
+        /// <summary>His last leap, as long as it lasts or can still be repeated. Only the casting stage writes it.</summary>
+        public LeapTrail? Trail { get; set; }
+
         /// <summary>
         /// When it began to recall, null when it does not. It stands still meanwhile. <see cref="RecallStage"/> alone writes it.
         /// </summary>
@@ -275,6 +312,8 @@ namespace Relay.Sim
             if (DamageBuff?.EndTick <= tick) DamageBuff = null;
             if (SpeedBuff?.EndTick <= tick) SpeedBuff = null;
             if (NextBasic?.EndTick <= tick && !Windup.HasValue) NextBasic = null;
+            if (Mark?.EndTick <= tick) Mark = null;
+            if (Trail?.EndTick <= tick) Trail = null;
         }
 
         /// <summary>A full copy. The definition is shared, because it never changes.</summary>
@@ -285,6 +324,8 @@ namespace Relay.Sim
             clone.Route = (Vec2[])Route.Clone();
             clone.Shields = (Shield[])Shields.Clone();
             clone.Statuses = (Status[])Statuses.Clone();
+            clone.Bag = Bag.Clone();
+            (clone._sheet, clone._sheetSlots) = (null, null);
             return clone;
         }
 
@@ -298,6 +339,7 @@ namespace Relay.Sim
             hasher.Add(Hp);
             Experience.WriteTo(hasher);
             hasher.Add(HighestMaxHp);
+            Bag.WriteTo(hasher);
             Add(hasher, Position);
             Add(hasher, MoveRemainder);
             hasher.Add(Facing.X);
@@ -340,6 +382,10 @@ namespace Relay.Sim
             SpeedBuff?.WriteTo(hasher);
             hasher.Add(NextBasic.HasValue);
             NextBasic?.WriteTo(hasher);
+            hasher.Add(Mark.HasValue);
+            Mark?.WriteTo(hasher);
+            hasher.Add(Trail.HasValue);
+            Trail?.WriteTo(hasher);
             hasher.Add(BrushRevealEndTick);
             hasher.Add(ImmuneEndTick);
             hasher.Add(RecallStartTick.HasValue);

@@ -39,6 +39,12 @@ namespace Relay.Game
             if (shop != null) Window.Draw(pen, view, shop);
         }
 
+        /// <summary>The server did not do what was asked for here.</summary>
+        public void Refused(Relay.Sim.ShopRefusal why)
+        {
+            if (shop != null) Window.Refused(shop, why, now);
+        }
+
         public void Forget() => Window.Forget();
     }
 }

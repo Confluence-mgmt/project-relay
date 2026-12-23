@@ -167,6 +167,9 @@ namespace Relay.Client
         internal void Hear(OrderRefusedMessage refused)
         {
             if (_kept?.Order.Sequence == refused.Sequence) _kept = null;
+            // It usually comes before the snapshot that has read the order, and that one cannot tell a press just in time from one a tick too early.
+            foreach (var order in _orders)
+                if (order.Sequence == refused.Sequence) order.IsRefused = true;
         }
 
         /// <summary>The match has ended. What is drawn is what the server said last.</summary>
@@ -357,9 +360,11 @@ namespace Relay.Client
         /// <summary>The server has read this skill, stop, hold or recall. One it refuses leaves alone what waited before.</summary>
         private void Read(OwnOrder order, int readFrom, SnapshotMessage snapshot)
         {
+            if (order.IsRefused) return;
             if (!(AbilitySlots.Of(order.Verb) is AbilitySlot slot))
             {
-                _kept = null;
+                // It is refused in the middle of a cast, for example, and one that runs already does not begin again.
+                if (order.Verb != Verb.Recall || Told.RecallStartTick >= readFrom) _kept = null;
                 return;
             }
             var kept = new Kept(order, readFrom, snapshot.Tick - 1);
@@ -387,6 +392,7 @@ namespace Relay.Client
             var slot = AbilitySlots.Of(kept.Order.Verb)!.Value;
             var own = snapshot.Own!;
             if (!(hero.Ability(slot) is AbilityDef ability) || snapshot.Own!.Abilities[(int)slot].IsLocked || HasStarted(kept, slot, snapshot)) return false;
+            if (ability.Echo.HasValue && !snapshot.Own.Trail.HasValue) return false; // refused at the press
             var state = own.Abilities[(int)slot];
             int held = own.Cast is CastSnapshot cast ? KeptCasts.HeldUntil(hero, cast.Slot, cast.StartTick) : 0;
             int stunned = 0, disabled = 0;
@@ -405,6 +411,8 @@ namespace Relay.Client
             return Math.Max(KeptCasts.FreeAt(held, disabled, state), kept.ReadTo + 1) >= snapshot.Tick;
         }
 
+        private BagSnapshot _bag = BagSnapshot.Empty; // that he carries in the small world
+
         /// <summary>Makes the small world exactly what this snapshot says. Whoever is not in it is not in the way either.</summary>
         private void Load(SnapshotMessage snapshot)
         {
@@ -417,6 +425,11 @@ namespace Relay.Client
                 Clear(hero);
                 if (!(snapshot.Find(hero.EntityId) is HeroSnapshot seen)) continue;
                 hero.RaiseTo(seen.Level);
+                if (hero.Seat == _seat && snapshot.Match?.Bag is BagSnapshot bag && !bag.Equals(_bag))
+                {
+                    _bag = bag;
+                    hero.Carry(new HeroBag(bag.Slots, bag.SpentGold)); // his numbers follow from it
+                }
                 hero.Hp = seen.Hp;
                 hero.BrushRevealEndTick = int.MaxValue; // whoever is shown is seen, also in brush
                 hero.Position = seen.Position;
@@ -572,6 +585,8 @@ namespace Relay.Client
                 hero.Windup = new AttackWindup(windup.CastId, windup.TargetId == EntityIds.None ? hero.LostTargetId : IdOf(windup.TargetId), windup.StartTick, windup.ReleaseTick - windup.StartTick);
             hero.AttackReadyTick = own.AttackReadyTick;
             hero.RecallStartTick = seen.RecallStartTick;
+            hero.Mark = own.Mark;
+            hero.Trail = own.Trail;
             for (int slot = 0; slot < hero.Abilities.Length; slot++) hero.Abilities[slot] = own.Abilities[slot];
             if (own.Cast is CastSnapshot cast && Direction.TryFrom(cast.Aim, out var aim)) hero.Cast = new ActiveCast(cast.CastId, cast.Slot, cast.StartTick, aim, cast.DashStopped);
             var statuses = new Status[own.Statuses.Count];
@@ -598,6 +613,8 @@ namespace Relay.Client
             hero.Pace = default;
             hero.Cast = null;
             hero.RecallStartTick = null;
+            hero.Mark = null;
+            hero.Trail = null;
             hero.BufferedCast = null;
             hero.Statuses = Array.Empty<Status>();
             hero.Guard = null;

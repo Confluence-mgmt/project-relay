@@ -28,7 +28,11 @@ namespace Relay.Game
             OrderRefusal.NotReady => "Not ready yet: still on cooldown.",
             OrderRefusal.Busy => "Busy: finish the attack or cast first.",
             OrderRefusal.Disabled => "You cannot do that while stunned or rooted.",
+            OrderRefusal.TooLittleGold => "You have too little gold.",
+            _ when OrderRefusedMessage.ShopReasonOf(reason) != ShopRefusal.None => ShopText.Of(OrderRefusedMessage.ShopReasonOf(reason), 0) + ".",
             OrderRefusal.NoRoom => "Not there: it would block a gate, a fountain or the pit.",
+            OrderRefusal.NoMark => "Mark someone first, see him, and be near enough.",
+            OrderRefusal.NoTrail => "Only within 3 seconds after a Lunge.",
             _ => $"The server refused that ({reason}).",
         };
 

@@ -101,6 +101,7 @@ namespace Relay.Sim
             if (_field != null)
             {
                 _economy.ReturnHeroes(World, tick);
+                _economy.Trade(World, tick);
                 _recall.Arrive(World, tick);
                 _lanes.SpawnWaves(World, tick);
             }
@@ -189,6 +190,8 @@ namespace Relay.Sim
                 hero.Cast = null;
                 hero.BufferedCast = null;
                 hero.Guard = null;
+                hero.Mark = null;
+                hero.Trail = null;
             }
             world.CloseUnits();
             world.Tick++;

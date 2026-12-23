@@ -103,7 +103,8 @@ namespace Relay.Sim.Tests.Ending
         /// <summary>On this tick an enemy hero hits it for exactly this many HP. Without a wave next to it only 15% of a hit count.</summary>
         public EndingRun Hurt(int tick, int structure, int amount)
         {
-            int baseDamage = (amount * 10_000 + LaneNumbers.UnescortedBp - 1) / LaneNumbers.UnescortedBp;
+            // So much that this is left behind its armor of that minute.
+            int baseDamage = (amount * 100 * (100 + UnitGrowth.GateArmor(tick)) + LaneNumbers.UnescortedBp - 1) / LaneNumbers.UnescortedBp;
             int attacker = structure < TestField.RedCore ? 4 : 1;
             _units.At(tick, t => t.Hits.Add(new PendingHit(World.TakeCastId(), World.Heroes[TurnSeat(attacker)].EntityId, Turn(structure), baseDamage)));
             return this;
@@ -156,6 +157,7 @@ namespace Relay.Sim.Tests.Ending
 
         // No gold in here. It only notes when the economy ran, to see when that stops.
         void IEconomyStage.ReturnHeroes(WorldState world, TickData tick) { }
+        void IEconomyStage.Trade(WorldState world, TickData tick) { }
         void IEconomyStage.RunFountains(WorldState world, TickData tick) { }
         void IEconomyStage.Settle(WorldState world, TickData tick) => LastPayTick = world.Tick;
 

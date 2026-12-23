@@ -16,20 +16,24 @@ namespace Relay.Protocol
         /// <summary>One for each hero: each has a cooldown far longer than it stands.</summary>
         public const int MaxRamparts = WorldState.SeatCount;
 
-        private const int SmithBit = 0x80; // in the same byte as the number of ramparts
+        /// <summary>One for each hero as well.</summary>
+        public const int MaxStrips = WorldState.SeatCount;
+
+        private const int SmithBit = 0x80, StripsBit = 0x40; // in the same byte as the number of ramparts
 
         private readonly MatchChange? _change; // only in a delta
 
         /// <summary>A full one.</summary>
         /// <param name="match">Null in a match with nothing but heroes.</param>
         /// <param name="ramparts">Those that the player sees. Null for none.</param>
+        /// <param name="strips">As the ramparts.</param>
         /// <param name="smith">From <see cref="SmithSnapshot.From"/>. Null while there is nothing to say about him.</param>
         public SnapshotMessage(int tick, int lastSequence, IReadOnlyList<HeroSnapshot> heroes, OwnSnapshot own, MatchSnapshot? match = null,
-            IReadOnlyList<RampartSnapshot>? ramparts = null, SmithSnapshot? smith = null)
-            : this(tick, tick, lastSequence, heroes, Array.Empty<int>(), own, match, null, ramparts ?? Array.Empty<RampartSnapshot>(), smith) { }
+            IReadOnlyList<RampartSnapshot>? ramparts = null, SmithSnapshot? smith = null, IReadOnlyList<StripSnapshot>? strips = null)
+            : this(tick, tick, lastSequence, heroes, Array.Empty<int>(), own, match, null, ramparts ?? Array.Empty<RampartSnapshot>(), smith, strips ?? Array.Empty<StripSnapshot>()) { }
 
         private SnapshotMessage(int tick, int baseTick, int lastSequence, IReadOnlyList<HeroSnapshot> heroes, IReadOnlyList<int> gone, OwnSnapshot? own,
-            MatchSnapshot? match, MatchChange? change, IReadOnlyList<RampartSnapshot> ramparts, SmithSnapshot? smith)
+            MatchSnapshot? match, MatchChange? change, IReadOnlyList<RampartSnapshot> ramparts, SmithSnapshot? smith, IReadOnlyList<StripSnapshot> strips)
         {
             Tick = tick;
             BaseTick = baseTick;
@@ -41,6 +45,7 @@ namespace Relay.Protocol
             _change = change;
             Ramparts = ramparts.ToArray();
             Smith = smith;
+            Strips = strips.ToArray();
         }
 
         public override MessageType Type => MessageType.Snapshot;
@@ -77,6 +82,9 @@ namespace Relay.Protocol
         /// <summary>The walls that heroes have raised, and the seams of those that will rise, as far as the player sees them. All of them, in a delta too: mostly there are none.</summary>
         public IReadOnlyList<RampartSnapshot> Ramparts { get; }
 
+        /// <summary>Where something will strike the ground in a moment, as far as the player sees it. All of them, in a delta too.</summary>
+        public IReadOnlyList<StripSnapshot> Strips { get; }
+
         /// <summary>
         /// The Smith, the same for everyone. Null while he is away and no rams of his are to come, and in a match without him. In a delta too it is all of
         /// him, not a change: null means the same there.
@@ -102,7 +110,7 @@ namespace Relay.Protocol
             var changed = Heroes.Where(h => !(baseline.Find(h.EntityId) is HeroSnapshot old && old.IsSame(h)));
             var gone = baseline.Heroes.Where(h => Find(h.EntityId) == null).Select(h => h.EntityId);
             return new SnapshotMessage(Tick, baseline.Tick, LastSequence, changed.ToArray(), gone.ToArray(), Own!.IsSame(baseline.Own!) ? null : Own,
-                null, Match == null || baseline.Match == null ? null : MatchChange.Between(baseline.Match, Match), Ramparts, Smith);
+                null, Match == null || baseline.Match == null ? null : MatchChange.Between(baseline.Match, Match), Ramparts, Smith, Strips);
         }
 
         /// <summary>The full snapshot that this delta stands for.</summary>
@@ -112,7 +120,7 @@ namespace Relay.Protocol
             if (IsFull || !baseline.IsFull || baseline.Tick != BaseTick) throw new ArgumentException("This is not what the delta builds on.", nameof(baseline));
             var heroes = baseline.Heroes.Where(h => Find(h.EntityId) == null && !Gone.Contains(h.EntityId)).Concat(Heroes).OrderBy(h => h.EntityId);
             var match = baseline.Match == null ? null : _change?.Over(baseline.Match) ?? baseline.Match;
-            return new SnapshotMessage(Tick, LastSequence, heroes.ToArray(), Own ?? baseline.Own!, match, Ramparts, Smith);
+            return new SnapshotMessage(Tick, LastSequence, heroes.ToArray(), Own ?? baseline.Own!, match, Ramparts, Smith, Strips);
         }
 
         internal override MessageRefusal Check()
@@ -134,6 +142,12 @@ namespace Relay.Protocol
             foreach (var rampart in Ramparts)
             {
                 var refusal = rampart.Check(Tick);
+                if (refusal != MessageRefusal.None) return refusal;
+            }
+            if (Strips.Count > MaxStrips) return MessageRefusal.BadCount;
+            foreach (var strip in Strips)
+            {
+                var refusal = strip.Check(Tick);
                 if (refusal != MessageRefusal.None) return refusal;
             }
             var smith = Smith?.Check(Tick) ?? MessageRefusal.None;
@@ -159,9 +173,12 @@ namespace Relay.Protocol
             writer.WriteBool(Match != null || _change != null);
             Match?.Write(ref writer);
             _change?.Write(ref writer);
-            writer.WriteU8((byte)(Ramparts.Count | (Smith != null ? SmithBit : 0)));
+            writer.WriteU8((byte)(Ramparts.Count | (Smith != null ? SmithBit : 0) | (Strips.Count > 0 ? StripsBit : 0)));
             foreach (var rampart in Ramparts) rampart.Write(ref writer);
             Smith?.Write(ref writer);
+            if (Strips.Count == 0) return;
+            writer.WriteU8((byte)Strips.Count);
+            foreach (var strip in Strips) strip.Write(ref writer);
         }
 
         internal static MessageRefusal Read(ref WireReader reader, out Message? message)
@@ -206,7 +223,7 @@ namespace Relay.Protocol
                 }
             }
             byte rampartsAndSmith = reader.ReadU8();
-            count = rampartsAndSmith & ~SmithBit;
+            count = rampartsAndSmith & ~(SmithBit | StripsBit);
             if (count > MaxRamparts) return MessageRefusal.BadCount;
             var ramparts = new RampartSnapshot[count];
             for (int i = 0; i < count; i++) ramparts[i] = RampartSnapshot.Read(ref reader);
@@ -216,7 +233,16 @@ namespace Relay.Protocol
                 var refusal = SmithSnapshot.Read(ref reader, out smith);
                 if (refusal != MessageRefusal.None) return refusal;
             }
-            message = new SnapshotMessage(tick, baseTick, lastSequence, heroes, gone, own, match, change, ramparts, smith);
+            var strips = Array.Empty<StripSnapshot>();
+            if ((rampartsAndSmith & StripsBit) != 0)
+            {
+                count = reader.ReadU8();
+                // There is one way to say none, and this is not it.
+                if (count < 1 || count > MaxStrips) return MessageRefusal.BadCount;
+                strips = new StripSnapshot[count];
+                for (int i = 0; i < count; i++) strips[i] = StripSnapshot.Read(ref reader);
+            }
+            message = new SnapshotMessage(tick, baseTick, lastSequence, heroes, gone, own, match, change, ramparts, smith, strips);
             return MessageRefusal.None;
         }
     }
@@ -289,12 +315,13 @@ namespace Relay.Protocol
         /// <param name="castId">What the receiver knows the windup by. Not used when there is none.</param>
         /// <param name="targetId">Of the windup. <see cref="EntityIds.None"/> when the receiver does not see that one.</param>
         /// <param name="isImmune">See <see cref="HeroState.ImmuneEndTick"/>.</param>
-        public static HeroSnapshot From(HeroState hero, int castId, int targetId, bool isImmune = false)
+        /// <param name="maxHp">What the receiver may know of it. Null for the true one.</param>
+        public static HeroSnapshot From(HeroState hero, int castId, int targetId, bool isImmune = false, int? maxHp = null)
         {
             WindupSnapshot? windup = null;
             if (hero.Windup is AttackWindup w)
                 windup = new WindupSnapshot(castId, targetId, w.StartTick, w.ReleaseTick);
-            return new HeroSnapshot(hero.EntityId, hero.Team, hero.Position, hero.Facing, hero.Hp, hero.MaxHp, windup, hero.Level, isImmune, hero.RecallStartTick, hero.IsBlocking);
+            return new HeroSnapshot(hero.EntityId, hero.Team, hero.Position, hero.Facing, hero.Hp, maxHp ?? hero.MaxHp, windup, hero.Level, isImmune, hero.RecallStartTick, hero.IsBlocking);
         }
 
         /// <summary>The entity id is checked by the snapshot, which knows the order.</summary>

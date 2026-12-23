@@ -51,6 +51,7 @@ namespace Relay.Tools.Playtest
         private Vec2 _cursor; // from the hero, because the camera follows him
         private double _nerve = 1;
         private bool _isLeaving;
+        private int _buyTick = -1, _nextBuy; // the one key of the shop, for the other hand
 
         /// <summary>Seats 1 and 4 go to the jungle, the others to their lanes.</summary>
         public Person(int seat, int seed, PersonProfile? profile = null)
@@ -101,10 +102,32 @@ namespace Relay.Tools.Playtest
                 if (_intent is Intent due && now >= _doneTick) Click(due, world, map, me, now);
             }
 
+            if (_buyTick < 0 && now >= _nextBuy && CanBuy(world, map, me))
+            {
+                Presses++;
+                _buyTick = now + Ticks(0.2 + 0.5 * _random.NextDouble());
+            }
+            if (_buyTick >= 0 && now >= _buyTick)
+            {
+                (_buyTick, _nextBuy) = (-1, now + LagTicks + AnswerTicks);
+                return new Command(Seat, world.Seats[Seat].LastSequence + 1, now, Verb.BuyNext, 0, 0, 0);
+            }
             if (_line.Count == 0 || _line.Peek().Tick > now) return null;
             var order = _line.Dequeue();
             return new Command(Seat, world.Seats[Seat].LastSequence + 1, now, order.Verb, order.Target, order.Aim.X, order.Aim.Y);
         }
+
+        // --- The shop. He buys what the key offers, as its button on the screen says.
+
+        private static NextPurchase? Offer(WorldState world, HeroState me) => me.Def.Stats is HeroStats stats ? ShopAdvice.NextFor(stats, me.Bag, world.EconomyMemory.GoldOf(me.Seat)) : null;
+
+        private static int Gold(WorldState world, HeroState me) => me.Bag.PocketGold(world.EconomyMemory.GoldOf(me.Seat));
+
+        private static bool CanBuy(WorldState world, MatchMap map, HeroState me) =>
+            map.Field is MatchField field && HeroBag.IsOpen(me.IsAlive, me.Position, field.Fountain(me.Team)) && Offer(world, me) is NextPurchase next && next.Price <= Gold(world, me);
+
+        /// <summary>He goes home when a whole item is waiting for him, and not for parts.</summary>
+        private static bool IsItemWaiting(WorldState world, HeroState me) => Offer(world, me) is NextPurchase next && next.Item == next.Goal && next.Price <= Gold(world, me);
 
         // --- Eyes
 
@@ -293,7 +316,9 @@ namespace Relay.Tools.Playtest
 
             // Home, when it is time.
             if (Far(place, fountain) < 4.5 && hp < 0.95) return me.Order == OrderKind.Move ? null : Go(fountain);
-            if (_isLeaving && hp > 0.8) _isLeaving = false;
+            bool isShopping = nearest > 14 && IsItemWaiting(world, me) && !look.Foes.Any(f => f.IsMinion && Far(f.Place, place) < 9);
+            if (_isLeaving && hp > 0.8 && !isShopping) _isLeaving = false;
+            if (isShopping) _isLeaving = true;
             if (hp < 0.28 || hp < 0.5 && nearest > 14) _isLeaving = true;
             if (_isLeaving)
             {
@@ -334,7 +359,7 @@ namespace Relay.Tools.Playtest
         private Intent? Flee(Look look, HeroState me, Seen foe, double far, MatchField field, int now)
         {
             Vec2 back = Back(field, me.Team, me.Position);
-            if (far < 5 && me.Def.E?.Dash is DashDef dash && !dash.Hit.HasValue && !look.Me.Cast.HasValue && IsReady(me, AbilitySlot.E, now))
+            if (far < 5 && me.Def.E?.Dash is DashDef dash && !dash.Hit.HasValue && me.Def.E.Leap == null && !look.Me.Cast.HasValue && IsReady(me, AbilitySlot.E, now))
                 return Cast(AbilitySlot.E, () => Toward(me.Position, back, 5));
             bool isArcher = me.Def.Basic.ProjectileSpeedMmPerSec > 0;
             if (isArcher && now >= me.AttackReadyTick - 6 && far * 1000 < me.Def.Basic.RangeMm) return me.Order == OrderKind.Attack ? null : Hit(foe);
@@ -353,6 +378,9 @@ namespace Relay.Tools.Playtest
             {
                 if (isBusy || !IsReady(me, slot, now) || _random.NextDouble() < _profile.Hesitates) continue;
                 var ability = me.Def.Ability(slot)!;
+                // He sees the diamond and the seconds on the button.
+                if (ability.Leap.HasValue && (me.Mark?.TargetId != prey.Id || far > ability.Dash!.Value.DistanceMm / 1000.0) || ability.Echo.HasValue && !me.Trail.HasValue) continue;
+                if (ability.Leap.HasValue || ability.Echo.HasValue) return Cast(slot, () => Ahead(prey.Id, 0));
                 double reach = Dodge.ReachOf(ability) / 1000.0;
                 if (slot == AbilitySlot.R && prey.Share > 0.65) continue;
                 if (reach == 0 && (far < me.Def.Basic.RangeMm / 1000.0 + 1 || far > 7.5)) continue; // a dash only to get there

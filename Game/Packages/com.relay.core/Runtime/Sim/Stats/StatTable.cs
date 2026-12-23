@@ -62,13 +62,13 @@ namespace Relay.Sim
             new AbilityAmount(AbilitySlot.Q, AmountId.ThreadLater, 95, HitKind.Physical, ScalesWith.BonusAttackDamage, 5_000),
             new AbilityAmount(AbilitySlot.R, AmountId.Rail, 310, HitKind.Physical, ScalesWith.BonusAttackDamage, 12_000));
 
-        // These three are only thought through: their kits do not exist yet, and nobody has measured their numbers.
+        // Sable and Mira are only thought through. Vex is measured (T-137): with 880 health he won 41 of 100 fights of three against three, with 940 46.
         public static readonly HeroStats Sable = new HeroStats("Sable", Line(86_500, 3_400), Line(1_800, 125), Line(2_800, 100), Line(6_800, 200), 100, 5_100, 6_000, 3_150, 7,
             new AbilityAmount(AbilitySlot.Q, AmountId.SableQ, 165, HitKind.Magic, ScalesWith.AbilityPower, 7_000),
             new AbilityAmount(AbilitySlot.W, AmountId.SableShield, 90, null, ScalesWith.AbilityPower, 4_000),
             new AbilityAmount(AbilitySlot.R, AmountId.SableR, 260, HitKind.Magic, ScalesWith.AbilityPower, 10_000));
 
-        public static readonly HeroStats Vex = new HeroStats("Vex", Line(88_000, 3_600), Line(2_300, 150), Line(3_000, 100), Line(8_600, 300), 150, 5_800, 1_900, 2_700, 6,
+        public static readonly HeroStats Vex = new HeroStats("Vex", Line(94_000, 3_600), Line(2_300, 150), Line(3_000, 100), Line(8_600, 300), 150, 5_800, 1_900, 2_700, 6,
             new AbilityAmount(AbilitySlot.Q, AmountId.VexQ, 90, HitKind.Physical, ScalesWith.BonusAttackDamage, 4_500),
             new AbilityAmount(AbilitySlot.E, AmountId.VexLeap, 100, HitKind.Physical, ScalesWith.BonusAttackDamage, 6_000),
             new AbilityAmount(AbilitySlot.R, AmountId.VexR, 260, HitKind.Magic, ScalesWith.BonusAttackDamage, 11_000));
@@ -134,8 +134,9 @@ namespace Relay.Sim
         public const int GateArmorWithItems = 12;
 
         /// <summary>
-        /// What counts today. There is no shop yet, so nobody grows with the gates: with 12, 79 of 100 matches of bots ran to the clock, with 0 they are as long
-        /// as before (T-110). <b>The ticket that brings items to life puts <see cref="GateArmorWithItems"/> here</b>, and measures the length again.
+        /// What counts today. Items are alive since T-123, but only their plain numbers: with 12, 97 of 100 matches of regular bots run to the clock, with 0 half of
+        /// them end about as before (ITEMS.md, "Buying in a match"). <b>When attack speed, crits, passives and specs count too</b>, measure again, and
+        /// <see cref="GateArmorWithItems"/> may come here.
         /// </summary>
         public const int GateArmorPerMinute = 0;
 

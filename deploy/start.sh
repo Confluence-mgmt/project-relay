@@ -4,6 +4,10 @@
 # After RELAY_LAST_MINUTES this sends the second one itself, so that nobody has to wait for ever.
 set -u
 last_minutes=${RELAY_LAST_MINUTES:-20}
+if [[ ! $last_minutes =~ ^[1-9][0-9]{0,2}$ ]]; then
+  echo "box: RELAY_LAST_MINUTES is \"$last_minutes\". It has to be a whole number of minutes from 1 to 999" >&2
+  exit 2
+fi
 signals=0
 
 pass_on() {

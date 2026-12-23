@@ -36,6 +36,14 @@ She brought 87 new pairs and 29 new flags: 21 arrows of a dead Kite and 8 single
 one thing that was, and no flag had asked for it: **no fist and no shield bash ever reached someone who just walks away.** T-082 changed that, see the next part.
 One more thing was seen: up close nobody can block an arrow by looking (last press on 7), from 7 m everyone can (14). That is its flight, and stays: it pays to keep away from the archer's feet, or right on them.
 
+## Vex joins (T-137)
+
+He brought 105 new pairs and no broken flag. Ten new verdicts: nine single ticks where someone walks or dashes past an edge, and one that is new, **Vex walks out of Braum's bash** from the very end of its reach. Accepted: see there.
+Lunge and Afterimage do nothing by themselves, so before the press the one has a mark on the foe and the other a leap up to him (`Press.Prepare`).
+
+- **Lunge takes 8 ticks from every distance.** Nobody can block it by looking, as little as Shoulder up close. But the diamond on him says for four seconds that it may come, and a dash away in time gets out of it.
+- **Afterimage no guard stops**, because it strikes the ground. It takes 17 ticks, and 7 of walking are enough to leave it: so it hits whoever is held, busy or not looking.
+
 ## A fist reaches who walks away
 
 A blow landed up to 0.25 m past its reach. Jinwoo stands 6 ticks for his, Braum 9, and in that time the other one walks 1.2 to 1.8 m. So in ten seconds of chasing Kite, Braum landed nothing.
@@ -251,6 +259,16 @@ as it is, up to what stands in the third column. The first four columns are read
 | OneTickDecides | braum R x kite E | 135 damage | accepted | She vaults over him while he raises it. Where she lands decides whether she is 1 m from the line. She sees the seam and may walk on. | The seam lies there while she is in the air. |
 | OneTickDecides | braum R x kite E away | 135 damage | accepted | The same with the vault away: aimed at where she is on one tick of the vault, the wall comes up out of reach of where she lands. | As above. |
 | OneTickDecides | braum R x kite R | 230 damage | accepted | As with Thread: on one tick the bolt touches the end of the wall that has just moved her aside. She can shoot past any other end. | As with Thread. |
+| WalksOutOfIt | braum basic | 433 mm too far | accepted | Vex is the fastest hero and Braum the slowest. Whoever turns to run at the very end of Braum's reach gets out of that one bash, and only Vex. A little nearer it lands, and after Sweep or Shoulder too. That is what being fast is for. | The bash sweeps the air behind him. |
+| OneTickDecides | jinwoo basic x vex R | 119 damage | accepted | One circles the other. The afterimage strikes the ground, and on one tick he is just walking off it, and the punch comes or does not. | The strip lies there from the press, exactly as wide as what is hit. |
+| OneTickDecides | jinwoo Q x vex basic | 90 damage | accepted | Jinwoo walks away while he hits, and Vex after him. On one tick a jab just does not reach any more. | A jab ends where it reaches. |
+| OneTickDecides | jinwoo E x vex E | 80 damage | accepted | Phantom Step out of a Lunge: he sees it, dashes, and is gone. On one tick he is still near enough at the end. A dash at the right moment is meant to beat it. | Vex lands with the blades out, and they close on air or on him. |
+| OneTickDecides | braum E x vex E | 77 damage | accepted | Charge and leap cross. Whether Braum still catches him in the air depends on where both are on that tick. | The shield meets him in the air, and there he stops. |
+| OneTickDecides | braum E away x vex E | 74 damage | accepted | As with Phantom Step, only slower: the charge away gets him out on one tick and not on the next. | As above. |
+| OneTickDecides | braum R x vex E | 74 damage | accepted | The wall comes up between the two while he leaps. On one tick it stops him, on the next he is through. | The seam says where it comes. |
+| OneTickDecides | kite E x vex Q | 76 damage | accepted | She vaults past him while he cuts, and one of the two cuts meets her or does not. | Two cuts with a beat between them: 5 and 14. |
+| OneTickDecides | kite E away x vex E | 85 damage | accepted | As with Phantom Step. | As above. |
+| OneTickDecides | vex basic x vex R | 200 damage | accepted | As with Jinwoo's punch: one walks around the other and off the strip. | As above. |
 | ShotFromTheGrave | jinwoo R | 17 ticks after the death | accepted | SPEC section 38: what is released stays. League and Dota do the same with what is in the air. | The dragon stays whole and bright after its master falls. It has left the body visibly on 12. |
 | ShotFromTheGrave | kite basic | 8 ticks after the death | accepted | The same: an arrow that has left the bow finds its target. | The arrow leaves the string on 6, before she falls. Her own body lets go of the bow at once. |
 | ShotFromTheGrave | kite Q | 13 ticks after the death | accepted | The same for Thread. | The streak starts at the bow on 6 and shows its whole length, so everyone sees that it is already on its way. |

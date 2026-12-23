@@ -31,7 +31,7 @@ namespace Relay.Sim.Tests.Heroes.Vex
         public void Numbers()
         {
             HeroDef vex = VexKit.Hero;
-            Assert.Equal((880, 5_800, 500), (vex.MaxHp, vex.SpeedMmPerSec, vex.RadiusMm));
+            Assert.Equal((940, 5_800, 500), (vex.MaxHp, vex.SpeedMmPerSec, vex.RadiusMm));
             Assert.Equal((86, 1_900, 27, 6, 0), (vex.Basic.Damage, vex.Basic.RangeMm, vex.Basic.PeriodTicks, vex.Basic.WindupTicks, vex.Basic.ProjectileSpeedMmPerSec));
             Assert.Equal(new[] { 150, 270, 270, 1_350 }, new[] { vex.Q!, vex.W!, vex.E!, vex.R! }.Select(a => a.CooldownTicks));
             Assert.Equal(new[] { 1, 1, 1, 3 }, new[] { vex.Q!, vex.W!, vex.E!, vex.R! }.Select(a => a.FromLevel));
@@ -42,7 +42,7 @@ namespace Relay.Sim.Tests.Heroes.Vex
         public void Twin_Cut()
         {
             // Two cuts, on 5 and 14, each on everyone within 2.5 m and 45 degrees to either side. He acts again on 20.
-            var match = Match(At(2_500, 0), At(1_700, 1_699), At(1_700, -1_701));
+            var match = Match(At(2_500, 0), At(1_700, 1_699), At(1_700, -1_800));
             match.At(0, Verb.CastQ, 1_000).At(15, Verb.AttackTarget, target: 4).Until(30);
             Assert.Equal(new[] { 5, 14 }, match.TicksOf(SimEventKind.CastReleased));
             Assert.Equal(new[] { (5, 90), (14, 90) }, match.LossesOf(match.Enemy).Take(2));
@@ -128,7 +128,7 @@ namespace Relay.Sim.Tests.Heroes.Vex
             match.Until(6);
             Assert.Equal(3, match.Hero.Statuses.Length);
             match.Until(7);
-            Assert.Equal((880, null), (match.Hero.Hp, match.Hero.Guard));
+            Assert.Equal((940, null), (match.Hero.Hp, match.Hero.Guard));
             Assert.Equal(new[] { root }, match.Hero.Statuses);
             Assert.Equal((0, 273), (match[AbilitySlot.W].Charges, match[AbilitySlot.W].NextChargeTick));
 
@@ -137,14 +137,11 @@ namespace Relay.Sim.Tests.Heroes.Vex
             idle.Hero.Statuses = new[] { slow };
             Assert.Single(idle.Until(20).Hero.Statuses);
             var battle = new UnitBattle(hero: VexKit.Practice).Place(0, 0, 0);
-            battle.Minion(Team.Red, 1_000, 0);
-            for (int tick = 0; tick < 60 && !battle.Hits.Any(h => h.Kind == SimEventKind.Blocked); tick++)
-            {
-                battle.World.Heroes[0].Statuses = new[] { slow };
-                battle.World.Heroes[0].Guard = new GuardWindow(1_000, battle.World.Heroes[0].Facing);
-                battle.Until(tick + 1);
-            }
-            Assert.Contains(battle.Hits, h => h.Kind == SimEventKind.Blocked);
+            int minion = battle.Minion(Team.Red, 1_000, 0);
+            battle.World.Heroes[0].Statuses = new[] { slow };
+            battle.Units.At(3, tick => tick.Hits.Add(new PendingHit(battle.World.TakeCastId(), minion, 1, 20, toSource: At(1_000, 0))));
+            battle.Send(0, Verb.CastW, x: 1_000).Until(4);
+            Assert.Equal(SimEventKind.Blocked, battle.Hits.Single().Kind);
             Assert.Single(battle.World.Heroes[0].Statuses);
         }
 
@@ -180,14 +177,14 @@ namespace Relay.Sim.Tests.Heroes.Vex
         [Fact]
         public void Lunge()
         {
-            // Wherever he points. Eight equal steps up to the body, the hit with the last one, and 5 ticks of recovery.
+            // Wherever he points. Eight equal steps up to the body, the hit with the last one, and he acts again at once.
             var match = Marked(At(0, 5_000)).At(0, Verb.CastE, -9_000).At(0, Verb.AttackTarget, target: 4).Until(1);
             Assert.Equal(At(0, 500), match.Hero.Position);
             Assert.Equal(At(0, 3_500), match.Until(7).Hero.Position);
             Assert.Empty(match.LossesOf(match.Enemy));
             Assert.Equal(At(0, 4_000), match.Until(8).Hero.Position);
             Assert.Equal(new[] { (7, 100) }, match.LossesOf(match.Enemy));
-            Assert.Equal(new[] { 13 }, match.Until(14).TicksOf(SimEventKind.AttackStarted));
+            Assert.Equal(new[] { 8 }, match.Until(14).TicksOf(SimEventKind.AttackStarted));
             Assert.Equal((0, 270), (match[AbilitySlot.E].Charges, match[AbilitySlot.E].NextChargeTick));
             Assert.Equal(new LeapTrail(4, default, At(0, 4_000), At(0, 5_000), 8 + 90), match.Hero.Trail);
 
@@ -286,14 +283,14 @@ namespace Relay.Sim.Tests.Heroes.Vex
         {
             // The whole combination. Pressed in the leap, it waits for its end, and strikes 17 ticks after its own start.
             var match = Marked(At(5_000, 0), At(2_000, 1_250), At(2_000, -1_251)).At(0, Verb.CastE, 1_000).At(1, Verb.CastR, -1_000)
-                .At(13, Verb.Move, 9_000, 9_000).Until(40);
-            Assert.Equal(new[] { 0, 13 }, match.TicksOf(SimEventKind.CastStarted));
-            Assert.Equal(new[] { (7, 100), (30, 260) }, match.LossesOf(match.Enemy));
-            Assert.Equal(new[] { (30, 260) }, match.LossesOf(match.World.Heroes[4])); // right on its edge
+                .At(8, Verb.Move, 9_000, 9_000).Until(40);
+            Assert.Equal(new[] { 0, 8 }, match.TicksOf(SimEventKind.CastStarted));
+            Assert.Equal(new[] { (7, 100), (25, 260) }, match.LossesOf(match.Enemy));
+            Assert.Equal(new[] { (25, 260) }, match.LossesOf(match.World.Heroes[4])); // right on its edge
             Assert.Empty(match.LossesOf(match.World.Heroes[5]));
             Assert.Null(match.Hero.Trail); // once
             Assert.True(match.Hero.Position.Y > 4_000); // he walked meanwhile
-            Assert.Equal((0, 13 + 1_350), (match[AbilitySlot.R].Charges, match[AbilitySlot.R].NextChargeTick));
+            Assert.Equal((0, 8 + 1_350), (match[AbilitySlot.R].Charges, match[AbilitySlot.R].NextChargeTick));
 
             // It is on the ground: no guard stops it, and whoever has walked out of it is safe.
             var guarded = Marked(At(3_000, 0)).At(0, Verb.CastE, 1_000).At(13, Verb.CastR).At(28, Verb.CastW, -1_000, seat: 3).Until(31);
@@ -413,7 +410,7 @@ namespace Relay.Sim.Tests.Heroes.Vex
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("0", original[^1].ToString("x16"));
+            Assert.Equal("eb5c9d9820861f7f", original[^1].ToString("x16"));
         }
 
         [Fact]

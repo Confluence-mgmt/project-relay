@@ -63,7 +63,7 @@ namespace Relay.Client.Tests
         {
             foreach (bool isHasty in new[] { false, true })
             {
-                var server = With(roundTripMs, new Vec2(2_400, 0), isMarked: false);
+                var server = With(roundTripMs, new Vec2(1_500, 0), isMarked: false);
                 server.Client.Cast(AbilitySlot.Q, new Vec2(1, 0));
                 server.Run(100);
                 server.Client.Cast(AbilitySlot.E, new Vec2(1, 0));
@@ -72,6 +72,7 @@ namespace Relay.Client.Tests
                     server.Run(70);
                     server.Client.Cast(AbilitySlot.R, new Vec2(1, 0));
                 }
+                Assert.True(server.RunUntil(() => server.Events.Any(e => e.Kind == SimEventKind.Marked), 1_000));
                 server.Order(3, Verb.Move, 0, new Vec2(20_000, 0));
                 int furthest = 0, back = 0;
                 server.Run(1_500, () =>

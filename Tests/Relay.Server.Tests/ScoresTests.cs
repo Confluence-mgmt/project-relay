@@ -91,6 +91,8 @@ namespace Relay.Server.Tests
                         ScriptedUnits.Hit(world, tick, 4, 1, 5_000);
                     }
                     if (world.Tick != 330) return; // the camps are there from 300 on
+                    // Only from beside it does a hit hurt a camp.
+                    foreach (int id in new[] { 2, 6 }) world.FindHero(id)!.Position = world.Camps[WestFang - EntityIds.FirstCamp].Place + new Vec2(id == 2 ? -1_500 : 1_500, 0);
                     ScriptedUnits.Hit(world, tick, 2, WestFang, 50_000);
                     ScriptedUnits.Hit(world, tick, 6, WestFang, 50_000);
                 },

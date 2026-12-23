@@ -117,8 +117,8 @@ namespace Relay.Game.TestKit
                 .Select(id => moved.Any(m => m.EntityId == id) ? moved.First(m => m.EntityId == id) : Hero(id, id <= 3 ? -68_000 : 68_000, id * 1_000))
                 .ToArray();
 
-        public static HeroSnapshot Hero(int id, int x, int y, int hp = 1_200, int faceX = 1, int faceY = 0, WindupSnapshot? windup = null, int? recall = null) =>
-            new HeroSnapshot(id, id <= 3 ? Team.Blue : Team.Red, new Vec2(x, y), Direction.From(new Vec2(faceX, faceY)), hp, 1_200, windup, recallStartTick: recall);
+        public static HeroSnapshot Hero(int id, int x, int y, int hp = 1_200, int faceX = 1, int faceY = 0, WindupSnapshot? windup = null, int? recall = null, bool isBlocking = false) =>
+            new HeroSnapshot(id, id <= 3 ? Team.Blue : Team.Red, new Vec2(x, y), Direction.From(new Vec2(faceX, faceY)), hp, 1_200, windup, recallStartTick: recall, isBlocking: isBlocking);
 
         void IChannel.Poll(long nowMs) { }
 

@@ -144,8 +144,11 @@ namespace Relay.Game.Tests
                 Show(tick);
                 for (int i = 0; i < 3; i++) Engine.Frame();
             }
-            Assert.AreEqual(1, Count("Guard"));
-            Assert.AreEqual(0.45f, Engine.Shapes.Single(s => s.Mesh == "Guard").Color.a, 0.01f);
+            // One of the two is Jinwoo, whose arms block everything for 75 ticks (ruling R101). The brace is dimmer than an open guard.
+            var shields = Engine.Shapes.Where(s => s.Mesh == "Guard").Select(s => s.Color.a).OrderBy(a => a).ToArray();
+            Assert.AreEqual(2, shields.Length);
+            Assert.AreEqual(0.45f, shields[0], 0.01f);
+            Assert.AreEqual(0.95f, shields[1], 0.01f);
         }
 
         /// <summary>Whether a skill waits for its turn depends on how long the one before it holds him.</summary>

@@ -12,7 +12,7 @@
 
 **Stays out of:** Sim
 
-**Blocked by:** T-070, T-088, T-091, T-099, T-104
+**Blocked by:** T-070, T-088, T-091, T-099, T-104, T-112, T-113
 
 **Good to know:** everything new on the wire goes through the hacker probe. The bounty is shown as League shows it (R88), as long as it betrays nothing.
 

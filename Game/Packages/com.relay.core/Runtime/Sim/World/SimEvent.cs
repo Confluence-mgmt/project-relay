@@ -64,7 +64,10 @@ namespace Relay.Sim
         /// <summary>A strike landed its blow, on anyone or no one, or a shot was fired. Once for each.</summary>
         CastReleased = 6,
 
-        /// <summary>A stun ended the cast before everything was out. The cooldown stays spent.</summary>
+        /// <summary>
+        /// The cast ended before everything was out: by a stun, or a block that is held by its own hero (<see cref="GuardDef.IsHeld"/>). The cooldown
+        /// stays spent.
+        /// </summary>
         CastCancelled = 7,
 
         /// <summary>The target's guard took the hit. The amount is the damage it would have done.</summary>

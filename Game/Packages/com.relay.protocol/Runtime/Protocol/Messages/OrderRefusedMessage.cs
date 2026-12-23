@@ -33,6 +33,7 @@ namespace Relay.Protocol
             RejectReason.TargetIsAlly => OrderRefusal.TargetIsAlly,
             RejectReason.AimOutsideMap => OrderRefusal.OutsideMap,
             RejectReason.RateLimited => OrderRefusal.TooMany,
+            RejectReason.UnknownLane => OrderRefusal.NoSuchLane,
             _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "This reason has no number on the wire."),
         };
 
@@ -48,7 +49,7 @@ namespace Relay.Protocol
 
         internal override MessageRefusal Check()
         {
-            if (Reason < OrderRefusal.UnknownVerb || Reason > OrderRefusal.NoRoom) return MessageRefusal.UnknownEnum;
+            if (Reason < OrderRefusal.UnknownVerb || Reason > OrderRefusal.NoSuchLane) return MessageRefusal.UnknownEnum;
             return Sequence >= 1 ? MessageRefusal.None : MessageRefusal.OutOfRange;
         }
 
@@ -99,5 +100,8 @@ namespace Relay.Protocol
 
         /// <summary>A wall cannot stand there.</summary>
         NoRoom = 10,
+
+        /// <summary>A ping of a lane that does not exist.</summary>
+        NoSuchLane = 11,
     }
 }

@@ -86,10 +86,13 @@ namespace Relay.Sim
         public List<StampedCommand> Commands { get; } = new List<StampedCommand>();
 
         /// <summary>
-        /// Written by stage 1: the accepted orders for the Smith, those of each seat in the order of their numbers. Only his stage reads them. The wire
-        /// does not have them yet, so the real intake never writes any.
+        /// Written by stage 1: the accepted orders for the Smith, those of each seat in the order of their numbers. Only his stage reads them. They are
+        /// not in <see cref="Commands"/>.
         /// </summary>
         public List<SmithOrder> SmithOrders { get; } = new List<SmithOrder>();
+
+        /// <summary>Written by stage 1: the commands that <see cref="SmithOrders"/> came from, for the recording.</summary>
+        internal List<StampedCommand> SmithCommands { get; } = new List<StampedCommand>();
 
         /// <summary>Written by <see cref="ISmithStage.Halt"/>: who stands still for him from this tick on, for the end of the tick.</summary>
         internal List<int> Claiming { get; } = new List<int>();
@@ -102,6 +105,9 @@ namespace Relay.Sim
 
         /// <summary>Written by ResolveHits: whom a hit pushed on this tick. The one push that never hurts anybody with 1 HP is that of a return.</summary>
         internal List<int> Pushed { get; } = new List<int>();
+
+        /// <summary>Written by StartCasts: whom a wall that rose, or that he came to the map in, put aside. That breaks a claim (ruling R122), as a push does.</summary>
+        internal List<int> PutAside { get; } = new List<int>();
 
         /// <summary>Written by stage 1: the refused commands. Silent repeats are not in it.</summary>
         public List<CommandRejection> Rejections { get; } = new List<CommandRejection>();

@@ -39,7 +39,7 @@ def paint(P, C, m, seed=4):
     for side in (-1, 1):
         for _ in range(190):
             q = r.uniform(-.0205, .0245); a = f(q) + r.uniform(-1, .75) * th(q); steep = np.interp(q, [-.02, -.008, .02], [1.25, .60, -.35]) + r.normal() * .22; L = r.uniform(.0055, .0095); d = np.array([np.cos(steep), np.sin(steep)]); t = np.clip((un - q) * d[0] + (vn - a) * d[1], 0, L); dist = np.hypot(un - q - t * d[0], vn - a - t * d[1] + 14 * t ** 2)
-            A = np.maximum(A, (sg == side) * np.clip(1.35 - dist / (.00068 * (1 - .6 * t / L)), 0, 1) * .9)
-    k = np.zeros(len(P)); k[near] = A; lay(k * (1 - cut), (.150, .055, .020)); seam = cut * (v > -.040) * (v < .034) * (np.abs(v) > .006) * front; lay(seam * .75, (.74, .44, .34)); tone((x > 0) * np.exp(-(((x - e[0]) - .0128 - .22 * v) / .0011) ** 2) * (v > -.040) * (v < .034) * (np.abs(v) > .006) * .6, (.52, .34, .30))
+            A = np.maximum(A, (sg == side) * np.clip(1.35 - dist / (.00068 * (1 - .6 * t / L)), 0, 1) * .97)
+    k = np.zeros(len(P)); k[near] = A; lay(k * (1 - cut), (.115, .038, .013)); seam = cut * (v > -.040) * (v < .034) * (np.abs(v) > .006) * front; lay(seam * .75, (.74, .44, .34)); tone((x > 0) * np.exp(-(((x - e[0]) - .0128 - .22 * v) / .0011) ** 2) * (v > -.040) * (v < .034) * (np.abs(v) > .006) * .6, (.52, .34, .30))
     stub = np.clip((n[2] - .010 - z) / .014, 0, 1) * (z > c[2] - .05) * (y < e[1] + .09) + np.clip((ax - .052) / .012, 0, 1) * (z < e[2] - .020) * (z > c[2] - .05) * (y < e[1] + .10); lay(np.clip(stub, 0, 1) * .80 * (1 - mouth), (.095, .034, .013))            # skin under the beard
     return C

@@ -19,7 +19,7 @@ AXE = GUARD | {     # Warrior: turned the other way, the stone shoulder leads, t
     "pelvis": dict(turn=[("z", 24), ("x", 5)]), "spine_01": dict(turn=[("x", 6), ("z", 4)]), "spine_02": dict(turn=[("x", 6), ("z", 4)]), "spine_03": dict(turn=[("x", 6), ("z", 4)]), "neck_01": dict(turn=[("z", -14), ("x", -5)]), "Head": dict(turn=[("z", -14), ("x", -6)]),
     "thigh_r": dict(to=("calf_r", (-.34, -.62, -.78))), "calf_r": dict(to=("foot_r", (-.06, .30, -1))), "foot_r": dict(to=("ball_r", (-.16, -1, -.30))), "thigh_l": dict(to=("calf_l", (.62, .02, -.80))), "calf_l": dict(to=("foot_l", (.10, .40, -.92))), "foot_l": dict(to=("ball_l", (.80, -.60, -.30))),
     "upperarm_r": dict(to=("lowerarm_r", (-.60, -.50, -.62)), twist=0), "lowerarm_r": dict(to=("hand_r", (-.05, -.85, .52)), aim=("y", (-.45, .10, 1))),
-    "upperarm_l": dict(to=("lowerarm_l", (.72, .22, -.70)), twist=0), "lowerarm_l": dict(to=("hand_l", (.40, -.62, -.40)), aim=("z", (.85, -.45, .25)))}
+    "upperarm_l": dict(to=("lowerarm_l", (.62, .10, -.78)), twist=0), "lowerarm_l": dict(to=("hand_l", (.10, -.80, -.45)), aim=("z", (1, -.10, .20))), "shield": {}}
 BRACE = GUARD | {"upperarm_l": dict(to=("lowerarm_l", (.62, -.50, -.60)), twist=0), "lowerarm_l": dict(to=("hand_l", (-.90, -.42, .10)), aim=("z", (-.30, -1, .30))), "shield": {}}
 POSES = dict(brace=BRACE, guard=GUARD, axe=AXE, rest=None)
 

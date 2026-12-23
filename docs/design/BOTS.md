@@ -7,11 +7,12 @@ T-097, 23 December 2026. After R110: "This bot is the greatest player of all tim
 The bots were slow to think and quick with the hand. A bot names its target, so every click hit. An order to attack holds by itself, so every blow landed. It pressed a button as soon as it was back. No
 person does that. In the playtest (T-098) three average people won 2 of 40 against *beginner* bots. The same three with the hands of a machine won 31. So the hand was the difference, not the head.
 
-## The three levels, as people
+## The four levels, as people
 
 | Level | Who he is | What one sees |
 |---|---|---|
 | **Beginner** | In his first ten matches | Every second click on you lands beside you and is a step. He walks on before his blow has landed. Presses one button, looks what it did, and thinks of the next one 6 seconds later. Thinks he is stronger than he is, goes home with 20% HP, forgets the map. Does not stand around: while he waits he takes a step now and then |
+| **Casual** | Has played some twenty matches | Nearly the beginner's hand, a little less often wrong. From 9:00 on he thinks of the map in four of ten half minutes and not in three. That is most of the difference |
 | **Regular** | Plays now and then | The same mistakes, less often: 40% beside, 4 s between two buttons. Late in the match he goes with the others to end it |
 | **Strong** | Plays every evening | Misses 3 clicks in 10, 2.5 s between two buttons, guards a kick that he sees from afar. Lets go of a foe who is gone, walks around a block, leaves a gate in time |
 | *Exact* | Nobody. Only for tools and tests | No mistakes of the hand. This was "strong" until now. `relay-tools match --skill exact` |
@@ -80,3 +81,20 @@ Compare rule sets with `--skill exact`: mistakes only blur the picture. Of 60 ma
 | beginner | 15:00 | 0% | 12:33 | 17.3 |
 
 So the numbers of T-066, made with the old regular and strong ones, cannot be compared with new runs of the same names. Beginners never end a match before 15:00: a person who wants to win early has to do it himself.
+
+## The level between (T-120)
+
+After T-097 there was a wall: three average people won 73% against beginners and 2% against regular bots. **Casual** stands between. Measured with the Smith in play (relay-1.41, bots of T-124) on seeds that no level was set with:
+people on 240 (140000 to 140239), bots against bots on 200 (140000 to 140199).
+
+| | Beginner | Casual | Regular |
+|---|---:|---:|---:|
+| Three average people win | 66% | **52%** (124 of 240) | 2.5% |
+| Kills for each death of those three | 1.4 | 1.3 | 0.9 |
+| Wins against beginner | | 135 of 200 | 197 of 200 |
+| Wins against regular | 0 of 200 | 15 of 200 | |
+
+- Seven settings were tried on 1,280 other matches (130000 to 132239). People won 39% to 59% of those. The one in between was then written down once and measured once.
+- 240 matches leave about 6 points of chance either way: 46% to 58%.
+- He is nearer to the beginner than to the regular one. The levels are not evenly spaced for people: a little less forgetting of the map late in the match costs them more than a better hand.
+- It is said with `--skill casual` in the tools and `--bots casual` on the dev server. The message of the server about wrong names still lists three. That file is not a bot's.

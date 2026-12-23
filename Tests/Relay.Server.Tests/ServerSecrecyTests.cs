@@ -39,7 +39,7 @@ namespace Relay.Server.Tests
             Until(60);
             Assert.Equal((1, 0), (Items(Table(red), 3).Length, Items(Table(blue), 3).Length));
             Assert.Equal(ItemId.IronSpike, Match(red).Bag.Slots[1]);
-            Assert.Equal((200, 1), (Match(red).Bag.SpentGold, Match(red).Bag.UndoCount));
+            Assert.Equal((ItemTable.Of(ItemId.IronSpike).Price, 1), (Match(red).Bag.SpentGold, Match(red).Bag.UndoCount));
             Assert.Equal(BagSnapshot.Empty, Match(blue).Bag); // he hears of his own only
             Assert.Equal(0, Match(blue).Gold);
             Assert.True(Match(red).Gold > 0);

@@ -282,8 +282,13 @@ namespace Relay.Game
 
         private void BuyNext(IShop shop, float now)
         {
+            if (IsWaiting(now)) return;
             if (!(shop.Next is NextPurchase next)) Say("You have everything", now);
-            else if (shop.WhyNot(next.Item) == ShopRefusal.None) shop.BuyNext();
+            else if (shop.WhyNot(next.Item) == ShopRefusal.None)
+            {
+                waitsUntil = now + AnswerSeconds;
+                shop.BuyNext();
+            }
             else Buy(shop, next.Item, now); // and that says why not
         }
 

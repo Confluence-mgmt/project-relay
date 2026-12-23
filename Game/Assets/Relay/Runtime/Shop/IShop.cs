@@ -64,7 +64,7 @@ namespace Relay.Game
 
         void Buy(ItemId item);
 
-        /// <summary>What <see cref="Next"/> is when the server reads it. So two quick presses buy two steps, and not the first one twice.</summary>
+        /// <summary>What <see cref="Next"/> is when the server reads it, with the gold that he has then.</summary>
         void BuyNext();
         void Sell(int slot);
         void Undo();

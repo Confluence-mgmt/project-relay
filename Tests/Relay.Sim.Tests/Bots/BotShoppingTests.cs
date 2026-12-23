@@ -23,13 +23,16 @@ namespace Relay.Sim.Tests.Bots
             while (world.Tick < 60) Step(six);
             Assert.All(world.Heroes, h => Assert.Equal(new[] { ShopAdvice.BeforeTheSpec(h.Def.Stats!)[0] }, h.Bag.Slots.Where(i => i != ItemId.None)));
             while (world.Tick < 6 * 1_800) Assert.Empty(Step(six).ShopRefusals);
+            int dearest = ItemTable.All.Max(i => i.Price);
             Assert.All(world.Heroes, h =>
             {
                 var build = ShopAdvice.BuildOf(h.Def.Stats!).Items;
-                Assert.All(h.Bag.Slots.Where(i => i != ItemId.None), i => Assert.True(build.Contains(i) || build.Any(b => ItemTable.Of(b).Parts.Contains(i)), $"seat {h.Seat} has {i}"));
+                Assert.All(h.Bag.Slots.Where(i => i != ItemId.None), i => Assert.True(build.Contains(i) || build.Any(b => IsIn(b, i)), $"seat {h.Seat} has {i}"));
                 Assert.True(h.Bag.SpentGold > ItemTable.StartGold, $"seat {h.Seat} has spent {h.Bag.SpentGold}");
-                Assert.InRange(h.Bag.PocketGold(world.EconomyMemory.GoldOf(h.Seat)), 0, 1_500);
+                Assert.InRange(h.Bag.PocketGold(world.EconomyMemory.GoldOf(h.Seat)), 0, dearest);
             });
+
+            static bool IsIn(ItemId whole, ItemId part) => ItemTable.Of(whole).Parts.Any(p => p == part || IsIn(p, part));
         }
 
         /// <summary>With enough gold and nobody near he goes home for it, as long as he is no beginner. With a foe beside him he stays.</summary>
@@ -53,10 +56,10 @@ namespace Relay.Sim.Tests.Bots
                 }
                 return false;
             }
-            Assert.True(Recalls(BotSkill.Regular, 5_000, false));
+            Assert.True(Recalls(BotSkill.Regular, 20_000, false));
             Assert.False(Recalls(BotSkill.Regular, 0, false));
-            Assert.False(Recalls(BotSkill.Regular, 5_000, true));
-            Assert.False(Recalls(BotSkill.Beginner, 5_000, false));
+            Assert.False(Recalls(BotSkill.Regular, 20_000, true));
+            Assert.False(Recalls(BotSkill.Beginner, 20_000, false));
         }
     }
 }

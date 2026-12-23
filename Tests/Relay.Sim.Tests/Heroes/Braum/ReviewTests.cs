@@ -1,0 +1,205 @@
+using System.Diagnostics;
+using Relay.Sim.Tests.World;
+using Relay.Sim.Tests.Movement;
+using Xunit.Abstractions;
+
+namespace Relay.Sim.Tests.Heroes.Braum
+{
+    public class ReviewTests
+    {
+        private readonly ITestOutputHelper _o;
+        public ReviewTests(ITestOutputHelper o) => _o = o;
+        private static Vec2 At(int x, int y) => new Vec2(x, y);
+        private static HeroDef Quick(HeroDef of, int cd = 200) => new HeroDef(of.MaxHp, of.SpeedMmPerSec, of.RadiusMm, of.Basic, of.Q, of.W, of.E,
+            new AbilityDef(cd, 22, wall: BraumKit.Practice.R!.Wall));
+
+        // Two walls on one long winding route: how long does he stand still?
+        [Fact]
+        public void Far_wall_on_the_same_route()
+        {
+            var map = TestField.Map;
+            int cases = 0, worse = 0, stuckBoth = 0;
+            var rnd = new Random(1);
+            for (int n = 0; n < 300 && cases < 60; n++)
+            {
+                Vec2 a = At(rnd.Next(-45_000, 45_000), rnd.Next(-30_000, 30_000)), b = At(rnd.Next(-45_000, 45_000), rnd.Next(-30_000, 30_000));
+                if (!map.FitsAlong(a, a, 500) || !map.FitsAlong(b, b, 500)) continue;
+                var route = new List<Vec2>();
+                if (!map.FindRoute(MapSide.West, a, b, 500, route) || route.Count < 4) continue;
+                if ((route[0] - a).Length < 9_000 || (route[^1] - route[^2]).Length < 4_000) continue;
+                Rampart Over(Vec2 p, Vec2 q, int off) { var d = Direction.From(q - p); return new Rampart(Team.Blue, 0, 0, p + d.Offset(off), d, 5_000, 500, 0, 5_000); }
+                var near = Over(a, route[0], 4_000); var far = Over(route[^2], route[^1], (int)(route[^1] - route[^2]).Length / 2);
+                (int still, int min) Run(params Rampart[] walls)
+                {
+                    var world = new WorldState(1, Enumerable.Repeat(BraumKit.Practice, 6).ToArray());
+                    for (int s = 1; s < 6; s++) world.Heroes[s].Position = At(-66_000 + s * 1_200, 0);
+                    world.Heroes[0].Position = a;
+                    var idle = new IdleStages();
+                    var sim = new Simulation(world, new StageSet { Lanes = idle, Camps = idle, Economy = idle, Smith = idle, Ending = idle }, map, field: TestField.Crossroads);
+                    world.SetRamparts(walls);
+                    int still = 0;
+                    for (int t = 0; t < 90; t++)
+                    {
+                        var before = world.Heroes[0].Position;
+                        sim.Step(t == 0 ? new[] { new StampedCommand(0, new Command(0, 1, 0, Verb.Move, EntityIds.None, b.X, b.Y)) } : Array.Empty<StampedCommand>());
+                        if ((world.Heroes[0].Position - before).Length < 20) still++;
+                    }
+                    return (still, 0);
+                }
+                var one = Run(near); var two = Run(near, far);
+                cases++;
+                if (two.still > one.still + 15) { worse++; if (worse < 5) _o.WriteLine($"from {a} to {b}: stands {one.still} ticks of 90 with the near wall, {two.still} when another is {(far.Place - a).Length / 1000} m away"); }
+                if (one.still > 30) stuckBoth++;
+            }
+            _o.WriteLine($"FAR cases {cases}, worse with a far wall {worse}, stuck with one {stuckBoth}");
+        }
+
+        // Whoever is put aside: is the new place reachable, or was he thrown through a wall of the map?
+        [Theory]
+        [InlineData(0)]
+        [InlineData(3)]
+        public void Thrown_through_walls(int bodies)
+        {
+            var map = TestField.Map;
+            var rnd = new Random(7);
+            int moved = 0, through = 0, far = 0, inside = 0, most = 0, tried = 0;
+            for (int n = 0; n < 6_000; n++)
+            {
+                Vec2 victim = At(rnd.Next(-66_000, 66_000), rnd.Next(-36_000, 36_000));
+                if (!map.FitsAlong(victim, victim, 500)) continue;
+                var aim = Direction.From(At(rnd.Next(-1000, 1001), rnd.Next(1, 1001)));
+                Vec2 stand = victim - aim.Offset(4_000 + rnd.Next(-400, 400));
+                if (!map.FitsAlong(stand, stand, 500)) continue;
+                var world = new WorldState(1, Enumerable.Repeat(BraumKit.Practice, 6).ToArray());
+                for (int s = 1; s < 6; s++) world.Heroes[s].Position = At(-66_000 + s * 1_200, 0);
+                world.Heroes[0].Position = stand; world.Heroes[3].Position = victim;
+                for (int s = 0; s < bodies; s++)
+                {
+                    Vec2 p = victim + At(rnd.Next(-1_800, 1_800), rnd.Next(-1_800, 1_800));
+                    if (map.FitsAlong(p, p, 500)) world.Heroes[new[] { 1, 2, 4 }[s]].Position = p;
+                }
+                var idle = new IdleStages();
+                var sim = new Simulation(world, new StageSet { Lanes = idle, Camps = idle, Economy = idle, Smith = idle, Ending = idle }, map, field: TestField.Crossroads);
+                Vec2[] before = null!;
+                for (int t = 0; t < 19; t++)
+                {
+                    if (t == 17) before = world.Heroes.Select(h => h.Position).ToArray();
+                    sim.Step(t == 0 ? new[] { new StampedCommand(0, new Command(0, 1, 0, Verb.CastR, EntityIds.None, (victim - stand).X, (victim - stand).Y)) } : Array.Empty<StampedCommand>());
+                }
+                if (world.Ramparts.Length == 0) continue;
+                tried++;
+                for (int s = 0; s < 6; s++)
+                {
+                    var h = world.Heroes[s];
+                    if (world.Ramparts[0].Overlaps(h.Position, h.Position, 500) || !map.FitsAlong(h.Position, h.Position, 500)) inside++;
+                    long straight = (h.Position - before[s]).Length;
+                    if (straight < 100) continue;
+                    moved++;
+                    most = Math.Max(most, (int)straight);
+                    var way = new List<Vec2>();
+                    bool ok = map.FindRoute(MapSides.Of(h.Team), before[s], h.Position, 500, way);
+                    long len = 0; var at = before[s];
+                    foreach (var p in way) { len += (p - at).Length; at = p; }
+                    if (!ok || (at - h.Position).Length > 600 || len > straight + 3_000)
+                    { through++; if (through < 7) _o.WriteLine($"seat {s} from {before[s]} to {h.Position}: {straight} mm straight, {len} by foot, ok {ok}, wall {world.Ramparts[0].Place}"); }
+                    if (straight > 1_500) far++;
+                }
+            }
+            _o.WriteLine($"ASIDE bodies {bodies}: walls {tried}, moved {moved}, through a map wall {through}, over 1.5 m {far}, most {most}, inside {inside}");
+        }
+
+        // Whole match of bots, everybody with a quick wall.
+        [Theory]
+        [InlineData(1ul)]
+        [InlineData(2ul)]
+        public void Whole_match(ulong seed)
+        {
+            ulong last = 0;
+            for (int run = 0; run < 2; run++)
+            {
+                var kits = new[] { Quick(BraumKit.Practice), Quick(JinwooKit.Practice), Quick(KiteKit.Practice) };
+                var world = new WorldState(seed, kits.Concat(kits).ToArray());
+                var sim = new Simulation(world, TestField.Map);
+                var bots = new MatchBots(TestField.Map, Enumerable.Range(0, 6).Select(s => new BotPlayer(s, MatchBots.RoleOf(s), BotSkill.Strong, seed, $"p{s}")).ToArray());
+                int walls = 0, heroIn = 0, minionIn = 0, campIn = 0, misfit = 0, stuck = 0, up6 = 0; double max = 0, sum = 0, calm = 0; int nWall = 0, nCalm = 0, reject = 0;
+                var rnd = new Random(5);
+                var seq = 1_000_000;
+                while (world.Tick < 9_000 && !world.IsOver)
+                {
+                    var orders = bots.Think(world).ToList();
+                    var watch = Stopwatch.StartNew();
+                    var tick = sim.Step(orders);
+                    double ms = watch.Elapsed.TotalMilliseconds;
+                    int up = world.Ramparts.Count(r => r.IsUp(world.Tick));
+                    if (up > 0) { sum += ms; nWall++; if (world.Tick > 500) max = Math.Max(max, ms); } else { calm += ms; nCalm++; }
+                    if (up >= 4) up6++;
+                    reject += tick.CastRefusals.Count(r => r.Reason == CastRefusalReason.NoRoom);
+                    walls += tick.Events.Count(e => e.Kind == SimEventKind.CastReleased && e.Amount == (int)AbilitySlot.R);
+                    foreach (var r in world.Ramparts.Where(r => r.IsUp(world.Tick)))
+                    {
+                        heroIn += world.Heroes.Count(h => h.IsAlive && r.Overlaps(h.Position, h.Position, 500));
+                        minionIn += world.Minions.Count(m => m.IsAlive && r.Overlaps(m.Place, m.Place, 350));
+                        campIn += world.Camps.Count(c => c.IsAlive && r.Overlaps(c.Place, c.Place, Camp.RadiusMm));
+                    }
+                    misfit += world.Heroes.Count(h => h.IsAlive && !tick.Terrain.FitsAlong(h.Position, h.Position, 500));
+                }
+                ulong sumNow = TestWorlds.Checksum(world);
+                _o.WriteLine($"MATCH seed {seed}: end {world.Tick}, walls {walls}, refused {reject}, hero in {heroIn}, minion in {minionIn}, camp in {campIn}, misfit {misfit}, 4+ walls {up6} ticks, ms per tick with walls {sum / Math.Max(1, nWall):F3}, calm {calm / Math.Max(1, nCalm):F3}, worst {max:F1}, {sumNow:x}");
+                if (run == 1) Assert.Equal(last, sumNow);
+                last = sumNow;
+            }
+        }
+
+        // Six walls criss-cross, six heroes ordered through them: time and that nobody freezes for ever.
+        [Fact]
+        public void Six_walls()
+        {
+            var world = new WorldState(1, Enumerable.Repeat(BraumKit.Practice, 6).ToArray());
+            var sim = new Simulation(world, TestField.Map);
+            var rnd = new Random(3);
+            double max = 0, sum = 0; int n = 0, free = 0, frozen = 0;
+            for (int round = 0; round < 60; round++)
+            {
+                for (int s = 0; s < 6; s++) { world.Heroes[s].Hp = 1500; world.Heroes[s].Position = At((s < 3 ? -1 : 1) * 9_000, 24_500 + 1_300 * (s % 3)); }
+                var walls = Enumerable.Range(0, 6).Select(i => new Rampart(i < 3 ? Team.Blue : Team.Red, 0, 0, At(rnd.Next(-6_000, 6_000), rnd.Next(23_500, 28_500)), Direction.From(At(rnd.Next(-9, 10), rnd.Next(1, 10))), 5_000, 500, world.Tick, world.Tick + 75)).ToArray();
+                int start = world.Tick;
+                sim.Step(Enumerable.Range(0, 6).Select(s => new StampedCommand(start, new Command(s, round + 1, 0, Verb.Move, EntityIds.None, s < 3 ? 9_000 : -9_000, 24_500 + 1_300 * (s % 3)))).ToArray());
+                world.SetRamparts(walls);
+                for (int t = 0; t < 150; t++)
+                {
+                    var w = Stopwatch.StartNew(); sim.Step(Array.Empty<StampedCommand>()); double ms = w.Elapsed.TotalMilliseconds;
+                    if (t < 74) { sum += ms; n++; if (round > 3) max = Math.Max(max, ms); }
+                }
+                for (int s = 0; s < 6; s++) { if ((world.Heroes[s].Position.X > 0) == (s < 3)) free++; else frozen++; }
+            }
+            _o.WriteLine($"SIX: {sum / n:F3} ms, worst {max:F1}, got through {free}, did not {frozen}");
+        }
+
+        // What an unseen wall tells through my own press; and a seam behind a wall.
+        [Fact]
+        public void Leaks()
+        {
+            var sight = new SightMap(new[] { new MapRect(At(2_000, -30_000), At(2_100, 30_000)) }, Array.Empty<MapRect>());
+            var grid = new NavGrid(At(-72_000, -40_000), 576, 320, Enumerable.Repeat(true, 576 * 320).ToArray(), 500);
+            foreach (bool hidden in new[] { false, true })
+            {
+                var world = new WorldState(1, Enumerable.Repeat(BraumKit.Practice, 6).ToArray());
+                for (int s = 1; s < 6; s++) world.Heroes[s].Position = At(60_000, s * 1_300);
+                world.Heroes[0].Position = At(0, 0);
+                var sim = new Simulation(world, new MatchMap(sight, new[] { grid }));
+                if (hidden) world.SetRamparts(new[] { new Rampart(Team.Red, 0, 0, At(5_000, 0), Direction.From(At(1, 0)), 5_000, 500, 0, 500) });
+                sim.Step(Array.Empty<StampedCommand>());
+                bool sees = world.Ramparts.Any(r => TeamSight.Sees(world, sight, Team.Blue, r));
+                sim.Step(new[] { new StampedCommand(1, new Command(0, 1, 0, Verb.CastR, EntityIds.None, 5_000, 0)) });
+                _o.WriteLine($"LEAK press: hidden enemy wall {hidden}, seen {sees}, mine at {world.Ramparts.Last().Place}");
+            }
+            var open = new SightMap(Array.Empty<MapRect>(), Array.Empty<MapRect>());
+            var w2 = new WorldState(1, Enumerable.Repeat(BraumKit.Practice, 6).ToArray()) { Tick = 10 };
+            for (int s = 0; s < 3; s++) w2.Heroes[s].Position = At(0, 0);
+            for (int s = 3; s < 6; s++) w2.Heroes[s].Position = At(6_000, 0);
+            w2.SetRamparts(new[] { new Rampart(Team.Blue, 0, 0, At(3_000, 0), Direction.From(At(1, 0)), 5_000, 500, 0, 500), new Rampart(Team.Red, 0, 0, At(4_500, 0), Direction.From(At(1, 0)), 5_000, 500, 20, 500) });
+            _o.WriteLine($"LEAK behind: red hero seen {TeamSight.Sees(w2, open, Team.Blue, At(6_000, 0))}, red seam seen {TeamSight.Sees(w2, open, Team.Blue, w2.Ramparts[1])}");
+        }
+
+    }
+}

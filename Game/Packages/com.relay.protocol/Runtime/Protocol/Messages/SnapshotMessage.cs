@@ -21,12 +21,13 @@ namespace Relay.Protocol
         /// <summary>A full one.</summary>
         /// <param name="match">Null in a match with nothing but heroes.</param>
         /// <param name="ramparts">Those that the player sees. Null for none.</param>
+        /// <param name="smith">From <see cref="SmithSnapshot.From"/>. Null while there is nothing to say about him.</param>
         public SnapshotMessage(int tick, int lastSequence, IReadOnlyList<HeroSnapshot> heroes, OwnSnapshot own, MatchSnapshot? match = null,
-            IReadOnlyList<RampartSnapshot>? ramparts = null)
-            : this(tick, tick, lastSequence, heroes, Array.Empty<int>(), own, match, null, ramparts ?? Array.Empty<RampartSnapshot>()) { }
+            IReadOnlyList<RampartSnapshot>? ramparts = null, SmithSnapshot? smith = null)
+            : this(tick, tick, lastSequence, heroes, Array.Empty<int>(), own, match, null, ramparts ?? Array.Empty<RampartSnapshot>(), smith) { }
 
         private SnapshotMessage(int tick, int baseTick, int lastSequence, IReadOnlyList<HeroSnapshot> heroes, IReadOnlyList<int> gone, OwnSnapshot? own,
-            MatchSnapshot? match, MatchChange? change, IReadOnlyList<RampartSnapshot> ramparts)
+            MatchSnapshot? match, MatchChange? change, IReadOnlyList<RampartSnapshot> ramparts, SmithSnapshot? smith)
         {
             Tick = tick;
             BaseTick = baseTick;
@@ -37,6 +38,7 @@ namespace Relay.Protocol
             Match = match;
             _change = change;
             Ramparts = ramparts.ToArray();
+            Smith = smith;
         }
 
         public override MessageType Type => MessageType.Snapshot;
@@ -73,6 +75,12 @@ namespace Relay.Protocol
         /// <summary>The walls that heroes have raised, and the seams of those that will rise, as far as the player sees them. All of them, in a delta too: mostly there are none.</summary>
         public IReadOnlyList<RampartSnapshot> Ramparts { get; }
 
+        /// <summary>
+        /// The Smith, the same for everyone. Null while he is away and no rams of his are to come, and in a match without him. In a delta too it is all of
+        /// him, not a change: null means the same there.
+        /// </summary>
+        public SmithSnapshot? Smith { get; }
+
         /// <summary>The hero with this entity id. Null when it is not seen now.</summary>
         public HeroSnapshot? Find(int entityId)
         {
@@ -91,7 +99,7 @@ namespace Relay.Protocol
             var changed = Heroes.Where(h => !(baseline.Find(h.EntityId) is HeroSnapshot old && old.IsSame(h)));
             var gone = baseline.Heroes.Where(h => Find(h.EntityId) == null).Select(h => h.EntityId);
             return new SnapshotMessage(Tick, baseline.Tick, LastSequence, changed.ToArray(), gone.ToArray(), Own!.IsSame(baseline.Own!) ? null : Own,
-                null, Match == null || baseline.Match == null ? null : MatchChange.Between(baseline.Match, Match), Ramparts);
+                null, Match == null || baseline.Match == null ? null : MatchChange.Between(baseline.Match, Match), Ramparts, Smith);
         }
 
         /// <summary>The full snapshot that this delta stands for.</summary>
@@ -101,7 +109,7 @@ namespace Relay.Protocol
             if (IsFull || !baseline.IsFull || baseline.Tick != BaseTick) throw new ArgumentException("This is not what the delta builds on.", nameof(baseline));
             var heroes = baseline.Heroes.Where(h => Find(h.EntityId) == null && !Gone.Contains(h.EntityId)).Concat(Heroes).OrderBy(h => h.EntityId);
             var match = baseline.Match == null ? null : _change?.Over(baseline.Match) ?? baseline.Match;
-            return new SnapshotMessage(Tick, LastSequence, heroes.ToArray(), Own ?? baseline.Own!, match, Ramparts);
+            return new SnapshotMessage(Tick, LastSequence, heroes.ToArray(), Own ?? baseline.Own!, match, Ramparts, Smith);
         }
 
         internal override MessageRefusal Check()
@@ -125,6 +133,8 @@ namespace Relay.Protocol
                 var refusal = rampart.Check(Tick);
                 if (refusal != MessageRefusal.None) return refusal;
             }
+            var smith = Smith?.Check(Tick) ?? MessageRefusal.None;
+            if (smith != MessageRefusal.None) return smith;
             // Nobody is ever without his own hero.
             if (IsFull && (Heroes.Count == 0 || Gone.Count > 0 || Own == null || _change != null)) return MessageRefusal.Contradiction;
             if (!IsFull && Match != null) return MessageRefusal.Contradiction;
@@ -148,6 +158,8 @@ namespace Relay.Protocol
             _change?.Write(ref writer);
             writer.WriteU8((byte)Ramparts.Count);
             foreach (var rampart in Ramparts) rampart.Write(ref writer);
+            writer.WriteBool(Smith != null);
+            Smith?.Write(ref writer);
         }
 
         internal static MessageRefusal Read(ref WireReader reader, out Message? message)
@@ -195,7 +207,15 @@ namespace Relay.Protocol
             if (count > MaxRamparts) return MessageRefusal.BadCount;
             var ramparts = new RampartSnapshot[count];
             for (int i = 0; i < count; i++) ramparts[i] = RampartSnapshot.Read(ref reader);
-            message = new SnapshotMessage(tick, baseTick, lastSequence, heroes, gone, own, match, change, ramparts);
+            byte hasSmith = reader.ReadU8();
+            if (hasSmith > 1) return MessageRefusal.UnknownEnum;
+            SmithSnapshot? smith = null;
+            if (hasSmith == 1)
+            {
+                var refusal = SmithSnapshot.Read(ref reader, out smith);
+                if (refusal != MessageRefusal.None) return refusal;
+            }
+            message = new SnapshotMessage(tick, baseTick, lastSequence, heroes, gone, own, match, change, ramparts, smith);
             return MessageRefusal.None;
         }
     }

@@ -137,6 +137,7 @@ namespace Relay.Sim
             if (_map != null && !isOnMap) throw new InvalidOperationException($"The simulation was made without the map {_map.Name}, so the replay would be wrong.");
             if (_map == null && isOnMap) _mapName = NamedMap.Unnamed;
             foreach (var accepted in tick.Commands) _commands.Add(new ReplayCommand(_tick, accepted));
+            foreach (var accepted in tick.SmithCommands) _commands.Add(new ReplayCommand(_tick, accepted));
             if (tick.Rejections.Count > 0) AddRefused(arrived, tick.Rejections);
             _tick++;
             if (IsCheckpoint) _checksums.Add(ReplayVerifier.Checksum(_simulation.World));

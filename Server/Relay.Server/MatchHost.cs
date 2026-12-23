@@ -445,6 +445,17 @@ namespace Relay.Server
                 }
             }
 
+            foreach (var said in tick.SmithEvents)
+            {
+                foreach (var view in _views)
+                {
+                    if (!(view.Tell(said, World.Tick - 1) is SmithEventMessage told)) continue;
+                    if (!TryEncode(told, out int length)) return;
+                    foreach (var hero in World.Heroes)
+                        if (hero.Team == view.Team && _seats[hero.Seat] is Connection to) Send(to, ChannelLane.Reliable, length);
+                }
+            }
+
             foreach (var announcement in tick.Announcements)
             {
                 foreach (var hero in World.Heroes)

@@ -25,7 +25,8 @@ namespace Relay.Sim
     }
 
     /// <summary>
-    /// One of those, from one player. They are no <see cref="Verb"/>, because none of them takes the place of an order to walk, attack or cast.
+    /// One of those, from one player. It came as a <see cref="Verb"/>, but it takes the place of no order to walk, attack or cast, so it goes its own way
+    /// from the intake on.
     /// </summary>
     public readonly struct SmithOrder
     {

@@ -521,6 +521,7 @@ namespace Relay.Sim.Tests.Smith
             Assert.False(Claims(m => m.Step().Send(4, Verb.Recall)));
             Assert.False(Claims(m => m.Step().Send(4, Verb.CastW, x: 1)));
             Assert.False(Claims(m => m[4].Hp = 0));
+            Assert.False(Claims(m => m.Step()[4].Hp = 0)); // dead, he forgets it at once
 
             static bool Claims(Action<SmithMatch> after, bool noDragon = false)
             {

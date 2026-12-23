@@ -109,9 +109,38 @@ namespace Relay.Server.Tests
             var rams = Now(visit.Red).BlueRams!.Value;
             Assert.Equal((SmithLane.Lower, 1, visit.World.SmithMemory.BlueRam!.Value.WaveTick), (rams.Lane, rams.Count, rams.WaveTick));
             Assert.Null(Now(visit.Red).RedRams);
+            // They are on their way up to and with the tick on which they come.
+            Assert.NotNull(SmithSnapshot.From(visit.World.SmithMemory, rams.WaveTick)!.BlueRams);
+            Assert.Null(SmithSnapshot.From(visit.World.SmithMemory, rams.WaveTick + 1));
             // Once they have come there is nothing to say any more.
             visit.Until(rams.WaveTick + 4);
             Assert.Null(visit.Red.Views[^1].Smith);
+        }
+
+        /// <summary>The lanes have the numbers 1 and 2, as two blue heroes have. Red sees neither of them and can still choose.</summary>
+        [Fact]
+        public void Red_pings_both_lanes()
+        {
+            var visit = new Visit();
+            foreach (int strike in new[] { 0, 1 })
+            {
+                visit.Until(FirstStrike + strike * Every - 40).Put(4, 0, 5_000).Until(FirstStrike + strike * Every);
+                visit.World.Heroes[3].Abilities[(int)AbilitySlot.W] = new AbilityState(1, 0, 0);
+                visit.Send(visit.Red, Verb.CastW, x: 1_000);
+            }
+            Assert.True(visit.World.SmithMemory.IsKneeling);
+            visit.Until(visit.World.Tick + 40).Put(4, 0, 2_000);
+            visit.Send(visit.Red, Verb.Claim);
+            foreach (var lane in new[] { SmithLane.Upper, SmithLane.Lower, SmithLane.Upper })
+            {
+                visit.Send(visit.Red, Verb.PingLane, target: (int)lane);
+                Assert.True(visit.Red.Views[^1].Find(1) == null && visit.Red.Views[^1].Find(2) == null);
+                Assert.Equal((4, (SmithLane?)lane), (Assert.Single(Now(visit.Blue).Claims).HeroId, Now(visit.Blue).Claims[0].Ping));
+            }
+            visit.Send(visit.Red, Verb.PingLane, target: 3);
+            Assert.Equal(OrderRefusal.NoSuchLane, Assert.Single(visit.Red.Received.OfType<OrderRefusedMessage>()).Reason);
+            visit.Rig.Run(2_000);
+            Assert.Equal(SmithLane.Upper, Now(visit.Blue).RedRams!.Value.Lane);
         }
 
         /// <summary>In a match without a field there is no Smith.</summary>

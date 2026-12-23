@@ -376,7 +376,7 @@ namespace Relay.Protocol.Tests.Messages
             var wall = new RampartSnapshot(Team.Red, new Vec2(4_000, -300), new Vec2(Direction.Scale, 0), 5_000, 500, 590, 665);
             var walled = new SnapshotMessage(600, 43, SixHeroes(), Own(), ramparts: new[] { wall });
             AssertRoundTrip(walled);
-            Assert.Equal(HeaderBytes + rampart + 33, Encode(walled).Length);
+            Assert.Equal(HeaderBytes + rampart + 33 + 1, Encode(walled).Length);
             AssertPatchRefused(MessageRefusal.BadCount, walled, own + 148, SnapshotMessage.MaxRamparts + 1);
             AssertNotSent(MessageRefusal.BadCount, new SnapshotMessage(600, 43, SixHeroes(), Own(), ramparts: Enumerable.Repeat(wall, SnapshotMessage.MaxRamparts + 1).ToArray()));
             AssertPatchRefused(MessageRefusal.UnknownEnum, walled, rampart, 2);

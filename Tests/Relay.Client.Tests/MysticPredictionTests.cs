@@ -1,0 +1,86 @@
+using Relay.Sim;
+
+namespace Relay.Client.Tests
+{
+    /// <summary>Mira's beacon and jump in the own game of the client.</summary>
+    public class MysticPredictionTests
+    {
+        private static SmallServer Alone(int roundTripMs)
+        {
+            var server = new SmallServer(roundTripMs, MiraKit.Practice, setUp: w => w.Heroes[0].Position = default);
+            server.Run(1_000);
+            return server;
+        }
+
+        [Theory]
+        [InlineData(30)]
+        [InlineData(80)]
+        [InlineData(140)]
+        public void She_jumps_at_once_and_nothing_jumps_back(int roundTripMs)
+        {
+            var there = new Vec2(3_000, 4_000);
+            var server = Alone(roundTripMs);
+            Assert.True(server.Client.Cast(AbilitySlot.E, there));
+            server.Run(1_000);
+            Assert.Equal(there, Assert.Single(server.World.Beacons).Place);
+            Assert.Equal(default, server.Own.Position);
+
+            Assert.True(server.Client.Cast(AbilitySlot.E, new Vec2(1_000, 0)));
+            var drawn = new List<Vec2>();
+            server.Run(75, () => drawn.Add(server.Own.Position));
+            // There within two ticks, and never drawn on the way.
+            Assert.Equal(there, server.Own.Position);
+            Assert.All(drawn, p => Assert.True(p == default || p == there, $"{p}"));
+            server.Run(1_000, () => Assert.Equal(there, server.Own.Position));
+            Assert.Equal(there, server.Me.Position);
+            Assert.Equal((0, 0), (server.Own.Hops, server.Own.Faults));
+        }
+
+        [Fact]
+        public void She_walks_on_from_there()
+        {
+            var server = Alone(80);
+            server.Client.Cast(AbilitySlot.E, new Vec2(5_000, 0));
+            server.Run(1_000);
+            server.Client.Cast(AbilitySlot.E, default);
+            server.Run(75);
+            server.Client.Move(new Vec2(5_000, 5_000));
+            server.Run(1_500);
+            Assert.Equal((new Vec2(5_000, 5_000), 0), (server.Own.Position, server.Own.Hops));
+            Assert.Equal(server.Me.Position, server.Own.Position);
+        }
+
+        /// <summary>Pressed while Q holds her: it waits here as there.</summary>
+        [Fact]
+        public void The_jump_waits_through_her_own_cast()
+        {
+            var server = Alone(80);
+            server.Client.Cast(AbilitySlot.E, new Vec2(4_000, 0));
+            server.Run(1_000);
+            server.Client.Cast(AbilitySlot.Q, new Vec2(0, 1_000));
+            server.Run(100);
+            server.Client.Cast(AbilitySlot.E, new Vec2(1_000, 0));
+            server.Run(100);
+            Assert.Equal(default, server.Own.Position);
+            server.Run(400);
+            Assert.Equal(new Vec2(4_000, 0), server.Own.Position);
+            server.Run(500);
+            Assert.Equal((new Vec2(4_000, 0), 0), (server.Me.Position, server.Own.Hops));
+        }
+
+        /// <summary>She was rooted at the server before the press came. The own game was wrong, and is put right.</summary>
+        [Fact]
+        public void The_server_has_the_last_word()
+        {
+            var server = Alone(140);
+            server.Client.Cast(AbilitySlot.E, new Vec2(4_000, 0));
+            server.Run(1_000);
+            server.Me.Statuses = new[] { new Status(StatusKind.Root, 4, 0, server.World.Tick + 60) };
+            server.Client.Cast(AbilitySlot.E, default);
+            server.Run(60);
+            Assert.Equal(new Vec2(4_000, 0), server.Own.Position);
+            server.Run(400);
+            Assert.Equal((default(Vec2), default(Vec2)), (server.Own.Position, server.Me.Position));
+        }
+    }
+}

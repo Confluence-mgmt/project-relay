@@ -31,5 +31,8 @@ namespace Relay.Sim
 
         /// <summary>Too many commands from this seat (SPEC section 22).</summary>
         RateLimited = 5,
+
+        /// <summary>A ping of a lane that is not one of <see cref="SmithLane"/>.</summary>
+        UnknownLane = 6,
     }
 }

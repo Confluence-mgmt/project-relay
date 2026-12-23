@@ -147,7 +147,7 @@ namespace Relay.Sim
 
         private static void Resolve(WorldState world, TickData tick, in PendingHit hit, HeroState target)
         {
-            int takenBp = Braces.TakenBp(target, hit.ToSource, world.Tick);
+            int takenBp = Blocks.TakenBp(target, hit);
             int damage = hit.Wave == WaveKind.Return
                 ? DamageFormula.Compute((int)((long)target.MaxHp * SmithWaves.ReturnBp / DamageFormula.FullBp), DamageFormula.FullBp, takenBp)
                 : DamageOn(UnitKind.Hero, hit, takenBp);
@@ -286,15 +286,12 @@ namespace Relay.Sim
         private static bool TryBlock(WorldState world, TickData tick, HeroState target, in PendingHit hit, int damage)
         {
             if (!(target.Guard is GuardWindow open) || !(target.Def.W?.Guard is GuardDef guard)) return false;
-            // Against the Smith every way is the front: with the aim the hero says where the wave goes back to (SPEC section 10).
-            if (hit.Wave != WaveKind.Strike && !Angles.WithinHalfAngle(open.Facing, hit.ToSource, guard.HalfAngleDegrees)) return false;
+            if ((open.HasBlocked && guard.LaterTakenBp > 0) || !Blocks.IsInFront(open, guard, hit)) return false;
 
             // Of the Smith's waves the first is worth a bonus. What a block has thrown back is worth nothing any more.
             bool isRewarded = hit.Wave == WaveKind.None ? EntityIds.IsHero(hit.SourceId) : hit.Wave == WaveKind.Strike;
             long blocked = open.Absorbed + (isRewarded ? damage : 0);
-            target.Guard = guard.IsHeld ? new GuardWindow(open.EndTick, open.Facing, blocked) : (GuardWindow?)null;
-            // He may act from the next tick on (ruling R72), whoever hit him: his guard is gone, so nothing is left to hold him for.
-            if (target.Cast is ActiveCast cast && cast.Slot == AbilitySlot.W && Braces.LetsGo(target.Def.W)) target.Cast = cast.AfterBlock();
+            target.Guard = guard.IsHeld ? new GuardWindow(open.EndTick, open.Facing, blocked, hasBlocked: true) : (GuardWindow?)null;
             if (hit.Wave == WaveKind.Strike) SmithStage.Keep(world, tick, world.SmithMemory.Block(world.Tick, target.EntityId, target.Position, open.Facing));
             if (!isRewarded) return true;
             long bonusBp = Math.Min(guard.MaxBonusBp, blocked / guard.DamagePerStep * guard.BonusBpPerStep);
@@ -421,11 +418,10 @@ namespace Relay.Sim
             if (target.Kind == UnitKind.Camp && !world.Camps[target.Id - EntityIds.FirstCamp].State.IsInRing(hero.Position)) inRange = false;
             hero.MoveGoal = inRange ? (Vec2?)null : hero.Windup.HasValue ? StepAfter(world, tick, hero, target.Id, target.Place) : target.Place;
             // A cast that waits comes first. A basic started now would only make it impossible (ruling R20).
-            if (hero.Windup.HasValue || !Braces.MayAct(hero) || hero.BufferedCast.HasValue || !inRange || world.Tick < hero.AttackReadyTick) return;
+            if (hero.Windup.HasValue || hero.Cast.HasValue || hero.BufferedCast.HasValue || !inRange || world.Tick < hero.AttackReadyTick) return;
 
             int castId = world.TakeCastId();
             hero.Windup = new AttackWindup(castId, target.Id, world.Tick);
-            hero.Cast = null; // an attack out of the brace that a block left him ends it (ruling R72)
             // On the very same spot there is nowhere to turn to.
             if (Direction.TryFrom(target.Place - hero.Position, out Direction facing)) hero.Facing = facing;
             tick.AddEvent(world, SimEventKind.AttackStarted, castId, hero.EntityId, target.Id);

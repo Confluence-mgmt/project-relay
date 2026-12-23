@@ -87,10 +87,17 @@ namespace Relay.Sim
     /// <summary>What passives change on a hit before its damage is worked out.</summary>
     public readonly struct HitChange
     {
-        internal HitChange(int moreDamage, int attackerBp, int targetBp) => (MoreDamage, AttackerBp, TargetBp) = (moreDamage, attackerBp, targetBp);
+        internal HitChange(int moreDamage, int attackerBp, int targetBp, bool isMoreApart) =>
+            (MoreDamage, AttackerBp, TargetBp, IsMoreApart) = (moreDamage, attackerBp, targetBp, isMoreApart);
 
         /// <summary>To add before defence, after a crit, in the kind of the hit.</summary>
         public int MoreDamage { get; }
+
+        /// <summary>
+        /// The bonus for a block (R117) does not multiply <see cref="MoreDamage"/>, only the rest of the hit. So work the two out one by one, both with
+        /// everything else, and add them up: it is still one hit.
+        /// </summary>
+        public bool IsMoreApart { get; }
 
         /// <summary>To add to everything else the attacker multiplies with. 0 when there is nothing.</summary>
         public int AttackerBp { get; }
@@ -214,17 +221,17 @@ namespace Relay.Sim
         {
             if (hit.Way == HitWay.Passive || hit.Kind == HitKind.True) return default;
 
-            int more = 0, attackerBp = 0, targetBp = 0;
-            if (IsAnswer(hit, attacker)) more += Share(target.MaxHealth, ItemTable.AnswerOfHealthBp);
+            // Both on one hit would let one button kill a healthy hero. So both are used up and only the larger pays (T-122).
+            int answer = IsAnswer(hit, attacker) ? Share(target.MaxHealth, ItemTable.AnswerOfHealthBp) : 0, ambush = 0, attackerBp = 0, targetBp = 0;
             if (attacker.Owned.Has(ItemPassive.Ambush) && attacker.Memory.IsNewPrey(target.HeroId, hit.Tick))
-                more += ItemTable.AmbushDamage + Share(attacker.Sheet.Basic, ItemTable.AmbushOfAttackBp);
+                ambush = ItemTable.AmbushDamage + Share(attacker.Sheet.Basic, ItemTable.AmbushOfAttackBp);
             if (attacker.Owned.Has(ItemPassive.Giantfeller))
             {
                 int steps = Math.Max(0, target.MaxHealth - attacker.MaxHealth) / ItemTable.GiantfellerStepHealth;
                 attackerBp += (int)Math.Min(ItemTable.GiantfellerMostBp, (long)steps * ItemTable.GiantfellerStepBp);
             }
             if (target.Owned.Has(ItemPassive.Hush) && IsHushed(hit, target.Memory)) targetBp += ItemTable.HushBp;
-            return new HitChange(more, attackerBp, targetBp);
+            return new HitChange(Math.Max(answer, ambush), attackerBp, targetBp, isMoreApart: answer > 0 && ambush > 0);
         }
 
         /// <summary>

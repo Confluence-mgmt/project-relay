@@ -77,3 +77,13 @@ of increasing your stats", and most items have a passive too. "Tougher is not a 
 He played Jinwoo against bots in real Unity. "So far, I think this is incredible. Feels really good." Our game is "a little bit high APM", and
 should be. Q and E feel good. To change: R casts far too slowly (R108), W must go where the cursor points (R109), bots are far too strong for
 a person (R110), and enemies in the bushes feel too abusable (T-096). He wants to try the other heroes and give the same feedback.
+
+## 7. The interface and the real look
+
+Said on 23 December, 14:10, after the first pictures of the shop, the Smith and the skill tree cards.
+
+- "This UI is horrible. We need to basically copy either the Dota UI or the League UI 1-to-1, and then just rebrand it." League's layout and
+  flow, our own pictures (R129, T-129).
+- The heroes are fine for now, the two trees for each hero too. The boss mechanics: "nice".
+- "We need to get way more done" before any human test. Core first, then the real look, then he tests (R130).
+

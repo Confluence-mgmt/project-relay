@@ -52,6 +52,8 @@ namespace Relay.Sim.Tests.World
             world.FireShot(world.Heroes[4], 12, shot).RememberHit(1);
             world.FireFollowingShot(world.Heroes[0], 13, 4);
             world.FireFollowingShot(world.Heroes[4], 14, 1);
+            var aim = Direction.From(new Vec2(-2, 1));
+            world.SetRamparts(new[] { new Rampart(Team.Red, 5, 15, new Vec2(900, 700), aim, 5_000, 500, 110, 185), new Rampart(Team.Red, 6, 16, new Vec2(-900, 700), aim, 4_000, 400, 130, 205) });
             foreach (var hero in world.Heroes)
             {
                 hero.Rank = 3;

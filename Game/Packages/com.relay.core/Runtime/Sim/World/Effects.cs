@@ -70,11 +70,12 @@ namespace Relay.Sim
     /// <summary>An open guard. Its angle and reward are in the hero's <see cref="GuardDef"/>, which is always on W.</summary>
     public readonly struct GuardWindow
     {
-        public GuardWindow(int endTick, Direction facing, long absorbed = 0)
+        public GuardWindow(int endTick, Direction facing, long absorbed = 0, bool hasBlocked = false)
         {
             EndTick = endTick;
             Facing = facing;
             Absorbed = absorbed;
+            HasBlocked = hasBlocked;
         }
 
         public int EndTick { get; }
@@ -85,12 +86,16 @@ namespace Relay.Sim
         /// <summary>The damage of heroes that it has blocked so far. Only a block that is held outlives its first one.</summary>
         public long Absorbed { get; }
 
+        /// <summary>It has stopped a hit, whoever dealt it. For some that was all, and the rest only gets weaker (<see cref="GuardDef.LaterTakenBp"/>).</summary>
+        public bool HasBlocked { get; }
+
         internal void WriteTo(StateHasher hasher)
         {
             hasher.Add(EndTick);
             hasher.Add(Facing.X);
             hasher.Add(Facing.Y);
             hasher.Add(Absorbed);
+            hasher.Add(HasBlocked);
         }
     }
 

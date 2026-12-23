@@ -11,7 +11,7 @@ namespace Relay.Game
     public sealed class ScoreBar
     {
         private const int Each = WorldState.SeatCount / 2;
-        private const float Tall = 52f, Clock = 116f, Score = 52f, Gate = 74f, Face = 44f, Mark = 22f; // it hangs over the lower edge, so that the face stays whole
+        private const float Tall = 52f, Clock = 116f, Score = 52f, Gate = 74f, Face = 44f, Mark = 22f, Up = 8f; // the sign hangs over the lower edge, and the letter makes room for it
         private const float Side = Score + Gate + Each * (Face + 4f) + 4f;
 
         /// <summary>From the upper edge, for 1080 lines.</summary>
@@ -48,8 +48,9 @@ namespace Relay.Game
                 Rect face = At(Score + Gate + i * (Face + 4f), Face, 4f, Face);
                 pen.DrawPlate(face, back > 0 ? Look.Hollow : Color.Lerp(Look.Hollow, Look.Of(team), 0.35f));
                 if (id == ownHeroId) pen.Round(face, Look.Brass, Look.Corner, Look.Line);
-                if (back > 0) pen.Put(face, returns[seat].Of(back, n => $"{n}"), Look.Number, Look.Ash);
-                else if (who.IsKnown) pen.Put(face, HeroKit.LetterOf(who.HeroOf(seat)), Look.Name, Look.Parchment);
+                Rect inside = marks == null ? face : pen.Place(face, 0f, 0f, Face, Face - Up);
+                if (back > 0) pen.Put(inside, returns[seat].Of(back, n => $"{n}"), Look.Number, Look.Ash);
+                else if (who.IsKnown) pen.Put(inside, HeroKit.LetterOf(who.HeroOf(seat)), Look.Name, Look.Parchment);
                 marks?.DrawMark(pen, pen.Place(face, (Face - Mark) / 2f, Face - Mark / 2f, Mark, Mark), seat, false);
             }
         }

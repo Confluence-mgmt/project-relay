@@ -309,7 +309,7 @@ namespace Relay.Game.Tests
             Keyboard.current.tabKey.isPressed = false;
             Engine.Frame();
             DrawnBox letter = Engine.Writing.First(w => w.Text == "K"), sign = Engine.Writing.First(w => w.Picture == "Spec Hunter, None");
-            Assert.AreEqual(letter.Place.yMax, sign.Place.center.y, 1f);
+            Assert.AreEqual(letter.Place.yMax + 8f, sign.Place.center.y, 1f);
             Assert.AreEqual(letter.Place.center.x, sign.Place.center.x, 1f);
             Assert.Greater(sign.Place.y - 2f, letter.Place.center.y + letter.Size * 0.4f);
         }

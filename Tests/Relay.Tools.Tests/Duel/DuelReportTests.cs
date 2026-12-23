@@ -11,15 +11,14 @@ namespace Relay.Tools.Tests
         [Fact]
         public void Three_delays()
         {
-            // Ten times as many as at first, because the largest 5% of a few duels are a matter of luck. At 140 ms they start at 752 mm with 30
-            // duels, 744 with 60 and 733 with 100, although the rules are the same.
+            // Ten times as many as at first, because the large corrections of a few duels are a matter of luck.
             var results = DuelReport.Play(duels: 100, seed: 1, isPractice: true);
             var output = new StringWriter();
             DuelReport.Print(output, results);
             string text = output.ToString();
 
             Assert.Equal(new[] { 30, 80, 140 }, results.Select(r => r.RoundTripMs));
-            Assert.Equal(3, Regex.Matches(text, @"^ *\d+ ms: guards \d+ of \d+ \(\d+%\), corrections \d+ in \d+ s, half up to \d+ mm, 95% up to \d+ mm, largest \d+ mm, snaps \d+", RegexOptions.Multiline).Count);
+            Assert.Equal(3, Regex.Matches(text, @"^ *\d+ ms: guards \d+ of \d+ \(\d+%\), corrections \d+ in \d+ s, half up to \d+ mm, 95% up to \d+ mm, largest \d+ mm, snaps \d+, large \d+", RegexOptions.Multiline).Count);
             foreach (var result in results)
             {
                 Assert.True(result.PlayerSeconds > 200, text);
@@ -30,9 +29,9 @@ namespace Relay.Tools.Tests
                 Assert.InRange(result.Corrections, 1, result.PlayerSeconds);
                 Assert.True(result.SizeOf(50) < 100, text);
             }
-            // One snap in so many seconds of fighting at most, and how large 95% of the corrections may be.
-            foreach (var (result, seconds, size) in results.Zip(new[] { 100, 40, 12 }, new[] { 450, 500, 750 }))
-                Assert.True(result.Snaps * seconds < result.PlayerSeconds && result.SizeOf(95) < size, text);
+            // One snap in so many seconds of fighting at most, and one correction that is seen. Before T-090 it was 108, 376 and 500 of those in 4,000 seconds.
+            foreach (var (result, seconds, large) in results.Zip(new[] { 100, 40, 12 }, new[] { 30, 9, 7 }))
+                Assert.True(result.Snaps * seconds < result.PlayerSeconds && result.Large * large < result.PlayerSeconds, text);
 
             var again = new StringWriter();
             DuelReport.Print(again, DuelReport.Play(duels: 1, seed: 1, isPractice: true));

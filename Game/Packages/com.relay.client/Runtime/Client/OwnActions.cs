@@ -45,11 +45,11 @@ namespace Relay.Client
     /// <summary>The server put the own hero somewhere else than this client had worked out.</summary>
     public readonly struct OwnCorrection
     {
-        internal OwnCorrection(int tick, int sizeMm, bool isSnap)
+        internal OwnCorrection(int tick, int sizeMm, bool isHop)
         {
             Tick = tick;
             SizeMm = sizeMm;
-            IsSnap = isSnap;
+            IsHop = isHop;
         }
 
         /// <summary>Of the snapshot that said so.</summary>
@@ -58,7 +58,12 @@ namespace Relay.Client
         /// <summary>How far apart the two places are, at the moment that is drawn now.</summary>
         public int SizeMm { get; }
 
-        /// <summary>True when it was drawn at once, because it was too far to glide.</summary>
-        public bool IsSnap { get; }
+        /// <summary>
+        /// A mistake of half a metre or more. It counts against the limits of docs/design/PING.md, whether it is then seen as a hop or as a glide.
+        /// </summary>
+        public bool IsSnap => SizeMm >= OwnHero.SnapMm;
+
+        /// <summary>True when he was drawn at the new place at once, because he would have been too far off. False when he glides there.</summary>
+        public bool IsHop { get; }
     }
 }

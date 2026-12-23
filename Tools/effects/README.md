@@ -46,13 +46,14 @@ A few small sources, no picture files in the repo. Everything can be made again 
 11. **Bloom** in URP, low: threshold 0.86, intensity 0.8, small radius. The effects also read without it.
 12. **Light.** Rows with `light` = colour and power of a short point light, 5 ticks. First thing to drop on a weak PC.
 13. **Order in a big fight.** Drop first: sparks, dust, light, aura. Never drop: the fan of the cross, the guard crescent, the dragon.
-14. **The lunge (T-082).** A blow on a hero may land on someone up to 4 m away, while Jinwoo stands still in the rules. One number drives it all:
-    `reach` = metres to the foe when the blow lands, kept between 2 and 4.
-    - One 1D blend tree for each fist: `jinwoo_basic_r` at 2.0, `_r_mid` at 3.0, `_r_far` at 4.0, the same for `_l`. All have the same length and the same
+14. **The lunge (T-090).** A blow on a hero may land on someone up to 2.35 m away, and in the rules Jinwoo walks after him during the windup. One number drives it all:
+    `reach` = metres to the foe when the blow lands, kept between 2 and 2.35.
+    - One 1D blend tree for each fist: `jinwoo_basic_r` at 2.0, `_r_mid` at 2.18, `_r_far` at 2.35, the same for `_l`. All have the same length and the same
       ticks, so only the pose blends. A test mixes them bone by bone, as Unity does.
     - Before tick 6: distance now + the foe's speed away from him x the ticks left to 6. Smooth it over about 1.5 ticks. Up to tick 3 the three clips are
       nearly the same, so a wrong guess does not show. From tick 6 on it stays as it is until the clip ends.
-    - Never move him or his shadow, ring or health bar. His back foot stays on his true place, and he is back in the stance on tick 22.
+    - His place comes from the match and moves up to 1.1 m in the windup, with his shadow, ring and health bar. Then the legs have to walk under the punch, as in Q.
+      The clips were made for one who stands (T-082): for a step they still need the running legs.
     - Rows with `bridge = true` start at the fist and are made as long as they must be to touch the foe (`Show.play` has the sum). Rows with `beyond` play
       only when the foe is further away than that.
     - `basic_hit` rides on the foe, not on the place of the hit. In our film it stays behind when he dashes on, and that looks like a miss.

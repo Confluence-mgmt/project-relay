@@ -27,9 +27,9 @@ width = 0.25              # at the knuckles, thin behind
 heavy = 1.35               # the last blow of Q is this much wider
 foot = [["r", "ball_r", 13.0, 25.0], ["r", "foot_r", 13.0, 25.0]]      # move, bone, from, to: the heel of Dragon Kick draws one too
 
-[lunge]                   # a blow on a hero may land on someone who has walked off, up to 4 metres away (T-082), and in the rules he stands still
+[lunge]                   # a blow on a hero may land on someone who has walked off, up to 2.35 metres away (T-090). In the rules he walks after him meanwhile, up to 1.1 m
 near = 2.0                # metres to the foe: the clip jinwoo_basic_r or _l
-far = 4.0                 # the clip _far. At 3 metres the clip _mid
+far = 2.35                # the clip _far. Halfway the clip _mid. Both were made for 4 and 3 metres (T-082) and look for more than this
 fist = 0.50               # metres his fist gets further out from near to far. The fire goes the rest of the way
 
 # ---- basic attack -------------------------------------------------------------------------------------------------------------

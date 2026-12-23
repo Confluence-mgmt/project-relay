@@ -173,6 +173,16 @@ namespace Relay.Client
             return Give(Verb.CastQ + (int)slot, EntityIds.None, aim);
         }
 
+        /// <summary>
+        /// The same toward a point of the map, usually the cursor. It is aimed from where the own hero is when the server reads it, which is a little ahead of
+        /// the snapshots, and not from where he is drawn while a correction glides. Whoever has a cursor should use this one.
+        /// </summary>
+        public bool CastAt(AbilitySlot slot, Vec2 cursor)
+        {
+            Vec2? from = Own != null && Own.IsKnown ? Own.TruePlace : State.Newest?.Find(HeroId)?.Position;
+            return from is Vec2 place && Cast(slot, cursor - place);
+        }
+
         /// <summary>Leaves. Keep calling <see cref="Update"/> until the channel is closed, then dispose the channel.</summary>
         public void Close() => _channel.Close();
 

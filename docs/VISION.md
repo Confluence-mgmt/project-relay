@@ -71,3 +71,9 @@ of increasing your stats", and most items have a passive too. "Tougher is not a 
   or have thorns) and Warrior (bruiser). His own examples are "just spitballing": be more creative than them.
 - Sounds, first round: "horrible, literally like troll". Jinwoo should sound like Lee Sin, Braum like a World of Warcraft warrior, Kite like Ashe.
 - Ticket: **T-095**. Gate: no tree and no balance pass before stats and items are settled.
+
+## 6. After his first whole match, 23 December, 01:11
+
+He played Jinwoo against bots in real Unity. "So far, I think this is incredible. Feels really good." Our game is "a little bit high APM", and
+should be. Q and E feel good. To change: R casts far too slowly (R108), W must go where the cursor points (R109), bots are far too strong for
+a person (R110), and enemies in the bushes feel too abusable (T-096). He wants to try the other heroes and give the same feedback.

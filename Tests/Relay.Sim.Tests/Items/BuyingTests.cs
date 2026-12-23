@@ -225,7 +225,7 @@ namespace Relay.Sim.Tests.Items
         [Fact]
         public void The_one_key_buys_the_build()
         {
-            foreach (var (hero, first) in new[] { (JinwooKit.Hero, IronSpike), (BraumKit.Hero, HeartStone), (KiteKit.Hero, IronSpike) })
+            foreach (var (hero, first) in new[] { (JinwooKit.Hero, IronSpike), (BraumKit.Hero, HeartStone), (KiteKit.Hero, IronSpike), (VexKit.Hero, IronSpike) })
             {
                 var match = new EconomyMatch(hero: hero).Send(0, Verb.BuyNext).Send(0, Verb.BuyNext).Step();
                 Assert.Equal(new[] { first }, Items(match)); // his first gold, so the second press does nothing

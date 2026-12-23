@@ -254,6 +254,25 @@ namespace Relay.Tools.Tests.Matrix
             else Assert.True(Flags.IsBroken(kind));
         }
 
+        /// <summary>What the rehearsal leaves out: with half of the matches it finds every flag but those of the seats, and these still in the first scene.</summary>
+        [Theory]
+        [MemberData(nameof(Kinds))]
+        public void One_seat_is_enough_for_everything_else(FlagKind kind)
+        {
+            var (a, pressA, b, pressB, stages) = Planted(kind);
+            PairResult Play(bool bothSeats)
+            {
+                var pair = Pairs.List(new[] { a, b }).First(p => p.Name == $"{a.Id} {pressA} x {b.Id} {pressB}");
+                Pairs.Play(pair, stages, bothSeats: bothSeats);
+                return pair;
+            }
+            PairResult all = Play(true), half = Play(false);
+            Assert.Equal(all.Flags.Where(f => f.Kind != FlagKind.SeatDecides), half.Flags.Where(f => f.Kind != FlagKind.SeatDecides));
+            Assert.Equal(all.Fingerprint, half.Fingerprint);
+            if (kind == FlagKind.SeatDecides) Assert.Contains(half.Flags, f => f.Kind == FlagKind.SeatDecides);
+            Assert.InRange(half.Played, 1, all.Played * 2 / 3);
+        }
+
         [Fact]
         public void Says_nothing_about_what_is_fine()
         {
@@ -669,15 +688,15 @@ namespace Relay.Tools.Tests.Matrix
             Assert.True(said.Contains("matrix: nothing changed"), $"{said}\n{AcceptIt}");
         }
 
-        /// <summary>The three real heroes and three made up ones, before hero four really comes.</summary>
+        /// <summary>The three real heroes and three made up ones, before hero four really comes. The pairs of the real ones are in <see cref="Nothing_changed_silently"/>.</summary>
         [Fact]
         public async Task Ready_for_six()
         {
             string said = await Command("rehearse");
-            var line = Regex.Match(said, @"6 heroes: 595 pairs, \d+ matches, (\d+) pairs with a flag, (\d+) verdicts to give, \d+ seconds, (\d+) on one core");
+            var line = Regex.Match(said, @"6 heroes: 424 pairs with a new one, \d+ matches, (\d+) pairs with a flag, (\d+) verdicts to give, \d+ seconds, (\d+) on one core");
             Assert.True(line.Success, said);
             int Number(int group) => int.Parse(line.Groups[group].Value, CultureInfo.InvariantCulture);
-            Assert.InRange(Number(1), 100, 595); // it is worth sorting
+            Assert.InRange(Number(1), 80, 424); // it is worth sorting
             Assert.True(Number(2) is > 0 and < 60, said);
             // 90 seconds on GitHub's machine, which has four cores. The other tests run at the same time, so the clock would measure them too.
             Assert.True(Number(3) < 90 * 4, said);

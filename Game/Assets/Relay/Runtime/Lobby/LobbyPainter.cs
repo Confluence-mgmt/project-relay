@@ -177,10 +177,8 @@ namespace Relay.Game
         private void DrawPractice()
         {
             DrawColumn("Practice against bots");
-            bool hasChoice = state.Rooms.Levels.Count > 0;
             Put(new Rect(LobbyPlaces.Inset, 316f, LobbyPlaces.ColumnWide, 30f), "You and two bots against three bots.", Look.Body, Look.Quiet, TextAnchor.MiddleLeft);
-            if (hasChoice) Put(new Rect(LobbyPlaces.Inset, 366f, LobbyPlaces.ColumnWide, 30f), "How strong are they?", Look.Body, Look.Parchment, TextAnchor.MiddleLeft);
-            else Put(new Rect(LobbyPlaces.Inset, 410f, LobbyPlaces.ColumnWide, 64f), "All bots have the same strength for now.", Look.Body, Look.Quiet, TextAnchor.MiddleLeft);
+            Put(new Rect(LobbyPlaces.Inset, 366f, LobbyPlaces.ColumnWide, 30f), "How strong are they?", Look.Body, Look.Parchment, TextAnchor.MiddleLeft);
             DrawTrouble(First(), LobbyPlaces.Trouble);
         }
 
@@ -223,6 +221,7 @@ namespace Relay.Game
             for (int i = 0; i < room.Seats.Count; i++) DrawSeat(room, room.Seats[i]);
             if (room.TakenOut.Count > 0) Put(new Rect(LobbyPlaces.Left, LobbyPlaces.TakenOut.y, 160f, 44f), "Taken out:", Look.Body, Look.Quiet, TextAnchor.MiddleLeft);
             DrawSay(First());
+            Put(LobbyPlaces.Bots, room.IsYours ? "Bots" : $"Bots: {BotStrength.NameOf(room.BotLevel)}", Look.Body, Look.Quiet, TextAnchor.MiddleLeft);
             var start = new Rect(1060f, LobbyPlaces.Foot, 700f, LobbyPlaces.FootHigh);
             if (!room.IsYours) Put(start, $"{NameOf(room.Seats[room.LeaderSeat])} starts the match", Look.Name, Look.Quiet, TextAnchor.MiddleRight);
         }

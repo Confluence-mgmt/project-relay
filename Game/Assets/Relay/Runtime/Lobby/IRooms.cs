@@ -33,19 +33,16 @@ namespace Relay.Game
         /// <summary>How long until this moment on the clock of the service. Never below zero.</summary>
         long MsUntil(long serviceMs);
 
-        /// <summary>How strong the bots can be, the weakest first. Empty when the player has no choice.</summary>
-        IReadOnlyList<string> Levels { get; }
-
         /// <summary>A new room, and he leads it.</summary>
-        /// <param name="level">One of <see cref="Levels"/>, for the bots in it. -1 without a choice.</param>
-        IRoomPress Open(int level = -1);
+        IRoomPress Open();
 
         IRoomPress Join(string code);
 
         /// <summary>Any button in the room, about what is on the screen now.</summary>
         /// <param name="seat">For those that name a seat. For an answer to a swap: who asked.</param>
         /// <param name="guest">For taking somebody out and letting him back in.</param>
-        IRoomPress Do(RoomAction action, int seat = -1, string hero = null, int guest = 0);
+        /// <param name="botLevel">One of <see cref="BotStrength.All"/>.</param>
+        IRoomPress Do(RoomAction action, int seat = -1, string hero = null, int guest = 0, string botLevel = null);
 
         /// <summary>A way into this match. It waits for the match server.</summary>
         IMatchPassWish AskForPass(ulong matchId);
@@ -121,6 +118,9 @@ namespace Relay.Game
 
         /// <summary>Who may not come back. Only the leader is told.</summary>
         public IReadOnlyList<(int Guest, string Name)> TakenOut { get; set; } = Array.Empty<(int, string)>();
+
+        /// <summary>How strong all bots of the room are, by the name that the service has for it.</summary>
+        public string BotLevel { get; set; }
 
         public LobbySeat You => Seats[YourSeat];
         public bool IsYours => YourSeat == LeaderSeat;

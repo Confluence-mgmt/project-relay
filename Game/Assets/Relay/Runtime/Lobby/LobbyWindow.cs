@@ -238,7 +238,8 @@ namespace Relay.Game
         private void GoOnWithPractice()
         {
             if (!isPractice || press != null || !(Rooms.Room is LobbyRoom room) || room.Phase != RoomPhase.Open || !room.IsYours) return;
-            Do(LobbyButton.Practice, room.Count(s => s.Kind == SeatKind.Empty) > 0 ? RoomAction.FillWithBots : RoomAction.StartCheck);
+            if (room.BotLevel != BotStrength.All[Level].Id) Do(LobbyButton.Practice, RoomAction.SetBotLevel, botLevel: BotStrength.All[Level].Id);
+            else Do(LobbyButton.Practice, room.Count(s => s.Kind == SeatKind.Empty) > 0 ? RoomAction.FillWithBots : RoomAction.StartCheck);
         }
 
         /// <summary>He is in the match whenever the room says so, whatever happened before.</summary>
@@ -345,10 +346,10 @@ namespace Relay.Game
             IsByKeys = false;
         }
 
-        private void Do(LobbyButton button, RoomAction action, int seat = -1, string hero = null, int guest = 0)
+        private void Do(LobbyButton button, RoomAction action, int seat = -1, string hero = null, int guest = 0, string botLevel = null)
         {
             pressed = button;
-            press = Rooms.Do(action, seat, hero, guest);
+            press = Rooms.Do(action, seat, hero, guest, botLevel);
         }
 
         private void Press(in LobbySpot spot)
@@ -379,10 +380,13 @@ namespace Relay.Game
                 case LobbyButton.Join: (pressed, press) = (spot.Button, Rooms.Join(Typed)); break;
                 case LobbyButton.GoBackIn: (pressed, press) = (spot.Button, Rooms.Join(room.Code)); break;
                 case LobbyButton.Paste: Take(GUIUtility.systemCopyBuffer); break;
-                case LobbyButton.Level: Level = spot.Of; break;
+                case LobbyButton.Level:
+                    if (Screen == LobbyScreen.Room) Do(spot.Button, RoomAction.SetBotLevel, botLevel: BotStrength.All[spot.Of].Id);
+                    else Level = spot.Of;
+                    break;
                 case LobbyButton.Play:
                     isPractice = true;
-                    (pressed, press) = (spot.Button, Rooms.Open(Rooms.Levels.Count == 0 ? -1 : Level));
+                    (pressed, press) = (spot.Button, Rooms.Open());
                     break;
                 case LobbyButton.Copy:
                     GUIUtility.systemCopyBuffer = room.Code;
@@ -521,7 +525,7 @@ namespace Relay.Game
                     Foot(LobbyPlaces.Inset, 174f, LobbyButton.Back, "Back");
                     break;
                 case LobbyScreen.Practice:
-                    for (int i = 0; i < Rooms.Levels.Count; i++) Add(LobbyButton.Level, new Rect(LobbyPlaces.Inset + i * 190f, 410f, 180f, 64f), Rooms.Levels[i], i, isChosen: i == Level);
+                    for (int i = 0; i < BotStrength.All.Count; i++) Add(LobbyButton.Level, new Rect(LobbyPlaces.Inset + i * 190f, 410f, 180f, 64f), BotStrength.All[i].Name, i, isChosen: i == Level);
                     Add(LobbyButton.Play, new Rect(LobbyPlaces.Inset, 520f, LobbyPlaces.ColumnWide, 76f), "Play", isMain: true, isOff: !canStart);
                     Foot(LobbyPlaces.Inset, 174f, LobbyButton.Back, "Back");
                     break;
@@ -600,6 +604,8 @@ namespace Relay.Game
             Foot(LobbyPlaces.Left, 220f, LobbyButton.Leave, "Leave");
             Foot(LobbyPlaces.Left + 236f, 220f, LobbyButton.Settings, "Settings");
             if (!room.IsYours) return;
+            for (int i = 0; i < BotStrength.All.Count; i++)
+                Add(LobbyButton.Level, new Rect(LobbyPlaces.Bots.x + 60f + i * 128f, LobbyPlaces.Bots.y, 120f, LobbyPlaces.Bots.height), BotStrength.All[i].Name, i, isChosen: BotStrength.All[i].Id == room.BotLevel);
             int free = room.Count(s => s.Kind == SeatKind.Empty);
             if (free > 0) Foot(1114f, 260f, LobbyButton.FillWithBots, "Fill with bots", isOff: isBusy);
             Foot(1390f, 370f, LobbyButton.Start, free == 0 ? "Start" : free == 1 ? "1 seat is free" : $"{free} seats are free", isMain: true, isOff: free > 0 || !canStart);

@@ -38,7 +38,6 @@ namespace Relay.Game.Tests
         public RoomGoodbye Goodbye { get; set; }
         public bool IsForgotten { get; set; }
         public bool IsEnding { get; set; }
-        public string[] Strengths { get; set; } = { "Beginner", "Regular", "Strong" };
 
         /// <summary>Instead of what the room says to the next press.</summary>
         public (RoomProblem Problem, RoomOutcome? Outcome)? NextAnswer { get; set; }
@@ -48,7 +47,6 @@ namespace Relay.Game.Tests
 
         public int PassesAsked { get; private set; }
         public bool IsDisposed { get; private set; }
-        public int? OpenedWithLevel { get; private set; }
 
         /// <summary>Each pass that was handed out. Nothing of its token may ever be seen.</summary>
         public List<MatchPass> Passes { get; } = new List<MatchPass>();
@@ -73,8 +71,8 @@ namespace Relay.Game.Tests
             return code;
         }
 
-        public Real.RoomOutcome Do(string player, RoomAction action, int seat = -1, string hero = null, int guest = 0) =>
-            Book.Do(new Real.PlayerId(player), new Real.RoomRequest(Guid.NewGuid(), ViewOf(player).Revision, (Real.RoomAction)action, seat, hero, guest, 1), Now).Outcome;
+        public Real.RoomOutcome Do(string player, RoomAction action, int seat = -1, string hero = null, int guest = 0, string botLevel = null) =>
+            Book.Do(new Real.PlayerId(player), new Real.RoomRequest(Guid.NewGuid(), ViewOf(player).Revision, (Real.RoomAction)action, seat, hero, guest, 1, botLevel), Now).Outcome;
 
         public void Wait(long ms)
         {
@@ -101,7 +99,6 @@ namespace Relay.Game.Tests
         // ---- the window
 
         public LobbyRoom Room { get; private set; }
-        public IReadOnlyList<string> Levels => Strengths;
         public long MsUntil(long serviceMs) => Math.Max(0, serviceMs - Now);
         public void Dispose() => IsDisposed = true;
 
@@ -134,24 +131,20 @@ namespace Relay.Game.Tests
                 Seat = s.Seat, Kind = (SeatKind)s.Kind, Guest = s.Guest, Name = NameOf(s.Guest), HasSaidYes = s.HasSaidYes, HasLocked = s.HasLocked, Hero = s.Hero, IsAway = s.IsAway,
             }).ToArray(),
             Swaps = room.Swaps.Select(s => new LobbySwap(s.FromSeat, s.ToSeat, s.EndsAtMs)).ToArray(),
-            Note = (RoomNote)room.Note, NoteSeats = room.NoteSeats, MatchId = room.MatchId, Winner = (RoomSide?)room.Winner, LeaderPassesAtMs = room.LeaderPassesAtMs,
+            Note = (RoomNote)room.Note, NoteSeats = room.NoteSeats, MatchId = room.MatchId, Winner = (RoomSide?)room.Winner, LeaderPassesAtMs = room.LeaderPassesAtMs, BotLevel = room.BotLevel,
             TakenOut = room.TakenOut.Select(g => (g, NameOf(g))).ToArray(),
         };
 
         private string NameOf(int guest) => names.TryGetValue(guest, out string name) ? name : null;
 
-        public IRoomPress Open(int level = -1)
-        {
-            OpenedWithLevel = level;
-            return Answer(() => Book.Open(new Real.PlayerId(Me), Guid.NewGuid(), Now));
-        }
+        public IRoomPress Open() => Answer(() => Book.Open(new Real.PlayerId(Me), Guid.NewGuid(), Now));
 
         public IRoomPress Join(string code) => Answer(() => Book.Join(new Real.PlayerId(Me), Guid.NewGuid(), code, Now));
 
-        public IRoomPress Do(RoomAction action, int seat = -1, string hero = null, int guest = 0)
+        public IRoomPress Do(RoomAction action, int seat = -1, string hero = null, int guest = 0, string botLevel = null)
         {
             long seen = Room?.Revision ?? 0;
-            return Answer(() => Book.Do(new Real.PlayerId(Me), new Real.RoomRequest(Guid.NewGuid(), seen, (Real.RoomAction)action, seat, hero, guest, ++previews), Now));
+            return Answer(() => Book.Do(new Real.PlayerId(Me), new Real.RoomRequest(Guid.NewGuid(), seen, (Real.RoomAction)action, seat, hero, guest, ++previews, botLevel), Now));
         }
 
         private long previews;

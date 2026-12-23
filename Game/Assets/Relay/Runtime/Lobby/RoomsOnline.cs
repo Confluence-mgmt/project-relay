@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Relay.Client.Rooms;
@@ -23,9 +22,6 @@ namespace Relay.Game
         public bool IsForgotten => client.IsForgotten;
         public bool IsEnding => client.IsEnding;
 
-        /// <summary>The service is started with one level for all bots, so nobody can choose here.</summary>
-        public IReadOnlyList<string> Levels => Array.Empty<string>();
-
         public long MsUntil(long serviceMs) => client.MsUntil(serviceMs);
 
         public void Update(long nowMs)
@@ -36,9 +32,9 @@ namespace Relay.Game
             Room = shown == null ? null : Read(shown);
         }
 
-        public IRoomPress Open(int level = -1) => new Press(client.Open());
+        public IRoomPress Open() => new Press(client.Open());
         public IRoomPress Join(string code) => new Press(client.Join(code));
-        public IRoomPress Do(RoomAction action, int seat = -1, string hero = null, int guest = 0) => new Press(client.Do(action, seat, hero, guest));
+        public IRoomPress Do(RoomAction action, int seat = -1, string hero = null, int guest = 0, string botLevel = null) => new Press(client.Do(action, seat, hero, guest, botLevel));
         public IMatchPassWish AskForPass(ulong matchId) => new Wish(client.AskForSeat(matchId));
         public void Dispose() => client.Dispose();
 
@@ -50,7 +46,7 @@ namespace Relay.Game
                 Seat = s.Seat, Kind = s.Kind, Name = client.NameOf(s.Guest), Guest = s.Guest, HasSaidYes = s.HasSaidYes, HasLocked = s.HasLocked, Hero = s.Hero, IsAway = s.IsAway,
             }).ToArray(),
             Swaps = room.Swaps.Select(s => new LobbySwap(s.FromSeat, s.ToSeat, s.EndsAtMs)).ToArray(),
-            Note = room.Note, NoteSeats = room.NoteSeats, MatchId = room.MatchId, Winner = room.Winner, LeaderPassesAtMs = room.LeaderPassesAtMs,
+            Note = room.Note, NoteSeats = room.NoteSeats, MatchId = room.MatchId, Winner = room.Winner, LeaderPassesAtMs = room.LeaderPassesAtMs, BotLevel = room.BotLevel,
             TakenOut = room.TakenOut.Select(guest => (guest, client.NameOf(guest))).ToArray(),
         };
 

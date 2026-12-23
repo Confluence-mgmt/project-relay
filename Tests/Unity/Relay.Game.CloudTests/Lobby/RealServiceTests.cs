@@ -34,12 +34,13 @@ namespace Relay.Game.Tests
                 rig.Duel.Load(() => DuelRules.Of(false, isMatch: true));
                 Until("connected", () => rig.Window.Rooms.Status == RoomClientStatus.Online);
                 rig.Click("Practice against bots");
-                StringAssert.Contains("All bots have the same strength for now.", rig.All);
+                rig.Click("Strong");
                 for (int match = 1; match <= 2; match++)
                 {
                     if (match == 1) rig.Click("Play");
                     Until("the heroes", () => rig.Window.Screen == LobbyScreen.Pick);
                     CollectionAssert.Contains(rig.Words, "Jo");
+                    Assert.AreEqual("strong", rig.Window.Rooms.Room.BotLevel);
                     rig.Click("Kite");
                     Until("he looks at her", () => rig.Window.Rooms.Room.You.Hero == "kite");
                     rig.Click("Lock in");

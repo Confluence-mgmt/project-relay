@@ -72,6 +72,7 @@ namespace Relay.Game
         public static Rect Seat(int seat) => new Rect(Left + seat / 3 * (Wide - Half), 456f + seat % 3 * 116f, Half, 104f);
         public static readonly Rect Say = new Rect(Left, 812f, Wide, 56f);
         public static readonly Rect TakenOut = new Rect(Left, 880f, Wide, 48f);
+        public static readonly Rect Bots = new Rect(644f, 960f, 440f, 44f);
         public const float Foot = 950f, FootHigh = 64f;
 
         // ---- the heroes

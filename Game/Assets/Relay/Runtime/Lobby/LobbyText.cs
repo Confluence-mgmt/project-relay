@@ -47,6 +47,7 @@ namespace Relay.Game
             RoomOutcome.SeatsAreEmpty => new Trouble("Some seats are still free.", "Fill them with bots, or wait for friends."),
             RoomOutcome.HeroIsTaken => new Trouble("Somebody in your team was faster with this hero.", "Pick another one."),
             RoomOutcome.NoSuchHero => new Trouble("This hero cannot be played right now.", "Pick another one."),
+            RoomOutcome.NoSuchBotLevel => new Trouble("The game server does not have bots of this strength.", "Choose another strength."),
             RoomOutcome.TooSoon => new Trouble("That was too fast.", "Wait a moment and press it again."),
             RoomOutcome.IdUsedTwice => new Trouble("Something in the game went wrong with that press.", "Press it again."),
             RoomOutcome.NoSuchAction => new Trouble("The game server does not know this button.", "Close the game, update it, and start it again."),

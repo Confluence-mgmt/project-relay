@@ -440,6 +440,10 @@ namespace Relay.Game.Tests
             rig.Click("No");
             Assert.AreEqual((1, 0), (rig.Rooms.Room.YourSeat, rig.Rooms.Room.Swaps.Count));
 
+            rig.Click("Beginner");
+            Assert.AreEqual("beginner", rig.Rooms.Room.BotLevel);
+            Assert.AreEqual("Beginner", rig.Window.Spots.Single(s => s.IsChosen).Text);
+
             // Two presses to take a friend out, one for a bot.
             rig.Click("Add bot", 0);
             Assert.AreEqual(SeatKind.Bot, rig.Rooms.Room.Seats[3].Kind);
@@ -472,6 +476,11 @@ namespace Relay.Game.Tests
             rig.Click("Join");
             CollectionAssert.Contains(rig.Words, "Room of Mia");
             CollectionAssert.Contains(rig.Words, "Mia starts the match");
+            CollectionAssert.Contains(rig.Words, "Bots: Regular");
+            rig.Rooms.Do("Mia", RoomAction.SetBotLevel, botLevel: "strong");
+            rig.Frames();
+            CollectionAssert.Contains(rig.Words, "Bots: Strong");
+            Assert.AreEqual("legendary", BotStrength.NameOf("legendary"), "one that is new in the service");
             foreach (string word in new[] { "Start", "Add bot", "Take out", "Fill with bots" }) CollectionAssert.DoesNotContain(rig.Words, word);
         }
 
@@ -555,8 +564,9 @@ namespace Relay.Game.Tests
             rig.Click("Practice against bots");
             rig.Click("Strong");
             rig.Click("Play");
-            rig.Frames(6);
-            Assert.AreEqual((LobbyScreen.Pick, 2), (rig.Window.Screen, rig.Rooms.OpenedWithLevel.Value));
+            rig.Frames(8);
+            Assert.AreEqual(LobbyScreen.Pick, rig.Window.Screen);
+            Assert.AreEqual("strong", rig.Rooms.Room.BotLevel);
         }
     }
     /// <summary>How wide a text really is, as the stand-in for Unity tells it.</summary>

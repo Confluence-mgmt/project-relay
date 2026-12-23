@@ -4,6 +4,27 @@ using Relay.Client.Rooms;
 
 namespace Relay.Game
 {
+    /// <summary>How strong bots can be, the weakest first. The service does not send its list, so a new level there needs a line here.</summary>
+    public sealed class BotStrength
+    {
+        private BotStrength(string id, string name) => (Id, Name) = (id, name);
+
+        public static IReadOnlyList<BotStrength> All { get; } = new[] { new BotStrength("beginner", "Beginner"), new BotStrength("regular", "Regular"), new BotStrength("strong", "Strong") };
+
+        /// <summary>As the service calls it.</summary>
+        public string Id { get; }
+
+        public string Name { get; }
+
+        /// <summary>Also for one that this game does not know yet.</summary>
+        public static string NameOf(string id)
+        {
+            for (int i = 0; i < All.Count; i++)
+                if (All[i].Id == id) return All[i].Name;
+            return id;
+        }
+    }
+
     /// <summary>What somebody has to know of a hero to pick him.</summary>
     public sealed class LobbyHero
     {

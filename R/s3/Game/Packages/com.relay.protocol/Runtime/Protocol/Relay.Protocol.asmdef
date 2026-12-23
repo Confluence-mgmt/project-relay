@@ -1,0 +1,7 @@
+{
+  "name": "Relay.Protocol",
+  "rootNamespace": "Relay.Protocol",
+  "references": ["Relay.Sim"],
+  "noEngineReferences": true,
+  "autoReferenced": false
+}

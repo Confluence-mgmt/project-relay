@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "relay.client": {
+        "type": "Project",
+        "dependencies": {
+          "Relay.Protocol": "[1.0.0, )",
+          "Relay.Sim": "[1.0.0, )"
+        }
+      },
+      "relay.content": {
+        "type": "Project",
+        "dependencies": {
+          "Relay.Sim": "[1.0.0, )"
+        }
+      },
+      "relay.protocol": {
+        "type": "Project",
+        "dependencies": {
+          "Relay.Sim": "[1.0.0, )"
+        }
+      },
+      "relay.server": {
+        "type": "Project",
+        "dependencies": {
+          "Relay.Content": "[1.0.0, )",
+          "Relay.Protocol": "[1.0.0, )",
+          "Relay.Sim": "[1.0.0, )"
+        }
+      },
+      "relay.sim": {
+        "type": "Project"
+      },
+      "relay.tools": {
+        "type": "Project",
+        "dependencies": {
+          "Relay.Client": "[1.0.0, )",
+          "Relay.Server": "[1.0.0, )"
+        }
+      }
+    },
+    "net10.0/linux-x64": {},
+    "net10.0/win-x64": {}
+  }
+}

@@ -1,5 +1,5 @@
 """Kite's own colours, laid over the factory's paints. Saffron and ivory over plum: neither Jinwoo's red on black nor Braum's blue on steel."""
-import numpy as np
+from PIL import Image
 from factory import paint
 
 #        hollow (deep), shade, body colour, light                                        rough metal  edge  hollow  brush  wear
@@ -11,18 +11,17 @@ paint.PAINTS |= {
     "wrap":    ((.050, .022, .014), (.150, .072, .042), (.320, .175, .100), (.580, .390, .250), .70, 0, .55, .60, .20, 0),          # tan straps
     "steel":   ((.100, .058, .034), (.270, .180, .110), (.600, .480, .330), (.930, .860, .700), .34, 0, .95, .50, .22, 1),          # pale horn: the bow, the bracer
     "gold":    ((.055, .024, .010), (.190, .098, .032), (.470, .290, .105), (.880, .700, .360), .30, .50, .85, .50, .18, 1),
-    "hair":    ((.012, .005, .004), (.026, .012, .008), (.058, .027, .016), (.150, .078, .044), .58, 0, .25, .60, .06, 0),
+    "hair":    ((.050, .008, .004), (.200, .036, .009), (.560, .130, .024), (1.00, .420, .110), .46, 0, .75, .60, .16, 0),          # vivid copper
     "ink":     ((.010, .005, .004),) * 3 + ((.03, .014, .010), .6, 0, 0, 0, 0, 0),
 }
-paint.BUDGET = {"skin": 3600, "hair": 250, "gi": 3300, "crimson": 3600, "metal": 4300, "other": 5200}      # triangles
+paint.BUDGET = {"skin": 3600, "hair": 260, "gi": 2700, "crimson": 2300, "metal": 3700, "other": 4600}      # triangles
 paint.MORE = {"glove_l": 3., "glove_r": 2.4, "circlet": 3., "bow": 1.6, "knee_l": 1.5, "knee_r": 1.5}
 GLOW = (.10, 1., .62)                                                                      # the light in her arrowhead and bow
-HAIR = (.250, .145, .092)
 
-_material, _sheet = paint.material, paint.hair_sheet
+_material = paint.material
 def material(name, *a, **k):
     m, c = _material(name, *a, **k)
     if name == "ember": next(n for n in m.node_tree.nodes if n.type == "EMISSION").inputs[0].default_value = (*GLOW, 1)
     return m, c
-def hair_sheet(path, size=1024, **_): _sheet(path, size, seed=12, tint=HAIR)
+def hair_sheet(path, size=1024, **_): Image.new("RGBA", (64, 64)).save(path)          # her hair is carved, there are no cards
 paint.material, paint.hair_sheet = material, hair_sheet

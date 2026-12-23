@@ -52,8 +52,8 @@ namespace Relay.Tools.Matrix
         /// <summary>100 ms. A hit that comes faster cannot show anything before it lands.</summary>
         public const int WarningTicks = 3;
 
-        /// <summary>About one basic. A smaller difference is not worth a complaint.</summary>
-        public const int SwingHp = 100;
+        /// <summary>About one basic at level 1, against armor: 74 of Jinwoo or Braum against each other. A smaller difference is not worth a complaint.</summary>
+        public const int SwingHp = 74;
 
         /// <summary>More than rounding.</summary>
         private const int StuckMm = 20, ShoveMm = 20;

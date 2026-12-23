@@ -247,20 +247,24 @@ namespace Relay.Sim
 
         /// <summary>
         /// Sends a shot from where the hero stands now, along the aim of its cast, or its facing when there is no cast.
-        /// It takes the hero's damage bonus of this moment with it, and may hit the other team.
+        /// It takes the hero's damage bonus and stats of this moment with it, and may hit the other team.
         /// </summary>
         public Projectile FireShot(HeroState owner, int castId, ShotDef shot) =>
-            FireShot(owner.EntityId, castId, owner.Team == Team.Blue ? Team.Red : Team.Blue, shot, owner.Position, owner.Cast?.Aim ?? owner.Facing,
-                owner.AttackerBp, owner.Rank);
+            Fire(owner.EntityId, castId, owner.Team == Team.Blue ? Team.Red : Team.Blue, shot, owner.Position, owner.Cast?.Aim ?? owner.Facing,
+                owner.AttackerBp, true, WaveKind.None, owner.DamageOf(shot.Amount, shot.Damage), owner.DamageOf(shot.LaterAmount, shot.LaterDamage));
 
         /// <summary>Sends a straight shot for anyone.</summary>
         /// <param name="ownerId">For the events, and to know whom to thank.</param>
         /// <param name="targetTeam">Whose heroes it may hit, and whose minions if the shot is one for them. Null for both: a camp's bolt.</param>
         /// <param name="canBeBlocked">See <see cref="PendingHit.CanBeBlocked"/>.</param>
         public Projectile FireShot(int ownerId, int castId, Team? targetTeam, ShotDef shot, Vec2 origin, Direction direction,
-            int attackerBp = DamageFormula.FullBp, int attackerRank = 0, bool canBeBlocked = true, WaveKind wave = WaveKind.None)
+            HitKind kind = HitKind.Physical, bool canBeBlocked = true, WaveKind wave = WaveKind.None) =>
+            Fire(ownerId, castId, targetTeam, shot, origin, direction, DamageFormula.FullBp, canBeBlocked, wave, (shot.Damage, kind), (shot.LaterDamage, kind));
+
+        private Projectile Fire(int ownerId, int castId, Team? targetTeam, ShotDef shot, Vec2 origin, Direction direction, int attackerBp, bool canBeBlocked, WaveKind wave,
+            (int Damage, HitKind Kind) first, (int Damage, HitKind Kind) later)
         {
-            var fired = new Projectile(_nextProjectileId++, ownerId, castId, targetTeam, shot, origin, direction, Tick, attackerBp, attackerRank, canBeBlocked, wave);
+            var fired = new Projectile(_nextProjectileId++, ownerId, castId, targetTeam, shot, origin, direction, Tick, attackerBp, canBeBlocked, wave, first, later);
             Projectiles = With(Projectiles, fired);
             return fired;
         }
@@ -270,18 +274,18 @@ namespace Relay.Sim
         /// this moment with it.
         /// </summary>
         public FollowingShot FireFollowingShot(HeroState owner, int castId, int targetId) =>
-            FireFollowingShot(owner.EntityId, owner.Team, castId, targetId, owner.Def.Basic.Damage, owner.Def.Basic.ProjectileSpeedMmPerSec, owner.Position,
-                owner.AttackerBp, owner.Rank);
+            FireFollowingShot(owner.EntityId, owner.Team, castId, targetId, owner.BasicDamage, owner.Def.Basic.ProjectileSpeedMmPerSec, owner.Position,
+                owner.AttackerBp);
 
         /// <summary>Sends a shot after its target for anyone: a ranged minion, a gate or a core.</summary>
         /// <param name="damage">Before any multiplier.</param>
         /// <param name="origin">The center of the owner, also for a gate: its own walls do not stop its shot.</param>
         /// <param name="canBeBlocked">See <see cref="PendingHit.CanBeBlocked"/>.</param>
         public FollowingShot FireFollowingShot(int ownerId, Team ownerTeam, int castId, int targetId, int damage, int speedMmPerSec, Vec2 origin,
-            int attackerBp = DamageFormula.FullBp, int attackerRank = 0, bool canBeBlocked = true)
+            int attackerBp = DamageFormula.FullBp, bool canBeBlocked = true)
         {
             var fired = new FollowingShot(_nextProjectileId++, ownerId, ownerTeam, castId, targetId, damage, speedMmPerSec, origin, Tick,
-                attackerBp, attackerRank, canBeBlocked);
+                attackerBp, canBeBlocked);
             FollowingShots = With(FollowingShots, fired);
             return fired;
         }

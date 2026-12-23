@@ -27,7 +27,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
         public void Numbers_of_section_14()
         {
             AbilityDef r = BraumKit.Hero.R!;
-            Assert.Equal((1_650, 22, 2_700, 0), (r.CooldownTicks, r.ControlTick, r.UnlockTick, BraumKit.Practice.R!.UnlockTick));
+            Assert.Equal((1_650, 22, 3, 1), (r.CooldownTicks, r.ControlTick, r.FromLevel, BraumKit.Practice.R!.FromLevel));
             var wall = r.Wall!.Value;
             Assert.Equal((17, 75, 5_000, 500, 6_000, 170, 1_000), (wall.RiseTick, wall.Ticks, wall.LengthMm, wall.WidthMm, wall.RangeMm, wall.Damage, wall.HurtsWithinMm));
         }
@@ -66,10 +66,11 @@ namespace Relay.Sim.Tests.Heroes.Braum
                     }
                     return full - to.Hp;
                 }
-                Assert.Equal(145, Hurt(5));
+                int hurt = isFriend ? 145 : 107; // Braum has 35 armor
+                Assert.Equal(hurt, Hurt(5));
                 Assert.Equal(0, Hurt(Rise));
                 Assert.Equal(0, Hurt(Falls - 20));
-                Assert.Equal(145, Hurt(Falls));
+                Assert.Equal(hurt, Hurt(Falls));
             }
 
             // Both teams walk around it, and right through the place once it is gone.
@@ -103,7 +104,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
 
             // No guard stops it.
             var guarded = new PracticeMatch(BraumKit.Practice, JinwooKit.Practice, At(4_900, 0)).At(Press, Verb.CastR, 4_000).At(Press + 1, Verb.CastW, -1_000, seat: 3).Until(Rise + 1);
-            Assert.Equal(new[] { (Rise, 170) }, guarded.LossesOf(guarded.Enemy));
+            Assert.Equal(new[] { (Rise, 131) }, guarded.LossesOf(guarded.Enemy)); // against 30 magic resist
 
             // Minions and camps too, and nobody's structures.
             var battle = new Combat.UnitBattle(hero: BraumKit.Practice).Place(0, 0, 0);

@@ -164,7 +164,8 @@ namespace Relay.Server.Tests
             // The first strike hits a red hero whom blue does not see, the next two a blue one whom red does not see.
             visit.Until(Spawn + 60).Put(4, 0, -5_000).Until(FirstStrike + 60);
             int hp = visit.World.Heroes[3].Hp;
-            Assert.Equal(visit.World.Heroes[3].MaxHp - SmithWaves.Strike.Damage, hp);
+            // 15% of his 880.
+            Assert.Equal(visit.World.Heroes[3].MaxHp - 132, hp);
             visit.Put(4, 68_000, 0).Kneel(first: 1);
             visit.Send(visit.Blue, Verb.Claim);
             visit.Send(visit.Blue, Verb.LetGo);

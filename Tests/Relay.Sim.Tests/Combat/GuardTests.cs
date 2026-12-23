@@ -54,7 +54,7 @@ namespace Relay.Sim.Tests.Combat
         [InlineData(299, 3_000)]
         [InlineData(300, 4_000)]
         [InlineData(900, 4_000)]
-        [InlineData(int.MaxValue, 4_000)]
+        [InlineData(StatTable.Most, 4_000)] // more than that no hit does
         public void T05_blocked_damage_becomes_power(int blockedDamage, int bonusBp)
         {
             // The block is on tick 105, the last one of the window, and the power counts from there, not from the opening.

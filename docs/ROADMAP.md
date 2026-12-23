@@ -22,7 +22,18 @@ choose a skill branch → destroy the core → see the result → rematch. Every
 
 He plays once, when all of this is in one build and our own playtests are happy with it (R111): Jinwoo, Braum and Kite with full kits
 and their own bodies, moves and sounds; stats, items and the shop; both skill trees for each, chosen on screen; the Smith; fair brush;
-bots at three honest levels; a result screen. The map in its real look, if it is bought by then. Before that nobody asks him to play.
+bots at three honest levels; a result screen. The map in its real look. Before that nobody asks him to play.
+
+## When the game looks like the game (R130)
+
+1. **Now: the core at V1 level.** Stats, items and shop, both skill trees for three heroes, the Smith, bots that use all of it, rooms. That is
+   the rest of phase 3 and the start of phase 4. Plain shapes are fine here, because only our own agents look at them. Artists work ahead
+   beside it: Braum and Kite move, effects, sounds, the new interface.
+2. **Then: the real look, as one block.** It starts when a whole match with items, trees and the Smith runs and our own playtests are happy.
+   Map (Michael buys Z! MOBA Environment, $65; the repo goes private before the first bought file), heroes with their moves and
+   effects, minions, camps, the Smith, gates and core, interface (T-129), sounds.
+3. **Then: Michael's first big test**, on the real map with real heroes. Never before.
+4. **After it: polish** for as long as it takes, beside heroes four to six and Steam.
 
 ## Phase 1: Two players, one hit
 

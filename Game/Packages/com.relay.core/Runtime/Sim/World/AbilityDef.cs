@@ -11,7 +11,7 @@ namespace Relay.Sim
     {
         public AbilityDef(int cooldownTicks, int controlTick, int charges = 1, int ticksBetweenCasts = 0,
             StrikeDef? strikes = null, StrikeDef? finisher = null, DashDef? dash = null, ShotDef? shot = null, GuardDef? guard = null,
-            int unlockTick = 0, int walkingBp = 0, NextBasicDef? nextBasic = null)
+            int unlockTick = 0, int walkingBp = 0, NextBasicDef? nextBasic = null, WallDef? wall = null)
         {
             if (cooldownTicks <= 0) throw new ArgumentOutOfRangeException(nameof(cooldownTicks));
             if (controlTick < 0) throw new ArgumentOutOfRangeException(nameof(controlTick));
@@ -21,7 +21,7 @@ namespace Relay.Sim
             if (walkingBp < 0 || walkingBp > DamageFormula.FullBp) throw new ArgumentOutOfRangeException(nameof(walkingBp));
             if (walkingBp > 0 && (controlTick == 0 || dash.HasValue))
                 throw new ArgumentException("An instant cast never holds the hero, and a dash is already a way to move.", nameof(walkingBp));
-            if (!strikes.HasValue && !dash.HasValue && !shot.HasValue && !guard.HasValue)
+            if (!strikes.HasValue && !dash.HasValue && !shot.HasValue && !guard.HasValue && !wall.HasValue)
                 throw new ArgumentException("An ability must do something.");
             if (finisher.HasValue && !(strikes?.LastTick < finisher.Value.FirstTick))
                 throw new ArgumentException("A finisher comes after the other strikes.", nameof(finisher));
@@ -41,9 +41,10 @@ namespace Relay.Sim
             UnlockTick = unlockTick;
             WalkingBp = walkingBp;
             NextBasic = nextBasic;
-            if (guard?.IsHeld == true && (controlTick != guard.Value.WindowTicks || strikes.HasValue || dash.HasValue || shot.HasValue))
+            Wall = wall;
+            if (guard?.IsHeld == true && (controlTick != guard.Value.WindowTicks || strikes.HasValue || dash.HasValue || shot.HasValue || wall.HasValue))
                 throw new ArgumentException("A block that is held is a whole cast by itself, as long as its window.", nameof(guard));
-            bool isInstant = !strikes.HasValue && !dash.HasValue && !shot.HasValue && guard?.Brace == null && guard?.IsHeld != true;
+            bool isInstant = !strikes.HasValue && !dash.HasValue && !shot.HasValue && !wall.HasValue && guard?.IsHeld != true;
             if (!isInstant && LastEffectTick >= controlTick)
                 throw new ArgumentException("Everything must be out before control returns.", nameof(controlTick));
         }
@@ -89,10 +90,12 @@ namespace Relay.Sim
         /// <summary>What the cast gives the hero's next basic attack, from the moment it is accepted. Null for nothing.</summary>
         public NextBasicDef? NextBasic { get; }
 
+        public WallDef? Wall { get; }
+
         /// <summary>The last tick on which this does something. After it only recovery is left, and a stun has nothing to cancel.</summary>
         public int LastEffectTick => Math.Max(
             Math.Max(Strikes?.LastTick ?? 0, Finisher?.LastTick ?? 0),
-            Math.Max(Math.Max(Dash?.LastTick ?? 0, Shot?.ReleaseTick ?? 0), Guard?.LastCastTick ?? 0));
+            Math.Max(Math.Max(Dash?.LastTick ?? 0, Shot?.ReleaseTick ?? 0), Math.Max(Guard?.LastCastTick ?? 0, Wall?.RiseTick ?? 0)));
 
         internal void WriteTo(StateHasher hasher)
         {
@@ -114,6 +117,8 @@ namespace Relay.Sim
             hasher.Add(WalkingBp);
             hasher.Add(NextBasic.HasValue);
             NextBasic?.WriteTo(hasher);
+            hasher.Add(Wall.HasValue);
+            Wall?.WriteTo(hasher);
         }
 
         internal static void CheckStatus(HitStatus? status, string name)
@@ -371,14 +376,14 @@ namespace Relay.Sim
     }
 
     /// <summary>
-    /// A time in which hits from the front are blocked: one, or with <see cref="IsHeld"/> all of them. It can give bonus damage or speed for
-    /// that, and it can go on as a <see cref="BraceDef"/>.
+    /// A time in which hits from the front are blocked: one, or with <see cref="IsHeld"/> all of them, unless there is a <see cref="LaterTakenBp"/>. It can give
+    /// bonus damage or speed for that.
     /// </summary>
     public readonly struct GuardDef
     {
         /// <summary>Without the numbers of the bonus there is none.</summary>
         public GuardDef(int windowTicks, int halfAngleDegrees, int damagePerStep = 1, int bonusBpPerStep = 0, int maxBonusBp = 0, int buffTicks = 1,
-            BraceDef? brace = null, HasteDef? haste = null, bool isHeld = false)
+            HasteDef? haste = null, bool isHeld = false, int laterTakenBp = 0)
         {
             if (windowTicks <= 0) throw new ArgumentOutOfRangeException(nameof(windowTicks));
             if (halfAngleDegrees < 1 || halfAngleDegrees > 180) throw new ArgumentOutOfRangeException(nameof(halfAngleDegrees));
@@ -386,16 +391,17 @@ namespace Relay.Sim
             if (bonusBpPerStep < 0) throw new ArgumentOutOfRangeException(nameof(bonusBpPerStep));
             if (maxBonusBp < 0) throw new ArgumentOutOfRangeException(nameof(maxBonusBp));
             if (buffTicks <= 0) throw new ArgumentOutOfRangeException(nameof(buffTicks));
-            if (isHeld && brace.HasValue) throw new ArgumentException("A block that is held has no brace after it.", nameof(brace));
+            if (laterTakenBp < 0 || laterTakenBp >= DamageFormula.FullBp) throw new ArgumentOutOfRangeException(nameof(laterTakenBp));
+            if (laterTakenBp > 0 && !isHeld) throw new ArgumentException("Only a block that is held is still there for a second hit.", nameof(laterTakenBp));
             WindowTicks = windowTicks;
             HalfAngleDegrees = halfAngleDegrees;
             DamagePerStep = damagePerStep;
             BonusBpPerStep = bonusBpPerStep;
             MaxBonusBp = maxBonusBp;
             BuffTicks = buffTicks;
-            Brace = brace;
             Haste = haste;
             IsHeld = isHeld;
+            LaterTakenBp = laterTakenBp;
         }
 
         /// <summary>6 on tick 100 blocks on ticks 100 to 105.</summary>
@@ -413,12 +419,6 @@ namespace Relay.Sim
         /// <summary>How long the bonus lasts, counted from the tick of the block.</summary>
         public int BuffTicks { get; }
 
-        /// <summary>
-        /// What follows on the window, whether something was blocked or not. It belongs to the cast, so the ability holds its hero at least as
-        /// long, and a stun ends it. After a block the hero may act at once, and then it is over (ruling R72). Null for none.
-        /// </summary>
-        public BraceDef? Brace { get; }
-
         /// <summary>The speed it gives for blocking the hit of a hero. Like the bonus damage, nothing for minions and camps. Null for none.</summary>
         public HasteDef? Haste { get; }
 
@@ -428,13 +428,14 @@ namespace Relay.Sim
         /// </summary>
         public bool IsHeld { get; }
 
-        internal int LastBraceTick => Brace is BraceDef brace ? WindowTicks + brace.Ticks - 1 : 0;
+        /// <summary>
+        /// Above 0: a held block stops only its first hit. Of each later one from its front this share comes through, also of one that no guard stops:
+        /// 5,000 is half. 0: it stops them all.
+        /// </summary>
+        public int LaterTakenBp { get; }
 
         /// <summary>The last tick on which it holds its hero. 0 for one that is instant.</summary>
-        internal int LastCastTick => IsHeld ? WindowTicks - 1 : LastBraceTick;
-
-        /// <summary>True when the brace is up on this tick of the cast.</summary>
-        public bool BracesOn(int castTick) => Brace.HasValue && castTick >= WindowTicks && castTick <= LastBraceTick;
+        internal int LastCastTick => IsHeld ? WindowTicks - 1 : 0;
 
         internal void WriteTo(StateHasher hasher)
         {
@@ -444,35 +445,66 @@ namespace Relay.Sim
             hasher.Add(BonusBpPerStep);
             hasher.Add(MaxBonusBp);
             hasher.Add(BuffTicks);
-            hasher.Add(Brace.HasValue);
-            Brace?.WriteTo(hasher);
             hasher.Add(Haste.HasValue);
             Haste?.WriteTo(hasher);
             hasher.Add(IsHeld);
+            hasher.Add(LaterTakenBp);
         }
     }
 
-    /// <summary>Less damage from the front for a while. The front is that of the guard before it: the same aim and angle.</summary>
-    public readonly struct BraceDef
+    /// <summary>A wall across the aim, where the hero points. On the map it is a <see cref="Rampart"/>.</summary>
+    public readonly struct WallDef
     {
-        public BraceDef(int ticks, int takenBp)
+        /// <param name="damage">0 for a wall that hurts nobody.</param>
+        public WallDef(int riseTick, int ticks, int lengthMm, int widthMm, int rangeMm, int damage = 0, int hurtsWithinMm = 0)
         {
-            if (ticks <= 0) throw new ArgumentOutOfRangeException(nameof(ticks));
-            if (takenBp < 0 || takenBp > DamageFormula.FullBp) throw new ArgumentOutOfRangeException(nameof(takenBp));
+            if (riseTick < 1) throw new ArgumentOutOfRangeException(nameof(riseTick));
+            if (ticks < 1) throw new ArgumentOutOfRangeException(nameof(ticks));
+            if (lengthMm < 1 || lengthMm > MostMm) throw new ArgumentOutOfRangeException(nameof(lengthMm));
+            if (widthMm < 1 || widthMm > MostMm) throw new ArgumentOutOfRangeException(nameof(widthMm));
+            if (rangeMm < 1) throw new ArgumentOutOfRangeException(nameof(rangeMm));
+            if (damage < 0) throw new ArgumentOutOfRangeException(nameof(damage));
+            if (hurtsWithinMm < 0 || hurtsWithinMm > 0 != damage > 0) throw new ArgumentOutOfRangeException(nameof(hurtsWithinMm));
+            RiseTick = riseTick;
             Ticks = ticks;
-            TakenBp = takenBp;
+            LengthMm = lengthMm;
+            WidthMm = widthMm;
+            RangeMm = rangeMm;
+            Damage = damage;
+            HurtsWithinMm = hurtsWithinMm;
         }
 
-        /// <summary>24 after a window of 6 means the ticks 6 to 29 of the cast.</summary>
+        public const int MostMm = 20_000;
+
+        /// <summary>Until then it is a seam on the ground, for everyone who looks there.</summary>
+        public int RiseTick { get; }
+
+        /// <summary>75 after a rise on tick 17: it stops everything on the ticks 18 to 91 of the cast, and on 92 it is gone.</summary>
         public int Ticks { get; }
 
-        /// <summary>The share of the damage that comes through: 6,500 is 35% less.</summary>
-        public int TakenBp { get; }
+        public int LengthMm { get; }
+
+        /// <summary>How thick it is.</summary>
+        public int WidthMm { get; }
+
+        /// <summary>From the hero to its middle.</summary>
+        public int RangeMm { get; }
+
+        /// <summary>To every enemy near it when it rises. No guard stops it.</summary>
+        public int Damage { get; }
+
+        /// <summary>From his middle to the line of the wall.</summary>
+        public int HurtsWithinMm { get; }
 
         internal void WriteTo(StateHasher hasher)
         {
+            hasher.Add(RiseTick);
             hasher.Add(Ticks);
-            hasher.Add(TakenBp);
+            hasher.Add(LengthMm);
+            hasher.Add(WidthMm);
+            hasher.Add(RangeMm);
+            hasher.Add(Damage);
+            hasher.Add(HurtsWithinMm);
         }
     }
 

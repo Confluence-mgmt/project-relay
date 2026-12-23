@@ -514,6 +514,77 @@ namespace Relay.Client.Tests
             Assert.InRange(Largest(server), 0, 2 * 370);
         }
 
+        /// <summary>A press in the windup of a basic comes at once here too, and the server agrees.</summary>
+        [Theory]
+        [InlineData(AbilitySlot.Q, 0)]
+        [InlineData(AbilitySlot.E, 643)] // one step of the dash: the server starts any of them a tick earlier than the client
+        [InlineData(AbilitySlot.R, 223)] // the same with the slide
+        public void A_press_in_the_windup_is_right_from_the_start(AbilitySlot slot, int oneStepMm)
+        {
+            foreach (int roundTripMs in new[] { 30, 80, 140 })
+            {
+                var server = Facing(1_900, roundTripMs);
+                server.Client.Attack(4);
+                Assert.True(server.RunUntil(() => server.Own.Windup.HasValue, 200));
+                server.Run(100);
+                Assert.True(server.Own.Windup.HasValue);
+                server.Client.Cast(slot, new Vec2(0, 1));
+                server.Run(OneTickMs);
+                Assert.Null(server.Own.Windup);
+                Assert.Equal(slot, server.Own.Cast!.Value.Slot);
+                server.Run(1_000);
+                Assert.Contains(server.Events, e => e.Kind == SimEventKind.AttackCancelled);
+                Assert.Contains(server.Events, e => e.Kind == SimEventKind.CastStarted && e.Amount == (int)slot);
+                Assert.False(server.Client.State.TryTakeRefusal(out _));
+
+                // The windup adds no error to what the same press does out of standing.
+                var standing = Facing(1_900, roundTripMs);
+                standing.Run(100);
+                standing.Client.Cast(slot, new Vec2(0, 1));
+                standing.Run(1_000);
+                Assert.Equal(standing.Corrections.Count, server.Corrections.Count);
+                Assert.InRange(Largest(server), 0, oneStepMm);
+            }
+        }
+
+        /// <summary>
+        /// Pressed anywhere in his Q, the dash begins here on the tick on which Q ends, and the server agrees. A press in between that the server refuses
+        /// changes nothing.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_press_in_his_own_cast_waits_here_too(bool pressesAnotherInVain)
+        {
+            foreach (int roundTripMs in new[] { 30, 80, 140 })
+            foreach (int after in new[] { 1, 10, 30, 50 })
+            {
+                var server = Alone(roundTripMs);
+                server.Client.Cast(AbilitySlot.Q, new Vec2(1, 0));
+                Assert.True(server.RunUntil(() => server.Me.Cast.HasValue, 300));
+                int start = server.Me.Cast!.Value.StartTick;
+                Assert.True(server.RunUntil(() => server.Own.Tick > start + after, 3_000));
+                server.Client.Cast(AbilitySlot.E, new Vec2(0, 1));
+                if (pressesAnotherInVain)
+                {
+                    server.Run(OneTickMs);
+                    server.Client.Cast(AbilitySlot.Q, new Vec2(1, 0)); // not back for a long time
+                }
+                int? dashedAt = null;
+                Assert.True(server.RunUntil(() =>
+                {
+                    if (server.Own.Cast is OwnCast { Slot: AbilitySlot.E } dash) dashedAt ??= dash.StartTick;
+                    return dashedAt.HasValue;
+                }, 3_000));
+                server.Run(1_000);
+                Assert.Equal(start + 57, dashedAt);
+                Assert.Equal(new[] { (start, (int)AbilitySlot.Q), (start + 57, (int)AbilitySlot.E) },
+                    server.Events.Where(e => e.Kind == SimEventKind.CastStarted).Select(e => (e.Tick, e.Amount)));
+                Assert.Empty(server.Corrections);
+                Assert.Equal(0, server.Own.Snaps);
+            }
+        }
+
         [Fact]
         public void Someone_who_hides_is_walked_to_and_nothing_is_said_of_him()
         {
@@ -935,6 +1006,101 @@ namespace Relay.Client.Tests
                 Assert.Null(small.Heroes[0].BufferedCast);
                 Assert.Equal(Start, client.Own!.Position);
             }
+        }
+
+        /// <summary>The snapshot between two casts pressed on one tick shows only the first. The second still comes, but not for ever.</summary>
+        [Fact]
+        public void The_second_of_two_on_one_tick_is_expected_on_the_next()
+        {
+            var (client, channel, world) = ByHand(10);
+            var me = world.Heroes[0];
+            Assert.True(client.Cast(AbilitySlot.W, new Vec2(1, 0)));
+            Assert.True(client.Cast(AbilitySlot.E, new Vec2(0, 1)));
+            client.Update(50);
+            void Hear(int tick)
+            {
+                world.Tick = tick;
+                channel.FromServer(new SnapshotMessage(tick, 2, world.Heroes.Select(h => HeroSnapshot.From(h, 1, 0)).ToArray(), OwnSnapshot.From(me, 1, 0)));
+            }
+            var guard = me.Def.W!;
+            me.Cast = new ActiveCast(1, AbilitySlot.W, 99, Direction.From(new Vec2(1, 0)));
+            me.Abilities[(int)AbilitySlot.W] = new AbilityState(0, 99 + guard.CooldownTicks, 99 + guard.TicksBetweenCasts);
+            Hear(100);
+            client.Update(60);
+            Assert.True(Kept(client));
+
+            // It did not come, for a reason nobody told: nothing waits any more.
+            Hear(102);
+            client.Update(70);
+            Assert.False(Kept(client));
+
+            static bool Kept(MatchClient of) => typeof(OwnHero).GetField("_kept", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(of.Own) != null;
+        }
+
+        /// <summary>The second dash waits for its turn, and Q comes first and takes its place. No dash is expected after that Q.</summary>
+        [Fact]
+        public void A_newer_cast_that_starts_takes_away_what_waited()
+        {
+            foreach (int roundTripMs in new[] { 30, 80, 140 })
+            {
+                var server = Alone(roundTripMs);
+                server.Client.Cast(AbilitySlot.E, new Vec2(0, 1));
+                Assert.True(server.RunUntil(() => server.Own.Cast.HasValue, 200));
+                server.Run(130);
+                server.Client.Cast(AbilitySlot.E, new Vec2(0, 1));
+                server.Run(35);
+                server.Client.Cast(AbilitySlot.Q, new Vec2(1, 0));
+                bool hasPunched = false, dashedAgain = false;
+                server.Run(3_000, () =>
+                {
+                    hasPunched |= server.Own.Cast?.Slot == AbilitySlot.Q;
+                    dashedAgain |= hasPunched && server.Own.Cast?.Slot == AbilitySlot.E;
+                });
+                Assert.Equal(new[] { (int)AbilitySlot.E, (int)AbilitySlot.Q }, server.Events.Where(e => e.Kind == SimEventKind.CastStarted).Select(e => e.Amount));
+                Assert.True(hasPunched && !dashedAgain);
+            }
+        }
+
+        /// <summary>A rampart that stands is walked around here as at the server, and one that rises in front of him stops him in both games.</summary>
+        [Theory]
+        [InlineData(30)]
+        [InlineData(140)]
+        public void A_rampart_is_walked_around_without_a_correction(int roundTripMs)
+        {
+            var server = Alone(roundTripMs);
+            var wall = new Rampart(Team.Red, 0, 0, new Vec2(4_000, 300), Direction.From(new Vec2(-1, 0)), 5_000, 500, server.World.Tick + 20, server.World.Tick + 95);
+            server.World.SetRamparts(new[] { wall });
+            server.Run(300);
+            server.Client.Move(new Vec2(12_000, 0));
+            int furthest = 0;
+            server.Run(3_000, () => furthest = Math.Min(furthest, server.Own.Position.Y));
+            Assert.InRange(furthest, -2_800, -2_600);
+            Assert.InRange(server.Own.Position.X, 11_900, 12_000);
+            Assert.Equal(0, server.Own.Snaps);
+            Assert.InRange(Largest(server), 0, 200); // the server told of the seam before it rose
+            Assert.Empty(server.World.Ramparts);
+        }
+
+        /// <summary>The own rampart: the press shows the seam at once, and it stands and falls here as there.</summary>
+        [Fact]
+        public void The_own_rampart_is_there_from_the_press_on()
+        {
+            var server = Ready(new SmallServer(140, BraumKit.Practice, setUp: w => w.Heroes[0].Position = Start));
+            server.Client.Cast(AbilitySlot.R, new Vec2(4_000, 0));
+            server.Run(OneTickMs);
+            var seam = Assert.Single(server.Small.Ramparts);
+            Assert.Empty(server.World.Ramparts);
+            Assert.Equal(new Vec2(4_000, 0), seam.Place);
+            server.Run(800);
+            server.Client.Move(new Vec2(9_000, 0));
+            server.Run(400);
+            Assert.NotEqual(0, server.Own.Position.Y); // around it
+            server.Run(2_500);
+            Assert.Empty(server.Small.Ramparts);
+            Assert.Equal(new Vec2(9_000, 0), server.Own.Position);
+            // The order itself may arrive a tick sooner or later than worked out, as on open ground. The wall adds nothing to that.
+            Assert.InRange(Largest(server), 0, 200);
+            Assert.InRange(server.Corrections.Count, 0, 1);
         }
 
         [Fact]

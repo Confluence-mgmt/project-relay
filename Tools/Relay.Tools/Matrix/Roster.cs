@@ -15,7 +15,7 @@ namespace Relay.Tools.Matrix
         public static readonly IReadOnlyList<MatrixHero> All = new[]
         {
             new MatrixHero("jinwoo", JinwooKit.Practice),
-            new MatrixHero("braum", BraumKit.Hero),
+            new MatrixHero("braum", BraumKit.Practice),
             new MatrixHero("kite", KiteKit.Practice),
         };
     }

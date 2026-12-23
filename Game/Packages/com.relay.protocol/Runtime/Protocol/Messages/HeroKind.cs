@@ -17,7 +17,7 @@ namespace Relay.Protocol
         private static readonly (HeroKind Kind, HeroDef Real, HeroDef Practice)[] All =
         {
             (HeroKind.Jinwoo, JinwooKit.Hero, JinwooKit.Practice),
-            (HeroKind.Braum, BraumKit.Hero, BraumKit.Hero),
+            (HeroKind.Braum, BraumKit.Hero, BraumKit.Practice),
             (HeroKind.Kite, KiteKit.Hero, KiteKit.Practice),
         };
 

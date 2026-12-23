@@ -17,8 +17,7 @@ namespace Relay.Game
         private readonly KeptText[] scores = KeptText.Many(WorldState.SeatCount), hits = KeptText.Many(WorldState.SeatCount), damage = KeptText.Many(WorldState.SeatCount),
             gold = KeptText.Many(WorldState.SeatCount), ranks = KeptText.Many(WorldState.SeatCount), returns = KeptText.Many(WorldState.SeatCount), totals = KeptText.Many(2);
 
-        private readonly string[] players = new string[WorldState.SeatCount], names = new string[WorldState.SeatCount]; // shortened, and what from
-        private float namesFor;
+        private readonly ShortText[] players = ShortText.Many(WorldState.SeatCount);
 
         /// <summary>For 1080 lines.</summary>
         public static float Width(bool isOver) => 2f * Side(isOver) + Spine;
@@ -28,11 +27,9 @@ namespace Relay.Game
         private static float Side(bool isOver) => Look.Gap + Portrait + Look.Room + NameWidth + Items / 2 * (Slot + 4f) + Look.Room + Score + Count * (isOver ? 3 : 1) + Look.Gap;
 
         /// <param name="top">Where it begins. It stands in the middle of the width.</param>
-        public void Draw(HudPen pen, Rect area, float top, WhoIsWho who, MatchPanel panel, int ownHeroId, bool isOver)
+        public void Draw(HudPen pen, Rect area, float top, WhoIsWho who, MatchPanel panel, int ownHeroId, bool isOver, IHeroMarks marks)
         {
             float unit = pen.Scale;
-            if (unit != namesFor) System.Array.Clear(names, 0, names.Length);
-            namesFor = unit;
             var whole = new Rect(area.center.x - Width(isOver) * unit / 2f, top, Width(isOver) * unit, Height * unit);
             DrawHead(pen, whole, Team.Blue, panel, isOver);
             DrawHead(pen, whole, Team.Red, panel, isOver);
@@ -40,8 +37,8 @@ namespace Relay.Game
             {
                 float y = Head + lane * (Row + Look.Gap);
                 pen.Put(pen.Place(whole, Side(isOver), y, Spine, Row), Lanes[lane], Look.Small, Look.Quiet);
-                DrawHero(pen, whole, lane, y, who, panel, ownHeroId, isOver);
-                DrawHero(pen, whole, lane + Each, y, who, panel, ownHeroId, isOver);
+                DrawHero(pen, whole, lane, y, who, panel, ownHeroId, isOver, marks);
+                DrawHero(pen, whole, lane + Each, y, who, panel, ownHeroId, isOver, marks);
             }
         }
 
@@ -67,13 +64,13 @@ namespace Relay.Game
             pen.Put(At(pen, whole, team, x + Score + 2f * Count, y, Count, height, isOver), "Gold", Look.Small, Look.Quiet);
         }
 
-        private void DrawHero(HudPen pen, Rect whole, int seat, float y, WhoIsWho who, MatchPanel panel, int ownHeroId, bool isOver)
+        private void DrawHero(HudPen pen, Rect whole, int seat, float y, WhoIsWho who, MatchPanel panel, int ownHeroId, bool isOver, IHeroMarks marks)
         {
             Team team = LineUp.TeamOf(seat);
             int id = seat + EntityIds.FirstHero;
             bool isOwn = id == ownHeroId;
             ScoreLine line = panel.Scores.Of(seat);
-            int back = isOver ? 0 : BackIn(panel, id);
+            int back = isOver ? 0 : panel.BackIn(id);
             Color ink = back > 0 ? Look.Quiet : Look.Parchment;
 
             pen.DrawPlate(At(pen, whole, team, 0f, y, Side(isOver), Row, isOver), isOwn ? Look.Lit : Look.Plate);
@@ -83,7 +80,7 @@ namespace Relay.Game
             float x = Look.Gap + 4f, inside = (Row - Portrait) / 2f;
             Rect face = At(pen, whole, team, x, y + inside, Portrait, Portrait, isOver);
             pen.DrawPlate(face, back > 0 ? Look.Hollow : Color.Lerp(Look.Hollow, Look.Of(team), 0.35f));
-            pen.Put(face, back > 0 ? returns[seat].Of(back, n => $"{n}") : Letter(who.HeroOf(seat)), Look.Heading, back > 0 ? Look.Ash : Look.Parchment);
+            pen.Put(face, back > 0 ? returns[seat].Of(back, n => $"{n}") : HeroKit.LetterOf(who.HeroOf(seat)), Look.Heading, back > 0 ? Look.Ash : Look.Parchment);
             if (line.Rank is int rank)
             {
                 Rect badge = At(pen, whole, team, x + Portrait - 20f, y + inside + Portrait - 20f, 24f, 24f, isOver);
@@ -94,8 +91,9 @@ namespace Relay.Game
             x += Portrait + Look.Room;
             TextAnchor side = team == Team.Blue ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
             pen.Put(At(pen, whole, team, x, y + 14f, NameWidth, 32f, isOver), who.HeroOf(seat), Look.Name, ink, side);
-            pen.Put(At(pen, whole, team, x, y + 46f, NameWidth, 24f, isOver), isOwn ? "You" : PlayerOf(pen, who, seat), Look.Body, isOwn ? Look.Brass : Look.Quiet, side);
+            pen.Put(At(pen, whole, team, x, y + 46f, NameWidth, 24f, isOver), isOwn ? "You" : players[seat].Of(pen, who.PlayerOf(seat), Look.Body, NameWidth - Look.Gap), Look.Body, isOwn ? Look.Brass : Look.Quiet, side);
 
+            marks?.DrawMark(pen, At(pen, whole, team, x + NameWidth - 72f, y + 14f, 64f, 30f, isOver), seat, true);
             x += NameWidth;
             for (int i = 0; i < Items; i++)
                 pen.DrawHollow(At(pen, whole, team, x + i % 3 * (Slot + 4f), y + (Row - 2f * Slot - 4f) / 2f + i / 3 * (Slot + 4f), Slot, Slot, isOver));
@@ -109,15 +107,6 @@ namespace Relay.Game
             pen.Put(At(pen, whole, team, x + 2f * Count, y, Count, Row, isOver), Number(gold[seat], line.Gold), Look.Number, Look.Brass);
         }
 
-        // A name of 16 wide letters is longer than its place, and the items begin right behind it.
-        private string PlayerOf(HudPen pen, WhoIsWho who, int seat)
-        {
-            string name = who.PlayerOf(seat);
-            if (ReferenceEquals(name, names[seat])) return players[seat];
-            names[seat] = name;
-            return players[seat] = pen.Shorten(name, Look.Body, NameWidth - Look.Gap);
-        }
-
         private const int Unknown = 1_023; // more than anybody can do in a match
 
         private static string Score3(KeptText kept, in ScoreLine line) =>
@@ -126,14 +115,5 @@ namespace Relay.Game
         private static string Part(long n) => n == Unknown ? "–" : $"{n}";
 
         private static string Number(KeptText kept, int? number) => kept.Of(number ?? -1, n => n < 0 ? "–" : n < 10_000 ? $"{n}" : $"{n / 1_000}.{n % 1_000 / 100}k");
-
-        private static string Letter(string hero) => hero switch { "Jinwoo" => "J", "Braum" => "B", "Kite" => "K", _ => "?" };
-
-        private static int BackIn(MatchPanel panel, int heroId)
-        {
-            for (int i = 0; i < panel.Returns.Count; i++)
-                if (panel.Returns[i].HeroId == heroId) return panel.SecondsUntil(panel.Returns[i].Tick);
-            return 0;
-        }
     }
 }

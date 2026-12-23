@@ -12,7 +12,7 @@
 
 **Stays out of:** Smith, bots, heroes
 
-**Blocked by:** T-070, T-103, T-111, T-112, T-119
+**Blocked by:** T-070, T-103, T-111, T-112, T-119, T-123, T-131
 
 **Good to know:** SPEC 04 promises attack-move on A and it does not exist. A hero without an order never hits back, League's do. Take League's rules: attack-move goes to the click and attacks what comes into range, choosing the nearest to the cursor at the click, a setting for quick attack-move, auto-attack for idle heroes with an off switch, minions and towers never pulled by accident.
 

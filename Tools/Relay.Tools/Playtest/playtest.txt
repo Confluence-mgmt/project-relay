@@ -9,7 +9,7 @@ ability | jinwoo | R | line ultimate
 ability | braum | Q | blow
 ability | braum | W | guard
 ability | braum | E | charge
-ability | braum | R | line ultimate
+ability | braum | R | wall
 ability | kite | Q | line shot
 ability | kite | W | guard
 ability | kite | E | dash
@@ -34,6 +34,9 @@ known | line shot | LoL | Braum Q, Winter's Bite | press=0.25 width=120 speed=17
 known | line shot | LoL | Lux Q, Light Binding | press=0.25 width=140 speed=1200 range=1300 | https://wiki.leagueoflegends.com/en-us/Lux
 known | line shot | LoL | Caitlyn Q, Peacemaker | press=0.625 width=120 speed=2200 range=1300 | https://wiki.leagueoflegends.com/en-us/Caitlyn
 known | line shot | Dota 2 | Earthshaker Q, Fissure | press=0.69 | https://liquipedia.net/dota2/Earthshaker
+known | wall | LoL | Anivia W, Crystallize | press=0.25 | https://wiki.leagueoflegends.com/en-us/Anivia
+known | wall | LoL | Trundle E, Pillar of Ice | press=0.25 | https://wiki.leagueoflegends.com/en-us/Trundle
+known | wall | Dota 2 | Earthshaker Fissure | press=0.69 | https://liquipedia.net/dota2/Earthshaker
 known | blow | LoL | Lee Sin E, Tempest | press=0.25 width=900 speed=0 range=450 | https://wiki.leagueoflegends.com/en-us/Lee_Sin
 known | blow | LoL | Sett E, Facebreaker | press=0.25 width=280 speed=0 range=450 | https://wiki.leagueoflegends.com/en-us/Sett
 known | blow | LoL | Riven W, Ki Burst | press=0.25 width=600 speed=0 range=300 | https://wiki.leagueoflegends.com/en-us/Riven
@@ -54,7 +57,7 @@ limit | controls.attack_move | least | 1 | There is no attack-move | League and 
 limit | controls.fights_back | least | 1 | A hero without an order lets himself be hit and never hits back, also after his target has died | A champion of League without an order attacks who is near (wiki, Basic attack)
 limit | controls.hold_fights_back | least | 1 | On Hold a hero does not hit back either | SPEC 04: H holds the place and attacks who is in range
 limit | team.beginner.win_percent | least | 70 | Three average people win {0}% against three beginner bots. The same heads with a machine's hands win {machine.beginner.win_percent}% | Ours, from R110: three average people should clearly beat the easy bots
-limit | team.regular.win_percent | least | 35 | Three average people win {0}% against three regular bots. The same heads with a machine's hands win {machine.regular.win_percent}%. If that is little too, the head is too simple and this line says little | Ours: BotSkill calls regular "about what most people who play now and then can do", so about 50
+limit | team.regular.win_percent | least | 35 | Three average people win {0}% against three regular bots. The same heads with a machine's hands win {machine.regular.win_percent}%. If that is little too, the head is too simple and this line says little | Ours: a regular bot stands for somebody who "plays now and then and knows the game" (BotSkill), like our average person, so about 50
 limit | alone.beginner.kills_per_death | least | 1.2 | One average player has {0} kills for each death against beginner bots | Ours, from R110: against the easy bots he should win his fights
 limit | alone.regular.kills_per_death | least | 0.7 | One average player has {0} kills for each death against regular bots | Ours: against his equals it would be about 1. League as a whole has as many kills as deaths (yearin.lol)
 limit | people.deaths_per_minute | most | 0.45 | An average player among his equals dies {0} times a minute | League: 8.3 deaths a player and game (yearin.lol, 2026) in about 28 minutes (Dot Esports, 2021), so 0.30. Half more is a lot

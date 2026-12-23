@@ -44,6 +44,19 @@ namespace Relay.Tools.Tests.Playtests
             return Judge.Read(sheet, Data).Suspicious.Where(f => f.Name == "Jinwoo R");
         }
 
+        /// <summary>A wall leaves nothing and moves nobody. What counts is when it stands. And a shield that is held guards as long as it is up.</summary>
+        [Fact]
+        public void Braums_wall_and_shield()
+        {
+            var sheet = new Sheet();
+            ButtonBench.Measure(sheet, new[] { HeroSheet.Braum }, Data, new PersonProfile());
+            var (r, w) = (BraumKit.Hero.R!, BraumKit.Hero.W!);
+            Assert.Equal(r.Wall!.Value.RiseTick / 30.0, sheet.Of("braum.R.press_s"), 3);
+            Assert.Equal(w.Guard!.Value.WindowTicks / 30.0, sheet.Of("braum.W.guard_s"), 3);
+            Assert.Equal(0, sheet.Of("braum.W.body_off_percent"));
+            Assert.Contains(Judge.Read(sheet, Data).Fine.Concat(Judge.Read(sheet, Data).Suspicious), f => f.Name == "Braum R" && f.Says.StartsWith("takes 0.57 s"));
+        }
+
         [Fact]
         public void Other_games_are_measured_like_ours()
         {

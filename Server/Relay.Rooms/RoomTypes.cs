@@ -154,7 +154,8 @@ namespace Relay.Rooms
     public sealed record SwapView(int FromSeat, int ToSeat, long EndsAtMs);
 
     /// <summary>What a match server has to start. For the service only: here are the real IDs.</summary>
-    public sealed record MatchPlan(ulong MatchId, IReadOnlyList<PlannedSeat> Seats);
+    /// <param name="Leader">Of the room, now.</param>
+    public sealed record MatchPlan(ulong MatchId, IReadOnlyList<PlannedSeat> Seats, PlayerId Leader);
 
     /// <param name="Player">Null for a bot.</param>
     public sealed record PlannedSeat(int Seat, PlayerId? Player, string Hero);

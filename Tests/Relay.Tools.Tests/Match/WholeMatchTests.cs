@@ -31,11 +31,16 @@ namespace Relay.Tools.Tests.Matches
             // They play: everybody farms, camps die, heroes die, and gates are hurt.
             Assert.All(records, r =>
             {
-                Assert.All(new[] { 0, 2, 3, 5 }, seat => Assert.True(r.LastHits[seat] >= 25, $"seat {seat} has {r.LastHits[seat]} last hits"));
-                Assert.All(new[] { 1, 4 }, seat => Assert.True(r.Camps[seat] >= 6, $"seat {seat} has {r.Camps[seat]} camps"));
+                // By the minute, because a match can be over after ten.
+                int minutes = r.Ticks / 1_800;
+                Assert.All(new[] { 0, 2, 3, 5 }, seat => Assert.True(r.LastHits[seat] >= 2 * minutes, $"seat {seat} has {r.LastHits[seat]} last hits in {minutes} minutes"));
+                Assert.All(new[] { 1, 4 }, seat => Assert.True(r.Camps[seat] * 4 >= minutes, $"seat {seat} has {r.Camps[seat]} camps in {minutes} minutes"));
                 Assert.True(r.Takedowns.Sum() >= 2);
                 Assert.Contains(r.StructureHp, hp => hp != LaneNumbers.Of(UnitKind.Gate).MaxHp && hp != LaneNumbers.Of(UnitKind.Core).MaxHp);
             });
+            Assert.True(records.Average(r => (r.Camps[1] + r.Camps[4]) / 2.0) >= 6);
+            // Equal teams end some of them themselves, and do not all wait for 15:00.
+            Assert.InRange(records.Count(r => r.CoreFell) * 100 / Count, 25, 100);
         }
 
         [Fact]

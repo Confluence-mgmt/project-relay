@@ -12,12 +12,14 @@ namespace Relay.Sim
     //   2. Orders     IMovementStage.ApplyOrders
     //      Casts      ICastingStage.StartCasts        charges back, casts end or are cancelled, new casts begin, guards open
     //      Recall *   IRecallStage.Start              begins, and ends for whoever has a new order or cast
+    //      Smith *    ISmithStage.Halt                whoever presses F at him stands still
     //      Attacks    ICombatStage.UpdateAttacks      start, cancel or chase
     //      Reveal     the loop: whoever started an attack or a cast in brush (ruling R14)
     //      Dashes     ICastingStage.MoveDashes
     //      Movement   IMovementStage.Move             then dashes land, and everyone who overlaps is pushed apart
     //      Lanes *    ILaneStage.Act                  minions and structures decide, walk, strike and shoot
-    //      Camps *    ICampStage.Act                  the same for the jungle. The Smith's Strike comes right after it
+    //      Camps *    ICampStage.Act                  the same for the jungle
+    //      Smith *    ISmithStage.Strike              comes, winds up and goes. His waves leave, and those that were thrown back
     //      Release    ICombatStage.ReleaseAttacks     windups that are done, from the new positions
     //                 ICastingStage.ReleaseCasts      strikes that land and shots that leave, from the new positions
     //      Reveal     the loop: whoever did so in brush, ranged basics included (ruling R39)
@@ -26,7 +28,8 @@ namespace Relay.Sim
     //      Hits       ICombatStage.ResolveHits        all hits of the tick, in one order. Deaths are in TickData.Deaths
     //   4. Recall *   IRecallStage.AfterHits          ends for whoever was hurt, held or pushed
     //      Help *     ILaneStage.AfterHits            minions and structures see who hurt an ally
-    //      Camps *    ICampStage.AfterHits            what a killed camp gives back. The Smith's Claim comes right after it
+    //      Camps *    ICampStage.AfterHits            what a killed camp gives back
+    //      Smith *    ISmithStage.Claim               claims end, break and start
     //      Rewards *  IEconomyStage.Settle            gold, death times, then ranks
     //      End *      IEndingStage.Judge              has someone won
     //      Close      the tick loop itself: for each hero without HP, clear Order, OrderTargetId, MoveGoal,
@@ -43,13 +46,13 @@ namespace Relay.Sim
     //   Cast                 StartCasts, ResolveHits (only DashStopped, by a push or a block), MoveDashes (only DashStopped, at a
     //                        wall or a hero, and StartTick when a charge hits), UpdateAttacks (an attack ends a freed brace), loop
     //   BufferedCast         StartCasts, loop
-    //   Guard                StartCasts opens it, and closes it when a stun cancels its cast (ruling R66), ResolveHits uses it up, loop
+    //   Guard                The Smith's Halt closes a held one. StartCasts opens it, and closes it when a stun cancels its cast (ruling R66), ResolveHits uses it up, loop
     //   DamageBuff           ResolveHits, loop. ReturnHeroes too, as everything a hero had on it
     //   SpeedBuff            ResolveHits (a block with a HasteDef), loop, ReturnHeroes
     //   NextBasic            StartCasts gives it, ReleaseAttacks uses it up, loop (not during a windup), ReturnHeroes
     //   Shields, Statuses    ResolveHits, loop. New shields go in through HeroEffects.GiveShield, which keeps the
     //                        order, the limit of 30% of MaxHp and the ShieldGained event
-    //   Projectiles          ReleaseCasts (FireShot), FlyShots (RememberHit, RemoveProjectile)
+    //   Projectiles          ReleaseCasts and the Smith (FireShot), FlyShots (RememberHit, RemoveProjectile)
     //   FollowingShots       ReleaseAttacks (FireFollowingShot), FlyShots (moves and removes them)
     //   Windup               as before, and StartCasts when a guard cancels it
     //   Position             as before, and MoveDashes, ResolveHits (a push)
@@ -59,7 +62,7 @@ namespace Relay.Sim
     //   belongs to it
     //   Rank                 Settle. Hp goes up with it
     //   ImmuneEndTick        ReturnHeroes, Settle
-    //   RecallStartTick      Recall, which also moves the hero home and takes away its order and BufferedCast when it starts
+    //   RecallStartTick      Recall, and the Smith when a claim takes its place. Recall also moves the hero home and takes away its order and BufferedCast when it starts
     //
     // And the units. "Lanes", "Camps" and "Ending" are all calls of that stage.
     //
@@ -68,6 +71,7 @@ namespace Relay.Sim
     //   Camps                Camps: everything. ResolveHits: State (Hit). Loop: StartPlace
     //   FallenGates          loop
     //   Status               Ending
+    //   SmithMemory          the Smith's own stage. ResolveHits: when a hero blocks his wave
     //   LanesMemory and      each its own stage. New fields for it go in there, or into MinionPath and CampPath, and not
     //   the other three      into the shared types
     //   Hp of a hero         down only in ResolveHits. Up in ReturnHeroes, RunFountains, Settle and the camps' AfterHits
@@ -194,7 +198,7 @@ namespace Relay.Sim
         /// <see cref="TickData.StartPositions"/> to their Position at the same time. That includes the tick a shot is fired.
         /// It touches a living hero of its TargetTeam (of both when that is null) at half its width plus the hero's radius. Nobody is hit twice by one shot.
         /// It ends at terrain (<see cref="ITerrain.StopsShot"/>, a hit at that very moment still counts), at its range, or at its
-        /// first hit when it does not pierce. Heroes touched at the same time: the lowest entity id is first.
+        /// first hit when it does not pierce. Heroes touched at the same time: the lowest entity id is first, but in a shot for both teams the nearest.
         /// Whether a hit is blocked, or its target dies of an earlier hit on this tick, makes no difference to the shot.
         /// <para>Then every shot that follows, one tick toward where its target is now, against the target's own move. It has no
         /// width, so it touches at the target's radius. It gives up, with a Miss event, when its target is dead or not seen after
@@ -239,7 +243,7 @@ namespace Relay.Sim
     {
         /// <summary>
         /// The waves of this tick (<see cref="WaveSchedule"/>, <see cref="WaveLineUp"/>, <see cref="WorldState.SpawnMinion"/>).
-        /// Later the Smith's extra rams join in here.
+        /// The Smith's rams join the wave of their team and road (<see cref="SmithState.ExtraRams"/>).
         /// <para>May change: Minions (new ones), LanesMemory, <see cref="TickData.Announcements"/>.</para>
         /// </summary>
         void SpawnWaves(WorldState world, TickData tick);
@@ -276,6 +280,31 @@ namespace Relay.Sim
         /// <para>May change: Hp of living heroes (up to MaxHp), Camps, CampsMemory, <see cref="TickData.Announcements"/>.</para>
         /// </summary>
         void AfterHits(WorldState world, TickData tick);
+    }
+
+    /// <summary>The Smith in the middle of the map. The rules are in Sim/Smith, and T-069 put him into the match.</summary>
+    public interface ISmithStage
+    {
+        /// <summary>
+        /// After orders, casts and recalls. Whoever presses F within reach while he kneels stands still, as with a stop order, so that nobody walks out of
+        /// his own claim. Nothing happens to someone who is stunned, held by a cast, or has a later order on this tick.
+        /// <para>May change: Order, OrderTargetId, LostTargetId, MoveGoal, BufferedCast, Cast (the rest of a brace, or a block that is held) and with it Guard, RecallStartTick,
+        /// <see cref="TickData.Claiming"/>, <see cref="TickData.Events"/> (CastCancelled),
+        /// <see cref="TickData.Announcements"/> (RecallEnded).</para>
+        /// </summary>
+        void Halt(WorldState world, TickData tick);
+
+        /// <summary>
+        /// After everyone has moved and before shots fly. <see cref="SmithState.Strike"/> on every tick on which he is here, warns or comes.
+        /// <para>May change: SmithMemory, Projectiles (new ones), cast ids, <see cref="TickData.SmithEvents"/>.</para>
+        /// </summary>
+        void Strike(WorldState world, TickData tick);
+
+        /// <summary>
+        /// After all hits. <see cref="SmithState.Claim"/> with what everyone did and suffered on this tick.
+        /// <para>May change: SmithMemory, <see cref="TickData.SmithEvents"/>.</para>
+        /// </summary>
+        void Claim(WorldState world, TickData tick);
     }
 
     /// <summary>Gold, ranks, fountains, death and return. The rules are in Sim/Match and <see cref="FountainRules"/>. Built in T-053.</summary>
@@ -353,6 +382,8 @@ namespace Relay.Sim
         /// Then, if the target lives: the execute, and if it still lives the status and the push.</para>
         /// <para>While the target's cast is in the <see cref="BraceDef"/> of its guard, any hit from its front does less, also one that no
         /// guard stops.</para>
+        /// <para>The Smith's strike is blocked from every side, breaks a seal and is rewarded like the hit of a hero. A return takes a share of the most HP,
+        /// never the last one, and gives nothing to whoever blocks it (<see cref="SmithWaves"/>).</para>
         /// <para>A status with the same kind, source and amount as one the target has only moves its end, never earlier.
         /// Any other is added. A push moves the target up to <see cref="ITerrain.StopOf"/> and sets DashStopped if its Cast moves it on this tick (ruling R21).</para>
         /// <para>Minions, structures and camps take their hits by their own rules: <see cref="MinionState.Hit"/>, <see cref="StructureState.Hit"/>

@@ -1,6 +1,6 @@
 namespace Relay.Sim
 {
-    /// <summary>What was hit or killed, as far as gold and ranks care.</summary>
+    /// <summary>What was hit or killed, as far as gold and experience care.</summary>
     public enum UnitKind
     {
         Hero = 1,

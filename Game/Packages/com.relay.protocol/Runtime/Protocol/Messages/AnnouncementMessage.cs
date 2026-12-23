@@ -5,7 +5,7 @@ namespace Relay.Protocol
     /// <summary>
     /// Something about units, gold or the match that a player should see or hear, but that is no hit. Same fields as <see cref="MatchEvent"/>.
     /// What the kinds mean is in <see cref="MatchEventKind"/>. A player is told only of what he may know: the server leaves out the rest, and the
-    /// names of those he does not see. Nothing changes because of it: gold, ranks and HP come from snapshots.
+    /// names of those he does not see. Nothing changes because of it: gold, levels and HP come from snapshots.
     /// </summary>
     public sealed class AnnouncementMessage : Message
     {

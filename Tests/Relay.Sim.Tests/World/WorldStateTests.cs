@@ -146,10 +146,14 @@ namespace Relay.Sim.Tests.World
             Assert.Equal(0, hero.BrushRevealEndTick);
             Assert.Equal(10_000, hero.AttackerBp);
 
-            // One that unlocks later shows from when on.
-            var late = new HeroDef(1, 1, 1, HeroDef.Jinwoo.Basic, e: new AbilityDef(9, 9, charges: 3, dash: new DashDef(0, 1, 1), unlockTick: 77));
-            var locked = new WorldState(1, Enumerable.Repeat(late, 6).ToArray()).Heroes[4].Abilities[(int)AbilitySlot.E];
-            Assert.Equal((3, 0, 77), (locked.Charges, locked.NextChargeTick, locked.NextCastTick));
+            // One that comes with a level has no charge until then, and none on its way. With the level all of them are there.
+            var late = new HeroDef(1, 1, 1, HeroDef.Jinwoo.Basic, e: new AbilityDef(9, 9, charges: 3, dash: new DashDef(0, 1, 1), fromLevel: 4));
+            var locked = new WorldState(1, Enumerable.Repeat(late, 6).ToArray()).Heroes[4];
+            Assert.Equal(new AbilityState(0, 0, 0), locked.Abilities[(int)AbilitySlot.E]);
+            locked.RaiseTo(3);
+            Assert.True(locked.Abilities[(int)AbilitySlot.E].IsLocked);
+            locked.RaiseTo(5);
+            Assert.Equal(new AbilityState(3, 0, 0), locked.Abilities[(int)AbilitySlot.E]);
 
             // A hero without abilities has no charges, so no cast can ever be ready.
             var plain = new WorldState(1, Enumerable.Repeat(HeroDef.Jinwoo, 6).ToArray()).Heroes[0];

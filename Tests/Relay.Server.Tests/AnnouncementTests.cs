@@ -34,7 +34,7 @@ namespace Relay.Server.Tests
                     Say(MatchEventKind.GoldEarned, 1, WestFang, 80);
                     Say(MatchEventKind.GoldEarned, 1, 0, 1);
                     Say(MatchEventKind.GoldEarned, 2, 6, 120);
-                    Say(MatchEventKind.RankReached, 4, amount: 1);
+                    Say(MatchEventKind.LevelReached, 4, amount: 1);
                     Say(MatchEventKind.HeroFell, 6, amount: 700);
                     Say(MatchEventKind.Spawned, world.Minions[0].Id, place: world.Minions[0].Place, team: Team.Blue);
                     Say(MatchEventKind.Removed, world.Minions[0].Id);
@@ -75,7 +75,7 @@ namespace Relay.Server.Tests
             var red = new (MatchEventKind, int, int, int, Vec2?, Team?)[]
             {
                 (MatchEventKind.CampWoke, EastShell, 4, 0, null, null), (MatchEventKind.SlamStarted, EastShell, 0, 400, circle, null), (MatchEventKind.SlamLanded, EastShell, 0, 0, circle, null),
-                (MatchEventKind.CampGotHome, EastShell, 0, 0, null, null), (MatchEventKind.Healed, 5, EastShell, 145, null, null), (MatchEventKind.RankReached, 4, 0, 1, null, null), fell, (MatchEventKind.Spawned, 6, 0, 0, fountain, Team.Red),
+                (MatchEventKind.CampGotHome, EastShell, 0, 0, null, null), (MatchEventKind.Healed, 5, EastShell, 145, null, null), (MatchEventKind.LevelReached, 4, 0, 1, null, null), fell, (MatchEventKind.Spawned, 6, 0, 0, fountain, Team.Red),
             };
             var expected = new[]
             {

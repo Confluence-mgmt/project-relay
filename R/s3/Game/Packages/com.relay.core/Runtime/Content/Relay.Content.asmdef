@@ -1,0 +1,7 @@
+{
+  "name": "Relay.Content",
+  "rootNamespace": "Relay.Content",
+  "references": ["Relay.Sim"],
+  "noEngineReferences": true,
+  "autoReferenced": false
+}

@@ -21,7 +21,7 @@ Nothing may start a second chat for it (Michael, 22 December 2026).
 2. Take the next tickets that are `todo` with every blocker merged. At most four workers at once (see below). A cloud run leaves
    `Machine: pc` tickets alone.
 3. Each worker gets one ticket and its own git worktree on branch `claude/T-000-short-name`. Test first, then code,
-   then commit and `scripts/ci.sh`. It pushes early, so nothing is lost if the chat dies.
+   then commit and `scripts/ci.sh`. It pushes early, so nothing is lost if the chat dies. Never `git stash`: all worktrees share its list.
 4. A separate reviewer, who did not write the code, follows `.claude/agents/reviewer.md`. Two rounds at most, then
    the ticket goes to `QUESTIONS.md`.
 5. After an approval: `scripts/merge-pr.sh <number>`. It merges only on a green check of the latest commit.

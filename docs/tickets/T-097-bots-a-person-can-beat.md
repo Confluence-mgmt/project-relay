@@ -20,6 +20,6 @@
 1. Three levels with a written picture of the person each one stands for. Beginner loses clearly to a simple steady player that is written as a test. → `BotLevelTests.Beginner_can_be_beaten`
 2. Beginner makes visible, human mistakes, never standing still or walking into walls. → `BotLevelTests.Mistakes_like_a_person`
 3. Neighbouring levels are clearly apart: the better one wins 75 to 90 in 100. → `BotLevelTests.Steps`
-4. Michael plays one match against beginner and says whether it fits. → his answer in the ticket
+4. The playtest of T-098 agrees that beginner is beatable. Michael judges it in the next big test. → `BotLevelTests`
 
 **Must-hold:** none

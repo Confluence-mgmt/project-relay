@@ -117,6 +117,7 @@ The first line of `PROGRESS.md` says which one is on.
 - The simulation uses whole numbers only: no floats, no clock, no engine. A test enforces it.
 - Shared game code is C# 9 on .NET Standard 2.1, because Unity compiles the same files.
 - `Machine: pc` tickets need Unity on Michael's PC. A cloud run leaves them alone.
+- Michael plays only big milestones (R111). Never write a ticket that waits for him to play, and never ask him to try a fix.
 - A second model is never the second person. Gates that name viewers, testers or Michael wait for people.
 - Workers never edit `docs/tickets/README.md`, `PROGRESS.md` or `QUESTIONS.md`. The orchestrator does.
 

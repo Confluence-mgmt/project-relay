@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Net;
 using Relay.Content;
+using Relay.DevNet;
 using Relay.Protocol;
 using Relay.Sim;
 using Xunit.Abstractions;
@@ -342,7 +344,7 @@ namespace Relay.Server.Tests
         public void Refuses_what_makes_no_match(params string[] options) =>
             Assert.Throws<ArgumentException>(() => new MatchHost(Settings(options)));
 
-        /// <summary>A mistake in a bot costs its orders and not the match. It is said once.</summary>
+        /// <summary>A mistake in a bot costs its orders and not the match. It is said once for each.</summary>
         [Fact]
         public void A_bot_that_breaks_does_not_break_the_match()
         {
@@ -351,7 +353,79 @@ namespace Relay.Server.Tests
             var bots = new BotSeats(MatchMaps.Crossroads.Map, BotSkill.Regular, 1, log.Add);
             var world = new WorldState(1, Settings().Heroes);
             for (int i = 0; i < 3; i++) Assert.Empty(bots.Think(world, new bool[6]));
-            Assert.Single(log, line => line.StartsWith("The bots failed on tick 0"));
+            for (int seat = 0; seat < 6; seat++) Assert.Single(log, line => line.StartsWith($"The bot in seat {seat} failed on tick 0"));
+        }
+
+        /// <summary>One bot throws whenever it looks. The others give exactly the orders they give without it.</summary>
+        [Theory]
+        [InlineData(1)] // the first one asked
+        [InlineData(3)] // the first of its team
+        [InlineData(5)]
+        public void The_other_four_go_on(int broken)
+        {
+            var log = new List<string>();
+            var isHeld = new[] { true, false, false, false, false, false };
+            BotPlayer Make(int seat, int turn, bool isBroken) => isBroken
+                ? new BotPlayer(seat, MatchBots.RoleOf(seat), BotSkill.Regular, 1, "broken", new[] { new Broken() }) : BotSeats.NewBot(seat, BotSkill.Regular, 1, turn);
+            var bots = new BotSeats(Map, BotSkill.Regular, 1, log.Add, (seat, turn) => Make(seat, turn, seat == broken));
+            var twins = Enumerable.Range(1, 5).Where(s => s != broken).Select(s => new MatchBots(Map, new[] { Make(s, 0, false) })).ToArray();
+            var simulation = new Simulation(1, Settings().Heroes, Map);
+            var orders = new int[6];
+            for (int tick = 0; tick < 900; tick++)
+            {
+                var expected = twins.SelectMany(t => t.Think(simulation.World)).Select(o => o.Command).ToArray();
+                var given = bots.Think(simulation.World, isHeld);
+                Assert.Equal(expected, given.Select(o => o.Command));
+                foreach (var order in given) orders[order.Command.Seat]++;
+                simulation.Step(given);
+            }
+            for (int seat = 1; seat < 6; seat++) Assert.True(seat == broken ? orders[seat] == 0 : orders[seat] > 3, string.Join(' ', orders));
+            Assert.Single(log, line => line.Contains("failed"));
+            Assert.Contains(log, line => line.StartsWith($"The bot in seat {broken} failed on tick 0") && line.Contains("on purpose"));
+            // A tool has nobody to protect, and wants to know.
+            Assert.Throws<InvalidOperationException>(() => new MatchBots(Map, new[] { Make(1, 0, true) }).Think(new Simulation(1, Settings().Heroes, Map).World));
+        }
+
+        private sealed class Broken : IBotMode
+        {
+            public int Desire(BotScene scene) => throw new InvalidOperationException("on purpose");
+            public BotWish Act(BotScene scene) => default;
+        }
+
+        /// <summary>The match that is only there to have everything compiled really plays, whatever the options, and leaves the real one alone.</summary>
+        [Theory]
+        [InlineData("--bots", "strong")]
+        [InlineData("--kit", "practice", "--heroes", "kite,braum,jinwoo")]
+        public void Warm_before_the_first_tick(params string[] more)
+        {
+            foreach (var settings in new[] { Settings(more), DevServer.Read(more.Where(o => o != "--bots" && o != "strong").ToArray(), out _, out _) })
+            {
+                var tried = WarmStart.Play(settings);
+                Assert.Equal((WarmStart.Ticks, settings.Bots == null ? 0 : 5), (tried.World.Tick, tried.BotSeats.Count(b => b)));
+                Assert.Equal(settings.Heroes, tried.World.Heroes.Select(h => h.Def));
+                Assert.Equal(settings.Map, tried.Map);
+            }
+            var world = new HostRig(Settings(more)).Host.World;
+            Assert.Equal((0, new WorldState(1, Settings(more).Heroes).Heroes[0].Position), (world.Tick, world.Heroes[0].Position));
+        }
+
+        /// <summary>The server itself does it, with the heroes and bots of its match, and before the port is open: here that is taken, and it was ready all the same.</summary>
+        [Fact]
+        public void The_server_warms_up_before_it_listens()
+        {
+            using var other = new UdpDevListener(new IPEndPoint(IPAddress.Loopback, 0));
+            var before = Console.Out;
+            var said = new StringWriter();
+            Console.SetOut(TextWriter.Synchronized(said));
+            try
+            {
+                Assert.Equal(1, DevServer.Run(new[] { "--port", $"{other.LocalEndPoint.Port}", "--map", "full", "--bots", "strong", "--heroes", "kite,braum,jinwoo,braum,kite,jinwoo" }));
+            }
+            finally
+            {
+                Console.SetOut(before);
+            }
+            Assert.Contains($"ready after {WarmStart.Ticks} ticks of trying out with Kite Braum Jinwoo Braum Kite Jinwoo and 5 bots", said.ToString());
         }
     }
 }

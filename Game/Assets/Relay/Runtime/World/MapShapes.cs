@@ -7,15 +7,21 @@ namespace Relay.Game
 {
     /// <summary>
     /// What of the map is drawn where. Everything comes from <see cref="CrossroadsMap"/>, the same data the server walks and
-    /// shoots on, so the picture cannot say something else than the rules. All gates stand: none can fall yet.
+    /// shoots on, so the picture cannot say something else than the rules.
     /// </summary>
     public sealed class MapShapes
     {
-        private readonly bool[] ground;
+        private readonly bool[] ground; // with all gates standing
+        private readonly List<MapDisc> fallen = new List<MapDisc>();
 
         public MapShapes()
         {
             ground = CrossroadsMap.Ground(FallenGates.None);
+            foreach (Team team in new[] { Team.Blue, Team.Red })
+            {
+                structures.Add(Cores[(int)team]);
+                foreach (var gate in Gates) if (gate.Team == team) structures.Add(gate.Footprint);
+            }
             var forest = new List<MapRect>();
             var open = new Dictionary<(int From, int To), int>(); // runs of the row below that still grow, and where they began
             for (int row = 0; row <= CrossroadsMap.GridHeight; row++)
@@ -40,9 +46,22 @@ namespace Relay.Game
         public IReadOnlyList<MapDisc> Fountains => CrossroadsMap.Fountains;
         public MapDisc Pit => CrossroadsMap.Pit;
 
-        /// <summary>False in forest, walls, gates and cores, and outside the map.</summary>
+        /// <summary>Gates and cores in the order of their ids, from <see cref="EntityIds.FirstStructure"/> up.</summary>
+        public IReadOnlyList<MapDisc> Structures => structures;
+
+        private readonly List<MapDisc> structures = new List<MapDisc>();
+
+        /// <summary>This one is gone, and shots fly over the place.</summary>
+        public void Fall(int structure) => fallen.Add(structures[structure]);
+
+        /// <summary>For the next match.</summary>
+        public void StandAll() => fallen.Clear();
+
+        /// <summary>False in forest, walls, standing gates and cores, and outside the map.</summary>
         public bool IsOpen(MapPoint place)
         {
+            for (int i = 0; i < fallen.Count; i++)
+                if ((place - MapPoint.From(fallen[i].Center)).Length <= fallen[i].RadiusMm / 1000f) return true;
             int column = (int)Math.Floor((place.X * 1000 - CrossroadsMap.GridOrigin.X) / NavGrid.CellMm);
             int row = (int)Math.Floor((place.Y * 1000 - CrossroadsMap.GridOrigin.Y) / NavGrid.CellMm);
             return column >= 0 && column < CrossroadsMap.GridWidth && row >= 0 && row < CrossroadsMap.GridHeight

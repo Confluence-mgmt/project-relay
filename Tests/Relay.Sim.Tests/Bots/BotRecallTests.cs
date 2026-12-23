@@ -38,6 +38,65 @@ namespace Relay.Sim.Tests.Bots
         }
 
         [Fact]
+        public void Walks_away_from_a_gate_of_theirs_first()
+        {
+            // Their upper gate stands at 46 m. Nobody else is near, and nobody was.
+            int reach = LaneNumbers.Of(UnitKind.Gate).ReachMm;
+            Assert.Equal(Verb.Move, First(new Vec2(46_000 - reach + 300, 26_000)));
+            Assert.Equal(Verb.Move, First(new Vec2(46_000 - reach - 700, 26_000))); // it would not get out in time if it had to
+            Assert.Equal(Verb.Recall, First(new Vec2(46_000 - reach - 2_000, 26_000)));
+        }
+
+        [Fact]
+        public void Walks_away_from_a_camp_first()
+        {
+            // Once the camps are there: beside one of theirs, and as far from it as from home.
+            foreach (var (away, expected) in new[] { (2_500, Verb.Move), (7_500, Verb.Move), (10_000, Verb.Recall) })
+            {
+                var (simulation, _) = Hurt(default, BotSkill.Regular);
+                var world = simulation.World;
+                while (world.Tick < CampNumbers.FirstSpawnTick + 6) simulation.Step(Array.Empty<StampedCommand>());
+                Vec2 camp = world.Camps[3].Place;
+                Assert.True(world.Camps[3].IsAlive && camp.X > 0);
+                // Towards the middle of the map there is no other camp.
+                Direction.TryFrom(new Vec2(-camp.X, 0), out var west);
+                Assert.Equal(expected, First(camp + west.Offset(away), world));
+            }
+        }
+
+        [Fact]
+        public void A_press_from_before_the_recall_is_forgotten()
+        {
+            // A dragon comes, and it makes up its mind to press its guard. Then it recalls, and somebody stops that much later: the old press is worth nothing.
+            int planned = 0;
+            for (ulong seed = 0; seed < 20; seed++)
+            {
+                planned += Presses(seed, recalls: false);
+                Assert.Equal(0, Presses(seed, recalls: true));
+            }
+            Assert.True(planned >= 8, $"{planned}");
+
+            static int Presses(ulong seed, bool recalls)
+            {
+                var world = new WorldState(1, Enumerable.Repeat(JinwooKit.Practice, 6).ToArray());
+                world.Place(TestField.Crossroads);
+                world.Heroes[0].Position = new Vec2(-4_500, 26_000);
+                world.Heroes[3].Position = new Vec2(4_500, 26_000);
+                var bots = new MatchBots(Map, new[] { new BotPlayer(0, BotRole.UpperLane, BotSkill.Strong, seed, "a", new[] { new Asks() }) });
+                int presses = 0;
+                for (world.Tick = 1; world.Tick < 120; world.Tick++)
+                {
+                    if (world.Tick == 13) world.Heroes[3].Cast = new ActiveCast(5, AbilitySlot.R, 12, Direction.From(new Vec2(-1, 0)));
+                    // It has noticed by now, and the moment to press is still to come.
+                    if (world.Tick == 25 && recalls) (world.Heroes[0].RecallStartTick, world.Heroes[3].Cast) = (25, null);
+                    if (world.Tick == 90) world.Heroes[0].RecallStartTick = null;
+                    presses += bots.Think(world).Count(o => o.Command.Verb == Verb.CastW);
+                }
+                return presses;
+            }
+        }
+
+        [Fact]
         public void Walks_on_for_a_while_when_somebody_stops_it()
         {
             var (simulation, bots) = Hurt(new Vec2(24_000, 26_000), BotSkill.Strong);
@@ -147,19 +206,30 @@ namespace Relay.Sim.Tests.Bots
             public BotWish Act(BotScene scene) => default;
         }
 
+        private static Verb? First(Vec2 place, WorldState match)
+        {
+            match.Heroes[0].Position = place;
+            return First(match);
+        }
+
         private static Verb? First(Vec2 place, Action<WorldState>? change = null)
         {
-            var (simulation, bots) = Hurt(place, BotSkill.Regular);
-            // Not hurt yet, so that it has a second to look around.
-            simulation.World.Heroes[0].Hp = JinwooKit.Hero.MaxHp;
+            var (simulation, _) = Hurt(place, BotSkill.Regular);
             change?.Invoke(simulation.World);
+            return First(simulation.World);
+        }
+
+        private static Verb? First(WorldState world)
+        {
+            // Not hurt yet, so that it has a second to look around.
+            world.Heroes[0].Hp = JinwooKit.Hero.MaxHp;
             var statue = Bot(BotSkill.Regular);
             for (int i = 0; i < 60; i++)
             {
-                if (i == 36) simulation.World.Heroes[0].Hp = 200;
-                var orders = statue.Think(simulation.World);
+                if (i == 36) world.Heroes[0].Hp = 200;
+                var orders = statue.Think(world);
                 if (i >= 36 && orders.Count > 0) return orders[0].Command.Verb;
-                simulation.World.Tick++; // the match stands still
+                world.Tick++; // the match stands still
             }
             return null;
         }

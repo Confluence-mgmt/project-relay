@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure rules: no reference to anything. Clock and chance are passed in, a player is an opaque ID. -->
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+  <ItemGroup><InternalsVisibleTo Include="Relay.Rooms.Tests" /></ItemGroup>
+</Project>

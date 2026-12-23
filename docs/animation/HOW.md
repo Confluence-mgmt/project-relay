@@ -30,14 +30,15 @@ only read the pages and slides.
 7. **Move the legs apart from the arms.** Feet get places on the ground and stay there. The chest stays on the locked
    direction. The hips sit between: they turn half way to the run and give way when the chest twists far.
 8. **Back away instead of turning round.** Past 100 degrees from the aim he back-pedals.
-9. **Trails belong to the effect, not the clip.** They start late, about two ticks before the hit, and are thin.
+9. **Trails belong to the effect, not the clip.** They start at the knuckles, lie on the way the fist really came, thin out behind and are gone
+   two or three ticks after the hit. A shape that only floats near the arm reads as a sausage.
 10. **Freeze on impact, only in the picture.** On a hit, hold the attacker's pose and the victim's flinch for a moment: about one
    tick (two frames at 60) for a quick blow, two to three ticks for the cross. Those numbers are our starting guess, to be
    tuned by eye. The freeze is drawn by the client on a confirmed hit. The match clock, movement, hit ticks and cooldowns never
    wait for it. Afterwards the drawing catches up quickly, so the next blow still lands on its tick. He keeps gliding while his
    upper body holds, because he may run during Q. Skullgirls' designer calls a game without this freeze a mistake (slides above).
 11. **Both fists must show.** At real size a fist in front of the head or hip is gone. Between blows keep one fist out in front
-   and the other clear behind him, like a drawn bow. Judge it at 56 pixels a metre, which is what `sheet` draws.
+   and the other at the hip with the elbow drawn back, as in kung fu. A hanging back hand looks tired from the side. Judge it at 56 pixels a metre, which is what `sheet` draws.
 12. **Look before you believe.** The checks catch slides, jumps and late hits. They cannot see a dull pose.
 
 ## Why we make the moves and do not take them from a library

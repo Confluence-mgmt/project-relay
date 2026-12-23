@@ -30,3 +30,17 @@ All 20 files pass the checks, and the tests read the hit ticks from `JinwooKit.c
 - E and R stay in place, the simulation moves him. R's height and turn are on the pelvis in the clip.
 - After its last hit a basic attack may be cut at once by a walk order: blend over 3 ticks.
 - Stun and death interrupt everything, blend in over 2 ticks.
+
+## The rounds
+
+| Round | What was worst | What changed |
+|---|---|---|
+| 1 | The old clips stood too narrow for his big gauntlets. The basic's fist moved 69 metres a second. First hits looked like red flowers | New stance, slower load, a white star first |
+| 2 | Slashes ran beside the fist. Both fists burned, so nothing led. The fan was a solid block. Scraps turned dark red, like blood | One fist leads. The fan is an outline with rays. Scraps stay hot while they vanish |
+| 3 | The dragon covered him from the first tick. The dash streak ran ahead of him. The block's ring looked like a gear | The dragon grows out of the heel. The streak is as long as the way he went. A smooth ring |
+| 4 | Notes from outside: fan reads askew, dragon a toy that hides everything, sickle trails, candles on the shoulders, star over the fist, hanging back hand | Fan drawn from his feet with both edges and the aim. Slim dragon, mostly flame, under the heroes. Trails on the fist's real way. Aura as one skin of light. Smaller star past the fist. Back fist at the hip |
+
+## What the tests hold
+
+`Tools/effects/tests` compare the pictures with `JinwooKit.cs`: the fan is 80 degrees and 3.2 metres, no blow is drawn further than it hits, the guard arc
+is 120 degrees, the dragon is as fast as the shot and not wider, trails and dragon are gone in time.

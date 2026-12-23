@@ -34,7 +34,7 @@ namespace Relay.Sim
     //      Rewards *  IEconomyStage.Settle            gold, death times, then levels
     //      End *      IEndingStage.Judge              has someone won
     //      Close      the tick loop itself: for each hero without HP, clear Order, OrderTargetId, MoveGoal,
-    //                 MoveRemainder, the route, Windup, Cast, BufferedCast and Guard. Shields, statuses and the damage buff
+    //                 MoveRemainder, the route, Windup, Cast, BufferedCast, Guard, Mark and Trail. Shields, statuses and the damage buff
     //                 run out by themselves, cooldowns go on, and shots in the air stay. Fallen gates open the way
     //                 (WorldState.DropGates), dead minions leave the list. Then Tick goes up by one.
     //
@@ -52,6 +52,8 @@ namespace Relay.Sim
     //   DamageBuff           ResolveHits, loop. ReturnHeroes too, as everything a hero had on it
     //   SpeedBuff            ResolveHits (a block with a HasteDef), loop, ReturnHeroes
     //   NextBasic            StartCasts gives it, ReleaseAttacks uses it up, loop (not during a windup), ReturnHeroes
+    //   Mark                 ResolveHits, loop
+    //   Trail                StartCasts, MoveDashes (where the target is), ReleaseCasts, loop
     //   Shields, Statuses    ResolveHits, loop. New shields go in through HeroEffects.GiveShield, which keeps the
     //                        order, the limit of 30% of MaxHp and the ShieldGained event
     //   Ramparts             StartCasts (the seam), loop (those that fall)

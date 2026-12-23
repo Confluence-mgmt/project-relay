@@ -14,7 +14,7 @@ namespace Relay.Protocol.Tests.Messages
         private const ulong Match = 0xFEDCBA9876543210;
 
         // Every field has its own value, so two swapped fields show up.
-        private static JoinMessage Join() => new JoinMessage(0xF0000001, 0xA1A2A3A4A5A6A7A8, Match, new byte[] { MessageCodec.ProtocolVersion, 8, 7 }, "Jo");
+        private static JoinMessage Join() => new JoinMessage(0xF0000001, 0xA1A2A3A4A5A6A7A8, Match, new byte[] { 9, 8, 7 }, "Jo");
 
         private static CommandMessage Commands() => new CommandMessage(Match, new[]
         {
@@ -307,7 +307,7 @@ namespace Relay.Protocol.Tests.Messages
                 AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first, I32(0));
                 AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first, I32(-1));
                 AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first + 4, I32(-1));
-                foreach (byte verb in new byte[] { 0, 10, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Commands(), first + 8, verb);
+                foreach (byte verb in new byte[] { 0, 13, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Commands(), first + 8, verb);
                 foreach (int target in new[] { -1, 7, int.MinValue, int.MaxValue })
                     AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first + 9, I32(target));
                 foreach (int aim in new[] { CommandIntent.MaxAimXMm + 1, -CommandIntent.MaxAimXMm - 1, int.MinValue, int.MaxValue })
@@ -450,7 +450,7 @@ namespace Relay.Protocol.Tests.Messages
                 Assert.True(PlayerName.IsFine(PlayerName.Clean(bad)));
             }
             foreach (byte reason in new byte[] { 0, 9, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, new JoinRefusedMessage(JoinRefusal.MatchOver), 0, reason);
-            foreach (byte reason in new byte[] { 0, 11, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, new OrderRefusedMessage(1, OrderRefusal.Busy), 4, reason);
+            foreach (byte reason in new byte[] { 0, 12, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, new OrderRefusedMessage(1, OrderRefusal.Busy), 4, reason);
             foreach (int sequence in new[] { 0, -1 }) AssertPatchRefused(MessageRefusal.OutOfRange, new OrderRefusedMessage(1, OrderRefusal.Busy), 0, I32(sequence));
 
             AssertPatchRefused(MessageRefusal.OutOfRange, new SnapshotAckMessage(0), 0, I32(-2));

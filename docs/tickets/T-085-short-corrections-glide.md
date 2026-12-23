@@ -12,7 +12,7 @@
 
 **Stays out of:** Sim, server, protocol
 
-**Blocked by:** T-072, T-077, T-080
+**Blocked by:** T-077, T-080, T-091
 
 **Good to know:** at 80 to 140 ms, 85 to 95% of the snaps are under 1.3 m, and one tick of Phantom Step is 643 mm while we snap from 500 mm. Changes the 0.5 m of SPEC 21. Only the picture glides: aim, range and orders use the true place at once.
 

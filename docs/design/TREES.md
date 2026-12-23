@@ -137,7 +137,7 @@ Base: arrow 76 at 7 m, Q 145 at 10 m, E 3.8 m and then one arrow with 1 m more.
 | Which ones count? | Each of the three enemies **once in a hunt**. Killing the same one again pays gold as always, but no head |
 | What does a head give? | **+5 AD** at once |
 | All three? | The hunt is over: the three heads become **+20 AD that stay for the whole match**, and a new hunt begins with three missing heads |
-| The cap | **Three hunts: +60 AD.** That is worth 1,200 gold, one and a half items. After it there are no more heads |
+| The cap | **Three hunts: +60 AD.** At the price of a Stone Maul (8 AD for 875) that is worth about 6,500 gold, two full items. After it there are no more heads |
 | When she dies | She loses **the last head** of the running hunt. Finished hunts are safe. The head goes to nobody |
 | Kills before 2:15 | Do not count. Otherwise the first kill of the match would make the choice |
 | Two die on one tick | Both count, the lower seat first. If she dies on that tick too, she gets none, and loses her last one |

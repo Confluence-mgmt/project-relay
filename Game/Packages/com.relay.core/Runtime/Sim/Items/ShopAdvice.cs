@@ -102,7 +102,7 @@ namespace Relay.Sim
             foreach (var build in ItemTable.Builds)
             {
                 if (build.Hero != hero) continue;
-                var parts = PlainParts(build.Items[0]);
+                var parts = PlainParts(FirstFull(build));
                 if (left == null)
                 {
                     left = parts;
@@ -113,6 +113,13 @@ namespace Relay.Sim
                         if (part == other) return new[] { part, ItemId.Sandals };
             }
             throw new ArgumentException("No part fits both builds of this hero.", nameof(hero));
+        }
+
+        // The boots come before it.
+        private static ItemId FirstFull(ItemBuild build)
+        {
+            foreach (var item in build.Items) if (ItemTable.Of(item).Kind == ItemKind.Full) return item;
+            throw new ArgumentException("A build without a full item.", nameof(build));
         }
 
         /// <summary>All that it is made of in the end.</summary>

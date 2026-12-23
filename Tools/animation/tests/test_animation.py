@@ -36,6 +36,12 @@ class Clips(unittest.TestCase):
         self.assertEqual([C.Clip("jinwoo_basic_r").hits, C.Clip("jinwoo_basic_l").hits], [[windup]]*2); self.assertEqual(C.Clip("jinwoo_q").hits, [a+i*every for i in range(count)] + [last])
         free, = num(r"r: new AbilityDef\(cooldownTicks: [\d_]+, controlTick: (\d+)"); shot, = num(r"releaseTick: (\d+)"); c = C.Clip("jinwoo_r"); self.assertEqual(c.ticks, free); self.assertLess(c.src["kick"], shot)
         self.assertGreater(c.pose(shot)["P"]["foot_r"][1], .85)
+        control, = num(r"q: new AbilityDef\(cooldownTicks: [\d_]+, controlTick: (\d+)"); self.assertEqual(C.Clip("jinwoo_q").ticks, control)
+        window, = num(r"windowTicks: (\d+)"); crossed = [k["at"] for k in C.Clip("jinwoo_w").src["key"] if k.get("pose") == "cross"]; self.assertLess(crossed[0], 2); self.assertEqual(crossed[-1], window + 1)
+        start, ticks = num(r"e: new AbilityDef\(.*?dash: new DashDef\(firstTick: (\d+), ticks: (\d+)"); flying = [k["at"] for k in C.Clip("jinwoo_e").src["feet"] if k["at"] < 10 and k.get("foot_l", [0]*5)[2] > 0]; planted = min(k["at"] for k in C.Clip("jinwoo_e").src["feet"] if k["at"] > flying[-1])
+        self.assertEqual((int(flying[0]), planted), (start, start + ticks))
+        start, ticks = num(r"r: new AbilityDef\(.*?dash: new DashDef\(firstTick: (\d+), ticks: (\d+)"); up = max(k["at"] for k in c.src["feet"] if k["at"] < 20 and k["foot_l"][2] == k["foot_r"][2] == 0)
+        self.assertEqual((np.ceil(up), c.src["kick"]), (start, start + ticks))
     def test_a_punch_that_must_reach_far_leaves_his_back_foot_where_he_stands(self):
         """In the rules he stands still while he hits (T-082), so the lunge may not move the place he stands on. He is home before the next blow."""
         for s in "rl":

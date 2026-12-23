@@ -3,7 +3,8 @@
 A few small sources, no picture files in the repo. Everything can be made again in half a minute:
 
     pip install numpy scipy pillow opencv-python-headless     # opencv only for the film
-    python3 Tools/effects/sheets.py OUT                       # the sprite sheets as PNG and sheets.json (columns, rows, frames)
+    python3 Tools/effects/sheets.py --unity OUT               # the sprite sheets for Unity: PNG and sheets.json (columns, rows, frames)
+    python3 Tools/effects/sheets.py OUT                       # the same for the film. Not for Unity, see point 1
     python3 -m unittest discover Tools/effects/tests          # effects must not promise more than the simulation does
 
 | File | Is |
@@ -16,7 +17,15 @@ A few small sources, no picture files in the repo. Everything can be made again 
 
 1. **One material.** Unlit, transparent, blend `One, OneMinusSrcAlpha`, no depth write. The sheets are premultiplied, so this one mode gives both
    the hot core and the dark edge. Import as sRGB, alpha is not transparency-from-grey, mipmaps on, no premultiply again. Steel and red effects share it.
-2. **Read the table.** One row is one particle system with one particle: sheet animation over the life, size, colour alpha. `plane` tells the kind:
+   - **Use the sheets made with `--unity`.** Our project is in Linear colour space, and there [Unity decodes the colour on reading and blends
+     light](https://docs.unity3d.com/Manual/linear-color-space.html). The film blends screen values. With the film's sheets a soft red edge comes out 15% too dark.
+     `--unity` changes colour and alpha for that (`for_unity`): exact on the stone of our arena, up to 7% off in one colour on much darker or lighter ground. The shader needs no colour step.
+   - **A fade multiplies colour and alpha**, in the shader: `return tex2D(_MainTex, i.uv) * i.color.a;`. With alpha alone an effect gets brighter as it fades and
+     never goes. So the strength goes in the alpha of the particle, trail or material, and its colour stays white: Unity may convert colours for Linear, and that
+     would bend the fade. Do not use a ready-made shader that multiplies the colour by the picture's alpha once more.
+   - Colours in our code (`RAMP`) are screen values. A `Color` property is converted by Unity, a number typed into a shader is not.
+   - `Tools/effects/tests` takes one soft pixel down both paths and proves these numbers.
+2. **Read the table.** One row is one particle system with one particle: sheet animation over the life, size, and strength (`fade`) by the rule in point 1. `plane` tells the kind:
    ground and flat = horizontal billboard turned to the aim. aim = stretched along the aim. cam = turned to the aim as seen on screen. up = vertical billboard.
 3. **Two starts.** Rows named after a move (`basic_r`, `basic_l`, `q`, `w`, `e`, `r`) start with the cast's own start tick and may be predicted.
    Rows with `_hit`, `q_heavy`, `w_block`, `r_hit` start only on the server's event. Never show a hit the server has not confirmed.

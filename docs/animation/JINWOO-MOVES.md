@@ -21,7 +21,10 @@ Films and sheets are outside the repo: `/home/claude/keep/jinwoo-moves/`.
 | `jinwoo_death` | 48, holds the end | | Thrown back, knees, one look up, falls |
 | `jinwoo_victory` | 70, holds the end | | Gauntlets together once, then one fist to the sky |
 
-All 24 files pass the checks, and the tests read the hit ticks from `JinwooKit.cs`, so a changed number there turns them red.
+All 24 files pass the checks. The tests read these numbers from `JinwooKit.cs`, so changing one turns them red: the basic's range and windup, every tick and
+range of Q and the angle of its cross, W's window, angle and buff, E's dash, R's slide ticks, release and control, the dragon's speed. The lunge also reads
+`HeroReleaseGraceMm` from `CombatStage.cs`. The dragon's width may grow, not shrink. Not checked: damage, cooldowns, charges, the angle of Q's first four
+blows, and the metres of R's slide and flight.
 
 ## In Unity (for T-073 and its follower)
 

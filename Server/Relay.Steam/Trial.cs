@@ -103,8 +103,14 @@ namespace Relay.Steam.Server
                 return match.Status is ClientStatus.Finished or ClientStatus.Disconnected;
             }, 180, "the end of the match");
             Check(match.Status == ClientStatus.Finished, $"the match came to its end ({match.State.Result?.Outcome}), {seen} pictures up to tick {tick}, longest pause {longest} ms, worst ping {worst} ms");
+            // The match server tells the players and the service at the same moment, so he can be faster than the service.
             var result = client.AskForResult(seat.MatchId);
-            await Until(() => { match.Update(clock.ElapsedMilliseconds); return result.IsDone; }, 20, "the result");
+            await Until(() =>
+            {
+                match.Update(clock.ElapsedMilliseconds);
+                if (result.IsDone && result.Outcome == null && result.Problem == RoomProblem.None) result = client.AskForResult(seat.MatchId);
+                return result.IsDone;
+            }, 20, "the result");
             Check(result.Outcome != null && result.Outcome != MatchOutcome.Void, $"the service has the result ({result.Outcome} {result.Problem})");
             match.Close();
             await Until(() => { match.Update(clock.ElapsedMilliseconds); return channel.State == ChannelState.Closed; }, 10, "the goodbye");

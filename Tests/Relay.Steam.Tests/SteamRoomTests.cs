@@ -85,6 +85,23 @@ namespace Relay.Steam.Tests
             tom.Dispose();
         }
 
+        /// <summary>For us: signed in with Steam, and the match is on this machine. There nobody vouches for an account, so none is asked for.</summary>
+        [Fact]
+        public async Task A_match_on_this_machine()
+        {
+            await using var rooms = await SteamRooms.OpenAsync(ticks: 90, new ThreadServers(() => new LocalDoor()));
+            using var mia = new SteamFriend(rooms, 1, "Mia");
+            await mia.DoneAsync(mia.Client.Open());
+            await mia.DoAsync(RoomAction.FillWithBots);
+            await mia.DoAsync(RoomAction.StartCheck);
+            await mia.DoAsync(RoomAction.LockHero, "kite");
+            var seat = (await mia.DoneAsync(mia.Client.AskForSeat(mia.Client.Room!.MatchId!.Value))).Seat!;
+            Assert.Equal(("127.0.0.1", 0UL), (seat.Host, seat.SteamId));
+            using var channel = Relay.DevNet.UdpDevChannel.Connect(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, seat.Port));
+            mia.Enter(seat, channel);
+            await SteamFriend.UntilAsync(new[] { mia }, () => mia.Match!.Status == ClientStatus.Finished, "the end");
+        }
+
         /// <summary>Its Steam does not answer. Nobody is told of a door that is not there, and the match server ends when it is told to.</summary>
         [Fact]
         public async Task A_match_server_without_Steam()

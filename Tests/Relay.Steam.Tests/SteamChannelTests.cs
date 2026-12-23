@@ -97,6 +97,40 @@ namespace Relay.Steam.Tests
             Assert.Equal(ChannelSendResult.Accepted, client.Send(ChannelLane.Reliable, new byte[1]));
         }
 
+        /// <summary>A program of somebody else can send what it wants, and as fast as it can.</summary>
+        [Fact]
+        public void A_flood_and_empty_messages()
+        {
+            var (client, server) = Pair();
+            for (int i = 0; i < 5000; i++) _mia.Send(client.Line, i % 2 == 0 ? Array.Empty<byte>() : new byte[ChannelLimits.MaxUnreliableBytes + 1], isReliable: i % 2 == 0);
+            int before = _server.Waiting;
+            Step(server);
+            Assert.Equal(1024, before - _server.Waiting);
+            Assert.False(server.TryReceive(out _));
+            Assert.Equal(2048, before - _server.Waiting);
+            while (_server.Waiting > 0) Step(server);
+            Assert.False(server.TryReceive(out _));
+
+            // Good ones that nobody reads: the rest stays with Steam, and Steam holds the other side back.
+            for (int i = 0; i < 3000; i++) client.Send(ChannelLane.Reliable, BitConverter.GetBytes(i));
+            for (int i = 0; i < 5; i++) Step(server);
+            Assert.Equal(3000 - 1024, _server.Waiting);
+            Assert.Equal(Enumerable.Range(0, 3000), Drain(server).Select(m => BitConverter.ToInt32(m.Bytes)));
+        }
+
+        /// <summary>Steam promises that it is the one who was meant. If it ever is not, nothing is said to him.</summary>
+        [Fact]
+        public void Another_one_answers()
+        {
+            _steam.Impostor = PretendSteam.Player(66);
+            var client = _there.Connect(Server, Port);
+            Assert.True(_here.TryAccept(out var server));
+            Step(client);
+            Assert.Equal((ChannelState.Closed, ChannelCloseReason.Lost), (client.State, client.CloseReason));
+            server.Dispose();
+            Assert.Equal((0, 0), (_server.Lines, _mia.Lines));
+        }
+
         [Fact]
         public void Goodbyes()
         {

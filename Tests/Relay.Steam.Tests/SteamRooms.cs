@@ -110,7 +110,7 @@ namespace Relay.Steam.Tests
         public RoomClient Client { get; }
         public MatchClient? Match { get; private set; }
 
-        public void Enter(MatchSeat seat) => Match = new MatchClient(_hub.Connect(seat.SteamId, seat.Port), seat.MatchId, seat.Seat, seat.Token, null);
+        public void Enter(MatchSeat seat, Relay.Protocol.IChannel? channel = null) => Match = new MatchClient(channel ?? _hub.Connect(seat.SteamId, seat.Port), seat.MatchId, seat.Seat, seat.Token, null);
 
         public static async Task UntilAsync(IReadOnlyList<SteamFriend> friends, Func<bool> isSo, string what)
         {

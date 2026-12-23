@@ -3,8 +3,8 @@
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><RootNamespace>Relay.Steam.Server</RootNamespace><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)' != 'Release'"><DefineConstants>$(DefineConstants);RELAY_DEV</DefineConstants></PropertyGroup>
   <!-- On the PC on which Valve's agreement was accepted, for SDK 1.65: dotnet build -p:SteamSdk=1.65. That package holds Valve's library, so it is never fetched anywhere else, and it does not
-       touch the lock file. We leave its copy out all the same and take the one from the SDK. -->
-  <PropertyGroup Condition="'$(SteamSdk)' == '1.65'"><RestorePackagesWithLockFile>false</RestorePackagesWithLockFile></PropertyGroup>
+       touch the lock file: NuGet would refuse to build beside one that it may not use, so it looks for one that is not there. We leave its copy out all the same and take the one from the SDK. -->
+  <PropertyGroup Condition="'$(SteamSdk)' == '1.65'"><RestorePackagesWithLockFile>false</RestorePackagesWithLockFile><NuGetLockFilePath>$(MSBuildThisFileDirectory)no-lock-file-on-the-pc.json</NuGetLockFilePath></PropertyGroup>
   <ItemGroup Condition="'$(SteamSdk)' == '1.65'"><PackageReference Include="Steamworks.NET.AnyCPU" Version="[2026.165.3]" ExcludeAssets="native" /></ItemGroup>
   <!-- Everywhere else the wrapper alone (MIT), without any file of Valve's. It shows that our code compiles, and cannot run with SDK 1.65. -->
   <ItemGroup Condition="'$(SteamSdk)' == ''"><PackageReference Include="Steamworks.NET" Version="[2024.8.0]" /></ItemGroup>

@@ -30,7 +30,7 @@ Every hero has **two specs now**, and the name says what each one is. Each has a
   would do nothing for nearly everybody.
 - The same enemy does not count twice in one hunt. So nobody farms the weakest player. She has to go for the strongest too.
 
-**Can Killing Blow kill you with one button? No.** Hundred Fists alone never kills a healthy hero of about his level, whatever he has bought. Four jabs, the punch **and** the dragon do, from about 6:00 on. You can block one jab, and then he
+**Can Killing Blow kill you with one button? No.** Hundred Fists alone never kills a healthy hero of his level, with everything we recommend him to buy. Four jabs, the punch **and** the dragon do, from about 6:00 on. You can block one jab, and then he
 does not.
 
 **Is one of them simply better?** We measured two things, and they do not agree, so here are both. In **whole matches** every spec wins between 44 and 56 of 100. In **fights to the last man** the ones who last are ahead: Iron
@@ -88,9 +88,11 @@ With the held block (T-092) Reversal rewards the first parried hit, and the ones
 | 6:00, recommended build | 63% (74%) | dead |
 | 10:00 | 65% (77%) | dead |
 | 15:00 | 73% (87%) | dead |
-| The worst we could build: five full damage items, both level 10 | 80% (94%) | dead |
+| The whole recommended build, both level 10 | 80% (94%) | dead |
 
-In the worst case 57 health are left. She would have to be about three levels behind such a Jinwoo to die from it. With 175% instead of 150% the worst case killed, so 150% is as far as it goes.
+In the last line 57 health are left. With 175% instead of 150% it killed, so 150% is as far as it goes. T-118 has this as a test on the real formulas: the recommended build at every level, one level ahead, and also **any** five damage
+items. **There is one hole:** Counterweight and Ambusher's Knife together, with three more full items and right after a perfect block, do kill Kite or Sable. We recommend the two together to nobody, and hardly anyone ever owns five. If
+people find it, the two bonuses must not meet on one hit.
 
 ### Braum
 

@@ -114,7 +114,7 @@ were. He keeps the punches, the block and the 0.4 seconds as Michael wants them.
 
 **Can he kill Kite from full health from afar? No.** The dragon alone takes about a fifth of her at level 3 and finishes only below 15%. The rest of his damage needs four fists in a row at arm's length, for over a second. She can
 block one of them (her W), leave the cone (her E), or be out of reach. That is the answer, and it holds with items: **the
-fists alone never kill a healthy hero**, not even all five of Killing Blow with five full items. All five **and** the dragon can (`TREES.md`).
+fists alone never kill a healthy hero of his level**, not even all five of Killing Blow with his whole build. All five **and** the dragon can (`TREES.md`).
 
 **One warning for whoever tunes this:** 10 health decided a match-up. In an earlier round Jinwoo won 45 of 100 against Braum with 980 health and 65 with 990, because Braum then needed one more hit. Never change health without
 measuring again.

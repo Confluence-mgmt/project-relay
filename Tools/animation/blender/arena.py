@@ -113,7 +113,7 @@ for k in job.get("only") or range(len(Z["rot"])):
     for i, at in enumerate(job.get("posts", [])):
         q = pixel(np.array([[*at, 0], [*at, 1.8]])); lo = np.minimum(lo, q.min(0) - .5*K); hi = np.maximum(hi, q.max(0) + .5*K)
     x0, y0 = np.maximum(np.floor(lo), 0).astype(int); x1, y1 = np.minimum(np.ceil(hi), (W, H)).astype(int)
-    r = s.render; r.border_min_x, r.border_max_x = x0/W, x1/W; r.border_min_y, r.border_max_y = 1 - y1/H, 1 - y0/H
+    r = s.render; r.border_min_x, r.border_max_x = (x0+.25)/W, (x1+.25)/W; r.border_min_y, r.border_max_y = (H-y1+.25)/H, (H-y0+.25)/H      # a quarter of a pixel in, or rounding moves the piece by one
     draw(out/f"t_{k:04d}.png", job.get("samples", 8)); mask.crop((int(x0), int(y0), int(x1), int(y1))).save(out/f"m_{k:04d}.png"); tiles[k] = [int(x0), int(y0), int(x1), int(y1)]
     (out/f"t_{k:04d}.json").write_text(json.dumps(tiles[k]))
 print(f"ARENA {len(tiles)} frames in {time.time()-t0:.0f} s", flush=True)

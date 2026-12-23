@@ -24,7 +24,7 @@ namespace Relay.Protocol.Tests.Messages
         });
 
         private static HeroSnapshot Hero(int id, WindupSnapshot? windup = null) => new HeroSnapshot(
-            id, id <= 3 ? Team.Blue : Team.Red, new Vec2(-1000 * id, 100 + id), Direction.From(new Vec2(-3, id)), 100 * id, 1200 + id, windup);
+            id, id <= 3 ? Team.Blue : Team.Red, new Vec2(-1000 * id, 100 + id), Direction.From(new Vec2(-3, id)), 100 * id, 1200 + id, windup, isBlocking: id == 4);
 
         private static HeroSnapshot[] SixHeroes() =>
             Enumerable.Range(1, 6).Select(id => Hero(id, id == 4 ? null : new WindupSnapshot(70 + id, 7 - id, 590 + id, 600 + id))).ToArray();
@@ -206,7 +206,7 @@ namespace Relay.Protocol.Tests.Messages
         {
             byte[] expected =
             {
-                7, 2, 30, 0,                                    // version, Command, payload length
+                8, 2, 30, 0,                                    // version, Command, payload length
                 0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE, // match
                 1,                                              // one command
                 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0,          // sequence, client tick, Move, no target
@@ -249,7 +249,7 @@ namespace Relay.Protocol.Tests.Messages
                 var sender = SenderOf(message);
                 var other = sender == MessageSender.Client ? MessageSender.Server : MessageSender.Client;
 
-                foreach (byte version in new byte[] { 0, 1, 2, 3, 4, 5, 6, 8, 255 })
+                foreach (byte version in new byte[] { 0, 1, 2, 3, 4, 5, 6, 7, 9, 255 })
                 {
                     AssertRefused(MessageRefusal.WrongVersion, good.Select((b, i) => i == 0 ? version : b).ToArray(), sender);
                     // Another version may be laid out differently, so nothing after its first byte counts.
@@ -276,7 +276,7 @@ namespace Relay.Protocol.Tests.Messages
                 Assert.Equal(MessageRefusal.BufferTooSmall, MessageCodec.Encode(message, new byte[good.Length - 1], out int none));
                 Assert.Equal(0, none);
             }
-            AssertRefused(MessageRefusal.BadLength, new byte[] { 7, 1, 0xFF, 0xFF }, MessageSender.Client);
+            AssertRefused(MessageRefusal.BadLength, new byte[] { 8, 1, 0xFF, 0xFF }, MessageSender.Client);
             var oversized = new byte[MessageCodec.MaxMessageBytes + 1];
             Encode(Join()).CopyTo(oversized, 0);
             AssertRefused(MessageRefusal.BadLength, oversized, MessageSender.Client);
@@ -295,7 +295,7 @@ namespace Relay.Protocol.Tests.Messages
             AssertPatchRefused(MessageRefusal.BadCount, Commands(), 8, 255);
             AssertPatchRefused(MessageRefusal.BadLength, Commands(), 8, 2);
             AssertNotSent(MessageRefusal.BadCount, new CommandMessage(Match, Array.Empty<CommandIntent>()));
-            AssertRefused(MessageRefusal.BadCount, new byte[] { 7, 2, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, MessageSender.Client);
+            AssertRefused(MessageRefusal.BadCount, new byte[] { 8, 2, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, MessageSender.Client);
             for (int first = 9; first < 9 + 3 * 21; first += 21)
             {
                 AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first, I32(0));
@@ -522,7 +522,7 @@ namespace Relay.Protocol.Tests.Messages
                 typeof(OwnSnapshot).GetProperties().Select(p => p.Name).Order());
             Assert.Equal(new[] { "AmountBp", "EndTick", "Kind" }, typeof(StatusSnapshot).GetProperties().Select(p => p.Name).Order());
             // What everybody who sees a hero gets. No cooldown, no order, no effect.
-            Assert.Equal(new[] { "EntityId", "Facing", "Hp", "IsImmune", "MaxHp", "Position", "Rank", "RecallStartTick", "Team", "Windup" }, typeof(HeroSnapshot).GetProperties().Select(p => p.Name).Order());
+            Assert.Equal(new[] { "EntityId", "Facing", "Hp", "IsBlocking", "IsImmune", "MaxHp", "Position", "Rank", "RecallStartTick", "Team", "Windup" }, typeof(HeroSnapshot).GetProperties().Select(p => p.Name).Order());
 
             var hero = Busy();
             hero.Order = OrderKind.Attack;

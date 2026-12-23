@@ -7,13 +7,14 @@ namespace Relay.Game
     /// <summary>Where one hero is drawn in this frame.</summary>
     public readonly struct HeroPose
     {
-        public HeroPose(int entityId, Team team, MapPoint position, MapPoint facing, bool isAlive)
+        public HeroPose(int entityId, Team team, MapPoint position, MapPoint facing, bool isAlive, bool isBlocking = false)
         {
             EntityId = entityId;
             Team = team;
             Position = position;
             Facing = facing;
             IsAlive = isAlive;
+            IsBlocking = isBlocking;
         }
 
         public int EntityId { get; }
@@ -24,6 +25,9 @@ namespace Relay.Game
         public MapPoint Facing { get; }
 
         public bool IsAlive { get; }
+
+        /// <summary>His arms are up and he faces the front of his block (<see cref="HeroSnapshot.IsBlocking"/>).</summary>
+        public bool IsBlocking { get; }
     }
 
     /// <summary>
@@ -63,7 +67,7 @@ namespace Relay.Game
                     // Half way through an about-turn there is no direction.
                     if (turned.Length > 0.1f) facing = turned.Normalized();
                 }
-                poses.Add(new HeroPose(hero.EntityId, hero.Team, position, facing, isAlive));
+                poses.Add(new HeroPose(hero.EntityId, hero.Team, position, facing, isAlive, hero.IsBlocking));
             }
         }
 

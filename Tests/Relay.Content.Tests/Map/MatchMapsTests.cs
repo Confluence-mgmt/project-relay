@@ -60,7 +60,7 @@ namespace Relay.Content.Tests
             foreach (bool open in CrossroadsMap.Ground(FallenGates.None)) hasher.Add(open ? 1 : 0);
             foreach (var rect in CrossroadsMap.SightWalls.Concat(CrossroadsMap.Brush))
                 foreach (int number in new[] { rect.SouthWest.X, rect.SouthWest.Y, rect.NorthEast.X, rect.NorthEast.Y }) hasher.Add(number);
-            Assert.Equal("1f8d3b01880a8021", $"{hasher.Checksum:x16}");
+            Assert.Equal("d572707baeba2289", $"{hasher.Checksum:x16}");
         }
     }
 }

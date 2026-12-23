@@ -241,6 +241,7 @@ namespace UnityEngine
             }
         }
 
+        public Bounds bounds { get; set; }
         public void MarkDynamic() { }
 
         public void Clear(bool keepVertexLayout)
@@ -352,6 +353,12 @@ namespace UnityEngine
         internal readonly Dictionary<int, float> Numbers = new Dictionary<int, float>();
         public void SetColor(int nameID, Color value) => Color = value;
         public void SetFloat(int nameID, float value) => Numbers[nameID] = value;
+        public void SetVector(int nameID, Vector4 value) { }
+
+        public void SetVectorArray(int nameID, Vector4[] values)
+        {
+            if (values.Length == 0) throw new ArgumentException("Unity takes no empty list.");
+        }
 
         internal void Copy(MaterialPropertyBlock other)
         {
@@ -402,7 +409,7 @@ namespace UnityEngine
     public static class Graphics
     {
         public static void RenderMesh(in RenderParams rparams, Mesh mesh, int submeshIndex, Matrix4x4 objectToWorld) =>
-            Engine.Shapes.Add(new DrawnShape(mesh.name, objectToWorld, rparams.matProps?.Color ?? rparams.material.Color));
+            Engine.Shapes.Add(new DrawnShape(mesh.name, objectToWorld, rparams.matProps?.Color ?? rparams.material.Color, rparams.material));
     }
 
     public static class Resources
@@ -465,6 +472,8 @@ namespace UnityEngine.Rendering
 {
     public enum IndexFormat { UInt16, UInt32 }
     public enum ShadowCastingMode { Off, On }
+    public enum CompareFunction { Disabled, Never, Less, Equal, LessEqual, Greater, NotEqual, GreaterEqual, Always }
+    public enum StencilOp { Keep, Zero, Replace, IncrementSaturate, DecrementSaturate, Invert, IncrementWrap, DecrementWrap }
     public enum BlendOp { Add, Subtract, ReverseSubtract, Min, Max }
     public enum AmbientMode { Skybox, Trilight, Flat = 3 }
     public abstract class RenderPipelineAsset : ScriptableObject { }

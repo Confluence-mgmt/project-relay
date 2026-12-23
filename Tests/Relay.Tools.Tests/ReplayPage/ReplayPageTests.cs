@@ -141,8 +141,10 @@ namespace Relay.Tools.Tests
                 duel.Play();
                 var played = duel.Host.ToReplay();
                 var seen = new HashSet<SimEventKind>();
-                for (var look = new ReplayPlayer(played, MatchMaps.Crossroads); !look.IsAtEnd;) seen.UnionWith(look.Step().Events.Select(e => e.Kind));
-                if (seen.IsSupersetOf(new[] { SimEventKind.CastStarted, SimEventKind.Blocked, SimEventKind.Executed })) replay = played;
+                bool flew = false; // a dragon from so near that it lands at once cannot be looked at
+                for (var look = new ReplayPlayer(played, MatchMaps.Crossroads); !look.IsAtEnd; flew |= look.World.Projectiles.Length > 0)
+                    seen.UnionWith(look.Step().Events.Select(e => e.Kind));
+                if (flew && seen.IsSupersetOf(new[] { SimEventKind.CastStarted, SimEventKind.Blocked, SimEventKind.Executed })) replay = played;
             }
             string page = ReplayPage.Render(replay);
             var read = new PageReader(page);
@@ -202,6 +204,7 @@ namespace Relay.Tools.Tests
             var expected = happened.Select(h => (Who: Name(h[1]), Whom: h[2] == 0 ? "" : Name(h[2]), Amount: h[3], IsLethal: h[4] == 1, Kind: (SimEventKind)h[5])).Select(h => h.Kind switch
             {
                 SimEventKind.CastStarted => $"{h.Who} used {(AbilitySlot)h.Amount}",
+                SimEventKind.CastCancelled => $"{h.Who}'s {(AbilitySlot)h.Amount} {((AbilitySlot)h.Amount == AbilitySlot.W ? "ended early" : "was stopped")}",
                 SimEventKind.Blocked => $"{h.Whom} blocked {h.Who}, {h.Amount} damage",
                 SimEventKind.Executed => $"{h.Who} finished off {h.Whom}, −{h.Amount} HP",
                 SimEventKind.Damage => $"{h.Who} {(h.IsLethal ? "killed" : "hit")} {h.Whom}, −{h.Amount} HP",

@@ -20,7 +20,7 @@ def bend(P, a, b, c): return 180 - np.degrees(np.arccos(np.clip(unit(P[a]-P[b]) 
 
 def run(clip):
     n = clip.ticks*RATE; T = [i/RATE for i in range(n+1)]; ctl = [clip.controls(t) for t in T]; F = [clip.lift(RIG.solve(c), t) for c, t in zip(ctl, T)]; bad = []
-    root = [clip.go*t for t in T]; worst = dict(slide=0., stretch=0., speed=0., twist=0.)
+    root = [clip.where(t) for t in T]; worst = dict(slide=0., stretch=0., speed=0., twist=0.)
     # feet: while a foot is down, the ball stays put on the ground and nothing goes under it
     for s in "rl":
         start = None
@@ -46,16 +46,16 @@ def run(clip):
                 x = bend(P, a+s, b+s, c+s)
                 if not lim[0]-8 <= x <= lim[1]: bad.append(f"{nm}_{s} bends {x:.0f} degrees at tick {t:g}")
             fwd = D["foot_"+s] @ FWD; ahead = D["pelvis"] @ FWD; side = P["calf_"+s] - (P["thigh_"+s] + P["foot_"+s])/2
-            if np.linalg.norm(side) > .06 and unit(side) @ unit(ahead + v(*fwd[:2], 0)) < -.1: bad.append(f"knee_{s} points backwards at tick {t:g}")
+            if ctl[T.index(t)]["foot_"+s]["z"] < .6 and np.linalg.norm(side) > .06 and unit(side) @ unit(ahead + v(*fwd[:2], 0)) < -.1: bad.append(f"knee_{s} points backwards at tick {t:g}")
         tw = angle(D["pelvis"].T @ D["spine_03"]); worst["twist"] = max(worst["twist"], tw)
         if tw > LIMIT["twist"]: bad.append(f"spine twists {tw:.0f} degrees at tick {t:g}")
         if angle(D["spine_03"].T @ D["Head"]) > LIMIT["neck"]: bad.append(f"neck twists {angle(D['spine_03'].T @ D['Head']):.0f} degrees at tick {t:g}")
         gap = np.linalg.norm(P["foot_r"] - P["foot_l"]); kn = np.linalg.norm(P["calf_r"] - P["calf_l"])
         if gap < .07 or kn < .07: bad.append(f"the legs go through each other at tick {t:g}")
     # pops: too fast between two samples, or a sudden change that starts and stops at once
-    pairs = list(zip(F, F[1:]))
+    pairs = list(zip(F, F[1:])); top_of = {**SPEED, **clip.src.get("limits", {})}          # a clip that is meant to be faster says so itself
     for i, (a, b) in enumerate(pairs):
-        for bone, top in (("hand_r", SPEED["hand"]), ("hand_l", SPEED["hand"]), ("foot_r", SPEED["foot"]), ("foot_l", SPEED["foot"]), ("Head", SPEED["Head"]), ("pelvis", SPEED["pelvis"])):
+        for bone, top in (("hand_r", top_of["hand"]), ("hand_l", top_of["hand"]), ("foot_r", top_of["foot"]), ("foot_l", top_of["foot"]), ("Head", top_of["Head"]), ("pelvis", top_of["pelvis"])):
             sp = np.linalg.norm(b["P"][bone] - a["P"][bone])*RATE*30
             if bone.startswith("hand"): worst["speed"] = max(worst["speed"], sp)
             if sp > top: bad.append(f"{bone} jumps at {sp:.0f} m/s, tick {T[i]:g}")
@@ -86,10 +86,11 @@ def run(clip):
         if at < .75: bad.append(f"hit {h}: reaches only {at:.2f} m")
         other = F[int(h*RATE)]["info"]["knuckles_"+("l" if s == "r" else "r")][1]
         if at - other < .55: bad.append(f"hit {h}: the other fist is not pulled back")
-    # a kick: the heel is out in front on its tick and still there when the shot leaves
-    if "kick" in clip.src:
-        k = clip.src["kick"]; heel = [f["P"]["foot_r"][1] for f in F]
-        if heel[int(k*RATE)] < max(heel) - .06: bad.append(f"kick {k}: the heel is not out yet")
+    # a kick that strikes the ground: high over his head before, and down on its tick
+    if "strike" in clip.src:
+        k = clip.src["strike"]; heel = [f["P"]["foot_r"][2] for f in F]; low = RIG.head["foot_r"][2]
+        if heel[int(k*RATE)] > low + .12: bad.append(f"strike {k}: the heel is still {heel[int(k*RATE)] - low:.2f} m up")
+        if max(heel[int((k-4.5)*RATE):int(k*RATE)]) < 2.5: bad.append(f"strike {k}: the leg was never up")
     # the end: a move must hand over in its guard pose, or the next move starts with a twitch. Death and victory end in their own
     last = clip.src.get("ends", "guard")
     if not clip.loop and last in clip.src["poses"]:

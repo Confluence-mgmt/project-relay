@@ -200,8 +200,8 @@ V buys the next step of this list. When the gold is not enough for the full item
 
 ## Bots
 
-- They use the same orders as people and buy the lists above, with the swaps.
-- They go home for gold when they can buy for **600 or more**, no enemy hero and no enemy minion is near, and they are not on a camp. They also buy whenever they are home or dead for another reason.
+- They use the same orders as people: the one key, and with it the list of the left spec. They do not take the swaps yet.
+- They go home for gold when they carry **75% or more of what the next item costs**, can pay a step towards it, no enemy hero is within 9 m and no enemy minion near, and they are not on a camp. They also buy whenever they are home or dead for another reason.
 - Beginner bots go home only when they are hurt, and buy then.
 - How they judge a fight must count armor. Today they add up damage only (`BotKit.DamageIn`). In our test they simply took 78% of it.
 
@@ -242,6 +242,38 @@ Give or take 3 for a share of wins with 960 matches, 6 to 8 with fewer.
   earlier version with softer gates gave the team ahead 77% among strong bots. More armor on the gates (12 instead of 8 a minute) and T-092 brought it down; we did not test which of the two did more. Bots waste leads (T-061 saw it
   too), people waste fewer. So this is the first number to watch when you and your friends play.
 - The target of `PACE.md`, 12:30 to 14:00, is met. If matches are too long, gates get less armor first.
+
+### Buying in a match (T-123)
+
+The real thing, no throwaway code: whole matches of bots with the shop, 240 for each line. Braum solo, Jinwoo jungle, Kite carry on both sides. Of the items only attack damage, health, armor, magic resist and
+ability power count so far. **Attack speed, haste, move speed (T-112), crits, passives and specs (T-130) do not, so this is measured again when they do.**
+
+| Prices | Armor of a gate, a minute | Bots | Half are over by | Reach 15:00 | Ended by the core | More gold at 8:00 wins | At 10:00 |
+|---|---:|---|---:|---:|---:|---:|---:|
+| Ours, 200 and 800 | 12 | regular | 15:00 | 97% | 3% | 60% | 60% |
+| | 12 | strong | 15:00 | 75% | 25% | 56% | 56% |
+| **Now** | **0** | regular | 14:59 | 50% | 50% | 58% | 60% |
+| **Now** | **0** | strong | 13:18 | 27% | 73% | 53% | 53% |
+| League's (T-127, not in yet) | 12 | regular | 15:00 | 90% | 10% | 58% | 64% |
+| | 12 | strong | 15:00 | 68% | 32% | 58% | 60% |
+| | 6 | regular | 15:00 | 85% | 15% | 56% | 57% |
+| | 6 | strong | 14:58 | 48% | 53% | 53% | 63% |
+| | 3 | regular | 15:00 | 66% | 34% | 61% | 58% |
+| | 3 | strong | 13:42 | 32% | 68% | 55% | 62% |
+| | 0 | regular | 14:53 | 47% | 53% | 50% | 53% |
+| | 0 | strong | 13:10 | 20% | 80% | 45% | 55% |
+
+A match should end by the core and not by the clock. So 12 is too much for what items can do today: the gates stay at 0, and 12 waits beside it (`StatTable.GateArmorWithItems`).
+Trips home for gold are not the reason: without any, 90% and 70% reach 15:00 with 12 armor and League's prices.
+
+| Half of those who get it have it by, with 0 armor | First full item | Second | Third |
+|---|---:|---:|---:|
+| Now, regular | 4:26, all | 11:04, 93% | 13:49, 26% |
+| Now, strong | 4:08, all | 10:27, 92% | 13:32, 22% |
+| League's prices, regular | 5:10, all | 10:55, 94% | 13:24, 32% |
+| League's prices, strong | 5:03, all | 10:26, 84% | 12:57, 20% |
+
+Boots are not counted. Now about 230 to 300 gold are left in a pocket at the end.
 
 ### One item at a time
 

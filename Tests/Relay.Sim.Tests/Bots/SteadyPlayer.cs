@@ -22,6 +22,16 @@ namespace Relay.Sim.Tests.Bots
         public Command? Play(WorldState world)
         {
             _orders.Enqueue(world.Tick % OrderEvery == _seat ? Decide(world) : null);
+            // The one key of the shop, between two orders. The others have it too.
+            var hero = world.Heroes[_seat];
+            int gold = world.EconomyMemory.GoldOf(_seat);
+            if (world.Tick % OrderEvery == (_seat + 5) % OrderEvery && HeroBag.IsOpen(hero.IsAlive, hero.Position, new Vec2(_side * 68_000, 0))
+                && ShopAdvice.NextFor(hero.Def.Stats!, hero.Bag, gold) is NextPurchase next && next.Price <= hero.Bag.PocketGold(gold))
+            {
+                if (_orders.Count > LateTicks) _orders.Dequeue();
+                _lastSequence = Math.Max(_lastSequence, world.Seats[_seat].LastSequence) + 1;
+                return new Command(_seat, _lastSequence, 0, Verb.BuyNext, 0, 0, 0);
+            }
             if (_orders.Count <= LateTicks || !(_orders.Dequeue() is Command order) || !world.Heroes[_seat].IsAlive) return null;
             _lastSequence = Math.Max(_lastSequence, world.Seats[_seat].LastSequence) + 1;
             return new Command(_seat, _lastSequence, 0, order.Verb, order.TargetId, order.AimXMm, order.AimYMm);

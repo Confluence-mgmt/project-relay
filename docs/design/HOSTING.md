@@ -79,9 +79,10 @@ answers that in 20 minutes, before anybody plays there.
 | A release today | **Refuses to start, on purpose:** it cannot tell who a player is and has no network for matches until Steam. So nobody can put an open server on the internet by accident |
 | The debug build | Starts, with a stand-in that believes everyone. It answers only *inside* of its own container, whatever ports are opened |
 
-**Tried on GitHub's machine**, with the room service of T-100 ([the run](https://github.com/Confluence-mgmt/project-relay/actions/runs/51306107428)): the box was healthy after 6 s. Six friends signed in, opened a room,
-picked and began a match. A minute later the box was told to end. The match went on to its end after 15 minutes, all six fetched the result, and then the box ended by itself. None of the 13 secrets was in the log.
-With one match in it the box took 231 MB of memory and 2% of a core. A second signal ended it at once, a service that was killed ended the box, and the log said so.
+**Tried on GitHub's machine** ([the run](https://github.com/Confluence-mgmt/project-relay/actions/runs/51352929728)): the box was healthy after 7 s. Six friends signed in, opened a room, picked and began a match.
+A minute later the box was told to end. Somebody who came then was refused with `ServiceIsEnding`. The match went on to its end after 15 minutes, all six fetched the result, and the box ended by itself. None of the 13
+secrets was in the log. A second signal ended it at once, `RELAY_LAST_MINUTES` ended a match that was not over, a service that was killed ended the box, and the log said so each time.
+With one match in it the box took 165 to 231 MB of memory and 2% of a core.
 Not tried: `compose.yml` on a real host. Docker only read it and found it right.
 
 ## What an update does

@@ -27,6 +27,9 @@ namespace Relay.Steam.Tests
 
         public bool IsSafe { get; set; } = true;
 
+        /// <summary>Who really answers when somebody connects. Null: the one who was meant.</summary>
+        public ulong? Impostor { get; set; }
+
         public static ulong Player(uint number) => 0x0110000100000000UL + number;
 
         public Side Open(ulong id, string name = "") { lock (_lock) return _sides[id] = new Side(this, id, name); }
@@ -64,7 +67,16 @@ namespace Relay.Steam.Tests
             public int Lines { get { lock (steam._lock) return _lines.Count; } }
             public List<uint> Cancelled { get; } = new();
 
-            public void Pump() { }
+            /// <summary>Messages that nobody has taken from Steam yet.</summary>
+            public int Waiting { get { lock (steam._lock) return _lines.Values.Sum(l => l.In.Count); } }
+
+            public Exception? Fault { get; set; }
+
+            public void Pump()
+            {
+                if (Fault != null) throw Fault;
+            }
+
             public void Listen(int port) { lock (steam._lock) _ports.Add(port); }
 
             public uint Connect(ulong to, int port)
@@ -93,7 +105,7 @@ namespace Relay.Steam.Tests
                     foreach (var (one, isIncoming) in new[] { (mine, true), (his, false) })
                     {
                         one.IsOpen = true;
-                        one.Owner._changes.Enqueue(new SteamChange(one.Id, SteamLineState.Open, isIncoming, one.Named, steam.IsSafe));
+                        one.Owner._changes.Enqueue(new SteamChange(one.Id, SteamLineState.Open, isIncoming, isIncoming ? one.Named : steam.Impostor ?? one.Named, steam.IsSafe));
                     }
                     return true;
                 }

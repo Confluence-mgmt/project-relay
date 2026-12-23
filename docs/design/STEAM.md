@@ -18,6 +18,9 @@ and Steam finds the way, through its relays if need be. Both sides are known to 
 **Identity without a key.** A game server may check a ticket with Steam by itself (`BeginAuthSession`). For that nobody needs a publisher key, so it can be tried today. Tickets work once. The name is what the player says of
 himself, and proves nothing.
 
+**What that does not close.** Such a ticket is for our game, but not for *our server*: the player cannot name the server before he is signed in, because it gets a new Steam number at each start. So whoever tricks a player into connecting to a
+false server of the same game can take his ticket and sign in here as him, once and within a minute. Among friends that is acceptable. **Before strangers play, the way with the publisher key has to be in**: there the ticket names our service.
+
 **With a publisher key, later.** SPEC 39 wants the other way: the client asks for a ticket "for the web", and the service asks Valve's web address with our key. It also says whether he owns the Playtest. Only `ISteamTickets` changes for it.
 The key then lives in the safe of the host, never in the repo, a log or a chat. Not written yet, because nobody could try it.
 

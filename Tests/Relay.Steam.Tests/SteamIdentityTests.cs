@@ -81,6 +81,15 @@ namespace Relay.Steam.Tests
             server.IsReady = true;
             Assert.NotNull(await early);
 
+            // Not logged on, for longer than anybody waits.
+            server.IsReady = false;
+            var never = Ask(identity, Proof(mia));
+            await Task.Delay(200);
+            time.Pass(5);
+            await Assert.ThrowsAsync<TimeoutException>(() => never);
+            Assert.Single(server.Begun);
+            server.IsReady = true;
+
             server.IsSilent = true;
             var asked = Ask(identity, Proof(mia));
             for (int i = 0; i < 200 && server.Begun.Count < 2; i++) await Task.Delay(10);
@@ -98,6 +107,47 @@ namespace Relay.Steam.Tests
             await Assert.ThrowsAsync<TimeoutException>(() => next);
             time.Pass(25);
             Assert.NotNull(await Ask(identity, Proof(mia)));
+        }
+
+        /// <summary>A machine that has been on for months counts very large numbers.</summary>
+        [Theory]
+        [InlineData(0)]
+        [InlineData(107)]
+        [InlineData(100_000)]
+        public async Task A_machine_that_is_never_switched_off(int days)
+        {
+            var steam = new PretendSteam();
+            using var identity = new SteamIdentity(steam.Open(9), new Uptime(days));
+            Assert.NotNull(await Ask(identity, Proof(steam.Open(Mia, "Mia"))));
+        }
+
+        private sealed class Uptime(int days) : TimeProvider
+        {
+            public override long TimestampFrequency => 1_000_000_000;
+            public override long GetTimestamp() => days * 86_400L * TimestampFrequency;
+        }
+
+        /// <summary>Everybody gets an answer, whatever happens to Steam or to the service.</summary>
+        [Fact]
+        public async Task When_Steam_breaks()
+        {
+            var time = new HandTime();
+            var steam = new PretendSteam();
+            var (server, mia, tom) = (steam.Open(9), steam.Open(Mia, "Mia"), steam.Open(Tom, "Tom"));
+            var identity = new SteamIdentity(server, time);
+            server.IsSilent = true;
+            var asked = Ask(identity, Proof(mia));
+            for (int i = 0; i < 200 && server.Begun.Count < 1; i++) await Task.Delay(10);
+            server.Fault = new InvalidOperationException("a secret");
+            foreach (var one in new[] { asked, Ask(identity, Proof(tom)) })
+                Assert.Equal("Steam failed: InvalidOperationException", (await Assert.ThrowsAsync<InvalidOperationException>(() => one)).Message);
+            Assert.Equal(1, server.Ended);
+            (server.Fault, server.IsSilent) = (null, false);
+            Assert.NotNull(await Ask(identity, Proof(tom)));
+
+            identity.Dispose();
+            await Task.Delay(200);
+            await Assert.ThrowsAsync<ObjectDisposedException>(() => Ask(identity, Proof(tom)));
         }
 
         [Fact]
@@ -143,6 +193,8 @@ namespace Relay.Steam.Tests
             // Neither the ticket nor the proof is in what was said.
             Assert.All(server.Begun, t => Assert.DoesNotContain(t[..40], string.Join('\n', log), StringComparison.OrdinalIgnoreCase));
             Assert.DoesNotContain("steam1.", string.Join('\n', log));
+            // Whoever sends us the output does not send us who he is.
+            Assert.All(log, line => Assert.DoesNotContain(Mia.ToString(), line));
         }
 
         [Fact]
@@ -195,9 +247,18 @@ namespace Relay.Steam.Tests
         {
             var root = new DirectoryInfo(AppContext.BaseDirectory);
             while (!File.Exists(Path.Combine(root!.FullName, "Relay.slnx"))) root = root.Parent;
-            string[] theirs = { "steam_api*", "libsteam_api*", "steamclient*", "sdkencryptedappticket*", "isteam*.h", "steamnetworking*.h" };
-            foreach (string place in new[] { "Core", "Server", "Tests", "Tools", "Game/Packages", "Game/Assets", "deploy", "docs" })
-                Assert.All(theirs, name => Assert.Empty(Directory.EnumerateFiles(Path.Combine(root.FullName, place), name, SearchOption.AllDirectories)));
+            string[] theirs = { "steam_api*", "libsteam_api*", "steam_appid.txt", "steamclient*", "sdkencryptedappticket*", "isteam*.h", "steamnetworking*.h" };
+            // Not ours, and not in git: what a build or Unity makes. On the PC Valve's library may be in there.
+            string[] made = { ".git", "bin", "obj", "Library", "Temp", "Builds", "artifacts" };
+            var places = new Queue<DirectoryInfo>(new[] { root });
+            int seen = 0;
+            while (places.TryDequeue(out var place))
+            {
+                seen++;
+                foreach (string name in theirs) Assert.Empty(place.EnumerateFiles(name));
+                foreach (var next in place.EnumerateDirectories().Where(d => !made.Contains(d.Name))) places.Enqueue(next);
+            }
+            Assert.True(seen > 100, "It has not looked anywhere.");
             Assert.DoesNotContain("AnyCPU", File.ReadAllText(Path.Combine(root.FullName, "Server/Relay.Steam/packages.lock.json")));
         }
 

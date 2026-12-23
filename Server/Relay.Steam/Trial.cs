@@ -50,7 +50,7 @@ namespace Relay.Steam.Server
                 hub.Pump();
                 while (hub.TryAccept(out var channel))
                 {
-                    say($"player {channel.Other} is connected over Steam");
+                    say("a player is connected over Steam");
                     host.Add(channel);
                 }
                 host.Advance(clock.ElapsedMilliseconds);

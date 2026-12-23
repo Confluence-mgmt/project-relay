@@ -59,6 +59,7 @@ namespace Relay.Steam.Server
 
         private readonly ISteamTickets _tickets;
         private readonly TimeProvider _time;
+        private readonly long _began;
         private readonly CancellationTokenSource _stop = new();
         private readonly ConcurrentQueue<Request> _incoming = new();
         private int _count;
@@ -73,10 +74,11 @@ namespace Relay.Steam.Server
         public SteamIdentity(ISteamTickets tickets, TimeProvider? time = null)
         {
             (_tickets, _time) = (tickets, time ?? TimeProvider.System);
+            _began = _time.GetTimestamp();
             _ = Task.Run(LoopAsync);
         }
 
-        private long Now => _time.GetTimestamp() * 1000 / _time.TimestampFrequency;
+        private long Now => (long)_time.GetElapsedTime(_began).TotalMilliseconds;
 
         /// <returns>Null for a ticket that proves nothing. Throws when Steam does not answer: then nobody knows, and he may try again.</returns>
         public async Task<Identity?> CheckAsync(string proof, CancellationToken stop)
@@ -91,6 +93,8 @@ namespace Relay.Steam.Server
             {
                 var request = new Request { SteamId = steamId, Ticket = ticket, Name = name, GiveUpAt = Now + (long)Patience.TotalMilliseconds };
                 _incoming.Enqueue(request);
+                // The loop may have ended just before, and then nobody looks in there any more.
+                if (_stop.IsCancellationRequested) request.Answer.TrySetException(new ObjectDisposedException(nameof(SteamIdentity)));
                 return await request.Answer.Task.WaitAsync(stop);
             }
             finally { Interlocked.Decrement(ref _count); }
@@ -107,11 +111,26 @@ namespace Relay.Steam.Server
                 {
                     // One bad moment may not end it for everybody.
                     try { Step(); }
-                    catch (Exception e) { foreach (var request in _waiting.Concat(_asked.Values)) request.Answer.TrySetException(new InvalidOperationException($"Steam failed: {e.GetType().Name}")); }
+                    catch (Exception e) { GiveUp(() => new InvalidOperationException($"Steam failed: {e.GetType().Name}")); }
                 }
             }
             catch (OperationCanceledException) { }
-            foreach (var request in _incoming.Concat(_waiting).Concat(_asked.Values)) request.Answer.TrySetException(new ObjectDisposedException(nameof(SteamIdentity)));
+            GiveUp(() => new ObjectDisposedException(nameof(SteamIdentity)));
+        }
+
+        /// <summary>Nobody waits any longer, and nothing is left over for the next round.</summary>
+        private void GiveUp(Func<Exception> why)
+        {
+            while (_incoming.TryDequeue(out var one)) _waiting.Add(one);
+            foreach (var request in _waiting.Concat(_asked.Values)) request.Answer.TrySetException(why());
+            foreach (ulong steamId in _asked.Keys)
+            {
+                _resting[steamId] = Now + (long)Rest.TotalMilliseconds;
+                try { _tickets.End(steamId); }
+                catch (Exception) { } // the same fault once more, and it has been told
+            }
+            _waiting.Clear();
+            _asked.Clear();
         }
 
         private void Step()

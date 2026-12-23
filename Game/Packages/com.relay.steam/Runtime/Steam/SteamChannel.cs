@@ -16,6 +16,9 @@ namespace Relay.Steam
         // Those that wait in here for the reader. The rest stays with Steam.
         private const int MostUnread = 1024;
 
+        // In one go, also of those that are thrown away: whoever sends nonsense faster than we read may not hold us up. The last time is longer, for what was said before a goodbye.
+        private const int MostAtOnce = 1024, MostAtTheEnd = 100_000;
+
         private readonly SteamHub _hub;
         private readonly Queue<ChannelMessage> _unread = new Queue<ChannelMessage>();
         private long _nowMs = long.MinValue, _closeAt, _newestUnreliable;
@@ -40,7 +43,7 @@ namespace Relay.Steam
             _nowMs = nowMs;
             if (State == ChannelState.Closed) return;
             _hub.Pump();
-            if (State == ChannelState.Open) Read(MostUnread);
+            if (State == ChannelState.Open) Read(MostAtOnce, MostUnread);
             if (State != ChannelState.Closing) return;
             if (_closeAt == 0) _closeAt = nowMs + ClosingMs;
             if (_hub.Network.BytesWaiting(Line) == 0 || nowMs >= _closeAt) End(CloseReason, isGentle: true);
@@ -62,7 +65,7 @@ namespace Relay.Steam
 
         public bool TryReceive(out ChannelMessage message)
         {
-            if (_unread.Count == 0 && State == ChannelState.Open) Read(1);
+            if (_unread.Count == 0 && State == ChannelState.Open) Read(MostAtOnce, 1);
             return _unread.TryDequeue(out message);
         }
 
@@ -97,15 +100,17 @@ namespace Relay.Steam
                 case SteamLineState.ClosedByOther:
                 case SteamLineState.Broken:
                     // What he said before he went can still be read.
-                    if (State == ChannelState.Open) Read(int.MaxValue);
+                    if (State == ChannelState.Open) Read(MostAtTheEnd, int.MaxValue);
                     End(State == ChannelState.Closing ? CloseReason : change.State == SteamLineState.ClosedByOther ? ChannelCloseReason.Remote : ChannelCloseReason.Lost, isGentle: false);
                     break;
             }
         }
 
-        private void Read(int most)
+        /// <param name="most">So many from Steam, good or bad.</param>
+        /// <param name="room">Until so many wait for the reader.</param>
+        private void Read(int most, int room)
         {
-            while (_unread.Count < most && _hub.Network.TryReceive(Line, out var message))
+            for (int i = 0; i < most && _unread.Count < room && _hub.Network.TryReceive(Line, out var message); i++)
             {
                 var lane = message.IsReliable ? ChannelLane.Reliable : ChannelLane.Unreliable;
                 // The same limits as for our own. Whoever sends more is not our program.

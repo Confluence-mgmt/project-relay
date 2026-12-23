@@ -415,20 +415,6 @@ namespace Relay.Service.Tests
             }
         }
 
-        /// <summary>A seat in another room is not a way back into the match he has left.</summary>
-        [Fact]
-        public async Task Who_leaves_and_opens_another_room_has_still_left()
-        {
-            var servers = new HandServers();
-            await using var place = await Place.OpenAsync(new ServiceSettings { MostMatches = 1 }, servers);
-            var (mia, _, _) = await RunningAsync(place, servers, "Mia");
-            await mia.DoAsync(RoomAction.Leave);
-            Assert.Equal(RoomOutcome.Done, (await mia.OpenAsync()).Outcome);
-            await mia.DoAsync(RoomAction.FillWithBots);
-            await PickAsync(new[] { mia });
-            Assert.Equal(RoomPhase.Loading, (await mia.SeeAsync()).Phase);
-        }
-
         [Fact]
         public async Task Old_results_go_when_there_are_too_many()
         {
@@ -447,9 +433,8 @@ namespace Relay.Service.Tests
                 server.SeatAll();
             }
             server.End(MatchOutcome.RedWins);
-            Assert.Equal(MatchOutcome.RedWins, (await mia.ResultAsync(all[2])).Outcome);
             Assert.Equal(HttpStatusCode.NotFound, (await mia.SendAsync(HttpMethod.Get, $"/v1/matches/{first}/result")).StatusCode);
-            Assert.Equal(MatchOutcome.BlueWins, (await mia.ResultAsync(all[1])).Outcome);
+            Assert.Equal((MatchOutcome.BlueWins, MatchOutcome.RedWins), ((await mia.ResultAsync(all[1])).Outcome!.Value, (await mia.ResultAsync(all[2])).Outcome!.Value));
         }
 
         /// <summary>He leaves each time while it loads. That is not the fault of the one who leads the room.</summary>

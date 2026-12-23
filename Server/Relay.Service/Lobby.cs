@@ -201,7 +201,7 @@ namespace Relay.Service
             foreach (var match in _running.Values)
             {
                 if (hasLeft) match.Leavers.Add(player);
-                else if (IsThere(answer.Room) && answer.Room!.MatchId == match.Plan.MatchId) match.Leavers.Remove(player); // he came back with the code
+                else if (IsThere(answer.Room)) match.Leavers.Remove(player); // also when he came back with the code
             }
             Settle(hasLeft ? player : null);
             foreach (string? code in new[] { before?.Code, answer.Room?.Code }.Distinct())

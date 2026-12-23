@@ -1,0 +1,2 @@
+cd R/arena; dotnet build -c Release 2>&1 | grep -E " error " | sort -u | head -5; A="dotnet bin/Release/net10.0/arena.dll"; S=0.2,0.5,0.8
+for d in 8000 7500; do for m in 6 10 15; do echo "TEAM $m van $d"; K="van.dmg=$d;seed=900000" $A team 12000 $S 0 "J.iron/bruiser,J.kill/burst|@$m" "B.vanguard/tank,B.warrior/war|@$m" "K.hunter/speed,K.longbow/far|@$m" 2>&1| tail -n +3 | cut -c1-46|head -8; done; done

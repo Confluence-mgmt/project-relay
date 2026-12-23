@@ -84,7 +84,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-071 | Measure the pace again | serial | cloud | T-066, T-068, T-070, T-076 | todo |
 | T-072 | Minions and camps answer at once | parallel | cloud | T-059 | merged |
 | T-073 | See the whole match in Unity | serial | pc | T-049, T-072, T-081 | merged |
-| T-074 | Tell the player what things are worth | serial | pc | T-070, T-088, T-091, T-099, T-104, T-112, T-113, T-114, T-117, T-119 | todo |
+| T-074 | Tell the player what things are worth | serial | pc | T-070, T-088, T-091, T-099, T-104, T-112, T-113, T-114, T-117, T-119, T-121 | todo |
 | T-075 | Jinwoo, a face worth a close-up | parallel | cloud | T-058 | merged |
 | T-076 | The bounty, as League does it | serial | cloud | T-061, T-067 | merged |
 | T-077 | What ping we build for | parallel | cloud | T-030 | merged |
@@ -108,7 +108,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-096 | Brush that is fair | parallel | cloud | none | merged |
 | T-097 | Bots a person can beat | serial | cloud | T-092 | in flight |
 | T-098 | Our own playtest | parallel | cloud | none | merged |
-| T-099 | The end of a match | serial | cloud | T-088, T-091 | review |
+| T-099 | The end of a match | serial | cloud | T-088, T-091 | merged |
 | T-102 | Stats and levels, as plain rules | parallel | cloud | none | merged |
 | T-103 | Every press counts | serial | cloud | T-092 | review |
 | T-104 | Attack-move, and heroes that hit back | serial | cloud | T-070, T-103, T-111, T-112, T-119 | todo |
@@ -121,7 +121,9 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-116 | The dash starts on time | serial | cloud | T-103 | in flight |
 | T-117 | Choosing a spec on screen | parallel | cloud | T-099 | todo |
 | T-118 | Specs as plain rules | parallel | cloud | T-095, T-109 | in flight |
-| T-119 | The Smith over the network | serial | cloud | T-069, T-099, T-103, T-115, T-116, T-106 | todo |
+| T-119 | The Smith over the network | serial | cloud | T-069, T-099, T-103, T-115, T-116, T-106 | review |
+| T-120 | A bot between beginner and regular | parallel | cloud | T-097, T-086, T-112 | todo |
+| T-121 | The Smith and the wall on the ground | serial | cloud | T-086, T-111, T-119 | in flight |
 
 ## Phase 4
 

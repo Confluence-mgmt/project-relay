@@ -78,6 +78,11 @@ namespace Relay.Sim
                 if (hero.IsAlive) living.Add(hero);
             }
 
+            // First they come down among those who stand there, and only then does anyone walk. Whoever walks into them on this tick pushes them like
+            // everyone else, and does not take their place away: that threw a charge back by up to 1.8 m.
+            var bodies = living.FindAll(h => !Dashes.IsInTheAir(h, world.Tick));
+            Landings.Resolve(tick.Landing, bodies, living.FindAll(h => Dashes.IsCharging(h, world.Tick)), terrain);
+
             var before = new int[living.Count]; // what was left of the way
             for (int i = 0; i < living.Count; i++)
             {
@@ -98,8 +103,6 @@ namespace Relay.Sim
                 }
             }
 
-            var bodies = living.FindAll(h => !Dashes.IsInTheAir(h, world.Tick));
-            Landings.Resolve(tick.Landing, bodies, terrain);
             var places = Separation.Resolve(bodies, terrain);
             for (int i = 0; i < bodies.Count; i++)
             {

@@ -51,15 +51,16 @@ namespace Relay.Server.Tests
             var late = rig.Seated(1, acknowledges: true);
             Assert.Equal(Lines(Tables(blue)[^1]), Lines(Tables(late).Single()));
 
+            for (int seat = 0; seat < 6; seat++) rig.Host.World.Heroes[seat].RaiseTo(1 + seat);
             while (rig.Host.State != HostState.Done) rig.Run(5);
             foreach (var client in new[] { blue, red, late })
             {
                 var last = Tables(client)[^1];
                 Assert.True(last.IsFinal);
-                // His fountain gave him 120 back between the blows, so all three together took more than he has.
-                Assert.Equal(new[] { "0/0/1 1 300", "1/0/0 0 920", "0/1/1 0 100", "0/0/0 1 0", "0/1/0 0 0", "0/0/0 0 0" }, Lines(last));
+                // 300 against 25 armor is 240, and 100 is 80. His fountain gave him 88 back between the blows and he himself 1, so the last one took 880 - 320 + 89.
+                Assert.Equal(new[] { "0/0/1 1 240", "1/0/0 0 649", "0/1/1 0 80", "0/0/0 1 0", "0/1/0 0 0", "0/0/0 0 0" }, Lines(last));
                 Assert.Equal(Enumerable.Range(0, 6).Select(rig.Host.World.EconomyMemory.GoldOf), last.Seats.Select(s => s.Final!.Value.Gold));
-                Assert.Equal(rig.Host.World.Heroes.Select(h => h.Rank), last.Seats.Select(s => s.Final!.Value.Rank));
+                Assert.Equal(new[] { 1, 2, 3, 4, 5, 6 }, last.Seats.Select(s => s.Final!.Value.Level));
                 // Before the result, so whoever knows that one has the table too. And nothing final before the end.
                 Assert.IsType<FinishMessage>(client.Received[^1]);
                 Assert.Same(last, client.Received[^2]);

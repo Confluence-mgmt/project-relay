@@ -93,7 +93,7 @@ namespace Relay.Sim
             SeenMinion? now = null, soon = null;
             long nearNow = long.MaxValue, nearSoon = long.MaxValue;
             var basic = scene.Me.Def.Basic;
-            int damage = BotKit.LastHitDamage(scene.Me) + scene.Memory.LastHitErrorHp;
+            int damage = BotKit.LastHitDamage(scene.Me, scene.Tick) + scene.Memory.LastHitErrorHp;
             foreach (var minion in scene.View.Minions)
             {
                 if (minion.IsOwn || !Ranges.InRange(scene.Me.Place, minion.Place, LookMm + (scene.IsRanged ? basic.RangeMm - 2_000 : 0))) continue;

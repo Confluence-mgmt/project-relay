@@ -95,6 +95,7 @@ namespace Relay.Sim
     public sealed class HeroStats
     {
         private readonly StatGrowth[] _growth = new StatGrowth[StatTable.StatCount];
+        private readonly StatSheet?[] _sheets = new StatSheet?[StatTable.MostLevel];
 
         /// <param name="basicHundredths">Of a tick, between two basics at level 1.</param>
         /// <param name="windupTicks">Whole ticks of it, before the hit or the shot.</param>
@@ -126,6 +127,9 @@ namespace Relay.Sim
         public IReadOnlyList<AbilityAmount> Abilities { get; }
 
         public StatGrowth Of(StatKind stat) => _growth[(int)stat];
+
+        /// <summary>His sheet at this level with nothing else. Made once: two threads that both make it make the same.</summary>
+        public StatSheet At(int level) => _sheets[LevelRules.Checked(level) - 1] ??= new StatSheet(this, level, Array.Empty<StatStack>());
 
         /// <summary>Throws for an ability of another hero.</summary>
         public AbilityAmount Ability(AmountId id)

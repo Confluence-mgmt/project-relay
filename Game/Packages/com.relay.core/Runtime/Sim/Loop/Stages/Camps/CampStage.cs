@@ -81,8 +81,8 @@ namespace Relay.Sim
                 case CampEventKind.BoltLeft:
                     var numbers = CampNumbers.Of(camp.State.Kind);
                     // It belongs to nobody, so it hits heroes of both teams.
-                    world.FireShot(camp.Id, camp.CastId, null, new ShotDef(0, what.Damage, CampNumbers.BoltWidthMm, numbers.ReachMm, numbers.BoltMmPerSec,
-                        pierces: false, executeBelowBp: 0), what.Place, what.Direction);
+                    world.FireShot(camp.Id, camp.CastId, null, new ShotDef(0, UnitGrowth.DamageToHero(UnitKind.Camp, what.Damage, world.Tick), CampNumbers.BoltWidthMm, numbers.ReachMm, numbers.BoltMmPerSec,
+                        pierces: false, executeBelowBp: 0), what.Place, what.Direction, HitKind.Magic); // it is fire
                     break;
                 case CampEventKind.GaveUp:
                     StopTell(world, tick, camp, wasTelling);
@@ -113,7 +113,7 @@ namespace Relay.Sim
 
         /// <summary>A guard can block all of them, the slam too (SPEC section 38). It looks at where they come from.</summary>
         private static void Hit(WorldState world, TickData tick, in Camp camp, in CampEvent what, Vec2 from) =>
-            tick.Hits.Add(new PendingHit(camp.CastId, camp.Id, what.HeroId, what.Damage, toSource: from - world.FindHero(what.HeroId)!.Position));
+            tick.Hits.Add(new PendingHit(camp.CastId, camp.Id, what.HeroId, UnitGrowth.DamageToHero(UnitKind.Camp, what.Damage, world.Tick), toSource: from - world.FindHero(what.HeroId)!.Position));
 
         public void AfterHits(WorldState world, TickData tick)
         {

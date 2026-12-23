@@ -28,6 +28,12 @@ namespace Relay.Game
         /// <summary>Where the rams of a claim should go: 1 or 2, or a click on the upper or lower half of the small map.</summary>
         public Relay.Sim.SmithLane? Lane;
 
+        /// <summary>
+        /// Whether the keys that are not in here are anybody's any more, such as P, Escape and the letters of a search. A window reads its own ones itself, but
+        /// uses them only in its Filter and only when this is still true. Whoever takes everything leaves an empty one of these, and then it is false.
+        /// </summary>
+        public bool HasKeys;
+
         /// <summary>A click on the small map: a place to walk to, whoever stands there.</summary>
         public MapPoint? WalkTo;
 

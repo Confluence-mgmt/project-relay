@@ -81,7 +81,7 @@ namespace Relay.Game
                 case MatchEventKind.HeroFell when EntityIds.IsHero(told.OtherId):
                     return $"{Start(NameOf(told.OtherId, ownHeroId, names))} took {NameOf(told.UnitId, ownHeroId, names)} down, back in {SecondsUntil(told.Amount, told.Tick)} s";
                 case MatchEventKind.HeroFell: return $"{who} {(isMe ? "have" : "has")} fallen, back in {SecondsUntil(told.Amount, told.Tick)} s";
-                case MatchEventKind.RankReached: return $"{who} {(isMe ? "are" : "is")} rank {told.Amount} now";
+                case MatchEventKind.LevelReached: return $"{who} {(isMe ? "are" : "is")} level {told.Amount} now";
                 case MatchEventKind.Spawned: return EntityIds.IsMinion(told.UnitId) ? null : $"{who} {(isMe ? "are" : "is")} back";
                 case MatchEventKind.CampWoke: return EntityIds.IsHero(told.OtherId) ? $"{Start(NameOf(told.OtherId, ownHeroId, names))} woke {NameOf(told.UnitId, ownHeroId)}" : null;
                 case MatchEventKind.CampGaveUp: return $"{who} goes home. Nothing hurts it on the way";

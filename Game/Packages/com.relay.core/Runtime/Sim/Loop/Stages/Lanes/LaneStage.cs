@@ -100,6 +100,8 @@ namespace Relay.Sim
         private static int Do(WorldState world, TickData tick, in LaneUnit me, LaneEvent what, int castId, int aimedAt)
         {
             var numbers = LaneNumbers.Of(me.Kind);
+            // Heroes grow, so what hurts them grows too. Units hurt each other as ever.
+            int damage = EntityIds.IsHero(what.TargetId) && what.Damage > 0 ? UnitGrowth.DamageToHero(me.Kind, what.Damage, world.Tick) : what.Damage;
             switch (what.Kind)
             {
                 case LaneEventKind.WindupStarted:
@@ -112,10 +114,10 @@ namespace Relay.Sim
                     break;
                 case LaneEventKind.Struck:
                     world.TryFind(what.TargetId, out UnitInfo target);
-                    tick.Hits.Add(new PendingHit(castId, me.Id, what.TargetId, what.Damage, toSource: me.Place - target.Place, canBeBlocked: numbers.CanBeBlocked));
+                    tick.Hits.Add(new PendingHit(castId, me.Id, what.TargetId, damage, toSource: me.Place - target.Place, canBeBlocked: numbers.CanBeBlocked));
                     break;
                 case LaneEventKind.ShotLeft:
-                    world.FireFollowingShot(me.Id, me.Team, castId, what.TargetId, what.Damage, numbers.ShotMmPerSec, me.Place, canBeBlocked: numbers.CanBeBlocked);
+                    world.FireFollowingShot(me.Id, me.Team, castId, what.TargetId, damage, numbers.ShotMmPerSec, me.Place, canBeBlocked: numbers.CanBeBlocked);
                     break;
                 case LaneEventKind.Missed:
                     tick.AddEvent(world, SimEventKind.Miss, castId, me.Id, what.TargetId);

@@ -50,8 +50,9 @@ namespace Relay.Sim
                     }
                     cast = cast.AtDashEnd(world.Tick, dash); // his recovery counts from here (ruling R71)
                     if (isPhantom[met] && !(caughtAt[met] <= time)) caughtAt[met] = time;
-                    tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, heroes[met].EntityId, hit.Damage, hero.AttackerBp,
-                        hero.Position - Along(starts[met], ends[met], time), time, status: hit.Status, attackerRank: hero.Rank));
+                    var (damage, kind) = hero.DamageOf(hit.Amount, hit.Damage);
+                    tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, heroes[met].EntityId, damage, hero.AttackerBp,
+                        hero.Position - Along(starts[met], ends[met], time), time, status: hit.Status, kind: kind));
                     CastingStage.AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
                 }
                 if (isOver) hero.Cast = cast.WithoutDash();

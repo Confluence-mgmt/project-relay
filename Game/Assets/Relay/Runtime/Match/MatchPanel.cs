@@ -5,8 +5,8 @@ using Relay.Sim;
 namespace Relay.Game
 {
     /// <summary>
-    /// What the server told this player about the match, ready to write down: the clock, the own gold and rank, what the team knows of the camps,
-    /// who is back when, and the news in the order they came. Gold and ranks come from snapshots and never from adding up the news.
+    /// What the server told this player about the match, ready to write down: the clock, the own gold and level, what the team knows of the camps,
+    /// who is back when, and the news in the order they came. Gold and levels come from snapshots and never from adding up the news.
     /// </summary>
     public sealed class MatchPanel
     {
@@ -19,20 +19,19 @@ namespace Relay.Game
         private MatchSnapshot match;
         private double now;
         private double gainAt = -100;
-        private int nextRankFor = -1;
 
         /// <summary>False in a duel, and before the first snapshot. Then nothing else here means anything.</summary>
         public bool IsMatch => match != null;
 
         public int Tick { get; private set; }
         public int Gold => match.Gold;
-        public int Rank { get; private set; }
+        public int Level { get; private set; } = 1;
 
-        /// <summary>All the gold that the next rank takes. 0 when there is none above.</summary>
-        public int NextRankGold { get; private set; }
+        /// <summary>The experience that is missing to the next level, rounded up. 0 when there is none above.</summary>
+        public int LevelMissing { get; private set; }
 
-        /// <summary>How far it is to the next rank, from 0 to 1.</summary>
-        public float RankPart { get; private set; }
+        /// <summary>How much of the way to the next level is done, from 0 to 1.</summary>
+        public float LevelPart { get; private set; }
 
         public MatchPhase Phase => match.Phase;
 
@@ -94,7 +93,6 @@ namespace Relay.Game
             hasSeenStructures = false;
             Gain = 0;
             gainAt = -100;
-            nextRankFor = -1;
             OwnReturn = null;
             Scores.Forget();
         }
@@ -124,13 +122,13 @@ namespace Relay.Game
             if (match == null) return;
 
             Tick = newest.Tick;
-            Rank = Interpolation.TryFind(newest, ownHeroId, out var own) ? own.Rank : Rank;
-            if (nextRankFor != match.Gold)
+            Level = Interpolation.TryFind(newest, ownHeroId, out var own) ? own.Level : Level;
+            if (newest.Own != null)
             {
-                nextRankFor = match.Gold;
-                int rank = RankRules.RankOf(match.Gold), from = GoldOf(rank);
-                NextRankGold = rank == RankRules.MaxRank ? 0 : GoldOf(rank + 1);
-                RankPart = NextRankGold == 0 ? 1f : (float)(match.Gold - from) / (NextRankGold - from);
+                int level = LevelRules.LevelOf(newest.Own.Experience), from = 100 * StatTable.ExperienceForLevel[level - 1];
+                int to = level == StatTable.MostLevel ? from : 100 * StatTable.ExperienceForLevel[level];
+                LevelMissing = (to - newest.Own.Experience + 99) / 100;
+                LevelPart = to == from ? 1f : (float)(newest.Own.Experience - from) / (to - from);
             }
             OwnReturn = null;
             for (int i = 0; i < match.Returns.Count; i++)
@@ -153,19 +151,6 @@ namespace Relay.Game
         {
             if (news.Count == MostNews) news.RemoveAt(0);
             news.Add((line, seconds));
-        }
-
-        // The rules say the rank for an amount of gold, so the least amount for this one is looked for.
-        private static int GoldOf(int rank)
-        {
-            int low = -1, high = MatchSnapshot.MaxNumber;
-            while (high - low > 1)
-            {
-                int middle = low + (high - low) / 2;
-                if (RankRules.RankOf(middle) >= rank) high = middle;
-                else low = middle;
-            }
-            return high;
         }
     }
 }

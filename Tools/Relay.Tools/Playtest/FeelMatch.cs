@@ -30,7 +30,7 @@ namespace Relay.Tools.Playtest
         /// <summary>Refused because another cast of his own still ran. <see cref="DeadPresses"/> are the ones refused during his own basic.</summary>
         public int[] LockedPresses = new int[WorldState.SeatCount];
 
-        public int[] FirstDeadPress = new int[WorldState.SeatCount], FirstRank = new int[WorldState.SeatCount];
+        public int[] FirstDeadPress = new int[WorldState.SeatCount], FirstLevel = new int[WorldState.SeatCount];
 
         /// <summary>Damage of heroes to heroes, and how much of it began in brush.</summary>
         public long Damage, FromBrush;
@@ -38,7 +38,7 @@ namespace Relay.Tools.Playtest
         public List<FeelDeath> Deaths = new();
 
         /// <summary>At the start of each minute.</summary>
-        public List<int[]> Gold = new(), Ranks = new();
+        public List<int[]> Gold = new(), Levels = new();
 
         public int DeathsOf(int seat) => Deaths.Count(d => d.Seat == seat);
     }
@@ -175,7 +175,7 @@ namespace Relay.Tools.Playtest
         private void Live(WorldState world, HeroState hero, int now)
         {
             int seat = hero.Seat;
-            if (hero.Rank > 0 && Record.FirstRank[seat] == 0) Record.FirstRank[seat] = now;
+            if (hero.Level > 1 && Record.FirstLevel[seat] == 0) Record.FirstLevel[seat] = now;
             if (!hero.IsAlive) Record.Dead[seat]++;
             else if (hero.Hp * 100 < hero.MaxHp * WeakPercent) Record.Weak[seat]++;
 
@@ -219,7 +219,7 @@ namespace Relay.Tools.Playtest
         private void Note(WorldState world)
         {
             Record.Gold.Add(Enumerable.Range(0, WorldState.SeatCount).Select(world.EconomyMemory.GoldOf).ToArray());
-            Record.Ranks.Add(world.Heroes.Select(h => h.Rank).ToArray());
+            Record.Levels.Add(world.Heroes.Select(h => h.Level).ToArray());
         }
 
         public FeelRecord Close(WorldState world)

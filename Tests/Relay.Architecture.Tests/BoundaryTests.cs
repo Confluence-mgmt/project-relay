@@ -67,6 +67,7 @@ namespace Relay.Architecture.Tests
                 ["Relay.Protocol"] = new[] { "Relay.Sim" },
                 ["Relay.DevNet"] = new[] { "Relay.Protocol" },
                 ["Relay.Client"] = new[] { "Relay.Sim", "Relay.Protocol" },
+                ["Relay.Client.Rooms"] = new[] { "Relay.Protocol" },
             };
             foreach (var (name, refs) in allowed)
             {

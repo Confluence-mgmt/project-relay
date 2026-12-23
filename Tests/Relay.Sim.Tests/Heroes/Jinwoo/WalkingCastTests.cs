@@ -163,14 +163,16 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             slow.At(0, Verb.CastQ, 1_000).At(0, Verb.Move, 0, 20_000);
             Assert.Equal(At(0, 2_750), slow.Until(30).Hero.Position);
 
-            // W, E and R do not come out of a running Q, and neither does a second one.
+            // W, E and R do not come out of a running Q. The newest of them waits for its end. A second Q would not be back by then, and is refused at once.
             var busy = Walking();
             foreach (var (tick, verb) in new[] { (10, Verb.CastW), (20, Verb.CastE), (30, Verb.CastR), (40, Verb.CastQ) }) busy.At(tick, verb, 1_000);
             Assert.Equal(At(0, Walked(53)), busy.Until(53).Hero.Position);
-            Assert.Equal(new[] { 10, 20, 30, 40 }.Select(t => (t, CastRefusalReason.Busy)), busy.Refusals);
-            // One in the last four ticks waits for the end, and he walks until then.
-            Assert.Equal(At(0, Walked(57)), busy.At(54, Verb.CastR, 1_000).Until(57).Hero.Position);
+            Assert.Equal(new[] { (40, CastRefusalReason.NotReady) }, busy.Refusals);
+            Assert.Equal(new[] { 0 }, busy.TicksOf(SimEventKind.CastStarted));
+            // He walks until then.
+            Assert.Equal(At(0, Walked(57)), busy.Until(57).Hero.Position);
             Assert.Equal(new[] { 0, 57 }, busy.Until(58).TicksOf(SimEventKind.CastStarted));
+            Assert.Equal(AbilitySlot.R, busy.Hero.Cast!.Value.Slot);
 
             // E and R move him themselves and hold him otherwise. Behind his arms he walks half as fast (ruling R101).
             var kick = Match().At(0, Verb.CastR, 1_000).At(0, Verb.Move, 0, 20_000);

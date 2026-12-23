@@ -14,43 +14,51 @@ After the sign-in every request has `Authorization: Bearer <session>`.
 
 | Request | Body | Answer |
 |---|---|---|
-| `POST /v1/sessions` | `proof`, `protocol`, `build`, `rules` | `session`, `idleMs`, `longestMs`. 401 `WrongProof`, 409 `WrongVersion` |
+| `POST /v1/sessions` | `proof`, `protocol`, `build`, `rules` | `session`, `idleMs`, `longestMs`. 401 `WrongProof`, 409 `WrongVersion`, 429 `TooManyFromHere` |
 | `POST /v1/rooms` | `id` | A room with me as its leader. 503 `TooManyRooms` |
 | `POST /v1/rooms/join` | `id`, `code` | The room, also to come back into a match |
 | `POST /v1/room/action` | `id`, `expects`, `action`, and `seat`, `hero`, `guest` or `order` | The room afterwards |
 | `GET /v1/room` | | The room now |
 | `POST /v1/matches/{id}/connect` | | `outcome` `Done`: `host`, `port`, `seat`, `token`, `lifeMs`. `Starting`: ask again in half a second. `NoSuchMatch` |
-| `GET /v1/matches/{id}/result` | | `outcome` `BlueWins`, `RedWins`, `Draw` or `Void`, or null while it runs. 404 for whoever did not play in it |
+| `GET /v1/matches/{id}/result` | | `outcome` `BlueWins`, `RedWins`, `Draw` or `Void`, or null while it runs. 404 for whoever did not play in it, and for one that was never started |
 
 - **Everything about rooms has the same answer:** `outcome`, `room`, `goodbye`, `names`, `nowMs`. Times in the room are on the clock of `nowMs`.
 - **`id`** is a new GUID for each press. No answer came? Send the same again. It is one press.
 - **News:** send the `ETag` of the last answer as `If-None-Match`, and `Prefer: wait=20`. The answer comes when something has changed, or 304 after 20 seconds. Then ask again at once. This is also how the service
   knows that somebody is there. One question at a time for each player: a second one ends the first.
-- **Into the match:** when `room.matchId` is there, ask for `connect` until it is `Done`, load, then join with the token as the bytes that its hexadecimal text stands for. The room counts a player as loaded when he has his seat, so ask
-  for the token when everything is loaded. Lost connection: ask for a new one, at any time until the end. It ends the connection before.
+- **Into the match:** when `room.matchId` is there, ask for `connect` until it is `Done`, load, then join with the token as the bytes that its hexadecimal text stands for. The room counts a player as loaded while he has his seat, so ask
+  for the token when everything is loaded, and stay: the match begins when all are there at the same moment. Whoever is gone before that is one of those the others wait for. Lost connection: ask for a new one, at any time until the end. It ends the connection before.
 - **401** at any time: sign in again. The same person is the same player and still in his room. **429**: wait a second.
 
 ## What a match server does
 
-`Relay.Service match` is started by the service and hears what to play as its first line. It says `Ready` with its port, `Beat` every second, `Seated`, and once `Ended`.
+`Relay.Service match` is started by the service and hears what to play as its first line. It says `Ready` with its port, `Beat` every second, `Seated` for each connection that takes a seat, `Unseated`, `Started`, and once `Ended`.
 In front of the match is a gate: it takes the first message of each connection, checks the token, and tells the match the seat and the name that the *service* has given. What the client says of itself does not count.
+Whoever has no token never gets to the match, so a crowd cannot fill it. Of those who say nothing the gate keeps 256, the newest, for 5 seconds.
+The service never waits for a match server: what it has to say goes into a queue for each of them, and there is one open ticket for a seat at a time.
 
 | When | Then |
 |---|---|
 | Does not start, not ready within 30 s, ends without a result, 30 s without a line, a result that makes no sense | Void. Everyone is back in the open room and told so. The process is killed |
+| Not begun 60 s after the picks | The room is open again and names who is missing. The process is killed |
 | 15 s without a line | A line in the log |
 | A second result | The first one stays. If they differ it is an INCIDENT in the log |
 | Anything after void | Not heard |
 | Someone leaves while it loads | The room is open again, the match server is killed |
 | 15 s after the result it is still there | Killed |
 | The service is gone | The match server sees its pipe close and ends |
-| Eight matches run already, or one of its players has started eight within 5 minutes | The next one is void at once |
+| No place: eight run already, or four from its address, or two of its leader | Not started, and the room is open again. A match that everybody has left ends at once if that makes the place |
+| One of its players has broken off or started eight within 5 minutes | Not started. A start counts for whoever broke it off, and if nobody did, for the leader |
 
 ## What keeps strangers out
 
 - Sessions and tokens are 32 random bytes. The service keeps only their hashes, and neither they nor room codes nor names of the platform are written into the log. A test reads the whole log for them.
 - A session ends after half an hour without a request, after 12 hours, and when the same person signs in again.
-- **Limits.** For each player 15 requests a second, 40 at once. Without a session 5 a second for each address, 30 at once. 64 connections and 32 sessions for each address: one more ends its own oldest. Half a request is cut off after 5 seconds.
+- **Limits.** For each player 15 requests a second, 40 at once. Without a session 5 a second for each address, 30 at once. Signing in has its own count. 64 connections for each address: the
+  newest one is dropped. 32 sessions for each address: one more only takes the place of one that is in no room and was not used for 40 seconds, and if there is none it is refused with 429. Whoever signs in again keeps his place.
+  Half a request is cut off after 5 seconds, a match writes at most a line a second into the log after its first 40.
+- **One address, many people.** Somebody behind the same address can keep *new* people from signing in, and use up its places for matches. He cannot throw anybody out who is there. That is the price of counting by address, and
+  goes away when the count goes by Steam account.
 - Web pages cannot reach it through somebody's browser: another host name is refused, and so is a body that is not JSON.
 - Names of players come from the identity, cleaned as everywhere (`PlayerName`).
 

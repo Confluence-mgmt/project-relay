@@ -1,0 +1,50 @@
+name: phase1
+on:
+  push:
+    branches: ['claude/run-T-016-proof']
+permissions:
+  contents: read
+jobs:
+  play:
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{ os: ubuntu-latest, name: linux }, { os: windows-latest, name: windows }]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - shell: bash
+        run: bash proof/steps.sh ${{ matrix.name }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "phase1-${{ matrix.name }}", path: "out-${{ matrix.name }}", retention-days: 90 }
+  cross:
+    needs: play
+    if: always()
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{ os: ubuntu-latest, from: windows }, { os: windows-latest, from: linux }]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: "phase1-${{ matrix.from }}", path: made }
+      - shell: bash
+        run: |
+          set -u; code=0
+          bash scripts/setup.sh; export PATH="$HOME/.dotnet:$PATH"
+          [ -d "$HOME/.dotnet" ] && export DOTNET_ROOT="$HOME/.dotnet"
+          uname -a; sha256sum made/*.replay
+          dotnet build proof/Proof.csproj -c Debug -p:Clone="$(pwd -W 2>/dev/null || pwd)" -o bin-proof --nologo -v quiet || exit 1
+          for n in duel match; do
+            dotnet bin-proof/Relay.Tools.dll replay-verify made/$n.replay || code=1
+            dotnet bin-proof/Proof.dll states made/$n.replay made/$n.states-here.txt || code=1
+            wc -l made/$n.states-*.txt; sha256sum made/$n.states-*.txt
+            cmp made/$n.states-made.txt made/$n.states-here.txt && echo "$n: every tick has the same checksum here as on ${{ matrix.from }}" || code=1
+          done
+          exit $code

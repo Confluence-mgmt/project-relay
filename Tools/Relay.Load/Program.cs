@@ -39,8 +39,8 @@ namespace Relay.Load
     /// <param name="Core">All servers share this core, by its number in Linux. Null leaves it to the system.</param>
     /// <param name="ApartSeconds">Between the starts of two matches, so that one starts while others are played. 0: all servers are ready before the first match begins,
     /// and then all begin at once.</param>
-    /// <param name="BurnMs">For the test: so long every tick works for nothing.</param>
-    public sealed record LoadPlan(int Matches = 1, int Seconds = 0, int People = 6, int? Core = null, double ApartSeconds = 0, int BurnMs = 0)
+    /// <param name="WasteMs">For the test: so much longer every tick takes. It waits and does not work, or it would hold up the other tests on the machine.</param>
+    public sealed record LoadPlan(int Matches = 1, int Seconds = 0, int People = 6, int? Core = null, double ApartSeconds = 0, int WasteMs = 0)
     {
         public static LoadPlan? Read(string[] args)
         {

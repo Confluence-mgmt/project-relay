@@ -76,6 +76,58 @@ namespace Relay.Sim.Tests.Casting
             Assert.Equal(At(6_602, 0), Dash(At(1, 0), At(4_500, 0), At(5_600, 0), At(3_400, 0), At(2_300, 0)).Position);
         }
 
+        // He starts 10 cm from the edge of the map and is stopped by it. Someone stands in him, and the whole way back is taken. So he comes down to a
+        // side, on the nearest free place, and nobody else is moved. The same mirrored for the other team.
+        [Theory]
+        [InlineData(1, 0, false, 0, 996)] // up and down are equally far: up
+        [InlineData(0, 1, true, 996, 0)] // both sides are equally far: to where the foes start
+        [InlineData(1, 1, false, 0, 896)] // along the wall to the north, which is nearer than back to the west
+        [InlineData(1, 1, true, 896, 0)] // at the north edge the other way round
+        public void Lands_to_the_side_when_a_wall_and_a_crowd_leave_no_place_on_his_line(int aimX, int aimY, bool isNorth, int x, int y)
+        {
+            foreach (int east in new[] { 1, -1 })
+            {
+                var arena = new CastingArena();
+                HeroState hero = arena.World.Heroes[east > 0 ? 0 : 3];
+                Vec2 aim = At(east * aimX, aimY);
+                int back = aimX != 0 && aimY != 0 ? 742 : 1_050; // 1.05 m along the line
+                hero.Position = isNorth ? At(0, Crossroads.HalfHeightMm - 100) : At(aim.X * (Crossroads.HalfWidthMm - 100), 0);
+                Vec2 start = hero.Position;
+                var others = arena.World.Heroes.Where(h => h != hero).ToArray();
+                for (int i = 0; i < others.Length; i++) others[i].Position = start - At(aim.X * back * i, aim.Y * back * i);
+                var before = others.Select(h => h.Position).ToArray();
+                arena.Order(Verb.CastE, aim.X * 1_000, aim.Y * 1_000, seat: hero.Seat);
+                arena.Step();
+                Assert.Equal(before, others.Select(h => h.Position));
+                Vec2 wall = isNorth ? At(aim.X * 100, Crossroads.HalfHeightMm) : At(aim.X * Crossroads.HalfWidthMm, aimY * 100);
+                Assert.Equal(At(east * x, y), hero.Position - wall);
+            }
+        }
+
+        [Fact]
+        public void No_foe_comes_down_in_the_middle_of_a_charge()
+        {
+            // Braum charges east, and Jinwoo's dash ends in his back. He comes down beside him, and the charge goes on. A friend
+            // of Braum's lands where he wants, because a charge goes through friends.
+            foreach (bool isFoe in new[] { true, false })
+            {
+                var kits = Enumerable.Repeat(JinwooKit.Practice, 6).ToArray();
+                kits[0] = BraumKit.Hero;
+                var arena = new CastingArena(new WorldState(1, kits) { Tick = 100 });
+                for (int i = 0; i < 6; i++) arena.World.Heroes[i].Position = At(-60_000, -39_000 + 2_000 * i);
+                HeroState braum = arena.Hero, other = arena.World.Heroes[isFoe ? 3 : 1];
+                braum.Position = At(0, 0);
+                other.Position = At(100, 4_500);
+                arena.Order(Verb.CastE, 0, -1_000, seat: other.Seat);
+                arena.StepUntil(102);
+                arena.Press(102, Verb.CastE); // on 106, the last step of the other one, he has made two
+                arena.StepUntil(107);
+                Assert.Equal(At(888, 0), braum.Position);
+                Assert.Equal(isFoe, !Separation(braum.Position, other.Position));
+                if (!isFoe) Assert.Equal(At(100, 0), other.Position);
+            }
+        }
+
         [Fact]
         public void Two_teams_mirrored()
         {

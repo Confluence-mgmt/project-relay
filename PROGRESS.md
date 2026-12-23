@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-23T04:41Z | run-20261222T1508-chat | Bots in empty seats merged, 75 tickets
+Heartbeat: 2026-12-23T05:16Z | run-20261222T1508-chat | Michael's match feedback is in tickets
 
 # Progress
 
@@ -8,11 +8,11 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 ## Now
 
 - Phases: 1 is nearly done, 2, "Jinwoo duel", and 3, "A whole match", run side by side. Every phase is approved.
-- Look A chosen (R40), only the map is bought (R48). In flight: T-088 (Jinwoo in the match, cloud part), T-091 (who is who), T-092 (boxer's block), T-093 (stance, block, ultimate), T-094 (rooms as rules). In review: T-049 and T-073 (approved, wait for Michael's PC), T-062 (waits for Michael's yes), T-083 (back for one fix), T-090, T-084 (back for two fixes)
-- T-049 is approved. Its newest commit f4ac5227 still needs `relay-check.cmd` and the hand tests on Michael's PC, when he is not using it
-- Rules versions are handed out: main 1.29, T-083 1.30, T-090 1.31, T-092 1.33, T-069 1.34
+- Look A chosen (R40), only the map is bought (R48). In flight: T-088 (Jinwoo in the match, cloud part), T-092 (boxer's block, fast R), T-093 (stance, block, ultimate: direction C), T-084 (Braum's guard at real ping), T-095 (stats, items and trees, Michael's wish of 23 December, R105 and R106). T-096 (fair brush, after fixes to T-094). In review: T-090 (approved, being joined with main), T-091 (approved, last points), T-088, T-094 (back with six points). T-091, with T-049 and T-073 inside, is being tried on Michael's PC right now
+- Michael played his first whole match on 23 December: `docs/VISION.md` point 6, R108 to R110. The Unity run of T-091 passed but for one test that is being fixed
+- Rules versions are handed out: main 1.30, T-090 1.31, T-092 1.33, T-069 1.34, T-096 1.35
 - The new bots (T-066) break a core in 66 to 78% of equal matches. Compare rule sets with them, never read their minutes as what people do. Ideas to end matches: play the Smith's rams first, then gates that burn down from 11:00
-- Next up: T-092 (Michael's boxer's block) after T-083 and T-090, T-093 (stance and ultimate) after T-089, then the whole match on the PC. T-016 closes Phase 1 when T-049 is merged
+- Next up: T-092 (Michael's boxer's block) after T-083 and T-090, the whole match on the PC. T-016 closes Phase 1 when T-049 is merged
 - Michael's design direction is in `docs/VISION.md`. Pace is answered: `docs/design/PACE.md`, tickets T-067 to T-071
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.
@@ -35,6 +35,7 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-083 | Charging into a crowd without jumps | 23 Dec |
 | T-081 | Bots fill the empty seats | 23 Dec |
 | T-068 | Camps that bite and break | 23 Dec |
 | T-087 | Verdicts by cause, before hero four | 23 Dec |
@@ -68,6 +69,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 75 | 2 | 27 | 1 |
+| 76 | 3 | 33 | 1 |
 
-Both check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.
+The first two check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.

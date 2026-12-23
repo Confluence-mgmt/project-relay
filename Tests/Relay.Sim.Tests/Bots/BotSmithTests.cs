@@ -139,7 +139,7 @@ namespace Relay.Sim.Tests.Bots
         public void Breaks_the_claim_of_a_foe()
         {
             // That one, though another foe is nearer.
-            var match = new Match(Kneeling((3, 0, 2_000), (4, -5_000, 5_000)));
+            var match = new Match(Kneeling((3, 0, 2_000), (4, -4_000, 3_500)));
             match.Come(Team.Blue, BotSkill.Exact, 2, place: new Vec2(-6_000, 0), only: 0);
             match.Send(3, Verb.Claim);
             match.Until(match.World.Tick + 60);
@@ -159,6 +159,7 @@ namespace Relay.Sim.Tests.Bots
             hurt.Heroes[0].Hp = hurt.Heroes[0].MaxHp * 4 / 10;
             Assert.False(Goes(hurt));
             Assert.False(Goes(World(Spawn - 700, (0, -20_000, 0)))); // nothing was told of him yet
+            Assert.False(Goes(World(Spawn - 700, (0, -9_000, 0)))); // nor to who happens to walk by
             Assert.False(Goes(World(Spawn + SmithClock.StayTicks + 1, (0, -20_000, 0)))); // gone
             Assert.False(Goes(World(Spawn + 900, (0, -20_000, 0)))); // too late for two seals
 

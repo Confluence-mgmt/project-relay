@@ -53,6 +53,8 @@ namespace Relay.Sim
                     Verb.UndoTrade => bag.Undo(isOpen),
                     _ => BuyNext(hero, bag, earned, isOpen, order.Number != 0),
                 });
+                // The blow or cast that runs now counts with it, also when it lands on this very tick.
+                if (hero.Windup.HasValue || hero.Cast.HasValue) hero.Bag.EndUndo();
                 if (refusal != ShopRefusal.None) tick.ShopRefusals.Add(new ShopRefused(order.Seat, order.Sequence, refusal));
             }
         }

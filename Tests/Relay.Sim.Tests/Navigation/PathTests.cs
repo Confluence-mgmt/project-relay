@@ -378,9 +378,9 @@ namespace Relay.Sim.Tests
             // timed one by one, because a longer round does not fit in the turn a busy machine gives to one program.
             // On a very busy machine that can take a while, so go on for up to 30 seconds. A slow search never gets there.
             double best = double.MaxValue;
-            // A search takes no new memory. The runtime sometimes counts bytes of its own on this thread, so one quiet round is enough. Every search does the same:
-            // memory that it takes, even only now and then, is in every round.
-            const int rounds = 10, searches = 1000;
+            // A search takes no new memory. Once, on GitHub's machine, a thousand of them counted 1736 bytes that no search took. So one quiet round is enough.
+            // Every search does the same: memory that it takes, even once in a thousand times, is in every round.
+            const int rounds = 5, searches = 1000;
             var allocated = new List<long>(rounds);
             while (allocated.Count == 0 || (allocated[^1] != 0 && allocated.Count < rounds))
             {

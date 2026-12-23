@@ -53,7 +53,7 @@ namespace Relay.Game.Tests
 
         // ---- a real match ----------------------------------------------------------------------------------------------------------------
 
-        private void JoinRealMatch()
+        private void JoinRealMatch(Action<WorldState> atStart = null)
         {
             screen = new GameObject("Another").AddComponent<DuelScreen>();
             screen.Open(UnityEngine.Object.FindAnyObjectByType<RelayCamera>(), new Material(new Shader()), LaunchOptions.Read(new[] { LaunchOptions.MapArgument, "full" }));
@@ -72,6 +72,7 @@ namespace Relay.Game.Tests
                 return near;
             }, 0);
             Play(60);
+            atStart?.Invoke(host.World);
             host.World.Heroes[0].Position = new Vec2(-40_000, 0);
             Play(60);
         }
@@ -162,9 +163,10 @@ namespace Relay.Game.Tests
         [Test]
         public void Shop_and_settings_in_a_real_match()
         {
-            JoinRealMatch();
+            Vec2 home = default;
+            JoinRealMatch(world => home = world.Heroes[0].Position);
             HeroState me = host.World.Heroes[0];
-            me.Position = Crossroads.SpawnOf(0);
+            me.Position = home;
             Play(60);
             ShopWindow shop = screen.Windows.OfType<ShopScreen>().Single().Window;
             screen.Settings.Keys.Set(GameAction.Shop, 0, GameKey.M, out _);
@@ -345,7 +347,7 @@ namespace Relay.Game.Tests
             Rect[] places = ActionInfo.All.SelectMany(a => new[] { SettingsPlaces.ActionName(a.Action), SettingsPlaces.Key(a.Action, 0), SettingsPlaces.Key(a.Action, 1) })
                 .Concat(((ActionGroup[])Enum.GetValues(typeof(ActionGroup))).Select(SettingsPlaces.GroupHead)).Append(SettingsPlaces.Help).Append(SettingsPlaces.Preset(0)).ToArray();
             for (int i = 0; i < places.Length; i++)
-                for (int j = 0; j < i; j++) Assert.IsFalse(places[i].Overlaps(places[j]), $"{places[i]} and {places[j]}");
+                for (int j = 0; j < i; j++) Assert.IsFalse(places[i].xMin < places[j].xMax && places[j].xMin < places[i].xMax && places[i].yMin < places[j].yMax && places[j].yMin < places[i].yMax, $"{places[i]} and {places[j]}");
         }
     }
 }

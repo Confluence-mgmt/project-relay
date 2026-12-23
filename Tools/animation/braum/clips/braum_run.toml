@@ -1,0 +1,55 @@
+# Braum's run, 5 metres a second. Two heavy steps in 20 ticks: his hips drop on every one of them, the chest twists against them, and shield and axe come after a tick and a half late.
+# His right foot lands on tick 0.
+name = "braum_run"
+use = "braum_stance"
+ticks = 20
+loop = true
+legs = "run"
+speed = 5.0
+
+[style]
+cycle = 20
+duty = 0.30
+width = 0.13
+drop = -0.175
+bob = 0.085
+lean = 15
+kick = 0.8
+hip_roll = 10
+hip_yaw = 14
+sway = 0.05
+
+[lead]
+chest = 0.5
+hands = -1.4
+
+[poses.right_step]
+hips = [0, 0, 0]
+hips_rot = [0, 0, 0]
+chest_rot = [-27, 28, 10]
+head_rot = [-2, 11, 0]
+hand_l = [-0.38, 0.52, 0.92]
+elbow_l = 60
+shield = [12, 22, 9]
+hand_r = [0.66, -0.12, 0.90]
+elbow_r = 66
+axe = [-126, 10, 0]
+
+[poses.left_step]
+hips = [0, 0, 0]
+hips_rot = [0, 0, 0]
+chest_rot = [14, 30, -10]
+head_rot = [2, 11, 0]
+hand_l = [-0.54, 0.28, 1.04]
+elbow_l = 60
+shield = [38, 34, -8]
+hand_r = [0.56, 0.26, 1.02]
+elbow_r = 40
+axe = [-84, 24, 20]
+
+[[key]]
+at = 0.5
+pose = "right_step"
+[[key]]
+at = 10.5
+pose = "left_step"

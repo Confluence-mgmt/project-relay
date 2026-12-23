@@ -15,13 +15,13 @@ for i in $(seq 60); do h=$(docker inspect -f '{{.State.Health.Status}}' one); [ 
 docker exec one id; ok "not root" [ "$(docker exec one id -u)" != 0 ]
 ok "cannot write into the program" bash -c '! docker exec one touch /app/x 2>/dev/null'
 ok "nobody outside of the box can reach it, though the port is open" bash -c '! curl -sf -m 3 -o /dev/null -w "%{http_code}" http://127.0.0.1:47700/v1/room | grep -q "[1-5]"'
-friends() { docker run --rm --network "container:$1" -v "$PWD:/src:ro" mcr.microsoft.com/dotnet/runtime:10.0 dotnet /src/Tools/Relay.Load/bin/Debug/net10.0/Relay.Load.dll friends http://127.0.0.1:47700 "$2"; }
+friends() { docker run --rm --network "container:$1" -v "$PWD:/src:ro" mcr.microsoft.com/dotnet/runtime:10.0 dotnet /src/Tools/Relay.Load/bin/Debug/net10.0/Relay.Load.dll friends http://127.0.0.1:47700 "${@:2}"; }
 friends one 6 > six.txt 2>&1 & six=$!
 for i in $(seq 90); do grep -q "in the match" six.txt && break; sleep 1; done; grep -v secret six.txt
 sleep 60; docker stats --no-stream one; docker exec one bash -c 'for f in /proc/[0-9]*; do tr "\\0" " " < $f/cmdline; echo; done' | grep -i relay
 echo "#### told to end in the middle of the match"
 began=$SECONDS; docker stop -t 1500 one > /dev/null & stop=$!
-sleep 5; friends one 1 > late.txt 2>&1; grep -o "503.*" late.txt | head -1; ok "a new room is refused, with the reason" grep -q "503.*ServiceIsEnding" late.txt
+sleep 5; friends one 1 Late > late.txt 2>&1; grep -o "503.*" late.txt | head -1; ok "a new room is refused, with the reason" grep -q "503.*ServiceIsEnding" late.txt
 ok "still running" [ "$(docker inspect -f '{{.State.Running}}' one)" = true ]; ok "still healthy" [ "$(docker inspect -f '{{.State.Health.Status}}' one)" = healthy ]
 wait $six; code=$?; grep -v secret six.txt; timeout 5 true; ok "six friends played to the end and got their result" [ $code = 0 ]
 wait $stop; echo "the box took $((SECONDS - began)) s to end"; ok "it ended by itself with 0" [ "$(docker inspect -f '{{.State.ExitCode}}' one)" = 0 ]

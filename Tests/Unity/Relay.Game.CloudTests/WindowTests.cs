@@ -46,7 +46,7 @@ namespace Relay.Game.Tests
 
         private FakeServer Server => servers.Last();
 
-        private void Join()
+        private void Join(LineUp lineUp = null)
         {
             screen.Join(() =>
             {
@@ -55,7 +55,7 @@ namespace Relay.Game.Tests
             }, 0);
             // The answer comes after the question: how long it took is the client's first guess of the distance.
             Engine.Frame();
-            Server.GiveSeat(0);
+            Server.GiveSeat(0, lineUp);
         }
 
         private static string[] Words() => Engine.Writing.Where(w => w.Text != null).Select(w => w.Text).ToArray();
@@ -156,14 +156,17 @@ namespace Relay.Game.Tests
             float Height() => Engine.Shapes.Where(s => s.Mesh == "Body").Max(s => s.Place.MultiplyPoint3x4(default).y);
         }
 
-        /// <summary>The option of the start script reaches the rules by which the own hero is worked out: only practice has R at once.</summary>
+        /// <summary>
+        /// The kit that counts is the one the server names, whatever the window was started with: only practice has R at once. Until T-091 no
+        /// message said it, and the start script had to tell both the same.
+        /// </summary>
         [TestCase("practice", true)]
         [TestCase("real", false)]
         public void The_screen_plays_with_the_kit_it_was_told(string kit, bool hasKick)
         {
             screen = new GameObject("Another").AddComponent<DuelScreen>();
-            screen.Open(UnityEngine.Object.FindAnyObjectByType<RelayCamera>(), new Material(new Shader()), LaunchOptions.Read(new[] { LaunchOptions.KitArgument, kit }));
-            Join();
+            screen.Open(UnityEngine.Object.FindAnyObjectByType<RelayCamera>(), new Material(new Shader()), LaunchOptions.Read(new[] { LaunchOptions.KitArgument, kit == "real" ? "practice" : "real" }));
+            Join(new LineUp(Enumerable.Repeat(new SeatEntry(HeroKind.Jinwoo), 6).ToArray(), isPractice: kit == "practice"));
             Server.Show(100, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
             Engine.Frame();
             Keyboard.current.rKey.wasPressedThisFrame = true;

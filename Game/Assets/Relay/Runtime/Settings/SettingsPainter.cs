@@ -47,7 +47,11 @@ namespace Relay.Game
             }
 
             if (state.Page == SettingPage.Keys) DrawKeys(state);
-            else foreach (SettingId setting in SettingsPlaces.OnPage[(int)state.Page]) DrawSetting(state, setting);
+            else
+            {
+                var rows = SettingsPlaces.OnPage[(int)state.Page];
+                for (int i = 0; i < rows.Count; i++) DrawSetting(state, rows[i]);
+            }
 
             DrawHelp(state);
             DrawFlat(SettingsPlaces.Reset, state.IsResetArmed ? "Really? Press again" : "Back to the start", Look.Body, state, new SettingsSpot(SettingsSpotKind.Reset), state.IsResetArmed ? Look.Red : Look.Parchment);
@@ -92,8 +96,9 @@ namespace Relay.Game
 
             for (int i = 0; i < Groups.Length; i++)
                 pen.Put(At(SettingsPlaces.GroupHead((ActionGroup)i)), Groups[i], Look.Name, Look.Brass, TextAnchor.MiddleLeft);
-            foreach (ActionInfo action in ActionInfo.All)
+            for (int i = 0; i < ActionInfo.All.Count; i++)
             {
+                ActionInfo action = ActionInfo.All[i];
                 bool hasKey = keys.HasKey(action.Action);
                 pen.Put(At(SettingsPlaces.ActionName(action.Action)), action.Name, Look.Body, hasKey ? Look.Parchment : Look.Red, TextAnchor.MiddleLeft);
                 for (int place = 0; place < KeySet.Places; place++)

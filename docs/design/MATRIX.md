@@ -254,7 +254,7 @@ By hand, and not read by the command.
 
 | Flag | Cause | Pairs | Times | The worst | Simplest scene | Verdict |
 |---|---|---:|---:|---|---|---|
-| OneTickDecides | jinwoo basic x kite E | 1 | 1 | 100 damage | jinwoo basic x kite E, 1.8 m, the second aims 45 degrees beside, the first presses 1 later, seen on tick 1: 100 damage | **open** |
+| OneTickDecides | jinwoo basic x kite E | 1 | 1 | 100 damage | jinwoo basic x kite E, 1.8 m, the second aims 45 degrees beside, the first presses 1 later, seen on tick 1: 100 damage | accepted |
 | OneTickDecides | kite Q x kite E away | 1 | 1 | 145 damage | kite Q x kite E away, 5.0 m, walking closer / away, the second presses 13 later, seen on tick 13: 145 damage | accepted |
 | ShotFromTheGrave | kite basic | 8 | 81 | 8 ticks after the death | jinwoo basic x kite basic, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
 | ShotFromTheGrave | kite Q | 8 | 82 | 13 ticks after the death | jinwoo basic x kite Q, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
@@ -268,10 +268,10 @@ Best meetings: jinwoo W x kite R (+275), braum W x kite R (+252), braum E away x
 
 | Flag | Cause | Pairs | Times | The worst | Simplest scene | Verdict |
 |---|---|---:|---:|---|---|---|
-| OneTickDecides | jinwoo basic x jinwoo E | 1 | 11 | 100 damage | jinwoo basic x jinwoo E, 1.8 m, both press on tick 0, seen on tick 0: 100 damage | **open** |
+| OneTickDecides | jinwoo basic x jinwoo E | 1 | 11 | 100 damage | jinwoo basic x jinwoo E, 1.8 m, both press on tick 0, seen on tick 0: 100 damage | accepted |
 | OneTickDecides | edge | 13 | 18 | 420 damage | jinwoo W x braum Q, 3.2 m, walking stands / around, both press on tick 0, seen on tick 0: 155 damage | accepted |
 | OneTickDecides | together | 4 | 4 | 420 damage | braum E x braum E, 1.0 m, both press on tick 0, seen on tick 0: 100 damage | accepted |
-| OneTickDecides | jinwoo basic x kite E | 1 | 1 | 100 damage | jinwoo basic x kite E, 1.8 m, the second aims 45 degrees beside, the first presses 1 later, seen on tick 1: 100 damage | **open** |
+| OneTickDecides | jinwoo basic x kite E | 1 | 1 | 100 damage | jinwoo basic x kite E, 1.8 m, the second aims 45 degrees beside, the first presses 1 later, seen on tick 1: 100 damage | accepted |
 | OneTickDecides | kite Q x kite E away | 1 | 1 | 145 damage | kite Q x kite E away, 5.0 m, walking closer / away, the second presses 13 later, seen on tick 13: 145 damage | accepted |
 | ShotFromTheGrave | jinwoo R | 4 | 45 | 17 ticks after the death | jinwoo R x kite R, 14.0 m, both at 1 HP, both press on tick 0, seen on tick 44: 4 ticks after the death | accepted |
 | ShotFromTheGrave | kite basic | 8 | 81 | 8 ticks after the death | jinwoo basic x kite basic, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |

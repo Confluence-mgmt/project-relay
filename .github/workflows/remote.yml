@@ -9,7 +9,7 @@ jobs:
     steps:
       - shell: bash
         run: |
-          apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git curl python3 ca-certificates > /dev/null 2>&1
+          apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git curl python3 ca-certificates libicu74 > /dev/null 2>&1
           command -v dotnet && echo "BEFORE: dotnet is still found" || echo "BEFORE: no dotnet is found"
           git clone -q https://github.com/Confluence-mgmt/project-relay c; cd c; git checkout -q c231c6a3
           s=$(date +%s); c=0; bash scripts/setup.sh || c=$?; echo "RESULT setup exit $c after $(($(date +%s)-s)) s"

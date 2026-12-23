@@ -45,7 +45,7 @@ def cloth(S, thick, rows, cols, wrap=False, away=None):
         G = F + [[i + k for i in f[::-1]] for f in F]; V = U + [u[::-1] + [b[-1] + .05, 0] for u in U]; run = 0.; have = {(f[i], f[(i + 1) % 4]) for f in F for i in range(4)}
         for i, j in sorted((i, j) for i, j in have if (j, i) not in have): L = np.linalg.norm(P[i] - P[j]); G.append([j, i, i + k, j + k]); V.append(np.array([(run + L, -.10), (run, -.10), (run, -.10 - thick), (run + L, -.10 - thick)])); run += L + .01
         return P, G, V
-    fine = made(S, S - N * thick); r = pick(n, rows); c = np.linspace(0, m, cols, endpoint=False).astype(int) if wrap else pick(m, cols); T = S - N * thick; low = made(S[r][:, c], T[r][:, c]); return fine[0], fine[1], low, np.arange(2 * n * m) >= n * m, r, c
+    fine = made(S, S - N * thick); r = pick(n, rows); c = np.linspace(0, m, cols, endpoint=False).astype(int) if wrap else pick(m, cols); T = S - N * thick; up = N[r][:, c] * .004; low = made(S[r][:, c] + up, T[r][:, c] + up); return fine[0], fine[1], low, np.arange(2 * n * m) >= n * m, r, c
 
 def tube(path, side, wide, high, closed=False, keep=None, m=14, light=5, relief=None):
     """A tube along a path. side: where its width lies, one for all or one for each point. keep: which points of the path the light version has, or how many.

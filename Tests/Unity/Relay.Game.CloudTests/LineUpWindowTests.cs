@@ -81,7 +81,7 @@ namespace Relay.Game.Tests
 
         /// <summary>The words on the buttons, where nothing is, and how far his own blow reaches.</summary>
         [TestCase(0, "Hundred Fists", "Perfect Counter", "Phantom Step", "Dragon Kick")]
-        [TestCase(1, "Sweep", "Brace", "Shoulder", "not made yet")]
+        [TestCase(1, "Sweep", "Brace", "Shoulder", "Rampart")]
         [TestCase(2, "Thread", "Turn", "Vault", "Rail")]
         public void The_buttons_are_his_own(int seat, params string[] names)
         {
@@ -132,7 +132,7 @@ namespace Relay.Game.Tests
             Assert.AreEqual(1, arrows, "only hers flies");
         }
 
-        /// <summary>Braum's shield is up for as long as it weakens blows, long after the window of a perfect block.</summary>
+        /// <summary>Braum's shield is seen for as long as it is up.</summary>
         [Test]
         public void A_brace_is_seen_to_its_end()
         {
@@ -144,10 +144,10 @@ namespace Relay.Game.Tests
                 Show(tick);
                 for (int i = 0; i < 3; i++) Engine.Frame();
             }
-            // One of the two is Jinwoo, whose arms block everything for 75 ticks (ruling R101). The brace is dimmer than an open guard.
+            // The other one is Jinwoo, with his arms up for 75 ticks (ruling R101).
             var shields = Engine.Shapes.Where(s => s.Mesh == "Guard").Select(s => s.Color.a).OrderBy(a => a).ToArray();
             Assert.AreEqual(2, shields.Length);
-            Assert.AreEqual(0.45f, shields[0], 0.01f);
+            Assert.AreEqual(0.95f, shields[0], 0.01f);
             Assert.AreEqual(0.95f, shields[1], 0.01f);
         }
 
@@ -175,7 +175,6 @@ namespace Relay.Game.Tests
             Assert.IsNull(Pressed(JinwooKit.Practice, Verb.CastQ, 100 + shoulder));
             Assert.AreEqual(AbilitySlot.Q, Pressed(BraumKit.Hero, Verb.CastQ, 100 + shoulder));
             Assert.IsNull(Pressed(BraumKit.Hero, Verb.CastQ, 100 + shoulder + 1));
-            Assert.IsNull(Pressed(BraumKit.Hero, Verb.CastR, 100 + shoulder), "he has none");
 
             // And the window asks with the kit of its own hero.
             Join(1, FakeServer.Three());
@@ -289,7 +288,7 @@ namespace Relay.Game.Tests
             HeroState me = host.World.Heroes[seat];
             CollectionAssert.AreEqual(host.World.Heroes.Select(h => h.Def), screen.Session.Client.Heroes);
             Assert.AreEqual(me.Def, screen.Session.Own.Kit);
-            me.Position = new Vec2(-20_000, 0);
+            me.Position = new Vec2(-32_000, 0); // his wall may not stand in the pit
             Play(60);
             OwnHero own = screen.Session.Client.Own;
             int snaps = own.Snaps;
@@ -302,7 +301,7 @@ namespace Relay.Game.Tests
             foreach (var key in new[] { Keyboard.current.qKey, Keyboard.current.wKey, Keyboard.current.eKey, Keyboard.current.rKey })
             {
                 key.wasPressedThisFrame = true;
-                Play(80); // Braum's brace holds him for a second
+                Play(80);
             }
             Assert.AreEqual((0, snaps), (own.Faults, own.Snaps), DuelText.Corrections(screen.Session));
             // The server has done the same three or four things.

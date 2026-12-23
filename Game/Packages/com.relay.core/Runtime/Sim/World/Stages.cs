@@ -46,12 +46,14 @@ namespace Relay.Sim
     //   Cast                 StartCasts, ResolveHits (only DashStopped, by a push or a block), MoveDashes (only DashStopped, at a
     //                        wall or a hero, and StartTick when a charge hits), UpdateAttacks (an attack ends a freed brace), loop
     //   BufferedCast         StartCasts, loop
+    //   WaitingClaim         the Smith's Halt
     //   Guard                The Smith's Halt closes a held one. StartCasts opens it, and closes it when a stun cancels its cast (ruling R66), ResolveHits uses it up, loop
     //   DamageBuff           ResolveHits, loop. ReturnHeroes too, as everything a hero had on it
     //   SpeedBuff            ResolveHits (a block with a HasteDef), loop, ReturnHeroes
     //   NextBasic            StartCasts gives it, ReleaseAttacks uses it up, loop (not during a windup), ReturnHeroes
     //   Shields, Statuses    ResolveHits, loop. New shields go in through HeroEffects.GiveShield, which keeps the
     //                        order, the limit of 30% of MaxHp and the ShieldGained event
+    //   Ramparts             StartCasts (the seam), loop (those that fall)
     //   Projectiles          ReleaseCasts and the Smith (FireShot), FlyShots (RememberHit, RemoveProjectile)
     //   FollowingShots       ReleaseAttacks (FireFollowingShot), FlyShots (moves and removes them)
     //   Windup               as before, and StartCasts when a guard cancels it
@@ -169,6 +171,8 @@ namespace Relay.Sim
         void StartCasts(WorldState world, TickData tick);
 
         /// <summary>
+        /// <para>First the walls of this tick rise (<see cref="Ramparts"/>): a CastReleased event, a hit for each enemy near the line, whoever stands there is put
+        /// aside, and <see cref="TickData.Terrain"/> has them from now on. Nobody else ever gets into one: walks, dashes and pushes stop at it.</para>
         /// Moves each living hero by <see cref="DashDef.StepOn"/> for its cast, unless DashStopped is set.
         /// <see cref="ITerrain.StopOf"/> says how far it gets. When that is not the whole step, DashStopped is set: the dash is over,
         /// even if someone pushes the hero clear of the wall. It goes through heroes. Where it comes down is up to Move, which comes next.
@@ -288,7 +292,8 @@ namespace Relay.Sim
         /// <summary>
         /// After orders, casts and recalls. Whoever presses F within reach while he kneels stands still, as with a stop order, so that nobody walks out of
         /// his own claim. Nothing happens to someone who is stunned, held by a cast, or has a later order on this tick.
-        /// <para>May change: Order, OrderTargetId, LostTargetId, MoveGoal, BufferedCast, Cast (the rest of a brace, or a block that is held) and with it Guard, RecallStartTick,
+        /// <para>A press in the last four ticks before he can be claimed waits for that (ruling R27).</para>
+        /// <para>May change: WaitingClaim, Order, OrderTargetId, LostTargetId, MoveGoal, BufferedCast, Cast (the rest of a brace, or a block that is held) and with it Guard, RecallStartTick,
         /// <see cref="TickData.Claiming"/>, <see cref="TickData.Events"/> (CastCancelled),
         /// <see cref="TickData.Announcements"/> (RecallEnded).</para>
         /// </summary>
@@ -377,11 +382,11 @@ namespace Relay.Sim
         /// Takes the hits in order of time, then cast id, then target id, and removes HP, never below 0. A target already at 0 is
         /// skipped, and so is a hero before its ImmuneEndTick. A source at 0 is not: its hit was released, so two heroes can kill each other on one tick.
         /// <para>For each hit on a hero: work out the damage once. If it can be blocked, the target has a Guard and ToSource is within its
-        /// angle, the guard is used up, the damage becomes a DamageBuff if a hero dealt it (it replaces an old one, and less than one step
+        /// angle, the guard is used up unless it is held, the damage becomes a DamageBuff if a hero dealt it (it replaces an old one, and less than one step
         /// gives none), there is a Blocked event, and nothing else of the hit happens. Otherwise shields take it in list order, then HP.
         /// Then, if the target lives: the execute, and if it still lives the status and the push.</para>
-        /// <para>While the target's cast is in the <see cref="BraceDef"/> of its guard, any hit from its front does less, also one that no
-        /// guard stops.</para>
+        /// <para>Behind a guard with a <see cref="GuardDef.LaterTakenBp"/>, only the first hit is stopped. Later ones from its front do less, and so does from the
+        /// start whatever no guard stops.</para>
         /// <para>The Smith's strike is blocked from every side, breaks a seal and is rewarded like the hit of a hero. A return takes a share of the most HP,
         /// never the last one, and gives nothing to whoever blocks it (<see cref="SmithWaves"/>).</para>
         /// <para>A status with the same kind, source and amount as one the target has only moves its end, never earlier.

@@ -102,6 +102,7 @@ namespace Relay.Sim.Tests.World
                 Assert.Contains("WorldState.Projectiles[1].Shot.WidthMm", tried);
                 Assert.Contains("WorldState.Projectiles[1].HitIds[0]", tried);
                 Assert.Contains("WorldState.FollowingShots[1].Place.Y", tried);
+                Assert.Contains("WorldState.Ramparts[1].Aim.Y", tried);
                 Assert.Contains("WorldState.Minions[1].State._attack._readyTick", tried);
                 Assert.Contains("WorldState.Camps[1].State._damage[0].Tick", tried);
             }
@@ -125,6 +126,8 @@ namespace Relay.Sim.Tests.World
             shot.RememberHit(4);
             Assert.True(seen.Add(TestWorlds.Checksum(world)));
             world.FireFollowingShot(hero, 1, 4);
+            Assert.True(seen.Add(TestWorlds.Checksum(world)));
+            world.SetRamparts(new Rampart[1]);
             Assert.True(seen.Add(TestWorlds.Checksum(world)));
         }
 

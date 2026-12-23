@@ -101,7 +101,7 @@ namespace Relay.Game.Tests
                 HeroDef mine = HeroKinds.DefOf((HeroKind)(seat + 1), true);
                 Assert.AreEqual(mine, screen.Session.Own.Kit);
                 Assert.AreEqual(mine, screen.Session.Client.Heroes[seat]);
-                Assert.AreEqual(seat != 1, !screen.Session.Own.Buttons[(int)AbilitySlot.R].IsMissing, "Braum has no R yet");
+                Assert.IsFalse(screen.Session.Own.Buttons[(int)AbilitySlot.R].IsMissing);
                 Assert.AreEqual("YOU", screen.Session.Who.NameOf(seat + 1));
                 Assert.AreEqual("Li (Braum)", screen.Session.Who.NameOf(5));
                 Assert.AreEqual("RED Kite Bot", screen.Session.Who.NameOf(6));

@@ -92,7 +92,7 @@ namespace Relay.Sim.Tests.Ending
             Ends("27000 overtime", run => run.Hurt(before, BlueUpperGate, 2_400).Hurt(before, RedUpperGate, 2_400).Hurt(At1500, RedCore, 4_500).Hurt(At1500, BlueCore, 4_500));
             Ends("27000 overtime", run => run.Hurt(At1500, RedLowerGate, 1));
 
-            // Shots in the air. One lands on its fifth tick, the one on which it is fired included. Alone it does 150, and 56 against 14 * 12 armor.
+            // Shots in the air. One lands on its fifth tick, the one on which it is fired included.
             foreach (var (fired, result) in new[] { (At1500 - 5, "27000 BlueWins"), (At1500 - 4, "27000 overtime"), (At1500 - 1, "27000 overtime") })
             {
                 BothWays(run =>
@@ -100,8 +100,8 @@ namespace Relay.Sim.Tests.Ending
                     run.Stand(0, 46_000, -36_000).Until(fired);
                     run.Shoot(0, RedLowerGate, 6_900).Until(At1500 + 20);
                     Assert.Equal(new[] { result }, run.Log);
-                    Assert.Equal(result == "27000 overtime" ? 2_400 : 2_400 - 56, run.HpOf(RedLowerGate));
-                    if (run.Damage.Count > 0) Assert.Equal((At1500 - 1, RedLowerGate, 56), Assert.Single(run.Damage));
+                    Assert.Equal(result == "27000 overtime" ? 2_400 : 2_250, run.HpOf(RedLowerGate));
+                    if (run.Damage.Count > 0) Assert.Equal((At1500 - 1, RedLowerGate, 150), Assert.Single(run.Damage));
                     Assert.Empty(run.World.FollowingShots);
                 });
             }

@@ -130,8 +130,15 @@ namespace Relay.Sim
         public const int CampHealthPerMinute = 5, CampDamagePerMinute = 4;
         public const int GateDamagePerMinute = 4;
 
-        /// <summary>Points of armor, not percent. Items end matches, and this is what holds them back (docs/design/STATS.md, "Minions, camps, gates").</summary>
-        public const int GateArmorPerMinute = 12;
+        /// <summary>Points of armor, not percent. For a match in which people buy items.</summary>
+        public const int GateArmorWithItems = 12;
+
+        /// <summary>
+        /// What counts today. Items are alive since T-123, but only their plain numbers: with 12, 90 of 100 matches of regular bots run to the clock, with 0 half of
+        /// them end about as before (ITEMS.md, "Buying in a match"). <b>When attack speed, crits, passives and specs count too</b>, measure again, and
+        /// <see cref="GateArmorWithItems"/> may come here.
+        /// </summary>
+        public const int GateArmorPerMinute = 0;
 
         private static StatGrowth Line(int first, int perLevel) => new StatGrowth(first, perLevel);
     }

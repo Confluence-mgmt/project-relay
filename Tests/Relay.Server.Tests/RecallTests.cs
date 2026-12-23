@@ -67,16 +67,25 @@ namespace Relay.Server.Tests
 
         /// <summary>
         /// In brush, or far away. Blue gets the same bytes as when he only stands there, from before the start until long after he is home. So
-        /// neither a message nor the lack of one says that he left. In brush the recall itself does not show him, unlike an attack.
+        /// neither a message nor the lack of one says that he left. It makes no difference whether blue has seen him before. In brush the recall itself does not show him, unlike an attack.
         /// </summary>
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void Nobody_else_learns_of_it(bool isInBrush)
+        [InlineData(true, false)]
+        [InlineData(false, false)]
+        [InlineData(true, true)]
+        [InlineData(false, true)]
+        public void Nobody_else_learns_of_it(bool isInBrush, bool wasSeen)
         {
             string[] Play(bool recalls, bool isStopped)
             {
-                var (rig, blue, red, friend) = Start(Watcher, isInBrush ? InBrush : new Vec2(20_000, 0));
+                Vec2 hidingPlace = isInBrush ? InBrush : new Vec2(20_000, 0);
+                var (rig, blue, red, friend) = Start(Watcher, wasSeen ? Open : hidingPlace);
+                if (wasSeen)
+                {
+                    Assert.NotNull(blue.Views[^1].Find(4));
+                    rig.Host.World.Heroes[3].Position = hidingPlace;
+                    Step(rig, 10);
+                }
                 Assert.Null(blue.Views[^1].Find(4));
                 if (recalls) red.Order(1, Verb.Recall);
                 for (int turn = 1; turn <= 20; turn++)

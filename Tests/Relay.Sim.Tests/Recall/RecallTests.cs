@@ -18,10 +18,10 @@ namespace Relay.Sim.Tests.Recall
             private readonly bool _isRed;
             private int _sequence;
 
-            public Match(bool isRed = false, bool hasField = true)
+            public Match(bool isRed = false, bool hasField = true, HeroDef? hero = null)
             {
                 _isRed = isRed;
-                var world = new WorldState(7, Enumerable.Repeat(JinwooKit.Practice, 6).ToArray());
+                var world = new WorldState(7, Enumerable.Repeat(hero ?? JinwooKit.Practice, 6).ToArray());
                 var idle = new IdleStages();
                 _simulation = new Simulation(world, new StageSet { Lanes = _units, Camps = _units, Economy = idle, Ending = idle }, field: hasField ? TestField.Crossroads : null);
                 Me.Position = Turned(Spot);
@@ -213,6 +213,56 @@ namespace Relay.Sim.Tests.Recall
             var duel = new Match(hasField: false).Recall().Until(Began + 1);
             Assert.Null(duel.Me.RecallStartTick);
             Assert.Equal(RejectReason.UnknownVerb, duel.Ticks[^1].Rejections.Single().Reason);
+        }
+
+        /// <summary>A recall that is refused leaves everything as it was: the cast that waits, and the enemy who was lost from sight.</summary>
+        [Fact]
+        public void A_refused_one_changes_nothing()
+        {
+            // The dash waits for the end of Q.
+            var match = new Match().Until(Began).Send(Verb.CastQ);
+            int free = Began + JinwooKit.Practice.Q!.ControlTick;
+            match.Until(free - 3).Send(Verb.CastE).Until(free - 2);
+            Assert.Equal(AbilitySlot.E, match.Me.BufferedCast?.Slot);
+            match.Send(Verb.Recall).Until(free + 1);
+            Assert.Equal(new[] { CastRefusalReason.Busy }, match.Refused);
+            Assert.Equal(2, match.Ticks.SelectMany(t => t.Events).Count(e => e.Kind == SimEventKind.CastStarted));
+
+            // He walks after someone who is out of sight, and goes on with the attack when he sees him again.
+            match = new Match();
+            match.Foe.Position = Spot + new Vec2(9_000, 0);
+            match.Until(Began - 5).Send(Verb.AttackTarget, 4).Until(Began - 2);
+            match.Foe.Position = new Vec2(60_000, 0);
+            match.Until(Began);
+            Assert.Equal(4, match.Me.LostTargetId);
+            match.Me.Statuses = new[] { new Status(StatusKind.Root, 5, 0, Began + 3) };
+            match.Send(Verb.Recall).Until(Began + 1);
+            Assert.Equal(new[] { CastRefusalReason.Disabled }, match.Refused);
+            match.Foe.Position = Spot + new Vec2(9_000, 0);
+            match.Until(Began + 3);
+            Assert.Equal((OrderKind.Attack, 4), (match.Me.Order, match.Me.OrderTargetId));
+        }
+
+        /// <summary>After a perfect block Braum may start anything at once (ruling R72), so also this. It ends his brace. Before the block it is refused.</summary>
+        [Fact]
+        public void After_a_perfect_block()
+        {
+            foreach (bool blocks in new[] { false, true })
+            {
+                var match = new Match(hero: BraumKit.Hero).Until(Began - 8).Send(Verb.CastW, aim: new Vec2(1_000, 0));
+                if (blocks) match.Hit(Began - 5, 4, 100);
+                match.Until(Began);
+                Assert.NotNull(match.Me.Cast);
+                Assert.Equal(blocks ? 1 : 0, match.Ticks.SelectMany(t => t.Events).Count(e => e.Kind == SimEventKind.Blocked));
+                match.Send(Verb.Recall).Until(Began + 1);
+                if (!blocks)
+                {
+                    Assert.Equal(new[] { CastRefusalReason.Busy }, match.Refused);
+                    continue;
+                }
+                Assert.Equal((Began, null), (match.Me.RecallStartTick, match.Me.Cast));
+                Assert.Equal(match.Fountain, match.Until(Home + 1).Me.Position);
+            }
         }
 
         /// <summary>In a fight it begins like anywhere else, and the first hit ends it. A swing that has begun is over.</summary>

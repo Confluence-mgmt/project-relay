@@ -32,6 +32,23 @@ namespace Relay.Client.Tests
             Assert.Equal(new Vec2(-60_000, 5_000), server.Own.Position);
         }
 
+        /// <summary>Whoever still presses the button when he arrives begins a new recall at the fountain. That is no reason to call the jump an error.</summary>
+        [Fact]
+        public void Pressing_all_the_time_is_no_error()
+        {
+            var server = new SmallServer(140, map: MatchMaps.FullCrossroads.Map, setUp: w => w.Heroes[0].Position = new Vec2(-50_000, 0));
+            server.Run(1_000);
+            int corrections = server.Own.Corrections;
+            for (int i = 0; i < 170; i++)
+            {
+                server.Client.Recall();
+                server.Run(35);
+            }
+            Assert.Equal(new Vec2(-68_000, 2_000), server.Me.Position);
+            Assert.InRange(server.World.Tick - server.Me.RecallStartTick!.Value, 1, 60);
+            Assert.Equal((server.Me.Position, corrections, 0), (server.Own.Position, server.Own.Corrections, server.Own.Snaps));
+        }
+
         /// <summary>The client is some ticks ahead of the server, so it would be home first. But something can still end it there.</summary>
         [Fact]
         public void It_never_goes_home_by_itself()

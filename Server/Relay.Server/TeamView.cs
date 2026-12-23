@@ -220,7 +220,7 @@ namespace Relay.Server
                 case MatchEventKind.GoldEarned: return e.UnitId == seat + EntityIds.FirstHero && e.OtherId != EntityIds.None;
                 case MatchEventKind.RecallStarted: return Sees(e.UnitId);
                 // He is home by now. Those saw it who saw him when the tick began, and whoever sees only the fountain may not learn where he was.
-                case MatchEventKind.RecallEnded: return e.Amount == 1 ? _seenBefore.Contains(e.UnitId) || IsOwnHero(e.UnitId) : Sees(e.UnitId);
+                case MatchEventKind.RecallEnded: return e.Amount == 1 ? _seenBefore.Contains(e.UnitId) : Sees(e.UnitId);
                 case MatchEventKind.HeroFell:
                 case MatchEventKind.OvertimeStarted:
                 case MatchEventKind.RingChanged:

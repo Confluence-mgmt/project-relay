@@ -224,9 +224,9 @@ namespace Relay.Sim
 
         /// <summary>
         /// After orders and casts, so it knows which casts started. In list order: a recall starts, unless the hero is stunned or rooted (refused as
-        /// Disabled) or in a cast (Busy). While one runs, another press does nothing. Any other order that was accepted ends it, and so does a
+        /// Disabled) or in a cast that holds it (Busy). While one runs, another press does nothing. Any other order that was accepted ends it, and so does a
         /// cast that started on this tick.
-        /// <para>May change: RecallStartTick, Order, OrderTargetId, LostTargetId, MoveGoal, BufferedCast, <see cref="TickData.CastRefusals"/>,
+        /// <para>May change: RecallStartTick, Order, OrderTargetId, LostTargetId, MoveGoal, BufferedCast, Cast (the rest of a brace), <see cref="TickData.CastRefusals"/>,
         /// <see cref="TickData.Announcements"/> (RecallStarted, RecallEnded).</para>
         /// </summary>
         void Start(WorldState world, TickData tick);

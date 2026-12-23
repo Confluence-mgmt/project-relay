@@ -517,6 +517,63 @@ namespace Relay.Client.Tests
             Assert.Equal(new Vec2(9_000, 4_500), server.Small.Heroes[3].Position);
         }
 
+        // Kite's numbers (T-064): one tick of the vault is 475 mm, and with the bonus of Turn two ticks of walking are 450.
+        private static readonly HeroDef Fast = new(980, 5_400, 500, new BasicAttackDef(76, 7_000, 26, 6, 22_000),
+            e: new AbilityDef(cooldownTicks: 300, controlTick: 13, dash: new DashDef(firstTick: 0, ticks: 8, distanceMm: 3_800)));
+
+        /// <param name="ticks">Between two snapshots. One of them can be lost.</param>
+        [Theory]
+        [InlineData(100, 2)]
+        [InlineData(125, 2)]
+        [InlineData(125, 4)]
+        public void Whoever_walks_with_a_speed_bonus_does_not_dash(int percent, int ticks)
+        {
+            foreach (var hero in new[] { Fast, JinwooKit.Practice })
+            {
+                var (client, channel, world) = ByHand(10, hero);
+                var enemy = world.Heroes[3];
+                enemy.Position = new Vec2(4_000, 9_000);
+                enemy.Facing = Direction.From(new Vec2(0, -1));
+                world.Tick = 20;
+                channel.FromServer(Told(world));
+                client.Update(400);
+                for (int i = 1; i <= 4; i++)
+                {
+                    world.Tick += ticks;
+                    enemy.Position -= new Vec2(0, hero.SpeedMmPerSec * percent / 100 * ticks / 30);
+                    channel.FromServer(Told(world));
+                    client.Update(400 + i * ticks * 1_000 / 30);
+                    var small = SmallOf(client).Heroes[3];
+                    Assert.Null(small.Cast);
+                    Assert.Equal(OrderKind.Move, small.Order); // he is expected to walk on
+                }
+                Assert.Equal(0, client.Own!.Faults);
+            }
+        }
+
+        /// <summary>Also when the snapshot shows only its first step, and he stood still before.</summary>
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        public void A_real_dash_is_still_seen_as_one(int steps)
+        {
+            var (client, channel, world) = ByHand(10, Fast);
+            var enemy = world.Heroes[3];
+            enemy.Position = new Vec2(4_000, 9_000);
+            enemy.Facing = Direction.From(new Vec2(0, -1));
+            world.Tick = 20;
+            channel.FromServer(Told(world));
+            client.Update(400);
+            world.Tick = 22;
+            enemy.Position -= new Vec2(0, 475 * steps);
+            channel.FromServer(Told(world));
+            client.Update(467);
+            Assert.Equal(22 - steps, SmallOf(client).Heroes[3].Cast!.Value.StartTick);
+        }
+
+        private static WorldState SmallOf(MatchClient client) =>
+            (WorldState)typeof(OwnHero).GetField("_world", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(client.Own)!;
+
         [Fact]
         public void A_stun_in_a_dash_ends_it_here_too()
         {

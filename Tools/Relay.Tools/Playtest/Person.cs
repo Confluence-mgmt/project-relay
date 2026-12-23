@@ -72,6 +72,11 @@ namespace Relay.Tools.Playtest
 
         public int Presses { get; private set; }
 
+        /// <summary>Four seconds to read two cards. He takes what keeps him alive: the tough ones, and for an archer the longer bow.</summary>
+        private const int ReadTicks = 4 * Simulation.TicksPerSecond;
+
+        private static ChoiceSide Wanted(HeroState me) => me.Kit.Basic.ProjectileSpeedMmPerSec > 0 ? ChoiceSide.Right : ChoiceSide.Left;
+
         private static int Ticks(double seconds) => Math.Max(1, (int)Math.Round(seconds * Simulation.TicksPerSecond));
 
         /// <summary>Call it before every step. What comes back goes into that step.</summary>
@@ -80,6 +85,8 @@ namespace Relay.Tools.Playtest
             var me = world.Heroes[Seat];
             int now = world.Tick;
             if (now % LookEvery == 0) Watch(world, map, me);
+            if (map.Field != null && world.Choices.Offer(now, Seat) is ChoiceTier tier && now == ChoiceClock.OpenTick(tier) + ReadTicks)
+                return new Command(Seat, world.Seats[Seat].LastSequence + 1, now, Verb.Choose, (tier == ChoiceTier.Upgrade ? 2 : 0) + (int)Wanted(me), 0, 0);
             if (!me.IsAlive)
             {
                 _intent = null;

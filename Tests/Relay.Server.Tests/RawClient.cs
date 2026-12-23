@@ -65,7 +65,10 @@ namespace Relay.Server.Tests
         }
 
         public void Order(int sequence, Verb verb, int target = 0, int x = 0, int y = 0, ulong match = 7) =>
-            Send(new CommandMessage(match, new[] { new CommandIntent(sequence, 0, verb, target, x, y) }));
+            Send(LastOrder = new CommandMessage(match, new[] { new CommandIntent(sequence, 0, verb, target, x, y) }));
+
+        /// <summary>The real client sends it again on every tick. Whoever says nothing for half a second holds no button.</summary>
+        public CommandMessage? LastOrder { get; private set; }
     }
 
     /// <summary>A host, its clients and a pretend clock.</summary>

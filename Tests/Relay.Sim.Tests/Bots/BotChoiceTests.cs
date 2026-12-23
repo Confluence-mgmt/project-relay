@@ -55,6 +55,9 @@ namespace Relay.Sim.Tests.Bots
             var plans = Enumerable.Range(1, 40).SelectMany(seed => Six((ulong)seed).Bots.Select(b => b.Plan)).ToArray();
             foreach (var group in new[] { ChoiceSide.Left, ChoiceSide.Right }.SelectMany(b => new[] { new ChoiceNode(b, ChoiceSide.Left), new ChoiceNode(b, ChoiceSide.Right) }))
                 Assert.InRange(plans.Count(p => p.Equals(group)), 35, 85);
+            // A beginner lets the clock choose.
+            var slow = new BotPlayer(0, BotRole.Jungle, BotSkill.Beginner, 1, "b");
+            Assert.All(new[] { SpecOpens, SpecCounts - 1 }, tick => Assert.Null(slow.Choose(tick, ChoiceTier.Branch)));
             Assert.Equal(Six(8).Bots.Select(b => b.Plan), Six(8).Bots.Select(b => b.Plan));
             var wanted = new ChoiceNode(ChoiceSide.Right, ChoiceSide.Left);
             Assert.All(Six(8, wanted).Bots, b => Assert.Equal(wanted, b.Plan));
@@ -70,6 +73,50 @@ namespace Relay.Sim.Tests.Bots
             var bots = Six(3, new ChoiceNode(ChoiceSide.Right, ChoiceSide.Right));
             while (simulation.World.Tick < UpgradeCounts) simulation.Step(bots.Think(simulation.World));
             Assert.Equal(new ChoiceNode(ChoiceSide.Left, ChoiceSide.Right), simulation.World.Choices.Of(0).Picked);
+        }
+
+        /// <summary>A wall stands across the whole way home. The bot moves in front of it.</summary>
+        [Fact]
+        public void Nobody_stands_before_a_closed_wall()
+        {
+            var simulation = new Simulation(3, Kits, TestField.Map);
+            var world = simulation.World;
+            simulation.Step(Array.Empty<StampedCommand>());
+            var place = new Vec2(-45_321, -20_634); // where it happened, in a real match
+            world.Heroes[2].Position = place;
+            world.Heroes[2].Hp = world.Heroes[2].MaxHp / 10;
+            world.SetRamparts(new[] { new Rampart(Team.Red, 5, 1, new Vec2(-46_302, -22_643), Direction.From(new Vec2(-993_743, 111_688)), 5_000, 500, 0, 1_000) });
+            var bots = new MatchBots(TestField.Map, new[] { new BotPlayer(2, BotRole.LowerLane, BotSkill.Regular, 1, "a") });
+            int stands = 0, longest = 0;
+            for (int i = 0; i < 300; i++)
+            {
+                var before = world.Heroes[2].Position;
+                simulation.Step(bots.Think(world));
+                stands = world.Heroes[2].Position == before && world.Heroes[2].MoveGoal.HasValue ? stands + 1 : 0;
+                longest = Math.Max(longest, stands);
+            }
+            Assert.InRange(longest, 0, 45);
+        }
+
+        /// <summary>The foe has stepped behind him. The shield is no use against him now, but the shout is.</summary>
+        [Theory]
+        [InlineData(SpecId.Vanguard, true)]
+        [InlineData(SpecId.Warrior, false)]
+        public void He_holds_the_shield_until_he_has_shouted(SpecId spec, bool holds)
+        {
+            var simulation = new Simulation(3, Enumerable.Repeat(BraumKit.Hero, 6).ToArray(), TestField.Map);
+            var world = simulation.World;
+            simulation.Step(Array.Empty<StampedCommand>());
+            world.Heroes[0].Take(new HeroSpec(spec), world.Tick);
+            var bots = new MatchBots(TestField.Map, new[] { new BotPlayer(0, BotRole.UpperLane, BotSkill.Exact, 1, "a") });
+            void Stand() => (world.Heroes[0].Position, world.Heroes[3].Position) = (new Vec2(0, 26_000), new Vec2(2_000, 26_000));
+            Stand();
+            for (int i = 0; i < 20; i++, Stand()) { bots.Think(world); simulation.Step(Array.Empty<StampedCommand>()); } // he has noticed the foe
+            simulation.Step(new[] { new StampedCommand(world.Tick, new Command(0, 1, 0, Verb.CastW, 0, -1_000, 0)) });
+            Assert.True(world.Heroes[0].IsBlocking);
+            int up = 0;
+            for (; up < 11 && world.Heroes[0].IsBlocking; up++, Stand()) simulation.Step(bots.Think(world));
+            Assert.Equal(holds, up == 11);
         }
 
         /// <summary>A Vanguard shouts at who is near, and holds his shield until he has. A Warrior does not raise it for that.</summary>

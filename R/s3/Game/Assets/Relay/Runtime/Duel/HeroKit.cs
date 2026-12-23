@@ -1,0 +1,28 @@
+using System.Collections.Generic;
+using Relay.Client;
+using Relay.Protocol;
+using Relay.Sim;
+
+namespace Relay.Game
+{
+    /// <summary>What belongs to a hero in the window: his kit and the words on his buttons.</summary>
+    public static class HeroKit
+    {
+        /// <summary>Before the server has said who is who, and for a hero who has not.</summary>
+        public static readonly HeroDef Guess = JinwooKit.Hero;
+
+        private static readonly Dictionary<HeroKind, string[]> Names = new Dictionary<HeroKind, string[]>
+        {
+            [HeroKind.Jinwoo] = new[] { "Hundred Fists", "Perfect Counter", "Phantom Step", "Dragon Kick" },
+            [HeroKind.Braum] = new[] { "Sweep", "Brace", "Shoulder", "Rampart" },
+            [HeroKind.Kite] = new[] { "Thread", "Turn", "Vault", "Rail" },
+        };
+
+        public static HeroDef Of(MatchClient client, int heroId) => client.Heroes == null || !EntityIds.IsHero(heroId) ? Guess : client.Heroes[heroId - EntityIds.FirstHero];
+
+        public static HeroKind KindOf(HeroDef kit) => HeroKinds.Of(kit) ?? HeroKind.Jinwoo;
+
+        /// <summary>What is written on a button.</summary>
+        public static string NameOf(HeroDef kit, AbilitySlot slot) => Names[KindOf(kit)][(int)slot];
+    }
+}

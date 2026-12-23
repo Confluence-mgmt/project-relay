@@ -59,6 +59,9 @@ namespace Relay.Game
         // ---- What the player asks for. The answer is a new version, or a refusal for ShopWindow.Refused. ----
 
         void Buy(ItemId item);
+
+        /// <summary>What <see cref="Next"/> is when the server reads it. So two quick presses buy two steps, and not the first one twice.</summary>
+        void BuyNext();
         void Sell(int slot);
         void Undo();
 

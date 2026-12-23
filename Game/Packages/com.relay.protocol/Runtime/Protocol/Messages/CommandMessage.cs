@@ -95,7 +95,7 @@ namespace Relay.Protocol
 
         public Verb Verb { get; }
 
-        /// <summary><see cref="EntityIds.None"/> when the verb needs no target. For <see cref="Verb.PingLane"/> the number of the lane.</summary>
+        /// <summary><see cref="EntityIds.None"/> when the verb needs no target. For <see cref="Verb.PingLane"/> the number of the lane, for the shop that of the item or slot.</summary>
         public int TargetId { get; }
 
         public int AimXMm { get; }
@@ -105,10 +105,13 @@ namespace Relay.Protocol
         /// <summary>For the simulation, with the seat this connection holds.</summary>
         public Command ToCommand(int seat) => new Command(seat, Sequence, ClientTick, Verb, TargetId, AimXMm, AimYMm);
 
+        /// <summary>Its target is nobody.</summary>
+        public bool IsForShop => Verb >= Verb.Buy && Verb <= Verb.BuyNext;
+
         internal MessageRefusal Check()
         {
-            if (Verb < Verb.Move || Verb > Verb.PingLane) return MessageRefusal.UnknownEnum;
-            return Sequence >= 1 && ClientTick >= 0 && WireLimits.IsEntityOrNone(TargetId)
+            if (Verb < Verb.Move || Verb > Verb.BuyNext) return MessageRefusal.UnknownEnum;
+            return Sequence >= 1 && ClientTick >= 0 && (IsForShop ? TargetId >= 0 && TargetId <= byte.MaxValue : WireLimits.IsEntityOrNone(TargetId))
                 && WireLimits.IsWithin(AimXMm, MaxAimXMm) && WireLimits.IsWithin(AimYMm, MaxAimYMm)
                 ? MessageRefusal.None
                 : MessageRefusal.OutOfRange;

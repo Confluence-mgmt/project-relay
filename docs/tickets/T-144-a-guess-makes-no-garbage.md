@@ -8,7 +8,7 @@
 
 **Spec:** 20, 21, 33, 34, T-072, T-111, T-116
 
-**Owns:** what makes new memory in `Game/Packages/com.relay.client/**` while guessing ahead, and the smallest needed changes in `Game/Packages/com.relay.core/Runtime/Sim/**`, with their tests
+**Owns:** `Tests/Relay.Client.Tests/QuietGuessTests.cs`, and the smallest needed lines that make new memory while guessing ahead, in the client and in the rules (never in a hero's own folder without telling its builder)
 
 **Stays out of:** any change of a rule or a result: the checksum of every recorded match stays the same
 

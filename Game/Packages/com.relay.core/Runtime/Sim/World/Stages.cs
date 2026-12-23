@@ -7,9 +7,11 @@ namespace Relay.Sim
     //   1. Intake     ICommandIntake.Accept
     //      Expiry     the loop: HeroState.Expire for every hero. What ends on this tick is gone before anyone acts.
     //      Return *   IEconomyStage.ReturnHeroes      the dead whose time has come. They obey orders on this tick already
+    //      Recall *   IRecallStage.Arrive             whoever has stood long enough is home, before anyone acts
     //      Waves *    ILaneStage.SpawnWaves           the new ones act on this tick already
     //   2. Orders     IMovementStage.ApplyOrders
     //      Casts      ICastingStage.StartCasts        charges back, casts end or are cancelled, new casts begin, guards open
+    //      Recall *   IRecallStage.Start              begins, and ends for whoever has a new order or cast
     //      Attacks    ICombatStage.UpdateAttacks      start, cancel or chase
     //      Reveal     the loop: whoever started an attack or a cast in brush (ruling R14)
     //      Dashes     ICastingStage.MoveDashes
@@ -22,7 +24,8 @@ namespace Relay.Sim
     //   3. Shots      IProjectileStage.FlyShots       adds their hits. A shot flies its first step on the tick it leaves
     //      Fountain * IEconomyStage.RunFountains      heals, and adds its hits
     //      Hits       ICombatStage.ResolveHits        all hits of the tick, in one order. Deaths are in TickData.Deaths
-    //   4. Help *     ILaneStage.AfterHits            minions and structures see who hurt an ally
+    //   4. Recall *   IRecallStage.AfterHits          ends for whoever was hurt, held or pushed
+    //      Help *     ILaneStage.AfterHits            minions and structures see who hurt an ally
     //      Camps *    ICampStage.AfterHits            what a killed camp gives back. The Smith's Claim comes right after it
     //      Rewards *  IEconomyStage.Settle            gold, death times, then ranks
     //      End *      IEndingStage.Judge              has someone won
@@ -56,6 +59,7 @@ namespace Relay.Sim
     //   belongs to it
     //   Rank                 Settle. Hp goes up with it
     //   ImmuneEndTick        ReturnHeroes, Settle
+    //   RecallStartTick      Recall, which also moves the hero home and takes away its order and BufferedCast when it starts
     //
     // And the units. "Lanes", "Camps" and "Ending" are all calls of that stage.
     //
@@ -207,6 +211,31 @@ namespace Relay.Sim
         /// <see cref="TickData.Events"/> (Miss).</para>
         /// </summary>
         void FlyShots(WorldState world, TickData tick);
+    }
+
+    /// <summary>The way home. The rules are in <see cref="RecallStage"/>. Built in T-080.</summary>
+    public interface IRecallStage
+    {
+        /// <summary>
+        /// Heroes whose time is up are at their own place in the fountain, by <see cref="TickData.Teleport"/>. They obey orders on this tick already.
+        /// <para>May change: RecallStartTick, Facing, what a teleport changes, <see cref="TickData.Announcements"/> (RecallEnded).</para>
+        /// </summary>
+        void Arrive(WorldState world, TickData tick);
+
+        /// <summary>
+        /// After orders and casts, so it knows which casts started. In list order: a recall starts, unless the hero is stunned or rooted (refused as
+        /// Disabled) or in a cast that holds it (Busy). While one runs, another press does nothing. Any other order that was accepted ends it, and so does a
+        /// cast that started on this tick.
+        /// <para>May change: RecallStartTick, Order, OrderTargetId, LostTargetId, MoveGoal, BufferedCast, Cast (the rest of a brace), <see cref="TickData.CastRefusals"/>,
+        /// <see cref="TickData.Announcements"/> (RecallStarted, RecallEnded).</para>
+        /// </summary>
+        void Start(WorldState world, TickData tick);
+
+        /// <summary>
+        /// Ends it for whoever died, lost HP or shield (as with every push), or is stunned or rooted now.
+        /// <para>May change: RecallStartTick, <see cref="TickData.Announcements"/> (RecallEnded).</para>
+        /// </summary>
+        void AfterHits(WorldState world, TickData tick);
     }
 
     /// <summary>Everything on the roads. The rules are in Sim/Lanes. Built in T-051.</summary>

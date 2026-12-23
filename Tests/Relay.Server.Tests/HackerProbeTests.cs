@@ -99,7 +99,7 @@ namespace Relay.Server.Tests
             }
         }
 
-        // Both sides at once: the first is far away, the second is far away somewhere else, dead, or hurt. False when there is nothing to change.
+        // Both sides at once: the first is far away, the second is far away somewhere else, dead, hurt, or goes home. False when there is nothing to change.
         private static bool Change(WorldState a, WorldState b, int id, int how)
         {
             // The others on that side do nothing any more. What they would do could depend on the hidden one, and blue may see that.
@@ -119,7 +119,9 @@ namespace Relay.Server.Tests
             {
                 a.Heroes[id - 1].Position = Away;
                 if (how != 1) b.Heroes[id - 1].Position = Elsewhere;
-                if (how != 0) b.Heroes[id - 1].Hp = 0;
+                // Almost through with a recall, so it goes home while blue is being watched.
+                if (how == 3) b.Heroes[id - 1].RecallStartTick = b.Tick - RecallStage.ChannelTicks + 15;
+                else if (how != 0) b.Heroes[id - 1].Hp = 0;
             }
             else if (EntityIds.IsMinion(id))
             {
@@ -152,7 +154,7 @@ namespace Relay.Server.Tests
             while (start.Tick < CampNumbers.FirstSpawnTick + 5) opening.Step(Array.Empty<StampedCommand>());
 
             int[] probes = new int[3];
-            int chased = 0, ticks = 0, told = 0;
+            int chased = 0, wentHome = 0, ticks = 0, told = 0;
             for (ulong seed = 1; seed <= 10; seed++)
             {
                 var random = new RandomStream(seed, "probe");
@@ -189,7 +191,7 @@ namespace Relay.Server.Tests
                     if (TeamSight.Sees(world, done.Sight, Team.Blue, unit)) continue;
 
                     WorldState a = world.Clone(), b = world.Clone();
-                    int how = random.Next(3);
+                    int how = random.Next(unit.IsHero ? 4 : 3);
                     if (!Change(a, b, unit.Id, how)) continue;
                     Side one = new(a), two = new(b);
                     var fork = new RandomStream(seed * 1_000 + (ulong)turn, "fork");
@@ -211,10 +213,11 @@ namespace Relay.Server.Tests
                     if (!isCompared) continue;
                     probes[unit.IsHero ? 0 : unit.Kind == UnitKind.Camp ? 1 : 2]++;
                     if (hunted != EntityIds.None) chased++;
+                    if (how == 3 && two.World.Heroes[unit.Id - 1].RecallStartTick == null) wentHome++;
                 }
             }
-            _output.WriteLine($"{probes[0]} hidden heroes, {probes[1]} camps, {probes[2]} minions, {chased} of them hunted, {ticks} ticks, {told} messages besides snapshots");
-            Assert.True(probes.All(p => p > 25) && chased > 10 && ticks > 5_000 && told > 1_000, $"{string.Join(' ', probes)}, {chased}, {ticks}, {told}");
+            _output.WriteLine($"{probes[0]} hidden heroes, {probes[1]} camps, {probes[2]} minions, {chased} of them hunted, {wentHome} went home, {ticks} ticks, {told} messages besides snapshots");
+            Assert.True(probes.All(p => p > 25) && chased > 10 && wentHome > 15 && ticks > 5_000 && told > 1_000, $"{string.Join(' ', probes)}, {chased}, {wentHome}, {ticks}, {told}");
         }
 
         /// <summary>A team sees together. A chase goes on, and the player is shown whom his hero follows, as long as anyone of his team sees him.</summary>

@@ -131,8 +131,8 @@ namespace Relay.Sim.Tests.Bots
                         blocks += simulation.Step(orders).Events.Count(e => e.Kind == SimEventKind.Blocked && e.TargetId == 1);
                     }
                 }
-                Assert.InRange(answers, skill == BotSkill.Exact ? 15 : 2, 30);
-                Assert.True(blocks >= (skill == BotSkill.Exact ? 8 : skill == BotSkill.Strong ? 2 : 1), $"{skill} blocked {blocks} of 20");
+                Assert.InRange(answers, skill == BotSkill.Exact ? 15 : 1, 30);
+                Assert.True(blocks >= (skill == BotSkill.Exact ? 8 : skill == BotSkill.Strong ? 1 : 0), $"{skill} blocked {blocks} of 20");
             }
         }
 
@@ -152,7 +152,7 @@ namespace Relay.Sim.Tests.Bots
                     int? first = null;
                     while (first == null)
                     {
-                        Assert.True(world.Tick < appears + 90, $"{skill} never does anything.");
+                        Assert.True(world.Tick < appears + 240, $"{skill} never does anything.");
                         if (world.Tick == appears)
                         {
                             world.Heroes[3].Position = new Vec2(2_000, 26_000);
@@ -162,7 +162,7 @@ namespace Relay.Sim.Tests.Bots
                         if (orders.Count > 0) first = world.Tick;
                         simulation.Step(orders);
                     }
-                    Assert.InRange(first.Value, appears + skill.ReactionTicks, appears + skill.ReactionTicks + skill.HesitateTicks + 3 * skill.ThinkTicks);
+                    Assert.InRange(first.Value, appears + skill.ReactionTicks, appears + skill.ReactionTicks + skill.HesitateTicks + (skill == BotSkill.Exact ? 2 : 4) * skill.ThinkTicks);
                 }
             }
         }

@@ -9,7 +9,7 @@ namespace Relay.Rooms.Tests
     {
         private readonly Random _random;
         private ulong _matches;
-        private int _requests;
+        private int _requests, _previews;
 
         public Table(RoomSettings? settings = null, int seed = 1)
         {
@@ -43,7 +43,8 @@ namespace Relay.Rooms.Tests
         public RoomAnswer Join(char player, string code) => Book.Join(Id(player), NewId(), code, Now);
 
         /// <summary>With what he sees at this moment.</summary>
-        public RoomOutcome Do(char player, RoomAction action, int seat = -1, string? hero = null) => Send(player, new RoomRequest(NewId(), See(player).Revision, action, seat, hero)).Outcome;
+        public RoomOutcome Do(char player, RoomAction action, int seat = -1, string? hero = null, int guest = 0) =>
+            Send(player, new RoomRequest(NewId(), See(player).Revision, action, seat, hero, guest, ++_previews)).Outcome;
         public RoomAnswer Send(char player, RoomRequest request) => Book.Do(Id(player), request, Now);
 
         public void All(string players, RoomAction action)

@@ -40,15 +40,25 @@ namespace Relay.Rooms
         AcceptSwap,
         RefuseSwap,
 
-        /// <summary>Leader only, like the four after it. On one free seat.</summary>
+        /// <summary>Leader only, like the seven after it. On one free seat.</summary>
         AddBot,
         FillWithBots,
 
-        /// <summary>A bot or a player. He may come back with the code.</summary>
+        /// <summary>Takes a bot away.</summary>
         ClearSeat,
+
+        /// <summary>
+        /// The player with this <see cref="RoomRequest.Guest"/> number, wherever he sits by now, and also when he has just gone out by himself. The code does not
+        /// bring him back into this room until the leader lets him.
+        /// </summary>
+        TakeOut,
+        LetBackIn,
 
         /// <summary>Only with six seats taken. It is his own yes, too.</summary>
         StartCheck,
+
+        /// <summary>The answer of a leader who is asked whether he is still there. Any other press of his does the same.</summary>
+        StillHere,
         Accept,
         Decline,
 
@@ -69,7 +79,9 @@ namespace Relay.Rooms
     /// <param name="Id">Made by the client, new for each press. The same press sent twice has the same.</param>
     /// <param name="Expects">The <see cref="RoomView.Revision"/> that he had on his screen.</param>
     /// <param name="Seat">0 to 5, for the actions that name one. For an answer to a swap: who asked.</param>
-    public sealed record RoomRequest(Guid Id, long Expects, RoomAction Action, int Seat = -1, string? Hero = null);
+    /// <param name="Guest">The number of a player, for <see cref="RoomAction.TakeOut"/> and <see cref="RoomAction.LetBackIn"/>.</param>
+    /// <param name="Order">For <see cref="RoomAction.PreviewHero"/>: larger with each one, so that an older one that arrives late never wins.</param>
+    public sealed record RoomRequest(Guid Id, long Expects, RoomAction Action, int Seat = -1, string? Hero = null, int Guest = 0, long Order = 0);
 
     public enum RoomOutcome
     {
@@ -89,6 +101,9 @@ namespace Relay.Rooms
         /// <summary>Too many wrong codes. He may try again after a minute.</summary>
         TooManyTries,
         RoomIsFull,
+
+        /// <summary>The leader has taken him out of this one.</summary>
+        LeaderSaidNo,
         MatchIsRunning,
         OnlyTheLeader,
         SeatIsTaken,
@@ -99,6 +114,12 @@ namespace Relay.Rooms
 
         /// <summary>The same ID with something else in it. A client may never do that.</summary>
         IdUsedTwice,
+
+        /// <summary>He has just moved or asked, or was refused a moment ago. In a little while it works.</summary>
+        TooSoon,
+
+        /// <summary>A number that is no action, from another version or from someone who tries things.</summary>
+        NoSuchAction,
     }
 
     /// <summary>What a player gets back for anything he sends.</summary>
@@ -109,7 +130,7 @@ namespace Relay.Rooms
     public enum RoomGoodbye { None, Left, Removed, NotHeardOf, DidNotStay, RoomExpired }
 
     /// <summary>Why the room is open again although a match was about to start.</summary>
-    public enum RoomNote { None, Declined, NotAllReady, SomeoneLeft, NotAllLoaded, MatchWasVoid }
+    public enum RoomNote { None, Declined, NotAllReady, SomeoneLeft, SomeoneJoined, NotAllLoaded, MatchWasVoid }
 
     public enum SeatKind { Empty, Player, Bot }
 
@@ -118,10 +139,13 @@ namespace Relay.Rooms
     /// <param name="EndsAtMs">When this phase ends by itself, on the clock of the service. Null when it does not.</param>
     /// <param name="MatchId">While there is a match, and for its result.</param>
     /// <param name="Winner">Of the last match. Null for a draw, or before the first one.</param>
+    /// <param name="LeaderPassesAtMs">The leader has done nothing for long, and at this moment somebody else leads. Null as long as nobody has to be warned.</param>
+    /// <param name="TakenOut">The numbers of those who may not come back. Only the leader is told.</param>
     public sealed record RoomView(string Code, long Revision, RoomPhase Phase, long? EndsAtMs, int YourSeat, int LeaderSeat,
-        IReadOnlyList<SeatView> Seats, IReadOnlyList<SwapView> Swaps, RoomNote Note, IReadOnlyList<int> NoteSeats, ulong? MatchId, RoomSide? Winner);
+        IReadOnlyList<SeatView> Seats, IReadOnlyList<SwapView> Swaps, RoomNote Note, IReadOnlyList<int> NoteSeats, ulong? MatchId, RoomSide? Winner,
+        long? LeaderPassesAtMs, IReadOnlyList<int> TakenOut);
 
-    /// <param name="Guest">A number in this room, to tell people apart. 0 for a bot or nobody. The service puts a name to it.</param>
+    /// <param name="Guest">A number in this room, to tell people apart. The same when he comes back. 0 for a bot or nobody. The service puts a name to it.</param>
     /// <param name="HasSaidYes">To the ready check, or to playing again.</param>
     /// <param name="Hero">Null for the other side until everyone has locked.</param>
     public sealed record SeatView(int Seat, RoomSide Side, RoomRole Role, SeatKind Kind, int Guest, bool HasSaidYes, bool HasLocked, string? Hero, bool IsAway);
@@ -161,6 +185,17 @@ namespace Relay.Rooms
         public long PickMs { get; init; } = 35_000;
         public long LoadMs { get; init; } = 60_000;
         public long SwapMs { get; init; } = 15_000;
+
+        /// <summary>Between two moves or questions of one player. Someone who hops from seat to seat may not keep the others busy.</summary>
+        public long MovePauseMs { get; init; } = 1_000;
+
+        /// <summary>So long nobody has to say no to the same person again.</summary>
+        public long RefusedPauseMs { get; init; } = 30_000;
+
+        /// <summary>A leader of others who does nothing for so long in an open room leads no more, and the last part of it he is warned.</summary>
+        public long LeaderIdleMs { get; init; } = 120_000;
+
+        public long LeaderWarningMs { get; init; } = 30_000;
 
         /// <summary>For the results. Who has not said by then that he stays is out.</summary>
         public long ResultsMs { get; init; } = 120_000;

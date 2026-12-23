@@ -1,0 +1,73 @@
+# The block holds: the blades burst apart, he throws his head up and the old skin flies off him. Every slow falls with it.
+name = "vex_w_hit"
+use = "vex_stance"
+ticks = 16
+legs = "stand"
+
+[poses.cross]
+hips = [0.02, -0.1, -0.38]
+hips_rot = [-10, 10, 0]
+chest_rot = [-8, 20, 0]
+head_rot = [0, 16, 0]
+hand_r = [0.16, 0.52, 1.1]
+hand_l = [-0.16, 0.56, 1.04]
+elbow_r = 52
+elbow_l = 52
+blade_r = [36, 52, 60]
+blade_l = [-36, 52, -60]
+
+[poses.burst]      # wide open, tall for once
+hips = [0, -0.04, -0.14]
+hips_rot = [-10, -4, 0]
+chest_rot = [-10, -14, 0]
+head_rot = [0, -10, 0]
+hand_r = [0.84, 0.16, 1.42]
+hand_l = [-0.84, 0.2, 1.4]
+elbow_r = 100
+elbow_l = 100
+blade_r = [-74, 34, 80]
+blade_l = [72, 34, -80]
+
+[[key]]
+at = 0
+pose = "cross"
+
+[[key]]
+at = 1.2
+pose = "cross"
+hips = [0.02, -0.16, -0.42]
+chest_rot = [-8, 24, 0]
+
+[[key]]
+at = 3.4
+pose = "burst"
+arrive = 1.2
+
+[[key]]
+at = 6
+pose = "burst"
+hips = [0, -0.05, -0.16]
+
+[[key]]
+at = 16
+pose = "guard"
+
+[[feet]]
+at = 0
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -56, 0]
+
+[[feet]]
+at = 3.4
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -56, 20]
+
+[[feet]]
+at = 6
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -56, 20]
+
+[[feet]]
+at = 13
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -56, 0]

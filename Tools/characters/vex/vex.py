@@ -13,12 +13,12 @@ from vex.smithy import *
 M = "macrodetails/"; U = "male-young-maxmuscle-minweight"
 BODY = {M + "caucasian-male-young": .75, M + "asian-male-young": .25, M + f"universal-{U}": .70, M + "universal-male-young-averagemuscle-minweight": .30, M + f"proportions/{U}-idealproportions": .7, M + f"height/{U}-maxheight": .30,
         "torso/torso-vshape-incr": .45, "measure/measure-waist-circ-decr": .35, "measure/measure-shoulder-dist-incr": .15, "armslegs/l-upperarm-muscle-incr": .5, "armslegs/l-lowerarm-muscle-incr": .6, "armslegs/l-upperarm-shoulder-muscle-incr": .4,
-        "armslegs/l-upperleg-muscle-incr": .35, "armslegs/upperlegs-height-incr": .35, "armslegs/lowerlegs-height-incr": .45, "armslegs/l-hand-scale-incr": .25, "neck/neck-scale-vert-incr": .3,
+        "armslegs/l-upperleg-muscle-incr": .35, "armslegs/upperlegs-height-incr": .35, "armslegs/lowerlegs-height-incr": .45, "armslegs/l-hand-scale-incr": .25, "armslegs/l-upperarm-scale-vert-incr": .9, "armslegs/l-lowerarm-scale-vert-incr": 1.1, "neck/neck-scale-vert-incr": .3,
         "head/head-oval": .45, "head/head-fat-decr": .8, "chin/chin-triangle": .30, "chin/chin-width-decr": .10, "chin/chin-height-incr": .30, "chin/chin-prominent-incr": .35, "chin/chin-bones-incr": .55, "cheek/l-cheek-bones-incr": .9, "cheek/l-cheek-volume-decr": .8,
         "eyebrows/eyebrows-angle-down": .55, "eyebrows/eyebrows-trans-down": .45, "expression/units/caucasian/eyebrows-left-down": .45, "expression/units/caucasian/eyebrows-right-down": .45, "eyes/l-eye-scale-incr": .85, "eyes/l-eye-height2-incr": .35, "eyes/l-eye-height3-incr": .2, "eyes/l-eye-corner2-up": .75, "eyes/l-eye-bag-decr": .3,
         "nose/nose-width1-decr": .5, "nose/nose-width2-decr": .5, "nose/nose-width3-decr": .5, "nose/nose-hump-incr": .30, "nose/nose-scale-vert-incr": .15, "mouth/mouth-scale-horiz-incr": .10, "mouth/mouth-upperlip-volume-decr": .3}
 HEAD, HAND, BOOT, SIZE = 1.26, 1.32, 1.16, .900          # head, hands and feet larger than life: our camera looks from above
-GRIP = {2: (56, 74, 42), 3: (60, 76, 42), 4: (62, 74, 42), 5: (66, 72, 40), 1: (46, 58, 52)}          # round the handle
+GRIP = {2: (64, 86, 58), 3: (68, 88, 58), 4: (70, 88, 58), 5: (74, 86, 56), 1: (34, 46, 44)}          # round the handle
 TORSO = ("pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "neck_01", "upperarm_l", "upperarm_r")
 BLADE = .76                                              # metres from guard to tip along the curve
 
@@ -28,7 +28,7 @@ def curl(h, S, bends):
     w = h.joint(f"wrist.{S}____head"); a, b = h.joint(f"finger2-1.{S}____head"), h.joint(f"finger5-1.{S}____head"); fwd = unit((a + b) / 2 - w); across = unit(a - b); palm = np.cross(fwd, across); tip = h.joint(f"finger1-3.{S}____tail"); palm = unit(palm * np.sign(palm @ (tip - (w + a) / 2)))
     for f, angles in bends.items():
         for j, deg in enumerate(angles, 1):
-            at = h.joint(f"finger{f}-{j}.{S}____head"); d = unit(h.joint(f"finger{f}-{j}.{S}____tail") - at); R = axis_angle(np.cross(d, palm) if f > 1 else np.cross(d, unit(palm - .55 * across - .25 * fwd)), deg); k = np.zeros(len(h.v))
+            at = h.joint(f"finger{f}-{j}.{S}____head"); d = unit(h.joint(f"finger{f}-{j}.{S}____tail") - at); R = axis_angle(np.cross(d, palm) if f > 1 else np.cross(d, unit(palm - .4 * across) if j == 1 else unit(fwd * .7 - across + palm * .15)), deg); k = np.zeros(len(h.v))
             for q in range(j, 4): i, x = h.weights[f"finger{f}-{q}.{S}"]; k[i] += x
             for q in range(j, 4):
                 for end in ("head", "tail"): k[h.joint_ids[f"finger{f}-{q}.{S}____{end}"]] = 1.
@@ -159,8 +159,9 @@ def arms(b):
     for s, Q in (("l", "L"), ("r", "R")):
         e, wr, H = J("lowerarm01", Q), J("wrist", Q), b.hand[s]; x = unit(wr - e); L = np.linalg.norm(wr - e); K = frame(x, -H["palm"]); two = f"lowerarm_{s}"
         for k, (t0, t1, r0, r1) in enumerate(((.98, .60, .046, .062), (.70, .32, .054, .072), (.44, .02, .060, .074))): S.shell(f"bracer{k}_{s}", "bone", [(L * t0, r0), (L * (t0 + t1) / 2, (r0 + r1) / 2 + .004), (L * t1, r1)], e, K, two, 96, 10, (1, .98), 2.2, .009, 1.02 - .06 * k, lambda P, t1=t1: P + np.stack([-.045 * np.exp(-(P[:, 1] / .026) ** 2) * (P[:, 2] > 0) * step(L * (t1 + .22) - P[:, 0], 0, L * .22), 0 * P[:, 0], .016 * np.exp(-(P[:, 1] / .016) ** 2) * (P[:, 2] > 0)], 1), edge=("scale", .0065, .0055))          # each ends in a point towards the elbow
-        X, F = b.cloth((f"upperarm_{s}", f"lowerarm_{s}"), 0, 9, 4, 1); sh = J("upperarm01", Q); u = unit(e - sh); Lu = np.linalg.norm(e - sh); t = (X[:, :3] - sh) @ u
-        for k, at in enumerate((.66, .77)): S.fitted(f"band{k}_{s}", "crimson", X, F, .013 - np.abs(t - Lu * at - .12 * (X[:, :3] - sh) @ (0, 1, 0)), .0170, .010, .9)
+        X, F = b.cloth((f"upperarm_{s}", f"lowerarm_{s}"), 0, 9, 4, 1); sh = J("upperarm01", Q); u = unit(e - sh); Lu = np.linalg.norm(e - sh); q = X[:, :3] - sh; t = q @ u; q = q - np.outer(t, u); far = np.linalg.norm(q, axis=1); a = np.linspace(0, 2 * math.pi, 25); f1 = unit(np.cross(u, (0, 0, 1))); f2 = np.cross(u, f1)
+        for k, at in enumerate((.60, .74)):                                                   # two cords with a crisp edge, tied round the arm
+            near = np.abs(t - Lu * at) < .03; ang = np.arctan2(q[near] @ f2, q[near] @ f1); r = np.array([far[near][np.abs((ang - v + math.pi) % (2 * math.pi) - math.pi) < .5].max() for v in a[:-1]]); r = smooth(r[:, None], np.array([(i, (i + d) % 24) for i in range(24) for d in (-1, 1)]), 3)[:, 0]; r = np.append(r, r[0]) + .010; S.bar(f"band{k}_{s}", "crimson", sh + u * Lu * at + np.cos(a)[:, None] * r[:, None] * f1 + np.sin(a)[:, None] * r[:, None] * f2, u, .0135, .0085, f"upperarm_{s}", True, .05, .9)
         X, F, _ = select(b.B1, b.F1, b.w(b.B1, f"hand_{s}", f"lowerarm_{s}") > .5); t = (X[:, :3] - e) @ x; X, F, _ = clip(X, F, t - L * .90); X, F = subdivide(X, F); P = X[:, :3]; cr = np.zeros(len(P))
         for f_ in range(2, 6):
             for k_ in (1, 2, 3): cr = np.maximum(cr, np.exp(-(np.linalg.norm(P - b.h.joint(f"finger{f_}-{k_}.{Q}____head"), axis=1) / (.012 * HAND)) ** 2))

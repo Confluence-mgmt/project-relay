@@ -1,0 +1,100 @@
+# R, Afterimage: he coils over his heart while his shadow gathers at the start of the line, then throws both arms out and it runs. He may walk meanwhile (vex_r@90). Drawn for 17, free on 18.
+name = "vex_r"
+use = "vex_stance"
+ticks = 30
+legs = "stand"
+speed = 5.8
+[marks]
+shadow = { rule = "echo", drawn = 17 }
+free = { rule = "echo_free", drawn = 18 }
+[style]
+cycle = 17
+lean = 12
+drop = -0.14
+width = 0.09
+[lead]
+hips = 0.8
+
+[poses.coil]      # he folds up small, blades crossed over his heart
+hips = [0.02, -0.14, -0.52]
+hips_rot = [-20, 26, 0]
+chest_rot = [-22, 48, 0]
+head_rot = [0, 26, 0]
+hand_r = [-0.04, 0.42, 0.98]
+hand_l = [0.06, 0.48, 0.88]
+elbow_r = 48
+elbow_l = 48
+blade_r = [74, 32, 70]
+blade_l = [-74, 30, -70]
+
+[poses.throw]      # everything he has, thrown along the line
+hips = [0, 0.22, -0.3]
+hips_rot = [-8, 26, 0]
+chest_rot = [-6, 34, 0]
+head_rot = [0, 10, 0]
+hand_r = [0.4, 0.86, 1.24]
+hand_l = [-0.4, 0.88, 1.2]
+elbow_r = 100
+elbow_l = 100
+blade_r = [-18, 12, 88]
+blade_l = [18, 12, -88]
+
+[[key]]
+at = 0
+pose = "guard"
+
+[[key]]
+at = 4.5
+pose = "coil"
+
+[[key]]
+at = 13
+pose = "coil"
+hips = [0.02, -0.17, -0.56]
+chest_rot = [-24, 53, 0]
+
+[[key]]
+at = 14.4
+pose = "coil"
+hips = [0.02, -0.18, -0.57]
+chest_rot = [-24, 54, 0]
+
+[[key]]
+at = 17
+pose = "throw"
+arrive = 1.3
+leave = 0.4
+
+[[key]]
+at = 20.5
+pose = "throw"
+hips = [0, 0.2, -0.31]
+
+[[key]]
+at = 30
+pose = "guard"
+
+[[feet]]
+at = 0
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -56, 0]
+
+[[feet]]
+at = 13
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -56, 0]
+
+[[feet]]
+at = 17
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -34, 40]
+
+[[feet]]
+at = 21
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -34, 40]
+
+[[feet]]
+at = 28
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -56, 0]

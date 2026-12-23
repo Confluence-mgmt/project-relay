@@ -1,0 +1,33 @@
+# Nothing came: the blades slide down each other and he is back in his crouch. Small and quiet.
+name = "vex_w_miss"
+use = "vex_stance"
+ticks = 10
+legs = "stand"
+
+[poses.cross]
+hips = [0.02, -0.1, -0.38]
+hips_rot = [-10, 10, 0]
+chest_rot = [-8, 20, 0]
+head_rot = [0, 16, 0]
+hand_r = [0.16, 0.52, 1.1]
+hand_l = [-0.16, 0.56, 1.04]
+elbow_r = 52
+elbow_l = 52
+blade_r = [36, 52, 60]
+blade_l = [-36, 52, -60]
+
+[[key]]
+at = 0
+pose = "cross"
+
+[[key]]
+at = 4
+pose = "cross"
+hand_r = [0.26, 0.52, 0.98]
+hand_l = [-0.26, 0.56, 0.94]
+blade_r = [18, 20, 76]
+blade_l = [-18, 20, -76]
+
+[[key]]
+at = 10
+pose = "guard"

@@ -1,0 +1,106 @@
+# The way back of Hit and Run: something pulls him home by his scarf, backwards, eight ticks, and his eyes never leave the enemy. The clip stays in place, the game moves him.
+name = "vex_e_back"
+use = "vex_stance"
+ticks = 20
+legs = "stand"
+[marks]
+stop = { rule = "back_ticks", drawn = 8 }
+[limits]
+foot = 30
+
+[poses.drawn]      # bent like a bow, hips first, arms and blades trail in front
+hips = [0, -0.22, -0.22]
+hips_rot = [-10, 4, 0]
+chest_rot = [-12, 44, 0]
+head_rot = [0, 4, 0]
+hand_r = [0.36, 0.72, 1.14]
+hand_l = [-0.36, 0.74, 1.1]
+elbow_r = 96
+elbow_l = 96
+blade_r = [-10, 16, 86]
+blade_l = [10, 16, -86]
+
+[[key]]
+at = 0
+pose = "guard"
+
+[[key]]
+at = 1.5
+pose = "drawn"
+arrive = 1
+
+[[key]]
+at = 6.2
+pose = "drawn"
+hips = [0, -0.25, -0.2]
+
+[[key]]
+at = 8.6
+pose = "guard"
+hips = [0.03, -0.08, -0.46]
+chest_rot = [-24, 44, 0]
+hand_r = [0.62, 0.3, 0.84]
+hand_l = [-0.54, 0.44, 0.8]
+
+[[key]]
+at = 12
+pose = "guard"
+hips = [0.03, -0.06, -0.43]
+chest_rot = [-24, 42, 0]
+
+[[key]]
+at = 20
+pose = "guard"
+
+[[feet]]
+at = 0
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -56, 0]
+
+[[feet]]
+at = 0.6
+foot_l = [-0.23, 0.42, 0.04, 8, -8]
+foot_r = [0.29, -0.32, 0.05, -46, 6]
+
+[[feet]]
+at = 1.5
+foot_l = [-0.18, 0.62, 0.14, 5, -24]
+foot_r = [0.22, -0.02, 0.16, -20, 10]
+
+[[feet]]
+at = 4
+foot_l = [-0.15, 0.72, 0.18, 3, -30]
+foot_r = [0.17, 0.22, 0.2, -10, 0]
+
+[[feet]]
+at = 6.2
+foot_l = [-0.19, 0.6, 0.12, 5, -14]
+foot_r = [0.24, -0.1, 0.12, -34, 20]
+
+[[feet]]
+at = 7.7
+foot_l = [-0.24, 0.43, 0, 8, 0]
+foot_r = [0.3, -0.4, 0, -54, 22]
+
+[[feet]]
+at = 12
+foot_l = [-0.24, 0.43, 0, 8, 0]
+foot_r = [0.3, -0.4, 0, -56, 8]
+
+[[feet]]
+at = 15
+foot_l = [-0.24, 0.415, 0.03, 8, 2]
+
+[[feet]]
+at = 17
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.4, 0, -56, 4]
+
+[[feet]]
+at = 18.5
+foot_r = [0.3, -0.37, 0.03, -56, 6]
+
+[[feet]]
+at = 20
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -56, 0]

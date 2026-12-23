@@ -9,18 +9,18 @@ namespace Relay.Sim
     {
         /// <summary>Slow, sees half of what happens, fights at the wrong moment, and never leaves its lane to help.</summary>
         public static readonly BotSkill Beginner = new BotSkill("beginner", thinkTicks: 18, reactionTicks: 20, commandGapTicks: 12, lastHitErrorHp: 110,
-            aimErrorDegrees: 16, guardPercent: 15, guardErrorTicks: 6, pressPercent: 30, misjudgePercent: 40, plans: false);
+            aimErrorDegrees: 16, guardPercent: 15, guardErrorTicks: 6, pressPercent: 30, misjudgePercent: 40, planPercent: 0);
 
         /// <summary>Knows the game. About what most people who play now and then can do.</summary>
         public static readonly BotSkill Regular = new BotSkill("regular", thinkTicks: 12, reactionTicks: 12, commandGapTicks: 8, lastHitErrorHp: 50,
-            aimErrorDegrees: 8, guardPercent: 40, guardErrorTicks: 3, pressPercent: 60, misjudgePercent: 20, plans: true);
+            aimErrorDegrees: 8, guardPercent: 40, guardErrorTicks: 3, pressPercent: 60, misjudgePercent: 20, planPercent: 100);
 
         /// <summary>Quick and exact, but only as quick as a good player: a quarter of a second, and at most six orders a second.</summary>
         public static readonly BotSkill Strong = new BotSkill("strong", thinkTicks: 6, reactionTicks: 8, commandGapTicks: 5, lastHitErrorHp: 10,
-            aimErrorDegrees: 3, guardPercent: 75, guardErrorTicks: 1, pressPercent: 90, misjudgePercent: 8, plans: true);
+            aimErrorDegrees: 3, guardPercent: 75, guardErrorTicks: 1, pressPercent: 90, misjudgePercent: 8, planPercent: 100);
 
         private BotSkill(string name, int thinkTicks, int reactionTicks, int commandGapTicks, int lastHitErrorHp, int aimErrorDegrees,
-            int guardPercent, int guardErrorTicks, int pressPercent, int misjudgePercent, bool plans,
+            int guardPercent, int guardErrorTicks, int pressPercent, int misjudgePercent, int planPercent,
             int slipPercent = 0, int fidgetPercent = 0, int noticeTicks = 0, int hesitateTicks = 0, int homePercent = BotState.RetreatPercent, int bravePercent = 0, int restTicks = 0)
         {
             Name = name;
@@ -33,7 +33,7 @@ namespace Relay.Sim
             GuardErrorTicks = guardErrorTicks;
             PressPercent = pressPercent;
             MisjudgePercent = misjudgePercent;
-            Plans = plans;
+            PlanPercent = planPercent;
             SlipPercent = slipPercent;
             FidgetPercent = fidgetPercent;
             NoticeTicks = noticeTicks;
@@ -71,8 +71,11 @@ namespace Relay.Sim
         /// <summary>How far off its feeling for a fight is, either way, at most. It changes every ten seconds.</summary>
         public int MisjudgePercent { get; }
 
-        /// <summary>Helps other lanes, moves together later in the match and saves gates and cores.</summary>
-        public bool Plans { get; }
+        /// <summary>
+        /// How much of the time it thinks of the whole map: helps other lanes, moves together later in the match, saves gates and cores, walks around a block.
+        /// The rest of the time it sees only what is in front of it. It changes every ten seconds.
+        /// </summary>
+        public int PlanPercent { get; }
 
         /// <summary>
         /// How often a click on someone lands beside him, and the hero takes a step there instead. The hand of a person needs time and misses small things

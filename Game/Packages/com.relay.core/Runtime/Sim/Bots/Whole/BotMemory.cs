@@ -30,6 +30,9 @@ namespace Relay.Sim
         /// <summary>Its feeling for fights is off by this much now, in percent.</summary>
         public int MisjudgePercent { get; private set; }
 
+        /// <summary>It thinks of the whole map now, and not only of what is in front of it.</summary>
+        public bool HasPlan { get; private set; }
+
         /// <summary>On its way to the fountain, until it is full again.</summary>
         public bool IsGoingHome { get; internal set; }
 
@@ -147,6 +150,7 @@ namespace Relay.Sim
             if (view.Tick < _moodUntil) return;
             _moodUntil = view.Tick + MoodTicks;
             MisjudgePercent = Error(skill.MisjudgePercent);
+            HasPlan = Happens(skill.PlanPercent);
         }
 
         /// <summary>Anything from minus to plus this, each as likely.</summary>

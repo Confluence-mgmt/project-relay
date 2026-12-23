@@ -300,11 +300,9 @@ namespace Relay.Game
                 if (actor != null && actor.IsShown) actor.Finish();
         }
 
-        // Nothing of him is left in the fog, not even his dust. What he already did to somebody in sight stays.
+        // Nothing of him is left in the fog, not even his dust: <see cref="Sweep"/> takes away the fire of a forgotten move. What he already did to somebody in sight stays.
         private void Hide(HeroActor actor)
         {
-            for (int i = 0; i < shows.Length; i++)
-                if (shows[i].Of == actor) shows[i] = default;
             stunnedUntil[actor.EntityId - EntityIds.FirstHero] = -1;
             actor.Forget(actor.EntityId);
         }

@@ -507,10 +507,10 @@ namespace Relay.Game
             return most;
         }
 
-        /// <summary>A line of tick and strength pairs. Nothing outside of it.</summary>
+        /// <summary>A line of tick and strength pairs. Nothing before it, and after it what it ends with.</summary>
         public static float Curve(float[] points, double tick)
         {
-            if (tick < points[0] || tick > points[points.Length - 2]) return 0f;
+            if (tick < points[0]) return 0f;
             int i = 0;
             while (i + 4 < points.Length && points[i + 2] < tick) i += 2;
             float share = Mathf.Clamp01((float)((tick - points[i]) / Math.Max(1e-6, points[i + 2] - points[i])));

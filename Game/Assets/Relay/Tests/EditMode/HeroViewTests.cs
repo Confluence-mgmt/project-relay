@@ -167,6 +167,9 @@ namespace Relay.Game.Tests
                 foot ??= back;
                 Assert.Less((back - foot.Value).magnitude, 0.035f, $"His back foot stays where he stands, at {metres} m.");
                 Assert.IsTrue(Shows(match.Fire.Above, JinwooEffects.Sheet.Thrust));
+                // The fire goes the rest of the way. The end of its picture is empty.
+                float end = Enumerable.Range(0, match.Fire.Above.Count * 4).Max(i => match.Fire.Above.Corner(i).x);
+                Assert.Greater(end, Math.Min(far, metres), $"at {metres} m");
             }
             Assert.AreEqual(JinwooEffects.LungeFist, last - first, 0.05f);
         }
@@ -348,12 +351,20 @@ namespace Relay.Game.Tests
             stun.Until(110 + HeroStage.ShortestStun + 0.25);
             Assert.IsFalse(stun.Stage.IsStunned(Me));
             Assert.IsFalse(Shows(stun.Fire.Above, JinwooEffects.Sheet.Star));
+            stun.Until(132);
+            Assert.Less(Apart(stun.On(Me), Moves.Idle, 132 + 17), 0.001f, "he stands up straight again");
 
             var own = new Match(99) { Own = tick => FakeServer.Own(h => h.Statuses = tick < 130 ? new[] { new Status(StatusKind.Stun, Foe, 0, 130) } : h.Statuses) };
             own.Until(129);
             Assert.IsTrue(own.Stage.IsStunned(Me));
             own.Until(131);
             Assert.IsFalse(own.Stage.IsStunned(Me));
+            var shorter = new Match(99) { Own = tick => FakeServer.Own(h => h.Statuses = tick >= 100 && tick < 106 ? new[] { new Status(StatusKind.Stun, Foe, 0, 106) } : h.Statuses) };
+            shorter.Tell(100, 9, Foe, Me, SimEventKind.StatusApplied, (int)StatusKind.Stun);
+            shorter.Until(105);
+            Assert.IsTrue(shorter.Stage.IsStunned(Me));
+            shorter.Until(106.25);
+            Assert.IsFalse(shorter.Stage.IsStunned(Me), "the true end, not the usual one");
         }
 
         [Test]
@@ -646,6 +657,7 @@ namespace Relay.Game.Tests
             Assert.IsNull(match.On(Foe).Newest);
             match.Until(400);
             Assert.Less(Apart(match.On(Me), Moves.Of(Move.Victory).Far[0], 70), 0.001f, "he holds it");
+            Assert.Greater(match.On(Me).Aura(), 0.5f, "and it burns on");
         }
 
         [Test]

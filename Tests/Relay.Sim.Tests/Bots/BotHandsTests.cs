@@ -121,8 +121,9 @@ namespace Relay.Sim.Tests.Bots
             foreach (var (rangeMm, behind) in new[] { (6_000, 5_500), (8_500, 6_000) })
             {
                 var archer = new HeroDef(1_000, 5_400, 500, new BasicAttackDef(76, rangeMm, 26, 6, 22_000));
-                var world = new WorldState(1, Enumerable.Repeat(archer, 6).ToArray()) { Tick = 9_000 };
+                var world = new WorldState(1, Enumerable.Repeat(archer, 6).ToArray());
                 world.Place(TestField.Crossroads);
+                world.Tick = 9_000;
                 world.Heroes[0].Position = new Vec2(-20_000, 26_000);
                 world.SpawnMinion(UnitKind.MeleeMinion, Team.Blue, SmithLane.Upper, new Vec2(-2_000, 26_000), Direction.From(new Vec2(1, 0)));
                 world.SpawnMinion(UnitKind.MeleeMinion, Team.Red, SmithLane.Upper, new Vec2(-1_000, 26_000), Direction.From(new Vec2(-1, 0)));

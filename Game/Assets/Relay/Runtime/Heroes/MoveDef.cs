@@ -36,12 +36,15 @@ namespace Relay.Game
         public readonly string Hold, Shake, Lower;
         public readonly EffectRow[] Rows, Hit, Last, Parry;
         public readonly float[] Aura, Flames;
+
+        /// <summary>The ticks of its clip on which he leaves the ground, strikes and is free again. Null when the clip has the ticks of the rules.</summary>
+        public readonly float[] Marks;
         public readonly float Blend, Free;
         public readonly bool Legs, Turns, Stays, Ghosts, Heavy;
         public readonly FootTrail[] Feet;
 
         public MoveDef(string[] clips, float blend, string[] ways = null, string hold = null, string[] walk = null, string shake = null, string lower = null,
-            EffectRow[] rows = null, EffectRow[] hit = null, EffectRow[] last = null, EffectRow[] parry = null, float[] aura = null, float[] flames = null,
+            EffectRow[] rows = null, EffectRow[] hit = null, EffectRow[] last = null, EffectRow[] parry = null, float[] aura = null, float[] flames = null, float[] marks = null,
             float free = float.PositiveInfinity, bool legs = false, bool turns = false, bool stays = false, bool ghosts = false, bool heavy = false, FootTrail[] feet = null)
         {
             Clips = clips;
@@ -57,6 +60,7 @@ namespace Relay.Game
             Parry = parry;
             Aura = aura;
             Flames = flames;
+            Marks = marks;
             Free = free;
             Legs = legs;
             Turns = turns;

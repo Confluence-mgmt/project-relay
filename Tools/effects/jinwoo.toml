@@ -73,7 +73,7 @@ shake = "w_hit"
 lower = "w_down"
 rows = "w"
 parry = "w_parry"
-blend = 1
+blend = 3               # as long as his arms take, so his fists go straight to his face from wherever they are
 [moves.e]
 clips = ["e"]
 rows = "e"
@@ -332,7 +332,7 @@ size = [1.0, 1.0]
 follow = true
 layer = "under"
 
-# ---- R, Dragon Kick: leaves the ground on 6, spins, the kick is out on 24, the dragon leaves the heel on 27, lands on 36 -------------------------
+# ---- R, Dragon Kick: off the ground on 3, the heel comes down on 12 and lets the dragon go, free on 24. Marks of the clip, like all ticks here -------------------------
 [[r]]
 at = 2.4
 sheet = "ring"
@@ -405,6 +405,7 @@ coil = 1.2                # metres round him while he flips, one turn in 8 ticks
 free = 12                 # it bursts out of the broken ground along the aim. From 3 ticks later its head is where the simulation has the shot. Its tail
                           # still unwinds from him while the head flies
 speed = 18.0              # metres a second, the simulation's
+wide = 2.5                 # metres: the shot it was modelled for. The game and the film draw it larger or smaller, as the shot of the rules is
 ahead = 0.8               # metres its nose is in front of the middle of the shot
 height = 1.4
 cover = 0.24              # how much of it is drawn over a hero. Never more, or it hides who is inside. While it coils round Jinwoo only 0.08

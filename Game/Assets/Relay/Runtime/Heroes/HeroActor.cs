@@ -209,7 +209,7 @@ namespace Relay.Game
             act.Move = move;
             act.Start = start;
             MoveClips clips = moves.Of(move);
-            act.End = clips.Def.Stays || clips.Hold != null ? Always : start + clips.Ticks;
+            act.End = clips.Def.Stays || clips.Hold != null ? Always : start + clips.ToRule(clips.Ticks);
             act.Released = Always;
             act.Shaken = LongAgo;
             act.Cut = Always;
@@ -407,8 +407,8 @@ namespace Relay.Game
 
         private void Play(Act act, double time, BodyPose into, bool[] needed)
         {
-            double tick = time - act.Start, over = time - act.Released;
             MoveClips move = moves.Of(act.Move);
+            double tick = move.ToClip(time - act.Start), over = time - act.Released;
             bool isUp = move.Hold != null && tick >= move.Ticks;
             if (isUp) move.Hold.Read(tick - move.Ticks, into, needed);
             else ReadStepped(move, act.Stepped, tick, into, needed);
@@ -511,7 +511,7 @@ namespace Relay.Game
                 float[] curve = moves.Of(acts[i].Move).Def.Aura;
                 if (acts[i].Serial == 0 || curve == null) continue;
                 float gone = double.IsPositiveInfinity(acts[i].Cut) ? 1f : Mathf.Clamp01(1f - (float)(Time - acts[i].Cut) / FadeOutTicks);
-                most = Math.Max(most, Curve(curve, Time - acts[i].Start) * gone);
+                most = Math.Max(most, Curve(curve, moves.Of(acts[i].Move).ToClip(Time - acts[i].Start)) * gone);
             }
             return most;
         }

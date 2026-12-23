@@ -148,6 +148,8 @@ def table():
         if "free" in m: a.append(f"free: {num(m.pop('free'))}")
         for k in ("legs", "turns", "stays", "ghosts", "heavy"):
             if m.pop(k, False): a.append(f"{k}: true")
+        clip = tomllib.loads((TOOLS/f"animation/clips/jinwoo_{T['moves'][name]['clips'][0]}.toml").read_text())
+        if "strike" in clip: a.append(f"marks: new[] {{ {many([clip['rise'], clip['strike'], clip['free']])} }}")          # which moment of the clip is which
         if name in feet: a.append(f"feet: new[] {{ {', '.join(feet[name])} }}")
         if m: raise SystemExit(f"moves.{name}: the game does not know {set(m)}")
         o.append(f"            new MoveDef({', '.join(a)}),")

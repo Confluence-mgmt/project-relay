@@ -39,13 +39,20 @@ namespace Relay.Tools.Tests
                 Assert.Equal(MatchMaps.Crossroads.Name, match!.MapName);
                 Assert.Equal(ReplayOutcome.Match, ReplayVerifier.Verify(match!, RulesVersion.Current, MatchMaps.Crossroads).Outcome);
                 var player = new ReplayPlayer(match!, MatchMaps.Crossroads);
-                while (!player.IsAtEnd) foreach (var e in player.Step().Events) tally.Add(CombatEventMessage.From(e));
+                // How far each got at any time: who is low walks back out of the fight, and by the end he may be far from the middle.
+                int blueCame = int.MinValue, redCame = int.MaxValue;
+                while (!player.IsAtEnd)
+                {
+                    foreach (var e in player.Step().Events) tally.Add(CombatEventMessage.From(e));
+                    blueCame = Math.Max(blueCame, player.World.Heroes[0].Position.X);
+                    redCame = Math.Min(redCame, player.World.Heroes[3].Position.X);
+                }
                 Assert.Contains($" {tally} ", lines["server: "]);
                 // Which buttons depends on how fast this machine is, so DuelTests looks at that with a pretend clock.
                 Assert.All(new[] { 0, 3 }, seat => Assert.True(Enum.GetValues<AbilitySlot>().Sum(slot => tally.Casts(seat, slot)) > 0, tally.ToString()));
                 Assert.InRange(player.World.Heroes[3].Hp, 1, 1199);
-                Assert.True(player.World.Heroes[0].Position.X > -10_000, "blue walked");
-                Assert.True(player.World.Heroes[3].Position.X < 10_000, "red walked");
+                Assert.True(blueCame > -10_000, "blue walked");
+                Assert.True(redCame < 10_000, "red walked");
 
                 foreach (Match id in Regex.Matches(text, @"started \w+, process (\d+)"))
                     Assert.False(IsRunning(int.Parse(id.Groups[1].Value)), id.Value);

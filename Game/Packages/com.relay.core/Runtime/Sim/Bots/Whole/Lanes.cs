@@ -6,6 +6,9 @@ namespace Relay.Sim
     internal static class Lanes
     {
         private const int LookMm = 6_500, SoonTicks = 36, GateMarginMm = 1_500;
+
+        /// <summary>An archer stands this far behind the front at most. With a longer bow she would never come near a gate.</summary>
+        private const int ArcherPostMm = 6_500;
         private const int SiegeHpPercent = 40, DiveHpPercent = 55, SiegeLookMm = 14_000;
 
         /// <summary>How far the first own minion of this road is, 0 without one.</summary>
@@ -160,7 +163,7 @@ namespace Relay.Sim
             if (front > 0)
             {
                 along = front - 2_000;
-                if (scene.IsRanged && foeFront < int.MaxValue) along = Math.Min(along, foeFront - scene.Me.Def.Basic.RangeMm + 500);
+                if (scene.IsRanged && foeFront < int.MaxValue) along = Math.Min(along, foeFront - Math.Min(scene.Me.Def.Basic.RangeMm, ArcherPostMm) + 500);
             }
             else
             {

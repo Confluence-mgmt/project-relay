@@ -21,6 +21,7 @@ namespace Relay.Load.Tests
                 Assert.True(r.SentBytes > 20 * r.SentPackets && r.HeardBytes > 10 * r.HeardPackets, text);
                 Assert.True(r.WorkMs > 0 && r.WorstWorkMs * r.Ticks >= r.WorkMs && r.CpuMs >= r.WorkMs / 4 && r.StartMs > 100 && r.MemoryBytes > 20_000_000, text);
                 Assert.Single(r.WorkByMinute);
+                Assert.Equal(r.Missed, Assert.Single(r.MissedByMinute));
             });
             Assert.Contains("each player hears", text);
         }
@@ -77,7 +78,7 @@ namespace Relay.Load.Tests
         public void Smooth_means_all_of_them()
         {
             LoadResult Of(long late = 0, long missed = 0, int givenUp = 0, bool isOver = true) =>
-                new(isOver, 10_000, late, missed, givenUp, 0, 0, 0, Array.Empty<double>(), 0, 0, 0, 333, 6, 0, 0, 0, 0, "");
+                new(isOver, 10_000, late, missed, givenUp, 0, 0, 0, Array.Empty<double>(), Array.Empty<long>(), 0, 0, 0, 333, 6, 0, 0, 0, 0, "");
             Assert.True(LoadRun.IsSmooth(new[] { Of(), Of(late: 20) })); // one in a thousand of all
             Assert.False(LoadRun.IsSmooth(new[] { Of(), Of(late: 21) }));
             Assert.False(LoadRun.IsSmooth(new[] { Of(), Of(missed: 1) }));

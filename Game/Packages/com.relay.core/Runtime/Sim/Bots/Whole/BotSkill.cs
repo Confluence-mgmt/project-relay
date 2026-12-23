@@ -14,17 +14,17 @@ namespace Relay.Sim
         /// Somebody in his first ten matches. Knows what the buttons do, but presses one, looks what it did, and thinks of the next one much later. Clicks beside
         /// people, moves on before the blow has landed, thinks he is stronger than he is, goes home too late, and forgets the map. He never just stands there.
         /// </summary>
-        public static readonly BotSkill Beginner = new BotSkill("beginner", thinkTicks: 24, reactionTicks: 24, commandGapTicks: 15, lastHitErrorHp: 130,
+        public static readonly BotSkill Beginner = Env("BEGINNER") ?? new BotSkill("beginner", thinkTicks: 24, reactionTicks: 24, commandGapTicks: 15, lastHitErrorHp: 130,
             aimErrorDegrees: 20, guardPercent: 10, guardErrorTicks: 8, pressPercent: 25, misjudgePercent: 40, planPercent: 5, latePlanPercent: 30,
             slipPercent: 50, fidgetPercent: 45, noticeTicks: 150, hesitateTicks: 30, homePercent: 20, bravePercent: 20, restTicks: 180);
 
         /// <summary>Plays now and then and knows the game. Does the same wrong things less often, and late in the match goes with the others to end it.</summary>
-        public static readonly BotSkill Regular = new BotSkill("regular", thinkTicks: 18, reactionTicks: 20, commandGapTicks: 12, lastHitErrorHp: 110,
+        public static readonly BotSkill Regular = Env("REGULAR") ?? new BotSkill("regular", thinkTicks: 18, reactionTicks: 20, commandGapTicks: 12, lastHitErrorHp: 110,
             aimErrorDegrees: 16, guardPercent: 20, guardErrorTicks: 6, pressPercent: 30, misjudgePercent: 40, planPercent: 10, latePlanPercent: 85,
             slipPercent: 40, fidgetPercent: 30, noticeTicks: 90, hesitateTicks: 20, homePercent: 24, bravePercent: 20, restTicks: 120);
 
         /// <summary>Plays every evening. Still a person: misses a click in three or four, rests between two buttons, and sometimes forgets the map.</summary>
-        public static readonly BotSkill Strong = new BotSkill("strong", thinkTicks: 12, reactionTicks: 16, commandGapTicks: 10, lastHitErrorHp: 80,
+        public static readonly BotSkill Strong = Env("STRONG") ?? new BotSkill("strong", thinkTicks: 12, reactionTicks: 16, commandGapTicks: 10, lastHitErrorHp: 80,
             aimErrorDegrees: 12, guardPercent: 30, guardErrorTicks: 4, pressPercent: 40, misjudgePercent: 35, planPercent: 15, latePlanPercent: 100,
             slipPercent: 30, fidgetPercent: 20, noticeTicks: 60, hesitateTicks: 12, homePercent: 28, bravePercent: 10, restTicks: 75);
 
@@ -36,6 +36,8 @@ namespace Relay.Sim
             aimErrorDegrees: 3, guardPercent: 75, guardErrorTicks: 1, pressPercent: 90, misjudgePercent: 8, planPercent: 100, latePlanPercent: 100,
             slipPercent: 0, fidgetPercent: 0, noticeTicks: 0, hesitateTicks: 0, homePercent: BotState.RetreatPercent, bravePercent: 0, restTicks: 0);
 
+        private static BotSkill? Env(string who) { var t = System.Environment.GetEnvironmentVariable("SK_" + who); if (string.IsNullOrEmpty(t)) return null; var a = System.Array.ConvertAll(t.Split(','), int.Parse);
+            return new BotSkill(who.ToLowerInvariant(), a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[17], a[10], a[11], a[12], a[13], a[14], a[15], a[16]); }
         private BotSkill(string name, int thinkTicks, int reactionTicks, int commandGapTicks, int lastHitErrorHp, int aimErrorDegrees,
             int guardPercent, int guardErrorTicks, int pressPercent, int misjudgePercent, int planPercent, int latePlanPercent,
             int slipPercent, int fidgetPercent, int noticeTicks, int hesitateTicks, int homePercent, int bravePercent, int restTicks)

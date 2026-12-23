@@ -79,12 +79,12 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-066 | Bots play a whole match to a winner | parallel | cloud | T-051 | merged |
 | T-067 | A death, a price and a rank that matter | parallel | cloud | T-051, T-053 | merged |
 | T-068 | Camps that bite and break | parallel | cloud | T-059, T-065, T-082 | merged |
-| T-069 | The Smith in a real match | serial | cloud | T-066, T-076, T-079, T-080, T-092 | review |
+| T-069 | The Smith in a real match | serial | cloud | T-066, T-076, T-079, T-080, T-092 | merged |
 | T-070 | The Forged Guard | serial | cloud | T-069, T-110, T-112 | todo |
 | T-071 | Measure the pace again | serial | cloud | T-066, T-068, T-070, T-076 | todo |
 | T-072 | Minions and camps answer at once | parallel | cloud | T-059 | merged |
 | T-073 | See the whole match in Unity | serial | pc | T-049, T-072, T-081 | merged |
-| T-074 | Tell the player what things are worth | serial | pc | T-070, T-088, T-091, T-099, T-104, T-112, T-113, T-114, T-117 | todo |
+| T-074 | Tell the player what things are worth | serial | pc | T-070, T-088, T-091, T-099, T-104, T-112, T-113, T-114, T-117, T-119 | todo |
 | T-075 | Jinwoo, a face worth a close-up | parallel | cloud | T-058 | merged |
 | T-076 | The bounty, as League does it | serial | cloud | T-061, T-067 | merged |
 | T-077 | What ping we build for | parallel | cloud | T-030 | merged |
@@ -111,16 +111,17 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-099 | The end of a match | serial | cloud | T-088, T-091 | review |
 | T-102 | Stats and levels, as plain rules | parallel | cloud | none | merged |
 | T-103 | Every press counts | serial | cloud | T-092 | review |
-| T-104 | Attack-move, and heroes that hit back | serial | cloud | T-070, T-103, T-111, T-112 | todo |
+| T-104 | Attack-move, and heroes that hit back | serial | cloud | T-070, T-103, T-111, T-112, T-119 | todo |
 | T-105 | Kite's Turn without split-second timing | serial | cloud | T-086, T-110, T-112 | todo |
-| T-109 | Items and the shop, as plain rules | parallel | cloud | T-102 | review |
-| T-110 | Stats and levels alive in the match | serial | cloud | T-069, T-086, T-092, T-102, T-103, T-095, T-097, T-098, T-109, T-116, T-118 | todo |
+| T-109 | Items and the shop, as plain rules | parallel | cloud | T-102 | merged |
+| T-110 | Stats and levels alive in the match | serial | cloud | T-069, T-086, T-092, T-102, T-103, T-095, T-097, T-098, T-109, T-116, T-118, T-119 | todo |
 | T-112 | Attack speed and haste follow the sheet | serial | cloud | T-110 | todo |
 | T-111 | One look for the whole screen | serial | cloud | T-099 | in flight |
 | T-113 | The shop on screen | parallel | cloud | T-099 | in flight |
 | T-116 | The dash starts on time | serial | cloud | T-103 | in flight |
 | T-117 | Choosing a spec on screen | parallel | cloud | T-099 | todo |
 | T-118 | Specs as plain rules | parallel | cloud | T-095, T-109 | in flight |
+| T-119 | The Smith over the network | serial | cloud | T-069, T-099, T-103, T-115, T-116, T-106 | todo |
 
 ## Phase 4
 
@@ -138,5 +139,5 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-106 | The game client can join a room | serial | cloud | T-099, T-100 | todo |
 | T-114 | Keys and settings | parallel | cloud | T-099 | review |
 | T-115 | A server in a box | parallel | cloud | none | in flight |
-| T-107 | A bare machine can build it | parallel | cloud | T-016 | review |
+| T-107 | A bare machine can build it | parallel | cloud | T-016 | merged |
 | T-108 | Kite's body and moves | parallel | cloud | T-075, T-078 | in flight |

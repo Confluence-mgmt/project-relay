@@ -1,0 +1,18 @@
+# Braum's body for the animation workshop: his skeleton, and how he holds what he holds. The files come from Tools/characters/braum.
+rig = "rig.json"                         # written by "moves.py body"
+model = "assets/braum/hero.fbx"          # in $RELAY_ANIM_HOME, with its pictures and game.pkl beside it
+source = "Project Relay, Tools/characters/braum (T-101)"
+mesh = "hero"
+costume = false
+knuckles = 0.21
+
+[textures]
+hero = { colour = "colour.png", normal = "normal.png", mask = "mask.png" }
+
+[weapons]                                # in the rest pose, x right, y forward, z up: along the haft to the blade, where the edge looks, out of the shield, up the shield
+haft = [-0.47358, 0.6961, 0.5396]
+edge = [0.50357, 0.71664, -0.48254]
+out = [-0.72259, -0.04321, 0.68992]
+up = [0.47358, 0.6961, 0.5396]
+blade = [0.60, 0.36]                     # metres from the grip: up the haft, out to the edge
+shield = [0.60, 0.40]                    # half its height and width

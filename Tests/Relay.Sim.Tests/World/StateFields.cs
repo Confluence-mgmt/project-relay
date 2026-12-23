@@ -65,6 +65,10 @@ namespace Relay.Sim.Tests.World
             {
                 Try(StatTable.Heroes.First(h => h != value), value, checksum()); // it never changes, but it can be another one
             }
+            else if (path.Contains("._sheet"))
+            {
+                // Only kept until his level or his items change. BuyingTests.The_sheet_always_follows says so.
+            }
             else if (type.IsPrimitive || type.IsEnum)
             {
                 Try(Changed(type, value!), value, checksum());

@@ -25,4 +25,5 @@
     <ProjectReference Include="../StandIns/Unity.InputSystem/Unity.InputSystem.csproj" />
     <ProjectReference Include="../StandIns/UnityEngine/UnityStandIns.csproj" />
   </ItemGroup>
+  <ItemGroup><Compile Include="Settings/**/*.cs" /></ItemGroup>
 </Project>

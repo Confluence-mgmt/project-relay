@@ -72,7 +72,7 @@ somebody who comes into sight late sees the right moment. All sheets lie in one 
     to the cursor on the first tick, and then it stays. Each parry the server confirms plays `w_parry` and the clip `jinwoo_w_hit`. From the second one in the same block
     on, a row is made `again` times its size, so his arms stay in sight.
 17. **His shadow stays on the ground.** In the air his soft shadow lies on his true place, the one the simulation has. It is the only thing that tells an enemy where he is.
-18. **If the rules move the strike of R** (`strike` in `jinwoo_r.toml`), the rows of `[[r]]` from the strike on and `[dragon] free` move with it.
+18. **If the clip of R is drawn again with another `strike`** (`jinwoo_r.toml`), the rows of `[[r]]` from the strike on and `[dragon] free` move with it. If only the rules move, the game stretches both by itself.
 
 Colour: his fire is red and gold on both teams. Who is friend or foe must come from the ground ring and the health bar, not from the fire.
 `bolt` is somebody else's shot, only for the film.

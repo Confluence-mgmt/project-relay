@@ -71,6 +71,8 @@ Bend test: the vault, legs folded under her. No tears seen at shoulder, hip or k
 | 7 | The tan corset read as a bare belly. Bright straps on the shins | Plum leather. Shins calmer |
 | Judge 2 | 5 close up, 6 at game size: "a huge step up". Hair, scarf, shoulder and cape are one patch, the draw does not show, feathers sink into the cape | |
 | 8 | The same three things | Scarf and upper cape in rust, pale gold shoulder, copper only in the hair. String and arrow 2.4 times as thick, an ivory glove on the raised arm that draws, hair blown to the other side. The string meets at three hooked fingers. The back of the cape is one surface with the rows carved out of it, so nothing can sink in. Half the groove depth in the hair, front locks a third shorter, a third turn of the scarf closes the neck |
+| Judge 3 | 5.5 close up, 7 at game size: she passes. "The cape back is now one of her best parts", the draw reads at once | |
+| 9 | Drawing arm looks bare, right shoulder a ball pinched off the arm, hair in thick pieces | A tan leather glove with cuff, seams and creases. Shoulder in one shape. Every thick lock split into two or three thin ones. Not judged again |
 
 ## Score
 
@@ -78,5 +80,33 @@ Bend test: the vault, legs folded under her. No tears seen at shoulder, hip or k
 |---|---:|---:|
 | Round 1 | 5.5 | 4.5 |
 | Round 2 | 5 | 6 |
+| Round 3 | 5.5 | 7 |
 
-The bar is 7 for both. The third verdict stands here when it is given.
+The bar was 7 for both. Close up she misses it. The orchestrator let her go on to her moves: details come in the polish phase. Still open from the judge: the string
+crosses her face, skin, boots, the feathers on the bow.
+
+@GATES@
+
+## Her moves
+
+Clips in `Tools/animation/kite/clips`. How to look at them and change them: `Tools/animation/kite/README.md`. No blind judge has seen them yet.
+
+| Clip | Ticks | Lands | What you see |
+|---|---:|---|---|
+| `kite_idle` | 88, loops | | Arrow on the string, chest open, cape and hair in the wind. Weight from foot to foot, she looks left and right |
+| `kite_run` | 18, loops | | Quick long steps, body thrown forward, the bow low at her left |
+| `kite_shot` | 23 | windup of the basic | Up and drawn in four ticks, a breath, let go. The string hand flies back, goes to the quiver and lays the next arrow on |
+| `kite_shot_walk` in 8 directions | 23 | same | The same arms on running legs. The rules let her walk from the tick after the shot |
+| `kite_q` Thread | 25 | release tick | Drops into a long low stance, the bow almost flat |
+| `kite_w` Turn | 22, today 13 | spins as long as the rules block | One full spin on the ball of the foot |
+| `kite_e` Vault | 22 | lands as the rules say | Off on the first tick, legs folded, down low on the left foot with the arrow up |
+| `kite_r` Rail | 46 | release tick | Plants her feet, lifts the bow to the sky, brings it down drawn, aims, and the shot throws her open |
+| `kite_stun`, `kite_death`, `kite_victory` | 44 loops, 54, 84 | | Everything hangs. Struck back, knees, down on her side. Bow arm to the sky, then calm |
+
+- **No hit tick is typed as a fact.** A clip says for which tick it was drawn, the rules say where it goes. Tests move the rules and the moves follow.
+- **Turn** is drawn for 15 ticks, the proposal in `docs/design/GUARD.md`. Today's rules block for 6, so the whole spin takes a fifth of a second and is hard to see. That is the best reason for the proposal.
+- **Feet:** measured on every quarter tick with the ground she covers: 1.3 cm at most.
+- **Nothing goes through anything:** bow, arrow, arms, head and body are measured against each other, inside each move and where one runs into the next. Cape and hair are kept out of her body as they swing.
+- **Her shots** (`shots.py`, for the film only): jade light and saffron feathers, painted from numbers. Thread leaves its line in the air, Rail shows its lane first, as wide and as long as the rules hit.
+- **For Unity:** hide the arrow through the bone `arrow`. The exporter must do without a `hair` mesh, hers is part of the body. Not done yet.
+- **Film:** `/home/claude/keep/kite-moves/kite-beside-jinwoo-and-braum.mp4`, outside the repo.

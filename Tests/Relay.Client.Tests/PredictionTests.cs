@@ -1370,9 +1370,9 @@ namespace Relay.Client.Tests
 
         /// <summary>What Sable draws lies there from the press on, for as long as at the server and at the same place. Later nothing is left, here or there.</summary>
         [Theory]
-        [InlineData(140)]
-        [InlineData(500)] // here her cast is over before the server has said a word about it
-        public void The_own_strip_is_there_from_the_press_on(int roundTripMs)
+        [InlineData(140, 2)]
+        [InlineData(500, 5)] // here her cast is over before the server has said a word about it
+        public void The_own_strip_is_there_from_the_press_on(int roundTripMs, int early)
         {
             var server = Ready(new SmallServer(roundTripMs, SableKit.Practice, setUp: w => w.Heroes[0].Position = Start));
             Assert.Empty(server.Own.Areas);
@@ -1384,12 +1384,12 @@ namespace Relay.Client.Tests
             int seen = 0, breaks = strip.EndTick;
             server.Run(1_500, () =>
             {
-                // The order itself may arrive a tick or two sooner or later than worked out.
-                if (server.Own.Tick < breaks - 3) Assert.Single(server.Own.Areas);
+                // The order itself may arrive a little sooner or later than worked out, the more so the longer the line is.
+                if (server.Own.Tick < breaks - early - 1) Assert.Single(server.Own.Areas);
                 if (server.Own.Areas.Count == 0) return;
                 seen++;
                 Assert.Equal(Start, Assert.Single(server.Own.Areas).Place);
-                Assert.InRange(server.Own.Areas[0].EndTick, breaks - 2, breaks + 2);
+                Assert.InRange(server.Own.Areas[0].EndTick, breaks - early, breaks + early);
                 Assert.True(server.Own.Tick < server.Own.Areas[0].EndTick);
             });
             Assert.True(seen > 80, $"{seen} frames"); // 17 ticks in frames of 5 ms

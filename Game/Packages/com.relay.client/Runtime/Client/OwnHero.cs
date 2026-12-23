@@ -371,6 +371,7 @@ namespace Relay.Client
                 Clear(hero);
                 if (!(snapshot.Find(hero.EntityId) is HeroSnapshot seen)) continue;
                 hero.Hp = seen.Hp;
+                hero.BrushRevealEndTick = int.MaxValue; // whoever is shown is seen, also in brush
                 hero.Position = seen.Position;
                 if (Direction.TryFrom(seen.Facing, out var facing)) hero.Facing = facing;
                 if (hero.Seat == _seat && hero.IsAlive) LoadOwn(hero, seen, snapshot.Own!);
@@ -555,6 +556,7 @@ namespace Relay.Client
             hero.BufferedCast = null;
             hero.Statuses = Array.Empty<Status>();
             hero.Guard = null;
+            hero.BrushRevealEndTick = 0;
             hero.NextSearchTick = 0;
             default(Way).GiveTo(hero);
         }

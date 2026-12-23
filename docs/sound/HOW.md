@@ -60,6 +60,9 @@ T-133. `Game/Assets/Relay/Runtime/Sound`, tested in `SoundTests` with a stand-in
 
 - **My own press.** The sleeve, the leap and the heel sound with my own picture, before the server has answered. Whether a blow hit, was blocked, stunned or killed is heard only on the server's word, as it is seen (`docs/MUST-HOLD.md`, line 3).
   With a bad connection the knock of my own punch is therefore late by the way there and back, exactly like its flash.
+- Kite's Turn is over at once, so nothing plays it ahead. It is heard on the press when it is ready and nothing holds her, and not again when the answer comes.
+- After a gap, a window that hung or a connection that did, the past is not made up for: what the server says of a time more than half a second ago is not heard,
+  and a sound that is 0.12 s late is dropped.
 - One blow on five minions is one knock: a hero is heard before a gate, a gate before a camp, a camp before a minion.
 - A block that rings is the first of its kind in 3 seconds or in the same raised guard. What was cut short stops within 60 ms, what was still to come is not heard.
 - Nothing is heard of who is in the fog: the server does not tell it. The Smith's coming, his fall and his end, and a gate, are heard on the whole map, quietly.

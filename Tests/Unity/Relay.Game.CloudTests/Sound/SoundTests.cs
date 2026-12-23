@@ -207,9 +207,11 @@ namespace Relay.Game.Tests
             frame.SetValue(null, usual);
         }
 
-        [Test]
-        public void After_a_hang_the_past_is_not_heard()
+        [TestCase(true)]
+        [TestCase(false)]
+        public void After_a_hang_the_past_is_not_heard(bool hasBodies)
         {
+            if (!hasBodies) screen.ShowBodiesOf(_ => false);
             Join();
             Play(110);
             AudioSource.Played.Clear();
@@ -234,6 +236,23 @@ namespace Relay.Game.Tests
             Hang(2);
             for (int i = 0; i < 60; i++) Engine.Frame();
             Assert.LessOrEqual(All("swing").Length, 1);
+        }
+
+        /// <summary>However long the frame was in which he began: the heel is heard on its tick, and not earlier by that frame.</summary>
+        [Test]
+        public void A_long_frame_moves_no_sound()
+        {
+            Join();
+            Play(112);
+            AudioSource.Played.Clear();
+            server.Happen(112, 9, Foe, 0, SimEventKind.CastStarted, (int)AbilitySlot.R);
+            server.Show(112, Near());
+            Hang(0.3);
+            Act kick = screen.Bodies.Stage.Actor(Foe).Newest;
+            double heel = Engine.Seconds + (kick.Start + 12 - screen.Bodies.Stage.Actor(Foe).Time) * Tick;
+            Assert.Greater(heel, Engine.Seconds + 0.05);
+            for (int i = 0; i < 40; i++) Engine.Frame();
+            Assert.AreEqual(heel, The("r_kick").At, 1.1 * Frame);
         }
 
         [Test]

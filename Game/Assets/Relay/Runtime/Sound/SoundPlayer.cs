@@ -107,7 +107,7 @@ namespace Relay.Game
         public void Play(Sound sound, double inSeconds = 0, float gain = 1f, float side = 0f, float hertz = SoundTable.DullNear, int owner = Nobody, int take = 0)
         {
             SoundDef def = SoundTable.Sounds[(int)sound];
-            if (gain < 0.001f || inSeconds < -LatestSeconds || waitingCount == waiting.Length) return;
+            if (gain < 0.001f || waitingCount == waiting.Length) return;
             float pitch = (float)Math.Pow(2, (chance.NextDouble() * 2 - 1) * def.Pitch / 12);
             // Its own start is before its moment. When there is no time left for that, the moment waits rather than lose its beginning.
             waiting[waitingCount++] = new Order

@@ -28,6 +28,8 @@ namespace Relay.Tools.Tests.Matrix
         private static MatrixHero Hero(string id = "plain", BasicAttackDef? basic = null, AbilityDef? q = null, AbilityDef? w = null, AbilityDef? e = null, AbilityDef? r = null, int hp = 1_000) =>
             new MatrixHero(id, new HeroDef(hp, 5_000, 500, basic ?? Jab, q, w, e, r));
 
+        private static readonly MatrixHero SlowFist = new MatrixHero("slow fist", new HeroDef(1_000, 3_000, 500, new BasicAttackDef(100, 2_000, 40, 20, 0)));
+
         private static AbilityDef Strike(int tick, int damage = 100, int control = 0, int range = 2_500, HitStatus? status = null, DashDef? dash = null) =>
             new AbilityDef(200, control == 0 ? tick + 6 : control, strikes: new StrikeDef(tick, 1, 0, damage, range, 40, status), dash: dash);
 
@@ -124,10 +126,10 @@ namespace Relay.Tools.Tests.Matrix
         [Fact]
         public void Who_can_still_hit_someone_who_walks_away()
         {
-            // His blow comes on 16, and he may be 2 m out of reach then. Someone at 3.5 m a second is 17 steps, 1,983 mm, further away by that time.
+            // His blow comes on 16, and he may be 350 mm out of reach then. Someone as fast as he is stays only the one step ahead that he began with.
             var fist = new BasicAttackDef(100, 2_000, 30, 16, 0);
             var slow = new MatrixHero("slow", new HeroDef(1_000, 3_500, 500, fist));
-            var fast = new MatrixHero("fast", new HeroDef(1_000, 6_000, 500, fist)); // 3,400 mm in the same time
+            var fast = new MatrixHero("fast", new HeroDef(1_000, 6_000, 500, fist)); // 3,400 mm in that time, and he steps 1,867 after him
             var rows = FrameData.Chases(new[] { slow, fast });
             Assert.Equal(new[] { 2_000, 0 }, rows[0].FurthestMm);
 
@@ -141,7 +143,7 @@ namespace Relay.Tools.Tests.Matrix
             var found = Of(slow, fast);
             Assert.NotEmpty(found);
             Assert.All(found, f => Assert.Equal((0, 0, 16), (f.Side, f.Offset, f.Tick)));
-            Assert.Contains(found, f => f.Scene.DistanceMm == 2_000 && f.Amount == 3_400);
+            Assert.Contains(found, f => f.Scene.DistanceMm == 2_000 && f.Amount is > 1_500 and < 1_570);
             Assert.All(Of(fast, slow), f => Assert.Equal(1, f.Side));
             Assert.Equal(found.Length, Of(fast, slow).Length);
             Assert.Empty(Of(slow, new MatrixHero("other", slow.Def)));
@@ -212,8 +214,8 @@ namespace Relay.Tools.Tests.Matrix
                 case FlagKind.BlockCostsMore:
                     return (Hero("quick", new BasicAttackDef(20, 2_000, 10, 3, 0), q: Strike(6)), "basic", Hero("statue", w: Guard(control: 40)), "W", null);
                 case FlagKind.WalksOutOfIt:
-                    // He stands 20 ticks for his blow, and the other one walks 3.5 m meanwhile.
-                    return (Hero("slow fist", new BasicAttackDef(100, 2_000, 40, 20, 0)), "basic", plain, "basic", null);
+                    // His blow takes 20 ticks. The other one walks 3.5 m meanwhile, and he steps only 2 m after him.
+                    return (SlowFist, "basic", plain, "basic", null);
                 case FlagKind.OrderEaten:
                     // As it was before ruling R73: any press in a stun is refused.
                     return (stunner, "Q", Hero("guard", w: Guard()), "W", PlantedStages.After((world, tick) =>
@@ -525,7 +527,7 @@ namespace Relay.Tools.Tests.Matrix
             var busy = Hero("busy", q: Strike(5, control: 50));
             Assert.Equal(new[] { "stunner Q" }, CausesOf(Stunner(4), "Q", busy, "Q", FlagKind.StunNotFelt));
             Assert.Equal(new[] { "busy Q" }, CausesOf(Stunner(20), "Q", busy, "Q", FlagKind.StunNotFelt));
-            Assert.Equal(new[] { "slow fist basic" }, CausesOf(Hero("slow fist", new BasicAttackDef(100, 2_000, 40, 20, 0)), "basic", Hero(), "basic", FlagKind.WalksOutOfIt));
+            Assert.Equal(new[] { "slow fist basic" }, CausesOf(SlowFist, "basic", Hero(), "basic", FlagKind.WalksOutOfIt));
 
             // 400 ms of stun leave 11 ticks after the hit, one less than two times what is felt: too short by itself. One tick more is not.
             Assert.Equal(new[] { "stunner Q" }, CausesOf(Stunner(12), "Q", busy, "Q", FlagKind.StunNotFelt));

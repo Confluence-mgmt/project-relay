@@ -1,0 +1,2 @@
+echo 'using Relay.Content; using Relay.Sim; namespace Relay.Server.Tests { public class ZRoom { [Fact] public void Z() { string l=""; var g = MatchMaps.Crossroads.Map.GridOf(500,0); foreach (var p in new Vec2[]{new(-21_021,13_771),new(-21_500,14_100)}) l+=$"{p} {g.Fits(p)}\n"; Assert.Fail(l);}}}' > Tests/Relay.Server.Tests/ZRoom.cs
+dotnet test Tests/Relay.Server.Tests --filter "FullyQualifiedName~ZRoom" 2>&1 | grep -E "error|True|False"

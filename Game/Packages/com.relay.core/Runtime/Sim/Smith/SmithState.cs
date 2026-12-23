@@ -63,7 +63,7 @@ namespace Relay.Sim
         /// <summary>The earliest start first, on one tick the lowest id first. Who starts first is done first. The order of the ids decides nothing between teams.</summary>
         public IReadOnlyList<SmithClaim> Claims => _claims ?? Array.Empty<SmithClaim>();
 
-        /// <summary>The latest reward of the blue team. It stays here after its wave.</summary>
+        /// <summary>What the last claim gave the blue team, null when it was red's. It stays here after its wave.</summary>
         public SmithRam? BlueRam { get; }
 
         /// <summary>The same for the red team.</summary>
@@ -187,7 +187,7 @@ namespace Relay.Sim
                 else redWon = won;
                 events.Add(new SmithEvent(SmithEventKind.Claimed, claim.HeroId, team, lane: lane));
             }
-            if (events.Count > 0) return new SmithTurn(Gone(blueWon ?? BlueRam, redWon ?? RedRam), events);
+            if (events.Count > 0) return new SmithTurn(Gone(blueWon, redWon), events);
 
             var claims = new List<SmithClaim>();
             foreach (var claim in Claims)

@@ -61,6 +61,14 @@ namespace Relay.Sim.Tests.Smith
             Assert.Equal((1, 1), (match.Smith.BrokenSeals, match.Told.Count(e => e.Kind == SealBroken)));
             Assert.Single(match.Events, e => e.Kind == SimEventKind.Blocked);
 
+            // A return that is blocked while his strike is under way is no block of the strike.
+            match = new SmithMatch(4_499).Put(1, 0, -5_000).Until(4_651).Put(1, 0, 20_000).Put(4, 0, 15_000).Until(4_652);
+            match.World.FireShot(1, 99, Team.Red, SmithWaves.Return, new Vec2(5_000, 15_000), Direction.From(new Vec2(-1, 0)), wave: WaveKind.Return);
+            match.Send(4, Verb.CastW, x: 1).Until(4_700);
+            Assert.Single(match.Events, e => e.Kind == SimEventKind.Blocked && e.TargetId == 4);
+            Assert.True(match.Smith.WaveIsOpen);
+            Assert.Equal(0, match.Smith.BrokenSeals);
+
             // Two who both hold their arms up: the first one stops it, and the other one meets nothing.
             match = new SmithMatch(4_499).Put(1, 0, 5_000).Put(4, 0, 7_000).Until(4_620).Send(1, Verb.CastW, y: 1).Send(4, Verb.CastW, y: -1).Until(4_669);
             Assert.Equal(1, Assert.Single(match.Told, e => e.Kind == SealBroken).HeroId);
@@ -115,6 +123,13 @@ namespace Relay.Sim.Tests.Smith
             Assert.Equal(new[] { (1, 4), (1, 5) }, match.Events.Where(e => e.Kind == SimEventKind.Damage).Select(e => (e.SourceId, e.TargetId)).OrderBy(x => x));
             Assert.Empty(match.World.Projectiles);
 
+            // The very end of its way. Whoever braces himself takes less, as of every hit.
+            Assert.Equal(1_056, Thrown(m => m.Put(6, 0, 21_500)).Until(4_720)[6].Hp);
+            int whole = BraumKit.Hero.MaxHp * 12 / 100, taken = BraumKit.Hero.W!.Guard!.Value.Brace!.Value.TakenBp;
+            var braced = Heroes(BraumKit.Hero).Put(1, 0, 5_000).Put(5, 0, 12_000).Until(4_640).Send(1, Verb.CastW, y: 1).Until(4_670).Send(5, Verb.CastW, y: -1).Until(4_720);
+            Assert.InRange(taken, 1, 9_999);
+            Assert.Equal(BraumKit.Hero.MaxHp - (int)Math.Round(whole * taken / 10_000m, MidpointRounding.AwayFromZero), braced[5].Hp);
+
             // Rounded down, through a shield, and never the last HP. The push comes anyway.
             foreach (var (hp, left) in new[] { (145, 1), (144, 1), (1, 1), (146, 2) })
             {
@@ -154,6 +169,13 @@ namespace Relay.Sim.Tests.Smith
                 var match = new SmithMatch(4_499).Put(first, 0, 5_000).Put(second, 0, 8_000).Until(4_700);
                 Assert.Equal((1_020, 1_200), (match[first].Hp, match[second].Hp));
             }
+            // How far and how wide it is, edges included. It is aimed at one who steps aside.
+            foreach (var (place, tick) in new[] { (new Vec2(0, 13_500), 4_669), (new Vec2(0, 13_501), 0), (new Vec2(1_500, 8_000), 4_663), (new Vec2(-1_500, 8_000), 4_663), (new Vec2(1_501, 8_000), 0) })
+            {
+                var match = new SmithMatch(4_499).Put(1, 0, 6_000).Until(4_640).Put(1, 0, -20_000).Put(4, place.X, place.Y).Until(4_700);
+                Assert.Equal(tick == 0 ? Array.Empty<int>() : new[] { tick }, match.Events.Where(e => e.Kind == SimEventKind.Damage && e.TargetId == 4).Select(e => e.Tick));
+            }
+
             // Right next to him both are touched at once. Then it is the nearer one, not the lower id.
             foreach (var (near, far) in new[] { (1, 4), (4, 1) })
             {
@@ -225,7 +247,7 @@ namespace Relay.Sim.Tests.Smith
             Assert.Equal(SmithLane.Upper, Lane(_ => { }));
             Assert.Equal(SmithLane.Lower, Lane(w => Minion(w, Team.Blue, SmithLane.Lower, -40_000)));
             Assert.Equal(SmithLane.Upper, Lane(w => { Minion(w, Team.Blue, SmithLane.Lower, 10_000); Minion(w, Team.Blue, SmithLane.Upper, 10_001); }));
-            Assert.Equal(SmithLane.Lower, Lane(w => { Minion(w, Team.Blue, SmithLane.Lower, 10_002); Minion(w, Team.Blue, SmithLane.Upper, -5); Minion(w, Team.Blue, SmithLane.Upper, 10_001); }));
+            Assert.Equal(SmithLane.Lower, Lane(w => { Minion(w, Team.Blue, SmithLane.Lower, 10_002); Minion(w, Team.Blue, SmithLane.Lower, -5); Minion(w, Team.Blue, SmithLane.Upper, 10_001); }));
             // Red walks the other way, and the minions of the enemy are no business of his.
             Assert.Equal(SmithLane.Lower, Lane(w => { Minion(w, Team.Red, SmithLane.Lower, 10_000); Minion(w, Team.Red, SmithLane.Upper, 10_001); Minion(w, Team.Blue, SmithLane.Upper, -45_000); }, hero: 4));
             // The lower gate is gone, so there it is still a long way to the core.
@@ -354,6 +376,7 @@ namespace Relay.Sim.Tests.Smith
             Ends(null, m => m.Hit(start + 30, TestField.WestEmber, 1, 50)); // a camp, a gate and a friend are no enemy hero
             Ends(null, m => m.Hit(start + 30, TestField.RedCore, 1, 50));
             Ends(null, m => m.Hit(start + 30, 4, 2, 50));
+            Ends(null, m => m.Hit(start + 30, 2, 1, 50));
             Ends(null, m => m.Put(4, 0, 3_100)); // and neither is one who only stands there
             Ends(ClaimBreak.Displaced, m => m.Hit(start + 30, TestField.WestEmber, 1, 50, push));
             Ends(ClaimBreak.LetGo, m => m.Send(1, SmithOrderKind.LetGo));
@@ -394,6 +417,12 @@ namespace Relay.Sim.Tests.Smith
             match = SmithMatch.Kneeling().Put(1, 0, 2_000).Send(1, Verb.Recall).Until(start + 3).Send(1, SmithOrderKind.Claim).Step();
             Assert.Null(match[1].RecallStartTick);
             Assert.Single(match.Smith.Claims);
+
+            match = SmithMatch.Kneeling().Put(1, 0, 2_000);
+            match[1].BufferedCast = new BufferedCast(1, AbilitySlot.E, new Vec2(1, 0), start + 9);
+            match[1].Statuses = new[] { new Status(StatusKind.Root, 4, 0, start + 9) };
+            match.Send(1, SmithOrderKind.Claim).Until(start + 61);
+            Assert.Equal(Claimed, match.Kinds.Last().Kind);
 
             // So do the arms that he holds up: they have just broken the last seal.
             match = new SmithMatch(4_499).Put(1, 0, 5_000).Until(4_640).Send(1, Verb.CastW, y: 1).Until(4_880);

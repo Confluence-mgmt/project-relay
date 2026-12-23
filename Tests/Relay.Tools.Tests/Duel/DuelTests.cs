@@ -180,7 +180,7 @@ namespace Relay.Tools.Tests
             var kinds = new HashSet<SimEventKind>();
             var used = new HashSet<(bool, AbilitySlot)>();
             var ends = new List<FinishReason>();
-            for (ulong seed = 1; seed <= 20; seed++)
+            for (ulong seed = 1; seed <= 30; seed++) // a dash out of a fist is rare, and only that is a miss
             {
                 var random = new RandomStream(seed, "random-duels");
                 int players = 2 + (int)(seed % 5);
@@ -355,7 +355,8 @@ namespace Relay.Tools.Tests
                 {
                     if (!hero.IsAlive) continue;
                     var status = new HitStatus((StatusKind)(turn % 3 + 1), turn % 3 == 0 ? 2_500 : 0, 12);
-                    var push = turn % 2 == 0 ? new HitPush(hero.Facing, 1_000) : (HitPush?)null;
+                    // Back, so that two who fight are torn apart: a blow misses only someone who is suddenly far away.
+                    var push = turn % 2 == 0 ? new HitPush(-hero.Facing, 2_000) : (HitPush?)null;
                     tick.Hits.Add(new PendingHit(world.TakeCastId(), (hero.EntityId + 2) % 6 + 1, hero.EntityId, 20, toSource: new Vec2(turn % 5 - 2, 1), status: status, push: push));
                 }
             }

@@ -68,7 +68,21 @@ often a team wins, averaged over everyone who plays that hero.
 | 1.5 m | 84 | 22 | 57 | 45 | 48 | 57 |
 | **2.0 m (now)** | **84** | **27** | **57** | **45** | **49** | **56** |
 
-In teams it brings the three closer together: Kite was too strong before, and nobody is above 60 now. **Alone against Jinwoo Kite now loses 84 of 100.**
+At rank 3 it is the same within 2, only Jinwoo beats Kite 87 instead of 84. **In teams it brings the three closer together.** Kite was too strong before, and nobody is above 60 now. Two Jinwoos and a Braum
+against two Kites and a Braum win 41, before 12. A team with two Kites still wins 62: that is her number to watch.
+
+**Alone against Jinwoo, Kite now loses 84 of 100.** No small number changes that without breaking something else (3,000 duels, 20,000 team fights each):
+
+| With 2.0 m, and also | Jinwoo beats Kite | Jinwoo beats Braum | 3v3: Jinwoo / Braum / Kite |
+|---|---:|---:|---:|
+| Kite 1,080 HP instead of 980 | 77 | 57 | 43 / 48 / 59 |
+| Vault 4.5 m instead of 3.8 | 81 | 57 | 45 / 48 / 57 |
+| Vault back after 8 s instead of 10 | 83 | 57 | 45 / 48 / 57 |
+| Kite walks 5.6 m a second instead of 5.4 | 81 | 57 | 45 / 48 / 57 |
+| Jinwoo's fist 90 instead of 100 | 81 | 39 | 43 / 49 / 57 |
+| Jinwoo 1,100 HP instead of 1,200 | 68 | 33 | 40 / 51 / 59 |
+
+So nothing was changed. Should the duel matter, 100 more HP for Kite is the smallest counterweight, and brings her to the edge in teams. The bots only fight on open ground: no wall, no minions, no gate to run to.
 ### Why Braum loses to Kite
 
 Measured before T-082, and the reason for it. "Nothing" is 0.25 m.
@@ -364,7 +378,7 @@ The foe walks straight away from the press on, and does nothing else. The furthe
 | jinwoo Q x jinwoo R | OneTickDecides | 1 | 1.8 m, both at 35% HP, the second presses 21 later, seen on tick 21: 200 damage | accepted |
 | jinwoo R x jinwoo R | OneTickDecides | 1 | 1.8 m, both at 35% HP, both press on tick 0, seen on tick 0: 420 damage | accepted |
 | jinwoo R x jinwoo R | ShotFromTheGrave | 12 | 7.5 m, both at 35% HP, the first presses 1 later, seen on tick 30: 1 ticks after the death | accepted |
-| jinwoo basic x braum E away | OneTickDecides | 1 | 2.0 m, walking away / closer, the first presses 1 later, seen on tick 1: 100 damage | **open** |
+| jinwoo basic x braum E away | OneTickDecides | 1 | 2.0 m, walking away / closer, the first presses 1 later, seen on tick 1: 100 damage | accepted |
 | jinwoo W x braum Q | OneTickDecides | 1 | 3.2 m, walking stands / around, both press on tick 0, seen on tick 0: 155 damage | accepted |
 | jinwoo E x braum Q | OneTickDecides | 2 | 4.5 m, walking closer / away, both press on tick 0, seen on tick 0: 155 damage | accepted |
 | jinwoo E x braum E away | OneTickDecides | 1 | 4.5 m, walking stands / around, the second presses 4 later, seen on tick 4: 100 damage | accepted |

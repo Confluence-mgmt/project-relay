@@ -35,6 +35,10 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-099 | The end of a match and the table on Tab | 23 Dec |
+| T-107 | A bare machine can build the project | 23 Dec |
+| T-109 | Items and the shop as plain rules | 23 Dec |
+| T-069 | The Smith is in the match: he kneels, is claimed, strikes and returns | 23 Dec |
 | T-098 | Our own playtest | 23 Dec |
 | T-092 | Jinwoo's guard is a boxer's block, a fast Dragon Kick | 23 Dec |
 | T-093 | Jinwoo's stance, his block, and a real ultimate | 23 Dec |
@@ -51,10 +55,6 @@ Acceptance cases passed: 0 of the spec's 44.
 | T-083 | Charging into a crowd without jumps | 23 Dec |
 | T-081 | Bots fill the empty seats | 23 Dec |
 | T-068 | Camps that bite and break | 23 Dec |
-| T-087 | Verdicts by cause, before hero four | 23 Dec |
-| T-078 | Jinwoo moves and hits like a champion | 23 Dec |
-| T-077 | What ping we build for | 23 Dec |
-| T-066 | Bots play a whole match to a winner | 23 Dec |
 
 Earlier ones: `docs/archive/merged-2026-12.md`.
 
@@ -68,6 +68,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 89 | 6 | 67 | 1 |
+| 93 | 6 | 67 | 1 |
 
 The first two check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.

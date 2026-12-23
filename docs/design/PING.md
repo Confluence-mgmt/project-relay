@@ -254,6 +254,14 @@ Equal lines, 500 duels for each two heroes, for each player and minute, "before"
 - **At 30 pictures a second the first order of a match got worse:** 61 to 70 of 100 were on time before, now 30 to 40. After a few orders it is the other way round.
 - **Nobody gains by it:** played again with 200 duels for each row, longer lines and lag switches still lose or change nothing.
 
+### A dash that never came (T-145)
+
+E pressed one tick before it was back: the server refused, the client dashed all the same and was put back, by up to 3.9 m at 140 ms. The snapshot only says that a press was read on one of two ticks, and on the later one it would have
+been in time. The refusal says it clearly, but it usually comes before the snapshot, and the client forgot it because nothing waited yet. Now it remembers. A refusal that is lost and comes late still leaves such a guess for a moment.
+
+200 random matches on a clean line, 40 presses each, three heroes at 30, 80 and 140 ms: no correction of 0.5 m or more, before four, up to 1.6 m. With 90 presses each there are two, 554 and 550 mm at 140 ms, in one match: he walks into somebody who stands still and pushes him along. The client takes the pushed one for somebody who
+walks on, and so he gets ahead himself. That is a guess about the other player and no refused press. It is left as it is.
+
 ### Lag switches
 
 Both at 30 ms, one of them has the switch. Uneven bot. Without a switch: 50.2.

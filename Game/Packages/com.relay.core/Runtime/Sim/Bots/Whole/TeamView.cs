@@ -208,7 +208,10 @@ namespace Relay.Sim
         /// <summary>The living ones of the other team that are seen now, lowest seat first.</summary>
         public IReadOnlyList<SeenHero> Foes { get; }
 
-        /// <summary>All three of the own team, dead or alive.</summary>
+        /// <summary>
+        /// All three of the own team, dead or alive. A bot may ask for its own, and of the others only whether they live: nobody is told the
+        /// cooldowns and orders of his friends.
+        /// </summary>
         public IReadOnlyList<OwnHero> Own { get; }
 
         /// <summary>Solo, jungle, carry. The scoreboard counts deaths, so everybody knows.</summary>

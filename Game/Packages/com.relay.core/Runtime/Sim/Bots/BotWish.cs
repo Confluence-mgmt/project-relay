@@ -16,6 +16,9 @@ namespace Relay.Sim
 
         /// <summary>Claim the Smith.</summary>
         Claim = 4,
+
+        /// <summary>Stand still until it is home. Bots of a whole match only.</summary>
+        Recall = 5,
     }
 
     /// <summary>What a bot wants. Like the command of a player it never says what happens. Unused fields are zero.</summary>
@@ -41,6 +44,7 @@ namespace Relay.Sim
         internal static BotWish Walk(Vec2 place) => new BotWish(BotWishKind.Walk, place: place);
         internal static BotWish Attack(int targetId) => new BotWish(BotWishKind.Attack, targetId);
         internal static BotWish Cast(BotAttack attack) => new BotWish(BotWishKind.Cast, slot: attack.Slot, aim: attack.Aim);
+        internal static BotWish Recall() => new BotWish(BotWishKind.Recall);
         internal static BotWish Claim() => new BotWish(BotWishKind.Claim);
 
         internal void WriteTo(StateHasher hasher)

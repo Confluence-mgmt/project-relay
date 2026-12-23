@@ -29,7 +29,9 @@ namespace Relay.Client.Tests
             Client = new MatchClient(_channel, MatchId, 0, new OwnHeroRules(heroes, map));
             Client.Own!.Corrected += Corrections.Add;
             Client.Update(0);
-            _down.Add((2 * _oneWayMs + joinMs, new SeatMessage(0)));
+            // The real server reads a join on a tick, like everything else.
+            long readMs = (_oneWayMs * Simulation.TicksPerSecond + 999) / 1000 * 1000 / Simulation.TicksPerSecond;
+            _down.Add((Math.Max(_oneWayMs, readMs) + _oneWayMs + joinMs, new SeatMessage(0)));
         }
 
         public MatchClient Client { get; }

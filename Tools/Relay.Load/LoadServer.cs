@@ -20,9 +20,10 @@ namespace Relay.Load
     /// <summary>What one match cost its server. Bytes are those of our own messages, for all players together, as the server saw them.</summary>
     /// <param name="WorkMs">All the time in which it was busy with ticks.</param>
     /// <param name="WorkByMinute">The average tick of each minute, in milliseconds.</param>
+    /// <param name="MissedByMinute">Ticks that began a whole tick late or more. In the first minute .NET still compiles what is used often.</param>
     /// <param name="CpuMs">Of the whole process while it played, with the network and the cleaning of memory.</param>
     /// <param name="StartMs">Of processor time, before it was ready.</param>
-    public sealed record LoadResult(bool IsOver, long Ticks, long Late, long Missed, int GivenUp, double WorstLateMs, double WorkMs, double WorstWorkMs, double[] WorkByMinute, double CpuMs, double StartMs,
+    public sealed record LoadResult(bool IsOver, long Ticks, long Late, long Missed, int GivenUp, double WorstLateMs, double WorkMs, double WorstWorkMs, double[] WorkByMinute, long[] MissedByMinute, double CpuMs, double StartMs,
         long MemoryBytes, double Seconds, int Players, long SentBytes, long SentPackets, long HeardBytes, long HeardPackets, string End)
     {
         /// <summary>Of one core.</summary>
@@ -60,6 +61,7 @@ namespace Relay.Load
             var clock = Stopwatch.StartNew();
             var ticks = new TickClock();
             var byMinute = new List<double>();
+            var missedByMinute = new List<long>();
             double workMs = 0, worstWork = 0, minuteWork = 0, cpuBefore = 0, beganMs = 0;
             long minuteTicks = 0;
             bool isCounting = false;
@@ -101,7 +103,7 @@ namespace Relay.Load
             if (minuteTicks > 0) EndMinute();
             self.Refresh();
             double lasted = (clock.Elapsed.TotalMilliseconds - beganMs) / 1000;
-            var result = new LoadResult(host.Result!.Outcome != MatchOutcome.Void, ticks.Ticks, ticks.Late, ticks.Missed, ticks.GivenUp, ticks.WorstMs, workMs, worstWork, byMinute.ToArray(),
+            var result = new LoadResult(host.Result!.Outcome != MatchOutcome.Void, ticks.Ticks, ticks.Late, ticks.Missed, ticks.GivenUp, ticks.WorstMs, workMs, worstWork, byMinute.ToArray(), missedByMinute.ToArray(),
                 self.TotalProcessorTime.TotalMilliseconds - cpuBefore, startMs, OwnMemory(self), lasted, people,
                 lines.Sum(l => l.SentBytes), lines.Sum(l => l.SentPackets), lines.Sum(l => l.HeardBytes), lines.Sum(l => l.HeardPackets), $"{host.Result.Outcome} {host.Result.Reason} on tick {host.World.Tick}");
             Console.Out.WriteLine(Result + JsonSerializer.Serialize(result));
@@ -110,6 +112,7 @@ namespace Relay.Load
             void EndMinute()
             {
                 byMinute.Add(minuteWork / minuteTicks);
+                missedByMinute.Add(ticks.Missed - missedByMinute.Sum());
                 (minuteWork, minuteTicks) = (0, 0);
             }
         }

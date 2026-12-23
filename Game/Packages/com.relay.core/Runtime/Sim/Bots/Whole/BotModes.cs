@@ -101,6 +101,7 @@ namespace Relay.Sim
             var memory = scene.Memory;
             if (scene.HpPercent >= FullPercent) memory.IsGoingHome = false;
             else if (scene.HpPercent < scene.Skill.HomePercent) memory.IsGoingHome = true;
+            else if (scene.HasSense && scene.IsLastMomentToLeave()) memory.IsGoingHome = true;
             // Who plans ahead does not wait for the last moment, but goes when nothing is lost by it.
             else if (scene.HasPlan && scene.HpPercent < CalmPercent && !scene.NearestFoe(BotScene.FightMm).HasValue && memory.CampId == EntityIds.None)
                 memory.IsGoingHome = true;
@@ -191,6 +192,8 @@ namespace Relay.Sim
                 int distance = scene.DistanceTo(foe.Place);
                 if (distance > SeekMm || IsGone(scene, foe, distance)) continue;
                 bool isKill = foe.Hp <= BotKit.DamageIn(scene.Me, KillTicks, scene.CanPress) && !scene.DangerAt(foe.Place, minionsHelp: false).HasValue;
+                // He stands under his gate, and nobody else is there to take its shots.
+                if (!isKill && scene.HasSense && scene.DangerAt(foe.Place).HasValue) continue;
                 long score = (long)foe.Hp + distance / 10;
                 if (score >= lowest) continue;
                 lowest = score;
@@ -203,7 +206,7 @@ namespace Relay.Sim
         /// <summary>He runs, he is out of reach, and there is nothing left to catch him with. Following him across the map is for beginners.</summary>
         private static bool IsGone(BotScene scene, in SeenHero foe, int distance)
         {
-            if (!scene.HasPlan || distance <= scene.Me.Def.Basic.RangeMm + 1_200) return false;
+            if (!scene.HasSense || distance <= scene.Me.Def.Basic.RangeMm + 1_200) return false;
             Vec2 later = scene.Memory.Ahead(foe.Index, Simulation.TicksPerSecond);
             if (scene.DistanceTo(later) < distance + scene.Me.Def.SpeedMmPerSec / 2) return false;
             for (int i = 0; i < AbilitySlots.Count; i++)
@@ -337,7 +340,8 @@ namespace Relay.Sim
             foreach (var structure in scene.View.Structures)
                 if (IsTarget(scene, structure) && (structure.Lane ?? lane) == lane && scene.DistanceTo(structure.Place) < LookMm
                     && scene.CountMinions(true, structure.Place, structure.ReachMm) > 0) return BotWish.Attack(structure.Id);
-            if (scene.NearestFoe(CloseMm) is SeenHero foe) return BotKit.Against(scene, foe, true) ?? BotWish.Attack(foe.Id);
+            // Not under his gate before the wave is there.
+            if (scene.NearestFoe(CloseMm) is SeenHero foe && !(scene.HasSense && scene.DangerAt(foe.Place).HasValue)) return BotKit.Against(scene, foe, true) ?? BotWish.Attack(foe.Id);
             if (Lanes.NearestMinion(scene, WaveMm) is SeenMinion minion) return Lanes.Strike(scene, minion, 1) ?? BotWish.Attack(minion.Id);
             return Lanes.Play(scene, lane);
         }

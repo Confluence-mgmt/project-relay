@@ -150,7 +150,7 @@ namespace Relay.Sim
             if (view.Tick < _moodUntil) return;
             _moodUntil = view.Tick + MoodTicks;
             MisjudgePercent = Error(skill.MisjudgePercent);
-            HasPlan = Happens(skill.PlanPercent);
+            HasPlan = Happens(view.Tick >= BotSkill.LateTick ? skill.LatePlanPercent : skill.PlanPercent);
         }
 
         /// <summary>Anything from minus to plus this, each as likely.</summary>

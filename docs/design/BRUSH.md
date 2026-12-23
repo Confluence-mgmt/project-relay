@@ -31,7 +31,7 @@ The bots never tried it, so a throwaway one did: a Kite who stands at the lane e
 | Old map, new rule | 56% | 3,300 | 2,100 |
 | **New map, new rule** | **62%** | **3,300** | 2,100 |
 
-So Michael is right: 46% more damage for standing in a bush. Either change alone takes that away. We take both: the map, because the lane should be readable, and the rule, because heroes with more reach than 7 m will come, and Thread and Rail reach further already.
+So Michael is right: 46% more damage for standing in a bush. Either change alone takes that away. We take both: the map, because the lane should be readable, and the rule, because Thread and Rail already reach further than 7 m, and later heroes may too.
 
 ## How others do it
 
@@ -39,7 +39,7 @@ So Michael is right: 46% more damage for standing in a bush. Either change alone
 |---|---|---|
 | League | [39 patches](https://wiki.leagueoflegends.com/en-us/Brush) on the big map, lanes included. You see into one only from inside, or with a ward | [An attack or a targeted spell out of it shows a small area around you for 2 seconds](https://wiki.leagueoflegends.com/en-us/Fog_of_war) |
 | League, what they changed | For 2024 Riot [moved the brush of the middle lane outwards and that of the top lane into the river](https://www.leagueoflegends.com/en-us/news/dev/dev-season-2024-map-changes/), to give the one in the lane more time to see a jungler coming | |
-| Dota | No brush. [Trees](https://dota2.fandom.com/wiki/Trees) stand in the forests between the lanes and take the sight away, and anyone can cut them down | [2 seconds as well](https://liquipedia.net/dota2/Fog_of_war), and every further attack starts them again |
+| Dota | No brush. [Trees](https://dota2.fandom.com/wiki/Trees) stand in the forests between the lanes and take the sight away, and they can be cut down | [2 seconds as well](https://liquipedia.net/dota2/Fog_of_war), and every further attack starts them again |
 
 Both have an answer that we do not have: wards, and cutting trees. Without one, a bush at the lane is stronger here than there. I found no public number for how far brush should be from a lane.
 

@@ -12,9 +12,11 @@ namespace Relay.Server.Tests
     /// </summary>
     public class HackerProbeTests
     {
+        private static readonly Vec2 InBrush = new(-20_000, 13_250);
+
         private static readonly Vec2[] Spots =
         {
-            new(-20_000, 15_500), new(-20_000, 13_250), new(-18_500, 14_000), new(-21_750, 12_250), new(-23_500, 14_500), new(-17_000, 13_500),
+            new(-20_000, 16_500), InBrush, new(-18_500, 14_000), new(-24_500, 14_500), new(-15_000, 19_000), new(-13_000, 20_500),
             new(-15_000, 14_000), new(-21_000, 9_500), new(-16_500, 8_000), new(-21_000, 2_500), new(-26_000, 6_000), new(-27_000, 13_000),
         };
 
@@ -50,7 +52,8 @@ namespace Relay.Server.Tests
                 int target = random.Next(4) switch { < 2 => (isBlue ? 4 : 1) + random.Next(3), 2 => 21 + random.Next(6), _ => 101 + random.Next(16) };
                 return (Verb.AttackTarget, target, default);
             }
-            if (k < 75) return (Verb.Move, 0, Place(random, isBlue));
+            // Brush is small, so red often runs right into it. That is where hunts end.
+            if (k < 75) return (Verb.Move, 0, !isBlue && random.Next(2) == 0 ? InBrush : Place(random, isBlue));
             if (k < 97) return (Verb.CastQ + random.Next(4), 0, new Vec2(random.Next(12_001) - 6_000, random.Next(12_001) - 6_000));
             return (random.Next(2) == 0 ? Verb.Stop : Verb.Hold, 0, default);
         }
@@ -155,7 +158,7 @@ namespace Relay.Server.Tests
 
             int[] probes = new int[3];
             int chased = 0, wentHome = 0, ticks = 0, told = 0;
-            for (ulong seed = 1; seed <= 20; seed++) // brush is small, and hunts end in it more rarely
+            for (ulong seed = 1; seed <= 16; seed++)
             {
                 var random = new RandomStream(seed, "probe");
                 var world = start.Clone();

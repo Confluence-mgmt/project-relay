@@ -19,7 +19,7 @@ A match has units, gold and an end only with a `MatchField`: roads, gates, cores
 | 1 to 6 | Heroes, seat + 1 |
 | 11 to 16 | Blue core, upper gate, lower gate, then red in the same order (blue + 3) |
 | 21 to 26 | West Fang, Shell, Ember, then east (west + 3) |
-| 31 | Kept free for the Smith |
+| 31 | The Smith, as the source of his strikes. He is no unit: `TryFind` finds nobody |
 | 101 and up | Minions. Spawn a wave foremost first, in the same order for both teams |
 
 ## State (`WorldState`)
@@ -39,6 +39,7 @@ A match has units, gold and an end only with a `MatchField`: roads, gates, cores
 | T-052 | `Camps` | `CampStage`, `CampsState` (`world.CampsMemory`), `CampPath` |
 | T-053 | `Economy` | `EconomyStage`, `EconomyState` (`world.EconomyMemory`) |
 | T-054 | `Ending` | `EndingStage`, `EndingState` (`world.EndingMemory`) |
+| T-069 | `Smith` | `SmithStage`. His state is `SmithState` in `Sim/Smith` (`world.SmithMemory`) |
 
 - Every field also goes into `WriteTo`, arrays into `Clone`. Tests catch a forgotten one.
 - `MinionPath` and `CampPath` are structs, so an array in them is null until you set it. Treat null as empty: write length 0.
@@ -49,9 +50,10 @@ A match has units, gold and an end only with a `MatchField`: roads, gates, cores
 ## One tick (* only with a field)
 
 1. Accept, Expire, `Economy.ReturnHeroes`*, `Lanes.SpawnWaves`*
-2. ApplyOrders, StartCasts, UpdateAttacks, Reveal, MoveDashes, Move, `Lanes.Act`*, `Camps.Act`*, ReleaseAttacks, ReleaseCasts, reveal
+2. ApplyOrders, StartCasts, `Smith.Halt`* (F), UpdateAttacks, Reveal, MoveDashes, Move, `Lanes.Act`*, `Camps.Act`*, `Smith.Strike`*, ReleaseAttacks,
+   ReleaseCasts, reveal
 3. FlyShots, `Economy.RunFountains`*, ResolveHits
-4. `Lanes.AfterHits`* (help an ally), `Camps.AfterHits`* (HP for a kill), `Economy.Settle`* (gold, death times, then ranks),
+4. `Lanes.AfterHits`* (help an ally), `Camps.AfterHits`* (HP for a kill), `Smith.Claim`*, `Economy.Settle`* (gold, death times, then ranks),
    `Ending.Judge`*, close (fallen gates open the way, dead minions leave)
 
 ## Hurting someone
@@ -84,12 +86,13 @@ A match has units, gold and an end only with a `MatchField`: roads, gates, cores
 
 ## Notes for each ticket
 
-- **T-051:** `tick.Field.Road(team, lane)` starts at the team's own core. The Smith's extra rams will join in `SpawnWaves`.
+- **T-051:** `tick.Field.Road(team, lane)` starts at the team's own core. The Smith's extra rams join in `SpawnWaves`.
 - **T-052:** when a camp spawns, set `Place` and `StartPlace`. The HP for a kill is yours, the gold is not.
 - **T-053:** the fountains are all yours (`FountainRules`). Their hits have the core of that team as source.
 - **T-054:** you write `world.Status` and `EndingMemory`, nothing else.
-- **The Smith, later:** one field for his state and one stage. `Strike` right after `Camps.Act`, `Claim` right after `Camps.AfterHits`.
-  The block of his first wave is rewarded too: `CombatStage.TryBlock` only knows heroes now.
+- **The Smith:** what he does is in `tick.SmithEvents`, what he is in `world.SmithMemory`, and both teams may know all of it. F, letting go of F and
+  the ping of a road are a `SmithOrder` in `tick.SmithOrders`. The wire has no verbs for them yet: whoever adds them lets intake write them there, not into
+  `tick.Commands`, and refuse a ping of any other road.
 
 ## Tests
 

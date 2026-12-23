@@ -67,6 +67,8 @@ namespace Relay.Rooms
 
         public int RoomCount => _rooms.Count;
 
+        public bool IsInRoom(PlayerId player) => _visitors.TryGetValue(player, out var visitor) && visitor.Room != null;
+
         /// <summary>Lets time pass for all rooms. Not needed for what a player sees, only so that empty rooms go and match servers hear of an end.</summary>
         public void Advance(long nowMs)
         {
@@ -123,6 +125,9 @@ namespace Relay.Rooms
         /// <summary>This player is connected and has everything loaded.</summary>
         /// <returns>False when nobody waits for that any more, for this and the next two.</returns>
         public bool Loaded(ulong matchId, PlayerId player, long nowMs) => RoomOf(matchId, nowMs)?.Loaded(player) == true;
+
+        /// <summary>He was, and is gone again before the match has begun.</summary>
+        public bool NotLoaded(ulong matchId, PlayerId player, long nowMs) => RoomOf(matchId, nowMs)?.NotLoaded(player) == true;
 
         /// <param name="winner">Null for a draw.</param>
         public bool Ended(ulong matchId, RoomSide? winner, long nowMs) => RoomOf(matchId, nowMs) is Room room && Then(room, room.Ended(winner));

@@ -236,7 +236,7 @@ namespace Relay.Client.Tests
                         (drawn, corrections) = (server.Own.Position, server.Corrections.Count);
                     });
                 }
-                Assert.InRange(most, 500, OwnHero.HopMm + 2);
+                Assert.InRange(most, 500, OwnHero.HopMm);
                 Assert.Equal((server.Corrections.Count(c => c.SizeMm >= 500), server.Corrections.Count(c => c.IsHop)), (server.Own.Snaps, server.Own.Hops));
                 Assert.All(server.Corrections, c => Assert.True(!c.IsHop || c.IsSnap || c.SizeMm < 500));
                 server.Run(200);
@@ -244,6 +244,65 @@ namespace Relay.Client.Tests
             }
             Assert.True(glides > 300 && hopsOfSmallOnes > 20, $"{glides} glides, {hopsOfSmallOnes} hops because of what was left");
             Assert.Equal(0, late); // nothing is left after the time of the longest
+        }
+
+        /// <summary>
+        /// After a hole in the line many snapshots come at once. The small mistakes among them, which took something off the large ones, are gone after
+        /// 100 ms, and the large ones are not. Alone they would be more than two metres.
+        /// </summary>
+        [Fact]
+        public void Small_mistakes_that_are_gone_first_do_not_push_him_out()
+        {
+            var (client, channel, world) = ByHand(10);
+            var me = world.Heroes[0];
+            void Push(int mm)
+            {
+                me.Position += new Vec2(mm * 3 / 5, mm * 4 / 5);
+                world.Tick += 2;
+                channel.FromServer(Told(world));
+            }
+            Push(1_260);
+            for (int i = 0; i < 6; i++)
+            {
+                Push(-495);
+                Push(500);
+            }
+            client.Update(400);
+            Assert.Equal((13, 0), (client.Own!.Corrections, client.Own.Hops));
+            Assert.Equal(13, Slides(client));
+            long most = 0, atTheLimit = 0;
+            for (int ms = 400; ms <= 600; ms += 5)
+            {
+                client.Update(ms);
+                long off = Apart(client.Own.Position, me.Position);
+                most = Math.Max(most, off);
+                if (off >= OwnHero.HopMm - 2) atTheLimit++;
+                if (ms == 500) Assert.Equal(7, Slides(client));
+            }
+            Assert.InRange(most, OwnHero.HopMm - 2, OwnHero.HopMm);
+            Assert.True(atTheLimit > 10, "it was longer than that and is cut");
+            Assert.Equal(me.Position, client.Own.Position);
+            Assert.Equal(0, Slides(client));
+        }
+
+        // How many mistakes are still on their way. Finished ones do not stay.
+        private static int Slides(MatchClient client) =>
+            ((System.Collections.ICollection)typeof(OwnHero).GetField("_slides", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(client.Own)!).Count;
+
+        /// <summary>When the guess went wrong, he is where the server says, and that is where skills are aimed from.</summary>
+        [Fact]
+        public void Aims_from_what_was_said_when_the_guess_went_wrong()
+        {
+            var (client, channel, world) = ByHand(10);
+            world.Heroes[0].Position = new Vec2(4_000, 500);
+            world.Tick = MatchReplay.MaxTicks + 2; // no match gets there, so nothing of it is played
+            channel.FromServer(Told(world));
+            client.Update(77);
+            Assert.Equal((1, false, new Vec2(4_000, 500)), (client.Own!.Faults, client.Own.IsPredicting, client.Own.Position));
+            Assert.True(client.CastAt(AbilitySlot.Q, new Vec2(4_300, 900)));
+            for (int ms = 80; ms < 200; ms += 10) client.Update(ms);
+            var sent = channel.Commands.Last().Message.Commands[^1];
+            Assert.Equal((Verb.CastQ, 300, 400), (sent.Verb, sent.AimXMm, sent.AimYMm));
         }
 
         /// <summary>A small mistake does not hold up the end of a big one that is on its way.</summary>
@@ -453,6 +512,77 @@ namespace Relay.Client.Tests
             Assert.Equal(!stops, hasDashed);
             Assert.Equal(0, server.Own.Snaps);
             Assert.InRange(Largest(server), 0, 2 * 370);
+        }
+
+        /// <summary>A press in the windup of a basic comes at once here too, and the server agrees.</summary>
+        [Theory]
+        [InlineData(AbilitySlot.Q, 0)]
+        [InlineData(AbilitySlot.E, 643)] // one step of the dash: the server starts any of them a tick earlier than the client
+        [InlineData(AbilitySlot.R, 223)] // the same with the slide
+        public void A_press_in_the_windup_is_right_from_the_start(AbilitySlot slot, int oneStepMm)
+        {
+            foreach (int roundTripMs in new[] { 30, 80, 140 })
+            {
+                var server = Facing(1_900, roundTripMs);
+                server.Client.Attack(4);
+                Assert.True(server.RunUntil(() => server.Own.Windup.HasValue, 200));
+                server.Run(100);
+                Assert.True(server.Own.Windup.HasValue);
+                server.Client.Cast(slot, new Vec2(0, 1));
+                server.Run(OneTickMs);
+                Assert.Null(server.Own.Windup);
+                Assert.Equal(slot, server.Own.Cast!.Value.Slot);
+                server.Run(1_000);
+                Assert.Contains(server.Events, e => e.Kind == SimEventKind.AttackCancelled);
+                Assert.Contains(server.Events, e => e.Kind == SimEventKind.CastStarted && e.Amount == (int)slot);
+                Assert.False(server.Client.State.TryTakeRefusal(out _));
+
+                // The windup adds no error to what the same press does out of standing.
+                var standing = Facing(1_900, roundTripMs);
+                standing.Run(100);
+                standing.Client.Cast(slot, new Vec2(0, 1));
+                standing.Run(1_000);
+                Assert.Equal(standing.Corrections.Count, server.Corrections.Count);
+                Assert.InRange(Largest(server), 0, oneStepMm);
+            }
+        }
+
+        /// <summary>
+        /// Pressed anywhere in his Q, the dash begins here on the tick on which Q ends, and the server agrees. A press in between that the server refuses
+        /// changes nothing.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_press_in_his_own_cast_waits_here_too(bool pressesAnotherInVain)
+        {
+            foreach (int roundTripMs in new[] { 30, 80, 140 })
+            foreach (int after in new[] { 1, 10, 30, 50 })
+            {
+                var server = Alone(roundTripMs);
+                server.Client.Cast(AbilitySlot.Q, new Vec2(1, 0));
+                Assert.True(server.RunUntil(() => server.Me.Cast.HasValue, 300));
+                int start = server.Me.Cast!.Value.StartTick;
+                Assert.True(server.RunUntil(() => server.Own.Tick > start + after, 3_000));
+                server.Client.Cast(AbilitySlot.E, new Vec2(0, 1));
+                if (pressesAnotherInVain)
+                {
+                    server.Run(OneTickMs);
+                    server.Client.Cast(AbilitySlot.Q, new Vec2(1, 0)); // not back for a long time
+                }
+                int? dashedAt = null;
+                Assert.True(server.RunUntil(() =>
+                {
+                    if (server.Own.Cast is OwnCast { Slot: AbilitySlot.E } dash) dashedAt ??= dash.StartTick;
+                    return dashedAt.HasValue;
+                }, 3_000));
+                server.Run(1_000);
+                Assert.Equal(start + 57, dashedAt);
+                Assert.Equal(new[] { (start, (int)AbilitySlot.Q), (start + 57, (int)AbilitySlot.E) },
+                    server.Events.Where(e => e.Kind == SimEventKind.CastStarted).Select(e => (e.Tick, e.Amount)));
+                Assert.Empty(server.Corrections);
+                Assert.Equal(0, server.Own.Snaps);
+            }
         }
 
         [Fact]
@@ -875,6 +1005,59 @@ namespace Relay.Client.Tests
                 for (int ms = 70; ms < 600; ms += 10) client.Update(ms);
                 Assert.Null(small.Heroes[0].BufferedCast);
                 Assert.Equal(Start, client.Own!.Position);
+            }
+        }
+
+        /// <summary>The snapshot between two casts pressed on one tick shows only the first. The second still comes, but not for ever.</summary>
+        [Fact]
+        public void The_second_of_two_on_one_tick_is_expected_on_the_next()
+        {
+            var (client, channel, world) = ByHand(10);
+            var me = world.Heroes[0];
+            Assert.True(client.Cast(AbilitySlot.W, new Vec2(1, 0)));
+            Assert.True(client.Cast(AbilitySlot.E, new Vec2(0, 1)));
+            client.Update(50);
+            void Hear(int tick)
+            {
+                world.Tick = tick;
+                channel.FromServer(new SnapshotMessage(tick, 2, world.Heroes.Select(h => HeroSnapshot.From(h, 1, 0)).ToArray(), OwnSnapshot.From(me, 1, 0)));
+            }
+            var guard = me.Def.W!;
+            me.Cast = new ActiveCast(1, AbilitySlot.W, 99, Direction.From(new Vec2(1, 0)));
+            me.Abilities[(int)AbilitySlot.W] = new AbilityState(0, 99 + guard.CooldownTicks, 99 + guard.TicksBetweenCasts);
+            Hear(100);
+            client.Update(60);
+            Assert.True(Kept(client));
+
+            // It did not come, for a reason nobody told: nothing waits any more.
+            Hear(102);
+            client.Update(70);
+            Assert.False(Kept(client));
+
+            static bool Kept(MatchClient of) => typeof(OwnHero).GetField("_kept", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(of.Own) != null;
+        }
+
+        /// <summary>The second dash waits for its turn, and Q comes first and takes its place. No dash is expected after that Q.</summary>
+        [Fact]
+        public void A_newer_cast_that_starts_takes_away_what_waited()
+        {
+            foreach (int roundTripMs in new[] { 30, 80, 140 })
+            {
+                var server = Alone(roundTripMs);
+                server.Client.Cast(AbilitySlot.E, new Vec2(0, 1));
+                Assert.True(server.RunUntil(() => server.Own.Cast.HasValue, 200));
+                server.Run(130);
+                server.Client.Cast(AbilitySlot.E, new Vec2(0, 1));
+                server.Run(35);
+                server.Client.Cast(AbilitySlot.Q, new Vec2(1, 0));
+                bool hasPunched = false, dashedAgain = false;
+                server.Run(3_000, () =>
+                {
+                    hasPunched |= server.Own.Cast?.Slot == AbilitySlot.Q;
+                    dashedAgain |= hasPunched && server.Own.Cast?.Slot == AbilitySlot.E;
+                });
+                Assert.Equal(new[] { (int)AbilitySlot.E, (int)AbilitySlot.Q }, server.Events.Where(e => e.Kind == SimEventKind.CastStarted).Select(e => e.Amount));
+                Assert.True(hasPunched && !dashedAgain);
             }
         }
 

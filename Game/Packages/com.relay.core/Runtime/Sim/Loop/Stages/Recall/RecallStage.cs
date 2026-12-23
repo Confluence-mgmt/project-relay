@@ -64,7 +64,7 @@ namespace Relay.Sim
                 tick.CastRefusals.Add(new CastRefusal(hero.Seat, sequence, CastRefusalReason.Disabled));
                 return;
             }
-            if (!Braces.MayAct(hero) || HasCast(tick, hero))
+            if ((!Braces.MayAct(hero) && !hero.IsBlocking) || HasCast(tick, hero))
             {
                 tick.CastRefusals.Add(new CastRefusal(hero.Seat, sequence, CastRefusalReason.Busy));
                 return;
@@ -75,7 +75,8 @@ namespace Relay.Sim
             hero.OrderTargetId = EntityIds.None;
             hero.LostTargetId = EntityIds.None;
             hero.MoveGoal = null;
-            hero.BufferedCast = null;
+            if (!(hero.BufferedCast?.Sequence > sequence)) hero.BufferedCast = null; // the newest press counts (ruling R121)
+            if (hero.IsBlocking) Blocks.End(world, tick, hero); // ruling R120
             hero.Cast = null; // only the rest of a brace after a block, which ends when he starts something (ruling R72)
             hero.RecallStartTick = world.Tick;
             tick.Announce(world, MatchEventKind.RecallStarted, hero.EntityId, amount: world.Tick + ChannelTicks);
@@ -86,14 +87,14 @@ namespace Relay.Sim
             foreach (var hero in world.Heroes)
             {
                 if (!hero.RecallStartTick.HasValue) continue;
-                if (!hero.IsAlive || hero.Has(StatusKind.Stun) || hero.Has(StatusKind.Root) || IsHurt(tick.Events, hero.EntityId))
+                if (!hero.IsAlive || hero.Has(StatusKind.Stun) || hero.Has(StatusKind.Root) || IsHurt(tick.Events, hero.EntityId) || tick.Pushed.Contains(hero.EntityId))
                     Stop(world, tick, hero);
             }
         }
 
         /// <summary>
-        /// HP or a shield. What a guard takes does not count: nothing got through. Whoever is pushed is always hurt too, because every hit does at least
-        /// 1 damage.
+        /// HP or a shield. What a guard takes does not count: nothing got through. Only a return pushes
+        /// without hurting, when there is 1 HP left.
         /// </summary>
         private static bool IsHurt(List<SimEvent> events, int heroId)
         {
@@ -109,7 +110,8 @@ namespace Relay.Sim
             return false;
         }
 
-        private static void Stop(WorldState world, TickData tick, HeroState hero)
+        /// <summary>Also for the Smith, when a claim takes its place.</summary>
+        internal static void Stop(WorldState world, TickData tick, HeroState hero)
         {
             if (hero.RecallStartTick.HasValue) End(world, tick, hero, hero.Position, isHome: false);
         }

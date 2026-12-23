@@ -155,29 +155,34 @@ namespace Relay.Game.Tests
         [Test]
         public void What_waits_goes_by_his_own_kit()
         {
-            AbilitySlot? Pressed(HeroDef kit, Verb verb, int tick)
-            {
-                var hero = new WorldState(1, Enumerable.Repeat(kit, 6).ToArray()).Heroes[0];
-                hero.Cast = new ActiveCast(1, AbilitySlot.E, 100, hero.Facing);
-                var waiting = new WaitingSkill(() => kit);
-                waiting.Order(verb, new SnapshotMessage(tick, 0, FakeServer.Six(), OwnSnapshot.From(hero, 1, 0)), null, 0);
-                return waiting.Slot;
-            }
             int dash = JinwooKit.Practice.E.ControlTick, shoulder = BraumKit.Hero.E.ControlTick;
             Assert.Greater(shoulder, dash);
-            Assert.AreEqual(AbilitySlot.Q, Pressed(JinwooKit.Practice, Verb.CastQ, 100 + dash - CastingStage.BufferTicks));
-            Assert.IsNull(Pressed(BraumKit.Hero, Verb.CastQ, 100 + dash - CastingStage.BufferTicks));
-            Assert.AreEqual(AbilitySlot.Q, Pressed(BraumKit.Hero, Verb.CastQ, 100 + shoulder - CastingStage.BufferTicks));
+            // Q comes back in time for the end of Braum's E, and too late for the end of Jinwoo's.
+            AbilitySlot? Pressed(HeroDef kit, Verb verb, int back)
+            {
+                var waiting = new WaitingSkill(() => kit);
+                waiting.Order(verb, new SnapshotMessage(101, 0, FakeServer.Six(), OwnSnapshot.From(InE(kit, 0, back), 1, 0)), null, 0);
+                return waiting.Slot;
+            }
+            HeroState InE(HeroDef kit, int seat, int back)
+            {
+                var hero = new WorldState(1, Enumerable.Repeat(kit, 6).ToArray()).Heroes[seat];
+                hero.Cast = new ActiveCast(1, AbilitySlot.E, 100, hero.Facing);
+                hero.Abilities[(int)AbilitySlot.Q] = new AbilityState(0, back, 0);
+                return hero;
+            }
+            Assert.AreEqual(AbilitySlot.Q, Pressed(JinwooKit.Practice, Verb.CastQ, 100 + dash));
+            Assert.IsNull(Pressed(JinwooKit.Practice, Verb.CastQ, 100 + shoulder));
+            Assert.AreEqual(AbilitySlot.Q, Pressed(BraumKit.Hero, Verb.CastQ, 100 + shoulder));
+            Assert.IsNull(Pressed(BraumKit.Hero, Verb.CastQ, 100 + shoulder + 1));
             Assert.IsNull(Pressed(BraumKit.Hero, Verb.CastR, 100 + shoulder), "he has none");
 
             // And the window asks with the kit of its own hero.
             Join(1, FakeServer.Three());
-            var braum = new WorldState(1, FakeServer.Three().Kits(out _)).Heroes[1];
-            braum.Cast = new ActiveCast(1, AbilitySlot.E, 100, braum.Facing);
-            server.Mine = OwnSnapshot.From(braum, 1, 0);
-            Show(100 + dash - CastingStage.BufferTicks);
+            server.Mine = OwnSnapshot.From(InE(BraumKit.Hero, 1, 100 + shoulder), 1, 0);
+            Show(101);
             screen.Session.Waiting.Order(Verb.CastQ, screen.Session.Client.State.Newest, null, 0);
-            Assert.IsNull(screen.Session.Waiting.Slot);
+            Assert.AreEqual(AbilitySlot.Q, screen.Session.Waiting.Slot);
         }
 
         [Test]
@@ -207,13 +212,13 @@ namespace Relay.Game.Tests
             Join(0, FakeServer.Three(nobody));
             Show(0);
             server.Change(all);
-            CollectionAssert.Contains(Words(), "Jinwoo   Jo (you)");
+            Assert.AreEqual("Jinwoo You", ResultScreenTests.RowOf(0, 2));
             Show(100);
-            CollectionAssert.DoesNotContain(Words(), "Jinwoo   Jo (you)");
+            Assert.AreEqual("", ResultScreenTests.RowOf(0, 2));
             Assert.IsEmpty(screen.Match.Panel.News, "that bots play is no news");
             Keyboard.current.tabKey.isPressed = true;
             Engine.Frame();
-            foreach (string line in new[] { "Jinwoo   Jo (you)", "Braum   Bot", "Kite   Bot", "Jinwoo   Bot", "Braum   Li" }) CollectionAssert.Contains(Words(), line);
+            CollectionAssert.AreEqual(new[] { "Jinwoo You", "Braum Bot", "Kite Bot", "Jinwoo Bot", "Braum Li", "Kite Bot" }, Enumerable.Range(0, 6).Select(seat => ResultScreenTests.RowOf(seat, 2)));
             Keyboard.current.tabKey.isPressed = false;
 
             server.Change(FakeServer.Three((4, SeatHolder.Nobody, "")));

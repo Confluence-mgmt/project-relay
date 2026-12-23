@@ -6,9 +6,7 @@
 |---|---|---|---|
 | 3 | Read and accept Valve's Steamworks SDK agreement, download SDK 1.65, and say whether cloud runs may use the files | The real Steam connection cannot be tested without it. Everything else carries on | When convenient. No fee |
 | 4 | Delete four branches on GitHub: `claude/T-089-sounds`, `claude/run-review-089-1`, `claude/run-T-093-1`, `claude/run-T-093-2` | They are public and hold sounds whose rights are not clean. Agents cannot delete branches here | Page "Branches" of the repo, the bin beside each name. Two minutes |
-| 5 | Which sound feels like Jinwoo: dry, chi or a mix? File `two-flavours.mp4` in the chat, 19 seconds | The rest of his sounds, then Braum's and Kite's | Dry for normal punches, chi for the end of Q and for R |
 | 6 | Look at `final.mp4` in the chat: new stance, block and Dragon Kick | Nothing waits, but it sets the bar for the others | Only say what bothers you |
-| 7 | Turn on the PC with the Claude app open | One batch run in real Unity: tests and a build from a fresh copy. It closes Phase 1 and shows Jinwoo's new moves in the engine | Two or three minutes, nothing to play |
 
 ## Worth your eye when you play
 
@@ -31,7 +29,6 @@ Nothing waits on these. The map points follow section 06's own numbers, so I cha
 | 4 | Small ability timing rules the spec left open | R16 to R21 in `docs/RULINGS.md` | Change the ruling |
 | 2 | When does attacking from brush reveal you? | From the start of the windup (R14) | Change R14 |
 | 6 | When exactly a skill pick counts, and what "safe" and "threatened" mean for test bots | R29 to R31 in `docs/RULINGS.md` | Change the ruling |
-| 5 | Who is paid when something other than a hero kills, and what exactly happens at 15:00 | R22 to R25 in `docs/RULINGS.md` | Change the ruling |
 
 Defaults chosen at kick-off are in `docs/RULINGS.md`, marked "Default".
 

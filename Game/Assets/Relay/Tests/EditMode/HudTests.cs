@@ -190,13 +190,14 @@ namespace Relay.Game.Tests
             SnapshotMessage Read(int lastSequence) => new SnapshotMessage(10, lastSequence, FakeServer.Six(), FakeServer.Own());
         }
 
-        /// <summary>The server keeps a skill for four ticks at most. Everything earlier it refuses, and then no sign may promise it.</summary>
+        /// <summary>What the server refuses no sign may promise. Through his own cast it keeps a skill however long that takes, through all else for four ticks.</summary>
         [Test]
         public void Only_a_skill_that_can_come_is_waited_for()
         {
             const int now = 100;
             // Q runs until 107, or until 104.
-            Assert.IsFalse(Waits(Verb.CastW, h => h.Cast = new ActiveCast(1, AbilitySlot.Q, 50, h.Facing)));
+            Assert.IsTrue(Waits(Verb.CastW, h => h.Cast = new ActiveCast(1, AbilitySlot.Q, 50, h.Facing)));
+            Assert.IsTrue(Waits(Verb.CastW, h => h.Cast = new ActiveCast(1, AbilitySlot.Q, 99, h.Facing)));
             Assert.IsTrue(Waits(Verb.CastW, h => h.Cast = new ActiveCast(1, AbilitySlot.Q, 47, h.Facing)));
             Assert.IsTrue(Waits(Verb.CastW, h => { }), "ready");
             // On cooldown, also when it is nearly over: a charge that is not there is refused at once.
@@ -216,6 +217,21 @@ namespace Relay.Game.Tests
             Assert.IsFalse(Waits(Verb.CastE, h => h.Statuses = new[] { new Status(StatusKind.Root, Foe, 0, 105) }));
             Assert.IsTrue(Waits(Verb.CastE, h => h.Statuses = new[] { new Status(StatusKind.Root, Foe, 0, 104) }));
             Assert.IsTrue(Waits(Verb.CastW, h => h.Statuses = new[] { new Status(StatusKind.Root, Foe, 0, 200) }), "A root holds only E.");
+
+            // A skill that is refused takes nothing away, and its refusal is not about the one that waits.
+            var both = new WaitingSkill();
+            SnapshotMessage punching = new SnapshotMessage(now, 0, FakeServer.Six(), FakeServer.Own(h =>
+            {
+                h.Cast = new ActiveCast(1, AbilitySlot.Q, 99, h.Facing);
+                h.Abilities[0] = new AbilityState(0, 300, 99);
+            }));
+            both.Order(Verb.CastE, punching, null, 0);
+            both.Order(Verb.CastQ, punching, null, 0);
+            Assert.AreEqual(AbilitySlot.E, both.Slot);
+            both.Refused(new OrderRefusedMessage(2, OrderRefusal.NotReady));
+            Assert.AreEqual(AbilitySlot.E, both.Slot);
+            both.Refused(new OrderRefusedMessage(3, OrderRefusal.Disabled));
+            Assert.IsNull(both.Slot);
 
             // A new stun takes away what waits for the end of the old one.
             var waiting = new WaitingSkill();
@@ -250,12 +266,13 @@ namespace Relay.Game.Tests
         {
             var blue = new FinishMessage(1, MatchOutcome.BlueWins, FinishReason.HeroDefeated, 1_950, 1);
             Assert.AreEqual("BLUE WINS", DuelText.Winner(blue));
-            StringAssert.StartsWith("You won", DuelText.Ending(blue, Team.Blue));
-            StringAssert.StartsWith("You lost", DuelText.Ending(blue, Team.Red));
-            StringAssert.Contains("01:05", DuelText.Ending(blue, Team.Red));
+            Assert.AreEqual("VICTORY", DuelText.Title(blue, Team.Blue));
+            Assert.AreEqual("DEFEAT", DuelText.Title(blue, Team.Red));
+            StringAssert.Contains("01:05", DuelText.Ending(blue));
             var red = new FinishMessage(1, MatchOutcome.RedWins, FinishReason.HeroDefeated, 1, 1);
             Assert.AreEqual("RED WINS", DuelText.Winner(red));
-            StringAssert.StartsWith("You won", DuelText.Ending(red, Team.Red));
+            Assert.AreEqual("VICTORY", DuelText.Title(red, Team.Red));
+            Assert.AreEqual("DEFEAT", DuelText.Title(red, Team.Blue));
         }
     }
 }

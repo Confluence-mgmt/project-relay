@@ -32,7 +32,7 @@ I found no public number for how long such rooms live or who leads when the host
 - **After it** who presses "Play again" stays, and the room is open as soon as nobody is undecided. Nothing of the old match is left but its result. A new ready check is needed.
 - **Nobody holds up five others.** Every phase ends by itself. A client that is silent for a minute is out, except during a match. A room in which nothing happens for an hour closes.
 - **The leader** is whoever has been there longest, when the first one goes. A leader of others who presses nothing for 2 minutes in an open room leads no more: the next one does, and so on round, until it is somebody who is there. He is
-  warned for the last 30 seconds.
+  warned for the last 30 seconds. It was only lent: with his next press he leads again, and until then nobody can take him out.
 - **Whom the leader takes out** cannot come back into this room with the code, until the leader lets him. It names the person and not the seat, so hopping away does not help.
 - **Nobody can be pestered.** One move or question in a second. Whoever was refused a swap can ask the same person again after 30 seconds. And whoever hops from seat to seat does not make the leader's *Start* outdated.
 
@@ -51,7 +51,7 @@ Their match is running. You are still in a match: *Go back in*. The leader has t
 - Six seats in two columns, West in blue and East in red. In each: name or "Bot" or "Free", the role, a crown for the leader, a mark for me.
 - On a free seat or a bot: *Sit here*. On a friend: *Ask to swap*, then "waiting" with a ring of 15 seconds.
 - When somebody asks me: "Mia wants your seat (East Jungle)", *Swap*, *No*.
-- Leader only: *Add bot* on a free seat, *Fill with bots*, *Take out* on a bot or a player (ask once more for a player), *Let back in* next to the names of those he took out, *Start*. *Start* is grey with "3 seats are free" until all are taken.
+- Leader only: *Add bot* on a free seat, *Fill with bots*, *Take out* on a bot or a player (ask once more for a player), and also next to the lines "Tom left." and "Tom is here now", *Let back in* next to the names of those he took out, *Start*. *Start* is grey with "3 seats are free" until all are taken.
 - For the others in place of it: "Mia starts the match."
 - A line on top after a failed start: "Tom said no." "Tom and Ali did not answer." "Tom left." "Tom is here now, once more please." "Tom did not load." "The match broke off, it does not count."
 - After a match: who won it, small.

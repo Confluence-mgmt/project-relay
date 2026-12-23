@@ -47,7 +47,7 @@ class Rules(unittest.TestCase):
         c.controls = lambda t: old(t) | {"hand_r": np.array([.25, .2, 1.4]), "axe": np.array([60., 50, 0])}; self.assertIn("inside the helm", " ".join(judge.run(c)[0]))
     def test_nothing_goes_through_anything_where_one_move_runs_into_the_next(self):
         import film
-        _, _, n, _, _, controls = film.story(); [self.assertLessEqual(max(judge.crossing(M.RIG.solve(controls(t)))), 0, f"tick {t} of the film") for t in range(n)]
+        for i, s in enumerate(film.story()): [self.assertLessEqual(max(judge.crossing(s.solved(float(t)))), 0, f"take {i}, tick {t} of the film") for t in range(s.ticks)]
     def test_the_two_strokes_do_not_share_a_wind_up_and_end_far_apart(self):
         a, b = load("braum_basic_back"), load("braum_q"); self.assertGreater(turn(a.pose(6)["info"]["blade"]), 25); self.assertLess(turn(b.pose(3)["info"]["blade"]), -90); self.assertGreater(turn(b.pose(10)["info"]["blade"]), 60); self.assertGreater(abs(b.pose(10)["info"]["blade"][0]), 1.05, "the axe of Sweep is not out at his side")
         for t in (10, 12, 15): p = a.pose(t)["info"]; self.assertLess(abs(turn(p["blade"])), 20, "blow 2 ends beside him and not in front"); self.assertGreater(p["blade"][1], 1.4); self.assertGreater(p["knuckles_r"][1], .75, "the arm is not out")

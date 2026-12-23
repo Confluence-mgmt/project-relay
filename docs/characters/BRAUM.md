@@ -63,29 +63,31 @@ After that verdict only three things changed: the stone shoulder is a hewn bould
 
 ## His moves
 
-First blind judge: held shield and death 7, blow 1, Sweep and run 6, idle, blow 2, charge and wall 5, stun and victory 4. All but the first two were drawn again.
-The table shows the second version, not judged yet.
+Second blind judge: idle, blow 1, Sweep, shield, charge, wall 7, death 7 from the first round. Blow 2, run, stun and victory 6: those four were drawn again and
+are not judged yet, neither are the effects.
 
 Clips in `Tools/animation/braum/clips`. How to look at them and change them: `Tools/animation/braum/README.md`.
 
 | Clip | Ticks | Lands | What you see |
 |---|---:|---|---|
 | `braum_idle` | 84, loops | | The shield is tipped back 35 degrees, so its blue face shows. A slow heave, the back foot stamps, the axe rolls in his fist |
-| `braum_run` | 20, loops | | The hips drop on every step. Shield and axe follow a tick and a half late |
+| `braum_run` | 20, loops | | The hips drop on every step, the chest twists against them. Shield and axe follow a tick and a half late |
 | `braum_basic_chop` | 27 | windup of the basic | Over his shoulder, a big step into it, straight down. The axe drags him on |
-| `braum_basic_back` | 27 | windup of the basic | The shield opens like a door, wound up far on his left, a flat backhand until the arm is out on his right |
+| `braum_basic_back` | 27 | windup of the basic | The shield opens like a door, wound up far on his left, a flat backhand that stops a full arm's length in front of him |
 | `braum_q` | 26 | first tick of Sweep | From behind his right to far out on his left, on a pivoting back foot. The rules' whole arc is cut within a tick and a half |
 | `braum_w` | 9 | shut on tick 3 | Sinks behind the shield until only the helm looks over it |
 | `braum_w_hold`, `braum_w_walk` in 8 directions | 44 and 24, loop | | As long as the rules let him stand. The shield stays on the aim |
 | `braum_w_hit`, `braum_w_down` | 10, 9 | | Driven back a hand's breadth. Down again |
 | `braum_e` | 26 | goes, stops and is free as the rules say | Three ticks of crouch, then shield and stone shoulder lead. He throws himself back and skids to a stop |
 | `braum_r` | 40 | the wall's tick | Slams the shield's foot into the ground, gets under it, heaves the wall up with his whole back |
-| `braum_stun`, `braum_death`, `braum_victory` | 44 loops, 56, 84 | | Iron hangs low, he goes round in a wide circle. Falls like a gate. Axe thrust high, shield arm wide, two more roars |
+| `braum_stun`, `braum_death`, `braum_victory` | 44 loops, 56, 72 | | The shield arm hangs, he stumbles one step to catch himself. Falls like a gate. Axe thrust high, two deep pumps, then he heaves for breath |
 
 - **No hit tick is typed as a fact.** A clip says for which tick it was drawn, the rules say where it goes. Tests move the rules and the blows follow.
 - **T-086:** its held W and its Rampart (`riseTick`) are read as soon as they are on main. A test feeds a kit of that shape to the reader.
 - **Feet:** measured on every quarter tick with the ground he covers: 1.2 cm at most. Only the braking skid of the charge slides, on purpose.
 - **Nothing goes through anything:** axe, shield and helm are measured against each other, inside each move and where one runs into the next.
 - **W** is drawn for any length: `w`, then `w_hold` or `w_walk`, then `w_down`. A held shield of 60 ticks needs no new clip.
-- **Film:** `film.py` draws him beside Jinwoo from the game camera, 60 pictures a second, with the name of each move. The last one: `/home/claude/keep/braum-moves/braum-beside-jinwoo-round-2.mp4`, outside the repo.
-- **Not done:** effects, the stepping version of the two blows (R98), and Unity.
+- **Film:** `film.py` draws him beside Jinwoo from the game camera, 60 pictures a second, with the name of each move. The last one: `/home/claude/keep/braum-moves/braum-beside-jinwoo-round-3.mp4`, outside the repo.
+- **Effects:** axe trail, the arc of Sweep, dust and scratches of the charge, seam and stone wall, the light of a block: `Tools/effects/braum/README.md`.
+- **The shield is strapped to his arm:** where a pose asks for more than the arm can do, the shield follows the arm.
+- **Not done:** the stepping version of the two blows (R98), and Unity.

@@ -170,7 +170,7 @@ namespace Relay.Tools.Playtest
         public static bool HitsWhoStandsBesideHim(HeroDef hero, Verb? order)
         {
             var ring = new Ring(hero, hero, 1.5);
-            ring.Order(0, Verb.HitBack, default, 1);
+            if (order == null) ring.Order(0, Verb.HitBack, default, 1); // as the game does for everybody who has not turned it off
             ring.Order(3, Verb.AttackTarget, default, ring.Me.EntityId);
             if (order is Verb verb) ring.Order(0, verb, default, verb == Verb.AttackTarget ? ring.Foe.EntityId : EntityIds.None);
             for (int t = 0; t < 90; t++)

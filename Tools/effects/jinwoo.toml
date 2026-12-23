@@ -266,48 +266,6 @@ sheet = "ring"
 life = 9
 plane = "ground"
 place = [0, 0, 0.02]
-size = [2.8, 2.8]
-layer = "under"
-[[r]]
-at = 2.4
-sheet = "dust"
-life = 16
-plane = "up"
-place = [0.0, 0.0, 0.2]
-size = [1.7, 1.7]
-layer = "under"
-[[r]]
-at = 26.7
-sheet = "burst_big"
-life = 3
-plane = "cam"
-place = [0.0, 1.25, 1.75]
-size = [1.9, 1.9]
-light = [1.0, 0.45, 0.12, 350]
-[[r]]
-at = 36
-sheet = "ring"
-life = 8
-plane = "ground"
-place = [0, 0, 0.02]
-size = [2.5, 2.5]
-follow = true
-layer = "under"
-[[r]]
-at = 36
-sheet = "dust"
-life = 16
-plane = "up"
-place = [0.0, 0.1, 0.18]
-size = [1.6, 1.6]
-follow = true
-layer = "under"
-[[r]]
-at = 2.4
-sheet = "ring"
-life = 9
-plane = "ground"
-place = [0, 0, 0.02]
 size = [3.0, 3.0]
 layer = "under"
 [[r]]
@@ -323,7 +281,7 @@ at = 12
 sheet = "crack"
 life = 46
 plane = "ground"
-place = [0.0, 1.05, 0.015]
+place = [0.0, 0.9, 0.015]
 size = [3.8, 3.8]
 layer = "under"
 [[r]]
@@ -331,7 +289,7 @@ at = 12
 sheet = "burst_big"
 life = 4
 plane = "cam"
-place = [0.0, 1.05, 0.25]
+place = [0.0, 0.9, 0.25]
 size = [3.4, 3.4]
 light = [1.0, 0.45, 0.12, 700]
 [[r]]
@@ -339,16 +297,16 @@ at = 12
 sheet = "ring"
 life = 10
 plane = "ground"
-place = [0, 1.05, 0.03]
+place = [0, 0.9, 0.03]
 size = [5.0, 5.0]
 layer = "under"
 [[r]]
 at = 12
-place = [0, 1.05, 0.2]
+place = [0, 0.9, 0.2]
 sparks = { count = 34, speed = [6, 17], spread = 110, life = [7, 16], size = [0.46, 0.06] }
 [[r]]                   # paving that flies
 at = 11.9
-place = [0, 1.05, 0.2]
+place = [0, 0.9, 0.2]
 sparks = { sheet = "rock", count = 22, speed = [4, 11], spread = 180, life = [12, 20], size = [0.30, 0.17] }
 [[r]]
 at = 12.4
@@ -367,6 +325,7 @@ place = [-0.9, 0.9, 0.3]
 size = [2.1, 2.1]
 flip = true
 layer = "under"
+
 [dragon]                  # one animal from the leap to the hit. Its body: dragon.py. It always lies on the way its head has flown
 wake = 0                  # it wakes on the press, 0.35 of its size, and is full grown on the strike
 coil = 1.2                # metres round him while he flips, one turn in 8 ticks. On 9 it dives into the ground 0.9 m ahead, under his heel

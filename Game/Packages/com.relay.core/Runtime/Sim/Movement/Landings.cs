@@ -13,6 +13,9 @@ namespace Relay.Sim
         /// <summary>More than rounding to whole millimetres can take away.</summary>
         private const int SpareMm = 2;
 
+        /// <summary>A step to the side is taken even if it is this much longer than one along the line. A step back looks like a mistake.</summary>
+        private const int RatherAsideMm = 100;
+
         /// <param name="landing">Who comes down now, along which line.</param>
         /// <param name="bodies">Who may stand in the way. Also those who land, but two who land do not see each other, so it does not matter
         /// who is first. Only a charge counts for the others: it has caught them (ruling R71), so they make room and not the one who charged.</param>
@@ -48,13 +51,23 @@ namespace Relay.Sim
             // himself, and those two are separated as always: he was thrown back by up to 1.8 m here.
             if (IsFree(end, hero, dash.Hit.HasValue ? standing.FindAll(h => h.Team == hero.Team) : standing)) return end;
 
-            Vec2 place = Nearest(aim, out _);
-            if (place != end) return place;
-            // Up against a wall, with the way back taken as well: then the nearest one to a side, so that he still does not push the others. Ahead
-            // is where the foes start and up, which is the same for both teams.
-            Vec2 across = Nearest(Direction.From(new Vec2(hero.Team == Team.Blue ? 1 : -1, 0)), out int wayAcross);
-            Vec2 upright = Nearest(Direction.From(new Vec2(0, 1)), out int wayUpright);
-            return upright == end || (across != end && wayAcross <= wayUpright) ? across : upright;
+            Vec2 place = Nearest(aim, out int way);
+            if (place != end && !dash.Hit.HasValue) return place;
+            // Up against a wall, with the way back taken as well: then the nearest one to a side, so that he still does not push the others. A charge
+            // stops at a foe and often in a friend who fights him, so it always looks to the sides too. Else he would come down behind that friend.
+            // Along a slanted wall only straight across the map leads on. Ahead is up, or else where the foes start: the same for both teams.
+            way += RatherAsideMm;
+            var foes = new Vec2(hero.Team == Team.Blue ? 1 : -1, 0);
+            var across = new Vec2(-aim.Y, aim.X);
+            if (across.Y < 0 || (across.Y == 0 && across.X * foes.X < 0)) across = new Vec2(aim.Y, -aim.X);
+            foreach (var side in new[] { across, foes, new Vec2(0, 1) })
+            {
+                Vec2 beside = Nearest(Direction.From(side), out int aside);
+                if (beside == end || (place != end && aside >= way)) continue;
+                place = beside;
+                way = aside;
+            }
+            return place;
 
             // On the line through his end in this direction, ahead if both ways are equally far. The end itself if there is none.
             Vec2 Nearest(Direction line, out int shortest)

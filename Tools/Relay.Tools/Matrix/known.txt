@@ -121,7 +121,7 @@ braum W x kite R | 2d4633c4b650666e | damage 0 / 78816, blocked 0 / 24, stopped 
 braum E x kite basic | c6715a9da1dd3341 | damage 14100 / 14288, blocked 0 / 0, stopped 0 / 18, wasted 0 / 0 |
 braum E x kite Q | 9378918e30486cf4 | damage 15300 / 22620, blocked 0 / 0, stopped 0 / 18, wasted 0 / 48 |
 braum E x kite W | effa1c173cc63a8f | damage 9000 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 |
-braum E x kite E | 839703cb28ad4c61 | damage 16300 / 0, blocked 0 / 0, stopped 0 / 37, wasted 9 / 0 |
+braum E x kite E | 325d9a81a3adafc1 | damage 16300 / 0, blocked 0 / 0, stopped 0 / 37, wasted 9 / 0 |
 braum E x kite E away | b2e59181d54eae4a | damage 8300 / 0, blocked 0 / 0, stopped 0 / 1, wasted 46 / 0 |
 braum E x kite R | 473ca72992395238 | damage 22500 / 84630, blocked 0 / 0, stopped 0 / 72, wasted 0 / 102 | OneTickDecides 2
 braum E away x kite basic | 975064193ef7f95b | damage 0 / 10716, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |

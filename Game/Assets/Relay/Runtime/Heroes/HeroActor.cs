@@ -28,8 +28,14 @@ namespace Relay.Game
         /// <summary>The way it is aimed.</summary>
         public MapPoint Facing { get; internal set; }
 
-        /// <summary>For a basic attack: metres to the target when the blow lands, 2 to 4.</summary>
+        /// <summary>For a basic attack: metres to the target when the blow lands.</summary>
         public float Metres { get; internal set; }
+
+        /// <summary>How many metres he will have walked when the blow lands. His legs step under it.</summary>
+        public float Stepped { get; internal set; }
+
+        /// <summary>How many blows a guard that is held has stopped.</summary>
+        public int Parries { get; internal set; }
 
         /// <summary>Counts up. 0 for one that was never used.</summary>
         public int Serial { get; internal set; }
@@ -37,6 +43,7 @@ namespace Relay.Game
         internal int CastId, TargetId, ReleaseTick;
         internal double KnownFor; // for so many ticks its cast or windup must be there, or it was broken off
         internal bool IsFollowed; // its cast or windup was there in this frame
+        internal bool HasLet; // his dragon is out
         internal int LandsOn, LastRelease; // when only its blows are told: which one was the last, from 0, and when
         internal double LastMetres;
     }
@@ -54,7 +61,7 @@ namespace Relay.Game
 
         private readonly HeroBody body;
         private readonly JinwooMoves moves;
-        private readonly BodyPose other, third;
+        private readonly BodyPose other, third, fourth;
         private readonly BonePlaces places;
         private readonly Act[] acts = new Act[Remembered]; // the newest last
         private readonly (double Time, MapPoint Place, MapPoint Facing)[] past = new (double, MapPoint, MapPoint)[PastLength];
@@ -72,6 +79,7 @@ namespace Relay.Game
             int bones = body.Names.Length;
             other = new BodyPose(bones);
             third = new BodyPose(bones);
+            fourth = new BodyPose(bones);
             places = new BonePlaces(bones);
             for (int i = 0; i < acts.Length; i++) acts[i] = new Act();
             Forget(0);
@@ -206,10 +214,13 @@ namespace Relay.Game
             act.Shaken = LongAgo;
             act.Cut = Always;
             act.Facing = facing;
-            act.Metres = JinwooEffects.LungeNear;
+            act.Metres = JinwooEffects.StepNear;
+            act.Stepped = 0f;
+            act.Parries = 0;
             act.CastId = castId;
             act.TargetId = act.ReleaseTick = 0;
             act.KnownFor = 0;
+            act.HasLet = false;
             act.IsFollowed = true;
             act.LandsOn = act.LastRelease = 0;
             act.LastMetres = -1;
@@ -235,7 +246,11 @@ namespace Relay.Game
         }
 
         /// <summary>A guard that is held has stopped a blow.</summary>
-        public void Shake(Act act, double at) => act.Shaken = at;
+        public void Shake(Act act, double at)
+        {
+            act.Shaken = at;
+            act.Parries++;
+        }
 
         /// <summary>The arms go down again. Only for a move that is held.</summary>
         public void Release(Act act, double at)
@@ -246,7 +261,8 @@ namespace Relay.Game
         }
 
         /// <summary>
-        /// How far away the target will be when the blow lands: where it is now and how fast it runs off. From that tick on it stays as it is.
+        /// How far away the target will be when the blow lands, and how far he will have walked by then: from where both are now and how fast they
+        /// go. From that tick on it stays as it is.
         /// </summary>
         internal void Aim(Act act, MapPoint target, double passed)
         {
@@ -256,8 +272,10 @@ namespace Relay.Game
             if (left <= 0 && act.LastMetres >= 0) return;
             if (metres > 0.05f) act.Facing = line.Normalized();
             float away = act.LastMetres < 0 || passed <= 0 ? 0f : (float)((metres - act.LastMetres) / passed);
-            float then = Math.Min(JinwooEffects.LungeFar, Math.Max(JinwooEffects.LungeNear, metres + Math.Max(-0.7f, Math.Min(0.7f, away)) * (float)Math.Max(0, left)));
+            float then = Math.Min(JinwooEffects.StepFar, Math.Max(JinwooEffects.StepNear, metres + Math.Max(-0.7f, Math.Min(0.7f, away)) * (float)Math.Max(0, left)));
             act.Metres = act.LastMetres < 0 ? then : act.Metres + (then - act.Metres) * (1f - (float)Math.Exp(-passed / 1.5));
+            float soFar = (Pose.Position - At(act.Start).Place).Length, walks = Math.Min(JinwooEffects.StepWalk, soFar + metresPerTick * (float)Math.Max(0, left));
+            act.Stepped = act.LastMetres < 0 ? walks : act.Stepped + (walks - act.Stepped) * (1f - (float)Math.Exp(-passed));
             act.LastMetres = metres;
         }
 
@@ -393,28 +411,32 @@ namespace Relay.Game
             MoveClips move = moves.Of(act.Move);
             bool isUp = move.Hold != null && tick >= move.Ticks;
             if (isUp) move.Hold.Read(tick - move.Ticks, into, needed);
-            else ReadFar(move, act.Metres, tick, into, needed);
+            else ReadStepped(move, act.Stepped, tick, into, needed);
             if (walking > 0f)
             {
-                if (isUp && move.Walk != null) MixWay(move.Walk, act, 0, time, into, needed);
-                else if (move.Ways != null) MixWay(move.Ways, act, tick, null, into, needed);
+                // While his arms still go up his legs begin to walk.
+                if (move.Walk != null) MixWay(move.Walk, act, 0, time, Smooth(walking) * (isUp ? 1f : (float)Math.Max(0, tick / move.Ticks)), into, needed);
+                else if (move.Ways != null) MixWay(move.Ways, act, tick, null, Smooth(walking), into, needed);
             }
             double since = time - act.Shaken;
             if (move.Shake != null && since >= 0 && since < move.Shake.Ticks)
             {
-                move.Shake.Read(since, other, needed);
-                into.Mix(other, (float)Math.Min(1, Math.Min(since + 0.3, (move.Shake.Ticks - since) / 2)), null, needed);
+                // Only what it changes, on arms and chest. His legs go on.
+                move.Shake.Read(0, other, needed);
+                move.Shake.Read(since, fourth, needed);
+                for (int i = 0; i < into.Turns.Length; i++)
+                    if (moves.UpperBody[i] && (needed == null || needed[i])) into.Turns[i] = into.Turns[i] * (Quaternion.Inverse(other.Turns[i]) * fourth.Turns[i]);
             }
             if (over < 0 || move.Lower == null) return;
             move.Lower.Read(over, other, needed);
             into.Mix(other, (float)Math.Min(1, over / 2), null, needed);
         }
 
-        // One clip, or the two that are nearest to this distance.
-        private void ReadFar(MoveClips move, float metres, double tick, BodyPose into, bool[] needed)
+        // One clip, or the two that are nearest to so many metres that he walks in it.
+        private void ReadStepped(MoveClips move, float metres, double tick, BodyPose into, bool[] needed)
         {
             HeroClip[] clips = move.Far;
-            float far = clips.Length == 1 ? 0f : Mathf.Clamp01((metres - JinwooEffects.LungeNear) / (JinwooEffects.LungeFar - JinwooEffects.LungeNear)) * (clips.Length - 1);
+            float far = clips.Length == 1 ? 0f : Mathf.Clamp01(metres / JinwooEffects.StepWalk) * (clips.Length - 1);
             int near = Math.Max(0, Math.Min((int)far, clips.Length - 2));
             clips[near].Read(tick, into, needed);
             if (far - near <= 0f) return;
@@ -424,11 +446,11 @@ namespace Relay.Game
 
         // His arms go one way and his feet another: the two nearest of the eight directions, or the one there is. With a time the clips go with
         // the ground under his feet, else with the tick of the move.
-        private void MixWay(HeroClip[] clips, Act act, double tick, double? time, BodyPose into, bool[] needed)
+        private void MixWay(HeroClip[] clips, Act act, double tick, double? time, float all, BodyPose into, bool[] needed)
         {
             double eighths = clips.Length == 1 ? 0 : Angle(act.Facing, way) / (Math.PI / 4);
             int left = (int)Math.Floor(eighths);
-            float part = (float)(eighths - left), all = Smooth(walking);
+            float part = (float)(eighths - left);
             // After the second one the first has just its share of the whole.
             Read(clips[(left % clips.Length + clips.Length) % clips.Length]);
             into.Mix(other, all * (1f - part) / Math.Max(1e-4f, 1f - all * part), null, needed);

@@ -10,7 +10,7 @@ namespace Relay.Game
     /// </summary>
     public sealed class HeroFire
     {
-        private const int RibbonParts = 12, DragonParts = 26, Stars = 3, RightFist = -1, LeftFist = -2;
+        private const int RibbonParts = 12, Stars = 3, RightFist = -1, LeftFist = -2;
         private const float TowardCamera = 0.6f, OverCamera = 3f, FrontMetres = -0.25f;
 
         // Straight right and straight up on the screen, and toward the eye. The camera never turns.
@@ -19,13 +19,18 @@ namespace Relay.Game
 
         private readonly HeroStage stage;
         private readonly BodyPose scratch;
+        private readonly float dragonLength;
+        private readonly DragonShape[] dragons = new DragonShape[WorldState.SeatCount];
         private readonly ShotShow[] flying = new ShotShow[8];
-        private readonly Vector3[] line = new Vector3[DragonParts];
+        private readonly Vector3[] line = new Vector3[RibbonParts];
 
         /// <param name="stage">What happens.</param>
         /// <param name="bones">How many his body has.</param>
-        public HeroFire(HeroStage stage, int bones)
+        /// <param name="dragonLength">Of the dragon's body in metres.</param>
+        public HeroFire(HeroStage stage, int bones, float dragonLength)
         {
+            this.dragonLength = dragonLength;
+            for (int seat = 0; seat < dragons.Length; seat++) dragons[seat] = new DragonShape(dragonLength);
             this.stage = stage;
             scratch = new BodyPose(bones);
         }
@@ -35,6 +40,16 @@ namespace Relay.Game
 
         /// <summary>Drawn after them.</summary>
         public EffectSheet Above { get; } = new EffectSheet("Hero Fire Above", isAbove: true);
+
+        /// <summary>False when it cannot be shown here. Then the plain shot is drawn.</summary>
+        public bool HasDragon
+        {
+            get => stage.IsDragonShown;
+            set => stage.IsDragonShown = value;
+        }
+
+        /// <summary>By seat. Only those that say so are to be seen.</summary>
+        public DragonShape DragonOf(int seat) => dragons[seat];
 
         /// <summary>Works out all pictures of this frame.</summary>
         /// <param name="casts">For the dragons in the air.</param>
@@ -48,18 +63,33 @@ namespace Relay.Game
                 if (shows[i].Rows != null) Play(shows[i]);
             for (int i = 0; i < casts.Shots.Count; i++)
                 if (stage.Has(casts.Shots[i].SourceId)) Remember(casts.Shots[i]);
-            for (int i = 0; i < flying.Length; i++)
+            for (int seat = 0; seat < dragons.Length; seat++)
             {
-                if (flying[i] == null) continue;
-                Dragon(flying[i], Below, 1f);
-                Dragon(flying[i], Above, JinwooEffects.DragonCover);
-                if (stage.Now >= flying[i].EndTick + JinwooEffects.DragonFade) flying[i] = null;
+                HeroActor actor = stage.Actor(EntityIds.FirstHero + seat);
+                bool isSeen = actor != null && actor.IsShown;
+                Act kick = null;
+                for (int age = 0; age < HeroActor.RecentCount && isSeen && kick == null; age++)
+                    if (actor.Recent(age) is Act act && act.Move == Move.R) kick = act;
+                ShotShow shot = null;
+                for (int i = 0; i < flying.Length; i++)
+                {
+                    if (flying[i]?.SourceId != EntityIds.FirstHero + seat) continue;
+                    if (stage.Now >= flying[i].EndTick + JinwooEffects.DragonFade) flying[i] = null;
+                    else shot = flying[i];
+                }
+                // A new kick while the last dragon still burns out is not possible, and one of long ago brings none back.
+                if (shot == null && kick != null && kick.HasLet) kick = null;
+                if (shot != null && kick != null) kick.HasLet = true;
+                dragons[seat].Read(actor, kick, shot, stage.Now);
+                if (!dragons[seat].IsShown || !HasDragon) continue;
+                Burn(dragons[seat]);
             }
             for (int seat = 0; seat < WorldState.SeatCount; seat++)
             {
                 int id = EntityIds.FirstHero + seat;
                 HeroActor actor = stage.Actor(id);
                 if (actor == null || !actor.IsShown || !actor.Pose.IsAlive) continue;
+                Shade(actor);
                 Fists(actor);
                 if (stage.IsStunned(id)) Daze(actor);
             }
@@ -97,15 +127,13 @@ namespace Relay.Game
                 if (row.Beyond > 0f && metres < row.Beyond) continue;
 
                 Vector3 way = row.Place ?? (row.Plane == Plane.Sparks && show.Of != null ? new Vector3(0f, 1.1f, 0.6f) : default);
-                float width = row.Width, height = row.Height, part = (float)(row.Held ? age / row.Life % 1 : age / row.Life);
-                if (row.Bridge && metres > 0f)
+                float width = row.Width, height = row.Height, part = (float)(row.Fps > 0f ? age / Simulation.TicksPerSecond * row.Fps / JinwooEffects.Cells[(int)row.Sheet].Length : age / row.Life);
+                // It starts at the fist and is made as long as it must be to touch him.
+                if (row.Bridge && metres > 0f) width = Math.Max(width, (metres - 0.3f - way.z) / 0.62f);
+                if (show.IsAgain)
                 {
-                    // It starts at the fist and is made as long as it must be to touch him.
-                    float far = Mathf.Clamp01((metres - JinwooEffects.LungeNear) / (JinwooEffects.LungeFar - JinwooEffects.LungeNear));
-                    way.z += JinwooEffects.LungeFist * far;
-                    way.y -= 0.18f * far;
-                    width = Math.Max(width, (metres - 0.3f - way.z) / 0.62f);
-                    height *= 1f + 0.25f * far;
+                    width *= row.Again;
+                    height *= row.Again;
                 }
                 Vector3 middle = Base(show, row, start) + right * way.x + Sky * way.y + ahead * way.z;
                 EffectSheet sheet = row.Under ? Below : Above;
@@ -115,7 +143,7 @@ namespace Relay.Game
                     continue;
                 }
 
-                float grow = row.Grow0 + (row.Grow1 - row.Grow0) * part, strength = row.Fade0 + (row.Fade1 - row.Fade0) * part;
+                float over = Math.Min(1f, (float)(age / row.Life)), grow = row.Grow0 + (row.Grow1 - row.Grow0) * over, strength = row.Fade0 + (row.Fade1 - row.Fade0) * over;
                 // As long as the way he has really gone, never ahead of him.
                 if (row.Span) width = Math.Max(0.05f, (show.Of.Pose.Position - show.Of.At(show.Start).Place).Length);
                 Vector3 along, up;
@@ -143,7 +171,7 @@ namespace Relay.Game
                 else if (row.Flip) up = up * -1f;
                 along = along * (width * grow);
                 if (row.FromLeft) middle = middle + along * 0.5f;
-                Add(sheet, row.Sheet, part, row.Held, middle, along, up * (height * grow), strength, row.Plane == Plane.Ground);
+                Add(sheet, row.Sheet, part, row.Fps > 0f, middle, along, up * (height * grow), strength, row.Plane == Plane.Ground);
             }
         }
 
@@ -198,7 +226,7 @@ namespace Relay.Game
                 for (int i = 0; i < move.FeetBones.Length; i++)
                 {
                     double from = act.Start + move.Def.Feet[i].From, to = Math.Min(act.Cut, act.Start + move.Def.Feet[i].To);
-                    if (actor.Time > from && actor.Time < to + JinwooEffects.TrailAfter) Ribbon(actor, move.FeetBones[i], move.ToFeet[i], to, JinwooEffects.TrailWidth);
+                    if (actor.Time > from && actor.Time < to + JinwooEffects.TrailAfter) Ribbon(actor, move.FeetBones[i], move.ToFeet[i], to, move.Def.Feet[i].Width);
                 }
             }
             for (int side = 0; side < 2; side++)
@@ -227,13 +255,13 @@ namespace Relay.Game
                 if (i > 0) far += (line[i] - line[i - 1]).magnitude;
             }
             if (far <= 0.12f) return;
-            Draw(IsInFront(actor, line[RibbonParts - 1]) ? Above : Below, RibbonParts, width * 0.5f, true, Math.Min(1f, far * 1.4f) * (1f - late * late));
+            Draw(IsInFront(actor, line[RibbonParts - 1]) ? Above : Below, RibbonParts, width * 0.5f, Math.Min(1f, far * 1.4f) * (1f - late * late));
         }
 
         private static bool IsInFront(HeroActor actor, Vector3 point) => (point.z - actor.Pose.Position.Y) * Eye.z >= FrontMetres;
 
         // The line of points as one ribbon that faces the camera, the oldest point first.
-        private void Draw(EffectSheet sheet, int count, float width, bool isTrail, float strength)
+        private void Draw(EffectSheet sheet, int count, float width, float strength)
         {
             Rect4 cell = JinwooEffects.Cells[(int)JinwooEffects.Sheet.Trail][0];
             Vector3 low = default, high = default, shift = Eye * (sheet.IsAbove ? OverCamera : TowardCamera);
@@ -242,8 +270,8 @@ namespace Relay.Game
             {
                 float part = i / (float)(count - 1);
                 Vector3 along = line[Math.Min(count - 1, i + 1)] - line[Math.Max(0, i - 1)], side = Unit(Beside(along - Eye * Vector3.Dot(along, Eye)));
-                float wide = isTrail ? width * (float)Math.Pow(part, 1.15) * Math.Min(1f, Math.Max(0.55f, (1.12f - part) * 4f)) : width * (float)Math.Pow(part, 0.7);
-                float light = strength * Mathf.Clamp01(part * (isTrail ? 1.6f : 2.5f)), to = cell.Left + (cell.Right - cell.Left) * part;
+                float wide = width * (float)Math.Pow(part, 1.15) * Math.Min(1f, Math.Max(0.55f, (1.12f - part) * 4f));
+                float light = strength * Mathf.Clamp01(part * 1.6f), to = cell.Left + (cell.Right - cell.Left) * part;
                 Vector3 nextLow = line[i] + shift - side * wide, nextHigh = line[i] + shift + side * wide;
                 if (i > 0) sheet.Add(low, high, nextHigh, nextLow, from, to, cell, was, light);
                 (low, high, was, from) = (nextLow, nextHigh, light, to);
@@ -252,42 +280,36 @@ namespace Relay.Game
 
         // ---- the dragon ----------------------------------------------------------------------------------------------------------------
 
-        private void Dragon(ShotShow shot, EffectSheet sheet, float strength)
+        // Tongues of fire that stream off its back. The animal itself is a mesh, see HeroView.
+        private void Burn(DragonShape dragon)
         {
-            float age = (float)(stage.Now - shot.StartTick), flight = (float)(shot.EndTick - shot.StartTick);
-            if (age < 0f) return;
-            float gone = Math.Max(0f, age - flight), clock = (float)(stage.Now / 30 * 2.4);
-            strength *= 1f - gone / JinwooEffects.DragonFade;
-            if (strength <= 0f) return;
-            Vector3 ahead = Flat(shot.Facing), right = new Vector3(shot.Facing.Y, 0f, -shot.Facing.X);
-            float grown = Math.Min(1f, 0.28f + age * 0.18f), way = (shot.PositionAt(Math.Min(stage.Now, shot.EndTick)) - shot.Origin).Length, length = Math.Min(JinwooEffects.DragonLength, way);
-            Vector3 head = Flat(shot.Origin) + ahead * (way - 0.6f * grown) + Sky * (JinwooEffects.DragonHeight + 0.55f * (1f - grown));
-
+            const float gap = 0.30f;
+            float turn = (float)(stage.Now / 30 * 2.2);
             int i = 0;
-            for (float back = length; back > 0.5f; back -= 0.27f, i++)
+            for (float back = 0.2f; back < dragon.Length; back += gap, i++)
             {
-                // Tongues of flame along the body, one to the left, one to the right.
-                Vector3 along = Unit(Spine(back - 0.1f) - Spine(back + 0.1f)), beside = Vector3.Cross(along, Sky) * (i % 2 == 1 ? -1f : 1f);
-                float part = back / JinwooEffects.DragonLength;
-                Vector3 flying = along - beside * 0.5f - Sky * 0.25f, seen = Unit(flying - Eye * Vector3.Dot(flying, Eye));
-                float tall = 1.5f * (1f - part * 0.55f) * grown, wide = 0.6f * (1f - part * 0.4f) * grown;
-                Add(sheet, JinwooEffects.Sheet.Flame, clock + i * 0.29f, true, Spine(back) + head + beside * (0.16f * grown) - seen * (tall * 0.38f), seen * tall, Beside(seen) * (wide * (i % 2 == 1 ? -1f : 1f)), strength, false);
+                int slice = Math.Min(DragonShape.Slices - 1, (int)(back / dragon.Length * (DragonShape.Slices - 1)));
+                Vector3 place = Three(dragon.Middle[slice]), right = Three(dragon.Right[slice]), ahead = Vector3.Cross(right, Three(dragon.Up[slice]));
+                if (place.y < 0.15f) continue;
+                float side = i % 2 == 1 ? -1f : 1f, part = back / dragonLength;
+                Vector3 flies = Unit(ahead + right * (side * 0.55f) - Sky * 0.30f), seen = Unit(flies - Eye * Vector3.Dot(flies, Eye));
+                float tall = 1.15f * dragon.Grown * (1f - part * 0.5f), wide = 0.46f * dragon.Grown * (1f - part * 0.4f);
+                Add(Below, JinwooEffects.Sheet.Flame, turn + i * 0.29f, true, place - right * (side * 0.10f * dragon.Grown) - seen * (tall * 0.24f), seen * tall, Beside(seen) * (wide * side),
+                    0.75f * dragon.Strength * Math.Max(0f, 1f - part * 1.25f), false);
             }
-            if (length > 0.8f)
-            {
-                for (int p = 0; p < DragonParts; p++) line[p] = Spine(length + (0.35f - length) * p / (DragonParts - 1)) + head;
-                Draw(sheet, DragonParts, 0.34f * grown, false, strength);
-            }
-            float sway = 0.16f * Mathf.Sin(age * JinwooEffects.DragonTurn);
-            Vector3 nose = ahead * Mathf.Cos(sway) + right * Mathf.Sin(sway);
-            Add(sheet, JinwooEffects.Sheet.Drake, (float)(stage.Now / 30 * 14 / 8), true, head, nose * (JinwooEffects.DragonHead[0] * grown), Vector3.Cross(nose, Sky) * (JinwooEffects.DragonHead[1] * grown), strength, false);
+        }
 
-            // A wave that runs down the body.
-            Vector3 Spine(float back)
-            {
-                float angle = back / JinwooEffects.DragonLength * JinwooEffects.DragonWaves * 2f * (float)Math.PI - age * JinwooEffects.DragonTurn, much = Math.Min(1f, back / 1.2f);
-                return ahead * -back - right * (JinwooEffects.DragonSide * much * Mathf.Sin(angle)) + Sky * (JinwooEffects.DragonUp * much * Mathf.Cos(angle * 0.8f));
-            }
+        private static Vector3 Three(Vector4 a) => new Vector3(a.x, a.y, a.z);
+
+        /// <summary>In the air his shadow stays on his true place. It is the only thing that tells the others where he is.</summary>
+        private void Shade(HeroActor actor)
+        {
+            Act act = actor.Newest;
+            if (act == null || act.Move != Move.R || actor.Time > act.End) return;
+            float high = Math.Min(actor.BoneAt(stage.Moves.LeftBall, stage.Moves.ToLeftBall, actor.Time, scratch).y, actor.BoneAt(stage.Moves.RightBall, stage.Moves.ToRightBall, actor.Time, scratch).y) - 0.15f;
+            if (high < 0.05f) return;
+            float wide = 1.25f / (1f + 0.10f * high);
+            Add(Below, JinwooEffects.Sheet.Shade, 0f, false, Flat(actor.Pose.Position) + Sky * 0.01f, Right * wide, new Vector3(0f, 0f, wide), 0.80f / (1f + 0.12f * high), true);
         }
 
         // ---- stunned --------------------------------------------------------------------------------------------------------------------

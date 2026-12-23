@@ -17,9 +17,6 @@ namespace Relay.Game
         /// <summary>The server does not say how long somebody else is stunned. This is the shortest stun of the game, so nobody is shown stunned who is not.</summary>
         public const int ShortestStun = 15;
 
-        // The numbers of his that every player can read. The practice kit has the same ones.
-        private static readonly HeroDef Kit = JinwooKit.Hero;
-
         private const int MostShows = 96, MostNotes = 64;
         private const float BlockPause = 1.5f;
 
@@ -33,7 +30,8 @@ namespace Relay.Game
             public int Serial;         // of that act
             public int Rides;          // for a hit: whom it is on
             public MapPoint Facing, Place;
-            public float Height, Metres;
+            public float Height;
+            public bool IsAgain;       // not the first blow that this guard stopped
             public int Seed;
 
             /// <summary>Its tick 0. That of a move goes along when its place in it becomes clearer.</summary>
@@ -49,6 +47,7 @@ namespace Relay.Game
         private readonly HeroActor[] everybody = new HeroActor[WorldState.SeatCount];
         private readonly HeroActor[] actors = new HeroActor[WorldState.SeatCount]; // null for a seat without a body
         private readonly BodyPose scratch;
+        private readonly GuardDef guard; // the numbers of his that every player can read
         private readonly Show[] shows = new Show[MostShows];
         private readonly Note[] notes = new Note[MostNotes];
         private readonly double[] stunnedUntil = new double[WorldState.SeatCount]; // on the server's clock
@@ -62,8 +61,10 @@ namespace Relay.Game
         /// <param name="body">His body.</param>
         /// <param name="moves">His moves.</param>
         /// <param name="isHis">For each seat whether Jinwoo sits there. The others keep their stand-in.</param>
-        public HeroStage(HeroBody body, JinwooMoves moves, Func<int, bool> isHis)
+        /// <param name="kit">His numbers. Null: those of the rules.</param>
+        public HeroStage(HeroBody body, JinwooMoves moves, Func<int, bool> isHis, HeroDef kit = null)
         {
+            guard = (kit ?? JinwooKit.Hero).W.Guard.Value;
             Moves = moves;
             scratch = new BodyPose(body.Names.Length);
             for (int seat = 0; seat < actors.Length; seat++) everybody[seat] = new HeroActor(body, moves);
@@ -78,6 +79,10 @@ namespace Relay.Game
             Forget();
         }
 
+        /// <summary>Whether the dragon of this hero is drawn by his own body.</summary>
+        public bool HasDragon(int entityId) => Has(entityId) && IsDragonShown;
+
+        internal bool IsDragonShown { get; set; } = true;
         public JinwooMoves Moves { get; }
         public double Now { get; private set; }
 
@@ -239,25 +244,22 @@ namespace Relay.Game
             HeroActor actor = Actor(e.TargetId);
             if (actor == null || !actor.IsShown || !actor.Pose.IsAlive) return;
             double start = actor.FromServer(e.Tick);
-            Act guard = actor.Newest;
-            cues.Add(new HeroCue(CueKind.Blocked, Move.Block, e.TargetId, e.SourceId, 0, 0f, Now - e.Tick, actor.Pose.Position));
-            bool isUp = guard != null && actor.Time < guard.End && double.IsPositiveInfinity(guard.Released);
-            if (isUp && Moves.Of(guard.Move).Hold != null)
-            {
-                // He holds on: a shake, and the arms stay up.
-                actor.GainPower(start);
-                actor.Shake(guard, start);
-                EffectRow[] rows = Moves.Of(guard.Move).Def.Parry;
-                if (rows != null) Play(new Show { Rows = rows, Of = actor, Heard = start, Facing = guard.Facing, Seed = e.Tick });
-                return;
-            }
-            // Two blows in one guard: the first one opens the arms, both add to the power.
-            if (guard != null && guard.Move == Move.Block && start < guard.Start + Kit.W.Guard.Value.WindowTicks) return;
-            MapPoint facing = guard != null && guard.Move == Move.W ? guard.Facing : actor.Pose.Facing;
-            Act act = actor.Begin(Move.Block, start, facing);
+            Act held = GuardOf(actor);
+            // He came into sight behind his arms. Then they have been up for a while.
+            held ??= actor.Begin(Move.W, start - Moves.Of(Move.W).Ticks, actor.Pose.Facing);
+            actor.Shake(held, start);
             actor.GainPower(start);
-            actor.Pause(act, 0, BlockPause);
-            Play(actor, act);
+            actor.Pause(held, start - held.Start, BlockPause);
+            cues.Add(new HeroCue(CueKind.Blocked, Move.W, e.TargetId, e.SourceId, held.Parries - 1, 0f, Now - e.Tick, actor.Pose.Position));
+            EffectRow[] rows = Moves.Of(Move.W).Def.Parry;
+            if (rows != null) Play(new Show { Rows = rows, Of = actor, Heard = start, Facing = held.Facing, IsAgain = held.Parries > 1, Seed = e.CastId * 7 + e.Tick });
+        }
+
+        private Act GuardOf(HeroActor actor)
+        {
+            for (int age = 0; age < HeroActor.RecentCount; age++)
+                if (actor.Recent(age) is Act act && act.Move == Move.W && actor.Time < act.End) return act;
+            return null;
         }
 
         /// <summary>He is stunned, says the server.</summary>
@@ -334,7 +336,7 @@ namespace Relay.Game
                     double later = cast.Slot == AbilitySlot.E && !cast.IsOwn ? behind : 0;
                     Move move = MoveOf(cast.Slot);
                     act = actor.Begin(move, start + later, cast.Facing, cast.CastId);
-                    act.KnownFor = cast.IsPart || move == Move.W ? 0 : cast.EndTick - cast.StartTick - later - 1;
+                    act.KnownFor = cast.IsPart ? 0 : cast.EndTick - cast.StartTick - later - 1;
                     Start(actor, act);
                 }
                 act.IsFollowed = true;
@@ -364,7 +366,7 @@ namespace Relay.Game
                 ShotShow shot = casts.Shots[i];
                 // He came into sight in the middle of the kick: the dragon says on which tick he is.
                 if (shot.SourceId != id || actor.Of(shot.CastId) != null || IsAt(actor, Move.R)) continue;
-                double start = actor.Time - (now - shot.StartTick) - Kit.R.Shot.Value.ReleaseTick;
+                double start = actor.Time - (now - shot.StartTick) - JinwooEffects.DragonFree;
                 Start(actor, actor.Begin(Move.R, start, shot.Facing, shot.CastId));
             }
 
@@ -375,7 +377,7 @@ namespace Relay.Game
                 if (Moves.Of(act.Move).Hold != null)
                 {
                     // Held as long as the match shows it, and never longer than the guard is open.
-                    if (!act.IsFollowed || actor.Time >= act.Start + Kit.W.Guard.Value.WindowTicks) actor.Release(act, actor.Time);
+                    if (act.CastId != 0 && !act.IsFollowed || actor.Time >= act.Start + guard.WindowTicks) actor.Release(act, actor.Time);
                     continue;
                 }
                 // Gone before it could be over: he called it off, was stunned, or the server refused it.
@@ -418,8 +420,8 @@ namespace Relay.Game
             // It may also end early, or the event's shortest stun was too long.
             else if (stunnedUntil[heroId - EntityIds.FirstHero] < newest.Tick + ShortestStun - 2) stunnedUntil[heroId - EntityIds.FirstHero] = -1;
 
-            if (newest.Own.DamageBuff is DamageBuff buff && buff.EndTick > newest.Tick && actor.Time > actor.PowerFrom + Kit.W.Guard.Value.BuffTicks)
-                actor.GainPower(actor.FromServer(buff.EndTick - Kit.W.Guard.Value.BuffTicks));
+            if (newest.Own.DamageBuff is DamageBuff buff && buff.EndTick > newest.Tick && actor.Time > actor.PowerFrom + guard.BuffTicks)
+                actor.GainPower(actor.FromServer(buff.EndTick - guard.BuffTicks));
         }
 
         /// <summary>The match is over, and the server said who won.</summary>

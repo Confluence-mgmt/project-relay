@@ -17,10 +17,23 @@ namespace Relay.Game.Tests
         private static readonly HeroBody Body = new HeroBody(Resources.Load<TextAsset>(HeroView.Folder + "body").bytes);
         private static readonly JinwooMoves Moves = new JinwooMoves(new HeroMoves(Resources.Load<TextAsset>(HeroView.Folder + "moves").bytes, Body), Body);
 
+        // The clips are ahead of the rules: a guard that is held (ruling R101) and a kick that strikes on 12 (R108) come with T-092. Until then they
+        // are played here with the numbers that T-092 has. Then this is JinwooKit.Hero.
+        private static readonly HeroDef Kit = JinwooKit.Hero.R.Shot.Value.ReleaseTick != 27 ? JinwooKit.Hero : new HeroDef(maxHp: 1_200, speedMmPerSec: 5_500, radiusMm: 500, JinwooKit.Hero.Basic,
+            q: JinwooKit.Hero.Q,
+            w: new AbilityDef(cooldownTicks: 300, controlTick: 0, guard: new GuardDef(windowTicks: 75, halfAngleDegrees: 60, damagePerStep: 75, bonusBpPerStep: 1_000, maxBonusBp: 4_000, buffTicks: 210)),
+            e: JinwooKit.Hero.E,
+            r: new AbilityDef(cooldownTicks: 1_650, controlTick: 24, dash: new DashDef(firstTick: 3, ticks: 9, distanceMm: 2_000, stopsAtBodies: true),
+                shot: new ShotDef(releaseTick: 12, damage: 300, widthMm: 2_500, rangeMm: 15_000, speedMmPerSec: 18_000, pierces: false, executeBelowBp: 1_500)));
+
+        private static readonly int Strike = Kit.R.Shot.Value.ReleaseTick;
+
+        private static readonly DragonBody Dragon = new DragonBody(Resources.Load<TextAsset>(HeroView.Folder + "dragon").bytes);
+
         /// <summary>A little match: heroes stand where a test puts them, and events come on their tick. Everybody is drawn on the server's tick.</summary>
         private sealed class Match
         {
-            public readonly CastBook Book = new CastBook(_ => true);
+            public readonly CastBook Book = new CastBook(_ => true, _ => Kit);
             public readonly HeroStage Stage;
             public readonly HeroFire Fire;
             public readonly Dictionary<int, (float X, float Y, int Hp, WindupSnapshot? Windup)> Heroes = new Dictionary<int, (float, float, int, WindupSnapshot?)>();
@@ -33,9 +46,9 @@ namespace Relay.Game.Tests
 
             public Match(double now, JinwooMoves moves = null)
             {
-                Stage = new HeroStage(Body, moves ?? Moves, seat => seat != 2);
+                Stage = new HeroStage(Body, moves ?? Moves, seat => seat != 2, Kit);
                 Now = now;
-                Fire = new HeroFire(Stage, Body.Names.Length);
+                Fire = new HeroFire(Stage, Body.Names.Length, Dragon.Length);
                 Heroes[Me] = (0f, 0f, 1_000, null);
                 Heroes[Foe] = (2f, 0f, 1_000, null);
             }
@@ -130,9 +143,12 @@ namespace Relay.Game.Tests
         [Test]
         public void His_moves_last_as_long_as_the_rules_say()
         {
-            HeroDef kit = JinwooKit.Hero;
+            HeroDef kit = Kit;
             Assert.AreEqual(kit.Q.ControlTick, Moves.Of(Move.Q).Ticks);
             Assert.AreEqual(kit.R.ControlTick, Moves.Of(Move.R).Ticks);
+            Assert.AreEqual(kit.R.Shot.Value.ReleaseTick, JinwooEffects.DragonFree);
+            Assert.AreEqual(kit.R.Shot.Value.SpeedMmPerSec / 1000f, JinwooEffects.DragonSpeed);
+            Assert.Less(Moves.Of(Move.W).Ticks, kit.W.Guard.Value.WindowTicks);
             Assert.AreEqual(kit.Basic.WindupTicks, Moves.Of(Move.BasicLeft).Hits.Single().Tick);
             int[] blows = Enumerable.Range(0, kit.Q.ControlTick).Where(t => kit.Q.Strikes.Value.LandsOn(t) || kit.Q.Finisher.Value.LandsOn(t)).ToArray();
             CollectionAssert.AreEqual(blows, Moves.Of(Move.Q).Hits.Select(h => (int)h.Tick));
@@ -141,38 +157,40 @@ namespace Relay.Game.Tests
             foreach (HeroClip way in Moves.Of(Move.Q).Ways) Assert.AreEqual(kit.Q.ControlTick, way.Ticks);
         }
 
-        /// <summary>The lunge: one number mixes three punches, and only his fist gets further.</summary>
+        /// <summary>In the windup the rules let him step after his target. Then his legs step under the punch, and the punch stays what it is.</summary>
         [Test]
-        public void His_fist_reaches_as_far_as_the_target_is()
+        public void He_steps_under_his_punch_and_the_fire_reaches_the_target()
         {
-            const float near = JinwooEffects.LungeNear, far = JinwooEffects.LungeFar;
-            float last = 0f, first = 0f;
-            Vector3? foot = null;
-            foreach (float metres in new[] { near - 0.8f, near, near + 0.3f * (far - near), near + 0.7f * (far - near), far, far + 3f })
-            {
-                var match = new Match(100);
-                match.Heroes[Foe] = (metres, 0f, 1_000, null);
-                match.Tell(102, 7, Me, Foe, SimEventKind.AttackStarted);
-                match.Until(108);
-                HeroActor me = match.On(Me);
-                Assert.AreEqual(Move.BasicRight, me.Newest.Move);
-                Assert.AreEqual(Math.Min(far, Math.Max(near, metres)), me.Newest.Metres, 0.02f);
-                BonePlaces bones = me.Bones(me.Time, new BodyPose(Body.Names.Length));
-                float reach = bones.Fist(Body, isRight: true).z;
-                if (metres > near && metres <= far) Assert.Greater(reach, last + 0.05f, $"{metres} m");
-                last = reach;
-                if (first == 0f) first = reach;
-                Vector3 back = bones.Places[Body.Bone("ball_r")], fist = bones.Fist(Body, isRight: true);
-                // Asked for alone, without the rest of him, it is in the same place.
-                Assert.Less((me.Fist(true, me.Time, new BodyPose(Body.Names.Length)) - me.ToWorld(fist, me.Time)).magnitude, 1e-5f);
-                foot ??= back;
-                Assert.Less((back - foot.Value).magnitude, 0.035f, $"His back foot stays where he stands, at {metres} m.");
-                Assert.IsTrue(Shows(match.Fire.Above, JinwooEffects.Sheet.Thrust));
-                // The fire goes the rest of the way. The end of its picture is empty.
-                float end = Enumerable.Range(0, match.Fire.Above.Count * 4).Max(i => match.Fire.Above.Corner(i).x);
-                Assert.Greater(end, Math.Min(far, metres), $"at {metres} m");
-            }
-            Assert.AreEqual(JinwooEffects.LungeFist, last - first, 0.05f);
+            float stands = 0f;
+            foreach (float walks in new[] { 0f, 0.5f, 1.1f, 2f })
+                foreach (float metres in new[] { 1.2f, JinwooEffects.StepFar, 7f })
+                {
+                    var match = new Match(99);
+                    match.Tell(100, 7, Me, Foe, SimEventKind.AttackStarted);
+                    // Both go east, he as far as he walks in the six ticks of the windup.
+                    while (match.Now < 106)
+                    {
+                        float x = walks * (float)Math.Max(0, match.Now - 100) / 6f;
+                        match.Heroes[Me] = (x, 0f, 1_000, null);
+                        match.Heroes[Foe] = (x + metres, 0f, 1_000, null);
+                        match.Until(match.Now + 0.25);
+                    }
+                    HeroActor me = match.On(Me);
+                    string about = $"{walks} m walked, target at {metres} m";
+                    Assert.AreEqual(Move.BasicRight, me.Newest.Move);
+                    Assert.AreEqual(Math.Min(JinwooEffects.StepWalk, walks), me.Newest.Stepped, 0.2f, about);
+                    Assert.AreEqual(Math.Min(JinwooEffects.StepFar, Math.Max(JinwooEffects.StepNear, metres)), me.Newest.Metres, 0.02f, about);
+                    BonePlaces bones = me.Bones(me.Time, new BodyPose(Body.Names.Length));
+                    Vector3 fist = bones.Fist(Body, isRight: true);
+                    if (walks == 0f) stands = fist.z;
+                    Assert.AreEqual(stands, fist.z, 0.12f, about);
+                    // Asked for alone, without the rest of him, it is in the same place.
+                    Assert.Less((me.Fist(true, me.Time, new BodyPose(Body.Names.Length)) - me.ToWorld(fist, me.Time)).magnitude, 1e-5f);
+                    if (walks >= 1.1f) Assert.Less(Apart(me, Moves.Of(Move.BasicRight).Far[1], 6), 0.12f, about);
+                    // The fire goes the rest of the way. The end of its picture is empty.
+                    float end = Enumerable.Range(0, match.Fire.Above.Count * 4).Max(i => match.Fire.Above.Corner(i).x) - me.Pose.Position.X;
+                    Assert.Greater(end, Math.Min(JinwooEffects.StepFar, metres), about);
+                }
         }
 
         // ---- when he is seen -----------------------------------------------------------------------------------------------------------
@@ -183,8 +201,8 @@ namespace Relay.Game.Tests
             // Four moves whose cast is known, first seen some ticks after they began.
             foreach (var (slot, move, tick, picture) in new[]
             {
-                (AbilitySlot.Q, Move.Q, 49, JinwooEffects.Sheet.Fan), (AbilitySlot.W, Move.W, 4, JinwooEffects.Sheet.Guard),
-                (AbilitySlot.E, Move.E, 5, JinwooEffects.Sheet.Dust), (AbilitySlot.R, Move.R, 10, JinwooEffects.Sheet.Ring),
+                (AbilitySlot.Q, Move.Q, 49, JinwooEffects.Sheet.Fan), (AbilitySlot.W, Move.W, 4, JinwooEffects.Sheet.Shield),
+                (AbilitySlot.E, Move.E, 5, JinwooEffects.Sheet.Dust), (AbilitySlot.R, Move.R, 8, JinwooEffects.Sheet.Ring),
             })
             {
                 var match = new Match(100 + tick);
@@ -225,10 +243,11 @@ namespace Relay.Game.Tests
             {
                 var match = new Match(130);
                 match.Tell(127, 7, Me, 0, SimEventKind.CastReleased, (int)AbilitySlot.R);
+                match.Heroes[Foe] = (50f, 0f, 1_000, null);
                 match.Frame();
                 Assert.AreEqual(Move.R, match.On(Me).Newest.Move);
-                Assert.Less(Apart(match.On(Me), Moves.Of(Move.R).Far[0], 30), 0.001f);
-                Assert.IsTrue(Shows(match.Fire.Below, JinwooEffects.Sheet.Drake));
+                Assert.Less(Apart(match.On(Me), Moves.Of(Move.R).Far[0], Strike + 3), 0.001f);
+                Assert.IsTrue(match.Fire.DragonOf(0).IsShown);
             }
 
             // Who is found dead lies there already, and who is found stunned does not reel first.
@@ -250,12 +269,12 @@ namespace Relay.Game.Tests
             {
                 var seen = new Match(100);
                 seen.Tell(101, 7, Me, 0, SimEventKind.CastStarted, (int)AbilitySlot.R);
-                seen.Until(121);
-                var joined = new Match(121);
+                seen.Until(111);
+                var joined = new Match(111);
                 joined.Tell(101, 7, Me, 0, SimEventKind.CastStarted, (int)AbilitySlot.R);
                 joined.Frame();
-                Assert.Less(Apart(seen.On(Me), Moves.Of(Move.R).Far[0], 20), 0.001f);
-                Assert.Less(Apart(joined.On(Me), Moves.Of(Move.R).Far[0], 20), 0.001f);
+                Assert.Less(Apart(seen.On(Me), Moves.Of(Move.R).Far[0], 10), 0.001f);
+                Assert.Less(Apart(joined.On(Me), Moves.Of(Move.R).Far[0], 10), 0.001f);
             }
         }
 
@@ -263,7 +282,7 @@ namespace Relay.Game.Tests
         [Test]
         public void Only_what_the_server_said()
         {
-            EffectRow[][] confirmed = { JinwooEffects.BasicHit, JinwooEffects.QHit, JinwooEffects.QHeavy, JinwooEffects.WBlock, JinwooEffects.RHit };
+            EffectRow[][] confirmed = { JinwooEffects.BasicHit, JinwooEffects.QHit, JinwooEffects.QHeavy, JinwooEffects.WParry, JinwooEffects.RHit };
 
             // He punches, casts everything and stands right before the other, and no hit is ever told.
             var match = new Match(100);
@@ -275,7 +294,7 @@ namespace Relay.Game.Tests
             match.Tell(203, 4, Foe, 0, SimEventKind.CastStarted, (int)AbilitySlot.Q);
             match.Tell(208, 4, Foe, 0, SimEventKind.CastReleased, (int)AbilitySlot.Q);
             match.Tell(220, 5, Me, 0, SimEventKind.CastStarted, (int)AbilitySlot.R);
-            match.Tell(247, 5, Me, 0, SimEventKind.CastReleased, (int)AbilitySlot.R);
+            match.Tell(220 + Strike, 5, Me, 0, SimEventKind.CastReleased, (int)AbilitySlot.R);
             while (match.Now < 300)
             {
                 match.Until(match.Now + 0.5);
@@ -295,7 +314,7 @@ namespace Relay.Game.Tests
             Says(SimEventKind.AttackStarted, 0, JinwooEffects.BasicHit, 6);
             Says(SimEventKind.CastStarted, AbilitySlot.Q, JinwooEffects.QHit, 5);
             Says(SimEventKind.CastStarted, AbilitySlot.Q, JinwooEffects.QHeavy, 48);
-            Says(SimEventKind.CastStarted, AbilitySlot.R, JinwooEffects.RHit, 31);
+            Says(SimEventKind.CastStarted, AbilitySlot.R, JinwooEffects.RHit, 16);
 
             void Says(SimEventKind begins, AbilitySlot slot, EffectRow[] rows, int lands)
             {
@@ -326,18 +345,19 @@ namespace Relay.Game.Tests
             block.Tell(100, 9, Me, 0, SimEventKind.CastStarted, (int)AbilitySlot.W);
             block.Tell(103, 8, Foe, Me, SimEventKind.Blocked, 200);
             block.Until(102.75);
-            Assert.AreEqual(0, block.Stage.CountOf(JinwooEffects.WBlock));
+            Assert.AreEqual(0, block.Stage.CountOf(JinwooEffects.WParry));
             Assert.AreEqual(0f, block.On(Me).Aura());
             block.Until(104);
-            Assert.AreEqual(1, block.Stage.CountOf(JinwooEffects.WBlock));
-            Assert.AreEqual(Move.Block, block.On(Me).Newest.Move);
+            Assert.AreEqual(1, block.Stage.CountOf(JinwooEffects.WParry));
+            Assert.AreEqual(Move.W, block.On(Me).Newest.Move);
+            Assert.AreEqual(1, block.On(Me).Newest.Parries);
             Assert.IsTrue(Shows(block.Fire.Above, JinwooEffects.Sheet.Flash));
             block.Until(150);
             Assert.Greater(block.On(Me).Flame(true), 0.5f);
             Assert.Greater(block.On(Me).Flame(false), 0.5f);
             Assert.AreEqual(0f, block.On(Foe).Flame(true));
             Assert.IsTrue(Shows(block.Fire.Above, JinwooEffects.Sheet.Flame) || Shows(block.Fire.Below, JinwooEffects.Sheet.Flame));
-            block.Until(103 + JinwooKit.Hero.W.Guard.Value.BuffTicks + 1);
+            block.Until(103 + Kit.W.Guard.Value.BuffTicks + 1);
             Assert.AreEqual(0f, block.On(Me).Flame(true));
 
             // Stunned: from the server's word on. For others it says no end, so it is the shortest stun there is. The player's own hero has the true one.
@@ -461,96 +481,174 @@ namespace Relay.Game.Tests
             Assert.Greater(Apart(me, Moves.Of(Move.Q).Far[0], me.Time - 104), 0.1f);
         }
 
-        /// <summary>In the windup the rules let him step after his target. Then his legs walk under the punch, and the punch stays what it is.</summary>
+        /// <summary>His arms go up, stay up, shake for each blow and go down when the guard is over. His body stays turned to where he aimed (ruling R109).</summary>
         [Test]
-        public void His_legs_walk_under_a_punch()
+        public void He_holds_his_guard()
         {
-            var still = new Match(99);
-            var walks = new Match(99);
-            foreach (Match match in new[] { still, walks })
-            {
-                match.Tell(101, 7, Me, Foe, SimEventKind.AttackStarted);
-                for (float x = 0; match.Now < 107; x += match == walks ? 5.5f / 30 / 4 : 0f)
-                {
-                    match.Heroes[Me] = (x, 0f, 1_000, null);
-                    match.Heroes[Foe] = (x + 2f, 0f, 1_000, null);
-                    match.Until(match.Now + 0.25);
-                }
-            }
-            Assert.AreEqual(Move.BasicRight, walks.On(Me).Newest.Move);
-            Assert.AreEqual(1f, walks.On(Me).Walking);
-            BodyPose a = new BodyPose(Body.Names.Length), b = new BodyPose(Body.Names.Length);
-            still.On(Me).Read(107, a);
-            walks.On(Me).Read(107, b);
-            Assert.Less(Turned("upperarm_r"), 0.02f, "the arm strikes");
-            Assert.Less(Turned("spine_02"), 0.02f);
-            Assert.Greater(Turned("thigh_l") + Turned("thigh_r") + Turned("calf_l") + Turned("calf_r"), 0.2f, "the legs run");
+            MoveClips guard = Moves.Of(Move.W);
+            int open = Kit.W.Guard.Value.WindowTicks;
+            var match = new Match(99);
+            match.Tell(100, 7, Me, 0, SimEventKind.CastStarted, (int)AbilitySlot.W);
+            match.Tell(130, 8, Foe, Me, SimEventKind.Blocked, 100);
+            match.Tell(140, 9, Foe, Me, SimEventKind.Blocked, 100);
+            match.Until(104);
+            Act held = match.On(Me).Newest;
+            Assert.Less(Apart(match.On(Me), guard.Far[0], 4), 0.001f, "arms up");
+            match.Until(120);
+            Assert.Less(Apart(match.On(Me), guard.Hold, 20 - guard.Ticks), 0.001f, "they stay up");
+            Assert.IsTrue(Shows(match.Fire.Above, JinwooEffects.Sheet.Shield));
+            Assert.AreEqual(0, match.Stage.CountOf(JinwooEffects.WParry));
 
-            float Turned(string bone)
+            match.Until(133);
+            Assert.AreEqual(1, held.Parries);
+            Assert.Greater(Apart(match.On(Me), guard.Hold, 33 - guard.Ticks), 0.01f, "a shake");
+            float first = Widest(JinwooEffects.Sheet.Halo);
+            match.Until(139);
+            Assert.Less(Apart(match.On(Me), guard.Hold, 39 - guard.Ticks), 0.001f, "and still");
+            match.Until(143);
+            Assert.AreEqual(2, held.Parries);
+            Assert.Less(Widest(JinwooEffects.Sheet.Halo), first * 0.9f, "the next ones are smaller, so that his arms stay in sight");
+            Assert.AreSame(held, match.On(Me).Newest, "a blow does not end it");
+
+            match.Until(100 + open + 5);
+            Assert.AreEqual(100 + open, held.Released, 0.3);
+            Assert.Less(Apart(match.On(Me), guard.Lower, match.On(Me).Time - held.Released), 0.001f, "arms down");
+            Assert.IsFalse(Shows(match.Fire.Above, JinwooEffects.Sheet.Shield));
+            match.Until(100 + open + 20);
+            Assert.Less(Apart(match.On(Me), Moves.Idle, match.On(Me).Time + 17), 0.001f, "it is over");
+
+            // He walks north behind it and keeps looking east: north is to his left.
+            var walks = new Match(99);
+            walks.Tell(100, 7, Me, 0, SimEventKind.CastStarted, (int)AbilitySlot.W);
+            for (float y = 0; walks.Now < 130; y += 2.75f / 30 / 4)
             {
-                Quaternion p = a.Turns[Body.Bone(bone)], q = b.Turns[Body.Bone(bone)];
-                return 1f - Mathf.Abs(p.x * q.x + p.y * q.y + p.z * q.z + p.w * q.w);
+                walks.LooksNorth = walks.Now >= 104;
+                walks.Heroes[Me] = (0f, y, 1_000, null);
+                walks.Until(walks.Now + 0.25);
+            }
+            Assert.AreEqual(1f, walks.On(Me).Facing.X, 0.01f);
+            Assert.AreEqual(1f, walks.On(Me).Walking);
+            float least = Enumerable.Range(0, guard.Walk[2].Ticks * 4).Min(i => Apart(walks.On(Me), guard.Walk[2], i / 4.0));
+            Assert.Less(least, 0.03f, "the clip for walking to his left");
+
+            // It ends early when the server says so, and a stun ends it at once.
+            var cut = new Match(99);
+            cut.Tell(100, 7, Me, 0, SimEventKind.CastStarted, (int)AbilitySlot.W);
+            cut.Tell(120, 7, Me, 0, SimEventKind.CastCancelled, (int)AbilitySlot.W);
+            cut.Until(121);
+            Assert.AreEqual(120, cut.On(Me).Newest.Released, 0.3);
+
+            // Who comes into sight behind his arms is seen behind his arms, from the first blow that he stops.
+            var joined = new Match(150);
+            joined.Tell(150, 8, Foe, Me, SimEventKind.Blocked, 100);
+            joined.Frame();
+            joined.Until(160);
+            Assert.AreEqual(Move.W, joined.On(Me).Newest.Move);
+            Assert.Less(Apart(joined.On(Me), guard.Hold, 10), 0.001f);
+
+            float Widest(JinwooEffects.Sheet picture)
+            {
+                Rect4[] cells = JinwooEffects.Cells[(int)picture];
+                float most = 0f;
+                for (int i = 0; i < match.Fire.Above.Count * 4; i += 4)
+                    if (cells.Any(c => Mathf.Abs(c.Left - match.Fire.Above.Picture(i).x) < 1e-6f && Mathf.Abs(c.Bottom - match.Fire.Above.Picture(i).y) < 1e-6f))
+                        most = Math.Max(most, (match.Fire.Above.Corner(i + 3) - match.Fire.Above.Corner(i)).magnitude);
+                return most;
             }
         }
 
-        /// <summary>
-        /// Ready for T-092 and T-093: a guard that he holds, walks with and that shakes. Its clips do not exist yet, so others stand in for them here.
-        /// </summary>
+        /// <summary>It wakes with the kick, but it only flies when the server has let it go, and then its nose is where the match has the shot.</summary>
         [Test]
-        public void A_guard_can_be_held()
+        public void The_dragon_winds_round_him_and_flies_with_the_shot()
         {
-            var body = Body;
-            var all = new HeroMoves(Resources.Load<TextAsset>(HeroView.Folder + "moves").bytes, body);
-            MoveDef[] table = (MoveDef[])JinwooEffects.Moves.Clone();
-            EffectRow[] crescent = { new EffectRow(at: 0f, sheet: JinwooEffects.Sheet.Guard, life: 1f, plane: Plane.Flat, width: 1f, height: 1f, held: true) };
-            // A short clip for the arms that go up, so that the held loop shows while the guard of today is still open.
-            table[(int)Move.W] = new MoveDef(clips: new[] { "w" }, blend: 0f, hold: "stun", walk: new[] { "run" }, shake: "e", lower: "w_block", rows: crescent, parry: JinwooEffects.WBlock);
-            var moves = new JinwooMoves(all, body, table);
-            var actor = new HeroActor(body, moves);
-            var pose = new HeroPose(Me, Team.Blue, default, new MapPoint(1f, 0f), true);
-            actor.Forget(Me);
-            actor.Stand(pose, 100, 100);
-            Act act = actor.Begin(Move.W, 100, pose.Facing);
-            actor.Finish();
-            int up = moves.Of(Move.W).Ticks;
-            To(100 + up / 2);
-            Assert.Less(Apart(actor, all.Clip("w"), up / 2), 0.001f, "arms up");
-            To(100 + up + 200);
-            Assert.Less(Apart(actor, all.Clip("stun"), 200), 0.001f, "still up");
-            actor.Shake(act, actor.Time - 5);
-            Assert.Less(Apart(actor, all.Clip("e"), 5), 0.001f, "a shake");
-            To(actor.Time + 60);
-            Assert.Less(Apart(actor, all.Clip("stun"), 260), 0.001f, "and up again");
-            actor.Release(act, actor.Time);
-            double down = actor.Time;
-            To(down + 5);
-            Assert.Less(Apart(actor, all.Clip("w_block"), 5), 0.001f, "arms down");
-            actor.Release(act, actor.Time);
-            Assert.AreEqual(down, act.Released, "only once");
-            To(down + all.Clip("w_block").Ticks + 10);
-            Assert.Less(Apart(actor, moves.Idle, actor.Time + 17 * Me), 0.001f, "it is over");
-
-            // In a match: up while the guard is open, a shake for a blow and no other move, down when it is over.
-            var match = new Match(99, moves);
-            match.Tell(100, 7, Me, 0, SimEventKind.CastStarted, (int)AbilitySlot.W);
-            match.Tell(103, 8, Foe, Me, SimEventKind.Blocked, 100);
-            match.Until(104);
-            Act held = match.On(Me).Newest;
-            Assert.AreEqual(Move.W, held.Move);
-            Assert.AreEqual(103, held.Shaken, 0.001);
-            Assert.AreEqual(1, match.Stage.CountOf(JinwooEffects.WBlock));
-            Assert.Greater(match.On(Me).PowerFrom, 0);
-            Assert.IsTrue(Shows(match.Fire.Above, JinwooEffects.Sheet.Guard), "round and round while it is held");
-            int open = JinwooKit.Hero.W.Guard.Value.WindowTicks;
-            match.Until(100 + open + 1);
-            Assert.AreEqual(100 + open, held.Released, 0.3);
-            Assert.IsFalse(Shows(match.Fire.Above, JinwooEffects.Sheet.Guard));
-
-            void To(double time)
+            var match = new Match(99);
+            match.Heroes[Foe] = (90f, 0f, 1_000, null);
+            match.Tell(100, 7, Me, 0, SimEventKind.CastStarted, (int)AbilitySlot.R);
+            match.Tell(100 + Strike, 7, Me, 0, SimEventKind.CastReleased, (int)AbilitySlot.R);
+            DragonShape dragon = match.Fire.DragonOf(0);
+            for (int tick = 101; tick < 100 + Strike; tick++)
             {
-                actor.Stand(pose, time, time);
-                actor.Finish();
+                match.Until(tick);
+                Assert.IsTrue(dragon.IsShown);
+                Assert.Less(Nose().magnitude, 4.5f, $"round him on tick {tick}");
+                Assert.LessOrEqual(dragon.Cover, JinwooEffects.DragonCover / 2f, "he stays in sight");
             }
+            match.Until(100 + Strike - 0.25);
+            Assert.Less(Nose().y, 0.3f, "into the ground under his heel");
+            float last = 0f;
+            for (int age = 3; age < 24; age++)
+            {
+                match.Until(100 + Strike + age);
+                float shot = match.Book.Shots.Single().PositionAt(match.Now).X;
+                Assert.AreEqual(shot + JinwooEffects.DragonAhead, Nose().x, 0.45f, $"{age} ticks after the shot");
+                Assert.AreEqual(JinwooEffects.DragonHeight, Nose().y, 0.5f);
+                Assert.Greater(dragon.Length, last - 0.01f);
+                last = dragon.Length;
+            }
+            Assert.AreEqual(Dragon.Length, last, 0.01f, "it is all out");
+            // Its body is where its head has been: no slice is further from the next than the way is long.
+            for (int i = 1; i < DragonShape.Slices; i++)
+            {
+                Vector3 step = new Vector3(dragon.Middle[i].x - dragon.Middle[i - 1].x, dragon.Middle[i].y - dragon.Middle[i - 1].y, dragon.Middle[i].z - dragon.Middle[i - 1].z);
+                Assert.Less(step.magnitude, 0.25f);
+            }
+            // 15 metres, then it burns out and does not come back.
+            match.Until(100 + Strike + 25.5);
+            Assert.Less(dragon.Strength, 0.95f);
+            Assert.Greater(dragon.Strength, 0f);
+            for (int i = 0; i < 40; i++)
+            {
+                match.Until(match.Now + 1);
+                if (match.Now > 100 + Strike + 29) Assert.IsFalse(dragon.IsShown);
+            }
+
+            // Never on a guess: without the server's shot it stays in the ground and burns out. So it does when the kick is broken off.
+            foreach (bool isCut in new[] { false, true })
+            {
+                var alone = new Match(99);
+                alone.Tell(100, 7, Me, 0, SimEventKind.CastStarted, (int)AbilitySlot.R);
+                if (isCut) alone.Tell(106, 7, Me, 0, SimEventKind.CastCancelled, (int)AbilitySlot.R);
+                float most = 0f;
+                while (alone.Now < 125)
+                {
+                    alone.Until(alone.Now + 0.5);
+                    if (!alone.Fire.DragonOf(0).IsShown) continue;
+                    Assert.IsTrue(!isCut || alone.Now < 110, "it is gone soon after");
+                    for (int i = 0; i < Dragon.CornerCount; i += 97) most = Math.Max(most, Dragon.Corner(i, alone.Fire.DragonOf(0)).x);
+                }
+                Assert.Less(most, 5f, "it never flew");
+                Assert.IsFalse(alone.Fire.DragonOf(0).IsShown);
+            }
+
+            // Out of the fog: only the part that flies is seen, and it tells nothing of where he stood before.
+            var hidden = new Match(99);
+            hidden.Tell(100, 7, Foe, 0, SimEventKind.CastStarted, (int)AbilitySlot.R);
+            hidden.Tell(100 + Strike, 7, Foe, 0, SimEventKind.CastReleased, (int)AbilitySlot.R);
+            hidden.Until(101 + Strike);
+            hidden.Heroes.Remove(Foe);
+            hidden.Until(106 + Strike);
+            Assert.IsTrue(hidden.Fire.DragonOf(3).IsShown);
+            for (int i = 0; i < Dragon.CornerCount; i += 31) Assert.Less(Dragon.Corner(i, hidden.Fire.DragonOf(3)).x, 3.5f, "nothing behind the place where it came out");
+
+            Vector3 Nose()
+            {
+                Vector3 ahead = Vector3.Cross(dragon.HeadRight, dragon.HeadUp);
+                return dragon.HeadPlace + ahead * ((DragonShape.Head - 0.42f) * dragon.Grown);
+            }
+        }
+
+        [Test]
+        public void His_shadow_stays_on_the_ground_while_he_leaps()
+        {
+            var match = new Match(99);
+            match.Tell(100, 7, Me, 0, SimEventKind.CastStarted, (int)AbilitySlot.R);
+            match.Until(101);
+            Assert.IsFalse(Shows(match.Fire.Below, JinwooEffects.Sheet.Shade));
+            match.Until(107);
+            Assert.Greater(match.On(Me).Bones(match.On(Me).Time, new BodyPose(Body.Names.Length)).Places[Body.Pelvis].y, 1.8f, "he is up");
+            Assert.IsTrue(Shows(match.Fire.Below, JinwooEffects.Sheet.Shade));
+            match.Until(118);
+            Assert.IsFalse(Shows(match.Fire.Below, JinwooEffects.Sheet.Shade));
         }
 
         /// <summary>What T-089's table needs to know. Nothing plays it yet.</summary>
@@ -572,7 +670,7 @@ namespace Relay.Game.Tests
             match.Until(270);
             CollectionAssert.AreEqual(new[]
             {
-                "Began BasicRight 0", "Hit BasicRight 0", "Began Q 0", "Hit Q 0", "Hit Q 1", "Hit Q 2", "Hit Q 3", "Hit Q 4", "Began W 0", "Blocked Block 0",
+                "Began BasicRight 0", "Hit BasicRight 0", "Began Q 0", "Hit Q 0", "Hit Q 1", "Hit Q 2", "Hit Q 3", "Hit Q 4", "Began W 0", "Blocked W 0",
                 "Began Q 0", "BrokenOff Q 0", "Stunned Stun 0", "Died Death 0",
             }, match.Heard.Where(h => h.HeroId == Me).Select(h => $"{h.Kind} {h.Move} {h.Blow}"));
             Assert.IsTrue(match.Heard.All(h => h.Late < 1.01), "at once");
@@ -633,7 +731,7 @@ namespace Relay.Game.Tests
         [Test]
         public void His_own_power_is_read_from_the_snapshot()
         {
-            int lasts = JinwooKit.Hero.W.Guard.Value.BuffTicks;
+            int lasts = Kit.W.Guard.Value.BuffTicks;
             var match = new Match(150) { Own = tick => FakeServer.Own(h => h.DamageBuff = tick < 100 + lasts ? new DamageBuff(1_000, 100 + lasts) : (DamageBuff?)null) };
             match.Until(152);
             Assert.AreEqual(100, match.On(Me).PowerFrom, 0.001);

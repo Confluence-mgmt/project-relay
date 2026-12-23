@@ -91,6 +91,7 @@ namespace Relay.Game.Tests
         [TestCase("RelayAura", true)]
         [TestCase("RelayRim", true)]
         [TestCase("RelayGhost", true)]
+        [TestCase("RelayDragon", true)]
         public void A_broken_shader_leaves_somebody_to_see(string name, bool hasBody)
         {
             Shader.Broken.Add(name);
@@ -117,7 +118,7 @@ namespace Relay.Game.Tests
             if (!hasBody) return;
             SkinnedMeshRenderer skin = screen.Bodies.Figure(Foe).Skin;
             Assert.AreEqual(skin.sharedMesh.subMeshCount, skin.sharedMaterials.Length);
-            Assert.AreEqual(name == "RelayGhost" ? 5 : 2, skin.sharedMaterials.Length);
+            Assert.AreEqual(name == "RelayGhost" || name == "RelayDragon" ? 5 : 2, skin.sharedMaterials.Length);
         }
 
         /// <summary>Nor may anything else that goes wrong with a picture end the match.</summary>
@@ -233,7 +234,7 @@ namespace Relay.Game.Tests
             Assert.AreEqual(5, skin.sharedMaterials.Length);
             Assert.AreEqual(skin.sharedMesh.subMeshCount, skin.sharedMaterials.Length, "Unity draws a part twice when there are more materials than parts.");
             CollectionAssert.AreEqual(new[] { HeroView.SkinQueue, HeroView.HairQueue, HeroView.ShadeQueue, HeroView.AuraQueue, HeroView.RimQueue }, skin.sharedMaterials.Select(m => m.renderQueue));
-            CollectionAssert.IsOrdered(new[] { HeroView.BelowQueue, HeroView.GhostQueue, HeroView.ShadeQueue, HeroView.AuraQueue, HeroView.SkinQueue, HeroView.HairQueue, HeroView.RimQueue });
+            CollectionAssert.IsOrdered(new[] { HeroView.BelowQueue, HeroView.DragonQueue, HeroView.GhostQueue, HeroView.ShadeQueue, HeroView.AuraQueue, HeroView.SkinQueue, HeroView.HairQueue, HeroView.RimQueue });
             Assert.LessOrEqual(HeroView.RimQueue, 2500, "Unity draws the rest after everything opaque, and then it hides the heroes.");
 
             screen.ShowBodiesOf(_ => false);
@@ -307,10 +308,24 @@ namespace Relay.Game.Tests
             }
             Assert.AreEqual(1, screen.Session.Casts.Shots.Count);
             Assert.AreEqual(0, Count("Ball") + Count("Disc"));
-            Assert.Greater(screen.Bodies.Fire.Below.Count, 10);
+            Assert.AreEqual(2, Count("Dragon"), "under the heroes and faintly over them");
             screen.ShowBodiesOf(_ => false);
             Engine.Frame();
             Assert.Greater(Count("Ball"), 0);
+        }
+
+        /// <summary>Without its shader the dragon is the plain one, and never nothing.</summary>
+        [Test]
+        public void A_dragon_is_always_seen()
+        {
+            Shader.Broken.Add("RelayDragon");
+            screen.ShowBodiesOf(HeroView.IsJinwoo);
+            Join();
+            server.Happen(100, 5, Foe, 0, SimEventKind.CastReleased, (int)AbilitySlot.R);
+            for (int tick = 100; tick < 108; tick += 2) Stand(tick);
+            Assert.AreEqual(0, Count("Dragon"));
+            Assert.Greater(Count("Ball"), 0);
+            Assert.IsTrue(Stage.Has(Foe));
         }
 
         [Test]
@@ -342,15 +357,17 @@ namespace Relay.Game.Tests
         /// Six of them in one fight, everybody with stolen power, in Q, hit all the time. New memory in every frame would make the game stutter.
         /// The time is that of this machine and without Unity's own work, so it only catches something foolish.
         /// </summary>
-        [Test]
-        public void Six_of_them_make_nothing_new_on_a_frame()
+        [TestCase(AbilitySlot.Q)]
+        [TestCase(AbilitySlot.R)]
+        public void Six_of_them_make_nothing_new_on_a_frame(AbilitySlot slot)
         {
             Join();
             int next = 100;
             for (int tick = 100; tick < 190; tick += 2) Fight(tick);
             foreach (int id in Enumerable.Range(1, 6))
             {
-                Assert.AreEqual(Move.Q, Stage.Actor(id).Newest?.Move, $"{id} does not fight");
+                Assert.AreEqual(slot == AbilitySlot.Q ? Move.Q : Move.R, Stage.Actor(id).Newest?.Move, $"{id} does not fight");
+                if (slot == AbilitySlot.R) Assert.IsTrue(screen.Bodies.Fire.DragonOf(id - 1).IsShown, $"{id} has no dragon");
                 Assert.Greater(Stage.Actor(id).Flame(false), 0.1f, $"{id} has no power");
             }
 
@@ -369,7 +386,7 @@ namespace Relay.Game.Tests
             for (int i = 0; i < 100; i++) Draw();
             watch.Stop();
             long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
-            string about = $"six Jinwoos: {bytes / 100} bytes and {watch.Elapsed.TotalMilliseconds / 100:0.000} ms a frame, {quads} pictures of fire";
+            string about = $"six Jinwoos, {slot}: {bytes / 100} bytes and {watch.Elapsed.TotalMilliseconds / 100:0.000} ms a frame, {quads} pictures of fire";
             TestContext.Progress.WriteLine(about);
             Assert.AreEqual(0, bytes, about);
             Assert.Less(watch.Elapsed.TotalMilliseconds / 100, 8, about);
@@ -391,15 +408,17 @@ namespace Relay.Game.Tests
 
             void Fight(int tick)
             {
-                if (tick == 140) server.Mine = FakeServer.Own(h => h.Cast = new ActiveCast(501, AbilitySlot.Q, 140, h.Facing));
+                int begins = slot == AbilitySlot.Q ? 140 : 176;
+                if (tick == begins) server.Mine = FakeServer.Own(h => h.Cast = new ActiveCast(501, slot, begins, h.Facing));
                 server.Show(tick, Enumerable.Range(1, 6).Select(id => FakeServer.Hero(id, id * 900, (tick - 100) * 20, faceX: id % 2 == 0 ? 1 : -1)).ToArray());
                 for (int id = 1; id <= 6; id++)
                 {
                     int foe = id <= 3 ? id + 3 : id - 3;
                     if (tick == 104) server.Happen(tick, ++next, id, 0, SimEventKind.CastStarted, (int)AbilitySlot.W);
                     if (tick == 106) server.Happen(tick, ++next, foe, id, SimEventKind.Blocked, 300);
-                    if (tick == 140) server.Happen(tick, 500 + id, id, 0, SimEventKind.CastStarted, (int)AbilitySlot.Q);
-                    if (tick == 188) server.Happen(tick, 500 + id, id, foe, SimEventKind.Damage, 10);
+                    if (tick == begins) server.Happen(tick, 500 + id, id, 0, SimEventKind.CastStarted, (int)slot);
+                    if (tick == 186 && slot == AbilitySlot.R) server.Happen(tick, 500 + id, id, 0, SimEventKind.CastReleased, (int)slot);
+                    if (tick == 188 && slot == AbilitySlot.Q) server.Happen(tick, 500 + id, id, foe, SimEventKind.Damage, 10);
                 }
                 for (int i = 0; i < 4; i++) Engine.Frame();
             }

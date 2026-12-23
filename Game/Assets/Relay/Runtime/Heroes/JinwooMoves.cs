@@ -28,7 +28,7 @@ namespace Relay.Game
 
         public MoveDef Def { get; }
 
-        /// <summary>One, or one for each distance to the target, the nearest first.</summary>
+        /// <summary>One, or one for each distance that he walks in it, beginning with none.</summary>
         public HeroClip[] Far { get; }
 
         /// <summary>While he walks, by eighths of a turn to his left. Null if there are none, as for the next ones.</summary>
@@ -68,6 +68,10 @@ namespace Relay.Game
             LowerBody = Array.ConvertAll(UpperBody, isUpper => !isUpper);
             Head = body.Bone("Head");
             ToHead = body.To(Head);
+            LeftBall = body.Bone("ball_l");
+            RightBall = body.Bone("ball_r");
+            ToLeftBall = body.To(LeftBall);
+            ToRightBall = body.To(RightBall);
             ToHand = new[] { body.To(body.Hands[0]), body.To(body.Hands[1]) };
         }
 
@@ -76,6 +80,11 @@ namespace Relay.Game
         public bool[] UpperBody { get; }
         public bool[] LowerBody { get; }
         public int Head { get; }
+
+        public int LeftBall { get; }
+        public int RightBall { get; }
+        public bool[] ToLeftBall { get; }
+        public bool[] ToRightBall { get; }
 
         /// <summary>The bones that lead to his head.</summary>
         public bool[] ToHead { get; }

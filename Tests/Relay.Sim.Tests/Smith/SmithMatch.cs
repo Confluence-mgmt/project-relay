@@ -12,22 +12,28 @@ namespace Relay.Sim.Tests.Smith
         private readonly Simulation _simulation;
         private readonly Script _script = new();
         private readonly List<StampedCommand> _next = new();
+        private readonly bool _waves;
         private int _sequence;
 
         /// <param name="tick">The first one to play. Only the clock is there already, nothing has happened.</param>
         public SmithMatch(int tick, HeroDef? hero = null, bool waves = false)
             : this(tick, Enumerable.Repeat(hero ?? TestWorlds.JinwooWithAbilities(), 6).ToArray(), waves) { }
 
-        public SmithMatch(int tick, HeroDef[] heroes, bool waves = false)
+        public SmithMatch(int tick, HeroDef[] heroes, bool waves = false) : this(new WorldState(7, heroes), waves) => World.Tick = tick;
+
+        private SmithMatch(WorldState world, bool waves)
         {
             var idle = new IdleStages();
             var stages = new StageSet
             {
                 Intake = new OpenDoor(), Lanes = waves ? new OnlySpawns() : idle, Camps = _script, Economy = idle, Ending = idle,
             };
-            _simulation = new Simulation(new WorldState(7, heroes), stages, field: TestField.Crossroads);
-            World.Tick = tick;
+            _simulation = new Simulation(world, stages, field: TestField.Crossroads);
+            _waves = waves;
         }
+
+        /// <summary>Another match that goes on from here, with stages of its own.</summary>
+        public SmithMatch Copy() => new(World.Clone(), _waves) { _sequence = _sequence };
 
         public WorldState World => _simulation.World;
         public SmithState Smith => World.SmithMemory;

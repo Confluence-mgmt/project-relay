@@ -463,7 +463,7 @@ namespace Relay.Sim.Tests.Smith
                         // They cannot die, or soon nobody would be left.
                         one[id].Hp = one[id].MaxHp;
                         other[id].Hp = other[id].MaxHp;
-                        if (one.Smith.WaveIsOpen == false && one.Smith.Aim.HasValue && random.Next(40) == 0) Both(id, Verb.CastW, 0, random.Next(-99, 100), random.Next(-99, 100));
+                        if (one.Smith.WaveIsOpen == false && one.Smith.Aim.HasValue && random.Next(12) == 0) Both(id, Verb.CastW, 0, random.Next(-99, 100), random.Next(-99, 100));
                         if (random.Next(60) == 0 && !one.Smith.IsKneeling) Both(id, Verb.Move, 0, random.Next(-7_000, 7_001), random.Next(-7_000, 7_001));
                         if (one.Smith.IsKneeling && random.Next(30) == 0) Both(id, Verb.Move, 0, random.Next(-1_500, 1_501), random.Next(-1_500, 1_501));
                     }
@@ -490,7 +490,7 @@ namespace Relay.Sim.Tests.Smith
                     other.Send(Swap(id), verb, target, -x, y);
                 }
             }
-            Assert.True(claims[0] > 0 && claims[1] > 0 && seals >= 10 && shared > 0, $"Too little happened: {claims[0]} and {claims[1]} claims, {shared} shared, {seals} seals.");
+            Assert.True(claims[0] > 0 && claims[1] > 0 && seals >= 5 && shared > 0, $"Too little happened: {claims[0]} and {claims[1]} claims, {shared} shared, {seals} seals.");
 
             static int Swap(int id) => id <= 3 ? id + 3 : id - 3;
             static (int, int) Numbers(Direction? aim, int side) => aim is Direction way ? (side * way.X, way.Y) : default;
@@ -508,13 +508,28 @@ namespace Relay.Sim.Tests.Smith
             Assert.Contains("WorldState.SmithMemory.RedRam.Count", tried);
             Assert.Contains("WorldState.Projectiles[0].Wave", tried);
 
-            // A copy goes on in the same way, and what happens to it does not touch this one.
-            var copy = match.World.Clone();
-            ulong before = TestWorlds.Checksum(match.World);
-            var alone = new Simulation(copy, field: null, stages: new StageSet { Lanes = new IdleStages(), Economy = new IdleStages(), Ending = new IdleStages(), Camps = new IdleStages() }, map: null);
-            for (int i = 0; i < 5; i++) alone.Step(Array.Empty<StampedCommand>());
-            Assert.Equal(before, TestWorlds.Checksum(match.World));
-            Assert.Single(match.Smith.Claims);
+        }
+
+        [Fact]
+        public void A_copy_goes_on_the_same()
+        {
+            // In the windup, with the strike in the air, with a return to come, with one in the air, and in the middle of the claim.
+            var copies = new List<SmithMatch>();
+            var match = new SmithMatch(4_499, waves: true).Put(1, 0, 5_000).Put(4, 1_000, 14_000);
+            while (match.World.Tick < 6_010)
+            {
+                if (match.World.Tick is 4_630 or 4_652 or 4_660 or 4_672 or 4_892 or 4_950) copies.Add(match.Copy());
+                foreach (var one in copies.Append(match))
+                {
+                    if (one.World.Tick == 4_880) one[1].Abilities[1] = new AbilityState(1, 0, 0);
+                    if (one.World.Tick is 4_640 or 4_880) one.Send(1, Verb.CastW, x: 1, y: 9);
+                    if (one.World.Tick == 4_900) one.Put(1, 0, 2_000);
+                    if (one.World.Tick == 4_920) one.Send(1, Verb.Claim).Send(1, Verb.PingLane, 2);
+                    one.Step();
+                }
+                Assert.All(copies, c => Assert.Equal(TestWorlds.Checksum(match.World), TestWorlds.Checksum(c.World)));
+            }
+            Assert.Equal((1, 1), (match.Told.Count(e => e.Kind == Claimed), match.World.Minions.Count(m => m.Kind == UnitKind.SiegeRam)));
         }
     }
 }

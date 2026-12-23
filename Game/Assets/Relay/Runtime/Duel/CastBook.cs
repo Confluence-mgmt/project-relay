@@ -46,13 +46,15 @@ namespace Relay.Game
         public int LastReleaseTick { get; internal set; }
     }
 
-    /// <summary>A Dragon Kick in the air.</summary>
+    /// <summary>A straight shot in the air: a Dragon Kick, or Kite's Thread and Rail.</summary>
     public sealed class ShotShow
     {
-        internal ShotShow(int castId, int sourceId, MapPoint origin, MapPoint facing, int startTick, double endTick)
+        internal ShotShow(int castId, int sourceId, HeroKind hero, ShotDef def, MapPoint origin, MapPoint facing, int startTick, double endTick)
         {
             CastId = castId;
             SourceId = sourceId;
+            Hero = hero;
+            Def = def;
             Origin = origin;
             Facing = facing;
             StartTick = startTick;
@@ -61,6 +63,8 @@ namespace Relay.Game
 
         public int CastId { get; }
         public int SourceId { get; }
+        public HeroKind Hero { get; }
+        public ShotDef Def { get; }
         public MapPoint Origin { get; }
         public MapPoint Facing { get; }
         public int StartTick { get; }
@@ -68,7 +72,7 @@ namespace Relay.Game
 
         /// <summary>Its middle. The way it flies is fixed, see <see cref="Projectile.PositionAt"/>.</summary>
         public MapPoint PositionAt(double tick) =>
-            Origin + Facing * (float)(Math.Max(0, tick - StartTick) * CastBook.DragonMetresPerTick);
+            Origin + Facing * (float)(Math.Max(0, tick - StartTick) * CastBook.PerTick(Def.SpeedMmPerSec));
     }
 
     /// <summary>A basic attack that is winding up.</summary>
@@ -88,6 +92,21 @@ namespace Relay.Game
         public int TargetId { get; }
         public int StartTick { get; }
         public int ReleaseTick { get; }
+    }
+
+    /// <summary>A basic attack that has just left the bow.</summary>
+    public readonly struct ArrowShow
+    {
+        internal ArrowShow(int sourceId, int targetId, float metresPerTick)
+        {
+            SourceId = sourceId;
+            TargetId = targetId;
+            MetresPerTick = metresPerTick;
+        }
+
+        public int SourceId { get; }
+        public int TargetId { get; }
+        public float MetresPerTick { get; }
     }
 
     public enum NoteKind
@@ -126,11 +145,6 @@ namespace Relay.Game
     {
         public const int NoteTicks = 30;
 
-        // Not from the server, but the numbers every player can read about Jinwoo. The practice kit has the same ones.
-        internal static readonly HeroDef Kit = JinwooKit.Hero;
-        public const double DragonMetresPerTick = 18.0 / Simulation.TicksPerSecond;
-
-        private const float DragonRangeMetres = 15f;
         // Half the width of the dragon, a body, and what both move in a snapshot or two.
         private const float HitReachMetres = 3f;
         private const float WallStepMetres = 0.1f;
@@ -140,6 +154,9 @@ namespace Relay.Game
         private const int SameTicks = 8;
 
         private readonly Func<MapPoint, bool> isOpen;
+        private readonly Func<int, HeroDef> kitOf;
+        private readonly Queue<ArrowShow> arrows = new Queue<ArrowShow>();
+        private readonly Dictionary<int, int> lastArrow = new Dictionary<int, int>(); // by who shot it, the number of the attack
         private readonly List<CastShow> casts = new List<CastShow>();
         private readonly List<ShotShow> shots = new List<ShotShow>();
         private readonly List<WindupShow> windups = new List<WindupShow>();
@@ -158,12 +175,24 @@ namespace Relay.Game
         private WindupShow? ownWindup;
 
         /// <param name="isOpen">Whether a shot can fly over this place. Walls and forest stop the picture of the dragon.</param>
-        public CastBook(Func<MapPoint, bool> isOpen) => this.isOpen = isOpen ?? throw new ArgumentNullException(nameof(isOpen));
+        /// <param name="kitOf">The numbers of a hero, by his id, which every player can read. Null: all are Jinwoo.</param>
+        public CastBook(Func<MapPoint, bool> isOpen, Func<int, HeroDef> kitOf = null)
+        {
+            this.isOpen = isOpen ?? throw new ArgumentNullException(nameof(isOpen));
+            this.kitOf = kitOf ?? (_ => HeroKit.Guess);
+        }
+
+        public HeroDef KitOf(int entityId) => kitOf(entityId);
 
         public IReadOnlyList<CastShow> Casts => casts;
         public IReadOnlyList<ShotShow> Shots => shots;
         public IReadOnlyList<WindupShow> Windups => windups;
         public IReadOnlyList<NoteShow> Notes => notes;
+
+        /// <summary>Basic attacks of archers, as they leave. Each comes out once. Whether one hits, only the HP says.</summary>
+        public bool TryTakeArrow(out ArrowShow arrow) => arrows.TryDequeue(out arrow);
+
+        internal static double PerTick(int mmPerSec) => mmPerSec / 1000.0 / Simulation.TicksPerSecond;
 
         /// <summary>The tick of the last blow of this hero, with the basic attack or Q. Far in the past if there was none.</summary>
         public int LastPunch(int entityId) => lastPunch.TryGetValue(entityId, out int tick) ? tick : -1000;
@@ -202,7 +231,7 @@ namespace Relay.Game
                 if (!isSame)
                 {
                     DropUnfinishedCast(cast.StartTick);
-                    int shown = ShownTicks(cast.Slot) - (cast.Slot == AbilitySlot.E ? ServerClock.DelayTicks : 0);
+                    int shown = ShownTicks(cast.Slot, Mine) - (cast.Slot == AbilitySlot.E ? ServerClock.DelayTicks : 0);
                     ownCast = new CastShow(--ownNumber, ownId, cast.Slot, cast.StartTick, cast.StartTick + shown) { IsOwn = true, IsFacingFinal = true };
                     casts.Add(ownCast);
                 }
@@ -217,10 +246,10 @@ namespace Relay.Game
             }
 
             // His blows swing when the rules say so. Whether one hits anybody, only the server says.
-            if (ownCast == null || !(Kit.Ability(ownCast.Slot).Strikes is StrikeDef strikes)) return;
-            StrikeDef? last = Kit.Ability(ownCast.Slot).Finisher;
+            if (ownCast == null || !(Mine.Ability(ownCast.Slot).Strikes is StrikeDef strikes)) return;
+            StrikeDef? last = Mine.Ability(ownCast.Slot).Finisher;
             int swings = 0;
-            for (int tick = 0; tick <= ownNow - ownCast.StartTick && tick <= Kit.Ability(ownCast.Slot).LastEffectTick; tick++)
+            for (int tick = 0; tick <= ownNow - ownCast.StartTick && tick <= Mine.Ability(ownCast.Slot).LastEffectTick; tick++)
             {
                 if (!strikes.LandsOn(tick) && last?.LandsOn(tick) != true) continue;
                 if (++swings <= ownCast.Releases) continue;
@@ -232,7 +261,7 @@ namespace Relay.Game
         // Refused, or ended by a stun. One that is over by itself fades away.
         private void DropUnfinishedCast(double at)
         {
-            if (ownCast == null || !isOwnCasting || at >= ownCastStart + Kit.Ability(ownCast.Slot).ControlTick - 1) return;
+            if (ownCast == null || !isOwnCasting || at >= ownCastStart + Mine.Ability(ownCast.Slot).ControlTick - 1) return;
             casts.Remove(ownCast);
             ownCast = null;
         }
@@ -242,7 +271,7 @@ namespace Relay.Game
             windups.RemoveAll(w => w.SourceId == ownId);
             if (running is OwnWindup next)
             {
-                bool isSame = ownWindup is WindupShow old && Math.Abs(next.StartTick - old.StartTick) <= Kit.Basic.WindupTicks;
+                bool isSame = ownWindup is WindupShow old && Math.Abs(next.StartTick - old.StartTick) <= Mine.Basic.WindupTicks;
                 // The blow is out here, and the server is a tick or two later. It does not wind up twice.
                 if (isSame && !isOwnWinding) return;
                 if (!isSame) ownWindup = new WindupShow(--ownNumber, ownId, next.TargetId, next.StartTick, next.ReleaseTick);
@@ -252,12 +281,18 @@ namespace Relay.Game
             }
             if (!isOwnWinding) return;
             isOwnWinding = false;
-            if (ownNow >= ownWindup.Value.ReleaseTick - 1) lastPunch[ownId] = ownWindup.Value.ReleaseTick;
+            if (ownNow >= ownWindup.Value.ReleaseTick - 1)
+            {
+                lastPunch[ownId] = ownWindup.Value.ReleaseTick;
+                Shoot(ownWindup.Value);
+            }
             else ownWindup = null; // cancelled
         }
 
         /// <summary>True for what <see cref="FollowOwn"/> already shows.</summary>
-        private bool IsFollowed(CombatEventMessage e) => ownId != 0 && e.SourceId == ownId && Kit.Ability((AbilitySlot)e.Amount).ControlTick > 0;
+        private bool IsFollowed(CombatEventMessage e) => ownId != 0 && e.SourceId == ownId && Mine.Ability((AbilitySlot)e.Amount)?.ControlTick > 0;
+
+        private HeroDef Mine => kitOf(ownId);
 
         /// <summary>Tell it every event once, in order.</summary>
         /// <param name="e">From <see cref="Relay.Client.ClientState.TryTakeEvent"/>.</param>
@@ -270,7 +305,7 @@ namespace Relay.Game
                 case SimEventKind.AttackStarted:
                     if (e.SourceId == ownId) break;
                     windups.RemoveAll(w => w.SourceId == e.SourceId);
-                    windups.Add(new WindupShow(e.CastId, e.SourceId, e.TargetId, e.Tick, e.Tick + Kit.Basic.WindupTicks));
+                    windups.Add(new WindupShow(e.CastId, e.SourceId, e.TargetId, e.Tick, e.Tick + kitOf(e.SourceId).Basic.WindupTicks));
                     break;
                 case SimEventKind.AttackCancelled:
                     windups.RemoveAll(w => w.CastId == e.CastId);
@@ -341,6 +376,8 @@ namespace Relay.Game
                 foreach (var hero in newest.Heroes)
                     if (hero.EntityId != ownId) SeeWindup(hero);
             }
+            foreach (var windup in windups)
+                if (windup.SourceId != ownId && now >= windup.ReleaseTick) Shoot(windup);
             foreach (var cast in casts)
             {
                 if (cast.IsFacingFinal || newest == null || !Interpolation.TryFind(newest, cast.SourceId, out var hero)) continue;
@@ -354,11 +391,21 @@ namespace Relay.Game
             notes.RemoveAll(n => now >= n.Tick + NoteTicks);
         }
 
-        /// <summary>For how many ticks a cast of this ability is drawn.</summary>
-        public static int ShownTicks(AbilitySlot slot)
+        private void Shoot(in WindupShow windup)
         {
-            AbilityDef ability = Kit.Ability(slot);
-            int ticks = ability.Guard?.WindowTicks ?? ability.LastEffectTick + 1;
+            int speed = kitOf(windup.SourceId).Basic.ProjectileSpeedMmPerSec;
+            if (speed == 0 || lastArrow.TryGetValue(windup.SourceId, out int shot) && shot == windup.CastId) return;
+            lastArrow[windup.SourceId] = windup.CastId;
+            lastPunch[windup.SourceId] = windup.ReleaseTick;
+            arrows.Enqueue(new ArrowShow(windup.SourceId, windup.TargetId, (float)PerTick(speed)));
+        }
+
+        /// <summary>For how many ticks a cast of this ability is drawn.</summary>
+        /// <param name="kit">Whose. Null: Jinwoo's.</param>
+        public static int ShownTicks(AbilitySlot slot, HeroDef kit = null)
+        {
+            AbilityDef ability = (kit ?? HeroKit.Guess).Ability(slot);
+            int ticks = ability.Guard is GuardDef guard ? (guard.Brace.HasValue ? guard.WindowTicks + guard.Brace.Value.Ticks : guard.WindowTicks) : ability.LastEffectTick + 1;
             // The hero is drawn behind the cast, so the trail of a dash has to wait for him.
             return ticks + FadeTicks + (slot == AbilitySlot.E ? ServerClock.DelayTicks : 0);
         }
@@ -404,7 +451,7 @@ namespace Relay.Game
             windups.RemoveAll(w => w.SourceId == e.SourceId);
             NoteEnd(e.SourceId, e.CastId);
             if (!Interpolation.TryFind(newest, e.SourceId, out var hero)) return;
-            casts.Add(new CastShow(e.CastId, e.SourceId, slot, e.Tick, e.Tick + ShownTicks(slot))
+            casts.Add(new CastShow(e.CastId, e.SourceId, slot, e.Tick, e.Tick + ShownTicks(slot, kitOf(e.SourceId)))
             {
                 Facing = Interpolation.Unit(hero.Facing),
                 IsFacingFinal = newest.Tick > e.Tick,
@@ -413,10 +460,11 @@ namespace Relay.Game
 
         private void Release(CombatEventMessage e, SnapshotMessage newest)
         {
-            if (!Interpolation.TryFind(newest, e.SourceId, out var hero)) return;
-            if (IsFollowed(e) && Kit.Ability((AbilitySlot)e.Amount).Strikes.HasValue) return;
+            AbilityDef ability = kitOf(e.SourceId).Ability((AbilitySlot)e.Amount);
+            if (ability == null || !Interpolation.TryFind(newest, e.SourceId, out var hero)) return;
+            if (IsFollowed(e) && ability.Strikes.HasValue) return;
             CastShow cast = IsFollowed(e) ? casts.FindLast(c => c.IsOwn && c.Slot == (AbilitySlot)e.Amount) : casts.Find(c => c.CastId == e.CastId);
-            if (cast == null && Kit.Ability((AbilitySlot)e.Amount).Strikes.HasValue)
+            if (cast == null && ability.Strikes.HasValue)
             {
                 cast = new CastShow(e.CastId, e.SourceId, (AbilitySlot)e.Amount, e.Tick, e.Tick) { Facing = Interpolation.Unit(hero.Facing), IsPart = true };
                 casts.Add(cast);
@@ -424,23 +472,25 @@ namespace Relay.Game
             if (cast != null)
             {
                 // Each blow shows himself again (ruling R39), so it lasts until the next one is due.
-                if (cast.IsPart) cast.EndTick = e.Tick + Kit.Ability(cast.Slot).Strikes.Value.EveryTicks + FadeTicks;
+                if (cast.IsPart) cast.EndTick = e.Tick + ability.Strikes.Value.EveryTicks + FadeTicks;
                 cast.Releases++;
                 cast.LastReleaseTick = e.Tick;
             }
             if (e.Amount == (int)AbilitySlot.Q) lastPunch[e.SourceId] = e.Tick;
-            if (e.Amount != (int)AbilitySlot.R) return;
+            if (!(ability.Shot is ShotDef def)) return;
             // The slide is over by now and the direction is locked, so the newest snapshot has both right.
             MapPoint origin = MapPoint.From(hero.Position), facing = Interpolation.Unit(hero.Facing);
-            shots.Add(new ShotShow(e.CastId, e.SourceId, origin, facing, e.Tick, e.Tick + FreeWay(origin, facing) / DragonMetresPerTick));
+            shots.Add(new ShotShow(e.CastId, e.SourceId, HeroKit.KindOf(kitOf(e.SourceId)), def, origin, facing, e.Tick, e.Tick + FreeWay(origin, facing, def.RangeMm) / PerTick(def.SpeedMmPerSec)));
         }
 
-        /// <summary>How far a dragon flies from here over open ground, in metres. Only its centre line counts (ruling R18).</summary>
-        public float FreeWay(MapPoint origin, MapPoint facing)
+        /// <summary>How far a shot flies from here over open ground, in metres. Only its centre line counts (ruling R18).</summary>
+        /// <param name="rangeMm">As far as a dragon, unless something else is said.</param>
+        public float FreeWay(MapPoint origin, MapPoint facing, int rangeMm = 15_000)
         {
-            for (float way = WallStepMetres; way < DragonRangeMetres; way += WallStepMetres)
+            float range = rangeMm / 1000f;
+            for (float way = WallStepMetres; way < range; way += WallStepMetres)
                 if (!isOpen(origin + facing * way)) return way;
-            return DragonRangeMetres;
+            return range;
         }
 
         private void EndWindup(CombatEventMessage e)
@@ -454,7 +504,7 @@ namespace Relay.Game
         {
             // It flies during the tick of the hit.
             foreach (var shot in shots)
-                if (shot.CastId == e.CastId || IsLikely(shot)) shot.EndTick = Math.Min(shot.EndTick, e.Tick + 1);
+                if (!shot.Def.Pierces && (shot.CastId == e.CastId || IsLikely(shot))) shot.EndTick = Math.Min(shot.EndTick, e.Tick + 1);
 
             // When its caster has gone out of sight the hit has no name. Then the place tells.
             bool IsLikely(ShotShow shot) => e.SourceId == EntityIds.None && !IsIn(newest, shot.SourceId)

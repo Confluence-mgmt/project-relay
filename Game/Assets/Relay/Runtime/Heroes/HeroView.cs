@@ -23,51 +23,100 @@ namespace Relay.Game
         private static readonly int Picture = Shader.PropertyToID("_MainTex"), Mark = Shader.PropertyToID("_Mark"), Operation = Shader.PropertyToID("_Op");
 
         private readonly HeroBody body;
-        private readonly Mesh mesh;
-        private readonly Material below, above, shade, aura, rim;
-        private readonly Material[] ghostSkins = new Material[GhostsEach];
+        private readonly Transform parent;
+        private readonly Func<HeroDef, bool> hasBody;
+        private readonly Mesh mesh, ghostMesh;
+        private readonly Material below, above;
+        private readonly Material[] own, ghostSkins; // no ghosts without their shader
+        private IReadOnlyList<HeroDef> seated;
         private readonly HeroFigure[] figures = new HeroFigure[WorldState.SeatCount];
         private readonly HeroFigure[] ghosts = new HeroFigure[WorldState.SeatCount * GhostsEach];
         private readonly int[] ghostOf = new int[WorldState.SeatCount * GhostsEach]; // the move that each one stands for
         private readonly BodyPose pose;
 
+        /// <summary>
+        /// Throws when something is missing that he cannot be shown without. Then nobody has a body, and the plain shapes show everybody. The light
+        /// around him and his images are left out alone. Either way an error is in the log.
+        /// </summary>
         /// <param name="parent">What all of it hangs on.</param>
-        /// <param name="heroes">Who sits where.</param>
         /// <param name="hasBody">Usually <see cref="IsJinwoo"/>: there is no other body yet. Everybody else keeps his stand-in.</param>
-        public HeroView(Transform parent, IReadOnlyList<HeroDef> heroes, Func<HeroDef, bool> hasBody)
+        public HeroView(Transform parent, Func<HeroDef, bool> hasBody)
         {
-            body = new HeroBody(Resources.Load<TextAsset>(Folder + "body").bytes);
-            var moves = new JinwooMoves(new HeroMoves(Resources.Load<TextAsset>(Folder + "moves").bytes, body), body);
-            Stage = new HeroStage(body, moves, seat => hasBody(heroes[seat]));
+            this.parent = parent;
+            this.hasBody = hasBody;
+            body = new HeroBody(Need<TextAsset>(Folder + "body").bytes);
+            var moves = new JinwooMoves(new HeroMoves(Need<TextAsset>(Folder + "moves").bytes, body), body);
+            Stage = new HeroStage(body, moves, _ => false);
             Fire = new HeroFire(Stage, body.Names.Length);
             pose = new BodyPose(body.Names.Length);
-            mesh = body.ToMesh();
 
-            var fire = new Material(Resources.Load<Shader>("RelayFire"));
-            fire.SetTexture(Picture, Resources.Load<Texture2D>(Folder + "Effects"));
+            // What cannot be done without comes first, so that nothing is left behind when it fails.
+            var skin = Need<Material>(Folder + "Skin");
+            var hair = Need<Material>(Folder + "Hair");
+            if (!skin.shader.isSupported || !hair.shader.isSupported) throw new InvalidOperationException("The shader of his skin does not work here.");
+            Shader fire = Working("RelayFire") ?? throw new InvalidOperationException("Without his fire nobody would see what he does.");
+            var pictures = Need<Texture2D>(Folder + "Effects");
+            Shader light = Working("RelayAura"), edge = Working("RelayRim"), image = Working("RelayGhost");
+            var colours = Need<Texture2D>(Folder + "Colour");
+
             below = new Material(fire) { renderQueue = BelowQueue };
             above = new Material(fire) { renderQueue = AboveQueue };
-            UnityEngine.Object.Destroy(fire);
-            var skin = Resources.Load<Material>(Folder + "Skin");
-            var hair = Resources.Load<Material>(Folder + "Hair");
-            shade = new Material(Resources.Load<Shader>("RelayAura")) { renderQueue = ShadeQueue };
-            shade.SetFloat(Operation, (float)UnityEngine.Rendering.BlendOp.Min);
-            aura = new Material(Resources.Load<Shader>("RelayAura")) { renderQueue = AuraQueue };
-            rim = new Material(Resources.Load<Shader>("RelayRim")) { renderQueue = RimQueue };
+            below.SetTexture(Picture, pictures);
+            above.SetTexture(Picture, pictures);
+            bool hasLight = light != null && edge != null;
+            mesh = body.ToMesh(hasLight);
+            own = new[] { skin, hair };
+            if (hasLight)
+            {
+                Material shade = new Material(light) { renderQueue = ShadeQueue }, aura = new Material(light) { renderQueue = AuraQueue };
+                shade.SetFloat(Operation, (float)UnityEngine.Rendering.BlendOp.Min);
+                aura.SetFloat(Operation, (float)UnityEngine.Rendering.BlendOp.Max);
+                own = new[] { skin, hair, shade, aura, new Material(edge) { renderQueue = RimQueue } };
+            }
+            if (image == null) return;
+            ghostSkins = new Material[GhostsEach];
             for (int i = 0; i < GhostsEach; i++)
             {
-                ghostSkins[i] = new Material(Resources.Load<Shader>("RelayGhost")) { renderQueue = GhostQueue + i };
-                ghostSkins[i].SetTexture(Picture, Resources.Load<Texture2D>(Folder + "Colour"));
+                ghostSkins[i] = new Material(image) { renderQueue = GhostQueue + i };
+                ghostSkins[i].SetTexture(Picture, colours);
                 ghostSkins[i].SetFloat(Mark, i + 1);
             }
+            ghostMesh = body.ToMesh(false);
+        }
 
-            var own = new[] { skin, hair, shade, aura, rim };
+        private static T Need<T>(string name) where T : UnityEngine.Object
+        {
+            T found = Resources.Load<T>(name);
+            return found != null ? found : throw new InvalidOperationException($"{name} is not in this build.");
+        }
+
+        // Null when it is missing or does not compile. Unity would draw pink with it, or nothing.
+        private static Shader Working(string name)
+        {
+            Shader shader = Resources.Load<Shader>(name);
+            if (shader != null && shader.isSupported) return shader;
+            Debug.LogError($"The shader {name} does not work here, so what it draws is left out.");
+            return null;
+        }
+
+        // Who plays whom is only known after the join, and every match has its own.
+        private void Seat(IReadOnlyList<HeroDef> heroes)
+        {
+            seated = heroes;
+            Stage.Seat(seat => heroes != null && hasBody(heroes[seat]));
+            Fire.Forget();
             for (int seat = 0; seat < figures.Length; seat++)
             {
-                if (!Stage.Has(EntityIds.FirstHero + seat)) continue;
+                if (!Stage.Has(EntityIds.FirstHero + seat))
+                {
+                    figures[seat]?.Hide();
+                    for (int i = 0; i < GhostsEach; i++) ghosts[seat * GhostsEach + i]?.Hide();
+                    continue;
+                }
+                if (figures[seat] != null) continue;
                 figures[seat] = new HeroFigure("Jinwoo " + (seat + 1), parent, body, mesh, own, OwnParts, hasShadow: true);
-                for (int i = 0; i < GhostsEach; i++)
-                    ghosts[seat * GhostsEach + i] = new HeroFigure("Ghost " + (seat + 1), parent, body, mesh, new[] { ghostSkins[i], ghostSkins[i] }, 0, hasShadow: false);
+                for (int i = 0; i < GhostsEach && ghostSkins != null; i++)
+                    ghosts[seat * GhostsEach + i] = new HeroFigure("Ghost " + (seat + 1), parent, body, ghostMesh, new[] { ghostSkins[i], ghostSkins[i] }, 0, hasShadow: false);
             }
         }
 
@@ -75,7 +124,7 @@ namespace Relay.Game
         public HeroFire Fire { get; }
 
         /// <summary>Both of his kits are the same man.</summary>
-        public static bool IsJinwoo(HeroDef hero) => hero == JinwooKit.Hero || hero == JinwooKit.Practice;
+        public static bool IsJinwoo(HeroDef hero) => HeroKinds.Of(hero) == HeroKind.Jinwoo;
 
         public HeroFigure Figure(int entityId) => figures[entityId - EntityIds.FirstHero];
 
@@ -105,6 +154,7 @@ namespace Relay.Game
         public void Follow(DuelSession session, IReadOnlyList<HeroPose> poses, IReadOnlyList<UnitPose> units)
         {
             ClientState state = session.Client.State;
+            if (!ReferenceEquals(seated, session.Client.Heroes)) Seat(session.Client.Heroes);
             Stage.ReadOwn(state.Newest, session.Client.HeroId);
             Stage.Follow(poses, units, session.Casts, session.Picture.Now, session.Clock.Shown);
             if (state.Result is FinishMessage result) Stage.Finish(result.Outcome == MatchOutcome.BlueWins ? Team.Blue : result.Outcome == MatchOutcome.RedWins ? Team.Red : (Team?)null);
@@ -115,8 +165,8 @@ namespace Relay.Game
             Fire.Read(casts);
             for (int seat = 0; seat < figures.Length; seat++)
             {
-                if (figures[seat] == null) continue;
                 HeroActor actor = Stage.Actor(EntityIds.FirstHero + seat);
+                if (actor == null) continue;
                 if (actor.IsShown)
                 {
                     float lean = actor.Lean(out MapPoint toward);
@@ -133,6 +183,7 @@ namespace Relay.Game
         // Images of himself on the way of the dash, as he stood there. They do not move, so each one is posed once.
         private void DrawGhosts(int seat, HeroActor actor)
         {
+            if (ghostSkins == null) return;
             Act dash = null;
             for (int age = 0; age < HeroActor.RecentCount && dash == null && actor.IsShown; age++)
                 if (actor.Recent(age) is Act act && Stage.Moves.Of(act.Move).Def.Ghosts) dash = act;
@@ -160,9 +211,13 @@ namespace Relay.Game
         {
             foreach (HeroFigure figure in figures) figure?.Destroy();
             foreach (HeroFigure ghost in ghosts) ghost?.Destroy();
-            foreach (Material material in new[] { below, above, shade, aura, rim }) UnityEngine.Object.Destroy(material);
-            foreach (Material material in ghostSkins) UnityEngine.Object.Destroy(material);
+            UnityEngine.Object.Destroy(below);
+            UnityEngine.Object.Destroy(above);
+            // The first ones are files of the project and stay.
+            for (int i = OwnParts; i < own.Length; i++) UnityEngine.Object.Destroy(own[i]);
+            for (int i = 0; ghostSkins != null && i < GhostsEach; i++) UnityEngine.Object.Destroy(ghostSkins[i]);
             UnityEngine.Object.Destroy(mesh);
+            if (ghostMesh != null) UnityEngine.Object.Destroy(ghostMesh);
             Fire.Below.Destroy();
             Fire.Above.Destroy();
         }

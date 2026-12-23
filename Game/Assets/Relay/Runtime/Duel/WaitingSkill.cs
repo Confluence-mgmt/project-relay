@@ -17,8 +17,12 @@ namespace Relay.Game
         /// <summary>The server never keeps one for longer than four ticks. The rest is the way there and back.</summary>
         public const double LongestSeconds = 1;
 
+        private readonly Func<HeroDef> kit;
         private int readBefore, stunnedUntil;
         private double pressedAt;
+
+        /// <param name="kit">Of the own hero. Null: Jinwoo's.</param>
+        public WaitingSkill(Func<HeroDef> kit = null) => this.kit = kit ?? (() => HeroKit.Guess);
 
         /// <summary>Null when none waits.</summary>
         public AbilitySlot? Slot { get; private set; }
@@ -68,9 +72,9 @@ namespace Relay.Game
         }
 
         /// <summary>Whether the server starts it at once or keeps it, as far as this client can know. The rest it refuses.</summary>
-        private static bool IsKept(AbilitySlot slot, SnapshotMessage newest, OwnHero own)
+        private bool IsKept(AbilitySlot slot, SnapshotMessage newest, OwnHero own)
         {
-            if (newest.Own == null) return false;
+            if (newest.Own == null || kit().Ability(slot) == null) return false;
             // When the server reads it.
             int tick = Math.Max(newest.Tick, own != null && own.IsPredicting ? (int)own.Tick : 0);
             AbilityState state = newest.Own.Abilities[(int)slot];
@@ -86,7 +90,7 @@ namespace Relay.Game
             return tick >= free - CastingStage.BufferTicks;
         }
 
-        private static int EndOf(AbilitySlot slot, int startTick) => startTick + CastBook.Kit.Ability(slot).ControlTick;
+        private int EndOf(AbilitySlot slot, int startTick) => startTick + (kit().Ability(slot)?.ControlTick ?? 0);
 
         private static int EndOf(StatusKind kind, SnapshotMessage newest)
         {

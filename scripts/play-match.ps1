@@ -2,11 +2,14 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\play-match.ps1
 #   powershell -ExecutionPolicy Bypass -File scripts\play-match.ps1 -RealKit      Dragon Kick from 01:30, as in a real match
 #   powershell -ExecutionPolicy Bypass -File scripts\play-match.ps1 -Bots beginner   or regular, strong, none. Regular is the usual one
-# It is play-duel.ps1 with another map, so building, starting and stopping are the same. The other five heroes are
-# bots. With a server that has none yet (ticket T-081) they stand still, and this window says so.
+#   powershell -ExecutionPolicy Bypass -File scripts\play-match.ps1 -Hero kite       or braum. Jinwoo is the usual one
+#   powershell -ExecutionPolicy Bypass -File scripts\play-match.ps1 -Name Jo         what the others call you
+# It is play-duel.ps1 with another map, so building, starting and stopping are the same. The other five heroes are bots.
 [CmdletBinding()]
 param([switch]$Rebuild, [switch]$BuildOnly, [switch]$RealKit, [switch]$NoPause,
-    [ValidateSet('regular', 'beginner', 'strong', 'none')][string]$Bots = 'regular')
+    [ValidateSet('regular', 'beginner', 'strong', 'none')][string]$Bots = 'regular',
+    [ValidateSet('jinwoo', 'braum', 'kite')][string]$Hero = 'jinwoo',
+    [string]$Name = '')
 
 & (Join-Path $PSScriptRoot 'play-duel.ps1') -WholeMatch @PSBoundParameters
 exit $LASTEXITCODE

@@ -83,6 +83,12 @@ namespace Relay.Game.Tests
             StringAssert.Contains("'--kit', $kit,", script);
             StringAssert.Contains($"'{LaunchOptions.KitArgument}', $kit,", script);
             StringAssert.Contains("'--map', $map,", script);
+            // The chosen hero is a seat of the usual three, and the server is told those.
+            StringAssert.Contains($"$lineUp = @('{Relay.Server.HeroPicks.Usual.Replace(",", "', '")}')", script);
+            StringAssert.Contains("$botOptions += @('--heroes', ($lineUp -join ','))", script);
+            StringAssert.Contains("$seat = [Array]::IndexOf($lineUp, $Hero.ToLowerInvariant())", script);
+            StringAssert.Contains("Start-Window $seat ", script);
+            StringAssert.Contains($"'{LaunchOptions.NameArgument}', $Name", script);
             StringAssert.Contains("if (Test-ServerKnows '--bots') { $botOptions = @('--bots', $Bots) }", script);
             StringAssert.Contains("'--replay', $replay) + $botOptions)", script);
             StringAssert.Contains($"'{LaunchOptions.MapArgument}', $map,", script);

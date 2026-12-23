@@ -38,8 +38,17 @@ namespace Relay.Client
         /// <summary>The seat the server gave to this player. Null until it answered.</summary>
         public int? Seat { get; private set; }
 
+        /// <summary>Who is who, as the server said last. Null until it answered the join.</summary>
+        public LineUp? LineUp { get; private set; }
+
         /// <summary>Why the server gave no seat. Null when it did, or did not say.</summary>
         public JoinRefusal? JoinRefusal { get; private set; }
+
+        /// <summary>
+        /// The number of a hero in the match that this game does not know, 0 when the server did not say who somebody is. Then this client has left again,
+        /// because it would draw and predict the wrong hero. Null when all is well.
+        /// </summary>
+        public int? UnknownHero { get; private set; }
 
         /// <summary>
         /// The truth as far as this client knows, HP included. Null before the first one. Always full, however it was sent.
@@ -59,16 +68,32 @@ namespace Relay.Client
         /// <summary>The first answer to the join counts. False for any other.</summary>
         public bool Apply(SeatMessage seat)
         {
-            if (Seat != null || JoinRefusal != null) return false;
+            if (Seat != null || JoinRefusal != null || UnknownHero != null) return false;
             Seat = seat.Seat;
+            LineUp = seat.LineUp;
             return true;
         }
 
         /// <summary>The first answer to the join counts. False for any other.</summary>
         public bool Apply(JoinRefusedMessage refused)
         {
-            if (Seat != null || JoinRefusal != null) return false;
+            if (Seat != null || JoinRefusal != null || UnknownHero != null) return false;
             JoinRefusal = refused.Reason;
+            return true;
+        }
+
+        /// <summary>The match has a hero that this game does not know, so the seat is given up again.</summary>
+        internal void GiveUpSeat(int hero)
+        {
+            Seat = null;
+            UnknownHero = hero;
+        }
+
+        /// <summary>False when it comes before the seat, or names other heroes: nobody changes his hero during a match.</summary>
+        public bool Apply(LineUpMessage change)
+        {
+            if (LineUp == null || Seat == null || !LineUp.HasSameHeroes(change.LineUp)) return false;
+            LineUp = change.LineUp;
             return true;
         }
 

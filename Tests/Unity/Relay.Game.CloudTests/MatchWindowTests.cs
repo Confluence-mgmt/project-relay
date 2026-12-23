@@ -88,6 +88,9 @@ namespace Relay.Game.Tests
         public void Units_and_attacks() => Engine.Run(new MatchScreenTests().Units_and_attacks());
 
         [Test]
+        public void Three_heroes() => Engine.Run(new MatchScreenTests().Three_heroes());
+
+        [Test]
         public void What_the_match_says() => Engine.Run(new MatchScreenTests().What_the_match_says());
 
         [Test]

@@ -23,16 +23,16 @@ Shader "Relay/Rim"
 
             static const float Rim = .55;
 
-            struct Point
+            struct v2f
             {
                 float4 vertex : SV_POSITION;
                 float3 normal : TEXCOORD0;
                 float high : TEXCOORD1;
             };
 
-            Point vert(appdata_base v)
+            v2f vert(appdata_base v)
             {
-                Point o;
+                v2f o;
                 float3 world = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 o.high = High(world);
@@ -40,7 +40,7 @@ Shader "Relay/Rim"
                 return o;
             }
 
-            float4 frag(Point i) : SV_Target
+            float4 frag(v2f i) : SV_Target
             {
                 float edge = pow(1 - saturate(dot(normalize(i.normal), UNITY_MATRIX_V[2].xyz)), 2.5);
                 return float4(GammaToLinearSpace(float3(1, .36, .08)) * edge * Rim * min(1, _Strength) * i.high, 0);

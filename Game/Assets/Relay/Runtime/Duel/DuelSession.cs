@@ -18,6 +18,7 @@ namespace Relay.Game
         private readonly int seat;
         private readonly Func<MapPoint, bool> isOpen;
         private readonly OwnHeroRules rules;
+        private readonly string playerName;
         private IChannel channel;
         private long? retryAt;
         private bool isDisposed;
@@ -26,14 +27,16 @@ namespace Relay.Game
         /// <param name="matchId">The match the server runs.</param>
         /// <param name="seat">0 to 2 is blue, 3 to 5 is red.</param>
         /// <param name="isOpen">See <see cref="CastBook"/>.</param>
+        /// <param name="playerName">What the others see. Null: the server finds a name.</param>
         /// <param name="rules">What the server plays with, see <see cref="DuelRules"/>. Null: the own hero waits for the server.</param>
-        public DuelSession(Func<IChannel> connect, ulong matchId, int seat, Func<MapPoint, bool> isOpen, OwnHeroRules rules)
+        public DuelSession(Func<IChannel> connect, ulong matchId, int seat, Func<MapPoint, bool> isOpen, OwnHeroRules rules, string playerName = null)
         {
             this.connect = connect ?? throw new ArgumentNullException(nameof(connect));
             this.matchId = matchId;
             this.seat = seat;
             this.isOpen = isOpen;
             this.rules = rules;
+            this.playerName = playerName;
             Begin();
         }
 
@@ -48,6 +51,9 @@ namespace Relay.Game
         public CastBook Casts { get; private set; }
         public OwnPanel Own { get; private set; }
         public WaitingSkill Waiting { get; private set; }
+
+        /// <summary>Who plays whom.</summary>
+        public WhoIsWho Who { get; private set; }
 
         /// <summary>The last time the server put the own hero elsewhere. Null when it never did in this match.</summary>
         public OwnCorrection? LastCorrection { get; private set; }
@@ -67,6 +73,7 @@ namespace Relay.Game
         {
             if (isDisposed) return;
             Client.Update(nowMs);
+            Who.Read(Client.State.LineUp, Client.HeroId);
             switch (Client.Status)
             {
                 case ClientStatus.Playing:
@@ -82,8 +89,8 @@ namespace Relay.Game
 
             if (IsHopeless) return;
             JoinRefusal? why = Client.State.JoinRefusal;
-            Problem = Client.Status == ClientStatus.Disconnected && Client.State.Seat != null ? "The connection was lost." : DuelText.Of(why);
-            IsHopeless = why == JoinRefusal.WrongVersion || why == JoinRefusal.WrongRules || why == JoinRefusal.WrongMatch || why == JoinRefusal.BadToken;
+            Problem = Client.State.UnknownHero is int hero ? DuelText.UnknownHero(hero) : Client.Status == ClientStatus.Disconnected && Client.State.Seat != null ? "The connection was lost." : DuelText.Of(why);
+            IsHopeless = Client.State.UnknownHero != null || why == JoinRefusal.WrongVersion || why == JoinRefusal.WrongRules || why == JoinRefusal.WrongMatch || why == JoinRefusal.BadToken;
             if (IsHopeless) return;
             retryAt ??= nowMs + RetryMs;
             if (nowMs >= retryAt) Begin();
@@ -110,14 +117,16 @@ namespace Relay.Game
             channel?.Dispose();
             retryAt = null;
             channel = connect();
-            Client = new MatchClient(channel, matchId, seat, rules);
+            Client = new MatchClient(channel, matchId, seat, rules, playerName);
             LastCorrection = null;
             if (Client.Own != null) Client.Own.Corrected += correction => LastCorrection = correction;
             Clock = new ServerClock();
             Picture = new PictureClock();
-            Casts = new CastBook(isOpen);
-            Own = new OwnPanel();
-            Waiting = new WaitingSkill();
+            Who = new WhoIsWho();
+            MatchClient client = Client;
+            Casts = new CastBook(isOpen, id => HeroKit.Of(client, id));
+            Own = new OwnPanel(() => HeroKit.Of(client, client.HeroId));
+            Waiting = new WaitingSkill(() => HeroKit.Of(client, client.HeroId));
         }
     }
 }

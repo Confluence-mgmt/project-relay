@@ -37,6 +37,9 @@ namespace Relay.Game
             return keys != null && Application.isFocused && (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame);
         }
 
+        /// <summary>The list of who plays whom is there as long as Tab is down.</summary>
+        public static bool IsLineUpHeld() => Keyboard.current != null && Application.isFocused && Keyboard.current.tabKey.isPressed;
+
         /// <summary>The first seat of the side the player picks, 1 for blue and 2 for red. Null while he has not.</summary>
         public static int? ChosenSeat()
         {

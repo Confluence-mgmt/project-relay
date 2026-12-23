@@ -52,11 +52,11 @@ namespace Relay.Game
             hurtBy = happened.SourceId;
         }
 
-        public void Hear(AnnouncementMessage told, int ownHeroId)
+        public void Hear(AnnouncementMessage told, int ownHeroId, WhoIsWho names = null)
         {
             if (told.Kind != MatchEventKind.RecallEnded || told.UnitId != ownHeroId) return;
             end = told.Amount == 1 ? MatchText.Home
-                : MatchText.RecallStopped(hurtOn == told.Tick ? hurtBy : (int?)null, castOn == told.Tick ? castVerb : order, ownHeroId);
+                : MatchText.RecallStopped(hurtOn == told.Tick ? hurtBy : (int?)null, castOn == told.Tick ? castVerb : order, ownHeroId, names);
         }
 
         /// <summary>What ended it, once, to be said for a moment.</summary>

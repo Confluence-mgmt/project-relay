@@ -22,10 +22,25 @@ namespace Relay.Game.TestKit
         public ChannelState State { get; private set; } = ChannelState.Open;
         public ChannelCloseReason CloseReason { get; private set; }
 
+        /// <summary>What the client said when it came. Null before that.</summary>
+        public JoinMessage Joined { get; private set; }
+
         /// <summary>Every different order the client has sent, oldest first.</summary>
         public List<CommandIntent> Orders { get; } = new List<CommandIntent>();
 
-        public void GiveSeat(int seat) => Tell(new SeatMessage(seat));
+        /// <summary>Six Jinwoos that nobody plays, unless a test says who is who.</summary>
+        public void GiveSeat(int seat, LineUp lineUp = null) => Tell(new SeatMessage(seat, lineUp ?? new LineUp(Enumerable.Repeat(new SeatEntry(HeroKind.Jinwoo), WorldState.SeatCount).ToArray(), true)));
+
+        /// <summary>Somebody came or left.</summary>
+        public void Change(LineUp lineUp) => Tell(new LineUpMessage(lineUp));
+
+        /// <summary>Jinwoo, Braum and Kite in both teams. Seat 0 is played by Jo and all others by bots, unless a test says otherwise.</summary>
+        public static LineUp Three(params (int Seat, SeatHolder Holder, string Name)[] others)
+        {
+            var seats = Enumerable.Range(0, WorldState.SeatCount).Select(i => new SeatEntry((HeroKind)(i % 3 + 1), i == 0 ? SeatHolder.Player : SeatHolder.Bot, i == 0 ? "Jo" : "")).ToArray();
+            foreach (var (seat, holder, name) in others) seats[seat] = new SeatEntry(seats[seat].Hero, holder, name);
+            return new LineUp(seats, true);
+        }
 
         public void Refuse(JoinRefusal why)
         {
@@ -108,6 +123,7 @@ namespace Relay.Game.TestKit
         {
             var refusal = MessageCodec.Decode(message, MessageSender.Client, out var decoded);
             if (refusal != MessageRefusal.None) throw new InvalidOperationException($"The client sent nonsense: {refusal}.");
+            if (decoded is JoinMessage join) Joined = join;
             if (decoded is CommandMessage packet)
                 foreach (var order in packet.Commands)
                     if (Orders.All(o => o.Sequence != order.Sequence)) Orders.Add(order);

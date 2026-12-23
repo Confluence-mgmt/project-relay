@@ -38,7 +38,11 @@ namespace Relay.Game.Tests
         }
 
         [TearDown]
-        public void CloseGame() => Engine.Clear();
+        public void CloseGame()
+        {
+            Shader.Broken.Clear();
+            Engine.Clear();
+        }
 
         private void Join()
         {
@@ -46,6 +50,87 @@ namespace Relay.Game.Tests
             screen.Join(() => server, 0);
             Engine.Frame();
             server.GiveSeat(0);
+        }
+
+        private void Stand(int tick)
+        {
+            server.Show(tick, FakeServer.Six(FakeServer.Hero(Me, 0, 0), FakeServer.Hero(Foe, 2_000, 0)));
+            for (int i = 0; i < 4; i++) Engine.Frame();
+        }
+
+        /// <summary>Who plays whom comes with the seat. Until then the client only has a guess, and that is Jinwoo for everybody.</summary>
+        [Test]
+        public void Only_jinwoo_has_his_body()
+        {
+            for (int match = 0; match < 2; match++)
+            {
+                server = new FakeServer();
+                screen.Join(() => server, 0);
+                Engine.Frame();
+                server.GiveSeat(0, match == 0 ? FakeServer.Three() : null);
+                Stand(100);
+                foreach (int id in Enumerable.Range(1, 6)) Assert.AreEqual(match == 1 || id == 1 || id == 4, Stage.Has(id), $"{id} in match {match}");
+                Assert.AreEqual(match == 0 ? 2 : 0, Count("Braum Body"));
+                Assert.AreEqual(match == 0 ? 2 : 0, Count("Kite Body"));
+                Assert.AreEqual(0, Count("Body"));
+                Assert.IsTrue(screen.Bodies.Figure(Me).IsShown && screen.Bodies.Figure(Foe).IsShown);
+                Assert.AreEqual(match == 1, screen.Bodies.Figure(2)?.IsShown ?? false);
+            }
+            // And back: the bodies of the match before are gone.
+            server = new FakeServer();
+            screen.Join(() => server, 0);
+            Engine.Frame();
+            server.GiveSeat(0, FakeServer.Three());
+            Stand(100);
+            Assert.IsFalse(screen.Bodies.Figure(2).IsShown);
+        }
+
+        /// <summary>A shader that does not compile must never make him vanish.</summary>
+        [TestCase("RelayFire", false)]
+        [TestCase("Shader of Heroes/Jinwoo/Skin", false)]
+        [TestCase("RelayAura", true)]
+        [TestCase("RelayRim", true)]
+        [TestCase("RelayGhost", true)]
+        public void A_broken_shader_leaves_somebody_to_see(string name, bool hasBody)
+        {
+            Shader.Broken.Add(name);
+            var errors = new List<string>();
+            Application.LogCallback note = (text, _, type) => { if (type != LogType.Log) errors.Add(text); };
+            Application.logMessageReceived += note;
+            try
+            {
+                screen.ShowBodiesOf(HeroView.IsJinwoo);
+            }
+            finally
+            {
+                Application.logMessageReceived -= note;
+            }
+            Assert.IsNotEmpty(errors);
+            Join();
+            for (int tick = 100; tick < 120; tick += 2)
+            {
+                if (tick == 104) server.Happen(104, 5, Foe, 0, SimEventKind.CastStarted, (int)AbilitySlot.E);
+                Stand(tick);
+                Assert.AreEqual(hasBody ? 0 : 6, Count("Body"));
+                Assert.AreEqual(hasBody, screen.Bodies != null);
+            }
+            if (!hasBody) return;
+            SkinnedMeshRenderer skin = screen.Bodies.Figure(Foe).Skin;
+            Assert.AreEqual(skin.sharedMesh.subMeshCount, skin.sharedMaterials.Length);
+            Assert.AreEqual(name == "RelayGhost" ? 5 : 2, skin.sharedMaterials.Length);
+        }
+
+        /// <summary>Nor may anything else that goes wrong with a picture end the match.</summary>
+        [Test]
+        public void A_fault_in_a_body_brings_the_plain_shape_back()
+        {
+            Join();
+            Stand(100);
+            Assert.AreEqual(0, Count("Body"));
+            screen.Bodies.Figure(Foe).Skin.sharedMaterials = new Material[0];
+            Stand(102);
+            Assert.IsNull(screen.Bodies);
+            Assert.AreEqual(6, Count("Body"));
         }
 
         private static int Count(string mesh) => Engine.Shapes.Count(s => s.Mesh == mesh);

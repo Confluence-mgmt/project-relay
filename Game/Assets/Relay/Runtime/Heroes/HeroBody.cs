@@ -110,7 +110,8 @@ namespace Relay.Game
         /// The skin for a SkinnedMeshRenderer: part 0 is he, part 1 his hair. Parts 2 and 3 are both once more, for the light
         /// around him, and part 4 he without the hair, for the light on him.
         /// </summary>
-        public Mesh ToMesh()
+        /// <param name="hasLight">Without it there are only the first two parts.</param>
+        public Mesh ToMesh(bool hasLight = true)
         {
             int count = corners.Length;
             var normal = new Vector3[count];
@@ -133,12 +134,15 @@ namespace Relay.Game
             mesh.SetUVs(0, uvs);
             mesh.boneWeights = weights;
             mesh.bindposes = rest;
-            mesh.subMeshCount = 5;
+            mesh.subMeshCount = hasLight ? 5 : 2;
             mesh.SetTriangles(parts[0], 0);
             mesh.SetTriangles(parts[1], 1);
-            mesh.SetTriangles(whole, 2);
-            mesh.SetTriangles(whole, 3);
-            mesh.SetTriangles(parts[0], 4);
+            if (hasLight)
+            {
+                mesh.SetTriangles(whole, 2);
+                mesh.SetTriangles(whole, 3);
+                mesh.SetTriangles(parts[0], 4);
+            }
             mesh.RecalculateBounds();
             return mesh;
         }

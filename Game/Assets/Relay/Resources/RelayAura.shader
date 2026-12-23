@@ -28,16 +28,16 @@ Shader "Relay/Aura"
 
             float _Op;
 
-            struct Point
+            struct v2f
             {
                 float4 vertex : SV_POSITION;
                 float3 normal : TEXCOORD0;
                 float high : TEXCOORD1;
             };
 
-            Point vert(appdata_base v)
+            v2f vert(appdata_base v)
             {
-                Point o;
+                v2f o;
                 float3 world = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 o.high = High(world);
@@ -50,7 +50,7 @@ Shader "Relay/Aura"
                 return o;
             }
 
-            float4 frag(Point i) : SV_Target
+            float4 frag(v2f i) : SV_Target
             {
                 // 0 at the outer edge, where the shape turns away from the eye, and more toward him.
                 float facing = dot(normalize(i.normal), UNITY_MATRIX_V[2].xyz), inside = saturate(facing * facing * 1.35);

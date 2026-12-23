@@ -85,7 +85,7 @@ namespace Relay.Game
         }
 
         /// <summary>Tell it every announcement once, in order.</summary>
-        public void Hear(AnnouncementMessage told, int ownHeroId, double seconds)
+        public void Hear(AnnouncementMessage told, int ownHeroId, double seconds, WhoIsWho names = null)
         {
             if (told.Kind == MatchEventKind.GoldEarned)
             {
@@ -94,7 +94,7 @@ namespace Relay.Game
                 gainAt = seconds;
                 return;
             }
-            if (MatchText.Of(told, ownHeroId) is string line) Add(line, seconds);
+            if (MatchText.Of(told, ownHeroId, names) is string line) Add(line, seconds);
         }
 
         /// <summary>Call it every frame, after the announcements.</summary>
@@ -124,6 +124,9 @@ namespace Relay.Game
             }
             hasSeenStructures = true;
         }
+
+        /// <summary>Something that is no announcement of the rules: a player who left or came.</summary>
+        public void Tell(string line, double seconds) => Add(line, seconds);
 
         private void Add(string line, double seconds)
         {

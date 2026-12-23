@@ -17,6 +17,9 @@ namespace Relay.Game
         /// <summary>The server does not say how long somebody else is stunned. This is the shortest stun of the game, so nobody is shown stunned who is not.</summary>
         public const int ShortestStun = 15;
 
+        // The numbers of his that every player can read. The practice kit has the same ones.
+        private static readonly HeroDef Kit = JinwooKit.Hero;
+
         private const int MostShows = 96, MostNotes = 64;
         private const float BlockPause = 1.5f;
 
@@ -43,7 +46,8 @@ namespace Relay.Game
             public AbilitySlot? Slot;  // null for a basic attack
         }
 
-        private readonly HeroActor[] actors = new HeroActor[WorldState.SeatCount];
+        private readonly HeroActor[] everybody = new HeroActor[WorldState.SeatCount];
+        private readonly HeroActor[] actors = new HeroActor[WorldState.SeatCount]; // null for a seat without a body
         private readonly BodyPose scratch;
         private readonly Show[] shows = new Show[MostShows];
         private readonly Note[] notes = new Note[MostNotes];
@@ -62,8 +66,15 @@ namespace Relay.Game
         {
             Moves = moves;
             scratch = new BodyPose(body.Names.Length);
-            for (int seat = 0; seat < actors.Length; seat++)
-                if (isHis(seat)) actors[seat] = new HeroActor(body, moves);
+            for (int seat = 0; seat < actors.Length; seat++) everybody[seat] = new HeroActor(body, moves);
+            Seat(isHis);
+        }
+
+        /// <summary>The server said who is who. Everything begins anew.</summary>
+        /// <param name="isHis">For each seat whether Jinwoo sits there.</param>
+        public void Seat(Func<int, bool> isHis)
+        {
+            for (int seat = 0; seat < actors.Length; seat++) actors[seat] = isHis(seat) ? everybody[seat] : null;
             Forget();
         }
 
@@ -241,7 +252,7 @@ namespace Relay.Game
                 return;
             }
             // Two blows in one guard: the first one opens the arms, both add to the power.
-            if (guard != null && guard.Move == Move.Block && start < guard.Start + CastBook.Kit.W.Guard.Value.WindowTicks) return;
+            if (guard != null && guard.Move == Move.Block && start < guard.Start + Kit.W.Guard.Value.WindowTicks) return;
             MapPoint facing = guard != null && guard.Move == Move.W ? guard.Facing : actor.Pose.Facing;
             Act act = actor.Begin(Move.Block, start, facing);
             actor.GainPower(start);
@@ -353,7 +364,7 @@ namespace Relay.Game
                 ShotShow shot = casts.Shots[i];
                 // He came into sight in the middle of the kick: the dragon says on which tick he is.
                 if (shot.SourceId != id || actor.Of(shot.CastId) != null || IsAt(actor, Move.R)) continue;
-                double start = actor.Time - (now - shot.StartTick) - CastBook.Kit.R.Shot.Value.ReleaseTick;
+                double start = actor.Time - (now - shot.StartTick) - Kit.R.Shot.Value.ReleaseTick;
                 Start(actor, actor.Begin(Move.R, start, shot.Facing, shot.CastId));
             }
 
@@ -364,7 +375,7 @@ namespace Relay.Game
                 if (Moves.Of(act.Move).Hold != null)
                 {
                     // Held as long as the match shows it, and never longer than the guard is open.
-                    if (!act.IsFollowed || actor.Time >= act.Start + CastBook.Kit.W.Guard.Value.WindowTicks) actor.Release(act, actor.Time);
+                    if (!act.IsFollowed || actor.Time >= act.Start + Kit.W.Guard.Value.WindowTicks) actor.Release(act, actor.Time);
                     continue;
                 }
                 // Gone before it could be over: he called it off, was stunned, or the server refused it.
@@ -406,8 +417,8 @@ namespace Relay.Game
             // It may also end early, or the event's shortest stun was too long.
             else if (stunnedUntil[heroId - EntityIds.FirstHero] < newest.Tick + ShortestStun - 2) stunnedUntil[heroId - EntityIds.FirstHero] = -1;
 
-            if (newest.Own.DamageBuff is DamageBuff buff && buff.EndTick > newest.Tick && actor.Time > actor.PowerFrom + CastBook.Kit.W.Guard.Value.BuffTicks)
-                actor.GainPower(actor.FromServer(buff.EndTick - CastBook.Kit.W.Guard.Value.BuffTicks));
+            if (newest.Own.DamageBuff is DamageBuff buff && buff.EndTick > newest.Tick && actor.Time > actor.PowerFrom + Kit.W.Guard.Value.BuffTicks)
+                actor.GainPower(actor.FromServer(buff.EndTick - Kit.W.Guard.Value.BuffTicks));
         }
 
         /// <summary>The match is over, and the server said who won.</summary>

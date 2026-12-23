@@ -33,7 +33,7 @@ namespace Relay.Game
         private readonly KeptText clock = new KeptText(), blueGates = new KeptText(), redGates = new KeptText(), gold = new KeptText(), rank = new KeptText(), gain = new KeptText(), own = new KeptText(), ring = new KeptText();
         private readonly KeptText[] timers = KeptText.Many(Camps), returns = KeptText.Many(WorldState.SeatCount);
 
-        public void Draw(HudPen pen, Camera view, MatchPanel panel, int ownHeroId, ChannelShow? channel)
+        public void Draw(HudPen pen, Camera view, MatchPanel panel, int ownHeroId, ChannelShow? channel, WhoIsWho who)
         {
             Rect area = HudPen.Area(view);
             float scale = pen.Scale;
@@ -49,10 +49,26 @@ namespace Relay.Game
 
             DrawOwn(pen, panel, area);
             DrawTimers(pen, panel, area, mine);
-            DrawReturns(pen, panel, area, ownHeroId);
+            DrawReturns(pen, panel, area, ownHeroId, who);
             for (int i = 0; i < panel.News.Count; i++)
                 pen.Write(new Rect(area.x + 16f * scale, area.y + (190f + 27f * i) * scale, 460f * scale, 25f * scale), panel.News[i].Text, 18, Palette.Pale, TextAnchor.MiddleLeft);
             if (channel is ChannelShow running) DrawChannel(pen, area, running);
+        }
+
+        /// <summary>Blue on the left and red on the right, by lane: above, jungle, below. A bot is called one.</summary>
+        public void DrawLineUp(HudPen pen, Camera view, WhoIsWho who)
+        {
+            Rect area = HudPen.Area(view);
+            float scale = pen.Scale;
+            int each = WorldState.SeatCount / 2;
+            var box = new Rect(area.center.x - 330f * scale, area.y + 150f * scale, 660f * scale, (each * 34f + 20f) * scale);
+            pen.Fill(box, new Color(0f, 0f, 0f, 0.8f));
+            for (int seat = 0; seat < who.Lines.Count; seat++)
+            {
+                Team team = LineUp.TeamOf(seat);
+                var line = new Rect(box.x + ((team == Team.Blue ? 14f : 344f) * scale), box.y + (10f + 34f * (seat % each)) * scale, 306f * scale, 34f * scale);
+                pen.Write(line, who.Lines[seat], 20, Light(team), TextAnchor.MiddleLeft);
+            }
         }
 
         private void DrawOwn(HudPen pen, MatchPanel panel, Rect area)
@@ -87,7 +103,7 @@ namespace Relay.Game
             }
         }
 
-        private void DrawReturns(HudPen pen, MatchPanel panel, Rect area, int ownHeroId)
+        private void DrawReturns(HudPen pen, MatchPanel panel, Rect area, int ownHeroId, WhoIsWho who)
         {
             float scale = pen.Scale;
             int line = 0;
@@ -95,7 +111,7 @@ namespace Relay.Game
             {
                 int id = panel.Returns[i].HeroId;
                 if (id == ownHeroId) continue;
-                string text = returns[id - EntityIds.FirstHero].Of(id * 100_000L + panel.SecondsUntil(panel.Returns[i].Tick), n => ReturnLine(n));
+                string text = returns[id - EntityIds.FirstHero].Of(panel.SecondsUntil(panel.Returns[i].Tick), who.NameOf(id), (n, name) => $"{name} back in {n}");
                 pen.Write(new Rect(area.x + 16f * scale, area.y + (82f + 25f * line++) * scale, 240f * scale, 24f * scale), text, 17, Light(id <= WorldState.SeatCount / 2 ? Team.Blue : Team.Red), TextAnchor.MiddleLeft);
             }
             if (!(panel.OwnReturn is int seconds)) return;
@@ -125,8 +141,6 @@ namespace Relay.Game
         private static string RankLine(long both) => both % 1_000_000 == 0 ? $"Rank {both / 1_000_000}, the highest" : $"Rank {both / 1_000_000}, next at {both % 1_000_000}";
 
         private static string TimerLine(long both) => MatchText.Timer((CampTimerKind)(both / 100_000), (int)(both % 100_000));
-
-        private static string ReturnLine(long both) => $"{MatchText.NameOf((int)(both / 100_000), EntityIds.None)} back in {both % 100_000}";
 
         private static string RingLine(long both) => both / 1_000 == 2 ? "OVERTIME: nobody holds the ring" : $"OVERTIME: {DuelText.NameOf((Team)(both / 1_000))} holds the ring {both % 1_000}%";
 

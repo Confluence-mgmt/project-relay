@@ -27,16 +27,23 @@ namespace Relay.Server
         {
             int port;
             string? replayPath;
+            MatchSettings settings;
             MatchHost host;
             try
             {
-                host = new MatchHost(Read(args, out port, out replayPath), Say);
+                settings = Read(args, out port, out replayPath);
+                host = new MatchHost(settings, Say);
             }
             catch (Exception e) when (e is ArgumentException || e is FormatException || e is OverflowException)
             {
                 Console.Error.WriteLine($"relay-server: {e.Message}\n{Usage}");
                 return 2;
             }
+
+            // Before the port is open, so nobody waits in a match that stutters.
+            var watch = Stopwatch.StartNew();
+            int warm = WarmStart.Play(settings);
+            Say($"ready after {warm} ticks of trying out, {watch.ElapsedMilliseconds} ms");
 
             UdpDevListener listener;
             try
@@ -94,7 +101,7 @@ namespace Relay.Server
             // With bots nobody has to wait for a second player.
             return new MatchSettings { MatchId = match, Seed = seed, StartPlayers = players ?? (bots == null ? 2 : 1), TickLimit = ticks, Bots = bots,
                 Map = isFull ? MatchMaps.FullCrossroads : MatchMaps.Crossroads,
-                Heroes = Lineup.Of(heroes ?? (bots == null ? "jinwoo,jinwoo,jinwoo" : Lineup.Usual), isPractice) };
+                Heroes = HeroPicks.Of(heroes ?? (bots == null ? "jinwoo,jinwoo,jinwoo" : HeroPicks.Usual), isPractice) };
         }
 
         private static void Play(MatchHost host, UdpDevListener listener)

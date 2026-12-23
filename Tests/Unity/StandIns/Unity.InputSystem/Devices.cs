@@ -15,6 +15,9 @@ namespace UnityEngine.InputSystem
                 get => pressedIn == Engine.FrameNumber;
                 set => pressedIn = value ? Engine.FrameNumber : -1;
             }
+
+            /// <summary>A test sets it, and takes it back.</summary>
+            public bool isPressed { get; set; }
         }
 
         public sealed class KeyControl : ButtonControl { }
@@ -38,6 +41,7 @@ namespace UnityEngine.InputSystem
         public KeyControl sKey { get; } = new KeyControl();
         public KeyControl hKey { get; } = new KeyControl();
         public KeyControl bKey { get; } = new KeyControl();
+        public KeyControl tabKey { get; } = new KeyControl();
         public KeyControl enterKey { get; } = new KeyControl();
         public KeyControl numpadEnterKey { get; } = new KeyControl();
         public KeyControl digit1Key { get; } = new KeyControl();

@@ -17,10 +17,9 @@ namespace Relay.Game
         private const float MessageSeconds = 1.8f, FlashSeconds = 0.35f;
         private const float BarAboveMetres = 2.75f;
 
-        private const string DuelKeys = "Right click: move or attack    S: stop    H: hold    Q W E R: cast toward the cursor", MatchKeys = DuelKeys + "    B: go home";
+        private const string DuelKeys = "Right click: move or attack    S: stop    H: hold    Q W E R: cast toward the cursor", MatchKeys = DuelKeys + "    B: go home    Tab: who is who";
 
         private static readonly string[] Keys = { "Q", "W", "E", "R" };
-        private static readonly string[] Names = { "Hundred Fists", "Perfect Counter", "Phantom Step", "Dragon Kick" };
 
         private readonly float[] pressedAt = { -10f, -10f, -10f, -10f };
         private readonly float[] castAt = { -10f, -10f, -10f, -10f };
@@ -74,7 +73,7 @@ namespace Relay.Game
 
             for (int i = 0; i < poses.Count; i++)
                 if (HeroBar.TryFind(bars, poses[i].EntityId, out var bar) && bar.Hp > 0)
-                    DrawWorldBar(view, poses[i], bar, bar.EntityId == client.HeroId, bar.EntityId == client.HeroId ? session.Own.Shield : 0, session.Clock.Now);
+                    DrawWorldBar(view, poses[i], bar, bar.EntityId == client.HeroId, bar.EntityId == client.HeroId ? session.Own.Shield : 0, session.Clock.Now, session.Who);
             for (int i = 0; i < session.Casts.Notes.Count; i++) DrawNote(view, session.Casts.Notes[i], poses, units, session.Picture.Now);
 
             var line1 = new Rect(area.center.x - 330 * scale, area.y + 8 * scale, 660 * scale, 34 * scale);
@@ -98,7 +97,7 @@ namespace Relay.Game
             }
         }
 
-        private void DrawWorldBar(Camera view, in HeroPose hero, in HeroBar bar, bool isOwn, int shield, double now)
+        private void DrawWorldBar(Camera view, in HeroPose hero, in HeroBar bar, bool isOwn, int shield, double now, WhoIsWho who)
         {
             Vector2 at = OnScreen(view, hero.Position, BarAboveMetres);
             float width = 96 * scale, height = 13 * scale;
@@ -112,7 +111,7 @@ namespace Relay.Game
                 Fill(new Rect(way.x - 2, way.y - 2, way.width + 4, way.height + 4), Color.black);
                 Fill(new Rect(way.x, way.y, way.width * RecallShow.PartOf(start, now), way.height), Palette.Recall);
             }
-            Write(new Rect(at.x - width, frame.y - 24 * scale, 2 * width, 22 * scale), names[bar.EntityId - EntityIds.FirstHero].Of(bar.Hp * 100L + bar.EntityId * 10 + (isOwn ? 1 : 0), n => NameLine(n)), 17, Color.white);
+            Write(new Rect(at.x - width, frame.y - 24 * scale, 2 * width, 22 * scale), names[bar.EntityId - EntityIds.FirstHero].Of(bar.Hp, who.NameOf(bar.EntityId), (hp, name) => $"{name}  {hp}"), 17, Color.white);
         }
 
         // The shield comes after the HP, in white. When both are more than the bar can hold, the whole bar stands for more.
@@ -148,7 +147,7 @@ namespace Relay.Game
                 var box = new Rect(left + i * (size + gap), y, size, tall);
                 float cast = 1f - Mathf.Clamp01((Time.unscaledTime - castAt[i]) / FlashSeconds);
                 float press = 1f - Mathf.Clamp01((Time.unscaledTime - pressedAt[i]) / FlashSeconds);
-                if (i < session.Own.Buttons.Count) DrawButton(box, session.Own.Buttons[i], session.Next == (AbilitySlot)i, press, cast);
+                if (i < session.Own.Buttons.Count) DrawButton(box, session.Own.Buttons[i], HeroKit.NameOf(session.Own.Kit, (AbilitySlot)i), session.Next == (AbilitySlot)i, press, cast);
                 else Fill(box, new Color(0f, 0f, 0f, 0.65f));
             }
 
@@ -167,7 +166,7 @@ namespace Relay.Game
         }
 
         // Ready is bright. On cooldown it is dark, with a big number and a cover that sinks. A gold frame means: waits for its turn.
-        private void DrawButton(Rect box, in SkillButton button, bool isWaiting, float press, float cast)
+        private void DrawButton(Rect box, in SkillButton button, string name, bool isWaiting, float press, float cast)
         {
             int slot = (int)button.Slot;
             bool isUsable = button.IsReady && !button.IsHeld;
@@ -180,7 +179,7 @@ namespace Relay.Game
 
             Color letter = isUsable || button.IsRunning ? Color.white : new Color(0.6f, 0.6f, 0.62f);
             bool hasCount = button.IsReady && button.MaxCharges > 1;
-            if (button.IsReady)
+            if (button.IsReady || button.IsMissing)
             {
                 Write(new Rect(box.x, box.y + 8 * scale, hasCount ? box.width * 0.45f : box.width, 36 * scale), Keys[slot], 30, letter);
             }
@@ -189,7 +188,7 @@ namespace Relay.Game
                 Write(new Rect(box.x + 5 * scale, box.y + 2 * scale, 24 * scale, 24 * scale), Keys[slot], 17, letter);
                 Write(new Rect(box.x + 14 * scale, box.y + 6 * scale, box.width - 14 * scale, 42 * scale), Wait(waits[slot], button.WaitSeconds), 34, button.IsLocked ? Palette.Pale : Color.white);
             }
-            string below = isWaiting ? "NEXT" : button.IsLocked ? "not open yet" : Names[slot];
+            string below = isWaiting ? "NEXT" : button.IsMissing ? "not made yet" : button.IsLocked ? "not open yet" : name;
             Write(new Rect(box.x, box.yMax - 24 * scale, box.width, 20 * scale), below, 14, isWaiting ? Palette.Gold : Palette.Pale);
 
             // How many are left, and when the next one is back. While it cannot be used the big number says all.
@@ -219,12 +218,6 @@ namespace Relay.Game
         }
 
         private static string TopLine(long both) => $"You are {DuelText.NameOf((Team)(both % 10))}   |   Connected   {MatchText.Clock(both / 10 * Simulation.TicksPerSecond)}";
-
-        private static string NameLine(long all)
-        {
-            int id = (int)(all % 100 / 10);
-            return $"{DuelText.NameOf(id, id <= WorldState.SeatCount / 2 ? Team.Blue : Team.Red, all % 10 == 1)}  {all / 100}";
-        }
 
         private static string LifeLine(long all)
         {

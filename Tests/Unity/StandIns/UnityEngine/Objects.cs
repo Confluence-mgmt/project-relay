@@ -296,13 +296,16 @@ namespace UnityEngine
 
     public sealed class Shader : Object
     {
-        public bool isSupported => true;
+        /// <summary>For tests: the names of shaders that do not work.</summary>
+        public static readonly HashSet<string> Broken = new HashSet<string>();
+        public bool isSupported => !Broken.Contains(name);
         public static int PropertyToID(string name) => name.GetHashCode();
     }
 
     public sealed class Material : Object
     {
-        public Material() { }
+        internal Material() { }
+        public Shader shader => new Shader { name = "Shader of " + name };
         public Material(Shader shader) { if (shader == null) throw new ArgumentNullException(nameof(shader)); }
         public Material(Material source) { if (source == null) throw new ArgumentNullException(nameof(source)); }
         internal Color Color;
@@ -363,7 +366,7 @@ namespace UnityEngine
 
     public sealed class Texture2D : Texture
     {
-        public Texture2D() { }
+        internal Texture2D() { }
         public Texture2D(int width, int height) { this.width = width; this.height = height; }
         public static Texture2D whiteTexture { get; } = new Texture2D(4, 4);
 
@@ -405,10 +408,18 @@ namespace UnityEngine
         public static T[] FindObjectsOfTypeAll<T>() => new T[0];
 
         /// <summary>Null when the project has no such file, as in Unity. What is in it only a <see cref="TextAsset"/> knows here.</summary>
-        public static T Load<T>(string path) where T : Object, new()
+        public static T Load<T>(string path) where T : Object
         {
             string end = typeof(T) == typeof(TextAsset) ? ".bytes" : typeof(T) == typeof(Shader) ? ".shader" : typeof(T) == typeof(Material) ? ".mat" : ".png";
-            return System.IO.File.Exists(System.IO.Path.Combine(Folder(), path + end)) ? new T { name = path } : null;
+            return System.IO.File.Exists(System.IO.Path.Combine(Folder(), path + end)) ? Made<T>(path) : null;
+        }
+
+        // Not every kind of thing can be made with new in Unity, so nothing here may ask for that.
+        private static T Made<T>(string path) where T : Object
+        {
+            var made = (T)Activator.CreateInstance(typeof(T), true);
+            made.name = path;
+            return made;
         }
 
         internal static string Folder()

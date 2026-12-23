@@ -14,6 +14,11 @@ param(
     # Who plays the other five heroes of a whole match. With 'none', or a server that has no bots yet, they stand still.
     [ValidateSet('regular', 'beginner', 'strong', 'none')]
     [string]$Bots = 'regular',
+    # Whom you play in a whole match. Each has a place where he is at home: Jinwoo above, Braum in the jungle, Kite below.
+    [ValidateSet('jinwoo', 'braum', 'kite')]
+    [string]$Hero = 'jinwoo',
+    # What the others call you. Up to 16 letters.
+    [string]$Name = '',
     # Build the game again even if nothing seems to have changed.
     [switch]$Rebuild,
     # Build what is needed, see that the game starts, and stop.
@@ -226,10 +231,12 @@ function Test-ServerKnows([string]$Option) {
     return $said -match ([regex]::Escape($Option) + '\b')
 }
 
-function Start-Window([int]$Seat, [string]$Name, [string]$Place, [int]$Width, [int]$Height) {
-    return Start-Program $Game @('-relay-seat', "$Seat", '-relay-port', "$Port", '-relay-place', $Place, '-relay-kit', $kit, '-relay-map', $map,
+function Start-Window([int]$Seat, [string]$Log, [string]$Place, [int]$Width, [int]$Height) {
+    $called = @()
+    if ($Name) { $called = @('-relay-name', $Name) }
+    return Start-Program $Game ($called + @('-relay-seat', "$Seat", '-relay-port', "$Port", '-relay-place', $Place, '-relay-kit', $kit, '-relay-map', $map,
         '-screen-fullscreen', '0', '-screen-width', "$Width", '-screen-height', "$Height",
-        '-logFile', (Join-Path $Artifacts "duel-$Name.log"))
+        '-logFile', (Join-Path $Artifacts "duel-$Log.log")))
 }
 
 function Test-PortTaken {
@@ -317,6 +324,13 @@ try {
             if (Test-ServerKnows '--bots') { $botOptions = @('--bots', $Bots) }
             else { Write-Host '== this server has no bots yet, so the other five heroes stand still' }
         }
+        # The same three for both teams, and the seat of whoever was chosen. The server tells the window who is who.
+        $lineUp = @('jinwoo', 'braum', 'kite')
+        $seat = 0
+        if ($WholeMatch) {
+            $botOptions += @('--heroes', ($lineUp -join ','))
+            $seat = [Array]::IndexOf($lineUp, $Hero.ToLowerInvariant())
+        }
         $replay = Join-Path $Artifacts 'duel-play.replay'
         $windows = @()
         $serverProcess = $null
@@ -324,7 +338,7 @@ try {
 
         Write-Host ''
         Write-Host '  Right click: move or attack     S: stop     H: hold     Q W E R: cast toward the cursor'
-        if ($WholeMatch) { Write-Host '  B: go home, five seconds without moving or being hit. A click on the small map walks there. The first waves meet after about 15 seconds.' }
+        if ($WholeMatch) { Write-Host '  B: go home, five seconds without moving or being hit. A click on the small map walks there. Tab: who is who. The first waves meet after about 15 seconds.' }
         else { Write-Host '  Blue starts on the far left and red on the far right. Walk to the middle to meet.' }
         Write-Host '  Close a game window or this one to stop. All of it ends together.'
         Write-Host ''
@@ -357,7 +371,7 @@ try {
 
             # The windows keep asking until a server answers.
             if ($windows.Count -eq 0) {
-                if ($Bot -or $WholeMatch) { $windows += Start-Window 0 'blue' 'middle' $(if ($WholeMatch) { 1600 } else { 1280 }) $(if ($WholeMatch) { 900 } else { 720 }) }
+                if ($Bot -or $WholeMatch) { $windows += Start-Window $seat 'blue' 'middle' $(if ($WholeMatch) { 1600 } else { 1280 }) $(if ($WholeMatch) { 900 } else { 720 }) }
                 else {
                     $windows += Start-Window 0 'blue' 'left' 944 531
                     $windows += Start-Window 3 'red' 'right' 944 531

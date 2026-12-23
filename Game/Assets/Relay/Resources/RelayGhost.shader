@@ -32,23 +32,23 @@ Shader "Relay/Ghost"
 
             sampler2D _MainTex;
 
-            struct Point
+            struct v2f
             {
                 float4 vertex : SV_POSITION;
                 float2 uv : TEXCOORD0;
                 float3 normal : TEXCOORD1;
             };
 
-            Point vert(appdata_base v)
+            v2f vert(appdata_base v)
             {
-                Point o;
+                v2f o;
                 o.vertex = _Strength > .004 ? UnityObjectToClipPos(v.vertex) : Nowhere();
                 o.uv = v.texcoord.xy;
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 return o;
             }
 
-            float4 frag(Point i) : SV_Target
+            float4 frag(v2f i) : SV_Target
             {
                 float3 normal = normalize(i.normal);
                 float grey = dot(LinearToGammaSpace(tex2D(_MainTex, i.uv).rgb), 1.0 / 3) * (.55 + .45 * saturate(normal.y * .6 + .4));

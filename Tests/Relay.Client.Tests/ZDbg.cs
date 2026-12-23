@@ -1,0 +1,5 @@
+using System.Reflection; using Relay.Content; using Relay.Sim;
+namespace Relay.Client.Tests { public class ZDbg { [Fact] public void Z() { string l=""; foreach (int moves in new[]{0,6}) foreach(int rtt in new[]{80,140}) {
+ var s=new SmallServer(rtt, setUp: w=>w.Heroes[0].Position=new Vec2(-3000,0)); object? clock=typeof(OwnHero).GetField("_clock",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(s.Own); object F(string n)=>clock!.GetType().GetField(n,BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(clock)!;
+ void P(string w){ double c=s.Now*30/1000.0; l+=$"rtt {rtt} {w}: lead {s.Own.Tick-c:0.000} kappa {rtt/2*30/1000.0:0.000} rt {F("_roundTrip")} frame {F("_frame"):0.000} q {((Queue<double>)F("_snapshots")).Max():0.000} orders {string.Join(" ",((Queue<(double,double)>)F("_orders")).Select(o=>$"[{o.Item1:0.00} {o.Item2:0.00}]"))}\n"; }
+ s.Run(1700); P("start"); for(int m=0;m<moves;m++){ s.Client.Move(new Vec2(-3000+(m%2)*300,0)); s.Run(170+13*m); P("move"+m);} s.Run(700); P("later"); } Assert.Fail(l); } } }

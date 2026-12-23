@@ -339,7 +339,7 @@ namespace Relay.Server.Tests
         [Theory]
         [InlineData("--bots", "godlike")]
         [InlineData("--heroes", "jinwoo,braum")]
-        [InlineData("--heroes", "jinwoo,braum,vex")]
+        [InlineData("--heroes", "jinwoo,braum,nobody")]
         [InlineData("--map", "duel")] // no roads, no gates: they would not know what to do
         public void Refuses_what_makes_no_match(params string[] options) =>
             Assert.Throws<ArgumentException>(() => new MatchHost(Settings(options)));

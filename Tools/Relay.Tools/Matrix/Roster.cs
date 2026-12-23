@@ -18,6 +18,7 @@ namespace Relay.Tools.Matrix
             new MatrixHero("braum", BraumKit.Practice),
             new MatrixHero("kite", KiteKit.Practice),
             new MatrixHero("sable", SableKit.Practice),
+            new MatrixHero("vex", VexKit.Practice),
         };
     }
 }

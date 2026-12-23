@@ -16,9 +16,30 @@ namespace Relay.Tools.Matrix
             {
                 if (!(hero.Ability(slot) is AbilityDef ability)) continue;
                 all.Add(new Press(slot.ToString(), slot));
-                if (ability.Dash.HasValue && !ability.Strikes.HasValue && !ability.Shot.HasValue) all.Add(new Press(slot + " away", slot, Away: true));
+                if (ability.Dash.HasValue && !ability.Strikes.HasValue && !ability.Shot.HasValue && !ability.Leap.HasValue) all.Add(new Press(slot + " away", slot, Away: true));
             }
             return all;
+        }
+
+        /// <summary>A leap that ended at someone at the end of it.</summary>
+        private const int LongestTrailMm = 5_000;
+
+        /// <summary>
+        /// What has to be there before this button does anything: whoever leaps has marked his foe, and whoever repeats a leap has made one, up to where he
+        /// would touch him. So a meeting is about this one button, whatever came before it.
+        /// </summary>
+        public void Prepare(HeroState hero, HeroState foe) => Prepare(AbilityOf(hero.Def), hero, foe);
+
+        /// <summary>The same for a button of any bench.</summary>
+        public static void Prepare(AbilityDef? ability, HeroState hero, HeroState foe)
+        {
+            const int forLong = 1_000_000;
+            if (ability?.Leap != null) hero.Mark = new HeroMark(foe.EntityId, 0, forLong);
+            if (ability?.Echo == null) return;
+            Vec2 way = foe.Position - hero.Position;
+            int length = Math.Max(0, (int)way.Length - hero.Def.RadiusMm - foe.Def.RadiusMm);
+            Vec2 to = Direction.TryFrom(way, out Direction line) ? hero.Position + line.Offset(length) : hero.Position;
+            hero.Trail = new LeapTrail(foe.EntityId, hero.Position, to, foe.Position, forLong);
         }
 
         /// <summary>Null for the basic.</summary>
@@ -32,6 +53,7 @@ namespace Relay.Tools.Matrix
             if (!(AbilityOf(hero) is AbilityDef a)) return hero.Basic.RangeMm;
             int reach = Math.Max(a.Strikes?.RangeMm ?? 0, a.Finisher?.RangeMm ?? 0);
             if (a.Dash is DashDef dash && !Away) reach = Math.Max(reach, dash.DistanceMm + (dash.Hit.HasValue ? 2 * hero.RadiusMm : 0));
+            if (a.Echo.HasValue) reach = Math.Max(reach, LongestTrailMm + 2 * hero.RadiusMm);
             if (a.Wall is WallDef wall) reach = Math.Max(reach, wall.RangeMm + wall.HurtsWithinMm);
             if (a.Area is AreaDef area) reach = Math.Max(reach, area.IsStrip ? area.LengthMm : area.RangeMm + area.RadiusMm);
             return Math.Max(reach, a.Shot?.RangeMm ?? 0);
@@ -67,6 +89,8 @@ namespace Relay.Tools.Matrix
                 if (strikes is StrikeDef s) hits.AddRange(Enumerable.Range(0, s.Count).Select(i => (s.FirstTick + i * s.EveryTicks, s.Damage)));
             if (!Away && a.Dash is DashDef dash && dash.Hit is DashHitDef hit) hits.Add((dash.FirstTick, hit.Damage));
             if (a.Shot is ShotDef shot) hits.Add((shot.ReleaseTick, shot.Damage));
+            if (a.Leap is LeapDef leap) hits.Add((a.Dash!.Value.FirstTick + a.Dash.Value.Ticks - 1, leap.Damage));
+            if (a.Echo is EchoDef echo) hits.Add((echo.LandTick, echo.Damage));
             if (a.Wall is WallDef wall && wall.Damage > 0) hits.Add((wall.RiseTick, wall.Damage));
             if (a.Area is AreaDef area && area.Damage > 0) hits.AddRange(Enumerable.Range(0, area.Count).Select(i => (area.FirstTick + i * area.EveryTicks, area.Damage)));
             return hits;

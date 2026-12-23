@@ -161,6 +161,7 @@ rc, at, tri = texels(P, F, uv, SIZE); who = idx[np.array([f[0] for f in F])][tri
 R_, C_ = rc.T; col = np.where(q[R_, C_] < .04045, q[R_, C_] / 12.92, ((q[R_, C_] + .055) / 1.055) ** 2.4); rough = mk[R_, C_, 1]; hgt = np.zeros((SIZE, SIZE)); hh = np.zeros(len(at)); w3 = 2 * np.pi; blot = noise(at * 7, 41, 3); fine = noise(at * 45, 42, 3)
 for ks, fn in ((("gi", "crimson", "wrap"), "cloth"), (("leather",), "leather"), (("steel", "gold"), "metal")):
     k = np.isin(kindof, ks); a = at[k]
+    if not k.any(): continue
     if fn == "cloth": weave = np.sin(w3 * (a[:, 2] + .35 * a[:, 0]) / .0052) * np.sin(w3 * (a[:, 0] + a[:, 1]) / .0052); col[k] *= (1 + .10 * weave + .16 * blot[k] + .06 * fine[k])[:, None]; rough[k] += .04 * blot[k]; hh[k] = .55 * weave + .5 * fine[k]
     if fn == "leather": pore = noise(a * 95, 43, 2); worn = np.clip(blot[k] * 1.6 - .35, 0, 1); col[k] *= (1 + .16 * pore + .18 * worn + .10 * fine[k])[:, None]; rough[k] += .10 * blot[k] + .28 * worn; hh[k] = 1.1 * pore
     if fn == "metal":

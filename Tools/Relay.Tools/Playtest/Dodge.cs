@@ -112,14 +112,17 @@ namespace Relay.Tools.Playtest
             DistancesOf(ReachOf(hero.Ability(slot)!) / 1000.0, ours).Select((d, i) => Share(hero, slot, target, person, d, count, seed + i)).ToArray();
 
         internal static int ReachOf(AbilityDef ability) => Math.Max(ability.Shot?.RangeMm ?? 0, Math.Max(ability.Strikes?.RangeMm ?? 0, Math.Max(ability.Finisher?.RangeMm ?? 0,
-            ability.Dash is DashDef dash && dash.Hit.HasValue ? dash.DistanceMm : 0)));
+            ability.Dash is DashDef dash && dash.Hit.HasValue ? dash.DistanceMm
+            : ability.Area is AreaDef area && area.Damage > 0 ? BlastReach(area) : 0)));
+
+        private static int BlastReach(AreaDef area) => area.IsStrip ? area.LengthMm : area.RangeMm + area.RadiusMm / 2;
 
         private static double Share(HeroDef hero, AbilitySlot slot, HeroDef target, PersonProfile person, double distance, int count, int seed)
         {
             var ability = hero.Ability(slot)!;
             double walk = target.SpeedMmPerSec / 1000.0, body = target.RadiusMm / 1000.0;
             double press = ButtonBench.PressTick(ability) / 30.0;
-            double half = ability.Shot is ShotDef shot ? shot.WidthMm / 2000.0 : ability.Dash?.Hit != null ? hero.RadiusMm / 1000.0 : ReachOf(ability) / 1000.0;
+            double half = ability.Shot is ShotDef shot ? shot.WidthMm / 2000.0 : ability.Area is AreaDef area ? area.RadiusMm / 1000.0 : ability.Dash?.Hit != null ? hero.RadiusMm / 1000.0 : ReachOf(ability) / 1000.0;
             var random = new Random(seed);
             int hits = 0;
             for (int n = 0; n < count; n++)

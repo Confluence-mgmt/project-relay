@@ -58,6 +58,11 @@ namespace Relay.Sim
         /// <summary>It has made up its mind about the blows of this foe up to this tick.</summary>
         internal int[] AnsweredUntil { get; } = new int[Foes];
 
+        /// <summary>The number of the last area on the ground it has made up its mind about, and whether it gets out of it.</summary>
+        internal int AnsweredAreaId { get; set; }
+
+        internal bool LeavesArea { get; set; }
+
         /// <summary>By how much it misreads the HP of a minion now. It changes with every last hit.</summary>
         public int LastHitErrorHp { get; internal set; }
 

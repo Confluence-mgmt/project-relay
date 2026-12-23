@@ -278,10 +278,11 @@ namespace Relay.Server
             var mine = OwnSnapshot.From(own, castId, Name(own.OrderTargetId));
             // Only a wrong rule could raise more of them than fit. Then the oldest ones count.
             var ramparts = world.Ramparts.Where(r => Sees(world, r)).Take(SnapshotMessage.MaxRamparts).Select(r => RampartSnapshot.From(r)).ToArray();
-            if (!hasUnits) return new SnapshotMessage(world.Tick, lastSequence, heroes, mine, ramparts: ramparts);
+            var areas = world.GroundAreas.Where(a => TeamSight.Sees(world, _sight, Team, a)).Take(SnapshotMessage.MaxAreas).Select(a => AreaSnapshot.From(a)).ToArray();
+            if (!hasUnits) return new SnapshotMessage(world.Tick, lastSequence, heroes, mine, ramparts: ramparts, areas: areas);
 
             var smith = SmithSnapshot.From(world.SmithMemory, world.Tick);
-            SnapshotMessage With(IReadOnlyList<UnitSnapshot> units) => new SnapshotMessage(world.Tick, lastSequence, heroes, mine, MatchOf(world, seat, units), ramparts, smith);
+            SnapshotMessage With(IReadOnlyList<UnitSnapshot> units) => new SnapshotMessage(world.Tick, lastSequence, heroes, mine, MatchOf(world, seat, units), ramparts, smith, areas);
             var all = With(_units);
             return _units.Count <= MatchSnapshot.MaxUnits && MessageCodec.Fits(all) ? all : With(Nearest(own.Position, count => MessageCodec.Fits(With(NearestOf(own.Position, count)))));
         }

@@ -111,6 +111,12 @@ namespace Relay.Client
         /// <summary>The cast to draw. Null when there is none.</summary>
         public OwnCast? Cast => !_isPaused && Me.Cast is ActiveCast c && _castStart is int start ? new OwnCast(c.Slot, start, new Vec2(c.Aim.X, c.Aim.Y)) : (OwnCast?)null;
 
+        /// <summary>
+        /// What lies on the ground at the drawn moment, on the scale of <see cref="Tick"/>: all that the newest snapshot shows, and at once what the player's own hero has just
+        /// drawn. That is also the right moment for what an enemy has drawn: an order to walk out of it given now gets there when this clock says.
+        /// </summary>
+        public IReadOnlyList<GroundArea> Areas => _world.GroundAreas;
+
         /// <summary>How often the server put it elsewhere.</summary>
         public int Corrections { get; private set; }
 
@@ -412,6 +418,7 @@ namespace Relay.Client
             _units.Load(snapshot.Match);
             // Whose they are does not matter here, and nothing but the next snapshot says that one is gone too early.
             _world.SetRamparts(snapshot.Ramparts.Select(r => new Rampart(r.Team, EntityIds.None, 0, r.Place, Direction.From(r.Aim), r.LengthMm, r.WidthMm, r.RiseTick, r.EndTick)).ToArray());
+            _world.SetGroundAreas(snapshot.Areas.Select(a => a.ToArea()).ToArray());
             foreach (var hero in _world.Heroes)
             {
                 Clear(hero);

@@ -21,7 +21,7 @@ You were right: we had no stat system. A hero had health, damage and speed, and 
 **How it works, in five lines:**
 1. **Armor** cuts physical damage, **magic resist** cuts magic damage. Each point is worth 1% more health against that kind. 25 armor: you take 80%. 100 armor: you take half.
 2. **Gold buys items, items give stats.** Gold no longer turns into power by itself.
-3. **Levels come from XP**, as in League: be near a minion when it dies. Ten levels, because our match is half as long. You reach 3 at about 1:40 and 6 at about 5:25. The tenth is a reward: six of ten players get it, at about 11:40.
+3. **Levels come from XP**, as in League: be near a minion when it dies. Ten levels, because our match is half as long. You reach 3 at about 2:00 to 2:30 and 6 at about 6:00. The tenth is a reward: with items six of ten players get it, at about 11:40.
 4. **Your ultimate comes at level 3** and gets stronger at 6 and 9.
 5. **Every hero is physical or magic with every button**, so you can read the other team and buy the right defence.
 
@@ -106,6 +106,7 @@ speed are the old ones. Jinwoo is the exception, see below.
 | Rules 1.29, before the new block | 54 | 78 | 22 | 45 / 49 / 56 |
 | With T-092: block of 2.5 s, dragon after 0.4 s | 78 | **97** | 22 | 56 / 45 / 50 |
 | **With stats and Jinwoo's new numbers** | 47 | 84 | 25 | 48 / 49 / 53 |
+| **The same in the game itself, relay-1.42** (T-110) | 49 | 88 | 23 | 48 / 47 / 55 |
 
 4,500 duels for each number and 12,000 or more team fights, give or take 2.
 
@@ -169,7 +170,7 @@ Gold is spent now, so it cannot also be the level. The ranks of R81 go, and with
 
 - A wave is 52 XP. **You get XP without the last hit**, so a beginner who misses falls behind in items, not in levels. That is the softer half of a lead.
 - **Death costs XP** without a rule for it: the waves you miss.
-- The times are of those who get there. The others are still a level behind when the match ends.
+- The times are of those who get there, and from the bench **with items**. The others are still a level behind when the match ends. Without items everybody is half a minute to a minute later, see "Alive since T-110".
 - **No skill points.** In League a level is also a choice of which button grows. We leave it out: two choices in a match, the spec at 2:00 and the upgrade at 6:00, are the ones that matter, and all
   buttons grow together.
 - **The ultimate:** level 3 instead of the clock at 1:30. It comes at about the same time, but now a player who was driven out of lane gets it later. League's level 6 moment, earlier, because our
@@ -187,7 +188,7 @@ Heroes grow, so the world must grow, or a carry would one-shot a wave at 8:00.
 | Minions and rams | as today | health and damage **+4% of the first value each full minute** | physical |
 | Fang, Shell | as today (R82) | the same, **+5%** health, +4% damage | physical |
 | Ember | as today | the same | **magic**: its bolt is fire. Magic resist has a use in the jungle from the first day |
-| Gate, core | as today | shots **+4%**. **Armor 0, and 12 more each full minute.** At 10:00 it takes 45% of a hit | physical |
+| Gate, core | as today | shots **+4%**. **Armor 0, and 12 more each full minute, as soon as there are items** (until then 0, see "Alive since T-110"). At 10:00 it takes 45% of a hit | physical |
 | The Smith's strike | **15% of max health**, true (180 today is 15% of Jinwoo) | with the heroes | true |
 | His return, Forged Guard | 12% of max health, as today | with the heroes | true |
 | Fountain | as today | - | true |
@@ -216,6 +217,56 @@ Heroes grow, so the world must grow, or a carry would one-shot a wave at 8:00.
   a copy of T-092, the block and the kick included.
 - **Only thought through:** Sable, Vex and Mira. The Smith. Ember's magic (it was physical in the test).
 - **The bots are not people.** T-092 taught them to hold the block and to walk around one, but nobody has played against it with stats. The ticket "Balance again" in `ITEMS.md` repeats all of it.
+
+## Alive since T-110
+
+Armor, magic resist, levels and growing units are in the match (relay-1.42, protocol 12). Items and specs are not, and attack speed, haste and move speed still come from the kit until T-112.
+Before is relay-1.41 with everything else that was open then. 4,500 duels or 24,000 team fights a number, ±2, and 300 matches a column.
+
+| | Before | Level 1 | Level 3 | Level 6 | Level 10 |
+|---|---:|---:|---:|---:|---:|
+| Jinwoo beats Braum | 75 | **49** | 58 | 55 | 55 |
+| Jinwoo beats Kite | 97 | **88** | 94 | 95 | 96 |
+| Braum beats Kite | 25 | **23** | 28 | 31 | 40 |
+| 3v3: Jinwoo / Braum / Kite | 55 / 44 / 51 | **48 / 47 / 55** | 49 / 48 / 54 | 50 / 47 / 53 | 51 / 47 / 53 |
+
+| First three camps | Before | Now |
+|---|---:|---:|
+| Jinwoo | 143 s, 64% health left | 138 s, 63% |
+| Braum | 141 s, 66% | 138 s, 63% |
+| Kite | 185 s, 68% | 186 s, 65% |
+
+| Whole matches | Regular bots, before | now | Strong bots, before | now |
+|---|---:|---:|---:|---:|
+| Half are over at | 13:40 | 13:59 | 13:15 | 13:17 |
+| Reach 15:00 | 30% | **38%** | 28% | 26% |
+| Ahead in gold at 8:00 wins | 49% | 50% | 56% | 53% |
+| Ahead in gold at 10:00 wins | 57% | 59% | 60% | 59% |
+| Takedowns a match | 13.0 | 11.2 | 11.1 | 9.5 |
+
+**Levels by the minute, regular bots, on average:**
+
+| | 2:00 | 3:00 | 4:00 | 6:00 | 8:00 | 10:00 | 12:00 | 14:00 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Solo | 2.5 | 3.5 | 4.2 | 5.6 | 6.7 | 7.7 | 8.7 | 9.5 |
+| Jungle | 2.5 | 3.3 | 4.1 | 5.3 | 6.4 | 7.4 | 8.3 | 9.1 |
+| Carry | 3.1 | 4.0 | 4.8 | 6.2 | 7.4 | 8.4 | 9.4 | 9.9 |
+
+So the carry has the ultimate just before 2:00 and the other two at about 2:30, a minute later than the clock of 1:30 gave it.
+
+**What to know**
+- **The gates have no armor yet.** With 12 a minute and nothing to buy, 79 of 100 matches ran into the clock. With 3 half of them lasted 14:52. So `StatTable.GateArmorPerMinute` is 0, and the ticket
+  that brings items to life sets it to `GateArmorWithItems` (12) and measures the length again.
+- **Gold does nothing until there is a shop.** Ranks are gone, so a lead in gold is only a number. That is meant for the time in between only.
+- **From level 3 on Jinwoo beats Kite 94 to 96 times in 100, one against one**, against 97 before. In teams she is ahead of him. Whoever balances again should look at this first.
+- **A lead of a level is no lead in the match:** ahead at 8:00 wins 45% (regular) and 53% (strong).
+- **The Smith's strike pays less for a block:** 15% of 880 is 132, one step of Jinwoo's bonus where 180 were two. From level 5 on (155) it is two again.
+- **Health comes back, 1 a second,** for all who live, also in a fight. That is new.
+- In a duel without a map nobody earns experience, so the real kit has no ultimate there. The practice kit has it at once, as before.
+- The matrix (`MATRIX.md`) found nothing new. The bots on a bad line stay inside the limits of `PING.md`, thanks to T-116: without it Jinwoo had 1.57 errors a minute at 80 ms, because he lives long enough to dash more.
+
+**Left for T-112:** attack speed of the levels, the windup, haste on cooldowns, move speed from the sheet. **Left for the items:** a sheet with more than levels in it, penetration, crits, lifesteal, healing, tenacity,
+the armor of the gates.
 
 ## Sources
 

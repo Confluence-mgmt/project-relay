@@ -49,6 +49,14 @@ namespace Relay.Sim.Tests.Match
             Assert.Equal(new[] { 1_720 + 4_800, 1_720, 1_720 }, Experience(match).Take(3));
         });
 
+        /// <summary>As with its gold (ruling R41): 24 of the 48 for the first of each team who landed one.</summary>
+        [Fact]
+        public void A_camp_that_falls_to_both_pays_each_half() => BothWays(match =>
+        {
+            match.Until(301).Hit(302, 1, WestFang).Hit(302, 4, WestFang).Until(303);
+            Assert.Equal(new[] { 2_400, 0, 0, 2_400, 0, 0 }, Experience(match));
+        });
+
         [Fact]
         public void A_level_counts_from_the_next_tick() => BothWays(match =>
         {

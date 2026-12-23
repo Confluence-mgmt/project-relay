@@ -20,7 +20,7 @@ Suspicious is a question, not a verdict: each one becomes a ticket, or a line in
 | Is there always something to do? | No enemy, camp or gate in 12 m that his team sees. Split into dead, on the way back, and waiting |
 | Is brush abused? | How long bots stand in it, how long an unseen enemy sits near the player, how much damage starts there |
 | Can an average player win? | He plays alone among bots of each level, and three of him play against three bots |
-| Does a lead run away? | Six average people, equal teams: gold, ranks and who wins, by minute |
+| Does a lead run away? | Six average people, equal teams: gold, levels and who wins, by minute |
 
 ## The average player
 

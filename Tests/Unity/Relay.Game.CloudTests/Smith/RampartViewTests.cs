@@ -42,7 +42,8 @@ namespace Relay.Game.Tests
             Assert.AreEqual(team == Team.Red ? 1 : 0, All("Seam Danger").Length);
             if (team == Team.Red)
             {
-                Assert.AreEqual(2.5f, Width(All("Seam Danger")[0]), 0.001f, "a metre to each side");
+                Assert.AreEqual(2f, Width(All("Seam Danger")[0]), 0.001f, "a metre to each side of its middle line");
+                Assert.AreEqual(7f, Length(All("Seam Danger")[0]), 0.001f, "and a metre beyond each end");
                 Assert.AreEqual(2, All("Seam Edge").Length);
             }
 

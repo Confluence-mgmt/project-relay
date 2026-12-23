@@ -11,7 +11,7 @@ namespace Relay.Game
     /// </summary>
     public sealed class SmithBar
     {
-        private const float Tall = 34f, Wide = 400f, Near = 6f, Below = 4.5f;
+        private const float Tall = 34f, Wide = 480f, Near = 6f, Below = 4.5f;
 
         private readonly KeptText line = new KeptText(), claimer = new KeptText();
         private readonly KeptText[] rams = KeptText.Many(2);
@@ -52,7 +52,9 @@ namespace Relay.Game
             pen.Fill(new Rect(box.x, box.y, box.width * done, box.height), Palette.Faint(Look.Of(team), 0.45f));
             pen.Fill(new Rect(box.x + box.width * done - 2f * unit, box.y, 3f * unit, box.height), Look.Parchment);
             string name = names[first.HeroId - EntityIds.FirstHero].Of(pen, who.NameOf(first.HeroId), Look.Body, 200f);
-            string text = claimer.Of((first.HeroId == ownHeroId ? 1_000 : 0) + (first.Ping is SmithLane lane ? (int)lane : 0) * 100 + smith.Now.Claims.Count, name, (n, whom) => $"{(n >= 1_000 ? "You claim" : whom + " claims")}{(n % 1_000 >= 200 ? ", lower road" : n % 1_000 >= 100 ? ", upper road" : "")}{(n % 100 > 1 ? $"   +{n % 100 - 1} more" : "")}");
+            // The name of a bot says his side already, that of a person does not.
+            int whose = first.HeroId == ownHeroId ? 1_000 : name.StartsWith(DuelText.NameOf(team), System.StringComparison.Ordinal) ? 0 : team == Team.Red ? 3_000 : 2_000;
+            string text = claimer.Of(whose + (first.Ping is SmithLane lane ? (int)lane : 0) * 100 + smith.Now.Claims.Count, name, (n, whom) => $"{(n >= 2_000 ? $"{whom} claims for {(n >= 3_000 ? "red" : "blue")}" : n >= 1_000 ? "You claim" : whom + " claims")}{(n % 1_000 >= 200 ? ", lower road" : n % 1_000 >= 100 ? ", upper road" : "")}{(n % 100 > 1 ? $"   +{n % 100 - 1} more" : "")}");
             pen.Put(box, text, Look.Body, Look.Parchment);
         }
 

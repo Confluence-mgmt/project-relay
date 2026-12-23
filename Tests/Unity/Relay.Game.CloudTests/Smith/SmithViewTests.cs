@@ -129,7 +129,7 @@ namespace Relay.Game.Tests
             Assert.Greater(early, 5);
             Assert.IsEmpty(All("Blue Claim"));
             Assert.AreEqual(1, All("Claim Tie").Length);
-            Assert.IsTrue(Says("Li (Braum) claims, lower road"));
+            Assert.IsTrue(Words().Contains("Li (Braum) claims for red, lower road"));
             Play(Spawn + 832, Spawn + 854);
             Assert.Greater(All("Red Claim").Length, early);
             // Of one that is not seen only the arc.
@@ -138,6 +138,16 @@ namespace Relay.Game.Tests
             for (int i = 0; i < 20; i++) Engine.Frame();
             Assert.IsEmpty(All("Claim Tie"));
             Assert.IsNotEmpty(All("Red Claim"));
+
+            // A person of the own side, and a bot, whose name says it already.
+            server.Change(FakeServer.Three((4, SeatHolder.Player, "Li"), (1, SeatHolder.Player, "Ann")));
+            server.Smith = Smith(2, claims: new SmithClaimSnapshot(Friend, Spawn + 860, null));
+            Play(Spawn + 862, Spawn + 870);
+            Assert.IsTrue(Words().Contains("Ann (Braum) claims for blue"));
+            server.Change(FakeServer.Three((4, SeatHolder.Player, "Li")));
+            server.Smith = Smith(2, claims: new SmithClaimSnapshot(Foe, Spawn + 872, null));
+            Play(Spawn + 874, Spawn + 880);
+            Assert.IsTrue(Words().Contains("RED Jinwoo Bot claims"));
 
             // Both at once: two arcs, one outside the other, and the first one's name.
             server.Smith = Smith(2, claims: new[] { new SmithClaimSnapshot(Me, Spawn + 900, null), new SmithClaimSnapshot(Foe + 1, Spawn + 910, null) });
@@ -240,6 +250,63 @@ namespace Relay.Game.Tests
             server.Smithed(Spawn + 543, SmithEventKind.ClaimBroken, Me, Team.Blue, why: ClaimBreak.EnemyHeroDamage);
             Play(Spawn + 544, Spawn + 546);
             Assert.IsTrue(Says("You were hit. Claim stopped"));
+        }
+
+        /// <summary>That a foe's claim was broken is nothing that happened to me.</summary>
+        [Test]
+        public void A_claim_of_another_that_breaks()
+        {
+            Join();
+            server.Smith = Smith(2);
+            Play(Spawn + 500, Spawn + 504);
+            server.Smithed(Spawn + 505, SmithEventKind.ClaimBroken, Foe + 1, Team.Red, why: ClaimBreak.EnemyHeroDamage);
+            Play(Spawn + 506, Spawn + 508);
+            Assert.IsFalse(Says("Claim stopped"));
+        }
+
+        /// <summary>Still held when the next match begins: that one knows nothing of it, so there is nothing to let go.</summary>
+        [Test]
+        public void F_held_into_the_next_match()
+        {
+            Join();
+            server.Smith = Smith(2);
+            Play(Spawn + 500, Spawn + 504);
+            Keyboard.current.fKey.isPressed = Keyboard.current.fKey.wasPressedThisFrame = true;
+            Play(Spawn + 506, Spawn + 510);
+            Assert.IsTrue(screen.Match.HoldsClaim);
+            Join();
+            Assert.IsFalse(screen.Match.HoldsClaim);
+            Play(100, 104);
+            Keyboard.current.fKey.isPressed = false;
+            Play(106, 110);
+            Assert.IsEmpty(Asked());
+        }
+
+        /// <summary>A window over the game that takes everything also takes F: who can no longer hold it lets go, and no road is told.</summary>
+        [Test]
+        public void F_under_a_window()
+        {
+            Join();
+            var window = new Taker();
+            screen.Windows.Add(window);
+            server.Smith = Smith(2, claims: new SmithClaimSnapshot(Me, Spawn + 500, null));
+            Play(Spawn + 502, Spawn + 504);
+            Keyboard.current.fKey.isPressed = Keyboard.current.fKey.wasPressedThisFrame = true;
+            Play(Spawn + 506, Spawn + 510);
+            window.TakesAll = true;
+            Play(Spawn + 512, Spawn + 516);
+            Keyboard.current.fKey.wasPressedThisFrame = Keyboard.current.digit1Key.wasPressedThisFrame = true;
+            Play(Spawn + 518, Spawn + 522);
+            CollectionAssert.AreEqual(new[] { Verb.Claim, Verb.LetGo }, Asked());
+        }
+
+        private sealed class Taker : IGameWindow
+        {
+            public bool TakesAll;
+            public void Update(Camera view, float now) { }
+            public void Filter(ref DuelButtons pressed, Camera view) => pressed = TakesAll ? new DuelButtons() : pressed;
+            public void Draw(HudPen pen, Camera view) { }
+            public void Forget() { }
         }
 
         /// <summary>Who has held F since before the Smith knelt gets no claim (ruling R27), so he is told to press again.</summary>

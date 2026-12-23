@@ -56,7 +56,8 @@ namespace Relay.Game
             Color color = Color.Lerp(Palette.Of(one.Team), Color.white, 0.35f);
             if (isDangerous)
             {
-                float reach = width + 2f * def.HurtsWithinMm / 1000f, whole = length + 2f * def.HurtsWithinMm / 1000f;
+                // It hurts whoever stands with his middle this near to the middle line of the wall. How thick it is does not count.
+                float reach = 2f * def.HurtsWithinMm / 1000f, whole = length + reach;
                 Lay(band, place, along, reach, whole, Palette.Faint(Danger, 0.12f + 0.22f * done));
                 for (int side = -1; side <= 1; side += 2) Lay(edge, place + across * (side * reach / 2f), along, 0.08f, whole, Palette.Faint(Danger, 0.95f));
             }

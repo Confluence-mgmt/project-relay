@@ -485,7 +485,7 @@ namespace Relay.Client.Tests
         // The server has answered a few orders, as in any match after its first seconds.
         private static SmallServer Known(SmallServer server)
         {
-            foreach (int pause in new[] { 210, 230, 250 })
+            foreach (int pause in new[] { 210, 230, 250, 170, 190 })
             {
                 server.Client.Stop();
                 server.Run(pause);

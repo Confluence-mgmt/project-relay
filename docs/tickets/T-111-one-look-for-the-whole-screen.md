@@ -8,7 +8,7 @@
 
 **Spec:** 16, 19, 24, 25, `docs/design/STATS.md`, `docs/design/ITEMS.md`, RULINGS R85, R92 to R94, R115
 
-**Owns:** `Game/Assets/Relay/Runtime/Interface/**`, `Game/Assets/Relay/Runtime/Duel/**`, `Tests/Unity/**`
+**Owns:** `Game/Assets/Relay/Runtime/Interface/**`, `Game/Assets/Relay/Runtime/Duel/**`, `Tests/Unity/Relay.Game.CloudTests/Interface/**`
 
 **Stays out of:** `Game/Assets/Relay/Runtime/Heroes/**`, rules, protocol, server
 

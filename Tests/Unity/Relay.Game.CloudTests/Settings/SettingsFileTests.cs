@@ -19,23 +19,48 @@ namespace Relay.Game.Tests
             public double Part = 1;
             public bool LeavesZeros;
             public Func<string, Exception> Fault = _ => null;
+            public Func<string, string, bool> IsLocked = (what, name) => false;
+            public int Reads;
 
-            public string Read(string name) => Fault("read") is Exception fault ? throw fault : Files.TryGetValue(name, out string text) ? text : null;
-
-            public void Write(string name, string text) => Step(() => Files[name] = text, () =>
+            public string Read(string name)
             {
-                string begun = text.Substring(0, (int)(text.Length * Part));
-                Files[name] = LeavesZeros ? begun + new string('\0', text.Length - begun.Length) : begun;
-            });
+                Reads++;
+                Check("read", name);
+                return Fault("read") is Exception fault ? throw fault : Files.TryGetValue(name, out string text) ? text : null;
+            }
 
-            public void Delete(string name) => Step(() => Files.Remove(name));
-
-            public void Move(string from, string to) => Step(() =>
+            private void Check(string what, string name)
             {
-                Assert.IsFalse(Files.ContainsKey(to), "a move onto a file fails on Windows");
-                Files.Add(to, Files[from]);
-                Files.Remove(from);
-            });
+                if (IsLocked(what, name)) throw new IOException($"{what} {name}");
+            }
+
+            public void Write(string name, string text)
+            {
+                if (IsLocked("write", name)) Files[name] = text.Substring(0, 100); // full after the first bytes
+                Check("write", name);
+                Step(() => Files[name] = text, () =>
+                {
+                    string begun = text.Substring(0, (int)(text.Length * Part));
+                    Files[name] = LeavesZeros ? begun + new string('\0', text.Length - begun.Length) : begun;
+                });
+            }
+
+            public void Delete(string name)
+            {
+                Check("delete", name);
+                Step(() => Files.Remove(name));
+            }
+
+            public void Move(string from, string to)
+            {
+                Check("move", from);
+                Step(() =>
+                {
+                    Assert.IsFalse(Files.ContainsKey(to), "a move onto a file fails on Windows");
+                    Files.Add(to, Files[from]);
+                    Files.Remove(from);
+                });
+            }
 
             private void Step(Action all, Action half = null)
             {
@@ -116,6 +141,119 @@ namespace Relay.Game.Tests
             Assert.IsTrue(old > 20 && fresh > 50, $"{old} {fresh}");
         }
 
+        /// <summary>
+        /// Twice in a row: the PC stops at some step of a save, and next day at some step of the next one. What was there after the first time is still there
+        /// after the second, or the newer ones are.
+        /// </summary>
+        [Test]
+        public void A_second_crash_never_loses_it_either()
+        {
+            GameSettings first = Some(1), second = Some(2), third = Some(3), fourth = Some(4);
+            int withLeftOver = 0;
+            foreach (int before in new[] { 0, 1, 2 })
+                for (int step = 0; step < 6; step++)
+                    foreach (double part in new[] { 0, 0.5, 1 })
+                        for (int nextStep = 0; nextStep < 9; nextStep++)
+                            foreach (double nextPart in new[] { 0, 0.5, 1 })
+                            {
+                                var disk = new ShakyDisk();
+                                if (before > 0) new SettingsFile(disk).Save(first);
+                                if (before > 1) new SettingsFile(disk).Save(second);
+                                Try(disk, third, step, part);
+                                GameSettings middle = new SettingsFile(disk).Load();
+                                if (SettingsText.IsWhole(disk.Read(SettingsFile.New))) withLeftOver++;
+                                bool isDone = Try(disk, fourth, nextStep, nextPart);
+
+                                GameSettings now = new SettingsFile(disk).Load();
+                                string what = $"{before} saves, step {step}, {part} of it, then step {nextStep}, {nextPart} of it";
+                                Assert.IsTrue(All(now) == All(fourth) || !isDone && All(now) == All(middle), what);
+                                CollectionAssert.IsEmpty(now.Notes, what);
+                            }
+            Assert.Greater(withLeftOver, 100);
+
+            static bool Try(ShakyDisk disk, GameSettings settings, int step, double part)
+            {
+                (disk.Steps, disk.StopAt, disk.Part) = (0, step, part);
+                try { return new SettingsFile(disk).Save(settings); }
+                catch (Stopped) { return false; }
+                finally { disk.StopAt = -1; }
+            }
+        }
+
+        /// <summary>First the new file cannot take its place, and then the disk is full. The newest whole ones are in the new file only, and stay.</summary>
+        [Test]
+        public void Two_faults_in_a_row()
+        {
+            var disk = new ShakyDisk();
+            var file = new SettingsFile(disk);
+            Assert.IsTrue(file.Save(Some(1)) && file.Save(Some(2)));
+            disk.IsLocked = (what, name) => what == "move" && name == SettingsFile.New;
+            Assert.IsFalse(file.Save(Some(3)));
+            Assert.AreEqual(All(Some(3)), All(file.Load()));
+            Assert.IsFalse(file.Save(Some(4)), "still so");
+            Assert.AreEqual(All(Some(3)), All(file.Load()));
+            disk.IsLocked = (what, name) => what == "write";
+            Assert.IsFalse(file.Save(Some(4)));
+            GameSettings read = file.Load();
+            Assert.AreEqual((All(Some(3)), 0), (All(read), read.Notes.Count));
+            // And nobody writes over a new one that he cannot look at.
+            disk.Files[SettingsFile.New] = SettingsText.Write(Some(5));
+            disk.IsLocked = (what, name) => what == "read" && name == SettingsFile.New;
+            Assert.IsFalse(file.Save(Some(6)));
+            disk.IsLocked = (what, name) => false;
+            Assert.AreEqual(All(Some(5)), All(file.Load()));
+            Assert.IsTrue(file.Save(Some(6)));
+            Assert.AreEqual(All(Some(6)), All(file.Load()));
+        }
+
+        /// <summary>Something else has a file for a moment, a virus scanner for example. That is not the same as no file.</summary>
+        [TestCase(SettingsFile.Name)]
+        [TestCase(SettingsFile.New)]
+        public void A_file_that_cannot_be_read_now(string locked)
+        {
+            var disk = new ShakyDisk();
+            new SettingsFile(disk).Save(Some(1));
+            new SettingsFile(disk).Save(Some(2));
+            disk.Files[locked] = SettingsText.Write(Some(3));
+            string[] before = Kept();
+
+            // A moment: nobody notices.
+            int left = 2;
+            disk.IsLocked = (what, name) => what == "read" && name == locked && left-- > 0;
+            var file = new SettingsFile(disk);
+            GameSettings read = file.Load();
+            Assert.AreEqual((All(Some(3)), 0), (All(read), read.Notes.Count));
+
+            // Longer: he is told, the game does not wait for ever, and nothing touches the files, also when they can be read again.
+            disk.IsLocked = (what, name) => what == "read" && name == locked;
+            disk.Reads = 0;
+            read = file.Load();
+            CollectionAssert.AreEqual(new[] { SettingsFile.NotRead }, read.Notes);
+            Assert.LessOrEqual(disk.Reads, 9);
+            read.Set(SettingId.Shake, 1);
+            Assert.IsFalse(file.Save(read));
+            StringAssert.Contains(locked, file.Problem);
+            disk.IsLocked = (what, name) => false;
+            Assert.IsFalse(file.Save(read));
+            CollectionAssert.AreEqual(before, Kept());
+
+            // Next day, or as soon as somebody reads them again.
+            read = file.Load();
+            Assert.AreEqual((All(Some(3)), 0), (All(read), read.Notes.Count));
+            Assert.IsTrue(file.Save(Some(4)));
+
+            // It could be read at the start, but not when he saves. The new ones wait beside it.
+            before = Kept();
+            disk.IsLocked = (what, name) => what == "read" && name == SettingsFile.Name;
+            Assert.IsFalse(file.Save(Some(5)));
+            CollectionAssert.IsSubsetOf(before, Kept());
+            disk.IsLocked = (what, name) => false;
+            Assert.AreEqual(All(Some(5)), All(file.Load()));
+            Assert.IsTrue(file.Save(Some(5)));
+
+            string[] Kept() => disk.Files.OrderBy(f => f.Key, StringComparer.Ordinal).Select(f => f.Key + f.Value).ToArray();
+        }
+
         /// <summary>The good one of before is still there when the file itself is damaged, and a damaged one never takes its place.</summary>
         [Test]
         public void A_damaged_file()
@@ -158,6 +296,19 @@ namespace Relay.Game.Tests
             Assert.AreEqual(Start, All(read));
             Assert.IsTrue(new SettingsFile(disk).Save(read));
             Assert.AreEqual(Start, All(new SettingsFile(disk).Load()));
+        }
+
+        /// <summary>A line with a key that we do not know goes back as it was. But not when it lost its other key to a clash, or it would want that one again.</summary>
+        [Test]
+        public void A_line_that_lost_a_key_does_not_come_back()
+        {
+            GameSettings read = SettingsText.Read("version 9\nkey.attack-move = A\nkey.shop = F13, A\nend");
+            Assert.AreEqual((GameAction.AttackMove, 1), (read.Keys.ActionOf(GameKey.A).Value, read.Notes.Count));
+            read.Keys.Set(GameAction.AttackMove, 0, GameKey.T, out _);
+            read.Keys.Set(GameAction.Ping, 0, GameKey.A, out _);
+            GameSettings tomorrow = SettingsText.Read(SettingsText.Write(read));
+            Assert.AreEqual((GameAction.Ping, 0), (tomorrow.Keys.ActionOf(GameKey.A).Value, tomorrow.Notes.Count));
+            Assert.AreEqual(All(read), All(tomorrow));
         }
 
         /// <summary>Real files with letters thrown about in them. It always reads, always something that makes sense, and saves again.</summary>
@@ -273,6 +424,14 @@ namespace Relay.Game.Tests
                 // Far too large, even if it ends well: nobody waits for that.
                 File.WriteAllText(Path.Combine(folder, SettingsFile.Name), new string('#', 3_000_000) + "\nend");
                 Assert.AreEqual(All(Some(2)), All(file.Load()));
+
+                // A name that is there and is no file to read: that is not "no such file".
+                File.Delete(Path.Combine(folder, SettingsFile.Name));
+                Directory.CreateDirectory(Path.Combine(folder, SettingsFile.Name));
+                Assert.Throws<UnauthorizedAccessException>(() => new SettingsDisk(folder).Read(SettingsFile.Name));
+                Assert.IsNull(new SettingsDisk(folder).Read(SettingsFile.New));
+                Assert.IsNull(new SettingsDisk(Path.Combine(folder, "nowhere")).Read(SettingsFile.Name));
+                CollectionAssert.AreEqual(new[] { SettingsFile.NotRead }, file.Load().Notes);
             }
             finally
             {

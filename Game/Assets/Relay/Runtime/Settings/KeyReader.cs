@@ -43,7 +43,9 @@ namespace Relay.Game
             var caught = GameKey.None;
             for (int i = 1; i < All.Length; i++)
                 if (ButtonOf(All[i]) is ButtonControl button && button.wasPressedThisFrame && caught == GameKey.None) caught = All[i];
-            return caught;
+            // Windows may send a left Ctrl together with the AltGr of a German keyboard. He pressed only the one on the right.
+            bool isAltGr = caught == GameKey.LeftCtrl && ButtonOf(GameKey.RightAlt) is ButtonControl right && right.wasPressedThisFrame;
+            return isAltGr ? GameKey.RightAlt : caught;
         }
 
         /// <summary>What stands on that key on this keyboard: Z on a German one where an English one has Y.</summary>

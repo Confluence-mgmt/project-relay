@@ -5,17 +5,19 @@ namespace Relay.Game
 {
     /// <summary>
     /// The settings on screen. Every change counts at once, and half a second later it is on the disk.
-    /// <para>For whoever puts it on the screen, on every frame while <see cref="IsShown"/>: <see cref="Update"/> first, nothing of the fight reads a key
-    /// meanwhile, and <see cref="Draw"/> last in OnGUI. When the game closes: <see cref="SaveNow"/>.</para>
+    /// <para>For whoever puts it on the screen, on every frame: <see cref="Update"/> first, and <see cref="Draw"/> last in OnGUI. In between, nothing else
+    /// may use a key or a click while <see cref="TakesInput"/>, not even the Escape that opens this window. It is still true in the frame in which the window
+    /// closes, where <see cref="IsShown"/> is not: the press that closed it is no order. When the game closes: <see cref="SaveNow"/>.</para>
     /// </summary>
     public sealed class SettingsWindow
     {
         private const float SaveAfterSeconds = 0.5f;
+        private const string NotSaved = "Your settings could not be saved. They last until you close the game";
 
         private readonly SettingsPainter painter = new SettingsPainter();
         private readonly SettingsFile file;
 
-        private int seenVersion, savedVersion;
+        private int seenVersion, triedVersion, savedVersion, closedIn = -1;
         private float changedAt;
         private SettingId? dragged;
         private bool isResetArmed;
@@ -25,12 +27,16 @@ namespace Relay.Game
         {
             Settings = settings;
             this.file = file;
-            seenVersion = savedVersion = settings.Version;
+            seenVersion = triedVersion = savedVersion = settings.Version;
         }
 
         public GameSettings Settings { get; }
 
         public bool IsShown { get; private set; }
+
+        /// <summary>Every key and click of this frame is for this window: while it is open, and to the end of the frame in which it closes.</summary>
+        public bool TakesInput => IsShown || closedIn == Time.frameCount;
+
         public SettingPage Page { get; private set; }
 
         /// <summary>Where the arrow keys are.</summary>
@@ -70,6 +76,7 @@ namespace Relay.Game
 
         public void Close()
         {
+            if (IsShown) closedIn = Time.frameCount;
             IsShown = false;
             Catching = null;
             Question = null;
@@ -77,12 +84,17 @@ namespace Relay.Game
             SaveNow();
         }
 
-        /// <summary>Puts on the disk what is not there yet. Also right before the game closes.</summary>
+        /// <summary>Puts on the disk what is not there yet, also what did not work before. Also right before the game closes.</summary>
         public void SaveNow()
         {
             if (savedVersion == Settings.Version) return;
-            savedVersion = Settings.Version;
-            if (file != null && !file.Save(Settings)) Message = "Your settings could not be saved. They last until you close the game";
+            triedVersion = Settings.Version;
+            if (file == null || file.Save(Settings))
+            {
+                savedVersion = triedVersion;
+                if (Message == NotSaved) Message = null;
+            }
+            else Message = NotSaved;
         }
 
         /// <summary>Whether <see cref="SettingsControls.Read"/> shall bring any key at all.</summary>
@@ -119,7 +131,8 @@ namespace Relay.Game
                 seenVersion = Settings.Version;
                 changedAt = now;
             }
-            if (dragged == null && now >= changedAt + SaveAfterSeconds) SaveNow();
+            // Only once for each change: a full disk is not asked on every frame. Closing the window asks again.
+            if (dragged == null && triedVersion != Settings.Version && now >= changedAt + SaveAfterSeconds) SaveNow();
         }
 
         public void Draw(HudPen pen, Camera view)

@@ -18,7 +18,23 @@ namespace Relay.Game.Tests
         public Camera View;
         public SettingsWindow Window;
 
-        private void Update() => Window?.Update(controls.Read(Window.IsCatching), View, Time.unscaledTime);
+        /// <summary>The fight behind it, if a test wants one: what it was told to do. Escape opens the window there.</summary>
+        public System.Collections.Generic.List<string> Orders;
+
+        private readonly KeyReader fight = new KeyReader();
+
+        private void Update()
+        {
+            if (Window == null) return;
+            Window.Update(controls.Read(Window.IsCatching), View, Time.unscaledTime);
+            if (Orders == null) return;
+            fight.Read(Window.Settings.Keys);
+            if (Window.TakesInput) return;
+            foreach (ActionInfo action in ActionInfo.All) if (fight.IsPressed(action.Action)) Orders.Add(action.Id);
+            if (Mouse.current.leftButton.wasPressedThisFrame) Orders.Add("click");
+            if (KeyReader.ButtonOf(GameKey.Escape).wasPressedThisFrame) Window.Open();
+        }
+
         private void OnGUI() => Window?.Draw(pen, View);
     }
 
@@ -29,8 +45,14 @@ namespace Relay.Game.Tests
         {
             public readonly Dictionary<string, string> Files = new Dictionary<string, string>();
             public bool IsFull;
+            public int Writes;
             public string Read(string name) => Files.TryGetValue(name, out string text) ? text : null;
-            public void Write(string name, string text) => Files[name] = IsFull ? throw new System.IO.IOException("full") : text;
+            public void Write(string name, string text)
+            {
+                Writes++;
+                Files[name] = IsFull ? throw new System.IO.IOException("full") : text;
+            }
+
             public void Delete(string name) => Files.Remove(name);
             public void Move(string from, string to) { Files.Add(to, Files[from]); Files.Remove(from); }
         }
@@ -166,6 +188,66 @@ namespace Relay.Game.Tests
             Assert.IsNotNull(Window.Catching, "it still waits");
             Press(GameKey.C);
             Assert.AreEqual(GameKey.C, Settings.Keys.Of(GameAction.W, 0));
+        }
+
+        /// <summary>Keys that Unity knows and that no action can have: he hears about it, instead of pressing in vain.</summary>
+        [TestCase(GameKey.F13)]
+        [TestCase(GameKey.F24)]
+        [TestCase(GameKey.OEM1)]
+        [TestCase(GameKey.OEM5)]
+        [TestCase(GameKey.MediaPlayPause)]
+        [TestCase(GameKey.Pause)]
+        public void A_key_that_we_do_not_use(GameKey key)
+        {
+            Click(SettingsPlaces.Key(GameAction.W, 0));
+            Press(key);
+            CollectionAssert.Contains(Words(), "That key cannot be used");
+            Assert.AreEqual((true, GameKey.W), (Window.Catching != null, Settings.Keys.Of(GameAction.W, 0)));
+        }
+
+        /// <summary>Windows may send AltGr as a left Ctrl and a right Alt in the same frame.</summary>
+        [Test]
+        public void AltGr_is_the_right_Alt()
+        {
+            Click(SettingsPlaces.Key(GameAction.W, 0));
+            KeyReader.ButtonOf(GameKey.LeftCtrl).wasPressedThisFrame = true;
+            Press(GameKey.RightAlt);
+            Assert.AreEqual(GameKey.RightAlt, Settings.Keys.Of(GameAction.W, 0));
+            Click(SettingsPlaces.Key(GameAction.E, 0));
+            Press(GameKey.LeftCtrl);
+            Assert.AreEqual(GameKey.LeftCtrl, Settings.Keys.Of(GameAction.E, 0));
+        }
+
+        /// <summary>The press that closes the window is no order, and the Escape that closes it does not open it again. The very next press counts.</summary>
+        [Test]
+        public void What_closes_it_does_not_reach_the_fight()
+        {
+            Settings.Keys.Set(GameAction.Q, 0, GameKey.Space, out _, ClashAnswer.Swap);
+            stage.Orders = new List<string>();
+            Press(GameKey.Q, GameKey.W, GameKey.MouseRight, GameKey.UpArrow);
+            Assert.IsTrue(Window.Focus.Is(SettingsSpotKind.Done));
+            Press(GameKey.Space);
+            Assert.IsFalse(Window.IsShown);
+            CollectionAssert.IsEmpty(stage.Orders);
+            Press(GameKey.Space);
+            CollectionAssert.AreEqual(new[] { "q" }, stage.Orders);
+
+            Press(GameKey.Escape);
+            Assert.IsTrue(Window.IsShown && Window.TakesInput);
+            Press(GameKey.Escape);
+            Assert.IsFalse(Window.IsShown);
+            Press(GameKey.Escape);
+            Assert.IsTrue(Window.IsShown);
+
+            stage.Orders.Clear();
+            Click(SettingsPlaces.Done);
+            Assert.IsFalse(Window.IsShown);
+            CollectionAssert.IsEmpty(stage.Orders);
+            Press(GameKey.MouseLeft);
+            CollectionAssert.AreEqual(new[] { "click" }, stage.Orders);
+            // Closing what is closed takes nothing away.
+            Window.Close();
+            Assert.IsFalse(Window.TakesInput);
         }
 
         [Test]
@@ -457,6 +539,43 @@ namespace Relay.Game.Tests
             Mouse.current.leftButton.isPressed = false;
             Wait(0.1f);
             Assert.AreEqual(0, Saved[SettingId.Music]);
+        }
+
+        /// <summary>A save that failed is tried again when he closes the window and before the game closes, but not on every frame.</summary>
+        [Test]
+        public void A_save_that_failed_is_tried_again()
+        {
+            disk.IsFull = true;
+            Click(SettingsPlaces.Preset(1));
+            Wait(2f);
+            Assert.AreEqual(1, disk.Writes);
+            Press(GameKey.Escape);
+            Assert.AreEqual((false, 2), (Window.IsShown, disk.Writes));
+            disk.IsFull = false;
+            Window.SaveNow();
+            Assert.AreEqual((KeyPreset.Dota, 3), (Saved.Keys.Preset, disk.Writes));
+            Window.SaveNow();
+            Assert.AreEqual(3, disk.Writes, "it is there now");
+            Window.Open();
+            Assert.IsNull(Window.Message, "and that is old news");
+
+            disk.IsFull = true;
+            Click(SettingsPlaces.Preset(2));
+            Wait(0.6f);
+            disk.IsFull = false;
+            Press(GameKey.Escape);
+            Assert.AreEqual(KeyPreset.Heroes, Saved.Keys.Preset);
+        }
+
+        /// <summary>The longest things that the bottom line can say fit into it.</summary>
+        [Test]
+        public void Messages_fit()
+        {
+            var settings = new GameSettings();
+            settings.Notes.Add(SettingsFile.NotRead);
+            Begin(settings);
+            DrawnBox text = Engine.Writing.First(w => w.Text == SettingsFile.NotRead);
+            Assert.LessOrEqual(new GUIStyleProbe().WidthOf(text), text.Place.width);
         }
 
         [Test]

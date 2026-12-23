@@ -17,7 +17,7 @@ namespace Relay.Game
     {
         public const int Roles = 6, Steps = 6, MostPieces = 12;
 
-        private const float Edge = Look.Room, Left = 272f, MiddleX = Left + 2f * Edge, Console = 164f, FromTop = 56f;
+        private const float Edge = Look.Room, Left = 272f, MiddleX = Left + 2f * Edge, FromTop = 56f;
 
         private static readonly ShopPlaces Beside = new ShopPlaces(isNarrow: false), Below = new ShopPlaces(isNarrow: true);
 
@@ -92,14 +92,14 @@ namespace Relay.Game
         {
             Rect area = view.pixelRect;
             float scale = HudPen.ScaleOf(view);
-            return Mathf.Min(Mathf.Max(1f, scale), Mathf.Min(area.width / (Width + 2f * Look.Gap), (area.height - Console * scale) / (Height + Look.Gap)));
+            return Mathf.Min(Mathf.Max(1f, scale), Mathf.Min(area.width / (Width + 2f * Look.Gap), (area.height - FightConsole.Height * scale) / (Height + Look.Gap)));
         }
 
         /// <summary>The window in the picture.</summary>
         public Rect Of(Camera view)
         {
             Rect area = HudPen.Area(view);
-            float unit = UnitOf(view), free = area.height - Console * HudPen.ScaleOf(view) - Height * unit;
+            float unit = UnitOf(view), free = area.height - FightConsole.Height * HudPen.ScaleOf(view) - Height * unit;
             return new Rect(area.center.x - Width / 2f * unit, area.y + Mathf.Min(FromTop * unit, free / 2f), Width * unit, Height * unit);
         }
 

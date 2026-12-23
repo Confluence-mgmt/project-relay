@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
+using Relay.Game.TestKit;
 using Relay.Sim;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -33,7 +34,8 @@ namespace Relay.Game.Tests
         [TearDown]
         public void CloseStage()
         {
-            stage.Stop();
+            stage?.Window.Forget();
+            if (stage != null) Engine.Frame(); // it stops listening
             Engine.Clear();
             Mouse.current.position.Value = default;
             Screen.SetResolution(1920, 1080, FullScreenMode.Windowed);
@@ -430,6 +432,62 @@ namespace Relay.Game.Tests
             Assert.IsFalse(Window.IsShown);
         }
 
+        /// <summary>In the real window of the game, over a match that goes on. A duel has none.</summary>
+        [Test]
+        public void In_a_match()
+        {
+            stage = null;
+            Engine.Scenes["Boot"] = () =>
+            {
+                var camera = new GameObject("Main Camera");
+                camera.AddComponent<Camera>();
+                var boot = new GameObject("Boot").AddComponent<BootScene>();
+                boot.View = camera.AddComponent<RelayCamera>();
+                boot.Plain = new Material(new Shader());
+            };
+            UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Boot");
+            Engine.Frame();
+            var screen = UnityEngine.Object.FindAnyObjectByType<DuelScreen>();
+            screen.ShowBodiesOf(_ => false);
+            var view = UnityEngine.Object.FindAnyObjectByType<Camera>();
+            var made = new MadeUpShop();
+            IShop now = null;
+            var shop = new ShopScreen(() => now);
+            screen.Windows.Add(shop);
+            var server = new FakeServer { Match = FakeServer.Units() };
+            screen.Join(() => server, 0);
+            Engine.Frame();
+            server.GiveSeat(0, FakeServer.Three());
+            server.Show(100, FakeServer.Six());
+            for (int i = 0; i < 3; i++) Engine.Frame();
+
+            Press(Keys.pKey);
+            Press(Keys.vKey);
+            Assert.IsFalse(shop.Window.IsShown);
+            CollectionAssert.DoesNotContain(Words(), "Shop");
+            now = made;
+            Press(Keys.pKey);
+            CollectionAssert.Contains(Words(), "Shop");
+            Assert.AreEqual(Look.Ink.a, 1f);
+
+            ShopPlaces places = ShopPlaces.For(view);
+            Rect window = places.Of(view), item = places.Item(ItemId.IronSpike);
+            Mouse.current.position.Value = new Vector2(window.x + item.center.x * places.UnitOf(view), Screen.height - window.y - item.center.y * places.UnitOf(view));
+            int given = server.Orders.Count;
+            Mouse.current.rightButton.wasPressedThisFrame = true;
+            for (int i = 0; i < 6; i++) Engine.Frame();
+            CollectionAssert.AreEqual(new[] { "buy IronSpike" }, made.Asked);
+            Assert.AreEqual(given, server.Orders.Count, "he does not walk there");
+            Press(Keys.sKey);
+            for (int i = 0; i < 6; i++) Engine.Frame();
+            Assert.AreEqual(given + 1, server.Orders.Count, "the fight still hears its keys");
+
+            // The match is over and there is nothing to buy from any more.
+            now = null;
+            Engine.Frame();
+            CollectionAssert.DoesNotContain(Words(), "Shop");
+        }
+
         // ---- 4 -----------------------------------------------------------------------------------------------------------------------------
 
         [TestCase(1920, 1080)]
@@ -460,13 +518,13 @@ namespace Relay.Game.Tests
                 float last = Engine.Writing.Where(w => w.Text != null && w.Text.Length > 0 && Inside(w.Place, Places.Details) && w.Text != "Made of" && w.Text != "Goes into" && w.Text.Length > 1 && !Inside(w.Place, Places.Buy)).Max(w => w.Place.yMax);
                 Assert.LessOrEqual(last, (Places.TextTop == null ? Engine.Writing.Single(w => w.Text == "Made of" || w.Text == "Goes into").Place.y : window.y + Places.Details.yMax * unit) + 0.5f, item.Name);
             }
-            // It can be read, and what he needs in a fight is free: the lower 164 lines of 1080.
+            // It can be read, and what he needs in a fight is free.
             int smallest = Engine.Writing.Where(w => w.Text != null && w.Text.Length > 0).Min(w => w.Size);
             Assert.GreaterOrEqual(smallest, width == 1280 ? 11 : 12);
             Press(Keys.vKey);
             Engine.Frame();
             Assert.IsNotNull(Window.Saying);
-            Assert.LessOrEqual(Engine.Writing.Max(w => w.Place.yMax), height - 164f * HudPen.ScaleOf(stage.View) + 0.5f);
+            Assert.LessOrEqual(Engine.Writing.Max(w => w.Place.yMax), height - FightConsole.Height * HudPen.ScaleOf(stage.View) + 0.5f);
             Wait(2f);
             // The mouse finds everything at every size.
             Click(Places.Item(ItemId.Cinderbook));

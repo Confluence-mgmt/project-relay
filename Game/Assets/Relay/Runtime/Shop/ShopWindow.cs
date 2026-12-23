@@ -8,8 +8,7 @@ namespace Relay.Game
     /// <summary>
     /// The shop on screen. It holds what the player looks at and searches for, and nothing else: all that is true comes from <see cref="IShop"/>, and
     /// whatever he does is only asked for there.
-    /// <para>For whoever puts it on the screen, on every frame: <see cref="Update"/> first, then <see cref="Filter"/> over the buttons of the fight, and
-    /// <see cref="Draw"/> last in OnGUI.</para>
+    /// <para><see cref="ShopScreen"/> puts it on the screen.</para>
     /// </summary>
     public sealed class ShopWindow
     {
@@ -142,8 +141,7 @@ namespace Relay.Game
 
         public void Draw(HudPen pen, Camera view, IShop shop)
         {
-            if (!IsShown && Saying == null || !pen.Prepare(view)) return;
-            painter.Draw(pen, view, shop, this);
+            if (IsShown || Saying != null) painter.Draw(pen, view, shop, this);
         }
 
         /// <summary>The server did not do it.</summary>

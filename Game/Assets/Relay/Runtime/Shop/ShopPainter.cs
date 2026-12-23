@@ -84,7 +84,7 @@ namespace Relay.Game
         {
             Rect area = HudPen.Area(view);
             at = ShopPlaces.For(view);
-            float before = pen.Scale, unit = at.UnitOf(view), console = area.yMax - 164f * pen.Scale;
+            float before = pen.Scale, unit = at.UnitOf(view), console = area.yMax - FightConsole.Height * pen.Scale;
             pen.Resize(unit);
             Rect window = at.Of(view);
             solid = state.Solid;

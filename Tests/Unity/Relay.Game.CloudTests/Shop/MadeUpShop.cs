@@ -74,14 +74,14 @@ namespace Relay.Game.Tests
         }
     }
 
-    /// <summary>What will put the shop on the screen, with nothing else on it.</summary>
+    /// <summary>The shop on the screen, with nothing else on it.</summary>
     internal sealed class ShopStage : MonoBehaviour
     {
-        private readonly ShopControls controls = new ShopControls();
         private readonly HudPen pen = new HudPen();
 
-        public ShopWindow Window { get; } = new ShopWindow();
-        public MadeUpShop Shop { get; set; } = new MadeUpShop();
+        public ShopScreen Screen { get; }
+        public ShopWindow Window => Screen.Window;
+        public MadeUpShop Shop { get; } = new MadeUpShop();
         public Camera View { get; set; }
 
         /// <summary>What is left for the fight.</summary>
@@ -90,19 +90,19 @@ namespace Relay.Game.Tests
         /// <summary>To measure what everything else costs.</summary>
         public bool IsOff { get; set; }
 
+        public ShopStage() => Screen = new ShopScreen(() => Shop);
+
         private void Update()
         {
             if (IsOff) return;
-            Window.Update(Shop, controls.Read(Window.IsTyping), View, Time.unscaledTime);
+            Screen.Update(View, Time.unscaledTime);
             Fight = DuelControls.Read(View);
-            Window.Filter(ref Fight, View);
+            Screen.Filter(ref Fight, View);
         }
 
         private void OnGUI()
         {
-            if (!IsOff) Window.Draw(pen, View, Shop);
+            if (!IsOff && pen.Prepare(View)) Screen.Draw(pen, View);
         }
-
-        public void Stop() => controls.Stop();
     }
 }

@@ -112,8 +112,8 @@ namespace Relay.Sim
 
             Full(Stormstring, "Stormstring", 3_000, ItemRole.Marksman, ItemPassive.Storm, From(TwinString, StoneMaul, QuickString), Plus(AttackSpeed, 1_800), Plus(AttackDamage, 10)),
             Full(DeadEye, "Dead Eye", 3_500, ItemRole.Marksman, ItemPassive.DeadEye, From(StoneMaul, StoneMaul, GlassBead), Plus(CritChance, 2_500), Plus(AttackDamage, 16)),
-            Full(RedThread, "Red Thread", 3_400, ItemRole.Marksman, ItemPassive.Overflow, From(LeechTooth, StoneMaul, StoneMaul), Plus(Lifesteal, 1_000), Plus(AttackDamage, 24)),
-            Full(Giantfeller, "Giantfeller", 3_300, ItemRole.Marksman, ItemPassive.Giantfeller, From(FineNeedle, StoneMaul, IronSpike), Plus(AttackDamage, 21), Plus(ArmorPenetration, 2_500)),
+            Full(RedThread, "Red Thread", 3_400, ItemRole.Marksman, ItemPassive.Overflow, From(LeechTooth, StoneMaul, StoneMaul), Plus(Lifesteal, 1_000), Plus(AttackDamage, 21)),
+            Full(Giantfeller, "Giantfeller", 3_300, ItemRole.Marksman, ItemPassive.Giantfeller, From(FineNeedle, StoneMaul, IronSpike), Plus(AttackDamage, 20), Plus(ArmorPenetration, 2_500)),
 
             Full(AmbushersKnife, "Ambusher's Knife", 2_800, ItemRole.Assassin, ItemPassive.Ambush, From(FineNeedle, IronSpike, IronSpike), Plus(Lethality, 11), Plus(AttackDamage, 14)),
             Full(NightstepCloak, "Nightstep Cloak", 3_000, ItemRole.Assassin, ItemPassive.Nightstep, From(SwornHammer, StoneMaul, IronSpike), Plus(AttackDamage, 22), Plus(Haste, 10)),

@@ -134,13 +134,13 @@ namespace Relay.Sim.Tests.Items
         {
             Fighter him = Jinwoo(AmbushersKnife), foe = Braum();
             var other = new Fighter(5, StatTable.Kite, 1);
-            // 30 + 20% of 115.
-            Assert.Equal((53, 0, 0), Of(Hit(0, him, foe, Ability, HitKind.Magic).Change));
+            // 30 + 20% of 111.
+            Assert.Equal((52, 0, 0), Of(Hit(0, him, foe, Ability, HitKind.Magic).Change));
             Assert.Equal((0, 0, 0), Of(Hit(0, him, foe, Basic).Change));
-            Assert.Equal((53, 0, 0), Of(Hit(1, him, other, Basic).Change));
+            Assert.Equal((52, 0, 0), Of(Hit(1, him, other, Basic).Change));
             Assert.Equal((0, 0, 0), Of(Hit(239, him, foe, Basic).Change));
             Assert.Equal((0, 0, 0), Of(Hit(239 + 239, him, foe, Basic).Change));
-            Assert.Equal((53, 0, 0), Of(Hit(478 + 240, him, foe, Basic).Change));
+            Assert.Equal((52, 0, 0), Of(Hit(478 + 240, him, foe, Basic).Change));
         }
 
         /// <summary>T-122: both are used up and only the larger pays, and the bonus for a block does not multiply it.</summary>
@@ -150,7 +150,7 @@ namespace Relay.Sim.Tests.Items
             Fighter him = Jinwoo(Counterweight, AmbushersKnife), wall = Braum(), small = new(5, StatTable.Kite, 1);
             void Block(int now) => PassiveRules.Blocked(new HeroHit(now, 7, Basic, HitKind.Physical), him.At(now));
 
-            // The answer to 1,100 health is 88. The ambush is 30 and 20% of 135: 57.
+            // The answer to 1,100 health is 88. The ambush is 30 and 20% of 132: 56.
             Block(100);
             var change = Hit(110, him, wall, Basic).Change;
             Assert.Equal((88, true), (change.MoreDamage, change.IsMoreApart));
@@ -187,8 +187,8 @@ namespace Relay.Sim.Tests.Items
         [Theory]
         [InlineData(0, 200)] // 1,100 against 880: two full steps of 75
         [InlineData(1, 300)] // 265 more
-        [InlineData(4, 500)]
-        [InlineData(5, 500)] // 445 more, 5 short of the sixth step
+        [InlineData(4, 400)] // 320 more
+        [InlineData(5, 400)] // 345 more, 30 short of the fifth step
         [InlineData(6, 800)] // 1,105 more would be 14 steps
         public void Giantfeller_one_percent_for_75_health(int hearts, int bp)
         {
@@ -204,11 +204,9 @@ namespace Relay.Sim.Tests.Items
         }
 
         [Fact]
-        public void Dead_eye_never_helps_against_structures()
+        public void Dead_eye_makes_crits_larger()
         {
-            var owned = Jinwoo(ItemId.DeadEye).Bag.Passives;
-            Assert.Equal((23_000, 20_000), (PassiveRules.CritBp(owned, false), PassiveRules.CritBp(owned, true)));
-            Assert.Equal(20_000, PassiveRules.CritBp(Jinwoo(Stormstring).Bag.Passives, false));
+            Assert.Equal((23_000, 20_000), (PassiveRules.CritBp(Jinwoo(ItemId.DeadEye).Bag.Passives), PassiveRules.CritBp(Jinwoo(Stormstring).Bag.Passives)));
         }
 
         // ---- less damage ----
@@ -304,8 +302,8 @@ namespace Relay.Sim.Tests.Items
             Fighter him = Jinwoo(), foe = Braum(NettleMail, IronSoles);
             Assert.Equal((0, 0, 0), Of(Hit(10, him, foe, Ability).Left));
             Assert.False(him.Memory.IsHealingCut(11));
-            // 8 + 10% of 32 from items, not of all his 67.
-            Assert.Equal((0, 0, 11), Of(Hit(20, him, foe, Basic).Left));
+            // 8 + 10% of 29 from items, not of all his 64: 10.9.
+            Assert.Equal((0, 0, 10), Of(Hit(20, him, foe, Basic).Left));
             Assert.Equal((true, true, false), (him.Memory.IsHealingCut(21), him.Memory.IsHealingCut(109), him.Memory.IsHealingCut(110)));
             Assert.False(foe.Memory.IsHealingCut(21));
             // The sting itself meets another mail. Nothing comes back, and nobody is noted.
@@ -392,10 +390,10 @@ namespace Relay.Sim.Tests.Items
         [Fact]
         public void Unfallen_once_a_minute()
         {
-            var him = Jinwoo(UnfallenSash); // 980 health, 35% are 343
-            Assert.Equal((0, 0), Hurt(100, 343));
+            var him = Jinwoo(UnfallenSash); // 990 health, 35% are 346.5
+            Assert.Equal((0, 0), Hurt(100, 347));
             Assert.Equal((0, 0), Hurt(100, 0));
-            Assert.Equal((117, 90), Hurt(100, 342));
+            Assert.Equal((118, 90), Hurt(100, 346));
             Assert.Equal((0, 0), Hurt(101, 1));
             Assert.Equal((0, 0), Hurt(1_899, 1));
             // Sold and bought again, or dead in between: it is the same minute.

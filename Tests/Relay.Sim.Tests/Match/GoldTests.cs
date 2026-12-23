@@ -15,18 +15,19 @@ namespace Relay.Sim.Tests.Match
         [Fact]
         public void Every_source_pays_its_number()
         {
-            Assert.Equal(16, GoldRules.LastHit(UnitKind.MeleeMinion));
-            Assert.Equal(20, GoldRules.LastHit(UnitKind.RangedMinion));
-            Assert.Equal(32, GoldRules.LastHit(UnitKind.SiegeRam));
-            Assert.Equal(80, GoldRules.LastHit(UnitKind.Camp));
+            Assert.Equal(50, GoldRules.LastHit(UnitKind.MeleeMinion)); // League 20, times 2.5
+            Assert.Equal(35, GoldRules.LastHit(UnitKind.RangedMinion));
+            Assert.Equal(125, GoldRules.LastHit(UnitKind.SiegeRam));
+            Assert.Equal(225, GoldRules.LastHit(UnitKind.Camp));
             Assert.Throws<ArgumentOutOfRangeException>(() => GoldRules.LastHit(UnitKind.Hero)); // see BountyTests
+            Assert.Equal((300, 250, 750, 375), (GoldRules.GatePiece, GoldRules.GateFall, BountyRules.BaseKillGold, BountyRules.MostAssistGold));
             Assert.Equal(0, GoldRules.LastHit(UnitKind.Gate));
             Assert.Equal(0, GoldRules.LastHit(UnitKind.Boss));
             Assert.Equal(0, GoldRules.LastHit(UnitKind.Core));
             Assert.Equal(8, Enum.GetValues<UnitKind>().Length); // a new kind needs a price above
 
             // Half when nobody hit it last. Only minions can die like that and pay.
-            Assert.Equal(new[] { 0, 8, 10, 16, 0, 0, 0, 0 }, Enum.GetValues<UnitKind>().Order().Select(GoldRules.MissedLastHit));
+            Assert.Equal(new[] { 0, 25, 17, 62, 0, 0, 0, 0 }, Enum.GetValues<UnitKind>().Order().Select(GoldRules.MissedLastHit));
 
             // Nobody else helped, one did, two did, and more than a team has: 40 / 3 is 13, and 1 is left.
             Assert.Empty(Assists(1, Damage(1, Death)));
@@ -65,12 +66,12 @@ namespace Relay.Sim.Tests.Match
             for (int tick = 0; tick < 27_000; tick++)
             {
                 int gold = GoldRules.Passive(tick);
-                Assert.InRange(gold, 0, 1);
+                Assert.True(gold == 0 || gold == (tick % 300 == 0 ? 6 : 5), $"{gold} on {tick}");
                 total += gold;
                 if (gold > 0 && first.Count < 4) first.Add(tick);
             }
             Assert.Equal(new[] { 300, 330, 360, 390 }, first);
-            Assert.Equal(890, total); // 00:10 to 14:59, both included
+            Assert.Equal(89 * 51, total); // 00:10 to 14:59, both included. League: 20.4 in ten seconds, times 2.5
         }
 
         [Fact]

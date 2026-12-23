@@ -4,6 +4,13 @@ using Relay.Sim.Tests.World;
 
 namespace Relay.Sim.Tests.Match
 {
+    /// <summary>What everything pays, written down a second time (docs/design/ITEMS.md, "Gold and prices"): League's amounts times 2.5.</summary>
+    internal static class Pay
+    {
+        public const int Melee = 50, Archer = 35, Ram = 125, Camp = 225, Kill = 750, Helpers = 375, Piece = 300, Fall = 250;
+        public const int HalfMelee = 25, HalfArcher = 17, HalfRam = 62, HalfCamp = 112;
+    }
+
     /// <summary>
     /// A match on the real loop with the real economy. Units stand still, and the test says who hits whom. Every test plays it twice,
     /// the second time with the teams and east and west swapped (<see cref="BothWays"/>): the test talks about the same seats and ids both times,

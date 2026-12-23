@@ -13,8 +13,8 @@ namespace Relay.Sim
     /// </summary>
     public readonly struct CritDice
     {
-        // League: a fifth of what is missing always counts, and five misses in a row are as much as it looks back.
-        private const int PullPart = 5, MostMisses = 5;
+        // A fifth of what is owed counts, and never more than the chance itself: five misses in a row double it, and more do no more.
+        private const int PullPart = 5;
 
         private CritDice(int thrown, int owedBp) => (Thrown, OwedBp) = (thrown, owedBp);
 
@@ -29,7 +29,7 @@ namespace Relay.Sim
         {
             if (critChanceBp < 0) throw new ArgumentOutOfRangeException(nameof(critChanceBp));
             if (critChanceBp == 0 || critChanceBp >= StatTable.FullBp) return Math.Min(critChanceBp, StatTable.FullBp);
-            return Math.Max(0, Math.Min(StatTable.FullBp, critChanceBp + OwedBp / PullPart));
+            return Math.Max(0, Math.Min(StatTable.FullBp, critChanceBp + Math.Min(critChanceBp, OwedBp / PullPart)));
         }
 
         /// <summary>For each basic that is released at someone who can feel it. One that is blocked or misses is spent too.</summary>
@@ -41,7 +41,7 @@ namespace Relay.Sim
             if (chance == 0 && critChanceBp == 0) return (this, false); // he has no such stat, so nothing is owed
             bool isCrit = Roll(seed, heroId, Thrown) < chance;
             int each = Math.Min(critChanceBp, StatTable.FullBp);
-            int owed = Math.Min(MostMisses * each, OwedBp + each - (isCrit ? StatTable.FullBp : 0));
+            int owed = OwedBp + each - (isCrit ? StatTable.FullBp : 0);
             return (new CritDice(Thrown + 1, owed), isCrit);
         }
 

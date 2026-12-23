@@ -4,7 +4,7 @@
 
 | # | Question | Why it matters | My suggestion |
 |---|---|---|---|
-| 6 | Look at `final.mp4` in the chat: new stance, block and Dragon Kick | Nothing waits, but it sets the bar for the others | Only say what bothers you |
+| 7 | New names for Braum and Jinwoo before anybody outside sees the game | Braum is a League hero, also big, with a moustache and a shield. Jinwoo is the hero of Solo Leveling. A judge who knew nothing named both at once. On Steam that is a legal risk | Keep them as working names, choose new ones before the Steam page. Braum's new kit with the axe helps too |
 
 ## Worth your eye when you play
 

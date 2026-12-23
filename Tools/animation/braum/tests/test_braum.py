@@ -77,6 +77,15 @@ class Rules(unittest.TestCase):
     def test_a_longer_charge_carries_him_and_his_feet_further(self):
         with mock.patch.dict(M.RULES, go_far=4.4): c = load("braum_e"); self.assertAlmostEqual(c.where(c.ticks)[1], 4.4); f = c.pose(c.ticks); g = load("braum_idle").pose(0); [self.assertLess(np.linalg.norm(f["P"][b] - g["P"][b]), .02, b) for b in ("foot_l", "foot_r", "hand_r")]
     def test_the_rules_are_read_and_not_guessed(self):
-        text = M.KIT.read_text(); self.assertIn(f"windupTicks: {M.RULES['basic']}", text); self.assertIn("After 0.55 s", M.SPEC.read_text()); self.assertGreaterEqual(M.RULES["wall"], 1)
+        row = next(x for x in M.TABLE.read_text().splitlines() if '"Braum"' in x); self.assertTrue(row.endswith(f", {M.RULES['speed']*1000:_.0f}, {M.RULES['reach']*1000:_.0f}, {M.RULES['period']*100:_}, {M.RULES['basic']},"), row); self.assertIn("After 0.55 s", M.SPEC.read_text()); self.assertGreaterEqual(M.RULES["wall"], 1)
+
+class Reader(unittest.TestCase):
+    def test_a_change_in_the_table_of_stats_is_seen(self):
+        table = M.TABLE.read_text(); row = next(x for x in table.splitlines() if '"Braum"' in x); got = M.rules(table=table.replace(row, row.replace("3_300, 9,", "3_600, 12,"))); self.assertEqual((got["basic"], got["period"], got["speed"]), (12, 36, M.RULES["speed"]))
+    def test_a_missing_value_is_named(self):
+        table, kit = M.TABLE.read_text(), M.KIT.read_text(); maker = M.TABLE.with_name("HeroStats.cs").read_text()
+        with self.assertRaisesRegex(ValueError, "row for Braum"): M.stats(table.replace('"Braum"', '"Bram"'))
+        with self.assertRaisesRegex(ValueError, "windupTicks"): M.stats(table, maker.replace("int windupTicks", "int windup"))
+        with self.assertRaisesRegex(ValueError, "halfAngleDegrees.*Q"): M.rules(kit.replace("halfAngleDegrees: 55", "halfAngle: 55"))
 
 if __name__ == "__main__": unittest.main()

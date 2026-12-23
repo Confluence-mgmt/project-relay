@@ -15,6 +15,9 @@ namespace Relay.Client
     {
         private const int Snapshots = 9, Orders = 24;
 
+        // On an uneven line one packet takes longer than another, and then no moment fits all answers. Up to this many ticks the middle between them is taken.
+        private const double UnevenTicks = 0.75;
+
         // The first guess is one packet each way. When that took longer than the first number, one was lost and sent again, and the
         // time says nothing. Then a usual one is the better guess, and a few orders later it is right anyway.
         private const double BelievedRoundTrip = 8, UsualRoundTrip = 3;
@@ -55,8 +58,8 @@ namespace Relay.Client
         {
             if (_orders.Count == Orders) _orders.Dequeue();
             _orders.Enqueue((from - sentAt, to - sentAt));
-            // When they contradict each other the line has changed, or this packet was held up. Either way the newest one counts.
-            while (Answered() is var (least, most) && least > most) _orders.Dequeue();
+            // When they contradict each other by much, the line has changed, and the newest ones count. By a little is only an uneven line.
+            while (Answered() is var (least, most) && least > most + UnevenTicks) _orders.Dequeue();
         }
 
         public void Run(double clock, double limit)

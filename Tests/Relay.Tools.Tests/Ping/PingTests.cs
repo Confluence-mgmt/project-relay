@@ -10,7 +10,7 @@ namespace Relay.Tools.Tests
     public class PingTests
     {
         private const int Duels = 16;
-        private const int BandDuels = 32; // for each two heroes, so each hero plays 128 times. Guards are rare, and fewer say little about them
+        private const int BandDuels = 96; // for each two heroes, so each hero plays 384 times. Guards are rare, and fewer say little about them
 
         // Three times the standard error instead of twice: with this many rows, one in twenty would be red after every change of a hero.
         private const double Sure = 3 / 1.96;

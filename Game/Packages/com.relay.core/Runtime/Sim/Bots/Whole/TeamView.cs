@@ -294,6 +294,6 @@ namespace Relay.Sim
 
         private static OwnHero OwnOf(HeroState hero, Func<Vec2, Vec2> turn) => new OwnHero(hero.Seat, hero.IsAlive, hero.Order, hero.OrderTargetId,
             hero.MoveGoal.HasValue ? turn(hero.MoveGoal.Value) : (Vec2?)null, hero.Route.Length > 0 ? turn(hero.Route[0]) : (Vec2?)null,
-            hero.AttackReadyTick, hero.Windup.HasValue, !Braces.MayAct(hero) && !hero.IsBlocking || hero.Has(StatusKind.Stun), hero.Has(StatusKind.Root), hero.Abilities[0], hero.Abilities[1], hero.Abilities[2], hero.Abilities[3]);
+            hero.AttackReadyTick, hero.Windup.HasValue, hero.Cast.HasValue && !hero.IsBlocking || hero.Has(StatusKind.Stun), hero.Has(StatusKind.Root), hero.Abilities[0], hero.Abilities[1], hero.Abilities[2], hero.Abilities[3]);
     }
 }

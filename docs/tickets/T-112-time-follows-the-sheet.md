@@ -12,7 +12,7 @@
 
 **Stays out of:** Items, trees, Unity
 
-**Blocked by:** T-110
+**Blocked by:** T-110, T-127
 
 **Done when:**
 1. Attack speed with hundredths of a tick, the windup fixed when it starts, haste on the next cooldown. → `AttackPaceTests`

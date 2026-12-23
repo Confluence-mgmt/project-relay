@@ -31,7 +31,7 @@ namespace Relay.Sim
 
         internal int UnfallenReadyTick;
 
-        /// <summary>The last hero's hit that he gave to a hero or took from one.</summary>
+        /// <summary>The last time that he hit a hero, was hit by one, or lost health to anything at all.</summary>
         internal int LastFightTick = LongAgo;
 
         /// <summary>The last hero's ability that hit him.</summary>

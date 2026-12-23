@@ -54,7 +54,7 @@ namespace Relay.Sim
                     CastingStage.AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
                 }
                 if (isOver) hero.Cast = cast.WithoutDash();
-                // Who stood against a wall or a body from the start has never left the ground, and does not come down.
+                // Who stood against a wall from the start has never left the ground, and does not come down.
                 bool hasLeft = hero.Position != starts[i] || world.Tick - hero.Cast!.Value.StartTick > dash.FirstTick;
                 if ((isOver || !isInTheAir[i]) && hasLeft) Land(tick, hero, cast.Aim, dash);
             }

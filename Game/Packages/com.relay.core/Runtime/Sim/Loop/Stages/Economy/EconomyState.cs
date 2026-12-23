@@ -11,6 +11,7 @@ namespace Relay.Sim
         // All by seat.
         private int[] _gold = new int[WorldState.SeatCount];
         private int[] _returnTicks = new int[WorldState.SeatCount];
+        private HeroBounty[] _bounties = new HeroBounty[WorldState.SeatCount];
         private HeroContact[][] _contacts = Array.ConvertAll(new int[WorldState.SeatCount], _ => Array.Empty<HeroContact>());
 
         /// <summary>Everything this hero earned in this match. It only grows, and nothing costs any.</summary>
@@ -19,6 +20,9 @@ namespace Relay.Sim
         /// <summary>The tick on which this dead hero is back and obeys orders again. 0 while it lives.</summary>
         public int ReturnTickOf(int seat) => _returnTicks[seat];
 
+        /// <summary>What this hero is worth to its enemies. Show nobody more of it than <see cref="HeroBounty.ShownGold"/>.</summary>
+        public HeroBounty BountyOf(int seat) => _bounties[seat];
+
         /// <summary>Which enemies hurt or controlled this hero since it came back, in the order it landed. Those over 8 s old may be missing.</summary>
         internal HeroContact[] ContactsOf(int seat) => _contacts[seat];
 
@@ -26,6 +30,11 @@ namespace Relay.Sim
 
         /// <summary>All of it as it is now, by seat.</summary>
         internal int[] CopyGold() => (int[])_gold.Clone();
+
+        /// <summary>The same for the bounties.</summary>
+        internal HeroBounty[] CopyBounties() => (HeroBounty[])_bounties.Clone();
+
+        internal void SetBounty(int seat, HeroBounty bounty) => _bounties[seat] = bounty;
 
         internal void SetReturnTick(int seat, int tick) => _returnTicks[seat] = tick;
 
@@ -48,6 +57,7 @@ namespace Relay.Sim
             var clone = (EconomyState)MemberwiseClone();
             clone._gold = (int[])_gold.Clone();
             clone._returnTicks = (int[])_returnTicks.Clone();
+            clone._bounties = (HeroBounty[])_bounties.Clone();
             clone._contacts = Array.ConvertAll(_contacts, c => (HeroContact[])c.Clone());
             return clone;
         }
@@ -58,6 +68,8 @@ namespace Relay.Sim
             foreach (int gold in _gold) hasher.Add(gold);
             hasher.AddLength(_returnTicks.Length);
             foreach (int tick in _returnTicks) hasher.Add(tick);
+            hasher.AddLength(_bounties.Length);
+            foreach (var bounty in _bounties) bounty.WriteTo(hasher);
             hasher.AddLength(_contacts.Length);
             foreach (var contacts in _contacts)
             {

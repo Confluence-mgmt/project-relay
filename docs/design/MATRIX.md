@@ -5,7 +5,7 @@ feels janky, and what the animation has to do. This page is written by `relay-to
 
 ## What it found, and what became of it
 
-The first run was with relay-1.9. T-065 changed the rules (rulings R69 to R73), and the tables below are from relay-1.10.
+The first run was with relay-1.9. T-065 changed the rules (rulings R69 to R73), and the tables below are from the rules with Kite in them (T-064).
 
 | # | Before | Now |
 |---|---|---|

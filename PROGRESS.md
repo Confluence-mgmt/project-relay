@@ -35,6 +35,7 @@ Acceptance cases passed: 0 of the spec's 44.
 
 | Ticket | What it did | Merged |
 |---|---|---|
+| T-143 | The host chooses how strong the bots are | 23 Dec |
 | T-116 | The dash starts on time | 23 Dec |
 | T-114 | Keys and settings (now really on main) | 23 Dec |
 | T-089 | Sounds of the duel | 23 Dec |
@@ -54,7 +55,6 @@ Acceptance cases passed: 0 of the spec's 44.
 | T-097 | Bots a person can beat: beginners lose about 7 of 10 against average people | 23 Dec |
 | T-118 | Specs as plain rules | 23 Dec |
 | T-095 | Stats, items and two specs for each hero, designed and measured | 23 Dec |
-| T-100 | Rooms over the network: open, join, pick, play, fetch the result | 23 Dec |
 
 Earlier ones: `docs/archive/merged-2026-12.md`.
 
@@ -68,6 +68,6 @@ Earlier ones: `docs/archive/merged-2026-12.md`.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 114 | 6 | 136 | 1 |
+| 115 | 6 | 136 | 1 |
 
 The first two check failures were ticket notes of the orchestrator that the heartbeat pushed to main unchecked. The script now refuses that.

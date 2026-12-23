@@ -173,6 +173,9 @@ namespace Relay.Client
         internal void Hear(OrderRefusedMessage refused)
         {
             if (_kept?.Order.Sequence == refused.Sequence) _kept = null;
+            // It usually comes before the snapshot that has read the order, and that one cannot tell a press just in time from one a tick too early.
+            foreach (var order in _orders)
+                if (order.Sequence == refused.Sequence) order.IsRefused = true;
         }
 
         /// <summary>The match has ended. What is drawn is what the server said last.</summary>
@@ -375,6 +378,7 @@ namespace Relay.Client
         /// <summary>The server has read this skill, stop, hold or recall. One it refuses leaves alone what waited before.</summary>
         private void Read(OwnOrder order, int readFrom, SnapshotMessage snapshot)
         {
+            if (order.IsRefused) return;
             if (!(AbilitySlots.Of(order.Verb) is AbilitySlot slot))
             {
                 // It is refused in the middle of a cast, for example, and one that runs already does not begin again.

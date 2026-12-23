@@ -52,7 +52,7 @@ namespace Relay.Sim.Tests.Items
         {
             foreach (var (verb, number, why) in new[]
             {
-                (Verb.Buy, 0, NothingThere), (Verb.Buy, 21, NothingThere), (Verb.Buy, 9_999, NothingThere), (Verb.Buy, -1, NothingThere), (Verb.Buy, int.MinValue, NothingThere),
+                (Verb.Buy, 0, NothingThere), (Verb.Buy, 25, NothingThere), (Verb.Buy, 9_999, NothingThere), (Verb.Buy, -1, NothingThere), (Verb.Buy, int.MinValue, NothingThere),
                 (Verb.Buy, (int)Slowheart, AlreadyOwned), (Verb.Buy, (int)Sandals, HasBoots), (Verb.Buy, (int)QuickSoles, HasBoots), (Verb.Buy, (int)IronSoles, AlreadyOwned),
                 (Verb.Buy, (int)NettleMail, TooLittleGold), (Verb.Sell, 5, NothingThere), (Verb.Sell, 6, NothingThere), (Verb.Sell, -1, NothingThere), (Verb.Sell, int.MaxValue, NothingThere),
                 (Verb.UndoTrade, 0, NothingToUndo),
@@ -203,6 +203,7 @@ namespace Relay.Sim.Tests.Items
             {
                 ("leaves", m => m.Place(0, Home.X, Home.Y + 4_001).Step().Place(0, Home.X, Home.Y).Step()),
                 ("hurt", m => m.Hit(m.World.Tick, 4, 1, 10).Step()),
+                ("attacks", m => m.Place(4, Home.X + 2_000, Home.Y).Send(0, Verb.AttackTarget, 5).Step().Step().Step()),
                 ("casts", m => m.Send(0, Verb.CastW, x: 1).Step()),
                 ("returns", m => m.Hit(m.World.Tick, 4, 1).Step().ReturnEarly(0, m.World.Tick + 1).Step().Step()),
             })

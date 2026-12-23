@@ -122,10 +122,10 @@ def takes(name):
         k = Clip("jinwoo_idle"); return Take(88, [(0, "jinwoo_idle", None, False), (r0, "jinwoo_r", "r", False), (r0+24, "jinwoo_idle", None, False)], path, lambda t: aim, None, {1: 1, 2: 4}, foe=lambda t: (k.pose(t % 66), stand, aim+180), beast=beast, extra=[lambda show: show.play("r_hit", end, aim, stand-fw*.35+v(0, 0, 1.15))])
     if name == "guard":      # stands ready; the cursor is elsewhere: on the press he turns to it and the block is up. Parries three, walks to all sides behind it, parries, arms down
         old, aim = -40., -100.; fw = FWD_of(aim); left = FWD_of(aim+90); A = v(-2.2, -.2, 0); w0 = 30; hits = [w0+12, w0+19, w0+25, w0+52]
-        legs = [(w0+30, 90, 16), (w0+46, 0, 14), (w0+60, -90, 16), (w0+76, 180, 14)]          # from when, which way, how long
+        legs = [(w0+30, 90, 12), (w0+42, 0, 11), (w0+53, -90, 11), (w0+64, 180, 11)]          # from when, which way, how long
         def path(t): return A+sum((FWD_of(aim+d)*min(max(t-t0, 0), n)*.10 for t0, d, n in legs), v(0, 0, 0))
-        hit = lambda h: (h-7, h, path(h)+fw*7+v(0, 0, 1.25), path(h)+fw*1.0+v(0, 0, 1.25)); stop = w0+90
-        return Take(190, [(0, "jinwoo_idle", None, False), (w0, "jinwoo_w", "w", False), (w0+8, "jinwoo_w_hold", None, False)]+[(t0, f"jinwoo_w_walk@{d}", None, False) for t0, d, n in legs]+[(stop, "jinwoo_w_down", None, False), (stop+8, "jinwoo_idle", None, False)], path, lambda t: old+(aim-old)*smooth(w0-.5, w0+.9, t), None, {1: 1, 2: 0, 3: 3, 4: 4, 5: 4, 6: 4, 7: 3, 8: 4}, shakes=hits, bolts=[hit(h) for h in hits])
+        hit = lambda h: (h-7, h, path(h)+fw*7+v(0, 0, 1.25), path(h)+fw*1.0+v(0, 0, 1.25)); stop = w0+75
+        return Take(160, [(0, "jinwoo_idle", None, False), (w0, "jinwoo_w", "w", False), (w0+8, "jinwoo_w_hold", None, False)]+[(t0, f"jinwoo_w_walk@{d}", None, False) for t0, d, n in legs]+[(stop, "jinwoo_w_down", None, False), (stop+8, "jinwoo_idle", None, False)], path, lambda t: old+(aim-old)*smooth(w0-.5, w0+.9, t), None, {1: 1, 2: 0, 3: 3, 4: 4, 5: 4, 6: 4, 7: 3, 8: 4}, shakes=hits, bolts=[hit(h) for h in hits])
     if name == "step":       # the same punches at a foe who stands and at one who walks off: then the match moves him, and he steps into the blow
         aim = -100.; fw = FWD_of(aim); p = v(-2.6, .35, 0); run, idle = Clip("jinwoo_run"), Clip("jinwoo_idle"); long, hit = 40, 14
         kinds = [("r", 0.), ("r", 5.0), ("l", 5.0), ("r", 5.5), ("l", 5.5)]; moves, metres = [], {}          # right or left, and how fast the foe runs, metres a second
@@ -141,7 +141,7 @@ def events(take, show):
     """The moves and their hits, handed to the timing table."""
     for t0, c, fx in take.moves:
         if not fx: continue
-        show.play(f"basic_{c.src['hands'][0]}" if fx == "basic" else fx, t0, take.face(t0), metres=take.metres.get(t0, (0, None))[1], until=next((m[0] for m in take.moves if m[1].name == "jinwoo_w_down" and m[0] > t0), None)); show.burn(fx, t0, [(h, s) for h, s, _, _ in take.hits if s and t0 <= h <= t0+c.ticks])
+        show.play(f"basic_{c.src['hands'][0]}" if fx == "basic" else fx, t0, take.face(t0+(1 if fx == "w" else 0)), metres=take.metres.get(t0, (0, None))[1], until=next((m[0] for m in take.moves if m[1].name == "jinwoo_w_down" and m[0] > t0), None)); show.burn(fx, t0, [(h, s) for h, s, _, _ in take.hits if s and t0 <= h <= t0+c.ticks])
     for h, s, fx, big in take.hits: show.play("r_hit" if fx == "r" else "q_heavy" if big else "basic_hit" if fx == "basic" else fx+"_hit", h, take.face(h), take.contact(h, s))
     ends = [m[0] for m in take.moves[1:]] + [take.ticks]; show.dazes = [(t0, t1) for (t0, c, _), t1 in zip(take.moves, ends) if c.name == "jinwoo_stun"]
     for h in take.shakes: show.play("w_parry", h, take.face(h), again=h != min(take.shakes)); show.burn("w_parry", h, [])

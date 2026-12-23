@@ -22,7 +22,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-013 | Watch a match in a web page | parallel | cloud | T-011 | merged |
 | T-014 | The Unity project | serial | pc | none | merged |
 | T-015 | Play the duel in Unity | serial | pc | T-012, T-014 | merged |
-| T-016 | Prove Phase 1 | serial | pc | T-013, T-015 | todo |
+| T-016 | Prove Phase 1 | serial | cloud | T-013, T-015 | todo |
 | T-017 | Close a gap in the local test network | parallel | cloud | T-009 | merged |
 | T-018 | Catch missing Unity references in the cloud | parallel | cloud | none | merged |
 
@@ -119,3 +119,4 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-095 | Stats, items and trees, as a design | parallel | cloud | T-061 | in flight |
 | T-096 | Brush that is fair | parallel | cloud | none | in flight |
 | T-097 | Bots a person can beat | serial | cloud | T-092 | todo |
+| T-098 | Our own playtest | parallel | cloud | none | in flight |

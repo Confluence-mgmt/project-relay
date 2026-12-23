@@ -65,6 +65,7 @@ namespace Relay.Sim
 
         public void ReleaseCasts(WorldState world, TickData tick)
         {
+            Resonances.Beat(world, tick);
             foreach (var hero in world.Heroes)
             {
                 if (!hero.IsAlive || !(hero.Cast is ActiveCast cast)) continue;
@@ -73,6 +74,7 @@ namespace Relay.Sim
 
                 if (ability.Strikes is StrikeDef strikes && strikes.LandsOn(castTick)) Strike(world, tick, hero, cast, strikes);
                 if (ability.Finisher is StrikeDef finisher && finisher.LandsOn(castTick)) Strike(world, tick, hero, cast, finisher);
+                if (ability.Beacon?.RiseTick == castTick || ability.Resonance?.StartTick == castTick) AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
                 if (ability.Shot is ShotDef shot && shot.ReleaseTick == castTick)
                 {
                     world.FireShot(hero, cast.CastId, shot);
@@ -137,7 +139,10 @@ namespace Relay.Sim
                 return false;
             }
 
-            AbilityState state = hero.Abilities[(int)order.Slot];
+            Beacon? beacon = Beacons.Of(world, hero, order.Slot);
+            AbilityState state = Beacons.ButtonOf(hero.Abilities[(int)order.Slot], beacon.HasValue);
+            // It waited for the jump, and the beacon is gone. It does not become a new one seconds later.
+            if (isKept && ability.Beacon.HasValue && state.Charges == 0 && state.NextChargeTick > world.Tick + BufferTicks) return Refuse(tick, hero, order, CastRefusalReason.NotReady);
             int heldUntil = hero.Cast is ActiveCast cast ? KeptCasts.HeldUntil(hero.Def, cast.Slot, cast.StartTick) : 0;
             int stunnedUntil = EndOf(hero, StatusKind.Stun);
             int disabledUntil = order.Slot == AbilitySlot.E ? Math.Max(stunnedUntil, EndOf(hero, StatusKind.Root)) : stunnedUntil;
@@ -153,7 +158,15 @@ namespace Relay.Sim
                 return false;
             }
 
+            if (beacon is Beacon there)
+            {
+                if (!Beacons.TryJump(world, tick, hero, there, order.Slot)) return Refuse(tick, hero, order, CastRefusalReason.NoRoom);
+                return true;
+            }
+
             int castId = world.TakeCastId();
+            if (ability.Beacon is BeaconDef mark) world.Add(Beacons.Place(world, tick, hero, castId, order.Aim, mark));
+            if (ability.Resonance is ResonanceDef field) world.Add(Resonances.Place(world, hero, castId, order.Aim, field));
             if (ability.Wall is WallDef wall)
             {
                 if (!Ramparts.TryPlace(world, tick, hero, castId, order.Aim, wall, out Rampart rampart)) return Refuse(tick, hero, order, CastRefusalReason.NoRoom);

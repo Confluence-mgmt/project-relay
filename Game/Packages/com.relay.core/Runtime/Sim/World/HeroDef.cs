@@ -47,9 +47,22 @@ namespace Relay.Sim
                 if (ability.Finisher is StrikeDef finisher) Check(finisher.Amount, finisher.Damage);
                 if (ability.Dash?.Hit is DashHitDef hit) Check(hit.Amount, hit.Damage);
                 if (ability.Wall is WallDef wall && wall.Damage > 0) Check(wall.Amount, wall.Damage);
+                if (ability.Guard is GuardDef guard && guard.Heal > 0) CheckHeal(guard.HealAmount, guard.Heal);
+                if (ability.Resonance is ResonanceDef field)
+                {
+                    Check(field.Amount, field.Damage);
+                    CheckHeal(field.HealAmount, field.Heal);
+                }
                 if (!(ability.Shot is ShotDef shot)) continue;
                 Check(shot.Amount, shot.Damage);
                 Check(shot.LaterAmount, shot.LaterDamage);
+                if (shot.Heal > 0) CheckHeal(shot.HealAmount, shot.Heal);
+            }
+
+            void CheckHeal(AmountId id, int heal)
+            {
+                var amount = stats.Ability(id);
+                if (amount.First != heal || amount.Hit.HasValue) throw new ArgumentException($"{id} is {amount.First} in the stats and {heal} here.", nameof(stats));
             }
 
             void Check(AmountId id, int damage)

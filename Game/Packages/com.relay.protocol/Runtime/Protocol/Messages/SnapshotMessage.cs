@@ -13,11 +13,15 @@ namespace Relay.Protocol
     /// </summary>
     public sealed class SnapshotMessage : Message
     {
-        /// <summary>A full one.</summary>
-        public SnapshotMessage(int tick, int lastSequence, IReadOnlyList<HeroSnapshot> heroes, OwnSnapshot own)
-            : this(tick, tick, lastSequence, heroes, Array.Empty<int>(), own) { }
+        private readonly MatchChange? _change; // only in a delta
 
-        private SnapshotMessage(int tick, int baseTick, int lastSequence, IReadOnlyList<HeroSnapshot> heroes, IReadOnlyList<int> gone, OwnSnapshot? own)
+        /// <summary>A full one.</summary>
+        /// <param name="match">Null in a match with nothing but heroes.</param>
+        public SnapshotMessage(int tick, int lastSequence, IReadOnlyList<HeroSnapshot> heroes, OwnSnapshot own, MatchSnapshot? match = null)
+            : this(tick, tick, lastSequence, heroes, Array.Empty<int>(), own, match, null) { }
+
+        private SnapshotMessage(int tick, int baseTick, int lastSequence, IReadOnlyList<HeroSnapshot> heroes, IReadOnlyList<int> gone, OwnSnapshot? own,
+            MatchSnapshot? match, MatchChange? change)
         {
             Tick = tick;
             BaseTick = baseTick;
@@ -25,6 +29,8 @@ namespace Relay.Protocol
             Heroes = heroes.ToArray();
             Gone = gone.ToArray();
             Own = own;
+            Match = match;
+            _change = change;
         }
 
         public override MessageType Type => MessageType.Snapshot;
@@ -52,6 +58,12 @@ namespace Relay.Protocol
         /// <summary>The player's own things. Null only in a delta, when they are as before.</summary>
         public OwnSnapshot? Own { get; }
 
+        /// <summary>
+        /// Minions, gates, camps, gold and how the match stands. Null in a match with nothing but heroes, and in a delta: what that says
+        /// can only be read after <see cref="ApplyTo"/>.
+        /// </summary>
+        public MatchSnapshot? Match { get; }
+
         /// <summary>The hero with this entity id. Null when it is not seen now.</summary>
         public HeroSnapshot? Find(int entityId)
         {
@@ -60,13 +72,17 @@ namespace Relay.Protocol
             return null;
         }
 
+        /// <summary>Whether this full snapshot shows anyone with this id, hero or not.</summary>
+        public bool Shows(int id) => Find(id) != null || Match?.Find(id) != null;
+
         /// <summary>The same state as this full snapshot, said as what is different from an older full one.</summary>
         public SnapshotMessage DeltaFrom(SnapshotMessage baseline)
         {
             if (!IsFull || !baseline.IsFull || baseline.Tick >= Tick) throw new ArgumentException("A delta is made of two full snapshots, the older one as the base.", nameof(baseline));
             var changed = Heroes.Where(h => !(baseline.Find(h.EntityId) is HeroSnapshot old && old.IsSame(h)));
             var gone = baseline.Heroes.Where(h => Find(h.EntityId) == null).Select(h => h.EntityId);
-            return new SnapshotMessage(Tick, baseline.Tick, LastSequence, changed.ToArray(), gone.ToArray(), Own!.IsSame(baseline.Own!) ? null : Own);
+            return new SnapshotMessage(Tick, baseline.Tick, LastSequence, changed.ToArray(), gone.ToArray(), Own!.IsSame(baseline.Own!) ? null : Own,
+                null, Match == null || baseline.Match == null ? null : MatchChange.Between(baseline.Match, Match));
         }
 
         /// <summary>The full snapshot that this delta stands for.</summary>
@@ -75,7 +91,8 @@ namespace Relay.Protocol
         {
             if (IsFull || !baseline.IsFull || baseline.Tick != BaseTick) throw new ArgumentException("This is not what the delta builds on.", nameof(baseline));
             var heroes = baseline.Heroes.Where(h => Find(h.EntityId) == null && !Gone.Contains(h.EntityId)).Concat(Heroes).OrderBy(h => h.EntityId);
-            return new SnapshotMessage(Tick, LastSequence, heroes.ToArray(), Own ?? baseline.Own!);
+            var match = baseline.Match == null ? null : _change?.Over(baseline.Match) ?? baseline.Match;
+            return new SnapshotMessage(Tick, LastSequence, heroes.ToArray(), Own ?? baseline.Own!, match);
         }
 
         internal override MessageRefusal Check()
@@ -84,18 +101,20 @@ namespace Relay.Protocol
             if (Heroes.Count > WorldState.SeatCount || Gone.Count > WorldState.SeatCount) return MessageRefusal.BadCount;
             for (int i = 0; i < Heroes.Count; i++)
             {
-                if (!WireLimits.IsEntity(Heroes[i].EntityId) || (i > 0 && Heroes[i].EntityId <= Heroes[i - 1].EntityId)) return MessageRefusal.BadOrder;
+                if (!EntityIds.IsHero(Heroes[i].EntityId) || (i > 0 && Heroes[i].EntityId <= Heroes[i - 1].EntityId)) return MessageRefusal.BadOrder;
                 var refusal = Heroes[i].Check(Tick);
                 if (refusal != MessageRefusal.None) return refusal;
             }
             for (int i = 0; i < Gone.Count; i++)
             {
-                if (!WireLimits.IsEntity(Gone[i]) || (i > 0 && Gone[i] <= Gone[i - 1])) return MessageRefusal.BadOrder;
+                if (!EntityIds.IsHero(Gone[i]) || (i > 0 && Gone[i] <= Gone[i - 1])) return MessageRefusal.BadOrder;
                 if (Find(Gone[i]) != null) return MessageRefusal.Contradiction;
             }
             // Nobody is ever without his own hero.
-            if (IsFull && (Heroes.Count == 0 || Gone.Count > 0 || Own == null)) return MessageRefusal.Contradiction;
-            return Own?.Check(Tick) ?? MessageRefusal.None;
+            if (IsFull && (Heroes.Count == 0 || Gone.Count > 0 || Own == null || _change != null)) return MessageRefusal.Contradiction;
+            if (!IsFull && Match != null) return MessageRefusal.Contradiction;
+            var own = Own?.Check(Tick) ?? MessageRefusal.None;
+            return own != MessageRefusal.None ? own : Match?.Check(Tick) ?? _change?.Check(Tick) ?? MessageRefusal.None;
         }
 
         internal override void Write(ref WireWriter writer)
@@ -109,6 +128,9 @@ namespace Relay.Protocol
             foreach (int id in Gone) writer.WriteI32(id);
             writer.WriteBool(Own != null);
             Own?.Write(ref writer);
+            writer.WriteBool(Match != null || _change != null);
+            Match?.Write(ref writer);
+            _change?.Write(ref writer);
         }
 
         internal static MessageRefusal Read(ref WireReader reader, out Message? message)
@@ -137,7 +159,22 @@ namespace Relay.Protocol
                 var refusal = OwnSnapshot.Read(ref reader, out own);
                 if (refusal != MessageRefusal.None) return refusal;
             }
-            message = new SnapshotMessage(tick, baseTick, lastSequence, heroes, gone, own);
+            byte hasMatch = reader.ReadU8();
+            if (hasMatch > 1) return MessageRefusal.UnknownEnum;
+            MatchChange? change = null;
+            MatchSnapshot? match = null;
+            if (hasMatch == 1)
+            {
+                change = MatchChange.Read(ref reader, tick);
+                if (change == null) return MessageRefusal.BadLength;
+                if (tick == baseTick)
+                {
+                    match = change.AsNew();
+                    if (match == null) return MessageRefusal.Contradiction;
+                    change = null;
+                }
+            }
+            message = new SnapshotMessage(tick, baseTick, lastSequence, heroes, gone, own, match, change);
             return MessageRefusal.None;
         }
     }
@@ -145,10 +182,12 @@ namespace Relay.Protocol
     /// <summary>One hero, as much as everyone who sees it may know.</summary>
     public readonly struct HeroSnapshot
     {
-        public HeroSnapshot(int entityId, Team team, Vec2 position, Direction facing, int hp, int maxHp, WindupSnapshot? windup)
-            : this(entityId, team, position, new Vec2(facing.X, facing.Y), hp, maxHp, windup) { }
+        private const int ImmuneBit = 0x80; // in the same byte as the rank
 
-        private HeroSnapshot(int entityId, Team team, Vec2 position, Vec2 facing, int hp, int maxHp, WindupSnapshot? windup)
+        public HeroSnapshot(int entityId, Team team, Vec2 position, Direction facing, int hp, int maxHp, WindupSnapshot? windup, int rank = 0, bool isImmune = false)
+            : this(entityId, team, position, new Vec2(facing.X, facing.Y), hp, maxHp, windup, rank, isImmune) { }
+
+        private HeroSnapshot(int entityId, Team team, Vec2 position, Vec2 facing, int hp, int maxHp, WindupSnapshot? windup, int rank, bool isImmune)
         {
             EntityId = entityId;
             Team = team;
@@ -157,6 +196,8 @@ namespace Relay.Protocol
             Hp = hp;
             MaxHp = maxHp;
             Windup = windup;
+            Rank = rank;
+            IsImmune = isImmune;
         }
 
         public int EntityId { get; }
@@ -177,25 +218,32 @@ namespace Relay.Protocol
 
         public int MaxHp { get; }
 
+        /// <summary>0 to 6. Everyone who sees a hero sees its rank.</summary>
+        public int Rank { get; }
+
+        /// <summary>It has just come back, and nothing hurts it for the moment.</summary>
+        public bool IsImmune { get; }
+
         /// <summary>The basic attack that is winding up, null when there is none.</summary>
         public WindupSnapshot? Windup { get; }
 
         /// <param name="hero">Someone the receiver sees.</param>
         /// <param name="castId">What the receiver knows the windup by. Not used when there is none.</param>
         /// <param name="targetId">Of the windup. <see cref="EntityIds.None"/> when the receiver does not see that one.</param>
-        public static HeroSnapshot From(HeroState hero, int castId, int targetId)
+        /// <param name="isImmune">See <see cref="HeroState.ImmuneEndTick"/>.</param>
+        public static HeroSnapshot From(HeroState hero, int castId, int targetId, bool isImmune = false)
         {
             WindupSnapshot? windup = null;
             if (hero.Windup is AttackWindup w)
                 windup = new WindupSnapshot(castId, targetId, w.StartTick, w.StartTick + hero.Def.Basic.WindupTicks);
-            return new HeroSnapshot(hero.EntityId, hero.Team, hero.Position, hero.Facing, hero.Hp, hero.Def.MaxHp, windup);
+            return new HeroSnapshot(hero.EntityId, hero.Team, hero.Position, hero.Facing, hero.Hp, hero.MaxHp, windup, hero.Rank, isImmune);
         }
 
         /// <summary>The entity id is checked by the snapshot, which knows the order.</summary>
         internal MessageRefusal Check(int tick)
         {
             if (Team != Team.Blue && Team != Team.Red) return MessageRefusal.UnknownEnum;
-            if (!Crossroads.Contains(Position) || !WireLimits.IsDirection(Facing) || MaxHp < 1 || Hp < 0 || Hp > MaxHp) return MessageRefusal.OutOfRange;
+            if (!Crossroads.Contains(Position) || !WireLimits.IsDirection(Facing) || MaxHp < 1 || Hp < 0 || Hp > MaxHp || Rank < 0 || Rank > RankRules.MaxRank) return MessageRefusal.OutOfRange;
             return Windup.HasValue ? Windup.Value.Check(tick) : MessageRefusal.None;
         }
 
@@ -219,6 +267,7 @@ namespace Relay.Protocol
             writer.WriteI32(Facing.Y);
             writer.WriteI32(Hp);
             writer.WriteI32(MaxHp);
+            writer.WriteU8((byte)(Rank | (IsImmune ? ImmuneBit : 0)));
             writer.WriteBool(Windup.HasValue);
             if (Windup.HasValue) Windup.Value.Write(ref writer);
         }
@@ -231,10 +280,11 @@ namespace Relay.Protocol
             int facingX = reader.ReadI32(), facingY = reader.ReadI32();
             int hp = reader.ReadI32();
             int maxHp = reader.ReadI32();
+            byte rank = reader.ReadU8();
             // Not ReadBool: that would call a bad flag a bad length.
             byte hasWindup = reader.ReadU8();
             var windup = hasWindup == 1 ? WindupSnapshot.Read(ref reader) : (WindupSnapshot?)null;
-            hero = new HeroSnapshot(entityId, team, new Vec2(x, y), new Vec2(facingX, facingY), hp, maxHp, windup);
+            hero = new HeroSnapshot(entityId, team, new Vec2(x, y), new Vec2(facingX, facingY), hp, maxHp, windup, rank & ~ImmuneBit, (rank & ImmuneBit) != 0);
             return hasWindup > 1 ? MessageRefusal.UnknownEnum : MessageRefusal.None;
         }
     }

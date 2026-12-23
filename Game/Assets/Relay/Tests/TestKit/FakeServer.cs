@@ -22,6 +22,9 @@ namespace Relay.Game.TestKit
         public ChannelState State { get; private set; } = ChannelState.Open;
         public ChannelCloseReason CloseReason { get; private set; }
 
+        /// <summary>What the client said when it came. Null before that.</summary>
+        public JoinMessage Joined { get; private set; }
+
         /// <summary>Every different order the client has sent, oldest first.</summary>
         public List<CommandIntent> Orders { get; } = new List<CommandIntent>();
 
@@ -120,6 +123,7 @@ namespace Relay.Game.TestKit
         {
             var refusal = MessageCodec.Decode(message, MessageSender.Client, out var decoded);
             if (refusal != MessageRefusal.None) throw new InvalidOperationException($"The client sent nonsense: {refusal}.");
+            if (decoded is JoinMessage join) Joined = join;
             if (decoded is CommandMessage packet)
                 foreach (var order in packet.Commands)
                     if (Orders.All(o => o.Sequence != order.Sequence)) Orders.Add(order);

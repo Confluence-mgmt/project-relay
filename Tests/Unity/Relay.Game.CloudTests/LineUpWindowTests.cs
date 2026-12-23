@@ -130,6 +130,51 @@ namespace Relay.Game.Tests
             Assert.AreEqual(1, arrows, "only hers flies");
         }
 
+        /// <summary>Braum's shield is up for as long as it weakens blows, long after the window of a perfect block.</summary>
+        [Test]
+        public void A_brace_is_seen_to_its_end()
+        {
+            Join(0, FakeServer.Three());
+            Show(100);
+            foreach (int foe in new[] { 4, 5 }) server.Happen(100, 20 + foe, foe, 0, SimEventKind.CastStarted, (int)AbilitySlot.W);
+            for (int tick = 102; tick <= 126; tick += 2)
+            {
+                Show(tick);
+                for (int i = 0; i < 3; i++) Engine.Frame();
+            }
+            Assert.AreEqual(1, Count("Guard"));
+            Assert.AreEqual(0.45f, Engine.Shapes.Single(s => s.Mesh == "Guard").Color.a, 0.01f);
+        }
+
+        /// <summary>Whether a skill waits for its turn depends on how long the one before it holds him.</summary>
+        [Test]
+        public void What_waits_goes_by_his_own_kit()
+        {
+            AbilitySlot? Pressed(HeroDef kit, Verb verb, int tick)
+            {
+                var hero = new WorldState(1, Enumerable.Repeat(kit, 6).ToArray()).Heroes[0];
+                hero.Cast = new ActiveCast(1, AbilitySlot.E, 100, hero.Facing);
+                var waiting = new WaitingSkill(() => kit);
+                waiting.Order(verb, new SnapshotMessage(tick, 0, FakeServer.Six(), OwnSnapshot.From(hero, 1, 0)), null, 0);
+                return waiting.Slot;
+            }
+            int dash = JinwooKit.Practice.E.ControlTick, shoulder = BraumKit.Hero.E.ControlTick;
+            Assert.Greater(shoulder, dash);
+            Assert.AreEqual(AbilitySlot.Q, Pressed(JinwooKit.Practice, Verb.CastQ, 100 + dash - CastingStage.BufferTicks));
+            Assert.IsNull(Pressed(BraumKit.Hero, Verb.CastQ, 100 + dash - CastingStage.BufferTicks));
+            Assert.AreEqual(AbilitySlot.Q, Pressed(BraumKit.Hero, Verb.CastQ, 100 + shoulder - CastingStage.BufferTicks));
+            Assert.IsNull(Pressed(BraumKit.Hero, Verb.CastR, 100 + shoulder), "he has none");
+
+            // And the window asks with the kit of its own hero.
+            Join(1, FakeServer.Three());
+            var braum = new WorldState(1, FakeServer.Three().Kits(out _)).Heroes[1];
+            braum.Cast = new ActiveCast(1, AbilitySlot.E, 100, braum.Facing);
+            server.Mine = OwnSnapshot.From(braum, 1, 0);
+            Show(100 + dash - CastingStage.BufferTicks);
+            screen.Session.Waiting.Order(Verb.CastQ, screen.Session.Client.State.Newest, null, 0);
+            Assert.IsNull(screen.Session.Waiting.Slot);
+        }
+
         [Test]
         public void Kites_thread_is_no_dragon()
         {
@@ -153,8 +198,10 @@ namespace Relay.Game.Tests
         public void The_list_and_the_news()
         {
             LineUp all = FakeServer.Three((4, SeatHolder.Player, "Li"));
-            Join(0, all);
+            var nobody = Enumerable.Range(1, 5).Where(s => s != 4).Select(s => (s, SeatHolder.Nobody, "")).Append((4, SeatHolder.Player, "Li")).ToArray();
+            Join(0, FakeServer.Three(nobody));
             Show(0);
+            server.Change(all);
             CollectionAssert.Contains(Words(), "Jinwoo   Jo (you)");
             Show(100);
             CollectionAssert.DoesNotContain(Words(), "Jinwoo   Jo (you)");
@@ -177,6 +224,19 @@ namespace Relay.Game.Tests
             CollectionAssert.AreEquivalent(new[] { "Li has left (RED Braum)", "A bot plays RED Braum for Li", "Li is back as RED Braum", "Ann plays BLUE Kite" }, news.Where(n => !n.Contains("fallen")));
             Assert.IsTrue(news.Any(n => n.Contains("Braum") && n.Contains("fallen")));
             CollectionAssert.Contains(Words(), "Ann (Kite)  1200");
+        }
+
+        [TestCase("Jo", "Jo")]
+        [TestCase("<b>Jo</b>", "bJo/b")]
+        [TestCase(null, "")]
+        public void The_name_of_the_start_script_goes_along(string given, string sent)
+        {
+            var another = new GameObject("Another").AddComponent<DuelScreen>();
+            another.Open(UnityEngine.Object.FindAnyObjectByType<RelayCamera>(), new Material(new Shader()), LaunchOptions.Read(given == null ? new string[0] : new[] { LaunchOptions.NameArgument, given }));
+            server = new FakeServer();
+            another.Join(() => server, 0);
+            Engine.Frame();
+            Assert.AreEqual(sent, server.Joined.Name);
         }
 
         [TestCase(0)]

@@ -1,0 +1,75 @@
+# What the playtest compares us with (scripts/playtest.sh). A new hero needs his "ability" lines, a new benchmark one "known" line. No code.
+# Everything was read on 23 December 2026 from the League wiki (wiki.leagueoflegends.com/en-us/<name>) unless a line gives another source.
+#
+# ability | hero | button | kind
+ability | jinwoo | Q | blow
+ability | jinwoo | W | guard
+ability | jinwoo | E | dash
+ability | jinwoo | R | line ultimate
+ability | braum | Q | blow
+ability | braum | W | guard
+ability | braum | E | charge
+ability | braum | R | line ultimate
+ability | kite | Q | line shot
+ability | kite | W | guard
+ability | kite | E | dash
+ability | kite | R | line ultimate
+#
+# world | game | walking speed | half a body | nobody throws from further away than this. Distances in the unit of that game. 340 is a middle one of
+# 325 to 355, without boots. 1200 is the reach of most line shots there, 10 m that of Kite's.
+world | ours | 5.5 | 0.5 | 10 | SPEC section 11
+world | LoL | 340 | 65 | 1200 | https://wiki.leagueoflegends.com/en-us/Movement_speed
+#
+# known | kind | game | name | what we know | source
+# press: seconds from the key to the moment it leaves or lands. speed 0: it lands everywhere at once. width: all of it. lasts: how long a guard stands.
+known | line ultimate | LoL | Ashe R, Enchanted Crystal Arrow | press=0.25 width=260 speed=1500 range=1200 | https://wiki.leagueoflegends.com/en-us/Ashe
+known | line ultimate | LoL | Jinx R, Death Rocket | press=0.6 width=280 speed=1700 range=1200 | https://wiki.leagueoflegends.com/en-us/Jinx
+known | line ultimate | LoL | Braum R, Glacial Fissure | press=0.5 width=230 speed=1400 range=1200 | https://wiki.leagueoflegends.com/en-us/Braum
+known | line ultimate | LoL | Riven R, Wind Slash | press=0.25 width=200 speed=1600 range=1100 | https://wiki.leagueoflegends.com/en-us/Riven
+known | line ultimate | LoL | Ezreal R, Trueshot Barrage | press=1.0 width=320 speed=2000 range=1200 | https://wiki.leagueoflegends.com/en-us/Ezreal
+known | line ultimate | LoL | Lux R, Final Spark | press=1.0 width=200 speed=0 range=1200 | https://wiki.leagueoflegends.com/en-us/Lux
+known | line shot | LoL | Ezreal Q, Mystic Shot | press=0.25 width=120 speed=2000 range=1200 | https://wiki.leagueoflegends.com/en-us/Ezreal
+known | line shot | LoL | Lee Sin Q, Sonic Wave | press=0.25 width=120 speed=1800 range=1200 | https://wiki.leagueoflegends.com/en-us/Lee_Sin
+known | line shot | LoL | Braum Q, Winter's Bite | press=0.25 width=120 speed=1700 range=1050 | https://wiki.leagueoflegends.com/en-us/Braum
+known | line shot | LoL | Lux Q, Light Binding | press=0.25 width=140 speed=1200 range=1300 | https://wiki.leagueoflegends.com/en-us/Lux
+known | line shot | LoL | Caitlyn Q, Peacemaker | press=0.625 width=120 speed=2200 range=1300 | https://wiki.leagueoflegends.com/en-us/Caitlyn
+known | line shot | Dota 2 | Earthshaker Q, Fissure | press=0.69 | https://liquipedia.net/dota2/Earthshaker
+known | blow | LoL | Lee Sin E, Tempest | press=0.25 width=900 speed=0 range=450 | https://wiki.leagueoflegends.com/en-us/Lee_Sin
+known | blow | LoL | Sett E, Facebreaker | press=0.25 width=280 speed=0 range=450 | https://wiki.leagueoflegends.com/en-us/Sett
+known | blow | LoL | Riven W, Ki Burst | press=0.25 width=600 speed=0 range=300 | https://wiki.leagueoflegends.com/en-us/Riven
+known | blow | LoL | Darius Q, Decimate | press=0.75 width=920 speed=0 range=460 | https://wiki.leagueoflegends.com/en-us/Darius
+known | charge | LoL | Gragas E, Body Slam | press=0 | https://wiki.leagueoflegends.com/en-us/Gragas
+known | charge | LoL | Alistar W, Headbutt | press=0 | https://wiki.leagueoflegends.com/en-us/Alistar
+known | charge | LoL | Leona E, Zenith Blade | press=0.25 | https://wiki.leagueoflegends.com/en-us/Leona
+known | dash | LoL | Riven E, Valor | press=0 | https://wiki.leagueoflegends.com/en-us/Riven
+known | dash | LoL | Ezreal E, Arcane Shift | press=0.25 | https://wiki.leagueoflegends.com/en-us/Ezreal
+known | dash | LoL | Caitlyn E, 90 Caliber Net | press=0.15 | https://wiki.leagueoflegends.com/en-us/Caitlyn
+known | guard | LoL | Fiora W, Riposte | press=0 lasts=0.75 | https://wiki.leagueoflegends.com/en-us/Fiora
+known | guard | LoL | Riven E, Valor | press=0 lasts=1.5 | https://wiki.leagueoflegends.com/en-us/Riven
+known | guard | LoL | Jax E, Counter Strike | press=0 lasts=2.0 | https://wiki.leagueoflegends.com/en-us/Jax
+known | guard | LoL | Braum E, Unbreakable | press=0 lasts=3.0 | https://wiki.leagueoflegends.com/en-us/Braum
+#
+# limit | what was measured | most or least | from there on it is suspicious | in words, {0} is the number | why there. "ours" marks a number that is our own choice.
+limit | controls.attack_move | least | 1 | There is no attack-move | League and Dota have it on A, and SPEC 04 promises it. Without it a click beside a minion is a step into the enemy
+limit | controls.fights_back | least | 1 | A hero without an order lets himself be hit and never hits back, also after his target has died | A champion of League without an order attacks who is near (wiki, Basic attack)
+limit | team.beginner.win_percent | least | 70 | Three average people win {0}% against three beginner bots. The same heads with a machine's hands win {machine.beginner.win_percent}% | Ours, from R110: three average people should clearly beat the easy bots
+limit | team.regular.win_percent | least | 35 | Three average people win {0}% against three regular bots. The same heads with a machine's hands win {machine.regular.win_percent}% | Ours: BotSkill calls regular "about what most people who play now and then can do", so about 50
+limit | alone.beginner.kills_per_death | least | 1.2 | One average player has {0} kills for each death against beginner bots | Ours, from R110: against the easy bots he should win his fights
+limit | alone.regular.kills_per_death | least | 0.7 | One average player has {0} kills for each death against regular bots | Ours: against his equals it would be about 1. League as a whole has as many kills as deaths (yearin.lol)
+limit | people.deaths_per_minute | most | 0.45 | An average player among his equals dies {0} times a minute | League: 8.3 deaths a player and game (yearin.lol, 2026) in about 28 minutes (Dot Esports, 2021), so 0.30. Half more is a lot
+limit | people.nothing_to_do_percent | most | 33 | For {0}% of the match there is nothing to do | Ours: a third of a match without an enemy, a camp or a gate in 12 m. Riot shortens dead time on purpose (PACE.md, source 10)
+limit | people.longest_nothing_s | most | 30 | The longest time with nothing to do is {0} s in a usual match | Ours: longer than the longest wait after a death
+limit | people.waiting_percent | most | 15 | For {0}% of the match he is alive, on the map, and nothing is there | Ours: alive, out of the base, and nothing there
+limit | player.helpless_death_percent | most | 10 | {0}% of the deaths leave no chance to answer | Ours: dead within 0.6 s of the first blow, before eye and hand can answer
+limit | player.unseen_death_percent | most | 15 | {0}% of the deaths begin with a blow from nowhere | Ours: the first blow came from someone nobody saw
+limit | player.time_to_die_s | least | 2 | From 70% HP or more he is dead {0} s after the first blow | Ours: long enough to press a guard and walk three steps
+limit | people.weak_percent | most | 25 | For {0}% of the match he walks about below 40% HP | Ours: a quarter of the match below 40% HP
+limit | people.first_step_min | most | 2.4 | The first rank comes after {0} minutes | The first thing gold gives him. In League the first trip to the shop is at about 4:45 (locarys, Diamond) of 28 minutes, in ours that is 2:24
+limit | bots.longest_brush_s | most | 3 | A bot stood in brush for {0} s | Walking through a patch of 6 m takes 1.1 s, and no bot has a plan to hide
+limit | player.hidden_foe_s_per_match | most | 5 | For {0} s a match an enemy hero sits unseen in brush within 9 m | Ours: an unseen enemy hero in brush within 9 m of the player
+limit | match.damage_from_brush_percent | most | 5 | {0}% of the damage between heroes comes out of brush | Ours: brush is for an ambush, not a place to shoot from
+limit | brush.reveal_s | least | 2 | Whoever attacks from brush is seen for {0} s | League shows whoever attacks from brush for 2 s (wiki, Brush)
+limit | match.lane_rank_gap.08 | most | 1.5 | At 8:00 two equal players in a lane are {0} ranks apart | Ours: equal people, so a bigger gap comes from the rules
+limit | match.leader_wins_percent.05 | most | 80 | The team with more gold at 5:00 wins {0}% | Ours: decided after a third of the match
+limit | people.misclick_percent | most | 20 | {0}% of the clicks miss what he wanted to hit | Ours: every fifth click hits the ground
+limit | controls.chase_hits | most | 2 | Whoever walks away from fists that are 1.5 m behind him is hit {0} times in five seconds, by basics alone | Ours: at the same speed the blow costs the hunter his place, so one hit, and a second for a faster one

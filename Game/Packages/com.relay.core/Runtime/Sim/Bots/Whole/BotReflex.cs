@@ -12,8 +12,12 @@ namespace Relay.Sim
 
         private int _tick = -1; // of the press it waits for
         private BotWish _press;
+        private int _stepsFrom = -1, _stepsUntil = -1;
 
-        public void Forget() => _tick = -1;
+        public void Forget() => _tick = _stepsUntil = -1;
+
+        /// <summary>It is stepping out of the Smith's line, and until the strike has passed it does not walk back into it.</summary>
+        public bool IsStepping(int tick) => tick > _stepsFrom && tick <= _stepsUntil;
 
         public bool IsWaiting(int until) => _tick >= 0 && _tick <= until;
 
@@ -52,6 +56,7 @@ namespace Relay.Sim
             memory.SmithAnswered = leaves;
             if (memory.Smith.Next(100) >= scene.Skill.SmithPercent || !Direction.TryFrom(scene.Me.Place - SmithState.Place, out var away)) return;
             _tick = Math.Max(scene.Tick, leaves - SmithClock.LockTicks + 1 + Math.Abs(error));
+            (_stepsFrom, _stepsUntil) = (_tick, lands);
             _press = BotWish.Walk(scene.Me.Place + new Vec2((int)(-(long)away.Y * StepMm / Direction.Scale), (int)((long)away.X * StepMm / Direction.Scale)));
         }
 

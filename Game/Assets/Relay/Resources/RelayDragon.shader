@@ -4,10 +4,11 @@ Shader "Relay/Dragon"
 {
     Properties
     {
-        // Under the heroes: 1, 1, 8 (always). Over them: 0, 0, 6 (each point once).
+        // Under the heroes: 1, 1, 8 (always), 0 (leave no mark: a hero who stands there is still to be covered). Over them: 0, 0, 6 (each point once), 2.
         _Flat ("Lie on the ground", Float) = 1
         [Enum(Off, 0, On, 1)] _Depth ("Write depth", Float) = 1
         [Enum(UnityEngine.Rendering.CompareFunction)] _Once ("Stencil", Float) = 8
+        [Enum(UnityEngine.Rendering.StencilOp)] _Leave ("Leaves in the stencil", Float) = 0
     }
     SubShader
     {
@@ -20,7 +21,7 @@ Shader "Relay/Dragon"
             {
                 Ref 16
                 Comp [_Once]
-                Pass Replace
+                Pass [_Leave]
             }
 
             CGPROGRAM

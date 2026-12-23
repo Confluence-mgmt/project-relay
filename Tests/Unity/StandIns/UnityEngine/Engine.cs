@@ -10,10 +10,11 @@ namespace UnityStandIns
     /// <summary>A shape that was drawn in the last frame.</summary>
     public readonly struct DrawnShape
     {
-        internal DrawnShape(string mesh, Matrix4x4 place, Color color) { Mesh = mesh; Place = place; Color = color; }
+        internal DrawnShape(string mesh, Matrix4x4 place, Color color, Material material = null) { Mesh = mesh; Place = place; Color = color; Material = material; }
         public string Mesh { get; }
         public Matrix4x4 Place { get; }
         public Color Color { get; }
+        public Material Material { get; }
     }
 
     /// <summary>A box or, with a text, some writing on top of the picture of the last frame.</summary>

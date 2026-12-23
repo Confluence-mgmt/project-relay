@@ -21,7 +21,7 @@ namespace Relay.Game
         private static readonly int GhostsEach = JinwooEffects.GhostsAt.Length;
 
         private static readonly int Picture = Shader.PropertyToID("_MainTex"), Mark = Shader.PropertyToID("_Mark"), Operation = Shader.PropertyToID("_Op"),
-            Flat = Shader.PropertyToID("_Flat"), Depth = Shader.PropertyToID("_Depth"), Once = Shader.PropertyToID("_Once"), Middle = Shader.PropertyToID("_Middle"), Right = Shader.PropertyToID("_Right"),
+            Flat = Shader.PropertyToID("_Flat"), Depth = Shader.PropertyToID("_Depth"), Once = Shader.PropertyToID("_Once"), Leave = Shader.PropertyToID("_Leave"), Middle = Shader.PropertyToID("_Middle"), Right = Shader.PropertyToID("_Right"),
             Up = Shader.PropertyToID("_Up"), HeadPlace = Shader.PropertyToID("_HeadPlace"), HeadRight = Shader.PropertyToID("_HeadRight"), HeadUp = Shader.PropertyToID("_HeadUp"),
             Grown = Shader.PropertyToID("_Grown"), Strength = Shader.PropertyToID("_Strength");
 
@@ -94,6 +94,7 @@ namespace Relay.Game
                 dragonAbove.SetFloat(Flat, 0f);
                 dragonAbove.SetFloat(Depth, 0f);
                 dragonAbove.SetFloat(Once, (float)UnityEngine.Rendering.CompareFunction.NotEqual);
+                dragonAbove.SetFloat(Leave, (float)UnityEngine.Rendering.StencilOp.Replace);
             }
             if (image == null) return;
             ghostSkins = new Material[GhostsEach];

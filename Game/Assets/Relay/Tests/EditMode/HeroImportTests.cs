@@ -54,7 +54,8 @@ namespace Relay.Game.Tests
             }
             finally
             {
-                view.Destroy();
+                // Not view.Destroy(): outside of play mode Unity allows only this way.
+                foreach (Material material in view.Materials) Object.DestroyImmediate(material);
                 Object.DestroyImmediate(parent);
             }
         }

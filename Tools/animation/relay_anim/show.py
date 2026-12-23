@@ -5,6 +5,7 @@ import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 from .m3 import *
 from .clip import RIG
+from .cloth import Drape
 from . import body
 
 HOME = body.HOME
@@ -52,9 +53,9 @@ def pack(moments):
 
 def simulate(at, times, cams, look, fine=4):
     """at(t) gives pose, root, facing. Runs the sash from two loops before the first moment, so it is already moving."""
-    cloth = Cloth(); out = []; t = times[0] - 24; step = 1/fine; want = list(times)
+    cloth, drape = Cloth(), Drape(RIG); out = []; t = times[0] - 24; step = 1/fine; want = list(times)
     while want:
-        pose, root, face = at(t); M = ypr(face, 0, 0); A = anchors(pose, M, root); cloth.step(A, step/30)
+        pose, root, face = at(t); pose = drape.step(pose, root, face, step); M = ypr(face, 0, 0); A = anchors(pose, M, root); cloth.step(A, step/30)
         if abs(t - want[0]) < step/2 + 1e-9:
             out.append(dict(pose=pose, root=root, face=face, tails=cloth.strips(A), look=[look(want[0], root, c) for c in cams], t=want.pop(0)))
         t += step

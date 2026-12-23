@@ -1,14 +1,20 @@
 # The body every clip is solved for, drawn on and exported with. Change this one file for a new body, or point
 # RELAY_ANIM_BODY at another one. Then: anim.py body (reads its skeleton), check, sheet, fbx.
-rig = "rigs/ubc_male.json"                          # its skeleton as numbers, written by "anim.py body"
-model = "assets/Superhero_Male_FullBody.gltf"       # glTF, GLB or FBX. In $RELAY_ANIM_HOME, or a full path
-source = "Quaternius Universal Base Characters, Superhero_Male_FullBody, CC0 1.0"
-mesh = "SuperHero_Male"                             # the body mesh inside that file
-also = ["Eyes", "Eyebrows"]                         # other meshes to draw
-costume = true                                      # our stand-in clothes and gauntlets. Fits only this body. false shows the body's own look
+# body-free.toml is the free body the workshop began with.
+rig = "rigs/jinwoo.json"                 # its skeleton as numbers, written by "anim.py body"
+model = "assets/jinwoo/hero.fbx"         # glTF, GLB or FBX. In $RELAY_ANIM_HOME, or a full path. Tools/characters makes this one
+source = "Project Relay, Tools/characters (T-075)"
+mesh = "hero"                            # the body mesh inside that file
+also = ["hair"]                          # other meshes to draw
+costume = false                          # our stand-in clothes and gauntlets. They fit only the free body. false shows the body's own look
+knuckles = 0.24                          # metres from the wrist to the point of the fist that hits
 
-[sockets]         # extra bones for effects: parent bone and place [right, forward, up] in the rest pose
-chest = { bone = "spine_03", at = [0, 0.10, 1.33] }
-fx_origin = { bone = "spine_03", at = [0, 0.45, 1.30] }
+[textures]                               # beside the model. mesh = { colour, normal, mask (red metal, green rough, blue glow) }
+hero = { colour = "colour.png", normal = "normal.png", mask = "mask.png" }
+hair = { colour = "hair.png", alpha = true }
+
+[sockets]         # extra bones for effects: parent bone and place [right, forward, up] in the rest pose. Used only if the body has none
+chest = { bone = "spine_03", at = [0, 0.12, 1.45] }
+fx_origin = { bone = "spine_03", at = [0, 0.45, 1.40] }
 
 [bones]           # only when names differ. ours = "theirs", for example: pelvis = "mixamorig:Hips"

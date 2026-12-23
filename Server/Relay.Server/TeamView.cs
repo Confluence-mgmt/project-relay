@@ -241,7 +241,7 @@ namespace Relay.Server
                 case MatchEventKind.CampGotHome:
                 case MatchEventKind.SlamStarted:
                 case MatchEventKind.SlamLanded:
-                case MatchEventKind.RankReached: return Sees(e.UnitId);
+                case MatchEventKind.LevelReached: return Sees(e.UnitId);
                 // A fountain heals twice a second. The HP bar shows that. An enemy who comes out of his jungle healed gives no reason for it.
                 case MatchEventKind.Healed: return EntityIds.IsCamp(e.OtherId) && Sees(e.UnitId) && (IsOwnHero(e.UnitId) || Sees(e.OtherId));
                 // What nothing died for comes every second and is in the snapshots.

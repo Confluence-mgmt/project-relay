@@ -45,7 +45,7 @@ namespace Relay.Server
 
         /// <summary>All of it, for everyone. Only when the match is over.</summary>
         public ScoresMessage Final(WorldState world) => new ScoresMessage(Enumerable.Range(0, WorldState.SeatCount)
-            .Select(seat => new ScoreEntry(_takedowns[seat], _deaths[seat], _assists[seat], _lastHits[seat], new FinalScore(world.Heroes[seat].Rank, _damage[seat], _gold[seat]))).ToArray(), true);
+            .Select(seat => new ScoreEntry(_takedowns[seat], _deaths[seat], _assists[seat], _lastHits[seat], new FinalScore(world.Heroes[seat].Level, _damage[seat], _gold[seat]))).ToArray(), true);
 
         private static int[] New() => new int[WorldState.SeatCount];
 

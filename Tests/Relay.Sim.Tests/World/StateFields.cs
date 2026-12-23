@@ -61,6 +61,10 @@ namespace Relay.Sim.Tests.World
                 Visit(inner, filled, set, path, checksum, visited, missed, empty);
                 set(value);
             }
+            else if (type == typeof(HeroStats))
+            {
+                Try(StatTable.Heroes.First(h => h != value), value, checksum()); // it never changes, but it can be another one
+            }
             else if (type.IsPrimitive || type.IsEnum)
             {
                 Try(Changed(type, value!), value, checksum());

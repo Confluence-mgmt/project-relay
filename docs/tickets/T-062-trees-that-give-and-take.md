@@ -12,9 +12,9 @@
 
 **Stays out of:** Code
 
-**Blocked by:** T-061
+**Blocked by:** T-095
 
-**Good to know:** the choice is made at 02:00 and upgraded at 06:00. Jinwoo's two trees today are both damage. Michael wants the full damage fighter and the bruiser. The number of trees per hero follows from his archetypes, two or three.
+**Good to know:** Michael turned the first draft down on 23 December (R106). T-095 rewrites it on the same branch history, so this ticket closes when T-095 merges. the choice is made at 02:00 and upgraded at 06:00. Jinwoo's two trees today are both damage. Michael wants the full damage fighter and the bruiser. The number of trees per hero follows from his archetypes, two or three.
 
 **Done when:**
 1. For all six heroes: the archetypes, the trees that follow, what each gives and what each takes, in one line a player would say.

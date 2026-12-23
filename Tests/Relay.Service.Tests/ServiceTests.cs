@@ -773,8 +773,13 @@ namespace Relay.Service.Tests
             var refused = new List<HttpStatusCode>();
             for (int i = 0; i < 2000 && !refused.Contains(HttpStatusCode.TooManyRequests); i++) refused.Add((await bad.SendAsync(HttpMethod.Get, "/v1/room")).StatusCode);
             Assert.Contains(HttpStatusCode.TooManyRequests, refused);
-            for (int i = 0; i < 8; i++) await (i % 2 == 0 ? mia : tom).SignInAsync();
-            Assert.NotNull((await mia.LookAsync()).Room);
+            for (int i = 0; i < 8; i++)
+            {
+                // A new window, which has no session to show yet.
+                using var again = new Friend(place, "Mia");
+                await again.SignInAsync();
+                if (i == 7) Assert.NotNull((await again.LookAsync()).Room);
+            }
         }
 
         /// <summary>Nothing that somebody sends keeps the others from playing, and nothing makes the service fall over.</summary>

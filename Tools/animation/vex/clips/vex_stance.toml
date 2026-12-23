@@ -1,0 +1,20 @@
+# How Vex stands. Every move starts here and comes home to here.
+# x = his right, y = forward, z = up, metres. Rotations are [turn left, lean forward, lean right] in degrees. blade = [turned left, up, rolled].
+# Lower than anyone: chest over the front knee, both blades wide with the points turned in, a pair of jaws open towards the enemy.
+name = "vex_stance"
+
+[poses.guard]
+hips = [0.03, -0.02, -0.34]
+hips_rot = [-22, 20, 0]
+chest_rot = [-24, 36, 0]
+head_rot = [0, 14, 0]
+hand_r = [0.52, 0.4, 1.02]
+hand_l = [-0.42, 0.52, 0.98]
+elbow_r = 74
+elbow_l = 70
+blade_r = [-26, 10, 84]
+blade_l = [30, 8, -84]
+
+[[stand]]
+foot_l = [-0.24, 0.4, 0, 8, 0]
+foot_r = [0.3, -0.34, 0, -56, 0]

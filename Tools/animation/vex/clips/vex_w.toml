@@ -1,0 +1,36 @@
+# W, Shed: both blades snap into a cross before his face. Shut on tick 1.5, held for the six ticks in which the rules let him block. What comes next is vex_w_hit or vex_w_miss.
+name = "vex_w"
+use = "vex_stance"
+ticks = 8
+legs = "stand"
+ends = "cross"
+
+[poses.cross]
+hips = [0.02, -0.1, -0.38]
+hips_rot = [-10, 10, 0]
+chest_rot = [-8, 20, 0]
+head_rot = [0, 16, 0]
+hand_r = [0.16, 0.52, 1.1]
+hand_l = [-0.16, 0.56, 1.04]
+elbow_r = 52
+elbow_l = 52
+blade_r = [36, 52, 60]
+blade_l = [-36, 52, -60]
+
+[[key]]
+at = 0
+pose = "guard"
+
+[[key]]
+at = 1.6
+pose = "cross"
+arrive = 1
+
+[[key]]
+at = 4
+pose = "cross"
+hips = [0.02, -0.12, -0.4]
+
+[[key]]
+at = 8
+pose = "cross"

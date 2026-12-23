@@ -361,7 +361,8 @@ namespace Relay.Client
         {
             if (!(AbilitySlots.Of(order.Verb) is AbilitySlot slot))
             {
-                _kept = null;
+                // It is refused in the middle of a cast, for example, and one that runs already does not begin again.
+                if (order.Verb != Verb.Recall || Told.RecallStartTick >= readFrom) _kept = null;
                 return;
             }
             var kept = new Kept(order, readFrom, snapshot.Tick - 1);

@@ -1,0 +1,2 @@
+cd R/whole; dotnet build -c Release 2>&1 | grep -E " error " | sort -u | head -5; W="dotnet bin/Release/net10.0/whole.dll"
+for k in "swapj=1" "swapj=2" "kill.hp=90"; do echo "[$k]"; K="short=1;$k" $W 480 B,J,K regular 2>&1 | grep "8:00 wins 6\|8:00 wins 5\|B.van" | sed 's/, gold[^)]*//g;s/heads [^)]*td/td/g'; done

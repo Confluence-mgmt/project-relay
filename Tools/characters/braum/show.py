@@ -12,7 +12,7 @@ CLOTH = factory.CLOTH
 GUARD = CLOTH | {   # Vanguard: low, side on, the gate in front of him, the axe held back and ready
     "pelvis": dict(turn=[("z", -26), ("x", 4)]), "spine_01": dict(turn=[("x", 5), ("z", 3)]), "spine_02": dict(turn=[("x", 6), ("z", 3)]), "spine_03": dict(turn=[("x", 5), ("z", 4)]), "neck_01": dict(turn=[("z", 8), ("x", -4)]), "Head": dict(turn=[("z", 8), ("x", -4)]),
     "thigh_l": dict(to=("calf_l", (.34, -.62, -.78))), "calf_l": dict(to=("foot_l", (.06, .30, -1))), "foot_l": dict(to=("ball_l", (.16, -1, -.30))), "thigh_r": dict(to=("calf_r", (-.62, .02, -.80))), "calf_r": dict(to=("foot_r", (-.10, .40, -.92))), "foot_r": dict(to=("ball_r", (-.80, -.60, -.30))),
-    "clavicle_l": dict(turn=[("z", -8)]), "upperarm_l": dict(to=("lowerarm_l", (.86, -.22, -.56)), twist=0), "lowerarm_l": dict(to=("hand_l", (-.42, -.88, -.16)), aim=("z", (.62, -.70, .22))), "shield": dict(turn=[("z", -22)]),
+    "clavicle_l": dict(turn=[("z", -8)]), "upperarm_l": dict(to=("lowerarm_l", (.84, -.12, -.70)), twist=0), "lowerarm_l": dict(to=("hand_l", (-.42, -.88, -.16)), aim=("z", (.62, -.70, .22))), "shield": dict(turn=[("z", -22)]),
     "upperarm_r": dict(to=("lowerarm_r", (-.70, .34, -.62)), twist=0), "lowerarm_r": dict(to=("hand_r", (-.30, -.90, .22)), aim=("y", (-.25, .45, 1))),
     "sash_a1": dict(turn=[("x", -16)]), "sash_a2": dict(turn=[("x", 10)]), "sash_b1": dict(turn=[("x", 12)]), "sash_b2": dict(turn=[("x", 6)])}
 AXE = GUARD | {     # Warrior: turned the other way, the stone shoulder leads, the shield hangs by his side

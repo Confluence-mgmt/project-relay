@@ -28,6 +28,8 @@ namespace Relay.Sim
 
         private static void Spawn(WorldState world, TickData tick, Team team, SmithLane lane, Wave wave)
         {
+            // The Smith's rams come last, behind the usual ones.
+            wave = new Wave(wave.Melee, wave.Ranged, wave.Rams + world.SmithMemory.ExtraRams(world.Tick, team, lane));
             var road = tick.Field!.Road(team, lane);
             var places = WaveLineUp.Of(wave, road);
             for (int i = 0; i < places.Count; i++)

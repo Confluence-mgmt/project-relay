@@ -17,7 +17,8 @@ namespace Relay.Game
 
         // Everything see-through under the heroes comes after the ground and before their skin, so it never hides one. Unity draws opaque things up to 2500.
         public const int BelowQueue = 2300, GhostQueue = 2310, ShadeQueue = 2320, AuraQueue = 2321, SkinQueue = 2350, HairQueue = 2450, RimQueue = 2460, AboveQueue = 3100;
-        private const int GhostsEach = 3, OwnParts = 2;
+        private const int OwnParts = 2;
+        private static readonly int GhostsEach = JinwooEffects.GhostsAt.Length;
 
         private static readonly int Picture = Shader.PropertyToID("_MainTex"), Mark = Shader.PropertyToID("_Mark"), Operation = Shader.PropertyToID("_Op");
 
@@ -129,12 +130,12 @@ namespace Relay.Game
             Fire.Above.Draw(above);
         }
 
-        // Three images of himself on the way of the dash, as he stood there. They do not move, so each one is posed once.
+        // Images of himself on the way of the dash, as he stood there. They do not move, so each one is posed once.
         private void DrawGhosts(int seat, HeroActor actor)
         {
             Act dash = null;
             for (int age = 0; age < HeroActor.RecentCount && dash == null && actor.IsShown; age++)
-                if (actor.Recent(age) is Act act && act.Move == Move.E) dash = act;
+                if (actor.Recent(age) is Act act && Stage.Moves.Of(act.Move).Def.Ghosts) dash = act;
             for (int i = 0; i < GhostsEach; i++)
             {
                 int at = seat * GhostsEach + i;

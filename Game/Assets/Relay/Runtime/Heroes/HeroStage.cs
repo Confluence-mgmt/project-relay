@@ -49,6 +49,7 @@ namespace Relay.Game
         private readonly Note[] notes = new Note[MostNotes];
         private readonly double[] stunnedUntil = new double[WorldState.SeatCount]; // on the server's clock
         private readonly List<CombatEventMessage> heard = new List<CombatEventMessage>();
+        private readonly List<HeroCue> cues = new List<HeroCue>();
         private int nextNote, lastHitCast, lastHitTick, lastHitTarget;
         private bool isOver;
         private IReadOnlyList<HeroPose> heroes = Array.Empty<HeroPose>();
@@ -70,6 +71,9 @@ namespace Relay.Game
         public double Now { get; private set; }
 
         internal Show[] Shows => shows;
+
+        /// <summary>What there is to hear of this frame. The next <see cref="Follow"/> makes it empty.</summary>
+        public IReadOnlyList<HeroCue> Cues => cues;
 
         /// <summary>Null when this hero has no body of his own.</summary>
         public HeroActor Actor(int entityId) => EntityIds.IsHero(entityId) ? actors[entityId - EntityIds.FirstHero] : null;
@@ -158,55 +162,65 @@ namespace Relay.Game
             Note? known = null;
             foreach (Note note in notes)
                 if (note.CastId == e.CastId && note.CastId != 0) known = note;
-            Act act = by.IsShown ? by.Of(e.CastId) : null;
-            AbilitySlot? slot = known?.Slot;
-            if (known == null && act != null && act.Move == Move.Q) slot = AbilitySlot.Q;
             (lastHitCast, lastHitTick, lastHitTarget) = (e.CastId, e.Tick, e.TargetId);
 
-            bool isCross = slot == AbilitySlot.Q && known is Note q && (q.Start >= 0 ? e.Tick - q.Start > 40 : q.Gap > 12);
-            bool isHeavy = isCross || slot == AbilitySlot.R;
-            EffectRow[] rows = slot == null ? JinwooEffects.BasicHit : slot == AbilitySlot.R ? JinwooEffects.RHit : isCross ? JinwooEffects.QHeavy : JinwooEffects.QHit;
-            MapPoint facing = by.Facing;
-            float height = 1.15f;
+            Act act = by.IsShown ? by.Of(e.CastId) : null;
+            AbilitySlot? slot = known?.Slot;
+            Move move = act?.Move ?? (slot == null ? Move.BasicRight : MoveOf(slot.Value));
             // The own attack runs under a number of its own until the server names it. It is the newest one of its kind.
-            if (by.IsShown && slot != AbilitySlot.R)
+            if (by.IsShown && act == null) act = NewestOf(by, move);
+            if (act != null) move = act.Move;
+            MoveClips clips = Moves.Of(move);
+            int blow = BlowOf(clips, act, e.Tick, known);
+            bool isLast = clips.IsLast(blow), isHeavy = isLast || clips.Def.Heavy;
+
+            MapPoint facing = act?.Facing ?? by.Facing;
+            float height = 1.15f;
+            if (act != null && clips.Hits.Count > 0)
             {
-                act ??= NewestOf(by, slot);
-                if (act != null)
-                {
-                    var (tick, isRight) = Blow(act, isCross, e.Tick, known);
-                    facing = act.Facing;
-                    height = by.Fist(isRight, act.Start + tick, scratch).y;
-                    by.Pause(act, tick, isHeavy ? JinwooEffects.LookPauseHeavy : JinwooEffects.LookPauseLight);
-                }
+                var (tick, isRight) = clips.Hits[blow];
+                height = by.Fist(isRight, act.Start + tick, scratch).y;
+                by.Pause(act, tick, isHeavy ? JinwooEffects.LookPauseHeavy : JinwooEffects.LookPauseLight);
             }
             if (!TryPlace(e.TargetId, out MapPoint place)) return;
-            if (slot == AbilitySlot.R && by.IsShown && (place - by.Pose.Position).Length > 0.1f) facing = (place - by.Pose.Position).Normalized();
+            // What flies on alone comes from him, wherever he looks by now.
+            if (clips.Hits.Count == 0 && by.IsShown && (place - by.Pose.Position).Length > 0.1f) facing = (place - by.Pose.Position).Normalized();
             Actor(e.TargetId)?.Flinch(Actor(e.TargetId).FromServer(e.Tick), isHeavy, facing);
-            Play(new Show { Rows = rows, Heard = e.Tick, Rides = e.TargetId, Facing = facing, Place = place, Height = height, Seed = e.CastId * 7 + e.Tick });
+            cues.Add(new HeroCue(e.Kind == SimEventKind.Executed ? CueKind.Executed : CueKind.Hit, move, e.SourceId, e.TargetId, blow, act?.Metres ?? 0f, Now - e.Tick, place));
+            EffectRow[] rows = isLast ? clips.Def.Last : clips.Def.Hit;
+            if (rows != null) Play(new Show { Rows = rows, Heard = e.Tick, Rides = e.TargetId, Facing = facing, Place = place, Height = height, Seed = e.CastId * 7 + e.Tick });
         }
 
-        private static Act NewestOf(HeroActor by, AbilitySlot? slot)
+        private static Move MoveOf(AbilitySlot slot) => slot == AbilitySlot.Q ? Move.Q : slot == AbilitySlot.W ? Move.W : slot == AbilitySlot.E ? Move.E : Move.R;
+
+        private static Act NewestOf(HeroActor by, Move move)
         {
             for (int age = 0; age < HeroActor.RecentCount; age++)
             {
                 Act act = by.Recent(age);
-                if (act != null && (slot == null ? JinwooMoves.IsBasic(act.Move) : slot == AbilitySlot.Q && act.Move == Move.Q)) return act;
+                if (act != null && (act.Move == move || JinwooMoves.IsBasic(act.Move) && JinwooMoves.IsBasic(move))) return act;
             }
             return null;
         }
 
-        // Which blow of the move it was.
-        private (float Tick, bool IsRight) Blow(Act act, bool isCross, int tick, Note? known)
+        // Which blow of the move it was, by the ticks since it began. When nobody saw it begin, by the ticks since the blow before.
+        private static int BlowOf(MoveClips move, Act act, int tick, Note? known)
         {
-            IReadOnlyList<(float Tick, bool IsRight)> hits = Moves.Clip(act.Move).Hits;
-            if (hits.Count == 1) return hits[0];
-            if (isCross) return hits[hits.Count - 1];
-            double at = known is Note note && note.Start >= 0 ? tick - note.Start : act.LandsOn;
-            var best = hits[0];
-            for (int i = 0; i + 1 < hits.Count; i++)
-                if (Math.Abs(hits[i].Tick - at) < Math.Abs(best.Tick - at)) best = hits[i];
+            int count = move.Hits.Count;
+            if (count < 2) return 0;
+            if (known is Note note && note.Start < 0 && act == null) return IsLongGap(move, note.Gap) ? count - 1 : 0;
+            double at = known is Note seen && seen.Start >= 0 ? tick - seen.Start : act != null ? move.Hits[act.LandsOn].Tick : 0;
+            int best = 0;
+            for (int i = 1; i < count; i++)
+                if (Math.Abs(move.Hits[i].Tick - at) < Math.Abs(move.Hits[best].Tick - at)) best = i;
             return best;
+        }
+
+        // The last blow of several is the one that takes longer to come.
+        private static bool IsLongGap(MoveClips move, int ticks)
+        {
+            int last = move.Hits.Count - 1;
+            return last > 1 && ticks > (move.Hits[last].Tick - move.Hits[last - 1].Tick + move.Hits[1].Tick - move.Hits[0].Tick) / 2;
         }
 
         private void Block(CombatEventMessage e)
@@ -215,13 +229,24 @@ namespace Relay.Game
             if (actor == null || !actor.IsShown || !actor.Pose.IsAlive) return;
             double start = actor.FromServer(e.Tick);
             Act guard = actor.Newest;
+            cues.Add(new HeroCue(CueKind.Blocked, Move.Block, e.TargetId, e.SourceId, 0, 0f, Now - e.Tick, actor.Pose.Position));
+            bool isUp = guard != null && actor.Time < guard.End && double.IsPositiveInfinity(guard.Released);
+            if (isUp && Moves.Of(guard.Move).Hold != null)
+            {
+                // He holds on: a shake, and the arms stay up.
+                actor.GainPower(start);
+                actor.Shake(guard, start);
+                EffectRow[] rows = Moves.Of(guard.Move).Def.Parry;
+                if (rows != null) Play(new Show { Rows = rows, Of = actor, Heard = start, Facing = guard.Facing, Seed = e.Tick });
+                return;
+            }
             // Two blows in one guard: the first one opens the arms, both add to the power.
             if (guard != null && guard.Move == Move.Block && start < guard.Start + CastBook.Kit.W.Guard.Value.WindowTicks) return;
             MapPoint facing = guard != null && guard.Move == Move.W ? guard.Facing : actor.Pose.Facing;
             Act act = actor.Begin(Move.Block, start, facing);
             actor.GainPower(start);
             actor.Pause(act, 0, BlockPause);
-            Play(actor, act, JinwooEffects.WBlock);
+            Play(actor, act);
         }
 
         /// <summary>He is stunned, says the server.</summary>
@@ -233,7 +258,11 @@ namespace Relay.Game
             HeroActor actor = Actor(heroId);
             if (actor == null || !actor.IsShown || !actor.Pose.IsAlive) return;
             Act act = actor.Newest;
-            if (act == null || act.Move != Move.Stun || actor.Time >= act.End) act = actor.Begin(Move.Stun, actor.FromServer(from), actor.Pose.Facing);
+            if (act == null || act.Move != Move.Stun || actor.Time >= act.End)
+            {
+                act = actor.Begin(Move.Stun, actor.FromServer(from), actor.Pose.Facing);
+                cues.Add(new HeroCue(CueKind.Stunned, Move.Stun, heroId, EntityIds.None, 0, 0f, Now - from, actor.Pose.Position));
+            }
             act.End = actor.FromServer(end);
         }
 
@@ -246,6 +275,7 @@ namespace Relay.Game
             heroes = poses;
             units = shownUnits;
             Now = now;
+            cues.Clear();
             for (int seat = 0; seat < actors.Length; seat++)
             {
                 HeroActor actor = actors[seat];
@@ -257,9 +287,10 @@ namespace Relay.Game
                     continue;
                 }
                 double before = actor.Time;
-                bool isNew = !actor.IsShown;
+                bool isNew = !actor.IsShown, wasAlive = actor.IsShown && actor.Pose.IsAlive;
                 actor.Stand(pose, casts.TimeOf(id, now), now);
                 double passed = isNew ? 0 : Math.Max(0, actor.Time - before);
+                if (wasAlive && !pose.IsAlive) cues.Add(new HeroCue(CueKind.Died, Move.Death, id, EntityIds.None, 0, 0f, 0, pose.Position));
                 if (pose.IsAlive) ReadMoves(actor, casts, now, now - shown, passed);
                 else stunnedUntil[seat] = -1;
             }
@@ -292,10 +323,10 @@ namespace Relay.Game
                     double start = actor.Time - (time - cast.StartTick);
                     // The others are drawn a little in the past, and the way he dashes with them.
                     double later = cast.Slot == AbilitySlot.E && !cast.IsOwn ? behind : 0;
-                    Move move = cast.Slot == AbilitySlot.Q ? Move.Q : cast.Slot == AbilitySlot.W ? Move.W : cast.Slot == AbilitySlot.E ? Move.E : Move.R;
+                    Move move = MoveOf(cast.Slot);
                     act = actor.Begin(move, start + later, cast.Facing, cast.CastId);
                     act.KnownFor = cast.IsPart || move == Move.W ? 0 : cast.EndTick - cast.StartTick - later - 1;
-                    Play(actor, act, move == Move.Q ? JinwooEffects.Q : move == Move.W ? JinwooEffects.W : move == Move.E ? JinwooEffects.E : JinwooEffects.R);
+                    Start(actor, act);
                 }
                 act.IsFollowed = true;
                 act.Facing = cast.Facing;
@@ -308,11 +339,13 @@ namespace Relay.Game
                 Act act = actor.Of(windup.CastId);
                 if (act == null)
                 {
+                    float hit = Moves.Of(Move.BasicRight).Hits[0].Tick;
                     // His blow lands with the rules' own tick, wherever the windup was longer or shorter.
-                    double start = actor.Time - (casts.TimeOf(id, now) - (windup.ReleaseTick - JinwooMoves.BasicHit));
+                    double start = actor.Time - (casts.TimeOf(id, now) - (windup.ReleaseTick - hit));
                     act = actor.BeginBasic(start, actor.Pose.Facing, windup.CastId, windup.TargetId);
-                    act.KnownFor = JinwooMoves.BasicHit - 0.5;
-                    Play(actor, act, act.Move == Move.BasicRight ? JinwooEffects.BasicR : JinwooEffects.BasicL);
+                    act.KnownFor = hit - 0.5;
+                    actor.Aim(act, TryPlace(windup.TargetId, out MapPoint at) ? at : actor.Pose.Position, 0);
+                    Start(actor, act);
                 }
                 act.IsFollowed = true;
                 act.ReleaseTick = windup.ReleaseTick;
@@ -321,39 +354,46 @@ namespace Relay.Game
             {
                 ShotShow shot = casts.Shots[i];
                 // He came into sight in the middle of the kick: the dragon says on which tick he is.
-                if (shot.SourceId != id || actor.Of(shot.CastId) != null || NewestIs(actor, Move.R)) continue;
-                double start = actor.Time - (now - shot.StartTick) - JinwooMoves.DragonLeaves;
-                Play(actor, actor.Begin(Move.R, start, shot.Facing, shot.CastId), JinwooEffects.R);
+                if (shot.SourceId != id || actor.Of(shot.CastId) != null || IsAt(actor, Move.R)) continue;
+                double start = actor.Time - (now - shot.StartTick) - CastBook.Kit.R.Shot.Value.ReleaseTick;
+                Start(actor, actor.Begin(Move.R, start, shot.Facing, shot.CastId));
             }
 
             for (int age = 0; age < HeroActor.RecentCount; age++)
             {
                 Act act = actor.Recent(age);
                 if (act == null || actor.Time >= act.End) continue;
+                if (Moves.Of(act.Move).Hold != null)
+                {
+                    // Held as long as the match shows it, and never longer than the guard is open.
+                    if (!act.IsFollowed || actor.Time >= act.Start + CastBook.Kit.W.Guard.Value.WindowTicks) actor.Release(act, actor.Time);
+                    continue;
+                }
                 // Gone before it could be over: he called it off, was stunned, or the server refused it.
-                if (!act.IsFollowed && actor.Time < act.Start + act.KnownFor && !(JinwooMoves.IsBasic(act.Move) && casts.LastPunch(id) >= act.ReleaseTick - 1)) actor.CutOff(act);
+                if (!act.IsFollowed && actor.Time < act.Start + act.KnownFor && !(JinwooMoves.IsBasic(act.Move) && casts.LastPunch(id) >= act.ReleaseTick - 1)) BreakOff(actor, act);
                 else if (JinwooMoves.IsBasic(act.Move) && TryPlace(act.TargetId, out MapPoint target)) actor.Aim(act, target, passed);
                 if (act.Move == Move.Stun) act.End = actor.FromServer(stunnedUntil[actor.EntityId - EntityIds.FirstHero]);
             }
         }
 
-        private static bool NewestIs(HeroActor actor, Move move)
+        private static bool IsAt(HeroActor actor, Move move)
         {
             for (int age = 0; age < HeroActor.RecentCount; age++)
                 if (actor.Recent(age) is Act act && act.Move == move && actor.Time < act.End) return true;
             return false;
         }
 
-        // He came into sight in the middle of Q, and only its blows are told. The first one seen is taken for the second of the five. The ticks between
-        // the next ones say where he really is: nine to the next quick blow, sixteen to the cross.
+        // He came into sight in the middle of a cast, and only its blows are told. The first one seen is taken for the second. The ticks between the
+        // next ones say where he really is: the last blow takes longer to come than the others.
         private void FindPlace(HeroActor actor, Act act, CastShow cast, double time)
         {
-            if (cast.LastReleaseTick == act.LastRelease) return;
-            int gap = cast.LastReleaseTick - act.LastRelease;
-            act.LandsOn = act.LastRelease == 0 ? 14 : gap > 12 ? JinwooMoves.CrossHit : Math.Min(32, act.LandsOn + 9);
+            MoveClips move = Moves.Of(act.Move);
+            if (cast.LastReleaseTick == act.LastRelease || move.Hits.Count < 2) return;
+            int last = move.Hits.Count - 1;
+            act.LandsOn = act.LastRelease == 0 ? 1 : IsLongGap(move, cast.LastReleaseTick - act.LastRelease) ? last : Math.Min(last - 1, act.LandsOn + 1);
             act.LastRelease = cast.LastReleaseTick;
-            act.Start = actor.Time - (time - cast.LastReleaseTick) - act.LandsOn;
-            act.End = act.Start + Moves.Clip(Move.Q).Ticks;
+            act.Start = actor.Time - (time - cast.LastReleaseTick) - move.Hits[act.LandsOn].Tick;
+            act.End = act.Start + move.Ticks;
         }
 
         /// <summary>What the server tells the player alone about his own hero: how long he is stunned, and how long the stolen power lasts.</summary>
@@ -384,14 +424,31 @@ namespace Relay.Game
             foreach (HeroActor actor in actors)
             {
                 if (actor == null || !actor.IsShown || !actor.Pose.IsAlive || actor.Pose.Team != winner) continue;
-                Play(actor, actor.Begin(Move.Victory, actor.Time, actor.Pose.Facing), JinwooEffects.Victory);
+                Start(actor, actor.Begin(Move.Victory, actor.Time, actor.Pose.Facing));
             }
         }
 
         // ---- the fire ----------------------------------------------------------------------------------------------------------------
 
-        private void Play(HeroActor actor, Act act, EffectRow[] rows) =>
+        // Something of his own begins, with all that goes with it.
+        private void Start(HeroActor actor, Act act)
+        {
+            cues.Add(new HeroCue(CueKind.Began, act.Move, actor.EntityId, act.TargetId, 0, act.Metres, actor.Time - act.Start, actor.Pose.Position));
+            Play(actor, act);
+        }
+
+        private void BreakOff(HeroActor actor, Act act)
+        {
+            actor.CutOff(act);
+            cues.Add(new HeroCue(CueKind.BrokenOff, act.Move, actor.EntityId, act.TargetId, 0, act.Metres, 0, actor.Pose.Position));
+        }
+
+        private void Play(HeroActor actor, Act act)
+        {
+            EffectRow[] rows = Moves.Of(act.Move).Def.Rows;
+            if (rows == null) return;
             Play(new Show { Rows = rows, Of = actor, Act = act, Serial = act.Serial, Seed = act.Serial * 13 + actor.EntityId });
+        }
 
         private static double LongestAfter(EffectRow[] rows)
         {
@@ -423,8 +480,17 @@ namespace Relay.Game
                 ref Show show = ref shows[i];
                 if (show.Rows == null) continue;
                 double time = show.Of?.Time ?? Now;
-                if (show.Act != null && show.Act.Serial != show.Serial || time >= show.Start + LongestAfter(show.Rows)) show = default;
+                if (show.Act != null && show.Act.Serial != show.Serial || time >= show.Start + LongestAfter(show.Rows) && !IsHeld(show, time)) show = default;
             }
+        }
+
+        // Some rows go on as long as the arms are up.
+        private static bool IsHeld(in Show show, double time)
+        {
+            if (show.Act == null || time >= show.Act.Released || time >= show.Act.End) return false;
+            foreach (EffectRow row in show.Rows)
+                if (row.Held) return true;
+            return false;
         }
 
         /// <summary>Where a hero or a unit is drawn.</summary>

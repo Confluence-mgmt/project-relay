@@ -339,7 +339,24 @@ namespace Relay.Game
         public const float DazeRadius = 0.3f;
         public const float DazeSize = 0.27f;
         public const float DazeTurn = 9f;
-        public const float TrailFootFrom = 13f;
-        public const float TrailFootTo = 25f;
+        public static readonly float[] PowerAura = AuraWBlock;
+        public static readonly float[] PowerFlames = FlamesWBlock;
+        public const string Idle = "idle";
+        public const string Run = "run";
+
+        /// <summary>By <see cref="Move"/>.</summary>
+        public static readonly MoveDef[] Moves =
+        {
+            new MoveDef(clips: new[] { "basic_r", "basic_r_mid", "basic_r_far" }, blend: 3f, rows: BasicR, hit: BasicHit, free: 7f, legs: true),
+            new MoveDef(clips: new[] { "basic_l", "basic_l_mid", "basic_l_far" }, blend: 3f, rows: BasicL, hit: BasicHit, free: 7f, legs: true),
+            new MoveDef(clips: new[] { "q" }, blend: 3f, ways: new[] { "q_forward", "q_left45", "q_left90", "q_left135", "q_back", "q_right135", "q_right90", "q_right45" }, rows: Q, hit: QHit, last: QHeavy, aura: AuraQ, flames: FlamesQ),
+            new MoveDef(clips: new[] { "w" }, blend: 0f, rows: W, legs: true, turns: true),
+            new MoveDef(clips: new[] { "w_block" }, blend: 1f, rows: WBlock, legs: true, turns: true),
+            new MoveDef(clips: new[] { "e" }, blend: 1f, rows: E, free: 8f, ghosts: true),
+            new MoveDef(clips: new[] { "r" }, blend: 3f, rows: R, hit: RHit, aura: AuraR, heavy: true, feet: new[] { new FootTrail("ball_r", 13f, 25f), new FootTrail("foot_r", 13f, 25f) }),
+            new MoveDef(clips: new[] { "stun" }, blend: 2f, stays: true),
+            new MoveDef(clips: new[] { "death" }, blend: 2f, stays: true),
+            new MoveDef(clips: new[] { "victory" }, blend: 3f, rows: Victory, aura: AuraVictory, stays: true),
+        };
     }
 }

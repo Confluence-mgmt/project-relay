@@ -1,122 +1,90 @@
 using System;
+using System.Collections.Generic;
 
 namespace Relay.Game
 {
-    /// <summary>What Jinwoo can be seen doing besides standing and running.</summary>
-    public enum Move
+    /// <summary>A move of the table with its clips found.</summary>
+    public sealed class MoveClips
     {
-        BasicRight,
-        BasicLeft,
-        Q,
-        W,
-        Block,
-        E,
-        R,
-        Stun,
-        Death,
-        Victory,
+        internal MoveClips(MoveDef def, HeroMoves all, HeroBody body)
+        {
+            Def = def;
+            Far = Array.ConvertAll(def.Clips, all.Clip);
+            Ways = All(def.Ways);
+            Walk = All(def.Walk);
+            Hold = One(def.Hold);
+            Shake = One(def.Shake);
+            Lower = One(def.Lower);
+            FeetBones = Array.ConvertAll(def.Feet, foot => body.Bone(foot.Bone));
+            ToFeet = Array.ConvertAll(FeetBones, body.To);
+            if (Ways != null && Ways.Length != Eighths || Walk != null && Walk.Length != 1 && Walk.Length != Eighths) throw new ArgumentException($"{def.Clips[0]}: there are eight ways to walk.");
+            if (Hold != null && !Hold.IsLoop) throw new ArgumentException($"{def.Hold} is held, so it must be a loop.");
+
+            HeroClip[] All(string[] names) => names == null ? null : Array.ConvertAll(names, all.Clip);
+            HeroClip One(string name) => name == null ? null : all.Clip(name);
+        }
+
+        internal const int Eighths = 8;
+
+        public MoveDef Def { get; }
+
+        /// <summary>One, or one for each distance to the target, the nearest first.</summary>
+        public HeroClip[] Far { get; }
+
+        /// <summary>While he walks, by eighths of a turn to his left. Null if there are none, as for the next ones.</summary>
+        public HeroClip[] Ways { get; }
+
+        /// <summary>One for all directions, or eight.</summary>
+        public HeroClip[] Walk { get; }
+
+        public HeroClip Hold { get; }
+        public HeroClip Shake { get; }
+        public HeroClip Lower { get; }
+        public int[] FeetBones { get; }
+
+        /// <summary>For each of them the bones that lead to it.</summary>
+        public bool[][] ToFeet { get; }
+
+        public int Ticks => Far[0].Ticks;
+        public IReadOnlyList<(float Tick, bool IsRight)> Hits => Far[0].Hits;
+
+        /// <summary>Whether this blow is the last of several, which hits harder.</summary>
+        public bool IsLast(int blow) => Hits.Count > 1 && blow == Hits.Count - 1;
     }
 
-    /// <summary>His clips, and how each move is played: how long it blends in, and from which tick a step ends it (docs/animation/JINWOO-MOVES.md).</summary>
+    /// <summary>All that he can do, from the table and the clips. Nothing here knows a name or a tick of a clip.</summary>
     public sealed class JinwooMoves
     {
-        public const int BasicHit = 6, CrossHit = 48, DragonLeaves = 27;
-        private const double Never = double.PositiveInfinity;
+        private readonly MoveClips[] moves;
 
-        /// <summary>Walking ahead, then every 45 degrees to his left.</summary>
-        private static readonly string[] Ways = { "forward", "left45", "left90", "left135", "back", "right135", "right90", "right45" };
-
-        private readonly HeroClip[] basicRight, basicLeft;
-        private readonly HeroClip[] whole;
-
-        public JinwooMoves(HeroMoves all, HeroBody body)
+        /// <param name="table">By <see cref="Move"/>. Null: <see cref="JinwooEffects.Moves"/>.</param>
+        public JinwooMoves(HeroMoves all, HeroBody body, MoveDef[] table = null)
         {
-            All = all;
-            Idle = all.Clip("idle");
-            Run = all.Clip("run");
-            basicRight = new[] { all.Clip("basic_r"), all.Clip("basic_r_mid"), all.Clip("basic_r_far") };
-            basicLeft = new[] { all.Clip("basic_l"), all.Clip("basic_l_mid"), all.Clip("basic_l_far") };
-            whole = new HeroClip[Enum.GetValues(typeof(Move)).Length];
-            whole[(int)Move.BasicRight] = basicRight[0];
-            whole[(int)Move.BasicLeft] = basicLeft[0];
-            whole[(int)Move.Q] = all.Clip("q");
-            whole[(int)Move.W] = all.Clip("w");
-            whole[(int)Move.Block] = all.Clip("w_block");
-            whole[(int)Move.E] = all.Clip("e");
-            whole[(int)Move.R] = all.Clip("r");
-            whole[(int)Move.Stun] = all.Clip("stun");
-            whole[(int)Move.Death] = all.Clip("death");
-            whole[(int)Move.Victory] = all.Clip("victory");
-            QWalking = Array.ConvertAll(Ways, way => all.Clip("q_" + way));
-
+            moves = Array.ConvertAll(table ?? JinwooEffects.Moves, def => new MoveClips(def, all, body));
+            if (moves.Length != Enum.GetValues(typeof(Move)).Length) throw new ArgumentException("The table has another number of moves.", nameof(table));
+            Idle = all.Clip(JinwooEffects.Idle);
+            Run = all.Clip(JinwooEffects.Run);
             UpperBody = body.From(body.Bone("spine_01"));
             LowerBody = Array.ConvertAll(UpperBody, isUpper => !isUpper);
-            Heel = body.Bone("ball_r");
-            Foot = body.Bone("foot_r");
             Head = body.Bone("Head");
+            ToHead = body.To(Head);
             ToHand = new[] { body.To(body.Hands[0]), body.To(body.Hands[1]) };
-            bool[] toHead = body.To(Head), toHeel = body.To(Heel);
-            ToFootOrHead = new bool[toHead.Length];
-            for (int i = 0; i < toHead.Length; i++) ToFootOrHead[i] = toHead[i] || toHeel[i];
         }
 
-        public HeroMoves All { get; }
         public HeroClip Idle { get; }
         public HeroClip Run { get; }
-
-        /// <summary>Q while he walks, by eighths of a turn to his left.</summary>
-        public HeroClip[] QWalking { get; }
-
         public bool[] UpperBody { get; }
         public bool[] LowerBody { get; }
-
-        /// <summary>The bones that lead to the left and the right hand.</summary>
-        public bool[][] ToHand { get; }
-
-        /// <summary>The ones that lead to his right heel and to his head.</summary>
-        public bool[] ToFootOrHead { get; }
-
-        public int Heel { get; }
-        public int Foot { get; }
         public int Head { get; }
 
-        public HeroClip Clip(Move move) => whole[(int)move];
+        /// <summary>The bones that lead to his head.</summary>
+        public bool[] ToHead { get; }
 
-        /// <summary>The punches of this fist at 2, 3 and 4 metres. One number mixes them.</summary>
-        public HeroClip[] Punches(Move move) => move == Move.BasicRight ? basicRight : basicLeft;
+        /// <summary>The ones that lead to the left and the right hand.</summary>
+        public bool[][] ToHand { get; }
+
+        public MoveClips Of(Move move) => moves[(int)move];
 
         public static bool IsBasic(Move move) => move == Move.BasicRight || move == Move.BasicLeft;
-
-        /// <summary>He holds the end of these, until something else comes.</summary>
-        public static bool IsHeld(Move move) => move == Move.Death || move == Move.Victory || move == Move.Stun;
-
-        /// <summary>For the upper body alone, when he walks.</summary>
-        public static bool IsForArms(Move move) => move == Move.W || move == Move.Block;
-
-        /// <summary>Over how many ticks it takes over from what he did before.</summary>
-        public static double BlendIn(Move move)
-        {
-            switch (move)
-            {
-                case Move.W: return 0;
-                case Move.Block:
-                case Move.E: return 1;
-                case Move.Stun:
-                case Move.Death: return 2;
-                default: return 3;
-            }
-        }
-
-        /// <summary>From this tick on a step ends the move. Before it he cannot walk, or walks in it.</summary>
-        public static double FreeFrom(Move move)
-        {
-            switch (move)
-            {
-                case Move.BasicRight:
-                case Move.BasicLeft: return BasicHit + 1;
-                case Move.E: return 8;
-                default: return Never;
-            }
-        }
     }
 }

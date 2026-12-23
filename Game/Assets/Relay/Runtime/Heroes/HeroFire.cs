@@ -10,7 +10,7 @@ namespace Relay.Game
     /// </summary>
     public sealed class HeroFire
     {
-        private const int RibbonParts = 12, DragonParts = 26, Stars = 3;
+        private const int RibbonParts = 12, DragonParts = 26, Stars = 3, RightFist = -1, LeftFist = -2;
         private const float TowardCamera = 0.6f, OverCamera = 3f, FrontMetres = -0.25f;
 
         // Straight right and straight up on the screen, and toward the eye. The camera never turns.
@@ -91,12 +91,13 @@ namespace Relay.Game
             {
                 EffectRow row = show.Rows[i];
                 double start = show.Start + row.At, age = time - start;
-                if (age < 0 || age >= row.Life || show.Act != null && start > show.Act.Cut) continue;
+                if (age < 0 || age >= row.Life && !row.Held || show.Act != null && start > show.Act.Cut) continue;
+                if (row.Held && (show.Act == null || time >= show.Act.Released || time >= show.Act.End)) continue;
                 float metres = show.Act != null && JinwooMoves.IsBasic(show.Act.Move) ? show.Act.Metres : 0f;
                 if (row.Beyond > 0f && metres < row.Beyond) continue;
 
                 Vector3 way = row.Place ?? (row.Plane == Plane.Sparks && show.Of != null ? new Vector3(0f, 1.1f, 0.6f) : default);
-                float width = row.Width, height = row.Height, part = (float)(age / row.Life);
+                float width = row.Width, height = row.Height, part = (float)(row.Held ? age / row.Life % 1 : age / row.Life);
                 if (row.Bridge && metres > 0f)
                 {
                     // It starts at the fist and is made as long as it must be to touch him.
@@ -142,7 +143,7 @@ namespace Relay.Game
                 else if (row.Flip) up = up * -1f;
                 along = along * (width * grow);
                 if (row.FromLeft) middle = middle + along * 0.5f;
-                Add(sheet, row.Sheet, part, false, middle, along, up * (height * grow), strength, row.Plane == Plane.Ground);
+                Add(sheet, row.Sheet, part, row.Held, middle, along, up * (height * grow), strength, row.Plane == Plane.Ground);
             }
         }
 
@@ -186,17 +187,19 @@ namespace Relay.Game
             {
                 Act act = actor.Recent(age);
                 if (act == null) continue;
-                System.Collections.Generic.IReadOnlyList<(float Tick, bool IsRight)> hits = stage.Moves.Clip(act.Move).Hits;
+                System.Collections.Generic.IReadOnlyList<(float Tick, bool IsRight)> hits = stage.Moves.Of(act.Move).Hits;
                 for (int i = 0; i < hits.Count; i++)
                 {
                     double end = act.Start + hits[i].Tick;
                     if (end > act.Cut || actor.Time <= end - JinwooEffects.TrailLife || actor.Time >= end + JinwooEffects.TrailAfter) continue;
-                    Ribbon(actor, hits[i].IsRight ? -1 : -2, end, JinwooEffects.TrailWidth * (hits[i].Tick > 40 ? JinwooEffects.TrailHeavy : 1f));
+                    Ribbon(actor, hits[i].IsRight ? RightFist : LeftFist, null, end, JinwooEffects.TrailWidth * (stage.Moves.Of(act.Move).IsLast(i) ? JinwooEffects.TrailHeavy : 1f));
                 }
-                double from = act.Start + JinwooEffects.TrailFootFrom, to = Math.Min(act.Cut, act.Start + JinwooEffects.TrailFootTo);
-                if (act.Move != Move.R || actor.Time <= from || actor.Time >= to + JinwooEffects.TrailAfter) continue;
-                Ribbon(actor, stage.Moves.Heel, to, JinwooEffects.TrailWidth);
-                Ribbon(actor, stage.Moves.Foot, to, JinwooEffects.TrailWidth);
+                MoveClips move = stage.Moves.Of(act.Move);
+                for (int i = 0; i < move.FeetBones.Length; i++)
+                {
+                    double from = act.Start + move.Def.Feet[i].From, to = Math.Min(act.Cut, act.Start + move.Def.Feet[i].To);
+                    if (actor.Time > from && actor.Time < to + JinwooEffects.TrailAfter) Ribbon(actor, move.FeetBones[i], move.ToFeet[i], to, JinwooEffects.TrailWidth);
+                }
             }
             for (int side = 0; side < 2; side++)
             {
@@ -211,7 +214,7 @@ namespace Relay.Game
         }
 
         // It lies on the way the fist, or this bone, really came.
-        private void Ribbon(HeroActor actor, int bone, double end, float width)
+        private void Ribbon(HeroActor actor, int bone, bool[] needed, double end, float width)
         {
             float late = Math.Max(0f, (float)((actor.Time - end) / JinwooEffects.TrailAfter));
             double last = Math.Min(actor.Time, end), first = last - JinwooEffects.TrailLife * (1f - late);
@@ -220,7 +223,7 @@ namespace Relay.Game
             for (int i = 0; i < RibbonParts; i++)
             {
                 double time = first + (last - first) * i / (RibbonParts - 1);
-                line[i] = bone >= 0 ? actor.BoneAt(bone, time, scratch) : actor.Fist(bone == -1, time, scratch);
+                line[i] = bone >= 0 ? actor.BoneAt(bone, needed, time, scratch) : actor.Fist(bone == RightFist, time, scratch);
                 if (i > 0) far += (line[i] - line[i - 1]).magnitude;
             }
             if (far <= 0.12f) return;
@@ -291,7 +294,7 @@ namespace Relay.Game
 
         private void Daze(HeroActor actor)
         {
-            Vector3 middle = actor.BoneAt(stage.Moves.Head, actor.Time, scratch) + Sky * JinwooEffects.DazeAbove;
+            Vector3 middle = actor.BoneAt(stage.Moves.Head, stage.Moves.ToHead, actor.Time, scratch) + Sky * JinwooEffects.DazeAbove;
             double time = stage.Now;
             Add(Above, JinwooEffects.Sheet.Halo, 0.25f, false, middle, Right * (JinwooEffects.DazeRadius * 3.1f), new Vector3(0f, 0f, 1f) * (JinwooEffects.DazeRadius * 3.1f), 0.35f, false);
             for (int i = 0; i < Stars; i++)

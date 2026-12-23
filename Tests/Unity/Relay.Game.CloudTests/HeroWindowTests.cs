@@ -127,6 +127,24 @@ namespace Relay.Game.Tests
         }
 
         [Test]
+        public void His_dragon_is_not_drawn_twice()
+        {
+            Join();
+            for (int tick = 100; tick < 112; tick += 2)
+            {
+                server.Show(tick, FakeServer.Six(FakeServer.Hero(Foe, 0, 0)));
+                if (tick == 104) server.Happen(104, 5, Foe, 0, SimEventKind.CastReleased, (int)AbilitySlot.R);
+                for (int i = 0; i < 4; i++) Engine.Frame();
+            }
+            Assert.AreEqual(1, screen.Session.Casts.Shots.Count);
+            Assert.AreEqual(0, Count("Ball") + Count("Disc"));
+            Assert.Greater(screen.Bodies.Fire.Below.Count, 10);
+            screen.ShowBodiesOf(_ => false);
+            Engine.Frame();
+            Assert.Greater(Count("Ball"), 0);
+        }
+
+        [Test]
         public void Another_match_begins_without_the_fire_of_the_last_one()
         {
             Join();
@@ -137,6 +155,10 @@ namespace Relay.Game.Tests
                 if (tick == 104) server.Happen(104, 6, Me, Foe, SimEventKind.StatusApplied, (int)StatusKind.Stun);
                 for (int i = 0; i < 4; i++) Engine.Frame();
             }
+            server.Happen(110, 7, Foe, Me, SimEventKind.Damage, 10);
+            server.Show(110, FakeServer.Six());
+            Engine.Frame();
+            Assert.Greater(screen.Bodies.Fire.Above.Count, 0);
             Assert.IsNotNull(Stage.Actor(Foe).Newest);
             Join();
             server.Show(100, FakeServer.Six());
@@ -144,6 +166,7 @@ namespace Relay.Game.Tests
             Assert.IsNull(Stage.Actor(Foe).Newest);
             Assert.IsFalse(Stage.IsStunned(Foe));
             Assert.AreEqual(0, screen.Bodies.Fire.Below.Count + screen.Bodies.Fire.Above.Count);
+            Assert.AreEqual(0, Stage.CountOf(JinwooEffects.BasicHit));
         }
 
         /// <summary>

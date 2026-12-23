@@ -69,6 +69,7 @@ def moves():
 
 # ---- his effects -----------------------------------------------------------------------------------------------------------------
 SIDE, PAD = 4096, 8
+MOVES = ("basic_right", "basic_left", "q", "w", "block", "e", "r", "stun", "death", "victory")          # as in Move of the game, in its order
 def layout(names):
     """Where every picture of every sheet lies in the one big picture, tallest first, row after row."""
     import sheets
@@ -104,10 +105,10 @@ def table():
             for k in ("rise", "beyond"):
                 if k in r: a.append(f"{k}: {num(r[k])}")
             if r.get("origin") == "left": a.append("fromLeft: true")
-            for k in ("bridge", "follow", "span", "flip"):
+            for k in ("bridge", "follow", "span", "flip", "held"):
                 if r.get(k): a.append(f"{k}: true")
             if r.get("layer") == "under": a.append("under: true")
-            unknown = set(r)-{"at", "sheet", "life", "plane", "size", "place", "grow", "fade", "rise", "beyond", "origin", "bridge", "follow", "span", "flip", "layer", "sparks", "light"}
+            unknown = set(r)-{"at", "sheet", "life", "plane", "size", "place", "grow", "fade", "rise", "beyond", "origin", "bridge", "follow", "span", "flip", "held", "layer", "sparks", "light"}
             if unknown: raise SystemExit(f"{move}: the game does not know {unknown}")
             o.append(f"            new EffectRow({', '.join(a)}),")
         o += ["        };", ""]
@@ -119,8 +120,28 @@ def table():
         for k, x in T[g].items():
             if isinstance(x, (int, float)): o.append(f"        public const float {upper(g)}{upper(k)} = {num(x)};")
             elif isinstance(x, list) and not isinstance(x[0], (list, str)): o.append(f"        public static readonly float[] {upper(g)}{upper(k)} = {{ {many(x)} }};")
-    f = T["trail"]["foot"]; o += [f"        public const float TrailFootFrom = {num(f[0][2])};", f"        public const float TrailFootTo = {num(f[0][3])};", "    }", "}", ""]; return "\n".join(o)
-
+    quoted = lambda a: "new[] { "+", ".join(f'"{x}"' for x in a)+" }"; feet = {}
+    for move, bone, a, b in T["trail"]["foot"]: feet.setdefault(move, []).append(f'new FootTrail("{bone}", {num(a)}, {num(b)})')
+    o += [f"        public static readonly float[] Power{upper(k)} = {upper(k)}{upper(T['power'][k])};" for k in ("aura", "flames")]
+    o += [f"        public const string {upper(k)} = \"{T['moves'][k]}\";" for k in ("idle", "run")]+["", "        /// <summary>By <see cref=\"Move\"/>.</summary>", "        public static readonly MoveDef[] Moves =", "        {"]
+    for name in MOVES:
+        m = dict(T["moves"][name]); a = [f"clips: {quoted(m.pop('clips'))}", f"blend: {num(m.pop('blend'))}"]
+        for k in ("ways", "walk"):
+            if k in m: a.append(f"{k}: {quoted(m.pop(k))}")
+        for k in ("hold", "shake", "lower"):
+            if k in m: a.append(f'{k}: "{m.pop(k)}"')
+        for k in ("rows", "hit", "last", "parry"):
+            if k in m: a.append(f"{k}: {upper(m.pop(k))}")
+        for k in ("aura", "flames"):
+            if k in m: a.append(f"{k}: {upper(k)}{upper(m.pop(k))}")
+        if "free" in m: a.append(f"free: {num(m.pop('free'))}")
+        for k in ("legs", "turns", "stays", "ghosts", "heavy"):
+            if m.pop(k, False): a.append(f"{k}: true")
+        if name in feet: a.append(f"feet: new[] {{ {', '.join(feet[name])} }}")
+        if m: raise SystemExit(f"moves.{name}: the game does not know {set(m)}")
+        o.append(f"            new MoveDef({', '.join(a)}),")
+    if set(T["moves"])-{"idle", "run"} != set(MOVES): raise SystemExit("the game knows these moves: "+", ".join(MOVES))
+    o += ["        };", "    }", "}", ""]; return "\n".join(o)
 
 def effects():
     import sheets

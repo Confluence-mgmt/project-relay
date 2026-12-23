@@ -19,6 +19,12 @@ namespace Relay.Game
         /// <summary>When it was broken off. Infinite if it was not. What would have come later never shows.</summary>
         public double Cut { get; internal set; }
 
+        /// <summary>For a move that is held: when the arms went down. Infinite until then.</summary>
+        public double Released { get; internal set; }
+
+        /// <summary>When it last stopped a blow.</summary>
+        public double Shaken { get; internal set; }
+
         /// <summary>The way it is aimed.</summary>
         public MapPoint Facing { get; internal set; }
 
@@ -31,7 +37,7 @@ namespace Relay.Game
         internal int CastId, TargetId, ReleaseTick;
         internal double KnownFor; // for so many ticks its cast or windup must be there, or it was broken off
         internal bool IsFollowed; // its cast or windup was there in this frame
-        internal int LandsOn, LastRelease;
+        internal int LandsOn, LastRelease; // when only its blows are told: which one was the last, from 0, and when
         internal double LastMetres;
     }
 
@@ -54,7 +60,7 @@ namespace Relay.Game
         private readonly (double Time, MapPoint Place, MapPoint Facing)[] past = new (double, MapPoint, MapPoint)[PastLength];
         private readonly (double Time, float Ticks)[] waits = new (double, float)[Waits];
         private int pastCount, nextWait, serial;
-        private double runPhase, idleOffset, passed;
+        private double walked, idleOffset, passed;
         private float walking, metresPerTick;
         private MapPoint way = new MapPoint(0f, 1f);
         private bool isNextLeft, wasAlive;
@@ -149,7 +155,7 @@ namespace Relay.Game
                 bool isWalking = pose.IsAlive && metresPerTick * Simulation.TicksPerSecond > WalkMetresPerSecond;
                 walking = Mathf.Clamp01(walking + (float)passed / 3f * (isWalking ? 1f : -1f));
                 // His feet go as fast as the ground, but never wildly.
-                runPhase += Math.Min(step.Length / moves.Run.MetresPerTick, passed * 1.8);
+                walked += Math.Min(step.Length, passed * 1.8 * moves.Run.MetresPerTick);
             }
 
             if (!pose.IsAlive && (isNew || wasAlive))
@@ -186,14 +192,18 @@ namespace Relay.Game
             return null;
         }
 
-        internal Act Begin(Move move, double start, MapPoint facing, int castId = 0)
+        /// <summary>He begins this. It may lie in the past, then he is in the middle of it.</summary>
+        public Act Begin(Move move, double start, MapPoint facing, int castId = 0)
         {
             Act act = acts[0];
             for (int i = 0; i + 1 < acts.Length; i++) acts[i] = acts[i + 1];
             acts[Remembered - 1] = act;
             act.Move = move;
             act.Start = start;
-            act.End = JinwooMoves.IsHeld(move) ? Always : start + moves.Clip(move).Ticks;
+            MoveClips clips = moves.Of(move);
+            act.End = clips.Def.Stays || clips.Hold != null ? Always : start + clips.Ticks;
+            act.Released = Always;
+            act.Shaken = LongAgo;
             act.Cut = Always;
             act.Facing = facing;
             act.Metres = JinwooEffects.LungeNear;
@@ -201,8 +211,7 @@ namespace Relay.Game
             act.TargetId = act.ReleaseTick = 0;
             act.KnownFor = 0;
             act.IsFollowed = true;
-            act.LandsOn = 0;
-            act.LastRelease = 0;
+            act.LandsOn = act.LastRelease = 0;
             act.LastMetres = -1;
             act.Serial = ++serial;
             return act;
@@ -225,12 +234,23 @@ namespace Relay.Game
             act.Cut = Time;
         }
 
+        /// <summary>A guard that is held has stopped a blow.</summary>
+        public void Shake(Act act, double at) => act.Shaken = at;
+
+        /// <summary>The arms go down again. Only for a move that is held.</summary>
+        public void Release(Act act, double at)
+        {
+            if (!double.IsPositiveInfinity(act.Released)) return;
+            act.Released = at;
+            act.End = at + (moves.Of(act.Move).Lower?.Ticks ?? 0);
+        }
+
         /// <summary>
         /// How far away the target will be when the blow lands: where it is now and how fast it runs off. From that tick on it stays as it is.
         /// </summary>
         internal void Aim(Act act, MapPoint target, double passed)
         {
-            double left = act.Start + JinwooMoves.BasicHit - Time;
+            double left = act.Start + moves.Of(act.Move).Hits[0].Tick - Time;
             MapPoint line = target - Pose.Position;
             float metres = line.Length;
             if (left <= 0 && act.LastMetres >= 0) return;
@@ -265,11 +285,11 @@ namespace Relay.Game
                 Act act = acts[i];
                 if (act.Serial == 0 || Time >= act.End) continue;
                 // A step ends the rest of it, and nothing of it is missing.
-                if (Time > act.Start + JinwooMoves.FreeFrom(act.Move) && metresPerTick * Simulation.TicksPerSecond > WalkMetresPerSecond && metresPerTick < 0.4f) act.End = Time;
+                if (Time > act.Start + moves.Of(act.Move).Def.Free && metresPerTick * Simulation.TicksPerSecond > WalkMetresPerSecond && metresPerTick < 0.4f) act.End = Time;
             }
 
             Act newest = Newest;
-            bool isAimed = newest != null && Time < newest.End && Time >= newest.Start && !(JinwooMoves.IsForArms(newest.Move) && walking > 0f);
+            bool isAimed = newest != null && Time < newest.End && Time >= newest.Start && !(moves.Of(newest.Move).Def.Turns && walking > 0f);
             MapPoint to = isAimed ? newest.Facing : Pose.Facing;
             Facing = Turn(Facing, to, 1f - (float)Math.Exp(-passed / 0.8));
             if (pastCount == 0 || Time > past[(pastCount - 1) % PastLength].Time) past[pastCount++ % PastLength] = (Time, Pose.Position, Facing);
@@ -325,19 +345,19 @@ namespace Relay.Game
             for (int i = acts.Length - 1; i >= 0; i--)
             {
                 // Nothing before this one can be seen any more.
-                if (acts[i].Serial == 0 || Share(acts[i], time) < 1f || JinwooMoves.IsForArms(acts[i].Move) && walking > 0f) continue;
+                if (acts[i].Serial == 0 || Share(acts[i], time) < 1f || moves.Of(acts[i].Move).Def.Legs && walking > 0f) continue;
                 first = i;
                 break;
             }
             Act covers = acts[first];
-            if (covers.Serial > 0 && Share(covers, time) >= 1f && !(JinwooMoves.IsForArms(covers.Move) && walking > 0f)) Play(covers, shown, into, needed);
+            if (covers.Serial > 0 && Share(covers, time) >= 1f && !(moves.Of(covers.Move).Def.Legs && walking > 0f)) Play(covers, shown, into, needed);
             else
             {
                 first--;
                 moves.Idle.Read(time + idleOffset, into, needed);
                 if (walking > 0f)
                 {
-                    moves.Run.Read(runPhase - (Time - time) * metresPerTick / moves.Run.MetresPerTick, other, needed);
+                    ReadStep(moves.Run, time, other, needed);
                     into.Mix(other, Smooth(walking), null, needed);
                 }
             }
@@ -347,7 +367,7 @@ namespace Relay.Game
                 float share = act.Serial == 0 ? 0f : Share(act, time);
                 if (share <= 0f) continue;
                 Play(act, shown, third, needed);
-                if (JinwooMoves.IsForArms(act.Move) && walking > 0f)
+                if (moves.Of(act.Move).Def.Legs && walking > 0f)
                 {
                     into.Mix(third, share, moves.UpperBody, needed);
                     into.Mix(third, share * (1f - Smooth(walking)), moves.LowerBody, needed);
@@ -359,40 +379,73 @@ namespace Relay.Game
         private static float Smooth(float x) => x * x * (3f - 2f * x);
 
         // How much of him this move has: it takes over quickly and lets go a little slower.
-        private static float Share(Act act, double time)
+        private float Share(Act act, double time)
         {
             if (time < act.Start) return 0f;
-            double blend = JinwooMoves.BlendIn(act.Move);
+            double blend = moves.Of(act.Move).Def.Blend;
             float left = blend <= 0 ? 0f : 1f - Mathf.Clamp01((float)((time - act.Start) / blend)), share = 1f - left * left;
             return time <= act.End ? share : share * Mathf.Clamp01(1f - (float)(time - act.End) / FadeOutTicks);
         }
 
         private void Play(Act act, double time, BodyPose into, bool[] needed)
         {
-            double tick = time - act.Start;
-            if (JinwooMoves.IsBasic(act.Move))
+            double tick = time - act.Start, over = time - act.Released;
+            MoveClips move = moves.Of(act.Move);
+            bool isUp = move.Hold != null && tick >= move.Ticks;
+            if (isUp) move.Hold.Read(tick - move.Ticks, into, needed);
+            else ReadFar(move, act.Metres, tick, into, needed);
+            if (walking > 0f)
             {
-                HeroClip[] punches = moves.Punches(act.Move);
-                float far = Mathf.Clamp01((act.Metres - JinwooEffects.LungeNear) / (JinwooEffects.LungeFar - JinwooEffects.LungeNear)) * (punches.Length - 1);
-                int near = Math.Min((int)far, punches.Length - 2);
-                punches[near].Read(tick, into, needed);
-                if (far - near <= 0f) return;
-                punches[near + 1].Read(tick, other, needed);
-                into.Mix(other, far - near, null, needed);
-                return;
+                if (isUp && move.Walk != null) MixWay(move.Walk, act, 0, time, into, needed);
+                else if (move.Ways != null) MixWay(move.Ways, act, tick, null, into, needed);
             }
-            moves.Clip(act.Move).Read(tick, into, needed);
-            if (act.Move != Move.Q || walking <= 0f) return;
-            // His fists go one way and his feet another: the two nearest of the eight directions.
-            double eighths = Angle(act.Facing, way) / (Math.PI / 4);
+            double since = time - act.Shaken;
+            if (move.Shake != null && since >= 0 && since < move.Shake.Ticks)
+            {
+                move.Shake.Read(since, other, needed);
+                into.Mix(other, (float)Math.Min(1, Math.Min(since + 0.3, (move.Shake.Ticks - since) / 2)), null, needed);
+            }
+            if (over < 0 || move.Lower == null) return;
+            move.Lower.Read(over, other, needed);
+            into.Mix(other, (float)Math.Min(1, over / 2), null, needed);
+        }
+
+        // One clip, or the two that are nearest to this distance.
+        private void ReadFar(MoveClips move, float metres, double tick, BodyPose into, bool[] needed)
+        {
+            HeroClip[] clips = move.Far;
+            float far = clips.Length == 1 ? 0f : Mathf.Clamp01((metres - JinwooEffects.LungeNear) / (JinwooEffects.LungeFar - JinwooEffects.LungeNear)) * (clips.Length - 1);
+            int near = Math.Max(0, Math.Min((int)far, clips.Length - 2));
+            clips[near].Read(tick, into, needed);
+            if (far - near <= 0f) return;
+            clips[near + 1].Read(tick, other, needed);
+            into.Mix(other, far - near, null, needed);
+        }
+
+        // His arms go one way and his feet another: the two nearest of the eight directions, or the one there is. With a time the clips go with
+        // the ground under his feet, else with the tick of the move.
+        private void MixWay(HeroClip[] clips, Act act, double tick, double? time, BodyPose into, bool[] needed)
+        {
+            double eighths = clips.Length == 1 ? 0 : Angle(act.Facing, way) / (Math.PI / 4);
             int left = (int)Math.Floor(eighths);
             float part = (float)(eighths - left), all = Smooth(walking);
             // After the second one the first has just its share of the whole.
-            moves.QWalking[(left % 8 + 8) % 8].Read(tick, other, needed);
+            Read(clips[(left % clips.Length + clips.Length) % clips.Length]);
             into.Mix(other, all * (1f - part) / Math.Max(1e-4f, 1f - all * part), null, needed);
-            moves.QWalking[((left + 1) % 8 + 8) % 8].Read(tick, other, needed);
+            if (part <= 0f) return;
+            Read(clips[((left + 1) % clips.Length + clips.Length) % clips.Length]);
             into.Mix(other, all * part, null, needed);
+
+            void Read(HeroClip clip)
+            {
+                if (time is double at) ReadStep(clip, at, other, needed);
+                else clip.Read(tick, other, needed);
+            }
         }
+
+        // His feet go as far in it as he really went.
+        private void ReadStep(HeroClip clip, double time, BodyPose into, bool[] needed) =>
+            clip.Read(clip.MetresPerTick > 0f ? (walked - (Time - time) * metresPerTick) / clip.MetresPerTick : time, into, needed);
 
         /// <summary>His bones at a moment, seen from where he stood then. Good until the next call.</summary>
         /// <param name="scratch">Room for a pose.</param>
@@ -413,7 +466,8 @@ namespace Relay.Game
 
         public Vector3 Fist(bool isRight, double time, BodyPose scratch) => ToWorld(Bones(time, scratch, moves.ToHand[isRight ? 1 : 0]).Fist(body, isRight), time);
 
-        public Vector3 BoneAt(int bone, double time, BodyPose scratch) => ToWorld(Bones(time, scratch, moves.ToFootOrHead).Places[bone], time);
+        /// <param name="needed">The bones that lead to it, see <see cref="HeroBody.To"/>.</param>
+        public Vector3 BoneAt(int bone, bool[] needed, double time, BodyPose scratch) => ToWorld(Bones(time, scratch, needed).Places[bone], time);
 
         /// <summary>How far he leans back now from a hit he took, in degrees, and which way.</summary>
         public float Lean(out MapPoint toward)
@@ -429,10 +483,10 @@ namespace Relay.Game
         /// <summary>The strength of the skin of light around him.</summary>
         public float Aura()
         {
-            float most = Curve(JinwooEffects.AuraWBlock, Time - PowerFrom);
+            float most = Curve(JinwooEffects.PowerAura, Time - PowerFrom);
             for (int i = 0; i < acts.Length; i++)
             {
-                float[] curve = acts[i].Move == Move.Q ? JinwooEffects.AuraQ : acts[i].Move == Move.R ? JinwooEffects.AuraR : acts[i].Move == Move.Victory ? JinwooEffects.AuraVictory : null;
+                float[] curve = moves.Of(acts[i].Move).Def.Aura;
                 if (acts[i].Serial == 0 || curve == null) continue;
                 float gone = double.IsPositiveInfinity(acts[i].Cut) ? 1f : Mathf.Clamp01(1f - (float)(Time - acts[i].Cut) / FadeOutTicks);
                 most = Math.Max(most, Curve(curve, Time - acts[i].Start) * gone);
@@ -440,12 +494,16 @@ namespace Relay.Game
             return most;
         }
 
-        /// <summary>The strength of the flame on a fist: both burn with stolen power, one while the last blow of Q is loaded.</summary>
+        /// <summary>The strength of the flame on a fist: both burn with stolen power, one while the last blow of a move is loaded.</summary>
         public float Flame(bool isRight)
         {
-            float most = Curve(JinwooEffects.FlamesWBlock, Time - PowerFrom);
-            for (int i = 0; i < acts.Length && isRight; i++)
-                if (acts[i].Serial > 0 && acts[i].Move == Move.Q && Time < acts[i].Cut) most = Math.Max(most, Curve(JinwooEffects.FlamesQ, Time - acts[i].Start));
+            float most = Curve(JinwooEffects.PowerFlames, Time - PowerFrom);
+            for (int i = 0; i < acts.Length; i++)
+            {
+                MoveClips move = moves.Of(acts[i].Move);
+                if (acts[i].Serial == 0 || move.Def.Flames == null || Time >= acts[i].Cut || move.Hits[move.Hits.Count - 1].IsRight != isRight) continue;
+                most = Math.Max(most, Curve(move.Def.Flames, Time - acts[i].Start));
+            }
             return most;
         }
 

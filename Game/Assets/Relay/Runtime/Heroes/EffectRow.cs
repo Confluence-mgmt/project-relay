@@ -52,7 +52,7 @@ namespace Relay.Game
         public readonly float At, Life, Width, Height, Grow0, Grow1, Fade0, Fade1, Rise, Beyond;
         public readonly JinwooEffects.Sheet Sheet;
         public readonly Plane Plane;
-        public readonly bool FromLeft, Bridge, Follow, Span, Flip, Under;
+        public readonly bool FromLeft, Bridge, Follow, Span, Flip, Held, Under;
         public readonly SparkRule Sparks;
 
         /// <summary>To his right, up and forward, in metres. Null: the usual one of its kind.</summary>
@@ -60,7 +60,7 @@ namespace Relay.Game
 
         public EffectRow(float at, JinwooEffects.Sheet sheet, float life, Plane plane, float width = 0f, float height = 0f, Vector3? place = null, float grow0 = 1f, float grow1 = 1f,
             float fade0 = 1f, float fade1 = 1f, float rise = 0f, float beyond = 0f, bool fromLeft = false, bool bridge = false, bool follow = false, bool span = false, bool flip = false,
-            bool under = false, SparkRule sparks = default)
+            bool held = false, bool under = false, SparkRule sparks = default)
         {
             At = at;
             Sheet = sheet;
@@ -80,6 +80,7 @@ namespace Relay.Game
             Follow = follow;
             Span = span;
             Flip = flip;
+            Held = held;
             Under = under;
             Sparks = sparks;
         }

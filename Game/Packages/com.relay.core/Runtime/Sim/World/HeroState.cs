@@ -213,6 +213,12 @@ namespace Relay.Sim
         /// </summary>
         public NextBasicBuff? NextBasic { get; set; }
 
+        /// <summary>Whom he has marked. Hits write it, and it is gone when its time is over or one of the two dies.</summary>
+        public HeroMark? Mark { get; set; }
+
+        /// <summary>His last leap, as long as it lasts or can still be repeated. Only the casting stage writes it.</summary>
+        public LeapTrail? Trail { get; set; }
+
         /// <summary>
         /// When it began to recall, null when it does not. It stands still meanwhile. <see cref="RecallStage"/> alone writes it.
         /// </summary>
@@ -267,6 +273,8 @@ namespace Relay.Sim
             if (DamageBuff?.EndTick <= tick) DamageBuff = null;
             if (SpeedBuff?.EndTick <= tick) SpeedBuff = null;
             if (NextBasic?.EndTick <= tick && !Windup.HasValue) NextBasic = null;
+            if (Mark?.EndTick <= tick) Mark = null;
+            if (Trail?.EndTick <= tick) Trail = null;
         }
 
         /// <summary>A full copy. The definition is shared, because it never changes.</summary>
@@ -331,6 +339,10 @@ namespace Relay.Sim
             SpeedBuff?.WriteTo(hasher);
             hasher.Add(NextBasic.HasValue);
             NextBasic?.WriteTo(hasher);
+            hasher.Add(Mark.HasValue);
+            Mark?.WriteTo(hasher);
+            hasher.Add(Trail.HasValue);
+            Trail?.WriteTo(hasher);
             hasher.Add(BrushRevealEndTick);
             hasher.Add(ImmuneEndTick);
             hasher.Add(RecallStartTick.HasValue);

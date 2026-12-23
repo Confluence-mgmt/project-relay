@@ -86,6 +86,7 @@ namespace Relay.Protocol
                 case SimEventKind.ShieldGained:
                 case SimEventKind.ShieldDamaged:
                 case SimEventKind.Executed:
+                case SimEventKind.Marked:
                 case SimEventKind.HealthGained:
                     return Amount >= 1 ? MessageRefusal.None : MessageRefusal.OutOfRange;
                 default:

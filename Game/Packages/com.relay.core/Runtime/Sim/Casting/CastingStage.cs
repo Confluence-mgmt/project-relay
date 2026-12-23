@@ -54,13 +54,14 @@ namespace Relay.Sim
                 if (hero.IsAlive && hero.Cast is ActiveCast cast && DefOf(hero, cast).Wall is WallDef wall && wall.RiseTick == world.Tick - cast.StartTick)
                     Ramparts.Rise(world, tick, hero, cast, wall);
             Ramparts.MakeRoom(world, tick);
+            Leaps.Follow(world, tick);
             Dashes.Move(world, tick);
         }
 
         /// <summary>How far this hero's cast would move it on this tick. Zero when it does not.</summary>
         internal static Vec2 StepOf(WorldState world, HeroState hero) =>
             hero.IsAlive && hero.Cast is ActiveCast cast && !cast.DashStopped && DefOf(hero, cast).Dash is DashDef dash
-                ? dash.StepOn(world.Tick - cast.StartTick, cast.Aim)
+                ? DefOf(hero, cast).Leap.HasValue ? Leaps.StepOn(world, hero, dash, world.Tick - cast.StartTick) : dash.StepOn(world.Tick - cast.StartTick, cast.Aim)
                 : default;
 
         public void ReleaseCasts(WorldState world, TickData tick)
@@ -74,6 +75,8 @@ namespace Relay.Sim
 
                 if (ability.Strikes is StrikeDef strikes && strikes.LandsOn(castTick)) Strike(world, tick, hero, cast, strikes);
                 if (ability.Finisher is StrikeDef finisher && finisher.LandsOn(castTick)) Strike(world, tick, hero, cast, finisher);
+                if (ability.Leap is LeapDef leap) Leaps.Land(world, tick, hero, cast, ability.Dash!.Value, leap, castTick);
+                if (ability.Echo is EchoDef echo && echo.LandTick == castTick) Echoes.Land(world, tick, hero, cast, echo);
                 if (ability.Beacon?.RiseTick == castTick || ability.Resonance?.StartTick == castTick) AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
                 if (ability.Shot is ShotDef shot && shot.ReleaseTick == castTick)
                 {
@@ -150,6 +153,8 @@ namespace Relay.Sim
                 ? KeptCasts.WhyNoLonger(order.DisabledUntil, heldUntil, stunnedUntil, disabledUntil)
                 : KeptCasts.WhyNot(world.Tick, heldUntil, disabledUntil, state);
             if (why.HasValue) return Refuse(tick, hero, order, why.Value);
+            // Said at the press: it must not take the place of the leap that waits and would make it possible.
+            if (ability.Echo.HasValue && !hero.Trail.HasValue) return Refuse(tick, hero, order, CastRefusalReason.NoTrail);
 
             // One cast on a tick. The second of two buttons comes on the next one.
             if (hasCast || world.Tick < KeptCasts.FreeAt(heldUntil, disabledUntil, state))
@@ -158,6 +163,9 @@ namespace Relay.Sim
                 return false;
             }
 
+            // Not at the press: whoever cuts now marks someone a moment later.
+            HeroState? marked = null;
+            if (ability.Leap.HasValue && !Leaps.TryAim(world, tick, hero, ability.Dash!.Value, out marked)) return Refuse(tick, hero, order, CastRefusalReason.NoMark);
             if (beacon is Beacon there)
             {
                 if (!Beacons.TryJump(world, tick, hero, there, order.Slot)) return Refuse(tick, hero, order, CastRefusalReason.NoRoom);
@@ -172,6 +180,12 @@ namespace Relay.Sim
                 if (!Ramparts.TryPlace(world, tick, hero, castId, order.Aim, wall, out Rampart rampart)) return Refuse(tick, hero, order, CastRefusalReason.NoRoom);
                 world.Add(rampart);
             }
+            if (marked != null)
+            {
+                Leaps.Start(hero, marked, ability.Dash!.Value, ability.Leap!.Value, world.Tick);
+                order = new BufferedCast(order.Sequence, order.Slot, marked.Position - hero.Position);
+            }
+            if (ability.Echo is EchoDef echo) Echoes.Start(hero, echo, world.Tick);
             Accept(world, tick, hero, order, ability, castId);
             return true;
         }
@@ -229,7 +243,7 @@ namespace Relay.Sim
                 if (!Ranges.InRange(hero.Position, target.Place, strike.RangeMm)) continue;
                 if (!Angles.WithinHalfAngle(cast.Aim, toTarget, strike.HalfAngleDegrees)) continue;
                 tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, target.Id, damage, hero.AttackerBp, toSource: -toTarget,
-                    status: strike.Status, kind: kind, campBp: strike.CampBp));
+                    status: strike.Status, kind: kind, campBp: strike.CampBp, markTicks: target.IsHero ? strike.MarkTicks : 0));
             }
             AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
         }

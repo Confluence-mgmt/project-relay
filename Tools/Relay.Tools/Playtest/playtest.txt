@@ -14,6 +14,10 @@ ability | kite | Q | line shot
 ability | kite | W | guard
 ability | kite | E | dash
 ability | kite | R | line ultimate
+ability | vex | Q | blow
+ability | vex | W | guard
+ability | vex | E | dash
+ability | vex | R | ground ultimate
 ability | mira | Q | line shot
 ability | mira | W | guard
 ability | mira | E | dash

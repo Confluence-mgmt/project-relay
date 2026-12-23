@@ -323,7 +323,7 @@ namespace Relay.Sim.Tests.Loop
             var needsAbilities = new[]
             {
                 SimEventKind.CastStarted, SimEventKind.CastReleased, SimEventKind.CastCancelled, SimEventKind.Blocked,
-                SimEventKind.ShieldGained, SimEventKind.ShieldDamaged, SimEventKind.StatusApplied, SimEventKind.Executed, SimEventKind.HealthGained,
+                SimEventKind.ShieldGained, SimEventKind.ShieldDamaged, SimEventKind.StatusApplied, SimEventKind.Executed, SimEventKind.Marked, SimEventKind.HealthGained,
             };
             Assert.DoesNotContain(events, e => needsAbilities.Contains(e.Kind));
             Assert.All(Enum.GetValues<SimEventKind>().Except(needsAbilities), kind => Assert.Contains(events, e => e.Kind == kind));
@@ -335,7 +335,7 @@ namespace Relay.Sim.Tests.Loop
 
             // Two runs in one program can agree and still differ from another computer. This value must be the same everywhere.
             // It changes only when the rules or the state change on purpose. Then old replays are incompatible.
-            Assert.Equal("4cda2f6cc0cc0eae", first[^1].ToString("x16"));
+            Assert.Equal("0f1721295e5e9e4e", first[^1].ToString("x16"));
         }
 
         [Fact]

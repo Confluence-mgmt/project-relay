@@ -85,8 +85,11 @@ namespace Relay.Sim
         /// <summary>The target survived the damage but was low enough to be finished off. The amount is the HP it had left. Always lethal.</summary>
         Executed = 12,
 
+        /// <summary>The source has marked the target (<see cref="HeroMark"/>), and nobody else any more. The amount is for how many ticks.</summary>
+        Marked = 13,
+
         /// <summary>The target got this much health back from an ability, never more than it had lost. The source can be the target.</summary>
-        HealthGained = 13,
+        HealthGained = 14,
     }
 
     [Flags]

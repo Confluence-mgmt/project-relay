@@ -105,6 +105,7 @@ namespace Relay.Sim
             }
             Heals.Resolve(world, tick);
             BreakCamps(world, tick);
+            Marks.Settle(world, tick);
         }
 
         /// <summary>
@@ -177,6 +178,7 @@ namespace Relay.Sim
                 }
             }
             if (!target.IsAlive) return;
+            if (hit.MarkTicks > 0) tick.Marking.Add(hit);
 
             if (hit.Status is HitStatus status)
             {
@@ -296,6 +298,7 @@ namespace Relay.Sim
             if (!isRewarded) return true;
             long bonusBp = Math.Min(guard.MaxBonusBp, blocked / guard.DamagePerStep * guard.BonusBpPerStep);
             target.DamageBuff = bonusBp > 0 ? new DamageBuff((int)bonusBp, world.Tick + guard.BuffTicks) : (DamageBuff?)null;
+            if (guard.FreesFromSlows) target.Statuses = Array.FindAll(target.Statuses, s => s.Kind != StatusKind.Slow);
             if (guard.Heal > 0) tick.Heals.Add(new PendingHeal(hit.CastId, target.EntityId, target.EntityId, target.HealOf(guard.HealAmount, guard.Heal)));
             if (guard.Haste is HasteDef haste) target.SpeedBuff = new SpeedBuff(haste.BonusBp, world.Tick + haste.Ticks);
             return true;

@@ -168,7 +168,15 @@ namespace Relay.Sim
         public bool CanPress(AbilitySlot slot)
         {
             var state = Own.Ability(slot);
-            return Me.Def.Ability(slot) is AbilityDef ability && state.Charges > 0 && Tick >= state.NextCastTick && Memory.HasNoticedReady(slot, Tick) && !(Own.IsRooted && ability.Dash.HasValue);
+            return Me.Def.Ability(slot) is AbilityDef ability && state.Charges > 0 && Tick >= state.NextCastTick && Memory.HasNoticedReady(slot, Tick) && !(Own.IsRooted && ability.Dash.HasValue)
+                && !(ability.Leap.HasValue && !CanLeap(ability.Dash!.Value)) && !(ability.Echo.HasValue && !Own.Trail.HasValue);
+        }
+
+        private bool CanLeap(DashDef dash)
+        {
+            foreach (var foe in View.Foes)
+                if (foe.Id == Own.MarkedId) return Ranges.InRange(Me.Place, foe.Place, dash.DistanceMm);
+            return false;
         }
 
         internal SeenHero? FindNoticed(int foe)

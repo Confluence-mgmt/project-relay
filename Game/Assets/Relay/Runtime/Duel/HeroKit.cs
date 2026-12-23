@@ -16,6 +16,7 @@ namespace Relay.Game
             [HeroKind.Jinwoo] = new[] { "Hundred Fists", "Perfect Counter", "Phantom Step", "Dragon Kick" },
             [HeroKind.Braum] = new[] { "Sweep", "Brace", "Shoulder", "Rampart" },
             [HeroKind.Kite] = new[] { "Thread", "Turn", "Vault", "Rail" },
+            [HeroKind.Vex] = new[] { "Twin Cut", "Shed", "Lunge", "Afterimage" },
             [HeroKind.Mira] = new[] { "Pulse", "Mend", "Beacon", "Resonance" },
         };
 
@@ -24,7 +25,7 @@ namespace Relay.Game
         public static HeroKind KindOf(HeroDef kit) => HeroKinds.Of(kit) ?? HeroKind.Jinwoo;
 
         /// <summary>For the portrait, until there are pictures.</summary>
-        public static string LetterOf(string hero) => hero switch { "Jinwoo" => "J", "Braum" => "B", "Kite" => "K", "Mira" => "M", _ => "?" };
+        public static string LetterOf(string hero) => hero switch { "Jinwoo" => "J", "Braum" => "B", "Kite" => "K", "Vex" => "V", "Mira" => "M", _ => "?" };
 
         /// <summary>What is written on a button.</summary>
         public static string NameOf(HeroDef kit, AbilitySlot slot) => Names[KindOf(kit)][(int)slot];

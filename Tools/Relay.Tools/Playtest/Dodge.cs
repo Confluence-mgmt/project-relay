@@ -182,7 +182,11 @@ namespace Relay.Tools.Playtest
         public void Order(int seat, Verb verb, Vec2 aim = default, int target = EntityIds.None) =>
             _orders.Add(new StampedCommand(World.Tick, new Command(seat, ++_sequence, 0, verb, target, aim.X, aim.Y)));
 
-        public void Press(AbilitySlot slot, Vec2 aim) => Order(0, Verb.CastQ + (int)slot, aim);
+        public void Press(AbilitySlot slot, Vec2 aim)
+        {
+            Matrix.Press.Prepare(Me.Def.Ability(slot), Me, Foe);
+            Order(0, Verb.CastQ + (int)slot, aim);
+        }
 
         /// <summary>That way until told otherwise.</summary>
         public void FoeWalks(double x, double y)

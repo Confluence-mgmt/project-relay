@@ -373,7 +373,7 @@ namespace Relay.Tools.Tests
                     var status = new HitStatus((StatusKind)(turn % 3 + 1), turn % 3 == 0 ? 2_500 : 0, 12);
                     // Back, so that two who fight are torn apart: a blow misses only someone who is suddenly far away.
                     var push = turn % 2 == 0 ? new HitPush(-hero.Facing, 2_000) : (HitPush?)null;
-                    tick.Hits.Add(new PendingHit(world.TakeCastId(), (hero.EntityId + 2) % 6 + 1, hero.EntityId, 20, toSource: new Vec2(turn % 5 - 2, 1), status: status, push: push));
+                    tick.Hits.Add(new PendingHit(world.TakeCastId(), (hero.EntityId + 2) % 6 + 1, hero.EntityId, 20, toSource: new Vec2(turn % 5 - 2, 1), status: status, push: push, markTicks: 30));
                 }
             }
         }

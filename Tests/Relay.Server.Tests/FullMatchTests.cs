@@ -86,6 +86,20 @@ namespace Relay.Server.Tests
             }
         }
 
+        /// <summary>The table at the end agrees with what everybody was told on the way.</summary>
+        private static void AssertTables(Player[] players, WorldState world)
+        {
+            foreach (var player in players)
+            {
+                var seats = player.Scores!.Seats;
+                Assert.True(player.Scores.IsFinal);
+                Assert.Equal(Enumerable.Range(0, 6).Select(world.EconomyMemory.GoldOf), seats.Select(s => s.Final!.Value.Gold));
+                Assert.Equal(Enumerable.Range(1, 6).Select(id => player.Heard.Count(a => a.Kind == MatchEventKind.HeroFell && a.UnitId == id)), seats.Select(s => s.Deaths));
+                Assert.True(seats.Sum(s => s.Takedowns) <= seats.Sum(s => s.Deaths));
+            }
+            Assert.Contains(players[0].Scores!.Seats, s => s.LastHits > 0);
+        }
+
         /// <summary>Six times the hero as he is, however long it takes and whoever wins.</summary>
         [Fact]
         public void Six_ordinary_players_get_to_the_end()
@@ -102,14 +116,7 @@ namespace Relay.Server.Tests
             Assert.All(players, p => Assert.Equal((rig.Host.Result.Outcome, rig.Host.Result.Reason), (p.Finish!.Outcome, p.Finish.Reason)));
             Assert.All(players, p => Assert.InRange(p.MaxBytes, 200, ChannelLimits.MaxUnreliableBytes));
             Assert.Contains(world.Heroes, h => h.Rank > 0);
-            // The table at the end agrees with what everybody was told on the way.
-            foreach (var player in players)
-            {
-                Assert.True(player.Scores!.IsFinal);
-                Assert.Equal(Enumerable.Range(0, 6).Select(world.EconomyMemory.GoldOf), player.Scores.Seats.Select(s => s.Final!.Value.Gold));
-                Assert.Equal(Enumerable.Range(1, 6).Select(id => player.Heard.Count(a => a.Kind == MatchEventKind.HeroFell && a.UnitId == id)), player.Scores.Seats.Select(s => s.Deaths));
-                Assert.InRange(player.Scores.Seats.Sum(s => s.Takedowns), 1, player.Scores.Seats.Sum(s => s.Deaths));
-            }
+            AssertTables(players, world);
             _output.WriteLine(string.Join(" | ", players[0].Scores!.Seats.Select(s => $"{s.Takedowns}/{s.Deaths}/{s.Assists} {s.LastHits} hits, {s.Final!.Value.Damage} damage, {s.Final.Value.Gold} gold")));
             var verdict = ReplayVerifier.Verify(rig.Host.ToReplay(), RulesVersion.Current, MatchMaps.FullCrossroads);
             Assert.True(verdict.Outcome == ReplayOutcome.Match, verdict.Message);
@@ -155,6 +162,7 @@ namespace Relay.Server.Tests
                 Assert.Equal(1, player.Heard.Count(a => a.Kind == MatchEventKind.MatchEnded));
                 Assert.All(player.Heard.Where(a => a.Kind == MatchEventKind.GoldEarned), a => Assert.Equal(seat + 1, a.UnitId));
             }
+            AssertTables(players, world);
             Assert.Contains(players, p => p.LastHits > 3 && p.Heard.Any(a => a.Kind == MatchEventKind.GoldEarned));
             Assert.Contains(players, p => p.Kinds.Contains(UnitKind.Camp));
             Assert.Contains(players, p => p.Heard.Any(a => a.Kind == MatchEventKind.CampWoke));

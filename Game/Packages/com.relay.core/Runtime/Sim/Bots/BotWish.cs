@@ -41,8 +41,8 @@ namespace Relay.Sim
         /// <summary>The way from the hero to the cursor, as in <see cref="Command"/>.</summary>
         public Vec2 Aim { get; }
 
-        internal static BotWish Walk(Vec2 place) => new BotWish(BotWishKind.Walk, place: place);
-        internal static BotWish Attack(int targetId) => new BotWish(BotWishKind.Attack, targetId);
+        public static BotWish Walk(Vec2 place) => new BotWish(BotWishKind.Walk, place: place);
+        public static BotWish Attack(int targetId) => new BotWish(BotWishKind.Attack, targetId);
         internal static BotWish Cast(BotAttack attack) => new BotWish(BotWishKind.Cast, slot: attack.Slot, aim: attack.Aim);
         internal static BotWish Recall() => new BotWish(BotWishKind.Recall);
         internal static BotWish Claim() => new BotWish(BotWishKind.Claim);

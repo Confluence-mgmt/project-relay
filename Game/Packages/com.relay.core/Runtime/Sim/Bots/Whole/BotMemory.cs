@@ -15,11 +15,13 @@ namespace Relay.Sim
         private readonly int[,] _castAt = new int[WorldState.SeatCount, AbilitySlots.Count];
         private readonly int[] _noticedAt = new int[AbilitySlots.Count];
         private readonly bool[] _wasReady = new bool[AbilitySlots.Count];
+        private readonly RandomStream _sense;
         private int _moodUntil, _planUntil;
 
-        internal BotMemory(RandomStream random)
+        internal BotMemory(RandomStream random, RandomStream sense)
         {
             Random = random;
+            _sense = sense;
             for (int hero = 0; hero < WorldState.SeatCount; hero++)
                 for (int slot = 0; slot < AbilitySlots.Count; slot++) _castAt[hero, slot] = -1;
             StartsNorth = random.Next(2) == 0;
@@ -32,6 +34,9 @@ namespace Relay.Sim
 
         /// <summary>It thinks of the whole map now, and not only of what is in front of it.</summary>
         public bool HasPlan { get; private set; }
+
+        /// <summary>It knows better than to run after somebody who is gone, to hit into a block or to stay too long at a gate (<see cref="BotSkill.SensePercent"/>).</summary>
+        public bool HasSense { get; private set; }
 
         /// <summary>On its way to the fountain, until it is full again.</summary>
         public bool IsGoingHome { get; internal set; }
@@ -156,6 +161,7 @@ namespace Relay.Sim
             if (view.Tick < _moodUntil) return;
             _moodUntil = view.Tick + MoodTicks;
             MisjudgePercent = Error(skill.MisjudgePercent);
+            HasSense = _sense.Next(100) < skill.SensePercent;
         }
 
         /// <summary>Anything from minus to plus this, each as likely.</summary>

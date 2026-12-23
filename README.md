@@ -16,6 +16,19 @@ Early development. Nothing here is playable yet. Public to read; no licence is g
 | `docs/ARCHITECTURE.md` | How the code is laid out |
 
 ```
-bash scripts/setup.sh    # once: installs the pinned .NET SDK
+bash scripts/setup.sh    # once: installs the pinned .NET SDK, and says what else is missing
 bash scripts/check.sh    # proves the work: rules, build, tests
 ```
+
+You need git, and on Windows Git Bash, which comes with [Git for Windows](https://git-scm.com/download/win). `setup.sh` brings .NET into `~/.dotnet` without an administrator.
+It looks for the rest and prints the command for whatever is missing:
+
+| Needed | For |
+|---|---|
+| curl | downloading .NET |
+| Python 3.9 or newer | the project rules |
+| Node 20 or newer | the tests of the replay page |
+| libicu, only on Linux | .NET does not start without it |
+| PowerShell 7 (`pwsh`), if you like | the tests also read our Windows scripts. Without it they say so and go on |
+
+The game itself also needs Unity, on Windows: `scripts/unity-setup.ps1`.

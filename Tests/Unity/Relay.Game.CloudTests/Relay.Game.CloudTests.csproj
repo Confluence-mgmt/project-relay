@@ -6,9 +6,9 @@
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
   <ItemGroup>
-    <!-- What Unity runs in edit mode runs here too, all but these three: they test the editor itself, and there is none here.
+    <!-- What Unity runs in edit mode runs here too, all but these four: they test the editor itself, and there is none here.
          That all of it compiles with what its .asmdef lists is the work of Relay.Game.EditModeTests beside this. -->
-    <Compile Include="$(Assets)Tests/EditMode/**/*.cs" Exclude="$(Assets)Tests/EditMode/BuildTests.cs;$(Assets)Tests/EditMode/ProjectSetupTests.cs;$(Assets)Tests/EditMode/HeroImportTests.cs" LinkBase="EditMode" />
+    <Compile Include="$(Assets)Tests/EditMode/**/*.cs" Exclude="$(Assets)Tests/EditMode/BuildTests.cs;$(Assets)Tests/EditMode/ProjectSetupTests.cs;$(Assets)Tests/EditMode/HeroImportTests.cs;$(Assets)Tests/EditMode/SoundImportTests.cs" LinkBase="EditMode" />
     <!-- Every folder, or the tests in a new one would not run, and nobody would notice. -->
     <Compile Include="**/*.cs" Exclude="bin/**;obj/**" />
   </ItemGroup>

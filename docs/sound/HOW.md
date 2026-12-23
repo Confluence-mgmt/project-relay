@@ -1,6 +1,6 @@
 # How the duel sounds
 
-23 December 2026, T-089, second round. The tool is `Tools/sound`, the numbers of every file are in [TABLE.md](TABLE.md).
+23 December 2026, T-089, second round, and T-133. The tool is `Tools/sound`, the numbers of every file are in [TABLE.md](TABLE.md).
 
 ## The idea
 
@@ -31,7 +31,7 @@ Michael on the first round: "horrible, literally like troll". His compass: Lee S
 
 ## Rights
 
-23 recordings had been looked at, the ones in `Tools/sound/sources.toml` are used. All are single strokes on drums, wood and iron by Versilian Studios.
+21 recordings are used, those in `Tools/sound/sources.toml`. All are single strokes on drums, wood and iron by Versilian Studios.
 Their words: "This collection is under a Creative Commons 0 license" (README) and "professionally recorded and edited" ([their page](https://versilian-studios.com/vcsl/)).
 We read both, and the full text of the licence in their repository. Each file is byte for byte the one they put there themselves in March 2018. Everything else is made from numbers in `recipes.py`.
 Nothing of round one is in here, neither a file nor its history.
@@ -47,11 +47,23 @@ The film shows no minion, gate, gold or kill. They stand at its end with a line 
 The builder is a program and hears nothing. It measured: loudness, spectrum, the moment of each blow against the picture, and looked at spectrograms.
 Whether it feels like a fist only a person can say. If something is wrong, name the sound: one function in `recipes.py`, one command, new file.
 
-## What Unity must hook up
+## In the game
 
-Everything stands in `sounds.toml`, and `made/` goes into the game as it is.
+T-133. `Game/Assets/Relay/Runtime/Sound`, tested in `SoundTests` with a stand-in for Unity's voices, once with a real key against the real server.
 
-- `[[moves.*]]`: a row with `hit` plays when the server confirms that blow, any other on its tick. Start the file `mark` milliseconds earlier. If the confirmation is late, play the blow at once, not on the next tick.
-- A basic on a minion plays `minion_hit`, on a gate `gate_hit`. `gold` comes 80 ms after the blow that paid.
-- `r_dragon` is faded out within 60 ms when the dragon is gone. `r_kill` lies over `r_hit`.
-- `[mix]` has distance, whose sound it is, who gives way, and how many at once.
+| Part | Does |
+|---|---|
+| `SoundTable.cs` | `sounds.toml` as code. Made by `make.py unity`, a test compares them |
+| `SoundBook` | What happens in the match becomes sound. A hero with a body tells it by his cues (`HeroStage.Cues`), one without by his casts |
+| `SoundMix` | Distance, side, dullness, and how far the great blows push the rest down. The same rule as `mix.py` |
+| `SoundPlayer` | Twelve voices, made once. When all are busy the least important one gives way |
+
+- **My own press.** The sleeve, the leap and the heel sound with my own picture, before the server has answered. Whether a blow hit, was blocked, stunned or killed is heard only on the server's word, as it is seen (`docs/MUST-HOLD.md`, line 3).
+  With a bad connection the knock of my own punch is therefore late by the way there and back, exactly like its flash.
+- One blow on five minions is one knock: a hero is heard before a gate, a gate before a camp, a camp before a minion.
+- A block that rings is the first of its kind in 3 seconds or in the same raised guard. What was cut short stops within 60 ms, what was still to come is not heard.
+- Nothing is heard of who is in the fog: the server does not tell it. The Smith's coming, his fall and his end, and a gate, are heard on the whole map, quietly.
+- A gate, a wave, a camp, the Smith, a takedown, victory and defeat have sounds of their own. The shop says itself what it did (`ShopWindow.Heard`), `Sound.Choose` waits for the choice of a spec.
+- Loudness hangs on the sliders of the settings: everything, fights, interface. They are read from the player's file at the start.
+- Unity's sound buffer is 512 samples instead of 1024, or each blow would come up to 20 ms late. If it crackles on a weak PC, that is the number.
+- Braum is plain on purpose, he gets a new kit. Kite has a short string, thin air and a dry tick.

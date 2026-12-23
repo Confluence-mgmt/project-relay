@@ -46,6 +46,8 @@ namespace Relay.Game.Tests
             Engine.Clear();
             host = null;
             Mouse.current.position.Value = default;
+            Application.isFocused = true;
+            KeyReader.ButtonOf(GameKey.Q).displayName = "";
             foreach (GameKey key in new[] { GameKey.F, GameKey.Tab, GameKey.MouseLeft }) KeyReader.ButtonOf(key).isPressed = false;
             if (Directory.Exists(Application.persistentDataPath)) Directory.Delete(Application.persistentDataPath, recursive: true);
             DuelControls.Keys = new KeySet();
@@ -252,8 +254,11 @@ namespace Relay.Game.Tests
             Assert.IsTrue(shop.Window.IsShown);
             Press(GameKey.Escape);
             Assert.AreEqual((false, false), (shop.Window.IsShown, Settings.IsShown));
+            KeyReader.ButtonOf(GameKey.Q).wasPressedThisFrame = true;
             Press(GameKey.Escape);
             Assert.AreEqual((false, true), (shop.Window.IsShown, Settings.IsShown));
+            Play(5);
+            Assert.IsEmpty(server.Orders, "Q went down together with the press that opened the settings");
             Press(GameKey.P);
             Assert.IsFalse(shop.Window.IsShown, "the keys of the shop are asleep");
             // A key that waits takes the wish back first.
@@ -265,6 +270,102 @@ namespace Relay.Game.Tests
             Assert.IsFalse(Settings.IsShown);
             Play(5);
             Assert.IsFalse(Settings.IsShown);
+        }
+
+        /// <summary>What lies over the settings has the keys and the mouse, whatever is open below.</summary>
+        [Test]
+        public void A_window_above_the_settings()
+        {
+            Join();
+            Press(GameKey.Escape);
+            var above = new Greedy();
+            screen.Windows.Add(above);
+            Press(GameKey.Escape);
+            Click(SettingsPlaces.Page(2));
+            Assert.AreEqual((true, SettingPage.Keys), (Settings.IsShown, Settings.Page));
+            screen.Windows.Remove(above);
+            Press(GameKey.Escape);
+            Assert.IsFalse(Settings.IsShown);
+        }
+
+        private sealed class Greedy : IGameWindow
+        {
+            public void Update(Camera view, float now) { }
+            public void Filter(ref DuelButtons pressed, Camera view) => pressed = new DuelButtons();
+            public void Draw(HudPen pen, Camera view) { }
+            public void Forget() { }
+        }
+
+        /// <summary>The arrows reach the last line of the page, wherever new actions come.</summary>
+        [Test]
+        public void Up_from_the_bottom_to_the_last_key()
+        {
+            Join();
+            Press(GameKey.Escape);
+            Press(GameKey.UpArrow);
+            Assert.AreEqual(SettingsSpotKind.Done, Settings.Focus.Kind);
+            Press(GameKey.UpArrow);
+            Assert.IsTrue(Settings.Focus.Is(SettingsSpotKind.Key, (int)GameAction.ChooseRight));
+        }
+
+        // ---- one set of settings ---------------------------------------------------------------------------------------------------------
+
+        /// <summary>A change counts in the match while the window is still open, is there after the next start, and also when the game closes in the same moment.</summary>
+        [Test]
+        public void A_change_counts_now_and_after_a_restart()
+        {
+            Join();
+            screen.Sounds.Click(Sound.Buy);
+            Play(1);
+            AudioSource voice = AudioSource.Played.Last().Source;
+            float before = voice.volume;
+            Assert.Greater(before, 0f);
+            Press(GameKey.Escape);
+            Click(SettingsPlaces.Page((int)SettingPage.Sound));
+            Click(SettingsPlaces.Less(SettingId.Master));
+            Assert.AreEqual(75, screen.Settings[SettingId.Master]);
+            Assert.AreEqual(before * 75f / 80f, voice.volume, 0.001f, "heard while the window is open");
+            screen.Settings.Set(SettingId.HitsBack, 0);
+
+            OpenGameAgain();
+            Assert.AreEqual((75, false), (screen.Settings[SettingId.Master], screen.Settings.IsOn(SettingId.HitsBack)));
+            Assert.AreEqual(AttackMoveMode.Click, new GameSettings().AttackMoveMode, "as in League, until he wants it otherwise");
+        }
+
+        private void OpenGameAgain()
+        {
+            Engine.Clear();
+            UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Boot");
+            Engine.Frame();
+            screen = UnityEngine.Object.FindAnyObjectByType<DuelScreen>();
+        }
+
+        /// <summary>He may plug in another keyboard while he is in another window.</summary>
+        [Test]
+        public void The_names_of_another_keyboard()
+        {
+            Join();
+            for (int tick = 102; tick < 110; tick += 2) Show(tick);
+            CollectionAssert.Contains(Words(), "Q");
+            Application.isFocused = false;
+            Play(3);
+            KeyReader.ButtonOf(GameKey.Q).displayName = "a";
+            Application.isFocused = true;
+            Play(2);
+            CollectionAssert.Contains(Words(), "A");
+            CollectionAssert.DoesNotContain(Words(), "Q");
+        }
+
+        /// <summary>Who walks with another key still buys with the right button. As long as he walks with it, a window above the shop can take it.</summary>
+        [Test]
+        public void The_right_button_in_the_shop()
+        {
+            var right = new ShopButtons { RightClick = true };
+            Assert.IsFalse(ShopControls.Left(right, new DuelButtons { HasKeys = true }).RightClick);
+            Assert.IsTrue(ShopControls.Left(right, new DuelButtons { HasKeys = true, RightClick = true }).RightClick);
+            DuelControls.Keys.Set(GameAction.Move, 0, GameKey.MouseBack, out _);
+            Assert.IsTrue(ShopControls.Left(right, new DuelButtons { HasKeys = true }).RightClick);
+            Assert.IsFalse(ShopControls.Left(right, new DuelButtons()).RightClick);
         }
 
         /// <summary>Tab turns the page in there. The table of all six is not for this press, and no enemy lights up under the mouse.</summary>
@@ -306,7 +407,8 @@ namespace Relay.Game.Tests
         public void The_choice_has_its_own_keys()
         {
             var specs = new MadeUpSpecs();
-            screen.Windows.Insert(1, new SpecWindow(specs));
+            var heard = new System.Collections.Generic.List<Sound>();
+            screen.Windows.Insert(1, new SpecWindow(specs) { Heard = heard.Add });
             screen.Settings.Keys.Set(GameAction.ChooseRight, 0, GameKey.K, out _);
             Join();
             specs.GoTo(ChoiceClock.OpenTick(ChoiceTier.Branch));
@@ -320,16 +422,32 @@ namespace Relay.Game.Tests
             Press(GameKey.K);
             Press(GameKey.Escape);
             Assert.IsEmpty(specs.Asked);
+            // The open shop has the numbers for itself.
+            var made = new MadeUpShop();
+            var shop = new ShopScreen(() => made);
+            screen.Windows.RemoveAll(w => w is ShopScreen);
+            screen.Windows.Insert(2, shop);
+            Press(GameKey.P);
+            Press(GameKey.K);
+            Assert.IsTrue(shop.Window.IsShown);
+            Assert.IsEmpty(specs.Asked);
+            Press(GameKey.Escape);
             // During a claim they belong to the rams.
+            server.Smith = SmithClaimedBy(1);
+            Show(ChoiceClock.OpenTick(ChoiceTier.Branch) + 2);
             specs.AreKeysTaken = true;
             Play(60);
-            Press(GameKey.K);
+            Press(GameKey.K, 6);
             Assert.IsEmpty(specs.Asked);
+            Assert.AreEqual((Verb.PingLane, (int)SmithLane.Lower), (server.Orders.Last().Verb, server.Orders.Last().TargetId));
             specs.AreKeysTaken = false;
             Play(60);
             Press(GameKey.K);
             CollectionAssert.AreEqual(new[] { ChoiceSide.Right }, specs.Asked);
+            CollectionAssert.AreEqual(new[] { Sound.Choose }, heard);
         }
+
+        private static SmithSnapshot SmithClaimedBy(int hero) => new SmithSnapshot(true, 2, null, null, new[] { new SmithClaimSnapshot(hero, 3_600, null) }, null, null);
 
         /// <summary>Whatever key somebody takes, it fits on a button in the fight, and no two look alike.</summary>
         [Test]

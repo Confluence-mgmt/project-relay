@@ -29,6 +29,9 @@ namespace Relay.Game
 
         public SpecWindow(ISpecs specs) => this.specs = specs;
 
+        /// <summary>What is to be heard of it, usually <see cref="SoundBook.Click"/>. Null, and it is silent.</summary>
+        public System.Action<Sound> Heard { get; set; }
+
         /// <summary>Whether there is something to choose, and he has not yet.</summary>
         public bool IsAsking => !specs.IsOver && specs.Offer is SpecOffer offer && offer.Picked == null && SpecCard.Of(offer.Left) != null;
 
@@ -78,7 +81,11 @@ namespace Relay.Game
                 pressed.Lane = null;
             }
             if (Pointed != null) pressed.LeftClick = false;
-            if (wanted is ChoiceSide side && now - changedAt >= DeafSeconds) specs.Pick(side);
+            if (wanted is ChoiceSide side && now - changedAt >= DeafSeconds)
+            {
+                Heard?.Invoke(Sound.Choose);
+                specs.Pick(side);
+            }
         }
 
         public void Draw(HudPen pen, Camera view)

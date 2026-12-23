@@ -45,6 +45,7 @@ namespace Relay.Game
         private bool hasFailed;
         private HeroView bodies; // null while the map is made, and when it cannot be shown here
         private Func<HeroDef, bool> hasBody = HeroView.IsJinwoo;
+        private SoundPlayer voices;
 
         /// <summary>Null until a seat is chosen.</summary>
         public DuelSession Session { get; private set; }
@@ -58,10 +59,10 @@ namespace Relay.Game
         /// <summary>What the player opens over the game, the lowest first. The shop and the settings go in here.</summary>
         public List<IGameWindow> Windows { get; } = new List<IGameWindow>();
 
-        /// <summary>What the player has set. Every change counts at once.</summary>
-        public GameSettings Settings { get; private set; } = new GameSettings();
+        /// <summary>What the player has set: one object for the keys, the match, the sounds and the window he sets it in. A change counts from the next frame on.</summary>
+        public GameSettings Settings => settings?.Window.Settings;
 
-        /// <summary>Where he sets it. There is one, whoever opens it, or two of them would write over each other's file.</summary>
+        /// <summary>Where he sets it. There is one, whoever opens it: two of them would write over each other's file.</summary>
         public SettingsWindow SettingsWindow => settings.Window;
 
         /// <summary>Draws the spec of each hero beside his face. Null as long as there are none.</summary>
@@ -81,6 +82,9 @@ namespace Relay.Game
         /// <summary>The heroes with a body of their own. Null while the map is made, and when they cannot be shown here: then everybody has a stand-in.</summary>
         public HeroView Bodies => bodies;
 
+        /// <summary>What is heard. A window says <see cref="SoundBook.Click"/> for a purchase or a choice. Null when sound does not work here.</summary>
+        public SoundBook Sounds { get; private set; }
+
         /// <summary>The HP bars of the last frame.</summary>
         public IReadOnlyList<HeroBar> Bars => bars;
 
@@ -97,12 +101,13 @@ namespace Relay.Game
             MapView.Build(transform, shapes, palette);
             match = new MatchView(transform, shapes, palette);
             var file = new SettingsFile(new SettingsDisk(Application.persistentDataPath));
-            Settings = file.Load();
-            settings = new SettingsScreen(new SettingsWindow(Settings, file));
+            settings = new SettingsScreen(new SettingsWindow(file.Load(), file));
             Windows.Add(settings.Opener);
             Windows.Add(shop = new ShopScreen(new MatchShop(() => Session?.Client, () => rules?.Map).Read));
             Windows.Add(settings);
+            shop.Window.Heard = sound => Sounds?.Click(sound);
             Application.targetFrameRate = FramesPerSecond;
+            OpenSound();
             if (options.Place != null) StartCoroutine(WindowPlace.Move(options.Place));
             // The map of a duel takes a moment. All ways of a whole match take seconds, so the window goes on meanwhile.
             if (options.IsMatch) Load(() => DuelRules.Of(options.IsPractice, isMatch: true));
@@ -120,6 +125,29 @@ namespace Relay.Game
             Windows.Remove(settings);
             Windows.Insert(0, below);
             Windows.Add(above);
+        }
+
+        // A match without sound is still a match, so nothing that goes wrong here may end it.
+        private void OpenSound()
+        {
+            try
+            {
+                if (picture.GetComponent<AudioListener>() == null) picture.gameObject.AddComponent<AudioListener>();
+                voices = new SoundPlayer(transform) { Loudness = group => Settings.LoudnessOf(SoundMix.SliderOf(group)) };
+                Sounds = new SoundBook(voices);
+            }
+            catch (Exception e)
+            {
+                DropSound(e);
+            }
+        }
+
+        private void DropSound(Exception why)
+        {
+            Debug.LogException(why);
+            Sounds = null;
+            voices?.Destroy();
+            voices = null;
         }
 
         /// <summary>Makes the rules beside the window. Nobody can join before they are there.</summary>
@@ -239,6 +267,7 @@ namespace Relay.Game
             hud.Forget();
             match.Forget();
             bodies?.Forget();
+            Sounds?.Forget();
             for (int i = 0; i < Windows.Count; i++) Windows[i].Forget();
         }
 
@@ -270,6 +299,7 @@ namespace Relay.Game
                 Session.Casts.Hear(happened, newest);
                 match.Hear(happened, newest, Session.Client.HeroId);
                 bodies?.Hear(happened);
+                Sounds?.Hear(happened);
                 if (happened.Kind != SimEventKind.CastStarted || happened.SourceId != Session.Client.HeroId) continue;
                 hud.Console.HasCast((AbilitySlot)happened.Amount);
                 Session.Waiting.Started((AbilitySlot)happened.Amount);
@@ -297,6 +327,14 @@ namespace Relay.Game
             catch (Exception e)
             {
                 DropBodies(e);
+            }
+            try
+            {
+                Sounds?.Follow(Session, bodies?.Stage, poses, match, Time.realtimeSinceStartupAsDouble, Time.unscaledDeltaTime);
+            }
+            catch (Exception e)
+            {
+                DropSound(e);
             }
             if (match.Recall.TryTakeEnd(out string end)) hud.Say(end);
             if (match.TryTakeClaimEnd(out string why)) hud.Say(why);
@@ -363,6 +401,7 @@ namespace Relay.Game
             Session?.Dispose();
             match?.Destroy();
             bodies?.Destroy();
+            voices?.Destroy();
             palette?.Destroy();
         }
     }

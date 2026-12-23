@@ -61,6 +61,12 @@ namespace Relay.Game
 
         private float FreeWay(MapPoint from, MapPoint way, int rangeMm) => casts.FreeWay(from, way, rangeMm);
 
+        /// <summary>What was announced since the last frame, to be heard.</summary>
+        public List<AnnouncementMessage> Told { get; } = new List<AnnouncementMessage>();
+
+        /// <summary>The same of the Smith.</summary>
+        public List<SmithEventMessage> SmithSaid { get; } = new List<SmithEventMessage>();
+
         /// <summary>Another match. All gates stand again.</summary>
         public void Forget()
         {
@@ -68,6 +74,8 @@ namespace Relay.Game
             Fights = new UnitFights();
             Panel.Forget();
             Recall.Forget();
+            Told.Clear();
+            SmithSaid.Clear();
             Smith.Forget();
             claimKey.Forget();
             claimEnd = null;
@@ -89,14 +97,18 @@ namespace Relay.Game
         {
             MatchClient client = session.Client;
             SnapshotMessage newest = client.State.Newest;
+            Told.Clear();
+            SmithSaid.Clear();
             while (client.State.TryTakeAnnouncement(out var told))
             {
+                Told.Add(told);
                 Panel.Hear(told, client.HeroId, Time.realtimeSinceStartupAsDouble, session.Who);
                 Recall.Hear(told, client.HeroId, session.Who);
             }
             casts = session.Casts;
             while (client.State.TryTakeSmithEvent(out var said))
             {
+                SmithSaid.Add(said);
                 Smith.Hear(said, freeWay, said.HeroId == EntityIds.None ? (Team?)null : LineUp.TeamOf(said.HeroId - EntityIds.FirstHero));
                 if (MatchText.Of(said, client.HeroId, session.Who) is string line) Panel.Tell(line, Time.realtimeSinceStartupAsDouble);
                 if (said.Kind == SmithEventKind.ClaimBroken && said.HeroId == client.HeroId) claimEnd = MatchText.ClaimStopped(said.ClaimBreak);

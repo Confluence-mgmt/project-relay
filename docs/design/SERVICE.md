@@ -17,13 +17,15 @@ After the sign-in every request has `Authorization: Bearer <session>`.
 | `POST /v1/sessions` | `proof`, `protocol`, `build`, `rules` | `session`, `idleMs`, `longestMs`. 401 `WrongProof`, 409 `WrongVersion`, 429 `TooManyFromHere` |
 | `POST /v1/rooms` | `id` | A room with me as its leader. 503 `TooManyRooms` or `ServiceIsEnding` |
 | `POST /v1/rooms/join` | `id`, `code` | The room, also to come back into a match |
-| `POST /v1/room/action` | `id`, `expects`, `action`, and `seat`, `hero`, `guest` or `order` | The room afterwards. 503 `ServiceIsEnding` for `StartCheck` |
+| `POST /v1/room/action` | `id`, `expects`, `action`, and `seat`, `hero`, `guest`, `order` or `botLevel` | The room afterwards. 503 `ServiceIsEnding` for `StartCheck` |
 | `GET /v1/room` | | The room now |
 | `POST /v1/matches/{id}/connect` | | `outcome` `Done`: `host`, `port`, `seat`, `token`, `lifeMs`. `Starting`: ask again in half a second. `NoSuchMatch` |
 | `GET /v1/matches/{id}/result` | | `outcome` `BlueWins`, `RedWins`, `Draw` or `Void`, or null while it runs. 404 for whoever did not play in it, and for one that was never started |
 
 - **Everything about rooms has the same answer:** `outcome`, `room`, `goodbye`, `names`, `nowMs`, `isEnding`. Times in the room are on the clock of `nowMs`.
 - **`id`** is a new GUID for each press. No answer came? Send the same again. It is one press.
+- **Bots:** `room.botLevel` is how strong they are. The leader changes it with the action `SetBotLevel` in the open room, and a level that the service does not have is `NoSuchBotLevel`. A new room, and so whoever has an older
+  client without this field, gets what the service was started with (`--bots`). A new level is one more name in `RoomSettings.BotLevels`.
 - **News:** send the `ETag` of the last answer as `If-None-Match`, and `Prefer: wait=20`. The answer comes when something has changed, or 304 after 20 seconds. Then ask again at once. This is also how the service
   knows that somebody is there. One question at a time for each player: a second one ends the first.
 - **Into the match:** when `room.matchId` is there, ask for `connect` until it is `Done`, load, then join with the token as the bytes that its hexadecimal text stands for. The room counts a player as loaded while he has his seat, so ask

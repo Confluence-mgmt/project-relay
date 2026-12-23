@@ -147,7 +147,7 @@ Example, Dragon Kick at level 9: 200 + 200 x (8 x 4% + 25%) = 314, plus 120% of 
 
 "AD" here means the AD that does not come from the level: items, stacks and specs. Each ability has one share and no more, so a card stays one line.
 
-**The first three heroes are mostly physical**, by our estimate about three quarters of their damage. Until Sable and Mira are in the game, magic resist is worth little, and we say so on the card of those items. That
+**The first three heroes are mostly physical**, by our estimate about three quarters of their damage. Until Sable is in the game, magic resist is worth little, and we say so on the card of those items. That
 is the reason why Braum's charge and Jinwoo's dragon are magic: otherwise armor would be the only right answer.
 
 ## Levels: XP, as in League

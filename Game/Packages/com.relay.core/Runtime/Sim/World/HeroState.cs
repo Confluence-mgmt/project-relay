@@ -127,6 +127,9 @@ namespace Relay.Sim
         /// </summary>
         public BufferedCast? BufferedCast { get; set; }
 
+        /// <summary>F, pressed a few ticks ago at a Smith who did not kneel yet. When he does in time, it claims him (ruling R27).</summary>
+        public ClaimPress? WaitingClaim { get; set; }
+
         /// <summary>The one that ends first comes first, so that is the order in which they break. Equal ends: the older one first.</summary>
         public Shield[] Shields { get; set; } = Array.Empty<Shield>();
 
@@ -254,6 +257,8 @@ namespace Relay.Sim
             Cast?.WriteTo(hasher);
             hasher.Add(BufferedCast.HasValue);
             BufferedCast?.WriteTo(hasher);
+            hasher.Add(WaitingClaim.HasValue);
+            WaitingClaim?.WriteTo(hasher);
             hasher.AddLength(Shields.Length);
             foreach (var shield in Shields) shield.WriteTo(hasher);
             hasher.AddLength(Statuses.Length);

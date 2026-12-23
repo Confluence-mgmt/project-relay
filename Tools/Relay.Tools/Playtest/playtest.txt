@@ -9,7 +9,7 @@ ability | jinwoo | R | line ultimate
 ability | braum | Q | blow
 ability | braum | W | guard
 ability | braum | E | charge
-ability | braum | R | line ultimate
+ability | braum | R | wall
 ability | kite | Q | line shot
 ability | kite | W | guard
 ability | kite | E | dash
@@ -34,6 +34,9 @@ known | line shot | LoL | Braum Q, Winter's Bite | press=0.25 width=120 speed=17
 known | line shot | LoL | Lux Q, Light Binding | press=0.25 width=140 speed=1200 range=1300 | https://wiki.leagueoflegends.com/en-us/Lux
 known | line shot | LoL | Caitlyn Q, Peacemaker | press=0.625 width=120 speed=2200 range=1300 | https://wiki.leagueoflegends.com/en-us/Caitlyn
 known | line shot | Dota 2 | Earthshaker Q, Fissure | press=0.69 | https://liquipedia.net/dota2/Earthshaker
+known | wall | LoL | Anivia W, Crystallize | press=0.25 | https://wiki.leagueoflegends.com/en-us/Anivia
+known | wall | LoL | Trundle E, Pillar of Ice | press=0.25 | https://wiki.leagueoflegends.com/en-us/Trundle
+known | wall | Dota 2 | Earthshaker Fissure | press=0.69 | https://liquipedia.net/dota2/Earthshaker
 known | blow | LoL | Lee Sin E, Tempest | press=0.25 width=900 speed=0 range=450 | https://wiki.leagueoflegends.com/en-us/Lee_Sin
 known | blow | LoL | Sett E, Facebreaker | press=0.25 width=280 speed=0 range=450 | https://wiki.leagueoflegends.com/en-us/Sett
 known | blow | LoL | Riven W, Ki Burst | press=0.25 width=600 speed=0 range=300 | https://wiki.leagueoflegends.com/en-us/Riven

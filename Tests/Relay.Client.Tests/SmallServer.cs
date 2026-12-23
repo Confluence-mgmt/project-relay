@@ -15,17 +15,19 @@ namespace Relay.Client.Tests
         private readonly Simulation _simulation;
         private readonly List<(long At, Message Message)> _down = new();
         private readonly int _oneWayMs;
+        private readonly SightMap _sight;
         private readonly List<Command> _others = new();
         private int _read, _ticks, _otherSequence;
 
-        public SmallServer(int roundTripMs = 0, HeroDef? hero = null, MatchMap? map = null, Action<WorldState>? setUp = null, int joinMs = 0)
+        public SmallServer(int roundTripMs = 0, HeroDef? hero = null, MatchMap? map = null, Action<WorldState>? setUp = null, int joinMs = 0, MatchField? field = null)
         {
             _oneWayMs = roundTripMs / 2;
+            _sight = map?.Sight ?? new SightMap(Array.Empty<MapRect>(), Array.Empty<MapRect>());
             var heroes = Enumerable.Repeat(hero ?? JinwooKit.Practice, WorldState.SeatCount).ToArray();
             var world = new WorldState(1, heroes);
             setUp?.Invoke(world);
             var idle = new Idle();
-            _simulation = new Simulation(world, new StageSet { Lanes = idle, Camps = idle, Economy = idle, Ending = idle }, map);
+            _simulation = new Simulation(world, new StageSet { Lanes = idle, Camps = idle, Economy = idle, Ending = idle }, map, field);
             Client = new MatchClient(_channel, MatchId, 0, new OwnHeroRules(heroes, map));
             Client.Own!.Corrected += Corrections.Add;
             Client.Update(0);
@@ -103,7 +105,8 @@ namespace Relay.Client.Tests
             if (World.Tick % 2 != 0) return;
             int Name(int id) => Hidden.Contains(id) ? EntityIds.None : id;
             var seen = World.Heroes.Where(h => !Hidden.Contains(h.EntityId)).Select(h => HeroSnapshot.From(h, h.Windup?.CastId ?? 0, Name(h.Windup?.TargetId ?? 0)));
-            _down.Add((Now + _oneWayMs, new SnapshotMessage(World.Tick, World.Seats[0].LastSequence, seen.ToArray(), OwnSnapshot.From(Me, Me.Cast?.CastId ?? 0, Name(Me.OrderTargetId)))));
+            _down.Add((Now + _oneWayMs, new SnapshotMessage(World.Tick, World.Seats[0].LastSequence, seen.ToArray(), OwnSnapshot.From(Me, Me.Cast?.CastId ?? 0, Name(Me.OrderTargetId)),
+                ramparts: World.Ramparts.Where(r => TeamSight.Sees(World, _sight, Me.Team, r)).Select(r => RampartSnapshot.From(r)).ToArray(), smith: SmithSnapshot.From(World.SmithMemory, World.Tick))));
         }
 
         private sealed class Idle : ILaneStage, ICampStage, IEconomyStage, IEndingStage

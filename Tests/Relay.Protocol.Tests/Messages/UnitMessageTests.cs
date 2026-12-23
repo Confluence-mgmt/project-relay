@@ -146,7 +146,7 @@ namespace Relay.Protocol.Tests.Messages
             Assert.Equal(Enumerable.Range(1, 6).Select(rank => (rank, 1_200 + 40 * rank, 1_200 + 40 * rank, rank == 2)), heroes.Select(h => (h.Rank, h.Hp, h.MaxHp, h.IsImmune)));
         }
 
-        private const int Nothing = 4 + 12 + 1 + 1 + 1 + 1 + 3; // header, ticks, no hero, nobody gone, nothing own, a flag, twenty bits
+        private const int Nothing = 4 + 12 + 1 + 1 + 1 + 1 + 3 + 1; // header, ticks, no hero, nobody gone, nothing own, a flag, twenty bits, no rampart
 
         [Fact]
         public void Random_fights_survive_the_wire()

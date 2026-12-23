@@ -5,7 +5,7 @@ using Relay.Sim;
 
 namespace Relay.Tools.Matrix
 {
-    /// <summary>What a player would complain about. The first eight are broken: they must never happen. The others are janky and need a verdict.</summary>
+    /// <summary>What a player would complain about. The first nine are broken: they must never happen. The others are janky and need a verdict.</summary>
     public enum FlagKind
     {
         HitFromTheDead,
@@ -15,6 +15,7 @@ namespace Relay.Tools.Matrix
         SeatDecides,
         DashThrowsHim,
         ShovedWithoutAHit,
+        CaughtInAWall,
         OrderEaten,
 
         BothLost,
@@ -85,6 +86,7 @@ namespace Relay.Tools.Matrix
             FlagKind.ShovedWithoutAHit => ("I stood still, no hit touched me, and his dash or slide moved me. What moves me after a hit is not counted.", "mm"),
             FlagKind.BlockCostsMore => ("I blocked, and while I am still held he hits me for more than I blocked.", "damage taken"),
             FlagKind.WalksOutOfIt => ("I caught him in reach and attacked, and he got away only by walking on. For the basic: an aimed button may be walked out of, a target may not.", "mm too far"),
+            FlagKind.CaughtInAWall => ("I stand in a wall, or I want to walk around it and stay where I am.", "ticks"),
             FlagKind.OrderEaten => ("I pressed at most 4 ticks too early, and the press is lost instead of kept.", "ticks too early"),
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
@@ -128,6 +130,8 @@ namespace Relay.Tools.Matrix
                 if (e.ThrownMm[side] > ShoveMm && e.Damage(side) == 0) Add(FlagKind.DashThrowsHim, 1 - side, e.PressTicks[side], e.ThrownMm[side], side);
                 if (e.ShovedMm[side] > ShoveMm) Add(FlagKind.ShovedWithoutAHit, side, e.PressTicks[1 - side], e.ShovedMm[side], 1 - side);
             }
+            for (int side = 0; side < 2; side++)
+                if (e.CaughtTicks[side] > 0) Add(FlagKind.CaughtInAWall, side, e.PressTicks[side], e.CaughtTicks[side], -1);
             if (offset == 0) // once for each scene: when the other one presses has nothing to do with it
             {
                 if (WalkedOutOf(aloneA, 0) is Flag first) found.Add(first);
@@ -244,7 +248,7 @@ namespace Relay.Tools.Matrix
             Frame self = e.Frames[blocker][m.Tick], foe = e.Frames[m.By][m.Tick];
             if (self.Hp == 0 || foe.Hp == 0) return;
             int worst = FollowUps(e, m.By, foe, self.FreeAt)
-                .Select(f => f.Hits.Sum(h => TakenAt(e, blocker, h.Tick, h.Damage))).DefaultIfEmpty().Max();
+                .Select(f => f.Hits.Sum(h => h.Damage)).DefaultIfEmpty().Max();
             if (worst > m.Amount) add(FlagKind.BlockCostsMore, blocker, m.Tick, worst, blocker);
         }
 
@@ -261,14 +265,6 @@ namespace Relay.Tools.Matrix
                 var hits = press.Hits(e.Def(side)).Select(h => (Tick: start + h.Tick, h.Damage)).Where(h => h.Tick < foeFreeAt).ToList();
                 if (hits.Count > 0) yield return (press, hits);
             }
-        }
-
-        /// <summary>What of it comes through his brace on that tick.</summary>
-        private static int TakenAt(Exchange e, int side, int tick, int damage)
-        {
-            int start = e.PressTicks[side];
-            bool isBraced = e.Press(side)?.AbilityOf(e.Def(side))?.Guard is GuardDef guard && guard.BracesOn(tick - start);
-            return isBraced ? DamageFormula.Compute(damage, DamageFormula.FullBp, e.Press(side)!.AbilityOf(e.Def(side))!.Guard!.Value.Brace!.Value.TakenBp) : damage;
         }
     }
 }

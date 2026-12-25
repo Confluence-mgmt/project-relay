@@ -40,7 +40,11 @@ namespace Relay.Game.Tests
         }
 
         [TearDown]
-        public void CloseGame() => Engine.Clear();
+        public void CloseGame() 
+        {
+            Engine.Clear();
+            PlayersFiles.Forget();
+        }
 
         private void Join(bool three = false, int seat = 0)
         {

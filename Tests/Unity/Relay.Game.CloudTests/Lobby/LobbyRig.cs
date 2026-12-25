@@ -94,7 +94,7 @@ namespace Relay.Game.Tests
         {
             Window.Dispose();
             Engine.Clear();
-            if (System.IO.Directory.Exists(Application.persistentDataPath)) System.IO.Directory.Delete(Application.persistentDataPath, recursive: true);
+            PlayersFiles.Forget();
             Mouse.current.position.Value = default;
             Screen.SetResolution(1920, 1080, FullScreenMode.Windowed);
         }

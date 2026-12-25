@@ -17,6 +17,9 @@ namespace Relay.Game
             RedInk = redInk;
         }
 
+        /// <summary>Those that the player has chosen. <see cref="Palette.Of"/> and <see cref="Look.Of"/> give them to everything that has the colour of a team.</summary>
+        public static TeamColours Now { get; set; } = Of(ColourSight.Usual);
+
         /// <summary>On the map, in place of those of <see cref="Palette"/>.</summary>
         public Color Blue { get; }
 

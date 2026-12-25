@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using NUnit.Framework;
@@ -49,7 +48,7 @@ namespace Relay.Game.Tests
             Application.isFocused = true;
             KeyReader.ButtonOf(GameKey.Q).displayName = "";
             foreach (GameKey key in new[] { GameKey.F, GameKey.Tab, GameKey.MouseLeft }) KeyReader.ButtonOf(key).isPressed = false;
-            if (Directory.Exists(Application.persistentDataPath)) Directory.Delete(Application.persistentDataPath, recursive: true);
+            PlayersFiles.Forget();
             DuelControls.Keys = new KeySet();
         }
 

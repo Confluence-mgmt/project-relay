@@ -11,6 +11,9 @@ namespace Relay.Game
 
         public float Scale { get; private set; } = 1f;
 
+        /// <summary>How large the player wants bars, numbers and windows. 1 is as they were drawn.</summary>
+        public static float Size { get; set; } = 1f;
+
         /// <summary>Unity calls OnGUI for more than drawing. False for all the rest.</summary>
         public bool Prepare(Camera view)
         {
@@ -29,13 +32,19 @@ namespace Relay.Game
         }
 
         /// <summary>For a window of the interface, which has the picture to itself. In a small one it is not so small that it cannot be read.</summary>
-        public static float ScaleOf(Camera view) => Mathf.Max(0.62f, view.pixelRect.height / 1080f);
+        public static float ScaleOf(Camera view) => UsualScaleOf(view) * Size;
+
+        /// <summary>The same, whatever size the player wants. For the window in which he sets it.</summary>
+        public static float UsualScaleOf(Camera view) => Mathf.Max(0.62f, PageScaleOf(view));
+
+        /// <summary>For a page that fills the whole picture: there is no room for a larger one.</summary>
+        public static float PageScaleOf(Camera view) => view.pixelRect.height / 1080f;
 
         /// <summary>
         /// For all that lies side by side on the fight. The picture is always 16 to 9, so with this scale everything keeps its place, and what does not
-        /// meet at 1920 never does. Only the letters stop getting smaller, at <see cref="SmallestPixels"/>.
+        /// meet at 1920 never does. When the player wants it larger, the console moves aside for the small map and the news get shorter. Only the letters stop getting smaller, at <see cref="SmallestPixels"/>.
         /// </summary>
-        public static float FightScaleOf(Camera view) => view.pixelRect.height / 1080f;
+        public static float FightScaleOf(Camera view) => PageScaleOf(view) * Size;
 
         /// <summary>On the picture itself, where the ground may be anything: with a shadow.</summary>
         /// <param name="how">One of the ways to write that <see cref="Look"/> has.</param>

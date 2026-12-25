@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Threading.Tasks;
 using UnityEngine;
 
@@ -13,7 +12,7 @@ namespace Relay.Game
 
         public static LobbyWindow Open(DuelScreen duel, LaunchOptions options)
         {
-            var file = new SettingsFile(new SettingsDisk(Path.Combine(Application.persistentDataPath, "Settings")));
+            var file = new SettingsFile(new SettingsDisk(Application.persistentDataPath));
             string name = string.IsNullOrWhiteSpace(options.Name) ? Nobody : options.Name;
             var lobby = new LobbyWindow(() => new RoomsOnline(options.Service, () => Task.FromResult(name)), new DuelScreenDoor(duel), new SettingsWindow(file.Load(), file), () => Application.Quit(0));
             // Whatever the match gets later, such as the shop, goes in between.

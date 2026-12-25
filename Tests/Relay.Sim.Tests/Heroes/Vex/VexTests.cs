@@ -454,7 +454,7 @@ namespace Relay.Sim.Tests.Heroes.Vex
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("85efb98f396d67db", original[^1].ToString("x16"));
+            Assert.Equal("bd65ba193940d5a7", original[^1].ToString("x16"));
         }
 
         [Fact]

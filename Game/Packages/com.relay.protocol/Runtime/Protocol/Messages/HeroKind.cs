@@ -10,6 +10,7 @@ namespace Relay.Protocol
         Braum = 2,
         Kite = 3,
         Vex = 5,
+        Mira = 6,
     }
 
     /// <summary>What belongs to the number of a hero. A new one has to be added here, and then every game and server that has it agrees.</summary>
@@ -21,6 +22,7 @@ namespace Relay.Protocol
             (HeroKind.Braum, BraumKit.Hero, BraumKit.Practice),
             (HeroKind.Kite, KiteKit.Hero, KiteKit.Practice),
             (HeroKind.Vex, VexKit.Hero, VexKit.Practice),
+            (HeroKind.Mira, MiraKit.Hero, MiraKit.Practice),
         };
 
         /// <param name="kind">Also one from another version of the game.</param>

@@ -275,6 +275,12 @@ namespace Relay.Sim
 
         public BotGround Ground { get; }
 
+        /// <summary>The fields that beat now, as far as the team sees them.</summary>
+        public IReadOnlyList<SeenField> Fields { get; private set; } = Array.Empty<SeenField>();
+
+        /// <summary>By solo, jungle and carry: the beacon that this hero of the own team can jump to now.</summary>
+        internal Vec2?[] JumpPlaces { get; } = new Vec2?[WorldState.SeatCount / 2];
+
         /// <summary>Who holds the ring of overtime, null for nobody. Both teams are always told (ruling R61).</summary>
         public bool? RingIsOurs { get; }
 
@@ -340,9 +346,15 @@ namespace Relay.Sim
 
             var ring = world.EndingMemory.Ring;
             bool? ringIsOurs = ring.Holder.HasValue ? ring.Holder == team : (bool?)null;
-            return new TeamView(world.Tick, team, friends.ToArray(), foes.ToArray(), own, foeIsDead, minions.ToArray(), structures.ToArray(), camps.ToArray(),
+            var view = new TeamView(world.Tick, team, friends.ToArray(), foes.ToArray(), own, foeIsDead, minions.ToArray(), structures.ToArray(), camps.ToArray(),
                 BotGround.Of(field, team), ringIsOurs, ring.Ticks,
                 new SeenSmith(world.SmithMemory.IsHere, world.SmithMemory.BrokenSeals, world.SmithMemory.Claims), strips.ToArray());
+            foreach (var beacon in world.Beacons)
+                if (beacon.Team == team && beacon.IsUp(world.Tick)) view.JumpPlaces[(beacon.OwnerId - EntityIds.FirstHero) % 3] = Turn(beacon.Place);
+            if (world.Resonances.Length > 0)
+                view.Fields = Array.ConvertAll(Array.FindAll(world.Resonances, f => f.Team == team || Array.Exists(Resonances.PointsOf(f), p => TeamSight.Sees(world, sight, team, p, true))),
+                    f => new SeenField(f.Team == team, Turn(f.Place), f.RadiusMm, f.StartTick, f.EndTick));
+            return view;
         }
 
         /// <summary>From the map to the view of this team and back, which is the same sum.</summary>

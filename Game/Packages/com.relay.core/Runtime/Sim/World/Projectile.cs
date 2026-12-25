@@ -10,7 +10,7 @@ namespace Relay.Sim
     public sealed class Projectile
     {
         internal Projectile(int id, int ownerId, int castId, Team? targetTeam, ShotDef shot, Vec2 origin, Direction direction, int startTick, int attackerBp, bool canBeBlocked, WaveKind wave,
-            (int Damage, HitKind Kind) first, (int Damage, HitKind Kind) later)
+            (int Damage, HitKind Kind) first, (int Damage, HitKind Kind) later, int heal = 0)
         {
             Id = id;
             OwnerId = ownerId;
@@ -23,6 +23,7 @@ namespace Relay.Sim
             AttackerBp = attackerBp;
             First = first;
             Later = later;
+            Heal = heal;
             CanBeBlocked = canBeBlocked;
             Wave = wave;
         }
@@ -61,6 +62,14 @@ namespace Relay.Sim
 
         /// <summary>To every target after the first.</summary>
         public (int Damage, HitKind Kind) Later { get; }
+
+        /// <summary>For the first friend it touches, with the stats that the owner had when it was fired. 0 for none.</summary>
+        public int Heal { get; }
+
+        /// <summary>It has met that friend.</summary>
+        public bool HasHealed { get; private set; }
+
+        public void RememberHeal() => HasHealed = true;
 
         public bool CanBeBlocked { get; }
 
@@ -113,6 +122,8 @@ namespace Relay.Sim
             hasher.Add((int)First.Kind);
             hasher.Add(Later.Damage);
             hasher.Add((int)Later.Kind);
+            hasher.Add(Heal);
+            hasher.Add(HasHealed);
             hasher.Add(CanBeBlocked);
             hasher.Add((int)Wave);
             hasher.AddLength(HitIds.Length);

@@ -116,6 +116,13 @@ namespace Relay.Sim
         /// <param name="first">At level 1. It counts for a hero without stats.</param>
         public (int Damage, HitKind Kind) DamageOf(AmountId id, int first) => DamageOf(Sheet, id, first);
 
+        /// <summary>What this part of a button heals now, with his power to heal.</summary>
+        /// <param name="first">As in <see cref="DamageOf(AmountId, int)"/>.</param>
+        public int HealOf(AmountId id, int first) => HealOf(Sheet, id, first);
+
+        internal static int HealOf(StatSheet? sheet, AmountId id, int first) =>
+            sheet == null || first == 0 ? first : StatFormulas.Healing(sheet.AmountOf(sheet.Hero.Ability(id)), sheet[StatKind.HealPower], isCut: false);
+
         internal static (int Damage, HitKind Kind) DamageOf(StatSheet? sheet, AmountId id, int first)
         {
             if (sheet == null) return (first, HitKind.Physical);

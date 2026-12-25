@@ -182,6 +182,24 @@ namespace Relay.Sim.Tests.Heroes.Mira
             }
         }
 
+        /// <summary>The Smith's strike is worth a block as the blow of a hero is. What a block has thrown back is not.</summary>
+        [Fact]
+        public void Mend_against_the_Smith()
+        {
+            foreach (var (wave, hp) in new[] { (WaveKind.Strike, 470), (WaveKind.Return, 400) })
+            {
+                var world = new WorldState(1, Enumerable.Repeat(MiraKit.Practice, 6).ToArray());
+                var hero = world.Heroes[0];
+                hero.Hp = 400;
+                hero.Guard = new GuardWindow(10, Direction.From(At(1, 0)));
+                var tick = new TickData();
+                tick.Hits.Add(new PendingHit(1, wave == WaveKind.Strike ? EntityIds.Smith : 4, 1, 180, toSource: At(1, 0), wave: wave));
+                new CombatStage().ResolveHits(world, tick);
+                Assert.Contains(tick.Events, e => e.Kind == SimEventKind.Blocked);
+                Assert.Equal((hp, null), (hero.Hp, hero.Guard));
+            }
+        }
+
         [Fact]
         public void Beacon_and_the_jump()
         {
@@ -233,6 +251,47 @@ namespace Relay.Sim.Tests.Heroes.Mira
             Assert.Equal(new[] { (126, CastRefusalReason.NotReady) }, late.Refusals);
             Assert.Empty(late.World.Beacons);
             Assert.Equal(2, late.TicksOf(SimEventKind.CastStarted).Length);
+        }
+
+        /// <summary>The beacon stands on 7 and she is free on 12. A second press at any time before that jumps on 12, also on the tick of the first one (ruling R138).</summary>
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(6)]
+        [InlineData(7)]
+        [InlineData(11)]
+        public void A_quick_double_press_jumps_when_she_is_free(int second)
+        {
+            var match = Match().At(0, Verb.CastE, 3_000).At(second, Verb.CastE, -1_000).Until(12);
+            Assert.Equal(default, match.Hero.Position);
+            Assert.Equal(At(3_000, 0), match.Until(13).Hero.Position);
+            Assert.Empty(match.Refusals);
+            Assert.Empty(match.World.Beacons);
+            Assert.Equal(new[] { 0, 12 }, match.TicksOf(SimEventKind.CastStarted));
+        }
+
+        /// <summary>The stun takes the beacon that is only announced, and with it the press that waits for it. Nothing comes of that press later, not even a new beacon.</summary>
+        [Fact]
+        public void A_stun_that_takes_the_beacon_ends_the_waiting()
+        {
+            var match = Match(At(2_000, 0)).At(0, Verb.CastE, 0, 3_000).At(2, Verb.CastE).At(4, Verb.CastQ, -1_000, seat: 3).Until(4);
+            Assert.True(match.Hero.BufferedCast.HasValue);
+            match.Until(400);
+            Assert.Equal(CastRefusalReason.Disabled, Assert.Single(match.Refusals).Reason);
+            Assert.Equal(default, match.Hero.Position);
+            Assert.Empty(match.World.Beacons);
+            Assert.Equal(new[] { 0 }, match.TicksOf(SimEventKind.CastStarted));
+        }
+
+        /// <summary>A root that lasts longer than her cast forbids the jump, as it forbids every E. The beacon itself stands.</summary>
+        [Fact]
+        public void A_root_ends_the_waiting_too()
+        {
+            var match = new PracticeMatch(MiraKit.Practice, new HeroDef(100_000, 5_500, 500, Tough.Basic, q: Stun(StatusKind.Root)), At(2_000, 0));
+            match.At(0, Verb.CastE, 0, 3_000).At(2, Verb.CastE).At(4, Verb.CastQ, -1_000, seat: 3).Until(30);
+            Assert.Equal(CastRefusalReason.Disabled, Assert.Single(match.Refusals).Reason);
+            Assert.Equal(default, match.Hero.Position);
+            Assert.Single(match.World.Beacons); // a root does not end her cast
         }
 
         [Theory]
@@ -339,6 +398,25 @@ namespace Relay.Sim.Tests.Heroes.Mira
             }
         }
 
+        /// <summary>A wall of the others that her team sees keeps the beacon on her side of it. One that nobody sees changes nothing, or the place would betray it.</summary>
+        [Fact]
+        public void A_hidden_wall_does_not_change_the_place()
+        {
+            foreach (bool isHidden in new[] { true, false })
+            {
+                var sight = new SightMap(isHidden ? new[] { new MapRect(At(2_000, -30_000), At(2_100, 30_000)) } : Array.Empty<MapRect>(), Array.Empty<MapRect>());
+                var grid = new NavGrid(At(-72_000, -40_000), 576, 320, Enumerable.Repeat(true, 576 * 320).ToArray(), 500);
+                var world = new WorldState(1, Enumerable.Repeat(MiraKit.Practice, 6).ToArray());
+                for (int seat = 1; seat < 6; seat++) world.Heroes[seat].Position = At(60_000, seat * 1_300);
+                world.Heroes[0].Position = default;
+                var match = new Simulation(world, new MatchMap(sight, new[] { grid }));
+                world.SetRamparts(new[] { new Rampart(Team.Red, 0, 0, At(5_000, 0), Direction.From(At(1, 0)), 5_000, 500, -1, 500) });
+                Assert.Equal(isHidden, !TeamSight.Sees(world, sight, Team.Blue, world.Ramparts[0]));
+                Step(match, Verb.CastE, 5_000);
+                Assert.Equal(isHidden, world.Beacons[0].Place == At(5_000, 0));
+            }
+        }
+
         [Fact]
         public void Resonance_beats_three_times()
         {
@@ -386,12 +464,48 @@ namespace Relay.Sim.Tests.Heroes.Mira
             Assert.Equal(new[] { 54, 59 }, HealsOf(match).Where(h => h.Target == 2).Select(h => h.Amount));
         }
 
+        /// <summary>She heals the friend who then kills: no share of the gold for that. When the same bolt has also hurt the victim, there is one.</summary>
         [Fact]
-        public void A_heal_is_no_part_in_a_kill_and_ends_no_recall()
+        public void A_heal_is_no_part_in_a_kill()
         {
-            var match = Hurt(Match(), 1, 200, 3_000, 0).At(0, Verb.CastQ, 1_000).Until(30);
-            var healed = Assert.Single(match.Events, e => e.Kind == SimEventKind.HealthGained);
-            Assert.Equal((1, 2, SimEventFlags.None), (healed.SourceId, healed.TargetId, healed.Flags));
+            foreach (bool alsoHits in new[] { false, true })
+            {
+                var idle = new IdleStages();
+                var world = new WorldState(1, Enumerable.Repeat(MiraKit.Practice, 6).ToArray());
+                var match = new Simulation(world, new StageSet { Lanes = idle, Camps = idle, Ending = idle }, field: TestField.Crossroads);
+                (world.Heroes[0].Position, world.Heroes[1].Position, world.Heroes[3].Position) = (At(-4_000, 0), default, At(4_000, alsoHits ? 0 : 3_000));
+                world.Heroes[1].Hp = 500;
+                var done = new List<TickData>();
+                while (world.Tick < 60)
+                {
+                    if (world.Tick == 20) world.Heroes[3].Hp = 1;
+                    done.Add(match.Step(world.Tick switch
+                    {
+                        0 => new[] { new StampedCommand(0, new Command(0, 1, 0, Verb.CastQ, 0, 1_000, 0)) },
+                        21 => new[] { new StampedCommand(21, new Command(1, 1, 0, Verb.AttackTarget, 4, 0, 0)) },
+                        _ => Array.Empty<StampedCommand>(),
+                    }));
+                }
+                Assert.False(world.Heroes[3].IsAlive);
+                Assert.Contains(done.SelectMany(t => t.Events), e => e.Kind == SimEventKind.HealthGained && e.SourceId == 1 && e.TargetId == 2);
+                var paid = done.SelectMany(t => t.Announcements).Where(a => a.Kind == MatchEventKind.GoldEarned && a.OtherId == 4).Select(a => a.UnitId).Distinct().OrderBy(id => id);
+                Assert.Equal(alsoHits ? new[] { 1, 2 } : new[] { 2 }, paid);
+            }
+        }
+
+        [Fact]
+        public void A_heal_ends_no_recall_and_a_jump_does()
+        {
+            var battle = new UnitBattle(hero: MiraKit.Practice).Place(0, 0, 0).Place(1, 3_000, 0);
+            battle.World.Heroes[1].Hp = 500;
+            battle.Send(0, Verb.CastE, y: 3_000).Until(12).Send(1, Verb.Recall).Until(20).Send(0, Verb.CastQ, x: 1_000).Until(60);
+            Assert.Equal(545, battle.World.Heroes[1].Hp);
+            Assert.Equal(12, battle.World.Heroes[1].RecallStartTick);
+
+            battle.Send(0, Verb.Recall).Until(70);
+            Assert.Equal(60, battle.World.Heroes[0].RecallStartTick);
+            battle.Send(0, Verb.CastE).Until(72);
+            Assert.Equal((At(0, 3_000), (int?)null), (battle.World.Heroes[0].Position, battle.World.Heroes[0].RecallStartTick));
         }
 
         /// <summary>One of her on each side, with friends who can be healed. Nobody comes back from death here, so all have the HP to last.</summary>

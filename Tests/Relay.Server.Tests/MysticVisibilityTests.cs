@@ -51,6 +51,25 @@ namespace Relay.Server.Tests
             Assert.Equal((0, 1), (seen.Beacons.Count, seen.Resonances.Count));
         }
 
+        /// <summary>In brush a beacon hides as a hero does, until one of the others stands in it too. A field in the same place hurts, so he is told of it (ruling R138).</summary>
+        [Fact]
+        public void In_brush_a_beacon_hides_and_a_field_does_not()
+        {
+            Vec2 inBrush = new(-21_000, 13_750), open = new(-15_000, 13_000);
+            foreach (var (watcher, seesBeacon) in new[] { (open, false), (inBrush, true) })
+            {
+                var world = new WorldState(1, Enumerable.Repeat(MiraKit.Practice, 6).ToArray());
+                world.Heroes[3].Position = watcher;
+                world.SetBeacons(new[] { new Beacon(Team.Blue, 1, 2, inBrush, 0, 100) });
+                // So small that its edge is in the brush too.
+                world.SetResonances(new[] { new Resonance(Team.Blue, 1, 1, inBrush, 0, 30, 3, 100, 10_000, (75, HitKind.Magic), 45) });
+                var view = new TeamView(Team.Red, MatchMaps.Crossroads.Map.Sight, new UnitAttacks());
+                view.Look(world, Enumerable.Repeat(true, 6).ToArray());
+                var seen = view.Show(world, 3, 0, false).Mystic;
+                Assert.Equal((seesBeacon ? 1 : 0, 1), (seen.Beacons.Count, seen.Resonances.Count));
+            }
+        }
+
         /// <summary>A heal of someone in sight by someone who is not: how much, and not by whom.</summary>
         [Fact]
         public void A_heal_does_not_betray_the_healer()

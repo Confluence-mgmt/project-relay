@@ -86,8 +86,11 @@ namespace Relay.Game
         }
 
         /// <summary>A line right above the console, so much further up. It must stay below the 6 m around the own hero.</summary>
-        public Rect Above(Rect area, float up, float tall) =>
-            new Rect(area.x + Look.Room, area.yMax - (FightConsole.Height + up + tall) * Pen.Scale, area.width - 2f * Look.Room, tall * Pen.Scale);
+        public Rect Above(Rect area, float up, float tall)
+        {
+            float half = Mathf.Min(Console.Centre - area.x, area.xMax - Console.Centre) - Look.Room;
+            return new Rect(Console.Centre - half, area.yMax - (FightConsole.Height + up + tall) * Pen.Scale, 2f * half, tall * Pen.Scale);
+        }
 
         private void DrawWorldBar(Camera view, in HeroPose hero, in HeroBar bar, bool isOwn, int shield, double now, WhoIsWho who)
         {

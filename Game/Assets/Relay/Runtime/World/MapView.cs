@@ -27,12 +27,11 @@ namespace Relay.Game
             // By team: blue first.
             for (int team = 0; team < shapes.Cores.Count; team++)
             {
-                Color color = Palette.Of((Team)team);
-                Add(CoreName(team), Core(shapes.Cores[team].RadiusMm / 1000f), Dim(color, 0.7f), shapes.Cores[team].Center);
-                Add($"Fountain {team}", Round(shapes.Fountains[team].RadiusMm, 0.01f), Color.Lerp(Palette.Ground, color, 0.35f), shapes.Fountains[team].Center);
+                Add(CoreName(team), Core(shapes.Cores[team].RadiusMm / 1000f), CoreColor((Team)team), shapes.Cores[team].Center);
+                Add(FountainName(team), Round(shapes.Fountains[team].RadiusMm, 0.01f), FountainColor((Team)team), shapes.Fountains[team].Center);
             }
             foreach (var gate in shapes.Gates)
-                Add(GateName(gate), Tower(gate.Footprint.RadiusMm / 1000f), Dim(Palette.Of(gate.Team), 0.7f), gate.Footprint.Center);
+                Add(GateName(gate), Tower(gate.Footprint.RadiusMm / 1000f), CoreColor(gate.Team), gate.Footprint.Center);
 
             void Add(string name, ShapeMesh shape, Color color, Vec2 at = default)
             {
@@ -43,6 +42,23 @@ namespace Relay.Game
                 part.AddComponent<MeshRenderer>().sharedMaterial = palette.Solid(color);
             }
         }
+
+        /// <summary>Gives everything that belongs to a team its colour again, after the player has chosen other ones.</summary>
+        public static void Paint(Transform parent, MapShapes shapes, Palette palette)
+        {
+            for (int team = 0; team < shapes.Cores.Count; team++)
+            {
+                Set(CoreName(team), CoreColor((Team)team));
+                Set(FountainName(team), FountainColor((Team)team));
+            }
+            foreach (var gate in shapes.Gates) Set(GateName(gate), CoreColor(gate.Team));
+
+            void Set(string name, Color color) => parent.Find(name).GetComponent<MeshRenderer>().sharedMaterial = palette.Solid(color);
+        }
+
+        private static Color CoreColor(Team team) => Dim(Palette.Of(team), 0.7f);
+        private static Color FountainColor(Team team) => Color.Lerp(Palette.Ground, Palette.Of(team), 0.35f);
+        private static string FountainName(int team) => $"Fountain {team}";
 
         /// <summary>The gates and cores on this map, in the order of <see cref="MapShapes.Structures"/>.</summary>
         public static GameObject[] Structures(Transform parent, MapShapes shapes)

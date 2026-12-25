@@ -315,6 +315,7 @@ namespace UnityEngine
         public Material(Shader shader) { if (shader == null) throw new ArgumentNullException(nameof(shader)); }
         public Material(Material source) { if (source == null) throw new ArgumentNullException(nameof(source)); }
         internal Color Color;
+        public Color GetColor(int nameID) => Color;
         public void SetColor(int nameID, Color value) => Color = value;
         public void SetColor(string name, Color value) => Color = value;
         private readonly Dictionary<int, float> numbers = new Dictionary<int, float>();
@@ -378,10 +379,23 @@ namespace UnityEngine
         public int height { get; protected set; }
     }
 
+    public enum TextureFormat { RGBA32 }
+
+    public enum CursorMode { Auto, ForceSoftware }
+
+    public static class Cursor
+    {
+        /// <summary>For tests: what is under the hand now. Null for the arrow of the PC.</summary>
+        public static Texture2D Shown { get; private set; }
+
+        public static void SetCursor(Texture2D texture, Vector2 hotspot, CursorMode cursorMode) => Shown = texture;
+    }
+
     public sealed class Texture2D : Texture
     {
         internal Texture2D() { }
         public Texture2D(int width, int height) { this.width = width; this.height = height; }
+        public Texture2D(int width, int height, TextureFormat format, bool mipChain) : this(width, height) { }
         public static Texture2D whiteTexture { get; } = new Texture2D(4, 4);
 
         public void SetPixels(Color[] colors)

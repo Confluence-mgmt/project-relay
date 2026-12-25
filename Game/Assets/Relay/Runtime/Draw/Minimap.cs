@@ -38,6 +38,10 @@ namespace Relay.Game
             return new Rect(area.xMax - width - GapLines * scale, area.yMax - height - GapLines * scale, width, height);
         }
 
+        /// <summary>Where it and its rim begin.</summary>
+        /// <param name="unit">See <see cref="HudPen.FightScaleOf"/>.</param>
+        public static float LeftOf(Rect area, float unit) => area.xMax - (WidthLines + GapLines + 3f) * unit;
+
         /// <summary>The place on the map under the cursor.</summary>
         /// <param name="cursor">As the mouse says it, from the bottom of the window.</param>
         /// <returns>False beside the small map.</returns>

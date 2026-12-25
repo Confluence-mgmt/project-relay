@@ -134,21 +134,21 @@ namespace Relay.Sim
         /// <summary>Armor from items that makes somebody worth an answer.</summary>
         public const int MuchArmor = 40;
 
-        /// <summary>Two for each hero, that of the left spec first.</summary>
+        /// <summary>Two for each hero, that of the left spec first. The boots before the first full item (ruling R137): so that one comes when it does in League.</summary>
         public static readonly IReadOnlyList<ItemBuild> Builds = new[]
         {
-            new ItemBuild(StatTable.Jinwoo, "Iron Body", SwapWhen.OneIsMage, Hushcloak, 3, UnfallenSash, IronSoles, NettleMail, Grudgebearer, Hushcloak, Slowheart),
-            new ItemBuild(StatTable.Jinwoo, "Killing Blow", SwapWhen.TwoWearArmor, Giantfeller, 3, AmbushersKnife, ClearSoles, UnfallenSash, NightstepCloak, Giantfeller, DeadEye),
-            new ItemBuild(StatTable.Braum, "Warrior", SwapWhen.OneHeals, Rustfang, 3, UnfallenSash, ClearSoles, Grudgebearer, Rustfang, Counterweight, NettleMail),
-            new ItemBuild(StatTable.Braum, "Vanguard", SwapWhen.OneIsMageAndNoneHeals, Hushcloak, 1, NettleMail, IronSoles, Slowheart, Hushcloak, OathBanner, Pactstone),
-            new ItemBuild(StatTable.Kite, "Hunter", SwapWhen.TwoWearArmor, Giantfeller, 3, Stormstring, QuickSoles, DeadEye, RedThread, Giantfeller, UnfallenSash),
-            new ItemBuild(StatTable.Kite, "Longbow", SwapWhen.OnlyHeKnows, UnfallenSash, 3, DeadEye, QuickSoles, Giantfeller, Stormstring, RedThread, UnfallenSash),
-            new ItemBuild(StatTable.Sable, "Flood", SwapWhen.Never, None, 0, Cinderbook, ClearSoles, Frostglass, AshVeil, HollowStar, KindLantern),
-            new ItemBuild(StatTable.Sable, "Lance", SwapWhen.Never, None, 0, AshVeil, ClearSoles, HollowStar, Cinderbook, Frostglass, UnfallenSash),
-            new ItemBuild(StatTable.Vex, "Hit and Run", SwapWhen.Never, None, 0, NightstepCloak, ClearSoles, AmbushersKnife, Giantfeller, Rustfang, DeadEye),
-            new ItemBuild(StatTable.Vex, "Executioner", SwapWhen.Never, None, 0, AmbushersKnife, ClearSoles, NightstepCloak, Giantfeller, UnfallenSash, DeadEye),
-            new ItemBuild(StatTable.Mira, "Battlemage", SwapWhen.Never, None, 0, Cinderbook, ClearSoles, AshVeil, HollowStar, Frostglass, UnfallenSash),
-            new ItemBuild(StatTable.Mira, "Healer", SwapWhen.Never, None, 0, KindLantern, ClearSoles, OathBanner, Frostglass, Pactstone, AshVeil),
+            new ItemBuild(StatTable.Jinwoo, "Iron Body", SwapWhen.OneIsMage, Hushcloak, 3, IronSoles, UnfallenSash, NettleMail, Grudgebearer, Hushcloak, Slowheart),
+            new ItemBuild(StatTable.Jinwoo, "Killing Blow", SwapWhen.TwoWearArmor, Giantfeller, 3, ClearSoles, AmbushersKnife, UnfallenSash, NightstepCloak, Giantfeller, DeadEye),
+            new ItemBuild(StatTable.Braum, "Warrior", SwapWhen.OneHeals, Rustfang, 3, ClearSoles, UnfallenSash, Grudgebearer, Rustfang, Counterweight, NettleMail),
+            new ItemBuild(StatTable.Braum, "Vanguard", SwapWhen.OneIsMageAndNoneHeals, Hushcloak, 2, IronSoles, NettleMail, Slowheart, Hushcloak, OathBanner, Pactstone),
+            new ItemBuild(StatTable.Kite, "Hunter", SwapWhen.TwoWearArmor, Giantfeller, 3, QuickSoles, Stormstring, DeadEye, RedThread, Giantfeller, UnfallenSash),
+            new ItemBuild(StatTable.Kite, "Longbow", SwapWhen.OnlyHeKnows, UnfallenSash, 3, QuickSoles, DeadEye, Giantfeller, Stormstring, RedThread, UnfallenSash),
+            new ItemBuild(StatTable.Sable, "Flood", SwapWhen.Never, None, 0, ClearSoles, Cinderbook, Frostglass, AshVeil, HollowStar, KindLantern),
+            new ItemBuild(StatTable.Sable, "Lance", SwapWhen.Never, None, 0, ClearSoles, AshVeil, HollowStar, Cinderbook, Frostglass, UnfallenSash),
+            new ItemBuild(StatTable.Vex, "Hit and Run", SwapWhen.Never, None, 0, ClearSoles, NightstepCloak, AmbushersKnife, Giantfeller, Rustfang, DeadEye),
+            new ItemBuild(StatTable.Vex, "Executioner", SwapWhen.Never, None, 0, ClearSoles, AmbushersKnife, NightstepCloak, Giantfeller, UnfallenSash, DeadEye),
+            new ItemBuild(StatTable.Mira, "Battlemage", SwapWhen.Never, None, 0, ClearSoles, Cinderbook, AshVeil, HollowStar, Frostglass, UnfallenSash),
+            new ItemBuild(StatTable.Mira, "Healer", SwapWhen.Never, None, 0, ClearSoles, KindLantern, OathBanner, Frostglass, Pactstone, AshVeil),
         };
 
         // ------------------------------------------------------------------------------------------------------------------------------

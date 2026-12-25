@@ -1,0 +1,7 @@
+{
+  "name": "Relay.Steam",
+  "rootNamespace": "Relay.Steam",
+  "references": ["Relay.Protocol"],
+  "noEngineReferences": true,
+  "autoReferenced": false
+}

@@ -69,7 +69,7 @@ namespace Relay.Game.Tests
             HeroBag bag() => host.World.Heroes[0].Bag;
             Keyboard.current.vKey.wasPressedThisFrame = true;
             Play(60);
-            ItemId first = ShopAdvice.BeforeTheSpec(host.World.Heroes[0].Def.Stats!)[0];
+            const ItemId first = ItemId.Sandals; // the boots come first, and both specs need these
             CollectionAssert.AreEqual(new[] { first }, bag().Slots.Where(i => i != ItemId.None));
             CollectionAssert.AreEqual(bag().Slots, screen.Session.Client.State.Newest!.Match!.Bag.Slots);
 

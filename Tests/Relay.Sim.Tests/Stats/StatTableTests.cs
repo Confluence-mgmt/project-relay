@@ -93,6 +93,12 @@ namespace Relay.Sim.Tests.Stats
             }
             Assert.Equal(3, new[] { new AttackPace(), new AttackPace().Attack(2_501, true).Next, new AttackPace().Attack(2_502, true).Next }.Select(p => Sum(p.WriteTo)).Distinct().Count());
             Assert.Equal(3, new[] { new CritDice(), new CritDice().Release(1, 1, 1).Next, new CritDice().Release(1, 1, 2_500).Next }.Select(m => Sum(m.WriteTo)).Distinct().Count());
+            // Four basics at 25% with one crit owe nothing, as before the first. But the next throw is another one.
+            var dice = new CritDice();
+            ulong seed = Enumerable.Range(1, 1_000).Select(i => (ulong)i).First(i => Thrown(i).OwedBp == 0);
+            Assert.Equal((4, 0), (Thrown(seed).Thrown, Thrown(seed).OwedBp));
+            Assert.NotEqual(Sum(dice.WriteTo), Sum(Thrown(seed).WriteTo));
+            static CritDice Thrown(ulong seed) => Enumerable.Range(0, 4).Aggregate(new CritDice(), (d, _) => d.Release(seed, 1, 2_500).Next);
             Assert.Equal(3, new[] { new HeroLevel(), new HeroLevel().Add(1).Next, new HeroLevel().Add(6_000).Next }.Select(l => Sum(l.WriteTo)).Distinct().Count());
         }
     }

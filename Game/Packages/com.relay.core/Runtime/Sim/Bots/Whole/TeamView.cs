@@ -209,6 +209,31 @@ namespace Relay.Sim
         public int Hp { get; }
     }
 
+    /// <summary>The Smith as both teams are told of him (SPEC sections 10 and 38): the seals and who claims, also when that one stands in the fog.</summary>
+    public readonly struct SeenSmith
+    {
+        public SeenSmith(bool isHere, int brokenSeals, IReadOnlyList<SmithClaim> claims)
+        {
+            IsHere = isHere;
+            BrokenSeals = brokenSeals;
+            Claims = claims;
+        }
+
+        public bool IsHere { get; }
+        public int BrokenSeals { get; }
+        public bool IsKneeling => IsHere && BrokenSeals == SmithState.Seals;
+
+        /// <summary>The earliest start first.</summary>
+        public IReadOnlyList<SmithClaim> Claims { get; }
+
+        public SmithClaim? ClaimOf(int heroId)
+        {
+            foreach (var claim in Claims ?? Array.Empty<SmithClaim>())
+                if (claim.HeroId == heroId) return claim;
+            return null;
+        }
+    }
+
     /// <summary>
     /// Everything one team knows at one moment, for its bots. What the team does not see is not in here, and there is no way to ask for it:
     /// a bot is given this and never the match. <see cref="TeamSight"/> decides what is seen, as for players.
@@ -216,7 +241,7 @@ namespace Relay.Sim
     public sealed class TeamView
     {
         private TeamView(int tick, Team team, SeenHero[] friends, SeenHero[] foes, OwnHero[] own, bool[] foeIsDead, SeenMinion[] minions,
-            SeenStructure[] structures, SeenCamp[] camps, BotGround ground, bool? ringIsOurs, int ringTicks, GroundStrip[] strips)
+            SeenStructure[] structures, SeenCamp[] camps, BotGround ground, bool? ringIsOurs, int ringTicks, SeenSmith smith, GroundStrip[] strips)
         {
             Tick = tick;
             Team = team;
@@ -231,6 +256,7 @@ namespace Relay.Sim
             RingIsOurs = ringIsOurs;
             RingTicks = ringTicks;
             Strips = strips;
+            Smith = smith;
         }
 
         public int Tick { get; }
@@ -276,6 +302,8 @@ namespace Relay.Sim
 
         /// <summary>Where a foe will strike the ground. A bot only asks about the one it stands on, and that one it sees.</summary>
         public IReadOnlyList<GroundStrip> Strips { get; }
+
+        public SeenSmith Smith { get; }
 
         /// <summary>Between two ticks, before the next one is worked out.</summary>
         public static TeamView Of(WorldState world, MatchMap map, Team team)
@@ -333,7 +361,8 @@ namespace Relay.Sim
             var ring = world.EndingMemory.Ring;
             bool? ringIsOurs = ring.Holder.HasValue ? ring.Holder == team : (bool?)null;
             var view = new TeamView(world.Tick, team, friends.ToArray(), foes.ToArray(), own, foeIsDead, minions.ToArray(), structures.ToArray(), camps.ToArray(),
-                BotGround.Of(field, team), ringIsOurs, ring.Ticks, strips.ToArray());
+                BotGround.Of(field, team), ringIsOurs, ring.Ticks,
+                new SeenSmith(world.SmithMemory.IsHere, world.SmithMemory.BrokenSeals, world.SmithMemory.Claims), strips.ToArray());
             foreach (var beacon in world.Beacons)
                 if (beacon.Team == team && beacon.IsUp(world.Tick)) view.JumpPlaces[(beacon.OwnerId - EntityIds.FirstHero) % 3] = Turn(beacon.Place);
             if (world.Resonances.Length > 0)

@@ -439,9 +439,9 @@ namespace Relay.Sim.Tests.Specs
             for (int i = 1; i <= 3; i++)
             {
                 SpecRules.Healed(mira.At(i), friend.Memory, i);
-                Assert.Equal((25 + 8 * Math.Min(2, i - 1), 30 + 8 * Math.Min(2, i - 1)), (friend.Of(Armor, i), friend.Of(MagicResist, i)));
+                Assert.Equal((25 + 5 * Math.Min(2, i - 1), 30 + 5 * Math.Min(2, i - 1)), (friend.Of(Armor, i), friend.Of(MagicResist, i)));
             }
-            Assert.Equal((41, 25), (friend.Of(Armor, 3 + 119), friend.Of(Armor, 3 + 120)));
+            Assert.Equal((35, 25), (friend.Of(Armor, 3 + 119), friend.Of(Armor, 3 + 120)));
             var other = Jinwoo();
             SpecRules.Healed(new Fighter(1, StatTable.Mira).At(1), other.Memory, 1);
             Assert.Equal(25, other.Of(Armor, 2));
@@ -500,7 +500,7 @@ namespace Relay.Sim.Tests.Specs
             SpecRules.Healed(healer.At(10), healer.Memory, 10);
             foreach (int cast in new[] { 71, 72 }) Assert.False(Land(On(10, AmountId.MiraBolt, cast, kind: HitKind.Magic), mage, foe).IsBurst);
             Land(On(10, AmountId.SableQ, 73, kind: HitKind.Magic), lance, foe);
-            Assert.Equal((36, true), (healer.Of(Armor, 11), SpecRules.HasSecondLance(lance.At(11), 11)));
+            Assert.Equal((30, true), (healer.Of(Armor, 11), SpecRules.HasSecondLance(lance.At(11), 11)));
             foreach (var who in new[] { healer, mage, lance }) SpecRules.EndTick(who.At(10), Array.Empty<int>(), true);
             Assert.Equal((20, false), (healer.Of(Armor, 11), SpecRules.HasSecondLance(lance.At(11), 11)));
             // The next bolt is the first again, not the third.
@@ -588,8 +588,8 @@ namespace Relay.Sim.Tests.Specs
             var tried = new List<string>();
             var her = Kite(Hunter);
             Assert.Empty(StateFields.NotInChecksum(her.Memory, her.Hash, tried));
-            // Four of each stack, the chain, two lists by seat, two by button, four numbers, the lance, bleeding, taunt, hunt.
-            Assert.Equal(4 * 4 + 1 + 2 * 6 + 2 * 4 + 4 + 2 + 5 + 5 + 3, tried.Count);
+            // Four of each stack, the chain, two lists by seat, two by button, four numbers, the bolt after a jump, the song, the second lance, the lance, bleeding, taunt, hunt.
+            Assert.Equal(4 * 4 + 1 + 2 * 6 + 2 * 4 + 4 + 2 + 3 + 2 + 2 + 5 + 5 + 3, tried.Count);
         }
 
         [Fact]

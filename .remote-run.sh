@@ -1,0 +1,2 @@
+dotnet test Tests/Relay.Sim.Tests --filter "Specs|Vex|Mira|Sable|Random_play|T19" > o.txt 2>&1; echo "code $?"; grep -n "error\|Failed\|Assert\|Expected\|Actual\|left\|line" o.txt | cut -c1-300 | head -110
+for p in Relay.Protocol.Tests Relay.Client.Tests Relay.Server.Tests; do dotnet test Tests/$p > o.txt 2>&1; grep -n "error\|Failed\|Expected\|Actual\|line\|Passed!" o.txt | cut -c1-300 | head -40; done

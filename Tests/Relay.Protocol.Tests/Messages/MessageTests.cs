@@ -584,6 +584,16 @@ namespace Relay.Protocol.Tests.Messages
                 Assert.Equal((order, 5, new Vec2(1, 2), new Vec2(-3, 4)), (own.Order, own.OrderTargetId, own.March!.Value.From, own.March.Value.Goal));
                 AssertRoundTrip(new SnapshotMessage(600, 43, SixHeroes(), own));
             }
+            // A click that has not picked yet: only without anybody.
+            hero.March = new March(new Vec2(1, 2), new Vec2(-3, 4), mayPick: true);
+            own = OwnSnapshot.From(hero, 1, EntityIds.None);
+            Assert.True(own.March!.Value.MayPick);
+            AssertRoundTrip(new SnapshotMessage(600, 43, SixHeroes(), own));
+            Assert.Equal(MessageRefusal.Contradiction, MessageCodec.Encode(new SnapshotMessage(600, 43, SixHeroes(), OwnSnapshot.From(hero, 1, 5)), new byte[2_000], out _));
+            hero.Order = OrderKind.Attack;
+            Assert.Equal(MessageRefusal.Contradiction, MessageCodec.Encode(new SnapshotMessage(600, 43, SixHeroes(), OwnSnapshot.From(hero, 1, EntityIds.None)), new byte[2_000], out _));
+            hero.March = new March(new Vec2(1, 2), new Vec2(-3, 4));
+
             hero.Order = OrderKind.Hold;
             Assert.Equal(MessageRefusal.Contradiction, MessageCodec.Encode(new SnapshotMessage(600, 43, SixHeroes(), OwnSnapshot.From(hero, 1, 5)), new byte[2_000], out _));
             (hero.Order, hero.March) = (OrderKind.AttackMove, null);

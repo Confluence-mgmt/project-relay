@@ -48,17 +48,20 @@ namespace Relay.Sim
             }
         }
 
-        /// <summary>Whether he goes on with whom he has taken by himself. An attack-move follows a little, everyone else stays where he is.</summary>
+        /// <summary>Whether he goes on with whom he has taken by himself. An attack-move follows a little, also whom its click picked. Everyone else stays where he is.</summary>
         internal static bool Keeps(WorldState world, HeroState hero, in UnitInfo target) => hero.Order switch
         {
-            OrderKind.Attack => true,
+            // Whom the click picked may be far away still. What counts is that he is near the line.
+            OrderKind.Attack => IsWithin(hero.Position, target, hero.BasicRangeMm(world.Tick)) || IsNearTheLine(hero, target, LeashMm),
             OrderKind.AttackMove => IsOnTheWay(world, hero, target, LeashMm),
             _ => IsWithin(hero.Position, target, hero.BasicRangeMm(world.Tick)),
         };
 
         private static bool IsOnTheWay(WorldState world, HeroState hero, in UnitInfo unit, int moreMm) =>
             IsWithin(hero.Position, unit, hero.BasicRangeMm(world.Tick))
-            || IsWithin(hero.Position, unit, AcquireMm + moreMm) && hero.March!.Value.IsNear(unit.Place, AcquireMm + moreMm + unit.MoreReachMm);
+            || IsWithin(hero.Position, unit, AcquireMm + moreMm) && IsNearTheLine(hero, unit, moreMm);
+
+        private static bool IsNearTheLine(HeroState hero, in UnitInfo unit, int moreMm) => hero.March!.Value.IsNear(unit.Place, AcquireMm + moreMm + unit.MoreReachMm);
 
         private delegate bool Wanted(WorldState world, TickData tick, HeroState hero, in UnitInfo unit);
 
@@ -101,7 +104,7 @@ namespace Relay.Sim
         }
 
         /// <summary>
-        /// Whoever hit him, except a gate. And any hero, unless that would give him away in brush or call the minions around that hero. Where a hostile gate
+        /// Whoever hit him, except a gate. And any hero, unless that would give him away in brush or call the minions around that hero. Of those only the ones he sees count, or his keeping still would tell of the others. Where a hostile gate
         /// reaches, no hero at all: it would turn on him.
         /// </summary>
         private static bool MayHitBack(WorldState world, TickData tick, HeroState hero, in UnitInfo unit)
@@ -113,7 +116,8 @@ namespace Relay.Sim
             if (hasHitHim) return true;
             if (tick.Sight.RevealEnd(hero.Position, world.Tick, 0) != 0) return false; // he stands in brush
             foreach (var minion in world.Minions)
-                if (minion.IsAlive && minion.Team != hero.Team && Ranges.InRange(minion.Place, unit.Place, LaneNumbers.HelpMm)) return false;
+                if (minion.IsAlive && minion.Team != hero.Team && Ranges.InRange(minion.Place, unit.Place, LaneNumbers.HelpMm)
+                    && TeamSight.Sees(world, tick.Sight, hero.Team, minion.Place)) return false;
             return true;
         }
     }

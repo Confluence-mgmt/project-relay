@@ -325,6 +325,7 @@ namespace Relay.Sim
             {
                 Add(hasher, march.From);
                 Add(hasher, march.Goal);
+                hasher.Add(march.MayPick);
             }
             hasher.Add(IsStopped);
             hasher.Add(HurtById);
@@ -376,14 +377,20 @@ namespace Relay.Sim
     /// <summary>Where an attack-move began and where it leads.</summary>
     public readonly struct March
     {
-        public March(Vec2 from, Vec2 goal)
+        public March(Vec2 from, Vec2 goal, bool mayPick = false)
         {
             From = from;
             Goal = goal;
+            MayPick = mayPick;
         }
 
         public Vec2 From { get; }
         public Vec2 Goal { get; }
+
+        /// <summary>The click has not looked yet for an enemy beside it. It does as soon as the hero can act, and only once.</summary>
+        public bool MayPick { get; }
+
+        internal March Picked() => new March(From, Goal);
 
         /// <summary>Whether a place is this near to the straight line between the two.</summary>
         public bool IsNear(Vec2 place, int withinMm)

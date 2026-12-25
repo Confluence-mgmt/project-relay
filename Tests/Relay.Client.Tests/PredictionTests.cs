@@ -104,6 +104,21 @@ namespace Relay.Client.Tests
             Assert.Equal((OrderKind.AttackMove, (Vec2?)new Vec2(7_000, 0)), (server.Small.Heroes[0].Order, server.Small.Heroes[0].March?.Goal));
         }
 
+        /// <summary>A click during a stun picks when it ends, here as on the server, and passes the one on the way.</summary>
+        [Fact]
+        public void Attack_move_in_a_stun()
+        {
+            var server = Facing(6_000, 30, w => { w.Heroes[4].Position = new Vec2(2_500, 1_000); w.Heroes[0].Statuses = new[] { new Status(StatusKind.Stun, 5, 0, w.Tick + 45) }; });
+            Assert.True(server.Client.AttackMove(new Vec2(7_000, 0)));
+            server.Run(300);
+            Assert.True(server.Me.March!.Value.MayPick);
+            Assert.True(server.RunUntil(() => server.Own.Windup.HasValue, 4_000));
+            Assert.Equal(4, server.Own.Windup!.Value.TargetId);
+            server.Run(500);
+            Assert.Equal((OrderKind.Attack, 4), (server.Me.Order, server.Me.OrderTargetId));
+            Assert.InRange(Largest(server), 0, 200);
+        }
+
         /// <summary>Hold hits who comes into reach, at once here too. An idle blow only shows when the server says so, and moves nobody.</summary>
         [Fact]
         public void Hold_and_the_setting()

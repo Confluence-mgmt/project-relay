@@ -134,6 +134,63 @@ namespace Relay.Sim.Tests.Combat
             Assert.DoesNotContain(hidden.Steps(30).Events, e => e.Kind == SimEventKind.AttackStarted);
         }
 
+        /// <summary>The one that the click picked leads him away no further than anyone on the way: 4 m from the line, and one more. A right click would follow.</summary>
+        [Theory]
+        [InlineData(0)]
+        [InlineData(-1_900)]
+        public void Nor_after_the_one_he_picked(int clickY)
+        {
+            var battle = Battle().Place(3, 6_000, 0).Send(3, Verb.Move, x: 6_000, y: 28_000);
+            HeroState hero = March(battle, new Vec2(6_000, clickY)).Until(1).World.Heroes[0];
+            Assert.Equal((OrderKind.Attack, 4), (hero.Order, hero.OrderTargetId));
+            int highest = 0;
+            for (int tick = 2; tick < 600; tick++) highest = Math.Max(highest, battle.Until(tick).World.Heroes[0].Position.Y);
+            Assert.InRange(highest, 1, 5_000);
+            Assert.Equal((new Vec2(6_000, clickY), OrderKind.None, false), (hero.Position, hero.Order, hero.March.HasValue));
+
+            // From far away he goes for him all the same, and past others.
+            battle = Battle().Place(3, 25_000, 1_500).Place(1, 25_000, 8_000); // his friend sees him
+            battle.Minion(Team.Red, 3_000, 0);
+            Assert.Equal(4, Struck(March(battle, new Vec2(25_000, 0)).Until(400)).First());
+
+            // Not behind the gate either to which he runs.
+            battle = Battle().Place(0, 34_000, 20_000).Place(3, 38_000, 22_000);
+            March(battle, new Vec2(38_000, 21_000)).Until(5).Send(3, Verb.Move, x: 47_000, y: 26_000);
+            March way = battle.World.Heroes[0].March!.Value;
+            for (int tick = 6; tick < 300; tick++) Assert.True(way.IsNear(battle.Until(tick).World.Heroes[0].Position, 5_000));
+            Assert.Equal(new Vec2(38_000, 21_000), battle.World.Heroes[0].Position);
+        }
+
+        /// <summary>A click while he cannot act picks as soon as he can. Until then it knows nobody, and another order takes it back.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void The_click_waits_until_he_is_free(bool isStunned)
+        {
+            UnitBattle Held()
+            {
+                // Hero 5 is nearer and on the way. The click is on hero 4.
+                var held = Battle().Place(3, 9_000, 0).Place(4, 3_500, 500);
+                if (isStunned) held.World.Heroes[0].Statuses = new[] { new Status(StatusKind.Stun, 5, 0, 10) };
+                else held.Send(0, Verb.CastR, x: -1_000).Until(3);
+                return March(held, new Vec2(9_000, 0));
+            }
+            var battle = Held();
+            battle.Until(battle.World.Tick + 1);
+            HeroState hero = battle.World.Heroes[0];
+            Assert.Equal((OrderKind.AttackMove, EntityIds.None, true), (hero.Order, hero.OrderTargetId, hero.March!.Value.MayPick));
+            Assert.Equal(4, Struck(battle.Until(300)).First());
+
+            // The one he clicked on has gone meanwhile: then he takes the one on the way, and never looks at the click again.
+            battle = Held();
+            battle.Until(battle.World.Tick + 1).Place(3, 55_000, -10_000);
+            for (hero = battle.World.Heroes[0]; hero.OrderTargetId == EntityIds.None; battle.Until(battle.World.Tick + 1)) Assert.InRange(battle.World.Tick, 0, 200);
+            Assert.Equal((OrderKind.AttackMove, 5, false), (hero.Order, hero.OrderTargetId, hero.March!.Value.MayPick));
+
+            battle = Held();
+            Assert.Empty(Struck(battle.Until(battle.World.Tick + 1).Send(0, Verb.Move, x: 100).Until(200)));
+        }
+
         /// <summary>Whoever clicks again and again does not take his own blow away, and the pace of his blows stays.</summary>
         [Fact]
         public void Clicking_again_keeps_the_blow()
@@ -153,6 +210,17 @@ namespace Relay.Sim.Tests.Combat
             battle = Battle().Place(3, 1_500, 0);
             Assert.Null(March(battle, End).Until(3).Send(0, Verb.Hold).Until(4).World.Heroes[0].Windup);
             Assert.Equal(4, battle.Until(5).World.Heroes[0].Windup!.Value.TargetId);
+
+            // Whoever is on hold already is told nothing new, however often. The pace is that of holding once.
+            int[] Holding(int every)
+            {
+                battle = Battle().Place(3, 1_500, 0);
+                for (int tick = 0; tick < 91; tick++) (tick % every == 0 ? battle.Send(0, Verb.Hold) : battle).Until(tick + 1);
+                Assert.DoesNotContain(battle.Events, e => e.Kind == SimEventKind.AttackCancelled);
+                return battle.Hits.Where(h => h.Target == 4).Select(h => h.Tick).ToArray();
+            }
+            Assert.Equal(new[] { 6, 36, 66 }, Holding(1_000));
+            foreach (int every in new[] { 1, 2, 5, 7 }) Assert.Equal(new[] { 6, 36, 66 }, Holding(every));
 
             // A click on somebody else does.
             battle = Battle().Place(3, 1_500, 0).Place(4, 0, 6_000);
@@ -213,6 +281,17 @@ namespace Relay.Sim.Tests.Combat
             Assert.Equal((new Vec2(0, 0), EntityIds.None), (battle.World.Heroes[0].Position, battle.World.Heroes[0].OrderTargetId));
             Assert.Empty(Struck(Beside(x: 2_001).Until(90)));
 
+            // Not even one step when he walks out of the blow.
+            foreach (bool holds in new[] { false, true })
+            {
+                battle = Beside(x: 1_900);
+                if (holds) battle.Send(0, Verb.Hold);
+                battle.Until(2).Send(3, Verb.Move, x: 9_000);
+                Assert.True(battle.World.Heroes[0].Windup.HasValue);
+                for (int tick = 3; tick < 40; tick++) Assert.Equal(new Vec2(0, 0), battle.Until(tick).World.Heroes[0].Position);
+                Assert.Contains(battle.Events, e => e.Kind == SimEventKind.Miss && e.SourceId == 1);
+            }
+
             // When his target is dead he takes the next one, and also when he has arrived.
             battle = Beside().Place(4, 0, 1_800);
             battle.World.Heroes[3].Hp = 100;
@@ -247,6 +326,23 @@ namespace Relay.Sim.Tests.Combat
             battle.Units.At(60, tick => tick.Hits.Add(new PendingHit(99, 4, 1, 5)));
             Assert.Equal(new[] { 4 }, Struck(battle.Until(64)));
 
+            // Minions that his team does not see count for nothing, or his standing still would tell of them. The brush reaches from 17.5 to 20.5 m to the north.
+            string[] NearTheBrush(int? minionX, int minionY)
+            {
+                var near = new UnitBattle(RealMap.Map).Send(0, Verb.HitBack, 1).Place(0, -15_000, 14_200).Place(3, -15_000, 15_700);
+                if (minionX is int x)
+                {
+                    near.Minion(Team.Red, x, minionY);
+                    near.World.TryFind(near.World.Minions[0].Id, out UnitInfo it);
+                    Assert.Equal(minionY < 17_000, TeamSight.Sees(near.World, RealMap.Map.Sight, Team.Blue, it));
+                }
+                return near.Until(90).Events.Where(e => e.SourceId == 1 || e.TargetId == 1).Select(e => $"{e.Tick} {e.Kind} {e.TargetId}").ToArray();
+            }
+            var nobody = NearTheBrush(null, 0);
+            Assert.NotEmpty(nobody);
+            Assert.Equal(nobody, NearTheBrush(-15_000, 19_000));
+            Assert.Empty(NearTheBrush(-12_000, 15_700));
+
             // Where the gate reaches, not even then. Nor does he hit the gate.
             battle = Wanting().Place(0, 42_000, 26_000).Place(3, 42_000, 24_500);
             battle.Units.At(60, tick => tick.Hits.Add(new PendingHit(99, 4, 1, 5)));
@@ -277,6 +373,20 @@ namespace Relay.Sim.Tests.Combat
             Assert.NotEmpty(match.Smith.Claims);
             Assert.DoesNotContain(match.Events, e => e.Kind == SimEventKind.AttackStarted && e.SourceId == 1);
             Assert.Contains(match.Send(1, SmithOrderKind.LetGo).Until(5_300).Events, e => e.Kind == SimEventKind.AttackStarted && e.SourceId == 1);
+        }
+
+        /// <summary>Nor the F that he pressed a moment before the Smith knelt. It waits, and so does he.</summary>
+        [Fact]
+        public void Idle_does_not_break_an_F_that_waits()
+        {
+            var match = new Smith.SmithMatch(4_499).Put(1, 0, 5_000).Until(4_640).Send(1, Verb.CastW, y: 1).Until(4_700).Put(1, 0, 2_000);
+            match[1].Abilities[1] = new AbilityState(1, 0, 0);
+            match.Until(4_880).Send(1, Verb.CastW, y: 1).Send(4, Verb.HitBack, target: 1).Until(4_887).Put(4, 2_500, 0).Put(2, 3_000, 1_000);
+            match.Send(4, SmithOrderKind.Claim).Step();
+            Assert.NotNull(match[4].WaitingClaim);
+            match.Until(4_893);
+            Assert.DoesNotContain(match.Events, e => e.Kind == SimEventKind.AttackStarted && e.SourceId == 4);
+            Assert.Contains(match.Smith.Claims, c => c.HeroId == 4);
         }
 
         /// <summary>The setting and the attack-move are in the recording, or a replay would go its own way.</summary>

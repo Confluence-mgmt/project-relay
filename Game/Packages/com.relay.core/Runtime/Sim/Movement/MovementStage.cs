@@ -43,6 +43,9 @@ namespace Relay.Sim
                 // StartCasts and the recall take these, and if nothing comes of them the hero goes on with its order.
                 if (AbilitySlots.Of(command.Verb).HasValue || command.Verb == Verb.Recall) continue;
 
+                // Pressed again it says nothing new, and a blow that he has begun on hold goes on.
+                if (command.Verb == Verb.Hold && hero.Order == OrderKind.Hold) continue;
+
                 // MoveRemainder stays. Dropping it would slow down a player who clicks every tick.
                 hero.OrderTargetId = EntityIds.None;
                 hero.MoveGoal = null;
@@ -56,7 +59,7 @@ namespace Relay.Sim
                         break;
                     case Verb.AttackMove:
                         hero.Order = OrderKind.AttackMove;
-                        hero.March = new March(hero.Position, new Vec2(command.AimXMm, command.AimYMm));
+                        hero.March = new March(hero.Position, new Vec2(command.AimXMm, command.AimYMm), mayPick: true);
                         hero.MoveGoal = hero.March.Value.Goal;
                         break;
                     case Verb.AttackTarget:

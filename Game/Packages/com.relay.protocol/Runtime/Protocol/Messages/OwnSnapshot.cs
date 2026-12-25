@@ -90,6 +90,7 @@ namespace Relay.Protocol
             if (!WireLimits.IsEntityOrNone(OrderTargetId)) return MessageRefusal.OutOfRange;
             if (OrderTargetId != EntityIds.None && Order == OrderKind.Move || MoveGoal.HasValue && Order != OrderKind.Move) return MessageRefusal.Contradiction;
             if (Order == OrderKind.AttackMove && !March.HasValue || March.HasValue && Order != OrderKind.AttackMove && Order != OrderKind.Attack) return MessageRefusal.Contradiction;
+            if (March?.MayPick == true && (Order != OrderKind.AttackMove || OrderTargetId != EntityIds.None)) return MessageRefusal.Contradiction;
             if (March is March march && !(Crossroads.Contains(march.From) && Crossroads.Contains(march.Goal))) return MessageRefusal.OutOfRange;
             if (MoveGoal is Vec2 goal && !Crossroads.Contains(goal)) return MessageRefusal.OutOfRange;
             if (!WireLimits.IsWithin(MoveRemainder.X, MaxRemainder) || !WireLimits.IsWithin(MoveRemainder.Y, MaxRemainder) || AttackReadyTick < 0) return MessageRefusal.OutOfRange;
@@ -161,6 +162,7 @@ namespace Relay.Protocol
             {
                 Write(ref writer, march.From);
                 Write(ref writer, march.Goal);
+                writer.WriteBool(march.MayPick);
             }
         }
 
@@ -219,7 +221,8 @@ namespace Relay.Protocol
             if (ReadFlag(ref reader, ref flagsAreGood))
             {
                 Vec2 from = ReadVec2(ref reader);
-                march = new March(from, ReadVec2(ref reader));
+                Vec2 to = ReadVec2(ref reader);
+                march = new March(from, to, ReadFlag(ref reader, ref flagsAreGood));
             }
             own = new OwnSnapshot(order, orderTargetId, goal, remainder, attackReadyTick, abilities, shields, statuses, guardEnd, buff, cast, experience, march);
             return flagsAreGood ? MessageRefusal.None : MessageRefusal.UnknownEnum;

@@ -25,7 +25,7 @@ namespace Relay.Sim.Tests.World
                 hero.Order = OrderKind.Attack;
                 hero.OrderTargetId = 3;
                 hero.MoveGoal = new Vec2(500, 600);
-                hero.March = new March(new Vec2(5, 6), new Vec2(700, 800));
+                hero.March = new March(new Vec2(5, 6), new Vec2(700, 800), mayPick: true);
                 hero.HurtById = 5;
                 hero.HurtTick = 110;
                 hero.Route = new[] { new Vec2(300, 200), new Vec2(500, 600) };

@@ -379,14 +379,16 @@ namespace Relay.Sim
             return false;
         }
 
-        /// <summary>Whom he attacks from now on without being told, see <see cref="Targets"/>. The click of an attack-move may pick one first.</summary>
+        /// <summary>Whom he attacks from now on without being told, see <see cref="Targets"/>. The click of an attack-move may pick one first, and waits for that
+        /// until he can act.</summary>
         private static bool Choose(WorldState world, TickData tick, HeroState hero, out UnitInfo target)
         {
             target = default;
-            bool isNew = HasNewOrder(tick, hero.Seat);
-            if (hero.Order == OrderKind.AttackMove && isNew && Targets.TryPick(world, tick, hero, hero.March!.Value.Goal, out target)) hero.Order = OrderKind.Attack;
+            bool mayPick = hero.March?.MayPick == true;
+            if (mayPick) hero.March = hero.March!.Value.Picked();
+            if (mayPick && Targets.TryPick(world, tick, hero, hero.March!.Value.Goal, out target)) hero.Order = OrderKind.Attack;
             // Stop and hold end a blow that has begun, also on the one whom he would attack next.
-            else if (isNew && hero.Order != OrderKind.AttackMove || !Targets.TryChoose(world, tick, hero, out target)) return false;
+            else if (hero.Windup.HasValue && hero.Order != OrderKind.AttackMove && HasNewOrder(tick, hero.Seat) || !Targets.TryChoose(world, tick, hero, out target)) return false;
             hero.OrderTargetId = target.Id;
             return true;
         }

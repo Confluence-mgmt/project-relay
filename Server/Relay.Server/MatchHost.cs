@@ -416,6 +416,14 @@ namespace Relay.Server
             }
         }
 
+        // Whether his hero hits back was his own choice. A bot decides every blow itself. When he returns, his client says it again, as after every join.
+        private void ForgetSettingsOfTheGone(List<StampedCommand> arrived)
+        {
+            for (int seat = 0; seat < WorldState.SeatCount; seat++)
+                if (BotSeats[seat] && World.Seats[seat].HitsBack)
+                    arrived.Add(new StampedCommand(World.Tick, new Command(seat, ++_lastSequence[seat], 0, Verb.HitBack, EntityIds.None, 0, 0)));
+        }
+
         private void Step(List<StampedCommand> arrived)
         {
             if (_bots != null)
@@ -427,6 +435,7 @@ namespace Relay.Server
                     arrived.Add(order);
                 }
             }
+            ForgetSettingsOfTheGone(arrived);
             LetGoForTheLost(arrived);
             TickData tick;
             var before = World.Status;

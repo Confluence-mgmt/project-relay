@@ -54,7 +54,43 @@ namespace Relay.Sim.Tests.Loop
             Assert.True(routes > 100);
         }
 
+        /// <summary>Whoever adds a list to <see cref="TickData"/> has to empty it for the next tick too: otherwise the orders of one tick come again on every later one.</summary>
+        [Fact]
+        public void Every_list_is_emptied()
+        {
+            var simulation = new Simulation(World(5), RealMap.Map) { IsTickReused = true };
+            var tick = simulation.Step(Array.Empty<StampedCommand>());
+            var lists = typeof(TickData).GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .Where(p => p.PropertyType.IsGenericType && p.PropertyType.GetGenericTypeDefinition() == typeof(List<>)).Select(p => (p.Name, List: (IList)p.GetValue(tick)!)).ToArray();
+            Assert.True(lists.Length > 12);
+            foreach (var (_, list) in lists)
+            {
+                var item = list.GetType().GetGenericArguments()[0];
+                list.Add(item.IsValueType ? Activator.CreateInstance(item) : null);
+            }
+            Assert.Same(tick, simulation.Step(Array.Empty<StampedCommand>()));
+            Assert.Empty(lists.Where(l => l.List.Count > 0).Select(l => l.Name));
+        }
+
         private static string Describe(object said) => said.GetType().IsPrimitive ? $"{said}"
             : string.Join(" ", said.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public).Where(p => p.GetIndexParameters().Length == 0).Select(p => $"{p.GetValue(said)}"));
+
+        /// <summary>A list that somebody adds to the tick and forgets in Restart would come back on every later tick.</summary>
+        [Fact]
+        public void Restart_empties_every_list()
+        {
+            const BindingFlags all = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            var world = TestWorlds.New();
+            var tick = new TickData(world, OpenTerrain.Instance);
+            var lists = typeof(TickData).GetProperties(all).Where(p => typeof(IList).IsAssignableFrom(p.PropertyType) && !p.PropertyType.IsArray).ToArray();
+            Assert.NotEmpty(lists);
+            foreach (var list in lists)
+            {
+                var item = list.PropertyType.GetGenericArguments()[0];
+                ((IList)list.GetValue(tick)!).Add(item.IsValueType ? Activator.CreateInstance(item) : null);
+            }
+            typeof(TickData).GetMethod("Restart", all)!.Invoke(tick, new object[] { world, OpenTerrain.Instance });
+            Assert.Empty(lists.Where(l => ((IList)l.GetValue(tick)!).Count > 0).Select(l => l.Name));
+        }
     }
 }

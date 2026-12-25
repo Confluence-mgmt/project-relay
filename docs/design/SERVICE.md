@@ -19,7 +19,7 @@ After the sign-in every request has `Authorization: Bearer <session>`.
 | `POST /v1/rooms/join` | `id`, `code` | The room, also to come back into a match |
 | `POST /v1/room/action` | `id`, `expects`, `action`, and `seat`, `hero`, `guest`, `order` or `botLevel` | The room afterwards. 503 `ServiceIsEnding` for `StartCheck` |
 | `GET /v1/room` | | The room now |
-| `POST /v1/matches/{id}/connect` | | `outcome` `Done`: `host`, `port`, `seat`, `token`, `lifeMs`. `Starting`: ask again in half a second. `NoSuchMatch` |
+| `POST /v1/matches/{id}/connect` | | `outcome` `Done`: `host`, `port`, `seat`, `token`, `lifeMs`. With Steam `host` is `steam:` and the number of the match server. `Starting`: ask again in half a second. `NoSuchMatch` |
 | `GET /v1/matches/{id}/result` | | `outcome` `BlueWins`, `RedWins`, `Draw` or `Void`, or null while it runs. 404 for whoever did not play in it, and for one that was never started |
 
 - **Everything about rooms has the same answer:** `outcome`, `room`, `goodbye`, `names`, `nowMs`, `isEnding`. Times in the room are on the clock of `nowMs`.
@@ -49,6 +49,7 @@ After the sign-in every request has `Authorization: Bearer <session>`.
 
 `Relay.Service match` is started by the service and hears what to play as its first line. It says `Ready` with its port, `Beat` every second, `Seated` for each connection that takes a seat, `Unseated`, `Started`, and once `Ended`.
 In front of the match is a gate: it takes the first message of each connection, checks the token, and tells the match the seat and the name that the *service* has given. What the client says of itself does not count.
+Over Steam the token also has to come from the account that it was made for ([STEAM.md](STEAM.md)).
 Whoever has no token never gets to the match, so a crowd cannot fill it. Of those who say nothing the gate keeps 256, the newest, for 5 seconds.
 The service never waits for a match server: what it has to say goes into a queue for each of them, and there is one open ticket for a seat at a time.
 

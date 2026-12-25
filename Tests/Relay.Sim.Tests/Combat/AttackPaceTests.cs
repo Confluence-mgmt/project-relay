@@ -147,6 +147,22 @@ namespace Relay.Sim.Tests.Combat
             Assert.Equal(5_500, At(1, With(Plus(StatKind.MoveSpeed, 400))).Hero.SpeedMmPerSec);
         }
 
+        /// <summary>
+        /// Longbow: a heavier bow of 9 ticks and 10% less attack speed. A kit made for the spec may carry the slower period too, and it counts only once:
+        /// 2,600 / 0.9 is 2,888 and not 3,209, and the windup is 9 / 0.9.
+        /// </summary>
+        [Theory]
+        [InlineData(26)]
+        [InlineData(28)]
+        public void A_spec_counts_once(int periodOfTheKit)
+        {
+            var kit = KiteKit.Hero;
+            var basic = new BasicAttackDef(kit.Basic.Damage, kit.Basic.RangeMm, periodOfTheKit, SpecTable.LongbowWindupTicks, kit.Basic.ProjectileSpeedMmPerSec);
+            var bow = new HeroDef(kit.MaxHp, kit.SpeedMmPerSec, kit.RadiusMm, basic, stats: kit.Stats);
+            var sheet = new StatSheet(StatTable.Kite, 1, new[] { new StatStack(SpecTable.Of(SpecId.Longbow).Stats) });
+            Assert.Equal((2_888, 10), (bow.BasicHundredthsWith(sheet), bow.WindupTicksWith(sheet)));
+        }
+
         /// <summary>The real items, as he buys them: Kite in Quick Soles walks and shoots faster at once, in Clear Soles her buttons come back sooner.</summary>
         [Fact]
         public void Items_count_from_the_moment_he_has_them()

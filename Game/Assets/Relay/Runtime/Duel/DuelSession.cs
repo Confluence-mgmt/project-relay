@@ -98,7 +98,7 @@ namespace Relay.Game
             if (IsHopeless) return;
             JoinRefusal? why = Client.State.JoinRefusal;
             Problem = Client.State.UnknownHero is int hero ? DuelText.UnknownHero(hero) : Client.Status == ClientStatus.Disconnected && Client.State.Seat != null ? "The connection was lost." : DuelText.Of(why);
-            IsHopeless = Client.State.UnknownHero != null || why == JoinRefusal.WrongVersion || why == JoinRefusal.WrongRules || why == JoinRefusal.WrongMatch || why == JoinRefusal.BadToken;
+            IsHopeless = Client.State.UnknownHero != null || why == JoinRefusal.WrongVersion || why == JoinRefusal.WrongRules || why == JoinRefusal.WrongMatch || why == JoinRefusal.BadToken && !isOnce;
             IsLost = isOnce;
             if (IsHopeless || isOnce) return;
             retryAt ??= nowMs + RetryMs;

@@ -30,7 +30,7 @@ namespace Relay.Sim
     //      Help *     ILaneStage.AfterHits            minions and structures see who hurt an ally
     //      Camps *    ICampStage.AfterHits            what a killed camp gives back
     //      Smith *    ISmithStage.Claim               claims end, break and start
-    //      Rewards *  IEconomyStage.Settle            gold, death times, then ranks
+    //      Rewards *  IEconomyStage.Settle            gold, death times, then levels
     //      End *      IEndingStage.Judge              has someone won
     //      Close      the tick loop itself: for each hero without HP, clear Order, OrderTargetId, MoveGoal,
     //                 MoveRemainder, the route, Windup, Cast, BufferedCast and Guard. Shields, statuses and the damage buff
@@ -62,7 +62,7 @@ namespace Relay.Sim
     //   BrushRevealEndTick   loop
     //   Route and what       Move, and WorldState.DropGates forgets them all
     //   belongs to it
-    //   Rank                 Settle. Hp goes up with it
+    //   Experience, Level    Settle. Hp goes up with them (HeroState.Gain)
     //   ImmuneEndTick        ReturnHeroes, Settle
     //   RecallStartTick      Recall, and the Smith when a claim takes its place. Recall also moves the hero home and takes away its order and BufferedCast when it starts
     //
@@ -157,7 +157,7 @@ namespace Relay.Sim
         /// cast would move the hero on this tick (ruling R21).</para>
         /// <para>3. This hero's entries in <see cref="TickData.Commands"/>, in list order. A move or an attack order leaves
         /// BufferedCast alone. Stop and hold clear it (ruling R38), and so does another cast, unless that one is refused. The first of these that holds decides about a cast:
-        /// nothing on that button: NoAbility. Before its UnlockTick: NotReady. Then <see cref="KeptCasts.WhyNot"/>: it is refused, or it is cast now if nothing is in
+        /// nothing on that button: NoAbility. Below its FromLevel: NotReady. Then <see cref="KeptCasts.WhyNot"/>: it is refused, or it is cast now if nothing is in
         /// its way, or it becomes BufferedCast. It waits through all of his own running cast, but only through the last four ticks of a stun, a root or the time before
         /// NextCastTick (rulings R20 and R73), and never for a charge that would not be back by then. The second of two casts on one tick waits for the next tick.</para>
         /// <para>4. If BufferedCast is set it is tried again (<see cref="KeptCasts.WhyNoLonger"/>): it starts, goes on waiting, or is refused, for instance because a
@@ -312,7 +312,7 @@ namespace Relay.Sim
         void Claim(WorldState world, TickData tick);
     }
 
-    /// <summary>Gold, ranks, fountains, death and return. The rules are in Sim/Match and <see cref="FountainRules"/>. Built in T-053.</summary>
+    /// <summary>Gold, experience, fountains, death and return. The rules are in Sim/Match and <see cref="FountainRules"/>. Built in T-053.</summary>
     public interface IEconomyStage
     {
         /// <summary>
@@ -330,9 +330,9 @@ namespace Relay.Sim
         void RunFountains(WorldState world, TickData tick);
 
         /// <summary>
-        /// Pays for everyone in <see cref="TickData.Deaths"/> and for the pieces that the Damage events broke out of gates, notes when dead heroes return, and only then changes ranks, which count from
+        /// Pays for everyone in <see cref="TickData.Deaths"/> and for the pieces that the Damage events broke out of gates, notes when dead heroes return, and only then changes levels, which count from
         /// the next tick (SPEC section 38).
-        /// <para>May change: Rank and Hp of heroes, ImmuneEndTick, EconomyMemory, <see cref="TickData.Announcements"/>.</para>
+        /// <para>May change: Experience, Level and Hp of heroes, ImmuneEndTick, EconomyMemory, <see cref="TickData.Announcements"/>.</para>
         /// </summary>
         void Settle(WorldState world, TickData tick);
     }

@@ -17,6 +17,11 @@ namespace Relay.Game
         /// <summary>From the upper edge, for 1080 lines.</summary>
         public const float Height = 6f + Tall;
 
+        /// <summary>The same with the row of the overtime.</summary>
+        public const float OvertimeHeight = Height + RowGap + Row;
+
+        private const float RowGap = 10f, Row = 32f;
+
         private readonly KeptText clock = new KeptText(), ring = new KeptText();
         private readonly KeptText[] scores = KeptText.Many(2), gates = KeptText.Many(2), returns = KeptText.Many(WorldState.SeatCount);
 
@@ -59,7 +64,7 @@ namespace Relay.Game
         {
             if (panel.Phase.Status != MatchStatus.Overtime) return;
             int held = panel.Phase.RingHolder.HasValue ? 100 * panel.Phase.RingTicks / RingProgress.CaptureTicks : 0;
-            var line = new Rect(whole.x, whole.yMax + 10f * pen.Scale, whole.width, 32f * pen.Scale);
+            var line = new Rect(whole.x, whole.yMax + RowGap * pen.Scale, whole.width, Row * pen.Scale);
             pen.DrawPlate(line, Look.Ink);
             if (panel.Phase.RingHolder is Team holder) pen.Fill(new Rect(line.x, line.yMax - 4f * pen.Scale, line.width * held / 100f, 4f * pen.Scale), Look.Of(holder));
             pen.Put(line, ring.Of(((int?)panel.Phase.RingHolder ?? 2) * 1_000L + held, n => RingLine(n)), Look.Body, panel.Phase.RingHolder is Team team ? Look.Of(team) : Look.Brass);

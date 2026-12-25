@@ -470,7 +470,7 @@ namespace Relay.Server.Tests
                 Assert.Equal((SimEventKind.AttackStarted, 1), (told.Kind, told.SourceId));
                 return blue.Packets.Select(Convert.ToHexString).ToArray();
             }
-            Assert.Equal(Play(1_200), Play(0));
+            Assert.Equal(Play(JinwooKit.Practice.MaxHp), Play(0));
         }
 
         /// <summary>
@@ -718,7 +718,7 @@ namespace Relay.Server.Tests
             back.Order(1, Verb.CastR, x: way.X, y: way.Y);
             world.Heroes[4].Position = new Vec2(-27_000, 17_000); // out of the way
             rig.Run(1200);
-            Assert.Equal(hp - 300, world.Heroes[3].Hp);
+            Assert.Equal(hp - 154, world.Heroes[3].Hp); // 200 against 30 magic resist
             Assert.Contains(hiding.Received.OfType<CombatEventMessage>(), e => e.Kind == SimEventKind.Damage && e.TargetId == 4);
             Assert.DoesNotContain(back.Received.OfType<CombatEventMessage>(), e => e.TargetId == 4);
             Assert.All(back.Views.TakeLast(5), s => Assert.Null(s.Find(4)));

@@ -12,7 +12,7 @@ namespace Relay.Game
     /// </summary>
     public sealed class SoundBook
     {
-        private const int MostActs = 64, MostNotes = 64, MostHits = 32, MostCrits = 16, OwnersEach = 4;
+        private const int MostActs = 64, MostNotes = 64, MostHits = 32, MostCrits = 16, MostAsked = 16, OwnersEach = 4;
 
         // A later blow on the same block. None is held for longer.
         private const int SameBlockTicks = 90;
@@ -57,6 +57,11 @@ namespace Relay.Game
         private readonly (int HeroId, int Tick)[] crits = new (int, int)[MostCrits];
         private double pressedAt, clock;
         private AbilitySlot pressed;
+        private bool isJustPressed;
+
+        // What was asked for between two frames: a click, or an item of this hero. It is played in the next one, which knows what time it is.
+        private readonly (Sound Sound, int HeroId)[] asked = new (Sound, int)[MostAsked];
+        private int askedCount;
         private int newestTick, critCount, hitCount, nextNote, frame, fallen, me, lastCoin;
         private bool isKnown, isOver;
         private MapPoint ear;
@@ -86,6 +91,8 @@ namespace Relay.Game
             hitCount = critCount = fallen = 0;
             lastCoin = -1000;
             pressedAt = -PressSeconds;
+            isJustPressed = false;
+            askedCount = 0;
             isKnown = isOver = false;
             ear = default;
         }
@@ -100,13 +107,30 @@ namespace Relay.Game
         public Func<CombatEventMessage, bool> IsCrit { get; set; } = _ => false;
 
         /// <summary>The passive of an item of this hero has worked, says the server. Nothing is heard of a hero who is not in sight.</summary>
-        public void Worked(int heroId)
-        {
-            if (heroes != null && Interpolation.TryFind(heroes, heroId, out HeroPose hero)) Play(Sound.ItemSign, hero.Position, heroId == me, SoundTable.OtherHero);
-        }
+        public void Worked(int heroId) => Ask(Sound.ItemSign, heroId);
 
         /// <summary>Something of the interface: a window, a purchase, a choice.</summary>
-        public void Click(Sound sound) => player.Play(sound);
+        public void Click(Sound sound) => Ask(sound, EntityIds.None);
+
+        private void Ask(Sound sound, int heroId)
+        {
+            if (askedCount < asked.Length) asked[askedCount++] = (sound, heroId);
+        }
+
+        private void PlayAsked()
+        {
+            for (int i = 0; i < askedCount; i++)
+            {
+                var (sound, heroId) = asked[i];
+                if (heroId == EntityIds.None) player.Play(sound);
+                else if (Interpolation.TryFind(heroes, heroId, out HeroPose hero)) Play(sound, hero.Position, heroId == me, SoundTable.OtherHero);
+            }
+            askedCount = 0;
+            if (!isJustPressed) return;
+            isJustPressed = false;
+            pressedAt = clock;
+            Begin(me, MoveOf(pressed), 0);
+        }
 
         /// <summary>
         /// The player pressed an ability, and it goes to the server. Most of them this client plays ahead by itself, and then they sound with their picture.
@@ -116,13 +140,13 @@ namespace Relay.Game
         {
             SnapshotMessage newest = now.Client.State.Newest;
             int id = now.Client.HeroId;
+            // The answer to the first press is still on its way. The second one does nothing.
+            if (slot == pressed && (isJustPressed || clock - pressedAt < PressSeconds)) return;
             if (newest?.Own == null || HeroKit.Of(now.Client, id).Ability(slot)?.ControlTick != 0 || !now.Own.Buttons[(int)slot].IsReady || now.Client.Own?.Cast != null) return;
             if (!Interpolation.TryFind(poses, id, out HeroPose hero) || !hero.IsAlive) return;
             for (int i = 0; i < newest.Own.Statuses.Count; i++)
                 if (newest.Own.Statuses[i].Kind == StatusKind.Stun && newest.Own.Statuses[i].EndTick > newest.Tick) return;
-            (session, heroes, me, ear) = (now, poses, id, hero.Position);
-            Begin(id, MoveOf(slot), 0);
-            (pressed, pressedAt) = (slot, clock);
+            (pressed, isJustPressed) = (slot, true);
         }
 
         /// <summary>Call it every frame, when everybody has his place.</summary>
@@ -141,6 +165,7 @@ namespace Relay.Game
             player.Tell(seconds);
             frame++;
             if (Interpolation.TryFind(poses, me, out HeroPose own)) ear = own.Position;
+            PlayAsked();
 
             if (stage != null)
                 for (int i = 0; i < stage.Cues.Count; i++) Read(stage.Cues[i]);

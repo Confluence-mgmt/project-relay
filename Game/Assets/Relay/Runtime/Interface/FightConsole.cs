@@ -20,8 +20,13 @@ namespace Relay.Game
 
         private const float ShortBelow = 0.66f; // at 1280 x 720 the whole line still fits
 
+        private const float Plain = Below + Tall + 2f * Edge + 4f + SignTall;
+
         /// <summary>From the lower edge of the picture up to the console, for 1080 lines. The lines above it count from here.</summary>
-        public const float Height = Below + Tall + 2f * Edge + 4f + SignTall;
+        public static float Height { get; private set; }
+
+        private DressedConsole dressed; // null: the plain one below
+        private readonly float[] pressed = new float[AbilitySlots.Count], justReady = new float[AbilitySlots.Count];
 
         /// <summary>The place for the stats, left of the portrait. Nothing is drawn there until there are any.</summary>
         public const float StatsWidth = GoldWidth;
@@ -33,9 +38,25 @@ namespace Relay.Game
         private readonly KeptText[] waits = KeptText.Many(2 * AbilitySlots.Count), charges = KeptText.Many(AbilitySlots.Count), opens = KeptText.Many(AbilitySlots.Count);
         private readonly KeptText life = new KeptText(), level = new KeptText(), nextLevel = new KeptText(), gold = new KeptText(), gain = new KeptText();
 
+        public FightConsole() => Height = Plain;
+
+        /// <summary>From now on in the new look (docs/design/SCREEN-IN-UNITY.md). Nothing but the painting is another one.</summary>
+        public void Dress(PartPen with) => dressed = new DressedConsole(with);
+
+        /// <summary>The new look and what it shows. Null: this one is still the plain one.</summary>
+        public ConsoleState Dressed => dressed?.State;
+
+        public void Destroy()
+        {
+            dressed?.Destroy();
+            dressed = null;
+            Height = Plain;
+        }
+
         /// <summary>For a new match.</summary>
         public void Forget()
         {
+            dressed?.Forget();
             for (int i = 0; i < AbilitySlots.Count; i++)
             {
                 pressedAt[i] = castAt[i] = readyAt[i] = -10f;
@@ -52,6 +73,12 @@ namespace Relay.Game
         /// <param name="panel">Of a whole match. In a duel there is no gold, no level and no item.</param>
         public void Draw(HudPen pen, Rect area, DuelSession session, IReadOnlyList<HeroBar> bars, MatchPanel panel)
         {
+            for (int i = 0; i < session.Own.Buttons.Count; i++) Follow(session.Own.Buttons[i]);
+            if (dressed != null)
+            {
+                DrawDressed(pen, area, session, bars, panel);
+                return;
+            }
             float unit = pen.Scale;
             var middle = new Rect(area.center.x - Middle * unit / 2f, area.yMax - (Below + Edge + Tall) * unit, Middle * unit, Tall * unit);
             float left = panel.IsMatch ? Tall + Look.Gap + Edge : Edge, right = panel.IsMatch ? Items + GoldWidth + 2f * Look.Gap + Edge : Edge;
@@ -75,6 +102,28 @@ namespace Relay.Game
             for (int i = 0; i < 6; i++) pen.DrawHollow(pen.Place(middle, Middle + Look.Gap + i % 3 * (Slot + 6f), (Tall - 2f * Slot - 6f) / 2f + i / 3 * (Slot + 6f), Slot, Slot));
             DrawGold(pen, pen.Place(middle, Middle + 2f * Look.Gap + Items, 0f, GoldWidth, Tall), panel);
         }
+
+        private void DrawDressed(HudPen pen, Rect area, DuelSession session, IReadOnlyList<HeroBar> bars, MatchPanel panel)
+        {
+            for (int i = 0; i < AbilitySlots.Count; i++) (pressed[i], justReady[i]) = (Mathf.Max(Fading(pressedAt[i]), Fading(castAt[i])), Fading(readyAt[i]));
+            dressed.Draw(area, session, bars, panel, pressed, justReady);
+            float unit = pen.Scale, scale = DressedConsole.ScaleOf(area);
+            Height = DressedConsole.Tall * scale / unit;
+            // In words, until there are pictures for them. Over the health, where the drawing has its signs.
+            float wide = session.Own.Effects.Count * (Sign + 4f) - 4f;
+            DrawSigns(pen, new Rect(area.center.x + 63f * scale - wide * unit / 2f, area.yMax - Height * unit + (SignTall + 4f + Edge) * unit, 0f, 0f), session.Own.Effects);
+        }
+
+        // When it is ready again it flashes once.
+        private void Follow(in SkillButton button)
+        {
+            int slot = (int)button.Slot;
+            bool isWaiting = IsWaiting(button);
+            if (wasWaiting[slot] && !isWaiting) readyAt[slot] = Time.unscaledTime;
+            wasWaiting[slot] = isWaiting;
+        }
+
+        private static bool IsWaiting(in SkillButton button) => !button.IsReady && !button.IsMissing;
 
         private void DrawLife(HudPen pen, Rect where, IReadOnlyList<HeroBar> bars, int id, int shield)
         {
@@ -131,9 +180,7 @@ namespace Relay.Game
         {
             float unit = pen.Scale;
             int slot = (int)button.Slot;
-            bool isWaiting = !button.IsReady && !button.IsMissing;
-            if (wasWaiting[slot] && !isWaiting) readyAt[slot] = Time.unscaledTime;
-            wasWaiting[slot] = isWaiting;
+            bool isWaiting = IsWaiting(button);
 
             bool isUsable = button.IsReady && !button.IsHeld && !button.IsMissing, isLit = isUsable || button.IsRunning;
             Color ground = isLit ? Look.Lit : Look.Hollow;
@@ -167,7 +214,7 @@ namespace Relay.Game
 
         private static float Fading(float since) => 1f - Mathf.Clamp01((Time.unscaledTime - since) / FlashSeconds);
 
-        private static string LifeLine(long all)
+        internal static string LifeLine(long all)
         {
             long shield = all % 100_000, both = all / 100_000;
             return shield > 0 ? $"{both / 100_000} / {both % 100_000}   + {shield} shield" : $"{both / 100_000} / {both % 100_000}";

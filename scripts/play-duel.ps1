@@ -27,6 +27,8 @@ param(
     [switch]$RealKit,
     # Also shows how well the own hero was guessed. Only for us who build it.
     [switch]$Test,
+    # Draws the console in the middle below in the new look (docs/design/SCREEN-IN-UNITY.md).
+    [switch]$NewLook,
     # Do not wait for Enter after a problem.
     [switch]$NoPause,
     [ValidateRange(1024, 65535)]
@@ -237,6 +239,7 @@ function Start-Window([int]$Seat, [string]$Log, [string]$Place, [int]$Width, [in
     $called = @()
     if ($Name) { $called = @('-relay-name', $Name) }
     if ($Test) { $called += '-relay-test' }
+    if ($NewLook) { $called += '-relay-new-look' }
     return Start-Program $Game ($called + @('-relay-seat', "$Seat", '-relay-port', "$Port", '-relay-place', $Place, '-relay-kit', $kit, '-relay-map', $map,
         '-screen-fullscreen', '0', '-screen-width', "$Width", '-screen-height', "$Height",
         '-logFile', (Join-Path $Artifacts "duel-$Log.log")))

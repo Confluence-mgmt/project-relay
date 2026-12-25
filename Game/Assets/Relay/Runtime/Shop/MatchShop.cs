@@ -23,6 +23,8 @@ namespace Relay.Game
         private ItemBuild build;
         private bool isSwapped, suggestsSwap;
         private int lastHp;
+        private HeroSpec playing;
+        private int stacks, heads, hunts;
 
         /// <param name="clientNow">Null when there is no match.</param>
         /// <param name="mapNow">The one of the match, or null.</param>
@@ -38,9 +40,19 @@ namespace Relay.Game
             if (client?.Status != ClientStatus.Playing || newest?.Match == null || newest.Match.Phase.Status > MatchStatus.Overtime || !(mapNow()?.Field is MatchField field)) return null;
             if (!(client.State.Seat is int seat) || !(client.Heroes[seat].Stats is HeroStats stats) || !(newest.Find(client.HeroId) is HeroSnapshot own)) return null;
 
-            if (Hero != stats)
+            // What he plays with now, as the server goes by it. A choice that does not count yet changes nothing here.
+            HeroSpec plays = own.Node is ChoiceNode node ? SpecChoice.Of(stats, node) : default;
+            if (Hero != stats || playing.Spec != plays.Spec)
             {
-                (Hero, build) = (stats, ShopAdvice.BuildOf(stats));
+                (Hero, build) = (stats, ShopAdvice.BuildOf(stats, plays.Spec));
+                (isSwapped, suggestsSwap, scores) = (false, false, null); // that was about another list
+                Version++;
+            }
+            SpecSnapshot hunt = newest.Match.Specs[seat];
+            int nowHeads = (hunt.HasHead(0) ? 1 : 0) + (hunt.HasHead(1) ? 1 : 0) + (hunt.HasHead(2) ? 1 : 0);
+            if ((playing.Spec, playing.Upgrade, stacks, heads, hunts) != (plays.Spec, plays.Upgrade, own.Stacks, nowHeads, hunt.HuntsFinished))
+            {
+                (playing, stacks, heads, hunts) = (plays, own.Stacks, nowHeads, hunt.HuntsFinished);
                 Version++;
             }
             if (Level != own.Level || !seen.Equals(newest.Match.Bag))
@@ -54,7 +66,7 @@ namespace Relay.Game
                 Earned = newest.Match.Gold;
                 Advise();
             }
-            if (scores != client.State.Scores) LookAtThem(seat);
+            if (scores != client.State.Scores) LookAtThem(seat, newest.Match);
             // Without an item that gave him health he has less at once. That is no hit.
             if (own.Hp < Math.Min(lastHp, own.MaxHp)) LastHurtTick = newest.Tick;
             lastHp = own.Hp;
@@ -72,8 +84,8 @@ namespace Relay.Game
         public bool IsWalking { get; private set; }
         public int LastHurtTick { get; private set; }
 
-        /// <summary>Nobody has one yet.</summary>
-        public string Spec => null;
+        /// <summary>Null before 2:15.</summary>
+        public string Spec => playing.Spec == SpecId.None ? null : SpecTable.Of(playing.Spec).Name;
 
         public IReadOnlyList<ItemId> Goals { get; private set; }
         public NextPurchase? Next { get; private set; }
@@ -84,7 +96,7 @@ namespace Relay.Game
         private int Earned { get; set; }
         private int adviceFor = -1;
 
-        public void AddOtherStats(List<StatStack> to) { }
+        public void AddOtherStats(List<StatStack> to) => SpecRules.AddShownStats(playing, stacks, heads, hunts, to);
 
         public int PriceNow(ItemId item) => bag.PriceNow(item);
         public ShopRefusal WhyNot(ItemId item) => bag.Clone().Buy(item, Earned, IsOpen);
@@ -105,22 +117,24 @@ namespace Relay.Game
         {
             (client, bag, seen, scores) = (now, new HeroBag(), BagSnapshot.Empty, null);
             (isSwapped, suggestsSwap, lastHp, Hero) = (false, false, 0, null);
+            (playing, stacks, heads, hunts) = (default, 0, 0, 0);
         }
 
         private void Advise()
         {
             Goals = isSwapped ? build.Swapped() : build.Items;
-            Next = ShopAdvice.NextFor(Hero, bag, Earned, isSwapped);
+            Next = ShopAdvice.NextFor(Hero, bag, Earned, isSwapped, playing.Spec);
             adviceFor = Version;
         }
 
         // Their items as they were last seen: the server says no more than that.
-        private void LookAtThem(int own)
+        private void LookAtThem(int own, MatchSnapshot match)
         {
             scores = client.State.Scores;
             looks.Clear();
             for (int seat = 0; seat < scores?.Seats.Count; seat++)
-                if (LineUp.TeamOf(seat) != LineUp.TeamOf(own) && client.Heroes[seat].Stats is HeroStats stats) looks.Add(new EnemyLook(stats, scores.Seats[seat].Items));
+                if (LineUp.TeamOf(seat) != LineUp.TeamOf(own) && client.Heroes[seat].Stats is HeroStats stats)
+                    looks.Add(new EnemyLook(stats, scores.Seats[seat].Items, match.Specs[seat].Node is ChoiceNode node && SpecRules.Heals(SpecChoice.Of(stats, node).Spec)));
             bool suggests = ShopAdvice.SuggestsSwap(build, looks);
             if (suggests == suggestsSwap) return;
             suggestsSwap = suggests;

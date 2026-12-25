@@ -116,22 +116,23 @@ namespace Relay.Sim
         }
 
         /// <summary>
-        /// What the one key buys. His very first part is one that both of his specs need (<see cref="BeforeTheSpec"/>). After that, as long as nobody has a spec, it is
-        /// the build of his left one.
+        /// What the one key buys. His very first part is one that both of his specs need (<see cref="BeforeTheSpec"/>). After that it is the build of
+        /// his spec, and as long as he has none, that of his left one.
         /// </summary>
         /// <param name="isSwapped">Whether he took the order that was suggested to him.</param>
-        public static NextPurchase? NextFor(HeroStats hero, HeroBag bag, int earnedGold, bool isSwapped = false)
+        public static NextPurchase? NextFor(HeroStats hero, HeroBag bag, int earnedGold, bool isSwapped = false, SpecId spec = SpecId.None)
         {
             if (bag == null) throw new ArgumentNullException(nameof(bag));
-            var next = Next(bag, earnedGold, isSwapped ? BuildOf(hero).Swapped() : BuildOf(hero).Items);
+            var next = Next(bag, earnedGold, isSwapped ? BuildOf(hero, spec).Swapped() : BuildOf(hero, spec).Items);
             if (bag.SpentGold != 0 || !bag.IsEmpty || !(next is NextPurchase first) || first.Item == first.Goal) return next;
             ItemId part = BeforeTheSpec(hero)[0];
             return new NextPurchase(part, ItemTable.Of(part).Price, first.Goal);
         }
 
-        /// <summary>The build of his left spec, until specs can be chosen in a match.</summary>
-        public static ItemBuild BuildOf(HeroStats hero)
+        /// <summary>The build of his spec. Before he has one, that of his left one.</summary>
+        public static ItemBuild BuildOf(HeroStats hero, SpecId spec = SpecId.None)
         {
+            if (spec != SpecId.None) return SpecTable.BuildOf(spec);
             foreach (var build in ItemTable.Builds)
                 if (build.Hero == hero) return build;
             throw new ArgumentException("Nothing is recommended for this hero.", nameof(hero));

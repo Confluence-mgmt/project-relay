@@ -63,6 +63,7 @@ namespace Relay.Sim.Tests.World
                 hero.ImmuneEndTick = 119;
             }
             world.Status = MatchStatus.Overtime;
+            world.Choices = world.Choices.Pick(ChoiceClock.OpenTick(ChoiceTier.Branch), 2, new ChoiceNode(ChoiceSide.Right)).Next.Advance(ChoiceClock.DeadlineTick(ChoiceTier.Upgrade)).Next.Apply(2, false).Next;
             AddUnits(world);
             return world;
         }

@@ -67,7 +67,7 @@ namespace Relay.Sim.Tests.World
             }
             else if (path.Contains("._sheet") || path.EndsWith("].Along"))
             {
-                // These only follow from other fields: the sheet from level and items (BuyingTests.The_sheet_always_follows), the way along a rampart from its aim and place.
+                // These only follow from other fields: the sheet from level, items, spec and stacks (BuyingTests and SpecMatchTests.The_sheet_always_follows), the way along a rampart from its aim and place.
             }
             else if (type.IsPrimitive || type.IsEnum)
             {

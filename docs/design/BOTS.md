@@ -51,6 +51,10 @@ On relay-1.37. The average player is that of `docs/design/PLAYTEST.md`. **All on
 - With Braum and Kite the average player still dies more often than he kills, also against beginners. His head plays them badly (Kite walks into fists), so this says little about people. It is the first thing to ask
   Michael in the big test.
 
+**Since T-130 they choose too** (TREES.md). Each goes for one of the four builds of its hero, by chance, and presses one to eight seconds after the cards come. A beginner lets the clock choose, so he always has the left one. A Vanguard shouts at whoever is within
+3 m and keeps his shield up until he has. The steady players of the test choose tough fists and the long bow, and win 58 of 100 against beginners. That was about 70 before: they use only basics and Q, and so get less out of a spec than a bot does. Three
+average people still win at least half of 24. And nobody stands still any more in front of a wall that closes the whole way: he walks up and down.
+
 **Both steps are larger than the ticket asks.** Neighbouring levels should win 75 to 90 of 100. Regular against beginner is far above. Twenty settings were tried: whenever the beginner held
 regular bots to 90, average people won only about half of their matches against him. His being beatable comes first (R110). Strong against regular is a little above, since strong bots no longer die at gates.
 

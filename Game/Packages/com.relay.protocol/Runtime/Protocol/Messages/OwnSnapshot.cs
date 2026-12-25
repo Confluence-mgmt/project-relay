@@ -108,7 +108,7 @@ namespace Relay.Protocol
                 if (shield.Amount < 1 || shield.EndTick < 0) return MessageRefusal.OutOfRange;
             foreach (var status in Statuses)
             {
-                if (status.Kind < StatusKind.Slow || status.Kind > StatusKind.Stun) return MessageRefusal.UnknownEnum;
+                if (status.Kind < StatusKind.Slow || status.Kind > StatusKind.Taunt) return MessageRefusal.UnknownEnum;
                 if (status.AmountBp < 0 || status.EndTick < 0) return MessageRefusal.OutOfRange;
             }
             if (GuardEndTick < 0 || DamageBuff?.BonusBp < 0 || DamageBuff?.EndTick < 0) return MessageRefusal.OutOfRange;

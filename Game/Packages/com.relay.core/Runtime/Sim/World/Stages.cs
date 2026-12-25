@@ -10,13 +10,16 @@ namespace Relay.Sim
     //      Shop *     IEconomyStage.Trade             buys and sells, in the order of the seats
     //      Recall *   IRecallStage.Arrive             whoever has stood long enough is home, before anyone acts
     //      Waves *    ILaneStage.SpawnWaves           the new ones act on this tick already
+    //      Specs *    ISpecStage.Choose               the choices, then the loop makes every sheet that has changed
     //   2. Orders     IMovementStage.ApplyOrders
+    //      Taunts     ISpecStage.Taunt                in place of the orders of whoever is taunted
     //      Casts      ICastingStage.StartCasts        charges back, casts end or are cancelled, new casts begin, guards open
     //      Recall *   IRecallStage.Start              begins, and ends for whoever has a new order or cast
     //      Smith *    ISmithStage.Halt                whoever presses F at him stands still
     //      Attacks    ICombatStage.UpdateAttacks      start, cancel or chase
     //      Reveal     the loop: whoever started an attack or a cast in brush (ruling R14)
     //      Dashes     ICastingStage.MoveDashes
+    //      Trail      ISpecStage.Run                  a faster walk for this tick
     //      Movement   IMovementStage.Move             then dashes land, and everyone who overlaps is pushed apart
     //      Lanes *    ILaneStage.Act                  minions and structures decide, walk, strike and shoot
     //      Camps *    ICampStage.Act                  the same for the jungle
@@ -32,6 +35,7 @@ namespace Relay.Sim
     //      Camps *    ICampStage.AfterHits            what a killed camp gives back
     //      Smith *    ISmithStage.Claim               claims end, break and start
     //      Rewards *  IEconomyStage.Settle            gold, death times, then levels
+    //      Heads *    ISpecStage.Settle               what a kill and a death do to specs
     //      End *      IEndingStage.Judge              has someone won
     //      Close      the tick loop itself: for each hero without HP, clear Order, OrderTargetId, MoveGoal,
     //                 MoveRemainder, the route, Windup, Cast, BufferedCast, Guard, Mark and Trail. Shields, statuses and the damage buff
@@ -48,6 +52,7 @@ namespace Relay.Sim
     //                        wall or a hero, and StartTick when a charge hits), UpdateAttacks (an attack ends a freed brace), loop
     //   BufferedCast         StartCasts, loop
     //   WaitingClaim         the Smith's Halt
+    //   Spec, Memory         ISpecStage. ReleaseAttacks and StartCasts (the arrow after a leap), ReleaseCasts (a shout) and ResolveHits write in Memory through SpecRules
     //   Guard                The Smith's Halt closes a held one. StartCasts opens it, and closes it when a stun cancels its cast (ruling R66), ResolveHits uses it up, loop
     //   DamageBuff           ResolveHits, loop. ReturnHeroes too, as everything a hero had on it
     //   SpeedBuff            ResolveHits (a block with a HasteDef), loop, ReturnHeroes
@@ -288,6 +293,33 @@ namespace Relay.Sim
         /// <para>May change: Hp of living heroes (up to MaxHp), Camps, CampsMemory, <see cref="TickData.Announcements"/>.</para>
         /// </summary>
         void AfterHits(WorldState world, TickData tick);
+    }
+
+    /// <summary>Skill trees: the choices of a match, and what specs do besides hits (docs/design/TREES.md). The rules are in Sim/Choices and Sim/Specs.</summary>
+    public interface ISpecStage
+    {
+        /// <summary>
+        /// Before orders, casts and the sheets of the tick: the clock of the choices, then the picks, then who begins to play with one. That waits for the end of a cast, and
+        /// the dead are no exception.
+        /// <para>May change: <see cref="WorldState.Choices"/>, a hero's spec and with it Hp, HighestMaxHp and Abilities, Cast (one that is over), <see cref="TickData.ChoiceRefusals"/>.</para>
+        /// </summary>
+        void Choose(WorldState world, TickData tick);
+
+        /// <summary>
+        /// After orders, before casts, in every match. Whoever is taunted gets the one who taunted him as his order. It ends when that one falls or gets out of sight.
+        /// <para>May change: Order, OrderTargetId, LostTargetId, WaitingClaim, Statuses (taunts), Memory (the taunt).</para>
+        /// </summary>
+        void Taunt(WorldState world, TickData tick);
+
+        /// <summary>Before everyone moves, in every match. Whoever is on a <see cref="UpgradeId.BloodTrail"/> runs faster on this tick.
+        /// <para>May change: SpeedBuff.</para></summary>
+        void Run(WorldState world, TickData tick);
+
+        /// <summary>
+        /// After <see cref="IEconomyStage.Settle"/>, which says who had a part in which kill: heads, buttons that are ready again, and what a death takes.
+        /// <para>May change: Abilities, Memory.</para>
+        /// </summary>
+        void Settle(WorldState world, TickData tick);
     }
 
     /// <summary>The Smith in the middle of the map. The rules are in Sim/Smith, and T-069 put him into the match.</summary>

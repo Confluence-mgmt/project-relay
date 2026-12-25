@@ -49,7 +49,7 @@ namespace Relay.Sim.Tests.World
     /// Stages that do nothing at all, not even keep the units up to date. A test that is not about a stage puts these in its place, or it
     /// would change with everything that is built into the real one.
     /// </summary>
-    internal sealed class IdleStages : ILaneStage, ICampStage, ISmithStage, IEconomyStage, IEndingStage
+    internal sealed class IdleStages : ILaneStage, ICampStage, ISmithStage, IEconomyStage, IEndingStage, ISpecStage
     {
         void ILaneStage.SpawnWaves(WorldState world, TickData tick) { }
         void ILaneStage.Act(WorldState world, TickData tick) { }
@@ -64,6 +64,10 @@ namespace Relay.Sim.Tests.World
         void IEconomyStage.RunFountains(WorldState world, TickData tick) { }
         void IEconomyStage.Settle(WorldState world, TickData tick) { }
         void IEndingStage.Judge(WorldState world, TickData tick) { }
+        void ISpecStage.Choose(WorldState world, TickData tick) { }
+        void ISpecStage.Taunt(WorldState world, TickData tick) { }
+        void ISpecStage.Run(WorldState world, TickData tick) { }
+        void ISpecStage.Settle(WorldState world, TickData tick) { }
     }
 
     /// <summary>

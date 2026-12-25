@@ -71,6 +71,9 @@ namespace Relay.Tools
         public IReadOnlyList<IReadOnlyDictionary<string, int>> Modes { get; init; } =
             Enumerable.Repeat(new Dictionary<string, int>(), WorldState.SeatCount).ToArray();
 
+        /// <summary>By seat: what he played with at the end. None in a match that was over before 2:15.</summary>
+        public IReadOnlyList<HeroSpec> Specs { get; init; } = new HeroSpec[WorldState.SeatCount];
+
         /// <summary>What was left at the end, in the order of the ids.</summary>
         public IReadOnlyList<int> StructureHp { get; init; } = Array.Empty<int>();
 
@@ -145,6 +148,7 @@ namespace Relay.Tools
                 Seed = seed, Crews = crews, Status = world.Status, Ticks = world.Tick - 1, Checksum = hasher.Checksum, HadOvertime = _hadOvertime, CoreFell = _coreFell,
                 Gold = _gold, Levels = _levels, Items = _items, ItemTicks = _itemTicks, Unspent = world.Heroes.Select(h => h.Bag.PocketGold(world.EconomyMemory.GoldOf(h.Seat))).ToArray(), WorstBehind = _worstBehind, Deaths = _deaths, Takedowns = _takedowns, TakedownTicks = _takedownTicks, UnpaidDeaths = _unpaid,
                 Camps = _camps, LastHits = _lastHits, Orders = _orders, Refused = _refused, Gates = _gates, Modes = _modes,
+                Specs = world.Heroes.Select(h => h.Spec).ToArray(),
                 StructureHp = world.Structures.Select(s => s.State.Hp).ToArray(),
             };
         }

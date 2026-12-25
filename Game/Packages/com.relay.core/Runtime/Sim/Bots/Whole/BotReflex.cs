@@ -73,6 +73,7 @@ namespace Relay.Sim
         {
             var cast = scene.Me.Cast!.Value;
             int age = scene.Tick - cast.StartTick;
+            if (BotKit.IsAboutToShout(scene)) return true;
             Direction.TryFrom(cast.Aim, out var front);
             foreach (var foe in scene.Foes)
             {

@@ -156,6 +156,39 @@ namespace Relay.Protocol.Tests.Messages
             Assert.All(Enum.GetValues<OrderRefusal>().Where(r => r < OrderRefusal.NotAtHome), r => Assert.Equal(ShopRefusal.None, OrderRefusedMessage.ShopReasonOf(r)));
         }
 
+        /// <summary>The choices of all six and the hunt. They cost their bytes only when they change.</summary>
+        [Fact]
+        public void Choices_arrive_as_they_were()
+        {
+            ChoiceNode?[] nodes = { null, new ChoiceNode(ChoiceSide.Left), new ChoiceNode(ChoiceSide.Right), new ChoiceNode(ChoiceSide.Left, ChoiceSide.Left), new ChoiceNode(ChoiceSide.Left, ChoiceSide.Right), new ChoiceNode(ChoiceSide.Right, ChoiceSide.Left), new ChoiceNode(ChoiceSide.Right, ChoiceSide.Right) };
+            MatchSnapshot With(params SpecSnapshot[] specs) => new(1_234, default, Array.Empty<CampTimerSnapshot>(), Array.Empty<HeroReturn>(), Array.Empty<UnitSnapshot>(), specs: specs);
+            var old = Snapshot(600, With(new SpecSnapshot[6]));
+            for (int first = 0; first < nodes.Length; first++)
+            {
+                var hunt = default(HuntState).After(new[] { 4, 6 }, false);
+                var now = Snapshot(602, With(Enumerable.Range(0, 6).Select(seat => new SpecSnapshot(seat, nodes[(first + seat) % nodes.Length], seat == 1 ? hunt : default)).ToArray()));
+                Assert.Equal(nodes[(first + 1) % nodes.Length], now.Match!.Specs[1].Node);
+                Assert.Equal(Dump(now), Dump(Read<SnapshotMessage>(Encode(now))));
+                var delta = Encode(now.DeltaFrom(old));
+                Assert.Equal(Dump(now), Dump(Read<SnapshotMessage>(delta).ApplyTo(old)));
+                Assert.InRange(delta.Length, 0, Nothing + 5);
+            }
+            Assert.Equal(6, old.Match!.Specs.Count);
+            AssertNotSent(MessageRefusal.BadCount, With(new SpecSnapshot[5]));
+        }
+
+        [Fact]
+        public void A_hunt_is_told_by_seat()
+        {
+            // A Red hunter: her enemies are heroes 1 to 3. A Blue one: 4 to 6.
+            var red = new SpecSnapshot(5, null, default(HuntState).After(new[] { 3 }, false));
+            Assert.Equal((0, false, false, true), (red.HuntsFinished, red.HasHead(0), red.HasHead(1), red.HasHead(2)));
+            var state = default(HuntState).After(new[] { 4, 5, 6 }, false).After(new[] { 5 }, false);
+            var blue = new SpecSnapshot(1, null, state);
+            Assert.Equal((1, false, true, false), (blue.HuntsFinished, blue.HasHead(0), blue.HasHead(1), blue.HasHead(2)));
+            Assert.False(blue.HasHead(3) || blue.HasHead(-1));
+        }
+
         /// <summary>A level gives more HP than the hero was made with. Without the new maximum the codec refuses him, and the server ends the match.</summary>
         [Fact]
         public void A_hero_with_levels_at_full_hp_arrives()

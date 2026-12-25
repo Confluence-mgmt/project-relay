@@ -16,6 +16,7 @@ namespace Relay.Sim
         public ICampStage Camps { get; set; } = new CampStage();
         public ISmithStage Smith { get; set; } = new SmithStage();
         public IEconomyStage Economy { get; set; } = new EconomyStage();
+        public ISpecStage Specs { get; set; } = new SpecStage();
         public IEndingStage Ending { get; set; } = new EndingStage();
     }
 }

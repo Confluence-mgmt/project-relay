@@ -11,17 +11,20 @@ namespace Relay.Tools
     {
         /// <param name="name">Their random numbers follow it, so the same crew plays the same on the other side.</param>
         /// <param name="heroes">Solo, jungle, carry. Null for three Jinwoos.</param>
-        public BotCrewSheet(string name, BotSkill skill, IReadOnlyList<HeroSheet>? heroes = null)
+        /// <param name="specs">For each of them. Null for one of his own.</param>
+        public BotCrewSheet(string name, BotSkill skill, IReadOnlyList<HeroSheet>? heroes = null, IReadOnlyList<ChoiceNode?>? specs = null)
         {
             Name = name;
             Skill = skill;
             Heroes = heroes ?? Enumerable.Repeat(HeroSheet.Jinwoo, 3).ToArray();
+            Specs = specs ?? new ChoiceNode?[3];
             if (Heroes.Count != 3) throw new ArgumentException("A crew is three heroes.", nameof(heroes));
         }
 
         public string Name { get; }
         public BotSkill Skill { get; }
         public IReadOnlyList<HeroSheet> Heroes { get; }
+        public IReadOnlyList<ChoiceNode?> Specs { get; }
     }
 
     /// <summary>A hero and what to call it. New ones go into <see cref="All"/>, and nothing else changes here.</summary>
@@ -65,7 +68,7 @@ namespace Relay.Tools
             var crews = new[] { blue, red };
             var simulation = new Simulation(seed, crews.SelectMany(c => c.Heroes).Select(h => h.Def).ToArray(), map);
             var bots = new MatchBots(map, Enumerable.Range(0, WorldState.SeatCount).Select(seat =>
-                new BotPlayer(seat, MatchBots.RoleOf(seat), crews[seat / 3].Skill, seed, $"{crews[seat / 3].Name}-{seat % 3}")).ToArray());
+                new BotPlayer(seat, MatchBots.RoleOf(seat), crews[seat / 3].Skill, seed, $"{crews[seat / 3].Name}-{seat % 3}", plan: crews[seat / 3].Specs[seat % 3])).ToArray());
             var counter = new MatchCounter();
             var world = simulation.World;
 

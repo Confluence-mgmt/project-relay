@@ -18,7 +18,7 @@ namespace Relay.Sim
             Next(world, hero) is NextPurchase next && next.Price <= Gold(world, hero) && Gold(world, hero) * 100L >= ItemTable.Of(next.Goal).Price * (long)TripPercent;
 
         private static NextPurchase? Next(WorldState world, HeroState hero) =>
-            hero.Def.Stats is HeroStats stats ? ShopAdvice.NextFor(stats, hero.Bag, world.EconomyMemory.GoldOf(hero.Seat)) : null;
+            hero.Def.Stats is HeroStats stats ? ShopAdvice.NextFor(stats, hero.Bag, world.EconomyMemory.GoldOf(hero.Seat), spec: hero.Spec.Spec) : null;
 
         private static int Gold(WorldState world, HeroState hero) => hero.Bag.PocketGold(world.EconomyMemory.GoldOf(hero.Seat));
     }

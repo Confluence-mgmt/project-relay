@@ -21,12 +21,19 @@ namespace Relay.Sim.Tests.Bots
         /// <summary>What he decided a third of a second ago.</summary>
         public Command? Play(WorldState world)
         {
+            // He chooses too, a third of a second late as with everything: the fists that go first into the wave get the tough spec, the arrows the long bow.
+            if (world.Choices.Offer(world.Tick, _seat) is ChoiceTier tier && world.Tick == ChoiceClock.OpenTick(tier) + LateTicks)
+            {
+                int side = _seat % 3 == 2 ? 2 : 1;
+                _lastSequence = Math.Max(_lastSequence, world.Seats[_seat].LastSequence) + 1;
+                return new Command(_seat, _lastSequence, 0, Verb.Choose, (tier == ChoiceTier.Upgrade ? 2 : 0) + side, 0, 0);
+            }
             _orders.Enqueue(world.Tick % OrderEvery == _seat ? Decide(world) : null);
             // The one key of the shop, between two orders. The others have it too.
             var hero = world.Heroes[_seat];
             int gold = world.EconomyMemory.GoldOf(_seat);
             if (world.Tick % OrderEvery == (_seat + 5) % OrderEvery && HeroBag.IsOpen(hero.IsAlive, hero.Position, new Vec2(_side * 68_000, 0))
-                && ShopAdvice.NextFor(hero.Def.Stats!, hero.Bag, gold) is NextPurchase next && next.Price <= hero.Bag.PocketGold(gold))
+                && ShopAdvice.NextFor(hero.Def.Stats!, hero.Bag, gold, spec: hero.Spec.Spec) is NextPurchase next && next.Price <= hero.Bag.PocketGold(gold))
             {
                 if (_orders.Count > LateTicks) _orders.Dequeue();
                 _lastSequence = Math.Max(_lastSequence, world.Seats[_seat].LastSequence) + 1;

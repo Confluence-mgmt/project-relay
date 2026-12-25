@@ -326,8 +326,12 @@ namespace Relay.Server
                 var timer = c.State.TimerFor(Team);
                 return new CampTimerSnapshot(c.Id, timer.Kind, timer.ReturnTick);
             });
-            return new MatchSnapshot(MatchBooks.GoldOf(world, seat), MatchBooks.PhaseOf(world), timers, MatchBooks.ReturnsOf(world), units, BagSnapshot.From(world.Heroes[seat].Bag));
+            return new MatchSnapshot(MatchBooks.GoldOf(world, seat), MatchBooks.PhaseOf(world), timers, MatchBooks.ReturnsOf(world), units, BagSnapshot.From(world.Heroes[seat].Bag), SpecsOf(world));
         }
+
+        // The one place where a pick of the enemy could get out before its time.
+        private SpecSnapshot[] SpecsOf(WorldState world) =>
+            Array.ConvertAll(world.Heroes, h => new SpecSnapshot(h.Seat, SpecChoice.KnownTo(Team, world.Choices, world.Tick, h.Seat), h.Spec.Spec == SpecId.Hunter ? h.Memory.Hunt : default));
 
         private int Name(int entityId) => Sees(entityId) ? _names.NameOf(entityId) : EntityIds.None;
 

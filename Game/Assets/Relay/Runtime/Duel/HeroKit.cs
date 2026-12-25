@@ -19,7 +19,8 @@ namespace Relay.Game
             [HeroKind.Vex] = new[] { "Twin Cut", "Shed", "Lunge", "Afterimage" },
         };
 
-        public static HeroDef Of(MatchClient client, int heroId) => client.Heroes == null || !EntityIds.IsHero(heroId) ? Guess : client.Heroes[heroId - EntityIds.FirstHero];
+        /// <summary>With his spec: it changes how far, how fast and how often.</summary>
+        public static HeroDef Of(MatchClient client, int heroId) => client.KitOf(heroId) ?? Guess;
 
         public static HeroKind KindOf(HeroDef kit) => HeroKinds.Of(kit) ?? HeroKind.Jinwoo;
 

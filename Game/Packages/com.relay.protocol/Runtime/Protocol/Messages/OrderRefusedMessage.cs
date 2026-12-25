@@ -34,6 +34,7 @@ namespace Relay.Protocol
             RejectReason.AimOutsideMap => OrderRefusal.OutsideMap,
             RejectReason.RateLimited => OrderRefusal.TooMany,
             RejectReason.UnknownLane => OrderRefusal.NoSuchLane,
+            RejectReason.UnknownChoice => OrderRefusal.NoSuchChoice,
             _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "This reason has no number on the wire."),
         };
 
@@ -61,7 +62,7 @@ namespace Relay.Protocol
 
         internal override MessageRefusal Check()
         {
-            if (Reason < OrderRefusal.UnknownVerb || Reason > OrderRefusal.NoTrail) return MessageRefusal.UnknownEnum;
+            if (Reason < OrderRefusal.UnknownVerb || Reason > OrderRefusal.CannotChoose) return MessageRefusal.UnknownEnum;
             return Sequence >= 1 ? MessageRefusal.None : MessageRefusal.OutOfRange;
         }
 
@@ -130,5 +131,11 @@ namespace Relay.Protocol
 
         /// <summary>There was no leap a moment ago that could be repeated.</summary>
         NoTrail = 20,
+
+        /// <summary>There is no such choice.</summary>
+        NoSuchChoice = 21,
+
+        /// <summary>There is nothing to choose now, or he has chosen.</summary>
+        CannotChoose = 22,
     }
 }

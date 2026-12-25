@@ -60,7 +60,7 @@ namespace Relay.Sim
         }
 
         private static ShopRefusal BuyNext(HeroState hero, HeroBag bag, int earned, bool isOpen, bool isSwapped) =>
-            hero.Def.Stats is HeroStats stats && ShopAdvice.NextFor(stats, bag, earned, isSwapped) is NextPurchase next
+            hero.Def.Stats is HeroStats stats && ShopAdvice.NextFor(stats, bag, earned, isSwapped, hero.Spec.Spec) is NextPurchase next
                 ? bag.Buy(next.Item, earned, isOpen)
                 : ShopRefusal.NothingThere;
 

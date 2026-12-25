@@ -170,6 +170,33 @@ No kit exists, and nothing here was played. The ticket that builds the hero meas
 
 **Gone:** Hammer, Warden and Guide. Two jobs for each hero are enough to choose from, and nobody has to learn fifteen of them. Warden's leap to a friend is a good idea for a later hero.
 
+## Alive since T-130
+
+All twelve builds of Jinwoo, Braum and Kite play in a match (rules `relay-1.45`, protocol 15). What a spec does stands in `Sim/Specs`, and there alone. The match only asks it:
+
+| Where | What |
+|---|---|
+| `SpecKits` | The kit with the numbers of the spec: reach, ticks, cooldowns. `HeroState.Def` is always this one, so bots, client and tools read it without knowing of specs |
+| `SpecStage` | The choice, the taunt, the shout, Blood Trail, heads and gifts of a kill |
+| `SpecHits` in `CombatStage` | Before, blocked and after for every hit of a hero on a hero. Stings and what a Sweep gives back come after the last hit of the tick |
+| `Verb.Choose` | 1 and 2 are the specs, 3 and 4 the upgrades. `TeamView.SpecsOf` is the only place that tells of a pick, and it asks `SpecChoice.KnownTo` |
+| `MatchSpecs` | Reads all this for the window of T-117 |
+
+**Open:** no items yet (T-123), so what a spec does to them could not be measured. Attack speed of the sheet comes with T-112: until then the slower bow of Longbow stands in `SpecKits`. The chain is a sure crit whatever chance does
+elsewhere (T-127). Bleeding, the second lance and all of Sable, Vex and Mira wait for their heroes. An arrow that flies when a spec begins hurts by the new numbers. Orders during a taunt are lost.
+
+Measured without items. **Matches:** 900 of regular and 900 of strong bots, who choose by chance. It counts only when the same hero had the other spec on the other side (about 450, give or take 5). **Fights:** three against three to the end, 6,000 for each number,
+give or take 1.3, same specs for the other two.
+
+| | Regular bots | Strong bots | Fight at level 3 | 5 | 7 | 10 |
+|---|---:|---:|---:|---:|---:|---:|
+| Iron Body : Killing Blow | 50 : 50 | 50 : 50 | 55 : 45 | 55 : 45 | 56 : 44 | 56 : 44 |
+| Warrior : Vanguard | 49 : 51 | 51 : 49 | 46 : 54 | 46 : 54 | 44 : 56 | 45 : 55 |
+| Hunter : Longbow | 54 : 46 | **58 : 42** | 48 : 52 | 51 : 49 | 50 : 50 | 51 : 49 |
+
+Everything is within 40 to 60. Hunter with strong bots is the one to watch. The fights had no kills that count for the hunt or for *Next!*, because they are played without a field. The matrix of the plain heroes did not change. With specs it finds only new cases
+of flags that it knows (one tick decides, a shot after death), and nobody has judged them yet: that is ticket G below.
+
 ## What our simulation says
 
 The two benches are explained in `ITEMS.md`. Builds are the recommended ones. Jinwoo's held block and quick dragon (T-092) are in it.

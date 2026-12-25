@@ -94,7 +94,7 @@ namespace Relay.Sim
             _maxCommands = maxCommands;
 
             var world = simulation.World;
-            _heroDefs = Array.ConvertAll(world.Heroes, h => h.Def);
+            _heroDefs = Array.ConvertAll(world.Heroes, h => h.Kit);
             ulong start = ReplayVerifier.Checksum(world);
             // Whoever plays the replay gets structures and camps from the map, so without the right one it would be another match.
             var expected = new WorldState(world.Seed, _heroDefs);
@@ -137,6 +137,7 @@ namespace Relay.Sim
             if (_map != null && !isOnMap) throw new InvalidOperationException($"The simulation was made without the map {_map.Name}, so the replay would be wrong.");
             if (_map == null && isOnMap) _mapName = NamedMap.Unnamed;
             foreach (var accepted in tick.Commands) _commands.Add(new ReplayCommand(_tick, accepted));
+            foreach (var accepted in tick.ChoiceCommands) _commands.Add(new ReplayCommand(_tick, accepted));
             foreach (var accepted in tick.SmithCommands) _commands.Add(new ReplayCommand(_tick, accepted));
             foreach (var accepted in tick.ShopCommands) _commands.Add(new ReplayCommand(_tick, accepted));
             if (tick.Rejections.Count > 0) AddRefused(arrived, tick.Rejections);

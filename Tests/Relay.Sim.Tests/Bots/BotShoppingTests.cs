@@ -26,7 +26,9 @@ namespace Relay.Sim.Tests.Bots
             int dearest = ItemTable.All.Max(i => i.Price);
             Assert.All(world.Heroes, h =>
             {
-                var build = ShopAdvice.BuildOf(h.Def.Stats!).Items;
+                // Before 2:15 he buys for his left spec, after that for the one he took.
+                Assert.NotEqual(SpecId.None, h.Spec.Spec);
+                var build = ShopAdvice.BuildOf(h.Def.Stats!).Items.Concat(ShopAdvice.BuildOf(h.Def.Stats!, h.Spec.Spec).Items).ToArray();
                 Assert.All(h.Bag.Slots.Where(i => i != ItemId.None), i => Assert.True(build.Contains(i) || build.Any(b => IsIn(b, i)), $"seat {h.Seat} has {i}"));
                 Assert.True(h.Bag.SpentGold > ItemTable.StartGold, $"seat {h.Seat} has spent {h.Bag.SpentGold}");
                 Assert.InRange(h.Bag.PocketGold(world.EconomyMemory.GoldOf(h.Seat)), 0, dearest);

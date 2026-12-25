@@ -199,6 +199,32 @@ namespace Relay.Sim
             }
         }
 
+        /// <summary>The same for a screen, which knows only what everybody can see of him. What the specs of others did to him is not in it.</summary>
+        /// <param name="shown"><see cref="HeroState.ShownStacks"/>.</param>
+        public static void AddShownStats(HeroSpec spec, int shown, int heads, int huntsFinished, List<StatStack> to)
+        {
+            if (to == null) throw new ArgumentNullException(nameof(to));
+            if (spec.Spec == SpecId.None) return;
+            to.Add(new StatStack(SpecTable.Of(spec.Spec).Stats));
+            if (shown > 0 && spec.Spec == SpecId.IronBody) to.Add(new StatStack(SpecTable.IronLayer, shown));
+            if (shown > 0 && spec.Spec == SpecId.Warrior) to.Add(new StatStack(SpecTable.RageStack, shown));
+            if (heads > 0) to.Add(new StatStack(SpecTable.HuntHead, heads));
+            if (huntsFinished > 0) to.Add(new StatStack(SpecTable.HuntFinished, huntsFinished));
+        }
+
+        /// <summary>For the shop: whoever plays against this one may want to cut healing.</summary>
+        public static bool Heals(SpecId spec) => spec == SpecId.Warrior || spec == SpecId.Healer;
+
+        /// <summary>
+        /// A number that is another one whenever <see cref="AddStats"/> adds something else, so that a sheet is made anew only then.
+        /// </summary>
+        internal static int StackKey(HeroSpec spec, SpecMemory memory, int now)
+        {
+            int own = spec.Spec == SpecId.IronBody ? memory.Layers.CountBefore(now) : spec.Spec == SpecId.Warrior ? memory.Rage.CountBefore(now)
+                : spec.Spec == SpecId.Hunter ? 4 * memory.Hunt.Finished + memory.Hunt.Heads : 0;
+            return ((own * 8 + memory.PiercedStacks.CountBefore(now)) * 8 + memory.Blessings.CountBefore(now)) * 1_000 + (int)spec.Spec;
+        }
+
         /// <summary>How far the basic of this hero reaches.</summary>
         public static int ReachMm(HeroStats hero, HeroSpec spec) =>
             hero.RangeMm + (spec.Spec == SpecId.Hunter ? SpecTable.HunterReachMm : spec.Spec == SpecId.Longbow ? SpecTable.LongbowReachMm : 0);

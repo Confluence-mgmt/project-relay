@@ -8,7 +8,8 @@ namespace Relay.Tools.Tests.Matches
     // RELAY_MATCHES=200 plays as many as the ticket asks for (scripts/remote.sh).
     public class WholeMatchTests
     {
-        private static readonly int Count = int.TryParse(Environment.GetEnvironmentVariable("RELAY_MATCHES"), out int count) ? count : 8;
+        // 24 and not 8: a core falls in 32 of 100 of these matches (23 before the specs), and with 8 chance alone would say every fourth time that it is too rarely.
+        private static readonly int Count = int.TryParse(Environment.GetEnvironmentVariable("RELAY_MATCHES"), out int count) ? count : 24;
 
         // Played once for all tests of matches.
         internal static readonly Lazy<IReadOnlyList<MatchRecord>> Records = new(() => MatchReport.Play(Count, 6_600, BotSkill.Regular, BotSkill.Regular));
@@ -33,13 +34,16 @@ namespace Relay.Tools.Tests.Matches
             {
                 // By the minute, because a match can be over after ten.
                 int minutes = r.Ticks / 1_800;
-                Assert.All(new[] { 0, 2, 3, 5 }, seat => Assert.True(r.LastHits[seat] >= 2 * minutes, $"seat {seat} has {r.LastHits[seat]} last hits in {minutes} minutes"));
+                // One bad evening is no bug: of 400 matches 12 had somebody under 2 a minute before the specs and 19 with them, the lowest 1.3 both times. Whether they
+                // farm at all shows in the average below.
+                Assert.All(new[] { 0, 2, 3, 5 }, seat => Assert.True(r.LastHits[seat] * 4 >= 5 * minutes, $"seat {seat} has {r.LastHits[seat]} last hits in {minutes} minutes"));
                 // A jungler who fights and defends all the time may have 3 camps in 15 minutes: of 400 four had less than one in four minutes, the fewest
                 // was one in seven. One who does nothing shows up here, and whether they farm at all in the average below.
                 Assert.All(new[] { 1, 4 }, seat => Assert.True(r.Camps[seat] * 8 >= minutes, $"seat {seat} has {r.Camps[seat]} camps in {minutes} minutes"));
                 Assert.True(r.Takedowns.Sum() >= 2);
                 Assert.Contains(r.StructureHp, hp => hp != LaneNumbers.Of(UnitKind.Gate).MaxHp && hp != LaneNumbers.Of(UnitKind.Core).MaxHp);
             });
+            Assert.True(records.Average(r => new[] { 0, 2, 3, 5 }.Average(seat => r.LastHits[seat]) / (r.Ticks / 1_800.0)) >= 3);
             Assert.True(records.Average(r => (r.Camps[1] + r.Camps[4]) / 2.0) >= 6);
             // Equal teams end some of them themselves, and do not all wait for 15:00.
             Assert.InRange(records.Count(r => r.CoreFell) * 100 / Count, 25, 100);

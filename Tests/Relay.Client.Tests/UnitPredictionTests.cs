@@ -398,7 +398,7 @@ namespace Relay.Client.Tests
                 if (frame % 400 == 0) match.Client.Attack(target);
                 if (frame % 400 == 300) match.Client.Move(OnRoad - new Vec2(1_000, 0));
                 match.Run(5);
-                if (snapshots.Count == 0 || snapshots[^1] != match.Newest) snapshots.Add(match.Newest);
+                if (snapshots.Count == 0 || snapshots[^1].Tick != match.Newest.Tick) snapshots.Add(match.Newest.Copy());
             }
             Assert.Equal(80, match.Small.Minions.Length);
             Assert.Equal(0, match.Own.Faults);

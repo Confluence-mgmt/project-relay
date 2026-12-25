@@ -388,7 +388,9 @@ It is more than one tick 30 times a second, because every snapshot makes the cli
 The server plays the same rules. A tick of a whole match with bots makes 2.1 KB instead of 4.3, and takes as long as before (32 µs, both on one machine in turns).
 What is left there are lanes, camps, shots and deaths.
 
-**Not touched:** reading a snapshot makes about 146 KB a second in the client, now by far the largest part. That is `Relay.Protocol` and `ClientState`, not the guess.
+**Reading snapshots (T-151)** made another 146 KB a second in the same fight, and makes nothing any more. A client writes over the snapshots that have left `ClientState.Recent`
+and that no later one builds on (`SnapshotPool`). So whoever keeps one longer than a frame takes a `Copy()`. Not a byte on the wire has changed. `SnapshotGarbageTests` looks
+after both. What still makes something new are messages about events, a few dozen bytes each, and the packets with orders.
 
 `QuietGuessTests` fails when one lambda, list or array comes back. `ReusedTickTests` compares everything a tick says with one that is made anew each time.
 

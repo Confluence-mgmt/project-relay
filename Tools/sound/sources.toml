@@ -1,7 +1,7 @@
 # Where the recordings come from. Checked 23 December 2026, before the first commit (ruling R104).
 # Read by us: README.md and LICENSE of the maker's own repository at the commit below, its page about the library, and its history: every file listed here was put
 # there by the maker's own account in March 2018 (VCSL 0.1.0b and 0.1.0d), none came from an outside contributor.
-# Seven of the 20 (three Cajon, three slapstick, one Darbuka) were renamed there in April and May 2018 by an outside helper, Peter Eastman, without a changed byte:
+# Seven of the 21 (three Cajon, three slapstick, one Darbuka) were renamed there in April and May 2018 by an outside helper, Peter Eastman, without a changed byte:
 # the fingerprints before and after are the same. Each file here is byte for byte the maker's.
 # CC0 asks for no credit. We name them all the same.
 maker = "Versilian Studios LLC (Sam Gossner)"
@@ -74,3 +74,6 @@ sha256 = "c1fef8439ef3e5c1db60c074255fc072807bde049026ef9e3b199deb75acc1e8"
 [files.slapstick_rr3]
 path = "Idiophones/Struck Idiophones/Slapstick/slapstick_rr3.wav"
 sha256 = "ff174981835a265ad48c922d5bd5914d1a1a45c8d13e0f4ad979f8b7e1335731"
+[files.HDrumL_Hit_v3_rr1_Sum]
+path = "Membranophones/Struck Membranophones/Frame Drum/HDrumL_Hit_v3_rr1_Sum.wav"
+sha256 = "e0fa5a60d459df12fa2e79080fc2db514e58a70a47d3300c5363d6ad113dfd0c"

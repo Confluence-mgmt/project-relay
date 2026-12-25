@@ -57,6 +57,7 @@ namespace Relay.Sim
     //   Shields, Statuses    ResolveHits, loop. New shields go in through HeroEffects.GiveShield, which keeps the
     //                        order, the limit of 30% of MaxHp and the ShieldGained event
     //   Ramparts             StartCasts (the seam), loop (those that fall)
+    //   Beacons, Resonances  StartCasts (a new one, and the jump that uses a beacon up), loop (those that are over)
     //   Projectiles          ReleaseCasts and the Smith (FireShot), FlyShots (RememberHit, RemoveProjectile)
     //   FollowingShots       ReleaseAttacks (FireFollowingShot), FlyShots (moves and removes them)
     //   Windup               as before, and StartCasts when a guard cancels it
@@ -80,7 +81,7 @@ namespace Relay.Sim
     //   SmithMemory          the Smith's own stage. ResolveHits: when a hero blocks his wave
     //   LanesMemory and      each its own stage. New fields for it go in there, or into MinionPath and CampPath, and not
     //   the other three      into the shared types
-    //   Hp of a hero         down only in ResolveHits. Up in ReturnHeroes, RunFountains, Settle and the camps' AfterHits
+    //   Hp of a hero         down only in ResolveHits. Up there too, by TickData.Heals after all hits, and in ReturnHeroes, RunFountains, Settle and the camps' AfterHits
     //
     // How a unit hurts someone: it takes a cast id when its attack starts, keeps it in CastId, and on release adds a PendingHit
     // or calls WorldState.FireShot or FireFollowingShot. Never lower HP in any other way: ResolveHits is where guards, shields,

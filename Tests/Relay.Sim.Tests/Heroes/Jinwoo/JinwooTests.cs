@@ -473,7 +473,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.True(verdict.Outcome == ReplayOutcome.Match, verdict.Message);
 
             // It was worth playing: all that a Jinwoo can do was done, on every button, to the end. With other rules another seed may be needed for that.
-            var notHis = new[] { SimEventKind.ShieldGained, SimEventKind.ShieldDamaged, SimEventKind.StatusApplied, SimEventKind.Marked };
+            var notHis = new[] { SimEventKind.ShieldGained, SimEventKind.ShieldDamaged, SimEventKind.StatusApplied, SimEventKind.Marked, SimEventKind.HealthGained };
             foreach (var slot in Enum.GetValues<AbilitySlot>())
                 Assert.InRange(events.Count(e => e.Kind == SimEventKind.CastStarted && e.Amount == (int)slot), 20, ticks);
             Assert.Equal(Enum.GetValues<SimEventKind>().Except(notHis), events.Select(e => e.Kind).Distinct().Order());
@@ -481,7 +481,7 @@ namespace Relay.Sim.Tests.Heroes.Jinwoo
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("57b83c3ef6265d2f", original[^1].ToString("x16"));
+            Assert.Equal("547cfefe864056ff", original[^1].ToString("x16"));
         }
 
         [Fact]

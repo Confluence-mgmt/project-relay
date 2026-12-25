@@ -88,7 +88,7 @@ namespace Relay.Game
             if (newest.Own == null || kit().Ability(slot) == null) return false;
             // When the server reads it.
             int tick = Math.Max(newest.Tick, own != null && own.IsPredicting ? (int)own.Tick : 0);
-            AbilityState state = newest.Own.Abilities[(int)slot];
+            AbilityState state = newest.ButtonOf(kit(), slot);
             if (state.IsLocked) return false;
 
             int held = 0, disabled = EndOf(StatusKind.Stun, newest);

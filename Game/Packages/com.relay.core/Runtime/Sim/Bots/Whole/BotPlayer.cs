@@ -86,6 +86,7 @@ namespace Relay.Sim
             var scene = new BotScene(view, me, _role, Skill, Memory);
 
             if (_reflex.Answer(scene) is BotWish step) return step;
+            if (BotAreas.Leave(scene) is BotWish leave) return leave;
             bool isBlocking = BotKit.IsBlocking(me);
             if (isBlocking && BotReflex.KeepsArmsUp(scene)) return null;
             // Hands off, or the answer would come too late.

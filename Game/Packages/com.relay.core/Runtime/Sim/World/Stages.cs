@@ -33,7 +33,7 @@ namespace Relay.Sim
     //      Rewards *  IEconomyStage.Settle            gold, death times, then levels
     //      End *      IEndingStage.Judge              has someone won
     //      Close      the tick loop itself: for each hero without HP, clear Order, OrderTargetId, MoveGoal,
-    //                 MoveRemainder, the route, Windup, Cast, BufferedCast and Guard. Shields, statuses and the damage buff
+    //                 MoveRemainder, the route, Windup, Cast, BufferedCast, Guard, Mark and Trail. Shields, statuses and the damage buff
     //                 run out by themselves, cooldowns go on, and shots in the air stay. Fallen gates open the way
     //                 (WorldState.DropGates), dead minions leave the list. Then Tick goes up by one.
     //
@@ -51,9 +51,12 @@ namespace Relay.Sim
     //   DamageBuff           ResolveHits, loop. ReturnHeroes too, as everything a hero had on it
     //   SpeedBuff            ResolveHits (a block with a HasteDef), loop, ReturnHeroes
     //   NextBasic            StartCasts gives it, ReleaseAttacks uses it up, loop (not during a windup), ReturnHeroes
-    //   Shields, Statuses    ResolveHits, loop. New shields go in through HeroEffects.GiveShield, which keeps the
+    //   Mark                 ResolveHits, loop
+    //   Trail                StartCasts, MoveDashes (where the target is), ReleaseCasts, loop
+    //   Shields, Statuses    ResolveHits, ReleaseCasts (an area that slows), loop. New shields go in through HeroEffects.GiveShield, which keeps the
     //                        order, the limit of 30% of MaxHp and the ShieldGained event
     //   Ramparts             StartCasts (the seam), loop (those that fall)
+    //   GroundAreas          StartCasts (where it will be), ReleaseCasts (lets go of it), loop (those that are over)
     //   Projectiles          ReleaseCasts and the Smith (FireShot), FlyShots (RememberHit, RemoveProjectile)
     //   FollowingShots       ReleaseAttacks (FireFollowingShot), FlyShots (moves and removes them)
     //   Windup               as before, and StartCasts when a guard cancels it
@@ -188,8 +191,9 @@ namespace Relay.Sim
         /// <summary>
         /// Everything that leaves a cast of a living hero on this tick, from where it stands now and along the aim of its cast.
         /// A strike adds one hit for each living enemy in range and angle, in seat order, also when it is none.
-        /// A shot is <see cref="WorldState.FireShot"/>. Both give one CastReleased event.
-        /// <para>May change: Projectiles (new ones), <see cref="TickData.Hits"/>, <see cref="TickData.Events"/> (CastReleased).</para>
+        /// A shot is <see cref="WorldState.FireShot"/>. Both give one CastReleased event, and so does an area when its hero lets go of it.
+        /// After all casts, every <see cref="GroundArea"/> that works on this tick, also of casts that are long over (<see cref="GroundAreas"/>).
+        /// <para>May change: Projectiles (new ones), GroundAreas, Statuses, <see cref="TickData.Hits"/>, <see cref="TickData.Events"/> (CastReleased).</para>
         /// </summary>
         void ReleaseCasts(WorldState world, TickData tick);
     }

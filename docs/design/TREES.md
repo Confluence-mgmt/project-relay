@@ -34,7 +34,7 @@ Every hero has **two specs now**, and the name says what each one is. Each has a
 does not.
 
 **Is one of them simply better?** We measured two things, and they do not agree, so here are both. In **whole matches** every spec wins between 44 and 56 of 100. In **fights to the last man** the ones who last are ahead: Iron
-Body wins about 60 against Killing Blow, Vanguard 56 against Warrior. That is their job. Killing Blow and Warrior make up for it between the fights. Sable, Vex and Mira are not in the game yet: **theirs are only thought through.**
+Body wins about 60 against Killing Blow, Vanguard 56 against Warrior. That is their job. Killing Blow and Warrior make up for it between the fights. Of Sable and Vex only the kits are in the game, and Mira is not: **their trees are only thought through.**
 
 ---
 
@@ -91,8 +91,8 @@ With the held block (T-092) Reversal rewards the first parried hit, and the ones
 | The whole recommended build, both level 10 | 80% (94%) | dead |
 
 In the last line 57 health are left. With 175% instead of 150% it killed, so 150% is as far as it goes. T-118 has this as a test on the real formulas: the recommended build at every level, one level ahead, and also **any** four or
-five damage items, right after a perfect block, against every hero with and without a spec. For that, Counterweight and Ambusher's Knife do not add up on one hit (`ITEMS.md`, T-122). Vex as Executioner is not in the test: Vex is
-not built, and the health of that spec was never measured. Whoever builds Vex has to close it.
+five damage items, right after a perfect block, against every hero with and without a spec. For that, Counterweight and Ambusher's Knife do not add up on one hit (`ITEMS.md`, T-122). Vex as Executioner, with 12% less
+health, is in the test since Vex has a kit (T-137), and lives too.
 
 ### Braum
 

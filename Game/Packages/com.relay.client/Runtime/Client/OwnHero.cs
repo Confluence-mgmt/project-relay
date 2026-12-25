@@ -111,6 +111,12 @@ namespace Relay.Client
         /// <summary>The cast to draw. Null when there is none.</summary>
         public OwnCast? Cast => !_isPaused && Me.Cast is ActiveCast c && _castStart is int start ? new OwnCast(c.Slot, start, new Vec2(c.Aim.X, c.Aim.Y)) : (OwnCast?)null;
 
+        /// <summary>
+        /// What lies on the ground at the drawn moment, on the scale of <see cref="Tick"/>: all that the newest snapshot shows, and at once what the player's own hero has just
+        /// drawn. That is also the right moment for what an enemy has drawn: an order to walk out of it given now gets there when this clock says.
+        /// </summary>
+        public IReadOnlyList<GroundArea> Areas => _world.GroundAreas;
+
         /// <summary>How often the server put it elsewhere.</summary>
         public int Corrections { get; private set; }
 
@@ -392,6 +398,7 @@ namespace Relay.Client
             var slot = AbilitySlots.Of(kept.Order.Verb)!.Value;
             var own = snapshot.Own!;
             if (!(hero.Ability(slot) is AbilityDef ability) || snapshot.Own!.Abilities[(int)slot].IsLocked || HasStarted(kept, slot, snapshot)) return false;
+            if (ability.Echo.HasValue && !snapshot.Own.Trail.HasValue) return false; // refused at the press
             var state = own.Abilities[(int)slot];
             int held = own.Cast is CastSnapshot cast ? KeptCasts.HeldUntil(hero, cast.Slot, cast.StartTick) : 0;
             int stunned = 0, disabled = 0;
@@ -417,6 +424,7 @@ namespace Relay.Client
             _units.Load(snapshot.Match);
             // Whose they are does not matter here, and nothing but the next snapshot says that one is gone too early.
             _world.SetRamparts(snapshot.Ramparts.Select(r => new Rampart(r.Team, EntityIds.None, 0, r.Place, Direction.From(r.Aim), r.LengthMm, r.WidthMm, r.RiseTick, r.EndTick)).ToArray());
+            _world.SetGroundAreas(snapshot.Areas.Select(a => a.ToArea()).ToArray());
             foreach (var hero in _world.Heroes)
             {
                 Clear(hero);
@@ -577,6 +585,8 @@ namespace Relay.Client
                 hero.Windup = new AttackWindup(windup.CastId, windup.TargetId == EntityIds.None ? hero.LostTargetId : IdOf(windup.TargetId), windup.StartTick);
             hero.AttackReadyTick = own.AttackReadyTick;
             hero.RecallStartTick = seen.RecallStartTick;
+            hero.Mark = own.Mark;
+            hero.Trail = own.Trail;
             for (int slot = 0; slot < hero.Abilities.Length; slot++) hero.Abilities[slot] = own.Abilities[slot];
             if (own.Cast is CastSnapshot cast && Direction.TryFrom(cast.Aim, out var aim)) hero.Cast = new ActiveCast(cast.CastId, cast.Slot, cast.StartTick, aim, cast.DashStopped);
             var statuses = new Status[own.Statuses.Count];
@@ -602,6 +612,8 @@ namespace Relay.Client
             hero.AttackReadyTick = 0;
             hero.Cast = null;
             hero.RecallStartTick = null;
+            hero.Mark = null;
+            hero.Trail = null;
             hero.BufferedCast = null;
             hero.Statuses = Array.Empty<Status>();
             hero.Guard = null;

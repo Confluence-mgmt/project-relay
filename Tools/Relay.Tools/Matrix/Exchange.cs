@@ -166,6 +166,9 @@ namespace Relay.Tools.Matrix
             foreach (var hero in states)
                 hero.Hp = scene.Health switch { Health.Full => hero.MaxHp, Health.Hurt => hero.MaxHp * 35 / 100, _ => 1 };
 
+            pressA?.Prepare(states[0], states[1]);
+            pressB?.Prepare(states[1], states[0]);
+
             var ticks = new[] { pressA == null ? Never : Math.Max(0, -offset), pressB == null ? Never : Math.Max(0, offset) };
             var exchange = new Exchange(new[] { a, b }, new[] { pressA, pressB }, states, ticks, scene);
             if (scene.Third)
@@ -400,7 +403,7 @@ namespace Relay.Tools.Matrix
 
         private bool IsQuiet(WorldState world, bool[] isBasicDone)
         {
-            if (world.Projectiles.Length + world.FollowingShots.Length > 0) return false;
+            if (world.Projectiles.Length + world.FollowingShots.Length + world.GroundAreas.Length > 0) return false;
             bool isFight = _states[0].IsAlive && _states[1].IsAlive;
             for (int side = 0; side < 2; side++)
             {

@@ -34,6 +34,7 @@ namespace Relay.Tools
 
         private int _now;                       // the newest tick he was told about
         private int _lockedUntil, _nextIdea, _awayUntil;
+        private int _stopsHimUntil;
         private AbilitySlot? _asked;            // pressed, and no answer yet
         private int _askedAt;
         private Threat? _guarding, _dodging;    // what W or E is kept for
@@ -92,6 +93,8 @@ namespace Relay.Tools
             switch (refused.Reason)
             {
                 case OrderRefusal.NotReady: _notBefore[(int)slot] = _now + (slot == AbilitySlot.R ? 60 : 10); break;
+                case OrderRefusal.NoMark:
+                case OrderRefusal.NoTrail:
                 case OrderRefusal.Busy: _notBefore[(int)slot] = _now + 3; break;
                 case OrderRefusal.Disabled: _notBefore[(int)slot] = _now + 10; break;
                 case OrderRefusal.NoAbility: _notBefore[(int)slot] = int.MaxValue; break;
@@ -199,8 +202,13 @@ namespace Relay.Tools
                 bool canFinish = DragonMath.Finishes(big, _mine, me, _theirs, foe);
                 if ((canFinish || distance >= 3_000) && _random.Next(100) < (canFinish ? 70 : 20)) return Press(AbilitySlot.R, way);
             }
+            foreach (var (slot, percent) in new[] { (AbilitySlot.R, 20), (AbilitySlot.E, 45) })
+                if (_mine.Ability(slot)?.Area is AreaDef area && IsReady(slot) && distance <= area.RangeMm && Wants(slot, percent)) return Press(slot, way);
+            if (_mine.R?.Echo != null && IsReady(AbilitySlot.R) && _client.State.Newest?.Own?.Trail != null && Wants(AbilitySlot.R, 40)) return Press(AbilitySlot.R, way);
             if (IsReady(AbilitySlot.Q) && distance <= ReachOfQ && Wants(AbilitySlot.Q, 35)) return Press(AbilitySlot.Q, way);
             if (!(_mine.E?.Dash is DashDef dash) || !IsReady(AbilitySlot.E)) return false;
+            // A leap follows the one that is marked. Whether he is, the server knows.
+            if (_mine.E.Leap.HasValue) return _client.State.Newest?.Own?.Mark != null && Wants(AbilitySlot.E, 45) && Press(AbilitySlot.E, way);
             // Three kinds of dash: into him, up to him when he is far, and away from him for those who shoot.
             if (dash.Hit.HasValue)
                 return distance <= dash.DistanceMm + _mine.RadiusMm + _theirs.RadiusMm - 400 && Wants(AbilitySlot.E, 30) && Press(AbilitySlot.E, way);
@@ -210,8 +218,9 @@ namespace Relay.Tools
 
         private bool HoldsArms => _mine.W?.Guard?.IsHeld == true;
         private bool IsShooter => _mine.Basic.ProjectileSpeedMmPerSec > 0;
-        private bool CanStepAway => _mine.E?.Dash is DashDef dash && !dash.Hit.HasValue;
-        private long ReachOfQ => _mine.Q?.Strikes is StrikeDef strikes ? strikes.RangeMm - 400 : Math.Min(_mine.Q?.Shot?.RangeMm ?? 0, 8_000);
+        private bool CanStepAway => _mine.E?.Dash is DashDef dash && !dash.Hit.HasValue && _mine.E.Leap == null;
+        private long ReachOfQ => _mine.Q?.Strikes is StrikeDef strikes ? strikes.RangeMm - 400
+            : _mine.Q?.Area is AreaDef area ? area.LengthMm + area.RangeMm - 1_000 : Math.Min(_mine.Q?.Shot?.RangeMm ?? 0, 8_000);
 
         private void See(SnapshotMessage view, HeroSnapshot me, CombatEventMessage e)
         {
@@ -278,7 +287,7 @@ namespace Relay.Tools
         private bool Wants(AbilitySlot slot, int percent) => _random.Next(100) < (_back[(int)slot].Count == 0 ? 2 * percent : percent);
 
         private bool CanGuard(Threat hit) =>
-            _guarding == null && _behindArms == null && _asked == null && IsReady(AbilitySlot.W) && _lockedUntil < hit.HitTick - 1 && Start <= hit.HitTick;
+            _guarding == null && _behindArms == null && _asked == null && IsReady(AbilitySlot.W) && hit.HitTick > _stopsHimUntil && _lockedUntil < hit.HitTick - 1 && Start <= hit.HitTick;
 
         private bool IsReady(AbilitySlot slot)
         {
@@ -292,6 +301,8 @@ namespace Relay.Tools
             var back = _back[(int)slot];
             back.Add(Math.Max(tick, back.Count == 0 ? 0 : back[^1]) + ability.CooldownTicks);
             _notBefore[(int)slot] = tick + ability.TicksBetweenCasts;
+            // What she has drawn is about to stop his blow, so there will be nothing to block.
+            if (ability.Area is AreaDef area && area.Damage > 0 && area.Status.HasValue) _stopsHimUntil = tick + area.LastTick + area.Status.Value.Ticks;
             _lockedUntil = slot == AbilitySlot.W && HoldsArms ? tick : tick + ability.ControlTick; // behind his arms he can do anything
             if (_asked == slot) _asked = null;
         }

@@ -36,6 +36,14 @@ She brought 87 new pairs and 29 new flags: 21 arrows of a dead Kite and 8 single
 one thing that was, and no flag had asked for it: **no fist and no shield bash ever reached someone who just walks away.** T-082 changed that, see the next part.
 One more thing was seen: up close nobody can block an arrow by looking (last press on 7), from 7 m everyone can (14). That is its flight, and stays: it pays to keep away from the archer's feet, or right on them.
 
+## Vex joins (T-137)
+
+He brought 105 new pairs and no broken flag. Ten new verdicts: nine single ticks where someone walks or dashes past an edge, and one that is new, **Vex walks out of Braum's bash** from the very end of its reach. Accepted: see there.
+Lunge and Afterimage do nothing by themselves, so before the press the one has a mark on the foe and the other a leap up to him (`Press.Prepare`).
+
+- **Lunge takes 8 ticks from every distance.** Nobody can block it by looking, as little as Shoulder up close. But the diamond on him says for four seconds that it may come, and a dash away in time gets out of it.
+- **Afterimage no guard stops**, because it strikes the ground. It takes 17 ticks, and 7 of walking are enough to leave it: so it hits whoever is held, busy or not looking.
+
 ## A fist reaches who walks away
 
 A blow landed up to 0.25 m past its reach. Jinwoo stands 6 ticks for his, Braum 9, and in that time the other one walks 1.2 to 1.8 m. So in ten seconds of chasing Kite, Braum landed nothing.
@@ -201,11 +209,11 @@ To cost a third, it leaves out what the check plays anyway: the pairs of two rea
 ## What it cannot see yet
 
 Braum's Rampart is in since T-086: a wall under the foe, between the two, behind him and with its end beside him, twice with a third person between them, and the flag `CaughtInAWall`. It found five mistakes on its
-first runs, among them two people pushed into each other and one who stood still between two walls. It still plays one wall for each hero, on open ground: walls against map walls are the job of `RampartTests`. Sable comes next. What the kit does not know, the matrix cannot play, and these parts need more than a line in `Roster.cs`:
+first runs, among them two people pushed into each other and one who stood still between two walls. It still plays one wall for each hero, on open ground: walls against map walls are the job of `RampartTests`. Sable is in since T-136: her areas lie at the foe and are over before a meeting ends, and her death takes them away (SPEC section 11). What the kit does not know, the matrix cannot play, and these parts need more than a line in `Roster.cs`:
 
 | Part | What is missing | What would go unnoticed today |
 |---|---|---|
-| **Zones** | The made up one is a circle around herself and ends with her. A real zone lies somewhere, stays when she walks away, is stunned or dies, and can hold two at once. Missing: a place to aim at that is not the foe, and hits that belong to a cast that is over | Damage after her death would be called "from the dead" (broken) instead of "from the grave" (a verdict). Standing inside for how long, and whether one can walk out: the flag for that only knows basics. Two zones on one another |
+| **Zones** | Since T-136 an area lies on the ground, stays when she walks away or is stunned, and goes when she dies. Still missing: a place to aim at that is not the foe | Two areas on one another. Standing inside for how long, and whether one can walk out: the flag for that only knows basics |
 | **Blinks** | Played as a dash of one tick, so it already works where nothing is in the way. Missing: over a wall, onto a spot that is taken by a third one, out of sight | Whether an attack in its windup loses the target or follows it (a fist reaches 2.0 m past its reach, an arrow follows for up to 2 seconds). A blink to a place that nobody may stand on |
 | **Heals** | There is none in the rules, and no event for one. "Who comes out ahead" counts damage only | A heal looks like doing nothing, and its pairs like lost ones. Missing are also: a heal on someone at full health, one on the same tick as the last blow (who wins?), and the friend: every meeting has two people, and a heal, a shield on others and Rampart are made for a third |
 
@@ -252,10 +260,41 @@ as it is, up to what stands in the third column. The first four columns are read
 | OneTickDecides | braum R x kite E | 135 damage | accepted | She vaults over him while he raises it. Where she lands decides whether she is 1 m from the line. She sees the seam and may walk on. | The seam lies there while she is in the air. |
 | OneTickDecides | braum R x kite E away | 135 damage | accepted | The same with the vault away: aimed at where she is on one tick of the vault, the wall comes up out of reach of where she lands. | As above. |
 | OneTickDecides | braum R x kite R | 230 damage | accepted | As with Thread: on one tick the bolt touches the end of the wall that has just moved her aside. She can shoot past any other end. | As with Thread. |
+| BothLost | braum E x sable R | 0 | accepted | Both walk at each other and press at 6.5 m. She stops to draw, so his charge ends just before her, and it carries him to the very edge of the circle, which lies where he was. A charge is a way out of an Eclipse, and she has paid for hers. | The circle lies still while he leaves it, and the charge ends short of her in plain sight. |
+| BothLost | braum R x sable basic | 0 | accepted | A wall between the two is there for this, as with Kite's arrow. | The bolt breaks on the stone. |
+| OneTickDecides | jinwoo Q x sable R | 114 damage | accepted | Eclipse strikes and stuns him between two of his fists. Which of them still lands hangs on the tick. A race, as with every stun into the Fists. | The ring closes to the middle on the tick it strikes, so he sees which fist is his last. |
+| OneTickDecides | jinwoo E x sable Q | 127 damage | accepted | He dashes across the strip, and it breaks under him on one tick of the way. | The front runs along the strip and is at its end when it breaks. |
+| OneTickDecides | jinwoo R x sable R | 156 damage | accepted | The slide of the kick ends at the edge of the circle, where a few centimetres decide. | The edge of the circle is as sharp as what it does. |
+| OneTickDecides | braum E x sable R | 197 damage | accepted | She walks around him, and the end of his charge lies at the edge of the circle on one tick. | As above. |
+| OneTickDecides | braum E away x sable R | 197 damage | accepted | The same with the charge away from her: on one tick it just does not get him out. | As above. |
+| OneTickDecides | braum R x sable Q | 125 damage | accepted | The wall that rises puts him or her aside, and on one tick that is off the strip or into it. | He is seen to move, and the strip does not. |
+| OneTickDecides | braum R x sable R | 133 damage | accepted | The same with the wall and the edge of the circle. | As above. |
+| OneTickDecides | kite Q x sable R | 123 damage | accepted | She walks after him, and he is at the end of Thread and at the edge of the circle on the same ticks. | Both edges are drawn where they are. |
+| SlowNotFelt | sable E | 0 ticks slowed | accepted | A field on the ground slows whoever is in it, for as long as he is in it. Who dashes out, holds a shield up, stands still for a cast or is about to die loses nothing. That is the answer to a Glyph. | The spokes turn as long as it slows, and nobody outside its edge is slow. |
+| SlowNotFelt | jinwoo R | 0 ticks slowed | accepted | The same: his slide carries him through. | As above. |
+| SlowNotFelt | braum E away | 0 ticks slowed | accepted | The same with his charge out of it. | As above. |
+| SlowNotFelt | braum R | 0 ticks slowed | accepted | The same: he stands to raise the wall. | As above. |
+| SlowNotFelt | kite Q | 1 ticks slowed | accepted | The same: she stands to shoot. | As above. |
+| SlowNotFelt | kite E away | 4 ticks slowed | accepted | The same with her vault out of it. | As above. |
+| SlowNotFelt | kite R | 1 ticks slowed | accepted | The same: she stands to aim. | As above. |
+| SlowNotFelt | sable Q | 5 ticks slowed | accepted | The same: she stands to draw. | As above. |
+| OneTickDecides | sable Q x vex E | 127 damage | accepted | He leaps at her while the strip breaks, and on one tick his way is just in it or just out of it. | The strip is as wide as what it does, and he is seen on his way. |
+| OneTickDecides | sable R x vex E | 200 damage | accepted | The same with the edge of the circle: he follows her out of it, and the tick decides whether he was fast enough. | The ring closes on the tick it strikes. |
+| ShotFromTheGrave | sable basic | 9 ticks after the death | accepted | As Kite's arrow: a bolt that has left finds its target. | The bolt leaves the prism on 7, before she falls. What she drew on the ground goes with her (SPEC section 11). |
+| WalksOutOfIt | braum basic | 433 mm too far | accepted | Vex is the fastest hero and Braum the slowest. Whoever turns to run at the very end of Braum's reach gets out of that one bash, and only Vex. A little nearer it lands, and after Sweep or Shoulder too. That is what being fast is for. | The bash sweeps the air behind him. |
+| OneTickDecides | jinwoo basic x vex R | 119 damage | accepted | One circles the other. The afterimage strikes the ground, and on one tick he is just walking off it, and the punch comes or does not. | The strip lies there from the press, exactly as wide as what is hit. |
+| OneTickDecides | jinwoo Q x vex basic | 90 damage | accepted | Jinwoo walks away while he hits, and Vex after him. On one tick a jab just does not reach any more. | A jab ends where it reaches. |
+| OneTickDecides | jinwoo E x vex E | 80 damage | accepted | Phantom Step out of a Lunge: he sees it, dashes, and is gone. On one tick he is still near enough at the end. A dash at the right moment is meant to beat it. | Vex lands with the blades out, and they close on air or on him. |
+| OneTickDecides | braum E x vex E | 77 damage | accepted | Charge and leap cross. Whether Braum still catches him in the air depends on where both are on that tick. | The shield meets him in the air, and there he stops. |
+| OneTickDecides | braum E away x vex E | 74 damage | accepted | As with Phantom Step, only slower: the charge away gets him out on one tick and not on the next. | As above. |
+| OneTickDecides | braum R x vex E | 74 damage | accepted | The wall comes up between the two while he leaps. On one tick it stops him, on the next he is through. | The seam says where it comes. |
+| OneTickDecides | kite E x vex Q | 76 damage | accepted | She vaults past him while he cuts, and one of the two cuts meets her or does not. | Two cuts with a beat between them: 5 and 14. |
+| OneTickDecides | kite E away x vex E | 85 damage | accepted | As with Phantom Step. | As above. |
+| OneTickDecides | vex basic x vex R | 200 damage | accepted | As with Jinwoo's punch: one walks around the other and off the strip. | As above. |
 | ShotFromTheGrave | jinwoo R | 17 ticks after the death | accepted | SPEC section 38: what is released stays. League and Dota do the same with what is in the air. | The dragon stays whole and bright after its master falls. It has left the body visibly on 12. |
 | ShotFromTheGrave | kite basic | 8 ticks after the death | accepted | The same: an arrow that has left the bow finds its target. | The arrow leaves the string on 6, before she falls. Her own body lets go of the bow at once. |
 | ShotFromTheGrave | kite Q | 13 ticks after the death | accepted | The same for Thread. | The streak starts at the bow on 6 and shows its whole length, so everyone sees that it is already on its way. |
-| ShotFromTheGrave | kite R | 16 ticks after the death | accepted | The same for Rail. Whoever kills her before tick 24 stops it, after that he has to step aside. | The aiming line goes out at once when she dies before 24. When it stays, the shot is out. |
+| ShotFromTheGrave | kite R | 17 ticks after the death | accepted | The same for Rail. Whoever kills her before tick 24 stops it, after that he has to step aside. | The aiming line goes out at once when she dies before 24. When it stays, the shot is out. |
 
 ### What the single ticks ask of the animation
 
@@ -280,47 +319,54 @@ By hand, and not read by the command.
 
 <!-- played: do not edit, relay-tools matrix writes this -->
 
-171 pairs, 657,635 matches.
+406 pairs, 1,462,789 matches.
 
-### New: kite
+### New: vex
 
-93 pairs, 35 of them with a flag. 13 causes that were not there without this hero:
+130 pairs, 35 of them with a flag. 12 causes that were not there without this hero:
 
 | Flag | Cause | Pairs | Times | The worst | Simplest scene | Verdict |
 |---|---|---:|---:|---|---|---|
-| BothLost | braum R x kite basic | 1 | 9 | 0 | braum R x kite basic, 7.0 m, walking stands / closer, the wall between, the second presses 5 later, seen on tick 5 | accepted |
-| BothLost | braum R x kite Q | 1 | 6 | 0 | braum R x kite Q, 7.0 m, walking stands / closer, the wall between, the second presses 8 later, seen on tick 8 | accepted |
-| BothLost | braum R x kite R | 1 | 26 | 0 | braum R x kite R, 7.0 m, walking stands / closer, the wall between, both press on tick 0, seen on tick 0 | accepted |
-| OneTickDecides | jinwoo basic x kite E | 1 | 1 | 85 damage | jinwoo basic x kite E, 1.8 m, the second aims 45 degrees beside, the first presses 1 later, seen on tick 1: 85 damage | accepted |
-| OneTickDecides | braum basic x kite E | 1 | 1 | 78 damage | braum basic x kite E, 1.0 m, the second presses 2 later, seen on tick 2: 78 damage | accepted |
-| OneTickDecides | braum R x kite Q | 1 | 1 | 107 damage | braum R x kite Q, 7.0 m, the wall beside, the second presses 10 later, seen on tick 10: 107 damage | accepted |
-| OneTickDecides | braum R x kite E | 1 | 2 | 135 damage | braum R x kite E, 2.0 m, walking stands / away, the wall behind, the first presses 5 later, seen on tick 5: 135 damage | accepted |
-| OneTickDecides | braum R x kite E away | 1 | 1 | 135 damage | braum R x kite E away, 2.0 m, the wall beside, the first presses 7 later, seen on tick 7: 135 damage | accepted |
-| OneTickDecides | braum R x kite R | 1 | 1 | 230 damage | braum R x kite R, 7.0 m, the wall beside, the first presses 8 later, seen on tick 8: 230 damage | accepted |
-| OneTickDecides | kite Q x kite E away | 1 | 1 | 123 damage | kite Q x kite E away, 5.0 m, walking closer / away, the second presses 13 later, seen on tick 13: 123 damage | accepted |
-| ShotFromTheGrave | kite basic | 8 | 75 | 8 ticks after the death | jinwoo basic x kite basic, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
-| ShotFromTheGrave | kite Q | 9 | 78 | 13 ticks after the death | jinwoo basic x kite Q, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
-| ShotFromTheGrave | kite R | 9 | 93 | 16 ticks after the death | jinwoo R x kite R, 14.0 m, both at 1 HP, both press on tick 0, seen on tick 40: 11 ticks after the death | accepted |
+| OneTickDecides | jinwoo basic x vex R | 1 | 2 | 119 damage | jinwoo basic x vex R, 1.7 m, walking stands / around, the first presses 7 later, seen on tick 7: 81 damage | accepted |
+| OneTickDecides | jinwoo Q x vex basic | 1 | 1 | 90 damage | jinwoo Q x vex basic, 1.7 m, walking away / closer, the second presses 11 later, seen on tick 11: 90 damage | accepted |
+| OneTickDecides | jinwoo E x vex E | 1 | 1 | 80 damage | jinwoo E x vex E, 1.0 m, the first presses 1 later, seen on tick 1: 80 damage | accepted |
+| OneTickDecides | braum E x vex E | 1 | 1 | 77 damage | braum E x vex E, 6.0 m, walking closer / away, the second presses 6 later, seen on tick 6: 77 damage | accepted |
+| OneTickDecides | braum E away x vex E | 1 | 6 | 74 damage | braum E away x vex E, 1.7 m, the second presses 4 later, seen on tick 4: 74 damage | accepted |
+| OneTickDecides | braum R x vex E | 1 | 2 | 74 damage | braum R x vex E, 7.0 m, walking stands / closer, the wall between, the second presses 13 later, seen on tick 13: 74 damage | accepted |
+| OneTickDecides | kite E x vex Q | 1 | 3 | 76 damage | kite E x vex Q, 3.8 m, walking closer / closer, the second presses 6 later, seen on tick 6: 76 damage | accepted |
+| OneTickDecides | kite E away x vex E | 1 | 2 | 85 damage | kite E away x vex E, 1.7 m, walking closer / closer, both press on tick 0, seen on tick 0: 85 damage | accepted |
+| OneTickDecides | sable Q x vex E | 1 | 1 | 127 damage | sable Q x vex E, 1.7 m, walking stands / around, the second presses 10 later, seen on tick 10: 127 damage | accepted |
+| OneTickDecides | sable R x vex E | 1 | 1 | 200 damage | sable R x vex E, 1.7 m, walking away / closer, the second presses 20 later, seen on tick 20: 200 damage | accepted |
+| OneTickDecides | vex basic x vex R | 1 | 1 | 200 damage | vex basic x vex R, 1.7 m, walking around / stands, the first presses 5 later, seen on tick 5: 200 damage | accepted |
+| WalksOutOfIt | braum basic | 2 | 2 | 433 mm too far | braum basic x vex basic, 2.2 m, walking closer / away, both press on tick 0, seen on tick 9: 433 mm too far | accepted |
 
-Best meetings: jinwoo E away x kite R (+189), jinwoo E x kite R (+186), jinwoo basic x kite R (+180). Worst: jinwoo Q x kite W (-267), jinwoo Q x kite basic (-159), jinwoo R x kite E (-141). The number is the average damage lead.
+Best meetings: kite W x vex R (+206), sable W x vex R (+203), sable E x vex R (+203). Worst: jinwoo Q x vex W (-257), jinwoo Q x vex basic (-246), kite R x vex W (-224). The number is the average damage lead.
 
 ### Everything flagged, by cause
 
-53 pairs with a flag, 25 causes. A cause is judged once, and only as far as the verdict says.
+136 pairs with a flag, 56 causes. A cause is judged once, and only as far as the verdict says.
 
 | Flag | Cause | Pairs | Times | The worst | Simplest scene | Verdict |
 |---|---|---:|---:|---|---|---|
 | BothLost | braum R x kite basic | 1 | 9 | 0 | braum R x kite basic, 7.0 m, walking stands / closer, the wall between, the second presses 5 later, seen on tick 5 | accepted |
 | BothLost | braum R x kite Q | 1 | 6 | 0 | braum R x kite Q, 7.0 m, walking stands / closer, the wall between, the second presses 8 later, seen on tick 8 | accepted |
 | BothLost | braum R x kite R | 1 | 26 | 0 | braum R x kite R, 7.0 m, walking stands / closer, the wall between, both press on tick 0, seen on tick 0 | accepted |
+| BothLost | braum E x sable R | 1 | 8 | 0 | braum E x sable R, 6.5 m, walking closer / closer, both press on tick 0, seen on tick 0 | accepted |
+| BothLost | braum R x sable basic | 1 | 19 | 0 | braum R x sable basic, 7.0 m, walking stands / closer, the wall between, both press on tick 0, seen on tick 0 | accepted |
 | OneTickDecides | jinwoo basic x jinwoo E | 1 | 11 | 80 damage | jinwoo basic x jinwoo E, 1.8 m, both press on tick 0, seen on tick 0: 80 damage | accepted |
 | OneTickDecides | together | 2 | 2 | 132 damage | braum E x braum E, 1.0 m, both press on tick 0, seen on tick 0: 76 damage | accepted |
 | OneTickDecides | jinwoo basic x braum R | 1 | 1 | 74 damage | jinwoo basic x braum R, 7.0 m, walking closer / closer, the first presses 40 later, seen on tick 40: 74 damage | accepted |
 | OneTickDecides | jinwoo E x braum basic | 1 | 7 | 74 damage | jinwoo E x braum basic, 1.8 m, the first presses 3 later, seen on tick 3: 74 damage | accepted |
-| OneTickDecides | edge | 15 | 20 | 357 damage | jinwoo E x braum Q, 4.5 m, walking closer / away, both press on tick 0, seen on tick 0: 124 damage | accepted |
+| OneTickDecides | edge | 31 | 37 | 357 damage | jinwoo E x braum Q, 4.5 m, walking closer / away, both press on tick 0, seen on tick 0: 124 damage | accepted |
 | OneTickDecides | jinwoo E x braum R | 1 | 2 | 131 damage | jinwoo E x braum R, 1.8 m, the first aims 45 degrees beside, the second presses 2 later, seen on tick 2: 131 damage | accepted |
 | OneTickDecides | jinwoo R x braum Q | 1 | 1 | 124 damage | jinwoo R x braum Q, 1.8 m, walking stands / around, the second presses 6 later, seen on tick 6: 124 damage | accepted |
 | OneTickDecides | jinwoo basic x kite E | 1 | 1 | 85 damage | jinwoo basic x kite E, 1.8 m, the second aims 45 degrees beside, the first presses 1 later, seen on tick 1: 85 damage | accepted |
+| OneTickDecides | jinwoo Q x sable R | 1 | 1 | 114 damage | jinwoo Q x sable R, 1.8 m, both at 35% HP, the second presses 21 later, seen on tick 21: 114 damage | accepted |
+| OneTickDecides | jinwoo E x sable Q | 1 | 3 | 127 damage | jinwoo E x sable Q, 4.5 m, the second aims 45 degrees beside, the first presses 12 later, seen on tick 12: 127 damage | accepted |
+| OneTickDecides | jinwoo R x sable R | 1 | 1 | 156 damage | jinwoo R x sable R, 15.0 m, the first presses 16 later, seen on tick 16: 156 damage | accepted |
+| OneTickDecides | jinwoo basic x vex R | 1 | 2 | 119 damage | jinwoo basic x vex R, 1.7 m, walking stands / around, the first presses 7 later, seen on tick 7: 81 damage | accepted |
+| OneTickDecides | jinwoo Q x vex basic | 1 | 1 | 90 damage | jinwoo Q x vex basic, 1.7 m, walking away / closer, the second presses 11 later, seen on tick 11: 90 damage | accepted |
+| OneTickDecides | jinwoo E x vex E | 1 | 1 | 80 damage | jinwoo E x vex E, 1.0 m, the first presses 1 later, seen on tick 1: 80 damage | accepted |
 | OneTickDecides | braum W x braum E | 1 | 2 | 76 damage | braum W x braum E, 2.0 m, walking away / closer, the second presses 49 later, seen on tick 49: 76 damage | accepted |
 | OneTickDecides | braum E x braum R | 1 | 9 | 76 damage | braum E x braum R, 2.0 m, the first presses 12 later, seen on tick 12: 76 damage | accepted |
 | OneTickDecides | braum R x braum R | 1 | 4 | 129 damage | braum R x braum R, 7.0 m, walking closer / closer, the first presses 12 later, seen on tick 12: 129 damage | accepted |
@@ -329,12 +375,35 @@ Best meetings: jinwoo E away x kite R (+189), jinwoo E x kite R (+186), jinwoo b
 | OneTickDecides | braum R x kite E | 1 | 2 | 135 damage | braum R x kite E, 2.0 m, walking stands / away, the wall behind, the first presses 5 later, seen on tick 5: 135 damage | accepted |
 | OneTickDecides | braum R x kite E away | 1 | 1 | 135 damage | braum R x kite E away, 2.0 m, the wall beside, the first presses 7 later, seen on tick 7: 135 damage | accepted |
 | OneTickDecides | braum R x kite R | 1 | 1 | 230 damage | braum R x kite R, 7.0 m, the wall beside, the first presses 8 later, seen on tick 8: 230 damage | accepted |
+| OneTickDecides | braum E x sable R | 1 | 3 | 197 damage | braum E x sable R, 2.0 m, walking stands / around, the first presses 12 later, seen on tick 12: 78 damage | accepted |
+| OneTickDecides | braum E away x sable R | 1 | 1 | 197 damage | braum E away x sable R, 2.0 m, walking stands / around, the first presses 16 later, seen on tick 16: 197 damage | accepted |
+| OneTickDecides | braum R x sable Q | 1 | 1 | 125 damage | braum R x sable Q, 2.0 m, walking closer / closer, the second presses 31 later, seen on tick 31: 125 damage | accepted |
+| OneTickDecides | braum R x sable R | 1 | 1 | 133 damage | braum R x sable R, 7.0 m, walking stands / closer, the wall between, the first presses 10 later, seen on tick 10: 133 damage | accepted |
+| OneTickDecides | braum E x vex E | 1 | 1 | 77 damage | braum E x vex E, 6.0 m, walking closer / away, the second presses 6 later, seen on tick 6: 77 damage | accepted |
+| OneTickDecides | braum E away x vex E | 1 | 6 | 74 damage | braum E away x vex E, 1.7 m, the second presses 4 later, seen on tick 4: 74 damage | accepted |
+| OneTickDecides | braum R x vex E | 1 | 2 | 74 damage | braum R x vex E, 7.0 m, walking stands / closer, the wall between, the second presses 13 later, seen on tick 13: 74 damage | accepted |
 | OneTickDecides | kite Q x kite E away | 1 | 1 | 123 damage | kite Q x kite E away, 5.0 m, walking closer / away, the second presses 13 later, seen on tick 13: 123 damage | accepted |
-| ShotFromTheGrave | jinwoo R | 5 | 47 | 17 ticks after the death | jinwoo R x braum R, 7.5 m, both at 1 HP, both press on tick 0, seen on tick 18: 1 ticks after the death | accepted |
-| ShotFromTheGrave | kite basic | 8 | 75 | 8 ticks after the death | jinwoo basic x kite basic, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
-| ShotFromTheGrave | kite Q | 9 | 78 | 13 ticks after the death | jinwoo basic x kite Q, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
-| ShotFromTheGrave | kite R | 9 | 93 | 16 ticks after the death | jinwoo R x kite R, 14.0 m, both at 1 HP, both press on tick 0, seen on tick 40: 11 ticks after the death | accepted |
+| OneTickDecides | kite Q x sable R | 1 | 3 | 123 damage | kite Q x sable R, 5.0 m, walking away / closer, the first presses 22 later, seen on tick 22: 123 damage | accepted |
+| OneTickDecides | kite E x vex Q | 1 | 3 | 76 damage | kite E x vex Q, 3.8 m, walking closer / closer, the second presses 6 later, seen on tick 6: 76 damage | accepted |
+| OneTickDecides | kite E away x vex E | 1 | 2 | 85 damage | kite E away x vex E, 1.7 m, walking closer / closer, both press on tick 0, seen on tick 0: 85 damage | accepted |
+| OneTickDecides | sable Q x vex E | 1 | 1 | 127 damage | sable Q x vex E, 1.7 m, walking stands / around, the second presses 10 later, seen on tick 10: 127 damage | accepted |
+| OneTickDecides | sable R x vex E | 1 | 1 | 200 damage | sable R x vex E, 1.7 m, walking away / closer, the second presses 20 later, seen on tick 20: 200 damage | accepted |
+| OneTickDecides | vex basic x vex R | 1 | 1 | 200 damage | vex basic x vex R, 1.7 m, walking around / stands, the first presses 5 later, seen on tick 5: 200 damage | accepted |
+| ShotFromTheGrave | jinwoo R | 9 | 79 | 17 ticks after the death | jinwoo R x braum R, 7.5 m, both at 1 HP, both press on tick 0, seen on tick 18: 1 ticks after the death | accepted |
+| ShotFromTheGrave | kite basic | 14 | 127 | 8 ticks after the death | jinwoo basic x kite basic, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
+| ShotFromTheGrave | kite Q | 15 | 132 | 13 ticks after the death | jinwoo basic x kite Q, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
+| ShotFromTheGrave | kite R | 15 | 156 | 17 ticks after the death | jinwoo R x kite R, 14.0 m, both at 1 HP, both press on tick 0, seen on tick 40: 11 ticks after the death | accepted |
+| ShotFromTheGrave | sable basic | 15 | 162 | 9 ticks after the death | jinwoo R x sable basic, 7.5 m, both at 1 HP, both press on tick 0, seen on tick 19: 3 ticks after the death | accepted |
 | StunNotFelt | jinwoo R | 1 | 37 | 3 ticks lost | jinwoo R x braum E, 5.0 m, the second presses 5 later, seen on tick 12: 3 ticks lost | accepted |
+| SlowNotFelt | sable E | 24 | 1378 | 0 ticks slowed | braum E x sable E, 4.7 m, both press on tick 0, seen on tick 6: 0 ticks slowed | accepted |
+| SlowNotFelt | jinwoo R | 1 | 27 | 0 ticks slowed | jinwoo R x sable E, 9.5 m, both at 1 HP, both press on tick 0, seen on tick 6: 0 ticks slowed | accepted |
+| SlowNotFelt | braum E away | 1 | 9 | 0 ticks slowed | braum E away x sable E, 4.7 m, walking closer / closer, the first presses 75 later, seen on tick 78: 5 ticks slowed | accepted |
+| SlowNotFelt | braum R | 1 | 14 | 0 ticks slowed | braum R x sable E, 2.0 m, both at 1 HP, both press on tick 0, seen on tick 6: 0 ticks slowed | accepted |
+| SlowNotFelt | kite Q | 1 | 1 | 1 ticks slowed | kite Q x sable E, 4.7 m, both at 1 HP, the first presses 6 later, seen on tick 6: 1 ticks slowed | accepted |
+| SlowNotFelt | kite E away | 1 | 4 | 4 ticks slowed | kite E away x sable E, 4.7 m, walking closer / closer, the first presses 79 later, seen on tick 83: 5 ticks slowed | accepted |
+| SlowNotFelt | kite R | 1 | 36 | 1 ticks slowed | kite R x sable E, 4.7 m, both at 1 HP, both press on tick 0, seen on tick 6: 1 ticks slowed | accepted |
+| SlowNotFelt | sable Q | 1 | 1 | 5 ticks slowed | sable Q x sable E, 8.0 m, walking away / closer, the first presses 6 later, seen on tick 6: 5 ticks slowed | accepted |
+| WalksOutOfIt | braum basic | 2 | 2 | 433 mm too far | braum basic x vex basic, 2.2 m, walking closer / away, both press on tick 0, seen on tick 9: 433 mm too far | accepted |
 
 ### The rules for a flag
 
@@ -390,6 +459,24 @@ Average damage lead of the row's hero over all offsets and distances, both stand
 | **E away** | -61 | -89 | 0 | 0 | 0 | -189 |
 | **R** | +110 ! | +62 ! | +138 | +141 | +126 | -89 ! |
 
+| jinwoo \ sable | basic | Q | W | E | R |
+|---|---:|---:|---:|---:|---:|
+| **basic** | +31 ! | -42 | +53 | +85 ! | -124 |
+| **Q** | +166 ! | +49 | +267 | +176 ! | -104 ! |
+| **W** | -11 | -127 | 0 | 0 ! | -200 |
+| **E** | -54 | -61 ! | 0 | 0 ! | -135 |
+| **E away** | -54 | -74 | 0 | 0 ! | -108 |
+| **R** | +112 ! | +50 ! | +135 | +156 ! | -70 ! |
+
+| jinwoo \ vex | basic | Q | W | E | R |
+|---|---:|---:|---:|---:|---:|
+| **basic** | +12 | -63 | +50 ! | +1 | -119 ! |
+| **Q** | +246 ! | +190 | +257 | +198 | +12 |
+| **W** | -8 | -33 | 0 | -10 | -200 |
+| **E** | -59 | -60 | 0 | -78 ! | -119 |
+| **E away** | -40 | -60 | 0 | -38 | -14 |
+| **R** | +98 | +67 | +133 | +96 ! | -46 ! |
+
 | braum \ braum | basic | Q | W | E | E away | R |
 |---|---:|---:|---:|---:|---:|---:|
 | **basic** | 0 | -47 | +12 | -8 | +52 | -107 |
@@ -408,6 +495,24 @@ Average damage lead of the row's hero over all offsets and distances, both stand
 | **E away** | -56 | -83 ! | 0 | +6 ! | 0 | -177 |
 | **R** | +120 ! | +70 ! | +135 | +110 ! | +105 ! | -5 ! |
 
+| braum \ sable | basic | Q | W | E | R |
+|---|---:|---:|---:|---:|---:|
+| **basic** | +28 ! | -47 | +53 | +78 ! | -131 |
+| **Q** | +48 ! | -46 | +93 ! | +78 ! | -142 |
+| **W** | -12 | -79 | 0 | 0 | -142 |
+| **E** | +8 | -29 | +65 | +62 ! | -137 ! |
+| **E away** | -50 | -97 | 0 | 0 ! | -162 ! |
+| **R** | +119 ! | -18 ! | +133 | +106 ! | -113 ! |
+
+| braum \ vex | basic | Q | W | E | R |
+|---|---:|---:|---:|---:|---:|
+| **basic** | +11 ! | -59 | +51 ! | +1 | -122 ! |
+| **Q** | +62 | +25 | +90 ! | +36 | -102 |
+| **W** | -9 | -57 | 0 | -11 | -123 |
+| **E** | +13 | +8 | +64 | +25 ! | -56 |
+| **E away** | -52 | -42 | 0 | -53 ! | -20 |
+| **R** | +110 | +55 | +131 | +110 ! | -66 |
+
 | kite \ kite | basic | Q | W | E | E away | R |
 |---|---:|---:|---:|---:|---:|---:|
 | **basic** | 0 ! | -59 ! | +49 | +64 | +64 | -215 ! |
@@ -417,26 +522,76 @@ Average damage lead of the row's hero over all offsets and distances, both stand
 | **E away** | -64 | -95 ! | 0 | 0 | 0 | -201 |
 | **R** | +215 ! | +160 ! | +233 | +223 | +201 | 0 ! |
 
+| kite \ sable | basic | Q | W | E | R |
+|---|---:|---:|---:|---:|---:|
+| **basic** | +6 ! | -67 ! | +49 | +64 ! | -154 ! |
+| **Q** | +65 ! | +13 ! | +98 | +123 ! | -131 ! |
+| **W** | -45 | -131 | 0 | 0 | -206 |
+| **E** | -58 | -103 ! | 0 | 0 ! | -191 |
+| **E away** | -58 | -73 | 0 | 0 ! | -171 |
+| **R** | +216 ! | +153 ! | +233 | +263 ! | +5 ! |
+
+| kite \ vex | basic | Q | W | E | R |
+|---|---:|---:|---:|---:|---:|
+| **basic** | -11 ! | -52 ! | +47 | -1 | -144 ! |
+| **Q** | +45 ! | +26 ! | +94 | +50 | -88 ! |
+| **W** | -45 | -120 | 0 | -55 | -206 |
+| **E** | -70 | -80 ! | 0 | -85 | -124 |
+| **E away** | -53 | -54 | 0 | -59 ! | -12 |
+| **R** | +193 ! | +160 ! | +224 | +201 | +46 ! |
+
+| sable \ sable | basic | Q | W | E | R |
+|---|---:|---:|---:|---:|---:|
+| **basic** | 0 ! | -71 ! | +45 | +58 ! | -156 ! |
+| **Q** | +71 ! | 0 | +129 | +107 ! | -125 |
+| **W** | -45 | -129 | 0 | 0 | -203 |
+| **E** | -58 ! | -107 ! | 0 | 0 ! | -203 ! |
+| **R** | +156 ! | +125 | +203 | +203 ! | 0 |
+
+| sable \ vex | basic | Q | W | E | R |
+|---|---:|---:|---:|---:|---:|
+| **basic** | -18 ! | -59 ! | +42 | -30 | -148 ! |
+| **Q** | +54 | +35 | +127 | +59 ! | -76 |
+| **W** | -45 | -120 | 0 | -55 | -203 |
+| **E** | -73 ! | -91 ! | 0 | -68 ! | -203 ! |
+| **R** | +133 | +138 | +200 | +150 ! | +87 |
+
+| vex \ vex | basic | Q | W | E | R |
+|---|---:|---:|---:|---:|---:|
+| **basic** | 0 | -76 | +43 | -11 | -130 ! |
+| **Q** | +76 | 0 | +115 | +45 | -90 |
+| **W** | -43 | -115 | 0 | -52 | -200 |
+| **E** | +11 | -45 | +52 | 0 | -119 ! |
+| **R** | +130 ! | +90 | +200 | +119 ! | 0 |
+
 ### Frame advantage of every hit
 
 Ticks of 33 ms. "Ahead" is how much earlier than the foe the attacker can act again. Several numbers: it depends on the distance, or on when the guard was pressed. For sure: it lands before the other one can press anything, if he is in reach.
 
-| Hit | Lands on | Damage | Ahead on hit | Ahead when jinwoo blocks | Ahead when braum blocks | Ahead when kite blocks | Then lands for sure | The foe hit by it lands for sure |
-|---|---|---:|---:|---:|---:|---:|---|---|
-| jinwoo basic | 6 | 80 | 0 | 0 | 0 | 0 | nothing | nothing |
-| jinwoo Q #1 | 5 | 44 | -51 | -51 | -51 | -51 | nothing | he goes on hitting |
-| jinwoo Q #2 | 14 | 44 | -42 | -42 | -42 | -42 | nothing | he goes on hitting |
-| jinwoo Q #3 | 23 | 44 | -33 | -33 | -33 | -33 | nothing | he goes on hitting |
-| jinwoo Q #4 | 32 | 44 | -24 | -24 | -24 | -24 | nothing | he goes on hitting |
-| jinwoo Q #5 | 48 | 160 | -8 | -8 | -8 | -8 | nothing | jinwoo basic, Q; braum Q, E; kite basic, Q |
-| jinwoo R | 12 to 31 | 154 | -11 to 0 | -11 to 0 | -11 to 0 | -11 to 0 | nothing | nothing |
-| braum basic | 9 | 74 | 0 | 0 | 0 | 0 | nothing | nothing |
-| braum Q | 6 | 124 | -5 | -5 | -5 | -5 | nothing | braum E |
-| braum E | 3 to 11 | 77 | +9 | -5 | -5 | -5 | Q | nothing |
-| braum R | 17 | 131 | -4 | never blocked | never blocked | never blocked | nothing | braum E |
-| kite basic | 6 to 14 | 61 | 0 | 0 | 0 | 0 | nothing | nothing |
-| kite Q | 6 to 19 | 116 | -5 to 0 | -5 to 0 | -5 to 0 | -5 to 0 | nothing | nothing |
-| kite R | 24 to 43 | 248 | -5 to 0 | -5 to 0 | -5 to 0 | -5 to 0 | nothing | nothing |
+| Hit | Lands on | Damage | Ahead on hit | Ahead when jinwoo blocks | Ahead when braum blocks | Ahead when kite blocks | Ahead when sable blocks | Ahead when vex blocks | Then lands for sure | The foe hit by it lands for sure |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|
+| jinwoo basic | 6 | 80 | 0 | 0 | 0 | 0 | 0 | 0 | nothing | nothing |
+| jinwoo Q #1 | 5 | 44 | -51 | -51 | -51 | -51 | -51 | -51 | nothing | he goes on hitting |
+| jinwoo Q #2 | 14 | 44 | -42 | -42 | -42 | -42 | -42 | -42 | nothing | he goes on hitting |
+| jinwoo Q #3 | 23 | 44 | -33 | -33 | -33 | -33 | -33 | -33 | nothing | he goes on hitting |
+| jinwoo Q #4 | 32 | 44 | -24 | -24 | -24 | -24 | -24 | -24 | nothing | he goes on hitting |
+| jinwoo Q #5 | 48 | 160 | -8 | -8 | -8 | -8 | -8 | -8 | nothing | jinwoo basic, Q; braum Q, E; kite basic, Q; sable basic; vex basic, Q, E |
+| jinwoo R | 12 to 31 | 154 | -11 to 0 | -11 to 0 | -11 to 0 | -11 to 0 | -11 to 0 | -11 to 0 | nothing | nothing |
+| braum basic | 9 | 74 | 0 | 0 | 0 | 0 | 0 | 0 | nothing | nothing |
+| braum Q | 6 | 124 | -5 | -5 | -5 | -5 | -5 | -5 | nothing | braum E |
+| braum E | 3 to 11 | 77 | +9 | -5 | -5 | -5 | -5 | -5 | Q | nothing |
+| braum R | 17 | 131 | -4 | never blocked | never blocked | never blocked | never blocked | never blocked | nothing | braum E |
+| kite basic | 6 to 14 | 61 | 0 | 0 | 0 | 0 | 0 | 0 | nothing | nothing |
+| kite Q | 6 to 19 | 116 | -5 to 0 | -5 to 0 | -5 to 0 | -5 to 0 | -5 to 0 | -5 to 0 | nothing | nothing |
+| kite R | 24 to 43 | 248 | -5 to 0 | -5 to 0 | -5 to 0 | -5 to 0 | -5 to 0 | -5 to 0 | nothing | nothing |
+| sable basic | 7 to 16 | 54 | 0 | 0 | 0 | 0 | 0 | 0 | nothing | nothing |
+| sable Q | 17 | 127 | 0 | never blocked | never blocked | never blocked | never blocked | never blocked | nothing | nothing |
+| sable R | 27 | 200 | +17 | never blocked | never blocked | never blocked | never blocked | never blocked | basic | nothing |
+| vex basic | 6 | 69 | 0 | 0 | 0 | 0 | 0 | 0 | nothing | nothing |
+| vex Q #1 | 5 | 72 | -14 | -14 | -14 | -14 | -14 | -14 | nothing | he goes on hitting |
+| vex Q #2 | 14 | 72 | -5 | -5 | -5 | -5 | -5 | -5 | nothing | braum E |
+| vex E | 7 | 80 | 0 | 0 | 0 | 0 | 0 | 0 | nothing | nothing |
+| vex R | 17 | 200 | 0 | never blocked | never blocked | never blocked | never blocked | never blocked | nothing | nothing |
 
 ### Can a guard still answer after seeing it?
 
@@ -450,77 +605,194 @@ The last tick on which the guard may be pressed and still take the first hit. Fr
 | jinwoo basic | braum | 2.0 m | 6 | no, a guess | 6 | 0 |
 | jinwoo basic | kite | 1.8 m | 6 | no, a guess | 6 | 0 |
 | jinwoo basic | kite | 2.0 m | 6 | no, a guess | 6 | 0 |
+| jinwoo basic | sable | 1.8 m | 6 | no, a guess | 6 | 0 |
+| jinwoo basic | sable | 2.0 m | 6 | no, a guess | 6 | 0 |
+| jinwoo basic | vex | 1.8 m | 6 | no, a guess | 6 | 0 |
+| jinwoo basic | vex | 2.0 m | 6 | no, a guess | 6 | 0 |
 | jinwoo Q | jinwoo | 1.8 m | 5 | no, a guess | 48 | 0 |
 | jinwoo Q | jinwoo | 3.2 m | 48 | yes | 48 | 0 |
 | jinwoo Q | braum | 1.8 m | 5 | no, a guess | 48 | 0 |
 | jinwoo Q | braum | 3.2 m | 48 | yes | 48 | 0 |
 | jinwoo Q | kite | 1.8 m | 5 | no, a guess | 48 | 19 |
 | jinwoo Q | kite | 3.2 m | 48 | yes | 48 | 0 |
+| jinwoo Q | sable | 1.8 m | 5 | no, a guess | 48 | 19 |
+| jinwoo Q | sable | 3.2 m | 48 | yes | 48 | 0 |
+| jinwoo Q | vex | 1.8 m | 5 | no, a guess | 48 | 19 |
+| jinwoo Q | vex | 3.2 m | 48 | yes | 48 | 0 |
 | jinwoo R | jinwoo | 1.8 m | 12 | yes | 12 | 0 |
 | jinwoo R | jinwoo | 15.0 m | 31 | yes | 31 | 0 |
 | jinwoo R | braum | 1.8 m | 12 | yes | 12 | 0 |
 | jinwoo R | braum | 15.0 m | 31 | yes | 31 | 0 |
 | jinwoo R | kite | 1.8 m | 12 | yes | 12 | 0 |
 | jinwoo R | kite | 15.0 m | 31 | yes | 31 | 0 |
+| jinwoo R | sable | 1.8 m | 12 | yes | 12 | 0 |
+| jinwoo R | sable | 15.0 m | 31 | yes | 31 | 0 |
+| jinwoo R | vex | 1.8 m | 12 | yes | 12 | 0 |
+| jinwoo R | vex | 15.0 m | 31 | yes | 31 | 0 |
 | braum basic | jinwoo | 1.8 m | 9 | yes | 9 | 0 |
 | braum basic | jinwoo | 2.2 m | 9 | yes | 9 | 0 |
 | braum basic | braum | 1.8 m | 9 | yes | 9 | 0 |
 | braum basic | braum | 2.2 m | 9 | yes | 9 | 0 |
 | braum basic | kite | 1.8 m | 9 | yes | 9 | 0 |
 | braum basic | kite | 2.2 m | 9 | yes | 9 | 0 |
+| braum basic | sable | 1.8 m | 9 | yes | 9 | 0 |
+| braum basic | sable | 2.2 m | 9 | yes | 9 | 0 |
+| braum basic | vex | 1.8 m | 9 | yes | 9 | 0 |
+| braum basic | vex | 2.2 m | 9 | yes | 9 | 0 |
 | braum Q | jinwoo | 1.8 m | 6 | no, a guess | 6 | 0 |
 | braum Q | jinwoo | 3.2 m | 6 | no, a guess | 6 | 0 |
 | braum Q | braum | 1.8 m | 6 | no, a guess | 6 | 0 |
 | braum Q | braum | 3.2 m | 6 | no, a guess | 6 | 0 |
 | braum Q | kite | 1.8 m | 6 | no, a guess | 6 | 0 |
 | braum Q | kite | 3.2 m | 6 | no, a guess | 6 | 0 |
+| braum Q | sable | 1.8 m | 6 | no, a guess | 6 | 0 |
+| braum Q | sable | 3.2 m | 6 | no, a guess | 6 | 0 |
+| braum Q | vex | 1.8 m | 6 | no, a guess | 6 | 0 |
+| braum Q | vex | 3.2 m | 6 | no, a guess | 6 | 0 |
 | braum E | jinwoo | 1.8 m | 4 | no, a guess | 4 | 0 |
 | braum E | jinwoo | 5.0 m | 11 | yes | 11 | 0 |
 | braum E | braum | 1.8 m | 4 | no, a guess | 4 | 0 |
 | braum E | braum | 5.0 m | 11 | yes | 11 | 0 |
 | braum E | kite | 1.8 m | 4 | no, a guess | 4 | 0 |
 | braum E | kite | 5.0 m | 11 | yes | 11 | 0 |
+| braum E | sable | 1.8 m | 4 | no, a guess | 4 | 0 |
+| braum E | sable | 5.0 m | 11 | yes | 11 | 0 |
+| braum E | vex | 1.8 m | 4 | no, a guess | 4 | 0 |
+| braum E | vex | 5.0 m | 11 | yes | 11 | 0 |
 | braum R | jinwoo | 1.8 m | none | no, a guess | none | 18 |
 | braum R | jinwoo | 7.0 m | none | no, a guess | none | 18 |
 | braum R | braum | 1.8 m | none | no, a guess | none | 18 |
 | braum R | braum | 7.0 m | none | no, a guess | none | 18 |
 | braum R | kite | 1.8 m | none | no, a guess | none | 18 |
 | braum R | kite | 7.0 m | none | no, a guess | none | 18 |
+| braum R | sable | 1.8 m | none | no, a guess | none | 18 |
+| braum R | sable | 7.0 m | none | no, a guess | none | 18 |
+| braum R | vex | 1.8 m | none | no, a guess | none | 18 |
+| braum R | vex | 7.0 m | none | no, a guess | none | 18 |
 | kite basic | jinwoo | 1.8 m | 7 | no, a guess | 7 | 0 |
 | kite basic | jinwoo | 7.0 m | 14 | yes | 14 | 0 |
 | kite basic | braum | 1.8 m | 7 | no, a guess | 7 | 0 |
 | kite basic | braum | 7.0 m | 14 | yes | 14 | 0 |
 | kite basic | kite | 1.8 m | 7 | no, a guess | 7 | 0 |
 | kite basic | kite | 7.0 m | 14 | yes | 14 | 0 |
+| kite basic | sable | 1.8 m | 7 | no, a guess | 7 | 0 |
+| kite basic | sable | 7.0 m | 14 | yes | 14 | 0 |
+| kite basic | vex | 1.8 m | 7 | no, a guess | 7 | 0 |
+| kite basic | vex | 7.0 m | 14 | yes | 14 | 0 |
 | kite Q | jinwoo | 1.8 m | 7 | no, a guess | 7 | 0 |
 | kite Q | jinwoo | 10.0 m | 19 | yes | 19 | 0 |
 | kite Q | braum | 1.8 m | 7 | no, a guess | 7 | 0 |
 | kite Q | braum | 10.0 m | 19 | yes | 19 | 0 |
 | kite Q | kite | 1.8 m | 7 | no, a guess | 7 | 0 |
 | kite Q | kite | 10.0 m | 19 | yes | 19 | 0 |
+| kite Q | sable | 1.8 m | 7 | no, a guess | 7 | 0 |
+| kite Q | sable | 10.0 m | 19 | yes | 19 | 0 |
+| kite Q | vex | 1.8 m | 7 | no, a guess | 7 | 0 |
+| kite Q | vex | 10.0 m | 19 | yes | 19 | 0 |
 | kite R | jinwoo | 1.8 m | 25 | yes | 25 | 0 |
 | kite R | jinwoo | 14.0 m | 43 | yes | 43 | 0 |
 | kite R | braum | 1.8 m | 25 | yes | 25 | 0 |
 | kite R | braum | 14.0 m | 43 | yes | 43 | 0 |
 | kite R | kite | 1.8 m | 25 | yes | 25 | 0 |
 | kite R | kite | 14.0 m | 43 | yes | 43 | 0 |
+| kite R | sable | 1.8 m | 25 | yes | 25 | 0 |
+| kite R | sable | 14.0 m | 43 | yes | 43 | 0 |
+| kite R | vex | 1.8 m | 25 | yes | 25 | 0 |
+| kite R | vex | 14.0 m | 43 | yes | 43 | 0 |
+| sable basic | jinwoo | 1.8 m | 9 | yes | 9 | 0 |
+| sable basic | jinwoo | 6.0 m | 16 | yes | 16 | 0 |
+| sable basic | braum | 1.8 m | 9 | yes | 9 | 0 |
+| sable basic | braum | 6.0 m | 16 | yes | 16 | 0 |
+| sable basic | kite | 1.8 m | 9 | yes | 9 | 0 |
+| sable basic | kite | 6.0 m | 16 | yes | 16 | 0 |
+| sable basic | sable | 1.8 m | 9 | yes | 9 | 0 |
+| sable basic | sable | 6.0 m | 16 | yes | 16 | 0 |
+| sable basic | vex | 1.8 m | 9 | yes | 9 | 0 |
+| sable basic | vex | 6.0 m | 16 | yes | 16 | 0 |
+| sable Q | jinwoo | 1.8 m | none | no, a guess | none | 18 |
+| sable Q | jinwoo | 8.0 m | none | no, a guess | none | 18 |
+| sable Q | braum | 1.8 m | none | no, a guess | none | 18 |
+| sable Q | braum | 8.0 m | none | no, a guess | none | 18 |
+| sable Q | kite | 1.8 m | none | no, a guess | none | 18 |
+| sable Q | kite | 8.0 m | none | no, a guess | none | 18 |
+| sable Q | sable | 1.8 m | none | no, a guess | none | 18 |
+| sable Q | sable | 8.0 m | none | no, a guess | none | 18 |
+| sable Q | vex | 1.8 m | none | no, a guess | none | 18 |
+| sable Q | vex | 8.0 m | none | no, a guess | none | 18 |
+| sable R | jinwoo | 1.8 m | none | no, a guess | none | 28 |
+| sable R | jinwoo | 13.0 m | none | no, a guess | none | 28 |
+| sable R | braum | 1.8 m | none | no, a guess | none | 28 |
+| sable R | braum | 13.0 m | none | no, a guess | none | 28 |
+| sable R | kite | 1.8 m | none | no, a guess | none | 28 |
+| sable R | kite | 13.0 m | none | no, a guess | none | 28 |
+| sable R | sable | 1.8 m | none | no, a guess | none | 28 |
+| sable R | sable | 13.0 m | none | no, a guess | none | 28 |
+| sable R | vex | 1.8 m | none | no, a guess | none | 28 |
+| sable R | vex | 13.0 m | none | no, a guess | none | 28 |
+| vex basic | jinwoo | 1.8 m | 6 | no, a guess | 6 | 0 |
+| vex basic | jinwoo | 1.9 m | 6 | no, a guess | 6 | 0 |
+| vex basic | braum | 1.8 m | 6 | no, a guess | 6 | 0 |
+| vex basic | braum | 1.9 m | 6 | no, a guess | 6 | 0 |
+| vex basic | kite | 1.8 m | 6 | no, a guess | 6 | 0 |
+| vex basic | kite | 1.9 m | 6 | no, a guess | 6 | 0 |
+| vex basic | sable | 1.8 m | 6 | no, a guess | 6 | 0 |
+| vex basic | sable | 1.9 m | 6 | no, a guess | 6 | 0 |
+| vex basic | vex | 1.8 m | 6 | no, a guess | 6 | 0 |
+| vex basic | vex | 1.9 m | 6 | no, a guess | 6 | 0 |
+| vex Q | jinwoo | 1.8 m | 5 | no, a guess | 14 | 0 |
+| vex Q | jinwoo | 2.5 m | 5 | no, a guess | 14 | 0 |
+| vex Q | braum | 1.8 m | 5 | no, a guess | 14 | 0 |
+| vex Q | braum | 2.5 m | 5 | no, a guess | 14 | 0 |
+| vex Q | kite | 1.8 m | 5 | no, a guess | 14 | 3 |
+| vex Q | kite | 2.5 m | 5 | no, a guess | 14 | 3 |
+| vex Q | sable | 1.8 m | 5 | no, a guess | 14 | 3 |
+| vex Q | sable | 2.5 m | 5 | no, a guess | 14 | 3 |
+| vex Q | vex | 1.8 m | 5 | no, a guess | 14 | 3 |
+| vex Q | vex | 2.5 m | 5 | no, a guess | 14 | 3 |
+| vex E | jinwoo | 1.8 m | 7 | no, a guess | 7 | 0 |
+| vex E | jinwoo | 6.0 m | 7 | no, a guess | 7 | 0 |
+| vex E | braum | 1.8 m | 7 | no, a guess | 7 | 0 |
+| vex E | braum | 6.0 m | 7 | no, a guess | 7 | 0 |
+| vex E | kite | 1.8 m | 7 | no, a guess | 7 | 0 |
+| vex E | kite | 6.0 m | 7 | no, a guess | 7 | 0 |
+| vex E | sable | 1.8 m | 7 | no, a guess | 7 | 0 |
+| vex E | sable | 6.0 m | 7 | no, a guess | 7 | 0 |
+| vex E | vex | 1.8 m | 7 | no, a guess | 7 | 0 |
+| vex E | vex | 6.0 m | 7 | no, a guess | 7 | 0 |
+| vex R | jinwoo | 1.8 m | none | no, a guess | none | 18 |
+| vex R | jinwoo | 6.0 m | none | no, a guess | none | 18 |
+| vex R | braum | 1.8 m | none | no, a guess | none | 18 |
+| vex R | braum | 6.0 m | none | no, a guess | none | 18 |
+| vex R | kite | 1.8 m | none | no, a guess | none | 18 |
+| vex R | kite | 6.0 m | none | no, a guess | none | 18 |
+| vex R | sable | 1.8 m | none | no, a guess | none | 18 |
+| vex R | sable | 6.0 m | none | no, a guess | none | 18 |
+| vex R | vex | 1.8 m | none | no, a guess | none | 18 |
+| vex R | vex | 6.0 m | none | no, a guess | none | 18 |
 
 ### Who can still hit someone who just walks away?
 
 The foe walks straight away from the press on, and does nothing else. The furthest distance from which at least one hit lands.
 
-| Attack | jinwoo walks away | braum walks away | kite walks away | Reach |
-|---|---:|---:|---:|---:|
-| jinwoo basic | 2.0 m | 2.0 m | 2.0 m | 2.0 m |
-| jinwoo Q | 1.7 m | 1.8 m | 1.7 m | 3.2 m |
-| jinwoo R | 11.7 m | 12.3 m | 11.8 m | 15.0 m |
-| braum basic | 2.2 m | 2.2 m | 2.2 m | 2.2 m |
-| braum Q | 1.9 m | 2.0 m | 1.9 m | 3.2 m |
-| braum E | 2.9 m | 3.1 m | 3.0 m | 5.0 m |
-| braum R | **never** | **never** | **never** | 7.0 m |
-| kite basic | 7.0 m | 7.0 m | 7.0 m | 7.0 m |
-| kite Q | 7.1 m | 7.5 m | 7.2 m | 10.0 m |
-| kite R | 6.7 m | 7.5 m | 6.9 m | 14.0 m |
+| Attack | jinwoo walks away | braum walks away | kite walks away | sable walks away | vex walks away | Reach |
+|---|---:|---:|---:|---:|---:|---:|
+| jinwoo basic | 2.0 m | 2.0 m | 2.0 m | 2.0 m | 2.0 m | 2.0 m |
+| jinwoo Q | 1.7 m | 1.8 m | 1.7 m | 1.7 m | 1.6 m | 3.2 m |
+| jinwoo R | 11.7 m | 12.3 m | 11.8 m | 12.2 m | 11.3 m | 15.0 m |
+| braum basic | 2.2 m | 2.2 m | 2.2 m | 2.2 m | 2.1 m | 2.2 m |
+| braum Q | 1.9 m | 2.0 m | 1.9 m | 2.0 m | 1.8 m | 3.2 m |
+| braum E | 2.9 m | 3.1 m | 3.0 m | 3.1 m | 2.8 m | 5.0 m |
+| braum R | **never** | **never** | **never** | **never** | **never** | 7.0 m |
+| kite basic | 7.0 m | 7.0 m | 7.0 m | 7.0 m | 7.0 m | 7.0 m |
+| kite Q | 7.1 m | 7.5 m | 7.2 m | 7.4 m | 6.9 m | 10.0 m |
+| kite R | 6.7 m | 7.5 m | 6.9 m | 7.3 m | 6.3 m | 14.0 m |
+| sable basic | 6.0 m | 6.0 m | 6.0 m | 6.0 m | 6.0 m | 6.0 m |
+| sable Q | 4.7 m | 5.0 m | 4.7 m | 4.9 m | 4.5 m | 8.0 m |
+| sable R | **never** | **never** | **never** | **never** | **never** | 13.0 m |
+| vex basic | 1.9 m | 1.9 m | 1.9 m | 1.9 m | 1.9 m | 1.9 m |
+| vex Q | 1.4 m | 1.5 m | 1.4 m | 1.4 m | 1.3 m | 2.5 m |
+| vex E | 6.0 m | 6.0 m | 6.0 m | 6.0 m | 6.0 m | 6.0 m |
+| vex R | **never** | **never** | **never** | **never** | **never** | 6.0 m |
 
 ### Every pair
 
@@ -621,6 +893,66 @@ Shares of all plain meetings, first / second. Blocked, stopped and wasted count 
 | jinwoo R x kite E | 89 / 0 | 141 / 0 | 0 / 0 | 0 / 0 | 10 / 0 |
 | jinwoo R x kite E away | 79 / 0 | 126 / 0 | 0 / 0 | 0 / 0 | 20 / 0 |
 | jinwoo R x kite R | 0 / 100 | 159 / 248 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo basic x sable basic | 100 / 0 | 85 / 54 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo basic x sable Q | 0 / 100 | 85 / 127 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo basic x sable W | 62 / 0 | 53 / 0 | 37 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo basic x sable E | 100 / 0 | 85 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo basic x sable R | 3 / 96 | 68 / 192 | 0 / 0 | 6 / 0 | 0 / 3 |
+| jinwoo Q x sable basic | 75 / 25 | 220 / 54 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo Q x sable Q | 60 / 40 | 176 / 127 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo Q x sable W | 96 / 0 | 267 / 0 | 33 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo Q x sable E | 60 / 0 | 176 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo Q x sable R | 16 / 83 | 95 / 200 | 0 / 0 | 45 / 0 | 18 / 0 |
+| jinwoo W x sable basic | 0 / 21 | 0 / 11 | 0 / 78 | 0 / 0 | 0 / 0 |
+| jinwoo W x sable Q | 0 / 100 | 0 / 127 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo W x sable W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo W x sable E | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo W x sable R | 0 / 100 | 0 / 200 | 0 / 0 | 59 / 0 | 0 / 0 |
+| jinwoo E x sable basic | 0 / 100 | 0 / 54 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo E x sable Q | 0 / 48 | 0 / 61 | 0 / 0 | 0 / 0 | 0 / 51 |
+| jinwoo E x sable W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo E x sable E | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo E x sable R | 0 / 67 | 0 / 135 | 0 / 0 | 10 / 0 | 0 / 32 |
+| jinwoo E away x sable basic | 0 / 100 | 0 / 54 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo E away x sable Q | 0 / 58 | 0 / 74 | 0 / 0 | 0 / 0 | 0 / 41 |
+| jinwoo E away x sable W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo E away x sable E | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo E away x sable R | 0 / 54 | 0 / 108 | 0 / 0 | 8 / 0 | 0 / 45 |
+| jinwoo R x sable basic | 100 / 0 | 156 / 43 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo R x sable Q | 100 / 0 | 156 / 105 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo R x sable W | 86 / 0 | 135 / 0 | 13 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo R x sable E | 100 / 0 | 156 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo R x sable R | 6 / 93 | 117 / 187 | 0 / 0 | 11 / 0 | 24 / 0 |
+| jinwoo basic x vex basic | 100 / 0 | 81 / 69 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo basic x vex Q | 0 / 100 | 81 / 144 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo basic x vex W | 62 / 0 | 50 / 0 | 37 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo basic x vex E | 100 / 0 | 81 / 80 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo basic x vex R | 0 / 100 | 81 / 200 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo Q x vex basic | 100 / 0 | 315 / 69 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo Q x vex Q | 100 / 0 | 298 / 108 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo Q x vex W | 96 / 0 | 257 / 0 | 33 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo Q x vex E | 94 / 5 | 278 / 80 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo Q x vex R | 50 / 50 | 212 / 200 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo W x vex basic | 0 / 11 | 0 / 8 | 0 / 88 | 0 / 0 | 0 / 0 |
+| jinwoo W x vex Q | 0 / 32 | 0 / 33 | 0 / 85 | 0 / 0 | 0 / 0 |
+| jinwoo W x vex W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo W x vex E | 0 / 12 | 0 / 10 | 0 / 87 | 0 / 0 | 0 / 0 |
+| jinwoo W x vex R | 0 / 100 | 0 / 200 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo E x vex basic | 0 / 86 | 0 / 59 | 0 / 0 | 0 / 0 | 0 / 13 |
+| jinwoo E x vex Q | 0 / 55 | 0 / 60 | 0 / 0 | 0 / 0 | 0 / 25 |
+| jinwoo E x vex W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo E x vex E | 0 / 98 | 0 / 78 | 0 / 0 | 0 / 0 | 0 / 1 |
+| jinwoo E x vex R | 0 / 59 | 0 / 119 | 0 / 0 | 0 / 0 | 0 / 40 |
+| jinwoo E away x vex basic | 0 / 58 | 0 / 40 | 0 / 0 | 0 / 0 | 0 / 41 |
+| jinwoo E away x vex Q | 0 / 56 | 0 / 60 | 0 / 0 | 0 / 0 | 0 / 43 |
+| jinwoo E away x vex W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo E away x vex E | 0 / 48 | 0 / 38 | 0 / 0 | 0 / 0 | 0 / 51 |
+| jinwoo E away x vex R | 0 / 7 | 0 / 14 | 0 / 0 | 0 / 0 | 0 / 92 |
+| jinwoo R x vex basic | 100 / 0 | 154 / 55 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo R x vex Q | 100 / 0 | 154 / 86 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo R x vex W | 86 / 0 | 133 / 0 | 13 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo R x vex E | 100 / 0 | 154 / 57 | 0 / 0 | 0 / 0 | 0 / 0 |
+| jinwoo R x vex R | 0 / 100 | 154 / 200 | 0 / 0 | 0 / 0 | 0 / 0 |
 | braum basic x braum basic | 0 / 0 | 68 / 68 | 0 / 0 | 0 / 0 | 0 / 0 |
 | braum basic x braum Q | 0 / 100 | 68 / 115 | 0 / 0 | 0 / 0 | 0 / 0 |
 | braum basic x braum W | 17 / 0 | 12 / 0 | 82 / 0 | 0 / 0 | 0 / 0 |
@@ -678,6 +1010,66 @@ Shares of all plain meetings, first / second. Blocked, stopped and wasted count 
 | braum R x kite E | 81 / 0 | 110 / 0 | 0 / 0 | 0 / 0 | 18 / 0 |
 | braum R x kite E away | 78 / 0 | 105 / 0 | 0 / 0 | 0 / 0 | 21 / 0 |
 | braum R x kite R | 40 / 46 | 101 / 106 | 0 / 0 | 0 / 0 | 0 / 53 |
+| braum basic x sable basic | 100 / 0 | 78 / 50 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum basic x sable Q | 0 / 100 | 78 / 125 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum basic x sable W | 68 / 0 | 53 / 0 | 31 / 0 | 0 / 0 | 0 / 0 |
+| braum basic x sable E | 100 / 0 | 78 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum basic x sable R | 1 / 98 | 62 / 193 | 0 / 0 | 11 / 0 | 0 / 1 |
+| braum Q x sable basic | 75 / 25 | 98 / 50 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum Q x sable Q | 60 / 40 | 78 / 125 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum Q x sable W | 71 / 0 | 93 / 0 | 28 / 0 | 0 / 0 | 0 / 0 |
+| braum Q x sable E | 60 / 0 | 78 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum Q x sable R | 0 / 100 | 54 / 197 | 0 / 0 | 9 / 0 | 18 / 0 |
+| braum W x sable basic | 0 / 25 | 0 / 12 | 0 / 74 | 0 / 0 | 0 / 0 |
+| braum W x sable Q | 0 / 100 | 0 / 79 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum W x sable W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum W x sable E | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum W x sable R | 0 / 100 | 0 / 142 | 0 / 0 | 54 / 0 | 0 / 0 |
+| braum E x sable basic | 75 / 25 | 58 / 50 | 0 / 0 | 0 / 10 | 0 / 0 |
+| braum E x sable Q | 26 / 73 | 62 / 91 | 0 / 0 | 0 / 10 | 0 / 26 |
+| braum E x sable W | 83 / 0 | 65 / 0 | 16 / 0 | 0 / 0 | 0 / 0 |
+| braum E x sable E | 80 / 0 | 62 / 0 | 0 / 0 | 0 / 3 | 0 / 0 |
+| braum E x sable R | 12 / 87 | 34 / 172 | 0 / 0 | 10 / 4 | 15 / 12 |
+| braum E away x sable basic | 0 / 100 | 0 / 50 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum E away x sable Q | 0 / 77 | 0 / 97 | 0 / 0 | 0 / 0 | 0 / 22 |
+| braum E away x sable W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum E away x sable E | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum E away x sable R | 0 / 82 | 0 / 162 | 0 / 0 | 11 / 0 | 0 / 17 |
+| braum R x sable basic | 100 / 0 | 133 / 13 | 0 / 0 | 0 / 0 | 0 / 72 |
+| braum R x sable Q | 80 / 20 | 106 / 125 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum R x sable W | 100 / 0 | 133 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum R x sable E | 80 / 0 | 106 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum R x sable R | 0 / 100 | 83 / 197 | 0 / 0 | 12 / 0 | 17 / 0 |
+| braum basic x vex basic | 100 / 0 | 75 / 64 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum basic x vex Q | 0 / 100 | 75 / 134 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum basic x vex W | 68 / 0 | 51 / 0 | 31 / 0 | 0 / 0 | 0 / 0 |
+| braum basic x vex E | 100 / 0 | 75 / 74 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum basic x vex R | 0 / 100 | 75 / 197 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum Q x vex basic | 100 / 0 | 126 / 64 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum Q x vex Q | 25 / 75 | 126 / 100 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum Q x vex W | 71 / 0 | 90 / 0 | 28 / 0 | 0 / 0 | 0 / 0 |
+| braum Q x vex E | 88 / 11 | 110 / 74 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum Q x vex R | 0 / 100 | 94 / 197 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum W x vex basic | 0 / 14 | 0 / 9 | 0 / 85 | 0 / 0 | 0 / 0 |
+| braum W x vex Q | 0 / 100 | 0 / 57 | 0 / 83 | 0 / 0 | 0 / 0 |
+| braum W x vex W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum W x vex E | 0 / 15 | 0 / 11 | 0 / 84 | 0 / 0 | 0 / 0 |
+| braum W x vex R | 0 / 100 | 0 / 123 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum E x vex basic | 100 / 0 | 77 / 64 | 0 / 0 | 0 / 25 | 0 / 0 |
+| braum E x vex Q | 57 / 42 | 77 / 68 | 0 / 0 | 0 / 28 | 0 / 22 |
+| braum E x vex W | 83 / 0 | 64 / 0 | 16 / 0 | 0 / 0 | 0 / 0 |
+| braum E x vex E | 86 / 13 | 66 / 40 | 0 / 0 | 0 / 25 | 0 / 45 |
+| braum E x vex R | 42 / 57 | 57 / 113 | 0 / 0 | 0 / 26 | 0 / 42 |
+| braum E away x vex basic | 0 / 81 | 0 / 52 | 0 / 0 | 0 / 0 | 0 / 18 |
+| braum E away x vex Q | 0 / 40 | 0 / 42 | 0 / 0 | 0 / 0 | 0 / 59 |
+| braum E away x vex W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum E away x vex E | 0 / 71 | 0 / 53 | 0 / 0 | 0 / 0 | 0 / 28 |
+| braum E away x vex R | 0 / 10 | 0 / 20 | 0 / 0 | 0 / 0 | 0 / 89 |
+| braum R x vex basic | 96 / 3 | 126 / 15 | 0 / 0 | 0 / 0 | 3 / 75 |
+| braum R x vex Q | 44 / 55 | 131 / 75 | 0 / 0 | 0 / 0 | 0 / 17 |
+| braum R x vex W | 100 / 0 | 131 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| braum R x vex E | 94 / 5 | 124 / 13 | 0 / 0 | 0 / 0 | 5 / 56 |
+| braum R x vex R | 0 / 100 | 131 / 197 | 0 / 0 | 0 / 0 | 0 / 0 |
 | kite basic x kite basic | 0 / 0 | 64 / 64 | 0 / 0 | 0 / 0 | 0 / 0 |
 | kite basic x kite Q | 0 / 100 | 64 / 123 | 0 / 0 | 0 / 0 | 0 / 0 |
 | kite basic x kite W | 76 / 0 | 49 / 0 | 23 / 0 | 0 / 0 | 0 / 0 |
@@ -699,5 +1091,120 @@ Shares of all plain meetings, first / second. Blocked, stopped and wasted count 
 | kite E away x kite E away | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | kite E away x kite R | 0 / 76 | 0 / 201 | 0 / 0 | 0 / 0 | 0 / 23 |
 | kite R x kite R | 0 / 0 | 263 / 263 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite basic x sable basic | 100 / 0 | 64 / 58 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite basic x sable Q | 0 / 100 | 64 / 131 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite basic x sable W | 76 / 0 | 49 / 0 | 23 / 0 | 0 / 0 | 0 / 0 |
+| kite basic x sable E | 100 / 0 | 64 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite basic x sable R | 0 / 100 | 51 / 206 | 0 / 0 | 7 / 0 | 0 / 0 |
+| kite Q x sable basic | 100 / 0 | 123 / 58 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite Q x sable Q | 16 / 83 | 123 / 109 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite Q x sable W | 80 / 0 | 98 / 0 | 20 / 0 | 0 / 0 | 0 / 0 |
+| kite Q x sable E | 100 / 0 | 123 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite Q x sable R | 0 / 100 | 74 / 206 | 0 / 0 | 8 / 0 | 22 / 0 |
+| kite W x sable basic | 0 / 77 | 0 / 45 | 0 / 22 | 0 / 0 | 0 / 0 |
+| kite W x sable Q | 0 / 100 | 0 / 131 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite W x sable W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite W x sable E | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite W x sable R | 0 / 100 | 0 / 206 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite E x sable basic | 0 / 100 | 0 / 58 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite E x sable Q | 0 / 78 | 0 / 103 | 0 / 0 | 0 / 0 | 0 / 21 |
+| kite E x sable W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite E x sable E | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite E x sable R | 0 / 92 | 0 / 191 | 0 / 0 | 11 / 0 | 0 / 7 |
+| kite E away x sable basic | 0 / 100 | 0 / 58 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite E away x sable Q | 0 / 55 | 0 / 73 | 0 / 0 | 0 / 0 | 0 / 44 |
+| kite E away x sable W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite E away x sable E | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite E away x sable R | 0 / 83 | 0 / 171 | 0 / 0 | 8 / 0 | 0 / 16 |
+| kite R x sable basic | 100 / 0 | 263 / 46 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite R x sable Q | 100 / 0 | 263 / 109 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite R x sable W | 88 / 0 | 233 / 0 | 11 / 0 | 0 / 0 | 0 / 0 |
+| kite R x sable E | 100 / 0 | 263 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite R x sable R | 67 / 32 | 176 / 171 | 0 / 0 | 21 / 0 | 32 / 0 |
+| kite basic x vex basic | 0 / 100 | 62 / 73 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite basic x vex Q | 25 / 75 | 62 / 114 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite basic x vex W | 76 / 0 | 47 / 0 | 23 / 0 | 0 / 0 | 0 / 0 |
+| kite basic x vex E | 25 / 75 | 62 / 63 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite basic x vex R | 0 / 100 | 62 / 206 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite Q x vex basic | 100 / 0 | 118 / 73 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite Q x vex Q | 40 / 60 | 118 / 91 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite Q x vex W | 80 / 0 | 94 / 0 | 20 / 0 | 0 / 0 | 0 / 0 |
+| kite Q x vex E | 100 / 0 | 118 / 68 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite Q x vex R | 0 / 100 | 118 / 206 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite W x vex basic | 0 / 62 | 0 / 45 | 0 / 37 | 0 / 0 | 0 / 0 |
+| kite W x vex Q | 0 / 100 | 0 / 120 | 0 / 41 | 0 / 0 | 0 / 0 |
+| kite W x vex W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite W x vex E | 0 / 64 | 0 / 55 | 0 / 35 | 0 / 0 | 0 / 0 |
+| kite W x vex R | 0 / 100 | 0 / 206 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite E x vex basic | 0 / 96 | 0 / 70 | 0 / 0 | 0 / 0 | 0 / 3 |
+| kite E x vex Q | 0 / 65 | 0 / 80 | 0 / 0 | 0 / 0 | 0 / 20 |
+| kite E x vex W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite E x vex E | 0 / 100 | 0 / 85 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite E x vex R | 0 / 60 | 0 / 124 | 0 / 0 | 0 / 0 | 0 / 39 |
+| kite E away x vex basic | 0 / 73 | 0 / 53 | 0 / 0 | 0 / 0 | 0 / 26 |
+| kite E away x vex Q | 0 / 48 | 0 / 54 | 0 / 0 | 0 / 0 | 0 / 51 |
+| kite E away x vex W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite E away x vex E | 0 / 69 | 0 / 59 | 0 / 0 | 0 / 0 | 0 / 30 |
+| kite E away x vex R | 0 / 5 | 0 / 12 | 0 / 0 | 0 / 0 | 0 / 94 |
+| kite R x vex basic | 100 / 0 | 252 / 58 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite R x vex Q | 100 / 0 | 252 / 91 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite R x vex W | 88 / 0 | 224 / 0 | 11 / 0 | 0 / 0 | 0 / 0 |
+| kite R x vex E | 100 / 0 | 252 / 51 | 0 / 0 | 0 / 0 | 0 / 0 |
+| kite R x vex R | 100 / 0 | 252 / 206 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable basic x sable basic | 0 / 0 | 58 / 58 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable basic x sable Q | 0 / 100 | 58 / 129 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable basic x sable W | 77 / 0 | 45 / 0 | 22 / 0 | 0 / 0 | 0 / 0 |
+| sable basic x sable E | 100 / 0 | 58 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable basic x sable R | 0 / 100 | 46 / 203 | 0 / 0 | 8 / 0 | 0 / 0 |
+| sable Q x sable Q | 0 / 0 | 129 / 129 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable Q x sable W | 100 / 0 | 129 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable Q x sable E | 83 / 0 | 107 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable Q x sable R | 0 / 100 | 77 / 203 | 0 / 0 | 8 / 0 | 23 / 0 |
+| sable W x sable W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable W x sable E | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable W x sable R | 0 / 100 | 0 / 203 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable E x sable E | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable E x sable R | 0 / 100 | 0 / 203 | 0 / 0 | 4 / 0 | 0 / 0 |
+| sable R x sable R | 20 / 20 | 162 / 162 | 0 / 0 | 6 / 6 | 20 / 20 |
+| sable basic x vex basic | 0 / 100 | 55 / 73 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable basic x vex Q | 25 / 75 | 55 / 114 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable basic x vex W | 77 / 0 | 42 / 0 | 22 / 0 | 0 / 0 | 0 / 0 |
+| sable basic x vex E | 0 / 100 | 55 / 85 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable basic x vex R | 0 / 100 | 55 / 203 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable Q x vex basic | 100 / 0 | 127 / 73 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable Q x vex Q | 40 / 60 | 127 / 91 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable Q x vex W | 100 / 0 | 127 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable Q x vex E | 100 / 0 | 127 / 68 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable Q x vex R | 0 / 100 | 127 / 203 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable W x vex basic | 0 / 62 | 0 / 45 | 0 / 37 | 0 / 0 | 0 / 0 |
+| sable W x vex Q | 0 / 100 | 0 / 120 | 0 / 41 | 0 / 0 | 0 / 0 |
+| sable W x vex W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable W x vex E | 0 / 64 | 0 / 55 | 0 / 35 | 0 / 0 | 0 / 0 |
+| sable W x vex R | 0 / 100 | 0 / 203 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable E x vex basic | 0 / 100 | 0 / 73 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable E x vex Q | 0 / 60 | 0 / 91 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable E x vex W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable E x vex E | 0 / 80 | 0 / 68 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable E x vex R | 0 / 100 | 0 / 203 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable R x vex basic | 96 / 3 | 192 / 58 | 0 / 0 | 0 / 6 | 3 / 0 |
+| sable R x vex Q | 100 / 0 | 200 / 61 | 0 / 0 | 0 / 20 | 0 / 15 |
+| sable R x vex W | 100 / 0 | 200 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| sable R x vex E | 91 / 8 | 183 / 33 | 0 / 0 | 0 / 7 | 8 / 20 |
+| sable R x vex R | 44 / 55 | 200 / 112 | 0 / 0 | 0 / 25 | 0 / 44 |
+| vex basic x vex basic | 0 / 0 | 70 / 70 | 0 / 0 | 0 / 0 | 0 / 0 |
+| vex basic x vex Q | 0 / 100 | 70 / 146 | 0 / 0 | 0 / 0 | 0 / 0 |
+| vex basic x vex W | 62 / 0 | 43 / 0 | 37 / 0 | 0 / 0 | 0 / 0 |
+| vex basic x vex E | 0 / 100 | 70 / 81 | 0 / 0 | 0 / 0 | 0 / 0 |
+| vex basic x vex R | 0 / 100 | 70 / 200 | 0 / 0 | 0 / 0 | 0 / 0 |
+| vex Q x vex Q | 0 / 0 | 146 / 146 | 0 / 0 | 0 / 0 | 0 / 0 |
+| vex Q x vex W | 100 / 0 | 115 / 0 | 41 / 0 | 0 / 0 | 0 / 0 |
+| vex Q x vex E | 83 / 16 | 126 / 81 | 0 / 0 | 0 / 0 | 0 / 0 |
+| vex Q x vex R | 0 / 100 | 109 / 200 | 0 / 0 | 0 / 0 | 0 / 0 |
+| vex W x vex W | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| vex W x vex E | 0 / 64 | 0 / 52 | 0 / 35 | 0 / 0 | 0 / 0 |
+| vex W x vex R | 0 / 100 | 0 / 200 | 0 / 0 | 0 / 0 | 0 / 0 |
+| vex E x vex E | 0 / 0 | 81 / 81 | 0 / 0 | 0 / 0 | 0 / 0 |
+| vex E x vex R | 0 / 100 | 81 / 200 | 0 / 0 | 0 / 0 | 0 / 0 |
+| vex R x vex R | 0 / 0 | 200 / 200 | 0 / 0 | 0 / 0 | 0 / 0 |
 
 <!-- end of played -->

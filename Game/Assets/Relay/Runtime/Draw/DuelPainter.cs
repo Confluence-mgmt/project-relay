@@ -28,7 +28,7 @@ namespace Relay.Game
         private readonly Mesh disc = new ShapeMesh().Arc(0f, 1f, 180f, 32).ToMesh("Disc");
         private readonly Mesh strip = new ShapeMesh().Strip().ToMesh("Strip");
         // By half their angle in degrees, which is not the same for every hero.
-        private readonly Dictionary<int, Mesh> cones = new Dictionary<int, Mesh>(), guards = new Dictionary<int, Mesh>(), askedGuards = new Dictionary<int, Mesh>();
+        private readonly Dictionary<int, Mesh> cones = new Dictionary<int, Mesh>(), guards = new Dictionary<int, Mesh>(), askedGuards = new Dictionary<int, Mesh>(), chevrons = new Dictionary<int, Mesh>();
 
         private readonly StandIn[] standIns = new StandIn[Enum.GetValues(typeof(HeroKind)).Length + 1]; // by the number of the hero
 
@@ -82,9 +82,9 @@ namespace Relay.Game
                 switch (cast.Slot)
                 {
                     case AbilitySlot.Q when ability.Strikes.HasValue: DrawFists(cast, ability, hero, time); break;
-                    case AbilitySlot.W: DrawGuard(cast, ability, hero, time); break;
+                    case AbilitySlot.W when ability.Guard.HasValue: DrawGuard(cast, ability, hero, time); break;
                     // The own hero is not drawn in the past.
-                    case AbilitySlot.E: DrawDash(cast, ability, hero, cast.IsOwn ? time : shown, time); break;
+                    case AbilitySlot.E when ability.Dash.HasValue: DrawDash(cast, ability, hero, cast.IsOwn ? time : shown, time); break;
                     default: DrawAim(cast, ability, hero, casts); break;
                 }
             }
@@ -93,6 +93,34 @@ namespace Relay.Game
             Forget(casts);
 
             bool IsReal(int id) => bodies != null && bodies.Has(id);
+        }
+
+        /// <summary>
+        /// What lies on the ground: the strip on which an afterimage will strike, with chevrons that point the way it will take, brighter the sooner it comes. And a diamond, split in the
+        /// middle, around whoever is marked.
+        /// </summary>
+        /// <param name="strips">Of the newest snapshot: it already holds only what the player sees.</param>
+        public void DrawGround(IReadOnlyList<StripSnapshot> strips, IReadOnlyList<HeroPose> poses, CastBook casts, double now)
+        {
+            const float gap = 1.2f, warnTicks = 17f;
+            for (int i = 0; i < strips.Count; i++)
+            {
+                MapPoint from = MapPoint.From(strips[i].From), to = MapPoint.From(strips[i].To), way = to - from;
+                float half = strips[i].WidthMm / 2000f, near = 1f - Mathf.Clamp01((float)(strips[i].LandTick - now) / warnTicks);
+                Color color = Palette.Faint(Light(strips[i].Team), 0.25f + 0.5f * near);
+                MapPoint line = way.Length > 0.01f ? way.Normalized() : new MapPoint(0f, 1f);
+                // As long and as round as what can hit.
+                Glow(strip, from, line, 2f * half, way.Length, color);
+                Glow(disc, from, line, half, half, color);
+                Glow(disc, to, line, half, half, color);
+                for (float at = 0f; at <= way.Length; at += gap) Glow(Arc(chevrons, 45, 0.55f, 0.7f, "Chevron"), from + line * at, line, half, half, Palette.Faint(Palette.Pale, 0.8f));
+            }
+            for (int i = 0; i < casts.Marks.Count; i++)
+            {
+                if (!Interpolation.TryFind(poses, casts.Marks[i].TargetId, out var hero) || !hero.IsAlive) continue;
+                Glow(squareRing, hero.Position, new MapPoint(1f, 1f).Normalized(), 1.35f, 1.35f, Palette.Faint(Palette.Red, 0.9f));
+                Glow(strip, hero.Position + new MapPoint(0f, -1.2f), new MapPoint(0f, 1f), 0.08f, 2.4f, Palette.Faint(Palette.Red, 0.9f));
+            }
         }
 
         /// <summary>

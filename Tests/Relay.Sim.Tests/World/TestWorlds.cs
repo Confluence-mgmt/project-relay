@@ -38,6 +38,7 @@ namespace Relay.Sim.Tests.World
                 hero.BufferedCast = new BufferedCast(41, AbilitySlot.E, new Vec2(-4_500, 20));
                 hero.Shields = new[] { new Shield(70, 130), new Shield(100, 180) };
                 hero.Statuses = new[] { new Status(StatusKind.Slow, 4, 2_500, 150), new Status(StatusKind.Root, 5, 0, 140) };
+                hero.Hastes = new[] { new SpeedBuff(2_500, 130), new SpeedBuff(1_000, 170) };
                 hero.Guard = new GuardWindow(125, Direction.From(new Vec2(-1, 1)));
                 hero.DamageBuff = new DamageBuff(4_000, 330);
                 hero.BrushRevealEndTick = 160;

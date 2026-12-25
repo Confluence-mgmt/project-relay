@@ -11,13 +11,13 @@ namespace Relay.Protocol
     public sealed class OwnSnapshot
     {
         /// <summary>More than this are left out. The rules never come near it.</summary>
-        public const int MaxShields = 16, MaxStatuses = 16;
+        public const int MaxShields = 16, MaxStatuses = 16, MaxHastes = 4;
 
         // MoveRemainder is less than two millimetres, in thirtieths.
         private const int MaxRemainder = 60;
 
         private OwnSnapshot(OrderKind order, int orderTargetId, Vec2? moveGoal, Vec2 moveRemainder, int attackReadyTick, AbilityState[] abilities,
-            Shield[] shields, StatusSnapshot[] statuses, int? guardEndTick, DamageBuff? damageBuff, CastSnapshot? cast, int experience)
+            Shield[] shields, StatusSnapshot[] statuses, SpeedBuff[] hastes, int? guardEndTick, DamageBuff? damageBuff, CastSnapshot? cast, int experience)
         {
             Order = order;
             OrderTargetId = orderTargetId;
@@ -27,6 +27,7 @@ namespace Relay.Protocol
             Abilities = abilities;
             Shields = shields;
             Statuses = statuses;
+            Hastes = hastes;
             GuardEndTick = guardEndTick;
             DamageBuff = damageBuff;
             Cast = cast;
@@ -55,6 +56,12 @@ namespace Relay.Protocol
 
         public IReadOnlyList<StatusSnapshot> Statuses { get; }
 
+        /// <summary>
+        /// What makes him walk faster (<see cref="HeroState.Hastes"/>), the strongest first. Not what ends with the tick, such as <see cref="UpgradeId.BloodTrail"/>: the client works that
+        /// out by the same rules.
+        /// </summary>
+        public IReadOnlyList<SpeedBuff> Hastes { get; }
+
         /// <summary>The first tick on which the open guard is over. Null when none is open.</summary>
         public int? GuardEndTick { get; }
 
@@ -74,10 +81,12 @@ namespace Relay.Protocol
             var shields = hero.Shields.AsSpan(0, Math.Min(MaxShields, hero.Shields.Length)).ToArray();
             var statuses = new StatusSnapshot[Math.Min(MaxStatuses, hero.Statuses.Length)];
             for (int i = 0; i < statuses.Length; i++) statuses[i] = new StatusSnapshot(hero.Statuses[i].Kind, hero.Statuses[i].AmountBp, hero.Statuses[i].EndTick);
+            var hastes = Array.FindAll(hero.Hastes, h => h.EndTick > hero.SheetTick + 1);
+            if (hastes.Length > MaxHastes) Array.Resize(ref hastes, MaxHastes);
             var cast = hero.Cast is ActiveCast c ? new CastSnapshot(castId, c.Slot, c.StartTick, new Vec2(c.Aim.X, c.Aim.Y), c.DashStopped) : (CastSnapshot?)null;
             return new OwnSnapshot(hero.Order, hero.Order == OrderKind.Attack ? orderTargetId : EntityIds.None,
                 hero.Order == OrderKind.Move ? hero.MoveGoal : null, hero.MoveRemainder, hero.AttackReadyTick, (AbilityState[])hero.Abilities.Clone(),
-                shields, statuses, hero.Guard?.EndTick, hero.DamageBuff, cast, hero.Experience.Hundredths);
+                shields, statuses, hastes, hero.Guard?.EndTick, hero.DamageBuff, cast, hero.Experience.Hundredths);
         }
 
         internal MessageRefusal Check(int tick)
@@ -87,7 +96,7 @@ namespace Relay.Protocol
             if (OrderTargetId != EntityIds.None && Order != OrderKind.Attack || MoveGoal.HasValue && Order != OrderKind.Move) return MessageRefusal.Contradiction;
             if (MoveGoal is Vec2 goal && !Crossroads.Contains(goal)) return MessageRefusal.OutOfRange;
             if (!WireLimits.IsWithin(MoveRemainder.X, MaxRemainder) || !WireLimits.IsWithin(MoveRemainder.Y, MaxRemainder) || AttackReadyTick < 0) return MessageRefusal.OutOfRange;
-            if (Abilities.Count != AbilitySlots.Count || Shields.Count > MaxShields || Statuses.Count > MaxStatuses) return MessageRefusal.BadCount;
+            if (Abilities.Count != AbilitySlots.Count || Shields.Count > MaxShields || Statuses.Count > MaxStatuses || Hastes.Count > MaxHastes) return MessageRefusal.BadCount;
             foreach (var ability in Abilities)
                 if (ability.Charges < 0 || ability.NextChargeTick < 0 || ability.NextCastTick < 0) return MessageRefusal.OutOfRange;
             foreach (var shield in Shields)
@@ -97,6 +106,8 @@ namespace Relay.Protocol
                 if (status.Kind < StatusKind.Slow || status.Kind > StatusKind.Taunt) return MessageRefusal.UnknownEnum;
                 if (status.AmountBp < 0 || status.EndTick < 0) return MessageRefusal.OutOfRange;
             }
+            foreach (var haste in Hastes)
+                if (haste.BonusBp < 0 || haste.EndTick < 0) return MessageRefusal.OutOfRange;
             if (GuardEndTick < 0 || DamageBuff?.BonusBp < 0 || DamageBuff?.EndTick < 0) return MessageRefusal.OutOfRange;
             if (Experience < 0 || Experience > LevelRules.MostHundredths) return MessageRefusal.OutOfRange;
             return Cast.HasValue ? Cast.Value.Check(tick) : MessageRefusal.None;
@@ -138,6 +149,12 @@ namespace Relay.Protocol
                 writer.WriteU8((byte)status.Kind);
                 writer.WriteI32(status.AmountBp);
                 writer.WriteI32(status.EndTick);
+            }
+            writer.WriteU8((byte)Hastes.Count);
+            foreach (var haste in Hastes)
+            {
+                writer.WriteI32(haste.BonusBp);
+                writer.WriteI32(haste.EndTick);
             }
             writer.WriteBool(GuardEndTick.HasValue);
             if (GuardEndTick.HasValue) writer.WriteI32(GuardEndTick.Value);
@@ -185,6 +202,14 @@ namespace Relay.Protocol
                 int amount = reader.ReadI32(), end = reader.ReadI32();
                 statuses[i] = new StatusSnapshot(kind, amount, end);
             }
+            count = reader.ReadU8();
+            if (count > MaxHastes) return flagsAreGood ? MessageRefusal.BadCount : MessageRefusal.UnknownEnum;
+            var hastes = new SpeedBuff[count];
+            for (int i = 0; i < count; i++)
+            {
+                int bonus = reader.ReadI32(), end = reader.ReadI32();
+                hastes[i] = new SpeedBuff(bonus, end);
+            }
             int? guardEnd = null;
             if (ReadFlag(ref reader, ref flagsAreGood)) guardEnd = reader.ReadI32();
             DamageBuff? buff = null;
@@ -202,7 +227,7 @@ namespace Relay.Protocol
                 Vec2 aim = ReadVec2(ref reader);
                 cast = new CastSnapshot(castId, slot, start, aim, ReadFlag(ref reader, ref flagsAreGood));
             }
-            own = new OwnSnapshot(order, orderTargetId, goal, remainder, attackReadyTick, abilities, shields, statuses, guardEnd, buff, cast, reader.ReadI32());
+            own = new OwnSnapshot(order, orderTargetId, goal, remainder, attackReadyTick, abilities, shields, statuses, hastes, guardEnd, buff, cast, reader.ReadI32());
             return flagsAreGood ? MessageRefusal.None : MessageRefusal.UnknownEnum;
         }
 

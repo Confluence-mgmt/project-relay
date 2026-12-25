@@ -54,7 +54,7 @@ namespace Relay.Sim
     //   Spec, Memory         ISpecStage. ReleaseAttacks and StartCasts (the arrow after a leap), ReleaseCasts (a shout) and ResolveHits write in Memory through SpecRules
     //   Guard                The Smith's Halt closes a held one. StartCasts opens it, and closes it when a stun cancels its cast (ruling R66), ResolveHits uses it up, loop
     //   DamageBuff           ResolveHits, loop. ReturnHeroes too, as everything a hero had on it
-    //   SpeedBuff            ResolveHits (a block with a HasteDef), loop, ReturnHeroes
+    //   Hastes               ResolveHits (a block with a HasteDef), ISpecStage.Run, loop, ReturnHeroes
     //   NextBasic            StartCasts gives it, ReleaseAttacks uses it up, loop (not during a windup), ReturnHeroes
     //   Shields, Statuses    ResolveHits, loop. New shields go in through HeroEffects.GiveShield, which keeps the
     //                        order, the limit of 30% of MaxHp and the ShieldGained event
@@ -308,7 +308,7 @@ namespace Relay.Sim
         void Taunt(WorldState world, TickData tick);
 
         /// <summary>Before everyone moves, in every match. Whoever is on a <see cref="UpgradeId.BloodTrail"/> runs faster on this tick.
-        /// <para>May change: SpeedBuff.</para></summary>
+        /// <para>May change: Hastes.</para></summary>
         void Run(WorldState world, TickData tick);
 
         /// <summary>

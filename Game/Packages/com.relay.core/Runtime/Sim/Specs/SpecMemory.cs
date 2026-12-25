@@ -50,6 +50,9 @@ namespace Relay.Sim
         /// <summary>Hunter's heads. Death does not take it away here: <see cref="SpecRules.EndTick"/> does what death does to it.</summary>
         public HuntState Hunt { get; internal set; }
 
+        /// <summary>For a client: the server says what she has.</summary>
+        public void Tell(HuntState hunt) => Hunt = hunt;
+
         /// <summary>Iron Body, for the plates on his arms: with those of this tick.</summary>
         public int IronLayers(int now) => Layers.CountAt(now);
 

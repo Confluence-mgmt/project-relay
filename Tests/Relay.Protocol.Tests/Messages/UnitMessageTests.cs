@@ -162,6 +162,8 @@ namespace Relay.Protocol.Tests.Messages
             var blue = new SpecSnapshot(1, null, state);
             Assert.Equal((1, false, true, false), (blue.HuntsFinished, blue.HasHead(0), blue.HasHead(1), blue.HasHead(2)));
             Assert.False(blue.HasHead(3) || blue.HasHead(-1));
+            // The client needs it as the rules have it.
+            Assert.Equal((state, default(HuntState).After(new[] { 3 }, false)), (blue.HuntOf(1), red.HuntOf(5)));
         }
 
         /// <summary>A level gives more HP than the hero was made with. Without the new maximum the codec refuses him, and the server ends the match.</summary>

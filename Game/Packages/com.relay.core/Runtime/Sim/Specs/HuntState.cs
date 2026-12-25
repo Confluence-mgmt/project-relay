@@ -15,6 +15,15 @@ namespace Relay.Sim
 
         private HuntState(int finished, int firstHead, int lastHead) => (Finished, _firstHead, _lastHead) = (finished, firstHead, lastHead);
 
+        /// <summary>For a client, which is told of it. In which order she got the heads it does not know, and needs not.</summary>
+        /// <param name="heads">Of the running hunt, two at most.</param>
+        public static HuntState Told(int finished, IReadOnlyList<int> heads)
+        {
+            if (finished < 0 || finished > SpecTable.HuntMost) throw new ArgumentOutOfRangeException(nameof(finished));
+            if (heads == null || heads.Count > 2) throw new ArgumentException("Two heads at most.", nameof(heads));
+            return new HuntState(finished, heads.Count > 0 ? heads[0] : EntityIds.None, heads.Count > 1 ? heads[1] : EntityIds.None);
+        }
+
         /// <summary>0 to 3. They are never lost.</summary>
         public int Finished { get; }
 

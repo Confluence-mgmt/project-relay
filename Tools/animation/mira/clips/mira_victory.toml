@@ -1,0 +1,96 @@
+# Victory: she lifts the staff and rings the bell in it, four strokes from side to side, sets it down on its foot, and she bows a little over it. The beads rise to a crown of slow light and come home.
+name = "mira_victory"
+use = "mira_stance"
+ticks = 84
+legs = "stand"
+ends = "proud"
+turn = [[0, 0], [24, 240], [84, 720]]
+
+[poses.up]
+hips = [0.02, 0, -0.035]
+hips_rot = [-10, -4, 0]
+chest_rot = [-16, -12, 4]
+head_rot = [4, -14, 0]
+hand_r = [0.44, 0.36, 1.56]
+elbow_r = 82
+staff = [0, 0, 0]
+hand_l = [-0.52, 0.18, 1.12]
+elbow_l = 66
+fist_l = 60
+centre = [0, 0, 1.36]
+ring = [0.80, 0, 0]
+wind = 0.2
+
+[poses.bow]
+hips = [0.02, -0.08, -0.08]
+hips_rot = [-6, 14, 0]
+chest_rot = [-6, 34, 0]
+head_rot = [0, 34, 0]
+hand_r = [0.48, 0.36, 1.12]
+elbow_r = 66
+staff = [0, -4, 8]
+hand_l = [-0.10, 0.44, 1.20]
+elbow_l = 66
+fist_l = 0
+centre = [0, 0, 1.55]
+ring = [0.74, 0, 0]
+wind = 0
+
+[poses.proud]
+hips = [0.03, 0, -0.035]
+hips_rot = [-10, -2, -2]
+chest_rot = [-6, -8, 1]
+head_rot = [2, -6, -2]
+hand_r = [0.48, 0.24, 1.14]
+elbow_r = 62
+staff = [0, -7, 10]
+hand_l = [-0.46, 0.34, 1.32]
+elbow_l = 66
+back_l = 0.2
+fist_l = 70
+centre = [0, 0, 1.30]
+ring = [0.90, 0, 0]
+wind = 0
+
+[[key]]
+at = 0
+pose = "guard"
+[[key]]
+at = 9
+pose = "up"
+staff = [0, 6, -26]
+[[key]]
+at = 14
+pose = "up"
+staff = [0, 0, 24]
+hand_r = [0.50, 0.34, 1.58]
+[[key]]
+at = 19
+pose = "up"
+staff = [0, 6, -24]
+[[key]]
+at = 24
+pose = "up"
+staff = [0, 0, 22]
+hand_r = [0.50, 0.34, 1.57]
+[[key]]
+at = 34
+pose = "guard"
+staff = [0, -8, 9]
+[[key]]
+at = 46
+pose = "bow"
+staff = [0, -4, 8]
+[[key]]
+at = 56
+pose = "bow"
+staff = [0, -4, 8]
+hips = [0.02, -0.08, -0.085]
+[[key]]
+at = 72
+pose = "proud"
+staff = [0, -7, 10]
+[[key]]
+at = 84
+pose = "proud"
+staff = [0, -7, 10]

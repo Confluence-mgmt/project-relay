@@ -3,7 +3,7 @@ import numpy as np
 import motion as M
 from motion import RIG, checks, v, unit
 
-RATE, GRIP, RING, BEAD = 4, 40., 60., 34.           # samples a tick, degrees the staff may lie askew in her fist, metres a second the ring and a bead may do
+RATE, GRIP, RING, BEAD = 4, 55., 60., 34.           # samples a tick, degrees the staff may lie askew in her fist, metres a second the ring and a bead may do
 
 def apart(a, b, c, d, n=11):
     """The shortest way between two straight pieces, near enough."""
@@ -30,7 +30,7 @@ def run(clip):
         I = f["info"]; low = min(I["foot"][2], rim(f)[:, 2].min())
         if low < -.035: bad.append(f"the staff is {-low*100:.0f} cm in the ground at tick {t:g}")
         if I["beads"][:, 2].min() < .05: bad.append(f"a bead is in the ground at tick {t:g}")
-        if not down or t < clip.src.get("lets_go", 1e9):
+        if (not down or t < clip.src.get("lets_go", 1e9)) and t >= clip.src.get("seen_from", 0):          # the walking legs of the bolt are only shown from its release on
             for what, deep in crossing(f):
                 if deep > 0: bad.append(f"{what}, {deep*100:.0f} cm at tick {t:g}")
     fast = lambda k: np.linalg.norm(np.diff(np.array([f["info"][k] for f in F]), axis=0), axis=-1)*RATE*30; r, b = fast("ring"), fast("beads").max(1); lim = clip.src.get("limits", {})

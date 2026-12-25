@@ -29,6 +29,8 @@ class Rig(rig.Rig):
         D, P = self.torso(c); c = dict(c)
         for s in "rl":
             S = P["spine_03"] + D["spine_03"] @ (self.head["upperarm_"+s] - self.head["spine_03"]); L = sum(self.len[s][:2]); to = c["hand_"+s] - S; far = np.linalg.norm(to)/L
+            q = D["spine_03"].T @ to/max(far*L, 1e-6); sx = 1 if s == "r" else -1; e = np.radians(c["elbow_"+s]); along = abs(q @ unit(v(sx*np.sin(e), -.35, -np.cos(e)))); w = smooth(.72, .97, along)          # an elbow cannot point where the arm goes: there it drops instead of flipping
+            c["elbow_"+s] = c["elbow_"+s]*(1-w) + (12. if q[2] > -.75 else 88.)*w
             if far > .95: c["hand_"+s] = S + to/far*(.95 + .10*(1 - np.exp(-(far-.95)/.10)))
         return c
     def solve(self, c):

@@ -49,16 +49,15 @@ if __name__ == "__main__":
         s.render.engine = "BLENDER_WORKBENCH"; s.display.shading.show_cavity = True; s.display.shading.cavity_type = "BOTH"; s.display.shading.color_type = "MATERIAL"; s.display.shading.show_shadows = True
         for m in bpy.data.materials: c = paint.PAINTS.get(m.name.split(".")[0]); m.diffuse_color = (*[x ** .7 for x in c[2]], 1) if c else (*look.GLOW, 1) if "ember" in m.name else (.7, .8, .6, 1)
         v = view[4:]; near = "face" in v; az = float(v.replace("face", "").replace("top", "") or 25); scene.camera((J["Head"] + [0, -.03, .05]) if near else (0, -.05, .80), az, 56 if "top" in v else 6, 9, 380 if near else 118); s.render.resolution_x, s.render.resolution_y, s.render.filepath = W, Hh, out; bpy.ops.render.render(write_still=True); sys.exit()
-    if "ON" in os.environ:                                                                 # ON=x,y moves everybody to another place of the clearing, for instance onto the grass
-        on = [float(v) for v in os.environ["ON"].split(",")]
-        for o in s.collection.objects: o.location.x += on[0]; o.location.y += on[1]
     if view.startswith("mask"): s.render.film_transparent = True; view = view[4:]; S = 1
-    elif "BARE" not in os.environ: scene.surroundings(view != "game")
+    elif "BARE" not in os.environ:
+        mine = set(s.collection.objects); scene.surroundings(view != "game"); on = [float(v) for v in os.environ.get("ON", "0,0").split(",")]          # ON=x,y: they stand on another place of the clearing, for instance on the grass
+        for o in set(s.collection.objects) - mine: o.location.x -= on[0]; o.location.y -= on[1]
     for k, folder in enumerate(filter(None, os.environ.get("BESIDE", "").split(","))):
         folder, _, name = folder.partition(":"); before = set(s.collection.objects)
         if name: sys.path.append(os.environ.get("HEROES", "")); m = importlib.import_module(name + ".show"); m.hero(folder, m.POSES.get("guard") or m.POSES.get("draw"))
         else: factory.hero(folder, factory.STANCE)
-        for o in set(s.collection.objects) - before: o.location.x += (1.85, -2.05, 3.6)[k] + (on[0] if "ON" in os.environ else 0); o.location.y += on[1] if "ON" in os.environ else 0
+        for o in set(s.collection.objects) - before: o.location.x += (1.85, -2.05, 3.6)[k]
     scene.daylight(); h = J["Head"]
     if view.startswith("hand"): q = J["hand_" + view[4]]; scene.camera((q[0], q[1] - .06, q[2]), float(os.environ.get("AZ", 20)), 25, 4.2, 330)
     elif view == "face": scene.camera((h[0], h[1] - .03, h[2] + .045), float(os.environ.get("AZ", 14)), 2, 4.2, 215)

@@ -1,0 +1,23 @@
+# The smallest number of tests that each project must run, a little below what it has. scripts/count_tests.py looks after it.
+# More tests: nothing to do, raise it now and then. Fewer on purpose: lower it here, in the same change, so that a reviewer sees it.
+Relay.Architecture.Tests   21
+Relay.Client.Tests         235
+Relay.Content.Tests        22
+Relay.Game.CloudTests      415
+Relay.Load.Tests           5
+Relay.Protocol.Tests       69
+Relay.Rooms.Tests          21
+Relay.Server.Tests         119
+Relay.Service.Tests        38
+Relay.Sim.Tests            1260
+Relay.Steam.Tests          21
+Relay.Tools.Tests          158
+
+# Python, by folder.
+Tools/animation/braum/tests   19
+Tools/animation/tests         30
+Tools/characters/tests        12
+Tools/effects/braum/tests     14
+Tools/effects/tests           28
+Tools/sound/tests             14
+scripts/tests                 7

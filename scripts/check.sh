@@ -15,6 +15,7 @@ fi
 
 echo "== 1/4 project rules (tickets, secrets)"
 python3 -I scripts/lint_project.py
+python3 scripts/count_tests.py scripts/tests
 
 echo "== 2/4 build"
 # Optimised, because whole matches are played in the tests: 22 s instead of nearly two minutes. It is still the debug build with the local network.
@@ -25,6 +26,7 @@ log=$(mktemp); trap 'rm -f "$log"' EXIT
 dotnet test Relay.slnx --no-build --nologo > "$log" 2>&1 || { cat "$log"; echo "check: FAILED (tests)"; exit 1; }
 grep -E "^(Passed|Skipped)!" "$log" || { cat "$log"; echo "check: FAILED (no test ran)"; exit 1; }
 if grep -E "Skipped: +[1-9]" "$log"; then echo "check: FAILED (a test is skipped)"; exit 1; fi
+python3 scripts/count_tests.py dotnet "$log" || { echo "check: FAILED (tests that should be there did not run)"; exit 1; }
 
 echo "== 4/4 release server leaves out the local-only network"
 out=$(mktemp -d); trap 'rm -rf "$log" "$out"' EXIT

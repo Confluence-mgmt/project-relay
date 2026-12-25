@@ -37,14 +37,14 @@ jobs:
       - name: Check every clip
         run: python3 Tools/animation/anim.py check
       - name: Test the checks
-        run: python3 -m unittest discover Tools/animation/tests
+        run: python3 scripts/count_tests.py Tools/animation/tests
       - name: Test Braum's moves against the rules
-        run: python3 -m unittest discover Tools/animation/braum/tests
+        run: python3 scripts/count_tests.py Tools/animation/braum/tests
       - name: Test Braum's effects against the rules
-        run: python3 -m unittest discover Tools/effects/braum/tests
+        run: python3 scripts/count_tests.py Tools/effects/braum/tests
       - name: Test the character factory
-        run: python3 -m unittest discover Tools/characters/tests
+        run: python3 scripts/count_tests.py Tools/characters/tests
       - name: Test the effects
-        run: python3 -m unittest discover Tools/effects/tests
+        run: python3 scripts/count_tests.py Tools/effects/tests
       - name: Test the sounds
-        run: python3 -m unittest discover Tools/sound/tests
+        run: python3 scripts/count_tests.py Tools/sound/tests

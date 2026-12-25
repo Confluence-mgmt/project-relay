@@ -35,6 +35,28 @@ namespace Relay.Sim
             return false;
         }
 
+        /// <summary>
+        /// The same about an area on the ground. A team sees it when it sees one part of it, and always when one of its heroes stands in it: brush and walls hide
+        /// people, but never what is about to hurt someone.
+        /// </summary>
+        public static bool Sees(WorldState world, SightMap sight, Team team, in GroundArea area)
+        {
+            if (area.Team == team) return true;
+            foreach (var hero in world.Heroes)
+                if (hero.Team == team && hero.IsAlive && area.Contains(hero.Position)) return true;
+            foreach (var place in PointsOf(area))
+                if (Sees(world, sight, team, place, isRevealed: true)) return true;
+            return false;
+        }
+
+        /// <summary>A strip along its middle, a circle in its middle and at four places on its edge.</summary>
+        private static Vec2[] PointsOf(in GroundArea area)
+        {
+            if (area.Def.IsStrip) return new[] { area.Place, area.Place + area.Aim.Offset(area.Def.LengthMm / 2), area.Place + area.Aim.Offset(area.Def.LengthMm) };
+            int far = area.Def.RadiusMm;
+            return new[] { area.Place, area.Place + new Vec2(far, 0), area.Place + new Vec2(-far, 0), area.Place + new Vec2(0, far), area.Place + new Vec2(0, -far) };
+        }
+
         private static int[] PointsOf(in Rampart rampart) => new[] { 0, rampart.LengthMm / 2, -rampart.LengthMm / 2 };
 
         private static Rampart[] OthersThan(WorldState world, Rampart rampart) => world.Ramparts.Length == 1 ? System.Array.Empty<Rampart>()

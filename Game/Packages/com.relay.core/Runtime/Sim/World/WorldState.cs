@@ -63,6 +63,9 @@ namespace Relay.Sim
         /// <summary>The walls that heroes have raised, and the seams of those that will rise, in the order of their casts. Every change makes a new array.</summary>
         public Rampart[] Ramparts { get; private set; } = Array.Empty<Rampart>();
 
+        /// <summary>What heroes have drawn on the ground, from the press on, in the order of their casts. Every change makes a new array.</summary>
+        public GroundArea[] GroundAreas { get; private set; } = Array.Empty<GroundArea>();
+
         /// <summary>The beacons that stand or are announced, in the order of their casts. Every change makes a new array.</summary>
         public Beacon[] Beacons { get; private set; } = Array.Empty<Beacon>();
 
@@ -198,6 +201,19 @@ namespace Relay.Sim
         /// <summary>For a client, which has them from the server.</summary>
         public void SetRamparts(Rampart[] ramparts) => Ramparts = ramparts;
 
+        internal void Add(GroundArea area) => GroundAreas = With(GroundAreas, area);
+
+        /// <summary>For <see cref="Relay.Sim.GroundAreas"/>, and for a client, which has them from the server.</summary>
+        public void SetGroundAreas(GroundArea[] areas) => GroundAreas = areas;
+
+        /// <summary>Its owner's death takes it away, and until it is released also whatever ends his cast.</summary>
+        private bool GoesOn(in GroundArea area)
+        {
+            var owner = FindHero(area.OwnerId);
+            if (area.EndTick <= Tick + 1 || owner?.IsAlive == false) return false;
+            return area.IsReleased || area.CastId == 0 || owner?.Cast?.CastId == area.CastId;
+        }
+
         internal void Add(Beacon beacon) => Beacons = With(Beacons, beacon);
 
         internal void Add(Resonance field) => Resonances = With(Resonances, field);
@@ -222,10 +238,11 @@ namespace Relay.Sim
             return rampart.IsUp(Tick) || rampart.CastId == 0 || owner?.Cast?.CastId == rampart.CastId;
         }
 
-        /// <summary>For the loop, at the very end of a tick: fallen gates open the way, dead minions are gone, and so are walls whose time is over.</summary>
+        /// <summary>For the loop, at the very end of a tick: fallen gates open the way, dead minions are gone, and so are walls and areas whose time is over.</summary>
         internal void CloseUnits()
         {
             if (Ramparts.Length > 0) Ramparts = Array.FindAll(Ramparts, r => GoesOn(r));
+            if (GroundAreas.Length > 0) GroundAreas = Array.FindAll(GroundAreas, a => GoesOn(a));
             if (Beacons.Length > 0) Beacons = Array.FindAll(Beacons, b => GoesOn(b.OwnerId, b.CastId, b.RiseTick, b.EndTick));
             if (Resonances.Length > 0) Resonances = Array.FindAll(Resonances, f => GoesOn(f.OwnerId, f.CastId, f.StartTick, f.EndTick));
             int fallen = 0;
@@ -279,10 +296,13 @@ namespace Relay.Sim
         /// Sends a shot from where the hero stands now, along the aim of its cast, or its facing when there is no cast.
         /// It takes the hero's damage bonus and stats of this moment with it, and may hit the other team.
         /// </summary>
-        public Projectile FireShot(HeroState owner, int castId, ShotDef shot) =>
-            Fire(owner.EntityId, castId, owner.Team == Team.Blue ? Team.Red : Team.Blue, shot, owner.Position, owner.Cast?.Aim ?? owner.Facing,
-                owner.AttackerBp, true, WaveKind.None, owner.DamageOf(shot.Amount, shot.Damage), owner.DamageOf(shot.LaterAmount, shot.LaterDamage),
-                owner.HealOf(shot.HealAmount, shot.Heal));
+        public Projectile FireShot(HeroState owner, int castId, ShotDef shot)
+        {
+            var (first, later) = (owner.DamageOf(shot.Amount, shot.Damage), owner.DamageOf(shot.LaterAmount, shot.LaterDamage));
+            if (Lances.IsSecond(owner, castId)) (first, later) = (Lances.ShareOf(first), Lances.ShareOf(later));
+            return Fire(owner.EntityId, castId, owner.Team == Team.Blue ? Team.Red : Team.Blue, shot, owner.Position, owner.Cast?.Aim ?? owner.Facing,
+                owner.AttackerBp, true, WaveKind.None, first, later, owner.HealOf(shot.HealAmount, shot.Heal));
+        }
 
         /// <summary>Sends a straight shot for anyone.</summary>
         /// <param name="ownerId">For the events, and to know whom to thank.</param>
@@ -365,6 +385,7 @@ namespace Relay.Sim
             clone.Structures = (Structure[])Structures.Clone();
             clone.Camps = Array.ConvertAll(Camps, c => c.Clone());
             clone.Ramparts = (Rampart[])Ramparts.Clone();
+            clone.GroundAreas = (GroundArea[])GroundAreas.Clone();
             clone.Beacons = (Beacon[])Beacons.Clone();
             clone.Resonances = (Resonance[])Resonances.Clone();
             clone.LanesMemory = LanesMemory.Clone();
@@ -393,6 +414,8 @@ namespace Relay.Sim
             foreach (var shot in FollowingShots) shot.WriteTo(hasher);
             hasher.AddLength(Ramparts.Length);
             foreach (var rampart in Ramparts) rampart.WriteTo(hasher);
+            hasher.AddLength(GroundAreas.Length);
+            foreach (var area in GroundAreas) area.WriteTo(hasher);
             hasher.AddLength(Beacons.Length);
             foreach (var beacon in Beacons) beacon.WriteTo(hasher);
             hasher.AddLength(Resonances.Length);

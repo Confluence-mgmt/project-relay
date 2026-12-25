@@ -11,7 +11,7 @@ namespace Relay.Sim
     {
         public AbilityDef(int cooldownTicks, int controlTick, int charges = 1, int ticksBetweenCasts = 0,
             StrikeDef? strikes = null, StrikeDef? finisher = null, DashDef? dash = null, ShotDef? shot = null, GuardDef? guard = null,
-            int fromLevel = 1, int walkingBp = 0, NextBasicDef? nextBasic = null, WallDef? wall = null, LeapDef? leap = null, EchoDef? echo = null,
+            int fromLevel = 1, int walkingBp = 0, NextBasicDef? nextBasic = null, WallDef? wall = null, LeapDef? leap = null, EchoDef? echo = null, AreaDef? area = null,
             BeaconDef? beacon = null, ResonanceDef? resonance = null)
         {
             if (cooldownTicks <= 0) throw new ArgumentOutOfRangeException(nameof(cooldownTicks));
@@ -22,7 +22,7 @@ namespace Relay.Sim
             if (walkingBp < 0 || walkingBp > DamageFormula.FullBp) throw new ArgumentOutOfRangeException(nameof(walkingBp));
             if (walkingBp > 0 && (controlTick == 0 || dash.HasValue))
                 throw new ArgumentException("An instant cast never holds the hero, and a dash is already a way to move.", nameof(walkingBp));
-            if (!strikes.HasValue && !dash.HasValue && !shot.HasValue && !guard.HasValue && !wall.HasValue && !echo.HasValue && !beacon.HasValue && !resonance.HasValue)
+            if (!strikes.HasValue && !dash.HasValue && !shot.HasValue && !guard.HasValue && !wall.HasValue && !echo.HasValue && !area.HasValue && !beacon.HasValue && !resonance.HasValue)
                 throw new ArgumentException("An ability must do something.");
             if (finisher.HasValue && !(strikes?.LastTick < finisher.Value.FirstTick))
                 throw new ArgumentException("A finisher comes after the other strikes.", nameof(finisher));
@@ -48,11 +48,12 @@ namespace Relay.Sim
             Wall = wall;
             Leap = leap;
             Echo = echo;
+            Area = area;
             Beacon = beacon;
             Resonance = resonance;
-            if (guard?.IsHeld == true && (controlTick != guard.Value.WindowTicks || strikes.HasValue || dash.HasValue || shot.HasValue || wall.HasValue || echo.HasValue))
+            if (guard?.IsHeld == true && (controlTick != guard.Value.WindowTicks || strikes.HasValue || dash.HasValue || shot.HasValue || wall.HasValue || echo.HasValue || area.HasValue))
                 throw new ArgumentException("A block that is held is a whole cast by itself, as long as its window.", nameof(guard));
-            bool isInstant = !strikes.HasValue && !dash.HasValue && !shot.HasValue && !wall.HasValue && !echo.HasValue && !beacon.HasValue && !resonance.HasValue && guard?.IsHeld != true;
+            bool isInstant = !strikes.HasValue && !dash.HasValue && !shot.HasValue && !wall.HasValue && !echo.HasValue && !area.HasValue && !beacon.HasValue && !resonance.HasValue && guard?.IsHeld != true;
             if (!isInstant && LastEffectTick >= controlTick)
                 throw new ArgumentException("Everything must be out before control returns.", nameof(controlTick));
         }
@@ -60,9 +61,9 @@ namespace Relay.Sim
         /// <summary>The same with other parts, for a spec. What is null stays.</summary>
         internal AbilityDef With(int? cooldownTicks = null, int? controlTick = null, StrikeDef? strikes = null, StrikeDef? finisher = null, DashDef? dash = null, ShotDef? shot = null,
             GuardDef? guard = null, int? walkingBp = null, bool keepsNextBasic = true,
-            LeapDef? leap = null, EchoDef? echo = null, BeaconDef? beacon = null, ResonanceDef? resonance = null) =>
+            LeapDef? leap = null, EchoDef? echo = null, AreaDef? area = null, BeaconDef? beacon = null, ResonanceDef? resonance = null) =>
             new AbilityDef(cooldownTicks ?? CooldownTicks, controlTick ?? ControlTick, Charges, TicksBetweenCasts, strikes ?? Strikes, finisher ?? Finisher, dash ?? Dash, shot ?? Shot,
-                guard ?? Guard, FromLevel, walkingBp ?? WalkingBp, keepsNextBasic ? NextBasic : null, Wall, leap ?? Leap, echo ?? Echo, beacon ?? Beacon, resonance ?? Resonance);
+                guard ?? Guard, FromLevel, walkingBp ?? WalkingBp, keepsNextBasic ? NextBasic : null, Wall, leap ?? Leap, echo ?? Echo, area ?? Area, beacon ?? Beacon, resonance ?? Resonance);
 
         /// <summary>From an accepted cast until its charge is back. Charges come back one after another, not side by side.</summary>
         public int CooldownTicks { get; }
@@ -106,6 +107,7 @@ namespace Relay.Sim
         public NextBasicDef? NextBasic { get; }
 
         public WallDef? Wall { get; }
+        public AreaDef? Area { get; }
 
         /// <summary>Its <see cref="Dash"/> goes to a marked hero and not along the aim. Without one there is no cast. Null for every other dash.</summary>
         public LeapDef? Leap { get; }
@@ -122,7 +124,7 @@ namespace Relay.Sim
         public int LastEffectTick => Math.Max(
             Math.Max(Strikes?.LastTick ?? 0, Finisher?.LastTick ?? 0),
             Math.Max(Math.Max(Dash?.LastTick ?? 0, Shot?.ReleaseTick ?? 0), Math.Max(Math.Max(Guard?.LastCastTick ?? 0, Wall?.RiseTick ?? 0),
-                Math.Max(Echo?.LandTick ?? 0, Math.Max(Beacon?.RiseTick ?? 0, Resonance?.StartTick ?? 0)))));
+                Math.Max(Math.Max(Echo?.LandTick ?? 0, Area?.ReleaseTick ?? 0), Math.Max(Beacon?.RiseTick ?? 0, Resonance?.StartTick ?? 0)))));
 
         internal void WriteTo(StateHasher hasher)
         {
@@ -150,6 +152,8 @@ namespace Relay.Sim
             Leap?.WriteTo(hasher);
             hasher.Add(Echo.HasValue);
             Echo?.WriteTo(hasher);
+            hasher.Add(Area.HasValue);
+            Area?.WriteTo(hasher);
             hasher.Add(Beacon.HasValue);
             Beacon?.WriteTo(hasher);
             hasher.Add(Resonance.HasValue);
@@ -463,7 +467,7 @@ namespace Relay.Sim
     {
         /// <summary>Without the numbers of the bonus there is none.</summary>
         public GuardDef(int windowTicks, int halfAngleDegrees, int damagePerStep = 1, int bonusBpPerStep = 0, int maxBonusBp = 0, int buffTicks = 1,
-            HasteDef? haste = null, bool isHeld = false, int laterTakenBp = 0, bool freesFromSlows = false,
+            HasteDef? haste = null, bool isHeld = false, int laterTakenBp = 0, bool freesFromSlows = false, ShieldDef? shield = null,
             int heal = 0, AmountId healAmount = default)
         {
             if (windowTicks <= 0) throw new ArgumentOutOfRangeException(nameof(windowTicks));
@@ -484,6 +488,7 @@ namespace Relay.Sim
             Haste = haste;
             IsHeld = isHeld;
             LaterTakenBp = laterTakenBp;
+            Shield = shield;
             FreesFromSlows = freesFromSlows;
             Heal = heal;
             HealAmount = healAmount;
@@ -506,6 +511,9 @@ namespace Relay.Sim
 
         /// <summary>The speed it gives for blocking the hit of a hero. Like the bonus damage, nothing for minions and camps. Null for none.</summary>
         public HasteDef? Haste { get; }
+
+        /// <summary>The shield it gives for the same. Null for none.</summary>
+        public ShieldDef? Shield { get; }
 
         /// <summary>
         /// A boxer's block (ruling R101): it stops every hit from the front as long as it is up, and its bonus counts all of them together. The hero
@@ -544,6 +552,8 @@ namespace Relay.Sim
             hasher.Add(IsHeld);
             hasher.Add(LaterTakenBp);
             hasher.Add(FreesFromSlows);
+            hasher.Add(Shield.HasValue);
+            Shield?.WriteTo(hasher);
             hasher.Add(Heal);
             hasher.Add((int)HealAmount);
         }
@@ -631,6 +641,35 @@ namespace Relay.Sim
         {
             hasher.Add(BonusBp);
             hasher.Add(Ticks);
+        }
+    }
+
+    /// <summary>A shield for the hero himself, through <see cref="HeroEffects.GiveShield"/>.</summary>
+    public readonly struct ShieldDef
+    {
+        public ShieldDef(int amount, int ticks, AmountId amountId = default)
+        {
+            if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount));
+            if (ticks <= 0) throw new ArgumentOutOfRangeException(nameof(ticks));
+            Amount = amount;
+            Ticks = ticks;
+            AmountId = amountId;
+        }
+
+        /// <summary>At level 1.</summary>
+        public int Amount { get; }
+
+        /// <summary>Counted from the tick that gave it.</summary>
+        public int Ticks { get; }
+
+        /// <summary>As <see cref="StrikeDef.Amount"/>.</summary>
+        public AmountId AmountId { get; }
+
+        internal void WriteTo(StateHasher hasher)
+        {
+            hasher.Add(Amount);
+            hasher.Add(Ticks);
+            hasher.Add((int)AmountId);
         }
     }
 

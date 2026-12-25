@@ -43,6 +43,10 @@ namespace Relay.Sim
         /// <summary>Lance: when her Q last touched somebody.</summary>
         internal PassiveMemory.Moment LanceTouch = PassiveMemory.Moment.Never;
 
+        /// <summary>Whether her Q is ready once more though its cooldown runs, and the last lance that was thrown so.</summary>
+        internal bool HasOffer;
+        internal int SecondLanceCastId;
+
         // ---- done to him by others ----
 
         internal TickStacks PiercedStacks, Blessings;
@@ -78,7 +82,8 @@ namespace Relay.Sim
             Layers = Rage = PiercedStacks = Blessings = default;
             Bleed = default;
             TauntOnHim = default;
-            ChainCastId = BoltCastId = Bolts = OverloadCastId = 0;
+            ChainCastId = BoltCastId = Bolts = OverloadCastId = SecondLanceCastId = 0;
+            HasOffer = false;
             BoltTick = LeapTick = SwapTick = SongTick = LongAgo;
             LanceTouch = PassiveMemory.Moment.Never;
             Array.Clear(ChainJabs, 0, ChainJabs.Length);
@@ -112,6 +117,8 @@ namespace Relay.Sim
             hasher.Add(SongPlace.X);
             hasher.Add(SongPlace.Y);
             hasher.Add(SongTick);
+            hasher.Add(HasOffer);
+            hasher.Add(SecondLanceCastId);
             LanceTouch.WriteTo(hasher);
             PiercedStacks.WriteTo(hasher);
             Blessings.WriteTo(hasher);

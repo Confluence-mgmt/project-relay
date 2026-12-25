@@ -140,17 +140,18 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-135 | Everything that is not a hero | parallel | cloud | none | in flight |
 | T-136 | Sable, the zone mage | serial | cloud | T-110, T-105 | in flight |
 | T-137 | Vex, the assassin | serial | cloud | T-110, T-105 | review |
-| T-138 | Mira, the battle mystic | serial | cloud | T-110, T-105 | in flight |
-| T-139 | The path test never goes red by chance | parallel | cloud | none | review |
+| T-138 | Mira, the battle mystic | serial | cloud | T-110, T-105 | review |
+| T-139 | The path test never goes red by chance | parallel | cloud | none | merged |
 | T-140 | Sable's body and moves | parallel | cloud | none | in flight |
 | T-141 | Vex's body and moves | parallel | cloud | none | in flight |
 | T-142 | Mira's body and moves | parallel | cloud | none | in flight |
 | T-143 | The host chooses how strong the bots are | parallel | cloud | T-106, T-115 | merged |
 | T-144 | A guessed tick makes no garbage | serial | cloud | T-116 | in flight |
-| T-145 | No dash that never comes | serial | cloud | T-116 | review |
+| T-145 | No dash that never comes | serial | cloud | T-116 | merged |
 | T-146 | Friends meet and play over Steam | serial | cloud | T-132, T-143 | in flight |
 | T-147 | A pen for the new look | parallel | cloud | none | in flight |
 | T-148 | Sounds that warn | parallel | cloud | T-133 | in flight |
+| T-149 | Trees of Sable, Vex and Mira alive | serial | cloud | T-130, T-136, T-137, T-138 | in flight |
 
 ## Phase 4
 

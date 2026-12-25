@@ -14,6 +14,11 @@ ability | kite | Q | line shot
 ability | kite | W | guard
 ability | kite | E | dash
 ability | kite | R | line ultimate
+# Nobody has read up on a blast or a field on the ground in another game yet, so the page says that these have nothing to be compared with.
+ability | sable | Q | ground blast
+ability | sable | W | guard
+ability | sable | E | ground field
+ability | sable | R | ground blast
 ability | vex | Q | blow
 ability | vex | W | guard
 ability | vex | E | dash

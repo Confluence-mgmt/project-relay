@@ -16,10 +16,13 @@ namespace Relay.Protocol
         /// <summary>One for each hero: each has a cooldown far longer than it stands.</summary>
         public const int MaxRamparts = WorldState.SeatCount;
 
+        /// <summary>Three for each hero: his cooldowns are longer than anything lies there.</summary>
+        public const int MaxAreas = 3 * WorldState.SeatCount;
+
         /// <summary>One for each hero as well.</summary>
         public const int MaxStrips = WorldState.SeatCount;
 
-        private const int SmithBit = 0x80, StripsBit = 0x40; // in the same byte as the number of ramparts
+        private const int SmithBit = 0x80, StripsBit = 0x40, AreasBit = 0x20; // in the same byte as the number of ramparts
 
         private readonly MatchChange? _change; // only in a delta
 
@@ -28,13 +31,15 @@ namespace Relay.Protocol
         /// <param name="ramparts">Those that the player sees. Null for none.</param>
         /// <param name="strips">As the ramparts.</param>
         /// <param name="smith">From <see cref="SmithSnapshot.From"/>. Null while there is nothing to say about him.</param>
+        /// <param name="areas">What the player sees on the ground. Null for nothing.</param>
         public SnapshotMessage(int tick, int lastSequence, IReadOnlyList<HeroSnapshot> heroes, OwnSnapshot own, MatchSnapshot? match = null,
-            IReadOnlyList<RampartSnapshot>? ramparts = null, SmithSnapshot? smith = null, IReadOnlyList<StripSnapshot>? strips = null, MysticSnapshot? mystic = null)
-            : this(tick, tick, lastSequence, heroes, Array.Empty<int>(), own, match, null, ramparts ?? Array.Empty<RampartSnapshot>(), smith, strips ?? Array.Empty<StripSnapshot>(), mystic ?? MysticSnapshot.None) { }
+            IReadOnlyList<RampartSnapshot>? ramparts = null, SmithSnapshot? smith = null, IReadOnlyList<StripSnapshot>? strips = null,
+            IReadOnlyList<AreaSnapshot>? areas = null, MysticSnapshot? mystic = null)
+            : this(tick, tick, lastSequence, heroes, Array.Empty<int>(), own, match, null, ramparts ?? Array.Empty<RampartSnapshot>(), smith, strips ?? Array.Empty<StripSnapshot>(), areas ?? Array.Empty<AreaSnapshot>(), mystic ?? MysticSnapshot.None) { }
 
         private SnapshotMessage(int tick, int baseTick, int lastSequence, IReadOnlyList<HeroSnapshot> heroes, IReadOnlyList<int> gone, OwnSnapshot? own,
             MatchSnapshot? match, MatchChange? change, IReadOnlyList<RampartSnapshot> ramparts, SmithSnapshot? smith, IReadOnlyList<StripSnapshot> strips,
-            MysticSnapshot mystic)
+            IReadOnlyList<AreaSnapshot> areas, MysticSnapshot mystic)
         {
             Tick = tick;
             BaseTick = baseTick;
@@ -46,6 +51,7 @@ namespace Relay.Protocol
             _change = change;
             Ramparts = ramparts.ToArray();
             Smith = smith;
+            Areas = areas.ToArray();
             Strips = strips.ToArray();
             Mystic = mystic;
         }
@@ -84,6 +90,8 @@ namespace Relay.Protocol
         /// <summary>The walls that heroes have raised, and the seams of those that will rise, as far as the player sees them. All of them, in a delta too: mostly there are none.</summary>
         public IReadOnlyList<RampartSnapshot> Ramparts { get; }
 
+        /// <summary>What heroes have drawn on the ground, from the press on, as far as the player sees it. All of it, in a delta too.</summary>
+        public IReadOnlyList<AreaSnapshot> Areas { get; }
         /// <summary>Where something will strike the ground in a moment, as far as the player sees it. All of them, in a delta too.</summary>
         public IReadOnlyList<StripSnapshot> Strips { get; }
 
@@ -120,7 +128,7 @@ namespace Relay.Protocol
             var changed = Heroes.Where(h => !(baseline.Find(h.EntityId) is HeroSnapshot old && old.IsSame(h)));
             var gone = baseline.Heroes.Where(h => Find(h.EntityId) == null).Select(h => h.EntityId);
             return new SnapshotMessage(Tick, baseline.Tick, LastSequence, changed.ToArray(), gone.ToArray(), Own!.IsSame(baseline.Own!) ? null : Own,
-                null, Match == null || baseline.Match == null ? null : MatchChange.Between(baseline.Match, Match), Ramparts, Smith, Strips, Mystic);
+                null, Match == null || baseline.Match == null ? null : MatchChange.Between(baseline.Match, Match), Ramparts, Smith, Strips, Areas, Mystic);
         }
 
         /// <summary>The full snapshot that this delta stands for.</summary>
@@ -130,7 +138,7 @@ namespace Relay.Protocol
             if (IsFull || !baseline.IsFull || baseline.Tick != BaseTick) throw new ArgumentException("This is not what the delta builds on.", nameof(baseline));
             var heroes = baseline.Heroes.Where(h => Find(h.EntityId) == null && !Gone.Contains(h.EntityId)).Concat(Heroes).OrderBy(h => h.EntityId);
             var match = baseline.Match == null ? null : _change?.Over(baseline.Match) ?? baseline.Match;
-            return new SnapshotMessage(Tick, LastSequence, heroes.ToArray(), Own ?? baseline.Own!, match, Ramparts, Smith, Strips, Mystic);
+            return new SnapshotMessage(Tick, LastSequence, heroes.ToArray(), Own ?? baseline.Own!, match, Ramparts, Smith, Strips, Areas, Mystic);
         }
 
         internal override MessageRefusal Check()
@@ -160,6 +168,12 @@ namespace Relay.Protocol
                 var refusal = strip.Check(Tick);
                 if (refusal != MessageRefusal.None) return refusal;
             }
+            if (Areas.Count > MaxAreas) return MessageRefusal.BadCount;
+            foreach (var area in Areas)
+            {
+                var refusal = area.Check(Tick);
+                if (refusal != MessageRefusal.None) return refusal;
+            }
             var smith = Smith?.Check(Tick) ?? MessageRefusal.None;
             if (smith != MessageRefusal.None) return smith;
             var mystic = Mystic.Check(Tick);
@@ -185,11 +199,19 @@ namespace Relay.Protocol
             writer.WriteBool(Match != null || _change != null);
             Match?.Write(ref writer);
             _change?.Write(ref writer);
-            writer.WriteU8((byte)(Ramparts.Count | (Smith != null ? SmithBit : 0) | (Strips.Count > 0 ? StripsBit : 0)));
+            writer.WriteU8((byte)(Ramparts.Count | (Smith != null ? SmithBit : 0) | (Strips.Count > 0 ? StripsBit : 0) | (Areas.Count > 0 ? AreasBit : 0)));
             foreach (var rampart in Ramparts) rampart.Write(ref writer);
             Smith?.Write(ref writer);
-            if (Strips.Count > 0) writer.WriteU8((byte)Strips.Count);
-            foreach (var strip in Strips) strip.Write(ref writer);
+            if (Strips.Count > 0)
+            {
+                writer.WriteU8((byte)Strips.Count);
+                foreach (var strip in Strips) strip.Write(ref writer);
+            }
+            if (Areas.Count > 0)
+            {
+                writer.WriteU8((byte)Areas.Count);
+                foreach (var area in Areas) area.Write(ref writer);
+            }
             Mystic.Write(ref writer);
         }
 
@@ -234,19 +256,19 @@ namespace Relay.Protocol
                     change = null;
                 }
             }
-            byte rampartsAndSmith = reader.ReadU8();
-            count = rampartsAndSmith & ~(SmithBit | StripsBit);
+            byte rest = reader.ReadU8();
+            count = rest & ~(SmithBit | StripsBit | AreasBit);
             if (count > MaxRamparts) return MessageRefusal.BadCount;
             var ramparts = new RampartSnapshot[count];
             for (int i = 0; i < count; i++) ramparts[i] = RampartSnapshot.Read(ref reader);
             SmithSnapshot? smith = null;
-            if ((rampartsAndSmith & SmithBit) != 0)
+            if ((rest & SmithBit) != 0)
             {
                 var refusal = SmithSnapshot.Read(ref reader, out smith);
                 if (refusal != MessageRefusal.None) return refusal;
             }
             var strips = Array.Empty<StripSnapshot>();
-            if ((rampartsAndSmith & StripsBit) != 0)
+            if ((rest & StripsBit) != 0)
             {
                 count = reader.ReadU8();
                 // There is one way to say none, and this is not it.
@@ -254,9 +276,17 @@ namespace Relay.Protocol
                 strips = new StripSnapshot[count];
                 for (int i = 0; i < count; i++) strips[i] = StripSnapshot.Read(ref reader);
             }
+            var areas = Array.Empty<AreaSnapshot>();
+            if ((rest & AreasBit) != 0)
+            {
+                count = reader.ReadU8();
+                if (count == 0 || count > MaxAreas) return MessageRefusal.BadCount;
+                areas = new AreaSnapshot[count];
+                for (int i = 0; i < count; i++) areas[i] = AreaSnapshot.Read(ref reader);
+            }
             var bad = MysticSnapshot.Read(ref reader, out var mystic);
             if (bad != MessageRefusal.None) return bad;
-            message = new SnapshotMessage(tick, baseTick, lastSequence, heroes, gone, own, match, change, ramparts, smith, strips, mystic);
+            message = new SnapshotMessage(tick, baseTick, lastSequence, heroes, gone, own, match, change, ramparts, smith, strips, areas, mystic);
             return MessageRefusal.None;
         }
     }

@@ -160,6 +160,9 @@ namespace Relay.Sim
         /// <param name="onHero">Some specs change what a button does to heroes, and not what it does to minions and camps.</param>
         public (int Damage, HitKind Kind) DamageOf(AmountId id, int first, bool onHero = true) => DamageOf(Sheet, id, first, Spec, onHero);
 
+        /// <summary>The same for a shield, which has no kind.</summary>
+        public int AmountOf(AmountId id, int first) => Sheet is StatSheet sheet ? SpecRules.AmountOf(Spec, sheet, id) : first;
+
         /// <summary>What this part of a button heals now, with his power to heal. A Battlemage heals nobody.</summary>
         /// <param name="first">As in <see cref="DamageOf(AmountId, int, bool)"/>.</param>
         public int HealOf(AmountId id, int first) => HealOf(Sheet, id, first, Spec);

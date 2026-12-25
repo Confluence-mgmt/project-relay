@@ -20,6 +20,7 @@ namespace Relay.Sim
             {
                 ReturnCharges(hero, world.Tick);
                 if (!hero.IsAlive) continue;
+                Lances.Offer(hero, world.Tick);
 
                 UpdateCast(world, tick, hero);
                 Beacons.GoBack(world, tick, hero);
@@ -85,8 +86,14 @@ namespace Relay.Sim
                     world.FireShot(hero, cast.CastId, shot);
                     AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
                 }
+                if (ability.Area is AreaDef area && area.ReleaseTick == castTick)
+                {
+                    GroundAreas.Release(world, hero, cast.CastId);
+                    AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
+                }
                 if (hero.Spec.Spec == SpecId.Vanguard && cast.Slot == AbilitySlot.W && castTick == SpecTable.ShoutTick) SpecStage.Shout(world, tick, hero, cast);
             }
+            GroundAreas.Work(world, tick);
         }
 
         private static void ReturnCharges(HeroState hero, int now)
@@ -97,7 +104,7 @@ namespace Relay.Sim
                 AbilityState state = hero.Abilities[slot];
                 while (state.NextChargeTick != 0 && state.NextChargeTick <= now)
                 {
-                    int charges = state.Charges + 1;
+                    int charges = Math.Min(state.Charges + 1, ability.Charges);
                     int next = charges < ability.Charges ? state.NextChargeTick + ability.CooldownTicks : 0;
                     state = new AbilityState(charges, next, state.NextCastTick);
                 }
@@ -190,7 +197,9 @@ namespace Relay.Sim
                 order = new BufferedCast(order.Sequence, order.Slot, marked.Position - hero.Position);
             }
             if (ability.Echo is EchoDef echo) Echoes.Start(hero, echo, world.Tick);
+            if (ability.Area is AreaDef area) world.Add(GroundAreas.Place(world, hero, castId, order.Aim, area));
             Accept(world, tick, hero, order, ability, castId);
+            if (order.Slot == AbilitySlot.Q) Lances.Throw(hero, castId);
             if (ability.Shot?.Amount == AmountId.MiraBolt && hero.ForSpecs is SpecHero mage) SpecRules.BeganBolt(mage, castId, world.Tick);
             return true;
         }

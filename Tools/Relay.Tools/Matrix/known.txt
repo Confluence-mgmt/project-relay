@@ -91,6 +91,36 @@ jinwoo R x kite W | 143cea7d2553b635 | damage 25440 / 0, blocked 24 / 0, stopped
 jinwoo R x kite E | 27d7c53b1662a9b6 | damage 37524 / 0, blocked 0 / 0, stopped 0 / 0, wasted 29 / 0 |
 jinwoo R x kite E away | 471601caf0ac16c3 | damage 26712 / 0, blocked 0 / 0, stopped 0 / 0, wasted 44 / 0 |
 jinwoo R x kite R | ad5a54d282d487f7 | damage 81090 / 126480, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 33
+jinwoo basic x sable basic | 25b159bce31c08fd | damage 9520 / 6048, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 2
+jinwoo basic x sable Q | 8201bb907d1ee636 | damage 11900 / 17780, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo basic x sable W | 1d8093542c07aa66 | damage 2550 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo basic x sable E | 2f36b308a12e07c2 | damage 45050 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 15
+jinwoo basic x sable R | f8b75928684b543b | damage 19040 / 54000, blocked 0 / 0, stopped 18 / 0, wasted 0 / 10 |
+jinwoo Q x sable basic | 5176ce0228cca439 | damage 68874 / 16848, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 4
+jinwoo Q x sable Q | 0f5fc03c064ec2a3 | damage 68874 / 49530, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo Q x sable W | 5cc78a24609f1b02 | damage 52980 / 0, blocked 66 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo Q x sable E | 603a7159cd119c51 | damage 137748 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 24
+jinwoo Q x sable R | 75a5ebd2ccd927c1 | damage 50827 / 106000, blocked 0 / 0, stopped 240 / 0, wasted 97 / 0 | OneTickDecides 1
+jinwoo W x sable basic | 7a8f0a1e2245e10c | damage 0 / 3402, blocked 0 / 225, stopped 0 / 0, wasted 0 / 0 |
+jinwoo W x sable Q | 0b4eaa9baea10de9 | damage 0 / 48768, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo W x sable W | fcdd9ded0d1ea5b4 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo W x sable E | 1fe1fb59a25ce406 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 3
+jinwoo W x sable R | 3f87b0dc2f90b132 | damage 0 / 99200, blocked 0 / 0, stopped 296 / 0, wasted 0 / 0 |
+jinwoo E x sable basic | 288c31c82dd69455 | damage 0 / 6048, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo E x sable Q | 12faf4cab1117190 | damage 0 / 8636, blocked 0 / 0, stopped 0 / 0, wasted 0 / 72 | OneTickDecides 3
+jinwoo E x sable W | 5c144db6640a8ff9 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo E x sable E | 535173cceaea7f77 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 143
+jinwoo E x sable R | 645bc525554b3f46 | damage 0 / 38000, blocked 0 / 0, stopped 30 / 0, wasted 0 / 90 |
+jinwoo E away x sable basic | cb5a0dca78d110fa | damage 0 / 4536, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo E away x sable Q | 189544bd4d50dd7c | damage 0 / 8382, blocked 0 / 0, stopped 0 / 0, wasted 0 / 46 |
+jinwoo E away x sable W | 160c9fff3b770412 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo E away x sable E | ab427e0f460260dc | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 140
+jinwoo E away x sable R | 2a70b2ba7a2c4023 | damage 0 / 24400, blocked 0 / 0, stopped 18 / 0, wasted 0 / 102 |
+jinwoo R x sable basic | 2997c3bc3c0f2134 | damage 45240 / 12528, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 20
+jinwoo R x sable Q | e04cdcdcd345133e | damage 54288 / 36830, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | OneTickDecides 1, ShotFromTheGrave 7
+jinwoo R x sable W | 98d48ffccb472f06 | damage 24960 / 0, blocked 24 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo R x sable E | affc1f81d83b0740 | damage 127296 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 51
+jinwoo R x sable R | 1e3322e00541f5fe | damage 60840 / 97000, blocked 0 / 0, stopped 61 / 0, wasted 126 / 0 | OneTickDecides 1, ShotFromTheGrave 15
 jinwoo basic x vex basic | fac08f27b1f98160 | damage 4131 / 3519, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 jinwoo basic x vex Q | 6353cc1fd02fd773 | damage 9720 / 17280, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 jinwoo basic x vex W | b9c74a12b4ec3221 | damage 2430 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 | OneTickDecides 1
@@ -208,6 +238,36 @@ braum R x kite W | 783fc9df0669cc76 | damage 40905 / 0, blocked 0 / 0, stopped 0
 braum R x kite E | 94dda4165d5baf92 | damage 47655 / 0, blocked 0 / 0, stopped 0 / 0, wasted 79 / 0 | OneTickDecides 2
 braum R x kite E away | dd79417cc78cfd4c | damage 34155 / 0, blocked 0 / 0, stopped 0 / 0, wasted 71 / 0 | OneTickDecides 1
 braum R x kite R | 22bd7cbed5cea03e | damage 56700 / 59570, blocked 0 / 0, stopped 0 / 0, wasted 0 / 301 | BothLost 26, OneTickDecides 1, ShotFromTheGrave 6
+braum basic x sable basic | fb52afb2018718f1 | damage 9672 / 6200, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 2
+braum basic x sable Q | b261220b78274df9 | damage 12090 / 19375, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum basic x sable W | c048b5abb42121b9 | damage 3042 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum basic x sable E | f0ddd95fa7bea05b | damage 42510 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 11
+braum basic x sable R | e01e49c6e6d5af17 | damage 18408 / 57130, blocked 0 / 0, stopped 33 / 0, wasted 0 / 5 |
+braum Q x sable basic | 10042f8a6ccfaa41 | damage 12969 / 6600, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 2
+braum Q x sable Q | 773cb9243a9b0be3 | damage 12969 / 20625, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum Q x sable W | e6e67994c0ad6f87 | damage 5895 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 | OneTickDecides 1
+braum Q x sable E | ee42f735c3fe5836 | damage 43623 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 7
+braum Q x sable R | 3f911034df842027 | damage 16506 / 60085, blocked 0 / 0, stopped 30 / 0, wasted 57 / 0 |
+braum W x sable basic | 020a468fc1bb9044 | damage 0 / 3150, blocked 0 / 180, stopped 0 / 0, wasted 0 / 0 |
+braum W x sable Q | b75648269ea042d8 | damage 0 / 25620, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum W x sable W | 2bfa2bac38a41d93 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum W x sable E | 73793f998a8c2cb9 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum W x sable R | fdc5f6b89c264de1 | damage 0 / 62132, blocked 0 / 0, stopped 236 / 0, wasted 0 / 0 |
+braum E x sable basic | 476e8565278ba6ed | damage 11232 / 9600, blocked 0 / 0, stopped 0 / 21, wasted 0 / 0 |
+braum E x sable Q | 6d890e8c7283616a | damage 14976 / 22000, blocked 0 / 0, stopped 0 / 24, wasted 0 / 64 |
+braum E x sable W | 97aa193d47b28875 | damage 7020 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum E x sable E | 3ddce31c93c43e41 | damage 39312 / 0, blocked 0 / 0, stopped 0 / 24, wasted 0 / 0 | SlowNotFelt 153
+braum E x sable R | 214aa12d24378e17 | damage 13260 / 65404, blocked 0 / 0, stopped 41 / 18, wasted 58 / 48 | BothLost 8, OneTickDecides 4
+braum E away x sable basic | 4eacfa62953c24be | damage 0 / 7200, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum E away x sable Q | fa1464ac093b1ded | damage 0 / 18625, blocked 0 / 0, stopped 0 / 0, wasted 0 / 43 |
+braum E away x sable W | 62f7cbfd4388ae89 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum E away x sable E | 5776164b706d388d | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 212
+braum E away x sable R | a17c280bb447063e | damage 0 / 49447, blocked 0 / 0, stopped 36 / 0, wasted 0 / 53 | OneTickDecides 3
+braum R x sable basic | 95f44fc2f366c0c7 | damage 60116 / 6150, blocked 0 / 0, stopped 0 / 0, wasted 0 / 329 | BothLost 19, ShotFromTheGrave 9
+braum R x sable Q | 92742a075c7874f8 | damage 60116 / 70625, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | OneTickDecides 1
+braum R x sable W | faa87f9a4499819f | damage 40299 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum R x sable E | 6323a838930d1508 | damage 101612 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 54
+braum R x sable R | 021243a6bdde5566 | damage 59052 / 138885, blocked 0 / 0, stopped 85 / 0, wasted 120 / 0 | OneTickDecides 1
 braum basic x vex basic | 98dab1495125e6f5 | damage 6000 / 5120, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | WalksOutOfIt 1
 braum basic x vex Q | 72ab0c364ead021a | damage 9900 / 17688, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 braum basic x vex W | d2c2db07e04f40c5 | damage 2925 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 | OneTickDecides 1, WalksOutOfIt 1
@@ -289,6 +349,36 @@ kite E x kite R | 9c9a2db05c735ccb | damage 0 / 68117, blocked 0 / 0, stopped 0 
 kite E away x kite E away | 1a814f0e8f104670 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 kite E away x kite R | 43dc26d901419508 | damage 0 / 49181, blocked 0 / 0, stopped 0 / 0, wasted 0 / 57 |
 kite R x kite R | 242a84c5a4d2a425 | damage 97836 / 97836, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 32
+kite basic x sable basic | 371d8e32a24c5233 | damage 9728 / 8816, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 31
+kite basic x sable Q | c3370b77b69d421f | damage 12160 / 24890, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 12
+kite basic x sable W | 2d12cbf36ac5705c | damage 3840 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite basic x sable E | 5a4f2f982b71427a | damage 37120 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 10
+kite basic x sable R | bd777a8a5c396a3c | damage 16896 / 67980, blocked 0 / 0, stopped 24 / 0, wasted 0 / 0 | ShotFromTheGrave 15
+kite Q x sable basic | d176684aa4fec4d7 | damage 25830 / 12180, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 28
+kite Q x sable Q | 63317c15a72462a3 | damage 30996 / 27510, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | OneTickDecides 1, ShotFromTheGrave 14
+kite Q x sable W | 2c14c6a0fbef75b9 | damage 11808 / 0, blocked 24 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite Q x sable E | 69e1348cc7a88db7 | damage 88560 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 27
+kite Q x sable R | 69d9dfc8d22c63cf | damage 31365 / 86520, blocked 0 / 0, stopped 36 / 0, wasted 95 / 0 | OneTickDecides 3, ShotFromTheGrave 18
+kite W x sable basic | e2e296aa366385c5 | damage 0 / 3654, blocked 0 / 18, stopped 0 / 0, wasted 0 / 0 |
+kite W x sable Q | a130fc389803fbba | damage 0 / 14148, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite W x sable W | 96e2591fbf8492bc | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite W x sable E | cbb8c6ae6f94723d | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite W x sable R | 9003cec894c2e54d | damage 0 / 45320, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite E x sable basic | c86e8a15c9875842 | damage 0 / 7888, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite E x sable Q | 5b5bc284a75a118e | damage 0 / 17554, blocked 0 / 0, stopped 0 / 0, wasted 0 / 36 | OneTickDecides 1
+kite E x sable W | 4c994b8b1a61ad27 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite E x sable E | af3446cb96a1a4cb | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 142
+kite E x sable R | 9b3389a7c090c51f | damage 0 / 59328, blocked 0 / 0, stopped 35 / 0, wasted 0 / 22 |
+kite E away x sable basic | e5d2881eb928d08d | damage 0 / 5916, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite E away x sable Q | 27a840727c2bce53 | damage 0 / 9956, blocked 0 / 0, stopped 0 / 0, wasted 0 / 60 |
+kite E away x sable W | 22b8bab71bc2f4c8 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite E away x sable E | ce3dd6817580b97b | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 175
+kite E away x sable R | 73f336b9b5c833a6 | damage 0 / 42436, blocked 0 / 0, stopped 21 / 0, wasted 0 / 42 |
+kite R x sable basic | a59e474bba5f83a6 | damage 86790 / 15312, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 31
+kite R x sable Q | f4892f21ee9f6217 | damage 104148 / 43230, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 14
+kite R x sable W | dddffcae4033a586 | damage 50496 / 0, blocked 24 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite R x sable E | 1cd2e239e50af2e5 | damage 227232 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 63
+kite R x sable R | 1b4583af9bfb21e3 | damage 99677 / 96820, blocked 0 / 0, stopped 120 / 0, wasted 185 / 0 | ShotFromTheGrave 24
 kite basic x vex basic | 3abdd87b6a30e553 | damage 6696 / 7884, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 1
 kite basic x vex Q | c454ff42cb7d2b13 | damage 9920 / 18240, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 1
 kite basic x vex W | e3c08390eda63ace | damage 3720 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 |
@@ -319,36 +409,46 @@ kite R x vex Q | e579c6ca39aac616 | damage 85680 / 31008, blocked 0 / 0, stopped
 kite R x vex W | 5a0d7d4ed2aead26 | damage 48384 / 0, blocked 24 / 0, stopped 0 / 0, wasted 0 / 0 |
 kite R x vex E | 6ccb5c300fdcd019 | damage 70560 / 14280, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 kite R x vex R | c83c8baac5f2d4ba | damage 83160 / 67980, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 9
-kite basic x mira basic | 99de376f8005183e | damage 9072 / 8784, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 26
-kite basic x mira Q | f255134c4882437f | damage 11970 / 21090, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 24
-kite basic x mira W | c1e399a8ba568388 | damage 3780 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 |
-kite basic x mira E | 68e499a99f4cc06a | damage 8064 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
-kite basic x mira R | 2b0571ba10cae2d3 | damage 36855 / 43200, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 14
-kite Q x mira basic | e6297e0340aa94f0 | damage 24200 / 12200, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 25
-kite Q x mira Q | cd3ac48c31ff4510 | damage 30492 / 23310, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 28
-kite Q x mira W | d4aacb1f92f7f309 | damage 11616 / 0, blocked 24 / 0, stopped 0 / 0, wasted 0 / 0 |
-kite Q x mira E | a86d79d3274be621 | damage 17424 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
-kite Q x mira R | 2ab120b8028515cd | damage 58564 / 38160, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 11
-kite W x mira basic | bbd8839a6d326654 | damage 0 / 3477, blocked 0 / 18, stopped 0 / 0, wasted 0 / 0 |
-kite W x mira Q | 1458c54005077a69 | damage 0 / 9324, blocked 0 / 24, stopped 0 / 0, wasted 0 / 0 |
-kite W x mira W | 158d14ee5f41bb90 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
-kite W x mira E | ede4c1867908a315 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
-kite W x mira R | 7ea088978713f3b8 | damage 0 / 28080, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
-kite E x mira basic | fcdbb69fa61ffc89 | damage 0 / 7808, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
-kite E x mira Q | 6daf7c7bd1a5965f | damage 0 / 17760, blocked 0 / 0, stopped 0 / 0, wasted 0 / 10 |
-kite E x mira W | 84fbdf0b4bf3d4bc | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
-kite E x mira E | efe894f1c43fe48d | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
-kite E x mira R | 5ec6c9cf143e2265 | damage 0 / 35640, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
-kite E away x mira basic | b10351b1516fa9cb | damage 0 / 5856, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
-kite E away x mira Q | 426760a62ad4a24f | damage 0 / 8991, blocked 0 / 0, stopped 0 / 0, wasted 0 / 55 |
-kite E away x mira W | 39cce594ed583d0c | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
-kite E away x mira E | c288bbb530e3a491 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
-kite E away x mira R | 1836439447d47125 | damage 0 / 26280, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
-kite R x mira basic | c8f87d305de7b388 | damage 82560 / 15616, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 26
-kite R x mira Q | 01db9bb5b67ad566 | damage 102168 / 36630, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 28
-kite R x mira W | d62bb6fa99eebf12 | damage 49536 / 0, blocked 24 / 0, stopped 0 / 0, wasted 0 / 0 |
-kite R x mira E | 3cc73654e94b3ad2 | damage 77400 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
-kite R x mira R | 9c182e2d649065f3 | damage 224460 / 58320, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 18
+sable basic x sable basic | 75fb88bca018b080 | damage 6786 / 6786, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 34
+sable basic x sable Q | c5f37dbbc78a9c80 | damage 11310 / 25155, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 14
+sable basic x sable W | d3b8a3ec51f7151f | damage 3654 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable basic x sable E | 511259bfc68e9a70 | damage 33930 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 10
+sable basic x sable R | 663a2b6ab33f5edf | damage 15544 / 68005, blocked 0 / 0, stopped 28 / 0, wasted 0 / 0 | ShotFromTheGrave 17
+sable Q x sable Q | 25fdfee3727d0ca4 | damage 20124 / 20124, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable Q x sable W | 2ed9ed2f50b48458 | damage 13932 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable Q x sable E | 9a46484e61b4dcc2 | damage 75465 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 99
+sable Q x sable R | e318bf7f5c14eb00 | damage 30960 / 81606, blocked 0 / 0, stopped 36 / 0, wasted 95 / 0 |
+sable W x sable W | 4035ecd8913e8738 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable W x sable E | b5f9e198b79ff2ca | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable W x sable R | 0d7d72cc503308ea | damage 0 / 44660, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable E x sable E | 29ed14adc0a311b1 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 30
+sable E x sable R | 95370118724437c7 | damage 0 / 176610, blocked 0 / 0, stopped 36 / 0, wasted 0 / 0 | SlowNotFelt 20
+sable R x sable R | 90a256cbf10e1f44 | damage 61712 / 61712, blocked 0 / 0, stopped 24 / 24, wasted 76 / 76 |
+sable basic x vex basic | bb51dbc25fc3394a | damage 6160 / 8176, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 1
+sable basic x vex Q | 29055bafe76c0956 | damage 9020 / 18696, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 1
+sable basic x vex W | 7542f01bbc7d1dbc | damage 3465 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable basic x vex E | 64bcd900607c63f3 | damage 4785 / 7395, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable basic x vex R | dd95b1d07ea04ef1 | damage 6435 / 23751, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 10
+sable Q x vex basic | 581142759314be99 | damage 17780 / 10220, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable Q x vex Q | c0150ee7a3f80a4a | damage 26035 / 18696, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable Q x vex W | c5db1b16e0b87672 | damage 13716 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable Q x vex E | f01c8dba68d36b65 | damage 18415 / 9860, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | OneTickDecides 1
+sable Q x vex R | 2cb7dcfe93b01dd1 | damage 24765 / 39585, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable W x vex basic | a9baea6abfa0cb55 | damage 0 / 2190, blocked 0 / 18, stopped 0 / 0, wasted 0 / 0 |
+sable W x vex Q | 1ddf6aa554cc4e2e | damage 0 / 10488, blocked 0 / 36, stopped 0 / 0, wasted 0 / 0 |
+sable W x vex W | 7dc5c01421fc3f2a | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable W x vex E | 5d4d10b668aae972 | damage 0 / 2805, blocked 0 / 18, stopped 0 / 0, wasted 0 / 0 |
+sable W x vex R | c57ce501a80824aa | damage 0 / 16443, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable E x vex basic | 7e3437d31edbb9c5 | damage 0 / 38690, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 11
+sable E x vex Q | 47d4ab6eab765d88 | damage 0 / 54264, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 5
+sable E x vex W | 08db2d501866d001 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable E x vex E | e8eed135ebe1d515 | damage 0 / 36380, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 55
+sable E x vex R | ded9a5529f392472 | damage 0 / 118755, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 10
+sable R x vex basic | 527c91688c6cd601 | damage 53800 / 16352, blocked 0 / 0, stopped 0 / 18, wasted 11 / 0 |
+sable R x vex Q | 55cba8d79a126c26 | damage 69000 / 21204, blocked 0 / 0, stopped 0 / 70, wasted 0 / 54 |
+sable R x vex W | 8e584b5e4f64a062 | damage 44000 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable R x vex E | 0a4f8c8e9f7cc052 | damage 52400 / 9520, blocked 0 / 0, stopped 0 / 20, wasted 23 / 59 | OneTickDecides 1
+sable R x vex R | 757d20f320fa4447 | damage 67000 / 37555, blocked 0 / 0, stopped 0 / 85, wasted 0 / 150 |
 vex basic x vex basic | 8e964ce657e17fce | damage 3570 / 3570, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 vex basic x vex Q | 783135f0931e359e | damage 8400 / 17520, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 vex basic x vex W | cb945b549c92b2f5 | damage 2100 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 |

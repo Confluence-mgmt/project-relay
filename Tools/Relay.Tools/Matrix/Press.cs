@@ -55,6 +55,7 @@ namespace Relay.Tools.Matrix
             if (a.Dash is DashDef dash && !Away) reach = Math.Max(reach, dash.DistanceMm + (dash.Hit.HasValue ? 2 * hero.RadiusMm : 0));
             if (a.Echo.HasValue) reach = Math.Max(reach, LongestTrailMm + 2 * hero.RadiusMm);
             if (a.Wall is WallDef wall) reach = Math.Max(reach, wall.RangeMm + wall.HurtsWithinMm);
+            if (a.Area is AreaDef area) reach = Math.Max(reach, area.IsStrip ? area.LengthMm : area.RangeMm + area.RadiusMm);
             if (a.Resonance is ResonanceDef field) reach = Math.Max(reach, field.RangeMm + field.RadiusMm);
             if (a.Beacon is BeaconDef beacon) reach = Math.Max(reach, beacon.RangeMm);
             return Math.Max(reach, a.Shot?.RangeMm ?? 0);
@@ -68,6 +69,11 @@ namespace Relay.Tools.Matrix
             if (a.Guard is GuardDef guard) length = Math.Max(length, guard.WindowTicks);
             if (a.Shot is ShotDef shot) length = Math.Max(length, shot.ReleaseTick + Flight(shot.RangeMm, shot.SpeedMmPerSec));
             if (a.Wall is WallDef wall) length = Math.Max(length, wall.RiseTick + wall.Ticks);
+            if (a.Area is AreaDef area)
+            {
+                length = Math.Max(length, area.LastTick + 1);
+                if (area.Status is HitStatus held && held.Kind == StatusKind.Stun) length = Math.Max(length, area.LastTick + held.Ticks + 1);
+            }
             if (a.Resonance is ResonanceDef field) length = Math.Max(length, field.StartTick + field.EveryTicks * field.Pulses + 1);
             foreach (HitStatus? status in new[] { a.Strikes?.Status, a.Finisher?.Status, a.Dash?.Hit?.Status })
                 if (status is HitStatus s && s.Kind == StatusKind.Stun) length = Math.Max(length, a.LastEffectTick + s.Ticks + 1);
@@ -89,6 +95,7 @@ namespace Relay.Tools.Matrix
             if (a.Leap is LeapDef leap) hits.Add((a.Dash!.Value.FirstTick + a.Dash.Value.Ticks - 1, leap.Damage));
             if (a.Echo is EchoDef echo) hits.Add((echo.LandTick, echo.Damage));
             if (a.Wall is WallDef wall && wall.Damage > 0) hits.Add((wall.RiseTick, wall.Damage));
+            if (a.Area is AreaDef area && area.Damage > 0) hits.AddRange(Enumerable.Range(0, area.Count).Select(i => (area.FirstTick + i * area.EveryTicks, area.Damage)));
             if (a.Resonance is ResonanceDef field) hits.AddRange(Enumerable.Range(1, field.Pulses).Select(i => (field.StartTick + i * field.EveryTicks, field.Damage)));
             return hits;
         }

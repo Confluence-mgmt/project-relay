@@ -144,8 +144,6 @@ namespace Relay.Sim
 
             Beacon? beacon = Beacons.Of(world, hero, order.Slot);
             AbilityState state = Beacons.ButtonOf(hero.Abilities[(int)order.Slot], beacon.HasValue);
-            // It waited for the jump, and the beacon is gone. It does not become a new one seconds later.
-            if (isKept && ability.Beacon.HasValue && state.Charges == 0 && state.NextChargeTick > world.Tick + BufferTicks) return Refuse(tick, hero, order, CastRefusalReason.NotReady);
             int heldUntil = hero.Cast is ActiveCast cast ? KeptCasts.HeldUntil(hero.Def, cast.Slot, cast.StartTick) : 0;
             int stunnedUntil = EndOf(hero, StatusKind.Stun);
             int disabledUntil = order.Slot == AbilitySlot.E ? Math.Max(stunnedUntil, EndOf(hero, StatusKind.Root)) : stunnedUntil;
@@ -153,6 +151,8 @@ namespace Relay.Sim
                 ? KeptCasts.WhyNoLonger(order.DisabledUntil, heldUntil, stunnedUntil, disabledUntil)
                 : KeptCasts.WhyNot(world.Tick, heldUntil, disabledUntil, state);
             if (why.HasValue) return Refuse(tick, hero, order, why.Value);
+            // It waited for the jump, and the beacon is gone. It does not become a new one seconds later.
+            if (isKept && ability.Beacon.HasValue && state.Charges == 0 && state.NextChargeTick > world.Tick + BufferTicks) return Refuse(tick, hero, order, CastRefusalReason.NotReady);
             // Said at the press: it must not take the place of the leap that waits and would make it possible.
             if (ability.Echo.HasValue && !hero.Trail.HasValue) return Refuse(tick, hero, order, CastRefusalReason.NoTrail);
 

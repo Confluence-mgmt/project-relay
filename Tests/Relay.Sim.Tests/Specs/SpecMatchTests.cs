@@ -158,5 +158,40 @@ namespace Relay.Sim.Tests.Specs
                 }
             }
         }
+
+        /// <summary>A screen that knows his spec, what his body shows and his heads comes to the same sheet as the match.</summary>
+        [Fact]
+        public void What_is_shown_makes_the_same_sheet()
+        {
+            foreach (var spec in SpecTable.All)
+            {
+                var memory = new SpecMemory();
+                var (match, screen) = (new List<StatStack>(), new List<StatStack>());
+                SpecRules.AddStats(new HeroSpec(spec.Id), memory, 0, match);
+                SpecRules.AddShownStats(new HeroSpec(spec.Id), 0, 0, 0, screen);
+                Assert.Equal(match.Select(s => (s.Source, s.Count)), screen.Select(s => (s.Source, s.Count)));
+            }
+            int Attack(SpecId spec, int shown, int heads, int hunts)
+            {
+                var stacks = new List<StatStack>();
+                SpecRules.AddShownStats(new HeroSpec(spec), shown, heads, hunts, stacks);
+                return new StatSheet(SpecTable.Of(spec).Hero, 1, stacks)[StatKind.AttackDamage];
+            }
+            Assert.Equal(12, Attack(SpecId.Warrior, 4, 0, 0) - Attack(SpecId.Warrior, 0, 0, 0));
+            Assert.Equal(50, Attack(SpecId.Hunter, 0, 2, 2) - Attack(SpecId.Hunter, 0, 0, 0));
+        }
+
+        /// <summary>The one key buys for the spec he has: each of the two leads to its own list, and before the choice it is the left one's.</summary>
+        [Fact]
+        public void The_shop_follows_the_choice()
+        {
+            foreach (var spec in SpecTable.All)
+            {
+                var bag = new HeroBag();
+                while (ShopAdvice.NextFor(spec.Hero, bag, 100_000, spec: spec.Id) is NextPurchase next) Assert.Equal(ShopRefusal.None, bag.Buy(next.Item, 100_000, isOpen: true));
+                Assert.Equal(SpecTable.BuildOf(spec.Id).Items.Order(), bag.Slots.Where(i => i != ItemId.None).Order());
+                if (spec.Side == ChoiceSide.Left) Assert.Equal(SpecTable.BuildOf(spec.Id), ShopAdvice.BuildOf(spec.Hero));
+            }
+        }
     }
 }

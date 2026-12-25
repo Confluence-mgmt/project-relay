@@ -107,8 +107,14 @@ namespace Relay.Sim
                 memory.IsGoingHome = true;
             // In the last seconds of overtime there is no time to go home.
             if (scene.Tick >= MatchClock.OvertimeTick && scene.View.RingIsOurs == false) memory.IsGoingHome = false;
-            return memory.IsGoingHome ? Wants.GoHome : Wants.None;
+            memory.IsGoingShopping = WantsToShop(scene);
+            return memory.IsGoingHome || memory.IsGoingShopping ? Wants.GoHome : Wants.None;
         }
+
+        /// <summary>When nobody is there whom he would leave alone with his lane, and he is not at a camp. A foe who turns up ends it.</summary>
+        private static bool WantsToShop(BotScene scene) => scene.Own.IsTripWorthIt && scene.Skill != BotSkill.Beginner && scene.Tick < MatchClock.OvertimeTick
+            && scene.Memory.CampId == EntityIds.None && !scene.NearestFoe(BotScene.FightMm).HasValue
+            && (scene.Memory.IsGoingShopping || scene.CountMinions(false, scene.Me.Place, CalmMm) == 0);
 
         public BotWish Act(BotScene scene)
         {

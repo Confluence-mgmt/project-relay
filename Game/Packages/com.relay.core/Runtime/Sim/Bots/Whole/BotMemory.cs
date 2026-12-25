@@ -41,6 +41,9 @@ namespace Relay.Sim
         /// <summary>On its way to the fountain, until it is full again.</summary>
         public bool IsGoingHome { get; internal set; }
 
+        /// <summary>The same, only to buy something.</summary>
+        public bool IsGoingShopping { get; internal set; }
+
         /// <summary>It does not try to recall before this tick: the last try was a moment ago, and it is still not home.</summary>
         internal int NextRecallTick { get; set; }
 

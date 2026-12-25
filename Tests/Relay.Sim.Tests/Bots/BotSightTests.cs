@@ -177,6 +177,7 @@ namespace Relay.Sim.Tests.Bots
                 var world = simulation.World;
                 world.Heroes[0].Position = new Vec2(-4_500, 26_000);
                 world.Heroes[3].Position = new Vec2(4_500, 26_000);
+                world.Heroes[0].Trade(bag => bag.Buy(ItemId.IronSpike, 0, isOpen: true)); // or he would buy while he is dead
                 var bots = new MatchBots(Map, new[] { new BotPlayer(0, BotRole.UpperLane, BotSkill.Exact, seed, "a", new[] { new Statue() }) });
                 for (int tick = 0; tick < 80; tick++)
                 {

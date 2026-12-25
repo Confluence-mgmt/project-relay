@@ -216,6 +216,19 @@ namespace Relay.Client
         public bool PingLane(SmithLane lane) => (lane == SmithLane.Upper || lane == SmithLane.Lower) && Give(Verb.PingLane, (int)lane, default);
 
         /// <summary>
+        /// The shop. Whether it works, the server decides (<see cref="OrderRefusedMessage.ShopReasonOf"/>), and the next snapshot shows it
+        /// (<see cref="MatchSnapshot.Bag"/>): nothing of it is guessed here.
+        /// </summary>
+        public bool Buy(ItemId item) => Give(Verb.Buy, (int)item, default);
+
+        public bool Sell(int slot) => slot >= 0 && slot < ItemTable.SlotCount && Give(Verb.Sell, slot, default);
+
+        public bool UndoTrade() => Give(Verb.UndoTrade, EntityIds.None, default);
+
+        /// <summary>The next step of what is recommended. Two quick presses buy two different things, so this and not <see cref="Buy"/> belongs on the one key.</summary>
+        public bool BuyNext(bool isSwapped) => Give(Verb.BuyNext, isSwapped ? 1 : 0, default);
+
+        /// <summary>
         /// Presses one of the four buttons. The server decides whether it works, see <see cref="ClientState.TryTakeRefusal"/>.
         /// </summary>
         /// <param name="slot">The button.</param>
@@ -245,8 +258,8 @@ namespace Relay.Client
         // What the button does may not get lost, or a hero would claim for ever. The newest counts.
         private void SayF(Verb verb) => _late = Give(verb, EntityIds.None, default) ? (Verb?)null : verb;
 
-        // Such a one takes the place of the order before it. A cast does not, nor does anything for the Smith.
-        private static bool IsReplaceable(Verb verb) => AbilitySlots.Of(verb) == null && !IsForSmith(verb) && verb != Verb.HitBack;
+        // Such a one takes the place of the order before it. A cast does not, nor does a setting or anything for the Smith or the shop.
+        private static bool IsReplaceable(Verb verb) => AbilitySlots.Of(verb) == null && !IsForSmith(verb) && !ShopOrder.Is(verb) && verb != Verb.HitBack;
 
         private static bool IsForSmith(Verb verb) => verb == Verb.Claim || verb == Verb.LetGo || verb == Verb.PingLane;
 
@@ -263,7 +276,8 @@ namespace Relay.Client
             if (_orders.Count == CommandMessage.MaxCommands) return false;
             var order = new OwnOrder(verb, target, aim);
             _orders.Add(order);
-            if (!IsForSmith(verb) && verb != Verb.HitBack) Own?.Give(order);
+            if (ShopOrder.Is(verb) || verb == Verb.HitBack) return true;
+            if (!IsForSmith(verb)) Own?.Give(order);
             else if (verb == Verb.Claim) Own?.PressF(order);
             return true;
         }

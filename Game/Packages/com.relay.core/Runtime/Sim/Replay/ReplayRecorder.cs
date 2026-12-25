@@ -140,6 +140,7 @@ namespace Relay.Sim
             foreach (var accepted in tick.SmithCommands) _commands.Add(new ReplayCommand(_tick, accepted));
             if (tick.SettingCommands != null)
                 foreach (var accepted in tick.SettingCommands) _commands.Add(new ReplayCommand(_tick, accepted));
+            foreach (var accepted in tick.ShopCommands) _commands.Add(new ReplayCommand(_tick, accepted));
             if (tick.Rejections.Count > 0) AddRefused(arrived, tick.Rejections);
             _tick++;
             if (IsCheckpoint) _checksums.Add(ReplayVerifier.Checksum(_simulation.World));

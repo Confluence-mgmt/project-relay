@@ -410,6 +410,8 @@ namespace Relay.Client
             return Math.Max(KeptCasts.FreeAt(held, disabled, state), kept.ReadTo + 1) >= snapshot.Tick;
         }
 
+        private BagSnapshot _bag = BagSnapshot.Empty; // that he carries in the small world
+
         /// <summary>Makes the small world exactly what this snapshot says. Whoever is not in it is not in the way either.</summary>
         private void Load(SnapshotMessage snapshot)
         {
@@ -422,6 +424,11 @@ namespace Relay.Client
                 Clear(hero);
                 if (!(snapshot.Find(hero.EntityId) is HeroSnapshot seen)) continue;
                 hero.RaiseTo(seen.Level);
+                if (hero.Seat == _seat && snapshot.Match?.Bag is BagSnapshot bag && !bag.Equals(_bag))
+                {
+                    _bag = bag;
+                    hero.Carry(new HeroBag(bag.Slots, bag.SpentGold)); // his numbers follow from it
+                }
                 hero.Hp = seen.Hp;
                 hero.BrushRevealEndTick = int.MaxValue; // whoever is shown is seen, also in brush
                 hero.Position = seen.Position;

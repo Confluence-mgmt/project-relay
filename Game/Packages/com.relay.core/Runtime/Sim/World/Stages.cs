@@ -7,6 +7,7 @@ namespace Relay.Sim
     //   1. Intake     ICommandIntake.Accept
     //      Expiry     the loop: HeroState.Expire for every hero. What ends on this tick is gone before anyone acts.
     //      Return *   IEconomyStage.ReturnHeroes      the dead whose time has come. They obey orders on this tick already
+    //      Shop *     IEconomyStage.Trade             buys and sells, in the order of the seats
     //      Recall *   IRecallStage.Arrive             whoever has stood long enough is home, before anyone acts
     //      Waves *    ILaneStage.SpawnWaves           the new ones act on this tick already
     //   2. Orders     IMovementStage.ApplyOrders
@@ -63,6 +64,7 @@ namespace Relay.Sim
     //   Route and what       Move, and WorldState.DropGates forgets them all
     //   belongs to it
     //   Experience, Level    Settle. Hp goes up with them (HeroState.Gain)
+    //   Bag                  Trade, and ReturnHeroes and Settle, after which nothing can be taken back. Hp goes with it (HeroState.Trade)
     //   ImmuneEndTick        ReturnHeroes, Settle
     //   RecallStartTick      Recall, and the Smith when a claim takes its place. Recall also moves the hero home and takes away its order and BufferedCast when it starts
     //
@@ -323,6 +325,12 @@ namespace Relay.Sim
         /// <para>May change: everything of a hero that comes back, EconomyMemory, <see cref="TickData.Announcements"/>.</para>
         /// </summary>
         void ReturnHeroes(WorldState world, TickData tick);
+
+        /// <summary>
+        /// What players buy, sell and take back (docs/design/ITEMS.md), at their own fountain or while they are dead. Numbers count from this tick on.
+        /// <para>May change: Bag and Hp of heroes, <see cref="TickData.ShopRefusals"/>.</para>
+        /// </summary>
+        void Trade(WorldState world, TickData tick);
 
         /// <summary>
         /// Both fountains, before the hits of the tick. Damage is a hit that cannot be blocked, with the core of that team as its source.

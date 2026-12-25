@@ -95,7 +95,8 @@ namespace Relay.Protocol
 
         public Verb Verb { get; }
 
-        /// <summary><see cref="EntityIds.None"/> when the verb needs no target. For <see cref="Verb.PingLane"/> the number of the lane, for <see cref="Verb.HitBack"/> 1 or 0.</summary>
+        /// <summary><see cref="EntityIds.None"/> when the verb needs no target. For <see cref="Verb.PingLane"/> the number of the lane, for the shop that of the item or slot, for
+        /// <see cref="Verb.HitBack"/> 1 or 0.</summary>
         public int TargetId { get; }
 
         public int AimXMm { get; }
@@ -107,9 +108,9 @@ namespace Relay.Protocol
 
         internal MessageRefusal Check()
         {
-            if (Verb < Verb.Move || Verb > Verb.PingLane && Verb < Verb.AttackMove || Verb > Verb.HitBack) return MessageRefusal.UnknownEnum;
+            if (Verb < Verb.Move || Verb > Verb.HitBack) return MessageRefusal.UnknownEnum;
             if (Verb == Verb.HitBack && TargetId != 0 && TargetId != 1) return MessageRefusal.OutOfRange;
-            return Sequence >= 1 && ClientTick >= 0 && WireLimits.IsEntityOrNone(TargetId)
+            return Sequence >= 1 && ClientTick >= 0 && (ShopOrder.Is(Verb) ? TargetId >= 0 && TargetId <= byte.MaxValue : WireLimits.IsEntityOrNone(TargetId))
                 && WireLimits.IsWithin(AimXMm, MaxAimXMm) && WireLimits.IsWithin(AimYMm, MaxAimYMm)
                 ? MessageRefusal.None
                 : MessageRefusal.OutOfRange;

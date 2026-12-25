@@ -20,6 +20,8 @@ namespace Relay.Sim.Tests.World
             foreach (var hero in world.Heroes)
             {
                 hero.Hp -= 100 + hero.Seat;
+                hero.Trade(bag => bag.Buy(ItemId.IronSpike, 1_000, true));
+                hero.Trade(bag => bag.Buy(ItemId.Sandals, 1_000, true));
                 hero.Position += new Vec2(10 + hero.Seat, 20);
                 hero.MoveRemainder = new Vec2(11, -7);
                 hero.Order = OrderKind.Attack;

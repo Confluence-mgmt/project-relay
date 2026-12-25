@@ -287,7 +287,7 @@ as Afterimage strikes. The same bench as above, with Vex in it: 3,000 duels, 24,
 - In whole matches a team with Vex in the jungle beat the same team with Jinwoo in 52 of 100 (regular bots) and 45 of 100 (strong bots), 200 matches each, ±7.
 - Kite alone against him has little chance, as against Jinwoo. In teams she is ahead of him. That is for the ticket that balances again.
 
-**Sable joins (T-136, relay-1.45).** Her numbers are those that were thought through, and none had to change. The same bench with all five, 1,500 duels, 12,000 team fights a number, ±3.
+**Sable joins (T-136, relay-1.47).** Her numbers are those that were thought through, and none had to change. The same bench with all five, 1,500 duels, 12,000 team fights a number, ±3.
 
 | | Level 1 | Level 3 | Level 6 | Level 10 |
 |---|---:|---:|---:|---:|

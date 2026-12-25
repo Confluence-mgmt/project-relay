@@ -238,9 +238,9 @@ braum R x sable Q | 92742a075c7874f8 | damage 60116 / 70625, blocked 0 / 0, stop
 braum R x sable W | faa87f9a4499819f | damage 40299 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 braum R x sable E | 6323a838930d1508 | damage 101612 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 54
 braum R x sable R | 021243a6bdde5566 | damage 59052 / 138885, blocked 0 / 0, stopped 85 / 0, wasted 120 / 0 | OneTickDecides 1
-braum basic x vex basic | 98dab1495125e6f5 | damage 6000 / 5120, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | WalksOutOfIt 1
-braum basic x vex Q | 72ab0c364ead021a | damage 9900 / 17688, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
-braum basic x vex W | d2c2db07e04f40c5 | damage 2925 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 | OneTickDecides 1, WalksOutOfIt 1
+braum basic x vex basic | 2df6b2c99028283d | damage 6000 / 5120, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum basic x vex Q | 370b28d8a81b6aa5 | damage 9900 / 17688, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum basic x vex W | bcc81fe36a7092d3 | damage 2925 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 |
 braum basic x vex E | 770dbf5e009131fd | damage 6300 / 6216, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 braum basic x vex R | aaaa1234e8b12864 | damage 9300 / 24428, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 braum Q x vex basic | 45b1080415645a54 | damage 11088 / 5632, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |

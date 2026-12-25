@@ -281,7 +281,6 @@ as it is, up to what stands in the third column. The first four columns are read
 | OneTickDecides | sable Q x vex E | 127 damage | accepted | He leaps at her while the strip breaks, and on one tick his way is just in it or just out of it. | The strip is as wide as what it does, and he is seen on his way. |
 | OneTickDecides | sable R x vex E | 200 damage | accepted | The same with the edge of the circle: he follows her out of it, and the tick decides whether he was fast enough. | The ring closes on the tick it strikes. |
 | ShotFromTheGrave | sable basic | 9 ticks after the death | accepted | As Kite's arrow: a bolt that has left finds its target. | The bolt leaves the prism on 7, before she falls. What she drew on the ground goes with her (SPEC section 11). |
-| WalksOutOfIt | braum basic | 433 mm too far | accepted | Vex is the fastest hero and Braum the slowest. Whoever turns to run at the very end of Braum's reach gets out of that one bash, and only Vex. A little nearer it lands, and after Sweep or Shoulder too. That is what being fast is for. | The bash sweeps the air behind him. |
 | OneTickDecides | jinwoo basic x vex R | 119 damage | accepted | One circles the other. The afterimage strikes the ground, and on one tick he is just walking off it, and the punch comes or does not. | The strip lies there from the press, exactly as wide as what is hit. |
 | OneTickDecides | jinwoo Q x vex basic | 90 damage | accepted | Jinwoo walks away while he hits, and Vex after him. On one tick a jab just does not reach any more. | A jab ends where it reaches. |
 | OneTickDecides | jinwoo E x vex E | 80 damage | accepted | Phantom Step out of a Lunge: he sees it, dashes, and is gone. On one tick he is still near enough at the end. A dash at the right moment is meant to beat it. | Vex lands with the blades out, and they close on air or on him. |
@@ -319,11 +318,11 @@ By hand, and not read by the command.
 
 <!-- played: do not edit, relay-tools matrix writes this -->
 
-406 pairs, 1,462,789 matches.
+406 pairs, 1,462,783 matches.
 
 ### New: vex
 
-130 pairs, 35 of them with a flag. 12 causes that were not there without this hero:
+130 pairs, 32 of them with a flag. 11 causes that were not there without this hero:
 
 | Flag | Cause | Pairs | Times | The worst | Simplest scene | Verdict |
 |---|---|---:|---:|---|---|---|
@@ -343,7 +342,7 @@ Best meetings: kite W x vex R (+206), sable W x vex R (+203), sable E x vex R (+
 
 ### Everything flagged, by cause
 
-136 pairs with a flag, 56 causes. A cause is judged once, and only as far as the verdict says.
+132 pairs with a flag, 54 causes. A cause is judged once, and only as far as the verdict says.
 
 | Flag | Cause | Pairs | Times | The worst | Simplest scene | Verdict |
 |---|---|---:|---:|---|---|---|
@@ -355,11 +354,11 @@ Best meetings: kite W x vex R (+206), sable W x vex R (+203), sable E x vex R (+
 | OneTickDecides | jinwoo basic x jinwoo E | 1 | 11 | 80 damage | jinwoo basic x jinwoo E, 1.8 m, both press on tick 0, seen on tick 0: 80 damage | accepted |
 | OneTickDecides | together | 2 | 2 | 132 damage | braum E x braum E, 1.0 m, both press on tick 0, seen on tick 0: 76 damage | accepted |
 | OneTickDecides | jinwoo basic x braum R | 1 | 1 | 74 damage | jinwoo basic x braum R, 7.0 m, walking closer / closer, the first presses 40 later, seen on tick 40: 74 damage | accepted |
-| OneTickDecides | jinwoo E x braum basic | 1 | 7 | 74 damage | jinwoo E x braum basic, 1.8 m, the first presses 3 later, seen on tick 3: 74 damage | accepted |
-| OneTickDecides | edge | 31 | 37 | 357 damage | jinwoo E x braum Q, 4.5 m, walking closer / away, both press on tick 0, seen on tick 0: 124 damage | accepted |
+| OneTickDecides | jinwoo E x braum basic | 1 | 6 | 74 damage | jinwoo E x braum basic, 1.8 m, the first presses 3 later, seen on tick 3: 74 damage | accepted |
+| OneTickDecides | edge | 28 | 34 | 357 damage | jinwoo E x braum Q, 4.5 m, walking closer / away, both press on tick 0, seen on tick 0: 124 damage | accepted |
 | OneTickDecides | jinwoo E x braum R | 1 | 2 | 131 damage | jinwoo E x braum R, 1.8 m, the first aims 45 degrees beside, the second presses 2 later, seen on tick 2: 131 damage | accepted |
 | OneTickDecides | jinwoo R x braum Q | 1 | 1 | 124 damage | jinwoo R x braum Q, 1.8 m, walking stands / around, the second presses 6 later, seen on tick 6: 124 damage | accepted |
-| OneTickDecides | jinwoo basic x kite E | 1 | 1 | 85 damage | jinwoo basic x kite E, 1.8 m, the second aims 45 degrees beside, the first presses 1 later, seen on tick 1: 85 damage | accepted |
+| OneTickDecides | jinwoo basic x kite E | 1 | 2 | 85 damage | jinwoo basic x kite E, 1.0 m, the first presses 1 later, seen on tick 1: 85 damage | accepted |
 | OneTickDecides | jinwoo Q x sable R | 1 | 1 | 114 damage | jinwoo Q x sable R, 1.8 m, both at 35% HP, the second presses 21 later, seen on tick 21: 114 damage | accepted |
 | OneTickDecides | jinwoo E x sable Q | 1 | 3 | 127 damage | jinwoo E x sable Q, 4.5 m, the second aims 45 degrees beside, the first presses 12 later, seen on tick 12: 127 damage | accepted |
 | OneTickDecides | jinwoo R x sable R | 1 | 1 | 156 damage | jinwoo R x sable R, 15.0 m, the first presses 16 later, seen on tick 16: 156 damage | accepted |
@@ -401,7 +400,6 @@ Best meetings: kite W x vex R (+206), sable W x vex R (+203), sable E x vex R (+
 | SlowNotFelt | kite E away | 1 | 4 | 4 ticks slowed | kite E away x sable E, 4.7 m, walking closer / closer, the first presses 79 later, seen on tick 83: 5 ticks slowed | accepted |
 | SlowNotFelt | kite R | 1 | 36 | 1 ticks slowed | kite R x sable E, 4.7 m, both at 1 HP, both press on tick 0, seen on tick 6: 1 ticks slowed | accepted |
 | SlowNotFelt | sable Q | 1 | 1 | 5 ticks slowed | sable Q x sable E, 8.0 m, walking away / closer, the first presses 6 later, seen on tick 6: 5 ticks slowed | accepted |
-| WalksOutOfIt | braum basic | 2 | 2 | 433 mm too far | braum basic x vex basic, 2.2 m, walking closer / away, both press on tick 0, seen on tick 9: 433 mm too far | accepted |
 
 ### The rules for a flag
 
@@ -777,7 +775,7 @@ The foe walks straight away from the press on, and does nothing else. The furthe
 | jinwoo basic | 2.0 m | 2.0 m | 2.0 m | 2.0 m | 2.0 m | 2.0 m |
 | jinwoo Q | 1.7 m | 1.8 m | 1.7 m | 1.7 m | 1.6 m | 3.2 m |
 | jinwoo R | 11.7 m | 12.3 m | 11.8 m | 12.2 m | 11.3 m | 15.0 m |
-| braum basic | 2.2 m | 2.2 m | 2.2 m | 2.2 m | 2.1 m | 2.2 m |
+| braum basic | 2.2 m | 2.2 m | 2.2 m | 2.2 m | 2.2 m | 2.2 m |
 | braum Q | 1.9 m | 2.0 m | 1.9 m | 2.0 m | 1.8 m | 3.2 m |
 | braum E | 2.9 m | 3.1 m | 3.0 m | 3.1 m | 2.8 m | 5.0 m |
 | braum R | **never** | **never** | **never** | **never** | **never** | 7.0 m |

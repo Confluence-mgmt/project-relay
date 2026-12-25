@@ -1,10 +1,8 @@
 # The same shot on running legs, to every side: @0 ahead, @90 to her left, @180 backwards. The rules let her walk from the tick after the shot, so the game shows these legs from then on.
 name = "kite_shot_walk"
-ticks = 23
 legs = "run"
 upper = "kite_shot"
 speed = "rules"
-arrow = [6, 16.4]
 
 [style]
 cycle = 18

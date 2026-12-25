@@ -153,6 +153,38 @@ namespace Relay.Steam.Tests
             await Assert.ThrowsAsync<ObjectDisposedException>(() => Ask(identity, Proof(tom)));
         }
 
+        /// <summary>It fails when a check is over: with a yes, with a no, after silence, and in the middle of another fault.</summary>
+        [Fact]
+        public async Task When_Steam_breaks_at_the_end_of_a_check()
+        {
+            var time = new HandTime();
+            var steam = new PretendSteam();
+            var (server, mia, tom) = (steam.Open(9), steam.Open(Mia, "Mia"), steam.Open(Tom, "Tom"));
+            using var identity = new SteamIdentity(server, time);
+            server.EndFault = new InvalidOperationException();
+            Assert.Equal($"steam:{Mia}", (await Ask(identity, Proof(mia)))!.Subject);
+            uint number = tom.RequestTicket(out byte[] ticket);
+            tom.CancelTicket(number);
+            Assert.Null(await Ask(identity, SteamProofText.Write(Tom, ticket, "Tom")));
+
+            server.IsSilent = true;
+            var late = Ask(identity, Proof(mia));
+            await BegunAsync(3);
+            time.Pass(5);
+            await SilentAsync(late);
+            var broken = Ask(identity, Proof(tom));
+            await BegunAsync(4);
+            server.Fault = new InvalidOperationException();
+            Assert.StartsWith("Steam failed", (await Assert.ThrowsAsync<InvalidOperationException>(() => broken)).Message);
+            Assert.Equal(4, server.Ended);
+
+            // And then it goes on. Mia rests after the silence, so it is somebody new.
+            (server.Fault, server.EndFault, server.IsSilent) = (null, null, false);
+            Assert.NotNull(await Ask(identity, Proof(steam.Open(PretendSteam.Player(3), "Ali"))));
+
+            async Task BegunAsync(int many) { for (int i = 0; i < 500 && server.Begun.Count < many; i++) await Task.Delay(10); }
+        }
+
         [Fact]
         public async Task Many_at_once()
         {

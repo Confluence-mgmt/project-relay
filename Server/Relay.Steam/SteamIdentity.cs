@@ -125,8 +125,7 @@ namespace Relay.Steam.Server
             foreach (ulong steamId in _asked.Keys)
             {
                 _resting[steamId] = Now + (long)Rest.TotalMilliseconds;
-                try { _tickets.End(steamId); }
-                catch (Exception) { } // the same fault once more, and it has been told
+                End(steamId);
             }
             foreach (var request in _waiting.Concat(_asked.Values)) request.Answer.TrySetException(why());
             _waiting.Clear();
@@ -142,13 +141,13 @@ namespace Relay.Steam.Server
             {
                 // Steam also tells later that a ticket was cancelled. By then it has done its work.
                 if (!_asked.Remove(steamId, out var request)) continue;
-                _tickets.End(steamId);
+                End(steamId);
                 request.Answer.TrySetResult(isGood ? new Identity($"steam:{steamId}", request.Name, steamId) : null);
             }
             foreach (var late in _asked.Values.Where(r => r.GiveUpAt <= now).ToArray())
             {
                 _asked.Remove(late.SteamId);
-                _tickets.End(late.SteamId);
+                End(late.SteamId);
                 // What Steam says names the player and not the ticket. So a late word about this one must not count for his next one.
                 _resting[late.SteamId] = now + (long)Rest.TotalMilliseconds;
                 late.Answer.TrySetException(new TimeoutException("Steam did not answer."));
@@ -160,6 +159,13 @@ namespace Relay.Steam.Server
                 else if (!_tickets.IsReady || _asked.ContainsKey(request.SteamId) || _resting.ContainsKey(request.SteamId) || !TryBegin(request)) continue;
                 _waiting.Remove(request);
             }
+        }
+
+        /// <summary>By now it is clear what he is told. If Steam fails here, he and all the others still get their answers.</summary>
+        private void End(ulong steamId)
+        {
+            try { _tickets.End(steamId); }
+            catch (Exception) { }
         }
 
         /// <returns>False when it has to wait for its turn.</returns>

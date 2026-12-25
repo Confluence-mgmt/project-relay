@@ -31,6 +31,15 @@ namespace Relay.Tools
 
         public IReadOnlyList<int[]> Levels { get; init; } = Array.Empty<int[]>();
 
+        /// <summary>Full items that he owns, boots not counted. The same minutes.</summary>
+        public IReadOnlyList<int[]> Items { get; init; } = Array.Empty<int[]>();
+
+        /// <summary>By seat: when he had one, two, three ... full items for the first time.</summary>
+        public IReadOnlyList<IReadOnlyList<int>> ItemTicks { get; init; } = Enumerable.Repeat(Array.Empty<int>(), WorldState.SeatCount).ToArray();
+
+        /// <summary>Gold that was still in the pocket at the end.</summary>
+        public IReadOnlyList<int> Unspent { get; init; } = Nothing;
+
         /// <summary>By team: how far its gold was behind that of the other one at the worst moment of the match. Every tick counts.</summary>
         public IReadOnlyList<int> WorstBehind { get; init; } = new int[2];
 
@@ -85,7 +94,8 @@ namespace Relay.Tools
     {
         private readonly int[] _deaths = new int[WorldState.SeatCount], _takedowns = new int[WorldState.SeatCount], _camps = new int[WorldState.SeatCount];
         private readonly int[] _lastHits = new int[WorldState.SeatCount], _orders = new int[WorldState.SeatCount], _refused = new int[WorldState.SeatCount];
-        private readonly List<int[]> _gold = new(), _levels = new();
+        private readonly List<int[]> _gold = new(), _levels = new(), _items = new();
+        private readonly List<int>[] _itemTicks = Enumerable.Range(0, WorldState.SeatCount).Select(_ => new List<int>()).ToArray();
         private readonly Dictionary<string, int>[] _modes = Enumerable.Range(0, WorldState.SeatCount).Select(_ => new Dictionary<string, int>()).ToArray();
         private readonly List<(int Tick, Team Owner)> _gates = new();
         private readonly List<int> _takedownTicks = new();
@@ -101,6 +111,10 @@ namespace Relay.Tools
             foreach (var order in orders) _orders[order.Command.Seat]++;
             foreach (var refusal in tick.Rejections) _refused[refusal.Seat]++;
             foreach (var refusal in tick.CastRefusals) _refused[refusal.Seat]++;
+            foreach (var refusal in tick.ShopRefusals) _refused[refusal.Seat]++;
+            if (tick.ShopOrders.Count > 0)
+                foreach (var hero in world.Heroes)
+                    while (_itemTicks[hero.Seat].Count < FullItemsOf(hero)) _itemTicks[hero.Seat].Add(now);
             _hadOvertime |= world.Status == MatchStatus.Overtime;
             int lead = MatchRecord.Difference(GoldOf(world));
             _worstBehind[0] = Math.Max(_worstBehind[0], -lead);
@@ -129,7 +143,7 @@ namespace Relay.Tools
             return new MatchRecord
             {
                 Seed = seed, Crews = crews, Status = world.Status, Ticks = world.Tick - 1, Checksum = hasher.Checksum, HadOvertime = _hadOvertime, CoreFell = _coreFell,
-                Gold = _gold, Levels = _levels, WorstBehind = _worstBehind, Deaths = _deaths, Takedowns = _takedowns, TakedownTicks = _takedownTicks, UnpaidDeaths = _unpaid,
+                Gold = _gold, Levels = _levels, Items = _items, ItemTicks = _itemTicks, Unspent = world.Heroes.Select(h => h.Bag.PocketGold(world.EconomyMemory.GoldOf(h.Seat))).ToArray(), WorstBehind = _worstBehind, Deaths = _deaths, Takedowns = _takedowns, TakedownTicks = _takedownTicks, UnpaidDeaths = _unpaid,
                 Camps = _camps, LastHits = _lastHits, Orders = _orders, Refused = _refused, Gates = _gates, Modes = _modes,
                 StructureHp = world.Structures.Select(s => s.State.Hp).ToArray(),
             };
@@ -155,6 +169,9 @@ namespace Relay.Tools
         {
             _gold.Add(GoldOf(world));
             _levels.Add(world.Heroes.Select(h => h.Level).ToArray());
+            _items.Add(world.Heroes.Select(FullItemsOf).ToArray());
         }
+
+        private static int FullItemsOf(HeroState hero) => hero.Bag.Slots.Count(i => i != ItemId.None && ItemTable.Of(i).Kind == ItemKind.Full);
     }
 }

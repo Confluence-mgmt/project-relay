@@ -289,12 +289,13 @@ namespace Relay.Protocol
         /// <param name="castId">What the receiver knows the windup by. Not used when there is none.</param>
         /// <param name="targetId">Of the windup. <see cref="EntityIds.None"/> when the receiver does not see that one.</param>
         /// <param name="isImmune">See <see cref="HeroState.ImmuneEndTick"/>.</param>
-        public static HeroSnapshot From(HeroState hero, int castId, int targetId, bool isImmune = false)
+        /// <param name="maxHp">What the receiver may know of it. Null for the true one.</param>
+        public static HeroSnapshot From(HeroState hero, int castId, int targetId, bool isImmune = false, int? maxHp = null)
         {
             WindupSnapshot? windup = null;
             if (hero.Windup is AttackWindup w)
                 windup = new WindupSnapshot(castId, targetId, w.StartTick, w.StartTick + hero.Def.Basic.WindupTicks);
-            return new HeroSnapshot(hero.EntityId, hero.Team, hero.Position, hero.Facing, hero.Hp, hero.MaxHp, windup, hero.Level, isImmune, hero.RecallStartTick, hero.IsBlocking);
+            return new HeroSnapshot(hero.EntityId, hero.Team, hero.Position, hero.Facing, hero.Hp, maxHp ?? hero.MaxHp, windup, hero.Level, isImmune, hero.RecallStartTick, hero.IsBlocking);
         }
 
         /// <summary>The entity id is checked by the snapshot, which knows the order.</summary>

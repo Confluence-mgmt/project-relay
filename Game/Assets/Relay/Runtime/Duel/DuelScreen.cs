@@ -38,6 +38,7 @@ namespace Relay.Game
         private MatchClient shown;
         private bool isWelcomed;
         private MatchView match;
+        private ShopScreen shop;
         private Task<OwnHeroRules> loading; // while the map is made
         private bool hasFailed;
         private HeroView bodies; // null while the map is made, and when it cannot be shown here
@@ -89,6 +90,7 @@ namespace Relay.Game
             painter = new DuelPainter(palette);
             MapView.Build(transform, shapes, palette);
             match = new MatchView(transform, shapes, palette);
+            Windows.Add(shop = new ShopScreen(new MatchShop(() => Session?.Client, () => rules?.Map).Read));
             Application.targetFrameRate = FramesPerSecond;
             Settings = new SettingsFile(new SettingsDisk(Application.persistentDataPath)).Load();
             OpenSound();
@@ -254,7 +256,9 @@ namespace Relay.Game
             }
             while (state.TryTakeRefusal(out var refused))
             {
-                hud.Say(DuelText.Of(refused.Reason));
+                ShopRefusal shopReason = OrderRefusedMessage.ShopReasonOf(refused.Reason);
+                if (shopReason == ShopRefusal.None) hud.Say(DuelText.Of(refused.Reason));
+                else shop.Refused(shopReason);
                 Session.Waiting.Refused(refused);
             }
 

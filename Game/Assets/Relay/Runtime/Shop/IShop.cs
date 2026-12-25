@@ -63,6 +63,9 @@ namespace Relay.Game
         // ---- What the player asks for. The answer is a new version, or a refusal for ShopWindow.Refused. ----
 
         void Buy(ItemId item);
+
+        /// <summary>What <see cref="Next"/> is when the server reads it, with the gold that he has then.</summary>
+        void BuyNext();
         void Sell(int slot);
         void Undo();
 

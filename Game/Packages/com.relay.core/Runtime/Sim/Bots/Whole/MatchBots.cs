@@ -63,11 +63,16 @@ namespace Relay.Sim
         {
             var hero = world.Heroes[bot.Seat];
             var team = hero.Team;
+            bool looks = bot.Looks(world.Tick);
+            // The one key of the shop comes first: he may be on his way out, and what else he wants he still wants at the next look.
+            bool isBuying = looks && BotShopping.CanBuy(world, _map.Field, hero) && bot.TryPress(world.Tick);
             TeamView? view = null;
-            if (bot.Looks(world.Tick))
+            if (looks)
                 view = team == Team.Blue ? blue ??= TeamView.Of(world, _map, team) : red ??= TeamView.Of(world, _map, team);
             if (bot.Think(world.Tick, view, hero.IsAlive, hero.RecallStartTick.HasValue) is BotWish wish && OrderFor(wish, team, bot.Seat, world) is Command order)
                 _orders.Add(new StampedCommand(world.Tick, order));
+            else if (isBuying)
+                _orders.Add(new StampedCommand(world.Tick, new Command(bot.Seat, world.Seats[bot.Seat].LastSequence + 1, world.Tick, Verb.BuyNext, 0, 0, 0)));
         }
 
         private static Command? OrderFor(BotWish wish, Team team, int seat, WorldState world)

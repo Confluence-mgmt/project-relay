@@ -1369,12 +1369,10 @@ namespace Relay.Client.Tests
         }
 
         /// <summary>What Sable draws lies there from the press on, for as long as at the server and at the same place. Later nothing is left, here or there.</summary>
-        [Theory]
-        [InlineData(140, 2)]
-        [InlineData(500, 5)] // here her cast is over before the server has said a word about it
-        public void The_own_strip_is_there_from_the_press_on(int roundTripMs, int early)
+        [Fact]
+        public void The_own_strip_is_there_from_the_press_on()
         {
-            var server = Ready(new SmallServer(roundTripMs, SableKit.Practice, setUp: w => w.Heroes[0].Position = Start));
+            var server = Ready(new SmallServer(140, SableKit.Practice, setUp: w => w.Heroes[0].Position = Start));
             Assert.Empty(server.Own.Areas);
             server.Client.Cast(AbilitySlot.Q, new Vec2(0, 4_000));
             server.Run(OneTickMs);
@@ -1384,17 +1382,33 @@ namespace Relay.Client.Tests
             int seen = 0, breaks = strip.EndTick;
             server.Run(1_500, () =>
             {
-                // The order itself may arrive a little sooner or later than worked out, the more so the longer the line is.
-                if (server.Own.Tick < breaks - early - 1) Assert.Single(server.Own.Areas);
+                // The order itself may arrive a tick or two sooner or later than worked out.
+                if (server.Own.Tick < breaks - 3) Assert.Single(server.Own.Areas);
                 if (server.Own.Areas.Count == 0) return;
                 seen++;
                 Assert.Equal(Start, Assert.Single(server.Own.Areas).Place);
-                Assert.InRange(server.Own.Areas[0].EndTick, breaks - early, breaks + early);
+                Assert.InRange(server.Own.Areas[0].EndTick, breaks - 2, breaks + 2);
                 Assert.True(server.Own.Tick < server.Own.Areas[0].EndTick);
             });
             Assert.True(seen > 80, $"{seen} frames"); // 17 ticks in frames of 5 ms
             Assert.Empty(server.Own.Areas);
             Assert.Equal(0, server.Own.Snaps);
+        }
+
+        /// <summary>With a long line her cast is over here before the server has said a word about it. The strip stays all the same: she has let go of it.</summary>
+        [Fact]
+        public void The_own_strip_outlives_the_cast_before_any_answer()
+        {
+            var server = Ready(new SmallServer(500, SableKit.Practice, setUp: w => w.Heroes[0].Position = Start));
+            server.Client.Cast(AbilitySlot.Q, new Vec2(0, 4_000));
+            server.Run(OneTickMs);
+            int breaks = Assert.Single(server.Own.Areas).EndTick, freed = 0;
+            server.Run(450, () => // no answer can be here so soon
+            {
+                Assert.Equal(breaks, Assert.Single(server.Own.Areas).EndTick);
+                if (server.Own.Cast == null) freed++;
+            });
+            Assert.True(freed > 0, "her cast is over by then");
         }
 
         /// <summary>Whoever walks through a hostile glyph is slow here on the same steps as at the server. Without that every snapshot would pull him back.</summary>

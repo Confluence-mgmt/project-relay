@@ -49,16 +49,19 @@ if __name__ == "__main__":
         s.render.engine = "BLENDER_WORKBENCH"; s.display.shading.show_cavity = True; s.display.shading.cavity_type = "BOTH"; s.display.shading.color_type = "MATERIAL"; s.display.shading.show_shadows = True
         for m in bpy.data.materials: c = paint.PAINTS.get(m.name.split(".")[0]); m.diffuse_color = (*[x ** .7 for x in c[2]], 1) if c else (*look.GLOW, 1) if "ember" in m.name else (.7, .8, .6, 1)
         v = view[4:]; near = "face" in v; az = float(v.replace("face", "").replace("top", "") or 25); scene.camera((J["Head"] + [0, -.03, .05]) if near else (0, -.05, .80), az, 56 if "top" in v else 6, 9, 380 if near else 118); s.render.resolution_x, s.render.resolution_y, s.render.filepath = W, Hh, out; bpy.ops.render.render(write_still=True); sys.exit()
+    if "ON" in os.environ:                                                                 # ON=x,y moves everybody to another place of the clearing, for instance onto the grass
+        on = [float(v) for v in os.environ["ON"].split(",")]
+        for o in s.collection.objects: o.location.x += on[0]; o.location.y += on[1]
     if view.startswith("mask"): s.render.film_transparent = True; view = view[4:]; S = 1
     elif "BARE" not in os.environ: scene.surroundings(view != "game")
     for k, folder in enumerate(filter(None, os.environ.get("BESIDE", "").split(","))):
         folder, _, name = folder.partition(":"); before = set(s.collection.objects)
         if name: sys.path.append(os.environ.get("HEROES", "")); m = importlib.import_module(name + ".show"); m.hero(folder, m.POSES.get("guard") or m.POSES.get("draw"))
         else: factory.hero(folder, factory.STANCE)
-        for o in set(s.collection.objects) - before: o.location.x += (1.85, -2.05, 3.6)[k]
+        for o in set(s.collection.objects) - before: o.location.x += (1.85, -2.05, 3.6)[k] + (on[0] if "ON" in os.environ else 0); o.location.y += on[1] if "ON" in os.environ else 0
     scene.daylight(); h = J["Head"]
     if view.startswith("hand"): q = J["hand_" + view[4]]; scene.camera((q[0], q[1] - .06, q[2]), float(os.environ.get("AZ", 20)), 25, 4.2, 330)
     elif view == "face": scene.camera((h[0], h[1] - .03, h[2] + .045), float(os.environ.get("AZ", 14)), 2, 4.2, 215)
     elif view in ("full", "quarter", "side", "back"): scene.camera((0, -.1, .80), dict(full=-4, quarter=-42, side=70, back=155)[view], dict(full=7, quarter=11, side=9, back=16)[view], 7.5, 128)
-    elif view == "game": d = 26.; c = scene.camera((float(os.environ.get("AT", 0)), 0, .8), 0, 56, d); c.data.sensor_width = 36; c.data.lens = 36 * d / (34 * W / 1920 / float(os.environ.get("ZOOM", 1)))
+    elif view == "game": d = 26.; c = scene.camera((float(os.environ.get("AT", 0)), float(os.environ.get("ATY", 0)), .8), 0, 56, d); c.data.sensor_width = 36; c.data.lens = 36 * d / (34 * W / 1920 / float(os.environ.get("ZOOM", 1)))
     scene.render(out, W, Hh, S); print("RENDERED", view, round(time.time() - t0), "s")

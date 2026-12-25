@@ -30,7 +30,8 @@ namespace Relay.Sim
                     UnitInfo unit = world.UnitAt(i);
                     if (!unit.IsAlive || unit.IsStructure || !Ranges.InRange(field.Place, unit.Place, field.RadiusMm)) continue;
                     if (unit.IsHostileTo(field.Team))
-                        tick.Hits.Add(new PendingHit(field.CastId, field.OwnerId, unit.Id, field.Hit.Damage, field.AttackerBp, field.Place - unit.Place, kind: field.Hit.Kind, canBeBlocked: false));
+                        tick.Hits.Add(new PendingHit(field.CastId, field.OwnerId, unit.Id, field.Hit.Damage, field.AttackerBp, field.Place - unit.Place, kind: field.Hit.Kind, canBeBlocked: false,
+                            amount: world.FindHero(field.OwnerId)?.Kit.R?.Resonance?.Amount ?? default));
                     else if (unit.IsHero) tick.Heals.Add(new PendingHeal(field.CastId, field.OwnerId, unit.Id, field.Heal));
                 }
             }

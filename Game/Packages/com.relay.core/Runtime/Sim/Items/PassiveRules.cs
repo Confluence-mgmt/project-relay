@@ -206,15 +206,14 @@ namespace Relay.Sim
     /// <para><b>The order cannot matter.</b> A passive is there or not (<see cref="PassiveSet"/>), and what several do at one moment is added up, or the
     /// strongest counts. A hit is first asked for (<see cref="Before"/>, which changes nothing) and noted when it is done (<see cref="After"/>).</para>
     /// <para>Only heroes count, on both sides. Minions, camps and structures set nothing off and are never hurt by a passive. The one exception is
-    /// <see cref="CritBp"/>.</para>
+    /// <see cref="CritBp"/>: minions and camps feel a crit too.</para>
     /// </summary>
     public static class PassiveRules
     {
         // ---- a hit -------------------------------------------------------------------------------------------------------------------
 
-        /// <summary>What a crit of his does, for <see cref="StatFormulas.Crit"/>. No passive helps against structures.</summary>
-        public static int CritBp(PassiveSet owned, bool isStructure) =>
-            owned.Has(ItemPassive.DeadEye) && !isStructure ? ItemTable.DeadEyeCritBp : StatTable.CritBp;
+        /// <summary>What a crit of his does, for <see cref="StatFormulas.Crit"/>.</summary>
+        public static int CritBp(PassiveSet owned) => owned.Has(ItemPassive.DeadEye) ? ItemTable.DeadEyeCritBp : StatTable.CritBp;
 
         /// <summary>Before the damage of a hero's hit on a hero is worked out. Changes nothing, so it may be asked for a preview too.</summary>
         public static HitChange Before(in HeroHit hit, in ItemHero attacker, in ItemHero target)

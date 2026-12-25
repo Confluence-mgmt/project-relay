@@ -35,5 +35,11 @@ namespace Relay.Sim
 
         /// <summary>A wall cannot stand there: a gate, a core, a fountain or the middle of the pit is in the way.</summary>
         NoRoom = 5,
+
+        /// <summary>A leap without someone marked, or he is too far away or not seen. The player gets one answer for all three.</summary>
+        NoMark = 6,
+
+        /// <summary>There was no leap a moment ago that could be repeated.</summary>
+        NoTrail = 7,
     }
 }

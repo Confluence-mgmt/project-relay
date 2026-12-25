@@ -167,7 +167,7 @@ namespace Relay.Server.Tests
             {
                 (2, OrderRefusal.TooLittleGold), (3, OrderRefusal.NothingThere), (4, OrderRefusal.NothingThere), (5, OrderRefusal.NothingThere), (9, OrderRefusal.NothingToUndo),
             }, client.Received.OfType<OrderRefusedMessage>().Select(r => (r.Sequence, r.Reason)));
-            Assert.Equal(ItemId.IronSpike, Match(client).Bag.Slots[1]);
+            Assert.Equal(ItemId.Sandals, Match(client).Bag.Slots[ItemTable.BootsSlot]); // from the one key
 
             // Far from any number of an item the message itself is refused, like every other one that no game sends.
             foreach (int number in new[] { -1, 256 })

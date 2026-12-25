@@ -190,6 +190,8 @@ namespace Relay.Sim
                 hero.Cast = null;
                 hero.BufferedCast = null;
                 hero.Guard = null;
+                hero.Mark = null;
+                hero.Trail = null;
             }
             world.CloseUnits();
             world.Tick++;

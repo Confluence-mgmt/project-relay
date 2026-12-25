@@ -4,7 +4,7 @@ namespace Relay.Sim
 {
     /// <summary>
     /// What a hero is worth, as League of Legends does it since patch 14.21, with its changes up to 26.3 (ruling R88). The ratios, the 5 s and the
-    /// four cuts are League's own. Every amount of gold is League's times <b>0.4</b>, because a kill pays 120 here and 300 there. The rules in League's words:
+    /// four cuts are League's own. Every amount of gold is League's times <see cref="GoldRules.LeagueTenths"/>, as all gold. The rules in League's words:
     /// https://wiki.leagueoflegends.com/en-us/Champion_gold_bounties
     /// <para>Each hero has one bounty. Above zero is the positive state, below it the negative one. It is counted in units of 1/420 gold, so that
     /// a third, a fifth, a seventh, a twentieth and 1 / 3.5 are all whole. It is rounded only when gold is paid or a number is shown.</para>
@@ -14,19 +14,19 @@ namespace Relay.Sim
         public const int UnitsPerGold = 420;
 
         /// <summary>A kill of a hero with no bounty. League: 300.</summary>
-        public const int BaseKillGold = 120;
+        public const int BaseKillGold = 300 * GoldRules.LeagueTenths / 10;
 
         /// <summary>The first part of a positive bounty pays nothing. League: 100.</summary>
-        public const int BufferGold = 40;
+        public const int BufferGold = 100 * GoldRules.LeagueTenths / 10;
 
         /// <summary>The most a shutdown adds to one kill. What is above stays for the next life. League: 700.</summary>
-        public const int MostShutdownGold = 280;
+        public const int MostShutdownGold = 700 * GoldRules.LeagueTenths / 10;
 
         /// <summary>The least a kill pays, which is a bounty of minus 100. What goes below is lost. League: 50.</summary>
-        public const int LeastKillGold = 20;
+        public const int LeastKillGold = 50 * GoldRules.LeagueTenths / 10;
 
         /// <summary>The most all helpers get together. League: 150.</summary>
-        public const int MostAssistGold = 60;
+        public const int MostAssistGold = 150 * GoldRules.LeagueTenths / 10;
 
         /// <summary>5 s after its last fight with an enemy hero a bounty takes in what was earned.</summary>
         public const int OutOfCombatTicks = 5 * Simulation.TicksPerSecond;
@@ -38,7 +38,7 @@ namespace Relay.Sim
         public const int ShownEveryTicks = 30 * Simulation.TicksPerSecond;
 
         /// <summary>It is shown in steps of this. League: 50.</summary>
-        public const int ShownStepGold = 20;
+        public const int ShownStepGold = 50 * GoldRules.LeagueTenths / 10;
 
         private const int LowestUnits = (LeastKillGold - BaseKillGold) * UnitsPerGold;
         private const int BufferUnits = BufferGold * UnitsPerGold;

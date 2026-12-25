@@ -15,7 +15,7 @@ You were right: we had no stat system. A hero had health, damage and speed, and 
 | **Braum** | 1,100 (+45) | 35 (+2) | 32 (+1.25) | 92 (+2.5) | 0.91 (+1.2%) | 2.2 m | 5.0 |
 | **Kite** | 830 (+33) | 18 (+1.25) | 26 (+1) | 76 (+2.5) | 1.15 (+2%) | 7.0 m | 5.4 |
 | **Sable** | 865 (+34) | 18 (+1.25) | 28 (+1) | 68 (+2) | 0.95 (+1%) | 6.0 m | 5.1 |
-| **Vex** | 880 (+36) | 23 (+1.5) | 30 (+1) | 86 (+3) | 1.11 (+1.5%) | 1.9 m | 5.8 |
+| **Vex** | 940 (+36) | 23 (+1.5) | 30 (+1) | 86 (+3) | 1.11 (+1.5%) | 1.9 m | 5.8 |
 | **Mira** | 950 (+36) | 20 (+1.25) | 30 (+1) | 79 (+2) | 1.05 (+1%) | 5.5 m | 5.2 |
 
 **How it works, in five lines:**
@@ -25,8 +25,8 @@ You were right: we had no stat system. A hero had health, damage and speed, and 
 4. **Your ultimate comes at level 3** and gets stronger at 6 and 9.
 5. **Every hero is physical or magic with every button**, so you can read the other team and buy the right defence.
 
-**What we left out:** mana, and everything that is only there to be a number on a sheet. **What is ours:** a critical hit is not a roll of the dice. It fills up. With 25% crit, every
-fourth hit is a crit, and both players see it glowing before it comes. So you can block it. Luck does not decide a duel in a game about blocking.
+**What we left out:** mana, and everything that is only there to be a number on a sheet. **Critical hits** are luck, as in League (R123): crit chance on items, 200% damage, and
+nobody knows before the hit lands. As in League it is not pure luck: after misses the chance rises, after a crit it falls.
 
 **What it costs.** Gold that buys power makes a lead worth more. How much, and what holds it back, is measured in `ITEMS.md`.
 
@@ -41,7 +41,7 @@ fourth hit is a crit, and both players see it glowing before it comes. So you ca
 | Ability power (AP) | **Take** | Sable and Mira. One common "power" would be shorter, but then every damage item fits every hero, and the shop has no roles |
 | Attack speed | **Take**, same cap: 2.5 a second | |
 | Ability haste | **Take** in place of cooldown reduction | Each point is worth the same as the one before. That is why Riot made the change [1] |
-| Critical strike | **Take, without luck** | Chance fills a meter. See below |
+| Critical strike | **Take** | Luck, smoothed as in League. See below |
 | Lifesteal | **Take** | Basics only |
 | Omnivamp | **Leave out** | A second stat for healing from damage. If a spec heals from an ability, its text says so |
 | Lethality, armor penetration, magic penetration | **Take** three: flat armor, % armor, % magic resist | The answers to a tank. Armor *reduction* (the target loses armor for all) is left out |
@@ -87,14 +87,19 @@ Whole numbers only. Shares in basis points (bp), 10,000 is 100%. Every division 
   defence never makes a good block pay less. Shields take damage after armor. The execute
   of Dragon Kick looks at the share of health.
 
-### A crit you can see
+### Crits (R123)
 
-Each basic adds the hero's crit chance to his **crit meter** when it is released. At 100% that hit is a crit and the meter goes down by 100%. So 25% is every fourth hit, 50% every second one.
+Each basic that is released at somebody who can feel it is a throw of the dice with the crit chance of the sheet. A crit does 200%, with Dead Eye 230%.
 
-- **Shown:** before the crit, his fist or arrow glows, for everyone. A crit can be blocked like any basic, and a player who sees it coming will try.
-- The meter runs on minions too, so a good player arrives in a duel with a glowing arrow, and a good enemy knows.
-- League itself bends its dice: after hits without a crit the chance goes up [3]. We go the whole way, because our duels last seven seconds, not thirty, and because blocking is the heart of the game.
-- Abilities do not crit. One exception is written on the card of Jinwoo's Killing Blow.
+- **Not pure luck, as in League** [3]: the chance of the next basic is the one of the sheet plus a fifth of the luck he is owed. What he is owed grows by his chance with each basic and falls by a whole crit with each crit.
+  Never more than twice the chance of the sheet, which five misses in a row reach. With 25%: 25, 30, 35, 40, 45, 50, 50 ... and 10 after a first lucky one. In the long run it is exactly what the sheet says.
+- **After very long bad luck** a crit does not bring the chance down at once, because he is still owed more. After 16 misses at 25% it stayed at 50% for at least 14 more hits, with four crits among them. League looks back at five
+  misses at most [3]. We do not: we tried that cap, and in the long run 25% became 24.4% and 10% became 8.7%. The sheet must not lie, so the debt stays. It is rare: about one wait in 3,000 is that long.
+- What that does with 25%: two crits in a row are rarer than with plain dice, and waiting more than ten hits happens in less than 3 of 100 cases instead of 6 (`CritTests`).
+- **Server only.** The dice come from the match's seed, the hero and the number of his basic. So a replay has the same crits, and what others do changes nothing. The seed never leaves the server. The client never predicts a crit: it shows one when it lands.
+- **Blocks:** a crit is blocked like any basic, and then it is spent.
+- **Abilities do not crit,** unless a card says so. One does: the last punch of Killing Blow, always, for 150%. So luck never decides whether a button kills, and "one button never kills a healthy hero" holds as before.
+- Gates, cores and ramparts are never hit by a crit, as in League [3].
 
 ## The heroes
 
@@ -215,7 +220,7 @@ Heroes grow, so the world must grow, or a carry would one-shot a wave at 8:00.
 
 - **Measured:** level 1 of Jinwoo, Braum and Kite against today's rules, the times of the levels, everything about items and specs in the other two documents. All with bots. The bench is throwaway code on
   a copy of T-092, the block and the kick included.
-- **Only thought through:** Sable, Vex and Mira. The Smith. Ember's magic (it was physical in the test).
+- **Vex is measured** since T-137, see the end of "Alive since T-110". **Only thought through:** Sable and Mira. The Smith. Ember's magic (it was physical in the test).
 - **The bots are not people.** T-092 taught them to hold the block and to walk around one, but nobody has played against it with stats. The ticket "Balance again" in `ITEMS.md` repeats all of it.
 
 ## Alive since T-110
@@ -267,6 +272,20 @@ So the carry has the ultimate just before 2:00 and the other two at about 2:30, 
 - **Health comes back, 1 a second,** for all who live, also in a fight. That is new.
 - In a duel without a map nobody earns experience, so the real kit has no ultimate there. The practice kit has it at once, as before.
 - The matrix (`MATRIX.md`) found nothing new. The bots on a bad line stay inside the limits of `PING.md`, thanks to T-116: without it Jinwoo had 1.57 errors a minute at 80 ms, because he lives long enough to dash more.
+
+**Vex joins (T-137, relay-1.46).** With 880 health as thought through he won 41 of 100 fights of three against three. Now he has 940, acts again on the very tick after Lunge, and is free as soon
+as Afterimage strikes. The same bench as above, with Vex in it: 3,000 duels, 24,000 team fights a number, ±2.
+
+| | Level 1 | Level 3 | Level 6 | Level 10 |
+|---|---:|---:|---:|---:|
+| Vex beats Jinwoo | 54 | 59 | 48 | 50 |
+| Vex beats Braum | 62 | 50 | 66 | 71 |
+| Vex beats Kite | 89 | 89 | 94 | 93 |
+| 3v3: Jinwoo / Braum / Kite / **Vex** | 52 / 47 / 56 / **46** | 53 / 47 / 54 / **46** | 54 / 47 / 54 / **45** | 55 / 47 / 53 / **45** |
+
+- In the jungle he takes his first three camps by 127 s with 63% health left, Jinwoo by 132 s with 66%.
+- In whole matches a team with Vex in the jungle beat the same team with Jinwoo in 52 of 100 (regular bots) and 45 of 100 (strong bots), 200 matches each, ±7.
+- Kite alone against him has little chance, as against Jinwoo. In teams she is ahead of him. That is for the ticket that balances again.
 
 **Left for T-112:** attack speed of the levels, the windup, haste on cooldowns, move speed from the sheet. **Left for the items:** a sheet with more than levels in it, penetration, crits, lifesteal, healing, tenacity,
 the armor of the gates.

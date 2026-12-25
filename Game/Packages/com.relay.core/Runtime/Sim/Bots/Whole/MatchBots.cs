@@ -90,8 +90,12 @@ namespace Relay.Sim
                     return new Command(seat, sequence, world.Tick, Verb.CastQ + (int)wish.Slot, EntityIds.None, aim.X, aim.Y);
                 case BotWishKind.Recall:
                     return new Command(seat, sequence, world.Tick, Verb.Recall, EntityIds.None, 0, 0);
+                case BotWishKind.Claim:
+                    return new Command(seat, sequence, world.Tick, Verb.Claim, EntityIds.None, 0, 0);
+                case BotWishKind.Ping:
+                    return new Command(seat, sequence, world.Tick, Verb.PingLane, wish.TargetId, 0, 0);
                 default:
-                    return null; // the Smith is not in a match yet
+                    return null;
             }
         }
     }

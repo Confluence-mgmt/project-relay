@@ -9,7 +9,7 @@ namespace Relay.Sim
     /// </summary>
     public static class BotKit
     {
-        private const int ClosestShotMm = 2_500, AsideMm = 1_600, OftenTicks = 15 * Simulation.TicksPerSecond;
+        private const int ClosestShotMm = 2_500, AsideMm = 1_600, StrikeAfterDashTicks = 3 * Simulation.TicksPerSecond, OftenTicks = 15 * Simulation.TicksPerSecond;
 
         /// <summary>About what this hero does in this time to someone with this defence. Not every basic lands.</summary>
         public static long DamageIn(in SeenHero hero, BotDefence against, int ticks, Func<AbilitySlot, bool> isReady)
@@ -29,6 +29,8 @@ namespace Relay.Sim
             if (ability.Finisher is StrikeDef finisher) sum += Part(hero, finisher.Amount, finisher.Damage);
             if (ability.Shot is ShotDef shot) sum += Part(hero, shot.Amount, shot.Damage);
             if (ability.Dash?.Hit is DashHitDef hit) sum += Part(hero, hit.Amount, hit.Damage);
+            if (ability.Leap is LeapDef leap) sum += Part(hero, leap.Amount, leap.Damage);
+            if (ability.Echo is EchoDef echo) sum += Part(hero, echo.Amount, echo.Damage);
             if (ability.Wall is WallDef wall && wall.Damage > 0) sum += Part(hero, wall.Amount, wall.Damage);
             return sum;
 
@@ -46,14 +48,21 @@ namespace Relay.Sim
         /// <summary>A button against a foe who is fought now. Null for none.</summary>
         internal static BotWish? Against(BotScene scene, in SeenHero foe, bool isChase)
         {
-            if (!MayPress(scene) || IsBehindArms(scene, foe)) return null;
+            if (!MayPress(scene, out bool isOnlySecond) || IsBehindArms(scene, foe)) return null;
             var me = scene.Me;
             int distance = scene.DistanceTo(foe.Place);
             for (int i = AbilitySlots.Count - 1; i >= 0; i--)
             {
                 var slot = (AbilitySlot)i;
-                if (!scene.CanPress(slot) || !(me.Def.Ability(slot) is AbilityDef ability)) continue;
+                if (!scene.CanPress(slot) || !(me.Def.Ability(slot) is AbilityDef ability) || isOnlySecond && !IsSecond(scene, ability)) continue;
                 if (ability.Wall is WallDef wall && BotWalls.Behind(scene, foe, wall) is Vec2 shut) return Cast(scene, slot, shut);
+                if (ability.Echo is EchoDef echo)
+                {
+                    // Where he will be when it strikes, if he goes on like that. A button for a whole minute is not for the air.
+                    var trail = scene.Own.Trail!.Value;
+                    if (!Echoes.Touches(trail.From, trail.To, echo.WidthMm, scene.Memory.Ahead(foe.Index, echo.LandTick), foe.Def.RadiusMm)) continue;
+                    return Cast(scene, slot, foe.Place - me.Place);
+                }
                 if (ability.Shot is ShotDef shot)
                 {
                     bool finishes = foe.Hp <= DamageOf(me, ability, new BotDefence(foe)) + foe.MaxHp * (long)shot.ExecuteBelowBp / DamageFormula.FullBp;
@@ -69,6 +78,11 @@ namespace Relay.Sim
                     if (distance > strikes.RangeMm - 300) continue;
                     return Cast(scene, slot, foe.Place - me.Place);
                 }
+                if (ability.Leap.HasValue)
+                {
+                    if (scene.Own.MarkedId != foe.Id || !isChase && scene.DangerAt(foe.Place, minionsHelp: false).HasValue) continue;
+                    return Cast(scene, slot, foe.Place - me.Place);
+                }
                 if (ability.Dash is DashDef dash)
                 {
                     int reach = me.Def.Basic.RangeMm;
@@ -80,6 +94,7 @@ namespace Relay.Sim
                     }
                     if (scene.IsRanged || !isChase || distance < reach + 1_000 || distance > reach + dash.DistanceMm) continue;
                     if (scene.DangerAt(foe.Place, minionsHelp: false).HasValue) continue;
+                    scene.Memory.StrikeUntil = scene.Tick + StrikeAfterDashTicks;
                     return Cast(scene, slot, foe.Place - me.Place);
                 }
             }
@@ -129,7 +144,7 @@ namespace Relay.Sim
             for (int i = 0; i < AbilitySlots.Count; i++)
             {
                 var slot = (AbilitySlot)i;
-                if (!scene.CanPress(slot) || !(scene.Me.Def.Ability(slot) is AbilityDef ability) || !ability.Dash.HasValue || ability.Shot.HasValue) continue;
+                if (!scene.CanPress(slot) || !(scene.Me.Def.Ability(slot) is AbilityDef ability) || !ability.Dash.HasValue || ability.Shot.HasValue || ability.Leap.HasValue) continue;
                 return Cast(scene, slot, (isStraight ? to : scene.Own.NextTurn ?? to) - scene.Me.Place);
             }
             return null;
@@ -164,12 +179,30 @@ namespace Relay.Sim
         }
 
         // A basic that is winding up refuses every cast but a guard, and so does a running cast.
-        private static bool MayPress(BotScene scene) =>
-            !scene.Own.IsWindingUp && !scene.Own.IsBusy && scene.Tick >= scene.Memory.NextPressTick && scene.Memory.Happens(scene.Skill.PressPercent);
+        private static bool MayPress(BotScene scene) => MayPress(scene, out bool isOnlySecond) && !isOnlySecond;
+
+        /// <param name="isOnlySecond">It still rests after the last button, and thinks only of one that belongs to it.</param>
+        private static bool MayPress(BotScene scene, out bool isOnlySecond)
+        {
+            isOnlySecond = scene.Tick < scene.Memory.NextPressTick;
+            if (scene.Own.IsWindingUp || scene.Own.IsBusy || isOnlySecond && (scene.Tick < scene.Memory.NextChainTick || !HasSecond(scene))) return false;
+            return scene.Memory.Happens(scene.Skill.PressPercent);
+        }
+
+        private static bool HasSecond(BotScene scene)
+        {
+            for (int i = 0; i < AbilitySlots.Count; i++)
+                if (scene.CanPress((AbilitySlot)i) && scene.Me.Def.Ability((AbilitySlot)i) is AbilityDef ability && IsSecond(scene, ability)) return true;
+            return false;
+        }
+
+        /// <summary>A button that is only there because of the last one, or the strike for which it has dashed up to him. The rules say whether there is a mark or a trail (<see cref="BotScene.CanPress"/>).</summary>
+        private static bool IsSecond(BotScene scene, AbilityDef ability) => ability.IsSecondOfPair || ability.Strikes.HasValue && scene.Tick < scene.Memory.StrikeUntil;
 
         private static BotWish Cast(BotScene scene, AbilitySlot slot, Vec2 aim)
         {
             scene.Memory.NextPressTick = scene.Tick + scene.Skill.RestTicks;
+            scene.Memory.NextChainTick = scene.Tick + scene.Skill.ChainTicks;
             return BotWish.Cast(new BotAttack(slot, Miss(scene, aim)));
         }
 

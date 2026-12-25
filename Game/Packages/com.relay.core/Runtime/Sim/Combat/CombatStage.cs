@@ -18,10 +18,10 @@ namespace Relay.Sim
 
         /// <summary>
         /// The same for a hero's blow on a hero. He steps after him (<see cref="StepAfter"/>), so this only has to cover what the step cannot: it begins one tick
-        /// later than the victim's walk, and the victim may be a little faster. The most is 333 mm, a Jinwoo who walks away from a Braum. So nobody just walks
+        /// later than the victim's walk, and the victim may be a little faster. The most is 433 mm, a Vex who runs from a Braum. So nobody just walks
         /// out of a blow. With a dash, a run with a bonus or a slow on the attacker he does. See docs/design/MATRIX.md.
         /// </summary>
-        public const int HeroReleaseGraceMm = 350;
+        public const int HeroReleaseGraceMm = 440;
 
         /// <summary>Another one only to test.</summary>
         protected virtual int GateArmorPerMinute => StatTable.GateArmorPerMinute;
@@ -107,6 +107,7 @@ namespace Relay.Sim
                 else if (EntityIds.IsCamp(hit.TargetId)) HitCamp(world, tick, hit, blueSees, redSees);
             }
             BreakCamps(world, tick);
+            Marks.Settle(world, tick);
         }
 
         /// <summary>
@@ -179,6 +180,7 @@ namespace Relay.Sim
                 }
             }
             if (!target.IsAlive) return;
+            if (hit.MarkTicks > 0) tick.Marking.Add(hit);
 
             if (hit.Status is HitStatus status)
             {
@@ -298,6 +300,7 @@ namespace Relay.Sim
             if (!isRewarded) return true;
             long bonusBp = Math.Min(guard.MaxBonusBp, blocked / guard.DamagePerStep * guard.BonusBpPerStep);
             target.DamageBuff = bonusBp > 0 ? new DamageBuff((int)bonusBp, world.Tick + guard.BuffTicks) : (DamageBuff?)null;
+            if (guard.FreesFromSlows) target.Statuses = Array.FindAll(target.Statuses, s => s.Kind != StatusKind.Slow);
             if (guard.Haste is HasteDef haste) target.SpeedBuff = new SpeedBuff(haste.BonusBp, world.Tick + haste.Ticks);
             return true;
         }

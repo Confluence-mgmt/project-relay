@@ -44,6 +44,8 @@ namespace Relay.Protocol
             CastRefusalReason.Busy => OrderRefusal.Busy,
             CastRefusalReason.Disabled => OrderRefusal.Disabled,
             CastRefusalReason.NoRoom => OrderRefusal.NoRoom,
+            CastRefusalReason.NoMark => OrderRefusal.NoMark,
+            CastRefusalReason.NoTrail => OrderRefusal.NoTrail,
             _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "This reason has no number on the wire."),
         };
 
@@ -59,7 +61,7 @@ namespace Relay.Protocol
 
         internal override MessageRefusal Check()
         {
-            if (Reason < OrderRefusal.UnknownVerb || Reason > OrderRefusal.NothingToUndo) return MessageRefusal.UnknownEnum;
+            if (Reason < OrderRefusal.UnknownVerb || Reason > OrderRefusal.NoTrail) return MessageRefusal.UnknownEnum;
             return Sequence >= 1 ? MessageRefusal.None : MessageRefusal.OutOfRange;
         }
 
@@ -122,5 +124,11 @@ namespace Relay.Protocol
         HasBoots = 16,
         NothingThere = 17,
         NothingToUndo = 18,
+
+        /// <summary>Nobody is marked, or he is too far away or not seen. Never says which of them.</summary>
+        NoMark = 19,
+
+        /// <summary>There was no leap a moment ago that could be repeated.</summary>
+        NoTrail = 20,
     }
 }

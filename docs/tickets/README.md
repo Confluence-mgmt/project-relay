@@ -112,7 +112,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-102 | Stats and levels, as plain rules | parallel | cloud | none | merged |
 | T-103 | Every press counts | serial | cloud | T-092 | merged |
 | T-104 | Attack-move, and heroes that hit back | serial | cloud | T-070, T-103, T-111, T-112, T-119, T-123, T-131 | review |
-| T-105 | Kite's Turn without split-second timing | serial | cloud | T-086, T-110, T-112, T-123, T-131 | in flight |
+| T-105 | Kite's Turn without split-second timing | serial | cloud | T-086, T-110, T-112, T-123, T-131 | review |
 | T-109 | Items and the shop, as plain rules | parallel | cloud | T-102 | merged |
 | T-110 | Stats and levels alive in the match | serial | cloud | T-069, T-086, T-092, T-102, T-103, T-095, T-097, T-098, T-109, T-116, T-118, T-119, T-122 | merged |
 | T-112 | Attack speed and haste follow the sheet | serial | cloud | T-110, T-127 | in flight |
@@ -125,7 +125,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-120 | A bot between beginner and regular | parallel | cloud | T-097, T-086, T-112, T-124, T-131 | todo |
 | T-121 | The Smith and the wall on the ground | serial | cloud | T-086, T-111, T-119 | merged |
 | T-122 | Two item passives on one hit | parallel | cloud | T-095, T-118 | merged |
-| T-123 | Buying in a match | serial | cloud | T-109, T-110, T-112, T-113 | review |
+| T-123 | Buying in a match | serial | cloud | T-109, T-110, T-112, T-113 | merged |
 | T-124 | Bots know the Smith | parallel | cloud | T-097, T-119, T-123 | review |
 | T-125 | From the start to a match and back | parallel | cloud | T-106, T-111, T-114 | review |
 | T-126 | The rehearsal for six costs less | parallel | cloud | none | merged |
@@ -135,7 +135,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-130 | Skill trees alive in the match | serial | cloud | T-110, T-118, T-122, T-123, T-127, T-124 | review |
 | T-131 | Passives of items alive | serial | cloud | T-123, T-130 | in flight |
 | T-132 | The real Steam connection | parallel | pc | T-106, T-115 | review |
-| T-133 | Sounds in the game | parallel | cloud | T-089, T-114 | review |
+| T-133 | Sounds in the game | parallel | cloud | T-089, T-114 | merged |
 | T-134 | Shop, choice and settings open in a real match | serial | cloud | T-113, T-114, T-117, T-121, T-123, T-130 | review |
 | T-135 | Everything that is not a hero | parallel | cloud | none | in flight |
 | T-136 | Sable, the zone mage | serial | cloud | T-110, T-105 | review |
@@ -148,7 +148,7 @@ States: `todo`, `in flight`, `review`, `merged`, `parked`. Only the orchestrator
 | T-143 | The host chooses how strong the bots are | parallel | cloud | T-106, T-115 | merged |
 | T-144 | A guessed tick makes no garbage | serial | cloud | T-116 | review |
 | T-145 | No dash that never comes | serial | cloud | T-116 | merged |
-| T-146 | Friends meet and play over Steam | serial | cloud | T-132, T-143 | review |
+| T-146 | Friends meet and play over Steam | serial | cloud | T-132, T-143 | merged |
 | T-147 | A pen for the new look | parallel | cloud | none | in flight |
 | T-148 | Sounds that warn | parallel | cloud | T-133 | in flight |
 | T-149 | Trees of Sable, Vex and Mira alive | serial | cloud | T-130, T-136, T-137, T-138 | in flight |

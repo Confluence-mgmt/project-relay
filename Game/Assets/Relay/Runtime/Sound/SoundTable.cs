@@ -53,6 +53,19 @@ namespace Relay.Game
         ClaimStart,
         ClaimBroken,
         Claimed,
+        DangerDeadly,
+        DangerAimed,
+        DangerGate,
+        LowHealth,
+        Crit,
+        ItemSign,
+        HornWave,
+        HornRams,
+        Overtime,
+        Recall,
+        RecallHome,
+        RecallBroken,
+        Ping,
         WindowOpen,
         WindowClose,
         Buy,
@@ -145,6 +158,19 @@ namespace Relay.Game
             new SoundDef("claim_start", takes: 1, volume: -3f, pitch: 0f, mark: 0f, rank: 1, most: 3, group: SoundGroup.Fight),
             new SoundDef("claim_broken", takes: 1, volume: -3f, pitch: 0f, mark: 0f, rank: 1, most: 3, group: SoundGroup.Fight),
             new SoundDef("claimed", takes: 1, volume: -1f, pitch: 0f, mark: 0f, rank: 1, most: 3, group: SoundGroup.Fight, ducks: true),
+            new SoundDef("danger_deadly", takes: 1, volume: 0f, pitch: 0f, mark: 0f, rank: 0, most: 3, group: SoundGroup.Fight, ducks: true),
+            new SoundDef("danger_aimed", takes: 1, volume: -1f, pitch: 0f, mark: 0f, rank: 0, most: 3, group: SoundGroup.Fight, ducks: true),
+            new SoundDef("danger_gate", takes: 1, volume: -2f, pitch: 0f, mark: 0f, rank: 0, most: 3, group: SoundGroup.Fight),
+            new SoundDef("low_health", takes: 1, volume: -2f, pitch: 0f, mark: 0f, rank: 0, most: 3, group: SoundGroup.Fight),
+            new SoundDef("crit", takes: 3, volume: -1f, pitch: 0.3f, mark: 0f, rank: 1, most: 3, group: SoundGroup.Fight),
+            new SoundDef("item_sign", takes: 3, volume: -4f, pitch: 0.4f, mark: 0f, rank: 2, most: 3, group: SoundGroup.Fight),
+            new SoundDef("horn_wave", takes: 1, volume: -5f, pitch: 0f, mark: 70f, rank: 2, most: 3, group: SoundGroup.Fight),
+            new SoundDef("horn_rams", takes: 1, volume: -4f, pitch: 0f, mark: 70f, rank: 2, most: 3, group: SoundGroup.Fight),
+            new SoundDef("overtime", takes: 1, volume: -1f, pitch: 0f, mark: 0f, rank: 1, most: 3, group: SoundGroup.Fight),
+            new SoundDef("recall", takes: 1, volume: -5f, pitch: 0f, mark: 0f, rank: 2, most: 3, group: SoundGroup.Fight),
+            new SoundDef("recall_home", takes: 1, volume: -4f, pitch: 0f, mark: 0f, rank: 2, most: 3, group: SoundGroup.Fight),
+            new SoundDef("recall_broken", takes: 1, volume: -4f, pitch: 0f, mark: 0f, rank: 2, most: 3, group: SoundGroup.Fight),
+            new SoundDef("ping", takes: 2, volume: -3f, pitch: 0.2f, mark: 0f, rank: 1, most: 3, group: SoundGroup.Interface),
             new SoundDef("window_open", takes: 1, volume: -3f, pitch: 0.2f, mark: 0f, rank: 2, most: 3, group: SoundGroup.Interface),
             new SoundDef("window_close", takes: 1, volume: -3f, pitch: 0.2f, mark: 0f, rank: 2, most: 3, group: SoundGroup.Interface),
             new SoundDef("buy", takes: 2, volume: -3f, pitch: 0.3f, mark: 0f, rank: 2, most: 3, group: SoundGroup.Interface),
@@ -160,7 +186,7 @@ namespace Relay.Game
             new[] // basic
             {
                 new SoundRow(Sound.Swing, at: 5.2f, hit: 0),
-                new SoundRow(Sound.BasicHit, at: 6f, hit: 1, minion: Sound.MinionHit, gate: Sound.GateHit),
+                new SoundRow(Sound.BasicHit, at: 6f, hit: 1, minion: Sound.MinionHit, gate: Sound.GateHit, crit: Sound.Crit),
             },
             new[] // q
             {
@@ -210,7 +236,7 @@ namespace Relay.Game
             new[] // kite_basic
             {
                 new SoundRow(Sound.ArrowShot, at: 6f, hit: 0),
-                new SoundRow(Sound.ArrowHit, at: 0f, hit: 1, gate: Sound.GateHit),
+                new SoundRow(Sound.ArrowHit, at: 0f, hit: 1, gate: Sound.GateHit, crit: Sound.Crit),
             },
             new[] // kite_q
             {
@@ -234,7 +260,7 @@ namespace Relay.Game
             new[] // braum_basic
             {
                 new SoundRow(Sound.HeavySwing, at: 7.8f, hit: 0),
-                new SoundRow(Sound.BashHit, at: 9f, hit: 1, minion: Sound.MinionHit, gate: Sound.GateHit),
+                new SoundRow(Sound.BashHit, at: 9f, hit: 1, minion: Sound.MinionHit, gate: Sound.GateHit, crit: Sound.Crit),
             },
             new[] // braum_q
             {

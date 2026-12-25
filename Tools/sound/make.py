@@ -34,7 +34,8 @@ def made(names):
         t = SOUNDS[s]
         for k in range(t["takes"]):
             dsp.USED.clear(); x = dsp.finish(getattr(recipes, s)(k), t["level"], t["mark"])
-            if t["mark"]: x = place(x, t["mark"])
+            if t["mark"]:
+                for _ in range(4): x = place(x, t["mark"])          # a soft beginning is not found at the first try
             elif dsp.onset(x, 0) > 3: x = place(x, 2)
             p = MADE/f"{s}_{k+1}.wav"; dsp.save(x, p); book[p.name] = dict(sha256=sha(p.read_bytes()), recordings=sorted(dsp.USED)); print(line(s, k), flush=True)
     for name in [q for q in book if not (MADE/q).exists()]: del book[name]
@@ -64,7 +65,7 @@ def code():
     o += ["        };", "", "        public static readonly SoundRow[][] Moves =", "        {"]
     for m, rows in TABLE["moves"].items():
         o += [f"            new[] // {m}", "            {"]
-        for r in rows: o.append(f"                new SoundRow(Sound.{pascal(r['sound'])}, at: {f(r.get('at', 0))}, hit: {r.get('hit', 0)}"+"".join(f", {k}: Sound.{pascal(r[k])}" for k in ("again", "also", "minion", "gate") if k in r)+"),")
+        for r in rows: o.append(f"                new SoundRow(Sound.{pascal(r['sound'])}, at: {f(r.get('at', 0))}, hit: {r.get('hit', 0)}"+"".join(f", {k}: Sound.{pascal(r[k])}" for k in ("again", "also", "minion", "gate", "crit") if k in r)+"),")
         o.append("            },")
     return "\n".join(o+["        };", "    }", "}", ""])
 

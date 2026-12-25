@@ -8,7 +8,7 @@
 #   group    which slider of the settings it hangs on: fight (when nothing is said), interface
 #   most     how many of it at once, 3 when nothing is said. One more takes the place of the oldest
 #   flight   it sounds as long as the shot of its hero flies
-#   first    who keeps the room when many sound at once: 1 before 2 before 3
+#   first    who keeps the room when many sound at once: 0 before 1 before 2 before 3. Nothing pushes a 0 down
 
 [mix]
 other_hero = -5.0         # dB, moves of anyone but me
@@ -435,7 +435,120 @@ longest = 1900
 first = 1
 ducks = true
 
+# ---- signs: before it happens. A reed, which nothing in a fight sounds like. The more pulses and the higher, the worse. Nothing gives way to anything else before them
+[sounds.danger_deadly]    # this can kill me: three quick pulses that climb, and a drum. Nothing in the game is louder
+takes = 1
+level = -17
+volume = 0
+pitch = 0
+mark = 0
+longest = 520
+first = 0
+ducks = true
+[sounds.danger_aimed]     # an ultimate comes at me, and I have enough health for it: two pulses
+takes = 1
+level = -19
+volume = -1
+pitch = 0
+mark = 0
+longest = 360
+first = 0
+ducks = true
+[sounds.danger_gate]      # a gate or a core has turned on me: one low pulse on a creaking rope
+takes = 1
+level = -20
+volume = -2
+pitch = 0
+mark = 0
+longest = 420
+first = 0
+[sounds.low_health]       # I have less than a quarter left: two beats of the heart
+takes = 1
+level = -19
+volume = -2
+pitch = 0
+mark = 0
+longest = 620
+first = 0
+
+# ---- on top of a blow
+[sounds.crit]             # the bite of a critical hit, over the blow itself: a dry crack with a spark of steel
+takes = 3
+level = -20
+volume = -1
+pitch = 0.3
+mark = 0
+longest = 240
+first = 1
+[sounds.item_sign]        # the passive of an item has just worked: a short clear drop
+takes = 3
+level = -23
+volume = -4
+pitch = 0.4
+mark = 0
+longest = 300
+first = 2
+
+# ---- the clock of the match, soft and far
+[sounds.horn_wave]        # the first wave sets out: one horn behind the hill
+takes = 1
+level = -22
+volume = -5
+pitch = 0
+mark = 70
+longest = 1700
+first = 2
+[sounds.horn_rams]        # rams set out with this wave: two horns and a drum
+takes = 1
+level = -21
+volume = -4
+pitch = 0
+mark = 70
+longest = 2100
+first = 2
+[sounds.overtime]         # 15:00, everything counts now: a great bell and the horns above it
+takes = 1
+level = -18
+volume = -1
+pitch = 0
+mark = 0
+longest = 2600
+first = 1
+[sounds.recall]           # somebody stands still to go home: a soft light that climbs
+takes = 1
+level = -23
+volume = -5
+pitch = 0
+mark = 0
+longest = 1300
+first = 2
+[sounds.recall_home]      # and is home
+takes = 1
+level = -21
+volume = -4
+pitch = 0
+mark = 0
+longest = 1300
+first = 2
+[sounds.recall_broken]    # and was stopped
+takes = 1
+level = -22
+volume = -4
+pitch = 0
+mark = 0
+longest = 380
+first = 2
+
 # ---- the interface: small, dry, wood and coin
+[sounds.ping]             # one of us points at something: two small clear bars
+takes = 2
+level = -23
+volume = -3
+pitch = 0.2
+mark = 0
+longest = 320
+first = 1
+group = "interface"
 [sounds.window_open]      # a window opens
 takes = 1
 level = -26
@@ -518,6 +631,7 @@ sound = "swing"
 hit = 1
 at = 6
 sound = "basic_hit"
+crit = "crit"
 minion = "minion_hit"
 gate = "gate_hit"
 [[moves.q]]
@@ -598,6 +712,7 @@ sound = "arrow_shot"
 [[moves.kite_basic]]
 hit = 1
 sound = "arrow_hit"
+crit = "crit"
 gate = "gate_hit"
 [[moves.kite_q]]
 at = 6
@@ -628,6 +743,7 @@ sound = "heavy_swing"
 hit = 1
 at = 9
 sound = "bash_hit"
+crit = "crit"
 minion = "minion_hit"
 gate = "gate_hit"
 [[moves.braum_q]]

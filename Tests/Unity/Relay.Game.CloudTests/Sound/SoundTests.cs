@@ -189,7 +189,11 @@ namespace Relay.Game.Tests
             AudioSource.Played.Clear();
             double pressed = Engine.Seconds;
             Keyboard.current.wKey.wasPressedThisFrame = true;
-            Go(60);
+            Go(6);
+            // Again, in a hurry, before the answer to the first can be here.
+            Assert.IsTrue(screen.Session.Own.Buttons[(int)AbilitySlot.W].IsReady);
+            Keyboard.current.wKey.wasPressedThisFrame = true;
+            Go(54);
             Assert.AreEqual(0.02, The("turn").At - pressed, 1.5 * Frame);
             // It is not ready, so nothing is heard and nothing is done.
             Keyboard.current.wKey.wasPressedThisFrame = true;
@@ -253,6 +257,34 @@ namespace Relay.Game.Tests
             Assert.Greater(heel, Engine.Seconds + 0.05);
             for (int i = 0; i < 40; i++) Engine.Frame();
             Assert.AreEqual(heel, The("r_kick").At, 1.1 * Frame);
+        }
+
+        /// <summary>A click and a press belong to the frame in which they are made, not to the one before it.</summary>
+        [Test]
+        public void A_click_is_not_lost_in_a_long_frame()
+        {
+            JoinReal(120, KiteKit.Hero, BraumKit.Hero, JinwooKit.Hero, BraumKit.Hero, JinwooKit.Hero, KiteKit.Hero);
+            AudioSource.Played.Clear();
+            screen.Sounds.Click(Sound.Buy);
+            Keyboard.current.wKey.wasPressedThisFrame = true;
+            Hang(0.4);
+            Go(2);
+            CollectionAssert.AreEquivalent(new[] { "buy", "turn" }, Names());
+        }
+
+        /// <summary>Another match counts its ticks from the start, and its stuns are new ones.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void The_stuns_of_the_match_before_are_forgotten(bool isMine)
+        {
+            for (int match = 0; match < 2; match++)
+            {
+                AudioSource.Played.Clear();
+                Join();
+                int at = match == 0 ? 160 : 110;
+                Play(at + 30, tick => { if (tick == at) server.Happen(at, 9, isMine ? Foe : Me, isMine ? Me : Foe, SimEventKind.StatusApplied, (int)StatusKind.Stun); });
+                Assert.AreEqual(1, All("stun").Length, $"match {match}");
+            }
         }
 
         [Test]

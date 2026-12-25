@@ -12,13 +12,13 @@ namespace Relay.Game
     /// </summary>
     public sealed class SoundBook
     {
-        private const int MostActs = 64, MostNotes = 64, MostHits = 32, OwnersEach = 4;
+        private const int MostActs = 64, MostNotes = 64, MostHits = 32, MostCrits = 16, MostAsked = 16, OwnersEach = 4;
 
         // A later blow on the same block. None is held for longer.
         private const int SameBlockTicks = 90;
 
         // What is older than this when it comes, came after a gap: the window hung, or the connection did. Nobody wants to hear the past at once.
-        private const int StaleTicks = 15;
+        internal const int StaleTicks = 15;
 
         // The server's word for a press that was heard at once comes within this time, or never.
         private const double PressSeconds = 1;
@@ -47,15 +47,22 @@ namespace Relay.Game
         }
 
         private readonly SoundPlayer player;
+        private readonly SoundSigns signs;
         private readonly List<CombatEventMessage> heard = new List<CombatEventMessage>(64);
         private readonly Act[] acts = new Act[MostActs];
         private readonly Note[] notes = new Note[MostNotes];
         private readonly Hit[] hits = new Hit[MostHits];
         private readonly bool[] isFlying = new bool[WorldState.SeatCount], wasAlive = new bool[WorldState.SeatCount];
         private readonly int[] lastBlocked = new int[WorldState.SeatCount], lastStunned = new int[WorldState.SeatCount];
+        private readonly (int HeroId, int Tick)[] crits = new (int, int)[MostCrits];
         private double pressedAt, clock;
         private AbilitySlot pressed;
-        private int newestTick, hitCount, nextNote, frame, fallen, me, lastCoin;
+        private bool isJustPressed;
+
+        // What was asked for between two frames: a click, or an item of this hero. It is played in the next one, which knows what time it is.
+        private readonly (Sound Sound, int HeroId)[] asked = new (Sound, int)[MostAsked];
+        private int askedCount;
+        private int newestTick, critCount, hitCount, nextNote, frame, fallen, me, lastCoin;
         private bool isKnown, isOver;
         private MapPoint ear;
         private DuelSession session;
@@ -66,6 +73,7 @@ namespace Relay.Game
         public SoundBook(SoundPlayer player)
         {
             this.player = player ?? throw new ArgumentNullException(nameof(player));
+            signs = new SoundSigns(player);
             Forget();
         }
 
@@ -73,15 +81,18 @@ namespace Relay.Game
         public void Forget()
         {
             player.Silence();
+            signs.Forget();
             heard.Clear();
             Array.Clear(acts, 0, acts.Length);
             Array.Clear(notes, 0, notes.Length);
             Array.Clear(isFlying, 0, isFlying.Length);
             Array.Clear(wasAlive, 0, wasAlive.Length);
             for (int seat = 0; seat < WorldState.SeatCount; seat++) lastBlocked[seat] = lastStunned[seat] = -1000;
-            hitCount = fallen = 0;
+            hitCount = critCount = fallen = 0;
             lastCoin = -1000;
             pressedAt = -PressSeconds;
+            isJustPressed = false;
+            askedCount = 0;
             isKnown = isOver = false;
             ear = default;
         }
@@ -89,8 +100,37 @@ namespace Relay.Game
         /// <summary>Tell it every event once, in order, before <see cref="Follow"/>.</summary>
         public void Hear(CombatEventMessage e) => heard.Add(e);
 
+        /// <summary>
+        /// Whether a blow was a critical one. No message says so yet: whoever puts it on the wire says here which flag it is, and the bite is heard. Only
+        /// ever from the server's word, because nobody may know of a crit before it lands (ruling R123).
+        /// </summary>
+        public Func<CombatEventMessage, bool> IsCrit { get; set; } = _ => false;
+
+        /// <summary>The passive of an item of this hero has worked, says the server. Nothing is heard of a hero who is not in sight.</summary>
+        public void Worked(int heroId) => Ask(Sound.ItemSign, heroId);
+
         /// <summary>Something of the interface: a window, a purchase, a choice.</summary>
-        public void Click(Sound sound) => player.Play(sound);
+        public void Click(Sound sound) => Ask(sound, EntityIds.None);
+
+        private void Ask(Sound sound, int heroId)
+        {
+            if (askedCount < asked.Length) asked[askedCount++] = (sound, heroId);
+        }
+
+        private void PlayAsked()
+        {
+            for (int i = 0; i < askedCount; i++)
+            {
+                var (sound, heroId) = asked[i];
+                if (heroId == EntityIds.None) player.Play(sound);
+                else if (Interpolation.TryFind(heroes, heroId, out HeroPose hero)) Play(sound, hero.Position, heroId == me, SoundTable.OtherHero);
+            }
+            askedCount = 0;
+            if (!isJustPressed) return;
+            isJustPressed = false;
+            pressedAt = clock;
+            Begin(me, MoveOf(pressed), 0);
+        }
 
         /// <summary>
         /// The player pressed an ability, and it goes to the server. Most of them this client plays ahead by itself, and then they sound with their picture.
@@ -100,13 +140,13 @@ namespace Relay.Game
         {
             SnapshotMessage newest = now.Client.State.Newest;
             int id = now.Client.HeroId;
+            // The answer to the first press is still on its way. The second one does nothing.
+            if (slot == pressed && (isJustPressed || clock - pressedAt < PressSeconds)) return;
             if (newest?.Own == null || HeroKit.Of(now.Client, id).Ability(slot)?.ControlTick != 0 || !now.Own.Buttons[(int)slot].IsReady || now.Client.Own?.Cast != null) return;
             if (!Interpolation.TryFind(poses, id, out HeroPose hero) || !hero.IsAlive) return;
             for (int i = 0; i < newest.Own.Statuses.Count; i++)
                 if (newest.Own.Statuses[i].Kind == StatusKind.Stun && newest.Own.Statuses[i].EndTick > newest.Tick) return;
-            (session, heroes, me, ear) = (now, poses, id, hero.Position);
-            Begin(id, MoveOf(slot), 0);
-            (pressed, pressedAt) = (slot, clock);
+            (pressed, isJustPressed) = (slot, true);
         }
 
         /// <summary>Call it every frame, when everybody has his place.</summary>
@@ -125,6 +165,7 @@ namespace Relay.Game
             player.Tell(seconds);
             frame++;
             if (Interpolation.TryFind(poses, me, out HeroPose own)) ear = own.Position;
+            PlayAsked();
 
             if (stage != null)
                 for (int i = 0; i < stage.Cues.Count; i++) Read(stage.Cues[i]);
@@ -132,10 +173,11 @@ namespace Relay.Game
             for (int i = 0; i < heard.Count; i++) Tell(heard[i]);
             heard.Clear();
             for (int i = 0; i < hitCount; i++) Strike(hits[i]);
-            hitCount = 0;
+            hitCount = critCount = 0;
             FollowDragons();
             FollowDeaths();
             FollowField(match);
+            signs.Follow(session, poses, match, ear);
             FollowEnd();
             player.Update(seconds, passed);
         }
@@ -284,6 +326,7 @@ namespace Relay.Game
         private void Tell(CombatEventMessage e)
         {
             if (IsStale(e.Tick)) return;
+            if (critCount < crits.Length && IsCrit(e)) crits[critCount++] = (e.SourceId, e.Tick);
             switch (e.Kind)
             {
                 case SimEventKind.AttackStarted:
@@ -365,8 +408,16 @@ namespace Relay.Game
                 if (row.Hit != hit.Blow + 1) continue;
                 Sound sound = EntityIds.IsMinion(hit.TargetId) ? row.Minion : EntityIds.IsStructure(hit.TargetId) ? row.Gate : row.Sound;
                 Play(sound, hit.Place, isMine, SoundTable.OtherHero, take: hit.Blow);
+                if (row.Crit is Sound crit && WasCrit(hit)) Play(crit, hit.Place, isMine, SoundTable.OtherHero);
                 if (hit.IsLast && row.Also is Sound also) Play(also, hit.Place, isMine, SoundTable.OtherHero);
             }
+        }
+
+        private bool WasCrit(in Hit hit)
+        {
+            for (int i = 0; i < critCount; i++)
+                if (crits[i].HeroId == hit.HeroId && Math.Abs(crits[i].Tick - hit.Tick) <= 1) return true;
+            return false;
         }
 
         private void Block(int heroId, int byId, bool isAgain, MapPoint place)

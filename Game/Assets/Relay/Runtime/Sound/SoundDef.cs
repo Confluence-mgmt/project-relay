@@ -53,19 +53,23 @@ namespace Relay.Game
         /// <summary>Besides it, when the blow finished somebody off.</summary>
         public readonly Sound? Also;
 
+        /// <summary>Besides it, when the blow was a critical one.</summary>
+        public readonly Sound? Crit;
+
         /// <summary>Ticks after the move began.</summary>
         public readonly float At;
 
         /// <summary>The blow, from 1, that the server has to confirm first. 0: it needs nobody's word.</summary>
         public readonly int Hit;
 
-        public SoundRow(Sound sound, float at, int hit, Sound? again = null, Sound? also = null, Sound? minion = null, Sound? gate = null)
+        public SoundRow(Sound sound, float at, int hit, Sound? again = null, Sound? also = null, Sound? minion = null, Sound? gate = null, Sound? crit = null)
         {
             Sound = sound;
             At = at;
             Hit = hit;
             Again = again ?? sound;
             Also = also;
+            Crit = crit;
             Minion = minion ?? sound;
             Gate = gate ?? sound;
         }

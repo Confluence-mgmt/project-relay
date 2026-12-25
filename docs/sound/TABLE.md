@@ -54,6 +54,19 @@ energy from 60 to 250 Hz. Bite: 1000 to 5000 Hz. Blow: ms from its mark, worst t
 | `claim_start` | 1 | 432 | -22.0 to -22.0 | -25.0 | 2% | 11% | 0.5 | Anvil_Hit1_v3_rr1_Mid, gong_fff |
 | `claim_broken` | 1 | 156 | -21.0 to -21.0 | -24.0 | 20% | 14% | 0.9 | BrakeDrum1_Hammer_v3_rr1_Mid, HDrumL_HitMuted_v3_rr2_Sum |
 | `claimed` | 1 | 1478 | -19.0 to -19.0 | -20.0 | 6% | 36% | 1.0 | Anvil_Hit1_v3_rr1_Mid, Anvil_Hit2_v3_rr1_Mid, Anvil_Hit3_v3_rr1_Mid, BDrumNew_hit_v7_rr1_Sum, BDrumNew_hit_v7_rr2_Sum, gong_fff |
+| `danger_deadly` | 1 | 463 | -17.0 to -17.0 | -17.0 | 4% | 12% | 2.5 | BDrumNew_hit_v7_rr1_Sum, BDrumNew_hit_v7_rr2_Sum |
+| `danger_aimed` | 1 | 332 | -19.0 to -19.0 | -20.0 | 0% | 12% | 1.7 | none, all code |
+| `danger_gate` | 1 | 271 | -20.0 to -20.0 | -22.0 | 0% | 5% | 2.9 | Cajon_hit1_fff_rr1 |
+| `low_health` | 1 | 420 | -19.0 to -19.0 | -21.0 | 83% | 3% | 2.1 | BDrumNew_hit_v7_rr1_Sum, BDrumNew_hit_v7_rr2_Sum |
+| `crit` | 3 | 117 | -20.3 to -20.0 | -21.0 | 4% | 12% | 0.6 | Anvil_Hit1_v3_rr1_Mid, Anvil_Hit2_v3_rr1_Mid, Anvil_Hit3_v3_rr1_Mid, slapstick_rr1, slapstick_rr2, slapstick_rr3 |
+| `item_sign` | 3 | 284 | -23.0 to -23.0 | -27.0 | 0% | 23% | 0.6 | none, all code |
+| `horn_wave` | 1 | 1398 | -22.0 to -22.0 | -27.0 | 94% | 0% | 0.0 | none, all code |
+| `horn_rams` | 1 | 1852 | -21.0 to -21.0 | -25.0 | 85% | 0% | 0.0 | BDrumNew_hit_v7_rr1_Sum, BDrumNew_hit_v7_rr2_Sum |
+| `overtime` | 1 | 2026 | -18.0 to -18.0 | -19.0 | 90% | 3% | 2.5 | Anvil_Hit1_v3_rr1_Mid, Anvil_Hit2_v3_rr1_Mid, BDrumNew_hit_v7_rr1_Sum, gong_fff |
+| `recall` | 1 | 1022 | -23.0 to -23.0 | -28.0 | 0% | 0% | 2.4 | Cajon_hit3_f_rr1 |
+| `recall_home` | 1 | 1026 | -21.0 to -21.0 | -25.0 | 5% | 41% | 2.2 | BDrumNew_hit_v7_rr2_Sum, gong_fff |
+| `recall_broken` | 1 | 276 | -22.0 to -22.0 | -26.0 | 3% | 1% | 1.7 | HDrumL_HitMuted_v3_rr1_Sum |
+| `ping` | 2 | 299 | -23.0 to -23.0 | -26.0 | 0% | 99% | 0.5 | none, all code |
 | `window_open` | 1 | 95 | -26.0 to -26.0 | -29.0 | 58% | 10% | 1.5 | Cajon_hit3_f_rr1 |
 | `window_close` | 1 | 100 | -26.0 to -26.0 | -29.0 | 62% | 5% | 1.4 | Cajon_hit3_f_rr1 |
 | `buy` | 2 | 267 | -22.0 to -22.0 | -25.0 | 9% | 73% | 2.1 | Cajon_hit1_fff_rr1, Cajon_hit3_f_rr1 |

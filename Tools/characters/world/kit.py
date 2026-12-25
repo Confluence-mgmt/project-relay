@@ -15,7 +15,7 @@ PAINTS = {
     "wood":   ((.115, .058, .028), 0, .80, 0), "leather": ((.075, .036, .022), 0, .75, 0), "horn":  ((.330, .240, .135), 0, .60, 0),
     "moss":   ((.060, .125, .022), 0, .95, 0), "fur":    ((.085, .095, .120), 0, .95, 0), "ember": ((1.00, .270, .030), 0, .60, 1.), "coal": ((.030, .022, .020), 0, .95, 0),
     "gold":   ((.800, .480, .120), .8, .30, 0), "hot":    ((1.00, .550, .120), 0, .60, 1.), "scale": ((.250, .060, .025), 0, .60, 0), "shell": ((.120, .150, .120), 0, .85, 0),
-    "floor":  ((.105, .115, .118), 0, .90, 0), "hide":   ((.300, .350, .400), 0, .85, 0), "heated": ((.085, .100, .125), .6, .45, 0), "bone": ((.520, .420, .270), 0, .62, 0)}
+    "floor":  ((.150, .160, .160), 0, .90, 0), "hide":   ((.300, .350, .400), 0, .85, 0), "heated": ((.085, .100, .125), .6, .45, 0), "bone": ((.520, .420, .270), 0, .62, 0)}
 # The red side is lighter and warmer and trimmed with pale bone, the blue side is deep and trimmed with bronze. So they differ in brightness too, which every eye can see.
 BONE = ((.520, .420, .270), 0, .62, 0)
 TEAMS = {"blue": dict(enamel=((.026, .072, .230), .25, .45, 0), cloth=((.030, .080, .270), 0, .90, 0), crystal=((.010, .170, .85), 0, .25, 1.), trim=((.520, .270, .075), .7, .38, 0)),
@@ -42,6 +42,10 @@ def turned(profile, n=8, squash=(1, 1), a0=0., a1=360., power=2., phase=0.):
         if profile[0][1] > 1e-6: F = F + [list(range(m))]
         if profile[-1][1] > 1e-6: F = F + [list(range((k - 1) * m, k * m))]
     return P, F
+
+def half(profile, n=8, a0=0., squash=(1, 1)):
+    """One half of a turned piece, cut from top to bottom and closed at the cut."""
+    m = n // 2 + 1; P, F = turned(profile, m, squash, a0, a0 + 180); k = len(profile); return P, F + [list(range(m)), list(range((k - 1) * m, k * m)), [i * m for i in range(k)] + [i * m + m - 1 for i in range(k)][::-1]]
 
 def gem(r, up, down=None, n=6, waist=0.):
     """A cut crystal standing on its point."""
@@ -71,10 +75,10 @@ def flip(shape, axis=0):
 
 # ---- the thing -------------------------------------------------------------------------------------------------------------------
 class Thing:
-    def __init__(self, name, team=None, scale=1.):
+    def __init__(self, name, team=None, scale=1., quiet=1.):
         self.scale = scale; self.piece, self.cracks = [], []
         self.name, self.team, self.names, self.parent, self.pivot, self.P, self.F, self.paint, self.edge, self.bone_of, self.smooth, self.tint = name, team, ["root"], [-1], [np.zeros(3)], [], [], [], [], [], [], []
-        self.paints = PAINTS | TEAMS[team]; self.count = 0; self.sockets = {}
+        self.paints = {k: (np.array(v[0]) * quiet + (1 - quiet) * np.dot(v[0], (.25, .60, .15)), *v[1:]) for k, v in (PAINTS | TEAMS[team]).items()}; self.count = 0; self.sockets = {}
     def bone(self, name, parent, at): self.names.append(name); self.parent.append(self.names.index(parent)); self.pivot.append(np.array(at, float) * self.scale)
     def socket(self, name, bone, at): self.sockets[name] = (bone, np.array(at, float) * self.scale)
     def add(self, shape, paint, bone, at=(0, 0, 0), K=None, bevel=0., smooth=False, tint=1., edge=None, mirror=False):
@@ -107,7 +111,7 @@ class Thing:
             for v in f:
                 p = P[v] * .985 + mid * .015 + n * .006; far = [tree.ray_cast(Vector(p), Vector(d), reach)[3] for d in H]; w = H @ n; ao = 1 - (w * np.array([0 if x is None else 1 - .6 * x / reach for x in far])).sum() / w.sum(); t = (P[v, 2] - lo) / max(hi - lo, .01); up = (soft[v] if self.smooth[i] else n)[2]
                 C.append(np.array([1 + .10 * up, 1, 1 - .10 * up]) * ((1. if self.paints[self.paint[i]][3] else (light[0] + (light[1] - light[0]) * t) * tone * (dark + (1 - dark) * ao)) * (1 + (.34 if up > 0 else .50) * up)))
-        C = np.array(C); paints = {k: (np.array(v[0]), *v[1:]) for k, v in self.paints.items()}; uv, colour, glow, surface, dens = skin.paint(P, F, N, self.paint, C * np.repeat(np.array(self.tint), [len(f) for f in F], 0), np.array(self.edge) > 1, self.piece, paints, side, moss, self.cracks, floor)
+        C = np.array(C); paints = {k: (np.array(v[0]), *v[1:]) for k, v in self.paints.items()}; uv, colour, glow, surface, dens = skin.paint(P, F, N, self.paint, C * np.repeat(np.array(self.tint), [len(f) for f in F], 0), np.array(self.edge) > 1, self.piece, paints, side, moss, self.cracks, floor, self.smooth)
         self.tris = sum(len(f) - 2 for f in F); self.dens = dens; self.out = dict(points=P, faces=np.concatenate(F), corners=np.array([len(f) for f in F]), uv=uv.astype("f4"), colour=colour, glow=glow, surface=surface, smooth=np.array(self.smooth), bone=np.array(self.bone_of), names=np.array(self.names), parent=np.array(self.parent), pivot=np.array(self.pivot), sockets=np.array(list(self.sockets)), socket_bone=np.array([self.names.index(b) for b, _ in self.sockets.values()], int), socket_at=np.array([a for _, a in self.sockets.values()], float).reshape(-1, 3)); return self
     def save(self, folder): os.makedirs(folder, exist_ok=True); np.savez_compressed(f"{folder}/{self.name}.npz", **self.out); return self
 

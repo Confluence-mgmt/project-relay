@@ -54,6 +54,25 @@ class World(unittest.TestCase):
     def test_the_smith_does_not_turn_after_the_lock(self):
         r, t, _ = MOVES["smith"]["strike"]; h, lock = R["smith_windup"], R["smith_windup"] - R["smith_lock"]; c = BODY["smith"].at["chest"]; a, b = r[lock * SUB, c], r[(h - 4) * SUB, c]; self.assertLess(np.abs(a - b).max(), .02)
         p = socket("smith", "strike", "strike"); self.assertGreater(p[lock * SUB:(h - 4) * SUB, 2].min(), 2.5); self.assertLess(p[h * SUB, 2], .6); self.assertGreater(p[(h - 2) * SUB, 2] - p[h * SUB, 2], 1.); self.assertGreater(-p[h * SUB, 1], 1.8)
+    def test_the_smith_holds_his_hammer_with_both_hands(self):
+        """The left hand lies on the shaft, a full grip behind the right one, all the time he waits and strikes."""
+        b = BODY["smith"]; l, r, h = (b.at[k] for k in ("hand_l", "hand_r", "hammer"))
+        for m in ("wait", "strike"): q, t, _ = MOVES["smith"][m]; self.assertLess(np.linalg.norm(t[:, l] - t[:, h] - q[:, h] @ np.array([0, motion.GRIP, 0]), axis=1).max(), .06, m); self.assertLess(np.linalg.norm(t[:, r] - t[:, h], axis=1).max(), 1e-6, m)
+    def test_no_limb_is_stretched(self):
+        for k in of("smith", *MINIONS, *CAMPS):
+            b = BODY[k]
+            for m, (q, t, _) in MOVES[k].items():
+                if m in ("die", "leave", "come"): continue
+                for i, n in enumerate(b.names):
+                    if n.split("_")[0] in ("fore", "hand", "shin", "foot"): p = b.parent[i]; self.assertLess(np.abs(np.linalg.norm(t[:, i] - t[:, p], axis=1) - np.linalg.norm(b.pivot[i] - b.pivot[p])).max(), .02, (k, m, n))
+    def test_the_hammers_of_the_core_strike_on_the_tick_of_the_rules(self):
+        for k in of("core"):
+            b = BODY[k]; i = b.at["ham1"]; q = MOVES[k]["attack"][0][:, i]; top = q @ np.array([0, 0, 2.4]) + b.pivot[i]; far = np.hypot(top[:, 0], top[:, 1]); self.assertEqual(int(far.argmin()), R["core"]["hit"] * SUB, k); self.assertGreater(far.max() - far.min(), .4, k)
+    def test_a_damaged_gate_has_lost_half_a_tower(self):
+        for team in ("blue", "red"):
+            whole, hurt = THINGS[f"gate-{team}-whole"], THINGS[f"gate-{team}-damaged"]; tall = lambda z: z["points"][(z["points"][:, 0] > .75) & (z["points"][:, 0] < 1.3) & (np.abs(z["points"][:, 1]) < .4)][:, 2].max(); self.assertLess(tall(hurt), .60 * tall(whole), team)
+    def test_a_ram_is_small_beside_a_hero(self):
+        for k in of("ram"): self.assertLess(np.ptp(THINGS[k]["points"][:, 0]), .95, k); self.assertLess(THINGS[k]["points"][:, 2].max(), 1.3, k)
     def test_seals_go_one_by_one(self):
         s = {m: MOVES["smith"][m][2] for m in ("wait", "strike", "seal_1", "seal_2", "kneel")}; l, r = BODY["smith"].at["seal_l"], BODY["smith"].at["seal_r"]; self.assertEqual(R["seals"], 2)
         self.assertTrue((s["wait"][:, [l, r]] == 1).all()); self.assertTrue((s["strike"][:, [l, r]] == 1).all()); self.assertLess(s["seal_1"][-1, r], .01); self.assertEqual(s["seal_1"][-1, l], 1); self.assertLess(s["seal_2"][0, r], .01); self.assertLess(s["seal_2"][-1, l], .01); self.assertLess(s["kneel"][:, [l, r]].max(), .01)

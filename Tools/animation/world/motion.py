@@ -26,6 +26,15 @@ def rot(axis, deg):
 def turn(x=0, y=0, z=0): return rot("z", z) @ rot("y", y) @ rot("x", x)
 def unit(a): return np.asarray(a, float) / max(np.linalg.norm(a), 1e-9)
 
+GRIP = .55                                      # how far behind the right hand the left one holds the hammer
+def between(M, w):
+    """The share w of a turn."""
+    a = math.acos(min(1., max(-1., (np.trace(M) - 1) / 2)))
+    if a < 1e-7: return np.eye(3)
+    if a > math.pi - 1e-4: V = M + np.eye(3); x = unit(V[:, int(np.linalg.norm(V, axis=0).argmax())])
+    else: x = np.array([M[2, 1] - M[1, 2], M[0, 2] - M[2, 0], M[1, 0] - M[0, 1]]) / (2 * math.sin(a))
+    K = np.array([[0, -x[2], x[1]], [x[2], 0, -x[0]], [-x[1], x[0], 0]]); return np.eye(3) + math.sin(a * w) * K + (1 - math.cos(a * w)) * K @ K
+
 class Body:
     """Bones of a finished thing, and its legs: every bone called thigh_, with its shin_ and foot_."""
     def __init__(self, Z):
@@ -38,6 +47,7 @@ class Body:
             p = self.parent[i]; r = pose.get(b, (0, 0, 0)); local = r if np.ndim(r) == 2 else turn(*r[:3])
             if p < 0: R[i] = local; T[i] = pose.get("at", (0, 0, 0)); continue
             R[i] = R[p] @ local; T[i] = T[p] + R[p] @ (self.pivot[i] - self.pivot[p]) + (R[p] @ np.array(r[3:6]) if np.ndim(r) == 1 and len(r) > 3 else 0); size[i] = size[p] * (r[6] if np.ndim(r) == 1 and len(r) > 6 else 1)
+        if "haft" in pose: self.grip(pose["haft"], pose.get("at", (0, 0, 0)), R, T)
         for s in self.legs:
             if s in pose.get("loose", ()): continue
             a, b, c = (self.at[f"{k}_{s}"] for k in ("thigh", "shin", "foot")); f = (*feet.get(s, (0, 0, 0)), 0)[:4] if len(feet.get(s, (0, 0, 0))) < 4 else feet[s]; goal = self.pivot[c] + f[:3]; hip = T[a]; u, v = self.pivot[b] - self.pivot[a], self.pivot[c] - self.pivot[b]; la, lb = np.linalg.norm(u), np.linalg.norm(v); d = goal - hip; L = np.linalg.norm(d); far = min(L, (la + lb) * .999); d = d / L; back = np.cross(u, v)[0]; side = 1 if back > 1e-6 else -1                                    # knees bend the way they are built, a straight leg bends forward
@@ -45,6 +55,15 @@ class Body:
             def frame(x, hinge): x = unit(x); h = unit(hinge - x * (hinge @ x)); return np.stack([x, h, np.cross(x, h)], 1)
             h = np.cross(d, fwd) * side; R[a] = frame(knee - hip, h) @ frame(u, np.array([1., 0, 0])).T; R[b] = frame(ankle - knee, h) @ frame(v, np.array([1., 0, 0])).T; T[b] = knee; R[c] = turn(f[3], 0, pose.get("yaw", {}).get(s, 0)); T[c] = ankle
         return R, T, size
+    def grip(self, haft, at, R, T):
+        """Both hands on one shaft. haft: where the right hand holds it, from the spot he stands on, then how far the head points down, round and rolled, and last how much of all that counts: 0 leaves the arms as the pose has them."""
+        h, w = self.at["hammer"], haft[6]; aim = turn(0, 0, haft[4]) @ turn(haft[3], haft[5], 0); R[h] = R[h] @ between(R[h].T @ aim, w); T[h] = T[h] * (1 - w) + (np.array(haft[:3]) + at) * w
+        for s, k, far in (("r", -1, 0.), ("l", 1, GRIP)):
+            a, b, c = (self.at[f"{n}_{s}"] for n in ("arm", "fore", "hand")); share = 1. if s == "r" else w; goal = T[c] * (1 - share) + (T[h] + R[h] @ (0, far, 0)) * share; r = R[c] @ between(R[c].T @ R[h], share); u, v = self.pivot[b] - self.pivot[a], self.pivot[c] - self.pivot[b]; la, lb = np.linalg.norm(u), np.linalg.norm(v)
+            out = R[self.parent[a]] @ unit((.75 * k, .55, -.45)); bent = T[b] - T[a]; line = goal - T[a]; dist = min(np.linalg.norm(line), (la + lb) * .999); d = unit(line); pole = lambda x: unit(x - d * (x @ d)); old = pole(bent + R[a] @ (0, .02, 0)); side = unit(old * (1 - w) + pole(out) * w); q = np.clip((la * la + dist * dist - lb * lb) / (2 * la * dist), -1, 1); elbow = T[a] + d * la * q + side * la * math.sqrt(1 - q * q); end = T[a] + d * dist
+            def frame(x, y): x = unit(x); y = unit(y - x * (x @ y)); return np.stack([x, y, np.cross(x, y)], 1)
+            R[a] = frame(elbow - T[a], side) @ frame(u, np.array([0., 1, 0])).T; R[b] = frame(end - elbow, side) @ frame(v, np.array([0., 1, 0])).T; T[b] = elbow; T[c] = end; R[c] = r
+        T[h] = T[self.at["hand_r"]]
     def points(self, Z, R, T, size=None):
         """Where the points of the thing are. R, T: one frame or many."""
         b = Z["bone"]; P = Z["points"] - self.pivot[b]; P = P[None].repeat(len(R), 0) if R.ndim == 4 else P
@@ -58,6 +77,7 @@ def blend(a, b, t):
     out = {}
     for k in {*a, *b}:
         if k == "loose": out[k] = b.get(k, ()); continue
+        if k == "haft": x, y = (np.array(q[k] if k in q else (*o[k][:6], 0)) for q, o in ((a, b), (b, a))); out[k] = tuple(x * (1 - t) + y * t); continue
         if k in ("feet", "yaw"): x, y = a.get(k, {}), b.get(k, {}); zero = (0, 0, 0, 0) if k == "feet" else 0; out[k] = {s: tuple(np.add(np.multiply(_pad(x.get(s, zero), 4), 1 - t), np.multiply(_pad(y.get(s, zero), 4), t))) if k == "feet" else x.get(s, 0) * (1 - t) + y.get(s, 0) * t for s in {*x, *y}}; continue
         n = max(len(a.get(k, ())), len(b.get(k, ()))); x, y = (_pad(q.get(k, ()), n, k != "at") for q in (a, b)); out[k] = tuple(np.add(np.multiply(x, 1 - t), np.multiply(y, t)))
     return out

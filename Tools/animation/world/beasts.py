@@ -37,11 +37,12 @@ def camp_kneel(k, ready):
     n = R["kneel"]; down = dict(at=(0, -.10, dict(fang=-.42, shell=-.26, ember=-.26)[k]), pelvis=(16, 5, 0), neck=(30, 0, 14), head=(20, 0, 10)); sway = add(down, neck=(26, 0, -14), head=(16, 0, -12)); return ticks([(0, ready), (4, add(down, neck=(-16, 0, 20)), "out"), (9, down), (n * .4, sway), (n * .7, down), (n - 9, down), (n, ready)], n)
 
 # ---- the Smith ------------------------------------------------------------------------------------------------------------------------
-READY = dict(at=(0, 0, -.06), pelvis=(4, 0, 8), chest=(6, 0, 6), head=(-8, 0, -12), arm_l=(-10, -10, 0), fore_l=(-26, 0, 0), arm_r=(-8, 8, 0), fore_r=(-30, 0, 0), hammer=(-22, 0, 0), feet=dict(l=(.06, -.16, 0), r=(-.08, .16, 0)))
-WAIT = add(READY, at=(0, 0, -.10), chest=(9, 0, 6), arm_l=(-14, -12, 0), head=(-10, 0, 2), hammer=(-18, 0, 0))
-LIFT = dict(at=(0, .16, -.04), pelvis=(-6, 0, -14), chest=(-16, 0, -20), head=(8, 0, 26), arm_r=(-150, 14, 0), fore_r=(-42, 0, 0), hammer=(78, 0, 0), arm_l=(-70, -18, 0), fore_l=(-20, 0, 0), feet=dict(l=(.06, -.20, 0), r=(-.08, .22, 0)))
-HELD = add(LIFT, at=(0, .20, -.10), chest=(-20, 0, -24), arm_r=(-160, 14, 0), arm_l=(-84, -10, 0), pelvis=(-8, 0, -16))
-SLAM = dict(at=(0, -.40, -.34), pelvis=(22, 0, 12), chest=(34, 0, 14), head=(-28, 0, -22), arm_r=(-72, 2, 0), fore_r=(-4, 0, 0), hammer=(36, 0, 0), arm_l=(34, -24, 0), fore_l=(-30, 0, 0), feet=dict(l=(.06, -.62, 0), r=(-.08, .22, .03, 30)))
+# haft: where he holds the hammer with both hands, see motion.Body.grip
+READY = dict(at=(0, 0, -.12), pelvis=(6, 0, 16), chest=(8, 0, 14), head=(-12, 0, -26), jaw=(4, 0, 0), haft=(-.20, -1.02, 1.62, 22, -48, 0, 1), feet=dict(l=(.10, -.46, 0), r=(-.12, .30, 0)))
+WAIT = add(READY, at=(0, 0, -.17), chest=(11, 0, 13), head=(-14, 0, -16), haft=(-.20, -1.02, 1.55, 25, -48, 0, 1))
+LIFT = dict(at=(0, .16, -.08), pelvis=(-4, 0, -14), chest=(-10, 0, -20), head=(0, 0, 24), haft=(-.62, -.42, 3.25, -128, 24, 0, 1), feet=dict(l=(.10, -.36, 0), r=(-.12, .34, 0)))
+HELD = add(LIFT, at=(0, .22, -.14), chest=(-15, 0, -22), pelvis=(-6, 0, -16), haft=(-.62, -.24, 3.28, -140, 24, 0, 1))
+SLAM = dict(at=(0, -.40, -.34), pelvis=(20, 0, 14), chest=(30, 0, 16), head=(-34, 0, -24), jaw=(-10, 0, 0), haft=(-.10, -1.22, 1.28, 30, 0, 0, 1), feet=dict(l=(.08, -.92, 0), r=(-.12, .30, .03, 30)))
 STAGGER = dict(at=(0, .34, -.10), pelvis=(-10, 0, -22), chest=(-24, 6, -26), head=(-20, 0, 20), arm_l=(-60, -50, 0), fore_l=(-30, 0, 0), arm_r=(-30, 58, 0), fore_r=(-20, 0, 0), hammer=(-30, 0, 0), feet=dict(l=(.10, .10, 0), r=(-.12, .52, 0)))
 KNEEL = dict(at=(0, .10, -.78), pelvis=(10, 0, 0), chest=(30, 0, 0), head=(22, 0, 0), arm_l=(-52, -4, 0), fore_l=(-20, 0, 0), arm_r=(-30, 14, 0), fore_r=(-38, 0, 0), hammer=(46, 0, 0), feet=dict(l=(.10, -.62, 0), r=(-.10, .62, .10, 62)))
 def gone(p, *seals): return add(p, **{f"seal_{s}": (0, 0, 0, 0, 0, 0, .001) for s in seals})

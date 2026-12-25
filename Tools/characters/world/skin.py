@@ -23,7 +23,7 @@ def lay_out(sizes, order, side):
     for _ in range(14): mid = (lo + hi) / 2; lo, hi = (mid, hi) if pack(mid) is not None else (lo, mid)
     return pack(lo), lo
 
-def paint(P, F, N, kinds, light, worn, piece, paints, side, moss=0., cracks=(), floor=None, seed=1):
+def paint(P, F, N, kinds, light, worn, piece, paints, side, moss=0., cracks=(), floor=None, soft=None, seed=1):
     """P points, F faces, N their normals, kinds the paint of each face, light one colour for each corner, worn: is it a bevelled edge.
     Gives uv for each corner and three pictures: colour, glow, and metal with roughness."""
     n = len(F); frames, boxes = [], []; tint = [None] * n; edges = {}
@@ -35,7 +35,7 @@ def paint(P, F, N, kinds, light, worn, piece, paints, side, moss=0., cracks=(), 
     sizes = np.array(boxes); names = sorted(set(kinds)); order = sorted(range(n), key=lambda i: (names.index(kinds[i]), -sizes[i][1])); at, dens = lay_out(sizes, order, side); uv = []; parts = []; cells = []
     local = {}
     for k in set(piece):                                                             # each piece has its own long axis, for grain and scratches
-        q = np.unique(np.concatenate([P[F[i]] for i in range(n) if piece[i] == k]), axis=0) if False else P[sorted({v for i in np.flatnonzero(np.array(piece) == k) for v in F[i]})]; c = q.mean(0); w, V = np.linalg.eigh(np.cov((q - c).T) + np.eye(3) * 1e-9); local[k] = c, V[:, ::-1]
+        q = P[sorted({v for i in np.flatnonzero(np.array(piece) == k) for v in F[i]})]; c = q.mean(0); w, V = np.linalg.eigh(np.cov((q - c).T) + np.eye(3) * 1e-9); local[k] = c, V[:, ::-1]
     base = 0
     for i, f in enumerate(F):
         u, v, c, lo, off = frames[i]; w, h = np.ceil(sizes[i] * dens).astype(int) + 1 + 2 * PAD; x0, y0 = at[i]; uv.append(np.stack([(x0 + PAD + .5 + (c[:, 0] - lo[0]) * dens) / side, 1 - (y0 + PAD + .5 + (c[:, 1] - lo[1]) * dens) / side], 1))
@@ -47,7 +47,7 @@ def paint(P, F, N, kinds, light, worn, piece, paints, side, moss=0., cracks=(), 
         dist = np.full(len(a), 9.); up = np.zeros(len(a))
         for j, (p, r) in enumerate(zip(f, f[1:] + f[:1])):
             other = [x for x in edges[(min(p, r), max(p, r))] if x != i]
-            if len(other) != 1 or N[i] @ N[other[0]] > .93: continue
+            if len(other) != 1 or N[i] @ N[other[0]] > .93 or (soft is not None and soft[i] and soft[other[0]]): continue
             mid = P[F[other[0]]].mean(0) - P[p]
             if mid @ N[i] > 1e-6: continue                                             # an inner corner wears nothing
             A, B = c[j], c[(j + 1) % len(f)]; d = B - A; s = np.clip(((a - A) @ d) / max(d @ d, 1e-12), 0, 1); far = np.linalg.norm(a - A - s[:, None] * d, axis=1); k = far < dist; dist[k] = far[k]; up[k] = (N[i] + N[other[0]])[2] / 2
@@ -70,12 +70,12 @@ def paint(P, F, N, kinds, light, worn, piece, paints, side, moss=0., cracks=(), 
     e = (1 - smooth(dist, wide * .5, wide * (1.5 + .8 * np.clip(mid, -.6, 1)))) * (.40 + .75 * np.clip(up + .35, 0, 1)); e = np.maximum(e, bevel * (.42 + .5 * np.clip(nz + .3, 0, 1))) * (1 - .75 * smooth(mid + .5 * fine, .25, .5)) * (1 - is_("cloth", "leather") * .7)
     bare = is_("enamel") & ((dist < wide * 2.6) | bevel) & (mid + .45 * fine > .30); col[bare] = np.array(paints["steel"][0]) * .8; metal[bare] = .7
     chip = is_(*STONE) & ((dist < wide * 3) | bevel) & (mid + .4 * fine > .42); tone[chip] *= .58
-    gain = np.where(is_(*METAL), 1.25, .95)[:, None] * e[:, None]; tone *= np.where(nz < -.2, .62, 1.); tone *= .84 + .22 * high; c = col * tone[:, None] * L * (1 + gain) + e[:, None] * np.array([.030, .027, .020]) * np.where(glow > 0, 0, 1)[:, None]
+    gain = np.where(is_(*METAL), 1.25, .95)[:, None] * e[:, None]; tone *= np.where(nz < -.2, .74, 1.); tone *= .84 + .22 * high; c = col * tone[:, None] * L * (1 + gain) + e[:, None] * np.array([.030, .027, .020]) * np.where(glow > 0, 0, 1)[:, None]
     if floor is not None: c, G0 = floor(W, c, L, nz, mid, fine, is_("floor"))
     else: G0 = None
-    hot = glow > 0; shine = np.zeros_like(c); f = (.62 + .30 * high + .22 * np.tanh(3 * mid) + .5 * (1 - smooth(dist, wide * .4, wide * 2.2)))[:, None]; h = col * f; shine[hot] = np.minimum(h + np.clip(f - 1.0, 0, 1) * np.array([.5, .5, .5]), 1.)[hot]; c[hot] = (h * .14 + .012)[hot]
+    hot = glow > 0; shine = np.zeros_like(c); f = (.62 + .30 * high + .22 * np.tanh(3 * mid) + .5 * (1 - smooth(dist, wide * .4, wide * 2.2)))[:, None]; h = col * f * L * .82; shine[hot] = np.minimum(h + np.clip(f - 1., 0, 1) * L * .22, 1.)[hot]; c[hot] = (h * .14 + .012)[hot]
     k = is_("heated"); heat = smooth(np.abs(Q[:, 0]) / max(np.abs(Q[k, 0]).max(), 1e-6), .25, 1.)[k, None] if k.any() else None                                     # iron that comes out of the fire, hottest at its ends
-    if k.any(): shine[k] = np.array([1., .16, .012]) * heat * (1.0 + .5 * mid[k, None]) + np.array([.3, .42, .10]) * heat ** 3; c[k] *= 1 - .55 * heat
+    if k.any(): shine[k] = np.array([1., .16, .012]) * heat * (.95 + .4 * mid[k, None]) + np.array([.1, .24, .02]) * heat ** 3; c[k] *= 1 - .55 * heat
     if G0 is not None: shine = np.maximum(shine, G0)
     if len(cracks):
         near = np.full(len(W), 9.); open_ = ~hot & ~is_("cloth")

@@ -1,0 +1,3 @@
+export DOTNET_NOLOGO=1
+sed -i 's|Assert.True(records.Average(r => new\[\] { 0, 2, 3, 5 }|System.IO.File.WriteAllText("/tmp/lh.txt", $"{records.Average(r => new[] { 0, 2, 3, 5 }.Average(s => r.LastHits[s]) / (r.Ticks / 1_800.0))} least {records.Min(r => new[] { 0, 2, 3, 5 }.Min(s => r.LastHits[s] / (r.Ticks / 1_800.0)))} of {records.Count}");\n            &|' Tests/Relay.Tools.Tests/Match/WholeMatchTests.cs
+RELAY_MATCHES=200 dotnet test Tests/Relay.Tools.Tests -p:Optimize=true --filter "FullyQualifiedName~WholeMatchTests" 2>&1 | grep -E "error|^  Failed|Passed!|Failed!|last hits" | sort -u | cut -c1-200| head; cat /tmp/lh.txt

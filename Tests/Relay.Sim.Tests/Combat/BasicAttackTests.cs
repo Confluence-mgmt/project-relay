@@ -148,8 +148,8 @@ namespace Relay.Sim.Tests.Combat
         }
 
         [Theory]
-        [InlineData(2350, true)]
-        [InlineData(2351, false)]
+        [InlineData(2440, true)]
+        [InlineData(2441, false)]
         public void Whiff_uses_the_period(int distanceMm, bool lands)
         {
             var arena = new Arena();

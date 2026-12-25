@@ -509,6 +509,15 @@ namespace Relay.Game.Tests
             CollectionAssert.AreEquivalent(rig.Window.Spots.Where(s => !s.IsOff).Select(s => $"{s.Button} {s.Of}"), reached);
         }
 
+        [Test] public void PROBE_Q_with_Escape_in_a_room()
+        {
+            StartPlaying(true); int before = rig.Server.Orders.Count;
+            Mouse.current.position.Value = new Vector2(960, 500);
+            Keyboard.current.qKey.wasPressedThisFrame = true; rig.Press(Key.Escape); rig.Frames(8);
+            Assert.AreEqual(LobbyScreen.Menu, rig.Window.Screen);
+            Assert.AreEqual(before, rig.Server.Orders.Count, "PROBE Q went through with Escape");
+        }
+
         /// <summary>The menu lies over the fight: no order goes through it. Escape first closes what is open on the match.</summary>
         [Test]
         public void The_menu_in_a_match()

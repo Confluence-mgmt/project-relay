@@ -1,0 +1,1 @@
+dotnet test Tests/Unity/Relay.Game.CloudTests --nologo -p:Optimize=true --logger "console;verbosity=normal" 2>&1 | grep -E "PROBE|^  Failed |error |Expected|But was|Passed:|Total tests|Failed:" | sort -u | cut -c1-260 | head -40

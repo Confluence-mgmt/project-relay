@@ -16,18 +16,18 @@ namespace Relay.Sim
         /// </summary>
         public static readonly BotSkill Beginner = new BotSkill("beginner", thinkTicks: 24, reactionTicks: 24, commandGapTicks: 15, lastHitErrorHp: 130,
             aimErrorDegrees: 20, guardPercent: 10, guardErrorTicks: 8, pressPercent: 25, misjudgePercent: 40, planPercent: 5, latePlanPercent: 30, sensePercent: 5,
-            slipPercent: 50, fidgetPercent: 45, noticeTicks: 150, hesitateTicks: 30, homePercent: 20, bravePercent: 20, restTicks: 180);
+            slipPercent: 50, fidgetPercent: 45, noticeTicks: 150, hesitateTicks: 30, homePercent: 20, bravePercent: 20, restTicks: 180, chainTicks: 45);
 
         /// <summary>Plays now and then and knows the game. Does the same wrong things less often, and late in the match goes with the others to end it.</summary>
         public static readonly BotSkill Regular = new BotSkill("regular", thinkTicks: 18, reactionTicks: 20, commandGapTicks: 12, lastHitErrorHp: 110,
             aimErrorDegrees: 16, guardPercent: 20, guardErrorTicks: 6, pressPercent: 30, misjudgePercent: 40, planPercent: 10, latePlanPercent: 85, sensePercent: 40,
-            slipPercent: 40, fidgetPercent: 30, noticeTicks: 90, hesitateTicks: 20, homePercent: 24, bravePercent: 20, restTicks: 120);
+            slipPercent: 40, fidgetPercent: 30, noticeTicks: 90, hesitateTicks: 20, homePercent: 24, bravePercent: 20, restTicks: 120, chainTicks: 30);
 
         /// <summary>Plays every evening. Still a person: misses three clicks in ten, rests between two buttons, and until 9:00 mostly thinks
         /// of his own lane. But he knows when a chase is lost, when a block is up and when to leave a gate.</summary>
         public static readonly BotSkill Strong = new BotSkill("strong", thinkTicks: 12, reactionTicks: 12, commandGapTicks: 10, lastHitErrorHp: 80,
             aimErrorDegrees: 12, guardPercent: 45, guardErrorTicks: 4, pressPercent: 40, misjudgePercent: 35, planPercent: 15, latePlanPercent: 100, sensePercent: 90,
-            slipPercent: 30, fidgetPercent: 20, noticeTicks: 60, hesitateTicks: 12, homePercent: 28, bravePercent: 10, restTicks: 75);
+            slipPercent: 30, fidgetPercent: 20, noticeTicks: 60, hesitateTicks: 12, homePercent: 28, bravePercent: 10, restTicks: 75, chainTicks: 15);
 
         /// <summary>
         /// Nobody's opponent: eyes and orders of a good player and none of the mistakes of a hand. For tests of what a bot decides, and for comparing two sets of
@@ -35,11 +35,11 @@ namespace Relay.Sim
         /// </summary>
         public static readonly BotSkill Exact = new BotSkill("exact", thinkTicks: 6, reactionTicks: 8, commandGapTicks: 5, lastHitErrorHp: 10,
             aimErrorDegrees: 3, guardPercent: 75, guardErrorTicks: 1, pressPercent: 90, misjudgePercent: 8, planPercent: 100, latePlanPercent: 100, sensePercent: 100,
-            slipPercent: 0, fidgetPercent: 0, noticeTicks: 0, hesitateTicks: 0, homePercent: BotState.RetreatPercent, bravePercent: 0, restTicks: 0);
+            slipPercent: 0, fidgetPercent: 0, noticeTicks: 0, hesitateTicks: 0, homePercent: BotState.RetreatPercent, bravePercent: 0, restTicks: 0, chainTicks: 0);
 
         private BotSkill(string name, int thinkTicks, int reactionTicks, int commandGapTicks, int lastHitErrorHp, int aimErrorDegrees,
             int guardPercent, int guardErrorTicks, int pressPercent, int misjudgePercent, int planPercent, int latePlanPercent, int sensePercent,
-            int slipPercent, int fidgetPercent, int noticeTicks, int hesitateTicks, int homePercent, int bravePercent, int restTicks)
+            int slipPercent, int fidgetPercent, int noticeTicks, int hesitateTicks, int homePercent, int bravePercent, int restTicks, int chainTicks)
         {
             Name = name;
             ThinkTicks = thinkTicks;
@@ -59,6 +59,7 @@ namespace Relay.Sim
             HomePercent = homePercent;
             BravePercent = bravePercent;
             RestTicks = restTicks;
+            ChainTicks = chainTicks;
             LatePlanPercent = latePlanPercent;
             SensePercent = sensePercent;
         }
@@ -135,6 +136,12 @@ namespace Relay.Sim
         /// (developer.valvesoftware.com, Dota Bot Scripting). Guards do not wait.
         /// </summary>
         public int RestTicks { get; }
+
+        /// <summary>
+        /// The same until the second button of a pair (<see cref="AbilityDef.IsSecondOfPair"/>), or the strike after a dash up to somebody. Even a beginner has read that Lunge
+        /// follows a mark: he does not wait out his rest, only he is slow about it.
+        /// </summary>
+        public int ChainTicks { get; }
 
         public static BotSkill? Find(string name)
         {

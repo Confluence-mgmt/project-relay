@@ -18,10 +18,10 @@ namespace Relay.Sim
 
         /// <summary>
         /// The same for a hero's blow on a hero. He steps after him (<see cref="StepAfter"/>), so this only has to cover what the step cannot: it begins one tick
-        /// later than the victim's walk, and the victim may be a little faster. The most is 333 mm, a Jinwoo who walks away from a Braum. So nobody just walks
+        /// later than the victim's walk, and the victim may be a little faster. The most is 433 mm, a Vex who runs from a Braum. So nobody just walks
         /// out of a blow. With a dash, a run with a bonus or a slow on the attacker he does. See docs/design/MATRIX.md.
         /// </summary>
-        public const int HeroReleaseGraceMm = 350;
+        public const int HeroReleaseGraceMm = 440;
 
         /// <summary>Another one only to test.</summary>
         protected virtual int GateArmorPerMinute => StatTable.GateArmorPerMinute;

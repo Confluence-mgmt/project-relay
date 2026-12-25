@@ -67,6 +67,12 @@ namespace Relay.Sim
         /// <summary>It thinks of no other button before this tick.</summary>
         internal int NextPressTick { get; set; }
 
+        /// <summary>Not even of one that belongs to the last one (<see cref="BotSkill.ChainTicks"/>).</summary>
+        internal int NextChainTick { get; set; }
+
+        /// <summary>It has dashed up to somebody in order to strike him, and until this tick the strike belongs to that.</summary>
+        internal int StrikeUntil { get; set; }
+
         /// <summary>Since when a foe is near enough to fight. Below zero for not at all.</summary>
         internal int FoeSince { get; set; } = -1;
 

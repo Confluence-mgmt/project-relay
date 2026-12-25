@@ -1,0 +1,2 @@
+dotnet test Tests/Relay.Sim.Tests --filter "FullyQualifiedName~Bots|FullyQualifiedName~Combat|FullyQualifiedName~Vex|FullyQualifiedName~Loop" --logger "console;verbosity=detailed" 2>&1 | grep -E "error|^ +Failed|Expected|Actual|longest|Assert| of [0-9]+ marks|: of 100|dashes" | head -60
+dotnet test Tests/Relay.Tools.Tests --filter "FullyQualifiedName~Match" --logger "console;verbosity=detailed" 2>&1 | grep -E "error|^ +Failed|Expected|Actual|Assert|matches:|leaps|winner" | head -60

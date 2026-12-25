@@ -32,6 +32,15 @@ Two numbers in `BotSkill` say how often a level is wise. They are thrown for a w
 - **Sense** is the fight in front of him: give up a chase that is lost, walk around a raised block, do not follow a foe under his gate, and leave a gate while the way out can still be survived.
   Until the review it hung on the plan, so strong bots hit into blocks for most of the match.
 
+### The second button of a pair
+
+Some buttons only work after another one: Vex marks somebody with Twin Cut, and only then Lunge does anything; Afterimage only after Lunge. Everybody who plays him knows that, a beginner too. But a bot rested after every
+button, for longer than a mark lasts, so in 144 whole matches beginner and regular bots leaped twice and never once used Afterimage (T-137).
+So the second button of a pair waits for `chainTicks` instead of `restTicks`: 1.5 s for a beginner, 1.0 for regular, 0.5 for strong. After that he thinks of it as often as of any button, so a beginner is often too late.
+It is a property of the button (`AbilityDef.IsSecondOfPair`), so a new hero gets it by saying so there. The same holds for the strike after a dash up to somebody: that is what Jinwoo's Phantom Step is for.
+
+A bot also reckoned its own second button as not there, and that of its foe as there. So a Vex thought he would lose every even fight, and the better he judged, the less he fought. Now both count the same.
+
 ## Measured
 
 On relay-1.37. The average player is that of `docs/design/PLAYTEST.md`. **All on seeds that were never used to set the levels:** matches with people on 120 (75000 to 75119), bots against bots on 200 (81000 to 81199).

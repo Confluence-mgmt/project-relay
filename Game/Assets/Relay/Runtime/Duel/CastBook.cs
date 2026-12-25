@@ -75,6 +75,23 @@ namespace Relay.Game
             Origin + Facing * (float)(Math.Max(0, tick - StartTick) * CastBook.PerTick(Def.SpeedMmPerSec));
     }
 
+    /// <summary>Somebody whom an assassin can leap to now (<see cref="HeroMark"/>).</summary>
+    public readonly struct MarkShow
+    {
+        internal MarkShow(int sourceId, int targetId, int endTick)
+        {
+            SourceId = sourceId;
+            TargetId = targetId;
+            EndTick = endTick;
+        }
+
+        /// <summary><see cref="EntityIds.None"/> when he who did it is not seen.</summary>
+        public int SourceId { get; }
+
+        public int TargetId { get; }
+        public int EndTick { get; }
+    }
+
     /// <summary>A basic attack that is winding up.</summary>
     public readonly struct WindupShow
     {
@@ -116,6 +133,7 @@ namespace Relay.Game
         Shield,
         Status,
         Executed,
+        Healed,
     }
 
     /// <summary>A few letters that rise from a hero: what the server said happened to it.</summary>
@@ -160,6 +178,7 @@ namespace Relay.Game
         private readonly List<CastShow> casts = new List<CastShow>();
         private readonly List<ShotShow> shots = new List<ShotShow>();
         private readonly List<WindupShow> windups = new List<WindupShow>();
+        private readonly List<MarkShow> marks = new List<MarkShow>();
         private readonly List<NoteShow> notes = new List<NoteShow>();
         private readonly List<CombatEventMessage> early = new List<CombatEventMessage>(); // of heroes that no snapshot shows yet
         private readonly Dictionary<int, int> lastEnded = new Dictionary<int, int>(); // the newest attack or cast that is known to be over
@@ -187,6 +206,7 @@ namespace Relay.Game
         public IReadOnlyList<CastShow> Casts => casts;
         public IReadOnlyList<ShotShow> Shots => shots;
         public IReadOnlyList<WindupShow> Windups => windups;
+        public IReadOnlyList<MarkShow> Marks => marks;
         public IReadOnlyList<NoteShow> Notes => notes;
 
         /// <summary>Basic attacks of archers, as they leave. Each comes out once. Whether one hits, only the HP says.</summary>
@@ -343,8 +363,17 @@ namespace Relay.Game
                 case SimEventKind.ShieldGained:
                     Note(e, NoteKind.Shield, $"shield +{e.Amount}");
                     break;
+                case SimEventKind.HealthGained:
+                    Note(e, NoteKind.Healed, $"+{e.Amount}");
+                    break;
                 case SimEventKind.StatusApplied:
                     Note(e, NoteKind.Status, ((StatusKind)e.Amount).ToString().ToUpperInvariant());
+                    break;
+                case SimEventKind.Marked:
+                    // One for each source, and the new one is in place of the old.
+                    marks.RemoveAll(m => m.SourceId == e.SourceId && e.SourceId != EntityIds.None);
+                    marks.Add(new MarkShow(e.SourceId, e.TargetId, e.Tick + e.Amount));
+                    Note(e, NoteKind.Status, "MARKED");
                     break;
                 case SimEventKind.Executed:
                     EndShot(e, newest);
@@ -355,6 +384,7 @@ namespace Relay.Game
 
             // Nothing else says that the windup or the cast of a dead hero is over. What it already shot flies on.
             if ((e.Flags & SimEventFlags.Lethal) == 0) return;
+            marks.RemoveAll(m => m.SourceId == e.TargetId || m.TargetId == e.TargetId);
             foreach (var windup in windups)
                 if (windup.SourceId == e.TargetId) NoteEnd(windup.SourceId, windup.CastId);
             windups.RemoveAll(w => w.SourceId == e.TargetId);
@@ -386,6 +416,7 @@ namespace Relay.Game
             }
             casts.RemoveWhere((Book: this, Now: now), static (c, at) => at.Book.TimeOf(c, at.Now) >= c.EndTick);
             shots.RemoveWhere(now, static (s, at) => at >= s.EndTick);
+            marks.RemoveWhere(now, static (m, at) => at >= m.EndTick);
             // The answer to a windup may be a little late. It is not drawn for ever if none comes.
             windups.RemoveWhere((Book: this, Now: now), static (w, at) => at.Book.TimeOf(w.SourceId, at.Now) >= w.ReleaseTick + FadeTicks);
             notes.RemoveWhere(now, static (n, at) => at >= n.Tick + NoteTicks);

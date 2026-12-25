@@ -62,18 +62,18 @@ namespace Relay.Sim
             new AbilityAmount(AbilitySlot.Q, AmountId.ThreadLater, 95, HitKind.Physical, ScalesWith.BonusAttackDamage, 5_000),
             new AbilityAmount(AbilitySlot.R, AmountId.Rail, 310, HitKind.Physical, ScalesWith.BonusAttackDamage, 12_000));
 
-        // These three are only thought through: their kits do not exist yet, and nobody has measured their numbers.
+        // Sable is only thought through: his kit does not exist yet. Mira is measured (T-138). Vex is measured (T-137): with 880 health he won 41 of 100 fights of three against three, with 940 46.
         public static readonly HeroStats Sable = new HeroStats("Sable", Line(86_500, 3_400), Line(1_800, 125), Line(2_800, 100), Line(6_800, 200), 100, 5_100, 6_000, 3_150, 7,
             new AbilityAmount(AbilitySlot.Q, AmountId.SableQ, 165, HitKind.Magic, ScalesWith.AbilityPower, 7_000),
             new AbilityAmount(AbilitySlot.W, AmountId.SableShield, 90, null, ScalesWith.AbilityPower, 4_000),
             new AbilityAmount(AbilitySlot.R, AmountId.SableR, 260, HitKind.Magic, ScalesWith.AbilityPower, 10_000));
 
-        public static readonly HeroStats Vex = new HeroStats("Vex", Line(88_000, 3_600), Line(2_300, 150), Line(3_000, 100), Line(8_600, 300), 150, 5_800, 1_900, 2_700, 6,
+        public static readonly HeroStats Vex = new HeroStats("Vex", Line(94_000, 3_600), Line(2_300, 150), Line(3_000, 100), Line(8_600, 300), 150, 5_800, 1_900, 2_700, 6,
             new AbilityAmount(AbilitySlot.Q, AmountId.VexQ, 90, HitKind.Physical, ScalesWith.BonusAttackDamage, 4_500),
             new AbilityAmount(AbilitySlot.E, AmountId.VexLeap, 100, HitKind.Physical, ScalesWith.BonusAttackDamage, 6_000),
             new AbilityAmount(AbilitySlot.R, AmountId.VexR, 260, HitKind.Magic, ScalesWith.BonusAttackDamage, 11_000));
 
-        public static readonly HeroStats Mira = new HeroStats("Mira", Line(95_000, 3_600), Line(2_000, 125), Line(3_000, 100), Line(7_900, 200), 100, 5_200, 5_500, 2_850, 6,
+        public static readonly HeroStats Mira = new HeroStats("Mira", Line(90_000, 3_600), Line(2_000, 125), Line(3_000, 100), Line(7_200, 200), 100, 5_200, 5_500, 2_850, 6,
             new AbilityAmount(AbilitySlot.Q, AmountId.MiraBolt, 140, HitKind.Magic, ScalesWith.AbilityPower, 6_000),
             new AbilityAmount(AbilitySlot.Q, AmountId.MiraBoltHeal, 45, null, ScalesWith.AbilityPower, 2_500),
             new AbilityAmount(AbilitySlot.W, AmountId.MiraHeal, 70, null, ScalesWith.AbilityPower, 3_000),

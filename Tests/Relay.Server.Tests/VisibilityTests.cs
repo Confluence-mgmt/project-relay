@@ -97,6 +97,36 @@ namespace Relay.Server.Tests
         }
 
         /// <summary>Who falls on this tick still sees all of it, a wall too, but not what stands behind that wall. On the next tick he sees nothing.</summary>
+        /// <summary>The strip of an afterimage, from the press until it strikes, for the team that made it and for whoever sees an end or the middle of it, and for nobody else.</summary>
+        [Fact]
+        public void A_strip_is_shown_to_who_sees_it()
+        {
+            foreach (bool isNear in new[] { false, true })
+            {
+                var world = World(VexKit.Practice);
+                // Who made it knows of it wherever he is by now, here at his fountain. The other one sees its nearer end or nothing.
+                if (isNear) world.Heroes[0].Position = new Vec2(-9_000, 26_000);
+                world.Heroes[3].Position = isNear ? new Vec2(6_000, 26_000) : new Vec2(10_000, 26_000);
+                Vec2 from = new Vec2(-8_517, 26_000), to = new Vec2(-4_123, 26_000);
+                var sight = MatchMaps.Crossroads.Map.Sight;
+                var simulation = new Simulation(world, MatchMaps.Crossroads.Map);
+                var views = new[] { new TeamView(Team.Blue, sight, new UnitAttacks()), new TeamView(Team.Red, sight, new UnitAttacks()) };
+                world.Heroes[0].Trail = new LeapTrail(4, from, to, to, 100);
+                for (int i = 0; i < 25; i++)
+                {
+                    var orders = i == 0 ? new[] { new StampedCommand(0, new Command(0, 1, 0, Verb.CastR, EntityIds.None, 1_000, 0)) } : Array.Empty<StampedCommand>();
+                    var alive = world.Heroes.Select(h => h.IsAlive).ToArray();
+                    simulation.Step(orders);
+                    foreach (var view in views) view.Look(world, alive);
+                    SnapshotMessage blue = views[0].Show(world, 1, 0, false), red = views[1].Show(world, 4, 0, false);
+                    Assert.Equal(i < 17 ? 1 : 0, blue.Strips.Count);
+                    Assert.Equal(isNear && i < 17 ? 1 : 0, red.Strips.Count);
+                    if (i < 17) Assert.Equal(new StripSnapshot(Team.Blue, from, to, 1_500, 17), blue.Strips[0]);
+                    if (!isNear) Assert.False(HasBytes(BytesOf(red), to));
+                }
+            }
+        }
+
         [Fact]
         public void The_dead_see_a_rampart_and_not_through_it()
         {

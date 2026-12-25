@@ -66,7 +66,7 @@ namespace Relay.Game
             // One it had read before the button was pressed was about something else, and so are refused clicks.
             bool isSkill = refused.Reason == OrderRefusal.NoAbility || refused.Reason == OrderRefusal.NotReady
                 || refused.Reason == OrderRefusal.Busy || refused.Reason == OrderRefusal.Disabled || refused.Reason == OrderRefusal.TooMany
-                || refused.Reason == OrderRefusal.NoRoom;
+                || refused.Reason == OrderRefusal.NoRoom || refused.Reason == OrderRefusal.NoMark || refused.Reason == OrderRefusal.NoTrail;
             if (!isSkill || refused.Sequence <= readBefore) return;
             if (refusalsToCome > 0) refusalsToCome--;
             else Slot = null;
@@ -88,7 +88,7 @@ namespace Relay.Game
             if (newest.Own == null || kit().Ability(slot) == null) return false;
             // When the server reads it.
             int tick = Math.Max(newest.Tick, own != null && own.IsPredicting ? (int)own.Tick : 0);
-            AbilityState state = newest.Own.Abilities[(int)slot];
+            AbilityState state = newest.ButtonOf(kit(), slot);
             if (state.IsLocked) return false;
 
             int held = 0, disabled = EndOf(StatusKind.Stun, newest);

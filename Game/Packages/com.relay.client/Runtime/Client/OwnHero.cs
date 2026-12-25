@@ -60,6 +60,7 @@ namespace Relay.Client
         private int _targetId; // of the last attack order that the server has read, by its number in the snapshots
         private Vec2? _targetSeenAt;
         private bool _isOver, _isPaused;
+        private (int Sequence, int StartTick)? _beaconOrder; // the press that set up the last beacon or jumped, and when
         private Kept? _kept;
         private OwnOrder? _pressedF; // the last time. It is no order here: whether it does anything, only the server says
         private Vec2 _before; // where it stood when the last tick began. It is drawn between that and where it stands now
@@ -335,6 +336,8 @@ namespace Relay.Client
             }
             _before = Me.Position;
             _simulation.Step(_commands);
+            // A jump is no way: he is there at once.
+            if (!Ranges.InRange(_before, Me.Position, TickData.TeleportMm)) _before = Me.Position;
             _ways[_world.Tick % WaysKept] = new Way(_world.Tick, Me);
         }
 
@@ -379,7 +382,11 @@ namespace Relay.Client
         {
             if (!(_rules.Heroes[_seat].Ability(slot) is AbilityDef ability)) return false;
             int started = snapshot.Own!.Abilities[(int)slot].NextCastTick - ability.TicksBetweenCasts;
-            return started >= kept.ReadFrom && started < snapshot.Tick;
+            if (started < kept.ReadFrom || started >= snapshot.Tick) return false;
+            // The same button again while its beacon is coming: both were read since the snapshot before, and only the first one has started. The other one waits for the jump.
+            if (ability.Beacon.HasValue && _beaconOrder is (int sequence, int start) && start == started && sequence != kept.Order.Sequence) return false;
+            if (ability.Beacon.HasValue) _beaconOrder = (kept.Order.Sequence, started);
+            return true;
         }
 
         /// <summary>
@@ -392,7 +399,8 @@ namespace Relay.Client
             var slot = AbilitySlots.Of(kept.Order.Verb)!.Value;
             var own = snapshot.Own!;
             if (!(hero.Ability(slot) is AbilityDef ability) || snapshot.Own!.Abilities[(int)slot].IsLocked || HasStarted(kept, slot, snapshot)) return false;
-            var state = own.Abilities[(int)slot];
+            if (ability.Echo.HasValue && !snapshot.Own.Trail.HasValue) return false; // refused at the press
+            var state = snapshot.ButtonOf(hero, slot);
             int held = own.Cast is CastSnapshot cast ? KeptCasts.HeldUntil(hero, cast.Slot, cast.StartTick) : 0;
             int stunned = 0, disabled = 0;
             foreach (var status in own.Statuses)
@@ -417,6 +425,8 @@ namespace Relay.Client
             _units.Load(snapshot.Match);
             // Whose they are does not matter here, and nothing but the next snapshot says that one is gone too early.
             _world.SetRamparts(snapshot.Ramparts.Select(r => new Rampart(r.Team, EntityIds.None, 0, r.Place, Direction.From(r.Aim), r.LengthMm, r.WidthMm, r.RiseTick, r.EndTick)).ToArray());
+            // Only the own ones: to those he can jump. Fields never move anybody.
+            _world.SetBeacons(snapshot.Mystic.Beacons.Where(b => b.IsMine).Select(b => new Beacon(b.Team, _seat + 1, 0, b.Place, b.RiseTick, b.EndTick)).ToArray());
             foreach (var hero in _world.Heroes)
             {
                 Clear(hero);
@@ -577,6 +587,8 @@ namespace Relay.Client
                 hero.Windup = new AttackWindup(windup.CastId, windup.TargetId == EntityIds.None ? hero.LostTargetId : IdOf(windup.TargetId), windup.StartTick);
             hero.AttackReadyTick = own.AttackReadyTick;
             hero.RecallStartTick = seen.RecallStartTick;
+            hero.Mark = own.Mark;
+            hero.Trail = own.Trail;
             for (int slot = 0; slot < hero.Abilities.Length; slot++) hero.Abilities[slot] = own.Abilities[slot];
             if (own.Cast is CastSnapshot cast && Direction.TryFrom(cast.Aim, out var aim)) hero.Cast = new ActiveCast(cast.CastId, cast.Slot, cast.StartTick, aim, cast.DashStopped);
             var statuses = new Status[own.Statuses.Count];
@@ -602,6 +614,8 @@ namespace Relay.Client
             hero.AttackReadyTick = 0;
             hero.Cast = null;
             hero.RecallStartTick = null;
+            hero.Mark = null;
+            hero.Trail = null;
             hero.BufferedCast = null;
             hero.Statuses = Array.Empty<Status>();
             hero.Guard = null;

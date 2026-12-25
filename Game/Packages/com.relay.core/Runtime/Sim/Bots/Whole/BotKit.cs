@@ -29,7 +29,11 @@ namespace Relay.Sim
             if (ability.Finisher is StrikeDef finisher) sum += Part(hero, finisher.Amount, finisher.Damage);
             if (ability.Shot is ShotDef shot) sum += Part(hero, shot.Amount, shot.Damage);
             if (ability.Dash?.Hit is DashHitDef hit) sum += Part(hero, hit.Amount, hit.Damage);
+            if (ability.Leap is LeapDef leap) sum += Part(hero, leap.Amount, leap.Damage);
+            if (ability.Echo is EchoDef echo) sum += Part(hero, echo.Amount, echo.Damage);
             if (ability.Wall is WallDef wall && wall.Damage > 0) sum += Part(hero, wall.Amount, wall.Damage);
+            // Nobody stays in it for all of them.
+            if (ability.Resonance is ResonanceDef field) sum += Part(hero, field.Amount, field.Damage) * Math.Max(1, field.Pulses - 1);
             return sum;
 
             long Part(in SeenHero hero, AmountId id, int first)
@@ -48,12 +52,20 @@ namespace Relay.Sim
         {
             if (!MayPress(scene) || IsBehindArms(scene, foe)) return null;
             var me = scene.Me;
+            if (BotMystic.Against(scene, foe) is BotWish mystic) return mystic;
             int distance = scene.DistanceTo(foe.Place);
             for (int i = AbilitySlots.Count - 1; i >= 0; i--)
             {
                 var slot = (AbilitySlot)i;
                 if (!scene.CanPress(slot) || !(me.Def.Ability(slot) is AbilityDef ability)) continue;
                 if (ability.Wall is WallDef wall && BotWalls.Behind(scene, foe, wall) is Vec2 shut) return Cast(scene, slot, shut);
+                if (ability.Echo is EchoDef echo)
+                {
+                    // Where he will be when it strikes, if he goes on like that. A button for a whole minute is not for the air.
+                    var trail = scene.Own.Trail!.Value;
+                    if (!Echoes.Touches(trail.From, trail.To, echo.WidthMm, scene.Memory.Ahead(foe.Index, echo.LandTick), foe.Def.RadiusMm)) continue;
+                    return Cast(scene, slot, foe.Place - me.Place);
+                }
                 if (ability.Shot is ShotDef shot)
                 {
                     bool finishes = foe.Hp <= DamageOf(me, ability, new BotDefence(foe)) + foe.MaxHp * (long)shot.ExecuteBelowBp / DamageFormula.FullBp;
@@ -67,6 +79,11 @@ namespace Relay.Sim
                 if (ability.Strikes is StrikeDef strikes)
                 {
                     if (distance > strikes.RangeMm - 300) continue;
+                    return Cast(scene, slot, foe.Place - me.Place);
+                }
+                if (ability.Leap.HasValue)
+                {
+                    if (scene.Own.MarkedId != foe.Id || !isChase && scene.DangerAt(foe.Place, minionsHelp: false).HasValue) continue;
                     return Cast(scene, slot, foe.Place - me.Place);
                 }
                 if (ability.Dash is DashDef dash)
@@ -120,7 +137,7 @@ namespace Relay.Sim
 
         /// <summary>To get away from someone: a dash, or a wall in front of him.</summary>
         internal static BotWish? GetAway(BotScene scene, Vec2 to, bool isStraight = false) =>
-            Escape(scene, to, isStraight) ?? (MayPress(scene) && BotWalls.Before(scene) is (AbilitySlot wall, Vec2 aim) ? Cast(scene, wall, aim) : null);
+            (scene.JumpPlace.HasValue && MayPress(scene) ? BotMystic.JumpAway(scene) : null) ?? Escape(scene, to, isStraight) ?? (MayPress(scene) && BotWalls.Before(scene) is (AbilitySlot wall, Vec2 aim) ? Cast(scene, wall, aim) : null);
 
         /// <summary>A dash to get away, along the walk it is on when it goes there already.</summary>
         internal static BotWish? Escape(BotScene scene, Vec2 to, bool isStraight = false)
@@ -129,7 +146,7 @@ namespace Relay.Sim
             for (int i = 0; i < AbilitySlots.Count; i++)
             {
                 var slot = (AbilitySlot)i;
-                if (!scene.CanPress(slot) || !(scene.Me.Def.Ability(slot) is AbilityDef ability) || !ability.Dash.HasValue || ability.Shot.HasValue) continue;
+                if (!scene.CanPress(slot) || !(scene.Me.Def.Ability(slot) is AbilityDef ability) || !ability.Dash.HasValue || ability.Shot.HasValue || ability.Leap.HasValue) continue;
                 return Cast(scene, slot, (isStraight ? to : scene.Own.NextTurn ?? to) - scene.Me.Place);
             }
             return null;
@@ -164,10 +181,10 @@ namespace Relay.Sim
         }
 
         // A basic that is winding up refuses every cast but a guard, and so does a running cast.
-        private static bool MayPress(BotScene scene) =>
+        internal static bool MayPress(BotScene scene) =>
             !scene.Own.IsWindingUp && !scene.Own.IsBusy && scene.Tick >= scene.Memory.NextPressTick && scene.Memory.Happens(scene.Skill.PressPercent);
 
-        private static BotWish Cast(BotScene scene, AbilitySlot slot, Vec2 aim)
+        internal static BotWish Cast(BotScene scene, AbilitySlot slot, Vec2 aim)
         {
             scene.Memory.NextPressTick = scene.Tick + scene.Skill.RestTicks;
             return BotWish.Cast(new BotAttack(slot, Miss(scene, aim)));

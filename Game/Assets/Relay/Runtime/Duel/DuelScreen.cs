@@ -35,6 +35,7 @@ namespace Relay.Game
         private OwnHeroRules rules;
         private Palette palette;
         private DuelPainter painter;
+        private MysticPainter mystic;
         private MatchClient shown;
         private bool isWelcomed;
         private MatchView match;
@@ -80,6 +81,7 @@ namespace Relay.Game
             shapes = new MapShapes();
             palette = new Palette(plain);
             painter = new DuelPainter(palette);
+            mystic = new MysticPainter(palette);
             MapView.Build(transform, shapes, palette);
             match = new MatchView(transform, shapes, palette);
             Application.targetFrameRate = FramesPerSecond;
@@ -177,6 +179,7 @@ namespace Relay.Game
             bars.Clear();
             marks.Clear();
             hud.Forget();
+            mystic.Forget();
             match.Forget();
             bodies?.Forget();
             for (int i = 0; i < Windows.Count; i++) Windows[i].Forget();
@@ -249,8 +252,10 @@ namespace Relay.Game
 
             match.Point(Session, picture, poses);
             match.Draw(Session, poses);
+            mystic.Draw(newest, Session.Picture.Now);
             painter.DrawHeroes(poses, Session.Casts, Session.Picture.Now, Session.Client.HeroId, bodies?.Stage);
             painter.DrawCasts(poses, Session.Casts, Session.Picture.Now, Session.Clock.Shown, bodies?.Stage);
+            if (newest != null) painter.DrawGround(newest.Strips, poses, Session.Casts, Session.Picture.Now);
             try
             {
                 bodies?.Draw(Session.Casts);

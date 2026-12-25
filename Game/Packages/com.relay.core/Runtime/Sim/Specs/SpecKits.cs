@@ -33,7 +33,7 @@ namespace Relay.Sim
 
         private static HeroDef Make(HeroDef kit, HeroSpec spec)
         {
-            var (q, w, e) = (kit.Q, kit.W, kit.E);
+            var (q, w, e, r) = (kit.Q, kit.W, kit.E, kit.R);
             switch (spec.Spec)
             {
                 case SpecId.KillingBlow when q?.Strikes is StrikeDef jabs && q.Finisher is StrikeDef cross:
@@ -54,6 +54,22 @@ namespace Relay.Sim
                     if (q?.Shot is ShotDef thread) q = q.With(shot: thread.With(SpecTable.LongbowThreadMm));
                     if (e?.Dash is DashDef vault) e = e.With(dash: new DashDef(vault.FirstTick, vault.Ticks, SpecTable.LongbowVaultMm, vault.Hit, vault.StopsAtBodies), keepsNextBasic: false);
                     break;
+                case SpecId.Flood when q?.Area is AreaDef strip && e?.Area is AreaDef glyph && r?.Area is AreaDef eclipse:
+                    q = q.With(area: strip.With(SpecTable.FloodQWidthMm / 2));
+                    e = spec.Upgrade == UpgradeId.Dam
+                        ? new AbilityDef(e.CooldownTicks, e.ControlTick, wall: new WallDef(glyph.ReleaseTick, SpecTable.DamTicks, SpecTable.DamWidthMm, SpecTable.DamThickMm, glyph.RangeMm))
+                        : e.With(area: glyph.With(SpecTable.FloodGlyphMm));
+                    r = r.With(area: eclipse.With(SpecTable.FloodEclipseMm));
+                    break;
+                case SpecId.Lance when q?.Area is AreaDef broken && e?.Area is AreaDef ground && r?.Area is AreaDef dark:
+                    bool isLong = spec.Upgrade == UpgradeId.LongLance;
+                    int windup = isLong ? SpecTable.LongLanceWindupTicks : SpecTable.LanceWindupTicks;
+                    q = new AbilityDef(q.CooldownTicks, windup + SpecTable.LanceRecoveryTicks, shot: new ShotDef(windup, broken.Damage, SpecTable.LanceWidthMm,
+                        isLong ? SpecTable.LongLanceReachMm : SpecTable.LanceReachMm, SpecTable.LanceSpeedMm, pierces: false, executeBelowBp: 0, amount: AmountId.SableQ));
+                    e = e.With(area: new AreaDef(ground.ReleaseTick, SpecTable.LanceTrapFirstTick, ground.Count, ground.EveryTicks, 0, SpecTable.LanceTrapMm, ground.RangeMm,
+                        status: new HitStatus(StatusKind.Root, 0, SpecTable.LanceTrapRootTicks), isTrap: true));
+                    r = r.With(area: dark.With(SpecTable.LanceEclipseMm));
+                    break;
                 case SpecId.HitAndRun when e?.Leap is LeapDef hit:
                     bool isPatient = spec.Upgrade == UpgradeId.Patience;
                     e = e.With(leap: hit.WithWayBack(isPatient ? SpecTable.PatienceMostTicks : SpecTable.WayBackTicks, isPatient));
@@ -70,7 +86,7 @@ namespace Relay.Sim
                     if (w?.Guard is GuardDef mend) w = w.With(guard: new GuardDef(mend.WindowTicks, mend.HalfAngleDegrees));
                     break;
             }
-            return new HeroDef(kit.MaxHp, kit.SpeedMmPerSec, kit.RadiusMm, BasicOf(kit, spec), q, w, e, kit.R, kit.Stats);
+            return new HeroDef(kit.MaxHp, kit.SpeedMmPerSec, kit.RadiusMm, BasicOf(kit, spec), q, w, e, r, kit.Stats);
         }
 
         private static BasicAttackDef BasicOf(HeroDef kit, HeroSpec spec)

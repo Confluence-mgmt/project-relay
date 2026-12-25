@@ -15,7 +15,9 @@ namespace Relay.Client
 
         public void StartCasts(WorldState world, TickData tick) => _casting.StartCasts(world, tick);
         public void MoveDashes(WorldState world, TickData tick) => _casting.MoveDashes(world, tick);
-        public void ReleaseCasts(WorldState world, TickData tick) { }
+
+        /// <summary>Ground that slows is felt here at once. What hurts, only the server knows.</summary>
+        public void ReleaseCasts(WorldState world, TickData tick) => GroundAreas.PlayAhead(world, tick);
 
         public void UpdateAttacks(WorldState world, TickData tick) => _combat.UpdateAttacks(world, tick);
         public void ReleaseAttacks(WorldState world, TickData tick) => _combat.ReleaseAttacks(world, tick);

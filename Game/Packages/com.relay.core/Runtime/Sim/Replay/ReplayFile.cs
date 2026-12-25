@@ -14,7 +14,7 @@ namespace Relay.Sim
     /// six heroes: MaxHp SpeedMmPerSec RadiusMm Damage RangeMm PeriodTicks WindupTicks ProjectileSpeedMmPerSec,
     ///   then Q, W, E and R, each: 0, or 1 and CooldownTicks ControlTick Charges TicksBetweenCasts, then Strikes, Finisher,
     ///   Dash, Shot and Guard, each: 0, or 1 and its numbers in the order of its constructor, then FromLevel WalkingBp
-    ///   and NextBasic, Wall, Leap and Echo. After the four the number of his stats (StatTable.NumberOf). What a part may have or not (Status, Hit, Haste) is again 0, or 1 and its numbers
+    ///   and NextBasic, Wall, Leap, Echo and Area. After the four the number of his stats (StatTable.NumberOf). What a part may have or not (Status, Hit, Haste, Shield) is again 0, or 1 and its numbers
     /// final tick, then a checksum (8 bytes) for each checkpoint. Their number follows from the final tick.
     /// number of commands, then for each:
     ///   ticks since the read tick of the previous command, seat (1 byte), ticks from accepted to read,
@@ -220,6 +220,13 @@ namespace Relay.Sim
                 writer.Flag(guard.IsHeld);
                 writer.Signed(guard.LaterTakenBp);
                 writer.Flag(guard.FreesFromSlows);
+                writer.Flag(guard.Shield.HasValue);
+                if (guard.Shield is ShieldDef shield)
+                {
+                    writer.Signed(shield.Amount);
+                    writer.Signed(shield.Ticks);
+                    writer.Signed((int)shield.AmountId);
+                }
                 writer.Signed(guard.Heal);
                 writer.Signed((int)guard.HealAmount);
             }
@@ -260,6 +267,22 @@ namespace Relay.Sim
                 writer.Signed(echo.WidthMm);
                 writer.Signed(echo.Damage);
                 writer.Signed((int)echo.Amount);
+            }
+            writer.Flag(ability.Area.HasValue);
+            if (ability.Area is AreaDef area)
+            {
+                writer.Signed(area.ReleaseTick);
+                writer.Signed(area.FirstTick);
+                writer.Signed(area.Count);
+                writer.Signed(area.EveryTicks);
+                writer.Signed(area.LengthMm);
+                writer.Signed(area.RadiusMm);
+                writer.Signed(area.RangeMm);
+                writer.Signed(area.Damage);
+                WriteStatus(writer, area.Status);
+                writer.Signed(area.CampBp);
+                writer.Signed((int)area.Amount);
+                writer.Flag(area.IsTrap);
             }
             writer.Flag(ability.Beacon.HasValue);
             if (ability.Beacon is BeaconDef beacon)
@@ -316,11 +339,14 @@ namespace Relay.Sim
                 reader.Flag() ? new ShotDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Flag(), reader.Int(),
                     reader.Int(), reader.Flag(), reader.Int(), (AmountId)reader.Int(), (AmountId)reader.Int(), reader.Int(), (AmountId)reader.Int()) : (ShotDef?)null,
                 reader.Flag() ? new GuardDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), ReadHaste(reader),
-                    reader.Flag(), reader.Int(), reader.Flag(), reader.Int(), (AmountId)reader.Int()) : (GuardDef?)null,
+                    reader.Flag(), reader.Int(), reader.Flag(), reader.Flag() ? new ShieldDef(reader.Int(), reader.Int(), (AmountId)reader.Int()) : (ShieldDef?)null,
+                    reader.Int(), (AmountId)reader.Int()) : (GuardDef?)null,
                 reader.Int(), reader.Int(), reader.Flag() ? new NextBasicDef(reader.Int(), reader.Int()) : (NextBasicDef?)null,
                 reader.Flag() ? new WallDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), (AmountId)reader.Int()) : (WallDef?)null,
                 reader.Flag() ? new LeapDef(reader.Int(), reader.Int(), reader.Int(), (AmountId)reader.Int(), reader.Int(), reader.Flag()) : (LeapDef?)null,
                 reader.Flag() ? new EchoDef(reader.Int(), reader.Int(), reader.Int(), (AmountId)reader.Int()) : (EchoDef?)null,
+                reader.Flag() ? new AreaDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), ReadStatus(reader),
+                    reader.Int(), (AmountId)reader.Int(), reader.Flag()) : (AreaDef?)null,
                 reader.Flag() ? new BeaconDef(reader.Int(), reader.Int(), reader.Int(), reader.Int()) : (BeaconDef?)null,
                 reader.Flag() ? new ResonanceDef(reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int(), (AmountId)reader.Int(), (AmountId)reader.Int())
                     : (ResonanceDef?)null)

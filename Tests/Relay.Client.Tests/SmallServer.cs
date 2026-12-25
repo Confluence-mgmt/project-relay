@@ -118,6 +118,7 @@ namespace Relay.Client.Tests
             var seen = World.Heroes.Where(h => !Hidden.Contains(h.EntityId)).Select(h => HeroSnapshot.From(h, h.Windup?.CastId ?? 0, Name(h.Windup?.TargetId ?? 0)));
             _down.Add((Now + _oneWayMs, new SnapshotMessage(World.Tick, World.Seats[0].LastSequence, seen.ToArray(), OwnSnapshot.From(Me, Me.Cast?.CastId ?? 0, Name(Me.OrderTargetId)),
                 ramparts: World.Ramparts.Where(r => TeamSight.Sees(World, _sight, Me.Team, r)).Select(r => RampartSnapshot.From(r)).ToArray(), smith: SmithSnapshot.From(World.SmithMemory, World.Tick),
+                areas: World.GroundAreas.Where(a => TeamSight.Sees(World, _sight, Me.Team, a)).Select(a => AreaSnapshot.From(a)).ToArray(),
                 mystic: MysticSnapshot.From(World, Me.EntityId, _ => true, _ => true))));
         }
 

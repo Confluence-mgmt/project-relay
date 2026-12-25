@@ -49,6 +49,9 @@ namespace Relay.Sim
                 if (ability.Leap is LeapDef leap) Check(leap.Amount, leap.Damage);
                 if (ability.Echo is EchoDef echo) Check(echo.Amount, echo.Damage);
                 if (ability.Wall is WallDef wall && wall.Damage > 0) Check(wall.Amount, wall.Damage);
+                if (ability.Area is AreaDef area && area.Damage > 0) Check(area.Amount, area.Damage);
+                if (ability.Guard?.Shield is ShieldDef shield && stats.Ability(shield.AmountId) is var given && (given.First != shield.Amount || given.Hit.HasValue))
+                    throw new ArgumentException($"{shield.AmountId} is {given.First} in the stats and {shield.Amount} here.", nameof(stats));
                 if (ability.Guard is GuardDef guard && guard.Heal > 0) CheckHeal(guard.HealAmount, guard.Heal);
                 if (ability.Resonance is ResonanceDef field)
                 {

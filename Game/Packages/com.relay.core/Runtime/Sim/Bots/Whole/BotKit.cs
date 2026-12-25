@@ -32,6 +32,7 @@ namespace Relay.Sim
             if (ability.Leap is LeapDef leap) sum += Part(hero, leap.Amount, leap.Damage);
             if (ability.Echo is EchoDef echo) sum += Part(hero, echo.Amount, echo.Damage);
             if (ability.Wall is WallDef wall && wall.Damage > 0) sum += Part(hero, wall.Amount, wall.Damage);
+            if (ability.Area is AreaDef area && area.Damage > 0) sum += Part(hero, area.Amount, area.Damage) * area.Count;
             // Nobody stays in it for all of them.
             if (ability.Resonance is ResonanceDef field) sum += Part(hero, field.Amount, field.Damage) * Math.Max(1, field.Pulses - 1);
             return sum;
@@ -60,6 +61,7 @@ namespace Relay.Sim
                 var slot = (AbilitySlot)i;
                 if (!scene.CanPress(slot) || !(me.Def.Ability(slot) is AbilityDef ability)) continue;
                 if (ability.Wall is WallDef wall && BotWalls.Behind(scene, foe, wall) is Vec2 shut) return Cast(scene, slot, shut);
+                if (ability.Area is AreaDef area && BotAreas.At(scene, foe, ability, area, isChase) is Vec2 ground) return Cast(scene, slot, ground);
                 if (ability.Echo is EchoDef echo)
                 {
                     // Where he will be when it strikes, if he goes on like that. A button for a whole minute is not for the air.
@@ -138,16 +140,16 @@ namespace Relay.Sim
                 if (!scene.CanPress(slot) || !(scene.Me.Def.Ability(slot) is AbilityDef ability)) continue;
                 // A shot that goes through them does the same as a strike. A big one is too good for them.
                 int range = ability.Strikes?.RangeMm - 300
-                    ?? (ability.Shot is ShotDef shot && shot.HitsMinionsAndCamps && ability.CooldownTicks <= OftenTicks ? shot.RangeMm * 2 / 3 : 0);
+                    ?? (ability.Shot is ShotDef shot && shot.HitsMinionsAndCamps && ability.CooldownTicks <= OftenTicks ? shot.RangeMm * 2 / 3 : BotAreas.ReachForUnits(ability));
                 if (scene.DistanceTo(target) > range || countWithin(target, 2_000) < least) continue;
                 return Cast(scene, slot, target - scene.Me.Place);
             }
             return null;
         }
 
-        /// <summary>To get away from someone: a dash, or a wall in front of him.</summary>
+        /// <summary>To get away from someone: a dash, a wall in front of him, or ground that slows him.</summary>
         internal static BotWish? GetAway(BotScene scene, Vec2 to, bool isStraight = false) =>
-            (scene.JumpPlace.HasValue && MayPress(scene) ? BotMystic.JumpAway(scene) : null) ?? Escape(scene, to, isStraight) ?? (MayPress(scene) && BotWalls.Before(scene) is (AbilitySlot wall, Vec2 aim) ? Cast(scene, wall, aim) : null);
+            (scene.JumpPlace.HasValue && MayPress(scene) ? BotMystic.JumpAway(scene) : null) ?? Escape(scene, to, isStraight) ?? (MayPress(scene) && (BotWalls.Before(scene) ?? BotAreas.Before(scene)) is (AbilitySlot slot, Vec2 aim) ? Cast(scene, slot, aim) : null);
 
         /// <summary>A dash to get away, along the walk it is on when it goes there already.</summary>
         internal static BotWish? Escape(BotScene scene, Vec2 to, bool isStraight = false)

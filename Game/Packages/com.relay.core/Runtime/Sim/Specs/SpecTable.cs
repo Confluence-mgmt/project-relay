@@ -75,8 +75,9 @@ namespace Relay.Sim
 
         public const int PiercedMostStacks = 3, PiercedTicks = 150;
         internal static readonly StatSource Pierced = Plain(new StatBonus(MagicResist, -6));
-        public const int LanceReachMm = 10_000, LanceWidthMm = 600, LanceTrapMm = 1_500, LanceTrapRootTicks = 21, LanceEclipseMm = 2_000;
-        public const int SecondLanceTicks = 60, SecondLanceBp = 5_000, LongLanceReachMm = 14_000, LongLanceWindupTicks = 15;
+        public const int LanceReachMm = 10_000, LanceWidthMm = 600, LanceTrapMm = 1_500, LanceTrapRootTicks = 21, LanceTrapFirstTick = 17, LanceSpeedMm = 20_000, LanceEclipseMm = 2_000;
+        public const int SecondLanceTicks = 60, SecondLanceBp = 5_000, LongLanceReachMm = 14_000, LongLanceWindupTicks = 15, LanceWindupTicks = 6, LanceRecoveryTicks = 6;
+        public const int DamThickMm = 500;
 
         // ---- Vex ----------------------------------------------------------------------------------------------------------------------
 

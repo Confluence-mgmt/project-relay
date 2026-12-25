@@ -452,7 +452,7 @@ namespace Relay.Client.Tests
 
             // And whoever draws the own hero cannot even ask it.
             var words = typeof(OwnHero).GetProperties().Select(p => p.Name).Order();
-            Assert.Equal(new[] { "Cast", "Corrections", "Facing", "Faults", "Hops", "IsKnown", "IsPredicting", "LastFault", "Position", "Snaps", "Tick", "Windup" }, words);
+            Assert.Equal(new[] { "Areas", "Cast", "Corrections", "Facing", "Faults", "Hops", "IsKnown", "IsPredicting", "LastFault", "Position", "Snaps", "Tick", "Windup" }, words);
         }
 
         [Fact]
@@ -1366,6 +1366,74 @@ namespace Relay.Client.Tests
             // The order itself may arrive a tick sooner or later than worked out, as on open ground. The wall adds nothing to that.
             Assert.InRange(Largest(server), 0, 200);
             Assert.InRange(server.Corrections.Count, 0, 1);
+        }
+
+        /// <summary>What Sable draws lies there from the press on, for as long as at the server and at the same place. Later nothing is left, here or there.</summary>
+        [Fact]
+        public void The_own_strip_is_there_from_the_press_on()
+        {
+            var server = Ready(new SmallServer(140, SableKit.Practice, setUp: w => w.Heroes[0].Position = Start));
+            Assert.Empty(server.Own.Areas);
+            server.Client.Cast(AbilitySlot.Q, new Vec2(0, 4_000));
+            server.Run(OneTickMs);
+            var strip = Assert.Single(server.Own.Areas);
+            Assert.Empty(server.World.GroundAreas);
+            Assert.Equal((Start, Team.Blue, 8_000), (strip.Place, strip.Team, strip.Def.LengthMm));
+            int seen = 0, breaks = strip.EndTick;
+            server.Run(1_500, () =>
+            {
+                // The order itself may arrive a tick or two sooner or later than worked out.
+                if (server.Own.Tick < breaks - 3) Assert.Single(server.Own.Areas);
+                if (server.Own.Areas.Count == 0) return;
+                seen++;
+                Assert.Equal(Start, Assert.Single(server.Own.Areas).Place);
+                Assert.InRange(server.Own.Areas[0].EndTick, breaks - 2, breaks + 2);
+                Assert.True(server.Own.Tick < server.Own.Areas[0].EndTick);
+            });
+            Assert.True(seen > 80, $"{seen} frames"); // 17 ticks in frames of 5 ms
+            Assert.Empty(server.Own.Areas);
+            Assert.Equal(0, server.Own.Snaps);
+        }
+
+        /// <summary>With a long line her cast is over here before the server has said a word about it. The strip stays all the same: she has let go of it.</summary>
+        [Fact]
+        public void The_own_strip_outlives_the_cast_before_any_answer()
+        {
+            var server = Ready(new SmallServer(500, SableKit.Practice, setUp: w => w.Heroes[0].Position = Start));
+            // From an answered order he knows how long the line is. The very first one is always repeated with every snapshot.
+            server.Client.Move(Start + new Vec2(1_000, 0));
+            server.Run(3_000);
+            server.Client.Cast(AbilitySlot.Q, new Vec2(0, 4_000));
+            server.Run(OneTickMs);
+            int freed = 0;
+            server.Run(450, () => // no answer can be here so soon
+            {
+                Assert.Equal(Start + new Vec2(1_000, 0), Assert.Single(server.Own.Areas).Place);
+                if (server.Own.Cast == null) freed++;
+            });
+            Assert.True(freed > 0, "her cast is over by then");
+        }
+
+        /// <summary>Whoever walks through a hostile glyph is slow here on the same steps as at the server. Without that every snapshot would pull him back.</summary>
+        [Theory]
+        [InlineData(30)]
+        [InlineData(140)]
+        public void A_glyph_slows_him_here_too(int roundTripMs)
+        {
+            var server = Ready(new SmallServer(roundTripMs, SableKit.Practice, setUp: w => w.Heroes[0].Position = Start));
+            // The red Sable has just pressed the button.
+            var red = server.World.Heroes[3];
+            Assert.True(red.IsAlive);
+            red.Cast = new ActiveCast(999, AbilitySlot.E, server.World.Tick, red.Facing);
+            server.World.SetGroundAreas(new[] { new GroundArea(Team.Red, red.EntityId, 999, SableKit.Practice.E!.Area!.Value, new Vec2(5_000, 0), red.Facing, server.World.Tick) });
+            server.Run(200);
+            server.Client.Move(new Vec2(12_000, 0));
+            bool wasSlow = false;
+            server.Run(3_500, () => wasSlow |= server.Me.Has(StatusKind.Slow));
+            Assert.True(wasSlow);
+            Assert.Equal(new Vec2(12_000, 0), server.Own.Position);
+            Assert.InRange(Largest(server), 0, 200); // the order itself may arrive a tick sooner or later
+            Assert.InRange(server.Corrections.Count, 0, 5); // and not one with every snapshot for all the time that he is in it
         }
 
         [Fact]

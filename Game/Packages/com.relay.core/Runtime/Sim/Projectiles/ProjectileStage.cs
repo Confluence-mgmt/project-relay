@@ -85,7 +85,8 @@ namespace Relay.Sim
                     var (damage, kind) = shot.HitIds.Length == 0 ? shot.First : shot.Later;
                     tick.Hits.Add(new PendingHit(shot.CastId, shot.OwnerId, target.Id, damage, shot.AttackerBp,
                         (-shot.Direction).Offset(1000), time, shot.Shot.ExecuteBelowBp,
-                        kind: kind, canBeBlocked: shot.CanBeBlocked, campBp: shot.Shot.CampBp, wave: shot.Wave, amount: shot.HitIds.Length == 0 ? shot.Shot.Amount : shot.Shot.LaterAmount));
+                        kind: kind, canBeBlocked: shot.CanBeBlocked, campBp: shot.Shot.CampBp, wave: shot.Wave, amount: shot.HitIds.Length == 0 ? shot.Shot.Amount : shot.Shot.LaterAmount,
+                        isSecond: Lances.IsSecond(world.FindHero(shot.OwnerId), shot.CastId)));
                     shot.RememberHit(target.Id);
                     if (shot.Shot.Pierces) continue;
                     isOver = true;

@@ -38,6 +38,11 @@ namespace Relay.Sim
             var source = world.FindHero(hit.SourceId)!;
             var done = SpecRules.After(made, attacker, victim);
             _stings[source.Seat, target.Seat] += done.StingDamage;
+            if (done.OthersSoonerTicks > 0)
+            {
+                var hitBy = attacker.Sheet.Hero.Ability(hit.Amount).Slot;
+                for (int i = 0; i < AbilitySlots.Count; i++) if ((AbilitySlot)i != hitBy) source.Hasten((AbilitySlot)i, done.OthersSoonerTicks, world.Tick);
+            }
             if (done.LeapSoonerTicks > 0) source.Hasten(AbilitySlot.E, done.LeapSoonerTicks, world.Tick);
             if (done.IsBurst) Bursts.Note(source, target, hit.CastId);
             if (hit.Amount == AmountId.VexLeap && attacker.Has(UpgradeId.Arc)) SpecBursts.Arc(world, tick, source, target, hit.CastId);

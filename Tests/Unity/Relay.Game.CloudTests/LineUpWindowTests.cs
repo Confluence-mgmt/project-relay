@@ -151,6 +151,35 @@ namespace Relay.Game.Tests
             Assert.AreEqual(0.95f, shields[1], 0.01f);
         }
 
+        /// <summary>A guard that the first hit uses up is dark from then on. One that is held stays bright.</summary>
+        [Test]
+        public void A_guard_that_is_used_up_goes_dark()
+        {
+            Join(0, FakeServer.Three());
+            Show(100);
+            foreach (int foe in new[] { 4, 6 }) server.Happen(100, 20 + foe, foe, 0, SimEventKind.CastStarted, (int)AbilitySlot.W);
+            Look(102);
+            CollectionAssert.AreEqual(new[] { 0.95, 0.95 }, Rings());
+            // Somebody else's block, and a hit that no guard stopped, change nothing.
+            server.Happen(102, 9, 6, 1, SimEventKind.Blocked, 50);
+            server.Happen(102, 9, 1, 6, SimEventKind.Damage, 50);
+            Look(103);
+            CollectionAssert.AreEqual(new[] { 0.95, 0.95 }, Rings());
+
+            foreach (int foe in new[] { 4, 6 }) server.Happen(103, 9, 1, foe, SimEventKind.Blocked, 50);
+            Look(104);
+            CollectionAssert.AreEqual(new[] { 0.2, 0.95 }, Rings());
+            Assert.Greater(KiteKit.Practice.W.Guard.Value.WindowTicks, 5, "Or it would be dark by itself.");
+
+            void Look(int tick)
+            {
+                Show(tick);
+                for (int i = 0; i < 3; i++) Engine.Frame();
+            }
+
+            double[] Rings() => Engine.Shapes.Where(s => s.Mesh == "Guard").Select(s => System.Math.Round(s.Color.a, 2)).OrderBy(a => a).ToArray();
+        }
+
         /// <summary>Whether a skill waits for its turn depends on how long the one before it holds him.</summary>
         [Test]
         public void What_waits_goes_by_his_own_kit()

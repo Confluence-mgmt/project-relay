@@ -38,10 +38,12 @@ namespace Relay.Game
         private MatchClient shown;
         private bool isWelcomed;
         private MatchView match;
+        private ShopScreen shop;
         private Task<OwnHeroRules> loading; // while the map is made
         private bool hasFailed;
         private HeroView bodies; // null while the map is made, and when it cannot be shown here
         private Func<HeroDef, bool> hasBody = HeroView.IsJinwoo;
+        private SoundPlayer voices;
 
         /// <summary>Null until a seat is chosen.</summary>
         public DuelSession Session { get; private set; }
@@ -55,6 +57,9 @@ namespace Relay.Game
         /// <summary>What the player opens over the game, the lowest first. The shop and the settings go in here.</summary>
         public List<IGameWindow> Windows { get; } = new List<IGameWindow>();
 
+        /// <summary>Draws the spec of each hero beside his face. Null as long as there are none.</summary>
+        public IHeroMarks Marks { get; set; }
+
         /// <summary>Shows also what is only for us who build it. The start script says so, see <see cref="LaunchOptions.TestArgument"/>.</summary>
         public bool IsTesting { get; set; }
 
@@ -63,6 +68,12 @@ namespace Relay.Game
 
         /// <summary>The heroes with a body of their own. Null while the map is made, and when they cannot be shown here: then everybody has a stand-in.</summary>
         public HeroView Bodies => bodies;
+
+        /// <summary>What is heard. A window says <see cref="SoundBook.Click"/> for a purchase or a choice. Null when sound does not work here.</summary>
+        public SoundBook Sounds { get; private set; }
+
+        /// <summary>What the player has set, from his file. A change of a slider is heard on the next frame.</summary>
+        public GameSettings Settings { get; set; } = new GameSettings();
 
         /// <summary>The HP bars of the last frame.</summary>
         public IReadOnlyList<HeroBar> Bars => bars;
@@ -79,11 +90,37 @@ namespace Relay.Game
             painter = new DuelPainter(palette);
             MapView.Build(transform, shapes, palette);
             match = new MatchView(transform, shapes, palette);
+            Windows.Add(shop = new ShopScreen(new MatchShop(() => Session?.Client, () => rules?.Map).Read));
             Application.targetFrameRate = FramesPerSecond;
+            Settings = new SettingsFile(new SettingsDisk(Application.persistentDataPath)).Load();
+            OpenSound();
             if (options.Place != null) StartCoroutine(WindowPlace.Move(options.Place));
             // The map of a duel takes a moment. All ways of a whole match take seconds, so the window goes on meanwhile.
             if (options.IsMatch) Load(() => DuelRules.Of(options.IsPractice, isMatch: true));
             else Begin(DuelRules.Of(options.IsPractice));
+        }
+
+        // A match without sound is still a match, so nothing that goes wrong here may end it.
+        private void OpenSound()
+        {
+            try
+            {
+                if (picture.GetComponent<AudioListener>() == null) picture.gameObject.AddComponent<AudioListener>();
+                voices = new SoundPlayer(transform) { Loudness = group => Settings.LoudnessOf(SoundMix.SliderOf(group)) };
+                Sounds = new SoundBook(voices);
+            }
+            catch (Exception e)
+            {
+                DropSound(e);
+            }
+        }
+
+        private void DropSound(Exception why)
+        {
+            Debug.LogException(why);
+            Sounds = null;
+            voices?.Destroy();
+            voices = null;
         }
 
         /// <summary>Makes the rules beside the window. Nobody can join before they are there.</summary>
@@ -176,6 +213,7 @@ namespace Relay.Game
             hud.Forget();
             match.Forget();
             bodies?.Forget();
+            Sounds?.Forget();
             for (int i = 0; i < Windows.Count; i++) Windows[i].Forget();
         }
 
@@ -183,11 +221,16 @@ namespace Relay.Game
         {
             given.Clear();
             match.ReadMinimap(picture, ref pressed);
+            match.Claim(Session, pressed);
             DuelInput.Apply(Session.Client, pressed, poses, given, match.Units);
             foreach (var mark in given)
             {
                 marks.Add((mark, Time.unscaledTime));
-                if (AbilitySlots.Of(mark.Verb) is AbilitySlot slot) hud.Console.Pressed(slot);
+                if (AbilitySlots.Of(mark.Verb) is AbilitySlot slot)
+                {
+                    hud.Console.Pressed(slot);
+                    if (mark.IsTaken) Sounds?.Pressed(slot, Session, poses);
+                }
                 if (mark.IsTaken) match.Recall.Ordered(mark.Verb);
                 if (mark.IsTaken) Session.Waiting.Order(mark.Verb, Session.Client.State.Newest, Session.Client.Own, Time.realtimeSinceStartupAsDouble, mark.At);
                 if (mark.IsTaken && match.IsOnClosedCore(mark, Session.Client.State.Newest)) hud.Say(DuelText.CoreIsClosed);
@@ -206,13 +249,16 @@ namespace Relay.Game
                 Session.Casts.Hear(happened, newest);
                 match.Hear(happened, newest, Session.Client.HeroId);
                 bodies?.Hear(happened);
+                Sounds?.Hear(happened);
                 if (happened.Kind != SimEventKind.CastStarted || happened.SourceId != Session.Client.HeroId) continue;
                 hud.Console.HasCast((AbilitySlot)happened.Amount);
                 Session.Waiting.Started((AbilitySlot)happened.Amount);
             }
             while (state.TryTakeRefusal(out var refused))
             {
-                hud.Say(DuelText.Of(refused.Reason));
+                ShopRefusal shopReason = OrderRefusedMessage.ShopReasonOf(refused.Reason);
+                if (shopReason == ShopRefusal.None) hud.Say(DuelText.Of(refused.Reason));
+                else shop.Refused(shopReason);
                 Session.Waiting.Refused(refused);
             }
 
@@ -232,7 +278,16 @@ namespace Relay.Game
             {
                 DropBodies(e);
             }
+            try
+            {
+                Sounds?.Follow(Session, bodies?.Stage, poses, match, Time.realtimeSinceStartupAsDouble, Time.unscaledDeltaTime);
+            }
+            catch (Exception e)
+            {
+                DropSound(e);
+            }
             if (match.Recall.TryTakeEnd(out string end)) hud.Say(end);
+            if (match.TryTakeClaimEnd(out string why)) hud.Say(why);
             if (Interpolation.TryFind(poses, Session.Client.HeroId, out var own)) view.LookAt(own.Position.ToMap());
 
             if (newest != null && newest.Tick > 0 && !isWelcomed)
@@ -279,15 +334,15 @@ namespace Relay.Game
             ClientState state = Session.Client.State;
             if (state.Result != null)
             {
-                screens.DrawEnd(hud.Pen, picture, Session, match.Panel, state.Result, DuelControls.At());
+                screens.DrawEnd(hud.Pen, picture, Session, match.Panel, state.Result, DuelControls.At(), Marks);
                 return;
             }
             // Also while everybody waits for the start.
             bool hasTable = match.Panel.IsMatch && Session.Who.IsKnown && (DuelControls.IsTableHeld() || state.Newest.Tick == 0);
             match.DrawHud(hud.Pen, picture, Session, poses, hasTable);
             hud.Draw(picture, Session, poses, bars, match.Units, match.Panel, IsTesting);
-            if (hud.Pen.PrepareFight(picture) && state.Newest != null) top.Draw(hud.Pen, HudPen.Area(picture), state.Newest.Tick, match.Panel, Session.Who, Session.Client.HeroId);
-            if (hasTable) screens.DrawTable(hud.Pen, picture, Session, match.Panel);
+            if (hud.Pen.PrepareFight(picture) && state.Newest != null) top.Draw(hud.Pen, HudPen.Area(picture), state.Newest.Tick, match.Panel, Session.Who, Session.Client.HeroId, Marks);
+            if (hasTable) screens.DrawTable(hud.Pen, picture, Session, match.Panel, Marks);
         }
 
         private void OnDestroy()
@@ -295,6 +350,7 @@ namespace Relay.Game
             Session?.Dispose();
             match?.Destroy();
             bodies?.Destroy();
+            voices?.Destroy();
             palette?.Destroy();
         }
     }

@@ -87,6 +87,7 @@ namespace Relay.Sim
         {
             if (arrived == null) throw new ArgumentNullException(nameof(arrived));
             var tick = new TickData(World, Terrain, _sight, _field);
+            tick.Terrain = RampartTerrain.On(tick.Terrain, World, tick.Sight, World.Tick);
             if (World.IsOver)
             {
                 World.Tick++;
@@ -100,6 +101,7 @@ namespace Relay.Sim
             if (_field != null)
             {
                 _economy.ReturnHeroes(World, tick);
+                _economy.Trade(World, tick);
                 _recall.Arrive(World, tick);
                 _lanes.SpawnWaves(World, tick);
             }

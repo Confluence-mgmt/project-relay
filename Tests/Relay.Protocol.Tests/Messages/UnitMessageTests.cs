@@ -126,27 +126,52 @@ namespace Relay.Protocol.Tests.Messages
             Check(Match(units.Append(Minion(120)).Append(Minion(118)).OrderBy(u => u.Id).ToArray()), 18);  // two new
             Check(Match(), 16);
             Check(new MatchSnapshot(1_235, old.Match!.Phase, old.Match.Timers, old.Match.Returns, units), 3);
+            Check(new MatchSnapshot(1_234, old.Match.Phase, old.Match.Timers, old.Match.Returns, units, Bag(800, 2, ItemId.Sandals, ItemId.None, ItemId.Pactstone)), 11);
             Check(new MatchSnapshot(1_234, new MatchPhase(MatchStatus.BlueWins), old.Match.Timers, old.Match.Returns, units), 3);
             Check(new MatchSnapshot(1_234, old.Match.Phase, old.Match.Timers.Skip(1).ToArray(), old.Match.Returns, units), 7);
             Check(new MatchSnapshot(1_234, old.Match.Phase, old.Match.Timers, old.Match.Returns.Take(1).ToArray(), units), 5);
         }
 
-        /// <summary>A rank gives more HP than the hero was made with. Without the new maximum the codec refuses him, and the server ends the match.</summary>
+        private static BagSnapshot Bag(int spent, int undo, params ItemId[] first) => new BagSnapshot(first.Concat(new ItemId[ItemTable.SlotCount - first.Length]).ToArray(), spent, undo);
+
         [Fact]
-        public void A_ranked_hero_at_full_hp_arrives()
+        public void A_bag_arrives_and_a_wrong_one_does_not()
+        {
+            foreach (var bag in new[] { BagSnapshot.Empty, Bag(MatchSnapshot.MaxNumber, BagSnapshot.MostUndo, ItemTable.All.TakeLast(6).Select(i => i.Id).ToArray()) })
+            {
+                var sent = Snapshot(600, new MatchSnapshot(0, default, Array.Empty<CampTimerSnapshot>(), Array.Empty<HeroReturn>(), Array.Empty<UnitSnapshot>(), bag));
+                Assert.Equal(bag, Read<SnapshotMessage>(Encode(sent)).Match!.Bag);
+            }
+            foreach (var (bag, why) in new[]
+            {
+                (Bag(-1, 0), MessageRefusal.OutOfRange), (Bag(MatchSnapshot.MaxNumber + 1, 0), MessageRefusal.OutOfRange), (Bag(0, -1), MessageRefusal.OutOfRange),
+                (Bag(0, BagSnapshot.MostUndo + 1), MessageRefusal.OutOfRange), (Bag(0, 0, (ItemId)255), MessageRefusal.UnknownEnum),
+                (new BagSnapshot(new ItemId[ItemTable.SlotCount - 1], 0, 0), MessageRefusal.BadCount),
+            }) AssertNotSent(why, new MatchSnapshot(0, default, Array.Empty<CampTimerSnapshot>(), Array.Empty<HeroReturn>(), Array.Empty<UnitSnapshot>(), bag));
+
+            // Every reason of the shop has a number of its own on the wire, and comes back from it.
+            var reasons = Enum.GetValues<ShopRefusal>().Where(r => r != ShopRefusal.None).ToArray();
+            Assert.Equal(reasons, reasons.Select(OrderRefusedMessage.ReasonOf).Distinct().Select(OrderRefusedMessage.ShopReasonOf));
+            Assert.Equal(reasons.Select(r => $"{r}"), reasons.Select(r => $"{OrderRefusedMessage.ReasonOf(r)}"));
+            Assert.All(Enum.GetValues<OrderRefusal>().Where(r => r < OrderRefusal.NotAtHome), r => Assert.Equal(ShopRefusal.None, OrderRefusedMessage.ShopReasonOf(r)));
+        }
+
+        /// <summary>A level gives more HP than the hero was made with. Without the new maximum the codec refuses him, and the server ends the match.</summary>
+        [Fact]
+        public void A_hero_with_levels_at_full_hp_arrives()
         {
             var world = new WorldState(7, Enumerable.Repeat(JinwooKit.Hero, 6).ToArray()) { Tick = 600 };
             for (int seat = 0; seat < 6; seat++)
             {
-                world.Heroes[seat].Rank = seat + 1;
+                world.Heroes[seat].RaiseTo(2 * seat);
                 world.Heroes[seat].Hp = world.Heroes[seat].MaxHp;
             }
-            var sent = new SnapshotMessage(600, 0, world.Heroes.Select(h => HeroSnapshot.From(h, 0, 0, isImmune: h.Rank == 2)).ToArray(), OwnSnapshot.From(world.Heroes[0], 0, 0));
+            var sent = new SnapshotMessage(600, 0, world.Heroes.Select(h => HeroSnapshot.From(h, 0, 0, isImmune: h.Level == 2)).ToArray(), OwnSnapshot.From(world.Heroes[0], 0, 0));
             var heroes = Read<SnapshotMessage>(Encode(sent)).Heroes;
-            Assert.Equal(Enumerable.Range(1, 6).Select(rank => (rank, 1_200 + 40 * rank, 1_200 + 40 * rank, rank == 2)), heroes.Select(h => (h.Rank, h.Hp, h.MaxHp, h.IsImmune)));
+            Assert.Equal(new[] { 1, 2, 4, 6, 8, 10 }.Select(level => (level, 842 + 38 * level, 842 + 38 * level, level == 2)), heroes.Select(h => (h.Level, h.Hp, h.MaxHp, h.IsImmune)));
         }
 
-        private const int Nothing = 4 + 12 + 1 + 1 + 1 + 1 + 3; // header, ticks, no hero, nobody gone, nothing own, a flag, twenty bits
+        private const int Nothing = 4 + 12 + 1 + 1 + 1 + 1 + 3 + 1; // header, ticks, no hero, nobody gone, nothing own, a flag, twenty bits, no rampart
 
         [Fact]
         public void Random_fights_survive_the_wire()

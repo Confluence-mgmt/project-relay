@@ -65,7 +65,8 @@ namespace Relay.Game
         {
             // One it had read before the button was pressed was about something else, and so are refused clicks.
             bool isSkill = refused.Reason == OrderRefusal.NoAbility || refused.Reason == OrderRefusal.NotReady
-                || refused.Reason == OrderRefusal.Busy || refused.Reason == OrderRefusal.Disabled || refused.Reason == OrderRefusal.TooMany;
+                || refused.Reason == OrderRefusal.Busy || refused.Reason == OrderRefusal.Disabled || refused.Reason == OrderRefusal.TooMany
+                || refused.Reason == OrderRefusal.NoRoom;
             if (!isSkill || refused.Sequence <= readBefore) return;
             if (refusalsToCome > 0) refusalsToCome--;
             else Slot = null;
@@ -88,13 +89,12 @@ namespace Relay.Game
             // When the server reads it.
             int tick = Math.Max(newest.Tick, own != null && own.IsPredicting ? (int)own.Tick : 0);
             AbilityState state = newest.Own.Abilities[(int)slot];
-            // Never used and still not there: it is locked, and that is not kept.
-            if (state.Charges > 0 && state.NextChargeTick == 0 && state.NextCastTick > tick) return false;
+            if (state.IsLocked) return false;
 
             int held = 0, disabled = EndOf(StatusKind.Stun, newest);
             if (slot == AbilitySlot.E) disabled = Math.Max(disabled, EndOf(StatusKind.Root, newest));
-            if (newest.Own.Cast is CastSnapshot told) held = KeptCasts.HeldUntil(kit(), told.Slot, told.StartTick, told.DashStopped);
-            if (own?.Cast is OwnCast guessed) held = Math.Max(held, KeptCasts.HeldUntil(kit(), guessed.Slot, guessed.StartTick, false));
+            if (newest.Own.Cast is CastSnapshot told) held = KeptCasts.HeldUntil(kit(), told.Slot, told.StartTick);
+            if (own?.Cast is OwnCast guessed) held = Math.Max(held, KeptCasts.HeldUntil(kit(), guessed.Slot, guessed.StartTick));
             return KeptCasts.WhyNot(tick, held, disabled, state) == null;
         }
 

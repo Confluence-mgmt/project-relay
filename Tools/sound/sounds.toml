@@ -1,0 +1,654 @@
+# Every sound of the duel: what it is, how loud it plays and on which tick. The files are in Game/Assets/Relay/Resources/Sound, the recipes in recipes.py.
+#   takes    how many variations. Never play the same one twice in a row
+#   level    loudness of the file itself: its loudest 200 ms, in LUFS. Every take is within half a dB of it
+#   volume   dB the game turns it down. level + volume is what one hears
+#   pitch    semitones up or down, by chance at every play, so that not even one take is ever the same twice
+#   mark     milliseconds into the file at which the thing happens that the picture shows. Start the file that much earlier than the tick
+#   longest  milliseconds. Short is what keeps a fight clear
+#   group    which slider of the settings it hangs on: fight (when nothing is said), interface
+#   most     how many of it at once, 3 when nothing is said. One more takes the place of the oldest
+#   flight   it sounds as long as the shot of its hero flies
+#   first    who keeps the room when many sound at once: 1 before 2 before 3
+
+[mix]
+other_hero = -5.0         # dB, moves of anyone but me
+minion = -9.0             # dB, whatever minions, gates and camps do to somebody else
+pan = 0.35                # how far to the side something at the edge of the screen sounds, of 1
+full = 6.0                # metres from the middle of the screen up to which it plays at full volume
+half = 14.0               # metres at which it is 6 dB down
+silent = 26.0             # metres from which on nothing plays: just beyond the edge of the screen
+dull = [18000, 2500]      # low-pass in hertz, at `full` and at `silent`: far away is duller, not only quieter
+at_once = 12              # voices of these sounds at the same time. Beyond that the lowest `first` goes, then the oldest
+duck = { by = -4.0, down = 0.01, hold = 0.12, back = 0.25 }      # those with ducks = true push all others down for a moment, seconds
+
+[sounds.swing]            # a sleeve through the air. Without a hit after it, this is what a miss sounds like
+takes = 4
+level = -24
+volume = -10
+pitch = 0.6
+mark = 55
+longest = 140
+first = 3
+[sounds.basic_hit]        # DRY. Knuckles on a body: slap, knock, a little weight
+takes = 5
+level = -18
+volume = -4
+pitch = 0.4
+mark = 0
+longest = 220
+first = 2
+[sounds.jab]              # DRY. The four quick ones of Q, each a little higher than the one before. Take 1 is the first blow, take 4 the fourth
+takes = 4
+level = -18
+volume = -5.5
+pitch = 0.25
+mark = 0
+longest = 180
+first = 2
+in_order = true
+[sounds.q_last]           # CHI. The cross: the same fist, then the force behind it goes through
+takes = 3
+level = -18
+volume = -1
+pitch = 0.3
+mark = 0
+longest = 700
+first = 1
+ducks = true
+[sounds.guard_up]         # both forearms snap together. Cloth and leather, no metal: metal is only for a block that worked
+takes = 3
+level = -22
+volume = -5
+pitch = 0.4
+mark = 87
+longest = 230
+first = 2
+[sounds.perfect]          # the first blow he stops: struck steel, clear and high, with chi under it. Nothing else in the fight rings like this
+takes = 3
+level = -18
+volume = -1
+pitch = 0.15
+mark = 0
+longest = 620
+first = 1
+ducks = true
+[sounds.guard_hit]        # every further blow on the same block: arm guards and wood, a short glint of the steel
+takes = 4
+level = -18
+volume = -6
+pitch = 0.4
+mark = 0
+longest = 220
+first = 2
+[sounds.dash]             # E: the foot pushes off, a short cut of air, and at the end the brake
+takes = 3
+level = -20
+volume = -6
+pitch = 0.4
+mark = 0
+longest = 330
+first = 2
+[sounds.r_leap]           # R: the push off the ground, then the force rises under him until the heel falls
+takes = 2
+level = -20
+volume = -3
+pitch = 0.2
+mark = 0
+longest = 330
+first = 1
+[sounds.r_flip]           # cloth in the flip, two turns of it
+takes = 2
+level = -24
+volume = -5
+pitch = 0.4
+mark = 25
+longest = 260
+first = 3
+[sounds.r_kick]           # CHI. The heel goes into the stone and the dragon leaves
+takes = 2
+level = -18
+volume = 0
+pitch = 0.2
+mark = 0
+longest = 1000
+first = 1
+ducks = true
+[sounds.r_dragon]         # the dragon flies: low moving tones and fire. No voice, no growl. Stop it within 60 ms when the dragon is gone
+takes = 2
+level = -20
+volume = -8
+pitch = 0.2
+mark = 0
+longest = 950
+first = 2
+flight = true
+[sounds.r_hit]            # CHI. The dragon hits a hero
+takes = 2
+level = -18
+volume = -1
+pitch = 0.2
+mark = 0
+longest = 800
+first = 1
+ducks = true
+[sounds.r_kill]           # laid over r_hit when the dragon finished him off
+takes = 1
+level = -20
+volume = -3
+pitch = 0
+mark = 0
+longest = 1200
+first = 1
+[sounds.stun]             # a dull knock and two tones that drift apart
+takes = 2
+level = -20
+volume = -3
+pitch = 0.2
+mark = 0
+longest = 750
+first = 1
+[sounds.death]            # knees on tick 14, body on tick 33.5 of the clip. Starts with the clip
+takes = 2
+level = -18
+volume = -4
+pitch = 0.2
+mark = 467
+longest = 1750
+first = 1
+[sounds.minion_hit]       # smaller and lighter than a blow on a hero, because one hears it a hundred times
+takes = 5
+level = -20
+volume = -8
+pitch = 0.8
+mark = 0
+longest = 160
+first = 3
+[sounds.gate_hit]         # big timber with iron on it
+takes = 3
+level = -18
+volume = -4
+pitch = 0.4
+mark = 0
+longest = 520
+first = 2
+[sounds.gold]             # two small coins
+takes = 3
+level = -26
+volume = -4
+pitch = 0.5
+mark = 0
+longest = 260
+first = 2
+
+# ---- Kite: a light bow. A short string, thin air, a dry tick where it lands
+[sounds.arrow_shot]       # the string of a basic attack
+takes = 5
+level = -22
+volume = -6
+pitch = 0.5
+mark = 0
+longest = 150
+first = 2
+[sounds.arrow_hit]        # a dry tick with a little body
+takes = 5
+level = -20
+volume = -6
+pitch = 0.5
+mark = 0
+longest = 130
+first = 2
+[sounds.thread_shot]      # Q: the same bow drawn further, and a thin line that hums after it
+takes = 3
+level = -20
+volume = -4
+pitch = 0.3
+mark = 0
+longest = 420
+first = 1
+[sounds.thread_hit]       # it goes through
+takes = 3
+level = -20
+volume = -5
+pitch = 0.4
+mark = 0
+longest = 200
+first = 2
+[sounds.turn]             # W: he spins out of the way, cloth and nothing else
+takes = 2
+level = -23
+volume = -4
+pitch = 0.4
+mark = 20
+longest = 260
+first = 2
+[sounds.vault]            # E: light feet, up and down again after 8 ticks
+takes = 3
+level = -21
+volume = -6
+pitch = 0.4
+mark = 0
+longest = 360
+first = 2
+[sounds.rail_aim]         # R: the bow creaks and a thin tone climbs until the shot leaves on tick 24
+takes = 1
+level = -22
+volume = -3
+pitch = 0
+mark = 0
+longest = 810
+first = 1
+[sounds.rail_shot]        # R: it leaves
+takes = 2
+level = -18
+volume = -1
+pitch = 0.2
+mark = 0
+longest = 700
+first = 1
+ducks = true
+[sounds.rail_hit]         # R: it arrives
+takes = 2
+level = -18
+volume = -1
+pitch = 0.2
+mark = 0
+longest = 480
+first = 1
+ducks = true
+
+# ---- Braum, plain on purpose: he gets a new kit. Wood and iron, slower than the fists
+[sounds.heavy_swing]      # something wide and heavy through the air
+takes = 3
+level = -23
+volume = -7
+pitch = 0.5
+mark = 60
+longest = 190
+first = 3
+[sounds.bash_hit]         # wood and iron on a body
+takes = 4
+level = -18
+volume = -4
+pitch = 0.4
+mark = 0
+longest = 260
+first = 2
+[sounds.bash_big]         # the same for Q and E when they hit
+takes = 2
+level = -18
+volume = -2
+pitch = 0.3
+mark = 0
+longest = 420
+first = 1
+[sounds.brace]            # W: it is set down before him
+takes = 2
+level = -20
+volume = -5
+pitch = 0.3
+mark = 0
+longest = 260
+first = 2
+[sounds.shoulder]         # E: two heavy steps and he goes
+takes = 2
+level = -20
+volume = -6
+pitch = 0.3
+mark = 0
+longest = 330
+first = 2
+[sounds.rampart]          # R: stone comes out of the ground
+takes = 2
+level = -18
+volume = -1
+pitch = 0.2
+mark = 0
+longest = 900
+first = 1
+ducks = true
+
+# ---- the field
+[sounds.minion_clash]     # small blades on small shields
+takes = 5
+level = -23
+volume = -6
+pitch = 0.9
+mark = 0
+longest = 110
+first = 3
+[sounds.minion_shot]      # a small bolt leaves
+takes = 3
+level = -24
+volume = -7
+pitch = 0.9
+mark = 0
+longest = 110
+first = 3
+[sounds.gate_shot]        # a gate shoots: a heavy string and a low knock. One must hear it
+takes = 3
+level = -20
+volume = -4
+pitch = 0.4
+mark = 0
+longest = 300
+first = 2
+[sounds.camp_strike]      # a big animal strikes. A blow, no voice
+takes = 3
+level = -20
+volume = -4
+pitch = 0.5
+mark = 0
+longest = 240
+first = 2
+[sounds.slam]             # the ground under a camp
+takes = 2
+level = -18
+volume = -2
+pitch = 0.3
+mark = 0
+longest = 700
+first = 1
+[sounds.gate_fall]        # timber breaks, iron falls after it
+takes = 1
+level = -18
+volume = 0
+pitch = 0.0
+mark = 0
+longest = 1900
+first = 1
+ducks = true
+[sounds.takedown]         # I took a hero down: one low drum with steel on it
+takes = 1
+level = -20
+volume = -2
+pitch = 0
+mark = 0
+longest = 700
+first = 1
+
+# ---- the Smith. Everything of his is hammer, anvil and iron, much bigger than the steel of a block
+[sounds.smith_warn]       # he comes: two far strokes on a great anvil
+takes = 1
+level = -20
+volume = -2
+pitch = 0
+mark = 0
+longest = 1900
+first = 1
+[sounds.smith_windup]     # the hammer goes up: iron over stone, climbing
+takes = 1
+level = -21
+volume = -3
+pitch = 0
+mark = 0
+longest = 900
+first = 1
+[sounds.smith_strike]     # the hammer lands and the wave leaves
+takes = 2
+level = -18
+volume = 0
+pitch = 0.2
+mark = 0
+longest = 1300
+first = 1
+ducks = true
+[sounds.seal_break]       # a seal bursts: bright shards
+takes = 2
+level = -18
+volume = -1
+pitch = 0.2
+mark = 0
+longest = 900
+first = 1
+ducks = true
+[sounds.smith_kneel]      # he goes down on one knee
+takes = 1
+level = -18
+volume = -1
+pitch = 0
+mark = 0
+longest = 1300
+first = 1
+[sounds.claim_start]      # somebody begins to claim him
+takes = 1
+level = -22
+volume = -3
+pitch = 0
+mark = 0
+longest = 600
+first = 1
+[sounds.claim_broken]     # and is stopped
+takes = 1
+level = -21
+volume = -3
+pitch = 0
+mark = 0
+longest = 420
+first = 1
+[sounds.claimed]          # he is won: three struck bars that climb
+takes = 1
+level = -19
+volume = -1
+pitch = 0
+mark = 0
+longest = 1900
+first = 1
+ducks = true
+
+# ---- the interface: small, dry, wood and coin
+[sounds.window_open]      # a window opens
+takes = 1
+level = -26
+volume = -3
+pitch = 0.2
+mark = 0
+longest = 160
+first = 2
+group = "interface"
+[sounds.window_close]     # and closes
+takes = 1
+level = -26
+volume = -3
+pitch = 0.2
+mark = 0
+longest = 160
+first = 2
+group = "interface"
+[sounds.buy]              # coins on wood
+takes = 2
+level = -22
+volume = -3
+pitch = 0.3
+mark = 0
+longest = 330
+first = 2
+group = "interface"
+[sounds.sell]             # coins come back
+takes = 1
+level = -23
+volume = -3
+pitch = 0.3
+mark = 0
+longest = 300
+first = 2
+group = "interface"
+[sounds.refused]          # that does not go
+takes = 1
+level = -24
+volume = -3
+pitch = 0.2
+mark = 0
+longest = 170
+first = 2
+group = "interface"
+[sounds.choose]           # a choice for the whole match: a deep knock and a clear bar
+takes = 1
+level = -20
+volume = -2
+pitch = 0
+mark = 0
+longest = 900
+first = 1
+group = "interface"
+[sounds.victory]          # the core falls and it is ours
+takes = 1
+level = -18
+volume = -1
+pitch = 0
+mark = 0
+longest = 2600
+first = 1
+group = "interface"
+[sounds.defeat]           # the core falls and it was ours
+takes = 1
+level = -19
+volume = -2
+pitch = 0
+mark = 0
+longest = 2400
+first = 1
+group = "interface"
+
+# ---- what plays when. at = tick after the move starts, 30 a second. hit = the blow with that number, only once the server has confirmed it.
+# The ticks of the blows are those of JinwooKit, a test compares them.
+[[moves.basic]]
+at = 5.2
+sound = "swing"
+[[moves.basic]]
+hit = 1
+at = 6
+sound = "basic_hit"
+minion = "minion_hit"
+gate = "gate_hit"
+[[moves.q]]
+at = 4.2
+sound = "swing"
+[[moves.q]]
+at = 13.2
+sound = "swing"
+[[moves.q]]
+at = 22.2
+sound = "swing"
+[[moves.q]]
+at = 31.2
+sound = "swing"
+[[moves.q]]
+at = 47.2
+sound = "swing"
+[[moves.q]]
+hit = 1
+at = 5
+sound = "jab"
+[[moves.q]]
+hit = 2
+at = 14
+sound = "jab"
+[[moves.q]]
+hit = 3
+at = 23
+sound = "jab"
+[[moves.q]]
+hit = 4
+at = 32
+sound = "jab"
+[[moves.q]]
+hit = 5
+at = 48
+sound = "q_last"
+[[moves.w]]
+at = 2.6
+sound = "guard_up"
+[[moves.w_parry]]
+at = 0
+sound = "perfect"         # the first blow of a block
+again = "guard_hit"       # the second and all further ones
+[[moves.e]]
+at = 0.5
+sound = "dash"
+[[moves.r]]
+at = 2.5
+sound = "r_leap"
+[[moves.r]]
+at = 4.4
+sound = "r_flip"
+[[moves.r]]
+at = 12
+sound = "r_kick"          # with the heel, hit or not
+[[moves.r]]
+at = 12
+sound = "r_dragon"
+[[moves.r]]
+hit = 1
+sound = "r_hit"           # when the dragon arrives
+also = "r_kill"           # if it finished him off
+[[moves.stun]]
+at = 0
+sound = "stun"
+[[moves.death]]
+at = 14
+sound = "death"
+[[moves.gold]]
+at = 2.4
+sound = "gold"            # 80 ms after the blow that paid, so the two do not melt into one
+
+# Kite
+[[moves.kite_basic]]
+at = 6
+sound = "arrow_shot"
+[[moves.kite_basic]]
+hit = 1
+sound = "arrow_hit"
+gate = "gate_hit"
+[[moves.kite_q]]
+at = 6
+sound = "thread_shot"
+[[moves.kite_q]]
+hit = 1
+sound = "thread_hit"
+[[moves.kite_w]]
+at = 0.6
+sound = "turn"
+[[moves.kite_e]]
+at = 0
+sound = "vault"
+[[moves.kite_r]]
+at = 0
+sound = "rail_aim"
+[[moves.kite_r]]
+at = 24
+sound = "rail_shot"
+[[moves.kite_r]]
+hit = 1
+sound = "rail_hit"
+# Braum
+[[moves.braum_basic]]
+at = 7.8
+sound = "heavy_swing"
+[[moves.braum_basic]]
+hit = 1
+at = 9
+sound = "bash_hit"
+minion = "minion_hit"
+gate = "gate_hit"
+[[moves.braum_q]]
+at = 4.8
+sound = "heavy_swing"
+[[moves.braum_q]]
+hit = 1
+at = 6
+sound = "bash_big"
+[[moves.braum_w]]
+at = 1
+sound = "brace"
+[[moves.braum_e]]
+at = 1
+sound = "shoulder"
+[[moves.braum_e]]
+hit = 1
+sound = "bash_big"
+[[moves.braum_r]]
+at = 17
+sound = "rampart"
+[[moves.braum_r]]
+hit = 1
+sound = "bash_big"

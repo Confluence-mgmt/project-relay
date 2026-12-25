@@ -93,6 +93,13 @@ namespace Relay.Tools.Matrix
         /// <summary>How far a dash of the foe moved someone who stood still, before any hit of the foe had touched him. All of the way.</summary>
         public int[] ShovedMm { get; } = new int[2];
 
+        /// <summary>On how many ticks he stood in a wall that is up, or wanted to walk past one and got nowhere. Those of the friend count for the first one.</summary>
+        public int[] CaughtTicks { get; } = new int[2];
+
+        private HeroState? _third;
+        private readonly int[] _heldTicks = new int[2];
+        private bool _hasRisen; // on this tick a wall has put people aside
+
         /// <summary>How deep the two still stood in each other after a tick was over.</summary>
         public int OverlapMm { get; private set; }
 
@@ -161,6 +168,12 @@ namespace Relay.Tools.Matrix
 
             var ticks = new[] { pressA == null ? Never : Math.Max(0, -offset), pressB == null ? Never : Math.Max(0, offset) };
             var exchange = new Exchange(new[] { a, b }, new[] { pressA, pressB }, states, ticks, scene);
+            if (scene.Third)
+            {
+                exchange._third = world.Heroes[seatA + 1];
+                exchange._third.Position = Turned(scene.TurnDegrees, scene.DistanceMm / 2) + (Direction.TryFrom(new Vec2(-toB.Y, toB.X), out Direction aside) ? aside.Offset(600) : default);
+                exchange._third.Hp = exchange._third.MaxHp;
+            }
             exchange.Run(simulation, Math.Abs(offset) + MostTicks);
             return exchange;
         }
@@ -206,7 +219,9 @@ namespace Relay.Tools.Matrix
                 TickData data = simulation.Step(orders);
                 Read(data, tick, isBasicDone);
                 for (int side = 0; side < 2; side++) Frames[side].Add(FrameOf(side, tick));
+                _hasRisen = Array.Exists(world.Ramparts, r => r.RiseTick == tick);
                 Watch(tick, before);
+                WatchWalls(world, before);
                 if (tick >= lastPress && IsQuiet(world, isBasicDone)) break;
             }
 
@@ -220,11 +235,26 @@ namespace Relay.Tools.Matrix
                 if (press.Slot is AbilitySlot slot)
                 {
                     Vec2 aim = foe.Position - _states[side].Position;
+                    if (press.AbilityOf(Def(side))?.Wall != null) aim = AimOfWall(aim);
                     aim = Turn(press.Away ? -aim : aim, side == 0 ? Scene.AimOff : Scene.OtherAimOff);
                     Order(side, Verb.CastQ + (int)slot, aim);
                 }
                 else Order(side, Verb.AttackTarget, default, foe.EntityId);
             }
+        }
+
+        /// <summary>From himself to the middle of the wall.</summary>
+        private Vec2 AimOfWall(Vec2 toFoe)
+        {
+            const int behindMm = 1_000, besideMm = 3_000;
+            if (!Direction.TryFrom(toFoe, out Direction way)) return toFoe;
+            return Scene.Wall switch
+            {
+                WallSpot.Between => new Vec2(toFoe.X / 2, toFoe.Y / 2),
+                WallSpot.Behind => toFoe + way.Offset(behindMm),
+                WallSpot.Beside => toFoe + Direction.From(new Vec2(-way.Y, way.X)).Offset(besideMm),
+                _ => toFoe,
+            };
         }
 
         /// <summary>Where it walks from the start. Null when it stands.</summary>
@@ -248,7 +278,7 @@ namespace Relay.Tools.Matrix
             {
                 int by = SideOf(e.SourceId);
                 // A stun or a guard is told about by the one who did it. What stopped is told about by the one it belongs to.
-                if (by < 0) continue;
+                if (by < 0 || _third != null && e.TargetId == _third.EntityId) continue;
                 Moments.Add(new Moment(tick, e.Kind, by, e.Amount, e.CastId));
             }
             foreach (var refusal in data.CastRefusals)
@@ -292,11 +322,8 @@ namespace Relay.Tools.Matrix
             {
                 AbilityDef ability = hero.Def.Ability(cast.Slot)!;
                 int castTick = tick - cast.StartTick;
-                // What a guard with a brace has blocked sets him free (ruling R72). StartCasts asks the same.
-                bool isFreed = cast.DashStopped && ability.Guard?.Brace != null && !ability.Dash.HasValue;
                 // Arms that are up come down with whatever he starts (ruling R101).
-                isFreed |= hero.IsBlocking;
-                if (!isFreed) free = Math.Max(free, cast.StartTick + ability.ControlTick);
+                if (!hero.IsBlocking) free = Math.Max(free, cast.StartTick + ability.ControlTick);
                 (frame.CastId, frame.CastEnd) = (cast.CastId, hero.IsBlocking ? cast.StartTick + ability.ControlTick : free);
                 if (ability.WalkingBp == 0) walks = free;
                 frame.IsSlowHidden = ability.WalkingBp > 0 && ability.WalkingBp <= DamageFormula.FullBp - slowBp;
@@ -335,10 +362,37 @@ namespace Relay.Tools.Matrix
                     bool wantsInside = (before[side] + dash.StepOn(castTick, cast.Aim) - before[1 - side]).LengthSquared < (long)touching * touching;
                     if (isLast && wantsInside && foe.Hp > 0 && !foe.MovedItself && Stands(1 - side)) ThrownMm[side] = (int)(foe.Place - before[1 - side]).Length;
                 }
-                else if (foe.MovedItself && !frame.MovedItself && Stands(side) && !WasHit(side)) ShovedMm[side] += (int)(frame.Place - before[side]).Length;
+                else if (foe.MovedItself && !frame.MovedItself && Stands(side) && !WasHit(side) && !_hasRisen) ShovedMm[side] += (int)(frame.Place - before[side]).Length;
             }
             if (Frames[0][tick].Hp > 0 && Frames[1][tick].Hp > 0 && !Frames[0][tick].IsInTheAir && !Frames[1][tick].IsInTheAir)
                 OverlapMm = Math.Max(OverlapMm, touching - (int)(Frames[0][tick].Place - Frames[1][tick].Place).Length);
+        }
+
+        /// <summary>
+        /// Nobody is ever in a wall that stands, and nobody who wants to get around one is held by it. Someone who comes up against his foe is held by him, and someone
+        /// who wants to go to where it stands waits beside it. To stop for one or two ticks is no complaint: he may just have come there or lost sight of his foe.
+        /// </summary>
+        private void WatchWalls(WorldState world, Vec2[] before)
+        {
+            const int feltTicks = 3;
+            // A tick with no wall costs nothing here: there are 100 million of them in a check.
+            var up = world.Ramparts.Length == 0 ? world.Ramparts : Array.FindAll(world.Ramparts, r => r.IsUp(world.Tick));
+            if (up.Length == 0)
+            {
+                _heldTicks[0] = _heldTicks[1] = 0;
+                return;
+            }
+            bool IsIn(Vec2 place, HeroState who) => Array.Exists(up, r => r.Overlaps(place, place, who.Def.RadiusMm));
+            for (int side = 0; side < 2; side++)
+            {
+                HeroState hero = _states[side], foe = _states[1 - side];
+                int touching = hero.Def.RadiusMm + foe.Def.RadiusMm + 50;
+                bool isHeld = hero.IsAlive && hero.CanWalk && hero.MoveGoal is Vec2 goal && goal != hero.Position && !IsIn(goal, hero)
+                    && hero.Position == before[side] && (hero.Position - foe.Position).LengthSquared > (long)touching * touching;
+                _heldTicks[side] = isHeld ? _heldTicks[side] + 1 : 0;
+                if (_heldTicks[side] >= feltTicks || hero.IsAlive && IsIn(hero.Position, hero)) CaughtTicks[side]++;
+            }
+            if (_third != null && IsIn(_third.Position, _third)) CaughtTicks[0]++;
         }
 
         private bool Stands(int side) => !_states[side].MoveGoal.HasValue && (side == 0 ? Scene.Walk : Scene.OtherWalk) == Walk.Stands;

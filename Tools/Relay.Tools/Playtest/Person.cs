@@ -7,7 +7,7 @@ using Relay.Sim;
 namespace Relay.Tools.Playtest
 {
     /// <summary>What someone remembers of a thing on the screen.</summary>
-    internal readonly record struct Seen(int Id, UnitKind Kind, Vec2 Place, int Hp, int MaxHp, int Rank = 0, HeroDef? Def = null, ActiveCast? Cast = null, int VictimId = 0)
+    internal readonly record struct Seen(int Id, UnitKind Kind, Vec2 Place, int Hp, int MaxHp, int Level = 1, HeroDef? Def = null, ActiveCast? Cast = null, int VictimId = 0)
     {
         public bool IsHero => Kind == UnitKind.Hero;
         public bool IsMinion => LaneNumbers.IsMinion(Kind);
@@ -51,6 +51,7 @@ namespace Relay.Tools.Playtest
         private Vec2 _cursor; // from the hero, because the camera follows him
         private double _nerve = 1;
         private bool _isLeaving;
+        private int _buyTick = -1, _nextBuy; // the one key of the shop, for the other hand
 
         /// <summary>Seats 1 and 4 go to the jungle, the others to their lanes.</summary>
         public Person(int seat, int seed, PersonProfile? profile = null)
@@ -101,10 +102,32 @@ namespace Relay.Tools.Playtest
                 if (_intent is Intent due && now >= _doneTick) Click(due, world, map, me, now);
             }
 
+            if (_buyTick < 0 && now >= _nextBuy && CanBuy(world, map, me))
+            {
+                Presses++;
+                _buyTick = now + Ticks(0.2 + 0.5 * _random.NextDouble());
+            }
+            if (_buyTick >= 0 && now >= _buyTick)
+            {
+                (_buyTick, _nextBuy) = (-1, now + LagTicks + AnswerTicks);
+                return new Command(Seat, world.Seats[Seat].LastSequence + 1, now, Verb.BuyNext, 0, 0, 0);
+            }
             if (_line.Count == 0 || _line.Peek().Tick > now) return null;
             var order = _line.Dequeue();
             return new Command(Seat, world.Seats[Seat].LastSequence + 1, now, order.Verb, order.Target, order.Aim.X, order.Aim.Y);
         }
+
+        // --- The shop. He buys what the key offers, as its button on the screen says.
+
+        private static NextPurchase? Offer(WorldState world, HeroState me) => me.Def.Stats is HeroStats stats ? ShopAdvice.NextFor(stats, me.Bag, world.EconomyMemory.GoldOf(me.Seat)) : null;
+
+        private static int Gold(WorldState world, HeroState me) => me.Bag.PocketGold(world.EconomyMemory.GoldOf(me.Seat));
+
+        private static bool CanBuy(WorldState world, MatchMap map, HeroState me) =>
+            map.Field is MatchField field && HeroBag.IsOpen(me.IsAlive, me.Position, field.Fountain(me.Team)) && Offer(world, me) is NextPurchase next && next.Price <= Gold(world, me);
+
+        /// <summary>He goes home when a whole item is waiting for him, and not for parts.</summary>
+        private static bool IsItemWaiting(WorldState world, HeroState me) => Offer(world, me) is NextPurchase next && next.Item == next.Goal && next.Price <= Gold(world, me);
 
         // --- Eyes
 
@@ -131,7 +154,7 @@ namespace Relay.Tools.Playtest
         private static Seen SeenAs(WorldState world, in UnitInfo unit)
         {
             if (world.FindHero(unit.Id) is HeroState hero)
-                return new Seen(unit.Id, unit.Kind, unit.Place, unit.Hp, unit.MaxHp, hero.Rank, hero.Def, hero.Cast, hero.Windup?.TargetId ?? 0);
+                return new Seen(unit.Id, unit.Kind, unit.Place, unit.Hp, unit.MaxHp, hero.Level, hero.Def, hero.Cast, hero.Windup?.TargetId ?? 0);
             return new Seen(unit.Id, unit.Kind, unit.Place, unit.Hp, unit.MaxHp);
         }
 
@@ -293,7 +316,9 @@ namespace Relay.Tools.Playtest
 
             // Home, when it is time.
             if (Far(place, fountain) < 4.5 && hp < 0.95) return me.Order == OrderKind.Move ? null : Go(fountain);
-            if (_isLeaving && hp > 0.8) _isLeaving = false;
+            bool isShopping = nearest > 14 && IsItemWaiting(world, me) && !look.Foes.Any(f => f.IsMinion && Far(f.Place, place) < 9);
+            if (_isLeaving && hp > 0.8 && !isShopping) _isLeaving = false;
+            if (isShopping) _isLeaving = true;
             if (hp < 0.28 || hp < 0.5 && nearest > 14) _isLeaving = true;
             if (_isLeaving)
             {
@@ -315,7 +340,7 @@ namespace Relay.Tools.Playtest
                 double mine = Strength(look.Me) * arm + look.Friends.Where(f => f.IsHero && Far(f.Place, look.Me.Place) < 9).Sum(Strength) + MinionWorth * look.Friends.Count(f => f.IsMinion && Far(f.Place, look.Me.Place) < 6);
                 double theirs = near.Sum(Strength) + MinionWorth * look.Foes.Count(f => f.IsMinion && Far(f.Place, look.Me.Place) < 6);
                 var prey = near.OrderBy(f => f.Hp + 80 * Far(f.Place, look.Me.Place)).First();
-                if (IsUnderFire(prey.Place)) theirs *= prey.Hp < 2 * me.Def.Basic.Damage && nearest < 3 ? 1.3 : 4;
+                if (IsUnderFire(prey.Place)) theirs *= prey.Hp < 2 * me.BasicDamage && nearest < 3 ? 1.3 : 4;
                 if (mine * _nerve > theirs) return Fight(look, me, prey, now);
                 if (theirs > mine * _nerve * 1.4 && nearest < 6.5 || nearest < 3.5) return Flee(look, me, prey, nearest, field, now);
             }
@@ -343,7 +368,7 @@ namespace Relay.Tools.Playtest
             return WalkTo(back, me, now);
         }
 
-        private static double Strength(Seen hero) => hero.Hp * (1 + 0.05 * hero.Rank);
+        private static double Strength(Seen hero) => hero.Hp * (1 + 0.05 * (hero.Level - 1));
 
         private Intent? Fight(Look look, HeroState me, Seen prey, int now)
         {
@@ -390,7 +415,7 @@ namespace Relay.Tools.Playtest
             double reach = me.Def.Basic.RangeMm / 1000.0;
 
             // A last hit, as well as he can judge it: a little early or a little late.
-            int blow = me.Def.Basic.Damage * (100 + 3 * me.Rank) / 100;
+            int blow = me.BasicDamage * 100 / (100 + UnitGrowth.ExtraHealthPercent(UnitKind.MeleeMinion, now));
             foreach (var minion in wave.OrderBy(m => Far(m.Place, me.Position)))
             {
                 if (Far(minion.Place, me.Position) > reach + 4 || isUnderFire(minion.Place)) continue;

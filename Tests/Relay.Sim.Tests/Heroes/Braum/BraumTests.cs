@@ -26,11 +26,10 @@ namespace Relay.Sim.Tests.Heroes.Braum
         public void Numbers_of_sections_11_and_14()
         {
             HeroDef braum = BraumKit.Hero;
-            Assert.Equal((1_500, 5_000, 500), (braum.MaxHp, braum.SpeedMmPerSec, braum.RadiusMm));
+            Assert.Equal((1_100, 5_000, 500), (braum.MaxHp, braum.SpeedMmPerSec, braum.RadiusMm));
             // 1.10 s and 0.27 s, rounded up to ticks.
             Assert.Equal((92, 2_200, 33, 9, 0), (braum.Basic.Damage, braum.Basic.RangeMm, braum.Basic.PeriodTicks, braum.Basic.WindupTicks, braum.Basic.ProjectileSpeedMmPerSec));
-            Assert.Equal(new[] { 180, 300, 360 }, new[] { braum.Q!, braum.W!, braum.E! }.Select(a => a.CooldownTicks));
-            Assert.Null(braum.R);
+            Assert.Equal(new[] { 180, 300, 360, 1_650 }, new[] { braum.Q!, braum.W!, braum.E!, braum.R! }.Select(a => a.CooldownTicks));
         }
 
         [Fact]
@@ -72,19 +71,17 @@ namespace Relay.Sim.Tests.Heroes.Braum
             Assert.Equal((307, SimEventKind.Damage, 279), (hit.Tick, hit.Kind, hit.Amount));
         }
 
-        // The press is on tick 20, and the enemy strikes for 100 on the given tick of the brace. From 60 degrees is still the front.
+        // The press is on tick 20, and the enemy strikes for 100, 74 behind his armor, on the given tick of the cast. From 60 degrees is still the front.
         [Theory]
-        [InlineData(0, 0, true, 100)]
-        [InlineData(5, 0, true, 100)]
-        [InlineData(6, 0, false, 65)]
-        [InlineData(29, 0, false, 65)]
-        [InlineData(30, 0, false, 100)]
-        [InlineData(6, 60, false, 65)]
-        [InlineData(29, -60, false, 65)]
-        [InlineData(6, 62, false, 100)]
-        [InlineData(3, 62, false, 100)]
-        [InlineData(20, 180, false, 100)]
-        public void Brace(int castTick, int degrees, bool isBlocked, int amount)
+        [InlineData(0, 0, true)]
+        [InlineData(30, 0, true)]
+        [InlineData(59, 0, true)]
+        [InlineData(60, 0, false)]
+        [InlineData(6, 60, true)]
+        [InlineData(59, -60, true)]
+        [InlineData(6, 62, false)]
+        [InlineData(20, 180, false)]
+        public void Brace(int castTick, int degrees, bool isBlocked)
         {
             const int press = 20;
             var match = Match(Around(degrees, 1_500));
@@ -93,100 +90,75 @@ namespace Relay.Sim.Tests.Heroes.Braum
             match.Until(press + castTick + 1);
 
             var hit = Assert.Single(match.Events, e => e.TargetId == 1 && e.Kind is SimEventKind.Damage or SimEventKind.Blocked);
-            Assert.Equal((press + castTick, isBlocked ? SimEventKind.Blocked : SimEventKind.Damage, amount), (hit.Tick, hit.Kind, hit.Amount));
-            Assert.Equal(1_500 - (isBlocked ? 0 : amount), match.Hero.Hp);
+            Assert.Equal((press + castTick, isBlocked ? SimEventKind.Blocked : SimEventKind.Damage, isBlocked ? 100 : 74), (hit.Tick, hit.Kind, hit.Amount));
+            Assert.Equal(1_100 - (isBlocked ? 0 : 74), match.Hero.Hp);
         }
 
+        /// <summary>GUARD.md, line 3: he is the wall and not the counter. The first hit is stopped, each later one from the front does half.</summary>
         [Fact]
-        public void Brace_goes_on_after_a_perfect_guard()
+        public void The_first_hit_is_stopped_and_the_later_ones_do_half()
         {
-            // One strikes on 5 and is blocked, one on 6, one on 29. Nothing comes back at them, and he hits no harder for it.
-            var match = Match(At(1_500, 0), Around(50, 1_500), Around(-50, 1_500));
+            // Blows on 5, 6 and 59 of the block from the front, one on 30 from behind, and one on 60, when it is over. Nothing comes back at them.
+            var match = Match(At(1_500, 0), Around(50, 1_500), Around(180, 1_500));
             match.At(9, Verb.AttackTarget, target: 1, seat: 3).At(10, Verb.CastW, 1_000).At(10, Verb.AttackTarget, target: 1, seat: 4)
-                .At(33, Verb.AttackTarget, target: 1, seat: 5).Until(41);
-            Assert.Equal(new[] { (15, SimEventKind.Blocked, 100), (16, SimEventKind.Damage, 65), (39, SimEventKind.Damage, 65) },
+                .At(20, Verb.Stop, seat: 3).At(20, Verb.Stop, seat: 4).At(34, Verb.AttackTarget, target: 1, seat: 5).At(45, Verb.Stop, seat: 5)
+                .At(63, Verb.AttackTarget, target: 1, seat: 3).At(64, Verb.AttackTarget, target: 1, seat: 4).Until(72);
+            Assert.Equal(new[] { (15, SimEventKind.Blocked, 100), (16, SimEventKind.Damage, 37), (40, SimEventKind.Damage, 74), (69, SimEventKind.Damage, 37), (70, SimEventKind.Damage, 74) },
                 match.Events.Where(e => e.TargetId == 1 && e.Kind is SimEventKind.Damage or SimEventKind.Blocked).Select(e => (e.Tick, e.Kind, e.Amount)));
             Assert.All(match.World.Heroes.Skip(3), h => Assert.Equal(100_000, h.Hp));
             Assert.Null(match.Hero.DamageBuff);
+
+            // A stun behind the first hit still holds him: half the damage, all of the effect.
+            var stunned = new PracticeMatch(BraumKit.Hero, BraumKit.Hero, At(1_500, 0), At(1_500, 1_100));
+            stunned.At(0, Verb.CastW, 1_000).At(0, Verb.AttackTarget, target: 1, seat: 3).At(8, Verb.CastE, -1_000, -700, seat: 4).Until(14);
+            Assert.Equal(38, Assert.Single(stunned.LossesOf(stunned.Hero)).Item2); // half of 100, against 32 magic resist
+            Assert.True(stunned.Hero.Has(StatusKind.Stun));
+        }
+
+        /// <summary>He may leave the shield at any time (ruling R116), so after the first hit he chooses: strike back now, or stay and hold.</summary>
+        [Fact]
+        public void He_strikes_back_or_holds()
+        {
+            PracticeMatch Up() => Match(At(1_500, 0)).At(7, Verb.AttackTarget, target: 1, seat: 3).At(10, Verb.CastW, 1_000).At(13, Verb.Stop, seat: 3).Until(14);
+            foreach (var (verb, slot) in new[] { (Verb.CastQ, AbilitySlot.Q), (Verb.CastE, AbilitySlot.E) })
+            {
+                var strikes = Up().At(14, verb, 1_000).Until(15);
+                Assert.Equal((slot, 14), (strikes.Hero.Cast!.Value.Slot, strikes.Hero.Cast.Value.StartTick));
+                Assert.Null(strikes.Hero.Guard);
+                Assert.Equal(new[] { 14 }, strikes.TicksOf(SimEventKind.CastCancelled));
+            }
+            var bash = Up().At(14, Verb.AttackTarget, target: 4).Until(24);
+            Assert.Equal(new[] { 14 }, bash.TicksOf(SimEventKind.AttackStarted));
+            Assert.Equal((23, 92), Assert.Single(bash.LossesOf(bash.Enemy)));
+
+            // A button whose charge is not back is refused at once, as without a shield: nothing holds him, so there is nothing to wait for. The shield stays up.
+            var early = Up();
+            early.Hero.Abilities[(int)AbilitySlot.Q] = new AbilityState(0, 18, 0);
+            early.At(14, Verb.CastQ, 1_000).At(18, Verb.CastQ, 1_000).Until(18);
+            Assert.True(early.Hero.IsBlocking);
+            Assert.Equal(new[] { 10, 18 }, early.Until(40).TicksOf(SimEventKind.CastStarted));
+            Assert.Equal(new[] { (14, CastRefusalReason.NotReady) }, early.Refusals);
+
+            // The button again takes it down, but not a nervous double press (8 ticks).
+            Assert.True(Up().At(17, Verb.CastW, 1_000).Until(18).Hero.IsBlocking);
+            Assert.False(Up().At(18, Verb.CastW, 1_000).Until(19).Hero.IsBlocking);
+            // Otherwise it stands for its whole 60 ticks.
+            var holds = Up().Until(70);
+            Assert.True(holds.Hero.IsBlocking);
+            Assert.Null(holds.Until(71).Hero.Cast);
+            Assert.Null(holds.Hero.Guard);
         }
 
         [Fact]
-        public void A_perfect_block_frees_him() // ruling R72
+        public void Minions_and_camps_use_up_the_first_hit_too()
         {
-            // The punch lands on 13, on the third tick of the guard. From 14 on he may do anything, and what he pressed meanwhile comes then.
-            PracticeMatch Blocked() => Match(At(1_500, 0), Around(50, 1_500)).At(7, Verb.AttackTarget, target: 1, seat: 3).At(10, Verb.CastW, 1_000).Until(14);
-            var block = Blocked();
-            Assert.Equal(new[] { 13 }, block.Events.Where(e => e.Kind == SimEventKind.Blocked).Select(e => e.Tick));
-            Assert.Equal(new[] { 10, 14 }, Blocked().At(14, Verb.CastQ, 1_000).Until(40).TicksOf(SimEventKind.CastStarted));
-            Assert.Equal(new[] { 10, 20 }, Blocked().At(20, Verb.CastE, 1_000).Until(40).TicksOf(SimEventKind.CastStarted));
-
-            // Pressed before the block. The block frees him on 14. A charge that is back in four ticks or less is still waited for, a later one is not:
-            // the block pays, and he hits back at once (ruling R72).
-            foreach (var (back, startsOn) in new[] { (0, 14), (18, 18), (19, 0), (30, 0) })
-            {
-                var early = Match(At(1_500, 0)).At(7, Verb.AttackTarget, target: 1, seat: 3).At(10, Verb.CastW, 1_000).At(11, Verb.CastQ, 1_000).Until(11);
-                if (back > 0) early.Hero.Abilities[(int)AbilitySlot.Q] = new AbilityState(0, back, 0);
-                early.Until(40);
-                Assert.Equal(startsOn > 0 ? new[] { 10, startsOn } : new[] { 10 }, early.TicksOf(SimEventKind.CastStarted));
-                Assert.Equal(startsOn > 0 ? new (int, CastRefusalReason)[0] : new[] { (14, CastRefusalReason.NotReady) }, early.Refusals);
-            }
-            foreach (var (back, hitsFrom) in new[] { (18, 18), (19, 14) })
-            {
-                var hitting = Match(At(1_500, 0)).At(7, Verb.AttackTarget, target: 1, seat: 3).At(10, Verb.CastW, 1_000).At(11, Verb.CastQ, 1_000).At(11, Verb.AttackTarget, target: 4).Until(12);
-                hitting.Hero.Abilities[(int)AbilitySlot.Q] = new AbilityState(0, back, 0);
-                hitting.Until(40);
-                var first = hitting.Events.First(e => e.SourceId == 1 && e.Tick > 13 && (e.Kind == SimEventKind.AttackStarted || e.Kind == SimEventKind.CastStarted));
-                Assert.Equal((hitsFrom, back == 18 ? SimEventKind.CastStarted : SimEventKind.AttackStarted), (first.Tick, first.Kind));
-            }
-
-            // Until he does something the brace goes on as if nothing had happened: half speed, facing locked, 65 from the front through its tick 29.
-            var waits = Blocked().At(14, Verb.Move, 0, -20_000).At(33, Verb.AttackTarget, target: 1, seat: 4);
-            waits.World.Heroes[4].Position = At(1_200, -1_700);
-            Assert.Equal(At(0, -1_667), waits.Until(34).Hero.Position);
-            Assert.Equal((Direction.Scale, 0), (waits.Hero.Facing.X, waits.Hero.Facing.Y));
-            waits.Until(40);
-            Assert.Equal((39, 65), waits.LossesOf(waits.Hero)[^1]);
-            Assert.NotNull(waits.Hero.Cast);
-            Assert.Null(waits.Until(41).Hero.Cast);
-
-            // An attack is no longer made from behind the shield. The bash starts on 20, and a punch that lands on 24 does all of its 100.
-            var bash = Blocked().At(18, Verb.AttackTarget, target: 1, seat: 4).At(20, Verb.AttackTarget, target: 4).Until(40);
-            Assert.Equal(20, bash.TicksOf(SimEventKind.AttackStarted)[0]);
-            Assert.Equal((24, 100), bash.LossesOf(bash.Hero)[0]);
-            Assert.Equal((29, 92), bash.LossesOf(bash.Enemy)[0]);
-            // The same for a Sweep.
-            var sweep = Blocked().At(18, Verb.AttackTarget, target: 1, seat: 4).At(20, Verb.CastQ, 1_000).Until(27);
-            Assert.Equal(new[] { (24, 100) }, sweep.LossesOf(sweep.Hero));
-
-            // An order to attack that he already had goes on by itself, as after every cast.
-            var standing = Match(At(1_500, 0)).At(0, Verb.AttackTarget, target: 4).At(1, Verb.CastW, 1_000).At(1, Verb.AttackTarget, target: 1, seat: 3).Until(9);
-            Assert.Equal(new[] { 0 }, standing.TicksOf(SimEventKind.AttackStarted));
-            var answered = Match(At(1_500, 0)).At(0, Verb.AttackTarget, target: 1, seat: 3).At(0, Verb.AttackTarget, target: 4).At(2, Verb.CastW, 1_000).Until(9);
-            Assert.Equal(new[] { 0, 7 }, answered.TicksOf(SimEventKind.AttackStarted));
-
-            // Without a block nothing is new: he is held for all 30 ticks.
-            Assert.Equal(new[] { 10, 40 }, Match(At(9_000, 0)).At(10, Verb.CastW, 1_000).At(37, Verb.CastQ, 1_000).Until(50).TicksOf(SimEventKind.CastStarted));
-
-            // A stun ends the rest of the brace, free or not.
-            var stunned = Blocked();
-            stunned.Hero.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, 20) };
-            stunned.Until(15);
-            Assert.Null(stunned.Hero.Cast);
-            Assert.Equal(new[] { 14 }, stunned.TicksOf(SimEventKind.CastCancelled));
-        }
-
-        [Fact]
-        public void Any_perfect_block_frees_him()
-        {
-            // A minion and a camp too: his guard is gone, so nothing is left to hold him for. SPEC section 12 only denies them a bonus.
             foreach (bool isCamp in new[] { false, true })
             {
                 var battle = new Combat.UnitBattle(hero: BraumKit.Hero).Place(0, 0, 0);
                 int source = isCamp ? CampMatch.Fang : battle.Minion(Team.Red, 1_500, 0);
-                battle.Units.At(5, tick => tick.Hits.Add(new PendingHit(99, source, 1, 50, toSource: At(1_000, 0))));
-                battle.Until(2).Send(0, Verb.CastW, x: 1_000).Until(6).Send(0, Verb.CastQ, x: 1_000).Until(8);
-                Assert.Equal(new[] { (SimEventKind.Blocked, 1, 5, 50) }, battle.Hits);
-                Assert.Equal(new[] { 2, 6 }, battle.Events.Where(e => e.Kind == SimEventKind.CastStarted && e.SourceId == 1).Select(e => e.Tick));
+                foreach (int tick in new[] { 5, 9 }) battle.Units.At(tick, t => t.Hits.Add(new PendingHit(90 + tick, source, 1, 50, toSource: At(1_000, 0))));
+                battle.Until(2).Send(0, Verb.CastW, x: 1_000).Until(12);
+                Assert.Equal(new[] { (SimEventKind.Blocked, 1, 5, 50), (SimEventKind.Damage, 1, 9, 19) }, battle.Hits);
             }
         }
 
@@ -310,25 +282,22 @@ namespace Relay.Sim.Tests.Heroes.Braum
         }
 
         [Fact]
-        public void Brace_walks_at_half_speed_and_does_nothing_else()
+        public void Brace_walks_at_half_speed()
         {
-            // He looks where he braced, wherever he goes. 2.5 m/s for 30 ticks, then 5 m/s.
+            // He looks where he braced, wherever he goes. 2.5 m/s for 60 ticks, then 5 m/s.
             var match = Match(At(1_500, 0)).At(0, Verb.Move, 0, -20_000).At(0, Verb.CastW, 1_000);
-            Assert.Equal(At(0, -2_500), match.Until(30).Hero.Position);
+            Assert.Equal(At(0, -5_000), match.Until(60).Hero.Position);
             Assert.Equal((Direction.Scale, 0), (match.Hero.Facing.X, match.Hero.Facing.Y));
-            Assert.Equal(-2_500 - 167, match.Until(31).Hero.Position.Y);
+            Assert.Equal(-5_000 - 167, match.Until(61).Hero.Position.Y);
 
             // The cap and a slow do not add up (SPEC section 38).
             var slowed = Match();
             slowed.Hero.Statuses = new[] { new Status(StatusKind.Slow, 4, 5_000, 999) };
-            Assert.Equal(At(0, -2_500), slowed.At(0, Verb.Move, 0, -20_000).At(0, Verb.CastW, 1_000).Until(30).Hero.Position);
+            Assert.Equal(At(0, -5_000), slowed.At(0, Verb.Move, 0, -20_000).At(0, Verb.CastW, 1_000).Until(60).Hero.Position);
 
-            // No basic and no other ability until it is over. The newest one pressed meanwhile comes right after it.
-            var busy = Match(At(1_500, 0)).At(0, Verb.CastW, 1_000).At(1, Verb.AttackTarget, target: 4).At(10, Verb.CastQ, 1_000).At(25, Verb.CastE, 1_000).At(26, Verb.CastQ, 1_000).Until(40);
-            Assert.Empty(busy.Refusals);
-            Assert.Equal(new[] { 0, 30 }, busy.TicksOf(SimEventKind.CastStarted));
-            Assert.Equal(AbilitySlot.Q, busy.Hero.Cast!.Value.Slot);
-            Assert.Empty(busy.TicksOf(SimEventKind.AttackStarted));
+            // The attack order that he already had waits until it is over.
+            var busy = Match(At(1_500, 0)).At(0, Verb.AttackTarget, target: 4).At(1, Verb.CastW, 1_000).Until(62);
+            Assert.Equal(new[] { 0, 61 }, busy.TicksOf(SimEventKind.AttackStarted));
 
             // It may cancel his own basic, as every guard does.
             var cancels = Match(At(1_500, 0)).At(0, Verb.AttackTarget, target: 4).At(8, Verb.CastW, 1_000).Until(20);
@@ -342,7 +311,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
             match.Hero.Statuses = new[] { new Status(StatusKind.Stun, 4, 0, 20) };
             match.At(10, Verb.AttackTarget, target: 1, seat: 3).Until(17);
             Assert.Equal(new[] { 10 }, match.TicksOf(SimEventKind.CastCancelled));
-            Assert.Equal(new[] { (16, 100) }, match.LossesOf(match.Hero));
+            Assert.Equal(new[] { (16, 74) }, match.LossesOf(match.Hero));
             Assert.Equal((0, 300), (match[AbilitySlot.W].Charges, match[AbilitySlot.W].NextChargeTick));
         }
 
@@ -358,20 +327,21 @@ namespace Relay.Sim.Tests.Heroes.Braum
             // W is pressed on 4. One Braum stands against his side and shoulders him after his three ticks of windup, the other strikes from the front on 9, the guard's last tick.
             var match = Play(BraumKit.Hero, shoulder);
             Assert.Equal(new[] { shoulder + 1 }, match.TicksOf(SimEventKind.CastCancelled));
-            Assert.Equal(new[] { (shoulder, 100), (9, 92) }, match.LossesOf(match.Hero));
+            // The shoulder is magic, the blow is not: 32 magic resist and 35 armor, then 26, then 30 and 25.
+            Assert.Equal(new[] { (shoulder, 76), (9, 68) }, match.LossesOf(match.Hero));
             Assert.DoesNotContain(match.Events, e => e.Kind == SimEventKind.Blocked);
             Assert.Null(match.Hero.Guard);
 
             // Kite's guard comes at once and is no cast to cancel. It stays open, also when the stun ends her Q.
             var kite = Play(KiteKit.Practice, shoulder);
-            Assert.Equal(new[] { (shoulder, 100) }, kite.LossesOf(kite.Hero));
+            Assert.Equal(new[] { (shoulder, 79) }, kite.LossesOf(kite.Hero));
             Assert.Equal(9, Assert.Single(kite.Events, e => e.Kind == SimEventKind.Blocked).Tick);
             Assert.Equal(shoulder == 4 ? 0 : 1, kite.TicksOf(SimEventKind.CastCancelled).Length);
 
             // Jinwoo's arms come down with the stun like Braum's (ruling R101).
             var jinwoo = Play(JinwooKit.Practice, shoulder);
             Assert.Equal(new[] { shoulder + 1 }, jinwoo.TicksOf(SimEventKind.CastCancelled));
-            Assert.Equal(new[] { (shoulder, 100), (9, 92) }, jinwoo.LossesOf(jinwoo.Hero));
+            Assert.Equal(new[] { (shoulder, 77), (9, 74) }, jinwoo.LossesOf(jinwoo.Hero));
 
             static PracticeMatch Play(HeroDef hero, int shoulder)
             {
@@ -387,20 +357,20 @@ namespace Relay.Sim.Tests.Heroes.Braum
             }
         }
 
-        // SPEC sections 07 and 09: a bite of 40, a blow of 26, and a gate's 145, which no guard stops. The brace weakens all three (ruling R66).
+        // SPEC sections 07 and 09: a bite of 40, a blow of 26, and a gate's 145, which no guard stops: of that half comes through. The second number is what 35 armor leave.
         [Theory]
-        [InlineData(UnitKind.Camp, 40, 26)]
-        [InlineData(UnitKind.MeleeMinion, 26, 16)]
-        [InlineData(UnitKind.Gate, 145, 94)]
-        public void Brace_weakens_units_too(UnitKind kind, int damage, int braced)
+        [InlineData(UnitKind.Camp, 40, 30)]
+        [InlineData(UnitKind.MeleeMinion, 26, 19)]
+        [InlineData(UnitKind.Gate, 145, 107)]
+        public void Brace_stops_units_too_and_half_of_a_gate(UnitKind kind, int damage, int hurt)
         {
             int lands = FirstHit(null).Tick;
-            Assert.Equal((lands, SimEventKind.Damage, damage), FirstHit(null));
-            Assert.Equal((lands, SimEventKind.Damage, braced), FirstHit(lands - 6));
-            Assert.Equal((lands, SimEventKind.Damage, braced), FirstHit(lands - 29));
-            Assert.Equal((lands, SimEventKind.Damage, damage), FirstHit(lands - 30));
-            Assert.Equal((lands, SimEventKind.Damage, damage), FirstHit(lands - 6, aimX: -1_000));
-            Assert.Equal((lands, kind == UnitKind.Gate ? SimEventKind.Damage : SimEventKind.Blocked, damage), FirstHit(lands - 5));
+            Assert.Equal((lands, SimEventKind.Damage, hurt), FirstHit(null));
+            var behindIt = kind == UnitKind.Gate ? (lands, SimEventKind.Damage, 54) : (lands, SimEventKind.Blocked, damage);
+            Assert.Equal(behindIt, FirstHit(lands));
+            Assert.Equal(behindIt, FirstHit(Math.Max(lands - 59, 0)));
+            if (lands >= 60) Assert.Equal((lands, SimEventKind.Damage, hurt), FirstHit(lands - 60));
+            Assert.Equal((lands, SimEventKind.Damage, hurt), FirstHit(lands - 6, aimX: -1_000));
 
             // The first thing this unit does to him, on the real loop with the real lanes and camps. He always stands west of it.
             (int Tick, SimEventKind Kind, int Amount) FirstHit(int? press, int aimX = 1_000)
@@ -432,15 +402,15 @@ namespace Relay.Sim.Tests.Heroes.Braum
         [Fact]
         public void The_brace_counts_before_anything_is_rounded()
         {
-            // 33 with 40% on top is 46.2, and 65% of that is 30.03. Rounded in between it would be 29. No guard stops this one, the brace does.
+            // 33 with 40% on top is 46.2, and half of that is 23.1. Rounded up in between it would be 24 or more. No guard stops this one, half comes through.
             var world = new WorldState(1, Enumerable.Repeat(BraumKit.Hero, 6).ToArray()) { Tick = 100 };
             HeroState braum = world.Heroes[0];
-            braum.Cast = new ActiveCast(1, AbilitySlot.W, 90, Direction.From(new Vec2(1, 0)));
+            braum.Guard = new GuardWindow(150, Direction.From(new Vec2(1, 0)));
             HeroEffects.GiveShield(world, new TickData(), braum, 1, 1, 20, 60);
             var tick = new TickData();
-            tick.Hits.Add(new PendingHit(2, 4, 1, 33, 14_000, new Vec2(1_000, 0), canBeBlocked: false));
+            tick.Hits.Add(new PendingHit(2, 4, 1, 33, 14_000, new Vec2(1_000, 0), kind: HitKind.True, canBeBlocked: false));
             new CombatStage().ResolveHits(world, tick);
-            Assert.Equal(new[] { (SimEventKind.ShieldDamaged, 20), (SimEventKind.Damage, 10) }, tick.Events.Select(e => (e.Kind, e.Amount)));
+            Assert.Equal(new[] { (SimEventKind.ShieldDamaged, 20), (SimEventKind.Damage, 3) }, tick.Events.Select(e => (e.Kind, e.Amount)));
         }
 
         [Fact]
@@ -514,13 +484,13 @@ namespace Relay.Sim.Tests.Heroes.Braum
         }
 
         [Fact]
-        public void Shoulder_hits_harder_with_a_bonus_and_a_rank()
+        public void Shoulder_hits_harder_with_a_bonus_and_a_level()
         {
-            // 100% + 40% + 6 x 3%.
-            foreach (var (rank, bonusBp, amount) in new[] { (0, 0, 100), (6, 0, 118), (0, 4_000, 140), (6, 4_000, 158) })
+            // 4% of the first value for each level, and the bonus on all of it.
+            foreach (var (level, bonusBp, amount) in new[] { (1, 0, 100), (6, 0, 120), (1, 4_000, 140), (6, 4_000, 168) })
             {
                 var match = Match(At(3_000, 0));
-                match.Hero.Rank = rank;
+                match.Hero.RaiseTo(level);
                 if (bonusBp > 0) match.Hero.DamageBuff = new DamageBuff(bonusBp, 300);
                 match.At(0, Verb.CastE, 1_000).Until(17);
                 Assert.Equal(new[] { (7, amount) }, match.LossesOf(match.Enemy));
@@ -586,8 +556,8 @@ namespace Relay.Sim.Tests.Heroes.Braum
         {
             var match = new PracticeMatch(BraumKit.Hero, BraumKit.Hero, At(5_000, 0));
             match.At(0, Verb.CastE, 1_000).At(0, Verb.CastE, -1_000, seat: 3).Until(9);
-            Assert.Equal(new[] { (7, 100) }, match.LossesOf(match.Hero));
-            Assert.Equal(new[] { (7, 100) }, match.LossesOf(match.Enemy));
+            Assert.Equal(new[] { (7, 76) }, match.LossesOf(match.Hero));
+            Assert.Equal(new[] { (7, 76) }, match.LossesOf(match.Enemy));
             Assert.Equal(StatusKind.Stun, Assert.Single(match.Hero.Statuses).Kind);
             Assert.Equal(StatusKind.Stun, Assert.Single(match.Enemy.Statuses).Kind);
             Assert.InRange((match.Enemy.Position - match.Hero.Position).Length, 1_000, 1_001);
@@ -651,7 +621,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
         /// <summary>Two Braums and a Jinwoo on each side. Nobody comes back from death here, so two of each have the HP to last to the end.</summary>
         private static Simulation LongMatch()
         {
-            var team = new[] { With(BraumKit.Hero, 8_000), With(JinwooKit.Practice, 200_000), With(BraumKit.Hero, 200_000) };
+            var team = new[] { With(BraumKit.Practice, 8_000), With(JinwooKit.Practice, 200_000), With(BraumKit.Practice, 200_000) };
             return new Simulation(2026, team.Concat(team).ToArray());
 
             static HeroDef With(HeroDef h, int maxHp) => new HeroDef(maxHp, h.SpeedMmPerSec, h.RadiusMm, h.Basic, h.Q, h.W, h.E, h.R);
@@ -665,7 +635,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
             var recorder = new ReplayRecorder(simulation, RulesVersion.Current);
             var events = new List<SimEvent>();
             var original = new List<ulong>();
-            foreach (var arrived in CommandScript.RandomWithCasts(23, ticks, AllSeats))
+            foreach (var arrived in CommandScript.RandomWithCasts(16, ticks, AllSeats))
             {
                 events.AddRange(recorder.Step(arrived).Events);
                 original.Add(TestWorlds.Checksum(simulation.World));
@@ -684,18 +654,19 @@ namespace Relay.Sim.Tests.Heroes.Braum
             var verdict = ReplayVerifier.Verify(replay!, RulesVersion.Current);
             Assert.True(verdict.Outcome == ReplayOutcome.Match, verdict.Message);
 
-            // It was worth playing: he used all three, hit with both, blocked, and lost a cast to a stun. With other rules another seed may be needed.
+            // It was worth playing: he used all four, hit with them, blocked, and lost a cast to a stun. With other rules another seed may be needed.
             foreach (int braum in new[] { 1, 3, 4, 6 })
-                foreach (var slot in new[] { AbilitySlot.Q, AbilitySlot.W, AbilitySlot.E })
+                foreach (var slot in Enum.GetValues<AbilitySlot>())
                     Assert.Contains(events, e => e.Kind == SimEventKind.CastStarted && e.SourceId == braum && e.Amount == (int)slot);
+            Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Amount == 170); // Rampart
             foreach (var kind in new[] { StatusKind.Slow, StatusKind.Stun })
                 Assert.InRange(events.Count(e => e.Kind == SimEventKind.StatusApplied && e.Amount == (int)kind), 10, ticks);
             foreach (var kind in new[] { SimEventKind.Blocked, SimEventKind.CastCancelled, SimEventKind.AttackCancelled, SimEventKind.Executed })
-                Assert.Contains(events, e => e.Kind == kind);
+                Assert.True(events.Any(e => e.Kind == kind), $"{kind} never happened");
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("1d71c9542ea48256", original[^1].ToString("x16"));
+            Assert.Equal("601318c94fc8ec4a", original[^1].ToString("x16"));
         }
 
         [Fact]

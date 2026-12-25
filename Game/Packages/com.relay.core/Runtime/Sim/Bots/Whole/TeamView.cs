@@ -26,13 +26,13 @@ namespace Relay.Sim
     /// <summary>A living hero, a friend or a foe that the team sees now.</summary>
     public readonly struct SeenHero
     {
-        public SeenHero(int id, Vec2 place, int hp, int maxHp, int rank, HeroDef def, SeenCast? cast)
+        public SeenHero(int id, Vec2 place, int hp, int maxHp, int level, HeroDef def, SeenCast? cast)
         {
             Id = id;
             Place = place;
             Hp = hp;
             MaxHp = maxHp;
-            Rank = rank;
+            Level = level;
             Def = def;
             Cast = cast;
         }
@@ -41,12 +41,21 @@ namespace Relay.Sim
         public Vec2 Place { get; }
         public int Hp { get; }
         public int MaxHp { get; }
-        public int Rank { get; }
+        public int Level { get; }
 
         /// <summary>The ability page, which every player can read.</summary>
         public HeroDef Def { get; }
 
         public SeenCast? Cast { get; }
+
+        // Everybody can work these out from what he sees: the hero and his level.
+        private StatSheet? Sheet => Def.Stats?.At(Level);
+
+        public int BasicDamage => Sheet?.Basic ?? Def.Basic.Damage;
+
+        public int ResistTo(HitKind kind) => HeroState.ResistOf(Sheet, kind);
+
+        public (int Damage, HitKind Kind) DamageOf(AmountId id, int first) => HeroState.DamageOf(Sheet, id, first);
 
         /// <summary>0 solo, 1 jungle, 2 carry.</summary>
         public int Index => (Id - EntityIds.FirstHero) % 3;
@@ -56,7 +65,7 @@ namespace Relay.Sim
     public readonly struct OwnHero
     {
         public OwnHero(int seat, bool isAlive, OrderKind order, int orderTargetId, Vec2? goal, Vec2? nextTurn, int attackReadyTick, bool isWindingUp, bool isBusy, bool isRooted,
-            AbilityState q, AbilityState w, AbilityState e, AbilityState r)
+            AbilityState q, AbilityState w, AbilityState e, AbilityState r, bool isTripWorthIt = false)
         {
             Seat = seat;
             IsAlive = isAlive;
@@ -72,6 +81,7 @@ namespace Relay.Sim
             W = w;
             E = e;
             R = r;
+            IsTripWorthIt = isTripWorthIt;
         }
 
         public int Seat { get; }
@@ -96,6 +106,9 @@ namespace Relay.Sim
         public AbilityState W { get; }
         public AbilityState E { get; }
         public AbilityState R { get; }
+
+        /// <summary>His gold is worth the way home (<see cref="BotShopping"/>).</summary>
+        public bool IsTripWorthIt { get; }
 
         public AbilityState Ability(AbilitySlot slot) => slot switch
         {
@@ -248,11 +261,11 @@ namespace Relay.Sim
             foreach (var hero in world.Heroes)
             {
                 bool isOwn = hero.Team == team;
-                if (isOwn) own[hero.Seat % own.Length] = OwnOf(hero, Turn);
+                if (isOwn) own[hero.Seat % own.Length] = OwnOf(world, hero, Turn);
                 else foeIsDead[hero.Seat % own.Length] = !hero.IsAlive;
                 if (!hero.IsAlive || !isOwn && !Sees(world.UnitAt(hero.Seat))) continue;
                 SeenCast? cast = hero.Cast is ActiveCast c ? new SeenCast(c.Slot, c.StartTick, Turn(new Vec2(c.Aim.X, c.Aim.Y))) : (SeenCast?)null;
-                (isOwn ? friends : foes).Add(new SeenHero(hero.EntityId, Turn(hero.Position), hero.Hp, hero.MaxHp, hero.Rank, hero.Def, cast));
+                (isOwn ? friends : foes).Add(new SeenHero(hero.EntityId, Turn(hero.Position), hero.Hp, hero.MaxHp, hero.Level, hero.Def, cast));
             }
 
             var minions = new List<SeenMinion>();
@@ -292,8 +305,9 @@ namespace Relay.Sim
 
         private static Team Other(Team team) => team == Team.Blue ? Team.Red : Team.Blue;
 
-        private static OwnHero OwnOf(HeroState hero, Func<Vec2, Vec2> turn) => new OwnHero(hero.Seat, hero.IsAlive, hero.Order, hero.OrderTargetId,
+        private static OwnHero OwnOf(WorldState world, HeroState hero, Func<Vec2, Vec2> turn) => new OwnHero(hero.Seat, hero.IsAlive, hero.Order, hero.OrderTargetId,
             hero.MoveGoal.HasValue ? turn(hero.MoveGoal.Value) : (Vec2?)null, hero.Route.Length > 0 ? turn(hero.Route[0]) : (Vec2?)null,
-            hero.AttackReadyTick, hero.Windup.HasValue, !Braces.MayAct(hero) && !hero.IsBlocking || hero.Has(StatusKind.Stun), hero.Has(StatusKind.Root), hero.Abilities[0], hero.Abilities[1], hero.Abilities[2], hero.Abilities[3]);
+            hero.AttackReadyTick, hero.Windup.HasValue, hero.Cast.HasValue && !hero.IsBlocking || hero.Has(StatusKind.Stun), hero.Has(StatusKind.Root), hero.Abilities[0], hero.Abilities[1], hero.Abilities[2], hero.Abilities[3],
+            BotShopping.IsWorthATrip(world, hero));
     }
 }

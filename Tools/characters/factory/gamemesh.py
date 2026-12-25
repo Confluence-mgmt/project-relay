@@ -11,10 +11,10 @@ from mathutils import Vector
 from PIL import Image
 from mathutils.kdtree import KDTree
 from mathutils.bvhtree import BVHTree
-from factory import blender, paint, scene
+from factory import blender, budget, paint, scene
 from factory.shapes import join, noise, normals
 
-BUDGET = {"skin": 4900, "hair": 350, "gi": 3600, "crimson": 2300, "metal": 4600, "other": 1200}                       # plus the hair cards. Limit 25,000
+BUDGET = budget.groups(getattr(paint, "BUDGET", None))
 def kind(name, p):
     if p in ("steel", "gold", "ember") and not name.startswith(("gi_", "tail", "skirt")): return "metal"
     return p if p in ("skin", "hair", "gi", "crimson") else "crimson" if name.startswith("tail") else "gi" if name.startswith(("gi_", "skirt")) else "other"
@@ -69,15 +69,14 @@ for o in high: n = len(o.data.vertices); o.data.attributes["painted"].data.forea
 def image(n, non_colour=False): i = bpy.data.images.new(n, SIZE, SIZE, float_buffer=False); i.colorspace_settings.name = "Non-Color" if non_colour else "sRGB"; return i
 def emit(attr):
     m = bpy.data.materials.new(attr); m.use_nodes = True; n = m.node_tree; n.nodes.clear(); a = n.nodes.new("ShaderNodeAttribute"); a.attribute_name = attr; e = n.nodes.new("ShaderNodeEmission"); n.links.new(a.outputs["Color"], e.inputs[0]); n.links.new(e.outputs[0], n.nodes.new("ShaderNodeOutputMaterial").inputs[0]); return m
-area = [sum(f.area for f in o.data.polygons) for o in high]; kinds = [kind(p[0], p[1]) for p in parts]; share = {}
-for k in BUDGET: a = [(x ** .62) if q == k else 0 for x, q in zip(area, kinds)]; share[k] = sum(a)
+kinds = [kind(p[0], p[1]) for p in parts]; wants = budget.shares([(o.name, k, sum(f.area for f in o.data.polygons)) for o, k in zip(high, kinds)], BUDGET, getattr(paint, "MORE", None))
 low = []
 cover = [BVHTree.FromPolygons([Vector(v) for v in Y[:, :3]], G) for n2, p2, Y, G, *_ in parts if n2 in ("gi", "trousers") or n2.startswith("sash_")]
-for (name, p, X, F, T, clean), o, a, k in zip(parts, high, area, kinds):
+for (name, p, X, F, T, clean), o, want, k in zip(parts, high, wants, kinds):
     if clean:
         P, G, U = clean; me = bpy.data.meshes.new("low_" + name); me.from_pydata(np.asarray(P).tolist(), [], [list(f) for f in G]); me.uv_layers.new(name="uv").data.foreach_set("uv", np.concatenate(U).astype("f4").ravel()); q = bpy.data.objects.new("low_" + name, me); me.shade_smooth()
     else: q = o.copy(); q.data = o.data.copy(); q.name = "low_" + name
-    s.collection.objects.link(q); want = max(8, BUDGET[k] * a ** .62 / share[k]); b = bmesh.new(); b.from_mesh(q.data)
+    s.collection.objects.link(q); b = bmesh.new(); b.from_mesh(q.data)
     if name == "skin":                                                                  # skin under cloth: gone, with two rows of overlap
         arms = [sk.head["upperarm_l"][0] - .03, sk.head["neck_01"][2] - .02]; b.normal_update()
         dead = {v for v in b.verts if not v.link_faces or (abs(v.co.x) < arms[0] and v.co.z < arms[1] and any(t.ray_cast(v.co + v.normal * .001, v.normal, .06)[0] is not None for t in cover))}; live = {v for v in b.verts if v not in dead}
@@ -161,6 +160,7 @@ rc, at, tri = texels(P, F, uv, SIZE); who = idx[np.array([f[0] for f in F])][tri
 R_, C_ = rc.T; col = np.where(q[R_, C_] < .04045, q[R_, C_] / 12.92, ((q[R_, C_] + .055) / 1.055) ** 2.4); rough = mk[R_, C_, 1]; hgt = np.zeros((SIZE, SIZE)); hh = np.zeros(len(at)); w3 = 2 * np.pi; blot = noise(at * 7, 41, 3); fine = noise(at * 45, 42, 3)
 for ks, fn in ((("gi", "crimson", "wrap"), "cloth"), (("leather",), "leather"), (("steel", "gold"), "metal")):
     k = np.isin(kindof, ks); a = at[k]
+    if not k.any(): continue
     if fn == "cloth": weave = np.sin(w3 * (a[:, 2] + .35 * a[:, 0]) / .0052) * np.sin(w3 * (a[:, 0] + a[:, 1]) / .0052); col[k] *= (1 + .10 * weave + .16 * blot[k] + .06 * fine[k])[:, None]; rough[k] += .04 * blot[k]; hh[k] = .55 * weave + .5 * fine[k]
     if fn == "leather": pore = noise(a * 95, 43, 2); worn = np.clip(blot[k] * 1.6 - .35, 0, 1); col[k] *= (1 + .16 * pore + .18 * worn + .10 * fine[k])[:, None]; rough[k] += .10 * blot[k] + .28 * worn; hh[k] = 1.1 * pore
     if fn == "metal":

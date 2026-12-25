@@ -42,6 +42,7 @@ namespace Relay.Client
         void ISmithStage.Strike(WorldState world, TickData tick) { }
         void ISmithStage.Claim(WorldState world, TickData tick) { }
         public void ReturnHeroes(WorldState world, TickData tick) { }
+        public void Trade(WorldState world, TickData tick) { }
         public void RunFountains(WorldState world, TickData tick) { }
         public void Settle(WorldState world, TickData tick) { }
         public void Judge(WorldState world, TickData tick) { }

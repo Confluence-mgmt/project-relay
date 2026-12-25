@@ -33,6 +33,7 @@ namespace Relay.Protocol
             RejectReason.TargetIsAlly => OrderRefusal.TargetIsAlly,
             RejectReason.AimOutsideMap => OrderRefusal.OutsideMap,
             RejectReason.RateLimited => OrderRefusal.TooMany,
+            RejectReason.UnknownLane => OrderRefusal.NoSuchLane,
             _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "This reason has no number on the wire."),
         };
 
@@ -42,12 +43,23 @@ namespace Relay.Protocol
             CastRefusalReason.NotReady => OrderRefusal.NotReady,
             CastRefusalReason.Busy => OrderRefusal.Busy,
             CastRefusalReason.Disabled => OrderRefusal.Disabled,
+            CastRefusalReason.NoRoom => OrderRefusal.NoRoom,
             _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "This reason has no number on the wire."),
         };
 
+        /// <summary>They stand in the same order.</summary>
+        public static OrderRefusal ReasonOf(ShopRefusal reason) => reason >= ShopRefusal.NotAtHome && reason <= ShopRefusal.NothingToUndo
+            ? (OrderRefusal)((int)OrderRefusal.NotAtHome + (reason - ShopRefusal.NotAtHome))
+            : throw new ArgumentOutOfRangeException(nameof(reason), reason, "This reason has no number on the wire.");
+
+        /// <summary>For the shop window. <see cref="ShopRefusal.None"/> when it was about something else.</summary>
+        public static ShopRefusal ShopReasonOf(OrderRefusal reason) => reason >= OrderRefusal.NotAtHome && reason <= OrderRefusal.NothingToUndo
+            ? (ShopRefusal)((int)ShopRefusal.NotAtHome + (reason - OrderRefusal.NotAtHome))
+            : ShopRefusal.None;
+
         internal override MessageRefusal Check()
         {
-            if (Reason < OrderRefusal.UnknownVerb || Reason > OrderRefusal.Disabled) return MessageRefusal.UnknownEnum;
+            if (Reason < OrderRefusal.UnknownVerb || Reason > OrderRefusal.NothingToUndo) return MessageRefusal.UnknownEnum;
             return Sequence >= 1 ? MessageRefusal.None : MessageRefusal.OutOfRange;
         }
 
@@ -95,5 +107,20 @@ namespace Relay.Protocol
 
         /// <summary>Stunned, or rooted for E.</summary>
         Disabled = 9,
+
+        /// <summary>A wall cannot stand there.</summary>
+        NoRoom = 10,
+
+        /// <summary>A ping of a lane that does not exist.</summary>
+        NoSuchLane = 11,
+
+        // Of the shop, each as its ShopRefusal.
+        NotAtHome = 12,
+        TooLittleGold = 13,
+        SlotsFull = 14,
+        AlreadyOwned = 15,
+        HasBoots = 16,
+        NothingThere = 17,
+        NothingToUndo = 18,
     }
 }

@@ -24,7 +24,7 @@ namespace Relay.Server.Tests
                 };
                 var rig = ScriptedUnits.Rig(units, economy: new EconomyStage());
                 var clients = Enumerable.Range(0, 6).Select(seat => rig.Seated(seat, acknowledges: seat != 1)).ToList();
-                while (rig.Host.World.Tick < 1_500) rig.Run(5);
+                while (rig.Host.World.Tick < 2_800) rig.Run(5); // farming alone makes a bounty slowly
                 Assert.All(clients, c => Assert.False(c.IsClosed));
                 return (clients.Take(3).SelectMany(c => c.Packets).Select(Convert.ToHexString).ToArray(), rig);
             }
@@ -38,7 +38,7 @@ namespace Relay.Server.Tests
             var memory = busy.Rig.Host.World.EconomyMemory;
             Assert.True(memory.GoldOf(4) > quiet.Rig.Host.World.EconomyMemory.GoldOf(4) + 1_000);
             Assert.True(memory.BountyOf(4).ShownGold > quiet.Rig.Host.World.EconomyMemory.BountyOf(4).ShownGold, $"{memory.BountyOf(4).ShownGold}");
-            Assert.True(busy.Rig.Host.World.Heroes[4].Rank > 0);
+            Assert.True(busy.Rig.Host.World.Heroes[4].Level > 1);
 
             // He knows his own, and his team does not either.
             Assert.Equal(memory.GoldOf(4), busy.Rig.Clients[4].Views[^1].Match!.Gold);

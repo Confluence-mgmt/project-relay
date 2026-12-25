@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Relay.Protocol;
 using Relay.Sim;
 
@@ -30,7 +31,6 @@ namespace Relay.Client
         /// <summary>It waits when the server is silent for so long. Otherwise a lost connection would look like a good walk.</summary>
         public const int MaxAheadTicks = 20;
 
-        private const int SnapshotEveryTicks = 2;
         private const int SameStartTicks = 4;
 
         /// <summary>
@@ -61,6 +61,7 @@ namespace Relay.Client
         private Vec2? _targetSeenAt;
         private bool _isOver, _isPaused;
         private Kept? _kept;
+        private OwnOrder? _pressedF; // the last time. It is no order here: whether it does anything, only the server says
         private Vec2 _before; // where it stood when the last tick began. It is drawn between that and where it stands now
         private readonly List<Slide> _slides = new List<Slide>(); // what is left of them together is how far the drawn place is from the right one
         private long _nowMs;
@@ -154,9 +155,11 @@ namespace Relay.Client
         {
             order.Tick = _world.Tick;
             if (_newest != null) order.TargetPlace = PlaceOf(_newest, order.TargetId);
-            if (SendTick != null) order.Lead = _clock.Lead;
             _orders.Add(order);
         }
+
+        /// <summary>The server may take away a skill that waits because of it.</summary>
+        internal void PressF(OwnOrder order) => _pressedF = order;
 
         /// <summary>It was replaced before it was sent.</summary>
         internal void Withdraw(OwnOrder order) => _orders.Remove(order);
@@ -164,6 +167,9 @@ namespace Relay.Client
         internal void Hear(OrderRefusedMessage refused)
         {
             if (_kept?.Order.Sequence == refused.Sequence) _kept = null;
+            // It usually comes before the snapshot that has read the order, and that one cannot tell a press just in time from one a tick too early.
+            foreach (var order in _orders)
+                if (order.Sequence == refused.Sequence) order.IsRefused = true;
         }
 
         /// <summary>The match has ended. What is drawn is what the server said last.</summary>
@@ -322,6 +328,7 @@ namespace Relay.Client
             {
                 if (order.IsDone || order.Tick > _world.Tick) continue;
                 order.IsDone = true;
+                if (order.Sequence == 0) order.SentAt = ClockOf(_nowMs);
                 // As the server: someone who is not seen is nobody.
                 int target = Math.Max(IdOf(order.TargetId), EntityIds.None);
                 _commands.Add(new StampedCommand(_world.Tick, new Command(_seat, ++_sequence, 0, order.Verb, target, order.Aim.X, order.Aim.Y)));
@@ -339,29 +346,34 @@ namespace Relay.Client
             {
                 if (order.Sequence == 0 || order.Sequence > snapshot.LastSequence) break;
                 answered++;
-                // The snapshot before did not know it yet, so it was carried out on one of the two ticks in between. Here too, or not?
-                if (order.Lead is double lead && earlier != null && snapshot.Tick - earlier.Tick == SnapshotEveryTicks)
-                    _clock.HeardAnswer(lead + Math.Max(earlier.Tick, Math.Min(snapshot.Tick - 1, order.Tick)) - order.Tick);
+                // The snapshot before did not know it yet, so it was carried out in between.
+                if (order.SentAt is double sentAt && earlier?.Tick > 0) _clock.HeardAnswer(sentAt, earlier.Tick, snapshot.Tick);
 
                 if (order.Verb == Verb.AttackTarget) (_targetId, _targetSeenAt) = (order.TargetId, order.TargetPlace);
                 else if (order.Verb != Verb.Move) Read(order, earlier?.Tick ?? 0, snapshot);
             }
             _orders.RemoveRange(0, answered);
             if (snapshot.Own!.OrderTargetId != EntityIds.None) _targetId = snapshot.Own.OrderTargetId;
-            if (_kept != null && !Waits(_kept, snapshot)) _kept = null;
+            if (_kept != null && (!Waits(_kept, snapshot) || IsTakenByF(_kept, snapshot))) _kept = null;
         }
 
         /// <summary>The server has read this skill, stop, hold or recall. One it refuses leaves alone what waited before.</summary>
         private void Read(OwnOrder order, int readFrom, SnapshotMessage snapshot)
         {
+            if (order.IsRefused) return;
             if (!(AbilitySlots.Of(order.Verb) is AbilitySlot slot))
             {
-                _kept = null;
+                // It is refused in the middle of a cast, for example, and one that runs already does not begin again.
+                if (order.Verb != Verb.Recall || Told.RecallStartTick >= readFrom) _kept = null;
                 return;
             }
             var kept = new Kept(order, readFrom, snapshot.Tick - 1);
             if (HasStarted(kept, slot, snapshot) || Waits(kept, snapshot)) _kept = kept;
         }
+
+        /// <summary>He claims the Smith, so F has taken away what waited before it, as a stop order does (SmithStage.Halt). The snapshot already says that he stands still.</summary>
+        private bool IsTakenByF(Kept kept, SnapshotMessage snapshot) =>
+            _pressedF != null && _pressedF.Sequence > kept.Order.Sequence && _pressedF.Sequence <= snapshot.LastSequence && snapshot.Smith?.Claims.Any(c => c.HeroId == _seat + 1) == true;
 
         private bool HasStarted(Kept kept, AbilitySlot slot, SnapshotMessage snapshot)
         {
@@ -379,9 +391,9 @@ namespace Relay.Client
             var hero = _rules.Heroes[_seat];
             var slot = AbilitySlots.Of(kept.Order.Verb)!.Value;
             var own = snapshot.Own!;
-            if (!(hero.Ability(slot) is AbilityDef ability) || kept.ReadTo < ability.UnlockTick || HasStarted(kept, slot, snapshot)) return false;
+            if (!(hero.Ability(slot) is AbilityDef ability) || snapshot.Own!.Abilities[(int)slot].IsLocked || HasStarted(kept, slot, snapshot)) return false;
             var state = own.Abilities[(int)slot];
-            int held = own.Cast is CastSnapshot cast ? KeptCasts.HeldUntil(hero, cast.Slot, cast.StartTick, cast.DashStopped) : 0;
+            int held = own.Cast is CastSnapshot cast ? KeptCasts.HeldUntil(hero, cast.Slot, cast.StartTick) : 0;
             int stunned = 0, disabled = 0;
             foreach (var status in own.Statuses)
             {
@@ -390,7 +402,7 @@ namespace Relay.Client
             }
             // Refused at the press, or later. The message about that can be later than the snapshot.
             var why = kept.Through is int through
-                ? KeptCasts.WhyNoLonger(snapshot.Tick, through, held, stunned, disabled, state)
+                ? KeptCasts.WhyNoLonger(through, held, stunned, disabled)
                 : KeptCasts.WhyNot(kept.ReadTo, held, disabled, state);
             if (why.HasValue) return false;
             kept.Through ??= disabled;
@@ -398,15 +410,25 @@ namespace Relay.Client
             return Math.Max(KeptCasts.FreeAt(held, disabled, state), kept.ReadTo + 1) >= snapshot.Tick;
         }
 
+        private BagSnapshot _bag = BagSnapshot.Empty; // that he carries in the small world
+
         /// <summary>Makes the small world exactly what this snapshot says. Whoever is not in it is not in the way either.</summary>
         private void Load(SnapshotMessage snapshot)
         {
             _world.Tick = snapshot.Tick;
             _units.Load(snapshot.Match);
+            // Whose they are does not matter here, and nothing but the next snapshot says that one is gone too early.
+            _world.SetRamparts(snapshot.Ramparts.Select(r => new Rampart(r.Team, EntityIds.None, 0, r.Place, Direction.From(r.Aim), r.LengthMm, r.WidthMm, r.RiseTick, r.EndTick)).ToArray());
             foreach (var hero in _world.Heroes)
             {
                 Clear(hero);
                 if (!(snapshot.Find(hero.EntityId) is HeroSnapshot seen)) continue;
+                hero.RaiseTo(seen.Level);
+                if (hero.Seat == _seat && snapshot.Match?.Bag is BagSnapshot bag && !bag.Equals(_bag))
+                {
+                    _bag = bag;
+                    hero.Carry(new HeroBag(bag.Slots, bag.SpentGold)); // his numbers follow from it
+                }
                 hero.Hp = seen.Hp;
                 hero.BrushRevealEndTick = int.MaxValue; // whoever is shown is seen, also in brush
                 hero.Position = seen.Position;

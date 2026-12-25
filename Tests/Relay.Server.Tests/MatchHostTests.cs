@@ -226,7 +226,7 @@ namespace Relay.Server.Tests
                 Assert.Equal(MatchOutcome.BlueWins, c.Finish!.Outcome);
                 Assert.Equal(c.Finish.Tick, c.Snapshots.Last().Tick);
                 Assert.Equal(0, c.Snapshots.Last().Find(4)!.Value.Hp);
-                Assert.Equal(new[] { 100, 50 }, c.Received.OfType<CombatEventMessage>().Where(e => e.Kind == SimEventKind.Damage).Select(e => e.Amount));
+                Assert.Equal(new[] { 80, 70 }, c.Received.OfType<CombatEventMessage>().Where(e => e.Kind == SimEventKind.Damage).Select(e => e.Amount));
             });
         }
 

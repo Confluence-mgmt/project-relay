@@ -41,6 +41,9 @@ namespace Relay.Sim
         /// <summary>On its way to the fountain, until it is full again.</summary>
         public bool IsGoingHome { get; internal set; }
 
+        /// <summary>The same, only to buy something.</summary>
+        public bool IsGoingShopping { get; internal set; }
+
         /// <summary>It does not try to recall before this tick: the last try was a moment ago, and it is still not home.</summary>
         internal int NextRecallTick { get; set; }
 
@@ -98,15 +101,15 @@ namespace Relay.Sim
             _step[foe].X * ticks / Simulation.TicksPerSecond, _step[foe].Y * ticks / Simulation.TicksPerSecond);
 
         /// <summary>As far as it knows. What it did not see, or has not had time to notice, it takes for ready.</summary>
-        internal bool IsReady(int foe, AbilitySlot slot, AbilityDef ability, int tick, int reactionTicks)
+        internal bool IsReady(int foe, int level, AbilitySlot slot, AbilityDef ability, int tick, int reactionTicks)
         {
             int cast = _castAt[foe, (int)slot];
-            return tick >= ability.UnlockTick && (cast < 0 || tick < cast + reactionTicks || tick >= cast + ability.CooldownTicks);
+            return level >= ability.FromLevel && (cast < 0 || tick < cast + reactionTicks || tick >= cast + ability.CooldownTicks);
         }
 
         /// <summary>The same of a friend. No player is told the cooldowns of the others in his team, so a bot has to watch them too.</summary>
-        internal bool IsFriendReady(int friend, AbilitySlot slot, AbilityDef ability, int tick, int reactionTicks) =>
-            IsReady(Foes + friend, slot, ability, tick, reactionTicks);
+        internal bool IsFriendReady(in SeenHero friend, AbilitySlot slot, AbilityDef ability, int tick, int reactionTicks) =>
+            IsReady(Foes + friend.Index, friend.Level, slot, ability, tick, reactionTicks);
 
         /// <summary>Looks at its own buttons.</summary>
         internal void Look(OwnHero own, HeroDef def, int tick, BotSkill skill)

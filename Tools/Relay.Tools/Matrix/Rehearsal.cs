@@ -7,7 +7,7 @@ namespace Relay.Tools.Matrix
     /// <summary>
     /// Three heroes that do not exist, to see beforehand what a roster of six costs in time and in verdicts. They have what the next real ones will
     /// have, as far as the rules know it today: a zone is a circle around himself that strikes again and again, a blink is a dash of
-    /// one tick, and there is no heal, so the healer has a long brace instead.
+    /// one tick, and there is no heal, so the healer has a long block instead.
     /// </summary>
     public static class Rehearsal
     {
@@ -27,7 +27,7 @@ namespace Relay.Tools.Matrix
 
         private static readonly HeroDef Healer = new HeroDef(1_150, 5_100, 500, new BasicAttackDef(62, 6_500, 30, 8, 16_000),
             q: new AbilityDef(210, 13, shot: new ShotDef(7, 90, 1_000, 8_500, 18_000, true, 0, 60)),
-            w: new AbilityDef(420, 48, walkingBp: 8_000, guard: new GuardDef(6, 180, brace: new BraceDef(40, 5_000))),
+            w: new AbilityDef(420, 48, walkingBp: 8_000, guard: new GuardDef(48, 180, isHeld: true, laterTakenBp: 5_000)),
             e: new AbilityDef(300, 14, strikes: new StrikeDef(8, 1, 0, 60, 3_500, 60, new HitStatus(StatusKind.Stun, 0, 18))),
             r: new AbilityDef(1_800, 24, strikes: new StrikeDef(18, 1, 0, 150, 6_000, 180, new HitStatus(StatusKind.Slow, 4_000, 45))));
 

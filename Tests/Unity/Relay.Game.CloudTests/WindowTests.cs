@@ -184,7 +184,7 @@ namespace Relay.Game.Tests
         }
 
         /// <summary>
-        /// The kit that counts is the one the server names, whatever the window was started with: only practice has R at once. Until T-091 no
+        /// The kit that counts is the one the server names, whatever the window was started with: only practice has R at once, in the real one it comes with level 3. Until T-091 no
         /// message said it, and the start script had to tell both the same.
         /// </summary>
         [TestCase("practice", true)]
@@ -194,8 +194,11 @@ namespace Relay.Game.Tests
             screen = new GameObject("Another").AddComponent<DuelScreen>();
             screen.Open(UnityEngine.Object.FindAnyObjectByType<RelayCamera>(), new Material(new Shader()), LaunchOptions.Read(new[] { LaunchOptions.KitArgument, kit == "real" ? "practice" : "real" }));
             Join(new LineUp(Enumerable.Repeat(new SeatEntry(HeroKind.Jinwoo), 6).ToArray(), isPractice: kit == "practice"));
+            if (!hasKick) Server.Mine = FakeServer.Own(h => h.Abilities[(int)AbilitySlot.R] = default);
             Server.Show(100, FakeServer.Six(FakeServer.Hero(Me, 0, 0)));
             Engine.Frame();
+            var words = Engine.Writing.Select(w => w.Text).ToArray();
+            Assert.AreEqual((!hasKick, !hasKick), (words.Contains("at level"), words.Contains("3")), "The button says when it opens.");
             Keyboard.current.rKey.wasPressedThisFrame = true;
             for (int i = 0; i < 6; i++) Engine.Frame();
             Assert.AreEqual(hasKick, screen.Session.Client.Own.Cast.HasValue);

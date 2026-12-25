@@ -61,6 +61,14 @@ namespace Relay.Sim.Tests.World
                 Visit(inner, filled, set, path, checksum, visited, missed, empty);
                 set(value);
             }
+            else if (type == typeof(HeroStats))
+            {
+                Try(StatTable.Heroes.First(h => h != value), value, checksum()); // it never changes, but it can be another one
+            }
+            else if (path.Contains("._sheet") || path.EndsWith("].Along"))
+            {
+                // These only follow from other fields: the sheet from level and items (BuyingTests.The_sheet_always_follows), the way along a rampart from its aim and place.
+            }
             else if (type.IsPrimitive || type.IsEnum)
             {
                 Try(Changed(type, value!), value, checksum());

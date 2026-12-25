@@ -19,6 +19,9 @@ namespace UnityEngine
         public static event LogCallback logMessageReceived;
         public static bool isEditor => true;
         public static string unityVersion => "";
+
+        /// <summary>Where a player's own files are. Here nobody has any.</summary>
+        public static string persistentDataPath { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "relay-nobody-" + System.Guid.NewGuid().ToString("N"));
         public static bool isFocused { get; set; } = true; // a test may take it away
         public static int targetFrameRate { get; set; }
         public static void Quit(int exitCode) { }
@@ -103,6 +106,6 @@ namespace UnityEngine
         public static GUISkin skin => Event.current != null ? OnlySkin : throw new ArgumentException("You can only call GUI functions from inside OnGUI.");
 
         public static void DrawTexture(Rect position, Texture image, ScaleMode scaleMode, bool alphaBlend, float imageAspect, Color color, float borderWidth, float borderRadius) =>
-            Engine.Writing.Add(new DrawnBox(position, null, 0, color, null, borderWidth, borderRadius));
+            Engine.Writing.Add(new DrawnBox(position, null, 0, color, null, borderWidth, borderRadius, picture: string.IsNullOrEmpty(image.name) ? null : image.name));
     }
 }

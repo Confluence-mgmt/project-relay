@@ -177,6 +177,7 @@ namespace Relay.Sim.Tests.Bots
                 var world = simulation.World;
                 world.Heroes[0].Position = new Vec2(-4_500, 26_000);
                 world.Heroes[3].Position = new Vec2(4_500, 26_000);
+                world.Heroes[0].Trade(bag => bag.Buy(ItemId.IronSpike, 0, isOpen: true)); // or he would buy while he is dead
                 var bots = new MatchBots(Map, new[] { new BotPlayer(0, BotRole.UpperLane, BotSkill.Exact, seed, "a", new[] { new Statue() }) });
                 for (int tick = 0; tick < 80; tick++)
                 {
@@ -233,7 +234,7 @@ namespace Relay.Sim.Tests.Bots
         [Fact]
         public void Braum_charges_blocks_and_strikes_back()
         {
-            // Six of them for five minutes. He charges at people, and what he blocks sets him free: he acts before his brace is over (ruling R72).
+            // Six of them for five minutes. He charges at people, and he may act out of his block at any time (ruling R116).
             var world = new WorldState(9, Enumerable.Repeat(BraumKit.Hero, 6).ToArray());
             var simulation = new Simulation(world, Map);
             var bots = new MatchBots(Map, Enumerable.Range(0, 6).Select(s => new BotPlayer(s, MatchBots.RoleOf(s), BotSkill.Exact, 9, $"p{s}")).ToArray());
@@ -246,14 +247,14 @@ namespace Relay.Sim.Tests.Bots
             }
             Assert.True(stuns >= 3 && sweeps >= 30, $"{stuns} stuns, {sweeps} sweeps");
 
-            Assert.True(TeamView.Of(Freed(false), Map, Team.Blue).Own[0].IsBusy);
-            Assert.False(TeamView.Of(Freed(true), Map, Team.Blue).Own[0].IsBusy);
+            Assert.True(TeamView.Of(In(AbilitySlot.Q), Map, Team.Blue).Own[0].IsBusy);
+            Assert.False(TeamView.Of(In(AbilitySlot.W), Map, Team.Blue).Own[0].IsBusy);
 
-            WorldState Freed(bool isBlocked)
+            WorldState In(AbilitySlot slot)
             {
                 var one = new WorldState(9, Enumerable.Repeat(BraumKit.Hero, 6).ToArray());
                 one.Place(TestField.Crossroads);
-                one.Heroes[0].Cast = new ActiveCast(1, AbilitySlot.W, 0, Direction.From(new Vec2(1, 0)), dashStopped: isBlocked);
+                one.Heroes[0].Cast = new ActiveCast(1, slot, 0, Direction.From(new Vec2(1, 0)));
                 return one;
             }
         }
@@ -293,8 +294,8 @@ namespace Relay.Sim.Tests.Bots
                 hero.AttackReadyTick = world.Tick + 99;
                 if (!hero.IsAlive || Sees(world, team, world.UnitAt(hero.Seat))) continue;
                 heroes++;
+                hero.RaiseTo(6);
                 hero.Hp = 1;
-                hero.Rank = 6;
                 hero.Position += new Vec2(0, 1);
                 if (Sees(other, team, other.UnitAt(hero.Seat))) hero.Position -= new Vec2(0, 1);
                 hero.Cast = new ActiveCast(999, AbilitySlot.R, world.Tick, Direction.From(new Vec2(0, 1)));

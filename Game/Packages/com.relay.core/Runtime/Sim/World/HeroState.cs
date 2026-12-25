@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Relay.Sim
 {
@@ -14,14 +15,14 @@ namespace Relay.Sim
             Seat = seat;
             Team = Crossroads.TeamOf(seat);
             Def = def;
-            Hp = def.MaxHp;
+            Hp = HighestMaxHp = MaxHp;
             Position = Crossroads.SpawnOf(seat);
             Facing = Crossroads.StartFacingOf(seat);
             Abilities = new AbilityState[AbilitySlots.Count];
             for (int slot = 0; slot < Abilities.Length; slot++)
             {
                 AbilityDef? ability = def.Ability((AbilitySlot)slot);
-                Abilities[slot] = new AbilityState(ability?.Charges ?? 0, 0, ability?.UnlockTick ?? 0);
+                Abilities[slot] = new AbilityState(ability?.FromLevel <= 1 ? ability.Charges : 0, 0, 0);
             }
         }
 
@@ -33,11 +34,94 @@ namespace Relay.Sim
         /// <summary>From 0 to <see cref="MaxHp"/>. 0 means dead.</summary>
         public int Hp { get; set; }
 
-        /// <summary>From 0 to <see cref="RankRules.MaxRank"/>. The economy stage raises it, together with <see cref="Hp"/> (<see cref="RankRules.HpAfterRankChange"/>).</summary>
-        public int Rank { get; set; }
+        /// <summary>All of it, also from before his death. Only <see cref="Gain"/> changes it.</summary>
+        public HeroLevel Experience { get; private set; }
 
-        /// <summary>What the hero has, and what its rank adds.</summary>
-        public int MaxHp => Def.MaxHp + (Rank == 0 ? 0 : RankRules.MaxHpBonus(Rank));
+        /// <summary>From 1 to <see cref="StatTable.MostLevel"/>.</summary>
+        public int Level => Experience.Level;
+
+        /// <summary>
+        /// All his stats now, from his level and his items. Null for a hero of a test without any (<see cref="HeroDef.Stats"/>). It follows from the rest of
+        /// this state: it is only kept until one of the two changes, because it is asked for many times a tick.
+        /// </summary>
+        public StatSheet? Sheet
+        {
+            get
+            {
+                if (Def.Stats == null || Bag.IsEmpty) return Def.Stats?.At(Level);
+                if (_sheet?.Level != Level || !ReferenceEquals(_sheetSlots, Bag.Slots))
+                {
+                    var sources = new List<StatStack>();
+                    Bag.AddStats(sources);
+                    (_sheet, _sheetSlots) = (new StatSheet(Def.Stats, Level, sources), Bag.Slots);
+                }
+                return _sheet;
+            }
+        }
+
+        private StatSheet? _sheet;
+        private IReadOnlyList<ItemId>? _sheetSlots; // each change of a bag makes new ones
+
+        /// <summary>His items and what he has spent. Change it only through <see cref="Trade"/>, which keeps his health right.</summary>
+        public HeroBag Bag { get; private set; } = new HeroBag();
+
+        /// <summary>He buys, sells or takes back. More health heals by what is above the most he ever had in this life, less only cuts off.</summary>
+        public ShopRefusal Trade(Func<HeroBag, ShopRefusal> what)
+        {
+            var refusal = what(Bag);
+            if (refusal == ShopRefusal.None) (Hp, HighestMaxHp) = StatFormulas.HealthAfterChange(Hp, HighestMaxHp, MaxHp);
+            return refusal;
+        }
+
+        /// <summary>For a client, which has the bag from the server.</summary>
+        public void Carry(HeroBag bag) => Bag = bag;
+
+        public int MaxHp => Sheet?[StatKind.Health] ?? Def.MaxHp;
+
+        /// <summary>The largest <see cref="MaxHp"/> since he came to life. Only what is above it heals him (docs/design/STATS.md, "When max health changes").</summary>
+        public int HighestMaxHp { get; private set; }
+
+        /// <summary>More experience, at the end of a tick. He may be dead: then he goes up too, and stays dead.</summary>
+        /// <returns>How many levels he went up.</returns>
+        public int Gain(int hundredths)
+        {
+            int before = Level;
+            var (next, gained) = Experience.Add(hundredths);
+            Experience = next;
+            if (gained == 0) return 0;
+            for (int slot = 0; slot < Abilities.Length; slot++)
+                if (Def.Ability((AbilitySlot)slot) is AbilityDef ability && ability.FromLevel > before && ability.FromLevel <= Level) Abilities[slot] = new AbilityState(ability.Charges, 0, 0);
+            (Hp, HighestMaxHp) = StatFormulas.HealthAfterChange(Hp, HighestMaxHp, MaxHp);
+            return gained;
+        }
+
+        /// <summary>For tests, tools, and a client that only knows his level: as much experience as this level needs at least.</summary>
+        public void RaiseTo(int level)
+        {
+            if (level > Level) Gain(100 * StatTable.ExperienceForLevel[LevelRules.Checked(level) - 1] - Experience.Hundredths);
+        }
+
+        /// <summary>He comes back to life, with everything.</summary>
+        internal void Revive() => Hp = HighestMaxHp = MaxHp;
+
+        /// <summary>His armor or magic resist. 0 against true damage.</summary>
+        public int ResistTo(HitKind kind) => ResistOf(Sheet, kind);
+
+        internal static int ResistOf(StatSheet? sheet, HitKind kind) => sheet == null || kind == HitKind.True ? 0 : sheet[kind == HitKind.Physical ? StatKind.Armor : StatKind.MagicResist];
+
+        /// <summary>What his basic does before defence.</summary>
+        public int BasicDamage => Sheet?.Basic ?? Def.Basic.Damage;
+
+        /// <summary>What this part of a button does now, before defence, and which kind it is.</summary>
+        /// <param name="first">At level 1. It counts for a hero without stats.</param>
+        public (int Damage, HitKind Kind) DamageOf(AmountId id, int first) => DamageOf(Sheet, id, first);
+
+        internal static (int Damage, HitKind Kind) DamageOf(StatSheet? sheet, AmountId id, int first)
+        {
+            if (sheet == null) return (first, HitKind.Physical);
+            var amount = sheet.Hero.Ability(id);
+            return (sheet.AmountOf(amount), amount.Hit!.Value);
+        }
 
         /// <summary>
         /// False from the moment HP reaches 0, also for the rest of that tick (SPEC section 38):
@@ -127,6 +211,9 @@ namespace Relay.Sim
         /// </summary>
         public BufferedCast? BufferedCast { get; set; }
 
+        /// <summary>F, pressed a few ticks ago at a Smith who did not kneel yet. When he does in time, it claims him (ruling R27).</summary>
+        public ClaimPress? WaitingClaim { get; set; }
+
         /// <summary>The one that ends first comes first, so that is the order in which they break. Equal ends: the older one first.</summary>
         public Shield[] Shields { get; set; } = Array.Empty<Shield>();
 
@@ -168,8 +255,7 @@ namespace Relay.Sim
         public int ImmuneEndTick { get; set; }
 
         /// <summary>
-        /// What this hero's damage is multiplied by now, in basis points, without its <see cref="Rank"/>, which does not count against
-        /// everyone. Read both when a hit or shot is released.
+        /// What this hero's damage is multiplied by now, in basis points. Read it when a hit or shot is released.
         /// </summary>
         public int AttackerBp => DamageFormula.FullBp + (DamageBuff?.BonusBp ?? 0);
 
@@ -215,6 +301,8 @@ namespace Relay.Sim
             clone.Route = (Vec2[])Route.Clone();
             clone.Shields = (Shield[])Shields.Clone();
             clone.Statuses = (Status[])Statuses.Clone();
+            clone.Bag = Bag.Clone();
+            (clone._sheet, clone._sheetSlots) = (null, null);
             return clone;
         }
 
@@ -226,7 +314,9 @@ namespace Relay.Sim
             hasher.Add((int)Team);
             Def.WriteTo(hasher);
             hasher.Add(Hp);
-            hasher.Add(Rank);
+            Experience.WriteTo(hasher);
+            hasher.Add(HighestMaxHp);
+            Bag.WriteTo(hasher);
             Add(hasher, Position);
             Add(hasher, MoveRemainder);
             hasher.Add(Facing.X);
@@ -254,6 +344,8 @@ namespace Relay.Sim
             Cast?.WriteTo(hasher);
             hasher.Add(BufferedCast.HasValue);
             BufferedCast?.WriteTo(hasher);
+            hasher.Add(WaitingClaim.HasValue);
+            WaitingClaim?.WriteTo(hasher);
             hasher.AddLength(Shields.Length);
             foreach (var shield in Shields) shield.WriteTo(hasher);
             hasher.AddLength(Statuses.Length);

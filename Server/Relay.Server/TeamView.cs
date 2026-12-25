@@ -25,6 +25,7 @@ namespace Relay.Server
         private readonly HashSet<int> _seen = new HashSet<int>(); // the real ids
         private readonly HashSet<int> _seenBefore = new HashSet<int>(); // the same when the last tick began
         private readonly List<Viewer> _fallenViewers = new List<Viewer>();
+        private readonly int?[] _maxHp = new int?[WorldState.SeatCount]; // by seat, as last seen on him alive
         private readonly UnitNames _names = new UnitNames();
         private readonly List<(UnitSnapshot Unit, int GoneTick)> _corpses = new List<(UnitSnapshot, int)>();
         private List<UnitSnapshot> _units = new List<UnitSnapshot>(); // all it sees, in the order of their names
@@ -32,7 +33,7 @@ namespace Relay.Server
         // The numbers of the match go up with everything anyone does. A gap in them would tell a player that someone he does not
         // see is attacking. So each team gets numbers of its own, handed out when it first hears of something.
         private readonly Dictionary<(int CastId, bool IsNameless), int> _castNames = new Dictionary<(int, bool), int>();
-        private int _lastEventNumber;
+        private int _lastEventNumber, _lastSmithEvent;
         private readonly int[] _lastAnnouncement = new int[WorldState.SeatCount]; // each player has his own, because gold is his alone
 
         /// <param name="team">Whose view.</param>
@@ -78,6 +79,8 @@ namespace Relay.Server
                 var unit = world.UnitAt(i);
                 if (Sees(world, unit)) _seen.Add(unit.Id);
             }
+            foreach (var hero in world.Heroes)
+                if (hero.IsAlive && _seen.Contains(hero.EntityId)) _maxHp[hero.Seat] = hero.MaxHp;
             NoteDeaths(world, deaths);
             ListUnits(world);
         }
@@ -95,9 +98,13 @@ namespace Relay.Server
         {
             if (TeamSight.Sees(world, _sight, Team, place, isRevealed)) return true;
             foreach (var viewer in _fallenViewers)
-                if (_sight.CanSee(viewer, place, isRevealed)) return true;
+                if (TeamSight.CanSee(world, _sight, viewer, place, isRevealed)) return true;
             return false;
         }
+
+        /// <summary>Whoever fell on this tick still sees them, as he sees everything else of it.</summary>
+        private bool Sees(WorldState world, Rampart rampart) =>
+            TeamSight.Sees(world, _sight, Team, rampart) || _fallenViewers.Exists(v => TeamSight.CanSee(world, _sight, v, rampart));
 
         private void NoteDeaths(WorldState world, IReadOnlyList<UnitDeath> deaths)
         {
@@ -146,8 +153,8 @@ namespace Relay.Server
         private UnitAttack? AttackOf(int unitId, bool isAlive) =>
             isAlive && _attacks.Of(unitId) is UnitAttack attack ? new UnitAttack(Name(attack.TargetId), attack.LandTick) : (UnitAttack?)null;
 
-        /// <summary>True for the own team, for structures, and for others in sight. By the real id.</summary>
-        public bool Sees(int entityId) => _seen.Contains(entityId);
+        /// <summary>True for the own team, for structures, for the Smith, whom everybody sees, and for others in sight. By the real id.</summary>
+        public bool Sees(int entityId) => entityId == EntityIds.Smith || _seen.Contains(entityId);
 
         /// <summary>
         /// The real id of someone a player names in an order. <see cref="EntityIds.None"/> for anyone who is not seen now, so the player gets the same
@@ -186,6 +193,30 @@ namespace Relay.Server
 
         private static bool IsLaneUnit(int id) => EntityIds.IsMinion(id) || EntityIds.IsStructure(id);
 
+        /// <summary>What this team is told of the Smith. Null when that is nothing.</summary>
+        public SmithEventMessage? Tell(SmithEvent said, int tick)
+        {
+            switch (said.Kind)
+            {
+                // SPEC sections 10 and 38: the line, the seals, the return and the claim are for both sides, also when they name someone in the fog.
+                case SmithEventKind.Warned:
+                case SmithEventKind.Spawned:
+                case SmithEventKind.WindupStarted:
+                case SmithEventKind.WindupSkipped:
+                case SmithEventKind.AimLocked:
+                case SmithEventKind.WaveLeft:
+                case SmithEventKind.SealBroken:
+                case SmithEventKind.Kneeled:
+                case SmithEventKind.ReturnLeft:
+                case SmithEventKind.ClaimStarted:
+                case SmithEventKind.ClaimBroken:
+                case SmithEventKind.Claimed:
+                case SmithEventKind.Expired: return SmithEventMessage.From(tick, ++_lastSmithEvent, said);
+                // A new kind is told to nobody until someone has thought about who may know.
+                default: return null;
+            }
+        }
+
         /// <summary>What one player of this team is told of an announcement. Null when that is nothing.</summary>
         public AnnouncementMessage? Tell(MatchEvent e, int seat)
         {
@@ -213,7 +244,7 @@ namespace Relay.Server
                 case MatchEventKind.CampGotHome:
                 case MatchEventKind.SlamStarted:
                 case MatchEventKind.SlamLanded:
-                case MatchEventKind.RankReached: return Sees(e.UnitId);
+                case MatchEventKind.LevelReached: return Sees(e.UnitId);
                 // A fountain heals twice a second. The HP bar shows that. An enemy who comes out of his jungle healed gives no reason for it.
                 case MatchEventKind.Healed: return EntityIds.IsCamp(e.OtherId) && Sees(e.UnitId) && (IsOwnHero(e.UnitId) || Sees(e.OtherId));
                 // What nothing died for comes every second and is in the snapshots.
@@ -244,16 +275,27 @@ namespace Relay.Server
                 bool isImmune = world.Tick < h.ImmuneEndTick;
                 return h.Windup is AttackWindup windup
                     ? HeroSnapshot.From(h, CastName(windup.CastId, false), Name(windup.TargetId), isImmune)
-                    : HeroSnapshot.From(h, 0, EntityIds.None, isImmune);
+                    : HeroSnapshot.From(h, 0, EntityIds.None, isImmune, MaxHpOf(h));
             }).ToArray();
             int castId = own.Cast is ActiveCast cast ? CastName(cast.CastId, false) : 0;
             var mine = OwnSnapshot.From(own, castId, Name(own.OrderTargetId));
-            if (!hasUnits) return new SnapshotMessage(world.Tick, lastSequence, heroes, mine);
+            // Only a wrong rule could raise more of them than fit. Then the oldest ones count.
+            var ramparts = world.Ramparts.Where(r => Sees(world, r)).Take(SnapshotMessage.MaxRamparts).Select(r => RampartSnapshot.From(r)).ToArray();
+            if (!hasUnits) return new SnapshotMessage(world.Tick, lastSequence, heroes, mine, ramparts: ramparts);
 
-            SnapshotMessage With(IReadOnlyList<UnitSnapshot> units) => new SnapshotMessage(world.Tick, lastSequence, heroes, mine, MatchOf(world, seat, units));
+            var smith = SmithSnapshot.From(world.SmithMemory, world.Tick);
+            SnapshotMessage With(IReadOnlyList<UnitSnapshot> units) => new SnapshotMessage(world.Tick, lastSequence, heroes, mine, MatchOf(world, seat, units), ramparts, smith);
             var all = With(_units);
             return _units.Count <= MatchSnapshot.MaxUnits && MessageCodec.Fits(all) ? all : With(Nearest(own.Position, count => MessageCodec.Fits(With(NearestOf(own.Position, count)))));
         }
+
+        /// <summary>
+        /// An enemy who lies dead may be buying (docs/design/ITEMS.md). So until he is seen alive again he keeps the max health that this team last saw on him, as he
+        /// keeps his items in <see cref="ScoreSheet"/>. Whoever was never seen alive has what his level gives.
+        /// </summary>
+        private int MaxHpOf(HeroState hero) =>
+            hero.Team == Team || hero.IsAlive ? hero.MaxHp
+            : _maxHp[hero.Seat] ?? (hero.Def.Stats is HeroStats stats ? new StatSheet(stats, hero.Level, Array.Empty<StatStack>())[StatKind.Health] : hero.Def.MaxHp);
 
         /// <summary>As many as fit, for a fight that is bigger than a packet. Gates and camps first, then the living minions nearest to the player's own hero, then the dead ones.</summary>
         private IReadOnlyList<UnitSnapshot> Nearest(Vec2 place, Predicate<int> fits)
@@ -279,7 +321,7 @@ namespace Relay.Server
                 var timer = c.State.TimerFor(Team);
                 return new CampTimerSnapshot(c.Id, timer.Kind, timer.ReturnTick);
             });
-            return new MatchSnapshot(MatchBooks.GoldOf(world, seat), MatchBooks.PhaseOf(world), timers, MatchBooks.ReturnsOf(world), units);
+            return new MatchSnapshot(MatchBooks.GoldOf(world, seat), MatchBooks.PhaseOf(world), timers, MatchBooks.ReturnsOf(world), units, BagSnapshot.From(world.Heroes[seat].Bag));
         }
 
         private int Name(int entityId) => Sees(entityId) ? _names.NameOf(entityId) : EntityIds.None;

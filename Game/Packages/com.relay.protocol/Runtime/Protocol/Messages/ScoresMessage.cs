@@ -8,13 +8,14 @@ namespace Relay.Protocol
     /// <summary>What one hero did in the match, as far as the receiver may know it. Null is what he is not told.</summary>
     public readonly struct ScoreEntry
     {
-        public ScoreEntry(int takedowns, int deaths, int assists, int? lastHits = null, FinalScore? final = null)
+        public ScoreEntry(int takedowns, int deaths, int assists, int? lastHits = null, FinalScore? final = null, IReadOnlyList<ItemId>? items = null)
         {
             Takedowns = takedowns;
             Deaths = deaths;
             Assists = assists;
             LastHits = lastHits;
             Final = final;
+            Items = items?.ToArray() ?? BagSnapshot.Empty.Slots;
         }
 
         // Public, as every death is (rulings R92 and R115).
@@ -25,6 +26,12 @@ namespace Relay.Protocol
         /// <summary>Minions and camps whose last hit was his. During the match only of the own team.</summary>
         public int? LastHits { get; }
 
+        /// <summary>
+        /// By slot. Of the own team as they are, of the others as they were when the team last saw him alive: a purchase out of sight betrays nothing. When
+        /// the match is over, as they are.
+        /// </summary>
+        public IReadOnlyList<ItemId> Items { get; }
+
         /// <summary>Only when the match is over.</summary>
         public FinalScore? Final { get; }
     }
@@ -32,14 +39,15 @@ namespace Relay.Protocol
     /// <summary>What nobody may know of the others before the end.</summary>
     public readonly struct FinalScore
     {
-        public FinalScore(int rank, int damage, int gold)
+        public FinalScore(int level, int damage, int gold)
         {
-            Rank = rank;
+            Level = level;
             Damage = damage;
             Gold = gold;
         }
 
-        public int Rank { get; }
+        /// <summary>From 1 to <see cref="StatTable.MostLevel"/>.</summary>
+        public int Level { get; }
 
         /// <summary>HP and shields he took from enemy heroes, an execute included.</summary>
         public int Damage { get; }
@@ -77,7 +85,7 @@ namespace Relay.Protocol
             for (int i = 0; i < _seats.Length; i++)
             {
                 ScoreEntry a = _seats[i], b = other._seats[i];
-                if (a.Takedowns != b.Takedowns || a.Deaths != b.Deaths || a.Assists != b.Assists || a.LastHits != b.LastHits) return false;
+                if (a.Takedowns != b.Takedowns || a.Deaths != b.Deaths || a.Assists != b.Assists || a.LastHits != b.LastHits || !a.Items.SequenceEqual(b.Items)) return false;
             }
             return true;
         }
@@ -88,7 +96,9 @@ namespace Relay.Protocol
             foreach (var seat in _seats)
             {
                 if (!IsCount(seat.Takedowns) || !IsCount(seat.Deaths) || !IsCount(seat.Assists) || !IsCount(seat.LastHits ?? 0)) return MessageRefusal.OutOfRange;
-                if (seat.Final is FinalScore f && (f.Rank < 0 || f.Rank > RankRules.MaxRank || f.Damage < 0 || f.Gold < 0)) return MessageRefusal.OutOfRange;
+                if (seat.Items.Count != ItemTable.SlotCount) return MessageRefusal.BadCount;
+                if (!BagSnapshot.AreItems(seat.Items)) return MessageRefusal.UnknownEnum;
+                if (seat.Final is FinalScore f && (f.Level < 1 || f.Level > StatTable.MostLevel || f.Damage < 0 || f.Gold < 0)) return MessageRefusal.OutOfRange;
                 if (seat.Final.HasValue != IsFinal || IsFinal && !seat.LastHits.HasValue) return MessageRefusal.Contradiction;
             }
             return MessageRefusal.None;
@@ -104,8 +114,9 @@ namespace Relay.Protocol
                 writer.WriteU16((ushort)seat.Assists);
                 writer.WriteBool(seat.LastHits.HasValue);
                 if (seat.LastHits is int lastHits) writer.WriteU16((ushort)lastHits);
+                foreach (var item in seat.Items) writer.WriteU8((byte)item);
                 if (!(seat.Final is FinalScore final)) continue;
-                writer.WriteU8((byte)final.Rank);
+                writer.WriteU8((byte)final.Level);
                 writer.WriteI32(final.Damage);
                 writer.WriteI32(final.Gold);
             }
@@ -119,13 +130,15 @@ namespace Relay.Protocol
             {
                 int takedowns = reader.ReadU16(), deaths = reader.ReadU16(), assists = reader.ReadU16();
                 int? lastHits = reader.ReadBool() ? reader.ReadU16() : (int?)null;
+                var items = new ItemId[ItemTable.SlotCount];
+                for (int slot = 0; slot < items.Length; slot++) items[slot] = (ItemId)reader.ReadU8();
                 FinalScore? final = null;
                 if (isFinal)
                 {
-                    int rank = reader.ReadU8(), damage = reader.ReadI32(), gold = reader.ReadI32();
-                    final = new FinalScore(rank, damage, gold);
+                    int level = reader.ReadU8(), damage = reader.ReadI32(), gold = reader.ReadI32();
+                    final = new FinalScore(level, damage, gold);
                 }
-                seats[i] = new ScoreEntry(takedowns, deaths, assists, lastHits, final);
+                seats[i] = new ScoreEntry(takedowns, deaths, assists, lastHits, final, items);
             }
             message = new ScoresMessage(seats, isFinal);
             return MessageRefusal.None;

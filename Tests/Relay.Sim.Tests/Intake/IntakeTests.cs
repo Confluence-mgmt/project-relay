@@ -43,6 +43,27 @@ namespace Relay.Sim.Tests.Intake
             }
         }
 
+        /// <summary>F and the buttons have one count for each player. The Smith's stage compares them to know which was pressed last (ruling R121).</summary>
+        [Fact]
+        public void F_counts_with_the_buttons()
+        {
+            var world = TestWorlds.New();
+            TickData With(params StampedCommand[] arrived)
+            {
+                var tick = new TickData(world, OpenTerrain.Instance, field: TestField.Crossroads);
+                new CommandIntake().Accept(world, arrived, tick);
+                return tick;
+            }
+            var tick = With(Cmd(0, 3, verb: Verb.CastE), Cmd(0, 2, verb: Verb.Claim), Cmd(1, 1, verb: Verb.Claim), Cmd(0, 1, verb: Verb.CastQ), Cmd(0, 4, verb: Verb.LetGo));
+            Assert.Equal(new[] { (0, 0, 1), (0, 0, 3) }, Keys(tick));
+            Assert.Equal(new[] { (0, 2, SmithOrderKind.Claim), (0, 4, SmithOrderKind.LetGo), (1, 1, SmithOrderKind.Claim) }, tick.SmithOrders.Select(o => (o.Seat, o.Sequence, o.Kind)));
+            Assert.Equal((4, 1), (world.Seats[0].LastSequence, world.Seats[1].LastSequence));
+            // A number is used once, whoever used it.
+            tick = With(Cmd(0, 4, verb: Verb.CastE), Cmd(0, 3, verb: Verb.Claim));
+            Assert.Empty(tick.Commands);
+            Assert.Empty(tick.SmithOrders);
+        }
+
         [Fact]
         public void Equal_keys_do_not_depend_on_arrival_order()
         {

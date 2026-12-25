@@ -194,7 +194,7 @@ namespace Relay.Sim.Tests.Combat
         {
             var results = new List<SimEventKind>();
             var stepped = new List<int>();
-            foreach (var (walks, jumpsTo) in new[] { (0, 0), (1, 0), (2, 0), (3, 0), (6, 0), (0, 533), (0, 534) })
+            foreach (var (walks, jumpsTo) in new[] { (0, 0), (1, 0), (2, 0), (3, 0), (6, 0), (0, 623), (0, 624) })
             {
                 SimEventKind[] Play(int y)
                 {

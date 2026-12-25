@@ -57,7 +57,8 @@ namespace Relay.Game
         /// <summary>How round the corners are, and how thick a line is.</summary>
         public const float Corner = 4f, Line = 2f;
 
-        public static Color Of(Relay.Sim.Team team) => team == Relay.Sim.Team.Blue ? Blue : Red;
+        /// <summary>Of a team, in the colours that the player can tell apart. <see cref="Red"/> itself also means danger.</summary>
+        public static Color Of(Relay.Sim.Team team) => team == Relay.Sim.Team.Blue ? TeamColours.Now.BlueInk : TeamColours.Now.RedInk;
 
         private static readonly Font[] Fonts = new Font[3];
         private static readonly string[] Files = { "Interface/Inter-Medium", "Interface/Inter-SemiBold", "Interface/Grenze-SemiBold" };

@@ -13,6 +13,7 @@ namespace Relay.Game
         public static readonly Color Pit = new Color(0.33f, 0.25f, 0.20f);
         public static readonly Color BrushFloor = new Color(0.30f, 0.45f, 0.18f);
         public static readonly Color BrushLeaf = new Color(0.45f, 0.68f, 0.22f);
+        // Of the teams, for usual eyes. Whatever belongs to a team asks Of.
         public static readonly Color Blue = new Color(0.15f, 0.42f, 1f);
         public static readonly Color Red = new Color(0.95f, 0.18f, 0.12f);
         public static readonly Color Dead = new Color(0.35f, 0.35f, 0.35f);
@@ -37,7 +38,7 @@ namespace Relay.Game
             glow = new Material(Resources.Load<Shader>(GlowShader));
         }
 
-        public static Color Of(Team team) => team == Team.Blue ? Blue : Red;
+        public static Color Of(Team team) => team == Team.Blue ? TeamColours.Now.Blue : TeamColours.Now.Red;
 
         /// <summary>The same colour with this much of it: 0 is nothing, 1 is solid.</summary>
         public static Color Faint(Color color, float alpha) => new Color(color.r, color.g, color.b, Mathf.Clamp01(alpha));

@@ -19,17 +19,22 @@ namespace Relay.Protocol
         /// <summary>No gold and no tick is higher than this. That is many times the longest match.</summary>
         public const int MaxNumber = (1 << 20) - 1;
 
-        public MatchSnapshot(int gold, MatchPhase phase, IReadOnlyList<CampTimerSnapshot> timers, IReadOnlyList<HeroReturn> returns, IReadOnlyList<UnitSnapshot> units)
+        public MatchSnapshot(int gold, MatchPhase phase, IReadOnlyList<CampTimerSnapshot> timers, IReadOnlyList<HeroReturn> returns, IReadOnlyList<UnitSnapshot> units,
+            BagSnapshot? bag = null)
         {
             Gold = gold;
             Phase = phase;
             Timers = timers.ToArray();
             Returns = returns.ToArray();
             Units = units.ToArray();
+            Bag = bag ?? BagSnapshot.Empty;
         }
 
         /// <summary>What the player of this hero has earned. Nobody else is told, teammates included.</summary>
         public int Gold { get; }
+
+        /// <summary>What he owns. With <see cref="Gold"/> it says what he can spend.</summary>
+        public BagSnapshot Bag { get; }
 
         public MatchPhase Phase { get; }
 
@@ -58,7 +63,7 @@ namespace Relay.Protocol
 
         internal MessageRefusal Check(int tick)
         {
-            var refusal = CheckParts(Gold, Phase, Timers, Returns);
+            var refusal = CheckParts(Gold, Phase, Timers, Returns, Bag);
             if (refusal != MessageRefusal.None) return refusal;
             if (Units.Count > MaxUnits) return MessageRefusal.BadCount;
             for (int i = 0; i < Units.Count; i++)
@@ -70,10 +75,11 @@ namespace Relay.Protocol
             return MessageRefusal.None;
         }
 
-        internal static MessageRefusal CheckParts(int? gold, MatchPhase? phase, IReadOnlyList<CampTimerSnapshot>? timers, IReadOnlyList<HeroReturn>? returns)
+        internal static MessageRefusal CheckParts(int? gold, MatchPhase? phase, IReadOnlyList<CampTimerSnapshot>? timers, IReadOnlyList<HeroReturn>? returns, BagSnapshot? bag)
         {
             if (gold < 0 || gold > MaxNumber) return MessageRefusal.OutOfRange;
             var refusal = phase?.Check() ?? MessageRefusal.None;
+            if (refusal == MessageRefusal.None) refusal = bag?.Check() ?? MessageRefusal.None;
             if (refusal != MessageRefusal.None) return refusal;
             if (timers?.Count > MaxTimers || returns?.Count > WorldState.SeatCount) return MessageRefusal.BadCount;
             for (int i = 0; i < (timers?.Count ?? 0); i++)

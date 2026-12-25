@@ -42,6 +42,7 @@ namespace Relay.Sim
         {
             const int few = 16, many = 64;
             Commands.Capacity = SmithOrders.Capacity = SmithCommands.Capacity = SmithEvents.Capacity = Rejections.Capacity = CastRefusals.Capacity = few;
+            ShopOrders.Capacity = ShopCommands.Capacity = ShopRefusals.Capacity = few;
             Claiming.Capacity = Pushed.Capacity = PutAside.Capacity = Landing.Capacity = Takedowns.Capacity = Announcements.Capacity = few;
             Hits.Capacity = Deaths.Capacity = Events.Capacity = many;
         }
@@ -54,6 +55,9 @@ namespace Relay.Sim
             Commands.Clear();
             SmithOrders.Clear();
             SmithCommands.Clear();
+            ShopOrders.Clear();
+            ShopCommands.Clear();
+            ShopRefusals.Clear();
             Claiming.Clear();
             SmithEvents.Clear();
             Pushed.Clear();

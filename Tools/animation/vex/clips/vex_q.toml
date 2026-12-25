@@ -21,7 +21,7 @@ chest = 0.4
 [poses.load1]      # coiled, the right blade far behind
 hips = [0.08, -0.05, -0.4]
 hips_rot = [-44, 22, 3]
-chest_rot = [-72, 34, 9]
+chest_rot = [-62, 34, 7]
 head_rot = [-8, 12, 0]
 hand_r = [0.64, -0.18, 1.22]
 hand_l = [-0.16, 0.56, 0.98]
@@ -101,7 +101,7 @@ pose = "load1"
 [[key]]
 at = 3.2
 pose = "load1"
-chest_rot = [-75, 34, 10]
+chest_rot = [-65, 34, 8]
 
 [[key]]
 at = 5

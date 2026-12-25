@@ -17,7 +17,7 @@ BODY = {M + "caucasian-male-young": .75, M + "asian-male-young": .25, M + f"univ
         "head/head-oval": .45, "head/head-fat-decr": .8, "chin/chin-triangle": .30, "chin/chin-width-decr": .10, "chin/chin-height-incr": .30, "chin/chin-prominent-incr": .35, "chin/chin-bones-incr": .55, "cheek/l-cheek-bones-incr": .9, "cheek/l-cheek-volume-decr": .8,
         "eyebrows/eyebrows-angle-down": .55, "eyebrows/eyebrows-trans-down": .45, "expression/units/caucasian/eyebrows-left-down": .45, "expression/units/caucasian/eyebrows-right-down": .45, "eyes/l-eye-scale-incr": .85, "eyes/l-eye-height2-incr": .35, "eyes/l-eye-height3-incr": .2, "eyes/l-eye-corner2-up": .75, "eyes/l-eye-bag-decr": .3,
         "nose/nose-width1-decr": .5, "nose/nose-width2-decr": .5, "nose/nose-width3-decr": .5, "nose/nose-hump-incr": .30, "nose/nose-scale-vert-incr": .15, "mouth/mouth-scale-horiz-incr": .10, "mouth/mouth-upperlip-volume-decr": .3}
-HEAD, HAND, BOOT, SIZE = 1.26, 1.32, 1.28, .890          # head, hands and feet larger than life: our camera looks from above
+HEAD, HAND, BOOT, SIZE = 1.26, 1.32, 1.28, .880          # head, hands and feet larger than life: our camera looks from above
 GRIP = {2: (72, 88, 62), 3: (76, 90, 62), 4: (78, 90, 62), 5: (82, 90, 60), 1: (38, 54, 56)}          # round the handle
 TORSO = ("pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "neck_01", "upperarm_l", "upperarm_r")
 BLADE = .76                                              # metres from guard to tip along the curve
@@ -143,7 +143,7 @@ def hood(b):
 
 def mantle(b):
     """A short cape of larger scales over the shoulders, with four points."""
-    S, nk, sh = b.S, b.nk, b.sh; X, F = b.cloth(TORSO, b.zs + .08, 9, 70); P = X[:, :3]; q = P - nk; d = np.sqrt((q[:, 0] * .95) ** 2 + q[:, 1] ** 2 + (q[:, 2] * .8) ** 2); az = np.degrees(np.arctan2(q[:, 0], -q[:, 1])); aa = np.abs(az); reach = np.interp(aa, [0, 18, 42, 66, 96, 126, 158, 180], [.275, .265, .240, .260, .375, .270, .310, .250]); f = np.minimum(reach - d, np.hypot(q[:, 0], q[:, 1]) - .080)
+    S, nk, sh = b.S, b.nk, b.sh; X, F = b.cloth(TORSO, b.zs + .08, 9, 70); P = X[:, :3]; q = P - nk; d = np.sqrt((q[:, 0] * .95) ** 2 + q[:, 1] ** 2 + (q[:, 2] * .8) ** 2); az = np.degrees(np.arctan2(q[:, 0], -q[:, 1])); aa = np.abs(az); reach = np.interp(aa, [0, 18, 42, 66, 96, 126, 158, 180], [.275, .265, .240, .260, .375, .270, .310, .250]); f = np.minimum(reach - d, np.hypot(q[:, 0], q[:, 1]) - .112)
     rows = lambda P: lattice(P, 20)
     Y, G = S.fitted("mantle", "scale", X, F, f, .034, .012, lambda P: np.ones((len(P), 3)) * (1.55 - .7 * rows(P)[1])[:, None], lambda P, f: .008 * rows(P)[0] * step(f, .004, .016) + .010 * step(nk[1] - P[:, 1], 0, .05)); S.trim("mantle_edge", "bone", Y, G, .0080, .0060, .040, calm=3, keep=lambda q: np.hypot(q[:, 0], q[:, 1] - nk[1]).mean() > .17)
 

@@ -321,6 +321,7 @@ namespace Relay.Server
             from.Seat = seat;
             from.Since = _beat;
             from.FirstSequence = _lastSequence[seat];
+            from.SeatedTick = World.Tick;
             _names[seat] = join.Name.Length > 0 ? join.Name : $"Player {seat + 1}";
             _log($"{from.Name} takes seat {seat}");
             from.Told = WhoIsWho();
@@ -389,8 +390,8 @@ namespace Relay.Server
                 if (World.Heroes[from.Seat].IsAlive) _played[from.Seat] = true;
                 _lastSequence[from.Seat] = sequence;
                 // The numbers of minions are his team's own. Whether he may attack who it is, the rules decide.
-                // A lane or an item is nobody, though it has the number of a hero.
-                int target = intent.Verb == Verb.PingLane || ShopOrder.Is(intent.Verb) ? intent.TargetId : _views[(int)World.Heroes[from.Seat].Team].IdOf(intent.TargetId);
+                // A lane, an item and a choice are nobody, though they have the numbers of heroes.
+                int target = intent.Verb == Verb.PingLane || intent.Verb == Verb.Choose || ShopOrder.Is(intent.Verb) ? intent.TargetId : _views[(int)World.Heroes[from.Seat].Team].IdOf(intent.TargetId);
                 arrived.Add(new StampedCommand(World.Tick, new Command(from.Seat, sequence, intent.ClientTick, intent.Verb, target, intent.AimXMm, intent.AimYMm)));
             }
             return null;
@@ -402,14 +403,14 @@ namespace Relay.Server
         }
 
         // Whoever is not there holds no button. A connection counts as lost only after ten seconds, and a claim takes two. As an order of his own it is in the
-        // replay too.
+        // replay too. Whoever takes the seat from a bot has not pressed what the bot pressed, so its claim ends with it.
         private void LetGoForTheLost(List<StampedCommand> arrived)
         {
             foreach (var claim in World.SmithMemory.Claims)
             {
                 int seat = claim.HeroId - EntityIds.FirstHero;
                 var held = _seats[seat];
-                if (held != null ? _beat - held.Heard < SilentTicks : BotSeats[seat]) continue;
+                if (held != null ? _beat - held.Heard < SilentTicks && claim.StartTick >= held.SeatedTick : BotSeats[seat]) continue;
                 // The number is one that he did not use himself. When he is heard again, his next one comes after it.
                 if (held != null) held.FirstSequence++;
                 arrived.Add(new StampedCommand(World.Tick, new Command(seat, ++_lastSequence[seat], 0, Verb.LetGo, EntityIds.None, 0, 0)));
@@ -454,6 +455,7 @@ namespace Relay.Server
                 if (!now.IsSame(_scoresNow[team])) _scoresNow[team] = now;
             }
             foreach (var rejection in tick.Rejections) TellRefused(rejection.Seat, rejection.Sequence, OrderRefusedMessage.ReasonOf(rejection.Reason));
+            foreach (var refusal in tick.ChoiceRefusals) TellRefused(refusal.Seat, refusal.Sequence, OrderRefusal.CannotChoose);
             foreach (var refusal in tick.CastRefusals) TellRefused(refusal.Seat, refusal.Sequence, OrderRefusedMessage.ReasonOf(refusal.Reason));
             foreach (var refusal in tick.ShopRefusals) TellRefused(refusal.Seat, refusal.Sequence, OrderRefusedMessage.ReasonOf(refusal.Reason));
             foreach (var simEvent in tick.Events)
@@ -725,6 +727,9 @@ namespace Relay.Server
 
             /// <summary>What the seat had counted to before this connection, and one more for each order that the host gave in its place.</summary>
             public int FirstSequence { get; set; }
+
+            /// <summary>The first tick of the match in which he had the seat. A claim from before is not his.</summary>
+            public int SeatedTick { get; set; }
 
             /// <summary>New for each connection, so whoever rejoins starts with a full view.</summary>
             public Baselines Baselines { get; } = new Baselines();

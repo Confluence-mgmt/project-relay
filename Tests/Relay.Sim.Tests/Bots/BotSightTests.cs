@@ -213,7 +213,8 @@ namespace Relay.Sim.Tests.Bots
             var simulation = new Simulation(world, Map);
             var bots = new MatchBots(Map, Enumerable.Range(0, 6).Select(s => new BotPlayer(s, MatchBots.RoleOf(s), BotSkill.Exact, 5, $"p{s}")).ToArray());
             int farHits = 0, hits = 0, shots = 0, camps = 0;
-            while (world.Tick < 5_400)
+            // To 4:30, because from 2:20 to 3:15 they are busy with the Smith.
+            while (world.Tick < 8_100)
             {
                 var tick = simulation.Step(bots.Think(world));
                 shots += tick.Events.Count(e => e.Kind == SimEventKind.CastStarted && e.SourceId <= 3 && e.Amount == (int)AbilitySlot.Q);
@@ -228,7 +229,7 @@ namespace Relay.Sim.Tests.Bots
             // Far from the real numbers on purpose: this is about being able to, not about how well.
             string said = $"{farHits} of {hits} attacks from afar, {shots} shots, {camps} camps";
             _output.WriteLine(said);
-            Assert.True(hits > 25 && farHits * 2 > hits && shots >= 1 && camps >= 1, said);
+            Assert.True(hits > 38 && farHits * 2 > hits && shots >= 1 && camps >= 1, said);
         }
 
         [Fact]

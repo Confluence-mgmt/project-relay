@@ -63,6 +63,12 @@ namespace Relay.Sim
         /// <summary>The walls that heroes have raised, and the seams of those that will rise, in the order of their casts. Every change makes a new array.</summary>
         public Rampart[] Ramparts { get; private set; } = Array.Empty<Rampart>();
 
+        /// <summary>The beacons that stand or are announced, in the order of their casts. Every change makes a new array.</summary>
+        public Beacon[] Beacons { get; private set; } = Array.Empty<Beacon>();
+
+        /// <summary>The same for fields that beat.</summary>
+        public Resonance[] Resonances { get; private set; } = Array.Empty<Resonance>();
+
         /// <summary>
         /// The living minions, in order of <see cref="Minion.Id"/>. One that dies stays with 0 HP until the end of the tick, and then the loop
         /// takes it out. Spawning and removing make a new array: never keep the old one while something spawns.
@@ -94,6 +100,12 @@ namespace Relay.Sim
         /// place, so a clone can share it.
         /// </summary>
         public SmithState SmithMemory { get; set; }
+
+        /// <summary>
+        /// What all six have picked, and what they play with. <see cref="ISpecStage"/> writes it. Nobody may be told more of it than
+        /// <see cref="SpecChoice.KnownTo"/> says. It never changes in place, so a clone can share it.
+        /// </summary>
+        public ChoiceState Choices { get; set; }
 
         /// <summary>How many there are for <see cref="UnitAt"/>.</summary>
         public int UnitCount => Heroes.Length + Structures.Length + Camps.Length + Minions.Length;
@@ -186,6 +198,22 @@ namespace Relay.Sim
         /// <summary>For a client, which has them from the server.</summary>
         public void SetRamparts(Rampart[] ramparts) => Ramparts = ramparts;
 
+        internal void Add(Beacon beacon) => Beacons = With(Beacons, beacon);
+
+        internal void Add(Resonance field) => Resonances = With(Resonances, field);
+
+        internal void RemoveBeacon(int ownerId) => Beacons = Array.FindAll(Beacons, b => b.OwnerId != ownerId);
+
+        /// <summary>For a client, which has them from the server.</summary>
+        public void SetBeacons(Beacon[] beacons) => Beacons = beacons;
+
+        /// <summary>For tests and tools: what lies on the ground now.</summary>
+        public void SetResonances(Resonance[] fields) => Resonances = fields;
+
+        /// <summary>Whether what a hero has laid on the ground is still there on the next tick. A stun that ends the cast takes away what was only announced.</summary>
+        private bool GoesOn(int ownerId, int castId, int startTick, int endTick) =>
+            endTick > Tick + 1 && FindHero(ownerId)?.IsAlive != false && (startTick < Tick || castId == 0 || FindHero(ownerId)?.Cast?.CastId == castId);
+
         private bool GoesOn(in Rampart rampart)
         {
             var owner = FindHero(rampart.OwnerId);
@@ -198,6 +226,8 @@ namespace Relay.Sim
         internal void CloseUnits()
         {
             if (Ramparts.Length > 0) Ramparts = Array.FindAll(Ramparts, r => GoesOn(r));
+            if (Beacons.Length > 0) Beacons = Array.FindAll(Beacons, b => GoesOn(b.OwnerId, b.CastId, b.RiseTick, b.EndTick));
+            if (Resonances.Length > 0) Resonances = Array.FindAll(Resonances, f => GoesOn(f.OwnerId, f.CastId, f.StartTick, f.EndTick));
             int fallen = 0;
             for (int i = 0; i < Structures.Length; i++)
                 if (!Structures[i].IsAlive) fallen |= Structures[i].GateFlag;
@@ -251,7 +281,8 @@ namespace Relay.Sim
         /// </summary>
         public Projectile FireShot(HeroState owner, int castId, ShotDef shot) =>
             Fire(owner.EntityId, castId, owner.Team == Team.Blue ? Team.Red : Team.Blue, shot, owner.Position, owner.Cast?.Aim ?? owner.Facing,
-                owner.AttackerBp, true, WaveKind.None, owner.DamageOf(shot.Amount, shot.Damage), owner.DamageOf(shot.LaterAmount, shot.LaterDamage));
+                owner.AttackerBp, true, WaveKind.None, owner.DamageOf(shot.Amount, shot.Damage), owner.DamageOf(shot.LaterAmount, shot.LaterDamage),
+                owner.HealOf(shot.HealAmount, shot.Heal));
 
         /// <summary>Sends a straight shot for anyone.</summary>
         /// <param name="ownerId">For the events, and to know whom to thank.</param>
@@ -262,9 +293,9 @@ namespace Relay.Sim
             Fire(ownerId, castId, targetTeam, shot, origin, direction, DamageFormula.FullBp, canBeBlocked, wave, (shot.Damage, kind), (shot.LaterDamage, kind));
 
         private Projectile Fire(int ownerId, int castId, Team? targetTeam, ShotDef shot, Vec2 origin, Direction direction, int attackerBp, bool canBeBlocked, WaveKind wave,
-            (int Damage, HitKind Kind) first, (int Damage, HitKind Kind) later)
+            (int Damage, HitKind Kind) first, (int Damage, HitKind Kind) later, int heal = 0)
         {
-            var fired = new Projectile(_nextProjectileId++, ownerId, castId, targetTeam, shot, origin, direction, Tick, attackerBp, canBeBlocked, wave, first, later);
+            var fired = new Projectile(_nextProjectileId++, ownerId, castId, targetTeam, shot, origin, direction, Tick, attackerBp, canBeBlocked, wave, first, later, heal);
             Projectiles = With(Projectiles, fired);
             return fired;
         }
@@ -273,19 +304,25 @@ namespace Relay.Sim
         /// Sends the shot of a ranged basic after its target, from where the hero stands now. It takes the hero's damage bonus of
         /// this moment with it.
         /// </summary>
-        public FollowingShot FireFollowingShot(HeroState owner, int castId, int targetId) =>
-            FireFollowingShot(owner.EntityId, owner.Team, castId, targetId, owner.BasicDamage, owner.Def.Basic.ProjectileSpeedMmPerSec, owner.Position,
-                owner.AttackerBp);
+        /// <param name="isSecond">The one that <see cref="UpgradeId.TwinArrow"/> sends along, for a share of the damage.</param>
+        /// <param name="critBp">See <see cref="PendingHit.CritBp"/>.</param>
+        public FollowingShot FireFollowingShot(HeroState owner, int castId, int targetId, bool isSecond = false, int critBp = 0)
+        {
+            int damage = isSecond ? Math.Max(1, (int)((long)owner.BasicDamage * SpecTable.TwinArrowBp / StatTable.FullBp)) : owner.BasicDamage;
+            long distance = TryFind(targetId, out UnitInfo target) ? (target.Place - owner.Position).LengthSquared : 0;
+            return FireFollowingShot(owner.EntityId, owner.Team, castId, targetId, damage, owner.Def.Basic.ProjectileSpeedMmPerSec, owner.Position,
+                owner.AttackerBp, distanceSquared: distance, isSecond: isSecond, critBp: critBp);
+        }
 
         /// <summary>Sends a shot after its target for anyone: a ranged minion, a gate or a core.</summary>
         /// <param name="damage">Before any multiplier.</param>
         /// <param name="origin">The center of the owner, also for a gate: its own walls do not stop its shot.</param>
         /// <param name="canBeBlocked">See <see cref="PendingHit.CanBeBlocked"/>.</param>
         public FollowingShot FireFollowingShot(int ownerId, Team ownerTeam, int castId, int targetId, int damage, int speedMmPerSec, Vec2 origin,
-            int attackerBp = DamageFormula.FullBp, bool canBeBlocked = true)
+            int attackerBp = DamageFormula.FullBp, bool canBeBlocked = true, long distanceSquared = 0, bool isSecond = false, int critBp = 0)
         {
             var fired = new FollowingShot(_nextProjectileId++, ownerId, ownerTeam, castId, targetId, damage, speedMmPerSec, origin, Tick,
-                attackerBp, canBeBlocked);
+                attackerBp, canBeBlocked, distanceSquared, isSecond, critBp);
             FollowingShots = With(FollowingShots, fired);
             return fired;
         }
@@ -329,6 +366,8 @@ namespace Relay.Sim
             clone.Structures = (Structure[])Structures.Clone();
             clone.Camps = Array.ConvertAll(Camps, c => c.Clone());
             clone.Ramparts = (Rampart[])Ramparts.Clone();
+            clone.Beacons = (Beacon[])Beacons.Clone();
+            clone.Resonances = (Resonance[])Resonances.Clone();
             clone.LanesMemory = LanesMemory.Clone();
             clone.CampsMemory = CampsMemory.Clone();
             clone.EconomyMemory = EconomyMemory.Clone();
@@ -355,6 +394,10 @@ namespace Relay.Sim
             foreach (var shot in FollowingShots) shot.WriteTo(hasher);
             hasher.AddLength(Ramparts.Length);
             foreach (var rampart in Ramparts) rampart.WriteTo(hasher);
+            hasher.AddLength(Beacons.Length);
+            foreach (var beacon in Beacons) beacon.WriteTo(hasher);
+            hasher.AddLength(Resonances.Length);
+            foreach (var field in Resonances) field.WriteTo(hasher);
             hasher.Add(_nextMinionId);
             hasher.AddLength(Minions.Length);
             for (int i = 0; i < Minions.Length; i++) Minions[i].WriteTo(hasher);
@@ -371,6 +414,7 @@ namespace Relay.Sim
             EconomyMemory.WriteTo(hasher);
             EndingMemory.WriteTo(hasher);
             SmithMemory.WriteTo(hasher);
+            Choices.WriteTo(hasher);
         }
     }
 }

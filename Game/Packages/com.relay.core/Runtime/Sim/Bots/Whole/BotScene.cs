@@ -27,7 +27,7 @@ namespace Relay.Sim
             {
                 if (!memory.HasNoticed(foe.Index, view.Tick, skill.ReactionTicks)) continue;
                 bool isTold = !(foe.Cast is SeenCast cast) || memory.SawStart(foe.Index, cast);
-                _noticed.Add(isTold ? foe : new SeenHero(foe.Id, foe.Place, foe.Hp, foe.MaxHp, foe.Level, foe.Def, null));
+                _noticed.Add(isTold ? foe : new SeenHero(foe.Id, foe.Place, foe.Hp, foe.MaxHp, foe.Level, foe.Def, null, foe.Spec, foe.SheetNow));
             }
         }
 
@@ -37,6 +37,9 @@ namespace Relay.Sim
         public SeenHero Me { get; }
         public OwnHero Own { get; }
         public BotRole Role { get; }
+
+        /// <summary>Its own beacon, when it can jump there.</summary>
+        public Vec2? JumpPlace => View.JumpPlaces[Me.Index];
         public BotSkill Skill { get; }
         public BotMemory Memory { get; }
 
@@ -58,7 +61,7 @@ namespace Relay.Sim
         public int DistanceTo(Vec2 place) => (int)(place - Me.Place).Length;
 
         /// <summary>About how long the walk there takes. Ways through the forest are longer than straight ones.</summary>
-        public int WalkTicks(Vec2 place) => (int)(DistanceTo(place) * 120L / 100 * Simulation.TicksPerSecond / Me.Def.SpeedMmPerSec);
+        public int WalkTicks(Vec2 place) => (int)(DistanceTo(place) * 120L / 100 * Simulation.TicksPerSecond / Me.SpeedMmPerSec);
 
         public SeenHero? NearestFoe(int withinMm)
         {
@@ -100,7 +103,7 @@ namespace Relay.Sim
                 if (distance > (isBehind ? 2 * reach : reach)) continue;
                 if (CountMinions(true, structure.Place, reach) >= 2 && !NearestFoe(FightMm).HasValue) continue;
                 var numbers = LaneNumbers.Of(structure.Kind);
-                int way = (isBehind ? reach + Math.Min(distance, reach) : reach - distance) * Simulation.TicksPerSecond / Me.Def.SpeedMmPerSec;
+                int way = (isBehind ? reach + Math.Min(distance, reach) : reach - distance) * Simulation.TicksPerSecond / Me.SpeedMmPerSec;
                 var own = new BotDefence(Me);
                 long damage = own.Left(UnitGrowth.DamageToHero(structure.Kind, numbers.Damage, Tick), HitKind.Physical) * (2 + way / numbers.PeriodTicks);
                 foreach (var foe in _noticed)
@@ -133,12 +136,12 @@ namespace Relay.Sim
             {
                 ourHp += friend.Hp;
                 ourDamage += BotKit.DamageIn(friend, theirs, FightTicks, slot => friend.Id == Me.Id
-                    ? CanPress(slot) : Memory.IsFriendReady(friend, slot, friend.Def.Ability(slot)!, Tick, Skill.ReactionTicks));
+                    ? IsCharged(slot) : Memory.IsFriendReady(friend, slot, friend.Def.Ability(slot)!, Tick, Skill.ReactionTicks));
             }
             foreach (var foe in them)
             {
                 theirHp += foe.Hp;
-                theirDamage += BotKit.DamageIn(foe, ours, FightTicks, slot => Memory.IsReady(foe.Index, foe.Level, slot, foe.Def.Ability(slot)!, Tick, Skill.ReactionTicks));
+                theirDamage += BotKit.DamageIn(foe, ours, FightTicks, slot => Memory.IsReady(foe.Index, foe, slot, foe.Def.Ability(slot)!, Tick, Skill.ReactionTicks));
             }
             if (theirHp == 0) return 1_000;
             foreach (var minion in View.Minions)
@@ -162,10 +165,24 @@ namespace Relay.Sim
             return (int)Math.Min(1_000, odds * (100 + Memory.MisjudgePercent + Skill.BravePercent) / 100);
         }
 
-        public bool CanPress(AbilitySlot slot)
+        /// <summary>It has it for the fight to come. A leap needs a mark first, but whoever fights gets one, and of everybody else it reckons the same way.</summary>
+        private bool IsCharged(AbilitySlot slot)
         {
             var state = Own.Ability(slot);
             return Me.Def.Ability(slot) is AbilityDef ability && state.Charges > 0 && Tick >= state.NextCastTick && Memory.HasNoticedReady(slot, Tick) && !(Own.IsRooted && ability.Dash.HasValue);
+        }
+
+        public bool CanPress(AbilitySlot slot)
+        {
+            return IsCharged(slot) && Me.Def.Ability(slot) is AbilityDef ability
+                && !(ability.Leap.HasValue && !CanLeap(ability.Dash!.Value)) && !(ability.Echo.HasValue && !Own.Trail.HasValue);
+        }
+
+        private bool CanLeap(DashDef dash)
+        {
+            foreach (var foe in View.Foes)
+                if (foe.Id == Own.MarkedId) return Ranges.InRange(Me.Place, foe.Place, dash.DistanceMm);
+            return false;
         }
 
         internal SeenHero? FindNoticed(int foe)

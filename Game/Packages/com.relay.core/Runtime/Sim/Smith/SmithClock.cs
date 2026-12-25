@@ -26,13 +26,18 @@ namespace Relay.Sim
 
         /// <summary>02:30, 05:30, 08:30, and 11:30 as the last (ruling R5).</summary>
         private const int FirstSpawnTick = 150 * Simulation.TicksPerSecond;
-        private const int PeriodTicks = 180 * Simulation.TicksPerSecond;
+        internal const int PeriodTicks = 180 * Simulation.TicksPerSecond;
         private const int LastSpawnTick = 690 * Simulation.TicksPerSecond;
 
         /// <summary>The first windup starts at 4 s, then one every 8 s, five in all (ruling R84).</summary>
         private const int FirstWindup = 4 * Simulation.TicksPerSecond;
-        private const int WindupPeriod = 8 * Simulation.TicksPerSecond;
+        internal const int WindupPeriod = 8 * Simulation.TicksPerSecond;
         private const int LastWindup = 36 * Simulation.TicksPerSecond;
+
+        /// <summary>His strikes leave from here to there, one every <see cref="WindupPeriod"/>, counted from his coming.</summary>
+        internal const int FirstStrike = FirstWindup + WindupTicks, LastStrike = LastWindup + WindupTicks;
+
+        internal static int SpawnOf(int visit) => FirstSpawnTick + visit * PeriodTicks;
 
         public static bool IsSpawn(int tick)
         {

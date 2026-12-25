@@ -166,6 +166,9 @@ namespace Relay.Tools.Matrix
             foreach (var hero in states)
                 hero.Hp = scene.Health switch { Health.Full => hero.MaxHp, Health.Hurt => hero.MaxHp * 35 / 100, _ => 1 };
 
+            pressA?.Prepare(states[0], states[1]);
+            pressB?.Prepare(states[1], states[0]);
+
             var ticks = new[] { pressA == null ? Never : Math.Max(0, -offset), pressB == null ? Never : Math.Max(0, offset) };
             var exchange = new Exchange(new[] { a, b }, new[] { pressA, pressB }, states, ticks, scene);
             if (scene.Third)
@@ -337,7 +340,7 @@ namespace Relay.Tools.Matrix
             if (hero.Windup is AttackWindup windup)
             {
                 frame.WindupId = windup.CastId;
-                free = Math.Max(free, windup.StartTick + hero.Def.Basic.WindupTicks + 1);
+                free = Math.Max(free, windup.ReleaseTick + 1);
                 isCancelled |= frame.StunEnd > next;
             }
             if (isCancelled) free = walks = next;

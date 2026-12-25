@@ -48,8 +48,8 @@ namespace Relay.Sim
     public static class ShopAdvice
     {
         /// <summary>
-        /// The next step towards the first goal that he does not have and that still fits: all of it if his gold is enough, otherwise its first
-        /// part that is missing. When no part has room, he saves for the whole.
+        /// The next step towards the first goal that he does not have and that still fits: the largest thing on the way to it that his gold is enough for. When it
+        /// is enough for nothing, the first plain part that is missing. When that has no room, he saves for the whole.
         /// </summary>
         /// <param name="goals">The items of a build, or <see cref="ItemBuild.Swapped"/>, or <see cref="BeforeTheSpec"/>.</param>
         /// <returns>Null when nothing is left to buy.</returns>
@@ -64,11 +64,30 @@ namespace Relay.Sim
                 int price = bag.PriceNow(goal);
                 if (price <= gold) return new NextPurchase(goal, price, goal);
 
-                var missing = new List<ItemId>(ItemTable.Of(goal).Parts);
-                foreach (var owned in bag.Slots) missing.Remove(owned);
-                foreach (var part in missing)
-                    if (bag.Fits(part) == ShopRefusal.None) return new NextPurchase(part, ItemTable.Of(part).Price, goal);
-                return new NextPurchase(goal, price, goal);
+                var step = Affordable(bag, goal, gold) ?? FirstPart(bag, goal);
+                return new NextPurchase(step ?? goal, bag.PriceNow(step ?? goal), goal);
+            }
+            return null;
+        }
+
+        /// <summary>Of what is missing for it, the first that he can pay now. A whole part before the parts of it.</summary>
+        private static ItemId? Affordable(HeroBag bag, ItemId whole, int gold)
+        {
+            foreach (var part in bag.MissingParts(whole))
+            {
+                if (bag.Fits(part) == ShopRefusal.None && bag.PriceNow(part) <= gold) return part;
+                if (Affordable(bag, part, gold) is ItemId smaller) return smaller;
+            }
+            return null;
+        }
+
+        /// <summary>What to save for: the first thing that is missing and that nothing else has to come before. Null when only putting together is left, or no slot.</summary>
+        private static ItemId? FirstPart(HeroBag bag, ItemId whole)
+        {
+            foreach (var part in bag.MissingParts(whole))
+            {
+                var first = FirstPart(bag, part) ?? part;
+                if (bag.Fits(first) == ShopRefusal.None) return first;
             }
             return null;
         }
@@ -83,7 +102,7 @@ namespace Relay.Sim
             foreach (var build in ItemTable.Builds)
             {
                 if (build.Hero != hero) continue;
-                var parts = ItemTable.Of(build.Items[0]).Parts;
+                var parts = PlainParts(FirstFull(build));
                 if (left == null)
                 {
                     left = parts;
@@ -97,17 +116,13 @@ namespace Relay.Sim
         }
 
         /// <summary>
-        /// What the one key buys. His very first part is one that both of his specs need (<see cref="BeforeTheSpec"/>). After that, as long as nobody has a spec, it is
-        /// the build of his left one.
+        /// What the one key buys: as long as nobody has a spec, the build of his left one. It begins with Sandals, which the other one needs too.
         /// </summary>
         /// <param name="isSwapped">Whether he took the order that was suggested to him.</param>
         public static NextPurchase? NextFor(HeroStats hero, HeroBag bag, int earnedGold, bool isSwapped = false)
         {
             if (bag == null) throw new ArgumentNullException(nameof(bag));
-            var next = Next(bag, earnedGold, isSwapped ? BuildOf(hero).Swapped() : BuildOf(hero).Items);
-            if (bag.SpentGold != 0 || !bag.IsEmpty || !(next is NextPurchase first) || first.Item == first.Goal) return next;
-            ItemId part = BeforeTheSpec(hero)[0];
-            return new NextPurchase(part, ItemTable.Of(part).Price, first.Goal);
+            return Next(bag, earnedGold, isSwapped ? BuildOf(hero).Swapped() : BuildOf(hero).Items);
         }
 
         /// <summary>The build of his left spec, until specs can be chosen in a match.</summary>
@@ -116,6 +131,23 @@ namespace Relay.Sim
             foreach (var build in ItemTable.Builds)
                 if (build.Hero == hero) return build;
             throw new ArgumentException("Nothing is recommended for this hero.", nameof(hero));
+        }
+
+        // The boots come before it.
+        private static ItemId FirstFull(ItemBuild build)
+        {
+            foreach (var item in build.Items) if (ItemTable.Of(item).Kind == ItemKind.Full) return item;
+            throw new ArgumentException("A build without a full item.", nameof(build));
+        }
+
+        /// <summary>All that it is made of in the end.</summary>
+        private static List<ItemId> PlainParts(ItemId item)
+        {
+            var plain = new List<ItemId>();
+            foreach (var part in ItemTable.Of(item).Parts)
+                if (ItemTable.Of(part).Kind == ItemKind.Part) plain.Add(part);
+                else plain.AddRange(PlainParts(part));
+            return plain;
         }
 
         /// <summary>Whether the shop should show its small arrow: what they have calls for <see cref="ItemBuild.Swapped"/>. Never done alone.</summary>

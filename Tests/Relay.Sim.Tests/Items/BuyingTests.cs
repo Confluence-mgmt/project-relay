@@ -122,9 +122,9 @@ namespace Relay.Sim.Tests.Items
             // Of his attack damage from items a jab gains 25%, the last punch 90%, the dragon 120%.
             Assert.Equal((55 + Share(attack, 25), 200 + Share(attack, 90), 200 + Share(attack, 120)), (hero.DamageOf(AmountId.Jab, 0).Damage, hero.DamageOf(AmountId.Cross, 0).Damage, hero.DamageOf(AmountId.Dragon, 0).Damage));
 
-            // A hit of 100 does 100 * 100 / (100 + armor), to the nearest.
+            // A hit of 100 does 100 * 100 / (100 + armor), to the nearest. The cloak takes 40% off this one.
             match.Hit(20, 4, 1, 100).Until(21);
-            Assert.Equal(hero.MaxHp - (int)Math.Round(10_000.0 / (100 + armor)), hero.Hp);
+            Assert.Equal(hero.MaxHp - (int)Math.Round(6_000.0 / (100 + armor)), hero.Hp);
 
             // Braum's charge and wall gain 8% of the health from items.
             var braum = Buy(Match(BraumKit.Hero), Slowheart).Hero(0);
@@ -284,14 +284,15 @@ namespace Relay.Sim.Tests.Items
             Assert.Equal(new[] { IronSpike }, Items(match));
         }
 
-        /// <summary>One key: the first gold goes into the part that both specs need, and then the build comes, the largest step that he can pay at a time.</summary>
+        /// <summary>One key: the first gold goes into Sandals, which both specs need, and then the build comes, the largest step that he can pay at a time.</summary>
         [Fact]
         public void The_one_key_buys_the_build()
         {
-            foreach (var (hero, first) in new[] { (JinwooKit.Hero, IronSpike), (BraumKit.Hero, HeartStone), (KiteKit.Hero, IronSpike) })
+            foreach (var hero in new[] { JinwooKit.Hero, BraumKit.Hero, KiteKit.Hero, VexKit.Hero })
             {
                 var match = new EconomyMatch(hero: hero).Send(0, Verb.BuyNext).Send(0, Verb.BuyNext).Step();
-                Assert.Equal(new[] { first }, Items(match)); // his first gold, so the second press does nothing
+                Assert.Contains(Sandals, ShopAdvice.BeforeTheSpec(hero.Stats!)); // right for both of his specs
+                Assert.Equal(new[] { Sandals }, Items(match)); // his first gold, so the second press does nothing
                 Assert.Equal(new[] { (0, TooLittleGold) }, Refused(match));
 
                 match.Give(30_000);
@@ -302,8 +303,8 @@ namespace Relay.Sim.Tests.Items
             }
 
             // Two presses with gold for two parts buy two different ones, also on the same tick. With the swap the list is another one.
-            var parts = Match(gold: Price(IronSpike) + Price(HeartStone) - ItemTable.StartGold).Send(0, Verb.BuyNext).Send(0, Verb.BuyNext).Step();
-            Assert.Equal(new[] { IronSpike, HeartStone }, Items(parts));
+            var parts = Match(gold: Price(Sandals) + Price(PlateScrap) - ItemTable.StartGold).Send(0, Verb.BuyNext).Send(0, Verb.BuyNext).Step();
+            Assert.Equal(new[] { Sandals, PlateScrap }, Items(parts));
             var swapped = Match(BraumKit.Hero, gold: 20_000);
             for (int i = 0; i < 3; i++) swapped.Send(0, Verb.BuyNext, 1).Step();
             Assert.Contains(Rustfang, Items(swapped));

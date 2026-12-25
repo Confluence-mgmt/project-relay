@@ -43,7 +43,12 @@ namespace Relay.Protocol.Tests.Messages
             hero.Statuses = new[] { new Status(StatusKind.Slow, 5, 2_500, 630), new Status(StatusKind.Root, 6, 0, 631) };
             hero.Guard = new GuardWindow(603, Direction.From(new Vec2(1, 2)));
             hero.DamageBuff = new DamageBuff(4_000, 640);
+            hero.SpeedBuff = new SpeedBuff(2_500, 645);
+            hero.Carry(new HeroBag(new[] { ItemId.None, ItemId.Grudgebearer, ItemId.Stormstring, ItemId.None, ItemId.None, ItemId.None }, 0));
+            hero.Passives.Show(3, 5, 1);
             hero.Cast = new ActiveCast(99, AbilitySlot.E, 598, Direction.From(new Vec2(3, 4)), dashStopped: true);
+            hero.Mark = new HeroMark(5, 77, 650);
+            hero.Trail = new LeapTrail(4, new Vec2(1, -2), new Vec2(3, -4), new Vec2(5, -6), 660);
             return hero;
         }
 
@@ -165,7 +170,7 @@ namespace Relay.Protocol.Tests.Messages
             var world = new WorldState(7, Enumerable.Repeat(HeroDef.Jinwoo, 6).ToArray()) { Tick = 50 };
             world.Seats[4].LastSequence = 12;
             world.Heroes[1].Hp = 0;
-            world.Heroes[4].Windup = new AttackWindup(world.TakeCastId(), 3, 48);
+            world.Heroes[4].Windup = new AttackWindup(world.TakeCastId(), 3, 48, 6);
             var snapshot = new SnapshotMessage(world.Tick, world.Seats[4].LastSequence,
                 world.Heroes.Select(h => HeroSnapshot.From(h, 1, h.Windup?.TargetId ?? 0)).ToArray(), OwnSnapshot.From(world.Heroes[4], 0, 0));
             AssertRoundTrip(snapshot);
@@ -212,7 +217,7 @@ namespace Relay.Protocol.Tests.Messages
         {
             byte[] expected =
             {
-                14, 2, 30, 0,                                   // version, Command, payload length
+                17, 2, 30, 0,                                   // version, Command, payload length
                 0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE, // match
                 1,                                              // one command
                 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0,          // sequence, client tick, Move, no target
@@ -307,7 +312,7 @@ namespace Relay.Protocol.Tests.Messages
                 AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first, I32(0));
                 AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first, I32(-1));
                 AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first + 4, I32(-1));
-                foreach (byte verb in new byte[] { 0, 17, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Commands(), first + 8, verb);
+                foreach (byte verb in new byte[] { 0, 18, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Commands(), first + 8, verb);
                 foreach (int target in new[] { -1, 7, int.MinValue, int.MaxValue })
                     AssertPatchRefused(MessageRefusal.OutOfRange, Commands(), first + 9, I32(target));
                 foreach (int aim in new[] { CommandIntent.MaxAimXMm + 1, -CommandIntent.MaxAimXMm - 1, int.MinValue, int.MaxValue })
@@ -319,7 +324,7 @@ namespace Relay.Protocol.Tests.Messages
                 AssertPatchRefused(MessageRefusal.BadOrder, Commands(), 9 + 21, I32(second));
 
             // Snapshot: tick 0, base tick 4, last sequence 8, count 12, then hero 1 at 13: id 0, team 4, position 5, facing 13,
-            // HP 21, max HP 25, rank 29, windup flag 30, cast 31, target 35, start 39, release 43.
+            // HP 21, max HP 25, rank 29, spec and stacks 30, windup flag 31, cast 32, target 36, start 40, release 44.
             AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), 0, I32(-1));
             foreach (int baseTick in new[] { -1, 601 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), 4, I32(baseTick));
             AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), 8, I32(-1));
@@ -341,16 +346,18 @@ namespace Relay.Protocol.Tests.Messages
                 AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 13, I32(x).Concat(I32(y)).ToArray());
             foreach (int hp in new[] { -1, 1202, int.MaxValue }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 21, I32(hp));
             foreach (int max in new[] { 99, 0, -1 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 25, I32(max));
-            AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), hero + 30, 2);
-            AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 31, I32(0));
+            AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), hero + 31, 2);
+            AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 32, I32(0));
+            foreach (byte spec in new byte[] { 0x70, 0xF0 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), hero + 30, spec);
+            foreach (byte stacks in new byte[] { 0x0B, 0x6F }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 30, stacks);
             foreach (byte level in new byte[] { 0, 11, 0x80, 0x8B, 0x1F }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 29, level);
-            foreach (int target in new[] { 7, -1 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 35, I32(target));
-            foreach (int start in new[] { -1, 601 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 39, I32(start));
-            foreach (int release in new[] { -1, 590 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 43, I32(release));
+            foreach (int target in new[] { 7, -1 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 36, I32(target));
+            foreach (int start in new[] { -1, 601 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 40, I32(start));
+            foreach (int release in new[] { -1, 590 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), hero + 44, I32(release));
 
             // After five heroes with a windup and one without: gone count 0, own flag 1, then own at 2: order 0, target 1, goal flag 5,
             // goal 6, remainder 14, ready 22, abilities 26, shields 74 with two of 8, statuses 91 with two of 9, guard 110, buff 115, cast 124.
-            const int gone = hero + 5 * 47 + 31, own = gone + 2;
+            const int gone = hero + 5 * 48 + 32, own = gone + 2;
             AssertPatchRefused(MessageRefusal.BadCount, Snapshot(), gone, 7);
             AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), gone + 1, 2);
             AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), own, 4);
@@ -363,28 +370,51 @@ namespace Relay.Protocol.Tests.Messages
                 AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + place, I32(-1));
             AssertPatchRefused(MessageRefusal.BadCount, Snapshot(), own + 74, OwnSnapshot.MaxShields + 1);
             AssertPatchRefused(MessageRefusal.BadCount, Snapshot(), own + 91, OwnSnapshot.MaxStatuses + 1);
-            foreach (byte kind in new byte[] { 0, 4 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), own + 92, kind);
+            foreach (byte kind in new byte[] { 0, 5 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), own + 92, kind);
             foreach (int flag in new[] { 5, 110, 115, 124, 142 }) AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), own + flag, 2);
             AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), own + 129, 4);
             AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 130, I32(601));
             AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 134, I32(1));
             foreach (int experience in new[] { -1, LevelRules.MostHundredths + 1 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 143, I32(experience));
-            // Then the match flag 147, and the number of ramparts 148.
-            Assert.Equal(HeaderBytes + own + 147 + 1 + 1, Encode(Snapshot()).Length);
+            // His faster walk 147, bonus 148, end 152. Stacks of Grudge and Storm share 156, five at most.
+            AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), own + 147, 2);
+            foreach (int place in new[] { 148, 152 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + place, I32(-1));
+            foreach (byte stacks in new byte[] { 0x60, 0x06, 0xFF }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + 156, stacks);
+            // Then what he has of the two for a leap 157, the mark 158 to 162, and the trail: target 163, from 164, to 172, goal 180, end 188.
+            AssertPatchRefused(MessageRefusal.UnknownEnum, Snapshot(), own + 142, 2);
+            foreach (int place in new[] { 158, 163 })
+                foreach (byte id in new byte[] { 0, 7 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + place, id);
+            foreach (int place in new[] { 159, 188 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + place, I32(-1));
+            foreach (int place in new[] { 164, 172, 180 }) AssertPatchRefused(MessageRefusal.OutOfRange, Snapshot(), own + place, I32(72_001));
+            Assert.Equal((5, 0, 650), (Own().Mark!.Value.TargetId, Own().Mark!.Value.CastId, Own().Mark!.Value.EndTick)); // nobody is told the numbers of the match
+            // Then the match flag 192, the number of ramparts 193, and the numbers of beacons and fields in the last byte.
+            Assert.Equal(HeaderBytes + own + 192 + 1 + 1 + 1, Encode(Snapshot()).Length);
             // Each has team 0, place 1, aim 9, length 17, width 21, rise 25, end 29.
-            const int rampart = own + 149;
+            const int rampart = own + 194;
             var wall = new RampartSnapshot(Team.Red, new Vec2(4_000, -300), new Vec2(Direction.Scale, 0), 5_000, 500, 590, 665);
             var walled = new SnapshotMessage(600, 43, SixHeroes(), Own(), ramparts: new[] { wall });
             AssertRoundTrip(walled);
-            Assert.Equal(HeaderBytes + rampart + 33, Encode(walled).Length);
-            AssertPatchRefused(MessageRefusal.BadCount, walled, own + 148, SnapshotMessage.MaxRamparts + 1);
+            Assert.Equal(HeaderBytes + rampart + 33 + 1, Encode(walled).Length);
+            AssertPatchRefused(MessageRefusal.BadCount, walled, own + 193, SnapshotMessage.MaxRamparts + 1);
             AssertNotSent(MessageRefusal.BadCount, new SnapshotMessage(600, 43, SixHeroes(), Own(), ramparts: Enumerable.Repeat(wall, SnapshotMessage.MaxRamparts + 1).ToArray()));
             AssertPatchRefused(MessageRefusal.UnknownEnum, walled, rampart, 2);
             foreach (var (place, value) in new[] { (1, 72_001), (5, -40_001), (9, 7), (17, 0), (17, 20_001), (21, 0), (21, 20_001), (25, -1), (25, 665), (29, 590), (29, 600) })
                 AssertPatchRefused(MessageRefusal.OutOfRange, walled, rampart + place, I32(value));
-            // Only a delta says that somebody is gone. Here heroes 3 and 5, after one hero of 31.
+            // The strips come before the beacons, with their number at the same place as the first rampart when there is none: team 1, from 2, to 10, width 18, land 22.
+            const int strips = own + 194;
+            var strip = new StripSnapshot(Team.Red, new Vec2(4_000, -300), new Vec2(9_000, 200), 1_500, 612);
+            var struck = new SnapshotMessage(600, 43, SixHeroes(), Own(), strips: new[] { strip });
+            AssertRoundTrip(struck);
+            AssertRoundTrip(new SnapshotMessage(600, 43, SixHeroes(), Own(), ramparts: new[] { wall }, strips: new[] { strip, strip }));
+            Assert.Equal(HeaderBytes + strips + 1 + 25 + 1, Encode(struck).Length);
+            foreach (byte count in new byte[] { 0, SnapshotMessage.MaxStrips + 1 }) AssertPatchRefused(MessageRefusal.BadCount, struck, strips, count);
+            AssertNotSent(MessageRefusal.BadCount, new SnapshotMessage(600, 43, SixHeroes(), Own(), strips: Enumerable.Repeat(strip, SnapshotMessage.MaxStrips + 1).ToArray()));
+            AssertPatchRefused(MessageRefusal.UnknownEnum, struck, strips + 1, 2);
+            foreach (var (place, value) in new[] { (2, 72_001), (10, -72_001), (18, 0), (18, 20_001), (22, 599) })
+                AssertPatchRefused(MessageRefusal.OutOfRange, struck, strips + place, I32(value));
+            // Only a delta says that somebody is gone. Here heroes 3 and 5, after one hero of 32.
             var delta = Later().DeltaFrom(Snapshot());
-            const int goneFirst = hero + 31 + 1;
+            const int goneFirst = hero + 32 + 1;
             foreach (int id in new[] { 0, 5, 7 }) AssertPatchRefused(MessageRefusal.BadOrder, delta, goneFirst, I32(id));
             AssertPatchRefused(MessageRefusal.Contradiction, delta, goneFirst, I32(2));
             AssertPatchRefused(MessageRefusal.Contradiction, delta, 4, I32(602));
@@ -399,10 +429,18 @@ namespace Relay.Protocol.Tests.Messages
             foreach (var kind in new[] { SimEventKind.AttackStarted, SimEventKind.AttackCancelled, SimEventKind.Miss, SimEventKind.CastStarted, SimEventKind.CastReleased, SimEventKind.CastCancelled })
                 AssertNotSent(MessageRefusal.OutOfRange, new CombatEventMessage(1, 1, 1, EntityIds.None, kind >= SimEventKind.CastStarted ? 0 : 4, kind, 0, SimEventFlags.None));
             AssertNotSent(MessageRefusal.OutOfRange, new CombatEventMessage(1, 1, 1, 1, EntityIds.None, SimEventKind.Miss, 0, SimEventFlags.None));
-            foreach (byte kind in new byte[] { 0, 13, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, CombatEvent(), 20, kind);
+            foreach (byte kind in new byte[] { 0, 15, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, CombatEvent(), 20, kind);
             AssertPatchRefused(MessageRefusal.Contradiction, CombatEvent(), 20, (byte)SimEventKind.Miss);
             foreach (int amount in new[] { 0, -1 }) AssertPatchRefused(MessageRefusal.OutOfRange, CombatEvent(), 21, I32(amount));
-            AssertPatchRefused(MessageRefusal.UnknownEnum, CombatEvent(), 25, 2);
+            AssertPatchRefused(MessageRefusal.UnknownEnum, CombatEvent(), 25, 8);
+            // A hit is a crit or comes from a passive, and nothing but damage is either.
+            AssertPatchRefused(MessageRefusal.Contradiction, CombatEvent(), 25, 7);
+            foreach (var how in new[] { SimEventFlags.Crit, SimEventFlags.Passive })
+            {
+                foreach (var kind in new[] { SimEventKind.Damage, SimEventKind.ShieldDamaged }) AssertRoundTrip(new CombatEventMessage(1, 1, 1, 1, 4, kind, 5, how));
+                foreach (var kind in new[] { SimEventKind.Blocked, SimEventKind.ShieldGained, SimEventKind.Executed })
+                    AssertNotSent(MessageRefusal.Contradiction, new CombatEventMessage(1, 1, 1, 1, 4, kind, 5, how | (kind == SimEventKind.Executed ? SimEventFlags.Lethal : 0)));
+            }
             AssertNotSent(MessageRefusal.Contradiction, new CombatEventMessage(1, 1, 1, 1, 4, SimEventKind.AttackStarted, 0, SimEventFlags.Lethal));
 
             // The kinds for abilities: a cast names one of four buttons and nobody else, the rest always have a target.
@@ -414,14 +452,14 @@ namespace Relay.Protocol.Tests.Messages
                 NotSent(MessageRefusal.Contradiction, kind, 4, 0);
                 NotSent(MessageRefusal.Contradiction, kind, 0, 0, SimEventFlags.Lethal);
             }
-            foreach (var kind in new[] { SimEventKind.Blocked, SimEventKind.ShieldGained, SimEventKind.ShieldDamaged, SimEventKind.StatusApplied })
+            foreach (var kind in new[] { SimEventKind.Blocked, SimEventKind.ShieldGained, SimEventKind.ShieldDamaged, SimEventKind.StatusApplied, SimEventKind.Marked, SimEventKind.HealthGained })
             {
                 NotSent(MessageRefusal.OutOfRange, kind, 0, 1);
                 NotSent(MessageRefusal.Contradiction, kind, 4, 1, SimEventFlags.Lethal);
             }
             NotSent(MessageRefusal.OutOfRange, SimEventKind.Blocked, 4, -1);
             foreach (var kind in new[] { SimEventKind.ShieldGained, SimEventKind.ShieldDamaged }) NotSent(MessageRefusal.OutOfRange, kind, 4, 0);
-            foreach (int status in new[] { 0, 4, -1 }) NotSent(MessageRefusal.UnknownEnum, SimEventKind.StatusApplied, 4, status);
+            foreach (int status in new[] { 0, 5, -1 }) NotSent(MessageRefusal.UnknownEnum, SimEventKind.StatusApplied, 4, status);
             NotSent(MessageRefusal.OutOfRange, SimEventKind.Executed, 0, 1, SimEventFlags.Lethal);
             NotSent(MessageRefusal.OutOfRange, SimEventKind.Executed, 4, 0, SimEventFlags.Lethal);
             NotSent(MessageRefusal.Contradiction, SimEventKind.Executed, 4, 1);
@@ -451,7 +489,7 @@ namespace Relay.Protocol.Tests.Messages
                 Assert.True(PlayerName.IsFine(PlayerName.Clean(bad)));
             }
             foreach (byte reason in new byte[] { 0, 9, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, new JoinRefusedMessage(JoinRefusal.MatchOver), 0, reason);
-            foreach (byte reason in new byte[] { 0, 19, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, new OrderRefusedMessage(1, OrderRefusal.Busy), 4, reason);
+            foreach (byte reason in new byte[] { 0, 23, 255 }) AssertPatchRefused(MessageRefusal.UnknownEnum, new OrderRefusedMessage(1, OrderRefusal.Busy), 4, reason);
             foreach (int sequence in new[] { 0, -1 }) AssertPatchRefused(MessageRefusal.OutOfRange, new OrderRefusedMessage(1, OrderRefusal.Busy), 0, I32(sequence));
 
             AssertPatchRefused(MessageRefusal.OutOfRange, new SnapshotAckMessage(0), 0, I32(-2));
@@ -537,6 +575,9 @@ namespace Relay.Protocol.Tests.Messages
             var risen = new SnapshotMessage(604, 44, SixHeroes(), Own(), ramparts: new[] { new RampartSnapshot(Team.Blue, new Vec2(1, 2), new Vec2(0, Direction.Scale), 5_000, 500, 603, 678) });
             Assert.Single(risen.DeltaFrom(before).ApplyTo(before).Ramparts);
             Assert.Empty(new SnapshotMessage(606, 44, SixHeroes(), Own()).DeltaFrom(risen).ApplyTo(risen).Ramparts);
+            var struck = new SnapshotMessage(604, 44, SixHeroes(), Own(), strips: new[] { new StripSnapshot(Team.Blue, default, new Vec2(1, 2), 1_500, 604) });
+            Assert.Single(struck.DeltaFrom(before).ApplyTo(before).Strips);
+            Assert.Empty(new SnapshotMessage(606, 44, SixHeroes(), Own()).DeltaFrom(struck).ApplyTo(struck).Strips);
             Assert.Equal(Dump(Later()), Dump(delta.ApplyTo(before)));
 
             // Back in sight, and the other way round: everybody who was hidden is in it in full.
@@ -544,7 +585,7 @@ namespace Relay.Protocol.Tests.Messages
             Assert.Equal(new[] { 2, 3, 5 }, after.DeltaFrom(Later()).Heroes.Select(h => h.EntityId));
             Assert.Equal(Dump(after), Dump(after.DeltaFrom(Later()).ApplyTo(Later())));
             // Nothing new costs next to nothing.
-            Assert.Equal(HeaderBytes + 17, Encode(after.DeltaFrom(before)).Length);
+            Assert.Equal(HeaderBytes + 18, Encode(after.DeltaFrom(before)).Length);
 
             // Any difference of the player's own things sends them again.
             var hero = Busy();
@@ -563,11 +604,11 @@ namespace Relay.Protocol.Tests.Messages
         [Fact]
         public void Own_things_name_nobody_else()
         {
-            Assert.Equal(new[] { "Abilities", "AttackReadyTick", "Cast", "DamageBuff", "Experience", "GuardEndTick", "MoveGoal", "MoveRemainder", "Order", "OrderTargetId", "Shields", "Statuses" },
+            Assert.Equal(new[] { "Abilities", "AttackReadyTick", "Cast", "DamageBuff", "Experience", "GrudgeStacks", "GuardEndTick", "Mark", "MoveGoal", "MoveRemainder", "Order", "OrderTargetId", "Shields", "SpeedBuff", "Statuses", "StormStacks", "Trail" },
                 typeof(OwnSnapshot).GetProperties().Select(p => p.Name).Order());
             Assert.Equal(new[] { "AmountBp", "EndTick", "Kind" }, typeof(StatusSnapshot).GetProperties().Select(p => p.Name).Order());
             // What everybody who sees a hero gets. No cooldown, no order, no effect.
-            Assert.Equal(new[] { "EntityId", "Facing", "Hp", "IsBlocking", "IsImmune", "Level", "MaxHp", "Position", "RecallStartTick", "Team", "Windup" }, typeof(HeroSnapshot).GetProperties().Select(p => p.Name).Order());
+            Assert.Equal(new[] { "EntityId", "Facing", "Hp", "IsBlocking", "IsImmune", "Level", "MaxHp", "Node", "Position", "RecallStartTick", "Stacks", "Team", "Windup" }, typeof(HeroSnapshot).GetProperties().Select(p => p.Name).Order());
 
             var hero = Busy();
             hero.Order = OrderKind.Attack;
@@ -620,7 +661,7 @@ namespace Relay.Protocol.Tests.Messages
             // Every reason of the rules has one on the wire, so a new one cannot be forgotten.
             var sent = Enum.GetValues<RejectReason>().Select(OrderRefusedMessage.ReasonOf)
                 .Concat(Enum.GetValues<CastRefusalReason>().Select(OrderRefusedMessage.ReasonOf))
-                .Concat(Enum.GetValues<ShopRefusal>().Where(r => r != ShopRefusal.None).Select(OrderRefusedMessage.ReasonOf)).Order().ToArray();
+                .Concat(Enum.GetValues<ShopRefusal>().Where(r => r != ShopRefusal.None).Select(OrderRefusedMessage.ReasonOf)).Append(OrderRefusal.CannotChoose).Order().ToArray();
             Assert.Equal(Enum.GetValues<OrderRefusal>(), sent);
         }
 

@@ -52,7 +52,11 @@ namespace Relay.Tools
             var firstKills = records.Where(r => r.TakedownTicks.Count > 0).Select(r => r.TakedownTicks[0]).OrderBy(t => t).ToArray();
             Line($"takedowns   {Mean(r => r.Takedowns.Sum()):0.0} per match, first one half by {(firstKills.Length == 0 ? "never" : Clock(At(firstKills, 50)))}, deaths that paid nobody {Mean(r => r.UnpaidDeaths):0.0}");
             var behind = records.Where(r => r.Winner != null).ToArray();
-            Line($"comebacks   the winner was once behind by 200 gold {Percent(behind.Count(r => r.CameBackFrom >= 200), behind.Length)}, 400 {Percent(behind.Count(r => r.CameBackFrom >= 400), behind.Length)}, 800 {Percent(behind.Count(r => r.CameBackFrom >= 800), behind.Length)}");
+            // A full item costs about 3,000 (R124), so: a third of one, a whole one, two.
+            Line($"comebacks   the winner was once behind by {string.Join(", ", new[] { 1_000, 3_000, 6_000 }.Select((gold, i) => $"{gold.ToString("N0", CultureInfo.InvariantCulture)}{(i == 0 ? " gold" : "")} {Percent(behind.Count(r => r.CameBackFrom >= gold), behind.Length)}"))}");
+            var claims = records.SelectMany(r => r.SmithClaims.Select(c => (Match: r, c.Tick, c.Team))).ToArray();
+            Line($"smith       claimed {Mean(r => r.SmithClaims.Count):0.00} times per match (1st visit {claims.Count(c => c.Tick < 5 * WholeMatch.Minute)}, 2nd {claims.Count(c => c.Tick / WholeMatch.Minute is >= 5 and < 8)}, 3rd {claims.Count(c => c.Tick / WholeMatch.Minute is >= 8 and < 11)}, 4th {claims.Count(c => c.Tick >= 11 * WholeMatch.Minute)}), no claim in {Share(r => r.SmithClaims.Count == 0)}, who claimed first won {Percent(records.Count(r => r.SmithClaims.Count > 0 && r.SmithClaims[0].Team == r.Winner), records.Count(r => r.SmithClaims.Count > 0 && r.Winner != null))}");
+            Line($"            deaths in the pit {Mean(r => r.PitDeaths):0.00} per match, {string.Join(", ", Enum.GetValues<SmithEventKind>().Select(k => $"{k} {Mean(r => r.Smith.GetValueOrDefault(k)).ToString("0.0", CultureInfo.InvariantCulture)}"))}");
             foreach (int minute in new[] { 3, 5, 8, 10 })
             {
                 var decided = behind.Where(r => r.Gold.Count > minute + 1 && r.Lead(minute) != 0).ToArray();
@@ -107,6 +111,15 @@ namespace Relay.Tools
                 double gold = group.Average(s => s.Match.Gold[^1][s.Seat]), minutes = group.Average(s => s.Match.Ticks) / WholeMatch.Minute;
                 Line($"{group.Key.Hero,-7} {Roles[group.Key.Role],-6}  {Percent(group.Count(s => s.Match.Winner is Team w && (int)w == s.Seat / 3), group.Count()),4}  {gold,5:0}  {gold / minutes,14:0}  {Avg(r => r.LastHits),9:0.0}  {Avg(r => r.Camps),5:0.0}  {Avg(r => r.Takedowns),9:0.0}  {Avg(r => r.Deaths),6:0.0}  {Avg(r => r.Orders) / minutes / 60,15:0.00}  {Avg(r => r.Refused),7:0.0}");
             }
+
+            Line($"");
+            Line($"by spec and upgrade");
+            // Only against the same hero with the other spec, in the same role: then nothing else is different between the two sides.
+            var met = records.Where(r => r.Winner != null).SelectMany(r => Enumerable.Range(0, 6).Where(seat => r.Specs[(seat + 3) % 6].Spec is var other
+                    && r.Specs[seat].Spec != SpecId.None && other != SpecId.None && other != r.Specs[seat].Spec && SpecTable.Of(other).Hero == SpecTable.Of(r.Specs[seat].Spec).Hero)
+                .Select(seat => (Spec: r.Specs[seat], Has: (int)r.Winner!.Value == seat / 3, Hits: r.LastHits[seat]))).ToArray();
+            foreach (var spec in met.GroupBy(s => s.Spec.Spec).OrderBy(g => g.Key))
+                Line($"{spec.Key,-12} won {Percent(spec.Count(s => s.Has), spec.Count()),4} of {spec.Count(),5} against the other one, {spec.Average(s => s.Hits):0} last hits: {string.Join(", ", spec.GroupBy(s => s.Spec.Upgrade).OrderBy(g => g.Key).Select(u => $"{(u.Key == UpgradeId.None ? "over before 6:15" : u.Key.ToString())} {Percent(u.Count(s => s.Has), u.Count())} of {u.Count()}"))}");
 
             Line($"");
             Line($"what they did, share of the time");

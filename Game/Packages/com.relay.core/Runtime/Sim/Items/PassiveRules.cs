@@ -206,15 +206,14 @@ namespace Relay.Sim
     /// <para><b>The order cannot matter.</b> A passive is there or not (<see cref="PassiveSet"/>), and what several do at one moment is added up, or the
     /// strongest counts. A hit is first asked for (<see cref="Before"/>, which changes nothing) and noted when it is done (<see cref="After"/>).</para>
     /// <para>Only heroes count, on both sides. Minions, camps and structures set nothing off and are never hurt by a passive. The one exception is
-    /// <see cref="CritBp"/>.</para>
+    /// <see cref="CritBp"/>: minions and camps feel a crit too.</para>
     /// </summary>
     public static class PassiveRules
     {
         // ---- a hit -------------------------------------------------------------------------------------------------------------------
 
-        /// <summary>What a crit of his does, for <see cref="StatFormulas.Crit"/>. No passive helps against structures.</summary>
-        public static int CritBp(PassiveSet owned, bool isStructure) =>
-            owned.Has(ItemPassive.DeadEye) && !isStructure ? ItemTable.DeadEyeCritBp : StatTable.CritBp;
+        /// <summary>What a crit of his does, for <see cref="StatFormulas.Crit"/>.</summary>
+        public static int CritBp(PassiveSet owned) => owned.Has(ItemPassive.DeadEye) ? ItemTable.DeadEyeCritBp : StatTable.CritBp;
 
         /// <summary>Before the damage of a hero's hit on a hero is worked out. Changes nothing, so it may be asked for a preview too.</summary>
         public static HitChange Before(in HeroHit hit, in ItemHero attacker, in ItemHero target)
@@ -249,8 +248,8 @@ namespace Relay.Sim
             his.NoteHitOn(target.HeroId, now);
             his.LastFightTick = theirs.LastFightTick = now;
 
-            if (attacker.Owned.Has(ItemPassive.Grudge)) his.Grudge.Add(now, ItemTable.GrudgeMostStacks, ItemTable.GrudgeTicks);
-            if (!isAbility && attacker.Owned.Has(ItemPassive.Storm)) his.Storm.Add(now, ItemTable.StormMostStacks, ItemTable.StormTicks);
+            if (attacker.Owned.Has(ItemPassive.Grudge)) his.Grudge.Add(now, 1, ItemTable.GrudgeMostStacks, ItemTable.GrudgeTicks);
+            if (!isAbility && attacker.Owned.Has(ItemPassive.Storm)) his.Storm.Add(now, 1, ItemTable.StormMostStacks, ItemTable.StormTicks);
             if (attacker.Owned.Has(ItemPassive.Rust) || isAbility && attacker.Owned.Has(ItemPassive.Ash)) theirs.CutHealing(now);
             if (isAbility && attacker.Owned.Has(ItemPassive.Cinders)) theirs.Cinders.Light(attacker.HeroId, now);
 
@@ -381,15 +380,18 @@ namespace Relay.Sim
         public static TakedownGift Takedown(PassiveSet owned) =>
             owned.Has(ItemPassive.Nightstep) ? new TakedownGift(true, new PassiveGift(ItemTable.NightstepSpeedBp, ItemTable.NightstepTicks)) : default;
 
-        /// <summary>His stacks of this moment, for his sheet. They change with <see cref="After"/>, with time, and when he sells the item.</summary>
+        /// <summary>His stacks as they were when this tick began, for his sheet: what a hit adds counts from the next tick on. They change with <see cref="After"/>, with time, and when he sells the item.</summary>
         public static void AddStacks(int now, PassiveSet owned, PassiveMemory memory, List<StatStack> to)
         {
             if (memory == null) throw new ArgumentNullException(nameof(memory));
             if (to == null) throw new ArgumentNullException(nameof(to));
-            int grudge = owned.Has(ItemPassive.Grudge) ? memory.GrudgeStacks(now) : 0, storm = owned.Has(ItemPassive.Storm) ? memory.StormStacks(now) : 0;
+            int grudge = owned.Has(ItemPassive.Grudge) ? memory.Grudge.CountBefore(now) : 0, storm = owned.Has(ItemPassive.Storm) ? memory.Storm.CountBefore(now) : 0;
             if (grudge > 0) to.Add(new StatStack(ItemTable.Grudge, grudge));
             if (storm > 0) to.Add(new StatStack(ItemTable.Storm, storm));
         }
+
+        /// <summary>Changes whenever <see cref="AddStacks"/> would say something else.</summary>
+        internal static int StackKey(int now, PassiveMemory memory) => memory.Grudge.CountBefore(now) * 16 + memory.Storm.CountBefore(now);
 
         // ------------------------------------------------------------------------------------------------------------------------------
 

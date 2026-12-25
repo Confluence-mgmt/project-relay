@@ -243,7 +243,8 @@ namespace Relay.Sim.Tests.World
             shared.IntersectWith(StateFields.References(clone));
             // Neither does a CampState: every call on it makes a new one.
             var campStates = world.Camps.SelectMany(c => StateFields.References(c.State)).ToHashSet(ReferenceEqualityComparer.Instance);
-            Assert.All(shared.Where(o => !campStates.Contains(o)), o => Assert.True(StateFields.IsImmutable(o), $"The clone shares a {o.GetType().Name}"));
+            // And a ChoiceState never writes into the list it has.
+            Assert.All(shared.Where(o => !campStates.Contains(o) && !(o is SeatChoices[])), o => Assert.True(StateFields.IsImmutable(o), $"The clone shares a {o.GetType().Name}"));
 
             var before = TestWorlds.Checksum(world);
             clone.Tick++;

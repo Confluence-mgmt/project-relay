@@ -84,6 +84,12 @@ namespace Relay.Sim
 
         /// <summary>The target survived the damage but was low enough to be finished off. The amount is the HP it had left. Always lethal.</summary>
         Executed = 12,
+
+        /// <summary>The source has marked the target (<see cref="HeroMark"/>), and nobody else any more. The amount is for how many ticks.</summary>
+        Marked = 13,
+
+        /// <summary>The target got this much health back from an ability, never more than it had lost. The source can be the target.</summary>
+        HealthGained = 14,
     }
 
     [Flags]
@@ -93,5 +99,11 @@ namespace Relay.Sim
 
         /// <summary>This took the target to 0 HP. A death has exactly one such event, and its source is the killer.</summary>
         Lethal = 1,
+
+        /// <summary>For Damage and ShieldDamaged: this hit was a crit. Nobody learns of it before (ruling R123).</summary>
+        Crit = 2,
+
+        /// <summary>For Damage and ShieldDamaged: a passive did it, of an item or a spec, and no hit. Nobody's minions and gates come to help for it.</summary>
+        Passive = 4,
     }
 }

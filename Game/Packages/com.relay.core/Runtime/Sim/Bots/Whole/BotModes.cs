@@ -18,7 +18,7 @@ namespace Relay.Sim
     /// <summary>What a mode wants, in one place, so that they can be weighed against each other.</summary>
     internal static class Wants
     {
-        public const int None = 0, Idle = 10, Lane = 40, Group = 46, Camp = 50, Help = 56, Defend = 60, Press = 63, Siege = 64, Fight = 66, Careful = 70, Ring = 74,
+        public const int None = 0, Idle = 10, Lane = 40, Group = 46, Smith = 65, BigSmith = 94, Claim = 97, Camp = 50, Help = 56, Defend = 60, Press = 63, Siege = 64, Fight = 66, Careful = 70, Ring = 74,
             SaveCore = 78, Kill = 84, Break = 86, GoHome = 92, Assault = 94, EndIt = 95;
     }
 
@@ -214,7 +214,7 @@ namespace Relay.Sim
         {
             if (!scene.HasSense || distance <= scene.Me.Def.Basic.RangeMm + 1_200) return false;
             Vec2 later = scene.Memory.Ahead(foe.Index, Simulation.TicksPerSecond);
-            if (scene.DistanceTo(later) < distance + scene.Me.Def.SpeedMmPerSec / 2) return false;
+            if (scene.DistanceTo(later) < distance + scene.Me.SpeedMmPerSec / 2) return false;
             for (int i = 0; i < AbilitySlots.Count; i++)
                 if (scene.CanPress((AbilitySlot)i) && scene.Me.Def.Ability((AbilitySlot)i) is AbilityDef ability && (ability.Dash.HasValue || ability.Shot.HasValue)) return false;
             return true;
@@ -293,7 +293,7 @@ namespace Relay.Sim
             {
                 if (!Ranges.InRange(structure.Place, friend.Place, LookMm) || friend.Hp * 100L < friend.MaxHp * 25L) continue;
                 friends++;
-                perSecond += friend.BasicDamage * 100 / (100 + UnitGrowth.GateArmor(scene.Tick)) * Simulation.TicksPerSecond / friend.Def.Basic.PeriodTicks;
+                perSecond += friend.BasicDamage * 100 / (100 + UnitGrowth.GateArmor(scene.Tick)) * 100 * Simulation.TicksPerSecond / friend.BasicHundredths;
             }
             foreach (var minion in scene.View.Minions)
             {

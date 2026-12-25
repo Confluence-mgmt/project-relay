@@ -15,8 +15,8 @@ You were right: we had no stat system. A hero had health, damage and speed, and 
 | **Braum** | 1,100 (+45) | 35 (+2) | 32 (+1.25) | 92 (+2.5) | 0.91 (+1.2%) | 2.2 m | 5.0 |
 | **Kite** | 830 (+33) | 18 (+1.25) | 26 (+1) | 76 (+2.5) | 1.15 (+2%) | 7.0 m | 5.4 |
 | **Sable** | 865 (+34) | 18 (+1.25) | 28 (+1) | 68 (+2) | 0.95 (+1%) | 6.0 m | 5.1 |
-| **Vex** | 880 (+36) | 23 (+1.5) | 30 (+1) | 86 (+3) | 1.11 (+1.5%) | 1.9 m | 5.8 |
-| **Mira** | 950 (+36) | 20 (+1.25) | 30 (+1) | 79 (+2) | 1.05 (+1%) | 5.5 m | 5.2 |
+| **Vex** | 940 (+36) | 23 (+1.5) | 30 (+1) | 86 (+3) | 1.11 (+1.5%) | 1.9 m | 5.8 |
+| **Mira** | 900 (+36) | 20 (+1.25) | 30 (+1) | 72 (+2) | 1.05 (+1%) | 5.5 m | 5.2 |
 
 **How it works, in five lines:**
 1. **Armor** cuts physical damage, **magic resist** cuts magic damage. Each point is worth 1% more health against that kind. 25 armor: you take 80%. 100 armor: you take half.
@@ -25,8 +25,8 @@ You were right: we had no stat system. A hero had health, damage and speed, and 
 4. **Your ultimate comes at level 3** and gets stronger at 6 and 9.
 5. **Every hero is physical or magic with every button**, so you can read the other team and buy the right defence.
 
-**What we left out:** mana, and everything that is only there to be a number on a sheet. **What is ours:** a critical hit is not a roll of the dice. It fills up. With 25% crit, every
-fourth hit is a crit, and both players see it glowing before it comes. So you can block it. Luck does not decide a duel in a game about blocking.
+**What we left out:** mana, and everything that is only there to be a number on a sheet. **Critical hits** are luck, as in League (R123): crit chance on items, 200% damage, and
+nobody knows before the hit lands. As in League it is not pure luck: after misses the chance rises, after a crit it falls.
 
 **What it costs.** Gold that buys power makes a lead worth more. How much, and what holds it back, is measured in `ITEMS.md`.
 
@@ -41,7 +41,7 @@ fourth hit is a crit, and both players see it glowing before it comes. So you ca
 | Ability power (AP) | **Take** | Sable and Mira. One common "power" would be shorter, but then every damage item fits every hero, and the shop has no roles |
 | Attack speed | **Take**, same cap: 2.5 a second | |
 | Ability haste | **Take** in place of cooldown reduction | Each point is worth the same as the one before. That is why Riot made the change [1] |
-| Critical strike | **Take, without luck** | Chance fills a meter. See below |
+| Critical strike | **Take** | Luck, smoothed as in League. See below |
 | Lifesteal | **Take** | Basics only |
 | Omnivamp | **Leave out** | A second stat for healing from damage. If a spec heals from an ability, its text says so |
 | Lethality, armor penetration, magic penetration | **Take** three: flat armor, % armor, % magic resist | The answers to a tank. Armor *reduction* (the target loses armor for all) is left out |
@@ -87,14 +87,19 @@ Whole numbers only. Shares in basis points (bp), 10,000 is 100%. Every division 
   defence never makes a good block pay less. Shields take damage after armor. The execute
   of Dragon Kick looks at the share of health.
 
-### A crit you can see
+### Crits (R123)
 
-Each basic adds the hero's crit chance to his **crit meter** when it is released. At 100% that hit is a crit and the meter goes down by 100%. So 25% is every fourth hit, 50% every second one.
+Each basic that is released at somebody who can feel it is a throw of the dice with the crit chance of the sheet. A crit does 200%, with Dead Eye 230%.
 
-- **Shown:** before the crit, his fist or arrow glows, for everyone. A crit can be blocked like any basic, and a player who sees it coming will try.
-- The meter runs on minions too, so a good player arrives in a duel with a glowing arrow, and a good enemy knows.
-- League itself bends its dice: after hits without a crit the chance goes up [3]. We go the whole way, because our duels last seven seconds, not thirty, and because blocking is the heart of the game.
-- Abilities do not crit. One exception is written on the card of Jinwoo's Killing Blow.
+- **Not pure luck, as in League** [3]: the chance of the next basic is the one of the sheet plus a fifth of the luck he is owed. What he is owed grows by his chance with each basic and falls by a whole crit with each crit.
+  Never more than twice the chance of the sheet, which five misses in a row reach. With 25%: 25, 30, 35, 40, 45, 50, 50 ... and 10 after a first lucky one. In the long run it is exactly what the sheet says.
+- **After very long bad luck** a crit does not bring the chance down at once, because he is still owed more. After 16 misses at 25% it stayed at 50% for at least 14 more hits, with four crits among them. League looks back at five
+  misses at most [3]. We do not: we tried that cap, and in the long run 25% became 24.4% and 10% became 8.7%. The sheet must not lie, so the debt stays. It is rare: about one wait in 3,000 is that long.
+- What that does with 25%: two crits in a row are rarer than with plain dice, and waiting more than ten hits happens in less than 3 of 100 cases instead of 6 (`CritTests`).
+- **Server only.** The dice come from the match's seed, the hero and the number of his basic. So a replay has the same crits, and what others do changes nothing. The seed never leaves the server. The client never predicts a crit: it shows one when it lands.
+- **Blocks:** a crit is blocked like any basic, and then it is spent.
+- **Abilities do not crit,** unless a card says so. One does: the last punch of Killing Blow, always, for 150%. So luck never decides whether a button kills, and "one button never kills a healthy hero" holds as before.
+- Gates, cores and ramparts are never hit by a crit, as in League [3].
 
 ## The heroes
 
@@ -147,7 +152,7 @@ Example, Dragon Kick at level 9: 200 + 200 x (8 x 4% + 25%) = 314, plus 120% of 
 
 "AD" here means the AD that does not come from the level: items, stacks and specs. Each ability has one share and no more, so a card stays one line.
 
-**The first three heroes are mostly physical**, by our estimate about three quarters of their damage. Until Sable and Mira are in the game, magic resist is worth little, and we say so on the card of those items. That
+**The first three heroes are mostly physical**, by our estimate about three quarters of their damage. Until Sable is in the game, magic resist is worth little, and we say so on the card of those items. That
 is the reason why Braum's charge and Jinwoo's dragon are magic: otherwise armor would be the only right answer.
 
 ## Levels: XP, as in League
@@ -215,12 +220,13 @@ Heroes grow, so the world must grow, or a carry would one-shot a wave at 8:00.
 
 - **Measured:** level 1 of Jinwoo, Braum and Kite against today's rules, the times of the levels, everything about items and specs in the other two documents. All with bots. The bench is throwaway code on
   a copy of T-092, the block and the kick included.
-- **Only thought through:** Sable, Vex and Mira. The Smith. Ember's magic (it was physical in the test).
+- **Vex is measured** since T-137, see the end of "Alive since T-110". **Only thought through:** Sable. The Smith. Ember's magic (it was physical in the test).
+- **Mira** is measured in the game itself, see the end.
 - **The bots are not people.** T-092 taught them to hold the block and to walk around one, but nobody has played against it with stats. The ticket "Balance again" in `ITEMS.md` repeats all of it.
 
 ## Alive since T-110
 
-Armor, magic resist, levels and growing units are in the match (relay-1.42, protocol 12). Items and specs are not, and attack speed, haste and move speed still come from the kit until T-112.
+Armor, magic resist, levels and growing units are in the match (relay-1.42, protocol 12). Items and specs are not, and attack speed, haste and move speed came from the kit until T-112.
 Before is relay-1.41 with everything else that was open then. 4,500 duels or 24,000 team fights a number, ±2, and 300 matches a column.
 
 | | Before | Level 1 | Level 3 | Level 6 | Level 10 |
@@ -258,8 +264,8 @@ with relay-1.42 76% and 50%. Items are what shall end them, so nothing was tuned
 So the carry has the ultimate just before 2:00 and the other two at about 2:30, a minute later than the clock of 1:30 gave it.
 
 **What to know**
-- **The gates have no armor yet.** With 12 a minute and nothing to buy, 79 of 100 matches ran into the clock. With 3 half of them lasted 14:52. With items in the shop (T-123) it is still 97 of
-  100 with 12, and with 0 half of them end before the clock (ITEMS.md, "Buying in a match"). So `StatTable.GateArmorPerMinute` stays 0 until attack speed, crits, passives and specs count too.
+- **The gates had no armor then.** Since T-131 it is 3 a minute (ITEMS.md, "Everything alive"). With 12 a minute and nothing to buy, 79 of 100 matches ran into the clock. With 3 half of them lasted 14:52. With items in the shop (T-123) it is still 97 of
+  100 with 12, and with 0 half of them end before the clock (ITEMS.md, "Buying in a match").
 - **Gold buys items since T-123.** Before that a lead in gold was only a number.
 - **From level 3 on Jinwoo beats Kite 94 to 96 times in 100, one against one**, against 97 before. In teams she is ahead of him. Whoever balances again should look at this first.
 - **A lead of a level is no lead in the match:** ahead at 8:00 wins 45% (regular) and 53% (strong).
@@ -268,8 +274,57 @@ So the carry has the ultimate just before 2:00 and the other two at about 2:30, 
 - In a duel without a map nobody earns experience, so the real kit has no ultimate there. The practice kit has it at once, as before.
 - The matrix (`MATRIX.md`) found nothing new. The bots on a bad line stay inside the limits of `PING.md`, thanks to T-116: without it Jinwoo had 1.57 errors a minute at 80 ms, because he lives long enough to dash more.
 
-**Left for T-112:** attack speed of the levels, the windup, haste on cooldowns, move speed from the sheet. **Left for the items:** a sheet with more than levels in it, penetration, crits, lifesteal, healing, tenacity,
-the armor of the gates.
+**Vex joins (T-137, relay-1.46).** With 880 health as thought through he won 41 of 100 fights of three against three. Now he has 940, acts again on the very tick after Lunge, and is free as soon
+as Afterimage strikes. The same bench as above, with Vex in it: 3,000 duels, 24,000 team fights a number, ±2.
+
+| | Level 1 | Level 3 | Level 6 | Level 10 |
+|---|---:|---:|---:|---:|
+| Vex beats Jinwoo | 54 | 59 | 48 | 50 |
+| Vex beats Braum | 62 | 50 | 66 | 71 |
+| Vex beats Kite | 89 | 89 | 94 | 93 |
+| 3v3: Jinwoo / Braum / Kite / **Vex** | 52 / 47 / 56 / **46** | 53 / 47 / 54 / **46** | 54 / 47 / 54 / **45** | 55 / 47 / 53 / **45** |
+
+- In the jungle he takes his first three camps by 127 s with 63% health left, Jinwoo by 132 s with 66%.
+- In whole matches a team with Vex in the jungle beat the same team with Jinwoo in 52 of 100 (regular bots) and 45 of 100 (strong bots), 200 matches each, ±7.
+- Kite alone against him has little chance, as against Jinwoo. In teams she is ahead of him. That is for the ticket that balances again.
+
+## Pace alive since T-112
+
+Attack speed, haste and move speed come from the sheet, levels and items together (relay-1.47). The bots, the matrix, the duel tools and the client's own prediction read the same sheet.
+
+- **Attack speed counts in hundredths of a tick.** Whoever strikes the moment he can keeps what is left over for the next one. After a pause it starts again at nothing. So the 1.5% of a level are felt, and a hundred basics take what the sheet says.
+- **The windup shrinks with it** and is fixed when it starts. The time to the next basic is worked out when the hit or the arrow leaves, with the attack speed of that moment.
+- **Haste is for the next cooldown.** One that runs keeps its time, so buying haste never brings a button back at once. Of two charges each counts for itself.
+- **Move speed** counts at once. Slows, bonuses and casts take their share of it.
+- **The client** draws every basic on the server's tick, on lines of 30, 140 and 700 ms, and is never corrected for it (`PredictionTests`).
+
+Without items, 4,500 duels or 24,000 team fights a number, give or take 2:
+
+| | Level 1 | Level 3 | Level 6 | Level 10 |
+|---|---:|---:|---:|---:|
+| Jinwoo beats Braum | 49 | 58 | 48 | 54 |
+| Jinwoo beats Kite | 88 | 93 | 93 | 93 |
+| Braum beats Kite | 23 | 27 | 19 | 25 |
+| 3v3: Jinwoo / Braum / Kite | 48 / 47 / 55 | 48 / 48 / 54 | 48 / 47 / 56 | 48 / 47 / 55 |
+
+The first three camps: Jinwoo 124 s with 68% health left, Vex 125 s and 62%, Braum 128 s and 57%, Kite 176 s and 66%.
+
+**Whole matches with items,** 300 each, no armor on the gates as it was then, and what 6 a minute would do:
+
+| | Regular bots | Strong bots | Regular, armor 6 | Strong, armor 6 |
+|---|---:|---:|---:|---:|
+| End by the core | **75%** | **87%** | 49% | 79% |
+| Half are over at | 13:18 | 11:56 | 15:00 | 13:16 |
+| Ahead in gold at 8:00 wins | 55% | 58% | 61% | 58% |
+| Ahead in gold at 10:00 wins | 58% | 59% | 62% | 61% |
+| Half have the first, second, third full item by | 5:06, 10:12, 12:43 | 4:57, 10:01, 12:25 | 5:06, 10:25, 13:02 | 4:58, 10:20, 12:47 |
+
+- **Most matches end by the core now,** as in League. So the armor of the gates stayed 0 then. Strong bots are a little too fast for `PACE.md` (12:30 to 14:00), and crits, passives and specs will make them faster: then 6 is the number to try.
+- **Attack speed does not bring Kite back against Jinwoo.** One number that helps is his health per level, 30 in place of 38: he then beats her 85 to 87 times from level 6 on in place of 93, and in teams he falls from 48 to 45.
+  We did not change it. Items and specs are not all alive, and all kits are looked at again later.
+- The matrix found nothing new.
+
+**Since T-131** penetration, crits, lifesteal, healing and tenacity count too, and gates get 3 armor a minute (ITEMS.md, "Everything alive").
 
 ## Sources
 
@@ -282,3 +337,24 @@ Read on 23 December 2026, on the League wiki if nothing else is said. Formulas a
 5. https://wiki.leagueoflegends.com/en-us/Armor_penetration and https://wiki.leagueoflegends.com/en-us/Armor
 6. https://wiki.leagueoflegends.com/en-us/Champion_statistic
 7. https://wiki.leagueoflegends.com/en-us/Experience_(champion)
+
+## Mira, measured (T-138)
+
+Her kit is that of `SPEC.md` 13, 15 and 38. Every damage and heal of her buttons is as it was thought. Two numbers of her body were too high: **900 health (was 950) and 72 attack damage (was 79)**.
+4,500 duels or 24,000 team fights a number, ±2, on open ground with the bench of T-110. In the team fights each seat gets one of the four heroes by chance.
+
+| | As thought, level 1 | Now, level 1 | Level 3 | Level 6 |
+|---|---:|---:|---:|---:|
+| Jinwoo beats Mira | 67 | **84** | 89 | 89 |
+| Braum beats Mira | 32 | **56** | 60 | 56 |
+| Kite beats Mira | 53 | **66** | 67 | 68 |
+| 3v3, a seat with Jinwoo / Braum / Kite / Mira wins | 42 / 44 / 53 / 61 | **44 / 45 / 55 / 56** | 45 / 45 / 54 / 55 | 46 / 45 / 54 / 55 |
+| Jinwoo, Braum and Mira beat Jinwoo, Braum and Kite | 72 | **65** | 62 | 65 |
+
+- **Whole matches say the opposite:** in the lower lane in Kite's place her team wins 45 of 100 (regular bots) and 40 (strong), 150 matches each, ±8. On open ground everybody stands together, where her field and her bolt
+  reach all, and in a match she stands alone in a lane for half of the time. Both are inside 40 to 60 for a seat. So nothing more was tuned.
+- **She is a friend, not a duellist.** Alone she loses to all three. That is meant: health and damage went down, the heals did not.
+- **No fight without an end because of heals.** Of 40,000 duels and team fights with one, two or six of her, none was undecided after 90 seconds. Three against three of her last 16 seconds, the usual three 19.
+  Matches with her on both sides are as long as with Kite: the core falls in 20 and 26 of 100.
+- **In the jungle** she clears the first three camps in 97 s and keeps 63% of her health when she keeps moving, Kite in 87 s with 62%. Whoever stands still dies, as with Kite.
+- The matrix has her five causes, all of them like Kite's. It knows no second press of a button, so the jump to the beacon is only in `MiraTests`.

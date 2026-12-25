@@ -30,7 +30,13 @@ namespace Relay.Sim
             {
                 HeroState hero = heroes[i];
                 Vec2 step = CastingStage.StepOf(world, hero);
-                if (step == default) continue;
+                if (step == default)
+                {
+                    // A leap that has reached its target before its last tick comes down where it is.
+                    if (hero.Cast is ActiveCast over && !over.DashStopped && DashOfLeap(hero, over)?.LastTick == world.Tick - over.StartTick)
+                        Land(tick, hero, over.Aim, DashOfLeap(hero, over)!.Value);
+                    continue;
+                }
                 ActiveCast cast = hero.Cast!.Value;
                 hero.Position = ends[i];
                 bool isOver = ends[i] != starts[i] + step; // even if someone pushes the hero clear again
@@ -52,7 +58,7 @@ namespace Relay.Sim
                     if (isPhantom[met] && !(caughtAt[met] <= time)) caughtAt[met] = time;
                     var (damage, kind) = hero.DamageOf(hit.Amount, hit.Damage);
                     tick.Hits.Add(new PendingHit(cast.CastId, hero.EntityId, heroes[met].EntityId, damage, hero.AttackerBp,
-                        hero.Position - Along(starts[met], ends[met], time), time, status: hit.Status, kind: kind));
+                        hero.Position - Along(starts[met], ends[met], time), time, status: hit.Status, kind: kind, amount: hit.Amount));
                     CastingStage.AddEvent(world, tick, SimEventKind.CastReleased, hero, cast.CastId, cast.Slot);
                 }
                 if (isOver) hero.Cast = cast.WithoutDash();
@@ -92,6 +98,9 @@ namespace Relay.Sim
         {
             if (ability.Dash is DashDef dash && !cast.DashStopped && castTick > dash.FirstTick) Land(tick, hero, cast.Aim, dash);
         }
+
+        private static DashDef? DashOfLeap(HeroState hero, ActiveCast cast) =>
+            hero.IsAlive && CastingStage.DefOf(hero, cast) is AbilityDef ability && ability.Leap.HasValue ? ability.Dash : null;
 
         /// <summary>He comes down on this tick, and only on this one: <see cref="Landings"/> then finds him a free place.</summary>
         private static void Land(TickData tick, HeroState hero, Direction aim, DashDef dash)

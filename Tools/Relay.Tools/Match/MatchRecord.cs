@@ -67,9 +67,21 @@ namespace Relay.Tools
         /// <summary>Fallen gates in order, and whose they were.</summary>
         public IReadOnlyList<(int Tick, Team Owner)> Gates { get; init; } = Array.Empty<(int, Team)>();
 
+        /// <summary>Who claimed the Smith, and when, in order.</summary>
+        public IReadOnlyList<(int Tick, Team Team)> SmithClaims { get; init; } = Array.Empty<(int, Team)>();
+
+        /// <summary>What was told of him, by kind.</summary>
+        public IReadOnlyDictionary<SmithEventKind, int> Smith { get; init; } = new Dictionary<SmithEventKind, int>();
+
+        /// <summary>Heroes that died in his pit while he stood there.</summary>
+        public int PitDeaths { get; init; }
+
         /// <summary>By seat: for how many ticks each mode decided, by its name.</summary>
         public IReadOnlyList<IReadOnlyDictionary<string, int>> Modes { get; init; } =
             Enumerable.Repeat(new Dictionary<string, int>(), WorldState.SeatCount).ToArray();
+
+        /// <summary>By seat: what he played with at the end. None in a match that was over before 2:15.</summary>
+        public IReadOnlyList<HeroSpec> Specs { get; init; } = new HeroSpec[WorldState.SeatCount];
 
         /// <summary>What was left at the end, in the order of the ids.</summary>
         public IReadOnlyList<int> StructureHp { get; init; } = Array.Empty<int>();
@@ -101,7 +113,9 @@ namespace Relay.Tools
         private readonly List<int> _takedownTicks = new();
         private readonly int[] _worstBehind = new int[2];
         private bool _hadOvertime, _coreFell;
-        private int _unpaid;
+        private int _unpaid, _pitDeaths;
+        private readonly List<(int Tick, Team Team)> _smithClaims = new();
+        private readonly Dictionary<SmithEventKind, int> _smith = new();
 
         /// <summary>After every step.</summary>
         public void Add(WorldState world, TickData tick, IReadOnlyList<StampedCommand> orders, MatchBots bots)
@@ -120,8 +134,15 @@ namespace Relay.Tools
             _worstBehind[0] = Math.Max(_worstBehind[0], -lead);
             _worstBehind[1] = Math.Max(_worstBehind[1], lead);
 
+            foreach (var told in tick.SmithEvents)
+            {
+                _smith[told.Kind] = _smith.GetValueOrDefault(told.Kind) + 1;
+                if (told.Kind == SmithEventKind.Claimed) _smithClaims.Add((now, told.Team!.Value));
+            }
+
             foreach (var death in tick.Deaths)
             {
+                if (death.Kind == UnitKind.Hero && world.SmithMemory.IsHere && Ranges.InRange(SmithState.Place, death.Place, SmithState.PitRadiusMm)) _pitDeaths++;
                 if (death.Kind == UnitKind.Hero) CountTakedown(tick, death.VictimId, now);
                 else if (death.Kind == UnitKind.Gate) _gates.Add((now, death.Team!.Value));
                 else if (death.Kind == UnitKind.Core) _coreFell = true;
@@ -144,7 +165,8 @@ namespace Relay.Tools
             {
                 Seed = seed, Crews = crews, Status = world.Status, Ticks = world.Tick - 1, Checksum = hasher.Checksum, HadOvertime = _hadOvertime, CoreFell = _coreFell,
                 Gold = _gold, Levels = _levels, Items = _items, ItemTicks = _itemTicks, Unspent = world.Heroes.Select(h => h.Bag.PocketGold(world.EconomyMemory.GoldOf(h.Seat))).ToArray(), WorstBehind = _worstBehind, Deaths = _deaths, Takedowns = _takedowns, TakedownTicks = _takedownTicks, UnpaidDeaths = _unpaid,
-                Camps = _camps, LastHits = _lastHits, Orders = _orders, Refused = _refused, Gates = _gates, Modes = _modes,
+                Camps = _camps, LastHits = _lastHits, Orders = _orders, Refused = _refused, Gates = _gates, SmithClaims = _smithClaims, Smith = _smith, PitDeaths = _pitDeaths, Modes = _modes,
+                Specs = world.Heroes.Select(h => h.Spec).ToArray(),
                 StructureHp = world.Structures.Select(s => s.State.Hp).ToArray(),
             };
         }

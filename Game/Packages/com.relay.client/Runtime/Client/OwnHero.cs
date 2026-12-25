@@ -60,6 +60,7 @@ namespace Relay.Client
         private int _targetId; // of the last attack order that the server has read, by its number in the snapshots
         private Vec2? _targetSeenAt;
         private bool _isOver, _isPaused;
+        private (int Sequence, int StartTick)? _beaconOrder; // the press that set up the last beacon or jumped, and when
         private Kept? _kept;
         private OwnOrder? _pressedF; // the last time. It is no order here: whether it does anything, only the server says
         private Vec2 _before; // where it stood when the last tick began. It is drawn between that and where it stands now
@@ -83,7 +84,7 @@ namespace Relay.Client
         {
             _world = new WorldState(0, heroes);
             var none = new NoOutcomes();
-            var stages = new StageSet { Combat = none, Casting = none, Projectiles = none, Recall = none, Lanes = none, Camps = none, Smith = none, Economy = none, Ending = none };
+            var stages = new StageSet { Combat = none, Casting = none, Projectiles = none, Recall = none, Lanes = none, Camps = none, Smith = none, Economy = none, Ending = none, Specs = none };
             // Only on tick 0 the structures and camps of the map would be put here. No snapshot has said anything of them.
             _world.Tick = 1;
             _units = new ShownUnits(_world, _rules.Map?.Field);
@@ -106,7 +107,7 @@ namespace Relay.Client
         public double Tick => _clock.Now;
 
         /// <summary>The basic attack to draw winding up. Null when there is none.</summary>
-        public OwnWindup? Windup => !_isPaused && Me.Windup is AttackWindup w && _windupStart is int start ? new OwnWindup(NameOf(w.TargetId), start, start + Me.Def.Basic.WindupTicks) : (OwnWindup?)null;
+        public OwnWindup? Windup => !_isPaused && Me.Windup is AttackWindup w && _windupStart is int start ? new OwnWindup(NameOf(w.TargetId), start, start + w.Ticks) : (OwnWindup?)null;
 
         /// <summary>The cast to draw. Null when there is none.</summary>
         public OwnCast? Cast => !_isPaused && Me.Cast is ActiveCast c && _castStart is int start ? new OwnCast(c.Slot, start, new Vec2(c.Aim.X, c.Aim.Y)) : (OwnCast?)null;
@@ -335,6 +336,8 @@ namespace Relay.Client
             }
             _before = Me.Position;
             _simulation.Step(_commands);
+            // A jump is no way: he is there at once.
+            if (!Ranges.InRange(_before, Me.Position, TickData.TeleportMm)) _before = Me.Position;
             _ways[_world.Tick % WaysKept] = new Way(_world.Tick, Me);
         }
 
@@ -377,9 +380,13 @@ namespace Relay.Client
 
         private bool HasStarted(Kept kept, AbilitySlot slot, SnapshotMessage snapshot)
         {
-            if (!(_rules.Heroes[_seat].Ability(slot) is AbilityDef ability)) return false;
+            if (!(KitIn(snapshot).Ability(slot) is AbilityDef ability)) return false;
             int started = snapshot.Own!.Abilities[(int)slot].NextCastTick - ability.TicksBetweenCasts;
-            return started >= kept.ReadFrom && started < snapshot.Tick;
+            if (started < kept.ReadFrom || started >= snapshot.Tick) return false;
+            // The same button again while its beacon is coming: both were read since the snapshot before, and only the first one has started. The other one waits for the jump.
+            if (ability.Beacon.HasValue && _beaconOrder is (int sequence, int start) && start == started && sequence != kept.Order.Sequence) return false;
+            if (ability.Beacon.HasValue) _beaconOrder = (kept.Order.Sequence, started);
+            return true;
         }
 
         /// <summary>
@@ -388,17 +395,18 @@ namespace Relay.Client
         /// </summary>
         private bool Waits(Kept kept, SnapshotMessage snapshot)
         {
-            var hero = _rules.Heroes[_seat];
+            var hero = KitIn(snapshot);
             var slot = AbilitySlots.Of(kept.Order.Verb)!.Value;
             var own = snapshot.Own!;
             if (!(hero.Ability(slot) is AbilityDef ability) || snapshot.Own!.Abilities[(int)slot].IsLocked || HasStarted(kept, slot, snapshot)) return false;
-            var state = own.Abilities[(int)slot];
+            if (ability.Echo.HasValue && !snapshot.Own.Trail.HasValue) return false; // refused at the press
+            var state = snapshot.ButtonOf(hero, slot);
             int held = own.Cast is CastSnapshot cast ? KeptCasts.HeldUntil(hero, cast.Slot, cast.StartTick) : 0;
             int stunned = 0, disabled = 0;
             foreach (var status in own.Statuses)
             {
-                if (status.Kind == StatusKind.Stun) stunned = Math.Max(stunned, status.EndTick);
-                if (status.Kind == StatusKind.Stun || (status.Kind == StatusKind.Root && slot == AbilitySlot.E)) disabled = Math.Max(disabled, status.EndTick);
+                if (IsStun(status.Kind)) stunned = Math.Max(stunned, status.EndTick);
+                if (IsStun(status.Kind) || (status.Kind == StatusKind.Root && slot == AbilitySlot.E)) disabled = Math.Max(disabled, status.EndTick);
             }
             // Refused at the press, or later. The message about that can be later than the snapshot.
             var why = kept.Through is int through
@@ -412,6 +420,13 @@ namespace Relay.Client
 
         private BagSnapshot _bag = BagSnapshot.Empty; // that he carries in the small world
 
+        /// <summary>What he plays with, as the server says. A spec changes how long his casts hold him, how far he dashes and how often he may.</summary>
+        internal static HeroSpec SpecOf(HeroDef kit, HeroSnapshot seen) => kit.Stats == null ? default : SpecChoice.Of(kit.Stats, seen.Node);
+
+        private HeroDef KitIn(SnapshotMessage snapshot) => SpecKits.Of(_rules.Heroes[_seat], SpecOf(_rules.Heroes[_seat], snapshot.Find(_seat + 1)!.Value));
+
+        private static bool IsStun(StatusKind kind) => kind == StatusKind.Stun || kind == StatusKind.Taunt;
+
         /// <summary>Makes the small world exactly what this snapshot says. Whoever is not in it is not in the way either.</summary>
         private void Load(SnapshotMessage snapshot)
         {
@@ -419,6 +434,8 @@ namespace Relay.Client
             _units.Load(snapshot.Match);
             // Whose they are does not matter here, and nothing but the next snapshot says that one is gone too early.
             _world.SetRamparts(snapshot.Ramparts.Select(r => new Rampart(r.Team, EntityIds.None, 0, r.Place, Direction.From(r.Aim), r.LengthMm, r.WidthMm, r.RiseTick, r.EndTick)).ToArray());
+            // Only the own ones: to those he can jump. Fields never move anybody.
+            _world.SetBeacons(snapshot.Mystic.Beacons.Where(b => b.IsMine).Select(b => new Beacon(b.Team, _seat + 1, 0, b.Place, b.RiseTick, b.EndTick)).ToArray());
             foreach (var hero in _world.Heroes)
             {
                 Clear(hero);
@@ -429,6 +446,8 @@ namespace Relay.Client
                     _bag = bag;
                     hero.Carry(new HeroBag(bag.Slots, bag.SpentGold)); // his numbers follow from it
                 }
+                var spec = SpecOf(hero.Kit, seen);
+                if (hero.Spec.Spec != spec.Spec || hero.Spec.Upgrade != spec.Upgrade) hero.Take(spec, snapshot.Tick);
                 hero.Hp = seen.Hp;
                 hero.BrushRevealEndTick = int.MaxValue; // whoever is shown is seen, also in brush
                 hero.Position = seen.Position;
@@ -489,16 +508,16 @@ namespace Relay.Client
                 if (now.IsBlocking) hero.Cast = new ActiveCast(0, AbilitySlot.W, snapshot.Tick, hero.Facing); // slow steps
                 long walked = way.Length * Simulation.TicksPerSecond / (snapshot.Tick - earlier.Tick);
                 // Slower is a push or somebody who has just stopped. Nothing is known about how that goes on.
-                if (walked < (long)hero.Def.SpeedMmPerSec * hero.CastWalkingBp / DamageFormula.FullBp / 2 || walked > FastestWalk(hero)) continue;
+                if (walked < (long)hero.SpeedMmPerSec * hero.CastWalkingBp / DamageFormula.FullBp / 2 || walked > FastestWalk(hero)) continue;
                 if (HasStoppedAtSomeone(hero, way, earlier)) continue;
-                Vec2 goal = hero.Position + Direction.From(way).Offset(hero.Def.SpeedMmPerSec);
+                Vec2 goal = hero.Position + Direction.From(way).Offset(hero.SpeedMmPerSec);
                 if (!Crossroads.Contains(goal)) continue;
                 hero.Order = OrderKind.Move;
                 hero.MoveGoal = goal;
             }
         }
 
-        private static long FastestWalk(HeroState hero) => (long)hero.Def.SpeedMmPerSec * FastestWalkPercent / 100;
+        private static long FastestWalk(HeroState hero) => (long)hero.SpeedMmPerSec * FastestWalkPercent / 100;
 
         /// <summary>
         /// Between two snapshots he came further along his facing than anyone walks, so he dashes. From how far it was follows when it began, and every
@@ -522,7 +541,7 @@ namespace Relay.Client
                 int step = dash.DistanceMm / dash.Ticks;
                 long ticks = Math.Min(Math.Min(dash.Ticks, to - from), (length + step / 2) / step);
                 // Slower than a walk is no sign of a dash, and a push is not as far as one step of it.
-                if (ticks < 1 || (long)step * Simulation.TicksPerSecond <= hero.Def.SpeedMmPerSec || length * 10 < step * 9L) continue;
+                if (ticks < 1 || (long)step * Simulation.TicksPerSecond <= hero.SpeedMmPerSec || length * 10 < step * 9L) continue;
                 return new Dash((AbilitySlot)slot, to - (int)ticks - dash.FirstTick, to - (int)ticks + dash.Ticks, step);
             }
             return null;
@@ -581,9 +600,13 @@ namespace Relay.Client
                 hero.MoveGoal = seen.Windup.HasValue ? (Vec2?)null : hero.TargetSeenAt;
             }
             if (seen.Windup is WindupSnapshot windup)
-                hero.Windup = new AttackWindup(windup.CastId, windup.TargetId == EntityIds.None ? hero.LostTargetId : IdOf(windup.TargetId), windup.StartTick);
+                hero.Windup = new AttackWindup(windup.CastId, windup.TargetId == EntityIds.None ? hero.LostTargetId : IdOf(windup.TargetId), windup.StartTick, windup.ReleaseTick - windup.StartTick);
             hero.AttackReadyTick = own.AttackReadyTick;
+            hero.SpeedBuff = own.SpeedBuff;
+            hero.Passives.Show(own.GrudgeStacks, own.StormStacks, _world.Tick);
             hero.RecallStartTick = seen.RecallStartTick;
+            hero.Mark = own.Mark;
+            hero.Trail = own.Trail;
             for (int slot = 0; slot < hero.Abilities.Length; slot++) hero.Abilities[slot] = own.Abilities[slot];
             if (own.Cast is CastSnapshot cast && Direction.TryFrom(cast.Aim, out var aim)) hero.Cast = new ActiveCast(cast.CastId, cast.Slot, cast.StartTick, aim, cast.DashStopped);
             var statuses = new Status[own.Statuses.Count];
@@ -607,8 +630,13 @@ namespace Relay.Client
             hero.MoveGoal = null;
             hero.Windup = null;
             hero.AttackReadyTick = 0;
+            hero.Pace = default;
+            hero.SpeedBuff = null;
+            hero.Passives.Show(0, 0, 1);
             hero.Cast = null;
             hero.RecallStartTick = null;
+            hero.Mark = null;
+            hero.Trail = null;
             hero.BufferedCast = null;
             hero.Statuses = Array.Empty<Status>();
             hero.Guard = null;

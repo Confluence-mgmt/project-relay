@@ -11,8 +11,8 @@ namespace Relay.Sim.Tests.Stats
         [InlineData("Braum", "1100+45 35+2 32+1.25 92+2.5 120 5000 2200 3300 9")]
         [InlineData("Kite", "830+33 18+1.25 26+1 76+2.5 200 5400 7000 2600 6")]
         [InlineData("Sable", "865+34 18+1.25 28+1 68+2 100 5100 6000 3150 7")]
-        [InlineData("Vex", "880+36 23+1.5 30+1 86+3 150 5800 1900 2700 6")]
-        [InlineData("Mira", "950+36 20+1.25 30+1 79+2 100 5200 5500 2850 6")]
+        [InlineData("Vex", "940+36 23+1.5 30+1 86+3 150 5800 1900 2700 6")]
+        [InlineData("Mira", "900+36 20+1.25 30+1 72+2 100 5200 5500 2850 6")]
         public void Heroes(string name, string expected)
         {
             var hero = StatTable.Heroes.Single(h => h.Name == name);
@@ -78,7 +78,7 @@ namespace Relay.Sim.Tests.Stats
             const int minute = 1_800;
             foreach (var (kind, health, damage) in new[] { (UnitKind.MeleeMinion, 4, 104), (UnitKind.RangedMinion, 4, 104), (UnitKind.SiegeRam, 4, 104), (UnitKind.Camp, 5, 104), (UnitKind.Gate, 0, 104), (UnitKind.Core, 0, 104) })
                 Assert.Equal((health, damage), (UnitGrowth.ExtraHealthPercent(kind, minute), UnitGrowth.DamageToHero(kind, 100, minute)));
-            Assert.Equal((12, 0), (UnitGrowth.GateArmor(minute, StatTable.GateArmorWithItems), UnitGrowth.GateArmor(minute))); // none until all that items do is alive (T-123)
+            Assert.Equal((12, 3), (UnitGrowth.GateArmor(minute, 12), UnitGrowth.GateArmor(minute)));
         }
 
         /// <summary>What a match remembers goes into its checksum: another value, another checksum.</summary>
@@ -92,7 +92,13 @@ namespace Relay.Sim.Tests.Stats
                 return hasher.Checksum;
             }
             Assert.Equal(3, new[] { new AttackPace(), new AttackPace().Attack(2_501, true).Next, new AttackPace().Attack(2_502, true).Next }.Select(p => Sum(p.WriteTo)).Distinct().Count());
-            Assert.Equal(3, new[] { new CritMeter(), new CritMeter().Release(1).Next, new CritMeter().Release(2_500).Next }.Select(m => Sum(m.WriteTo)).Distinct().Count());
+            Assert.Equal(3, new[] { new CritDice(), new CritDice().Release(1, 1, 1).Next, new CritDice().Release(1, 1, 2_500).Next }.Select(m => Sum(m.WriteTo)).Distinct().Count());
+            // Four basics at 25% with one crit owe nothing, as before the first. But the next throw is another one.
+            var dice = new CritDice();
+            ulong seed = Enumerable.Range(1, 1_000).Select(i => (ulong)i).First(i => Thrown(i).OwedBp == 0);
+            Assert.Equal((4, 0), (Thrown(seed).Thrown, Thrown(seed).OwedBp));
+            Assert.NotEqual(Sum(dice.WriteTo), Sum(Thrown(seed).WriteTo));
+            static CritDice Thrown(ulong seed) => Enumerable.Range(0, 4).Aggregate(new CritDice(), (d, _) => d.Release(seed, 1, 2_500).Next);
             Assert.Equal(3, new[] { new HeroLevel(), new HeroLevel().Add(1).Next, new HeroLevel().Add(6_000).Next }.Select(l => Sum(l.WriteTo)).Distinct().Count());
         }
     }

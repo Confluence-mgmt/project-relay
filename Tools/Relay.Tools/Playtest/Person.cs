@@ -72,6 +72,11 @@ namespace Relay.Tools.Playtest
 
         public int Presses { get; private set; }
 
+        /// <summary>Four seconds to read two cards. He takes what keeps him alive: the tough ones, and for an archer the longer bow.</summary>
+        private const int ReadTicks = 4 * Simulation.TicksPerSecond;
+
+        private static ChoiceSide Wanted(HeroState me) => me.Kit.Basic.ProjectileSpeedMmPerSec > 0 ? ChoiceSide.Right : ChoiceSide.Left;
+
         private static int Ticks(double seconds) => Math.Max(1, (int)Math.Round(seconds * Simulation.TicksPerSecond));
 
         /// <summary>Call it before every step. What comes back goes into that step.</summary>
@@ -80,6 +85,8 @@ namespace Relay.Tools.Playtest
             var me = world.Heroes[Seat];
             int now = world.Tick;
             if (now % LookEvery == 0) Watch(world, map, me);
+            if (map.Field != null && world.Choices.Offer(now, Seat) is ChoiceTier tier && now == ChoiceClock.OpenTick(tier) + ReadTicks)
+                return new Command(Seat, world.Seats[Seat].LastSequence + 1, now, Verb.Choose, (tier == ChoiceTier.Upgrade ? 2 : 0) + (int)Wanted(me), 0, 0);
             if (!me.IsAlive)
             {
                 _intent = null;
@@ -359,12 +366,12 @@ namespace Relay.Tools.Playtest
         private Intent? Flee(Look look, HeroState me, Seen foe, double far, MatchField field, int now)
         {
             Vec2 back = Back(field, me.Team, me.Position);
-            if (far < 5 && me.Def.E?.Dash is DashDef dash && !dash.Hit.HasValue && !look.Me.Cast.HasValue && IsReady(me, AbilitySlot.E, now))
+            if (far < 5 && me.Def.E?.Dash is DashDef dash && !dash.Hit.HasValue && me.Def.E.Leap == null && !look.Me.Cast.HasValue && IsReady(me, AbilitySlot.E, now))
                 return Cast(AbilitySlot.E, () => Toward(me.Position, back, 5));
             bool isArcher = me.Def.Basic.ProjectileSpeedMmPerSec > 0;
             if (isArcher && now >= me.AttackReadyTick - 6 && far * 1000 < me.Def.Basic.RangeMm) return me.Order == OrderKind.Attack ? null : Hit(foe);
             bool isNearHelp = look.Friends.Any(f => f.Kind is UnitKind.Gate or UnitKind.Core && Far(f.Place, me.Position) < 16);
-            if (far < 3 && !isNearHelp && !isArcher && (foe.Def?.SpeedMmPerSec ?? 0) >= me.Def.SpeedMmPerSec) return Fight(look, me, foe, now);
+            if (far < 3 && !isNearHelp && !isArcher && (foe.Def?.SpeedWith(foe.Def.Stats?.At(foe.Level)) ?? 0) >= me.SpeedMmPerSec) return Fight(look, me, foe, now);
             return WalkTo(back, me, now);
         }
 
@@ -378,6 +385,9 @@ namespace Relay.Tools.Playtest
             {
                 if (isBusy || !IsReady(me, slot, now) || _random.NextDouble() < _profile.Hesitates) continue;
                 var ability = me.Def.Ability(slot)!;
+                // He sees the diamond and the seconds on the button.
+                if (ability.Leap.HasValue && (me.Mark?.TargetId != prey.Id || far > ability.Dash!.Value.DistanceMm / 1000.0) || ability.Echo.HasValue && !me.Trail.HasValue) continue;
+                if (ability.Leap.HasValue || ability.Echo.HasValue) return Cast(slot, () => Ahead(prey.Id, 0));
                 double reach = Dodge.ReachOf(ability) / 1000.0;
                 if (slot == AbilitySlot.R && prey.Share > 0.65) continue;
                 if (reach == 0 && (far < me.Def.Basic.RangeMm / 1000.0 + 1 || far > 7.5)) continue; // a dash only to get there
@@ -420,7 +430,7 @@ namespace Relay.Tools.Playtest
             {
                 if (Far(minion.Place, me.Position) > reach + 4 || isUnderFire(minion.Place)) continue;
                 // He sees how fast it is losing HP, and knows how long his own blow takes to get there.
-                double later = 0.55 + me.Def.Basic.WindupTicks / 30.0 + Math.Max(0, Far(minion.Place, me.Position) - reach) / (me.Def.SpeedMmPerSec / 1000.0)
+                double later = 0.55 + me.WindupTicks / 30.0 + Math.Max(0, Far(minion.Place, me.Position) - reach) / (me.SpeedMmPerSec / 1000.0)
                     + (me.Def.Basic.ProjectileSpeedMmPerSec > 0 ? Far(minion.Place, me.Position) * 1000 / me.Def.Basic.ProjectileSpeedMmPerSec : 0);
                 double then = minion.Hp - LossOf(minion) * later;
                 if (then > blow + JudgementHp * PersonProfile.Gauss(_random) || then < -2 * JudgementHp) continue;

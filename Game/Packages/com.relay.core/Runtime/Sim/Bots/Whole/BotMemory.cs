@@ -16,12 +16,13 @@ namespace Relay.Sim
         private readonly int[] _noticedAt = new int[AbilitySlots.Count];
         private readonly bool[] _wasReady = new bool[AbilitySlots.Count];
         private readonly RandomStream _sense;
-        private int _moodUntil, _planUntil;
+        private int _moodUntil, _planUntil, _smithVisit = -1;
 
-        internal BotMemory(RandomStream random, RandomStream sense)
+        internal BotMemory(RandomStream random, RandomStream sense, RandomStream smith)
         {
             Random = random;
             _sense = sense;
+            Smith = smith;
             for (int hero = 0; hero < WorldState.SeatCount; hero++)
                 for (int slot = 0; slot < AbilitySlots.Count; slot++) _castAt[hero, slot] = -1;
             StartsNorth = random.Next(2) == 0;
@@ -37,6 +38,21 @@ namespace Relay.Sim
 
         /// <summary>It knows better than to run after somebody who is gone, to hit into a block or to stay too long at a gate (<see cref="BotSkill.SensePercent"/>).</summary>
         public bool HasSense { get; private set; }
+
+        /// <summary>For everything about the Smith, so that the rest of its match does not depend on him.</summary>
+        internal RandomStream Smith { get; }
+
+        /// <summary>It has the Smith in mind on this visit (<see cref="BotSkill.SmithPercent"/>).</summary>
+        public bool WantsSmith { get; private set; }
+
+        /// <summary>It has made up its mind about the strike that leaves on this tick.</summary>
+        internal int SmithAnswered { get; set; } = -1;
+
+        /// <summary>It keeps its arms up until his strike has come.</summary>
+        internal int SmithLands { get; set; } = -1;
+
+        /// <summary>It has shown the road for the claim that began on this tick.</summary>
+        internal int SmithPinged { get; set; } = -1;
 
         /// <summary>On its way to the fountain, until it is full again.</summary>
         public bool IsGoingHome { get; internal set; }
@@ -61,11 +77,22 @@ namespace Relay.Sim
         /// <summary>It has made up its mind about the blows of this foe up to this tick.</summary>
         internal int[] AnsweredUntil { get; } = new int[Foes];
 
+        /// <summary>The field it has made up its mind about, by its end, and whether it walks out of it.</summary>
+        internal int FieldEndTick { get; set; } = -1;
+
+        internal bool LeavesField { get; set; }
+
         /// <summary>By how much it misreads the HP of a minion now. It changes with every last hit.</summary>
         public int LastHitErrorHp { get; internal set; }
 
         /// <summary>It thinks of no other button before this tick.</summary>
         internal int NextPressTick { get; set; }
+
+        /// <summary>Not even of one that belongs to the last one (<see cref="BotSkill.ChainTicks"/>).</summary>
+        internal int NextChainTick { get; set; }
+
+        /// <summary>It has dashed up to somebody in order to strike him, and until this tick the strike belongs to that.</summary>
+        internal int StrikeUntil { get; set; }
 
         /// <summary>Since when a foe is near enough to fight. Below zero for not at all.</summary>
         internal int FoeSince { get; set; } = -1;
@@ -101,15 +128,15 @@ namespace Relay.Sim
             _step[foe].X * ticks / Simulation.TicksPerSecond, _step[foe].Y * ticks / Simulation.TicksPerSecond);
 
         /// <summary>As far as it knows. What it did not see, or has not had time to notice, it takes for ready.</summary>
-        internal bool IsReady(int foe, int level, AbilitySlot slot, AbilityDef ability, int tick, int reactionTicks)
+        internal bool IsReady(int who, in SeenHero hero, AbilitySlot slot, AbilityDef ability, int tick, int reactionTicks)
         {
-            int cast = _castAt[foe, (int)slot];
-            return level >= ability.FromLevel && (cast < 0 || tick < cast + reactionTicks || tick >= cast + ability.CooldownTicks);
+            int cast = _castAt[who, (int)slot];
+            return hero.Level >= ability.FromLevel && (cast < 0 || tick < cast + reactionTicks || tick >= cast + HeroDef.CooldownTicksWith(ability, hero.Sheet));
         }
 
         /// <summary>The same of a friend. No player is told the cooldowns of the others in his team, so a bot has to watch them too.</summary>
         internal bool IsFriendReady(in SeenHero friend, AbilitySlot slot, AbilityDef ability, int tick, int reactionTicks) =>
-            IsReady(Foes + friend.Index, friend.Level, slot, ability, tick, reactionTicks);
+            IsReady(Foes + friend.Index, friend, slot, ability, tick, reactionTicks);
 
         /// <summary>Looks at its own buttons.</summary>
         internal void Look(OwnHero own, HeroDef def, int tick, BotSkill skill)
@@ -154,6 +181,10 @@ namespace Relay.Sim
             if (!a) _seenSince[0] = -1;
             if (!b) _seenSince[1] = -1;
             if (!c) _seenSince[2] = -1;
+
+            int visit = BotSmith.VisitAt(view.Tick);
+            if (visit != _smithVisit) WantsSmith = Smith.Next(100) < skill.SmithPercent;
+            _smithVisit = visit;
 
             // Longer than a mood, or it would turn round before every gate.
             if (view.Tick >= _planUntil)

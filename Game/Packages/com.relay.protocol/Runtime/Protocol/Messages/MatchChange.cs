@@ -19,21 +19,23 @@ namespace Relay.Protocol
         private readonly MatchPhase? _phase;
         private readonly CampTimerSnapshot[]? _timers;
         private readonly HeroReturn[]? _returns;
+        private readonly SpecSnapshot[]? _specs;
         private readonly UnitChange[] _units; // in order of their ids
         private readonly int[] _gone;         // the same
 
-        private MatchChange(int? gold, BagSnapshot? bag, MatchPhase? phase, CampTimerSnapshot[]? timers, HeroReturn[]? returns, UnitChange[] units, int[] gone)
+        private MatchChange(int? gold, BagSnapshot? bag, MatchPhase? phase, CampTimerSnapshot[]? timers, HeroReturn[]? returns, SpecSnapshot[]? specs, UnitChange[] units, int[] gone)
         {
             _gold = gold;
             _bag = bag;
             _phase = phase;
             _timers = timers;
             _returns = returns;
+            _specs = specs;
             _units = units;
             _gone = gone;
         }
 
-        public static MatchChange ToNew(MatchSnapshot now) => new MatchChange(now.Gold, now.Bag, now.Phase, now.Timers.ToArray(), now.Returns.ToArray(),
+        public static MatchChange ToNew(MatchSnapshot now) => new MatchChange(now.Gold, now.Bag, now.Phase, now.Timers.ToArray(), now.Returns.ToArray(), now.Specs.ToArray(),
             now.Units.Select(u => new UnitChange(u, true, PartsOf(u.Id))).ToArray(), Array.Empty<int>());
 
         public static MatchChange Between(MatchSnapshot old, MatchSnapshot now)
@@ -59,12 +61,13 @@ namespace Relay.Protocol
                 now.Phase.Equals(old.Phase) ? (MatchPhase?)null : now.Phase,
                 now.Timers.SequenceEqual(old.Timers) ? null : now.Timers.ToArray(),
                 now.Returns.SequenceEqual(old.Returns) ? null : now.Returns.ToArray(),
+                now.Specs.SequenceEqual(old.Specs) ? null : now.Specs.ToArray(),
                 units.ToArray(), gone.ToArray());
         }
 
         /// <summary>Null when it is not a whole one.</summary>
-        public MatchSnapshot? AsNew() => _gold.HasValue && _bag != null && _phase.HasValue && _timers != null && _returns != null && _gone.Length == 0 && Array.TrueForAll(_units, u => u.IsNew)
-            ? new MatchSnapshot(_gold.Value, _phase.Value, _timers, _returns, Array.ConvertAll(_units, u => u.Unit), _bag)
+        public MatchSnapshot? AsNew() => _gold.HasValue && _bag != null && _phase.HasValue && _timers != null && _returns != null && _specs != null && _gone.Length == 0 && Array.TrueForAll(_units, u => u.IsNew)
+            ? new MatchSnapshot(_gold.Value, _phase.Value, _timers, _returns, Array.ConvertAll(_units, u => u.Unit), _bag, _specs)
             : null;
 
         /// <summary>What it says about a unit that the old one does not have means nothing. No honest server says that.</summary>
@@ -85,12 +88,12 @@ namespace Relay.Protocol
             }
             for (; next < _units.Length; next++)
                 if (_units[next].IsNew) units.Add(_units[next].Unit);
-            return new MatchSnapshot(_gold ?? old.Gold, _phase ?? old.Phase, _timers ?? old.Timers, _returns ?? old.Returns, units, _bag ?? old.Bag);
+            return new MatchSnapshot(_gold ?? old.Gold, _phase ?? old.Phase, _timers ?? old.Timers, _returns ?? old.Returns, units, _bag ?? old.Bag, _specs ?? old.Specs);
         }
 
         public MessageRefusal Check(int tick)
         {
-            var refusal = MatchSnapshot.CheckParts(_gold, _phase, _timers, _returns, _bag);
+            var refusal = MatchSnapshot.CheckParts(_gold, _phase, _timers, _returns, _bag, _specs);
             if (refusal != MessageRefusal.None) return refusal;
             if (_units.Length > MatchSnapshot.MaxUnits || _gone.Length > MatchSnapshot.MaxUnits) return MessageRefusal.BadCount;
             for (int i = 0; i < _units.Length; i++)
@@ -139,6 +142,8 @@ namespace Relay.Protocol
             if (_timers != null) WriteTimers(ref bits, ref writer, _timers);
             bits.Write(ref writer, _returns != null);
             if (_returns != null) WriteReturns(ref bits, ref writer, _returns);
+            bits.Write(ref writer, _specs != null);
+            foreach (var spec in _specs ?? Array.Empty<SpecSnapshot>()) spec.Write(ref bits, ref writer);
 
             bits.Write(ref writer, _units.Length, CountBits);
             int last = 0;
@@ -241,6 +246,12 @@ namespace Relay.Protocol
                     if (bits.Read(ref reader)) dead.Add(new HeroReturn(id, bits.Read(ref reader, NumberBits)));
                 returns = dead.ToArray();
             }
+            SpecSnapshot[]? specs = null;
+            if (bits.Read(ref reader))
+            {
+                specs = new SpecSnapshot[WorldState.SeatCount];
+                for (int i = 0; i < specs.Length; i++) specs[i] = SpecSnapshot.Read(ref bits, ref reader);
+            }
 
             var units = new UnitChange[bits.Read(ref reader, CountBits)];
             last = 0;
@@ -256,7 +267,7 @@ namespace Relay.Protocol
             last = 0;
             for (int i = 0; i < gone.Length; i++) gone[i] = ReadId(ref bits, ref reader, ref last);
             if (!bits.IsRestEmpty) reader.Fail();
-            return reader.Failed ? null : new MatchChange(gold, bag, phase, timers, returns, units, gone);
+            return reader.Failed ? null : new MatchChange(gold, bag, phase, timers, returns, specs, units, gone);
         }
 
         private readonly struct UnitChange

@@ -96,6 +96,73 @@ namespace Relay.Server.Tests
             }
         }
 
+        /// <summary>The strip of an afterimage, from the press until it strikes, for the team that made it and for whoever sees an end or the middle of it, and for nobody else.</summary>
+        [Fact]
+        public void A_strip_is_shown_to_who_sees_it()
+        {
+            foreach (bool isNear in new[] { false, true })
+            {
+                var world = World(VexKit.Practice);
+                // Who made it knows of it wherever he is by now, here at his fountain. The other one sees its nearer end or nothing.
+                if (isNear) world.Heroes[0].Position = new Vec2(-9_000, 26_000);
+                world.Heroes[3].Position = isNear ? new Vec2(6_000, 26_000) : new Vec2(10_000, 26_000);
+                Vec2 from = new Vec2(-8_517, 26_000), to = new Vec2(-4_123, 26_000);
+                var sight = MatchMaps.Crossroads.Map.Sight;
+                var simulation = new Simulation(world, MatchMaps.Crossroads.Map);
+                var views = new[] { new TeamView(Team.Blue, sight, new UnitAttacks()), new TeamView(Team.Red, sight, new UnitAttacks()) };
+                world.Heroes[0].Trail = new LeapTrail(4, from, to, to, 100);
+                for (int i = 0; i < 25; i++)
+                {
+                    var orders = i == 0 ? new[] { new StampedCommand(0, new Command(0, 1, 0, Verb.CastR, EntityIds.None, 1_000, 0)) } : Array.Empty<StampedCommand>();
+                    var alive = world.Heroes.Select(h => h.IsAlive).ToArray();
+                    simulation.Step(orders);
+                    foreach (var view in views) view.Look(world, alive);
+                    SnapshotMessage blue = views[0].Show(world, 1, 0, false), red = views[1].Show(world, 4, 0, false);
+                    Assert.Equal(i < 17 ? 1 : 0, blue.Strips.Count);
+                    Assert.Equal(isNear && i < 17 ? 1 : 0, red.Strips.Count);
+                    if (i < 17) Assert.Equal(new StripSnapshot(Team.Blue, from, to, 1_500, 17), blue.Strips[0]);
+                    if (!isNear) Assert.False(HasBytes(BytesOf(red), to));
+                }
+            }
+        }
+
+        /// <summary>Longer than any leap, so that somebody can stand in the middle and see neither end.</summary>
+        [Fact]
+        public void The_middle_of_a_strip_is_enough()
+        {
+            var world = World(VexKit.Practice);
+            world.Heroes[3].Position = new Vec2(-4_000, 26_000);
+            world.Heroes[0].Trail = new LeapTrail(4, new Vec2(-17_000, 26_000), new Vec2(9_000, 26_000), default, 100);
+            var simulation = new Simulation(world, MatchMaps.Crossroads.Map);
+            var red = new TeamView(Team.Red, MatchMaps.Crossroads.Map.Sight, new UnitAttacks());
+            var alive = world.Heroes.Select(h => h.IsAlive).ToArray();
+            simulation.Step(new[] { new StampedCommand(0, new Command(0, 1, 0, Verb.CastR, EntityIds.None, 1_000, 0)) });
+            red.Look(world, alive);
+            Assert.Single(red.Show(world, 4, 0, false).Strips);
+        }
+
+        /// <summary>Whom Vex has marked hears whoever sees the marked one, and nobody else. If Vex himself is out of sight, he has no name in it.</summary>
+        [Theory]
+        [InlineData(5_000, 5_000, true, true)]
+        [InlineData(5_000, 40_000, true, false)]
+        [InlineData(40_000, 5_000, false, false)]
+        public void A_mark_is_told_to_who_sees_it(int toTarget, int toSource, bool isTold, bool isNamed)
+        {
+            // Everyone sees his own friends. So that the marked one can be out of sight of those who are told, seat 1 is marked here and red looks on.
+            var world = World(VexKit.Practice);
+            world.Heroes[3].Position = new Vec2(0, 26_000);
+            world.Heroes[1].Position = new Vec2(-toTarget, 26_000);
+            world.Heroes[0].Position = new Vec2(-toSource, 25_000);
+            var red = new TeamView(Team.Red, MatchMaps.Crossroads.Map.Sight, new UnitAttacks());
+            red.Look(world, world.Heroes.Select(h => h.IsAlive).ToArray());
+            var tick = new TickData();
+            tick.AddEvent(world, SimEventKind.Marked, 77, 1, 2, 120);
+            var told = red.Tell(tick.Events.Single());
+            Assert.Equal(isTold, told != null);
+            if (told == null) return;
+            Assert.Equal((SimEventKind.Marked, isNamed ? 1 : EntityIds.None, 2, 120), (told.Kind, told.SourceId, told.TargetId, told.Amount));
+        }
+
         /// <summary>Who falls on this tick still sees all of it, a wall too, but not what stands behind that wall. On the next tick he sees nothing.</summary>
         [Fact]
         public void The_dead_see_a_rampart_and_not_through_it()

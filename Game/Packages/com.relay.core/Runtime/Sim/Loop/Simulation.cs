@@ -23,6 +23,7 @@ namespace Relay.Sim
         private readonly ISmithStage _smith;
         private readonly IEconomyStage _economy;
         private readonly IEndingStage _ending;
+        private readonly ISpecStage _specs;
         private readonly MatchField? _field;
         private readonly ITerrain[] _terrains; // by WorldState.FallenGates. Only working memory in them ever changes
         private readonly SightMap? _sight;
@@ -64,6 +65,7 @@ namespace Relay.Sim
             _camps = stages.Camps ?? throw new ArgumentNullException(nameof(stages));
             _smith = stages.Smith ?? throw new ArgumentNullException(nameof(stages));
             _economy = stages.Economy ?? throw new ArgumentNullException(nameof(stages));
+            _specs = stages.Specs ?? throw new ArgumentNullException(nameof(stages));
             _ending = stages.Ending ?? throw new ArgumentNullException(nameof(stages));
             _field = field ?? map?.Field;
             if (_field != null && world.Tick == 0 && world.Structures.Length + world.Camps.Length == 0) world.Place(_field);
@@ -104,10 +106,13 @@ namespace Relay.Sim
                 _economy.Trade(World, tick);
                 _recall.Arrive(World, tick);
                 _lanes.SpawnWaves(World, tick);
+                _specs.Choose(World, tick);
             }
+            foreach (var hero in World.Heroes) hero.Refresh(World.Tick);
 
             // 2. Orders and movement
             _movement.ApplyOrders(World, tick);
+            _specs.Taunt(World, tick);
             _casting.StartCasts(World, tick);
             if (_field != null)
             {
@@ -117,6 +122,7 @@ namespace Relay.Sim
             _combat.UpdateAttacks(World, tick);
             Reveal(tick);
             _casting.MoveDashes(World, tick);
+            _specs.Run(World, tick);
             _movement.Move(World, tick);
             // After everyone has moved and before anyone looks: whoever is still in brush does not disappear in it again.
             if (_sight != null)
@@ -145,6 +151,7 @@ namespace Relay.Sim
                 _camps.AfterHits(World, tick);
                 _smith.Claim(World, tick);
                 _economy.Settle(World, tick);
+                _specs.Settle(World, tick);
                 _ending.Judge(World, tick);
             }
             Close(World);
@@ -190,6 +197,8 @@ namespace Relay.Sim
                 hero.Cast = null;
                 hero.BufferedCast = null;
                 hero.Guard = null;
+                hero.Mark = null;
+                hero.Trail = null;
             }
             world.CloseUnits();
             world.Tick++;

@@ -8,7 +8,7 @@ namespace Relay.Sim.Tests.Bots
         private static (Simulation Match, MatchBots Bots) Six(BotSkill skill)
         {
             var kits = new[] { BraumKit.Hero, JinwooKit.Hero, KiteKit.Hero };
-            return (new Simulation(4, kits.Concat(kits).ToArray(), TestField.Map),
+            return (new Simulation(4, kits.Concat(new[] { BraumKit.Hero, VexKit.Hero, KiteKit.Hero }).ToArray(), TestField.Map),
                 new MatchBots(TestField.Map, Enumerable.Range(0, 6).Select(seat => new BotPlayer(seat, MatchBots.RoleOf(seat), skill, 4, $"bot {seat}")).ToArray()));
         }
 
@@ -21,7 +21,7 @@ namespace Relay.Sim.Tests.Bots
             var six = Six(BotSkill.Regular);
             var world = six.Match.World;
             while (world.Tick < 60) Step(six);
-            Assert.All(world.Heroes, h => Assert.Equal(new[] { ShopAdvice.BeforeTheSpec(h.Def.Stats!)[0] }, h.Bag.Slots.Where(i => i != ItemId.None)));
+            Assert.All(world.Heroes, h => Assert.Equal(new[] { ItemId.Sandals }, h.Bag.Slots.Where(i => i != ItemId.None)));
             while (world.Tick < 6 * 1_800) Assert.Empty(Step(six).ShopRefusals);
             int dearest = ItemTable.All.Max(i => i.Price);
             Assert.All(world.Heroes, h =>

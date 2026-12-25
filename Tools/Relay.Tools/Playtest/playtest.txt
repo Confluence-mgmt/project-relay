@@ -14,6 +14,14 @@ ability | kite | Q | line shot
 ability | kite | W | guard
 ability | kite | E | dash
 ability | kite | R | line ultimate
+ability | vex | Q | blow
+ability | vex | W | guard
+ability | vex | E | dash
+ability | vex | R | ground ultimate
+ability | mira | Q | line shot
+ability | mira | W | guard
+ability | mira | E | dash
+ability | mira | R | line ultimate
 #
 # world | game | walking speed | half a body | nobody throws from further away than this. Distances in the unit of that game. 340 is a middle one of
 # 325 to 355, without boots. 1200 is the reach of most line shots there, 10 m that of Kite's.

@@ -221,7 +221,7 @@ namespace Relay.Tools
 
         private void SeeAttack(CombatEventMessage e)
         {
-            var hit = new Threat { CastId = e.CastId, SourceId = e.SourceId, HitTick = e.Tick + Kit.Basic.WindupTicks };
+            var hit = new Threat { CastId = e.CastId, SourceId = e.SourceId, HitTick = e.Tick + Kit.WindupTicksWith(Kit.Stats!.At(LevelOf(e.SourceId))) };
             if (_behindArms != null) _behindArms.HitTick = Math.Max(_behindArms.HitTick, _random.Next(100) < 50 ? hit.HitTick : 0);
             else if (CanGuard(hit) && Wants(AbilitySlot.W, 35)) _guarding = hit;
         }
@@ -272,7 +272,7 @@ namespace Relay.Tools
             AbilityDef ability = Kit.Ability(slot)!;
             var back = _back[(int)slot];
             // One charge after another.
-            back.Add(Math.Max(tick, back.Count == 0 ? 0 : back[^1]) + ability.CooldownTicks);
+            back.Add(Math.Max(tick, back.Count == 0 ? 0 : back[^1]) + HeroDef.CooldownTicksWith(ability, Kit.Stats!.At(LevelOf(_client.HeroId))));
             _notBefore[(int)slot] = tick + ability.TicksBetweenCasts;
             _lockedUntil = slot == AbilitySlot.W ? tick : tick + ability.ControlTick; // behind his arms he can do anything
             if (_asked != slot) return;
@@ -315,6 +315,8 @@ namespace Relay.Tools
             _attacking = 0;
             _orderedAt = _now;
         }
+
+        private int LevelOf(int heroId) => _client.State.Newest?.Find(heroId)?.Level ?? 1;
 
         private HeroSnapshot Me(SnapshotMessage view) => view.Find(_client.HeroId)!.Value;
 

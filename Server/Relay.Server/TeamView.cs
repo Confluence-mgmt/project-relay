@@ -106,6 +106,16 @@ namespace Relay.Server
         private bool Sees(WorldState world, Rampart rampart) =>
             TeamSight.Sees(world, _sight, Team, rampart) || _fallenViewers.Exists(v => TeamSight.CanSee(world, _sight, v, rampart));
 
+        /// <summary>One of its ends or its middle.</summary>
+        private bool Sees(WorldState world, GroundStrip strip) => strip.Team == Team || SeesPlace(world, strip.From, true) || SeesPlace(world, strip.To, true)
+            || SeesPlace(world, new Vec2((strip.From.X + strip.To.X) / 2, (strip.From.Y + strip.To.Y) / 2), true);
+
+        /// <summary>A beacon hides in brush as a hero does.</summary>
+        private bool Sees(WorldState world, Beacon beacon) => beacon.Team == Team || SeesPlace(world, beacon.Place, false);
+
+        /// <summary>A field is on the ground and hurts, so whoever sees any part of it is told, also in brush.</summary>
+        private bool Sees(WorldState world, Resonance field) => field.Team == Team || Resonances.PointsOf(field).Any(p => SeesPlace(world, p, true));
+
         private void NoteDeaths(WorldState world, IReadOnlyList<UnitDeath> deaths)
         {
             _corpses.RemoveAll(c => c.GoneTick <= world.Tick);
@@ -281,10 +291,12 @@ namespace Relay.Server
             var mine = OwnSnapshot.From(own, castId, Name(own.OrderTargetId));
             // Only a wrong rule could raise more of them than fit. Then the oldest ones count.
             var ramparts = world.Ramparts.Where(r => Sees(world, r)).Take(SnapshotMessage.MaxRamparts).Select(r => RampartSnapshot.From(r)).ToArray();
-            if (!hasUnits) return new SnapshotMessage(world.Tick, lastSequence, heroes, mine, ramparts: ramparts);
+            var strips = Echoes.Of(world).Where(s => Sees(world, s)).Select(s => StripSnapshot.Of(s)).ToArray();
+            var mystic = MysticSnapshot.From(world, own.EntityId, b => Sees(world, b), f => Sees(world, f));
+            if (!hasUnits) return new SnapshotMessage(world.Tick, lastSequence, heroes, mine, ramparts: ramparts, strips: strips, mystic: mystic);
 
             var smith = SmithSnapshot.From(world.SmithMemory, world.Tick);
-            SnapshotMessage With(IReadOnlyList<UnitSnapshot> units) => new SnapshotMessage(world.Tick, lastSequence, heroes, mine, MatchOf(world, seat, units), ramparts, smith);
+            SnapshotMessage With(IReadOnlyList<UnitSnapshot> units) => new SnapshotMessage(world.Tick, lastSequence, heroes, mine, MatchOf(world, seat, units), ramparts, smith, strips, mystic);
             var all = With(_units);
             return _units.Count <= MatchSnapshot.MaxUnits && MessageCodec.Fits(all) ? all : With(Nearest(own.Position, count => MessageCodec.Fits(With(NearestOf(own.Position, count)))));
         }
@@ -321,8 +333,12 @@ namespace Relay.Server
                 var timer = c.State.TimerFor(Team);
                 return new CampTimerSnapshot(c.Id, timer.Kind, timer.ReturnTick);
             });
-            return new MatchSnapshot(MatchBooks.GoldOf(world, seat), MatchBooks.PhaseOf(world), timers, MatchBooks.ReturnsOf(world), units, BagSnapshot.From(world.Heroes[seat].Bag));
+            return new MatchSnapshot(MatchBooks.GoldOf(world, seat), MatchBooks.PhaseOf(world), timers, MatchBooks.ReturnsOf(world), units, BagSnapshot.From(world.Heroes[seat].Bag), SpecsOf(world));
         }
+
+        // The one place where a pick of the enemy could get out before its time.
+        private SpecSnapshot[] SpecsOf(WorldState world) =>
+            Array.ConvertAll(world.Heroes, h => new SpecSnapshot(h.Seat, SpecChoice.KnownTo(Team, world.Choices, world.Tick, h.Seat), h.Spec.Spec == SpecId.Hunter ? h.Memory.Hunt : default));
 
         private int Name(int entityId) => Sees(entityId) ? _names.NameOf(entityId) : EntityIds.None;
 

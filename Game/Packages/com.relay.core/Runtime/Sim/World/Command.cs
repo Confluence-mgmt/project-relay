@@ -82,6 +82,12 @@ namespace Relay.Sim
 
         /// <summary>The next step of what is recommended for this hero (<see cref="ShopAdvice.NextFor"/>). The target is 1 when he took the suggested swap, else 0.</summary>
         BuyNext = 16,
+
+        /// <summary>
+        /// A choice of the skill tree (docs/design/TREES.md). The target is 1 or 2 for the left and the right spec, 3 or 4 for the upgrades of the one he has. It takes the
+        /// place of no order. Only in a match with a <see cref="MatchField"/>.
+        /// </summary>
+        Choose = 17,
     }
 
     /// <summary>A command and the tick the server gave it when it arrived. Replays store these.</summary>

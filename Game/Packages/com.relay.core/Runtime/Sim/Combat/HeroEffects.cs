@@ -24,25 +24,70 @@ namespace Relay.Sim
             if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount));
             if (ticks <= 0) throw new ArgumentOutOfRangeException(nameof(ticks));
             if (!hero.IsAlive) return;
+            int gained = AddShield(hero, amount, world.Tick + ticks, isOverflow: false);
+            if (gained > 0) tick.AddEvent(world, SimEventKind.ShieldGained, castId, sourceId, hero.EntityId, gained);
+        }
 
+        /// <returns>How much of it fits under the limit.</returns>
+        private static int AddShield(HeroState hero, int amount, int endTick, bool isOverflow)
+        {
             int room = (int)((long)hero.MaxHp * MaxShieldBp / DamageFormula.FullBp);
             foreach (var shield in hero.Shields) room -= shield.Amount;
             int gained = Math.Min(amount, room);
-            if (gained <= 0) return;
+            if (gained <= 0) return 0;
 
-            int endTick = world.Tick + ticks;
             int place = 0;
             while (place < hero.Shields.Length && hero.Shields[place].EndTick <= endTick) place++;
             var all = new Shield[hero.Shields.Length + 1];
             Array.Copy(hero.Shields, all, place);
-            all[place] = new Shield(gained, endTick);
+            all[place] = new Shield(gained, endTick, isOverflow);
             Array.Copy(hero.Shields, place, all, place + 1, hero.Shields.Length - place);
             hero.Shields = all;
-            tick.AddEvent(world, SimEventKind.ShieldGained, castId, sourceId, hero.EntityId, gained);
+            return gained;
         }
 
         /// <summary>
-        /// How fast the hero walks now, in the unit of <see cref="HeroDef.SpeedMmPerSec"/>: with its bonus, then slowed by its strongest
+        /// He is healed by an ability, an item or lifesteal: the only way that can become a shield (<see cref="PassiveRules.Healed"/>). The fountain, camps and the point a
+        /// second for everybody do not come through here.
+        /// </summary>
+        /// <param name="amount">With heal power and healing cut.</param>
+        /// <returns>The health he got.</returns>
+        internal static int Heal(WorldState world, TickData tick, HeroState hero, int amount)
+        {
+            if (!hero.IsAlive || amount <= 0) return 0;
+            if (!(hero.ForItems is ItemHero me))
+            {
+                int room = Math.Min(hero.MaxHp - hero.Hp, amount);
+                hero.Hp += room;
+                return room;
+            }
+            int old = Array.FindIndex(hero.Shields, s => s.IsOverflow), left = old < 0 ? 0 : hero.Shields[old].Amount;
+            var done = PassiveRules.Healed(me, hero.Hp, amount, left);
+            hero.Hp += done.Health;
+            if (done.Shield.Amount == 0) return done.Health;
+            // The new one takes the place of the old one. Only what is more is told.
+            if (old >= 0) hero.Shields = Array.FindAll(hero.Shields, s => !s.IsOverflow);
+            int gained = AddShield(hero, done.Shield.Amount, world.Tick + done.Shield.Ticks, isOverflow: true);
+            if (gained > left) tick.AddEvent(world, SimEventKind.ShieldGained, world.TakeCastId(), hero.EntityId, hero.EntityId, gained - left);
+            return done.Health;
+        }
+
+        /// <summary>An ability of the first has healed or shielded the second, who may be himself. Not for what a passive gives.</summary>
+        internal static void Help(WorldState world, HeroState helper, HeroState helped)
+        {
+            var gift = PassiveRules.Helped(helper.Owned);
+            if (gift.Amount > 0 && helped.IsAlive) Hurry(helped, gift.Amount, world.Tick + gift.Ticks);
+        }
+
+        /// <summary>He walks faster until then. The strongest counts, and of two alike the longer one.</summary>
+        internal static void Hurry(HeroState hero, int bonusBp, int endTick)
+        {
+            if (hero.SpeedBuff is SpeedBuff now && (now.BonusBp > bonusBp || now.BonusBp == bonusBp && now.EndTick >= endTick)) return;
+            hero.SpeedBuff = new SpeedBuff(bonusBp, endTick);
+        }
+
+        /// <summary>
+        /// How fast the hero walks now, in the unit of <see cref="HeroState.SpeedMmPerSec"/>: with its bonus, then slowed by its strongest
         /// slow only, never below half of its own speed, and 0 while <see cref="HeroState.CanWalk"/> is false. A cast that allows less than
         /// what is left then is a cap: the slow does not come on top (SPEC section 38). One that lets it walk as always leaves the bonus too.
         /// </summary>
@@ -54,7 +99,7 @@ namespace Relay.Sim
                 if (status.Kind == StatusKind.Slow) slowBp = Math.Max(slowBp, status.AmountBp);
 
             // What is taken away is rounded down, so half of an odd speed is not a little less than half.
-            int own = hero.Def.SpeedMmPerSec, speed = own + Share(own, hero.SpeedBuff?.BonusBp ?? 0);
+            int own = hero.SpeedMmPerSec, speed = own + Share(own, hero.SpeedBuff?.BonusBp ?? 0);
             speed = Math.Max(speed - Share(speed, slowBp), own - Share(own, DamageFormula.FullBp - MinSpeedBp));
             return hero.CastWalkingBp < DamageFormula.FullBp ? Math.Min(speed, Share(own, hero.CastWalkingBp)) : speed;
 
@@ -72,7 +117,7 @@ namespace Relay.Sim
             Array.Copy(hero.Shields, broken, rest, 0, rest.Length);
             if (rest.Length > 0)
             {
-                rest[0] = new Shield(rest[0].Amount - left, rest[0].EndTick);
+                rest[0] = new Shield(rest[0].Amount - left, rest[0].EndTick, rest[0].IsOverflow);
                 left = 0;
             }
             hero.Shields = rest;

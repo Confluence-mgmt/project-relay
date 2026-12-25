@@ -32,7 +32,7 @@ namespace Relay.Sim
             if (hits)
             {
                 tick.Hits.Add(new PendingHit(shot.CastId, shot.OwnerId, target.Id, shot.Damage, shot.AttackerBp, from - start, time,
-                    canBeBlocked: shot.CanBeBlocked));
+                    canBeBlocked: shot.CanBeBlocked, way: HitWay.Basic, distanceSquared: shot.DistanceSquared, isSecond: shot.IsSecond, critBp: shot.CritBp));
                 world.RemoveFollowingShot(shot.Id);
             }
             else if (isStopped || world.Tick + 1 >= shot.StartTick + FollowingShot.LifeTicks) GiveUp(world, tick, shot);
@@ -77,13 +77,15 @@ namespace Relay.Sim
                 ImpactTime? wall = tick.Terrain.StopsShot(from, to, out ImpactTime wallTime) ? wallTime : (ImpactTime?)null;
                 bool isOver = wall.HasValue || shot.DistanceAt(world.Tick + 1) >= shot.Shot.RangeMm;
 
+                HealingShots.Touch(world, tick, shot, from, to, wall);
+
                 // One target per turn, earliest first. The shot remembers each, so the next turn finds the one after it.
                 while (NextTouched(world, tick, shot, from, to, wall, out ImpactTime time) is UnitInfo target)
                 {
                     var (damage, kind) = shot.HitIds.Length == 0 ? shot.First : shot.Later;
                     tick.Hits.Add(new PendingHit(shot.CastId, shot.OwnerId, target.Id, damage, shot.AttackerBp,
                         (-shot.Direction).Offset(1000), time, shot.Shot.ExecuteBelowBp,
-                        kind: kind, canBeBlocked: shot.CanBeBlocked, campBp: shot.Shot.CampBp, wave: shot.Wave));
+                        kind: kind, canBeBlocked: shot.CanBeBlocked, campBp: shot.Shot.CampBp, wave: shot.Wave, amount: shot.HitIds.Length == 0 ? shot.Shot.Amount : shot.Shot.LaterAmount));
                     shot.RememberHit(target.Id);
                     if (shot.Shot.Pierces) continue;
                     isOver = true;

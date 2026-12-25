@@ -17,7 +17,7 @@ namespace Relay.Sim
         public const int MaxSpeedMmPerSec = 600_000;
 
         internal FollowingShot(int id, int ownerId, Team ownerTeam, int castId, int targetId, int damage, int speedMmPerSec, Vec2 origin, int startTick,
-            int attackerBp, bool canBeBlocked)
+            int attackerBp, bool canBeBlocked, long distanceSquared, bool isSecond, int critBp)
         {
             Id = id;
             OwnerId = ownerId;
@@ -30,6 +30,9 @@ namespace Relay.Sim
             StartTick = startTick;
             AttackerBp = attackerBp;
             CanBeBlocked = canBeBlocked;
+            DistanceSquared = distanceSquared;
+            IsSecond = isSecond;
+            CritBp = critBp;
         }
 
         /// <summary>From the same count as <see cref="Projectile.Id"/>, so no two shots of a match share one.</summary>
@@ -56,6 +59,15 @@ namespace Relay.Sim
 
         /// <summary>What the owner's buffs added when it was released, for <see cref="PendingHit.AttackerBp"/>.</summary>
         public int AttackerBp { get; }
+
+        /// <summary>To its target when it left. Only told of the shot of a hero.</summary>
+        public long DistanceSquared { get; }
+
+        /// <summary>See <see cref="PendingHit.IsSecond"/>.</summary>
+        public bool IsSecond { get; }
+
+        /// <summary>See <see cref="PendingHit.CritBp"/>. No player may be told before it lands.</summary>
+        public int CritBp { get; }
 
         /// <summary>False for the shots of gates and cores.</summary>
         public bool CanBeBlocked { get; }
@@ -98,6 +110,9 @@ namespace Relay.Sim
             hasher.Add(StartTick);
             hasher.Add(AttackerBp);
             hasher.Add(CanBeBlocked);
+            hasher.Add(DistanceSquared);
+            hasher.Add(IsSecond);
+            hasher.Add(CritBp);
             hasher.Add(Place.X);
             hasher.Add(Place.Y);
         }

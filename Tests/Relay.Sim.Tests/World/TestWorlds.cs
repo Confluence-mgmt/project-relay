@@ -33,8 +33,9 @@ namespace Relay.Sim.Tests.World
                 hero.NextSearchTick = 121;
                 hero.WayLeftMm = 900;
                 hero.ProgressTick = 119;
-                hero.Windup = new AttackWindup(9, 3, 118);
+                hero.Windup = new AttackWindup(9, 3, 118, 6);
                 hero.AttackReadyTick = 148;
+                hero.Pace = new AttackPace().Attack(2_937 + hero.Seat, isUnbroken: false).Next;
                 for (int slot = 0; slot < hero.Abilities.Length; slot++) hero.Abilities[slot] = new AbilityState(3 + slot, 300 + slot, 125 + slot);
                 hero.Cast = new ActiveCast(10, AbilitySlot.R, 117, Direction.From(new Vec2(3, 4)), dashStopped: true);
                 hero.BufferedCast = new BufferedCast(41, AbilitySlot.E, new Vec2(-4_500, 20));
@@ -56,12 +57,17 @@ namespace Relay.Sim.Tests.World
             world.FireFollowingShot(world.Heroes[4], 14, 1);
             var aim = Direction.From(new Vec2(-2, 1));
             world.SetRamparts(new[] { new Rampart(Team.Red, 5, 15, new Vec2(900, 700), aim, 5_000, 500, 110, 185), new Rampart(Team.Red, 6, 16, new Vec2(-900, 700), aim, 4_000, 400, 130, 205) });
+            world.SetBeacons(new[] { new Beacon(Team.Blue, 1, 17, new Vec2(800, 600), 110, 230), new Beacon(Team.Red, 4, 18, new Vec2(-800, 600), 112, 232) });
+            foreach (var flying in world.Projectiles) flying.RememberHeal();
+            world.SetResonances(new[] { new Resonance(Team.Blue, 1, 20, new Vec2(700, 500), 100, 30, 3, 3_000, 10_000, (75, HitKind.Magic), 45),
+                new Resonance(Team.Red, 4, 21, new Vec2(-700, 500), 105, 30, 3, 3_000, 10_000, (75, HitKind.Magic), 45) });
             foreach (var hero in world.Heroes)
             {
                 hero.Gain(24_007);
                 hero.ImmuneEndTick = 119;
             }
             world.Status = MatchStatus.Overtime;
+            world.Choices = world.Choices.Pick(ChoiceClock.OpenTick(ChoiceTier.Branch), 2, new ChoiceNode(ChoiceSide.Right)).Next.Advance(ChoiceClock.DeadlineTick(ChoiceTier.Upgrade)).Next.Apply(2, false).Next;
             AddUnits(world);
             return world;
         }

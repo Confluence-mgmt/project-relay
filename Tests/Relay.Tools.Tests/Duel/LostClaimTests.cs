@@ -217,7 +217,10 @@ namespace Relay.Tools.Tests
             pit.Blue.Client.Claim();
             pit.Run(500);
             pit.Lose(Loss.Closed);
-            pit.Run(awayMs);
+            pit.Run(100);
+            Assert.Empty(pit.Claiming);
+            foreach (int seat in new[] { 0, 1, 2, 4, 5 }) pit.World.Heroes[seat].Position = CrossroadsMap.Spawns[seat]; // or a bot would claim, and may (T-124)
+            pit.Run(awayMs - 100);
             Assert.Empty(pit.Claiming);
             Assert.Equal((false, awayMs > 5_000), (pit.Host.TakenSeats[0], pit.Host.BotSeats[0]));
             var again = pit.Add(0);
@@ -229,6 +232,51 @@ namespace Relay.Tools.Tests
             again.Client.Claim();
             pit.Run(2_300);
             Assert.Equal((SmithEventKind.Claimed, 1), (pit.Heard[^1].Kind, pit.Heard[^1].HeroId));
+        }
+
+        /// <summary>A bot in seat 1 begins a claim, and no foe is near. The two players have gone home.</summary>
+        private static Pit BotClaims()
+        {
+            var pit = new Pit(bots: BotSkill.Strong);
+            foreach (int seat in new[] { 0, 2, 3, 4, 5 }) pit.World.Heroes[seat].Position = CrossroadsMap.Spawns[seat];
+            pit.World.Heroes[1].Position = new Vec2(-2_000, 0);
+            pit.World.Heroes[1].Hp = pit.World.Heroes[1].MaxHp; // it was on its way home, hurt
+            pit.World.Heroes[1].RecallStartTick = null;
+            for (int i = 0; i < 100 && !pit.Claiming.Any(); i++) pit.Run(20);
+            Assert.Equal((true, 2), (pit.Host.BotSeats[1], Assert.Single(pit.Claiming)));
+            return pit;
+        }
+
+        /// <summary>Nobody holds the seat of a bot, and still somebody is there.</summary>
+        [Fact]
+        public void A_bot_keeps_its_claim()
+        {
+            var pit = BotClaims();
+            pit.Run(2_300);
+            Assert.Equal((SmithEventKind.Claimed, 2), (pit.Heard[^1].Kind, pit.Heard[^1].HeroId));
+            Assert.DoesNotContain(pit.Host.ToReplay().Commands, c => c.Stamped.Command.Verb == Verb.LetGo);
+        }
+
+        /// <summary>He takes the seat while the bot in it claims. He has not pressed F, so that claim ends. His own press counts.</summary>
+        [Fact]
+        public void The_claim_of_a_bot_is_not_his()
+        {
+            var pit = BotClaims();
+            pit.Run(500);
+            Assert.Equal(new[] { 2 }, pit.Claiming);
+            var back = pit.Add(1);
+            pit.Run(300);
+            Assert.Equal((ClientStatus.Playing, true, false), (back.Client.Status, pit.Host.TakenSeats[1], pit.Host.BotSeats[1]));
+            Assert.Empty(pit.Claiming);
+            Assert.Equal((SmithEventKind.ClaimBroken, 2, ClaimBreak.LetGo), (pit.Heard[^1].Kind, pit.Heard[^1].HeroId, pit.Heard[^1].ClaimBreak));
+            pit.Run(2_300);
+            Assert.True(pit.World.SmithMemory.IsKneeling);
+
+            back.Client.Claim();
+            pit.Run(2_300);
+            Assert.Equal((SmithEventKind.Claimed, 2), (pit.Heard[^1].Kind, pit.Heard[^1].HeroId));
+            Assert.Single(pit.Host.ToReplay().Commands, c => c.Stamped.Command.Verb == Verb.LetGo);
+            Assert.Equal(1, back.Client.State.Newest!.LastSequence); // numbered as if nothing had been
         }
     }
 }

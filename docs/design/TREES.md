@@ -10,7 +10,7 @@ Every hero has **two specs now**, and the name says what each one is. Each has a
 | Hero | Spec | In one line | Its passive | It pays |
 |---|---|---|---|---|
 | **Jinwoo** | **Iron Body** | The tank: "Every punch makes me harder to kill." | Each hit on a hero gives **+2 armor and +2 magic resist, up to 10 times (+20)** | Weaker fists, and only 80% of the attack damage from items |
-| | **Killing Blow** | The glass cannon: "If all my fists land, you are dead." | Land all four jabs and the last punch is a **crit for 150%**. 120% of the attack damage from items | 10% less health. One block, one step aside, and the big punch is gone |
+| | **Killing Blow** | The glass cannon: "If all my fists land, you are dead." | Land all four jabs and the last punch is a **crit for 150%**, always, no luck. 120% of the attack damage from items | 10% less health. One block, one step aside, and the big punch is gone |
 | **Braum** | **Vanguard** | The wall: "You have to hit me." | His W **shouts: everyone within 3.5 m must attack him** for 0.7 s. Whoever punches him is **stung**. 10% more armor and magic resist from items | **25% less damage** to heroes, with everything |
 | | **Warrior** | The bruiser: "The longer this goes, the worse for you." | **Rage:** each hit he gives or takes gives **+3 attack damage, up to 10 times (+30)**. At full Rage his Sweep heals him | A little less health, and no cover behind the shield |
 | **Kite** | **Hunter** | The snowballer: "Three heads. Then three more." | **The hunt:** each different enemy she helps to bring down gives a head, **+5 attack damage**. All three: **+20 for good**, and a new hunt begins | Shorter reach. When she dies, she loses her last head |
@@ -91,8 +91,8 @@ With the held block (T-092) Reversal rewards the first parried hit, and the ones
 | The whole recommended build, both level 10 | 80% (94%) | dead |
 
 In the last line 57 health are left. With 175% instead of 150% it killed, so 150% is as far as it goes. T-118 has this as a test on the real formulas: the recommended build at every level, one level ahead, and also **any** four or
-five damage items, right after a perfect block, against every hero with and without a spec. For that, Counterweight and Ambusher's Knife do not add up on one hit (`ITEMS.md`, T-122). Vex as Executioner is not in the test: Vex is
-not built, and the health of that spec was never measured. Whoever builds Vex has to close it.
+five damage items, right after a perfect block, against every hero with and without a spec. For that, Counterweight and Ambusher's Knife do not add up on one hit (`ITEMS.md`, T-122). Vex as Executioner, with 12% less
+health, is in the test since Vex has a kit (T-137), and lives too.
 
 ### Braum
 
@@ -125,7 +125,7 @@ Base: arrow 76 at 7 m, Q 145 at 10 m, E 3.8 m and then one arrow with 1 m more.
 | E | After the leap the next arrow is ready at once, no longer reach. Each arrow that hurts a hero brings the leap back **2 s (60)** sooner | **3.0 m**, no longer reach |
 | Upgrade 1 | **Twin Arrow:** the arrow after a leap brings a second one for **50%**. A guard stops only one. *Against blockers* | **Nail:** Q slows the heroes it hits by **30%** for 1 s (30). *Against who jumps on her* |
 | Upgrade 2 | **Blood Trail:** she runs **20% faster** towards an enemy within 10 m whose head is still missing. *Against runners* | **Eagle Eye:** arrows from **7 m or more** ignore **20%** of the armor. *Against tanks* |
-| Grows with | Attack speed: more arrows, more leaps. The AD of the hunt makes crits and lifesteal better | AD and crit: few arrows, each one counts |
+| Grows with | Attack speed: more arrows, more leaps. The AD of the hunt makes crits and lifesteal better. More arrows make luck even out | AD and crit chance: few arrows, each one counts, and a crit is a thrill because nobody sees it coming |
 | How to beat her | Take a head back: kill her. Do not let her find you alone | Get close. One dash is enough |
 | What is seen | Short bow, green trail, her trophies on the belt | A bow taller than she is, a long blue draw line |
 
@@ -137,7 +137,7 @@ Base: arrow 76 at 7 m, Q 145 at 10 m, E 3.8 m and then one arrow with 1 m more.
 | Which ones count? | Each of the three enemies **once in a hunt**. Killing the same one again pays gold as always, but no head |
 | What does a head give? | **+5 AD** at once |
 | All three? | The hunt is over: the three heads become **+20 AD that stay for the whole match**, and a new hunt begins with three missing heads |
-| The cap | **Three hunts: +60 AD.** That is worth 1,200 gold, one and a half items. After it there are no more heads |
+| The cap | **Three hunts: +60 AD.** At the price of a Stone Maul (8 AD for 875) that is worth about 6,500 gold, two full items. After it there are no more heads |
 | When she dies | She loses **the last head** of the running hunt. Finished hunts are safe. The head goes to nobody |
 | Kills before 2:15 | Do not count. Otherwise the first kill of the match would make the choice |
 | Two die on one tick | Both count, the lower seat first. If she dies on that tick too, she gets none, and loses her last one |
@@ -169,6 +169,33 @@ No kit exists, and nothing here was played. The ticket that builds the hero meas
 | **Mira: Battlemage** (left) | **Charge:** each bolt that hits a hero is a charge. The third bursts: **60 + 40% AP** in 2 m, and she runs 20% faster for 1 s | Q **165** (140). A swap leaves a burst of **100** where she stood. R **110** (75) a second | **Backdraft:** the bursts also slow by 30% for 1 s | **Overload:** the first Q within 2 s of a swap goes through a guard with half | No healing at all, W too |
 
 **Gone:** Hammer, Warden and Guide. Two jobs for each hero are enough to choose from, and nobody has to learn fifteen of them. Warden's leap to a friend is a good idea for a later hero.
+
+## Alive since T-130
+
+All twelve builds of Jinwoo, Braum and Kite play in a match (rules `relay-1.45`, protocol 15). What a spec does stands in `Sim/Specs`, and there alone. The match only asks it:
+
+| Where | What |
+|---|---|
+| `SpecKits` | The kit with the numbers of the spec: reach, ticks, cooldowns. `HeroState.Def` is always this one, so bots, client and tools read it without knowing of specs |
+| `SpecStage` | The choice, the taunt, the shout, Blood Trail, heads and gifts of a kill |
+| `SpecHits` in `CombatStage` | Before, blocked and after for every hit of a hero on a hero. Stings and what a Sweep gives back come after the last hit of the tick |
+| `Verb.Choose` | 1 and 2 are the specs, 3 and 4 the upgrades. `TeamView.SpecsOf` is the only place that tells of a pick, and it asks `SpecChoice.KnownTo` |
+| `MatchSpecs` | Reads all this for the window of T-117 |
+
+**Open:** no items yet (T-123), so what a spec does to them could not be measured. Attack speed of the sheet comes with T-112: until then the slower bow of Longbow stands in `SpecKits`. The chain is a sure crit whatever chance does
+elsewhere (T-127). Bleeding, the second lance and all of Sable, Vex and Mira wait for their heroes. An arrow that flies when a spec begins hurts by the new numbers. Orders during a taunt are lost.
+
+Measured without items. **Matches:** 900 of regular and 900 of strong bots, who choose by chance. It counts only when the same hero had the other spec on the other side (about 450, give or take 5). **Fights:** three against three to the end, 6,000 for each number,
+give or take 1.3, same specs for the other two.
+
+| | Regular bots | Strong bots | Fight at level 3 | 5 | 7 | 10 |
+|---|---:|---:|---:|---:|---:|---:|
+| Iron Body : Killing Blow | 50 : 50 | 50 : 50 | 55 : 45 | 55 : 45 | 56 : 44 | 56 : 44 |
+| Warrior : Vanguard | 49 : 51 | 51 : 49 | 46 : 54 | 46 : 54 | 44 : 56 | 45 : 55 |
+| Hunter : Longbow | 54 : 46 | **58 : 42** | 48 : 52 | 51 : 49 | 50 : 50 | 51 : 49 |
+
+Everything is within 40 to 60. Hunter with strong bots is the one to watch. The fights had no kills that count for the hunt or for *Next!*, because they are played without a field. The matrix of the plain heroes did not change. With specs it finds only new cases
+of flags that it knows (one tick decides, a shot after death), and nobody has judged them yet: that is ticket G below.
 
 ## What our simulation says
 

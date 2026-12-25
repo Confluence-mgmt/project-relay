@@ -11,38 +11,63 @@ namespace Relay.Sim
     /// </summary>
     public sealed class BotPlayer
     {
-        private const int SameGoalMm = 700, ThereMm = 400, SlipMm = 1_200, RestlessTicks = 2 * Simulation.TicksPerSecond, VainWalks = 2;
+        private const int SameGoalMm = 700, ThereMm = 400, SlipMm = 1_200, RestlessTicks = 2 * Simulation.TicksPerSecond, VainWalks = 2, AlongMm = 3_000, HeldTicks = 24, AlongTicks = 18;
+
+        private const int MostHurried = Simulation.TicksPerSecond, MostThinking = 7 * Simulation.TicksPerSecond;
 
         private readonly BotRole _role;
         private readonly IReadOnlyList<IBotMode> _modes;
         private readonly BotReflex _reflex = new BotReflex();
         private int _lastOrderTick = int.MinValue / 2;
+        private readonly int _choosesAfter;
+        private readonly bool _lets; // the clock choose
         private int _lastPrey, _waitsUntil, _vainWalks;
-        private Vec2 _walkedFrom, _walkedTo;
+        private Vec2 _walkedFrom, _walkedTo, _lookedFrom;
+        private int _heldSince, _alongUntil, _side = 1;
+        private Vec2? _steppedFrom;
 
         /// <param name="player">Who it is, whatever the seat: its random numbers follow this name and the seed.</param>
         /// <param name="modes">Null for the usual ones.</param>
-        public BotPlayer(int seat, BotRole role, BotSkill skill, ulong seed, string player, IReadOnlyList<IBotMode>? modes = null)
+        /// <param name="plan">The build it goes for: this spec and this upgrade. Null for one of its own.</param>
+        public BotPlayer(int seat, BotRole role, BotSkill skill, ulong seed, string player, IReadOnlyList<IBotMode>? modes = null, ChoiceNode? plan = null)
         {
             if (seat < 0 || seat >= WorldState.SeatCount) throw new ArgumentOutOfRangeException(nameof(seat));
             if (role < BotRole.UpperLane || role > BotRole.Jungle) throw new ArgumentOutOfRangeException(nameof(role));
             Seat = seat;
             _role = role;
             Skill = skill ?? throw new ArgumentNullException(nameof(skill));
-            Memory = new BotMemory(new RandomStream(seed, "bot-" + player), new RandomStream(seed, "bot-sense-" + player));
+            Memory = new BotMemory(new RandomStream(seed, "bot-" + player), new RandomStream(seed, "bot-sense-" + player), new RandomStream(seed, "bot-smith-" + player));
             _modes = modes ?? UsualModes();
+            // Its own stream, so that nothing else it does depends on what it chooses.
+            var chance = new RandomStream(seed, "bot-choice-" + player);
+            ChoiceSide spec = Either(), upgrade = Either();
+            Plan = plan ?? new ChoiceNode(spec, upgrade);
+            _choosesAfter = MostHurried + chance.Next(MostThinking);
+            _lets = plan == null && ReferenceEquals(skill, BotSkill.Beginner);
+
+            ChoiceSide Either() => chance.Next(2) == 0 ? ChoiceSide.Left : ChoiceSide.Right;
         }
 
         public int Seat { get; }
         public BotSkill Skill { get; }
         public BotMemory Memory { get; }
 
+        /// <summary>The build it goes for: the spec of 2:00 and the upgrade of 6:00. What the shop recommends for it is <see cref="SpecTable.BuildOf"/>.</summary>
+        public ChoiceNode Plan { get; }
+
+        /// <summary>
+        /// Its choice, a few seconds after it can. Alive or dead. Null for none, or when it is made. Whoever takes over from a player goes on with the player's spec.
+        /// A beginner looks at the cards until the time is up, and gets the left one.
+        /// </summary>
+        public ChoiceSide? Choose(int tick, ChoiceTier? offer) => _lets || !(offer is ChoiceTier tier) || tick < ChoiceClock.OpenTick(tier) + _choosesAfter ? (ChoiceSide?)null
+            : tier == ChoiceTier.Branch ? Plan.Branch : Plan.Upgrade ?? ChoiceSide.Left;
+
         /// <summary>The mode that decided last, for tools. Null when it answered a blow or is dead.</summary>
         public IBotMode? Mode { get; private set; }
 
         public static IReadOnlyList<IBotMode> UsualModes() => new IBotMode[]
         {
-            new RetreatMode(), new AssaultMode(), new RingMode(), new FightMode(), new SiegeMode(), new DefendMode(), new HelpMode(), new JungleMode(), new GroupMode(), new LaneMode(),
+            new RetreatMode(), new SmithMode(), new AssaultMode(), new RingMode(), new FightMode(), new SiegeMode(), new DefendMode(), new HelpMode(), new JungleMode(), new GroupMode(), new LaneMode(),
         };
 
         /// <summary>It looks at the match on this tick. On others it only finishes what it has already decided.</summary>
@@ -97,7 +122,10 @@ namespace Relay.Sim
             bool isBlocking = BotKit.IsBlocking(me);
             if (isBlocking && BotReflex.KeepsArmsUp(scene)) return null;
             // Hands off, or the answer would come too late.
-            if (_reflex.IsWaiting(view.Tick + Skill.CommandGapTicks)) return null;
+            if (_reflex.IsWaiting(view.Tick + Skill.CommandGapTicks) || _reflex.IsStepping(view.Tick)) return null;
+
+            if (!own.IsWindingUp && !own.IsBusy && BotMystic.LeaveField(scene) is BotWish outward) return outward;
+            if (!own.IsWindingUp && !own.IsBusy && BotMystic.Mend(scene) is BotWish mended) return mended;
 
             int most = 0;
             foreach (var mode in _modes)
@@ -124,6 +152,17 @@ namespace Relay.Sim
                 // An attack or another button takes the arms down by itself. To walk faster the same button does.
                 if (wish.Kind == BotWishKind.Walk || wish.Kind == BotWishKind.Recall) return BotWish.Cast(new BotAttack(me.Cast!.Value.Slot, me.Cast.Value.Aim));
                 return wish.Kind == BotWishKind.Stand ? (BotWish?)null : wish;
+            }
+            // It walks and does not move: Braum's wall has come up in its way. So it goes along it, and to the other side when there is no way on this one.
+            bool isHeld = wish.Kind == BotWishKind.Walk && own.Order == OrderKind.Move && !own.IsBusy && !own.IsRooted && me.Place == _lookedFrom;
+            if (!isHeld) _heldSince = view.Tick;
+            _lookedFrom = me.Place;
+            if (!isHeld && view.Tick < _alongUntil && wish.Kind == BotWishKind.Walk) return null; // still on its way along it
+            if (view.Tick - _heldSince >= HeldTicks && Direction.TryFrom(wish.Place - me.Place, out var ahead))
+            {
+                if (_steppedFrom == me.Place) _side = -_side;
+                (_steppedFrom, _heldSince, _alongUntil) = (me.Place, view.Tick, view.Tick + AlongTicks);
+                return BotWish.Walk(me.Place + Direction.From(new Vec2(-ahead.Y * _side, ahead.X * _side)).Offset(AlongMm));
             }
             // It cannot get any nearer: the place is inside a wall or a gate, and every order to go there ends where it stands. That is waiting too.
             bool isStuck = wish.Kind == BotWishKind.Walk && own.Order == OrderKind.None && !own.IsBusy && !own.IsRooted

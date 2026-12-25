@@ -47,6 +47,9 @@ namespace Relay.Game
         /// <summary>Whether letters go into the search. Then no key means anything else.</summary>
         public bool IsTyping { get; private set; }
 
+        /// <summary>The search has just closed under his fingers, and more letters may come.</summary>
+        public bool IsDeaf => last < deafUntil;
+
         public string Search { get; private set; } = "";
 
         /// <summary>Only items with this stat are bright. Null for all.</summary>
@@ -168,7 +171,7 @@ namespace Relay.Game
         /// <summary>Takes away from the fight what was meant for the shop.</summary>
         public void Filter(ref DuelButtons pressed, Camera view)
         {
-            if (last < deafUntil) pressed = MouseOf(pressed);
+            if (IsDeaf) pressed = MouseOf(pressed);
             if (!wasShown && !IsShown || IsAside) return;
             // Enter buys here, and the numbers belong to nobody outside. Escape and the like are for one window only.
             pressed.Again = pressed.HasKeys = false;

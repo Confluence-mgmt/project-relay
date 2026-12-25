@@ -31,7 +31,7 @@ namespace Relay.Game
             if (shop == null) return;
             Window.IsAside = pressed.HasKeys && DuelControls.IsTableHeld();
             Window.Update(shop, read, view, now);
-            if (Window.IsTyping) DuelControls.Type();
+            if (Window.IsTyping || Window.IsDeaf) DuelControls.Type();
             Window.Filter(ref pressed, view);
         }
 

@@ -315,6 +315,138 @@ namespace Relay.Game.Tests
             Assert.IsTrue(Settings.Focus.Is(SettingsSpotKind.Key, (int)GameAction.Sell), "the last one on the left");
         }
 
+        // ---- the keys --------------------------------------------------------------------------------------------------------------------
+
+        /// <summary>Every action that the match reads, on another key: the new one counts, the usual one no longer.</summary>
+        [Test]
+        public void Every_action_goes_by_its_own_key()
+        {
+            Join();
+            var view = UnityEngine.Object.FindAnyObjectByType<Camera>();
+            Mouse.current.position.Value = view.pixelRect.center;
+            var reads = new (GameAction Action, GameKey Usual, Func<DuelButtons, bool> Is)[]
+            {
+                (GameAction.Move, GameKey.MouseRight, p => p.RightClick), (GameAction.Stop, GameKey.S, p => p.Stop), (GameAction.Hold, GameKey.H, p => p.Hold),
+                (GameAction.Q, GameKey.Q, p => p.Q), (GameAction.W, GameKey.W, p => p.W), (GameAction.E, GameKey.E, p => p.E), (GameAction.R, GameKey.R, p => p.R),
+                (GameAction.Recall, GameKey.B, p => p.Recall), (GameAction.Interact, GameKey.F, p => p.Claim),
+                (GameAction.ChooseLeft, GameKey.Digit1, p => p.Choice == ChoiceSide.Left && p.Lane == SmithLane.Upper),
+                (GameAction.ChooseRight, GameKey.Digit2, p => p.Choice == ChoiceSide.Right && p.Lane == SmithLane.Lower),
+                (GameAction.Shop, GameKey.P, _ => DuelControls.IsPressed(GameAction.Shop)), (GameAction.BuyNext, GameKey.V, _ => DuelControls.IsPressed(GameAction.BuyNext)),
+                (GameAction.TakeBack, GameKey.Z, _ => DuelControls.IsPressed(GameAction.TakeBack)), (GameAction.Sell, GameKey.X, _ => DuelControls.IsPressed(GameAction.Sell)),
+            };
+            GameKey NewOf(int i) => i < 12 ? GameKey.F1 + i : GameKey.Numpad0 + i;
+            for (int i = 0; i < reads.Length; i++) screen.Settings.Keys.Set(reads[i].Action, 0, NewOf(i), out _, ClashAnswer.Swap);
+            for (int i = 0; i < reads.Length; i++)
+            {
+                Assert.IsFalse(IsRead(reads[i].Usual, reads[i].Is), $"{reads[i].Action} on its usual key");
+                Assert.IsTrue(IsRead(NewOf(i), reads[i].Is), $"{reads[i].Action} on its new key");
+            }
+
+            // Those that count for as long as they are held.
+            screen.Settings.Keys.Set(GameAction.Table, 0, GameKey.Home, out _);
+            screen.Settings.Keys.Clear(GameAction.Table, 1);
+            Assert.IsFalse(IsHeld(GameKey.F, () => DuelControls.Read(view).HoldsClaim) || IsHeld(GameKey.Tab, DuelControls.IsTableHeld) || IsHeld(GameKey.O, DuelControls.IsTableHeld));
+            Assert.IsTrue(IsHeld(NewOf(8), () => DuelControls.Read(view).HoldsClaim) && IsHeld(GameKey.Home, DuelControls.IsTableHeld));
+
+            // The press that brings the window to the front is an order too, whichever it is.
+            Assert.IsFalse(IsOrderOnFocus(GameKey.MouseRight));
+            Assert.IsTrue(IsOrderOnFocus(NewOf(0)));
+
+            bool IsRead(GameKey key, Func<DuelButtons, bool> what)
+            {
+                Play(1);
+                KeyReader.ButtonOf(key).wasPressedThisFrame = true;
+                bool found = what(DuelControls.Read(view));
+                KeyReader.ButtonOf(key).wasPressedThisFrame = false;
+                return found;
+            }
+
+            bool IsHeld(GameKey key, Func<bool> what)
+            {
+                Play(1);
+                KeyReader.ButtonOf(key).isPressed = true;
+                bool found = what();
+                KeyReader.ButtonOf(key).isPressed = false;
+                return found;
+            }
+
+            bool IsOrderOnFocus(GameKey key)
+            {
+                Application.isFocused = false;
+                Play(3);
+                KeyReader.ButtonOf(key).isPressed = true;
+                Application.isFocused = true;
+                int before = server.Orders.Count;
+                Play(6);
+                KeyReader.ButtonOf(key).isPressed = false;
+                return server.Orders.Count > before;
+            }
+        }
+
+        /// <summary>In the search of the shop every letter is a letter, whatever the game has on it: O is the table too, S stops, and here B walks. Tab stays the table.</summary>
+        [Test]
+        public void Letters_in_the_search_are_no_keys()
+        {
+            var shop = OpenMadeUpShop(() => screen.Settings.Keys.Set(GameAction.Move, 1, GameKey.B, out _, ClashAnswer.Swap));
+            DrawnBox search = Engine.Writing.First(w => w.Text != null && w.Text.StartsWith("Search", StringComparison.OrdinalIgnoreCase));
+            Mouse.current.position.Value = new Vector2(search.Place.center.x, Screen.height - search.Place.center.y);
+            Press(GameKey.MouseLeft);
+            Assert.IsTrue(shop.Window.IsTyping);
+            Mouse.current.position.Value = new Vector2(20f, 500f); // beside the shop
+            foreach (GameKey letter in new[] { GameKey.B, GameKey.O, GameKey.O, GameKey.T, GameKey.S })
+            {
+                KeyReader.ButtonOf(letter).isPressed = true;
+                Keyboard.current.Type(letter.ToString().ToLowerInvariant());
+                Press(letter);
+                Assert.IsFalse(shop.Window.IsAside, $"{letter}");
+                KeyReader.ButtonOf(letter).isPressed = false;
+                Play(1);
+            }
+            Assert.AreEqual((true, "boots"), (shop.Window.IsTyping, shop.Window.Search.ToLowerInvariant()));
+            Play(10);
+            Assert.IsEmpty(server.Orders);
+            KeyReader.ButtonOf(GameKey.Tab).isPressed = true;
+            Play(1);
+            Assert.IsTrue(shop.Window.IsAside);
+        }
+
+        /// <summary>Whoever casts Q with the right button buys with it in the shop, and casts beside it.</summary>
+        [Test]
+        public void A_button_of_the_mouse_over_the_shop()
+        {
+            OpenMadeUpShop(() => screen.Settings.Keys.Set(GameAction.Q, 0, GameKey.MouseRight, out _, ClashAnswer.Swap));
+            Rect picture = UnityEngine.Object.FindAnyObjectByType<Camera>().pixelRect;
+            Mouse.current.position.Value = new Vector2(picture.center.x, picture.yMax - 300f);
+            Press(GameKey.MouseRight, 6);
+            Assert.IsEmpty(server.Orders);
+            Mouse.current.position.Value = new Vector2(20f, 500f);
+            Press(GameKey.MouseRight, 6);
+            Assert.AreEqual(Verb.CastQ, server.Orders.Last().Verb);
+        }
+
+        private ShopScreen OpenMadeUpShop(Action before)
+        {
+            var made = new MadeUpShop();
+            var shop = new ShopScreen(() => made);
+            screen.Windows.RemoveAll(w => w is ShopScreen);
+            screen.Windows.Insert(1, shop);
+            before();
+            Join();
+            Press(GameKey.P);
+            Assert.IsTrue(shop.Window.IsShown);
+            return shop;
+        }
+
+        /// <summary>A file from before the choice existed, where 1 is on something else: he is told, and nothing of his is taken away.</summary>
+        [Test]
+        public void An_old_file_without_the_choice()
+        {
+            GameSettings old = SettingsText.Read("version 1\nkey.stop = Digit1\nend");
+            Assert.AreEqual((GameAction.Stop, false, true), (old.Keys.ActionOf(GameKey.Digit1), old.Keys.HasKey(GameAction.ChooseLeft), old.Keys.HasKey(GameAction.ChooseRight)));
+            CollectionAssert.AreEqual(new[] { "Left choice is new and has no key: 1 is on Stop" }, old.Notes);
+            Assert.IsEmpty(SettingsText.Read("version 1\nend").Notes);
+        }
+
         // ---- one set of settings ---------------------------------------------------------------------------------------------------------
 
         /// <summary>A change counts in the match while the window is still open, is there after the next start, and also when the game closes in the same moment.</summary>

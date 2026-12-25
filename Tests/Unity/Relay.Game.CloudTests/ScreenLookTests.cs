@@ -38,6 +38,7 @@ namespace Relay.Game.Tests
         public void CloseGame()
         {
             Engine.Clear();
+            PlayersFiles.Forget();
             Keyboard.current.tabKey.isPressed = false;
             Mouse.current.position.Value = default;
             Screen.SetResolution(1920, 1080, FullScreenMode.Windowed);
@@ -402,17 +403,33 @@ namespace Relay.Game.Tests
         }
 
         /// <summary>Side by side in every window: the console and the small map below, the news and the score bar above. Letters of 10 pixels count with their real width.</summary>
-        [TestCase(1920, 1080)]
-        [TestCase(1280, 720)]
-        [TestCase(1024, 768)]
-        [TestCase(1067, 600)]
-        [TestCase(960, 540)]
-        public void Nothing_lies_on_the_small_map_or_the_score(int width, int height)
+        [TestCase(1920, 1080, 80)]
+        [TestCase(1920, 1080, 100)]
+        [TestCase(1920, 1080, 115)]
+        [TestCase(1920, 1080, 130)]
+        [TestCase(1280, 720, 80)]
+        [TestCase(1280, 720, 100)]
+        [TestCase(1280, 720, 115)]
+        [TestCase(1280, 720, 130)]
+        [TestCase(1024, 768, 80)]
+        [TestCase(1024, 768, 100)]
+        [TestCase(1024, 768, 115)]
+        [TestCase(1024, 768, 130)]
+        [TestCase(1067, 600, 80)]
+        [TestCase(1067, 600, 100)]
+        [TestCase(1067, 600, 115)]
+        [TestCase(1067, 600, 130)]
+        [TestCase(960, 540, 80)]
+        [TestCase(960, 540, 100)]
+        [TestCase(960, 540, 115)]
+        [TestCase(960, 540, 130)]
+        public void Nothing_lies_on_the_small_map_or_the_score(int width, int height, int percent)
         {
             Screen.SetResolution(width, height, FullScreenMode.Windowed);
+            screen.Settings.Set(SettingId.InterfaceSize, percent);
             Engine.Frame();
             Fill(false);
-            float unit = Mathf.Min(width / 1920f, height / 1080f);
+            float unit = Mathf.Min(width / 1920f, height / 1080f) * percent / 100f;
             int console = Engine.Writing.FindLastIndex(w => w.Text == null && w.Color.Equals(Look.Ink) && Mathf.Abs(w.Place.height - 146f * unit) < 0.5f);
             int bar = Engine.Writing.FindLastIndex(w => w.Text == null && w.Color.Equals(Look.Ink) && Mathf.Abs(w.Place.height - 52f * unit) < 0.5f);
             Assert.That(console, Is.InRange(0, bar - 1));
@@ -421,7 +438,8 @@ namespace Relay.Game.Tests
             for (int i = console; i < bar; i++)
             {
                 DrawnBox box = Engine.Writing[i];
-                if (box.Text != "" && box.Color.a > 0f && box.Place.yMax > map.y) Assert.LessOrEqual(End(box), map.x - 3f * unit, $"{box.Text ?? "a plate"} at {box.Place}, the map is at {map}");
+                if (box.Color.a > 0f) Assert.GreaterOrEqual(box.Text == null ? box.Place.x : 0f, 0f, $"{box.Place} leaves the window");
+                if (box.Text != "" && box.Color.a > 0f && box.Place.yMax > map.y) Assert.LessOrEqual(End(box), map.x - 3f * unit + 0.01f, $"{box.Text ?? "a plate"} at {box.Place}, the map is at {map}");
             }
             DrawnBox[] news = Engine.Writing.Where(w => w.Text != null && w.Text.Contains(" took ")).ToArray();
             Assert.GreaterOrEqual(news.Length, MatchPanel.MostNews);

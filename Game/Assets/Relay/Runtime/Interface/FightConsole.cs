@@ -32,6 +32,9 @@ namespace Relay.Game
         private readonly KeptText[] waits = KeptText.Many(2 * AbilitySlots.Count), charges = KeptText.Many(AbilitySlots.Count), opens = KeptText.Many(AbilitySlots.Count);
         private readonly KeptText life = new KeptText(), level = new KeptText(), nextLevel = new KeptText(), gold = new KeptText(), gain = new KeptText();
 
+        /// <summary>Where the middle of the four buttons is: in the middle of the picture, or as far left of it as the small map needs.</summary>
+        public float Centre { get; private set; }
+
         /// <summary>For a new match.</summary>
         public void Forget()
         {
@@ -52,8 +55,10 @@ namespace Relay.Game
         public void Draw(HudPen pen, Rect area, DuelSession session, IReadOnlyList<HeroBar> bars, MatchPanel panel)
         {
             float unit = pen.Scale;
-            var middle = new Rect(area.center.x - Middle * unit / 2f, area.yMax - (Below + Edge + Tall) * unit, Middle * unit, Tall * unit);
             float left = panel.IsMatch ? Tall + Look.Gap + Edge : Edge, right = panel.IsMatch ? Items + GoldWidth + 2f * Look.Gap + Edge : Edge;
+            Centre = area.center.x;
+            if (panel.IsMatch) Centre = Mathf.Min(Centre, Minimap.LeftOf(area, unit) - (Middle / 2f + right) * unit);
+            var middle = new Rect(Centre - Middle * unit / 2f, area.yMax - (Below + Edge + Tall) * unit, Middle * unit, Tall * unit);
             pen.DrawPlate(pen.Place(middle, -left, -Edge, left + Middle + right, Tall + 2f * Edge), Look.Ink);
 
             int id = session.Client.HeroId;

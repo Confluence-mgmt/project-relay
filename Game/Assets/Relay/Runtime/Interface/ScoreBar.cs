@@ -20,6 +20,9 @@ namespace Relay.Game
         /// <summary>The same with the row of the overtime.</summary>
         public const float OvertimeHeight = Height + RowGap + Row;
 
+        /// <summary>From the middle to either side, in a whole match.</summary>
+        public const float Half = Clock / 2f + Side;
+
         private const float RowGap = 10f, Row = 32f;
 
         private readonly KeptText clock = new KeptText(), ring = new KeptText();

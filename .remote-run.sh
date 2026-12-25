@@ -1,0 +1,1 @@
+dotnet test Tests/Unity/Relay.Game.CloudTests > /tmp/o.txt 2>&1; grep -E "error" /tmp/o.txt | sort -u | head -20; grep -E "Passed!|Failed!" /tmp/o.txt; grep -E "^  Failed " -A9 /tmp/o.txt | cut -c1-300 | head -70

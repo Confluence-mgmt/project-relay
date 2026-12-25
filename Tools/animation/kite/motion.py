@@ -165,5 +165,5 @@ class Clip(C.Clip):
     def frames(self, per_tick=2): Drape.beat = self.ticks/max(1, round(self.ticks/22)) if self.loop else 22.; f = super().frames(per_tick); Drape.beat = 22.; return f
 
 DIRS = (0, 45, 90, 135, 180, -135, -90, -45)
-MOVES = ["kite_idle", "kite_run", "kite_shot", "kite_q", "kite_w", "kite_e", "kite_r", "kite_stun", "kite_death", "kite_victory"]; ALL = MOVES + [f"kite_shot_walk@{d}" for d in DIRS]
+MOVES = ["kite_idle", "kite_run", "kite_shot", "kite_q", "kite_w", "kite_e", "kite_r", "kite_stun", "kite_death", "kite_victory"]; ALL = MOVES + [f"kite_{n}_walk@{d}" for n in ("shot", "w") for d in DIRS]
 def load(name): base, _, d = name.partition("@"); return Clip(base, int(d) if d else None)

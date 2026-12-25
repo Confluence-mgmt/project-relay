@@ -25,7 +25,7 @@ namespace Relay.Sim.Tests.World
             // The number belongs to the match, not to the kind of event.
             var last = new TickData();
             foreach (var kind in Enum.GetValues<SimEventKind>()) last.AddEvent(world, kind, 1, 1, 4);
-            Assert.Equal(Enumerable.Range(7, 13), last.Events.Select(e => e.Number));
+            Assert.Equal(Enumerable.Range(7, 14), last.Events.Select(e => e.Number));
         }
 
         // The numbers go over the wire, so a kind keeps its number for good.
@@ -34,7 +34,7 @@ namespace Relay.Sim.Tests.World
         {
             (SimEventKind.AttackStarted, 1), (SimEventKind.AttackCancelled, 2), (SimEventKind.Damage, 3), (SimEventKind.Miss, 4),
             (SimEventKind.CastStarted, 5), (SimEventKind.CastReleased, 6), (SimEventKind.CastCancelled, 7), (SimEventKind.Blocked, 8),
-            (SimEventKind.ShieldGained, 9), (SimEventKind.ShieldDamaged, 10), (SimEventKind.StatusApplied, 11), (SimEventKind.Executed, 12), (SimEventKind.Marked, 13),
+            (SimEventKind.ShieldGained, 9), (SimEventKind.ShieldDamaged, 10), (SimEventKind.StatusApplied, 11), (SimEventKind.Executed, 12), (SimEventKind.Marked, 13), (SimEventKind.HealthGained, 14),
         }, Enum.GetValues<SimEventKind>().Select(k => (k, (int)k)));
 
         [Fact]

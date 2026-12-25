@@ -23,6 +23,8 @@ namespace Relay.Game
         public static readonly Color Danger = new Color(1f, 0.3f, 0.15f);
         public static readonly Color Recall = new Color(0.35f, 0.65f, 1f);
 
+        public static readonly Color Heal = new Color(0.45f, 1f, 0.55f);
+
         private const string GlowShader = "RelayGlow";
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         private static readonly int GlowColor = Shader.PropertyToID("_Color");

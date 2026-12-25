@@ -103,16 +103,22 @@ namespace Relay.Game.Tests
         private sealed class Slow : IRooms
         {
             private readonly IRooms inner;
+            private Replaced late;
             public Slow(IRooms inner) => this.inner = inner;
             public int Asked { get; private set; }
 
             public IMatchPassWish AskForPass(ulong matchId)
             {
-                IMatchPassWish first = inner.AskForPass(matchId);
-                return Asked++ > 0 ? first : new Replaced(first, inner.AskForPass(matchId));
+                IMatchPassWish wish = inner.AskForPass(matchId);
+                return Asked++ > 0 ? wish : late = new Replaced(wish, () => inner.AskForPass(matchId));
             }
 
-            public void Update(long nowMs) => inner.Update(nowMs);
+            public void Update(long nowMs)
+            {
+                inner.Update(nowMs);
+                late?.GoOn();
+            }
+
             public RoomClientStatus Status => inner.Status;
             public RoomProblem Problem => inner.Problem;
             public LobbyRoom Room => inner.Room;
@@ -126,11 +132,18 @@ namespace Relay.Game.Tests
             public void Dispose() => inner.Dispose();
         }
 
+        /// <summary>
+        /// Asks for the second pass only when it has the first. With both questions open at once the second can overtake: while the match server starts, each is asked
+        /// again every half second on its own. Then the first pass is the newest one, and good.
+        /// </summary>
         private sealed class Replaced : IMatchPassWish
         {
-            private readonly IMatchPassWish first, second;
-            public Replaced(IMatchPassWish first, IMatchPassWish second) => (this.first, this.second) = (first, second);
-            public bool IsDone => first.IsDone && second.IsDone;
+            private readonly IMatchPassWish first;
+            private readonly Func<IMatchPassWish> ask;
+            private IMatchPassWish second;
+            public Replaced(IMatchPassWish first, Func<IMatchPassWish> ask) => (this.first, this.ask) = (first, ask);
+            public void GoOn() => second ??= first.IsDone ? ask() : null;
+            public bool IsDone => second != null && second.IsDone;
             public RoomProblem Problem => first.Problem;
             public MatchPass Pass => first.Pass;
         }

@@ -35,7 +35,7 @@ class Clips(unittest.TestCase):
 class Rules(unittest.TestCase):
     def test_the_rules_are_read_and_not_typed(self):
         kit, table = M.KIT.read_text(), M.TABLE.read_text(); row = next(x for x in table.splitlines() if '"Kite"' in x); self.assertTrue(row.endswith(f", {R['period']*100:_}, {R['basic']},"), row); self.assertIn(f"releaseTick: {R['rail']}", kit)
-        got = M.rules(kit.replace(f"windowTicks: {R['turn']}", "windowTicks: 15"), table.replace(row, row.replace(f", {R['basic']},", ", 9,"))); self.assertEqual((got["basic"], got["turn"], got["speed"], got["period"]), (9, 15, R["speed"], R["period"]))
+        got = M.rules(kit.replace(f"windowTicks: {R['turn']}", "windowTicks: 17"), table.replace(row, row.replace(f", {R['basic']},", ", 9,"))); self.assertEqual((got["basic"], got["turn"], got["speed"], got["period"]), (9, 17, R["speed"], R["period"]))
         with self.assertRaisesRegex(ValueError, "row for Kite"): M.rules(kit, table.replace('"Kite"', '"Kyte"'))
         with self.assertRaisesRegex(ValueError, "distanceMm"): M.rules(kit.replace("distanceMm", "metres"))
     def test_every_arrow_leaves_on_its_tick_along_the_aim_from_a_drawn_bow(self):
@@ -48,15 +48,20 @@ class Rules(unittest.TestCase):
     def test_after_the_shot_she_walks_as_fast_as_the_rules_say(self):
         for d in M.DIRS:
             c = load(f"kite_shot_walk@{d}"); go = c.where(1.); self.assertAlmostEqual(np.linalg.norm(go)*30, R["speed"], 3); self.assertLess(abs((turn(go)-d+180) % 360-180), .1); [self.assertLess(abs(turn(aimed(c.pose(t)))), 12, f"{d} {t}") for t in (R["basic"]-1, R["basic"])]
+            a, b = load("kite_shot"), c; self.assertEqual([a.arrow(t) for t in np.arange(0, a.ticks, .5)], [b.arrow(t) for t in np.arange(0, a.ticks, .5)])          # the arms are the same, so the next arrow comes at the same moment
         self.assertAlmostEqual(np.linalg.norm(load("kite_run").where(1.))*30, R["speed"], 3); self.assertLess(load("kite_shot").ticks, R["period"]+1)
     def test_the_spin_goes_once_round_in_the_window_of_the_rules(self):
         c = load("kite_w"); at = lambda t: c.air(t)[1]; self.assertEqual(at(0), 0); self.assertAlmostEqual(at(R["turn"]), 360); self.assertGreater(at(R["turn"]*.55), 120); self.assertLess(at(R["turn"]*.55), 260)
+    def test_she_spins_at_full_speed_to_every_side_and_her_feet_are_off_the_ground(self):
+        for d in M.DIRS:
+            c = load(f"kite_w_walk@{d}"); self.assertEqual(c.ticks, load("kite_w").ticks); self.assertAlmostEqual(np.linalg.norm(c.where(1.))*30, R["speed"], 3); self.assertAlmostEqual(c.air(R["turn"])[1], 360)
+            for t in (.2, .5, .8): f = c.pose(R["turn"]*t); self.assertGreater(min(f["P"]["ball_"+s][2] - M.RIG.head["ball_"+s][2] for s in "rl"), .02, f"{d} {t}")
     def test_the_vault_lands_where_and_when_the_rules_say(self):
         c = load("kite_e"); self.assertAlmostEqual(c.where(R["land"])[1], R["far"]); self.assertAlmostEqual(c.where(c.ticks)[1], R["far"]); low = lambda t: min(c.pose(t)["P"][b][2] - M.RIG.head[b][2] for b in ("ball_l", "ball_r")); self.assertGreater(low(R["land"]/2), .3); self.assertLess(low(R["land"]), .02)
     def test_a_change_of_the_rules_moves_the_moves(self):
-        with mock.patch.dict(R, basic=9, thread=8, thread_free=15, turn=15, far=4.6, rail=26, rail_free=32):
+        with mock.patch.dict(R, basic=9, thread=8, thread_free=15, turn=15 if R["turn"] != 15 else 11, far=4.6, rail=26, rail_free=32):
             for n, h in (("kite_shot", 9), ("kite_q", 8), ("kite_r", 26)): c = load(n); self.assertEqual(c.src["lands"]["shot"], h); self.assertLess(abs(turn(aimed(c.pose(h)))), 4, n); self.assertTrue(c.arrow(h)); self.assertFalse(c.arrow(h+.5)); self.assertEqual(judge.run(c)[0], [], n)
-            c = load("kite_w"); self.assertAlmostEqual(c.air(15)[1], 360); self.assertEqual(judge.run(c)[0], []); self.assertAlmostEqual(load("kite_e").where(99)[1], 4.6)
+            c = load("kite_w"); self.assertAlmostEqual(c.air(R["turn"])[1], 360); self.assertEqual(judge.run(c)[0], []); [self.assertEqual(judge.run(load(f"kite_w_walk@{d}"))[0], [], d) for d in (0, 135)]; self.assertAlmostEqual(load("kite_e").where(99)[1], 4.6)
 
 class Looks(unittest.TestCase):
     def test_thread_is_told_from_the_basic_shot_by_its_flat_bow_and_low_stance(self):

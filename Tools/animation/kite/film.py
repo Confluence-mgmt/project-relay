@@ -9,7 +9,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent; TOOLS = HERE.parents[1]; HOME = Path(os.environ.get("RELAY_ANIM_HOME", Path.home()/".cache/relay-animation")); PY = str(HOME/"venv/bin/python"); W, H, K, FPS = 1280, 720, 112, 2          # pictures a tick
 S55 = np.sin(np.radians(55)); SPOT = (1.35, .95)                                         # the other two are drawn here once and moved as pictures
 OTHERS = dict(jinwoo=(os.environ.get("JINWOO", "/home/claude/keep/jinwoo-t075"), "", "jinwoo_idle"), braum=(os.environ.get("BRAUM", "/home/claude/keep/braum-body/files"), os.environ.get("BRAUM_MOVES", str(HERE.parent/"braum")), "braum_idle"))
-NAMES = dict(run="Run", idle="Idle", shot="Basic shot", shot_walk="Basic shot, walking", q="Q  Thread", w="W  Turn", e="E  Vault", r="R  Rail", stun="Stunned", victory="Victory", death="Death")
+NAMES = dict(run="Run", idle="Idle", shot="Basic shot", shot_walk="Basic shot, walking", q="Q  Thread", w="W  Turn", w_walk="W  Turn, running", e="E  Vault", r="R  Rail", stun="Stunned", victory="Victory", death="Death")
 
 def stand(out, game, moves, name, face=100.):
     """One of the other two in his idle. In a process of his own, because the workshop knows one body at a time."""
@@ -55,13 +55,15 @@ def story():
         t = nr_t + dict(basic=R["basic"], thread=R["thread"], rail=R["rail"])[kind]; a = s.world(t, s.solved(float(t))["info"]["tip"]); speed = dict(basic=R["arrow"], thread=R["thread_speed"], rail=R["rail_speed"])[kind]
         b = v(*s.foes[on], 0)+chest-fw*.3 if on else s.place(t)+fw*dict(thread=R["thread_far"], rail=R["rail_far"])[kind]+v(0, 0, a[2]); s.over.append(lambda cv, q: X.shot(cv, q, kind, t, a, b, speed))
         for foe in [on] if on else [f for f in s.foes if kind == "thread"]: p = v(*s.foes[foe], 0)+chest-fw*.3; hit = t+(p-a)[0]/speed*30; s.over.append(lambda cv, q, hit=hit, p=p: X.spark(cv, q, hit, p, fw, 1.6 if kind == "rail" else 1.))
+    def spin(s, move):
+        t = s.at(move); hit = t+round(R["turn"]*.6); p = s.place(t+R["turn"]*.6)+v(.55, 0, 1.05); far = p+v(6, 0, 0); s.over += [lambda cv, q: X.turn(cv, q, t, t+R["turn"], s.place(q)), lambda cv, q: X.foe_shot(cv, q, hit-9, hit, far, p), lambda cv, q: X.foe_shot(cv, q, hit, hit+9, p, p+v(-2.4, 5, 0)), lambda cv, q: X.spark(cv, q, hit, p, -fw)]
     s = take((-5.9, -.2), E, dict(jinwoo=(2.6, -.2), braum=(3.4, -2.0)), [("run", 27, 0), ("idle", 34), ("shot", R["period"], 3), ("shot", R["period"], 3), ("idle", 10)]); let_go(s, s.at("shot"), "basic", "jinwoo"); let_go(s, s.at("shot", 1), "basic", "jinwoo")
     go = R["basic"]+1; walk = lambda d: [("shot", go, 3), (f"shot_walk@{d}", R["period"]-go, 3, go)]          # she stands to shoot and may walk from the next tick
     s = take((-1.0, -1.4), E, dict(jinwoo=(3.7, 1.9), braum=(3.9, -1.5)), [("idle", 6, 0), *walk(90), *walk(180), *walk(-90), *walk(0), ("idle", 8)]); [let_go(s, s.at("shot", k), "basic", "braum" if k in (0, 3) else "jinwoo") for k in range(4)]
     s = take((-4.2, -.3), E, dict(jinwoo=(.6, -.25), braum=(2.9, -.45)), [("idle", 10, 0), ("q", 25, 3), ("idle", 12)]); let_go(s, s.at("q"), "thread")
-    s = take((-3.9, -.3), E, dict(jinwoo=(2.4, 1.3), braum=(3.2, -1.6)), [("idle", 12, 0), ("w", 22-15+R["turn"], 3), ("idle", 16), ("e", 22, 3), ("idle", 12)]); t = s.at("w"); hit = t+R["turn"]*.6; p = s.place(t)+v(.55, 0, 1.05); far = p+v(6, 0, 0)
-    s.over += [lambda cv, q: X.turn(cv, q, t, t+R["turn"], s4.place(t)), lambda cv, q: X.foe_shot(cv, q, hit-9, hit, far, p), lambda cv, q: X.foe_shot(cv, q, hit, hit+9, p, p+v(-2.4, 5, 0)), lambda cv, q: X.spark(cv, q, hit, p, -fw)]; s4 = s
+    s = take((-3.9, -.3), E, dict(jinwoo=(2.4, 1.3), braum=(3.2, -1.6)), [("idle", 12, 0), ("w", 22-15+R["turn"], 3), ("idle", 16), ("e", 22, 3), ("idle", 12)]); spin(s, "w")
     e = s.at("e"); a, b = s.place(e), s.place(e+R["land"]); s.over += [lambda cv, q: X.dust(cv, q, e+R["go"], a, 1), lambda cv, q: X.dust(cv, q, e+R["land"], b, 2)]
+    s = take((-5.3, -.4), E, dict(jinwoo=(3.6, 1.7), braum=(4.4, -1.8)), [("run", 12, 0), ("w_walk@0", 22-15+R["turn"], 3), ("run", 14, 3), ("idle", 10)]); spin(s, "w_walk")
     s = take((-4.4, .2), E, dict(jinwoo=(3.4, .15), braum=(1.6, -2.0)), [("idle", 8, 0), ("r", 46, 3), ("idle", 8)]); r, s5 = s.at("r"), s; let_go(s, r, "rail", "jinwoo"); s.under.append(lambda cv, q: X.lane(cv, q, r, r+R["rail"], s5.place(r), E, R["rail_far"], R["width"])); s.under.append(lambda cv, q: X.light(cv, q, r+R["rail"], s5.place(r)+fw*.9, v(*s5.foes["jinwoo"], 0), R["rail_speed"]))
     side = dict(jinwoo=(-2.6, .3), braum=(2.4, .3)); take((0, -.2), 180., side, [("stun", 44, 0)]); take((0, -.2), 180., side, [("victory", 84, 0)]); take((0, .1), E, side, [("death", 62, 0)]); return out
 

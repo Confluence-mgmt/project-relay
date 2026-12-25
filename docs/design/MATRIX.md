@@ -333,12 +333,12 @@ By hand, and not read by the command.
 
 | Flag | Cause | Pairs | Times | The worst | Simplest scene | Verdict |
 |---|---|---:|---:|---|---|---|
-| BothLost | braum R x mira basic | 1 | 19 | 0 | braum R x mira basic, 7.0 m, walking stands / closer, the wall between, both press on tick 0, seen on tick 0 | **open** |
-| BothLost | braum R x mira Q | 1 | 7 | 0 | braum R x mira Q, 7.0 m, walking stands / closer, the wall between, the second presses 8 later, seen on tick 8 | **open** |
-| OneTickDecides | braum R x mira Q | 1 | 1 | 106 damage | braum R x mira Q, 7.0 m, the wall beside, the second presses 10 later, seen on tick 10: 106 damage | **open** |
-| ShotFromTheGrave | mira basic | 18 | 180 | 7 ticks after the death | jinwoo basic x mira basic, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 8: 2 ticks after the death | **open** |
-| ShotFromTheGrave | mira Q | 18 | 147 | 10 ticks after the death | jinwoo basic x mira Q, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | **open** |
-| SlowNotFelt | mira Q | 1 | 1 | 4 ticks slowed | sable E x mira Q, 8.0 m, walking closer / away, the second presses 6 later, seen on tick 6: 4 ticks slowed | **open** |
+| BothLost | braum R x mira basic | 1 | 19 | 0 | braum R x mira basic, 7.0 m, walking stands / closer, the wall between, both press on tick 0, seen on tick 0 | accepted |
+| BothLost | braum R x mira Q | 1 | 7 | 0 | braum R x mira Q, 7.0 m, walking stands / closer, the wall between, the second presses 8 later, seen on tick 8 | accepted |
+| OneTickDecides | braum R x mira Q | 1 | 1 | 106 damage | braum R x mira Q, 7.0 m, the wall beside, the second presses 10 later, seen on tick 10: 106 damage | accepted |
+| ShotFromTheGrave | mira basic | 18 | 180 | 7 ticks after the death | jinwoo basic x mira basic, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 8: 2 ticks after the death | accepted |
+| ShotFromTheGrave | mira Q | 18 | 147 | 10 ticks after the death | jinwoo basic x mira Q, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
+| SlowNotFelt | mira Q | 1 | 1 | 4 ticks slowed | sable E x mira Q, 8.0 m, walking closer / away, the second presses 6 later, seen on tick 6: 4 ticks slowed | accepted |
 
 Best meetings: sable E x mira R (+114), jinwoo W x mira R (+107), kite E x mira Q (+104). Worst: jinwoo Q x mira W (-263), kite R x mira E (-258), kite R x mira W (-229). The number is the average damage lead.
 
@@ -353,8 +353,8 @@ Best meetings: sable E x mira R (+114), jinwoo W x mira R (+107), kite E x mira 
 | BothLost | braum R x kite R | 1 | 26 | 0 | braum R x kite R, 7.0 m, walking stands / closer, the wall between, both press on tick 0, seen on tick 0 | accepted |
 | BothLost | braum E x sable R | 1 | 8 | 0 | braum E x sable R, 6.5 m, walking closer / closer, both press on tick 0, seen on tick 0 | accepted |
 | BothLost | braum R x sable basic | 1 | 19 | 0 | braum R x sable basic, 7.0 m, walking stands / closer, the wall between, both press on tick 0, seen on tick 0 | accepted |
-| BothLost | braum R x mira basic | 1 | 19 | 0 | braum R x mira basic, 7.0 m, walking stands / closer, the wall between, both press on tick 0, seen on tick 0 | **open** |
-| BothLost | braum R x mira Q | 1 | 7 | 0 | braum R x mira Q, 7.0 m, walking stands / closer, the wall between, the second presses 8 later, seen on tick 8 | **open** |
+| BothLost | braum R x mira basic | 1 | 19 | 0 | braum R x mira basic, 7.0 m, walking stands / closer, the wall between, both press on tick 0, seen on tick 0 | accepted |
+| BothLost | braum R x mira Q | 1 | 7 | 0 | braum R x mira Q, 7.0 m, walking stands / closer, the wall between, the second presses 8 later, seen on tick 8 | accepted |
 | OneTickDecides | jinwoo basic x jinwoo E | 1 | 11 | 80 damage | jinwoo basic x jinwoo E, 1.8 m, both press on tick 0, seen on tick 0: 80 damage | accepted |
 | OneTickDecides | together | 2 | 2 | 132 damage | braum E x braum E, 1.0 m, both press on tick 0, seen on tick 0: 76 damage | accepted |
 | OneTickDecides | jinwoo basic x braum R | 1 | 1 | 74 damage | jinwoo basic x braum R, 7.0 m, walking closer / closer, the first presses 40 later, seen on tick 40: 74 damage | accepted |
@@ -384,7 +384,7 @@ Best meetings: sable E x mira R (+114), jinwoo W x mira R (+107), kite E x mira 
 | OneTickDecides | braum E x vex E | 1 | 1 | 77 damage | braum E x vex E, 6.0 m, walking closer / away, the second presses 6 later, seen on tick 6: 77 damage | accepted |
 | OneTickDecides | braum E away x vex E | 1 | 6 | 74 damage | braum E away x vex E, 1.7 m, the second presses 4 later, seen on tick 4: 74 damage | accepted |
 | OneTickDecides | braum R x vex E | 1 | 2 | 74 damage | braum R x vex E, 7.0 m, walking stands / closer, the wall between, the second presses 13 later, seen on tick 13: 74 damage | accepted |
-| OneTickDecides | braum R x mira Q | 1 | 1 | 106 damage | braum R x mira Q, 7.0 m, the wall beside, the second presses 10 later, seen on tick 10: 106 damage | **open** |
+| OneTickDecides | braum R x mira Q | 1 | 1 | 106 damage | braum R x mira Q, 7.0 m, the wall beside, the second presses 10 later, seen on tick 10: 106 damage | accepted |
 | OneTickDecides | kite Q x kite E away | 1 | 1 | 123 damage | kite Q x kite E away, 5.0 m, walking closer / away, the second presses 13 later, seen on tick 13: 123 damage | accepted |
 | OneTickDecides | kite Q x sable R | 1 | 3 | 123 damage | kite Q x sable R, 5.0 m, walking away / closer, the first presses 22 later, seen on tick 22: 123 damage | accepted |
 | OneTickDecides | kite E x vex Q | 1 | 3 | 76 damage | kite E x vex Q, 3.8 m, walking closer / closer, the second presses 6 later, seen on tick 6: 76 damage | accepted |
@@ -397,8 +397,8 @@ Best meetings: sable E x mira R (+114), jinwoo W x mira R (+107), kite E x mira 
 | ShotFromTheGrave | kite Q | 18 | 168 | 13 ticks after the death | jinwoo basic x kite Q, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
 | ShotFromTheGrave | kite R | 18 | 200 | 17 ticks after the death | jinwoo R x kite R, 14.0 m, both at 1 HP, both press on tick 0, seen on tick 40: 11 ticks after the death | accepted |
 | ShotFromTheGrave | sable basic | 18 | 207 | 9 ticks after the death | jinwoo R x sable basic, 7.5 m, both at 1 HP, both press on tick 0, seen on tick 19: 3 ticks after the death | accepted |
-| ShotFromTheGrave | mira basic | 18 | 180 | 7 ticks after the death | jinwoo basic x mira basic, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 8: 2 ticks after the death | **open** |
-| ShotFromTheGrave | mira Q | 18 | 147 | 10 ticks after the death | jinwoo basic x mira Q, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | **open** |
+| ShotFromTheGrave | mira basic | 18 | 180 | 7 ticks after the death | jinwoo basic x mira basic, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 8: 2 ticks after the death | accepted |
+| ShotFromTheGrave | mira Q | 18 | 147 | 10 ticks after the death | jinwoo basic x mira Q, 1.8 m, both at 1 HP, both press on tick 0, seen on tick 7: 1 ticks after the death | accepted |
 | StunNotFelt | jinwoo R | 1 | 37 | 3 ticks lost | jinwoo R x braum E, 5.0 m, the second presses 5 later, seen on tick 12: 3 ticks lost | accepted |
 | SlowNotFelt | sable E | 27 | 1522 | 0 ticks slowed | braum E x sable E, 4.7 m, both press on tick 0, seen on tick 6: 0 ticks slowed | accepted |
 | SlowNotFelt | jinwoo R | 1 | 27 | 0 ticks slowed | jinwoo R x sable E, 9.5 m, both at 1 HP, both press on tick 0, seen on tick 6: 0 ticks slowed | accepted |
@@ -408,7 +408,7 @@ Best meetings: sable E x mira R (+114), jinwoo W x mira R (+107), kite E x mira 
 | SlowNotFelt | kite E away | 1 | 4 | 4 ticks slowed | kite E away x sable E, 4.7 m, walking closer / closer, the first presses 79 later, seen on tick 83: 5 ticks slowed | accepted |
 | SlowNotFelt | kite R | 1 | 36 | 1 ticks slowed | kite R x sable E, 4.7 m, both at 1 HP, both press on tick 0, seen on tick 6: 1 ticks slowed | accepted |
 | SlowNotFelt | sable Q | 1 | 1 | 5 ticks slowed | sable Q x sable E, 8.0 m, walking away / closer, the first presses 6 later, seen on tick 6: 5 ticks slowed | accepted |
-| SlowNotFelt | mira Q | 1 | 1 | 4 ticks slowed | sable E x mira Q, 8.0 m, walking closer / away, the second presses 6 later, seen on tick 6: 4 ticks slowed | **open** |
+| SlowNotFelt | mira Q | 1 | 1 | 4 ticks slowed | sable E x mira Q, 8.0 m, walking closer / away, the second presses 6 later, seen on tick 6: 4 ticks slowed | accepted |
 | WalksOutOfIt | braum basic | 2 | 2 | 433 mm too far | braum basic x vex basic, 2.2 m, walking closer / away, both press on tick 0, seen on tick 9: 433 mm too far | accepted |
 
 ### The rules for a flag

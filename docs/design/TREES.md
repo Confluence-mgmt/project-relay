@@ -91,7 +91,7 @@ With the held block (T-092) Reversal rewards the first parried hit, and the ones
 | The whole recommended build, both level 10 | 80% (94%) | dead |
 
 In the last line 57 health are left. With 175% instead of 150% it killed, so 150% is as far as it goes. T-118 has this as a test on the real formulas: the recommended build at every level, one level ahead, and also **any** four or
-five damage items, right after a perfect block, against every hero with and without a spec. For that, Counterweight and Ambusher's Knife do not add up on one hit (`ITEMS.md`, T-122). Vex as Executioner, with 12% less
+five damage items, right after a perfect block, against every hero with and without a spec. For that, Counterweight and Ambusher's Knife do not add up on one hit (`ITEMS.md`, T-122). Vex as Executioner, with 6% less
 health, is in the test since Vex has a kit (T-137), and lives too.
 
 ### Braum
@@ -155,17 +155,17 @@ the first minutes, in which she has the shorter bow and no heads yet.
 **What we learned from.** Rengar's necklace in League: a trophy for each takedown, one lost on death [20]. League's hunter runes: stacks for each *different* enemy champion [21]. Mejai's Soulstealer: power for kills, and ten
 stacks gone with a death [22]. **Ours** is that the set has to be full, that a new one then begins, and that the enemies see whom she still needs.
 
-### Sable, Vex, Mira: only thought through
+### Sable, Vex, Mira (T-149)
 
-No kit exists, and nothing here was played. The ticket that builds the hero measures it and may change every number.
+Alive and measured with bots. The numbers here are the ones in the game.
 
 | | Stats and passive | Buttons (base in brackets) | Upgrade 1 | Upgrade 2 | Pays |
 |---|---|---|---|---|---|
 | **Sable: Flood** (left) | **Undertow:** each hero an ability hits brings her other buttons back 1 s sooner, at most 3 s a cast | Q 8 x **3.0 m** (1.6). E radius **3.5 m** (2.5). R radius **5 m** (4) | **Riptide:** who stands in the glyph when Q hits is rooted for 0.6 s | **Dam:** the glyph is a wall of 3 m for 1.5 s, no slow | All her damage -20% |
-| **Sable: Lance** (right) | **Pierced:** each hit on the same hero takes **6 magic resist** from him for 5 s, up to 3 times (-18). AP from items counts **110%** | Q is a shot: 10 m, 0.6 m wide, **230** (165), first hero, passes through minions. E is a trap: 1.5 m, roots the first hero for 0.7 s. R radius **2 m** (4), **380** (260) | **Second Lance:** after a Q that touched a hero one more for half, within 2 s | **Long Lance:** 14 m, but 0.5 s to throw | Q can be blocked and does nothing to minions |
-| **Vex: Hit and Run** (left) | **Ghost step:** +30% move speed for 1 s after the way back | E does **60** (100), and 1 s after arrival Vex is back at the start, unless stunned or rooted | **Patience:** a second E chooses when, at the latest after 2 s | **Slip:** the way back shakes off slows, and a root does not stop it | The leap hits 40% weaker |
-| **Vex: Executioner** (right) | **Smell of blood:** all damage **+1% for each 3% of health** the target is missing, up to +25%. AD from items counts **110%** | E uses up the mark for **160** (100). If that hero dies within 3 s, E is ready | **Arc:** the hit also marks the nearest other hero within 3 m | **Bleed:** 30% of the hit comes again over 3 s, and no block stops that | Health -12%. W no longer shakes off slows |
-| **Mira: Healer** (right) | **Blessing:** whoever she heals gets **+8 armor and +8 magic resist** for 4 s, up to 2 times (+16) | Q **95** (140), heals the first friend for **80** (45). The beacon does not swap: a second E uses it up and heals **110** within 3 m, herself too | **Echo:** half of it again after 1 s for those still there | **Far Song:** 4 m, and it removes slows | Weak bolts, no way out |
+| **Sable: Lance** (right) | **Pierced:** each hit on the same hero takes **6 magic resist** from him for 5 s, up to 3 times (-18). AP from items counts **110%** | Q is a shot: 10 m, 0.6 m wide, **205** (165), first hero, passes through minions. E is a trap: 1.5 m, ready 0.6 s after the press, waits 3 s and roots the first hero for 0.7 s, then it is gone. R radius **2 m** (4), **340** (260) | **Second Lance:** after a Q that touched a hero one more for half, within 2 s | **Long Lance:** 14 m, but 0.5 s to throw | Q can be blocked and does nothing to minions |
+| **Vex: Hit and Run** (left) | **Ghost step:** +30% move speed for 1 s after the way back | E does **80** (100), and 1 s after arrival Vex is back at the start, unless stunned or rooted | **Patience:** a second E chooses when, at the latest after 2 s | **Slip:** the way back shakes off slows, and a root does not stop it | The leap hits 20% weaker. Health +8%, or he could not stay in a fight that he always leaves |
+| **Vex: Executioner** (right) | **Smell of blood:** all damage **+1% for each 3% of health** the target is missing, up to +25%. AD from items counts **110%** | E uses up the mark for **160** (100). If that hero dies within 3 s, E is ready | **Arc:** the hit also marks the nearest other hero within 3 m | **Bleed:** 30% of the hit comes again over 3 s, and no block stops that | Health -6%. W no longer shakes off slows |
+| **Mira: Healer** (right) | **Blessing:** whoever she heals gets **+5 armor and +5 magic resist** for 4 s, up to 2 times (+10) | Q **60** (140), heals the first friend for **65** (45). R **50** (75) a second. The beacon does not swap: a second E uses it up and heals **80** within 3 m, herself too | **Echo:** half of it again after 1 s for those still there | **Far Song:** 4 m, and it removes slows | Weak bolts, no way out |
 | **Mira: Battlemage** (left) | **Charge:** each bolt that hits a hero is a charge. The third bursts: **60 + 40% AP** in 2 m, and she runs 20% faster for 1 s | Q **165** (140). A swap leaves a burst of **100** where she stood. R **110** (75) a second | **Backdraft:** the bursts also slow by 30% for 1 s | **Overload:** the first Q within 2 s of a swap goes through a guard with half | No healing at all, W too |
 
 **Gone:** Hammer, Warden and Guide. Two jobs for each hero are enough to choose from, and nobody has to learn fifteen of them. Warden's leap to a friend is a good idea for a later hero.
@@ -183,7 +183,7 @@ All twelve builds of Jinwoo, Braum and Kite play in a match (rules `relay-1.45`,
 | `MatchSpecs` | Reads all this for the window of T-117 |
 
 **Open:** no items yet (T-123), so what a spec does to them could not be measured. Attack speed of the sheet comes with T-112: until then the slower bow of Longbow stands in `SpecKits`. The chain is a sure crit whatever chance does
-elsewhere (T-127). Bleeding, the second lance and all of Sable, Vex and Mira wait for their heroes. An arrow that flies when a spec begins hurts by the new numbers. Orders during a taunt are lost.
+elsewhere (T-127). Sable, Vex and Mira are below. An arrow that flies when a spec begins hurts by the new numbers. Orders during a taunt are lost.
 
 Measured without items. **Matches:** 900 of regular and 900 of strong bots, who choose by chance. It counts only when the same hero had the other spec on the other side (about 450, give or take 5). **Fights:** three against three to the end, 6,000 for each number,
 give or take 1.3, same specs for the other two.
@@ -196,6 +196,24 @@ give or take 1.3, same specs for the other two.
 
 Everything is within 40 to 60. Hunter with strong bots is the one to watch. The fights had no kills that count for the hunt or for *Next!*, because they are played without a field. The matrix of the plain heroes did not change. With specs it finds only new cases
 of flags that it knows (one tick decides, a shot after death), and nobody has judged them yet: that is ticket G below.
+
+### Sable, Vex and Mira (T-149)
+
+The same way as the first three: `SpecKits` has the buttons, `SpecRules` the rules, `SpecHits` asks them at every hit. New beside it: `SpecBursts` (bursts, bleeding, Arc), `Songs`, `Lances` (the second lance is a
+charge of Q for 2 s), and the way back of Vex, which is a beacon that he goes to by himself. So everybody who sees the place knows where he will be.
+
+**Fights** of three against three to the end, 12,000 at each level, everybody with a hero and a spec by chance, give or take 1. **Head to head:** the same hero with the other spec and the same friends, 3,000.
+
+| | Level 5 | Level 10 | Head to head at 5 | at 10 |
+|---|---:|---:|---:|---:|
+| Flood : Lance | 54 : 56 | 55 : 58 | 42 : 58 | 44 : 56 |
+| Hit and Run : Executioner | 42 : 42 | 42 : 41 | 51 : 49 | 52 : 48 |
+| Battlemage : Healer | 54 : 53 | 55 : 52 | 46 : 54 | 45 : 55 |
+
+In the same fights the six specs of the others win 45 to 54. Nothing is outside 40 to 60. Vex is low without a spec too (38 and 39, with Sable and Mira among his foes), so that is his kit. No button of the Executioner kills a healthy
+hero, with any five items (`OneButtonTests`).
+
+**Open:** no items in these fights. **Whole matches** were measured only before the last numbers and without Sable. The bots choose by chance. The healing cut does nothing to the song yet, it waits for T-131.
 
 ## What our simulation says
 

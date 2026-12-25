@@ -39,6 +39,8 @@ namespace Relay.Game
         private bool isWelcomed;
         private MatchView match;
         private ShopScreen shop;
+        private SettingsScreen settings;
+        private bool hasKeys; // no window has taken them all in this frame
         private Task<OwnHeroRules> loading; // while the map is made
         private bool hasFailed;
         private HeroView bodies; // null while the map is made, and when it cannot be shown here
@@ -57,11 +59,22 @@ namespace Relay.Game
         /// <summary>What the player opens over the game, the lowest first. The shop and the settings go in here.</summary>
         public List<IGameWindow> Windows { get; } = new List<IGameWindow>();
 
+        /// <summary>What the player has set: one object for the keys, the match, the sounds and the window he sets it in. A change counts from the next frame on.</summary>
+        public GameSettings Settings => settings?.Window.Settings;
+
+        /// <summary>Where he sets it. There is one, whoever opens it: two of them would write over each other's file.</summary>
+        public SettingsWindow SettingsWindow => settings.Window;
+
         /// <summary>Draws the spec of each hero beside his face. Null as long as there are none.</summary>
         public IHeroMarks Marks { get; set; }
 
         /// <summary>Shows also what is only for us who build it. The start script says so, see <see cref="LaunchOptions.TestArgument"/>.</summary>
         public bool IsTesting { get; set; }
+
+        /// <summary>
+        /// Other screens lie around the match, see <see cref="LobbyWindow"/>. They choose the seat and play again, so nothing here offers it.
+        /// </summary>
+        public bool IsLed { get; set; }
 
         /// <summary>False while the map is made. Then nobody can join yet.</summary>
         public bool IsReady => rules != null;
@@ -71,9 +84,6 @@ namespace Relay.Game
 
         /// <summary>What is heard. A window says <see cref="SoundBook.Click"/> for a purchase or a choice. Null when sound does not work here.</summary>
         public SoundBook Sounds { get; private set; }
-
-        /// <summary>What the player has set, from his file. A change of a slider is heard on the next frame.</summary>
-        public GameSettings Settings { get; set; } = new GameSettings();
 
         /// <summary>The HP bars of the last frame.</summary>
         public IReadOnlyList<HeroBar> Bars => bars;
@@ -90,14 +100,31 @@ namespace Relay.Game
             painter = new DuelPainter(palette);
             MapView.Build(transform, shapes, palette);
             match = new MatchView(transform, shapes, palette);
+            var file = new SettingsFile(new SettingsDisk(Application.persistentDataPath));
+            settings = new SettingsScreen(new SettingsWindow(file.Load(), file));
+            Windows.Add(settings.Opener);
             Windows.Add(shop = new ShopScreen(new MatchShop(() => Session?.Client, () => rules?.Map).Read));
+            Windows.Add(settings);
+            shop.Window.Heard = sound => Sounds?.Click(sound);
             Application.targetFrameRate = FramesPerSecond;
-            Settings = new SettingsFile(new SettingsDisk(Application.persistentDataPath)).Load();
             OpenSound();
             if (options.Place != null) StartCoroutine(WindowPlace.Move(options.Place));
             // The map of a duel takes a moment. All ways of a whole match take seconds, so the window goes on meanwhile.
             if (options.IsMatch) Load(() => DuelRules.Of(options.IsPractice, isMatch: true));
             else Begin(DuelRules.Of(options.IsPractice));
+        }
+
+        /// <summary>
+        /// Other screens lie around the match, see <see cref="LobbyWindow"/>. From then on Escape is theirs when no window of the match wants it, and they open the settings.
+        /// </summary>
+        /// <param name="below">Asked last, after the shop and whatever else a match has.</param>
+        /// <param name="above">Asked first.</param>
+        public void PutAround(IGameWindow below, IGameWindow above)
+        {
+            Windows.Remove(settings.Opener);
+            Windows.Remove(settings);
+            Windows.Insert(0, below);
+            Windows.Add(above);
         }
 
         // A match without sound is still a match, so nothing that goes wrong here may end it.
@@ -125,6 +152,18 @@ namespace Relay.Game
 
         /// <summary>Makes the rules beside the window. Nobody can join before they are there.</summary>
         public void Load(Func<OwnHeroRules> make) => loading = Task.Run(make);
+
+        /// <summary>The map could not be made, and there will be no match in this window.</summary>
+        public bool HasFailed => hasFailed;
+
+        private void EndLoading()
+        {
+            Task<OwnHeroRules> done = loading;
+            loading = null;
+            hasFailed = done.IsFaulted;
+            if (hasFailed) Debug.LogException(done.Exception.InnerException);
+            else Begin(done.Result);
+        }
 
         private void Begin(OwnHeroRules made)
         {
@@ -166,26 +205,41 @@ namespace Relay.Game
             Session = new DuelSession(connect, options.MatchId, seat, shapes.IsOpen, rules, options.Name);
         }
 
+        /// <summary>Takes a seat that a token opens. When the line is lost, it takes another token and another channel.</summary>
+        public void Join(IChannel channel, ulong matchId, int seat, ReadOnlyMemory<byte> token)
+        {
+            Session?.Dispose();
+            Session = new DuelSession(() => channel, matchId, seat, shapes.IsOpen, rules, null, token);
+        }
+
+        /// <summary>Out of the match, and nothing of it stays on the screen.</summary>
+        public void Leave()
+        {
+            if (Session == null) return;
+            Session.Dispose();
+            Session = null;
+            Forget();
+        }
+
         private void Update()
         {
             if (view == null) return;
             if (loading != null)
             {
-                if (!loading.IsCompleted) return;
-                Task<OwnHeroRules> done = loading;
-                loading = null;
-                hasFailed = done.IsFaulted;
-                if (hasFailed) Debug.LogException(done.Exception.InnerException);
-                else Begin(done.Result);
+                // Other screens do not have to wait for the map. Nobody can join before it is there.
+                if (!loading.IsCompleted && !IsLed) return;
+                if (loading.IsCompleted) EndLoading();
             }
             for (int i = 0; i < Windows.Count; i++) Windows[i].Update(picture, Time.unscaledTime);
-            if (hasFailed) return;
+            if (hasFailed && !IsLed) return;
+            DuelControls.Keys = Settings.Keys;
             DuelButtons pressed = DuelControls.Read(picture);
             // The uppermost window is asked first, and before anything else: what is meant for it is no order, and begins no match either.
             for (int i = Windows.Count - 1; i >= 0; i--) Windows[i].Filter(ref pressed, picture);
+            hasKeys = pressed.HasKeys;
             if (Session == null)
             {
-                if (MatchNetwork.ConnectLocal != null && pressed.Seat is int seat) Join(() => MatchNetwork.ConnectLocal(options.Port), seat);
+                if (!IsLed && MatchNetwork.ConnectLocal != null && pressed.Seat is int seat) Join(() => MatchNetwork.ConnectLocal(options.Port), seat);
                 return;
             }
 
@@ -199,13 +253,13 @@ namespace Relay.Game
             Follow();
         }
 
-        private bool IsAgainAsked(in DuelButtons pressed) => pressed.Again
-            || Session.Client.State.Result != null && pressed.LeftClick && MatchScreens.IsOnButton(picture, match.Panel.IsMatch && Session.Who.IsKnown, DuelControls.At());
+        private bool IsAgainAsked(in DuelButtons pressed) => !IsLed && (pressed.Again
+            || Session.Client.State.Result != null && pressed.LeftClick && MatchScreens.IsOnButton(picture, match.Panel.IsMatch && Session.Who.IsKnown, DuelControls.At()));
 
         // Another match, or the same one after the connection broke. Nothing on the screen may come from the one before.
         private void Forget()
         {
-            shown = Session.Client;
+            shown = Session?.Client;
             isWelcomed = false;
             poses.Clear();
             bars.Clear();
@@ -297,7 +351,7 @@ namespace Relay.Game
                 hud.Say(newest.Match != null ? DuelText.WelcomeToMatch(mine) : DuelText.Welcome(mine), WelcomeSeconds);
             }
 
-            match.Point(Session, picture, poses);
+            match.Point(Session, picture, poses, isFree: !settings.Window.TakesInput);
             match.Draw(Session, poses);
             painter.DrawHeroes(poses, Session.Casts, Session.Picture.Now, Session.Client.HeroId, bodies?.Stage);
             painter.DrawCasts(poses, Session.Casts, Session.Picture.Now, Session.Clock.Shown, bodies?.Stage);
@@ -328,17 +382,17 @@ namespace Relay.Game
         {
             if (Session == null)
             {
-                hud.DrawTitle(picture, "Project Relay", hasFailed ? NoMap : loading != null ? Loading : MatchNetwork.ConnectLocal == null ? NoNetwork : Choose);
+                if (!IsLed) hud.DrawTitle(picture, "Project Relay", hasFailed ? NoMap : loading != null ? Loading : MatchNetwork.ConnectLocal == null ? NoNetwork : Choose);
                 return;
             }
             ClientState state = Session.Client.State;
             if (state.Result != null)
             {
-                screens.DrawEnd(hud.Pen, picture, Session, match.Panel, state.Result, DuelControls.At(), Marks);
+                screens.DrawEnd(hud.Pen, picture, Session, match.Panel, state.Result, DuelControls.At(), Marks, !IsLed);
                 return;
             }
             // Also while everybody waits for the start.
-            bool hasTable = match.Panel.IsMatch && Session.Who.IsKnown && (DuelControls.IsTableHeld() || state.Newest.Tick == 0);
+            bool hasTable = match.Panel.IsMatch && Session.Who.IsKnown && (hasKeys && DuelControls.IsTableHeld() || state.Newest.Tick == 0);
             match.DrawHud(hud.Pen, picture, Session, poses, hasTable);
             hud.Draw(picture, Session, poses, bars, match.Units, match.Panel, IsTesting);
             if (hud.Pen.PrepareFight(picture) && state.Newest != null) top.Draw(hud.Pen, HudPen.Area(picture), state.Newest.Tick, match.Panel, Session.Who, Session.Client.HeroId, Marks);
@@ -347,6 +401,7 @@ namespace Relay.Game
 
         private void OnDestroy()
         {
+            settings?.Window.SaveNow();
             Session?.Dispose();
             match?.Destroy();
             bodies?.Destroy();

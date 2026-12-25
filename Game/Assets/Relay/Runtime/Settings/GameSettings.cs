@@ -19,7 +19,7 @@ namespace Relay.Game
     /// <summary>How an ability goes off. W is always immediate, whatever stands here.</summary>
     public enum CastMode { Quick, QuickWithSign, Normal }
 
-    public enum AttackMoveMode { Quick, Click }
+    public enum AttackMoveMode { Click, Quick }
 
     /// <summary>Whom the colours of the two teams are made for.</summary>
     public enum ColourSight { Usual, Protan, Deutan, Tritan }
@@ -71,7 +71,7 @@ namespace Relay.Game
         public static readonly IReadOnlyList<SettingInfo> All = new[]
         {
             Choice(SettingId.CastMode, SettingPage.Fight, "cast", "Abilities", "Quick: on the press. With sign: on release. Normal: sign, then left click", ("quick", "Quick"), ("quick-sign", "Quick with sign"), ("normal", "Normal")),
-            Choice(SettingId.AttackMoveMode, SettingPage.Fight, "attack-move", "Attack-move", "At once towards the mouse, or only after a left click", ("quick", "Quick"), ("click", "With a click")),
+            Choice(SettingId.AttackMoveMode, SettingPage.Fight, "attack-move", "Attack-move", "With a click as in League, or at once towards the mouse", ("click", "With a click"), ("quick", "Quick")),
             Switch(SettingId.HitsBack, SettingPage.Fight, "hits-back", "Hero hits back", "Without an order he attacks an enemy in reach. After Stop he does not", true),
 
             Switch(SettingId.FollowAtStart, SettingPage.Camera, "camera.follow", "Follow my hero", "How every match begins. A key changes it at any time", true),

@@ -79,10 +79,10 @@ namespace Relay.Game
         public static bool IsRight(ActionGroup group) => group >= ActionGroup.Camera;
 
         private static float ColumnOf(ActionGroup group) => IsRight(group) ? Content + KeyColumn + Right : Content;
-        private static float TopOf(ActionGroup group) => group == ActionGroup.Shop || group == ActionGroup.Match ? SecondTop : KeysTop;
+        private static float TopOf(ActionGroup group) => group == ActionGroup.Shop ? Below(ActionGroup.Fight) : group == ActionGroup.Match ? Below(ActionGroup.Camera) : KeysTop;
 
-        // Both columns have their second title on the same line, below the longer of the two first ones.
-        private static readonly float SecondTop = KeysTop + KeyHead + Math.Max(CountOf(ActionGroup.Fight), CountOf(ActionGroup.Camera)) * KeyRow + 12f;
+        // The second title of a column comes right after its first group. On one line for both, the right column would not fit.
+        private static float Below(ActionGroup first) => KeysTop + KeyHead + CountOf(first) * KeyRow + 12f;
 
         private static float RowOf(GameAction action)
         {

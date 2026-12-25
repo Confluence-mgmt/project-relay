@@ -120,8 +120,13 @@ namespace Relay.Game
                 if (!isKnown && !hasLost) unread.Add((action.Action, value));
             }
             foreach (ActionInfo action in missing)
+            {
                 for (int place = 0; place < KeySet.Places; place++)
                     keys.Set(action.Action, place, KeySet.PresetKey(KeyPreset.League, action.Action, place), out _);
+                GameKey usual = KeySet.PresetKey(KeyPreset.League, action.Action, 0);
+                if (!keys.HasKey(action.Action) && keys.ActionOf(usual) is GameAction owner)
+                    settings.Notes.Add($"{action.Name} is new and has no key: {KeyNames.Of(usual)} is on {ActionInfo.Of(owner).Name}");
+            }
             foreach (var (action, line) in unread) settings.UnreadKeys[action] = (line, keys.Of(action, 0), keys.Of(action, 1));
         }
 

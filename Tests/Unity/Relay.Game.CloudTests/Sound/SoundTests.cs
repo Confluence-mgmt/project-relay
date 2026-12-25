@@ -759,7 +759,8 @@ namespace Relay.Game.Tests
         {
             Join();
             Play(110);
-            screen.Settings = null;
+            var voices = (SoundPlayer)typeof(DuelScreen).GetField("voices", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(screen)!;
+            voices.Loudness = _ => throw new InvalidOperationException("a fault");
             server.Happen(110, 5, Me, Foe, SimEventKind.Damage, 50);
             Play(120, from: 110);
             Assert.IsNull(screen.Sounds);

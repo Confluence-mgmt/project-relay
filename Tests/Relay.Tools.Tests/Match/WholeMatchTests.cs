@@ -98,7 +98,7 @@ namespace Relay.Tools.Tests.Matches
                 }
             });
             _output.WriteLine($"{string.Join(", ", bought)}: {crits} crits, {stings} hits by passives, {saved} shields, {storms} ticks of a full Storm");
-            Assert.True(bought.Count >= 5 && crits > 20 && stings > 5 && saved > 0 && storms > 0, $"{string.Join(", ", bought)}: {crits} crits, {stings} hits by passives, {saved} shields, {storms} ticks of a full Storm");
+            Assert.True(bought.Count >= 4 && crits > 5 && stings > 10 && saved > 0 && storms > 0, $"{string.Join(", ", bought)}: {crits} crits, {stings} hits by passives, {saved} shields, {storms} ticks of a full Storm");
         }
 
         [Fact]

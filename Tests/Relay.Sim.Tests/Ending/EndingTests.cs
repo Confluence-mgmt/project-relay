@@ -100,8 +100,8 @@ namespace Relay.Sim.Tests.Ending
                     run.Stand(0, 46_000, -36_000).Until(fired);
                     run.Shoot(0, RedLowerGate, 6_900).Until(At1500 + 20);
                     Assert.Equal(new[] { result }, run.Log);
-                    Assert.Equal(result == "27000 overtime" ? 2_400 : 2_250, run.HpOf(RedLowerGate));
-                    if (run.Damage.Count > 0) Assert.Equal((At1500 - 1, RedLowerGate, 150), Assert.Single(run.Damage));
+                    Assert.Equal(result == "27000 overtime" ? 2_400 : 2_294, run.HpOf(RedLowerGate));
+                    if (run.Damage.Count > 0) Assert.Equal((At1500 - 1, RedLowerGate, 106), Assert.Single(run.Damage)); // 150 against 42 armor
                     Assert.Empty(run.World.FollowingShots);
                 });
             }

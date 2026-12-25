@@ -209,7 +209,7 @@ namespace Relay.Sim.Tests.Items
             var match = Own(Match(KiteKit.Practice).Put(1, 0).Put(4, 6_000), 1, DeadEye);
             int damage = match[1].BasicDamage, plain = On(match, 4, damage), crit = On(match, 4, Share(damage, 23_000));
             match.Send(1, Verb.AttackTarget, 4);
-            while (match.Damage(1, 4).Length < 400)
+            while (match.Damage(1, 4).Length < 400 && match.World.Tick < T + 20_000)
             {
                 match[4].Hp = match[4].MaxHp;
                 match.Step();
@@ -224,6 +224,15 @@ namespace Relay.Sim.Tests.Items
                 (dice, bool isCrit) = dice.Release(match.World.Seed, 1, 2_500);
                 Assert.Equal(isCrit, hit.Flags == SimEventFlags.Crit);
             }
+
+            // A fist can be one too.
+            var fists = Own(Match().Put(1, 0).Put(4, 1_500), 1, DeadEye).Send(1, Verb.AttackTarget, 4);
+            while (fists.World.Tick < T + 900)
+            {
+                fists[4].Hp = fists[4].MaxHp;
+                fists.Step();
+            }
+            Assert.InRange(Told(fists, SimEventKind.Damage).Count(e => e.SourceId == 1 && e.Flags == SimEventFlags.Crit), 3, 20);
 
             // Minions feel them, for 200% without the item. Gates do not, and there no luck is lost.
             var units = new SpecMatch(KiteKit.Practice).Put(1, 0);
@@ -244,7 +253,7 @@ namespace Relay.Sim.Tests.Items
         public void A_blocked_crit_is_spent()
         {
             var match = Own(Match(KiteKit.Practice).Put(1, 0).Put(4, 6_000), 1, DeadEye).Send(1, Verb.AttackTarget, 4);
-            while (match.World.FollowingShots.All(s => s.CritBp == 0))
+            while (match.World.FollowingShots.All(s => s.CritBp == 0) && match.World.Tick < T + 1_200)
             {
                 match[4].Hp = match[4].MaxHp;
                 match.Step();
@@ -266,7 +275,7 @@ namespace Relay.Sim.Tests.Items
         {
             var match = Own(Match(KiteKit.Practice).Put(1, 0).Put(4, 6_000).Take(1, SpecId.Hunter, UpgradeId.TwinArrow), 1, DeadEye);
             match.Send(1, Verb.CastE, x: 1).Until(T + 30).Send(1, Verb.AttackTarget, 4);
-            while (match.World.FollowingShots.Length < 2) match.Step();
+            while (match.World.FollowingShots.Length < 2 && match.World.Tick < T + 200) match.Step();
             Assert.Equal((1, 0), (match[1].Crits.Thrown, match.World.FollowingShots.Single(s => s.IsSecond).CritBp));
         }
 
@@ -445,8 +454,14 @@ namespace Relay.Sim.Tests.Items
             Assert.Equal(new[] { On(match, 4, 200), On(match, 4, 176) }, Amounts(match, 1, 4));
             Assert.Equal(new[] { (T + 1, On(match, 5, 24)), (T + 2, On(match, 5, 200)) }, match.Damage(1, 5));
             Assert.Equal((On(match, 4, 200), 0), (match.Damage(104, 4).Single().Amount, match.Damage(104, 5).Length));
+            // What the attacker multiplies with counts for him too.
+            Own(Own(match, 4, Slowheart), 1, Giantfeller).Hit(T + 4, 1, 4, 200).Until(T + 5);
+            int more = Math.Min(800, (match[4].MaxHp - match[1].MaxHp) / 75 * 100);
+            Assert.True(more > 0);
+            Assert.Equal(StatFormulas.Damage(24, 10_000 + more, 10_000, StatFormulas.ResistThatCounts(match[5].ResistTo(HitKind.Physical), 2_500, 0)), Amounts(match, 1, 5)[^1]);
+            Own(match, 1);
             // Too far.
-            match.Put(5, 1_500, 8_001).Hit(T + 4, 1, 4, 200).Until(T + 5);
+            match.Put(5, 1_500, 8_001).Hit(T + 5, 1, 4, 200).Until(T + 6);
             Assert.Equal(On(match, 4, 200), Amounts(match, 1, 4)[^1]);
         }
 

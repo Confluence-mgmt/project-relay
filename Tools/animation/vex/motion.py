@@ -34,8 +34,8 @@ class Rig(rig.Rig):
     def solve(self, c):
         f = super().solve(self.within(c)); D, P, h, info = f["D"], f["P"], self.head, f["info"]
         for s in "rl":
-            want, thing, low, end = blade_turn(s, c["blade_"+s]), "blade_"+s, "lowerarm_"+s, "hand_"+s; arm = unit(h[end] - h[low]); base = D[low]; rel = base.T @ want; q = quat(rel); tw = math.degrees(2*math.atan2(float(q[1:] @ arm), q[0])); tw = (tw+180) % 360 - 180; tw = tw if abs(tw) <= 125 else math.copysign(125*(180-abs(tw))/55, tw)          # no seam where a turn to the left becomes one to the right
-            D[low] = base @ axis(arm, tw*.6); near = base @ axis(arm, tw); off = angle(near.T @ want); D[end] = slerp(near, want, min(1., WRIST/max(off, 1e-6))); want = slerp(near, want, min(1., (WRIST+GRIP-3)/max(off, 1e-6))); D[thing] = want; info["grip_"+s] = angle(D[end].T @ want)
+            want, thing, low, end = blade_turn(s, c["blade_"+s]), "blade_"+s, "lowerarm_"+s, "hand_"+s; arm = unit(h[end] - h[low]); base = D[low]; rel = base.T @ want; q = quat(rel); tw = math.degrees(2*math.atan2(float(q[1:] @ arm), q[0])); mid = -130 if s == "r" else 130; tw = (tw - mid + 180) % 360 - 180 + mid          # palm up is where fangs that hook inwards sit well. The seam lies on the far side of that, where no hand goes
+            up = "upperarm_"+s; D[up] = axis(unit(P[low] - P[up]), tw*.25) @ D[up]; D[low] = base @ axis(arm, tw*.62); near = base @ axis(arm, tw); off = angle(near.T @ want); D[end] = slerp(near, want, min(1., WRIST/max(off, 1e-6))); D[thing] = want; info["grip_"+s] = angle(D[end].T @ want)
             for b in (thing, "middle_01_"+s): P[b] = P[end] + D[end] @ (h[b] - h[end])
             D["middle_01_"+s] = D[end]; info["knuckles_"+s] = P[end] + D[end] @ self.hand[s]*body.SET["knuckles"]; info["point_"+s] = P[thing] + want @ (unit(np.array(HOLD[s]["point"]))*HOLD[s]["long"]); info["root_"+s] = P[thing] + want @ (unit(np.array(HOLD[s]["point"]))*HOLD[s]["long"]*.22)
         return f

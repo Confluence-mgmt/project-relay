@@ -15,9 +15,9 @@ hips_rot = [-40, 24, 2]
 chest_rot = [-62, 42, 6]
 head_rot = [-6, 14, 0]
 hand_l = [0.22, 0.46, 0.82]
-hand_r = [0.62, 0.02, 1.14]
+hand_r = [0.62, 0.04, 1.14]
 elbow_l = 70
-elbow_r = 92
+elbow_r = 60
 blade_l = [-74, -6, -84]
 blade_r = [-70, 22, 84]
 
@@ -27,9 +27,9 @@ hips_rot = [-10, 20, 0]
 chest_rot = [-12, 32, -4]
 head_rot = [2, 12, 0]
 hand_l = [-0.18, 0.84, 1.12]
-hand_r = [0.62, -0.02, 0.98]
+hand_r = [0.62, 0.06, 0.98]
 elbow_l = 80
-elbow_r = 88
+elbow_r = 40
 blade_l = [-4, 8, -92]
 blade_r = [-96, 0, 84]
 
@@ -39,9 +39,9 @@ hips_rot = [10, 16, -4]
 chest_rot = [34, 26, -10]
 head_rot = [8, 12, 0]
 hand_l = [-0.7, 0.44, 1.3]
-hand_r = [0.52, -0.22, 0.92]
+hand_r = [0.56, -0.12, 0.9]
 elbow_l = 92
-elbow_r = 88
+elbow_r = 30
 blade_l = [76, 22, -84]
 blade_r = [-128, -8, 82]
 

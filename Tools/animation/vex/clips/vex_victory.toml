@@ -1,4 +1,4 @@
-# He straightens for the first time, spins both blades once round his hands, crosses them over his head and drops into the deepest crouch he has, arms wide. The last pose stays.
+# He straightens for the first time, lets both points fall, crosses them over his head and drops into the deepest crouch he has, arms wide. The last pose stays.
 name = "vex_victory"
 use = "vex_stance"
 ticks = 78
@@ -26,8 +26,8 @@ hand_r = [0.18, 0.22, 2.02]
 hand_l = [-0.18, 0.26, 1.98]
 elbow_r = 110
 elbow_l = 110
-blade_r = [60, 416, 80]
-blade_l = [-60, 416, -80]
+blade_r = [60, 56, 80]
+blade_l = [-60, 56, -80]
 
 [poses.end]
 hips = [0, -0.02, -0.5]
@@ -38,8 +38,8 @@ hand_r = [0.84, 0.16, 1.12]
 hand_l = [-0.82, 0.24, 1.1]
 elbow_r = 96
 elbow_l = 96
-blade_r = [-70, 378, 84]
-blade_l = [66, 378, -84]
+blade_r = [-70, 18, 84]
+blade_l = [66, 18, -84]
 
 [[key]]
 at = 0
@@ -53,17 +53,18 @@ pose = "tall"
 at = 12
 pose = "tall"
 
-[[key]]      # one full spin
-at = 24
+[[key]]      # the points fall, as after work that is done
+at = 20
 pose = "tall"
-blade_r = [-30, 370, 84]
-blade_l = [30, 370, -84]
+blade_r = [-50, -40, 84]
+blade_l = [50, -40, -84]
 
 [[key]]
-at = 27
+at = 28
 pose = "tall"
-blade_r = [-30, 370, 84]
-blade_l = [30, 370, -84]
+blade_r = [-50, -40, 84]
+blade_l = [50, -40, -84]
+hips = [0, -0.02, -0.07]
 
 [[key]]
 at = 35

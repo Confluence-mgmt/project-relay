@@ -29,8 +29,8 @@ chest_rot = [-12, 50, 0]
 head_rot = [0, 18, 0]
 hand_r = [0.78, 0.34, 0.92]
 hand_l = [-0.76, 0.4, 0.9]
-elbow_r = 92
-elbow_l = 92
+elbow_r = 45
+elbow_l = 45
 blade_r = [-84, -2, 88]
 blade_l = [80, -2, -88]
 

@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-23T20:52Z | run-20261222T1508-chat | 24 agents at work
+Heartbeat: 2026-12-25T04:20Z | run-20261222T1508-chat | 27 agents at work
 
 # Progress
 
@@ -7,12 +7,12 @@ Current state only. Under 80 lines. A new session must be able to continue from 
 
 ## Now
 
-- Phases: 1 is done but for its written proof (T-016). 2 and 3 are about half done and run side by side. 4 has begun with rules only. Every phase is approved
-- Look A chosen (R40), only the map is bought (R48). The tickets' states are in `docs/tickets/README.md`. Six jobs stand on T-110 (#114), so it merges the moment it is approved. T-016 waits only for a fresh build on Michael's PC
+- Phases: 1 is done but for its written proof (T-016). 2 and 3 run side by side and are in their last third: the whole match with buying, trees, item passives and six heroes is being joined. 4 has begun: rooms, Steam, the real look. Every phase is approved
+- Look A chosen (R40), only the map is bought (R48). The tickets' states are in `docs/tickets/README.md`. The usage limit stopped everything on 23 December 21:30Z; all of it went on at 25 December 04:05Z, nothing was lost. T-016 waits only for a fresh build on Michael's PC
 - Michael played his first whole match on 23 December: `docs/VISION.md` point 6, R108 to R110. **He plays only big milestones from now on (R111)**: `docs/ROADMAP.md`, "The next big test"
-- Rules versions are handed out: main 1.42 (protocol 12), T-137 Vex 1.43 (13), T-136 Sable 1.44, T-138 Mira 1.45; T-127, T-112, T-123, T-130, T-131 take the next free number when they merge. Rulings: R135 is Vex, next is R136
+- Order into main: buying (#129), League prices with boots first (train-3), garbage-free guessing (#144), trees (#140), Vex, attack-move, Sable, Mira, item passives, attack speed. Each takes the next free rules number when it lands (main 1.42, protocol 12). Rulings: R135 is Vex, the next free one is R139
 - The new bots (T-066) break a core in 66 to 78% of equal matches. Compare rule sets with them, never read their minutes as what people do. Ideas to end matches: play the Smith's rams first, then gates that burn down from 11:00
-- Next up: stats, buying and trees alive in the match, then T-131, T-134, T-070. Bodies of Sable, Vex and Mira are made beside it
+- Next up: T-149 and T-150, then T-070 (Forged Guard), T-120, T-062, T-071 (measure the pace with everything alive), T-074
 - Michael's design direction is in `docs/VISION.md`. Pace is answered: `docs/design/PACE.md`, tickets T-067 to T-071
 - When Phase 1 has no free ticket left, write Phase 2's and start them. No stop between phases.
 - The loop runs in Michael's project chat. `docs/LOOP.md` says how.

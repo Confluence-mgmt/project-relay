@@ -24,6 +24,7 @@ namespace Relay.Sim
                 if (hero.IsAlive || returnTick == 0 || world.Tick < returnTick) continue;
 
                 memory.SetReturnTick(hero.Seat, 0);
+                hero.Bag.EndUndo(); // before the shop is open again, now for the living
                 hero.Revive();
                 hero.Shields = Array.Empty<Shield>();
                 hero.Statuses = Array.Empty<Status>();
@@ -36,6 +37,46 @@ namespace Relay.Sim
                 tick.Teleport(hero, Crossroads.SpawnOf(hero.Seat));
                 tick.Announce(world, MatchEventKind.Spawned, hero.EntityId, place: hero.Position, team: hero.Team);
             }
+        }
+
+        public void Trade(WorldState world, TickData tick)
+        {
+            foreach (var order in tick.ShopOrders)
+            {
+                var hero = world.Heroes[order.Seat];
+                int earned = world.EconomyMemory.GoldOf(order.Seat);
+                bool isOpen = IsShopOpen(hero, tick);
+                var refusal = hero.Trade(bag => order.Verb switch
+                {
+                    Verb.Buy => bag.Buy((ItemId)order.Number, earned, isOpen),
+                    Verb.Sell => bag.Sell(order.Number, isOpen),
+                    Verb.UndoTrade => bag.Undo(isOpen),
+                    _ => BuyNext(hero, bag, earned, isOpen, order.Number != 0),
+                });
+                // The blow or cast that runs now counts with it, also when it lands on this very tick.
+                if (hero.Windup.HasValue || hero.Cast.HasValue) hero.Bag.EndUndo();
+                if (refusal != ShopRefusal.None) tick.ShopRefusals.Add(new ShopRefused(order.Seat, order.Sequence, refusal));
+            }
+        }
+
+        private static ShopRefusal BuyNext(HeroState hero, HeroBag bag, int earned, bool isOpen, bool isSwapped) =>
+            hero.Def.Stats is HeroStats stats && ShopAdvice.NextFor(stats, bag, earned, isSwapped) is NextPurchase next
+                ? bag.Buy(next.Item, earned, isOpen)
+                : ShopRefusal.NothingThere;
+
+        private static bool IsShopOpen(HeroState hero, TickData tick) => HeroBag.IsOpen(hero.IsAlive, hero.Position, tick.Field!.Fountain(hero.Team));
+
+        /// <summary>Whoever leaves the fountain, is hurt, casts or attacks may have had something of what he bought. The dead have not.</summary>
+        private static void EndUndo(TickData tick, HeroState hero)
+        {
+            if (hero.Bag.UndoCount == 0) return;
+            bool isOver = !IsShopOpen(hero, tick);
+            foreach (var done in tick.Events)
+            {
+                isOver |= done.TargetId == hero.EntityId && (done.Kind == SimEventKind.Damage || done.Kind == SimEventKind.ShieldDamaged || done.Kind == SimEventKind.Executed);
+                isOver |= done.SourceId == hero.EntityId && (done.Kind == SimEventKind.AttackStarted || done.Kind == SimEventKind.CastStarted);
+            }
+            if (isOver) hero.Bag.EndUndo();
         }
 
         public void RunFountains(WorldState world, TickData tick)
@@ -92,6 +133,7 @@ namespace Relay.Sim
             {
                 Raise(world, tick, hero, experience[hero.Seat]);
                 EndImmunity(world, tick, hero);
+                EndUndo(tick, hero);
             }
         }
 

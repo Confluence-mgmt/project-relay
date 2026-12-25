@@ -149,7 +149,7 @@ namespace Relay.Sim.Tests.Specs
             Assert.Equal((2, 120, 3_000, 4_000, 30, 5_000), (SpecTable.BlessingMostStacks, SpecTable.BlessingTicks, SpecTable.SongMm, SpecTable.FarSongMm, SpecTable.EchoTicks, SpecTable.EchoBp));
             Assert.Equal((3, 2_000, 2_000, 30, 3_000, 30, 60, 5_000), (SpecTable.ChargeBolts, SpecTable.ChargeBurstMm, SpecTable.ChargeSpeedBp, SpecTable.ChargeSpeedTicks, SpecTable.BackdraftSlowBp, SpecTable.BackdraftTicks, SpecTable.OverloadTicks, SpecTable.OverloadBp));
             var mira = new StatSheet(StatTable.Mira, 1, new StatStack[] { new(new StatSource(true, new StatBonus(StatKind.AbilityPower, 50))) });
-            Assert.Equal((110, 80, 100), (mira.AmountOf(SpecTable.SongHeal), mira.AmountOf(SpecTable.ChargeBurst), mira.AmountOf(SpecTable.SwapBurst)));
+            Assert.Equal((80, 80, 100), (mira.AmountOf(SpecTable.SongHeal), mira.AmountOf(SpecTable.ChargeBurst), mira.AmountOf(SpecTable.SwapBurst)));
         }
     }
 }

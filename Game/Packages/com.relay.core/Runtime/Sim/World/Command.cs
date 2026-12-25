@@ -32,7 +32,7 @@ namespace Relay.Sim
         public int TargetId { get; }
 
         /// <summary>
-        /// With <see cref="AimYMm"/>, the point to walk to for <see cref="Verb.Move"/>.
+        /// With <see cref="AimYMm"/>, the point to walk to for <see cref="Verb.Move"/> and <see cref="Verb.AttackMove"/>.
         /// For the cast verbs the way from the hero to the cursor, not a point on the map. Any value is valid,
         /// and zero means where the hero already faces. Unused by the other verbs.
         /// </summary>
@@ -82,6 +82,12 @@ namespace Relay.Sim
 
         /// <summary>The next step of what is recommended for this hero (<see cref="ShopAdvice.NextFor"/>). The target is 1 when he took the suggested swap, else 0.</summary>
         BuyNext = 16,
+
+        /// <summary>Walk to the aim and attack whoever is on the way (SPEC section 04). An enemy within <see cref="Targets.PickMm"/> of the aim is the first.</summary>
+        AttackMove = 17,
+
+        /// <summary>No order, but a setting: whether he attacks by himself while he stands idle. The target is 1 for yes and 0 for no.</summary>
+        HitBack = 18,
     }
 
     /// <summary>A command and the tick the server gave it when it arrived. Replays store these.</summary>

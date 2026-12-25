@@ -10,10 +10,19 @@ namespace Relay.Game
     {
         public bool RightClick, Stop, Hold, Q, W, E, R;
 
+        /// <summary>A: the next left click is an attack-move, see <see cref="AttackMoveKey"/>.</summary>
+        public bool AttackKey;
+
+        /// <summary>With it a right click is an attack-move.</summary>
+        public bool HasShift;
+
+        /// <summary>Walk to the cursor and attack whoever is on the way. <see cref="AttackMoveKey"/> makes it out of shift and a right click, or of A.</summary>
+        public bool AttackMove;
+
         /// <summary>B: go home. Only in a whole match.</summary>
         public bool Recall;
 
-        /// <summary>The left button. Only the windows of the interface use it.</summary>
+        /// <summary>The left button, for the windows of the interface and after A.</summary>
         public bool LeftClick;
 
         /// <summary>Enter: another match, when this one is over.</summary>
@@ -36,6 +45,9 @@ namespace Relay.Game
 
         /// <summary>A click on the small map: a place to walk to, whoever stands there.</summary>
         public MapPoint? WalkTo;
+
+        /// <summary>The same for an <see cref="AttackMove"/>, in place of the cursor.</summary>
+        public MapPoint? MarchTo;
 
         /// <summary>False when another window has the focus, or the cursor is beside the picture.</summary>
         public bool HasCursor;
@@ -68,6 +80,35 @@ namespace Relay.Game
 
         /// <summary>False when it is not sent, because the match is not running or too much was pressed at once.</summary>
         public bool IsTaken { get; }
+    }
+
+    /// <summary>
+    /// A, and then a left click where he should go, or shift and a right click, as in League. Any other order in between takes it back. Read it after the windows, so that a click on
+    /// one of them stays theirs.
+    /// </summary>
+    public sealed class AttackMoveKey
+    {
+        /// <summary>A setting: A alone is enough, and he goes to the cursor at once.</summary>
+        public bool IsQuick { get; set; }
+
+        /// <summary>A was pressed, and the click is still to come.</summary>
+        public bool IsArmed { get; private set; }
+
+        public void Read(ref DuelButtons pressed)
+        {
+            if (IsArmed && pressed.LeftClick && pressed.HasCursor)
+            {
+                pressed.AttackMove = true;
+                pressed.LeftClick = false;
+            }
+            if (pressed.RightClick && pressed.HasShift) (pressed.AttackMove, pressed.RightClick) = (true, false);
+            bool isQuick = IsQuick && pressed.HasCursor;
+            if (pressed.AttackKey && isQuick) pressed.AttackMove = true;
+            if (pressed.AttackKey) IsArmed = !isQuick;
+            else if (pressed.AttackMove || pressed.RightClick || pressed.Stop || pressed.Hold || pressed.Recall || pressed.Q || pressed.W || pressed.E || pressed.R) IsArmed = false;
+        }
+
+        public void Forget() => IsArmed = false;
     }
 
     /// <summary>Turns buttons into orders for the server (SPEC section 04).</summary>
@@ -110,6 +151,11 @@ namespace Relay.Game
                 }
             }
             if (pressed.WalkTo is MapPoint far) Walk(far);
+            if (pressed.AttackMove)
+            {
+                Vec2 to = (pressed.MarchTo ?? pressed.Cursor).ToMap();
+                Mark(Verb.AttackMove, EntityIds.None, isRunning && client.AttackMove(to), MapPoint.From(to), marks);
+            }
             // A duel has no home to go to.
             if (pressed.Recall && newest?.Match != null) Mark(Verb.Recall, EntityIds.None, isRunning && client.Recall(), pressed.Cursor, marks);
 

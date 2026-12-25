@@ -111,9 +111,9 @@ namespace Relay.Game
         public void DrawMark(in OrderMark mark, float age, IReadOnlyList<HeroPose> poses)
         {
             float left = 1f - age / MarkSeconds;
-            if (left <= 0f || (mark.Verb != Verb.Move && mark.Verb != Verb.AttackTarget)) return;
+            if (left <= 0f || (mark.Verb != Verb.Move && mark.Verb != Verb.AttackTarget && mark.Verb != Verb.AttackMove)) return;
             MapPoint at = mark.At;
-            bool isAttack = mark.Verb == Verb.AttackTarget;
+            bool isAttack = mark.Verb != Verb.Move;
             if (isAttack && Interpolation.TryFind(poses, mark.TargetId, out var target)) at = target.Position;
             Color color = !mark.IsTaken ? Palette.Dead : isAttack ? Palette.Red : new Color(0.4f, 1f, 0.45f);
             float size = (isAttack ? 1f : 0.35f) + 0.55f * left;
@@ -154,8 +154,8 @@ namespace Relay.Game
             double tick = now - cast.StartTick;
             GuardDef guard = ability.Guard.Value;
             Mesh shield = Arc(guards, guard.HalfAngleDegrees, 0.95f, 1.5f, "Guard");
-            // Bright for exactly as long as it is up, then almost gone.
-            Glow(shield, hero.Position, cast.Facing, 1f, 1f, Palette.Faint(Palette.Gold, tick < guard.WindowTicks ? 0.95f : 0.2f));
+            // Bright for exactly as long as it still stops something, then almost gone.
+            Glow(shield, hero.Position, cast.Facing, 1f, 1f, Palette.Faint(Palette.Gold, tick < guard.WindowTicks && !cast.IsGuardUsedUp ? 0.95f : 0.2f));
         }
 
         private void DrawDash(CastShow cast, AbilityDef ability, in HeroPose hero, double shown, double now)

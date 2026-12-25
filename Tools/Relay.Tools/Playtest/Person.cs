@@ -62,6 +62,7 @@ namespace Relay.Tools.Playtest
             _isJungler = seat % 3 == 1;
             _lane = seat % 3 == 0 ? SmithLane.Upper : SmithLane.Lower;
             _reactionTicks = Ticks(_profile.DrawReaction(_random));
+            _line.Enqueue((LagTicks, Verb.HitBack, 1, default)); // as the game does for everybody who has not turned it off
         }
 
         public int Seat { get; }

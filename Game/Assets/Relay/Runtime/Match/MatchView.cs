@@ -180,9 +180,10 @@ namespace Relay.Game
         public void ReadMinimap(Camera view, ref DuelButtons pressed)
         {
             if (Panel.IsMatch && pressed.LeftClick && Minimap.TryRead(view, pressed.Mouse, out MapPoint road)) pressed.Lane = road.Y >= 0f ? SmithLane.Upper : SmithLane.Lower;
-            if (!Panel.IsMatch || !pressed.RightClick || !Minimap.TryRead(view, pressed.Mouse, out MapPoint place)) return;
+            if (!Panel.IsMatch || !pressed.RightClick && !pressed.AttackMove || !Minimap.TryRead(view, pressed.Mouse, out MapPoint place)) return;
+            if (pressed.AttackMove) pressed.MarchTo = place;
+            else pressed.WalkTo = place;
             pressed.RightClick = false;
-            pressed.WalkTo = place;
         }
 
         /// <summary>The mark of an order on a unit goes where the unit is now.</summary>

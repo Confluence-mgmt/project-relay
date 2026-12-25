@@ -47,7 +47,7 @@ namespace Relay.Sim.Tests.Camps
             match.Place(Fighter, home.X - 2_000, home.Y).Until(301).Attack(Fighter, id).Until(308);
             Assert.Equal(new[] { (300, Spawned), (307, CampWoke) }, match.Told(id));
             Assert.Equal(CampMode.Fighting, match.Of(id).State.Mode);
-            return match.Order(Fighter, Verb.Hold);
+            return match.Order(Fighter, Verb.Stop); // on hold he would hit whoever comes into reach
         }
 
         private static void Bites_can_be_avoided()

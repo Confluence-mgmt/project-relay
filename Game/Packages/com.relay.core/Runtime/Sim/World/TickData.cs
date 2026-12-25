@@ -103,6 +103,9 @@ namespace Relay.Sim
         /// <summary>Written by <see cref="IEconomyStage.Trade"/>: what the shop did not do, and why.</summary>
         public List<ShopRefused> ShopRefusals { get; } = new List<ShopRefused>();
 
+        /// <summary>Written by stage 1: accepted commands that only changed a setting (<see cref="Verb.HitBack"/>), for the recording. Null without any, as nearly always.</summary>
+        internal List<StampedCommand>? SettingCommands { get; set; }
+
         /// <summary>Written by <see cref="ISmithStage.Halt"/>: who stands still for him from this tick on, for the end of the tick.</summary>
         internal List<int> Claiming { get; } = new List<int>();
 

@@ -57,6 +57,12 @@ namespace Relay.Game
         /// <summary>What the player opens over the game, the lowest first. The shop and the settings go in here.</summary>
         public List<IGameWindow> Windows { get; } = new List<IGameWindow>();
 
+        /// <summary>What the player has set. A change counts from the next frame on. As at the start until somebody loads them (<see cref="SettingsFile"/>).</summary>
+        public GameSettings Settings { get; set; } = new GameSettings();
+
+        /// <summary>A, and how it works for this player.</summary>
+        public AttackMoveKey AttackKey { get; } = new AttackMoveKey();
+
         /// <summary>Draws the spec of each hero beside his face. Null as long as there are none.</summary>
         public IHeroMarks Marks { get; set; }
 
@@ -189,6 +195,8 @@ namespace Relay.Game
                 return;
             }
 
+            AttackKey.IsQuick = Settings.AttackMoveMode == AttackMoveMode.Quick;
+            Session.HitsBack = Settings.IsOn(SettingId.HitsBack);
             if (shown != Session.Client) Forget();
             // First the orders, on the picture the player saw when he pressed. They leave in this very frame.
             if (IsAgainAsked(pressed) && Session.PlayAgain()) Forget();
@@ -207,6 +215,7 @@ namespace Relay.Game
         {
             shown = Session.Client;
             isWelcomed = false;
+            AttackKey.Forget();
             poses.Clear();
             bars.Clear();
             marks.Clear();
@@ -220,6 +229,7 @@ namespace Relay.Game
         private void GiveOrders(DuelButtons pressed)
         {
             given.Clear();
+            AttackKey.Read(ref pressed);
             match.ReadMinimap(picture, ref pressed);
             match.Claim(Session, pressed);
             DuelInput.Apply(Session.Client, pressed, poses, given, match.Units);
@@ -313,6 +323,7 @@ namespace Relay.Game
             if (Session.Next == AbilitySlot.W && Session.Own.Buttons.Count > 0 && Session.Own.Buttons[(int)AbilitySlot.W].IsReady)
                 painter.DrawAskedGuard(own, Session.Own.Kit, Session.Waiting.Cursor);
             marks.RemoveAll(m => Time.unscaledTime - m.At > DuelPainter.MarkSeconds);
+            if (AttackKey.IsArmed) painter.DrawMark(new OrderMark(Verb.AttackMove, DuelControls.GroundUnder(picture, DuelControls.At()), EntityIds.None, true), 0f, poses);
             foreach (var (mark, at) in marks) painter.DrawMark(match.Follow(mark), Time.unscaledTime - at, poses);
         }
 

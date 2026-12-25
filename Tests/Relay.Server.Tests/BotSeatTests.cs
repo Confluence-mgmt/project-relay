@@ -288,6 +288,35 @@ namespace Relay.Server.Tests
             int OrdersSince(int tick) => rig.Host.ToReplay().Commands.Count(c => c.Stamped.Command.Seat == 0 && c.ReadTick >= tick);
         }
 
+        /// <summary>The bot plays without the setting of the player. He has it back as soon as his client says it, and the replay knows all of it.</summary>
+        [Fact]
+        public void The_bot_does_not_keep_his_settings()
+        {
+            var rig = new HostRig(Settings("--players", "2"));
+            rig.Seat(3).EachUpdate = Player(3);
+            var leaves = rig.Seat(0);
+            rig.Run(200);
+            leaves.Order(1, Verb.HitBack, 1);
+            rig.Run(200);
+            SeatState seat = rig.Host.World.Seats[0];
+            Assert.True(seat.HitsBack);
+
+            leaves.Channel.Close();
+            rig.Run(4_000);
+            Assert.Equal((false, true), (rig.Host.BotSeats[0], seat.HitsBack));
+            rig.Run(3_000);
+            Assert.Equal((true, false), (rig.Host.BotSeats[0], seat.HitsBack));
+            rig.Run(3_000);
+            Assert.Single(rig.Host.ToReplay().Commands, c => c.Stamped.Command.Seat == 0 && c.Stamped.Command.Verb == Verb.HitBack && c.Stamped.Command.TargetId == 0);
+
+            var back = rig.Seat(0);
+            back.Order(1, Verb.HitBack, 1);
+            rig.Run(500);
+            Assert.Equal((false, true), (rig.Host.BotSeats[0], seat.HitsBack));
+            var verdict = ReplayVerifier.Verify(rig.Host.ToReplay(), RulesVersion.Current, MatchMaps.FullCrossroads);
+            Assert.True(verdict.Outcome == ReplayOutcome.Match, verdict.Message);
+        }
+
         [Fact]
         public void A_friend_takes_the_seat_of_a_bot_later()
         {

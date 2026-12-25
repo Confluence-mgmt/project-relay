@@ -129,7 +129,7 @@ namespace Relay.Game
         {
             string why = hurtBy is int id ? $"{Start(NameOf(id, ownHeroId, names))} hit you. "
                 : order == Verb.Move ? "You moved. "
-                : order == Verb.AttackTarget ? "You attacked. "
+                : order == Verb.AttackTarget || order == Verb.AttackMove ? "You attacked. "
                 : order.HasValue && AbilitySlots.Of(order.Value).HasValue ? "You used a skill. "
                 : "";
             return why + "Recall stopped.";

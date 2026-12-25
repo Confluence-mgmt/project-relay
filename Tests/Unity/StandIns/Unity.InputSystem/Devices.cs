@@ -53,6 +53,9 @@ namespace UnityEngine.InputSystem
         public KeyControl eKey { get; } = new KeyControl();
         public KeyControl rKey { get; } = new KeyControl();
         public KeyControl sKey { get; } = new KeyControl();
+        public KeyControl aKey { get; } = new KeyControl();
+        public KeyControl leftShiftKey { get; } = new KeyControl();
+        public KeyControl rightShiftKey { get; } = new KeyControl();
         public KeyControl hKey { get; } = new KeyControl();
         public KeyControl bKey { get; } = new KeyControl();
         public KeyControl tabKey { get; } = new KeyControl();

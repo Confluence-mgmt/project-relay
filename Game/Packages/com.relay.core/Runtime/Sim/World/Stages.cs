@@ -105,6 +105,7 @@ namespace Relay.Sim
         /// Then it is refused with a reason, or accepted. Being over the rate limit is checked first.
         /// Dead heroes' commands are accepted. Later stages ignore them.
         /// Cast verbs are accepted with any aim, also when the hero cannot cast: StartCasts answers that.
+        /// A <see cref="Verb.HitBack"/> changes the setting of its seat, and nothing else.
         /// <para>May change: every <see cref="SeatState"/>, <see cref="TickData.Commands"/>, <see cref="TickData.Rejections"/>.</para>
         /// </summary>
         /// <param name="world">The match. No hero changes here.</param>
@@ -122,12 +123,13 @@ namespace Relay.Sim
         /// <summary>
         /// Gives each command in <see cref="TickData.Commands"/> to the hero of its seat, in list order, so the last one wins.
         /// Move: order Move, goal at the aim. AttackTarget: order Attack with its target, no goal (combat decides).
-        /// Stop: order None, no goal. Hold: order Hold, no goal. OrderTargetId is None for all but attacks. Dead heroes ignore it.
+        /// Stop: order None, no goal. Hold: order Hold, no goal. AttackMove: order AttackMove, with its March and the goal at its end
+        /// (combat finds whom to attack). OrderTargetId is None for all but attacks. Dead heroes ignore it.
         /// Windups are left alone: combat sees the changed order and cancels. Cast verbs are skipped: they
         /// belong to StartCasts, and after the cast the hero goes on with the order it had.
         /// During a cast this works as always. A move ordered in the middle of R is walked after it, because R holds the hero. In the
         /// middle of Q it is walked at once (ruling R33).
-        /// <para>May change: Order, OrderTargetId, MoveGoal, MoveRemainder.</para>
+        /// <para>May change: Order, OrderTargetId, MoveGoal, March, IsStopped, MoveRemainder.</para>
         /// </summary>
         void ApplyOrders(WorldState world, TickData tick);
 
@@ -369,10 +371,12 @@ namespace Relay.Sim
         /// and a windup would get it refused. While a windup runs, MoveGoal is null. Only a hero with a blow steps after a hero who got out of
         /// its reach, as straight as the walls allow and never into anyone or into the reach of a hostile gate. Out of sight to where he was last seen.
         /// During a Cast that lets the hero walk no windup starts, and the rest of the above goes on: it follows its target (ruling R33).
+        /// On an attack-move, on hold, and idle if the player wants it, he takes a target by himself (<see cref="Targets"/>, T-104). Such a one is let go when it gets
+        /// away or out of sight, and an attack-move goes on. Only on an attack-move he walks for it.
         /// A hero that is stunned or held by its Cast is left out of all of the above and keeps its order and goal.
         /// Only a windup it still has is cancelled.
         /// <para>May change: Windup, MoveGoal, Facing (toward the target when starting), Order, OrderTargetId, LostTargetId
-        /// and TargetSeenAt (target gone, lost or seen again),
+        /// TargetSeenAt and March (target gone, lost or seen again),
         /// cast ids, <see cref="TickData.Events"/> (AttackStarted, AttackCancelled). MoveGoal of a Move order is not touched.</para>
         /// </summary>
         void UpdateAttacks(WorldState world, TickData tick);

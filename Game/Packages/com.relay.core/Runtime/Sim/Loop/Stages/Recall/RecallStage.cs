@@ -71,10 +71,7 @@ namespace Relay.Sim
             }
 
             // As a stop order. The attack that winds up ends right after this, because nobody orders it any more.
-            hero.Order = OrderKind.None;
-            hero.OrderTargetId = EntityIds.None;
-            hero.LostTargetId = EntityIds.None;
-            hero.MoveGoal = null;
+            hero.ForgetOrders();
             if (!(hero.BufferedCast?.Sequence > sequence)) hero.BufferedCast = null; // the newest press counts (ruling R121)
             if (hero.IsBlocking) Blocks.End(world, tick, hero); // ruling R120
             hero.RecallStartTick = world.Tick;

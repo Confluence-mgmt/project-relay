@@ -50,7 +50,7 @@ A blow landed up to 0.25 m past its reach. Jinwoo stands 6 ticks for his, Braum 
 
 **The step.** Only a hero with a blow, only after a hero, and only while that one is out of reach. He walks at his own speed, so a slow or a root counts. Nobody asked for this walk, so it has limits:
 
-- Stop, Hold and any other order end the blow and the step together, on the tick they arrive.
+- Stop, Hold and any other order end the blow and the step together, on the tick they arrive. Hold pressed again on hold is no new order.
 - It never pushes another hero: he stops before he would touch one. Minions give way to him as on any walk.
 - At a wall it slides along as far as that brings him nearer, and never goes around it, away from the target.
 - It never carries him into the reach of a hostile gate or core. If he already stands in it, he steps as usual.

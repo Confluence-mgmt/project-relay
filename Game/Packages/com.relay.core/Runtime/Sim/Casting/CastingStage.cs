@@ -28,8 +28,8 @@ namespace Relay.Sim
                     Command command = stamped.Command;
                     if (command.Seat != hero.Seat) continue;
                     // A click to walk or attack keeps the cast that waits (ruling R38). A recall takes it away itself, if it starts.
-                    if (command.Verb == Verb.AttackTarget && hero.IsBlocking) Blocks.End(world, tick, hero);
-                    if (command.Verb == Verb.Move || command.Verb == Verb.AttackTarget || command.Verb == Verb.Recall) continue;
+                    if ((command.Verb == Verb.AttackTarget || command.Verb == Verb.AttackMove) && hero.IsBlocking) Blocks.End(world, tick, hero);
+                    if (command.Verb == Verb.Move || command.Verb == Verb.AttackTarget || command.Verb == Verb.AttackMove || command.Verb == Verb.Recall) continue;
                     BufferedCast? waited = hero.BufferedCast;
                     hero.BufferedCast = null;
                     if (!(AbilitySlots.Of(command.Verb) is AbilitySlot slot)) continue;

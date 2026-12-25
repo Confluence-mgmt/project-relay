@@ -44,6 +44,9 @@ namespace Relay.Game
 
         /// <summary>The tick of the last of them.</summary>
         public int LastReleaseTick { get; internal set; }
+
+        /// <summary>Its guard has stopped the one hit that it was good for. Never for one that is held.</summary>
+        public bool IsGuardUsedUp { get; internal set; }
     }
 
     /// <summary>A straight shot in the air: a Dragon Kick, or Kite's Thread and Rail.</summary>
@@ -331,6 +334,7 @@ namespace Relay.Game
                     Note(e, NoteKind.Damage, $"-{e.Amount}");
                     break;
                 case SimEventKind.Blocked:
+                    if (kitOf(e.TargetId).W?.Guard is GuardDef guard && !guard.IsHeld && casts.FindLast(c => c.SourceId == e.TargetId && c.Slot == AbilitySlot.W) is CastShow used) used.IsGuardUsedUp = true;
                     EndWindup(e);
                     EndShot(e, newest);
                     Note(e, NoteKind.Blocked, $"BLOCKED {e.Amount}");

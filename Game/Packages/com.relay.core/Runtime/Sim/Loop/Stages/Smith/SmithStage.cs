@@ -31,10 +31,7 @@ namespace Relay.Sim
                 }
                 if (!MayClaim(tick, hero)) continue;
                 // As a stop order. The attack that winds up ends right after this, because nobody orders it any more.
-                hero.Order = OrderKind.None;
-                hero.OrderTargetId = EntityIds.None;
-                hero.LostTargetId = EntityIds.None;
-                hero.MoveGoal = null;
+                hero.ForgetOrders();
                 if (!(hero.BufferedCast?.Sequence > pressed.Sequence)) hero.BufferedCast = null; // the newest press counts (ruling R121)
                 if (hero.IsBlocking) Blocks.End(world, tick, hero); // F takes the arms down, like any other deed (ruling R116)
                 RecallStage.Stop(world, tick, hero);
@@ -48,7 +45,7 @@ namespace Relay.Sim
             foreach (var stamped in tick.Commands)
             {
                 Command later = stamped.Command;
-                if (later.Seat != hero.Seat || later.Sequence <= sequence || later.Verb == Verb.Move || later.Verb == Verb.AttackTarget) continue;
+                if (later.Seat != hero.Seat || later.Sequence <= sequence || later.Verb == Verb.Move || later.Verb == Verb.AttackTarget || later.Verb == Verb.AttackMove) continue;
                 if (!tick.CastRefusals.Exists(r => r.Seat == later.Seat && r.Sequence == later.Sequence)) return true;
             }
             return false;
@@ -134,7 +131,7 @@ namespace Relay.Sim
         private static bool HasToWalk(TickData tick, HeroState hero)
         {
             foreach (var stamped in tick.Commands)
-                if (stamped.Command.Seat == hero.Seat && (stamped.Command.Verb == Verb.Move || stamped.Command.Verb == Verb.AttackTarget)) return true;
+                if (stamped.Command.Seat == hero.Seat && (stamped.Command.Verb == Verb.Move || stamped.Command.Verb == Verb.AttackTarget || stamped.Command.Verb == Verb.AttackMove)) return true;
             return false;
         }
 

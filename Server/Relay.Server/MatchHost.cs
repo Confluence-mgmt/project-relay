@@ -389,8 +389,8 @@ namespace Relay.Server
                 if (World.Heroes[from.Seat].IsAlive) _played[from.Seat] = true;
                 _lastSequence[from.Seat] = sequence;
                 // The numbers of minions are his team's own. Whether he may attack who it is, the rules decide.
-                // A lane or an item is nobody, though it has the number of a hero.
-                int target = intent.Verb == Verb.PingLane || ShopOrder.Is(intent.Verb) ? intent.TargetId : _views[(int)World.Heroes[from.Seat].Team].IdOf(intent.TargetId);
+                // A lane, an item or a setting is nobody, though it has the number of a hero.
+                int target = intent.Verb == Verb.PingLane || intent.Verb == Verb.HitBack || ShopOrder.Is(intent.Verb) ? intent.TargetId : _views[(int)World.Heroes[from.Seat].Team].IdOf(intent.TargetId);
                 arrived.Add(new StampedCommand(World.Tick, new Command(from.Seat, sequence, intent.ClientTick, intent.Verb, target, intent.AimXMm, intent.AimYMm)));
             }
             return null;
@@ -416,6 +416,14 @@ namespace Relay.Server
             }
         }
 
+        // Whether his hero hits back was his own choice. A bot decides every blow itself. When he returns, his client says it again, as after every join.
+        private void ForgetSettingsOfTheGone(List<StampedCommand> arrived)
+        {
+            for (int seat = 0; seat < WorldState.SeatCount; seat++)
+                if (BotSeats[seat] && World.Seats[seat].HitsBack)
+                    arrived.Add(new StampedCommand(World.Tick, new Command(seat, ++_lastSequence[seat], 0, Verb.HitBack, EntityIds.None, 0, 0)));
+        }
+
         private void Step(List<StampedCommand> arrived)
         {
             if (_bots != null)
@@ -427,6 +435,7 @@ namespace Relay.Server
                     arrived.Add(order);
                 }
             }
+            ForgetSettingsOfTheGone(arrived);
             LetGoForTheLost(arrived);
             TickData tick;
             var before = World.Status;

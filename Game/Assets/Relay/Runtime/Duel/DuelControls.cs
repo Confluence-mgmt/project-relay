@@ -30,6 +30,7 @@ namespace Relay.Game
             pressed.LeftClick = mouse.leftButton.wasPressedThisFrame;
             if (keys != null)
             {
+                pressed.AttackKey = keys.aKey.wasPressedThisFrame;
                 pressed.Stop = keys.sKey.wasPressedThisFrame;
                 pressed.Hold = keys.hKey.wasPressedThisFrame;
                 pressed.Q = keys.qKey.wasPressedThisFrame;
@@ -53,6 +54,7 @@ namespace Relay.Game
             pressed.HasCursor = view.pixelRect.Contains(cursor);
             // A click on the black bars is not a click on the map.
             pressed.RightClick &= pressed.HasCursor;
+            pressed.HasShift = keys != null && (keys.leftShiftKey.isPressed || keys.rightShiftKey.isPressed);
             return pressed;
         }
 

@@ -60,6 +60,7 @@ namespace Relay.Client
         private int _targetId; // of the last attack order that the server has read, by its number in the snapshots
         private Vec2? _targetSeenAt;
         private bool _isOver, _isPaused;
+        private (int Sequence, int StartTick)? _beaconOrder; // the press that set up the last beacon or jumped, and when
         private Kept? _kept;
         private OwnOrder? _pressedF; // the last time. It is no order here: whether it does anything, only the server says
         private Vec2 _before; // where it stood when the last tick began. It is drawn between that and where it stands now
@@ -381,7 +382,11 @@ namespace Relay.Client
         {
             if (!(KitIn(snapshot).Ability(slot) is AbilityDef ability)) return false;
             int started = snapshot.Own!.Abilities[(int)slot].NextCastTick - ability.TicksBetweenCasts;
-            return started >= kept.ReadFrom && started < snapshot.Tick;
+            if (started < kept.ReadFrom || started >= snapshot.Tick) return false;
+            // The same button again while its beacon is coming: both were read since the snapshot before, and only the first one has started. The other one waits for the jump.
+            if (ability.Beacon.HasValue && _beaconOrder is (int sequence, int start) && start == started && sequence != kept.Order.Sequence) return false;
+            if (ability.Beacon.HasValue) _beaconOrder = (kept.Order.Sequence, started);
+            return true;
         }
 
         /// <summary>

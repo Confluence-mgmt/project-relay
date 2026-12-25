@@ -114,11 +114,12 @@ namespace Relay.Protocol
         public IReadOnlyList<ResonanceSnapshot> Resonances { get; }
 
         /// <summary>The own beacon, when he can jump to it now.</summary>
-        public BeaconSnapshot? Mine(int tick)
+        /// <param name="isRaising">Or as soon as he is free: the cast that sets it up still holds him (<see cref="Beacons.Counts"/>).</param>
+        public BeaconSnapshot? Mine(int tick, bool isRaising = false)
         {
             // Asked on every frame, and foreach over an interface makes a new object each time.
             for (int i = 0; i < Beacons.Count; i++)
-                if (Beacons[i].IsMine && Beacons[i].IsUp(tick)) return Beacons[i];
+                if (Beacons[i].IsMine && Relay.Sim.Beacons.Counts(tick, Beacons[i].RiseTick, Beacons[i].EndTick, isRaising)) return Beacons[i];
             return null;
         }
 

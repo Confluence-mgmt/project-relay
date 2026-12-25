@@ -13,14 +13,21 @@ namespace Relay.Sim
         /// <summary>The state of a button for whoever asks whether it can be pressed: with a beacon that stands it is ready, whatever its cooldown.</summary>
         public static AbilityState ButtonOf(AbilityState state, bool hasBeacon) => hasBeacon ? new AbilityState(1, state.NextChargeTick, 0) : state;
 
-        /// <summary>The one this hero can jump to with this button now.</summary>
+        /// <summary>
+        /// The one this hero can jump to with this button, now or as soon as he is free: one that is only announced counts while its own cast still holds him, because it stands before
+        /// that is over. So a quick double press jumps (ruling R138).
+        /// </summary>
         internal static Beacon? Of(WorldState world, HeroState hero, AbilitySlot slot)
         {
             if (hero.Def.Ability(slot)?.Beacon == null) return null;
             foreach (var beacon in world.Beacons)
-                if (beacon.OwnerId == hero.EntityId && beacon.IsUp(world.Tick)) return beacon;
+                if (beacon.OwnerId == hero.EntityId && Counts(world.Tick, beacon.RiseTick, beacon.EndTick, hero.Cast?.Slot == slot)) return beacon;
             return null;
         }
+
+        /// <summary>The server and the client ask the same.</summary>
+        /// <param name="isRaising">The cast that sets it up is still running.</param>
+        public static bool Counts(int tick, int riseTick, int endTick, bool isRaising) => tick < endTick && (tick > riseTick || isRaising);
 
         /// <summary>
         /// Where he points, at most as far as it reaches. If he could not stand there it comes nearer to him until he could: at worst where he is. A wall of the other team counts only

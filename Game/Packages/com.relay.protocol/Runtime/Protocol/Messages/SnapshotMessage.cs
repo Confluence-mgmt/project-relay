@@ -96,10 +96,10 @@ namespace Relay.Protocol
         /// <summary>The beacons and fields that the player sees. Never null.</summary>
         public MysticSnapshot Mystic { get; }
 
-        /// <summary>One of his own buttons, as whoever wants to press it has to see it: with a beacon of his own that stands, E is ready.</summary>
+        /// <summary>One of his own buttons, as whoever wants to press it has to see it: with a beacon of his own that stands, or that E is just setting up, E is ready.</summary>
         /// <param name="kit">Of his hero.</param>
         public AbilityState ButtonOf(HeroDef kit, AbilitySlot slot) =>
-            Beacons.ButtonOf(Own!.Abilities[(int)slot], kit.Ability(slot)?.Beacon != null && Mystic.Mine(Tick).HasValue);
+            Beacons.ButtonOf(Own!.Abilities[(int)slot], kit.Ability(slot)?.Beacon != null && Mystic.Mine(Tick, Own.Cast?.Slot == slot).HasValue);
 
         /// <summary>The hero with this entity id. Null when it is not seen now.</summary>
         public HeroSnapshot? Find(int entityId)

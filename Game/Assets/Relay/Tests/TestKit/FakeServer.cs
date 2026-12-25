@@ -62,6 +62,9 @@ namespace Relay.Game.TestKit
 
         public RampartSnapshot[] Ramparts { get; set; } = Array.Empty<RampartSnapshot>();
 
+        /// <summary>The strips on the ground of every snapshot from now on.</summary>
+        public StripSnapshot[] Strips { get; set; } = Array.Empty<StripSnapshot>();
+
         /// <summary>Something the Smith did.</summary>
         public void Smithed(int tick, SmithEventKind kind, int hero = EntityIds.None, Team? team = null, Vec2? place = null, Vec2? way = null, ClaimBreak why = ClaimBreak.None, SmithLane? lane = null) =>
             Tell(new SmithEventMessage(tick, ++lastSmithEvent, kind, hero, team, place, way is Vec2 to ? Way(to) : (Vec2?)null, why, lane));
@@ -74,10 +77,10 @@ namespace Relay.Game.TestKit
         }
 
         /// <summary>A full snapshot.</summary>
-        public void Show(int tick, params HeroSnapshot[] heroes) => Tell(lastFull = new SnapshotMessage(tick, Orders.Count, heroes, Mine, Match, Ramparts, Smith, mystic: Mystic));
+        public void Show(int tick, params HeroSnapshot[] heroes) => Tell(lastFull = new SnapshotMessage(tick, Orders.Count, heroes, Mine, Match, Ramparts, Smith, Strips, mystic: Mystic));
 
         /// <summary>The same as only what is different from the last full one, which is what the real server sends most of the time.</summary>
-        public void ShowChanges(int tick, params HeroSnapshot[] heroes) => Tell(new SnapshotMessage(tick, Orders.Count, heroes, Mine, Match, Ramparts, Smith, mystic: Mystic).DeltaFrom(lastFull));
+        public void ShowChanges(int tick, params HeroSnapshot[] heroes) => Tell(new SnapshotMessage(tick, Orders.Count, heroes, Mine, Match, Ramparts, Smith, Strips, mystic: Mystic).DeltaFrom(lastFull));
 
         public void RefuseOrder(int sequence, OrderRefusal why) => Tell(new OrderRefusedMessage(sequence, why));
 

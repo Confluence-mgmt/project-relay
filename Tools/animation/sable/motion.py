@@ -60,6 +60,14 @@ if body.RIG_FILE.exists():
     for m in (C, checks, show, deliver.C): m.RIG = RIG
 C.CLIPS = HERE / "clips"; deliver.OUT = HERE / "fbx"; deliver.NOTE = deliver.OUT / "made-from.json"
 
+_mix = C.mix
+def mix(a, b, w):
+    """From one move into the next the prism goes round her, not through her: it is carried by turns, in the workshop as in the game."""
+    out = _mix(a, b, w)
+    if "prism" in a and "prism" in b: p, q = a["prism"], b["prism"]; r, s = np.hypot(p[0], p[1]), np.hypot(q[0], q[1]); x, y = math.atan2(-p[0], p[1]), math.atan2(-q[0], q[1]); g, z = x+(y-x)*w, r+(s-r)*w; out["prism"] = v(-math.sin(g)*z, math.cos(g)*z, p[2]+(q[2]-p[2])*w)
+    return out
+C.mix = mix
+
 # ---- the rules -------------------------------------------------------------------------------------------------------------------------
 SIM = REPO / "Game/Packages/com.relay.core/Runtime/Sim"; KIT = SIM / "Heroes/Sable/SableKit.cs"; TABLE = SIM / "Stats/StatTable.cs"; SPEC = REPO / "SPEC.md"
 up = lambda seconds: math.ceil(float(seconds)*30 - 1e-6)
@@ -68,9 +76,18 @@ def from_spec(text=None):
     text = text or SPEC.read_text(); row = [x.strip() for x in re.search(r"\| D \| Sable.*", text).group(0).split("|")]; _, reach, period = row[6-1].split(" / "); wind, bolt = row[7-1].split(" / "); kit = re.search(r"### Sable / zone mage\s+(.*)", text).group(1)
     q = re.search(r"strip ([\d.]+) × ([\d.]+) m after ([\d.]+) s", kit).groups(); e = re.search(r"within ([\d.]+) m, radius ([\d.]+) m, ([\d.]+) s duration", kit).groups(); r = re.search(r"R, \d+ s, ([\d.]+) s warning, radius ([\d.]+) m within ([\d.]+) m", kit).groups(); w = re.search(r"windups are ([\d.]+) s and recovery ([\d.]+) s", text).groups(); shield = re.search(r"gain \d+ shield for ([\d.]+) s", kit).group(1)
     return dict(speed=float(row[4]), basic=up(wind.split()[0]), period=int(float(period.split()[0])*30), reach=float(reach), bolt=float(bolt.split()[0]), cast=up(w[0]), free=up(float(w[0])+float(w[1]))+1, crack=up(q[2]), strip_long=float(q[0]), strip_wide=float(q[1]), glyph=float(e[1]), glyph_far=float(e[0]), glyph_ticks=up(e[2]), eclipse=up(r[0]), eclipse_wide=float(r[1]), eclipse_far=float(r[2]), guard=6, shield=up(shield))
+def stats(table=None, maker=None):
+    """Her row in the table of stats: speed, range, period, windup, each by the name HeroStats gives it, so a new column shifts nothing."""
+    row = re.search(r'new HeroStats\("Sable",(.*)', table or TABLE.read_text()); names = re.search(r"HeroStats\(string name, ([^)]*)\)", maker or TABLE.with_name("HeroStats.cs").read_text())
+    if not row or not names: raise ValueError(f"no {'row for Sable in ' + TABLE.name if not row else 'constructor in HeroStats.cs'}: did the table of stats change its shape?")
+    got = dict(zip((p.split()[-1] for p in names.group(1).split(",")), re.findall(r"Line\([^)]*\)|[\d_]+", row.group(1)))); out = {}
+    for ours, theirs in dict(speed="moveSpeedMm", reach="rangeMm", period="basicHundredths", basic="windupTicks").items():
+        if not re.fullmatch(r"[\d_]+", got.get(theirs, "")): raise ValueError(f"no number '{theirs}' for Sable in {TABLE.name}")
+        out[ours] = int(got[theirs].replace("_", ""))
+    return dict(basic=out["basic"], period=out["period"]//100, reach=out["reach"]/1000, speed=out["speed"]/1000)
 def rules(kit=None, table=None):
-    """Every number a move of hers depends on: from the simulation's own files once she is in them (T-136), from SPEC.md until then."""
-    out = from_spec(); kit = kit or (KIT.read_text() if KIT.exists() else None)
+    """Every number a move of hers depends on. Basic attack and speed: the table of stats. Abilities: her kit once it is on main (T-136), SPEC.md until then."""
+    out = from_spec() | stats(table); kit = kit or (KIT.read_text() if KIT.exists() else None)
     if not kit: return out
     kit = re.sub(r"//.*", "", kit); num = lambda x: int(x.replace("_", ""))
     def part(k):

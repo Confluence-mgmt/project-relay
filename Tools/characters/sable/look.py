@@ -16,7 +16,7 @@ paint.PAINTS |= {
     "hair":    ((.110, .070, .230), (.340, .270, .560), (.760, .690, .930), (1.00, .980, 1.00), .46, 0, .55, .60, .08, 0),          # silver
     "ink":     ((.006, .003, .006),) * 3 + ((.02, .010, .016), .6, 0, 0, 0, 0, 0),
 }
-paint.BUDGET = {"skin": 3000, "hair": 260, "gi": 3000, "crimson": 600, "metal": 1500, "other": 5600}      # triangles for what the factory reduces. The rest brings its own light version
+paint.BUDGET = {"skin": 4200, "hair": 260, "gi": 4600, "crimson": 600, "metal": 1800, "other": 7000}      # triangles for what the factory reduces. The rest brings its own light version
 paint.MORE = {"glove_l": 2.6, "glove_r": 2.6, "gi_yoke": 2.5, "gi_plate": 2.}
 GLOW = (1., .16, .86)                                                                      # magenta: the light in her prism
 

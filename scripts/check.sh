@@ -34,8 +34,11 @@ dotnet publish Server/Relay.Server -c Release -r linux-x64 --self-contained fals
 if [ -e "$out/Relay.DevNet.dll" ]; then echo "check: FAILED (Relay.DevNet is in the release server)"; exit 1; fi
 dotnet publish Server/Relay.Service -c Release -r linux-x64 --self-contained false -o "$out/service" --nologo -v quiet
 if [ -e "$out/service/Relay.DevNet.dll" ]; then echo "check: FAILED (Relay.DevNet is in the release room service)"; exit 1; fi
+dotnet publish Server/Relay.Steam -c Release -r linux-x64 --self-contained false -o "$out/steam" --nologo -v quiet
+if [ -e "$out/steam/Relay.DevNet.dll" ]; then echo "check: FAILED (Relay.DevNet is in the release service with Steam)"; exit 1; fi
 # It believes everyone about who they are, so a release may neither start with it nor even hold it.
 if grep -q StandInIdentity "$out/service/Relay.Service.dll"; then echo "check: FAILED (the stand-in for identities is in the release room service)"; exit 1; fi
+if grep -q StandInIdentity "$out/steam/Relay.Service.dll" "$out/steam/Relay.Steam.Server.dll"; then echo "check: FAILED (the stand-in for identities is in the release service with Steam)"; exit 1; fi
 code=0; timeout 20 dotnet "$out/service/Relay.Service.dll" --identity stand-in --port 0 > "$log" 2>&1 || code=$?
 if [ $code != 2 ]; then cat "$log"; echo "check: FAILED (the release room service starts with the stand-in for identities)"; exit 1; fi
 

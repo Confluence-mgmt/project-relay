@@ -1,0 +1,2 @@
+dotnet test Tests/Relay.Tools.Tests -p:Optimize=true --nologo --logger "console;verbosity=detailed" --filter "FullyQualifiedName~MiraBot" 2>&1 | grep -aE "error|casts|Passed|Failed|went" | sort -u
+dotnet test Tests/Relay.Sim.Tests -p:Optimize=true --nologo --filter "FullyQualifiedName~Bots|FullyQualifiedName~Random_play|FullyQualifiedName~T19" 2>&1 | grep -aE "error|^  Failed|Passed!|Failed!|Expected:|Actual:"

@@ -127,7 +127,7 @@ namespace Relay.Tools.Tests.Matrix
         [Fact]
         public void Who_can_still_hit_someone_who_walks_away()
         {
-            // His blow comes on 16, and he may be 350 mm out of reach then. Someone as fast as he is stays only the one step ahead that he began with.
+            // His blow comes on 16, and he may be 440 mm out of reach then. Someone as fast as he is stays only the one step ahead that he began with.
             var fist = new BasicAttackDef(100, 2_000, 30, 16, 0);
             var slow = new MatrixHero("slow", new HeroDef(1_000, 3_500, 500, fist));
             var fast = new MatrixHero("fast", new HeroDef(1_000, 6_000, 500, fist)); // 3,400 mm in that time, and he steps 1,867 after him

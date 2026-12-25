@@ -27,6 +27,8 @@ namespace Relay.Game
         private readonly Mesh thinRing = new ShapeMesh().Arc(0.8f, 1f, 180f, 32).ToMesh("Mark");
         private readonly Mesh disc = new ShapeMesh().Arc(0f, 1f, 180f, 32).ToMesh("Disc");
         private readonly Mesh strip = new ShapeMesh().Strip().ToMesh("Strip");
+        private readonly Mesh stripEdge = new ShapeMesh().Strip().ToMesh("Strip Edge");
+        private readonly Mesh stripEnd = new ShapeMesh().Arc(0.88f, 1f, 90f, 20).ToMesh("Strip End");
         // By half their angle in degrees, which is not the same for every hero.
         private readonly Dictionary<int, Mesh> cones = new Dictionary<int, Mesh>(), guards = new Dictionary<int, Mesh>(), askedGuards = new Dictionary<int, Mesh>(), chevrons = new Dictionary<int, Mesh>();
 
@@ -96,24 +98,32 @@ namespace Relay.Game
         }
 
         /// <summary>
-        /// What lies on the ground: the strip on which an afterimage will strike, with chevrons that point the way it will take, brighter the sooner it comes. And a diamond, split in the
-        /// middle, around whoever is marked.
+        /// What lies on the ground: the strip on which an afterimage will strike, with chevrons that point the way it will take, brighter the sooner it comes. That of an enemy is red with a
+        /// hard edge, for no guard stops it. Our own is thin and pale (ruling R134). And a diamond, split in the middle, around whoever is marked.
         /// </summary>
+        /// <param name="mine">The team of whoever looks.</param>
         /// <param name="strips">Of the newest snapshot: it already holds only what the player sees.</param>
-        public void DrawGround(IReadOnlyList<StripSnapshot> strips, IReadOnlyList<HeroPose> poses, CastBook casts, double now)
+        public void DrawGround(Team mine, IReadOnlyList<StripSnapshot> strips, IReadOnlyList<HeroPose> poses, CastBook casts, double now)
         {
-            const float gap = 1.2f, warnTicks = 17f;
+            const float gap = 1.2f, warnTicks = 17f, edge = 0.09f;
             for (int i = 0; i < strips.Count; i++)
             {
                 MapPoint from = MapPoint.From(strips[i].From), to = MapPoint.From(strips[i].To), way = to - from;
                 float half = strips[i].WidthMm / 2000f, near = 1f - Mathf.Clamp01((float)(strips[i].LandTick - now) / warnTicks);
-                Color color = Palette.Faint(Light(strips[i].Team), 0.25f + 0.5f * near);
+                bool isDanger = strips[i].Team != mine;
+                Color color = isDanger ? Palette.Faint(Palette.Danger, 0.2f + 0.35f * near) : Palette.Faint(Light(strips[i].Team), 0.12f + 0.1f * near);
                 MapPoint line = way.Length > 0.01f ? way.Normalized() : new MapPoint(0f, 1f);
                 // As long and as round as what can hit.
                 Glow(strip, from, line, 2f * half, way.Length, color);
                 Glow(disc, from, line, half, half, color);
                 Glow(disc, to, line, half, half, color);
-                for (float at = 0f; at <= way.Length; at += gap) Glow(Arc(chevrons, 45, 0.55f, 0.7f, "Chevron"), from + line * at, line, half, half, Palette.Faint(Palette.Pale, 0.8f));
+                for (float at = 0f; at <= way.Length; at += gap) Glow(Arc(chevrons, 45, 0.55f, 0.7f, "Chevron"), from + line * at, line, half, half, Palette.Faint(Palette.Pale, isDanger ? 0.8f : 0.4f));
+                if (!isDanger) continue;
+                var side = new MapPoint(line.Y, -line.X);
+                Color hard = Palette.Faint(Palette.Danger, 0.95f);
+                for (int s = -1; s <= 1; s += 2) Glow(stripEdge, from + side * (s * (half - edge / 2f)), line, edge, way.Length, hard);
+                Glow(stripEnd, from, line * -1f, half, half, hard);
+                Glow(stripEnd, to, line, half, half, hard);
             }
             for (int i = 0; i < casts.Marks.Count; i++)
             {

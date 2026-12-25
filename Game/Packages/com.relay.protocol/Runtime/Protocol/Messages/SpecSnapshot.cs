@@ -32,6 +32,15 @@ namespace Relay.Protocol
         /// <param name="enemyIndex">0 solo, 1 jungle, 2 carry.</param>
         public bool HasHead(int enemyIndex) => enemyIndex >= 0 && enemyIndex < Enemies && (_hunt & 1 << enemyIndex) != 0;
 
+        /// <summary>All of the hunt, for the rules of the client.</summary>
+        /// <param name="seat">Whose it is.</param>
+        public HuntState HuntOf(int seat)
+        {
+            var self = this;
+            int first = EntityIds.FirstHero + (seat < Enemies ? Enemies : 0);
+            return HuntState.Told(HuntsFinished, Enumerable.Range(0, Enemies).Where(self.HasHead).Select(i => first + i).ToArray());
+        }
+
         public bool Equals(SpecSnapshot other) => _node == other._node && _hunt == other._hunt;
 
         public override bool Equals(object? obj) => obj is SpecSnapshot other && Equals(other);

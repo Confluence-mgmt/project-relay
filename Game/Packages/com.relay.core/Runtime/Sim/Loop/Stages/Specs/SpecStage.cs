@@ -82,8 +82,7 @@ namespace Relay.Sim
                 foreach (var foe in world.Heroes)
                     if (foe.IsAlive && foe.Team != hero.Team && world.TryFind(foe.EntityId, out UnitInfo unit) && TeamSight.Sees(world, tick.Sight, hero.Team, unit)) seen.Add((foe.EntityId, foe.Position));
                 int more = SpecRules.TrailSpeedBp(hero.ForSpecs!.Value, hero.Position, way, seen);
-                // The strongest counts. This one is over with the tick.
-                if (more > (hero.SpeedBuff?.BonusBp ?? 0)) hero.SpeedBuff = new SpeedBuff(more, world.Tick + 1);
+                if (more > 0) hero.GiveHaste(new SpeedBuff(more, world.Tick + 1)); // for this tick
             }
         }
 

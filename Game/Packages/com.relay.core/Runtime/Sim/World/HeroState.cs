@@ -272,8 +272,27 @@ namespace Relay.Sim
 
         public DamageBuff? DamageBuff { get; set; }
 
-        /// <summary>From a block with a <see cref="HasteDef"/>. Hits write it, and a new one takes the place of the old one.</summary>
-        public SpeedBuff? SpeedBuff { get; set; }
+        /// <summary>Everything that makes him walk faster, the strongest first. Only that one counts, and the others wait for its end. Change it through <see cref="GiveHaste"/>.</summary>
+        public SpeedBuff[] Hastes { get; set; } = Array.Empty<SpeedBuff>();
+
+        /// <summary>The one that counts now. To set it takes all others away.</summary>
+        public SpeedBuff? SpeedBuff
+        {
+            get => Hastes.Length > 0 ? Hastes[0] : (SpeedBuff?)null;
+            set => Hastes = value is SpeedBuff only ? new[] { only } : Array.Empty<SpeedBuff>();
+        }
+
+        /// <summary>A weaker one that lasts longer stays behind a stronger one. What is neither stronger nor longer than another one is of no use to him.</summary>
+        internal void GiveHaste(SpeedBuff added)
+        {
+            if (Array.Exists(Hastes, h => h.BonusBp >= added.BonusBp && h.EndTick >= added.EndTick)) return;
+            SpeedBuff[] stronger = Array.FindAll(Hastes, h => h.BonusBp > added.BonusBp), longer = Array.FindAll(Hastes, h => h.BonusBp < added.BonusBp && h.EndTick > added.EndTick);
+            var all = new SpeedBuff[stronger.Length + 1 + longer.Length];
+            stronger.CopyTo(all, 0);
+            all[stronger.Length] = added;
+            longer.CopyTo(all, stronger.Length + 1);
+            Hastes = all;
+        }
 
         /// <summary>
         /// What the next basic attack has on top. The cast that gives it writes it, a release uses it up. It never runs out during a windup:
@@ -336,7 +355,7 @@ namespace Relay.Sim
             if (Statuses.Length > 0) Statuses = Array.FindAll(Statuses, s => s.EndTick > tick);
             if (Guard?.EndTick <= tick) Guard = null;
             if (DamageBuff?.EndTick <= tick) DamageBuff = null;
-            if (SpeedBuff?.EndTick <= tick) SpeedBuff = null;
+            if (Hastes.Length > 0) Hastes = Array.FindAll(Hastes, h => h.EndTick > tick);
             if (NextBasic?.EndTick <= tick && !Windup.HasValue) NextBasic = null;
         }
 
@@ -348,6 +367,7 @@ namespace Relay.Sim
             clone.Route = (Vec2[])Route.Clone();
             clone.Shields = (Shield[])Shields.Clone();
             clone.Statuses = (Status[])Statuses.Clone();
+            clone.Hastes = (SpeedBuff[])Hastes.Clone();
             clone.Memory = Memory.Clone();
             return clone;
         }
@@ -403,8 +423,8 @@ namespace Relay.Sim
             Guard?.WriteTo(hasher);
             hasher.Add(DamageBuff.HasValue);
             DamageBuff?.WriteTo(hasher);
-            hasher.Add(SpeedBuff.HasValue);
-            SpeedBuff?.WriteTo(hasher);
+            hasher.AddLength(Hastes.Length);
+            foreach (var haste in Hastes) haste.WriteTo(hasher);
             hasher.Add(NextBasic.HasValue);
             NextBasic?.WriteTo(hasher);
             hasher.Add(BrushRevealEndTick);

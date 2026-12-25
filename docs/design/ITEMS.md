@@ -278,7 +278,8 @@ V buys the next step of this list. When the gold is not enough for the full item
 
 ### Everything alive: crits, passives, specs and pace (T-131)
 
-The first measurement in which items do all they say, in the real match and with no throwaway code: relay-1.46, League's prices, 480 whole matches a column, Braum solo, Jinwoo jungle, Kite carry on both sides, specs and
+The first measurement in which items do all they say, in the real match and with no throwaway code. **Played before the joins** with the bots who go for the Smith, the boots first (R137) and Mira, so the times
+of items may shift a little: measure again when the balance is due. League's prices, 480 whole matches a column, Braum solo, Jinwoo jungle, Kite carry on both sides, specs and
 upgrades by chance. Give or take 2 to 4.
 
 | Armor of a gate, a minute | Bots | Half are over by | Reach 15:00 | Ended by the core | Ahead in gold at 8:00 wins | At 10:00 | Takedowns |
@@ -293,7 +294,7 @@ upgrades by chance. Give or take 2 to 4.
 | | strong | 14:04 | 35% | 65% | 59% | 64% | 9.2 |
 
 - **Gates get 3 armor a minute** (`StatTable.GateArmorPerMinute`). The target is that half are over between 12:30 and 14:00 and at most 30% reach the clock (`PACE.md`). Only 3 does that, but for 3 seconds of the strong bots.
-  Before the measurement we proposed 6: attack speed, crits and passives end matches faster than we thought, but not that fast.
+  Before that we proposed 6: attack speed, crits and passives end matches faster than we thought, but not that fast.
 - **A lead is worth 64%** at 8:00, inside of the 60 to 75% that we want.
 
 | Wins of 100, with 3 | Regular | Strong |

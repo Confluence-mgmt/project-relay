@@ -3,7 +3,7 @@ using Relay.Sim.Tests.World;
 
 namespace Relay.Sim.Tests.Specs
 {
-    /// <summary>What the specs of Vex and Mira do in a fight on the real loop (docs/design/TREES.md, "Vex and Mira, alive").</summary>
+    /// <summary>What the specs of Sable, Vex and Mira do in a fight on the real loop (docs/design/TREES.md, "Vex and Mira, alive").</summary>
     public class NewHeroSpecTests
     {
         private const int Never = 1_000_000, Landing = 7;
@@ -370,15 +370,169 @@ namespace Relay.Sim.Tests.Specs
             Assert.Equal(through, match.Damage(1, 4).Length);
         }
 
+        // ---- Sable: Flood
+
+        private static SpecMatch Sable(SpecId spec, UpgradeId upgrade = UpgradeId.None, HeroDef? red = null) => new SpecMatch(SableKit.Practice, red).Put(1, 0).Take(1, spec, upgrade);
+
+        [Fact]
+        public void Everything_of_a_Flood_is_wide_and_weaker()
+        {
+            // On the edge of the strip, of the field and of the darkness: the plain ones do not reach there.
+            foreach (bool isFlood in new[] { true, false })
+            {
+                var match = isFlood ? Sable(SpecId.Flood) : new SpecMatch(SableKit.Practice).Put(1, 0);
+                match.Put(4, 5_000, 1_400).Put(5, 5_000, 3_400).Put(6, 5_000, -4_900);
+                match.Send(1, Verb.CastQ, x: 1).Until(20).Send(1, Verb.CastE, x: 5_000).Until(40);
+                Assert.Equal(isFlood, match[5].Has(StatusKind.Slow));
+                match.Send(1, Verb.CastR, x: 5_000).Until(80);
+                Assert.Equal(isFlood ? 1 : 0, match.Damage(1, 6).Length);
+                Assert.Equal(isFlood ? 2 : 1, match.Damage(1, 4).Length);
+                if (isFlood) Assert.Equal((17, match.On(4, 165, HitKind.Magic, 8_000)), match.Damage(1, 4)[0]);
+            }
+        }
+
+        [Fact]
+        public void Undertow_brings_the_other_buttons_back()
+        {
+            foreach (var (count, sooner) in new[] { (0, 0), (1, 30), (2, 60), (3, 90) })
+            {
+                var match = Sable(SpecId.Flood);
+                for (int id = 4; id < 4 + count; id++) match.Put(id, 2_000 * (id - 3));
+                match.Send(1, Verb.CastE, x: -5_000).Until(20).Send(1, Verb.CastQ, x: 1).Until(50);
+                Assert.Equal(330 - sooner, match[1].Abilities[(int)AbilitySlot.E].NextChargeTick);
+                Assert.Equal(20 + 180, match[1].Abilities[(int)AbilitySlot.Q].NextChargeTick); // not itself
+            }
+        }
+
+        [Fact]
+        public void Riptide_roots_who_stands_in_the_glyph()
+        {
+            foreach (var upgrade in new[] { UpgradeId.Riptide, UpgradeId.Dam })
+            {
+                var match = Sable(SpecId.Flood, upgrade).Put(4, 6_500).Put(5, 1_500).Send(1, Verb.CastE, x: 6_500).Until(20).Send(1, Verb.CastQ, x: 1).Until(38);
+                Assert.Equal(upgrade == UpgradeId.Riptide, match[4].Has(StatusKind.Root));
+                Assert.False(match[5].Has(StatusKind.Root));
+                Assert.Equal((1, 1), (match.Damage(1, 4).Length, match.Damage(1, 5).Length));
+                Assert.False(match.Until(37 + 18 + 1)[4].Has(StatusKind.Root));
+            }
+        }
+
+        [Fact]
+        public void Dam_makes_a_wall_of_the_glyph()
+        {
+            var match = Sable(SpecId.Flood, UpgradeId.Dam).Put(4, 5_500).Send(1, Verb.CastE, x: 3_000).Until(8).Send(4, Verb.Move, x: 0);
+            Assert.Empty(match.World.GroundAreas);
+            var wall = Assert.Single(match.World.Ramparts);
+            Assert.Equal((new Vec2(3_000, 0), 3_000, 6, 51), (wall.Place, wall.LengthMm, wall.RiseTick, wall.EndTick));
+            // He has to go around it.
+            match.Until(30);
+            Assert.True(Math.Abs(match[4].Position.Y) > 300, $"{match[4].Position}");
+            Assert.False(match[4].Has(StatusKind.Slow));
+            Assert.Empty(match.Until(60).World.Ramparts);
+            Assert.Empty(match.Damage(1, 4));
+        }
+
+        // ---- Sable: Lance
+
+        [Fact]
+        public void The_lance_is_one_hard_shot_that_can_be_blocked()
+        {
+            var match = Sable(SpecId.Lance).Put(4, 9_000).Put(5, 9_900, 0);
+            int hard = match.On(4, 205, HitKind.Magic); // before it eats of his magic resist
+            match.Send(1, Verb.CastQ, x: 1).Until(40);
+            Assert.Equal(hard, Assert.Single(match.Damage(1, 4)).Amount);
+            Assert.Empty(match.Damage(1, 5)); // only the first
+            Assert.Empty(Sable(SpecId.Lance).Put(4, 9_000, 1_000).Send(1, Verb.CastQ, x: 1).Until(40).Damage(1, 4)); // and thin
+            var blocked = Sable(SpecId.Lance, red: KiteKit.Practice).Put(4, 5_000);
+            blocked[4].Guard = new GuardWindow(60, Direction.From(new Vec2(-1, 0)));
+            Assert.Empty(blocked.Send(1, Verb.CastQ, x: 1).Until(40).Damage(1, 4));
+            Assert.Contains(blocked.Events, e => e.Kind == SimEventKind.Blocked);
+        }
+
+        [Fact]
+        public void Each_hit_eats_magic_resist()
+        {
+            var match = Sable(SpecId.Lance).Put(4, 3_000);
+            int before = match[4].Sheet![StatKind.MagicResist];
+            for (int i = 1; i <= 4; i++)
+            {
+                Refill(match);
+                match.Send(1, Verb.CastQ, x: 1).Until(30 * i);
+                Assert.Equal(before - 6 * Math.Min(3, i), match[4].Sheet![StatKind.MagicResist]);
+            }
+            Assert.Equal(before, match.Until(120 + 150)[4].Sheet![StatKind.MagicResist]);
+        }
+
+        [Fact]
+        public void The_trap_catches_one_and_is_gone()
+        {
+            var match = Sable(SpecId.Lance).Put(4, 6_000, 3_000).Put(5, 6_000, 1_000).Put(6, 6_000, 1_200).Send(1, Verb.CastE, x: 6_000).Until(17);
+            Assert.False(match[5].Has(StatusKind.Root)); // half a second to see it
+            Assert.Single(match.World.GroundAreas);
+            match.Step();
+            Assert.Equal(new[] { false, true, false }, new[] { 4, 5, 6 }.Select(id => match[id].Has(StatusKind.Root)));
+            Assert.Empty(match.World.GroundAreas);
+            Assert.False(match.Until(17 + 21 + 1)[5].Has(StatusKind.Root));
+            Assert.Empty(match.Damage(1, 5));
+
+            // It waits for whoever comes, three seconds long.
+            var late = Sable(SpecId.Lance).Put(4, 6_000, 3_000).Send(1, Verb.CastE, x: 6_000).Until(100).Put(4, 6_000).Until(102);
+            Assert.True(late[4].Has(StatusKind.Root));
+            Assert.Empty(Sable(SpecId.Lance).Send(1, Verb.CastE, x: 6_000).Until(108).World.GroundAreas);
+        }
+
+        [Fact]
+        public void The_darkness_of_a_Lance_is_small_and_hard()
+        {
+            var match = Sable(SpecId.Lance).Put(4, 6_000, 1_900).Put(5, 6_000, 2_100);
+            int hard = match.On(4, 340, HitKind.Magic);
+            match.Send(1, Verb.CastR, x: 6_000).Until(40);
+            Assert.Equal((27, hard), Assert.Single(match.Damage(1, 4)));
+            Assert.True(match[4].Has(StatusKind.Stun));
+            Assert.Empty(match.Damage(1, 5));
+        }
+
+        [Fact]
+        public void A_second_lance_comes_after_one_that_touched()
+        {
+            var match = Sable(SpecId.Lance, UpgradeId.SecondLance).Put(4, 3_000).Send(1, Verb.CastQ, x: 1).Until(20);
+            int touched = Assert.Single(match.Damage(1, 4)).Tick;
+            Assert.Equal((1, 180), (match[1].Abilities[0].Charges, match[1].Abilities[0].NextChargeTick));
+            int half = match.On(4, 102, HitKind.Magic);
+            match.Send(1, Verb.CastQ, x: 1).Until(60);
+            Assert.Equal(half, match.Damage(1, 4)[1].Amount);
+            Assert.Equal((2, 0, 180), (match.Damage(1, 4).Length, match[1].Abilities[0].Charges, match[1].Abilities[0].NextChargeTick)); // no third one
+
+            // Nobody waits longer than 2 s for it, and whoever hits nobody has none.
+            var late = Sable(SpecId.Lance, UpgradeId.SecondLance).Put(4, 3_000).Send(1, Verb.CastQ, x: 1).Until(touched + 60);
+            Assert.Equal(1, late[1].Abilities[0].Charges);
+            Assert.Equal(0, late.Step().Step()[1].Abilities[0].Charges);
+            Assert.Equal(180, late[1].Abilities[0].NextChargeTick);
+            Assert.Equal(1, late.Until(181)[1].Abilities[0].Charges);
+            Assert.Equal(0, Sable(SpecId.Lance, UpgradeId.SecondLance).Send(1, Verb.CastQ, x: 1).Until(40)[1].Abilities[0].Charges);
+            Assert.Equal(0, Sable(SpecId.Lance).Put(4, 3_000).Send(1, Verb.CastQ, x: 1).Until(40)[1].Abilities[0].Charges);
+        }
+
+        [Fact]
+        public void The_long_lance_takes_its_time()
+        {
+            var match = Sable(SpecId.Lance, UpgradeId.LongLance).Put(4, 13_500).Send(1, Verb.CastQ, x: 1).Until(15);
+            Assert.Empty(match.World.Projectiles);
+            Assert.Single(match.Step().World.Projectiles);
+            Assert.NotNull(match.Until(20)[1].Cast);
+            Assert.Single(match.Until(60).Damage(1, 4));
+            Assert.Empty(Sable(SpecId.Lance).Put(4, 13_500).Send(1, Verb.CastQ, x: 1).Until(60).Damage(1, 4));
+        }
+
         // ---- all of them
 
         /// <summary>In the middle of everything a copy goes on as the original, and every field that decides something is in the checksum.</summary>
         [Fact]
         public void A_copy_goes_on_alike()
         {
-            foreach (var (spec, upgrade) in SpecTable.All.Where(s => s.Hero == StatTable.Vex || s.Hero == StatTable.Mira).SelectMany(s => new[] { (s.Id, s.LeftUpgrade), (s.Id, s.RightUpgrade) }))
+            foreach (var (spec, upgrade) in SpecTable.All.Where(s => s.Hero == StatTable.Vex || s.Hero == StatTable.Mira || s.Hero == StatTable.Sable).SelectMany(s => new[] { (s.Id, s.LeftUpgrade), (s.Id, s.RightUpgrade) }))
             {
-                var kit = SpecTable.Of(spec).Hero == StatTable.Vex ? VexKit.Practice : MiraKit.Practice;
+                var kit = SpecTable.Of(spec).Hero == StatTable.Vex ? VexKit.Practice : SpecTable.Of(spec).Hero == StatTable.Mira ? MiraKit.Practice : SableKit.Practice;
                 var match = new SpecMatch(kit, tick: 1).Put(1, 0).Put(2, 1_000, 1_000).Put(4, 2_000).Put(5, 3_500, 500).Take(1, spec, upgrade);
                 void Play(SpecMatch m, int until)
                 {
@@ -411,7 +565,7 @@ namespace Relay.Sim.Tests.Specs
         {
             int opens = ChoiceClock.OpenTick(ChoiceTier.Branch), counts = ChoiceClock.DeadlineTick(ChoiceTier.Branch);
             var map = new NamedMap("test-map", TestField.Map);
-            var kits = new[] { VexKit.Practice, MiraKit.Practice, BraumKit.Practice };
+            var kits = new[] { VexKit.Practice, MiraKit.Practice, SableKit.Practice };
             var simulation = new Simulation(5, kits.Concat(kits).ToArray(), map.Map);
             var recorder = new ReplayRecorder(simulation, RulesVersion.Current, map: map);
             var random = new RandomStream(4, "specs");
@@ -433,7 +587,7 @@ namespace Relay.Sim.Tests.Specs
                 recorder.Step(orders);
                 if (world.Beacons.Any(b => b.OwnerId == 1)) back++;
             }
-            Assert.Equal(new[] { SpecId.HitAndRun, SpecId.Battlemage, SpecId.Warrior, SpecId.Executioner, SpecId.Healer, SpecId.Vanguard }, world.Heroes.Select(h => h.Spec.Spec));
+            Assert.Equal(new[] { SpecId.HitAndRun, SpecId.Battlemage, SpecId.Flood, SpecId.Executioner, SpecId.Healer, SpecId.Lance }, world.Heroes.Select(h => h.Spec.Spec));
             Assert.True(back > 0, "He never leapt.");
             Assert.Equal(ReplayReadStatus.Ok, MatchReplayStatus(recorder, out var replay));
             var verdict = ReplayVerifier.Verify(replay, RulesVersion.Current, map);

@@ -15,31 +15,30 @@ def console(im, I, s):
     c = r.poly([(832, 1090), (832, 916), (844, 905), (1202, 905), (1214, 916), (1214, 1090)]); r.slab(c, "steel", 3.6, 4, base=5, dent=1.4); r.slab(r.rim(c, 3.6, 5.0), "brass", 1.2, .8, dent=0)
     r.carve(r.box(X+13, 964, 674, 1070, cut=6), 4.5, 3); r.carve(r.box(839, 999, 1207, 1056, cut=6), 5, 3)
     for x, y in ((X+9, 1072), (X+9, 962), (1398, 1072), (1398, 936), (846, 1068), (1200, 1068)): r.rivet(x, y, 3)
-    for q in ([(870, 1066), (1000, 1066), (1023, 1072), (1046, 1066), (1176, 1066)],): l = r.line(q, 1.6); r.glow(l, (255, 104, 24), .75, 3)
     # the wheel of the portrait
     px, py = 750, 1002; r.slab(r.disc(px, py, 76), "steel", 9, 6, base=5, dent=1.2); r.slab(r.disc(px, py, 74.5, 72.4), "brass", 12, 1.2, base=3, dent=0); r.carve(r.disc(px, py, 69.5), 6, 2.5); r.slab(r.disc(px, py, 61.5, 58), "brass", 7, 1.8, base=5, dent=.1)
     for a in range(0, 360, 60): t = math.radians(a+30); r.slab(r.star(px+73.4*math.cos(t), py+73.4*math.sin(t), 5, 4, t), "brass", 13, 2.2, base=3, dent=0)
     lay(im, r.picture(shadow=16, ember=.8), (x0, y0))
-    pie_ring(im, px, py, 68, 63.4, s["xp"], (255, 170, 62)); p = disc_pic(I["portrait"], 116); lay(im, p, (px-58, py-58)); sh = Image.new("RGBA", (124, 124)); d = ImageDraw.Draw(sh); d.ellipse([3, 3, 120, 120], outline=(0, 0, 0, 170), width=4); lay(im, sh.filter(ImageFilter.GaussianBlur(2)), (px-62, py-62)); level(im, px, py+66, s["level"], 17)
+    pie_ring(im, px, py, 68, 63.4, s["xp"], (255, 170, 62)); p = disc_pic(I["portrait"], 116, bool(s.get("dead"))); lay(im, p, (px-58, py-58)); sh = Image.new("RGBA", (124, 124)); d = ImageDraw.Draw(sh); d.ellipse([3, 3, 120, 120], outline=(0, 0, 0, 170), width=4); lay(im, sh.filter(ImageFilter.GaussianBlur(2)), (px-62, py-62)); level(im, px, py+66, s["level"], 17); s.get("dead") and write(im, (px, py), str(s["dead"]), "strong", 52, (255, 246, 228), "mm", 3)
     # stats
     for i, (k, v, up) in enumerate(s["stats"]): x = X+21+66*(i % 2); y = 972+24*(i//2); lay(im, sign(k, 15), (x-4, y-2)); write(im, (x+21, y+9), v, "strong", 15, (150, 232, 120) if up else PARCH, "lm", 1)
     # abilities
-    a = s["passive"]; icon(im, I[a[0]], 842, 932, 44, "steel"); write(im, (887, 978), str(a[1]), "strong", 16, (255, 226, 150), "rb", 2)
+    a = s["passive"]; icon(im, I.get(a[0]), 842, 932, 44, "steel"); write(im, (887, 978), str(a[1]), "strong", 16, (255, 226, 150), "rb", 2)
     for i, (k, n, st, sec, share, ch) in enumerate(s["abilities"]):
         x = 899+77*i; icon(im, I[n], x, 914, 70, "brass" if st != "locked" else "steel", st, share, (255, 140, 40) if st == "ready" and ch == "lit" else None, None, wide=4, cut=7)
         if sec: write(im, (x+35, 948), sec, "strong", 30, (255, 246, 228), "mm", 3)
-        if st == "locked": lay(im, sign("lock", 24, "steel"), (x+19, 932)); write(im, (x+35, 972), ch, "strong", 13, (222, 214, 196), "mm", 2)
+        if st == "locked" and ch: lay(im, sign("lock", 24, "steel"), (x+19, 932)); write(im, (x+35, 972), ch, "strong", 13, (222, 214, 196), "mm", 2)
         key(im, x-6, 971, k, 21, st != "locked")
         if isinstance(ch, tuple):
             for j in range(ch[1]): b = badge(9, "brass"); q = (x+56-j*18, 977); lay(im, b, (q[0]-b.width/2, q[1]-b.height/2)); g = Image.new("RGBA", (16, 16)); ImageDraw.Draw(g).ellipse([2, 2, 13, 13], fill=(120, 214, 255, 255) if ch[1]-1-j < ch[0] else (24, 26, 32, 255)); lay(im, g.filter(ImageFilter.GaussianBlur(.6)), (q[0]-8, q[1]-8))
     # life and the layers of his spec
     b = bar(360, 26, s["hp"]/s["max"], (66, 176, 62), s["was"]/s["max"], s.get("shield", 0)/s["max"], 100, s["max"]); lay(im, b, (843, 1002)); write(im, (1023, 1015), f"{s['hp']} / {s['max']}", "strong", 18, (255, 255, 246), "mm", 2); write(im, (1198, 1015), s["regen"], "text", 13, (206, 236, 190), "rm", 2)
-    n, full = s["layers"]; g = 3; w = (360-g*(full-1))/full
-    for i in range(full): lay(im, bar(int(w), 14, 1, (232, 168, 60) if i < n else (30, 32, 38), gloss=1 if i < n else .2), (843+i*(w+g), 1033))
-    write(im, (1023, 1040), s["layer text"], "strong", 12, (255, 246, 222), "mm", 2)
+    n, full = s["layers"]; g = 3; w = (360-g*(full-1))/max(full, 1)
+    for i in range(full): lay(im, bar(int(w), 12, 1, (232, 168, 60) if i < n else (30, 32, 38), gloss=1 if i < n else .2), (843+i*(w+g), 1035))
+    write(im, (1023, 1066), s["layer text"], "strong", 13, (240, 210, 140), "mm", 1)
     # items, gold, recall
     for i, it in enumerate(s["items"]):
-        x = 1231+54*(i % 3); y = 930+54*(i//3); n, share, sec, count = it; icon(im, I.get(n), x, y, 46, "steel", "cool" if share else "ready", share, None, sec, wide=3, cut=5); write(im, (x+2, y+1), str(i+1), "strong", 12, (255, 222, 160) if n else (110, 108, 104), "la", 2)
+        x = 1231+54*(i % 3); y = 930+54*(i//3); n, share, sec, count = it; icon(im, I.get(n), x, y, 46, "steel", "cool" if share else "ready", share, None, sec, wide=3, cut=5)
         if count: write(im, (x+44, y+46), count, "strong", 13, (255, 240, 200), "rb", 2)
     lay(im, button(110, 32), (1231-14, 1040-14)); lay(im, coin(24), (1233, 1040)); write(im, (1264, 1056.5), s["gold"], "strong", 20, (255, 224, 120), "lm", 2); write(im, (1335, 1057), "P", "strong", 13, (255, 236, 200), "rm", 1); lay(im, button(38, 32, "steel"), (1351-14, 1040-14)); lay(im, sign("home", 20), (1356, 1042)); write(im, (1388, 1073), "B", "strong", 11, PARCH, "rb", 1)
     for i, (n, share, t, good) in enumerate(s["buffs"]): x = 846+46*i; portrait(im, I[n], x+14, 876, 32, "brass" if good else "ember", 3); pie_ring(im, x+14, 876, 19.6, 17.4, share, (255, 196, 90) if good else (255, 84, 60)); write(im, (x+30, 899), t, "strong", 17, (255, 246, 226), "rb", 3)
@@ -52,13 +51,18 @@ def apart(p, gap, w, h):
                 if l < gap: v = v/max(l, 1e-6)*(gap-l)*.5; p[i] += v; p[j] -= v
         p = np.clip(p, 13, (w-13, h-13))
     return p
+@lru_cache(8)
+def tower(own, core):
+    """On the small map: a plain shape in the colour of the team with a dark edge. The core is a square on its point."""
+    k = 6; n = 20 if core else 16; g = Image.new("RGBA", (n*k, n*k)); d = ImageDraw.Draw(g); c = (110, 176, 255, 255) if own else (255, 104, 84, 255); q = [(.5, .04), (.96, .5), (.5, .96), (.04, .5)] if core else [(.12, .10), (.32, .10), (.32, .24), (.42, .24), (.42, .10), (.58, .10), (.58, .24), (.68, .24), (.68, .10), (.88, .10), (.88, .42), (.76, .50), (.80, .92), (.20, .92), (.24, .50), (.12, .42)]
+    p = [(x*n*k, y*n*k) for x, y in q]; d.line(p+p[:2], fill=(8, 10, 16, 255), width=int(3.2*k), joint="curve"); d.polygon(p, fill=c); return g.resize((n, n), Image.LANCZOS)
 def corner(im, I, s):
     x, y, w, h = 1536, 856, 360, 200
     place(im, panel(w+24, h+24, "dark", cut=12, corner=46, lift=8, seed=9), x-12, y-12+12); y += 12; m = smallmap.picture(w, h); d = ImageDraw.Draw(m)
     fog = Image.new("L", (w, h), 120); f = ImageDraw.Draw(fog)
     for q in s["sees"]: a, b = smallmap.at(*q[:2]); r = q[2]*w/144; f.ellipse([a-r, b-r, a+r, b+r], fill=0)
     k = Image.new("RGBA", (w, h), (5, 8, 14, 0)); k.putalpha(fog.filter(ImageFilter.GaussianBlur(5))); m.alpha_composite(k); lay(im, m, (x, y))
-    for (a, b, t) in s["gates"]: q = smallmap.at(a, b); g = sign("gate" if abs(a) < 60 else "anvil", 14 if abs(a) < 60 else 17, "blue" if t else "red"); c = np.asarray(g, "f4").copy(); c[..., :3] = np.clip(c[..., :3]*(1.5 if t else 1.35)+(10, 30, 60) if t else c[..., :3]*1.4+(60, 16, 10), 0, 255); g = Image.fromarray(c.astype("u1")); lay(im, g, (x+q[0]-g.width/2, y+q[1]-g.height/2))
+    for (a, b, t) in s["gates"]: q = smallmap.at(a, b); g = tower(t, abs(a) > 60); lay(im, g, (x+q[0]-g.width/2, y+q[1]-g.height/2))
     d = ImageDraw.Draw(im)
     for a, b, t in s["minions"]: q = smallmap.at(a, b); d.rectangle([x+q[0]-2, y+q[1]-2, x+q[0]+2, y+q[1]+2], fill=BLUE if t else RED, outline=(8, 8, 10))
     true = np.array([smallmap.at(a, b) for _, a, b, _ in s["heads"]], float); p = apart(true, 25, w, h)
@@ -74,7 +78,7 @@ def score(im, I, s):
     X_ = 1536; place(im, panel(392, 38, "dark", cut=9, seed=31, lift=6), X_, -4); x = X_+18
     write(im, (x, 16), str(s["score"][0]), "strong", 21, BLUE, "lm", 1); write(im, (x+32, 16), "vs", "text", 12, QUIET, "lm", 1); write(im, (x+54, 16), str(s["score"][1]), "strong", 21, RED, "lm", 1); lay(im, sign("swords", 18), (x+96, 3)); write(im, (x+122, 16), s["kda"], "strong", 17, PARCH, "lm", 1); lay(im, sign("farm", 17), (x+200, 3)); write(im, (x+224, 16), s["farm"], "strong", 17, PARCH, "lm", 1); write(im, (X_+376, 16), s["clock"], "strong", 21, (255, 246, 226), "rm", 1)
     for i, (a, helps, b, ours) in enumerate(s["feed"]):
-        y = 50+48*i; w = 176+30*len(helps); x = 1912-w; g = np.linspace(0, 1, w)[None, :, None]; q = np.dstack([np.broadcast_to(np.array([18, 46, 92] if ours else [104, 26, 20], "f4")*(.55+.6*g), (38, w, 3)), np.broadcast_to(235*np.clip(g*2.6, 0, 1), (38, w, 1))]).astype("u1"); lay(im, Image.fromarray(q, "RGBA"), (x, y))
+        y = 50+48*i; w = 176+30*len(helps); x = 1912-w; g = np.linspace(0, 1, w)[None, :, None]; place(im, panel(w-22, 30, "dark", cut=6, trim=False, lift=4, seed=36), x, y+4)
         portrait(im, I[b], 1912-22, y+19, 40, "red" if ours else "blue", 3, RED if ours else BLUE, True); lay(im, sign("swords", 22), (1912-22-58-13, y+4)); X2 = 1912-22-112
         portrait(im, I[a], X2, y+19, 40, "blue" if ours else "red", 3, BLUE if ours else RED)
         for j, n in enumerate(helps): portrait(im, I[n], X2-40-30*j, y+23, 24, "blue" if ours else "red", 2, BLUE if ours else RED)
@@ -98,7 +102,8 @@ def ground_ring(im, x, y, r, colour, wide=2.5, power=1.):
     for q, a in ((m.filter(ImageFilter.GaussianBlur(4)), 1.3*power), (m, power)): c = Image.new("RGBA", (n, n), (*colour, 0)); c.putalpha(q.point(lambda v: min(255, int(v*a)))); lay(im, c, (x-n/2, y-n/2))
 def own_area(im, x, y, r): ground_ring(im, x, y, r, (236, 232, 214), 1.3, .42)
 def danger(im, x, y, r, share=1.):
-    """Only what an enemy is about to hit: filled, with a hard red edge. The fill grows until it lands."""
-    k = 2; n = int(r*2+30); c = np.zeros((n, n, 4), "f4"); yy, xx = np.mgrid[0:n, 0:n]-n/2+.5; d = np.hypot(xx, yy/.819); c[..., :3] = (232, 34, 22); c[..., 3] = 78*np.clip(r-d, 0, 1)+46*np.clip(r*share-d, 0, 1)+245*np.clip(2.4-abs(d-r), 0, 1)+90*np.clip(1-abs(d-r*share), 0, 1); lay(im, Image.fromarray(np.clip(c, 0, 255).astype("u1"), "RGBA"), (x-n/2, y-n/2))
+    """Only what an enemy is about to hit: filled, a thick red edge with a dark line round it. A brighter fill runs round like a clock: when it is whole, it lands."""
+    k = 2; n = int(r*2+30); yy, xx = np.mgrid[0:n, 0:n]-n/2+.5; d = np.hypot(xx, yy/.819); t = (np.arctan2(xx, -yy)/(2*math.pi)) % 1; on = np.clip(r-d, 0, 1); hot = on*(t < share); edge = np.clip(3.4-abs(d-r+1.5), 0, 1); dark = np.clip(2.6-abs(d-r-3.2), 0, 1); hand = on*np.exp(-((((t-share+.5) % 1)-.5)*d*2*math.pi/1.6)**2)*(d < r-3)
+    a = np.zeros((n, n, 4), "f4"); a[..., :3] = (226, 28, 18); a[..., 3] = 44*on+96*hot; m = np.clip(hand*.8, 0, 1)[..., None]; a = a*(1-m)+np.array([255, 150, 120, 235])*m; m = dark[..., None]; a = a*(1-m)+np.array([30, 4, 4, 225])*m; m = edge[..., None]; a = a*(1-m)+np.array([255, 52, 34, 255])*m; lay(im, Image.fromarray(np.clip(a, 0, 255).astype("u1"), "RGBA"), (x-n/2, y-n/2))
 def number(im, x, y, s, kind="hit"):
     c, g, size = {"hit": ((255, 236, 200), (255, 150, 60), 24), "crit": ((255, 240, 170), (255, 96, 24), 40), "gold": ((255, 236, 140), (240, 180, 50), 20), "hurt": ((255, 120, 100), (226, 40, 30), 22)}[kind]; write(im, (x, y), s, "show", size, c, "mm", 3, gradient=g)

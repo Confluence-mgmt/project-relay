@@ -46,7 +46,7 @@ def draw(im, I, s):
             ks = KINDS[j][1].split(); heading(im, x+8, y, KINDS[j][0], c*len(ks)-24); [cell(k, x+c*i, y+18) for i, k in enumerate(ks)]
         y += 110
     x = mx+16; heading(im, x+8, y, "Boots", c*4-24); [cell(k, x+c*i, y+18) for i, k in enumerate("iron_soles still_soles quick_soles clear_soles".split())]; y += 108
-    for t, q in (("Middle parts", "stone_maul great_heart ring_coat warded_cloak sworn_hammer red_axe tall_candle ash_page twin_string leech_tooth fine_needle"), ("Parts", "iron_spike glow_shard heart_stone plate_scrap woven_charm sandals glass_bead sand_glass quick_string")):
+    for t, q in (("Components", "stone_maul great_heart ring_coat warded_cloak sworn_hammer red_axe tall_candle ash_page twin_string leech_tooth fine_needle"), ("Basic components", "iron_spike glow_shard heart_stone plate_scrap woven_charm sandals glass_bead sand_glass quick_string")):
         heading(im, mx+22, y, t, mw-60)
         for i, k in enumerate(q.split()): xx = mx+15+56*i; can = gold >= s["pay"].get(k, P[k]); icon(im, I[k], xx+7, y+19, 42, "brass" if can else "steel", "ready" if can else "poor", wide=3); price(im, xx+28, y+75, s["pay"].get(k, P[k]), can, 13); k in own and lay(im, tick(), (xx+36, y+11))
         y += 98
@@ -57,7 +57,7 @@ def draw(im, I, s):
     for i, t in enumerate(s["passive"][1]): write(im, (rx+20, y+27+20*i), t, "text", 14.5 if False else 15, (212, 206, 190), "lm", 1)
     y += 27+20*len(s["passive"][1])+8; heading(im, rx+20, y, "Built from", rw-40); d = ImageDraw.Draw(im); ty = y+20; cx = rx+rw/2
     L = lambda q: (d.line(q, fill=(16, 12, 9, 255), width=5), d.line(q, fill=(186, 134, 66, 255), width=2)); have = list(s["have"]); wide = lambda k: max(1, sum(wide(c) for c in s["from"].get(k, [])))
-    step = min(92, (rw-24)/wide(k)); rows = (ty+6, ty+118, ty+222); size = (60, 50, 44)
+    step = min(92, (rw-24)/wide(k)); rows = (ty+2, ty+108, ty+206); size = (56, 48, 42)
     def grow(k, x0, deep):
         """The parts share the width by how many ends they have. Returns the middle of this one."""
         got = deep and k in have; got and have.remove(k); x = x0+wide(k)*step/2; kids = [] if got and deep > 1 else s["from"].get(k, []); at = x0; mid = []
@@ -65,18 +65,24 @@ def draw(im, I, s):
         if mid: x = (mid[0]+mid[-1])/2; y0, y1 = rows[deep]+size[deep]+27, rows[deep+1]-5; ym = (y0+y1)/2; L([(x, y0), (x, ym)]); len(mid) > 1 and L([(mid[0], ym), (mid[-1], ym)]); [L([(m, ym), (m, y1)]) for m in mid]
         z = size[deep]; y = rows[deep]; pay = s["left"] if not deep else s["pay"].get(k, P[k]); icon(im, I[k], int(x-z/2), int(y), z, "brass" if got else "steel", "ready", glow=(96, 210, 90) if got else None, wide=3); (lay(im, tick(), (x+z/2-13, y-7)), write(im, (x, y+z+13), "have", "strong", 13, (150, 226, 122), "mm", 1)) if got else price(im, x, y+z+13, pay, gold >= pay, 14); return x
     grow(k, rx+(rw-wide(k)*step)/2, 0)
+    # the sum, so that nobody wonders where the rest of the price comes from
+    have = list(s["have"]); need = [to_pay(c, P, s["from"], have) for c in s["from"][k]]; join_ = s["left"]-sum(need); yy = ty+316; write(im, (rx+20, yy), "Components", "text", 14, QUIET, "lm", 1); write(im, (rx+rw-20, yy), f"{sum(need):,}", "strong", 14, PARCH, "rm", 1); write(im, (rx+20, yy+20), "Combining", "text", 14, QUIET, "lm", 1); write(im, (rx+rw-20, yy+20), f"{join_:,}", "strong", 14, PARCH, "rm", 1)
     # the foot: what he owns, take back, sell, pay
     fy = Y+H-78; write(im, (X+30, fy+18), "Your items", "show", 19, (240, 206, 140), "lm", 1); write(im, (X+30, fy+40), "right click sells", "text", 13, QUIET, "lm", 1)
-    for i, q in enumerate(s["bag"]): x = X+160+58*i; icon(im, I.get(q), x, fy+4, 48, "steel", wide=3); write(im, (x+2, fy+5), str(i+1), "strong", 12, (255, 222, 160) if q else (104, 102, 98), "la", 2)
+    for i, q in enumerate(s["bag"]): x = X+160+58*i; icon(im, I.get(q), x, fy+4, 48, "steel", wide=3)
     x = X+524; lay(im, button(126, 40, "steel"), (x-14, fy+8-14)); lay(im, coin(18), (x+10, fy+15)); write(im, (x+76, fy+28.5), "Sell", "show", 20, PARCH, "mm", 1); x += 140; lay(im, button(126, 40, "steel"), (x-14, fy+8-14)); lay(im, sign("undo", 18), (x+10, fy+14)); write(im, (x+74, fy+28.5), "Undo", "show", 20, PARCH, "mm", 1); key(im, x+100, fy+17, "Z", 20)
-    lay(im, coin(34), (X+W-560+30, fy+7)); write(im, (X+W-486, fy+28), f"{gold:,}", "strong", 30, (255, 224, 120), "lm", 2); lay(im, button(366, 54), (rx-14, fy+1-14)); write(im, (rx+142, fy+27), "Buy what is left", "show", 26, (255, 246, 226), "mm", 2); lay(im, coin(26), (rx+256, fy+10)); write(im, (rx+290, fy+28), f"{s['left']:,}", "strong", 24, (255, 232, 140), "lm", 2)
+    lay(im, coin(34), (X+W-560+30, fy+7)); write(im, (X+W-486, fy+28), f"{gold:,}", "strong", 30, (255, 224, 120), "lm", 2); lay(im, button(366, 54), (rx-14, fy+1-14)); write(im, (rx+122, fy+27), "Buy", "show", 28, (255, 246, 226), "mm", 2); lay(im, coin(26), (rx+170, fy+10)); write(im, (rx+206, fy+28), f"{s['left']:,}", "strong", 24, (255, 232, 140), "lm", 2)
+def to_pay(k, price, parts, have):
+    """What is left of the price of k when what he has goes into it. Takes it out of have, so that nothing counts twice."""
+    if k in have: have.remove(k); return 0
+    kids = parts.get(k, []); return price[k]-sum(price[c]-to_pay(c, price, parts, have) for c in kids)
 WORDS = dict(all="Everything", ad="Attack damage", ap="Ability power", health="Health", armor="Armor", mr="Magic resist", **{"as": "Attack speed"}, crit="Crit chance", life="Lifesteal", haste="Haste", move="Move speed")
 def pointer(im, x, y):
     """Our own mouse: a brass arrowhead."""
     k = 4; g = Image.new("RGBA", (34*k, 40*k)); d = ImageDraw.Draw(g); q = [(3, 3), (27, 17), (16, 20), (11, 31)]; d.polygon([(a*k, b*k) for a, b in q], fill=(20, 14, 8, 255)); d.polygon([(a*k, b*k) for a, b in ((5.5, 6), (23, 16.4), (14.6, 18.6), (10.6, 27))], fill=(238, 190, 104, 255)); d.polygon([(a*k, b*k) for a, b in ((5.5, 6), (14.6, 18.6), (10.6, 27))], fill=(176, 120, 52, 255)); lay(im, g.resize((34, 40), Image.LANCZOS), (x-4, y-4))
 def tip(im, I, k, x, y, s, stat, into):
     """What stands under the mouse: the part, what it gives, and what it goes into."""
-    w, h = max(300, 36+43*len(into)), 142; place(im, panel(w, h, "dark", cut=7, lift=5, seed=77), x, y); write(im, (x+18, y+22), NAMES[k], "show", 21, (255, 236, 200), "lm", 1); write(im, (x+w-18, y+23), f"{s['prices'][k]:,}", "strong", 16, (255, 216, 108), "rm", 1); lay(im, sign(stat[0], 15), (x+14, y+34)); write(im, (x+40, y+46), stat[1], "strong", 14, PARCH, "lm", 1); write(im, (x+18, y+72), "Builds into", "text", 13, QUIET, "lm", 1); [icon(im, I[q], x+18+43*i, y+88, 36, "steel", wide=2) for i, q in enumerate(into)]
+    rows_ = -(-len(into)//7); w, h = 336, 100+44*rows_; place(im, panel(w, h, "dark", cut=7, lift=5, seed=77), x, y); write(im, (x+18, y+22), NAMES[k], "show", 21, (255, 236, 200), "lm", 1); write(im, (x+w-18, y+23), f"{s['prices'][k]:,}", "strong", 16, (255, 216, 108), "rm", 1); lay(im, sign(stat[0], 15), (x+14, y+34)); write(im, (x+40, y+46), stat[1], "strong", 14, PARCH, "lm", 1); write(im, (x+18, y+72), "Builds into", "text", 13, QUIET, "lm", 1); [icon(im, I[q], x+18+43*(i % 7), y+88+44*(i//7), 36, "steel", wide=2) for i, q in enumerate(into)]
 def word(im, i, X=150, Y=34):
     """The word for a filter sign, under the mouse."""
     k = list(WORDS)[i]; x = X+326+226+35*i+15; w = int(font("strong", 14).getlength(WORDS[k]))+24; place(im, panel(w, 28, "dark", cut=5, lift=4, seed=78), x-w//2, Y+56); write(im, (x, Y+70.5), WORDS[k], "strong", 14, PARCH, "mm", 1); pointer(im, x+2, Y+36)

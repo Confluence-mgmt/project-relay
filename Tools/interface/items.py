@@ -100,20 +100,16 @@ def heart(k=1.): t = np.linspace(0, 2*np.pi, 40)[:-1]; return np.column_stack([1
 
 # ---- the eleven parts --------------------------------------------------------------------------------------------------------
 def iron_spike():
-    """A big square nail."""
-    T = 42; q = lambda x, z: rot("y", T) @ A((x, 0, z)); P, F = lathe([(-1.12, .015), (-.70, .17), (.55, .20), (.62, .20)], n=4); P = np.stack([P[:, 1], P[:, 2], P[:, 0]], 1) @ rot("z", 20).T; add(put(P, turn=T), F, "iron", 2.3, flat=True)
-    B((.74, .62, .20), "iron", q(0, .72), T, edge=.35, tint=2.6, rough=.02); B((.50, .44, .10), "iron", q(0, .86), T, edge=.5, tint=2.2, rough=.03)
+    """The head of a spear on a broken shaft."""
+    T = 40; q = lambda x, z: tuple(rot("y", T) @ A((x, 0, z))); sword([q(0, -.16)[::2], q(0, .40)[::2], q(0, 1.18)[::2]], [.16, .36, .30, .01], "iron", depth=.14, fuller=False, tint=2.2, edge="steel"); L([(-.24, .11), (-.20, .16), (.14, .13), (.18, .09)], "iron", q(0, -.26), T, n=20, tint=1.9); tube([q(0, -.40), q(0, -.8), q(.01, -1.10)], .095, "wood", n=10, tint=1.6); [spike(q(x, -1.04), q(x*1.3, -1.04-h), .045, "wood", n=5, tint=2.) for x, h in ((-.05, .20), (.03, .28), (.07, .13))]; [L([(-.03, .10), (0, .13), (.03, .10)], "leather", q(0, z), T, n=16, tint=2.4) for z in (-.52, -.62, -.72)]
 def glow_shard():
     G = "gem:.42,.10,.95,1.6"; gem(.40, G, (0, 0, .08), 6, 2.25, turn=14); gem(.24, G, (-.48, .1, -.25), 5, 2.2, turn=-22); gem(.21, G, (.50, -.05, -.30), 5, 2.3, turn=36); gem(.13, G, (.16, -.3, -.55), 5, 2.0, turn=24); B((1.15, .8, .42), "rock", (0, .1, -.80), edge=.5, rough=.10)
 def heart_stone():
-    plate(heart(.80), .20, "gem:.95,.03,.07,.85", inset=.17, ridge=.16, fine=0, flat=False); P = heart(.94); tube([(x, .04, z) for x, z in np.vstack([P[::3], P[:1]])], .075, "bronze", n=90); [B((.15, .2, .30), "gold", (x, -.10, z), t, edge=.3) for x, z, t in ((-.70, -.05, -22), (.70, -.05, 22), (0, -.90, 90))]
+    """A ruby in a claw of gold."""
+    gem(.66, "gem:.95,.03,.07,1.1", (0, 0, .06), 8, 1.25, top=.62, squash=.8); [tube([(x, -.1, -.86), (x*3.4, -.42, -.56), (x*3.9, -.50, -.22)], [.09, .075, .03], "gold", n=18) for x in (-.14, 0, .14)]; L([(-.10, .30), (0, .36), (.10, .26)], "gold", (0, 0, -.88), n=24)
 def plate_scrap():
-    """A torn shoulder piece: three curved plates one under the other."""
-    for i, (r, z) in enumerate(((.98, -.50), (.86, -.16), (.70, .20))):
-        n, m = 25, 9; P = []; a = np.linspace(-1.28, 1.28, n)
-        for j in range(m): t = j/(m-1); P += [(r*(1+.05*t)*math.sin(x), -r*.62*math.cos(x)-.05*t, z+.62*math.cos(x*.9)*.55-.36*t-(.10*abs(math.sin(x*7+i)) if j == m-1 and i == 0 else 0)) for x in a]
-        F = [[j*n+k, (j+1)*n+k, (j+1)*n+k+1, j*n+k+1] for j in range(m-1) for k in range(n-1)]; add(P, F, "steel", tint=1.25-.08*i, rough=.012); tube([P[(m-1)*n+k] for k in range(n)], .035 if i else .02, "steel", n=60, tint=1.7); tube([P[k] for k in range(n)], .03, "gold", n=60) if i == 2 else None; rivets([A(P[4*n+k])*A((1.03, 1.05, 1)) for k in (3, n-4)], .06)
-    ball(.34, "steel", (0, -.12, .60), s=(1.5, 1.2, .62), tint=1.35)
+    """A breastplate, dented and torn at the hem."""
+    plate([(-.44, .84), (-.20, .62), (0, .56), (.20, .62), (.44, .84), (.70, .62), (.60, .16), (.62, -.50), (.44, -.62), (.36, -.86), (.12, -.68), (-.06, -.94), (-.26, -.70), (-.50, -.80), (-.62, -.46), (-.60, .16), (-.70, .62)], .18, "steel", inset=.13, ridge=.22, tint=1.45); sword([(0, .50), (0, -.1), (0, -.66)], [.02, .045, .02], "steel", depth=.46, fuller=False, tint=1.7); [strap([(s*.50, -.16, .70), (s*.58, -.02, .92), (s*.40, .2, 1.0)], .09, .04, "leather", side=(1, 0, 0), n=14, tint=2.2) for s in (-1, 1)]; rivets([(s*.50, -.24, z) for s in (-1, 1) for z in (.56, -.34)], .07); [sword([(x, z), (x+.16, z-.07), (x+.30, z-.20)], [.004, .025, .004], "night", depth=.42, fuller=False, edge="night") for x, z in ((.10, .24), (.16, .10))]
 def woven_charm():
     """A charm to hang over a bed: a hoop, a woven net, three feathers."""
     c = A((0, 0, .32)); ring(.62, .075, "leather", c, tint=2.4); n = 9
@@ -132,10 +128,8 @@ def shoe(m="leather", trim="gold", tall=0., wing=None, at=(0, 0, 0)):
     a = np.linspace(-.62, .90, 14); strap([(x+at[0], at[1], -.88+(max(0, x-.55)**2)*.5) for x in a], .34, .07, "night", n=20, tint=1.6)
     L([(-.07, .40), (-.04, .45), (.04, .455), (.07, .41)], trim, (at[0]-.30, at[1], at[2]+h-.03), n=30)
 def sandals():
-    a = np.linspace(-.85, .85, 9)
-    for dx, dz, y in ((-.10, .28, .35), (.10, -.28, -.3)):
-        o = [(-.86, -.12), (-.70, -.24), (-.1, -.20), (.45, -.29), (.84, -.10), (.80, .16), (.40, .26), (-.1, .15), (-.70, .22), (-.88, .08)]; plate([(x+dx, z+dz) for x, z in o], .10, "wood", inset=.05, fine=3, at=(0, y, 0), turn=-14); plate([(x*.9+dx, z*.86+dz) for x, z in o], .13, "leather", inset=.05, fine=3, at=(0, y-.02, 0), turn=-14, tint=1.8)
-        for x0, x1 in ((.42, .12), (-.45, -.20)): q = [put(A([(x0+dx, y-.12, dz-.26)]), turn=-14)[0], put(A([((x0+x1)/2+dx, y-.42, dz)]), turn=-14)[0], put(A([(x1+dx, y-.12, dz+.22)]), turn=-14)[0]]; strap(q, .085, .035, "leather", n=20, side=(1, 0, 0), tint=1.3); ball(.07, "gold", q[1]+A((0, -.05, 0)))
+    """One plain low shoe, laced."""
+    shoe("leather", "leather", tall=-.60); [strap([(x-.10, -.26, z-.02), (x+.05, -.20, z+.10), (x+.20, .10, z+.04)], .045, .03, "bone", side=(.6, 0, .6), n=12, tint=1.4) for x, z in ((.06, -.30), (.24, -.42), (.42, -.50))]; tube([(.08, -.22, -.18), (-.06, -.38, .04), (.10, -.40, .10), (.12, -.24, -.14), (.30, -.42, .06), (.34, -.40, -.08), (.12, -.24, -.18)], .028, "bone", n=50, tint=1.5)
 def glass_bead():
     """Five round glass beads on a cord, white stripes round each."""
     q = [(-.78, .30, .27, "azure"), (-.50, -.22, .33, "crimson"), (.04, -.44, .38, "green"), (.57, -.20, .33, "gold"), (.80, .32, .27, "violet")]; tube([(-.52, .1, .92), (-.80, .05, .55)]+[(x, 0, z) for x, z, _, _ in q]+[(.82, .05, .58), (.50, .1, .92)], .04, "leather", n=60, tint=2.6)
@@ -151,9 +145,9 @@ def fine_needle():
     a, b = A((.80, 0, .92)), A((-.72, 0, -.74)); spike(a, b, .115, "steel", n=9, tint=2.0); ring(.17, .06, "steel", (.87, 0, 1.0), turn=43, squash=1.7, tint=1.9); L([(-.05, .13), (0, .18), (.05, .13)], "gold", (.66, 0, .77), 43, n=20); L([(-.04, .11), (0, .16), (.04, .11)], "gold", (.50, 0, .59), 43, n=20)
     ball(.17, "gem:.35,.95,.10,1.4", (-.78, -.05, -.90), s=(1, 1, 1.15)); tube([(.92, 0, 1.06), (1.0, -.1, .55), (.70, -.15, .10), (.98, -.1, -.40)], .03, "violet", n=30, tint=2.4)
 def quick_string():
-    """A hank of new bowstring, tied in the middle, a loop at each end."""
-    for i in range(7): x = (i-3)*.085; k = 1-.05*abs(i-3); tube([(x*.4, -.05*(i % 2), 0), (x+.34*k, -.08*(i % 2), .42), (x*1.2+.12, 0, .86*k), (x-.24*k, .05, .50), (x*.4, 0, 0), (x+.24*k, 0, -.50), (x*1.2-.12, -.05, -.86*k), (x-.34*k, -.08*(i % 2), -.42), (x*.4, -.05, 0)], .040, "bone", n=90, tint=1.25 if i % 2 else 1.05)
-    [L([(-.05, .20), (0, .24), (.05, .20)], "crimson", (0, -.02, z), n=20, tint=1.6) for z in (-.13, -.045, .045, .13)]; tube([(.10, -.2, -.02), (.52, -.25, .02), (.80, -.2, -.24)], .036, "bone", n=24); ring(.13, .036, "bone", (.88, -.18, -.38), squash=1.3)
+    """A sling: a fork of wood and a fast string."""
+    tube([(0, 0, -1.08), (0, 0, -.30), (0, 0, -.12)], [.15, .13, .16], "wood", n=16, tint=1.8); [tube([(0, 0, -.20), (s*.26, 0, .10), (s*.52, 0, .36), (s*.56, 0, .84)], [.15, .13, .11, .12], "wood", n=24, tint=1.8) for s in (-1, 1)]; [L([(-.05, .13), (0, .16), (.05, .13)], "leather", (s*.56, 0, .72), n=16, tint=2.4) for s in (-1, 1)]; [L([(-.04, .15), (0, .18), (.04, .15)], "leather", (0, 0, z), n=16, tint=2.4) for z in (-.56, -.68, -.80, -.92)]
+    [tube([(s*.56, -.12, .72), (s*.36, -.40, .56), (s*.13, -.60, .40)], .045, "bone", n=16, tint=1.7) for s in (-1, 1)]; plate([(-.18, .10), (.18, .10), (.20, -.10), (-.20, -.10)], .05, "crimson", at=(0, -.62, .38), inset=.05, tint=1.4); ball(.14, "steel", (0, -.72, .40), tint=1.6)
 def iron_body():
     """The sign of Jinwoo's spec: a chest of iron."""
     plate([(-.40, .86), (-.18, .70), (0, .64), (.18, .70), (.40, .86), (.86, .74), (.98, .38), (.70, .16), (.60, -.30), (.46, -.92), (0, -1.0), (-.46, -.92), (-.60, -.30), (-.70, .16), (-.98, .38), (-.86, .74)], .20, "steel", inset=.14, ridge=.10, fine=2, tint=1.2)
@@ -246,11 +240,11 @@ def hood(m, inner, trim):
 def hushcloak():
     hood("azure", "night", "steel"); tube([(-.24, -.10, .80), (0, -.10, .86), (.24, -.10, .80)], .045, "steel", n=12); [ball(.055, "glow:.35,.8,1,9", (x, -.42, .30), s=(1.7, 1, .6)) for x in (-.16, .16)]; ring(.17, .05, "gold", (0, -.50, -.36)); gem(.12, "gem:.2,.6,1,2", (0, -.52, -.36), 8, 1.1); [strap([(s*.42, -.42, -.40), (s*.2, -.50, -.36), (s*.1, -.50, -.36)], .05, .04, "gold", side=(0, 0, 1), n=10) for s in (-1, 1)]
 def slowheart():
-    """A tortoise from above, a heart on its shell."""
+    """A tortoise from above."""
     G = "green"; [ball(.27, G, (s*.66, .05, z), s=(1.25, .6, .8), tint=1.2) for s in (-1, 1) for z in (.44, -.50)]; ball(.32, G, (0, .02, .96), s=(.85, .7, 1.1), tint=1.35); [ball(.045, "night", (s*.13, -.17, 1.02)) for s in (-1, 1)]; spike((0, .1, -.72), (0, .1, -1.12), .09, G)
     P, F = lathe([(0, .82), (.10, .86), (.22, .80), (.42, .58), (.54, .30), (.58, .02)], n=40); P = np.stack([P[:, 1]*.92, -P[:, 0], P[:, 2]*1.02], 1); add(P, F, "wood", tint=1.2); ring(.80, .075, G, (0, -.08, 0), squash=1.08, tint=1.3)
     for i in range(6): t = i*math.pi/3+math.pi/6; plate([(-.21, -.15), (.21, -.15), (.31, .16), (-.31, .16)], .05, "leather", at=(.57*math.cos(t)*.92, -.34, .57*math.sin(t)), turn=90-math.degrees(t), inset=.05, ridge=.04, tint=(1.9, 1.8, 1.2))
-    plate(heart(.36), .10, "gem:.25,.95,.45,1.6", at=(0, -.60, -.02), inset=.08, ridge=.07)
+    plate([(.31*math.cos(t), .31*math.sin(t)) for t in np.arange(6)*math.pi/3], .07, "leather", at=(0, -.56, 0), inset=.06, ridge=.05, tint=(1.9, 1.8, 1.2))
 def oath_banner():
     tube([(-.62, 0, -1.05), (-.58, 0, 0), (-.54, 0, 1.0)], .055, "wood", n=12); spike((-.54, 0, .92), (-.53, 0, 1.25), .11, "gold", n=8); tube([(-.72, -.05, .84), (.1, -.05, .88), (.86, -.05, .84)], .05, "gold", n=12)
     n, m = 14, 18; P = [(-.60+1.36*i/(n-1), -.06-.09*math.sin(i*.9+j*.25)*j/m, .82-1.45*j/(m-1)-(.30*(1-abs(i/(n-1)-.5)*2) if j > m-3 else 0)) for j in range(m) for i in range(n)]; F = [[j*n+i, j*n+i+1, (j+1)*n+i+1, (j+1)*n+i] for j in range(m-1) for i in range(n-1)]; add(P, F, "azure", tint=1.3)
@@ -260,7 +254,9 @@ def stormstring():
     tube([(-.55, 0, .98), (-.30, -.05, .80), (.42, -.10, .55), (.60, -.12, 0), (.42, -.10, -.55), (-.30, -.05, -.80), (-.55, 0, -.98)], [.035, .06, .095, .10, .095, .06, .035], "bronze", n=70); grip((.60, -.12, .20), (.60, -.12, -.20), .115, pommel=None, wraps=5); z = [.92, .66, .50, .22, .08, -.20, -.38, -.62, -.92]; x = [-.52, -.38, -.60, -.30, -.52, -.26, -.50, -.36, -.52]; [tube([(x[i], -.05, z[i]), ((x[i]+x[i+1])/2, -.05, (z[i]+z[i+1])/2), (x[i+1], -.05, z[i+1])], .035, "glow:1,.86,.25,8", n=6) for i in range(8)]
     [plate([(0, -.02), (.20, .12), (.50, .10), (.20, -.10)], .03, "gold", at=(.44, -.14, s*.52), turn=-s*42, inset=.02) for s in (-1, 1)]; spike((-.30, -.2, .02), (1.02, -.2, .02), .045, "steel", tint=1.5); plate([(0, -.10), (.28, 0), (0, .10), (.06, 0)], .05, "steel", at=(.80, -.2, .02), inset=.02)
 def dead_eye():
-    L([(-.30, .62), (-.24, .80), (-.05, .84), (.10, .78), (.12, .60)], "bronze", axis="y"); L([(-.02, .60), (.14, .58), (.20, .50)], "iron", axis="y", tint=1.6); L([(.05, .52), (.14, .42), (.20, .28), (.22, .02)], "gem:.95,.06,.04,1.1", axis="y"); plate([(0, -.30), (.09, 0), (0, .30), (-.09, 0)], .04, "glow:1,.80,.30,9", at=(0, -.26, 0), inset=.02); [B((.10, .22, .34), "steel", (.88*math.sin(a), -.06, .88*math.cos(a)), math.degrees(a), edge=.3, tint=1.4) for a in (0, math.pi/2, math.pi, -math.pi/2)]; rivets([(.71*math.sin(a), -.12, .71*math.cos(a)) for a in np.arange(8)*math.pi/4+.39], .055, "gold")
+    """A spyglass, pulled out."""
+    T = 52; q = lambda z: tuple(rot("y", T) @ A((0, 0, z))+A((-.04, 0, -.03))); C = lambda z, r, h, m, **k: L([(-h, r*.98), (-h*.9, r), (h*.9, r), (h, r*.98), (h+.005, .02)], m, q(z), T, n=36, **k)
+    C(-.82, .24, .30, "leather", tint=2.); C(-.22, .30, .36, "steel", tint=1.4); C(.52, .37, .44, "leather", tint=2.); [L([(-.07, r), (-.05, r+.06), (.05, r+.06), (.07, r)], "gold", q(z), T, n=36) for z, r in ((-1.10, .25), (-.54, .27), (.10, .34), (.93, .39))]; ring(.30, .05, "gold", q(1.0), lean=90, turn=T); ball(.30, "gem:.95,.10,.05,1.6", q(1.0), s=(1, 1, .8))
 def red_thread():
     R = rot("y", 18); [L([(-.10, .30), (-.08, .56), (.06, .56), (.10, .44), (.11, .02)] if s > 0 else [(-.11, .02), (-.10, .44), (-.06, .56), (.08, .56), (.10, .30)], "wood", R @ A((0, 0, s*.66)), 18, tint=1.3) for s in (-1, 1)]; [L([(-.06, .40), (0, .47), (.06, .40)], "crimson", R @ A((0, 0, z)), 18+4*math.sin(z*40), tint=1.5 if i % 2 else 1.1) for i, z in enumerate(np.linspace(-.50, .50, 11))]
     tube([(.30, -.38, -.20), (.70, -.45, -.05), (.92, -.4, -.50), (.50, -.45, -.85), (-.1, -.5, -.75), (-.55, -.5, -.95)], .035, "glow:.95,.04,.05,1.6", n=60); spike((-.95, -.52, .75), (.55, -.62, -.62), .06, "steel", n=8, tint=1.6); ring(.09, .03, "steel", (-.98, -.52, .82), turn=-40, squash=1.6)
@@ -290,33 +286,32 @@ def cinderbook():
     for x, z in ((.48, .66), (.48, -.66), (-.48, .66), (-.48, -.66)): b((.30, .14, .32), (x, -.26, z), "gold", edge=.4)
     P = [W([(.32*math.cos(a), -.32, .32*math.sin(a)*1.1)])[0] for a in np.linspace(0, 2*math.pi, 9)]; tube(P, .05, "gold", n=50); F_ = [(0, -.26), (.17, -.12), (.15, .08), (.05, .30), (.02, .12), (-.08, .16), (-.16, -.06), (-.12, -.20)]; Q = put(A([(0, 0, 0)])); c = W([(0, -.34, 0)])[0]; plate(F_, .06, "glow:1,.38,.05,7", at=c, turn=T, inset=.03, k=1.05); [ball(.03, "glow:1,.5,.1,10", p) for p in ((.55, -.6, .95), (.30, -.6, 1.02), (.75, -.6, .72), (-.10, -.5, .98))]
 def hollow_star():
-    """A star with nothing in its middle."""
-    a = np.arange(8)*math.pi/4; [plate([(-.24, .30), (0, 1.12 if i % 2 == 0 else .72), (.24, .30), (0, .22)], .13, "violet" if i % 2 else "azure", at=(0, 0, 0), turn=45*i, inset=.09, ridge=.08, tint=2.2) for i in range(8)]; ring(.42, .11, "steel", tint=1.8); ring(.42, .05, "gold", (0, -.11, 0)); ball(.30, "night", (0, .12, 0), s=(1, .3, 1), tint=.5); ring(.31, .025, "glow:.65,.55,1,5", (0, -.06, 0))
+    """A star cut out in the middle: only its frame is left."""
+    a = np.arange(10)*math.pi/5; o = [((1.10 if i % 2 == 0 else .50)*math.sin(x), (1.10 if i % 2 == 0 else .50)*math.cos(x)-.06) for i, x in enumerate(a)]; tube([(x, 0, z) for x, z in sum([[o[i], ((o[i][0]*.5+o[(i+1) % 10][0]*.5), (o[i][1]*.5+o[(i+1) % 10][1]*.5))] for i in range(10)], [])+[o[0]]], .02, "gold", n=60)
+    for i in range(10): p, r = A((o[i][0], 0, o[i][1])), A((o[(i+1) % 10][0], 0, o[(i+1) % 10][1])); n_ = (p+r)/2; P, F = sweep(A([p, n_, r]), (0, 1, 0), [.15, .15, .15], [.13, .13, .13], [(-1, 0), (0, 1), (1, 0), (0, -1)]); add(P, F, "gold", flat=True)
+    [ball(.15, "gold", (o[i][0], 0, o[i][1])) for i in range(1, 10, 2)]; [ball(.17, "gem:.35,.55,1,1.4", (o[i][0]*.98, -.05, o[i][1]*.98)) for i in range(0, 10, 2)]
 def frostglass():
-    """A hand mirror, frozen at the edge."""
-    c = .36; t = np.linspace(0, 2*np.pi, 25)[:-1]; plate([(.54*math.cos(x), c+.62*math.sin(x)) for x in t], .04, "ice", inset=.05, tint=1.1); tube([(.60*math.cos(x), 0, c+.68*math.sin(x)) for x in np.linspace(0, 2*np.pi, 25)], .085, "steel", n=80, tint=1.8); grip((0, 0, -.42), (0, 0, -1.0), .10, "azure", "steel")
-    [strap([(x-.16, -.09, z-.20), (x, -.09, z), (x+.16, -.09, z+.20)], [.01, .05, .01], .01, "bone", side=(.7, 0, -.7), tint=1.6, n=10) for x, z in ((-.16, .52), (.02, .44))]
-    I = "gem:.55,.88,1,1.2"; [gem(r, I, (x, -.12, z), 5, 2.4, turn=u) for r, x, z, u in ((.15, -.56, .02, -48), (.11, -.34, -.18, -24), (.17, .54, -.02, 50), (.11, .30, -.20, 22), (.10, .66, .30, 74), (.09, -.68, .28, -72))]
+    """A goblet of ice."""
+    L([(-1.0, .02), (-.98, .48), (-.90, .50), (-.84, .20), (-.70, .09), (-.40, .08), (-.24, .14), (-.12, .36), (.10, .54), (.50, .62), (.80, .60)], "ice", n=9, tint=1.25, flat=True); L([(.62, .56), (.66, .02)], "azure", n=20, tint=1.8); ring(.60, .055, "steel", (0, 0, .80), lean=90, tint=1.9); L([(-.05, .13), (0, .18), (.05, .13)], "steel", (0, 0, -.42), n=16, tint=1.8); I = "gem:.55,.88,1,1.0"
+    [gem(r, I, (x, -.30, z), 5, 2.2, turn=t) for r, x, z, t in ((.15, -.30, .92, -16), (.19, .06, 1.02, 4), (.13, .36, .90, 20))]; [spike((x, -.50, .72), (x, -.52, .72-h), .05, "ice", n=6, tint=1.6) for x, h in ((-.38, .30), (-.20, .46), (.02, .28), (.20, .50), (.40, .32))]
 def ash_veil():
-    """A still pale face under a grey veil. The hem still burns."""
-    hood("steel_cloth", "steel_cloth", "steel_cloth"); ball(.44, "bone", (0, -.16, .24), s=(.82, .74, 1.16), tint=1.25); tube([(0, -.10, -.10), (0, -.10, -.50)], [.20, .24], "bone", tint=1.05, n=8); plate([(-.62, -.50), (0, -.34), (.62, -.50), (.80, -.98), (-.80, -.98)], .12, "violet", at=(0, -.30, 0), inset=.08, ridge=.08, tint=1.5)
-    [tube([(s*.09, -.50, .24), (s*.19, -.49, .205), (s*.28, -.42, .25)], [.012, .030, .012], "night", n=14) for s in (-1, 1)]; tube([(0, -.50, .26), (0, -.56, .08)], [.02, .05], "bone", n=8, tint=1.2); tube([(-.10, -.47, -.05), (0, -.50, -.065), (.10, -.47, -.05)], [.012, .035, .012], "crimson", n=12, tint=1.2)
-    tube([(-.40, -.30, .52), (0, -.54, .56), (.40, -.30, .52)], .045, "gold", n=24); gem(.10, "gem:1,.35,.05,2", (0, -.60, .56), 6, 1.4); [tube([(s*.44, -.40, .30), (s*.60, -.46, -.20), (s*.74, -.50, -.70), (s*.90, -.40, -.98)], .035, "glow:1,.32,.04,5", n=40) for s in (-1, 1)]
+    """An urn, grey smoke rolling out of it."""
+    L([(-1.0, .02), (-.99, .34), (-.90, .36), (-.84, .22), (-.66, .40), (-.40, .58), (-.14, .58), (.06, .42), (.14, .34), (.22, .44), (.27, .44)], "violet", n=40, tint=1.3); [L([(-.04, r), (0, r+.04), (.04, r)], "gold", (0, 0, z), n=40) for z, r in ((-.92, .36), (-.05, .55), (.25, .43))]; [tube([(s*.44, 0, .02), (s*.80, 0, .02), (s*.80, 0, -.34), (s*.52, 0, -.44)], .055, "gold", n=24) for s in (-1, 1)]; plate([(-.13, 0), (0, .20), (.13, 0), (0, -.20)], .04, "gem:1,.35,.05,2", at=(0, -.60, -.30), inset=.05)
+    for x, z, r in ((-.08, .42, .26), (.18, .56, .24), (-.22, .66, .25), (.10, .80, .23), (.36, .84, .17), (-.10, .98, .17), (.24, 1.04, .13), (.46, 1.06, .09)): P, F = lathe([(-r*math.cos(t), max(r*math.sin(t), 1e-3)) for t in np.linspace(0, np.pi, 18)], n=30); P = np.stack([P[:, 1], P[:, 2], P[:, 0]], 1); add(P*(1+.16*noise(P*4+z*9, 5, 2))[:, None]+A((x, .05, z)), outward(P, F), "rock", tint=(4.2, 4.2, 4.7))
 # ---- support -----------------------------------------------------------------------------------------------------------------
 def kind_lantern():
     L([(-.52, .30), (-.30, .44), (.20, .44), (.42, .30)], "gem:1,.62,.18,1.1", n=6); ball(.18, "glow:1,.85,.45,14", (0, -.2, -.05), s=(1, 1, 1.5)); L([(-.20, .30), (-.14, .54), (-.02, .56), (.02, .40)], "bronze", (0, 0, -.60), n=6); L([(0, .56), (.06, .58), (.22, .34), (.40, .12), (.46, .02)], "bronze", (0, 0, .36), n=6); [tube([(.45*math.cos(t), .45*math.sin(t), -.62), (.50*math.cos(t), .50*math.sin(t), -.1), (.45*math.cos(t), .45*math.sin(t), .40)], .045, "gold", n=12) for t in np.arange(6)*math.pi/3]; tube([(-.40, 0, .52), (-.36, 0, .92), (0, 0, 1.10), (.36, 0, .92), (.40, 0, .52)], .045, "iron", n=30, tint=1.8); ball(.08, "gold", (0, -.05, .84)); plate(heart(.12), .05, "gold", at=(0, -.50, -.70), inset=.02)
 def pactstone():
-    """A standing stone with two joined rings on it."""
-    plate([(-.62, -.78), (-.66, .20), (-.52, .72), (-.14, 1.02), (.26, .94), (.58, .60), (.66, .05), (.60, -.78)], .26, "rock", inset=.13, ridge=.03, tint=(2.0, 1.95, 1.9), rough=.03); B((1.62, .86, .30), "rock", (0, 0, -.92), edge=.4, tint=1.4, rough=.05)
-    ring(.31, .085, "gold", (-.19, -.36, .20), lean=5); ring(.31, .085, "steel", (.19, -.41, .20), lean=-5, tint=1.7); [strap([(x, -.33, -.60), (x+.05, -.33, -.48), (x, -.33, -.36)], .03, .02, "night", side=(1, 0, 0), n=8) for x in (-.36, -.12, .12, .36)]
-ALL = [k for k, v in list(globals().items()) if callable(v) and getattr(v, "__code__", None) and v.__code__.co_argcount == 0 and v.__module__ == "__main__" and k not in ("main",)]
-def main():
-    out = Path(sys.argv[1]); size = int((sys.argv[2:] or [512])[0]); samples = int((sys.argv[3:] or [32])[0]); want = sys.argv[4:] or ALL; out.mkdir(parents=True, exist_ok=True)
+    """A heavy signet ring with a green stone."""
+    ring(.60, .15, "gold", (0, 0, -.36), lean=14, squash=1.0); [plate([(s*.10, -.10), (s*.46, .06), (s*.62, -.26), (s*.44, -.50), (s*.30, -.22)][::s], .20, "gold", at=(0, 0, .42), inset=.06, ridge=.04) for s in (1, -1)]; L([(-.10, .40), (0, .52), (.12, .54), (.18, .46)], "gold", (0, 0, .34), n=8); gem(.44, "gem:.10,.80,.35,1.4", (0, -.10, .62), 8, .95, top=.75); [spike((s*.44, -.30, .48), (s*.32, -.40, .78), .08, "gold", n=6) for s in (-1, 1)]
+def things(table): return [k for k, v in table.items() if callable(v) and getattr(v, "__code__", None) and v.__code__.co_argcount == 0 and v.__module__ == "__main__"]
+def draw(table):
+    out = Path(sys.argv[1]); size = int((sys.argv[2:] or [512])[0]); samples = int((sys.argv[3:] or [32])[0]); want = sys.argv[4:] or things(table); out.mkdir(parents=True, exist_ok=True)
     for name in want:
-        MATS.clear(); bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; globals()[name]()
+        MATS.clear(); bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; table[name]()
         # one light for every thing: warm key upper left, ember from below right, cold edge from behind
         scene.lamp("key", (-2.6, -3.6, 4.0), 210, 1.0, (1, .90, .76), (0, 0, 0)); scene.lamp("ember", (2.8, -1.6, -2.2), 120, 1.2, (1, .42, .14), (0, 0, 0)); scene.lamp("edge", (2.2, 3.0, 3.0), 260, .8, (.45, .72, 1), (0, 0, 0)); scene.lamp("front", (.3, -5, .8), 95, 3.0, (.92, .96, 1), (0, 0, 0)); scene.lamp("left", (-3.0, 2.6, .5), 110, .8, (.7, .8, 1), (0, 0, 0))
         w = bpy.data.worlds.new("w"); s.world = w; w.use_nodes = True; b = w.node_tree.nodes["Background"]; b.inputs[0].default_value = (.20, .24, .32, 1); b.inputs[1].default_value = .32
         scene.camera((0, 0, .0), 8, 10, 9); d = s.camera.data; d.type = "ORTHO"; d.ortho_scale = 2.45
         s.render.film_transparent = True; s.render.image_settings.color_mode = "RGBA"; scene.render(str(out/f"{name}.png"), size, size, samples, .15); print("ITEM", name, flush=True)
-if __name__ == "__main__": main()
+if __name__ == "__main__": draw(globals())

@@ -37,21 +37,21 @@ def picture(im, kind, seed, behind=None, over=None, size=256):
 def gauntlet(im):
     """Hundred Fists: the gauntlet, and the blow behind it."""
     s = sum(swoosh([(1.05, y), (.75, y), (.42, y)], w, i) for i, (y, w) in enumerate(((.24, .05), (.80, .06), (.52, .10)))); return picture(fit(im, .95, (.47, .5), 8), "ability", 11, ramp(np.clip(s, 0, 1)*.62, HOT)*.8)
-def reach(im):
-    """No Escape: the same gauntlet, small, at the end of a long blow."""
-    s = sum(swoosh([(1.05, y), (.75, y), (.30, y)], w, i) for i, (y, w) in enumerate(((.36, .05), (.66, .05), (.5, .22)))); return picture(fit(im, .52, (.26, .5), 8), "ability", 12, ramp(np.clip(s, 0, 1)*.8, HOT)*.9)
-def again(im):
-    """Next!: the gauntlet in the round arrow that says ready."""
-    x, y = grid(.5, .5); d = np.hypot(x, y)/N; a = np.arctan2(y, x); r = np.exp(-((d-.41)/.026)**2)*((a < -.9) | (a > -.2)); im = fit(im, .60, (.5, .52), 8); t = np.zeros((N, N), "f4"); cv2.fillConvexPoly(t, (np.array([(.93, .30), (.88, .52), (.76, .36)])*N).astype("i4"), 1., cv2.LINE_AA); return picture(im, "guard", 6, ramp(np.clip(np.maximum(r, t)*.85, 0, 1), GOLD))
-def guard(im):
-    """Crossed gauntlets in a ring."""
-    x, y = grid(.5, .5); d = np.hypot(x, y)/N; r = np.exp(-((d-.425)/.020)**2); return picture(fit(im, .72, (.5, .52)), "guard", 5, ramp(np.clip(r*.80, 0, 1), GOLD))
 def step(im):
     """A boot that is already somewhere else: two pale steps behind it."""
     a = np.asarray(im.convert("RGBA"), "f4")/255; a[..., :3] = np.clip(a[..., :3]**.62*1.12, 0, 1); im = fit(Image.fromarray((a*255).astype("u1")), .84, (.57, .5)); g = ghost(im, -.17, .0, 1, COLD, .60)+ghost(im, -.33, .0, 1, COLD, .34); return picture(im, "step", 3, np.clip(g, 0, 1))
 def dragon(im):
     a = np.asarray(im.convert("RGBA"), "f4")/255; a[..., :3] = a[..., :3]**1.25*.92; return picture(fit(Image.fromarray((a*255).astype("u1")), 1.22, (.40, .50)), "ability", 21, ramp(burst(.62, .5, .6, 5, 14, .5)*.34, HOT)*.6)
-def face(im, seed=1, zoom=None, size=512, colour=(58, 62, 74)):
-    """A portrait: the painter's strokes only where they are small, no glow, a quiet dark ground. The face is the lightest thing."""
-    im = im.convert("RGBA"); im = im.crop([int(v*im.width) for v in zoom]) if zoom else im; a = np.asarray(im.resize((N, N), Image.LANCZOS), "f4")/255; al = a[..., 3:]; p = kuwahara(np.concatenate([a[..., :3]*al, al], -1), 2)*.55+np.concatenate([a[..., :3]*al, al], -1)*.45; al = np.clip(p[..., 3:], 0, 1); c = p[..., :3]/np.maximum(al, 1e-3); c = np.clip(c, 0, 1)**.72*1.16; x, y = grid(.40, .36); d = np.hypot(x, y)/N
-    bg = np.array(colour, "f4")/255*(np.clip(1.15-d*1.5, .12, 1)*(1+.10*noise(N, seed, 180)))[..., None]; near = cv2.GaussianBlur(al[..., 0], (0, 0), 9)[..., None]; out = bg*(1-.45*near)*(1-al)+c*al; out *= np.clip(1.12-.42*np.clip(y/N+.05, 0, 1), 0, 1.1)[..., None]; s = np.clip(out, 0, 1); s = np.clip(s+(s-cv2.GaussianBlur(s, (0, 0), 1.4))*.5, 0, 1); return Image.fromarray((s*255+.5).astype("u1")).resize((size, size), Image.LANCZOS)
+def lic(c, al, seed, length=11):
+    """Brush marks that follow the form: noise smeared along the edges of the picture."""
+    g = cv2.GaussianBlur((c*al).mean(-1).astype("f4"), (0, 0), 5); gx, gy = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=5), cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=5); jx, jy, jj = (cv2.GaussianBlur(v, (0, 0), 7) for v in (gx*gx, gy*gy, gx*gy)); a = .5*np.arctan2(2*jj, jx-jy)+math.pi/2; vx, vy = np.cos(a).astype("f4"), np.sin(a).astype("f4")
+    n = cv2.GaussianBlur(np.random.default_rng(seed).normal(size=(N, N)).astype("f4"), (0, 0), 1.7); n /= n.std(); y, x = np.mgrid[0:N, 0:N].astype("f4"); out = np.zeros((N, N), "f4")
+    for t in range(-length, length+1): out += cv2.remap(n, x+vx*t, y+vy*t, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    return out/out.std()
+def face(im, seed=1, zoom=None, size=512, colour=(58, 62, 74), eyes=(.5, .5)):
+    """A portrait: large flat strokes that follow the form, warm light against cold shadow, one lit edge. The face is the lightest thing."""
+    im = im.convert("RGBA"); im = im.crop([int(v*im.width) for v in zoom]) if zoom else im; a = np.asarray(im.resize((N, N), Image.LANCZOS), "f4")/255; al = a[..., 3:]; pre = np.concatenate([a[..., :3]*al, al], -1); small, large = kuwahara(pre, 2)*.8+pre*.2, kuwahara(kuwahara(pre, 6), 4); x, y = grid(*eyes); near = np.exp(-(np.hypot(x, y*1.25)/N/.19)**4)[..., None]; p = large*(1-near)+small*near      # fine only where eyes and mouth are
+    al = np.clip(p[..., 3:], 0, 1); c = np.clip(p[..., :3]/np.maximum(al, 1e-3), 0, 1)**.84*1.12; l = c.mean(-1, keepdims=True); t = np.clip((l-.12)/.62, 0, 1); t = t*t*(3-2*t); c = c*(.52+.66*t); c = c*(np.array([.86, .95, 1.20])*(1-t)+np.array([1.07, 1.0, .91])*t); g = c.mean(-1, keepdims=True); c = g+(c-g)*1.12
+    c = c*(1+.055*lic(c, al, seed)[..., None]*(1-.55*near)); edge = np.clip(al[..., 0]-cv2.warpAffine(cv2.GaussianBlur(al[..., 0], (0, 0), 2.2), np.float32([[1, 0, -5], [0, 1, 3]]), (N, N), borderMode=cv2.BORDER_REPLICATE), 0, 1)[..., None]; c += edge*np.array([.42, .62, .92])*.75
+    d = np.hypot(*grid(.40, .30))/N; bg = np.array(colour, "f4")/255*(np.clip(1.25-d*1.6, .10, 1.1)*(1+.12*noise(N, seed, 160)))[..., None]; bg = kuwahara(np.clip(bg, 0, 1), 9); out = bg*(1-.5*cv2.GaussianBlur(al[..., 0], (0, 0), 11)[..., None])*(1-al)+np.clip(c, 0, 1)*al; out = np.clip(out, 0, 1); out = np.clip(out+(out-cv2.GaussianBlur(out, (0, 0), 2.2))*.55, 0, 1); return Image.fromarray((out*255+.5).astype("u1")).resize((size, size), Image.LANCZOS)
+FACES = dict(jinwoo=dict(seed=3, zoom=(.17, .13, .87, .83), colour=(120, 66, 46), eyes=(.68, .53)), braum=dict(seed=4, zoom=(.08, .20, .80, .92), colour=(58, 80, 120), eyes=(.50, .60)), kite=dict(seed=5, zoom=(.10, .12, .86, .88), colour=(82, 100, 58), eyes=(.40, .56)))

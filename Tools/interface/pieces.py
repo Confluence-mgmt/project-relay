@@ -11,12 +11,13 @@ F = Path(__file__).resolve().parents[2]/"Game/Assets/Relay/Resources/Interface"
 FILES = dict(show="Grenze-SemiBold.ttf", strong="Inter-SemiBold.otf", text="Inter-Medium.otf")
 PARCH, QUIET, BRASS, GOLD, EMBER = (242, 232, 207), (160, 158, 150), (222, 170, 84), (255, 206, 92), (255, 122, 40)
 BLUE, RED, GREEN = (84, 156, 255), (255, 84, 66), (92, 196, 78)
+LARGER = [1.]      # in a small window what counts in a fight is written larger: stacks, keys, seconds, the friends
 SMALLEST = [0]      # in a small window the letters stop getting smaller: 10 pixels
 @lru_cache(200)
 def font(face, size): return ImageFont.truetype(str(F/FILES[face]), size)
 def write(im, at, s, face="strong", size=16, fill=PARCH, anchor="la", edge=2, shade=.85, gradient=None):
     """Letters with a dark edge and a soft shadow, so that they stand on any ground."""
-    f = font(face, max(size, SMALLEST[0])); x, y = at; b = ImageDraw.Draw(im).textbbox((x, y), s, font=f, anchor=anchor); p = 8; x0, y0, x1, y1 = b[0]-p, b[1]-p, b[2]+p, b[3]+p; w, h = int(x1-x0), int(y1-y0); m = Image.new("L", (w, h), 0); ImageDraw.Draw(m).text((x-x0, y-y0), s, font=f, anchor=anchor, fill=255); full = m.filter(ImageFilter.MaxFilter(3)) if edge else m; soft = full.filter(ImageFilter.GaussianBlur(edge or 1)) if edge else None
+    size = int(size*LARGER[0]+.5) if face == "strong" and size <= 17 else size; f = font(face, max(size, SMALLEST[0])); x, y = at; b = ImageDraw.Draw(im).textbbox((x, y), s, font=f, anchor=anchor); p = 8; x0, y0, x1, y1 = b[0]-p, b[1]-p, b[2]+p, b[3]+p; w, h = int(x1-x0), int(y1-y0); m = Image.new("L", (w, h), 0); ImageDraw.Draw(m).text((x-x0, y-y0), s, font=f, anchor=anchor, fill=255); full = m.filter(ImageFilter.MaxFilter(3)) if edge else m; soft = full.filter(ImageFilter.GaussianBlur(edge or 1)) if edge else None
     if edge: k = Image.new("RGBA", (w, h), (4, 4, 6, 0)); k.putalpha(ImageChops.lighter(full.point(lambda v: int(v*shade)), soft.point(lambda v: min(255, int(v*1.5*shade))))); lay(im, k, (int(x0), int(y0+1)))
     c = Image.new("RGBA", (w, h), (*fill, 255))
     if gradient: g = np.linspace(0, 1, h)[:, None, None]; a = np.clip(np.array(fill)*(1-g)+np.array(gradient)*g, 0, 255); c = Image.fromarray(np.broadcast_to(np.dstack([a, np.full((h, 1, 1), 255)]), (h, w, 4)).astype("u1"), "RGBA")
@@ -47,7 +48,7 @@ def icon(im, pic, x, y, size, rim="brass", state="ready", cool=None, glow=None, 
     q = Image.fromarray(np.clip(a, 0, 255).astype("u1"), "RGBA"); q.putalpha(mask_shape(size, size, lambda d, k: cutbox(d, k, size, size, cut))); lay(im, q, (x, y)); lay(im, slot(size, rim, glow, wide, cut), (x-10, y-10))
     if text: write(im, (x+size/2, y+size/2), text, "strong", int(size*.42), (255, 246, 226), "mm", 3)
 def key(im, x, y, s, size=20, lit=True):
-    w = max(size, int(font("strong", int(size*.72)).getlength(s))+9); r = keycap(w, size, lit); lay(im, r, (x-8, y-8)); write(im, (x+w/2, y+size/2), s, "strong", int(size*.70), (255, 226, 160) if lit else (150, 146, 138), "mm", 1)
+    size = int(size*LARGER[0]+.5); w = max(size, int(font("strong", int(size*.72)).getlength(s))+9); r = keycap(w, size, lit); lay(im, r, (x-8, y-8)); write(im, (x+w/2, y+size/2), s, "strong", int(size*.70/LARGER[0]), (255, 226, 160) if lit else (150, 146, 138), "mm", 1)
 @lru_cache(60)
 def keycap(w, h, lit): r = Relief(w+16, h+16, seed=w); r.slab(r.box(8, 8, 8+w, 8+h, cut=3), "brass" if lit else "steel", 3, 2, base=0, dent=.2); r.slab(r.box(9.6, 9.6, 6.4+w, 6.4+h, cut=2.4), "dark", 1.4, 1.5, base=1.6, dent=.2); return r.picture(shadow=4, ember=.3)
 # ---- bars --------------------------------------------------------------------------------------------------------------------
@@ -125,5 +126,6 @@ def _sign(name, n, mat):
     elif name == "undo": m = np.maximum(np.clip(r.disc(4+n*.54, 4+n*.56, n*.38)-r.disc(4+n*.54, 4+n*.56, n*.24), 0, 1)*(1-r.poly(P((0, 0), (.54, 0), (.54, .56), (0, .56)))), r.poly(P((.02, .30), (.54, .02), (.54, .50))))
     elif name == "cross": m = np.maximum(r.line(P((.12, .12), (.88, .88)), 3.4*w), r.line(P((.88, .12), (.12, .88)), 3.4*w))
     elif name == "arrow": m = r.poly(P((.10, .36), (.52, .36), (.52, .10), (.96, .5), (.52, .90), (.52, .64), (.10, .64)))
+    elif name == "bot": m = np.clip(np.maximum.reduce([r.box(4+n*.14, 4+n*.26, 4+n*.86, 4+n*.90, cut=3*w), r.line(P((.5, .26), (.5, .06)), 2.4*w), r.disc(4+n*.5, 4+n*.07, n*.08)])-r.disc(4+n*.34, 4+n*.54, n*.09)-r.disc(4+n*.66, 4+n*.54, n*.09)-r.box(4+n*.32, 4+n*.70, 4+n*.68, 4+n*.76), 0, 1)
     elif name == "all": m = np.maximum.reduce([r.box(4+x*n, 4+y*n, 4+(x+.38)*n, 4+(y+.38)*n, cut=1) for x in (.06, .56) for y in (.06, .56)])
     r.slab(m, mat, 3, 1.6*w+.6, base=0, dent=.15); im = r.picture(shadow=3); a = np.asarray(im, "f4").copy(); a[..., :3] = np.clip(a[..., :3]*1.35+8, 0, 255); return Image.fromarray(a.astype("u1"))

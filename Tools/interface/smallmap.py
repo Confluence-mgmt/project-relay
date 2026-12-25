@@ -15,9 +15,9 @@ def picture(w=360, h=200, k=4):
         cv2.circle(path, P(39*b, 0), int(5.5*s), 255, -1, cv2.LINE_AA)
     cv2.circle(pit, P(0, 0), int(9*s), 255, -1, cv2.LINE_AA); f = lambda m, q=2.: cv2.GaussianBlur(m.astype("f4")/255, (0, 0), q*k/2)[..., None]; n1, n2, n3 = field(H, W, 3, 40*k), field(H, W, 4, 7*k), field(H, W, 5, 3*k)
     C = lambda *c: np.array(c, "f4")/255
-    tree = C(20, 38, 28)*(1+.30*n1+.34*n2+.20*n3)[..., None]+np.clip(n2-.7, 0, 1)[..., None]*C(26, 46, 20); open_ = np.maximum.reduce([f(road), f(path), f(pit), f(base)]); shade = np.roll(open_[..., 0], (-3*k//2, -2*k//2), (0, 1)); c = tree
-    c = c*(1-f(path))+C(84, 78, 56)*(1+.10*n2+.10*n3)[..., None]*f(path); c = c*(1-f(road))+C(128, 116, 92)*(1+.07*n2+.12*n3)[..., None]*f(road); c = c*(1-f(base))+C(112, 112, 116)*(1+.06*n2+.10*n3)[..., None]*f(base); c = c*(1-f(pit))+C(66, 42, 34)*(1+.12*n2+.10*n3)[..., None]*f(pit)
-    r = np.hypot(xx-W/2, yy-H/2)/s; c += np.exp(-((r-8.6)/.8)**2)[..., None]*C(190, 84, 28)*.8+np.exp(-(r/4)**2)[..., None]*C(160, 60, 16)*.5; c = c*(1-f(brush))+C(66, 112, 44)*(1+.3*n3)[..., None]*f(brush); c = c*(1-f(wall))+C(96, 98, 104)*(1+.1*n3)[..., None]*f(wall)
+    tree = C(20, 38, 28)*(1+.10*n1+.10*n2)[..., None]; open_ = np.maximum.reduce([f(road), f(path), f(pit), f(base)]); shade = np.roll(open_[..., 0], (-3*k//2, -2*k//2), (0, 1)); c = tree
+    c = c*(1-f(path))+C(84, 78, 56)*(1+.03*n2)[..., None]*f(path); c = c*(1-f(road))+C(128, 116, 92)*(1+.03*n2)[..., None]*f(road); c = c*(1-f(base))+C(112, 112, 116)*(1+.03*n2)[..., None]*f(base); c = c*(1-f(pit))+C(66, 42, 34)*(1+.04*n2)[..., None]*f(pit)
+    r = np.hypot(xx-W/2, yy-H/2)/s; c += np.exp(-((r-8.6)/.8)**2)[..., None]*C(190, 84, 28)*.8+np.exp(-(r/4)**2)[..., None]*C(160, 60, 16)*.5; c = c*(1-f(brush))+C(66, 112, 44)*(1+.05*n2)[..., None]*f(brush); c = c*(1-f(wall))+C(96, 98, 104)*(1+.02*n2)[..., None]*f(wall)
     e = np.clip(open_[..., 0]-shade, 0, 1)[..., None]; c = c*(1-.55*e)
     for b, q in ((-1, C(40, 90, 190)), (1, C(190, 52, 40))): d = np.hypot(xx-P(62*b, 0)[0], yy-P(62*b, 0)[1])/s; c += np.exp(-(d/13)**2)[..., None]*q*.42
     edge = np.minimum.reduce([xx, yy, W-1-xx, H-1-yy])/(9*k); c *= (.45+.55*np.clip(edge, 0, 1))[..., None]; c = np.clip(kuwahara(np.clip(c, 0, 1), k)*1.28, 0, 1); return Image.fromarray((np.clip(c, 0, 1)*255).astype("u1")).resize((w, h), Image.LANCZOS).convert("RGBA")

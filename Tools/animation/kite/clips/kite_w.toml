@@ -1,4 +1,4 @@
-# W, Turn: one full spin on the ball of the foot, and what comes slides off the cape that flies round her. The spin lasts exactly as long as the rules block: drawn for 15 ticks (docs/design/GUARD.md, a proposal), today they say 6.
+# W, Turn: one full spin on the ball of the foot, and what comes slides off the cape that flies round her. The spin lasts exactly as long as the rules block. Drawn for 15 ticks (docs/design/GUARD.md).
 name = "kite_w"
 use = "kite_stance"
 ticks = 22
@@ -102,8 +102,12 @@ at = 0
 body = [0, 0]
 
 [[air]]
+at = 0.4
+body = [0.035, 1]
+
+[[air]]
 at = 1.2
-body = [0, 14]
+body = [0.05, 14]
 
 [[air]]
 at = 8
@@ -111,7 +115,7 @@ body = [0.07, 196]
 
 [[air]]
 at = 13.8
-body = [0, 350]
+body = [0.05, 350]
 
 [[air]]
 at = 15

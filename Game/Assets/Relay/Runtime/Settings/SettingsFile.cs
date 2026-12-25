@@ -99,12 +99,12 @@ namespace Relay.Game
                 string text = Read(name, ref tries);
                 if (!SettingsText.IsWhole(text)) continue;
                 GameSettings whole = SettingsText.Read(text);
-                if (name == Old) whole.Notes.Add("Your settings were damaged. These are the ones from before");
+                if (name == Old) whole.Notes.Insert(0, "Your settings were damaged. These are the ones from before");
                 return whole;
             }
             string rest = Read(Name, ref tries);
             GameSettings settings = SettingsText.Read(rest);
-            if (rest != null) settings.Notes.Add("Your settings were damaged. What could not be read is as at the start");
+            if (rest != null) settings.Notes.Insert(0, "Your settings were damaged. What could not be read is as at the start");
             return settings;
         }
 

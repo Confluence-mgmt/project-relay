@@ -48,7 +48,7 @@ namespace Relay.Game
         public static float UnitOf(Camera view, int percent)
         {
             Rect area = HudPen.Area(view);
-            return Mathf.Min(Mathf.Max(LeastUnit, HudPen.ScaleOf(view) * percent / 100f), Mathf.Min(area.width / (Width + 2f * Margin), area.height / (Height + 2f * Margin)));
+            return Mathf.Min(Mathf.Max(LeastUnit, HudPen.UsualScaleOf(view) * percent / 100f), Mathf.Min(area.width / (Width + 2f * Margin), area.height / (Height + 2f * Margin)));
         }
 
         public static Rect Of(Rect area, float unit) =>

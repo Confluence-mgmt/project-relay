@@ -29,7 +29,7 @@ namespace Relay.Game
     {
         private const int Camps = 6;
         private const float Row = 19f, Wide = 220f, Column = 68f;
-        private const float NewsWidth = 590f; // the score bar begins there
+        private const float NewsWidth = 590f, NewsFrom = 16f;
         private static readonly string[] CampNames = { "Fang", "Shell", "Ember" };
 
         private readonly KeptText own = new KeptText();
@@ -40,8 +40,10 @@ namespace Relay.Game
         {
             Rect area = HudPen.Area(view);
             DrawTimers(pen, panel, Minimap.Place(view), ownHeroId <= WorldState.SeatCount / 2 ? Team.Blue : Team.Red);
+            // The score bar begins there.
+            float wide = Mathf.Min(NewsWidth, area.width / pen.Scale / 2f - ScoreBar.Half - NewsFrom - Look.Gap);
             for (int i = 0; hasNews && i < panel.News.Count; i++)
-                pen.Write(pen.Place(area, 16f, 14f + 27f * i, NewsWidth, 25f), news[i].Of(pen, panel.News[i].Text, Look.Body, NewsWidth), Look.Body, Look.Parchment, TextAnchor.MiddleLeft);
+                pen.Write(pen.Place(area, NewsFrom, 14f + 27f * i, wide, 25f), news[i].Of(pen, panel.News[i].Text, Look.Body, wide), Look.Body, Look.Parchment, TextAnchor.MiddleLeft);
             if (panel.OwnReturn is int seconds)
             {
                 Rect box = pen.Place(area, area.width / pen.Scale / 2f - 190f, 116f, 380f, 64f);

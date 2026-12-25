@@ -52,7 +52,7 @@ namespace Relay.Sim
         {
             if (!MayPress(scene, out bool isOnlySecond) || IsBehindArms(scene, foe)) return null;
             var me = scene.Me;
-            if (!isOnlySecond && BotMystic.Against(scene, foe) is BotWish mystic) return mystic;
+            if ((isOnlySecond ? BotMystic.JumpAway(scene) : BotMystic.Against(scene, foe)) is BotWish mystic) return mystic;
             int distance = scene.DistanceTo(foe.Place);
             for (int i = AbilitySlots.Count - 1; i >= 0; i--)
             {
@@ -138,7 +138,7 @@ namespace Relay.Sim
 
         /// <summary>To get away from someone: a dash, or a wall in front of him.</summary>
         internal static BotWish? GetAway(BotScene scene, Vec2 to, bool isStraight = false) =>
-            (scene.JumpPlace.HasValue && MayPress(scene) ? BotMystic.JumpAway(scene) : null) ?? Escape(scene, to, isStraight) ?? (MayPress(scene) && BotWalls.Before(scene) is (AbilitySlot wall, Vec2 aim) ? Cast(scene, wall, aim) : null);
+            (scene.JumpPlace.HasValue && MayPress(scene, out _) ? BotMystic.JumpAway(scene) : null) ?? Escape(scene, to, isStraight) ?? (MayPress(scene) && BotWalls.Before(scene) is (AbilitySlot wall, Vec2 aim) ? Cast(scene, wall, aim) : null);
 
         /// <summary>A dash to get away, along the walk it is on when it goes there already.</summary>
         internal static BotWish? Escape(BotScene scene, Vec2 to, bool isStraight = false)
@@ -194,6 +194,7 @@ namespace Relay.Sim
 
         private static bool HasSecond(BotScene scene)
         {
+            if (scene.JumpPlace.HasValue) return true; // the way out that it has just set up
             for (int i = 0; i < AbilitySlots.Count; i++)
                 if (scene.CanPress((AbilitySlot)i) && scene.Me.Def.Ability((AbilitySlot)i) is AbilityDef ability && IsSecond(scene, ability)) return true;
             return false;

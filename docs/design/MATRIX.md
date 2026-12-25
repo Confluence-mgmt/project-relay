@@ -320,7 +320,7 @@ Best meetings: jinwoo W x mira R (+107), kite E x mira Q (+104), jinwoo E x mira
 
 ### Everything flagged, by cause
 
-114 pairs with a flag, 40 causes. A cause is judged once, and only as far as the verdict says.
+110 pairs with a flag, 38 causes. A cause is judged once, and only as far as the verdict says.
 
 | Flag | Cause | Pairs | Times | The worst | Simplest scene | Verdict |
 |---|---|---:|---:|---|---|---|
@@ -332,8 +332,8 @@ Best meetings: jinwoo W x mira R (+107), kite E x mira Q (+104), jinwoo E x mira
 | OneTickDecides | jinwoo basic x jinwoo E | 1 | 11 | 80 damage | jinwoo basic x jinwoo E, 1.8 m, both press on tick 0, seen on tick 0: 80 damage | accepted |
 | OneTickDecides | together | 2 | 2 | 132 damage | braum E x braum E, 1.0 m, both press on tick 0, seen on tick 0: 76 damage | accepted |
 | OneTickDecides | jinwoo basic x braum R | 1 | 1 | 74 damage | jinwoo basic x braum R, 7.0 m, walking closer / closer, the first presses 40 later, seen on tick 40: 74 damage | accepted |
-| OneTickDecides | jinwoo E x braum basic | 1 | 7 | 74 damage | jinwoo E x braum basic, 1.8 m, the first presses 3 later, seen on tick 3: 74 damage | accepted |
-| OneTickDecides | edge | 28 | 34 | 357 damage | jinwoo E x braum Q, 4.5 m, walking closer / away, both press on tick 0, seen on tick 0: 124 damage | accepted |
+| OneTickDecides | jinwoo E x braum basic | 1 | 6 | 74 damage | jinwoo E x braum basic, 1.8 m, the first presses 3 later, seen on tick 3: 74 damage | accepted |
+| OneTickDecides | edge | 25 | 31 | 357 damage | jinwoo E x braum Q, 4.5 m, walking closer / away, both press on tick 0, seen on tick 0: 124 damage | accepted |
 | OneTickDecides | jinwoo E x braum R | 1 | 2 | 131 damage | jinwoo E x braum R, 1.8 m, the first aims 45 degrees beside, the second presses 2 later, seen on tick 2: 131 damage | accepted |
 | OneTickDecides | jinwoo R x braum Q | 1 | 1 | 124 damage | jinwoo R x braum Q, 1.8 m, walking stands / around, the second presses 6 later, seen on tick 6: 124 damage | accepted |
 | OneTickDecides | jinwoo basic x kite E | 1 | 2 | 85 damage | jinwoo basic x kite E, 1.0 m, the first presses 1 later, seen on tick 1: 85 damage | accepted |
@@ -736,7 +736,7 @@ The foe walks straight away from the press on, and does nothing else. The furthe
 | jinwoo basic | 2.0 m | 2.0 m | 2.0 m | 2.0 m | 2.0 m | 2.0 m |
 | jinwoo Q | 1.7 m | 1.8 m | 1.7 m | 1.6 m | 1.7 m | 3.2 m |
 | jinwoo R | 11.7 m | 12.3 m | 11.8 m | 11.3 m | 12.0 m | 15.0 m |
-| braum basic | 2.2 m | 2.2 m | 2.2 m | 2.1 m | 2.2 m | 2.2 m |
+| braum basic | 2.2 m | 2.2 m | 2.2 m | 2.2 m | 2.2 m | 2.2 m |
 | braum Q | 1.9 m | 2.0 m | 1.9 m | 1.8 m | 1.9 m | 3.2 m |
 | braum E | 2.9 m | 3.1 m | 3.0 m | 2.8 m | 3.0 m | 5.0 m |
 | braum R | **never** | **never** | **never** | **never** | **never** | 7.0 m |

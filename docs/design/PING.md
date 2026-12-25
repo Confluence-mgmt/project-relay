@@ -371,6 +371,27 @@ switch does either.
 
 A is done, B is next. SPEC case T17 (six players at 140 ms and 2% loss) stays: it proves that nothing breaks, not how it feels.
 
+## What a guess leaves behind (T-144)
+
+Unity's garbage collector turns what every tick throws away into small hitches. Measured in a fight of six on the whole map, 60 s after the first 20 s, with the memory
+tricks of .NET turned off that Unity does not have (`DOTNET_JitObjectStackAllocation=0`, `DOTNET_TieredPGO=0`).
+
+| Who guesses | Ping | Before | After |
+|---|---|---|---|
+| Jinwoo | 0 ms | 105 KB a second | 0 |
+| Jinwoo | 80 ms | 167 KB | 0 |
+| Kite | 140 ms | 222 KB | 0 |
+| Braum, a wall as often as he can | 80 ms | 177 KB | 8.5 KB, only while a wall stands |
+
+It is more than one tick 30 times a second, because every snapshot makes the client guess the last ones again: 73 ticks a second at 80 ms, about 2.3 KB each.
+
+The server plays the same rules. A tick of a whole match with bots makes 2.1 KB instead of 4.3, and takes as long as before (32 µs, both on one machine in turns).
+What is left there are lanes, camps, shots and deaths.
+
+**Not touched:** reading a snapshot makes about 146 KB a second in the client, now by far the largest part. That is `Relay.Protocol` and `ClientState`, not the guess.
+
+`QuietGuessTests` fails when one lambda, list or array comes back. `ReusedTickTests` compares everything a tick says with one that is made anew each time.
+
 ## What is not proven
 
 - **Bots are not people.** They never misjudge, never panic and do not learn to use a foe's lag. How it feels at 80 ms only people can say.

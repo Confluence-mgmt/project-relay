@@ -78,6 +78,26 @@ namespace Relay.Sim
         /// <summary>The match between two steps. Change it only through <see cref="Step"/>.</summary>
         public WorldState World { get; }
 
+        /// <summary>
+        /// True: every <see cref="Step"/> gives back the same object, so that a tick leaves nothing behind for the garbage collector. Only for a caller who has
+        /// taken what he needs from it before the next step.
+        /// </summary>
+        public bool IsTickReused
+        {
+            get => _work.IsTickReused;
+            set => _work.IsTickReused = value;
+        }
+
+        private readonly Memory _work = new Memory();
+
+        /// <summary>Only working memory: nothing in it matters to the next tick.</summary>
+        private sealed class Memory
+        {
+            public bool IsTickReused;
+            public TickData? Tick;
+            public readonly KeptArrays<Status> Statuses = new KeptArrays<Status>();
+        }
+
         private ITerrain Terrain => _sight == null ? _terrains[0] : _terrains[World.FallenGates];
 
         /// <summary>Works out tick <see cref="WorldState.Tick"/>, then moves on to the next.</summary>
@@ -86,7 +106,10 @@ namespace Relay.Sim
         public TickData Step(IReadOnlyList<StampedCommand> arrived)
         {
             if (arrived == null) throw new ArgumentNullException(nameof(arrived));
-            var tick = new TickData(World, Terrain, _sight, _field);
+            TickData tick;
+            if (IsTickReused && _work.Tick != null) (tick = _work.Tick).Restart(World, Terrain);
+            else tick = new TickData(World, Terrain, _sight, _field);
+            if (IsTickReused && _work.Tick == null) (_work.Tick = tick).MakeRoom();
             tick.Terrain = RampartTerrain.On(tick.Terrain, World, tick.Sight, World.Tick);
             if (World.IsOver)
             {
@@ -97,7 +120,7 @@ namespace Relay.Sim
 
             // 1. Intake
             _intake.Accept(World, arrived, tick);
-            foreach (var hero in World.Heroes) hero.Expire(World.Tick);
+            foreach (var hero in World.Heroes) hero.Expire(World.Tick, _work.Statuses);
             if (_field != null)
             {
                 _economy.ReturnHeroes(World, tick);

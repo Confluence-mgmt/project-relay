@@ -136,6 +136,7 @@ namespace Relay.Server
             // Every gate that falls opens another set of ways. The first match on this map makes them all, which takes some seconds.
             if (Map?.Map.Field != null) Map.Map.MakeAll();
             _simulation = simulation ?? new Simulation(settings.Seed, settings.Heroes, Map?.Map);
+            _simulation.IsTickReused = true; // Step below takes all it needs from a tick before the next one
             _recorder = new ReplayRecorder(_simulation, RulesVersion.Current, map: Map);
             _views = new[] { new TeamView(Team.Blue, Map?.Map.Sight, _attacks), new TeamView(Team.Red, Map?.Map.Sight, _attacks) };
             _hasUnits = World.Structures.Length > 0;

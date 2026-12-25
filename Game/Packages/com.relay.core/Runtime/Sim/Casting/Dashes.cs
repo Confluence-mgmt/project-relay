@@ -5,19 +5,23 @@ namespace Relay.Sim
     /// before, and only then do they move: otherwise the first of two who charge each other would win. Who dashes goes through everyone else and
     /// pushes nobody (ruling R69), so <see cref="MovementStage"/> asks here who is in the air and who comes down.
     /// </summary>
-    internal static class Dashes
+    internal sealed class Dashes
     {
-        public static void Move(WorldState world, TickData tick)
+        // Only working memory, all of it written before it is read: nothing in it matters to the next tick. By seat.
+        private readonly Vec2[] _starts = new Vec2[WorldState.SeatCount];
+        private readonly Vec2[] _ends = new Vec2[WorldState.SeatCount]; // where terrain lets them go
+        private readonly bool[] _isPhantom = new bool[WorldState.SeatCount]; // goes through everyone on this tick
+        private readonly bool[] _isPassing = new bool[WorldState.SeatCount]; // and does not end on it
+        private readonly bool[] _isInTheAir = new bool[WorldState.SeatCount]; // the same for charges
+        private readonly ImpactTime?[] _caughtAt = new ImpactTime?[WorldState.SeatCount]; // by a charge
+
+        public void Move(WorldState world, TickData tick)
         {
             HeroState[] heroes = world.Heroes;
-            var starts = new Vec2[heroes.Length];
-            var ends = new Vec2[heroes.Length]; // where terrain lets them go
-            var isPhantom = new bool[heroes.Length]; // goes through everyone on this tick
-            var isPassing = new bool[heroes.Length]; // and does not end on it
-            var isInTheAir = new bool[heroes.Length]; // the same for charges
-            var caughtAt = new ImpactTime?[heroes.Length]; // by a charge
+            var (starts, ends, isPhantom, isPassing, isInTheAir, caughtAt) = (_starts, _ends, _isPhantom, _isPassing, _isInTheAir, _caughtAt);
             for (int i = 0; i < heroes.Length; i++)
             {
+                caughtAt[i] = null;
                 starts[i] = ends[i] = heroes[i].Position;
                 Vec2 step = CastingStage.StepOf(world, heroes[i]);
                 isPhantom[i] = step != default && CastingStage.DefOf(heroes[i], heroes[i].Cast!.Value).Dash is DashDef d && !d.Hit.HasValue && !d.StopsAtBodies;

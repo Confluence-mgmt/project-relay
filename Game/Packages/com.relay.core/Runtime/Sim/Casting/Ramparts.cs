@@ -70,7 +70,12 @@ namespace Relay.Sim
         /// </summary>
         internal static void MakeRoom(WorldState world, TickData tick)
         {
-            if (world.Ramparts.Length == 0) return;
+            if (world.Ramparts.Length > 0) MakeRoomBeside(world, tick);
+        }
+
+        // Alone, because what a lambda uses is made anew where a method begins, whether it gets to the lambda or not.
+        private static void MakeRoomBeside(WorldState world, TickData tick)
+        {
             tick.Terrain = RampartTerrain.On(tick.Terrain, world, tick.Sight, world.Tick + 1);
             if (!(tick.Terrain is RampartTerrain terrain)) return;
             // Rather to a side where nobody stands, if it is not far. Otherwise to the nearest one, and the bodies push apart. Those who have to move too do not count, or it would matter who is first.

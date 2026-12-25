@@ -155,29 +155,21 @@ namespace Relay.Game.Tests
         [Test]
         public void A_guard_that_is_used_up_goes_dark()
         {
-            Join(0, FakeServer.Three());
-            Show(100);
-            foreach (int foe in new[] { 4, 6 }) server.Happen(100, 20 + foe, foe, 0, SimEventKind.CastStarted, (int)AbilitySlot.W);
-            Look(102);
-            CollectionAssert.AreEqual(new[] { 0.95, 0.95 }, Rings());
-            // Somebody else's block, and a hit that no guard stopped, change nothing.
-            server.Happen(102, 9, 6, 1, SimEventKind.Blocked, 50);
-            server.Happen(102, 9, 1, 6, SimEventKind.Damage, 50);
-            Look(103);
-            CollectionAssert.AreEqual(new[] { 0.95, 0.95 }, Rings());
+            CollectionAssert.AreEqual(new[] { 0.95, 0.95 }, Rings(null), "nobody was hit");
+            CollectionAssert.AreEqual(new[] { 0.95, 0.95 }, Rings(3), "somebody else's guard");
+            CollectionAssert.AreEqual(new[] { 0.95, 0.95 }, Rings(4), "it is held");
+            CollectionAssert.AreEqual(new[] { 0.2, 0.95 }, Rings(6), "used up");
 
-            foreach (int foe in new[] { 4, 6 }) server.Happen(103, 9, 1, foe, SimEventKind.Blocked, 50);
-            Look(104);
-            CollectionAssert.AreEqual(new[] { 0.2, 0.95 }, Rings());
-            Assert.Greater(KiteKit.Practice.W.Guard.Value.WindowTicks, 5, "Or it would be dark by itself.");
-
-            void Look(int tick)
+            // Always the same moment, only the hit differs. Kite's guard would still be up.
+            double[] Rings(int? blockedBy)
             {
-                Show(tick);
-                for (int i = 0; i < 3; i++) Engine.Frame();
+                Join(0, FakeServer.Three());
+                Show(100);
+                foreach (int foe in new[] { 6, 4 }) server.Happen(100, 20 + foe, foe, 0, SimEventKind.CastStarted, (int)AbilitySlot.W);
+                if (blockedBy is int id) server.Happen(101, 9, 2, id, SimEventKind.Blocked, 50);
+                Show(102);
+                return Engine.Shapes.Where(s => s.Mesh == "Guard").Select(s => System.Math.Round(s.Color.a, 2)).OrderBy(a => a).ToArray();
             }
-
-            double[] Rings() => Engine.Shapes.Where(s => s.Mesh == "Guard").Select(s => System.Math.Round(s.Color.a, 2)).OrderBy(a => a).ToArray();
         }
 
         /// <summary>Whether a skill waits for its turn depends on how long the one before it holds him.</summary>

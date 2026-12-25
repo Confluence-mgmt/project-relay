@@ -60,6 +60,29 @@ namespace Relay.Client.Tests
             Assert.Equal(Start, server.Me.Position);
         }
 
+        /// <summary>The second lance is a charge like any other, so the button is ready and the press is played at once.</summary>
+        [Fact]
+        public void The_second_lance_is_ready_here_too()
+        {
+            var server = new SmallServer(80, SableKit.Practice, setUp: w =>
+            {
+                w.Heroes[0].Position = Start;
+                w.Heroes[3].Position = default;
+                w.Heroes[0].Take(new HeroSpec(SpecId.Lance, UpgradeId.SecondLance), 0);
+            });
+            server.Run(1_000);
+            server.Client.Cast(AbilitySlot.Q, new Vec2(1, 0));
+            server.Run(1_000);
+            Assert.Null(server.Own.Cast);
+            Assert.Equal(1, server.Client.State.Newest!.ButtonOf(server.Client.KitOf(1)!, AbilitySlot.Q).Charges);
+            server.Client.Cast(AbilitySlot.Q, new Vec2(1, 0));
+            server.Run(70);
+            Assert.Equal(AbilitySlot.Q, server.Own.Cast?.Slot);
+            Assert.Null(server.Me.Cast);
+            server.Run(1_000);
+            Assert.Equal(0, server.Client.State.Newest!.ButtonOf(server.Client.KitOf(1)!, AbilitySlot.Q).Charges);
+        }
+
         [Fact]
         public void A_Healer_stays_where_she_is()
         {

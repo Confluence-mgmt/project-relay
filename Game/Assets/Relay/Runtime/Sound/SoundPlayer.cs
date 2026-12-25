@@ -19,6 +19,7 @@ namespace Relay.Game
         // Whoever comes this much too late is not heard at all: half a punch is worse than none.
         private const double LatestSeconds = 0.12;
         private const double FadeSeconds = 0.06;
+        private const double LongestFrame = 0.05; // a window that hung does not look half its silence ahead
         private const float OpenHertz = 17_000f;
 
         private struct Voice
@@ -36,7 +37,7 @@ namespace Relay.Game
         {
             public Sound Sound;
             public int Owner, Take;
-            public double At;
+            public double At, Moment; // Moment: when it should be heard, At: when its file starts
             public float Gain, Side, Hertz, Pitch;
         }
 
@@ -94,6 +95,10 @@ namespace Relay.Game
             }
         }
 
+        /// <summary>What time it is. Say it before anything is played in a frame: everything counts from here.</summary>
+        /// <param name="seconds">Of the window. It may never go back.</param>
+        public void Tell(double seconds) => now = seconds;
+
         /// <summary>Lets something be heard, at once or a little later.</summary>
         /// <param name="inSeconds">When its moment is, from now. Less than nothing: it is already over by so much.</param>
         /// <param name="gain">From 0 to 1, without the sound's own volume.</param>
@@ -102,7 +107,7 @@ namespace Relay.Game
         public void Play(Sound sound, double inSeconds = 0, float gain = 1f, float side = 0f, float hertz = SoundTable.DullNear, int owner = Nobody, int take = 0)
         {
             SoundDef def = SoundTable.Sounds[(int)sound];
-            if (gain < 0.001f || inSeconds < -LatestSeconds || waitingCount == waiting.Length) return;
+            if (gain < 0.001f || waitingCount == waiting.Length) return;
             float pitch = (float)Math.Pow(2, (chance.NextDouble() * 2 - 1) * def.Pitch / 12);
             // Its own start is before its moment. When there is no time left for that, the moment waits rather than lose its beginning.
             waiting[waitingCount++] = new Order
@@ -111,6 +116,7 @@ namespace Relay.Game
                 Owner = owner,
                 Take = def.InOrder ? Math.Min(def.Takes - 1, take) : Choose((int)sound, def.Takes),
                 At = now + inSeconds - def.Mark / 1000 / pitch,
+                Moment = now + inSeconds,
                 Gain = gain * (float)Math.Pow(10, def.Volume / 20),
                 Side = side,
                 Hertz = hertz,
@@ -153,10 +159,11 @@ namespace Relay.Game
                 if (voices[i].IsUsed && (now >= voices[i].Ends || now >= voices[i].Fades + FadeSeconds)) End(ref voices[i]);
             for (int i = 0; i < waitingCount; i++)
             {
-                if (waiting[i].At > now + frame / 2) continue;
+                if (waiting[i].At > now + Math.Min(frame, LongestFrame) / 2) continue;
                 Order order = waiting[i];
                 waiting[i--] = waiting[--waitingCount];
-                Begin(order);
+                // Its time passed while the window hung.
+                if (now <= order.Moment + LatestSeconds) Begin(order);
             }
             float left = SoundMix.Duck(now - ducked);
             for (int i = 0; i < voices.Length; i++)

@@ -47,6 +47,7 @@ namespace Relay.Tools.Tests.Matches
             Assert.True(lanes.Average() >= 2.5, $"{lanes.Average():0.0} last hits a minute");
             Assert.True(records.Average(r => (r.Camps[1] + r.Camps[4]) / 2.0) >= 6);
             // Equal teams end some of them themselves, and do not all wait for 15:00.
+            _output.WriteLine("matches by the core, of each eight: " + string.Join(" ", records.Select((r, i) => (r, i)).GroupBy(x => x.i / 8).Select(g => g.Count(x => x.r.CoreFell))) + $" all {records.Count(r => r.CoreFell)}");
             Assert.InRange(records.Count(r => r.CoreFell) * 100 / Count, 25, 100);
         }
 

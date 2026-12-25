@@ -1,0 +1,1 @@
+export DOTNET_NOLOGO=1; dotnet test Tests/Relay.Tools.Tests -c Release 2>&1 | grep -E " error |\[FAIL\]|Expected|Actual|Assert|Passed!|Failed!|Tests\.cs:line" | cut -c1-300 | awk '!s[$0]++' | head -60

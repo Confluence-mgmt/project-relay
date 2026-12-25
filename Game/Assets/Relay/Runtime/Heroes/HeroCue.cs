@@ -19,8 +19,7 @@ namespace Relay.Game
     }
 
     /// <summary>
-    /// Something to be heard. Nothing listens yet: Tools/sound (T-089) has the table that says what sounds when, and whoever plays it reads
-    /// <see cref="HeroStage.Cues"/> once a frame.
+    /// Something to be heard. <see cref="SoundBook"/> reads <see cref="HeroStage.Cues"/> once a frame. What sounds when is in Tools/sound/sounds.toml.
     /// </summary>
     public readonly struct HeroCue
     {

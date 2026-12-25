@@ -7,7 +7,7 @@ namespace Relay.Game
     /// <summary>What scripts/play-duel.ps1 tells the game when it starts it. Anything missing or wrong is left at its default.</summary>
     public sealed class LaunchOptions
     {
-        public const string SeatArgument = "-relay-seat", PortArgument = "-relay-port", MatchArgument = "-relay-match", PlaceArgument = "-relay-place", KitArgument = "-relay-kit", MapArgument = "-relay-map", NameArgument = "-relay-name", TestArgument = "-relay-test";
+        public const string SeatArgument = "-relay-seat", PortArgument = "-relay-port", MatchArgument = "-relay-match", PlaceArgument = "-relay-place", KitArgument = "-relay-kit", MapArgument = "-relay-map", NameArgument = "-relay-name", TestArgument = "-relay-test", LookArgument = "-relay-new-look";
 
         private LaunchOptions() { }
 
@@ -36,6 +36,9 @@ namespace Relay.Game
         /// <summary>Whether the window also shows what is only for us who build it.</summary>
         public bool IsTesting { get; private set; }
 
+        /// <summary>The windows that have it are drawn in the new look. Not without being asked, until it was seen and measured on a PC.</summary>
+        public bool HasNewLook { get; private set; }
+
         public static LaunchOptions Read(string[] arguments)
         {
             var options = new LaunchOptions();
@@ -48,6 +51,7 @@ namespace Relay.Game
             options.IsMatch = After(MapArgument) == "full";
             options.Name = After(NameArgument);
             options.IsTesting = Array.IndexOf(arguments, TestArgument) >= 0;
+            options.HasNewLook = Array.IndexOf(arguments, LookArgument) >= 0;
             return options;
 
             string After(string name)

@@ -69,6 +69,9 @@ namespace Relay.Game
         /// <summary>The heroes with a body of their own. Null while the map is made, and when they cannot be shown here: then everybody has a stand-in.</summary>
         public HeroView Bodies => bodies;
 
+        /// <summary>His own console, in the middle below.</summary>
+        public FightConsole Console => hud.Console;
+
         /// <summary>What is heard. A window says <see cref="SoundBook.Click"/> for a purchase or a choice. Null when sound does not work here.</summary>
         public SoundBook Sounds { get; private set; }
 
@@ -85,6 +88,7 @@ namespace Relay.Game
             picture = camera.GetComponent<Camera>();
             options = launch;
             IsTesting = launch.IsTesting;
+            if (launch.HasNewLook) Dress();
             shapes = new MapShapes();
             palette = new Palette(plain);
             painter = new DuelPainter(palette);
@@ -98,6 +102,19 @@ namespace Relay.Game
             // The map of a duel takes a moment. All ways of a whole match take seconds, so the window goes on meanwhile.
             if (options.IsMatch) Load(() => DuelRules.Of(options.IsPractice, isMatch: true));
             else Begin(DuelRules.Of(options.IsPractice));
+        }
+
+        // It is only paint. Whatever goes wrong with it, he plays in the plain look.
+        private void Dress()
+        {
+            try
+            {
+                hud.Console.Dress(PartPen.Load());
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
         }
 
         // A match without sound is still a match, so nothing that goes wrong here may end it.
@@ -348,6 +365,7 @@ namespace Relay.Game
         private void OnDestroy()
         {
             Session?.Dispose();
+            hud.Console.Destroy();
             match?.Destroy();
             bodies?.Destroy();
             voices?.Destroy();

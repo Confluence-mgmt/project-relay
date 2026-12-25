@@ -109,3 +109,20 @@ namespace UnityEngine
             Engine.Writing.Add(new DrawnBox(position, null, 0, color, null, borderWidth, borderRadius, picture: string.IsNullOrEmpty(image.name) ? null : image.name));
     }
 }
+
+namespace Unity.Profiling
+{
+    public readonly struct ProfilerCategory
+    {
+        public static ProfilerCategory Memory => default;
+        public static ProfilerCategory Render => default;
+    }
+
+    /// <summary>Only so that it compiles. It counts nothing here.</summary>
+    public struct ProfilerRecorder : System.IDisposable
+    {
+        public static ProfilerRecorder StartNew(ProfilerCategory category, string statName, int capacity = 1) => default;
+        public long LastValue => 0;
+        public void Dispose() { }
+    }
+}

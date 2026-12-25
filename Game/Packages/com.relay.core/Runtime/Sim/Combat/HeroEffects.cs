@@ -51,22 +51,25 @@ namespace Relay.Sim
         /// second for everybody do not come through here.
         /// </summary>
         /// <param name="amount">With heal power and healing cut.</param>
-        internal static void Heal(WorldState world, TickData tick, HeroState hero, int amount)
+        /// <returns>The health he got.</returns>
+        internal static int Heal(WorldState world, TickData tick, HeroState hero, int amount)
         {
-            if (!hero.IsAlive || amount <= 0) return;
+            if (!hero.IsAlive || amount <= 0) return 0;
             if (!(hero.ForItems is ItemHero me))
             {
-                hero.Hp = Math.Min(hero.MaxHp, hero.Hp + amount);
-                return;
+                int room = Math.Min(hero.MaxHp - hero.Hp, amount);
+                hero.Hp += room;
+                return room;
             }
             int old = Array.FindIndex(hero.Shields, s => s.IsOverflow), left = old < 0 ? 0 : hero.Shields[old].Amount;
             var done = PassiveRules.Healed(me, hero.Hp, amount, left);
             hero.Hp += done.Health;
-            if (done.Shield.Amount == 0) return;
+            if (done.Shield.Amount == 0) return done.Health;
             // The new one takes the place of the old one. Only what is more is told.
             if (old >= 0) hero.Shields = Array.FindAll(hero.Shields, s => !s.IsOverflow);
             int gained = AddShield(hero, done.Shield.Amount, world.Tick + done.Shield.Ticks, isOverflow: true);
             if (gained > left) tick.AddEvent(world, SimEventKind.ShieldGained, world.TakeCastId(), hero.EntityId, hero.EntityId, gained - left);
+            return done.Health;
         }
 
         /// <summary>An ability of the first has healed or shielded the second, who may be himself. Not for what a passive gives.</summary>

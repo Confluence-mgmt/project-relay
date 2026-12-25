@@ -54,6 +54,9 @@ namespace Relay.Game.TestKit
         /// <summary>The units, gold and all else of a whole match from now on. Null, as it is until a test sets it: a duel.</summary>
         public MatchSnapshot Match { get; set; }
 
+        /// <summary>The beacons and fields that the player sees from now on.</summary>
+        public MysticSnapshot Mystic { get; set; } = MysticSnapshot.None;
+
         /// <summary>The Smith, and the walls that this player sees, from now on.</summary>
         public SmithSnapshot Smith { get; set; }
 
@@ -71,10 +74,10 @@ namespace Relay.Game.TestKit
         }
 
         /// <summary>A full snapshot.</summary>
-        public void Show(int tick, params HeroSnapshot[] heroes) => Tell(lastFull = new SnapshotMessage(tick, Orders.Count, heroes, Mine, Match, Ramparts, Smith));
+        public void Show(int tick, params HeroSnapshot[] heroes) => Tell(lastFull = new SnapshotMessage(tick, Orders.Count, heroes, Mine, Match, Ramparts, Smith, mystic: Mystic));
 
         /// <summary>The same as only what is different from the last full one, which is what the real server sends most of the time.</summary>
-        public void ShowChanges(int tick, params HeroSnapshot[] heroes) => Tell(new SnapshotMessage(tick, Orders.Count, heroes, Mine, Match, Ramparts, Smith).DeltaFrom(lastFull));
+        public void ShowChanges(int tick, params HeroSnapshot[] heroes) => Tell(new SnapshotMessage(tick, Orders.Count, heroes, Mine, Match, Ramparts, Smith, mystic: Mystic).DeltaFrom(lastFull));
 
         public void RefuseOrder(int sequence, OrderRefusal why) => Tell(new OrderRefusedMessage(sequence, why));
 

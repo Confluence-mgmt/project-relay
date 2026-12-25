@@ -215,6 +215,13 @@ namespace Relay.Sim
         /// <param name="onHero">Some specs change what a button does to heroes, and not what it does to minions and camps.</param>
         public (int Damage, HitKind Kind) DamageOf(AmountId id, int first, bool onHero = true) => DamageOf(Sheet, id, first, Spec, onHero);
 
+        /// <summary>What this part of a button heals now, with his power to heal. A healing cut is with the one who gets it (<see cref="Heals"/>).</summary>
+        /// <param name="first">As in <see cref="DamageOf(AmountId, int)"/>.</param>
+        public int HealOf(AmountId id, int first) => HealOf(Sheet, id, first);
+
+        internal static int HealOf(StatSheet? sheet, AmountId id, int first) =>
+            sheet == null || first == 0 ? first : StatFormulas.Healing(sheet.AmountOf(sheet.Hero.Ability(id)), sheet[StatKind.HealPower], isCut: false);
+
         internal static (int Damage, HitKind Kind) DamageOf(StatSheet? sheet, AmountId id, int first, HeroSpec spec = default, bool onHero = true)
         {
             if (sheet == null) return (first, HitKind.Physical);

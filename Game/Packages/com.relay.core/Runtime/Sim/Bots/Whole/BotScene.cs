@@ -37,6 +37,9 @@ namespace Relay.Sim
         public SeenHero Me { get; }
         public OwnHero Own { get; }
         public BotRole Role { get; }
+
+        /// <summary>Its own beacon, when it can jump there.</summary>
+        public Vec2? JumpPlace => View.JumpPlaces[Me.Index];
         public BotSkill Skill { get; }
         public BotMemory Memory { get; }
 

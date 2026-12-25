@@ -77,6 +77,8 @@ namespace Relay.Sim
                 ImpactTime? wall = tick.Terrain.StopsShot(from, to, out ImpactTime wallTime) ? wallTime : (ImpactTime?)null;
                 bool isOver = wall.HasValue || shot.DistanceAt(world.Tick + 1) >= shot.Shot.RangeMm;
 
+                HealingShots.Touch(world, tick, shot, from, to, wall);
+
                 // One target per turn, earliest first. The shot remembers each, so the next turn finds the one after it.
                 while (NextTouched(world, tick, shot, from, to, wall, out ImpactTime time) is UnitInfo target)
                 {

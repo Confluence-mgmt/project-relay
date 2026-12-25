@@ -123,6 +123,9 @@ namespace Relay.Sim
             // Hands off, or the answer would come too late.
             if (_reflex.IsWaiting(view.Tick + Skill.CommandGapTicks)) return null;
 
+            if (!own.IsWindingUp && !own.IsBusy && BotMystic.LeaveField(scene) is BotWish outward) return outward;
+            if (!own.IsWindingUp && !own.IsBusy && BotMystic.Mend(scene) is BotWish mended) return mended;
+
             int most = 0;
             foreach (var mode in _modes)
             {

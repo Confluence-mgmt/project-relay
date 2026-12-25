@@ -335,6 +335,8 @@ namespace Relay.Client
             }
             _before = Me.Position;
             _simulation.Step(_commands);
+            // A jump is no way: he is there at once.
+            if (!Ranges.InRange(_before, Me.Position, TickData.TeleportMm)) _before = Me.Position;
             _ways[_world.Tick % WaysKept] = new Way(_world.Tick, Me);
         }
 
@@ -393,7 +395,7 @@ namespace Relay.Client
             var own = snapshot.Own!;
             if (!(hero.Ability(slot) is AbilityDef ability) || snapshot.Own!.Abilities[(int)slot].IsLocked || HasStarted(kept, slot, snapshot)) return false;
             if (ability.Echo.HasValue && !snapshot.Own.Trail.HasValue) return false; // refused at the press
-            var state = own.Abilities[(int)slot];
+            var state = snapshot.ButtonOf(hero, slot);
             int held = own.Cast is CastSnapshot cast ? KeptCasts.HeldUntil(hero, cast.Slot, cast.StartTick) : 0;
             int stunned = 0, disabled = 0;
             foreach (var status in own.Statuses)
@@ -427,6 +429,8 @@ namespace Relay.Client
             _units.Load(snapshot.Match);
             // Whose they are does not matter here, and nothing but the next snapshot says that one is gone too early.
             _world.SetRamparts(snapshot.Ramparts.Select(r => new Rampart(r.Team, EntityIds.None, 0, r.Place, Direction.From(r.Aim), r.LengthMm, r.WidthMm, r.RiseTick, r.EndTick)).ToArray());
+            // Only the own ones: to those he can jump. Fields never move anybody.
+            _world.SetBeacons(snapshot.Mystic.Beacons.Where(b => b.IsMine).Select(b => new Beacon(b.Team, _seat + 1, 0, b.Place, b.RiseTick, b.EndTick)).ToArray());
             foreach (var hero in _world.Heroes)
             {
                 Clear(hero);

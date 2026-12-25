@@ -323,7 +323,7 @@ namespace Relay.Sim.Tests.Loop
             var needsAbilities = new[]
             {
                 SimEventKind.CastStarted, SimEventKind.CastReleased, SimEventKind.CastCancelled, SimEventKind.Blocked,
-                SimEventKind.ShieldGained, SimEventKind.ShieldDamaged, SimEventKind.StatusApplied, SimEventKind.Executed, SimEventKind.Marked,
+                SimEventKind.ShieldGained, SimEventKind.ShieldDamaged, SimEventKind.StatusApplied, SimEventKind.Executed, SimEventKind.Marked, SimEventKind.HealthGained,
             };
             Assert.DoesNotContain(events, e => needsAbilities.Contains(e.Kind));
             Assert.All(Enum.GetValues<SimEventKind>().Except(needsAbilities), kind => Assert.Contains(events, e => e.Kind == kind));

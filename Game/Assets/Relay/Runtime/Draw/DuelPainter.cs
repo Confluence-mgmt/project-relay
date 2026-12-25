@@ -30,7 +30,7 @@ namespace Relay.Game
         // By half their angle in degrees, which is not the same for every hero.
         private readonly Dictionary<int, Mesh> cones = new Dictionary<int, Mesh>(), guards = new Dictionary<int, Mesh>(), askedGuards = new Dictionary<int, Mesh>(), chevrons = new Dictionary<int, Mesh>();
 
-        private readonly StandIn[] standIns = new StandIn[Enum.GetValues(typeof(HeroKind)).Length + 1]; // by the number of the hero
+        private readonly StandIn[] standIns = new StandIn[1 + (int)HeroKind.Mira]; // by the number of the hero
 
         private readonly Dictionary<int, Trail> trails = new Dictionary<int, Trail>();
         private readonly List<int> trailed = new List<int>(); // their keys, while some are taken out
@@ -82,9 +82,9 @@ namespace Relay.Game
                 switch (cast.Slot)
                 {
                     case AbilitySlot.Q when ability.Strikes.HasValue: DrawFists(cast, ability, hero, time); break;
-                    case AbilitySlot.W: DrawGuard(cast, ability, hero, time); break;
+                    case AbilitySlot.W when ability.Guard.HasValue: DrawGuard(cast, ability, hero, time); break;
                     // The own hero is not drawn in the past.
-                    case AbilitySlot.E: DrawDash(cast, ability, hero, cast.IsOwn ? time : shown, time); break;
+                    case AbilitySlot.E when ability.Dash.HasValue: DrawDash(cast, ability, hero, cast.IsOwn ? time : shown, time); break;
                     default: DrawAim(cast, ability, hero, casts); break;
                 }
             }

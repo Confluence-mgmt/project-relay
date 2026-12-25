@@ -108,7 +108,7 @@ namespace Relay.Sim
         public void ResolveHits(WorldState world, TickData tick)
         {
             bool hasPulse = ItemHits.HasPulse(world);
-            if (tick.Hits.Count > 0 || hasPulse) ResolveAll(world, tick, hasPulse);
+            if (tick.Hits.Count > 0 || tick.Heals.Count > 0 || hasPulse) ResolveAll(world, tick, hasPulse);
             BreakCamps(world, tick);
             Marks.Settle(world, tick);
         }
@@ -136,6 +136,7 @@ namespace Relay.Sim
                 else if (EntityIds.IsStructure(hit.TargetId)) HitStructure(world, tick, ledger, hit);
                 else if (EntityIds.IsCamp(hit.TargetId)) HitCamp(world, tick, ledger, hit, blueSees, redSees);
             }
+            Heals.Resolve(world, tick);
             ledger.Close(world, tick, items ?? new ItemHits(world, ledger));
             // What was on him is gone, and so are the stacks that an arrow of his still brought him.
             foreach (var hero in world.Heroes) if (!hero.IsAlive) hero.Passives.Fall();
@@ -392,6 +393,7 @@ namespace Relay.Sim
             long bonusBp = Math.Min(guard.MaxBonusBp, blocked / guard.DamagePerStep * guard.BonusBpPerStep);
             target.DamageBuff = bonusBp > 0 ? new DamageBuff((int)bonusBp, world.Tick + guard.BuffTicks) : (DamageBuff?)null;
             if (guard.FreesFromSlows) target.Statuses = Array.FindAll(target.Statuses, s => s.Kind != StatusKind.Slow);
+            if (guard.Heal > 0) tick.Heals.Add(new PendingHeal(hit.CastId, target.EntityId, target.EntityId, target.HealOf(guard.HealAmount, guard.Heal)));
             if (guard.Haste is HasteDef haste) HeroEffects.Hurry(target, haste.BonusBp, world.Tick + haste.Ticks);
             return true;
         }

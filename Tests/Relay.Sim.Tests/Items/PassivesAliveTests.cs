@@ -443,6 +443,30 @@ namespace Relay.Sim.Tests.Items
             }
         }
 
+        /// <summary>Mira's heals: the cut is with the one she heals, what is too much overflows for him, and her lantern makes him run.</summary>
+        [Fact]
+        public void Heals_of_abilities_know_the_items()
+        {
+            int Healed(bool isCut, bool isFull, bool isKind, out SpecMatch match)
+            {
+                match = Own(Own(Match(MiraKit.Practice).Put(1, 0).Put(2, 3_000).Put(4, 3_000, 1_500), 4, Rustfang), 2, RedThread);
+                Own(match, 1, isKind ? KindLantern : None).Hit(T, isCut ? 4 : 5, 2, 200).Until(T + 1);
+                if (isFull) match[2].Hp = match[2].MaxHp;
+                match.Send(1, Verb.CastQ, x: 1).Until(T + 40);
+                Assert.Equal(isKind ? (1_500, 45) : (0, 0), match[2].SpeedBuff is SpeedBuff fast ? (fast.BonusBp, fast.EndTick - match.Events.Single(e => e.Kind is SimEventKind.HealthGained or SimEventKind.ShieldGained).Tick) : (0, 0));
+                return Told(match, isFull ? SimEventKind.ShieldGained : SimEventKind.HealthGained).Single(e => e.TargetId == 2).Amount;
+            }
+            int plain = Healed(false, false, false, out _);
+            Assert.Equal(45, plain);
+            Assert.Equal(27, Healed(true, false, false, out _));
+            Assert.Equal(plain, Healed(false, true, false, out var full));
+            Assert.Equal((plain, true), (full[2].Shields.Single().Amount, full[2].Shields.Single().IsOverflow));
+            // A fifth more, and what the power of the lantern gives.
+            int kind = Healed(false, false, true, out var match);
+            Assert.Equal(StatFormulas.Healing(match[1].Sheet!.AmountOf(StatTable.Mira.Ability(AmountId.MiraBoltHeal)), 2_000, isCut: false), kind);
+            Assert.Equal(kind * 60 / 100, Healed(true, false, true, out _));
+        }
+
         [Fact]
         public void A_friend_takes_his_part()
         {

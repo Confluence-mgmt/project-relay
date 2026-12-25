@@ -29,11 +29,12 @@ namespace Relay.Protocol
         /// <param name="strips">As the ramparts.</param>
         /// <param name="smith">From <see cref="SmithSnapshot.From"/>. Null while there is nothing to say about him.</param>
         public SnapshotMessage(int tick, int lastSequence, IReadOnlyList<HeroSnapshot> heroes, OwnSnapshot own, MatchSnapshot? match = null,
-            IReadOnlyList<RampartSnapshot>? ramparts = null, SmithSnapshot? smith = null, IReadOnlyList<StripSnapshot>? strips = null)
-            : this(tick, tick, lastSequence, heroes, Array.Empty<int>(), own, match, null, ramparts ?? Array.Empty<RampartSnapshot>(), smith, strips ?? Array.Empty<StripSnapshot>()) { }
+            IReadOnlyList<RampartSnapshot>? ramparts = null, SmithSnapshot? smith = null, IReadOnlyList<StripSnapshot>? strips = null, MysticSnapshot? mystic = null)
+            : this(tick, tick, lastSequence, heroes, Array.Empty<int>(), own, match, null, ramparts ?? Array.Empty<RampartSnapshot>(), smith, strips ?? Array.Empty<StripSnapshot>(), mystic ?? MysticSnapshot.None) { }
 
         private SnapshotMessage(int tick, int baseTick, int lastSequence, IReadOnlyList<HeroSnapshot> heroes, IReadOnlyList<int> gone, OwnSnapshot? own,
-            MatchSnapshot? match, MatchChange? change, IReadOnlyList<RampartSnapshot> ramparts, SmithSnapshot? smith, IReadOnlyList<StripSnapshot> strips)
+            MatchSnapshot? match, MatchChange? change, IReadOnlyList<RampartSnapshot> ramparts, SmithSnapshot? smith, IReadOnlyList<StripSnapshot> strips,
+            MysticSnapshot mystic)
         {
             Tick = tick;
             BaseTick = baseTick;
@@ -46,6 +47,7 @@ namespace Relay.Protocol
             Ramparts = ramparts.ToArray();
             Smith = smith;
             Strips = strips.ToArray();
+            Mystic = mystic;
         }
 
         public override MessageType Type => MessageType.Snapshot;
@@ -91,6 +93,14 @@ namespace Relay.Protocol
         /// </summary>
         public SmithSnapshot? Smith { get; }
 
+        /// <summary>The beacons and fields that the player sees. Never null.</summary>
+        public MysticSnapshot Mystic { get; }
+
+        /// <summary>One of his own buttons, as whoever wants to press it has to see it: with a beacon of his own that stands, E is ready.</summary>
+        /// <param name="kit">Of his hero.</param>
+        public AbilityState ButtonOf(HeroDef kit, AbilitySlot slot) =>
+            Beacons.ButtonOf(Own!.Abilities[(int)slot], kit.Ability(slot)?.Beacon != null && Mystic.Mine(Tick).HasValue);
+
         /// <summary>The hero with this entity id. Null when it is not seen now.</summary>
         public HeroSnapshot? Find(int entityId)
         {
@@ -110,7 +120,7 @@ namespace Relay.Protocol
             var changed = Heroes.Where(h => !(baseline.Find(h.EntityId) is HeroSnapshot old && old.IsSame(h)));
             var gone = baseline.Heroes.Where(h => Find(h.EntityId) == null).Select(h => h.EntityId);
             return new SnapshotMessage(Tick, baseline.Tick, LastSequence, changed.ToArray(), gone.ToArray(), Own!.IsSame(baseline.Own!) ? null : Own,
-                null, Match == null || baseline.Match == null ? null : MatchChange.Between(baseline.Match, Match), Ramparts, Smith, Strips);
+                null, Match == null || baseline.Match == null ? null : MatchChange.Between(baseline.Match, Match), Ramparts, Smith, Strips, Mystic);
         }
 
         /// <summary>The full snapshot that this delta stands for.</summary>
@@ -120,7 +130,7 @@ namespace Relay.Protocol
             if (IsFull || !baseline.IsFull || baseline.Tick != BaseTick) throw new ArgumentException("This is not what the delta builds on.", nameof(baseline));
             var heroes = baseline.Heroes.Where(h => Find(h.EntityId) == null && !Gone.Contains(h.EntityId)).Concat(Heroes).OrderBy(h => h.EntityId);
             var match = baseline.Match == null ? null : _change?.Over(baseline.Match) ?? baseline.Match;
-            return new SnapshotMessage(Tick, LastSequence, heroes.ToArray(), Own ?? baseline.Own!, match, Ramparts, Smith, Strips);
+            return new SnapshotMessage(Tick, LastSequence, heroes.ToArray(), Own ?? baseline.Own!, match, Ramparts, Smith, Strips, Mystic);
         }
 
         internal override MessageRefusal Check()
@@ -152,6 +162,8 @@ namespace Relay.Protocol
             }
             var smith = Smith?.Check(Tick) ?? MessageRefusal.None;
             if (smith != MessageRefusal.None) return smith;
+            var mystic = Mystic.Check(Tick);
+            if (mystic != MessageRefusal.None) return mystic;
             // Nobody is ever without his own hero.
             if (IsFull && (Heroes.Count == 0 || Gone.Count > 0 || Own == null || _change != null)) return MessageRefusal.Contradiction;
             if (!IsFull && Match != null) return MessageRefusal.Contradiction;
@@ -176,9 +188,9 @@ namespace Relay.Protocol
             writer.WriteU8((byte)(Ramparts.Count | (Smith != null ? SmithBit : 0) | (Strips.Count > 0 ? StripsBit : 0)));
             foreach (var rampart in Ramparts) rampart.Write(ref writer);
             Smith?.Write(ref writer);
-            if (Strips.Count == 0) return;
-            writer.WriteU8((byte)Strips.Count);
+            if (Strips.Count > 0) writer.WriteU8((byte)Strips.Count);
             foreach (var strip in Strips) strip.Write(ref writer);
+            Mystic.Write(ref writer);
         }
 
         internal static MessageRefusal Read(ref WireReader reader, out Message? message)
@@ -242,7 +254,9 @@ namespace Relay.Protocol
                 strips = new StripSnapshot[count];
                 for (int i = 0; i < count; i++) strips[i] = StripSnapshot.Read(ref reader);
             }
-            message = new SnapshotMessage(tick, baseTick, lastSequence, heroes, gone, own, match, change, ramparts, smith, strips);
+            var bad = MysticSnapshot.Read(ref reader, out var mystic);
+            if (bad != MessageRefusal.None) return bad;
+            message = new SnapshotMessage(tick, baseTick, lastSequence, heroes, gone, own, match, change, ramparts, smith, strips, mystic);
             return MessageRefusal.None;
         }
     }

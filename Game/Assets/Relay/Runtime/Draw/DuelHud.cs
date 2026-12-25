@@ -116,9 +116,9 @@ namespace Relay.Game
             else return;
             float age = Mathf.Clamp01((float)(now - note.Tick) / CastBook.NoteTicks);
             Vector2 at = HudPen.OnScreen(view, place, above + 0.9f + 1.4f * age);
-            Color color = note.Kind == NoteKind.Blocked ? Look.Brass : note.Kind == NoteKind.Damage || note.Kind == NoteKind.Executed ? Color.white : Look.Parchment;
+            Color color = note.Kind == NoteKind.Blocked ? Look.Brass : note.Kind == NoteKind.Healed ? Palette.Heal : note.Kind == NoteKind.Damage || note.Kind == NoteKind.Executed ? Color.white : Look.Parchment;
             // Beside each other, so a blocked hit and a status can both be read.
-            float aside = note.Kind == NoteKind.Status ? 70 * scale : note.Kind == NoteKind.Shield ? -70 * scale : 0f;
+            float aside = note.Kind == NoteKind.Status ? 70 * scale : note.Kind == NoteKind.Shield || note.Kind == NoteKind.Healed ? -70 * scale : 0f;
             Pen.Write(new Rect(at.x - 150 * scale + aside, at.y - 15 * scale, 300 * scale, 30 * scale), note.Text, Look.Number, Palette.Faint(color, 1.4f - 1.4f * age));
         }
 

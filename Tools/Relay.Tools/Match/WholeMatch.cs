@@ -38,7 +38,9 @@ namespace Relay.Tools
 
         public static readonly HeroSheet Vex = new HeroSheet("vex", VexKit.Hero);
 
-        public static readonly IReadOnlyList<HeroSheet> All = new[] { Jinwoo, Braum, Kite, Vex };
+        public static readonly HeroSheet Mira = new HeroSheet("mira", MiraKit.Hero);
+
+        public static readonly IReadOnlyList<HeroSheet> All = new[] { Jinwoo, Braum, Kite, Vex, Mira };
 
         public HeroSheet(string name, HeroDef def)
         {

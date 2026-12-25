@@ -142,6 +142,9 @@ namespace Relay.Sim
         /// <summary>Written and read by <see cref="ICombatStage.ResolveHits"/>: the hits on heroes that nobody blocked and that can mark (<see cref="Marks"/>).</summary>
         internal List<PendingHit> Marking { get; } = new List<PendingHit>();
 
+        /// <summary>Written by strikes of fields, shots and blocks, and resolved after all hits (<see cref="PendingHeal"/>).</summary>
+        public List<PendingHeal> Heals { get; } = new List<PendingHeal>();
+
         /// <summary>Written by <see cref="ICombatStage.ResolveHits"/>: everyone a hit killed on this tick, in that order. Each one once.</summary>
         public List<UnitDeath> Deaths { get; } = new List<UnitDeath>();
 

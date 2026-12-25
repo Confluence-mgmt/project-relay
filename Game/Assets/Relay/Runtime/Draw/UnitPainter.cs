@@ -16,7 +16,7 @@ namespace Relay.Game
         private const int LungeTicks = 5;
         private static readonly Color Ghost = new Color(0.85f, 0.92f, 1f, 0.45f);
         private static readonly Color CampColor = new Color(0.62f, 0.42f, 0.75f);
-        private static readonly Color Danger = new Color(1f, 0.3f, 0.15f);
+        private static readonly Color Danger = Palette.Danger;
 
         // The bars lie flat on the glass, so they are turned back as far as the camera looks down.
         private static readonly Quaternion ToTheCamera = Quaternion.Euler(CameraFraming.PitchDegrees - 90f, 0f, 0f);

@@ -86,10 +86,10 @@ namespace Relay.Tools.Tests.Playtests
         {
             // Without a line about him the page says so, instead of keeping silent.
             var sheet = new Sheet();
-            sheet.Set("vex.Q.press_s", 0.9);
-            Assert.Contains(Judge.Read(sheet, Data).Suspicious, f => f.Name == "Vex Q" && f.Says == "has nothing to be compared with");
-            var more = PlaytestData.Read(File.ReadLines(Path.Combine(Root, PlaytestData.Path)).Append("ability | vex | Q | line shot"));
-            Assert.Contains(Judge.Read(sheet, more).Suspicious, f => f.Name == "Vex Q" && f.Says.StartsWith("takes 0.90 s"));
+            sheet.Set("nova.Q.press_s", 0.9);
+            Assert.Contains(Judge.Read(sheet, Data).Suspicious, f => f.Name == "Nova Q" && f.Says == "has nothing to be compared with");
+            var more = PlaytestData.Read(File.ReadLines(Path.Combine(Root, PlaytestData.Path)).Append("ability | nova | Q | line shot"));
+            Assert.Contains(Judge.Read(sheet, more).Suspicious, f => f.Name == "Nova Q" && f.Says.StartsWith("takes 0.90 s"));
             // Everyone in the game has all his lines.
             foreach (var hero in HeroSheet.All)
                 foreach (var slot in Enum.GetValues<AbilitySlot>())

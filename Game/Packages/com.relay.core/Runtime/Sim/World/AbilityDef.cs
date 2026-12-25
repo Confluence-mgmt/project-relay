@@ -11,7 +11,7 @@ namespace Relay.Sim
     {
         public AbilityDef(int cooldownTicks, int controlTick, int charges = 1, int ticksBetweenCasts = 0,
             StrikeDef? strikes = null, StrikeDef? finisher = null, DashDef? dash = null, ShotDef? shot = null, GuardDef? guard = null,
-            int fromLevel = 1, int walkingBp = 0, NextBasicDef? nextBasic = null, WallDef? wall = null)
+            int fromLevel = 1, int walkingBp = 0, NextBasicDef? nextBasic = null, WallDef? wall = null, LeapDef? leap = null, EchoDef? echo = null)
         {
             if (cooldownTicks <= 0) throw new ArgumentOutOfRangeException(nameof(cooldownTicks));
             if (controlTick < 0) throw new ArgumentOutOfRangeException(nameof(controlTick));
@@ -21,13 +21,16 @@ namespace Relay.Sim
             if (walkingBp < 0 || walkingBp > DamageFormula.FullBp) throw new ArgumentOutOfRangeException(nameof(walkingBp));
             if (walkingBp > 0 && (controlTick == 0 || dash.HasValue))
                 throw new ArgumentException("An instant cast never holds the hero, and a dash is already a way to move.", nameof(walkingBp));
-            if (!strikes.HasValue && !dash.HasValue && !shot.HasValue && !guard.HasValue && !wall.HasValue)
+            if (!strikes.HasValue && !dash.HasValue && !shot.HasValue && !guard.HasValue && !wall.HasValue && !echo.HasValue)
                 throw new ArgumentException("An ability must do something.");
             if (finisher.HasValue && !(strikes?.LastTick < finisher.Value.FirstTick))
                 throw new ArgumentException("A finisher comes after the other strikes.", nameof(finisher));
             if (dash is DashDef way && way.Hit.HasValue
                 && (strikes?.LandsWithin(way.FirstTick, way.LastTick) == true || finisher?.LandsWithin(way.FirstTick, way.LastTick) == true))
                 throw new ArgumentException("A dash that hits and a strike on the same tick could hit someone twice.", nameof(dash));
+
+            if (leap.HasValue && !(dash is DashDef jump && !jump.Hit.HasValue && !jump.StopsAtBodies))
+                throw new ArgumentException("A leap is a dash that goes through everyone.", nameof(leap));
 
             CooldownTicks = cooldownTicks;
             ControlTick = controlTick;
@@ -42,9 +45,11 @@ namespace Relay.Sim
             WalkingBp = walkingBp;
             NextBasic = nextBasic;
             Wall = wall;
-            if (guard?.IsHeld == true && (controlTick != guard.Value.WindowTicks || strikes.HasValue || dash.HasValue || shot.HasValue || wall.HasValue))
+            Leap = leap;
+            Echo = echo;
+            if (guard?.IsHeld == true && (controlTick != guard.Value.WindowTicks || strikes.HasValue || dash.HasValue || shot.HasValue || wall.HasValue || echo.HasValue))
                 throw new ArgumentException("A block that is held is a whole cast by itself, as long as its window.", nameof(guard));
-            bool isInstant = !strikes.HasValue && !dash.HasValue && !shot.HasValue && !wall.HasValue && guard?.IsHeld != true;
+            bool isInstant = !strikes.HasValue && !dash.HasValue && !shot.HasValue && !wall.HasValue && !echo.HasValue && guard?.IsHeld != true;
             if (!isInstant && LastEffectTick >= controlTick)
                 throw new ArgumentException("Everything must be out before control returns.", nameof(controlTick));
         }
@@ -92,10 +97,21 @@ namespace Relay.Sim
 
         public WallDef? Wall { get; }
 
+        /// <summary>Its <see cref="Dash"/> goes to a marked hero and not along the aim. Without one there is no cast. Null for every other dash.</summary>
+        public LeapDef? Leap { get; }
+
+        /// <summary>It repeats the last leap. Without one there is no cast.</summary>
+        public EchoDef? Echo { get; }
+
+        /// <summary>
+        /// The second button of a pair: another one has to come first, and for a few seconds this one belongs to it. A bot knows that, and does not think of it as of a button by itself.
+        /// </summary>
+        public bool IsSecondOfPair => Leap.HasValue || Echo.HasValue;
+
         /// <summary>The last tick on which this does something. After it only recovery is left, and a stun has nothing to cancel.</summary>
         public int LastEffectTick => Math.Max(
             Math.Max(Strikes?.LastTick ?? 0, Finisher?.LastTick ?? 0),
-            Math.Max(Math.Max(Dash?.LastTick ?? 0, Shot?.ReleaseTick ?? 0), Math.Max(Guard?.LastCastTick ?? 0, Wall?.RiseTick ?? 0)));
+            Math.Max(Math.Max(Dash?.LastTick ?? 0, Shot?.ReleaseTick ?? 0), Math.Max(Guard?.LastCastTick ?? 0, Math.Max(Wall?.RiseTick ?? 0, Echo?.LandTick ?? 0))));
 
         internal void WriteTo(StateHasher hasher)
         {
@@ -119,6 +135,10 @@ namespace Relay.Sim
             NextBasic?.WriteTo(hasher);
             hasher.Add(Wall.HasValue);
             Wall?.WriteTo(hasher);
+            hasher.Add(Leap.HasValue);
+            Leap?.WriteTo(hasher);
+            hasher.Add(Echo.HasValue);
+            Echo?.WriteTo(hasher);
         }
 
         internal static void CheckStatus(HitStatus? status, string name)
@@ -145,7 +165,7 @@ namespace Relay.Sim
         public const int MostCampBp = 100_000;
 
         public StrikeDef(int firstTick, int count, int everyTicks, int damage, int rangeMm, int halfAngleDegrees,
-            HitStatus? status = null, int campBp = DamageFormula.FullBp, AmountId amount = default)
+            HitStatus? status = null, int campBp = DamageFormula.FullBp, AmountId amount = default, int markTicks = 0)
         {
             if (firstTick < 0) throw new ArgumentOutOfRangeException(nameof(firstTick));
             if (count <= 0) throw new ArgumentOutOfRangeException(nameof(count));
@@ -155,6 +175,7 @@ namespace Relay.Sim
             if (halfAngleDegrees < 1 || halfAngleDegrees > 180) throw new ArgumentOutOfRangeException(nameof(halfAngleDegrees));
             AbilityDef.CheckStatus(status, nameof(status));
             if (campBp <= 0 || campBp > MostCampBp) throw new ArgumentOutOfRangeException(nameof(campBp));
+            if (markTicks < 0) throw new ArgumentOutOfRangeException(nameof(markTicks));
             FirstTick = firstTick;
             Count = count;
             EveryTicks = everyTicks;
@@ -164,6 +185,7 @@ namespace Relay.Sim
             Status = status;
             CampBp = campBp;
             Amount = amount;
+            MarkTicks = markTicks;
         }
 
         public int FirstTick { get; }
@@ -189,6 +211,9 @@ namespace Relay.Sim
 
         /// <summary>The share of <see cref="Damage"/> that camps take (SPEC section 09, ruling R59). 14,000 is 1.4 times.</summary>
         public int CampBp { get; }
+
+        /// <summary>Above 0: for so long it marks the first enemy hero who does not block it (<see cref="HeroMark"/>), one for each cast.</summary>
+        public int MarkTicks { get; }
 
         internal int LastTick => FirstTick + (Count - 1) * EveryTicks;
 
@@ -216,6 +241,7 @@ namespace Relay.Sim
             AbilityDef.Write(hasher, Status);
             hasher.Add(CampBp);
             hasher.Add((int)Amount);
+            hasher.Add(MarkTicks);
         }
     }
 
@@ -403,7 +429,7 @@ namespace Relay.Sim
     {
         /// <summary>Without the numbers of the bonus there is none.</summary>
         public GuardDef(int windowTicks, int halfAngleDegrees, int damagePerStep = 1, int bonusBpPerStep = 0, int maxBonusBp = 0, int buffTicks = 1,
-            HasteDef? haste = null, bool isHeld = false, int laterTakenBp = 0)
+            HasteDef? haste = null, bool isHeld = false, int laterTakenBp = 0, bool freesFromSlows = false)
         {
             if (windowTicks <= 0) throw new ArgumentOutOfRangeException(nameof(windowTicks));
             if (halfAngleDegrees < 1 || halfAngleDegrees > 180) throw new ArgumentOutOfRangeException(nameof(halfAngleDegrees));
@@ -422,6 +448,7 @@ namespace Relay.Sim
             Haste = haste;
             IsHeld = isHeld;
             LaterTakenBp = laterTakenBp;
+            FreesFromSlows = freesFromSlows;
         }
 
         /// <summary>6 on tick 100 blocks on ticks 100 to 105.</summary>
@@ -454,6 +481,9 @@ namespace Relay.Sim
         /// </summary>
         public int LaterTakenBp { get; }
 
+        /// <summary>Whoever blocks the hit of a hero with it loses every slow. Like the bonus, nothing for minions and camps.</summary>
+        public bool FreesFromSlows { get; }
+
         /// <summary>The last tick on which it holds its hero. 0 for one that is instant.</summary>
         internal int LastCastTick => IsHeld ? WindowTicks - 1 : 0;
 
@@ -469,6 +499,7 @@ namespace Relay.Sim
             Haste?.WriteTo(hasher);
             hasher.Add(IsHeld);
             hasher.Add(LaterTakenBp);
+            hasher.Add(FreesFromSlows);
         }
     }
 

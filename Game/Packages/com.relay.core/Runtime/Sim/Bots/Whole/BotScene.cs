@@ -133,7 +133,7 @@ namespace Relay.Sim
             {
                 ourHp += friend.Hp;
                 ourDamage += BotKit.DamageIn(friend, theirs, FightTicks, slot => friend.Id == Me.Id
-                    ? CanPress(slot) : Memory.IsFriendReady(friend, slot, friend.Def.Ability(slot)!, Tick, Skill.ReactionTicks));
+                    ? IsCharged(slot) : Memory.IsFriendReady(friend, slot, friend.Def.Ability(slot)!, Tick, Skill.ReactionTicks));
             }
             foreach (var foe in them)
             {
@@ -162,10 +162,24 @@ namespace Relay.Sim
             return (int)Math.Min(1_000, odds * (100 + Memory.MisjudgePercent + Skill.BravePercent) / 100);
         }
 
-        public bool CanPress(AbilitySlot slot)
+        /// <summary>It has it for the fight to come. A leap needs a mark first, but whoever fights gets one, and of everybody else it reckons the same way.</summary>
+        private bool IsCharged(AbilitySlot slot)
         {
             var state = Own.Ability(slot);
             return Me.Def.Ability(slot) is AbilityDef ability && state.Charges > 0 && Tick >= state.NextCastTick && Memory.HasNoticedReady(slot, Tick) && !(Own.IsRooted && ability.Dash.HasValue);
+        }
+
+        public bool CanPress(AbilitySlot slot)
+        {
+            return IsCharged(slot) && Me.Def.Ability(slot) is AbilityDef ability
+                && !(ability.Leap.HasValue && !CanLeap(ability.Dash!.Value)) && !(ability.Echo.HasValue && !Own.Trail.HasValue);
+        }
+
+        private bool CanLeap(DashDef dash)
+        {
+            foreach (var foe in View.Foes)
+                if (foe.Id == Own.MarkedId) return Ranges.InRange(Me.Place, foe.Place, dash.DistanceMm);
+            return false;
         }
 
         internal SeenHero? FindNoticed(int foe)

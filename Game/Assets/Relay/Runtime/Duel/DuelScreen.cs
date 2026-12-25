@@ -251,6 +251,7 @@ namespace Relay.Game
             match.Draw(Session, poses);
             painter.DrawHeroes(poses, Session.Casts, Session.Picture.Now, Session.Client.HeroId, bodies?.Stage);
             painter.DrawCasts(poses, Session.Casts, Session.Picture.Now, Session.Clock.Shown, bodies?.Stage);
+            if (newest != null) painter.DrawGround(DuelInput.TeamOf(Session.Client), newest.Strips, poses, Session.Casts, Session.Picture.Now);
             try
             {
                 bodies?.Draw(Session.Casts);

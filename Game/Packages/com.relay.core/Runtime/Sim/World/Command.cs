@@ -68,6 +68,20 @@ namespace Relay.Sim
 
         /// <summary>The rams of the claim should go this way. The target is the number of the <see cref="SmithLane"/>.</summary>
         PingLane = 12,
+
+        // For the shop (docs/design/ITEMS.md). They take the place of no order either, so the intake turns them into ShopOrders. Only in a match with a MatchField.
+
+        /// <summary>The target is the number of the <see cref="ItemId"/>.</summary>
+        Buy = 13,
+
+        /// <summary>The target is the slot, from 0 on.</summary>
+        Sell = 14,
+
+        /// <summary>Takes back the last purchase or sale.</summary>
+        UndoTrade = 15,
+
+        /// <summary>The next step of what is recommended for this hero (<see cref="ShopAdvice.NextFor"/>). The target is 1 when he took the suggested swap, else 0.</summary>
+        BuyNext = 16,
     }
 
     /// <summary>A command and the tick the server gave it when it arrived. Replays store these.</summary>

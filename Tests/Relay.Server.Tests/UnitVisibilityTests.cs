@@ -377,12 +377,13 @@ namespace Relay.Server.Tests
             var leveled = (MatchEventKind.LevelReached, 1, 0, 2);
             (MatchEventKind, int, int, int) Gold(int hero, int other, int amount) => (MatchEventKind.GoldEarned, hero, other, amount);
             (MatchEventKind, int, int, int)[] Heard(int client) => clients[client].Received.OfType<AnnouncementMessage>().Select(a => (a.Kind, a.UnitId, a.OtherId, a.Amount)).ToArray();
-            // 120 for a hero without a bounty (BountyRules).
-            Assert.Equal(new[] { Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 15, 60), Gold(1, 101, 8), Gold(1, 102, 8), Gold(1, 5, 120), fell, leveled }, Heard(0));
-            Assert.Equal(new[] { Gold(2, 15, 60), fell, leveled }, Heard(1));
+            const int piece = GoldRules.GatePiece, fall = GoldRules.GateFall, kill = BountyRules.BaseKillGold;
+            int minion = GoldRules.LastHit(UnitKind.MeleeMinion) / 2;
+            Assert.Equal(new[] { Gold(1, 15, piece), Gold(1, 15, fall), Gold(1, 15, piece), Gold(1, 15, piece), Gold(1, 101, minion), Gold(1, 102, minion), Gold(1, 5, kill), fell, leveled }, Heard(0));
+            Assert.Equal(new[] { Gold(2, 15, fall), fell, leveled }, Heard(1));
             Assert.Equal(new[] { fell }, Heard(2));
 
-            Assert.Equal(new[] { 376, 60, 0 }, clients.Select(c => c.Views[^1].Match!.Gold));
+            Assert.Equal(new[] { 3 * piece + fall + 2 * minion + kill, fall, 0 }, clients.Select(c => c.Views[^1].Match!.Gold));
             var hero = clients[1].Views[^1].Find(1)!.Value;
             Assert.Equal((2, 918, 918), (hero.Level, hero.Hp, hero.MaxHp));
             Assert.All(clients, c => Assert.Contains(c.Views, v => v.Match!.Find(15) is { Hp: 1_800, MaxHp: 2_400 }));

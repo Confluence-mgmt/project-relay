@@ -17,18 +17,33 @@ After the sign-in every request has `Authorization: Bearer <session>`.
 | `POST /v1/sessions` | `proof`, `protocol`, `build`, `rules` | `session`, `idleMs`, `longestMs`. 401 `WrongProof`, 409 `WrongVersion`, 429 `TooManyFromHere` |
 | `POST /v1/rooms` | `id` | A room with me as its leader. 503 `TooManyRooms` or `ServiceIsEnding` |
 | `POST /v1/rooms/join` | `id`, `code` | The room, also to come back into a match |
-| `POST /v1/room/action` | `id`, `expects`, `action`, and `seat`, `hero`, `guest` or `order` | The room afterwards. 503 `ServiceIsEnding` for `StartCheck` |
+| `POST /v1/room/action` | `id`, `expects`, `action`, and `seat`, `hero`, `guest`, `order` or `botLevel` | The room afterwards. 503 `ServiceIsEnding` for `StartCheck` |
 | `GET /v1/room` | | The room now |
 | `POST /v1/matches/{id}/connect` | | `outcome` `Done`: `host`, `port`, `seat`, `token`, `lifeMs`. `Starting`: ask again in half a second. `NoSuchMatch` |
 | `GET /v1/matches/{id}/result` | | `outcome` `BlueWins`, `RedWins`, `Draw` or `Void`, or null while it runs. 404 for whoever did not play in it, and for one that was never started |
 
 - **Everything about rooms has the same answer:** `outcome`, `room`, `goodbye`, `names`, `nowMs`, `isEnding`. Times in the room are on the clock of `nowMs`.
 - **`id`** is a new GUID for each press. No answer came? Send the same again. It is one press.
+- **Bots:** `room.botLevel` is how strong they are. The leader changes it with the action `SetBotLevel` in the open room, and a level that the service does not have is `NoSuchBotLevel`. A new room, and so whoever has an older
+  client without this field, gets what the service was started with (`--bots`). A new level is one more name in `RoomSettings.BotLevels`.
 - **News:** send the `ETag` of the last answer as `If-None-Match`, and `Prefer: wait=20`. The answer comes when something has changed, or 304 after 20 seconds. Then ask again at once. This is also how the service
   knows that somebody is there. One question at a time for each player: a second one ends the first.
 - **Into the match:** when `room.matchId` is there, ask for `connect` until it is `Done`, load, then join with the token as the bytes that its hexadecimal text stands for. The room counts a player as loaded while he has his seat, so ask
   for the token when everything is loaded, and stay: the match begins when all are there at the same moment. Whoever is gone before that is one of those the others wait for. Lost connection: ask for a new one, at any time until the end. It ends the connection before.
 - **401** at any time: sign in again. The same person is the same player and still in his room. **429**: wait a second.
+
+## The client in the game
+
+`RoomClient` in `Game/Packages/com.relay.client/Runtime/Rooms` does all of the above. A screen calls `Update` every frame, shows `Status`, `Room`, `Goodbye`, `IsForgotten` and `IsEnding`, and presses with `Open`,
+`Join` and `Do`. When everything is loaded it asks with `AskForSeat` and hands the token to a new `MatchClient`. Lost connection: the same again.
+
+- **A press** goes out again with the same `id` until there is an answer, for at most 15 seconds. Presses keep their order. Of heroes that the mouse only passes over, the last one is sent.
+- **An older answer** that comes after a newer one is told by `nowMs`, and in the same millisecond by the revision of the room.
+- **No line:** it shows the last that it knew and tries again after a quarter of a second, then more and more seldom, up to 5 seconds. A press without an answer asks for the room at once, so a dead line is noticed in seconds and not in half a minute.
+- **The service was started anew:** it signs in again, and `IsForgotten` says that the room is gone.
+- **The same person in two windows:** each sign-in ends the session of the other. After three short ones in a row one window gives in.
+- **HTTPS**, or HTTP on this machine, and no redirects. What it says of a failure is the request and the kind of the failure, never a text that came with it.
+- **Borrowed:** HTTP and JSON are those of .NET Standard (`HttpClient`, `JsonReaderWriterFactory`), so Unity needs no package. At most two connections at a time, because some systems give no more to one address. Not tried in Unity yet.
 
 ## What a match server does
 

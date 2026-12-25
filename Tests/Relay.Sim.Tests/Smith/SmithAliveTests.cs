@@ -69,14 +69,14 @@ namespace Relay.Sim.Tests.Smith
             Assert.True(match.Smith.WaveIsOpen);
             Assert.Equal(0, match.Smith.BrokenSeals);
 
-            // Braum's shield stops one hit in full. If that was a minion's, his strike does half and pushes, and no seal breaks.
+            // Braum's shield stops one hit in full. If that was a minion's, his strike of 165 does half and pushes, and no seal breaks.
             foreach (bool isUsedUp in new[] { false, true })
             {
                 match = new SmithMatch(4_499, BraumKit.Hero).Put(1, 0, 5_000).Until(4_620).Send(1, Verb.CastW, x: 1);
                 int minion = match.World.SpawnMinion(UnitKind.MeleeMinion, Team.Red, SmithLane.Upper, new Vec2(3_000, 5_000), Direction.From(new Vec2(-1, 0)));
                 if (isUsedUp) match.Hit(4_625, minion, 1, 26);
                 match.Until(4_669);
-                Assert.Equal((isUsedUp ? BraumKit.Hero.MaxHp - 90 : BraumKit.Hero.MaxHp, isUsedUp ? 0 : 1), (match[1].Hp, match.Smith.BrokenSeals));
+                Assert.Equal((isUsedUp ? 1_100 - 83 : BraumKit.Hero.MaxHp, isUsedUp ? 0 : 1), (match[1].Hp, match.Smith.BrokenSeals));
                 Assert.Equal(isUsedUp ? new Vec2(0, 6_500) : new Vec2(0, 5_000), match[1].Position);
                 Assert.Equal(isUsedUp ? minion : EntityIds.Smith, match.Events.Single(e => e.Kind == SimEventKind.Blocked).SourceId);
             }

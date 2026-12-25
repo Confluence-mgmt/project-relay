@@ -202,6 +202,7 @@ because Braum against Braum has nothing at 80 ms that can be blocked by looking.
   faster leap costs a third more at 80 ms.
 - **With T-103, where a press waits through his own cast,** errors stay as they were: 0.28, 1.34 and 3.66 a minute for Jinwoo at 30, 80 and 140 ms, against 0.26, 1.23 and 3.64 before (250 duels
   for each two heroes). Kite's guards that block something fall from 91, 93 and 94% to 85, 83 and 79%: one pressed in her own cast used to be refused and now comes when the cast is over, often too late for its 0.2 s.
+- **With T-116, where a dash starts on time,** there are fewer: see the table right below.
 - **All three heroes are within the limits, for errors and for guards,** and the check holds all three to both.
 - **An earlier version of this page had guards of 63, 11 and 38% for Braum** at 30, 80 and 140 ms, against himself. That was the bot, not the game. Traced guard by guard: the server opened
   each guard on the tick the order arrived, but the bot believed his orders take 2 or 3 ticks when at 80 ms they take 4. He tried to block a bash that he could
@@ -214,6 +215,52 @@ client or the server, run the long one, 1,000 duels for each row and about 35 mi
 `dotnet run --project Tools/Relay.Tools -c Debug -p:Optimize=true -- ping --long`
 
 It finds a gain of 3 points on average, or about 10 for one pair. Repeat an alarm with another seed before believing it.
+
+### A dash that starts on time (T-116)
+
+A dash that the client begins one tick later than the server is one step off, 643 mm. Two reasons, both in the client, none in the rules:
+
+1. **The first order of a match went out at once** and not with its tick. The server carried it out a tick earlier than the client. T-103 saw only this one, because each of its tests presses a single button. In a match it happens once for each player.
+2. **The client aimed at the edge of a tick.** An order that comes in right when a tick of the server begins is carried out a tick earlier or later by the smallest accident. Now the client aims at the middle, and it learns better where that is: every answer
+   says between which two ticks the order came in, and up to 24 answers together leave little room.
+
+Equal lines, 500 duels for each two heroes, for each player and minute, "before" is T-103. Both were played before Braum got his held block and his Rampart (T-086):
+
+| Ping | Hero | Corrections | 95% up to | Errors of 0.5 m and more | Guards that block |
+|---|---|---|---|---|---|
+| 30 ms | Jinwoo | 20.0, now **16.0** | 416, now **275 mm** | 0.29, now **0.05** | 93, now 93% |
+| 30 ms | Braum | 15.7, now 12.7 | 333, now 275 mm | 0.07, now 0.03 | 94, now 93% |
+| 30 ms | Kite | 17.1, now 13.4 | 359, now 227 mm | 0.01, now 0.00 | 86, now 86% |
+| 80 ms | Jinwoo | 26.7, now **22.0** | 522, now **471 mm** | 1.44, now **0.98** | 90, now 92% |
+| 80 ms | Braum | 23.0, now 19.8 | 477, now 469 mm | 1.02, now 0.86 | 87, now 87% |
+| 80 ms | Kite | 22.5, now 19.6 | 459, now 417 mm | 0.77, now 0.71 | 83, now 84% |
+| 140 ms | Jinwoo | 32.3, now 28.2 | 811, now 803 mm | 3.76, now 3.46 | 85, now 87% |
+| 140 ms | Braum | 32.7, now 29.1 | 711, now 713 mm | 2.96, now 2.89 | 87, now 86% |
+| 140 ms | Kite | 24.0, now 21.6 | 746, now 750 mm | 1.76, now 1.79 | 81, now 82% |
+
+- **On a steady line** E and R begin on the server's tick in 95 to 100 of 100 presses, out of standing, walking and a windup, once the server has answered a few orders. At 40 pictures a second it takes about ten orders, and at 30 only 73 to 88 of 100 are right. The very first order of a match: 92 of 100 with 200 pictures a second, 78 to 87 with 60, because
+  all that is known by then is how long the join took, and that waited at the server for up to a tick.
+- **What is left at 80 and 140 ms** comes from the line itself, which here takes up to a tenth of its ping longer now and then and loses 1 to 2% of the packets, and from what the other player does in the meantime.
+- **On an uneven line** the middle between the answers is taken, as long as they contradict each other by no more than 25 ms. By more, the line has changed, and the old answers are dropped. Orders on the server's tick, 60 pictures a second, 1% loss:
+
+  | A packet takes longer by up to | Before | Now |
+  |---|---|---|
+  | 25 ms | 87% | 88% |
+  | 30 ms | 84% | 84% |
+  | 40 ms | 74% | 72% |
+  | 60 ms | 57% | 56% |
+
+  Up to 20 ms the new clock is better, and from 40 ms on a little worse.
+- **At 30 pictures a second the first order of a match got worse:** 61 to 70 of 100 were on time before, now 30 to 40. After a few orders it is the other way round.
+- **Nobody gains by it:** played again with 200 duels for each row, longer lines and lag switches still lose or change nothing.
+
+### A dash that never came (T-145)
+
+E pressed one tick before it was back: the server refused, the client dashed all the same and was put back, by up to 3.9 m at 140 ms. The snapshot only says that a press was read on one of two ticks, and on the later one it would have
+been in time. The refusal says it clearly, but it usually comes before the snapshot, and the client forgot it because nothing waited yet. Now it remembers. A refusal that is lost and comes late still leaves such a guess for a moment.
+
+200 random matches on a clean line, 40 presses each, three heroes at 30, 80 and 140 ms: no correction of 0.5 m or more, before two, of 730 and 720 mm. With 90 presses each there are two, 554 and 550 mm at 140 ms, in one match: he walks into somebody who stands still and pushes him along. The client takes the pushed one for somebody who
+walks on, and so he gets ahead himself. That is a guess about the other player and no refused press. It is left as it is.
 
 ### Lag switches
 

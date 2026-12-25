@@ -1,10 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- When .NET collects garbage beside a test, the end of that adds up to 8 KB to the count of the thread that is just being measured, although it makes
+         nothing. Then a test that counts bytes is red once in a while. So it collects only in between. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+  </PropertyGroup>
   <ItemGroup>
     <!-- What Unity runs in edit mode runs here too, all but these three: they test the editor itself, and there is none here.
          That all of it compiles with what its .asmdef lists is the work of Relay.Game.EditModeTests beside this. -->
     <Compile Include="$(Assets)Tests/EditMode/**/*.cs" Exclude="$(Assets)Tests/EditMode/BuildTests.cs;$(Assets)Tests/EditMode/ProjectSetupTests.cs;$(Assets)Tests/EditMode/HeroImportTests.cs" LinkBase="EditMode" />
-    <Compile Include="*.cs;Shop/**/*.cs;Specs/**/*.cs" />
+    <Compile Include="*.cs;Shop/**/*.cs;Smith/**/*.cs;Specs/**/*.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
@@ -25,4 +30,5 @@
     <ProjectReference Include="../StandIns/Unity.InputSystem/Unity.InputSystem.csproj" />
     <ProjectReference Include="../StandIns/UnityEngine/UnityStandIns.csproj" />
   </ItemGroup>
+  <ItemGroup><Compile Include="Settings/**/*.cs" /></ItemGroup>
 </Project>

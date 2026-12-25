@@ -45,8 +45,8 @@ def write(folder, out, name):
     if "fall" in M:
         R, T, S = M["fall"]; bpy.ops.wm.read_factory_settings(use_empty=True); kit.show(kit.dead(Z), B.points(Z, R[-1], T[-1], S[-1]), name.replace("damaged", "broken")); bpy.ops.export_scene.fbx(filepath=f"{out}/{name.replace('damaged', 'broken')}.fbx", object_types={"MESH"}, bake_anim=False, **opts) if "damaged" in name else None
     # read back as another program would: some pictures of every move, every point
-    bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.fps = 30 * motion.SUB; bpy.ops.import_scene.fbx(filepath=f); arm = next(o for o in bpy.data.objects if o.type == "ARMATURE"); ob = next(o for o in bpy.data.objects if o.type == "MESH"); worst = 0.; seen = {a.name.split("|")[-1] if a.name.count("|") < 2 else a.name.split("|")[1]: a for a in bpy.data.actions}; missing = set(M) - set(seen)
-    if missing: raise SystemExit(f"{name}: these moves are not in the file: {missing}, found {sorted(seen)}")
+    bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.fps = 30 * motion.SUB; bpy.ops.import_scene.fbx(filepath=f); arm = next(o for o in bpy.data.objects if o.type == "ARMATURE"); ob = next(o for o in bpy.data.objects if o.type == "MESH"); worst = 0.; seen = {part: a for a in bpy.data.actions for part in a.name.split("|") if part in M}; missing = set(M) - set(seen)
+    if missing: raise SystemExit(f"{name}: these moves are not in the file: {missing}, found {sorted(a.name for a in bpy.data.actions)}")
     for m, (R, T, S) in M.items():
         a = seen[m]; arm.animation_data.action = a
         if hasattr(arm.animation_data, "action_slot") and a.slots: arm.animation_data.action_slot = a.slots[0]

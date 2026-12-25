@@ -120,8 +120,8 @@ namespace Relay.Tools.Tests.Matrix
             Assert.Equal((5, 5), (Of("jinwoo", "Q").FirstTick, Of("jinwoo", "Q").LastTick));
             // Shoulder moves on its ticks 3 to 11. The stun holds for 14 ticks after that of the hit, and Braum's recovery for 5 (ruling R71).
             Assert.Equal((3, 11, 9, 9), (Of("braum", "E").FirstTick, Of("braum", "E").LastTick, Of("braum", "E").LeastAhead, Of("braum", "E").MostAhead));
-            // No guard holds its hero: he may leave a held one at any time.
-            Assert.Equal(new[] { ("jinwoo", (0, 0)), ("braum", (0, 0)), ("kite", (0, 0)) }, Of("jinwoo", "basic").Blocked.Select(b => (b.Hero, b.Ahead!.Value)));
+            // A held block holds nobody: he may leave it at any time. Kite cannot shoot until her spin is over, 14 ticks later if the blow met its first one (T-105).
+            Assert.Equal(new[] { ("jinwoo", (0, 0)), ("braum", (0, 0)), ("kite", (0, 14)) }, Of("jinwoo", "basic").Blocked.Select(b => (b.Hero, b.Ahead!.Value)));
         }
 
         [Fact]
@@ -655,7 +655,7 @@ namespace Relay.Tools.Tests.Matrix
             var planted = Single("jinwoo basic x braum Q", swallows);
             Assert.Contains(planted, f => f.Scene.DistanceMm == 1_800);
             Assert.All(planted, f => Assert.Equal("jinwoo basic x braum Q", f.Cause));
-            Assert.Equal(new[] { Causes.Edge }, Single("braum Q x kite W", null).Select(f => f.Cause)); // walks out of the 3.2 m, a real one
+            Assert.Equal(new[] { Causes.Edge }, Single("braum Q x kite E", null).Select(f => f.Cause)); // vaults out of the 3.2 m, a real one
         }
 
         [Fact]
@@ -761,8 +761,8 @@ namespace Relay.Tools.Tests.Matrix
             var answers = FrameData.Answers(Roster.All);
             AnswerRow Of(string press, string attacker = "jinwoo", string guard = "kite") => answers.First(a => a.Attacker.Id == attacker && a.Press.Name == press && a.Guard.Id == guard && a.DistanceMm == 1_800);
             // The fist lands on 5 and the cross on 48: a guard pressed on that very tick still takes it, one tick later nothing. Between the
-            // fists, which come every 9 ticks, a guard of 6 has three presses that take nothing, and before the cross ten.
-            Assert.Equal((5, 48, 3 * 3 + 10), (Of("Q").LatestTick, Of("Q").LatestAny, Of("Q").Holes));
+            // fists, which come every 9 ticks, a spin of 15 always meets the next one, and before the cross, 16 ticks after the last fist, one press takes nothing.
+            Assert.Equal((5, 48, 1), (Of("Q").LatestTick, Of("Q").LatestAny, Of("Q").Holes));
             // Arms that stay up have no such holes (ruling R101).
             Assert.Equal((5, 48, 0), (Of("Q", guard: "jinwoo").LatestTick, Of("Q", guard: "jinwoo").LatestAny, Of("Q", guard: "jinwoo").Holes));
             Assert.Equal((6, false), (Of("basic").LatestTick, Of("basic").CanReact));

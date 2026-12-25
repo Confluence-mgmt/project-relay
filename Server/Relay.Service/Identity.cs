@@ -7,7 +7,8 @@ namespace Relay.Service
     /// <summary>Someone whose proof was right.</summary>
     /// <param name="Subject">What the platform knows him by. It never leaves the service, not even into the log.</param>
     /// <param name="Name">What the others see.</param>
-    public sealed record Identity(string Subject, string Name);
+    /// <param name="Steam">His Steam number, for a match over Steam: only that account may use his token. 0 when he is not known by one. It goes to the match server and nowhere else.</param>
+    public sealed record Identity(string Subject, string Name, ulong Steam = 0);
 
     /// <summary>Who somebody is. Steam comes later (SPEC section 39), and nothing else in the service changes with it.</summary>
     public interface IIdentityCheck

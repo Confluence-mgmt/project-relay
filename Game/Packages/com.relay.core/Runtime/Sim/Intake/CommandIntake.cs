@@ -46,6 +46,11 @@ namespace Relay.Sim
                     tick.SmithOrders.Add(new SmithOrder(command.Seat, command.Sequence, kind));
                     tick.SmithCommands.Add(sorted[i]);
                 }
+                else if (ShopOrder.Is(command.Verb))
+                {
+                    tick.ShopOrders.Add(new ShopOrder(command.Seat, command.Sequence, command.Verb, command.TargetId));
+                    tick.ShopCommands.Add(sorted[i]);
+                }
                 else tick.Commands.Add(sorted[i]);
             }
         }
@@ -79,7 +84,11 @@ namespace Relay.Sim
                 case Verb.Recall:
                 case Verb.Claim:
                 case Verb.LetGo:
-                    return tick.Field == null ? RejectReason.UnknownVerb : (RejectReason?)null; // a duel has no home to go to, and no Smith
+                case Verb.Buy:
+                case Verb.Sell:
+                case Verb.UndoTrade:
+                case Verb.BuyNext:
+                    return tick.Field == null ? RejectReason.UnknownVerb : (RejectReason?)null; // a duel has no home to go to, no Smith and no shop
                 case Verb.PingLane:
                     if (tick.Field == null) return RejectReason.UnknownVerb;
                     return command.TargetId == (int)SmithLane.Upper || command.TargetId == (int)SmithLane.Lower ? (RejectReason?)null : RejectReason.UnknownLane;

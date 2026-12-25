@@ -51,6 +51,7 @@ namespace Relay.Game
         private readonly Show[] shows = new Show[MostShows];
         private readonly Note[] notes = new Note[MostNotes];
         private readonly double[] stunnedUntil = new double[WorldState.SeatCount]; // on the server's clock
+        private readonly double[] shownStun = new double[WorldState.SeatCount]; // the latest end of a stun that was already shown
         private readonly List<CombatEventMessage> heard = new List<CombatEventMessage>();
         private readonly List<HeroCue> cues = new List<HeroCue>();
         private int nextNote, lastHitCast, lastHitTick, lastHitTarget;
@@ -112,7 +113,7 @@ namespace Relay.Game
             for (int seat = 0; seat < actors.Length; seat++)
             {
                 actors[seat]?.Forget(EntityIds.FirstHero + seat);
-                stunnedUntil[seat] = -1;
+                stunnedUntil[seat] = shownStun[seat] = -1;
             }
             Array.Clear(shows, 0, shows.Length);
             Array.Clear(notes, 0, notes.Length);
@@ -272,12 +273,16 @@ namespace Relay.Game
             HeroActor actor = Actor(heroId);
             if (actor == null || !actor.IsShown || !actor.Pose.IsAlive) return;
             Act act = actor.Newest;
+            ref double shown = ref shownStun[heroId - EntityIds.FirstHero];
             if (act == null || act.Move != Move.Stun || actor.Time >= act.End)
             {
+                // The own hero lives a little ahead of the snapshots. His stun is over while the newest one still names it, and it does not begin again.
+                if (end <= shown) return;
                 act = actor.Begin(Move.Stun, actor.FromServer(from), actor.Pose.Facing);
                 cues.Add(new HeroCue(CueKind.Stunned, Move.Stun, heroId, EntityIds.None, 0, 0f, Now - from, actor.Pose.Position));
             }
             act.End = actor.FromServer(end);
+            shown = Math.Max(shown, end);
         }
 
         // ---- every frame -----------------------------------------------------------------------------------------------------------
@@ -423,7 +428,11 @@ namespace Relay.Game
                 if (newest.Own.Statuses[i].Kind == StatusKind.Stun) end = Math.Max(end, newest.Own.Statuses[i].EndTick);
             if (end > newest.Tick) Stun(heroId, newest.Tick, end);
             // It may also end early, or the event's shortest stun was too long.
-            else if (stunnedUntil[heroId - EntityIds.FirstHero] < newest.Tick + ShortestStun - 2) stunnedUntil[heroId - EntityIds.FirstHero] = -1;
+            else if (stunnedUntil[heroId - EntityIds.FirstHero] < newest.Tick + ShortestStun - 2)
+            {
+                stunnedUntil[heroId - EntityIds.FirstHero] = -1;
+                shownStun[heroId - EntityIds.FirstHero] = Math.Min(shownStun[heroId - EntityIds.FirstHero], newest.Tick);
+            }
 
             if (newest.Own.DamageBuff is DamageBuff buff && buff.EndTick > newest.Tick && actor.Time > actor.PowerFrom + guard.BuffTicks)
                 actor.GainPower(actor.FromServer(buff.EndTick - guard.BuffTicks));

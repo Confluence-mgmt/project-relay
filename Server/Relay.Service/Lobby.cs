@@ -27,6 +27,7 @@ namespace Relay.Service
         NoSuchMatch,
     }
 
+    /// <param name="Host">An address, or <c>steam:</c> and the Steam number of the match server. Then <paramref name="Port"/> is one inside of Steam.</param>
     /// <param name="Token">For the join message of the match, as bytes in hexadecimal. It works once, for this seat, for <paramref name="LifeMs"/>.</param>
     public sealed record ConnectReply(ConnectOutcome Outcome, string? Host = null, int Port = 0, string? MatchId = null, int Seat = 0, string? Token = null, long LifeMs = 0);
 
@@ -39,7 +40,7 @@ namespace Relay.Service
     /// </summary>
     internal sealed class Lobby : IDisposable
     {
-        private sealed record Player(PlayerId Id, string Name);
+        private sealed record Player(PlayerId Id, string Name, ulong Steam);
 
         private sealed class Session
         {
@@ -57,6 +58,7 @@ namespace Relay.Service
             public required long Since;
             public long HeardAt;
             public int Port;
+            public ulong Steam; // the number of the match server there, 0 for one on this machine
             public IMatchServer? Server;
             public long? KillAt;       // it has a result and says goodbye
             public bool HasStarted, IsGone, IsWarned;
@@ -127,7 +129,7 @@ namespace Relay.Service
                 }
                 // Only now: whoever finds no place here keeps what he has.
                 if (before != null) End(before);
-                var session = new Session { Player = new Player(id, name.Length > 0 ? name : "Player"), Hash = Secrets.HashOf(secret), Address = address, Since = now, UsedAt = now };
+                var session = new Session { Player = new Player(id, name.Length > 0 ? name : "Player", who.Steam), Hash = Secrets.HashOf(secret), Address = address, Since = now, UsedAt = now };
                 _sessions.Add(session.Hash, session);
                 _sessionOf.Add(id, session);
             }
@@ -250,13 +252,13 @@ namespace Relay.Service
                 seat = his;
                 waiting = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                 match.Tickets.Add(seat, (hash, waiting));
-                string name = _sessionOf.TryGetValue(player, out var session) ? session.Player.Name : "";
-                match.Server!.Tell(new MatchLine(MatchWord.Ticket, Seat: seat, Name: name, Hash: hash, LifeMs: (long)_settings.TicketLife.TotalMilliseconds));
+                var known = _sessionOf.TryGetValue(player, out var session) ? session.Player : null;
+                match.Server!.Tell(new MatchLine(MatchWord.Ticket, Seat: seat, Name: known?.Name ?? "", Hash: hash, LifeMs: (long)_settings.TicketLife.TotalMilliseconds, Steam: match.Steam != 0 ? known?.Steam ?? 0 : 0));
             }
             // Only when the match server has it. Else the player could be there first.
             bool isDone = await Task.WhenAny(waiting.Task, Task.Delay(TimeSpan.FromSeconds(5))) == waiting.Task && await waiting.Task;
             lock (_lock) match.Tickets.Remove(seat);
-            return isDone ? new ConnectReply(ConnectOutcome.Done, "127.0.0.1", match.Port, matchId.ToString(), seat, token, (long)_settings.TicketLife.TotalMilliseconds)
+            return isDone ? new ConnectReply(ConnectOutcome.Done, match.Steam != 0 ? $"steam:{match.Steam}" : "127.0.0.1", match.Port, matchId.ToString(), seat, token, (long)_settings.TicketLife.TotalMilliseconds)
                 : new ConnectReply(ConnectOutcome.Starting);
         }
 
@@ -378,7 +380,7 @@ namespace Relay.Service
                 switch (line.Word)
                 {
                     case MatchWord.Ready when line.Port is > 0 and <= ushort.MaxValue && match.Port == 0:
-                        match.Port = line.Port;
+                        (match.Port, match.Steam) = (line.Port, line.Steam);
                         _log($"match {match.Plan.MatchId:x}: ready after {match.HeardAt - match.Since} ms");
                         break;
                     case MatchWord.Ticketed when line.Hash != null && match.Tickets.Values.FirstOrDefault(t => t.Hash == line.Hash).IsKnown is { } waiting:

@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using Relay.Protocol;
 
 namespace Relay.Client.Rooms
@@ -99,6 +100,8 @@ namespace Relay.Client.Rooms
     /// <summary>The way into a match. It waits until the match server is ready.</summary>
     public sealed class SeatRequest : RoomRequest
     {
+        private const string SteamHost = "steam:";
+
         internal SeatRequest(ulong matchId, byte[] body, long lifeMs) : base($"/v1/matches/{matchId}/connect", body, lifeMs) => MatchId = matchId;
 
         public ulong MatchId { get; }
@@ -116,7 +119,11 @@ namespace Relay.Client.Rooms
                     return true;
                 case "Done":
                     if (answer.MatchId("matchId") != MatchId) throw new FormatException();
-                    Seat = new MatchSeat(answer.Text("host"), answer.Whole("port", 1, ushort.MaxValue), MatchId, answer.Whole("seat", 0, 5), Hex.Bytes(answer.Text("token")));
+                    string host = answer.Text("host");
+                    ulong steam = 0;
+                    if (host.StartsWith(SteamHost, StringComparison.Ordinal) && (!ulong.TryParse(host.Substring(SteamHost.Length), NumberStyles.None, CultureInfo.InvariantCulture, out steam) || steam == 0))
+                        throw new FormatException();
+                    Seat = new MatchSeat(host, steam, answer.Whole("port", 1, ushort.MaxValue), MatchId, answer.Whole("seat", 0, 5), Hex.Bytes(answer.Text("token")));
                     return true;
                 default: throw new FormatException();
             }
@@ -128,9 +135,14 @@ namespace Relay.Client.Rooms
     /// </summary>
     public sealed class MatchSeat
     {
-        internal MatchSeat(string host, int port, ulong matchId, int seat, byte[] token) => (Host, Port, MatchId, Seat, Token) = (host, port, matchId, seat, token);
+        internal MatchSeat(string host, ulong steamId, int port, ulong matchId, int seat, byte[] token) => (Host, SteamId, Port, MatchId, Seat, Token) = (host, steamId, port, matchId, seat, token);
 
+        /// <summary>An address. Not for a match over Steam, that has a <see cref="SteamId"/>.</summary>
         public string Host { get; }
+
+        /// <summary>The Steam number of the match server, to connect to over Steam. 0 when it has an address.</summary>
+        public ulong SteamId { get; }
+
         public int Port { get; }
         public ulong MatchId { get; }
         public int Seat { get; }

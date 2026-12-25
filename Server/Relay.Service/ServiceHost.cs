@@ -101,8 +101,9 @@ namespace Relay.Service
         internal Lobby Lobby => _lobby;
 
         /// <param name="port">0 finds a free one.</param>
-        public static Task<ServiceHost> StartAsync(ServiceSettings settings, IIdentityCheck identity, Action<string> log, int port = 0) =>
-            StartAsync(settings, identity, new ProcessServers(), log, port, null);
+        /// <param name="program">The program that is started for each match, see <see cref="ServiceProgram"/>. Null: this one, without Steam.</param>
+        public static Task<ServiceHost> StartAsync(ServiceSettings settings, IIdentityCheck identity, Action<string> log, int port = 0, System.Reflection.Assembly? program = null) =>
+            StartAsync(settings, identity, new ProcessServers(program), log, port, null);
 
         internal static async Task<ServiceHost> StartAsync(ServiceSettings settings, IIdentityCheck identity, IMatchServers servers, Action<string> log, int port, TimeProvider? time)
         {

@@ -5,11 +5,11 @@ using Xunit.Abstractions;
 namespace Relay.Client.Tests
 {
     /// <summary>T-151: reading a snapshot makes nothing new on the heap, and nothing of an older one is left in it.</summary>
-    public class SnapshotGarbageTests
+    public class QuietReadTests
     {
         private readonly ITestOutputHelper _output;
 
-        public SnapshotGarbageTests(ITestOutputHelper output) => _output = output;
+        public QuietReadTests(ITestOutputHelper output) => _output = output;
 
         private static bool IsSnapshot(byte[] message) => message[1] == (byte)MessageType.Snapshot;
 

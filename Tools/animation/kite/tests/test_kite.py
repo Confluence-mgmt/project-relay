@@ -27,6 +27,13 @@ class Clips(unittest.TestCase):
         for i, s in enumerate(film.story()):
             for t in range(s.ticks):
                 for what, deep in judge.crossing(s.solved(float(t)), s.arrow(t)): self.assertLessEqual(deep, .01, f"take {i}, tick {t} of the film: {what}")
+    def test_the_ring_of_the_guard_ends_with_the_first_hit_and_not_with_the_spin(self):
+        import film
+        spins = [(s, s.at(n)) for s in film.story() for n in ("w", "w_walk") if any(x[1].split("@")[0] == n for x in s.S)]; self.assertEqual(len(spins), 2)
+        for s, t in spins:
+            drawn = []; ring = mock.Mock(turn=lambda cv, q, t0, t1, root, end: drawn.append((t0, t1, end)))
+            with mock.patch.dict(sys.modules, shots=ring): [f(None, float(t)) for f in s.over]
+            (t0, t1, end), = drawn; self.assertEqual((t0, t1), (t, t+R["turn"])); self.assertLess(end, t1)
     def test_nothing_stands_still(self):
         for n in ("kite_idle", "kite_run", "kite_shot", "kite_q", "kite_r", "kite_stun"):
             c = load(n); P = np.array([[c.pose(t)["P"][b] for b in ("hand_l", "hand_r", "Head", "pelvis")] for t in range(c.ticks+1)])

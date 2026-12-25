@@ -13,6 +13,9 @@ behind = 0.03
 drop = -0.1
 bob = 0.035
 lean = 7
-kick = 0.5
+kick = 0.8
 hip_yaw = 9
 open = 0.62
+
+[limits]                 # her feet run and turn with the spin at once
+foot = 19

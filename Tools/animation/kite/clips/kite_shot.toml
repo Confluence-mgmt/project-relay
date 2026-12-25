@@ -4,7 +4,7 @@ name = "kite_shot"
 use = "kite_stance"
 ticks = 23
 legs = "stand"
-arrow = [6, 13.6]
+arrow = [6, 15.2]
 
 [marks]
 shot = { rule = "basic", drawn = 6 }

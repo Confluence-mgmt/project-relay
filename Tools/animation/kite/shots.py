@@ -52,9 +52,10 @@ def light(cv, t, t0, a, b, speed):
     if t0 <= t and u <= np.linalg.norm(way): cv.quad(art("tail"), a+f*(u-min(u+.3, 3.2)/2)+v(0, 0, .02), f*min(u+.3, 3.2), np.cross(v(0, 0, 1), f)*1.3, .7)
 def spark(cv, t, t0, p, f, big=1.):
     if t0 <= t < t0+5: u = (t-t0)/5; f, side = flat(f); s = big*(.6+.7*u); cv.quad(art("star"), p, f*s, side*s, (1-u)**1.5*1.2); [cv.quad(art("tail"), p+(f*np.cos(w)+side*np.sin(w))*(.15+.7*u)*big, (f*np.cos(w)+side*np.sin(w))*.35*big, (side*np.cos(w)-f*np.sin(w))*.10*big, 1-u) for w in (-1.1, -.5, .1, .6, 1.2)]
-def turn(cv, t, t0, t1, root):
-    """Turn: the ring stands as long as the rules block, and not a tick longer than it needs to fade."""
-    if t0 <= t < t1+3: s = np.interp(t, [t0, t0+1, t1, t1+3], [0, 1, 1, 0]); w = np.radians(360*(t-t0)/(t1-t0)); x, y = v(np.cos(w), np.sin(w), 0), v(-np.sin(w), np.cos(w), 0); cv.quad(art("ring"), root+v(0, 0, .55), x*2.3, y*2.3, s)
+def turn(cv, t, t0, t1, root, b):
+    """Turn: feathers of light round her from t0, one round until t1. They stand until b, the end of the guard. The hit they turn away blows them outward and they are gone in three ticks, though she spins on: she can be hurt again."""
+    if not t0 <= t < b+3: return
+    s, u = np.interp(t, [t0, t0+1, b, b+3], [0, 1, 1, 0]), max(0, t-b)/3; big = 2.3*(1 + (.55*u**.5 if b < t1 else 0)); w = np.radians(360*(t-t0)/(t1-t0)); x, y = v(np.cos(w), np.sin(w), 0), v(-np.sin(w), np.cos(w), 0); cv.quad(art("ring"), root+v(0, 0, .55), x*big, y*big, s)
 def dust(cv, t, t0, p, seed=0):
     r = np.random.default_rng(seed)
     if t0 <= t < t0+11: u = (t-t0)/11; [cv.quad(art("puff"), p + v(*(d := r.normal(size=2)/2*(.3+u)), .08+.25*u), v(1, 0, 0)*(.35+.6*u), v(0, .82, .57)*(.35+.6*u), .33*(1-u)**1.3) for _ in range(7)]

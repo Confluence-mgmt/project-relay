@@ -23,7 +23,7 @@ def material(name, *a, **k):
     if name == "ember": next(n for n in m.node_tree.nodes if n.type == "EMISSION").inputs[0].default_value = (*GLOW, 1)
     if name == "gi":                                                                       # her arms hang beside white cloth while it is painted: their wide shadow would stay on the coat as a stain
         for n in m.node_tree.nodes:
-            if n.type == "AMBIENT_OCCLUSION": n.inputs["Distance"].default_value = min(.07, n.inputs["Distance"].default_value*.55)
+            if n.type == "AMBIENT_OCCLUSION" and n.inputs["Distance"].default_value > .1: n.inputs["Distance"].default_value = .07
     return m, c
 def hair_sheet(path, size=1024, **_): Image.new("RGBA", (64, 64)).save(path)          # her hair is carved, there are no cards
 paint.material, paint.hair_sheet = material, hair_sheet

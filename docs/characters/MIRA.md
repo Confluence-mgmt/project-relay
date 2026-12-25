@@ -67,14 +67,18 @@ Told apart in under half a second. Nothing copied. The nearest is Karma from Lea
 
 1. **A living pose** instead of the symmetrical stand: weight on one leg, hips and shoulders 10 to 15 degrees against each other, the staff pushed forward,
    the free hand at chest height, the chin up about 10 degrees so that the face catches light. At game size she reads as a monk or bishop, not as a woman.
-2. **Skirt:** the grey smudge on the back above the emblem was the worst fault (SMUDGE). Then 5 to 7 deep folds, an uneven, swinging hem, and undistorted circles on it.
+2. **Skirt:** the grey smudge on the back above the emblem was the worst fault. **Still there.** It is not paint: it is the
+   shadow an orbiting bead throws on the coat. Two changes of the paint did nothing, and in the guard pose, where the beads stand elsewhere, the same mesh is clean. So the
+   cure is with the beads (point 4): further out, fewer, or without a shadow of their own. The faint mark on the cape is paint, from the braid that touches it. Then 5 to 7 deep folds, an uneven, swinging hem, and undistorted circles on it.
 3. **Cape:** break the empty white, 10 to 15% darker, a yoke in jade (no teal) or bronze over the top third, shoulders about 10% narrower, the waist visible.
 4. **Orbiting beads:** four larger ones instead of eight, 30 to 40% larger, clearly bells, a stronger mint glow, clear of ring and face. The staff's bell about 30% larger.
    `BEADS` is in `Tools/characters/mira/rig.py` and in `Tools/animation/mira/motion.py`. "Eight" is also in the pictures of the field and the clock of the beacon.
 5. **Head and hands** 10 to 12% larger, braids that grow from the skin instead of a sawtooth edge, the face about 15% brighter, fingers apart, boots with cuff, sole and trim.
 
-**Moves** (`Tools/animation/mira`): every move is there, also the walk of the basic bolt to eight sides and both halves of the second press of E. CHECKS
-`moves.py look` draws them in seconds. The ticks come from SPEC until `MiraKit.cs` is on main (T-138), then from the kit. KIT
+**Moves** (`Tools/animation/mira`): every move is there, also the walk of the basic bolt to eight sides and both halves of the second press of E. All 22 pass
+`moves.py check` (25 December).
+`moves.py look` draws them in seconds. The ticks come from SPEC until `MiraKit.cs` is on main (T-138), then from the kit. Tried against the kit on
+`claude/T-138-mira`: it is read, and every number is the same as in SPEC.
 
 **Effects** (`Tools/effects/mira`): drawn and planned, never yet seen over a move. `pictures.py` has 27 sheets, `mira.toml` the timing, `play.py` the player, `beacon.py` the mesh of the beacon.
 The table builds from the rules and every sheet it names exists. An enemy's field is filled with a hard red edge, a friend's is a thin pale ring (R134).

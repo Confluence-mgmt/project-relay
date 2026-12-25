@@ -62,7 +62,6 @@ namespace Relay.Game
         public void Leave()
         {
             hasNoWay = false;
-            refused = 0;
             screen.Leave();
         }
 

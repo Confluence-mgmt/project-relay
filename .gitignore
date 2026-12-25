@@ -26,3 +26,8 @@ RestrictedAssets/
 # Written by the Unity editor in an unreadable form. Kept out of the public repo until we know what it holds.
 Game/ProjectSettings/PackageManager.policy
 __pycache__/
+
+# Valve's library and the number of the test game: only ever on the PC (docs/design/STEAM.md)
+steam_api*
+libsteam_api*
+steam_appid.txt

@@ -9,6 +9,12 @@
           "Relay.Sim": "[1.0.0, )"
         }
       },
+      "relay.client.rooms": {
+        "type": "Project",
+        "dependencies": {
+          "Relay.Protocol": "[1.0.0, )"
+        }
+      },
       "relay.content": {
         "type": "Project",
         "dependencies": {

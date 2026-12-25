@@ -19,6 +19,8 @@ namespace Relay.Game
         private readonly Func<MapPoint, bool> isOpen;
         private readonly OwnHeroRules rules;
         private readonly string playerName;
+        private readonly ReadOnlyMemory<byte> token;
+        private readonly bool isOnce;
         private IChannel channel;
         private long? retryAt;
         private bool isDisposed;
@@ -29,7 +31,8 @@ namespace Relay.Game
         /// <param name="isOpen">See <see cref="CastBook"/>.</param>
         /// <param name="playerName">What the others see. Null: the server finds a name.</param>
         /// <param name="rules">What the server plays with, see <see cref="DuelRules"/>. Null: the own hero waits for the server.</param>
-        public DuelSession(Func<IChannel> connect, ulong matchId, int seat, Func<MapPoint, bool> isOpen, OwnHeroRules rules, string playerName = null)
+        /// <param name="token">What lets him in, where not everybody may. It is good for one connection, so then nothing is tried again here: see <see cref="IsLost"/>.</param>
+        public DuelSession(Func<IChannel> connect, ulong matchId, int seat, Func<MapPoint, bool> isOpen, OwnHeroRules rules, string playerName = null, ReadOnlyMemory<byte> token = default)
         {
             this.connect = connect ?? throw new ArgumentNullException(nameof(connect));
             this.matchId = matchId;
@@ -37,6 +40,8 @@ namespace Relay.Game
             this.isOpen = isOpen;
             this.rules = rules;
             this.playerName = playerName;
+            this.token = token;
+            isOnce = !token.IsEmpty;
             Begin();
         }
 
@@ -67,6 +72,9 @@ namespace Relay.Game
         /// <summary>True when asking again cannot help, because game and server do not fit together.</summary>
         public bool IsHopeless { get; private set; }
 
+        /// <summary>The connection is gone, and only a new token can bring a new one.</summary>
+        public bool IsLost { get; private set; }
+
         /// <summary>Call it every frame.</summary>
         /// <param name="nowMs">From any starting point. May never go back.</param>
         public void Update(long nowMs)
@@ -90,8 +98,9 @@ namespace Relay.Game
             if (IsHopeless) return;
             JoinRefusal? why = Client.State.JoinRefusal;
             Problem = Client.State.UnknownHero is int hero ? DuelText.UnknownHero(hero) : Client.Status == ClientStatus.Disconnected && Client.State.Seat != null ? "The connection was lost." : DuelText.Of(why);
-            IsHopeless = Client.State.UnknownHero != null || why == JoinRefusal.WrongVersion || why == JoinRefusal.WrongRules || why == JoinRefusal.WrongMatch || why == JoinRefusal.BadToken;
-            if (IsHopeless) return;
+            IsHopeless = Client.State.UnknownHero != null || why == JoinRefusal.WrongVersion || why == JoinRefusal.WrongRules || why == JoinRefusal.WrongMatch || why == JoinRefusal.BadToken && !isOnce;
+            IsLost = isOnce;
+            if (IsHopeless || isOnce) return;
             retryAt ??= nowMs + RetryMs;
             if (nowMs >= retryAt) Begin();
         }
@@ -99,7 +108,7 @@ namespace Relay.Game
         /// <summary>After a match: asks for a seat in the next one. Does nothing while a match is running.</summary>
         public bool PlayAgain()
         {
-            if (isDisposed || Client.Status != ClientStatus.Finished) return false;
+            if (isDisposed || isOnce || Client.Status != ClientStatus.Finished) return false;
             Begin();
             return true;
         }
@@ -117,7 +126,7 @@ namespace Relay.Game
             channel?.Dispose();
             retryAt = null;
             channel = connect();
-            Client = new MatchClient(channel, matchId, seat, rules, playerName);
+            Client = isOnce ? new MatchClient(channel, matchId, seat, token, rules) : new MatchClient(channel, matchId, seat, rules, playerName);
             LastCorrection = null;
             if (Client.Own != null) Client.Own.Corrected += correction => LastCorrection = correction;
             Clock = new ServerClock();

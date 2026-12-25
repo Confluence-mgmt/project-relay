@@ -57,8 +57,8 @@ class Drape(cloth.Drape):
             g = root + W @ goal; p, vel = self.x.get(key, (g, v(0, 0, 0))); g0 = self.x.get(key+"!", g)
             for i in range(cloth.STEPS): now = g0 + (g-g0)*(i+1)/cloth.STEPS; vel = (vel + stiff*(now-p)*sec)*np.exp(-damp*sec); p = p + vel*sec
             self.x[key], self.x[key+"!"] = (p, vel), g; return W.T @ (p-root)
-        legs = [P[a+s] + D[a+s] @ v(0, y, z) for s in "rl" for a, y, z in (("calf_", 0, 0), ("calf_", 0, -.22), ("foot_", -.05, 0), ("ball_", 0, 0))]
-        for name, air, room in (("skirt_fl", 2, .10), ("skirt_fr", 2, .10), ("skirt_sl", 9, .11), ("skirt_sr", 9, .11), ("skirt_b", 26, .12)):
+        legs = [P[a+s] + D[a+s] @ v(0, y, z) for s in "rl" for a, y, z in (("thigh_", .05, -.22), ("thigh_", .06, -.33), ("calf_", .04, 0), ("calf_", 0, -.22), ("foot_", -.05, 0), ("ball_", 0, 0))]
+        for name, air, room in (("skirt_fl", 2, .16), ("skirt_fr", 2, .19), ("skirt_sl", 9, .18), ("skirt_sr", 9, .20), ("skirt_b", 26, .13)):
             for k, tip in (("1", h[name+"2"]), ("2", h[name+"2"] + unit(h[name+"2"]-h[name+"1"])*.47)):
                 b = name+k; o = P[b]; d = D[b] @ (tip - h[b]); L = np.linalg.norm(d); out = unit((D["pelvis"] @ (h[name+"1"]*v(1, 1, 0)))*v(1, 1, 0)); side = np.cross(UP, out); d = axis(np.cross(-UP, out), air*wind*(1. if k == "1" else .5)) @ d; need = d @ out
                 for q in legs:

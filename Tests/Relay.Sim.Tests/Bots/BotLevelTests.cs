@@ -57,7 +57,7 @@ namespace Relay.Sim.Tests.Bots
             foreach (var skill in new[] { BotSkill.Beginner, BotSkill.Regular, BotSkill.Strong })
             {
                 var played = Many(skill, skill);
-                _output.WriteLine($"{skill}: longest stand {played.Max(p => p.LongestStand)} ticks, against a wall {played.Max(p => p.LongestStuck)}");
+                _output.WriteLine($"{skill}: longest stand {played.Max(p => p.LongestStand)} ticks ({played.OrderBy(p => p.LongestStand).Last().StoodAt}), against a wall {played.Max(p => p.LongestStuck)} ({played.OrderBy(p => p.LongestStuck).Last().StuckAt})");
                 Assert.True(played.Count(p => p.LongestStand > 5 * 30) * 20 <= Count, $"{skill}"); // one in twenty matches may have a longer rest
                 Assert.All(played, p => Assert.InRange(p.LongestStand, 0, 7 * 30));
                 Assert.All(played, p => Assert.InRange(p.LongestStuck, 0, 2 * 30));
@@ -83,7 +83,8 @@ namespace Relay.Sim.Tests.Bots
         {
             var levels = new[] { BotSkill.Beginner, BotSkill.Regular, BotSkill.Strong, BotSkill.Exact };
             foreach (var mistake in new Func<BotSkill, int>[] { s => s.ThinkTicks, s => s.ReactionTicks, s => s.CommandGapTicks, s => s.LastHitErrorHp, s => s.AimErrorDegrees, s => -s.GuardPercent,
-                s => -s.PressPercent, s => s.SlipPercent, s => s.FidgetPercent, s => s.NoticeTicks, s => s.HesitateTicks, s => -s.HomePercent, s => s.RestTicks, s => -s.PlanPercent, s => -s.LatePlanPercent, s => -s.SensePercent })
+                s => -s.PressPercent, s => s.SlipPercent, s => s.FidgetPercent, s => s.NoticeTicks, s => s.HesitateTicks, s => -s.HomePercent, s => s.RestTicks, s => -s.PlanPercent, s => -s.LatePlanPercent, s => -s.SensePercent,
+                s => -s.SmithPercent, s => s.SmithFromTicks })
                 for (int i = 1; i < levels.Length; i++) Assert.True(mistake(levels[i]) <= mistake(levels[i - 1]));
             Assert.All(levels, l => Assert.Equal(0, l.ThinkTicks % BotCrew.PeriodTicks));
             Assert.Same(BotSkill.Exact, BotSkill.Find("exact"));
@@ -113,6 +114,7 @@ namespace Relay.Sim.Tests.Bots
         {
             public Team? Winner;
             public int Ticks, GivenUp, Casts, LastHits, LongestStand, LongestStuck;
+            public string StuckAt = "", StoodAt = "";
             public readonly int[] Deaths = new int[6];
         }
 
@@ -149,6 +151,9 @@ namespace Relay.Sim.Tests.Bots
                     stands[s] = isIdle && world.Tick > 900 && world.Status == MatchStatus.Playing ? stands[s] + 1 : 0;
                     stuck[s] = isIdle && hero.MoveGoal.HasValue ? stuck[s] + 1 : 0;
                     if (steady.Contains(s)) continue;
+                    string Where() => $"seed {seed}, tick {world.Tick}, seat {s} at {hero.Position}, {hero.Order}, wants {hero.MoveGoal}, {bots.Bots.Single(b => b.Seat == s).Mode?.GetType().Name}";
+                    if (stands[s] > played.LongestStand) played.StoodAt = Where();
+                    if (stuck[s] > played.LongestStuck) played.StuckAt = Where();
                     played.LongestStand = Math.Max(played.LongestStand, stands[s]);
                     played.LongestStuck = Math.Max(played.LongestStuck, stuck[s]);
                 }

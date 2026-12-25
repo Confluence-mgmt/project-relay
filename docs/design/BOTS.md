@@ -80,3 +80,48 @@ Compare rule sets with `--skill exact`: mistakes only blur the picture. Of 60 ma
 | beginner | 15:00 | 0% | 12:33 | 17.3 |
 
 So the numbers of T-066, made with the old regular and strong ones, cannot be compared with new runs of the same names. Beginners never end a match before 15:00: a person who wants to win early has to do it himself.
+
+## The Smith (T-124)
+
+Bots used to walk past him: no claim in 1,200 matches. Now they fight for him.
+
+| | Beginner | Regular | Strong |
+|---|---|---|---|
+| Thinks of him, and is ready for a strike | 35% | 60% | 85% |
+| Sets out | 8 s after he came | when he comes | 8 s before |
+| His guard at the strike is off by up to | 8 ticks | 6 ticks | 4 ticks |
+| Shows the rams a road | no | yes | yes |
+
+- **At most two go**, the nearest who are healthy, the one from the jungle first. Nobody below half his HP, and nobody when too few strikes are left for the seals. Who has sense also counts: foes seen in the pit in full, missing ones
+  half, dead ones and those just seen elsewhere not at all.
+- **At his strikes** the one with a guard ready stands in front, and the others where the line does not go. He turns the guard toward a foe he sees, so the blow flies back at that one. With no guard he steps off the line.
+- **He kneels:** claim, but not while a foe can hit him. Who claims stands still, the other one stands between. A foe who claims is hit first, also by one against three: any hit ends it.
+- For visits 3 and 4 (three and four rams) he lets his lane and a siege go. For the first two a fight comes first.
+- What a bot is told of him is what everybody sees: seals and who claims, also in the fog. Where a hidden foe stands it does not know.
+
+Measured on relay-1.42, 200 matches each, seeds 180000 to 180199, never used before. Before is the same with the bots of main. Two line-ups: jinwoo, braum, kite / three Jinwoos.
+
+| | Beginner | Regular | Strong |
+|---|---:|---:|---:|
+| Claims a match, of four visits | 0.2 / 0.3 | 1.4 / 1.7 | 2.8 / 3.1 |
+| Matches without a claim | 81% / 71% | 16% / 12% | 0% / 0% |
+| Claims broken a match | 0.1 / 0.0 | 0.4 / 0.5 | 1.4 / 2.0 |
+| Deaths in the pit a match | 0.0 / 0.0 | 0.2 / 0.2 | 0.3 / 0.7 |
+| Who claimed first won | 62% / 67% | 57% / 53% | 53% / 47% |
+| Half are over by, before | 15:00 / 15:00 | 15:00 / 15:00 | 14:12 / 15:00 |
+| Half are over by, now | 15:00 / 15:00 | 15:00 / 15:00 | 13:13 / 14:00 |
+| Ended by a core, before | 1% / 0% | 27% / 25% | 63% / 48% |
+| Ended by a core, now | 2% / 3% | 40% / 37% | 70% / 63% |
+
+- **He makes matches shorter and does not decide them.** Strong ones end about a minute sooner. Among good bots the first claim is worth a few points at most.
+- **Strong bots get him three visits of four.** People may find that too much. `smithPercent` is the number to turn.
+- **Neither side has an edge.** 240 matches (190000 to 190059, beginner and strong, both line-ups) were played again with the sides swapped, and each was the same match mirrored.
+- **Lanes pay for it.** Regular bots in a lane have 46.6 last hits in 15 minutes, before 48.6 (400 matches each).
+- The table for T-071 above is from before the Smith and from before T-110, so it has to be made again before it is used.
+
+**The beginner is a little clumsier now, because of T-110 and not because of the Smith.** With levels and stats alive three average people won only 89 of 160 against him (56%), and 93 of 160 when the bots did not know the
+Smith, on the same seeds. Two steady players won 127 of 200 with the bots of main, where `BotLevelTests.Beginner_can_be_beaten` asks for 65%. So he clicks beside people 56% of the time (before 50%), walks on too early 52% (45%) and misreads
+a last hit by up to 150 HP (130). On seeds never used before three average people now win **154 of 240 (64%)**, two steady players 134 of 200, and regular beats him 193 of 200. T-097 had 73% on relay-1.37. T-112 and the items will
+move it again.
+
+**Found on the way.** A hero who was already walking when Braum's wall came up stood in front of it for its whole life. Now a bot goes along it. The order itself does not look for a new way, so a person has to click again.

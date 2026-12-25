@@ -321,6 +321,7 @@ namespace Relay.Server
             from.Seat = seat;
             from.Since = _beat;
             from.FirstSequence = _lastSequence[seat];
+            from.SeatedTick = World.Tick;
             _names[seat] = join.Name.Length > 0 ? join.Name : $"Player {seat + 1}";
             _log($"{from.Name} takes seat {seat}");
             from.Told = WhoIsWho();
@@ -402,14 +403,14 @@ namespace Relay.Server
         }
 
         // Whoever is not there holds no button. A connection counts as lost only after ten seconds, and a claim takes two. As an order of his own it is in the
-        // replay too.
+        // replay too. Whoever takes the seat from a bot has not pressed what the bot pressed, so its claim ends with it.
         private void LetGoForTheLost(List<StampedCommand> arrived)
         {
             foreach (var claim in World.SmithMemory.Claims)
             {
                 int seat = claim.HeroId - EntityIds.FirstHero;
                 var held = _seats[seat];
-                if (held != null ? _beat - held.Heard < SilentTicks : BotSeats[seat]) continue;
+                if (held != null ? _beat - held.Heard < SilentTicks && claim.StartTick >= held.SeatedTick : BotSeats[seat]) continue;
                 // The number is one that he did not use himself. When he is heard again, his next one comes after it.
                 if (held != null) held.FirstSequence++;
                 arrived.Add(new StampedCommand(World.Tick, new Command(seat, ++_lastSequence[seat], 0, Verb.LetGo, EntityIds.None, 0, 0)));
@@ -723,6 +724,9 @@ namespace Relay.Server
 
             /// <summary>What the seat had counted to before this connection, and one more for each order that the host gave in its place.</summary>
             public int FirstSequence { get; set; }
+
+            /// <summary>The first tick of the match in which he had the seat. A claim from before is not his.</summary>
+            public int SeatedTick { get; set; }
 
             /// <summary>New for each connection, so whoever rejoins starts with a full view.</summary>
             public Baselines Baselines { get; } = new Baselines();

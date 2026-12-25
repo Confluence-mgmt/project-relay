@@ -19,6 +19,9 @@ namespace Relay.Sim
 
         /// <summary>Stand still until it is home. Bots of a whole match only.</summary>
         Recall = 5,
+
+        /// <summary>Show the others the road for the rams: <see cref="BotWish.TargetId"/> is the number of the <see cref="SmithLane"/>. Bots of a whole match only.</summary>
+        Ping = 6,
     }
 
     /// <summary>What a bot wants. Like the command of a player it never says what happens. Unused fields are zero.</summary>
@@ -46,6 +49,7 @@ namespace Relay.Sim
         internal static BotWish Cast(BotAttack attack) => new BotWish(BotWishKind.Cast, slot: attack.Slot, aim: attack.Aim);
         internal static BotWish Recall() => new BotWish(BotWishKind.Recall);
         internal static BotWish Claim() => new BotWish(BotWishKind.Claim);
+        internal static BotWish Ping(SmithLane lane) => new BotWish(BotWishKind.Ping, (int)lane);
 
         internal void WriteTo(StateHasher hasher)
         {

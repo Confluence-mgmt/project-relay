@@ -328,6 +328,35 @@ namespace Relay.Sim.Tests.Bots
         }
 
         [Fact]
+        public void Goes_along_a_wall_that_came_up_in_its_way()
+        {
+            // His order holds, and he does not move. Braum's wall does that to somebody who was on his way before it stood.
+            var world = OnTheMap();
+            world.Heroes[0].Position = new Vec2(-30_000, 0);
+            var bot = new BotPlayer(0, BotRole.UpperLane, BotSkill.Exact, 3, "a", new[] { new Waits(new Vec2(-60_000, 0)) });
+            var steps = new List<Vec2>();
+            for (int i = 0; i < 90; i++, world.Tick++)
+            {
+                if (!(bot.Think(world.Tick, TeamView.Of(world, Map, Team.Blue)) is BotWish wish)) continue;
+                Assert.Equal(BotWishKind.Walk, wish.Kind);
+                steps.Add(wish.Place - world.Heroes[0].Position);
+                world.Heroes[0].Order = OrderKind.Move;
+                world.Heroes[0].MoveGoal = wish.Place;
+            }
+            Assert.Equal(new Vec2(-30_000, 0), steps[0]);
+            Assert.Contains(new Vec2(0, 3_000), steps); // to one side, and because he still stands there to the other
+            Assert.Contains(new Vec2(0, -3_000), steps);
+
+            // Who gets on just walks.
+            world.Heroes[0].MoveGoal = new Vec2(-60_000, 0);
+            for (int i = 0; i < 60; i++, world.Tick++)
+            {
+                world.Heroes[0].Position += new Vec2(-150, 0);
+                if (bot.Think(world.Tick, TeamView.Of(world, Map, Team.Blue)) is BotWish wish) Assert.Equal(new Vec2(-60_000, 0), wish.Place);
+            }
+        }
+
+        [Fact]
         public void Who_waits_takes_a_small_step_now_and_then()
         {
             foreach (var skill in new[] { BotSkill.Beginner, BotSkill.Regular, BotSkill.Strong })

@@ -110,8 +110,8 @@ Base: Q 155 in 110 degrees with a slow, W a block and then 35% less from the fro
 | How to beat him | Dash out while he raises the shield. Abilities instead of basics. Still Soles | Do not trade blows for long. Hit, leave, come back after 5 s. Healing cut |
 | What is seen | Shield high, and a ring on the ground of the size of the shout, from the first tick | The shield glows more with each hit |
 
-**Taunt, a new state.** The victim walks to the one who taunted him and hits him with basics. No orders, no casts. A running cast ends as with a stun, and so does a dash. Tenacity makes it shorter. An open guard stays open
-and does not stop the shout: it is a voice, not a blow. A newer taunt takes the place of an older one. It ends when Braum dies or gets out of sight. It ends a recall. Minions do not care.
+**Taunt, a new state.** The victim walks to the one who taunted him and hits him with basics. No orders, no casts. A running cast ends as with a stun, and so does a dash. Tenacity makes it shorter. A held guard ends
+too, as a stun ends a running cast. It does not stop the shout: that is a voice, not a blow. A newer taunt takes the place of an older one. It ends when Braum dies or gets out of sight. It ends a recall. Minions do not care.
 
 ### Kite
 

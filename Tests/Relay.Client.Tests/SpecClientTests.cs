@@ -119,6 +119,51 @@ namespace Relay.Client.Tests
             Assert.Empty(server.Corrections);
         }
 
+        /// <summary>She runs faster towards a head that is missing, as far as she sees him, and at no other time. The own hero knows it by himself.</summary>
+        [Theory]
+        [InlineData(30, false)]
+        [InlineData(80, false)]
+        [InlineData(140, false)]
+        [InlineData(80, true)]
+        public void She_runs_after_a_head_without_waiting(int roundTripMs, bool hasHead)
+        {
+            var server = new SmallServer(roundTripMs, KiteKit.Practice, setUp: world =>
+            {
+                for (int seat = 1; seat < WorldState.SeatCount; seat++) world.Heroes[seat].Position = new Vec2(seat == 3 ? 9_500 : 60_000, seat == 3 ? 1_500 : seat * 3_000);
+                world.Heroes[0].Position = default;
+                world.Heroes[0].Take(new HeroSpec(SpecId.Hunter, UpgradeId.BloodTrail), 0);
+            });
+            var hunt = hasHead ? HuntState.Told(1, new[] { 4 }) : default;
+            server.Me.Memory.Tell(hunt);
+            server.Match = new MatchSnapshot(0, default, Array.Empty<CampTimerSnapshot>(), Array.Empty<HeroReturn>(), Array.Empty<UnitSnapshot>(),
+                Enumerable.Range(0, WorldState.SeatCount).Select(seat => new SpecSnapshot(seat, null, seat == 0 ? hunt : default)).ToArray());
+            server.Run(600);
+            var from = server.Me.Position;
+            server.Client.Move(new Vec2(20_000, 0));
+            server.Run(1_000 + roundTripMs / 2);
+            int usual = KiteKit.Practice.SpeedMmPerSec;
+            Assert.InRange((server.Me.Position - from).Length, (hasHead ? usual : usual * 6 / 5) * 85 / 100, (hasHead ? usual : usual * 6 / 5) * 102 / 100);
+            server.Run(2_500); // past him, where it ends
+            Assert.Empty(server.Corrections);
+        }
+
+        /// <summary>A haste that a hit gave him comes as a surprise. From then on he walks as fast as the server says, and its end is none.</summary>
+        [Theory]
+        [InlineData(30)]
+        [InlineData(140)]
+        public void A_haste_is_put_right_once(int roundTripMs)
+        {
+            var server = new SmallServer(roundTripMs, KiteKit.Practice, setUp: world => { for (int seat = 1; seat < WorldState.SeatCount; seat++) world.Heroes[seat].Position = new Vec2(60_000, seat * 3_000); });
+            server.Run(600);
+            server.Client.Move(new Vec2(30_000, 0));
+            server.Run(600);
+            Assert.Empty(server.Corrections);
+            int now = server.World.Tick;
+            server.Me.Hastes = new[] { new SpeedBuff(2_500, now + 30), new SpeedBuff(1_000, now + 60) };
+            server.Run(3_000);
+            Assert.Single(server.Corrections);
+        }
+
         /// <summary>The server may say it any time. Until then nobody has one.</summary>
         [Fact]
         public void Everybodys_kit_follows_his_spec()

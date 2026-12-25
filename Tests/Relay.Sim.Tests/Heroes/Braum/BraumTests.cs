@@ -666,7 +666,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("e5ec9e2cdea6c572", original[^1].ToString("x16"));
+            Assert.Equal("ea3d80384f7e3346", original[^1].ToString("x16"));
         }
 
         [Fact]

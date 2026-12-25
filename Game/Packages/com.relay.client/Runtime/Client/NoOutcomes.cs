@@ -12,6 +12,7 @@ namespace Relay.Client
         private readonly CastingStage _casting = new CastingStage();
         private readonly CombatStage _combat = new CombatStage();
         private readonly RecallStage _recall = new RecallStage();
+        private readonly SpecStage _specs = new SpecStage();
 
         public void StartCasts(WorldState world, TickData tick) => _casting.StartCasts(world, tick);
         public void MoveDashes(WorldState world, TickData tick) => _casting.MoveDashes(world, tick);
@@ -44,7 +45,7 @@ namespace Relay.Client
         // Who is taunted has his order from the server, and what he orders himself does nothing here either (MovementStage).
         public void Choose(WorldState world, TickData tick) { }
         public void Taunt(WorldState world, TickData tick) { }
-        public void Run(WorldState world, TickData tick) { }
+        public void Run(WorldState world, TickData tick) => _specs.Run(world, tick);
         void ISpecStage.Settle(WorldState world, TickData tick) { }
         public void ReturnHeroes(WorldState world, TickData tick) { }
         public void RunFountains(WorldState world, TickData tick) { }

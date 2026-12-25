@@ -55,6 +55,9 @@ namespace Relay.Client.Tests
         /// <summary>How many packets with orders the client has sent.</summary>
         public int OrdersSent => _channel.Commands.Count();
 
+        /// <summary>What is on the wire of it. None without one.</summary>
+        public MatchSnapshot? Match { get; set; }
+
         /// <summary>Nothing reaches the client while this is true.</summary>
         public bool IsSilent { get; set; }
 
@@ -117,7 +120,7 @@ namespace Relay.Client.Tests
             int Name(int id) => Hidden.Contains(id) ? EntityIds.None : id;
             var seen = World.Heroes.Where(h => !Hidden.Contains(h.EntityId)).Select(h => HeroSnapshot.From(h, h.Windup?.CastId ?? 0, Name(h.Windup?.TargetId ?? 0)));
             _down.Add((Now + _oneWayMs, new SnapshotMessage(World.Tick, World.Seats[0].LastSequence, seen.ToArray(), OwnSnapshot.From(Me, Me.Cast?.CastId ?? 0, Name(Me.OrderTargetId)),
-                ramparts: World.Ramparts.Where(r => TeamSight.Sees(World, _sight, Me.Team, r)).Select(r => RampartSnapshot.From(r)).ToArray(), smith: SmithSnapshot.From(World.SmithMemory, World.Tick))));
+                match: Match, ramparts: World.Ramparts.Where(r => TeamSight.Sees(World, _sight, Me.Team, r)).Select(r => RampartSnapshot.From(r)).ToArray(), smith: SmithSnapshot.From(World.SmithMemory, World.Tick))));
         }
 
         private sealed class Idle : ILaneStage, ICampStage, IEconomyStage, IEndingStage

@@ -155,6 +155,25 @@ namespace Relay.Sim.Tests.Specs
             Assert.False(lowered[4].Has(StatusKind.Taunt));
         }
 
+        /// <summary>Whoever has just come back to life is spared, by his voice and by what his armor does.</summary>
+        [Fact]
+        public void A_Vanguard_leaves_the_returned_alone()
+        {
+            foreach (bool isBack in new[] { false, true })
+            {
+                var match = new SpecMatch(BraumKit.Practice).Put(1, 0).Put(4, 3_000).Take(1, SpecId.Vanguard).Send(1, Verb.CastW, x: 1).Until(12);
+                if (isBack) match[4].ImmuneEndTick = 100;
+                match.Step();
+                Assert.NotEqual(isBack, match[4].Has(StatusKind.Taunt));
+
+                var stung = new SpecMatch(BraumKit.Practice).Put(1, 0).Put(4, 3_000).Take(1, SpecId.Vanguard).Until(3);
+                if (isBack) stung[4].ImmuneEndTick = 100;
+                stung.Hit(3, 4, 1, 100).Step();
+                Assert.Single(stung.Damage(4, 1));
+                Assert.Equal(isBack ? 0 : 1, stung.Damage(1, 4).Length);
+            }
+        }
+
         [Fact]
         public void A_taunt_ends_with_him()
         {
@@ -321,6 +340,13 @@ namespace Relay.Sim.Tests.Specs
             int usual = Walked(UpgradeId.TwinArrow, 20_000);
             Assert.InRange(Walked(UpgradeId.BloodTrail, 20_000), usual * 119 / 100, usual * 121 / 100);
             Assert.Equal(usual, Walked(UpgradeId.BloodTrail, -20_000));
+
+            // Behind a wall that nobody of her team looks over he could be anywhere. It must not tell her.
+            var hidden = new SpecMatch(KiteKit.Practice).Put(1, 0).Put(4, 9_000).Take(1, SpecId.Hunter, UpgradeId.BloodTrail);
+            hidden.World.SetRamparts(new[] { new Rampart(Team.Red, 4, 0, new Vec2(7_000, 0), Direction.From(new Vec2(1, 0)), 5_000, 500, -1, 900) });
+            hidden.Send(1, Verb.Move, x: 20_000).Until(10);
+            Assert.Null(hidden[1].SpeedBuff);
+            Assert.InRange(hidden[1].Position.X, 1, usual);
 
             // It is over as soon as she turns round, and something stronger that she has stays.
             var match = new SpecMatch(KiteKit.Practice).Put(1, 0).Put(4, 9_000).Take(1, SpecId.Hunter, UpgradeId.BloodTrail).Send(1, Verb.Move, x: 20_000).Until(5);

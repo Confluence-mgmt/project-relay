@@ -427,6 +427,13 @@ namespace Relay.Sim.Tests.Smith
             Assert.NotEqual(new Vec2(0, 2_000), lifted[1].Position);
             Assert.Equal(ClaimBreak.Displaced, Assert.Single(lifted.Told, e => e.Kind == ClaimBroken).ClaimBreak);
 
+            // Braum calls him away.
+            var called = SmithMatch.Kneeling(hero: BraumKit.Practice, specs: true).Put(1, 0, 2_000).Put(4, 3_000, 2_000).Send(1, SmithOrderKind.Claim);
+            called.Until(start + 10); // the choices that are due have been made
+            called[4].Take(new HeroSpec(SpecId.Vanguard), start + 10);
+            called.Send(4, Verb.CastW, x: -1).Until(start + 100);
+            Assert.Equal((start + 22, ClaimBreak.Displaced), (called.Kinds.Single(k => k.Kind == ClaimBroken).Tick, Assert.Single(called.Told, e => e.Kind == ClaimBroken).ClaimBreak));
+
             // A return that takes no HP any more still throws him out of it.
             var hurt = Begun();
             hurt[1].Hp = 1;

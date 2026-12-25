@@ -121,6 +121,8 @@ namespace Relay.Sim.Tests.World
             Assert.True(seen.Add(TestWorlds.Checksum(world)));
             hero.Statuses = new Status[1];
             Assert.True(seen.Add(TestWorlds.Checksum(world)));
+            hero.Hastes = new SpeedBuff[1];
+            Assert.True(seen.Add(TestWorlds.Checksum(world)));
             var shot = world.FireShot(hero, 1, hero.Def.R!.Shot!.Value);
             Assert.True(seen.Add(TestWorlds.Checksum(world)));
             shot.RememberHit(4);
@@ -184,6 +186,27 @@ namespace Relay.Sim.Tests.World
             Assert.Null(hero.Guard);
             Assert.Null(hero.DamageBuff);
             Assert.Equal(10_000, hero.AttackerBp);
+        }
+
+        /// <summary>The strongest counts, and a weaker one that lasts longer is there when it ends. It does not matter which came first.</summary>
+        [Fact]
+        public void A_weaker_haste_waits_for_the_end_of_a_stronger_one()
+        {
+            SpeedBuff strong = new(2_500, 30), weak = new(1_000, 90), useless = new(900, 80), same = new(1_000, 40), best = new(3_000, 90);
+            foreach (var given in new[] { new[] { strong, weak, useless, same }, new[] { same, useless, weak, strong }, new[] { useless, strong, same, weak } })
+            {
+                var hero = TestWorlds.New().Heroes[0];
+                foreach (var haste in given) hero.GiveHaste(haste);
+                Assert.Equal(new[] { strong, weak }, hero.Hastes);
+                hero.Expire(29);
+                Assert.Equal(strong, hero.SpeedBuff);
+                hero.Expire(30);
+                Assert.Equal(weak, hero.SpeedBuff);
+                hero.GiveHaste(best);
+                Assert.Equal(best, Assert.Single(hero.Hastes));
+                hero.Expire(90);
+                Assert.Null(hero.SpeedBuff);
+            }
         }
 
         [Fact]
@@ -257,6 +280,7 @@ namespace Relay.Sim.Tests.World
             clone.Heroes[0].Route[0] = default;
             clone.Heroes[0].Shields[0] = default;
             clone.Heroes[0].Statuses[0] = default;
+            clone.Heroes[0].Hastes[0] = default;
             clone.Projectiles[0].RememberHit(5);
             clone.Projectiles[1].HitIds[0] = 6;
             clone.RemoveProjectile(clone.Projectiles[0].Id);

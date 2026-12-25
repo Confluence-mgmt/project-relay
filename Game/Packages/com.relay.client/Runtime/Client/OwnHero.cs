@@ -591,6 +591,9 @@ namespace Relay.Client
             var statuses = new Status[own.Statuses.Count];
             for (int i = 0; i < statuses.Length; i++) statuses[i] = new Status(own.Statuses[i].Kind, EntityIds.None, own.Statuses[i].AmountBp, own.Statuses[i].EndTick);
             hero.Statuses = statuses;
+            hero.Hastes = own.Hastes.ToArray();
+            // Whose heads she still needs says towards whom she runs faster.
+            if (_newest?.Match is MatchSnapshot match) hero.Memory.Tell(match.Specs[_seat].HuntOf(_seat));
             if (_kept is Kept kept)
             {
                 var slot = AbilitySlots.Of(kept.Order.Verb)!.Value;
@@ -613,6 +616,7 @@ namespace Relay.Client
             hero.RecallStartTick = null;
             hero.BufferedCast = null;
             hero.Statuses = Array.Empty<Status>();
+            hero.SpeedBuff = null;
             hero.Guard = null;
             hero.BrushRevealEndTick = 0;
             hero.NextSearchTick = 0;

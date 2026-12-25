@@ -16,18 +16,18 @@ namespace Relay.Sim.Tests.Smith
         private int _sequence;
 
         /// <param name="tick">The first one to play. Only the clock is there already, nothing has happened.</param>
-        public SmithMatch(int tick, HeroDef? hero = null, bool waves = false)
-            : this(tick, Enumerable.Repeat(hero ?? TestWorlds.JinwooWithAbilities(), 6).ToArray(), waves) { }
+        public SmithMatch(int tick, HeroDef? hero = null, bool waves = false, bool specs = false)
+            : this(new WorldState(7, Enumerable.Repeat(hero ?? TestWorlds.JinwooWithAbilities(), 6).ToArray()), waves, specs) => World.Tick = tick;
 
         public SmithMatch(int tick, HeroDef[] heroes, bool waves = false) : this(new WorldState(7, heroes), waves) => World.Tick = tick;
 
-        private SmithMatch(WorldState world, bool waves)
+        private SmithMatch(WorldState world, bool waves, bool specs = false)
         {
             var idle = new IdleStages();
             var stages = new StageSet
             {
                 Lanes = waves ? new OnlySpawns() : idle, Camps = _script, Economy = idle, Ending = idle,
-                Specs = idle, // he comes after 2:15, and these tests are about him and the plain heroes
+                Specs = specs ? new SpecStage() : idle, // he comes after 2:15, and these tests are about him and the plain heroes
             };
             _simulation = new Simulation(world, stages, field: TestField.Crossroads);
             _waves = waves;
@@ -95,13 +95,13 @@ namespace Relay.Sim.Tests.Smith
         /// <summary>
         /// A Smith who kneels since the tick before this match begins, two blocks by hero 1. The return is long gone.
         /// </summary>
-        public static SmithMatch Kneeling(int spawn = 4_500, bool waves = false, HeroDef? hero = null)
+        public static SmithMatch Kneeling(int spawn = 4_500, bool waves = false, HeroDef? hero = null, bool specs = false)
         {
             var run = new SmithRun(spawn);
             var blocker = new SmithHero(1, Team.Blue, new Vec2(0, 5_000), true);
             var north = Direction.From(new Vec2(0, 1));
             run.Until(spawn + 155, blocker).Step((1, blocker.Place, north), blocker).Until(spawn + 395, blocker).Step((1, blocker.Place, north), blocker).Until(spawn + 420);
-            var match = new SmithMatch(run.Tick, hero, waves);
+            var match = new SmithMatch(run.Tick, hero, waves, specs);
             match.World.SmithMemory = run.State;
             Assert.True(match.Smith.IsKneeling);
             return match;

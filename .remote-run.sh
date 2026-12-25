@@ -1,0 +1,1 @@
+for p in Sim:MiraTests Server:Mystic Client:Mystic Protocol:Mystic; do dotnet test Tests/Relay.${p%:*}.Tests -p:Optimize=true --nologo --filter "FullyQualifiedName~${p#*:}" 2>&1 | grep -aE "error|^  Failed |Passed!|Failed!|^   [A-Z0-9(]|Expected|Actual|line " | sort -u | cut -c1-260 | head -50; done

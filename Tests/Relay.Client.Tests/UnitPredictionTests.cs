@@ -369,6 +369,10 @@ namespace Relay.Client.Tests
             Assert.Equal(0, match.Own.Faults);
         }
 
+        /// <summary>Otherwise every test that counts bytes is red once in a while, also when nothing is made: see the project file.</summary>
+        [Fact]
+        public void Nothing_collects_beside_a_test() => Assert.Equal(System.Runtime.GCLatencyMode.Batch, System.Runtime.GCSettings.LatencyMode);
+
         /// <summary>The biggest fight: 80 minions in sight, the longest delay, and an own hero in the middle who attacks.</summary>
         [Fact]
         public void Eighty_minions_cost_next_to_nothing()

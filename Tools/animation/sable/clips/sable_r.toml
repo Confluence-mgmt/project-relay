@@ -66,6 +66,7 @@ spin = [10, 0, 0]
 at = 4.6
 pose = "wide"
 prism = [-0.13, 0.49, 2.12]
+open = 4
 arrive = 1
 leave = 1
 

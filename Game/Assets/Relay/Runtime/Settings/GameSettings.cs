@@ -75,8 +75,8 @@ namespace Relay.Game
             Switch(SettingId.HitsBack, SettingPage.Fight, "hits-back", "Hero hits back", "Without an order he attacks an enemy in reach. After Stop he does not", true),
 
             Switch(SettingId.FollowAtStart, SettingPage.Camera, "camera.follow", "Follow my hero", "How every match begins. A key changes it at any time", true),
-            Switch(SettingId.EdgeScroll, SettingPage.Camera, "camera.edge", "Move at the edge", "The picture moves when the mouse touches the edge of the window", true),
-            Slider(SettingId.CameraSpeed, SettingPage.Camera, "camera.speed", "Speed", "Of the picture, at the edge and with the keys", 18, 0, 30, 1, "m/s"),
+            Switch(SettingId.EdgeScroll, SettingPage.Camera, "camera.edge", "Move at the edge", "While it does not follow: the mouse at the edge of the window moves it", true),
+            Slider(SettingId.CameraSpeed, SettingPage.Camera, "camera.speed", "Speed", "Of the free picture, at the edge and with the keys", 18, 0, 30, 1, "m/s"),
             Slider(SettingId.ViewWidth, SettingPage.Camera, "camera.width", "How much you see", "From one side of the picture to the other. 34 is the most for everybody", 34, 26, 34, 1, "m"),
 
             Choice(SettingId.Language, SettingPage.Screen, "language", "Language", "More will come", ("en", "English")),

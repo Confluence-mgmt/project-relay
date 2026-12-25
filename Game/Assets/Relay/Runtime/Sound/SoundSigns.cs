@@ -139,7 +139,7 @@ namespace Relay.Game
             for (int i = 0; i < units.Count; i++)
             {
                 UnitSnapshot unit = units[i];
-                if (!EntityIds.IsStructure(unit.Id) || unit.Team == own.Team || unit.Hp <= 0 || !(unit.Attack is UnitAttack attack)) continue;
+                if (!EntityIds.IsStructure(unit.Id) || unit.Hp <= 0 || !(unit.Attack is UnitAttack attack)) continue;
                 ref int last = ref turned[unit.Id - EntityIds.FirstStructure];
                 if (attack.TargetId != me)
                 {

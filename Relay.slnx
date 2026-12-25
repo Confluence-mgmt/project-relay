@@ -6,11 +6,13 @@
     <Project Path="Core/Relay.DevNet/Relay.DevNet.csproj" />
     <Project Path="Core/Relay.Protocol/Relay.Protocol.csproj" />
     <Project Path="Core/Relay.Sim/Relay.Sim.csproj" />
+    <Project Path="Core/Relay.Steam/Relay.Steam.csproj" />
   </Folder>
   <Folder Name="/Server/">
     <Project Path="Server/Relay.Rooms/Relay.Rooms.csproj" />
     <Project Path="Server/Relay.Server/Relay.Server.csproj" />
     <Project Path="Server/Relay.Service/Relay.Service.csproj" />
+    <Project Path="Server/Relay.Steam/Relay.Steam.Server.csproj" />
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="Tests/Relay.Architecture.Tests/Relay.Architecture.Tests.csproj" />
@@ -22,6 +24,7 @@
     <Project Path="Tests/Relay.Server.Tests/Relay.Server.Tests.csproj" />
     <Project Path="Tests/Relay.Service.Tests/Relay.Service.Tests.csproj" />
     <Project Path="Tests/Relay.Sim.Tests/Relay.Sim.Tests.csproj" />
+    <Project Path="Tests/Relay.Steam.Tests/Relay.Steam.Tests.csproj" />
     <Project Path="Tests/Relay.Tools.Tests/Relay.Tools.Tests.csproj" />
   </Folder>
   <Folder Name="/Tests/Unity/">

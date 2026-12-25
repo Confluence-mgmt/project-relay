@@ -47,7 +47,8 @@ namespace Relay.Tools.Tests.Matches
             Assert.True(lanes.Average() >= 2.5, $"{lanes.Average():0.0} last hits a minute");
             Assert.True(records.Average(r => (r.Camps[1] + r.Camps[4]) / 2.0) >= 6);
             // Equal teams end some of them themselves, and do not all wait for 15:00.
-            Assert.InRange(records.Count(r => r.CoreFell) * 100 / Count, 25, 100);
+            // Of 200 matches 26 to 32 in 100 end with a core, before and after T-137. So of 8 it may well be only one, and that says nothing.
+            Assert.True(records.Count(r => r.CoreFell) >= (Count < 100 ? 1 : Count / 5), $"{records.Count(r => r.CoreFell)} cores fell in {Count} matches");
         }
 
         [Fact]

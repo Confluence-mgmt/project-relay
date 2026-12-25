@@ -10,13 +10,13 @@ namespace Relay.Service
         /// <summary>The service, first of all: what to play.</summary>
         Play,
 
-        /// <summary>The service: somebody may take this seat with a token that has this hash.</summary>
+        /// <summary>The service: somebody may take this seat with a token that has this hash. Over Steam only from this account.</summary>
         Ticket,
 
         /// <summary>The match server: it knows of that ticket.</summary>
         Ticketed,
 
-        /// <summary>The match server: players can connect to this port.</summary>
+        /// <summary>The match server: players can connect to this port, on this machine or at this Steam number.</summary>
         Ready,
 
         /// <summary>The match server, every second.</summary>
@@ -40,7 +40,7 @@ namespace Relay.Service
 
     /// <summary>Only what belongs to the <paramref name="Word"/> is set.</summary>
     internal sealed record MatchLine(MatchWord Word, MatchOrder? Order = null, int Seat = 0, string? Name = null, string? Hash = null, long LifeMs = 0, int Port = 0,
-        string? Outcome = null, string? Reason = null, int Tick = 0, string? Text = null)
+        string? Outcome = null, string? Reason = null, int Tick = 0, string? Text = null, ulong Steam = 0)
     {
         private static readonly JsonSerializerOptions Json = new JsonSerializerOptions
         {

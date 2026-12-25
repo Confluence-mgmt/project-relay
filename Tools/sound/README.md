@@ -8,6 +8,7 @@ Needs Python 3.11 or newer with `numpy` and `scipy`. Pictures also need `Pillow`
     python3 -m unittest discover Tools/sound/tests                     # the finished files against table, rules and clips. No recording needed
     python3 Tools/sound/make.py fetch                                  # once: the recordings, from their maker, fingerprints compared. Outside the repo
     python3 Tools/sound/make.py made basic_hit                         # makes one sound again, or all without a name
+    python3 Tools/sound/make.py unity                                  # SoundTable.cs for the game, and the import settings
     python3 Tools/sound/make.py table                                  # then this
     python3 Tools/sound/make.py pictures out.png                       # time across, pitch up
     python3 Tools/sound/make.py film in.mp4 out.mp4                    # lays them under the film of T-093 and compares the blows of sound and picture
@@ -16,9 +17,10 @@ Needs Python 3.11 or newer with `numpy` and `scipy`. Pictures also need `Pillow`
 
 | File | Does |
 |---|---|
-| `made/` | The finished files, 48 kHz, 16 bit, one channel. `sources.json` beside them says which recordings are in each |
+| `Game/Assets/Relay/Resources/Sound/` | The finished files, 48 kHz, 16 bit, one channel, with their import settings |
+| `made-from.json` | Which recordings are in each of them |
 | `sources.toml` | Where the recordings come from, their maker's own words, and a fingerprint of each |
-| `sounds.toml` | Loudness, takes, what plays when, distance. Unity is to read the same table |
+| `sounds.toml` | Loudness, takes, what plays when, distance. The game has it as `SoundTable.cs` |
 | `recipes.py` | One function per sound |
 | `dsp.py` | Filters, layers, loudness, and what the tests measure |
 | `mix.py` | How loud and how dull something is from how far away |

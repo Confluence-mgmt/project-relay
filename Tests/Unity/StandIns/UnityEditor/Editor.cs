@@ -27,6 +27,23 @@ namespace UnityEditor
         public int maxTextureSize { get; set; }
     }
 
+    public enum AudioClipLoadType { DecompressOnLoad, CompressedInMemory, Streaming }
+    public enum AudioCompressionFormat { PCM, Vorbis, ADPCM }
+
+    public struct AudioImporterSampleSettings
+    {
+        public AudioClipLoadType loadType { get; set; }
+        public AudioCompressionFormat compressionFormat { get; set; }
+        public bool preloadAudioData { get; set; }
+    }
+
+    public sealed class AudioImporter : AssetImporter
+    {
+        public bool forceToMono { get; set; }
+        public bool loadInBackground { get; set; }
+        public AudioImporterSampleSettings defaultSampleSettings { get; set; }
+    }
+
     public static class ShaderUtil { public static bool ShaderHasError(Shader s) => false; }
 
     public enum SerializationMode { Mixed, ForceBinary, ForceText }

@@ -72,6 +72,9 @@ namespace Relay.Steam.Tests
 
             public Exception? Fault { get; set; }
 
+            /// <summary>Only when a check is ended.</summary>
+            public Exception? EndFault { get; set; }
+
             public void Pump()
             {
                 if (Fault != null) throw Fault;
@@ -233,6 +236,7 @@ namespace Relay.Steam.Tests
                 {
                     if (!_checking.Remove(steamId)) throw new InvalidOperationException("Nothing was begun for him.");
                     Ended++;
+                    if (EndFault != null) throw EndFault;
                 }
             }
         }

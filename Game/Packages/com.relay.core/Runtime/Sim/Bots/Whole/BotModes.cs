@@ -18,7 +18,7 @@ namespace Relay.Sim
     /// <summary>What a mode wants, in one place, so that they can be weighed against each other.</summary>
     internal static class Wants
     {
-        public const int None = 0, Idle = 10, Lane = 40, Group = 46, Camp = 50, Help = 56, Defend = 60, Press = 63, Siege = 64, Fight = 66, Careful = 70, Ring = 74,
+        public const int None = 0, Idle = 10, Lane = 40, Group = 46, Smith = 65, BigSmith = 94, Claim = 97, Camp = 50, Help = 56, Defend = 60, Press = 63, Siege = 64, Fight = 66, Careful = 70, Ring = 74,
             SaveCore = 78, Kill = 84, Break = 86, GoHome = 92, Assault = 94, EndIt = 95;
     }
 

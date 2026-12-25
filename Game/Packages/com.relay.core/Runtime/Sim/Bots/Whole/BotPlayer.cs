@@ -11,7 +11,7 @@ namespace Relay.Sim
     /// </summary>
     public sealed class BotPlayer
     {
-        private const int SameGoalMm = 700, ThereMm = 400, SlipMm = 1_200, RestlessTicks = 2 * Simulation.TicksPerSecond, ShutTicks = Simulation.TicksPerSecond * 2 / 3, VainWalks = 2;
+        private const int SameGoalMm = 700, ThereMm = 400, SlipMm = 1_200, RestlessTicks = 2 * Simulation.TicksPerSecond, VainWalks = 2, AlongMm = 3_000, HeldTicks = 24, AlongTicks = 18;
 
         private const int MostHurried = Simulation.TicksPerSecond, MostThinking = 7 * Simulation.TicksPerSecond;
 
@@ -22,8 +22,9 @@ namespace Relay.Sim
         private readonly int _choosesAfter;
         private readonly bool _lets; // the clock choose
         private int _lastPrey, _waitsUntil, _vainWalks;
-        private Vec2 _walkedFrom, _walkedTo, _stoodAt;
-        private int _stoodSince;
+        private Vec2 _walkedFrom, _walkedTo, _lookedFrom;
+        private int _heldSince, _alongUntil, _side = 1;
+        private Vec2? _steppedFrom;
 
         /// <param name="player">Who it is, whatever the seat: its random numbers follow this name and the seed.</param>
         /// <param name="modes">Null for the usual ones.</param>
@@ -35,7 +36,7 @@ namespace Relay.Sim
             Seat = seat;
             _role = role;
             Skill = skill ?? throw new ArgumentNullException(nameof(skill));
-            Memory = new BotMemory(new RandomStream(seed, "bot-" + player), new RandomStream(seed, "bot-sense-" + player));
+            Memory = new BotMemory(new RandomStream(seed, "bot-" + player), new RandomStream(seed, "bot-sense-" + player), new RandomStream(seed, "bot-smith-" + player));
             _modes = modes ?? UsualModes();
             // Its own stream, so that nothing else it does depends on what it chooses.
             var chance = new RandomStream(seed, "bot-choice-" + player);
@@ -66,7 +67,7 @@ namespace Relay.Sim
 
         public static IReadOnlyList<IBotMode> UsualModes() => new IBotMode[]
         {
-            new RetreatMode(), new AssaultMode(), new RingMode(), new FightMode(), new SiegeMode(), new DefendMode(), new HelpMode(), new JungleMode(), new GroupMode(), new LaneMode(),
+            new RetreatMode(), new SmithMode(), new AssaultMode(), new RingMode(), new FightMode(), new SiegeMode(), new DefendMode(), new HelpMode(), new JungleMode(), new GroupMode(), new LaneMode(),
         };
 
         /// <summary>It looks at the match on this tick. On others it only finishes what it has already decided.</summary>
@@ -121,7 +122,7 @@ namespace Relay.Sim
             bool isBlocking = BotKit.IsBlocking(me);
             if (isBlocking && BotReflex.KeepsArmsUp(scene)) return null;
             // Hands off, or the answer would come too late.
-            if (_reflex.IsWaiting(view.Tick + Skill.CommandGapTicks)) return null;
+            if (_reflex.IsWaiting(view.Tick + Skill.CommandGapTicks) || _reflex.IsStepping(view.Tick)) return null;
 
             int most = 0;
             foreach (var mode in _modes)
@@ -149,13 +150,16 @@ namespace Relay.Sim
                 if (wish.Kind == BotWishKind.Walk || wish.Kind == BotWishKind.Recall) return BotWish.Cast(new BotAttack(me.Cast!.Value.Slot, me.Cast.Value.Aim));
                 return wish.Kind == BotWishKind.Stand ? (BotWish?)null : wish;
             }
-            // Someone has raised a wall across the whole way. A person walks up and down in front of it, and does not stand there until it falls.
-            if (me.Place != _stoodAt) (_stoodAt, _stoodSince) = (me.Place, view.Tick);
-            if (wish.Kind == BotWishKind.Walk && own.Order == OrderKind.Move && !own.IsBusy && !own.IsRooted && Skill.FidgetPercent > 0 && view.Tick - _stoodSince >= ShutTicks
-                && Direction.TryFrom(me.Place - wish.Place, out var back))
+            // It walks and does not move: Braum's wall has come up in its way. So it goes along it, and to the other side when there is no way on this one.
+            bool isHeld = wish.Kind == BotWishKind.Walk && own.Order == OrderKind.Move && !own.IsBusy && !own.IsRooted && me.Place == _lookedFrom;
+            if (!isHeld) _heldSince = view.Tick;
+            _lookedFrom = me.Place;
+            if (!isHeld && view.Tick < _alongUntil && wish.Kind == BotWishKind.Walk) return null; // still on its way along it
+            if (view.Tick - _heldSince >= HeldTicks && Direction.TryFrom(wish.Place - me.Place, out var ahead))
             {
-                _stoodSince = view.Tick;
-                return BotWish.Walk(me.Place + back.Offset(SlipMm) + Beside());
+                if (_steppedFrom == me.Place) _side = -_side;
+                (_steppedFrom, _heldSince, _alongUntil) = (me.Place, view.Tick, view.Tick + AlongTicks);
+                return BotWish.Walk(me.Place + Direction.From(new Vec2(-ahead.Y * _side, ahead.X * _side)).Offset(AlongMm));
             }
             // It cannot get any nearer: the place is inside a wall or a gate, and every order to go there ends where it stands. That is waiting too.
             bool isStuck = wish.Kind == BotWishKind.Walk && own.Order == OrderKind.None && !own.IsBusy && !own.IsRooted

@@ -16,12 +16,13 @@ namespace Relay.Sim
         private readonly int[] _noticedAt = new int[AbilitySlots.Count];
         private readonly bool[] _wasReady = new bool[AbilitySlots.Count];
         private readonly RandomStream _sense;
-        private int _moodUntil, _planUntil;
+        private int _moodUntil, _planUntil, _smithVisit = -1;
 
-        internal BotMemory(RandomStream random, RandomStream sense)
+        internal BotMemory(RandomStream random, RandomStream sense, RandomStream smith)
         {
             Random = random;
             _sense = sense;
+            Smith = smith;
             for (int hero = 0; hero < WorldState.SeatCount; hero++)
                 for (int slot = 0; slot < AbilitySlots.Count; slot++) _castAt[hero, slot] = -1;
             StartsNorth = random.Next(2) == 0;
@@ -37,6 +38,21 @@ namespace Relay.Sim
 
         /// <summary>It knows better than to run after somebody who is gone, to hit into a block or to stay too long at a gate (<see cref="BotSkill.SensePercent"/>).</summary>
         public bool HasSense { get; private set; }
+
+        /// <summary>For everything about the Smith, so that the rest of its match does not depend on him.</summary>
+        internal RandomStream Smith { get; }
+
+        /// <summary>It has the Smith in mind on this visit (<see cref="BotSkill.SmithPercent"/>).</summary>
+        public bool WantsSmith { get; private set; }
+
+        /// <summary>It has made up its mind about the strike that leaves on this tick.</summary>
+        internal int SmithAnswered { get; set; } = -1;
+
+        /// <summary>It keeps its arms up until his strike has come.</summary>
+        internal int SmithLands { get; set; } = -1;
+
+        /// <summary>It has shown the road for the claim that began on this tick.</summary>
+        internal int SmithPinged { get; set; } = -1;
 
         /// <summary>On its way to the fountain, until it is full again.</summary>
         public bool IsGoingHome { get; internal set; }
@@ -160,6 +176,10 @@ namespace Relay.Sim
             if (!a) _seenSince[0] = -1;
             if (!b) _seenSince[1] = -1;
             if (!c) _seenSince[2] = -1;
+
+            int visit = BotSmith.VisitAt(view.Tick);
+            if (visit != _smithVisit) WantsSmith = Smith.Next(100) < skill.SmithPercent;
+            _smithVisit = visit;
 
             // Longer than a mood, or it would turn round before every gate.
             if (view.Tick >= _planUntil)

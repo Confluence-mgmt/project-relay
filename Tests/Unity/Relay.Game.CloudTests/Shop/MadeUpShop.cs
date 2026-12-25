@@ -61,6 +61,7 @@ namespace Relay.Game.Tests
         public ShopRefusal WhyNot(ItemId item) => Bag.Clone().Buy(item, Earned, IsOpen);
 
         public void Buy(ItemId item) => Do($"buy {item}", () => Bag.Buy(item, Earned, IsOpen));
+        public void BuyNext() => Buy(Next!.Value.Item);
         public void Sell(int slot) => Do($"sell {slot}", () => Bag.Sell(slot, IsOpen));
         public void Undo() => Do("undo", () => Bag.Undo(IsOpen));
 

@@ -126,6 +126,7 @@ namespace Relay.Client.Tests
             public void Act(WorldState world, TickData tick) { }
             public void AfterHits(WorldState world, TickData tick) { }
             public void ReturnHeroes(WorldState world, TickData tick) { }
+            public void Trade(WorldState world, TickData tick) { }
             public void RunFountains(WorldState world, TickData tick) { }
             public void Settle(WorldState world, TickData tick) { }
             public void Judge(WorldState world, TickData tick) { }

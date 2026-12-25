@@ -24,4 +24,5 @@ A clip is written as Jinwoo's are (`Tools/animation/README.md`), with these cont
 - `[marks]` says which rule a drawn tick stands for: `shot = { rule = "basic", drawn = 6 }`. When the rules move it, the clip stretches with it.
 - `arrow = [gone from, there again]` are the ticks in which no arrow is to be seen, from the shot until she has taken the next one.
 - The steps of the vault are scaled to the distance in the rules. `speed = "rules"` lets a clip run as fast as she does.
+- `kite_shot_walk@90` and `kite_w_walk@90` are the same arms on running legs, @ says to which side.
 - `shots.py` paints her shots for the film from numbers. It is the picture to aim at, not what Unity uses.

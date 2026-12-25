@@ -45,7 +45,7 @@ No other source was used.
 
     Tools/animation/setup.sh ; Tools/characters/setup.sh                          # once
     P="scripts/turn.sh --long <blender python> -I" ; K=Tools/characters/kite
-    $P $K/make.py sculpt /tmp/kite-sculpt.pkl                                     # some seconds
+    $P $K/make.py sculpt /tmp/kite-sculpt.pkl                                     # some seconds. The name must begin with kite-: it brings her face paint
     $P $K/make.py game /tmp/kite-sculpt.pkl /tmp/kite                             # game mesh, textures, FBX, 1 to 2 minutes
     POSE=draw $P $K/show.py /tmp/kite bow /tmp/draw.png                           # ready, draw, vault or rest. Views stand in the file
     BESIDE=<Jinwoo's folder> $P $K/show.py /tmp/kite game /tmp/game.png 480 300 32
@@ -53,7 +53,7 @@ No other source was used.
 
 ## Gates
 
-All 13 pass: 24,582 triangles, 1 material, 2048 texture, 4 bones on a point, upper body 1.29 times lighter than the legs, 90 pixels tall from the game camera,
+All 13 pass: 24,943 triangles, 1 material, 2048 texture, 4 bones on a point, upper body 1.28 times lighter than the legs, 89 pixels tall from the game camera,
 96% of her differs clearly from the ground.
 Bend test: the vault, legs folded under her. No tears seen at shoulder, hip or knee.
 
@@ -108,5 +108,22 @@ Clips in `Tools/animation/kite/clips`. How to look at them and change them: `Too
 - **Feet:** measured on every quarter tick with the ground she covers: 1.3 cm at most.
 - **Nothing goes through anything:** bow, arrow, arms, head and body are measured against each other, inside each move and where one runs into the next. Cape and hair are kept out of her body as they swing.
 - **Her shots** (`shots.py`, for the film only): jade light and saffron feathers, painted from numbers. Thread leaves its line in the air, Rail shows its lane first, as wide and as long as the rules hit.
+- **The ring of Turn** ends with the first hit, because that hit uses the guard up (T-105). The spin goes on.
 - **For Unity:** hide the arrow through the bone `arrow`. The exporter must do without a `hair` mesh, hers is part of the body. Not done yet.
-- **Film:** `/home/claude/keep/kite-moves/kite-beside-jinwoo-and-braum.mp4`, outside the repo.
+
+## Where it stands, 25 December 2026 (the project pauses here)
+
+**Done:** the body, all moves with their tests, a marking for her shots, the pictures and the film for a blind judge:
+
+- `/home/claude/keep/kite/BLIND-2`: close up, turnaround, beside Jinwoo and Braum at true size and twice as large.
+- `/home/claude/keep/kite-moves/kite-beside-jinwoo-and-braum.mp4`: run, basic shot, Q, W standing and running, E, R, stun, victory, death, from the game camera. Drawn with the 15 ticks of T-105.
+- `/home/claude/keep/kite`: her sculpt and her finished files.
+
+**Open:**
+
+1. The blind judge has not seen body round 10 nor any move. The bar is 7 of 10 at game size and 7 close up. Close up she had 5.5.
+2. Her effects in the game itself, as `Tools/effects/braum` has for him. `shots.py` is only for the film.
+3. Bringing her into Unity.
+4. When T-105 is merged, `[limits]` in `clips/kite_w_walk.toml` can go: it is only there for the old spin of 6 ticks.
+
+**Next step:** show the pictures and the film to a judge who has not seen her, then repair what he names first.

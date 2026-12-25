@@ -79,3 +79,84 @@ def gate_hit(k):
     u = UP[k]; x = layers((hit(CAJON[k % 2], .26, -9+u, None, 3200), 0, 0), (hit("TomH_HitM_v4_rr1_Mid", .30, -7+u, 70, 1800), -4, 0), (hit(DRUM[1-k % 2], .26, -2+u, 55, 700), -3, 0), (hit("BrakeDrum1_Hammer_v3_rr1_Mid", .20, -5+u, 500, 5200, .16), -15, 3), (grit(.16, 510+k, 16, 600, 3500), -14, 25)); return room(drive(bite(x, 6, 6), 1.5), .06, .25)
 def gold(k):
     u = 2**(UP[k]/12); coin = lambda f, s: ring([(f, 1, .040), (f*1.41, .7, .030), (f*2.17, .4, .016)], .17, s); return layers((coin(3150*u, 520+k), 0, 0), (coin(3790*u, 525+k), -2, (46, 54, 40)[k]), (crack(530+k, .005, 4000, 12000), -14, 0))
+
+
+# ---- Kite: a light bow
+def string(long, base, seed, bright=1.): """A plucked string that is stopped soon: neat multiples, the high ones gone first."""; return ring([(base*m*(1+.0004*m*m), bright**m/m, long*.30/m**.6) for m in range(1, 9)], long, seed)
+def arrow_shot(k):
+    u = UP[k]; return room(layers((string(.10, 196*2**(u/12), 600+k), -3, 0), (crack(605+k, .006, 1500, 7000), -8, 0), (hit(CAJON[2], .05, 7+u, 300), -5, 0), (air(.09, 610+k, 2600, 3400, 1500, .15, .7), -9, 4)), .02, .08)
+def arrow_hit(k):
+    u = UP[k]; return room(layers((hit(SLAP[k % 3], .03, 4+u, 1400, 9000), -6, 0), (hit("HDrumS_HitMuted_v3_rr1_Sum" if k % 2 else "HDrumS_HitMuted_v3_rr2_Sum", .07, 5+u, 200), -1, 0), (flesh(.04, 615+k, 700, 3600), -6, 0)), .02, .08)
+def thread_shot(k):
+    u = (0, .5, -.5)[k]; return room(layers((string(.22, 147*2**(u/12), 620+k), -2, 0), (crack(623+k, .008, 1400, 8000), -6, 0), (hit(CAJON[k % 2], .08, 4+u, 220), -3, 0), (air(.26, 626+k, 2400, 3300, 900, .12, .6), -8, 3), (fade(ring([(880*2**(u/12), 1, .12), (883*2**(u/12), .8, .12), (1760*2**(u/12), .3, .07)], .34, 629+k), .01, .15), -13, 6)), .05, .2)
+def thread_hit(k):
+    u = (0, .6, -.6)[k]; return room(layers((hit(SLAP[k], .04, 1+u, 1100, 8000), -5, 0), (hit(CAJON[k % 2], .10, 3+u, 160), 0, 0), (flesh(.07, 632+k, 500, 3000), -6, 0), (ring([(880*2**(u/12), 1, .05), (1320*2**(u/12), .5, .03)], .13, 635+k), -14, 2)), .03, .12)
+def turn(k): return layers((cloth(.20, 640+k, 30, 600, 4200), 0, 0), (air(.19, 642+k, 900, 2600, 1100, .45, .7), -4, 0))
+def vault(k):
+    u = UP[k]; return room(layers((hit("HDrumS_HitMuted_v3_rr2_Sum", .06, 4+u, 160, 3000), -3, 0), (cloth(.20, 645+k, 34, 600, 3800), -8, 10), (air(.18, 648+k, 900, 2400, 1000, .4, .7), -9, 15), (hit("HDrumS_HitMuted_v3_rr1_Sum", .06, 2+u, 150, 2600), -4, 265), (grit(.05, 651+k, 10, 1200, 6000), -13, 266)), .03, .12)
+def rail_aim(k):
+    long = .79; t = np.arange(n(long))/RATE; f = 2**(12*(t/long)**1.4/12); r = rng(655); ticks = np.zeros(n(long))
+    for i in range(16): a = n(.03+.62*(i/16)**.8+r.uniform(0, .008)); q = noise(.010, 660+i, 800+40*i, 3400)*np.exp(-np.arange(n(.010))/n(.002)); ticks[a:a+len(q)] += q*(.35+.65*i/16)
+    tone = sum(a*np.sin(2*np.pi*np.cumsum(b*f)/RATE+p) for b, a, p in ((330, 1, 0), (332, .8, 1), (660, .4, 2), (990, .15, 0)))*(t/long)**1.3; tone[-n(.02):] *= np.linspace(1, 0, n(.02))
+    return layers((hit(CAJON[2], .06, 4, 250), -9, 0), (ticks/np.abs(ticks).max(), -8, 0), (tone/np.abs(tone).max(), 0, 0))
+def rail_shot(k):
+    u = (0, -.5)[k]; return room(snap(layers((crack(680+k, .012, 1500, 9000), -3, 0), (string(.30, 98*2**(u/12), 682+k, 1.05), -3, 0), (hit(CAJON[k], .16, -2+u, 90), 0, 0), (hit(DRUM[k], .20, 0+u, 60, 700), -4, 0), (air(.50, 684+k, 3200, 3600, 600, .06, .8), -8, 3), (fade(ring([(660*2**(u/12), 1, .16), (663*2**(u/12), .8, .16), (1320*2**(u/12), .4, .1)], .5, 686+k), .004, .2), -12, 5)), 2), .08, .3)
+def rail_hit(k):
+    u = (0, .5)[k]; return room(snap(drive(bite(layers((hit(SLAP[k], .05, -2+u, 900, 7500), -5, 0), (hit(CAJON[1-k], .18, -2+u), 0, 0), (hit(DRUM[k], .22, 0+u, 55, 800), -2, 0), (flesh(.10, 690+k, 400, 2600), -5, 0), (ring([(660*2**(u/12), 1, .12), (990*2**(u/12), .5, .07)], .3, 692+k), -13, 3), (air(.22, 694+k, 1800, 2200, 500, .06, .9), -11, 4)), 6, 7), 1.5), 2), .07, .28)
+
+
+# ---- Braum, plain: wood and iron
+IRON = "BrakeDrum1_Hammer_v3_rr1_Mid"
+def heavy_swing(k): u = UP[k]; return layers((air(.165, 700+k, 220, 760*2**(u/12), 380, .5, .8), 0, 0), (cloth(.15, 703+k, 16, 250, 1600), -7, 8))
+def bash_hit(k):
+    u = UP[k]; return room(drive(bite(layers((hit("TomH_HitM_v4_rr1_Mid", .16, -5+u, 80, 1500), -3, 0), (hit(CAJON[k % 2], .16, -5+u), 0, 0), (hit(IRON, .11, -2+u, 600, 6000, .09), -13, 0), (hit(DRUM[k % 2], .16, 0+u, 60, 700), -4, 0), (flesh(.08, 706+k, 260, 1700), -6, 0)), 7, 8), 1.5), .04, .16)
+def bash_big(k):
+    u = (0, -.6)[k]; return room(snap(drive(bite(layers((hit("HDrumL_Hit_v3_rr1_Sum", .28, -3+u, 60, 1200), -5, 0), (hit(CAJON[1-k], .24, -8+u, None, 3600), 0, 0), (hit(IRON, .18, -6+u, 450, 5000, .15), -12, 0), (hit(DRUM[k], .28, -4+u, 48, 700), -1, 0), (flesh(.12, 710+k, 220, 1400), -5, 0)), 7, 8), 1.7), 2), .06, .24)
+def brace(k): u = (0, .5)[k]; return room(bite(layers((cloth(.07, 714+k, 18, 300, 1800), -12, 0), (hit("TomH_HitM_v4_rr1_Mid", .13, -9+u, 80, 1400), 0, 1), (hit(IRON, .13, -9+u, 500, 4500, .1), -9, 2), (grit(.08, 716+k, 18, 600, 3800), -9, 6)), 6, 6), .05, .18)
+def shoulder(k):
+    u = (0, .5)[k]; step = lambda i: hit(MUTED[(i+k) % 2], .10, -3+u-i, 70, 1800); return room(layers((step(0), -3, 0), (grit(.05, 720+k, 14, 700, 4000), -10, 0), (step(1), 0, 95), (grit(.06, 722+k, 18, 700, 4000), -9, 96), (air(.18, 724+k, 260, 900, 420, .4, .8), -7, 90)), .04, .14)
+def rampart(k):
+    u = (0, -.5)[k]; return room(snap(drive(bite(layers((hit(CAJON[k], .26, -10+u, None, 3000), -1, 0), (hit(DRUM[k], .45, -6+u, 42, 700), 0, 0), (hit("HDrumL_Hit_v3_rr1_Sum", .40, -7+u, 55, 900), -5, 0), (grit(.60, 728+k, 150, 350, 3600), -5, 4), (drop(110, 44, .35), -6, 1)), 6, 7), 1.6), 2), .08, .32)
+
+
+# ---- the field
+def minion_clash(k): u = UP[k]; return room(layers((hit(ANVIL[k % 3], .05, 5+u, 2200, 9500, .04), -10, 0), (hit(CAJON[k % 2], .045, 9+u, 500), -2, 0), (hit(SLAP[k % 3], .02, 3+u, 1200, 7000), -8, 0)), .02, .07)
+def minion_shot(k): u = UP[k]; return room(layers((string(.06, 330*2**(u/12), 740+k), -2, 0), (air(.07, 743+k, 1500, 2300, 900, .2, .7), -5, 2)), .02, .07)
+def gate_shot(k): u = UP[k]; return room(bite(layers((string(.18, 73*2**(u/12), 746+k, 1.1), -1, 0), (hit("TomH_HitM_v4_rr1_Mid", .16, -7+u, 70, 1500), 0, 0), (crack(749+k, .008, 1200, 6000), -9, 0), (air(.16, 752+k, 700, 1500, 500, .15, .8), -8, 5)), 5, 5), .05, .2)
+def camp_strike(k): u = UP[k]; return room(drive(bite(layers((hit(MUTED[k % 2], .16, -4+u, 65), -1, 0), (hit(CAJON[k % 2], .14, -7+u, None, 3000), 0, 0), (flesh(.10, 755+k, 220, 1500), -4, 0), (hit(DRUM[k % 2], .16, -2+u, 55, 700), -4, 0)), 6, 7), 1.5), .04, .15)
+def slam(k): u = (0, -.7)[k]; return room(snap(drive(bite(layers((hit(DRUM[k], .40, -4+u, 62, 700), 0, 0), (hit(CAJON[k], .22, -10+u, None, 2600), 0, 0), (hit("bassdrum_hit_ff", .5, -3+u, 45, 420, .45), -5, 0), (grit(.35, 758+k, 60, 400, 3200), -9, 8)), 6, 6), 1.6), 2), .07, .28)
+def gate_fall(k):
+    crash = lambda i, tune: hit(CAJON[i % 3], .22, tune, None, 3400); rows = [(crash(i, -8+1.5*(i % 4)), -2-1.6*i, at) for i, at in enumerate((0, 90, 210, 300, 440, 610, 760))]
+    return room(snap(drive(bite(layers(*rows, (hit(DRUM[0], .5, -6, 42, 700), 0, 0), (hit(DRUM[1], .5, -8, 42, 600), -3, 300), (grit(.9, 762, 220, 350, 3800), -5, 10), (hit(IRON, .6, -9, 350, 4500, .5), -13, 440), (hit(ANVIL[1], .5, -11, 400, 4200, .4), -17, 760), (flame(1.1, 763, 150, 900), -20, 30)), 6, 6), 1.5), 2), .09, .4)
+def takedown(k): return room(layers((hit(DRUM[1], .38, -5, 45, 600), -1, 0), (hit("HDrumL_Hit_v3_rr1_Sum", .35, -5, 60, 900), -4, 0), (steel(.55, 784, 766), -8, 1), (steel(.45, 1175, 767), -12, 70), (glow(.5, 98), -12, 5)), .08, .3)
+
+
+# ---- the Smith: a great hammer on a great anvil
+def great(long, tune, take=0, low=140): """An anvil as large as a house."""; return hit(ANVIL[take], long, tune, low, 6500, long*.75)
+def smith_warn(k): return room(layers((great(1.1, -14), -2, 0), (hit(DRUM[0], .4, -5, 60, 400), -5, 0), (great(1.0, -14, 1), -5, 640), (hit(DRUM[1], .35, -8, 42, 400), -7, 640), (glow(1.6, 73.4, 0, .002, .4), -9, 5)), .16, .45)
+def smith_windup(k):
+    long = .84; t = np.arange(n(long))/RATE; scrape = band(rng(770).normal(size=n(long)), 700, 5200)*(.5+.5*np.sign(np.sin(2*np.pi*np.cumsum(16+34*t/long)/RATE)))*(t/long)**.8; scrape = fade(band(scrape, 600, 4000), .002, .03); return layers((hit(IRON, .3, -10, 300, 4000, .25), -4, 0), (scrape/np.abs(scrape).max(), -5, 0), (shape(ring([(311, 1, 9.), (469, .7, 9.), (723, .4, 9.)], long, 771), [(0, .1), (long*.95, 1), (long, 0)]), -7, 0))
+def smith_strike(k): u = (0, -.6)[k]; return room(snap(drive(layers((crack(774+k, .012, 1200, 7000), -5, 0), (great(.95, -10+u, k), -1, 0), (hit(IRON, .5, -10+u, 250, 5000, .4), -8, 0), (hit(DRUM[k], .55, -4+u, 62, 700), 1, 0), (hit(CAJON[k], .28, -11+u, None, 3000), -2, 0), (grit(.5, 776+k, 80, 400, 3400), -10, 15), (drop(120, 56, .40), -6, 1), (air(.6, 778+k, 300, 1000, 260, .2, 1., .8), -10, 25)), 1.5), 2.5), .12, .4)
+def seal_break(k):
+    u = (0, .8)[k]; r = rng(780+k); shards = [(ring([(f := float(r.uniform(2200, 6800)), 1, .05), (f*1.47, .6, .03)], .16, 790+i), -8-.5*i, float(12+430*r.beta(1.1, 2.4))) for i in range(16)]
+    return room(snap(layers((crack(782+k, .016, 1800, 11000), -2, 0), (hit(ANVIL[2-k], .35, 2+u, 900, 10000, .3), -4, 0), (hit(CAJON[k], .18, -4+u), -2, 0), (hit(DRUM[k], .30, -2+u, 50, 700), -2, 0), (steel(.6, 932*2**(u/12), 784+k), -8, 1), *shards), 2), .10, .35)
+def smith_kneel(k): return room(drive(bite(layers((hit(DRUM[0], .5, -5, 62, 600), 0, 0), (hit(CAJON[1], .3, -12, None, 2400), 0, 0), (hit(IRON, .7, -12, 250, 3600, .6), -9, 4), (great(.8, -17, 2), -9, 8), (grit(.5, 800, 90, 350, 3000), -8, 10), (hit(MUTED[0], .3, -7, 60, 900), -5, 230)), 5, 6), 1.5), .12, .4)
+def claim_start(k): return room(layers((steel(.45, 392, 803), -2, 0), (hit(ANVIL[0], .3, -7, 400, 5000, .25), -9, 0), (glow(.45, 98), -10, 4)), .08, .3)
+def claim_broken(k): return room(layers((hit(MUTED[1], .16, -4, 70, 1400), 0, 0), (hit(IRON, .14, -6, 400, 3200, .1), -7, 0), (steel(.12, 370, 804), -9, 0)), .05, .2)
+def claimed(k): return room(layers(*[x for i, (f, at) in enumerate(((392, 0), (587, 190), (784, 380))) for x in ((steel(1.1 if i == 2 else .6, f, 806+i), -3+i, at), (hit(ANVIL[i], .5, -9+3*i, 350, 6000, .4), -9, at), (hit(DRUM[i % 2], .3, -4, 48, 600), -5, at))], (glow(1.2, 98, 0, .002, .4), -9, 380)), .14, .45)
+
+
+# ---- the interface
+def window_open(k): return room(layers((cloth(.09, 820, 40, 900, 5200), -5, 0), (hit(CAJON[2], .05, 5, 300), 0, 0), (hit(CAJON[2], .04, 9, 400), -5, 45)), .03, .1)
+def window_close(k): return room(layers((hit(CAJON[2], .04, 9, 400), -5, 0), (hit(CAJON[2], .05, 4, 300), 0, 42), (cloth(.07, 821, 36, 700, 4200), -8, 20)), .03, .1)
+def coins(u, seed, at): return [(ring([(f*u, 1, .045), (f*u*1.41, .7, .03), (f*u*2.17, .4, .016)], .16, seed+i), -5-i*1.2, t) for i, (f, t) in enumerate(zip((2900, 3500, 3150, 3950), at))]
+def buy(k): return room(layers((hit(CAJON[0], .09, 1+(0, .8)[k], 180), 0, 0), (hit(CAJON[2], .05, 6, 250), -6, 60), *coins((1, 1.05)[k], 824+10*k, (4, 48, 85, 130))), .03, .12)
+def sell(k): return room(layers(*coins(.94, 846, (0, 40, 95)), (hit(CAJON[2], .06, 3, 200), -2, 120)), .03, .12)
+def refused(k): return room(layers((hit(MUTED[0], .07, 1, 120, 1200), 0, 0), (hit(MUTED[1], .07, -1, 120, 1100), -2, 75)), .02, .08)
+def choose(k): return room(layers((hit(DRUM[0], .35, -3, 48, 600), -1, 0), (hit(CAJON[1], .15, -4), -3, 0), (steel(.75, 587, 850), -4, 2), (glow(.6, 147, 0, .002), -9, 2)), .1, .35)
+def victory(k):
+    """Three blows that climb, and the last one stays."""
+    return room(layers(*[x for i, (f, at) in enumerate(((294, 0), (440, 260), (587, 520))) for x in ((steel(1.6 if i == 2 else .7, f, 860+i), -4+i, at), (steel(1.4 if i == 2 else .5, f*2, 863+i), -12, at), (hit(DRUM[i % 2], .5, -4, 44, 600), 0, at), (hit("HDrumL_Hit_v3_rr1_Sum", .4, -3, 60, 1000), -5, at), (hit(CAJON[i % 2], .18, -5), -6, at))], (glow(1.9, 73.4, 0, .003, .45), -3, 520), (glow(1.7, 110, 0, .003, .45), -7, 520), (air(.9, 868, 700, 1400, 500, .15, 1.), -18, 520)), .16, .5)
+def defeat(k):
+    """Two that fall, and it goes out."""
+    return room(layers((hit(DRUM[0], .5, -7, 42, 500), 0, 0), (steel(.8, 294, 870), -7, 0), (glow(.8, 73.4, 0, .003), -7, 0), (hit(DRUM[1], .6, -9, 42, 450), 0, 480), (hit(CAJON[1], .3, -12, None, 1800), -6, 480), (steel(1.3, 220, 871), -8, 480), (glow(1.7, 55*1.5, -1, .003, .45), -3, 480)), .16, .5)

@@ -49,3 +49,41 @@ White goes to the top and dark to the feet, so the eye goes to her head.
 
 The closing of the hands and the laying of a boot follow Kite's scripts (T-108), which are ours too.
 Looked at and not used: the clerics and priestesses in `docs/assets/FREE-HEROES.md` (posed, too heavy, or made by a generator).
+
+## Where this stands (paused 25 December 2026)
+
+No pull request yet. The finished files and the pictures the judge saw are in `/home/claude/keep/mira` (`game` has the mesh and textures). They can be made again
+with `Tools/characters/mira/make.py`, about two minutes on GitHub's machine.
+
+**The blind judge, first round.** Wanted: 7 at game size and 7 close up. Not reached.
+
+| Game size | Close up | Silhouette | Colours | Same game as the others |
+|---:|---:|---:|---:|---:|
+| 6.5 | 5.5 | 7 | 7 | 6 |
+
+Told apart in under half a second. Nothing copied. The nearest is Karma from League, so never put floating rings behind her back.
+
+**What the judge wants changed, in this order:**
+
+1. **A living pose** instead of the symmetrical stand: weight on one leg, hips and shoulders 10 to 15 degrees against each other, the staff pushed forward,
+   the free hand at chest height, the chin up about 10 degrees so that the face catches light. At game size she reads as a monk or bishop, not as a woman.
+2. **Skirt:** the grey smudge on the back above the emblem was the worst fault (SMUDGE). Then 5 to 7 deep folds, an uneven, swinging hem, and undistorted circles on it.
+3. **Cape:** break the empty white, 10 to 15% darker, a yoke in jade (no teal) or bronze over the top third, shoulders about 10% narrower, the waist visible.
+4. **Orbiting beads:** four larger ones instead of eight, 30 to 40% larger, clearly bells, a stronger mint glow, clear of ring and face. The staff's bell about 30% larger.
+   `BEADS` is in `Tools/characters/mira/rig.py` and in `Tools/animation/mira/motion.py`. "Eight" is also in the pictures of the field and the clock of the beacon.
+5. **Head and hands** 10 to 12% larger, braids that grow from the skin instead of a sawtooth edge, the face about 15% brighter, fingers apart, boots with cuff, sole and trim.
+
+**Moves** (`Tools/animation/mira`): every move is there, also the walk of the basic bolt to eight sides and both halves of the second press of E. CHECKS
+`moves.py look` draws them in seconds. The ticks come from SPEC until `MiraKit.cs` is on main (T-138), then from the kit. KIT
+
+**Effects** (`Tools/effects/mira`): drawn and planned, never yet seen over a move. `pictures.py` has 27 sheets, `mira.toml` the timing, `play.py` the player, `beacon.py` the mesh of the beacon.
+The table builds from the rules and every sheet it names exists. An enemy's field is filled with a hard red edge, a friend's is a thin pale ring (R134).
+
+**Open, after the judge's list:**
+
+- [ ] Tests for moves and effects, as Braum has them. There are none yet
+- [ ] `film.py`: Mira beside Jinwoo and Braum from the game camera, once as a friend and once as an enemy. The one on `claude/T-108-kite` is the nearest pattern
+- [ ] `motion.py` reads her row in the table of stats by place, not by name. Do it as `stats()` in `Tools/animation/braum/motion.py` does
+- [ ] The thigh still shows through the coat for a moment in E (tick 6 to 9) and in the run
+- [ ] A dark notch where cape and left sleeve meet, seen from behind
+- [ ] README for moves and effects, `scripts/ci.sh`, pull request

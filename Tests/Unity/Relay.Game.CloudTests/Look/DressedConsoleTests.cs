@@ -185,6 +185,7 @@ namespace Relay.Game.Tests
             Show(100, mine: Stunned);
             Rect area = HudPen.Area(view);
             float scale = DressedConsole.ScaleOf(area);
+            Assert.AreEqual(Mathf.Max(area.height / 1080f, height == 720 ? 0.75f : 0f), scale, area.height >= 720f ? 0.001f : 0.1f);
             var console = new Rect(area.center.x - 460f * scale, area.yMax - 184f * scale, 920f * scale, 184f * scale); // without the row for the signs
             Assert.IsTrue(console.x >= area.x);
             Assert.LessOrEqual(console.xMax, Minimap.Place(view).x);

@@ -57,37 +57,37 @@ jinwoo R x braum E away | b574bd090575ba8c | damage 32376 / 0, blocked 0 / 0, st
 jinwoo R x braum R | bbd8da8275413922 | damage 57152 / 58426, blocked 0 / 0, stopped 0 / 0, wasted 284 / 0 | OneTickDecides 1, ShotFromTheGrave 6
 jinwoo basic x kite basic | 65f10aaa9aa8c861 | damage 9180 / 6588, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 1
 jinwoo basic x kite Q | 7f55f2b60154a8d7 | damage 13175 / 17980, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 1
-jinwoo basic x kite W | ad8f7809b435f8e6 | damage 2550 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo basic x kite W | 66bd6a6449c60556 | damage 2550 / 0, blocked 45 / 0, stopped 0 / 0, wasted 0 / 0 | BlockCostsMore 42
 jinwoo basic x kite E | 3431b24fb4ea567b | damage 7650 / 0, blocked 0 / 0, stopped 0 / 0, wasted 2 / 0 | OneTickDecides 1
 jinwoo basic x kite E away | 29fd3788bb512c46 | damage 4165 / 0, blocked 0 / 0, stopped 0 / 0, wasted 20 / 0 |
 jinwoo basic x kite R | a6b4e6074983373b | damage 18700 / 68200, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 1
 jinwoo Q x kite basic | 9a0023d856dcadc2 | damage 67991 / 18788, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 2
 jinwoo Q x kite Q | 420c12866ca84fd4 | damage 71523 / 46980, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 2
-jinwoo Q x kite W | 16ec6b8d813e85a3 | damage 52980 / 0, blocked 66 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo Q x kite W | a22f527d1fd1da39 | damage 54672 / 0, blocked 129 / 0, stopped 0 / 0, wasted 0 / 0 |
 jinwoo Q x kite E | 9f774e05edea835e | damage 39369 / 0, blocked 0 / 0, stopped 0 / 0, wasted 37 / 0 | OneTickDecides 2
 jinwoo Q x kite E away | 8eab86d8dbcc9945 | damage 21876 / 0, blocked 0 / 0, stopped 0 / 0, wasted 98 / 0 |
 jinwoo Q x kite R | c8737b9ab67e84cb | damage 92715 / 130200, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 2
 jinwoo W x kite basic | 8937a1bf7eca91c6 | damage 0 / 3660, blocked 0 / 225, stopped 0 / 0, wasted 0 / 0 |
 jinwoo W x kite Q | b3529451c1fa2049 | damage 0 / 11136, blocked 0 / 300, stopped 0 / 0, wasted 0 / 0 |
-jinwoo W x kite W | 515683f77f480c77 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo W x kite W | 02285c4ab8c49267 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 jinwoo W x kite E | a2dc76276543fc43 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 jinwoo W x kite E away | 824965afd8606c0e | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 jinwoo W x kite R | 6d096b4534a43b7e | damage 0 / 47616, blocked 0 / 300, stopped 0 / 0, wasted 0 / 0 |
 jinwoo E x kite basic | 0b11c396e81ec98c | damage 0 / 6588, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 jinwoo E x kite Q | fed291b4cf797a09 | damage 0 / 16356, blocked 0 / 0, stopped 0 / 0, wasted 0 / 14 |
-jinwoo E x kite W | 5f971bf26f2b852a | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo E x kite W | 73caf408c99a19ec | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 jinwoo E x kite E | 9da206c5c4891956 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 jinwoo E x kite E away | 93d25779d5e50a9f | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 jinwoo E x kite R | d70cc7f54c5fe76f | damage 0 / 51336, blocked 0 / 0, stopped 0 / 0, wasted 0 / 68 |
 jinwoo E away x kite basic | 570dd8c32bcc3e2e | damage 0 / 4941, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 jinwoo E away x kite Q | c122fd262883323d | damage 0 / 11136, blocked 0 / 0, stopped 0 / 0, wasted 0 / 28 |
-jinwoo E away x kite W | 87282ca93a81951d | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo E away x kite W | 57ffdf977a5758c5 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 jinwoo E away x kite E | 0162e4840762709a | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 jinwoo E away x kite E away | 556832dac927674b | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 jinwoo E away x kite R | 1abd925b8d435fa5 | damage 0 / 41664, blocked 0 / 0, stopped 0 / 0, wasted 0 / 52 |
 jinwoo R x kite basic | be85d16ecc33a43f | damage 45315 / 13908, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 14
 jinwoo R x kite Q | 9ed8575b5d7c3ee9 | damage 58194 / 35380, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 20
-jinwoo R x kite W | 143cea7d2553b635 | damage 25440 / 0, blocked 24 / 0, stopped 0 / 0, wasted 0 / 0 |
+jinwoo R x kite W | 7e885c415efec841 | damage 25440 / 0, blocked 60 / 0, stopped 0 / 0, wasted 0 / 0 |
 jinwoo R x kite E | 27d7c53b1662a9b6 | damage 37524 / 0, blocked 0 / 0, stopped 0 / 0, wasted 29 / 0 |
 jinwoo R x kite E away | 471601caf0ac16c3 | damage 26712 / 0, blocked 0 / 0, stopped 0 / 0, wasted 44 / 0 |
 jinwoo R x kite R | ad5a54d282d487f7 | damage 81090 / 126480, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 33
@@ -114,55 +114,55 @@ braum E away x braum R | 33a468b24ba69ccd | damage 0 / 36378, blocked 0 / 0, sto
 braum R x braum R | 1d98b50b8b4e6be3 | damage 72369 / 72369, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | OneTickDecides 4
 braum basic x kite basic | 519b8d63492b5764 | damage 9360 / 6720, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 2
 braum basic x kite Q | 579364748efa6d38 | damage 13260 / 18190, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 1
-braum basic x kite W | 6c1ba00e80309607 | damage 3042 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum basic x kite W | aec338de090bbac2 | damage 3042 / 0, blocked 45 / 0, stopped 0 / 0, wasted 0 / 0 | BlockCostsMore 228
 braum basic x kite E | 5f98ebcd3ce10992 | damage 8034 / 0, blocked 0 / 0, stopped 0 / 0, wasted 1 / 0 | OneTickDecides 2
 braum basic x kite E away | 2b836703e42ae2e4 | damage 3900 / 0, blocked 0 / 0, stopped 0 / 0, wasted 28 / 0 |
 braum basic x kite R | 4a255414c1bd6fe5 | damage 18096 / 66700, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 1
 braum Q x kite basic | b8ed6f94abc65ba2 | damage 12576 / 7168, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 2
 braum Q x kite Q | aa9754290b7ecbd1 | damage 14148 / 19260, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 1
-braum Q x kite W | 06b765b9f696e3ed | damage 5895 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 | OneTickDecides 1
+braum Q x kite W | 63e3c385e9bf1f99 | damage 5895 / 0, blocked 45 / 0, stopped 0 / 0, wasted 0 / 0 |
 braum Q x kite E | 79ffb6ae8db0b122 | damage 9956 / 0, blocked 0 / 0, stopped 0 / 0, wasted 21 / 0 | OneTickDecides 1
 braum Q x kite E away | f15261028fbfd315 | damage 3537 / 0, blocked 0 / 0, stopped 0 / 0, wasted 57 / 0 |
 braum Q x kite R | 559ad93783a6ad41 | damage 23580 / 69000, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 1
 braum W x kite basic | f225844be74ec7bb | damage 0 / 3360, blocked 0 / 180, stopped 0 / 0, wasted 0 / 0 |
 braum W x kite Q | 8a594d633fa84b91 | damage 0 / 10272, blocked 0 / 240, stopped 0 / 0, wasted 0 / 0 |
-braum W x kite W | b37eabeee6e571a3 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum W x kite W | b6096e716e4e114c | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 braum W x kite E | 6dbe8b16f8f414db | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 braum W x kite E away | 7e25ea0d882de0ba | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 braum W x kite R | 4a26d504492ebc36 | damage 0 / 44160, blocked 0 / 240, stopped 0 / 0, wasted 0 / 0 |
 braum E x kite basic | d1918b4d1d3b04dc | damage 11139 / 10528, blocked 0 / 0, stopped 0 / 18, wasted 0 / 0 |
 braum E x kite Q | 98d8e4a1b26d712a | damage 12087 / 16692, blocked 0 / 0, stopped 0 / 18, wasted 0 / 48 |
-braum E x kite W | 1ee56f0f29a3d45e | damage 7110 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum E x kite W | fcd61e5ca12c05db | damage 7110 / 0, blocked 45 / 0, stopped 0 / 0, wasted 0 / 0 | BlockCostsMore 54
 braum E x kite E | 64e3ca4f5ce6bdee | damage 12877 / 0, blocked 0 / 0, stopped 0 / 37, wasted 9 / 0 |
 braum E x kite E away | e3e97258a52c634e | damage 6557 / 0, blocked 0 / 0, stopped 0 / 1, wasted 46 / 0 |
 braum E x kite R | d0ac3ea3b2ca7cb6 | damage 17775 / 62790, blocked 0 / 0, stopped 0 / 72, wasted 0 / 102 | OneTickDecides 2
 braum E away x kite basic | 608fc0fd35180dca | damage 0 / 7896, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 braum E away x kite Q | 989a0236cd1b3053 | damage 0 / 17120, blocked 0 / 0, stopped 0 / 0, wasted 0 / 44 | OneTickDecides 1
-braum E away x kite W | 894ff4c3b6eada61 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum E away x kite W | 37464465867662e8 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 braum E away x kite E | 2b89ad9168ca2b32 | damage 869 / 0, blocked 0 / 0, stopped 0 / 5, wasted 0 / 0 | OneTickDecides 1
 braum E away x kite E away | 411d41ba7ca33e6a | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 braum E away x kite R | f9f3180d09684bbb | damage 0 / 53360, blocked 0 / 0, stopped 0 / 0, wasted 0 / 68 |
 braum R x kite basic | b7dd1340e956603c | damage 45360 / 4760, blocked 0 / 0, stopped 0 / 0, wasted 0 / 251 | BothLost 9
 braum R x kite Q | 6ba836e4eb5908e5 | damage 62640 / 21828, blocked 0 / 0, stopped 0 / 0, wasted 0 / 376 | BothLost 6, OneTickDecides 1, ShotFromTheGrave 6
-braum R x kite W | 783fc9df0669cc76 | damage 40905 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+braum R x kite W | 38217eca2a6c7362 | damage 44550 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 braum R x kite E | 94dda4165d5baf92 | damage 47655 / 0, blocked 0 / 0, stopped 0 / 0, wasted 79 / 0 | OneTickDecides 2
 braum R x kite E away | dd79417cc78cfd4c | damage 34155 / 0, blocked 0 / 0, stopped 0 / 0, wasted 71 / 0 | OneTickDecides 1
 braum R x kite R | 22bd7cbed5cea03e | damage 56700 / 59570, blocked 0 / 0, stopped 0 / 0, wasted 0 / 301 | BothLost 26, OneTickDecides 1, ShotFromTheGrave 6
 kite basic x kite basic | 0e9858249c09247c | damage 7104 / 7104, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 32
 kite basic x kite Q | 137aa9dfaf16cf65 | damage 13120 / 25215, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 27
-kite basic x kite W | 6a83073eea278aa7 | damage 3840 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite basic x kite W | 53232f25453dffc3 | damage 3840 / 0, blocked 45 / 0, stopped 0 / 0, wasted 0 / 0 | BlockCostsMore 166
 kite basic x kite E | e3084eeadc31c7b6 | damage 8448 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 kite basic x kite E away | eb7be6d1586c604b | damage 6336 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 kite basic x kite R | d880b394f4e17928 | damage 12480 / 68380, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 32
 kite Q x kite Q | dfefe614d8eb6aef | damage 22140 / 22140, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 26
-kite Q x kite W | 80358e8b5e82ac7a | damage 11808 / 0, blocked 24 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite Q x kite W | 1175bb56b18a9adc | damage 11808 / 0, blocked 60 / 0, stopped 0 / 0, wasted 0 / 0 |
 kite Q x kite E | 898ee4afea1e444f | damage 21525 / 0, blocked 0 / 0, stopped 0 / 0, wasted 10 / 0 |
 kite Q x kite E away | ac1f54a96cd51526 | damage 14145 / 0, blocked 0 / 0, stopped 0 / 0, wasted 33 / 0 | OneTickDecides 1
 kite Q x kite R | bd38eae4b77bbb66 | damage 42435 / 108882, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 36
-kite W x kite W | 834d21d00de13b52 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
-kite W x kite E | 088438caeac909e4 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
-kite W x kite E away | e5de5464872e9ace | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
-kite W x kite R | 996e408ba260def3 | damage 0 / 50496, blocked 0 / 24, stopped 0 / 0, wasted 0 / 0 |
+kite W x kite W | 53bf0dc5bf6c1ad7 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite W x kite E | 0e51ab7d79ea63cd | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite W x kite E away | 8e0d111746a5aa19 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite W x kite R | f9a7a67a17c83446 | damage 0 / 50496, blocked 0 / 60, stopped 0 / 0, wasted 0 / 0 |
 kite E x kite E | e284ef0f8c1d85de | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 kite E x kite E away | baeeb06afc232c22 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 kite E x kite R | 9c9a2db05c735ccb | damage 0 / 68117, blocked 0 / 0, stopped 0 / 0, wasted 0 / 46 |

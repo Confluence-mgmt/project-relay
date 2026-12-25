@@ -168,12 +168,12 @@ namespace Relay.Sim.Tests.Heroes.Kite
         [Fact]
         public void Turn_during_a_basic_keeps_the_longer_reach() // ruling R75
         {
-            // 8 m away after the vault. The attack starts on 13, Turn ends it on 16, and the next one has the same reach. The arrow uses it up.
-            var match = Match(At(11_800, 0)).At(0, Verb.CastE, 1_000).At(0, Verb.AttackTarget, target: 4).At(16, Verb.CastW, 1_000).Until(17);
+            // 8 m away after the vault. The attack starts on 13, Turn ends it on 16, and the next one after the spin has the same reach. The arrow uses it up.
+            var match = Match(At(11_800, 0)).At(0, Verb.CastE, 1_000).At(0, Verb.AttackTarget, target: 4).At(16, Verb.CastW, 1_000).Until(32);
             Assert.Equal(new[] { 16 }, match.TicksOf(SimEventKind.AttackCancelled));
             Assert.NotNull(match.Hero.NextBasic);
-            Assert.Equal(new[] { 13, 16 }, match.TicksOf(SimEventKind.AttackStarted));
-            Assert.Equal(At(3_800, 0), match.Until(23).Hero.Position);
+            Assert.Equal(new[] { 13, 31 }, match.TicksOf(SimEventKind.AttackStarted));
+            Assert.Equal(At(3_800, 0), match.Until(38).Hero.Position);
             Assert.Null(match.Hero.NextBasic);
             Assert.Single(match.World.FollowingShots);
         }
@@ -193,21 +193,73 @@ namespace Relay.Sim.Tests.Heroes.Kite
             Assert.Null(match.Hero.SpeedBuff);
             Assert.Equal((0, 333), (match[AbilitySlot.W].Charges, match[AbilitySlot.W].NextChargeTick));
 
-            // One hit only: the second of two on the same tick lands. Kite is fast all the same.
-            var two = Match(At(1_500, 0), At(1_300, 1_200)).At(0, Verb.AttackTarget, target: 1, seat: 3).At(0, Verb.AttackTarget, target: 1, seat: 4)
-                .At(3, Verb.CastW, 1_000).Until(7);
-            Assert.Equal(new[] { (6, 85) }, two.LossesOf(two.Hero)); // 100 against 18 armor
-            Assert.NotNull(two.Hero.SpeedBuff);
+            // One hit only: the second lands, on the same tick and later in the same spin. Kite is fast all the same.
+            foreach (int later in new[] { 0, 8 })
+            {
+                var two = Match(At(1_500, 0), At(1_300, 1_200)).At(0, Verb.AttackTarget, target: 1, seat: 3).At(later, Verb.AttackTarget, target: 1, seat: 4)
+                    .At(3 + later, Verb.CastW, 1_000);
+                if (later > 0) two = Match(At(1_500, 0), At(1_300, 1_200)).At(0, Verb.AttackTarget, target: 1, seat: 3).At(3, Verb.CastW, 1_000).At(later, Verb.AttackTarget, target: 1, seat: 4);
+                two.Until(17);
+                Assert.Equal(new[] { (6 + later, 85) }, two.LossesOf(two.Hero)); // 100 against 18 armor
+                Assert.NotNull(two.Hero.SpeedBuff);
+            }
 
-            // Without a block, or from behind, there is no speed.
-            Assert.Null(Match().At(0, Verb.CastW, 1_000).Until(10).Hero.SpeedBuff);
-            var behind = Match(At(1_500, 0)).At(0, Verb.AttackTarget, target: 1, seat: 3).At(3, Verb.CastW, -1_000).Until(7);
-            Assert.Equal((745, null), (behind.Hero.Hp, behind.Hero.SpeedBuff));
+            // It needs no timing: every hit in the 15 ticks slides off, from any side, and the one before or after them does not.
+            foreach (int press in new[] { -9, -8, 0, 6, 7 })
+                foreach (int side in new[] { 1_000, -1_000 })
+                {
+                    var one = new PracticeMatch(KiteKit.Practice, Tough, At(1_500, 0));
+                    int hitOn = 6 + Math.Max(0, -press), pressOn = Math.Max(0, press);
+                    if (pressOn < hitOn - 6) one.At(pressOn, Verb.CastW, side).At(hitOn - 6, Verb.AttackTarget, target: 1, seat: 3);
+                    else one.At(hitOn - 6, Verb.AttackTarget, target: 1, seat: 3).At(pressOn, Verb.CastW, side);
+                    one.Until(hitOn + 2);
+                    bool isIn = hitOn >= pressOn && hitOn < pressOn + 15;
+                    Assert.Equal((press, isIn ? 830 : 745, isIn), (press, one.Hero.Hp, one.Hero.SpeedBuff.HasValue));
+                }
 
-            // It cancels Kite's own basic, and holds nobody in place.
-            var cancels = Match(At(5_000, 0)).At(0, Verb.AttackTarget, target: 4).At(4, Verb.CastW, 1_000).Until(5);
+            // Without a hit there is no speed.
+            Assert.Null(Match().At(0, Verb.CastW, 1_000).Until(20).Hero.SpeedBuff);
+
+            // It cancels Kite's own basic, and she shoots and vaults again on the tick after the spin.
+            var cancels = Match(At(5_000, 0)).At(0, Verb.AttackTarget, target: 4).At(4, Verb.CastW, 1_000).At(5, Verb.AttackTarget, target: 4).Until(20);
             Assert.Equal(new[] { 4 }, cancels.TicksOf(SimEventKind.AttackCancelled));
-            Assert.Null(cancels.Hero.Cast);
+            Assert.Equal(new[] { 0, 19 }, cancels.TicksOf(SimEventKind.AttackStarted));
+            Assert.Equal(new[] { 0, 15 }, Match(At(5_000, 0)).At(0, Verb.CastW, 1_000).At(3, Verb.CastE, -1_000).Until(20).TicksOf(SimEventKind.CastStarted));
+        }
+
+        /// <summary>A minion's blow uses it up too, but brings no speed (ruling R74). What cannot be blocked comes through and leaves it as it is.</summary>
+        [Fact]
+        public void Turn_against_others_than_heroes()
+        {
+            var battle = new UnitBattle(hero: KiteKit.Practice).Place(0, 0, 0);
+            int minion = battle.Minion(Team.Red, 1_000, 0);
+            foreach (var (tick, source, canBeBlocked) in new[] { (2, 4, false), (4, minion, true), (6, minion, true) })
+                battle.Units.At(tick, t => t.Hits.Add(new PendingHit(90 + tick, source, 1, 20, canBeBlocked: canBeBlocked, toSource: At(-1_000, 0))));
+            battle.Send(0, Verb.CastW, x: 1_000).Until(10);
+            Assert.Equal(new[] { (SimEventKind.Damage, 2), (SimEventKind.Blocked, 4), (SimEventKind.Damage, 6) }, battle.Hits.Select(h => (h.Kind, h.Tick)));
+            Assert.Null(battle.World.Heroes[0].SpeedBuff);
+        }
+
+        /// <summary>She walks north and points west: she looks west from the tick of the press to the last one of the spin, at her full speed, and then north again (ruling R109).</summary>
+        [Fact]
+        public void Turn_follows_the_cursor()
+        {
+            var match = Match(At(60_000, 0)).At(0, Verb.Move, 0, 30_000).Until(5);
+            Direction west = Direction.From(At(-1, 0)), north = Direction.From(At(0, 1));
+            Assert.Equal(north, match.Hero.Facing);
+            match.At(5, Verb.CastW, -7_000);
+            for (int tick = 5; tick < 20; tick++)
+            {
+                match.Until(tick + 1);
+                Assert.Equal((tick, west, At(0, 180 * (tick + 1))), (tick, match.Hero.Facing, match.Hero.Position));
+                Assert.Equal(west, match.Hero.Cast!.Value.Aim);
+                Assert.Equal(tick < 19, match.Hero.Guard.HasValue && match.World.Tick < match.Hero.Guard.Value.EndTick);
+            }
+            Assert.Equal((north, null), (match.Until(21).Hero.Facing, match.Hero.Cast));
+
+            // Another click in the middle turns her steps and not her.
+            match = Match(At(60_000, 0)).At(0, Verb.CastW, 0, 1_000).At(4, Verb.Move, 9_000).Until(10);
+            Assert.Equal((north, At(6 * 180, 0)), (match.Hero.Facing, match.Hero.Position));
         }
 
         [Fact]
@@ -303,7 +355,7 @@ namespace Relay.Sim.Tests.Heroes.Kite
             var events = new List<SimEvent>();
             var original = new List<ulong>();
             int fast = 0, afterVault = 0;
-            foreach (var arrived in CommandScript.RandomWithCasts(5, ticks, AllSeats))
+            foreach (var arrived in CommandScript.RandomWithCasts(6, ticks, AllSeats))
             {
                 var waiting = simulation.World.Heroes.Select(h => h.NextBasic.HasValue).ToArray();
                 events.AddRange(recorder.Step(arrived).Events);
@@ -338,7 +390,7 @@ namespace Relay.Sim.Tests.Heroes.Kite
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("1438656e7147844d", original[^1].ToString("x16"));
+            Assert.Equal("c1adff3383c589a7", original[^1].ToString("x16"));
         }
 
         [Fact]

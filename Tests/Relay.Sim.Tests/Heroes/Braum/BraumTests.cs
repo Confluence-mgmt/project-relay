@@ -315,6 +315,9 @@ namespace Relay.Sim.Tests.Heroes.Braum
             Assert.Equal((0, 300), (match[AbilitySlot.W].Charges, match[AbilitySlot.W].NextChargeTick));
         }
 
+        /// <summary>With a guard of 6 ticks that holds him no tick, as Kite had one before her spin.</summary>
+        private static readonly HeroDef Instant = TestWorlds.Fighter();
+
         // Everything the enemy lands from the opening of the guard to its fourth tick, so the stun ends the cast on its ticks 1 to 5.
         [Theory]
         [InlineData(4)]
@@ -332,11 +335,17 @@ namespace Relay.Sim.Tests.Heroes.Braum
             Assert.DoesNotContain(match.Events, e => e.Kind == SimEventKind.Blocked);
             Assert.Null(match.Hero.Guard);
 
-            // Kite's guard comes at once and is no cast to cancel. It stays open, also when the stun ends her Q.
+            // A guard that comes at once is no cast to cancel. It stays open, also when the stun ends his Q.
+            var instant = Play(Instant, shoulder);
+            Assert.Equal(new[] { (shoulder, 100) }, instant.LossesOf(instant.Hero));
+            Assert.Equal(9, Assert.Single(instant.Events, e => e.Kind == SimEventKind.Blocked).Tick);
+            Assert.Equal(shoulder == 4 ? 0 : 1, instant.TicksOf(SimEventKind.CastCancelled).Length);
+
+            // From Kite's spin the shoulder slides off, also from the side, and stuns nobody. The blow after it lands.
             var kite = Play(KiteKit.Practice, shoulder);
-            Assert.Equal(new[] { (shoulder, 79) }, kite.LossesOf(kite.Hero));
-            Assert.Equal(9, Assert.Single(kite.Events, e => e.Kind == SimEventKind.Blocked).Tick);
-            Assert.Equal(shoulder == 4 ? 0 : 1, kite.TicksOf(SimEventKind.CastCancelled).Length);
+            Assert.Equal(shoulder, Assert.Single(kite.Events, e => e.Kind == SimEventKind.Blocked).Tick);
+            Assert.Equal(new[] { (9, 78) }, kite.LossesOf(kite.Hero));
+            Assert.Empty(kite.Hero.Statuses);
 
             // Jinwoo's arms come down with the stun like Braum's (ruling R101).
             var jinwoo = Play(JinwooKit.Practice, shoulder);
@@ -349,7 +358,7 @@ namespace Relay.Sim.Tests.Heroes.Braum
                 for (int tick = 1; tick < 10; tick++)
                 {
                     if (tick == 4) match.At(tick, Verb.CastW, 1_000);
-                    if (tick == 5 && hero == KiteKit.Practice) match.At(tick, Verb.CastQ, 1_000);
+                    if (tick == 5 && hero == Instant) match.At(tick, Verb.CastQ, 1_000);
                     if (tick == shoulder - 3) match.At(tick, Verb.CastE, 0, -1_000, seat: 3);
                     match.Until(tick + 1);
                 }

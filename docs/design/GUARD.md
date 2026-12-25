@@ -1,7 +1,7 @@
 # W without split-second timing: a proposal for Braum and Kite
 
-From T-092, 23 December. **Lines 2 to 5 are built and measured with T-086** (below). Lines 6 and 7, Kite, are not. Jinwoo's block (R101, R109) is the model: press, both arms
-go up toward the cursor, and there is time to use it. Kite still has a window of 6 ticks for one hit, which Michael calls "not realistic" for Jinwoo.
+From T-092, 23 December. **Lines 2 to 5 are built and measured with T-086, lines 6 to 8 with T-105** (both below). Jinwoo's block (R101, R109) is the model: press, both arms
+go up toward the cursor, and there is time to use it. Before, Braum and Kite had a window of 6 ticks for one hit, which Michael calls "not realistic" for Jinwoo.
 
 1. **One idea, three answers.** Jinwoo parries everything from the front and hits back harder. Braum stands and shields others. Kite gets away.
 2. **Braum: the shield goes up and stays up**, 60 ticks as a first try, 60 degrees to either side, turned to the cursor, half speed. The button again ends it.
@@ -39,3 +39,28 @@ go up toward the cursor, and there is time to use it. Kite still has a window of
 - **The shield alone changes little**, whatever its numbers. Holding it costs half the speed and all blows, so a longer one is not better. The strength of a wall that stands so long had been the worry, and it is none.
 - **Rampart is what he was missing.** With it a seat with him comes from 43.5 to 47.9 in 3v3. In a real match he has it from 1:30 on.
 - **Camps:** only the first hit of a hold is a block, so the break (R83) comes once for each press by itself. No new rule is needed.
+
+## Kite as built (T-105)
+
+| | Before | Now |
+|---|---|---|
+| Turn | 6 ticks, 60 degrees to either side, nothing holds her | 15 ticks, from every side. Her body looks where the cursor was at the press, whichever way she walks |
+| The first hit | blocked, and 25% speed for a second if a hero dealt it (R74) | the same. A minion's or a camp's uses it up too |
+| A second one in the same spin | too late for it anyway | lands in full, also on the same tick |
+| Meanwhile | she shoots and vaults at once | she walks at full speed. A shot, Thread, Vault or Rail comes on the tick after the spin, also when it was pressed during it |
+| Cooldown | 11 s | the same |
+
+**What beats it (line 8):** a second person, a quick second hit, waiting half a second, and a gate's shot, which nothing blocks. A stun that comes first slides off like any hit, also from behind; one that comes second stuns her.
+
+**Measured** with the bench of T-110, bots of three skills on open ground, wins in 100. 4,500 duels or 24,000 team fights a number, give or take 2.
+
+| | Level 1, before | now | Level 6, before | now |
+|---|---:|---:|---:|---:|
+| Jinwoo beats Kite | 88 | 90 | 95 | 96 |
+| Braum beats Kite | 23 | 24 | 31 | 32 |
+| 3v3: Jinwoo / Braum / Kite | 48 / 47 / 55 | 48 / 47 / 55 | 50 / 47 / 53 | 50 / 46 / 54 |
+
+First round of the jungle, regular bots, 300 rounds: she is done after 186 s with 55% health, before 187 s and 55%. The others do not change.
+
+- **It makes her no stronger, only easier to use.** What the longer window gives, half a second without a shot takes. Nobody is above 60.
+- The bots press it in the middle of the 15 ticks before the hit. A person will do so less exactly, and that is what the 15 are for.

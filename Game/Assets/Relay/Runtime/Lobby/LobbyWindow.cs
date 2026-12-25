@@ -482,7 +482,7 @@ namespace Relay.Game
         private static Vector2 InWindow(Camera view, Vector2 mouse)
         {
             Rect area = HudPen.Area(view);
-            float unit = HudPen.FightScaleOf(view);
+            float unit = HudPen.PageScaleOf(view);
             return new Vector2((mouse.x - area.x) / unit, (UnityEngine.Screen.height - mouse.y - area.y) / unit);
         }
 

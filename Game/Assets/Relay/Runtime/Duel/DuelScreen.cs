@@ -40,6 +40,7 @@ namespace Relay.Game
         private MatchView match;
         private ShopScreen shop;
         private SettingsScreen settings;
+        private readonly SettingsInUse inUse = new SettingsInUse();
         private bool hasKeys; // no window has taken them all in this frame
         private Task<OwnHeroRules> loading; // while the map is made
         private bool hasFailed;
@@ -224,6 +225,7 @@ namespace Relay.Game
         private void Update()
         {
             if (view == null) return;
+            if (inUse.Follow(Settings, view)) MapView.Paint(transform, shapes, palette);
             if (loading != null)
             {
                 // Other screens do not have to wait for the map. Nobody can join before it is there.
@@ -398,6 +400,7 @@ namespace Relay.Game
         private void OnDestroy()
         {
             settings?.Window.SaveNow();
+            inUse.Forget();
             Session?.Dispose();
             match?.Destroy();
             bodies?.Destroy();

@@ -40,6 +40,11 @@ namespace Relay.Game
         /// <summary>A click on the small map: a place to walk to, whoever stands there.</summary>
         public MapPoint? WalkTo;
 
+        /// <summary>For the picture, see <see cref="CameraControl"/>: the keys to go along with the hero or not, to look at him as long as it is held, and which way to look.</summary>
+        public bool TogglesFollow, HoldsCentre;
+
+        public int LookX, LookY;
+
         /// <summary>False when another window has the focus, or the cursor is beside the picture.</summary>
         public bool HasCursor;
 

@@ -46,6 +46,10 @@ namespace Relay.Game
             pressed.Recall = IsPressed(GameAction.Recall);
             pressed.Claim = IsPressed(GameAction.Interact);
             pressed.HoldsClaim = Reader.IsHeld(GameAction.Interact);
+            pressed.TogglesFollow = IsPressed(GameAction.Follow);
+            pressed.HoldsCentre = Reader.IsHeld(GameAction.Centre);
+            pressed.LookX = (Reader.IsHeld(GameAction.LookRight) ? 1 : 0) - (Reader.IsHeld(GameAction.LookLeft) ? 1 : 0);
+            pressed.LookY = (Reader.IsHeld(GameAction.LookUp) ? 1 : 0) - (Reader.IsHeld(GameAction.LookDown) ? 1 : 0);
             pressed.Choice = IsPressed(GameAction.ChooseLeft) ? ChoiceSide.Left : IsPressed(GameAction.ChooseRight) ? ChoiceSide.Right : (ChoiceSide?)null;
             pressed.Lane = pressed.Choice is ChoiceSide side ? side == ChoiceSide.Left ? SmithLane.Upper : SmithLane.Lower : (SmithLane?)null;
             if (!Application.isFocused) return new DuelButtons();

@@ -41,6 +41,7 @@ namespace Relay.Game
         private ShopScreen shop;
         private SettingsScreen settings;
         private readonly SettingsInUse inUse = new SettingsInUse();
+        private DuelButtons left; // what the windows have not taken in this frame
         private bool hasKeys; // no window has taken them all in this frame
         private Task<OwnHeroRules> loading; // while the map is made
         private bool hasFailed;
@@ -59,6 +60,9 @@ namespace Relay.Game
 
         /// <summary>What the player opens over the game, the lowest first. The shop and the settings go in here.</summary>
         public List<IGameWindow> Windows { get; } = new List<IGameWindow>();
+
+        /// <summary>What the picture looks at.</summary>
+        public CameraControl Viewing { get; } = new CameraControl();
 
         /// <summary>What the player has set: one object for the keys, the match, the sounds and the window he sets it in. A change counts from the next frame on.</summary>
         public GameSettings Settings => settings?.Window.Settings;
@@ -239,6 +243,7 @@ namespace Relay.Game
             // The uppermost window is asked first, and before anything else: what is meant for it is no order, and begins no match either.
             for (int i = Windows.Count - 1; i >= 0; i--) Windows[i].Filter(ref pressed, picture);
             hasKeys = pressed.HasKeys;
+            left = pressed;
             if (Session == null)
             {
                 if (!IsLed && MatchNetwork.ConnectLocal != null && pressed.Seat is int seat) Join(() => MatchNetwork.ConnectLocal(options.Port), seat);
@@ -263,6 +268,7 @@ namespace Relay.Game
         {
             shown = Session?.Client;
             isWelcomed = false;
+            Viewing.Begin(Settings.IsOn(SettingId.FollowAtStart));
             poses.Clear();
             bars.Clear();
             marks.Clear();
@@ -344,7 +350,8 @@ namespace Relay.Game
             }
             if (match.Recall.TryTakeEnd(out string end)) hud.Say(end);
             if (match.TryTakeClaimEnd(out string why)) hud.Say(why);
-            if (Interpolation.TryFind(poses, Session.Client.HeroId, out var own)) view.LookAt(own.Position.ToMap());
+            MapPoint? me = Interpolation.TryFind(poses, Session.Client.HeroId, out var own) ? own.Position : (MapPoint?)null;
+            if (Viewing.Follow(me, left, Edge(), Settings[SettingId.CameraSpeed], Time.unscaledDeltaTime) is MapPoint looks) view.LookAt(looks.ToMap());
 
             if (newest != null && newest.Tick > 0 && !isWelcomed)
             {
@@ -370,6 +377,14 @@ namespace Relay.Game
                 painter.DrawAskedGuard(own, Session.Own.Kit, Session.Waiting.Cursor);
             marks.RemoveAll(m => Time.unscaledTime - m.At > DuelPainter.MarkSeconds);
             foreach (var (mark, at) in marks) painter.DrawMark(match.Follow(mark), Time.unscaledTime - at, poses);
+        }
+
+        // Beside the picture and under a window that has the mouse nothing moves.
+        private (int X, int Y) Edge()
+        {
+            if (!left.HasCursor || !hasKeys || !Settings.IsOn(SettingId.EdgeScroll)) return default;
+            Rect area = picture.pixelRect;
+            return CameraControl.EdgeAt(left.Mouse.x - area.x, left.Mouse.y - area.y, area.width, area.height);
         }
 
         private void OnGUI()

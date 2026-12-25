@@ -409,6 +409,36 @@ kite R x vex Q | e579c6ca39aac616 | damage 85680 / 31008, blocked 0 / 0, stopped
 kite R x vex W | 5a0d7d4ed2aead26 | damage 48384 / 0, blocked 24 / 0, stopped 0 / 0, wasted 0 / 0 |
 kite R x vex E | 6ccb5c300fdcd019 | damage 70560 / 14280, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 kite R x vex R | c83c8baac5f2d4ba | damage 83160 / 67980, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 9
+kite basic x mira basic | 99de376f8005183e | damage 9072 / 8784, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 26
+kite basic x mira Q | f255134c4882437f | damage 11970 / 21090, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 24
+kite basic x mira W | c1e399a8ba568388 | damage 3780 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite basic x mira E | 68e499a99f4cc06a | damage 8064 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite basic x mira R | 2b0571ba10cae2d3 | damage 36855 / 43200, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 14
+kite Q x mira basic | e6297e0340aa94f0 | damage 24200 / 12200, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 25
+kite Q x mira Q | cd3ac48c31ff4510 | damage 30492 / 23310, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 28
+kite Q x mira W | d4aacb1f92f7f309 | damage 11616 / 0, blocked 24 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite Q x mira E | a86d79d3274be621 | damage 17424 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite Q x mira R | 2ab120b8028515cd | damage 58564 / 38160, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 11
+kite W x mira basic | bbd8839a6d326654 | damage 0 / 3477, blocked 0 / 18, stopped 0 / 0, wasted 0 / 0 |
+kite W x mira Q | 1458c54005077a69 | damage 0 / 9324, blocked 0 / 24, stopped 0 / 0, wasted 0 / 0 |
+kite W x mira W | 158d14ee5f41bb90 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite W x mira E | ede4c1867908a315 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite W x mira R | 7ea088978713f3b8 | damage 0 / 28080, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite E x mira basic | fcdbb69fa61ffc89 | damage 0 / 7808, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite E x mira Q | 6daf7c7bd1a5965f | damage 0 / 17760, blocked 0 / 0, stopped 0 / 0, wasted 0 / 10 |
+kite E x mira W | 84fbdf0b4bf3d4bc | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite E x mira E | efe894f1c43fe48d | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite E x mira R | 5ec6c9cf143e2265 | damage 0 / 35640, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite E away x mira basic | b10351b1516fa9cb | damage 0 / 5856, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite E away x mira Q | 426760a62ad4a24f | damage 0 / 8991, blocked 0 / 0, stopped 0 / 0, wasted 0 / 55 |
+kite E away x mira W | 39cce594ed583d0c | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite E away x mira E | c288bbb530e3a491 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite E away x mira R | 1836439447d47125 | damage 0 / 26280, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite R x mira basic | c8f87d305de7b388 | damage 82560 / 15616, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 26
+kite R x mira Q | 01db9bb5b67ad566 | damage 102168 / 36630, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 28
+kite R x mira W | d62bb6fa99eebf12 | damage 49536 / 0, blocked 24 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite R x mira E | 3cc73654e94b3ad2 | damage 77400 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+kite R x mira R | 9c182e2d649065f3 | damage 224460 / 58320, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 18
 sable basic x sable basic | 75fb88bca018b080 | damage 6786 / 6786, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 34
 sable basic x sable Q | c5f37dbbc78a9c80 | damage 11310 / 25155, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 14
 sable basic x sable W | d3b8a3ec51f7151f | damage 3654 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 |
@@ -449,6 +479,31 @@ sable R x vex Q | 55cba8d79a126c26 | damage 69000 / 21204, blocked 0 / 0, stoppe
 sable R x vex W | 8e584b5e4f64a062 | damage 44000 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 sable R x vex E | 0a4f8c8e9f7cc052 | damage 52400 / 9520, blocked 0 / 0, stopped 0 / 20, wasted 23 / 59 | OneTickDecides 1
 sable R x vex R | 757d20f320fa4447 | damage 67000 / 37555, blocked 0 / 0, stopped 0 / 85, wasted 0 / 150 |
+sable basic x mira basic | 2f70d0a04136ce41 | damage 8436 / 9028, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 29
+sable basic x mira Q | fde1789767f63af0 | damage 11115 / 21255, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 25
+sable basic x mira W | f22e1df6668b409c | damage 3591 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable basic x mira E | f5211f8efaf6acce | damage 7524 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable basic x mira R | 3609d62c74fb3c2a | damage 33630 / 45312, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 16
+sable Q x mira basic | 2f338cf22ea49316 | damage 23495 / 11285, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 12
+sable Q x mira Q | 0f0e94f0fff4c1f6 | damage 19812 / 17004, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | ShotFromTheGrave 10
+sable Q x mira W | 188feade412bea50 | damage 13716 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable Q x mira E | aa07cd65edadedef | damage 20955 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable Q x mira R | 3f1140a350931411 | damage 74930 / 53100, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable W x mira basic | 728b6b5a76c8cc04 | damage 0 / 3477, blocked 0 / 18, stopped 0 / 0, wasted 0 / 0 |
+sable W x mira Q | cc5ae7685a46c479 | damage 0 / 9156, blocked 0 / 24, stopped 0 / 0, wasted 0 / 0 |
+sable W x mira W | 6c59c4b0b3579fb0 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable W x mira E | 0af26b17042e7988 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable W x mira R | 5a8768c846eb025f | damage 0 / 27612, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable E x mira basic | d764a23673c00b2b | damage 0 / 35075, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 10
+sable E x mira Q | 30cc0e9d46622992 | damage 0 / 63765, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 105
+sable E x mira W | 3ad9bdc622a66c55 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable E x mira E | 3b262b544aaf4248 | damage 0 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable E x mira R | 31791d4397a0aad7 | damage 0 / 134166, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 | SlowNotFelt 30
+sable R x mira basic | 5875513c9d7a9184 | damage 65000 / 15860, blocked 0 / 0, stopped 0 / 24, wasted 0 / 0 | ShotFromTheGrave 14
+sable R x mira Q | 20fed7e94ac765d1 | damage 80400 / 26160, blocked 0 / 0, stopped 0 / 36, wasted 0 / 95 | ShotFromTheGrave 14
+sable R x mira W | c8781db8476aa330 | damage 44000 / 0, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
+sable R x mira E | 3f6256c1b814c280 | damage 61000 / 0, blocked 0 / 0, stopped 0 / 30, wasted 0 / 0 |
+sable R x mira R | b3d0c0f0a0a6505c | damage 175200 / 69030, blocked 0 / 0, stopped 0 / 36, wasted 0 / 0 |
 vex basic x vex basic | 8e964ce657e17fce | damage 3570 / 3570, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 vex basic x vex Q | 783135f0931e359e | damage 8400 / 17520, blocked 0 / 0, stopped 0 / 0, wasted 0 / 0 |
 vex basic x vex W | cb945b549c92b2f5 | damage 2100 / 0, blocked 18 / 0, stopped 0 / 0, wasted 0 / 0 |

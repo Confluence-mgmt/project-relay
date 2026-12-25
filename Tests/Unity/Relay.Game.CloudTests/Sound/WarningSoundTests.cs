@@ -67,6 +67,78 @@ namespace Relay.Game.Tests
             CollectionAssert.IsEmpty(Signs());
         }
 
+        /// <summary>He looks at me until he fires, and then it goes the other way.</summary>
+        [Test]
+        public void Whoever_only_looked_at_me_is_no_danger()
+        {
+            Begin(FakeServer.Hero(Me, 0, 0), FakeServer.Hero(Foe, 8_000, 0, faceX: -1));
+            Play(4_012, 4_060, tick =>
+            {
+                Ultimate(tick);
+                if (tick == 4_022) Put(FakeServer.Hero(Me, 0, 0), FakeServer.Hero(Foe, 8_000, 0, faceX: 1));
+            });
+            CollectionAssert.IsEmpty(Signs());
+            CollectionAssert.Contains(Heard(), "r_kick");
+        }
+
+        // A shot that has left, straight at me.
+        private void Shoot(int by, AbilitySlot slot)
+        {
+            Begin(FakeServer.Hero(Me, 0, 0), FakeServer.Hero(by, 9_000, 0, faceX: -1));
+            Play(4_012, 4_034, tick => { if (tick == 4_020) server.Happen(tick, 50, by, 0, SimEventKind.CastReleased, (int)slot); });
+        }
+
+        [Test]
+        public void Of_the_shots_in_the_air_only_an_enemys_ultimate_is_a_danger()
+        {
+            Shoot(FoeKite, AbilitySlot.R);
+            CollectionAssert.AreEqual(new[] { "danger_aimed" }, Signs(), "his Rail");
+            Shoot(FoeKite, AbilitySlot.Q);
+            CollectionAssert.IsEmpty(Signs(), "his Thread");
+            Shoot(3, AbilitySlot.R);
+            CollectionAssert.IsEmpty(Signs(), "the Rail of our own Kite");
+        }
+
+        [Test]
+        public void One_that_has_left_already_is_no_danger_behind_it()
+        {
+            Begin(FakeServer.Hero(Me, 0, 4_000), FakeServer.Hero(FoeKite, 9_000, 0, faceX: -1));
+            // The aim takes 24 ticks, and it is still drawn for a moment when I step into the line.
+            Play(4_012, 4_048, tick =>
+            {
+                Ultimate(tick, FoeKite);
+                if (tick == 4_046) Put(FakeServer.Hero(Me, 0, 0), FakeServer.Hero(FoeKite, 9_000, 0, faceX: -1));
+            });
+            Assert.IsTrue(screen.Session.Casts.Casts.Any(c => c.SourceId == FoeKite), "it is still drawn");
+            CollectionAssert.IsEmpty(Signs());
+        }
+
+        [Test]
+        public void A_wall_between_us_stops_it()
+        {
+            Begin();
+            CastBook book = screen.Session.Casts;
+            // Somewhere on this map: nine metres of open ground, and nine with a wall in the middle.
+            MapPoint Find(bool isOpen)
+            {
+                for (int x = -60; x <= 50; x++)
+                    for (int y = -34; y <= 34; y++)
+                    {
+                        float way = book.FreeWay(new MapPoint(x + 9f, y), new MapPoint(-1f, 0f), 9_000);
+                        if (isOpen ? way >= 9f : way > 2f && way < 6f) return new MapPoint(x, y);
+                    }
+                throw new InvalidOperationException("There is no such place.");
+            }
+            foreach (bool isOpen in new[] { true, false })
+            {
+                MapPoint at = Find(isOpen);
+                Begin(FakeServer.Hero(Me, (int)(at.X * 1_000), (int)(at.Y * 1_000)), FakeServer.Hero(FoeKite, (int)(at.X * 1_000) + 9_000, (int)(at.Y * 1_000), faceX: -1));
+                book = screen.Session.Casts;
+                Play(4_012, 4_040, tick => Ultimate(tick, FoeKite));
+                CollectionAssert.AreEqual(isOpen ? new[] { "danger_aimed" } : new string[0], Signs(), $"open: {isOpen}, at {at}");
+            }
+        }
+
         [Test]
         public void Whoever_walks_into_it_is_told_once()
         {
@@ -125,6 +197,15 @@ namespace Relay.Game.Tests
                 Play(4_020, 4_060);
                 CollectionAssert.AreEqual(isDanger ? new[] { "danger_aimed" } : new string[0], Signs(), $"{x} {team}");
             }
+        }
+
+        [Test]
+        public void A_wall_that_stands_already_is_no_danger()
+        {
+            Begin(FakeServer.Hero(Me, 0, 0));
+            server.Ramparts = new[] { new RampartSnapshot(Team.Red, new Vec2(800, 0), FakeServer.Way(new Vec2(1, 0)), 5_000, 500, 4_013, 4_112) };
+            Play(4_020, 4_060);
+            CollectionAssert.IsEmpty(Signs());
         }
 
         // ---- a gate, and my own health --------------------------------------------------------------------------------------------------------------------
@@ -264,6 +345,13 @@ namespace Relay.Game.Tests
             });
             CollectionAssert.AreEqual(new[] { "recall", "recall_broken", "recall", "recall_home" }, Heard());
             Assert.Greater(AudioSource.Played[2].Side, 0.05f, "he stands there");
+
+            // Of one who is not in sight nothing is heard, even if a word of it should come.
+            six = six.Where(h => h.EntityId != Foe).ToArray();
+            Play(4_062, 4_070);
+            AudioSource.Played.Clear();
+            Play(4_072, 4_080, tick => { if (tick == 4_074) server.Announce(tick, MatchEventKind.RecallStarted, Foe, amount: 4_224); });
+            CollectionAssert.IsEmpty(Heard());
         }
 
         [Test]

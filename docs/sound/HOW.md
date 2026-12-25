@@ -77,3 +77,20 @@ T-133. `Game/Assets/Relay/Runtime/Sound`, tested in `SoundTests` with a stand-in
 - The clock is public: one horn for the first wave, two and a drum for each wave with rams, a great bell at 15:00. Recall has a beginning, an end and a break, a hint for the rams' road sounds for our side.
 - `SoundBook.IsCrit` and `SoundBook.Worked` wait for the server: no message tells of a crit or of a passive yet. Whoever puts them on the wire writes one line each.
 - Braum is plain on purpose, he gets a new kit. Kite has a short string, thin air and a dry tick.
+
+## Open
+
+25 December, from the review of T-148. None of it is wrong enough to wait for.
+
+- **Jinwoo's leap.** The sign takes his ultimate from where he stands at the press. He leaps up to 2 m first, or less far when a body is in his way.
+- **"May kill me" and shields.** All shields count in full, also one that ends before the blow. The guess knows neither the enemy's items nor his level.
+- **The length of a seam.** The sign uses the seam's own length and a rounded end. Nobody has compared the ends with the rule that hurts.
+- **A dead gate.** What a gate that has fallen still had in the air has no sign and no test.
+- **After the end.** The signs are silent once the result is there. No test holds that.
+- **An old recall message** is dropped after half a second, and **the recall sound that stops** when the recall ends is not tested either.
+- **The late horn.** After a gap of up to three seconds the horn of a wave still sounds, a little late.
+- **A crit by another hero** is heard like his other blows, 5 dB down. No test yet, because no message tells of crits.
+- **Nobody has listened.** The films are not in the repo: `make.py film` makes the first one again.
+- **Unity has not opened the files.** `SoundImportTests` checks the import settings on the PC. Listen for crackling there: the buffer is 512 samples.
+- **Silent until the server tells it:** crits (`SoundBook.IsCrit`), passives of items (`SoundBook.Worked`, T-131), pings of the team.
+- **The Smith's strike aimed at me** has no sign of its own yet. It belongs into `SoundSigns.cs`. Steps and the bed of the map come with the real map, music and voices last.

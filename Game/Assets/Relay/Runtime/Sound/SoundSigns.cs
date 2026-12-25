@@ -78,7 +78,8 @@ namespace Relay.Game
             for (int i = 0; i < book.Casts.Count; i++)
             {
                 CastShow cast = book.Casts[i];
-                if (cast.Slot != AbilitySlot.R || WasTold(cast.CastId) || !Interpolation.TryFind(heroes, cast.SourceId, out HeroPose foe) || foe.Team == me.Team) continue;
+                // Until a snapshot from after the press is here, its way is where he looked before and not where he aims.
+                if (cast.Slot != AbilitySlot.R || !cast.IsFacingFinal || WasTold(cast.CastId) || !Interpolation.TryFind(heroes, cast.SourceId, out HeroPose foe) || foe.Team == me.Team) continue;
                 AbilityDef ability = book.KitOf(cast.SourceId).R;
                 if (!(ability.Shot is ShotDef shot) || session.Picture.Now >= cast.StartTick + shot.ReleaseTick) continue;
                 // He leaps before he lets go, so it starts further on.

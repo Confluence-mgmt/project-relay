@@ -39,7 +39,7 @@ namespace Relay.Sim.Tests.Specs
         public void Hit_and_Run_is_back_a_second_later()
         {
             var match = Vex(SpecId.HitAndRun).Send(1, Verb.CastE, x: 1).Until(Landing + 1);
-            Assert.Equal((Landing, match.On(4, 60)), Assert.Single(match.Damage(1, 4)));
+            Assert.Equal((Landing, match.On(4, 80)), Assert.Single(match.Damage(1, 4)));
             Assert.Equal((default(Vec2), Landing + 31), (match.World.Beacons.Single().Place, match.World.Beacons.Single().EndTick)); // everybody who looks there sees where
             Assert.InRange(match[1].Position.X, 2_900, 3_100);
             match.Until(Landing + 30);
@@ -211,11 +211,11 @@ namespace Relay.Sim.Tests.Specs
             int armor = match[2].Sheet![StatKind.Armor], magic = match[2].Sheet![StatKind.MagicResist];
             match[2].Hp -= 300;
             match.Send(1, Verb.CastQ, x: 1).Until(30);
-            Assert.Equal((armor + 8, magic + 8), (match[2].Sheet![StatKind.Armor], match[2].Sheet![StatKind.MagicResist]));
-            Assert.Equal(match.On(4, 95, HitKind.Magic), Assert.Single(match.Damage(1, 4)).Amount);
+            Assert.Equal((armor + 5, magic + 5), (match[2].Sheet![StatKind.Armor], match[2].Sheet![StatKind.MagicResist]));
+            Assert.Equal(match.On(4, 60, HitKind.Magic), Assert.Single(match.Damage(1, 4)).Amount);
             (int heal, int amount) = Heals(match, 2).Single();
-            Assert.Equal(80, amount);
-            Assert.Equal(armor + 8, match.Until(heal + 120)[2].Sheet![StatKind.Armor]);
+            Assert.Equal(65, amount);
+            Assert.Equal(armor + 5, match.Until(heal + 120)[2].Sheet![StatKind.Armor]);
             Assert.Equal(armor, match.Step().Step()[2].Sheet![StatKind.Armor]);
         }
 
@@ -227,11 +227,11 @@ namespace Relay.Sim.Tests.Specs
             Slow(match, 2);
             int[] before = new[] { 1, 2, 3 }.Select(id => match[id].Hp).ToArray();
             match.Send(1, Verb.CastE, x: 1).Step();
-            Assert.Equal(new[] { before[0], before[1] + 110, before[2] }, new[] { 1, 2, 3 }.Select(id => match[id].Hp));
+            Assert.Equal(new[] { before[0], before[1] + 80, before[2] }, new[] { 1, 2, 3 }.Select(id => match[id].Hp));
             Assert.Equal(default, match[1].Position); // no way out any more
             Assert.Empty(match.World.Beacons);
             Assert.True(match[2].Has(StatusKind.Slow));
-            Assert.Equal(new[] { (20, 110) }, Heals(match.Until(60), 2)); // and nothing after it
+            Assert.Equal(new[] { (20, 80) }, Heals(match.Until(60), 2)); // and nothing after it
             // Used up is used up.
             Assert.Equal(CastRefusalReason.NotReady, Assert.Single(match.Send(1, Verb.CastE, x: 1).Step().Last.CastRefusals).Reason);
 
@@ -239,7 +239,7 @@ namespace Relay.Sim.Tests.Specs
             var alone = Mira(SpecId.Healer).Send(1, Verb.CastE, x: 1_000).Until(20);
             alone[1].Hp -= 200;
             int left = alone[1].Hp;
-            Assert.Equal(left + 110, alone.Send(1, Verb.CastE, x: 1).Step()[1].Hp);
+            Assert.Equal(left + 80, alone.Send(1, Verb.CastE, x: 1).Step()[1].Hp);
         }
 
         [Fact]
@@ -248,14 +248,14 @@ namespace Relay.Sim.Tests.Specs
             var match = Mira(SpecId.Healer, UpgradeId.Echo).Put(2, 5_000).Put(3, 9_000).Send(1, Verb.CastE, x: 5_000).Until(20);
             foreach (int id in new[] { 2, 3 }) match[id].Hp -= 500;
             match.Send(1, Verb.CastE, x: 1).Until(40).Put(3, 6_000).Until(100);
-            Assert.Equal(new[] { (20, 110), (50, 55) }, Heals(match, 2));
-            Assert.Equal(new[] { (50, 55) }, Heals(match, 3));
+            Assert.Equal(new[] { (20, 80), (50, 40) }, Heals(match, 2));
+            Assert.Equal(new[] { (50, 40) }, Heals(match, 3));
 
             var far = Mira(SpecId.Healer, UpgradeId.FarSong).Put(2, 5_000, 3_900).Send(1, Verb.CastE, x: 5_000).Until(20);
             far[2].Hp -= 500;
             Slow(far, 2);
             far.Send(1, Verb.CastE, x: 1).Until(100);
-            Assert.Equal(new[] { (20, 110) }, Heals(far, 2));
+            Assert.Equal(new[] { (20, 80) }, Heals(far, 2));
             Assert.False(far[2].Has(StatusKind.Slow));
         }
 

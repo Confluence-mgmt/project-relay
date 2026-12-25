@@ -25,7 +25,7 @@ I found no public number for how long such rooms live or who leads when the host
 
 - **Seats.** Six: west and east, each solo, jungle, carry. Newcomers get the first free one. West is blue and has the seats 0 to 2 of the match, east is red.
 - **Bots** take any empty seat, so one person can start. They say yes and pick by themselves, after the people. A friend who joins takes the place of a bot,
-  also during the ready check. Then the check is off and starts again with him.
+  also during the ready check. Then the check is off and starts again with him. The leader chooses how strong they are, for all bots at once and only in the open room. Everybody sees it, and it stays for the next match.
 - **Whatever goes wrong before the match** (a no, a time-out, someone leaves, someone never loads) brings all others back to the open room in their seats, and tells them why.
 - **A hero for everyone.** At the end of the time each gets what he was looking at, if no teammate has locked it. Then the rest get a free one that is recommended for their seat, by seat, people before bots.
 - **During the match** whoever leaves keeps his seat. A bot plays for him (R100), and the code brings him back. He cannot open or join another room until it is over.

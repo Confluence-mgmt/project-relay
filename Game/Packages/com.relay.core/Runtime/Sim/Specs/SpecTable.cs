@@ -9,7 +9,7 @@ namespace Relay.Sim
     /// <summary>
     /// Every number of docs/design/TREES.md, and nothing else. The rules are in <see cref="SpecRules"/>. Times are ticks, 30 a second, lengths
     /// millimetres, "Bp" is a share of 10,000. A number that no rule here uses is for the button of the ticket that connects it.
-    /// <para>Jinwoo, Braum and Kite are measured with bots. Sable, Vex and Mira are only thought through.</para>
+    /// <para>All are measured with bots but Sable's, which are only thought through.</para>
     /// </summary>
     public static class SpecTable
     {
@@ -78,7 +78,7 @@ namespace Relay.Sim
         public const int LanceReachMm = 10_000, LanceWidthMm = 600, LanceTrapMm = 1_500, LanceTrapRootTicks = 21, LanceEclipseMm = 2_000;
         public const int SecondLanceTicks = 60, SecondLanceBp = 5_000, LongLanceReachMm = 14_000, LongLanceWindupTicks = 15;
 
-        // ---- Vex, only thought through -------------------------------------------------------------------------------------------------
+        // ---- Vex ----------------------------------------------------------------------------------------------------------------------
 
         public const int WayBackTicks = 30, PatienceMostTicks = 60, GhostStepSpeedBp = 3_000, GhostStepTicks = 30;
 
@@ -88,14 +88,14 @@ namespace Relay.Sim
         public const int ExecutionTicks = 90, ArcMm = 3_000;
         public const int BleedBp = 3_000, BleedPulses = 3, BleedEveryTicks = 30;
 
-        // ---- Mira, only thought through ------------------------------------------------------------------------------------------------
+        // ---- Mira ---------------------------------------------------------------------------------------------------------------------
 
         public const int BlessingMostStacks = 2, BlessingTicks = 120;
-        internal static readonly StatSource Blessing = Plain(new StatBonus(Armor, 8), new StatBonus(MagicResist, 8));
+        internal static readonly StatSource Blessing = Plain(new StatBonus(Armor, 5), new StatBonus(MagicResist, 5));
         public const int SongMm = 3_000, FarSongMm = 4_000, EchoTicks = 30, EchoBp = 5_000;
 
         /// <summary>What the beacon heals when the Healer uses it up. The plain hero has no such amount, so it has no name.</summary>
-        public static readonly AbilityAmount SongHeal = new AbilityAmount(AbilitySlot.E, 0, 110, null);
+        public static readonly AbilityAmount SongHeal = new AbilityAmount(AbilitySlot.E, 0, 80, null);
 
         public const int ChargeBolts = 3, ChargeBurstMm = 2_000, ChargeSpeedBp = 2_000, ChargeSpeedTicks = 30;
         public static readonly AbilityAmount ChargeBurst = new AbilityAmount(AbilitySlot.Q, 0, 60, HitKind.Magic, ScalesWith.AbilityPower, 4_000);
@@ -129,16 +129,16 @@ namespace Relay.Sim
                 Plain(new StatBonus(AbilityPower, 1_000, OfItems)),
                 Changed(StatTable.Sable, AmountId.SableQ, first: 230), Changed(StatTable.Sable, AmountId.SableR, first: 380)),
 
-            new SpecDef(HitAndRun, "Hit and Run", StatTable.Vex, ChoiceSide.Left, UpgradeId.Patience, UpgradeId.Slip, Plain(),
-                Changed(StatTable.Vex, AmountId.VexLeap, first: 60)),
+            new SpecDef(HitAndRun, "Hit and Run", StatTable.Vex, ChoiceSide.Left, UpgradeId.Patience, UpgradeId.Slip, Plain(new StatBonus(Health, 800, OfLevel)),
+                Changed(StatTable.Vex, AmountId.VexLeap, first: 80)),
             new SpecDef(Executioner, "Executioner", StatTable.Vex, ChoiceSide.Right, UpgradeId.Arc, UpgradeId.Bleed,
-                Plain(new StatBonus(Health, -1_200, OfLevel), new StatBonus(AttackDamage, 1_000, OfItems)),
+                Plain(new StatBonus(Health, -600, OfLevel), new StatBonus(AttackDamage, 1_000, OfItems)),
                 Changed(StatTable.Vex, AmountId.VexLeap, first: 160)),
 
             new SpecDef(Battlemage, "Battlemage", StatTable.Mira, ChoiceSide.Left, UpgradeId.Backdraft, UpgradeId.Overload, Plain(),
                 Changed(StatTable.Mira, AmountId.MiraBolt, first: 165), Changed(StatTable.Mira, AmountId.MiraField, first: 110)),
             new SpecDef(Healer, "Healer", StatTable.Mira, ChoiceSide.Right, UpgradeId.Echo, UpgradeId.FarSong, Plain(),
-                Changed(StatTable.Mira, AmountId.MiraBolt, first: 95), Changed(StatTable.Mira, AmountId.MiraBoltHeal, first: 80)),
+                Changed(StatTable.Mira, AmountId.MiraBolt, first: 60), Changed(StatTable.Mira, AmountId.MiraBoltHeal, first: 65), Changed(StatTable.Mira, AmountId.MiraField, first: 50)),
         };
 
         public static SpecDef Of(SpecId id)

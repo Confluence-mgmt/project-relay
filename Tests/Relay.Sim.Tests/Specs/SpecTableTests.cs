@@ -57,8 +57,8 @@ namespace Relay.Sim.Tests.Specs
         [InlineData(Longbow, 930, 38, 46, 126, 50, -1000)]
         [InlineData(Flood, 965, 38, 48, 118, 50, 0)]
         [InlineData(Lance, 965, 38, 48, 118, 55, 0)]         // 110%
-        [InlineData(HitAndRun, 1040, 43, 50, 136, 50, 0)]
-        [InlineData(Executioner, 927, 43, 50, 141, 50, 0)]   // 940 * 0.88 = 827.2, 110%
+        [InlineData(HitAndRun, 1115, 43, 50, 136, 50, 0)]     // 940 * 1.08 = 1015.2
+        [InlineData(Executioner, 983, 43, 50, 141, 50, 0)]   // 940 * 0.94 = 883.6, 110%
         [InlineData(Healer, 1000, 40, 50, 122, 50, 0)]
         [InlineData(Battlemage, 1000, 40, 50, 122, 50, 0)]
         public void Sheets(SpecId id, int health, int armor, int magicResist, int attack, int ability, int speed)
@@ -78,8 +78,8 @@ namespace Relay.Sim.Tests.Specs
             Assert.Equal((155, 155, 100), (Amount(Warrior, AmountId.Sweep), Amount(Vanguard, AmountId.Sweep), Amount(Vanguard, AmountId.Shoulder)));
             Assert.Equal((145, 145), (Amount(Hunter, AmountId.ThreadFirst), Amount(Longbow, AmountId.ThreadFirst)));
             Assert.Equal((165, 230, 260, 380), (Amount(Flood, AmountId.SableQ), Amount(Lance, AmountId.SableQ), Amount(Flood, AmountId.SableR), Amount(Lance, AmountId.SableR)));
-            Assert.Equal((60, 160, 90), (Amount(HitAndRun, AmountId.VexLeap), Amount(Executioner, AmountId.VexLeap), Amount(Executioner, AmountId.VexQ)));
-            Assert.Equal((95, 80, 70, 75, 45), (Amount(Healer, AmountId.MiraBolt), Amount(Healer, AmountId.MiraBoltHeal), Amount(Healer, AmountId.MiraHeal), Amount(Healer, AmountId.MiraField), Amount(Healer, AmountId.MiraFieldHeal)));
+            Assert.Equal((80, 160, 90), (Amount(HitAndRun, AmountId.VexLeap), Amount(Executioner, AmountId.VexLeap), Amount(Executioner, AmountId.VexQ)));
+            Assert.Equal((60, 65, 70, 50, 45), (Amount(Healer, AmountId.MiraBolt), Amount(Healer, AmountId.MiraBoltHeal), Amount(Healer, AmountId.MiraHeal), Amount(Healer, AmountId.MiraField), Amount(Healer, AmountId.MiraFieldHeal)));
             // Battlemage heals nobody.
             Assert.Equal((165, 0, 0, 110, 0), (Amount(Battlemage, AmountId.MiraBolt), Amount(Battlemage, AmountId.MiraBoltHeal), Amount(Battlemage, AmountId.MiraHeal), Amount(Battlemage, AmountId.MiraField), Amount(Battlemage, AmountId.MiraFieldHeal)));
         }

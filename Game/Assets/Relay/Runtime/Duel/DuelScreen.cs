@@ -282,7 +282,11 @@ namespace Relay.Game
             foreach (var mark in given)
             {
                 marks.Add((mark, Time.unscaledTime));
-                if (AbilitySlots.Of(mark.Verb) is AbilitySlot slot) hud.Console.Pressed(slot);
+                if (AbilitySlots.Of(mark.Verb) is AbilitySlot slot)
+                {
+                    hud.Console.Pressed(slot);
+                    if (mark.IsTaken) Sounds?.Pressed(slot, Session, poses);
+                }
                 if (mark.IsTaken) match.Recall.Ordered(mark.Verb);
                 if (mark.IsTaken) Session.Waiting.Order(mark.Verb, Session.Client.State.Newest, Session.Client.Own, Time.realtimeSinceStartupAsDouble, mark.At);
                 if (mark.IsTaken && match.IsOnClosedCore(mark, Session.Client.State.Newest)) hud.Say(DuelText.CoreIsClosed);

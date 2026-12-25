@@ -13,7 +13,10 @@ namespace Relay.Game
     /// </summary>
     public sealed class LobbyWindow : IGameWindow, IDisposable
     {
-        private const float AskAgainSeconds = 1f, ArmedSeconds = 5f, CopiedSeconds = 2f;
+        private const float AskAgainSeconds = 1f, ArmedSeconds = 5f, CopiedSeconds = 2f, SaySeconds = 10f;
+
+        // Longer than between the two clicks of a double click, which Windows takes for one up to half a second.
+        private const float SettleSeconds = 0.5f;
 
         private readonly Func<IRooms> connect;
         private readonly IMatchDoor door;
@@ -27,7 +30,7 @@ namespace Relay.Game
         private IRoomPress press;
         private LobbyButton pressed;
         private IMatchPassWish wish;
-        private float askAt, armedUntil, copiedUntil, now;
+        private float askAt, armedAt, armedUntil, copiedUntil, sayUntil, settledAt, now;
         private ulong entered;
         private long seenRevision = -1;
         private LobbyRoom seen;
@@ -36,6 +39,7 @@ namespace Relay.Game
         private Keyboard heard;
         private IGameWindow below;
         private bool isPractice;
+        private (LobbyScreen, bool) drawn;
         private SettingsButtons buttons;
 
         /// <param name="connect">A new line to the service. Again when the player wants a new try after it was refused.</param>
@@ -112,9 +116,16 @@ namespace Relay.Game
             Screen = Which();
             if (Screen != LobbyScreen.Match && Screen != LobbyScreen.Menu) IsMenuOpen = false;
             if (now >= armedUntil) armed = LobbyButton.None;
+            // He has 20 seconds, and the settings lie over everything.
+            if (Screen == LobbyScreen.Ready && settings.IsShown) settings.Close();
+            // The menu keeps it until his next press. In a fight it has to go by itself.
+            if (Screen == LobbyScreen.Match && now >= sayUntil) Trouble = default;
             Listen(Screen == LobbyScreen.Friends && !settings.IsShown);
 
             buttons = controls.Read(settings.IsCatching);
+            // A click right after something else has come up was meant for what was there before.
+            if (drawn != (Screen, settings.IsShown)) (drawn, settledAt) = ((Screen, settings.IsShown), now + SettleSeconds);
+            if (now < settledAt) buttons.Click = false;
             Mouse = InWindow(view, buttons.Mouse);
             Arrange();
         }
@@ -135,7 +146,7 @@ namespace Relay.Game
 
         public void Draw(HudPen pen, Camera view)
         {
-            if (Screen != LobbyScreen.Match || door.State == DoorState.Lost)
+            if (Screen != LobbyScreen.Match || door.State == DoorState.Lost || !Trouble.IsNone)
             {
                 Arrange();
                 pen.Prepare(view);
@@ -231,6 +242,7 @@ namespace Relay.Game
             if (done.Outcome == RoomOutcome.NotNow && pressed != LobbyButton.Join) why = default;
             if (why.IsNone) return;
             Trouble = why;
+            sayUntil = now + SaySeconds;
             isPractice = false;
         }
 
@@ -281,7 +293,8 @@ namespace Relay.Game
                 Escape();
                 return;
             }
-            if (Screen == LobbyScreen.Friends && Edit(buttons)) return;
+            bool isWriting = Screen == LobbyScreen.Friends;
+            if (isWriting && Edit(buttons)) return;
             if (buttons.Click)
             {
                 IsByKeys = false;
@@ -298,7 +311,14 @@ namespace Relay.Game
             if (buttons.NextPage) Focus(Next(at));
             else if (buttons.Up || buttons.Down || buttons.Left || buttons.Right)
                 Focus(IsByKeys ? LobbyPlaces.Beside(spots, at, buttons.Right ? 1 : buttons.Left ? -1 : 0, buttons.Down ? 1 : buttons.Up ? -1 : 0) : at);
-            else if (buttons.Enter && !spots[at].IsOff) Press(spots[at]);
+            else if (buttons.Enter)
+            {
+                // A code is shown as "KMP 493", so he may type the space too. And whoever has begun to type wants to join, and no room of his own.
+                if (isWriting && Keyboard.current[Key.Space].wasPressedThisFrame) return;
+                if (isWriting && (Typed.Length > 0 || Stray != null)) at = spots.FindIndex(s => s.Button == LobbyButton.Join);
+                // Without the arrows Enter is for the one main button, not for the first that happens to be there.
+                if (!spots[at].IsOff && (spots[at].IsMain || IsFocus(spots[at]))) Press(spots[at]);
+            }
         }
 
         private void Escape()
@@ -355,12 +375,14 @@ namespace Relay.Game
         private void Press(in LobbySpot spot)
         {
             // What cannot be taken back takes two presses, and says so.
-            bool isGrave = spot.Button == LobbyButton.TakeOut || spot.Button == LobbyButton.LeaveMatch || spot.Button == LobbyButton.Leave && Screen != LobbyScreen.Room && Screen != LobbyScreen.Result;
+            bool isGrave = spot.Button == LobbyButton.TakeOut || spot.Button == LobbyButton.LeaveMatch || spot.Button == LobbyButton.Leave && Screen != LobbyScreen.Room && Screen != LobbyScreen.Result
+                || spot.Button == LobbyButton.Quit && Screen != LobbyScreen.Start && Screen != LobbyScreen.Refused;
             if (isGrave && !spot.Is(armed, armedOf))
             {
-                (armed, armedOf, armedUntil) = (spot.Button, spot.Of, now + ArmedSeconds);
+                (armed, armedOf, armedAt, armedUntil) = (spot.Button, spot.Of, now, now + ArmedSeconds);
                 return;
             }
+            if (isGrave && now < armedAt + SettleSeconds) return;
             armed = LobbyButton.None;
             Trouble = default;
             LobbyRoom room = Rooms.Room;
@@ -415,7 +437,8 @@ namespace Relay.Game
                 case LobbyButton.Resume: IsMenuOpen = false; break;
                 case LobbyButton.Leave:
                 case LobbyButton.LeaveMatch:
-                    IsMenuOpen = isPractice = false;
+                    // The menu stays until he is out, or he would not see why it takes so long.
+                    isPractice = false;
                     Do(spot.Button, RoomAction.Leave);
                     break;
             }
@@ -522,6 +545,7 @@ namespace Relay.Game
                     Add(LobbyButton.Create, LobbyPlaces.Choice(0), "Create a room", isMain: Typed.Length == 0, isOff: !canStart);
                     Add(LobbyButton.Join, new Rect(LobbyPlaces.Inset, 680f, 370f, 64f), "Join", isMain: Typed.Length > 0, isOff: !isWhole || !isOnline || isBusy);
                     Add(LobbyButton.Paste, new Rect(LobbyPlaces.Inset + 386f, 680f, 174f, 64f), "Paste");
+                    Foot(LobbyPlaces.Inset + 386f, 174f, LobbyButton.HideCode, IsCodeHidden ? "Show code" : "Hide code");
                     Foot(LobbyPlaces.Inset, 174f, LobbyButton.Back, "Back");
                     break;
                 case LobbyScreen.Practice:
@@ -556,7 +580,7 @@ namespace Relay.Game
                     Rect menu = LobbyPlaces.Menu;
                     Add(LobbyButton.Resume, new Rect(menu.x + 60f, menu.y + 110f, 440f, 72f), "Back to the match", isMain: true);
                     Add(LobbyButton.Settings, new Rect(menu.x + 60f, menu.y + 198f, 440f, 72f), "Settings");
-                    Add(LobbyButton.LeaveMatch, new Rect(menu.x + 60f, menu.y + 286f, 440f, 72f), "Leave match");
+                    Add(LobbyButton.LeaveMatch, new Rect(menu.x + 60f, menu.y + 286f, 440f, 72f), isBusy ? "Leaving" : "Leave match", isOff: isBusy);
                     break;
                 case LobbyScreen.Result:
                     bool isKnown = room.Phase == RoomPhase.Results;
@@ -564,6 +588,8 @@ namespace Relay.Game
                     Foot(LobbyPlaces.Left, 220f, LobbyButton.Leave, "Leave", isOff: !isKnown);
                     break;
             }
+            // All others here wait for the service. The first pages have a button of their own.
+            if (room != null && !isOnline && Screen != LobbyScreen.Start && Screen != LobbyScreen.Refused && Screen != LobbyScreen.Match) Add(LobbyButton.Quit, LobbyPlaces.WayOut, "Close the game");
         }
 
         private void ArrangeRoom(LobbyRoom room, bool isBusy, bool canStart)

@@ -77,7 +77,23 @@ namespace Relay.Game.Tests
             Click(found[which].Place.center);
         }
 
+        /// <summary>Twice on the same place, a sixth of a second apart.</summary>
+        public void DoubleClick(string words)
+        {
+            Click(words);
+            Vector2 at = Mouse.current.position.Value;
+            Frames(7);
+            ClickAtOnce(new Vector2(at.x, Screen.height - at.y));
+        }
+
+        /// <summary>Half a second after the last thing he did: quicker than that is a double click, see <see cref="ClickAtOnce"/>.</summary>
         public void Click(Vector2 at)
+        {
+            Frames(35);
+            ClickAtOnce(at);
+        }
+
+        public void ClickAtOnce(Vector2 at)
         {
             Mouse.current.position.Value = new Vector2(at.x, Screen.height - at.y);
             Mouse.current.leftButton.wasPressedThisFrame = true;

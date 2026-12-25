@@ -9,7 +9,7 @@ namespace Relay.Sim
     /// <summary>
     /// Every number of docs/design/TREES.md, and nothing else. The rules are in <see cref="SpecRules"/>. Times are ticks, 30 a second, lengths
     /// millimetres, "Bp" is a share of 10,000. A number that no rule here uses is for the button of the ticket that connects it.
-    /// <para>All are measured with bots but Sable's, which are only thought through.</para>
+    /// <para>All are measured with bots.</para>
     /// </summary>
     public static class SpecTable
     {
@@ -67,7 +67,7 @@ namespace Relay.Sim
         public const int NailSlowBp = 3_000, NailTicks = 30;
         public const int EagleEyeFromMm = 7_000, EagleEyePenetrationBp = 2_000;
 
-        // ---- Sable, only thought through -----------------------------------------------------------------------------------------------
+        // ---- Sable --------------------------------------------------------------------------------------------------------------------
 
         public const int FloodDamageBp = -2_000, FloodQWidthMm = 3_000, FloodGlyphMm = 3_500, FloodEclipseMm = 5_000;
         public const int UndertowTicks = 30, UndertowMostHeroes = 3;
@@ -128,7 +128,7 @@ namespace Relay.Sim
             new SpecDef(Flood, "Flood", StatTable.Sable, ChoiceSide.Left, UpgradeId.Riptide, UpgradeId.Dam, Plain()),
             new SpecDef(Lance, "Lance", StatTable.Sable, ChoiceSide.Right, UpgradeId.SecondLance, UpgradeId.LongLance,
                 Plain(new StatBonus(AbilityPower, 1_000, OfItems)),
-                Changed(StatTable.Sable, AmountId.SableQ, first: 230), Changed(StatTable.Sable, AmountId.SableR, first: 380)),
+                Changed(StatTable.Sable, AmountId.SableQ, first: 205), Changed(StatTable.Sable, AmountId.SableR, first: 340)),
 
             new SpecDef(HitAndRun, "Hit and Run", StatTable.Vex, ChoiceSide.Left, UpgradeId.Patience, UpgradeId.Slip, Plain(new StatBonus(Health, 800, OfLevel)),
                 Changed(StatTable.Vex, AmountId.VexLeap, first: 80)),

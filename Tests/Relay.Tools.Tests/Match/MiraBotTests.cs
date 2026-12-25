@@ -18,7 +18,7 @@ namespace Relay.Tools.Tests.Matches
             var team = new[] { JinwooKit.Hero, BraumKit.Hero, MiraKit.Hero };
             var casts = new int[AbilitySlots.Count];
             int jumps = 0, friends = 0, self = 0, beats = 0;
-            for (ulong seed = 1; seed <= 3; seed++)
+            for (ulong seed = 1; seed <= 5; seed++)
             {
                 var simulation = new Simulation(new WorldState(seed, team.Concat(team).ToArray()), Map);
                 var world = simulation.World;

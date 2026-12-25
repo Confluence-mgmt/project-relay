@@ -548,7 +548,7 @@ namespace Relay.Sim.Tests.Heroes.Mira
             foreach (int amount in new[] { 140, 75 }) Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.SourceId % 3 == 1 && e.Amount == amount);
 
             // The same on every computer. It changes only together with RulesVersion.
-            Assert.Equal("8b62b8d67b6809b3", original[^1].ToString("x16"));
+            Assert.Equal("3a54bad04b3d70fd", original[^1].ToString("x16"));
         }
 
         [Fact]

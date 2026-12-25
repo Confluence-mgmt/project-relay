@@ -1400,12 +1400,15 @@ namespace Relay.Client.Tests
         public void The_own_strip_outlives_the_cast_before_any_answer()
         {
             var server = Ready(new SmallServer(500, SableKit.Practice, setUp: w => w.Heroes[0].Position = Start));
+            // From an answered order he knows how long the line is. The very first one is always repeated with every snapshot.
+            server.Client.Move(Start + new Vec2(1_000, 0));
+            server.Run(3_000);
             server.Client.Cast(AbilitySlot.Q, new Vec2(0, 4_000));
             server.Run(OneTickMs);
-            int breaks = Assert.Single(server.Own.Areas).EndTick, freed = 0;
+            int freed = 0;
             server.Run(450, () => // no answer can be here so soon
             {
-                Assert.Equal(breaks, Assert.Single(server.Own.Areas).EndTick);
+                Assert.Equal(Start + new Vec2(1_000, 0), Assert.Single(server.Own.Areas).Place);
                 if (server.Own.Cast == null) freed++;
             });
             Assert.True(freed > 0, "her cast is over by then");

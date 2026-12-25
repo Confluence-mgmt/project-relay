@@ -518,9 +518,13 @@ namespace Relay.Game.Tests
             rig.Duel.Windows.Insert(1, other); // between the two of ours, as the shop
             rig.Press(Key.Escape);
             Assert.AreEqual((LobbyScreen.Match, 1), (rig.Window.Screen, other.Closed), "that was for the other window");
+            int orders = rig.Server.Orders.Count;
+            Keyboard.current.qKey.wasPressedThisFrame = true;
+            Mouse.current.rightButton.wasPressedThisFrame = true;
             rig.Press(Key.Escape);
             Assert.AreEqual(LobbyScreen.Menu, rig.Window.Screen);
-            int orders = rig.Server.Orders.Count;
+            rig.Frames(6);
+            Assert.AreEqual(orders, rig.Server.Orders.Count, "what went down together with Escape");
             Keyboard.current.qKey.wasPressedThisFrame = true;
             Mouse.current.rightButton.wasPressedThisFrame = true;
             rig.Frames(10);

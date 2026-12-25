@@ -68,6 +68,9 @@ namespace UnityStandIns
         public static List<DrawnShape> Shapes { get; } = new List<DrawnShape>();
         public static List<DrawnBox> Writing { get; } = new List<DrawnBox>();
 
+        /// <summary>Drawn at once, in the last frame.</summary>
+        public static List<Mesh> Meshes { get; } = new List<Mesh>();
+
         /// <summary>What is in each scene.</summary>
         public static Dictionary<string, Action> Scenes { get; } = new Dictionary<string, Action>();
 
@@ -90,6 +93,7 @@ namespace UnityStandIns
             Seconds += FrameSeconds;
             Shapes.Clear();
             Writing.Clear();
+            Meshes.Clear();
             foreach (MonoBehaviour script in Scripts())
             {
                 if (script.HasStarted) continue;

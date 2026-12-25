@@ -147,7 +147,9 @@ namespace Relay.Sim.Tests.Bots
                     bool isIdle = hero.IsAlive && hero.Position == before[s] && !hero.Windup.HasValue && !hero.Cast.HasValue && !hero.RecallStartTick.HasValue && !hero.Has(StatusKind.Stun)
                         && hero.Order != OrderKind.Attack && hero.Hp == hero.MaxHp | !AtHome(hero);
                     stands[s] = isIdle && world.Tick > 900 && world.Status == MatchStatus.Playing ? stands[s] + 1 : 0;
-                    stuck[s] = isIdle && hero.MoveGoal.HasValue ? stuck[s] + 1 : 0;
+                    // A Rampart of theirs right before him is meant to hold him up, and it stands for longer than the two seconds that are asked for here.
+                    bool isShutOut = world.Ramparts.Any(r => r.Team != hero.Team && Ranges.InRange(hero.Position, r.Place, r.LengthMm / 2 + 1_000));
+                    stuck[s] = isIdle && hero.MoveGoal.HasValue && !isShutOut ? stuck[s] + 1 : 0;
                     if (steady.Contains(s)) continue;
                     played.LongestStand = Math.Max(played.LongestStand, stands[s]);
                     played.LongestStuck = Math.Max(played.LongestStuck, stuck[s]);

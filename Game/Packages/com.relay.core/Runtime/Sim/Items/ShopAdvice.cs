@@ -102,7 +102,7 @@ namespace Relay.Sim
             foreach (var build in ItemTable.Builds)
             {
                 if (build.Hero != hero) continue;
-                var parts = PlainParts(build.Items[0]);
+                var parts = PlainParts(FirstFull(build));
                 if (left == null)
                 {
                     left = parts;
@@ -116,17 +116,25 @@ namespace Relay.Sim
         }
 
         /// <summary>
+<<<<<<< HEAD
         /// What the one key buys. His very first part is one that both of his specs need (<see cref="BeforeTheSpec"/>). After that it is the build of
         /// his spec, and as long as he has none, that of his left one.
+=======
+        /// What the one key buys: as long as nobody has a spec, the build of his left one. It begins with Sandals, which the other one needs too.
+>>>>>>> origin/claude/train-3
         /// </summary>
         /// <param name="isSwapped">Whether he took the order that was suggested to him.</param>
         public static NextPurchase? NextFor(HeroStats hero, HeroBag bag, int earnedGold, bool isSwapped = false, SpecId spec = SpecId.None)
         {
             if (bag == null) throw new ArgumentNullException(nameof(bag));
+<<<<<<< HEAD
             var next = Next(bag, earnedGold, isSwapped ? BuildOf(hero, spec).Swapped() : BuildOf(hero, spec).Items);
             if (bag.SpentGold != 0 || !bag.IsEmpty || !(next is NextPurchase first) || first.Item == first.Goal) return next;
             ItemId part = BeforeTheSpec(hero)[0];
             return new NextPurchase(part, ItemTable.Of(part).Price, first.Goal);
+=======
+            return Next(bag, earnedGold, isSwapped ? BuildOf(hero).Swapped() : BuildOf(hero).Items);
+>>>>>>> origin/claude/train-3
         }
 
         /// <summary>The build of his spec. Before he has one, that of his left one.</summary>
@@ -136,6 +144,13 @@ namespace Relay.Sim
             foreach (var build in ItemTable.Builds)
                 if (build.Hero == hero) return build;
             throw new ArgumentException("Nothing is recommended for this hero.", nameof(hero));
+        }
+
+        // The boots come before it.
+        private static ItemId FirstFull(ItemBuild build)
+        {
+            foreach (var item in build.Items) if (ItemTable.Of(item).Kind == ItemKind.Full) return item;
+            throw new ArgumentException("A build without a full item.", nameof(build));
         }
 
         /// <summary>All that it is made of in the end.</summary>

@@ -93,6 +93,8 @@ Each basic that is released at somebody who can feel it is a throw of the dice w
 
 - **Not pure luck, as in League** [3]: the chance of the next basic is the one of the sheet plus a fifth of the luck he is owed. What he is owed grows by his chance with each basic and falls by a whole crit with each crit.
   Never more than twice the chance of the sheet, which five misses in a row reach. With 25%: 25, 30, 35, 40, 45, 50, 50 ... and 10 after a first lucky one. In the long run it is exactly what the sheet says.
+- **After very long bad luck** a crit does not bring the chance down at once, because he is still owed more. After 16 misses at 25% it stayed at 50% for at least 14 more hits, with four crits among them. League looks back at five
+  misses at most [3]. We do not: we tried that cap, and in the long run 25% became 24.4% and 10% became 8.7%. The sheet must not lie, so the debt stays. It is rare: about one wait in 3,000 is that long.
 - What that does with 25%: two crits in a row are rarer than with plain dice, and waiting more than ten hits happens in less than 3 of 100 cases instead of 6 (`CritTests`).
 - **Server only.** The dice come from the match's seed, the hero and the number of his basic. So a replay has the same crits, and what others do changes nothing. The seed never leaves the server. The client never predicts a crit: it shows one when it lands.
 - **Blocks:** a crit is blocked like any basic, and then it is spent.

@@ -83,7 +83,7 @@ namespace Relay.Sim.Tests.Bots
         {
             var levels = new[] { BotSkill.Beginner, BotSkill.Regular, BotSkill.Strong, BotSkill.Exact };
             foreach (var mistake in new Func<BotSkill, int>[] { s => s.ThinkTicks, s => s.ReactionTicks, s => s.CommandGapTicks, s => s.LastHitErrorHp, s => s.AimErrorDegrees, s => -s.GuardPercent,
-                s => -s.PressPercent, s => s.SlipPercent, s => s.FidgetPercent, s => s.NoticeTicks, s => s.HesitateTicks, s => -s.HomePercent, s => s.RestTicks, s => -s.PlanPercent, s => -s.LatePlanPercent, s => -s.SensePercent })
+                s => -s.PressPercent, s => s.SlipPercent, s => s.FidgetPercent, s => s.NoticeTicks, s => s.HesitateTicks, s => -s.HomePercent, s => s.RestTicks, s => s.ChainTicks, s => -s.PlanPercent, s => -s.LatePlanPercent, s => -s.SensePercent })
                 for (int i = 1; i < levels.Length; i++) Assert.True(mistake(levels[i]) <= mistake(levels[i - 1]));
             Assert.All(levels, l => Assert.Equal(0, l.ThinkTicks % BotCrew.PeriodTicks));
             Assert.Same(BotSkill.Exact, BotSkill.Find("exact"));

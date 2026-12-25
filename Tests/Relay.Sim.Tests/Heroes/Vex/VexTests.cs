@@ -2,6 +2,7 @@ using Relay.Sim;
 using Relay.Sim.Tests.Combat;
 using Relay.Sim.Tests.Heroes.Jinwoo;
 using Relay.Sim.Tests.Loop;
+using Relay.Sim.Tests.Movement;
 using Relay.Sim.Tests.World;
 
 namespace Relay.Sim.Tests.Heroes.Vex
@@ -277,6 +278,28 @@ namespace Relay.Sim.Tests.Heroes.Vex
         }
 
         [Fact]
+        public void Lunge_does_not_look_into_brush()
+        {
+            // He dashes on into brush while the leap is in the air. Where he goes from there Vex is not told, not even by the way he flies: his player reads the goal.
+            var brush = new SightMap(Array.Empty<MapRect>(), new[] { new MapRect(At(3_000, -2_000), At(9_000, 2_000)) });
+            var world = new WorldState(1, new[] { VexKit.Practice, Tough, Tough, Tough, Tough, Tough });
+            for (int seat = 0; seat < WorldState.SeatCount; seat++) world.Heroes[seat].Position = At(-28_000 + 2_000 * seat, -12_000);
+            world.Heroes[0].Position = At(-2_000, 0);
+            world.Heroes[3].Position = At(2_700, 0);
+            world.Heroes[0].Mark = new HeroMark(4, 1_000, 10_000);
+            var grid = new NavGrid(At(-30_000, -15_000), 240, 120, Enumerable.Repeat(true, 240 * 120).ToArray(), Grids.HeroRadius);
+            var match = new Simulation(world, new StageSet(), new MatchMap(brush, new[] { grid }));
+            match.Step(new[] { new StampedCommand(0, new Command(0, 1, 0, Verb.CastE, 0, 1, 0)), new StampedCommand(0, new Command(3, 1, 0, Verb.CastE, 0, 1_000, 0)) });
+            for (int i = 0; i < 8; i++)
+            {
+                match.Step(Array.Empty<StampedCommand>());
+                Assert.True(world.Heroes[3].Position.X > 3_900);
+                Assert.Equal(At(2_700, 0), world.Heroes[0].Trail!.Value.Goal);
+                Assert.Equal(0, world.Heroes[0].Position.Y);
+            }
+        }
+
+        [Fact]
         public void A_waiting_lunge_looks_for_the_mark_when_it_starts()
         {
             // Twin Cut and Lunge pressed one after the other: the mark comes on 5, and Lunge on 20.
@@ -431,7 +454,11 @@ namespace Relay.Sim.Tests.Heroes.Vex
             Assert.Contains(events, e => e.Kind == SimEventKind.Damage && e.Tick > ticks - 300);
 
             // The same on every computer. It changes only together with RulesVersion.
+<<<<<<< HEAD
             Assert.Equal("d94460e43109cd27", original[^1].ToString("x16"));
+=======
+            Assert.Equal("85efb98f396d67db", original[^1].ToString("x16"));
+>>>>>>> origin/claude/train-3
         }
 
         [Fact]

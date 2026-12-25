@@ -52,7 +52,8 @@ namespace Relay.Tools
             var firstKills = records.Where(r => r.TakedownTicks.Count > 0).Select(r => r.TakedownTicks[0]).OrderBy(t => t).ToArray();
             Line($"takedowns   {Mean(r => r.Takedowns.Sum()):0.0} per match, first one half by {(firstKills.Length == 0 ? "never" : Clock(At(firstKills, 50)))}, deaths that paid nobody {Mean(r => r.UnpaidDeaths):0.0}");
             var behind = records.Where(r => r.Winner != null).ToArray();
-            Line($"comebacks   the winner was once behind by 200 gold {Percent(behind.Count(r => r.CameBackFrom >= 200), behind.Length)}, 400 {Percent(behind.Count(r => r.CameBackFrom >= 400), behind.Length)}, 800 {Percent(behind.Count(r => r.CameBackFrom >= 800), behind.Length)}");
+            // A full item costs about 3,000 (R124), so: a third of one, a whole one, two.
+            Line($"comebacks   the winner was once behind by {string.Join(", ", new[] { 1_000, 3_000, 6_000 }.Select((gold, i) => $"{gold.ToString("N0", CultureInfo.InvariantCulture)}{(i == 0 ? " gold" : "")} {Percent(behind.Count(r => r.CameBackFrom >= gold), behind.Length)}"))}");
             foreach (int minute in new[] { 3, 5, 8, 10 })
             {
                 var decided = behind.Where(r => r.Gold.Count > minute + 1 && r.Lead(minute) != 0).ToArray();

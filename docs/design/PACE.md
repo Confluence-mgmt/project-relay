@@ -110,6 +110,8 @@ Time in ticks at 30 a second, whole numbers, floors as in SPEC 32.
 
 ### Gold: borrow and simplify
 
+**The amounts of gold here are replaced by R124** (23 December): everything pays League's amount times 2.5, see `ITEMS.md`, "Gold and prices". The rules, ratios and times below still hold.
+
 | Rule | Today | New | Kind |
 |---|---|---|---|
 | Passive, last hits, camps (80) | 1/s, 16, 20, 32 | the same | keep |
@@ -121,6 +123,8 @@ Time in ticks at 30 a second, whole numbers, floors as in SPEC 32.
 Half pay means that a beginner who misses still grows, while a second hero in a lane adds nothing, so early 2v1s are not fed.
 
 ### Bounty: League's system (T-076)
+
+**The amounts of gold here are replaced by R124** (23 December): everything pays League's amount times 2.5, see `ITEMS.md`, "Gold and prices". The rules, ratios and times below still hold.
 
 League 14.21 with its changes up to 26.3 [8][3][29][30][31]. **Gold amounts x 0.4** (their whole kill is 300, ours 120), ratios unchanged. Their 6:00 becomes 3:00, because our match is half as long. Each hero has one signed number `b`, from 0, never below -100. Keep it in 1/420 gold, so every ratio is whole. Floor only to pay or show.
 

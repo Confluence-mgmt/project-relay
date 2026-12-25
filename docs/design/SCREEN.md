@@ -1,7 +1,26 @@
 # The screen
 
-How the screen looks and why (T-129, 23 December 2026). Order from Michael: League's layout and flow, our own pictures (R129). **Round 2**, after the first blind judge.
-Still to come: Tab, death, the locked ultimate, the choice at 2:00, 3440 x 1440, the abilities of Braum and Kite, the other spec signs.
+How the screen looks and why (T-129). Order from Michael: League's layout and flow, our own pictures (R129). **Round 3**, 25 December 2026. Nobody has judged round 3 yet: round 2 got 6.5 for the fight and 6.5 to 7 for the shop.
+
+## Where it stands
+
+**The work paused here on 25 December 2026.** Done, as drawings and as parts for the pen:
+
+- Fight at 1920 and 1280, shop, choice at 2:00 and 6:00, locked ultimate, death, Tab.
+- Start, friends, room, ready, hero pick, loading, menu, result. Places are those of `LobbyPlaces.cs` on branch claude/T-125-rooms-on-screen.
+- Icons for all items of T-127's table. Abilities, specs and upgrades of Jinwoo, Braum and Kite. Portraits of the three.
+- 129 named parts, cut by `parts.py` the way [the pen](SCREEN-IN-UNITY.md) wants them (that page is on branch claude/T-147-new-pen).
+
+Open, in this order:
+
+1. A blind judge for round 3: fight, shop, choice, icons. He has not seen the new portraits, signs or lobby.
+2. The atlas. The 129 parts fill 93% of 2048 x 2048, and `atlas.py` finds no room for the last ones. It needs 2048 x 4096, at the latest when three more heroes come.
+3. The game still shows the placeholders of T-147. Pack the new parts and look at them on the PC. The window frames have not been stretched yet.
+4. Sable, Vex and Mira: portraits, abilities, six specs, twelve upgrades. Their rules are in the game (`SpecId.cs`), no picture is.
+5. Braum's signs again when he gets his new kit (R132). They show the shield he has today.
+6. The words of the drawings go into the game: "Components", "Basic components", "Combining", "Owned", "Auto-pick in 14 s", "Respawning in 14 s", "Remove", "Decline", "Waiting for all players".
+7. 3440 x 1440, and the lobby at 1280 x 720. Not drawn. Small second lines in the lobby (14 to 16) are the weakest to read.
+8. Weak icons: Plate Scrap at 42 pixels, and Next!.
 
 ## What we take from League, and what not
 
@@ -16,7 +35,7 @@ opened, saved or traced. Everything seen is made here by `Tools/interface`: meta
 | Top middle | Gates that stand, the Smith's clock and seals. Below it the great news, for a few seconds | Ours, League has no Smith |
 | Over the heads | Level, name, health with a mark each 100 and a heavy one each 1,000, white where a hit just took something. Green is he, blue friends, red enemies | |
 | Under the clock | The Smith's line, or the great news | The Smith always keeps this place. News waits until his line is gone |
-| Left edge, from 262 down | The choice at 2:00 and 6:00: a line with the time left, two cards of 368 x 152 | The one place where nothing else ever stands, so the choice and the Smith never meet at 6:00 to 6:14. It covers a strip of the world for 15 seconds at most |
+| Bottom left corner | The choice at 2:00 and 6:00: two cards, 396 wide, 88 high with two lines and 107 with three. The first says "Auto-pick in 14 s", because that is what happens without a choice | Beside the console, off the road and off the fight, and never where the Smith's line stands |
 | Shop | Left: what to buy next, then the whole build. Middle: everything by kind, then middle parts, then parts. Right: the chosen thing, "total" and "left", its tree in three levels. Below: his items, sell, undo, gold, buy | It leaves the console and the small map free, so that he sees the game while he shops |
 
 ## Look
@@ -41,10 +60,14 @@ Sizes at 1920 x 1080: ability 70, sign of the spec 44, item 46, health 360 x 26,
 ## Rules of the picture
 
 - **He finds himself at once (R134):** a gold-white ring of 1.3 times an ally's, a light rim round his body, a health bar 20% longer and taller. Friends blue, enemies red, above the head and in the team panel alike.
-- **A filled area with a hard red edge means one thing: an enemy hits here.** Own areas are a thin pale line.
+- **A filled area with a hard red edge means one thing: an enemy hits here.** Dark line outside, thick red edge, and a stronger fill that grows from the middle. When it reaches the edge, it lands. Own areas are a thin pale line.
+- The dragon is gold-orange, never the red of danger, and his body is calmer than his head.
+- **Portraits** are our own renders painted over with strokes that follow the form: a warm key from the upper left, cold shadow, hair in large masses, the look pulled a little sterner. Checked at 40 pixels.
 - **One loud button in a window.** While a thing is chosen in the shop, that is "Buy". Quick buy (V) becomes an outline. With nothing chosen it is the loud one.
-- One idea in a picture: Q the gauntlet, W the crossed gauntlets, E the boot, R the dragon's head. Same models as the heroes, same light and same brush as the items.
-- "Builds into" stands under the mouse, with the part one points at. Every filter sign shows its word there too.
+- One idea in a picture: Q the gauntlet, W the open steel hand, E the boot, R the dragon's head. Same models as the heroes, same light and same brush as the items.
+- What one points at in the shop is explained outside the window on the right, always in the same place, so it covers nothing one chooses from. "Builds into" stands there.
+- The shop shows the sum: what the components still cost, and what combining costs.
+- Slots of items have no numbers: 1 and 2 belong to the choice. Every filter sign shows its word there too.
 - Heads on the small map push each other apart. A thin line leads to the true place when one had to move.
 - Messages, bars and the small map use the names of the heroes. Two heroes of one name differ by the colour of their team.
 - Prices have room for five characters ("3,100"), also under the small parts.
@@ -56,6 +79,7 @@ Sizes at 1920 x 1080: ability 70, sign of the spec 44, item 46, health 360 x 26,
 |---|---|---|
 | Interface | 1 | 0.75, not 0.67. Smaller letters cannot be read |
 | Smallest letter | 11 | 10 |
+| Small letters that count (up to 17) | 1 | 22% larger than the rest |
 | Console and small map | 118 pixels between them | 8 pixels between them. Larger than 0.75 does not fit |
 
 ## Is IMGUI enough?

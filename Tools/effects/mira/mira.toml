@@ -1,0 +1,323 @@
+# What plays when for Mira. The words are Jinwoo's (../jinwoo.toml explains sheet, plane, place, size, origin, grow, fade, layer, life). As for Braum, with four things more:
+#   on     the rule a row hangs on: basic, bolt, guard, beacon, field, field_end. at counts from that tick, so when the rules move, the effect moves along
+#   until  the rule at which it ends
+#   unit   "field", "bolt": the size counts in radii of the field or widths of the bolt, so a picture is always as large as what it does
+#   every  "beat": the row comes once on each beat of the field, and its at counts from there. loop = "beat": its picture goes round once a beat
+#   side   "friend" or "foe": only seen by her own side, or only by the other. Without it by both. A filled ground with a hard red edge means one thing: the enemy's danger (R134)
+# Rows of a move (bolt, q, w, e, r) may be predicted. Rows of what the server alone knows start on its event: bolt_hit, pulse_hit, pulse_heal, w_hit, beacon, swap_out, swap_in, field, field_hit, field_heal.
+# Nothing here is wider or longer than what it does.
+
+[trail]                   # two fine lines behind the ring of the staff (Unity: a ribbon between two points of the bone "staff", the near and the far side of its ring)
+life = 2.6
+after = 2.4
+moves = [["bolt", "basic", -2.2, 0.5], ["bolt_back", "basic", -2.4, 0.8], ["q", "bolt", -1.8, 0.4], ["r", "field", -1.8, 0.2]]
+
+[shots]                   # what flies: length and width in metres, how far behind its nose the picture hangs
+pulse = { sheet = "pulse", size = [2.4, 1.0], unit = "bolt", nose = 0.17, fps = 14 }
+bolt = { sheet = "bolt", size = [1.05, 0.35], nose = 0.12, fps = 14 }
+shot = { sheet = "shot", size = [1.5, 0.62], nose = 0.05, fps = 12 }
+
+# ---- the basic bolt ------------------------------------------------------------------------------------------------------------------------------
+[[bolt]]
+on = "basic"
+at = 0
+sheet = "knell"
+life = 4
+plane = "ring"            # stands in the ring of her staff
+size = [0.80, 0.80]
+[[bolt_back]]
+on = "basic"
+at = 0
+sheet = "knell"
+life = 4
+plane = "ring"
+size = [0.80, 0.80]
+[[bolt_hit]]
+at = 0
+sheet = "knell"
+life = 6
+plane = "cam"
+size = [1.05, 1.05]
+light = [0.55, 1.0, 0.80, 90]
+
+# ---- Q, Pulse -----------------------------------------------------------------------------------------------------------------------------------
+[[q]]                     # the beads close to a wheel, light gathers in it
+at = 1.4
+until = "bolt"
+sheet = "fold"
+plane = "ring"
+size = [1.25, 1.25]
+[[q]]
+on = "bolt"
+at = 0
+sheet = "knell"
+life = 6
+plane = "ring"
+size = [1.55, 1.55]
+light = [0.55, 1.0, 0.80, 160]
+[[q]]
+on = "bolt"
+at = 0
+sheet = "chime"
+life = 9
+plane = "ground"
+place = [0, 0.55, 0.02]
+size = [2.3, 2.3]
+fade = [0.8, 0.5]
+layer = "under"
+[[pulse_hit]]
+at = 0
+sheet = "knell"
+life = 7
+plane = "cam"
+size = [1.55, 1.55]
+light = [0.55, 1.0, 0.80, 130]
+[[pulse_heal]]            # the first friend: hoops rise round him, nothing bursts
+at = 0
+sheet = "heal"
+life = 17
+plane = "up"
+origin = "bottom"
+size = [1.55, 2.30]
+[[pulse_heal]]
+at = 0
+sheet = "chime"
+life = 10
+plane = "ground"
+size = [1.9, 1.9]
+layer = "under"
+
+# ---- W, Mend ----------------------------------------------------------------------------------------------------------------------------------------
+[[w]]                     # the hoops stand on the first tick and are gone when the rules no longer stop anything
+at = 0
+until = "guard"
+sheet = "ward"
+plane = "flat"
+place = [0, 0, 1.00]
+size = [2.9, 2.9]
+follow = true
+[[w_hit]]
+at = 0
+sheet = "caught"
+life = 6
+plane = "cam"
+size = [1.9, 1.9]
+light = [0.55, 1.0, 0.80, 220]
+[[w_mend]]                # and it heals her
+at = 2.0
+sheet = "heal"
+life = 17
+plane = "up"
+origin = "bottom"
+size = [1.65, 2.45]
+[[w_mend]]
+at = 1.0
+sheet = "chime"
+life = 12
+plane = "ground"
+size = [2.8, 2.8]
+layer = "under"
+
+# ---- E, Beacon. place counts from where it stands -------------------------------------------------------------------------------------------------------------
+[[beacon]]
+at = 0
+sheet = "chime"
+life = 10
+plane = "ground"
+size = [2.4, 2.4]
+layer = "under"
+side = "friend"
+[[beacon]]
+at = 0
+sheet = "chime_foe"
+life = 10
+plane = "ground"
+size = [2.4, 2.4]
+layer = "under"
+side = "foe"
+[[beacon]]
+at = 0
+until = "beacon_ticks"
+ends = "taken"            # or when she takes it
+sheet = "clock"
+plane = "ground"
+size = [1.30, 1.30]
+layer = "under"
+side = "friend"
+[[beacon]]                # her beacon hurts nobody: for the enemy it is a red ring, never a filled ground
+at = 0
+until = "beacon_ticks"
+ends = "taken"
+sheet = "clock_foe"
+plane = "ground"
+size = [1.30, 1.30]
+layer = "under"
+side = "foe"
+[[swap_out]]              # where she was
+at = 0
+sheet = "pillar"
+life = 9
+plane = "up"
+origin = "bottom"
+size = [1.10, 2.90]
+[[swap_out]]
+at = 0
+sheet = "fold"
+life = 8
+plane = "ground"
+size = [2.2, 2.2]
+layer = "under"
+[[swap_in]]               # where she is
+at = 0
+sheet = "pillar"
+life = 7
+plane = "up"
+origin = "bottom"
+size = [1.35, 3.30]
+[[swap_in]]
+at = 0
+sheet = "chime"
+life = 12
+plane = "ground"
+size = [3.0, 3.0]
+layer = "under"
+light = [0.55, 1.0, 0.80, 200]
+
+# ---- R, Resonance -------------------------------------------------------------------------------------------------------------------------------------------------
+[[r]]                     # where it will lie: only for herself
+at = 0
+until = "field"
+sheet = "mark"
+plane = "ground"
+unit = "field"
+size = [1, 1]
+layer = "under"
+side = "own"
+[[r_stamp]]               # the foot of the staff strikes the ground
+on = "field"
+at = 0
+sheet = "chime"
+life = 10
+plane = "ground"
+place = [0.26, 0.50, 0.02]
+size = [2.0, 2.0]
+layer = "under"
+light = [0.55, 1.0, 0.80, 130]
+[[field]]
+on = "field"
+at = 0
+until = "field_end"
+loop = "beat"
+sheet = "field"
+plane = "ground"
+unit = "field"
+size = [1, 1]
+layer = "under"
+side = "friend"
+[[field]]
+on = "field"
+at = 0
+until = "field_end"
+loop = "beat"
+sheet = "field_foe"
+plane = "ground"
+unit = "field"
+size = [1, 1]
+layer = "under"
+side = "foe"
+[[field]]                 # how many beats are still to come
+on = "field"
+at = 0
+until = "field_end"
+sheet = "count"
+plane = "ground"
+size = [0.95, 0.95]
+layer = "under"
+side = "friend"
+[[field]]
+on = "field"
+at = 0
+until = "field_end"
+sheet = "count_foe"
+plane = "ground"
+size = [0.95, 0.95]
+layer = "under"
+side = "foe"
+[[field]]
+every = "beat"
+at = 0
+sheet = "beat"
+life = 9
+plane = "ground"
+unit = "field"
+size = [1, 1]
+layer = "under"
+side = "friend"
+[[field]]
+every = "beat"
+at = 0
+sheet = "beat_foe"
+life = 7
+plane = "ground"
+unit = "field"
+size = [1, 1]
+layer = "under"
+side = "foe"
+[[field_hit]]
+at = 0
+sheet = "knell"
+life = 6
+plane = "cam"
+size = [1.25, 1.25]
+[[field_heal]]
+at = 0
+sheet = "heal"
+life = 15
+plane = "up"
+origin = "bottom"
+size = [1.45, 2.15]
+
+# ---- the rest --------------------------------------------------------------------------------------------------------------------------------------------------------
+[[victory]]               # four strokes of the bell
+at = 9
+sheet = "chime"
+life = 12
+plane = "ground"
+size = [2.4, 2.4]
+layer = "under"
+[[victory]]
+at = 14
+sheet = "chime"
+life = 12
+plane = "ground"
+size = [2.9, 2.9]
+layer = "under"
+[[victory]]
+at = 19
+sheet = "chime"
+life = 12
+plane = "ground"
+size = [3.4, 3.4]
+layer = "under"
+[[victory]]
+at = 24
+sheet = "chime"
+life = 16
+plane = "ground"
+size = [4.4, 4.4]
+layer = "under"
+[[death]]                 # the last sound runs home
+at = 44
+sheet = "fold"
+life = 14
+plane = "ground"
+size = [3.0, 3.0]
+fade = [0.7, 0.7]
+layer = "under"
+
+# ---- stunned: the same sign as for every hero -------------------------------------------------------------------------------------------------------------------------------
+[daze]
+above = 0.46
+radius = 0.30
+size = 0.27
+turn = 9.0

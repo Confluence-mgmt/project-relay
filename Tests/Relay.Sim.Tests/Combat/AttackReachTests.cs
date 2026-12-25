@@ -8,12 +8,12 @@ namespace Relay.Sim.Tests.Combat
 {
     /// <summary>
     /// Who is caught in reach is hit, even if he walks on. As in League and Dota: only a target that gets much too far away escapes a blow
-    /// that has begun. The attacker steps after him, and the blow of a hero on a hero lands up to 350 mm past the reach. Everything else keeps the 250 mm of SPEC section 11,
+    /// that has begun. The attacker steps after him, and the blow of a hero on a hero lands up to 440 mm past the reach. Everything else keeps the 250 mm of SPEC section 11,
     /// and stands still.
     /// </summary>
     public class AttackReachTests
     {
-        private static readonly HeroDef[] Everyone = { JinwooKit.Practice, BraumKit.Hero, KiteKit.Practice };
+        private static readonly HeroDef[] Everyone = { JinwooKit.Practice, BraumKit.Hero, KiteKit.Practice, VexKit.Practice };
         private static readonly Vec2 FarAway = new Vec2(12_000, 0);
 
         [Fact]
@@ -37,8 +37,21 @@ namespace Relay.Sim.Tests.Combat
                     furthest = Math.Max(furthest, blow.Enemy.Position.X - blow.Hero.Position.X - hero.Basic.RangeMm);
                 }
             // Not more than is needed: a new hero who is faster or strikes later shows up here and as WalksOutOfIt in the matrix.
-            Assert.Equal(333, furthest);
+            Assert.Equal(433, furthest); // Vex, who runs from Braum
             Assert.InRange(CombatStage.HeroReleaseGraceMm, furthest, furthest + 49);
+        }
+
+        [Fact]
+        public void Nobody_walks_out_of_a_fist_from_anywhere_in_reach()
+        {
+            // The attacker steps only while the other one is out of reach. So how far behind he is at the end depends on where it began, and not only on the very end of the reach.
+            foreach (var hero in Everyone.Where(h => h.Basic.ProjectileSpeedMmPerSec == 0))
+                foreach (var enemy in Everyone)
+                    for (int distance = 1_000; distance <= hero.Basic.RangeMm; distance += 20)
+                    {
+                        var match = new PracticeMatch(hero, enemy, new Vec2(distance, 0)).At(0, Verb.AttackTarget, target: 4).At(0, Verb.Move, FarAway.X, seat: 3).Until(hero.Basic.WindupTicks + 1);
+                        Assert.True(match.LossesOf(match.Enemy).Length == 1, $"{hero.Stats!.Name} on {enemy.Stats!.Name} from {distance}");
+                    }
         }
 
         [Fact]
@@ -46,7 +59,7 @@ namespace Relay.Sim.Tests.Combat
         {
             // He is held by his feet, so there is no step in it.
             foreach (var hero in new[] { JinwooKit.Practice, BraumKit.Hero })
-                foreach (var (past, lands) in new[] { (350, true), (351, false) })
+                foreach (var (past, lands) in new[] { (440, true), (441, false) })
                 {
                     var match = new PracticeMatch(hero, KiteKit.Practice, new Vec2(1_500, 0)).At(0, Verb.AttackTarget, target: 4).Until(hero.Basic.WindupTicks);
                     match.Hero.Statuses = new[] { new Status(StatusKind.Root, 4, 0, 100) };

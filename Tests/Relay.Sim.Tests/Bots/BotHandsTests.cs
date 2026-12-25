@@ -49,6 +49,94 @@ namespace Relay.Sim.Tests.Bots
         }
 
         [Fact]
+        public void The_second_button_of_a_pair_does_not_wait_for_the_rest()
+        {
+            // Vex marks somebody with Q for 4 seconds, and only then E does anything. The same for R within 3 seconds after E. Everybody knows that they belong together, but a
+            // beginner is slow about it and often too late.
+            foreach (var (skill, soonest, least, most, leastEchoes) in new[] { (BotSkill.Beginner, 45, 50, 85, 35), (BotSkill.Regular, 30, 65, 95, 50), (BotSkill.Strong, 15, 90, 100, 85), (BotSkill.Exact, 1, 100, 100, 100) })
+            {
+                int leaps = 0, echoes = 0, sharpest = int.MaxValue;
+                for (ulong seed = 1; seed <= 100; seed++)
+                {
+                    var world = Pair(1_800, VexKit.Practice);
+                    var hero = world.Heroes[0];
+                    world.Heroes[3].Hp = world.Heroes[3].MaxHp * 6 / 10; // so that it is a good fight all the time
+                    var bot = new BotPlayer(0, BotRole.UpperLane, skill, seed, "a", new[] { Mode("FightMode") });
+                    int last = 0;
+                    for (int i = 0; i < 1_500; i++, world.Tick++)
+                    {
+                        hero.Expire(world.Tick);
+                        if (!(bot.Think(world.Tick, TeamView.Of(world, Map, Team.Blue)) is BotWish wish) || wish.Kind != BotWishKind.Cast || wish.Slot == AbilitySlot.W) continue;
+                        hero.Abilities[(int)wish.Slot] = new AbilityState(0, 90_000, 90_000);
+                        if (wish.Slot == AbilitySlot.Q) hero.Mark = new HeroMark(4, 1, world.Tick + 125);
+                        else sharpest = Math.Min(sharpest, world.Tick - last);
+                        if (wish.Slot == AbilitySlot.E)
+                        {
+                            leaps++;
+                            hero.Trail = new LeapTrail(4, hero.Position, world.Heroes[3].Position, world.Heroes[3].Position, world.Tick + 98);
+                        }
+                        if (wish.Slot == AbilitySlot.R)
+                        {
+                            echoes++;
+                            // The next one is nobody's second button, so he rests as after any other.
+                            hero.Abilities[(int)AbilitySlot.Q] = new AbilityState(1, 0, 0);
+                            int rested = world.Tick + skill.RestTicks;
+                            for (world.Tick++; world.Tick < rested; world.Tick++)
+                                Assert.NotEqual(BotWishKind.Cast, bot.Think(world.Tick, TeamView.Of(world, Map, Team.Blue))?.Kind);
+                            break;
+                        }
+                        last = world.Tick;
+                    }
+                }
+                _output.WriteLine($"{skill}: of 100 marks {leaps} leaps, then {echoes} afterimages, the soonest after {sharpest} ticks");
+                Assert.InRange(leaps, least, most);
+                Assert.InRange(100 * echoes / leaps, leastEchoes, 100);
+                Assert.True(sharpest >= soonest, $"{skill} after {sharpest}");
+            }
+        }
+
+        [Fact]
+        public void Whoever_dashes_in_strikes_when_he_is_there()
+        {
+            // Jinwoo steps up to somebody nearly dead and has his fists ready. That is what the step was for. In the 2.5 s after it a beginner seldom gets there.
+            foreach (var (skill, soonest, least, most) in new[] { (BotSkill.Beginner, 45, 4, 25), (BotSkill.Regular, 30, 14, 45), (BotSkill.Strong, 15, 50, 85) })
+            {
+                int dashes = 0, strikes = 0, sharpest = int.MaxValue;
+                for (ulong seed = 1; seed <= 100; seed++)
+                {
+                    var world = Pair(4_500);
+                    var hero = world.Heroes[0];
+                    world.Heroes[3].Hp = 150;
+                    foreach (var slot in new[] { AbilitySlot.Q, AbilitySlot.W, AbilitySlot.R }) hero.Abilities[(int)slot] = new AbilityState(0, 90_000, 90_000);
+                    var bot = new BotPlayer(0, BotRole.UpperLane, skill, seed, "a", new[] { Mode("FightMode") });
+                    int dashed = -1;
+                    for (int i = 0; i < 900 && (dashed < 0 || world.Tick < dashed + 75); i++, world.Tick++)
+                    {
+                        if (!(bot.Think(world.Tick, TeamView.Of(world, Map, Team.Blue)) is BotWish wish) || wish.Kind != BotWishKind.Cast) continue;
+                        if (wish.Slot == AbilitySlot.E && dashed < 0)
+                        {
+                            dashes++;
+                            dashed = world.Tick;
+                            hero.Position = world.Heroes[3].Position - new Vec2(1_500, 0);
+                            hero.Abilities[(int)AbilitySlot.E] = new AbilityState(0, 90_000, 90_000);
+                            hero.Abilities[(int)AbilitySlot.Q] = new AbilityState(1, 0, 0);
+                        }
+                        else if (wish.Slot == AbilitySlot.Q)
+                        {
+                            strikes++;
+                            sharpest = Math.Min(sharpest, world.Tick - dashed);
+                            break;
+                        }
+                    }
+                }
+                _output.WriteLine($"{skill}: {dashes} dashes, then {strikes} times the fists, the soonest after {sharpest} ticks");
+                Assert.True(dashes >= 60);
+                Assert.InRange(100 * strikes / dashes, least, most);
+                Assert.True(sharpest >= soonest, $"{skill} after {sharpest}");
+            }
+        }
+
+        [Fact]
         public void A_button_that_comes_back_is_noticed_late()
         {
             int Early(BotSkill skill)
@@ -109,6 +197,23 @@ namespace Relay.Sim.Tests.Bots
             double exact = Mean(BotSkill.Exact);
             Assert.InRange(Mean(BotSkill.Beginner) / exact, 1.12, 1.28);
             Assert.InRange(Mean(BotSkill.Strong) / exact, 1.04, 1.16);
+        }
+
+        [Fact]
+        public void An_even_fight_looks_even_to_every_hero()
+        {
+            // Two of the same hero. Whoever forgets that his second button comes with the first one thinks he always loses, and never begins.
+            foreach (var hero in new[] { JinwooKit.Practice, BraumKit.Practice, KiteKit.Practice, VexKit.Practice })
+            {
+                double odds = Enumerable.Range(1, 60).Average(seed =>
+                {
+                    var mode = new Judges();
+                    Orders(Pair(4_000, hero), BotSkill.Exact, 60, mode, (ulong)seed);
+                    return mode.Odds;
+                });
+                _output.WriteLine($"{hero.Stats!.Name}: {odds:0}");
+                Assert.InRange(odds, 94, 106);
+            }
         }
 
         private sealed class Judges : IBotMode
@@ -395,9 +500,9 @@ namespace Relay.Sim.Tests.Bots
         }
 
         /// <summary>Two on open road, at 5:00.</summary>
-        private static WorldState Pair(int apartMm)
+        private static WorldState Pair(int apartMm, HeroDef? hero = null)
         {
-            var world = new WorldState(1, Enumerable.Repeat(JinwooKit.Hero, 6).ToArray()) { Tick = 9_000 };
+            var world = new WorldState(1, Enumerable.Repeat(hero ?? JinwooKit.Hero, 6).ToArray()) { Tick = 9_000 };
             world.Heroes[0].Position = new Vec2(-10_000, 26_000);
             world.Heroes[3].Position = new Vec2(-10_000 + apartMm, 26_000);
             return world;

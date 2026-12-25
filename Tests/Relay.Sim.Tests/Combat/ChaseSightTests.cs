@@ -186,7 +186,7 @@ namespace Relay.Sim.Tests.Combat
 
         /// <summary>
         /// The edge of brush is where a blow just reaches (2 m both). The attacker stands 2 m from someone right in front of it, who walks
-        /// in after some ticks or right away, or is suddenly in it on the last one, just inside and just outside of the step of 183 mm and the grace of 350 mm. It has
+        /// in after some ticks or right away, or is suddenly in it on the last one, just inside and just outside of the step of 183 mm and the grace of 440 mm. It has
         /// to come out exactly as on open ground: brush saves nobody from a blow that has begun, and costs nobody the step or the grace.
         /// </summary>
         [Fact]

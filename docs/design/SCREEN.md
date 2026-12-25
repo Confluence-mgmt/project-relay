@@ -66,8 +66,9 @@ Sizes at 1920 x 1080: ability 70, sign of the spec 44, item 46, health 360 x 26,
 - **One loud button in a window.** While a thing is chosen in the shop, that is "Buy". Quick buy (V) becomes an outline. With nothing chosen it is the loud one.
 - One idea in a picture: Q the gauntlet, W the open steel hand, E the boot, R the dragon's head. Same models as the heroes, same light and same brush as the items.
 - What one points at in the shop is explained outside the window on the right, always in the same place, so it covers nothing one chooses from. "Builds into" stands there.
+- Every filter sign shows its word under the mouse.
 - The shop shows the sum: what the components still cost, and what combining costs.
-- Slots of items have no numbers: 1 and 2 belong to the choice. Every filter sign shows its word there too.
+- Slots of items have no numbers: 1 and 2 belong to the choice.
 - Heads on the small map push each other apart. A thin line leads to the true place when one had to move.
 - Messages, bars and the small map use the names of the heroes. Two heroes of one name differ by the colour of their team.
 - Prices have room for five characters ("3,100"), also under the small parts.

@@ -115,16 +115,6 @@ namespace Relay.Sim
             throw new ArgumentException("No part fits both builds of this hero.", nameof(hero));
         }
 
-        /// <summary>All that it is made of in the end.</summary>
-        private static List<ItemId> PlainParts(ItemId item)
-        {
-            var plain = new List<ItemId>();
-            foreach (var part in ItemTable.Of(item).Parts)
-                if (ItemTable.Of(part).Kind == ItemKind.Part) plain.Add(part);
-                else plain.AddRange(PlainParts(part));
-            return plain;
-        }
-
         /// <summary>
         /// What the one key buys. His very first part is one that both of his specs need (<see cref="BeforeTheSpec"/>). After that, as long as nobody has a spec, it is
         /// the build of his left one.
@@ -145,6 +135,16 @@ namespace Relay.Sim
             foreach (var build in ItemTable.Builds)
                 if (build.Hero == hero) return build;
             throw new ArgumentException("Nothing is recommended for this hero.", nameof(hero));
+        }
+
+        /// <summary>All that it is made of in the end.</summary>
+        private static List<ItemId> PlainParts(ItemId item)
+        {
+            var plain = new List<ItemId>();
+            foreach (var part in ItemTable.Of(item).Parts)
+                if (ItemTable.Of(part).Kind == ItemKind.Part) plain.Add(part);
+                else plain.AddRange(PlainParts(part));
+            return plain;
         }
 
         /// <summary>Whether the shop should show its small arrow: what they have calls for <see cref="ItemBuild.Swapped"/>. Never done alone.</summary>

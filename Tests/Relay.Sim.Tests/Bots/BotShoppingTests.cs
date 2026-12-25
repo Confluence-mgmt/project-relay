@@ -8,7 +8,7 @@ namespace Relay.Sim.Tests.Bots
         private static (Simulation Match, MatchBots Bots) Six(BotSkill skill)
         {
             var kits = new[] { BraumKit.Hero, JinwooKit.Hero, KiteKit.Hero };
-            return (new Simulation(4, kits.Concat(kits).ToArray(), TestField.Map),
+            return (new Simulation(4, kits.Concat(new[] { BraumKit.Hero, VexKit.Hero, KiteKit.Hero }).ToArray(), TestField.Map),
                 new MatchBots(TestField.Map, Enumerable.Range(0, 6).Select(seat => new BotPlayer(seat, MatchBots.RoleOf(seat), skill, 4, $"bot {seat}")).ToArray()));
         }
 

@@ -35,7 +35,7 @@ namespace Relay.Sim.Tests.World
                 hero.ProgressTick = 119;
                 hero.Windup = new AttackWindup(9, 3, 118, 6);
                 hero.AttackReadyTick = 148;
-                hero.Pace = AttackPace.Of(37 + hero.Seat);
+                hero.Pace = new AttackPace().Attack(2_937 + hero.Seat, isUnbroken: false).Next;
                 for (int slot = 0; slot < hero.Abilities.Length; slot++) hero.Abilities[slot] = new AbilityState(3 + slot, 300 + slot, 125 + slot);
                 hero.Cast = new ActiveCast(10, AbilitySlot.R, 117, Direction.From(new Vec2(3, 4)), dashStopped: true);
                 hero.BufferedCast = new BufferedCast(41, AbilitySlot.E, new Vec2(-4_500, 20));

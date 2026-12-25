@@ -35,7 +35,7 @@ namespace Relay.Game.Tests
         private void See(int tick, params ChoiceNode?[] nodes)
         {
             MatchSnapshot units = FakeServer.Units();
-            server.Match = new MatchSnapshot(0, units.Phase, units.Timers, units.Returns, units.Units, Enumerable.Range(0, 6).Select(seat => new SpecSnapshot(seat, seat < nodes.Length ? nodes[seat] : null)).ToArray());
+            server.Match = new MatchSnapshot(0, units.Phase, units.Timers, units.Returns, units.Units, specs: Enumerable.Range(0, 6).Select(seat => new SpecSnapshot(seat, seat < nodes.Length ? nodes[seat] : null)).ToArray());
             server.Show(tick, FakeServer.Six(FakeServer.Hero(1, 0, 0)));
             for (int i = 0; i < 4; i++) session.Update(now += 17);
         }

@@ -46,6 +46,8 @@ namespace Relay.Sim
                 if (ability.Strikes is StrikeDef strikes) Check(strikes.Amount, strikes.Damage);
                 if (ability.Finisher is StrikeDef finisher) Check(finisher.Amount, finisher.Damage);
                 if (ability.Dash?.Hit is DashHitDef hit) Check(hit.Amount, hit.Damage);
+                if (ability.Leap is LeapDef leap) Check(leap.Amount, leap.Damage);
+                if (ability.Echo is EchoDef echo) Check(echo.Amount, echo.Damage);
                 if (ability.Wall is WallDef wall && wall.Damage > 0) Check(wall.Amount, wall.Damage);
                 if (!(ability.Shot is ShotDef shot)) continue;
                 Check(shot.Amount, shot.Damage);
@@ -73,9 +75,12 @@ namespace Relay.Sim
         public int BasicHundredthsWith(StatSheet? sheet) =>
             sheet == null ? 100 * Basic.PeriodTicks : StatFormulas.BasicHundredths(sheet.Hero.BasicHundredths, sheet[StatKind.AttackSpeed]);
 
-        /// <summary>From the start of a basic to its release.</summary>
+        /// <summary>
+        /// From the start of a basic to its release. How long it is without attack speed stands in <see cref="Basic"/>, because a spec may bend a heavier bow.
+        /// The period does not come from there: what a spec does to it is attack speed, and that is on the sheet already.
+        /// </summary>
         public int WindupTicksWith(StatSheet? sheet) =>
-            sheet == null ? Basic.WindupTicks : StatFormulas.WindupTicks(sheet.Hero.WindupTicks, sheet[StatKind.AttackSpeed]);
+            sheet == null ? Basic.WindupTicks : StatFormulas.WindupTicks(Basic.WindupTicks, sheet[StatKind.AttackSpeed]);
 
         /// <summary>In the unit of <see cref="SpeedMmPerSec"/>, before every bonus and slow of the moment.</summary>
         public int SpeedWith(StatSheet? sheet) => sheet?[StatKind.MoveSpeed] ?? SpeedMmPerSec;

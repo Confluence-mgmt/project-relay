@@ -10,7 +10,7 @@ namespace Relay.Protocol
     public static class MessageCodec
     {
         /// <summary>Raise it for every change to any message's bytes or their meaning.</summary>
-        public const byte ProtocolVersion = 16;
+        public const byte ProtocolVersion = 17;
 
         /// <summary>No message is longer, so each one fits either lane of a channel.</summary>
         public const int MaxMessageBytes = ChannelLimits.MaxUnreliableBytes;

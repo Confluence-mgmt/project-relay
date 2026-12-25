@@ -126,12 +126,58 @@ namespace Relay.Sim.Tests.Combat
             Assert.Equal(start + cooldown * 100 / 125, hero.Abilities[0].NextChargeTick);
         }
 
+        /// <summary>His dash has two charges. They come back one after another, each by the haste he has when it begins to.</summary>
+        [Fact]
+        public void Haste_is_for_every_charge()
+        {
+            var arena = new CastingArena(World(With(Plus(StatKind.Haste, 25))));
+            var hero = arena.Hero;
+            while (hero.Level < 2) hero.Gain(100);
+            int one = hero.Def.E!.CooldownTicks * 100 / 125, first = arena.World.Tick + 5;
+            hero.Abilities[2] = new AbilityState(0, first, 0);
+            while (arena.World.Tick <= first) arena.Step();
+            Assert.Equal((1, first + one), (hero.Abilities[2].Charges, hero.Abilities[2].NextChargeTick));
+        }
+
         [Fact]
         public void Boots_make_him_walk_faster()
         {
             var arena = At(2, With(Plus(StatKind.MoveSpeed, 400)));
             Assert.Equal((5_900, 5_900), (arena.Hero.SpeedMmPerSec, HeroEffects.WalkingSpeed(arena.Hero)));
             Assert.Equal(5_500, At(1, With(Plus(StatKind.MoveSpeed, 400))).Hero.SpeedMmPerSec);
+        }
+
+        /// <summary>
+        /// Longbow: a heavier bow of 9 ticks and 10% less attack speed. A kit made for the spec may carry the slower period too, and it counts only once:
+        /// 2,600 / 0.9 is 2,888 and not 3,209, and the windup is 9 / 0.9.
+        /// </summary>
+        [Theory]
+        [InlineData(26)]
+        [InlineData(28)]
+        public void A_spec_counts_once(int periodOfTheKit)
+        {
+            var kit = KiteKit.Hero;
+            var basic = new BasicAttackDef(kit.Basic.Damage, kit.Basic.RangeMm, periodOfTheKit, SpecTable.LongbowWindupTicks, kit.Basic.ProjectileSpeedMmPerSec);
+            var bow = new HeroDef(kit.MaxHp, kit.SpeedMmPerSec, kit.RadiusMm, basic, stats: kit.Stats);
+            var sheet = new StatSheet(StatTable.Kite, 1, new[] { new StatStack(SpecTable.Of(SpecId.Longbow).Stats) });
+            Assert.Equal((2_888, 10), (bow.BasicHundredthsWith(sheet), bow.WindupTicksWith(sheet)));
+        }
+
+        /// <summary>The real items, as he buys them: Kite in Quick Soles walks and shoots faster at once, in Clear Soles her buttons come back sooner.</summary>
+        [Fact]
+        public void Items_count_from_the_moment_he_has_them()
+        {
+            var hero = World(KiteKit.Hero).Heroes[0];
+            int q = hero.Def.Q!.CooldownTicks;
+            Assert.Equal((5_400, 2_600, q), (hero.SpeedMmPerSec, hero.BasicHundredths, hero.CooldownTicksOf(hero.Def.Q)));
+            Buy(ItemId.QuickSoles);
+            Assert.Equal((5_800, 2_600 * 100 / 114, q), (hero.SpeedMmPerSec, hero.BasicHundredths, hero.CooldownTicksOf(hero.Def.Q)));
+            hero.Trade(bag => bag.Sell(ItemTable.BootsSlot, isOpen: true));
+            Assert.Equal((5_400, 2_600), (hero.SpeedMmPerSec, hero.BasicHundredths));
+            Buy(ItemId.ClearSoles);
+            Assert.Equal((5_800, 2_600, (q * 100 + 107) / 108), (hero.SpeedMmPerSec, hero.BasicHundredths, hero.CooldownTicksOf(hero.Def.Q)));
+
+            void Buy(ItemId item) => Assert.Equal(ShopRefusal.None, hero.Trade(bag => bag.Buy(item, 100_000, isOpen: true)));
         }
     }
 }

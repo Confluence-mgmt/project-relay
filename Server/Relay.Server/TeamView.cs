@@ -25,6 +25,7 @@ namespace Relay.Server
         private readonly HashSet<int> _seen = new HashSet<int>(); // the real ids
         private readonly HashSet<int> _seenBefore = new HashSet<int>(); // the same when the last tick began
         private readonly List<Viewer> _fallenViewers = new List<Viewer>();
+        private readonly int?[] _maxHp = new int?[WorldState.SeatCount]; // by seat, as last seen on him alive
         private readonly UnitNames _names = new UnitNames();
         private readonly List<(UnitSnapshot Unit, int GoneTick)> _corpses = new List<(UnitSnapshot, int)>();
         private List<UnitSnapshot> _units = new List<UnitSnapshot>(); // all it sees, in the order of their names
@@ -78,6 +79,8 @@ namespace Relay.Server
                 var unit = world.UnitAt(i);
                 if (Sees(world, unit)) _seen.Add(unit.Id);
             }
+            foreach (var hero in world.Heroes)
+                if (hero.IsAlive && _seen.Contains(hero.EntityId)) _maxHp[hero.Seat] = hero.MaxHp;
             NoteDeaths(world, deaths);
             ListUnits(world);
         }
@@ -102,6 +105,10 @@ namespace Relay.Server
         /// <summary>Whoever fell on this tick still sees them, as he sees everything else of it.</summary>
         private bool Sees(WorldState world, Rampart rampart) =>
             TeamSight.Sees(world, _sight, Team, rampart) || _fallenViewers.Exists(v => TeamSight.CanSee(world, _sight, v, rampart));
+
+        /// <summary>One of its ends or its middle.</summary>
+        private bool Sees(WorldState world, GroundStrip strip) => strip.Team == Team || SeesPlace(world, strip.From, true) || SeesPlace(world, strip.To, true)
+            || SeesPlace(world, new Vec2((strip.From.X + strip.To.X) / 2, (strip.From.Y + strip.To.Y) / 2), true);
 
         private void NoteDeaths(WorldState world, IReadOnlyList<UnitDeath> deaths)
         {
@@ -272,19 +279,28 @@ namespace Relay.Server
                 bool isImmune = world.Tick < h.ImmuneEndTick;
                 return h.Windup is AttackWindup windup
                     ? HeroSnapshot.From(h, CastName(windup.CastId, false), Name(windup.TargetId), isImmune)
-                    : HeroSnapshot.From(h, 0, EntityIds.None, isImmune);
+                    : HeroSnapshot.From(h, 0, EntityIds.None, isImmune, MaxHpOf(h));
             }).ToArray();
             int castId = own.Cast is ActiveCast cast ? CastName(cast.CastId, false) : 0;
             var mine = OwnSnapshot.From(own, castId, Name(own.OrderTargetId));
             // Only a wrong rule could raise more of them than fit. Then the oldest ones count.
             var ramparts = world.Ramparts.Where(r => Sees(world, r)).Take(SnapshotMessage.MaxRamparts).Select(r => RampartSnapshot.From(r)).ToArray();
-            if (!hasUnits) return new SnapshotMessage(world.Tick, lastSequence, heroes, mine, ramparts: ramparts);
+            var strips = Echoes.Of(world).Where(s => Sees(world, s)).Select(s => StripSnapshot.Of(s)).ToArray();
+            if (!hasUnits) return new SnapshotMessage(world.Tick, lastSequence, heroes, mine, ramparts: ramparts, strips: strips);
 
             var smith = SmithSnapshot.From(world.SmithMemory, world.Tick);
-            SnapshotMessage With(IReadOnlyList<UnitSnapshot> units) => new SnapshotMessage(world.Tick, lastSequence, heroes, mine, MatchOf(world, seat, units), ramparts, smith);
+            SnapshotMessage With(IReadOnlyList<UnitSnapshot> units) => new SnapshotMessage(world.Tick, lastSequence, heroes, mine, MatchOf(world, seat, units), ramparts, smith, strips);
             var all = With(_units);
             return _units.Count <= MatchSnapshot.MaxUnits && MessageCodec.Fits(all) ? all : With(Nearest(own.Position, count => MessageCodec.Fits(With(NearestOf(own.Position, count)))));
         }
+
+        /// <summary>
+        /// An enemy who lies dead may be buying (docs/design/ITEMS.md). So until he is seen alive again he keeps the max health that this team last saw on him, as he
+        /// keeps his items in <see cref="ScoreSheet"/>. Whoever was never seen alive has what his level gives.
+        /// </summary>
+        private int MaxHpOf(HeroState hero) =>
+            hero.Team == Team || hero.IsAlive ? hero.MaxHp
+            : _maxHp[hero.Seat] ?? (hero.Def.Stats is HeroStats stats ? new StatSheet(stats, hero.Level, Array.Empty<StatStack>())[StatKind.Health] : hero.Def.MaxHp);
 
         /// <summary>As many as fit, for a fight that is bigger than a packet. Gates and camps first, then the living minions nearest to the player's own hero, then the dead ones.</summary>
         private IReadOnlyList<UnitSnapshot> Nearest(Vec2 place, Predicate<int> fits)

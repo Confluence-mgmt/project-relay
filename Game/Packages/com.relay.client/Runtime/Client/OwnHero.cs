@@ -392,6 +392,7 @@ namespace Relay.Client
             var slot = AbilitySlots.Of(kept.Order.Verb)!.Value;
             var own = snapshot.Own!;
             if (!(hero.Ability(slot) is AbilityDef ability) || snapshot.Own!.Abilities[(int)slot].IsLocked || HasStarted(kept, slot, snapshot)) return false;
+            if (ability.Echo.HasValue && !snapshot.Own.Trail.HasValue) return false; // refused at the press
             var state = own.Abilities[(int)slot];
             int held = own.Cast is CastSnapshot cast ? KeptCasts.HeldUntil(hero, cast.Slot, cast.StartTick) : 0;
             int stunned = 0, disabled = 0;
@@ -592,10 +593,11 @@ namespace Relay.Client
             if (seen.Windup is WindupSnapshot windup)
                 hero.Windup = new AttackWindup(windup.CastId, windup.TargetId == EntityIds.None ? hero.LostTargetId : IdOf(windup.TargetId), windup.StartTick, windup.ReleaseTick - windup.StartTick);
             hero.AttackReadyTick = own.AttackReadyTick;
-            hero.Pace = AttackPace.Of(own.PaceHundredths);
             hero.SpeedBuff = own.SpeedBuff;
             hero.Passives.Show(own.GrudgeStacks, own.StormStacks, _world.Tick);
             hero.RecallStartTick = seen.RecallStartTick;
+            hero.Mark = own.Mark;
+            hero.Trail = own.Trail;
             for (int slot = 0; slot < hero.Abilities.Length; slot++) hero.Abilities[slot] = own.Abilities[slot];
             if (own.Cast is CastSnapshot cast && Direction.TryFrom(cast.Aim, out var aim)) hero.Cast = new ActiveCast(cast.CastId, cast.Slot, cast.StartTick, aim, cast.DashStopped);
             var statuses = new Status[own.Statuses.Count];
@@ -624,6 +626,8 @@ namespace Relay.Client
             hero.Passives.Show(0, 0, 1);
             hero.Cast = null;
             hero.RecallStartTick = null;
+            hero.Mark = null;
+            hero.Trail = null;
             hero.BufferedCast = null;
             hero.Statuses = Array.Empty<Status>();
             hero.Guard = null;

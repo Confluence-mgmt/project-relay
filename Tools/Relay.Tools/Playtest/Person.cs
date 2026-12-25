@@ -366,7 +366,7 @@ namespace Relay.Tools.Playtest
         private Intent? Flee(Look look, HeroState me, Seen foe, double far, MatchField field, int now)
         {
             Vec2 back = Back(field, me.Team, me.Position);
-            if (far < 5 && me.Def.E?.Dash is DashDef dash && !dash.Hit.HasValue && !look.Me.Cast.HasValue && IsReady(me, AbilitySlot.E, now))
+            if (far < 5 && me.Def.E?.Dash is DashDef dash && !dash.Hit.HasValue && me.Def.E.Leap == null && !look.Me.Cast.HasValue && IsReady(me, AbilitySlot.E, now))
                 return Cast(AbilitySlot.E, () => Toward(me.Position, back, 5));
             bool isArcher = me.Def.Basic.ProjectileSpeedMmPerSec > 0;
             if (isArcher && now >= me.AttackReadyTick - 6 && far * 1000 < me.Def.Basic.RangeMm) return me.Order == OrderKind.Attack ? null : Hit(foe);
@@ -385,6 +385,9 @@ namespace Relay.Tools.Playtest
             {
                 if (isBusy || !IsReady(me, slot, now) || _random.NextDouble() < _profile.Hesitates) continue;
                 var ability = me.Def.Ability(slot)!;
+                // He sees the diamond and the seconds on the button.
+                if (ability.Leap.HasValue && (me.Mark?.TargetId != prey.Id || far > ability.Dash!.Value.DistanceMm / 1000.0) || ability.Echo.HasValue && !me.Trail.HasValue) continue;
+                if (ability.Leap.HasValue || ability.Echo.HasValue) return Cast(slot, () => Ahead(prey.Id, 0));
                 double reach = Dodge.ReachOf(ability) / 1000.0;
                 if (slot == AbilitySlot.R && prey.Share > 0.65) continue;
                 if (reach == 0 && (far < me.Def.Basic.RangeMm / 1000.0 + 1 || far > 7.5)) continue; // a dash only to get there

@@ -16,9 +16,11 @@ namespace Relay.Protocol
         // MoveRemainder is less than two millimetres, in thirtieths.
         private const int MaxRemainder = 60;
 
+        private const int MarkBit = 1, TrailBit = 2;
+
         private OwnSnapshot(OrderKind order, int orderTargetId, Vec2? moveGoal, Vec2 moveRemainder, int attackReadyTick, AbilityState[] abilities,
-            Shield[] shields, StatusSnapshot[] statuses, int? guardEndTick, DamageBuff? damageBuff, CastSnapshot? cast, int experience, int paceHundredths, SpeedBuff? speedBuff,
-            int grudgeStacks, int stormStacks)
+            Shield[] shields, StatusSnapshot[] statuses, int? guardEndTick, DamageBuff? damageBuff, CastSnapshot? cast, int experience, SpeedBuff? speedBuff,
+            int grudgeStacks, int stormStacks, HeroMark? mark, LeapTrail? trail)
         {
             Order = order;
             OrderTargetId = orderTargetId;
@@ -32,10 +34,11 @@ namespace Relay.Protocol
             DamageBuff = damageBuff;
             Cast = cast;
             Experience = experience;
-            PaceHundredths = paceHundredths;
             SpeedBuff = speedBuff;
             GrudgeStacks = grudgeStacks;
             StormStacks = stormStacks;
+            Mark = mark;
+            Trail = trail;
         }
 
         public OrderKind Order { get; }
@@ -71,8 +74,14 @@ namespace Relay.Protocol
         /// <summary>In hundredths, all of it since the start (<see cref="HeroState.Experience"/>). Nobody else is told: they see his level.</summary>
         public int Experience { get; }
 
-        /// <summary>What his basics have left over (<see cref="HeroState.Pace"/>), 0 to 99. Without it a client would be a tick off now and then.</summary>
-        public int PaceHundredths { get; }
+        /// <summary>
+        /// Whom he has marked, seen or not: he knows it, because he did it. The number of the cast is not sent and is 0. Whom somebody else has marked everyone who sees that one hears
+        /// as a <see cref="SimEventKind.Marked"/>.
+        /// </summary>
+        public HeroMark? Mark { get; }
+
+        /// <summary>His last leap (<see cref="HeroState.Trail"/>). Its goal is only as new as his team has seen the other one.</summary>
+        public LeapTrail? Trail { get; }
 
         /// <summary>He walks faster until then.</summary>
         public SpeedBuff? SpeedBuff { get; }
@@ -93,8 +102,9 @@ namespace Relay.Protocol
             var cast = hero.Cast is ActiveCast c ? new CastSnapshot(castId, c.Slot, c.StartTick, new Vec2(c.Aim.X, c.Aim.Y), c.DashStopped) : (CastSnapshot?)null;
             return new OwnSnapshot(hero.Order, hero.Order == OrderKind.Attack ? orderTargetId : EntityIds.None,
                 hero.Order == OrderKind.Move ? hero.MoveGoal : null, hero.MoveRemainder, hero.AttackReadyTick, (AbilityState[])hero.Abilities.Clone(),
-                shields, statuses, hero.Guard?.EndTick, hero.DamageBuff, cast, hero.Experience.Hundredths, hero.Pace.LeftHundredths,
-                hero.SpeedBuff, hero.Owned.Has(ItemPassive.Grudge) ? hero.Passives.GrudgeStacks(hero.SheetTick + 1) : 0, hero.Owned.Has(ItemPassive.Storm) ? hero.Passives.StormStacks(hero.SheetTick + 1) : 0);
+                shields, statuses, hero.Guard?.EndTick, hero.DamageBuff, cast, hero.Experience.Hundredths,
+                hero.SpeedBuff, hero.Owned.Has(ItemPassive.Grudge) ? hero.Passives.GrudgeStacks(hero.SheetTick + 1) : 0, hero.Owned.Has(ItemPassive.Storm) ? hero.Passives.StormStacks(hero.SheetTick + 1) : 0,
+                hero.Mark is HeroMark mark ? new HeroMark(mark.TargetId, 0, mark.EndTick) : (HeroMark?)null, hero.Trail);
         }
 
         internal MessageRefusal Check(int tick)
@@ -115,8 +125,11 @@ namespace Relay.Protocol
                 if (status.AmountBp < 0 || status.EndTick < 0) return MessageRefusal.OutOfRange;
             }
             if (GuardEndTick < 0 || DamageBuff?.BonusBp < 0 || DamageBuff?.EndTick < 0) return MessageRefusal.OutOfRange;
-            if (Experience < 0 || Experience > LevelRules.MostHundredths || PaceHundredths > 99) return MessageRefusal.OutOfRange;
+            if (Experience < 0 || Experience > LevelRules.MostHundredths) return MessageRefusal.OutOfRange;
             if (SpeedBuff?.BonusBp < 0 || SpeedBuff?.EndTick < 0 || GrudgeStacks > ItemTable.GrudgeMostStacks || StormStacks > ItemTable.StormMostStacks) return MessageRefusal.OutOfRange;
+            if (Mark is HeroMark mark && (!EntityIds.IsHero(mark.TargetId) || mark.EndTick < 0)) return MessageRefusal.OutOfRange;
+            if (Trail is LeapTrail trail && (!EntityIds.IsHero(trail.TargetId) || trail.EndTick < 0 || !Crossroads.Contains(trail.From) || !Crossroads.Contains(trail.To) || !Crossroads.Contains(trail.Goal)))
+                return MessageRefusal.OutOfRange;
             return Cast.HasValue ? Cast.Value.Check(tick) : MessageRefusal.None;
         }
 
@@ -168,7 +181,6 @@ namespace Relay.Protocol
             writer.WriteBool(Cast.HasValue);
             if (Cast.HasValue) Cast.Value.Write(ref writer);
             writer.WriteI32(Experience);
-            writer.WriteU8((byte)PaceHundredths);
             writer.WriteBool(SpeedBuff.HasValue);
             if (SpeedBuff is SpeedBuff speed)
             {
@@ -176,6 +188,18 @@ namespace Relay.Protocol
                 writer.WriteI32(speed.EndTick);
             }
             writer.WriteU8((byte)(GrudgeStacks << 4 | StormStacks));
+            writer.WriteU8((byte)((Mark.HasValue ? MarkBit : 0) | (Trail.HasValue ? TrailBit : 0)));
+            if (Mark is HeroMark mark)
+            {
+                writer.WriteU8((byte)mark.TargetId);
+                writer.WriteI32(mark.EndTick);
+            }
+            if (!(Trail is LeapTrail trail)) return;
+            writer.WriteU8((byte)trail.TargetId);
+            Write(ref writer, trail.From);
+            Write(ref writer, trail.To);
+            Write(ref writer, trail.Goal);
+            writer.WriteI32(trail.EndTick);
         }
 
         internal static MessageRefusal Read(ref WireReader reader, out OwnSnapshot? own)
@@ -228,7 +252,7 @@ namespace Relay.Protocol
                 Vec2 aim = ReadVec2(ref reader);
                 cast = new CastSnapshot(castId, slot, start, aim, ReadFlag(ref reader, ref flagsAreGood));
             }
-            int experience = reader.ReadI32(), pace = reader.ReadU8();
+            int experience = reader.ReadI32();
             SpeedBuff? speed = null;
             if (ReadFlag(ref reader, ref flagsAreGood))
             {
@@ -236,7 +260,22 @@ namespace Relay.Protocol
                 speed = new SpeedBuff(bonus, end);
             }
             int stacks = reader.ReadU8();
-            own = new OwnSnapshot(order, orderTargetId, goal, remainder, attackReadyTick, abilities, shields, statuses, guardEnd, buff, cast, experience, pace, speed, stacks >> 4, stacks & 15);
+            byte leaps = reader.ReadU8();
+            flagsAreGood &= leaps <= (MarkBit | TrailBit);
+            HeroMark? mark = null;
+            if ((leaps & MarkBit) != 0)
+            {
+                int target = reader.ReadU8();
+                mark = new HeroMark(target, 0, reader.ReadI32());
+            }
+            LeapTrail? trail = null;
+            if ((leaps & TrailBit) != 0)
+            {
+                int target = reader.ReadU8();
+                Vec2 from = ReadVec2(ref reader), to = ReadVec2(ref reader), leapGoal = ReadVec2(ref reader);
+                trail = new LeapTrail(target, from, to, leapGoal, reader.ReadI32());
+            }
+            own = new OwnSnapshot(order, orderTargetId, goal, remainder, attackReadyTick, abilities, shields, statuses, guardEnd, buff, cast, experience, speed, stacks >> 4, stacks & 15, mark, trail);
             return flagsAreGood ? MessageRefusal.None : MessageRefusal.UnknownEnum;
         }
 

@@ -110,6 +110,7 @@ namespace Relay.Sim
             bool hasPulse = ItemHits.HasPulse(world);
             if (tick.Hits.Count > 0 || hasPulse) ResolveAll(world, tick, hasPulse);
             BreakCamps(world, tick);
+            Marks.Settle(world, tick);
         }
 
         private void ResolveAll(WorldState world, TickData tick, bool hasPulse)
@@ -214,6 +215,7 @@ namespace Relay.Sim
             if (hasSpecs) specs.After(world, tick, hit, target, all, lost);
             items.After(world, tick, hit, target);
             ItemHits.Steal(world, ledger, hit, lost);
+            if (target.IsAlive && hit.MarkTicks > 0) tick.Marking.Add(hit);
             // Whoever is steady now is neither slowed nor held nor pushed.
             if (!target.IsAlive || target.ForSpecs is SpecHero me && SpecRules.IsSteady(me, world.Tick)) return;
 
@@ -389,6 +391,7 @@ namespace Relay.Sim
             if (!isRewarded) return true;
             long bonusBp = Math.Min(guard.MaxBonusBp, blocked / guard.DamagePerStep * guard.BonusBpPerStep);
             target.DamageBuff = bonusBp > 0 ? new DamageBuff((int)bonusBp, world.Tick + guard.BuffTicks) : (DamageBuff?)null;
+            if (guard.FreesFromSlows) target.Statuses = Array.FindAll(target.Statuses, s => s.Kind != StatusKind.Slow);
             if (guard.Haste is HasteDef haste) HeroEffects.Hurry(target, haste.BonusBp, world.Tick + haste.Ticks);
             return true;
         }

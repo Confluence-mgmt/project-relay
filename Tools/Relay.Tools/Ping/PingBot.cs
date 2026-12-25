@@ -92,6 +92,8 @@ namespace Relay.Tools
             switch (refused.Reason)
             {
                 case OrderRefusal.NotReady: _notBefore[(int)slot] = _now + (slot == AbilitySlot.R ? 60 : 10); break;
+                case OrderRefusal.NoMark:
+                case OrderRefusal.NoTrail:
                 case OrderRefusal.Busy: _notBefore[(int)slot] = _now + 3; break;
                 case OrderRefusal.Disabled: _notBefore[(int)slot] = _now + 10; break;
                 case OrderRefusal.NoAbility: _notBefore[(int)slot] = int.MaxValue; break;
@@ -199,8 +201,11 @@ namespace Relay.Tools
                 bool canFinish = DragonMath.Finishes(big, _mine, me, _theirs, foe);
                 if ((canFinish || distance >= 3_000) && _random.Next(100) < (canFinish ? 70 : 20)) return Press(AbilitySlot.R, way);
             }
+            if (_mine.R?.Echo != null && IsReady(AbilitySlot.R) && _client.State.Newest?.Own?.Trail != null && Wants(AbilitySlot.R, 40)) return Press(AbilitySlot.R, way);
             if (IsReady(AbilitySlot.Q) && distance <= ReachOfQ && Wants(AbilitySlot.Q, 35)) return Press(AbilitySlot.Q, way);
             if (!(_mine.E?.Dash is DashDef dash) || !IsReady(AbilitySlot.E)) return false;
+            // A leap follows the one that is marked. Whether he is, the server knows.
+            if (_mine.E.Leap.HasValue) return _client.State.Newest?.Own?.Mark != null && Wants(AbilitySlot.E, 45) && Press(AbilitySlot.E, way);
             // Three kinds of dash: into him, up to him when he is far, and away from him for those who shoot.
             if (dash.Hit.HasValue)
                 return distance <= dash.DistanceMm + _mine.RadiusMm + _theirs.RadiusMm - 400 && Wants(AbilitySlot.E, 30) && Press(AbilitySlot.E, way);
@@ -210,7 +215,7 @@ namespace Relay.Tools
 
         private bool HoldsArms => _mine.W?.Guard?.IsHeld == true;
         private bool IsShooter => _mine.Basic.ProjectileSpeedMmPerSec > 0;
-        private bool CanStepAway => _mine.E?.Dash is DashDef dash && !dash.Hit.HasValue;
+        private bool CanStepAway => _mine.E?.Dash is DashDef dash && !dash.Hit.HasValue && _mine.E.Leap == null;
         private long ReachOfQ => _mine.Q?.Strikes is StrikeDef strikes ? strikes.RangeMm - 400 : Math.Min(_mine.Q?.Shot?.RangeMm ?? 0, 8_000);
 
         private void See(SnapshotMessage view, HeroSnapshot me, CombatEventMessage e)

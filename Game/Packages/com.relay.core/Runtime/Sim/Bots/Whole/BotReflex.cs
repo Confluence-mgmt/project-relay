@@ -11,6 +11,7 @@ namespace Relay.Sim
         private const int StepMm = 3_000, LongestTicks = 45, WatchTicks = 25;
 
         private int _tick = -1; // of the press it waits for
+        private int _leftStrip = -1; // the tick of the last one it has thought about
         private BotWish _press;
 
         public void Forget() => _tick = -1;
@@ -28,6 +29,17 @@ namespace Relay.Sim
         public BotWish? Answer(BotScene scene)
         {
             var memory = scene.Memory;
+            foreach (var strip in scene.View.Strips)
+            {
+                if (strip.LandTick == _leftStrip || scene.Tick - strip.StartTick < scene.Skill.ReactionTicks) continue;
+                if (!Echoes.Touches(strip.From, strip.To, strip.WidthMm, scene.Me.Place, scene.Me.Def.RadiusMm)) continue;
+                _leftStrip = strip.LandTick;
+                if (!memory.Happens(scene.Skill.GuardPercent) || !Direction.TryFrom(strip.To - strip.From, out var line)) continue;
+                // No guard stops it. To the side the hero is already on.
+                Vec2 there = scene.Me.Place - strip.From;
+                bool isLeft = (long)line.X * there.Y - (long)line.Y * there.X >= 0;
+                return BotWish.Walk(scene.Me.Place + Direction.From(isLeft ? new Vec2(-line.Y, line.X) : new Vec2(line.Y, -line.X)).Offset(StepMm));
+            }
             foreach (var foe in scene.Foes)
             {
                 if (!(Blow(scene, foe) is int landTick) || memory.AnsweredUntil[foe.Index] > scene.Tick) continue;
@@ -75,7 +87,7 @@ namespace Relay.Sim
         private static BotWish Dash(BotScene scene, Vec2 way)
         {
             for (int i = 0; i < AbilitySlots.Count; i++)
-                if (scene.CanPress((AbilitySlot)i) && scene.Me.Def.Ability((AbilitySlot)i) is AbilityDef ability && ability.Dash.HasValue && !ability.Shot.HasValue)
+                if (scene.CanPress((AbilitySlot)i) && scene.Me.Def.Ability((AbilitySlot)i) is AbilityDef ability && ability.Dash.HasValue && !ability.Shot.HasValue && !ability.Leap.HasValue)
                     return BotWish.Cast(new BotAttack((AbilitySlot)i, way));
             return BotWish.Walk(scene.Me.Place + way);
         }

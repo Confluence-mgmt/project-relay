@@ -74,16 +74,16 @@ pose = "strike"
 hips = [0.0, 0.08, -0.09]
 hips_rot = [6, 4, 0]
 chest_rot = [20, 8, -2]
-hand_r = [0.50, 0.44, 1.24]
-staff = [2, 54, 4]
+hand_r = [0.55, 0.44, 1.24]
+staff = [2, 54, -4]
 hand_l = [-0.56, 0.08, 1.12]
 centre = [0.03, 0.36, 1.44]
 ring = [0.86, 40, 0]
 wind = 0.2
 [[key]]
 at = 19.5
-hand_r = [0.53, 0.32, 1.21]
-staff = [1, 20, 9]
+hand_r = [0.57, 0.32, 1.21]
+staff = [1, 20, 2]
 [[key]]
 at = 26
 pose = "guard"

@@ -1,5 +1,5 @@
 """python show.py source view[,view...] out.png [width height samples]     Several views go to out-view.png. source: mira-sculpt.pkl or the finished folder
-views: clay<azimuth>[face|top], face, bust, full, quarter, back, game, mask<view>. POSE=ready (default), call, guard, run or rest.
+views: clay<azimuth>[face|top], face, bust, full, quarter, back, turn<azimuth>, game, mask<view>. POSE=ready (default), call, guard, run or rest.
 BESIDE=<folder>[:module][,...] puts finished heroes next to her. module: a hero with a show.py of his own, as braum or kite (HEROES=<their Tools/characters> if on another branch).
 The game camera is the real one: 34 m across 1920 pixels, 56 degrees down."""
 import importlib, math, os, sys, time
@@ -47,5 +47,6 @@ if __name__ == "__main__":
         elif view == "full": scene.camera((-.05, -.1, 1.06), -4, 7, 7.5, 100)
         elif view == "quarter": scene.camera((-.05, -.1, 1.06), 42, 11, 7.5, 100)
         elif view == "back": scene.camera((0, 0, 1.06), 155, 16, 7.5, 100)
+        elif view.startswith("turn"): scene.camera((-.02, -.05, 1.06), float(view[4:]), 9, 7.5, 100)
         elif view == "game": d = 26.; c = scene.camera((0, 0, .8), 0, 56, d); c.data.sensor_width = 36; c.data.lens = 36 * d / (34 * W / 1920 / float(os.environ.get("ZOOM", 1)))
         scene.render(to, W, Hh, 1 if mask else S); print("RENDERED", view, round(time.time() - t0), "s", flush=True)

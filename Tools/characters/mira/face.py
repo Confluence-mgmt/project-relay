@@ -49,4 +49,4 @@ def paint(P, C, m, seed=9):
 
 def hairline(az):
     """Height over the middle of the head where her hair begins, by degrees from the front."""
-    return np.interp(np.abs(az), [0, 30, 55, 75, 95, 125, 180], [.055, .053, .045, .022, .000, -.046, -.066])
+    return np.interp(np.abs(az), [0, 30, 55, 75, 95, 125, 180], [.050, .046, .030, .002, -.022, -.052, -.066])

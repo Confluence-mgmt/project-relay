@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 import dsp, mix
 from dsp import RATE, db, n
-HERE = Path(__file__).resolve().parent; TABLE = tomllib.loads((HERE/"sounds.toml").read_text()); SOUNDS, MOVES = TABLE["sounds"], TABLE["moves"]; FPS = 60
+HERE = Path(__file__).resolve().parent; GAME = HERE.parents[1]/"Game/Assets/Relay/Resources/Sound"; TABLE = tomllib.loads((HERE/"sounds.toml").read_text()); SOUNDS, MOVES = TABLE["sounds"], TABLE["moves"]; FPS = 60
 
 
 class Desk:
@@ -12,8 +12,8 @@ class Desk:
     def __init__(self, seconds): self.quiet = np.zeros(n(seconds)); self.big = np.zeros(n(seconds)); self.r = np.random.default_rng(89); self.last = {}; self.starts = []; self.heard = []
     def play(self, name, t, take=None, metres=0., mine=True, check=True):
         s = SOUNDS[name]; k = take if take is not None else int(self.r.choice([q for q in range(s["takes"]) if q != self.last.get(name) or s["takes"] == 1])); self.last[name] = k
-        tune = self.r.uniform(-1, 1)*s["pitch"]; x = dsp.pitch(dsp.wav(HERE/f"made/{name}_{k+1}.wav"), tune)*db(s["volume"]+mix.volume(metres, mine)); hz = mix.dull(metres); x = dsp.band(x, None, hz) if hz < 17000 else x
-        a = n(t-s["mark"]/1000/2**(tune/12)); x = x[max(0, -a):]; a = max(0, a); big = name in TABLE["mix"]["duck"]["sounds"]; bus = self.big if big else self.quiet; bus[a:a+len(x)] += x[:len(bus)-a]
+        tune = self.r.uniform(-1, 1)*s["pitch"]; x = dsp.pitch(dsp.wav(GAME/f"{name}_{k+1}.wav"), tune)*db(s["volume"]+mix.volume(metres, mine)); hz = mix.dull(metres); x = dsp.band(x, None, hz) if hz < 17000 else x
+        a = n(t-s["mark"]/1000/2**(tune/12)); x = x[max(0, -a):]; a = max(0, a); big = s.get("ducks", False); bus = self.big if big else self.quiet; bus[a:a+len(x)] += x[:len(bus)-a]
         if big and mine: self.starts.append(t)
         if check: self.heard.append((name, t))
     def move(self, name, t, hits=True, slow=1., metres=0., mine=True, check=True, skip=()):

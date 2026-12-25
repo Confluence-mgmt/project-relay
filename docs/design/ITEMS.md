@@ -305,16 +305,18 @@ Give or take 3 for a share of wins with 960 matches, 6 to 8 with fewer.
 
 ### Buying in a match (T-123)
 
-The real thing, no throwaway code: whole matches of bots with the shop, 240 for each line. Braum solo, Jinwoo jungle, Kite carry on both sides. Of the items only attack damage, health, armor, magic resist and
+The real thing, no throwaway code: whole matches of bots with the shop, 960 for each line of today and 240 for the others. Braum solo, Jinwoo jungle, Kite carry on both sides. Of the items only attack damage, health, armor, magic resist and
 ability power count so far. **Attack speed, haste, move speed (T-112), crits, passives and specs (T-130) do not, so this is measured again when they do.**
 
 | Prices | Armor of a gate, a minute | Bots | Half are over by | Reach 15:00 | Ended by the core | More gold at 8:00 wins | At 10:00 |
 |---|---:|---|---:|---:|---:|---:|---:|
-| Ours, 200 and 800 | 12 | regular | 15:00 | 97% | 3% | 60% | 60% |
+| The first ones, 200 and 800 | 12 | regular | 15:00 | 97% | 3% | 60% | 60% |
 | | 12 | strong | 15:00 | 75% | 25% | 56% | 56% |
-| **Now** | **0** | regular | 14:59 | 50% | 50% | 58% | 60% |
-| **Now** | **0** | strong | 13:18 | 27% | 73% | 53% | 53% |
-| League's (T-127, not in yet) | 12 | regular | 15:00 | 90% | 10% | 58% | 64% |
+| | 0 | regular | 14:59 | 50% | 50% | 58% | 60% |
+| | 0 | strong | 13:18 | 27% | 73% | 53% | 53% |
+| **League's, the boots first: today** | **0** | regular | 14:29 | 41% | 59% | 55% | 57% |
+| **League's, the boots first: today** | **0** | strong | 13:10 | 21% | 79% | 56% | 61% |
+| League's, the boots second | 12 | regular | 15:00 | 90% | 10% | 58% | 64% |
 | | 12 | strong | 15:00 | 68% | 32% | 58% | 60% |
 | | 6 | regular | 15:00 | 85% | 15% | 56% | 57% |
 | | 6 | strong | 14:58 | 48% | 53% | 53% | 63% |
@@ -328,12 +330,18 @@ Trips home for gold are not the reason: without any, 90% and 70% reach 15:00 wit
 
 | Half of those who get it have it by, with 0 armor | First full item | Second | Third |
 |---|---:|---:|---:|
-| Now, regular | 4:26, all | 11:04, 93% | 13:49, 26% |
-| Now, strong | 4:08, all | 10:27, 92% | 13:32, 22% |
-| League's prices, regular | 5:10, all | 10:55, 94% | 13:24, 32% |
-| League's prices, strong | 5:03, all | 10:26, 84% | 12:57, 20% |
+| **Today, regular** | 7:00, all | 10:57, 92% | 13:21, 28% |
+| **Today, strong** | 6:43, all | 10:34, 85% | 12:56, 20% |
+| The first prices, regular | 4:26, all | 11:04, 93% | 13:49, 26% |
+| The first prices, strong | 4:08, all | 10:27, 92% | 13:32, 22% |
+| League's prices, the boots second, regular | 5:10, all | 10:55, 94% | 13:24, 32% |
+| League's prices, the boots second, strong | 5:03, all | 10:26, 84% | 12:57, 20% |
 
-Boots are not counted. Now about 230 to 300 gold are left in a pocket at the end.
+Boots are not counted. Today 630 to 940 gold are left in a pocket at the end.
+
+- **The first full item comes at 7:00, later than the 5:34 of T-127's bench** and than League's share of 6:20. Real bots go home less often: with 75% of the next item in the pocket. Look at this rule first when it is tuned.
+- **Boots do little today:** their speed and haste count only with T-112. Until then nearly 1,000 gold are asleep in them.
+- **Vex in the jungle** against Jinwoo, all else equal: his team wins 47% among regular and 36% among strong bots. T-137's repairs are in, the Smith's bots of T-124 are not in any line here.
 
 ### One item at a time
 

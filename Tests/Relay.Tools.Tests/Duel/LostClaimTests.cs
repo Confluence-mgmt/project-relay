@@ -219,7 +219,7 @@ namespace Relay.Tools.Tests
             pit.Lose(Loss.Closed);
             pit.Run(100);
             Assert.Empty(pit.Claiming);
-            pit.World.Heroes[0].Position = CrossroadsMap.Spawns[0]; // or the bot would claim for him, and may
+            foreach (int seat in new[] { 0, 1, 2, 4, 5 }) pit.World.Heroes[seat].Position = CrossroadsMap.Spawns[seat]; // or a bot would claim, and may (T-124)
             pit.Run(awayMs - 100);
             Assert.Empty(pit.Claiming);
             Assert.Equal((false, awayMs > 5_000), (pit.Host.TakenSeats[0], pit.Host.BotSeats[0]));

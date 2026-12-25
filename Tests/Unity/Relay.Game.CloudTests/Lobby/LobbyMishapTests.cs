@@ -311,6 +311,35 @@ namespace Relay.Game.Tests
             Assert.AreEqual(17, rig.Servers.Count);
         }
 
+        /// <summary>The last try can work too. And when none did: he leaves, comes back, and it tries anew.</summary>
+        [Test]
+        public void After_bad_passes_he_can_still_get_in([Values(4, 5)] int bad)
+        {
+            StartPlaying(true);
+            rig.Server.Hang();
+            rig.Frames(90);
+            for (int i = 0; i < bad; i++)
+            {
+                rig.Server.Refuse(JoinRefusal.BadToken);
+                rig.Frames(90);
+            }
+            Assert.AreEqual(bad == 5, rig.Window.ServiceTrouble.What == DuelScreenDoor.NotLetIn.What);
+            if (bad == 5)
+            {
+                rig.Press(Key.Escape);
+                rig.Click("Leave match");
+                rig.Click("Really? Press again");
+                rig.Click("Go back into your match");
+                rig.Server.Refuse(JoinRefusal.BadToken);
+                rig.Frames(90);
+            }
+            rig.Server.GiveSeat(0, FakeServer.Three());
+            rig.Server.Show(300, FakeServer.Six());
+            rig.Frames();
+            Assert.AreEqual(LobbyScreen.Match, rig.Window.Screen);
+            Assert.IsTrue(rig.Window.ServiceTrouble.IsNone);
+        }
+
         /// <summary>The token is good for one connection. A second one with it would be refused, and could throw out the one that came after.</summary>
         [Test]
         public void A_session_with_a_token_tries_nothing_again()

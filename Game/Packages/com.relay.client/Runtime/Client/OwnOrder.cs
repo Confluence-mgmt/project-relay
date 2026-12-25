@@ -28,6 +28,9 @@ namespace Relay.Client
         /// <summary>When its tick began here, on the client's own clock in ticks. It goes out in the same moment. Null before that, and before the match runs.</summary>
         public double? SentAt { get; set; }
 
+        /// <summary>The server has said no. So it never waits there.</summary>
+        public bool IsRefused { get; set; }
+
         /// <summary>Carried out since the last snapshot was loaded.</summary>
         public bool IsDone { get; set; }
     }

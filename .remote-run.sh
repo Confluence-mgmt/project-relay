@@ -1,0 +1,7 @@
+export DOTNET_NOLOGO=1
+git fetch -q --depth=1 origin e701f0320936fcf1bf4818451ac725645c069c4c 2>/dev/null
+RELAY_MATCHES=100 dotnet test Tests/Relay.Sim.Tests -c Release --filter "FullyQualifiedName~Beginner_can_be_beaten" --logger "console;verbosity=detailed" 2>&1 | grep -E "won |alone:|Passed|Failed" | sort -u | head
+RELAY_MATCHES=100 RELAY_FROM=91000 dotnet test Tests/Relay.Sim.Tests -c Release --no-build --filter "FullyQualifiedName~Beginner_can_be_beaten" --logger "console;verbosity=detailed" 2>&1 | grep -E "won |alone:|Passed|Failed" | sort -u | head
+for f in 20000 30000 40000 50000 60000 70000; do RELAY_FROM=$f dotnet test Tests/Relay.Sim.Tests -c Release --no-build --filter "FullyQualifiedName~Beginner_can_be_beaten" --logger "console;verbosity=detailed" 2>&1 | grep -E "won |alone:|^  Failed" | sort -u | tr '\n' '|'; echo; done
+sed -i 's|Assert.True(records.Average(r => new\[\] { 0, 2, 3, 5 }|System.IO.File.WriteAllText("/tmp/lh.txt", $"{records.Average(r => new[] { 0, 2, 3, 5 }.Average(s => r.LastHits[s]) / (r.Ticks / 1_800.0))} least {records.Min(r => new[] { 0, 2, 3, 5 }.Min(s => r.LastHits[s] / (r.Ticks / 1_800.0)))} of {records.Count}");\n            &|' Tests/Relay.Tools.Tests/Match/WholeMatchTests.cs
+RELAY_MATCHES=200 dotnet test Tests/Relay.Tools.Tests -c Release --filter "FullyQualifiedName~WholeMatchTests" 2>&1 | grep -E "error|^  Failed|Passed!|Failed!|last hits" | sort -u | cut -c1-200| head; cat /tmp/lh.txt
